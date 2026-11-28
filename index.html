@@ -21,6 +21,14 @@
   #st{text-align:center;color:#1f3a2b;font-weight:bold;margin:16px 0 0;min-height:1.4em}
   .grid button:disabled{opacity:.6}
   footer{text-align:center;font-size:13px;color:#4f6b5a;margin-top:20px}
+  .modal{position:fixed;inset:0;background:#10281c80;display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
+  .modal[hidden]{display:none}
+  .box{background:#fff;border-radius:16px;padding:24px 20px 20px;max-width:340px;width:100%;box-shadow:0 10px 30px #00000033;text-align:center}
+  .box p{margin:0 0 20px;font-size:18px;line-height:1.5;font-weight:bold;color:#1f3a2b}
+  .acts{display:flex;gap:10px}
+  .acts button{flex:1;padding:14px 4px;border-radius:10px;font:bold 16px Arial,sans-serif;cursor:pointer}
+  #yes{background:#1f8a57;color:#fff;border:1px solid #1f8a57}
+  #no{background:#dff1e5;color:#16703f;border:1px solid #a9d8bb}
 </style>
 </head>
 <body>
@@ -31,6 +39,15 @@
   <p id="st" role="status"></p>
   <footer>Allah kabul etsin.</footer>
 </main>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mq" hidden>
+  <div class="box">
+    <p id="mq"></p>
+    <div class="acts">
+      <button type="button" id="no">Hayır</button>
+      <button type="button" id="yes">Evet</button>
+    </div>
+  </div>
+</div>
 
 <script>
 (function () {
@@ -135,9 +152,27 @@
     grid.appendChild(b);
   }
 
+  var modal = $("modal"), mq = $("mq"), pending = null;
+  function closeModal() { modal.hidden = true; pending = null; }
+
+  // Cüz düğmesine basınca önce onay sorulur
   grid.addEventListener("click", function (e) {
     var btn = e.target.closest("button[data-n]");
     if (!btn || busy) return;
+    pending = btn;
+    mq.textContent = btn.dataset.n + ". cüzü seçmek istediğinizden emin misiniz?";
+    modal.hidden = false;
+    $("yes").focus();
+  });
+  $("no").addEventListener("click", closeModal);
+  modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !modal.hidden) closeModal(); });
+
+  // "Evet" denince arama başlar (sekme bu tıklamada açılır, telefon engellemesin diye)
+  $("yes").addEventListener("click", function () {
+    var btn = pending;
+    if (!btn || busy) return;
+    closeModal();
     busy = true;
     var n = parseInt(btn.dataset.n, 10), old = btn.textContent;
     btn.textContent = "Aranıyor…";
