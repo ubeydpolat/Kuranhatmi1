@@ -1,132 +1,160 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KUR'AN HATMİ</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background-color: #f3f4f6;
-      color: #111827;
-      padding: 12px;
-    }
-
-    .container {
-      max-width: 640px;
-      margin: 0 auto;
-      background-color: #ffffff;
-      border-radius: 10px;
-      overflow: hidden;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-    }
-
-    .header {
-      background-color: #1e293b;
-      color: #ffffff;
-      padding: 16px 18px;
-      text-align: center;
-    }
-
-    .header h1 {
-      font-size: 26px;
-      font-weight: 700;
-      line-height: 1.2;
-      margin-bottom: 6px;
-      letter-spacing: 0.5px;
-    }
-
-    .header p {
-      font-size: 16px;
-      color: #e2e8f0;
-      line-height: 1.4;
-    }
-
-    .list {
-      padding: 6px 12px;
-    }
-
-    .row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 7px 6px;
-      border-bottom: 1px solid #e5e7eb;
-    }
-
-    .row:last-child {
-      border-bottom: none;
-    }
-
-    .title {
-      font-size: 17px;
-      font-weight: 600;
-      color: #111827;
-    }
-
-    .btn {
-      display: inline-block;
-      background-color: #1d4ed8;
-      color: #ffffff;
-      text-decoration: none;
-      font-size: 15px;
-      font-weight: 600;
-      padding: 7px 12px;
-      border-radius: 6px;
-      white-space: nowrap;
-    }
-
-    .btn:hover {
-      background-color: #1e40af;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#1f8a57">
+<title>Kur’an Hatmi – Cüz Seçimi</title>
+<style>
+  :root{color-scheme:light}
+  *{box-sizing:border-box}
+  body{margin:0;padding:24px 16px;font-family:Arial,sans-serif;background:linear-gradient(180deg,#fbfefb,#e6f4ea);background-attachment:fixed;color:#1f3a2b;min-height:100vh}
+  main{max-width:520px;margin:20px auto;padding:24px 18px;background:#fff;border-radius:18px;box-shadow:0 6px 22px #1f8a5726}
+  h1{text-align:center;color:#1f8a57;font-size:26px;margin:4px 0 10px}
+  p.lead{text-align:center;line-height:1.6;color:#3d5a48;margin:0 0 22px}
+  p.lead strong{display:block;margin-top:8px;color:#1f3a2b}
+  .grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(15,auto);grid-auto-flow:column;gap:10px}
+  .grid button{padding:15px 4px;border-radius:10px;background:#dff1e5;color:#16703f;border:1px solid #a9d8bb;font:bold 16px Arial,sans-serif;cursor:pointer}
+  .grid button:active{background:#c3e6cf}
+  button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #86c7a4;outline-offset:2px}
+  #st{text-align:center;color:#1f3a2b;font-weight:bold;margin:16px 0 0;min-height:1.4em}
+  .grid button:disabled{opacity:.6}
+  footer{text-align:center;font-size:13px;color:#4f6b5a;margin-top:20px}
+</style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <h1>KUR'AN HATMİ</h1>
-      <p>Hatim programınızı takviminize eklemek için bu hafta/gün okuyacağınız cüzü seçiniz.</p>
-    </div>
+<main>
+  <h1>Kur’an Hatmi</h1>
+  <p class="lead">Bu hafta okuyacağınız cüzü seçerek Kur’an hatmi kayıtlarını takviminize ekleyebilirsiniz.<strong>Ramazan’da ise bugün okuyacağınız cüzü seçin.</strong></p>
+  <div class="grid" id="grid"></div>
+  <p id="st" role="status"></p>
+  <footer>Allah kabul etsin.</footer>
+</main>
 
-    <div class="list">
-      <div class="row"><span class="title">1. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=MzY1NWQ2NWY3ZWI2NTgxZWFlYzNiYzA4NGVmNWEzNWE0YjA0MmJjMTEyZmJkOWYzYjVhZTk3NzJmZTRjMGM0MEBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">2. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=ZDU2NjgwOGRhM2IyMzk4YTE3NDY2YmE5Nzg0OTQ3MmMyMWY4NTc5NzlmMTIyMjM4MWY1MjcwMzE1N2ExMWZjYkBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">3. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=YTQ4ZGMxZTU4NmM5ZDkyMDVjYzJiMWMzNjdlNjk0MTg0MDJkNjZkZjBhMjU2N2FkYWViNGU0OGZlNzA3YTUyYkBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">4. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=NWM0MzVlZDAxOTJhM2MzYWMzMzI0ZDE2ZTkwZWJmYjA1OGMzYjgxNzE5MThlOGM3MWFiMTQ5OTM3ZGYyMjBhMUBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">5. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=MjYyMjdhYzIyMzg0ZDRmYTUzYWM3NDRkZDZkNGM5NWI0OTgwN2IxZDRiMzU4MTQ2M2M1YWNkMGVlYmRhOGNlMkBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">6. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=NGM1YjU2MDUzZDIwMzJiYzQ1YjNmMjJjMDc3NDYyODQ5ZjliNGUxYThiOTIzZmMwYWMxYzVhYTZlZmUyYTM2MkBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">7. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=NDhjN2NiMjc1NjBiZjg3OWFjYWE2Nzk0MmE3YWEwMjdiZTNkMzNjZTM2OWVjNTdiNzVmYjVlOWI5OTE2YjliNkBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">8. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=ZjFlYzlkZjEzMDI5NzBiZDI3YTA0NTg3NmY2MWRiZTg0YjhkYWU2NTkwZjM1ZjM1ODk2YzgxMzFhNWVmYzhiYkBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">9. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=YzBiN2Q4NmRjNDNmOWYxMDJhNmMzMzg0MGFhNDNiNGI1MmU1NDNhNGJjYjI4MGNlOGYyYWExY2RkMmU3MGNjMkBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">10. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=NGMzZWMxOTEwY2FiNDkwYWY2Zjc2NzJjYzg1MGVmMzBmNDgxOGFiZWE3MzMzMWFkMjhiMWQ2NWJlMWYyZTBlN0Bncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">11. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=N2UzMWU0NTdhOWIyYjI1Zjc0NjZkODQzMjQ1YzkwM2YwMzkwYWUyMzU2NjY1ZmMxMjlkNTNlZjE0MGNiMWY1MEBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">12. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=OTYyZmU1MzBiZTI1ZGZlOTcxYmFiNDU5OGRiMGMxNWQ1ODA2M2I4Mjc3NDIwNTMwZmY2Y2M5OTQyY2U4MGMxMkBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">13. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=NDkwMjdmMWZkOWMyYTVkNGFkMTFlOTEyOTcyNmU1NGY0NzRiMDI5ZmZkZmZkYjc0NWIzZjAxZDViMDY0ZTNhMEBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">14. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=ZjE1YTUzNjllZDdlZDA5OTVhNzc1MTQ3Y2FhYTE5NTA1ZDcyOTBlMDcwZDJlYTdmYzhkMWM2YzdmMDYyM2U2Y0Bncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">15. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=OTY1MmY3Zjk2OGNlOTA3MmRkNjJjYmNmNTY5OWFkNWMxOWUxMzdiNmJhY2JiZjBhMjY2NjFjMWUzMjA3NzViOUBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">16. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=MTIzNjU5Njk0ZmJhNTlkNWZhZDliNmE5ZjYwZTM5YmRlMmU3NTYzYTU3N2Q1YTlhYzk1ZmIwYjQxMjk2OWUyZEBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">17. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=ZjU3ZWI1ZDMwZmYzMTA0Y2Q4NjI5ZDhhZGM5MTRlMjI2OWE0ZGE5MWMxOWZiMDc3MDUwMDQ0Yjk2ZGY1Y2VhNEBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">18. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=MTk3OGVhNmI4NDdlZjMwZjRmNGNiY2M3MTNiNDA4NzY1MzlmNmRmMjBhMmNjOTkzNjE5MWQzNDIyNTMyNTg5ZkBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">19. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=ODM4ODI2ODBhNmM0MDhmMzIxYTFhY2NjYzIxYTYwZGVkNmQyNGE1ZmM0ODE0NDI1M2QwODAzZTYwYjYyZjY4MkBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">20. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=YTEzNDk5Mjc0MDdlNjdjZDc3MzFkN2I4M2EyMDBjZGQ3ZjcxMGVmZmUwYzkwYTNiOTQ4NDhlYjlmNjEwNzdlNEBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">21. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=NGUxODQ2YTk5OWVmOTU2OGJhY2ZkOGQwMmY4ZGUyY2U1ZmY1M2QwOWE2ZTM3ZTZiM2Y3MGJhN2Y2NWRlNjA1N0Bncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">22. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=YTFjZDJhMjNhZTkzMTUxNjJlMzgzM2Y4MGVlODc2YzE1NjJmMzk2MzVmYzQ5YzEzNWJjODg3NGRlNzc2ZjM5MUBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">23. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=OTA5YWQ5NDg5MWY2NWZlMjk5NDlhNTk4NWViNDAzNzJhZTQ2YWRkNjQxNTg2MmQxNzNlZjZjMjRiMGMzOWZhM0Bncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">24. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=OWRiNjg5NGM0YjExMTZhOTY2NTg3NWJiZTQ5MDE0ZDIyYmVmNWJiMDFmMjNjMWEzNTY1YmYzMTE5NjY1MTZiOUBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">25. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=Yzk5OGE2ZGM5Y2NlYThhZjEzNWEyZGUxM2QyYzU3ZWEyY2JlMWE3NGI5NzY2NTc5OTRlYWFlZTI0NDNmODFmM0Bncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">26. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=ODdiNDAwZWI1N2VhM2FjZmNlMjYyYzIxNDQxMTg1NDM1MTBkYzliNDM3YTE0ZTc0MjJjNTAyNjI1ZjQxOGI4OEBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">27. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=NDdiYjNhZGNiODdmYzM1ZDM4YTczNDNhMWU1YzU5YTk5MmJjNDVkN2EzMjE4MDU5MmU5YWM2NWQ2ZDNkMDk5N0Bncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">28. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=NmMzNjY5NWRhYjcyNmY1ZjJiODg0MGM4YzdmZTkyOGY5MTQyM2JkNmYxZTJkOTE0MjgwN2ZjNDljOWIxOTRjY0Bncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">29. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=NzFkZjFiMDNlNjRlMGE5OTE2OGM4YTRkMGIxNTk2ZWU5ODYwODZjZmE2OTlkYjYzNGRjZGU4NGZhZjE3MzlhNUBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-      <div class="row"><span class="title">30. Cüz</span><a class="btn" href="https://calendar.google.com/calendar/u/0?cid=YTAyMmI3MTViNDc1MGMxMDY2NTE5NzkxZjE0ZDkzMzM5MDhhNDNiOTVhZWJjNjQ2NWQwMmM1NTQzNDc4YmRhYkBncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Takvime Ekle</a></div>
-    </div>
-  </div>
+<script>
+(function () {
+  var API_KEY = "AIzaSyASCunk4lb719gNvEzhhIKw9ftScSYnWj0";
+
+  // "N. Cüzden Başlayanlar" takvimleri (N = 1..30)
+  var IDS = [
+    "3655d65f7eb6581eaec3bc084ef5a35a4b042bc112fbd9f3b5ae9772fe4c0c40",
+    "d566808da3b2398a17466ba97849472c21f857979f1222381f52703157a11fcb",
+    "a48dc1e586c9d9205cc2b1c367e69418402d66df0a2567adaeb4e48fe707a52b",
+    "5c435ed0192a3c3ac3324d16e90ebfb058c3b8171918e8c71ab149937df220a1",
+    "26227ac22384d4fa53ac744dd6d4c95b49807b1d4b3581463c5acd0eebda8ce2",
+    "4c5b56053d2032bc45b3f22c077462849f9b4e1a8b923fc0ac1c5aa6efe2a362",
+    "48c7cb27560bf879acaa67942a7aa027be3d33ce369ec57b75fb5e9b9916b9b6",
+    "f1ec9df1302970bd27a045876f61dbe84b8dae6590f35f35896c8131a5efc8bb",
+    "c0b7d86dc43f9f102a6c33840aa43b4b52e543a4bcb280ce8f2aa1cdd2e70cc2",
+    "4c3ec1910cab490af6f7672cc850ef30f4818abea73331ad28b1d65be1f2e0e7",
+    "7e31e457a9b2b25f7466d843245c903f0390ae2356665fc129d53ef140cb1f50",
+    "962fe530be25dfe971bab4598db0c15d58063b8277420530ff6cc9942ce80c12",
+    "49027f1fd9c2a5d4ad11e9129726e54f474b029ffdffdb745b3f01d5b064e3a0",
+    "f15a5369ed7ed0995a775147caaa19505d7290e070d2ea7fc8d1c6c7f0623e6c",
+    "9652f7f968ce9072dd62cbcf5699ad5c19e137b6bacbbf0a26661c1e320775b9",
+    "123659694fba59d5fad9b6a9f60e39bde2e7563a577d5a9ac95fb0b412969e2d",
+    "f57eb5d30ff3104cd8629d8adc914e2269a4da91c19fb077050044b96df5cea4",
+    "1978ea6b847ef30f4f4cbcc713b40876539f6df20a2cc9936191d3422532589f",
+    "83882680a6c408f321a1acccc21a60ded6d24a5fc48144253d0803e60b62f682",
+    "a1349927407e67cd7731d7b83a200cdd7f710effe0c90a3b94848eb9f61077e4",
+    "4e1846a999ef9568bacfd8d02f8de2ce5ff53d09a6e37e6b3f70ba7f65de6057",
+    "a1cd2a23ae9315162e3833f80ee876c1562f39635fc49c135bc8874de776f391",
+    "909ad94891f65fe29949a5985eb40372ae46add6415862d173ef6c24b0c39fa3",
+    "9db6894c4b1116a9665875bbe49014d22bef5bb01f23c1a3565bf311966516b9",
+    "c998a6dc9ccea8af135a2de13d2c57ea2cbe1a74b976657994eaaee2443f81f3",
+    "87b400eb57ea3acfce262c2144118543510dc9b437a14e7422c502625f418b88",
+    "47bb3adcb87fc35d38a7343a1e5c59a992bc45d7a32180592e9ac65d6d3d0997",
+    "6c36695dab726f5f2b8840c8c7fe928f91423bd6f1e2d9142807fc49c9b194cc",
+    "71df1b03e64e0a99168c8a4d0b1596ee986086cfa699db634dcde84faf1739a5",
+    "a022b715b4750c1066519791f14d9333908a43b95aebc6465d02c5543478bdab"
+  ];
+
+  // ---- Yedek program: cüzün ilerlediği günler ----
+  // Referans: 27 Kasım 2026'da N. takvimde N. cüz var.
+  // Program uzadıkça bu listeyi güncelleyin (API çalıştığı sürece gerekmez).
+  function day(s) { return Date.parse(s + "T00:00:00Z") / 864e5; }
+  function span(a, b, step) { var r = []; for (var d = day(a); d <= day(b); d += step) r.push(d); return r; }
+  var SHIFTS = [].concat(
+    span("2026-12-04", "2027-01-29", 7),  // her cuma
+    span("2027-02-08", "2027-03-08", 1),  // Ramazan: her gün (5 Şubat cuması atlanır)
+    span("2027-03-12", "2027-05-07", 7),  // bayramdan sonraki ilk cuma
+    span("2027-05-21", "2027-12-24", 7)   // Kurban Bayramı sonrası (14 Mayıs atlanır)
+  );
+  var LIST_END = day("2027-12-30");       // listenin kapsadığı son gün
+
+  function istToday() {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  }
+
+  // Takvim k, bugün N. cüzü içeriyor mu? (Google Calendar API)
+  function hasCuz(k, n, today) {
+    var url = "https://www.googleapis.com/calendar/v3/calendars/" +
+      encodeURIComponent(IDS[k] + "@group.calendar.google.com") + "/events?singleEvents=true&maxResults=10" +
+      "&timeMin=" + encodeURIComponent(today + "T00:00:00+03:00") +
+      "&timeMax=" + encodeURIComponent(today + "T23:59:59+03:00") + "&key=" + API_KEY;
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error("api");
+      return r.json();
+    }).then(function (j) {
+      return (j.items || []).some(function (e) {
+        var m = /^\s*(\d+)\.\s*cüz/i.exec(e.summary || "");
+        return m && parseInt(m[1], 10) === n;
+      });
+    });
+  }
+
+  // N. cüzün bugün bulunduğu takvimin indeksini döndürür (-1: bulunamadı)
+  function resolve(n) {
+    var today = istToday(), d = day(today);
+    var s = SHIFTS.filter(function (x) { return x <= d; }).length;
+    var guess = (((n - 1 - s) % 30) + 30) % 30;
+    var inList = d <= LIST_END;
+    return hasCuz(guess, n, today).then(function (ok) {
+      if (ok) return guess;
+      return Promise.all(IDS.map(function (_, k) { return hasCuz(k, n, today).catch(function () { return false; }); }))
+        .then(function (r) {
+          var k = r.indexOf(true);
+          return k >= 0 ? k : (inList ? guess : -1);
+        });
+    }).catch(function () { return inList ? guess : -1; });
+  }
+
+  // ---- Arayüz ----
+  var $ = function (id) { return document.getElementById(id); };
+  var grid = $("grid"), st = $("st"), busy = false;
+
+  function calUrl(k) {
+    var b64 = btoa(IDS[k] + "@group.calendar.google.com").replace(/=+$/, "");
+    return "https://calendar.google.com/calendar/r?cid=" + b64;
+  }
+
+  for (var i = 1; i <= 30; i++) {
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = i + ". Cüz"; b.dataset.n = i;
+    grid.appendChild(b);
+  }
+
+  grid.addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-n]");
+    if (!btn || busy) return;
+    busy = true;
+    var n = parseInt(btn.dataset.n, 10), old = btn.textContent;
+    btn.textContent = "Aranıyor…";
+    st.textContent = "";
+    // Tıklama anında sekme açılır (telefon engellemesin diye), takvim bulununca yönlendirilir
+    var tab = window.open("about:blank", "_blank");
+    function done() { btn.textContent = old; busy = false; }
+    resolve(n).then(function (k) {
+      if (k < 0) {
+        if (tab) tab.close();
+        st.textContent = "Program güncelleniyor. Lütfen daha sonra tekrar deneyin.";
+        return;
+      }
+      if (tab) tab.location.href = calUrl(k); else location.href = calUrl(k);
+    }).then(done, done);
+  });
+})();
+</script>
 </body>
 </html>
