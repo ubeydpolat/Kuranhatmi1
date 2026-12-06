@@ -4,24 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kur'an Hatmi Takvimi</title>
-<meta name="description" content="Takviminizi eklemek için dokunun.">
+<meta name="description" content="Takviminize eklemek için dokunun.">
 <meta property="og:title" content="Kur'an Hatmi Takvimi">
-<meta property="og:description" content="Takviminizi eklemek için dokunun.">
+<meta property="og:description" content="Takviminize eklemek için dokunun.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="tr_TR">
 <style>
-  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 32px 20px; background: #f6f4ef; color: #1d2b24; text-align: center; }
-  main { max-width: 420px; margin: 0 auto; }
-  h1 { font-size: 1.5rem; margin: 0 0 8px; }
-  p { font-size: 1.05rem; line-height: 1.5; margin: 0 0 24px; }
-  a.btn { display: block; padding: 18px; border-radius: 12px; background: #1f8f4e; color: #fff; font-size: 1.2rem; font-weight: 700; text-decoration: none; }
-  small { display: block; margin-top: 20px; color: #5b665f; line-height: 1.5; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; background: #f6f4ef; color: #1d2b24; text-align: center; }
+  main { box-sizing: border-box; min-height: 100vh; max-width: 640px; margin: 0 auto; padding: 40px 22px; display: flex; flex-direction: column; justify-content: center; gap: 28px; }
+  h1 { font-size: clamp(2rem, 8vw, 2.8rem); line-height: 1.2; margin: 0; color: #14623a; }
+  p { font-size: clamp(1.35rem, 5.5vw, 1.7rem); line-height: 1.45; margin: 0; }
+  a.btn { display: block; padding: 26px 18px; border-radius: 16px; background: #1f8f4e; color: #fff; font-size: clamp(1.6rem, 7vw, 2.1rem); font-weight: 800; text-decoration: none; box-shadow: 0 4px 14px rgba(20, 98, 58, .3); }
+  a.btn:active { transform: scale(.98); }
+  small { display: block; font-size: clamp(1.15rem, 4.6vw, 1.4rem); color: #3d4a42; line-height: 1.5; }
 </style>
 </head>
 <body>
 <main>
   <h1>Kur'an Hatmi Takvimi</h1>
-  <p id="msg">Takviminizi eklemek için aşağıdaki düğmeye dokunun, açılan ekranda “Ekle”ye basın.</p>
+  <p id="msg">Takviminize eklemek için aşağıdaki düğmeye dokunun, açılan ekranda “Ekle”ye basın.</p>
   <a class="btn" id="add" href="#">📅 Takvimi ekle</a>
   <small>Takvim, okuyacağınız cüzü her hafta kendiliğinden gösterir. Allah kabul etsin.</small>
 </main>
