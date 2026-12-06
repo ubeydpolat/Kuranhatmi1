@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kur'an Hatmi Takvimi</title>
+<meta name="description" content="Takviminizi eklemek için dokunun.">
+<meta property="og:title" content="Kur'an Hatmi Takvimi">
+<meta property="og:description" content="Takviminizi eklemek için dokunun.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 32px 20px; background: #f6f4ef; color: #1d2b24; text-align: center; }
+  main { max-width: 420px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin: 0 0 8px; }
+  p { font-size: 1.05rem; line-height: 1.5; margin: 0 0 24px; }
+  a.btn { display: block; padding: 18px; border-radius: 12px; background: #1f8f4e; color: #fff; font-size: 1.2rem; font-weight: 700; text-decoration: none; }
+  small { display: block; margin-top: 20px; color: #5b665f; line-height: 1.5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Kur'an Hatmi Takvimi</h1>
+  <p id="msg">Takviminizi eklemek için aşağıdaki düğmeye dokunun, açılan ekranda “Ekle”ye basın.</p>
+  <a class="btn" id="add" href="#">📅 Takvimi ekle</a>
+  <small>Takvim, okuyacağınız cüzü her hafta kendiliğinden gösterir. Allah kabul etsin.</small>
+</main>
+<script>
+  const CALENDARS = [
+      "3655d65f7eb6581eaec3bc084ef5a35a4b042bc112fbd9f3b5ae9772fe4c0c40",
+      "d566808da3b2398a17466ba97849472c21f857979f1222381f52703157a11fcb",
+      "a48dc1e586c9d9205cc2b1c367e69418402d66df0a2567adaeb4e48fe707a52b",
+      "5c435ed0192a3c3ac3324d16e90ebfb058c3b8171918e8c71ab149937df220a1",
+      "26227ac22384d4fa53ac744dd6d4c95b49807b1d4b3581463c5acd0eebda8ce2",
+      "4c5b56053d2032bc45b3f22c077462849f9b4e1a8b923fc0ac1c5aa6efe2a362",
+      "48c7cb27560bf879acaa67942a7aa027be3d33ce369ec57b75fb5e9b9916b9b6",
+      "f1ec9df1302970bd27a045876f61dbe84b8dae6590f35f35896c8131a5efc8bb",
+      "c0b7d86dc43f9f102a6c33840aa43b4b52e543a4bcb280ce8f2aa1cdd2e70cc2",
+      "4c3ec1910cab490af6f7672cc850ef30f4818abea73331ad28b1d65be1f2e0e7",
+      "7e31e457a9b2b25f7466d843245c903f0390ae2356665fc129d53ef140cb1f50",
+      "962fe530be25dfe971bab4598db0c15d58063b8277420530ff6cc9942ce80c12",
+      "49027f1fd9c2a5d4ad11e9129726e54f474b029ffdffdb745b3f01d5b064e3a0",
+      "f15a5369ed7ed0995a775147caaa19505d7290e070d2ea7fc8d1c6c7f0623e6c",
+      "9652f7f968ce9072dd62cbcf5699ad5c19e137b6bacbbf0a26661c1e320775b9",
+      "123659694fba59d5fad9b6a9f60e39bde2e7563a577d5a9ac95fb0b412969e2d",
+      "f57eb5d30ff3104cd8629d8adc914e2269a4da91c19fb077050044b96df5cea4",
+      "1978ea6b847ef30f4f4cbcc713b40876539f6df20a2cc9936191d3422532589f",
+      "83882680a6c408f321a1acccc21a60ded6d24a5fc48144253d0803e60b62f682",
+      "a1349927407e67cd7731d7b83a200cdd7f710effe0c90a3b94848eb9f61077e4",
+      "4e1846a999ef9568bacfd8d02f8de2ce5ff53d09a6e37e6b3f70ba7f65de6057",
+      "a1cd2a23ae9315162e3833f80ee876c1562f39635fc49c135bc8874de776f391",
+      "909ad94891f65fe29949a5985eb40372ae46add6415862d173ef6c24b0c39fa3",
+      "9db6894c4b1116a9665875bbe49014d22bef5bb01f23c1a3565bf311966516b9",
+      "c998a6dc9ccea8af135a2de13d2c57ea2cbe1a74b976657994eaaee2443f81f3",
+      "87b400eb57ea3acfce262c2144118543510dc9b437a14e7422c502625f418b88",
+      "47bb3adcb87fc35d38a7343a1e5c59a992bc45d7a32180592e9ac65d6d3d0997",
+      "6c36695dab726f5f2b8840c8c7fe928f91423bd6f1e2d9142807fc49c9b194cc",
+      "71df1b03e64e0a99168c8a4d0b1596ee986086cfa699db634dcde84faf1739a5",
+      "a022b715b4750c1066519791f14d9333908a43b95aebc6465d02c5543478bdab"
+    ];
+  const n = parseInt((location.search.match(/\d+/) || [])[0], 10);
+  const a = document.getElementById("add");
+  if (!(n >= 1 && n <= 30)) {
+    document.getElementById("msg").textContent = "Bu link hatalı. Lütfen size linki gönderen kişiye haber verin.";
+    a.hidden = true;
+  } else {
+    const id = CALENDARS[n - 1] + "@group.calendar.google.com";
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    a.href = ios
+      ? "webcal://calendar.google.com/calendar/ical/" + encodeURIComponent(id) + "/public/basic.ics"
+      : "https://calendar.google.com/calendar/u/0?cid=" + btoa(id).replace(/=+$/, "");
+  }
+</script>
+</body>
+</html>
