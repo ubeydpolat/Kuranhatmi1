@@ -1,206 +1,251 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light">
-<meta name="theme-color" content="#1f8a57">
-<title>Kur’an Hatmi – Cüz Seçimi</title>
-<style>
-  :root{color-scheme:light}
-  *{box-sizing:border-box}
-  body{margin:0;padding:24px 16px;font-family:Arial,sans-serif;background:linear-gradient(180deg,#fbfefb,#e6f4ea);background-attachment:fixed;color:#1f3a2b;min-height:100vh}
-  main{max-width:520px;margin:20px auto;padding:24px 18px;background:#fff;border-radius:18px;box-shadow:0 6px 22px #1f8a5726}
-  h1{text-align:center;color:#1f8a57;font-size:26px;margin:4px 0 10px}
-  p.lead{text-align:center;line-height:1.6;color:#3d5a48;margin:0 0 22px}
-  p.lead strong{display:block;margin-top:8px;color:#1f3a2b}
-  .grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(15,auto);grid-auto-flow:column;gap:10px}
-  .grid button{padding:15px 4px;border-radius:10px;background:#dff1e5;color:#16703f;border:1px solid #a9d8bb;font:bold 16px Arial,sans-serif;cursor:pointer}
-  .grid button:active{background:#c3e6cf}
-  button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #86c7a4;outline-offset:2px}
-  #st{text-align:center;color:#1f3a2b;font-weight:bold;margin:16px 0 0;min-height:1.4em}
-  .grid button:disabled{opacity:.6}
-  footer{text-align:center;font-size:13px;color:#4f6b5a;margin-top:20px}
-  .modal{position:fixed;inset:0;background:#10281c80;display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
-  .modal[hidden]{display:none}
-  .box{background:#fff;border-radius:16px;padding:24px 20px 20px;max-width:340px;width:100%;box-shadow:0 10px 30px #00000033;text-align:center}
-  .box p{margin:0 0 20px;font-size:18px;line-height:1.5;font-weight:bold;color:#1f3a2b}
-  .acts{display:flex;gap:10px}
-  .acts button{flex:1;padding:14px 4px;border-radius:10px;font:bold 16px Arial,sans-serif;cursor:pointer}
-  #yes{background:#1f8a57;color:#fff;border:1px solid #1f8a57}
-  #no{background:#dff1e5;color:#16703f;border:1px solid #a9d8bb}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#176b45">
+  <title>Kur'an Hatmi – Cüz Seçimi</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px 16px; font-family: Arial, sans-serif; background: #f3f7f3; color: #24352b; }
+    main { max-width: 520px; margin: 25px auto; padding: 25px 20px; background: white; border-radius: 16px; box-shadow: 0 4px 18px #00000012; }
+    h1 { text-align: center; color: #176b45; font-size: 25px; margin: 5px 0 12px; }
+    p { text-align: center; line-height: 1.6; color: #58665d; margin: 0 0 22px; font-size: 17px; }
+    #period { font-weight: bold; color: #176b45; }
+    .juz { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    .juz a { display: block; padding: 16px 0; border-radius: 9px; background: #eaf3ed; color: #176b45; text-decoration: none; font-weight: bold; font-size: 20px; text-align: center; border: 1px solid #d5e7da; cursor: pointer; }
+    .juz a:active { background: #d5e7da; }
+    #warning { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; background: #000000a6; }
+    #warning[hidden] { display: none; }
+    .box { width: 100%; max-width: 420px; padding: 24px 20px; border-radius: 16px; background: white; }
+    .box p { font-size: 20px; color: #24352b; margin: 0 0 20px; }
+    .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .buttons a, .buttons button { padding: 15px; border: 1px solid #176b45; border-radius: 9px; font: bold 18px Arial, sans-serif; text-align: center; text-decoration: none; cursor: pointer; }
+    .buttons a { background: #176b45; color: white; }
+    .buttons button { background: white; color: #176b45; }
+    footer { text-align: center; font-size: 12px; color: #7b887f; margin-top: 22px; }
+  </style>
 </head>
 <body>
-<main>
-  <h1>Kur’an Hatmi</h1>
-  <p class="lead">Bu hafta okuyacağınız cüzü seçerek Kur’an hatmi kayıtlarını takviminize ekleyebilirsiniz.<strong>Ramazan’da ise bugün okuyacağınız cüzü seçin.</strong></p>
-  <div class="grid" id="grid"></div>
-  <p id="st" role="status"></p>
-  <footer>Allah kabul etsin.</footer>
-</main>
-<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mq" hidden>
-  <div class="box">
-    <p id="mq"></p>
-    <div class="acts">
-      <button type="button" id="no">Hayır</button>
-      <button type="button" id="yes">Evet</button>
+  <main>
+    <h1>Kur'an Hatmi</h1>
+    <p id="intro">Hatim programını takviminize kaydetmek için okuyacağınız cüzü seçiniz.</p>
+    <div class="juz" id="juz"></div>
+    <footer>Allah kabul etsin.</footer>
+  </main>
+
+  <div id="warning" role="dialog" aria-modal="true" aria-labelledby="message" hidden>
+    <div class="box">
+      <p id="message"></p>
+      <div class="buttons">
+        <a id="yes" target="_blank" rel="noopener noreferrer">Evet</a>
+        <button id="no" type="button">Hayır</button>
+      </div>
     </div>
   </div>
-</div>
 
-<script>
-(function () {
-  var API_KEY = "AIzaSyASCunk4lb719gNvEzhhIKw9ftScSYnWj0";
+  <script>
+    // KUR'AN HATİMİ 1–30 takvimleri (sıra: 1. takvim, 2. takvim, ...)
+    const CALENDARS = [
+      "3655d65f7eb6581eaec3bc084ef5a35a4b042bc112fbd9f3b5ae9772fe4c0c40",
+      "d566808da3b2398a17466ba97849472c21f857979f1222381f52703157a11fcb",
+      "a48dc1e586c9d9205cc2b1c367e69418402d66df0a2567adaeb4e48fe707a52b",
+      "5c435ed0192a3c3ac3324d16e90ebfb058c3b8171918e8c71ab149937df220a1",
+      "26227ac22384d4fa53ac744dd6d4c95b49807b1d4b3581463c5acd0eebda8ce2",
+      "4c5b56053d2032bc45b3f22c077462849f9b4e1a8b923fc0ac1c5aa6efe2a362",
+      "48c7cb27560bf879acaa67942a7aa027be3d33ce369ec57b75fb5e9b9916b9b6",
+      "f1ec9df1302970bd27a045876f61dbe84b8dae6590f35f35896c8131a5efc8bb",
+      "c0b7d86dc43f9f102a6c33840aa43b4b52e543a4bcb280ce8f2aa1cdd2e70cc2",
+      "4c3ec1910cab490af6f7672cc850ef30f4818abea73331ad28b1d65be1f2e0e7",
+      "7e31e457a9b2b25f7466d843245c903f0390ae2356665fc129d53ef140cb1f50",
+      "962fe530be25dfe971bab4598db0c15d58063b8277420530ff6cc9942ce80c12",
+      "49027f1fd9c2a5d4ad11e9129726e54f474b029ffdffdb745b3f01d5b064e3a0",
+      "f15a5369ed7ed0995a775147caaa19505d7290e070d2ea7fc8d1c6c7f0623e6c",
+      "9652f7f968ce9072dd62cbcf5699ad5c19e137b6bacbbf0a26661c1e320775b9",
+      "123659694fba59d5fad9b6a9f60e39bde2e7563a577d5a9ac95fb0b412969e2d",
+      "f57eb5d30ff3104cd8629d8adc914e2269a4da91c19fb077050044b96df5cea4",
+      "1978ea6b847ef30f4f4cbcc713b40876539f6df20a2cc9936191d3422532589f",
+      "83882680a6c408f321a1acccc21a60ded6d24a5fc48144253d0803e60b62f682",
+      "a1349927407e67cd7731d7b83a200cdd7f710effe0c90a3b94848eb9f61077e4",
+      "4e1846a999ef9568bacfd8d02f8de2ce5ff53d09a6e37e6b3f70ba7f65de6057",
+      "a1cd2a23ae9315162e3833f80ee876c1562f39635fc49c135bc8874de776f391",
+      "909ad94891f65fe29949a5985eb40372ae46add6415862d173ef6c24b0c39fa3",
+      "9db6894c4b1116a9665875bbe49014d22bef5bb01f23c1a3565bf311966516b9",
+      "c998a6dc9ccea8af135a2de13d2c57ea2cbe1a74b976657994eaaee2443f81f3",
+      "87b400eb57ea3acfce262c2144118543510dc9b437a14e7422c502625f418b88",
+      "47bb3adcb87fc35d38a7343a1e5c59a992bc45d7a32180592e9ac65d6d3d0997",
+      "6c36695dab726f5f2b8840c8c7fe928f91423bd6f1e2d9142807fc49c9b194cc",
+      "71df1b03e64e0a99168c8a4d0b1596ee986086cfa699db634dcde84faf1739a5",
+      "a022b715b4750c1066519791f14d9333908a43b95aebc6465d02c5543478bdab"
+    ];
 
-  // "N. Cüzden Başlayanlar" takvimleri (N = 1..30)
-  var IDS = [
-    "3655d65f7eb6581eaec3bc084ef5a35a4b042bc112fbd9f3b5ae9772fe4c0c40",
-    "d566808da3b2398a17466ba97849472c21f857979f1222381f52703157a11fcb",
-    "a48dc1e586c9d9205cc2b1c367e69418402d66df0a2567adaeb4e48fe707a52b",
-    "5c435ed0192a3c3ac3324d16e90ebfb058c3b8171918e8c71ab149937df220a1",
-    "26227ac22384d4fa53ac744dd6d4c95b49807b1d4b3581463c5acd0eebda8ce2",
-    "4c5b56053d2032bc45b3f22c077462849f9b4e1a8b923fc0ac1c5aa6efe2a362",
-    "48c7cb27560bf879acaa67942a7aa027be3d33ce369ec57b75fb5e9b9916b9b6",
-    "f1ec9df1302970bd27a045876f61dbe84b8dae6590f35f35896c8131a5efc8bb",
-    "c0b7d86dc43f9f102a6c33840aa43b4b52e543a4bcb280ce8f2aa1cdd2e70cc2",
-    "4c3ec1910cab490af6f7672cc850ef30f4818abea73331ad28b1d65be1f2e0e7",
-    "7e31e457a9b2b25f7466d843245c903f0390ae2356665fc129d53ef140cb1f50",
-    "962fe530be25dfe971bab4598db0c15d58063b8277420530ff6cc9942ce80c12",
-    "49027f1fd9c2a5d4ad11e9129726e54f474b029ffdffdb745b3f01d5b064e3a0",
-    "f15a5369ed7ed0995a775147caaa19505d7290e070d2ea7fc8d1c6c7f0623e6c",
-    "9652f7f968ce9072dd62cbcf5699ad5c19e137b6bacbbf0a26661c1e320775b9",
-    "123659694fba59d5fad9b6a9f60e39bde2e7563a577d5a9ac95fb0b412969e2d",
-    "f57eb5d30ff3104cd8629d8adc914e2269a4da91c19fb077050044b96df5cea4",
-    "1978ea6b847ef30f4f4cbcc713b40876539f6df20a2cc9936191d3422532589f",
-    "83882680a6c408f321a1acccc21a60ded6d24a5fc48144253d0803e60b62f682",
-    "a1349927407e67cd7731d7b83a200cdd7f710effe0c90a3b94848eb9f61077e4",
-    "4e1846a999ef9568bacfd8d02f8de2ce5ff53d09a6e37e6b3f70ba7f65de6057",
-    "a1cd2a23ae9315162e3833f80ee876c1562f39635fc49c135bc8874de776f391",
-    "909ad94891f65fe29949a5985eb40372ae46add6415862d173ef6c24b0c39fa3",
-    "9db6894c4b1116a9665875bbe49014d22bef5bb01f23c1a3565bf311966516b9",
-    "c998a6dc9ccea8af135a2de13d2c57ea2cbe1a74b976657994eaaee2443f81f3",
-    "87b400eb57ea3acfce262c2144118543510dc9b437a14e7422c502625f418b88",
-    "47bb3adcb87fc35d38a7343a1e5c59a992bc45d7a32180592e9ac65d6d3d0997",
-    "6c36695dab726f5f2b8840c8c7fe928f91423bd6f1e2d9142807fc49c9b194cc",
-    "71df1b03e64e0a99168c8a4d0b1596ee986086cfa699db634dcde84faf1739a5",
-    "a022b715b4750c1066519791f14d9333908a43b95aebc6465d02c5543478bdab"
-  ];
+    // Program: [başlangıç, bitiş (hariç), 1. takvimde okunan cüz]
+    // KUR'AN HATİMİ 1 takviminden alındı; tüm takvimler buna göre birer cüz kaydırılmıştır.
+    const PROGRAM = [
+      ["2026-11-27", "2026-12-04", 1],
+      ["2026-12-04", "2026-12-11", 2],
+      ["2026-12-11", "2026-12-18", 3],
+      ["2026-12-18", "2026-12-25", 4],
+      ["2026-12-25", "2027-01-01", 5],
+      ["2027-01-01", "2027-01-08", 6],
+      ["2027-01-08", "2027-01-15", 7],
+      ["2027-01-15", "2027-01-22", 8],
+      ["2027-01-22", "2027-01-29", 9],
+      ["2027-01-29", "2027-02-05", 10],
+      ["2027-02-08", "2027-02-09", 11],
+      ["2027-02-09", "2027-02-10", 12],
+      ["2027-02-10", "2027-02-11", 13],
+      ["2027-02-11", "2027-02-12", 14],
+      ["2027-02-12", "2027-02-13", 15],
+      ["2027-02-13", "2027-02-14", 16],
+      ["2027-02-14", "2027-02-15", 17],
+      ["2027-02-15", "2027-02-16", 18],
+      ["2027-02-16", "2027-02-17", 19],
+      ["2027-02-17", "2027-02-18", 20],
+      ["2027-02-18", "2027-02-19", 21],
+      ["2027-02-19", "2027-02-20", 22],
+      ["2027-02-20", "2027-02-21", 23],
+      ["2027-02-21", "2027-02-22", 24],
+      ["2027-02-22", "2027-02-23", 25],
+      ["2027-02-23", "2027-02-24", 26],
+      ["2027-02-24", "2027-02-25", 27],
+      ["2027-02-25", "2027-02-26", 28],
+      ["2027-02-26", "2027-02-27", 29],
+      ["2027-02-27", "2027-02-28", 30],
+      ["2027-02-28", "2027-03-01", 1],
+      ["2027-03-01", "2027-03-02", 2],
+      ["2027-03-02", "2027-03-03", 3],
+      ["2027-03-03", "2027-03-04", 4],
+      ["2027-03-04", "2027-03-05", 5],
+      ["2027-03-05", "2027-03-06", 6],
+      ["2027-03-06", "2027-03-07", 7],
+      ["2027-03-07", "2027-03-08", 8],
+      ["2027-03-08", "2027-03-09", 9],
+      ["2027-03-12", "2027-03-19", 10],
+      ["2027-03-19", "2027-03-26", 11],
+      ["2027-03-26", "2027-04-02", 12],
+      ["2027-04-02", "2027-04-09", 13],
+      ["2027-04-09", "2027-04-16", 14],
+      ["2027-04-16", "2027-04-23", 15],
+      ["2027-04-23", "2027-04-30", 16],
+      ["2027-04-30", "2027-05-07", 17],
+      ["2027-05-07", "2027-05-14", 18],
+      ["2027-05-21", "2027-05-28", 19],
+      ["2027-05-28", "2027-06-04", 20],
+      ["2027-06-04", "2027-06-11", 21],
+      ["2027-06-11", "2027-06-18", 22],
+      ["2027-06-18", "2027-06-25", 23],
+      ["2027-06-25", "2027-07-02", 24],
+      ["2027-07-02", "2027-07-09", 25],
+      ["2027-07-09", "2027-07-16", 26],
+      ["2027-07-16", "2027-07-23", 27],
+      ["2027-07-23", "2027-07-30", 28],
+      ["2027-07-30", "2027-08-06", 29],
+      ["2027-08-06", "2027-08-13", 30],
+      ["2027-08-13", "2027-08-20", 1],
+      ["2027-08-20", "2027-08-27", 2],
+      ["2027-08-27", "2027-09-03", 3],
+      ["2027-09-03", "2027-09-10", 4],
+      ["2027-09-10", "2027-09-17", 5],
+      ["2027-09-17", "2027-09-24", 6],
+      ["2027-09-24", "2027-10-01", 7],
+      ["2027-10-01", "2027-10-08", 8],
+      ["2027-10-08", "2027-10-15", 9],
+      ["2027-10-15", "2027-10-22", 10],
+      ["2027-10-22", "2027-10-29", 11],
+      ["2027-10-29", "2027-11-05", 12],
+      ["2027-11-05", "2027-11-12", 13],
+      ["2027-11-12", "2027-11-19", 14],
+      ["2027-11-19", "2027-11-26", 15],
+      ["2027-11-26", "2027-12-03", 16]
+    ];
 
-  // ---- Yedek program: cüzün ilerlediği günler ----
-  // Referans: 27 Kasım 2026'da N. takvimde N. cüz var.
-  // Program uzadıkça bu listeyi güncelleyin (API çalıştığı sürece gerekmez).
-  function day(s) { return Date.parse(s + "T00:00:00Z") / 864e5; }
-  function span(a, b, step) { var r = []; for (var d = day(a); d <= day(b); d += step) r.push(d); return r; }
-  var SHIFTS = [].concat(
-    span("2026-12-04", "2027-01-29", 7),  // her cuma
-    span("2027-02-08", "2027-03-08", 1),  // Ramazan: her gün (5 Şubat cuması atlanır)
-    span("2027-03-12", "2027-05-07", 7),  // bayramdan sonraki ilk cuma
-    span("2027-05-21", "2027-12-24", 7)   // Kurban Bayramı sonrası (14 Mayıs atlanır)
-  );
-  var LIST_END = day("2027-12-30");       // listenin kapsadığı son gün
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
-  function istToday() {
-    return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-  }
+    function webcalUrl(id) {
+      return "webcal://calendar.google.com/calendar/ical/" +
+        encodeURIComponent(id + "@group.calendar.google.com") + "/public/basic.ics";
+    }
 
-  // Takvim k, bugün N. cüzü içeriyor mu? (Google Calendar API)
-  function hasCuz(k, n, today) {
-    var url = "https://www.googleapis.com/calendar/v3/calendars/" +
-      encodeURIComponent(IDS[k] + "@group.calendar.google.com") + "/events?singleEvents=true&maxResults=10" +
-      "&timeMin=" + encodeURIComponent(today + "T00:00:00+03:00") +
-      "&timeMax=" + encodeURIComponent(today + "T23:59:59+03:00") + "&key=" + API_KEY;
-    return fetch(url).then(function (r) {
-      if (!r.ok) throw new Error("api");
-      return r.json();
-    }).then(function (j) {
-      return (j.items || []).some(function (e) {
-        var m = /^\s*(\d+)\.\s*cüz/i.exec(e.summary || "");
-        return m && parseInt(m[1], 10) === n;
-      });
-    });
-  }
+    function todayTR(now) {
+      return new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit"
+      }).format(now);
+    }
 
-  // N. cüzün bugün bulunduğu takvimin indeksini döndürür (-1: bulunamadı)
-  function resolve(n) {
-    var today = istToday(), d = day(today);
-    var s = SHIFTS.filter(function (x) { return x <= d; }).length;
-    var guess = (((n - 1 - s) % 30) + 30) % 30;
-    var inList = d <= LIST_END;
-    return hasCuz(guess, n, today).then(function (ok) {
-      if (ok) return guess;
-      return Promise.all(IDS.map(function (_, k) { return hasCuz(k, n, today).catch(function () { return false; }); }))
-        .then(function (r) {
-          var k = r.indexOf(true);
-          return k >= 0 ? k : (inList ? guess : -1);
-        });
-    }).catch(function () { return inList ? guess : -1; });
-  }
-
-  // ---- Arayüz ----
-  var $ = function (id) { return document.getElementById(id); };
-  var grid = $("grid"), st = $("st"), busy = false;
-
-  function calUrl(k) {
-    var b64 = btoa(IDS[k] + "@group.calendar.google.com").replace(/=+$/, "");
-    return "https://calendar.google.com/calendar/r?cid=" + b64;
-  }
-
-  // iPhone/iPad: Google'ın eski mobil ekranı takvim eklemediği için webcal:// ile iPhone'un kendi Takvim'ine abone edilir
-  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-
-  function webcalUrl(k) {
-    return "webcal://calendar.google.com/calendar/ical/" +
-      encodeURIComponent(IDS[k] + "@group.calendar.google.com") + "/public/basic.ics";
-  }
-
-  for (var i = 1; i <= 30; i++) {
-    var b = document.createElement("button");
-    b.type = "button"; b.textContent = i + ". Cüz"; b.dataset.n = i;
-    grid.appendChild(b);
-  }
-
-  var modal = $("modal"), mq = $("mq"), pending = null;
-  function closeModal() { modal.hidden = true; pending = null; }
-
-  // Cüz düğmesine basınca önce onay sorulur
-  grid.addEventListener("click", function (e) {
-    var btn = e.target.closest("button[data-n]");
-    if (!btn || busy) return;
-    pending = btn;
-    mq.textContent = btn.dataset.n + ". cüzü seçmek istediğinizden emin misiniz?";
-    modal.hidden = false;
-    $("yes").focus();
-  });
-  $("no").addEventListener("click", closeModal);
-  modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !modal.hidden) closeModal(); });
-
-  // "Evet" denince arama başlar (sekme bu tıklamada açılır, telefon engellemesin diye)
-  $("yes").addEventListener("click", function () {
-    var btn = pending;
-    if (!btn || busy) return;
-    closeModal();
-    busy = true;
-    var n = parseInt(btn.dataset.n, 10), old = btn.textContent;
-    btn.textContent = "Aranıyor…";
-    st.textContent = "";
-    // Tıklama anında sekme açılır (telefon engellemesin diye), takvim bulununca yönlendirilir
-    var tab = isIOS ? null : window.open("about:blank", "_blank");
-    function done() { btn.textContent = old; busy = false; }
-    resolve(n).then(function (k) {
-      if (k < 0) {
-        if (tab) tab.close();
-        st.textContent = "Program güncelleniyor. Lütfen daha sonra tekrar deneyin.";
-        return;
+    // Bugünü kapsayan dönem; okunmayan günlerde bir sonraki dönem
+    function currentPeriod(today) {
+      for (const p of PROGRAM) {
+        if (p[0] <= today && today < p[1]) return { p, gap: false };
       }
-      if (isIOS) location.href = webcalUrl(k);
-      else if (tab) tab.location.href = calUrl(k);
-      else location.href = calUrl(k);
-    }).then(done, done);
-  });
-})();
-</script>
+      for (const p of PROGRAM) {
+        if (p[0] > today) return { p, gap: true };
+      }
+      return null;
+    }
+
+    // Seçilen cüzün bu dönemde okunduğu takvim
+    function calendarFor(juz, period) {
+      return CALENDARS[(((juz - period.p[2]) % 30) + 30) % 30];
+    }
+
+    const AYLAR = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+    function fmt(iso) {
+      const [y, m, d] = iso.split("-").map(Number);
+      return d + " " + AYLAR[m - 1];
+    }
+    function dayBefore(iso) {
+      const t = new Date(iso + "T12:00:00Z");
+      t.setUTCDate(t.getUTCDate() - 1);
+      return t.toISOString().slice(0, 10);
+    }
+
+    const intro = document.getElementById("intro");
+    const container = document.getElementById("juz");
+    const warning = document.getElementById("warning");
+    const yes = document.getElementById("yes");
+    const period = currentPeriod(todayTR(new Date()));
+
+    if (!period) {
+      intro.textContent = "Hatim programı yenileniyor. Lütfen daha sonra tekrar deneyiniz.";
+    } else {
+      const start = period.p[0], last = dayBefore(period.p[1]);
+      const tarih = start === last ? fmt(start) : fmt(start) + " – " + fmt(last);
+      if (period.gap) {
+        intro.innerHTML = "Şu an okuma arası. <span id='period'>" + tarih +
+          "</span> tarihinde okuyacağınız cüzü seçiniz.";
+      } else if (start === last) {
+        intro.innerHTML = "Bugün (<span id='period'>" + tarih +
+          "</span>) okuyacağınız cüzü seçiniz.";
+      } else {
+        intro.innerHTML = "Bu hafta (<span id='period'>" + tarih +
+          "</span>) okuyacağınız cüzü seçiniz.";
+      }
+
+      if (isIOS) yes.target = "_self";
+      yes.addEventListener("click", () => { setTimeout(() => { warning.hidden = true; }, 0); });
+      document.getElementById("no").addEventListener("click", () => { warning.hidden = true; });
+
+      for (let juz = 1; juz <= 30; juz++) {
+        const link = document.createElement("a");
+        link.textContent = juz;
+        link.href = "#";
+        link.addEventListener("click", (event) => {
+          event.preventDefault();
+          const p = currentPeriod(todayTR(new Date())) || period;
+          const id = calendarFor(juz, p);
+          yes.href = isIOS
+            ? webcalUrl(id)
+            : "https://calendar.google.com/calendar/u/0?cid=" +
+              btoa(id + "@group.calendar.google.com").replace(/=+$/, "");
+          document.getElementById("message").textContent =
+            juz + ". cüzü seçmek istediğinizden emin misiniz?";
+          warning.hidden = false;
+        });
+        container.appendChild(link);
+      }
+    }
+  </script>
 </body>
 </html>
