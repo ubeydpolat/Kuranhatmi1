@@ -140,7 +140,9 @@ td{min-width:132px}.one td{min-width:0}
  <div id="pPanel" hidden style="display:flex;flex-direction:column;gap:8px">
   <input id="pSearch" placeholder="İsim ara" aria-label="İsim ara" autocomplete="off">
   <p class="soft">İsme dokunarak kartını (yerleri, telefon, WhatsApp) açın. İsim düzeltme ve silme bütün gruplara ve günlere işler; “Son değişikliği geri al” ile geri alınabilir.</p>
+  <div class="row"><button id="pNoTel" aria-pressed="false">📵 Telefonu olmayanlar</button></div>
   <p class="soft" id="pNote" aria-live="polite"></p>
+  <p class="soft" id="pCnt"></p>
   <div id="pList"></div>
  </div>
 </section>
@@ -1713,9 +1715,12 @@ function peopleView(){
  if(!B)return;const all=[...new Set(allNames().map(bn))].sort((a,b)=>a.localeCompare(b,"tr"));
  $("pCount").textContent=`(${all.length})`;
  if($("pPanel").hidden)return;
- const q=trLow(pq),list=q?all.filter(n=>trLow(n).startsWith(q)||trLow(n).split(/\s+/).some(w=>w.startsWith(q))):all;
+ const noTelN=all.filter(n=>!TEL[telKey(n)]).length,nb0=$("pNoTel");
+ nb0.textContent=pNoTel?`👥 Herkesi göster (${all.length})`:`📵 Telefonu olmayanlar (${noTelN})`;nb0.setAttribute("aria-pressed",pNoTel);nb0.className=pNoTel?"main":"";
+ const base=pNoTel?all.filter(n=>!TEL[telKey(n)]):all,q=trLow(pq),list=q?base.filter(n=>trLow(n).startsWith(q)||trLow(n).split(/\s+/).some(w=>w.startsWith(q))):base;
+ $("pCnt").textContent=pNoTel?`Telefonu olmayan: ${q?list.length+" / ":""}${base.length} kişi`:"";
  const box=$("pList");
- if(!list.length){box.replaceChildren(Object.assign(document.createElement("p"),{className:"soft",textContent:all.length?"Bu harflerle başlayan isim yok.":"Henüz isim yok."}));return}
+ if(!list.length){box.replaceChildren(Object.assign(document.createElement("p"),{className:"soft",textContent:base.length?"Bu harflerle başlayan isim yok.":pNoTel&&all.length?"Herkesin telefonu kayıtlı. 👍":"Henüz isim yok."}));return}
  box.replaceChildren(...list.map(n=>{const row=document.createElement("div");row.className="pr";
   if(pEdit==n){const inp=document.createElement("input");inp.value=n;inp.maxLength=60;inp.setAttribute("aria-label","Yeni isim");
    const r=document.createElement("div");r.className="row";const sv=document.createElement("button");sv.className="main";sv.textContent="Kaydet";
@@ -1729,11 +1734,14 @@ function peopleView(){
    if(TEL[telKey(n)]){const sm=document.createElement("small");sm.textContent="📞 "+TEL[telKey(n)];go.append(sm)}
    go.onclick=()=>{pick(n);$("ask").scrollIntoView({behavior:"smooth",block:"start"})};
    const r=document.createElement("div");r.className="row";const ed=document.createElement("button");ed.textContent="İsmi düzelt";ed.onclick=()=>{pEdit=n;peopleView()};
+   if(!TEL[telKey(n)]){const tb=document.createElement("button");tb.textContent="+ Telefon ekle";tb.onclick=()=>{telEditOnce=n;pick(n);$("ask").scrollIntoView({behavior:"smooth",block:"start"})};r.append(tb)}
    r.append(ed,twoTap("Sil",async()=>{const nb=mapCells(x=>bn(x)==n?"":x,-1);if(await direct(nb,`${n} listeden çıkarıldı`))$("pNote").textContent=`${n} listeden çıkarıldı. “Son değişikliği geri al” ile geri alabilirsiniz.`;peopleView()},"danger"));
    row.append(go,r)}
   return row}))}
 $("hToggle").onclick=()=>{const o=$("hPanel").hidden;$("hPanel").hidden=!o;$("hToggle").setAttribute("aria-expanded",o);$("hArrow").textContent=o?"▴":"▾"};
 $("pToggle").onclick=()=>{const o=$("pPanel").hidden;$("pPanel").hidden=!o;$("pToggle").setAttribute("aria-expanded",o);$("pArrow").textContent=o?"▴":"▾";peopleView()};
+var pNoTel=false;
+$("pNoTel").onclick=()=>{pNoTel=!pNoTel;peopleView()};
 $("pSearch").oninput=()=>{pq=$("pSearch").value;peopleView()};
 
 /* Notlar */
