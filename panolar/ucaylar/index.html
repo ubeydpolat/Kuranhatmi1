@@ -1451,7 +1451,7 @@ function peopleView(){
  const q=lowTr($("pSearch").value),all=pNoTel?everyone.filter(n=>!TEL[n]):everyone,pp=q?all.filter(n=>lowTr(n).startsWith(q)):all;
  $("pCount").textContent=(pNoTel?"Telefonu olmayan: ":"")+(q?`${pp.length} / ${all.length} kişi`:`${all.length} kişi`);
  const box=$("pList");
- if(!pp.length){box.replaceChildren(el("p",all.length?"Bu harflerle başlayan isim yok.":pNoTel?"Herkesin telefonu kayıtlı. 👍":"Henüz kişi yok. Yukarıdan ekleyebilirsiniz; bir cüzü birine verdiğinizde de burada görünür.","soft"));return}
+ if(!pp.length){const p=el("p",all.length?"Bu harflerle başlayan isim yok.":pNoTel?"Herkesin telefonu kayıtlı. 👍":"Henüz kişi yok. Yukarıdan ekleyebilirsiniz; bir cüzü birine verdiğinizde de burada görünür.","soft");if(q||pNoTel){const cb=document.createElement("button");cb.type="button";cb.className="main";cb.textContent="✕ Aramayı temizle, herkesi göster";cb.onclick=()=>{$("pSearch").value="";pNoTel=false;peopleView()};box.replaceChildren(p,cb)}else box.replaceChildren(p);return}
  box.replaceChildren(...pp.map(n=>{
   const rs=recs.filter(r=>r.kisi==n),js=[...new Set(rs.flatMap(juzOf))].sort((a,b)=>a-b),row=el("div",null,"prow");
   if(pEdit==n){
@@ -2063,7 +2063,7 @@ document.querySelector("nav[aria-label='Menüler']").hidden=true;
  const zc=$("zipCard");zc.classList.remove("card");zc.querySelector("h2").textContent="Zip yedeği";$("arsivCard").append(zc);
  $("arsivCard").append(HW.driveBox({pano:"ucaylar",ad:"Üç Aylar Hatim Panosu",collect:driveCollect,summary:driveSummary,restore:driveRestore}));}
 HW.drawer([
- {id:"kisiler",icon:"👥",label:"Kişiler",act:()=>toggle("people",true),count:()=>people().length},
+ {id:"kisiler",icon:"👥",label:"Kişiler",act:()=>{$("pSearch").value="";pNoTel=false;toggle("people",true);peopleView()},count:()=>people().length},
  {id:"toplu",icon:"💬",label:"Toplu WhatsApp mesajı",act:()=>toggle("bulk",true)},
  {id:"kopyala",icon:"📋",label:"Listeyi kopyala",act:()=>$("navCopy").click()},
  {id:"notlar",icon:"📝",label:"Notlar",act:()=>toggle("notes",true),count:()=>notes.length},

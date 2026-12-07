@@ -2566,7 +2566,7 @@ function peoplePanel(focusName) {
   if (typeof focusName === "string") pQuery = focusName;
   $("panelTitle").textContent = "Kişiler";
   const body = $("panelBody"); body.textContent = "";
-  const q = el("input"); q.type = "search"; q.placeholder = "İsim ara"; q.value = pQuery; q.setAttribute("aria-label", "İsim ara");
+  const q = el("input"); q.type = "search"; q.placeholder = "İsim ara"; q.value = pQuery; q.setAttribute("aria-label", "İsim ara"); q.autocomplete = "off"; q.name = "hw-kisi-ara-" + Date.now(); q.setAttribute("autocorrect", "off"); q.spellcheck = false;
   const ul = el("ul", "plist"), count = el("p", "muted");
   const nt = el("button", "small"); nt.type = "button"; nt.onclick = () => { pNoTel = !pNoTel; draw(); };
   const draw = () => {
@@ -2598,7 +2598,11 @@ function peoplePanel(focusName) {
       }
       return li;
     }));
-    if (!list.length) ul.append(el("li", "muted", all.length ? "Bu harflerle başlayan isim yok." : pNoTel ? "Herkesin telefonu kayıtlı. 👍" : "Henüz isim yok."));
+    if (!list.length) {
+      const li = el("li", "muted", all.length ? "Bu harflerle başlayan isim yok." : pNoTel ? "Herkesin telefonu kayıtlı. 👍" : "Henüz isim yok.");
+      if (ql || pNoTel) { const cb = el("button", "small primary", "✕ Aramayı temizle, herkesi göster"); cb.type = "button"; cb.style.marginTop = "8px"; cb.onclick = () => { pQuery = ""; pNoTel = false; q.value = ""; draw(); }; li.append(el("br"), cb); }
+      ul.append(li);
+    }
   };
   q.oninput = () => { pQuery = q.value; draw(); };
   const rb = HW.rehber.bulk(allPeople, n => !!(data.telefonlar || {})[n], obj => { if (readOnly) return false; if (!data.telefonlar) data.telefonlar = {}; let c = 0; for (const [k, v] of Object.entries(obj)) if (!data.telefonlar[k]) { data.telefonlar[k] = v; c++; } logOp(`Rehberden ${c} kişinin telefonu eklendi`); scheduleSave(); draw(); return true; });
@@ -2607,6 +2611,7 @@ function peoplePanel(focusName) {
   $("shade").hidden = false; $("panel").hidden = false;
 }
 $("peopleBtn").addEventListener("click", () => {
+  pQuery = ""; pNoTel = false; pEdit = null;
   if (data) { peoplePanel(); return; }
   // Liste daha gelmediyse pencereyi hemen aç, gelince doldur
   $("panelTitle").textContent = "Kişiler"; $("panelBody").replaceChildren(el("p", "muted", "Liste yükleniyor…"));
