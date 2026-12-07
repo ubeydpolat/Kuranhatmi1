@@ -1449,7 +1449,7 @@ function peopleView(){
  $("pAdd").disabled=!pcol;
  const everyone=people(),noTelN=everyone.filter(n=>!TEL[n]).length,nb0=$("pNoTel");
  nb0.textContent=pNoTel?`👥 Herkesi göster (${everyone.length})`:`📵 Telefonu olmayanlar (${noTelN})`;nb0.setAttribute("aria-pressed",pNoTel);nb0.className=pNoTel?"main":"";
- const q=lowTr($("pSearch").value),all=pNoTel?everyone.filter(n=>!TEL[n]):everyone,pp=q?all.filter(n=>lowTr(n).startsWith(q)):all;
+ const q=lowTr($("pSearch").value),all=pNoTel?everyone.filter(n=>!TEL[n]):everyone,pp=q?all.filter(n=>lowTr(n).startsWith(q)||lowTr(n).split(/\s+/).some(w=>w.startsWith(q))):all;
  $("pCount").textContent=(pNoTel?"Telefonu olmayan: ":"")+(q?`${pp.length} / ${all.length} kişi`:`${all.length} kişi`);
  const box=$("pList");
  if(!pp.length){const p=el("p",all.length?"Bu harflerle başlayan isim yok.":pNoTel?"Herkesin telefonu kayıtlı. 👍":"Henüz kişi yok. Yukarıdan ekleyebilirsiniz; bir cüzü birine verdiğinizde de burada görünür.","soft");if(q||pNoTel){const cb=document.createElement("button");cb.type="button";cb.className="main";cb.textContent="✕ Aramayı temizle, herkesi göster";cb.onclick=()=>{$("pSearch").value="";pNoTel=false;peopleView()};box.replaceChildren(p,cb)}else box.replaceChildren(p);return}
@@ -1471,7 +1471,7 @@ function peopleView(){
   return row}))}
 var pNoTel=false;
 $("pNoTel").onclick=()=>{pNoTel=!pNoTel;peopleView()};
-{const s=$("pSearch");let u=false;const o=()=>{u=true;s.readOnly=false};s.addEventListener("pointerdown",o);s.addEventListener("touchstart",o,{passive:true});s.addEventListener("keydown",o);s.oninput=e=>{if(!u||!e.inputType){s.value=s.dataset.ok||"";return}peopleView()}}
+{const s=$("pSearch");let u=false;const o=()=>{u=true;s.readOnly=false};["pointerdown","keydown","focus"].forEach(t=>s.addEventListener(t,o));s.addEventListener("touchstart",o,{passive:true});/* Her harfte liste süzülür; telefon klavyeleri (sesle yazma, kelime önerisi) farklı olaylar gönderdiği için hepsi dinlenir */const sy=()=>{const ok=s.dataset.ok||"";if(!u){if(s.value!==ok)s.value=ok;return}if(s.value!==ok)peopleView()};["input","keyup","compositionupdate","compositionend","change","search"].forEach(t=>s.addEventListener(t,()=>setTimeout(sy,0)));setInterval(()=>{if(document.activeElement===s)sy()},250)}
 $("pAdd").onclick=async()=>{const n=$("pNew").value.trim().slice(0,60);if(!n||!pcol)return;if(people().some(x=>lowTr(x)==lowTr(n)))return warn(`“${n}” zaten listede.`);try{await pcol.doc(newId()).set({ad:n,t:new Date().toISOString()});$("pNew").value="";warn("")}catch(e){warn("Kişi eklenemedi. Yeniden deneyin.")}};
 
 /* ---- Komut menüsü ---- */
