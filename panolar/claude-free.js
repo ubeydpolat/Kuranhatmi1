@@ -1,0 +1,322 @@
+/* Hatim Panoları – ücretsiz düzen bağlantı katmanı
+ * Panoların Claude'da kullandığı claude.use("db" | "artifact" | "mcp" | "downloads" | "dictation")
+ * çağrılarını Google Apps Script arka ucuna (kendi Drive'ınız) yönlendirir.
+ * "sample" (Claude'a serbest soru) bu düzende yoktur: null döner, panolar bunu zaten bekler.
+ */
+(function () {
+  "use strict";
+  var API_URL = "";            // Apps Script web uygulaması adresi (…/exec). Boşsa ilk açılışta sorulur.
+  var POLL_MS = 30000;         // Başka cihazdaki değişiklikleri yoklama aralığı
+
+  var me = document.currentScript;
+  var PANO = (me && me.getAttribute("data-pano")) || "";
+  var LS = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+    del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  function apiUrl() {
+    var u = API_URL || LS.get("hp_api") || "";
+    if (!u) {
+      u = (window.prompt("Hatim Panoları ilk kurulum:\nApps Script web uygulaması adresini yapıştırın (…/exec ile biter):") || "").trim();
+      if (u) LS.set("hp_api", u);
+    }
+    return u;
+  }
+  function key(force) {
+    var k = force ? "" : LS.get("hp_key");
+    if (!k) {
+      k = (window.prompt(force ? "Şifre yanlış. Panoların şifresini yeniden girin:" : "Panoların şifresini girin (bu cihazda bir kez sorulur):") || "").trim();
+      if (k) LS.set("hp_key", k);
+    }
+    return k;
+  }
+  var authFails = 0;
+  function call(op, payload) {
+    var body = Object.assign({ op: op, pano: PANO, k: key(false) }, payload || {});
+    var tries = 0;
+    function once() {
+      tries++;
+      return fetch(apiUrl(), { method: "POST", body: JSON.stringify(body), redirect: "follow" })
+        .then(function (r) { if (!r.ok) throw { code: "unavailable", message: "HTTP " + r.status }; return r.text(); })
+        .then(function (t) {
+          var j; try { j = JSON.parse(t); } catch (e) { throw { code: "unavailable", message: "Sunucu yanıtı okunamadı" }; }
+          if (j && j.error === "auth") {
+            if (++authFails > 3) throw { code: "not_granted", message: "Şifre kabul edilmedi" };
+            body.k = key(true); return once();
+          }
+          if (j && j.error) throw { code: j.code || "unavailable", message: j.error };
+          authFails = 0; return j;
+        })
+        .catch(function (e) {
+          if (e && e.code && e.code !== "unavailable") throw e;
+          if (tries < 3) return new Promise(function (res) { setTimeout(res, 800 * tries); }).then(once);
+          throw (e && e.code) ? e : { code: "unavailable", message: String(e && e.message || e) };
+        });
+    }
+    return once();
+  }
+  var clone = function (o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); };
+  var rid = function () { var s = "", c = "abcdefghijklmnopqrstuvwxyz0123456789"; for (var i = 0; i < 20; i++) s += c[Math.floor(Math.random() * 36)]; return s; };
+  var defer = function (f) { setTimeout(f, 0); };
+  function segs(p) { return String(p).split("/").filter(Boolean); }
+  function checkDoc(p) { var s = segs(p); if (!s.length || s.length % 2) throw new TypeError("Belge yolu çift parçalı olmalı: " + p); return s.join("/"); }
+  function checkCol(p) { var s = segs(p); if (!s.length || s.length % 2 === 0) throw new TypeError("Koleksiyon yolu tek parçalı olmalı: " + p); return s.join("/"); }
+  function parentOf(p) { var s = segs(p); s.pop(); return s.join("/"); }
+  function merge(a, b) {
+    var o = Object.assign({}, a);
+    Object.keys(b).forEach(function (k) {
+      var v = b[k];
+      if (v && typeof v === "object" && !Array.isArray(v) && o[k] && typeof o[k] === "object" && !Array.isArray(o[k])) o[k] = merge(o[k], v);
+      else o[k] = v;
+    });
+    return o;
+  }
+
+  /* ---------------- Durum ve yükleme ---------------- */
+  var rev = null, loadP = null;
+  var DOCS = {};                 // path -> data
+  var listeners = [];            // {kind:'doc'|'query', path, q, next, err, last}
+  var queue = [], waiters = [], flushT = null, flushing = false;
+  var QKEY = "hp_kuyruk_" + PANO;
+  var META = { fromCache: false, hasPendingWrites: false };
+
+  function load() {
+    if (!loadP) loadP = call("load").then(function (j) {
+      rev = j.rev; DOCS = (j.docs && typeof j.docs === "object") ? j.docs : {};
+      // Kapanmadan kaydedilemeyen yazmalar varsa önce onları gönder
+      var old = []; try { old = JSON.parse(LS.get(QKEY) || "[]") || []; } catch (e) {}
+      if (old.length) { old.forEach(applyLocal); queue = old.concat(queue); scheduleFlush(10); }
+      return j;
+    });
+    return loadP;
+  }
+  function snapDoc(p) {
+    var d = DOCS[p];
+    return { id: segs(p).pop(), exists: d !== undefined, data: function () { return clone(d); }, metadata: META, ref: makeDoc(p) };
+  }
+  function runQuery(q) {
+    var out = Object.keys(DOCS).filter(function (p) { return parentOf(p) === q.col && segs(p).length % 2 === 0; });
+    (q.where || []).forEach(function (w) {
+      out = out.filter(function (p) {
+        var v = DOCS[p] ? DOCS[p][w[0]] : undefined, x = w[2];
+        switch (w[1]) {
+          case "==": return v === x; case "!=": return v !== x;
+          case "<": return v < x; case "<=": return v <= x; case ">": return v > x; case ">=": return v >= x;
+          case "in": return (x || []).indexOf(v) >= 0; case "not-in": return (x || []).indexOf(v) < 0;
+          case "array-contains": return Array.isArray(v) && v.indexOf(x) >= 0;
+        }
+        return true;
+      });
+    });
+    if (q.order) {
+      var f = q.order[0], dir = q.order[1] === "desc" ? -1 : 1;
+      out.sort(function (a, b) {
+        var x = DOCS[a][f], y = DOCS[b][f];
+        if (x === undefined && y === undefined) return a < b ? -1 : 1;
+        if (x === undefined) return 1; if (y === undefined) return -1;
+        return (x < y ? -1 : x > y ? 1 : 0) * dir;
+      });
+    } else out.sort();
+    if (q.lim) out = out.slice(0, q.lim);
+    var docs = out.map(snapDoc);
+    return { docs: docs, size: docs.length, empty: !docs.length, metadata: META,
+      forEach: function (fn) { docs.forEach(fn); },
+      docChanges: function () { return docs.map(function (d, i) { return { type: "added", doc: d, oldIndex: -1, newIndex: i }; }); } };
+  }
+  function fire(l) {
+    var key, snap;
+    if (l.kind === "doc") { key = JSON.stringify(DOCS[l.path] === undefined ? null : DOCS[l.path]); if (key === l.last) return; snap = snapDoc(l.path); }
+    else { snap = runQuery(l.q); key = JSON.stringify(snap.docs.map(function (d) { return [d.id, DOCS[l.q.col + "/" + d.id]]; })); if (key === l.last) return; }
+    l.last = key;
+    try { l.next(snap); } catch (e) { setTimeout(function () { throw e; }); }
+  }
+  var notifyT = null;
+  function notify() { if (notifyT) return; notifyT = setTimeout(function () { notifyT = null; listeners.slice().forEach(fire); }, 0); }
+
+  function applyLocal(op) {
+    if (op.t === "set") DOCS[op.p] = clone(op.d);
+    else if (op.t === "update") DOCS[op.p] = merge(DOCS[op.p] || {}, clone(op.d));
+    else if (op.t === "delete") delete DOCS[op.p];
+  }
+  function saveQueue() { if (queue.length) LS.set(QKEY, JSON.stringify(queue)); else LS.del(QKEY); }
+  function write(op) {
+    return load().then(function () {
+      if (op.t === "update" && DOCS[op.p] === undefined) throw { code: "invalid_argument", message: "Belge yok: " + op.p };
+      applyLocal(op); queue.push(op); saveQueue(); notify();
+      return new Promise(function (res, rej) { waiters.push({ res: res, rej: rej }); scheduleFlush(250); });
+    });
+  }
+  function scheduleFlush(ms) { clearTimeout(flushT); flushT = setTimeout(flush, ms); }
+  var failCount = 0;
+  function flush() {
+    if (flushing || !queue.length) return;
+    flushing = true;
+    var ops = queue.slice(), ws = waiters.splice(0);
+    call("write", { ops: ops }).then(function (j) {
+      queue.splice(0, ops.length); saveQueue(); rev = j.rev; failCount = 0;
+      ws.forEach(function (w) { w.res(); });
+    }).catch(function (e) {
+      failCount++;
+      ws.forEach(function (w) { w.rej(e && e.code ? e : { code: "unavailable", message: "Kaydedilemedi" }); });
+      // Yazmalar kuyrukta kalır; bağlantı gelince yeniden denenir
+      scheduleFlush(Math.min(60000, 4000 * failCount));
+    }).then(function () { flushing = false; if (queue.length && !failCount) scheduleFlush(50); });
+  }
+  window.addEventListener("pagehide", function () { saveQueue(); });
+
+  function poll() {
+    if (document.hidden || !rev || queue.length || flushing) return;
+    call("rev").then(function (j) {
+      if (j.rev === rev || queue.length || flushing) return;
+      if (PANO === "kuran") { if (!window.__hpKuranBusy) location.reload(); return; }
+      return call("load").then(function (k) { if (queue.length || flushing) return; rev = k.rev; DOCS = k.docs || {}; notify(); });
+    }).catch(function () {});
+  }
+  setInterval(poll, POLL_MS);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) poll(); });
+
+  /* ---------------- db ---------------- */
+  function makeDoc(p) {
+    p = checkDoc(p);
+    return {
+      id: segs(p).pop(), path: p,
+      get: function () { return load().then(function () { return snapDoc(p); }); },
+      set: function (d) { if (!d || typeof d !== "object" || Array.isArray(d)) return Promise.reject({ code: "invalid_argument", message: "Belge nesne olmalı" }); return write({ t: "set", p: p, d: clone(d) }); },
+      update: function (d) { return write({ t: "update", p: p, d: clone(d) }); },
+      delete: function () { return write({ t: "delete", p: p }); },
+      acquire: function () { return Promise.resolve({ acquired: true, expiresAt: new Date(Date.now() + 30000).toISOString() }); },
+      onSnapshot: function (next, err) { return listen({ kind: "doc", path: p, next: next, err: err }); },
+      collection: function (c) { return makeCol(p + "/" + c); }
+    };
+  }
+  function makeQuery(col, q) {
+    var Q = {
+      where: function (f, o, v) { return makeQuery(col, Object.assign({}, q, { where: (q.where || []).concat([[f, o, v]]) })); },
+      orderBy: function (f, d) { return makeQuery(col, Object.assign({}, q, { order: [f, d || "asc"] })); },
+      limit: function (n) { return makeQuery(col, Object.assign({}, q, { lim: n })); },
+      get: function () { return load().then(function () { return runQuery(Object.assign({ col: col }, q)); }); },
+      onSnapshot: function (next, err) { return listen({ kind: "query", q: Object.assign({ col: col }, q), next: next, err: err }); }
+    };
+    return Q;
+  }
+  function makeCol(c) {
+    c = checkCol(c);
+    var C = makeQuery(c, {});
+    C.path = c;
+    C.doc = function (id) { return makeDoc(c + "/" + (id == null ? rid() : id)); };
+    C.add = function (d) { var r = C.doc(); return r.set(d).then(function () { return r; }); };
+    return C;
+  }
+  function listen(l) {
+    listeners.push(l);
+    load().then(function () { if (listeners.indexOf(l) >= 0) fire(l); }).catch(function (e) {
+      var i = listeners.indexOf(l); if (i >= 0) listeners.splice(i, 1);
+      if (l.err) try { l.err(e && e.code ? e : { code: "unavailable", message: "Bağlanılamadı" }); } catch (x) {}
+    });
+    return function () { var i = listeners.indexOf(l); if (i >= 0) listeners.splice(i, 1); };
+  }
+  var DB = { doc: makeDoc, collection: makeCol };
+
+  /* ---------------- artifact (Kur'an panosu: data/hatim.json) ---------------- */
+  var fileRev = null;
+  var ARTIFACT = {
+    publish: function (files) {
+      if (typeof files === "string" || !files || !files["data/hatim.json"]) return Promise.reject({ code: "capability_disabled", message: "Bu düzende yalnızca veri dosyası kaydedilir" });
+      window.__hpKuranBusy = true;
+      return call("putFile", { text: files["data/hatim.json"], base: fileRev }).then(function (j) {
+        window.__hpKuranBusy = false;
+        if (j.conflict) { setTimeout(function () { location.reload(); }, 1800); throw { code: "conflict", message: "Başka bir cihaz değiştirdi" }; }
+        fileRev = j.rev; rev = j.rev;
+      }, function (e) { window.__hpKuranBusy = false; throw e; });
+    }
+  };
+
+  /* ---------------- fetch: veri dosyaları arka uçtan ---------------- */
+  var realFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : (input && input.url) || "";
+    var path = url.split("?")[0].split("#")[0];
+    if (/(^|\/)data\/hatim\.json$/.test(path)) {
+      return call("getFile").then(function (j) {
+        fileRev = j.rev; rev = j.rev;
+        if (j.text == null) return new Response("not found", { status: 404 });
+        return new Response(j.text, { status: 200, headers: { "Content-Type": "application/json" } });
+      });
+    }
+    if (/(^|\/)data\/rehber\.json$/.test(path)) {
+      return call("rehber").then(function (j) { return new Response(JSON.stringify(j.list || []), { status: 200, headers: { "Content-Type": "application/json" } }); });
+    }
+    return realFetch(input, init);
+  };
+
+  /* ---------------- mcp: Google Drive araçları arka uçtan ---------------- */
+  var MCP = {
+    callTool: function (server, tool, input) {
+      if (!/drive/i.test(String(server))) return Promise.reject({ code: "not_granted", message: "Yalnızca Google Drive" });
+      return call("drive", { tool: tool, input: input || {} }).then(function (j) { return j.result; });
+    },
+    listTools: function () { return Promise.resolve([]); }
+  };
+
+  /* ---------------- downloads ---------------- */
+  var DOWNLOADS = {
+    save: function (o) {
+      try {
+        var d = o && o.data, blob = d instanceof Blob ? d : new Blob([d], { type: (o && o.mimeType) || "application/octet-stream" });
+        var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = (o && o.filename) || "dosya";
+        document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+        return Promise.resolve({ saved: true });
+      } catch (e) { return Promise.reject({ code: "unavailable", message: String(e) }); }
+    }
+  };
+
+  /* ---------------- dictation (tarayıcının konuşma tanıması) ---------------- */
+  function makeDictation() {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return null;
+    var cb = { p: [], f: [], s: [] }, rec = null, stopRes = null, userStop = false;
+    function emit(a, x) { a.forEach(function (f) { try { f(x); } catch (e) {} }); }
+    return {
+      onPartial: function (f) { cb.p.push(f); }, onFinal: function (f) { cb.f.push(f); }, onState: function (f) { cb.s.push(f); },
+      start: function () {
+        try {
+          if (rec) return Promise.resolve();
+          rec = new SR(); rec.lang = "tr-TR"; rec.interimResults = true; rec.continuous = true; userStop = false;
+          rec.onresult = function (ev) {
+            var part = "";
+            for (var i = ev.resultIndex; i < ev.results.length; i++) {
+              var t = ev.results[i][0].transcript;
+              if (ev.results[i].isFinal) { emit(cb.p, { text: "" }); emit(cb.f, { text: (t.charAt(0) === " " ? "" : " ") + t.trim() }); }
+              else part += t;
+            }
+            if (part) emit(cb.p, { text: part });
+          };
+          rec.onerror = function (e) { if (e.error === "not-allowed" || e.error === "service-not-allowed") { rec = null; emit(cb.s, { state: "idle", reason: "not_granted" }); } };
+          rec.onend = function () { rec = null; emit(cb.p, { text: "" }); emit(cb.s, { state: "idle", reason: userStop ? "viewer_stopped" : "stopped" }); if (stopRes) { stopRes(); stopRes = null; } };
+          rec.start(); emit(cb.s, { state: "listening" });
+          return Promise.resolve();
+        } catch (e) { rec = null; return Promise.reject({ code: "unavailable", message: String(e) }); }
+      },
+      stop: function () { if (!rec) return Promise.resolve(); userStop = true; return new Promise(function (r) { stopRes = r; try { rec.stop(); } catch (e) { r(); } }); }
+    };
+  }
+  var DICT = null;
+
+  /* ---------------- window.claude ---------------- */
+  var cache = {};
+  window.claude = Object.freeze({
+    use: function (name) {
+      if (cache[name]) return cache[name];
+      var v = null;
+      if (name === "db") v = PANO && PANO !== "kuran" ? load().then(function () { return DB; }) : null;
+      else if (name === "artifact") v = PANO === "kuran" ? ARTIFACT : null;
+      else if (name === "mcp") v = MCP;
+      else if (name === "downloads") v = DOWNLOADS;
+      else if (name === "dictation") v = DICT || (DICT = makeDictation());
+      cache[name] = Promise.resolve(v).catch(function () { return null; });
+      return cache[name];
+    }
+  });
+  window.hatimPanolari = { call: call, pano: PANO, sifreDegistir: function () { LS.del("hp_key"); key(false); }, adresDegistir: function () { LS.del("hp_api"); apiUrl(); } };
+})();

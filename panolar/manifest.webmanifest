@@ -1,0 +1,10 @@
+{
+  "name": "Hatim Panoları",
+  "short_name": "Hatim",
+  "start_url": "/Kuranhatmi1/panolar/",
+  "scope": "/Kuranhatmi1/panolar/",
+  "display": "standalone",
+  "background_color": "#f6f3ec",
+  "theme_color": "#1f6b4f",
+  "lang": "tr"
+}

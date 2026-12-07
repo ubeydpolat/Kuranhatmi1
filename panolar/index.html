@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<script src="claude-free.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hatim Panoları</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root { --bg:#f6f3ec; --ink:#1f2a24; --soft:#5d6a62; --card:#fff; --acc:#1f6b4f; --line:#e2ddd0; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width: 520px; margin: 0 auto; padding: 28px 18px 40px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; letter-spacing: .01em; }
+  p.lead { color: var(--soft); margin: 0 0 22px; }
+  a.pano { display:flex; align-items:center; gap:14px; text-decoration:none; color:inherit; background:var(--card); border:1px solid var(--line);
+           border-radius:14px; padding:18px 16px; margin-bottom:12px; font-size:1.15rem; font-weight:600; }
+  a.pano span.i { font-size:1.7rem; width:2.2rem; text-align:center; }
+  a.pano small { display:block; font-weight:400; color:var(--soft); font-size:.88rem; margin-top:2px; }
+  a.pano:active { background:#eef4ef; }
+  details { margin-top: 26px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding: 10px 14px; }
+  summary { cursor:pointer; font-weight:600; }
+  button { font: inherit; padding: 10px 14px; border-radius:10px; border:1px solid var(--line); background:#fff; margin: 8px 8px 0 0; }
+  #durum { color: var(--soft); margin-top: 10px; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hatim Panoları</h1>
+  <p class="lead">Veriler kendi Google Drive'ınızda saklanır.</p>
+  <a class="pano" href="kuran/"><span class="i">📖</span><span>Kur'an Hatimi<small>30 cüz, haftalık / Ramazan'da günlük</small></span></a>
+  <a class="pano" href="ucaylar/"><span class="i">🌙</span><span>Üç Aylar Hatmi<small>Cüz ve sayfa dağıtımı</small></span></a>
+  <a class="pano" href="cevsen/"><span class="i">📿</span><span>Cevşen Hatmi<small>6 grup × 14 bölüm, günlük</small></span></a>
+  <details>
+    <summary>Ayarlar</summary>
+    <button type="button" id="dene">Bağlantıyı dene</button>
+    <button type="button" id="sifre">Şifreyi yeniden gir</button>
+    <button type="button" id="adres">Sunucu adresini değiştir</button>
+    <p id="durum" aria-live="polite"></p>
+  </details>
+</main>
+<script>
+  const d = document.getElementById("durum");
+  document.getElementById("dene").onclick = () => {
+    d.textContent = "Deneniyor…";
+    window.hatimPanolari.call("rev", { pano: "kuran" })
+      .then(() => d.textContent = "✓ Bağlantı ve şifre doğru.")
+      .catch(e => d.textContent = "⚠ Bağlanılamadı: " + (e && e.message || e));
+  };
+  document.getElementById("sifre").onclick = () => { window.hatimPanolari.sifreDegistir(); d.textContent = "Şifre kaydedildi."; };
+  document.getElementById("adres").onclick = () => { window.hatimPanolari.adresDegistir(); d.textContent = "Adres kaydedildi."; };
+</script>
+</body>
+</html>
