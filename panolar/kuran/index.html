@@ -2604,7 +2604,12 @@ function peoplePanel(focusName) {
       ul.append(li);
     }
   };
-  q.oninput = () => { pQuery = q.value; draw(); };
+  // Tarayıcı/telefon otomatik doldurması kutuya isim yazmasın: dokunulana kadar salt-okunur, yalnız klavyeyle yazılanı kabul et
+  q.readOnly = true; let qUser = false;
+  const qOpen = () => { qUser = true; q.readOnly = false; };
+  q.addEventListener("pointerdown", qOpen); q.addEventListener("touchstart", qOpen, { passive: true }); q.addEventListener("keydown", qOpen);
+  q.oninput = e => { if (!qUser || !e.inputType) { q.value = pQuery; return; } pQuery = q.value; draw(); };
+  setTimeout(() => { if (!qUser && q.value !== pQuery) q.value = pQuery; }, 400);
   const rb = HW.rehber.bulk(allPeople, n => !!(data.telefonlar || {})[n], obj => { if (readOnly) return false; if (!data.telefonlar) data.telefonlar = {}; let c = 0; for (const [k, v] of Object.entries(obj)) if (!data.telefonlar[k]) { data.telefonlar[k] = v; c++; } logOp(`Rehberden ${c} kişinin telefonu eklendi`); scheduleSave(); draw(); return true; });
   body.append(q, nt, count, el("p", "muted", "İsme dokunarak kişi kartını (yerleri, telefon, WhatsApp) açın. İsim düzeltme ve silme her hatimde uygulanır ve “Son işlemi geri al” ile geri alınabilir."), rb, ul);
   draw();
