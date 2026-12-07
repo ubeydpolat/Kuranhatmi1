@@ -5,7 +5,7 @@
  */
 (function () {
   "use strict";
-  var API_URL = "";            // Apps Script web uygulaması adresi (…/exec). Boşsa ilk açılışta sorulur.
+  var API_URL = "https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec";            // Apps Script web uygulaması adresi (…/exec). Boşsa ilk açılışta sorulur.
   var POLL_MS = 30000;         // Başka cihazdaki değişiklikleri yoklama aralığı
 
   var me = document.currentScript;
