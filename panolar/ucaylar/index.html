@@ -1714,6 +1714,8 @@ const HELP=`Limitinizden düşmeyen komutlar:
 • Ahmet Yılmaz / 5. cüz — kayıtları gösterir
 • Yasin (yalnızca sure adı) — cüzü, sayfası, ayet sayısı, secde ayeti, boş mu, kimlere verildiği
 • 5. cüzü Ahmet Yılmaz'a ver (1, 2 ve 3. cüzü … da olur)
+• Ahmet Yılmaz'a 4 sayfa ver — 4 sayfalık boş yerleri listeler, dokununca verir
+• Ahmet Yılmaz'a sayfa 81-84 ver — o mushaf sayfalarını verir
 • Ahmet Yılmaz'a cüz ver — boş cüzleri listeler, seçip Uygula'ya basınca verir
 • Ahmet'e Yasin, Mülk ve Nebe sureleri — hangisi boş, hangisi dolu gösterir; dolu olana benzer uzunlukta boş sure önerir ve kişiye gönderilecek hazır mesajı yazar
 • 5. cüzü boşalt — o cüzdeki kayıtları siler
@@ -1749,6 +1751,31 @@ async function localCmd(t,quiet){
  if(/ yerine /.test(" "+lt+" ")){const[p0,p1]=lt.split(/\s*\byerine\b\s*/);const a=findNames(p0).pop(),b=cleanName((p1||"").replace(/(?<=^|\s)(yaz|yazın|koy|olsun|getir|değiştir)(?=\s|$)/g," "));
   if(a&&b){const n=recsOf(a).length,go=async()=>{await renamePerson(a,b,false);say(`İsim değişti: ${a} → ${b} (${n} kayıt)`)};
    if(onay){const m=say(`İsim değişecek: ${a} → ${b} (${n} kayıt). Uygulansın mı?`);confirmIn(m,go)}else await go();return true}}
+ /* Sayfa ver: "Ahmet'e 4 sayfa ver" = 4 sayfalık MİKTAR (boş yer önerir); "sayfa 81-84 ver" / "81-84. sayfaları ver" = mushaf sayfası */
+ if(/sayfa/.test(lt)&&/(?<=^|\s)(ver\S*|ayır\S*|ayir\S*|bul\S*)(?=\s|$)/.test(lt)&&!/(cüz|cuz|cüs)/.test(lt)){
+  const rng=lt.match(/sayfa(?:lar[ıi]?|y[ıi])?\s+(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?(?![\d.])|(\d{1,3})(?:\s*\.?\s*[-–]\s*(\d{1,3}))?\s*\.\s*sayfa\S*/);
+  const amt=rng?null:lt.match(/(?<![\d.])(\d{1,3})\s*sayfa\S*/);
+  if(rng||amt){
+   const rest=lt.replace((rng||amt)[0]," ").replace(/(?<=^|\s)(bir|bi|boş|bos|yer|yeri|ver\S*|ayır\S*|ayir\S*|bul\S*|misin|mısın|lütfen|için|hatimden|mushaf\S*)(?=\s|$)/g," ").replace(/\s+/g," ").trim();
+   const name=rest?(findNames(rest)[0]||cleanName(rest)||""):"";
+   if(!name){say("Kime verilecek? Örnek: Ahmet Yılmaz'a 4 sayfa ver");return true}
+   const A=givenAyahs(),pFree=p=>{for(let i=DS[p];i<DS[p+1];i++)if(A[i])return false;return true};
+   const had=recsOf(name),hadTxt=had.length?`\nDikkat: ${name} zaten kayıtlı → `+had.map(recLine).join(" · "):"";
+   if(rng){
+    const f=+(rng[1]||rng[3]),e=+(rng[2]||rng[4]||f),rs=pageRecs(f,e,name);
+    if(!rs){say("Mushaf sayfası 1 ile 604 arasında olmalı ve ilk sayfa son sayfadan büyük olmamalı.");return true}
+    let busyP=[];for(let p=f;p<=e;p++)if(!pFree(p))busyP.push(p);
+    const lo=DS[f],hi=DS[e+1]-1,who=[...new Set(recs.filter(r=>{const[x,y]=recSpan(r);return x<=hi&&y>=lo}).map(r=>r.kisi||"kişi yazılmamış"))];
+    const head=busyP.length?`Dikkat: mushaf s. ${busyP.join(", ")} kısmen ya da tamamen verilmiş (${who.join(", ")}). Yine de verilsin mi?\n${name} kişisine verilecek:`:`${name} kişisine verilecek:${hadTxt}`;
+    await doEdit(rs,[],`Mushaf s. ${f}${e>f?"–"+e:""} verildi — ${name}`,head,busyP.length>0);return true}
+   const N=+amt[1];if(N<1||N>604){say("Sayfa miktarı 1 ile 604 arasında olmalı.");return true}
+   const runs=[];J.forEach(j=>{let a=null;for(let p=Math.max(j.p1,1);p<=j.p2+1;p++){if(p<=j.p2&&pFree(p)){if(a==null)a=p}else if(a!=null){runs.push({j,a,b:p-1});a=null}}});
+   const pg=(a,b)=>a==b?`s. ${a}`:`s. ${a}–${b}`,mk=(r,a,b)=>({etiket:`${r.j.n}. cüz, mushaf ${pg(a,b)} (${b-a+1} sayfa)`,ekle:pageRecs(a,b,name),sil:[]});
+   let opts=runs.filter(r=>r.b-r.a+1>=N).slice(0,4).map(r=>mk(r,r.a,r.a+N-1)),msg;
+   if(opts.length)msg=`${name} için ${N} sayfalık boş yerler. Birine dokunun, verilsin:${hadTxt}`;
+   else{opts=runs.slice().sort((x,y)=>(y.b-y.a)-(x.b-x.a)||x.a-y.a).slice(0,4).map(r=>mk(r,r.a,r.b));
+    msg=opts.length?`${N} sayfalık bitişik boş yer kalmadı. En uzun boş yerler bunlar; birine dokunun, verilsin:${hadTxt}`:"Tamamen boş sayfa kalmadı. Kısmen boş yerler için “boş yerler” yazın."}
+   const m=say(msg);if(opts.length)choices(m,opts,t);return true}}
  if(/(cüz|cuz|cüs|yer)\S*\s+(ver(in|elim|ir|sene)?|ayır(ın|alım|ır)?|ayir|bul(un|alım|ur)?)(?=\s|$)/.test(lt)&&!/^\d/.test(lt)){
   const cm=lt.match(/(\d{1,2})\s*\.?\s*(cüz|cuz|cüs)\S*/),cz=cm?+cm[1]:null;
   if(cz!=null&&(cz<1||cz>30)){say("Cüz numarası 1 ile 30 arasında olmalı.");return true}
