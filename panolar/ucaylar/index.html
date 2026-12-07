@@ -1566,13 +1566,23 @@ Talimat: ${t}`;
 function choices(m,opts,t){
  const box=el("div",null,"choices"),bs=[];
  const lock=()=>bs.forEach(b=>b.disabled=true);
- opts.forEach(op=>{const b=btn(op.etiket,async()=>{
-   if(busy)return;lock();b.classList.add("picked");busy=true;render();
+ /* Seçeneğe dokununca önce altında onay çıkar; Uygula'ya basılınca verilir */
+ const conf=el("div",null,"give-confirm"),ct=el("p",""),cr=el("div",null,"row"),ok=btn("Uygula",null,"main"),cn=btn("Vazgeç",null);
+ cr.append(ok,cn);conf.append(ct,cr);conf.hidden=true;let cur=null;
+ const unpick=()=>{cur=null;bs.forEach(x=>x.classList.remove("picked"));conf.hidden=true};cn.onclick=unpick;
+ ok.onclick=async()=>{const op=cur;if(!op||busy)return;
+   lock();ok.disabled=cn.disabled=true;busy=true;render();
    try{const gone=recs.filter(r=>op.sil.includes(r.id));const n=await apply(op.ekle,op.sil,{kaynak:"komut",baslik:"Seçim: "+op.etiket.slice(0,60)+" — "+t.slice(0,40)});
+    conf.remove();
     say(`✓ ${op.etiket}\n${n.eklenen} kayıt eklendi, ${n.silinen} kayıt silindi.`+gone.map(r=>`\n− ${label(r)}`).join("")+op.ekle.map(r=>`\n+ ${label(r)}${r.kisi?" — "+r.kisi:""}`).join(""));
     turns.push({talimat:"(seçim) "+op.etiket,yanit:"uygulandı"})}
-   catch(e){say("Seçim uygulanamadı. Yeniden deneyin.");bs.forEach(x=>x.disabled=false);b.classList.remove("picked")}
-   busy=false;render()},"choice");bs.push(b);box.append(b)});
+   catch(e){ct.textContent="Kaydedilemedi. Bağlantınızı kontrol edip yeniden deneyin.";bs.forEach(x=>x.disabled=false);ok.disabled=cn.disabled=false}
+   busy=false;render()};
+ opts.forEach(op=>{const b=btn(op.etiket,()=>{
+   if(busy)return;if(cur===op){unpick();return}unpick();cur=op;b.classList.add("picked");
+   const who=[...new Set(op.ekle.map(r=>r.kisi).filter(Boolean))].join(", ");
+   ct.textContent=`${who?who+" → ":""}${op.etiket} verilsin mi?`+(op.sil.length?`\n(${op.sil.length} kayıt silinecek)`:"");
+   b.after(conf);conf.hidden=false;conf.scrollIntoView?.({block:"nearest",behavior:"smooth"})},"choice");bs.push(b);box.append(b)});
  const no=btn("Hiçbiri",()=>{lock();no.classList.add("picked");say("Seçim yapılmadı, değişiklik yok.");turns.push({talimat:"(seçim) hiçbiri",yanit:"vazgeçildi"})},"choice ghost");bs.push(no);box.append(no);
  const who=[...new Set(opts.flatMap(o=>o.ekle.map(r=>r.kisi)).filter(Boolean))][0];
  const txt=`Selamün aleyküm${who?" "+who:""}.\nHatimden okuyabileceğiniz yerler:\n`+opts.map((o,i)=>`${i+1}) ${o.etiket}`).join("\n")+`\nHangisini okumak istersiniz?`;
