@@ -1778,7 +1778,7 @@ function applyChanges(list, label) {
   const given = [];
   for (const ch of list) {
     if (ch.tur === "hucre" && data.hatimler[ch.sutun]) given.push([ch.sutun, ch.cuz - 1, ch.yeni, data.hatimler[ch.sutun][ch.cuz - 1]]);
-    if (ch.tur === "sutun_ekle") { data.hatimler.push(Array(30).fill("Boş")); if (!data.basliklar) data.basliklar = data.hatimler.map((_, i) => colName(i)); data.basliklar[data.hatimler.length - 1] = nextHatimName(data.basliklar.slice(0, -1)); ch.baslik = data.basliklar[data.hatimler.length - 1]; logOp("Yeni sütun eklendi (komutla): " + ch.baslik); }
+    if (ch.tur === "sutun_ekle") { const prev = data.hatimler.map((_, i) => colName(i)); data.hatimler.push(Array(30).fill("Boş")); data.basliklar = prev.concat(nextHatimName(prev)); ch.baslik = data.basliklar[data.hatimler.length - 1]; logOp("Yeni sütun eklendi (komutla): " + ch.baslik); }
     else if (ch.tur === "hucre" && data.hatimler[ch.sutun]) { data.hatimler[ch.sutun][ch.cuz - 1] = ch.yeni; logOp(`${colName(ch.sutun)}, ${ch.cuz}. cüz: ${cellText(ch.eski)} → ${cellText(ch.yeni)} (komutla)`); }
     else if (ch.tur === "not_ekle") { data.hatirlatmalar.push(ch.metin); logOp("Hatırlatma eklendi (komutla): " + ch.metin); }
     else if (ch.tur === "not_duzenle") { logOp("Hatırlatma değiştirildi (komutla): " + ch.metin); data.hatirlatmalar[ch.sira] = ch.metin; }
@@ -2874,10 +2874,13 @@ function showGive(n, cz) {
   hl = new Set(); render();
   const all = emptyCells(), cur = currentCuzList().out;
   let list = cz ? all.filter(x => x.r === cz - 1) : all, note = "";
-  if (cz && !list.length) { note = `${cz}. cüzde boş yer yok. Bütün boş yerler:`; list = all; }
+  // İstenen cüz bütün hatimlerde doluysa yeni hatim açmayı da öner
+  const newName = nextHatimName(data.hatimler.map((_, i) => colName(i)));
+  const yeniX = (cz && !list.length) ? { c: data.hatimler.length, r: cz - 1, ip: null, yeni: true } : null;
+  if (yeniX) { note = `${cz}. cüz bütün hatimlerde dolu. Yeni bir hatim (${newName}) açıp ${cz}. cüzü oraya yazalım mı?` + (all.length ? ` Ya da aşağıdaki boş yerlerden birini seçin.` : ""); list = [yeniX].concat(all); }
   cmdOut.hidden = false; cmdQueries.textContent = ""; cmdChanges.textContent = ""; proposed = null; $("cmdConfirm").hidden = true;
   cmdAnswer.className = "cmd-answer";
-  if (!all.length) { cmdAnswer.textContent = "Listede boş cüz yok. Yeni sütun açmak için Claude'a “yeni sütun aç” diyebilirsiniz."; $("cmdExtra").textContent = ""; return; }
+  if (!list.length) { cmdAnswer.textContent = "Listede boş cüz yok. Hangi cüzü vereyim? Cüz numarasıyla söyleyin (ör. “Ahmet'e 5. cüz”), yeni hatim açıp oraya yazayım."; $("cmdExtra").textContent = ""; return; }
   const ps = n ? placesOf(n) : [];
   cmdAnswer.textContent = (note || `${list.length} boş yer var, ilk hatimlerden başlayarak sıralandı. Birine dokunun, sonra Uygula’ya basın:`)
     + (ps.length ? `\nDikkat: ${n} zaten listede → ` + ps.map(placeText).join(" · ") : "");
@@ -2896,9 +2899,10 @@ function showGive(n, cz) {
   const clearSel = () => { sel = null; bs.forEach(y => y.classList.remove("picked")); conf.hidden = true; };
   noB.onclick = () => { clearSel(); cmdAnswer.textContent = "Vazgeçildi, değişiklik yapılmadı. İsterseniz başka bir cüz seçin."; };
   list.forEach(x => {
-    if (x.c !== lastC) { lastC = x.c; const g = el("div", "give-col"); grid = el("div", "give-grid"); g.append(el("b", "", colName(x.c)), grid); box.append(g); }
+    if (x.c !== lastC) { lastC = x.c; const g = el("div", "give-col"); grid = el("div", "give-grid"); g.append(el("b", "", x.yeni ? "➕ Yeni hatim aç: " + newName : colName(x.c)), grid); box.append(g); }
     const b = el("button"); b.type = "button";
     b.append(el("span", "", `${x.r + 1}. cüz`));
+    if (x.yeni) b.append(el("small", "", `${newName} açılır, ${x.r + 1}. cüze yazılır`));
     if (cur[x.r] != null) b.append(el("small", "", `şu an ${cur[x.r]}. cüz`));
     if (x.ip) b.append(el("small", "", `iptal: ${x.ip}`));
     b.onclick = () => {
@@ -2906,7 +2910,7 @@ function showGive(n, cz) {
       if (!name) { inp.placeholder = "Önce isim yazın"; inp.focus(); return; }
       if (sel === x) { clearSel(); return; }
       clearSel(); sel = x; b.classList.add("picked");
-      confText.textContent = `${name} → ${colName(x.c)}, ${x.r + 1}. cüz yazılsın mı?` + (x.ip ? ` (Üstü çizili “${x.ip}” kaldırılacak.)` : "");
+      confText.textContent = (x.yeni ? `Yeni hatim (${newName}) açılsın ve ${name} → ${newName}, ${x.r + 1}. cüz yazılsın mı?` : `${name} → ${colName(x.c)}, ${x.r + 1}. cüz yazılsın mı?`) + (x.ip ? ` (Üstü çizili “${x.ip}” kaldırılacak.)` : "");
       b.after(conf); conf.hidden = false; okB.focus({ preventScroll: true });
       conf.scrollIntoView({ block: "nearest", behavior: "smooth" });
     };
@@ -2916,10 +2920,16 @@ function showGive(n, cz) {
       const x = sel; if (!x) return;
       const name = inp.value.trim().replace(/\s+/g, " ").slice(0, 80);
       if (!name) { clearSel(); inp.placeholder = "Önce isim yazın"; inp.focus(); return; }
+      if (x.yeni) {
+        if (data.hatimler.length !== x.c) { setStatus("Liste az önce değişti; yenilendi.", "err"); showGive(name, cz); return; }
+        bs.forEach(y => y.disabled = true); inp.disabled = true;
+        applyChanges([{ tur: "sutun_ekle", baslik: newName }, { tur: "hucre", sutun: x.c, cuz: x.r + 1, yeni: name, eski: "Boş" }], `Yeni hatim açıldı, cüz verildi: ${name} → ${newName}, ${x.r + 1}. cüz`);
+      } else {
       const old = data.hatimler[x.c][x.r], ot = (old || "").trim();
       if (ot && ot !== "Boş" && !ot.startsWith("~")) { setStatus("Bu yer az önce doldu; liste yenilendi.", "err"); showGive(name, cz); return; }
       bs.forEach(y => y.disabled = true); inp.disabled = true;
       applyChanges([{ tur: "hucre", sutun: x.c, cuz: x.r + 1, yeni: name, eski: old }], `Cüz verildi: ${name} → ${colName(x.c)}, ${x.r + 1}. cüz`);
+      }
       const now = cur[x.r] != null ? ` (şu an ${cur[x.r]}. cüz okunuyor)` : "";
       const done = `✓ ${name} → ${colName(x.c)}, ${x.r + 1}. cüz yazıldı${now}.`;
       cmdAnswer.textContent = done;
