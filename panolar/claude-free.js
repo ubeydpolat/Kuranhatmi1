@@ -331,6 +331,7 @@
     var cb = { p: [], f: [], s: [] }, rec = null, stopRes = null, userStop = false;
     function emit(a, x) { a.forEach(function (f) { try { f(x); } catch (e) {} }); }
     return {
+      active: function () { return !!rec; },
       onPartial: function (f) { cb.p.push(f); }, onFinal: function (f) { cb.f.push(f); }, onState: function (f) { cb.s.push(f); },
       start: function () {
         try {
