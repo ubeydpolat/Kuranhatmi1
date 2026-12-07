@@ -2545,6 +2545,7 @@ $("bulkBtn").addEventListener("click", () => { if (data) bulkPanel(); });
 
 // ---- Kişiler paneli ----
 let pQuery = "", pEdit = null;
+var pNoTel = false;
 function peoplePanel(focusName) {
   editing = null; $("sheet").hidden = true;
   if (typeof focusName === "string") pQuery = focusName;
@@ -2552,9 +2553,12 @@ function peoplePanel(focusName) {
   const body = $("panelBody"); body.textContent = "";
   const q = el("input"); q.type = "search"; q.placeholder = "İsim ara"; q.value = pQuery; q.setAttribute("aria-label", "İsim ara");
   const ul = el("ul", "plist"), count = el("p", "muted");
+  const nt = el("button", "small"); nt.type = "button"; nt.onclick = () => { pNoTel = !pNoTel; draw(); };
   const draw = () => {
-    const all = allPeople(), ql = trLow(pQuery), list = ql ? all.filter(n => trLow(n).split(/\s+/).some(w => w.startsWith(ql)) || trLow(n).startsWith(ql)) : all;
-    count.textContent = ql ? `${list.length} / ${all.length} kişi` : `${all.length} kişi`;
+    const tels = data.telefonlar || {}, everyone = allPeople(), noTelN = everyone.filter(n => !tels[n]).length;
+    nt.textContent = pNoTel ? `👥 Herkesi göster (${everyone.length})` : `📵 Telefonu olmayanlar (${noTelN})`; nt.setAttribute("aria-pressed", pNoTel); nt.className = pNoTel ? "small primary" : "small";
+    const all = pNoTel ? everyone.filter(n => !tels[n]) : everyone, ql = trLow(pQuery), list = ql ? all.filter(n => trLow(n).split(/\s+/).some(w => w.startsWith(ql)) || trLow(n).startsWith(ql)) : all;
+    count.textContent = (pNoTel ? "Telefonu olmayan: " : "") + (ql ? `${list.length} / ${all.length} kişi` : `${all.length} kişi`);
     ul.replaceChildren(...list.map(n => {
       const li = el("li"), ps = placesOf(n);
       if (pEdit === n) {
@@ -2570,16 +2574,17 @@ function peoplePanel(focusName) {
         go.onclick = () => openCard(n);
         const bs = el("div", "cmd-row");
         const ed = el("button", "small", "İsmi düzelt"); ed.type = "button"; ed.onclick = () => { pEdit = n; draw(); };
+        if (!(data.telefonlar || {})[n]) { const tb = el("button", "small", "+ Telefon ekle"); tb.type = "button"; tb.onclick = () => { telEditOnce = n; openCard(n); }; bs.append(tb); }
         bs.append(ed, twoTap("Sil", () => deletePerson(n), "small danger"));
         row.append(go, bs); li.append(row);
       }
       return li;
     }));
-    if (!list.length) ul.append(el("li", "muted", all.length ? "Bu harflerle başlayan isim yok." : "Henüz isim yok."));
+    if (!list.length) ul.append(el("li", "muted", all.length ? "Bu harflerle başlayan isim yok." : pNoTel ? "Herkesin telefonu kayıtlı. 👍" : "Henüz isim yok."));
   };
   q.oninput = () => { pQuery = q.value; draw(); };
   const rb = HW.rehber.bulk(allPeople, n => !!(data.telefonlar || {})[n], obj => { if (readOnly) return false; if (!data.telefonlar) data.telefonlar = {}; let c = 0; for (const [k, v] of Object.entries(obj)) if (!data.telefonlar[k]) { data.telefonlar[k] = v; c++; } logOp(`Rehberden ${c} kişinin telefonu eklendi`); scheduleSave(); draw(); return true; });
-  body.append(q, count, el("p", "muted", "İsme dokunarak kişi kartını (yerleri, telefon, WhatsApp) açın. İsim düzeltme ve silme her hatimde uygulanır ve “Son işlemi geri al” ile geri alınabilir."), rb, ul);
+  body.append(q, nt, count, el("p", "muted", "İsme dokunarak kişi kartını (yerleri, telefon, WhatsApp) açın. İsim düzeltme ve silme her hatimde uygulanır ve “Son işlemi geri al” ile geri alınabilir."), rb, ul);
   draw();
   $("shade").hidden = false; $("panel").hidden = false;
 }
