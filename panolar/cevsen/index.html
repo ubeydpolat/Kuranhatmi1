@@ -1770,7 +1770,7 @@ $("hToggle").onclick=()=>{const o=$("hPanel").hidden;$("hPanel").hidden=!o;$("hT
 $("pToggle").onclick=()=>{const o=$("pPanel").hidden;$("pPanel").hidden=!o;$("pToggle").setAttribute("aria-expanded",o);$("pArrow").textContent=o?"▴":"▾";peopleView()};
 var pNoTel=false;
 $("pNoTel").onclick=()=>{pNoTel=!pNoTel;peopleView()};
-{const s=$("pSearch");let u=false;const o=()=>{u=true;s.readOnly=false};s.addEventListener("pointerdown",o);s.addEventListener("touchstart",o,{passive:true});s.addEventListener("keydown",o);s.oninput=e=>{if(!u||!e.inputType){s.value=pq;return}pq=s.value;peopleView()}}
+{const s=$("pSearch");let u=false;const o=()=>{u=true;s.readOnly=false};["pointerdown","keydown","focus"].forEach(t=>s.addEventListener(t,o));s.addEventListener("touchstart",o,{passive:true});/* Her harfte liste süzülür; telefon klavyeleri (sesle yazma, kelime önerisi) farklı olaylar gönderdiği için hepsi dinlenir */const sy=()=>{if(!u){if(s.value!==pq)s.value=pq;return}if(s.value!==pq){pq=s.value;peopleView()}};["input","keyup","compositionupdate","compositionend","change","search"].forEach(t=>s.addEventListener(t,()=>setTimeout(sy,0)));setInterval(()=>{if(document.activeElement===s)sy()},250)}
 
 /* Notlar */
 function notesStore(){if(ncol)return;try{localStorage.setItem("okuma-notlar",JSON.stringify(notes))}catch(e){}}
