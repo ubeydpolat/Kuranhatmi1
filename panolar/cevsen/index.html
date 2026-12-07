@@ -152,9 +152,10 @@ td{min-width:132px}.one td{min-width:0}
  <div id="mPanel" hidden style="display:flex;flex-direction:column;gap:10px">
   <p class="soft" id="mDay"></p>
   <div class="row"><label for="mGrp" class="soft">Kimlere:</label><select id="mGrp"></select></div>
+  <label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="mTk" style="width:22px;height:22px;margin:0"> 📅 Takvim linkini mesaja ekle</label>
   <details class="mtpl"><summary>Mesaj metni</summary>
    <textarea id="mTpl" rows="4" maxlength="1000" aria-label="Mesaj metni"></textarea>
-   <p class="soft">{bölüm} kişinin o günkü bölümü, {tarih} gün, {isim} kişinin adı yerine geçer.</p>
+   <p class="soft">{bölüm} kişinin o günkü bölümü, {tarih} gün, {isim} kişinin adı, {takvim} kişinin takvim linki yerine geçer.</p>
    <div class="row"><button id="mTplSave" class="main">Metni kaydet</button><button id="mTplReset">Varsayılana dön</button></div>
    <p class="soft" id="mTplNote" aria-live="polite"></p>
   </details>
@@ -293,6 +294,7 @@ html.hwlock,html.hwlock body{overflow:hidden!important}
 .hwmsg .hwic{min-width:44px;min-height:44px;padding:0 10px;font-size:1.2rem;line-height:1}
 .kkrow{display:flex;align-items:center;gap:6px;min-height:44px}
 .kkic{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;padding:0 8px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--bg,#fff);color:inherit;font-size:1.2rem;line-height:1;text-decoration:none;cursor:pointer;box-sizing:border-box}
+.tkbox{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line,#ddd);border-radius:12px}.tkbox .kktx{flex:1 1 auto;font-weight:600}.tkbox .hwgw>.hwgwbtn{display:none!important}.kkic.wa{background:#1f8f4e;border-color:#1f8f4e;color:#fff!important}
 .kkic.call{background:#1f6b55;border-color:#1f6b55;color:#fff!important}
 .kknum{flex:1 1 auto;text-align:left;background:none!important;border:0!important;padding:0!important;min-height:44px;font:inherit;font-size:1.1rem;font-weight:600;color:inherit;width:auto!important}
 .cardback{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:35;display:flex;gap:4px;align-items:center;max-width:calc(100vw - 24px);padding:4px;border-radius:14px;background:#1f6b55;box-shadow:0 6px 20px rgba(0,0,0,.3)}
@@ -1270,7 +1272,7 @@ let TEL={},tdoc=null,pickName=null;
 const telKey=n=>bn(n).trim();
 const telClean=v=>String(v||"").replace(/[^\d+ ()-]/g,"").replace(/\s+/g," ").trim().slice(0,24);
 function telHref(v){let d=String(v).replace(/[^\d+]/g,"");if(/^0\d{10}$/.test(d))d="+90"+d.slice(1);else if(/^5\d{9}$/.test(d))d="+90"+d;else if(/^90\d{10}$/.test(d))d="+"+d;return"tel:"+d}
-const msgTpl={get:()=>sablon,get def(){return SABLON0},help:"{isim} kişinin adı, {bölüm} bugünkü bölümü, {tarih} bugünün tarihi yerine geçer. Bu yapı “Toplu WhatsApp mesajı”nda da kullanılır.",set:v=>tplSave(v)};
+const msgTpl={get:()=>sablon,get def(){return SABLON0},help:"{isim} kişinin adı, {bölüm} bugünkü bölümü, {tarih} bugünün tarihi, {takvim} kişinin takvim linki yerine geçer. Bu yapı “Toplu WhatsApp mesajı”nda da kullanılır.",set:v=>tplSave(v)};
 /* Birden fazla yer varsa mesajda alt alta, başında • ile */
 const yerFmt=a=>a.length>1?"\n"+a.map(x=>"• "+x).join("\n"):(a[0]||"");
 function msgBoxFor(n,phone){return HW.msgBox({phone,text:()=>fillTpl(bn(n),yerFmt([...new Set(places(n).map(p=>p.bugun))]),TODAY),tpl:msgTpl})}
@@ -1299,6 +1301,32 @@ function givePanelC(n,msg,focus){pickName=null;const box=$("pick"),head=document
  const g=giveWaBoxC(n,msg),kb=document.createElement("button");kb.textContent="👤 Kişi kartı";kb.onclick=()=>pick(n);
  box.classList.add("sheet");box.replaceChildren(head,g.box,kb);g.open(!!focus);box.hidden=false;try{curPick=()=>givePanelC(n,msg)}catch(e){}}
 HW.giveWaRestore("cevsen",()=>!!B,r=>givePanelC(r.n,r.msg,true));
+/* ---- Takvim linki: kişinin bölümüne göre doğru CEVŞEN takvimi (D1–D14; Cevsenhatmi sitesiyle aynı veri) ----
+   Takvimler her gün bir sonraki bölüme geçer: CEVŞEN D1, 28.11.2026'da 3. bölümü gösterir. */
+const TK_CALS=["161db53f643638892ca166db5efeafd06263a6424020d8d47b717cd167db87bf", "82379327af20fe1b28c2aec5ba4393d5dd875c8766949fe4a627589eebf0f45d", "c622fb2a6c3afe1824a23fb3e920c71a9e62883e2d7a2f39ba340c9458c07204", "967d49c0b5ebdafc12c73b5b6b6e2cf34c285b44f610da90e95b176e8cdb5bad", "db47807a4822342d3fc67700f28d1b9c48972f1a51a1591113ec1be991179768", "22d0b5eca749addd8bf726f2f9f3f2467ef7602862537ec6eca1cbff89cfa7c1", "40e3b262290a33ccf64c9afd7109de2806f38184acebe8e014ceb5ea1813e38a", "15286c93ae879b6a4c453007cd9b3633c0053e47596c77f9997a5db571d9a9cc", "769666de33752dfbac1437a1b144c20edd8c1e928ee15c3d82dbdeb18e647bce", "0a6c01e9407cce1ec308fd4697c2e4a1413aab59d1f5ff38a6a5a1a226c1d53b", "7f9cbe49d65a421dfb23e19a795154f436afc8285eebdfaa1a1998fec1745d75", "ef16823c15f446d35e77594e16f443c21963ea5ff3f6bf57a79d8b6d3b8d67cd", "3b924b23e69c52b066a26765981310e06cea6fb5320193ed3ece8179bdc59d7e", "ef05fa2a700053b567e457781bfd285294462ab5513b4d6ab922f9781c866c75"];
+const TK_D0=Date.UTC(2026,10,28)/864e5;
+function tkNo(j,dn){return N()==TK_CALS.length?mod(j+shift(dn)-2-(dn-TK_D0),TK_CALS.length):null}
+const tkUrl=no=>"https://ubeydpolat.github.io/Cevsenhatmi/t.html?"+(no+1); // Türkçe ara sayfa (WhatsApp önizlemesi Türkçe çıkar)
+function tkLinks(n,dn){return[...new Set(places(n).map(p=>tkNo(p.j,dn)).filter(x=>x!=null).map(tkUrl))].join("\n")}
+const tkSure=()=>B.yon==1;
+const tkMsg=u=>`Cevşen hatmi takviminiz: ${u}\nLinke dokunup takvimi eklemeniz yeterli. Takvim, okuyacağınız bölümü her gün kendiliğinden gösterir. Allah kabul etsin. Dualarınızı beklerim.`;
+function tkBox(n){
+ const mk=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
+ const w=mk("div",null,"tkbox"),ps=places(n);w.append(mk("b","📅 Takvim"));
+ ps.forEach(p=>{const no=tkNo(p.j,TODAY);
+  if(no==null){w.append(mk("small","Liste 14 bölüm olmadığı için takvim linki hazırlanamadı.","soft"));return}
+  const u=tkUrl(no),row=mk("div",null,"kkrow");
+  const c=mk("button","📋","kkic");c.type="button";c.title="Linki kopyala";c.setAttribute("aria-label","Takvim linkini kopyala");
+  c.onclick=async()=>{try{await navigator.clipboard.writeText(u);c.textContent="✓"}catch(e){prompt("Linki kopyalayın:",u)}setTimeout(()=>c.textContent="📋",2000)};
+  const g=giveWaBoxC(bn(n),tkMsg(u)),wb=mk("button","💬","kkic wa");wb.type="button";wb.title="WhatsApp ile gönder";wb.setAttribute("aria-label","Takvim linkini WhatsApp ile gönder");
+  wb.onclick=()=>{const gb=g.box.querySelector(".hwgwbtn");if(gb)gb.click()};
+  row.append(mk("span",(ps.length>1?p.grup+": ":"")+`Bugün ${p.bugun} → CEVŞEN D${no+1}`,"kktx"),c,wb);w.append(row,g.box)});
+ w.append(mk("small",tkSure()?"Link kişiye özeldir ve süresizdir: takvim her gün okuyacağı bölümü gösterir.":"Not: liste yukarı doğru döndüğü için bu link yalnızca bugün için doğrudur.","soft"));
+ return w}
+const TKB="cevsen-bulk-takvim";
+const bulkTkOn=()=>{try{return localStorage.getItem(TKB)==="1"}catch(e){return false}};
+function mText(p){let s=fillTpl(p.n,p.bolum,cur);if(!/\{takvim\}/.test(sablon)&&bulkTkOn()){const l=tkLinks(p.n,cur);if(l)s+="\n\nCevşen hatmi takviminiz (linke dokunup ekleyin; okuyacağınız bölümü her gün kendiliğinden gösterir):\n"+l}return s}
+
 
 /* "Listede göster"den sonra kişi kartına geri dönüş düğmesi */
 function cardBack(label,open){let c=document.getElementById("cardBack");
@@ -1350,7 +1378,7 @@ function pick(n,cell){pickName=n;cardBackHide();
   const act=document.createElement("div");act.className="pact";act.hidden=true;
   go.onclick=()=>{const o=act.hidden;act.hidden=!o;go.setAttribute("aria-expanded",o);sm.textContent=o?"Kapat ▴":"Sil / yerini değiştir ▾";if(o)placeActs(n,p,act)};
   const w=document.createElement("div");w.className="plw";w.append(go,act);return w});
- const extra=[];
+ const extra=places(n).length?[tkBox(n)]:[];
  box.classList.add("sheet");
  box.replaceChildren(head,nb,...parts,telBlock(n),...extra);box.hidden=false;$("sug").replaceChildren();if(!cell)$("cmd").value=""}
 /* Kişi kartında bir kayda dokununca: kaydı sil / 14 bölüm arasında yerini değiştir */
@@ -1792,7 +1820,7 @@ const SABLON0="Selamün aleyküm.\n{tarih} Cevşen Hatmi'nde okuyacağınız bö
 let mOpen=new Set(),sablon=SABLON0,mGrp=-1,sent={},sentKey=null,mWatched={},mSkip=new Set();
 try{const t=localStorage.getItem("okuma-sablon");if(t)sablon=t}catch(e){}
 $("mTpl").value=sablon;
-function fillTpl(n,bolum,dn){return sablon.split("{isim}").join(n).split("{bölüm}").join(bolum).split("{bolum}").join(bolum).split("{tarih}").join(`${fmt(dn)} ${gunAdi(dn)}`)}
+function fillTpl(n,bolum,dn){return sablon.split("{isim}").join(n).split("{bölüm}").join(bolum).split("{bolum}").join(bolum).split("{tarih}").join(`${fmt(dn)} ${gunAdi(dn)}`).split("{takvim}").join(sablon.includes("{takvim}")?tkLinks(n,dn):"")}
 const dkey=dn=>{const d=new Date(dn*864e5);return`${d.getUTCFullYear()}-${p2(d.getUTCMonth()+1)}-${p2(d.getUTCDate())}`};
 function mWatch(){const k=dkey(cur);if(k===sentKey)return;sentKey=k;mSkip=new Set();
  if(db){sent=mWatched[k]||{};if(!(k in mWatched)){mWatched[k]={};db.doc("mesajlar/"+k).onSnapshot(s=>{const x=s.exists?s.data():null;mWatched[k]=x&&x.gonderilen&&typeof x.gonderilen=="object"?x.gonderilen:{};if(sentKey===k){sent=mWatched[k];msgView()}},()=>{})}}
@@ -1802,7 +1830,7 @@ async function mMark(n,on){const k=sentKey,ns={...sent};if(on)ns[n]=new Date().t
 function recipients(){const V=view(cur),m=new Map();
  B.gruplar.forEach((g,c)=>{if(mGrp>=0&&c!=mGrp)return;V.forEach(r=>{const x=r.isimler[c];if(!x)return;const n=bn(x);if(!m.has(n))m.set(n,[]);m.get(n).push(r.bolum+(mGrp<0&&B.gruplar.length>1?` (${g})`:""))})});
  return[...m.entries()].map(([n,bs])=>({n,bolum:yerFmt(bs),yerler:bs.join(", "),tel:TEL[telKey(n)]||""}))}
-const waOf=p=>"https://wa.me/"+telHref(p.tel).slice(4).replace(/\D/g,"")+"?text="+encodeURIComponent(fillTpl(p.n,p.bolum,cur));
+const waOf=p=>"https://wa.me/"+telHref(p.tel).slice(4).replace(/\D/g,"")+"?text="+encodeURIComponent(mText(p));
 function waA(p,txt){const a=document.createElement("a");a.className="call wa";a.textContent=txt;a.href=waOf(p);a.target="_blank";a.rel="noopener";a.onclick=()=>{setTimeout(()=>mMark(p.n,true),400)};return a}
 function msgView(){
  if(!B)return;const R=recipients(),withTel=R.filter(p=>p.tel),done=withTel.filter(p=>sent[p.n]).length;
@@ -1816,7 +1844,7 @@ function msgView(){
  nx.replaceChildren();
  if(!R.length)nx.append(Object.assign(document.createElement("p"),{className:"soft",textContent:"Bu seçimde kimse yok."}));
  else if(next){const h=document.createElement("b");h.textContent=`Sıradaki (${done+1}/${withTel.length}): ${next.n}`;
-  const pv=document.createElement("div");pv.className="pv";pv.textContent=fillTpl(next.n,next.bolum,cur);
+  const pv=document.createElement("div");pv.className="pv";pv.textContent=mText(next);
   const r=document.createElement("div");r.className="row";const sk=document.createElement("button");sk.textContent="Atla";sk.onclick=()=>{mSkip.add(next.n);msgView()};
   r.append(waA(next,"WhatsApp'ta aç ›"),sk);nx.append(h,pv,r)}
  else if(withTel.length)nx.append(Object.assign(document.createElement("b"),{textContent:`Hepsi gönderildi ✓ (${done} kişi)`}));
@@ -1834,17 +1862,18 @@ function msgView(){
   else r.append(waA(p,"Gönder"));
   row.append(w,r);
   if(op){const d=document.createElement("div");d.className="det";
-   const pv=document.createElement("div");pv.className="pv";pv.textContent=fillTpl(p.n,p.bolum,cur);
+   const pv=document.createElement("div");pv.className="pv";pv.textContent=mText(p);
    const st=document.createElement("small");st.className="soft";st.textContent=sent[p.n]?"Gönderildi: "+new Date(sent[p.n]).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):"Henüz gönderilmedi";
    const rr=document.createElement("div");rr.className="row";
    const kc=document.createElement("button");kc.textContent="👤 Kişi kartı";kc.onclick=()=>{pick(p.n);$("ask").scrollIntoView({behavior:"smooth",block:"start"})};
    const js=document.createElement("button");js.textContent="Listede göster";js.onclick=()=>jump(p.n);
-   rr.append(kc,js);if(p.tel){const cp=document.createElement("button");cp.textContent="Mesajı kopyala";cp.onclick=async()=>{try{await navigator.clipboard.writeText(fillTpl(p.n,p.bolum,cur));cp.textContent="Kopyalandı"}catch(e){cp.textContent="Kopyalanamadı"}};rr.append(cp)}
+   rr.append(kc,js);if(p.tel){const cp=document.createElement("button");cp.textContent="Mesajı kopyala";cp.onclick=async()=>{try{await navigator.clipboard.writeText(mText(p));cp.textContent="Kopyalandı"}catch(e){cp.textContent="Kopyalanamadı"}};rr.append(cp)}
    d.append(pv,st,rr);row.append(d)}
   rows.push(row)});
  if(Object.keys(sent).length)rows.push(twoTap("Bu günün işaretlerini sıfırla",async()=>{const k=sentKey;sent={};if(db){mWatched[k]={};try{await db.doc("mesajlar/"+k).set({gonderilen:{}})}catch(e){}}else{try{localStorage.removeItem("okuma-mesaj-"+k)}catch(e){}}msgView()}));
  L.replaceChildren(...rows)}
 $("mToggle").onclick=()=>{const o=$("mPanel").hidden;$("mPanel").hidden=!o;$("mToggle").setAttribute("aria-expanded",o);$("mArrow").textContent=o?"▴":"▾";msgView()};
+$("mTk").checked=bulkTkOn();$("mTk").onchange=()=>{try{localStorage.setItem(TKB,$("mTk").checked?"1":"0")}catch(e){}msgView()};
 $("mGrp").onchange=()=>{mGrp=+$("mGrp").value;mSkip=new Set();msgView()};
 async function tplSave(t){t=String(t||"").trim().slice(0,1000);if(!t)return false;
  if(db){try{await db.doc("ayarlar/mesaj").set({sablon:t})}catch(e){return false}}else{try{localStorage.setItem("okuma-sablon",t)}catch(e){}}
