@@ -138,7 +138,7 @@ td{min-width:132px}.one td{min-width:0}
 <section class="card" id="peopleCard" aria-label="Kişiler">
  <button id="pToggle" aria-expanded="false" class="tgl"><span>Kişiler <span class="soft" id="pCount"></span></span><span id="pArrow">▾</span></button>
  <div id="pPanel" hidden style="display:flex;flex-direction:column;gap:8px">
-  <input id="pSearch" placeholder="İsim ara" aria-label="İsim ara" autocomplete="off">
+  <input id="pSearch" readonly name="hw-kisi-ara" autocorrect="off" spellcheck="false" placeholder="İsim ara" aria-label="İsim ara" autocomplete="off">
   <p class="soft">İsme dokunarak kartını (yerleri, telefon, WhatsApp) açın. İsim düzeltme ve silme bütün gruplara ve günlere işler; “Son değişikliği geri al” ile geri alınabilir.</p>
   <div class="row"><button id="pNoTel" aria-pressed="false">📵 Telefonu olmayanlar</button></div>
   <p class="soft" id="pNote" aria-live="polite"></p>
@@ -1770,7 +1770,7 @@ $("hToggle").onclick=()=>{const o=$("hPanel").hidden;$("hPanel").hidden=!o;$("hT
 $("pToggle").onclick=()=>{const o=$("pPanel").hidden;$("pPanel").hidden=!o;$("pToggle").setAttribute("aria-expanded",o);$("pArrow").textContent=o?"▴":"▾";peopleView()};
 var pNoTel=false;
 $("pNoTel").onclick=()=>{pNoTel=!pNoTel;peopleView()};
-$("pSearch").oninput=()=>{pq=$("pSearch").value;peopleView()};
+{const s=$("pSearch");let u=false;const o=()=>{u=true;s.readOnly=false};s.addEventListener("pointerdown",o);s.addEventListener("touchstart",o,{passive:true});s.addEventListener("keydown",o);s.oninput=e=>{if(!u||!e.inputType){s.value=pq;return}pq=s.value;peopleView()}}
 
 /* Notlar */
 function notesStore(){if(ncol)return;try{localStorage.setItem("okuma-notlar",JSON.stringify(notes))}catch(e){}}

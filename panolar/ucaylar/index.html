@@ -179,7 +179,7 @@ a.call{display:inline-flex;align-items:center;justify-content:center;min-height:
 
  <section class="card" id="peoplep" hidden aria-label="Kişiler">
   <div class="row between"><h2>Kişiler</h2><button data-close="people">Kapat</button></div>
-  <input id="pSearch" placeholder="İsim ara (baş harfini yazın)" aria-label="İsim ara" autocomplete="off">
+  <input id="pSearch" readonly name="hw-kisi-ara" autocorrect="off" spellcheck="false" placeholder="İsim ara (baş harfini yazın)" aria-label="İsim ara" autocomplete="off">
   <div class="row"><input id="pNew" maxlength="60" placeholder="Yeni kişi adı" aria-label="Yeni kişi adı"><button id="pAdd">Kişi ekle</button></div>
   <p class="soft">İsme dokunarak adını düzenleyin, “Aç” ile kayıtlarını görün. Bir kişiyi silmek ona verilen kayıtları da siler; Geçmiş'ten geri alınabilir.</p>
   <div class="row"><button id="pNoTel" aria-pressed="false">📵 Telefonu olmayanlar</button></div>
@@ -1444,6 +1444,7 @@ const pgSpan=(a,b)=>pgf(b+1)-pgf(a);
 const givenPg=(j,x)=>pgSpan(j.a,j.b)-x.gaps.reduce((s,[a,b])=>s+pgSpan(a,b),0);
 const pctOf=(g,T)=>g<=0.0001?0:g>=T-0.0001?100:Math.min(99,Math.max(1,Math.round(g/T*100)));
 function peopleView(){
+ $("pSearch").dataset.ok=$("pSearch").value;
  if($("peoplep").hidden)return;
  $("pAdd").disabled=!pcol;
  const everyone=people(),noTelN=everyone.filter(n=>!TEL[n]).length,nb0=$("pNoTel");
@@ -1470,7 +1471,7 @@ function peopleView(){
   return row}))}
 var pNoTel=false;
 $("pNoTel").onclick=()=>{pNoTel=!pNoTel;peopleView()};
-$("pSearch").oninput=()=>peopleView();
+{const s=$("pSearch");let u=false;const o=()=>{u=true;s.readOnly=false};s.addEventListener("pointerdown",o);s.addEventListener("touchstart",o,{passive:true});s.addEventListener("keydown",o);s.oninput=e=>{if(!u||!e.inputType){s.value=s.dataset.ok||"";return}peopleView()}}
 $("pAdd").onclick=async()=>{const n=$("pNew").value.trim().slice(0,60);if(!n||!pcol)return;if(people().some(x=>lowTr(x)==lowTr(n)))return warn(`“${n}” zaten listede.`);try{await pcol.doc(newId()).set({ad:n,t:new Date().toISOString()});$("pNew").value="";warn("")}catch(e){warn("Kişi eklenemedi. Yeniden deneyin.")}};
 
 /* ---- Komut menüsü ---- */
