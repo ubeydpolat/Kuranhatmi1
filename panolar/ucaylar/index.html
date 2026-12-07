@@ -1151,7 +1151,19 @@ async function apply(adds,dels,meta={}){
   if(window.setToastAction)window.setToastAction("✓ "+txt+" · WhatsApp ›",()=>givePanelU(n,wm));
   if(!$("chat").hidden&&!meta.waYok)setTimeout(()=>{const b=btn(null,()=>openCard(n),"cardlink");b.append(el("b","👤 "+n),el("small","Kartı aç: telefon ekle, ara"));$("log").append(b,giveWaBoxU(n,wm).box);$("log").scrollTop=1e9},0)}
  return{eklenen:done.ekle.length,silinen:done.sil.length}}
-async function manual(a,d,meta){if(busy)return;busy=true;render();try{await apply(a,d,meta);warn("")}catch(e){warn("Kaydedilemedi. Bağlantınızı ve düzenleme izninizi kontrol edip yeniden deneyin.")}busy=false;render()}
+/* Yer verirken (yalnız ekleme) önce ekranın altında onay sorulur */
+function askGive(a){return new Promise(res=>{
+ document.getElementById("giveAsk")?.remove();
+ const box=el("div",null,"giveask");box.id="giveAsk";box.setAttribute("role","dialog");
+ const lo=Math.min(...a.map(r=>recSpan(r)[0])),hi=Math.max(...a.map(r=>recSpan(r)[1]));
+ const who=[...new Set(recs.filter(r=>{const[x,y]=recSpan(r);return a.some(n=>{const[p,q]=recSpan(n);return x<=q&&y>=p})}).map(r=>r.kisi||"kişi yazılmamış"))];
+ const kim=[...new Set(a.map(r=>r.kisi).filter(Boolean))].join(", ")||"Kişi yazılmamış";
+ box.append(el("p",`${kim} →\n`+a.map(label).join("\n")+"\nverilsin mi?"));
+ if(who.length)box.append(el("p","⚠ Bu yerin bir kısmı ya da tamamı zaten verilmiş: "+who.join(", "),"warnline"));
+ const r=el("div",null,"row"),done=v=>{box.remove();res(v)};
+ r.append(btn("Uygula",()=>done(true),"main"),btn("Vazgeç",()=>done(false)));box.append(r);document.body.append(box)})}
+if(!document.getElementById("giveaskcss")){const st=document.createElement("style");st.id="giveaskcss";st.textContent=".giveask{position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:var(--card,#fff);color:inherit;border:2px solid var(--accent,#2f6f4f);border-radius:12px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:560px;margin:0 auto;display:grid;gap:8px}.giveask p{margin:0;white-space:pre-line;font-weight:600}.giveask .warnline{color:#b3412f;font-weight:600}.giveask .row{display:flex;gap:8px}";document.head.append(st)}
+async function manual(a,d,meta){if(busy)return;if(a.length&&!d.length&&!(await askGive(a)))return;busy=true;render();try{await apply(a,d,meta);warn("")}catch(e){warn("Kaydedilemedi. Bağlantınızı ve düzenleme izninizi kontrol edip yeniden deneyin.")}busy=false;render()}
 
 /* ---- Arama: yalnızca isim, cüz numarası veya sure adı yazılırsa ---- */
 const norm=s=>String(s).toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ı/g,"i").replace(/['’`^]/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
