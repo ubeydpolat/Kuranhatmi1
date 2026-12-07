@@ -1428,6 +1428,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && (editing |
 
 // Kaydetme: değişiklikleri birkaç saniye toplayıp tek seferde yayınlar
 function scheduleSave() {
+  if (window.hatimPanolari && window.hatimPanolari.fresh) window.hatimPanolari.fresh.then(f => { if (!f.adopted) editedEarly = true; }, () => { editedEarly = true; });
   if (readOnly) { setStatus("Yalnızca görüntüleme: değişiklik bu ekranda kalır, kaydedilmez.", "err"); return; }
   setStatus("Kaydedilecek…");
   clearTimeout(saveTimer);
@@ -2081,9 +2082,23 @@ function tkBox(n, ps) {
   return w;
 }
 function fmtDay(t) { return new Date(t).toLocaleDateString("tr-TR", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric", weekday: "long" }); }
+let dataReady = [], editedEarly = false;   // liste gelince yapılacaklar; güncel hâl gelmeden değişiklik yapıldı mı
+const clrUpd = () => { if (statusEl.textContent === "Güncelleniyor…") setStatus(""); };
+function whenData(f) { if (data) f(); else dataReady.push(f); }
+function setData(j) { data = j; if (!data.gecmis) data.gecmis = []; if (!data.yedekler) data.yedekler = []; }
 fetch("data/hatim.json", { cache: "no-store" })
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then(j => { data = j; if (!data.gecmis) data.gecmis = []; if (!data.yedekler) data.yedekler = []; render(); })
+  .then(j => {
+    setData(j); render(); dataReady.splice(0).forEach(f => { try { f(); } catch (e) {} });
+    // Liste bu cihazdaki son hâliyle hemen açıldı; güncel hâli gelince (farklıysa) yerine konur
+    const fr = window.hatimPanolari && window.hatimPanolari.fresh;
+    if (fr) { setStatus("Güncelleniyor…"); fr.then(f => {
+      if (!f.changed) { f.adopted = true; clrUpd(); return; }
+      if (editedEarly) { setStatus("Liste başka bir cihazda değişmiş; sayfa güncel hâliyle yenileniyor.", "err"); return; }
+      try { setData(JSON.parse(f.text)); f.adopted = true; render(); clrUpd();
+        if (!$("panel").hidden && $("panelTitle").textContent === "Kişiler") peoplePanel(); } catch (e) {}
+    }).catch(() => setStatus("Güncel liste alınamadı; bu cihazdaki son hâli gösteriliyor.", "err")); }
+  })
   .catch(() => { $("body").innerHTML = '<tr><td style="color:var(--danger)">Liste yüklenemedi. Sayfayı yenileyin.</td></tr>'; });
 </script>
 <script>
@@ -2555,12 +2570,15 @@ function peoplePanel(focusName) {
   const ul = el("ul", "plist"), count = el("p", "muted");
   const nt = el("button", "small"); nt.type = "button"; nt.onclick = () => { pNoTel = !pNoTel; draw(); };
   const draw = () => {
-    const tels = data.telefonlar || {}, everyone = allPeople(), noTelN = everyone.filter(n => !tels[n]).length;
+    // Herkesin yerleri tek geçişte çıkarılır (kişi başına bütün tabloyu taramak yerine)
+    const cur = currentCuzList().out, idx = new Map();
+    data.hatimler.forEach((col, c) => col.forEach((v, r) => cellNames(v).forEach(n => { let a = idx.get(n); if (!a) idx.set(n, a = []); if (!a.some(x => x.c === c && x.r === r)) a.push({ c, r, cur: cur[r] }); })));
+    const tels = data.telefonlar || {}, everyone = [...idx.keys()].sort((a, b) => a.localeCompare(b, "tr")), noTelN = everyone.filter(n => !tels[n]).length;
     nt.textContent = pNoTel ? `👥 Herkesi göster (${everyone.length})` : `📵 Telefonu olmayanlar (${noTelN})`; nt.setAttribute("aria-pressed", pNoTel); nt.className = pNoTel ? "small primary" : "small";
     const all = pNoTel ? everyone.filter(n => !tels[n]) : everyone, ql = trLow(pQuery), list = ql ? all.filter(n => trLow(n).split(/\s+/).some(w => w.startsWith(ql)) || trLow(n).startsWith(ql)) : all;
     count.textContent = (pNoTel ? "Telefonu olmayan: " : "") + (ql ? `${list.length} / ${all.length} kişi` : `${all.length} kişi`);
     ul.replaceChildren(...list.map(n => {
-      const li = el("li"), ps = placesOf(n);
+      const li = el("li"), ps = idx.get(n) || [];
       if (pEdit === n) {
         const inp = el("input"); inp.value = n; inp.maxLength = 60; inp.setAttribute("aria-label", "Yeni isim");
         const r = el("div", "cmd-row");
@@ -2588,7 +2606,13 @@ function peoplePanel(focusName) {
   draw();
   $("shade").hidden = false; $("panel").hidden = false;
 }
-$("peopleBtn").addEventListener("click", () => { if (data) peoplePanel(); });
+$("peopleBtn").addEventListener("click", () => {
+  if (data) { peoplePanel(); return; }
+  // Liste daha gelmediyse pencereyi hemen aç, gelince doldur
+  $("panelTitle").textContent = "Kişiler"; $("panelBody").replaceChildren(el("p", "muted", "Liste yükleniyor…"));
+  $("shade").hidden = false; $("panel").hidden = false;
+  whenData(() => { if (!$("panel").hidden && $("panelTitle").textContent === "Kişiler") peoplePanel(); });
+});
 $("body").addEventListener("click", () => { if (hl.size) hl = new Set(); }, true);
 function mapAll(fn) { let n = 0; data.hatimler.forEach((col, c) => col.forEach((v, r) => { const x = fn(v); if (x !== v) { col[r] = x; n++; } })); return n; }
 function renamePerson(a, b, card) {
