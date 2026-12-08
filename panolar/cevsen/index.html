@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="tr"><head>
-<script src="../claude-free.js?v=20261207b" data-pano="cevsen"></script>
+<script src="../claude-free.js?v=20261208a" data-pano="cevsen"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1281,6 +1281,12 @@ function waHref(v,n){let d=telHref(v).slice(4).replace(/\D/g,"");
  const msg=fillTpl(bn(n),yer,TODAY);
  return`https://wa.me/${d}?text=${encodeURIComponent(msg)}`}
 function telStore(){if(tdoc)return;try{localStorage.setItem("okuma-telefon",JSON.stringify(TEL))}catch(e){}}
+const telLines=t=>{const L=String(t).split(/\n+/).map(x=>x.trim()).filter(Boolean);if(!L.length||L.length>50)return null;const P=L.map(x=>{const m=x.match(/^([^\d+]*[a-zçğıöşüâîû][^\d+]*?)\s*[:\-–]?\s*(\+?\d[\d\s()-]{8,})\s*$/i);return m&&m[2].replace(/\D/g,"").length>=10?{ad:m[1].replace(/[\s:–-]+$/,"").trim(),tel:m[2]}:null});return P.every(Boolean)?P:null};
+const telAd=n=>{const k=trLow(n).replace(/\s+/g," ").trim();return Object.keys(TEL).find(x=>trLow(x)==k)||allNames().map(bn).find(x=>trLow(x)==k)||n.replace(/\s+/g," ").trim()};
+let telgOk=false;
+async function telgUygula(){const T=window.hatimPanolari&&hatimPanolari.telg;if(telgOk||!T||!tdoc||!Object.keys(TEL).length)return;telgOk=true;const L=T.pending();if(!L.length)return;
+ const nt={...TEL};let c=0;for(const x of L){const k=telKey(telAd(x.n)),v=telClean(x.v);if(v&&nt[k]!==v){nt[k]=v;c++}}
+ if(c){try{await tdoc.set({liste:nt});TEL=nt;telStore()}catch(e){telgOk=false;return}}T.done(L.map(x=>x.t));if(c)render()}
 async function telSave(n,v){const k=telKey(n),nt={...TEL};if(v)nt[k]=v;else delete nt[k];
  if(tdoc){try{await tdoc.set({liste:nt})}catch(e){warn("Telefon kaydedilemedi. Yeniden deneyin.");return false}}TEL=nt;telStore();return true}
 /* Rehberden dönüş: uygulama sayfayı yeniden yükleyip ana sayfaya atarsa kişi kartı telefon kutusu açık hâlde geri gelir */
@@ -1512,6 +1518,9 @@ async function localCmd(t){
  const lt=trLow(t).replace(/[.!?]+$/,"").trim(),st=parseDay(B.baslangic);
  const done=(m)=>{say(t,true);$("cmd").value="";$("sug").replaceChildren();if(m)say(m);return true};
  if(/^(son (işlemi|değişikliği) )?geri al$/.test(lt)){done();$("undo").click();return true}
+ {const P=telLines(t);if(P){const nt={...TEL},out=[],T=window.hatimPanolari&&hatimPanolari.telg,ts=[];for(const x of P){const k=telKey(telAd(x.ad)),v=telClean(x.tel);nt[k]=v;out.push(`${k}: ${v}`);if(T)ts.push(T.push(k,v))}
+  done();if(tdoc){try{await tdoc.set({liste:nt})}catch(e){say("Telefon kaydedilemedi. Yeniden deneyin.");return true}}TEL=nt;telStore();if(T)T.done(ts);render();
+  say(`Telefon güncellendi (${out.length}):\n${out.join("\n")}\nDiğer panolar bu telefonda açılınca onlara da işlenir.`);if(out.length==1)pick(telAd(P[0].ad));return true}}
  {const tm=t.trim().match(/\s(?:telefonu?|tel|numarası|numara)\s*:?\s*([+\d][\d\s()-]{6,})\s*$/i);
   if(tm){const nn=namesIn(t.slice(0,tm.index));if(nn.length==1){const v=telClean(tm[1]);done();if(await telSave(nn[0],v)){say(`${bn(nn[0])} telefonu kaydedildi: ${v}\n(limitten düşmedi)`);pick(nn[0])}return true}}
   const tq=t.trim().match(/\s(?:telefonu?|tel|numarası)\s*(?:ne|nedir|kaç)?\s*\??\s*$/i);
@@ -1920,7 +1929,7 @@ render();
   ()=>{clearTimeout(timer);warn("Liste okunamadı. Sayfayı yeniden açın.")});
  db.doc("rehber/digerIsimler").onSnapshot(s=>{const d=s.exists?s.data():null;OTHER=d&&Array.isArray(d.liste)?[...new Set(d.liste.map(x=>String(x??"").trim().slice(0,60)).filter(Boolean))].slice(0,3000):[]},()=>{});
  tdoc=db.doc("rehber/telefonlar");
- tdoc.onSnapshot(s=>{const d=s.exists?s.data():null;TEL=d&&d.liste&&typeof d.liste=="object"?Object.fromEntries(Object.entries(d.liste).map(([k,v])=>[String(k),telClean(v)]).filter(([k,v])=>k&&v)):{};if(pickName&&!$("pick").hidden&&!$("pick").querySelector("input,.hwmsg.dirty,.hwtpl"))pick(pickName)},()=>{});
+ tdoc.onSnapshot(s=>{const d=s.exists?s.data():null;TEL=d&&d.liste&&typeof d.liste=="object"?Object.fromEntries(Object.entries(d.liste).map(([k,v])=>[String(k),telClean(v)]).filter(([k,v])=>k&&v)):{};if(pickName&&!$("pick").hidden&&!$("pick").querySelector("input,.hwmsg.dirty,.hwtpl"))pick(pickName);telgUygula()},()=>{});
  db.doc("ayarlar/mesaj").onSnapshot(s=>{const d=s.exists?s.data():null;sablon=d&&typeof d.sablon=="string"&&d.sablon.trim()?d.sablon:SABLON0;if(document.activeElement!==$("mTpl"))$("mTpl").value=sablon},()=>{});
  ncol=db.collection("notlar");
  ncol.onSnapshot(s=>{notes=s.docs.map(d=>({id:d.id,...d.data()})).filter(n=>typeof n.metin=="string").sort((a,b)=>String(b.u||b.t).localeCompare(String(a.u||a.t)));notesView()},()=>{});

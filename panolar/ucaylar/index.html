@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<script src="../claude-free.js?v=20261207b" data-pano="ucaylar"></script>
+<script src="../claude-free.js?v=20261208a" data-pano="ucaylar"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>ÜÇ AYLAR HATİM PANOSU</title>
@@ -1643,6 +1643,13 @@ async function doEdit(adds,dels,baslik,head,force){
 /* Telefon */
 const telClean=v=>String(v||"").replace(/[^\d+ ()-]/g,"").replace(/\s+/g," ").trim().slice(0,24);
 function telNum(v){let d=String(v).replace(/[^\d+]/g,"");if(/^0\d{10}$/.test(d))d="+90"+d.slice(1);else if(/^5\d{9}$/.test(d))d="+90"+d;else if(/^90\d{10}$/.test(d))d="+"+d;return d}
+const telLines=t=>{const L=String(t).split(/\n+/).map(x=>x.trim()).filter(Boolean);if(!L.length||L.length>50)return null;const P=L.map(x=>{const m=x.match(/^([^\d+]*[a-zçğıöşüâîû][^\d+]*?)\s*[:\-–]?\s*(\+?\d[\d\s()-]{8,})\s*$/i);return m&&m[2].replace(/\D/g,"").length>=10?{ad:m[1].replace(/[\s:–-]+$/,"").trim(),tel:m[2]}:null});return P.every(Boolean)?P:null};
+/* Telefon için isim: panodaki ya da telefon listesindeki aynı isim (büyük/küçük harf farkı gözetmez), yoksa yazıldığı gibi */
+const telAd=n=>{const k=trLow(n).replace(/\s+/g," ").trim();return Object.keys(TEL).find(x=>trLow(x)==k)||people().find(x=>trLow(x)==k)||findNames(n).find(x=>trLow(x)==k)||n.replace(/\s+/g," ").trim()};
+let telgOk=false;
+async function telgUygula(){const T=window.hatimPanolari&&hatimPanolari.telg;if(telgOk||!T||!tdoc||!Object.keys(TEL).length)return;telgOk=true;const L=T.pending();if(!L.length)return;
+ const nt={...TEL};let c=0;for(const x of L){const k=telAd(x.n),v=telClean(x.v);if(v&&nt[k]!==v){nt[k]=v;c++}}
+ if(c){try{await tdoc.set({liste:nt});TEL=nt}catch(e){telgOk=false;return}}T.done(L.map(x=>x.t));if(c)render()}
 async function telSave(n,v){const nt={...TEL};if(v)nt[n]=v;else delete nt[n];if(tdoc){try{await tdoc.set({liste:nt})}catch(e){warn("Telefon kaydedilemedi. Yeniden deneyin.");return false}}TEL=nt;return true}
 /* Genel mesaj yapısı (bu panoya özel): {isim}, {yerler}, {tarih} */
 const MSG0="Selamün aleyküm. Üç Aylar hatminde size verilen yer: {yerler}.";let MSGT="",mdoc=null;
@@ -1764,6 +1771,9 @@ async function localCmd(t,quiet){
   return true}
  if(/^(listeyi |özeti |özet )?(kopyala|özet)$/.test(lt)){await copyOut(reportText());return true}
  if(/^boş (yerler|yerleri göster|cüzler|yer var mı)$|^boşlar$/.test(lt)){const s=emptyText();say(s);if(!quiet){const m=$("log").lastChild;const cp=btn("Metni kopyala",()=>copyOut(s));m.after(cp)}return true}
+ {const P=telLines(t);if(P){const nt={...TEL},out=[],T=window.hatimPanolari&&hatimPanolari.telg,ts=[];for(const x of P){const k=telAd(x.ad),v=telClean(x.tel);nt[k]=v;out.push(`${k}: ${v}`);if(T)ts.push(T.push(k,v))}
+  if(tdoc){try{await tdoc.set({liste:nt})}catch(e){say("Telefon kaydedilemedi. Yeniden deneyin.");return true}}TEL=nt;if(T)T.done(ts);render();
+  say(`Telefon güncellendi (${out.length}):\n${out.join("\n")}\nDiğer panolar bu telefonda açılınca onlara da işlenir.`);if(out.length==1)openCard(telAd(P[0].ad));return true}}
  if(!quiet){const sq=sureParse(t);if(sq)return sureReply(sq)}
  const tm=t.trim().match(/\s(?:telefonu?|tel|numarası|numara)\s*:?\s*([+\d][\d\s()-]{6,})\s*$/i);
  if(tm){const nn=findNames(t.slice(0,tm.index));const n=nn[0]||cleanName(t.slice(0,tm.index));if(n){const v=telClean(tm[1]);if(await telSave(n,v)){say(`${n} telefonu kaydedildi: ${v}`);openCard(n)}return true}}
@@ -2004,7 +2014,7 @@ async function zipLoad(pk){
  busy=false;render()}
 /* Veritabanı bağlantıları */
 function initExtra(db){
- tdoc=db.doc("rehber/telefonlar");tdoc.onSnapshot(s=>{const d=s.exists?s.data():null;TEL=d&&d.liste&&typeof d.liste=="object"?Object.fromEntries(Object.entries(d.liste).map(([k,v])=>[String(k),telClean(v)]).filter(([k,v])=>k&&v)):{};if(cardName&&!$("pcard").querySelector("input,.hwmsg.dirty,.hwtpl"))openCard(cardName)},()=>{});
+ tdoc=db.doc("rehber/telefonlar");tdoc.onSnapshot(s=>{const d=s.exists?s.data():null;TEL=d&&d.liste&&typeof d.liste=="object"?Object.fromEntries(Object.entries(d.liste).map(([k,v])=>[String(k),telClean(v)]).filter(([k,v])=>k&&v)):{};if(cardName&&!$("pcard").querySelector("input,.hwmsg.dirty,.hwtpl"))openCard(cardName);telgUygula()},()=>{});
  db.doc("rehber/digerIsimler").onSnapshot(s=>{const d=s.exists?s.data():null;OTHER=d&&Array.isArray(d.liste)?[...new Set(d.liste.map(x=>String(x??"").trim().slice(0,60)).filter(Boolean))].slice(0,3000):[];fillNames()},()=>{});
  tcol=db.collection("silinenler");tcol.onSnapshot(s=>{trash=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,tur:x.tur=="kural"?"kural":"kisayol",neden:String(x.neden||"silme"),veri:x.veri||{},t:String(x.t||"")}}).filter(x=>x.tur=="kural"?typeof x.veri.metin=="string":typeof x.veri.soz=="string"&&typeof x.veri.islem=="string").sort((a,b)=>b.t.localeCompare(a.t));trashView()},()=>{});
  mcol=db.collection("komutlar");mcol.onSnapshot(s=>{myc=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,soz:String(x.soz||""),islem:String(x.islem||""),t:String(x.t||"")}}).filter(k=>k.soz&&k.islem).sort((a,b)=>a.t.localeCompare(b.t));mycView()},()=>{});
