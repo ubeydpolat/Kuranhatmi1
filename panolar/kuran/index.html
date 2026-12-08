@@ -2753,9 +2753,11 @@ function sugView() {
     b.setAttribute("aria-label", n + ": ismi komut kutusuna yaz"); b.onclick = () => putName(n, f);
     const k = el("button", "sgcard", "👤 Kart"); k.type = "button"; k.setAttribute("aria-label", n + ": kimlik kartını aç"); k.onclick = () => { $("cmdInput").value = ""; box.replaceChildren(); openCard(n); };
     row.append(b, k); return row; }),
-    ...ex.map(n => { const b = el("button"); b.type = "button"; const tel = (data.telefonlar || {})[n];
+    ...ex.map(n => { const row = el("div", "sgrow"), b = el("button"); b.type = "button"; const tel = (data.telefonlar || {})[n];
       b.append(el("b", "", n), el("small", "", "Diğer panolarda kayıtlı" + (tel ? " · 📞 " + tel : "") + " · dokununca yazılır"));
-      b.setAttribute("aria-label", n + ": ismi yaz"); b.onclick = () => putName(n, f); return b; }));
+      b.setAttribute("aria-label", n + ": ismi yaz"); b.onclick = () => putName(n, f);
+      const k = el("button", "sgcard", "👤 Kart"); k.type = "button"; k.setAttribute("aria-label", n + ": kimlik kartını aç"); k.onclick = () => { $("cmdInput").value = ""; box.replaceChildren(); openCard(n); };
+      row.append(b, k); return row; }));
 }
 // Diğer panolarda kayıtlı isimler: günlük eşitleme data.digerIsimler alanına yazar
 function otherNames() { return Array.isArray(data && data.digerIsimler) ? [...new Set(data.digerIsimler.map(x => String(x ?? "").trim().slice(0, 60)).filter(Boolean))] : []; }
