@@ -195,6 +195,9 @@ td.hl { background: #fff1b8 !important; box-shadow: inset 0 0 0 2px var(--accent
 .sug button, .plist button.go { text-align: left; display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 1px; padding: 8px 12px; font-weight: 400; }
 .sug button b, .plist button.go b { font-weight: 600; }
 .sug small, .plist small { color: var(--muted); font-size: 0.85rem; }
+.sug .sgrow { display: flex; gap: 6px; align-items: stretch; }
+.sug .sgrow > button:first-child { flex: 1; min-width: 0; }
+.sug .sgrow > button.sgcard { flex: none; align-items: center; justify-content: center; white-space: nowrap; font-weight: 600; }
 .choices { display: flex; flex-direction: column; gap: 6px; }
 .choices button { text-align: left; color: var(--accent); border: 2px solid var(--accent); background: var(--surface); }
 .choices button.ghost { color: var(--muted); border-color: var(--line); }
@@ -2745,8 +2748,11 @@ function sugView() {
   const ns = allPeople().filter(fit).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, "tr"));
   const own = new Set(allPeople().map(trLow)), ex = otherNames().filter(n => !own.has(trLow(n)) && fit(n)).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, "tr")).slice(0, 10);
   const head = ns.length > 1 ? [el("small", "muted", `“${f}” ile eşleşen ${ns.length} kişi` + (ex.length ? ` (+ diğer panolardan ${ex.length})` : ""))] : [];
-  box.replaceChildren(...head, ...ns.map(n => { const b = el("button"); b.type = "button"; b.append(el("b", "", n), el("small", "", placesOf(n).map(placeText).join(" · ")));
-    b.setAttribute("aria-label", n + ": kişi kartını aç"); b.onclick = () => { $("cmdInput").value = ""; box.replaceChildren(); showPerson(n); }; return b; }),
+  // İsme dokununca isim komut kutusuna yazılır (yazmaya devam edilebilir); yanındaki "👤 Kart" kimlik kartını açar
+  box.replaceChildren(...head, ...ns.map(n => { const row = el("div", "sgrow"), b = el("button"); b.type = "button"; b.append(el("b", "", n), el("small", "", placesOf(n).map(placeText).join(" · ")));
+    b.setAttribute("aria-label", n + ": ismi komut kutusuna yaz"); b.onclick = () => putName(n, f);
+    const k = el("button", "sgcard", "👤 Kart"); k.type = "button"; k.setAttribute("aria-label", n + ": kimlik kartını aç"); k.onclick = () => { $("cmdInput").value = ""; box.replaceChildren(); openCard(n); };
+    row.append(b, k); return row; }),
     ...ex.map(n => { const b = el("button"); b.type = "button"; const tel = (data.telefonlar || {})[n];
       b.append(el("b", "", n), el("small", "", "Diğer panolarda kayıtlı" + (tel ? " · 📞 " + tel : "") + " · dokununca yazılır"));
       b.setAttribute("aria-label", n + ": ismi yaz"); b.onclick = () => putName(n, f); return b; }));
