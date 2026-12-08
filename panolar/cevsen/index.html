@@ -1283,10 +1283,11 @@ function goCell(){
  const y=td.getBoundingClientRect().top+window.scrollY-window.innerHeight/2;
  try{window.scrollTo({top:Math.max(0,y),behavior:"auto"})}catch(e){}}
 function placeTxt(n){const V=view(cur),L=[];V.forEach((r,ri)=>r.isimler.forEach((x,c)=>{if(x==n)L.push(`${B.gruplar[c]} · ${r.bolum}`)}));return L.join(" / ")}
+const nTk=s=>trLow(s).split(/[^a-zçğıöşüâîû0-9]+/).filter(Boolean); /* isim parçaları: boşluk, parantez ve işaretlerden bölünür; parantez içindeki yazılar da aranır */
 function frag(){const ta=$("cmd"),v=ta.value.slice(0,ta.selectionStart??ta.value.length);
  const all=trLow(v).replace(/[’'].*$/,"").trim();
- if(all&&!/\d/.test(all)&&all.split(/\s+/).length<=3)return all;
- const m=trLow(v).match(/([a-zçğıöşüâîû]+)$/);return m?m[1]:""}
+ if(all&&(!/\d/.test(all)||/\(/.test(all))&&all.split(/\s+/).length<=3)return all;
+ const m=trLow(v).match(/([a-zçğıöşüâîû0-9]+)$/);return m?m[1]:""}
 /* Diğer panolarda kayıtlı isimler (günlük eşitleme "rehber/digerIsimler" belgesine yazar) */
 let OTHER=[];
 function putName(n,f){const ta=$("cmd"),pos=ta.selectionStart??ta.value.length,v=ta.value,i=trLow(v.slice(0,pos)).lastIndexOf(f);
@@ -1294,7 +1295,7 @@ function putName(n,f){const ta=$("cmd"),pos=ta.selectionStart??ta.value.length,v
 function sugView(){
  const box=$("sug");if(!B){box.replaceChildren();return}
  const f=frag();if(f.length<2){box.replaceChildren();return}
- const ws=f.split(/\s+/),fit=n=>{const p=trLow(n).split(/\s+/);return ws.every(w=>p.some(x=>x.startsWith(w)))};
+ const ws=nTk(f),fit=n=>{const p=nTk(n);return ws.length>0&&ws.every(w=>p.some(x=>x.startsWith(w)))};
  const ns=allNames().filter(fit).sort((a,b)=>a.localeCompare(b,"tr")).slice(0,8);
  const own=new Set(allNames().map(trLow)),ex=OTHER.filter(n=>!own.has(trLow(n))&&fit(n)).sort((a,b)=>a.localeCompare(b,"tr")).slice(0,Math.max(0,8-ns.length));
  const exRows=ex.map(n=>{const row=document.createElement("div");row.className="sg";
