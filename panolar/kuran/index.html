@@ -2733,19 +2733,20 @@ function deletePerson(a) {
   const m = `${a} listeden çıkarıldı (${n} yer)`; logOp(m); record(m, sb); render(); scheduleSave(); setStatus(m, "ok"); peoplePanel();
 }
 
+const nTk=s=>trLow(s).split(/[^a-zçğıöşüâîû0-9]+/).filter(Boolean); /* isim parçaları: boşluk, parantez ve işaretlerden bölünür; parantez içindeki yazılar da aranır */
 // ---- Yazarken isim önerisi ----
 function frag() {
   const ta = $("cmdInput"), v = ta.value.slice(0, ta.selectionStart ?? ta.value.length);
   const all = trLow(v).replace(/[’'].*$/, "").trim();
-  if (all && !/\d/.test(all) && all.split(/\s+/).length <= 3) return all;
-  const m = trLow(v).match(/([a-zçğıöşüâîû]+)$/); return m ? m[1] : "";
+  if (all && (!/\d/.test(all)||/\(/.test(all)) && all.split(/\s+/).length <= 3) return all;
+  const m = trLow(v).match(/([a-zçğıöşüâîû0-9]+)$/); return m ? m[1] : "";
 }
 function sugView() {
   const box = $("sug"); if (!data) return box.replaceChildren();
   const f = frag(); if (f.length < 2) return box.replaceChildren();
-  const ws = f.split(/\s+/), fit = n => { const p = trLow(n).split(/\s+/); return ws.every(w => p.some(x => x.startsWith(w))); };
+  const ws = nTk(f), fit = n => { const p = nTk(n); return ws.length > 0 && ws.every(w => p.some(x => x.startsWith(w))); };
   // Tüm eşleşenler gösterilir (eskiden ilk 6 kişiyle sınırlıydı); tam kelime eşleşenler önce
-  const rank = n => { const p = trLow(n).split(/\s+/); return ws.every(w => p.includes(w)) ? (trLow(n).startsWith(ws[0]) ? 0 : 1) : 2; };
+  const rank = n => { const p = nTk(n); return ws.every(w => p.includes(w)) ? (nTk(n)[0]===ws[0] ? 0 : 1) : 2; };
   const ns = allPeople().filter(fit).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, "tr"));
   const own = new Set(allPeople().map(trLow)), ex = otherNames().filter(n => !own.has(trLow(n)) && fit(n)).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, "tr")).slice(0, 10);
   const head = ns.length > 1 ? [el("small", "muted", `“${f}” ile eşleşen ${ns.length} kişi` + (ex.length ? ` (+ diğer panolardan ${ex.length})` : ""))] : [];
