@@ -88,6 +88,7 @@ tbody tr:nth-child(even) td, tbody tr:nth-child(even) .cuz { background: var(--s
 td.cell { cursor: pointer; }
 td.cell:hover, td.cell:focus-visible { background: var(--accent-soft); outline: none; }
 td.cell:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+td.cell .nm { text-decoration: underline dotted; text-decoration-color: var(--muted, #999); text-underline-offset: 3px; }
 td.flash { background: var(--accent-soft); }
 .bos { color: var(--empty); font-style: italic; }
 .iptal { text-decoration: line-through; color: var(--muted); }
@@ -270,7 +271,7 @@ a.call.wa { background: #1f8f4e; color: #fff; }
   <header>
     <h1>Hatim Cüz Listesi</h1>
     <p class="meta">8 hatim · her biri 30 cüz · <b id="dolu">0</b> cüz alınmış, <b id="bosSay">0</b> cüz boş</p>
-    <p class="status" id="status">İsmi değiştirmek için hücreye dokunun.</p>
+    <p class="status" id="status">İsme dokununca kişi kartı açılır; boş hücreye dokunarak isim yazılır.</p>
   </header>
   <section class="cmd" id="cmd">
     <label for="cmdInput" class="cmd-label">Komut ver</label>
@@ -1304,7 +1305,16 @@ function render() {
         parts.push(cu);
       }
       if (hl.has(c + "/" + r)) td.classList.add("hl");
-      td.append(...parts, document.createTextNode(v)); tr.appendChild(td);
+      // Dolu hücrede her isim ayrı dokunulabilir: isme dokununca o kişinin kartı açılır
+      if (!td.classList.contains("bos") && !td.classList.contains("iptal")) {
+        v.split(/(\s+-\s+)/).forEach(x => {
+          const t = x.trim();
+          if (t && !/^\s+-\s+$/.test(x) && !t.startsWith("(") && t !== "Boş") { const s = document.createElement("span"); s.className = "nm"; s.dataset.n = t; s.textContent = x; parts.push(s); }
+          else parts.push(document.createTextNode(x));
+        });
+        td.append(...parts);
+      } else td.append(...parts, document.createTextNode(v));
+      tr.appendChild(td);
     });
     body.appendChild(tr);
   }
@@ -1415,12 +1425,21 @@ function applyEdit(value) {
   closeEditor();
 }
 
+// Hücreye dokununca: isim varsa o kişinin kartı (kimliği) açılır; boş hücrede düzenleme penceresi açılır.
+// Hücrede birden çok isim varsa dokunulan isim açılır. Karttaki “✎ Bu yeri düzenle” ile hücre düzenlenir.
+function cellTap(td, target) {
+  const c = +td.dataset.c, r = +td.dataset.r;
+  const nm = target && target.closest && target.closest(".nm");
+  const cn = cellNames(data.hatimler[c][r]);
+  const n = nm ? nm.dataset.n : (cn.length === 1 ? cn[0] : null);
+  if (n) openCard(n, { c, r }); else openEditor(c, r);
+}
 $("body").addEventListener("click", e => {
-  const td = e.target.closest("td.cell"); if (td) openEditor(+td.dataset.c, +td.dataset.r);
+  const td = e.target.closest("td.cell"); if (td) cellTap(td, e.target);
 });
 $("body").addEventListener("keydown", e => {
   const td = e.target.closest("td.cell");
-  if (td && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openEditor(+td.dataset.c, +td.dataset.r); }
+  if (td && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); cellTap(td, null); }
 });
 $("sheet").addEventListener("submit", e => {
   e.preventDefault();
@@ -2498,7 +2517,9 @@ function bulkExtra(p) {
   return [b];
 }
 // ---- Kişi kartı ----
-function openCard(n) {
+let cardCell = null; // kart listedeki bir hücreden açıldıysa o hücre ({c, r}); kartta “Bu yeri düzenle” düğmesi çıkar
+function openCard(n, cell) {
+  cardCell = cell && data.hatimler[cell.c] ? cell : null;
   editing = null; $("sheet").hidden = true; cardBackHide();
   const body = $("panelBody"); body.textContent = "";
   const tt = $("panelTitle"); tt.textContent = "";
@@ -2522,6 +2543,14 @@ function openCard(n) {
 function cardFill(n, body) {
   body.querySelectorAll(":scope > :not(.nmed)").forEach(x => x.remove());
   const ps = placesOf(n);
+  if (cardCell && !readOnly) {
+    const { c, r } = cardCell;
+    if (cellNames(data.hatimler[c][r]).includes(n)) {
+      const eb = el("button", "small", `✎ Bu yeri düzenle (${colName(c)}, ${r + 1}. cüz)`); eb.type = "button";
+      eb.onclick = () => { const x = cardCell; $("panel").hidden = true; cardCell = null; openEditor(x.c, x.r); };
+      body.append(eb);
+    } else cardCell = null;
+  }
   const yer = el("div", "kk"); yer.append(el("b", "", "📍 Yerleri"));
   if (!ps.length) yer.append(el("p", "muted", "Listede kaydı yok."));
   ps.forEach(p => {
