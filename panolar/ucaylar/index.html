@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<script src="../claude-free.js?v=20261208b" data-pano="ucaylar"></script>
+<script src="../claude-free.js?v=20261208c" data-pano="ucaylar"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>ÜÇ AYLAR HATİM PANOSU</title>
@@ -1454,7 +1454,7 @@ $("ruleAdd").onclick=async()=>{const t=$("ruleNew").value;if(!t.trim())return;aw
 /* ---- Kişiler ---- */
 const lowTr=s=>String(s).toLocaleLowerCase("tr").trim();
 let OTHER=[];/* Diğer panolarda kayıtlı isimler (günlük eşitleme "rehber/digerIsimler" belgesine yazar) */
-function fillNames(){const own=people(),seen=new Set(own.map(n=>trLow(n)));$("names").replaceChildren(...own.concat(OTHER.filter(n=>!seen.has(trLow(n)))).map(n=>{const o=el("option");o.value=n;return o}));HW.rehber.extend($("names"))}
+function fillNames(){if(window.HPIsim)HPIsim.kaydet(people());const own=people(),seen=new Set(own.map(n=>trLow(n)));$("names").replaceChildren(...own.concat(OTHER.filter(n=>!seen.has(trLow(n)))).map(n=>{const o=el("option");o.value=n;return o}));HW.rehber.extend($("names"))}
 async function renamePerson(o,n,tasi=true){
  n=n.trim().slice(0,60);if(!n)return warn("Yeni ismi yazın.");if(n==o){pEdit=null;return peopleView()}
  const rs=recs.filter(r=>r.kisi==o);
@@ -1770,7 +1770,7 @@ function sugView(){const box=$("sug");if(!ready)return box.replaceChildren();con
  box.replaceChildren(...(ns.length>1?[el("small",`“${f}” ile eşleşen ${ns.length} kişi`)]:[]),...ns.map(n=>{/* İsme dokununca isim komut kutusuna yazılır; "👤 Kart" kimlik kartını açar */const b=btn(null,()=>putName(n,f),"sg");const rs=recsOf(n);
   b.append(el("b",n),el("small",rs.length?`${rs.length} kayıt · ${[...new Set(rs.flatMap(juzOf))].sort((a,b)=>a-b).map(x=>x+". cüz").join(", ")}`:"Kaydı yok"));b.setAttribute("aria-label",n+": ismi komut kutusuna yaz");
   const k=btn("👤 Kart",()=>{$("cmd").value="";box.replaceChildren();openCard(n)},"sgcard");k.setAttribute("aria-label",n+": kimlik kartını aç");const row=document.createElement("div");row.className="sgrow";row.append(b,k);return row}),
-  ...ex.map(n=>{const b=btn(null,()=>putName(n,f),"sg");b.append(el("b",n),el("small","Diğer panolarda kayıtlı"+(TEL[n]?" · 📞 "+TEL[n]:"")+" · dokununca yazılır"));
+  ...ex.map(n=>{const b=btn(null,()=>putName(n,f),"sg");b.append(el("b",n),el("small",(window.HPIsim?HPIsim.yazi(n):"Diğer panolarda kayıtlı")+(TEL[n]?" · 📞 "+TEL[n]:"")+" · dokununca yazılır"));
   const k=btn("👤 Kart",()=>{$("cmd").value="";box.replaceChildren();openCard(n)},"sgcard");k.setAttribute("aria-label",n+": kimlik kartını aç");const row=document.createElement("div");row.className="sgrow";row.append(b,k);return row}))}
 function putName(n,f){const ta=$("cmd"),pos=ta.selectionStart??ta.value.length,v=ta.value,i=trLow(v.slice(0,pos)).lastIndexOf(f);
  const a=i>=0?v.slice(0,i):v.slice(0,pos);ta.value=a+n+" "+v.slice(pos);const c=(a+n+" ").length;ta.focus();try{ta.setSelectionRange(c,c)}catch(e){}$("sug").replaceChildren()}

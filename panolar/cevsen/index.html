@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="tr"><head>
-<script src="../claude-free.js?v=20261208b" data-pano="cevsen"></script>
+<script src="../claude-free.js?v=20261208c" data-pano="cevsen"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1158,6 +1158,7 @@ function render(){
  $("send").disabled=busy||!B;$("undo").disabled=busy||!hist.length;
  $("lToday").textContent=`${fmt(TODAY)} ${gunAdi(TODAY)}`;
  if(!B)return;
+ if(window.HPIsim)HPIsim.kaydet(allNames().map(bn));
  const n=N(),day=mod(shift(cur),n)+1,st=parseDay(B.baslangic);
  $("lStart").textContent=`${B.baslangic} ${gunAdi(st)}`;
  $("dStart").setAttribute("aria-pressed",cur==st);$("dToday").setAttribute("aria-pressed",cur==TODAY);
@@ -1297,7 +1298,7 @@ function sugView(){
  const ns=allNames().filter(fit).sort((a,b)=>a.localeCompare(b,"tr")).slice(0,8);
  const own=new Set(allNames().map(trLow)),ex=OTHER.filter(n=>!own.has(trLow(n))&&fit(n)).sort((a,b)=>a.localeCompare(b,"tr")).slice(0,Math.max(0,8-ns.length));
  const exRows=ex.map(n=>{const row=document.createElement("div");row.className="sg";
-  const go=document.createElement("button");go.className="go";const b=document.createElement("b");b.textContent=n;const sm=document.createElement("small");sm.textContent="Diğer panolarda kayıtlı"+(TEL[telKey(n)]?" · 📞 "+TEL[telKey(n)]:"")+" · dokununca yazılır";go.append(b,sm);
+  const go=document.createElement("button");go.className="go";const b=document.createElement("b");b.textContent=n;const sm=document.createElement("small");sm.textContent=(window.HPIsim?HPIsim.yazi(n):"Diğer panolarda kayıtlı")+(TEL[telKey(n)]?" · 📞 "+TEL[telKey(n)]:"")+" · dokununca yazılır";go.append(b,sm);
   go.setAttribute("aria-label",n+": ismi yaz");go.onclick=()=>putName(n,f);
   const kd=document.createElement("button");kd.type="button";kd.className="sgcard";kd.textContent="👤 Kart";kd.setAttribute("aria-label",n+": kimlik kartını aç");kd.onclick=()=>{$("cmd").value="";box.replaceChildren();pick(n)};
   row.append(go,kd);return row});

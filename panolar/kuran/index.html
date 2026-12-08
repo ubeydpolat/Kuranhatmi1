@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<script src="../claude-free.js?v=20261208b" data-pano="kuran"></script>
+<script src="../claude-free.js?v=20261208c" data-pano="kuran"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
@@ -1307,6 +1307,7 @@ function fixEkCols() {
 }
 function render() {
   if (fixEkCols() && !readOnly) scheduleSave();
+  if (window.HPIsim) HPIsim.kaydet(allPeople());
   if (window.HW && HW.btns) HW.btns.load(data.dugmeler);
   const head = $("head"), body = $("body");
   head.innerHTML = '<th class="cuz">Cüz</th>';
@@ -2754,7 +2755,7 @@ function sugView() {
     const k = el("button", "sgcard", "👤 Kart"); k.type = "button"; k.setAttribute("aria-label", n + ": kimlik kartını aç"); k.onclick = () => { $("cmdInput").value = ""; box.replaceChildren(); openCard(n); };
     row.append(b, k); return row; }),
     ...ex.map(n => { const row = el("div", "sgrow"), b = el("button"); b.type = "button"; const tel = (data.telefonlar || {})[n];
-      b.append(el("b", "", n), el("small", "", "Diğer panolarda kayıtlı" + (tel ? " · 📞 " + tel : "") + " · dokununca yazılır"));
+      b.append(el("b", "", n), el("small", "", (window.HPIsim ? HPIsim.yazi(n) : "Diğer panolarda kayıtlı") + (tel ? " · 📞 " + tel : "") + " · dokununca yazılır"));
       b.setAttribute("aria-label", n + ": ismi yaz"); b.onclick = () => putName(n, f);
       const k = el("button", "sgcard", "👤 Kart"); k.type = "button"; k.setAttribute("aria-label", n + ": kimlik kartını aç"); k.onclick = () => { $("cmdInput").value = ""; box.replaceChildren(); openCard(n); };
       row.append(b, k); return row; }));

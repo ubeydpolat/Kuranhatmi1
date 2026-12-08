@@ -395,6 +395,36 @@
     done: function (ts) { var a = telgRead("hp_tel_uygulanan_" + PANO).concat(ts || []); LS.set("hp_tel_uygulanan_" + PANO, JSON.stringify(a.slice(-400))); }
   });
 
+  /* ---------------- İsimlerin hangi panoda kayıtlı olduğu ----------------
+   * Her pano açılıp çizildikçe kendi isim listesini bu cihazda saklar (giriş sayfası ve panolar aynı adreste olduğu için ortaktır).
+   * Komut kutusundaki öneride, o panoda olmayan bir ismin hangi panoda kayıtlı olduğu buradan gösterilir. */
+  var PADI = { kuran: "Kur'an Hatimi", ucaylar: "Üç Aylar", cevsen: "Cevşen" };
+  var isimNorm = function (s) { return String(s == null ? "" : s).replace(/\s*\([2-9]\)$/, "").toLocaleLowerCase("tr").replace(/\s+/g, " ").trim(); };
+  var isimSon = "", isimOku = {};
+  var HPIsim = {
+    kaydet: function (names) {
+      if (!PADI[PANO] || !Array.isArray(names)) return;
+      var l = []; names.forEach(function (n) { n = String(n == null ? "" : n).trim().slice(0, 60); if (n && l.indexOf(n) < 0) l.push(n); });
+      var s = JSON.stringify(l.slice(0, 3000)); if (s === isimSon) return; isimSon = s;
+      cacheSet("hp_isimler_" + PANO, s);
+    },
+    nerede: function (n) {
+      var k = isimNorm(n); if (!k) return [];
+      return Object.keys(PADI).filter(function (p) {
+        if (p === PANO) return false;
+        var raw = LS.get("hp_isimler_" + p) || "[]", c = isimOku[p];
+        if (!c || c.raw !== raw) { var set = {}; try { (JSON.parse(raw) || []).forEach(function (x) { set[isimNorm(x)] = 1; }); } catch (e) {} c = isimOku[p] = { raw: raw, set: set }; }
+        return !!c.set[k];
+      }).map(function (p) { return PADI[p]; });
+    },
+    // Öneri satırındaki açıklama: "Kur'an Hatimi panosunda kayıtlı" / "Üç Aylar ve Cevşen panolarında kayıtlı"
+    yazi: function (n) {
+      var a = HPIsim.nerede(n); if (!a.length) return "Diğer panolarda kayıtlı";
+      return a.length === 1 ? a[0] + " panosunda kayıtlı" : a.slice(0, -1).join(", ") + " ve " + a[a.length - 1] + " panolarında kayıtlı";
+    }
+  };
+  window.HPIsim = HPIsim;
+
   /* ---------------- window.claude ---------------- */
   var cache = {};
   window.claude = Object.freeze({
