@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<script src="../claude-free.js?v=20261208a" data-pano="kuran"></script>
+<script src="../claude-free.js?v=20261208b" data-pano="kuran"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
@@ -430,7 +430,10 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
 .hwditem:active{background:#f1dfb8}.hwdic{width:28px;text-align:center;font-size:20px}.hwdlb{flex:1}
 .hwdct:not(:empty){background:#0F6E56;color:#fff;border-radius:999px;padding:2px 9px;font-size:.8rem}
 .hwdrawer .hwnote{margin:6px 14px 12px;color:#6e5f3e;font-size:.8rem}
-@media (prefers-color-scheme:dark){.hwdrawer{background:#2d2717;color:#f2e9d0}.hwditem{border-bottom-color:#574a2a}.hwditem:active{background:#3a321d}.hwdrawer .hwnote{color:#c8b78c}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .hwdrawer{background:#2d2717;color:#f2e9d0}:root:not([data-theme=light]) .hwditem{border-bottom-color:#574a2a}:root:not([data-theme=light]) .hwditem:active{background:#3a321d}:root:not([data-theme=light]) .hwdrawer .hwnote{color:#c8b78c}}
+:root[data-theme=dark] .hwdrawer{background:#2d2717;color:#f2e9d0}:root[data-theme=dark] .hwditem{border-bottom-color:#574a2a}:root[data-theme=dark] .hwditem:active{background:#3a321d}:root[data-theme=dark] .hwdrawer .hwnote{color:#c8b78c}
+.hwtheme{flex:0 0 auto;min-width:44px;min-height:44px;padding:0 10px;border-radius:12px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);color:#fff;font:700 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.hwtheme .hwthic{font-size:20px;line-height:1}@media (max-width:380px){.hwtheme .hwthlb{display:none}}
 .hwdrive{display:flex;flex-direction:column;gap:8px;margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .hwdrive h3{margin:0;font-size:1.05rem}.hwdrive .hwrow{display:flex;flex-wrap:wrap;gap:8px}.hwdrive .hwnote{margin:0;color:var(--muted,var(--soft));font-size:.9rem}
 .hwdout{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.hwdout button{max-width:100%}
@@ -937,7 +940,16 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     const sw = mk("div", null, "hwsw");
     // Claude uygulaması panolar arası bağlantıyı dışarıda açmaya çalışıp hata verdiği için yalnızca bu panonun adı (dokununca en üste çıkar)
     PANO.filter(([k]) => k === opt.pano).forEach(([k, t]) => { const a = mk("a", "↑ " + t + " Panosu", "hwpano"); a.setAttribute("aria-current", "page"); a.href = "#"; a.onclick = e => { e.preventDefault(); toTop(); }; sw.append(a); });
-    bar.append(sw, btn); document.body.prepend(bar); root.classList.add("hwhastop");
+    // gündüz / gece modu düğmesi (Menü'nün solunda); seçim cihazda saklanır, tüm panolarda geçerli
+    const th = mk("button", null, "hwtheme"); th.type = "button";
+    const thIc = mk("span", "", "hwthic"), thLb = mk("span", "", "hwthlb"); th.append(thIc, thLb);
+    const thNow = () => window.HPTema ? HPTema.now() : (root.getAttribute("data-theme") === "dark" || (!root.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light");
+    const thShow = () => { const d = thNow() === "dark"; thIc.textContent = d ? "☀️" : "🌙"; thLb.textContent = d ? "Gündüz" : "Gece"; th.setAttribute("aria-label", d ? "Gündüz moduna geç" : "Gece moduna geç"); th.title = th.getAttribute("aria-label"); };
+    th.onclick = () => { if (window.HPTema) HPTema.toggle(); else { const n = thNow() === "dark" ? "light" : "dark"; root.setAttribute("data-theme", n); try { localStorage.setItem("hp_tema", n); } catch (e) {} } thShow(); };
+    document.addEventListener("hp-tema", thShow);
+    try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", thShow); } catch (e) {}
+    thShow();
+    bar.append(sw, th, btn); document.body.prepend(bar); root.classList.add("hwhastop");
     // bölümleri sayfadan kaldır, pencere olarak aç
     for (const it of items) if (it.el) { it.el.hidden = true; register(it.el, { close: () => { it.el.hidden = true; }, state: () => () => go(it) }); }
     btns.group(list, "yanmenu");
