@@ -2134,7 +2134,7 @@ function tkBox(n, ps) {
     const row = el("div", "kkrow");
     const c = el("button", "kkic", "📋"); c.type = "button"; c.title = "Linki kopyala"; c.setAttribute("aria-label", "Takvim linkini kopyala");
     c.onclick = async () => { try { await navigator.clipboard.writeText(x.url); c.textContent = "✓"; } catch (e) { prompt("Linki kopyalayın:", x.url); } setTimeout(() => c.textContent = "📋", 2000); };
-    const g = giveWaBox(n, `Kur'an hatmi takviminiz aşağıdaki linktedir. Linke dokunup takvimi eklemeniz yeterli. Takvim, okuyacağınız cüzü her hafta kendiliğinden gösterir. Allah kabul etsin. Dualarınızı beklerim.\n${x.url}`);
+    const g = giveWaBox(n, `Hatim cüz bilgilerinizi bu linkten telefonunuzun takvimine kaydedebilirsiniz.\n${x.url}`);
     const wb = el("button", "kkic wa", "💬"); wb.type = "button"; wb.title = "WhatsApp ile gönder"; wb.setAttribute("aria-label", "Takvim linkini WhatsApp ile gönder");
     wb.onclick = () => { const gb = g.box.querySelector(".hwgwbtn"); if (gb) gb.click(); };
     row.append(el("span", "kktx", (ps.length > 1 ? colName(p.c) + ": " : "") + `${ne} ${x.cuz}. cüz → KUR'AN HATİMİ ${x.cuz}`), c, wb);
@@ -2340,7 +2340,7 @@ const yerMsg = a => a.length > 1 ? "\n" + a.map(x => "• " + x).join("\n") : (a
 const msgFor = (n, list, rows) => { let t = (data && data.mesajSablonu) || MSG0; if (list.length > 1) t = t.replace(/cüz:(\s*\{yerler\})/g, "cüzler:$1");
   const has = t.includes("{takvim}"), links = has || rows ? tkLinks(rows || placesOf(n).map(x => x.r)) : "";
   let s = HW.fill(t, { isim: n, yerler: yerMsg(list) || "—", tarih: HW.today(), takvim: links });
-  if (!has && rows && links && bulkTkOn()) s += "\n\nKur'an hatmi takviminiz (linke dokunup ekleyin; okuyacağınız cüzü her hafta kendiliğinden gösterir):\n" + links;
+  if (!has && rows && links && bulkTkOn()) s += "\n\nHatim cüz bilgilerinizi bu linkten telefonunuzun takvimine kaydedebilirsiniz.\n" + links;
   return s; };
 function waMsg(n) { return msgFor(n, yerList(placesOf(n))); }
 const msgTpl = {

@@ -1351,7 +1351,7 @@ function tkNo(j,dn){return N()==TK_CALS.length?mod(j+shift(dn)-2-(dn-TK_D0),TK_C
 const tkUrl=no=>"https://ubeydpolat.github.io/Cevsenhatmi/t.html?"+(no+1); // Türkçe ara sayfa (WhatsApp önizlemesi Türkçe çıkar)
 function tkLinks(n,dn){return[...new Set(places(n).map(p=>tkNo(p.j,dn)).filter(x=>x!=null).map(tkUrl))].join("\n")}
 const tkSure=()=>B.yon==1;
-const tkMsg=u=>`Cevşen hatmi takviminiz aşağıdaki linktedir. Linke dokunup takvimi eklemeniz yeterli. Takvim, okuyacağınız bölümü her gün kendiliğinden gösterir. Allah kabul etsin. Dualarınızı beklerim.\n${u}`;
+const tkMsg=u=>`Hatim bölüm bilgilerinizi bu linkten telefonunuzun takvimine kaydedebilirsiniz.\n${u}`;
 function tkBox(n){
  const mk=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
  const w=mk("div",null,"tkbox"),ps=places(n);w.append(mk("b","📅 Takvim"));
@@ -1367,7 +1367,7 @@ function tkBox(n){
  return w}
 const TKB="cevsen-bulk-takvim";
 const bulkTkOn=()=>{try{return localStorage.getItem(TKB)==="1"}catch(e){return false}};
-function mText(p){let s=fillTpl(p.n,p.bolum,cur);if(!/\{takvim\}/.test(sablon)&&bulkTkOn()){const l=tkLinks(p.n,cur);if(l)s+="\n\nCevşen hatmi takviminiz (linke dokunup ekleyin; okuyacağınız bölümü her gün kendiliğinden gösterir):\n"+l}return s}
+function mText(p){let s=fillTpl(p.n,p.bolum,cur);if(!/\{takvim\}/.test(sablon)&&bulkTkOn()){const l=tkLinks(p.n,cur);if(l)s+="\n\nHatim bölüm bilgilerinizi bu linkten telefonunuzun takvimine kaydedebilirsiniz.\n"+l}return s}
 
 
 /* "Listede göster"den sonra kişi kartına geri dönüş düğmesi */
