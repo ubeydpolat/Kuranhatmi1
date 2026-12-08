@@ -276,7 +276,7 @@ a.call.wa { background: #1f8f4e; color: #fff; }
   <header>
     <h1>Hatim Cüz Listesi</h1>
     <p class="meta">8 hatim · her biri 30 cüz · <b id="dolu">0</b> cüz alınmış, <b id="bosSay">0</b> cüz boş</p>
-    <p class="status" id="status">İsme dokununca kişi kartı açılır; boş hücreye dokunarak isim yazılır.</p>
+    <p class="status" id="status">İsme dokununca kişi kartı açılır; boş hücreye dokunarak isim yazılır. Bir cüzde iki kişi varsa isimler arasına “/” ya da “-” koyun.</p>
   </header>
   <section class="cmd" id="cmd">
     <label for="cmdInput" class="cmd-label">Komut ver</label>
@@ -1331,9 +1331,9 @@ function render() {
       if (hl.has(c + "/" + r)) td.classList.add("hl");
       // Dolu hücrede her isim ayrı dokunulabilir: isme dokununca o kişinin kartı açılır
       if (!td.classList.contains("bos") && !td.classList.contains("iptal")) {
-        v.split(/(\s+-\s+)/).forEach(x => {
+        v.split(/(\s*[\/\-–—]\s*)/).forEach(x => {
           const t = x.trim();
-          if (t && !/^\s+-\s+$/.test(x) && !t.startsWith("(") && t !== "Boş") { const s = document.createElement("span"); s.className = "nm"; s.dataset.n = t; s.textContent = x; parts.push(s); }
+          if (t && !/^\s*[\/\-–—]\s*$/.test(x) && !t.startsWith("(") && t !== "Boş") { const s = document.createElement("span"); s.className = "nm"; s.dataset.n = t; s.textContent = x; parts.push(s); }
           else parts.push(document.createTextNode(x));
         });
         td.append(...parts);
@@ -1424,7 +1424,7 @@ function noticeGiven(cells) {
   for (const [c, r, val, old] of cells) {
     const v = String(val || "").trim(), o = String(old ?? "").replace(/^~/, "").trim();
     if (!v || v === "Boş" || v.startsWith("~") || v === o) continue;
-    const name = v.split(/\s+-\s+/).map(x => x.trim()).find(x => x && !x.startsWith("(") && x !== "Boş" && !o.split(/\s+-\s+/).map(y => y.trim()).includes(x)) || v.split(/\s+-\s+/)[0].trim();
+    const name = v.split(/\s*[\/\-–—]\s*/).map(x => x.trim()).find(x => x && !x.startsWith("(") && x !== "Boş" && !o.split(/\s*[\/\-–—]\s*/).map(y => y.trim()).includes(x)) || v.split(/\s*[\/\-–—]\s*/)[0].trim();
     if (window.setToastAction) window.setToastAction(`✓ ${name}: ${colName(c)}, ${r + 1}. cüz verildi · WhatsApp ›`, () => givePanel(name, r));
     return;
   }
@@ -1433,6 +1433,8 @@ function applyEdit(value) {
   if (!editing) return;
   if (window.clearToastAction) window.clearToastAction();
   const { c, r } = editing;
+  // İki kişi "Ali / Veli", "Ali-Veli" ya da "Ali - Veli" yazılabilir; hepsi “Ali - Veli” olarak kaydedilir, her isim ayrı kişi sayılır
+  if (value && value !== "Boş") value = (value.startsWith("~") ? "~" : "") + value.replace(/^~/, "").split(/\s*[\/\-–—]\s*/).map(x => x.trim()).filter(Boolean).join(" - ");
   const oldVal = data.hatimler[c][r];
   if (data.hatimler[c][r] !== value) {
     const lm = `${colName(c)}, ${r + 1}. cüz: ${cellText(data.hatimler[c][r])} → ${cellText(value)}`;
@@ -1703,7 +1705,7 @@ function tableForPrompt() {
 }
 function buildPrompt(cmd) {
   return `Sen bir Kur'an hatim cüz listesini yöneten yardımcısın. Aşağıda güncel tablo var. Her sütun bir hatim; her hatimde 1–30 cüz ve karşısında okuyan kişi yazılı.
-Yazım kuralları: boş cüz "Boş" yazılır. Başında "~" olan isim üstü çizili (iptal) demektir. Yarım cüzde iki isim " - " ile ayrılır; yarısı boşsa "İsim - (2. yarı boş)" yazılır.
+Yazım kuralları: boş cüz "Boş" yazılır. Başında "~" olan isim üstü çizili (iptal) demektir. Yarım cüzde iki isim " - " ile ayrılır (kullanıcı "/" ya da "-" yazsa da iki ayrı kişi demektir); yarısı boşsa "İsim - (2. yarı boş)" yazılır.
 Kayıt ekleme kuralı (kullanıcı bir kişiyi bir cüze eklemek istediğinde):
 1) O kişi o cüzde zaten bir sütunda yazılıysa (yazım farkı ufaksa da) dokunma, sadece bunu söyle.
 2) Değilse ve o cüz numarasında "Boş" bir hücre varsa oraya yaz (en soldaki boşu seç).
@@ -2165,14 +2167,14 @@ fetch("data/hatim.json", { cache: "no-store" })
 let hl = new Set();
 const trLow = s => String(s ?? "").toLocaleLowerCase("tr").trim();
 const titleCase = s => s.split(/\s+/).filter(Boolean).map(w => w.charAt(0).toLocaleUpperCase("tr") + w.slice(1)).join(" ");
-function cellNames(v) { v = (v || "").trim(); if (!v || v === "Boş" || v.startsWith("~")) return []; return v.split(/\s+-\s+/).map(x => x.trim()).filter(x => x && !x.startsWith("(") && x !== "Boş"); }
+function cellNames(v) { v = (v || "").trim(); if (!v || v === "Boş" || v.startsWith("~")) return []; return v.split(/\s*[\/\-–—]\s*/).map(x => x.trim()).filter(x => x && !x.startsWith("(") && x !== "Boş"); }
 function allPeople() { const s = new Set(); (data ? data.hatimler : []).forEach(col => col.forEach(v => cellNames(v).forEach(n => s.add(n)))); return [...s].sort((a, b) => a.localeCompare(b, "tr")); }
 function placesOf(n) { const cur = currentCuzList().out, out = []; data.hatimler.forEach((col, c) => col.forEach((v, r) => { if (cellNames(v).includes(n)) out.push({ c, r, cur: cur[r] }); })); return out; }
 const placeText = p => `${colName(p.c)}, ${p.r + 1}. cüz` + (p.cur != null ? ` → şu an ${p.cur}. cüz` : "");
 const placeShort = (n, p) => `${n} ${colName(p.c)} ${p.r + 1}. Cüz` + (p.cur != null ? `=${p.cur}. Cüz` : "");
 function renameInCell(v, a, b) {
   const raw = (v || "").trim(), strike = raw.startsWith("~"), body = strike ? raw.slice(1) : raw;
-  const parts = body.split(/\s+-\s+/).map(x => x.trim());
+  const parts = body.split(/\s*[\/\-–—]\s*/).map(x => x.trim());
   if (!parts.includes(a)) return v;
   let np = parts.map(x => x === a ? b : x);
   if (!b) np = np.length > 1 ? np.map(x => x || "(yarısı boş)") : [];
