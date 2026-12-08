@@ -468,7 +468,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
   // Geri yığını: ✕ bir önceki pencereye döner; "Pano başına" hepsini kapatır
   let stack = [], nav = false, closedSnap = null, closedAt = 0, clearT = null;
   function push(fn) { if (nav || typeof fn !== "function") return; if (stack[stack.length - 1] !== fn) stack.push(fn); if (stack.length > 20) stack.shift(); labels(); }
-  function labels() { for (const w of W) if (w.bar) { const x = w.bar.querySelector(".hwx"); const g = stack.length > 0; x.textContent = g ? "← Geri" : "✕"; x.setAttribute("aria-label", g ? "Bir önceki pencereye dön" : "Kapat"); } }
+  function labels() { for (const w of W) if (w.bar) { const x = w.bar.querySelector(".hwx"); const g = stack.length > 0; x.textContent = g ? "← Geri" : "✕"; x.setAttribute("aria-label", g ? "Bir önceki pencereye dön" : "Kapat"); } hq(); }
   const vis = e => !e.hidden && getComputedStyle(e).display !== "none";
   function isDark() {
     let n = document.body, c = "";
@@ -538,6 +538,25 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     sync();
   }
   document.addEventListener("keydown", e => { if (e.key === "Escape" && W.some(w => w.on)) { e.preventDefault(); closeTop(); } }, true);
+
+  /* Telefonun geri tuşu: açık bölüm/menü varken panodan çıkmaz, bir önceki bölüme döner.
+     Açılan her bölüm için tarayıcı geçmişine bir adım eklenir; ✕ ile kapanınca o adım geri alınır. */
+  let hDepth = 0, hSkip = 0, hT = null, drClose = null;
+  const hWant = () => (drClose ? 1 : 0) + (W.some(w => w.on) ? 1 + stack.length : 0);
+  function hq() {
+    if (nav || hSkip) return;
+    const want = hWant();
+    if (want > hDepth) { clearTimeout(hT); hT = null; try { while (hDepth < want) { history.pushState({ hw: hDepth + 1 }, ""); hDepth++; } } catch (e) {} }
+    else if (want < hDepth && !hT) hT = setTimeout(() => { hT = null; if (nav || hSkip) return; const n = hDepth - hWant(); if (n > 0) { hSkip = 1; hDepth -= n; try { history.go(-n); } catch (e) { hSkip = 0; } } }, 450);
+  }
+  window.addEventListener("popstate", e => {
+    if (hSkip) { hSkip = 0; hq(); return; }
+    if (hDepth > 0) hDepth--;
+    if (drClose) { drClose(); return; }
+    if (W.some(w => w.on)) { closeTop(); return; }
+    // sayfa yenilenmeden önce kalmış boş adım: bir adım daha geri
+    if (e.state && e.state.hw) history.back();
+  });
 
   /* Klavye: görünen alanın yüksekliğini ve klavye payını CSS'e ver */
   const vv = window.visualViewport;
@@ -911,8 +930,8 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     head.append(mk("b", opt.title || "Menü"), x);
     const list = mk("div", null, "hwdlist"); list.id = "hwDrawerList";
     dr.append(head, list, mk("p", "Sırayı değiştirmek için bir satıra uzun basıp sürükleyin; uzun basıp bırakınca adını ve rengini ayarlayabilirsiniz.", "hwnote"));
-    const open = () => { refresh(); sh.hidden = dr.hidden = false; requestAnimationFrame(() => dr.classList.add("on")); btn.setAttribute("aria-expanded", "true"); root.classList.add("hwlock"); };
-    const close = () => { dr.classList.remove("on"); btn.setAttribute("aria-expanded", "false"); setTimeout(() => { sh.hidden = dr.hidden = true; if (!W.some(w => w.on)) root.classList.remove("hwlock"); }, 180); };
+    const open = () => { refresh(); sh.hidden = dr.hidden = false; requestAnimationFrame(() => dr.classList.add("on")); btn.setAttribute("aria-expanded", "true"); root.classList.add("hwlock"); drClose = close; hq(); };
+    const close = () => { if (drClose === close) { drClose = null; hq(); } dr.classList.remove("on"); btn.setAttribute("aria-expanded", "false"); setTimeout(() => { sh.hidden = dr.hidden = true; if (!W.some(w => w.on)) root.classList.remove("hwlock"); }, 180); };
     btn.onclick = open; x.onclick = close; sh.onclick = close;
     document.addEventListener("keydown", e => { if (e.key === "Escape" && !dr.hidden) { e.preventDefault(); e.stopImmediatePropagation(); close(); } }, true);
     const rows = items.map(it => {
