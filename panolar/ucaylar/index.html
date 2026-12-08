@@ -181,7 +181,7 @@ a.call{display:inline-flex;align-items:center;justify-content:center;min-height:
   <div class="row between"><h2>Kişiler</h2><button data-close="people">Kapat</button></div>
   <input id="pSearch" readonly name="hw-kisi-ara" autocorrect="off" spellcheck="false" placeholder="İsim ara (baş harfini yazın)" aria-label="İsim ara" autocomplete="off">
   <div class="row"><input id="pNew" maxlength="60" placeholder="Yeni kişi adı" aria-label="Yeni kişi adı"><button id="pAdd">Kişi ekle</button></div>
-  <p class="soft">İsme dokunarak adını düzenleyin, “Aç” ile kayıtlarını görün. Bir kişiyi silmek ona verilen kayıtları da siler; Geçmiş'ten geri alınabilir.</p>
+  <p class="soft">İsme dokunarak kişi kartını (yerleri, telefon, WhatsApp) açın; “Aç” ile kayıtlarını burada görün. Bir kişiyi silmek ona verilen kayıtları da siler; Geçmiş'ten geri alınabilir.</p>
   <div class="row"><button id="pNoTel" aria-pressed="false">📵 Telefonu olmayanlar</button></div>
   <p class="soft" id="pCount"></p>
   <div id="pList" class="list"></div>
@@ -1474,10 +1474,10 @@ function peopleView(){
    row.append(r);if(rs.length)row.append(el("small",`${rs.length} kaydın ismi de değişir.`,"soft"))}
   else{
    const head=el("div",null,"row between"),open=pOpen.has(n);
-   const nb=btn(n,()=>{pEdit=n;pDraft=n;peopleView();const i=$("pEditInp");if(i)i.focus()},"pname");nb.setAttribute("aria-label",n+": adı düzenle");
+   const nb=btn(n,()=>{openCard(n);setTimeout(()=>$("pcard").scrollIntoView({behavior:"smooth",block:"start"}),30)},"pname");nb.setAttribute("aria-label",n+": kişi kartını aç");
    const ob=btn(open?"Kapat":"Aç",()=>{open?pOpen.delete(n):pOpen.add(n);peopleView()});ob.setAttribute("aria-expanded",open);ob.disabled=!rs.length;
    const d=sureBtn(rs.length?"Sil (kayıtlarıyla)":"Sil",()=>deletePerson(n),"danger");d.disabled=busy;
-   const bs=el("div",null,"row");if(!TEL[n])bs.append(btn("+ Telefon ekle",()=>{telEditOnce=n;openCard(n)}));bs.append(btn("Kart",()=>openCard(n)),ob,d);head.append(nb,bs);
+   const bs=el("div",null,"row");if(!TEL[n])bs.append(btn("+ Telefon ekle",()=>{telEditOnce=n;openCard(n);setTimeout(()=>$("pcard").scrollIntoView({behavior:"smooth",block:"start"}),30)}));bs.append(btn("İsmi düzelt",()=>{pEdit=n;pDraft=n;peopleView();const i=$("pEditInp");if(i)i.focus()}),ob,d);head.append(nb,bs);
    row.append(head,el("small",rs.length?`${rs.length} kayıt · ${js.map(x=>x+". cüz").join(", ")}`:"Kaydı yok","soft"));
    if(open&&rs.length){const rl=el("div",null,"list");rs.forEach(r=>rl.append(recRow(r)));row.append(rl)}}
   return row}))}
