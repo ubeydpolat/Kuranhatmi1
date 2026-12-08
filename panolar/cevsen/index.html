@@ -1298,7 +1298,7 @@ function sugView(){
  const ns=allNames().filter(fit).sort((a,b)=>a.localeCompare(b,"tr")).slice(0,8);
  const own=new Set(allNames().map(trLow)),ex=OTHER.filter(n=>!own.has(trLow(n))&&fit(n)).sort((a,b)=>a.localeCompare(b,"tr")).slice(0,Math.max(0,8-ns.length));
  const exRows=ex.map(n=>{const row=document.createElement("div");row.className="sg";
-  const go=document.createElement("button");go.className="go";const b=document.createElement("b");b.textContent=n;const sm=document.createElement("small");sm.textContent=(window.HPIsim?HPIsim.yazi(n):"Diğer panolarda kayıtlı")+(TEL[telKey(n)]?" · 📞 "+TEL[telKey(n)]:"")+" · dokununca yazılır";go.append(b,sm);
+  const go=document.createElement("button");go.className="go";const b=document.createElement("b");b.textContent=n;const sm=document.createElement("small");sm.textContent=(window.HPIsim?HPIsim.yazi(n):"Diğer panolarda kayıtlı")+" · dokununca yazılır";go.append(b,sm);
   go.setAttribute("aria-label",n+": ismi yaz");go.onclick=()=>putName(n,f);
   const kd=document.createElement("button");kd.type="button";kd.className="sgcard";kd.textContent="👤 Kart";kd.setAttribute("aria-label",n+": kimlik kartını aç");kd.onclick=()=>{$("cmd").value="";box.replaceChildren();pick(n)};
   row.append(go,kd);return row});

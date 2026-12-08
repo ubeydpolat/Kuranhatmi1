@@ -1770,7 +1770,7 @@ function sugView(){const box=$("sug");if(!ready)return box.replaceChildren();con
  box.replaceChildren(...(ns.length>1?[el("small",`“${f}” ile eşleşen ${ns.length} kişi`)]:[]),...ns.map(n=>{/* İsme dokununca isim komut kutusuna yazılır; "👤 Kart" kimlik kartını açar */const b=btn(null,()=>putName(n,f),"sg");const rs=recsOf(n);
   b.append(el("b",n),el("small",rs.length?`${rs.length} kayıt · ${[...new Set(rs.flatMap(juzOf))].sort((a,b)=>a-b).map(x=>x+". cüz").join(", ")}`:"Kaydı yok"));b.setAttribute("aria-label",n+": ismi komut kutusuna yaz");
   const k=btn("👤 Kart",()=>{$("cmd").value="";box.replaceChildren();openCard(n)},"sgcard");k.setAttribute("aria-label",n+": kimlik kartını aç");const row=document.createElement("div");row.className="sgrow";row.append(b,k);return row}),
-  ...ex.map(n=>{const b=btn(null,()=>putName(n,f),"sg");b.append(el("b",n),el("small",(window.HPIsim?HPIsim.yazi(n):"Diğer panolarda kayıtlı")+(TEL[n]?" · 📞 "+TEL[n]:"")+" · dokununca yazılır"));
+  ...ex.map(n=>{const b=btn(null,()=>putName(n,f),"sg");b.append(el("b",n),el("small",(window.HPIsim?HPIsim.yazi(n):"Diğer panolarda kayıtlı")+" · dokununca yazılır"));
   const k=btn("👤 Kart",()=>{$("cmd").value="";box.replaceChildren();openCard(n)},"sgcard");k.setAttribute("aria-label",n+": kimlik kartını aç");const row=document.createElement("div");row.className="sgrow";row.append(b,k);return row}))}
 function putName(n,f){const ta=$("cmd"),pos=ta.selectionStart??ta.value.length,v=ta.value,i=trLow(v.slice(0,pos)).lastIndexOf(f);
  const a=i>=0?v.slice(0,i):v.slice(0,pos);ta.value=a+n+" "+v.slice(pos);const c=(a+n+" ").length;ta.focus();try{ta.setSelectionRange(c,c)}catch(e){}$("sug").replaceChildren()}
