@@ -130,6 +130,7 @@ button.mic[aria-pressed="true"] { background: var(--danger); border-color: var(-
 .cmd-out { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 8px; }
 .cmd-answer { margin: 0; white-space: pre-wrap; max-width: 75ch; }
 .cmd-answer.err { color: var(--danger); }
+.cmd-answer.who { font-weight: 700; font-size: 1.1rem; color: var(--accent); margin-bottom: 8px; overflow-wrap: anywhere; }
 .cmd-changes { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
 .cmd-changes:empty { display: none; }
 .cmd-changes b { font-weight: 600; }
@@ -150,6 +151,10 @@ button.mic[aria-pressed="true"] { background: var(--danger); border-color: var(-
 .op-time { flex: 0 0 auto; min-width: 8.5em; color: var(--muted); font-variant-numeric: tabular-nums; }
 #panelTitle .nmb { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: var(--accent); text-align: left; cursor: pointer; min-height: 0; width: auto; }
 .nmed { display: flex; flex-direction: column; gap: 8px; padding: 10px; margin-bottom: 10px; border: 1px solid var(--accent); border-radius: 10px; }
+/* Kişi kartında ismin kendi satırı (Cevşen panosundaki gibi) */
+.nm { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 10px; padding: 4px; border: 1px solid var(--accent); border-radius: 8px; background: var(--surface); overflow-wrap: anywhere; }
+.nm .nmb { flex: 1 1 160px; width: auto; min-height: 44px; margin: 0; padding: 6px 8px; background: none; border: 0; text-align: left; font-weight: 700; font-size: 1.15rem; color: var(--accent); cursor: pointer; }
+.nm .nmj { flex: none; width: auto; margin: 0; background: none; border: 0; color: var(--accent); font-weight: 600; font-size: .9rem; cursor: pointer; }
 .op-text, .bk-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .bk button { padding: 6px 10px; font-size: 0.85rem; flex-shrink: 0; }
 @media (max-width: 480px) { .op { flex-direction: column; gap: 2px; } }
@@ -2541,8 +2546,13 @@ function openCard(n, cell) {
   cardCell = cell && data.hatimler[cell.c] ? cell : null;
   editing = null; $("sheet").hidden = true; cardBackHide();
   const body = $("panelBody"); body.textContent = "";
-  const tt = $("panelTitle"); tt.textContent = "";
-  const nb = el("button", "nmb", n + " ✎"); nb.type = "button"; nb.setAttribute("aria-label", n + ": ismi düzenle"); tt.append(nb);
+  const tt = $("panelTitle"); tt.textContent = "👤 Seçilen kişi";
+  // İsim, kartın en üstünde kendi satırında görünür (dokununca düzeltilir)
+  const nm = el("div", "nm"), nb = el("button", "nmb", n + " ✎"); nb.type = "button"; nb.setAttribute("aria-label", n + ": ismi düzenle"); nm.append(nb);
+  const ps0 = placesOf(n);
+  if (ps0.length) { const nj = el("button", "nmj", "Listede göster ›"); nj.type = "button"; nj.setAttribute("aria-label", n + ": listede yerine git");
+    nj.onclick = () => { closeEditor(); showCells(placesOf(n).map(p => [p.c, p.r])); cardBack(n); }; nm.append(nj); }
+  body.append(nm);
   nb.onclick = () => {
     if (readOnly || body.querySelector(".nmed")) return;
     const box = el("div", "nmed"), inp = el("input"); inp.value = n; inp.maxLength = 60; inp.setAttribute("aria-label", "Yeni isim");
@@ -2553,14 +2563,14 @@ function openCard(n, cell) {
       if (!warned && allPeople().some(x => x !== n && trLow(x) === trLow(v))) { warned = true; msg.textContent = `“${v}” listede zaten var. Yine de bu isimle kaydetmek için Kaydet'e tekrar dokunun.`; return; }
       renamePerson(n, v, true); };
     inp.onkeydown = e => { if (e.key === "Enter") sv.click(); if (e.key === "Escape") box.remove(); };
-    r.append(sv, no); box.append(inp, r, msg); body.prepend(box); setTimeout(() => { inp.focus(); try { inp.select(); } catch (e) {} }, 30);
+    r.append(sv, no); box.append(inp, r, msg); nm.after(box); setTimeout(() => { inp.focus(); try { inp.select(); } catch (e) {} }, 30);
   };
   cardFill(n, body);
   $("shade").hidden = false; $("panel").hidden = false;
 }
 // Kartın içeriği (bir yer silinince kart yerinde yenilenir)
 function cardFill(n, body) {
-  body.querySelectorAll(":scope > :not(.nmed)").forEach(x => x.remove());
+  body.querySelectorAll(":scope > :not(.nmed):not(.nm)").forEach(x => x.remove());
   const ps = placesOf(n);
   if (cardCell && !readOnly) {
     const { c, r } = cardCell;
@@ -2760,7 +2770,8 @@ function showPerson(n) {
   cmdOut.hidden = false; cmdAnswer.className = "cmd-answer";
   cmdChanges.textContent = ""; cmdQueries.textContent = ""; proposed = null; $("cmdConfirm").hidden = true;
   const ps = placesOf(n);
-  cmdAnswer.textContent = ps.length ? "" : n + ": listede kaydı yok.";
+  cmdAnswer.textContent = ps.length ? "👤 " + n : n + ": listede kaydı yok.";
+  if (ps.length) cmdAnswer.classList.add("who");
   // Her kayıt tıklanabilir: dokununca tablo o hücreye kayar ve hücre işaretlenir
   const list = el("div", "rec-list");
   ps.forEach(p => {

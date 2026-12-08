@@ -93,6 +93,10 @@ details{border-top:1px solid var(--line);padding-top:8px}summary{cursor:pointer;
 .sg{text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:1px}.sg small{color:var(--soft);font-size:.85rem}
 #pcard h2 .nmb{background:none;border:0;padding:0;margin:0;font:inherit;color:var(--accent);text-align:left;cursor:pointer;min-height:0;width:auto}
 .nmed{display:flex;flex-direction:column;gap:8px;padding:10px;margin:6px 0 10px;border:1px solid var(--accent);border-radius:10px}
+/* Kişi kartında ismin kendi satırı (Cevşen panosundaki gibi) */
+#pcard .nm{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:6px 0 10px;padding:4px;border:1px solid var(--accent);border-radius:8px;background:var(--card);overflow-wrap:anywhere}
+#pcard .nm .nmb{flex:1 1 160px;min-height:44px;margin:0;padding:6px 8px;background:none;border:0;text-align:left;font-weight:700;font-size:1.15rem;color:var(--accent);cursor:pointer}
+#pcard .nm .nmj{flex:none;background:none;border:0;color:var(--accent);font-weight:600;font-size:.9rem}
 #pcard{position:fixed;left:0;right:0;bottom:0;z-index:25;max-width:640px;margin:0 auto;max-height:80vh;overflow:auto;border-radius:16px 16px 0 0;box-shadow:0 -8px 28px #0004;padding-bottom:max(14px,env(safe-area-inset-bottom,0px))}
 .tel{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}.telnum{font-size:1.1rem;font-weight:700}
 a.call{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 14px;border-radius:8px;background:var(--accent);color:var(--on);font-weight:700;text-decoration:none}a.call.wa{background:#1f8f4e;color:#fff}
@@ -1736,7 +1740,7 @@ function telBlock(n){
  if(telEditOnce===n){telEditOnce=null;edit()}else show();return box}
 /* Kişi kartı */
 function openCard(n){cardName=n;cardBackHide();const c=$("pcard");
- const head=el("div",null,"row between"),h2=el("h2");
+ const head=el("div",null,"row between"),h2=el("h2"),nm=el("div",null,"nm");
  const nb=btn(n+" ✎",()=>{if(c.querySelector(".nmed"))return;
   const box=el("div",null,"nmed"),inp=el("input");inp.value=n;inp.maxLength=60;inp.setAttribute("aria-label","Yeni isim");
   const msg=el("small","İsim bütün kayıtlarda düzelir; telefon numarası yeni isme taşınır.","soft");let warned=false;
@@ -1744,15 +1748,16 @@ function openCard(n){cardName=n;cardBackHide();const c=$("pcard");
    if(!warned&&people().some(x=>x!=n&&trLow(x)==trLow(v))){warned=true;msg.textContent=`“${v}” listede zaten var. Yine de bu isimle kaydetmek için Kaydet'e tekrar dokunun.`;return}
    sv.disabled=no.disabled=true;await renamePerson(n,v);openCard(v)},"main"),no=btn("Vazgeç",()=>box.remove());
   inp.onkeydown=e=>{if(e.key=="Enter")sv.click();if(e.key=="Escape")box.remove()};
-  const r=el("div",null,"row");r.append(sv,no);box.append(inp,r,msg);head.after(box);setTimeout(()=>{inp.focus();try{inp.select()}catch(e){}},30)},"nmb");
- nb.setAttribute("aria-label",n+": ismi düzenle");h2.append(nb);head.append(h2,btn("Kapat",closeCard,"hwdup"));
+  const r=el("div",null,"row");r.append(sv,no);box.append(inp,r,msg);nm.after(box);setTimeout(()=>{inp.focus();try{inp.select()}catch(e){}},30)},"nmb");
+ nb.setAttribute("aria-label",n+": ismi düzenle");h2.append("👤 Seçilen kişi");h2.className="soft";nm.append(nb);head.append(h2,btn("Kapat",closeCard,"hwdup"));
  const rs=recsOf(n),list=el("div",null,"list");
+ if(rs.length){const nj=btn("Panoda göster ›",()=>{closeCard();focus={q:n,exact:true};render();$("found").scrollIntoView({behavior:"smooth",block:"nearest"});cardBack(n,()=>openCard(n))},"nmj");nj.setAttribute("aria-label",n+": panoda göster");nm.append(nj)}
  if(!rs.length)list.append(el("p","Bu kişiye henüz yer verilmedi.","soft"));
  rs.forEach(r=>{const row=el("div",null,"rec");row.append(el("span",recLine(r)));row.append(btn("Cüzü aç",()=>{closeCard();sel=juzOf(r)[0];render();cardBack(n,()=>openCard(n))}));list.append(row)});
  const act=el("div",null,"row");
  if(rs.length)act.append(btn("Panoda göster",()=>{closeCard();focus={q:n,exact:true};render();$("found").scrollIntoView({behavior:"smooth",block:"nearest"});cardBack(n,()=>openCard(n))},"main"));
  act.append(btn("Kişiler listesinde aç",()=>{closeCard();toggle("people",true);$("pSearch").value=n;peopleView()}));
- c.replaceChildren(head,list,act,telBlock(n));c.hidden=false}
+ c.replaceChildren(head,nm,list,act,telBlock(n));c.hidden=false}
 function closeCard(){cardName=null;$("pcard").hidden=true}
 /* Yazarken isim önerisi */
 function frag(){const ta=$("cmd"),v=ta.value.slice(0,ta.selectionStart??ta.value.length);const all=trLow(v).replace(/[’'].*$/,"").trim();
