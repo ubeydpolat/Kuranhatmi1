@@ -2755,7 +2755,7 @@ function sugView() {
     const k = el("button", "sgcard", "👤 Kart"); k.type = "button"; k.setAttribute("aria-label", n + ": kimlik kartını aç"); k.onclick = () => { $("cmdInput").value = ""; box.replaceChildren(); openCard(n); };
     row.append(b, k); return row; }),
     ...ex.map(n => { const row = el("div", "sgrow"), b = el("button"); b.type = "button"; const tel = (data.telefonlar || {})[n];
-      b.append(el("b", "", n), el("small", "", (window.HPIsim ? HPIsim.yazi(n) : "Diğer panolarda kayıtlı") + (tel ? " · 📞 " + tel : "") + " · dokununca yazılır"));
+      b.append(el("b", "", n), el("small", "", (window.HPIsim ? HPIsim.yazi(n) : "Diğer panolarda kayıtlı") + " · dokununca yazılır"));
       b.setAttribute("aria-label", n + ": ismi yaz"); b.onclick = () => putName(n, f);
       const k = el("button", "sgcard", "👤 Kart"); k.type = "button"; k.setAttribute("aria-label", n + ": kimlik kartını aç"); k.onclick = () => { $("cmdInput").value = ""; box.replaceChildren(); openCard(n); };
       row.append(b, k); return row; }));
