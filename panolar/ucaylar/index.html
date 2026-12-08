@@ -91,6 +91,7 @@ details{border-top:1px solid var(--line);padding-top:8px}summary{cursor:pointer;
 .choices .copyopts{min-height:44px;border-radius:10px;font-weight:600}
 #sug{display:flex;flex-direction:column;gap:6px}#sug:empty{display:none}
 .sg{text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:1px}.sg small{color:var(--soft);font-size:.85rem}
+.sgrow{display:flex;gap:6px;align-items:stretch}.sgrow>.sg{flex:1;min-width:0}.sgrow>.sgcard{flex:none;white-space:nowrap;font-weight:600}
 #pcard h2 .nmb{background:none;border:0;padding:0;margin:0;font:inherit;color:var(--accent);text-align:left;cursor:pointer;min-height:0;width:auto}
 .nmed{display:flex;flex-direction:column;gap:8px;padding:10px;margin:6px 0 10px;border:1px solid var(--accent);border-radius:10px}
 /* Kişi kartında ismin kendi satırı (Cevşen panosundaki gibi) */
@@ -1766,8 +1767,9 @@ function frag(){const ta=$("cmd"),v=ta.value.slice(0,ta.selectionStart??ta.value
 function sugView(){const box=$("sug");if(!ready)return box.replaceChildren();const f=frag();if(f.length<2)return box.replaceChildren();
  const ws=f.split(/\s+/),fit=n=>{const p=trLow(n).split(/\s+/);return ws.every(w=>p.some(x=>x.startsWith(w)))};const rank=n=>{const p=trLow(n).split(/\s+/);return ws.every(w=>p.includes(w))?(trLow(n).startsWith(ws[0])?0:1):2},srt=(a,b)=>rank(a)-rank(b)||a.localeCompare(b,"tr");const ns=people().filter(fit).sort(srt);
  const own=new Set(people().map(n=>trLow(n))),ex=OTHER.filter(n=>!own.has(trLow(n))&&fit(n)).sort(srt).slice(0,10);
- box.replaceChildren(...(ns.length>1?[el("small",`“${f}” ile eşleşen ${ns.length} kişi`)]:[]),...ns.map(n=>{const b=btn(null,()=>{$("cmd").value="";box.replaceChildren();openCard(n)},"sg");const rs=recsOf(n);
-  b.append(el("b",n),el("small",rs.length?`${rs.length} kayıt · ${[...new Set(rs.flatMap(juzOf))].sort((a,b)=>a-b).map(x=>x+". cüz").join(", ")}`:"Kaydı yok"));return b}),
+ box.replaceChildren(...(ns.length>1?[el("small",`“${f}” ile eşleşen ${ns.length} kişi`)]:[]),...ns.map(n=>{/* İsme dokununca isim komut kutusuna yazılır; "👤 Kart" kimlik kartını açar */const b=btn(null,()=>putName(n,f),"sg");const rs=recsOf(n);
+  b.append(el("b",n),el("small",rs.length?`${rs.length} kayıt · ${[...new Set(rs.flatMap(juzOf))].sort((a,b)=>a-b).map(x=>x+". cüz").join(", ")}`:"Kaydı yok"));b.setAttribute("aria-label",n+": ismi komut kutusuna yaz");
+  const k=btn("👤 Kart",()=>{$("cmd").value="";box.replaceChildren();openCard(n)},"sgcard");k.setAttribute("aria-label",n+": kimlik kartını aç");const row=document.createElement("div");row.className="sgrow";row.append(b,k);return row}),
   ...ex.map(n=>{const b=btn(null,()=>putName(n,f),"sg");b.append(el("b",n),el("small","Diğer panolarda kayıtlı"+(TEL[n]?" · 📞 "+TEL[n]:"")+" · dokununca yazılır"));return b}))}
 function putName(n,f){const ta=$("cmd"),pos=ta.selectionStart??ta.value.length,v=ta.value,i=trLow(v.slice(0,pos)).lastIndexOf(f);
  const a=i>=0?v.slice(0,i):v.slice(0,pos);ta.value=a+n+" "+v.slice(pos);const c=(a+n+" ").length;ta.focus();try{ta.setSelectionRange(c,c)}catch(e){}$("sug").replaceChildren()}
