@@ -2131,7 +2131,7 @@ function tkBox(n, ps) {
     const row = el("div", "kkrow");
     const c = el("button", "kkic", "📋"); c.type = "button"; c.title = "Linki kopyala"; c.setAttribute("aria-label", "Takvim linkini kopyala");
     c.onclick = async () => { try { await navigator.clipboard.writeText(x.url); c.textContent = "✓"; } catch (e) { prompt("Linki kopyalayın:", x.url); } setTimeout(() => c.textContent = "📋", 2000); };
-    const g = giveWaBox(n, `Kur'an hatmi takviminiz: ${x.url}\nLinke dokunup takvimi eklemeniz yeterli. Takvim, okuyacağınız cüzü her hafta kendiliğinden gösterir. Allah kabul etsin. Dualarınızı beklerim.`);
+    const g = giveWaBox(n, `Kur'an hatmi takviminiz aşağıdaki linktedir. Linke dokunup takvimi eklemeniz yeterli. Takvim, okuyacağınız cüzü her hafta kendiliğinden gösterir. Allah kabul etsin. Dualarınızı beklerim.\n${x.url}`);
     const wb = el("button", "kkic wa", "💬"); wb.type = "button"; wb.title = "WhatsApp ile gönder"; wb.setAttribute("aria-label", "Takvim linkini WhatsApp ile gönder");
     wb.onclick = () => { const gb = g.box.querySelector(".hwgwbtn"); if (gb) gb.click(); };
     row.append(el("span", "kktx", (ps.length > 1 ? colName(p.c) + ": " : "") + `${ne} ${x.cuz}. cüz → KUR'AN HATİMİ ${x.cuz}`), c, wb);
