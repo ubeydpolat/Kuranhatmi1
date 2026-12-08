@@ -15,6 +15,27 @@
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
     del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
   };
+  /* Gündüz / gece modu: seçim bu cihazda saklanır, tüm panolarda ve giriş sayfasında geçerli.
+     Sayfa çizilmeden önce uygulanır ki açılışta renk sıçraması olmasın. */
+  var THEME_KEY = "hp_tema";
+  function themeNow() {
+    var t = document.documentElement.getAttribute("data-theme");
+    if (t === "dark" || t === "light") return t;
+    try { return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; } catch (e) { return "light"; }
+  }
+  function themeSet(t) {
+    if (t === "dark" || t === "light") { document.documentElement.setAttribute("data-theme", t); LS.set(THEME_KEY, t); }
+    else { document.documentElement.removeAttribute("data-theme"); LS.del(THEME_KEY); }
+    try { document.dispatchEvent(new CustomEvent("hp-tema", { detail: themeNow() })); } catch (e) {}
+  }
+  (function () { var t = LS.get(THEME_KEY); if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); })();
+  window.addEventListener("storage", function (e) {
+    if (e.key !== THEME_KEY) return;
+    if (e.newValue === "dark" || e.newValue === "light") document.documentElement.setAttribute("data-theme", e.newValue);
+    else document.documentElement.removeAttribute("data-theme");
+    try { document.dispatchEvent(new CustomEvent("hp-tema", { detail: themeNow() })); } catch (x) {}
+  });
+  window.HPTema = { now: themeNow, set: themeSet, toggle: function () { themeSet(themeNow() === "dark" ? "light" : "dark"); } };
   function apiUrl() {
     var u = API_URL || LS.get("hp_api") || "";
     if (!u) {

@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<script src="claude-free.js?v=20261208a"></script>
+<script src="claude-free.js?v=20261208b"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Hatim Panoları</title>
@@ -23,11 +23,17 @@
   summary { cursor:pointer; font-weight:600; }
   button { font: inherit; padding: 10px 14px; border-radius:10px; border:1px solid var(--line); background:#fff; margin: 8px 8px 0 0; }
   #durum { color: var(--soft); margin-top: 10px; min-height: 1.4em; }
+  :root[data-theme=dark] { --bg:#121816; --ink:#e3ebe8; --soft:#93a39d; --card:#1a2220; --acc:#6cc4a6; --line:#2b3633; color-scheme:dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg:#121816; --ink:#e3ebe8; --soft:#93a39d; --card:#1a2220; --acc:#6cc4a6; --line:#2b3633; color-scheme:dark; } }
+  button { background:var(--card); color:var(--ink); }
+  a.pano:active { background:var(--line); }
+  .ust { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  #tema { margin:0; min-width:44px; min-height:44px; display:inline-flex; align-items:center; gap:6px; font-weight:700; flex:0 0 auto; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Hatim Panoları</h1>
+  <div class="ust"><h1>Hatim Panoları</h1><button type="button" id="tema"></button></div>
   <p class="lead">Veriler kendi Google Drive'ınızda saklanır.</p>
   <a class="pano" href="kuran/"><span class="i">📖</span><span>Kur'an Hatimi<small>30 cüz, haftalık / Ramazan'da günlük</small></span></a>
   <a class="pano" href="ucaylar/"><span class="i">🌙</span><span>Üç Aylar Hatmi<small>Cüz ve sayfa dağıtımı</small></span></a>
@@ -50,6 +56,12 @@
   };
   document.getElementById("sifre").onclick = () => { window.hatimPanolari.sifreDegistir(); d.textContent = "Şifre kaydedildi."; };
   document.getElementById("adres").onclick = () => { window.hatimPanolari.adresDegistir(); d.textContent = "Adres kaydedildi."; };
+</script>
+<script>
+(function(){var b=document.getElementById("tema");if(!b||!window.HPTema)return;
+function g(){var d=HPTema.now()==="dark";b.textContent=d?"☀️ Gündüz":"🌙 Gece";b.setAttribute("aria-label",d?"Gündüz moduna geç":"Gece moduna geç");}
+b.onclick=function(){HPTema.toggle();g();};document.addEventListener("hp-tema",g);
+try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}catch(e){}g();})();
 </script>
 </body>
 </html>
