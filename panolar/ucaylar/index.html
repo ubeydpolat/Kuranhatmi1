@@ -802,7 +802,11 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     document.addEventListener("hp-tema", thShow);
     try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", thShow); } catch (e) {}
     thShow();
-    bar.append(sw, th, btn); document.body.prepend(bar); root.classList.add("hwhastop");
+    // Ana Sayfa düğmesi (gece/gündüz düğmesinin solunda): üç panonun bulunduğu Hatim Panoları giriş sayfasına döner
+    const home = mk("a", null, "hwtheme hwhome"); home.href = "../"; home.setAttribute("aria-label", "Ana sayfaya dön (Hatim Panoları)"); home.title = home.getAttribute("aria-label");
+    home.append(mk("span", "🏠", "hwthic"), mk("span", "Ana Sayfa", "hwthlb"));
+    home.style.textDecoration = "none";
+    bar.append(sw, home, th, btn); document.body.prepend(bar); root.classList.add("hwhastop");
     // bölümleri sayfadan kaldır, pencere olarak aç
     for (const it of items) if (it.el) { it.el.hidden = true; register(it.el, { close: () => { it.el.hidden = true; }, state: () => () => go(it) }); }
     btns.group(list, "yanmenu");
