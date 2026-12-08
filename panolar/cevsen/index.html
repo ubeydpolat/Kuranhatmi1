@@ -249,6 +249,7 @@ td{min-width:132px}.one td{min-width:0}
   <li><b>Haluk Çalık telefon 0532 123 45 67</b> — telefon numarasını kaydeder; <b>Haluk Çalık telefonu</b> — kartını açar</li>
   <li><b>telefon</b> — telefonu kayıtlı olanlar ve olmayanlar; <b>telefonu olmayanlar</b> / <b>telefonu olanlar</b> — yalnızca o liste</li>
   <li><b>bugün</b>, <b>kayıt tarihi</b>, <b>boş yerler</b>, <b>geri al</b>, <b>kopyala</b></li>
+  <li><b>boşlukları doldur</b> — her satırda sağdaki gruplardaki kişileri soldaki boş yerlere kaydırır</li>
  </ul><p class="soft" style="margin-top:6px">Bunların dışındaki talimatlar Claude'a gider ve kullanım limitinizden düşer.</p></details>
 </section>
 
@@ -1514,6 +1515,10 @@ async function applyLocal(nb,baslik,head){
  if(ok){chg=d.ks;hl=new Set();say((head?head+"\n":"")+d.out.join("\n")+"\n(limitten düşmedi)")}else say("Değişiklik kaydedilemedi.");
  render();(document.querySelector("td.chg")||{}).scrollIntoView?.({block:"center",inline:"nearest"})}
 function mapCells(fn,g){const nb=structuredClone(B);nb.satirlar.forEach(r=>r.isimler=r.isimler.map((x,c)=>g>=0&&c!=g?x:fn(x)));return nb}
+// Boşlukları doldur: her bölüm satırında, sağdaki gruplardaki kişiler soldaki boş yerlere kayar (döngüdeki sırası değişmez). Her zaman önce onay sorar.
+function fillGaps(){const nb=structuredClone(B);nb.satirlar.forEach(r=>{const f=r.isimler.filter(x=>x&&String(x).trim());r.isimler=r.isimler.map((_,c)=>c<f.length?f[c]:"")});
+ const d=diff(view(cur),viewOf(nb,cur));if(!d.out.length){say("Doldurulacak boşluk yok: her satırda dolu yerler zaten solda.");return}
+ hl=d.ks;chg=new Set();render();const m=say("Boşluklar sağdaki gruplardan kaydırılarak doldurulacak (bölüm sırası aynı kalır):\n"+d.out.join("\n")+"\nUygulansın mı?");confirmBox(m,{nb,baslik:"Boşluklar sağdan kaydırılarak dolduruldu",ks:d.ks,base:B})}
 async function localCmd(t){
  const lt=trLow(t).replace(/[.!?]+$/,"").trim(),st=parseDay(B.baslangic);
  const done=(m)=>{say(t,true);$("cmd").value="";$("sug").replaceChildren();if(m)say(m);return true};
@@ -1542,6 +1547,7 @@ async function localCmd(t){
  if(/^(kayıt tarihi|başlangıç|ilk gün|kayıt tarihini göster|kayıt tarihinin listesi)$/.test(lt)){go(st);return done("Kayıt tarihinin listesi gösteriliyor.")}
  if(/^(listeyi )?kopyala$/.test(lt)){done();$("copy").click();return true}
  if(/^boş (yerler|yerleri göster|yer var mı)$|^boşlar$/.test(lt)){const V=view(cur),L=[],ks=new Set();V.forEach((r,ri)=>r.isimler.forEach((x,c)=>{if(!x){L.push(`${B.gruplar[c]} · ${r.bolum}`);ks.add(ri+":"+c)}}));hl=ks;chg=new Set();render();return done(L.length?"Boş yerler:\n"+L.join("\n"):"Boş yer yok.")}
+ if(/^(boşlukları|boş yerleri|boşları)\s+(sağdan\s+)?(doldur|kapat|(sola )?kaydır)(arak doldur)?$|^(boşlukları )?sola kaydır$/.test(lt)){done();fillGaps();return true}
  const g=grpIn(lt);if(g==-2)return done(`Listede ${B.gruplar.length} grup var.`);
  const ns=namesIn(t);
  if(ns.length==2&&/(yer(ini|lerini)?\s*değiş|takas|değiştir)/.test(lt)&&!/ yerine /.test(lt)){const[a,b]=ns;
@@ -1961,6 +1967,7 @@ HW.drawer([
  {id:"kisiler",icon:"👥",label:"Kişiler",el:$("peopleCard"),onOpen:()=>{pq="";pNoTel=false;$("pSearch").value="";exp("pToggle")();peopleView()}},
  {id:"toplu",icon:"💬",label:"Toplu WhatsApp mesajı",el:$("msgCard"),onOpen:exp("mToggle")},
  {id:"kopyala",icon:"📋",label:"Listeyi kopyala",act:()=>$("copy").click()},
+ {id:"boslukdoldur",icon:"⇤",label:"Boşlukları doldur (sağdan kaydır)",act:()=>{if(B){fillGaps();$("log").scrollIntoView({block:"center"})}}},
  {id:"notlar",icon:"📝",label:"Notlar",el:$("notesCard"),count:()=>notes.length},
  {id:"gecmis",icon:"📜",label:"Geçmiş",el:$("histCard"),onOpen:exp("hToggle"),count:()=>hist.length},
  {id:"kurallar",icon:"📏",label:"Kurallarım",el:$("rulesCard"),count:()=>rules.length},

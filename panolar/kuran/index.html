@@ -2735,6 +2735,7 @@ const HELP = `Limitinizden düşmeyen komutlar:
 • Ahmet Yılmaz sil — her yerden çıkarır
 • Ahmet Yılmaz telefon 0532 123 45 67 / Ahmet Yılmaz telefonu
 • telefon — telefonu kayıtlı olanlar ve olmayanlar
+• boşlukları doldur — her cüzde sağdaki sütunlardaki kişileri soldaki boş yerlere kaydırır
 • boş yerler, kopyala, geri al, kişiler
 Değişiklikler önce gösterilir, Uygula'ya basınca yazılır.`;
 // Sonuç: null (tanınmadı) veya {msg, ch (değişiklikler), cells, act}
@@ -2755,6 +2756,7 @@ function localCmd(t) {
     data.hatimler.forEach((col, c) => { const e = []; col.forEach((v, r) => { v = (v || "").trim(); if (!v || v === "Boş" || v.startsWith("~")) { e.push(r + 1); cells.push([c, r]); } }); if (e.length) L.push(`${colName(c)}: ${e.join(", ")}`); });
     return { msg: L.length ? "Boş cüzler:\n" + L.join("\n") : "Boş yer yok.", cells, copy: L.length ? "Boş cüzler:\n" + L.join("\n") : "" };
   }
+  if (FILLGAP_RE.test(lt)) return fillGaps();
   const hm = lt.match(HATIM_RE); let g = -1;
   if (hm) { g = +hm[1] - 1; if (g < 0 || g >= data.hatimler.length) return { msg: `Listede ${data.hatimler.length} sütun var.` }; }
   const cm = lt.match(CUZ_RE), cz = cm ? +cm[1] : null;
@@ -2804,6 +2806,22 @@ function localCmd(t) {
     if (ms.length > 1) return { act: "names", names: ms, head: `“${t.trim()}” ile eşleşen ${ms.length} kişi var:` };
   }
   return null;
+}
+// Boşlukları doldur: her cüz satırında, sağdaki hatim sütunlarındaki kişiler soldaki boş hücrelere kayar (cüz numarası değişmez)
+const FILLGAP_RE = /^(boşlukları|boş yerleri|boşları)\s+(sağdan\s+)?(doldur|kapat|(sola )?kaydır)(arak doldur)?$|^(boşlukları )?sola kaydır$/;
+function fillGaps() {
+  const isE = v => { v = (v || "").trim(); return !v || v === "Boş"; }, isX = v => (v || "").trim().startsWith("~");
+  const ch = [], L = [];
+  for (let r = 0; r < 30; r++) {
+    const vals = data.hatimler.map(col => (col[r] || "").trim() || "Boş");
+    const idx = vals.map((v, c) => c), keep = idx.filter(c => !isE(vals[c]) && !isX(vals[c])).concat(idx.filter(c => isX(vals[c])));
+    keep.forEach((from, to) => {
+      if (from !== to) { ch.push({ tur: "hucre", sutun: to, cuz: r + 1, yeni: vals[from] }); if (!isX(vals[from])) L.push(`${r + 1}. cüz: ${vals[from]} (${colName(from)} → ${colName(to)})`); }
+    });
+    for (let c = keep.length; c < vals.length; c++) if (!isE(vals[c])) ch.push({ tur: "hucre", sutun: c, cuz: r + 1, yeni: "Boş" });
+  }
+  if (!ch.length) return { msg: "Doldurulacak boşluk yok: her cüzde dolu hücreler zaten solda." };
+  return { msg: `Boşluklar sağdaki sütunlardan kaydırılarak doldurulacak (${L.length} kişi sola kayar, cüz numaraları aynı kalır; üstü çizili kayıtlar dolu isimlerin sağına geçer):`, ch, label: "Boşluklar sağdan kaydırılarak dolduruldu" };
 }
 function runLocal(res, quiet) {
   if (res.act === "undo") { if (quiet) { const e = undoLast(); return e ? "Geri alındı: " + e.m : "Geri alınacak işlem yok."; } askUndo($("cmdExtra")); return lastUndo() ? "Onaylarsanız geri alınacak:" : ""; }
@@ -3156,6 +3174,7 @@ HW.drawer([
   { id: "kisiler", icon: "👥", label: "Kişiler", act: () => $("peopleBtn").click() },
   { id: "toplu", icon: "💬", label: "Toplu WhatsApp mesajı", act: () => $("bulkBtn").click() },
   { id: "kopyala", icon: "📋", label: "Listeyi kopyala", act: () => $("copyBtn").click() },
+  { id: "boslukdoldur", icon: "⇤", label: "Boşlukları doldur (sağdan kaydır)", act: () => { if (data) { $("cmdInput").value = "boşlukları doldur"; tryLocal("boşlukları doldur"); $("cmd").scrollIntoView({ block: "start" }); } } },
   { id: "notlar", icon: "📝", label: "Notlar", el: $("notes"), count: () => (data && data.hatirlatmalar || []).length },
   { id: "gecmis", icon: "📜", label: "Geçmiş", act: () => $("logBtn").click() },
   { id: "kurallar", icon: "📏", label: "Kurallarım", el: $("rules"), count: () => (data && data.kurallar || []).length },
