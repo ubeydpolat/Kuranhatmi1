@@ -115,11 +115,11 @@ td.flash { background: var(--accent-soft); }
 }
 .sheet textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-.cmd { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 10px; }
+.cmd { background: var(--surface); border: 2px solid var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); border-radius: 10px; padding: 14px 16px; display: grid; gap: 10px; }
 .cmd-label { font-family: var(--font-display); font-weight: 600; color: var(--accent); }
 .cmd textarea {
   font: inherit; font-size: 16px; padding: 10px 12px; width: 100%; box-sizing: border-box; resize: vertical;
-  border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg);
+  border: 2px solid var(--accent); border-radius: 8px; background: var(--bg); color: var(--fg);
 }
 .cmd textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .cmd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
