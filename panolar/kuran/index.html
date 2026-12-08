@@ -192,7 +192,7 @@ td.hl { background: #fff1b8 !important; box-shadow: inset 0 0 0 2px var(--accent
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) td.hl { background: #4a3d0c !important; } }
 .sug { display: flex; flex-direction: column; gap: 6px; }
 .sug:empty { display: none; }
-.sug button, .plist button.go { text-align: left; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 12px; font-weight: 400; }
+.sug button, .plist button.go { text-align: left; display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 1px; padding: 8px 12px; font-weight: 400; }
 .sug button b, .plist button.go b { font-weight: 600; }
 .sug small, .plist small { color: var(--muted); font-size: 0.85rem; }
 .choices { display: flex; flex-direction: column; gap: 6px; }
@@ -2662,7 +2662,7 @@ function peoplePanel(focusName) {
   const draw = () => {
     // Herkesin yerleri tek geçişte çıkarılır (kişi başına bütün tabloyu taramak yerine)
     const cur = currentCuzList().out, idx = new Map();
-    data.hatimler.forEach((col, c) => col.forEach((v, r) => cellNames(v).forEach(n => { let a = idx.get(n); if (!a) idx.set(n, a = []); if (!a.some(x => x.c === c && x.r === r)) a.push({ c, r, cur: cur[r] }); })));
+    data.hatimler.forEach((col, c) => col.forEach((v, r) => cellNames(v).forEach(n => { let a = idx.get(n); if (!a) idx.set(n, a = []); if (!a.some(x => x.c === c && x.r === r)) a.push({ c, r, cur: cur[r], h: halfOf(v, n) }); })));
     const tels = data.telefonlar || {}, everyone = [...idx.keys()].sort((a, b) => a.localeCompare(b, "tr")), noTelN = everyone.filter(n => !tels[n]).length;
     nt.textContent = pNoTel ? `👥 Herkesi göster (${everyone.length})` : `📵 Telefonu olmayanlar (${noTelN})`; nt.setAttribute("aria-pressed", pNoTel); nt.className = pNoTel ? "small primary" : "small";
     const all = pNoTel ? everyone.filter(n => !tels[n]) : everyone, ql = trLow(pQuery), list = ql ? all.filter(n => trLow(n).split(/\s+/).some(w => w.startsWith(ql)) || trLow(n).startsWith(ql)) : all;
