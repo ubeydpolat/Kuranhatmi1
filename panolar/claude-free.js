@@ -357,6 +357,23 @@
   }
   var DICT = null;
 
+  /* ---------------- Telefon güncellemeleri (panolar arası) ----------------
+   * Bir panoda "İsim numara" yazılınca o numara bu cihazdaki diğer panolara da açılışta işlenir.
+   * TELG_SEED: herkeste (her cihazda) bir kez uygulanacak güncellemeler. */
+  var TELG_SEED = [
+    { n: "Hüseyin Çınar", v: "+905355191152", t: 1765172400001 },
+    { n: "Nihat Özdemir", v: "+90 543 600 41 81", t: 1765172400002 }
+  ];
+  function telgRead(k) { try { var a = JSON.parse(LS.get(k) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  var TELG = Object.freeze({
+    push: function (n, v) { var a = telgRead("hp_tel_guncel"), t = Date.now(); a.push({ n: n, v: v, t: t }); LS.set("hp_tel_guncel", JSON.stringify(a.slice(-200))); return t; },
+    pending: function () {
+      var done = telgRead("hp_tel_uygulanan_" + PANO);
+      return TELG_SEED.concat(telgRead("hp_tel_guncel")).filter(function (x) { return x && x.n && x.v && done.indexOf(x.t) < 0; }).sort(function (a, b) { return a.t - b.t; });
+    },
+    done: function (ts) { var a = telgRead("hp_tel_uygulanan_" + PANO).concat(ts || []); LS.set("hp_tel_uygulanan_" + PANO, JSON.stringify(a.slice(-400))); }
+  });
+
   /* ---------------- window.claude ---------------- */
   var cache = {};
   window.claude = Object.freeze({
@@ -372,5 +389,5 @@
       return cache[name];
     }
   });
-  window.hatimPanolari = Object.assign(window.hatimPanolari || {}, { call: call, pano: PANO, sifreDegistir: function () { LS.del("hp_key"); key(false); }, adresDegistir: function () { LS.del("hp_api"); apiUrl(); } });
+  window.hatimPanolari = Object.assign(window.hatimPanolari || {}, { call: call, pano: PANO, telg: TELG, sifreDegistir: function () { LS.del("hp_key"); key(false); }, adresDegistir: function () { LS.del("hp_api"); apiUrl(); } });
 })();

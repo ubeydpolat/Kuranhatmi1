@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<script src="../claude-free.js?v=20261207b" data-pano="kuran"></script>
+<script src="../claude-free.js?v=20261208a" data-pano="kuran"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
@@ -2283,6 +2283,15 @@ const msgTpl = {
   set: v => { if (readOnly) return false; if (v === MSG0) delete data.mesajSablonu; else data.mesajSablonu = v; logOp("Genel mesaj yapısı değiştirildi"); scheduleSave(); return true; }
 };
 const msgBoxFor = (n, phone) => HW.msgBox({ phone, text: () => waMsg(n), tpl: msgTpl, ro: readOnly });
+const telLines=t=>{const L=String(t).split(/\n+/).map(x=>x.trim()).filter(Boolean);if(!L.length||L.length>50)return null;const P=L.map(x=>{const m=x.match(/^([^\d+]*[a-zçğıöşüâîû][^\d+]*?)\s*[:\-–]?\s*(\+?\d[\d\s()-]{8,})\s*$/i);return m&&m[2].replace(/\D/g,"").length>=10?{ad:m[1].replace(/[\s:–-]+$/,"").trim(),tel:m[2]}:null});return P.every(Boolean)?P:null};
+const telAd = n => { const q = trLow(n).replace(/\s+/g, " ").trim(); return Object.keys(data.telefonlar || {}).find(x => trLow(x) === q) || allPeople().find(x => trLow(x) === q) || n.replace(/\s+/g, " ").trim(); };
+function telgUygula() {
+  const T = window.hatimPanolari && hatimPanolari.telg; if (!T || !data || readOnly) return; const L = T.pending(); if (!L.length) return;
+  if (!data.telefonlar) data.telefonlar = {}; let c = 0;
+  for (const x of L) { const n = telAd(x.n), v = telClean(x.v); if (v && data.telefonlar[n] !== v) { data.telefonlar[n] = v; c++; } }
+  T.done(L.map(x => x.t)); if (c) { scheduleSave(); render(); }
+}
+whenData(() => setTimeout(telgUygula, 1500));
 function telSave(n, v) { if (!data.telefonlar) data.telefonlar = {}; if (v) data.telefonlar[n] = v; else delete data.telefonlar[n]; scheduleSave(); }
 /* Rehberden dönüş: uygulama sayfayı yeniden yükleyip ana sayfaya atarsa kişi kartı telefon kutusu açık hâlde geri gelir */
 let telEditOnce = null;
@@ -2736,6 +2745,7 @@ function localCmd(t) {
   if (/^(yardım|komutlar)$/.test(lt)) return { msg: HELP };
   if (/^kişiler$/.test(lt)) return { act: "people" };
   if (/(telefon|numara)/.test(lt) && !/\d/.test(lt) && !findNames(t).length && lt.split(/\s+/).length <= 8) return { act: "tels", lt };
+  { const P = telLines(t); if (P) return { act: "telList", P }; }
   const tm = t.trim().match(/\s(?:telefonu?|tel|numarası|numara)\s*:?\s*([+\d][\d\s()-]{6,})\s*$/i);
   if (tm) { const nn = findNames(t.slice(0, tm.index)); if (nn.length === 1) return { act: "tel", n: nn[0], v: telClean(tm[1]) }; }
   const tq = t.trim().match(/\s(?:telefonu?|tel|numarası)\s*(?:ne|nedir|kaç)?\s*\??\s*$/i);
@@ -2799,6 +2809,12 @@ function runLocal(res, quiet) {
   if (res.act === "undo") { if (quiet) { const e = undoLast(); return e ? "Geri alındı: " + e.m : "Geri alınacak işlem yok."; } askUndo($("cmdExtra")); return lastUndo() ? "Onaylarsanız geri alınacak:" : ""; }
   if (res.act === "copy") { copyText(listText(), "Liste panoya kopyalandı."); return "Liste kopyalandı."; }
   if (res.act === "people") { peoplePanel(); return null; }
+  if (res.act === "telList") {
+    const T = window.hatimPanolari && hatimPanolari.telg, out = [], ts = []; if (!data.telefonlar) data.telefonlar = {};
+    res.P.forEach(x => { const n = telAd(x.ad), v = telClean(x.tel); data.telefonlar[n] = v; out.push(`${n}: ${v}`); if (T) ts.push(T.push(n, v)); });
+    if (T) T.done(ts); logOp(`Telefon güncellendi: ${out.length} kişi`); scheduleSave(); render(); if (out.length === 1) openCard(telAd(res.P[0].ad));
+    return `Telefon güncellendi (${out.length}):\n${out.join("\n")}\nDiğer panolar bu telefonda açılınca onlara da işlenir.`;
+  }
   if (res.act === "tel") { telSave(res.n, res.v); openCard(res.n); return `${res.n} telefonu kaydedildi: ${res.v}`; }
   if (res.act === "card") { openCard(res.n); return null; }
   if (res.act === "give") { showGive(res.n, res.cz); return null; }
