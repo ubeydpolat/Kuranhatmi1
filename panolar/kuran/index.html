@@ -1342,9 +1342,9 @@ function render() {
       if (hl.has(c + "/" + r)) td.classList.add("hl");
       // Dolu hücrede her isim ayrı dokunulabilir: isme dokununca o kişinin kartı açılır
       if (!td.classList.contains("bos") && !td.classList.contains("iptal")) {
-        v.split(/(\s*[\/\-–—]\s*)/).forEach(x => {
+        v.split(/(\s*[\/\-–—#]\s*)/).forEach(x => {
           const t = x.trim();
-          if (t && !/^\s*[\/\-–—]\s*$/.test(x) && !t.startsWith("(") && t !== "Boş") { const s = document.createElement("span"); s.className = "nm"; s.dataset.n = t; s.textContent = x; parts.push(s); }
+          if (t && !/^\s*[\/\-–—#]\s*$/.test(x) && !t.startsWith("(") && t !== "Boş") { const s = document.createElement("span"); s.className = "nm"; s.dataset.n = t; s.textContent = x; parts.push(s); }
           else parts.push(document.createTextNode(x));
         });
         td.append(...parts);
@@ -1435,9 +1435,9 @@ function noticeGiven(cells) {
   for (const [c, r, val, old] of cells) {
     const v = String(val || "").trim(), o = String(old ?? "").replace(/^~/, "").trim();
     if (!v || v === "Boş" || v.startsWith("~") || v === o) continue;
-    const name = v.split(/\s*[\/\-–—]\s*/).map(x => x.trim()).find(x => x && !x.startsWith("(") && x !== "Boş" && !o.split(/\s*[\/\-–—]\s*/).map(y => y.trim()).includes(x)) || v.split(/\s*[\/\-–—]\s*/)[0].trim();
-    const h = halfOf(v, name);
-    if (window.setToastAction) window.setToastAction(`✓ ${name}: ${colName(c)}, ${r + 1}. cüz${yariEk(h)} verildi · WhatsApp ›`, () => givePanel(name, r, null, h));
+    const name = v.split(/\s*[\/\-–—#]\s*/).map(x => x.trim()).find(x => x && !x.startsWith("(") && x !== "Boş" && !o.split(/\s*[\/\-–—#]\s*/).map(y => y.trim()).includes(x)) || v.split(/\s*[\/\-–—#]\s*/)[0].trim();
+    const h = halfOf(v, name), d = donemOf(v, name);
+    if (window.setToastAction) window.setToastAction(`✓ ${name}: ${colName(c)}, ${r + 1}. cüz${yariEk(h)}${donemEk(d)} verildi · WhatsApp ›`, () => givePanel(name, r, null, h, d));
     return;
   }
 }
@@ -1446,7 +1446,8 @@ function applyEdit(value) {
   if (window.clearToastAction) window.clearToastAction();
   const { c, r } = editing;
   // İki kişi "Ali / Veli", "Ali-Veli" ya da "Ali - Veli" yazılabilir; hepsi “Ali - Veli” olarak kaydedilir, her isim ayrı kişi sayılır
-  if (value && value !== "Boş") value = (value.startsWith("~") ? "~" : "") + value.replace(/^~/, "").split(/\s*[\/\-–—]\s*/).map(x => x.trim()).filter(Boolean).join(" - ");
+  // "Ali # Veli": Ali hatmin Ramazan dışındaki kısmını, Veli Ramazan kısmını okur (iki ayrı kişi); “Ali # Veli” olarak kaydedilir
+  if (value && value !== "Boş") value = (value.startsWith("~") ? "~" : "") + value.replace(/^~/, "").split(/\s*#\s*/).map(sd => sd.split(/\s*[\/\-–—]\s*/).map(x => x.trim()).filter(Boolean).join(" - ")).join(" # ").replace(/^\s*#\s*|\s*#\s*$/g, "");
   const oldVal = data.hatimler[c][r];
   if (data.hatimler[c][r] !== value) {
     const lm = `${colName(c)}, ${r + 1}. cüz: ${cellText(data.hatimler[c][r])} → ${cellText(value)}`;
@@ -1718,7 +1719,7 @@ function tableForPrompt() {
 }
 function buildPrompt(cmd) {
   return `Sen bir Kur'an hatim cüz listesini yöneten yardımcısın. Aşağıda güncel tablo var. Her sütun bir hatim; her hatimde 1–30 cüz ve karşısında okuyan kişi yazılı.
-Yazım kuralları: boş cüz "Boş" yazılır. Başında "~" olan isim üstü çizili (iptal) demektir. Yarım cüzde iki isim " - " ile ayrılır (kullanıcı "/" ya da "-" yazsa da iki ayrı kişi demektir; baştaki isim cüzün ilk yarısını, ikinci isim ikinci yarısını okur); yarısı boşsa "İsim - (2. yarı boş)" yazılır.
+Yazım kuralları: boş cüz "Boş" yazılır. Başında "~" olan isim üstü çizili (iptal) demektir. Yarım cüzde iki isim " - " ile ayrılır (kullanıcı "/" ya da "-" yazsa da iki ayrı kişi demektir; baştaki isim cüzün ilk yarısını, ikinci isim ikinci yarısını okur); yarısı boşsa "İsim - (2. yarı boş)" yazılır. İki isim arasında " # " varsa iki ayrı kişidir: baştaki hatmin Ramazan dışındaki kısmını, ikinci isim Ramazan kısmını okur (ör. "Ali # Veli").
 Kayıt ekleme kuralı (kullanıcı bir kişiyi bir cüze eklemek istediğinde):
 1) O kişi o cüzde zaten bir sütunda yazılıysa (yazım farkı ufaksa da) dokunma, sadece bunu söyle.
 2) Değilse ve o cüz numarasında "Boş" bir hücre varsa oraya yaz (en soldaki boşu seç).
@@ -2188,23 +2189,45 @@ fetch("data/hatim.json", { cache: "no-store" })
 let hl = new Set();
 const trLow = s => String(s ?? "").toLocaleLowerCase("tr").trim();
 const titleCase = s => s.split(/\s+/).filter(Boolean).map(w => w.charAt(0).toLocaleUpperCase("tr") + w.slice(1)).join(" ");
-function cellNames(v) { v = (v || "").trim(); if (!v || v === "Boş" || v.startsWith("~")) return []; return v.split(/\s*[\/\-–—]\s*/).map(x => x.trim()).filter(x => x && !x.startsWith("(") && x !== "Boş"); }
+function cellNames(v) { v = (v || "").trim(); if (!v || v === "Boş" || v.startsWith("~")) return []; return v.split(/\s*[\/\-–—#]\s*/).map(x => x.trim()).filter(x => x && !x.startsWith("(") && x !== "Boş"); }
+// "A # B": A hatmin Ramazan dışındaki kısmını ("dis"), B Ramazan kısmını ("ram") okur. Her taraf kendi içinde " - " ile yarıya bölünebilir.
+function cellSides(v) { const raw = String(v || "").trim().replace(/^~/, ""); const sd = raw.split(/\s*#\s*/); return sd.length === 2 ? [{ d: "dis", t: sd[0] }, { d: "ram", t: sd[1] }] : [{ d: "", t: raw }]; }
+function donemOf(v, n) { const s = cellSides(v).find(x => x.t.split(/\s*[\/\-–—]\s*/).map(y => y.trim()).includes(n)); return s ? s.d : ""; }
+const donemEk = d => d === "ram" ? " (Ramazan kısmı)" : d === "dis" ? " (Ramazan dışı)" : "";
+function ramazanNow(tg) { const t = U(tg), cfg = CAL[new Date(t).getUTCFullYear()]; return !!cfg && t >= U(cfg.r1) && t < U(cfg.b1); }
+// Ramazan kısmını okuyan kişinin bir sonraki Ramazan'ın ilk günü okuyacağı cüz
+function ramazanStart(r) { const tg = todayStr(); for (const y of Object.keys(CAL).sort()) { const r1 = CAL[y].r1; if (U(r1) >= U(tg) && U(r1) >= U(LIST_START)) return { r1, cuz: cuzAt(LIST_START, r + 1, r1).cuz }; } return null; }
+const fmtGun = t => new Date(t).toLocaleDateString("tr-TR", { timeZone: "UTC", day: "numeric", month: "long", weekday: "long" });
 function allPeople() { const s = new Set(); (data ? data.hatimler : []).forEach(col => col.forEach(v => cellNames(v).forEach(n => s.add(n)))); return [...s].sort((a, b) => a.localeCompare(b, "tr")); }
 // Bir cüzde iki isim varsa: baştaki isim cüzün ilk yarısını, ikinci isim ikinci yarısını okur (h: 1 ya da 2; tek isimde yok)
-function halfOf(v, n) { const raw = String(v || "").trim().replace(/^~/, ""); const parts = raw.split(/\s*[\/\-–—]\s*/).map(x => x.trim()).filter(Boolean); if (parts.length !== 2) return 0; const i = parts.indexOf(n); return i < 0 ? 0 : i + 1; }
+function halfOf(v, n) { for (const sd of cellSides(v)) { const parts = sd.t.split(/\s*[\/\-–—]\s*/).map(x => x.trim()).filter(Boolean); const i = parts.indexOf(n); if (i >= 0) return parts.length === 2 ? i + 1 : 0; } return 0; }
 const yariAd = h => h === 1 ? "ilk yarısı" : h === 2 ? "ikinci yarısı" : "";
 const yariEk = h => h ? ` (${h === 1 ? "ilk" : "ikinci"} yarı)` : "";
-function placesOf(n) { const cur = currentCuzList().out, out = []; data.hatimler.forEach((col, c) => col.forEach((v, r) => { if (cellNames(v).includes(n)) out.push({ c, r, cur: cur[r], h: halfOf(v, n) }); })); return out; }
-const placeText = p => `${colName(p.c)}, ${p.r + 1}. cüz${yariEk(p.h)}` + (p.cur != null ? ` → şu an ${p.cur}. cüz${p.h ? "ün " + yariAd(p.h) : ""}` : "");
-const placeShort = (n, p) => `${n} ${colName(p.c)} ${p.r + 1}. Cüz${yariEk(p.h)}` + (p.cur != null ? `=${p.cur}. Cüz` : "");
+function placesOf(n) { const cur = currentCuzList().out, out = []; data.hatimler.forEach((col, c) => col.forEach((v, r) => { if (cellNames(v).includes(n)) out.push({ c, r, cur: cur[r], h: halfOf(v, n), d: donemOf(v, n) }); })); return out; }
+// Ramazan kısmını okuyan Ramazan dışında, Ramazan dışını okuyan Ramazan'da okumaz: "şu an" yerine ne zaman başlayacağı yazılır
+function curText(p) {
+  if (p.cur == null) return "";
+  const ram = ramazanNow(todayStr()), yr = p.h ? "ün " + yariAd(p.h) : "";
+  if (p.d === "ram" && !ram) { const st = ramazanStart(p.r); return st ? ` → Ramazan'ın ilk günü ${st.cuz}. cüz${yr}` : ""; }
+  if (p.d === "dis" && ram) return " → Ramazan'da okumaz";
+  return ` → şu an ${p.cur}. cüz${yr}`;
+}
+const placeText = p => `${colName(p.c)}, ${p.r + 1}. cüz${yariEk(p.h)}${donemEk(p.d)}` + curText(p);
+const placeShort = (n, p) => `${n} ${colName(p.c)} ${p.r + 1}. Cüz${yariEk(p.h)}${donemEk(p.d)}` + (p.cur != null ? (p.d === "ram" && !ramazanNow(todayStr()) ? `=Ramazan'da ${(ramazanStart(p.r) || {}).cuz || "?"}. Cüz'den` : `=${p.cur}. Cüz`) : "");
 function renameInCell(v, a, b) {
   const raw = (v || "").trim(), strike = raw.startsWith("~"), body = strike ? raw.slice(1) : raw;
-  const parts = body.split(/\s*[\/\-–—]\s*/).map(x => x.trim());
-  if (!parts.includes(a)) return v;
-  let np = parts.map(x => x === a ? b : x);
-  if (!b) np = np.length > 1 ? np.map(x => x || "(yarısı boş)") : [];
-  if (!np.length || np.every(x => !x || x.startsWith("("))) return "Boş";
-  return (strike ? "~" : "") + np.join(" - ");
+  const sides = body.split(/\s*#\s*/);
+  if (!sides.some(sd => sd.split(/\s*[\/\-–—]\s*/).map(x => x.trim()).includes(a))) return v;
+  const out = sides.map((sd, k) => {
+    const parts = sd.split(/\s*[\/\-–—]\s*/).map(x => x.trim());
+    if (!parts.includes(a)) return sd.trim();
+    let np = parts.map(x => x === a ? b : x);
+    if (!b) np = np.length > 1 ? np.map(x => x || "(yarısı boş)") : [];
+    if (!np.length || np.every(x => !x || x.startsWith("("))) return sides.length === 2 ? (k ? "(Ramazan kısmı boş)" : "(Ramazan dışı boş)") : "";
+    return np.join(" - ");
+  });
+  if (out.every(x => !x || x.startsWith("("))) return "Boş";
+  return (strike ? "~" : "") + out.join(" # ");
 }
 
 // ---- Geri alma ----
@@ -2353,7 +2376,8 @@ function telNum(v) { let d = String(v).replace(/[^\d+]/g, ""); if (/^0\d{10}$/.t
 // Genel mesaj yapısı (bu panoya özel): {isim}, {yerler}, {tarih}
 const MSG0 = "Selamün aleyküm. Kur'an hatminde şu an okumanız gereken cüz: {yerler}.";
 // Mesajlarda yalnızca cüz numarası yazılır (kaçıncı hatim olduğu yazılmaz)
-const yerList = ps => [...new Set(ps.map(p => (p.cur != null ? p.cur : p.r + 1) + ". cüz" + (p.h ? "ün " + yariAd(p.h) : "")))];
+const yerList = ps => [...new Set(ps.map(p => { const st = p.d === "ram" && p.cur != null && !ramazanNow(todayStr()) ? ramazanStart(p.r) : null;
+  return (st ? "Ramazan'ın ilk günü " + st.cuz : p.cur != null ? p.cur : p.r + 1) + ". cüz" + (p.h ? "ün " + yariAd(p.h) : ""); }))];
 const yerOf = ps => yerList(ps).join(", ");
 // Birden fazla cüz: mesajda alt alta, başında • ile; "cüz:" yerine "cüzler:"
 const yerMsg = a => a.length > 1 ? "\n" + a.map(x => "• " + x).join("\n") : (a[0] || "");
@@ -2777,7 +2801,7 @@ function peoplePanel(focusName) {
   const draw = () => {
     // Herkesin yerleri tek geçişte çıkarılır (kişi başına bütün tabloyu taramak yerine)
     const cur = currentCuzList().out, idx = new Map();
-    data.hatimler.forEach((col, c) => col.forEach((v, r) => cellNames(v).forEach(n => { let a = idx.get(n); if (!a) idx.set(n, a = []); if (!a.some(x => x.c === c && x.r === r)) a.push({ c, r, cur: cur[r], h: halfOf(v, n) }); })));
+    data.hatimler.forEach((col, c) => col.forEach((v, r) => cellNames(v).forEach(n => { let a = idx.get(n); if (!a) idx.set(n, a = []); if (!a.some(x => x.c === c && x.r === r)) a.push({ c, r, cur: cur[r], h: halfOf(v, n), d: donemOf(v, n) }); })));
     const tels = data.telefonlar || {}, everyone = [...idx.keys()].sort((a, b) => a.localeCompare(b, "tr")), noTelN = everyone.filter(n => !tels[n]).length;
     nt.textContent = pNoTel ? `👥 Herkesi göster (${everyone.length})` : `📵 Telefonu olmayanlar (${noTelN})`; nt.setAttribute("aria-pressed", pNoTel); nt.className = pNoTel ? "small primary" : "small";
     const all = pNoTel ? everyone.filter(n => !tels[n]) : everyone, ql = trLow(pQuery), list = ql ? all.filter(n => trLow(n).split(/\s+/).some(w => w.startsWith(ql)) || trLow(n).startsWith(ql)) : all;
@@ -2945,23 +2969,26 @@ const HELP = `Limitinizden düşmeyen komutlar:
 • Ahmet Yılmaz telefon 0532 123 45 67 / Ahmet Yılmaz telefonu
 • Ahmet Yılmaz'ı numaralandır — yerlerini Ahmet Yılmaz 1, 2, 3… yapar (onay ister)
 • telefon — telefonu kayıtlı olanlar ve olmayanlar
-• yarım cüzler — yarısı verilmiş cüzler ve kime verildiği (hatim sırasıyla)
+• yarım cüzler — yarısı verilmiş cüzler ve kime verildiği (hatim sırasıyla); “#” ile Ramazan kısmı ayrı verilenler de altta
+• Ali # Veli — Ali hatmin Ramazan dışını, Veli Ramazan kısmını okur (iki ayrı kişi)
 • boşlukları doldur — her cüzde sağdaki sütunlardaki kişileri soldaki boş yerlere kaydırır
 • boş yerler, kopyala, geri al, kişiler
 Değişiklikler önce gösterilir, Uygula'ya basınca yazılır.`;
 // Yarım verilmiş cüzler: hücrede iki ad (" - " ya da "/") ya da "(… yarı boş)" varsa
 const HALF_RE = /(?<=^|\s)(yarım|yarim|yarı|yarısı|yarıları|yarılar|kısmen|kismen|kısmi)(?=\s|$)/;
 function halfList() {
-  const cells = [], L = [];
+  const cells = [], L = [], R = [];
   data.hatimler.forEach((col, c) => col.forEach((v, r) => {
     v = (v || "").trim(); if (!v || v === "Boş" || v.startsWith("~")) return;
-    const ps = v.split(/\s*[\/\-–—]\s*/).map(x => x.trim()).filter(Boolean);
-    if (ps.length < 2) return;
     const yaz = x => (!x || x.startsWith("(") || x === "Boş") ? "boş" : x;
-    cells.push([c, r]); L.push(`${colName(c)}, ${r + 1}. cüz: 1. yarı ${yaz(ps[0])} · 2. yarı ${yaz(ps[1])}`);
+    const sides = cellSides(v), two = sides.length === 2;
+    sides.forEach(sd => { const ps = sd.t.split(/\s*[\/\-–—]\s*/).map(x => x.trim()).filter(Boolean); if (ps.length < 2) return;
+      cells.push([c, r]); L.push(`${colName(c)}, ${r + 1}. cüz${two ? donemEk(sd.d) : ""}: 1. yarı ${yaz(ps[0])} · 2. yarı ${yaz(ps[1])}`); });
+    if (two) { cells.push([c, r]); R.push(`${colName(c)}, ${r + 1}. cüz: Ramazan dışı ${yaz(sides[0].t)} · Ramazan kısmı ${yaz(sides[1].t)}`); }
   }));
-  if (!L.length) return { msg: "Yarısı verilmiş cüz yok." };
-  const txt = `Yarısı verilmiş cüzler (${L.length}):\n` + L.join("\n");
+  if (!L.length && !R.length) return { msg: "Yarısı verilmiş cüz yok." };
+  const txt = (L.length ? `Yarısı verilmiş cüzler (${L.length}):\n` + L.join("\n") : "Yarısı verilmiş cüz yok.")
+    + (R.length ? `\n\nRamazan kısmı ayrı verilen cüzler (#) (${R.length}):\n` + R.join("\n") : "");
   return { msg: txt, cells, copy: txt };
 }
 // Sonuç: null (tanınmadı) veya {msg, ch (değişiklikler), cells, act}
@@ -2980,9 +3007,10 @@ function localCmd(t) {
   if (/^boş (yerler|yerleri göster|cüzler|yer var mı)$|^boşlar$/.test(lt)) {
     const cells = [], L = [];
     data.hatimler.forEach((col, c) => { const e = []; col.forEach((v, r) => { v = (v || "").trim(); if (!v || v === "Boş" || v.startsWith("~")) { e.push(r + 1); cells.push([c, r]); } }); if (e.length) L.push(`${colName(c)}: ${e.join(", ")}`); });
+    data.hatimler.forEach((col, c) => col.forEach((v, r) => { const m = String(v || "").match(/\((Ramazan kısmı|Ramazan dışı) boş\)/); if (m && !String(v).startsWith("~")) { cells.push([c, r]); L.push(`${colName(c)}, ${r + 1}. cüz: ${m[1]} boş`); } }));
     return { msg: L.length ? "Boş cüzler:\n" + L.join("\n") : "Boş yer yok.", cells, copy: L.length ? "Boş cüzler:\n" + L.join("\n") : "" };
   }
-  if (HALF_RE.test(lt) && !/(?<=^|\s)(ver|verin|verelim|ayır\S*|bul\S*|yaz|yazın|sil|çıkar|boşalt)(?=\s|$)/.test(lt) && !/\d/.test(lt) && lt.split(/\s+/).length <= 6 && !findNames(t).length) return halfList();
+  if ((HALF_RE.test(lt) || /^ramazan (kısmı|kısımları|ayrı)(?=\s|$)/.test(lt)) && !/(?<=^|\s)(ver|verin|verelim|ayır\S*|bul\S*|yaz|yazın|sil|çıkar|boşalt)(?=\s|$)/.test(lt) && !/\d/.test(lt) && lt.split(/\s+/).length <= 6 && !findNames(t).length) return halfList();
   if (FILLGAP_RE.test(lt)) return fillGaps();
   const hm = lt.match(HATIM_RE); let g = -1;
   if (hm) { g = +hm[1] - 1; if (g < 0 || g >= data.hatimler.length) return { msg: `Listede ${data.hatimler.length} sütun var.` }; }
@@ -3108,10 +3136,15 @@ async function tryLocal(cmd) {
 
 // ---- Yer verilince gönderilecek mesaj: yalnızca güncel cüz ve bir sonraki okuma (hatim grubu ve eski cüz yazılmaz) ----
 // h: 1 ya da 2 ise cüzün o yarısı (iki kişiye bölünmüş cüz)
-function giveMsg(r, h) {
+function giveMsg(r, h, d) {
   const tg = todayStr(), z = r + 1, son = " Allah kabul etsin. Dualarınızı beklerim.";
   const den = k => h ? `${k}. cüzün ${yariAd(h)}ndan` : `${k}. cüzden`, ye = k => h ? `${k}. cüzün ${yariAd(h)}na` : `${k}. cüze`;
   if (!supported(tg) || U(tg) < U(LIST_START)) return `Kur'an hatimine ${den(z)} başlayacaksınız.` + son;
+  // "#" ile bölünmüş cüz: Ramazan kısmını okuyan yalnız Ramazan'da, diğeri yalnız Ramazan dışında okur
+  if (d === "ram" && !ramazanNow(tg)) { const st = ramazanStart(r);
+    return st ? `Kur'an hatminin Ramazan kısmını okuyacaksınız. Ramazan'ın ilk günü (${fmtGun(U(st.r1))}) ${den(st.cuz)} başlayacaksınız; Ramazan boyunca her gün bir sonraki cüze geçeceksiniz.` + son : `Kur'an hatminin Ramazan kısmını okuyacaksınız.` + son; }
+  if (d === "dis" && ramazanNow(tg)) { const nx = nextReads(LIST_START, z, tg, 60).find(x => !ramazanNow(new Date(x.t).toISOString().slice(0, 10)));
+    return `Kur'an hatminin Ramazan dışındaki kısmını okuyacaksınız.` + (nx ? ` Bayramdan sonra ${fmtGun(nx.t)} günü ${den(nx.cuz)} başlayacaksınız.` : "") + son; }
   const t0 = U(tg), now = cuzAt(LIST_START, z, tg).cuz, nx = nextReads(LIST_START, z, tg, 1)[0];
   let s = `Kur'an hatimine ${den(now)} başlayacaksınız.`;
   if (nx) {
@@ -3127,11 +3160,11 @@ function giveWaBox(n, msg) {
     save: (k, v) => { if (readOnly) return false; telSave(k, v); logOp(k + " telefonu kaydedildi"); return true; } });
 }
 // Hücreye dokunarak ya da komutla yer verilince üstteki bildirimden açılır
-function givePanel(n, r, msg, h) {
+function givePanel(n, r, msg, h, d) {
   editing = null; $("sheet").hidden = true;
   $("panelTitle").textContent = n + " · WhatsApp";
   const body = $("panelBody"); body.textContent = "";
-  const g = giveWaBox(n, msg || giveMsg(r, h)); body.append(g.box); g.open(!!msg);
+  const g = giveWaBox(n, msg || giveMsg(r, h, d)); body.append(g.box); g.open(!!msg);
   const cb = el("button", "small", "👤 Kişi kartı"); cb.type = "button"; cb.style.marginTop = "10px"; cb.onclick = () => openCard(n); body.append(cb);
   $("shade").hidden = false; $("panel").hidden = false;
 }
