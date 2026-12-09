@@ -1842,6 +1842,7 @@ const HELP=`Limitinizden düşmeyen komutlar:
 • Ahmet Yılmaz telefon 0532 123 45 67 / Ahmet Yılmaz telefonu
 • Ahmet Yılmaz'ı numaralandır — kayıtlarını Ahmet Yılmaz 1, 2, 3… yapar (onay ister)
 • telefon — telefonu kayıtlı olanlar ve olmayanlar
+• yarım cüzler (kısmen verilenler) — kısmen verilmiş cüzler, kime ve hangi kısım
 • boş yerler, kopyala, geri al, yardım
 Bunların dışındaki talimatlar Claude'a gider.`;
 async function localCmd(t,quiet){
@@ -1862,6 +1863,12 @@ async function localCmd(t,quiet){
   if(wYes&&!wNo){Y();A()}else{A();Y()}
   return true}
  if(/^(listeyi |özeti |özet )?(kopyala|özet)$/.test(lt)){await copyOut(reportText());return true}
+ /* Yarım / kısmen verilmiş cüzler: kime, hangi kısım, ne kadarı boş */
+ if(/(?<=^|\s)(yarım|yarim|yarı|yarısı|yarıları|yarılar|kısmen|kismen|kısmi)(?=\s|$)/.test(lt)&&!/(?<=^|\s)(ver|verin|verelim|ayır\S*|bul\S*|yaz|yazın|sil|çıkar|boşalt)(?=\s|$)/.test(lt)&&!/\d/.test(lt)&&lt.split(/\s+/).length<=6&&!findNames(t).length){
+  const L=[];J.forEach((j,i)=>{const x=ST[i];if(x.s=="tam"||x.s=="yok")return;
+   L.push(`${j.n}. cüz (%${Math.round(x.frac*100)} verildi):\n`+x.hit.map(r=>`   ${label(r)} → ${r.kisi||"kişi yazılmamış"}`).join("\n"))});
+  const s=L.length?`Kısmen verilmiş cüzler (${L.length}):\n`+L.join("\n"):"Kısmen verilmiş cüz yok.";
+  say(s);if(!quiet&&L.length){const m=$("log").lastChild;m.after(btn("Metni kopyala",()=>copyOut(s)));filter="kismen";render()}return true}
  if(/^boş (yerler|yerleri göster|cüzler|yer var mı)$|^boşlar$/.test(lt)){const s=emptyText();say(s);if(!quiet){const m=$("log").lastChild;const cp=btn("Metni kopyala",()=>copyOut(s));m.after(cp)}return true}
  {const P=telLines(t);if(P){const nt={...TEL},out=[],T=window.hatimPanolari&&hatimPanolari.telg,ts=[];for(const x of P){const k=telAd(x.ad),v=telClean(x.tel);nt[k]=v;out.push(`${k}: ${v}`);if(T)ts.push(T.push(k,v))}
   if(tdoc){try{await tdoc.set({liste:nt})}catch(e){say("Telefon kaydedilemedi. Yeniden deneyin.");return true}}TEL=nt;if(T)T.done(ts);render();
