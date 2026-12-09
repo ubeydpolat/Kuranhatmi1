@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Apps Script kodu – Claudehatimoto</title>
+<style>
+  body { margin: 0; padding: 16px; font-family: Arial, sans-serif; background: #f3f7f3; color: #24352b; }
+  main { max-width: 640px; margin: auto; }
+  h1 { font-size: 20px; color: #176b45; }
+  ol { line-height: 1.6; padding-left: 20px; }
+  button { width: 100%; padding: 16px; font: bold 19px Arial, sans-serif; color: #fff; background: #176b45; border: 0; border-radius: 10px; margin: 8px 0; }
+  #durum { font-weight: bold; text-align: center; min-height: 1.4em; }
+  textarea { width: 100%; height: 220px; font: 11px monospace; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hatim Tanzimi › Claudehatimoto kodu</h1>
+  <ol>
+    <li>Aşağıdaki <b>Kodu kopyala</b> düğmesine dokunun.</li>
+    <li>Apps Script'te <b>Claudehatimoto</b> dosyasını açın, içindekilerin hepsini seçip silin, kopyalanan kodu yapıştırın ve <b>kaydedin</b>.</li>
+    <li>Üstteki menüden <b>guncelle</b>'yi seçip <b>Çalıştır</b>'a basın.</li>
+  </ol>
+  <button id="kopyala" type="button" disabled>Kod yükleniyor…</button>
+  <p id="durum"></p>
+  <textarea id="kod" readonly></textarea>
+</main>
+<script>
+  const kod = document.getElementById("kod"), btn = document.getElementById("kopyala"), durum = document.getElementById("durum");
+  fetch("Claudehatimoto.gs?v=" + Date.now()).then(r => r.text()).then(t => {
+    kod.value = t; btn.disabled = false; btn.textContent = "Kodu kopyala";
+    durum.textContent = t.split("\n").length + " satır yüklendi.";
+  }).catch(() => { btn.textContent = "Kod yüklenemedi, sayfayı yenileyin"; });
+  btn.onclick = async () => {
+    try { await navigator.clipboard.writeText(kod.value); }
+    catch (e) { kod.focus(); kod.select(); document.execCommand("copy"); }
+    durum.textContent = "✓ Kopyalandı (" + kod.value.split("\n").length + " satır). Şimdi Apps Script'e yapıştırın.";
+  };
+</script>
+</body>
+</html>
