@@ -1,7 +1,8 @@
 <!doctype html><html><head>
 <script src="../claude-free.js?v=20261208c" data-pano="kuran"></script>
 <link rel="manifest" href="../manifest.webmanifest">
-<meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.ramsep{white-space:nowrap;font-weight:600}
+</style></head><body>
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -1345,6 +1346,7 @@ function render() {
         v.split(/(\s*[\/\-–—#]\s*)/).forEach(x => {
           const t = x.trim();
           if (t && !/^\s*[\/\-–—#]\s*$/.test(x) && !t.startsWith("(") && t !== "Boş") { const s = document.createElement("span"); s.className = "nm"; s.dataset.n = t; s.textContent = x; parts.push(s); }
+          else if (x.trim() === "#") { const m = document.createElement("span"); m.className = "ramsep"; m.textContent = " # 🌙 "; m.title = "Sonraki isim hatmin Ramazan kısmını okur"; parts.push(m); td.classList.add("ramcell"); }
           else parts.push(document.createTextNode(x));
         });
         td.append(...parts);
@@ -2971,21 +2973,25 @@ const HELP = `Limitinizden düşmeyen komutlar:
 • telefon — telefonu kayıtlı olanlar ve olmayanlar
 • yarım cüzler — yarısı verilmiş cüzler ve kime verildiği (hatim sırasıyla); “#” ile Ramazan kısmı ayrı verilenler de altta
 • Ali # Veli — Ali hatmin Ramazan dışını, Veli Ramazan kısmını okur (iki ayrı kişi)
+• # yerleri (ya da yalnız #, ramazan kısmı) — “#” ile ayrılmış cüzler ve kimlerde olduğu
 • boşlukları doldur — her cüzde sağdaki sütunlardaki kişileri soldaki boş yerlere kaydırır
 • boş yerler, kopyala, geri al, kişiler
 Değişiklikler önce gösterilir, Uygula'ya basınca yazılır.`;
 // Yarım verilmiş cüzler: hücrede iki ad (" - " ya da "/") ya da "(… yarı boş)" varsa
 const HALF_RE = /(?<=^|\s)(yarım|yarim|yarı|yarısı|yarıları|yarılar|kısmen|kismen|kısmi)(?=\s|$)/;
-function halfList() {
-  const cells = [], L = [], R = [];
+// ram: yalnız "#" ile Ramazan kısmı ayrı verilen yerler
+function halfList(ram) {
+  const cells = [], L = [], R = [], RC = [];
   data.hatimler.forEach((col, c) => col.forEach((v, r) => {
     v = (v || "").trim(); if (!v || v === "Boş" || v.startsWith("~")) return;
     const yaz = x => (!x || x.startsWith("(") || x === "Boş") ? "boş" : x;
     const sides = cellSides(v), two = sides.length === 2;
     sides.forEach(sd => { const ps = sd.t.split(/\s*[\/\-–—]\s*/).map(x => x.trim()).filter(Boolean); if (ps.length < 2) return;
       cells.push([c, r]); L.push(`${colName(c)}, ${r + 1}. cüz${two ? donemEk(sd.d) : ""}: 1. yarı ${yaz(ps[0])} · 2. yarı ${yaz(ps[1])}`); });
-    if (two) { cells.push([c, r]); R.push(`${colName(c)}, ${r + 1}. cüz: Ramazan dışı ${yaz(sides[0].t)} · Ramazan kısmı ${yaz(sides[1].t)}`); }
+    if (two) { cells.push([c, r]); RC.push([c, r]); R.push(`${colName(c)}, ${r + 1}. cüz: Ramazan dışı ${yaz(sides[0].t)} · Ramazan kısmı ${yaz(sides[1].t)}`); }
   }));
+  if (ram) { if (!R.length) return { msg: "“#” ile ayrılmış (Ramazan kısmı ayrı verilen) cüz yok." };
+    const rt = `Ramazan kısmı ayrı verilen cüzler (#) (${R.length}):\n` + R.join("\n"); return { msg: rt, cells: RC, copy: rt }; }
   if (!L.length && !R.length) return { msg: "Yarısı verilmiş cüz yok." };
   const txt = (L.length ? `Yarısı verilmiş cüzler (${L.length}):\n` + L.join("\n") : "Yarısı verilmiş cüz yok.")
     + (R.length ? `\n\nRamazan kısmı ayrı verilen cüzler (#) (${R.length}):\n` + R.join("\n") : "");
@@ -3010,7 +3016,9 @@ function localCmd(t) {
     data.hatimler.forEach((col, c) => col.forEach((v, r) => { const m = String(v || "").match(/\((Ramazan kısmı|Ramazan dışı) boş\)/); if (m && !String(v).startsWith("~")) { cells.push([c, r]); L.push(`${colName(c)}, ${r + 1}. cüz: ${m[1]} boş`); } }));
     return { msg: L.length ? "Boş cüzler:\n" + L.join("\n") : "Boş yer yok.", cells, copy: L.length ? "Boş cüzler:\n" + L.join("\n") : "" };
   }
-  if ((HALF_RE.test(lt) || /^ramazan (kısmı|kısımları|ayrı)(?=\s|$)/.test(lt)) && !/(?<=^|\s)(ver|verin|verelim|ayır\S*|bul\S*|yaz|yazın|sil|çıkar|boşalt)(?=\s|$)/.test(lt) && !/\d/.test(lt) && lt.split(/\s+/).length <= 6 && !findNames(t).length) return halfList();
+  // "#", "# yerleri", "ramazan kısmı", "ramazan ayrı verilenler"… → yalnız "#" ile ayrılmış yerler
+  if (/^#+\s*(yer\S*|cüz\S*|liste\S*|göster|nerede|nereler)?\s*(göster|listele|sırala|nerede)?$/.test(lt) || /^ramazan(da)? (kısmı|kısımları|ayrı|okuyan\S*)(?=\s|$)/.test(lt) && !/\d/.test(lt)) return halfList(true);
+  if (HALF_RE.test(lt) && !/(?<=^|\s)(ver|verin|verelim|ayır\S*|bul\S*|yaz|yazın|sil|çıkar|boşalt)(?=\s|$)/.test(lt) && !/\d/.test(lt) && lt.split(/\s+/).length <= 6 && !findNames(t).length) return halfList();
   if (FILLGAP_RE.test(lt)) return fillGaps();
   const hm = lt.match(HATIM_RE); let g = -1;
   if (hm) { g = +hm[1] - 1; if (g < 0 || g >= data.hatimler.length) return { msg: `Listede ${data.hatimler.length} sütun var.` }; }
