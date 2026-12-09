@@ -102,6 +102,7 @@ td button.nx{min-height:40px;width:auto;margin:0 8px 8px;padding:6px 10px;border
  <p class="soft cmdhint">Kayıt değişiklikleri (isim yazma, silme, değiştirme) siz onaylamadan uygulanmaz. İsim, bölüm ve hazır komutlar limitinizden düşmez (“yardım” yazın). Bir isme dokunarak elle de düzenleyebilirsiniz.</p>
  <div id="sug" aria-live="polite"></div>
  <p class="soft" id="micHint" hidden style="border-left:3px solid var(--red);padding-left:10px">Telefondaki Claude uygulaması sayfanın mikrofonu kullanmasına izin vermiyor. Yazı kutusu açıldı: klavyenizdeki 🎤 tuşuna basıp konuşun, bitince Gönder'e dokunun. (Bilgisayarda Chrome'da bu düğme doğrudan dinler.)</p>
+ <div class="logbar" id="logBar" hidden><button type="button" id="logClose" aria-label="Sonucu kapat">✕ Kapat</button></div>
  <div id="log" aria-live="polite"></div>
  <div id="pick" hidden></div>
  <p class="soft cmdhint" id="note"></p>
@@ -2050,5 +2051,12 @@ HW.drawer([
   }, true);
   window.titresim = v => { on = !!v; try { localStorage.setItem("titresim", on ? "1" : "0"); } catch (e) {} };
 }
+</script>
+<style>.logbar{display:flex;justify-content:flex-end;margin-bottom:-4px}.logbar[hidden]{display:none}.logbar button{min-height:40px;padding:6px 14px;font-weight:600}</style>
+<script>
+/* Sonuç alanı doluyken "✕ Kapat" görünür; dokununca sonuçlar temizlenir */
+(()=>{const L=document.getElementById("log"),B=document.getElementById("logBar");if(!L||!B)return;
+ const up=()=>{B.hidden=!L.childElementCount};new MutationObserver(up).observe(L,{childList:true});up();
+ document.getElementById("logClose").onclick=()=>{L.replaceChildren();const s=document.getElementById("sug");if(s)s.replaceChildren();up()}})();
 </script>
 </body></html>
