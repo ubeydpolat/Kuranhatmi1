@@ -1980,8 +1980,10 @@ function readsOn(t) {
   if (t >= gunlukBas(cfg) && t < b1) return true;           // Ramazan: günlük (29 günse bir gün önceden)
   if (!isFri(t)) return false;                              // diğer günler: okuma yok
   if (t >= b1 && t <= b1 + 2 * DAYMS) return false;         // Ramazan Bayramı cuması
-  const pf = lastFridayBefore(r1);
-  if (t === pf) return (r1 - pf) / DAYMS >= 6;              // Ramazan öncesi cuma
+  // Ramazan öncesi cuma: cumadan günlük okumanın ilk gününe (Ramazan'ın 1'i; 29 gün ise bir gün öncesi)
+  // 5 günden fazla varsa okunur
+  const gb = gunlukBas(cfg), pf = lastFridayBefore(gb);
+  if (t === pf) return (gb - pf) / DAYMS > 5;
   const kdays = [0, 1, 2, 3].map(i => k1 + i * DAYMS);
   if (kdays.indexOf(t) >= 0) return !cfg.kurbanKurali;      // Kurban Bayramı'na denk gelen cuma
   if (cfg.kurbanKurali && !kdays.some(isFri) && t === lastFridayBefore(k1)) return false;
