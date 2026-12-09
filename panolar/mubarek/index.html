@@ -62,13 +62,12 @@
   .hap.krem { background:var(--krem); color:var(--kremYazi); }
 
   /* açıklama + yenile */
-  .gosterge { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:6px 0 4px; }
-  .gosterge span { display:inline-flex; align-items:center; gap:7px; font-size:1rem; }
-  .gosterge i { width:22px; height:22px; border-radius:6px; display:inline-block; }
+  .gosterge { display:flex; align-items:center; gap:10px; flex-wrap:nowrap; margin:6px 0 4px; }
+  .gosterge span { display:inline-flex; align-items:center; gap:5px; font-size:.95rem; white-space:nowrap; }
+  .gosterge i { width:18px; height:18px; border-radius:6px; display:inline-block; }
   .gosterge .g-bos { border:2px dashed #cdbf9f; }
   .gosterge .g-al { background:var(--yesil); } .gosterge .g-ok { background:var(--koyu); }
-  .gosterge .bosluk { flex:1; }
-  .hap-dugme { border:1.5px solid #bfe0d2; background:var(--card); color:var(--naneYazi); border-radius:30px; padding:9px 16px; font-weight:800; font-size:1rem; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+    .hap-dugme { border:1.5px solid #bfe0d2; background:var(--card); color:var(--naneYazi); border-radius:30px; padding:7px 12px; font-weight:800; font-size:.95rem; white-space:nowrap; margin-left:auto; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
   .yonerge { text-align:center; color:var(--soft); margin:14px 0 12px; font-size:1.05rem; }
 
   /* cüz kutuları */
@@ -275,7 +274,7 @@ function kahraman(e, altBaslik) {
     (e.son ? '<span class="hap krem">Son: ' + esc(e.son) + "</span>" : (s.ok ? '<span class="hap krem">' + s.ok + " cüz okundu</span>" : "")) + "</div></div></section>";
 }
 function gosterge() {
-  return '<div class="gosterge"><span><i class="g-bos"></i>Boş</span><span><i class="g-al"></i>Alındı</span><span><i class="g-ok"></i>Okundu</span><span class="bosluk"></span>' +
+  return '<div class="gosterge"><span><i class="g-bos"></i>Boş</span><span><i class="g-al"></i>Alındı</span><span><i class="g-ok"></i>Okundu</span>' +
     '<button class="hap-dugme" id="yenile" type="button">' + IK.yenile + "Yenile</button></div>";
 }
 function izgara(e, benimMi) {
@@ -437,12 +436,6 @@ function yonetim() {
   var kisiMesaji = function (e, c) {
     return e.ad + " hatminde " + c + ". cüzü okuyacaksınız." + (e.son ? " Son: " + e.son + "." : "") + " Allah kabul etsin. Dualarınızı beklerim.";
   };
-  function bosMesaji(e) {
-    var acikH = e.hatimler.map(function (h, i) { return { i: i, b: h.c.map(function (v, j) { return v ? 0 : j + 1; }).filter(Boolean) }; }).filter(function (x) { return x.b.length; });
-    if (!acikH.length) return e.ad + " hatminde bütün cüzler alındı. Allah kabul etsin.";
-    return e.ad + " hatminde boş cüzler:\n" + acikH.map(function (x) { return (e.hatimler.length > 1 ? (x.i + 1) + ". hatim: " : "") + x.b.join(", "); }).join("\n") +
-      "\nKatılmak için: " + katilimLinki(e.id);
-  }
   function ustCubuk(baslik, geri) {
     $("#ustBaslik").textContent = baslik;
     $("#geri").hidden = !geri; $("#geri").onclick = geri || null;
@@ -503,12 +496,9 @@ function yonetim() {
     isimleriDoldur();
     ustCubuk(e.ad, listeGoster);
     $("#icerik").innerHTML = kahraman(e, e.not || (e.kapali ? "Kapalı" : "")) +
-      '<div class="satir"><button class="d" id="bos">📋 Boş cüzler</button><button class="d" id="ara">🔎 İsim ara</button></div>' +
       '<div style="margin-top:18px">' + gosterge() + '</div><p class="yonerge">Vermek ya da düzenlemek için cüze dokunun</p><div id="izg">' + izgara(e) + "</div>" +
       '<div class="satir" style="margin-top:18px"><button class="d" id="hekle">➕ Hatim ekle</button><button class="d" id="ayar">⚙️ Ayarlar</button></div>';
     $("#yenile").onclick = function () { call("yonet", { id: e.id }).then(function (j) { guncel(j, "✓ Güncel"); }).catch(hata); };
-    $("#bos").onclick = function () { mesajPencere("Boş cüzler", bosMesaji(e)); };
-    $("#ara").onclick = araPencere;
     $("#hekle").onclick = function () { onay(null, (e.hatimler.length + 1) + ". hatmi eklemek istiyor musunuz?", "Evet, ekle", function () { call("hatimEkle", { id: e.id }).then(function (j) { guncel(j, "✓ Hatim eklendi"); }).catch(hata); }); };
     $("#ayar").onclick = ayarPencere;
     izgaraTikla($("#izg"), cuzPencere);
@@ -538,18 +528,6 @@ function yonetim() {
         $("#wa", k).onclick = function () { kapat(); mesajPencere(v.ad + " – mesaj", kisiMesaji(e, c), v.ad); };
         $("#bosalt", k).onclick = function () { kapat(); onay(c, c + ". cüz boşaltılsın mı? (" + v.ad + ")", "Evet, boşalt", function () {
           call("ver", { id: e.id, h: h, c: c, ad: "" }).then(function (j) { guncel(j, "Cüz boşaltıldı"); }).catch(hata); }, true); };
-      });
-  }
-  function araPencere() {
-    var e = acik;
-    pencere('<h3>İsim ara</h3><input id="q" list="isimler" placeholder="İsim yazın"><div class="sonuc" id="sonuc"></div>',
-      function (k) {
-        setTimeout(function () { $("#q", k).focus(); }, 250);
-        $("#q", k).oninput = function () {
-          var q = rk(this.value), r = [];
-          if (q) e.hatimler.forEach(function (h, hi) { h.c.forEach(function (v, i) { if (v && rk(v.ad).indexOf(q) >= 0) r.push((e.hatimler.length > 1 ? (hi + 1) + ". hatim " : "") + (i + 1) + ". cüz – " + esc(v.ad) + (v.ok ? " ✓" : "")); }); });
-          $("#sonuc", k).innerHTML = q ? (r.length ? r.join("<br>") : '<span class="soft">Bu hatimde kaydı yok.</span>') : "";
-        };
       });
   }
   function ayarPencere() {
