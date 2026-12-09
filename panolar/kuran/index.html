@@ -575,7 +575,11 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     root.style.setProperty("--hwkb", k + "px");
     root.style.setProperty("--hwvh", Math.round(z ? vv.height : window.innerHeight) + "px");
   }
-  if (vv) { vv.addEventListener("resize", () => { kb(); reveal(); }); vv.addEventListener("scroll", kb); kb(); }
+  /* Kullanıcı sayfayı kaydırırken (adres çubuğu gizlenip görünür alan değişince) ekran yazı kutusuna geri atılmasın:
+     yalnızca klavye açılırken ya da kutuya yeni dokunulduğunda kaydırılır */
+  let focT = 0, touchT = 0, vh0 = vv ? vv.height : 0;
+  ["touchmove", "wheel"].forEach(t => window.addEventListener(t, () => { touchT = Date.now(); }, { passive: true }));
+  if (vv) { vv.addEventListener("resize", () => { kb(); const kbOpen = vv.height < vh0 - 120; vh0 = vv.height; if ((kbOpen || Date.now() - focT < 1200) && Date.now() - touchT > 700) reveal(); }); vv.addEventListener("scroll", kb); kb(); }
 
   /* Yazı kutusuna dokununca kutu ve altındaki onay düğmesi görünür alana gelsin */
   const TXT = 'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]),textarea,select';
@@ -609,7 +613,8 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
   let rt = [];
   document.addEventListener("focusin", e => {
     if (!e.target.matches || !e.target.matches(TXT)) return;
-    rt.forEach(clearTimeout); rt = [80, 350, 700].map(t => setTimeout(() => { kb(); reveal(); }, t));
+    focT = Date.now();
+    rt.forEach(clearTimeout); rt = [80, 350, 700].map(t => setTimeout(() => { kb(); if (Date.now() - touchT > 700) reveal(); }, t));
   });
 
   /* Düzenlenebilir WhatsApp mesajı + panoya özel genel mesaj yapısı */
@@ -2735,8 +2740,11 @@ function deletePerson(a) {
 
 const nTk=s=>trLow(s).split(/[^a-zçğıöşüâîû0-9]+/).filter(Boolean); /* isim parçaları: boşluk, parantez ve işaretlerden bölünür; parantez içindeki yazılar da aranır */
 // ---- Yazarken isim önerisi ----
+// Öneriden seçilip kutuya yazılan son isim: ardından yazılan yeni isim ayrı bir arama sayılır (ikisi birleşmez)
+let lastPut = "";
+const afterPut = v => (lastPut && v.startsWith(lastPut + " ") && v.slice(lastPut.length + 1).trim()) ? v.slice(lastPut.length + 1) : v;
 function frag() {
-  const ta = $("cmdInput"), v = ta.value.slice(0, ta.selectionStart ?? ta.value.length);
+  const ta = $("cmdInput"), v = afterPut(ta.value.slice(0, ta.selectionStart ?? ta.value.length));
   const all = trLow(v).replace(/[’'].*$/, "").trim();
   if (all && (!/\d/.test(all)||/\(/.test(all)) && all.split(/\s+/).length <= 3) return all;
   const m = trLow(v).match(/([a-zçğıöşüâîû0-9]+)$/); return m ? m[1] : "";
@@ -2765,7 +2773,9 @@ function sugView() {
 function otherNames() { return Array.isArray(data && data.digerIsimler) ? [...new Set(data.digerIsimler.map(x => String(x ?? "").trim().slice(0, 60)).filter(Boolean))] : []; }
 function putName(n, f) {
   const ta = $("cmdInput"), pos = ta.selectionStart ?? ta.value.length, v = ta.value, i = trLow(v.slice(0, pos)).lastIndexOf(f);
-  const a = i >= 0 ? v.slice(0, i) : v.slice(0, pos); ta.value = a + n + " " + v.slice(pos); const c = (a + n + " ").length;
+  let a = i >= 0 ? v.slice(0, i) : v.slice(0, pos);
+  if (lastPut && a.trim() === lastPut && !v.slice(pos).trim()) a = ""; // yeni arama: önceki isim silinir
+  ta.value = a + n + " " + v.slice(pos); const c = (a + n + " ").length; lastPut = (a + n).trim();
   ta.focus(); try { ta.setSelectionRange(c, c); } catch (e) {} $("sug").replaceChildren();
 }
 function fillNameList() { const own = allPeople(), seen = new Set(own.map(trLow)); $("nameList").replaceChildren(...own.concat(otherNames().filter(n => !seen.has(trLow(n)))).map(n => { const o = document.createElement("option"); o.value = n; return o; }));  HW.rehber.extend($("nameList")); }
@@ -2953,7 +2963,11 @@ function runLocal(res, quiet) {
 }
 async function tryLocal(cmd) {
   const my = myMatch(cmd); if (my) { runMy(my.k, my.cap); $("cmdInput").value = ""; $("sug").replaceChildren(); return true; }
-  const res = localCmd(cmd); if (!res) return false;
+  let res = localCmd(cmd);
+  // "Önceki isim + yeni isim" yazılıp gönderildiyse yalnız yeni isim aranır
+  if (!res && afterPut(cmd) !== cmd) { const r2 = localCmd(afterPut(cmd).trim()); if (r2 && (r2.act === "show" || r2.act === "names")) res = r2; }
+  lastPut = "";
+  if (!res) return false;
   $("cmdInput").value = ""; $("sug").replaceChildren(); hl = new Set();
   cmdOut.hidden = false; cmdQueries.textContent = ""; $("cmdExtra").textContent = "";
   if (res.ch) { showProposal(res.msg + (res.ch.length ? "" : "\nDeğişiklik yok."), res.ch, res.label + " (yerel)"); render(); return true; }
