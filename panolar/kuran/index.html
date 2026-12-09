@@ -2945,9 +2945,25 @@ const HELP = `Limitinizden düşmeyen komutlar:
 • Ahmet Yılmaz telefon 0532 123 45 67 / Ahmet Yılmaz telefonu
 • Ahmet Yılmaz'ı numaralandır — yerlerini Ahmet Yılmaz 1, 2, 3… yapar (onay ister)
 • telefon — telefonu kayıtlı olanlar ve olmayanlar
+• yarım cüzler — yarısı verilmiş cüzler ve kime verildiği (hatim sırasıyla)
 • boşlukları doldur — her cüzde sağdaki sütunlardaki kişileri soldaki boş yerlere kaydırır
 • boş yerler, kopyala, geri al, kişiler
 Değişiklikler önce gösterilir, Uygula'ya basınca yazılır.`;
+// Yarım verilmiş cüzler: hücrede iki ad (" - " ya da "/") ya da "(… yarı boş)" varsa
+const HALF_RE = /(?<=^|\s)(yarım|yarim|yarı|yarısı|yarıları|yarılar|kısmen|kismen|kısmi)(?=\s|$)/;
+function halfList() {
+  const cells = [], L = [];
+  data.hatimler.forEach((col, c) => col.forEach((v, r) => {
+    v = (v || "").trim(); if (!v || v === "Boş" || v.startsWith("~")) return;
+    const ps = v.split(/\s*[\/\-–—]\s*/).map(x => x.trim()).filter(Boolean);
+    if (ps.length < 2) return;
+    const yaz = x => (!x || x.startsWith("(") || x === "Boş") ? "boş" : x;
+    cells.push([c, r]); L.push(`${colName(c)}, ${r + 1}. cüz: 1. yarı ${yaz(ps[0])} · 2. yarı ${yaz(ps[1])}`);
+  }));
+  if (!L.length) return { msg: "Yarısı verilmiş cüz yok." };
+  const txt = `Yarısı verilmiş cüzler (${L.length}):\n` + L.join("\n");
+  return { msg: txt, cells, copy: txt };
+}
 // Sonuç: null (tanınmadı) veya {msg, ch (değişiklikler), cells, act}
 function localCmd(t) {
   const lt = trLow(t).replace(/[.!?]+$/, "").trim();
@@ -2966,6 +2982,7 @@ function localCmd(t) {
     data.hatimler.forEach((col, c) => { const e = []; col.forEach((v, r) => { v = (v || "").trim(); if (!v || v === "Boş" || v.startsWith("~")) { e.push(r + 1); cells.push([c, r]); } }); if (e.length) L.push(`${colName(c)}: ${e.join(", ")}`); });
     return { msg: L.length ? "Boş cüzler:\n" + L.join("\n") : "Boş yer yok.", cells, copy: L.length ? "Boş cüzler:\n" + L.join("\n") : "" };
   }
+  if (HALF_RE.test(lt) && !/(?<=^|\s)(ver|verin|verelim|ayır\S*|bul\S*|yaz|yazın|sil|çıkar|boşalt)(?=\s|$)/.test(lt) && !/\d/.test(lt) && lt.split(/\s+/).length <= 6 && !findNames(t).length) return halfList();
   if (FILLGAP_RE.test(lt)) return fillGaps();
   const hm = lt.match(HATIM_RE); let g = -1;
   if (hm) { g = +hm[1] - 1; if (g < 0 || g >= data.hatimler.length) return { msg: `Listede ${data.hatimler.length} sütun var.` }; }
