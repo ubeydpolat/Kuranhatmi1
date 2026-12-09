@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<script src="../claude-free.js?v=20261208c"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1f6b4f">
+<title>Mübarek Gün Hatimleri</title>
+<meta property="og:title" content="Hatim – Cüz Al">
+<meta property="og:description" content="Boş bir cüze dokunup adınızı yazarak hatme katılın.">
+<style>
+  :root { --bg:#f6f3ec; --ink:#1f2a24; --soft:#5d6a62; --card:#fff; --acc:#1f6b4f; --acc2:#e6f1ea; --line:#e2ddd0; --ok:#2f8f5b; --warn:#a04a2a; --mine:#c58b1a; }
+  :root[data-theme=dark] { --bg:#121816; --ink:#e3ebe8; --soft:#93a39d; --card:#1a2220; --acc:#6cc4a6; --acc2:#1f3a31; --line:#2b3633; --ok:#5cc28a; --warn:#e08a6a; --mine:#e0b050; color-scheme:dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg:#121816; --ink:#e3ebe8; --soft:#93a39d; --card:#1a2220; --acc:#6cc4a6; --acc2:#1f3a31; --line:#2b3633; --ok:#5cc28a; --warn:#e08a6a; --mine:#e0b050; color-scheme:dark; } }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); font-size:17px; }
+  main { max-width:620px; margin:0 auto; padding:18px 14px 60px; }
+  .ust { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+  h1 { font-size:1.55rem; margin:4px 0 6px; line-height:1.25; }
+  h2 { font-size:1.15rem; margin:0; }
+  .soft { color:var(--soft); }
+  p { margin:6px 0; line-height:1.5; }
+  button, .btn { font:inherit; padding:11px 14px; min-height:46px; border-radius:11px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  button.ana, .btn.ana { background:var(--acc); border-color:var(--acc); color:#fff; font-weight:700; }
+  :root[data-theme=dark] button.ana { color:#0f1513; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) button.ana { color:#0f1513; } }
+  button.tehlike { color:var(--warn); border-color:var(--warn); }
+  button:disabled { opacity:.5; }
+  #tema { min-width:44px; font-weight:700; flex:0 0 auto; }
+  .kart { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin:12px 0; }
+  .satir { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .satir > * { flex:1 1 auto; }
+  .ilerleme { height:8px; background:var(--line); border-radius:6px; overflow:hidden; margin:8px 0 10px; display:flex; }
+  .ilerleme i { display:block; height:100%; }
+  .ilerleme .o { background:var(--ok); } .ilerleme .a { background:var(--acc); opacity:.45; }
+  .izgara { display:grid; grid-template-columns:repeat(5,1fr); gap:7px; }
+  @media (min-width:520px) { .izgara { grid-template-columns:repeat(6,1fr); } }
+  .cuz { min-height:68px; padding:6px 3px; border-radius:10px; border:1.5px solid var(--acc); background:var(--card); color:var(--acc); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; cursor:pointer; font:inherit; }
+  .cuz b { font-size:1.3rem; line-height:1; }
+  .cuz small { font-size:.72rem; line-height:1.15; max-width:100%; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; word-break:break-word; text-align:center; }
+  .cuz.dolu { background:var(--acc2); border-color:var(--line); color:var(--ink); }
+  .cuz.okundu { background:var(--ok); border-color:var(--ok); color:#fff; }
+  .cuz.benim { outline:3px solid var(--mine); outline-offset:1px; }
+  .etiket { display:inline-block; font-size:.78rem; padding:2px 8px; border-radius:20px; background:var(--acc2); color:var(--ink); margin-left:6px; vertical-align:middle; }
+  .liste-ogesi { display:block; width:100%; text-align:left; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin:10px 0; cursor:pointer; color:var(--ink); font:inherit; }
+  input, textarea, select { font:inherit; width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
+  textarea { min-height:120px; resize:vertical; }
+  label { display:block; margin:10px 0 4px; font-weight:600; }
+  .kutu-arka { position:fixed; inset:0; background:#000a; display:flex; align-items:flex-end; justify-content:center; padding:12px; z-index:20; }
+  @media (min-width:600px) { .kutu-arka { align-items:center; } }
+  .kutu { width:100%; max-width:480px; max-height:92vh; overflow:auto; background:var(--card); border-radius:16px; padding:18px 16px 14px; }
+  .kutu h3 { margin:0 0 8px; font-size:1.25rem; }
+  .kutu .dugmeler { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; }
+  .kutu .dugmeler.tek { grid-template-columns:1fr; }
+  #bildirim { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:10px 16px; border-radius:20px; font-size:.95rem; z-index:30; max-width:90vw; text-align:center; }
+  #bildirim[hidden] { display:none; }
+  .benimler { border-color:var(--mine); }
+  .geri { margin-bottom:6px; }
+  .yukleniyor { text-align:center; padding:40px 0; color:var(--soft); }
+  .kucuk { font-size:.9rem; }
+</style>
+</head>
+<body>
+<main>
+  <div class="ust"><div id="baslik"><h1>Mübarek Gün Hatimleri</h1></div><button type="button" id="tema"></button></div>
+  <div id="icerik"><p class="yukleniyor">Yükleniyor…</p></div>
+</main>
+<div id="bildirim" role="status" aria-live="polite" hidden></div>
+<datalist id="isimler"></datalist>
+<datalist id="gunler">
+  <option value="Regaib Kandili"><option value="Miraç Kandili"><option value="Berat Kandili"><option value="Kadir Gecesi">
+  <option value="Mevlid Kandili"><option value="Arefe Günü"><option value="Ramazan Bayramı"><option value="Kurban Bayramı">
+  <option value="Hicri Yılbaşı"><option value="Aşure Günü"><option value="Üç Aylar Başlangıcı"><option value="Cuma Hatmi">
+</datalist>
+<script>
+(function () {
+"use strict";
+/* Apps Script web uygulaması adresi (…/exec). Kurulumdan sonra buraya yazılır; boşken yönetim sayfası bir kez sorar. */
+var API_URL = "";
+
+var Q = new URLSearchParams(location.search);
+var ETK = Q.get("h");                 // katılım linki: ?h=<etkinlik>
+var MOD = ETK ? "katil" : "yonet";
+var LS = {
+  get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  del: function (k) { try { localStorage.removeItem(k); } catch (e) {} },
+  json: function (k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+};
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+
+/* ---------- sunucu ---------- */
+function apiUrl() {
+  if (API_URL) return API_URL;
+  var a = Q.get("a"); if (a && /^[\w-]{20,}$/.test(a)) return "https://script.google.com/macros/s/" + a + "/exec";
+  var u = LS.get("mh_api");
+  if (!u && MOD === "yonet") {
+    u = (prompt("İlk kurulum: Mübarek Gün Hatimleri için Apps Script web uygulaması adresini yapıştırın (…/exec ile biter):") || "").trim();
+    if (/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)) LS.set("mh_api", u); else u = "";
+  }
+  return u;
+}
+function sifre(yeniden) {
+  var s = yeniden ? "" : LS.get("mh_sifre");
+  if (!s) {
+    s = (prompt(yeniden ? "Şifre kabul edilmedi. Yönetim şifresini yeniden girin:" : "Yönetim şifresi (ilk kurulumda girdiğiniz şifre kaydedilir, en az 4 karakter):") || "").trim();
+    if (s) LS.set("mh_sifre", s);
+  }
+  return s;
+}
+function call(op, veri, deneme) {
+  var url = apiUrl();
+  if (!url) return Promise.reject(new Error("Sunucu adresi yok"));
+  var body = Object.assign({ op: op }, veri || {});
+  if (MOD === "yonet") body.s = sifre(false);
+  deneme = deneme || 0;
+  return fetch(url, { method: "POST", body: JSON.stringify(body), redirect: "follow" })
+    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (j) {
+      if (j && j.error === "auth") { if (deneme > 2) throw new Error("Şifre kabul edilmedi"); sifre(true); return call(op, veri, deneme + 1); }
+      if (j && j.error) { var e = new Error(j.error); e.sunucu = true; throw e; }
+      return j;
+    }, function (e) {
+      if (e && e.sunucu) throw e;
+      if (deneme < 2 && !/şifre/i.test(e.message)) return new Promise(function (r) { setTimeout(r, 900 * (deneme + 1)); }).then(function () { return call(op, veri, deneme + 1); });
+      throw e;
+    });
+}
+
+/* ---------- küçük arayüz yardımcıları ---------- */
+var bT;
+function bildir(t) { var b = $("#bildirim"); b.textContent = t; b.hidden = false; clearTimeout(bT); bT = setTimeout(function () { b.hidden = true; }, 2800); }
+function kutu(html, kur) {
+  var a = document.createElement("div"); a.className = "kutu-arka";
+  a.innerHTML = '<div class="kutu" role="dialog" aria-modal="true">' + html + "</div>";
+  document.body.appendChild(a);
+  var kapat = function () { a.remove(); };
+  a.addEventListener("click", function (e) { if (e.target === a || e.target.closest("[data-kapat]")) kapat(); });
+  if (kur) kur(a.firstChild, kapat);
+  var f = a.querySelector("input,textarea"); if (f) setTimeout(function () { f.focus(); }, 50);
+  return kapat;
+}
+function onay(metin, evet, fn) {
+  kutu("<h3>" + esc(metin) + '</h3><div class="dugmeler"><button data-kapat>Vazgeç</button><button class="ana" id="evet">' + esc(evet) + "</button></div>",
+    function (k, kapat) { $("#evet", k).onclick = function () { kapat(); fn(); }; });
+}
+function hata(e) { bildir("⚠ " + (e && e.message || e)); }
+function telNo(v) { var d = String(v || "").replace(/[^\d+]/g, ""); if (/^0\d{10}$/.test(d)) d = "+90" + d.slice(1); else if (/^5\d{9}$/.test(d)) d = "+90" + d; else if (/^90\d{10}$/.test(d)) d = "+" + d; return d.replace(/\D/g, ""); }
+function kopyala(t) {
+  return (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).catch(function () {
+    var x = document.createElement("textarea"); x.value = t; x.style.cssText = "position:fixed;left:-9999px"; document.body.appendChild(x); x.select();
+    try { document.execCommand("copy"); } finally { x.remove(); }
+  }).then(function () { bildir("✓ Kopyalandı"); });
+}
+function sayac(h) { var al = 0, ok = 0; h.c.forEach(function (v) { if (v) { al++; if (v.ok) ok++; } }); return { al: al, ok: ok }; }
+function ilerleme(al, ok, top) {
+  return '<div class="ilerleme" aria-hidden="true"><i class="o" style="width:' + (ok / top * 100) + '%"></i><i class="a" style="width:' + ((al - ok) / top * 100) + '%"></i></div>';
+}
+function katilimLinki(id) {
+  var l = location.origin + location.pathname + "?h=" + id;
+  if (!API_URL) { var m = String(apiUrl()).match(/\/macros\/s\/([\w-]+)\/exec/); if (m) l += "&a=" + m[1]; }
+  return l;
+}
+function izgara(e, sec, benimMi) {
+  return e.hatimler.map(function (h, hi) {
+    var s = sayac(h);
+    var kutular = h.c.map(function (v, i) {
+      var c = i + 1, cls = "cuz" + (v ? (v.ok ? " okundu" : " dolu") : "") + (benimMi && benimMi(hi, c) ? " benim" : "");
+      var alt = v ? esc(v.ad) + (v.ok ? " ✓" : "") : "Boş";
+      return '<button type="button" class="' + cls + '" data-h="' + hi + '" data-c="' + c + '" aria-label="' + c + ". cüz: " + (v ? esc(v.ad) + (v.ok ? ", okundu" : "") : "boş") + '"><b>' + c + "</b><small>" + alt + "</small></button>";
+    }).join("");
+    return '<section class="kart"><h2>' + (e.hatimler.length > 1 ? (hi + 1) + ". Hatim" : "Hatim") +
+      ' <span class="etiket">' + s.al + "/30 alındı · " + s.ok + " okundu</span></h2>" + ilerleme(s.al, s.ok, 30) +
+      '<div class="izgara">' + kutular + "</div></section>";
+  }).join("");
+}
+function izgaraTikla(kok, fn) {
+  kok.addEventListener("click", function (ev) { var b = ev.target.closest(".cuz"); if (b) fn(Number(b.dataset.h), Number(b.dataset.c)); });
+}
+
+/* ---------- tema düğmesi (diğer panolarla ortak) ---------- */
+(function () { var b = $("#tema"); if (!window.HPTema) { b.hidden = true; return; }
+  function g() { var d = HPTema.now() === "dark"; b.textContent = d ? "☀️" : "🌙"; b.setAttribute("aria-label", d ? "Gündüz moduna geç" : "Gece moduna geç"); }
+  b.onclick = function () { HPTema.toggle(); g(); }; document.addEventListener("hp-tema", g); g(); })();
+
+/* ======================================================================
+   KATILIM SAYFASI (?h=…): herkes boş cüzü kendisi alır, okuyunca işaretler
+   ====================================================================== */
+function katilim() {
+  var TK = "mh_tok_" + ETK, e = null, son = "";
+  var toklar = function () { return LS.json(TK, {}); };
+  var benim = function (h, c) { return !!toklar()[h + "-" + c]; };
+  function ciz() {
+    var k = JSON.stringify(e); if (k === son) return; son = k;
+    document.title = e.ad + " – Cüz Al";
+    $("#baslik").innerHTML = "<h1>" + esc(e.ad) + "</h1>";
+    var t = toklar(), mine = Object.keys(t).map(function (x) { var p = x.split("-"); return { h: +p[0], c: +p[1] }; })
+      .filter(function (m) { var h = e.hatimler[m.h]; return h && h.c[m.c - 1]; });
+    var bas = (e.son ? '<p><b>Son:</b> ' + esc(e.son) + "</p>" : "") + (e.not ? "<p>" + esc(e.not) + "</p>" : "") +
+      (e.kapali ? '<p class="kart"><b>Bu hatim kapatıldı.</b> Katılımınız için teşekkürler, Allah kabul etsin.</p>'
+                : '<p class="soft">Okumak istediğiniz <b>boş</b> cüze dokunun ve adınızı yazın.</p>');
+    if (mine.length) bas += '<div class="kart benimler"><b>Sizin cüzleriniz:</b> ' + mine.map(function (m) {
+      var v = e.hatimler[m.h].c[m.c - 1];
+      return (e.hatimler.length > 1 ? (m.h + 1) + ". hatim " : "") + m.c + ". cüz" + (v.ok ? " ✓" : "");
+    }).join(", ") + '<p class="soft kucuk">Okuyunca cüzünüze dokunup “Okudum” deyin.</p></div>';
+    $("#icerik").innerHTML = bas + '<div id="ızg">' + izgara(e, null, benim) + '</div><p class="soft kucuk" style="text-align:center">Allah kabul etsin.</p>';
+    izgaraTikla($("#ızg"), tikla);
+  }
+  function al(h, c) {
+    var v = e.hatimler[h].c[c - 1];
+    if (benim(h, c)) return benimKutu(h, c);
+    if (v) return bildir(c + ". cüz " + v.ad + (v.ok ? " tarafından okundu ✓" : " tarafından alındı"));
+    if (e.kapali) return bildir("Bu hatim kapatıldı");
+    kutu("<h3>" + c + ". cüzü okumak ister misiniz?</h3>" + (e.hatimler.length > 1 ? '<p class="soft">' + (h + 1) + ". hatim</p>" : "") +
+      '<label for="adi">Adınız soyadınız</label><input id="adi" autocomplete="name" maxlength="40" value="' + esc(LS.get("mh_ad") || "") + '">' +
+      '<div class="dugmeler"><button data-kapat>Vazgeç</button><button class="ana" id="al">Cüzü al</button></div>',
+      function (k, kapat) {
+        var go = function () {
+          var ad = $("#adi", k).value.trim(); if (ad.length < 2) { $("#adi", k).focus(); return bildir("Lütfen adınızı yazın"); }
+          $("#al", k).disabled = true;
+          call("al", { id: ETK, h: h, c: c, ad: ad }).then(function (j) {
+            kapat(); LS.set("mh_ad", ad);
+            if (j.dolu) { e = j.etkinlik; son = ""; ciz(); return bildir("Bu cüzü az önce başkası aldı, lütfen başka bir cüz seçin"); }
+            var t = toklar(); t[h + "-" + c] = j.tok; LS.set(TK, JSON.stringify(t));
+            e = j.etkinlik; son = ""; ciz();
+            kutu("<h3>" + c + ". cüz size verildi 🌹</h3><p>Allah kabul etsin. Okuyunca bu sayfayı açıp cüzünüze dokunarak “Okudum” deyin.</p>" +
+              '<div class="dugmeler tek"><button class="ana" data-kapat>Tamam</button></div>');
+          }).catch(function (x) { $("#al", k).disabled = false; hata(x); });
+        };
+        $("#al", k).onclick = go; $("#adi", k).addEventListener("keydown", function (ev) { if (ev.key === "Enter") go(); });
+      });
+  }
+  function benimKutu(h, c) {
+    var v = e.hatimler[h].c[c - 1], tok = toklar()[h + "-" + c];
+    kutu("<h3>" + c + ". cüz sizde</h3><p>" + esc(v.ad) + (v.ok ? " · <b>okundu ✓</b>" : "") + "</p>" +
+      '<div class="dugmeler">' + (v.ok ? '<button id="geri">Okumadım</button>' : '<button class="tehlike" id="birak">Cüzü bırak</button>') +
+      '<button class="ana" id="ok">' + (v.ok ? "Kapat" : "Okudum ✓") + "</button></div>",
+      function (k, kapat) {
+        var islem = function (op, ok, msj) {
+          call(op, { id: ETK, h: h, c: c, tok: tok, ok: ok }).then(function (j) {
+            kapat(); if (op === "birak") { var t = toklar(); delete t[h + "-" + c]; LS.set(TK, JSON.stringify(t)); }
+            e = j.etkinlik; son = ""; ciz(); bildir(msj);
+          }).catch(hata);
+        };
+        $("#ok", k).onclick = function () { if (v.ok) return kapat(); islem("okudum", 1, "Allah kabul etsin ✓"); };
+        if ($("#geri", k)) $("#geri", k).onclick = function () { islem("okudum", 0, "Okundu işareti kaldırıldı"); };
+        if ($("#birak", k)) $("#birak", k).onclick = function () { kapat(); onay(c + ". cüzü bırakmak istiyor musunuz?", "Evet, bırak", function () { islem("birak", 0, "Cüz bırakıldı"); }); };
+      });
+  }
+  function tikla(h, c) { al(h, c); }
+  function yukle() {
+    return call("goster", { id: ETK }).then(function (j) { e = j.etkinlik; ciz(); });
+  }
+  if (!apiUrl()) { $("#icerik").innerHTML = '<p class="kart">Bu link eksik görünüyor. Lütfen linki gönderen kişiden yeniden isteyin.</p>'; return; }
+  yukle().catch(function (x) { $("#icerik").innerHTML = '<p class="kart">⚠ ' + esc(x.message) + "</p>"; });
+  setInterval(function () { if (!document.hidden && e && !document.querySelector(".kutu-arka")) yukle().catch(function () {}); }, 20000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && e) yukle().catch(function () {}); });
+}
+
+/* ======================================================================
+   YÖNETİM SAYFASI: hatim açma, cüz verme, okundu işaretleme, WhatsApp
+   ====================================================================== */
+function yonetim() {
+  var acik = null, son = "", rehber = [];
+  /* İsim önerileri: diğer panolardaki isimler + Google rehberi */
+  function isimleriDoldur() {
+    var set = {}, l = [];
+    var ekle = function (n) { n = String(n || "").trim(); var k = n.toLocaleLowerCase("tr"); if (n && !set[k]) { set[k] = 1; l.push(n); } };
+    if (acik) acik.hatimler.forEach(function (h) { h.c.forEach(function (v) { if (v) ekle(v.ad); }); });
+    ["kuran", "ucaylar", "cevsen"].forEach(function (p) { LS.json("hp_isimler_" + p, []).forEach(ekle); });
+    rehber.forEach(function (x) { ekle(x.ad); });
+    $("#isimler").innerHTML = l.slice(0, 4000).map(function (n) { return '<option value="' + esc(n) + '">'; }).join("");
+  }
+  try {
+    fetch("data/rehber.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : []; }).then(function (a) {
+      rehber = (Array.isArray(a) ? a : []).filter(function (x) { return x && typeof x.ad === "string" && typeof x.tel === "string"; }); isimleriDoldur();
+    }).catch(function () {});
+  } catch (x) {}
+  var rk = function (s) { return String(s || "").toLocaleLowerCase("tr").replace(/\s+\d+$/, "").replace(/\s+/g, " ").trim(); };
+  function telBul(ad) {
+    var k = rk(ad), out = [];
+    rehber.forEach(function (x) { if (rk(x.ad) === k && out.indexOf(x.tel) < 0) out.push(x.tel); });
+    var kayit = LS.json("mh_tel", {}); if (kayit[k] && out.indexOf(kayit[k]) < 0) out.unshift(kayit[k]);
+    return out;
+  }
+
+  function mesajKutu(baslik, metin, ad) {
+    var tels = ad ? telBul(ad) : [];
+    kutu("<h3>" + esc(baslik) + '</h3><textarea id="m">' + esc(metin) + "</textarea>" +
+      (ad ? '<label for="tel">Telefon' + (tels.length > 1 ? " (rehberde birden çok numara)" : "") + '</label>' +
+        (tels.length > 1 ? '<select id="telsec">' + tels.map(function (t) { return "<option>" + esc(t) + "</option>"; }).join("") + "</select>" : "") +
+        '<input id="tel" type="tel" inputmode="tel" placeholder="Boş bırakırsanız WhatsApp’ta kişi seçersiniz" value="' + esc(tels[0] || "") + '">' : "") +
+      '<div class="dugmeler"><button id="kop">📋 Kopyala</button><button class="ana" id="wa">WhatsApp’ta aç</button></div>' +
+      '<div class="dugmeler tek"><button data-kapat>Kapat</button></div>',
+      function (k) {
+        if ($("#telsec", k)) $("#telsec", k).onchange = function () { $("#tel", k).value = this.value; };
+        $("#kop", k).onclick = function () { kopyala($("#m", k).value); };
+        $("#wa", k).onclick = function () {
+          var tel = $("#tel", k) ? $("#tel", k).value.trim() : "", num = telNo(tel);
+          if (ad && tel) { var kayit = LS.json("mh_tel", {}); kayit[rk(ad)] = tel; LS.set("mh_tel", JSON.stringify(kayit)); }
+          window.open("https://wa.me/" + (num.length >= 10 ? num : "") + "?text=" + encodeURIComponent($("#m", k).value), "_blank");
+        };
+      });
+  }
+  var linkMesaji = function (e) {
+    return e.ad + " için hatim dağıtıyoruz." + (e.son ? "\nSon: " + e.son : "") +
+      "\nAşağıdaki linke dokunup boş bir cüz seçerek adınızı yazınız.\n" + katilimLinki(e.id) + "\nAllah kabul etsin.";
+  };
+  var kisiMesaji = function (e, c) {
+    return e.ad + " hatminde " + c + ". cüzü okuyacaksınız." + (e.son ? " Son: " + e.son + "." : "") + " Allah kabul etsin. Dualarınızı beklerim.";
+  };
+  function bosMesaji(e) {
+    var acikH = e.hatimler.map(function (h, i) { return { i: i, b: h.c.map(function (v, j) { return v ? 0 : j + 1; }).filter(Boolean) }; }).filter(function (x) { return x.b.length; });
+    if (!acikH.length) return e.ad + " hatminde bütün cüzler alındı. Allah kabul etsin.";
+    return e.ad + " hatminde boş cüzler:\n" + acikH.map(function (x) { return (e.hatimler.length > 1 ? (x.i + 1) + ". hatim: " : "") + x.b.join(", "); }).join("\n") +
+      "\nKatılmak için: " + katilimLinki(e.id);
+  }
+
+  /* --- liste --- */
+  function listeGoster() {
+    acik = null; son = ""; history.replaceState(null, "", location.pathname);
+    $("#baslik").innerHTML = "<h1>Mübarek Gün Hatimleri</h1>";
+    $("#icerik").innerHTML = '<p class="soft">Kandil, Kadir Gecesi, Arefe gibi günler için hatim açın; linki paylaşın, herkes boş cüzü kendisi alsın. Siz de buradan cüz verebilirsiniz.</p>' +
+      '<button class="ana" id="yeni" style="width:100%">➕ Yeni hatim aç</button><div id="l"><p class="yukleniyor">Yükleniyor…</p></div>' +
+      '<p style="margin-top:24px"><a class="btn" href="../">← Hatim Panoları</a></p>';
+    $("#yeni").onclick = yeniKutu;
+    call("liste").then(function (j) {
+      var l = j.liste || [];
+      $("#l").innerHTML = l.length ? l.map(function (x) {
+        return '<button class="liste-ogesi" data-id="' + x.id + '"><b>' + esc(x.ad) + "</b>" + (x.kapali ? '<span class="etiket">kapalı</span>' : "") +
+          (x.son ? '<div class="soft kucuk">Son: ' + esc(x.son) + "</div>" : "") + ilerleme(x.alinan, x.okunan, x.toplam) +
+          '<div class="soft kucuk">' + x.hatim + " hatim · " + x.alinan + "/" + x.toplam + " alındı · " + x.okunan + " okundu</div></button>";
+      }).join("") : '<p class="soft" style="text-align:center;margin-top:24px">Henüz hatim açılmadı.</p>';
+      $("#l").onclick = function (ev) { var b = ev.target.closest("[data-id]"); if (b) detayAc(b.dataset.id); };
+    }).catch(function (x) { $("#l").innerHTML = '<p class="kart">⚠ ' + esc(x.message) + '</p><button id="tekrar">Tekrar dene</button> <button id="adres">Sunucu adresini değiştir</button>';
+      $("#tekrar").onclick = listeGoster; $("#adres").onclick = function () { LS.del("mh_api"); listeGoster(); }; });
+  }
+  function ayarFormu(e) {
+    e = e || {};
+    return '<label for="fad">Hatmin adı</label><input id="fad" list="gunler" maxlength="80" placeholder="Örn. Regaib Kandili" value="' + esc(e.ad || "") + '">' +
+      '<label for="fson">Son gün / saat (isteğe bağlı)</label><input id="fson" maxlength="40" placeholder="Örn. 8 Ocak Perşembe akşamı" value="' + esc(e.son || "") + '">' +
+      '<label for="fnot">Not (isteğe bağlı)</label><input id="fnot" maxlength="400" placeholder="Örn. Hatim duası yatsıdan sonra" value="' + esc(e.not || "") + '">' +
+      '<label style="display:flex;gap:10px;align-items:center;font-weight:400"><input id="foto" type="checkbox" style="width:auto" ' + (e.oto === false ? "" : "checked") + "> Hatim dolunca yenisi kendiliğinden açılsın</label>";
+  }
+  function yeniKutu() {
+    kutu("<h3>Yeni hatim</h3>" + ayarFormu() + '<div class="dugmeler"><button data-kapat>Vazgeç</button><button class="ana" id="ac">Hatmi aç</button></div>',
+      function (k, kapat) {
+        $("#ac", k).onclick = function () {
+          var ad = $("#fad", k).value.trim(); if (!ad) return bildir("Hatmin adını yazın");
+          this.disabled = true; var b = this;
+          call("olustur", { ad: ad, son: $("#fson", k).value.trim(), not: $("#fnot", k).value.trim(), oto: $("#foto", k).checked })
+            .then(function (j) { kapat(); acik = j.etkinlik; detayCiz(); bildir("✓ Hatim açıldı. Linki paylaşabilirsiniz."); })
+            .catch(function (x) { b.disabled = false; hata(x); });
+        };
+      });
+  }
+
+  /* --- detay --- */
+  function detayAc(id) {
+    $("#icerik").innerHTML = '<p class="yukleniyor">Yükleniyor…</p>';
+    call("yonet", { id: id }).then(function (j) { acik = j.etkinlik; son = ""; detayCiz(); }).catch(function (x) { hata(x); listeGoster(); });
+  }
+  function guncel(j, msj) { acik = j.etkinlik; detayCiz(); if (msj) bildir(msj); }
+  function detayCiz() {
+    var e = acik, k = JSON.stringify(e); if (k === son && $("#ızg")) return; son = k;
+    history.replaceState(null, "", location.pathname + "#" + e.id);
+    isimleriDoldur();
+    var top = 0, al = 0, ok = 0; e.hatimler.forEach(function (h) { var s = sayac(h); top += 30; al += s.al; ok += s.ok; });
+    $("#baslik").innerHTML = '<button class="geri" id="geri">← Hatimler</button><h1>' + esc(e.ad) + (e.kapali ? '<span class="etiket">kapalı</span>' : "") + "</h1>";
+    $("#icerik").innerHTML = (e.son ? "<p><b>Son:</b> " + esc(e.son) + "</p>" : "") + (e.not ? '<p class="soft">' + esc(e.not) + "</p>" : "") +
+      '<p class="soft kucuk">' + e.hatimler.length + " hatim · " + al + "/" + top + " alındı · " + ok + " okundu</p>" +
+      '<div class="satir"><button class="ana" id="paylas">📤 Linki WhatsApp’ta paylaş</button><button id="kopla">🔗 Linki kopyala</button></div>' +
+      '<div class="satir"><button id="bos">📋 Boş cüzleri paylaş</button><button id="ara">🔎 İsim ara</button></div>' +
+      '<div id="ızg">' + izgara(e) + "</div>" +
+      '<div class="satir"><button id="hekle">➕ Bir hatim daha ekle</button><button id="ayar">⚙️ Ayarlar</button></div>';
+    $("#geri").onclick = listeGoster;
+    $("#paylas").onclick = function () { mesajKutu("Linki paylaş", linkMesaji(e)); };
+    $("#kopla").onclick = function () { kopyala(katilimLinki(e.id)); };
+    $("#bos").onclick = function () { mesajKutu("Boş cüzler", bosMesaji(e)); };
+    $("#ara").onclick = araKutu;
+    $("#hekle").onclick = function () { onay((e.hatimler.length + 1) + ". hatmi eklemek istiyor musunuz?", "Evet, ekle", function () { call("hatimEkle", { id: e.id }).then(function (j) { guncel(j, "✓ Hatim eklendi"); }).catch(hata); }); };
+    $("#ayar").onclick = ayarKutu;
+    izgaraTikla($("#ızg"), cuzKutu);
+  }
+  function cuzKutu(h, c) {
+    var e = acik, v = e.hatimler[h].c[c - 1], hAd = e.hatimler.length > 1 ? (h + 1) + ". hatim · " : "";
+    kutu("<h3>" + hAd + c + ". cüz</h3>" + (v ? "<p><b>" + esc(v.ad) + "</b>" + (v.ok ? " · okundu ✓" : " · okunmadı") + (v.tok ? ' <span class="soft kucuk">(kendisi aldı)</span>' : "") + "</p>" : '<p class="soft">Boş</p>') +
+      '<label for="kad">' + (v ? "Başkasına ver" : "Kime verilsin?") + '</label><input id="kad" list="isimler" maxlength="40" placeholder="İsim yazın" value="">' +
+      '<div class="dugmeler tek"><button class="ana" id="ver">Cüzü ver</button></div>' +
+      (v ? '<div class="dugmeler"><button id="okb">' + (v.ok ? "Okundu işaretini kaldır" : "Okundu ✓ işaretle") + '</button><button id="wa">💬 WhatsApp mesajı</button></div>' +
+           '<div class="dugmeler"><button class="tehlike" id="bosalt">Cüzü boşalt</button><button data-kapat>Kapat</button></div>'
+         : '<div class="dugmeler tek"><button data-kapat>Kapat</button></div>'),
+      function (k, kapat) {
+        var ver = function () {
+          var ad = $("#kad", k).value.trim(); if (!ad) { $("#kad", k).focus(); return bildir("İsim yazın"); }
+          kapat();
+          onay(hAd + c + ". cüzü " + ad + " adlı kişiye vermek istiyor musunuz?", "Evet, ver", function () {
+            call("ver", { id: e.id, h: h, c: c, ad: ad }).then(function (j) {
+              guncel(j, "✓ " + c + ". cüz verildi");
+              mesajKutu(ad + " – mesaj", kisiMesaji(acik, c), ad);
+            }).catch(hata);
+          });
+        };
+        $("#ver", k).onclick = ver; $("#kad", k).addEventListener("keydown", function (ev) { if (ev.key === "Enter") ver(); });
+        if (!v) return;
+        $("#okb", k).onclick = function () { kapat(); call("isaret", { id: e.id, h: h, c: c, ok: v.ok ? 0 : 1 }).then(function (j) { guncel(j, v.ok ? "İşaret kaldırıldı" : "✓ Okundu"); }).catch(hata); };
+        $("#wa", k).onclick = function () { kapat(); mesajKutu(v.ad + " – mesaj", kisiMesaji(e, c), v.ad); };
+        $("#bosalt", k).onclick = function () { kapat(); onay(c + ". cüzü boşaltmak istiyor musunuz? (" + v.ad + ")", "Evet, boşalt", function () {
+          call("ver", { id: e.id, h: h, c: c, ad: "" }).then(function (j) { guncel(j, "Cüz boşaltıldı"); }).catch(hata); }); };
+      });
+  }
+  function araKutu() {
+    var e = acik;
+    kutu('<h3>İsim ara</h3><input id="q" list="isimler" placeholder="İsim yazın"><div id="sonuc" style="margin-top:10px"></div><div class="dugmeler tek"><button data-kapat>Kapat</button></div>',
+      function (k) {
+        $("#q", k).oninput = function () {
+          var q = rk(this.value), r = [];
+          if (q) e.hatimler.forEach(function (h, hi) { h.c.forEach(function (v, i) { if (v && rk(v.ad).indexOf(q) >= 0) r.push((e.hatimler.length > 1 ? (hi + 1) + ". hatim " : "") + (i + 1) + ". cüz – " + esc(v.ad) + (v.ok ? " ✓" : "")); }); });
+          $("#sonuc", k).innerHTML = q ? (r.length ? r.join("<br>") : '<span class="soft">Bu hatimde kaydı yok.</span>') : "";
+        };
+      });
+  }
+  function ayarKutu() {
+    var e = acik;
+    kutu("<h3>Ayarlar</h3>" + ayarFormu(e) +
+      '<div class="dugmeler"><button data-kapat>Vazgeç</button><button class="ana" id="kay">Kaydet</button></div>' +
+      '<div class="dugmeler"><button id="kap">' + (e.kapali ? "Hatmi yeniden aç" : "Hatmi kapat") + '</button><button class="tehlike" id="sil">Hatmi sil</button></div>' +
+      (e.hatimler.length > 1 ? '<div class="dugmeler tek"><button id="hsil">Son hatmi kaldır (boşsa)</button></div>' : ""),
+      function (k, kapat) {
+        $("#kay", k).onclick = function () {
+          call("guncelle", { id: e.id, ad: $("#fad", k).value.trim(), son: $("#fson", k).value.trim(), not: $("#fnot", k).value.trim(), oto: $("#foto", k).checked })
+            .then(function (j) { kapat(); guncel(j, "✓ Kaydedildi"); }).catch(hata);
+        };
+        $("#kap", k).onclick = function () { kapat(); onay(e.kapali ? "Hatim yeniden açılsın mı?" : "Hatim kapatılsın mı? (Linkten artık cüz alınamaz)", e.kapali ? "Evet, aç" : "Evet, kapat", function () {
+          call("guncelle", { id: e.id, kapali: !e.kapali }).then(function (j) { guncel(j, "✓ Kaydedildi"); }).catch(hata); }); };
+        $("#sil", k).onclick = function () { kapat(); onay("“" + e.ad + "” hatmi bütün isimleriyle silinsin mi? Bu geri alınamaz.", "Evet, sil", function () {
+          call("sil", { id: e.id }).then(function () { bildir("Hatim silindi"); listeGoster(); }).catch(hata); }); };
+        if ($("#hsil", k)) $("#hsil", k).onclick = function () { kapat(); call("hatimSil", { id: e.id, h: e.hatimler.length - 1 }).then(function (j) { guncel(j, "Hatim kaldırıldı"); }).catch(hata); };
+      });
+  }
+
+  if (!apiUrl()) {
+    $("#icerik").innerHTML = '<div class="kart"><p><b>Kurulum gerekiyor.</b> Apps Script adresi girilmedi.</p><button class="ana" id="kur">Adresi gir</button></div>';
+    $("#kur").onclick = function () { location.reload(); };
+    return;
+  }
+  var hid = location.hash.slice(1);
+  if (/^[a-z0-9]{6,20}$/.test(hid)) detayAc(hid); else listeGoster();
+  setInterval(function () {
+    if (document.hidden || !acik || document.querySelector(".kutu-arka")) return;
+    call("yonet", { id: acik.id }).then(function (j) { if (acik && j.etkinlik.id === acik.id) { acik = j.etkinlik; detayCiz(); } }).catch(function () {});
+  }, 30000);
+}
+
+if (MOD === "katil") katilim(); else yonetim();
+})();
+</script>
+</body>
+</html>
