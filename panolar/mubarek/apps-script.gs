@@ -1,0 +1,152 @@
+/* Mübarek Gün Hatimleri – Apps Script arka ucu
+ * Yeni bir Apps Script projesine (script.google.com → Yeni proje) bu dosyanın tamamını yapıştırın,
+ * Dağıt → Yeni dağıtım → Web uygulaması → "Erişimi olan: Herkes" seçip dağıtın.
+ * Veriler bu projenin kendi depolamasında (sizin Google hesabınızda) durur.
+ * Yönetim şifresi: yönetim sayfasında ilk girdiğiniz şifre kaydedilir.
+ */
+
+var CUZ = 30, AD_MAX = 40;
+var P = PropertiesService.getScriptProperties();
+
+function doGet() { return out({ ok: true, ad: "Mübarek Gün Hatimleri" }); }
+
+function doPost(e) {
+  var q;
+  try { q = JSON.parse(e.postData.contents); } catch (x) { return out({ error: "İstek okunamadı" }); }
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(15000); } catch (x) { return out({ error: "Sunucu meşgul, tekrar deneyin" }); }
+  try { return out(isle(q || {})); }
+  catch (x) { return out({ error: String(x && x.message || x) }); }
+  finally { lock.releaseLock(); }
+}
+
+function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+function isle(q) {
+  var op = q.op;
+  /* ---- Herkese açık işlemler (link sahibi katılımcılar) ---- */
+  if (op === "goster") { var e = oku(q.id); return { etkinlik: acik(e) }; }
+  if (op === "al") {
+    var e = oku(q.id), ad = temizAd(q.ad);
+    if (e.kapali) throw new Error("Bu hatim kapatılmış");
+    if (!ad) throw new Error("Adınızı yazın");
+    var y = yer(e, q.h, q.c);
+    if (y.v) return { dolu: true, etkinlik: acik(e) };
+    var tok = rid(10);
+    e.hatimler[q.h].c[q.c - 1] = { ad: ad, t: Date.now(), ok: 0, tok: tok };
+    otoHatim(e); yaz(e);
+    return { tok: tok, etkinlik: acik(e) };
+  }
+  if (op === "okudum" || op === "birak") {
+    var e = oku(q.id), y = yer(e, q.h, q.c);
+    if (!y.v || !q.tok || y.v.tok !== q.tok) throw new Error("Bu cüz bu cihazdan alınmamış");
+    if (op === "okudum") y.v.ok = q.ok === 0 ? 0 : 1;
+    else { if (y.v.ok) throw new Error("Okundu işaretli cüz bırakılamaz"); e.hatimler[q.h].c[q.c - 1] = null; }
+    yaz(e);
+    return { etkinlik: acik(e) };
+  }
+
+  /* ---- Yönetim işlemleri (şifreli) ---- */
+  sifreKontrol(q.s);
+  if (op === "giris") return { ok: true };
+  if (op === "liste") {
+    var ids = liste(), l = [];
+    ids.forEach(function (id) { try { var e = oku(id); l.push(ozet(e)); } catch (x) {} });
+    return { liste: l };
+  }
+  if (op === "olustur") {
+    var e = { id: rid(10), ad: temizAd(q.ad, 80) || "Hatim", not: String(q.not || "").slice(0, 400), son: String(q.son || "").slice(0, 40),
+              olus: Date.now(), oto: q.oto !== false, kapali: false, hatimler: [{ c: bos() }] };
+    var ids = liste(); ids.unshift(e.id); P.setProperty("liste", JSON.stringify(ids));
+    yaz(e); return { etkinlik: e };
+  }
+  var e = oku(q.id);
+  if (op === "yonet") return { etkinlik: e };
+  if (op === "guncelle") {
+    if (q.ad != null) e.ad = temizAd(q.ad, 80) || e.ad;
+    if (q.not != null) e.not = String(q.not).slice(0, 400);
+    if (q.son != null) e.son = String(q.son).slice(0, 40);
+    if (q.oto != null) e.oto = !!q.oto;
+    if (q.kapali != null) e.kapali = !!q.kapali;
+    yaz(e); return { etkinlik: e };
+  }
+  if (op === "ver") {
+    var y = yer(e, q.h, q.c), ad = temizAd(q.ad);
+    if (!ad) e.hatimler[q.h].c[q.c - 1] = null;
+    else e.hatimler[q.h].c[q.c - 1] = { ad: ad, t: Date.now(), ok: y.v && y.v.ad === ad ? y.v.ok : 0, tok: y.v && y.v.ad === ad ? y.v.tok : "" };
+    otoHatim(e); yaz(e); return { etkinlik: e };
+  }
+  if (op === "isaret") {
+    var y = yer(e, q.h, q.c); if (!y.v) throw new Error("Cüz boş");
+    y.v.ok = q.ok ? 1 : 0; yaz(e); return { etkinlik: e };
+  }
+  if (op === "hatimEkle") { e.hatimler.push({ c: bos() }); yaz(e); return { etkinlik: e }; }
+  if (op === "hatimSil") {
+    var h = e.hatimler[q.h]; if (!h || e.hatimler.length < 2) throw new Error("Bu hatim silinemez");
+    if (h.c.some(function (v) { return v; })) throw new Error("İçinde isim olan hatim silinemez");
+    e.hatimler.splice(q.h, 1); yaz(e); return { etkinlik: e };
+  }
+  if (op === "sil") {
+    sil(e);
+    P.setProperty("liste", JSON.stringify(liste().filter(function (x) { return x !== e.id; })));
+    return { ok: true };
+  }
+  throw new Error("Bilinmeyen işlem: " + op);
+}
+
+/* ---- yardımcılar ---- */
+function liste() { try { return JSON.parse(P.getProperty("liste") || "[]"); } catch (x) { return []; } }
+function oku(id) {
+  if (!id || !/^[a-z0-9]{6,20}$/.test(id)) throw new Error("Hatim bulunamadı");
+  var s = P.getProperty("e_" + id); if (!s) throw new Error("Hatim bulunamadı");
+  var e = JSON.parse(s), n = e.n || 1; e.hatimler = [];
+  for (var i = 0; i < n; i++) { var h = P.getProperty("e_" + id + "_" + i); e.hatimler.push(h ? JSON.parse(h) : { c: bos() }); }
+  delete e.n; return e;
+}
+/* Her hatim ayrı kayıtta tutulur (bir kayıt en çok ~9 KB olabildiği için) */
+function yaz(e) {
+  e.rev = (e.rev || 0) + 1;
+  var m = {}, props = {};
+  Object.keys(e).forEach(function (k) { if (k !== "hatimler") m[k] = e[k]; });
+  var eski = 0; try { eski = JSON.parse(P.getProperty("e_" + e.id) || "{}").n || 0; } catch (x) {}
+  m.n = e.hatimler.length;
+  props["e_" + e.id] = JSON.stringify(m);
+  e.hatimler.forEach(function (h, i) { props["e_" + e.id + "_" + i] = JSON.stringify(h); });
+  P.setProperties(props);
+  for (var i = m.n; i < eski; i++) P.deleteProperty("e_" + e.id + "_" + i);
+}
+function sil(e) {
+  for (var i = 0; i < e.hatimler.length; i++) P.deleteProperty("e_" + e.id + "_" + i);
+  P.deleteProperty("e_" + e.id);
+}
+function yer(e, h, c) {
+  h = Number(h); c = Number(c);
+  if (!e.hatimler[h] || !(c >= 1 && c <= CUZ)) throw new Error("Geçersiz cüz");
+  return { v: e.hatimler[h].c[c - 1] };
+}
+function bos() { var a = []; for (var i = 0; i < CUZ; i++) a.push(null); return a; }
+function otoHatim(e) {
+  if (e.oto === false) return;
+  var hepsiDolu = e.hatimler.every(function (h) { return h.c.every(function (v) { return v; }); });
+  if (hepsiDolu) e.hatimler.push({ c: bos() });
+}
+function acik(e) {
+  return { id: e.id, ad: e.ad, not: e.not, son: e.son, kapali: e.kapali, rev: e.rev,
+    hatimler: e.hatimler.map(function (h) { return { c: h.c.map(function (v) { return v ? { ad: v.ad, ok: v.ok } : null; }) }; }) };
+}
+function ozet(e) {
+  var al = 0, ok = 0, top = 0;
+  e.hatimler.forEach(function (h) { h.c.forEach(function (v) { top++; if (v) { al++; if (v.ok) ok++; } }); });
+  return { id: e.id, ad: e.ad, son: e.son, olus: e.olus, kapali: e.kapali, hatim: e.hatimler.length, alinan: al, okunan: ok, toplam: top };
+}
+function temizAd(s, n) { return String(s == null ? "" : s).replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, n || AD_MAX); }
+function rid(n) { var c = "abcdefghijkmnpqrstuvwxyz23456789", s = ""; for (var i = 0; i < n; i++) s += c.charAt(Math.floor(Math.random() * c.length)); return s; }
+function ozetle(s) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, "mh:" + s, Utilities.Charset.UTF_8)); }
+function sifreKontrol(s) {
+  s = String(s || "");
+  var kayitli = P.getProperty("sifre");
+  if (!kayitli) { if (s.length < 4) throw new Error("auth"); P.setProperty("sifre", ozetle(s)); return; }
+  if (ozetle(s) !== kayitli) throw new Error("auth");
+}
+/* Şifreyi unutursanız: bu fonksiyonu editörde bir kez çalıştırın, yönetim sayfasında girdiğiniz ilk şifre yeni şifre olur. */
+function sifreyiSifirla() { P.deleteProperty("sifre"); }
