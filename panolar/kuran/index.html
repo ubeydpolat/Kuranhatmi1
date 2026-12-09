@@ -225,6 +225,7 @@ td.hl { background: #fff1b8 !important; box-shadow: inset 0 0 0 2px var(--accent
 .give-grid button small { color: var(--muted); font-weight: 400; font-size: 0.85rem; }
 .give-grid button.picked { background: var(--accent); color: var(--accent-fg); }
 .give-grid button.picked small { color: var(--accent-fg); }
+.out-close { float: right; margin: 0 0 6px 8px; min-height: 40px; padding: 6px 14px; font-weight: 600; }
 .give-confirm[hidden] { display: none; }
 .give-confirm { border-left: 3px solid var(--accent); padding: 4px 0 4px 10px; display: grid; gap: 6px; margin-bottom: 4px; }
 .give-confirm p { margin: 0; font-weight: 600; }
@@ -294,6 +295,7 @@ a.call.wa { background: #1f8f4e; color: #fff; }
     </div>
     <div class="sug" id="sug" aria-live="polite"></div>
     <div class="cmd-out" id="cmdOut" hidden>
+      <button type="button" class="out-close" id="cmdClose" aria-label="Sonucu kapat">✕ Kapat</button>
       <p class="cmd-answer" id="cmdAnswer"></p>
       <ul class="cmd-changes" id="cmdQueries"></ul>
       <ul class="cmd-changes" id="cmdChanges"></ul>
@@ -1944,6 +1946,14 @@ micBtn.addEventListener("click", () => {
   });
 });
 $("cmdApply").addEventListener("click", applyProposal);
+// Sonuç / "kaydedildi" alanını kapatır (bekleyen öneri varsa uygulanmaz)
+function closeOut() {
+  proposed = null; $("cmdConfirm").hidden = true;
+  cmdAnswer.textContent = ""; cmdChanges.textContent = ""; cmdQueries.textContent = ""; $("cmdExtra").textContent = "";
+  cmdOut.hidden = true; if (hl.size) { hl = new Set(); render(); }
+  try { $("cmd").scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {}
+}
+$("cmdClose").addEventListener("click", closeOut);
 $("cmdCancel").addEventListener("click", () => { proposed = null; $("cmdConfirm").hidden = true; cmdChanges.textContent = ""; cmdAnswer.textContent = "Değişiklik yapılmadı."; });
 
 // ---------- Cüz hesabı (Claude kullanmaz) ----------
@@ -3087,7 +3097,8 @@ function showGive(n, cz) {
       const row = el("div", "cmd-row");
       const ub = el("button", "", "↶ Geri al"); ub.type = "button";
       ub.onclick = () => { mo.disconnect(); const e = undoLast(); showGive(name, cz); if (e) cmdAnswer.textContent = "Geri alındı: " + e.m + ". İsterseniz başka bir cüz seçin."; };
-      row.append(ub);
+      const ok2 = el("button", "primary", "✓ Tamam, kapat"); ok2.type = "button"; ok2.onclick = () => { mo.disconnect(); closeOut(); };
+      row.append(ok2, ub);
       conf.replaceChildren(el("p", "", done), st, gw.box, row); conf.hidden = false;
       conf.scrollIntoView({ block: "nearest", behavior: "smooth" });
   };

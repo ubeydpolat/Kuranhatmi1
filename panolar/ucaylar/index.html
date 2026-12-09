@@ -119,7 +119,8 @@ a.call{display:inline-flex;align-items:center;justify-content:center;min-height:
   <p class="soft cmdhint">Kayıt değişiklikleri (cüz verme, silme…) siz onaylamadan uygulanmaz. İsim, cüz numarası, sure adı ve hazır komutlar limitinizden düşmez (“yardım” yazın).</p>
   <div id="sug" aria-live="polite"></div>
   <p class="soft cmdhint" id="note"></p>
-  <div id="log" aria-live="polite"></div>
+  <div class="logbar" id="logBar" hidden><button type="button" id="logClose" aria-label="Sonucu kapat">✕ Kapat</button></div>
+ <div id="log" aria-live="polite"></div>
   <span hidden><button id="opener"></button><button id="voice"></button><button id="undo2"></button><button id="close"></button></span>
  </section>
  <nav class="row" aria-label="Menüler">
@@ -2192,5 +2193,12 @@ $("cmdp").addEventListener("input",e=>{const t=e.target;if(t.tagName=="TEXTAREA"
 HW.rehber.ready(()=>fillNames());
 $("pNew").parentElement.after(HW.rehber.bulk(()=>people(),n=>!!TEL[n],async obj=>{const nt={...TEL};for(const[k,v]of Object.entries(obj))if(!nt[k])nt[k]=v;if(tdoc){try{await tdoc.set({liste:nt})}catch(e){return false}}TEL=nt;render();return true}));
 ["cmd","hist","notes","people","bulk"].forEach(k=>HW.register($(PN[k]),{close:()=>toggle(k,false),state:()=>()=>toggle(k,true)}));
+</script>
+<style>.logbar{display:flex;justify-content:flex-end;margin-bottom:-4px}.logbar[hidden]{display:none}.logbar button{min-height:40px;padding:6px 14px;font-weight:600}</style>
+<script>
+/* Sonuç alanı doluyken "✕ Kapat" görünür; dokununca sonuçlar temizlenir */
+(()=>{const L=document.getElementById("log"),B=document.getElementById("logBar");if(!L||!B)return;
+ const up=()=>{B.hidden=!L.childElementCount};new MutationObserver(up).observe(L,{childList:true});up();
+ document.getElementById("logClose").onclick=()=>{L.replaceChildren();const s=document.getElementById("sug");if(s)s.replaceChildren();up()}})();
 </script>
 </body></html>
