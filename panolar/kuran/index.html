@@ -1501,6 +1501,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && (editing |
 
 // Kaydetme: değişiklikleri birkaç saniye toplayıp tek seferde yayınlar
 function scheduleSave() {
+  try { telSync(); } catch (e) {}
   if (window.hatimPanolari && window.hatimPanolari.fresh) window.hatimPanolari.fresh.then(f => { if (!f.adopted) editedEarly = true; }, () => { editedEarly = true; });
   if (readOnly) { setStatus("Yalnızca görüntüleme: değişiklik bu ekranda kalır, kaydedilmez.", "err"); return; }
   setStatus("Kaydedilecek…");
@@ -2166,7 +2167,7 @@ function fmtDay(t) { return new Date(t).toLocaleDateString("tr-TR", { timeZone: 
 let dataReady = [], editedEarly = false;   // liste gelince yapılacaklar; güncel hâl gelmeden değişiklik yapıldı mı
 const clrUpd = () => { if (statusEl.textContent === "Güncelleniyor…") setStatus(""); };
 function whenData(f) { if (data) f(); else dataReady.push(f); }
-function setData(j) { data = j; if (!data.gecmis) data.gecmis = []; if (!data.yedekler) data.yedekler = []; }
+function setData(j) { data = j; if (!data.gecmis) data.gecmis = []; if (!data.yedekler) data.yedekler = []; try { telSync(); } catch (e) {} }
 fetch("data/hatim.json", { cache: "no-store" })
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
   .then(j => {
@@ -2377,7 +2378,24 @@ function telgUygula() {
   T.done(L.map(x => x.t)); if (c) { scheduleSave(); render(); }
 }
 whenData(() => setTimeout(telgUygula, 1500));
-function telSave(n, v) { if (!data.telefonlar) data.telefonlar = {}; if (v) data.telefonlar[n] = v; else delete data.telefonlar[n]; scheduleSave(); }
+// Sonuna numara eklenmiş isimler (Ahmet 1, Ahmet 2…) aynı kişidir: telefonları ortak, aramada tek isim altında görünür
+const baseName = n => String(n ?? "").replace(/\s+\d{1,2}$/, "").trim() || String(n ?? "").trim();
+const isNumbered = n => baseName(n) !== String(n ?? "").trim();
+function sameGroup(n) { const b = baseName(n); return allPeople().filter(x => baseName(x) === b); }
+// Bir ismin (ya da numarasız ortak isminin) bütün yerleri, her biri kendi yazılı ismiyle
+function placesGroup(n) { const g = sameGroup(n), m = g.length > 1 || isNumbered(n) || !g.includes(n) ? g : [n]; return m.flatMap(x => placesOf(x).map(p => ({ ...p, n: x }))); }
+function telSync() {
+  if (!data) return; const t = data.telefonlar || (data.telefonlar = {}), gs = new Map();
+  allPeople().forEach(n => { if (!isNumbered(n)) return; const b = baseName(n); if (!gs.has(b)) gs.set(b, new Set([b])); gs.get(b).add(n); });
+  allPeople().forEach(n => { if (gs.has(n)) gs.get(n).add(n); });
+  for (const set of gs.values()) { const a = [...set], v = a.map(x => t[x]).find(Boolean); if (v) a.forEach(x => { if (!t[x]) t[x] = v; }); }
+}
+function telSave(n, v) {
+  if (!data.telefonlar) data.telefonlar = {};
+  const g = isNumbered(n) || sameGroup(n).some(isNumbered) ? [...new Set([baseName(n), ...sameGroup(n), n])] : [n];
+  g.forEach(x => { if (v) data.telefonlar[x] = v; else delete data.telefonlar[x]; });
+  scheduleSave();
+}
 /* Rehberden dönüş: uygulama sayfayı yeniden yükleyip ana sayfaya atarsa kişi kartı telefon kutusu açık hâlde geri gelir */
 let telEditOnce = null;
 function rbMark(p, n) { try { localStorage.setItem("hw-rehber-donus", JSON.stringify({ p, n, t: Date.now() })); } catch (e) {} }
@@ -2634,6 +2652,10 @@ function cardFill(n, body) {
     row.append(el("span", "kktx", placeText(p)), g, e, d); yer.append(row);
   });
   if (ps.length > 1 && !readOnly) yer.append(numberBox(n, ps, cardNumOpen === n));
+  { const sib = sameGroup(n).filter(x => x !== n); if (sib.length) { const sw = el("div"); sw.style.cssText = "margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center";
+    sw.append(el("small", "muted", "Aynı kişinin öteki yerleri:"));
+    sib.forEach(x => placesOf(x).forEach(p => { const b = el("button", "small", `${x} · ${colName(p.c)}, ${p.r + 1}. cüz`); b.type = "button"; b.onclick = () => openCard(x, { c: p.c, r: p.r }); sw.append(b); }));
+    yer.append(sw); } }
   cardNumOpen = null;
   if (ps.length > 1) { const all = el("button", "small", "👁 Hepsini listede göster"); all.type = "button"; all.onclick = () => { closeEditor(); showCells(ps.map(p => [p.c, p.r])); cardBack(n); }; yer.append(all); }
   const tel = el("div", "kk"); tel.append(el("b", "", "📞 Telefon"), telBlock(n));
@@ -2867,7 +2889,7 @@ $("cmdInput").addEventListener("input", sugView);
 $("cmdInput").addEventListener("click", sugView);
 
 // ---- Yerel komutlar (Claude kullanmaz) ----
-function findNames(t) { let rest = trLow(t); const f = []; for (const n of allPeople().sort((a, b) => b.length - a.length)) { const k = trLow(n), i = rest.indexOf(k); if (k && i >= 0) { f.push({ n, i }); rest = rest.slice(0, i) + " ".repeat(k.length) + rest.slice(i + k.length); } } return f.sort((a, b) => a.i - b.i).map(x => x.n); }
+function findNames(t) { let rest = trLow(t); const f = []; const ap = allPeople(); for (const n of [...new Set(ap.concat(ap.filter(isNumbered).map(baseName)))].sort((a, b) => b.length - a.length)) { const k = trLow(n), i = rest.indexOf(k); if (k && i >= 0) { f.push({ n, i }); rest = rest.slice(0, i) + " ".repeat(k.length) + rest.slice(i + k.length); } } return f.sort((a, b) => a.i - b.i).map(x => x.n); }
 const FILL = /(?<=^|\s)(listesinde|listede|için|olarak|kişisini|kişisi|kişiyi|okuyan|okuyacak|yerine|yerini|yere|lütfen|ismini|adını)(?=\s|$)/g;
 const VERB = /(?<=^|\s)(yaz|yazın|koy|getir|gelsin|olsun|ekle|ver|yap|kaydet|değiştir|ata)(?=\s|$)/g;
 function cleanName(x) {
@@ -2876,23 +2898,24 @@ function cleanName(x) {
   return allPeople().find(n => trLow(n) === x) || titleCase(x);
 }
 const HATIM_RE = /(\d+)\s*\.?\s*hatim\S*/, CUZ_RE = /(\d+)\s*\.?\s*cüz\S*/;
-function personAnswer(n) { return placesOf(n).map(p => placeShort(n, p)).join("\n") || n + ": listede kaydı yok."; }
+function personAnswer(n) { const ps = placesGroup(n); return ps.map(p => placeShort(p.n, p)).join("\n") || n + ": listede kaydı yok."; }
 function showPerson(n) {
   cmdOut.hidden = false; cmdAnswer.className = "cmd-answer";
   cmdChanges.textContent = ""; cmdQueries.textContent = ""; proposed = null; $("cmdConfirm").hidden = true;
-  const ps = placesOf(n);
-  cmdAnswer.textContent = ps.length ? "👤 " + n : n + ": listede kaydı yok.";
+  const ps = placesGroup(n), grp = [...new Set(ps.map(p => p.n))];
+  if (grp.length > 1 || isNumbered(n)) n = baseName(n);
+  cmdAnswer.textContent = ps.length ? "👤 " + n + (grp.length > 1 ? ` (${grp.length} isimle, ${ps.length} yer)` : "") : n + ": listede kaydı yok.";
   if (ps.length) cmdAnswer.classList.add("who");
   // Her kayıt tıklanabilir: dokununca tablo o hücreye kayar ve hücre işaretlenir
   const list = el("div", "rec-list");
   ps.forEach(p => {
     const b = el("button", "rec-go"); b.type = "button";
-    b.append(el("span", "", placeShort(n, p)), el("small", "", "Düzenle ›"));
-    b.setAttribute("aria-label", placeShort(n, p) + ": düzenle");
+    b.append(el("span", "", placeShort(p.n, p)), el("small", "", "Düzenle ›"));
+    b.setAttribute("aria-label", placeShort(p.n, p) + ": düzenle");
     b.onclick = () => { list.querySelectorAll(".rec-go").forEach(x => x.classList.toggle("on", x === b)); hl = new Set([p.c + "/" + p.r]); render(); openEditor(p.c, p.r); };
     list.append(b);
   });
-  const card = el("button", "small", "👤 Kişi kartı (telefon, WhatsApp)"); card.type = "button"; card.onclick = () => openCard(n);
+  const card = el("button", "small", "👤 Kişi kartı (telefon, WhatsApp)"); card.type = "button"; card.onclick = () => openCard(grp.includes(n) || !grp.length ? n : grp[0]);
   $("cmdExtra").replaceChildren(...(ps.length ? [list] : []), card);
   hl = new Set(ps.map(p => p.c + "/" + p.r)); render();
 }
@@ -2981,10 +3004,11 @@ function localCmd(t) {
   // Tarih geçen sorular (yarın, haftaya, 5 aralık, cuma…) bugünün cüzüyle cevaplanmasın; tarih hesabı Claude'a gider
   const DATEQ = /(?<=^|\s)(yarın\S*|dün\S*|öbür\S*|haftaya|gelecek|önümüzdeki|geçen|sonraki|ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık|pazartesi|salı|çarşamba|perşembe|cuma\S*|cumartesi|pazar|ramazan\S*|bayram\S*|tarih\S*|\d{1,2}[./]\d{1,2})(?=\s|$)/;
   if (ns.length && /nere|hangi|kaç|ne okuy/.test(lt) && !cz && !DATEQ.test(lt)) return { act: "show", n: ns[0] };
+  { const ex = allPeople().find(n => trLow(n) === lt.replace(/[’']\S*$/, "")); if (ex && isNumbered(ex)) return { act: "show", n: ex }; }
   // yalnızca isim
   if (!/\d/.test(lt)) {
     const w = lt.replace(/[’'].*$/, "").split(/\s+/).filter(Boolean); if (!w.length || w.length > 4) return null;
-    const all = allPeople(), ex = all.find(n => trLow(n) === lt.replace(/[’'].*$/, ""));
+    const all = [...new Set(allPeople().map(n => sameGroup(n).length > 1 || isNumbered(n) ? baseName(n) : n))], ex = all.find(n => trLow(n) === lt.replace(/[’'].*$/, ""));
     if (ex) return { act: "show", n: ex };
     const ms = all.filter(n => { const p = trLow(n).split(/\s+/); return w.every(x => p.some(y => y.startsWith(x))); });
     // Tam kelime eşleşenler (ör. "Ali" → "Ali Osman") önce, sonra adı o harflerle başlayanlar (ör. "Alican")

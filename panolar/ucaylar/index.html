@@ -1218,7 +1218,7 @@ const SNN=SN.map(norm);
 const juzOf=r=>r.tur=="sure"?J.filter(j=>status(j,[r]).hit.length).map(j=>j.n):[r.cuz];
 function lookup(t,exact){
  const q=norm(t);if(!q)return null;const parts=[];
- const names=[...new Set(recs.map(r=>r.kisi).filter(Boolean))].filter(n=>exact?n==t:q.length>=2&&norm(n).includes(q));
+ const names=[...new Set(recs.map(r=>r.kisi).filter(Boolean))].filter(n=>exact?(n==t||baseU(n)==baseU(t)):q.length>=2&&norm(n).includes(q));
  if(names.length){const rs=recs.filter(r=>names.includes(r.kisi));parts.push({baslik:names.join(", "),rs,juz:rs.flatMap(juzOf)})}
  if(exact)return parts.length?{baslik:parts[0].baslik+" kayıtları",rs:parts[0].rs,juz:new Set(parts[0].juz)}:null;
  const m=q.match(/^(?:cuz )?(\d{1,2})(?: cuzu?)?$/);
@@ -1697,7 +1697,12 @@ let telgOk=false;
 async function telgUygula(){const T=window.hatimPanolari&&hatimPanolari.telg;if(telgOk||!T||!tdoc||!Object.keys(TEL).length)return;telgOk=true;const L=T.pending();if(!L.length)return;
  const nt={...TEL};let c=0;for(const x of L){const k=telAd(x.n),v=telClean(x.v);if(v&&nt[k]!==v){nt[k]=v;c++}}
  if(c){try{await tdoc.set({liste:nt});TEL=nt}catch(e){telgOk=false;return}}T.done(L.map(x=>x.t));if(c)render()}
-async function telSave(n,v){const nt={...TEL};if(v)nt[n]=v;else delete nt[n];if(tdoc){try{await tdoc.set({liste:nt})}catch(e){warn("Telefon kaydedilemedi. Yeniden deneyin.");return false}}TEL=nt;return true}
+/* Sonuna numara eklenmiş isimler (Ahmet 1, Ahmet 2…) aynı kişidir: telefonları ortak, aramada tek isim altında görünür */
+const baseU=n=>String(n??"").replace(/\s+\d{1,2}$/,"").trim()||String(n??"").trim();
+const groupU=n=>{const b=baseU(n),g=people().filter(x=>baseU(x)==b);return g.some(x=>x!=b)||n!=b?[...new Set([b,...g,n])]:[n]};
+function telFill(T){const t={...T},gs=new Map();people().forEach(n=>{const b=baseU(n);if(b==n)return;if(!gs.has(b))gs.set(b,new Set([b]));gs.get(b).add(n)});
+ for(const set of gs.values()){const a=[...set],v=a.map(x=>t[x]).find(Boolean);if(v)a.forEach(x=>{if(!t[x])t[x]=v})}return t}
+async function telSave(n,v){const nt={...TEL};groupU(n).forEach(x=>{if(v)nt[x]=v;else delete nt[x]});if(tdoc){try{await tdoc.set({liste:nt})}catch(e){warn("Telefon kaydedilemedi. Yeniden deneyin.");return false}}TEL=nt;return true}
 /* Genel mesaj yapısı (bu panoya özel): {isim}, {yerler}, {tarih} */
 const MSG0="Selamün aleyküm. Üç Aylar hatminde size verilen yer: {yerler}.";let MSGT="",mdoc=null;
 try{MSGT=localStorage.getItem("ucaylar-mesaj")||""}catch(e){}
@@ -1766,6 +1771,7 @@ function openCard(n){cardName=n;cardBackHide();const c=$("pcard");
   if(rs.length>1)row.append(btn("✎ Yalnız bu kayıt",()=>{const nx=row.nextElementSibling;if(nx&&nx.classList.contains("nmpv")){nx.remove();return}row.after(oneRecBox(n,r,rs))}));
   list.append(row)});
  if(rs.length>1)list.append(numRecBox(n,rs,cardNumOpen==n));cardNumOpen=null;
+ {const sib=groupU(n).filter(x=>x!=n&&recsOf(x).length);if(sib.length){const sw=el("div",null,"row");sw.style.flexWrap="wrap";sw.append(el("small","Aynı kişinin öteki kayıtları:","soft"));sib.forEach(x=>recsOf(x).forEach(r=>sw.append(btn(`${x} · ${recLine(r)}`,()=>openCard(x)))));list.append(sw)}}
  const act=el("div",null,"row");
  if(rs.length)act.append(btn("Panoda göster",()=>{closeCard();focus={q:n,exact:true};render();$("found").scrollIntoView({behavior:"smooth",block:"nearest"});cardBack(n,()=>openCard(n))},"main"));
  act.append(btn("Kişiler listesinde aç",()=>{closeCard();toggle("people",true);$("pSearch").value=n;peopleView()}));
@@ -2100,7 +2106,7 @@ async function zipLoad(pk){
  busy=false;render()}
 /* Veritabanı bağlantıları */
 function initExtra(db){
- tdoc=db.doc("rehber/telefonlar");tdoc.onSnapshot(s=>{const d=s.exists?s.data():null;TEL=d&&d.liste&&typeof d.liste=="object"?Object.fromEntries(Object.entries(d.liste).map(([k,v])=>[String(k),telClean(v)]).filter(([k,v])=>k&&v)):{};if(cardName&&!$("pcard").querySelector("input,.hwmsg.dirty,.hwtpl"))openCard(cardName);telgUygula()},()=>{});
+ tdoc=db.doc("rehber/telefonlar");tdoc.onSnapshot(s=>{const d=s.exists?s.data():null;TEL=d&&d.liste&&typeof d.liste=="object"?Object.fromEntries(Object.entries(d.liste).map(([k,v])=>[String(k),telClean(v)]).filter(([k,v])=>k&&v)):{};try{TEL=telFill(TEL)}catch(e){}if(cardName&&!$("pcard").querySelector("input,.hwmsg.dirty,.hwtpl"))openCard(cardName);telgUygula()},()=>{});
  db.doc("rehber/digerIsimler").onSnapshot(s=>{const d=s.exists?s.data():null;OTHER=d&&Array.isArray(d.liste)?[...new Set(d.liste.map(x=>String(x??"").trim().slice(0,60)).filter(Boolean))].slice(0,3000):[];fillNames()},()=>{});
  tcol=db.collection("silinenler");tcol.onSnapshot(s=>{trash=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,tur:x.tur=="kural"?"kural":"kisayol",neden:String(x.neden||"silme"),veri:x.veri||{},t:String(x.t||"")}}).filter(x=>x.tur=="kural"?typeof x.veri.metin=="string":typeof x.veri.soz=="string"&&typeof x.veri.islem=="string").sort((a,b)=>b.t.localeCompare(a.t));trashView()},()=>{});
  mcol=db.collection("komutlar");mcol.onSnapshot(s=>{myc=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,soz:String(x.soz||""),islem:String(x.islem||""),t:String(x.t||"")}}).filter(k=>k.soz&&k.islem).sort((a,b)=>a.t.localeCompare(b.t));mycView()},()=>{});
@@ -2159,7 +2165,7 @@ render();
  hcol.orderBy("t","desc").limit(100).onSnapshot(s=>{hist=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,t:String(x.t||""),baslik:String(x.baslik||"İşlem"),geri:!!x.geri,ekle:(Array.isArray(x.ekle)?x.ekle:[]).map(clean).filter(Boolean),sil:(Array.isArray(x.sil)?x.sil:[]).map(clean).filter(Boolean)}});$("undo").disabled=busy||!hist.length||!!hist[0].geri;if($("undo2"))$("undo2").disabled=$("undo").disabled;histView()},()=>warn("Geçmiş okunamadı. Sayfayı yeniden açın."));
  ncol.onSnapshot(s=>{notes=s.docs.map(d=>({id:d.id,...d.data()})).filter(n=>typeof n.metin=="string").sort((a,b)=>String(b.u||b.t).localeCompare(String(a.u||a.t)));notesView()},()=>warn("Notlar okunamadı. Sayfayı yeniden açın."));
  const timer=setTimeout(()=>warn("Kayıtlar yüklenemedi. Sayfayı yeniden açın."),10000);
- col.onSnapshot(s=>{clearTimeout(timer);recs=s.docs.map(d=>{const r=clean(d.data());return r&&{...r,id:d.id}}).filter(Boolean);ready=true;warn("");render()},
+ col.onSnapshot(s=>{clearTimeout(timer);recs=s.docs.map(d=>{const r=clean(d.data());return r&&{...r,id:d.id}}).filter(Boolean);ready=true;try{TEL=telFill(TEL)}catch(e){}warn("");render()},
   ()=>{clearTimeout(timer);warn("Kayıtlar okunamadı. Sayfayı yeniden açın.")});
 })();
 </script>
