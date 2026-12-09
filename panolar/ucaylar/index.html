@@ -93,7 +93,7 @@ details{border-top:1px solid var(--line);padding-top:8px}summary{cursor:pointer;
 .sg{text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:1px}.sg small{color:var(--soft);font-size:.85rem}
 .sgrow{display:flex;gap:6px;align-items:stretch}.sgrow>.sg{flex:1;min-width:0}.sgrow>.sgcard{flex:none;white-space:nowrap;font-weight:600}
 #pcard h2 .nmb{background:none;border:0;padding:0;margin:0;font:inherit;color:var(--accent);text-align:left;cursor:pointer;min-height:0;width:auto}
-.nmed{display:flex;flex-direction:column;gap:8px;padding:10px;margin:6px 0 10px;border:1px solid var(--accent);border-radius:10px}
+.nmed,.nmpv{display:flex;flex-direction:column;gap:8px;padding:10px;margin:6px 0 10px;border:1px solid var(--accent);border-radius:10px}
 /* Kişi kartında ismin kendi satırı (Cevşen panosundaki gibi) */
 #pcard .nm{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:6px 0 10px;padding:4px;border:1px solid var(--accent);border-radius:8px;background:var(--card);overflow-wrap:anywhere}
 #pcard .nm .nmb{flex:1 1 160px;min-height:44px;margin:0;padding:6px 8px;background:none;border:0;text-align:left;font-weight:700;font-size:1.15rem;color:var(--accent);cursor:pointer}
@@ -1761,12 +1761,42 @@ function openCard(n){cardName=n;cardBackHide();const c=$("pcard");
  const rs=recsOf(n),list=el("div",null,"list");
  if(rs.length){const nj=btn("Panoda göster ›",()=>{closeCard();focus={q:n,exact:true};render();$("found").scrollIntoView({behavior:"smooth",block:"nearest"});cardBack(n,()=>openCard(n))},"nmj");nj.setAttribute("aria-label",n+": panoda göster");nm.append(nj)}
  if(!rs.length)list.append(el("p","Bu kişiye henüz yer verilmedi.","soft"));
- rs.forEach(r=>{const row=el("div",null,"rec");row.append(el("span",recLine(r)));row.append(btn("Cüzü aç",()=>{closeCard();sel=juzOf(r)[0];render();cardBack(n,()=>openCard(n))}));list.append(row)});
+ rs.forEach(r=>{const row=el("div",null,"rec");row.append(el("span",recLine(r)));row.append(btn("Cüzü aç",()=>{closeCard();sel=juzOf(r)[0];render();cardBack(n,()=>openCard(n))}));
+  /* Yalnız bu kayıttaki ismi değiştir (ör. “Ahmet 1”); kişinin öteki kayıtları aynı kalır */
+  if(rs.length>1)row.append(btn("✎ Yalnız bu kayıt",()=>{const nx=row.nextElementSibling;if(nx&&nx.classList.contains("nmpv")){nx.remove();return}row.after(oneRecBox(n,r,rs))}));
+  list.append(row)});
+ if(rs.length>1)list.append(numRecBox(n,rs,cardNumOpen==n));cardNumOpen=null;
  const act=el("div",null,"row");
  if(rs.length)act.append(btn("Panoda göster",()=>{closeCard();focus={q:n,exact:true};render();$("found").scrollIntoView({behavior:"smooth",block:"nearest"});cardBack(n,()=>openCard(n))},"main"));
  act.append(btn("Kişiler listesinde aç",()=>{closeCard();toggle("people",true);$("pSearch").value=n;peopleView()}));
  c.replaceChildren(head,nm,list,act,telBlock(n));c.hidden=false}
 function closeCard(){cardName=null;$("pcard").hidden=true}
+/* ---- Aynı kişinin kayıtlarını ayırma: yalnız bir kayıttaki ismi değiştirme ve numaralandırma (Ahmet 1, Ahmet 2…) ---- */
+let cardNumOpen=null;
+const recSort=rs=>rs.slice().sort((a,b)=>(juzOf(a)[0]||0)-(juzOf(b)[0]||0));
+async function renameOneRec(n,r,v){v=String(v||"").trim().replace(/\s+/g," ").slice(0,60);if(!v||v==n)return;
+ await manual([{...strip(r),kisi:v}],[r.id],{baslik:`İsim yalnız bir kayıtta değişti: ${n} → ${v}`});
+ if(TEL[n]&&!TEL[v])await telSave(v,TEL[n]);
+ openCard(recsOf(n).length?n:v)}
+function oneRecBox(n,r,rs){const box=el("div",null,"nmpv"),inp=el("input");inp.value=n+" ";inp.maxLength=60;inp.setAttribute("aria-label","Bu kayıttaki yeni isim");
+ const k=recSort(rs).findIndex(x=>x.id==r.id)+1;
+ const sv=btn("Kaydet",async()=>{sv.disabled=no.disabled=true;await renameOneRec(n,r,inp.value)},"main"),no=btn("Vazgeç",()=>box.remove());
+ inp.onkeydown=e=>{if(e.key=="Enter")sv.click();if(e.key=="Escape")box.remove()};
+ const row=el("div",null,"row");row.append(sv,no);box.append(inp,row,el("small",`Yalnız bu kayıttaki isim değişir; öteki kayıtlar aynı kalır.${k>0?` Örnek: “${n} ${k}”.`:""}`,"soft"));
+ setTimeout(()=>{inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length)}catch(e){}},30);return box}
+function numRecBox(n,rs,open){const w=el("div"),pv=el("div",null,"nmpv");pv.hidden=!open;
+ const draw=()=>{const plan=recSort(rs).map((r,i)=>({r,v:`${n} ${i+1}`})),taken=new Set(people().filter(x=>x!=n)),clash=plan.filter(x=>taken.has(x.v)).map(x=>x.v);
+  const ul=el("ul");ul.style.cssText="margin:0;padding-left:18px";plan.forEach(x=>ul.append(el("li",`${recLine(x.r)} → ${x.v}`)));
+  const ok=btn("Onayla, numaralandır",async()=>{ok.disabled=no.disabled=true;await numberRecs(n,plan)},"main"),no=btn("Vazgeç",()=>{pv.hidden=true});
+  const row=el("div",null,"row");row.append(ok,no);
+  pv.replaceChildren(el("b","Her kayıttaki isim şöyle olacak:"),ul,el("small",clash.length?`Dikkat: ${clash.join(", ")} listede zaten var; onaylarsanız aynı kişi sayılır.`:"Telefon numarası her yeni isme kopyalanır.","soft"),row)};
+ if(open)draw();
+ w.append(btn(`🔢 Numaralandır (${n} 1, ${n} 2…)`,()=>{pv.hidden=!pv.hidden;if(!pv.hidden){draw();setTimeout(()=>pv.scrollIntoView({block:"nearest",behavior:"smooth"}),30)}}),pv);return w}
+async function numberRecs(n,plan){
+ await manual(plan.map(x=>({...strip(x.r),kisi:x.v})),plan.map(x=>x.r.id),{baslik:`${n} numaralandırıldı: ${plan.map(x=>x.v).join(", ")}`});
+ if(recsOf(n).length)return openCard(n);
+ if(TEL[n]){for(const x of plan)if(!TEL[x.v])await telSave(x.v,TEL[n]);await telSave(n,"")}
+ openCard(plan[0].v)}
 const nTk=s=>trLow(s).split(/[^a-zçğıöşüâîû0-9]+/).filter(Boolean); /* isim parçaları: boşluk, parantez ve işaretlerden bölünür; parantez içindeki yazılar da aranır */
 /* Yazarken isim önerisi */
 /* Öneriden seçilip kutuya yazılan son isim: ardından yazılan yeni isim ayrı bir arama sayılır (ikisi birleşmez) */
@@ -1804,6 +1834,7 @@ const HELP=`Limitinizden düşmeyen komutlar:
 • Ahmet Yılmaz yerine Ali Veli — ismi her kayıtta değiştirir
 • Ahmet Yılmaz sil — kişiyi ve kayıtlarını siler (onay ister)
 • Ahmet Yılmaz telefon 0532 123 45 67 / Ahmet Yılmaz telefonu
+• Ahmet Yılmaz'ı numaralandır — kayıtlarını Ahmet Yılmaz 1, 2, 3… yapar (onay ister)
 • telefon — telefonu kayıtlı olanlar ve olmayanlar
 • boş yerler, kopyala, geri al, yardım
 Bunların dışındaki talimatlar Claude'a gider.`;
@@ -1811,6 +1842,8 @@ async function localCmd(t,quiet){
  const lt=trLow(t).replace(/[.!?]+$/,"").trim();
  if(/^(son (işlemi|değişikliği) )?geri al$/.test(lt)){if(quiet){if(hist.length&&!hist[0].geri){const h=hist[0];await revertEntry(h);say("Geri alındı: "+h.baslik)}else say("Geri alınacak işlem yok.")}else askRevert();return true}
  if(/^(yardım|komutlar)$/.test(lt)){say(HELP);return true}
+ {const nn=findNames(t);if(nn.length==1&&/numaraland[ıi]r|numarala(?=\s|$)|numara\s*(ver|ekle|koy)/.test(lt)){const n=nn[0],k=recsOf(n).length;
+  if(k<2)say(`${n} ${k?"tek bir kayıtta var":"kişisinin kaydı yok"}; numaralandırmaya gerek yok.`);else{say(`${n} ${k} kayıtta var. Kartta önizlemeyi kontrol edip “Onayla, numaralandır”a dokunun.`);if(!quiet){cardNumOpen=n;openCard(n);setTimeout(()=>$("pcard").scrollIntoView({behavior:"smooth",block:"start"}),30)}}return true}}
  if(/(telefon|numara)/.test(lt)&&!/\d/.test(lt)&&!findNames(t).length&&lt.split(/\s+/).length<=8){
   const all=people(),yok=all.filter(n=>!TEL[n]),var_=all.filter(n=>TEL[n]);
   const wNo=/(olmayan|bulunmayan|eksik|kayıtsız|yok)/.test(lt),wYes=/(olan|bulunan|kayıtlı|var)(lar|ları)?(?=\s|$)/.test(lt);
