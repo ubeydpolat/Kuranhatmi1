@@ -51,7 +51,7 @@ textarea{width:100%;box-sizing:border-box;resize:vertical}
 .juz small{font-size:.8rem;line-height:1.25}.juz strong{font-size:.85rem}
 .juz .pg{opacity:.75}
 .juz .jpct{font-weight:700;font-size:.85rem}.juz .bar{margin-top:4px}.juz.tam .bar{background:rgba(255,255,255,.35)}.juz.tam .bar i{background:var(--on)}
-#totFill{margin:8px 0 4px;display:flex;flex-direction:column;gap:6px}#totFill .bar{height:10px;border-radius:5px}#totFill .totpct{font-size:1.4rem;color:var(--accent)}
+#totFill{margin:8px 0 4px;display:flex;flex-direction:column;gap:6px}#totFill .bar{height:10px;border-radius:5px}#totFill .totpct{font-size:1.4rem;color:var(--accent)}#totFill .totpg{opacity:.8;font-size:.9rem}.juz .jpg{font-size:.72rem;opacity:.8;white-space:nowrap}
 .juz.yok{border-style:dashed}
 .juz.sec{outline:3px solid var(--ink);outline-offset:1px}
 .juz.dim{opacity:.3}
@@ -1239,6 +1239,8 @@ function render(){
  {const T=totPg(),G=J.reduce((s,j,i)=>s+givenPg(j,st[i]),0),P=pctOf(G,T),tf=$("totFill");
   tf.hidden=!ready;tf.replaceChildren(el("div",null,"row between"),barEl(P/100));
   tf.firstChild.append(el("strong","Kur'an-ı Kerim doluluğu"),el("b","%"+P,"totpct"));
+  /* Yüzdenin altında sayfa miktarları: verilen · boş · toplam */
+  tf.append(el("small",`${pgFmt(G)} verildi · ${pgFmt(Math.max(0,T-G))} boş · toplam ${pgFmt(T)}`,"totpg"));
   tf.setAttribute("aria-label",`Kur'an-ı Kerim'in yüzde ${P}'i verildi`)}
  const all=btn("Tümü (30)",()=>{filter=null;render()});all.setAttribute("aria-pressed",!filter);
  $("legend").replaceChildren(all,...Object.keys(NAMES).map(k=>{const b=btn(`${NAMES[k]} (${c[k]})`,()=>{filter=k;render()},k=="kismen"?"kismi":k);b.setAttribute("aria-pressed",filter==k);return b}));
@@ -1246,8 +1248,9 @@ function render(){
  $("grid").replaceChildren(...ord.map(j=>{const i=j.n-1,x=st[i];
   const b=btn(null,()=>{sel=j.n;render()},`juz ${x.s}${x.s=="kismi"&&x.hit.some(r=>r.tur=="sure")&&x.hit.some(r=>r.tur=="sayfa")?" karma":""}${sel==j.n?" sec":""}${filter&&!matches(filter,x)||fm&&!fm.juz.has(j.n)?" dim":""}`);
   const pc=pctOf(givenPg(j,x),pgSpan(j.a,j.b));
-  b.id="j"+j.n;b.append(el("b",j.n),el("small","%"+pc,"jpct"),barEl(pc/100));
-  b.setAttribute("aria-label",`${j.n}. cüz: ${NAMES[x.s=="kismi"?"kismen":x.s]}, yüzde ${pc} dolu`);
+  const gp=givenPg(j,x),sp=pgSpan(j.a,j.b);
+  b.id="j"+j.n;b.append(el("b",j.n),el("small","%"+pc,"jpct"),el("small",`${pgNum(gp)}/${pgNum(sp)} s.`,"jpg"),barEl(pc/100));
+  b.setAttribute("aria-label",`${j.n}. cüz: ${NAMES[x.s=="kismi"?"kismen":x.s]}, yüzde ${pc} dolu, ${pgNum(sp)} sayfanın ${pgNum(gp)} sayfası verildi`);
   return b}));
  $("undo").disabled=busy||!hist.length||!!hist[0].geri;if($("undo2"))$("undo2").disabled=$("undo").disabled;$("send").disabled=busy||!ready;$("reset").disabled=busy||!recs.length;
  foundView();gapsView();detail(st);archView();histView();notesView();rulesView();peopleView();cmdView();fillNames();mycView();trashView();bulkView()}
@@ -1495,6 +1498,7 @@ function recForm(r){
 const totPg=()=>pgf(6236)-pgf(0);
 const fillOf=rs=>merge(rs.map(recSpan)).reduce((s,[a,b])=>s+pgf(b+1)-pgf(a),0);
 const pgFmt=p=>{if(p<=0.001)return"0 sayfa";const r=Math.round(p*2)/2;return r<1?"1 sayfadan az":String(r).replace(".",",")+" sayfa"};
+const pgNum=p=>String(Math.round(Math.max(0,p)*2)/2).replace(".",",");
 const pctFmt=p=>{const v=p/totPg()*100;return v>0&&v<1?"%1'den az":"%"+Math.round(v)};
 const cuzFmt=p=>{const c=Math.round(p/20*10)/10;return c<0.1?"":"≈ "+String(c).replace(".",",")+" cüz"};
 const barEl=f=>{const b=el("div",null,"bar"),i=el("i");i.style.width=Math.min(100,Math.max(0,f*100))+"%";b.append(i);return b};
