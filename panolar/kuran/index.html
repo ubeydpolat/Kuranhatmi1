@@ -1970,10 +1970,14 @@ const CAL = {
 function U(str) { const a = str.split("-").map(Number); return Date.UTC(a[0], a[1] - 1, a[2]); }
 function isFri(t) { return new Date(t).getUTCDay() === 5; }
 function lastFridayBefore(t) { let f = t - DAYMS; while (!isFri(f)) f -= DAYMS; return f; }
+// KURAL: Ramazan 29 gün çekiyorsa günlük okuma Ramazan'dan bir gün önce (Şaban'ın son günü) başlar;
+// böylece günlük okuma her yıl 30 gün sürer ve hatim Ramazan içinde tamamlanır.
+function ram29(cfg) { return (U(cfg.b1) - U(cfg.r1)) / DAYMS === 29; }
+function gunlukBas(cfg) { return U(cfg.r1) - (ram29(cfg) ? DAYMS : 0); }
 function readsOn(t) {
   const cfg = CAL[new Date(t).getUTCFullYear()];
   const r1 = U(cfg.r1), b1 = U(cfg.b1), k1 = U(cfg.k1);
-  if (t >= r1 && t < b1) return true;                       // Ramazan: günlük
+  if (t >= gunlukBas(cfg) && t < b1) return true;           // Ramazan: günlük (29 günse bir gün önceden)
   if (!isFri(t)) return false;                              // diğer günler: okuma yok
   if (t >= b1 && t <= b1 + 2 * DAYMS) return false;         // Ramazan Bayramı cuması
   const pf = lastFridayBefore(r1);
@@ -2059,72 +2063,73 @@ const TK_PROG = [
   ["2027-01-15", "2027-01-22", 8],
   ["2027-01-22", "2027-01-29", 9],
   ["2027-01-29", "2027-02-05", 10],
-  ["2027-02-08", "2027-02-09", 11],
-  ["2027-02-09", "2027-02-10", 12],
-  ["2027-02-10", "2027-02-11", 13],
-  ["2027-02-11", "2027-02-12", 14],
-  ["2027-02-12", "2027-02-13", 15],
-  ["2027-02-13", "2027-02-14", 16],
-  ["2027-02-14", "2027-02-15", 17],
-  ["2027-02-15", "2027-02-16", 18],
-  ["2027-02-16", "2027-02-17", 19],
-  ["2027-02-17", "2027-02-18", 20],
-  ["2027-02-18", "2027-02-19", 21],
-  ["2027-02-19", "2027-02-20", 22],
-  ["2027-02-20", "2027-02-21", 23],
-  ["2027-02-21", "2027-02-22", 24],
-  ["2027-02-22", "2027-02-23", 25],
-  ["2027-02-23", "2027-02-24", 26],
-  ["2027-02-24", "2027-02-25", 27],
-  ["2027-02-25", "2027-02-26", 28],
-  ["2027-02-26", "2027-02-27", 29],
-  ["2027-02-27", "2027-02-28", 30],
-  ["2027-02-28", "2027-03-01", 1],
-  ["2027-03-01", "2027-03-02", 2],
-  ["2027-03-02", "2027-03-03", 3],
-  ["2027-03-03", "2027-03-04", 4],
-  ["2027-03-04", "2027-03-05", 5],
-  ["2027-03-05", "2027-03-06", 6],
-  ["2027-03-06", "2027-03-07", 7],
-  ["2027-03-07", "2027-03-08", 8],
-  ["2027-03-08", "2027-03-09", 9],
-  ["2027-03-12", "2027-03-19", 10],
-  ["2027-03-19", "2027-03-26", 11],
-  ["2027-03-26", "2027-04-02", 12],
-  ["2027-04-02", "2027-04-09", 13],
-  ["2027-04-09", "2027-04-16", 14],
-  ["2027-04-16", "2027-04-23", 15],
-  ["2027-04-23", "2027-04-30", 16],
-  ["2027-04-30", "2027-05-07", 17],
-  ["2027-05-07", "2027-05-14", 18],
-  ["2027-05-21", "2027-05-28", 19],
-  ["2027-05-28", "2027-06-04", 20],
-  ["2027-06-04", "2027-06-11", 21],
-  ["2027-06-11", "2027-06-18", 22],
-  ["2027-06-18", "2027-06-25", 23],
-  ["2027-06-25", "2027-07-02", 24],
-  ["2027-07-02", "2027-07-09", 25],
-  ["2027-07-09", "2027-07-16", 26],
-  ["2027-07-16", "2027-07-23", 27],
-  ["2027-07-23", "2027-07-30", 28],
-  ["2027-07-30", "2027-08-06", 29],
-  ["2027-08-06", "2027-08-13", 30],
-  ["2027-08-13", "2027-08-20", 1],
-  ["2027-08-20", "2027-08-27", 2],
-  ["2027-08-27", "2027-09-03", 3],
-  ["2027-09-03", "2027-09-10", 4],
-  ["2027-09-10", "2027-09-17", 5],
-  ["2027-09-17", "2027-09-24", 6],
-  ["2027-09-24", "2027-10-01", 7],
-  ["2027-10-01", "2027-10-08", 8],
-  ["2027-10-08", "2027-10-15", 9],
-  ["2027-10-15", "2027-10-22", 10],
-  ["2027-10-22", "2027-10-29", 11],
-  ["2027-10-29", "2027-11-05", 12],
-  ["2027-11-05", "2027-11-12", 13],
-  ["2027-11-12", "2027-11-19", 14],
-  ["2027-11-19", "2027-11-26", 15],
-  ["2027-11-26", "2027-12-03", 16]
+  ["2027-02-07", "2027-02-08", 11],
+  ["2027-02-08", "2027-02-09", 12],
+  ["2027-02-09", "2027-02-10", 13],
+  ["2027-02-10", "2027-02-11", 14],
+  ["2027-02-11", "2027-02-12", 15],
+  ["2027-02-12", "2027-02-13", 16],
+  ["2027-02-13", "2027-02-14", 17],
+  ["2027-02-14", "2027-02-15", 18],
+  ["2027-02-15", "2027-02-16", 19],
+  ["2027-02-16", "2027-02-17", 20],
+  ["2027-02-17", "2027-02-18", 21],
+  ["2027-02-18", "2027-02-19", 22],
+  ["2027-02-19", "2027-02-20", 23],
+  ["2027-02-20", "2027-02-21", 24],
+  ["2027-02-21", "2027-02-22", 25],
+  ["2027-02-22", "2027-02-23", 26],
+  ["2027-02-23", "2027-02-24", 27],
+  ["2027-02-24", "2027-02-25", 28],
+  ["2027-02-25", "2027-02-26", 29],
+  ["2027-02-26", "2027-02-27", 30],
+  ["2027-02-27", "2027-02-28", 1],
+  ["2027-02-28", "2027-03-01", 2],
+  ["2027-03-01", "2027-03-02", 3],
+  ["2027-03-02", "2027-03-03", 4],
+  ["2027-03-03", "2027-03-04", 5],
+  ["2027-03-04", "2027-03-05", 6],
+  ["2027-03-05", "2027-03-06", 7],
+  ["2027-03-06", "2027-03-07", 8],
+  ["2027-03-07", "2027-03-08", 9],
+  ["2027-03-08", "2027-03-09", 10],
+  ["2027-03-12", "2027-03-19", 11],
+  ["2027-03-19", "2027-03-26", 12],
+  ["2027-03-26", "2027-04-02", 13],
+  ["2027-04-02", "2027-04-09", 14],
+  ["2027-04-09", "2027-04-16", 15],
+  ["2027-04-16", "2027-04-23", 16],
+  ["2027-04-23", "2027-04-30", 17],
+  ["2027-04-30", "2027-05-07", 18],
+  ["2027-05-07", "2027-05-14", 19],
+  ["2027-05-21", "2027-05-28", 20],
+  ["2027-05-28", "2027-06-04", 21],
+  ["2027-06-04", "2027-06-11", 22],
+  ["2027-06-11", "2027-06-18", 23],
+  ["2027-06-18", "2027-06-25", 24],
+  ["2027-06-25", "2027-07-02", 25],
+  ["2027-07-02", "2027-07-09", 26],
+  ["2027-07-09", "2027-07-16", 27],
+  ["2027-07-16", "2027-07-23", 28],
+  ["2027-07-23", "2027-07-30", 29],
+  ["2027-07-30", "2027-08-06", 30],
+  ["2027-08-06", "2027-08-13", 1],
+  ["2027-08-13", "2027-08-20", 2],
+  ["2027-08-20", "2027-08-27", 3],
+  ["2027-08-27", "2027-09-03", 4],
+  ["2027-09-03", "2027-09-10", 5],
+  ["2027-09-10", "2027-09-17", 6],
+  ["2027-09-17", "2027-09-24", 7],
+  ["2027-09-24", "2027-10-01", 8],
+  ["2027-10-01", "2027-10-08", 9],
+  ["2027-10-08", "2027-10-15", 10],
+  ["2027-10-15", "2027-10-22", 11],
+  ["2027-10-22", "2027-10-29", 12],
+  ["2027-10-29", "2027-11-05", 13],
+  ["2027-11-05", "2027-11-12", 14],
+  ["2027-11-12", "2027-11-19", 15],
+  ["2027-11-19", "2027-11-26", 16],
+  ["2027-11-26", "2027-12-03", 17]
 ];
 
 function tkPeriod(tg) {
@@ -2196,9 +2201,11 @@ function cellNames(v) { v = (v || "").trim(); if (!v || v === "Boş" || v.starts
 function cellSides(v) { const raw = String(v || "").trim().replace(/^~/, ""); const sd = raw.split(/\s*#\s*/); return sd.length === 2 ? [{ d: "dis", t: sd[0] }, { d: "ram", t: sd[1] }] : [{ d: "", t: raw }]; }
 function donemOf(v, n) { const s = cellSides(v).find(x => x.t.split(/\s*[\/\-–—]\s*/).map(y => y.trim()).includes(n)); return s ? s.d : ""; }
 const donemEk = d => d === "ram" ? " (Ramazan kısmı)" : d === "dis" ? " (Ramazan dışı)" : "";
-function ramazanNow(tg) { const t = U(tg), cfg = CAL[new Date(t).getUTCFullYear()]; return !!cfg && t >= U(cfg.r1) && t < U(cfg.b1); }
+function ramazanNow(tg) { const t = U(tg), cfg = CAL[new Date(t).getUTCFullYear()]; return !!cfg && t >= gunlukBas(cfg) && t < U(cfg.b1); }
 // Ramazan kısmını okuyan kişinin bir sonraki Ramazan'ın ilk günü okuyacağı cüz
-function ramazanStart(r) { const tg = todayStr(); for (const y of Object.keys(CAL).sort()) { const r1 = CAL[y].r1; if (U(r1) >= U(tg) && U(r1) >= U(LIST_START)) return { r1, cuz: cuzAt(LIST_START, r + 1, r1).cuz }; } return null; }
+// (Ramazan 29 gün ise günlük okuma bir gün önce başlar: r1 o gün, erken = true)
+function ramazanStart(r) { const tg = todayStr(); for (const y of Object.keys(CAL).sort()) { const r1 = new Date(gunlukBas(CAL[y])).toISOString().slice(0, 10); if (U(r1) >= U(tg) && U(r1) >= U(LIST_START)) return { r1, erken: ram29(CAL[y]), cuz: cuzAt(LIST_START, r + 1, r1).cuz }; } return null; }
+const ramBasAd = st => st && st.erken ? "Ramazan'dan bir gün önce" : "Ramazan'ın ilk günü";
 const fmtGun = t => new Date(t).toLocaleDateString("tr-TR", { timeZone: "UTC", day: "numeric", month: "long", weekday: "long" });
 function allPeople() { const s = new Set(); (data ? data.hatimler : []).forEach(col => col.forEach(v => cellNames(v).forEach(n => s.add(n)))); return [...s].sort((a, b) => a.localeCompare(b, "tr")); }
 // Bir cüzde iki isim varsa: baştaki isim cüzün ilk yarısını, ikinci isim ikinci yarısını okur (h: 1 ya da 2; tek isimde yok)
@@ -2210,7 +2217,7 @@ function placesOf(n) { const cur = currentCuzList().out, out = []; data.hatimler
 function curText(p) {
   if (p.cur == null) return "";
   const ram = ramazanNow(todayStr()), yr = p.h ? "ün " + yariAd(p.h) : "";
-  if (p.d === "ram" && !ram) { const st = ramazanStart(p.r); return st ? ` → Ramazan'ın ilk günü ${st.cuz}. cüz${yr}` : ""; }
+  if (p.d === "ram" && !ram) { const st = ramazanStart(p.r); return st ? ` → ${ramBasAd(st)} ${st.cuz}. cüz${yr}` : ""; }
   if (p.d === "dis" && ram) return " → Ramazan'da okumaz";
   return ` → şu an ${p.cur}. cüz${yr}`;
 }
@@ -2379,7 +2386,7 @@ function telNum(v) { let d = String(v).replace(/[^\d+]/g, ""); if (/^0\d{10}$/.t
 const MSG0 = "Selamün aleyküm. Kur'an hatminde şu an okumanız gereken cüz: {yerler}.";
 // Mesajlarda yalnızca cüz numarası yazılır (kaçıncı hatim olduğu yazılmaz)
 const yerList = ps => [...new Set(ps.map(p => { const st = p.d === "ram" && p.cur != null && !ramazanNow(todayStr()) ? ramazanStart(p.r) : null;
-  return (st ? "Ramazan'ın ilk günü " + st.cuz : p.cur != null ? p.cur : p.r + 1) + ". cüz" + (p.h ? "ün " + yariAd(p.h) : ""); }))];
+  return (st ? ramBasAd(st) + " " + st.cuz : p.cur != null ? p.cur : p.r + 1) + ". cüz" + (p.h ? "ün " + yariAd(p.h) : ""); }))];
 const yerOf = ps => yerList(ps).join(", ");
 // Birden fazla cüz: mesajda alt alta, başında • ile; "cüz:" yerine "cüzler:"
 const yerMsg = a => a.length > 1 ? "\n" + a.map(x => "• " + x).join("\n") : (a[0] || "");
@@ -2473,7 +2480,8 @@ const CT = (() => {
   const D = (y, m, g) => Date.UTC(y, m - 1, g), G = 86400000;
   const fmt = t => { const x = new Date(t); return String(x.getUTCDate()).padStart(2, "0") + "/" + AY[x.getUTCMonth()]; };
   const cz = n => ((n - 1) % 30 + 30) % 30 + 1;
-  const RAM1 = D(2027, 2, 8), RAMN = 29, WK1 = D(2027, 3, 18), WKN = D(2028, 1, 20);
+  // 2027 Ramazan 29 gün: günlük okuma bir gün önce (7 Şubat) başlar, 30 gün sürer
+  const RAM1 = D(2027, 2, 7), RAMN = 30, WK1 = D(2027, 3, 18), WKN = D(2028, 1, 20);
   const KURBAN = [15, 16, 17, 18, 19].map(g => D(2027, 5, g));
   function items(s) {
     const ram = []; for (let i = 0; i < RAMN; i++) ram.push({ t: RAM1 + i * G, c: cz(s + i) });
@@ -2505,7 +2513,7 @@ const CT = (() => {
     const { ram, wk } = items(s), K = 2, W = 980, F = '"DejaVu Sans", Roboto, Arial, sans-serif';
     const HH = 48, BH = 56, NH = 42, SIDE = 34, rb = Math.ceil(ram.length / 10), wb = Math.ceil(wk.length / 10);
     const PS = pre.length ? 30 : 0, pb = Math.ceil(pre.length / 10), PH = PS + pb * BH;
-    const NOTES = [["Listedeki tarihler cüzün son okuma gününü gösterir. 30. cüzü okuyanlar hatim duasını da okusun.", "#d0302a", `700 16px ${F}`], ["*Ramazan öncesi ve bayram günlerinde cüz okunmaz, ara verilir.", "#333", `600 15px ${F}`]];
+    const NOTES = [["Listedeki tarihler cüzün son okuma gününü gösterir. 30. cüzü okuyanlar hatim duasını da okusun.", "#d0302a", `700 16px ${F}`], ["*Ramazan öncesi ve bayram günlerinde cüz okunmaz, ara verilir.", "#333", `600 15px ${F}`], ["Bu sene Ramazan 29 gün olduğu için hatmi tamamlamak üzere okumaya Ramazan'dan bir gün önce (7 Şubat) başlanır.", "#1f5fa8", `600 15px ${F}`]];
     const mg = document.createElement("canvas").getContext("2d"), NL = [];
     NOTES.forEach(([t, c, f]) => { mg.font = f; let line = ""; t.split(" ").forEach(w => { const x = line ? line + " " + w : w; if (mg.measureText(x).width > W - 20 && line) { NL.push([line, c, f]); line = w; } else line = x; }); NL.push([line, c, f]); });
     const NHH = 12 + NL.length * 22;
@@ -2558,7 +2566,7 @@ const CT = (() => {
     g.strokeStyle = BLUE; g.lineWidth = 4; g.strokeRect(0, 0, W, H);
     return cv;
   }
-  return { draw, preItems, startCuz: r => cuzAt(LIST_START, r + 1, "2027-02-08").cuz };
+  return { draw, preItems, startCuz: r => cuzAt(LIST_START, r + 1, "2027-02-07").cuz };
 })();
 function ctBox(n) {
   const ps = placesOf(n), w = el("div", "kk"); if (!ps.length) return el("div");
@@ -3150,13 +3158,13 @@ function giveMsg(r, h, d) {
   if (!supported(tg) || U(tg) < U(LIST_START)) return `Kur'an hatimine ${den(z)} başlayacaksınız.` + son;
   // "#" ile bölünmüş cüz: Ramazan kısmını okuyan yalnız Ramazan'da, diğeri yalnız Ramazan dışında okur
   if (d === "ram" && !ramazanNow(tg)) { const st = ramazanStart(r);
-    return st ? `Kur'an hatminin Ramazan kısmını okuyacaksınız. Ramazan'ın ilk günü (${fmtGun(U(st.r1))}) ${den(st.cuz)} başlayacaksınız; Ramazan boyunca her gün bir sonraki cüze geçeceksiniz.` + son : `Kur'an hatminin Ramazan kısmını okuyacaksınız.` + son; }
+    return st ? `Kur'an hatminin Ramazan kısmını okuyacaksınız. ${st.erken ? `Bu sene Ramazan 29 gün olduğu için hatmi tamamlamak üzere okumaya Ramazan'dan bir gün önce başlıyoruz. ${fmtGun(U(st.r1))} günü` : `Ramazan'ın ilk günü (${fmtGun(U(st.r1))})`} ${den(st.cuz)} başlayacaksınız; Ramazan boyunca her gün bir sonraki cüze geçeceksiniz.` + son : `Kur'an hatminin Ramazan kısmını okuyacaksınız.` + son; }
   if (d === "dis" && ramazanNow(tg)) { const nx = nextReads(LIST_START, z, tg, 60).find(x => !ramazanNow(new Date(x.t).toISOString().slice(0, 10)));
     return `Kur'an hatminin Ramazan dışındaki kısmını okuyacaksınız.` + (nx ? ` Bayramdan sonra ${fmtGun(nx.t)} günü ${den(nx.cuz)} başlayacaksınız.` : "") + son; }
   const t0 = U(tg), now = cuzAt(LIST_START, z, tg).cuz, nx = nextReads(LIST_START, z, tg, 1)[0];
   let s = `Kur'an hatimine ${den(now)} başlayacaksınız.`;
   if (nx) {
-    const cfg = CAL[new Date(t0).getUTCFullYear()], ram = t0 >= U(cfg.r1) && t0 < U(cfg.b1);
+    const ram = ramazanNow(tg);
     if (nx.t === t0 + DAYMS && (ram || !isFri(nx.t))) s += ` Yarın ${ye(nx.cuz)} geçeceksiniz.`;
     else if (isFri(nx.t) && nx.t - t0 <= 7 * DAYMS) s += ` Önümüzdeki cuma ${den(nx.cuz)} devam edeceksiniz.`;
     else s += ` ${new Date(nx.t).toLocaleDateString("tr-TR", { timeZone: "UTC", day: "numeric", month: "long", weekday: "long" })} günü ${den(nx.cuz)} devam edeceksiniz.`;
