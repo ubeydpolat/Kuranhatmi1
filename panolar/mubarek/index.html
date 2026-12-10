@@ -131,6 +131,7 @@
   .sayfa textarea { min-height:130px; resize:vertical; font-size:1rem; }
   .sayfa .ipucu { color:var(--soft); font-size:.95rem; margin:8px 2px 0; }
   .sayfa .dugmeler { display:grid; gap:10px; margin-top:18px; }
+  .not-kart .dugmeler { display:grid; gap:8px; }
   .sayfa .dugmeler.iki { grid-template-columns:1fr 1fr; }
   .sayfa .sonuc { margin-top:12px; line-height:1.7; }
   @keyframes kay { from { transform:translateY(40px); opacity:.4; } to { transform:none; opacity:1; } }
@@ -406,6 +407,9 @@ function gosterge() {
   return '<div class="gosterge"><span><i class="g-bos"></i>Boş</span><span><i class="g-al"></i>Alındı</span><span><i class="g-ok"></i>Okundu</span>' +
     '<button class="hap-dugme" id="yenile" type="button">' + IK.yenile + "Yenile</button></div>";
 }
+/* Kur'an okuma: cüze dokununca o cüz Diyanet mushafından açılır (../kuran-oku/) */
+function kuranLink(c) { return "../kuran-oku/?c=" + c + "&geri=" + encodeURIComponent(location.href); }
+function kuranDugme(c, yazi) { return '<a class="d altin" href="' + kuranLink(c) + '">📖 ' + (yazi || c + ". cüzü oku") + "</a>"; }
 /* Dolan (30 cüzü alınmış) önceki hatimler tek satır olarak kapalı gösterilir; dokununca açılır */
 var ACIK_HATIM = {};
 function izgara(e, benimMi) {
@@ -483,7 +487,8 @@ function katilim() {
     if (mine.length) html += '<div class="not-kart altin"><b>Sizin cüzleriniz:</b> ' + mine.map(function (m) {
       var v = e.hatimler[m.h].c[m.c - 1];
       return (e.hatimler.length > 1 ? (m.h + 1) + ". hatim " : "") + m.c + ". cüz" + (v.ok ? " ✓" : "");
-    }).join(", ") + '<p class="soft kucuk">Okuyunca cüzünüze dokunup “Okudum” deyin.</p></div>';
+    }).join(", ") + '<div class="dugmeler" style="margin-top:10px">' + mine.filter(function (m, i, a) { return a.map(function (x) { return x.c; }).indexOf(m.c) === i; }).map(function (m) { return kuranDugme(m.c); }).join("") + "</div>" +
+      '<p class="soft kucuk">Okuyunca cüzünüze dokunup “Okudum” deyin.</p></div>';
     html += gosterge() + (e.kapali ? "" : '<p class="yonerge">Almak istediğiniz cüze dokunun</p>') + '<div id="izg">' + izgara(e, benim) + "</div>" +
       '<p class="soft kucuk ortada sonsoz" style="margin-top:20px">Allah kabul etsin.</p>';
     document.body.classList.add("tek", "katil");
@@ -495,7 +500,7 @@ function katilim() {
   function tikla(h, c) {
     var v = e.hatimler[h].c[c - 1];
     if (benim(h, c)) return benimPencere(h, c);
-    if (v) return pencere(daire(c) + "<h3>" + c + ". cüz alındı</h3><p class=\"acik\">" + esc(v.ad) + (v.ok ? " · okundu ✓" : " · okunuyor") + '</p><div class="dugmeler"><button class="d koyu" data-kapat>Tamam</button></div>');
+    if (v) return pencere(daire(c) + "<h3>" + c + ". cüz alındı</h3><p class=\"acik\">" + esc(v.ad) + (v.ok ? " · okundu ✓" : " · okunuyor") + '</p><div class="dugmeler">' + kuranDugme(c, "Kur’an’ı aç (" + c + ". cüz)") + '<button class="d koyu" data-kapat>Tamam</button></div>');
     if (e.kapali) return bildir("Bu hatim kapatıldı");
     pencere(daire(c) + "<h3>" + c + ". cüz sizin olsun mu?</h3>" + (e.hatimler.length > 1 ? '<p class="acik">' + (h + 1) + ". hatim</p>" : "") +
       '<label for="adi">İsminiz</label><input id="adi" autocomplete="name" maxlength="40" placeholder="Örn. Ahmet Yılmaz" value="' + esc(LS.get("mh_ad") || "") + '">' +
@@ -510,7 +515,7 @@ function katilim() {
             var t = toklar(); t[h + "-" + c] = j.tok; LS.set(TK, JSON.stringify(t));
             e = j.etkinlik; ciz(true);
             pencere(daire(c) + "<h3>" + c + ". cüz sizin 🌹</h3><p class=\"acik\">Allah kabul etsin. Okuyunca bu sayfayı açıp cüzünüze dokunarak “Okudum” deyin.</p>" +
-              '<div class="dugmeler"><button class="d koyu" data-kapat>Tamam</button></div>');
+              '<div class="dugmeler">' + kuranDugme(c, c + ". cüzü şimdi oku") + '<button class="d koyu" data-kapat>Tamam</button></div>');
           }).catch(function (x) { $("#al", k).disabled = false; $("#al", k).textContent = "Cüzü al"; hata(x); });
         };
         $("#al", k).onclick = go; $("#adi", k).addEventListener("keydown", function (ev) { if (ev.key === "Enter") go(); });
@@ -520,6 +525,7 @@ function katilim() {
   function benimPencere(h, c) {
     var v = e.hatimler[h].c[c - 1], tok = toklar()[h + "-" + c];
     pencere(daire(c) + "<h3>" + c + ". cüz sizde</h3><p class=\"acik\">" + esc(v.ad) + (v.ok ? " · okundu ✓" : "") + "</p>" +
+      '<div class="dugmeler">' + kuranDugme(c) + "</div>" +
       '<div class="dugmeler">' + (v.ok ? '<button class="d" id="geriAl">Okumadım</button>' : '<button class="d koyu" id="ok">Okudum ✓</button><button class="d tehlike" id="birak">Cüzü bırak</button>') + "</div>" +
       '<div class="dugmeler"><button class="d cizgi" id="adim">✎ İsmimi düzelt</button></div>',
       function (k, kapat) {
@@ -701,6 +707,7 @@ function yonetim() {
     var e = acik, v = e.hatimler[h].c[c - 1], hAd = e.hatimler.length > 1 ? (h + 1) + ". hatim · " : "";
     pencere(daire(c) + "<h3>" + (v ? esc(v.ad) : c + ". cüz boş") + "</h3>" +
       (v ? '<p class="acik">' + hAd + c + ". cüz · " + (v.ok ? "okundu ✓" : "okunuyor") + (v.tok ? " · kendisi aldı" : "") + '</p><div class="dugmeler"><button class="d cizgi" id="adDz">✎ İsmi düzelt</button></div>' : (hAd ? '<p class="acik">' + hAd + c + ". cüz</p>" : "")) +
+      (v ? '<div class="dugmeler">' + kuranDugme(c, "Kur’an’ı aç (" + c + ". cüz)") + "</div>" : "") +
       (v ? '<div class="dugmeler iki"><button class="d koyu" id="okb">' + (v.ok ? "Okunmadı" : "Okundu ✓") + '</button><button class="d" id="wa">' + IK.wa + "Mesaj</button></div>" : "") +
       '<label for="kad">' + (v ? "Başkasına ver" : "Kime verilsin?") + '</label><input id="kad" autocomplete="off" maxlength="40" placeholder="İsim yazın">' +
       '<div class="dugmeler"><button class="d ' + (v ? "cizgi" : "koyu") + '" id="ver">Cüzü ver</button>' + (v ? '<button class="d tehlike" id="bosalt">Cüzü boşalt</button>' : "") + "</div>",

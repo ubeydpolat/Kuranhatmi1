@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f3d2e">
+<title>Kur'an-ı Kerîm – Cüz Oku</title>
+<meta property="og:title" content="Kur'an-ı Kerîm – Cüz Oku">
+<meta property="og:description" content="Size düşen cüzü buradan okuyabilirsiniz.">
+<script>
+/* gündüz/gece seçimi panolarla ortak (hp_tema) */
+(function () { try { var t = localStorage.getItem("hp_tema"); if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();
+</script>
+<link rel="preload" href="scheherazade.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family:"KuranYazi"; src:url("scheherazade.woff2") format("woff2"); font-display:swap; }
+  :root { --bg:#faf6ee; --ink:#1d2a24; --soft:#6b756f; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --vurgu:#b8500e; --altin:#c9a24a; --sayfa:#fffcf4; --cerceve:#d9c79c; --ayet:#a8812f; }
+  :root[data-theme=dark] { --bg:#0f1513; --ink:#e9ece6; --soft:#9aa7a1; --card:#18211e; --line:#2b3632; --sayfa:#141c19; --cerceve:#4a4432; --ayet:#d8b766; --vurgu:#f5b27a; color-scheme:dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg:#0f1513; --ink:#e9ece6; --soft:#9aa7a1; --card:#18211e; --line:#2b3632; --sayfa:#141c19; --cerceve:#4a4432; --ayet:#d8b766; --vurgu:#f5b27a; color-scheme:dark; } }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:17px; font-weight:600; }
+  button { font:inherit; }
+  header { position:sticky; top:0; z-index:10; background:var(--ust); color:#fff; padding:calc(8px + env(safe-area-inset-top)) 10px 8px; box-shadow:0 2px 10px rgba(0,0,0,.2); }
+  header .ic { max-width:760px; margin:0 auto; display:flex; align-items:center; gap:8px; }
+  .yuv { width:44px; height:44px; border-radius:50%; border:1.5px solid rgba(255,255,255,.3); background:rgba(255,255,255,.08); color:#fff; display:grid; place-items:center; font-size:1.1rem; cursor:pointer; padding:0; flex:0 0 auto; font-weight:800; }
+  .baslik { flex:1; min-width:0; }
+  .baslik b { display:block; font-size:1.15rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .baslik button { background:none; border:0; color:#f3e3b5; padding:0; font-size:.92rem; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+  main { max-width:760px; margin:0 auto; padding:14px 10px 40px; }
+  .devam { display:flex; gap:10px; align-items:center; justify-content:space-between; background:var(--card); border:1.5px solid var(--altin); border-radius:16px; padding:10px 12px; margin-bottom:12px; }
+  .devam button, .d { border:0; border-radius:14px; background:var(--ust); color:#fff; font-weight:800; padding:12px 14px; cursor:pointer; min-height:50px; }
+  .devam .kapat { background:transparent; color:var(--soft); padding:8px; min-height:0; }
+  .sayfa { background:var(--sayfa); border:2px solid var(--cerceve); border-radius:10px; padding:14px 14px 8px; margin:0 0 16px; box-shadow:0 4px 14px rgba(120,90,30,.08); scroll-margin-top:76px; }
+  .sbas { display:flex; justify-content:space-between; color:var(--soft); font-size:.85rem; border-bottom:1px solid var(--line); padding-bottom:6px; margin-bottom:8px; gap:8px; }
+  .metin { font-family:"KuranYazi","Scheherazade New",serif; direction:rtl; text-align:justify; text-align-last:center; font-size:var(--yazi,30px); line-height:2.05; font-weight:400; word-spacing:.04em; }
+  .no { color:var(--ayet); white-space:nowrap; font-size:.92em; }
+  .secde { color:var(--vurgu); }
+  .sure { margin:10px 0 6px; text-align:center; border:2px solid var(--altin); border-radius:12px; padding:6px 10px; background:linear-gradient(180deg, rgba(201,162,74,.16), rgba(201,162,74,.05)); }
+  .sure .ar { font-family:"KuranYazi",serif; font-size:calc(var(--yazi,30px) * .95); direction:rtl; line-height:1.6; font-weight:400; }
+  .sure .tr { font-size:.85rem; color:var(--soft); }
+  .besmele { font-family:"KuranYazi",serif; text-align:center; font-size:var(--yazi,30px); direction:rtl; line-height:1.9; font-weight:400; }
+  .salt { text-align:center; color:var(--soft); font-size:.9rem; padding-top:6px; border-top:1px solid var(--line); margin-top:6px; }
+  .son { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; text-align:center; }
+  .son h3 { margin:4px 0 8px; }
+  .son .izg { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .son .d.acik { background:var(--card); color:var(--ink); border:2px solid var(--line); }
+  .kaynak { color:var(--soft); font-size:.78rem; text-align:center; margin-top:18px; line-height:1.5; }
+  .kaynak a { color:inherit; }
+  .yuk { text-align:center; color:var(--soft); padding:40px 0; }
+  .perde { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:20; display:flex; align-items:flex-end; justify-content:center; }
+  .perde .kutu { background:var(--card); color:var(--ink); width:100%; max-width:520px; border-radius:22px 22px 0 0; padding:16px 14px calc(16px + env(safe-area-inset-bottom)); max-height:80vh; overflow:auto; }
+  .perde h3 { margin:2px 0 12px; text-align:center; }
+  .sgrid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+  .sgrid button { min-height:50px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font-weight:800; cursor:pointer; }
+  .sgrid button.su { border-color:var(--altin); background:rgba(201,162,74,.18); }
+  .cgrid { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin-top:6px; }
+  .cgrid button { min-height:46px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font-weight:800; cursor:pointer; }
+  .cgrid button.su { border-color:var(--ust); background:var(--ust); color:#fff; }
+  .alt-yazi { color:var(--soft); font-size:.9rem; margin:14px 0 6px; text-align:center; }
+</style>
+</head>
+<body>
+<header><div class="ic">
+  <button class="yuv" id="geri" aria-label="Geri">←</button>
+  <div class="baslik"><b id="bas">Kur'an-ı Kerîm</b><button id="sayfaBil" type="button">Sayfa seç</button></div>
+  <button class="yuv" id="kucult" aria-label="Yazıyı küçült">A−</button>
+  <button class="yuv" id="buyut" aria-label="Yazıyı büyüt">A+</button>
+  <button class="yuv" id="tema" aria-label="Gece modu">🌙</button>
+</div></header>
+<main id="icerik"><div class="yuk">Yükleniyor…</div></main>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  var q = new URLSearchParams(location.search);
+  var C = parseInt(q.get("c") || q.get("cuz") || "", 10);
+  if (!(C >= 1 && C <= 30)) C = parseInt(LS.get("ko_cuz") || "1", 10) || 1;
+  var GERI = q.get("geri") || "";
+  var AR = "٠١٢٣٤٥٦٧٨٩";
+  var arSayi = function (n) { return String(n).replace(/\d/g, function (d) { return AR[d]; }); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var SURE = null, sayfalar = [], gozlem = null;
+
+  /* --- tema --- */
+  function temaNe() { var t = document.documentElement.getAttribute("data-theme"); if (t) return t; try { return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; } catch (e) { return "light"; } }
+  function temaYaz() { var d = temaNe() === "dark"; $("#tema").textContent = d ? "☀️" : "🌙"; }
+  $("#tema").onclick = function () { var t = temaNe() === "dark" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", t); LS.set("hp_tema", t); temaYaz(); };
+  temaYaz();
+
+  /* --- yazı boyu (bu cihazda saklanır) --- */
+  var boy = parseInt(LS.get("ko_boy") || "", 10) || (innerWidth < 420 ? 28 : 32);
+  function boyUygula(korunacak) { document.documentElement.style.setProperty("--yazi", boy + "px"); LS.set("ko_boy", boy); if (korunacak) korunacak.scrollIntoView({ block: "start" }); }
+  $("#kucult").onclick = function () { var s = gorunen(); boy = Math.max(20, boy - 2); boyUygula(s); };
+  $("#buyut").onclick = function () { var s = gorunen(); boy = Math.min(48, boy + 2); boyUygula(s); };
+  boyUygula();
+
+  /* --- geri --- */
+  $("#geri").onclick = function () {
+    if (GERI && /^https?:\/\/ubeydpolat\.github\.io\//.test(GERI)) { location.href = GERI; return; }
+    if (history.length > 1) history.back(); else location.href = "../";
+  };
+
+  function gorunen() {
+    var en = null; sayfalar.forEach(function (s) { var r = s.el.getBoundingClientRect(); if (r.top < 120 && r.bottom > 120) en = s.el; });
+    return en || (sayfalar[0] && sayfalar[0].el);
+  }
+
+  function yukle(c) {
+    C = c; LS.set("ko_cuz", c);
+    $("#bas").textContent = c + ". Cüz";
+    document.title = c + ". Cüz – Kur'an-ı Kerîm";
+    $("#icerik").innerHTML = '<div class="yuk">' + c + '. cüz yükleniyor…</div>';
+    var sp = SURE ? Promise.resolve(SURE) : fetch("veri/sureler.json").then(function (r) { return r.json(); }).then(function (j) { SURE = {}; j.forEach(function (x) { SURE[x[0]] = { tr: x[1], ar: x[2], b: x[3] }; }); return SURE; });
+    Promise.all([sp, fetch("veri/" + (c < 10 ? "0" : "") + c + ".json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })])
+      .then(function (v) { ciz(v[1]); })
+      .catch(function () { $("#icerik").innerHTML = '<div class="yuk">⚠ Cüz yüklenemedi. İnternet bağlantınızı kontrol edip <a href="" onclick="location.reload();return false">yeniden deneyin</a>.</div>'; });
+  }
+
+  function ciz(rows) {
+    /* sayfalara böl */
+    var gr = [], cur = null;
+    rows.forEach(function (a) { if (!cur || cur.p !== a[2]) { cur = { p: a[2], a: [] }; gr.push(cur); } cur.a.push(a); });
+    var ilk = gr[0].p, sonS = gr[gr.length - 1].p;
+    var html = "";
+    var kayit = parseInt(LS.get("ko_son_" + C) || "", 10);
+    var hedef = parseInt(q.get("s") || "", 10);
+    if (kayit > ilk && kayit <= sonS && !(hedef >= ilk && hedef <= sonS)) html += '<div class="devam" id="devam"><span>Kaldığınız yer: <b>Sayfa ' + kayit + '</b></span><span><button type="button" id="devamBtn">Devam et</button><button type="button" class="kapat" id="devamKapat" aria-label="Kapat">✕</button></span></div>';
+    gr.forEach(function (g) {
+      var surelerBu = [];
+      var parca = "", metin = "";
+      g.a.forEach(function (a) {
+        var s = a[0], n = a[1];
+        if (n === 1) {
+          if (metin) { parca += '<div class="metin">' + metin + "</div>"; metin = ""; }
+          parca += '<div class="sure"><div class="ar">سُورَةُ ' + esc(SURE[s].ar) + '</div><div class="tr">' + esc(SURE[s].tr) + " Sûresi</div></div>";
+          if (SURE[s].b) parca += '<div class="besmele">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّح۪يمِ</div>';
+        }
+        if (surelerBu.indexOf(SURE[s].tr) < 0) surelerBu.push(SURE[s].tr);
+        metin += esc(a[4]) + (a[3] ? ' <span class="secde">۩</span>' : "") + ' <span class="no">﴿' + arSayi(n) + "﴾</span> ";
+      });
+      if (metin) parca += '<div class="metin">' + metin + "</div>";
+      html += '<section class="sayfa" id="s' + g.p + '" data-p="' + g.p + '"><div class="sbas"><span>' + esc(surelerBu.join(" · ")) + "</span><span>" + C + ". Cüz</span></div>" + parca +
+        '<div class="salt">' + g.p + "</div></section>";
+    });
+    html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>' + C + '. cüzün sonu</h3><p class="soft" style="color:var(--soft);margin:0">Allah kabul etsin.' + (GERI ? " Okuduysanız hatim sayfasına dönüp cüzünüze dokunarak “Okudum” deyin." : "") + "</p>" +
+      (GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" style="width:100%">← Hatim sayfasına dön</button></div>' : "") +
+      '<div class="izg">' + (C > 1 ? '<button class="d acik" id="onceki">‹ ' + (C - 1) + ". cüz</button>" : "<span></span>") + (C < 30 ? '<button class="d acik" id="sonraki">' + (C + 1) + ". cüz ›</button>" : "<span></span>") + "</div></div>" +
+      '<p class="kaynak">Metin: Diyanet İşleri Başkanlığı mushafı (sayfa numaraları basılı mushafla aynıdır). Veri: <a href="https://github.com/alperenugus/Kuran" target="_blank" rel="noopener">alperenugus/Kuran</a> (CC BY 4.0) · Yazı: Scheherazade New (SIL OFL)</p>';
+    $("#icerik").innerHTML = html;
+    sayfalar = [].map.call(document.querySelectorAll(".sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });
+    $("#sayfaBil").textContent = "Sayfa " + ilk + " · " + ilk + "–" + sonS;
+    if ($("#devamBtn")) { $("#devamBtn").onclick = function () { git(kayit); $("#devam").remove(); }; $("#devamKapat").onclick = function () { $("#devam").remove(); }; }
+    if ($("#hatmeDon")) $("#hatmeDon").onclick = $("#geri").onclick;
+    if ($("#onceki")) $("#onceki").onclick = function () { cuzDegis(C - 1); };
+    if ($("#sonraki")) $("#sonraki").onclick = function () { cuzDegis(C + 1); };
+    if (hedef >= ilk && hedef <= sonS) git(hedef); else scrollTo(0, 0);
+    izle(ilk, sonS);
+  }
+  function git(p) { var el = document.getElementById("s" + p); if (el) el.scrollIntoView({ block: "start" }); }
+  function cuzDegis(c) { q.set("c", c); q.delete("s"); history.replaceState(null, "", "?" + q.toString()); yukle(c); }
+
+  /* Hangi sayfada olunduğunu başlıkta gösterir ve kaldığı yeri saklar */
+  function izle(ilk, sonS) {
+    var t = 0;
+    window.onscroll = function () {
+      if (t) return; t = setTimeout(function () { t = 0;
+        var el = gorunen(); if (!el) return; var p = +el.dataset.p;
+        $("#sayfaBil").textContent = "Sayfa " + p + " · " + ilk + "–" + sonS;
+        LS.set("ko_son_" + C, p);
+      }, 200);
+    };
+  }
+
+  /* Sayfa / cüz seçme penceresi */
+  $("#sayfaBil").onclick = function () {
+    if (!sayfalar.length) return;
+    var su = gorunen(), sp = su ? +su.dataset.p : 0;
+    var d = document.createElement("div"); d.className = "perde";
+    d.innerHTML = '<div class="kutu"><h3>' + C + '. Cüz – sayfa seçin</h3><div class="sgrid">' +
+      sayfalar.map(function (s) { return '<button type="button" data-p="' + s.p + '"' + (s.p === sp ? ' class="su"' : "") + ">" + s.p + "</button>"; }).join("") +
+      '</div><p class="alt-yazi">Başka bir cüz</p><div class="cgrid">' +
+      Array.apply(null, Array(30)).map(function (_, i) { return '<button type="button" data-c="' + (i + 1) + '"' + (i + 1 === C ? ' class="su"' : "") + ">" + (i + 1) + "</button>"; }).join("") + "</div></div>";
+    d.onclick = function (ev) {
+      var b = ev.target.closest("button");
+      if (ev.target === d) return d.remove();
+      if (!b) return;
+      d.remove();
+      if (b.dataset.p) git(+b.dataset.p); else if (+b.dataset.c !== C) cuzDegis(+b.dataset.c);
+    };
+    document.body.appendChild(d);
+  };
+
+  yukle(C);
+})();
+</script>
+</body>
+</html>

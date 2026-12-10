@@ -2789,7 +2789,10 @@ function cardFill(n, body) {
     const e = el("button", "kkic", "✎"); e.type = "button"; e.title = "Yalnız bu yerdeki ismi değiştir"; e.setAttribute("aria-label", placeText(p) + ": yalnız bu yerdeki ismi değiştir");
     e.onclick = () => { if (readOnly) return; const nx = row.nextElementSibling; if (nx && nx.classList.contains("nmpv")) { nx.remove(); return; } row.after(oneEditBox(n, p, ps)); };
     if (readOnly) e.disabled = true;
-    row.append(el("span", "kktx", placeText(p)), g, e, d); yer.append(row);
+    // 📖 Kur'an'ı o cüzden aç (dönen hatimde şu an okunan cüz)
+    const kc = p.cur != null ? p.cur : p.r + 1, ok = el("a", "kkic", "📖"); ok.href = "../kuran-oku/?c=" + kc + "&geri=" + encodeURIComponent(location.href);
+    ok.title = kc + ". cüzü oku"; ok.setAttribute("aria-label", placeText(p) + ": Kur'an'ı " + kc + ". cüzden aç");
+    row.append(el("span", "kktx", placeText(p)), ok, g, e, d); yer.append(row);
   });
   if (ps.length > 1 && !readOnly) yer.append(numberBox(n, ps, cardNumOpen === n));
   { const sib = sameGroup(n).filter(x => x !== n); if (sib.length) { const sw = el("div"); sw.style.cssText = "margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center";
