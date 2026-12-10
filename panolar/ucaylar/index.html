@@ -1377,10 +1377,28 @@ function detail(st){
  const m1=field("input","dm1","Mushaf sayfası (ilk)"),m2=field("input","dm2","Mushaf sayfası (son)");[m1,m2].forEach(i=>{i.type="number";i.min=1;i.max=604;i.style.width="7.5em"});
  const r4=el("div",null,"row");r4.append(m1,m2,btn("Mushaf sayfalarını ver",()=>giveMushaf(+m1.value,+(m2.value||m1.value),who.value)));
  d.replaceChildren(head,el("p",`${pos(j.a)} ile ${pos(j.b)} arası · mushaf s. ${j.p1}–${j.p2} (${j.pages} sayfa)`,"soft"),r1,r2,r3,r4,el("p","Mushaf sayfası (1–604) girerseniz sayfalar ilgili cüzlere bölünerek kaydedilir. Cüz içi sayfa numarası cüzün ilk sayfasından sayılır (1–"+j.pages+"). Birkaç cüze yayılan bir sure her cüzde görünür.","soft"));
+ d.append(sureListBox(j));
  if(!x.hit.length)d.append(el("p","Bu cüzde henüz kayıt yok."));
  x.hit.forEach(r=>d.append(recRow(r)));
  if(x.s=="kismi"||x.s=="sure"){d.append(el("strong","Boş yerler"),gapBlock(j,x))}
  if(same)d.querySelectorAll("input,select").forEach(i=>{if(keep[i.id])i.value=keep[i.id]});else d.scrollTop=0}
+
+/* ---- Cüz penceresi: cüzdeki sureler sırayla, kime verildiği ya da boş olduğu ---- */
+let sListOpen=false;
+function sureListBox(j){const w=el("div"),box=el("div",null,"slist");box.hidden=!sListOpen;
+ const draw=()=>{const A=givenAyahs(),ol=el("ol");ol.style.cssText="margin:6px 0;padding-left:0;list-style:none";
+  surahsIn(j).forEach(n=>{const a=Math.max(OFF[n-1],j.a),b=Math.min(OFF[n]-1,j.b);let g=0;for(let i=a;i<=b;i++)g+=A[i];
+   const who=[...new Set(recs.filter(r=>{const[x,y]=recSpan(r);return x<=b&&y>=a}).map(r=>r.kisi||"isim yazılmamış"))];
+   const bos=g==0,tam=g==b-a+1,li=el("li");li.style.cssText="padding:6px 0;border-bottom:1px solid var(--line)";
+   const part=(a>OFF[n-1]||b<OFF[n]-1)?` (bu cüzdeki kısmı, ${a-OFF[n-1]+1}–${b-OFF[n-1]+1}. ayetler)`:"";
+   li.append(el("b",`${bos?"○":tam?"●":"◐"} ${n}. ${SN[n-1]}`),el("span",part,"soft"),el("span"," — "));
+   if(bos){const e=el("span","boş");e.style.cssText="color:var(--warn,#c0392b);font-weight:600";li.append(e)}
+   else li.append(el("span",who.join(", ")+(tam?"":" · kısmen verildi")));
+   ol.append(li)});
+  box.replaceChildren(ol,el("small","● tamamı verildi · ◐ bir kısmı verildi · ○ boş","soft"))};
+ if(sListOpen)draw();
+ const b=btn(sListOpen?"📖 Sureleri gizle":"📖 Bu cüzdeki sureler (sırayla)",()=>{sListOpen=!sListOpen;box.hidden=!sListOpen;b.textContent=sListOpen?"📖 Sureleri gizle":"📖 Bu cüzdeki sureler (sırayla)";if(sListOpen){draw();setTimeout(()=>box.scrollIntoView({block:"nearest",behavior:"smooth"}),30)}});
+ w.append(b,box);return w}
 
 /* ---- Arşiv ---- */
 async function saveArchive(ad){
