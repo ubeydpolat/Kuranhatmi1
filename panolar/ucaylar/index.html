@@ -1940,6 +1940,7 @@ const HELP=`Limitinizden düşmeyen komutlar:
 • Ahmet Yılmaz'a 29. cüzden 2 sayfa ver — yalnız o cüzdeki boş yerleri listeler (“son 2 sayfa” denirse sondan)
 • Ahmet Yılmaz'a sayfa 81-84 ver — o mushaf sayfalarını verir
 • Ahmet Yılmaz'a cüz ver — boş cüzleri listeler, seçip Uygula'ya basınca verir
+• Ahmet Yılmaz Yasin (kişi adı + sure adı; Ahmet Yasin Mülk de olur) — o sureyi o kişiye verir (onay ister; sure doluysa durumu ve boş alternatifleri gösterir)
 • Ahmet'e Yasin, Mülk ve Nebe sureleri — hangisi boş, hangisi dolu gösterir; dolu olana benzer uzunlukta boş sure önerir ve kişiye gönderilecek hazır mesajı yazar
 • 5. cüzü boşalt — o cüzdeki kayıtları siler
 • Ahmet Yılmaz yerine Ali Veli — ismi her kayıtta değiştirir
@@ -1978,6 +1979,7 @@ async function localCmd(t,quiet){
  {const P=telLines(t);if(P){const nt={...TEL},out=[],T=window.hatimPanolari&&hatimPanolari.telg,ts=[];for(const x of P){const k=telAd(x.ad),v=telClean(x.tel);nt[k]=v;out.push(`${k}: ${v}`);if(T)ts.push(T.push(k,v))}
   if(tdoc){try{await tdoc.set({liste:nt})}catch(e){say("Telefon kaydedilemedi. Yeniden deneyin.");return true}}TEL=nt;if(T)T.done(ts);render();
   say(`Telefon güncellendi (${out.length}):\n${out.join("\n")}\nDiğer panolar bu telefonda açılınca onlara da işlenir.`);if(out.length==1)openCard(telAd(P[0].ad));return true}}
+ if(!quiet){const ng=nameSure(t);if(ng){await nameSureGive(ng);return true}}
  if(!quiet){const sq=sureParse(t);if(sq)return sureReply(sq)}
  const tm=t.trim().match(/\s(?:telefonu?|tel|numarası|numara)\s*:?\s*([+\d][\d\s()-]{6,})\s*$/i);
  if(tm){const nn=findNames(t.slice(0,tm.index));const n=nn[0]||cleanName(t.slice(0,tm.index));if(n){const v=telClean(tm[1]);if(await telSave(n,v)){say(`${n} telefonu kaydedildi: ${v}`);openCard(n)}return true}}
@@ -2126,6 +2128,37 @@ function sureAnswer(q){
  else if(ok.length)parts.push(`Alternatif olarak ${ok.map(a=>`${sn(a.d.n)} yerine ${orJoin(a.pick.map(n=>`${sn(n)} (${sLen(n)})`))}`).join("; ")} almak ister misiniz?`);
  else if(dolu.length)parts.push("Şu an önerebileceğimiz boş bir sure kalmadı.");
  return{st,bos,dolu,alt,durum:parts.join(" ")}}
+/* Kural: "Kişi adı + sure adı" (ör. "Ahmet Yasin", "Ali Kaya Mülk Nebe") = o sureyi o kişiye ver (onay sorulur) */
+const NS_ISIM=new Set(["yasin","yusuf","meryem","ibrahim","muhammed","nuh","yunus","lokman","hud","furkan","kevser","nur","duha","kamer","rahman"]);
+function nsSures(tk){const out=[];let i=0;
+ while(i<tk.length){const w=tk[i];if(/^(ve|ile|suresi|suresini|sureleri|surelerini|sure|sureler|ver|verin|verilsin|verelim|veriver)$/.test(w)){i++;continue}
+  let hit=null;for(const[x,n]of SNX){const xs=x.split(" "),L=xs.length;if(i+L>tk.length)continue;let ok=true;
+   for(let k=0;k<L;k++){const a=tk[i+k],b=xs[k];if(k<L-1?a!==b:!(a===b||new RegExp("^"+b.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?:y?[iuea]|n?[iu]n|d[ae]n?|s?i|s?ini|yi|ni)$").test(a))){ok=false;break}}
+   if(ok){hit={n,L};break}}
+  if(!hit)return null;out.push(hit.n);i+=hit.L}
+ return out.length?[...new Set(out)]:null}
+function nameSure(t){
+ if(/\d/.test(t))return null;const nt=norm(t);if(!nt)return null;if(/ (sureleri|surelerini|ist\S*|alabilir\S*|okuyabilir\S*)( |$)/.test(" "+nt))return null;const tk=nt.split(" ");if(tk.length<2)return null;
+ const known=people().concat(OTHER).map(p=>({p,k:norm(p)})).filter(x=>x.k).sort((a,b)=>b.k.length-a.k.length);
+ if(known.some(x=>x.k===nt))return null;
+ for(const{p,k}of known){if(nt.startsWith(k+" ")){const s=nsSures(nt.slice(k.length+1).split(" "));if(s)return{name:p,sures:s};}
+  const kd=k.split(" ");/* "Ahmet'e Yasin": isimdeki son kelimeye yönelme eki */
+  if(tk.length>kd.length&&kd.every((w,i)=>i<kd.length-1?tk[i]===w:new RegExp("^"+w+"(y?[ea])$").test(tk[i]))&&/['’]/.test(t)){const s=nsSures(tk.slice(kd.length));if(s)return{name:p,sures:s}}}
+ const ow=t.trim().split(/\s+/);
+ for(let k=1;k<=3&&k<tk.length;k++){const nmT=tk.slice(0,k);
+  if(nmT.some(w=>/^(bos|kim|kimde|nerede|hangi|ne|sil|geri|ver|verildi|sure|suresi|cuz|sayfa|yarim|kismen|listesi|liste|ozet)$/.test(w)))return null;
+  const s=nsSures(tk.slice(k));if(!s)continue;
+  if(k==1&&SNN.includes(nmT[0])&&!NS_ISIM.has(nmT[0]))return null;
+  let name=ow.slice(0,k).join(" ").replace(/['’][a-zçğıöşü]*$/i,"").trim();
+  if(name.length<2)return null;name=titleCase(trLow(name));
+  return{name,sures:s}}
+ return null}
+async function nameSureGive(q){
+ const A=givenAyahs(),st=q.sures.map(n=>sureState(n,A));
+ if(st.some(x=>!x.bos))return sureReply(q);
+ const adds=q.sures.map(n=>clean({tur:"sure",sure:n,kisi:q.name})),had=recsOf(q.name),yeni=!people().includes(q.name);
+ const head=`${q.name} kişisine verilecek${yeni?" (yeni kişi)":""}:`+(had.length?`\nDikkat: ${q.name} zaten kayıtlı → `+had.map(recLine).join(" · "):"");
+ await doEdit(adds,[],`Sure verildi: ${q.sures.map(n=>SN[n-1]).join(", ")} — ${q.name}`,head,true)}
 /* Sure bilgisi: yalnızca sure adı yazılınca (limitten düşmez) */
 const SECDE={7:206,13:15,16:50,17:109,19:58,22:18,25:60,27:26,32:15,38:24,41:38,53:62,84:21,96:19};
 function sureInfoText(n){
