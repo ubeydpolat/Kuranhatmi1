@@ -35,6 +35,11 @@
   header.ust h1 { font-size:1.2rem; font-weight:800; margin:0; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .yuvarlak { width:46px; height:46px; border-radius:50%; border:1.5px solid rgba(255,255,255,.28); background:rgba(255,255,255,.06); color:#fff; display:grid; place-items:center; font-size:1.15rem; cursor:pointer; flex:0 0 auto; padding:0; }
   .yuvarlak[hidden] { display:none; }
+  .anasayfa { flex:0 0 auto; min-height:44px; padding:0 12px; border-radius:23px; border:1.5px solid rgba(255,255,255,.4); background:rgba(255,255,255,.14); color:#fff; display:inline-flex; align-items:center; gap:6px; font-weight:800; font-size:.95rem; text-decoration:none; }
+  .anasayfa b { font-size:1.15rem; line-height:1; }
+  .anasayfa[hidden] { display:none; }
+  @media (max-width:380px) { .anasayfa span { display:none; } }
+  a.yuvarlak { text-decoration:none; }
 
   main { max-width:640px; margin:0 auto; padding:16px 14px 120px; }
   p { margin:6px 0; line-height:1.5; }
@@ -225,6 +230,7 @@
   <button class="yuvarlak" id="geri" type="button" aria-label="Geri" hidden>←</button>
   <div class="logo" aria-hidden="true">🕌</div>
   <h1 id="ustBaslik">Mübarek Gün Hatimleri</h1>
+  <a class="anasayfa" id="anaSayfa" href="../" aria-label="Ana sayfaya dön (Hatim Panoları)" title="Ana sayfaya dön (Hatim Panoları)" hidden><b>🏠</b><span>Ana Sayfa</span></a>
   <button class="yuvarlak" id="tema" type="button"></button>
 </div></header>
 <main id="icerik"><p class="yukleniyor">Yükleniyor…</p></main>
@@ -413,6 +419,7 @@ function kahraman(e, altBaslik) {
   return '<section class="kahraman"><div class="ust-kisim">' + (MOD === "yonet" ? '<button class="yuvarlak kgeri" type="button" aria-label="Geri">←</button>' : "") +
     '<div class="ikon">' + IK.kitap + '</div><div class="kbas"><h2>' + esc(e.ad) + "</h2>" +
     (altBaslik ? '<div class="alt-baslik">' + esc(altBaslik) + "</div>" : "") + "</div>" +
+    (MOD === "yonet" ? '<a class="yuvarlak khome" href="../" aria-label="Ana sayfaya dön (Hatim Panoları)" title="Ana sayfa">🏠</a>' : "") +
     (window.HPTema ? '<button class="yuvarlak ktema" type="button" aria-label="Gece / gündüz">' + (HPTema.now() === "dark" ? "☀️" : "🌙") + "</button>" : "") + "</div>" +
     '<div class="alt-kisim">' + cubuk(s.al, s.ok, s.top) + '<div class="yuzde-satir"><b>%' + yuzde + '</b><span class="hap nane">' + kalanYazi + "</span>" +
     (e.son ? '<span class="hap krem">Son: ' + esc(e.son) + "</span>" : (s.ok ? '<span class="hap krem">' + s.ok + " cüz okundu</span>" : "")) + "</div></div></section>";
@@ -750,6 +757,7 @@ function yonetim() {
   }, 30000);
 }
 
+if (MOD === "yonet") $("#anaSayfa").hidden = false;
 if (MOD === "katil") katilim(); else yonetim();
 })();
 </script>
