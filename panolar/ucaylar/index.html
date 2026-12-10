@@ -1249,8 +1249,10 @@ async function apply(adds,dels,meta={}){
   if((done.ekle.length||done.sil.length)&&hcol)ps.push(hcol.doc(newId()).set({t:new Date().toISOString(),kaynak:meta.kaynak||"elle",baslik:String(meta.baslik||"Elle düzenleme").slice(0,120),ekle:done.ekle,sil:done.sil}));
   recs=recs.filter(x=>!goneIds.has(x.id)).concat(added);
  }finally{render()}
- const res=await Promise.allSettled(ps);
- const bekliyor=res.some(x=>x.status=="rejected");
+ /* Sunucu yanıtı en çok 8 sn beklenir: bağlantı yavaşsa pano kilitlenmez (Gönder/Geri al açık kalır),
+    değişiklik bu cihazda sıraya alınmıştır ve bağlantı gelince kendiliğinden gönderilir */
+ const res=await Promise.race([Promise.allSettled(ps),new Promise(r=>setTimeout(()=>r(null),8000))]);
+ const bekliyor=!res||res.some(x=>x.status=="rejected");
  if(bekliyor)warn("İnternet bağlantısı zayıf: değişiklik bu cihazda bekliyor, bağlantı gelince kendiliğinden kaydedilecek. Sayfayı kapatmayın.");
  const gv=done.ekle.filter(r=>r.kisi);
  if(gv.length){const n=gv[0].kisi,mine=gv.filter(r=>r.kisi==n),more=gv.length-mine.length;
@@ -1455,7 +1457,7 @@ async function revertEntry(h){
  try{
   const ids=[];for(const r of h.ekle){const m=recs.find(x=>key(x)==key(r)&&!ids.includes(x.id));if(m)ids.push(m.id)}
   await apply(h.sil,ids,{kaynak:"geri",baslik:"Geri alındı: "+h.baslik});
-  await hcol.doc(h.id).update({geri:true});warn("")}
+  const u=hcol.doc(h.id).update({geri:true}).catch(()=>{});await Promise.race([u,new Promise(r=>setTimeout(r,8000))]);warn("")}
  catch(e){warn("İşlem geri alınamadı. Yeniden deneyin.")}
  busy=false;render()}
 function histView(){
