@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<script src="../claude-free.js?v=20261208c" data-pano="kuran"></script>
+<script src="../claude-free.js?v=20261210h" data-pano="kuran"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.ramsep{white-space:nowrap;font-weight:600}
 </style></head><body>
@@ -2480,13 +2480,18 @@ function telSync() {
   allPeople().forEach(n => { if (!isNumbered(n)) return; const b = baseName(n); if (!gs.has(b)) gs.set(b, new Set([b])); gs.get(b).add(n); });
   allPeople().forEach(n => { if (gs.has(n)) gs.get(n).add(n); });
   for (const set of gs.values()) { const a = [...set], v = a.map(x => t[x]).find(Boolean); if (v) a.forEach(x => { if (!t[x]) t[x] = v; }); }
+  if (window.HPHesap) Object.assign(t, HPHesap.doldur(t, allPeople())); // hesap sahibinin telefonu
 }
 function telSave(n, v) {
   if (!data.telefonlar) data.telefonlar = {};
-  const g = isNumbered(n) || sameGroup(n).some(isNumbered) ? [...new Set([baseName(n), ...sameGroup(n), n])] : [n];
+  let g = isNumbered(n) || sameGroup(n).some(isNumbered) ? [...new Set([baseName(n), ...sameGroup(n), n])] : [n];
+  if (window.HPHesap) g = [...new Set(g.concat(...g.map(x => HPHesap.grup(x, allPeople()))))];
   g.forEach(x => { if (v) data.telefonlar[x] = v; else delete data.telefonlar[x]; });
   scheduleSave();
 }
+
+/* Parantezli isimlerin hesabı: tekrar eden isim asıl, telefonu onunkidir; belirsizse kişi kartında sorulur */
+{ const _tb = telBlock; telBlock = function (n) { const b = _tb(n), H = window.HPHesap; let k = null; try { k = H && H.kutu(n, allPeople(), () => { try { telSync(); } catch (e) {} if (!readOnly) scheduleSave(); render(); openCard(n); }); } catch (e) {} if (!k) return b; const w = document.createElement("div"); w.append(k, b); return w; }; }
 /* Rehberden dönüş: uygulama sayfayı yeniden yükleyip ana sayfaya atarsa kişi kartı telefon kutusu açık hâlde geri gelir */
 let telEditOnce = null;
 function rbMark(p, n) { try { localStorage.setItem("hw-rehber-donus", JSON.stringify({ p, n, t: Date.now() })); } catch (e) {} }

@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<script src="../claude-free.js?v=20261208c"></script>
+<script src="../claude-free.js?v=20261210h"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0f3d2e">
@@ -588,6 +588,9 @@ function yonetim() {
     var k = rk(ad), out = [];
     rehber.forEach(function (x) { if (rk(x.ad) === k && out.indexOf(x.tel) < 0) out.push(x.tel); });
     var kayit = LS.json("mh_tel", {}); if (kayit[k] && out.indexOf(kayit[k]) < 0) out.unshift(kayit[k]);
+    // Parantezli isim: tekrar eden isim asıl, hesap sahibinin telefonu öne alınır
+    var o = null; try { o = window.HPHesap ? HPHesap.sahip(ad, ISIMLER) : null; } catch (e) {}
+    if (o && rk(o) !== k) telBul(o).reverse().forEach(function (t) { var i = out.indexOf(t); if (i >= 0) out.splice(i, 1); out.unshift(t); });
     return out;
   }
   function mesajPencere(baslik, metin, ad) {
