@@ -1282,8 +1282,9 @@ async function save(nb,baslik){
   /* Geçmiş satırı ve liste AYNI ANDA gönderilir: bağlantı zayıfken biri kaydedilip öbürü kaybolmasın */
   const ps=[db.collection("gecmis").doc(String(Date.now())).set({t:new Date().toISOString(),baslik:String(baslik).slice(0,140),onceki:prev}),db.doc("liste/aktif").set(nb)];
   noticeGiven(prev,nb);
-  const res=await Promise.allSettled(ps);
-  if(res.some(x=>x.status=="rejected"))warn("İnternet bağlantısı zayıf: değişiklik bu cihazda bekliyor, bağlantı gelince kendiliğinden kaydedilecek. Sayfayı kapatmayın.");else warn("");
+  /* Sunucu yanıtı en çok 8 sn beklenir: bağlantı yavaşsa pano kilitlenmez; değişiklik sırada bekler, kendiliğinden gönderilir */
+  const res=await Promise.race([Promise.allSettled(ps),new Promise(r=>setTimeout(()=>r(null),8000))]);
+  if(!res||res.some(x=>x.status=="rejected"))warn("İnternet bağlantısı zayıf: değişiklik bu cihazda bekliyor, bağlantı gelince kendiliğinden kaydedilecek. Sayfayı kapatmayın.");else warn("");
   return true}
  catch(e){warn("Değişiklik kaydedilemedi. Yeniden deneyin.");return false}}
 document.addEventListener("hp-kuyruk-bos",()=>{if(/^İnternet bağlantısı zayıf/.test($("warn").textContent))warn("")});
