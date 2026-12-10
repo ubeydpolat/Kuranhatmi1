@@ -466,11 +466,10 @@
       var I = hsIndeks(names), kayit = hsLow(p.tam);
       var baska = function (x) { var o = I.idx[hsLow(x)] || {}; return Object.keys(o).some(function (r) { return r !== kayit; }); };
       var xr = baska(p.dis), yr = baska(p.ic), ad = function (x) { return I.adlar[hsLow(x)] || x; };
-      if (xr && yr) {
-        var sc = hsSecimler()[kayit];
-        return { sahip: sc === "dis" ? ad(p.dis) : sc === "ic" ? ad(p.ic) : null, belirsiz: !sc, secildi: sc || "", dis: p.dis, ic: p.ic };
-      }
-      return { sahip: xr ? ad(p.dis) : yr ? ad(p.ic) : null, belirsiz: false, dis: p.dis, ic: p.ic };
+      var sc = hsSecimler()[kayit]; // kullanıcının seçimi her zaman önce gelir (otomatik kararı da değiştirebilir)
+      if (sc === "dis" || sc === "ic" || sc === "ayri") return { sahip: sc === "dis" ? ad(p.dis) : sc === "ic" ? ad(p.ic) : null, belirsiz: false, secildi: sc, dis: p.dis, ic: p.ic };
+      if (xr && yr) return { sahip: null, belirsiz: true, secildi: "", dis: p.dis, ic: p.ic };
+      return { sahip: xr ? ad(p.dis) : yr ? ad(p.ic) : null, belirsiz: false, secildi: "", dis: p.dis, ic: p.ic };
     },
     sahip: function (n, names) { return HESAP.durum(n, names).sahip; },
     sec: function (n, ne) { var o = hsSecimler(), k = hsLow(hsParca(n).tam); if (ne) o[k] = ne; else delete o[k]; LS.set(HS_KEY, JSON.stringify(o)); hsOnb.anahtar = null; },
@@ -495,17 +494,19 @@
     },
     // Kişi kartı için: belirsizse soru, hesaba bağlıysa kısa bilgi satırı
     kutu: function (n, names, degisti) {
-      var d = HESAP.durum(n, names); if (!d.ic || (!d.sahip && !d.belirsiz && !d.secildi)) return null;
+      var d = HESAP.durum(n, names); if (!d.ic) return null;
       var w = document.createElement("div"); w.className = "hsbox";
       w.style.cssText = "margin:0 0 8px;padding:8px 10px;border-radius:10px;font-size:.92rem;line-height:1.4;" + (d.belirsiz ? "background:#fff4d6;color:#6b4a00;border:1px solid #e8c766" : "background:rgba(127,127,127,.12)");
       var b = function (t, f) { var x = document.createElement("button"); x.type = "button"; x.textContent = t; x.style.cssText = "margin:6px 6px 0 0"; x.onclick = f; return x; };
       var bitti = function (ne) { HESAP.sec(n, ne); if (degisti) degisti(); };
+      var secenek = function () { var a = [b(d.dis, function () { bitti("dis"); }), b(d.ic, function () { bitti("ic"); }), b("Ayrı kalsın", function () { bitti("ayri"); })]; if (d.secildi) a.push(b("Otomatik", function () { bitti(""); })); return a; };
       if (d.belirsiz) {
         var p = document.createElement("div"); p.textContent = "❓ Hem “" + d.dis + "” hem “" + d.ic + "” başka kayıtlarda da geçiyor. Bu kayıt kimin hesabında olsun (telefonu kimin)?";
-        w.append(p, b(d.dis, function () { bitti("dis"); }), b(d.ic, function () { bitti("ic"); }), b("Ayrı kalsın", function () { bitti("ayri"); }));
+        w.append.apply(w, [p].concat(secenek()));
       } else {
-        var s = document.createElement("span"); s.textContent = d.sahip ? "📱 " + d.sahip + " hesabında: telefonu " + d.sahip + "’in telefonu kullanılır." : "📱 Bu kayıt ayrı tutuluyor (kendi telefonu).";
-        w.append(s); if (d.secildi) w.append(b("Değiştir", function () { bitti(""); }));
+        var s = document.createElement("span"); s.textContent = (d.sahip ? "📱 " + d.sahip + " hesabında: telefonu " + d.sahip + "’in telefonu kullanılır." : "📱 Bu kayıt ayrı tutuluyor (kendi telefonu).") + (d.secildi ? " (senin seçimin)" : "");
+        var deg = b("Değiştir", function () { deg.remove(); var q = document.createElement("div"); q.textContent = "Kimin hesabında olsun?"; w.append.apply(w, [q].concat(secenek())); });
+        w.append(s, document.createElement("br"), deg);
       }
       return w;
     }

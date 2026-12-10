@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hesap Durumu · Hatim Panoları</title>
-<script src="../claude-free.js?v=20261210h"></script>
+<script src="../claude-free.js?v=20261210i"></script>
 <style>
   :root { --bg:#f6f3ec; --ink:#1f2a24; --soft:#5d6a62; --card:#fff; --acc:#1f6b4f; --line:#e2ddd0; --warn:#fff4d6; --warnl:#e8c766; }
   :root[data-theme=dark] { --bg:#121816; --ink:#e3ebe8; --soft:#93a39d; --card:#1a2220; --acc:#6cc4a6; --line:#2b3633; --warn:#3a3218; --warnl:#7a6526; color-scheme:dark; }
@@ -32,7 +32,7 @@
 <main>
   <a class="geri" href="../">← Hatim Panoları</a>
   <h1>Hesap Durumu</h1>
-  <p class="soft">Kural şu: parantezli kayıtlarda kayıtlar arasında tekrar eden isim asıldır ve telefonu da onunkidir. İki isim de tekrar ediyorsa hesabı sen seçersin.</p>
+  <p class="soft">Kural şu: parantezli kayıtlarda kayıtlar arasında tekrar eden isim asıldır ve telefonu da onunkidir. İki isim de tekrar ediyorsa hesabı sen seçersin. Her kaydın hesabını “Değiştir” ile elle değiştirebilirsin; “Otomatik” kurala geri döndürür.</p>
   <p class="soft" id="kaynak"></p>
   <div class="ozet" id="ozet"></div>
   <div id="cikti"></div>
@@ -84,8 +84,7 @@
       if (kendi) kart.append(el("small", "“" + kendi.ad + "” kaydı: " + kendi.p.join(", ")));
       G.u.forEach(function (x) {
         var li = el("li", x.r.ad + " — " + x.r.p.join(", ") + (x.d.secildi ? " (senin seçimin)" : ""));
-        if (x.d.secildi) { var d = el("button", "Değiştir"); d.style.cssText = "margin:0 0 0 6px;padding:2px 8px"; d.onclick = function () { H.sec(x.r.ad, ""); ciz(); }; li.append(d); }
-        ul.append(li);
+        degistir(x, li); ul.append(li);
       });
       kart.append(ul); c.append(kart);
     });
@@ -93,10 +92,16 @@
     c.append(el("p", "Parantezin ne içindeki ne dışındaki isim başka bir kayıtta geçmiyor ya da ayrı kalmasını sen seçtin. Bu kayıtlar kendi telefonlarını kullanır.", "soft"));
     if (!ayri.length) c.append(el("p", "Yok.", "bos"));
     ayri.forEach(function (x) {
-      var k = el("div", null, "k"); k.append(el("b", x.r.ad), el("small", x.r.p.join(", ")));
-      if (x.d.secildi) { var d = el("button", "Seçimi değiştir"); d.onclick = function () { H.sec(x.r.ad, ""); ciz(); }; k.append(d); }
-      c.append(k);
+      var k = el("div", null, "k"); k.append(el("b", x.r.ad), el("small", x.r.p.join(", ") + (x.d.secildi ? " · senin seçimin" : "")));
+      degistir(x, k); c.append(k);
     });
+  }
+  // Her parantezli kayıt için: hesabı değiştirme düğmeleri
+  function degistir(x, host) {
+    var d = H.durum(x.r.ad, []), w = el("div"); w.style.marginTop = "4px";
+    var b = function (t, ne, cls) { var e = el("button", t, cls); e.onclick = function () { H.sec(x.r.ad, ne); ciz(); }; return e; };
+    var ac = el("button", "Değiştir"); ac.onclick = function () { ac.remove(); w.append(el("div", "Kimin hesabında olsun?"), b(d.dis, "dis", d.sahip && low(d.sahip) === low(d.dis) ? "ana" : ""), b(d.ic, "ic", d.sahip && low(d.sahip) === low(d.ic) ? "ana" : ""), b("Ayrı kalsın", "ayri", !d.sahip ? "ana" : "")); if (d.secildi) w.append(b("Otomatik (kurala göre)", "")); };
+    w.append(ac); host.append(w);
   }
   ciz();
   window.addEventListener("pageshow", ciz);
