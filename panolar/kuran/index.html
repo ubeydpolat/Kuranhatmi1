@@ -711,14 +711,15 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
         next.append(mk("b", `Sıradaki (${done + 1}/${withTel.length}): ${nx.n}`), pv, r);
       } else if (withTel.length) next.append(mk("b", `Hepsi gönderildi ✓ (${done} kişi)`));
       const rows = [];
-      if (noTel.length) rows.push(mk("p", `${noTel.length} kişinin telefonu yok; “Telefon ekle” ile kartından ekleyebilirsiniz.`, "hwnote hwwarn"));
+      if (noTel.length) { const nb = bt(`⚠ ${noTel.length} kişinin telefonu yok — listeyi göster ↓`, () => { const t = list.querySelector(".hwnotel"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }, "hwwarn");
+        nb.title = "Telefonu olmayanlar listenin sonunda; her ismin yanındaki “+ Telefon ekle” ile numara girilir."; rows.push(nb); }
       [...withTel, ...noTel].forEach(p => {
-        const row = mk("div", null, "hwmr" + (sent[p.n] ? " ok" : "")), op = open.has(p.n);
+        const row = mk("div", null, "hwmr" + (sent[p.n] ? " ok" : "") + (!p.tel && p === noTel[0] ? " hwnotel" : "")), op = open.has(p.n);
         const w = mk("button", null, "hwwho"); w.type = "button"; w.setAttribute("aria-expanded", op);
         w.append(mk("b", p.n + (op ? " ▴" : " ▾")), mk("small", p.yer + (p.tel ? " · " + p.tel : "")));
         w.onclick = () => { op ? open.delete(p.n) : open.add(p.n); draw(); };
         const r = mk("div", null, "hwrow");
-        if (!p.tel) r.append(bt("+ Telefon ekle", () => o.card(p.n)));
+        if (!p.tel) r.append(bt("+ Telefon ekle", () => (o.tel || o.card)(p.n)));
         else if (sent[p.n]) r.append(waA(p, "Tekrar"), bt("İşareti kaldır", () => mark(p.n, false)));
         else r.append(waA(p, "Gönder"));
         row.append(w, r);
@@ -2858,7 +2859,7 @@ function bulkPanel() {
   const bk = HW.bulk({
     box, groups: data.hatimler.map((_, i) => colName(i)),
     people: gi => allPeople().filter(n => !bulkEski || gndEski(n)).map(n => { const ps = placesOf(n).filter(p => gi < 0 || p.c === gi); return ps.length ? { n, yer: yerOf(ps), list: yerList(ps), rows: ps.map(x => x.r), tel: (data.telefonlar || {})[n] || "" } : null; }).filter(Boolean),
-    text: p => msgFor(p.n, p.list, p.rows), tpl: msgTpl, card: n => openCard(n), ro: readOnly,
+    text: p => msgFor(p.n, p.list, p.rows), tpl: msgTpl, card: n => openCard(n), tel: n => { telEditOnce = n; openCard(n); }, ro: readOnly,
     top: bulkTkTop(() => bk.draw()), extra: p => bulkExtra(p),
     store: {
       load: (k, cb) => { let v = {}; try { v = JSON.parse(localStorage.getItem("kuran-mesaj-" + k) || "{}") || {}; } catch (e) {} cb(v); },
