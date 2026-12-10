@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="tr"><head>
-<script src="../claude-free.js?v=20261208c" data-pano="cevsen"></script>
+<script src="../claude-free.js?v=20261210h" data-pano="cevsen"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1220,6 +1220,7 @@ function render(){
  $("lToday").textContent=`${fmt(TODAY)} ${gunAdi(TODAY)}`;
  if(!B)return;
  if(window.HPIsim)HPIsim.kaydet(allNames().map(bn));
+ try{TEL=hesapFill(TEL)}catch(e){}
  const n=N(),day=mod(shift(cur),n)+1,st=parseDay(B.baslangic);
  $("lStart").textContent=`${B.baslangic} ${gunAdi(st)}`;
  $("dStart").setAttribute("aria-pressed",cur==st);$("dToday").setAttribute("aria-pressed",cur==TODAY);
@@ -1399,7 +1400,10 @@ let telgOk=false;
 async function telgUygula(){const T=window.hatimPanolari&&hatimPanolari.telg;if(telgOk||!T||!tdoc||!Object.keys(TEL).length)return;telgOk=true;const L=T.pending();if(!L.length)return;
  const nt={...TEL};let c=0;for(const x of L){const k=telKey(telAd(x.n)),v=telClean(x.v);if(v&&nt[k]!==v){nt[k]=v;c++}}
  if(c){try{await tdoc.set({liste:nt});TEL=nt;telStore()}catch(e){telgOk=false;return}}T.done(L.map(x=>x.t));if(c)render()}
-async function telSave(n,v){const k=telKey(n),nt={...TEL};if(v)nt[k]=v;else delete nt[k];
+/* Parantezli isimlerin hesabı: tekrar eden isim asıl; aynı hesaptaki kayıtlar hesap sahibinin telefonunu kullanır */
+const hsNames=()=>[...new Set(allNames().map(bn).map(x=>x.trim()))];
+const hesapFill=T=>window.HPHesap?HPHesap.doldur(T,hsNames()):T;
+async function telSave(n,v){const k=telKey(n),nt={...TEL},ks=window.HPHesap?HPHesap.grup(k,hsNames()):[k];ks.forEach(x=>{if(v)nt[x]=v;else delete nt[x]});
  if(tdoc){try{await tdoc.set({liste:nt})}catch(e){warn("Telefon kaydedilemedi. Yeniden deneyin.");return false}}TEL=nt;telStore();return true}
 /* Rehberden dönüş: uygulama sayfayı yeniden yükleyip ana sayfaya atarsa kişi kartı telefon kutusu açık hâlde geri gelir */
 let telEditOnce=null;
@@ -1473,6 +1477,8 @@ function telBlock(n){
   if(cur)row.append(twoTap("Sil",async()=>{if(await telSave(n,""))show()},"danger"));
   inp.onkeydown=e=>{if(e.key=="Enter")sv.click()};const ir=document.createElement("div");ir.className="telin";ir.append(inp);box.append(ir,row);inp.focus()};
  if(telEditOnce===n){telEditOnce=null;edit()}else show();return box}
+/* Parantezli isimlerin hesabı: tekrar eden isim asıl, telefonu onunkidir; belirsizse kişi kartında sorulur */
+{ const _tb = telBlock; telBlock = function (n) { const b = _tb(n), H = window.HPHesap; let k = null; try { k = H && H.kutu(telKey(n), hsNames(), () => { try { TEL = hesapFill(TEL); } catch (e) {} render(); pick(n); }); } catch (e) {} if (!k) return b; const w = document.createElement("div"); w.append(k, b); return w; }; }
 function pick(n,cell){pickName=n;cardBackHide();
  const box=$("pick"),nb=document.createElement("div");nb.className="nm";
  const nmShow=()=>{const t1=document.createElement("button");t1.type="button";t1.className="nmb";t1.textContent=bn(n)+" ✎";t1.setAttribute("aria-label",bn(n)+": ismi düzenle");t1.onclick=nmEdit;
@@ -2046,7 +2052,7 @@ render();
   ()=>{clearTimeout(timer);warn("Liste okunamadı. Sayfayı yeniden açın.")});
  db.doc("rehber/digerIsimler").onSnapshot(s=>{const d=s.exists?s.data():null;OTHER=d&&Array.isArray(d.liste)?[...new Set(d.liste.map(x=>String(x??"").trim().slice(0,60)).filter(Boolean))].slice(0,3000):[]},()=>{});
  tdoc=db.doc("rehber/telefonlar");
- tdoc.onSnapshot(s=>{const d=s.exists?s.data():null;TEL=d&&d.liste&&typeof d.liste=="object"?Object.fromEntries(Object.entries(d.liste).map(([k,v])=>[String(k),telClean(v)]).filter(([k,v])=>k&&v)):{};if(pickName&&!$("pick").hidden&&!$("pick").querySelector("input,.hwmsg.dirty,.hwtpl"))pick(pickName);telgUygula()},()=>{});
+ tdoc.onSnapshot(s=>{const d=s.exists?s.data():null;TEL=d&&d.liste&&typeof d.liste=="object"?Object.fromEntries(Object.entries(d.liste).map(([k,v])=>[String(k),telClean(v)]).filter(([k,v])=>k&&v)):{};try{TEL=hesapFill(TEL)}catch(e){}if(pickName&&!$("pick").hidden&&!$("pick").querySelector("input,.hwmsg.dirty,.hwtpl"))pick(pickName);telgUygula()},()=>{});
  db.doc("ayarlar/mesaj").onSnapshot(s=>{const d=s.exists?s.data():null;sablon=d&&typeof d.sablon=="string"&&d.sablon.trim()?d.sablon:SABLON0;if(document.activeElement!==$("mTpl"))$("mTpl").value=sablon},()=>{});
  ncol=db.collection("notlar");
  ncol.onSnapshot(s=>{notes=s.docs.map(d=>({id:d.id,...d.data()})).filter(n=>typeof n.metin=="string").sort((a,b)=>String(b.u||b.t).localeCompare(String(a.u||a.t)));notesView()},()=>{});

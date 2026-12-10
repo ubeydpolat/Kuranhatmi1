@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<script src="../claude-free.js?v=20261208c" data-pano="ucaylar"></script>
+<script src="../claude-free.js?v=20261210h" data-pano="ucaylar"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>ÜÇ AYLAR HATİM PANOSU</title>
@@ -1776,9 +1776,11 @@ async function telgUygula(){const T=window.hatimPanolari&&hatimPanolari.telg;if(
  if(c){try{await tdoc.set({liste:nt});TEL=nt}catch(e){telgOk=false;return}}T.done(L.map(x=>x.t));if(c)render()}
 /* Sonuna numara eklenmiş isimler (Ahmet 1, Ahmet 2…) aynı kişidir: telefonları ortak, aramada tek isim altında görünür */
 const baseU=n=>String(n??"").replace(/\s+\d{1,2}$/,"").trim()||String(n??"").trim();
-const groupU=n=>{const b=baseU(n),g=people().filter(x=>baseU(x)==b);return g.some(x=>x!=b)||n!=b?[...new Set([b,...g,n])]:[n]};
+const groupU0=n=>{const b=baseU(n),g=people().filter(x=>baseU(x)==b);return g.some(x=>x!=b)||n!=b?[...new Set([b,...g,n])]:[n]};
+/* Parantezli isimlerde aynı hesaptaki kayıtlar da telefonu birlikte kullanır */
+const groupU=n=>{const g=groupU0(n);return window.HPHesap?[...new Set(g.concat(...g.map(x=>HPHesap.grup(x,people()))))]:g};
 function telFill(T){const t={...T},gs=new Map();people().forEach(n=>{const b=baseU(n);if(b==n)return;if(!gs.has(b))gs.set(b,new Set([b]));gs.get(b).add(n)});
- for(const set of gs.values()){const a=[...set],v=a.map(x=>t[x]).find(Boolean);if(v)a.forEach(x=>{if(!t[x])t[x]=v})}return t}
+ for(const set of gs.values()){const a=[...set],v=a.map(x=>t[x]).find(Boolean);if(v)a.forEach(x=>{if(!t[x])t[x]=v})}return window.HPHesap?HPHesap.doldur(t,people()):t}
 async function telSave(n,v){const nt={...TEL};groupU(n).forEach(x=>{if(v)nt[x]=v;else delete nt[x]});if(tdoc){try{await tdoc.set({liste:nt})}catch(e){warn("Telefon kaydedilemedi. Yeniden deneyin.");return false}}TEL=nt;return true}
 /* Genel mesaj yapısı (bu panoya özel): {isim}, {yerler}, {tarih} */
 const MSG0="Selamün aleyküm. Üç Aylar hatminde size verilen yer: {yerler}.";let MSGT="",mdoc=null;
@@ -1798,6 +1800,8 @@ if(!document.getElementById("telincss")){const st=document.createElement("style"
 function rbRestore(p,ready,open){let r=null;try{r=JSON.parse(localStorage.getItem("hw-rehber-donus")||"null")}catch(e){}
  if(!r||r.p!==p||!r.n||Date.now()-r.t>15*60e3)return;let k=0;const iv=setInterval(()=>{if(++k>60){clearInterval(iv);return}let ok=false;try{ok=ready(r.n)}catch(e){}if(!ok)return;clearInterval(iv);rbClear();try{open(r.n)}catch(e){}if(window.saveToast)saveToast("Rehberden döndünüz: numarayı kutuya yapıştırıp Kaydet'e dokunun.","ok")},500)}
 rbRestore("ucaylar",n=>people().includes(n),n=>{telEditOnce=n;openCard(n)});
+/* Parantezli isimlerin hesabı: tekrar eden isim asıl, telefonu onunkidir; belirsizse kişi kartında sorulur */
+{ const _tb = telBlock; telBlock = function (n) { const b = _tb(n), H = window.HPHesap; let k = null; try { k = H && H.kutu(n, people(), () => { try { TEL = telFill(TEL); } catch (e) {} render(); openCard(n); }); } catch (e) {} if (!k) return b; const w = document.createElement("div"); w.append(k, b); return w; }; }
 /* Yer verilince WhatsApp mesajı: yalnızca verilen yer (hatim grubu ve eski bilgiler yazılmaz) */
 function giveMsgU(rs){const L=rs.map(label),son="Allah kabul etsin. Dualarınızı beklerim.";return L.length>1?`Üç Aylar hatminde size verilen yerler:\n• ${L.join("\n• ")}\n${son}`:`Üç Aylar hatminde size verilen yer: ${L[0]||"—"}. ${son}`}
 const giveWaBoxU=(n,msg)=>HW.giveWa({pano:"ucaylar",name:n,text:msg,phone:k=>TEL[k]||"",save:(k,v)=>telSave(k,v)});

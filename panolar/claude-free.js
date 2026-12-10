@@ -425,6 +425,93 @@
   };
   window.HPIsim = HPIsim;
 
+
+  /* ---------------- Hesap: parantezli isimlerin telefonu kimin? ----------------
+   * "Fatma (Veli)" gibi kayıtlarda kayıtlar arasında TEKRAR EDEN isim asıldır:
+   *  - parantez dışındaki isim başka kayıtlarda da geçiyorsa kayıt onun hesabındadır,
+   *  - yoksa parantez içindeki isim başka kayıtlarda geçiyorsa onun hesabındadır,
+   *  - ikisi de geçiyorsa karar kullanıcıya sorulur (seçim bu cihazda saklanır), sorulana kadar kayıt ayrı kalır.
+   * Aynı hesaptaki kayıtların telefonu ortaktır: hesap sahibinin telefonu kullanılır. Diğer panolardaki isimler de sayılır. */
+  var HS_KEY = "hp_hesap_secim";
+  var hsLow = function (s) { return String(s == null ? "" : s).toLocaleLowerCase("tr").replace(/\s+/g, " ").trim(); };
+  var hsTemiz = function (s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim().replace(/\s*\(\d{1,2}\)$/, "").replace(/\s+\d{1,2}$/, "").trim(); };
+  function hsParca(n) {
+    var s = hsTemiz(n), m = s.match(/^(.+?)\s*\(([^()]+)\)$/);
+    if (!m) return { tam: s, dis: s, ic: "" };
+    return { tam: s, dis: hsTemiz(m[1]), ic: hsTemiz(m[2]) };
+  }
+  function hsSecimler() { try { var o = JSON.parse(LS.get(HS_KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
+  var hsOnb = { anahtar: null, idx: null, adlar: null };
+  function hsTum(names) {
+    var l = (names || []).slice();
+    Object.keys(PADI).forEach(function (p) { if (p === PANO) return; try { (JSON.parse(LS.get("hp_isimler_" + p) || "[]") || []).forEach(function (x) { l.push(x); }); } catch (e) {} });
+    return l;
+  }
+  function hsIndeks(names) {
+    var l = hsTum(names), k = l.join("\u0001");
+    if (hsOnb.anahtar === k) return hsOnb;
+    var idx = {}, adlar = {};
+    l.forEach(function (n) {
+      var p = hsParca(n), kayit = hsLow(p.tam); if (!kayit) return;
+      [p.dis, p.ic].forEach(function (x) { var q = hsLow(x); if (!q) return; (idx[q] = idx[q] || {})[kayit] = 1; });
+      if (!p.ic && !adlar[hsLow(p.dis)]) adlar[hsLow(p.dis)] = p.dis; // parantezsiz kayıt: hesabın yazılışı
+    });
+    hsOnb = { anahtar: k, idx: idx, adlar: adlar }; return hsOnb;
+  }
+  var HESAP = {
+    parca: hsParca,
+    // {sahip, belirsiz, dis, ic}: sahip null ise kayıt kendi başınadır
+    durum: function (n, names) {
+      var p = hsParca(n); if (!p.ic) return { sahip: null, belirsiz: false, dis: p.dis, ic: "" };
+      var I = hsIndeks(names), kayit = hsLow(p.tam);
+      var baska = function (x) { var o = I.idx[hsLow(x)] || {}; return Object.keys(o).some(function (r) { return r !== kayit; }); };
+      var xr = baska(p.dis), yr = baska(p.ic), ad = function (x) { return I.adlar[hsLow(x)] || x; };
+      if (xr && yr) {
+        var sc = hsSecimler()[kayit];
+        return { sahip: sc === "dis" ? ad(p.dis) : sc === "ic" ? ad(p.ic) : null, belirsiz: !sc, secildi: sc || "", dis: p.dis, ic: p.ic };
+      }
+      return { sahip: xr ? ad(p.dis) : yr ? ad(p.ic) : null, belirsiz: false, dis: p.dis, ic: p.ic };
+    },
+    sahip: function (n, names) { return HESAP.durum(n, names).sahip; },
+    sec: function (n, ne) { var o = hsSecimler(), k = hsLow(hsParca(n).tam); if (ne) o[k] = ne; else delete o[k]; LS.set(HS_KEY, JSON.stringify(o)); hsOnb.anahtar = null; },
+    // Hesap sahibi + aynı hesaptaki bu panodaki kayıtlar (telefonu birlikte kaydedilecek anahtarlar)
+    grup: function (n, names, anahtar) {
+      anahtar = anahtar || function (x) { return x; };
+      var o = HESAP.sahip(n, names) || (names || []).some(function (x) { return HESAP.sahip(x, names) && hsLow(HESAP.sahip(x, names)) === hsLow(n); }) && n;
+      if (!o) return [anahtar(n)];
+      var g = [o]; (names || []).forEach(function (x) { var s = HESAP.sahip(x, names); if (s && hsLow(s) === hsLow(o)) g.push(x); });
+      g.push(n); var out = []; g.forEach(function (x) { x = anahtar(x); if (x && out.indexOf(x) < 0) out.push(x); }); return out;
+    },
+    // Telefon listesini hesaplara göre doldurur: üyeler hesap sahibinin telefonunu kullanır
+    doldur: function (T, names, anahtar) {
+      anahtar = anahtar || function (x) { return x; };
+      var t = Object.assign({}, T || {}), gs = {};
+      (names || []).forEach(function (x) { var o = HESAP.sahip(x, names); if (!o) return; var k = hsLow(o); (gs[k] = gs[k] || { o: o, u: [] }).u.push(x); });
+      Object.keys(gs).forEach(function (k) {
+        var G = gs[k], ok = anahtar(G.o), v = t[ok] || G.u.map(function (x) { return t[anahtar(x)]; }).filter(Boolean)[0];
+        if (!v) return; t[ok] = v; G.u.forEach(function (x) { t[anahtar(x)] = v; });
+      });
+      return t;
+    },
+    // Kişi kartı için: belirsizse soru, hesaba bağlıysa kısa bilgi satırı
+    kutu: function (n, names, degisti) {
+      var d = HESAP.durum(n, names); if (!d.ic || (!d.sahip && !d.belirsiz && !d.secildi)) return null;
+      var w = document.createElement("div"); w.className = "hsbox";
+      w.style.cssText = "margin:0 0 8px;padding:8px 10px;border-radius:10px;font-size:.92rem;line-height:1.4;" + (d.belirsiz ? "background:#fff4d6;color:#6b4a00;border:1px solid #e8c766" : "background:rgba(127,127,127,.12)");
+      var b = function (t, f) { var x = document.createElement("button"); x.type = "button"; x.textContent = t; x.style.cssText = "margin:6px 6px 0 0"; x.onclick = f; return x; };
+      var bitti = function (ne) { HESAP.sec(n, ne); if (degisti) degisti(); };
+      if (d.belirsiz) {
+        var p = document.createElement("div"); p.textContent = "❓ Hem “" + d.dis + "” hem “" + d.ic + "” başka kayıtlarda da geçiyor. Bu kayıt kimin hesabında olsun (telefonu kimin)?";
+        w.append(p, b(d.dis, function () { bitti("dis"); }), b(d.ic, function () { bitti("ic"); }), b("Ayrı kalsın", function () { bitti("ayri"); }));
+      } else {
+        var s = document.createElement("span"); s.textContent = d.sahip ? "📱 " + d.sahip + " hesabında: telefonu " + d.sahip + "’in telefonu kullanılır." : "📱 Bu kayıt ayrı tutuluyor (kendi telefonu).";
+        w.append(s); if (d.secildi) w.append(b("Değiştir", function () { bitti(""); }));
+      }
+      return w;
+    }
+  };
+  window.HPHesap = HESAP;
+
   /* ---------------- window.claude ---------------- */
   var cache = {};
   window.claude = Object.freeze({
@@ -440,5 +527,5 @@
       return cache[name];
     }
   });
-  window.hatimPanolari = Object.assign(window.hatimPanolari || {}, { call: call, pano: PANO, telg: TELG, sifreDegistir: function () { LS.del("hp_key"); key(false); }, adresDegistir: function () { LS.del("hp_api"); apiUrl(); } });
+  window.hatimPanolari = Object.assign(window.hatimPanolari || {}, { call: call, pano: PANO, telg: TELG, hesap: HESAP, sifreDegistir: function () { LS.del("hp_key"); key(false); }, adresDegistir: function () { LS.del("hp_api"); apiUrl(); } });
 })();
