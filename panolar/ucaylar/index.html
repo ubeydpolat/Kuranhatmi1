@@ -1860,7 +1860,8 @@ function openCard(n){cardName=n;cardBackHide();const c=$("pcard");
   /* 📖 Kur'an'ı kaydın başladığı sayfadan aç (Diyanet mushafı, ../kuran-oku/) */
   {const kc=juzOf(r)[0],kp=r.tur=="cuz"?J[r.cuz-1].p1:r.tur=="sayfa"?JP[r.cuz-1]+r.bas-1:pageOf(gi(r.sure,r.bas??1));
    const ok=btn("📖 Oku",()=>{location.href="../kuran-oku/?c="+kc+"&s="+Math.max(1,kp)+"&geri="+encodeURIComponent(location.href)});ok.setAttribute("aria-label",recLine(r)+": Kur'an'ı aç");row.append(ok)}
-  /* Yalnız bu kayıttaki ismi değiştir (ör. “Ahmet 1”); kişinin öteki kayıtları aynı kalır */
+  /* Bu yeri sil: iki dokunuşla (ilk dokunuş “Emin misiniz?” sorar); Geçmiş'ten geri alınabilir */
+  {const d=sureBtn("🗑 Sil",async()=>{await manual([],[r.id],{baslik:`Kayıt silindi: ${recLine(r)} — ${n}`});if(cardName==n)openCard(n)},"danger");d.setAttribute("aria-label",recLine(r)+": sil");row.append(d)}
   list.append(row)});
  if(rs.length>1)list.append(numRecBox(n,rs,cardNumOpen==n));cardNumOpen=null;
  {const sib=groupU(n).filter(x=>x!=n&&recsOf(x).length);if(sib.length){const sw=el("div",null,"row");sw.style.flexWrap="wrap";sw.append(el("small","Aynı kişinin öteki kayıtları:","soft"));sib.forEach(x=>recsOf(x).forEach(r=>sw.append(btn(`${x} · ${recLine(r)}`,()=>openCard(x)))));list.append(sw)}}
