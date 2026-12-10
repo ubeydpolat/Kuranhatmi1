@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<script src="../claude-free.js?v=20261210i" data-pano="ucaylar"></script>
+<script src="../claude-free.js?v=20261210j" data-pano="ucaylar"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>ÜÇ AYLAR HATİM PANOSU</title>
@@ -1232,27 +1232,33 @@ const key=r=>JSON.stringify([r.tur,r.cuz,r.sure,r.bas,r.son,r.kisi||""]);
 const stamp=()=>new Date().toLocaleString("tr-TR",{dateStyle:"medium",timeStyle:"short"});
 async function pool(items,fn,n=8){let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length)await fn(items[i++])}))}
 
-/* Tüm kayıt değişiklikleri buradan geçer ve Geçmiş'e yazılır */
+/* Tüm kayıt değişiklikleri buradan geçer ve Geçmiş'e yazılır.
+   Kayıtlar ve geçmiş satırı AYNI ANDA (tek paket hâlinde) gönderilir: bağlantı zayıfken biri kaydedilip
+   öbürü kaybolmasın. Gönderilemeyen değişiklik bu cihazda bekler ve bağlantı gelince kendiliğinden kaydedilir. */
 async function apply(adds,dels,meta={}){
  if(!ready)throw Error("Kayıtlar henüz yüklenmedi.");
  if(window.clearToastAction)window.clearToastAction();
- const done={ekle:[],sil:[]};
+ const gone=dels.map(id=>recs.find(x=>x.id==id)).filter(Boolean),goneIds=new Set(gone.map(r=>r.id));
+ const seen=new Set(recs.filter(r=>!goneIds.has(r.id)).map(key)),toAdd=[];
+ for(const raw of adds){const r=clean(raw);if(!r)continue;const k=key(r);if(seen.has(k))continue;seen.add(k);toAdd.push(r)}
+ const done={ekle:toAdd,sil:gone.map(strip)},added=toAdd.map(r=>({...r,id:newId()})),ps=[];
  try{
-  const gone=dels.map(id=>recs.find(x=>x.id==id)).filter(Boolean);
-  await pool(gone,async r=>{if(col)await col.doc(r.id).delete();recs=recs.filter(x=>x.id!=r.id);done.sil.push(strip(r))});
-  const seen=new Set(recs.map(key)),toAdd=[];
-  for(const raw of adds){const r=clean(raw);if(!r)continue;const k=key(r);if(seen.has(k))continue;seen.add(k);toAdd.push(r)}
-  await pool(toAdd,async r=>{const id=newId();if(col)await col.doc(id).set(r);recs=recs.filter(x=>x.id!=id).concat({...r,id});done.ekle.push(r)});
- }finally{
-  if((done.ekle.length||done.sil.length)&&hcol){try{await hcol.doc(newId()).set({t:new Date().toISOString(),kaynak:meta.kaynak||"elle",baslik:String(meta.baslik||"Elle düzenleme").slice(0,120),ekle:done.ekle,sil:done.sil})}catch(e){}}
-  render()}
+  for(const r of gone)if(col)ps.push(col.doc(r.id).delete());
+  for(const r of added)if(col)ps.push(col.doc(r.id).set(strip(r)));
+  if((done.ekle.length||done.sil.length)&&hcol)ps.push(hcol.doc(newId()).set({t:new Date().toISOString(),kaynak:meta.kaynak||"elle",baslik:String(meta.baslik||"Elle düzenleme").slice(0,120),ekle:done.ekle,sil:done.sil}));
+  recs=recs.filter(x=>!goneIds.has(x.id)).concat(added);
+ }finally{render()}
+ const res=await Promise.allSettled(ps);
+ const bekliyor=res.some(x=>x.status=="rejected");
+ if(bekliyor)warn("İnternet bağlantısı zayıf: değişiklik bu cihazda bekliyor, bağlantı gelince kendiliğinden kaydedilecek. Sayfayı kapatmayın.");
  const gv=done.ekle.filter(r=>r.kisi);
  if(gv.length){const n=gv[0].kisi,mine=gv.filter(r=>r.kisi==n),more=gv.length-mine.length;
   const txt=`${n}: ${mine.map(label).join(", ")} verildi${more?` (+${more} kayıt)`:""}`;
   const wm=giveMsgU(mine);
   if(window.setToastAction)window.setToastAction("✓ "+txt+" · WhatsApp ›",()=>givePanelU(n,wm));
   if(!$("chat").hidden&&!meta.waYok)setTimeout(()=>{const b=btn(null,()=>openCard(n),"cardlink");b.append(el("b","👤 "+n),el("small","Kartı aç: telefon ekle, ara"));$("log").append(b,giveWaBoxU(n,wm).box);$("log").scrollTop=1e9},0)}
- return{eklenen:done.ekle.length,silinen:done.sil.length}}
+ return{eklenen:done.ekle.length,silinen:done.sil.length,bekliyor}}
+document.addEventListener("hp-kuyruk-bos",()=>{if(/^İnternet bağlantısı zayıf/.test($("warn").textContent))warn("")});
 /* Yer verirken (yalnız ekleme) önce ekranın altında onay sorulur */
 function askGive(a){return new Promise(res=>{
  document.getElementById("giveAsk")?.remove();
@@ -1265,7 +1271,7 @@ function askGive(a){return new Promise(res=>{
  const r=el("div",null,"row"),done=v=>{box.remove();res(v)};
  r.append(btn("Uygula",()=>done(true),"main"),btn("Vazgeç",()=>done(false)));box.append(r);document.body.append(box)})}
 if(!document.getElementById("giveaskcss")){const st=document.createElement("style");st.id="giveaskcss";st.textContent=".giveask{position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:var(--card,#fff);color:inherit;border:2px solid var(--accent,#2f6f4f);border-radius:12px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:560px;margin:0 auto;display:grid;gap:8px}.giveask p{margin:0;white-space:pre-line;font-weight:600}.giveask .warnline{color:#b3412f;font-weight:600}.giveask .row{display:flex;gap:8px}";document.head.append(st)}
-async function manual(a,d,meta){if(busy)return;if(a.length&&!d.length&&!(await askGive(a)))return;busy=true;render();try{await apply(a,d,meta);warn("")}catch(e){warn("Kaydedilemedi. Bağlantınızı ve düzenleme izninizi kontrol edip yeniden deneyin.")}busy=false;render()}
+async function manual(a,d,meta){if(busy)return;if(a.length&&!d.length&&!(await askGive(a)))return;busy=true;render();try{const n=await apply(a,d,meta);if(!n.bekliyor)warn("")}catch(e){warn("Kaydedilemedi. Bağlantınızı ve düzenleme izninizi kontrol edip yeniden deneyin.")}busy=false;render()}
 
 /* ---- Arama: yalnızca isim, cüz numarası veya sure adı yazılırsa ---- */
 const norm=s=>String(s).toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ı/g,"i").replace(/['’`^]/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
@@ -2049,7 +2055,7 @@ function giveList(n,cz){
  ok.onclick=async()=>{const j=sel;if(!j||busy)return;const name=inp.value.trim().replace(/\s+/g," ").slice(0,60);if(!name){clear();inp.focus();return}
   if(!ST[j.n-1]||ST[j.n-1].s!="yok"){ct.textContent=`${j.n}. cüz az önce verildi; başka bir cüz seçin.`;return}
   ok.disabled=no.disabled=true;bs.forEach(b=>b.disabled=true);inp.disabled=true;busy=true;render();
-  try{await apply([{tur:"cuz",cuz:j.n,kisi:name}],[],{kaynak:"komut",baslik:`Verildi: ${j.n}. cüz — ${name}`,waYok:true});warn("");
+  try{const n0=await apply([{tur:"cuz",cuz:j.n,kisi:name}],[],{kaynak:"komut",baslik:`Verildi: ${j.n}. cüz — ${name}`,waYok:true});if(!n0.bekliyor)warn("");
    ct.textContent=`✓ ${name} → ${j.n}. cüz verildi ve kaydedildi.`;
    const wm=giveMsgU([{tur:"cuz",cuz:j.n}]);cr.replaceChildren(giveWaBoxU(name,wm).box,btn("↶ Geri al",()=>askRevert()))}
   catch(e){ct.textContent="Kaydedilemedi. Bağlantınızı kontrol edip yeniden deneyin.";ok.disabled=no.disabled=false;bs.forEach(b=>b.disabled=false);inp.disabled=false}
