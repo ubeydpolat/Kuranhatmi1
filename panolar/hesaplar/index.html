@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hesap Durumu · Hatim Panoları</title>
+<script src="../claude-free.js?v=20261210h"></script>
+<style>
+  :root { --bg:#f6f3ec; --ink:#1f2a24; --soft:#5d6a62; --card:#fff; --acc:#1f6b4f; --line:#e2ddd0; --warn:#fff4d6; --warnl:#e8c766; }
+  :root[data-theme=dark] { --bg:#121816; --ink:#e3ebe8; --soft:#93a39d; --card:#1a2220; --acc:#6cc4a6; --line:#2b3633; --warn:#3a3218; --warnl:#7a6526; color-scheme:dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg:#121816; --ink:#e3ebe8; --soft:#93a39d; --card:#1a2220; --acc:#6cc4a6; --line:#2b3633; --warn:#3a3218; --warnl:#7a6526; color-scheme:dark; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); line-height:1.45; }
+  main { max-width:720px; margin:0 auto; padding:16px 14px 60px; }
+  a.geri { color:var(--acc); text-decoration:none; font-weight:600; }
+  h1 { font-size:1.35rem; margin:10px 0 4px; }
+  h2 { font-size:1.05rem; margin:22px 0 8px; }
+  .soft { color:var(--soft); font-size:.92rem; }
+  .ozet { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+  .ozet span { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:6px 10px; font-size:.92rem; }
+  .k { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin:8px 0; }
+  .k.uy { background:var(--warn); border-color:var(--warnl); }
+  .k b { display:block; margin-bottom:4px; }
+  .k ul { margin:4px 0 0; padding-left:20px; }
+  .k small { color:var(--soft); }
+  button { font:inherit; padding:7px 12px; border-radius:9px; border:1px solid var(--line); background:var(--card); color:var(--ink); margin:6px 6px 0 0; cursor:pointer; }
+  button.ana { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .bos { color:var(--soft); font-style:italic; }
+</style>
+</head>
+<body>
+<main>
+  <a class="geri" href="../">← Hatim Panoları</a>
+  <h1>Hesap Durumu</h1>
+  <p class="soft">Kural şu: parantezli kayıtlarda kayıtlar arasında tekrar eden isim asıldır ve telefonu da onunkidir. İki isim de tekrar ediyorsa hesabı sen seçersin.</p>
+  <p class="soft" id="kaynak"></p>
+  <div class="ozet" id="ozet"></div>
+  <div id="cikti"></div>
+</main>
+<script>
+(function () {
+  var H = window.HPHesap, PADI = { kuran: "Kur'an Hatimi", ucaylar: "Üç Aylar", cevsen: "Cevşen" };
+  var low = function (s) { return String(s || "").toLocaleLowerCase("tr").replace(/\s+/g, " ").trim(); };
+  var $ = function (id) { return document.getElementById(id); };
+  function el(t, txt, cls) { var e = document.createElement(t); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; }
+  function oku() {
+    var hangi = {}, tum = [], yok = [];
+    Object.keys(PADI).forEach(function (p) {
+      var l = []; try { l = JSON.parse(localStorage.getItem("hp_isimler_" + p) || "[]") || []; } catch (e) {}
+      if (!l.length) yok.push(PADI[p]);
+      l.forEach(function (n) { n = String(n || "").trim(); if (!n) return; var k = low(H.parca(n).tam); if (!hangi[k]) { hangi[k] = { ad: H.parca(n).tam, p: [] }; tum.push(n); } if (hangi[k].p.indexOf(PADI[p]) < 0) hangi[k].p.push(PADI[p]); });
+    });
+    return { hangi: hangi, tum: tum, yok: yok };
+  }
+  function ciz() {
+    var D = oku(), parenli = [];
+    Object.keys(D.hangi).forEach(function (k) { var r = D.hangi[k]; if (H.parca(r.ad).ic) parenli.push(r); });
+    $("kaynak").textContent = D.yok.length ? "⚠ Bu telefonda henüz açılmamış pano: " + D.yok.join(", ") + ". O panoyu bir kez açıp buraya dönersen onun kayıtları da sayılır." : "Kur'an, Üç Aylar ve Cevşen panolarının bu telefondaki son isim listeleri kullanıldı.";
+    var hesap = {}, belirsiz = [], secilen = [], ayri = [];
+    parenli.forEach(function (r) {
+      var d = H.durum(r.ad, []);
+      if (d.belirsiz) belirsiz.push({ r: r, d: d });
+      else if (d.sahip) { var k = low(d.sahip); (hesap[k] = hesap[k] || { ad: d.sahip, u: [] }).u.push({ r: r, d: d }); if (d.secildi) secilen.push(r); }
+      else ayri.push({ r: r, d: d });
+    });
+    var hk = Object.keys(hesap).sort(function (a, b) { return hesap[a].ad.localeCompare(hesap[b].ad, "tr"); });
+    $("ozet").replaceChildren(el("span", "Parantezli kayıt: " + parenli.length), el("span", "Hesaba bağlanan: " + (parenli.length - belirsiz.length - ayri.length)), el("span", "Seçim bekleyen: " + belirsiz.length), el("span", "Ayrı kalan: " + ayri.length));
+    var c = $("cikti"); c.replaceChildren();
+    c.append(el("h2", "❓ Seçim bekleyenler (" + belirsiz.length + ")"));
+    if (!belirsiz.length) c.append(el("p", "Seçim bekleyen kayıt yok.", "bos"));
+    belirsiz.forEach(function (x) {
+      var k = el("div", null, "k uy");
+      k.append(el("b", x.r.ad), el("small", "Hem “" + x.d.dis + "” hem “" + x.d.ic + "” başka kayıtlarda geçiyor · " + x.r.p.join(", ")), el("div", "Bu kayıt kimin hesabında olsun?"));
+      var b = function (t, ne, cls) { var e = el("button", t, cls); e.onclick = function () { H.sec(x.r.ad, ne); ciz(); }; return e; };
+      k.append(b(x.d.dis, "dis", "ana"), b(x.d.ic, "ic", "ana"), b("Ayrı kalsın", "ayri"));
+      c.append(k);
+    });
+    c.append(el("h2", "📱 Hesaplar (" + hk.length + ")"));
+    if (!hk.length) c.append(el("p", "Hesaba bağlanan parantezli kayıt yok.", "bos"));
+    hk.forEach(function (k) {
+      var G = hesap[k], kart = el("div", null, "k"), ul = el("ul");
+      var kendi = D.hangi[k];
+      kart.append(el("b", G.ad + " · telefonu " + G.ad + "’in"));
+      if (kendi) kart.append(el("small", "“" + kendi.ad + "” kaydı: " + kendi.p.join(", ")));
+      G.u.forEach(function (x) {
+        var li = el("li", x.r.ad + " — " + x.r.p.join(", ") + (x.d.secildi ? " (senin seçimin)" : ""));
+        if (x.d.secildi) { var d = el("button", "Değiştir"); d.style.cssText = "margin:0 0 0 6px;padding:2px 8px"; d.onclick = function () { H.sec(x.r.ad, ""); ciz(); }; li.append(d); }
+        ul.append(li);
+      });
+      kart.append(ul); c.append(kart);
+    });
+    c.append(el("h2", "◻ Ayrı kalanlar (" + ayri.length + ")"));
+    c.append(el("p", "Parantezin ne içindeki ne dışındaki isim başka bir kayıtta geçmiyor ya da ayrı kalmasını sen seçtin. Bu kayıtlar kendi telefonlarını kullanır.", "soft"));
+    if (!ayri.length) c.append(el("p", "Yok.", "bos"));
+    ayri.forEach(function (x) {
+      var k = el("div", null, "k"); k.append(el("b", x.r.ad), el("small", x.r.p.join(", ")));
+      if (x.d.secildi) { var d = el("button", "Seçimi değiştir"); d.onclick = function () { H.sec(x.r.ad, ""); ciz(); }; k.append(d); }
+      c.append(k);
+    });
+  }
+  ciz();
+  window.addEventListener("pageshow", ciz);
+})();
+</script>
+</body>
+</html>
