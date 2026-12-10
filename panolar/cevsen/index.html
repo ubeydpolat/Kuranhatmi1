@@ -604,14 +604,15 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
         next.append(mk("b", `Sıradaki (${done + 1}/${withTel.length}): ${nx.n}`), pv, r);
       } else if (withTel.length) next.append(mk("b", `Hepsi gönderildi ✓ (${done} kişi)`));
       const rows = [];
-      if (noTel.length) rows.push(mk("p", `${noTel.length} kişinin telefonu yok; “Telefon ekle” ile kartından ekleyebilirsiniz.`, "hwnote hwwarn"));
+      if (noTel.length) { const nb = bt(`⚠ ${noTel.length} kişinin telefonu yok — listeyi göster ↓`, () => { const t = list.querySelector(".hwnotel"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }, "hwwarn");
+        nb.title = "Telefonu olmayanlar listenin sonunda; her ismin yanındaki “+ Telefon ekle” ile numara girilir."; rows.push(nb); }
       [...withTel, ...noTel].forEach(p => {
-        const row = mk("div", null, "hwmr" + (sent[p.n] ? " ok" : "")), op = open.has(p.n);
+        const row = mk("div", null, "hwmr" + (sent[p.n] ? " ok" : "") + (!p.tel && p === noTel[0] ? " hwnotel" : "")), op = open.has(p.n);
         const w = mk("button", null, "hwwho"); w.type = "button"; w.setAttribute("aria-expanded", op);
         w.append(mk("b", p.n + (op ? " ▴" : " ▾")), mk("small", p.yer + (p.tel ? " · " + p.tel : "")));
         w.onclick = () => { op ? open.delete(p.n) : open.add(p.n); draw(); };
         const r = mk("div", null, "hwrow");
-        if (!p.tel) r.append(bt("+ Telefon ekle", () => o.card(p.n)));
+        if (!p.tel) r.append(bt("+ Telefon ekle", () => (o.tel || o.card)(p.n)));
         else if (sent[p.n]) r.append(waA(p, "Tekrar"), bt("İşareti kaldır", () => mark(p.n, false)));
         else r.append(waA(p, "Gönder"));
         row.append(w, r);
@@ -1943,14 +1944,14 @@ function msgView(){
  else if(withTel.length)nx.append(Object.assign(document.createElement("b"),{textContent:`Hepsi gönderildi ✓ (${done} kişi)`}));
  const L=$("mList"),rows=[];
  const noTel=R.filter(p=>!p.tel);
- if(noTel.length){const h=document.createElement("p");h.className="soft danger";h.textContent=`${noTel.length} kişinin telefonu yok: “Telefon ekle”ye dokunup ekleyebilirsiniz.`;rows.push(h)}
- [...withTel,...noTel].forEach(p=>{const row=document.createElement("div");row.className="mr"+(sent[p.n]?" ok":"");
+ if(noTel.length){const h=document.createElement("button");h.className="danger";h.textContent=`⚠ ${noTel.length} kişinin telefonu yok — listeyi göster ↓`;h.title="Telefonu olmayanlar listenin sonunda; her ismin yanındaki “+ Telefon ekle” ile numara girilir.";h.onclick=()=>{const t=$("mList").querySelector(".notel");if(t)t.scrollIntoView({behavior:"smooth",block:"start"})};rows.push(h)}
+ [...withTel,...noTel].forEach(p=>{const row=document.createElement("div");row.className="mr"+(sent[p.n]?" ok":"")+(!p.tel&&p===noTel[0]?" notel":"");
   const op=mOpen.has(p.n),w=document.createElement("button");w.className="who";w.setAttribute("aria-expanded",op);w.setAttribute("aria-label",p.n+": "+(op?"kapat":"ayrıntıları aç"));
   w.onclick=()=>{op?mOpen.delete(p.n):mOpen.add(p.n);msgView()};
   const b=document.createElement("b");b.textContent=p.n;const ar=document.createElement("span");ar.className="ar";ar.textContent=op?" ▴":" ▾";b.append(ar);
   const sm=document.createElement("small");sm.textContent=p.yerler+(p.tel?" · "+p.tel:"");w.append(b,sm);
   const r=document.createElement("div");r.className="row";
-  if(!p.tel){const t=document.createElement("button");t.textContent="+ Telefon ekle";t.onclick=()=>{pick(p.n);$("ask").scrollIntoView({behavior:"smooth",block:"start"})};r.append(t)}
+  if(!p.tel){const t=document.createElement("button");t.textContent="+ Telefon ekle";t.onclick=()=>{telEditOnce=p.n;pick(p.n);$("ask").scrollIntoView({behavior:"smooth",block:"start"})};r.append(t)}
   else if(sent[p.n]){const u=document.createElement("button");u.textContent="İşareti kaldır";u.onclick=()=>mMark(p.n,false);r.append(waA(p,"Tekrar"),u)}
   else r.append(waA(p,"Gönder"));
   row.append(w,r);
