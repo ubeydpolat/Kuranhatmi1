@@ -1074,7 +1074,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
      Onun yerine kutunun hemen altında, düğmeleri aşağı iten opak bir öneri listesi gösterilir. */
   (function () {
     if (!document.getElementById("hwsgcss")) { const st = document.createElement("style"); st.id = "hwsgcss";
-      st.textContent = ".hwsg{display:flex;flex-direction:column;flex:0 0 100%;width:100%;box-sizing:border-box;grid-column:1/-1;order:0;margin:6px 0 8px;border:1px solid rgba(127,127,127,.45);border-radius:10px;overflow:hidden;max-height:260px;overflow-y:auto;position:relative;z-index:3;box-shadow:0 4px 14px rgba(0,0,0,.25)}.hwsg[hidden]{display:none}.hwsg button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:11px 12px;font:inherit;font-size:1rem;line-height:1.3;cursor:pointer;border-top:1px solid rgba(127,127,127,.25)}.hwsg button:first-child{border-top:0}.hwsg button:active,.hwsg button:focus-visible{background:rgba(127,127,127,.22)}.hwsg small{opacity:.7;font-size:.8rem;white-space:nowrap}";
+      st.textContent = ".hwsg{display:flex;flex-direction:column;flex:0 0 100%;width:100%;box-sizing:border-box;grid-column:1/-1;order:0;margin:6px 0 8px;border:1px solid rgba(127,127,127,.45);border-radius:10px;overflow:hidden;max-height:260px;overflow-y:auto;position:relative;z-index:3;box-shadow:0 4px 14px rgba(0,0,0,.25)}.hwsg[hidden]{display:none}.hwsg button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:11px 12px;font:inherit;font-size:1rem;line-height:1.3;cursor:pointer;border-top:1px solid rgba(127,127,127,.25)}.hwsg button:first-child{border-top:0}.hwsg button:active,.hwsg button:focus-visible{background:rgba(127,127,127,.22)}.hwsg small{opacity:.7;font-size:.8rem;white-space:nowrap}.hwkl{display:flex;flex:0 0 100%;width:100%;box-sizing:border-box;grid-column:1/-1;margin:4px 0 8px}.hwkl[hidden]{display:none}.hwkl button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:9px 12px;border:2px solid #0e6b4f;border-radius:10px;color:#0e6b4f;font:inherit;font-size:1rem;font-weight:700;cursor:pointer}.hwkl button span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hwkl button:active,.hwkl button:focus-visible{background:rgba(14,107,79,.12)}@media (prefers-color-scheme:dark){.hwkl button{color:#7fd6b1;border-color:#7fd6b1}}";
       document.head.append(st); }
     const solidBg = el => { for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (c && c !== "transparent" && !/rgba\(.*,\s*0\)$/.test(c)) return c.replace(/rgba\(([^,]+),([^,]+),([^,]+),[^)]+\)/, "rgb($1,$2,$3)"); } return "#fff"; };
     function prep(inp) {
@@ -1083,6 +1083,20 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       const box = document.createElement("div"); box.className = "hwsg"; box.hidden = true; box.setAttribute("role", "listbox");
       const dl = document.getElementById(inp.dataset.hwdl); (dl && dl.parentNode === inp.parentNode ? dl : inp).after(box);
       const hide = () => { box.hidden = true; };
+      /* Kutudaki isim bilinen bir kişiyse altında o kişinin kimlik kartı bağlantısı çıkar */
+      const kl = document.createElement("div"); kl.className = "hwkl"; kl.hidden = true; box.after(kl);
+      const known = v => { const k = rk(v); if (!k) return false; const dl = document.getElementById(inp.dataset.hwdl);
+        if (dl) for (const o of dl.options) if (rk(o.value) === k) return true;
+        return !!(window.HPIsim && HPIsim.nerede(v).length); };
+      const card = () => {
+        const v = inp.value.trim();
+        if (!v || typeof window.hwKart !== "function" || !known(v)) { kl.hidden = true; return; }
+        const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", v + ": kimlik kartını aç");
+        const t = document.createElement("span"); t.textContent = "👤 " + v; b.append(t, document.createTextNode("Kimlik kartı ›"));
+        b.addEventListener("pointerdown", e => e.preventDefault());
+        b.onclick = () => { const cur = inp.value.trim(); kl.hidden = true; hide(); if (!cur || !known(cur)) return; try { inp.blur(); } catch (e) {} window.hwKart(cur); };
+        kl.replaceChildren(b); kl.hidden = false;
+      };
       const show = () => {
         const q = rk(inp.value); const dl = document.getElementById(inp.dataset.hwdl);
         if (!q || !dl) return hide();
@@ -1096,19 +1110,31 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
           const t = document.createElement("span"); t.textContent = o.value; b.append(t);
           if (o.label && o.label !== o.value) { const sm = document.createElement("small"); sm.textContent = o.label; b.append(sm); }
           b.addEventListener("pointerdown", e => e.preventDefault());
-          b.onclick = () => { inp.value = o.value; hide(); inp.dispatchEvent(new Event("input", { bubbles: true })); hide(); inp.focus(); };
+          b.onclick = () => { inp.value = o.value; hide(); inp.dispatchEvent(new Event("input", { bubbles: true })); hide(); card(); inp.focus(); };
           return b; }));
         box.hidden = false;
       };
-      inp.addEventListener("input", show);
+      inp.addEventListener("input", show); inp.addEventListener("input", card); inp.addEventListener("change", card); inp.addEventListener("focus", card); setTimeout(card, 0);
+      // Kutuya program tarafından isim yazılınca (ör. düzenleme penceresi açılınca) bağlantı da güncellenir
+      try { const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+        Object.defineProperty(inp, "value", { configurable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, v); setTimeout(card, 0); } }); } catch (e) {}
       inp.addEventListener("blur", () => setTimeout(hide, 180));
       inp.addEventListener("keydown", e => { if (e.key === "Escape" || e.key === "Enter") hide(); });
-      new MutationObserver(hide).observe(inp, { attributes: true, attributeFilter: ["value"] });
+      new MutationObserver(() => { hide(); card(); }).observe(inp, { attributes: true, attributeFilter: ["value"] });
     }
     const sweep = () => document.querySelectorAll("input[list]").forEach(prep);
     document.addEventListener("focusin", e => { if (e.target && e.target.matches && e.target.matches("input[list]")) prep(e.target); }, true);
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", sweep); else sweep();
     new MutationObserver(sweep).observe(document.documentElement, { childList: true, subtree: true });
+  })();
+  /* Başka sayfadan "…/#kart=İsim" bağlantısıyla gelinirse, pano hazır olunca o kişinin kimlik kartı açılır */
+  (function () {
+    const m = /^#kart=(.+)$/.exec(location.hash || ""); if (!m) return;
+    let n = ""; try { n = decodeURIComponent(m[1]).trim().slice(0, 60); } catch (e) {} if (!n) return;
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    let k = 0; const iv = setInterval(() => { if (++k > 80) { clearInterval(iv); return; } let ok = false;
+      try { ok = typeof window.hwKart === "function" && window.hwKartHazir && window.hwKartHazir(); } catch (e) {}
+      if (!ok) return; clearInterval(iv); try { window.hwKart(n); } catch (e) {} }, 400);
   })();
   /* Yer verilince WhatsApp'la gönderme: numara yaz / rehberden seç / yapıştır, mesajı düzenle, WhatsApp'ta aç (bütün panolarda aynı) */
   const WGK = "hw-wa-ver";
@@ -3186,6 +3212,7 @@ function givePanel(n, r, msg, h, d) {
   const cb = el("button", "small", "👤 Kişi kartı"); cb.type = "button"; cb.style.marginTop = "10px"; cb.onclick = () => openCard(n); body.append(cb);
   $("shade").hidden = false; $("panel").hidden = false;
 }
+window.hwKart = n => openCard(n); window.hwKartHazir = () => !!data;
 HW.giveWaRestore("kuran", () => !!data, r => givePanel(r.n, 0, r.msg));
 
 // ---- Cüz ver: boş yerleri listeleyip tek dokunuşla yazar ----
