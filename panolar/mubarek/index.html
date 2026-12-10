@@ -11,7 +11,9 @@
 <meta property="og:description" content="Boş bir cüze dokunup adınızı yazarak hatme katılın.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <style>
   :root {
     --bg:#faf6ee; --ink:#1d2a24; --soft:#6b756f; --card:#fff; --line:#ece4d3;
@@ -283,7 +285,10 @@ function call(op, veri, deneme) {
   var body = Object.assign({ op: op }, veri || {});
   if (MOD === "yonet") body.s = sifre(false);
   deneme = deneme || 0;
-  return fetch(url, { method: "POST", body: JSON.stringify(body), redirect: "follow" })
+  var ac = window.AbortController ? new AbortController() : null;
+  var sure = setTimeout(function () { if (ac) ac.abort(); }, 20000);   // takılı kalmasın: 20 sn'de cevap yoksa yeniden dene
+  return fetch(url, { method: "POST", body: JSON.stringify(body), redirect: "follow", signal: ac ? ac.signal : undefined })
+    .then(function (r) { clearTimeout(sure); return r; }, function (x) { clearTimeout(sure); throw x; })
     .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(function (j) {
       if (j && j.error === "auth") { if (deneme > 2) throw new Error("Şifre kabul edilmedi"); sifre(true); return call(op, veri, deneme + 1); }
@@ -294,6 +299,14 @@ function call(op, veri, deneme) {
       if (deneme < 2) return new Promise(function (r) { setTimeout(r, 900 * (deneme + 1)); }).then(function () { return call(op, veri, deneme + 1); });
       throw new Error("Bağlanılamadı, internetinizi kontrol edin");
     });
+}
+
+/* ---------- hızlı açılış: son görülen hâl bu cihazda saklanır, sayfa onunla hemen açılır ---------- */
+function onbOku(k) { var o = LS.json("mh_onb_" + k, null); return o && o.v ? o.v : null; }
+function onbYaz(k, v) { try { localStorage.setItem("mh_onb_" + k, JSON.stringify({ t: Date.now(), v: v })); } catch (e) {} }
+function yukleniyor(kutu) {
+  kutu.innerHTML = '<p class="yukleniyor">Yükleniyor…</p>';
+  setTimeout(function () { var p = kutu.querySelector(".yukleniyor"); if (p) p.innerHTML = "Yükleniyor…<br><small>Sunucu uyanıyor, birkaç saniye sürebilir.</small>"; }, 4000);
 }
 
 /* ---------- arayüz yardımcıları ---------- */
@@ -535,9 +548,11 @@ function katilim() {
         if ($("#birak", k)) $("#birak", k).onclick = function () { kapat(); onay(c, c + ". cüzü bırakmak istiyor musunuz?", "Evet, bırak", function () { islem("birak", 0, "Cüz bırakıldı"); }, true); };
       });
   }
-  function yukle(zorla) { return call("goster", { id: ETK }).then(function (j) { e = j.etkinlik; ciz(zorla); }); }
+  function yukle(zorla) { return call("goster", { id: ETK }).then(function (j) { e = j.etkinlik; onbYaz("g_" + ETK, e); ciz(zorla); }); }
   if (!apiUrl()) { $("#icerik").innerHTML = '<div class="not-kart">Bu link eksik görünüyor. Lütfen linki gönderen kişiden yeniden isteyin.</div>'; return; }
-  yukle().catch(function (x) { $("#icerik").innerHTML = '<div class="not-kart">⚠ ' + esc(x.message) + "</div>"; });
+  var onb = onbOku("g_" + ETK);
+  if (onb) { e = onb; ciz(true); } else yukleniyor($("#icerik"));
+  yukle().catch(function (x) { if (onb) bildir("⚠ Güncel hâl alınamadı, son görülen hâli gösteriliyor"); else $("#icerik").innerHTML = '<div class="not-kart">⚠ ' + esc(x.message) + "</div>"; });
   setInterval(function () { if (!document.hidden && e && !document.querySelector(".perde")) yukle().catch(function () {}); }, 20000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden && e && !document.querySelector(".perde")) yukle().catch(function () {}); });
 }
@@ -603,10 +618,19 @@ function yonetim() {
     ustCubuk("Mübarek Gün Hatimleri", function () { location.href = "../"; });
     document.body.classList.remove("tek"); altCubuk(null); $("#altHekle").hidden = $("#altAyar").hidden = true;
     $("#icerik").innerHTML = '<p class="soft">Kandil, Kadir Gecesi, Arefe gibi günler için hatim açın; linki paylaşın, herkes boş cüzü kendisi alsın. Siz de buradan cüz verebilirsiniz.</p>' +
-      '<div class="satir tek" style="margin:14px 0 6px"><button class="d altin" id="yeni">➕ Yeni hatim aç</button></div><div id="l"><p class="yukleniyor">Yükleniyor…</p></div>';
+      '<div class="satir tek" style="margin:14px 0 6px"><button class="d altin" id="yeni">➕ Yeni hatim aç</button></div><div id="l"></div>';
     $("#yeni").onclick = yeniPencere;
-    call("liste").then(function (j) {
-      var l = j.liste || [];
+    var onbL = onbOku("liste");
+    if (onbL) listeCiz(onbL); else yukleniyor($("#l"));
+    call("liste").then(function (j) { onbYaz("liste", j.liste || []); if ($("#l")) listeCiz(j.liste || []); }).catch(function (x) {
+      if (!$("#l")) return;
+      if (onbL) { bildir("⚠ Güncel liste alınamadı"); return; }
+      $("#l").innerHTML = '<div class="not-kart">⚠ ' + esc(x.message) + '</div><div class="satir"><button class="d" id="tekrar">Tekrar dene</button><button class="d" id="sifreD">Şifreyi yeniden gir</button></div>';
+      $("#tekrar").onclick = listeGoster; $("#sifreD").onclick = function () { LS.del("mh_sifre"); listeGoster(); };
+    });
+  }
+  function listeCiz(l) {
+    {
       $("#l").innerHTML = l.length ? l.map(function (x) {
         var yuzde = x.toplam ? Math.round(x.alinan / x.toplam * 100) : 0;
         return '<button class="etk" data-id="' + x.id + '"><section class="kahraman"><div class="ust-kisim"><h2>' + esc(x.ad) + (x.kapali ? '<span class="etiket">kapalı</span>' : "") + "</h2>" +
@@ -614,10 +638,7 @@ function yonetim() {
           cubuk(x.alinan, x.okunan, x.toplam) + "</div></section></button>";
       }).join("") : '<p class="bos-liste">Henüz hatim açılmadı.<br>“Yeni hatim aç” ile başlayın.</p>';
       $("#l").onclick = function (ev) { var b = ev.target.closest("[data-id]"); if (b) { history.pushState({ v: "detay" }, "", location.pathname + "#" + b.dataset.id); detayAc(b.dataset.id); } };
-    }).catch(function (x) {
-      $("#l").innerHTML = '<div class="not-kart">⚠ ' + esc(x.message) + '</div><div class="satir"><button class="d" id="tekrar">Tekrar dene</button><button class="d" id="sifreD">Şifreyi yeniden gir</button></div>';
-      $("#tekrar").onclick = listeGoster; $("#sifreD").onclick = function () { LS.del("mh_sifre"); listeGoster(); };
-    });
+    }
   }
   function ayarFormu(e) {
     e = e || {};
@@ -644,12 +665,14 @@ function yonetim() {
   function listeyeDon() { sakinken(function () { if (history.state && history.state.v === "detay") history.back(); else listeGoster(); }); }
   geriFn = function () { if (!(history.state && history.state.v === "detay")) { if (acik) listeGoster(); } else if (!acik) detayAc(location.hash.slice(1)); };
   function detayAc(id) {
-    $("#icerik").innerHTML = '<p class="yukleniyor">Yükleniyor…</p>';
-    call("yonet", { id: id }).then(function (j) { acik = j.etkinlik; son = ""; detayCiz(true); }).catch(function (x) { hata(x); listeyeDon(); });
+    var onbD = onbOku("y_" + id);
+    if (onbD) { acik = onbD; son = ""; detayCiz(true); } else yukleniyor($("#icerik"));
+    call("yonet", { id: id }).then(function (j) { if (location.hash.slice(1) !== id) return; acik = j.etkinlik; detayCiz(); })
+      .catch(function (x) { if (onbD && !x.sunucu) bildir("⚠ Güncel hâl alınamadı, son görülen hâli gösteriliyor"); else { if (x.sunucu) LS.del("mh_onb_y_" + id); hata(x); listeyeDon(); } });
   }
   function guncel(j, msj) { acik = j.etkinlik; detayCiz(true); if (msj) bildir(msj); }
   function detayCiz(zorla) {
-    var e = acik, k = JSON.stringify(e); if (k === son && !zorla && $("#izg")) return; son = k;
+    var e = acik, k = JSON.stringify(e); if (k === son && !zorla && $("#izg")) return; son = k; onbYaz("y_" + e.id, e);
     isimleriDoldur();
     ustCubuk(e.ad, listeyeDon);
     document.body.classList.add("tek");
