@@ -520,7 +520,8 @@ function katilim() {
   function benimPencere(h, c) {
     var v = e.hatimler[h].c[c - 1], tok = toklar()[h + "-" + c];
     pencere(daire(c) + "<h3>" + c + ". cüz sizde</h3><p class=\"acik\">" + esc(v.ad) + (v.ok ? " · okundu ✓" : "") + "</p>" +
-      '<div class="dugmeler">' + (v.ok ? '<button class="d" id="geriAl">Okumadım</button>' : '<button class="d koyu" id="ok">Okudum ✓</button><button class="d tehlike" id="birak">Cüzü bırak</button>') + "</div>",
+      '<div class="dugmeler">' + (v.ok ? '<button class="d" id="geriAl">Okumadım</button>' : '<button class="d koyu" id="ok">Okudum ✓</button><button class="d tehlike" id="birak">Cüzü bırak</button>') + "</div>" +
+      '<div class="dugmeler"><button class="d cizgi" id="adim">✎ İsmimi düzelt</button></div>',
       function (k, kapat) {
         var islem = function (op, ok, msj) {
           call(op, { id: ETK, h: h, c: c, tok: tok, ok: ok }).then(function (j) {
@@ -530,7 +531,29 @@ function katilim() {
         };
         if ($("#ok", k)) $("#ok", k).onclick = function () { kapat(); islem("okudum", 1, "Allah kabul etsin ✓"); };
         if ($("#geriAl", k)) $("#geriAl", k).onclick = function () { kapat(); islem("okudum", 0, "Okundu işareti kaldırıldı"); };
+        $("#adim", k).onclick = function () { kapat(); adimPencere(h, c, tok); };
         if ($("#birak", k)) $("#birak", k).onclick = function () { kapat(); onay(c, c + ". cüzü bırakmak istiyor musunuz?", "Evet, bırak", function () { islem("birak", 0, "Cüz bırakıldı"); }, true); };
+      });
+  }
+  function adimPencere(h, c, tok) {
+    var v = e.hatimler[h].c[c - 1]; if (!v) return;
+    pencere(daire(c) + "<h3>İsminizi düzeltin</h3>" + '<label for="yad">İsminiz</label><input id="yad" autocomplete="name" maxlength="40" value="' + esc(v.ad) + '">' +
+      '<p class="ipucu">Cüzünüz sizde kalır, yalnızca listede görünen isim değişir.</p><div class="dugmeler"><button class="d koyu" id="kayd">Kaydet</button></div>',
+      function (k, kapat) {
+        var inp = $("#yad", k); setTimeout(function () { inp.focus(); inp.select(); }, 250);
+        var kaydet = function () {
+          var ad = inp.value.trim().replace(/\s+/g, " "); if (ad.length < 2) { inp.focus(); return bildir("Lütfen isminizi yazın"); }
+          if (ad === v.ad) { kapat(); return; }
+          $("#kayd", k).disabled = true;
+          call("adim", { id: ETK, h: h, c: c, tok: tok, ad: ad }).then(function (j) {
+            kapat(); LS.set("mh_ad", ad); e = j.etkinlik; ciz(true); bildir("✓ İsminiz düzeltildi");
+          }).catch(function (x) {
+            $("#kayd", k).disabled = false;
+            if (x && /Bilinmeyen işlem/.test(x.message)) return bildir("İsim düzeltme henüz açılmadı; hatmi düzenleyen kişiye haber verin");
+            hata(x);
+          });
+        };
+        $("#kayd", k).onclick = kaydet; inp.addEventListener("keydown", function (ev) { if (ev.key === "Enter") kaydet(); });
       });
   }
   function yukle(zorla) { return call("goster", { id: ETK }).then(function (j) { e = j.etkinlik; onbYaz("g_" + ETK, e); ciz(zorla); }); }
@@ -674,7 +697,7 @@ function yonetim() {
   function cuzPencere(h, c) {
     var e = acik, v = e.hatimler[h].c[c - 1], hAd = e.hatimler.length > 1 ? (h + 1) + ". hatim · " : "";
     pencere(daire(c) + "<h3>" + (v ? esc(v.ad) : c + ". cüz boş") + "</h3>" +
-      (v ? '<p class="acik">' + hAd + c + ". cüz · " + (v.ok ? "okundu ✓" : "okunuyor") + (v.tok ? " · kendisi aldı" : "") + "</p>" : (hAd ? '<p class="acik">' + hAd + c + ". cüz</p>" : "")) +
+      (v ? '<p class="acik">' + hAd + c + ". cüz · " + (v.ok ? "okundu ✓" : "okunuyor") + (v.tok ? " · kendisi aldı" : "") + '</p><div class="dugmeler"><button class="d cizgi" id="adDz">✎ İsmi düzelt</button></div>' : (hAd ? '<p class="acik">' + hAd + c + ". cüz</p>" : "")) +
       (v ? '<div class="dugmeler iki"><button class="d koyu" id="okb">' + (v.ok ? "Okunmadı" : "Okundu ✓") + '</button><button class="d" id="wa">' + IK.wa + "Mesaj</button></div>" : "") +
       '<label for="kad">' + (v ? "Başkasına ver" : "Kime verilsin?") + '</label><input id="kad" autocomplete="off" maxlength="40" placeholder="İsim yazın">' +
       '<div class="dugmeler"><button class="d ' + (v ? "cizgi" : "koyu") + '" id="ver">Cüzü ver</button>' + (v ? '<button class="d tehlike" id="bosalt">Cüzü boşalt</button>' : "") + "</div>",
@@ -694,8 +717,43 @@ function yonetim() {
         if (!v) { setTimeout(function () { $("#kad", k).focus(); }, 250); return; }
         $("#okb", k).onclick = function () { kapat(); call("isaret", { id: e.id, h: h, c: c, ok: v.ok ? 0 : 1 }).then(function (j) { guncel(j, v.ok ? "İşaret kaldırıldı" : "✓ Okundu"); }).catch(hata); };
         $("#wa", k).onclick = function () { kapat(); mesajPencere(v.ad + " – mesaj", kisiMesaji(e, c), v.ad); };
+        $("#adDz", k).onclick = function () { kapat(); adDuzeltPencere(h, c); };
         $("#bosalt", k).onclick = function () { kapat(); onay(c, c + ". cüz boşaltılsın mı? (" + v.ad + ")", "Evet, boşalt", function () {
           call("ver", { id: e.id, h: h, c: c, ad: "" }).then(function (j) { guncel(j, "Cüz boşaltıldı"); }).catch(hata); }, true); };
+      });
+  }
+  /* İsim düzeltme: cüz kişide kalır, okundu işareti ve katılımcının kendi cihazından işaretleme imkânı korunur */
+  function adDuzeltPencere(h, c) {
+    var e = acik, v = e.hatimler[h].c[c - 1]; if (!v) return;
+    var eski = v.ad, ayni = [];
+    e.hatimler.forEach(function (hh, hi) { hh.c.forEach(function (x, ci) { if (x && x.ad === eski) ayni.push({ h: hi, c: ci + 1 }); }); });
+    pencere(daire(c) + "<h3>İsmi düzelt</h3><p class=\"acik\">" + esc(eski) + "</p>" +
+      '<label for="yad">Doğru isim</label><input id="yad" autocomplete="off" maxlength="40" value="' + esc(eski) + '">' +
+      (ayni.length > 1 ? '<label style="display:flex;gap:12px;align-items:center;font-weight:700"><input id="hepsi" type="checkbox" checked style="width:24px;height:24px;flex:0 0 auto"> Bu isimle alınan ' + ayni.length + " cüzün hepsinde düzelt</label>" : "") +
+      '<p class="ipucu">Cüz aynı kişide kalır; okundu işareti değişmez.</p><div class="dugmeler"><button class="d koyu" id="kayd">Kaydet</button></div>',
+      function (k, kapat) {
+        oneriKur($("#yad", k), function () { return ISIMLER; });
+        var inp = $("#yad", k); setTimeout(function () { inp.focus(); inp.select(); }, 250);
+        var kaydet = function () {
+          var ad = inp.value.trim().replace(/\s+/g, " "); if (ad.length < 2) { inp.focus(); return bildir("Doğru ismi yazın"); }
+          if (ad === eski) { kapat(); return; }
+          var hepsi = !!($("#hepsi", k) && $("#hepsi", k).checked), hedef = hepsi ? ayni : [{ h: h, c: c }];
+          $("#kayd", k).disabled = true; $("#kayd", k).textContent = "Kaydediliyor…";
+          call("adDuzelt", { id: e.id, h: h, c: c, ad: ad, hepsi: hepsi }).then(function (j) {
+            kapat(); guncel(j, "✓ İsim düzeltildi: " + ad + (j.n > 1 ? " (" + j.n + " cüz)" : ""));
+          }, function (x) {
+            if (!(x && /Bilinmeyen işlem/.test(x.message))) throw x;
+            /* Apps Script henüz güncellenmemişse: eski yolla (ver + okundu işaretini geri koy) */
+            var zincir = Promise.resolve(), j0 = null;
+            hedef.forEach(function (t) {
+              var ok = (acik.hatimler[t.h].c[t.c - 1] || {}).ok;
+              zincir = zincir.then(function () { return call("ver", { id: e.id, h: t.h, c: t.c, ad: ad }); })
+                .then(function (j) { j0 = j; return ok ? call("isaret", { id: e.id, h: t.h, c: t.c, ok: 1 }).then(function (j2) { j0 = j2; }) : null; });
+            });
+            return zincir.then(function () { kapat(); guncel(j0, "✓ İsim düzeltildi: " + ad); });
+          }).catch(function (x) { $("#kayd", k).disabled = false; $("#kayd", k).textContent = "Kaydet"; hata(x); });
+        };
+        $("#kayd", k).onclick = kaydet; inp.addEventListener("keydown", function (ev) { if (ev.key === "Enter") kaydet(); });
       });
   }
   function ayarPencere() {
