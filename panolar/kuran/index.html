@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<script src="../claude-free.js?v=20261210j" data-pano="kuran"></script>
+<script src="../claude-free.js?v=20261210k" data-pano="kuran"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.ramsep{white-space:nowrap;font-weight:600}
 </style></head><body>
@@ -1569,6 +1569,7 @@ function scheduleSave() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(save, 1500);
 }
+let saveFails = 0;
 async function save() {
   if (saving) { pending = true; return; }
   saving = true; setStatus("Kaydediliyor…");
@@ -1576,7 +1577,7 @@ async function save() {
     const artifact = await window.claude?.use?.("artifact");
     if (!artifact) throw { code: "not_granted" };
     await artifact.publish({ "data/hatim.json": JSON.stringify(data, null, 1) });
-    setStatus("Kaydedildi.", "ok");
+    saveFails = 0; setStatus("Kaydedildi.", "ok");
   } catch (err) {
     const code = err && err.code;
     if (code === "conflict") setStatus("Başka biri aynı anda değiştirdi; sayfa güncel hâliyle yenileniyor.", "err");
@@ -1587,7 +1588,12 @@ async function save() {
     } else if (code === "rate_limited") {
       setStatus("Çok sık kaydedildi; birkaç saniye sonra tekrar denenecek.", "err");
       clearTimeout(saveTimer); saveTimer = setTimeout(save, 8000);
-    } else setStatus("Kaydedilemedi. Bir değişiklik daha yaparak yeniden deneyin.", "err");
+    } else {
+      // Bağlantı zayıfsa kendiliğinden yeniden dene (5 sn, 10 sn, … en çok 60 sn arayla); değişiklik ekranda durur
+      saveFails++;
+      setStatus("İnternet bağlantısı zayıf: kaydedilemedi, birazdan kendiliğinden yeniden denenecek. Sayfayı kapatmayın.", "err");
+      clearTimeout(saveTimer); saveTimer = setTimeout(save, Math.min(60000, 5000 * saveFails));
+    }
   } finally {
     saving = false;
     if (pending) { pending = false; scheduleSave(); }

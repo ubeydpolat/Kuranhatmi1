@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="tr"><head>
-<script src="../claude-free.js?v=20261210j" data-pano="cevsen"></script>
+<script src="../claude-free.js?v=20261210k" data-pano="cevsen"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1752,7 +1752,7 @@ function undoLines(A,p){const L=[],G=p.gruplar;
  return L}
 async function doUndo(h,p){
  busy=true;render();
- try{if(db){await db.doc("liste/aktif").set(p);await db.collection("gecmis").doc(h.id).delete()}else{B=p;hist.shift();storeLocal()}say("Geri alındı: "+h.baslik);setsView()}
+ try{if(db){/* liste ve geçmiş satırı aynı anda gönderilir; yanıt en çok 8 sn beklenir */const ps=[db.doc("liste/aktif").set(p),db.collection("gecmis").doc(h.id).delete()];const res=await Promise.race([Promise.allSettled(ps),new Promise(r=>setTimeout(()=>r(null),8000))]);if(!res||res.some(x=>x.status=="rejected"))warn("İnternet bağlantısı zayıf: değişiklik bu cihazda bekliyor, bağlantı gelince kendiliğinden kaydedilecek. Sayfayı kapatmayın.")}else{B=p;hist.shift();storeLocal()}say("Geri alındı: "+h.baslik);setsView()}
  catch(e){warn("Geri alınamadı. Yeniden deneyin.")}
  busy=false;render()}
 $("undo").onclick=()=>{
