@@ -2193,6 +2193,7 @@ function tkBox(n, ps) {
     const g = giveWaBox(n, `Hatim cüz bilgilerinizi bu linkten telefonunuzun takvimine kaydedebilirsiniz.\n${x.url}`);
     const wb = el("button", "kkic wa", "💬"); wb.type = "button"; wb.title = "WhatsApp ile gönder"; wb.setAttribute("aria-label", "Takvim linkini WhatsApp ile gönder");
     wb.onclick = () => { const gb = g.box.querySelector(".hwgwbtn"); if (gb) gb.click(); };
+    g.box.addEventListener("click", e => { if (e.target.closest && e.target.closest("a.hwwa")) gndMark(n, "takvim"); });
     row.append(el("span", "kktx", (ps.length > 1 ? colName(p.c) + ": " : "") + `${ne} ${x.cuz}. cüz → KUR'AN HATİMİ ${x.cuz}`), c, wb);
     w.append(row, g.box);
   });
@@ -2602,7 +2603,7 @@ function ctBox(n) {
   const b1 = el("button", "", "📅 Bu haftadan itibaren"), b2 = el("button", "", "🌙 Ramazan başından itibaren"); b1.type = b2.type = "button";
   const go = mode => cuzTablosu(n, ps, tout, mode).catch(() => tout.replaceChildren(el("p", "muted", "Resim oluşturulamadı.")));
   b1.onclick = () => go("bugun"); b2.onclick = () => go("ramazan");
-  r.append(b1, b2); w.append(el("b", "", "🖼️ Cüz tablosu (resim)"), r, tout); return w;
+  r.append(b1, b2); w.append(el("b", "", "🖼️ Cüz tablosu (resim)"), gndInfo(n), r, tout); return w;
 }
 function ctWaNum(v) { let d = String(v || "").replace(/[^\d+]/g, ""); if (/^0\d{10}$/.test(d)) d = "+90" + d.slice(1); else if (/^5\d{9}$/.test(d)) d = "+90" + d; else if (/^90\d{10}$/.test(d)) d = "+" + d; return d.replace(/\D/g, ""); }
 async function cuzTablosu(n, ps, out, mode) {
@@ -2620,12 +2621,15 @@ async function cuzTablosu(n, ps, out, mode) {
   const wa = el("a", "", tel.length >= 10 ? "WhatsApp'ta " + n + " sohbetini aç ›" : "WhatsApp'ı aç ›");
   wa.href = "https://wa.me/" + (tel.length >= 10 ? tel : ""); wa.target = "_blank"; wa.rel = "noopener";
   try {
-    if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files }); out.prepend(el("p", "muted", "Paylaşım ekranında WhatsApp'ı ve " + n + "'ı seçin.")); return; }
+    if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files }); gndMark(n, "tablo"); out.prepend(el("p", "muted", "Paylaşım ekranında WhatsApp'ı ve " + n + "'ı seçin. Gönderildi olarak kaydedildi.")); return; }
   } catch (e) { if (e && e.name === "AbortError") { out.prepend(el("p", "muted", "Paylaşım iptal edildi. Tekrar denemek için düğmeye dokunun.")); return; } }
   let saved = false;
   if (typeof dl !== "undefined" && dl) { try { for (const f of files) await dl.save({ filename: f.name, data: f }); saved = true; } catch (e) {} }
   const p = el("p", "muted", saved ? "Resim indirildi. WhatsApp'ta sohbeti açıp 📎 ile Galeri/İndirilenler'den ekleyin." : "Resmin üstüne basılı tutup kaydedin veya paylaşın.");
-  out.prepend(p, wa);
+  const ok = el("button", "small primary", "✓ Gönderdim, kaydet"); ok.type = "button";
+  ok.onclick = () => { gndMark(n, "tablo"); ok.disabled = true; ok.textContent = "Kaydedildi ✓"; };
+  wa.addEventListener("click", () => gndMark(n, "tablo"));
+  out.prepend(p, wa, ok);
 }
 // ---- Toplu mesaj: takvim linki + cüz tablosu (resim) ----
 const TKB = "kuran-bulk-takvim";
@@ -2636,7 +2640,10 @@ function bulkTkTop(redraw) {
   lb.style.cssText = "display:flex;gap:10px;align-items:center;margin:0;font-weight:600";
   cb.onchange = () => { try { localStorage.setItem(TKB, cb.checked ? "1" : "0"); } catch (e) {} redraw(); };
   lb.append(cb, el("span", "", "📅 Takvim linkini mesaja ekle"));
-  const w = el("div"); w.style.cssText = "display:flex;flex-direction:column;gap:4px"; w.append(lb, el("p", "hwnote", "Önce “🖼️ Tablo” ile resmi, sonra “WhatsApp'ta aç” ile mesajı gönderin."));
+  const lb2 = el("label"), cb2 = el("input"); cb2.type = "checkbox"; cb2.checked = bulkEski; cb2.style.cssText = cb.style.cssText; lb2.style.cssText = lb.style.cssText;
+  cb2.onchange = () => { bulkEski = cb2.checked; redraw(); };
+  lb2.append(cb2, el("span", "", `🔄 Yalnız tablosu eski olanlar (${allPeople().filter(gndEski).length})`));
+  const w = el("div"); w.style.cssText = "display:flex;flex-direction:column;gap:4px"; w.append(lb, lb2, el("p", "hwnote", "Önce “🖼️ Tablo” ile resmi, sonra “WhatsApp'ta aç” ile mesajı gönderin. Resim paylaşılınca kişi “tablo gönderildi” olarak kaydedilir."));
   return w;
 }
 function bulkExtra(p) {
@@ -2646,6 +2653,43 @@ function bulkExtra(p) {
   b.onclick = () => { b.after(out); cuzTablosu(n, placesOf(n), out).catch(() => out.replaceChildren(el("p", "muted", "Resim oluşturulamadı."))); };
   return [b];
 }
+// ---- Gönderim kaydı: kime cüz tablosu (resim), takvim linki, toplu mesaj gitti ----
+// Cüz programı bu anda değişti (Ramazan 29 gün kuralı). Bundan önce giden tablolar eskidir, yenisi gönderilmeli.
+const CT_SURUM = "2026-12-09T21:16:46Z", CT_ESKI_ELLE = "2026-12-09T00:00:00Z";
+function gnd(n) { return (data && data.gonderim || {})[n] || null; }
+function gndMark(n, tur, t) {
+  if (readOnly || !n || !data) return;
+  if (!data.gonderim) data.gonderim = {};
+  const g = data.gonderim[n] || (data.gonderim[n] = {}); t = t || new Date().toISOString();
+  if (g[tur] && g[tur] >= t) return;
+  g[tur] = t; scheduleSave();
+}
+function gndUnmark(n, tur, t) { const g = gnd(n); if (readOnly || !g || !g[tur] || (t && g[tur] !== t)) return; delete g[tur]; if (!Object.keys(g).length) delete data.gonderim[n]; scheduleSave(); }
+// Yeni programdan önce tablo (ya da tabloyla birlikte toplu mesaj) almış, sonra yenisi gitmemiş
+function gndEski(n) { const g = gnd(n); if (!g) return false; const t = g.tablo || ""; if (t >= CT_SURUM) return false; return !!t || (g.mesaj && g.mesaj < CT_SURUM); }
+const gTarih = t => { const d = new Date(t); return isNaN(d) ? "" : d.toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric" }); };
+function gndInfo(n) {
+  const g = gnd(n) || {}, w = el("div"); w.style.cssText = "display:flex;flex-direction:column;gap:2px;margin:2px 0 6px";
+  if (g.tablo) w.append(el("small", g.tablo < CT_SURUM ? "" : "muted", g.tablo === CT_ESKI_ELLE ? "🖼️ Tablo: eski programla gönderilmişti (elle işaretlendi)" : "🖼️ Tablo gönderildi: " + gTarih(g.tablo)));
+  if (g.takvim) w.append(el("small", "muted", "📅 Takvim linki gönderildi: " + gTarih(g.takvim)));
+  if (g.mesaj) w.append(el("small", "muted", "💬 Toplu mesaj gönderildi: " + gTarih(g.mesaj)));
+  if (!g.tablo && !g.takvim && !g.mesaj) w.append(el("small", "muted", "Gönderim kaydı yok."));
+  if (gndEski(n)) { const x = el("small", "", "⚠ Elindeki tablo eski programla. Yenisini gönderin."); x.style.cssText = "color:var(--danger);font-weight:700"; w.append(x); }
+  if (!readOnly && !g.tablo) { const b = el("button", "small", "Eski tabloyu almıştı, işaretle"); b.type = "button"; b.style.alignSelf = "flex-start"; b.onclick = () => { gndMark(n, "tablo", CT_ESKI_ELLE); logOp(`${n}: eski cüz tablosunu aldığı işaretlendi`); w.replaceWith(gndInfo(n)); }; w.append(b); }
+  else if (!readOnly && g.tablo) { const b = twoTap("Tablo işaretini kaldır", () => { gndUnmark(n, "tablo"); w.replaceWith(gndInfo(n)); }, "small"); b.style.alignSelf = "flex-start"; w.append(b); }
+  return w;
+}
+// Bu telefondaki toplu mesaj işaretleri (6 Aralık'tan beri, gün gün) bir kez gönderim kaydına aktarılır
+function gndImport() {
+  if (readOnly || !data) return; let c = 0;
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), m = /^kuran-mesaj-(\d{4}-\d{2}-\d{2})$/.exec(k || ""); if (!m || m[1] < "2026-12-06") continue;
+    const v = JSON.parse(localStorage.getItem(k) || "{}") || {};
+    for (const [n, t] of Object.entries(v)) { if (typeof t !== "string") continue; const g = gnd(n); if (g && g.mesaj && g.mesaj >= t) continue;
+      if (!data.gonderim) data.gonderim = {}; (data.gonderim[n] = data.gonderim[n] || {}).mesaj = t; c++; } } } catch (e) {}
+  if (c) { logOp(`Bu cihazdaki toplu mesaj işaretlerinden ${c} gönderim kaydı alındı`); scheduleSave(); }
+}
+whenData(() => { const fr = window.hatimPanolari && window.hatimPanolari.fresh; (fr ? fr.then(() => 0, () => 0) : Promise.resolve()).then(() => setTimeout(gndImport, 1500)); });
+let bulkEski = false;
 // ---- Kişi kartı ----
 let cardCell = null; // kart listedeki bir hücreden açıldıysa o hücre ({c, r}); kartta “Bu yeri düzenle” düğmesi çıkar
 function openCard(n, cell) {
@@ -2813,21 +2857,24 @@ function bulkPanel() {
   const body = $("panelBody"); body.textContent = ""; const box = el("div"); body.append(box);
   const bk = HW.bulk({
     box, groups: data.hatimler.map((_, i) => colName(i)),
-    people: gi => allPeople().map(n => { const ps = placesOf(n).filter(p => gi < 0 || p.c === gi); return ps.length ? { n, yer: yerOf(ps), list: yerList(ps), rows: ps.map(x => x.r), tel: (data.telefonlar || {})[n] || "" } : null; }).filter(Boolean),
+    people: gi => allPeople().filter(n => !bulkEski || gndEski(n)).map(n => { const ps = placesOf(n).filter(p => gi < 0 || p.c === gi); return ps.length ? { n, yer: yerOf(ps), list: yerList(ps), rows: ps.map(x => x.r), tel: (data.telefonlar || {})[n] || "" } : null; }).filter(Boolean),
     text: p => msgFor(p.n, p.list, p.rows), tpl: msgTpl, card: n => openCard(n), ro: readOnly,
     top: bulkTkTop(() => bk.draw()), extra: p => bulkExtra(p),
     store: {
       load: (k, cb) => { let v = {}; try { v = JSON.parse(localStorage.getItem("kuran-mesaj-" + k) || "{}") || {}; } catch (e) {} cb(v); },
-      save: async (k, v) => { try { localStorage.setItem("kuran-mesaj-" + k, JSON.stringify(v)); } catch (e) {} }
+      save: async (k, v) => { let old = {}; try { old = JSON.parse(localStorage.getItem("kuran-mesaj-" + k) || "{}") || {}; } catch (e) {}
+        try { localStorage.setItem("kuran-mesaj-" + k, JSON.stringify(v)); } catch (e) {}
+        for (const [n, t] of Object.entries(v)) if (!old[n]) { gndMark(n, "mesaj", t); if (bulkTkOn()) gndMark(n, "takvim", t); }
+        for (const [n, t] of Object.entries(old)) if (!v[n]) { gndUnmark(n, "mesaj", t); gndUnmark(n, "takvim", t); } }
     }
   });
   $("shade").hidden = false; $("panel").hidden = false;
 }
-$("bulkBtn").addEventListener("click", () => { if (data) bulkPanel(); });
+$("bulkBtn").addEventListener("click", () => { if (data) { bulkEski = false; bulkPanel(); } });
 
 // ---- Kişiler paneli ----
 let pQuery = "", pEdit = null;
-var pNoTel = false;
+var pNoTel = false, pEski = false;
 function peoplePanel(focusName) {
   editing = null; $("sheet").hidden = true;
   if (typeof focusName === "string") pQuery = focusName;
@@ -2835,15 +2882,18 @@ function peoplePanel(focusName) {
   const body = $("panelBody"); body.textContent = "";
   const q = el("input"); q.type = "search"; q.placeholder = "İsim ara"; q.value = pQuery; q.setAttribute("aria-label", "İsim ara"); q.autocomplete = "off"; q.name = "hw-kisi-ara-" + Date.now(); q.setAttribute("autocorrect", "off"); q.spellcheck = false;
   const ul = el("ul", "plist"), count = el("p", "muted");
-  const nt = el("button", "small"); nt.type = "button"; nt.onclick = () => { pNoTel = !pNoTel; draw(); };
+  const nt = el("button", "small"); nt.type = "button"; nt.onclick = () => { pNoTel = !pNoTel; if (pNoTel) pEski = false; draw(); };
+  const ne = el("button", "small"); ne.type = "button"; ne.onclick = () => { pEski = !pEski; if (pEski) pNoTel = false; draw(); };
   const draw = () => {
     // Herkesin yerleri tek geçişte çıkarılır (kişi başına bütün tabloyu taramak yerine)
     const cur = currentCuzList().out, idx = new Map();
     data.hatimler.forEach((col, c) => col.forEach((v, r) => cellNames(v).forEach(n => { let a = idx.get(n); if (!a) idx.set(n, a = []); if (!a.some(x => x.c === c && x.r === r)) a.push({ c, r, cur: cur[r], h: halfOf(v, n), d: donemOf(v, n) }); })));
     const tels = data.telefonlar || {}, everyone = [...idx.keys()].sort((a, b) => a.localeCompare(b, "tr")), noTelN = everyone.filter(n => !tels[n]).length;
     nt.textContent = pNoTel ? `👥 Herkesi göster (${everyone.length})` : `📵 Telefonu olmayanlar (${noTelN})`; nt.setAttribute("aria-pressed", pNoTel); nt.className = pNoTel ? "small primary" : "small";
-    const all = pNoTel ? everyone.filter(n => !tels[n]) : everyone, ql = trLow(pQuery), list = ql ? all.filter(n => trLow(n).split(/\s+/).some(w => w.startsWith(ql)) || trLow(n).startsWith(ql)) : all;
-    count.textContent = (pNoTel ? "Telefonu olmayan: " : "") + (ql ? `${list.length} / ${all.length} kişi` : `${all.length} kişi`);
+    const eskiN = everyone.filter(gndEski).length;
+    ne.textContent = pEski ? `👥 Herkesi göster (${everyone.length})` : `🔄 Tablosu eski olanlar (${eskiN})`; ne.setAttribute("aria-pressed", pEski); ne.className = pEski ? "small primary" : "small";
+    const all = pNoTel ? everyone.filter(n => !tels[n]) : pEski ? everyone.filter(gndEski) : everyone, ql = trLow(pQuery), list = ql ? all.filter(n => trLow(n).split(/\s+/).some(w => w.startsWith(ql)) || trLow(n).startsWith(ql)) : all;
+    count.textContent = (pNoTel ? "Telefonu olmayan: " : pEski ? "Tablosu eski: " : "") + (ql ? `${list.length} / ${all.length} kişi` : `${all.length} kişi`);
     ul.replaceChildren(...list.map(n => {
       const li = el("li"), ps = idx.get(n) || [];
       if (pEdit === n) {
@@ -2855,7 +2905,7 @@ function peoplePanel(focusName) {
         r.append(sv, no); li.append(inp, r, el("small", "", `${ps.length} yerde değişir.`)); setTimeout(() => inp.focus(), 30);
       } else {
         const row = el("div", "prow");
-        const go = el("button", "go"); go.type = "button"; go.append(el("b", "", n), el("small", "", ps.map(placeText).join(" · ") + ((data.telefonlar || {})[n] ? " · 📞" : "")));
+        const go = el("button", "go"); go.type = "button"; go.append(el("b", "", n), el("small", "", ps.map(placeText).join(" · ") + ((data.telefonlar || {})[n] ? " · 📞" : "") + (gndEski(n) ? " · 🔄" : (gnd(n) || {}).tablo ? " · 🖼️✓" : "")));
         go.onclick = () => openCard(n);
         const bs = el("div", "cmd-row");
         const ed = el("button", "small", "İsmi düzelt"); ed.type = "button"; ed.onclick = () => { pEdit = n; draw(); };
@@ -2866,8 +2916,8 @@ function peoplePanel(focusName) {
       return li;
     }));
     if (!list.length) {
-      const li = el("li", "muted", all.length ? "Bu harflerle başlayan isim yok." : pNoTel ? "Herkesin telefonu kayıtlı. 👍" : "Henüz isim yok.");
-      if (ql || pNoTel) { const cb = el("button", "small primary", "✕ Aramayı temizle, herkesi göster"); cb.type = "button"; cb.style.marginTop = "8px"; cb.onclick = () => { pQuery = ""; pNoTel = false; q.value = ""; draw(); }; li.append(el("br"), cb); }
+      const li = el("li", "muted", all.length ? "Bu harflerle başlayan isim yok." : pNoTel ? "Herkesin telefonu kayıtlı. 👍" : pEski ? "Tablosu eski kimse yok. 👍 (Eski tabloyu alanları kişi kartından işaretleyebilirsiniz.)" : "Henüz isim yok.");
+      if (ql || pNoTel || pEski) { const cb = el("button", "small primary", "✕ Aramayı temizle, herkesi göster"); cb.type = "button"; cb.style.marginTop = "8px"; cb.onclick = () => { pQuery = ""; pNoTel = false; pEski = false; q.value = ""; draw(); }; li.append(el("br"), cb); }
       ul.append(li);
     }
   };
@@ -2881,12 +2931,13 @@ function peoplePanel(focusName) {
   const qPoll = setInterval(() => { if (!q.isConnected) return clearInterval(qPoll); if (document.activeElement === q) qSync(); }, 250);
   setTimeout(() => { if (!qUser && q.value !== pQuery) q.value = pQuery; }, 400);
   const rb = HW.rehber.bulk(allPeople, n => !!(data.telefonlar || {})[n], obj => { if (readOnly) return false; if (!data.telefonlar) data.telefonlar = {}; let c = 0; for (const [k, v] of Object.entries(obj)) if (!data.telefonlar[k]) { data.telefonlar[k] = v; c++; } logOp(`Rehberden ${c} kişinin telefonu eklendi`); scheduleSave(); draw(); return true; });
-  body.append(q, nt, count, el("p", "muted", "İsme dokunarak kişi kartını (yerleri, telefon, WhatsApp) açın. İsim düzeltme ve silme her hatimde uygulanır ve “Son işlemi geri al” ile geri alınabilir."), rb, ul);
+  const fr2 = el("div", "cmd-row"); fr2.append(nt, ne);
+  body.append(q, fr2, count, el("p", "muted", "İsme dokunarak kişi kartını (yerleri, telefon, WhatsApp) açın. İsim düzeltme ve silme her hatimde uygulanır ve “Son işlemi geri al” ile geri alınabilir."), rb, ul);
   draw();
   $("shade").hidden = false; $("panel").hidden = false;
 }
 $("peopleBtn").addEventListener("click", () => {
-  pQuery = ""; pNoTel = false; pEdit = null;
+  pQuery = ""; pNoTel = false; pEski = false; pEdit = null;
   if (data) { peoplePanel(); return; }
   // Liste daha gelmediyse pencereyi hemen aç, gelince doldur
   $("panelTitle").textContent = "Kişiler"; $("panelBody").replaceChildren(el("p", "muted", "Liste yükleniyor…"));
@@ -2899,6 +2950,7 @@ function renamePerson(a, b, card) {
   b = String(b || "").trim().replace(/\s+/g, " ").slice(0, 60); if (!b || b === a) { pEdit = null; return card ? openCard(a) : peoplePanel(); }
   const sb = snap(), n = mapAll(v => renameInCell(v, a, b));
   if (data.telefonlar && data.telefonlar[a] && !data.telefonlar[b]) { data.telefonlar[b] = data.telefonlar[a]; delete data.telefonlar[a]; }
+  if (data.gonderim && data.gonderim[a] && !data.gonderim[b]) { data.gonderim[b] = data.gonderim[a]; delete data.gonderim[a]; }
   const m = `İsim düzeltildi: ${a} → ${b} (${n} yer)`; logOp(m); record(m, sb); pEdit = null; render(); scheduleSave(); setStatus(m, "ok"); if (card) openCard(b); else peoplePanel();
 }
 function deletePerson(a) {
