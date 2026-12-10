@@ -160,6 +160,18 @@
   body.tek .izgara { flex:1; grid-template-columns:repeat(3,1fr) !important; grid-auto-rows:minmax(44px,1fr); gap:6px; }
   body.tek .sonsoz { display:none; }
   body.tek .hatim-baslik { margin:10px 2px 6px; }
+  .izgara[hidden] { display:none !important; }
+  .hatim-satir { display:flex; align-items:center; gap:10px; width:100%; margin:0 0 8px; padding:12px 14px; border-radius:14px; border:2px solid var(--line);
+    background:var(--card); color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
+  .hatim-satir .hs-ad { font-weight:900; font-size:1.05rem; color:var(--vurgu); white-space:nowrap; }
+  .hatim-satir .hs-bilgi { flex:1; min-width:0; font-size:.88rem; font-weight:700; color:var(--soft); }
+  .hatim-satir .hs-ok { font-size:1.1rem; color:var(--vurgu); }
+  .hatim-satir.acik { margin-bottom:6px; }
+  body.tek .hatim-satir { padding:8px 12px; margin-bottom:5px; }
+  body.tek .hatim-satir ~ .hatim-baslik { margin:2px 2px 4px; }
+  body.tek .hatim-satir ~ .hatim-baslik h3 { font-size:1rem; }
+  body.tek .hatim-satir ~ .izgara:not(.kucuk-izgara) { grid-auto-rows:minmax(40px,1fr); }
+  body.tek .kucuk-izgara { flex:0 0 auto; grid-auto-rows:46px; margin-bottom:10px; }
   body.tek .yonerge { display:none; }
   body.tek .not-kart { margin:4px 0 8px; padding:8px 12px; }
   body.tek .kahraman { border-radius:18px; margin-bottom:8px; background:#0f3d2e; border-color:#0f3d2e; }
@@ -396,10 +408,14 @@ function gosterge() {
   return '<div class="gosterge"><span><i class="g-bos"></i>Boş</span><span><i class="g-al"></i>Alındı</span><span><i class="g-ok"></i>Okundu</span>' +
     '<button class="hap-dugme" id="yenile" type="button">' + IK.yenile + "Yenile</button></div>";
 }
+/* Dolan (30 cüzü alınmış) önceki hatimler tek satır olarak kapalı gösterilir; dokununca açılır */
+var ACIK_HATIM = {};
 function izgara(e, benimMi) {
-  var cok = e.hatimler.length > 1;
+  var cok = e.hatimler.length > 1, son = e.hatimler.length - 1;
   return e.hatimler.map(function (h, hi) {
     var al = h.c.filter(Boolean).length;
+    var okn = h.c.filter(function (v) { return v && v.ok; }).length;
+    var kapanir = cok && hi < son && al === h.c.length;
     var kutular = h.c.map(function (v, i) {
       var c = i + 1, benim = benimMi && benimMi(hi, c);
       var cls = "cuz " + (v ? (v.ok ? "okundu" : "dolu") : "bos") + (benim ? " benim" : "");
@@ -407,12 +423,28 @@ function izgara(e, benimMi) {
       return '<button type="button" class="' + cls + '" data-h="' + hi + '" data-c="' + c + '" aria-label="' + c + ". cüz: " + (v ? esc(v.ad) + (v.ok ? ", okundu" : ", okunuyor") : "boş") + '">' +
         '<span class="ust-k"><span class="no">' + c + '</span><span class="ad">' + (v ? esc(v.ad) : "Boş") + '</span></span><span class="durum">' + durum + "</span></button>";
     }).join("");
+    if (kapanir) {
+      var acikMi = !!ACIK_HATIM[e.id + ":" + hi];
+      var bende = benimMi && h.c.some(function (v, i) { return benimMi(hi, i + 1); });
+      return '<button type="button" class="hatim-satir' + (acikMi ? " acik" : "") + '" data-hs="' + hi + '" aria-expanded="' + acikMi + '">' +
+        '<span class="hs-ad">' + (hi + 1) + '. Hatim</span><span class="hs-bilgi">✓ Doldu · ' + okn + "/30 okundu" + (bende ? " · Sizin cüzünüz var" : "") + "</span>" +
+        '<span class="hs-ok">' + (acikMi ? "▾" : "▸") + "</span></button>" +
+        '<div class="izgara kucuk-izgara"' + (acikMi ? "" : " hidden") + ">" + kutular + "</div>";
+    }
     return (cok ? '<div class="hatim-baslik"><h3>' + (hi + 1) + '. Hatim</h3><span class="hap nane kucuk">' + al + "/30</span></div>" : "") +
       '<div class="izgara">' + kutular + "</div>";
   }).join("");
 }
-function izgaraTikla(kok, fn) {
-  kok.addEventListener("click", function (ev) { var b = ev.target.closest(".cuz"); if (b) fn(Number(b.dataset.h), Number(b.dataset.c)); });
+function izgaraTikla(kok, fn, id) {
+  kok.addEventListener("click", function (ev) {
+    var s = ev.target.closest(".hatim-satir");
+    if (s) {
+      var g = s.nextElementSibling, ac = g.hidden; g.hidden = !ac;
+      s.classList.toggle("acik", ac); s.setAttribute("aria-expanded", ac); s.querySelector(".hs-ok").textContent = ac ? "▾" : "▸";
+      if (id) { if (ac) ACIK_HATIM[id + ":" + s.dataset.hs] = 1; else delete ACIK_HATIM[id + ":" + s.dataset.hs]; }
+      return;
+    }
+    var b = ev.target.closest(".cuz"); if (b) fn(Number(b.dataset.h), Number(b.dataset.c)); });
 }
 function altCubuk(paylasYazi, paylasFn, kopyaYazi, kopyaFn) {
   var a = $("#altCubuk");
@@ -459,7 +491,7 @@ function katilim() {
     document.body.classList.add("tek", "katil");
     $("#icerik").innerHTML = html;
     $("#yenile").onclick = function () { yukle(true).then(function () { bildir("✓ Güncel"); }).catch(hata); };
-    izgaraTikla($("#izg"), tikla);
+    izgaraTikla($("#izg"), tikla, e.id);
     altCubuk("Paylaş", function () { paylas(e.ad, linkMetni()); }, "Linki kopyala", function () { kopyala(link(), "✓ Link kopyalandı"); });
   }
   function tikla(h, c) {
@@ -628,7 +660,7 @@ function yonetim() {
     $("#yenile").onclick = function () { call("yonet", { id: e.id }).then(function (j) { guncel(j, "✓ Güncel"); }).catch(hata); };
     $("#altHekle").onclick = function () { onay(null, (e.hatimler.length + 1) + ". hatmi eklemek istiyor musunuz?", "Evet, ekle", function () { call("hatimEkle", { id: e.id }).then(function (j) { guncel(j, "✓ Hatim eklendi"); }).catch(hata); }); };
     $("#altAyar").onclick = ayarPencere;
-    izgaraTikla($("#izg"), cuzPencere);
+    izgaraTikla($("#izg"), cuzPencere, e.id);
     altCubuk("Paylaş", function () { mesajPencere("Linki paylaş", linkMesaji(e)); }, "Kopyala", function () { kopyala(katilimLinki(e.id), "✓ Link kopyalandı"); });
   }
   function cuzPencere(h, c) {
