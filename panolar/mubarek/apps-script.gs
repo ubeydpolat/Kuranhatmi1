@@ -3,6 +3,8 @@
  * Dağıt → Yeni dağıtım → Web uygulaması → "Erişimi olan: Herkes" seçip dağıtın.
  * Veriler bu projenin kendi depolamasında (sizin Google hesabınızda) durur.
  * Yönetim şifresi: yönetim sayfasında ilk girdiğiniz şifre kaydedilir.
+ * Hızlı açılış: editörde üstten "kur" fonksiyonunu seçip bir kez Çalıştır'a basın (izin isterse verin).
+ *   Sunucu 5 dakikada bir uyandırılır, linki açan kişi "Yükleniyor"da beklemez.
  */
 
 var CUZ = 30, AD_MAX = 40;
@@ -150,3 +152,25 @@ function sifreKontrol(s) {
 }
 /* Şifreyi unutursanız: bu fonksiyonu editörde bir kez çalıştırın, yönetim sayfasında girdiğiniz ilk şifre yeni şifre olur. */
 function sifreyiSifirla() { P.deleteProperty("sifre"); }
+
+/* ---- Hızlı açılış: sunucuyu uyanık tut ----
+ * Google, bir süre kullanılmayan web uygulamasını uyutur; ilk açılış 3-8 sn sürer.
+ * "kur" bir kez çalıştırılınca "uyandir" 5 dakikada bir sayfayı yoklar.
+ * Gece 01:00-06:00 arası (Türkiye saati) yoklamaz, kotadan tasarruf olsun.
+ */
+var WEB_URL = "https://script.google.com/macros/s/AKfycbwIgC5oMGh5zDWJLQcSBEWpFqQTQPAQDkFgZX6rp3nVpCB1cFG84pbktWWNEUCS38AcEQ/exec";
+function uyandir() {
+  var saat = Number(Utilities.formatDate(new Date(), "Europe/Istanbul", "H"));
+  if (saat >= 1 && saat < 6) return;
+  try { UrlFetchApp.fetch(WEB_URL, { muteHttpExceptions: true, followRedirects: true }); } catch (x) {}
+}
+function kur() {
+  kaldir();
+  ScriptApp.newTrigger("uyandir").timeBased().everyMinutes(5).create();
+  uyandir();
+  Logger.log("Tamam: sunucu 5 dakikada bir uyandırılacak.");
+}
+/* Uyandırmayı durdurmak isterseniz bunu bir kez çalıştırın */
+function kaldir() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "uyandir") ScriptApp.deleteTrigger(t); });
+}
