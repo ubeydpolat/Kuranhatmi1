@@ -249,6 +249,9 @@ a.call.wa { background: #1f8f4e; color: #fff; }
 .kkrow { display: flex; align-items: center; gap: 6px; min-height: 44px; }
 .kkrow + .kkrow { border-top: 1px solid var(--line); padding-top: 6px; }
 .kkrow .kktx { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.nmpv .check { display: flex; align-items: center; gap: 8px; }
+.nmpv .check input { width: auto; flex: 0 0 auto; margin: 0; }
+.kkrow button.kktx { text-align: left; background: none; border: 0; padding: 8px 0; font: inherit; color: inherit; cursor: pointer; }
 .kkic { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 44px; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); font-size: 1.2rem; line-height: 1; text-decoration: none; cursor: pointer; }
 .kkic.call { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 .kkic.wa { background: #1f8f4e; border-color: #1f8f4e; color: #fff; }
@@ -1522,7 +1525,7 @@ function applyEdit(value) {
 }
 
 // Hücreye dokununca: isim varsa o kişinin kartı (kimliği) açılır; boş hücrede düzenleme penceresi açılır.
-// Hücrede birden çok isim varsa dokunulan isim açılır. Karttaki “✎ Bu yeri düzenle” ile hücre düzenlenir.
+// Hücrede birden çok isim varsa dokunulan isim açılır. Karttaki yerin yazısına dokununca o yer düzenlenir.
 function cellTap(td, target) {
   const c = +td.dataset.c, r = +td.dataset.r;
   const nm = target && target.closest && target.closest(".nm");
@@ -2725,7 +2728,7 @@ function gndImport() {
 whenData(() => { const fr = window.hatimPanolari && window.hatimPanolari.fresh; (fr ? fr.then(() => 0, () => 0) : Promise.resolve()).then(() => setTimeout(gndImport, 1500)); });
 let bulkEski = false;
 // ---- Kişi kartı ----
-let cardCell = null; // kart listedeki bir hücreden açıldıysa o hücre ({c, r}); kartta “Bu yeri düzenle” düğmesi çıkar
+let cardCell = null; // kart listedeki bir hücreden açıldıysa o hücre ({c, r}); isim düzenlemede “Sadece bu yerde” seçeneği çıkar
 function openCard(n, cell) {
   cardCell = cell && data.hatimler[cell.c] ? cell : null;
   editing = null; $("sheet").hidden = true; cardBackHide();
@@ -2767,11 +2770,7 @@ function cardFill(n, body) {
   const ps = placesOf(n);
   if (cardCell && !readOnly) {
     const { c, r } = cardCell;
-    if (cellNames(data.hatimler[c][r]).includes(n)) {
-      const eb = el("button", "small", `✎ Bu yeri düzenle (${colName(c)}, ${r + 1}. cüz)`); eb.type = "button";
-      eb.onclick = () => { const x = cardCell; $("panel").hidden = true; cardCell = null; openEditor(x.c, x.r); };
-      body.append(eb);
-    } else cardCell = null;
+    if (!cellNames(data.hatimler[c][r]).includes(n)) cardCell = null;
   }
   const yer = el("div", "kk"); yer.append(el("b", "", "📍 Yerleri"));
   if (!ps.length) yer.append(el("p", "muted", "Listede kaydı yok."));
@@ -2779,20 +2778,13 @@ function cardFill(n, body) {
     const row = el("div", "kkrow");
     const g = el("button", "kkic", "👁"); g.type = "button"; g.title = "Listede göster"; g.setAttribute("aria-label", placeText(p) + ": listede göster");
     g.onclick = () => { closeEditor(); showCells([[p.c, p.r]]); cardBack(n); };
-    const d = el("button", "kkic del", "🗑"); d.type = "button"; d.title = "Bu yerden çıkar"; d.setAttribute("aria-label", placeText(p) + ": bu yerden çıkar");
-    let t = null; d.onclick = () => {
-      if (readOnly) return;
-      if (!d.classList.contains("arm")) { d.classList.add("arm"); d.textContent = "Sil?"; t = setTimeout(() => { d.classList.remove("arm"); d.textContent = "🗑"; }, 4000); return; }
-      clearTimeout(t); removePlace(n, p.c, p.r); cardFill(n, body);
-    };
-    if (readOnly) d.disabled = true;
-    const e = el("button", "kkic", "✎"); e.type = "button"; e.title = "Yalnız bu yerdeki ismi değiştir"; e.setAttribute("aria-label", placeText(p) + ": yalnız bu yerdeki ismi değiştir");
-    e.onclick = () => { if (readOnly) return; const nx = row.nextElementSibling; if (nx && nx.classList.contains("nmpv")) { nx.remove(); return; } row.after(oneEditBox(n, p, ps)); };
-    if (readOnly) e.disabled = true;
     // 📖 Kur'an'ı o cüzden aç (dönen hatimde şu an okunan cüz)
     const kc = p.cur != null ? p.cur : p.r + 1, ok = el("a", "kkic", "📖"); ok.href = "../kuran-oku/?c=" + kc + "&geri=" + encodeURIComponent(location.href);
     ok.title = kc + ". cüzü oku"; ok.setAttribute("aria-label", placeText(p) + ": Kur'an'ı " + kc + ". cüzden aç");
-    row.append(el("span", "kktx", placeText(p)), ok, g, e, d); yer.append(row);
+    // Yerin yazısına dokununca o yerin düzenleme kutusu açılır (isim, ikinci kişi, üstünü çiz, bu yerden çıkar)
+    const tx = el("button", "kktx", placeText(p) + " ✎"); tx.type = "button"; tx.setAttribute("aria-label", placeText(p) + ": bu yeri düzenle");
+    tx.onclick = () => { if (readOnly) return; const nx = row.nextElementSibling; if (nx && nx.classList.contains("nmpv")) { nx.remove(); return; } row.after(placeBox(n, p, ps, body)); };
+    row.append(tx, ok); if (ps.length > 1) row.append(g); yer.append(row); // tek yerde 👁 gerekmez: üstteki “Listede göster ›” aynı işi yapar
   });
   if (ps.length > 1 && !readOnly) yer.append(numberBox(n, ps, cardNumOpen === n));
   { const sib = sameGroup(n).filter(x => x !== n); if (sib.length) { const sw = el("div"); sw.style.cssText = "margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center";
@@ -2800,7 +2792,6 @@ function cardFill(n, body) {
     sib.forEach(x => placesOf(x).forEach(p => { const b = el("button", "small", `${x} · ${colName(p.c)}, ${p.r + 1}. cüz`); b.type = "button"; b.onclick = () => openCard(x, { c: p.c, r: p.r }); sw.append(b); }));
     yer.append(sw); } }
   cardNumOpen = null;
-  if (ps.length > 1) { const all = el("button", "small", "👁 Hepsini listede göster"); all.type = "button"; all.onclick = () => { closeEditor(); showCells(ps.map(p => [p.c, p.r])); cardBack(n); }; yer.append(all); }
   const tel = el("div", "kk"); tel.append(el("b", "", "📞 Telefon"), telBlock(n));
   const msg = el("div", "kk"); msg.append(HW.msgBox({ phone: () => (data.telefonlar || {})[n] || "", text: () => waMsg(n), tpl: msgTpl, ro: readOnly }));
   body.append(yer, tel);
@@ -2825,17 +2816,40 @@ function renameOnePlace(n, c, r, v) {
   logOp(m); record(m, sb); render(); scheduleSave(); setStatus(m + " (“Son işlemi geri al” ile geri alınabilir)", "ok");
   openCard(placesOf(n).length ? n : v, placesOf(n).length ? null : { c, r });
 }
-function oneEditBox(n, p, ps) {
-  const box = el("div", "nmpv"), inp = el("input"); inp.value = n + " "; inp.maxLength = 60; inp.setAttribute("aria-label", "Bu yerdeki yeni isim");
-  const r = el("div", "cmd-row"), sv = el("button", "primary small", "Kaydet"), no = el("button", "small", "Vazgeç"); sv.type = no.type = "button";
+// Kişi kartında bir yerin düzenleme kutusu: isim (yalnız bu yerde), ikinci kişi ("Ali - Veli" / "Ali # Veli"), üstünü çiz, bu yerden çıkar
+function placeBox(n, p, ps, body) {
+  const box = el("div", "nmpv"), inp = el("input"); inp.value = n; inp.maxLength = 60; inp.setAttribute("aria-label", "Bu yerdeki isim");
+  const st = el("label", "check"), cb = el("input"); cb.type = "checkbox"; st.append(cb, " Üstünü çiz (iptal edildi)");
+  const r = el("div", "cmd-row"), sv = el("button", "primary small", "Kaydet"), dl = el("button", "small danger", "🗑 Bu yerden çıkar"); sv.type = dl.type = "button";
   const k = ps.findIndex(x => x.c === p.c && x.r === p.r) + 1;
-  const hint = el("small", "muted", `Yalnız ${colName(p.c)}, ${p.r + 1}. cüzdeki isim değişir; öteki yerler aynı kalır.` + (k > 0 ? ` Örnek: “${n} ${k}”.` : ""));
-  sv.onclick = () => renameOnePlace(n, p.c, p.r, inp.value);
-  no.onclick = () => box.remove();
+  const hint = el("small", "muted", `Yalnız ${colName(p.c)}, ${p.r + 1}. cüz değişir.` + (ps.length > 1 && k > 0 ? ` Numara için: “${n} ${k}”.` : "") + ` İki kişi için: “${n} - Veli” (yarım) ya da “${n} # Veli” (Ramazan kısmı).`);
+  sv.onclick = () => savePlace(n, p.c, p.r, inp.value, cb.checked);
+  let t = null; dl.onclick = () => {
+    if (readOnly) return;
+    if (!dl.classList.contains("arm")) { dl.classList.add("arm"); dl.textContent = "Çıkarılsın mı? Tekrar dokunun"; t = setTimeout(() => { dl.classList.remove("arm"); dl.textContent = "🗑 Bu yerden çıkar"; }, 4000); return; }
+    clearTimeout(t); removePlace(n, p.c, p.r); cardFill(n, body);
+  };
   inp.onkeydown = e => { if (e.key === "Enter") sv.click(); if (e.key === "Escape") box.remove(); };
-  r.append(sv, no); box.append(inp, r, hint);
+  r.append(sv, dl); box.append(inp, st, r, hint);
   setTimeout(() => { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }, 30);
   return box;
+}
+function savePlace(n, c, r, v, strike) {
+  if (readOnly) return;
+  // "Ali / Veli", "Ali-Veli" → "Ali - Veli"; "Ali#Veli" → "Ali # Veli" (hücre düzenlemesiyle aynı yazım)
+  v = String(v || "").trim().replace(/\s+/g, " ").slice(0, 60).split(/\s*#\s*/).map(sd => sd.split(/\s*[\/\-–—]\s*/).map(x => x.trim()).filter(Boolean).join(" - ")).filter(Boolean).join(" # ");
+  if (!v) return;
+  const old = data.hatimler[c][r]; let x = v === n ? old : renameInCell(old, n, v);
+  if (strike && !x.startsWith("~")) x = "~" + x;
+  if (x === old) { openCard(n, { c, r }); return; }
+  const sb = snap(); data.hatimler[c][r] = x;
+  const first = v.split(/\s*[\-#]\s*/)[0].trim();
+  if (first && first !== n) telCopy(n, first, !placesOf(n).length);
+  const m = `${colName(c)}, ${r + 1}. cüz: ${cellText(old)} → ${cellText(x)}`;
+  logOp(m); record(m, sb); render(); scheduleSave(); setStatus(m + " (“Son işlemi geri al” ile geri alınabilir)", "ok");
+  if (!strike) noticeGiven([[c, r, x, old]]);
+  const nn = placesOf(n).length ? n : first && placesOf(first).length ? first : null;
+  if (nn) openCard(nn, placesOf(nn).some(q => q.c === c && q.r === r) ? { c, r } : null); else closeEditor();
 }
 function numberPlan(n, ps) { return ps.map((p, i) => ({ p, v: `${n} ${i + 1}` })); }
 function numberBox(n, ps, open) {

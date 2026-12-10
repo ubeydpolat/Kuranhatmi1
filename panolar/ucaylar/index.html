@@ -56,6 +56,7 @@ textarea{width:100%;box-sizing:border-box;resize:vertical}
 .juz.sec{outline:3px solid var(--ink);outline-offset:1px}
 .juz.dim{opacity:.3}
 .bar{width:100%;height:5px;border-radius:3px;background:var(--line);margin-top:auto;overflow:hidden}.bar i{display:block;height:100%;background:var(--part)}.sure .bar i{background:var(--sure)}
+.rec-tx{flex:1;min-width:0;text-align:left;background:none;border:0;padding:6px 0;min-height:44px;color:inherit;font:inherit}
 .rec{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:8px}
 .rec span{min-width:0;overflow-wrap:anywhere}
 .rec small{display:block}
@@ -1853,17 +1854,18 @@ function openCard(n){cardName=n;cardBackHide();const c=$("pcard");
  const rs=recsOf(n),list=el("div",null,"list");
  if(rs.length){const nj=btn("Panoda göster ›",()=>{closeCard();focus={q:n,exact:true};render();$("found").scrollIntoView({behavior:"smooth",block:"nearest"});cardBack(n,()=>openCard(n))},"nmj");nj.setAttribute("aria-label",n+": panoda göster");nm.append(nj)}
  if(!rs.length)list.append(el("p","Bu kişiye henüz yer verilmedi.","soft"));
- rs.forEach(r=>{const row=el("div",null,"rec");row.append(el("span",recLine(r)));row.append(btn("Cüzü aç",()=>{closeCard();sel=juzOf(r)[0];render();cardBack(n,()=>openCard(n))}));
+ rs.forEach(r=>{const row=el("div",null,"rec");
+  /* Birden çok kayıt varsa kaydın yazısına dokununca “yalnız bu kayıttaki ismi değiştir” kutusu açılır (ayrı düğme yok) */
+  if(rs.length>1){const tx=btn(recLine(r)+" ✎",()=>{const nx=row.nextElementSibling;if(nx&&nx.classList.contains("nmpv")){nx.remove();return}row.after(oneRecBox(n,r,rs))},"rec-tx");tx.setAttribute("aria-label",recLine(r)+": yalnız bu kayıttaki ismi değiştir");row.append(tx)}else row.append(el("span",recLine(r)));row.append(btn("Cüzü aç",()=>{closeCard();sel=juzOf(r)[0];render();cardBack(n,()=>openCard(n))}));
   /* 📖 Kur'an'ı kaydın başladığı sayfadan aç (Diyanet mushafı, ../kuran-oku/) */
   {const kc=juzOf(r)[0],kp=r.tur=="cuz"?J[r.cuz-1].p1:r.tur=="sayfa"?JP[r.cuz-1]+r.bas-1:pageOf(gi(r.sure,r.bas??1));
    const ok=btn("📖 Oku",()=>{location.href="../kuran-oku/?c="+kc+"&s="+Math.max(1,kp)+"&geri="+encodeURIComponent(location.href)});ok.setAttribute("aria-label",recLine(r)+": Kur'an'ı aç");row.append(ok)}
   /* Yalnız bu kayıttaki ismi değiştir (ör. “Ahmet 1”); kişinin öteki kayıtları aynı kalır */
-  if(rs.length>1)row.append(btn("✎ Yalnız bu kayıt",()=>{const nx=row.nextElementSibling;if(nx&&nx.classList.contains("nmpv")){nx.remove();return}row.after(oneRecBox(n,r,rs))}));
   list.append(row)});
  if(rs.length>1)list.append(numRecBox(n,rs,cardNumOpen==n));cardNumOpen=null;
  {const sib=groupU(n).filter(x=>x!=n&&recsOf(x).length);if(sib.length){const sw=el("div",null,"row");sw.style.flexWrap="wrap";sw.append(el("small","Aynı kişinin öteki kayıtları:","soft"));sib.forEach(x=>recsOf(x).forEach(r=>sw.append(btn(`${x} · ${recLine(r)}`,()=>openCard(x)))));list.append(sw)}}
  const act=el("div",null,"row");
- if(rs.length)act.append(btn("Panoda göster",()=>{closeCard();focus={q:n,exact:true};render();$("found").scrollIntoView({behavior:"smooth",block:"nearest"});cardBack(n,()=>openCard(n))},"main"));
+ /* “Panoda göster” üstte (isim satırında) zaten var; burada tekrar edilmez */
  act.append(btn("Kişiler listesinde aç",()=>{closeCard();toggle("people",true);$("pSearch").value=n;peopleView()}));
  c.replaceChildren(head,nm,list,act,telBlock(n));c.hidden=false}
 function closeCard(){cardName=null;$("pcard").hidden=true}
