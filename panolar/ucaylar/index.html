@@ -923,7 +923,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
      Onun yerine kutunun hemen altında, düğmeleri aşağı iten opak bir öneri listesi gösterilir. */
   (function () {
     if (!document.getElementById("hwsgcss")) { const st = document.createElement("style"); st.id = "hwsgcss";
-      st.textContent = ".hwsg{display:flex;flex-direction:column;flex:0 0 100%;width:100%;box-sizing:border-box;grid-column:1/-1;order:0;margin:6px 0 8px;border:1px solid rgba(127,127,127,.45);border-radius:10px;overflow:hidden;max-height:260px;overflow-y:auto;position:relative;z-index:3;box-shadow:0 4px 14px rgba(0,0,0,.25)}.hwsg[hidden]{display:none}.hwsg button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:11px 12px;font:inherit;font-size:1rem;line-height:1.3;cursor:pointer;border-top:1px solid rgba(127,127,127,.25)}.hwsg button:first-child{border-top:0}.hwsg button:active,.hwsg button:focus-visible{background:rgba(127,127,127,.22)}.hwsg small{opacity:.7;font-size:.8rem;white-space:nowrap}.hwkl{display:flex;flex:0 0 100%;width:100%;box-sizing:border-box;grid-column:1/-1;margin:4px 0 8px}.hwkl[hidden]{display:none}.hwkl button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:9px 12px;border:2px solid #0e6b4f;border-radius:10px;color:#0e6b4f;font:inherit;font-size:1rem;font-weight:700;cursor:pointer}.hwkl button span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hwkl button:active,.hwkl button:focus-visible{background:rgba(14,107,79,.12)}@media (prefers-color-scheme:dark){.hwkl button{color:#7fd6b1;border-color:#7fd6b1}}";
+      st.textContent = ".hwsg{display:flex;flex-direction:column;flex:0 0 100%;width:100%;box-sizing:border-box;grid-column:1/-1;order:0;margin:6px 0 8px;border:1px solid rgba(127,127,127,.45);border-radius:10px;overflow:hidden;max-height:260px;overflow-y:auto;position:relative;z-index:3;box-shadow:0 4px 14px rgba(0,0,0,.25)}.hwsg[hidden]{display:none}.hwsg button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:11px 12px;font:inherit;font-size:1rem;line-height:1.3;cursor:pointer;border-top:1px solid rgba(127,127,127,.25)}.hwsg button:first-child{border-top:0}.hwsg button:active,.hwsg button:focus-visible{background:rgba(127,127,127,.22)}.hwsg small{opacity:.7;font-size:.8rem;white-space:nowrap}";
       document.head.append(st); }
     const solidBg = el => { for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (c && c !== "transparent" && !/rgba\(.*,\s*0\)$/.test(c)) return c.replace(/rgba\(([^,]+),([^,]+),([^,]+),[^)]+\)/, "rgb($1,$2,$3)"); } return "#fff"; };
     function prep(inp) {
@@ -932,20 +932,6 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       const box = document.createElement("div"); box.className = "hwsg"; box.hidden = true; box.setAttribute("role", "listbox");
       const dl = document.getElementById(inp.dataset.hwdl); (dl && dl.parentNode === inp.parentNode ? dl : inp).after(box);
       const hide = () => { box.hidden = true; };
-      /* Kutudaki isim bilinen bir kişiyse altında o kişinin kimlik kartı bağlantısı çıkar */
-      const kl = document.createElement("div"); kl.className = "hwkl"; kl.hidden = true; box.after(kl);
-      const known = v => { const k = rk(v); if (!k) return false; const dl = document.getElementById(inp.dataset.hwdl);
-        if (dl) for (const o of dl.options) if (rk(o.value) === k) return true;
-        return !!(window.HPIsim && HPIsim.nerede(v).length); };
-      const card = () => {
-        const v = inp.value.trim();
-        if (!v || typeof window.hwKart !== "function" || !known(v)) { kl.hidden = true; return; }
-        const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", v + ": kimlik kartını aç");
-        const t = document.createElement("span"); t.textContent = "👤 " + v; b.append(t, document.createTextNode("Kimlik kartı ›"));
-        b.addEventListener("pointerdown", e => e.preventDefault());
-        b.onclick = () => { const cur = inp.value.trim(); kl.hidden = true; hide(); if (!cur || !known(cur)) return; try { inp.blur(); } catch (e) {} window.hwKart(cur); };
-        kl.replaceChildren(b); kl.hidden = false;
-      };
       const show = () => {
         const q = rk(inp.value); const dl = document.getElementById(inp.dataset.hwdl);
         if (!q || !dl) return hide();
@@ -959,31 +945,19 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
           const t = document.createElement("span"); t.textContent = o.value; b.append(t);
           if (o.label && o.label !== o.value) { const sm = document.createElement("small"); sm.textContent = o.label; b.append(sm); }
           b.addEventListener("pointerdown", e => e.preventDefault());
-          b.onclick = () => { inp.value = o.value; hide(); inp.dispatchEvent(new Event("input", { bubbles: true })); hide(); card(); inp.focus(); };
+          b.onclick = () => { inp.value = o.value; hide(); inp.dispatchEvent(new Event("input", { bubbles: true })); hide(); inp.focus(); };
           return b; }));
         box.hidden = false;
       };
-      inp.addEventListener("input", show); inp.addEventListener("input", card); inp.addEventListener("change", card); inp.addEventListener("focus", card); setTimeout(card, 0);
-      // Kutuya program tarafından isim yazılınca (ör. düzenleme penceresi açılınca) bağlantı da güncellenir
-      try { const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
-        Object.defineProperty(inp, "value", { configurable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, v); setTimeout(card, 0); } }); } catch (e) {}
+      inp.addEventListener("input", show);
       inp.addEventListener("blur", () => setTimeout(hide, 180));
       inp.addEventListener("keydown", e => { if (e.key === "Escape" || e.key === "Enter") hide(); });
-      new MutationObserver(() => { hide(); card(); }).observe(inp, { attributes: true, attributeFilter: ["value"] });
+      new MutationObserver(hide).observe(inp, { attributes: true, attributeFilter: ["value"] });
     }
     const sweep = () => document.querySelectorAll("input[list]").forEach(prep);
     document.addEventListener("focusin", e => { if (e.target && e.target.matches && e.target.matches("input[list]")) prep(e.target); }, true);
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", sweep); else sweep();
     new MutationObserver(sweep).observe(document.documentElement, { childList: true, subtree: true });
-  })();
-  /* Başka sayfadan "…/#kart=İsim" bağlantısıyla gelinirse, pano hazır olunca o kişinin kimlik kartı açılır */
-  (function () {
-    const m = /^#kart=(.+)$/.exec(location.hash || ""); if (!m) return;
-    let n = ""; try { n = decodeURIComponent(m[1]).trim().slice(0, 60); } catch (e) {} if (!n) return;
-    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
-    let k = 0; const iv = setInterval(() => { if (++k > 80) { clearInterval(iv); return; } let ok = false;
-      try { ok = typeof window.hwKart === "function" && window.hwKartHazir && window.hwKartHazir(); } catch (e) {}
-      if (!ok) return; clearInterval(iv); try { window.hwKart(n); } catch (e) {} }, 400);
   })();
   /* Yer verilince WhatsApp'la gönderme: numara yaz / rehberden seç / yapıştır, mesajı düzenle, WhatsApp'ta aç (bütün panolarda aynı) */
   const WGK = "hw-wa-ver";
@@ -1029,7 +1003,61 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     if (!r || r.p !== pano || !r.n || Date.now() - r.t > 15 * 60e3) return;
     let k = 0; const iv = setInterval(() => { if (++k > 60) { clearInterval(iv); return; } let ok = false; try { ok = ready(); } catch (e) {} if (!ok) return; clearInterval(iv); try { localStorage.removeItem(WGK); } catch (e) {} try { show(r); } catch (e) {} if (window.saveToast) saveToast("Rehberden döndünüz: numarayı kutuya yapıştırıp “WhatsApp'ta aç”a dokunun.", "ok"); }, 500);
   }
-  window.HW = { limNote, driveBox, helpBox, drawer, register, sync, closeTop, closeAll, push, msgBox, bulk, fill, today, reveal, rehber, btns, giveWa, giveWaRestore };
+  /* İsim yazarken öneri + kısa kimlik kartı (komut kutusu ve Kişiler araması; bütün panolarda aynı) */
+  function kkCss() {
+    if (document.getElementById("hwkkcss")) return; const s = document.createElement("style"); s.id = "hwkkcss";
+    s.textContent = ".hwio{display:flex;flex-direction:column;gap:0;margin:4px 0 6px;border:1px solid rgba(127,127,127,.45);border-radius:10px;overflow:hidden;max-height:300px;overflow-y:auto;background:var(--card,var(--surface,var(--bg,#fff)));box-shadow:0 4px 14px rgba(0,0,0,.18)}.hwio[hidden]{display:none}.hwio button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:1px;width:100%;padding:10px 12px;cursor:pointer;border-top:1px solid rgba(127,127,127,.25);font:inherit;color:inherit}.hwio button:first-child{border-top:0}.hwio button:active,.hwio button:focus-visible{background:rgba(127,127,127,.2)}.hwio b{font-size:1rem}.hwio small{opacity:.7;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;width:0;min-width:100%}.hwio,.hwio button{width:100%;max-width:100%;min-width:0;box-sizing:border-box}.hwio button{overflow:hidden}"
+      + ".hwkk{margin:4px 0 8px;padding:10px 12px;border:2px solid #0e6b4f;border-radius:12px;background:var(--card,var(--surface,var(--bg,#fff)));color:inherit;display:flex;flex-direction:column;gap:6px;text-align:left;box-sizing:border-box;width:100%}.hwkk[hidden]{display:none}.hwkk .hwkkh{display:flex;align-items:center;gap:8px}.hwkk .hwkkh b{flex:1;font-size:1.05rem}.hwkk .hwkkx{all:unset;cursor:pointer;padding:4px 8px;font-size:1.1rem;opacity:.7}.hwkk ul{margin:0;padding-left:18px;font-size:.9rem}.hwkk p{margin:0;font-size:.9rem}.hwkk .hwkkb{display:flex;flex-wrap:wrap;gap:6px}.hwkk .hwkkb>*{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:6px 12px;border-radius:8px;border:2px solid #0e6b4f;color:#0e6b4f;background:transparent;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;box-sizing:border-box}.hwkk .hwkkb>.ana{background:#0e6b4f;color:#fff}@media (prefers-color-scheme:dark){.hwkk{border-color:#7fd6b1}.hwkk .hwkkb>*{border-color:#7fd6b1;color:#7fd6b1}.hwkk .hwkkb>.ana{background:#7fd6b1;color:#10231c}}"
+      + ".sugmoved{min-width:0;max-width:100%;box-sizing:border-box}.sugmoved>*,.sugmoved .sgrow>*,.sugmoved button{min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box}.sugmoved small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;width:0;min-width:100%}.sugmoved .sgcard{display:none!important}";
+    document.head.append(s);
+  }
+  // Kısa kimlik kartı: o = { info: [satırlar], tel, open(n) }
+  function miniKart(host, n, o) {
+    kkCss(); if (!host) return; host.classList.add("hwkk"); host.dataset.ad = n;
+    const h = mk("div", null, "hwkkh"), x = mk("button", "✕", "hwkkx"); x.type = "button"; x.setAttribute("aria-label", "Kartı kapat"); x.onclick = () => { host.hidden = true; host.replaceChildren(); delete host.dataset.ad; };
+    h.append(mk("b", "👤 " + n), x);
+    const parts = [h], info = (o.info || []).filter(Boolean);
+    if (info.length) { const ul = mk("ul"); info.slice(0, 6).forEach(t => ul.append(mk("li", t))); if (info.length > 6) ul.append(mk("li", "… +" + (info.length - 6) + " yer daha")); parts.push(ul); }
+    else parts.push(mk("p", "Bu panoda yeri yok."));
+    const bs = mk("div", null, "hwkkb"), tel = o.tel || "", d = waNum(tel);
+    parts.push(mk("p", tel ? "📞 " + tel : "📵 Telefon kayıtlı değil"));
+    const ac = mk("button", "Kartın tamamı ›", "ana"); ac.type = "button"; ac.onclick = () => { host.hidden = true; o.open(n); }; bs.append(ac);
+    if (d.length >= 10) { const a = mk("a", "📞 Ara"); a.href = "tel:" + tel.replace(/[^\d+]/g, ""); const w = mk("a", "💬 WhatsApp"); w.href = "https://wa.me/" + d; w.target = "_blank"; w.rel = "noopener"; bs.append(a, w); }
+    parts.push(bs); host.replaceChildren(...parts); host.hidden = false;
+  }
+  // Yazarken eşleşen isimler kutunun hemen altında sıralanır; dokunulan isim o = { names(), others(), info(n), pick(n) } ile işlenir
+  function isimOner(inp, o) {
+    kkCss(); const box = mk("div", null, "hwio"); box.hidden = true; box.setAttribute("role", "listbox"); inp.after(box);
+    const hide = () => { box.hidden = true; box.replaceChildren(); };
+    const fit = (n, q) => { const k = rk(n); return k.startsWith(q) || k.split(" ").some(w => w.startsWith(q)); };
+    const show = () => {
+      const q = rk(inp.value); if (!q) return hide();
+      const own = (o.names() || []).filter(n => fit(n, q)), seen = new Set(own.map(rk));
+      if (own.length === 1 && rk(own[0]) === q) return hide();
+      const ex = (o.others ? o.others() || [] : []).filter(n => !seen.has(rk(n)) && fit(n, q));
+      const all = own.sort((a, b) => a.localeCompare(b, "tr")).concat(ex.sort((a, b) => a.localeCompare(b, "tr"))).slice(0, 12);
+      if (!all.length) return hide();
+      box.replaceChildren(...all.map(n => { const b = mk("button"); b.type = "button"; b.setAttribute("role", "option");
+        const t = (o.info && o.info(n)) || (seen.has(rk(n)) ? "" : (window.HPIsim ? HPIsim.yazi(n) : "Diğer panolarda kayıtlı"));
+        b.append(mk("b", n)); if (t) b.append(mk("small", t));
+        b.addEventListener("pointerdown", e => e.preventDefault());
+        b.onclick = () => { hide(); o.pick(n); };
+        return b; }));
+      box.hidden = false;
+    };
+    ["input", "keyup", "compositionend"].forEach(t => inp.addEventListener(t, () => setTimeout(show, 0)));
+    inp.addEventListener("blur", () => setTimeout(hide, 200));
+    inp.addEventListener("keydown", e => { if (e.key === "Escape") hide(); });
+    return { box, hide };
+  }
+  // Komut kutusunun önerileri kutunun hemen altına alınır; altında kısa kimlik kartı yeri açılır
+  function cmdKur(ta, sug) {
+    kkCss(); if (!ta || !sug) return null; ta.after(sug); sug.classList.add("sugmoved");
+    const host = mk("div", null, "hwkk"); host.hidden = true; sug.after(host);
+    ta.addEventListener("input", () => { const n = host.dataset.ad; if (n && !rk(ta.value).includes(rk(n))) { host.hidden = true; host.replaceChildren(); delete host.dataset.ad; } });
+    return host;
+  }
+  window.HW = { limNote, driveBox, helpBox, drawer, register, sync, closeTop, closeAll, push, msgBox, bulk, fill, today, reveal, rehber, btns, giveWa, giveWaRestore, miniKart, isimOner, cmdKur };
 })();
 </script>
 <style>.hwwin [data-close]{display:none!important}</style>
@@ -1757,7 +1785,6 @@ function giveMsgU(rs){const L=rs.map(label),son="Allah kabul etsin. Dualarınız
 const giveWaBoxU=(n,msg)=>HW.giveWa({pano:"ucaylar",name:n,text:msg,phone:k=>TEL[k]||"",save:(k,v)=>telSave(k,v)});
 function givePanelU(n,msg,focus){cardName=null;const c=$("pcard"),head=el("div",null,"row between");head.append(el("h2",n+" · WhatsApp"),btn("Kapat",closeCard,"hwdup"));
  const g=giveWaBoxU(n,msg);c.replaceChildren(head,g.box,btn("👤 Kişi kartı",()=>openCard(n)));g.open(!!focus);c.hidden=false}
-window.hwKart=n=>openCard(n);window.hwKartHazir=()=>!!ready;
 HW.giveWaRestore("ucaylar",()=>ready,r=>givePanelU(r.n,r.msg,true));
 
 /* "Listede göster"den sonra kişi kartına geri dönüş düğmesi */
@@ -1852,6 +1879,13 @@ function sugView(){const box=$("sug");if(!ready)return box.replaceChildren();con
 function putName(n,f){const ta=$("cmd"),pos=ta.selectionStart??ta.value.length,v=ta.value,i=trLow(v.slice(0,pos)).lastIndexOf(f);
  let a=i>=0?v.slice(0,i):v.slice(0,pos);if(lastPut&&a.trim()===lastPut&&!v.slice(pos).trim())a="";ta.value=a+n+" "+v.slice(pos);const c=(a+n+" ").length;lastPut=(a+n).trim();ta.focus();try{ta.setSelectionRange(c,c)}catch(e){}$("sug").replaceChildren()}
 $("cmd").addEventListener("input",sugView);$("cmd").addEventListener("click",sugView);
+/* İsim önerileri komut kutusunun hemen altında; dokunulan isim kutuya yazılır ve altında kısa kimlik kartı görünür */
+const kkHost=HW.cmdKur($("cmd"),$("sug"));
+function kisiInfo(n){const rs=recsOf(n);return rs.length?[`${rs.length} kayıt · ${[...new Set(rs.flatMap(juzOf))].sort((a,b)=>a-b).map(x=>x+". cüz").join(", ")}`]:[]}
+function kisiGoster(n,host){const i=kisiInfo(n);HW.miniKart(host||kkHost,n,{info:i.length?i:(window.HPIsim&&HPIsim.nerede(n).length?[HPIsim.yazi(n)]:[]),tel:TEL[telAd(n)]||"",open:x=>{openCard(x);setTimeout(()=>{const c=$("pcard");if(c)c.scrollIntoView({behavior:"smooth",block:"start"})},30)}})}
+{const _p=putName;putName=function(n,f){_p(n,f);kisiGoster(n)}}
+/* Kişiler araması: yazarken eşleşen isimler hemen altta; dokunulan isim kutuya yazılır, altında kısa kimlik kartı görünür */
+{const s=$("pSearch"),h=document.createElement("div");h.hidden=true;const io=HW.isimOner(s,{names:people,others:()=>OTHER,info:n=>kisiInfo(n)[0]||"",pick:n=>{s.readOnly=false;s.value=n;peopleView();kisiGoster(n,h)}});io.box.after(h)}
 /* Hazır komutlar */
 function findNames(t){let rest=trLow(t);const f=[];for(const n of people().sort((a,b)=>b.length-a.length)){const k=trLow(n),i=rest.indexOf(k);if(k&&i>=0){f.push({n,i});rest=rest.slice(0,i)+" ".repeat(k.length)+rest.slice(i+k.length)}}return f.sort((a,b)=>a.i-b.i).map(x=>x.n)}
 function cleanName(x){x=trLow(x).split(/\s+/).map(w=>w.replace(/[’'].*$/,"")).join(" ").replace(/(?<=^|\s)(için|olarak|lütfen|isimli|adlı)(?=\s|$)/g," ").replace(/[,!?:;]/g," ").replace(/\s+/g," ").trim().replace(/\.$/,"");
