@@ -5,7 +5,7 @@
 <script src="../claude-free.js?v=20261208c"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#8a3a0a">
+<meta name="theme-color" content="#0f3d2e">
 <title>Mübarek Gün Hatimleri</title>
 <meta property="og:title" content="Hatim – Cüz Al">
 <meta property="og:description" content="Boş bir cüze dokunup adınızı yazarak hatme katılın.">
@@ -15,7 +15,7 @@
 <style>
   :root {
     --bg:#faf6ee; --ink:#1d2a24; --soft:#6b756f; --card:#fff; --line:#ece4d3;
-    --koyu:#b8500e; --ust:#8a3a0a; --yesil:#f08c2e; --nane:#fdeedd; --naneYazi:#a4480c;
+    --koyu:#b8500e; --ust:#0f3d2e; --yesil:#f08c2e; --nane:#fdeedd; --naneYazi:#a4480c;
     --altin:#c9a24a; --altin2:#a8812f; --krem:#f6eedb; --kremYazi:#8a6a1e; --girdi:#fcf8f0;
     --vurgu:#b8500e; --golge:0 8px 24px rgba(138,58,10,.10);
   }
@@ -148,6 +148,58 @@
   .oneri button { display:block; width:100%; text-align:left; border:0; border-top:1px solid var(--line); background:var(--card); color:var(--ink); font:inherit; font-size:1.08rem; font-weight:700; padding:13px 16px; cursor:pointer; }
   .oneri button:first-child { border-top:0; }
   .oneri button:active { background:var(--nane); }
+
+  /* ===== TEK SAYFA DÜZENİ (hatim sayfası): 30 cüz tek ekranda, 3 sütun ===== */
+  body.tek header.ust { display:none; }
+  body.tek main { min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; padding:calc(8px + env(safe-area-inset-top)) 10px 84px; }
+  body.tek #izg { flex:1; display:flex; flex-direction:column; min-height:0; }
+  body.tek .izgara { flex:1; grid-template-columns:repeat(3,1fr) !important; grid-auto-rows:minmax(44px,1fr); gap:6px; }
+  body.tek .sonsoz { display:none; }
+  body.tek .hatim-baslik { margin:10px 2px 6px; }
+  body.tek .yonerge { display:none; }
+  body.tek .not-kart { margin:4px 0 8px; padding:8px 12px; }
+  body.tek .kahraman { border-radius:18px; margin-bottom:8px; background:#0f3d2e; border-color:#0f3d2e; }
+  body.tek .kahraman .ust-kisim { padding:8px 10px; display:flex; align-items:center; gap:10px; text-align:left; background-color:#0f3d2e;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23c9a24a' stroke-opacity='.28' stroke-width='1.3'%3E%3Crect x='22' y='22' width='28' height='28'/%3E%3Crect x='22' y='22' width='28' height='28' transform='rotate(45 36 36)'/%3E%3Ccircle cx='36' cy='36' r='6'/%3E%3C/g%3E%3C/svg%3E"), linear-gradient(160deg,#16563f 0%,#0b3226 100%); }
+  body.tek .kahraman .yuvarlak { width:40px; height:40px; font-size:1.05rem; background:rgba(0,0,0,.12); }
+  body.tek .kahraman .ikon { width:36px; height:36px; margin:0; flex:0 0 auto; }
+  body.tek .kahraman .ikon svg { width:20px; height:20px; }
+  .kbas { flex:1; min-width:0; }
+  body.tek .kahraman h2 { font-size:1.15rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  body.tek .kahraman .alt-baslik { margin-top:0; font-size:.8rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  body.tek .kahraman .alt-kisim { padding:8px 12px; background:#0b3226; }
+  body.tek .kahraman .cubuk { height:8px; margin:2px 0 6px; background:rgba(255,255,255,.16); }
+  body.tek .yuzde-satir { align-items:center; justify-content:flex-start; gap:8px; flex-wrap:wrap; }
+  body.tek .yuzde-satir b { font-size:1.15rem; color:#f5b27a; }
+  body.tek .yuzde-satir .hap.krem { margin-left:auto; }
+  body.tek .hap { padding:4px 10px; font-size:.8rem; }
+  body.tek .kahraman .hap.nane { background:rgba(240,140,46,.22); color:#ffd2a6; }
+  body.tek .kahraman .hap.krem { background:rgba(201,162,74,.22); color:#f1d58e; }
+  body.tek .gosterge { margin:0 0 6px; } body.tek .gosterge span { font-size:.82rem; } body.tek .gosterge i { width:14px; height:14px; }
+  body.tek .hap-dugme { padding:4px 10px; font-size:.82rem; color:#0f3d2e; border-color:#9cc7b5; }
+  :root[data-theme=dark] body.tek .hap-dugme { color:#9cd7bf; }
+  body.tek .cuz { border-radius:14px; box-shadow:none; }
+  body.tek .cuz .ust-k { min-height:0; padding:4px 5px 4px 4px; flex-direction:row; justify-content:flex-start; gap:4px; text-align:left; }
+  body.tek .cuz .no { font-size:1.3rem; min-width:1.25em; text-align:center; }
+  body.tek .cuz .ad { margin-top:0; font-size:.8rem; line-height:1.15; flex:1; min-width:0; word-break:normal; overflow-wrap:anywhere; letter-spacing:-.01em; }
+  body.tek .cuz .durum { display:none; }
+  body.tek .cuz.okundu .no::after { content:"✓"; font-size:.6em; margin-left:1px; vertical-align:super; }
+  body.tek .cuz.benim { box-shadow:0 0 0 3px rgba(201,162,74,.55); }
+  /* boş kutular: düz, belirgin çerçeve */
+  body.tek .cuz.bos, body.tek .gosterge .g-bos { border:2px solid #c9a06a; background:#fffaf2; }
+  :root[data-theme=dark] body.tek .cuz.bos, :root[data-theme=dark] body.tek .gosterge .g-bos { border-color:#8a6a3e; background:var(--girdi); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) body.tek .cuz.bos, :root:not([data-theme=light]) body.tek .gosterge .g-bos { border-color:#8a6a3e; background:var(--girdi); } }
+  body.tek .cuz.bos .durum { border-top:0; }
+  /* alt çubuk: tek satır, koyu yeşil */
+  body.tek .alt-cubuk { padding:6px 8px calc(6px + env(safe-area-inset-bottom)); background:#0f3d2e; border-top:0; box-shadow:0 -4px 14px rgba(0,0,0,.18); }
+  body.tek .alt-cubuk .ic { grid-template-columns:repeat(4,1fr); gap:6px; }
+  body.tek.katil .alt-cubuk .ic { grid-template-columns:1fr 1fr; }
+  body.tek .alt-cubuk .d { min-height:54px; padding:4px 2px; border-radius:14px; flex-direction:column; gap:2px; font-size:1.05rem; background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.22); color:#fff; }
+  body.tek .alt-cubuk .d.koyu { background:var(--yesil); border-color:var(--yesil); }
+  body.tek .alt-cubuk .d svg { width:20px; height:20px; }
+  .alt-cubuk .d small { font-size:.72rem; font-weight:800; line-height:1.1; }
+  body:not(.tek) .alt-cubuk .d small { font-size:inherit; }
+  .alt-cubuk .d[hidden] { display:none; }
 </style>
 </head>
 <body>
@@ -161,6 +213,8 @@
 <div class="alt-cubuk" id="altCubuk" hidden><div class="ic">
   <button class="d koyu" id="altPaylas" type="button"></button>
   <button class="d cizgi" id="altKopya" type="button"></button>
+  <button class="d" id="altHekle" type="button" hidden>➕<small>Hatim ekle</small></button>
+  <button class="d" id="altAyar" type="button" hidden>⚙️<small>Ayarlar</small></button>
 </div></div>
 <div id="bildirim" role="status" aria-live="polite" hidden></div>
 <script>
@@ -309,10 +363,11 @@ function katilimLinki(id) {
 function kahraman(e, altBaslik) {
   var s = sayac(e), yuzde = s.top ? Math.round(s.al / s.top * 100) : 0;
   var kalanYazi = s.kalan ? s.kalan + " cüz kaldı" : "Bütün cüzler alındı";
-  return '<section class="kahraman"><div class="ust-kisim"><div class="ikon">' + IK.kitap + "</div><h2>" + esc(e.ad) + "</h2>" +
+  return '<section class="kahraman"><div class="ust-kisim">' + (MOD === "yonet" ? '<button class="yuvarlak kgeri" type="button" aria-label="Geri">←</button>' : "") +
+    '<div class="ikon">' + IK.kitap + '</div><div class="kbas"><h2>' + esc(e.ad) + "</h2>" +
     (altBaslik ? '<div class="alt-baslik">' + esc(altBaslik) + "</div>" : "") + "</div>" +
-    '<div class="alt-kisim"><div class="yuzde-satir"><span>Alınan cüzler</span><b>%' + yuzde + "</b></div>" + cubuk(s.al, s.ok, s.top) +
-    '<div class="haplar"><span class="hap nane">' + kalanYazi + "</span>" +
+    (window.HPTema ? '<button class="yuvarlak ktema" type="button" aria-label="Gece / gündüz">' + (HPTema.now() === "dark" ? "☀️" : "🌙") + "</button>" : "") + "</div>" +
+    '<div class="alt-kisim">' + cubuk(s.al, s.ok, s.top) + '<div class="yuzde-satir"><b>%' + yuzde + '</b><span class="hap nane">' + kalanYazi + "</span>" +
     (e.son ? '<span class="hap krem">Son: ' + esc(e.son) + "</span>" : (s.ok ? '<span class="hap krem">' + s.ok + " cüz okundu</span>" : "")) + "</div></div></section>";
 }
 function gosterge() {
@@ -340,8 +395,8 @@ function izgaraTikla(kok, fn) {
 function altCubuk(paylasYazi, paylasFn, kopyaYazi, kopyaFn) {
   var a = $("#altCubuk");
   if (!paylasFn) { a.hidden = true; return; }
-  $("#altPaylas").innerHTML = IK.paylas + esc(paylasYazi); $("#altPaylas").onclick = paylasFn;
-  $("#altKopya").innerHTML = IK.kopya + esc(kopyaYazi); $("#altKopya").onclick = kopyaFn;
+  $("#altPaylas").innerHTML = IK.paylas + "<small>" + esc(paylasYazi) + "</small>"; $("#altPaylas").onclick = paylasFn;
+  $("#altKopya").innerHTML = IK.kopya + "<small>" + esc(kopyaYazi) + "</small>"; $("#altKopya").onclick = kopyaFn;
   a.hidden = false;
 }
 function paylas(baslik, metin) {
@@ -352,7 +407,10 @@ function paylas(baslik, metin) {
 /* ---------- tema düğmesi (diğer panolarla ortak) ---------- */
 (function () { var b = $("#tema"); if (!window.HPTema) { b.hidden = true; return; }
   function g() { var d = HPTema.now() === "dark"; b.textContent = d ? "☀️" : "🌙"; b.setAttribute("aria-label", d ? "Gündüz moduna geç" : "Gece moduna geç"); }
-  b.onclick = function () { HPTema.toggle(); g(); }; document.addEventListener("hp-tema", g); g(); })();
+  b.onclick = function () { HPTema.toggle(); g(); }; document.addEventListener("hp-tema", g); g();
+  document.addEventListener("click", function (ev) { if (ev.target.closest(".ktema")) { HPTema.toggle(); g(); } }); })();
+(function () { function g() { var d = window.HPTema && HPTema.now() === "dark"; [].forEach.call(document.querySelectorAll(".ktema"), function (x) { x.textContent = d ? "☀️" : "🌙"; }); }
+  document.addEventListener("hp-tema", g); document.addEventListener("click", function (ev) { if (ev.target.closest(".ktema")) setTimeout(g, 0); }); })();
 
 /* ======================================================================
    KATILIM SAYFASI (?h=…): herkes boş cüzü kendisi alır, okuyunca işaretler
@@ -375,7 +433,8 @@ function katilim() {
       return (e.hatimler.length > 1 ? (m.h + 1) + ". hatim " : "") + m.c + ". cüz" + (v.ok ? " ✓" : "");
     }).join(", ") + '<p class="soft kucuk">Okuyunca cüzünüze dokunup “Okudum” deyin.</p></div>';
     html += gosterge() + (e.kapali ? "" : '<p class="yonerge">Almak istediğiniz cüze dokunun</p>') + '<div id="izg">' + izgara(e, benim) + "</div>" +
-      '<p class="soft kucuk ortada" style="margin-top:20px">Allah kabul etsin.</p>';
+      '<p class="soft kucuk ortada sonsoz" style="margin-top:20px">Allah kabul etsin.</p>';
+    document.body.classList.add("tek", "katil");
     $("#icerik").innerHTML = html;
     $("#yenile").onclick = function () { yukle(true).then(function () { bildir("✓ Güncel"); }).catch(hata); };
     izgaraTikla($("#izg"), tikla);
@@ -488,7 +547,7 @@ function yonetim() {
   function listeGoster() {
     acik = null; son = ""; if (!history.state) history.replaceState(null, "", location.pathname);
     ustCubuk("Mübarek Gün Hatimleri", function () { location.href = "../"; });
-    altCubuk(null);
+    document.body.classList.remove("tek"); altCubuk(null); $("#altHekle").hidden = $("#altAyar").hidden = true;
     $("#icerik").innerHTML = '<p class="soft">Kandil, Kadir Gecesi, Arefe gibi günler için hatim açın; linki paylaşın, herkes boş cüzü kendisi alsın. Siz de buradan cüz verebilirsiniz.</p>' +
       '<div class="satir tek" style="margin:14px 0 6px"><button class="d altin" id="yeni">➕ Yeni hatim aç</button></div><div id="l"><p class="yukleniyor">Yükleniyor…</p></div>';
     $("#yeni").onclick = yeniPencere;
@@ -539,14 +598,16 @@ function yonetim() {
     var e = acik, k = JSON.stringify(e); if (k === son && !zorla && $("#izg")) return; son = k;
     isimleriDoldur();
     ustCubuk(e.ad, listeyeDon);
+    document.body.classList.add("tek");
     $("#icerik").innerHTML = kahraman(e, e.not || (e.kapali ? "Kapalı" : "")) +
-      '<div style="margin-top:18px">' + gosterge() + '</div><p class="yonerge">Vermek ya da düzenlemek için cüze dokunun</p><div id="izg">' + izgara(e) + "</div>" +
-      '<div class="satir" style="margin-top:18px"><button class="d" id="hekle">➕ Hatim ekle</button><button class="d" id="ayar">⚙️ Ayarlar</button></div>';
+      gosterge() + '<p class="yonerge">Vermek ya da düzenlemek için cüze dokunun</p><div id="izg">' + izgara(e) + "</div>";
+    $(".kgeri").onclick = listeyeDon;
+    $("#altHekle").hidden = $("#altAyar").hidden = false;
     $("#yenile").onclick = function () { call("yonet", { id: e.id }).then(function (j) { guncel(j, "✓ Güncel"); }).catch(hata); };
-    $("#hekle").onclick = function () { onay(null, (e.hatimler.length + 1) + ". hatmi eklemek istiyor musunuz?", "Evet, ekle", function () { call("hatimEkle", { id: e.id }).then(function (j) { guncel(j, "✓ Hatim eklendi"); }).catch(hata); }); };
-    $("#ayar").onclick = ayarPencere;
+    $("#altHekle").onclick = function () { onay(null, (e.hatimler.length + 1) + ". hatmi eklemek istiyor musunuz?", "Evet, ekle", function () { call("hatimEkle", { id: e.id }).then(function (j) { guncel(j, "✓ Hatim eklendi"); }).catch(hata); }); };
+    $("#altAyar").onclick = ayarPencere;
     izgaraTikla($("#izg"), cuzPencere);
-    altCubuk("Paylaş", function () { mesajPencere("Linki paylaş", linkMesaji(e)); }, "Linki kopyala", function () { kopyala(katilimLinki(e.id), "✓ Link kopyalandı"); });
+    altCubuk("Paylaş", function () { mesajPencere("Linki paylaş", linkMesaji(e)); }, "Kopyala", function () { kopyala(katilimLinki(e.id), "✓ Link kopyalandı"); });
   }
   function cuzPencere(h, c) {
     var e = acik, v = e.hatimler[h].c[c - 1], hAd = e.hatimler.length > 1 ? (h + 1) + ". hatim · " : "";
