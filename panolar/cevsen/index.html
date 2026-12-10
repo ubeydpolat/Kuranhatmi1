@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="tr"><head>
-<script src="../claude-free.js?v=20261210i" data-pano="cevsen"></script>
+<script src="../claude-free.js?v=20261210j" data-pano="cevsen"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1279,9 +1279,14 @@ async function save(nb,baslik){
  const prev=B;if(window.clearToastAction)window.clearToastAction();
  if(!db){hist.unshift({id:String(Date.now()),baslik,onceki:prev,zaman:stamp()});hist=hist.slice(0,30);B=nb;storeLocal();noticeGiven(prev,nb);return true}
  try{
-  await db.collection("gecmis").doc(String(Date.now())).set({t:new Date().toISOString(),baslik:String(baslik).slice(0,140),onceki:prev});
-  noticeGiven(prev,nb);await db.doc("liste/aktif").set(nb);warn("");return true}
+  /* Geçmiş satırı ve liste AYNI ANDA gönderilir: bağlantı zayıfken biri kaydedilip öbürü kaybolmasın */
+  const ps=[db.collection("gecmis").doc(String(Date.now())).set({t:new Date().toISOString(),baslik:String(baslik).slice(0,140),onceki:prev}),db.doc("liste/aktif").set(nb)];
+  noticeGiven(prev,nb);
+  const res=await Promise.allSettled(ps);
+  if(res.some(x=>x.status=="rejected"))warn("İnternet bağlantısı zayıf: değişiklik bu cihazda bekliyor, bağlantı gelince kendiliğinden kaydedilecek. Sayfayı kapatmayın.");else warn("");
+  return true}
  catch(e){warn("Değişiklik kaydedilemedi. Yeniden deneyin.");return false}}
+document.addEventListener("hp-kuyruk-bos",()=>{if(/^İnternet bağlantısı zayıf/.test($("warn").textContent))warn("")});
 
 function diff(A,Bv){const out=[],ks=new Set();
  Bv.forEach((r,ri)=>{const o=A[ri];if(!o)return;if(o.bolum!=r.bolum)out.push(`Bölüm ${ri+1}: ${o.bolum} → ${r.bolum}`);

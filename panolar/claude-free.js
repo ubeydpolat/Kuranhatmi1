@@ -71,7 +71,8 @@
         })
         .catch(function (e) {
           if (e && e.code && e.code !== "unavailable") throw e;
-          if (tries < 3) return new Promise(function (res) { setTimeout(res, 800 * tries); }).then(once);
+          // Zayıf bağlantıda hemen pes etme: 1 sn, 2,5 sn, 5 sn arayla yeniden dene (yazmalar tekrar gönderilse de sonuç aynıdır)
+          if (tries < 4) return new Promise(function (res) { setTimeout(res, [0, 1000, 2500, 5000][tries]); }).then(once);
           throw (e && e.code) ? e : { code: "unavailable", message: String(e && e.message || e) };
         });
     }
@@ -204,6 +205,8 @@
     call("write", { ops: ops }).then(function (j) {
       queue.splice(0, ops.length); saveQueue(); rev = j.rev; failCount = 0; saveDocsCache();
       ws.forEach(function (w) { w.res(); });
+      // Bekleyen (bağlantı zayıfken gönderilemeyen) değişiklikler de kaydedildiyse panolara haber ver
+      if (!queue.length) { try { document.dispatchEvent(new CustomEvent("hp-kuyruk-bos")); } catch (x) {} }
     }).catch(function (e) {
       failCount++;
       ws.forEach(function (w) { w.rej(e && e.code ? e : { code: "unavailable", message: "Kaydedilemedi" }); });
