@@ -48,6 +48,14 @@ function isle(q) {
     return { etkinlik: acik(e) };
   }
 
+  if (op === "adim") {   // katılımcı kendi cüzündeki ismini düzeltir
+    var e = oku(q.id), y = yer(e, q.h, q.c), ad = temizAd(q.ad);
+    if (!y.v || !q.tok || y.v.tok !== q.tok) throw new Error("Bu cüz bu cihazdan alınmamış");
+    if (!ad) throw new Error("Adınızı yazın");
+    y.v.ad = ad; yaz(e);
+    return { etkinlik: acik(e) };
+  }
+
   /* ---- Yönetim işlemleri (şifreli) ---- */
   sifreKontrol(q.s);
   if (op === "giris") return { ok: true };
@@ -77,6 +85,14 @@ function isle(q) {
     if (!ad) e.hatimler[q.h].c[q.c - 1] = null;
     else e.hatimler[q.h].c[q.c - 1] = { ad: ad, t: Date.now(), ok: y.v && y.v.ad === ad ? y.v.ok : 0, tok: y.v && y.v.ad === ad ? y.v.tok : "" };
     otoHatim(e); yaz(e); return { etkinlik: e };
+  }
+  if (op === "adDuzelt") {   // ismi düzeltir; okundu işareti ve katılımcının cihaz bağlantısı korunur
+    var y = yer(e, q.h, q.c), ad = temizAd(q.ad);
+    if (!y.v) throw new Error("Cüz boş");
+    if (!ad) throw new Error("Yeni ismi yazın");
+    var eski = y.v.ad, n = 0;
+    e.hatimler.forEach(function (h) { h.c.forEach(function (v) { if (v && (q.hepsi ? v.ad === eski : v === y.v)) { v.ad = ad; n++; } }); });
+    yaz(e); return { etkinlik: e, n: n };
   }
   if (op === "isaret") {
     var y = yer(e, q.h, q.c); if (!y.v) throw new Error("Cüz boş");
