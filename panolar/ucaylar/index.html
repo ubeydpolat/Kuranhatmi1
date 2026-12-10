@@ -32,6 +32,7 @@ nav button[aria-expanded=true]{outline:2px solid var(--ink)}
 .msg{padding:8px 12px;border-radius:10px;background:var(--bg);white-space:pre-wrap;overflow-wrap:anywhere}
 .msg.me{align-self:flex-end;background:var(--partbg)}
 textarea{width:100%;box-sizing:border-box;resize:vertical}
+.gbar{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}.gchips>button{border-radius:99px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips>*{padding:3px 9px;border:1px solid var(--line,#8884);border-radius:99px;font-size:.9em}
 #legend{display:flex;flex-wrap:wrap;gap:8px}
 #legend button[aria-pressed=true]{outline:2px solid var(--ink)}
@@ -187,6 +188,7 @@ a.call{display:inline-flex;align-items:center;justify-content:center;min-height:
 
  <section class="card" id="peoplep" hidden aria-label="Kişiler">
   <div class="row between"><h2>Kişiler</h2><button data-close="people">Kapat</button></div>
+  <div id="gBar" class="gbar"></div>
   <input id="pSearch" readonly name="hw-kisi-ara" autocorrect="off" spellcheck="false" placeholder="İsim ara (baş harfini yazın)" aria-label="İsim ara" autocomplete="off">
   <div class="row"><input id="pNew" maxlength="60" placeholder="Yeni kişi adı" aria-label="Yeni kişi adı"><button id="pAdd">Kişi ekle</button></div>
   <p class="soft">İsme dokunarak kişi kartını (yerleri, telefon, WhatsApp) açın; “Aç” ile kayıtlarını burada görün. Bir kişiyi silmek ona verilen kayıtları da siler; Geçmiş'ten geri alınabilir.</p>
@@ -1554,11 +1556,13 @@ async function renamePerson(o,n,tasi=true){
  const rs=recs.filter(r=>r.kisi==o);
  if(rs.length)await manual(rs.map(r=>({...strip(r),kisi:n})),rs.map(r=>r.id),{baslik:`İsim değişti: ${o} → ${n}`});
  if(tasi&&TEL[o]&&!TEL[n]){const t=TEL[o];if(await telSave(n,t))await telSave(o,"")}
+ await gRename(o,n);
  if(pcol){try{const old=kisiler.filter(k=>k.ad==o);await Promise.all(old.map(k=>pcol.doc(k.id).delete()));if(old.length&&!kisiler.some(k=>k.ad==n))await pcol.doc(newId()).set({ad:n,t:new Date().toISOString()})}catch(e){warn("Kişi listesi güncellenemedi. Yeniden deneyin.")}}
  pEdit=null;peopleView()}
 async function deletePerson(o){
  const rs=recs.filter(r=>r.kisi==o);
  if(rs.length)await manual([],rs.map(r=>r.id),{baslik:`${o} kişisi ve kayıtları silindi`});
+ await gDrop(o);
  if(pcol){try{await Promise.all(kisiler.filter(k=>k.ad==o).map(k=>pcol.doc(k.id).delete()))}catch(e){warn("Kişi silinemedi. Yeniden deneyin.")}}
  if(pEdit==o)pEdit=null;peopleView()}
 const pOpen=new Set();
@@ -1597,11 +1601,12 @@ function peopleView(){
  $("pAdd").disabled=!pcol;
  const everyone=people(),noTelN=everyone.filter(n=>!TEL[n]).length,nb0=$("pNoTel");
  nb0.textContent=pNoTel?`👥 Herkesi göster (${everyone.length})`:`📵 Telefonu olmayanlar (${noTelN})`;nb0.setAttribute("aria-pressed",pNoTel);nb0.className=pNoTel?"main":"";
- const q=lowTr($("pSearch").value),all=pNoTel?everyone.filter(n=>!TEL[n]):everyone,pp=q?all.filter(n=>lowTr(n).startsWith(q)||lowTr(n).split(/\s+/).some(w=>w.startsWith(q))):all;
- $("pCount").textContent=(pNoTel?"Telefonu olmayan: ":"")+(q?`${pp.length} / ${all.length} kişi`:`${all.length} kişi`);
+ gBarView();const base=gFilter(everyone),q=lowTr($("pSearch").value),all=pNoTel?base.filter(n=>!TEL[n]):base,pp=q?all.filter(n=>lowTr(n).startsWith(q)||lowTr(n).split(/\s+/).some(w=>w.startsWith(q))):all;
+ $("pCount").textContent=(gCur()&&!gEdit?gCur().ad+" grubu · ":"")+(pNoTel?"Telefonu olmayan: ":"")+(q?`${pp.length} / ${all.length} kişi`:`${all.length} kişi`);
  const box=$("pList");
- if(!pp.length){const p=el("p",all.length?"Bu harflerle başlayan isim yok.":pNoTel?"Herkesin telefonu kayıtlı. 👍":"Henüz kişi yok. Yukarıdan ekleyebilirsiniz; bir cüzü birine verdiğinizde de burada görünür.","soft");if(q||pNoTel){const cb=document.createElement("button");cb.type="button";cb.className="main";cb.textContent="✕ Aramayı temizle, herkesi göster";cb.onclick=()=>{$("pSearch").value="";pNoTel=false;peopleView()};box.replaceChildren(p,cb)}else box.replaceChildren(p);return}
+ if(!pp.length){const p=el("p",all.length?"Bu harflerle başlayan isim yok.":gCur()&&!gEdit&&!base.length?"Bu grupta henüz kimse yok. “👥 Üyeleri seç”e dokunun.":pNoTel?"Herkesin telefonu kayıtlı. 👍":"Henüz kişi yok. Yukarıdan ekleyebilirsiniz; bir cüzü birine verdiğinizde de burada görünür.","soft");if(q||pNoTel){const cb=document.createElement("button");cb.type="button";cb.className="main";cb.textContent="✕ Aramayı temizle, herkesi göster";cb.onclick=()=>{$("pSearch").value="";pNoTel=false;peopleView()};box.replaceChildren(p,cb)}else box.replaceChildren(p);return}
  box.replaceChildren(...pp.map(n=>{
+  if(gEdit&&gCur())return gPickRow(n);
   const rs=recs.filter(r=>r.kisi==n),js=[...new Set(rs.flatMap(juzOf))].sort((a,b)=>a-b),row=el("div",null,"prow");
   if(pEdit==n){
    const inp=el("input");inp.id="pEditInp";inp.value=pDraft;inp.maxLength=60;inp.setAttribute("aria-label","Yeni isim");inp.oninput=()=>{pDraft=inp.value};
@@ -1621,6 +1626,61 @@ var pNoTel=false;
 $("pNoTel").onclick=()=>{pNoTel=!pNoTel;peopleView()};
 {const s=$("pSearch");let u=false;const o=()=>{u=true;s.readOnly=false};["pointerdown","keydown","focus"].forEach(t=>s.addEventListener(t,o));s.addEventListener("touchstart",o,{passive:true});/* Her harfte liste süzülür; telefon klavyeleri (sesle yazma, kelime önerisi) farklı olaylar gönderdiği için hepsi dinlenir */const sy=()=>{const ok=s.dataset.ok||"";if(!u){if(s.value!==ok)s.value=ok;return}if(s.value!==ok)peopleView()};["input","keyup","compositionupdate","compositionend","change","search"].forEach(t=>s.addEventListener(t,()=>setTimeout(sy,0)));setInterval(()=>{if(document.activeElement===s)sy()},250)}
 $("pAdd").onclick=async()=>{const n=$("pNew").value.trim().slice(0,60);if(!n||!pcol)return;if(people().some(x=>lowTr(x)==lowTr(n)))return warn(`“${n}” zaten listede.`);try{await pcol.doc(newId()).set({ad:n,t:new Date().toISOString()});$("pNew").value="";warn("")}catch(e){warn("Kişi eklenemedi. Yeniden deneyin.")}};
+/* ---- Kişi grupları (ör. “Ladik”): Kişiler bölümünde gruba göre süzme, üye seçme, isim listesini kopyalama; kişi kartında grup etiketleri ---- */
+let GR=[],gcol=null,gSel=null,gEdit=false,gNew=false,gRen=false;
+const gOf=n=>GR.filter(g=>g.uyeler.includes(n));
+const gCur=()=>GR.find(g=>g.id==gSel)||null;
+const gLive=g=>{const ev=new Set(people());return g.uyeler.filter(n=>ev.has(n))};
+async function gSave(g,ch){if(!gcol)return warn("Gruplar kaydedilemiyor; sayfayı yeniden açın.");const d={ad:String(ch.ad??g.ad).trim().replace(/\s+/g," ").slice(0,40),uyeler:[...new Set(ch.uyeler??g.uyeler)],t:g.t||new Date().toISOString()};
+ try{await gcol.doc(g.id).set(d);Object.assign(g,d);return true}catch(e){warn("Grup kaydedilemedi. Yeniden deneyin.");return false}}
+async function gToggle(g,n){const has=g.uyeler.includes(n);return gSave(g,{uyeler:has?g.uyeler.filter(x=>x!=n):[...g.uyeler,n]})}
+async function gRename(o,n){for(const g of gOf(o))await gSave(g,{uyeler:g.uyeler.map(x=>x==o?n:x)})}
+async function gDrop(o){for(const g of gOf(o))await gSave(g,{uyeler:g.uyeler.filter(x=>x!=o)})}
+async function gCopyTo(o,n){for(const g of gOf(o))if(!g.uyeler.includes(n))await gSave(g,{uyeler:[...g.uyeler,n]})}
+/* Yedekten gelen grupları ekler: aynı adlı grup varsa üyeler birleştirilir */
+async function gImport(list){let c=0;if(!gcol||!Array.isArray(list))return 0;
+ for(const x of list){const ad=String(x&&x.ad||"").trim().slice(0,40),u=(Array.isArray(x&&x.uyeler)?x.uyeler:[]).map(v=>String(v??"").trim()).filter(Boolean);if(!ad)continue;
+  const g=GR.find(y=>trLow(y.ad)==trLow(ad));
+  if(g){const add=u.filter(v=>!g.uyeler.includes(v));if(add.length){await gSave(g,{uyeler:[...g.uyeler,...add]});c++}}
+  else{const ng={id:newId(),ad,uyeler:[],t:new Date().toISOString()};await gSave(ng,{uyeler:u});GR.push(ng);c++}}
+ return c}
+const gExport=()=>GR.map(g=>({ad:g.ad,uyeler:g.uyeler}));
+function gText(g){const m=gLive(g);return`${g.ad} grubu (${m.length} kişi)\n`+m.map((n,i)=>{const rs=recsOf(n);return`${i+1}. ${n}`+(rs.length?" — "+rs.map(label).join(", "):"")}).join("\n")}
+function gBarView(){const box=$("gBar");if(!box)return;const g=gCur(),out=[];
+ const chips=el("div",null,"row gchips");
+ const all=btn("Herkes",()=>{gSel=null;gEdit=gRen=false;peopleView()},gSel?"":"main");all.setAttribute("aria-pressed",!gSel);chips.append(all);
+ GR.forEach(x=>{const b=btn(`👥 ${x.ad} (${gLive(x).length})`,()=>{gSel=gSel==x.id?null:x.id;gEdit=gRen=false;peopleView()},gSel==x.id?"main":"");b.setAttribute("aria-pressed",gSel==x.id);chips.append(b)});
+ chips.append(btn("+ Yeni grup",()=>{gNew=!gNew;peopleView();setTimeout(()=>{const i=$("gNewInp");if(i)i.focus()},30)}));
+ out.push(chips);
+ if(gNew){const inp=el("input");inp.id="gNewInp";inp.maxLength=40;inp.placeholder="Grup adı (ör. Ladik)";inp.setAttribute("aria-label","Grup adı");
+  const ok=btn("Oluştur",async()=>{const ad=inp.value.trim().replace(/\s+/g," ");if(!ad)return inp.focus();if(GR.some(y=>trLow(y.ad)==trLow(ad)))return warn(`“${ad}” adında bir grup zaten var.`);
+   const ng={id:newId(),ad,uyeler:[],t:new Date().toISOString()};ok.disabled=true;if(await gSave(ng,{})){if(!GR.some(y=>y.id==ng.id))GR.push(ng);gSel=ng.id;gEdit=true;gNew=false;$("pSearch").value="";warn("");peopleView()}else ok.disabled=false},"main");
+  inp.onkeydown=e=>{if(e.key=="Enter")ok.click();if(e.key=="Escape"){gNew=false;peopleView()}};
+  const r=el("div",null,"row");r.append(inp,ok,btn("Vazgeç",()=>{gNew=false;peopleView()}));out.push(r)}
+ if(g){const m=gLive(g),rs=recs.filter(r=>m.includes(r.kisi)),withP=m.filter(n=>recsOf(n).length).length,pg=fillOf(rs);
+  out.push(el("small",`${g.ad}: ${m.length} kişi · ${withP} kişiye yer verildi`+(rs.length?` · toplam ${pgFmt(pg)}${cuzFmt(pg)?" ("+cuzFmt(pg)+")":""}`:""),"soft"));
+  const a=el("div",null,"row");
+  if(gEdit)a.append(btn("✓ Bitti",()=>{gEdit=false;$("pSearch").value="";peopleView()},"main"),el("small","Gruba eklemek ya da çıkarmak için isimlerin yanındaki düğmeye dokunun; yukarıdan arayabilirsiniz.","soft"));
+  else if(gRen){const inp=el("input");inp.id="gRenInp";inp.value=g.ad;inp.maxLength=40;inp.setAttribute("aria-label","Grubun yeni adı");
+   const ok=btn("Kaydet",async()=>{const ad=inp.value.trim().replace(/\s+/g," ");if(!ad)return;if(GR.some(y=>y.id!=g.id&&trLow(y.ad)==trLow(ad)))return warn(`“${ad}” adında bir grup zaten var.`);if(await gSave(g,{ad})){gRen=false;peopleView()}},"main");
+   inp.onkeydown=e=>{if(e.key=="Enter")ok.click();if(e.key=="Escape"){gRen=false;peopleView()}};a.append(inp,ok,btn("Vazgeç",()=>{gRen=false;peopleView()}))}
+  else{const cp=btn("📋 Listeyi kopyala",async()=>{const t=gText(g);try{await navigator.clipboard.writeText(t);cp.textContent="✓ Kopyalandı"}catch(e){const ta=el("textarea");ta.rows=6;ta.value=t;ta.readOnly=true;ta.setAttribute("aria-label","Grup listesi");a.after(ta);ta.select();cp.textContent="Metni seçip kopyalayın"}setTimeout(()=>{cp.textContent="📋 Listeyi kopyala"},2000)});
+   a.append(btn("👥 Üyeleri seç",()=>{gEdit=true;peopleView()}),cp,btn("✎ Adını değiştir",()=>{gRen=true;peopleView();setTimeout(()=>{const i=$("gRenInp");if(i){i.focus();try{i.select()}catch(e){}}},30)}),
+    sureBtn("Grubu sil",async()=>{if(!gcol)return;try{await gcol.doc(g.id).delete();GR=GR.filter(y=>y.id!=g.id);gSel=null;peopleView()}catch(e){warn("Grup silinemedi. Yeniden deneyin.")}},"danger"));
+   out.push(el("small","Grubu silmek kişileri ve kayıtlarını silmez.","soft"))}
+  out.splice(out.length-(gEdit||gRen?0:1),0,a)}
+ box.replaceChildren(...out)}
+/* Seçili grup varken liste yalnız o grubun üyelerini gösterir; üye seçerken herkes görünür */
+const gFilter=ev=>{const g=gCur();if(!g||gEdit)return ev;const s=new Set(g.uyeler);return ev.filter(n=>s.has(n))};
+function gPickRow(n){const g=gCur(),row=el("div",null,"prow"),h=el("div",null,"row between"),inG=g.uyeler.includes(n);
+ const b=btn(inG?"✓ Grupta (çıkar)":"+ Gruba ekle",async()=>{b.disabled=true;await gToggle(g,n);peopleView()},inG?"main":"");b.setAttribute("aria-pressed",inG);
+ h.append(el("span",n,"pname"),b);row.append(h);return row}
+/* Kişi kartında: bu kişinin grupları; dokununca gruba eklenir/çıkarılır */
+function gCardRow(n){const w=el("div",null,"row cgr");if(!GR.length)return w;
+ w.append(el("small","👥 Grup:","soft"));
+ GR.forEach(g=>{const inG=g.uyeler.includes(n),b=btn((inG?"✓ ":"+ ")+g.ad,async()=>{b.disabled=true;await gToggle(g,n);gCardRefresh(n)},inG?"main":"");b.setAttribute("aria-pressed",inG);b.setAttribute("aria-label",`${g.ad} grubu: ${inG?"çıkar":"ekle"}`);w.append(b)});
+ return w}
+function gCardRefresh(n){const c=$("pcard");if(c.hidden||cardName!=n)return;const o=c.querySelector(".cgr");if(o)o.replaceWith(gCardRow(n))}
 
 /* ---- Komut menüsü ---- */
 const people=()=>[...new Set([...recs.map(r=>r.kisi).filter(Boolean),...kisiler.map(k=>k.ad)])].sort((a,b)=>a.localeCompare(b,"tr"));
@@ -1873,7 +1933,7 @@ function openCard(n){cardName=n;cardBackHide();const c=$("pcard");
  const act=el("div",null,"row");
  /* “Panoda göster” üstte (isim satırında) zaten var; burada tekrar edilmez */
  act.append(btn("Kişiler listesinde aç",()=>{closeCard();toggle("people",true);$("pSearch").value=n;peopleView()}));
- c.replaceChildren(head,nm,list,act,telBlock(n));c.hidden=false}
+ c.replaceChildren(head,nm,list,gCardRow(n),act,telBlock(n));c.hidden=false}
 function closeCard(){cardName=null;$("pcard").hidden=true}
 /* ---- Aynı kişinin kayıtlarını ayırma: yalnız bir kayıttaki ismi değiştirme ve numaralandırma (Ahmet 1, Ahmet 2…) ---- */
 let cardNumOpen=null;
@@ -1881,6 +1941,7 @@ const recSort=rs=>rs.slice().sort((a,b)=>(juzOf(a)[0]||0)-(juzOf(b)[0]||0));
 async function renameOneRec(n,r,v){v=String(v||"").trim().replace(/\s+/g," ").slice(0,60);if(!v||v==n)return;
  await manual([{...strip(r),kisi:v}],[r.id],{baslik:`İsim yalnız bir kayıtta değişti: ${n} → ${v}`});
  if(TEL[n]&&!TEL[v])await telSave(v,TEL[n]);
+ await gCopyTo(n,v);
  openCard(recsOf(n).length?n:v)}
 function oneRecBox(n,r,rs){const box=el("div",null,"nmpv"),inp=el("input");inp.value=n+" ";inp.maxLength=60;inp.setAttribute("aria-label","Bu kayıttaki yeni isim");
  const k=recSort(rs).findIndex(x=>x.id==r.id)+1;
@@ -2251,6 +2312,7 @@ async function zipLoad(pk){
   c=0;for(const n of pk.notlar)if(n&&typeof n.metin=="string"&&!notes.some(x=>x.metin==n.metin)&&ncol){await ncol.doc(newId()).set({metin:n.metin.slice(0,2000),t:n.t||new Date().toISOString(),u:n.u||n.t||new Date().toISOString()});c++}if(c)ex.push(c+" not");
   c=0;for(const r of pk.ayar.komutKurallari||[])if(r&&typeof r.metin=="string"&&!rules.some(x=>x.metin==r.metin)&&rcol){await rcol.doc(newId()).set({metin:r.metin.slice(0,1000),t:r.t||new Date().toISOString(),u:r.u||r.t||new Date().toISOString()});c++}if(c)ex.push(c+" kural");
   c=0;for(const p of pk.ayar.kisiler||[]){const ad=String(p&&p.ad||"").trim();if(ad&&!people().includes(ad)&&pcol){await pcol.doc(newId()).set({ad,t:new Date().toISOString()});c++}}if(c)ex.push(c+" kişi");
+  c=await gImport(pk.ayar.gruplar);if(c)ex.push(c+" grup");
   c=0;const nt={...TEL};for(const[a,v]of Object.entries(pk.ayar.telefonlar||{})){const cv=telClean(v);if(a&&cv&&!nt[a]){nt[a]=cv;c++}}if(c&&tdoc){await tdoc.set({liste:nt});TEL=nt;ex.push(c+" telefon")}
   c=0;for(const k of pk.ayar.kendiKomutlar||[])if(k&&typeof k.soz=="string"&&typeof k.islem=="string"&&!myc.some(x=>trLow(x.soz)==trLow(k.soz))&&mcol){await mcol.doc(newId()).set({soz:k.soz.slice(0,60),islem:k.islem.slice(0,600),t:new Date().toISOString()});c++}if(c)ex.push(c+" komut");
   zn.textContent=`Yüklendi: ${pk.kayitlar.length} kayıt.`+(ex.length?" Ayrıca eklendi: "+ex.join(", ")+".":"")+" Önceki hal arşivde duruyor.";warn("")}
@@ -2261,6 +2323,7 @@ function initExtra(db){
  tdoc=db.doc("rehber/telefonlar");tdoc.onSnapshot(s=>{const d=s.exists?s.data():null;TEL=d&&d.liste&&typeof d.liste=="object"?Object.fromEntries(Object.entries(d.liste).map(([k,v])=>[String(k),telClean(v)]).filter(([k,v])=>k&&v)):{};try{TEL=telFill(TEL)}catch(e){}if(cardName&&!$("pcard").querySelector("input,.hwmsg.dirty,.hwtpl"))openCard(cardName);telgUygula()},()=>{});
  db.doc("rehber/digerIsimler").onSnapshot(s=>{const d=s.exists?s.data():null;OTHER=d&&Array.isArray(d.liste)?[...new Set(d.liste.map(x=>String(x??"").trim().slice(0,60)).filter(Boolean))].slice(0,3000):[];fillNames()},()=>{});
  tcol=db.collection("silinenler");tcol.onSnapshot(s=>{trash=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,tur:x.tur=="kural"?"kural":"kisayol",neden:String(x.neden||"silme"),veri:x.veri||{},t:String(x.t||"")}}).filter(x=>x.tur=="kural"?typeof x.veri.metin=="string":typeof x.veri.soz=="string"&&typeof x.veri.islem=="string").sort((a,b)=>b.t.localeCompare(a.t));trashView()},()=>{});
+ gcol=db.collection("gruplar");gcol.onSnapshot(s=>{GR=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,ad:String(x.ad||"").trim().slice(0,40),uyeler:[...new Set((Array.isArray(x.uyeler)?x.uyeler:[]).map(v=>String(v??"").trim()).filter(Boolean))],t:String(x.t||"")}}).filter(g=>g.ad).sort((a,b)=>a.ad.localeCompare(b.ad,"tr"));if(gSel&&!GR.some(g=>g.id==gSel)){gSel=null;gEdit=false}peopleView();if(cardName)gCardRefresh(cardName)},()=>{});
  mcol=db.collection("komutlar");mcol.onSnapshot(s=>{myc=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,soz:String(x.soz||""),islem:String(x.islem||""),t:String(x.t||"")}}).filter(k=>k.soz&&k.islem).sort((a,b)=>a.t.localeCompare(b.t));mycView()},()=>{});
  udb=db;sdoc=db.doc("ayarlar/sureMesaj");sdoc.onSnapshot(s=>{const d=s.exists?s.data():null;SURET=d&&typeof d.sablon=="string"?d.sablon.trim():""},()=>{});mdoc=db.doc("ayarlar/mesaj");mdoc.onSnapshot(s=>{const d=s.exists?s.data():null;MSGT=d&&typeof d.sablon=="string"?d.sablon.trim():""},()=>{});
  const ddoc=db.doc("ayarlar/dugmeler");ddoc.onSnapshot(s=>{const d=s.exists?s.data():null;HW.btns.load(d&&d.veri)},()=>{});HW.btns.setSave(o=>ddoc.set({veri:o}));
@@ -2281,7 +2344,7 @@ render();
    try{
     const now=new Date(),z=new JSZip(),j=o=>JSON.stringify(o,null,1);
     z.file("kayitlar.json",j(recs));z.file("arsiv.json",j(arcs));z.file("gecmis.json",j(hist));z.file("notlar.json",j(notes));
-    z.file("ayarlar.json",j({komutKurallari:rules,kisiler,telefonlar:TEL,kendiKomutlar:myc.map(k=>({soz:k.soz,islem:k.islem}))}));
+    z.file("ayarlar.json",j({komutKurallari:rules,kisiler,gruplar:gExport(),telefonlar:TEL,kendiKomutlar:myc.map(k=>({soz:k.soz,islem:k.islem}))}));
     z.file("bilgi.txt",`Üç Aylar Hatim Panosu yedeği\nTarih: ${now.toISOString()}\nKayıt: ${recs.length}, arşiv: ${arcs.length}, geçmiş: ${hist.length}, not: ${notes.length}, kural: ${rules.length}, kişi: ${kisiler.length}\n`);
     const blob=await z.generateAsync({type:"blob",compression:"DEFLATE"});
     await dl.save({filename:`uc-aylar-hatim-yedek-${now.toISOString().slice(0,10)}.zip`,data:blob});
@@ -2350,7 +2413,7 @@ HW.register($("detail"),{close:()=>{sel=null;render()},state:()=>{const s=sel;re
 HW.register($("pcard"),{close:closeCard,state:()=>{const n=cardName;return n?()=>openCard(n):null}});
 HW.btns.group(document.querySelector("nav[aria-label='Menüler']"),"menu");
 /* Google Drive yedeği (elle) */
-async function driveCollect(){const s=o=>{const{id,...x}=o;return x};return{kayitlar:recs.map(strip),kurallar:rules.map(r=>r.metin),komutlar:myc.map(k=>({soz:k.soz,islem:k.islem,t:k.t})),notlar:notes.map(s),kisiler:kisiler.map(k=>({ad:k.ad})),silinenler:trash.map(s),telefonlar:{...TEL},ayarlar:{mesaj:MSGT,sureMesaj:SURET},arsiv:arcs.map(s)}}
+async function driveCollect(){const s=o=>{const{id,...x}=o;return x};return{kayitlar:recs.map(strip),kurallar:rules.map(r=>r.metin),komutlar:myc.map(k=>({soz:k.soz,islem:k.islem,t:k.t})),notlar:notes.map(s),kisiler:kisiler.map(k=>({ad:k.ad})),gruplar:gExport(),silinenler:trash.map(s),telefonlar:{...TEL},ayarlar:{mesaj:MSGT,sureMesaj:SURET},arsiv:arcs.map(s)}}
 function driveSummary(v){return`${(v.kayitlar||[]).length} kayıt, ${(v.kurallar||[]).length} kural, ${(v.komutlar||[]).length} kısayol, ${(v.notlar||[]).length} not, ${Object.keys(v.telefonlar||{}).length} telefon.`}
 async function driveRestore(v,etiket){
  if(!Array.isArray(v.kayitlar))throw new Error("yedekte kayıt listesi yok");
@@ -2358,6 +2421,7 @@ async function driveRestore(v,etiket){
  await goBack(a);
  let tn=0,nn=0;if(v.telefonlar&&typeof v.telefonlar=="object"&&tdoc){const nt={...TEL};for(const[k,x]of Object.entries(v.telefonlar))if(k&&typeof x=="string"&&!nt[k]){nt[k]=x;tn++}if(tn){await tdoc.set({liste:nt});TEL=nt}}
  for(const n of v.notlar||[])if(n&&typeof n.metin=="string"&&!notes.some(x=>x.metin==n.metin)){await noteSave(null,n.metin);nn++}
+ await gImport(v.gruplar);
  return($("arsivNote").textContent||"Geri yüklendi.")+(tn?` ${tn} telefon`:"")+(nn?` ${nn} not`:"")+(tn||nn?" da eklendi.":"")}
 /* Sağdan açılan menü: kısayollar ve silinenler kendi pencerelerinde; zip ve Drive yedekleri Yedekler'de */
 document.querySelector("nav[aria-label='Menüler']").hidden=true;

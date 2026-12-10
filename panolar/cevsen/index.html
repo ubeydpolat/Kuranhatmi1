@@ -77,6 +77,7 @@ td button.nx{min-height:40px;width:auto;margin:0 8px 8px;padding:6px 10px;border
 .onayr{display:flex;gap:8px;align-items:flex-start;font-size:.92rem}.onayr input{width:auto;margin-top:4px}
 .tgl{display:flex;justify-content:space-between;align-items:center;font-weight:700}
 .cf{display:flex;gap:8px;flex-wrap:wrap}.cf button{min-height:40px}
+.gbar{display:flex;flex-direction:column;gap:6px}.gchips>button{border-radius:99px}
 .pr{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
 .pr .go{text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:1px}.pr .go small{color:var(--soft);font-size:.85rem}
 .nt{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}.nt .tx{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -141,6 +142,7 @@ td{min-width:132px}.one td{min-width:0}
 <section class="card" id="peopleCard" aria-label="Kişiler">
  <button id="pToggle" aria-expanded="false" class="tgl"><span>Kişiler <span class="soft" id="pCount"></span></span><span id="pArrow">▾</span></button>
  <div id="pPanel" hidden style="display:flex;flex-direction:column;gap:8px">
+  <div id="gBar" class="gbar"></div>
   <input id="pSearch" readonly name="hw-kisi-ara" autocorrect="off" spellcheck="false" placeholder="İsim ara" aria-label="İsim ara" autocomplete="off">
   <p class="soft">İsme dokunarak kartını (yerleri, telefon, WhatsApp) açın. İsim düzeltme ve silme bütün gruplara ve günlere işler; “Son değişikliği geri al” ile geri alınabilir.</p>
   <div class="row"><button id="pNoTel" aria-pressed="false">📵 Telefonu olmayanlar</button></div>
@@ -1496,7 +1498,7 @@ function pick(n,cell){pickName=n;cardBackHide();
   sv.onclick=async()=>{const v=inp.value.trim().replace(/\s+/g," ").slice(0,60);if(!v||v==base)return nmShow();
    if(!warned&&allNames().some(x=>bn(x)!=base&&trLow(bn(x))==trLow(v))){warned=true;msg.textContent=`“${v}” listede zaten var. Yine de bu isimle kaydetmek için Kaydet'e tekrar dokunun.`;return}
    sv.disabled=no.disabled=true;const nl=mapCells(x=>bn(x)==base?v+x.slice(base.length):x,-1);
-   if(await direct(nl,`İsim düzeltildi: ${base} → ${v}`)){const t=TEL[telKey(base)];if(t&&!TEL[telKey(v)]){await telSave(v,t);await telSave(base,"")}pickName=v;setTimeout(()=>pick(v),250)}else{sv.disabled=no.disabled=false;msg.textContent="Kaydedilemedi. Yeniden deneyin."}};
+   if(await direct(nl,`İsim düzeltildi: ${base} → ${v}`)){const t=TEL[telKey(base)];if(t&&!TEL[telKey(v)]){await telSave(v,t);await telSave(base,"")}await gRename(base,v);pickName=v;setTimeout(()=>pick(v),250)}else{sv.disabled=no.disabled=false;msg.textContent="Kaydedilemedi. Yeniden deneyin."}};
   inp.onkeydown=e=>{if(e.key=="Enter")sv.click();if(e.key=="Escape")nmShow()};
   const r=document.createElement("div");r.className="row";r.append(sv,no);nb.classList.add("ed");nb.replaceChildren(inp,r,msg);setTimeout(()=>{inp.focus();try{inp.select()}catch(e){}},30)};
  nmShow();
@@ -1510,7 +1512,7 @@ function pick(n,cell){pickName=n;cardBackHide();
   const w=document.createElement("div");w.className="plw";w.append(go,act);return w});
  const extra=places(n).length?[tkBox(n)]:[];
  box.classList.add("sheet");
- box.replaceChildren(head,nb,...parts,telBlock(n),...extra);box.hidden=false;$("sug").replaceChildren();if(!cell)$("cmd").value=""}
+ box.replaceChildren(head,nb,...parts,gCardRow(n),telBlock(n),...extra);box.hidden=false;$("sug").replaceChildren();if(!cell)$("cmd").value=""}
 /* Kişi kartında bir kayda dokununca: kaydı sil / 14 bölüm arasında yerini değiştir */
 function placeActs(n,p,act){
  const mk=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
@@ -1776,7 +1778,7 @@ $("copy").onclick=async()=>{
 
 
 /* Yedekler */
-const veri=()=>({uygulama:"Okuma Listesi",surum:1,yedekTarihi:new Date().toISOString(),...B,komutlar:myc.map(k=>({soz:k.soz,islem:k.islem})),telefonlar:TEL,notlar:notes.map(n=>({metin:n.metin,t:n.t})),kurallar:rules.map(r=>r.metin),silinenler:trash.map(({id,...x})=>x),ayarlar:{mesaj:sablon}});
+const veri=()=>({uygulama:"Okuma Listesi",surum:1,yedekTarihi:new Date().toISOString(),...B,komutlar:myc.map(k=>({soz:k.soz,islem:k.islem})),telefonlar:TEL,notlar:notes.map(n=>({metin:n.metin,t:n.t})),kurallar:rules.map(r=>r.metin),kisiGruplari:gExport(),silinenler:trash.map(({id,...x})=>x),ayarlar:{mesaj:sablon}});
 /* Google Drive yedeği (elle) */
 async function driveCollect(){return veri()}
 function driveSummary(v){const L=v.liste||v;return`${(L.satirlar||[]).length} bölüm, ${(L.gruplar||[]).length} grup, ${(v.kurallar||[]).length} kural, ${(v.komutlar||[]).length} kısayol, ${(v.notlar||[]).length} not, ${Object.keys(v.telefonlar||{}).length} telefon.`}
@@ -1785,6 +1787,7 @@ async function driveRestore(v,etiket){
  await restore(p,etiket,Array.isArray(obj.komutlar)?obj.komutlar.filter(k=>k&&typeof k.soz=="string"&&typeof k.islem=="string"):[]);
  await addNotes((obj.notlar||[]).filter(n=>n&&typeof n.metin=="string"));
  let c=0;if(obj.telefonlar&&typeof obj.telefonlar=="object"){const nt={...TEL};for(const[k,x]of Object.entries(obj.telefonlar)){const cv=telClean(x);if(k&&cv&&!nt[k]){nt[k]=cv;c++}}if(c){if(tdoc){try{await tdoc.set({liste:nt})}catch(e){}}TEL=nt;telStore()}}
+ await gImport(obj.kisiGruplari);
  let kr=0;for(const m of obj.kurallar||[]){const t=typeof m=="string"?m:m&&m.metin;if(typeof t=="string"&&t.trim()&&!rules.some(r=>r.metin.trim()==t.trim())){await ruleSave(null,t);kr++}}
  return($("bkNote").textContent||"Geri yüklendi.")+(c?` ${c} telefon numarası da eklendi.`:"")+(kr?` ${kr} kural da eklendi.`:"")}
 function twoTap(label,fn,cls){const b=document.createElement("button");b.textContent=label;if(cls)b.className=cls;let armed=false,t;
@@ -1852,15 +1855,69 @@ $("zipFile").onchange=async()=>{
    if(k)obj=JSON.parse(new TextDecoder().decode(z[k]));
    else{const h=Object.keys(z).find(n=>/\.html?$/i.test(n));if(h){const m=new TextDecoder().decode(z[h]).match(/<script id="seed" type="application\/json">([\s\S]*?)<\/script>/);if(m)obj=JSON.parse(m[1])}}}
   const p=clean(obj);if(!p)throw new Error("liste yok");
-  pend={p,ad:f.name,tel:obj&&obj.telefonlar&&typeof obj.telefonlar=="object"?obj.telefonlar:null,kom:Array.isArray(obj?.komutlar)?obj.komutlar.filter(k=>k&&typeof k.soz=="string"&&typeof k.islem=="string"):[],not:Array.isArray(obj?.notlar)?obj.notlar.filter(n=>n&&typeof n.metin=="string"):[]};const box=$("pending");box.hidden=false;
+  pend={p,ad:f.name,tel:obj&&obj.telefonlar&&typeof obj.telefonlar=="object"?obj.telefonlar:null,kom:Array.isArray(obj?.komutlar)?obj.komutlar.filter(k=>k&&typeof k.soz=="string"&&typeof k.islem=="string"):[],not:Array.isArray(obj?.notlar)?obj.notlar.filter(n=>n&&typeof n.metin=="string"):[],grp:Array.isArray(obj?.kisiGruplari)?obj.kisiGruplari:[]};const box=$("pending");box.hidden=false;
   const s=document.createElement("p");s.textContent=`“${f.name}”: ${p.satirlar.length} bölüm, ${p.gruplar.length} grup, başlangıç ${p.baslangic}. Şimdiki liste bununla değiştirilsin mi?`;
   const r=document.createElement("div");r.className="row";const y=document.createElement("button");y.className="main";y.textContent="Evet, yükle";
-  y.onclick=async()=>{box.hidden=true;const pk=pend;pend=null;await restore(pk.p,pk.ad);await addKom(pk.kom);await addNotes(pk.not);if(pk.tel){const nt={...TEL};let c=0;for(const[k,v]of Object.entries(pk.tel)){const cv=telClean(v);if(k&&cv&&!nt[k]){nt[k]=cv;c++}}if(c){if(tdoc){try{await tdoc.set({liste:nt})}catch(e){}}TEL=nt;telStore();$("bkNote").textContent+=` ${c} telefon numarası da eklendi.`}}};const n=document.createElement("button");n.textContent="Vazgeç";n.onclick=()=>{box.hidden=true;pend=null};
+  y.onclick=async()=>{box.hidden=true;const pk=pend;pend=null;await restore(pk.p,pk.ad);await addKom(pk.kom);await addNotes(pk.not);await gImport(pk.grp);if(pk.tel){const nt={...TEL};let c=0;for(const[k,v]of Object.entries(pk.tel)){const cv=telClean(v);if(k&&cv&&!nt[k]){nt[k]=cv;c++}}if(c){if(tdoc){try{await tdoc.set({liste:nt})}catch(e){}}TEL=nt;telStore();$("bkNote").textContent+=` ${c} telefon numarası da eklendi.`}}};const n=document.createElement("button");n.textContent="Vazgeç";n.onclick=()=>{box.hidden=true;pend=null};
   r.append(y,n);box.replaceChildren(s,r)}
  catch(e){$("bkNote").textContent="Dosyada okunabilir bir Cevşen Hatimi listesi bulunamadı."}};
 
 
 /* ===== Eklenenler: onay, kişiler paneli, notlar, CSV ===== */
+/* ---- Kişi grupları (ör. “Ladik”; okuma gruplarından ayrıdır): Kişiler bölümünde gruba göre süzme, üye seçme, listeyi kopyalama; kişi kartında grup etiketleri ---- */
+let GR=[],gcol=null,gSel=null,gEdit=false,gNew=false,gRen=false;
+const gE=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
+const gB=(txt,fn,cls)=>{const b=gE("button",txt,cls);b.type="button";b.onclick=fn;return b};
+const gOf=n=>GR.filter(g=>g.uyeler.includes(n));
+const gCur=()=>GR.find(g=>g.id==gSel)||null;
+const gLive=g=>{const ev=new Set(B?allNames().map(bn):[]);return g.uyeler.filter(n=>ev.has(n))};
+async function gSave(g,ch){if(!gcol){warn("Kişi grupları kaydedilemiyor; sayfayı yeniden açın.");return false}const d={ad:String(ch.ad??g.ad).trim().replace(/\s+/g," ").slice(0,40),uyeler:[...new Set(ch.uyeler??g.uyeler)],t:g.t||new Date().toISOString()};
+ try{await gcol.doc(g.id).set(d);Object.assign(g,d);return true}catch(e){warn("Grup kaydedilemedi. Yeniden deneyin.");return false}}
+async function gToggle(g,n){const has=g.uyeler.includes(n);return gSave(g,{uyeler:has?g.uyeler.filter(x=>x!=n):[...g.uyeler,n]})}
+async function gRename(o,n){for(const g of gOf(o))await gSave(g,{uyeler:g.uyeler.map(x=>x==o?n:x)})}
+async function gDrop(o){for(const g of gOf(o))await gSave(g,{uyeler:g.uyeler.filter(x=>x!=o)})}
+/* Yedekten gelen grupları ekler: aynı adlı grup varsa üyeler birleştirilir */
+async function gImport(list){let c=0;if(!gcol||!Array.isArray(list))return 0;
+ for(const x of list){const ad=String(x&&x.ad||"").trim().slice(0,40),u=(Array.isArray(x&&x.uyeler)?x.uyeler:[]).map(v=>String(v??"").trim()).filter(Boolean);if(!ad)continue;
+  const g=GR.find(y=>trLow(y.ad)==trLow(ad));
+  if(g){const add=u.filter(v=>!g.uyeler.includes(v));if(add.length){await gSave(g,{uyeler:[...g.uyeler,...add]});c++}}
+  else{const ng={id:String(Date.now())+Math.random().toString(36).slice(2,6),ad,uyeler:[],t:new Date().toISOString()};await gSave(ng,{uyeler:u});GR.push(ng);c++}}
+ return c}
+const gExport=()=>GR.map(g=>({ad:g.ad,uyeler:g.uyeler}));
+function gText(g){const m=gLive(g);return`${g.ad} grubu (${m.length} kişi)\n`+m.map((n,i)=>{const ps=places(n);return`${i+1}. ${n}`+(ps.length?" — "+ps.map(p=>`${p.grup} · Bugün: ${p.bugun}`).join("; "):"")}).join("\n")}
+function gBarView(){const box=$("gBar");if(!box)return;const g=gCur(),out=[];
+ const chips=gE("div",null,"row gchips");
+ const all=gB("Herkes",()=>{gSel=null;gEdit=gRen=false;peopleView()},gSel?"":"main");all.setAttribute("aria-pressed",!gSel);chips.append(all);
+ GR.forEach(x=>{const b=gB(`👥 ${x.ad} (${gLive(x).length})`,()=>{gSel=gSel==x.id?null:x.id;gEdit=gRen=false;peopleView()},gSel==x.id?"main":"");b.setAttribute("aria-pressed",gSel==x.id);chips.append(b)});
+ chips.append(gB("+ Kişi grubu",()=>{gNew=!gNew;peopleView();setTimeout(()=>{const i=$("gNewInp");if(i)i.focus()},30)}));
+ out.push(chips);
+ if(gNew){const inp=gE("input");inp.id="gNewInp";inp.maxLength=40;inp.placeholder="Grup adı (ör. Ladik)";inp.setAttribute("aria-label","Kişi grubunun adı");
+  const ok=gB("Oluştur",async()=>{const ad=inp.value.trim().replace(/\s+/g," ");if(!ad)return inp.focus();if(GR.some(y=>trLow(y.ad)==trLow(ad)))return warn(`“${ad}” adında bir grup zaten var.`);
+   const ng={id:String(Date.now()),ad,uyeler:[],t:new Date().toISOString()};ok.disabled=true;if(await gSave(ng,{})){if(!GR.some(y=>y.id==ng.id))GR.push(ng);gSel=ng.id;gEdit=true;gNew=false;pq="";$("pSearch").value="";warn("");peopleView()}else ok.disabled=false},"main");
+  inp.onkeydown=e=>{if(e.key=="Enter")ok.click();if(e.key=="Escape"){gNew=false;peopleView()}};
+  const r=gE("div",null,"row");r.append(inp,ok,gB("Vazgeç",()=>{gNew=false;peopleView()}));out.push(r)}
+ if(g){const m=gLive(g);out.push(gE("small",`${g.ad}: ${m.length} kişi`,"soft"));
+  const a=gE("div",null,"row");
+  if(gEdit)a.append(gB("✓ Bitti",()=>{gEdit=false;pq="";$("pSearch").value="";peopleView()},"main"),gE("small","Gruba eklemek ya da çıkarmak için isimlerin yanındaki düğmeye dokunun; yukarıdan arayabilirsiniz.","soft"));
+  else if(gRen){const inp=gE("input");inp.id="gRenInp";inp.value=g.ad;inp.maxLength=40;inp.setAttribute("aria-label","Grubun yeni adı");
+   const ok=gB("Kaydet",async()=>{const ad=inp.value.trim().replace(/\s+/g," ");if(!ad)return;if(GR.some(y=>y.id!=g.id&&trLow(y.ad)==trLow(ad)))return warn(`“${ad}” adında bir grup zaten var.`);if(await gSave(g,{ad})){gRen=false;peopleView()}},"main");
+   inp.onkeydown=e=>{if(e.key=="Enter")ok.click();if(e.key=="Escape"){gRen=false;peopleView()}};a.append(inp,ok,gB("Vazgeç",()=>{gRen=false;peopleView()}))}
+  else{const cp=gB("📋 Listeyi kopyala",async()=>{const t=gText(g);try{await navigator.clipboard.writeText(t);cp.textContent="✓ Kopyalandı"}catch(e){const ta=gE("textarea");ta.rows=6;ta.value=t;ta.readOnly=true;ta.setAttribute("aria-label","Grup listesi");a.after(ta);ta.select();cp.textContent="Metni seçip kopyalayın"}setTimeout(()=>{cp.textContent="📋 Listeyi kopyala"},2000)});
+   a.append(gB("👥 Üyeleri seç",()=>{gEdit=true;peopleView()}),cp,gB("✎ Adını değiştir",()=>{gRen=true;peopleView();setTimeout(()=>{const i=$("gRenInp");if(i){i.focus();try{i.select()}catch(e){}}},30)}),
+    twoTap("Grubu sil",async()=>{if(!gcol)return;try{await gcol.doc(g.id).delete();GR=GR.filter(y=>y.id!=g.id);gSel=null;peopleView()}catch(e){warn("Grup silinemedi. Yeniden deneyin.")}},"danger"))}
+  out.push(a);if(!gEdit&&!gRen)out.push(gE("small","Grubu silmek kişileri listeden çıkarmaz.","soft"))}
+ box.replaceChildren(...out)}
+const gFilter=ev=>{const g=gCur();if(!g||gEdit)return ev;const s=new Set(g.uyeler);return ev.filter(n=>s.has(n))};
+function gPickRow(n){const g=gCur(),row=gE("div",null,"pr"),h=gE("div",null,"row between"),inG=g.uyeler.includes(n);
+ const b=gB(inG?"✓ Grupta (çıkar)":"+ Gruba ekle",async()=>{b.disabled=true;await gToggle(g,n);peopleView()},inG?"main":"");b.setAttribute("aria-pressed",inG);
+ h.append(gE("b",n),b);row.append(h);return row}
+/* Kişi kartında: bu kişinin kişi grupları; dokununca gruba eklenir/çıkarılır */
+function gCardRow(n){n=bn(n);const w=gE("div",null,"row cgr");if(!GR.length)return w;
+ w.append(gE("small","👥 Kişi grubu:","soft"));
+ GR.forEach(g=>{const inG=g.uyeler.includes(n),b=gB((inG?"✓ ":"+ ")+g.ad,async()=>{b.disabled=true;await gToggle(g,n);gCardRefresh()},inG?"main":"");b.setAttribute("aria-pressed",inG);b.setAttribute("aria-label",`${g.ad} kişi grubu: ${inG?"çıkar":"ekle"}`);w.append(b)});
+ return w}
+function gCardRefresh(){const c=$("pick");if(c.hidden||!pickName)return;const o=c.querySelector(".cgr");if(o)o.replaceWith(gCardRow(pickName))}
+
 let onay=true,adoc=null,ncol=null,notes=[],noteEdit=null,pq="",pEdit=null;
 $("onay").onchange=async()=>{onay=$("onay").checked;if(adoc){try{await adoc.set({onay})}catch(e){warn("Ayar kaydedilemedi.")}}else{try{localStorage.setItem("okuma-onay",onay?"1":"0")}catch(e){}}say(onay?"Bundan sonra talimatla yapılan değişiklikler önce gösterilecek, “Uygula”ya basınca yazılacak.":"Talimatla yapılan değişiklikler artık doğrudan uygulanacak.")};
 function confirmBox(m,pc){
@@ -1883,16 +1940,16 @@ function peopleView(){
  if($("pPanel").hidden)return;
  const noTelN=all.filter(n=>!TEL[telKey(n)]).length,nb0=$("pNoTel");
  nb0.textContent=pNoTel?`👥 Herkesi göster (${all.length})`:`📵 Telefonu olmayanlar (${noTelN})`;nb0.setAttribute("aria-pressed",pNoTel);nb0.className=pNoTel?"main":"";
- const base=pNoTel?all.filter(n=>!TEL[telKey(n)]):all,q=trLow(pq),list=q?base.filter(n=>trLow(n).startsWith(q)||trLow(n).split(/\s+/).some(w=>w.startsWith(q))):base;
- $("pCnt").textContent=pNoTel?`Telefonu olmayan: ${q?list.length+" / ":""}${base.length} kişi`:"";
+ gBarView();const gb=gFilter(all),base=pNoTel?gb.filter(n=>!TEL[telKey(n)]):gb,q=trLow(pq),list=q?base.filter(n=>trLow(n).startsWith(q)||trLow(n).split(/\s+/).some(w=>w.startsWith(q))):base;
+ $("pCnt").textContent=(gCur()&&!gEdit?`${gCur().ad} grubu · ${q?list.length+" / ":""}${gb.length} kişi`+(pNoTel?" · ":""):"")+(pNoTel?`Telefonu olmayan: ${q?list.length+" / ":""}${base.length} kişi`:"");
  const box=$("pList");
- if(!list.length){const p=Object.assign(document.createElement("p"),{className:"soft",textContent:base.length?"Bu harflerle başlayan isim yok.":pNoTel&&all.length?"Herkesin telefonu kayıtlı. 👍":"Henüz isim yok."});if(q||pNoTel){const cb=document.createElement("button");cb.type="button";cb.className="main";cb.textContent="✕ Aramayı temizle, herkesi göster";cb.onclick=()=>{pq="";pNoTel=false;$("pSearch").value="";peopleView()};box.replaceChildren(p,cb)}else box.replaceChildren(p);return}
- box.replaceChildren(...list.map(n=>{const row=document.createElement("div");row.className="pr";
+ if(!list.length){const p=Object.assign(document.createElement("p"),{className:"soft",textContent:base.length?"Bu harflerle başlayan isim yok.":gCur()&&!gEdit&&!gb.length?"Bu grupta henüz kimse yok. “👥 Üyeleri seç”e dokunun.":pNoTel&&all.length?"Herkesin telefonu kayıtlı. 👍":"Henüz isim yok."});if(q||pNoTel){const cb=document.createElement("button");cb.type="button";cb.className="main";cb.textContent="✕ Aramayı temizle, herkesi göster";cb.onclick=()=>{pq="";pNoTel=false;$("pSearch").value="";peopleView()};box.replaceChildren(p,cb)}else box.replaceChildren(p);return}
+ box.replaceChildren(...list.map(n=>{if(gEdit&&gCur())return gPickRow(n);const row=document.createElement("div");row.className="pr";
   if(pEdit==n){const inp=document.createElement("input");inp.value=n;inp.maxLength=60;inp.setAttribute("aria-label","Yeni isim");
    const r=document.createElement("div");r.className="row";const sv=document.createElement("button");sv.className="main";sv.textContent="Kaydet";
    sv.onclick=async()=>{const v=inp.value.trim().replace(/\s+/g," ").slice(0,60);if(!v||v==n){pEdit=null;return peopleView()}
     const nb=mapCells(x=>bn(x)==n?v+x.slice(n.length):x,-1);
-    if(await direct(nb,`İsim düzeltildi: ${n} → ${v}`)){if(TEL[telKey(n)]&&!TEL[telKey(v)]){const t=TEL[telKey(n)];await telSave(v,t);await telSave(n,"")}$("pNote").textContent=`${n} → ${v} düzeltildi.`}pEdit=null;peopleView()};
+    if(await direct(nb,`İsim düzeltildi: ${n} → ${v}`)){if(TEL[telKey(n)]&&!TEL[telKey(v)]){const t=TEL[telKey(n)];await telSave(v,t);await telSave(n,"")}await gRename(n,v);$("pNote").textContent=`${n} → ${v} düzeltildi.`}pEdit=null;peopleView()};
    const no=document.createElement("button");no.textContent="Vazgeç";no.onclick=()=>{pEdit=null;peopleView()};
    inp.onkeydown=e=>{if(e.key=="Enter")sv.click()};r.append(sv,no);row.append(inp,r);setTimeout(()=>inp.focus(),30)}
   else{const go=document.createElement("button");go.className="go";const b=document.createElement("b");b.textContent=n;go.append(b);
@@ -1901,7 +1958,7 @@ function peopleView(){
    go.onclick=()=>{pick(n);$("ask").scrollIntoView({behavior:"smooth",block:"start"})};
    const r=document.createElement("div");r.className="row";const ed=document.createElement("button");ed.textContent="İsmi düzelt";ed.onclick=()=>{pEdit=n;peopleView()};
    if(!TEL[telKey(n)]){const tb=document.createElement("button");tb.textContent="+ Telefon ekle";tb.onclick=()=>{telEditOnce=n;pick(n);$("ask").scrollIntoView({behavior:"smooth",block:"start"})};r.append(tb)}
-   r.append(ed,twoTap("Sil",async()=>{const nb=mapCells(x=>bn(x)==n?"":x,-1);if(await direct(nb,`${n} listeden çıkarıldı`))$("pNote").textContent=`${n} listeden çıkarıldı. “Son değişikliği geri al” ile geri alabilirsiniz.`;peopleView()},"danger"));
+   r.append(ed,twoTap("Sil",async()=>{const nb=mapCells(x=>bn(x)==n?"":x,-1);if(await direct(nb,`${n} listeden çıkarıldı`)){await gDrop(n);$("pNote").textContent=`${n} listeden çıkarıldı. “Son değişikliği geri al” ile geri alabilirsiniz.`}peopleView()},"danger"));
    row.append(go,r)}
   return row}))}
 $("hToggle").onclick=()=>{const o=$("hPanel").hidden;$("hPanel").hidden=!o;$("hToggle").setAttribute("aria-expanded",o);$("hArrow").textContent=o?"▴":"▾"};
@@ -2061,6 +2118,7 @@ render();
  tdoc.onSnapshot(s=>{const d=s.exists?s.data():null;TEL=d&&d.liste&&typeof d.liste=="object"?Object.fromEntries(Object.entries(d.liste).map(([k,v])=>[String(k),telClean(v)]).filter(([k,v])=>k&&v)):{};try{TEL=hesapFill(TEL)}catch(e){}if(pickName&&!$("pick").hidden&&!$("pick").querySelector("input,.hwmsg.dirty,.hwtpl"))pick(pickName);telgUygula()},()=>{});
  db.doc("ayarlar/mesaj").onSnapshot(s=>{const d=s.exists?s.data():null;sablon=d&&typeof d.sablon=="string"&&d.sablon.trim()?d.sablon:SABLON0;if(document.activeElement!==$("mTpl"))$("mTpl").value=sablon},()=>{});
  ncol=db.collection("notlar");
+ gcol=db.collection("kisiGruplari");gcol.onSnapshot(s=>{GR=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,ad:String(x.ad||"").trim().slice(0,40),uyeler:[...new Set((Array.isArray(x.uyeler)?x.uyeler:[]).map(v=>String(v??"").trim()).filter(Boolean))],t:String(x.t||"")}}).filter(g=>g.ad).sort((a,b)=>a.ad.localeCompare(b.ad,"tr"));if(gSel&&!GR.some(g=>g.id==gSel)){gSel=null;gEdit=false}peopleView();gCardRefresh()},()=>{});
  ncol.onSnapshot(s=>{notes=s.docs.map(d=>({id:d.id,...d.data()})).filter(n=>typeof n.metin=="string").sort((a,b)=>String(b.u||b.t).localeCompare(String(a.u||a.t)));notesView()},()=>{});
  const ddoc=db.doc("ayarlar/dugmeler");ddoc.onSnapshot(s=>{const d=s.exists?s.data():null;HW.btns.load(d&&d.veri)},()=>{});HW.btns.setSave(o=>ddoc.set({veri:o}));
  adoc=db.doc("ayarlar/genel");
