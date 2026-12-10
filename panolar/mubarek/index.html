@@ -155,10 +155,6 @@
   .oneri button { display:block; width:100%; text-align:left; border:0; border-top:1px solid var(--line); background:var(--card); color:var(--ink); font:inherit; font-size:1.08rem; font-weight:700; padding:13px 16px; cursor:pointer; }
   .oneri button:first-child { border-top:0; }
   .oneri button:active { background:var(--nane); }
-  .kkart { display:flex; align-items:center; gap:8px; margin:6px 0 0; min-height:46px; padding:10px 14px; border:2px solid var(--line); border-radius:16px; color:var(--ink); background:var(--card); font-weight:700; text-decoration:none; box-sizing:border-box; }
-  .kkart[hidden] { display:none; }
-  .kkart span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .kkart small { font-weight:600; opacity:.7; }
 
   /* ===== TEK SAYFA DÜZENİ (hatim sayfası): 30 cüz tek ekranda, 3 sütun ===== */
   body.tek header.ust { display:none; }
@@ -351,28 +347,10 @@ function pencere(html, kur) {
   if (kur) kur(a.firstChild, kapat);
   return kapat;
 }
-function oneriKur(inp, kaynak, kartli) {
+function oneriKur(inp, kaynak) {
   var kutu = document.createElement("div"); kutu.className = "oneri"; kutu.hidden = true; kutu.setAttribute("role", "listbox");
   inp.after(kutu);
   var kucuk = function (x) { return String(x || "").toLocaleLowerCase("tr").trim(); };
-  /* İsim kutusu: yazılan isim bir panoda kayıtlıysa altında o kişinin kimlik kartı bağlantısı çıkar (kartın olduğu pano yeni sekmede açılır) */
-  var kart = null, PANOLAR = [["kuran", "Kur'an Hatimi"], ["ucaylar", "Üç Aylar"], ["cevsen", "Cevşen"]];
-  var kartGuncelle = function () {
-    if (!kart) return;
-    var v = inp.value.trim(), k = kucuk(v), bul = null;
-    if (k) PANOLAR.some(function (p) { var l = LS.json("hp_isimler_" + p[0], []); if (!Array.isArray(l)) l = [];
-      if (l.some(function (n) { return kucuk(n) === k; })) { bul = p; return true; } return false; });
-    if (!bul) { kart.hidden = true; return; }
-    kart.href = "../" + bul[0] + "/#kart=" + encodeURIComponent(v);
-    kart.innerHTML = "<span>👤 " + esc(v) + "</span><small>Kimlik kartı · " + esc(bul[1]) + " ›</small>";
-    kart.setAttribute("aria-label", v + ": kimlik kartını aç (" + bul[1] + " panosu)");
-    kart.hidden = false;
-  };
-  if (kartli) {
-    kart = document.createElement("a"); kart.className = "kkart"; kart.hidden = true; kart.target = "_blank"; kart.rel = "noopener";
-    kutu.after(kart);
-    inp.addEventListener("input", kartGuncelle); setTimeout(kartGuncelle, 0);
-  }
   var gizle = function () { kutu.hidden = true; };
   var goster = function () {
     var q = kucuk(inp.value); if (!q) return gizle();
@@ -382,7 +360,7 @@ function oneriKur(inp, kaynak, kartli) {
     kutu.hidden = false;
   };
   kutu.addEventListener("pointerdown", function (ev) { ev.preventDefault(); });
-  kutu.addEventListener("click", function (ev) { var b = ev.target.closest("button"); if (!b) return; inp.value = b.textContent; gizle(); kartGuncelle(); inp.focus(); });
+  kutu.addEventListener("click", function (ev) { var b = ev.target.closest("button"); if (!b) return; inp.value = b.textContent; gizle(); inp.focus(); });
   inp.addEventListener("input", goster);
   inp.addEventListener("blur", function () { setTimeout(gizle, 180); });
   inp.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === "Escape") gizle(); });
@@ -701,7 +679,7 @@ function yonetim() {
       '<label for="kad">' + (v ? "Başkasına ver" : "Kime verilsin?") + '</label><input id="kad" autocomplete="off" maxlength="40" placeholder="İsim yazın">' +
       '<div class="dugmeler"><button class="d ' + (v ? "cizgi" : "koyu") + '" id="ver">Cüzü ver</button>' + (v ? '<button class="d tehlike" id="bosalt">Cüzü boşalt</button>' : "") + "</div>",
       function (k, kapat) {
-        oneriKur($("#kad", k), function () { return ISIMLER; }, true);
+        oneriKur($("#kad", k), function () { return ISIMLER; });
         var ver = function () {
           var ad = $("#kad", k).value.trim(); if (!ad) { $("#kad", k).focus(); return bildir("İsim yazın"); }
           kapat();
