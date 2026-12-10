@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<script src="../claude-free.js?v=20261210j" data-pano="ucaylar"></script>
+<script src="../claude-free.js?v=20261210k" data-pano="ucaylar"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>ÜÇ AYLAR HATİM PANOSU</title>
@@ -1456,8 +1456,10 @@ async function revertEntry(h){
  if(busy||h.geri)return;busy=true;render();
  try{
   const ids=[];for(const r of h.ekle){const m=recs.find(x=>key(x)==key(r)&&!ids.includes(x.id));if(m)ids.push(m.id)}
-  await apply(h.sil,ids,{kaynak:"geri",baslik:"Geri alındı: "+h.baslik});
-  const u=hcol.doc(h.id).update({geri:true}).catch(()=>{});await Promise.race([u,new Promise(r=>setTimeout(r,8000))]);warn("")}
+  /* "geri alındı" işareti kayıtlarla aynı paket içinde gönderilir */
+  const u=hcol.doc(h.id).update({geri:true}).catch(()=>{});
+  const n=await apply(h.sil,ids,{kaynak:"geri",baslik:"Geri alındı: "+h.baslik});
+  await Promise.race([u,new Promise(r=>setTimeout(r,8000))]);if(!n.bekliyor)warn("")}
  catch(e){warn("İşlem geri alınamadı. Yeniden deneyin.")}
  busy=false;render()}
 function histView(){
@@ -1935,6 +1937,7 @@ const HELP=`Limitinizden düşmeyen komutlar:
 • Yasin (yalnızca sure adı) — cüzü, sayfası, ayet sayısı, secde ayeti, boş mu, kimlere verildiği
 • 5. cüzü Ahmet Yılmaz'a ver (1, 2 ve 3. cüzü … da olur)
 • Ahmet Yılmaz'a 4 sayfa ver — 4 sayfalık boş yerleri listeler, dokununca verir
+• Ahmet Yılmaz'a 29. cüzden 2 sayfa ver — yalnız o cüzdeki boş yerleri listeler (“son 2 sayfa” denirse sondan)
 • Ahmet Yılmaz'a sayfa 81-84 ver — o mushaf sayfalarını verir
 • Ahmet Yılmaz'a cüz ver — boş cüzleri listeler, seçip Uygula'ya basınca verir
 • Ahmet'e Yasin, Mülk ve Nebe sureleri — hangisi boş, hangisi dolu gösterir; dolu olana benzer uzunlukta boş sure önerir ve kişiye gönderilecek hazır mesajı yazar
@@ -1985,8 +1988,13 @@ async function localCmd(t,quiet){
   if(a&&b){const n=recsOf(a).length,go=async()=>{await renamePerson(a,b,false);say(`İsim değişti: ${a} → ${b} (${n} kayıt)`)};
    if(onay){const m=say(`İsim değişecek: ${a} → ${b} (${n} kayıt). Uygulansın mı?`);confirmIn(m,go)}else await go();return true}}
  /* Sayfa ver: "Ahmet'e 4 sayfa ver" = 4 sayfalık MİKTAR (boş yer önerir); "sayfa 81-84 ver" / "81-84. sayfaları ver" = mushaf sayfası */
- if(/sayfa/.test(lt)&&/(?<=^|\s)(ver\S*|ayır\S*|ayir\S*|bul\S*)(?=\s|$)/.test(lt)&&!/(cüz|cuz|cüs)/.test(lt)){
-  const rng=lt.match(/sayfa(?:lar[ıi]?|y[ıi])?\s+(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?(?![\d.])|(\d{1,3})(?:\s*\.?\s*[-–]\s*(\d{1,3}))?\s*\.\s*sayfa\S*/);
+ /* "Ali'ye 29. cüzden 2 sayfa ver" / "29. cüzün son 3 sayfasını Ali'ye ver": cüz içinden N sayfalık boş yer */
+ const czm=lt.match(/(?<![\d.])(\d{1,2})\s*\.?\s*(?:cüz|cuz|cüs)\S*/),czN=czm&&/(?<![\d.])\d{1,3}\s*sayfa/.test(lt.replace(czm[0]," "))?+czm[1]:null;
+ if(czN!=null&&(czN<1||czN>30)){say("Cüz numarası 1 ile 30 arasında olmalı.");return true}
+ const lt0=lt,ltS=czN?lt.replace(czm[0]," ").replace(/(?<=^|\s)(son|sondan|baş\S*|ilk)(?=\s|$)/g," "):lt,sonA=czN&&/(?<=^|\s)(son|sondan)(?=\s|$)/.test(lt0);
+ if(/sayfa/.test(ltS)&&/(?<=^|\s)(ver\S*|ayır\S*|ayir\S*|bul\S*)(?=\s|$)/.test(ltS)&&!/(cüz|cuz|cüs)/.test(ltS)){
+  const lt=ltS;
+  const rng=czN?null:lt.match(/sayfa(?:lar[ıi]?|y[ıi])?\s+(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?(?![\d.])|(\d{1,3})(?:\s*\.?\s*[-–]\s*(\d{1,3}))?\s*\.\s*sayfa\S*/);
   const amt=rng?null:lt.match(/(?<![\d.])(\d{1,3})\s*sayfa\S*/);
   if(rng||amt){
    const rest=lt.replace((rng||amt)[0]," ").replace(/(?<=^|\s)(bir|bi|boş|bos|yer|yeri|ver\S*|ayır\S*|ayir\S*|bul\S*|misin|mısın|lütfen|için|hatimden|mushaf\S*)(?=\s|$)/g," ").replace(/\s+/g," ").trim();
@@ -2002,10 +2010,11 @@ async function localCmd(t,quiet){
     const head=busyP.length?`Dikkat: mushaf s. ${busyP.join(", ")} kısmen ya da tamamen verilmiş (${who.join(", ")}). Yine de verilsin mi?\n${name} kişisine verilecek:`:`${name} kişisine verilecek:${hadTxt}`;
     await doEdit(rs,[],`Mushaf s. ${f}${e>f?"–"+e:""} verildi — ${name}`,head,busyP.length>0);return true}
    const N=+amt[1];if(N<1||N>604){say("Sayfa miktarı 1 ile 604 arasında olmalı.");return true}
-   const runs=[];J.forEach(j=>{let a=null;for(let p=Math.max(j.p1,1);p<=j.p2+1;p++){if(p<=j.p2&&pFree(p)){if(a==null)a=p}else if(a!=null){runs.push({j,a,b:p-1});a=null}}});
+   const runs=[];J.forEach(j=>{if(czN&&j.n!=czN)return;let a=null;for(let p=Math.max(j.p1,1);p<=j.p2+1;p++){if(p<=j.p2&&pFree(p)){if(a==null)a=p}else if(a!=null){runs.push({j,a,b:p-1});a=null}}});
    const pg=(a,b)=>a==b?`s. ${a}`:`s. ${a}–${b}`,mk=(r,a,b)=>({etiket:`${r.j.n}. cüz, mushaf ${pg(a,b)} (${b-a+1} sayfa)`,ekle:pageRecs(a,b,name),sil:[]});
-   let opts=runs.filter(r=>r.b-r.a+1>=N).slice(0,4).map(r=>mk(r,r.a,r.a+N-1)),msg;
-   if(opts.length)msg=`${name} için ${N} sayfalık boş yerler. Birine dokunun, verilsin:${hadTxt}`;
+   let msg,opts=runs.filter(r=>r.b-r.a+1>=N);if(sonA)opts.reverse();opts=opts.slice(0,4).map(r=>sonA?mk(r,r.b-N+1,r.b):mk(r,r.a,r.a+N-1));
+   if(czN&&!runs.length){say(`${czN}. cüzde tamamen boş sayfa kalmadı. Kısmen boş yerler için “boş yerler” yazın.`);return true}
+   if(opts.length)msg=`${name} için ${czN?czN+". cüzde ":""}${N} sayfalık boş yerler. Birine dokunun, verilsin:${hadTxt}`;
    else{opts=runs.slice().sort((x,y)=>(y.b-y.a)-(x.b-x.a)||x.a-y.a).slice(0,4).map(r=>mk(r,r.a,r.b));
     msg=opts.length?`${N} sayfalık bitişik boş yer kalmadı. En uzun boş yerler bunlar; birine dokunun, verilsin:${hadTxt}`:"Tamamen boş sayfa kalmadı. Kısmen boş yerler için “boş yerler” yazın."}
    const m=say(msg);if(opts.length)choices(m,opts,t);return true}}

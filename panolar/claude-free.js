@@ -58,7 +58,11 @@
     var tries = 0;
     function once() {
       tries++;
-      return fetch(apiUrl(), { method: "POST", body: JSON.stringify(body), redirect: "follow" })
+      // Yanıt 30 sn içinde gelmezse istek kesilir ve yeniden denenir (bağlantı takılırsa pano "Kaydediliyor…"da kalmasın)
+      var ac = typeof AbortController === "function" ? new AbortController() : null;
+      var to = ac ? setTimeout(function () { try { ac.abort(); } catch (x) {} }, 30000) : null;
+      return fetch(apiUrl(), { method: "POST", body: JSON.stringify(body), redirect: "follow", signal: ac ? ac.signal : undefined })
+        .then(function (r) { clearTimeout(to); return r; }, function (e) { clearTimeout(to); throw e; })
         .then(function (r) { if (!r.ok) throw { code: "unavailable", message: "HTTP " + r.status }; return r.text(); })
         .then(function (t) {
           var j; try { j = JSON.parse(t); } catch (e) { throw { code: "unavailable", message: "Sunucu yanıtı okunamadı" }; }
