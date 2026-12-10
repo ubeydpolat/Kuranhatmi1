@@ -1848,6 +1848,9 @@ function openCard(n){cardName=n;cardBackHide();const c=$("pcard");
  if(rs.length){const nj=btn("Panoda göster ›",()=>{closeCard();focus={q:n,exact:true};render();$("found").scrollIntoView({behavior:"smooth",block:"nearest"});cardBack(n,()=>openCard(n))},"nmj");nj.setAttribute("aria-label",n+": panoda göster");nm.append(nj)}
  if(!rs.length)list.append(el("p","Bu kişiye henüz yer verilmedi.","soft"));
  rs.forEach(r=>{const row=el("div",null,"rec");row.append(el("span",recLine(r)));row.append(btn("Cüzü aç",()=>{closeCard();sel=juzOf(r)[0];render();cardBack(n,()=>openCard(n))}));
+  /* 📖 Kur'an'ı kaydın başladığı sayfadan aç (Diyanet mushafı, ../kuran-oku/) */
+  {const kc=juzOf(r)[0],kp=r.tur=="cuz"?J[r.cuz-1].p1:r.tur=="sayfa"?JP[r.cuz-1]+r.bas-1:pageOf(gi(r.sure,r.bas??1));
+   const ok=btn("📖 Oku",()=>{location.href="../kuran-oku/?c="+kc+"&s="+Math.max(1,kp)+"&geri="+encodeURIComponent(location.href)});ok.setAttribute("aria-label",recLine(r)+": Kur'an'ı aç");row.append(ok)}
   /* Yalnız bu kayıttaki ismi değiştir (ör. “Ahmet 1”); kişinin öteki kayıtları aynı kalır */
   if(rs.length>1)row.append(btn("✎ Yalnız bu kayıt",()=>{const nx=row.nextElementSibling;if(nx&&nx.classList.contains("nmpv")){nx.remove();return}row.after(oneRecBox(n,r,rs))}));
   list.append(row)});
