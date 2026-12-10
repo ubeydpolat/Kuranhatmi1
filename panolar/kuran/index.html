@@ -2487,8 +2487,8 @@ const CT = (() => {
   const KURBAN = [15, 16, 17, 18, 19].map(g => D(2027, 5, g));
   function items(s) {
     const ram = []; for (let i = 0; i < RAMN; i++) ram.push({ t: RAM1 + i * G, c: cz(s + i) });
-    ram.push({ yok: 1, lbl: "09-11/Mar" });
-    const wk = []; let i = RAMN;
+    // Ramazan Bayramı kutusu haftalık bölümün başında: arkasından haftalar gelir (boş pembe satır kalmaz)
+    const wk = [{ yok: 1, lbl: "09-11/Mar" }]; let i = RAMN;
     for (let t = WK1; t <= WKN; t += 7 * G) {
       if (KURBAN.some(b => b >= t - 6 * G && b <= t)) { wk.push({ yok: 1, lbl: fmt(t) }); continue; }
       wk.push({ t, c: cz(s + i) }); i++;
