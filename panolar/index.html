@@ -39,6 +39,7 @@
   <a class="pano" href="ucaylar/"><span class="i">🌙</span><span>Üç Aylar Hatmi<small>Cüz ve sayfa dağıtımı</small></span></a>
   <a class="pano" href="cevsen/"><span class="i">📿</span><span>Cevşen Hatmi<small>6 grup × 14 bölüm, günlük</small></span></a>
   <a class="pano" href="mubarek/"><span class="i">🕌</span><span>Mübarek Gün Hatimleri<small>Kandil, Kadir Gecesi, Arefe… linkle cüz dağıtımı</small></span></a>
+  <a class="pano" id="okuLink" href="kuran-oku/"><span class="i">📗</span><span>Kur'an-ı Kerîm Oku<small id="okuBilgi">Diyanet mushafı, kaldığınız yerden</small></span></a>
   <a class="pano" href="hesaplar/"><span class="i">📱</span><span>Hesap Durumu<small>Parantezli isimler kimin hesabında, telefonu kimin</small></span></a>
   <details>
     <summary>Ayarlar</summary>
@@ -48,6 +49,14 @@
     <p id="durum" aria-live="polite"></p>
   </details>
 </main>
+<script>
+/* Kur'an okuma: son okunan cüz ve sayfadan açılır */
+(function(){try{var c=parseInt(localStorage.getItem("ko_cuz")||"",10),l=document.getElementById("okuLink");
+ var u="kuran-oku/?geri="+encodeURIComponent(location.href);
+ if(c>=1&&c<=30){var s=parseInt(localStorage.getItem("ko_son_"+c)||"",10);u="kuran-oku/?c="+c+"&geri="+encodeURIComponent(location.href);
+  document.getElementById("okuBilgi").textContent="Son okunan: "+c+". cüz"+(s?", sayfa "+s:"");}
+ l.href=u}catch(e){}})();
+</script>
 <script>
   const d = document.getElementById("durum");
   document.getElementById("dene").onclick = () => {
