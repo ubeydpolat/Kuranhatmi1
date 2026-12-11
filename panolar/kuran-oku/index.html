@@ -63,6 +63,15 @@
   .ek { opacity:.5; }
   .plist { display:grid; gap:8px; }
   .plist button { text-align:left; min-height:50px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font-weight:700; cursor:pointer; padding:8px 12px; }
+  .ay { cursor:pointer; border-radius:6px; }
+  .ay.isaret { background:rgba(201,162,74,.30); box-shadow:0 0 0 3px rgba(201,162,74,.30); }
+  .ay.isaret::before { content:"🔖"; font-family:system-ui,sans-serif; font-size:.6em; vertical-align:super; margin-left:2px; }
+  .ay.yan { animation:yan 2.2s ease-out; }
+  @keyframes yan { 0% { background:rgba(184,80,14,.35); } 100% { background:transparent; } }
+  .bilgi { display:flex; gap:8px; align-items:center; justify-content:space-between; background:var(--card); border:1.5px solid var(--altin); border-radius:14px; padding:8px 12px; margin-bottom:12px; font-size:.92rem; }
+  .bilgi button { border:0; background:none; color:var(--vurgu); font-weight:800; cursor:pointer; padding:6px; text-decoration:underline; }
+  .imenu .d { width:100%; margin-top:8px; }
+  .imenu .d.acik { background:var(--card); color:var(--ink); border:2px solid var(--line); }
   .alt-yazi { color:var(--soft); font-size:.9rem; margin:14px 0 6px; text-align:center; }
 </style>
 </head>
@@ -70,6 +79,7 @@
 <header><div class="ic">
   <button class="yuv" id="geri" aria-label="Geri">←</button>
   <div class="baslik"><b id="bas">Kur'an-ı Kerîm</b><button id="sayfaBil" type="button">Sayfa seç</button></div>
+  <button class="yuv" id="isaretBtn" aria-label="İşarete git">🔖</button>
   <button class="yuv" id="kucult" aria-label="Yazıyı küçült">A−</button>
   <button class="yuv" id="buyut" aria-label="Yazıyı büyüt">A+</button>
   <button class="yuv" id="tema" aria-label="Gece modu">🌙</button>
@@ -113,6 +123,63 @@
     return en || (sayfalar[0] && sayfalar[0].el);
   }
 
+  /* ===== Ayet işareti ve kaldığı yer (ayet bazında; bu cihazda saklanır) ===== */
+  var ISK = "", YERK = "";          /* işaret ve kaldığı yer anahtarları (okuma moduna göre) */
+  function ayHtml(a, ek) {
+    var v = a[0] * 1000 + a[1];
+    return '<span class="ay' + (ek ? " ek" : "") + '" data-v="' + v + '">' + esc(a[4]) + (a[3] ? ' <span class="secde">۩</span>' : "") + ' <span class="no">﴿' + arSayi(a[1]) + "﴾</span></span> ";
+  }
+  function ayAdi(v) { return SURE && SURE[Math.floor(v / 1000)] ? SURE[Math.floor(v / 1000)].tr + " " + (v % 1000) : ""; }
+  function ayEl(v) { return document.querySelector('.ay[data-v="' + v + '"]'); }
+  function ayGit(v, yan) { var el = ayEl(v); if (!el) return false; var y = el.getBoundingClientRect().top + scrollY - 90; scrollTo(0, Math.max(0, y)); if (yan) { el.classList.remove("yan"); void el.offsetWidth; el.classList.add("yan"); } return true; }
+  function isaretCiz() { [].forEach.call(document.querySelectorAll(".ay.isaret"), function (e) { e.classList.remove("isaret"); }); var v = +LS.get(ISK) || 0, el = v && ayEl(v); if (el) el.classList.add("isaret"); }
+  /* Ekranın üstünde görünen ilk ayet */
+  function ustAyet() {
+    var sf = gorunen(); if (!sf) return 0;
+    var L = sf.querySelectorAll(".ay"); for (var i = 0; i < L.length; i++) { var r = L[i].getBoundingClientRect(); if (r.bottom > 100) return +L[i].dataset.v; }
+    return L.length ? +L[L.length - 1].dataset.v : 0;
+  }
+  function yerKaydet() { var v = ustAyet(); if (v && YERK) LS.set(YERK, v); }
+  /* Sayfa kapanırken / arka plana geçerken de kaydedilir */
+  document.addEventListener("visibilitychange", function () { if (document.hidden) yerKaydet(); });
+  addEventListener("pagehide", yerKaydet);
+  /* Ayete dokununca: işaret koy / kaldır */
+  $("#icerik").addEventListener("click", function (ev) {
+    var a = ev.target.closest(".ay"); if (!a || !ISK) return;
+    var v = +a.dataset.v, var_ = +LS.get(ISK) === v;
+    var d = document.createElement("div"); d.className = "perde";
+    d.innerHTML = '<div class="kutu imenu"><h3>' + esc(ayAdi(v)) + ". ayet</h3>" +
+      (var_ ? '<button class="d" data-i="sil" type="button">İşareti kaldır</button>' : '<button class="d" data-i="koy" type="button">🔖 Buraya işaret koy</button>') +
+      '<button class="d acik" data-i="x" type="button">Vazgeç</button></div>';
+    d.onclick = function (e) {
+      var b = e.target.closest("button"); if (e.target === d) return d.remove(); if (!b) return; d.remove();
+      if (b.dataset.i === "koy") { LS.set(ISK, v); isaretCiz(); }
+      else if (b.dataset.i === "sil") { LS.set(ISK, ""); isaretCiz(); }
+    };
+    document.body.appendChild(d);
+  });
+  $("#isaretBtn").onclick = function () {
+    var v = +LS.get(ISK) || 0;
+    if (v && ayGit(v, true)) return;
+    var d = document.createElement("div"); d.className = "perde";
+    d.innerHTML = '<div class="kutu imenu"><h3>🔖 İşaret</h3><p style="text-align:center;margin:0 0 6px">' + (v ? "İşaretli ayet (" + esc(ayAdi(v)) + ") bu okumada yok." : "Henüz işaret yok.") + "<br>Bir ayete dokunup “Buraya işaret koy” deyin.</p>" +
+      '<button class="d acik" type="button">Tamam</button></div>';
+    d.onclick = function () { d.remove(); };
+    document.body.appendChild(d);
+  };
+  /* Açılışta: kaldığı yere gider ve üstte küçük bir bilgi gösterir */
+  function yereDon(bilgiYeri) {
+    var v = +LS.get(YERK) || 0;
+    if (!v || !ayEl(v)) return false;
+    var ilk = document.querySelector(".ay"); if (ilk && +ilk.dataset.v === v) return false;
+    var b = document.createElement("div"); b.className = "bilgi";
+    b.innerHTML = "<span>Kaldığınız yerden açıldı: <b>" + esc(ayAdi(v)) + "</b></span><button type=\"button\">Baştan başla</button>";
+    b.querySelector("button").onclick = function () { b.remove(); scrollTo(0, 0); };
+    bilgiYeri.parentNode.insertBefore(b, bilgiYeri);
+    setTimeout(function () { ayGit(v, true); }, 30);
+    return true;
+  }
+
   function yukle(c) {
     C = c; LS.set("ko_cuz", c);
     $("#bas").textContent = c + ". Cüz";
@@ -144,7 +211,7 @@
           if (SURE[s].b) parca += '<div class="besmele">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّح۪يمِ</div>';
         }
         if (surelerBu.indexOf(SURE[s].tr) < 0) surelerBu.push(SURE[s].tr);
-        metin += esc(a[4]) + (a[3] ? ' <span class="secde">۩</span>' : "") + ' <span class="no">﴿' + arSayi(n) + "﴾</span> ";
+        metin += ayHtml(a, false);
       });
       if (metin) parca += '<div class="metin">' + metin + "</div>";
       html += '<section class="sayfa" id="s' + g.p + '" data-p="' + g.p + '"><div class="sbas"><span>' + esc(surelerBu.join(" · ")) + "</span><span>" + C + ". Cüz</span></div>" + parca +
@@ -161,6 +228,7 @@
     if ($("#hatmeDon")) $("#hatmeDon").onclick = $("#geri").onclick;
     if ($("#onceki")) $("#onceki").onclick = function () { cuzDegis(C - 1); };
     if ($("#sonraki")) $("#sonraki").onclick = function () { cuzDegis(C + 1); };
+    ISK = "ko_isaret_c" + C; YERK = "ko_yer_c" + C; isaretCiz();
     if (hedef >= ilk && hedef <= sonS) git(hedef); else scrollTo(0, 0);
     izle(ilk, sonS);
   }
@@ -174,7 +242,7 @@
       if (t) return; t = setTimeout(function () { t = 0;
         var el = gorunen(); if (!el) return; var p = +el.dataset.p;
         $("#sayfaBil").textContent = "Sayfa " + p + " · " + ilk + "–" + sonS;
-        LS.set("ko_son_" + C, p);
+        LS.set("ko_son_" + C, p); yerKaydet();
       }, 200);
     };
   }
@@ -206,7 +274,7 @@
       .filter(function (x) { return x.c >= 1 && x.c <= 30 && x.r && x.o && x.e && x.r <= x.o && x.o <= x.e; });
     if (!parts.length) { yukle(C); return; }
     var AD = q.get("ad") || "";
-    $("#bas").textContent = "Okuma yerlerim";
+    $("#bas").textContent = "Yerlerim";
     document.title = (AD ? AD + " – " : "") + "Okuma yerleri – Kur'an-ı Kerîm";
     $("#icerik").innerHTML = '<div class="yuk">Yerleriniz yükleniyor…</div>';
     var cs = []; parts.forEach(function (x) { if (cs.indexOf(x.c) < 0) cs.push(x.c); });
@@ -227,10 +295,10 @@
     });
     var N = parts.length, top = 0, html = "";
     if (!N) { $("#icerik").innerHTML = '<div class="yuk">Gösterilecek yer yok.</div>'; return; }
-    var anahtar = "ko_parca_" + PQ.length + "_" + PQ.slice(0, 40);
-    var kayit = parseInt(LS.get(anahtar) || "", 10);
+    /* Kaldığı yer ve işaret kişi adına göre ayet olarak saklanır: yerler değişse (başkasına yer verilse) de kaybolmaz */
+    var kim = AD || "parcali";
+    ISK = "ko_isaret_k_" + kim; YERK = "ko_yer_k_" + kim;
     var ad = function (v) { return SURE[Math.floor(v / 1000)].tr + " " + (v % 1000); };
-    if (kayit > 0 && kayit < N) html += '<div class="devam" id="devam"><span>Kaldığınız yer: <b>' + (kayit + 1) + '. parça</b></span><span><button type="button" id="devamBtn">Devam et</button><button type="button" class="kapat" id="devamKapat" aria-label="Kapat">✕</button></span></div>';
     parts.forEach(function (x, k) {
       var rows = x.rows, p1 = rows[0][2], p2 = rows[rows.length - 1][2]; top += p2 - p1 + 1; x.p1 = p1; x.p2 = p2;
       html += '<div class="parca" id="parca' + k + '">' + (k + 1) + "/" + N + " · " + (x.c === x.c2 ? x.c : x.c + "–" + x.c2) + ". cüz · sayfa " + (p1 === p2 ? p1 : p1 + "–" + p2) +
@@ -247,8 +315,7 @@
             if (SURE[s].b) parca += '<div class="besmele' + (ek ? " ek" : "") + '">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّح۪يمِ</div>';
           }
           if (surelerBu.indexOf(SURE[s].tr) < 0) surelerBu.push(SURE[s].tr);
-          var t = esc(a[4]) + (a[3] ? ' <span class="secde">۩</span>' : "") + ' <span class="no">﴿' + arSayi(n) + "﴾</span> ";
-          metin += ek ? '<span class="ek">' + t + "</span>" : t;
+          metin += ayHtml(a, ek);
         });
         if (metin) parca += '<div class="metin">' + metin + "</div>";
         html += '<section class="sayfa" data-p="' + g.p + '" data-k="' + k + '"><div class="sbas"><span>' + esc(surelerBu.join(" · ")) + "</span><span>Sayfa " + g.p + "</span></div>" + parca + '<div class="salt">' + g.p + "</div></section>";
@@ -262,10 +329,9 @@
     var yaz = function () { var el = gorunen(), k = el ? +el.dataset.k : 0; $("#sayfaBil").textContent = (k + 1) + "/" + N + ". parça · sayfa " + (el ? el.dataset.p : "") + " · seç"; return k; };
     yaz();
     var git2 = function (k) { var el = document.getElementById("parca" + k); if (el) el.scrollIntoView({ block: "start" }); };
-    if ($("#devamBtn")) { $("#devamBtn").onclick = function () { git2(kayit); $("#devam").remove(); }; $("#devamKapat").onclick = function () { $("#devam").remove(); }; }
     if ($("#hatmeDon")) $("#hatmeDon").onclick = $("#geri").onclick;
     var t = 0;
-    window.onscroll = function () { if (t) return; t = setTimeout(function () { t = 0; LS.set(anahtar, yaz()); }, 200); };
+    window.onscroll = function () { if (t) return; t = setTimeout(function () { t = 0; yaz(); yerKaydet(); }, 300); };
     $("#sayfaBil").onclick = function () {
       var d = document.createElement("div"); d.className = "perde";
       d.innerHTML = '<div class="kutu"><h3>Parça seçin (' + N + " parça, " + top + ' sayfa)</h3><div class="plist">' + parts.map(function (x, k) {
@@ -273,7 +339,8 @@
       d.onclick = function (ev) { var b = ev.target.closest("button"); if (ev.target === d) return d.remove(); if (!b) return; d.remove(); git2(+b.dataset.k); };
       document.body.appendChild(d);
     };
-    scrollTo(0, 0);
+    isaretCiz();
+    if (!yereDon(document.getElementById("parca0"))) scrollTo(0, 0);
   }
 
   if (PQ) yukleCoklu(); else yukle(C);
