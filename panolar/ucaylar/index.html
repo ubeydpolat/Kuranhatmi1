@@ -1234,6 +1234,15 @@ async function pool(items,fn,n=8){let i=0;await Promise.all(Array.from({length:M
 /* Tüm kayıt değişiklikleri buradan geçer ve Geçmiş'e yazılır.
    Kayıtlar ve geçmiş satırı AYNI ANDA (tek paket hâlinde) gönderilir: bağlantı zayıfken biri kaydedilip
    öbürü kaybolmasın. Gönderilemeyen değişiklik bu cihazda bekler ve bağlantı gelince kendiliğinden kaydedilir. */
+/* Kişinin bütün yerleri: Kur'an sırasıyla birleştirilir, cüz sınırında bölünür.
+   Yer, sayfanın ilk yarısında başlıyorsa okuma sayfa başından başlar (öncesi okuma sayfasında soluk görünür). */
+function readUrl(n){
+ const iv=merge(recsOf(n).map(recSpan));if(!iv.length)return null;
+ const sa=i=>{const s=surahAt(i);return s+"."+(i-OFF[s-1]+1)},parts=[];let prevEnd=-1;
+ iv.forEach(([a,b])=>J.forEach(j=>{const x=Math.max(a,j.a),y=Math.min(b,j.b);if(x>y)return;
+  const p=pageOf(x);let r=x;if(x!=DS[p]&&x-DS[p]<=(DS[p+1]-DS[p])/2)r=Math.max(DS[p],j.a,prevEnd+1);
+  parts.push(`${j.n}_${sa(r)}_${sa(x)}_${sa(y)}`+(x==prevEnd+1?"_d":""));prevEnd=y}));
+ return{k:parts.filter(x=>!/_d$/.test(x)).length,url:"../kuran-oku/?p="+parts.join(",")+"&ad="+encodeURIComponent(n)+"&geri="+encodeURIComponent(location.href)}}
 /* ===== Boş yer hesabı: "bütün boşları X'e ver" → boşlar X'e yazılır; sonra başkasına yer verilince X'ten düşülür ===== */
 const isHavuz=k=>!!havuz&&!!k&&trLow(String(k)).trim()==trLow(havuz).trim();
 /* Ayet aralığını kayıtlara çevirir: tam cüz → cüz, tam sayfalar → sayfa, gerisi sure/ayet */
@@ -1931,6 +1940,8 @@ function openCard(n){cardName=n;cardBackHide();const c=$("pcard");
   /* Bu yeri sil: iki dokunuşla (ilk dokunuş “Emin misiniz?” sorar); Geçmiş'ten geri alınabilir */
   {const d=sureBtn("🗑 Sil",async()=>{await manual([],[r.id],{baslik:`Kayıt silindi: ${recLine(r)} — ${n}`});if(cardName==n)openCard(n)},"danger");d.setAttribute("aria-label",recLine(r)+": sil");row.append(d)}
   list.append(row)});
+ /* 📖 Bütün yerleri Kur'an sırasıyla tek seferde oku (sayfa başına yakın başlayan yerler sayfa başından) */
+ if(rs.length>1){const u=readUrl(n);if(u){const ob=btn(`📖 Bütün yerlerini sırayla oku (${u.k} parça)`,()=>{location.href=u.url},"main");ob.style.cssText="width:100%;margin:6px 0 10px";list.prepend(ob)}}
  if(rs.length>1)list.append(numRecBox(n,rs,cardNumOpen==n));cardNumOpen=null;
  {const sib=groupU(n).filter(x=>x!=n&&recsOf(x).length);if(sib.length){const sw=el("div",null,"row");sw.style.flexWrap="wrap";sw.append(el("small","Aynı kişinin öteki kayıtları:","soft"));sib.forEach(x=>recsOf(x).forEach(r=>sw.append(btn(`${x} · ${recLine(r)}`,()=>openCard(x)))));list.append(sw)}}
  const act=el("div",null,"row");
@@ -2022,6 +2033,7 @@ const HELP=`Limitinizden düşmeyen komutlar:
 • telefon — telefonu kayıtlı olanlar ve olmayanlar
 • yarım cüzler (kısmen verilenler) — kısmen verilmiş cüzler, kime ve hangi kısım
 • Bütün boşları Ahmet'e ver — bütün boş yerler Ahmet'e yazılır; sonra birine yer istendiğinde (cüz, sayfa, sure) yer Ahmet'ten düşülerek verilir (“boş cüzleri Ahmet'e ver” yalnız boş cüzleri verir; “boş yer hesabı” / “boş yer hesabını kapat”)
+• Ahmet oku — Ahmet'in bütün yerlerini Kur'an sırasıyla tek sayfada açar (kişi kartında da “📖 Bütün yerlerini sırayla oku” düğmesi var)
 • boş yerler, kopyala, geri al, yardım
 Bunların dışındaki talimatlar Claude'a gider.`;
 async function localCmd(t,quiet){
@@ -2121,6 +2133,7 @@ async function localCmd(t,quiet){
  if(em){const c=+em[1];if(c<1||c>30)return false;const ids=recs.filter(r=>{const js=juzOf(r);return js.length==1&&js[0]==c}).map(r=>r.id);
   if(!ids.length){say(`${c}. cüzde silinecek kayıt yok.`);return true}await doEdit([],ids,`${c}. cüzdeki kayıtlar silindi`,`${c}. cüz boşaltılacak:`);return true}
  if(ns.length==1&&/(?<=^|\s)(sil|çıkar|kaldır)\S*$/.test(lt)&&!/\d/.test(lt)){const a=ns[0];const m=say(`${a} ve ${recsOf(a).length} kaydı silinecek. Uygulansın mı?`);confirmIn(m,async()=>{await deletePerson(a);say(`${a} silindi. Geçmiş'ten geri alınabilir.`)});return true}
+ if(ns.length==1&&/(?<=^|\s)(oku|okut|okuyayım|okuyacağım)$/.test(lt)&&!quiet){const u=readUrl(ns[0]);if(!u){say(`${ns[0]} kişisine verilmiş yer yok.`);return true}say(`${ns[0]}: bütün yerler Kur'an sırasıyla açılıyor (${u.k} parça)…`);setTimeout(()=>{location.href=u.url},400);return true}
  if(ns.length&&/nere|hangi|ne okuy|kart/.test(lt)){openCard(ns[0]);return true}
  return false}
 /* Geri al: önce neyin geri alınacağını gösterir, onaylanınca geri alır */
