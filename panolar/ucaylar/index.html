@@ -156,17 +156,6 @@ a.call{display:inline-flex;align-items:center;justify-content:center;min-height:
    <p class="soft">Sildiğiniz bir kural veya kısayol ile düzenlemeden önceki eski hâller burada saklanır (son 50). “Geri getir” ile yeniden eklenir.</p>
    <div id="trashList" class="list"></div>
   </div></details>
-  <details id="tools"><summary>Hazır işlemler (Claude kullanmaz, limitinizden düşmez)</summary>
-  <div class="list" style="margin-top:8px">
-  <div class="row">
-   <button id="cGaps">Boş yerleri göster</button>
-   <button id="cReport">Özet metni hazırla</button>
-  </div>
-  <div class="row"><input id="cK" list="names" placeholder="Kime? (isteğe bağlı)" aria-label="Kime"><input id="cM1" type="number" min="1" max="604" placeholder="Mushaf sayfası (ilk)" aria-label="Mushaf ilk sayfa" style="width:9em"><input id="cM2" type="number" min="1" max="604" placeholder="(son)" aria-label="Mushaf son sayfa" style="width:6em"><button id="cGive">Mushaf sayfalarını ver</button></div>
-  <div class="row" id="cJuzRow"><input id="cJuz" type="number" min="1" max="30" placeholder="Cüz" aria-label="Cüz numarası"></div>
-  <div id="cOut" class="list"></div>
-  </div>
-  </details>
  </section>
 
  <section class="card" id="histp" hidden aria-label="Geçmiş">
@@ -1694,22 +1683,7 @@ function fillSel(s,names,first){const v=s.value;s.replaceChildren(...[first,...n
 function cmdView(){
  if($("cmdp").hidden)return;
  const busyNow=busy||!ready;
- $("cJuzRow").querySelectorAll(".dyn").forEach(x=>x.remove());
- 
- const d2=sureBtn("Cüzdeki tüm kayıtları sil",()=>{const n=+$("cJuz").value;if(!isInt(n,1,30))return warn("Cüz numarası 1 ile 30 arasında olmalı.");manual([],recs.filter(r=>{const js=juzOf(r);return js.length==1&&js[0]==n}).map(r=>r.id),{baslik:`${n}. cüzdeki kayıtlar silindi`})},"danger");d2.classList.add("dyn");d2.disabled=busyNow;$("cJuzRow").append(d2);
- if(!$("cJuzRow").querySelector(".note")){const p=el("p","Birden fazla cüze yayılan sure kayıtları silinmez.","soft note");$("cJuzRow").append(p)}}
-$("cGive").onclick=()=>giveMushaf(+$("cM1").value,+($("cM2").value||$("cM1").value),$("cK").value);
-$("cGaps").onclick=()=>{filter="kismen";render();$("legend").scrollIntoView({behavior:"smooth",block:"start"})};
-$("cReport").onclick=()=>{
- const lines=["Hatim durumu – "+new Date().toLocaleDateString("tr-TR")];
- J.forEach((j,i)=>{const x=ST[i],who=[...new Set(x.hit.map(r=>r.kisi).filter(Boolean))].join(", ");
-  if(x.s=="yok")return lines.push(`${j.n}. cüz (s. ${j.p1}–${j.p2}): BOŞ`);
-  let t=`${j.n}. cüz (s. ${j.p1}–${j.p2}): ${x.s=="tam"?"tamamı verildi":"kısmen verildi"}${who?" – "+who:""}`;
-  if(x.gaps.length)t+="\n   boş: "+x.gaps.flatMap(g=>gapLines(j,g)).map(l=>`${l.sure} ${l.all?"(tamamı)":l.a+"–"+l.b} s. ${pgShort(l)}`).join("; ");
-  lines.push(t)});
- const ta=el("textarea");ta.rows=12;ta.value=lines.join("\n");ta.setAttribute("aria-label","Özet metni");ta.readOnly=true;
- const msg=el("span",null,"soft"),cp=btn("Kopyala",async()=>{try{await navigator.clipboard.writeText(ta.value);msg.textContent="Kopyalandı."}catch(e){ta.select();msg.textContent="Metin seçildi; kopyalayabilirsiniz."}},"main");
- const r=el("div",null,"row");r.append(cp,msg);$("cOut").replaceChildren(ta,r)};
+ }
 
 /* ---- Claude ile talimat ---- */
 let ai=null,edited=false,pendC=null;
@@ -1997,7 +1971,14 @@ function kisiGoster(n,host){const i=kisiInfo(n);HW.miniKart(host||kkHost,n,{info
 function findNames(t){let rest=trLow(t);const f=[];for(const n of people().sort((a,b)=>b.length-a.length)){const k=trLow(n),i=rest.indexOf(k);if(k&&i>=0){f.push({n,i});rest=rest.slice(0,i)+" ".repeat(k.length)+rest.slice(i+k.length)}}return f.sort((a,b)=>a.i-b.i).map(x=>x.n)}
 function cleanName(x){x=trLow(x).split(/\s+/).map(w=>w.replace(/[’'].*$/,"")).join(" ").replace(/(?<=^|\s)(için|olarak|lütfen|isimli|adlı)(?=\s|$)/g," ").replace(/[,!?:;]/g," ").replace(/\s+/g," ").trim().replace(/\.$/,"");
  if(!x||x.length>60||!/^[a-zçğıöşüâîû0-9().? -]+$/.test(x))return null;return people().find(n=>trLow(n)==x)||titleCase(x)}
-function reportText(){$("cReport").onclick();const ta=$("cOut").querySelector("textarea");return ta?ta.value:""}
+function reportText(){
+ const lines=["Hatim durumu – "+new Date().toLocaleDateString("tr-TR")];
+ J.forEach((j,i)=>{const x=ST[i],who=[...new Set(x.hit.map(r=>r.kisi).filter(Boolean))].join(", ");
+  if(x.s=="yok")return lines.push(`${j.n}. cüz (s. ${j.p1}–${j.p2}): BOŞ`);
+  let t=`${j.n}. cüz (s. ${j.p1}–${j.p2}): ${x.s=="tam"?"tamamı verildi":"kısmen verildi"}${who?" – "+who:""}`;
+  if(x.gaps.length)t+="\n   boş: "+x.gaps.flatMap(g=>gapLines(j,g)).map(l=>`${l.sure} ${l.all?"(tamamı)":l.a+"–"+l.b} s. ${pgShort(l)}`).join("; ");
+  lines.push(t)});
+ return lines.join("\n")}
 async function copyOut(txt){try{await navigator.clipboard.writeText(txt);say("Panoya kopyalandı; WhatsApp'a yapıştırabilirsiniz.")}catch(e){say(txt)}}
 function emptyText(){const y=[],k=[];J.forEach((j,i)=>{const x=ST[i];if(x.s=="yok")y.push(j.n);else if(x.gaps.length)k.push(`${j.n}. cüz: `+x.gaps.flatMap(g=>gapLines(j,g)).map(l=>`${l.sure} ${l.all?"(tamamı)":l.a+"–"+l.b} s. ${pgShort(l)}`).join("; "))});
  return(y.length?"Boş cüzler: "+y.join(", "):"Tamamen boş cüz yok.")+(k.length?"\nKısmen boş:\n"+k.join("\n"):"")}
@@ -2433,8 +2414,7 @@ async function driveRestore(v,etiket){
 /* Sağdan açılan menü: kısayollar ve silinenler kendi pencerelerinde; zip ve Drive yedekleri Yedekler'de */
 document.querySelector("nav[aria-label='Menüler']").hidden=true;
 {const mkSec=(id,lab,kids)=>{const s=document.createElement("section");s.className="card";s.id=id;s.setAttribute("aria-label",lab);const h=document.createElement("h2");h.textContent=lab;s.append(h,...kids);$("cmdp").after(s);return s};
- $("mycmd").open=true;$("trash").open=true;$("tools").open=true;
- mkSec("kisayolCard","Hazır işlemler",[$("tools")]);
+ $("mycmd").open=true;$("trash").open=true;
  const zc=$("zipCard");zc.classList.remove("card");zc.querySelector("h2").textContent="Zip yedeği";$("arsivCard").append(zc);
  $("arsivCard").append(HW.driveBox({pano:"ucaylar",ad:"Üç Aylar Hatim Panosu",collect:driveCollect,summary:driveSummary,restore:driveRestore}));}
 HW.drawer([
@@ -2444,7 +2424,6 @@ HW.drawer([
  {id:"notlar",icon:"📝",label:"Notlar",act:()=>toggle("notes",true),count:()=>notes.length},
  {id:"gecmis",icon:"📜",label:"Geçmiş",act:()=>toggle("hist",true)},
  
- {id:"kisayol",icon:"🧰",label:"Hazır işlemler",el:$("kisayolCard")},
  
  {id:"yedek",icon:"💾",label:"Yedekler (zip ve Google Drive)",el:$("arsivCard")},
  {id:"yeni",icon:"🔄",label:"Yeni hatim başlat (Üç Aylar'a özel)",el:$("resetCard")},
