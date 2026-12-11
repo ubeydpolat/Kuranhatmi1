@@ -1257,7 +1257,7 @@ function giveMushaf(f,t,kisi){
 const NAMES={tam:"Tamamı verildi",kismen:"Sayfa verildi",sure:"Sure verildi",yok:"Verilmedi"};
 const matches=(f,x)=>f=="kismen"?x.s=="kismi":f=="sure"?x.s!="tam"&&x.hit.some(r=>r.tur=="sure"):x.s==f;
 
-let tcol=null,trash=[],bulkUI=null,udb=null,recs=[],col=null,arc=null,hcol=null,ncol=null,rcol=null,pcol=null,rules=[],kisiler=[],pEdit=null,pDraft="",pRec=null,rEdit=null,rDraft="",arcs=[],hist=[],notes=[],sel=null,filter=null,busy=false,ready=false,focus=null,fm=null,dict=null,arcBusy=false,ST=[],STF=[],havuz="",hdoc=null,editId=null,editDraft="";
+let tcol=null,trash=[],bulkUI=null,udb=null,recs=[],col=null,arc=null,hcol=null,ncol=null,rcol=null,pcol=null,rules=[],kisiler=[],pEdit=null,pDraft="",pRec=null,rEdit=null,rDraft="",arcs=[],hist=[],notes=[],sel=null,filter=null,busy=false,ready=false,focus=null,fm=null,dict=null,arcBusy=false,ST=[],STF=[],STR=[],havuz="",hdoc=null,editId=null,editDraft="";
 const openArc=new Set();
 const $=id=>document.getElementById(id);
 const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
@@ -1361,9 +1361,10 @@ const lookupF=()=>focus?lookup(focus.q,focus.exact):null;
 /* ---- Ana görünüm ---- */
 function render(){
  fm=lookupF();
- const st=J.map(j=>status(j,recs));ST=st;STF=havuz?J.map(j=>status(j,recs.filter(r=>!isHavuz(r.kisi)))):st;const c={tam:0,kismen:0,sure:0,yok:0};
+ /* Boş yer hesabındaki yerler “tamamlandı” denilene kadar panoda boş görünür (STR: gerçek durum) */
+ STR=J.map(j=>status(j,recs));const st=havuz?J.map(j=>status(j,recs.filter(r=>!isHavuz(r.kisi)))):STR;ST=st;STF=st;const c={tam:0,kismen:0,sure:0,yok:0};
  st.forEach(x=>{if(x.s=="tam")c.tam++;else if(x.s=="yok")c.yok++;if(matches("kismen",x))c.kismen++;if(matches("sure",x))c.sure++});
- $("summary").textContent=ready?`30 cüzden ${c.tam} tamamı verildi, ${30-c.tam-c.yok} bir kısmı verildi, ${c.yok} boşta.`:"Kayıtlar yükleniyor…";
+ $("summary").textContent=ready?`30 cüzden ${c.tam} tamamı verildi, ${30-c.tam-c.yok} bir kısmı verildi, ${c.yok} boşta.`+(havuz&&recsOf(havuz).length?` (${havuz} hesabındaki ${recsOf(havuz).length} yer, “tamamlandı” denene kadar boş görünür.)`:""):"Kayıtlar yükleniyor…";
  {const T=totPg(),G=J.reduce((s,j,i)=>s+givenPg(j,st[i]),0),P=pctOf(G,T),tf=$("totFill");
   tf.hidden=!ready;tf.replaceChildren(el("div",null,"row between"),barEl(P/100));
   tf.firstChild.append(el("strong","Kur'an-ı Kerim doluluğu"),el("b","%"+P,"totpct"));
@@ -2073,7 +2074,7 @@ const HELP=`Limitinizden düşmeyen komutlar:
 • Ahmet Yılmaz'ı numaralandır — kayıtlarını Ahmet Yılmaz 1, 2, 3… yapar (onay ister)
 • telefon — telefonu kayıtlı olanlar ve olmayanlar
 • yarım cüzler (kısmen verilenler) — kısmen verilmiş cüzler, kime ve hangi kısım
-• Bütün boşları Ahmet'e ver — bütün boş yerler Ahmet'e yazılır; sonra birine yer istendiğinde (cüz, sayfa, sure) yer Ahmet'ten düşülerek verilir (“boş cüzleri Ahmet'e ver” yalnız boş cüzleri verir; “boş yer hesabı” / “boş yer hesabını kapat”)
+• Bütün boşları Ahmet'e ver — bütün boş yerler Ahmet'e yazılır; sonra birine yer istendiğinde (cüz, sayfa, sure) yer Ahmet'ten düşülerek verilir (o yerler “tamamlandı” yazılana kadar panoda boş görünür; “boş cüzleri Ahmet'e ver” yalnız boş cüzleri verir; “boş yer hesabı” / “boş yer hesabını kapat”)
 • Ahmet oku — Ahmet'in bütün yerlerini Kur'an sırasıyla tek sayfada açar (kişi kartında da “📖 Bütün yerlerini sırayla oku” düğmesi var)
 • boş yerler, kopyala, geri al, yardım
 Bunların dışındaki talimatlar Claude'a gider.`;
@@ -2110,13 +2111,16 @@ async function localCmd(t,quiet){
   const onlyCuz=/(cüz|cuz|cüs)/.test(lt),rest=t.replace(/[.!?]+$/,"").split(/\s+/).filter(w=>!/^(bütün|butun|tüm|tum|hepsi\S*|boş\S*|bos\S*|kalan\S*|yer\S*|cüz\S*|cuz\S*|cüs\S*|sayfa\S*|sure\S*|olan\S*|ver|verin|verelim|verilsin|yaz|yazın|aktar|lütfen|hatim\S*|ve|hep|tamamını|tamamı)$/i.test(trLow(w))).join(" ");
   const name=findNames(rest)[0]||cleanName(rest)||"";
   if(!name){say("Kime verilecek? Örnek: Bütün boşları Ahmet Yılmaz'a ver");return true}
-  const adds=[];J.forEach((j,i)=>{const x=ST[i];if(x.s=="yok")adds.push({tur:"cuz",cuz:j.n,kisi:name});else if(!onlyCuz)x.gaps.forEach(([a,b])=>adds.push(...ivRecs(a,b,name)))});
+  const adds=[];J.forEach((j,i)=>{const x=STR[i];if(x.s=="yok")adds.push({tur:"cuz",cuz:j.n,kisi:name});else if(!onlyCuz)x.gaps.forEach(([a,b])=>adds.push(...ivRecs(a,b,name)))});
   const old=havuz&&!isHavuz(name)?havuz:"";
   if(!adds.length){say(`Boş yer kalmadı.`+(onlyCuz?"":"")+`\nBundan sonra birine yer istendiğinde ${name} hesabından verilsin mi?`);confirmIn($("log").lastChild,async()=>{await setHavuz(name);say(`Tamam. Boş yer hesabı: ${name}`)},"Evet");return true}
   const m=say(`${name} kişisine ${onlyCuz?"bütün boş cüzler":"bütün boş yerler"} verilecek (${adds.length} kayıt):\n`+pv0(adds,[])+`\n\nBundan sonra birine yer istendiğinde (cüz, sayfa, sure) yer ${name} hesabından verilir ve ondan silinir.`+(old?`\n(Önceki boş yer hesabı ${old} idi; ondaki yerler onda kalır.)`:"")+"\nUygulansın mı?");
   confirmIn(m,async()=>{if(busy)return;busy=true;render();try{const n=await apply(adds,[],{kaynak:"komut",baslik:`Bütün boşlar verildi — ${name}`,havuzYok:true,waYok:true});await setHavuz(name);say(`${n.eklenen} kayıt eklendi. Boş yer hesabı artık: ${name}\n(limitinizden düşmedi)`)}catch(e){say("Kaydedilemedi. Yeniden deneyin.")}busy=false;render()});return true}
  if(/^(boş yer hesabı|boşlar kimde|boş hesap|havuz)( kim| ne)?$/.test(lt)){say(havuz?`Boş yer hesabı: ${havuz} (${recsOf(havuz).length} kayıt). Birine yer istendiğinde bu hesaptan verilir.\nKapatmak için: “boş yer hesabını kapat”`:"Boş yer hesabı yok. Açmak için: “Bütün boşları Ahmet'e ver”");return true}
- if(/^(boş yer hesabını|boş hesabı|havuzu) (kapat|kaldır|iptal et|sil)$/.test(lt)){if(!havuz){say("Boş yer hesabı zaten yok.");return true}const h=havuz;await setHavuz("");say(`Boş yer hesabı kapatıldı. ${h} kişisindeki yerler artık onun kaydı sayılır.`);return true}
+ if(/^(boş yer hesabını|boş hesabı|havuzu) (kapat|kaldır|iptal et|sil)$/.test(lt)||(havuz&&/^((bütün |tüm )?(boşlar|boş yerler|yerler|hepsi)\s+|.{1,60}\s+)?tamamland[ıi]$/.test(lt)&&(/^(bütün |tüm )?(boşlar|boş yerler|yerler|hepsi)?\s*tamamland[ıi]$/.test(lt)||isHavuz(findNames(t)[0]||cleanName(lt.replace(/\s*tamamland[ıi]$/,""))||"")))){
+  if(!havuz){say("Boş yer hesabı zaten yok.");return true}const h=havuz,k=recsOf(h).length;
+  const m=say(`${h} hesabındaki ${k} yer tamamlandı sayılacak: panoda dolu (verildi) görünecek ve boş yer hesabı kapanacak. Uygulansın mı?`);
+  confirmIn(m,async()=>{await setHavuz("");say(`Tamamlandı. ${h} kişisindeki ${k} yer artık panoda dolu görünüyor.`)},"Evet, tamamlandı");return true}
  if(!quiet){const ng=nameSure(t);if(ng){await nameSureGive(ng);return true}}
  if(!quiet){const sq=sureParse(t);if(sq)return sureReply(sq)}
  const tm=t.trim().match(/\s(?:telefonu?|tel|numarası|numara)\s*:?\s*([+\d][\d\s()-]{6,})\s*$/i);
