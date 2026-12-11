@@ -2663,12 +2663,14 @@ function ctBox(n) {
   r.append(b1, b2); w.append(el("b", "", "🖼️ Cüz tablosu (resim)"), gndInfo(n), r, tout); return w;
 }
 function ctWaNum(v) { let d = String(v || "").replace(/[^\d+]/g, ""); if (/^0\d{10}$/.test(d)) d = "+90" + d.slice(1); else if (/^5\d{9}$/.test(d)) d = "+90" + d; else if (/^90\d{10}$/.test(d)) d = "+" + d; return d.replace(/\D/g, ""); }
+// Cüz tablosu resminde "Adnan Bozkaya (Fatma)" yerine yalnızca parantez içi "Fatma" yazılır (panodaki isim değişmez)
+function ctAd(n) { const m = String(n || "").match(/\(([^()]+)\)\s*$/); return m && m[1].trim() ? m[1].trim() : n; }
 async function cuzTablosu(n, ps, out, mode) {
   out.replaceChildren(el("p", "muted", "Resim hazırlanıyor…"));
   const safe = n.replace(/[^\p{L}\p{N} ._-]/gu, "").trim() || "kisi";
   const files = [], imgs = [];
   for (const [k, p] of ps.entries()) {
-    const pre = mode === "ramazan" ? [] : CT.preItems(p.r, todayStr()), cv = CT.draw(n, CT.startCuz(p.r), pre);
+    const pre = mode === "ramazan" ? [] : CT.preItems(p.r, todayStr()), cv = CT.draw(ctAd(n), CT.startCuz(p.r), pre);
     const blob = await new Promise(r => cv.toBlob(r, "image/png"));
     files.push(new File([blob], `${safe} Kuran Hatmi ${pre.length ? "2026" : "2027"}-28${ps.length > 1 ? " (" + (k + 1) + ")" : ""}.png`, { type: "image/png" }));
     const im = el("img"); im.src = URL.createObjectURL(blob); im.alt = n + " cüz tablosu"; im.style.cssText = "width:100%;border:1px solid var(--line);border-radius:6px;margin-top:8px"; imgs.push(im);
