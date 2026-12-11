@@ -72,6 +72,10 @@
   .bilgi button { border:0; background:none; color:var(--vurgu); font-weight:800; cursor:pointer; padding:6px; text-decoration:underline; }
   .imenu .d { width:100%; margin-top:8px; }
   .imenu .d.acik { background:var(--card); color:var(--ink); border:2px solid var(--line); }
+  main { touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  html.tam header { display:none; }
+  html.tam main { padding-top:calc(10px + env(safe-area-inset-top)); }
+  .ipucu { position:fixed; left:50%; top:calc(14px + env(safe-area-inset-top)); transform:translateX(-50%); background:rgba(15,61,46,.92); color:#fff; padding:8px 14px; border-radius:12px; font-size:.9rem; z-index:30; pointer-events:none; transition:opacity .4s; }
   .alt-yazi { color:var(--soft); font-size:.9rem; margin:14px 0 6px; text-align:center; }
 </style>
 </head>
@@ -144,8 +148,38 @@
   document.addEventListener("visibilitychange", function () { if (document.hidden) yerKaydet(); });
   addEventListener("pagehide", yerKaydet);
   /* Ayete dokununca: işaret koy / kaldır */
+  /* ===== İki kez dokununca tam ekran / tam ekrandan çıkış ===== */
+  var fsKullan = false;
+  function ipucu(t) {
+    var e = document.createElement("div"); e.className = "ipucu"; e.textContent = t; document.body.appendChild(e);
+    setTimeout(function () { e.style.opacity = "0"; }, 1800); setTimeout(function () { e.remove(); }, 2300);
+  }
+  function tamEkran() {
+    var de = document.documentElement, on = !de.classList.contains("tam"), v = ustAyet();
+    try { getSelection().removeAllRanges(); } catch (e) {}
+    de.classList.toggle("tam", on);
+    try {
+      if (on) { var rq = de.requestFullscreen || de.webkitRequestFullscreen; if (rq) { var r = rq.call(de); fsKullan = true; if (r && r.catch) r.catch(function () { fsKullan = false; }); } }
+      else if (document.fullscreenElement || document.webkitFullscreenElement) { var ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) { var r2 = ex.call(document); if (r2 && r2.catch) r2.catch(function () {}); } }
+    } catch (e) {}
+    if (!on) fsKullan = false;
+    setTimeout(function () { var el = v && ayEl(v); if (el) scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - (on ? 12 : 90))); }, 300);
+    ipucu(on ? "Tam ekran · çıkmak için iki kez dokunun" : "Tam ekrandan çıkıldı");
+  }
+  /* Telefonun geri tuşu / Esc ile tam ekrandan çıkılırsa görünüm de normale döner */
+  function fsDegisti() { if (fsKullan && !(document.fullscreenElement || document.webkitFullscreenElement)) { fsKullan = false; document.documentElement.classList.remove("tam"); } }
+  document.addEventListener("fullscreenchange", fsDegisti); document.addEventListener("webkitfullscreenchange", fsDegisti);
+  var sonTik = 0, bekleyen = null;
   $("#icerik").addEventListener("click", function (ev) {
+    if (ev.target.closest("button, a")) return;
+    var simdi = Date.now();
+    if (simdi - sonTik < 350) { clearTimeout(bekleyen); bekleyen = null; sonTik = 0; tamEkran(); return; }
+    sonTik = simdi;
     var a = ev.target.closest(".ay"); if (!a || !ISK) return;
+    /* tek dokunuşta işaret menüsü, ikinci dokunuş gelmezse açılır */
+    bekleyen = setTimeout(function () { bekleyen = null; ayMenu(a); }, 350);
+  });
+  function ayMenu(a) {
     var v = +a.dataset.v, var_ = +LS.get(ISK) === v;
     var d = document.createElement("div"); d.className = "perde";
     d.innerHTML = '<div class="kutu imenu"><h3>' + esc(ayAdi(v)) + ". ayet</h3>" +
@@ -157,7 +191,7 @@
       else if (b.dataset.i === "sil") { LS.set(ISK, ""); isaretCiz(); }
     };
     document.body.appendChild(d);
-  });
+  }
   $("#isaretBtn").onclick = function () {
     var v = +LS.get(ISK) || 0;
     if (v && ayGit(v, true)) return;
