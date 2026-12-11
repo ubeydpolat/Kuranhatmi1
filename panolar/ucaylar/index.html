@@ -1,5 +1,6 @@
 <!doctype html><html><head>
 <script src="../claude-free.js?v=20261210k" data-pano="ucaylar"></script>
+<script src="../ayet-bas.js?v=20261211a"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>ÜÇ AYLAR HATİM PANOSU</title>
@@ -1840,7 +1841,9 @@ try{MSGT=localStorage.getItem("ucaylar-mesaj")||""}catch(e){}
 /* Birden fazla yer verilmişse her yer ayrı satırda */
 const yerFmt=a=>!a.length?"—":a.length==1?a[0]:"\n• "+a.join("\n• ")+"\n";
 const yerAlt=a=>!a.length?"—":"• "+a.join("\n• ");
-const waMsg=n=>{const ls=recsOf(n).map(r=>label(r));return HW.fill(MSGT||MSG0,{isim:n,yerler:yerFmt(ls),yerler_alt:yerAlt(ls),tarih:HW.today()})};
+/* Mesajlarda cüz ve sayfa yerlerinin yanına o yerin başladığı ayetten birkaç kelime yazılır */
+const msgLabel=r=>{const A=window.AyetBas;let s="";if(A){if(r.tur=="cuz")s=A.cuz(r.cuz);else if(r.tur=="sayfa"&&J[r.cuz-1])s=A.sayfa(J[r.cuz-1].p1+r.bas-1)}return label(r)+(s?" — "+s:"")};
+const waMsg=n=>{const ls=recsOf(n).map(r=>msgLabel(r));return HW.fill(MSGT||MSG0,{isim:n,yerler:yerFmt(ls),yerler_alt:yerAlt(ls),tarih:HW.today()})};
 const msgTpl={get:()=>MSGT||MSG0,def:MSG0,help:"{isim} kişinin adı, {yerler} ona verilen yerler (yan yana), {yerler_alt} ona verilen yerler (her biri ayrı satırda, başında •), {tarih} bugünün tarihi yerine geçer.",
  set:async v=>{const t=v===MSG0?"":v;if(mdoc){try{await mdoc.set({sablon:t,s2:1})}catch(e){return false}}else{try{localStorage.setItem("ucaylar-mesaj",t)}catch(e){}}MSGT=t;return true}};
 const msgBoxFor=(n,phone)=>HW.msgBox({phone,text:()=>waMsg(n),tpl:msgTpl});
@@ -1856,7 +1859,7 @@ rbRestore("ucaylar",n=>people().includes(n),n=>{telEditOnce=n;openCard(n)});
 /* Parantezli isimlerin hesabı: tekrar eden isim asıl, telefonu onunkidir; belirsizse kişi kartında sorulur */
 { const _tb = telBlock; telBlock = function (n) { const b = _tb(n), H = window.HPHesap; let k = null; try { k = H && H.kutu(n, people(), () => { try { TEL = telFill(TEL); } catch (e) {} render(); openCard(n); }); } catch (e) {} if (!k) return b; const w = document.createElement("div"); w.append(k, b); return w; }; }
 /* Yer verilince WhatsApp mesajı: yalnızca verilen yer (hatim grubu ve eski bilgiler yazılmaz) */
-function giveMsgU(rs){const L=rs.map(label),son="Allah kabul etsin. Dualarınızı beklerim.";return L.length>1?`Üç Aylar hatminde size verilen yerler:\n• ${L.join("\n• ")}\n${son}`:`Üç Aylar hatminde size verilen yer: ${L[0]||"—"}. ${son}`}
+function giveMsgU(rs){const L=rs.map(msgLabel),son="Allah kabul etsin. Dualarınızı beklerim.";return L.length>1?`Üç Aylar hatminde size verilen yerler:\n• ${L.join("\n• ")}\n${son}`:`Üç Aylar hatminde size verilen yer: ${L[0]||"—"}. ${son}`}
 const giveWaBoxU=(n,msg)=>HW.giveWa({pano:"ucaylar",name:n,text:msg,phone:k=>TEL[k]||"",save:(k,v)=>telSave(k,v)});
 function givePanelU(n,msg,focus){cardName=null;const c=$("pcard"),head=el("div",null,"row between");head.append(el("h2",n+" · WhatsApp"),btn("Kapat",closeCard,"hwdup"));
  const g=giveWaBoxU(n,msg);c.replaceChildren(head,g.box,btn("👤 Kişi kartı",()=>openCard(n)));g.open(!!focus);c.hidden=false}

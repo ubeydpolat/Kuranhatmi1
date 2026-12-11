@@ -1,5 +1,6 @@
 <!doctype html><html><head>
 <script src="../claude-free.js?v=20261210k" data-pano="kuran"></script>
+<script src="../ayet-bas.js?v=20261211a"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.ramsep{white-space:nowrap;font-weight:600}
 </style></head><body>
@@ -2462,8 +2463,11 @@ function telNum(v) { let d = String(v).replace(/[^\d+]/g, ""); if (/^0\d{10}$/.t
 // Genel mesaj yapısı (bu panoya özel): {isim}, {yerler}, {tarih}
 const MSG0 = "Selamün aleyküm. Kur'an hatminde şu an okumanız gereken cüz: {yerler}.";
 // Mesajlarda yalnızca cüz numarası yazılır (kaçıncı hatim olduğu yazılmaz)
-const yerList = ps => [...new Set(ps.map(p => { const st = p.d === "ram" && p.cur != null && !ramazanNow(todayStr()) ? ramazanStart(p.r) : null;
-  return (st ? ramBasAd(st) + " " + st.cuz : p.cur != null ? p.cur : p.r + 1) + ". cüz" + (p.h ? "ün " + yariAd(p.h) : ""); }))];
+// Mesajlarda yerin yanına, o yerin başladığı ayetten birkaç kelime yazılır: "13. cüz (وَمَٓا اُبَرِّئُ …)"
+const ayetBas = (k, h) => { const s = window.AyetBas ? AyetBas.cuz(k, h) : ""; return s ? ` (${s})` : ""; };
+const yerList = (ps, ab) => [...new Set(ps.map(p => { const st = p.d === "ram" && p.cur != null && !ramazanNow(todayStr()) ? ramazanStart(p.r) : null;
+  const k = st ? st.cuz : p.cur != null ? p.cur : p.r + 1;
+  return (st ? ramBasAd(st) + " " + st.cuz : k) + ". cüz" + (p.h ? "ün " + yariAd(p.h) : "") + (ab ? ayetBas(k, p.h) : ""); }))];
 const yerOf = ps => yerList(ps).join(", ");
 // Birden fazla cüz: mesajda alt alta, başında • ile; "cüz:" yerine "cüzler:"
 const yerMsg = a => a.length > 1 ? "\n" + a.map(x => "• " + x).join("\n") : (a[0] || "");
@@ -2472,7 +2476,7 @@ const msgFor = (n, list, rows) => { let t = (data && data.mesajSablonu) || MSG0;
   let s = HW.fill(t, { isim: n, yerler: yerMsg(list) || "—", tarih: HW.today(), takvim: links });
   if (!has && rows && links && bulkTkOn()) s += "\n\nHatim cüz bilgilerinizi bu linkten telefonunuzun takvimine kaydedebilirsiniz.\n" + links;
   return s; };
-function waMsg(n) { return msgFor(n, yerList(placesOf(n))); }
+function waMsg(n) { return msgFor(n, yerList(placesOf(n), true)); }
 const msgTpl = {
   get: () => (data && data.mesajSablonu) || MSG0, def: MSG0,
   help: "{isim} kişinin adı, {yerler} okuyacağı cüzler, {tarih} bugünün tarihi, {takvim} kişinin takvim linki yerine geçer. Metinde {takvim} yoksa ve “Takvim linkini mesaja ekle” işaretliyse link, hazır bir cümleyle mesajın sonuna eklenir.",
@@ -2924,7 +2928,7 @@ function bulkPanel(kgAd) {
   const body = $("panelBody"); body.textContent = ""; const box = el("div"); body.append(box);
   const bk = HW.bulk({
     box, groups: data.hatimler.map((_, i) => colName(i)), kgroups: () => GRS(),
-    people: gi => allPeople().filter(n => !bulkEski || gndEski(n)).map(n => { const ps = placesOf(n).filter(p => gi < 0 || p.c === gi); return ps.length ? { n, yer: yerOf(ps), list: yerList(ps), rows: ps.map(x => x.r), tel: (data.telefonlar || {})[n] || "" } : null; }).filter(Boolean),
+    people: gi => allPeople().filter(n => !bulkEski || gndEski(n)).map(n => { const ps = placesOf(n).filter(p => gi < 0 || p.c === gi); return ps.length ? { n, yer: yerOf(ps), list: yerList(ps, true), rows: ps.map(x => x.r), tel: (data.telefonlar || {})[n] || "" } : null; }).filter(Boolean),
     text: p => msgFor(p.n, p.list, p.rows), tpl: msgTpl, card: n => openCard(n), tel: n => { telEditOnce = n; openCard(n); }, ro: readOnly,
     top: bulkTkTop(() => bk.draw()), extra: p => bulkExtra(p),
     store: {
@@ -3427,7 +3431,7 @@ async function tryLocal(cmd) {
 // h: 1 ya da 2 ise cüzün o yarısı (iki kişiye bölünmüş cüz)
 function giveMsg(r, h, d) {
   const tg = todayStr(), z = r + 1, son = " Allah kabul etsin. Dualarınızı beklerim.";
-  const den = k => h ? `${k}. cüzün ${yariAd(h)}ndan` : `${k}. cüzden`, ye = k => h ? `${k}. cüzün ${yariAd(h)}na` : `${k}. cüze`;
+  const den = k => (h ? `${k}. cüzün ${yariAd(h)}ndan` : `${k}. cüzden`) + ayetBas(k, h), ye = k => (h ? `${k}. cüzün ${yariAd(h)}na` : `${k}. cüze`) + ayetBas(k, h);
   if (!supported(tg) || U(tg) < U(LIST_START)) return `Kur'an hatimine ${den(z)} başlayacaksınız.` + son;
   // "#" ile bölünmüş cüz: Ramazan kısmını okuyan yalnız Ramazan'da, diğeri yalnız Ramazan dışında okur
   if (d === "ram" && !ramazanNow(tg)) { const st = ramazanStart(r);
