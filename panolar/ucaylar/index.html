@@ -1282,6 +1282,14 @@ function readUrl(n){
   const p=pageOf(x);let r=x;if(x!=DS[p]&&x-DS[p]<=(DS[p+1]-DS[p])/2)r=Math.max(DS[p],j.a,prevEnd+1);
   parts.push(`${j.n}_${sa(r)}_${sa(x)}_${sa(y)}`+(x==prevEnd+1?"_d":""));prevEnd=y}));
  return{k:parts.filter(x=>!/_d$/.test(x)).length,url:"../kuran-oku/?p="+parts.join(",")+"&ad="+encodeURIComponent(n)+"&geri="+encodeURIComponent(location.href)}}
+/* Giriş sayfasındaki “Kur'an-ı Kerîm Oku” düğmesi için: boş yer hesabındaki kişinin (sizin) güncel okuma bağlantısı bu cihazda saklanır */
+let yerlerimSon="";
+function yerlerimKaydet(){if(!ready)return;try{
+ if(havuz)localStorage.setItem("hp_yerlerim_ad",havuz);
+ const n=havuz||localStorage.getItem("hp_yerlerim_ad")||"";if(!n)return;
+ const u=readUrl(n);const v=u?JSON.stringify({ad:n,k:u.k,url:u.url.replace(/^\.\.\//,"").replace(/&geri=.*$/,""),t:Date.now()}):"";
+ if(v.replace(/"t":\d+/,"")===yerlerimSon)return;yerlerimSon=v.replace(/"t":\d+/,"");
+ if(v)localStorage.setItem("hp_yerlerim",v);else localStorage.removeItem("hp_yerlerim")}catch(e){}}
 /* ===== Boş yer hesabı: "bütün boşları X'e ver" → boşlar X'e yazılır; sonra başkasına yer verilince X'ten düşülür ===== */
 const isHavuz=k=>!!havuz&&!!k&&trLow(String(k)).trim()==trLow(havuz).trim();
 /* Ayet aralığını kayıtlara çevirir: tam cüz → cüz, tam sayfalar → sayfa, gerisi sure/ayet */
@@ -1367,6 +1375,7 @@ const lookupF=()=>focus?lookup(focus.q,focus.exact):null;
 
 /* ---- Ana görünüm ---- */
 function render(){
+ setTimeout(yerlerimKaydet,0);
  fm=lookupF();
  /* Boş yer hesabındaki yerler “tamamlandı” denilene kadar panoda boş görünür (STR: gerçek durum) */
  STR=J.map(j=>status(j,recs));const st=havuz?J.map(j=>status(j,recs.filter(r=>!isHavuz(r.kisi)))):STR;ST=st;STF=st;const c={tam:0,kismen:0,sure:0,yok:0};

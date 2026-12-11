@@ -156,7 +156,7 @@
     var L = sf.querySelectorAll(".ay"); for (var i = 0; i < L.length; i++) { var r = L[i].getBoundingClientRect(); if (r.bottom > 100) return +L[i].dataset.v; }
     return L.length ? +L[L.length - 1].dataset.v : 0;
   }
-  function yerKaydet() { if (!oynadi) return; var v = ustAyet(); if (v && YERK) LS.set(YERK, v); }
+  function yerKaydet() { if (!oynadi) return; var v = ustAyet(); if (v && YERK) { LS.set(YERK, v); LS.set(YERK + "_ad", ayAdi(v)); } }
   function ayracCiz() { [].forEach.call(document.querySelectorAll(".ay.ayrac"), function (e) { e.classList.remove("ayrac"); }); var v = YERK && +LS.get(YERK) || 0, el = v && ayEl(v); if (el) el.classList.add("ayrac"); }
   /* Sayfadan ayrılırken: kalınan yer kaydedilir ve yeşil ayraçla işaretlenir */
   function ayrilirken() { yerKaydet(); ayracCiz(); }
