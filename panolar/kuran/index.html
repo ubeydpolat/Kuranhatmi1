@@ -674,9 +674,48 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       ed.remove(); saved && saved();
     };
     const r2 = mk("div", null, "hwrow"); r2.append(sv, df, no);
-    ed.append(mk("b", "Bu panonun genel mesaj yapısı"), t2, mk("small", tpl.help), r2, n2);
+    const dr = tpl.drafts ? draftUI(tpl, t2, ro) : null;
+    ed.append(mk("b", "Bu panonun genel mesaj yapısı"), ...(dr ? [dr] : []), t2, mk("small", tpl.help + (dr ? " Kayıtlı taslaklardan birini seçip Kaydet'e basınca, bütün mesajlar o taslakla hazırlanır." : "")), r2, n2);
     if (ro) { sv.disabled = true; n2.textContent = "Yalnızca görüntüleme: kaydedilemez."; }
     return ed;
+  }
+  /* Kayıtlı mesaj taslakları: birden fazla genel mesaj saklanır, istenen seçilip kullanılır.
+     tpl.drafts = { get() -> [{ad, metin}], set([{ad, metin}]) -> true/false } */
+  function draftUI(tpl, t2, ro) {
+    const w = mk("div", null, "hwdraft"); w.style.cssText = "display:flex;flex-direction:column;gap:6px";
+    const r1 = mk("div", null, "hwrow"), sel = mk("select"); sel.setAttribute("aria-label", "Kayıtlı taslaklar"); sel.style.cssText = "flex:1 1 180px;min-width:0;font-size:16px";
+    const del = mk("button", "🗑", "small"); del.type = "button"; del.title = "Seçili taslağı sil"; del.setAttribute("aria-label", "Seçili taslağı sil");
+    const r2 = mk("div", null, "hwrow"), ad = mk("input"); ad.type = "text"; ad.maxLength = 40; ad.placeholder = "Taslak adı"; ad.setAttribute("aria-label", "Taslak adı"); ad.style.cssText = "flex:1 1 140px;min-width:0;font-size:16px";
+    const add = mk("button", "＋ Taslak olarak sakla", "small"); add.type = "button";
+    const nt = mk("small", ""); nt.setAttribute("aria-live", "polite");
+    const low = s => String(s).toLocaleLowerCase("tr");
+    const list = () => { try { return (tpl.drafts.get() || []).filter(d => d && d.ad && typeof d.metin == "string"); } catch (e) { return []; } };
+    const fill = keep => { const L = list(), cur = String(tpl.get()).trim();
+      const o0 = mk("option", L.length ? "— Kayıtlı taslaklar (" + L.length + ") —" : "— Henüz kayıtlı taslak yok —"); o0.value = "";
+      sel.replaceChildren(o0, ...L.map(d => { const o = mk("option", (d.metin.trim() === cur ? "✓ " : "") + d.ad); o.value = d.ad; return o; }));
+      sel.value = L.some(d => d.ad === keep) ? keep : ""; del.disabled = !!ro || !sel.value; del.textContent = "🗑"; };
+    sel.onchange = () => { const d = list().find(x => x.ad === sel.value); del.disabled = !!ro || !d; del.textContent = "🗑"; if (!d) return;
+      t2.value = d.metin; ad.value = d.ad; t2.dispatchEvent(new Event("input")); nt.textContent = "“" + d.ad + "” kutuya geldi. Bunu kullanmak için Kaydet'e basın."; };
+    const save = async L => { let ok = true; try { ok = (await tpl.drafts.set(L)) !== false; } catch (e) { ok = false; } if (!ok) nt.textContent = "Taslaklar kaydedilemedi. Yeniden deneyin."; return ok; };
+    add.onclick = async () => {
+      const n = ad.value.trim().slice(0, 40), m = t2.value.trim().slice(0, 3000);
+      if (!n) { ad.focus(); nt.textContent = "Önce taslağa bir ad yazın."; return; } if (!m) { t2.focus(); return; }
+      const L = list().slice(), i = L.findIndex(d => low(d.ad) === low(n));
+      if (i < 0 && L.length >= 30) { nt.textContent = "En çok 30 taslak saklanabilir. Önce birini silin."; return; }
+      const nm = i >= 0 ? L[i].ad : n; if (i >= 0) L[i] = { ad: nm, metin: m }; else L.push({ ad: nm, metin: m });
+      add.disabled = true; const ok = await save(L); add.disabled = !!ro; if (!ok) return;
+      fill(nm); nt.textContent = i >= 0 ? "“" + nm + "” taslağı güncellendi." : "“" + nm + "” taslaklara eklendi.";
+    };
+    let arm = null;
+    del.onclick = async () => { const n = sel.value; if (!n) return;
+      if (!arm) { del.textContent = "Silinsin mi? ✓"; arm = setTimeout(() => { arm = null; del.textContent = "🗑"; }, 4000); return; }
+      clearTimeout(arm); arm = null; del.disabled = true;
+      const ok = await save(list().filter(d => d.ad !== n)); if (!ok) { del.disabled = false; del.textContent = "🗑"; return; }
+      fill(""); nt.textContent = "“" + n + "” taslağı silindi."; };
+    r1.append(sel, del); r2.append(ad, add); w.append(r1, r2, nt);
+    if (ro) add.disabled = true;
+    fill(""); w.refresh = () => fill(sel.value);
+    return w;
   }
 
   /* Toplu WhatsApp mesajı: sıradaki kişi, gönderildi işaretleri (gün gün), atla, kişi kartı */
@@ -1223,7 +1262,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     ta.addEventListener("input", () => { const n = host.dataset.ad; if (n && !rk(ta.value).includes(rk(n))) { host.hidden = true; host.replaceChildren(); delete host.dataset.ad; } });
     return host;
   }
-  window.HW = { limNote, driveBox, helpBox, drawer, register, sync, closeTop, closeAll, push, msgBox, bulk, fill, today, reveal, rehber, btns, giveWa, giveWaRestore, miniKart, isimOner, cmdKur };
+  window.HW = { limNote, driveBox, helpBox, drawer, register, sync, closeTop, closeAll, push, msgBox, bulk, fill, today, draftUI, reveal, rehber, btns, giveWa, giveWaRestore, miniKart, isimOner, cmdKur };
 })();
 </script>
 <style>#shade{display:none!important}.hwwin #panelClose{display:none!important}.hwwin .panel-head{margin-top:2px}</style>
@@ -2419,7 +2458,7 @@ function twoTap(label, fn, cls, arm) {
 }
 
 // ---- Google Drive yedeği (elle) ----
-const DRIVE_KEYS = ["basliklar", "hatimler", "hatirlatmalar", "kurallar", "komutlar", "silinenler", "telefonlar", "mesajSablonu", "mesajSablonu2", "dugmeler", "kisiGruplari"];
+const DRIVE_KEYS = ["basliklar", "hatimler", "hatirlatmalar", "kurallar", "komutlar", "silinenler", "telefonlar", "mesajSablonu", "mesajSablonu2", "mesajTaslaklari", "dugmeler", "kisiGruplari"];
 async function driveCollect() { const v = {}; for (const k of DRIVE_KEYS.concat(["yedekler", "gecmis"])) if (data[k] !== undefined) v[k] = clone(data[k]); return v; }
 function driveSummary(v) { const h = Array.isArray(v.hatimler) ? v.hatimler : []; let d = 0; h.forEach(c => (c || []).forEach(x => { const t = String(x || "").trim(); if (t && t !== "Boş" && !t.startsWith("~")) d++; })); return `${h.length} hatim, ${d} dolu cüz, ${(v.kurallar || []).length} kural, ${(v.komutlar || []).length} kısayol, ${(v.hatirlatmalar || []).length} not, ${Object.keys(v.telefonlar || {}).length} telefon.`; }
 async function driveRestore(v, etiket) {
@@ -2482,7 +2521,9 @@ function waMsg(n) { return msgFor(n, yerList(placesOf(n), true)); }
 const msgTpl = {
   get: () => (data && data.mesajSablonu2) || MSG0, def: MSG0,
   help: "{isim} kişinin adı, {yerler} okuyacağı cüzler, {tarih} bugünün tarihi, {takvim} kişinin takvim linki yerine geçer. Metinde {takvim} yoksa ve “Takvim linkini mesaja ekle” işaretliyse link, hazır bir cümleyle mesajın sonuna eklenir.",
-  set: v => { if (readOnly) return false; if (v === MSG0) delete data.mesajSablonu2; else data.mesajSablonu2 = v; logOp("Genel mesaj yapısı değiştirildi"); scheduleSave(); return true; }
+  set: v => { if (readOnly) return false; if (v === MSG0) delete data.mesajSablonu2; else data.mesajSablonu2 = v; logOp("Genel mesaj yapısı değiştirildi"); scheduleSave(); return true; },
+  drafts: { get: () => (data && Array.isArray(data.mesajTaslaklari)) ? data.mesajTaslaklari : [],
+    set: L => { if (readOnly) return false; data.mesajTaslaklari = L.map(d => ({ ad: String(d.ad).slice(0, 40), metin: String(d.metin).slice(0, 3000) })); logOp("Mesaj taslakları değiştirildi"); scheduleSave(); return true; } }
 };
 const msgBoxFor = (n, phone) => HW.msgBox({ phone, text: () => waMsg(n), tpl: msgTpl, ro: readOnly });
 const telLines=t=>{const L=String(t).split(/\n+/).map(x=>x.trim()).filter(Boolean);if(!L.length||L.length>50)return null;const P=L.map(x=>{const m=x.match(/^([^\d+]*[a-zçğıöşüâîû][^\d+]*?)\s*[:\-–]?\s*(\+?\d[\d\s()-]{8,})\s*$/i);return m&&m[2].replace(/\D/g,"").length>=10?{ad:m[1].replace(/[\s:–-]+$/,"").trim(),tel:m[2]}:null});return P.every(Boolean)?P:null};
@@ -3695,6 +3736,7 @@ function loadFrom(obj, ad) {
   let tc = 0, kc = 0;
   if (obj.telefonlar && typeof obj.telefonlar === "object") { if (!data.telefonlar) data.telefonlar = {}; for (const [k, v] of Object.entries(obj.telefonlar)) { const c = telClean(v); if (k && c && !data.telefonlar[k]) { data.telefonlar[k] = c; tc++; } } }
   const gc = gImport(obj.kisiGruplari);
+  if (Array.isArray(obj.mesajTaslaklari)) { const T = Array.isArray(data.mesajTaslaklari) ? data.mesajTaslaklari : (data.mesajTaslaklari = []); for (const d of obj.mesajTaslaklari) if (d && typeof d.ad === "string" && typeof d.metin === "string" && !T.some(x => trLow(x.ad) === trLow(d.ad)) && T.length < 30) T.push({ ad: d.ad.slice(0, 40), metin: d.metin.slice(0, 3000) }); }
   if (Array.isArray(obj.komutlar)) { if (!data.komutlar) data.komutlar = []; for (const k of obj.komutlar) if (k && typeof k.soz === "string" && typeof k.islem === "string" && !data.komutlar.some(x => trLow(x.soz) === trLow(k.soz))) { data.komutlar.push({ soz: k.soz.slice(0, 60), islem: k.islem.slice(0, 600) }); kc++; } }
   const m = "Zip'ten geri yüklendi: " + ad; logOp(m); record(m, sb); render(); mycView(); scheduleSave();
   setStatus(m + (tc ? `, ${tc} telefon` : "") + (kc ? `, ${kc} komut` : "") + (gc ? `, ${gc} grup` : "") + " eklendi.", "ok"); closeEditor();
