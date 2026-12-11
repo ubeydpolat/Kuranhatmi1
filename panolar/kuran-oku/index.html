@@ -187,6 +187,8 @@
   /* Telefonun geri tuşu / Esc ile tam ekrandan çıkılırsa görünüm de normale döner */
   function fsDegisti() { if (fsKullan && !(document.fullscreenElement || document.webkitFullscreenElement)) { fsKullan = false; document.documentElement.classList.remove("tam"); } }
   document.addEventListener("fullscreenchange", fsDegisti); document.addEventListener("webkitfullscreenchange", fsDegisti);
+  /* Sondaki “Başa dön” düğmesi */
+  document.addEventListener("click", function (ev) { if (ev.target.closest && ev.target.closest("#basaDon")) { oynadi = true; scrollTo({ top: 0, behavior: "smooth" }); } });
   var sonTik = 0, bekleyen = null;
   $("#icerik").addEventListener("click", function (ev) {
     if (ev.target.closest("button, a")) return;
@@ -270,6 +272,7 @@
         '<div class="salt">' + g.p + "</div></section>";
     });
     html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>' + C + '. cüzün sonu</h3><p class="soft" style="color:var(--soft);margin:0">Allah kabul etsin.' + (GERI ? " Okuduysanız hatim sayfasına dönüp cüzünüze dokunarak “Okudum” deyin." : "") + "</p>" +
+      '<div style="margin-top:12px"><button class="d" id="basaDon" type="button" style="width:100%">⇧ Cüzün başına dön</button></div>' +
       (GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" style="width:100%">← Hatim sayfasına dön</button></div>' : "") +
       '<div class="izg">' + (C > 1 ? '<button class="d acik" id="onceki">‹ ' + (C - 1) + ". cüz</button>" : "<span></span>") + (C < 30 ? '<button class="d acik" id="sonraki">' + (C + 1) + ". cüz ›</button>" : "<span></span>") + "</div></div>" +
       '<p class="kaynak">Metin: Diyanet İşleri Başkanlığı mushafı (sayfa numaraları basılı mushafla aynıdır). Veri: <a href="https://github.com/alperenugus/Kuran" target="_blank" rel="noopener">alperenugus/Kuran</a> (CC BY 4.0) · Yazı: Scheherazade New (SIL OFL)</p>';
@@ -374,6 +377,7 @@
       });
     });
     html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>Yerlerinizin sonu</h3><p style="color:var(--soft);margin:0">Toplam ' + N + " parça, yaklaşık " + top + ' sayfa. Allah kabul etsin.</p>' +
+      '<div style="margin-top:12px"><button class="d" id="basaDon" type="button" style="width:100%">⇧ Başa dön (1. parça)</button></div>' +
       (GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" style="width:100%">← Panoya dön</button></div>' : "") + "</div>" +
       '<p class="kaynak">Metin: Diyanet İşleri Başkanlığı mushafı (sayfa numaraları basılı mushafla aynıdır). Veri: <a href="https://github.com/alperenugus/Kuran" target="_blank" rel="noopener">alperenugus/Kuran</a> (CC BY 4.0) · Yazı: Scheherazade New (SIL OFL)</p>';
     $("#icerik").innerHTML = html;
