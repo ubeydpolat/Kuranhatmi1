@@ -188,7 +188,7 @@ td{min-width:132px}.one td{min-width:0}
 .item span{overflow-wrap:anywhere}
 #pending{border-left:3px solid var(--accent);padding-left:10px}
 </style>
-<section class="card" id="rulesCard" aria-label="Kurallarım">
+<section class="card" id="rulesCard" aria-label="Kurallarım" hidden style="display:none">
  <h2>Kurallarım <span class="soft" style="font-size:.8em;font-weight:400">(Claude'a talimat)</span></h2>
  <p class="soft">Claude'a giden her komutla birlikte iletilir; Claude komutunuzu bu kurallara göre yorumlar. Kural tek başına bir şey yapmaz. Örnek: “Ahmet dediğimde Ahmet Yılmaz'ı kastediyorum”.</p>
  <textarea id="ruleNew" rows="4" maxlength="1000" placeholder="Yeni kural yazın" aria-label="Yeni kural"></textarea>
@@ -210,7 +210,7 @@ td{min-width:132px}.one td{min-width:0}
  </div>
 </section>
 
-<section aria-label="Kısayol komutlarım">
+<section aria-label="Kısayol komutlarım" hidden style="display:none">
  <div class="card" id="myCmd">
  <button id="cToggle" aria-expanded="false" style="display:flex;justify-content:space-between;align-items:center;font-weight:700"><span>Kısayol komutlarım (limitten düşmez)</span><span id="cArrow">▾</span></button>
  <div id="cPanel" hidden style="display:flex;flex-direction:column;gap:10px">
@@ -1584,7 +1584,7 @@ function mycView(){const box=$("cList");
   const ed=document.createElement("button");ed.textContent="Değiştir";ed.onclick=()=>cOpen(k);
   r.append(run,ed,twoTap("Sil",async()=>{await toTrash({soz:k.soz,islem:k.islem},"silme");if(ccol){try{await ccol.doc(k.id).delete()}catch(e){$("cNote").textContent="Silinemedi."}}else{myc=myc.filter(x=>x!==k);mycStore();mycView()}},"danger"));
   it.append(sp,r);return it}))}
-function myMatch(t){const tt=t.trim().replace(/[.!?]+$/,""),lt=trLow(tt);
+function myMatch(t){return null;/* kısayollar kaldırıldı */const tt=t.trim().replace(/[.!?]+$/,""),lt=trLow(tt);
  for(const k of myc){const ls=trLow(k.soz);
   if(!ls.includes("*")){if(ls==lt)return{k,cap:""};continue}
   const re=new RegExp("^"+ls.split("*").map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("(.+?)")+"$");const m=lt.match(re);
@@ -2145,7 +2145,7 @@ HW.btns.group($("send").parentElement,"komut");HW.btns.group($("copy").parentEle
 /* Sağdan açılan menü */
 $("copy").parentElement.hidden=true;
 {const sec=l=>document.querySelector(`section[aria-label="${l}"]`),exp=id=>()=>{const t=$(id);if(t&&t.getAttribute("aria-expanded")!="true")t.click()};
- const tc=document.createElement("section");tc.className="card";tc.id="trashCard";tc.setAttribute("aria-label","Silinenler");const th=document.createElement("h2");th.textContent="Silinenler";$("trash").open=true;tc.append(th,$("trash"));sec("Yedekler").before(tc);
+ const tc=document.createElement("section");tc.className="card";tc.hidden=true;tc.style.display="none";tc.id="trashCard";tc.setAttribute("aria-label","Silinenler");const th=document.createElement("h2");th.textContent="Silinenler";$("trash").open=true;tc.append(th,$("trash"));sec("Yedekler").before(tc);
  sec("Yedekler").append(HW.driveBox({pano:"cevsen",ad:"Cevşen Hatimi Panosu",collect:driveCollect,summary:driveSummary,restore:driveRestore}));
 HW.drawer([
  {id:"kisiler",icon:"👥",label:"Kişiler",el:$("peopleCard"),onOpen:()=>{pq="";pNoTel=false;$("pSearch").value="";exp("pToggle")();peopleView()}},
@@ -2154,9 +2154,9 @@ HW.drawer([
  {id:"boslukdoldur",icon:"⇤",label:"Boşlukları doldur (sağdan kaydır)",act:()=>{if(B){fillGaps();$("log").scrollIntoView({block:"center"})}}},
  {id:"notlar",icon:"📝",label:"Notlar",el:$("notesCard"),count:()=>notes.length},
  {id:"gecmis",icon:"📜",label:"Geçmiş",el:$("histCard"),onOpen:exp("hToggle"),count:()=>hist.length},
- {id:"kurallar",icon:"📏",label:"Kurallarım",el:$("rulesCard"),count:()=>rules.length},
- {id:"kisayol",icon:"⚡",label:"Kısayol komutlarım",el:sec("Kısayol komutlarım"),onOpen:exp("cToggle"),count:()=>myc.length},
- {id:"silinen",icon:"🗑",label:"Silinenler",el:tc,count:()=>trash.length},
+ 
+ 
+ 
  {id:"yedek",icon:"💾",label:"Yedekler (zip ve Google Drive)",el:sec("Yedekler")},
  {id:"yardim",icon:"❓",label:"Yardım",el:sec("Yardım"),onOpen:()=>{$("help").open=true}}
 ],{title:"Cevşen Hatmi",pano:"cevsen"})}
