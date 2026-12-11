@@ -87,6 +87,13 @@
     font:700 .95rem/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-variant-numeric:tabular-nums; color:var(--ink); opacity:.38;
     background:color-mix(in srgb, var(--bg) 55%, transparent); padding:4px 8px; border-radius:10px; }
   html.tam #saat { display:block; }
+  /* Hızlı kaydırma çubuğu: dokununca sağda belirir, sürükleyerek hızla gidilir */
+  #hizli { position:fixed; right:calc(2px + env(safe-area-inset-right)); width:46px; z-index:16; opacity:0; pointer-events:none; transition:opacity .25s; touch-action:none; }
+  #hizli.acik { opacity:1; pointer-events:auto; }
+  #hizli .ray { position:absolute; right:20px; top:0; bottom:0; width:5px; border-radius:3px; background:rgba(15,61,46,.18); }
+  #hizli .tut { position:absolute; right:2px; width:40px; height:54px; margin-top:-27px; border-radius:20px; background:var(--ust); color:#fff; display:grid; place-items:center; font-size:1.15rem; font-weight:800; box-shadow:0 2px 8px rgba(0,0,0,.3); }
+  #hizli .bal { position:absolute; right:50px; margin-top:-18px; white-space:nowrap; background:var(--ust); color:#fff; border-radius:12px; padding:7px 12px; font-size:.92rem; font-weight:800; display:none; box-shadow:0 2px 8px rgba(0,0,0,.3); }
+  #hizli.surukle .bal { display:block; }
   html.tam main { padding-top:calc(10px + env(safe-area-inset-top)); }
   .ipucu { position:fixed; left:50%; top:calc(14px + env(safe-area-inset-top)); transform:translateX(-50%); background:rgba(15,61,46,.92); color:#fff; padding:8px 14px; border-radius:12px; font-size:.9rem; z-index:30; pointer-events:none; transition:opacity .4s; }
   .alt-yazi { color:var(--soft); font-size:.9rem; margin:14px 0 6px; text-align:center; }
@@ -461,7 +468,7 @@
       })(t0);
     }
     var dk = null;   /* dokunuş bilgisi */
-    function engelli(e) { return e.touches.length !== 1 || e.target.closest(".perde, input, textarea, select") || !document.querySelector("#icerik .sayfa"); }
+    function engelli(e) { return e.touches.length !== 1 || e.target.closest("#hizli, .perde, input, textarea, select") || !document.querySelector("#icerik .sayfa"); }
     addEventListener("touchstart", function (e) {
       cancelAnimationFrame(anim);
       if (engelli(e)) { dk = null; return; }
@@ -489,6 +496,47 @@
       kay(h);
     }, { passive: true });
     addEventListener("touchcancel", function () { dk = null; }, { passive: true });
+  })();
+  /* ===== Hızlı kaydırma çubuğu =====
+     Ekrana dokununca sağda belirir; tutamağı sürükleyerek ya da çubukta bir yere dokunarak
+     hızla o kısma gidilir; balonda sayfa numarası görünür. Kullanılmayınca kendisi kaybolur. */
+  (function () {
+    var hz = document.createElement("div"); hz.id = "hizli";
+    hz.innerHTML = '<div class="ray"></div><div class="bal"></div><div class="tut">⇅</div>';
+    document.body.appendChild(hz);
+    var tut = hz.querySelector(".tut"), bal = hz.querySelector(".bal"), gizle = 0, surukle = false;
+    function ust() { var h = document.querySelector("header"); return (document.documentElement.classList.contains("tam") || !h ? 0 : h.getBoundingClientRect().bottom) + 14; }
+    function enCok() { return Math.max(0, document.documentElement.scrollHeight - innerHeight); }
+    function yerlestir() {
+      var u = ust(); hz.style.top = u + "px"; hz.style.height = Math.max(100, innerHeight - u - 30) + "px";
+      var H = hz.clientHeight - 54, m = enCok(), y = m ? scrollY / m : 0;
+      tut.style.top = (27 + y * H) + "px"; bal.style.top = tut.style.top;
+    }
+    function sayfaNo() {
+      var orta = innerHeight / 2, n = "";
+      [].some.call(document.querySelectorAll("#icerik .sayfa"), function (s) { var r = s.getBoundingClientRect(); if (r.bottom > orta) { n = s.dataset.p; return true; } });
+      return n;
+    }
+    function goster() {
+      if (!document.querySelector("#icerik .sayfa") || enCok() < innerHeight) return;
+      yerlestir(); hz.classList.add("acik");
+      clearTimeout(gizle); if (!surukle) gizle = setTimeout(function () { hz.classList.remove("acik"); }, 1800);
+    }
+    function git(clientY) {
+      var r = hz.getBoundingClientRect(), H = r.height - 54, k = Math.max(0, Math.min(1, (clientY - r.top - 27) / H));
+      scrollTo(0, Math.round(k * enCok())); yerlestir();
+      var n = sayfaNo(); bal.textContent = n ? "Sayfa " + n : Math.round(k * 100) + "%";
+    }
+    addEventListener("touchstart", function (e) { if (!e.target.closest("#hizli, .perde")) goster(); }, { passive: true });
+    addEventListener("scroll", function () { if (hz.classList.contains("acik")) yerlestir(); }, { passive: true });
+    addEventListener("resize", function () { if (hz.classList.contains("acik")) yerlestir(); });
+    hz.addEventListener("touchstart", function (e) {
+      e.preventDefault(); surukle = true; clearTimeout(gizle);
+      hz.classList.add("surukle"); git(e.touches[0].clientY);
+    }, { passive: false });
+    hz.addEventListener("touchmove", function (e) { e.preventDefault(); if (surukle) git(e.touches[0].clientY); }, { passive: false });
+    function birak() { if (!surukle) return; surukle = false; hz.classList.remove("surukle"); goster(); }
+    hz.addEventListener("touchend", birak); hz.addEventListener("touchcancel", birak);
   })();
 </script>
 </body>
