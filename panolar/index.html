@@ -28,6 +28,8 @@
   button { background:var(--card); color:var(--ink); }
   a.pano:active { background:var(--line); }
   .ust { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  a.alt { display:block; margin:-6px 4px 14px; text-align:right; color:var(--acc); font-size:.92rem; text-decoration:none; font-weight:600; }
+  a.alt[hidden] { display:none; }
   #tema { margin:0; min-width:44px; min-height:44px; display:inline-flex; align-items:center; gap:6px; font-weight:700; flex:0 0 auto; }
 </style>
 </head>
@@ -40,6 +42,7 @@
   <a class="pano" href="cevsen/"><span class="i">📿</span><span>Cevşen Hatmi<small>6 grup × 14 bölüm, günlük</small></span></a>
   <a class="pano" href="mubarek/"><span class="i">🕌</span><span>Mübarek Gün Hatimleri<small>Kandil, Kadir Gecesi, Arefe… linkle cüz dağıtımı</small></span></a>
   <a class="pano" id="okuLink" href="kuran-oku/"><span class="i">📗</span><span>Kur'an-ı Kerîm Oku<small id="okuBilgi">Diyanet mushafı, kaldığınız yerden</small></span></a>
+  <a id="okuCuz" class="alt" href="kuran-oku/" hidden></a>
   <a class="pano" href="hesaplar/"><span class="i">📱</span><span>Hesap Durumu<small>Parantezli isimler kimin hesabında, telefonu kimin</small></span></a>
   <details>
     <summary>Ayarlar</summary>
@@ -51,11 +54,17 @@
 </main>
 <script>
 /* Kur'an okuma: son okunan cüz ve sayfadan açılır */
-(function(){try{var c=parseInt(localStorage.getItem("ko_cuz")||"",10),l=document.getElementById("okuLink");
- var u="kuran-oku/?geri="+encodeURIComponent(location.href);
- if(c>=1&&c<=30){var s=parseInt(localStorage.getItem("ko_son_"+c)||"",10);u="kuran-oku/?c="+c+"&geri="+encodeURIComponent(location.href);
-  document.getElementById("okuBilgi").textContent="Son okunan: "+c+". cüz"+(s?", sayfa "+s:"");}
- l.href=u}catch(e){}})();
+/* Önce Üç Aylar'daki boş yerlerinizi kaldığınız ayetten açar; yoksa son okunan cüzü */
+(function(){try{var g="&geri="+encodeURIComponent(location.href),l=document.getElementById("okuLink"),b=document.getElementById("okuBilgi");
+ var c=parseInt(localStorage.getItem("ko_cuz")||"",10),cu="kuran-oku/?c="+(c>=1&&c<=30?c:1)+g;
+ var y=null;try{y=JSON.parse(localStorage.getItem("hp_yerlerim")||"null")}catch(e){}
+ if(y&&y.url&&/^kuran-oku\/\?p=/.test(y.url)){
+  l.href=y.url+g;
+  var v=parseInt(localStorage.getItem("ko_yer_k_"+y.ad)||"",10);
+  b.textContent="Okuyacağım yerler: "+y.k+" parça · "+(v?"kaldığım yer: "+(localStorage.getItem("ko_yer_k_"+y.ad+"_ad")||("sure "+Math.floor(v/1000)+", ayet "+v%1000)):"baştan");
+  var o=document.getElementById("okuCuz");o.hidden=false;o.href=cu;o.textContent="Başka bir cüz oku"+(c>=1&&c<=30?" (son: "+c+". cüz)":"")+" ›";
+ }else{l.href=cu;if(c>=1&&c<=30){var s=parseInt(localStorage.getItem("ko_son_"+c)||"",10);b.textContent="Son okunan: "+c+". cüz"+(s?", sayfa "+s:"")}}
+}catch(e){}})();
 </script>
 <script>
   const d = document.getElementById("durum");
