@@ -38,7 +38,8 @@
   .sbas { display:flex; justify-content:space-between; color:var(--soft); font-size:.85rem; border-bottom:1px solid var(--line); padding-bottom:6px; margin-bottom:8px; gap:8px; }
   .metin { color:var(--yazirenk); font-family:"MushafYazi","KuranYazi","Scheherazade New",serif; direction:rtl; text-align:justify; text-align-last:center; font-size:var(--yazi,30px); line-height:2.3; font-weight:400; word-spacing:.04em; }
   .lafz { color:var(--lafz); }
-  .vakf { font-size:.5em; position:relative; top:-1.1em; margin:0 .04em 0 -.1em; }
+  /* Vakf işareti ayrı kutu (inline-block): kelimeye harf gibi bağlanmaz, önceki harf kelime sonu şekliyle yazılır */
+  .vakf { display:inline-block; font-size:.5em; line-height:1; vertical-align:1.05em; margin:0 .02em 0 -.05em; }
   .no { color:var(--ayet); white-space:nowrap; font-size:1em; }
   .secde { color:var(--vurgu); }
   .sure { margin:10px 0 6px; text-align:center; border:2px solid var(--altin); border-radius:12px; padding:6px 10px; background:linear-gradient(180deg, rgba(201,162,74,.16), rgba(201,162,74,.05)); }
@@ -157,8 +158,14 @@
   /* "Allah" lafzı (bi'llâhi, li'llâhi, va'llâhu, allâhumme...) kırmızı; sonundaki vakf işareti siyah kalır */
   /* Osman Taha yazı tipi Farsça ye'yi (ی) birleştirmez: kelime içinde noktalı ي, sonda noktasız ى */
   function yeh(t) { return t.replace(/\u06CC(?=[\u064B-\u065F\u0670\u06D6-\u06ED\u08D0-\u08FF]*[\u0620-\u064A\u066E-\u06D3\u06FA-\u06FC])/g, "\u064A").replace(/\u06CC/g, "\u0649"); }
-  /* Yazı tipinde olmayan Türk mushafı vakf işaretleri: ؕ → küçük ط, ؗ → küçük ز; nadir ۣ ۫ benzerine çevrilir */
-  function vakf(t) { return t.replace(/\u0615/g, '<span class="vakf">ط</span>').replace(/\u0617/g, '<span class="vakf">ز</span>').replace(/\u06E3/g, "\u06DC").replace(/\u06EB/g, "\u06EC"); }
+  /* Yazı tipinde düzgün çıkmayan Türk mushafı vakf işaretleri küçük harf olarak, kelimeden AYRI kutuda yazılır
+     (aynı kelimede kalınca harf gibi bağlanıp önceki harfi orta şekline sokuyordu: لَاَقْتُلَنَّكَ’deki kef gibi).
+     ؕ ط · ؗ ز · ࣕ ص · ࣖ ع · ࣗ ق · ࣞ قف ; nadir ۣ ۫ benzerine çevrilir */
+  var VK = { "\u0615": "ط", "\u0617": "ز", "\u08D5": "ص", "\u08D6": "ع", "\u08D7": "ق", "\u08DE": "قف" };
+  function vakf(t) {
+    return t.replace(/[\u0615\u0617\u08D5-\u08D7\u08DE]/g, function (c) { return '<span class="vakf">' + VK[c] + "</span>"; })
+      .replace(/\u06E3/g, "\u06DC").replace(/\u06EB/g, "\u06EC");
+  }
   function lafz(t) { return t.replace(/(\S*لّٰه[\u064B-\u0652\u0670]*(?:م[\u064B-\u0652]*)?)/g, '<span class="lafz">$1</span>'); }
   function ayAdi(v) { return SURE && SURE[Math.floor(v / 1000)] ? SURE[Math.floor(v / 1000)].tr + " " + (v % 1000) : ""; }
   function ayEl(v) { return document.querySelector('.ay[data-v="' + v + '"]'); }
