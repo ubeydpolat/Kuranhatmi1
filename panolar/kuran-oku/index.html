@@ -65,6 +65,10 @@
   .plist button { text-align:left; min-height:50px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font-weight:700; cursor:pointer; padding:8px 12px; }
   .ay { cursor:pointer; border-radius:6px; }
   .ay.isaret { background:rgba(201,162,74,.30); box-shadow:0 0 0 3px rgba(201,162,74,.30); }
+  /* Yeşil ayraç: sayfadan ayrılırken kalınan ayet */
+  .ay.ayrac { background:rgba(31,138,76,.16); box-shadow:0 0 0 3px rgba(31,138,76,.16); }
+  .ay.ayrac { position:relative; }
+  .ay.ayrac::before { content:""; position:absolute; right:-.12em; top:-.55em; width:.34em; height:1.1em; background:#1f8a4c; clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%); box-shadow:none; z-index:1; }
   .ay.isaret::before { content:"🔖"; font-family:system-ui,sans-serif; font-size:.6em; vertical-align:super; margin-left:2px; }
   .ay.yan { animation:yan 2.2s ease-out; }
   @keyframes yan { 0% { background:rgba(184,80,14,.35); } 100% { background:transparent; } }
@@ -135,7 +139,10 @@
   }
   function ayAdi(v) { return SURE && SURE[Math.floor(v / 1000)] ? SURE[Math.floor(v / 1000)].tr + " " + (v % 1000) : ""; }
   function ayEl(v) { return document.querySelector('.ay[data-v="' + v + '"]'); }
-  function ayGit(v, yan) { var el = ayEl(v); if (!el) return false; var y = el.getBoundingClientRect().top + scrollY - 90; scrollTo(0, Math.max(0, y)); if (yan) { el.classList.remove("yan"); void el.offsetWidth; el.classList.add("yan"); } return true; }
+  /* Program kendisi kaydırdıysa (kaldığı yere atlama) kullanıcı dokunana kadar kayıt değişmez: ayraç kaymasın */
+  var oynadi = true;
+  ["touchstart", "wheel", "keydown", "mousedown"].forEach(function (t) { addEventListener(t, function () { oynadi = true; }, { passive: true }); });
+  function ayGit(v, yan) { var el = ayEl(v); if (!el) return false; oynadi = false; var y = el.getBoundingClientRect().top + scrollY - 90; scrollTo(0, Math.max(0, y)); if (yan) { el.classList.remove("yan"); void el.offsetWidth; el.classList.add("yan"); } return true; }
   function isaretCiz() { [].forEach.call(document.querySelectorAll(".ay.isaret"), function (e) { e.classList.remove("isaret"); }); var v = +LS.get(ISK) || 0, el = v && ayEl(v); if (el) el.classList.add("isaret"); }
   /* Ekranın üstünde görünen ilk ayet */
   function ustAyet() {
@@ -143,10 +150,13 @@
     var L = sf.querySelectorAll(".ay"); for (var i = 0; i < L.length; i++) { var r = L[i].getBoundingClientRect(); if (r.bottom > 100) return +L[i].dataset.v; }
     return L.length ? +L[L.length - 1].dataset.v : 0;
   }
-  function yerKaydet() { var v = ustAyet(); if (v && YERK) LS.set(YERK, v); }
+  function yerKaydet() { if (!oynadi) return; var v = ustAyet(); if (v && YERK) LS.set(YERK, v); }
+  function ayracCiz() { [].forEach.call(document.querySelectorAll(".ay.ayrac"), function (e) { e.classList.remove("ayrac"); }); var v = YERK && +LS.get(YERK) || 0, el = v && ayEl(v); if (el) el.classList.add("ayrac"); }
+  /* Sayfadan ayrılırken: kalınan yer kaydedilir ve yeşil ayraçla işaretlenir */
+  function ayrilirken() { yerKaydet(); ayracCiz(); }
   /* Sayfa kapanırken / arka plana geçerken de kaydedilir */
-  document.addEventListener("visibilitychange", function () { if (document.hidden) yerKaydet(); });
-  addEventListener("pagehide", yerKaydet);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) ayrilirken(); });
+  addEventListener("pagehide", ayrilirken);
   /* Ayete dokununca: işaret koy / kaldır */
   /* ===== İki kez dokununca tam ekran / tam ekrandan çıkış ===== */
   var fsKullan = false;
@@ -207,7 +217,7 @@
     if (!v || !ayEl(v)) return false;
     var ilk = document.querySelector(".ay"); if (ilk && +ilk.dataset.v === v) return false;
     var b = document.createElement("div"); b.className = "bilgi";
-    b.innerHTML = "<span>Kaldığınız yerden açıldı: <b>" + esc(ayAdi(v)) + "</b></span><button type=\"button\">Baştan başla</button>";
+    b.innerHTML = "<span>Kaldığınız yerden açıldı (yeşil ayraç): <b>" + esc(ayAdi(v)) + "</b></span><button type=\"button\">Baştan başla</button>";
     b.querySelector("button").onclick = function () { b.remove(); scrollTo(0, 0); };
     bilgiYeri.parentNode.insertBefore(b, bilgiYeri);
     setTimeout(function () { ayGit(v, true); }, 30);
@@ -258,11 +268,11 @@
     $("#icerik").innerHTML = html;
     sayfalar = [].map.call(document.querySelectorAll(".sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });
     $("#sayfaBil").textContent = "Sayfa " + ilk + " · " + ilk + "–" + sonS;
-    if ($("#devamBtn")) { $("#devamBtn").onclick = function () { git(kayit); $("#devam").remove(); }; $("#devamKapat").onclick = function () { $("#devam").remove(); }; }
+    if ($("#devamBtn")) { $("#devamBtn").onclick = function () { if (!ayGit(+LS.get(YERK) || 0, true)) git(kayit); $("#devam").remove(); }; $("#devamKapat").onclick = function () { $("#devam").remove(); }; }
     if ($("#hatmeDon")) $("#hatmeDon").onclick = $("#geri").onclick;
     if ($("#onceki")) $("#onceki").onclick = function () { cuzDegis(C - 1); };
     if ($("#sonraki")) $("#sonraki").onclick = function () { cuzDegis(C + 1); };
-    ISK = "ko_isaret_c" + C; YERK = "ko_yer_c" + C; isaretCiz();
+    ISK = "ko_isaret_c" + C; YERK = "ko_yer_c" + C; isaretCiz(); ayracCiz();
     if (hedef >= ilk && hedef <= sonS) git(hedef); else scrollTo(0, 0);
     izle(ilk, sonS);
   }
@@ -373,7 +383,7 @@
       d.onclick = function (ev) { var b = ev.target.closest("button"); if (ev.target === d) return d.remove(); if (!b) return; d.remove(); git2(+b.dataset.k); };
       document.body.appendChild(d);
     };
-    isaretCiz();
+    isaretCiz(); ayracCiz();
     if (!yereDon(document.getElementById("parca0"))) scrollTo(0, 0);
   }
 
