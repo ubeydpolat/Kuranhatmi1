@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../claude-free.js?v=20261210k"></script>
+<script src="../ayet-bas.js?v=20261211a"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0f3d2e">
@@ -621,7 +622,8 @@ function yonetim() {
       "\nAşağıdaki linke dokunup boş bir cüz seçerek adınızı yazınız.\n" + katilimLinki(e.id) + "\nAllah kabul etsin.";
   };
   var kisiMesaji = function (e, c) {
-    return e.ad + " hatminde " + c + ". cüzü okuyacaksınız." + (e.son ? " Son: " + e.son + "." : "") + " Allah kabul etsin. Dualarınızı beklerim.";
+    var ab = window.AyetBas ? AyetBas.cuz(c) : "";  // cüzün başladığı ayetten birkaç kelime
+    return e.ad + " hatminde " + c + ". cüzü" + (ab ? " (" + ab + ")" : "") + " okuyacaksınız." + (e.son ? " Son: " + e.son + "." : "") + " Allah kabul etsin. Dualarınızı beklerim.";
   };
   function ustCubuk(baslik, geri) {
     $("#ustBaslik").textContent = baslik;
