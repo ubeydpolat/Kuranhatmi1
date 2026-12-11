@@ -560,9 +560,48 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       ed.remove(); saved && saved();
     };
     const r2 = mk("div", null, "hwrow"); r2.append(sv, df, no);
-    ed.append(mk("b", "Bu panonun genel mesaj yapısı"), t2, mk("small", tpl.help), r2, n2);
+    const dr = tpl.drafts ? draftUI(tpl, t2, ro) : null;
+    ed.append(mk("b", "Bu panonun genel mesaj yapısı"), ...(dr ? [dr] : []), t2, mk("small", tpl.help + (dr ? " Kayıtlı taslaklardan birini seçip Kaydet'e basınca, bütün mesajlar o taslakla hazırlanır." : "")), r2, n2);
     if (ro) { sv.disabled = true; n2.textContent = "Yalnızca görüntüleme: kaydedilemez."; }
     return ed;
+  }
+  /* Kayıtlı mesaj taslakları: birden fazla genel mesaj saklanır, istenen seçilip kullanılır.
+     tpl.drafts = { get() -> [{ad, metin}], set([{ad, metin}]) -> true/false } */
+  function draftUI(tpl, t2, ro) {
+    const w = mk("div", null, "hwdraft"); w.style.cssText = "display:flex;flex-direction:column;gap:6px";
+    const r1 = mk("div", null, "hwrow"), sel = mk("select"); sel.setAttribute("aria-label", "Kayıtlı taslaklar"); sel.style.cssText = "flex:1 1 180px;min-width:0;font-size:16px";
+    const del = mk("button", "🗑", "small"); del.type = "button"; del.title = "Seçili taslağı sil"; del.setAttribute("aria-label", "Seçili taslağı sil");
+    const r2 = mk("div", null, "hwrow"), ad = mk("input"); ad.type = "text"; ad.maxLength = 40; ad.placeholder = "Taslak adı"; ad.setAttribute("aria-label", "Taslak adı"); ad.style.cssText = "flex:1 1 140px;min-width:0;font-size:16px";
+    const add = mk("button", "＋ Taslak olarak sakla", "small"); add.type = "button";
+    const nt = mk("small", ""); nt.setAttribute("aria-live", "polite");
+    const low = s => String(s).toLocaleLowerCase("tr");
+    const list = () => { try { return (tpl.drafts.get() || []).filter(d => d && d.ad && typeof d.metin == "string"); } catch (e) { return []; } };
+    const fill = keep => { const L = list(), cur = String(tpl.get()).trim();
+      const o0 = mk("option", L.length ? "— Kayıtlı taslaklar (" + L.length + ") —" : "— Henüz kayıtlı taslak yok —"); o0.value = "";
+      sel.replaceChildren(o0, ...L.map(d => { const o = mk("option", (d.metin.trim() === cur ? "✓ " : "") + d.ad); o.value = d.ad; return o; }));
+      sel.value = L.some(d => d.ad === keep) ? keep : ""; del.disabled = !!ro || !sel.value; del.textContent = "🗑"; };
+    sel.onchange = () => { const d = list().find(x => x.ad === sel.value); del.disabled = !!ro || !d; del.textContent = "🗑"; if (!d) return;
+      t2.value = d.metin; ad.value = d.ad; t2.dispatchEvent(new Event("input")); nt.textContent = "“" + d.ad + "” kutuya geldi. Bunu kullanmak için Kaydet'e basın."; };
+    const save = async L => { let ok = true; try { ok = (await tpl.drafts.set(L)) !== false; } catch (e) { ok = false; } if (!ok) nt.textContent = "Taslaklar kaydedilemedi. Yeniden deneyin."; return ok; };
+    add.onclick = async () => {
+      const n = ad.value.trim().slice(0, 40), m = t2.value.trim().slice(0, 3000);
+      if (!n) { ad.focus(); nt.textContent = "Önce taslağa bir ad yazın."; return; } if (!m) { t2.focus(); return; }
+      const L = list().slice(), i = L.findIndex(d => low(d.ad) === low(n));
+      if (i < 0 && L.length >= 30) { nt.textContent = "En çok 30 taslak saklanabilir. Önce birini silin."; return; }
+      const nm = i >= 0 ? L[i].ad : n; if (i >= 0) L[i] = { ad: nm, metin: m }; else L.push({ ad: nm, metin: m });
+      add.disabled = true; const ok = await save(L); add.disabled = !!ro; if (!ok) return;
+      fill(nm); nt.textContent = i >= 0 ? "“" + nm + "” taslağı güncellendi." : "“" + nm + "” taslaklara eklendi.";
+    };
+    let arm = null;
+    del.onclick = async () => { const n = sel.value; if (!n) return;
+      if (!arm) { del.textContent = "Silinsin mi? ✓"; arm = setTimeout(() => { arm = null; del.textContent = "🗑"; }, 4000); return; }
+      clearTimeout(arm); arm = null; del.disabled = true;
+      const ok = await save(list().filter(d => d.ad !== n)); if (!ok) { del.disabled = false; del.textContent = "🗑"; return; }
+      fill(""); nt.textContent = "“" + n + "” taslağı silindi."; };
+    r1.append(sel, del); r2.append(ad, add); w.append(r1, r2, nt);
+    if (ro) add.disabled = true;
+    fill(""); w.refresh = () => fill(sel.value);
+    return w;
   }
 
   /* Toplu WhatsApp mesajı: sıradaki kişi, gönderildi işaretleri (gün gün), atla, kişi kartı */
@@ -1105,7 +1144,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     ta.addEventListener("input", () => { const n = host.dataset.ad; if (n && !rk(ta.value).includes(rk(n))) { host.hidden = true; host.replaceChildren(); delete host.dataset.ad; } });
     return host;
   }
-  window.HW = { limNote, driveBox, helpBox, drawer, register, sync, closeTop, closeAll, push, msgBox, bulk, fill, today, reveal, rehber, btns, giveWa, giveWaRestore, miniKart, isimOner, cmdKur };
+  window.HW = { limNote, driveBox, helpBox, drawer, register, sync, closeTop, closeAll, push, msgBox, bulk, fill, today, draftUI, reveal, rehber, btns, giveWa, giveWaRestore, miniKart, isimOner, cmdKur };
 })();
 </script>
 <style>#hist .hrow{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:8px 0;border-top:1px solid var(--line)}#hist .hrow:first-child{border-top:0}#hist .hback{font-size:.9rem;padding:6px 10px}#hist .hask{align-self:stretch;color:var(--ink);background:var(--bg);border:1px solid var(--accent);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}#hist .hask p,#hist .hask ul{margin:0}#hist .hask ul{padding-left:18px}#hist .hwarn{color:var(--red);font-weight:600}</style>
@@ -1394,7 +1433,8 @@ let TEL={},tdoc=null,pickName=null;
 const telKey=n=>bn(n).trim();
 const telClean=v=>String(v||"").replace(/[^\d+ ()-]/g,"").replace(/\s+/g," ").trim().slice(0,24);
 function telHref(v){let d=String(v).replace(/[^\d+]/g,"");if(/^0\d{10}$/.test(d))d="+90"+d.slice(1);else if(/^5\d{9}$/.test(d))d="+90"+d;else if(/^90\d{10}$/.test(d))d="+"+d;return"tel:"+d}
-const msgTpl={get:()=>sablon,get def(){return SABLON0},help:"{isim} kişinin adı, {bölüm} bugünkü bölümü, {tarih} bugünün tarihi, {takvim} kişinin takvim linki yerine geçer. Bu yapı “Toplu WhatsApp mesajı”nda da kullanılır.",set:v=>tplSave(v)};
+const msgTpl={get:()=>sablon,get def(){return SABLON0},help:"{isim} kişinin adı, {bölüm} bugünkü bölümü, {tarih} bugünün tarihi, {takvim} kişinin takvim linki yerine geçer. Bu yapı “Toplu WhatsApp mesajı”nda da kullanılır.",set:v=>tplSave(v),
+ drafts:{get:()=>MSGD,set:async L=>{L=L.map(d=>({ad:String(d.ad).slice(0,40),metin:String(d.metin).slice(0,3000)}));if(db){try{await db.doc("ayarlar/mesaj").set({taslaklar:L},{merge:true})}catch(e){return false}}else{try{localStorage.setItem("okuma-taslaklar",JSON.stringify(L))}catch(e){}}MSGD=L;if(mDraft)mDraft.refresh();return true}}};
 /* Birden fazla yer varsa mesajda alt alta, başında • ile */
 const yerFmt=a=>a.length>1?"\n"+a.map(x=>"• "+x).join("\n"):(a[0]||"");
 function msgBoxFor(n,phone){return HW.msgBox({phone,text:()=>fillTpl(bn(n),yerFmt([...new Set(places(n).map(p=>p.bugun))]),TODAY),tpl:msgTpl})}
@@ -1779,7 +1819,7 @@ $("copy").onclick=async()=>{
 
 
 /* Yedekler */
-const veri=()=>({uygulama:"Okuma Listesi",surum:1,yedekTarihi:new Date().toISOString(),...B,komutlar:myc.map(k=>({soz:k.soz,islem:k.islem})),telefonlar:TEL,notlar:notes.map(n=>({metin:n.metin,t:n.t})),kurallar:rules.map(r=>r.metin),kisiGruplari:gExport(),silinenler:trash.map(({id,...x})=>x),ayarlar:{mesaj:sablon}});
+const veri=()=>({uygulama:"Okuma Listesi",surum:1,yedekTarihi:new Date().toISOString(),...B,komutlar:myc.map(k=>({soz:k.soz,islem:k.islem})),telefonlar:TEL,notlar:notes.map(n=>({metin:n.metin,t:n.t})),kurallar:rules.map(r=>r.metin),kisiGruplari:gExport(),silinenler:trash.map(({id,...x})=>x),ayarlar:{mesaj:sablon,mesajTaslaklari:MSGD}});
 /* Google Drive yedeği (elle) */
 async function driveCollect(){return veri()}
 function driveSummary(v){const L=v.liste||v;return`${(L.satirlar||[]).length} bölüm, ${(L.gruplar||[]).length} grup, ${(v.kurallar||[]).length} kural, ${(v.komutlar||[]).length} kısayol, ${(v.notlar||[]).length} not, ${Object.keys(v.telefonlar||{}).length} telefon.`}
@@ -2012,8 +2052,9 @@ $("csvOut").onclick=async()=>{if(!B)return;const V=view(cur),q=x=>{x=String(x??"
 
 /* ===== Toplu WhatsApp mesajı (sıralı) ===== */
 const SABLON0="Selamün aleyküm.\n{tarih} Cevşen Hatmi'nde okuyacağınız bölüm: {bölüm}\nAllah kabul etsin.";
-let mOpen=new Set(),sablon=SABLON0,mGrp=-1,sent={},sentKey=null,mWatched={},mSkip=new Set();
+let MSGD=[],mOpen=new Set(),sablon=SABLON0,mGrp=-1,sent={},sentKey=null,mWatched={},mSkip=new Set();
 try{const t=localStorage.getItem("okuma-sablon");if(t)sablon=t}catch(e){}
+try{const d=JSON.parse(localStorage.getItem("okuma-taslaklar")||"[]");if(Array.isArray(d))MSGD=d}catch(e){}
 $("mTpl").value=sablon;
 function fillTpl(n,bolum,dn){return sablon.split("{isim}").join(n).split("{bölüm}").join(bolum).split("{bolum}").join(bolum).split("{tarih}").join(`${fmt(dn)} ${gunAdi(dn)}`).split("{takvim}").join(sablon.includes("{takvim}")?tkLinks(n,dn):"")}
 const dkey=dn=>{const d=new Date(dn*864e5);return`${d.getUTCFullYear()}-${p2(d.getUTCMonth()+1)}-${p2(d.getUTCDate())}`};
@@ -2072,13 +2113,14 @@ $("mToggle").onclick=()=>{const o=$("mPanel").hidden;$("mPanel").hidden=!o;$("mT
 $("mTk").checked=bulkTkOn();$("mTk").onchange=()=>{try{localStorage.setItem(TKB,$("mTk").checked?"1":"0")}catch(e){}msgView()};
 $("mGrp").onchange=()=>{const v=$("mGrp").value;mGrp=v.startsWith("k:")?v.slice(2):+v;mSkip=new Set();msgView()};
 async function tplSave(t){t=String(t||"").trim().slice(0,1000);if(!t)return false;
- if(db){try{await db.doc("ayarlar/mesaj").set({sablon:t})}catch(e){return false}}else{try{localStorage.setItem("okuma-sablon",t)}catch(e){}}
- sablon=t;if(document.activeElement!==$("mTpl"))$("mTpl").value=t;msgView();return true}
+ if(db){try{await db.doc("ayarlar/mesaj").set({sablon:t},{merge:true})}catch(e){return false}}else{try{localStorage.setItem("okuma-sablon",t)}catch(e){}}
+ sablon=t;if(document.activeElement!==$("mTpl"))$("mTpl").value=t;msgView();if(mDraft)mDraft.refresh();return true}
 $("mTplSave").onclick=async()=>{const t=$("mTpl").value.trim().slice(0,1000);if(!t)return;
  const w=!t.includes("{bölüm}")&&!t.includes("{bolum}")?"Not: metinde {bölüm} yok; mesajda kişinin bölümü yazmayacak.":"";
  if(!await tplSave(t)){$("mTplNote").textContent="Kaydedilemedi. Yeniden deneyin.";return}
  $("mTplNote").textContent=(w?w+" ":"")+"Kaydedildi."};
 $("mTplReset").onclick=()=>{$("mTpl").value=SABLON0;$("mTplSave").click()};
+let mDraft=null;try{mDraft=HW.draftUI(msgTpl,$("mTpl"),false);$("mTpl").before(mDraft)}catch(e){mDraft=null}
 notesView();
 mycView();
 $("mic").onclick=()=>{$("cmd").focus();$("micHint").hidden=false};
@@ -2117,7 +2159,7 @@ render();
  db.doc("rehber/digerIsimler").onSnapshot(s=>{const d=s.exists?s.data():null;OTHER=d&&Array.isArray(d.liste)?[...new Set(d.liste.map(x=>String(x??"").trim().slice(0,60)).filter(Boolean))].slice(0,3000):[]},()=>{});
  tdoc=db.doc("rehber/telefonlar");
  tdoc.onSnapshot(s=>{const d=s.exists?s.data():null;TEL=d&&d.liste&&typeof d.liste=="object"?Object.fromEntries(Object.entries(d.liste).map(([k,v])=>[String(k),telClean(v)]).filter(([k,v])=>k&&v)):{};try{TEL=hesapFill(TEL)}catch(e){}if(pickName&&!$("pick").hidden&&!$("pick").querySelector("input,.hwmsg.dirty,.hwtpl"))pick(pickName);telgUygula()},()=>{});
- db.doc("ayarlar/mesaj").onSnapshot(s=>{const d=s.exists?s.data():null;sablon=d&&typeof d.sablon=="string"&&d.sablon.trim()?d.sablon:SABLON0;if(document.activeElement!==$("mTpl"))$("mTpl").value=sablon},()=>{});
+ db.doc("ayarlar/mesaj").onSnapshot(s=>{const d=s.exists?s.data():null;sablon=d&&typeof d.sablon=="string"&&d.sablon.trim()?d.sablon:SABLON0;MSGD=d&&Array.isArray(d.taslaklar)?d.taslaklar.filter(x=>x&&x.ad&&typeof x.metin=="string"):[];if(document.activeElement!==$("mTpl"))$("mTpl").value=sablon;if(mDraft)mDraft.refresh()},()=>{});
  ncol=db.collection("notlar");
  gcol=db.collection("kisiGruplari");gcol.onSnapshot(s=>{GR=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,ad:String(x.ad||"").trim().slice(0,40),uyeler:[...new Set((Array.isArray(x.uyeler)?x.uyeler:[]).map(v=>String(v??"").trim()).filter(Boolean))],t:String(x.t||"")}}).filter(g=>g.ad).sort((a,b)=>a.ad.localeCompare(b.ad,"tr"));if(gSel&&!GR.some(g=>g.id==gSel)){gSel=null;gEdit=false}peopleView();gCardRefresh()},()=>{});
  ncol.onSnapshot(s=>{notes=s.docs.map(d=>({id:d.id,...d.data()})).filter(n=>typeof n.metin=="string").sort((a,b)=>String(b.u||b.t).localeCompare(String(a.u||a.t)));notesView()},()=>{});
