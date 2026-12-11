@@ -1296,13 +1296,20 @@ function carve(adds){const none={dels:[],adds:[]};if(!havuz)return none;
  for(const r of recs){if(!isHavuz(r.kisi))continue;const[a,b]=recSpan(r),ov=iv.filter(v=>v[0]<=b&&v[1]>=a);if(!ov.length)continue;
   dels.push(r.id);let c=a;for(const v of ov){if(v[0]>c)rem.push(...ivRecs(c,v[0]-1,r.kisi));c=Math.max(c,v[1]+1)}if(c<=b)rem.push(...ivRecs(c,b,r.kisi))}
  return{dels,adds:rem}}
+function refill(adds,dels){if(!havuz)return[];
+ const goneR=recs.filter(r=>dels.includes(r.id)&&!isHavuz(r.kisi));if(!goneR.length)return[];
+ const cover=merge(recs.filter(r=>!dels.includes(r.id)).concat(adds.map(clean).filter(Boolean)).map(recSpan)),out=[];
+ for(const[a,b]of merge(goneR.map(recSpan))){let c=a;for(const v of cover){if(v[1]<c||v[0]>b)continue;if(v[0]>c)out.push(...ivRecs(c,v[0]-1,havuz));c=Math.max(c,v[1]+1)}if(c<=b)out.push(...ivRecs(c,b,havuz))}
+ return out}
 async function setHavuz(n){havuz=n||"";try{localStorage.setItem("ucaylar-havuz",havuz)}catch(e){}if(hdoc){try{await hdoc.set({kisi:havuz})}catch(e){warn("Ayar kaydedilemedi.")}}render()}
 try{havuz=localStorage.getItem("ucaylar-havuz")||""}catch(e){}
 async function apply(adds,dels,meta={}){
  if(!ready)throw Error("Kayıtlar henüz yüklenmedi.");
  if(window.clearToastAction)window.clearToastAction();
  /* Boş yer hesabı: başkasına verilen yer, boşları tutan kişinin hesabından düşülür (kalan kısmı onda kalır) */
- if(!meta.havuzYok){const c=carve(adds);if(c.dels.length){dels=[...new Set(dels.concat(c.dels))];adds=adds.concat(c.adds)}}
+ if(!meta.havuzYok){const c=carve(adds);if(c.dels.length){dels=[...new Set(dels.concat(c.dels))];adds=adds.concat(c.adds)}
+  /* Sonradan boşalan yer (silinen/boşaltılan kayıt) boş yer hesabına yazılır */
+  adds=adds.concat(refill(adds,dels))}
  const gone=dels.map(id=>recs.find(x=>x.id==id)).filter(Boolean),goneIds=new Set(gone.map(r=>r.id));
  const seen=new Set(recs.filter(r=>!goneIds.has(r.id)).map(key)),toAdd=[];
  for(const raw of adds){const r=clean(raw);if(!r)continue;const k=key(r);if(seen.has(k))continue;seen.add(k);toAdd.push(r)}
@@ -1879,7 +1886,7 @@ const recLine=r=>label(r)+" · "+juzOf(r).map(x=>x+". cüz").join(", ");
 function confirmIn(m,fn,yes){
  const box=el("div",null,"choices"),y=btn(yes||"Uygula",async()=>{y.disabled=n.disabled=true;y.classList.add("picked");await fn()},"choice"),n=btn("Vazgeç",()=>{y.disabled=n.disabled=true;n.classList.add("picked");say("Vazgeçildi, değişiklik yok.")},"choice ghost");
  box.append(y,n);m.after(box);$("log").scrollTop=1e9}
-const preview=(adds,dels)=>{const c=carve(adds),cs=c.dels.filter(id=>!dels.includes(id));return pv0(adds,dels)+(cs.length?`\n(${havuz} hesabından düşülecek: `+recs.filter(r=>cs.includes(r.id)).map(label).join(", ")+(c.adds.length?` · onda kalacak: ${c.adds.map(label).join(", ")}`:"")+")":"")};
+const preview=(adds,dels)=>{const c=carve(adds),cs=c.dels.filter(id=>!dels.includes(id));const rf=refill(adds.concat(c.adds),[...new Set(dels.concat(c.dels))]);return pv0(adds,dels)+(rf.length?`\n(boşalan yer ${havuz} hesabına yazılacak: `+rf.map(label).join(", ")+")":"")+(cs.length?`\n(${havuz} hesabından düşülecek: `+recs.filter(r=>cs.includes(r.id)).map(label).join(", ")+(c.adds.length?` · onda kalacak: ${c.adds.map(label).join(", ")}`:"")+")":"")};
 const pv0=(adds,dels)=>recs.filter(r=>dels.includes(r.id)).map(r=>`− ${label(r)}${r.kisi?" — "+r.kisi:""}`).concat(adds.map(r=>`+ ${label(r)}${r.kisi?" — "+r.kisi:""}`)).join("\n");
 async function doEdit(adds,dels,baslik,head,force){
  const run=async()=>{if(busy)return;busy=true;render();try{const n=await apply(adds,dels,{kaynak:"komut",baslik});say(`${n.eklenen} kayıt eklendi, ${n.silinen} kayıt silindi.\n(limitinizden düşmedi)`)}catch(e){say("Kaydedilemedi. Yeniden deneyin.")}busy=false;render()};
@@ -2074,7 +2081,7 @@ const HELP=`Limitinizden düşmeyen komutlar:
 • Ahmet Yılmaz'ı numaralandır — kayıtlarını Ahmet Yılmaz 1, 2, 3… yapar (onay ister)
 • telefon — telefonu kayıtlı olanlar ve olmayanlar
 • yarım cüzler (kısmen verilenler) — kısmen verilmiş cüzler, kime ve hangi kısım
-• Bütün boşları Ahmet'e ver — bütün boş yerler Ahmet'e yazılır; sonra birine yer istendiğinde (cüz, sayfa, sure) yer Ahmet'ten düşülerek verilir (o yerler “tamamlandı” yazılana kadar panoda boş görünür; “boş cüzleri Ahmet'e ver” yalnız boş cüzleri verir; “boş yer hesabı” / “boş yer hesabını kapat”)
+• Bütün boşları Ahmet'e ver — bütün boş yerler Ahmet'e yazılır; sonra birine yer istendiğinde (cüz, sayfa, sure) yer Ahmet'ten düşülerek verilir (o yerler “tamamlandı” yazılana kadar panoda boş görünür; sonradan boşalan yer de kendiliğinden Ahmet'e yazılır; “boş cüzleri Ahmet'e ver” yalnız boş cüzleri verir; “boş yer hesabı” / “boş yer hesabını kapat”)
 • Ahmet oku — Ahmet'in bütün yerlerini Kur'an sırasıyla tek sayfada açar (kişi kartında da “📖 Bütün yerlerini sırayla oku” düğmesi var)
 • boş yerler, kopyala, geri al, yardım
 Bunların dışındaki talimatlar Claude'a gider.`;
