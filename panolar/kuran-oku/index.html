@@ -58,6 +58,11 @@
   .cgrid { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin-top:6px; }
   .cgrid button { min-height:46px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font-weight:800; cursor:pointer; }
   .cgrid button.su { border-color:var(--ust); background:var(--ust); color:#fff; }
+  .parca { background:var(--ust); color:#fff; border-radius:14px; padding:10px 14px; margin:18px 0 10px; font-weight:800; scroll-margin-top:76px; }
+  .parca small { display:block; font-weight:600; opacity:.85; margin-top:2px; }
+  .ek { opacity:.5; }
+  .plist { display:grid; gap:8px; }
+  .plist button { text-align:left; min-height:50px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font-weight:700; cursor:pointer; padding:8px 12px; }
   .alt-yazi { color:var(--soft); font-size:.9rem; margin:14px 0 6px; text-align:center; }
 </style>
 </head>
@@ -193,7 +198,85 @@
     document.body.appendChild(d);
   };
 
-  yukle(C);
+  /* ===== Parçalı okuma: ?p=cüz_s.a_s.a_s.a,... (okumaya başlanan yer _ size ait yerin başı _ son ayet) — yerler Kur'an sırasıyla tek sayfada ===== */
+  var PQ = q.get("p");
+  function sa(x) { var m = String(x).split("."); return (+m[0]) * 1000 + (+m[1]); }
+  function yukleCoklu() {
+    var parts = PQ.split(",").map(function (t) { var m = t.split("_"); return { c: +m[0], r: sa(m[1]), o: sa(m[2]), e: sa(m[3]), d: m[4] === "d" }; })
+      .filter(function (x) { return x.c >= 1 && x.c <= 30 && x.r && x.o && x.e && x.r <= x.o && x.o <= x.e; });
+    if (!parts.length) { yukle(C); return; }
+    var AD = q.get("ad") || "";
+    $("#bas").textContent = "Okuma yerlerim";
+    document.title = (AD ? AD + " – " : "") + "Okuma yerleri – Kur'an-ı Kerîm";
+    $("#icerik").innerHTML = '<div class="yuk">Yerleriniz yükleniyor…</div>';
+    var cs = []; parts.forEach(function (x) { if (cs.indexOf(x.c) < 0) cs.push(x.c); });
+    var sp = SURE ? Promise.resolve(SURE) : fetch("veri/sureler.json").then(function (r) { return r.json(); }).then(function (j) { SURE = {}; j.forEach(function (x) { SURE[x[0]] = { tr: x[1], ar: x[2], b: x[3] }; }); return SURE; });
+    Promise.all([sp].concat(cs.map(function (c) { return fetch("veri/" + (c < 10 ? "0" : "") + c + ".json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); })))
+      .then(function (v) { var D = {}; cs.forEach(function (c, i) { D[c] = v[i + 1]; }); cizCoklu(parts, D, AD); })
+      .catch(function () { $("#icerik").innerHTML = '<div class="yuk">⚠ Yüklenemedi. İnternet bağlantınızı kontrol edip <a href="" onclick="location.reload();return false">yeniden deneyin</a>.</div>'; });
+  }
+  function cizCoklu(parts0, D, AD) {
+    /* Ardışık parçalar (cüz sınırında bölünmüş aynı yer, "_d") tek parça sayılır */
+    var parts = [];
+    parts0.forEach(function (x) {
+      var rows = D[x.c].filter(function (a) { var v = a[0] * 1000 + a[1]; return v >= x.r && v <= x.e; });
+      if (!rows.length) return;
+      var son = parts[parts.length - 1];
+      if (x.d && son) { son.rows = son.rows.concat(rows); son.e = x.e; son.c2 = x.c; }
+      else parts.push({ c: x.c, c2: x.c, r: x.r, o: x.o, e: x.e, rows: rows });
+    });
+    var N = parts.length, top = 0, html = "";
+    if (!N) { $("#icerik").innerHTML = '<div class="yuk">Gösterilecek yer yok.</div>'; return; }
+    var anahtar = "ko_parca_" + PQ.length + "_" + PQ.slice(0, 40);
+    var kayit = parseInt(LS.get(anahtar) || "", 10);
+    var ad = function (v) { return SURE[Math.floor(v / 1000)].tr + " " + (v % 1000); };
+    if (kayit > 0 && kayit < N) html += '<div class="devam" id="devam"><span>Kaldığınız yer: <b>' + (kayit + 1) + '. parça</b></span><span><button type="button" id="devamBtn">Devam et</button><button type="button" class="kapat" id="devamKapat" aria-label="Kapat">✕</button></span></div>';
+    parts.forEach(function (x, k) {
+      var rows = x.rows, p1 = rows[0][2], p2 = rows[rows.length - 1][2]; top += p2 - p1 + 1; x.p1 = p1; x.p2 = p2;
+      html += '<div class="parca" id="parca' + k + '">' + (k + 1) + "/" + N + " · " + (x.c === x.c2 ? x.c : x.c + "–" + x.c2) + ". cüz · sayfa " + (p1 === p2 ? p1 : p1 + "–" + p2) +
+        "<small>" + esc(ad(x.o)) + " → " + esc(ad(x.e)) + (x.r < x.o ? " · soluk yazı: sayfa başından (sizin yerinizden önce)" : "") + "</small></div>";
+      var gr = [], cur = null;
+      rows.forEach(function (a) { if (!cur || cur.p !== a[2]) { cur = { p: a[2], a: [] }; gr.push(cur); } cur.a.push(a); });
+      gr.forEach(function (g) {
+        var surelerBu = [], parca = "", metin = "";
+        g.a.forEach(function (a) {
+          var s = a[0], n = a[1], ek = s * 1000 + n < x.o;
+          if (n === 1) {
+            if (metin) { parca += '<div class="metin">' + metin + "</div>"; metin = ""; }
+            parca += '<div class="sure' + (ek ? " ek" : "") + '"><div class="ar">سُورَةُ ' + esc(SURE[s].ar) + '</div><div class="tr">' + esc(SURE[s].tr) + " Sûresi</div></div>";
+            if (SURE[s].b) parca += '<div class="besmele' + (ek ? " ek" : "") + '">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّح۪يمِ</div>';
+          }
+          if (surelerBu.indexOf(SURE[s].tr) < 0) surelerBu.push(SURE[s].tr);
+          var t = esc(a[4]) + (a[3] ? ' <span class="secde">۩</span>' : "") + ' <span class="no">﴿' + arSayi(n) + "﴾</span> ";
+          metin += ek ? '<span class="ek">' + t + "</span>" : t;
+        });
+        if (metin) parca += '<div class="metin">' + metin + "</div>";
+        html += '<section class="sayfa" data-p="' + g.p + '" data-k="' + k + '"><div class="sbas"><span>' + esc(surelerBu.join(" · ")) + "</span><span>Sayfa " + g.p + "</span></div>" + parca + '<div class="salt">' + g.p + "</div></section>";
+      });
+    });
+    html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>Yerlerinizin sonu</h3><p style="color:var(--soft);margin:0">Toplam ' + N + " parça, yaklaşık " + top + ' sayfa. Allah kabul etsin.</p>' +
+      (GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" style="width:100%">← Panoya dön</button></div>' : "") + "</div>" +
+      '<p class="kaynak">Metin: Diyanet İşleri Başkanlığı mushafı (sayfa numaraları basılı mushafla aynıdır). Veri: <a href="https://github.com/alperenugus/Kuran" target="_blank" rel="noopener">alperenugus/Kuran</a> (CC BY 4.0) · Yazı: Scheherazade New (SIL OFL)</p>';
+    $("#icerik").innerHTML = html;
+    sayfalar = [].map.call(document.querySelectorAll(".sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });
+    var yaz = function () { var el = gorunen(), k = el ? +el.dataset.k : 0; $("#sayfaBil").textContent = (k + 1) + "/" + N + ". parça · sayfa " + (el ? el.dataset.p : "") + " · seç"; return k; };
+    yaz();
+    var git2 = function (k) { var el = document.getElementById("parca" + k); if (el) el.scrollIntoView({ block: "start" }); };
+    if ($("#devamBtn")) { $("#devamBtn").onclick = function () { git2(kayit); $("#devam").remove(); }; $("#devamKapat").onclick = function () { $("#devam").remove(); }; }
+    if ($("#hatmeDon")) $("#hatmeDon").onclick = $("#geri").onclick;
+    var t = 0;
+    window.onscroll = function () { if (t) return; t = setTimeout(function () { t = 0; LS.set(anahtar, yaz()); }, 200); };
+    $("#sayfaBil").onclick = function () {
+      var d = document.createElement("div"); d.className = "perde";
+      d.innerHTML = '<div class="kutu"><h3>Parça seçin (' + N + " parça, " + top + ' sayfa)</h3><div class="plist">' + parts.map(function (x, k) {
+        return '<button type="button" data-k="' + k + '">' + (k + 1) + ". " + (x.c === x.c2 ? x.c : x.c + "–" + x.c2) + ". cüz · s. " + (x.p1 === x.p2 ? x.p1 : x.p1 + "–" + x.p2) + " · " + esc(ad(x.o)) + "</button>"; }).join("") + "</div></div>";
+      d.onclick = function (ev) { var b = ev.target.closest("button"); if (ev.target === d) return d.remove(); if (!b) return; d.remove(); git2(+b.dataset.k); };
+      document.body.appendChild(d);
+    };
+    scrollTo(0, 0);
+  }
+
+  if (PQ) yukleCoklu(); else yukle(C);
 })();
 </script>
 </body>
