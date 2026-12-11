@@ -1859,7 +1859,7 @@ rbRestore("ucaylar",n=>people().includes(n),n=>{telEditOnce=n;openCard(n)});
 /* Parantezli isimlerin hesabı: tekrar eden isim asıl, telefonu onunkidir; belirsizse kişi kartında sorulur */
 { const _tb = telBlock; telBlock = function (n) { const b = _tb(n), H = window.HPHesap; let k = null; try { k = H && H.kutu(n, people(), () => { try { TEL = telFill(TEL); } catch (e) {} render(); openCard(n); }); } catch (e) {} if (!k) return b; const w = document.createElement("div"); w.append(k, b); return w; }; }
 /* Yer verilince WhatsApp mesajı: yalnızca verilen yer (hatim grubu ve eski bilgiler yazılmaz) */
-function giveMsgU(rs){const L=rs.map(msgLabel),son="Allah kabul etsin. Dualarınızı beklerim.";return L.length>1?`Üç Aylar hatminde size verilen yerler:\n• ${L.join("\n• ")}\n${son}`:`Üç Aylar hatminde size verilen yer: ${L[0]||"—"}. ${son}`}
+function giveMsgU(rs){const A=window.AyetBas,son="Allah kabul etsin. Dualarınızı beklerim.";const yer=r=>{let a="";if(A){if(r.tur=="cuz")a=A.cuz(r.cuz);else if(r.tur=="sayfa"&&J[r.cuz-1])a=A.sayfa(J[r.cuz-1].p1+r.bas-1)}return label(r)+(a?`\n${r.tur=="cuz"?"Cüz":"Sayfa"} başı .. ${a}.`:"")};const L=rs.map(yer);return L.length>1?`Üç Aylar hatminde size verilen yerler:\n${L.join("\n\n")}\n${son}`:`Üç Aylar hatminde size verilen yer:\n${L[0]||"—"}\n${son}`}
 const giveWaBoxU=(n,msg)=>HW.giveWa({pano:"ucaylar",name:n,text:msg,phone:k=>TEL[k]||"",save:(k,v)=>telSave(k,v)});
 function givePanelU(n,msg,focus){cardName=null;const c=$("pcard"),head=el("div",null,"row between");head.append(el("h2",n+" · WhatsApp"),btn("Kapat",closeCard,"hwdup"));
  const g=giveWaBoxU(n,msg);c.replaceChildren(head,g.box,btn("👤 Kişi kartı",()=>openCard(n)));g.open(!!focus);c.hidden=false}
