@@ -3720,7 +3720,8 @@ function loadFrom(obj, ad) {
 HW.rehber.ready(() => { if (data) fillNameList(); });
 // Aynı pencerede içerik değişince (Kişiler → kişi kartı) öncekini geri yığınına koy
 let curPanel = null, pDepth = 0;
-const trackPanel = fn => function (...a) { if (pDepth === 0) { if (!$("panel").hidden && curPanel) HW.push(curPanel); curPanel = () => fn(...a); } pDepth++; try { return fn(...a); } finally { pDepth--; } };
+// Geri dönülen pencere de "şu an açık olan" sayılır (yoksa sonraki ← Geri, kapatılmış eski kartı yeniden açar)
+const trackPanel = fn => { const self = function (...a) { if (pDepth === 0) { if (!$("panel").hidden && curPanel) HW.push(curPanel); curPanel = () => self(...a); } pDepth++; try { return fn(...a); } finally { pDepth--; } }; return self; };
 openPanel = trackPanel(openPanel); openCard = trackPanel(openCard); bulkPanel = trackPanel(bulkPanel); peoplePanel = trackPanel(peoplePanel); givePanel = trackPanel(givePanel);
 HW.register($("sheet"), { close: closeEditor, hide: () => { editing = null; $("sheet").hidden = true; },
   state: () => { const e = editing; if (!e) return null; if (e.rule) return () => openRule(e.i); if (e.note) return () => openNote(e.i); return () => openEditor(e.c, e.r); } });
