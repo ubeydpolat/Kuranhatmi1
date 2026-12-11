@@ -1842,7 +1842,7 @@ try{MSGT=localStorage.getItem("ucaylar-mesaj")||""}catch(e){}
 const yerFmt=a=>!a.length?"—":a.length==1?a[0]:"\n• "+a.join("\n• ")+"\n";
 const yerAlt=a=>!a.length?"—":"• "+a.join("\n• ");
 /* Mesajlarda cüz ve sayfa yerlerinin yanına o yerin başladığı ayetten birkaç kelime yazılır */
-const msgLabel=r=>{const A=window.AyetBas;let s="";if(A){if(r.tur=="cuz")s=A.cuz(r.cuz);else if(r.tur=="sayfa"&&J[r.cuz-1])s=A.sayfa(J[r.cuz-1].p1+r.bas-1)}return label(r)+(s?" — "+s:"")};
+const msgLabel=r=>{const A=window.AyetBas;let s="";if(A){if(r.tur=="cuz")s=A.cuz(r.cuz);else if(r.tur=="sayfa"&&J[r.cuz-1])s=A.sayfa(J[r.cuz-1].p1+r.bas-1)}return label(r)+(s?`\n${r.tur=="cuz"?"Cüz":"Sayfa"} başı: ${s}`:"")};
 const waMsg=n=>{const ls=recsOf(n).map(r=>msgLabel(r));return HW.fill(MSGT||MSG0,{isim:n,yerler:yerFmt(ls),yerler_alt:yerAlt(ls),tarih:HW.today()})};
 const msgTpl={get:()=>MSGT||MSG0,def:MSG0,help:"{isim} kişinin adı, {yerler} ona verilen yerler (yan yana), {yerler_alt} ona verilen yerler (her biri ayrı satırda, başında •), {tarih} bugünün tarihi yerine geçer.",
  set:async v=>{const t=v===MSG0?"":v;if(mdoc){try{await mdoc.set({sablon:t,s2:1})}catch(e){return false}}else{try{localStorage.setItem("ucaylar-mesaj",t)}catch(e){}}MSGT=t;return true}};
