@@ -1154,11 +1154,11 @@ const gi=(s,a)=>OFF[s-1]+a-1;
 const surahAt=i=>{let lo=1,hi=114;while(lo<hi){const m=(lo+hi+1)>>1;if(OFF[m-1]<=i)lo=m;else hi=m-1}return lo};
 const mpage=i=>{let lo=1,hi=604;while(lo<hi){const m=(lo+hi+1)>>1;if(PS[m-1]<=i)lo=m;else hi=m-1}return lo};
 /* Cüz başlangıçları (sure, ayet). Cüz sınırı ayete göredir; sayfa aralığı bundan türetilir. */
-const JS=[[1,1],[2,142],[2,253],[3,92],[4,24],[4,148],[5,83],[6,111],[7,88],[8,41],[9,94],[11,6],[12,53],[15,1],[17,1],[18,75],[21,1],[23,1],[25,21],[27,56],[29,46],[33,31],[36,28],[39,32],[41,47],[46,1],[51,31],[58,1],[67,1],[78,1]];
+const JS=[[1,1],[2,142],[2,253],[3,92],[4,24],[4,148],[5,83],[6,111],[7,88],[8,41],[9,94],[11,6],[12,53],[15,1],[17,1],[18,75],[21,1],[23,1],[25,21],[27,56],[29,46],[33,31],[36,28],[39,32],[41,47],[45,33],[51,31],[58,1],[67,1],[78,1]];
 /* Diyanet (Hafız Osman, bilgisayar hatlı) düzeni: cüz n = sayfa 20(n-1)+1 .. 20n, 30. cüz 581–604; Fâtiha ön sayfada (sayfa 0). */
 const J=JS.map((x,i)=>{const a=gi(...x),b=i<29?gi(...JS[i+1])-1:6235,p1=20*i+1,p2=i<29?20*i+20:604;return{n:i+1,a,b,p1,p2,pages:p2-p1+1}});
 const JP=J.map(j=>j.p1);
-/* DS[p] = p. sayfanın ilk ayeti. Cüz içi sayfa sınırları Medine düzeninden uyarlanır; 30. cüzde Diyanet mushafının gerçek sayfa başları kullanılır; 25. cüzün son sayfası (Câsiye 33–37) teyit bekliyor. */
+/* DS[p] = p. sayfanın ilk ayeti. Cüz içi sayfa sınırları Medine düzeninden uyarlanır; 30. cüzde Diyanet mushafının gerçek sayfa başları kullanılır. Diyanet mushafında 26. cüz Câsiye 33 ile başlar (s. 501). */
 const DS=new Array(606);DS[0]=0;DS[605]=6236;
 J.forEach(j=>{
  let st=[];for(let p=mpage(j.a);p<=mpage(j.b);p++)st.push(Math.max(PS[p-1],j.a));
