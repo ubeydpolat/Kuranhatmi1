@@ -1218,7 +1218,7 @@ function giveMushaf(f,t,kisi){
 const NAMES={tam:"Tamamı verildi",kismen:"Sayfa verildi",sure:"Sure verildi",yok:"Verilmedi"};
 const matches=(f,x)=>f=="kismen"?x.s=="kismi":f=="sure"?x.s!="tam"&&x.hit.some(r=>r.tur=="sure"):x.s==f;
 
-let tcol=null,trash=[],bulkUI=null,udb=null,recs=[],col=null,arc=null,hcol=null,ncol=null,rcol=null,pcol=null,rules=[],kisiler=[],pEdit=null,pDraft="",pRec=null,rEdit=null,rDraft="",arcs=[],hist=[],notes=[],sel=null,filter=null,busy=false,ready=false,focus=null,fm=null,dict=null,arcBusy=false,ST=[],editId=null,editDraft="";
+let tcol=null,trash=[],bulkUI=null,udb=null,recs=[],col=null,arc=null,hcol=null,ncol=null,rcol=null,pcol=null,rules=[],kisiler=[],pEdit=null,pDraft="",pRec=null,rEdit=null,rDraft="",arcs=[],hist=[],notes=[],sel=null,filter=null,busy=false,ready=false,focus=null,fm=null,dict=null,arcBusy=false,ST=[],STF=[],havuz="",hdoc=null,editId=null,editDraft="";
 const openArc=new Set();
 const $=id=>document.getElementById(id);
 const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
@@ -1234,9 +1234,27 @@ async function pool(items,fn,n=8){let i=0;await Promise.all(Array.from({length:M
 /* Tüm kayıt değişiklikleri buradan geçer ve Geçmiş'e yazılır.
    Kayıtlar ve geçmiş satırı AYNI ANDA (tek paket hâlinde) gönderilir: bağlantı zayıfken biri kaydedilip
    öbürü kaybolmasın. Gönderilemeyen değişiklik bu cihazda bekler ve bağlantı gelince kendiliğinden kaydedilir. */
+/* ===== Boş yer hesabı: "bütün boşları X'e ver" → boşlar X'e yazılır; sonra başkasına yer verilince X'ten düşülür ===== */
+const isHavuz=k=>!!havuz&&!!k&&trLow(String(k)).trim()==trLow(havuz).trim();
+/* Ayet aralığını kayıtlara çevirir: tam cüz → cüz, tam sayfalar → sayfa, gerisi sure/ayet */
+function ivRecs(a,b,kisi){const out=[];J.forEach(j=>{const x=Math.max(a,j.a),y=Math.min(b,j.b);if(x>y)return;
+ if(x==j.a&&y==j.b){out.push({tur:"cuz",cuz:j.n,kisi});return}
+ const p1=pageOf(x),p2=pageOf(y);
+ if(p1>=1&&p1>=j.p1&&p2<=j.p2&&x==DS[p1]&&y+1==DS[p2+1]){out.push({tur:"sayfa",cuz:j.n,bas:p1-j.p1+1,son:p2-j.p1+1,kisi});return}
+ let i=x;while(i<=y){const s=surahAt(i),e=Math.min(y,OFF[s]-1);out.push({tur:"sure",sure:s,bas:i-OFF[s-1]+1,son:e-OFF[s-1]+1,kisi});i=e+1}});return out}
+function carve(adds){const none={dels:[],adds:[]};if(!havuz)return none;
+ const iv=merge(adds.map(clean).filter(r=>r&&r.kisi&&!isHavuz(r.kisi)).map(recSpan));if(!iv.length)return none;
+ const dels=[],rem=[];
+ for(const r of recs){if(!isHavuz(r.kisi))continue;const[a,b]=recSpan(r),ov=iv.filter(v=>v[0]<=b&&v[1]>=a);if(!ov.length)continue;
+  dels.push(r.id);let c=a;for(const v of ov){if(v[0]>c)rem.push(...ivRecs(c,v[0]-1,r.kisi));c=Math.max(c,v[1]+1)}if(c<=b)rem.push(...ivRecs(c,b,r.kisi))}
+ return{dels,adds:rem}}
+async function setHavuz(n){havuz=n||"";try{localStorage.setItem("ucaylar-havuz",havuz)}catch(e){}if(hdoc){try{await hdoc.set({kisi:havuz})}catch(e){warn("Ayar kaydedilemedi.")}}render()}
+try{havuz=localStorage.getItem("ucaylar-havuz")||""}catch(e){}
 async function apply(adds,dels,meta={}){
  if(!ready)throw Error("Kayıtlar henüz yüklenmedi.");
  if(window.clearToastAction)window.clearToastAction();
+ /* Boş yer hesabı: başkasına verilen yer, boşları tutan kişinin hesabından düşülür (kalan kısmı onda kalır) */
+ if(!meta.havuzYok){const c=carve(adds);if(c.dels.length){dels=[...new Set(dels.concat(c.dels))];adds=adds.concat(c.adds)}}
  const gone=dels.map(id=>recs.find(x=>x.id==id)).filter(Boolean),goneIds=new Set(gone.map(r=>r.id));
  const seen=new Set(recs.filter(r=>!goneIds.has(r.id)).map(key)),toAdd=[];
  for(const raw of adds){const r=clean(raw);if(!r)continue;const k=key(r);if(seen.has(k))continue;seen.add(k);toAdd.push(r)}
@@ -1252,7 +1270,7 @@ async function apply(adds,dels,meta={}){
  const res=await Promise.race([Promise.allSettled(ps),new Promise(r=>setTimeout(()=>r(null),8000))]);
  const bekliyor=!res||res.some(x=>x.status=="rejected");
  if(bekliyor)warn("İnternet bağlantısı zayıf: değişiklik bu cihazda bekliyor, bağlantı gelince kendiliğinden kaydedilecek. Sayfayı kapatmayın.");
- const gv=done.ekle.filter(r=>r.kisi);
+ let gv=done.ekle.filter(r=>r.kisi);if(havuz&&gv.some(r=>!isHavuz(r.kisi)))gv=gv.filter(r=>!isHavuz(r.kisi));
  if(gv.length){const n=gv[0].kisi,mine=gv.filter(r=>r.kisi==n),more=gv.length-mine.length;
   const txt=`${n}: ${mine.map(label).join(", ")} verildi${more?` (+${more} kayıt)`:""}`;
   const wm=giveMsgU(mine);
@@ -1295,7 +1313,7 @@ const lookupF=()=>focus?lookup(focus.q,focus.exact):null;
 /* ---- Ana görünüm ---- */
 function render(){
  fm=lookupF();
- const st=J.map(j=>status(j,recs));ST=st;const c={tam:0,kismen:0,sure:0,yok:0};
+ const st=J.map(j=>status(j,recs));ST=st;STF=havuz?J.map(j=>status(j,recs.filter(r=>!isHavuz(r.kisi)))):st;const c={tam:0,kismen:0,sure:0,yok:0};
  st.forEach(x=>{if(x.s=="tam")c.tam++;else if(x.s=="yok")c.yok++;if(matches("kismen",x))c.kismen++;if(matches("sure",x))c.sure++});
  $("summary").textContent=ready?`30 cüzden ${c.tam} tamamı verildi, ${30-c.tam-c.yok} bir kısmı verildi, ${c.yok} boşta.`:"Kayıtlar yükleniyor…";
  {const T=totPg(),G=J.reduce((s,j,i)=>s+givenPg(j,st[i]),0),P=pctOf(G,T),tf=$("totFill");
@@ -1691,7 +1709,7 @@ let ai=null,edited=false,pendC=null;
 $("cmd").addEventListener("input",e=>{if(e.isTrusted)edited=true});
 function say(t,me){const m=el("div",t,"msg"+(me?" me":""));$("log").append(m);$("log").scrollTop=1e9;return m}
 const turns=[];
-function givenAyahs(){const A=new Uint8Array(6236);J.forEach((j,i)=>{A.fill(1,j.a,j.b+1);(ST[i]?.gaps||[]).forEach(([a,b])=>A.fill(0,a,b+1))});return A}
+function givenAyahs(){const A=new Uint8Array(6236);J.forEach((j,i)=>{A.fill(1,j.a,j.b+1);((STF[i]||ST[i])?.gaps||[]).forEach(([a,b])=>A.fill(0,a,b+1))});return A}
 const pgf=i=>{if(i>=6236)return 605;const p=pageOf(i);return p+(i-DS[p])/Math.max(1,DS[p+1]-DS[p])};
 function surahInfo(){
  const A=givenAyahs(),full=[],empty=[],part=[];
@@ -1727,7 +1745,7 @@ Kurallar: "N sayfa ver" ifadesi N sayfalık MİKTAR demektir (N numaralı sayfa 
 Sureler (no:ad:ayet sayısı): ${SN.map((n,i)=>`${i+1}:${n}:${AC[i]}`).join("; ")}
 Kayıtlı kişiler: ${JSON.stringify(people())}
 Sure durumu (no:ad:sayfa miktarı) — Boş sureler: ${SI.empty.join("; ")}. Bir kısmı verilmiş sureler: ${SI.part.join("; ")||"yok"}. Tamamı verilmiş sureler: ${SI.full.join("; ")||"yok"}.
-Tamamen boş mushaf sayfa aralıkları (cüz bazında): ${FP.join("; ")||"yok"}.\nCüz durumu: ${ST.map((x,i)=>(i+1)+":"+(x.s=="tam"?"tam":x.s=="yok"?"boş":"kısmen")).join(", ")}.
+Tamamen boş mushaf sayfa aralıkları (cüz bazında): ${FP.join("; ")||"yok"}.\n${havuz?`Boş yer hesabı: "${havuz}" adına kayıtlı yerler aslında BOŞ sayılır; başka birine yer istendiğinde bu yerlerden verebilirsin (pano onları o hesaptan kendiliğinden düşer), "zaten verilmiş" deme. Yukarıdaki boş sure/sayfa bilgileri bunu zaten hesaba katar.\n`:""}Cüz durumu: ${(STF.length?STF:ST).map((x,i)=>(i+1)+":"+(x.s=="tam"?"tam":x.s=="yok"?"boş":"kısmen")).join(", ")}.
 ${rules.length?"Kullanıcının kalıcı cevap kuralları (bunlar yukarıdaki genel kurallardan ÖNCELİKLİDİR; ör. kural seçenek sunmayı veya soru sormayı söylüyorsa 'ekle' ve 'sil' boş kalır, seçenekleri 'secenekler' alanında hazır kayıtlarla sun ve kullanıcının seçimini bekle. Yalnızca yanıtın JSON biçimi ve kayıt şemaları değişmez; yalnızca bu şemalarla yapılamayan bir kuralı uygulama ve mesajda belirt):\n"+rules.map((r,i)=>(i+1)+". "+r.metin).join("\n")+"\n":""}Mevcut kayıtlar: ${JSON.stringify(recs)}
 Önceki konuşma: ${JSON.stringify(turns.slice(-6))}
 Talimat: ${t}`;
@@ -1812,7 +1830,8 @@ const recLine=r=>label(r)+" · "+juzOf(r).map(x=>x+". cüz").join(", ");
 function confirmIn(m,fn,yes){
  const box=el("div",null,"choices"),y=btn(yes||"Uygula",async()=>{y.disabled=n.disabled=true;y.classList.add("picked");await fn()},"choice"),n=btn("Vazgeç",()=>{y.disabled=n.disabled=true;n.classList.add("picked");say("Vazgeçildi, değişiklik yok.")},"choice ghost");
  box.append(y,n);m.after(box);$("log").scrollTop=1e9}
-const preview=(adds,dels)=>recs.filter(r=>dels.includes(r.id)).map(r=>`− ${label(r)}${r.kisi?" — "+r.kisi:""}`).concat(adds.map(r=>`+ ${label(r)}${r.kisi?" — "+r.kisi:""}`)).join("\n");
+const preview=(adds,dels)=>{const c=carve(adds),cs=c.dels.filter(id=>!dels.includes(id));return pv0(adds,dels)+(cs.length?`\n(${havuz} hesabından düşülecek: `+recs.filter(r=>cs.includes(r.id)).map(label).join(", ")+(c.adds.length?` · onda kalacak: ${c.adds.map(label).join(", ")}`:"")+")":"")};
+const pv0=(adds,dels)=>recs.filter(r=>dels.includes(r.id)).map(r=>`− ${label(r)}${r.kisi?" — "+r.kisi:""}`).concat(adds.map(r=>`+ ${label(r)}${r.kisi?" — "+r.kisi:""}`)).join("\n");
 async function doEdit(adds,dels,baslik,head,force){
  const run=async()=>{if(busy)return;busy=true;render();try{const n=await apply(adds,dels,{kaynak:"komut",baslik});say(`${n.eklenen} kayıt eklendi, ${n.silinen} kayıt silindi.\n(limitinizden düşmedi)`)}catch(e){say("Kaydedilemedi. Yeniden deneyin.")}busy=false;render()};
  if(onay||force){const m=say((head?head+"\n":"")+preview(adds,dels)+"\nUygulansın mı?");confirmIn(m,run)}
@@ -1983,8 +2002,8 @@ function reportText(){
   lines.push(t)});
  return lines.join("\n")}
 async function copyOut(txt){try{await navigator.clipboard.writeText(txt);say("Panoya kopyalandı; WhatsApp'a yapıştırabilirsiniz.")}catch(e){say(txt)}}
-function emptyText(){const y=[],k=[];J.forEach((j,i)=>{const x=ST[i];if(x.s=="yok")y.push(j.n);else if(x.gaps.length)k.push(`${j.n}. cüz: `+x.gaps.flatMap(g=>gapLines(j,g)).map(l=>`${l.sure} ${l.all?"(tamamı)":l.a+"–"+l.b} s. ${pgShort(l)}`).join("; "))});
- return(y.length?"Boş cüzler: "+y.join(", "):"Tamamen boş cüz yok.")+(k.length?"\nKısmen boş:\n"+k.join("\n"):"")}
+function emptyText(){const y=[],k=[];J.forEach((j,i)=>{const x=STF[i]||ST[i];if(x.s=="yok")y.push(j.n);else if(x.gaps.length)k.push(`${j.n}. cüz: `+x.gaps.flatMap(g=>gapLines(j,g)).map(l=>`${l.sure} ${l.all?"(tamamı)":l.a+"–"+l.b} s. ${pgShort(l)}`).join("; "))});
+ return(havuz&&recsOf(havuz).length?`(${havuz} hesabındaki yerler boş sayılır; birine verilince ondan düşülür.)\n`:"")+(y.length?"Boş cüzler: "+y.join(", "):"Tamamen boş cüz yok.")+(k.length?"\nKısmen boş:\n"+k.join("\n"):"")}
 const HELP=`Limitinizden düşmeyen komutlar:
 • Ahmet Yılmaz / 5. cüz — kayıtları gösterir
 • Yasin (yalnızca sure adı) — cüzü, sayfası, ayet sayısı, secde ayeti, boş mu, kimlere verildiği
@@ -2002,6 +2021,7 @@ const HELP=`Limitinizden düşmeyen komutlar:
 • Ahmet Yılmaz'ı numaralandır — kayıtlarını Ahmet Yılmaz 1, 2, 3… yapar (onay ister)
 • telefon — telefonu kayıtlı olanlar ve olmayanlar
 • yarım cüzler (kısmen verilenler) — kısmen verilmiş cüzler, kime ve hangi kısım
+• Bütün boşları Ahmet'e ver — bütün boş yerler Ahmet'e yazılır; sonra birine yer istendiğinde (cüz, sayfa, sure) yer Ahmet'ten düşülerek verilir (“boş cüzleri Ahmet'e ver” yalnız boş cüzleri verir; “boş yer hesabı” / “boş yer hesabını kapat”)
 • boş yerler, kopyala, geri al, yardım
 Bunların dışındaki talimatlar Claude'a gider.`;
 async function localCmd(t,quiet){
@@ -2032,6 +2052,18 @@ async function localCmd(t,quiet){
  {const P=telLines(t);if(P){const nt={...TEL},out=[],T=window.hatimPanolari&&hatimPanolari.telg,ts=[];for(const x of P){const k=telAd(x.ad),v=telClean(x.tel);nt[k]=v;out.push(`${k}: ${v}`);if(T)ts.push(T.push(k,v))}
   if(tdoc){try{await tdoc.set({liste:nt})}catch(e){say("Telefon kaydedilemedi. Yeniden deneyin.");return true}}TEL=nt;if(T)T.done(ts);render();
   say(`Telefon güncellendi (${out.length}):\n${out.join("\n")}\nDiğer panolar bu telefonda açılınca onlara da işlenir.`);if(out.length==1)openCard(telAd(P[0].ad));return true}}
+ /* "bütün boşları Ahmet'e ver": bütün boş yerler o kişiye yazılır ve o kişi boş yer hesabı olur */
+ if(/(?<=^|\s)(boş|bos)\S*/.test(lt)&&/(?<=^|\s)(bütün|butun|tüm|tum|hepsi\S*|boşlar\S*|boslar\S*|boştaki\S*|kalanlar\S*|kalanları|yerleri|yerler)(?=\s|$)/.test(lt)&&/(?<=^|\s)(ver|verin|verelim|verilsin|yaz|yazın|aktar)(?=\s|$)/.test(lt)&&!/\d/.test(lt)){
+  const onlyCuz=/(cüz|cuz|cüs)/.test(lt),rest=t.replace(/[.!?]+$/,"").split(/\s+/).filter(w=>!/^(bütün|butun|tüm|tum|hepsi\S*|boş\S*|bos\S*|kalan\S*|yer\S*|cüz\S*|cuz\S*|cüs\S*|sayfa\S*|sure\S*|olan\S*|ver|verin|verelim|verilsin|yaz|yazın|aktar|lütfen|hatim\S*|ve|hep|tamamını|tamamı)$/i.test(trLow(w))).join(" ");
+  const name=findNames(rest)[0]||cleanName(rest)||"";
+  if(!name){say("Kime verilecek? Örnek: Bütün boşları Ahmet Yılmaz'a ver");return true}
+  const adds=[];J.forEach((j,i)=>{const x=ST[i];if(x.s=="yok")adds.push({tur:"cuz",cuz:j.n,kisi:name});else if(!onlyCuz)x.gaps.forEach(([a,b])=>adds.push(...ivRecs(a,b,name)))});
+  const old=havuz&&!isHavuz(name)?havuz:"";
+  if(!adds.length){say(`Boş yer kalmadı.`+(onlyCuz?"":"")+`\nBundan sonra birine yer istendiğinde ${name} hesabından verilsin mi?`);confirmIn($("log").lastChild,async()=>{await setHavuz(name);say(`Tamam. Boş yer hesabı: ${name}`)},"Evet");return true}
+  const m=say(`${name} kişisine ${onlyCuz?"bütün boş cüzler":"bütün boş yerler"} verilecek (${adds.length} kayıt):\n`+pv0(adds,[])+`\n\nBundan sonra birine yer istendiğinde (cüz, sayfa, sure) yer ${name} hesabından verilir ve ondan silinir.`+(old?`\n(Önceki boş yer hesabı ${old} idi; ondaki yerler onda kalır.)`:"")+"\nUygulansın mı?");
+  confirmIn(m,async()=>{if(busy)return;busy=true;render();try{const n=await apply(adds,[],{kaynak:"komut",baslik:`Bütün boşlar verildi — ${name}`,havuzYok:true,waYok:true});await setHavuz(name);say(`${n.eklenen} kayıt eklendi. Boş yer hesabı artık: ${name}\n(limitinizden düşmedi)`)}catch(e){say("Kaydedilemedi. Yeniden deneyin.")}busy=false;render()});return true}
+ if(/^(boş yer hesabı|boşlar kimde|boş hesap|havuz)( kim| ne)?$/.test(lt)){say(havuz?`Boş yer hesabı: ${havuz} (${recsOf(havuz).length} kayıt). Birine yer istendiğinde bu hesaptan verilir.\nKapatmak için: “boş yer hesabını kapat”`:"Boş yer hesabı yok. Açmak için: “Bütün boşları Ahmet'e ver”");return true}
+ if(/^(boş yer hesabını|boş hesabı|havuzu) (kapat|kaldır|iptal et|sil)$/.test(lt)){if(!havuz){say("Boş yer hesabı zaten yok.");return true}const h=havuz;await setHavuz("");say(`Boş yer hesabı kapatıldı. ${h} kişisindeki yerler artık onun kaydı sayılır.`);return true}
  if(!quiet){const ng=nameSure(t);if(ng){await nameSureGive(ng);return true}}
  if(!quiet){const sq=sureParse(t);if(sq)return sureReply(sq)}
  const tm=t.trim().match(/\s(?:telefonu?|tel|numarası|numara)\s*:?\s*([+\d][\d\s()-]{6,})\s*$/i);
@@ -2082,8 +2114,8 @@ async function localCmd(t,quiet){
  const gm=lt.match(/^((?:\d{1,2}\s*(?:,|ve|-|ile)?\s*)+)\.?\s*cüz\S*\s+(.+?)\s+ver(?:il(?:di|sin))?$/);
  if(gm){const nums=[...new Set(gm[1].match(/\d{1,2}/g).map(Number))];if(nums.some(n=>n<1||n>30)){say("Cüz numarası 1 ile 30 arasında olmalı.");return true}
   const n=findNames(gm[2])[0]||cleanName(gm[2].replace(/(?<=^|\s)(kişisine|adına)(?=\s|$)/g," "));if(!n)return false;
-  const dolu=nums.filter(x=>ST[x-1].s!="yok");
-  if(dolu.length){say(dolu.map(x=>`${x}. cüz zaten verilmiş: `+[...new Set(ST[x-1].hit.map(r=>(r.kisi||"kişi yazılmamış")))].join(", ")).join("\n")+"\nHiçbir şey değiştirilmedi. Yine de vermek için talimatı Claude'a açıklayarak yazın.");return true}
+  const SF=STF.length?STF:ST,dolu=nums.filter(x=>SF[x-1].s!="yok");
+  if(dolu.length){say(dolu.map(x=>`${x}. cüz zaten verilmiş: `+[...new Set(SF[x-1].hit.map(r=>(r.kisi||"kişi yazılmamış")))].join(", ")).join("\n")+"\nHiçbir şey değiştirilmedi. Yine de vermek için talimatı Claude'a açıklayarak yazın.");return true}
   await doEdit(nums.map(c=>({tur:"cuz",cuz:c,kisi:n})),[],`Verildi: ${nums.join(", ")}. cüz — ${n}`,`${n} kişisine verilecek:`);return true}
  const em=lt.match(/^(\d{1,2})\s*\.?\s*cüz\S*\s+(boşalt|sil|geri al|temizle|kaldır)$/);
  if(em){const c=+em[1];if(c<1||c>30)return false;const ids=recs.filter(r=>{const js=juzOf(r);return js.length==1&&js[0]==c}).map(r=>r.id);
@@ -2101,7 +2133,7 @@ function askRevert(){
 /* Cüz ver: tamamen boş cüzleri listeler; seçilen cüzün altında Uygula/Vazgeç çıkar */
 function giveList(n,cz){
  document.querySelectorAll(".give").forEach(x=>x.remove());
- const all=J.filter((j,i)=>ST[i]&&ST[i].s=="yok"),part=J.filter((j,i)=>ST[i]&&ST[i].s!="yok"&&ST[i].gaps.length).length;
+ const SF=STF.length?STF:ST,all=J.filter((j,i)=>SF[i]&&SF[i].s=="yok"),part=J.filter((j,i)=>SF[i]&&SF[i].s!="yok"&&SF[i].gaps.length).length;
  let list=cz?all.filter(j=>j.n==cz):all,note="";
  if(cz&&!list.length){note=`${cz}. cüz boş değil. Bütün boş cüzler:`;list=all}
  const ph=part?`\n(${part} cüz kısmen boş; onlar için “boş yerler” yazın.)`:"";
@@ -2122,7 +2154,7 @@ function giveList(n,cz){
    if(sel===j){clear();return}clear();sel=j;b.classList.add("picked");ct.textContent=`${name} → ${j.n}. cüz verilsin mi?`;b.after(conf);conf.hidden=false;conf.scrollIntoView?.({block:"nearest",behavior:"smooth"})};
   bs.push(b);box.append(b)});
  ok.onclick=async()=>{const j=sel;if(!j||busy)return;const name=inp.value.trim().replace(/\s+/g," ").slice(0,60);if(!name){clear();inp.focus();return}
-  if(!ST[j.n-1]||ST[j.n-1].s!="yok"){ct.textContent=`${j.n}. cüz az önce verildi; başka bir cüz seçin.`;return}
+  if(!(STF[j.n-1]||ST[j.n-1])||(STF[j.n-1]||ST[j.n-1]).s!="yok"){ct.textContent=`${j.n}. cüz az önce verildi; başka bir cüz seçin.`;return}
   ok.disabled=no.disabled=true;bs.forEach(b=>b.disabled=true);inp.disabled=true;busy=true;render();
   try{const n0=await apply([{tur:"cuz",cuz:j.n,kisi:name}],[],{kaynak:"komut",baslik:`Verildi: ${j.n}. cüz — ${name}`,waYok:true});if(!n0.bekliyor)warn("");
    ct.textContent=`✓ ${name} → ${j.n}. cüz verildi ve kaydedildi.`;
@@ -2319,6 +2351,7 @@ function initExtra(db){
  udb=db;sdoc=db.doc("ayarlar/sureMesaj");sdoc.onSnapshot(s=>{const d=s.exists?s.data():null;SURET=d&&typeof d.sablon=="string"?d.sablon.trim():""},()=>{});mdoc=db.doc("ayarlar/mesaj");mdoc.onSnapshot(s=>{const d=s.exists?s.data():null;if(!d||!d.s2){MSGT="";mdoc.set({sablon:"",s2:1}).catch(()=>{});return}MSGT=typeof d.sablon=="string"?d.sablon.trim():""},()=>{});
  const ddoc=db.doc("ayarlar/dugmeler");ddoc.onSnapshot(s=>{const d=s.exists?s.data():null;HW.btns.load(d&&d.veri)},()=>{});HW.btns.setSave(o=>ddoc.set({veri:o}));
  adoc=db.doc("ayarlar/genel");
+ hdoc=db.doc("ayarlar/havuz");hdoc.onSnapshot(s=>{const d=s.exists?s.data():null,k=d&&typeof d.kisi=="string"?d.kisi.trim().slice(0,60):"";if(k!==havuz){havuz=k;try{localStorage.setItem("ucaylar-havuz",k)}catch(e){}render()}},()=>{});
  $("onay").disabled=false}
 if(window.claude)window.claude.use("downloads").then(d=>{dlx=d;$("csvBtn").disabled=!d}).catch(()=>{});
 render();
