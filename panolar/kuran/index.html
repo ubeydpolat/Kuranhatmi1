@@ -2419,7 +2419,7 @@ function twoTap(label, fn, cls, arm) {
 }
 
 // ---- Google Drive yedeği (elle) ----
-const DRIVE_KEYS = ["basliklar", "hatimler", "hatirlatmalar", "kurallar", "komutlar", "silinenler", "telefonlar", "mesajSablonu", "dugmeler", "kisiGruplari"];
+const DRIVE_KEYS = ["basliklar", "hatimler", "hatirlatmalar", "kurallar", "komutlar", "silinenler", "telefonlar", "mesajSablonu", "mesajSablonu2", "dugmeler", "kisiGruplari"];
 async function driveCollect() { const v = {}; for (const k of DRIVE_KEYS.concat(["yedekler", "gecmis"])) if (data[k] !== undefined) v[k] = clone(data[k]); return v; }
 function driveSummary(v) { const h = Array.isArray(v.hatimler) ? v.hatimler : []; let d = 0; h.forEach(c => (c || []).forEach(x => { const t = String(x || "").trim(); if (t && t !== "Boş" && !t.startsWith("~")) d++; })); return `${h.length} hatim, ${d} dolu cüz, ${(v.kurallar || []).length} kural, ${(v.komutlar || []).length} kısayol, ${(v.hatirlatmalar || []).length} not, ${Object.keys(v.telefonlar || {}).length} telefon.`; }
 async function driveRestore(v, etiket) {
@@ -2461,26 +2461,28 @@ function showCells(list) {
 const telClean = v => String(v || "").replace(/[^\d+ ()-]/g, "").replace(/\s+/g, " ").trim().slice(0, 24);
 function telNum(v) { let d = String(v).replace(/[^\d+]/g, ""); if (/^0\d{10}$/.test(d)) d = "+90" + d.slice(1); else if (/^5\d{9}$/.test(d)) d = "+90" + d; else if (/^90\d{10}$/.test(d)) d = "+" + d; return d; }
 // Genel mesaj yapısı (bu panoya özel): {isim}, {yerler}, {tarih}
-const MSG0 = "Selamün aleyküm. Kur'an hatminde şu an okumanız gereken cüz: {yerler}.";
+const MSG0 = "Selamün aleyküm.\n{tarih} tarihi itibariyle yeriniz:\n{yerler}";
 // Mesajlarda yalnızca cüz numarası yazılır (kaçıncı hatim olduğu yazılmaz)
 // Mesajlarda yerin yanına, o yerin başladığı ayetten birkaç kelime yazılır: "13. cüz (وَمَٓا اُبَرِّئُ …)"
 const ayetBas = (k, h) => { const s = window.AyetBas ? AyetBas.cuz(k, h) : ""; return s ? ` (${s})` : ""; };
+// Güncel yer bildiriminde ayet başı yerin altındaki satıra yazılır: "7. cüz\nوَاِذَا سَمِعُوا … ."
+const ayetAlt = (k, h) => { const s = window.AyetBas ? AyetBas.cuz(k, h) : ""; return s ? `\n${s}.` : ""; };
 const yerList = (ps, ab) => [...new Set(ps.map(p => { const st = p.d === "ram" && p.cur != null && !ramazanNow(todayStr()) ? ramazanStart(p.r) : null;
   const k = st ? st.cuz : p.cur != null ? p.cur : p.r + 1;
-  return (st ? ramBasAd(st) + " " + st.cuz : k) + ". cüz" + (p.h ? "ün " + yariAd(p.h) : "") + (ab ? ayetBas(k, p.h) : ""); }))];
+  return (st ? ramBasAd(st) + " " + st.cuz : k) + ". cüz" + (p.h ? "ün " + yariAd(p.h) : "") + (ab ? ayetAlt(k, p.h) : ""); }))];
 const yerOf = ps => yerList(ps).join(", ");
-// Birden fazla cüz: mesajda alt alta, başında • ile; "cüz:" yerine "cüzler:"
-const yerMsg = a => a.length > 1 ? "\n" + a.map(x => "• " + x).join("\n") : (a[0] || "");
-const msgFor = (n, list, rows) => { let t = (data && data.mesajSablonu) || MSG0; if (list.length > 1) t = t.replace(/cüz:(\s*\{yerler\})/g, "cüzler:$1");
+// Birden fazla cüz: her yer (ve altındaki ayet satırı) ayrı paragraf; "yeriniz:" yerine "yerleriniz:"
+const yerMsg = a => a.length > 1 ? a.join("\n\n") : (a[0] || "");
+const msgFor = (n, list, rows) => { let t = (data && data.mesajSablonu2) || MSG0; if (list.length > 1) t = t.replace(/cüz:(\s*\{yerler\})/g, "cüzler:$1").replace(/yeriniz:/g, "yerleriniz:");
   const has = t.includes("{takvim}"), links = has || rows ? tkLinks(rows || placesOf(n).map(x => x.r)) : "";
   let s = HW.fill(t, { isim: n, yerler: yerMsg(list) || "—", tarih: HW.today(), takvim: links });
   if (!has && rows && links && bulkTkOn()) s += "\n\nHatim cüz bilgilerinizi bu linkten telefonunuzun takvimine kaydedebilirsiniz.\n" + links;
   return s; };
 function waMsg(n) { return msgFor(n, yerList(placesOf(n), true)); }
 const msgTpl = {
-  get: () => (data && data.mesajSablonu) || MSG0, def: MSG0,
+  get: () => (data && data.mesajSablonu2) || MSG0, def: MSG0,
   help: "{isim} kişinin adı, {yerler} okuyacağı cüzler, {tarih} bugünün tarihi, {takvim} kişinin takvim linki yerine geçer. Metinde {takvim} yoksa ve “Takvim linkini mesaja ekle” işaretliyse link, hazır bir cümleyle mesajın sonuna eklenir.",
-  set: v => { if (readOnly) return false; if (v === MSG0) delete data.mesajSablonu; else data.mesajSablonu = v; logOp("Genel mesaj yapısı değiştirildi"); scheduleSave(); return true; }
+  set: v => { if (readOnly) return false; if (v === MSG0) delete data.mesajSablonu2; else data.mesajSablonu2 = v; logOp("Genel mesaj yapısı değiştirildi"); scheduleSave(); return true; }
 };
 const msgBoxFor = (n, phone) => HW.msgBox({ phone, text: () => waMsg(n), tpl: msgTpl, ro: readOnly });
 const telLines=t=>{const L=String(t).split(/\n+/).map(x=>x.trim()).filter(Boolean);if(!L.length||L.length>50)return null;const P=L.map(x=>{const m=x.match(/^([^\d+]*[a-zçğıöşüâîû][^\d+]*?)\s*[:\-–]?\s*(\+?\d[\d\s()-]{8,})\s*$/i);return m&&m[2].replace(/\D/g,"").length>=10?{ad:m[1].replace(/[\s:–-]+$/,"").trim(),tel:m[2]}:null});return P.every(Boolean)?P:null};
