@@ -527,11 +527,15 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     let gi = -1, sent = {}, key = null, skip = new Set(), open = new Set(), ed = null;
     const info = mk("p", null, "hwnote");
     const selRow = mk("div", null, "hwrow"), sel = mk("select"); sel.setAttribute("aria-label", "Kimlere");
-    if (o.groups && o.groups.length > 1) {
-      ["Herkes", ...o.groups].forEach((t, i) => { const op = mk("option", t); op.value = i - 1; sel.append(op); });
-      sel.onchange = () => { gi = +sel.value; skip = new Set(); draw(); };
-      selRow.append(mk("span", "Kimlere:", "hwnote"), sel);
-    }
+    /* Kimlere: Herkes, (varsa) hatim/okuma grupları ve Kişiler bölümünde kurulan kişi grupları (o.kgroups) */
+    let kg = null; const gs = o.groups || [], lab = mk("span", "Kimlere:", "hwnote");
+    const kgl = () => { try { return (o.kgroups ? o.kgroups() || [] : []).filter(g => g && g.ad); } catch (e) { return []; } };
+    const fillSel = () => { const K = kgl(), opts = [["-1", "Herkes"], ...(gs.length > 1 ? gs.map((t, i) => [String(i), t]) : []), ...K.map(g => ["k:" + g.ad, "👥 " + g.ad + " (kişi grubu)"])];
+      const sig = opts.map(x => x.join("=")).join("|"); if (sel.dataset.sig !== sig) { sel.replaceChildren(...opts.map(([v, t]) => { const op = mk("option", t); op.value = v; return op; })); sel.dataset.sig = sig; }
+      if (kg && !K.some(g => g.ad === kg)) kg = null;
+      sel.value = kg ? "k:" + kg : String(gi); sel.hidden = lab.hidden = opts.length < 2; };
+    sel.onchange = () => { const v = sel.value; if (v.startsWith("k:")) { kg = v.slice(2); gi = -1; } else { kg = null; gi = +v; } skip = new Set(); draw(); };
+    selRow.append(lab, sel);
     const tb = mk("button", "✎ Genel mesaj yapısı", "small"); tb.type = "button";
     const tplNote = mk("small", "");
     tb.onclick = () => { if (ed) { ed.remove(); ed = null; return; }
@@ -549,7 +553,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     function bt(txt, fn, cls) { const b = mk("button", txt, "small" + (cls ? " " + cls : "")); b.type = "button"; b.onclick = fn; return b; }
     function draw() {
       watch();
-      const R = o.people(gi), withTel = R.filter(p => p.tel), noTel = R.filter(p => !p.tel), done = withTel.filter(p => sent[p.n]).length;
+      fillSel(); const R0 = o.people(gi), KG = kg ? kgl().find(g => g.ad === kg) : null, R = KG ? R0.filter(p => KG.uyeler.includes(p.n)) : R0, withTel = R.filter(p => p.tel), noTel = R.filter(p => !p.tel), done = withTel.filter(p => sent[p.n]).length;
       info.textContent = `Bugün (${today()}) için. Sırayla “WhatsApp'ta aç”a dokunun; mesaj yazılı açılır, Gönder'e basıp buraya dönün. Dokunduğunuz kişi “gönderildi ✓” olur; göndermediyseniz işareti kaldırın.`;
       count.textContent = withTel.length ? `Gönderilen: ${done} / ${withTel.length}` : "";
       if (o.onCount) o.onCount(done, withTel.length);
@@ -585,7 +589,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       list.replaceChildren(...rows);
     }
     draw();
-    return { draw };
+    return { draw, setKg: ad => { kg = ad || null; gi = -1; skip = new Set(); draw(); } };
   }
   function fill(tpl, map) { let s = String(tpl); for (const [k, v] of Object.entries(map)) s = s.split("{" + k + "}").join(v); return s; }
   function today() { const d = new Date(); return String(d.getDate()).padStart(2, "0") + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + d.getFullYear(); }
@@ -1009,7 +1013,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
   /* İsim yazarken öneri + kısa kimlik kartı (komut kutusu ve Kişiler araması; bütün panolarda aynı) */
   function kkCss() {
     if (document.getElementById("hwkkcss")) return; const s = document.createElement("style"); s.id = "hwkkcss";
-    s.textContent = ".hwio{display:flex;flex-direction:column;gap:0;margin:4px 0 6px;border:1px solid rgba(127,127,127,.45);border-radius:10px;overflow:hidden;max-height:300px;overflow-y:auto;background:var(--card,var(--surface,var(--bg,#fff)));box-shadow:0 4px 14px rgba(0,0,0,.18)}.hwio[hidden]{display:none}.hwio button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:1px;width:100%;padding:10px 12px;cursor:pointer;border-top:1px solid rgba(127,127,127,.25);font:inherit;color:inherit}.hwio button:first-child{border-top:0}.hwio button:active,.hwio button:focus-visible{background:rgba(127,127,127,.2)}.hwio b{font-size:1rem}.hwio small{opacity:.7;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;width:0;min-width:100%}.hwio,.hwio button{width:100%;max-width:100%;min-width:0;box-sizing:border-box}.hwio button{overflow:hidden}"
+    s.textContent = ".hwio{display:flex;flex-direction:column;gap:0;margin:4px 0 6px;border:1px solid rgba(127,127,127,.45);border-radius:10px;overflow:hidden;max-height:300px;overflow-y:auto;background:var(--card,var(--surface,var(--bg,#fff)));box-shadow:0 4px 14px rgba(0,0,0,.18)}.hwio[hidden]{display:none}.hwio button{all:unset;box-sizing:border-box;flex:0 0 auto;display:flex;flex-direction:column;gap:1px;width:100%;padding:10px 12px;cursor:pointer;border-top:1px solid rgba(127,127,127,.25);font:inherit;color:inherit}.hwio button:first-child{border-top:0}.hwio button:active,.hwio button:focus-visible{background:rgba(127,127,127,.2)}.hwio b{font-size:1rem}.hwio small{opacity:.7;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;width:0;min-width:100%}.hwio,.hwio button{width:100%;max-width:100%;min-width:0;box-sizing:border-box}.hwio button{overflow:hidden}"
       + ".hwkk{margin:4px 0 8px;padding:10px 12px;border:2px solid #0e6b4f;border-radius:12px;background:var(--card,var(--surface,var(--bg,#fff)));color:inherit;display:flex;flex-direction:column;gap:6px;text-align:left;box-sizing:border-box;width:100%}.hwkk[hidden]{display:none}.hwkk .hwkkh{display:flex;align-items:center;gap:8px}.hwkk .hwkkh b{flex:1;font-size:1.05rem}.hwkk .hwkkx{all:unset;cursor:pointer;padding:4px 8px;font-size:1.1rem;opacity:.7}.hwkk ul{margin:0;padding-left:18px;font-size:.9rem}.hwkk p{margin:0;font-size:.9rem}.hwkk .hwkkb{display:flex;flex-wrap:wrap;gap:6px}.hwkk .hwkkb>*{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:6px 12px;border-radius:8px;border:2px solid #0e6b4f;color:#0e6b4f;background:transparent;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;box-sizing:border-box}.hwkk .hwkkb>.ana{background:#0e6b4f;color:#fff}@media (prefers-color-scheme:dark){.hwkk{border-color:#7fd6b1}.hwkk .hwkkb>*{border-color:#7fd6b1;color:#7fd6b1}.hwkk .hwkkb>.ana{background:#7fd6b1;color:#10231c}}"
       + ".sugmoved{min-width:0;max-width:100%;box-sizing:border-box}.sugmoved>*,.sugmoved .sgrow>*,.sugmoved button{min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box}.sugmoved small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;width:0;min-width:100%}.sugmoved .sgcard{display:none!important}";
     document.head.append(s);
@@ -1323,7 +1327,7 @@ function render(){
  foundView();gapsView();detail(st);archView();histView();notesView();rulesView();peopleView();cmdView();fillNames();mycView();trashView();bulkView()}
 /* Toplu WhatsApp mesajı (pencere) */
 function bulkView(){if($("bulkp").hidden)return;if(bulkUI){bulkUI.draw();return}
- bulkUI=HW.bulk({box:$("bulkBody"),groups:null,tpl:msgTpl,card:n=>openCard(n),tel:n=>{telEditOnce=n;openCard(n);setTimeout(()=>$("pcard").scrollIntoView({behavior:"smooth",block:"start"}),30)},
+ bulkUI=HW.bulk({box:$("bulkBody"),groups:null,kgroups:()=>GR,tpl:msgTpl,card:n=>openCard(n),tel:n=>{telEditOnce=n;openCard(n);setTimeout(()=>$("pcard").scrollIntoView({behavior:"smooth",block:"start"}),30)},
   people:()=>[...new Set(recs.map(r=>r.kisi).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr")).map(n=>({n,yer:recsOf(n).map(r=>label(r)).join("\n"),tel:TEL[n]||""})),
   text:p=>waMsg(p.n),
   store:{load:(k,cb)=>{if(udb)udb.doc("mesajlar/"+k).onSnapshot(s=>{const d=s.exists?s.data():null;cb(d&&d.gonderilen||{})},()=>cb({}));else{let v={};try{v=JSON.parse(localStorage.getItem("ucaylar-mesaj-"+k)||"{}")||{}}catch(e){}cb(v)}},
@@ -1665,7 +1669,7 @@ function gBarView(){const box=$("gBar");if(!box)return;const g=gCur(),out=[];
    const ok=btn("Kaydet",async()=>{const ad=inp.value.trim().replace(/\s+/g," ");if(!ad)return;if(GR.some(y=>y.id!=g.id&&trLow(y.ad)==trLow(ad)))return warn(`“${ad}” adında bir grup zaten var.`);if(await gSave(g,{ad})){gRen=false;peopleView()}},"main");
    inp.onkeydown=e=>{if(e.key=="Enter")ok.click();if(e.key=="Escape"){gRen=false;peopleView()}};a.append(inp,ok,btn("Vazgeç",()=>{gRen=false;peopleView()}))}
   else{const cp=btn("📋 Listeyi kopyala",async()=>{const t=gText(g);try{await navigator.clipboard.writeText(t);cp.textContent="✓ Kopyalandı"}catch(e){const ta=el("textarea");ta.rows=6;ta.value=t;ta.readOnly=true;ta.setAttribute("aria-label","Grup listesi");a.after(ta);ta.select();cp.textContent="Metni seçip kopyalayın"}setTimeout(()=>{cp.textContent="📋 Listeyi kopyala"},2000)});
-   a.append(btn("👥 Üyeleri seç",()=>{gEdit=true;peopleView()}),cp,btn("✎ Adını değiştir",()=>{gRen=true;peopleView();setTimeout(()=>{const i=$("gRenInp");if(i){i.focus();try{i.select()}catch(e){}}},30)}),
+   a.append(btn("💬 Toplu mesaj",()=>{toggle("bulk",true);bulkView();if(bulkUI&&bulkUI.setKg)bulkUI.setKg(g.ad);setTimeout(()=>$("bulkp").scrollIntoView({behavior:"smooth",block:"start"}),30)},"main"),btn("👥 Üyeleri seç",()=>{gEdit=true;peopleView()}),cp,btn("✎ Adını değiştir",()=>{gRen=true;peopleView();setTimeout(()=>{const i=$("gRenInp");if(i){i.focus();try{i.select()}catch(e){}}},30)}),
     sureBtn("Grubu sil",async()=>{if(!gcol)return;try{await gcol.doc(g.id).delete();GR=GR.filter(y=>y.id!=g.id);gSel=null;peopleView()}catch(e){warn("Grup silinemedi. Yeniden deneyin.")}},"danger"));
    out.push(el("small","Grubu silmek kişileri ve kayıtlarını silmez.","soft"))}
   out.splice(out.length-(gEdit||gRen?0:1),0,a)}
@@ -1985,7 +1989,7 @@ function kisiInfo(n){const rs=recsOf(n);return rs.length?[`${rs.length} kayıt �
 function kisiGoster(n,host){const i=kisiInfo(n);HW.miniKart(host||kkHost,n,{info:i.length?i:(window.HPIsim&&HPIsim.nerede(n).length?[HPIsim.yazi(n)]:[]),tel:TEL[telAd(n)]||"",open:x=>{openCard(x);setTimeout(()=>{const c=$("pcard");if(c)c.scrollIntoView({behavior:"smooth",block:"start"})},30)}})}
 {const _p=putName;putName=function(n,f){_p(n,f);kisiGoster(n)}}
 /* Kişiler araması: yazarken eşleşen isimler hemen altta; dokunulan isim kutuya yazılır, altında kısa kimlik kartı görünür */
-{const s=$("pSearch"),h=document.createElement("div");h.hidden=true;const io=HW.isimOner(s,{names:people,others:()=>OTHER,info:n=>kisiInfo(n)[0]||"",pick:n=>{s.readOnly=false;s.value=n;peopleView();kisiGoster(n,h)}});io.box.after(h)}
+{const s=$("pSearch"),h=document.createElement("div");h.hidden=true;const io=HW.isimOner(s,{names:people,others:()=>gEdit&&gCur()?[]:OTHER,info:n=>gEdit&&gCur()?(gCur().uyeler.includes(n)?"✓ Grupta — dokununca çıkar":"+ Dokununca gruba eklenir"):kisiInfo(n)[0]||"",pick:async n=>{const g=gEdit&&gCur();if(g){await gToggle(g,n);s.value="";peopleView();return}s.readOnly=false;s.value=n;peopleView();kisiGoster(n,h)}});io.box.after(h)}
 /* Hazır komutlar */
 function findNames(t){let rest=trLow(t);const f=[];for(const n of people().sort((a,b)=>b.length-a.length)){const k=trLow(n),i=rest.indexOf(k);if(k&&i>=0){f.push({n,i});rest=rest.slice(0,i)+" ".repeat(k.length)+rest.slice(i+k.length)}}return f.sort((a,b)=>a.i-b.i).map(x=>x.n)}
 function cleanName(x){x=trLow(x).split(/\s+/).map(w=>w.replace(/[’'].*$/,"")).join(" ").replace(/(?<=^|\s)(için|olarak|lütfen|isimli|adlı)(?=\s|$)/g," ").replace(/[,!?:;]/g," ").replace(/\s+/g," ").trim().replace(/\.$/,"");

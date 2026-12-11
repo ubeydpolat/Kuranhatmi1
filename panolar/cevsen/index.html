@@ -1053,7 +1053,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
   /* İsim yazarken öneri + kısa kimlik kartı (komut kutusu ve Kişiler araması; bütün panolarda aynı) */
   function kkCss() {
     if (document.getElementById("hwkkcss")) return; const s = document.createElement("style"); s.id = "hwkkcss";
-    s.textContent = ".hwio{display:flex;flex-direction:column;gap:0;margin:4px 0 6px;border:1px solid rgba(127,127,127,.45);border-radius:10px;overflow:hidden;max-height:300px;overflow-y:auto;background:var(--card,var(--surface,var(--bg,#fff)));box-shadow:0 4px 14px rgba(0,0,0,.18)}.hwio[hidden]{display:none}.hwio button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:1px;width:100%;padding:10px 12px;cursor:pointer;border-top:1px solid rgba(127,127,127,.25);font:inherit;color:inherit}.hwio button:first-child{border-top:0}.hwio button:active,.hwio button:focus-visible{background:rgba(127,127,127,.2)}.hwio b{font-size:1rem}.hwio small{opacity:.7;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;width:0;min-width:100%}.hwio,.hwio button{width:100%;max-width:100%;min-width:0;box-sizing:border-box}.hwio button{overflow:hidden}"
+    s.textContent = ".hwio{display:flex;flex-direction:column;gap:0;margin:4px 0 6px;border:1px solid rgba(127,127,127,.45);border-radius:10px;overflow:hidden;max-height:300px;overflow-y:auto;background:var(--card,var(--surface,var(--bg,#fff)));box-shadow:0 4px 14px rgba(0,0,0,.18)}.hwio[hidden]{display:none}.hwio button{all:unset;box-sizing:border-box;flex:0 0 auto;display:flex;flex-direction:column;gap:1px;width:100%;padding:10px 12px;cursor:pointer;border-top:1px solid rgba(127,127,127,.25);font:inherit;color:inherit}.hwio button:first-child{border-top:0}.hwio button:active,.hwio button:focus-visible{background:rgba(127,127,127,.2)}.hwio b{font-size:1rem}.hwio small{opacity:.7;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;width:0;min-width:100%}.hwio,.hwio button{width:100%;max-width:100%;min-width:0;box-sizing:border-box}.hwio button{overflow:hidden}"
       + ".hwkk{margin:4px 0 8px;padding:10px 12px;border:2px solid #0e6b4f;border-radius:12px;background:var(--card,var(--surface,var(--bg,#fff)));color:inherit;display:flex;flex-direction:column;gap:6px;text-align:left;box-sizing:border-box;width:100%}.hwkk[hidden]{display:none}.hwkk .hwkkh{display:flex;align-items:center;gap:8px}.hwkk .hwkkh b{flex:1;font-size:1.05rem}.hwkk .hwkkx{all:unset;cursor:pointer;padding:4px 8px;font-size:1.1rem;opacity:.7}.hwkk ul{margin:0;padding-left:18px;font-size:.9rem}.hwkk p{margin:0;font-size:.9rem}.hwkk .hwkkb{display:flex;flex-wrap:wrap;gap:6px}.hwkk .hwkkb>*{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:6px 12px;border-radius:8px;border:2px solid #0e6b4f;color:#0e6b4f;background:transparent;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;box-sizing:border-box}.hwkk .hwkkb>.ana{background:#0e6b4f;color:#fff}@media (prefers-color-scheme:dark){.hwkk{border-color:#7fd6b1}.hwkk .hwkkb>*{border-color:#7fd6b1;color:#7fd6b1}.hwkk .hwkkb>.ana{background:#7fd6b1;color:#10231c}}"
       + ".sugmoved{min-width:0;max-width:100%;box-sizing:border-box}.sugmoved>*,.sugmoved .sgrow>*,.sugmoved button{min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box}.sugmoved small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;width:0;min-width:100%}.sugmoved .sgcard{display:none!important}";
     document.head.append(s);
@@ -1903,7 +1903,7 @@ function gBarView(){const box=$("gBar");if(!box)return;const g=gCur(),out=[];
    const ok=gB("Kaydet",async()=>{const ad=inp.value.trim().replace(/\s+/g," ");if(!ad)return;if(GR.some(y=>y.id!=g.id&&trLow(y.ad)==trLow(ad)))return warn(`“${ad}” adında bir grup zaten var.`);if(await gSave(g,{ad})){gRen=false;peopleView()}},"main");
    inp.onkeydown=e=>{if(e.key=="Enter")ok.click();if(e.key=="Escape"){gRen=false;peopleView()}};a.append(inp,ok,gB("Vazgeç",()=>{gRen=false;peopleView()}))}
   else{const cp=gB("📋 Listeyi kopyala",async()=>{const t=gText(g);try{await navigator.clipboard.writeText(t);cp.textContent="✓ Kopyalandı"}catch(e){const ta=gE("textarea");ta.rows=6;ta.value=t;ta.readOnly=true;ta.setAttribute("aria-label","Grup listesi");a.after(ta);ta.select();cp.textContent="Metni seçip kopyalayın"}setTimeout(()=>{cp.textContent="📋 Listeyi kopyala"},2000)});
-   a.append(gB("👥 Üyeleri seç",()=>{gEdit=true;peopleView()}),cp,gB("✎ Adını değiştir",()=>{gRen=true;peopleView();setTimeout(()=>{const i=$("gRenInp");if(i){i.focus();try{i.select()}catch(e){}}},30)}),
+   a.append(gB("💬 Toplu mesaj",()=>{mGrp=g.ad;mSkip=new Set();const c=$("msgCard");c.hidden=false;if($("mToggle").getAttribute("aria-expanded")!="true")$("mToggle").click();else msgView();setTimeout(()=>c.scrollIntoView({behavior:"smooth",block:"start"}),30)},"main"),gB("👥 Üyeleri seç",()=>{gEdit=true;peopleView()}),cp,gB("✎ Adını değiştir",()=>{gRen=true;peopleView();setTimeout(()=>{const i=$("gRenInp");if(i){i.focus();try{i.select()}catch(e){}}},30)}),
     twoTap("Grubu sil",async()=>{if(!gcol)return;try{await gcol.doc(g.id).delete();GR=GR.filter(y=>y.id!=g.id);gSel=null;peopleView()}catch(e){warn("Grup silinemedi. Yeniden deneyin.")}},"danger"))}
   out.push(a);if(!gEdit&&!gRen)out.push(gE("small","Grubu silmek kişileri listeden çıkarmaz.","soft"))}
  box.replaceChildren(...out)}
@@ -2022,8 +2022,8 @@ function mWatch(){const k=dkey(cur);if(k===sentKey)return;sentKey=k;mSkip=new Se
  else{try{sent=JSON.parse(localStorage.getItem("okuma-mesaj-"+k)||"{}")||{}}catch(e){sent={}}}}
 async function mMark(n,on){const k=sentKey,ns={...sent};if(on)ns[n]=new Date().toISOString();else delete ns[n];sent=ns;if(db)mWatched[k]=ns;
  if(db){try{await db.doc("mesajlar/"+k).set({gonderilen:ns})}catch(e){warn("Gönderim durumu kaydedilemedi.")}}else{try{localStorage.setItem("okuma-mesaj-"+k,JSON.stringify(ns))}catch(e){}}msgView()}
-function recipients(){const V=view(cur),m=new Map();
- B.gruplar.forEach((g,c)=>{if(mGrp>=0&&c!=mGrp)return;V.forEach(r=>{const x=r.isimler[c];if(!x)return;const n=bn(x);if(!m.has(n))m.set(n,[]);m.get(n).push(r.bolum+(mGrp<0&&B.gruplar.length>1?` (${g})`:""))})});
+function recipients(){const V=view(cur),m=new Map(),KG=typeof mGrp=="string"?GR.find(g=>g.ad==mGrp):null,gi=typeof mGrp=="string"?-1:mGrp;
+ B.gruplar.forEach((g,c)=>{if(gi>=0&&c!=gi)return;V.forEach(r=>{const x=r.isimler[c];if(!x)return;const n=bn(x);if(KG&&!KG.uyeler.includes(n))return;if(!m.has(n))m.set(n,[]);m.get(n).push(r.bolum+(gi<0&&B.gruplar.length>1?` (${g})`:""))})});
  return[...m.entries()].map(([n,bs])=>({n,bolum:yerFmt(bs),yerler:bs.join(", "),tel:TEL[telKey(n)]||""}))}
 const waOf=p=>"https://wa.me/"+telHref(p.tel).slice(4).replace(/\D/g,"")+"?text="+encodeURIComponent(mText(p));
 function waA(p,txt){const a=document.createElement("a");a.className="call wa";a.textContent=txt;a.href=waOf(p);a.target="_blank";a.rel="noopener";a.onclick=()=>{setTimeout(()=>mMark(p.n,true),400)};return a}
@@ -2031,8 +2031,9 @@ function msgView(){
  if(!B)return;const R=recipients(),withTel=R.filter(p=>p.tel),done=withTel.filter(p=>sent[p.n]).length;
  if(sentKey)$("mCount").textContent=`(${done}/${withTel.length})`;
  if($("mPanel").hidden)return;mWatch();
- const sel=$("mGrp"),opts=["Herkes (bütün gruplar)",...B.gruplar];
- if(sel.options.length!=opts.length){sel.replaceChildren(...opts.map((t,i)=>{const o=document.createElement("option");o.value=i-1;o.textContent=t;return o}))}sel.value=mGrp;
+ if(typeof mGrp=="string"&&!GR.some(g=>g.ad==mGrp))mGrp=-1;
+ const sel=$("mGrp"),opts=[["-1","Herkes (bütün gruplar)"],...B.gruplar.map((t,i)=>[String(i),t]),...GR.map(g=>["k:"+g.ad,"👥 "+g.ad+" (kişi grubu)"])],sig=opts.map(x=>x.join("=")).join("|");
+ if(sel.dataset.sig!==sig){sel.replaceChildren(...opts.map(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;return o}));sel.dataset.sig=sig}sel.value=typeof mGrp=="string"?"k:"+mGrp:String(mGrp);
  $("mDay").textContent=`Mesajlar ${fmt(cur)} ${gunAdi(cur)} gününün bölümleriyle hazırlanır (gün sayfanın üstünden değiştirilir). Sırayla “WhatsApp'ta aç”a dokunun; mesaj yazılı açılır, Gönder'e basıp buraya dönün. Dokunduğunuz kişi “gönderildi ✓” işaretlenir; göndermediyseniz işareti kaldırabilirsiniz.`;
  $("mCount").textContent=`(${done}/${withTel.length})`;
  const nx=$("mNext"),next=withTel.find(p=>!sent[p.n]&&!mSkip.has(p.n))||withTel.find(p=>!sent[p.n]);
@@ -2069,7 +2070,7 @@ function msgView(){
  L.replaceChildren(...rows)}
 $("mToggle").onclick=()=>{const o=$("mPanel").hidden;$("mPanel").hidden=!o;$("mToggle").setAttribute("aria-expanded",o);$("mArrow").textContent=o?"▴":"▾";msgView()};
 $("mTk").checked=bulkTkOn();$("mTk").onchange=()=>{try{localStorage.setItem(TKB,$("mTk").checked?"1":"0")}catch(e){}msgView()};
-$("mGrp").onchange=()=>{mGrp=+$("mGrp").value;mSkip=new Set();msgView()};
+$("mGrp").onchange=()=>{const v=$("mGrp").value;mGrp=v.startsWith("k:")?v.slice(2):+v;mSkip=new Set();msgView()};
 async function tplSave(t){t=String(t||"").trim().slice(0,1000);if(!t)return false;
  if(db){try{await db.doc("ayarlar/mesaj").set({sablon:t})}catch(e){return false}}else{try{localStorage.setItem("okuma-sablon",t)}catch(e){}}
  sablon=t;if(document.activeElement!==$("mTpl"))$("mTpl").value=t;msgView();return true}
@@ -2136,7 +2137,7 @@ render();
 /* Pencereleri ortak düzene bağla */
 $("pSearch").after(HW.rehber.bulk(()=>[...new Set(allNames().map(bn))],n=>!!TEL[telKey(n)],async obj=>{const nt={...TEL};for(const[k,v]of Object.entries(obj)){const kk=telKey(k);if(!nt[kk])nt[kk]=v}if(tdoc){try{await tdoc.set({liste:nt})}catch(e){return false}}TEL=nt;telStore();render();return true}));
 /* Kişiler araması: yazarken eşleşen isimler hemen altta; dokunulan isim kutuya yazılır, altında kısa kimlik kartı görünür */
-{const s=$("pSearch"),h=document.createElement("div");h.hidden=true;const io=HW.isimOner(s,{names:()=>[...new Set(allNames().map(bn))],others:()=>OTHER,info:n=>kisiInfo(n).join(" · "),pick:n=>{s.readOnly=false;s.value=n;pq=n;peopleView();kisiGoster(n,h)}});io.box.after(h)}
+{const s=$("pSearch"),h=document.createElement("div");h.hidden=true;const io=HW.isimOner(s,{names:()=>[...new Set(allNames().map(bn))],others:()=>gEdit&&gCur()?[]:OTHER,info:n=>gEdit&&gCur()?(gCur().uyeler.includes(n)?"✓ Grupta — dokununca çıkar":"+ Dokununca gruba eklenir"):kisiInfo(n).join(" · "),pick:async n=>{const g=gEdit&&gCur();if(g){await gToggle(g,n);s.value="";pq="";peopleView();return}s.readOnly=false;s.value=n;pq=n;peopleView();kisiGoster(n,h)}});io.box.after(h)}
 let curPick=null;{const _p=pick;pick=function(n,cell){curPick=()=>_p(n,cell);return _p(n,cell)}}
 HW.register($("pick"),{close:()=>{const b=$("pick");b.hidden=true;b.classList.remove("sheet");pickName=null},state:()=>curPick});
 HW.register($("ed"),{close:closeEd,state:()=>{const x=edit;return x?()=>openEd(x):null}});

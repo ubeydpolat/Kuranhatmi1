@@ -680,11 +680,15 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     let gi = -1, sent = {}, key = null, skip = new Set(), open = new Set(), ed = null;
     const info = mk("p", null, "hwnote");
     const selRow = mk("div", null, "hwrow"), sel = mk("select"); sel.setAttribute("aria-label", "Kimlere");
-    if (o.groups && o.groups.length > 1) {
-      ["Herkes", ...o.groups].forEach((t, i) => { const op = mk("option", t); op.value = i - 1; sel.append(op); });
-      sel.onchange = () => { gi = +sel.value; skip = new Set(); draw(); };
-      selRow.append(mk("span", "Kimlere:", "hwnote"), sel);
-    }
+    /* Kimlere: Herkes, (varsa) hatim/okuma grupları ve Kişiler bölümünde kurulan kişi grupları (o.kgroups) */
+    let kg = null; const gs = o.groups || [], lab = mk("span", "Kimlere:", "hwnote");
+    const kgl = () => { try { return (o.kgroups ? o.kgroups() || [] : []).filter(g => g && g.ad); } catch (e) { return []; } };
+    const fillSel = () => { const K = kgl(), opts = [["-1", "Herkes"], ...(gs.length > 1 ? gs.map((t, i) => [String(i), t]) : []), ...K.map(g => ["k:" + g.ad, "👥 " + g.ad + " (kişi grubu)"])];
+      const sig = opts.map(x => x.join("=")).join("|"); if (sel.dataset.sig !== sig) { sel.replaceChildren(...opts.map(([v, t]) => { const op = mk("option", t); op.value = v; return op; })); sel.dataset.sig = sig; }
+      if (kg && !K.some(g => g.ad === kg)) kg = null;
+      sel.value = kg ? "k:" + kg : String(gi); sel.hidden = lab.hidden = opts.length < 2; };
+    sel.onchange = () => { const v = sel.value; if (v.startsWith("k:")) { kg = v.slice(2); gi = -1; } else { kg = null; gi = +v; } skip = new Set(); draw(); };
+    selRow.append(lab, sel);
     const tb = mk("button", "✎ Genel mesaj yapısı", "small"); tb.type = "button";
     const tplNote = mk("small", "");
     tb.onclick = () => { if (ed) { ed.remove(); ed = null; return; }
@@ -702,7 +706,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     function bt(txt, fn, cls) { const b = mk("button", txt, "small" + (cls ? " " + cls : "")); b.type = "button"; b.onclick = fn; return b; }
     function draw() {
       watch();
-      const R = o.people(gi), withTel = R.filter(p => p.tel), noTel = R.filter(p => !p.tel), done = withTel.filter(p => sent[p.n]).length;
+      fillSel(); const R0 = o.people(gi), KG = kg ? kgl().find(g => g.ad === kg) : null, R = KG ? R0.filter(p => KG.uyeler.includes(p.n)) : R0, withTel = R.filter(p => p.tel), noTel = R.filter(p => !p.tel), done = withTel.filter(p => sent[p.n]).length;
       info.textContent = `Bugün (${today()}) için. Sırayla “WhatsApp'ta aç”a dokunun; mesaj yazılı açılır, Gönder'e basıp buraya dönün. Dokunduğunuz kişi “gönderildi ✓” olur; göndermediyseniz işareti kaldırın.`;
       count.textContent = withTel.length ? `Gönderilen: ${done} / ${withTel.length}` : "";
       if (o.onCount) o.onCount(done, withTel.length);
@@ -738,7 +742,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       list.replaceChildren(...rows);
     }
     draw();
-    return { draw };
+    return { draw, setKg: ad => { kg = ad || null; gi = -1; skip = new Set(); draw(); } };
   }
   function fill(tpl, map) { let s = String(tpl); for (const [k, v] of Object.entries(map)) s = s.split("{" + k + "}").join(v); return s; }
   function today() { const d = new Date(); return String(d.getDate()).padStart(2, "0") + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + d.getFullYear(); }
@@ -1162,7 +1166,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
   /* İsim yazarken öneri + kısa kimlik kartı (komut kutusu ve Kişiler araması; bütün panolarda aynı) */
   function kkCss() {
     if (document.getElementById("hwkkcss")) return; const s = document.createElement("style"); s.id = "hwkkcss";
-    s.textContent = ".hwio{display:flex;flex-direction:column;gap:0;margin:4px 0 6px;border:1px solid rgba(127,127,127,.45);border-radius:10px;overflow:hidden;max-height:300px;overflow-y:auto;background:var(--card,var(--surface,var(--bg,#fff)));box-shadow:0 4px 14px rgba(0,0,0,.18)}.hwio[hidden]{display:none}.hwio button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:1px;width:100%;padding:10px 12px;cursor:pointer;border-top:1px solid rgba(127,127,127,.25);font:inherit;color:inherit}.hwio button:first-child{border-top:0}.hwio button:active,.hwio button:focus-visible{background:rgba(127,127,127,.2)}.hwio b{font-size:1rem}.hwio small{opacity:.7;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;width:0;min-width:100%}.hwio,.hwio button{width:100%;max-width:100%;min-width:0;box-sizing:border-box}.hwio button{overflow:hidden}"
+    s.textContent = ".hwio{display:flex;flex-direction:column;gap:0;margin:4px 0 6px;border:1px solid rgba(127,127,127,.45);border-radius:10px;overflow:hidden;max-height:300px;overflow-y:auto;background:var(--card,var(--surface,var(--bg,#fff)));box-shadow:0 4px 14px rgba(0,0,0,.18)}.hwio[hidden]{display:none}.hwio button{all:unset;box-sizing:border-box;flex:0 0 auto;display:flex;flex-direction:column;gap:1px;width:100%;padding:10px 12px;cursor:pointer;border-top:1px solid rgba(127,127,127,.25);font:inherit;color:inherit}.hwio button:first-child{border-top:0}.hwio button:active,.hwio button:focus-visible{background:rgba(127,127,127,.2)}.hwio b{font-size:1rem}.hwio small{opacity:.7;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;width:0;min-width:100%}.hwio,.hwio button{width:100%;max-width:100%;min-width:0;box-sizing:border-box}.hwio button{overflow:hidden}"
       + ".hwkk{margin:4px 0 8px;padding:10px 12px;border:2px solid #0e6b4f;border-radius:12px;background:var(--card,var(--surface,var(--bg,#fff)));color:inherit;display:flex;flex-direction:column;gap:6px;text-align:left;box-sizing:border-box;width:100%}.hwkk[hidden]{display:none}.hwkk .hwkkh{display:flex;align-items:center;gap:8px}.hwkk .hwkkh b{flex:1;font-size:1.05rem}.hwkk .hwkkx{all:unset;cursor:pointer;padding:4px 8px;font-size:1.1rem;opacity:.7}.hwkk ul{margin:0;padding-left:18px;font-size:.9rem}.hwkk p{margin:0;font-size:.9rem}.hwkk .hwkkb{display:flex;flex-wrap:wrap;gap:6px}.hwkk .hwkkb>*{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:6px 12px;border-radius:8px;border:2px solid #0e6b4f;color:#0e6b4f;background:transparent;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;box-sizing:border-box}.hwkk .hwkkb>.ana{background:#0e6b4f;color:#fff}@media (prefers-color-scheme:dark){.hwkk{border-color:#7fd6b1}.hwkk .hwkkb>*{border-color:#7fd6b1;color:#7fd6b1}.hwkk .hwkkb>.ana{background:#7fd6b1;color:#10231c}}"
       + ".sugmoved{min-width:0;max-width:100%;box-sizing:border-box}.sugmoved>*,.sugmoved .sgrow>*,.sugmoved button{min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box}.sugmoved small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;width:0;min-width:100%}.sugmoved .sgcard{display:none!important}";
     document.head.append(s);
@@ -2909,12 +2913,12 @@ function cardBack(n) {
 }
 
 // ---- Toplu WhatsApp mesajı ----
-function bulkPanel() {
+function bulkPanel(kgAd) {
   editing = null; $("sheet").hidden = true;
   $("panelTitle").textContent = "Toplu WhatsApp mesajı";
   const body = $("panelBody"); body.textContent = ""; const box = el("div"); body.append(box);
   const bk = HW.bulk({
-    box, groups: data.hatimler.map((_, i) => colName(i)),
+    box, groups: data.hatimler.map((_, i) => colName(i)), kgroups: () => GRS(),
     people: gi => allPeople().filter(n => !bulkEski || gndEski(n)).map(n => { const ps = placesOf(n).filter(p => gi < 0 || p.c === gi); return ps.length ? { n, yer: yerOf(ps), list: yerList(ps), rows: ps.map(x => x.r), tel: (data.telefonlar || {})[n] || "" } : null; }).filter(Boolean),
     text: p => msgFor(p.n, p.list, p.rows), tpl: msgTpl, card: n => openCard(n), tel: n => { telEditOnce = n; openCard(n); }, ro: readOnly,
     top: bulkTkTop(() => bk.draw()), extra: p => bulkExtra(p),
@@ -2926,6 +2930,7 @@ function bulkPanel() {
         for (const [n, t] of Object.entries(old)) if (!v[n]) { gndUnmark(n, "mesaj", t); gndUnmark(n, "takvim", t); } }
     }
   });
+  if (kgAd && bk.setKg) bk.setKg(kgAd);
   $("shade").hidden = false; $("panel").hidden = false;
 }
 $("bulkBtn").addEventListener("click", () => { if (data) { bulkEski = false; bulkPanel(); } });
@@ -2970,7 +2975,7 @@ function gBarView(box, redraw) {
         if (readOnly) return gCommit(""); const o = g.ad; g.ad = ad; gSel = ad; gRen = false; gCommit(`Grup adı değişti: ${o} → ${ad}`); redraw(); }, "small primary");
       inp.onkeydown = e => { if (e.key === "Enter") ok.click(); if (e.key === "Escape") { gRen = false; redraw(); } }; a.append(inp, ok, gB("Vazgeç", () => { gRen = false; redraw(); })); }
     else { const cp = gB("📋 Listeyi kopyala", async () => { const t = gText(g); try { await navigator.clipboard.writeText(t); cp.textContent = "✓ Kopyalandı"; } catch (e) { const ta = el("textarea"); ta.rows = 6; ta.value = t; ta.readOnly = true; ta.setAttribute("aria-label", "Grup listesi"); a.after(ta); ta.select(); cp.textContent = "Metni seçip kopyalayın"; } setTimeout(() => { cp.textContent = "📋 Listeyi kopyala"; }, 2000); });
-      a.append(gB("👥 Üyeleri seç", () => { gEdit = true; redraw(); }), cp, gB("✎ Adını değiştir", () => { gRen = true; redraw(); setTimeout(() => { const i = $("gRenInp"); if (i) { i.focus(); try { i.select(); } catch (e) {} } }, 30); }),
+      a.append(gB("💬 Toplu mesaj", () => { bulkEski = false; bulkPanel(g.ad); }, "small primary"), gB("👥 Üyeleri seç", () => { gEdit = true; redraw(); }), cp, gB("✎ Adını değiştir", () => { gRen = true; redraw(); setTimeout(() => { const i = $("gRenInp"); if (i) { i.focus(); try { i.select(); } catch (e) {} } }, 30); }),
         twoTap("Grubu sil", () => { if (readOnly) return gCommit(""); data.kisiGruplari = GRS().filter(y => y !== g); gSel = null; gCommit(`“${g.ad}” grubu silindi`); redraw(); }, "small danger")); }
     out.push(a); if (!gEdit && !gRen) out.push(el("small", "", "Grubu silmek kişileri listeden çıkarmaz.")); }
   box.replaceChildren(...out);
@@ -3048,8 +3053,8 @@ function peoplePanel(focusName) {
   body.append(gbox, q, fr2, count, el("p", "muted", "İsme dokunarak kişi kartını (yerleri, telefon, WhatsApp) açın. İsim düzeltme ve silme her hatimde uygulanır ve “Son işlemi geri al” ile geri alınabilir."), rb, ul);
   // Arama kutusuna yazarken eşleşen isimler hemen altta; dokunulan isim kutuya yazılır, altında kısa kimlik kartı görünür
   const pkh = document.createElement("div"); pkh.hidden = true;
-  const pio = HW.isimOner(q, { names: allPeople, others: otherNames, info: n => placesOf(n).map(placeText).join(" · "),
-    pick: n => { qOpen(); q.value = n; pQuery = n; draw(); kisiGoster(n, pkh); } });
+  const pio = HW.isimOner(q, { names: allPeople, others: () => gEdit && gCur() ? [] : otherNames(), info: n => gEdit && gCur() ? (gCur().uyeler.includes(n) ? "✓ Grupta — dokununca çıkar" : "+ Dokununca gruba eklenir") : placesOf(n).map(placeText).join(" · "),
+    pick: n => { const g = gEdit && gCur(); if (g) { gToggle(g, n); pQuery = ""; q.value = ""; draw(); return; } qOpen(); q.value = n; pQuery = n; draw(); kisiGoster(n, pkh); } });
   pio.box.after(pkh);
   draw();
   $("shade").hidden = false; $("panel").hidden = false;
