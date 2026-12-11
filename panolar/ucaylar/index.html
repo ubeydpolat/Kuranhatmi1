@@ -1283,7 +1283,14 @@ function readUrl(n){
   parts.push(`${j.n}_${sa(r)}_${sa(x)}_${sa(y)}`+(x==prevEnd+1?"_d":""));prevEnd=y}));
  return{k:parts.filter(x=>!/_d$/.test(x)).length,url:"../kuran-oku/?p="+parts.join(",")+"&ad="+encodeURIComponent(n)+"&geri="+encodeURIComponent(location.href)}}
 /* Giriş sayfasındaki “Kur'an-ı Kerîm Oku” düğmesi için: boş yer hesabındaki kişinin (sizin) güncel okuma bağlantısı bu cihazda saklanır */
-let yerlerimSon="";
+let yerlerimSon="",hYuklendi=false,okuGitti=false;
+/* Giriş sayfasından “Kur'an-ı Kerîm Oku” (?oku=1): pano açılmadan, güncel yerlerinizle okuma sayfasına geçilir (kaldığınız ayetten açılır) */
+const OKU=/[?&]oku=1/.test(location.search);
+if(OKU){const o=document.createElement("div");o.id="okuPerde";o.textContent="📗 Okuyacağınız yerler hazırlanıyor…";o.style.cssText="position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:var(--bg,#faf6ee);color:var(--ink,#1d2a24);font:600 1.1rem system-ui,sans-serif";(document.body||document.documentElement).append(o);
+ setTimeout(()=>{if(okuGitti)return;hYuklendi=true;if(ready)okuYonlen();else{okuGitti=true;location.replace("../kuran-oku/?geri="+encodeURIComponent(new URL("../",location.href).href))}},15000)}
+function okuYonlen(){if(!OKU||okuGitti||!ready||!hYuklendi)return;okuGitti=true;
+ const hub=new URL("../",location.href).href,n=havuz||(()=>{try{return localStorage.getItem("hp_yerlerim_ad")||""}catch(e){return""}})(),u=n?readUrl(n):null;
+ location.replace(u?u.url.replace(/&geri=.*$/,"")+"&geri="+encodeURIComponent(hub):"../kuran-oku/?geri="+encodeURIComponent(hub))}
 function yerlerimKaydet(){if(!ready)return;try{
  if(havuz)localStorage.setItem("hp_yerlerim_ad",havuz);
  const n=havuz||localStorage.getItem("hp_yerlerim_ad")||"";if(!n)return;
@@ -1375,7 +1382,7 @@ const lookupF=()=>focus?lookup(focus.q,focus.exact):null;
 
 /* ---- Ana görünüm ---- */
 function render(){
- setTimeout(yerlerimKaydet,0);
+ setTimeout(yerlerimKaydet,0);setTimeout(okuYonlen,0);
  fm=lookupF();
  /* Boş yer hesabındaki yerler “tamamlandı” denilene kadar panoda boş görünür (STR: gerçek durum) */
  STR=J.map(j=>status(j,recs));const st=havuz?J.map(j=>status(j,recs.filter(r=>!isHavuz(r.kisi)))):STR;ST=st;STF=st;const c={tam:0,kismen:0,sure:0,yok:0};
@@ -2425,7 +2432,7 @@ function initExtra(db){
  udb=db;sdoc=db.doc("ayarlar/sureMesaj");sdoc.onSnapshot(s=>{const d=s.exists?s.data():null;SURET=d&&typeof d.sablon=="string"?d.sablon.trim():""},()=>{});mdoc=db.doc("ayarlar/mesaj");mdoc.onSnapshot(s=>{const d=s.exists?s.data():null;MSGD=d&&Array.isArray(d.taslaklar)?d.taslaklar.filter(x=>x&&x.ad&&typeof x.metin=="string"):[];if(!d||!d.s2){MSGT="";mdoc.set({sablon:"",s2:1},{merge:true}).catch(()=>{});return}MSGT=typeof d.sablon=="string"?d.sablon.trim():""},()=>{});
  const ddoc=db.doc("ayarlar/dugmeler");ddoc.onSnapshot(s=>{const d=s.exists?s.data():null;HW.btns.load(d&&d.veri)},()=>{});HW.btns.setSave(o=>ddoc.set({veri:o}));
  adoc=db.doc("ayarlar/genel");
- hdoc=db.doc("ayarlar/havuz");hdoc.onSnapshot(s=>{const d=s.exists?s.data():null,k=d&&typeof d.kisi=="string"?d.kisi.trim().slice(0,60):"";if(k!==havuz){havuz=k;try{localStorage.setItem("ucaylar-havuz",k)}catch(e){}render()}},()=>{});
+ hdoc=db.doc("ayarlar/havuz");hdoc.onSnapshot(s=>{hYuklendi=true;const d=s.exists?s.data():null,k=d&&typeof d.kisi=="string"?d.kisi.trim().slice(0,60):"";if(k!==havuz){havuz=k;try{localStorage.setItem("ucaylar-havuz",k)}catch(e){}}render()},()=>{hYuklendi=true;render()});
  $("onay").disabled=false}
 if(window.claude)window.claude.use("downloads").then(d=>{dlx=d;$("csvBtn").disabled=!d}).catch(()=>{});
 render();
@@ -2469,7 +2476,7 @@ render();
     if(e&&e.code=="unavailable"){try{await d.start()}catch(e2){mic.hidden=true}}
     else if(e&&e.code=="not_granted")mic.hidden=true}}});
  const db=window.trackDb?window.trackDb(await use("db")):await use("db");
- if(!db){ready=true;warn("Kayıt alanına ulaşılamıyor. Yapacağınız değişiklikler sayfa kapanınca kaybolur.");return render()}
+ if(!db){ready=true;hYuklendi=true;warn("Kayıt alanına ulaşılamıyor. Yapacağınız değişiklikler sayfa kapanınca kaybolur.");return render()}
  initExtra(db);
  col=db.collection("verilen");arc=db.collection("arsiv");hcol=db.collection("gecmis");ncol=db.collection("notlar");rcol=db.collection("kurallar");pcol=db.collection("kisiler");
  rcol.onSnapshot(s=>{rules=s.docs.map(d=>({id:d.id,...d.data()})).filter(n=>typeof n.metin=="string").sort((a,b)=>String(a.t).localeCompare(String(b.t)));rulesView()},()=>warn("Kurallar okunamadı. Sayfayı yeniden açın."));
