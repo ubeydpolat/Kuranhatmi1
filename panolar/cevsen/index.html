@@ -79,6 +79,7 @@ td button.nx{min-height:40px;width:auto;margin:0 8px 8px;padding:6px 10px;border
 .cf{display:flex;gap:8px;flex-wrap:wrap}.cf button{min-height:40px}
 .gbar{display:flex;flex-direction:column;gap:6px}.gchips>button{border-radius:99px}
 .pr{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.pr.pl1{padding:3px 0;gap:2px}.pline{display:flex;align-items:center;gap:4px;min-width:0}.pline .pn{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;background:none;border:none;padding:6px 2px;font-weight:600;color:inherit}.pline .ic{flex:0 0 auto;min-width:40px;min-height:38px;padding:4px 6px;line-height:1}.pline input{flex:1 1 auto;min-width:0}
 .pr .go{text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:1px}.pr .go small{color:var(--soft);font-size:.85rem}
 .nt{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}.nt .tx{white-space:pre-wrap;overflow-wrap:anywhere}
 #mic[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
@@ -144,7 +145,7 @@ td{min-width:132px}.one td{min-width:0}
  <div id="pPanel" hidden style="display:flex;flex-direction:column;gap:8px">
   <div id="gBar" class="gbar"></div>
   <input id="pSearch" readonly name="hw-kisi-ara" autocorrect="off" spellcheck="false" placeholder="İsim ara" aria-label="İsim ara" autocomplete="off">
-  <p class="soft">İsme dokunarak kartını (yerleri, telefon, WhatsApp) açın. İsim düzeltme ve silme bütün gruplara ve günlere işler; “Son değişikliği geri al” ile geri alınabilir.</p>
+  <p class="soft">İsme dokununca isim düzeltilir. 🪪 kimlik kartını (yerleri, telefon, WhatsApp) açar, ☎+ telefon ekler, 🗑 siler (iki kez dokunun). İsim düzeltme ve silme bütün gruplara ve günlere işler; “Son değişikliği geri al” ile geri alınabilir.</p>
   <div class="row"><button id="pNoTel" aria-pressed="false">📵 Telefonu olmayanlar</button></div>
   <p class="soft" id="pNote" aria-live="polite"></p>
   <p class="soft" id="pCnt"></p>
@@ -1790,8 +1791,8 @@ async function driveRestore(v,etiket){
  await gImport(obj.kisiGruplari);
  let kr=0;for(const m of obj.kurallar||[]){const t=typeof m=="string"?m:m&&m.metin;if(typeof t=="string"&&t.trim()&&!rules.some(r=>r.metin.trim()==t.trim())){await ruleSave(null,t);kr++}}
  return($("bkNote").textContent||"Geri yüklendi.")+(c?` ${c} telefon numarası da eklendi.`:"")+(kr?` ${kr} kural da eklendi.`:"")}
-function twoTap(label,fn,cls){const b=document.createElement("button");b.textContent=label;if(cls)b.className=cls;let armed=false,t;
- b.onclick=()=>{if(!armed){armed=true;b.textContent="Emin misiniz? Tekrar dokunun";t=setTimeout(()=>{armed=false;b.textContent=label},4000);return}clearTimeout(t);armed=false;b.textContent=label;fn()};return b}
+function twoTap(label,fn,cls,arm){const b=document.createElement("button");b.textContent=label;if(cls)b.className=cls;let armed=false,t;
+ b.onclick=()=>{if(!armed){armed=true;b.textContent=arm||"Emin misiniz? Tekrar dokunun";t=setTimeout(()=>{armed=false;b.textContent=label},4000);return}clearTimeout(t);armed=false;b.textContent=label;fn()};return b}
 async function backup(ad){if(!db){$("bkNote").textContent="Bu kopyada sayfa içi yedek yok; zip paketi indirin.";return false}
  try{await db.collection("yedekler").doc(String(Date.now())).set({ad:String(ad).slice(0,80),t:new Date().toISOString(),veri:B,komutlar:myc.map(k=>({soz:k.soz,islem:k.islem}))});return true}catch(e){$("bkNote").textContent="Yedek alınamadı. Yeniden deneyin.";return false}}
 async function restore(v,ad,kom){
@@ -1944,22 +1945,21 @@ function peopleView(){
  $("pCnt").textContent=(gCur()&&!gEdit?`${gCur().ad} grubu · ${q?list.length+" / ":""}${gb.length} kişi`+(pNoTel?" · ":""):"")+(pNoTel?`Telefonu olmayan: ${q?list.length+" / ":""}${base.length} kişi`:"");
  const box=$("pList");
  if(!list.length){const p=Object.assign(document.createElement("p"),{className:"soft",textContent:base.length?"Bu harflerle başlayan isim yok.":gCur()&&!gEdit&&!gb.length?"Bu grupta henüz kimse yok. “👥 Üyeleri seç”e dokunun.":pNoTel&&all.length?"Herkesin telefonu kayıtlı. 👍":"Henüz isim yok."});if(q||pNoTel){const cb=document.createElement("button");cb.type="button";cb.className="main";cb.textContent="✕ Aramayı temizle, herkesi göster";cb.onclick=()=>{pq="";pNoTel=false;$("pSearch").value="";peopleView()};box.replaceChildren(p,cb)}else box.replaceChildren(p);return}
- box.replaceChildren(...list.map(n=>{if(gEdit&&gCur())return gPickRow(n);const row=document.createElement("div");row.className="pr";
+ box.replaceChildren(...list.map(n=>{if(gEdit&&gCur())return gPickRow(n);const row=document.createElement("div");row.className="pr pl1";
+  /* Her kişi tek satır: isme dokununca isim düzeltilir; 🪪 kimlik kartı, ☎+ telefon ekle, 🗑 sil (iki dokunuş) */
+  const line=document.createElement("div");line.className="pline";row.append(line);
+  const ib=(t,cls,tip,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=t;if(cls)b.className=cls;b.title=tip;b.setAttribute("aria-label",n+": "+tip);b.onclick=fn;return b};
+  const toCard=()=>{pick(n);$("ask").scrollIntoView({behavior:"smooth",block:"start"})};
   if(pEdit==n){const inp=document.createElement("input");inp.value=n;inp.maxLength=60;inp.setAttribute("aria-label","Yeni isim");
-   const r=document.createElement("div");r.className="row";const sv=document.createElement("button");sv.className="main";sv.textContent="Kaydet";
-   sv.onclick=async()=>{const v=inp.value.trim().replace(/\s+/g," ").slice(0,60);if(!v||v==n){pEdit=null;return peopleView()}
+   const sv=ib("✓","main ic","Kaydet",async()=>{const v=inp.value.trim().replace(/\s+/g," ").slice(0,60);if(!v||v==n){pEdit=null;return peopleView()}
     const nb=mapCells(x=>bn(x)==n?v+x.slice(n.length):x,-1);
-    if(await direct(nb,`İsim düzeltildi: ${n} → ${v}`)){if(TEL[telKey(n)]&&!TEL[telKey(v)]){const t=TEL[telKey(n)];await telSave(v,t);await telSave(n,"")}await gRename(n,v);$("pNote").textContent=`${n} → ${v} düzeltildi.`}pEdit=null;peopleView()};
-   const no=document.createElement("button");no.textContent="Vazgeç";no.onclick=()=>{pEdit=null;peopleView()};
-   inp.onkeydown=e=>{if(e.key=="Enter")sv.click()};r.append(sv,no);row.append(inp,r);setTimeout(()=>inp.focus(),30)}
-  else{const go=document.createElement("button");go.className="go";const b=document.createElement("b");b.textContent=n;go.append(b);
-   places(n).forEach(p=>{const sm=document.createElement("small");sm.textContent=`${p.grup} · Bugün: ${p.bugun}`;go.append(sm)});
-   if(TEL[telKey(n)]){const sm=document.createElement("small");sm.textContent="📞 "+TEL[telKey(n)];go.append(sm)}
-   go.onclick=()=>{pick(n);$("ask").scrollIntoView({behavior:"smooth",block:"start"})};
-   const r=document.createElement("div");r.className="row";const ed=document.createElement("button");ed.textContent="İsmi düzelt";ed.onclick=()=>{pEdit=n;peopleView()};
-   if(!TEL[telKey(n)]){const tb=document.createElement("button");tb.textContent="+ Telefon ekle";tb.onclick=()=>{telEditOnce=n;pick(n);$("ask").scrollIntoView({behavior:"smooth",block:"start"})};r.append(tb)}
-   r.append(ed,twoTap("Sil",async()=>{const nb=mapCells(x=>bn(x)==n?"":x,-1);if(await direct(nb,`${n} listeden çıkarıldı`)){await gDrop(n);$("pNote").textContent=`${n} listeden çıkarıldı. “Son değişikliği geri al” ile geri alabilirsiniz.`}peopleView()},"danger"));
-   row.append(go,r)}
+    if(await direct(nb,`İsim düzeltildi: ${n} → ${v}`)){if(TEL[telKey(n)]&&!TEL[telKey(v)]){const t=TEL[telKey(n)];await telSave(v,t);await telSave(n,"")}await gRename(n,v);$("pNote").textContent=`${n} → ${v} düzeltildi.`}pEdit=null;peopleView()});
+   const no=ib("✕","ic","Vazgeç",()=>{pEdit=null;peopleView()});
+   inp.onkeydown=e=>{if(e.key=="Enter")sv.click();if(e.key=="Escape")no.click()};line.append(inp,sv,no);setTimeout(()=>inp.focus(),30)}
+  else{const nb=ib(n,"pn","ismi düzelt",()=>{pEdit=n;peopleView()});nb.title=n;line.append(nb);
+   if(!TEL[telKey(n)])line.append(ib("☎+","ic","telefon ekle",()=>{telEditOnce=n;toCard()}));
+   line.append(ib("🪪","ic","kimlik kartını aç",toCard));
+   const d=twoTap("🗑",async()=>{const nb=mapCells(x=>bn(x)==n?"":x,-1);if(await direct(nb,`${n} listeden çıkarıldı`)){await gDrop(n);$("pNote").textContent=`${n} listeden çıkarıldı. “Son değişikliği geri al” ile geri alabilirsiniz.`}peopleView()},"danger ic","Sil?");d.type="button";d.title="Sil";d.setAttribute("aria-label",n+": sil");line.append(d)}
   return row}))}
 $("hToggle").onclick=()=>{const o=$("hPanel").hidden;$("hPanel").hidden=!o;$("hToggle").setAttribute("aria-expanded",o);$("hArrow").textContent=o?"▴":"▾"};
 $("pToggle").onclick=()=>{const o=$("pPanel").hidden;$("pPanel").hidden=!o;$("pToggle").setAttribute("aria-expanded",o);$("pArrow").textContent=o?"▴":"▾";peopleView()};
