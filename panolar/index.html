@@ -59,11 +59,11 @@
  var c=parseInt(localStorage.getItem("ko_cuz")||"",10),cu="kuran-oku/?c="+(c>=1&&c<=30?c:1)+g;
  var y=null;try{y=JSON.parse(localStorage.getItem("hp_yerlerim")||"null")}catch(e){}
  if(y&&y.url&&/^kuran-oku\/\?p=/.test(y.url)){
-  l.href=y.url+g;
+  l.href="ucaylar/?oku=1";
   var v=parseInt(localStorage.getItem("ko_yer_k_"+y.ad)||"",10);
   b.textContent="Okuyacağım yerler: "+y.k+" parça · "+(v?"kaldığım yer: "+(localStorage.getItem("ko_yer_k_"+y.ad+"_ad")||("sure "+Math.floor(v/1000)+", ayet "+v%1000)):"baştan");
   var o=document.getElementById("okuCuz");o.hidden=false;o.href=cu;o.textContent="Başka bir cüz oku"+(c>=1&&c<=30?" (son: "+c+". cüz)":"")+" ›";
- }else{l.href=cu;if(c>=1&&c<=30){var s=parseInt(localStorage.getItem("ko_son_"+c)||"",10);b.textContent="Son okunan: "+c+". cüz"+(s?", sayfa "+s:"")}}
+ }else{l.href="ucaylar/?oku=1";var o2=document.getElementById("okuCuz");o2.hidden=false;o2.href=cu;o2.textContent="Başka bir cüz oku"+(c>=1&&c<=30?" (son: "+c+". cüz)":"")+" ›";b.textContent="Üç Aylar'daki okuyacağım yerler, kaldığım yerden";if(0&&c>=1&&c<=30){var s=parseInt(localStorage.getItem("ko_son_"+c)||"",10);b.textContent="Son okunan: "+c+". cüz"+(s?", sayfa "+s:"")}}
 }catch(e){}})();
 </script>
 <script>
