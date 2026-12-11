@@ -1218,6 +1218,7 @@ const baseRow=(ri,dn)=>mod(ri-shift(dn),N());
 
 function dupNames(){const c=new Map();B.satirlar.forEach(r=>r.isimler.forEach(n=>{const k=trLow(n);if(k)c.set(k,(c.get(k)||0)+1)}));return c}
 
+const kisaAd=s=>{const m=String(s||"").match(/^(.*\S)\s*\(([^()]+)\)\s*$/);return m&&!/boş$/i.test(m[2].trim())?m[2].trim():String(s||"")}; /* Çizelgede "Adnan Bozkaya (Fatma)" → yalnızca "Fatma" yazılır */
 function render(){
  $("send").disabled=busy||!B;$("undo").disabled=busy||!hist.length;
  $("lToday").textContent=`${fmt(TODAY)} ${gunAdi(TODAY)}`;
@@ -1244,7 +1245,7 @@ function render(){
   cols.forEach(c=>{const nm0=r.isimler[c],td=document.createElement("td"),k=ri+":"+c;
    td.className=[!nm0&&"e",hl.has(k)&&"hl",chg.has(k)&&"chg",nm0&&D.get(trLow(nm0))>1&&"dup"].filter(Boolean).join(" ");
    const btn=document.createElement("button"),sn=document.createElement("span"),nm=document.createElement("span");
-   nm.className="nm";nm.textContent=nm0||"boş";
+   nm.className="nm";nm.textContent=nm0?kisaAd(nm0):"boş";if(nm0&&kisaAd(nm0)!==nm0)nm.title=nm0;
    btn.append(nm);btn.setAttribute("aria-label",`${G[c]}, ${r.bolum}: ${nm0||"boş"}. ${nm0?"Bilgileri göster":"Düzenle"}`);btn.onclick=()=>nm0?pick(nm0,{ri,c}):openEd({tur:"isim",ri,c});
    td.append(btn);
    if(jl.length>1&&jl[ji]==k&&hl.has(k)){const nx=document.createElement("button");nx.className="nx";nx.textContent=ji+1<jl.length?`${ji+1}. kayıt · ${ji+2}. kayda geç ›`:`${ji+1}. kayıt · 1. kayda dön ‹`;
