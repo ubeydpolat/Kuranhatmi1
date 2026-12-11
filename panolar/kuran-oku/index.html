@@ -397,6 +397,85 @@
 
   if (PQ) yukleCoklu(); else yukle(C);
 })();
+  /* ===== Fırlatınca bir ekranlık sayfa çevirme =====
+     Parmakla yavaş sürükleyince metin parmağı izler. Hızlıca fırlatınca:
+     yukarı → ekranın altında yarım kalan satırdan başlayan sonraki ekran,
+     aşağı → bir önceki ekran. Satırlar ortadan bölünmez. */
+  (function () {
+    var BIRIM = ".ay, .sbas, .salt, .sure, .besmele, .parca, .son, .bilgi, .devam, .kaynak";
+    function ustBosluk() { var h = document.querySelector("header"); return document.documentElement.classList.contains("tam") || !h ? 0 : h.getBoundingClientRect().bottom; }
+    /* Ekrandaki satırların sayfa üzerindeki konumları (her satır ayrı) */
+    function satirlar() {
+      var L = [], y0 = scrollY;
+      [].forEach.call(document.querySelectorAll("#icerik " + BIRIM.split(", ").join(", #icerik ")), function (e) {
+        var R = e.classList.contains("ay") ? e.getClientRects() : [e.getBoundingClientRect()];
+        for (var i = 0; i < R.length; i++) if (R[i].height > 2) L.push({ t: R[i].top + y0, b: R[i].bottom + y0 });
+      });
+      return L;
+    }
+    function enCok() { return Math.max(0, document.documentElement.scrollHeight - innerHeight); }
+    function hedefBul(ileri) {
+      var ust = ustBosluk(), boy = innerHeight - ust, L = satirlar(), S, i, enAz = Infinity, alt = scrollY + innerHeight;
+      if (ileri) {
+        /* tam görünmeyen ilk satır yeni ekranın en üstüne gelir */
+        for (i = 0; i < L.length; i++) if (L[i].b > alt + 1 && L[i].t < enAz) enAz = L[i].t;
+        S = enAz < Infinity ? enAz - ust : scrollY + boy - 40;
+        if (S < scrollY + 40) S = scrollY + boy - 40;
+      } else {
+        /* önceki ekran, şimdi en üstte tam görünen satırın hemen öncesinde biter */
+        var ilkTam = Infinity, ustY = scrollY + ust;
+        for (i = 0; i < L.length; i++) if (L[i].t >= ustY - 1 && L[i].t < ilkTam) ilkTam = L[i].t;
+        if (ilkTam === Infinity) ilkTam = ustY;
+        S = ilkTam - innerHeight;
+        /* yeni ekranın üstünde yarım satır kalmasın: o satırdan sonrakinden başlat */
+        var y = S + ust, sonra = Infinity;
+        for (i = 0; i < L.length; i++) if (L[i].t >= y - 1 && L[i].t < sonra) sonra = L[i].t;
+        if (sonra < ilkTam) S = sonra - ust;
+        if (S > scrollY - 40) S = scrollY - boy + 40;
+      }
+      return Math.max(0, Math.min(enCok(), Math.round(S)));
+    }
+    var anim = 0;
+    function kay(hedef) {
+      cancelAnimationFrame(anim);
+      var bas = scrollY, fark = hedef - bas, t0 = performance.now(), sure = 280;
+      if (!fark) return;
+      (function adim(t) {
+        var k = Math.min(1, (t - t0) / sure); k = 1 - Math.pow(1 - k, 3);
+        scrollTo(0, bas + fark * k);
+        if (k < 1) anim = requestAnimationFrame(adim);
+      })(t0);
+    }
+    var dk = null;   /* dokunuş bilgisi */
+    function engelli(e) { return e.touches.length !== 1 || e.target.closest(".perde, input, textarea, select") || !document.querySelector("#icerik .sayfa"); }
+    addEventListener("touchstart", function (e) {
+      cancelAnimationFrame(anim);
+      if (engelli(e)) { dk = null; return; }
+      var p = e.touches[0];
+      dk = { x: p.clientX, y: p.clientY, s: scrollY, yon: 0, iz: [{ y: p.clientY, t: e.timeStamp }] };
+    }, { passive: true });
+    addEventListener("touchmove", function (e) {
+      if (!dk) return;
+      if (e.touches.length !== 1) { dk = null; return; }
+      var p = e.touches[0], dx = p.clientX - dk.x, dy = p.clientY - dk.y;
+      if (!dk.yon) { if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return; dk.yon = Math.abs(dy) >= Math.abs(dx) ? 1 : -1; }
+      if (dk.yon < 0) return;                 /* yatay hareket: karışma */
+      e.preventDefault();                     /* tarayıcının kendi savurmasını durdur */
+      scrollTo(0, dk.s - dy);
+      dk.iz.push({ y: p.clientY, t: e.timeStamp }); if (dk.iz.length > 6) dk.iz.shift();
+    }, { passive: false });
+    addEventListener("touchend", function (e) {
+      var d = dk; dk = null; if (!d || d.yon !== 1) return;
+      var son = d.iz[d.iz.length - 1], ilk = d.iz[0];
+      for (var i = d.iz.length - 1; i >= 0; i--) if (e.timeStamp - d.iz[i].t <= 100) ilk = d.iz[i];
+      var dt = Math.max(1, son.t - ilk.t), hiz = (son.y - ilk.y) / dt;   /* px/ms */
+      if (e.timeStamp - son.t > 120 || Math.abs(hiz) < 0.35) return;     /* fırlatma değil, olduğu yerde kalır */
+      /* hedef, parmak değmeden önceki ekrana göre hesaplanır; kayma bulunduğu yerden başlar */
+      var simdi = scrollY; scrollTo(0, d.s); var h = hedefBul(hiz < 0); scrollTo(0, simdi);
+      kay(h);
+    }, { passive: true });
+    addEventListener("touchcancel", function () { dk = null; }, { passive: true });
+  })();
 </script>
 </body>
 </html>
