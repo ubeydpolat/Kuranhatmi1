@@ -265,8 +265,6 @@ var IK = {
 };
 
 /* ---------- sunucu ---------- */
-/* Çizelgede "Adnan Bozkaya (Fatma)" → yalnızca "Fatma" yazılır */
-function kisaAd(s) { s = String(s || ""); var m = s.match(/^(.*\S)\s*\(([^()]+)\)\s*$/); return m && !/boş$/i.test(m[2].trim()) ? m[2].trim() : s; }
 function apiUrl() {
   if (API_URL) return API_URL;
   var a = Q.get("a"); if (a && /^[\w-]{20,}$/.test(a)) return "https://script.google.com/macros/s/" + a + "/exec";
@@ -426,7 +424,7 @@ function izgara(e, benimMi) {
       var cls = "cuz " + (v ? (v.ok ? "okundu" : "dolu") : "bos") + (benim ? " benim" : "");
       var durum = v ? (v.ok ? "Okundu ✓" : (benim ? "Sizde" : "Okunuyor")) : "Al";
       return '<button type="button" class="' + cls + '" data-h="' + hi + '" data-c="' + c + '" aria-label="' + c + ". cüz: " + (v ? esc(v.ad) + (v.ok ? ", okundu" : ", okunuyor") : "boş") + '">' +
-        '<span class="ust-k"><span class="no">' + c + '</span><span class="ad"' + (v && kisaAd(v.ad) !== v.ad ? ' title="' + esc(v.ad) + '"' : "") + '>' + (v ? esc(kisaAd(v.ad)) : "Boş") + '</span></span><span class="durum">' + durum + "</span></button>";
+        '<span class="ust-k"><span class="no">' + c + '</span><span class="ad">' + (v ? esc(v.ad) : "Boş") + '</span></span><span class="durum">' + durum + "</span></button>";
     }).join("");
     if (kapanir) {
       var acikMi = !!ACIK_HATIM[e.id + ":" + hi];

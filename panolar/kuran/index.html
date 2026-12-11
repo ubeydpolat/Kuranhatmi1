@@ -1382,7 +1382,6 @@ function fixEkCols() {
   if (ch) data.basliklar = names;
   return ch;
 }
-const kisaAd=s=>{const m=String(s||"").match(/^(.*\S)\s*\(([^()]+)\)\s*$/);return m&&!/boş$/i.test(m[2].trim())?m[2].trim():String(s||"")}; /* Çizelgede "Adnan Bozkaya (Fatma)" → yalnızca "Fatma" yazılır */
 function render() {
   if (fixEkCols() && !readOnly) scheduleSave();
   if (window.HPIsim) HPIsim.kaydet(allPeople());
@@ -1415,7 +1414,7 @@ function render() {
       if (!td.classList.contains("bos") && !td.classList.contains("iptal")) {
         v.split(/(\s*[\/\-–—#]\s*)/).forEach(x => {
           const t = x.trim();
-          if (t && !/^\s*[\/\-–—#]\s*$/.test(x) && !t.startsWith("(") && t !== "Boş") { const s = document.createElement("span"); s.className = "nm"; s.dataset.n = t; s.textContent = kisaAd(t); if (kisaAd(t) !== t) s.title = t; parts.push(s); }
+          if (t && !/^\s*[\/\-–—#]\s*$/.test(x) && !t.startsWith("(") && t !== "Boş") { const s = document.createElement("span"); s.className = "nm"; s.dataset.n = t; s.textContent = x; parts.push(s); }
           else if (x.trim() === "#") { const m = document.createElement("span"); m.className = "ramsep"; m.textContent = " # 🌙 "; m.title = "Sonraki isim hatmin Ramazan kısmını okur"; parts.push(m); td.classList.add("ramcell"); }
           else parts.push(document.createTextNode(x));
         });
