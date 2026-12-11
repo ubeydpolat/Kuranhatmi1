@@ -2465,8 +2465,8 @@ const MSG0 = "Selamün aleyküm.\n{tarih} tarihi itibariyle yeriniz:\n{yerler}";
 // Mesajlarda yalnızca cüz numarası yazılır (kaçıncı hatim olduğu yazılmaz)
 // Mesajlarda yerin yanına, o yerin başladığı ayetten birkaç kelime yazılır: "13. cüz (وَمَٓا اُبَرِّئُ …)"
 const ayetBas = (k, h) => { const s = window.AyetBas ? AyetBas.cuz(k, h) : ""; return s ? ` (${s})` : ""; };
-// Güncel yer bildiriminde ayet başı yerin altındaki satıra yazılır: "7. cüz\nوَاِذَا سَمِعُوا … ."
-const ayetAlt = (k, h) => { const s = window.AyetBas ? AyetBas.cuz(k, h) : ""; return s ? `\n${s}.` : ""; };
+// Güncel yer bildiriminde ayet başı yerin altındaki satıra yazılır: "7. cüz\nSayfa başı: وَاِذَا سَمِعُوا …"
+const ayetAlt = (k, h) => { const s = window.AyetBas ? AyetBas.cuz(k, h) : ""; return s ? `\nSayfa başı: ${s}` : ""; };
 const yerList = (ps, ab) => [...new Set(ps.map(p => { const st = p.d === "ram" && p.cur != null && !ramazanNow(todayStr()) ? ramazanStart(p.r) : null;
   const k = st ? st.cuz : p.cur != null ? p.cur : p.r + 1;
   return (st ? ramBasAd(st) + " " + st.cuz : k) + ". cüz" + (p.h ? "ün " + yariAd(p.h) : "") + (ab ? ayetAlt(k, p.h) : ""); }))];
