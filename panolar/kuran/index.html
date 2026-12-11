@@ -272,6 +272,11 @@ a.call.wa { background: #1f8f4e; color: #fff; }
 .plist > li { border-top: 1px solid var(--line); padding: 9px 0; display: grid; gap: 6px; }
 .plist .prow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
 .plist .prow > button.go { flex: 1 1 200px; }
+.plist > li.pl1 { padding: 3px 0; gap: 2px; }
+.pline { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.pline .pn { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; background: none; border: none; padding: 6px 2px; font-weight: 600; color: var(--fg); }
+.pline .ic { flex: 0 0 auto; min-width: 40px; min-height: 38px; padding: 4px 6px; line-height: 1; }
+.pline input { flex: 1 1 auto; min-width: 0; }
 .cmd-extra { display: grid; gap: 8px; }
 .cmd-extra:empty { display: none; }
 .cmd-extra textarea { font: inherit; width: 100%; box-sizing: border-box; min-height: 160px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
@@ -2406,9 +2411,9 @@ openPanel = function (kind) {
     if (zipPending) body.insertBefore(zipPending, body.children[2] || null);
   }
 };
-function twoTap(label, fn, cls) {
+function twoTap(label, fn, cls, arm) {
   const b = el("button", cls || "", label); b.type = "button"; let armed = false, t;
-  b.onclick = () => { if (!armed) { armed = true; b.textContent = "Emin misiniz? Tekrar dokunun"; t = setTimeout(() => { armed = false; b.textContent = label; }, 4000); return; } clearTimeout(t); armed = false; b.textContent = label; fn(); };
+  b.onclick = () => { if (!armed) { armed = true; b.textContent = arm || "Emin misiniz? Tekrar dokunun"; t = setTimeout(() => { armed = false; b.textContent = label; }, 4000); return; } clearTimeout(t); armed = false; b.textContent = label; fn(); };
   return b;
 }
 
@@ -3013,23 +3018,22 @@ function peoplePanel(focusName) {
     count.textContent = (gCur() && !gEdit ? gCur().ad + " grubu · " : "") + (pNoTel ? "Telefonu olmayan: " : pEski ? "Tablosu eski: " : "") + (ql ? `${list.length} / ${all.length} kişi` : `${all.length} kişi`);
     ul.replaceChildren(...list.map(n => {
       if (gEdit && gCur()) return gPickRow(n, draw);
-      const li = el("li"), ps = idx.get(n) || [];
+      // Her kişi tek satır: isme dokununca isim düzeltilir; 🪪 kimlik kartı, ☎+ telefon ekle, 🗑 sil (iki dokunuş)
+      const li = el("li", "pl1"), ps = idx.get(n) || [], line = el("div", "pline"); li.append(line);
+      const ib = (t, cls, tip, fn) => { const b = el("button", cls, t); b.type = "button"; b.title = tip; b.setAttribute("aria-label", n + ": " + tip); b.onclick = fn; return b; };
       if (pEdit === n) {
         const inp = el("input"); inp.value = n; inp.maxLength = 60; inp.setAttribute("aria-label", "Yeni isim");
-        const r = el("div", "cmd-row");
-        const sv = el("button", "primary small", "Kaydet"); sv.type = "button"; sv.onclick = () => { renamePerson(n, inp.value); };
-        const no = el("button", "small", "Vazgeç"); no.type = "button"; no.onclick = () => { pEdit = null; draw(); };
-        inp.onkeydown = e => { if (e.key === "Enter") sv.click(); };
-        r.append(sv, no); li.append(inp, r, el("small", "", `${ps.length} yerde değişir.`)); setTimeout(() => inp.focus(), 30);
+        const sv = ib("✓", "primary small ic", "Kaydet", () => renamePerson(n, inp.value));
+        const no = ib("✕", "small ic", "Vazgeç", () => { pEdit = null; draw(); });
+        inp.onkeydown = e => { if (e.key === "Enter") sv.click(); if (e.key === "Escape") no.click(); };
+        line.append(inp, sv, no); li.append(el("small", "", `${ps.length} yerde değişir.`)); setTimeout(() => inp.focus(), 30);
       } else {
-        const row = el("div", "prow");
-        const go = el("button", "go"); go.type = "button"; go.append(el("b", "", n), el("small", "", ps.map(placeText).join(" · ") + ((data.telefonlar || {})[n] ? " · 📞" : "") + (gndEski(n) ? " · 🔄" : (gnd(n) || {}).tablo ? " · 🖼️✓" : "")));
-        go.onclick = () => openCard(n);
-        const bs = el("div", "cmd-row");
-        const ed = el("button", "small", "İsmi düzelt"); ed.type = "button"; ed.onclick = () => { pEdit = n; draw(); };
-        if (!(data.telefonlar || {})[n]) { const tb = el("button", "small", "+ Telefon ekle"); tb.type = "button"; tb.onclick = () => { telEditOnce = n; openCard(n); }; bs.append(tb); }
-        bs.append(ed, twoTap("Sil", () => deletePerson(n), "small danger"));
-        row.append(go, bs); li.append(row);
+        const nb = ib(n, "pn", "ismi düzelt", () => { pEdit = n; draw(); }); nb.title = n;
+        line.append(nb);
+        if (!(data.telefonlar || {})[n]) line.append(ib("☎+", "small ic", "telefon ekle", () => { telEditOnce = n; openCard(n); }));
+        line.append(ib("🪪", "small ic", "kimlik kartını aç", () => openCard(n)));
+        const d = twoTap("🗑", () => deletePerson(n), "small danger ic", "Sil?"); d.title = "Sil"; d.setAttribute("aria-label", n + ": sil");
+        line.append(d);
       }
       return li;
     }));
@@ -3050,7 +3054,7 @@ function peoplePanel(focusName) {
   setTimeout(() => { if (!qUser && q.value !== pQuery) q.value = pQuery; }, 400);
   const rb = HW.rehber.bulk(allPeople, n => !!(data.telefonlar || {})[n], obj => { if (readOnly) return false; if (!data.telefonlar) data.telefonlar = {}; let c = 0; for (const [k, v] of Object.entries(obj)) if (!data.telefonlar[k]) { data.telefonlar[k] = v; c++; } logOp(`Rehberden ${c} kişinin telefonu eklendi`); scheduleSave(); draw(); return true; });
   const fr2 = el("div", "cmd-row"); fr2.append(nt, ne);
-  body.append(gbox, q, fr2, count, el("p", "muted", "İsme dokunarak kişi kartını (yerleri, telefon, WhatsApp) açın. İsim düzeltme ve silme her hatimde uygulanır ve “Son işlemi geri al” ile geri alınabilir."), rb, ul);
+  body.append(gbox, q, fr2, count, el("p", "muted", "İsme dokununca isim düzeltilir. 🪪 kimlik kartını (yerleri, telefon, WhatsApp) açar, ☎+ telefon ekler, 🗑 siler (iki kez dokunun). İsim düzeltme ve silme her hatimde uygulanır ve “Son işlemi geri al” ile geri alınabilir."), rb, ul);
   // Arama kutusuna yazarken eşleşen isimler hemen altta; dokunulan isim kutuya yazılır, altında kısa kimlik kartı görünür
   const pkh = document.createElement("div"); pkh.hidden = true;
   const pio = HW.isimOner(q, { names: allPeople, others: () => gEdit && gCur() ? [] : otherNames(), info: n => gEdit && gCur() ? (gCur().uyeler.includes(n) ? "✓ Grupta — dokununca çıkar" : "+ Dokununca gruba eklenir") : placesOf(n).map(placeText).join(" · "),
