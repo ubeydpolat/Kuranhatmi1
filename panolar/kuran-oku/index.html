@@ -12,12 +12,14 @@
 /* gündüz/gece seçimi panolarla ortak (hp_tema) */
 (function () { try { var t = localStorage.getItem("hp_tema"); if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();
 </script>
-<link rel="preload" href="scheherazade.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="amiri-quran.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  /* Mushaf yazısı: Amiri Quran (klasik nesih); eksik nadir işaretler Scheherazade'den gelir */
+  @font-face { font-family:"MushafYazi"; src:url("amiri-quran.woff2") format("woff2"); font-display:swap; }
   @font-face { font-family:"KuranYazi"; src:url("scheherazade.woff2") format("woff2"); font-display:swap; }
-  :root { --bg:#faf6ee; --ink:#1d2a24; --soft:#6b756f; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --vurgu:#b8500e; --altin:#c9a24a; --sayfa:#fffcf4; --cerceve:#d9c79c; --ayet:#a8812f; }
-  :root[data-theme=dark] { --bg:#0f1513; --ink:#e9ece6; --soft:#9aa7a1; --card:#18211e; --line:#2b3632; --sayfa:#141c19; --cerceve:#4a4432; --ayet:#d8b766; --vurgu:#f5b27a; color-scheme:dark; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg:#0f1513; --ink:#e9ece6; --soft:#9aa7a1; --card:#18211e; --line:#2b3632; --sayfa:#141c19; --cerceve:#4a4432; --ayet:#d8b766; --vurgu:#f5b27a; color-scheme:dark; } }
+  :root { --bg:#faf6ee; --ink:#1d2a24; --soft:#6b756f; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --vurgu:#b8500e; --altin:#c9a24a; --sayfa:#fbe8d4; --cerceve:#efd6b8; --ayet:#a8812f; --yazirenk:#1a1410; --lafz:#9e1b1b; }
+  :root[data-theme=dark] { --bg:#0f1513; --ink:#e9ece6; --soft:#9aa7a1; --card:#18211e; --line:#2b3632; --sayfa:#141c19; --cerceve:#4a4432; --ayet:#d8b766; --vurgu:#f5b27a; --yazirenk:#ece4d6; --lafz:#ef8a7a; color-scheme:dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg:#0f1513; --ink:#e9ece6; --soft:#9aa7a1; --card:#18211e; --line:#2b3632; --sayfa:#141c19; --cerceve:#4a4432; --ayet:#d8b766; --vurgu:#f5b27a; --yazirenk:#ece4d6; --lafz:#ef8a7a; color-scheme:dark; } }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html { -webkit-text-size-adjust:100%; }
   body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:17px; font-weight:600; }
@@ -34,13 +36,14 @@
   .devam .kapat { background:transparent; color:var(--soft); padding:8px; min-height:0; }
   .sayfa { background:var(--sayfa); border:2px solid var(--cerceve); border-radius:10px; padding:14px 14px 8px; margin:0 0 16px; box-shadow:0 4px 14px rgba(120,90,30,.08); scroll-margin-top:76px; }
   .sbas { display:flex; justify-content:space-between; color:var(--soft); font-size:.85rem; border-bottom:1px solid var(--line); padding-bottom:6px; margin-bottom:8px; gap:8px; }
-  .metin { font-family:"KuranYazi","Scheherazade New",serif; direction:rtl; text-align:justify; text-align-last:center; font-size:var(--yazi,30px); line-height:2.05; font-weight:400; word-spacing:.04em; }
-  .no { color:var(--ayet); white-space:nowrap; font-size:.92em; }
+  .metin { color:var(--yazirenk); font-family:"MushafYazi","KuranYazi","Scheherazade New",serif; direction:rtl; text-align:justify; text-align-last:center; font-size:var(--yazi,30px); line-height:2.3; font-weight:400; word-spacing:.04em; }
+  .lafz { color:var(--lafz); }
+  .no { color:var(--ayet); white-space:nowrap; font-size:1em; }
   .secde { color:var(--vurgu); }
   .sure { margin:10px 0 6px; text-align:center; border:2px solid var(--altin); border-radius:12px; padding:6px 10px; background:linear-gradient(180deg, rgba(201,162,74,.16), rgba(201,162,74,.05)); }
-  .sure .ar { font-family:"KuranYazi",serif; font-size:calc(var(--yazi,30px) * .95); direction:rtl; line-height:1.6; font-weight:400; }
+  .sure .ar { font-family:"MushafYazi","KuranYazi",serif; font-size:calc(var(--yazi,30px) * .95); direction:rtl; line-height:2; font-weight:400; }
   .sure .tr { font-size:.85rem; color:var(--soft); }
-  .besmele { font-family:"KuranYazi",serif; text-align:center; font-size:var(--yazi,30px); direction:rtl; line-height:1.9; font-weight:400; }
+  .besmele { color:var(--yazirenk); font-family:"MushafYazi","KuranYazi",serif; text-align:center; font-size:var(--yazi,30px); direction:rtl; line-height:1.9; font-weight:400; }
   .salt { text-align:center; color:var(--soft); font-size:.9rem; padding-top:6px; border-top:1px solid var(--line); margin-top:6px; }
   .son { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; text-align:center; }
   .son h3 { margin:4px 0 8px; }
@@ -141,8 +144,10 @@
   var ISK = "", YERK = "";          /* işaret ve kaldığı yer anahtarları (okuma moduna göre) */
   function ayHtml(a, ek) {
     var v = a[0] * 1000 + a[1];
-    return '<span class="ay' + (ek ? " ek" : "") + '" data-v="' + v + '">' + esc(a[4]) + (a[3] ? ' <span class="secde">۩</span>' : "") + ' <span class="no">﴿' + arSayi(a[1]) + "﴾</span></span> ";
+    return '<span class="ay' + (ek ? " ek" : "") + '" data-v="' + v + '">' + lafz(esc(a[4])) + (a[3] ? ' <span class="secde">۩</span>' : "") + ' <span class="no">\u06DD' + arSayi(a[1]) + "</span></span> ";
   }
+  /* "Allah" lafzı (bi'llâhi, li'llâhi, va'llâhu, allâhumme...) kırmızı; sonundaki vakf işareti siyah kalır */
+  function lafz(t) { return t.replace(/(\S*لّٰه[\u064B-\u0652\u0670]*(?:م[\u064B-\u0652]*)?)/g, '<span class="lafz">$1</span>'); }
   function ayAdi(v) { return SURE && SURE[Math.floor(v / 1000)] ? SURE[Math.floor(v / 1000)].tr + " " + (v % 1000) : ""; }
   function ayEl(v) { return document.querySelector('.ay[data-v="' + v + '"]'); }
   /* Program kendisi kaydırdıysa (kaldığı yere atlama) kullanıcı dokunana kadar kayıt değişmez: ayraç kaymasın */
@@ -262,7 +267,7 @@
         if (n === 1) {
           if (metin) { parca += '<div class="metin">' + metin + "</div>"; metin = ""; }
           parca += '<div class="sure"><div class="ar">سُورَةُ ' + esc(SURE[s].ar) + '</div><div class="tr">' + esc(SURE[s].tr) + " Sûresi</div></div>";
-          if (SURE[s].b) parca += '<div class="besmele">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّح۪يمِ</div>';
+          if (SURE[s].b) parca += '<div class="besmele">بِسْمِ <span class="lafz">اللّٰهِ</span> الرَّحْمٰنِ الرَّح۪يمِ</div>';
         }
         if (surelerBu.indexOf(SURE[s].tr) < 0) surelerBu.push(SURE[s].tr);
         metin += ayHtml(a, false);
@@ -367,7 +372,7 @@
           if (n === 1) {
             if (metin) { parca += '<div class="metin">' + metin + "</div>"; metin = ""; }
             parca += '<div class="sure' + (ek ? " ek" : "") + '"><div class="ar">سُورَةُ ' + esc(SURE[s].ar) + '</div><div class="tr">' + esc(SURE[s].tr) + " Sûresi</div></div>";
-            if (SURE[s].b) parca += '<div class="besmele' + (ek ? " ek" : "") + '">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّح۪يمِ</div>';
+            if (SURE[s].b) parca += '<div class="besmele' + (ek ? " ek" : "") + '">بِسْمِ <span class="lafz">اللّٰهِ</span> الرَّحْمٰنِ الرَّح۪يمِ</div>';
           }
           if (surelerBu.indexOf(SURE[s].tr) < 0) surelerBu.push(SURE[s].tr);
           metin += ayHtml(a, ek);
