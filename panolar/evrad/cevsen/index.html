@@ -82,13 +82,35 @@
 
   /* yazı boyu, okunuş, meal (bu cihazda saklanır) */
   var boy = parseInt(LS.get("cv_boy") || "", 10) || (innerWidth < 420 ? 28 : 32);
-  function boyUygula(el) { document.documentElement.style.setProperty("--yazi", boy + "px"); LS.set("cv_boy", boy); if (el) el.scrollIntoView({ block: "start" }); }
-  $("#kucult").onclick = function () { var e = gorunen(); boy = Math.max(20, boy - 2); boyUygula(e); };
-  $("#buyut").onclick = function () { var e = gorunen(); boy = Math.min(48, boy + 2); boyUygula(e); };
+  /* Yazı büyüyüp küçülünce (ya da okunuş/meal açılıp kapanınca) okunan yer kaybolmasın:
+     ekranın üstündeki ilk kelime tutulur ve yeni düzende yine aynı yüksekliğe getirilir. */
+  function ustY() { var h = document.querySelector("header"); return h ? Math.max(0, h.getBoundingClientRect().bottom) : 0; }
+  function harfKutu(n, o) {
+    try { var r = document.createRange(), L = n.length; if (!L) return null; if (o >= L) o = L - 1;
+      r.setStart(n, o); r.setEnd(n, o + 1); var R = r.getClientRects(); return R.length ? R[0] : r.getBoundingClientRect(); } catch (e) { return null; }
+  }
+  function yerTut() {
+    var ust = ustY(), y = ust + 24, x = innerWidth / 2, n = null, o = 0;
+    try {
+      if (document.caretPositionFromPoint) { var c = document.caretPositionFromPoint(x, y); if (c) { n = c.offsetNode; o = c.offset; } }
+      else if (document.caretRangeFromPoint) { var g = document.caretRangeFromPoint(x, y); if (g) { n = g.startContainer; o = g.startOffset; } }
+    } catch (e) {}
+    if (n && n.nodeType === 3 && n.parentNode && n.parentNode.closest && n.parentNode.closest("section.bab")) { var k = harfKutu(n, o); if (k) return { n: n, o: o, t: k.top, el: gorunen(), oran: 0, ust: ust }; }
+    var el = gorunen(); if (!el) return null;
+    var b = el.getBoundingClientRect(); return { el: el, oran: b.height ? (ust - b.top) / b.height : 0, ust: ust };
+  }
+  function yerDon(a) {
+    if (!a) return;
+    if (a.n && a.n.isConnected) { var k = harfKutu(a.n, a.o); if (k && (k.width || k.height)) { scrollTo(0, Math.max(0, scrollY + k.top - a.t)); return; } }
+    if (a.el) { var b = a.el.getBoundingClientRect(); scrollTo(0, Math.max(0, scrollY + b.top + (a.oran || 0) * b.height - (a.ust || ustY()))); }
+  }
+  function boyUygula(yer) { document.documentElement.style.setProperty("--yazi", boy + "px"); LS.set("cv_boy", boy); if (yer) yerDon(yer); }
+  $("#kucult").onclick = function () { var e = yerTut(); boy = Math.max(20, boy - 2); boyUygula(e); };
+  $("#buyut").onclick = function () { var e = yerTut(); boy = Math.min(48, boy + 2); boyUygula(e); };
   boyUygula();
   function kutu(id, cls, key, varsay) {
     var v = LS.get(key); var on = v === null ? varsay : v === "1"; $(id).checked = on; document.body.classList.toggle(cls, on);
-    $(id).onchange = function () { var e = gorunen(); document.body.classList.toggle(cls, this.checked); LS.set(key, this.checked ? "1" : "0"); if (e) e.scrollIntoView({ block: "start" }); };
+    $(id).onchange = function () { var e = yerTut(); document.body.classList.toggle(cls, this.checked); LS.set(key, this.checked ? "1" : "0"); yerDon(e); };
   }
   kutu("#okKut", "okunus", "cv_okunus", false);
   kutu("#mlKut", "meal", "cv_meal", true);
