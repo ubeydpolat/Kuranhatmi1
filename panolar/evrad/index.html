@@ -40,6 +40,10 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .yer .not { font-size:.88rem; color:var(--soft); min-height:1.2em; margin:4px 0 0; }
   .yer .not.hata { color:#b3402f; }
   a.kucuk { display:block; text-align:right; color:var(--acc); font-weight:600; font-size:.92rem; text-decoration:none; margin:2px 4px 14px; }
+  a.ana small.hedef { font-weight:600; margin-top:5px; }
+  .hedef.iyi { color:var(--acc); } .hedef.geri { color:#b3402f; } .hedef.bugun { color:#a8812f; }
+  .tarih { display:inline-flex; align-items:center; gap:6px; font-size:.88rem; color:var(--soft); }
+  .tarih input { font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:9px; padding:6px 8px; min-height:40px; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -55,8 +59,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 
   <!-- 2. Şahsi Kur'an Hatmi -->
   <div class="kart">
-    <a class="ana" id="saLink" href="../kuran-oku/?c=1&amp;iz=sahsi"><span class="i">📗</span><span>Şahsi Kur'an Hatmi<small id="saBilgi">1. cüzden başlayın</small></span></a>
-    <div class="alt"><button type="button" id="saYeni">✓ Hatmi bitirdim, yeni hatme başla</button></div>
+    <a class="ana" id="saLink" href="../kuran-oku/?c=1&amp;iz=sahsi"><span class="i">📗</span><span>Şahsi Kur'an Hatmi<small id="saBilgi">1. cüzden başlayın</small><small id="saHedef" class="hedef"></small><small id="saGecmis" hidden></small></span></a>
+    <div class="alt"><label class="tarih">Başladığım gün <input type="date" id="saBas"></label><button type="button" id="saYeni">✓ Hatmi bitirdim, yeni hatme başla</button></div>
   </div>
 
   <!-- 3. Üç Aylar Hatmi -->
@@ -97,17 +101,43 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   })();
 
   /* 2. Şahsi: kendi sırasıyla 1→30, kaldığı cüz ve sayfa ayrı saklanır */
+  /* Günde bir cüz hedefi: başladığınız günden bugüne kaç cüz okunmuş olmalı, siz kaç cüz okudunuz → ileride / geride */
+  var gunStr = function (d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+  var gunNo = function (t) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t || ""); return m ? Math.round(Date.UTC(+m[1], m[2] - 1, +m[3]) / 864e5) : NaN; };
+  var bugun = function () { return gunNo(gunStr(new Date())); };
+  var cuzSonSayfa = function (c) { return c >= 30 ? 604 : c * 20; };
   function sahsi() {
-    var c = num("ko_iz_sahsi_cuz") || 1, s = num("ko_iz_sahsi_son_" + c), h = num("evrad_sahsi_hatim");
+    var bas = num("ko_iz_sahsi_cuz"), c = bas || 1, s = num("ko_iz_sahsi_son_" + c), h = num("evrad_sahsi_hatim");
     $("saLink").href = "../kuran-oku/?c=" + c + "&iz=sahsi" + G;
-    $("saBilgi").textContent = (h ? (h + 1) + ". hatim · " : "") + (num("ko_iz_sahsi_cuz") ? "Kaldığınız yer: " + c + ". cüz" + (s ? ", sayfa " + s : "") : "1. cüzden başlayın");
+    $("saBilgi").textContent = (h ? (h + 1) + ". hatim · " : "") + (bas ? "Kaldığınız yer: " + c + ". cüz" + (s ? ", sayfa " + s : "") : "1. cüzden başlayın");
+    /* Başlangıç günü yoksa: bugün okuduğunuz cüzün günü sayılır (hedefle aynı yerdesiniz) */
+    var bt = LS.get("evrad_sahsi_bas");
+    if (isNaN(gunNo(bt))) { var d = new Date(); d.setDate(d.getDate() - (c - 1)); bt = gunStr(d); LS.set("evrad_sahsi_bas", bt); }
+    $("saBas").value = bt;
+    var gun = Math.min(30, Math.max(1, bugun() - gunNo(bt) + 1));            /* bugün okunacak cüz (hedef) */
+    var tamam = (c - 1) + (s >= cuzSonSayfa(c) ? 1 : 0);                      /* bitirdiğiniz cüz sayısı */
+    var el = $("saHedef"), fark = tamam - gun, bitis = new Date(); bitis.setDate(bitis.getDate() + Math.max(0, 30 - tamam - 1));
+    var gc = []; try { gc = JSON.parse(LS.get("evrad_sahsi_gecmis") || "[]") || []; } catch (e) {}
+    var sg = gc[gc.length - 1], sgun = sg ? gunNo(sg.bit) - gunNo(sg.bas) + 1 : 0;
+    $("saGecmis").hidden = !h;
+    $("saGecmis").textContent = h ? "Tamamlanan: " + h + " hatim" + (sgun > 0 ? " · sonuncusu " + sgun + " günde (" + new Date(sg.bit + "T12:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long" }) + ")" : "") : "";
+    if (tamam >= 30) { el.className = "hedef iyi"; el.textContent = "✓ Hatim tamamlandı – aşağıdan yeni hatme başlayın"; return; }
+    if (fark > 0) { el.className = "hedef iyi"; el.textContent = "✓ Hedefin " + fark + " cüz ilerisindesiniz (bugünün hedefi " + gun + ". cüz)"; }
+    else if (fark === 0) { el.className = "hedef iyi"; el.textContent = "✓ Bugünkü cüz tamam (" + gun + ". cüz)"; }
+    else if (fark === -1) { el.className = "hedef bugun"; el.textContent = "Bugün: " + gun + ". cüz"; }
+    else { el.className = "hedef geri"; el.textContent = (-fark - 1) + " cüz geridesiniz · bugünle birlikte " + (-fark) + " cüz (" + (tamam + 1) + "–" + gun + ")"; }
+    el.textContent += " · günde bir cüzle bitiş: " + bitis.toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
   }
+  $("saBas").onchange = function () { if (!isNaN(gunNo(this.value))) { LS.set("evrad_sahsi_bas", this.value); sahsi(); } };
   $("saYeni").onclick = function () {
     var h = num("evrad_sahsi_hatim");
     if (!confirm("Şahsi hatminizi tamamladınız mı? Tamamlanan hatim sayısı " + (h + 1) + " olacak ve yeni hatim 1. cüzden başlayacak.")) return;
     LS.set("evrad_sahsi_hatim", String(h + 1));
+    /* tamamlanan hatimler: başlangıç ve bitiş günü */
+    var gc = []; try { gc = JSON.parse(LS.get("evrad_sahsi_gecmis") || "[]") || []; } catch (e) {}
+    gc.push({ bas: LS.get("evrad_sahsi_bas"), bit: gunStr(new Date()) }); LS.set("evrad_sahsi_gecmis", JSON.stringify(gc.slice(-100)));
     var sil = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("ko_iz_sahsi_") === 0) sil.push(k); }
-    sil.forEach(LS.del); LS.set("ko_iz_sahsi_cuz", "1"); sahsi();
+    sil.forEach(LS.del); LS.set("ko_iz_sahsi_cuz", "1"); LS.set("evrad_sahsi_bas", gunStr(new Date())); sahsi();
   };
   sahsi();
 
