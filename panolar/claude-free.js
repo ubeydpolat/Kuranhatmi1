@@ -528,6 +528,7 @@
     try { return new URL("kuran-oku/", me && me.src ? me.src : location.href).href; }
     catch (e) { return "https://ubeydpolat.github.io/kuranhatmi1/panolar/kuran-oku/"; }
   })();
+  var OKU_PANO = { kuran: "Kur'an Hatmi", ucaylar: "Üç Aylar Hatmi", cevsen: "Cevşen Hatmi" }, okuZam = 0;
   var HPOKU = {
     taban: OKU_TABAN,
     url: function (q) { return OKU_TABAN + "?" + String(q || "").replace(/^\?/, "").replace(/&geri=[^&]*/g, "") + "&y=1"; },
@@ -542,21 +543,47 @@
       ekle(n);
       return out;
     },
-    // urlOf(kayıt) → "url" | [{ek:"3. Hatim", u:"url"}, …] | null
+    sorgu: function (u) { return String(u || "").split("?")[1] ? String(u).split("?")[1].replace(/&y=1$/, "") : ""; },
+    // Birden çok okuma (Kur'an + Üç Aylar + Cevşen …) tek linkte: ../oku/ sayfası seçenekleri gösterir
+    toplu: function (ad, E) {
+      return OKU_TABAN.replace(/kuran-oku\/$/, "oku/") + "?ad=" + encodeURIComponent(ad) +
+        E.map(function (e) { return "&l=" + encodeURIComponent((OKU_PANO[e.pano] || "Okuma") + (e.ek ? " – " + e.ek : "") + "|" + e.q); }).join("");
+    },
+    // Bu panodaki herkesin okuma yerleri bu cihazda saklanır; diğer panolar mesaja bunları da ekler
+    kaydet: function (names, urlOf) {
+      if (!OKU_PANO[PANO]) return;
+      clearTimeout(okuZam); okuZam = setTimeout(function () {
+        var o = {};
+        (names || []).forEach(function (x) {
+          var u = null; try { u = urlOf(x); } catch (e) {} if (!u) return; if (!Array.isArray(u)) u = [{ ek: "", u: u }];
+          var L = u.filter(function (y) { return y && y.u; }).map(function (y) { return { ek: y.ek || "", q: HPOKU.sorgu(y.u) }; });
+          if (L.length) o[hsLow(hsTemiz(x))] = L;
+        });
+        LS.set("hp_oku_" + PANO, JSON.stringify({ t: Date.now(), m: o }));
+      }, 1500);
+    },
+    digerleri: function (x) {
+      var out = [], k = hsLow(hsTemiz(x));
+      Object.keys(OKU_PANO).forEach(function (p) {
+        if (p === PANO) return;
+        try { var d = JSON.parse(LS.get("hp_oku_" + p) || "null"), L = d && d.m && d.m[k]; if (L) L.forEach(function (e) { out.push({ pano: p, ek: e.ek, q: e.q }); }); } catch (e) {}
+      });
+      return out;
+    },
+    // urlOf(kayıt) → "url" | [{ek:"3. Hatim", u:"url"}, …] | null — diğer panolardaki yerler de eklenir; her okuyucuya tek link
     blok: function (n, names, urlOf) {
       var L = [];
       HPOKU.uyeler(n, names).forEach(function (x) {
-        var u = null; try { u = urlOf(x); } catch (e) {}
-        if (!u) return; if (!Array.isArray(u)) u = [{ ek: "", u: u }];
-        u.filter(function (y) { return y && y.u; }).forEach(function (y) { L.push({ ad: HPOKU.okuyucu(x), ic: !!hsParca(x).ic, ek: y.ek || "", u: y.u }); });
+        var E = [], u = null; try { u = urlOf(x); } catch (e) {}
+        if (u) { if (!Array.isArray(u)) u = [{ ek: "", u: u }]; u.forEach(function (y) { if (y && y.u) E.push({ pano: PANO, ek: y.ek || "", q: HPOKU.sorgu(y.u) }); }); }
+        E = E.concat(HPOKU.digerleri(x));
+        if (!E.length) return;
+        var ad = HPOKU.okuyucu(x);
+        L.push({ ad: ad, ic: !!hsParca(x).ic, u: E.length === 1 ? HPOKU.url(E[0].q) : HPOKU.toplu(ad, E) });
       });
       if (!L.length) return "";
-      var kisiler = {}; L.forEach(function (e) { kisiler[hsLow(e.ad)] = 1; });
-      if (Object.keys(kisiler).length === 1) {
-        var bas = L[0].ic ? L[0].ad + " için okuma linki" + (L.length > 1 ? "leri" : "") + ":" : "Yerlerinizi okumak için:";
-        return bas + "\n" + L.map(function (e) { return (L.length > 1 && e.ek ? e.ek + ":\n" : "") + e.u; }).join("\n");
-      }
-      return "Okuma linkleri:\n" + L.map(function (e) { return e.ad + (e.ek ? " (" + e.ek + ")" : "") + ":\n" + e.u; }).join("\n");
+      if (L.length === 1) return (L[0].ic ? L[0].ad + " için okuma linki:" : "Yerlerinizi okumak için:") + "\n" + L[0].u;
+      return "Okuma linkleri:\n" + L.map(function (e) { return e.ad + ":\n" + e.u; }).join("\n");
     },
     ekle: function (msg, blok) { return blok ? String(msg || "").replace(/\s+$/, "") + "\n\n" + blok : msg; }
   };

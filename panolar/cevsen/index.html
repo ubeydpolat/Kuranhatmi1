@@ -6,7 +6,7 @@ var u=location.href.split("#")[0],k="hp_tazele_"+location.pathname,t=+sessionSto
 fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(eski){return fetch(u,{cache:"reload"}).then(function(r){return r.ok?r.text():null}).then(function(yeni){
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
 
-<script src="../claude-free.js?v=20261212o" data-pano="cevsen"></script>
+<script src="../claude-free.js?v=20261212p" data-pano="cevsen"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1481,6 +1481,8 @@ rbRestore("cevsen",n=>B&&places(n).length,n=>{telEditOnce=n;pick(n)});
 function okuLinkleriC(x){if(!window.HPOku||!B||N()!=14)return null;const ps=places(x);if(!ps.length)return null;const sh=shift(TODAY);
  return ps.map(p=>({ek:ps.length>1?p.grup:"",u:HPOku.url("hr="+(mod(p.j+sh,14)+1)+"."+TODAY+"."+(B.yon||1)+"&g=1")}))}
 function linkEkleC(m,n){try{return window.HPOku?HPOku.ekle(m,HPOku.blok(bn(n),hsNames(),okuLinkleriC)):m}catch(e){return m}}
+/* Okuma yerleri bu cihazda saklanır: Kur'an ve Üç Aylar panolarından giden linkler Cevşen bölümünü de açar */
+{const _r=render;render=function(){const v=_r.apply(this,arguments);try{if(B&&window.HPOku)HPOku.kaydet(hsNames(),okuLinkleriC)}catch(e){}return v}}
 function cevMsg(L,j){const k=L.satirlar.length,o=B;B=L;let a,b;try{a=L.satirlar[mod(j+shift(TODAY),k)].bolum;b=L.satirlar[mod(j+shift(TODAY+1),k)].bolum}finally{B=o}
  return`Cevşen hatmine bugün ${a} bölümünden başlayacaksınız. Yarın ${b} bölümüne geçeceksiniz. Allah kabul etsin. Dualarınızı beklerim.`}
 const giveWaBoxC=(n,msg)=>HW.giveWa({pano:"cevsen",name:n,text:msg,phone:k=>TEL[telKey(k)]||"",save:(k,v)=>telSave(k,v)});
