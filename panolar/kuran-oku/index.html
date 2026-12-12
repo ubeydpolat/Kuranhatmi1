@@ -94,11 +94,11 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   #ustBant { display:none; position:fixed; left:0; right:0; top:0; z-index:14; background:var(--ust); color:var(--ustyazi);
     padding-top:env(safe-area-inset-top); box-shadow:0 1px 6px rgba(0,0,0,.25); }
   html.tam #ustBant { display:block; }
-  #ustBant .sat { display:flex; justify-content:space-between; align-items:center; gap:8px; height:28px; padding:0 12px;
+  /* Ortada ön kamera deliği var: orta boş bırakılır; sol yarıda saat + pil, sağ yarıda namaz vakti */
+  #ustBant .sat { display:grid; grid-template-columns:1fr 48px 1fr; align-items:center; height:28px; padding:0 10px;
     font:700 .85rem/28px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
-  #ustBant #saat, #ustBant #pil { color:#fff; min-width:44px; }
-  #ustBant #pil { text-align:right; }
-  #ustBant #vakit { color:#f3e3b5; cursor:pointer; overflow:hidden; text-overflow:ellipsis; flex:1; text-align:center; }
+  #ustBant .sol { display:flex; gap:12px; color:#fff; overflow:hidden; }
+  #ustBant #vakit { grid-column:3; color:#f3e3b5; cursor:pointer; overflow:hidden; text-overflow:ellipsis; text-align:right; font-size:.82rem; }
   #vakitler { display:none; position:fixed; left:8px; right:8px; z-index:15; background:var(--ust); color:var(--ustyazi); border-radius:0 0 14px 14px;
     box-shadow:0 4px 12px rgba(0,0,0,.3); padding:6px 6px 8px; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; transition:opacity .3s; }
   #vakitler.acik { display:block; }
@@ -130,7 +130,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   <button class="yuv" id="buyut" aria-label="Yazıyı büyüt">A+</button>
   <button class="yuv" id="tema" aria-label="Gece modu">🌙</button>
 </div></header>
-<div id="ustBant"><div class="sat"><span id="saat"></span><span id="vakit" role="button">Namaz vakitleri…</span><span id="pil"></span></div></div>
+<div id="ustBant"><div class="sat"><span class="sol"><span id="saat"></span><span id="pil"></span></span><span id="vakit" role="button">Namaz vakitleri…</span></div></div>
 <div id="vakitler"></div>
 <main id="icerik"><div class="yuk">Yükleniyor…</div></main>
 <script>
@@ -243,7 +243,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     }
     function sure(ms) { var dk = Math.ceil(ms / 60000), sa = Math.floor(dk / 60); dk -= sa * 60; return (sa ? sa + " sa " : "") + dk + " dk"; }
     function yaz() {
-      var y = yer(); if (!y) { el.textContent = "Namaz vakti için yer seçin"; return; }
+      var y = yer(); if (!y) { el.textContent = "📍 Yer seçin"; return; }
       var simdi = new Date(), ileri = new Date(simdi); ileri.setDate(ileri.getDate() + 3);
       /* liste başka yere aitse ya da 3 gün sonrası yoksa yenile (hata olduysa 10 dk bekle) */
       if ((oku("ko_dvakitYer") !== y.id || !gunVakit(ileri)) && Date.now() - hata > 600000) vakitGetir();
@@ -276,22 +276,35 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     /* İl / ilçe seçme paneli */
     function sec() {
       var p = document.createElement("div"); p.className = "perde";
+      var BS = "width:100%;min-height:50px;border-radius:12px;font-weight:800;font-size:1rem;margin-bottom:8px;";
       p.innerHTML = '<div class="kutu"><h3>Namaz vakitleri · yer seçin</h3>' +
         '<p style="margin:0 0 10px;color:var(--soft);font-size:.9rem;text-align:center">Diyanet İşleri Başkanlığı vakitleri</p>' +
-        '<select id="dIl" style="width:100%;min-height:48px;font-size:1rem;border-radius:12px;margin-bottom:10px"><option>İller yükleniyor…</option></select>' +
+        '<button id="dGps" style="' + BS + 'border:0;background:var(--ust);color:var(--ustyazi)">📍 Konumdan bul (GPS)</button>' +
+        '<div id="dGpsDurum" style="display:none;margin:0 0 8px;color:var(--vurgu);font-size:.9rem;text-align:center"></div>' +
+        '<button id="dElle" style="' + BS + 'background:var(--card);color:var(--ink);border:2px solid var(--line)">✍️ Elle seç (il / ilçe)</button>' +
+        '<div id="dElleKutu" style="display:none"><select id="dIl" style="width:100%;min-height:48px;font-size:1rem;border-radius:12px;margin-bottom:10px"><option>İller yükleniyor…</option></select>' +
         '<select id="dIlce" style="width:100%;min-height:48px;font-size:1rem;border-radius:12px;margin-bottom:12px" disabled><option>Önce il seçin</option></select>' +
-        '<button class="d" id="dTamam" style="width:100%;min-height:48px;border-radius:12px;border:0;background:var(--ust);color:var(--ustyazi);font-weight:800;font-size:1rem" disabled>Kaydet</button>' +
+        '<button class="d" id="dTamam" style="width:100%;min-height:48px;border-radius:12px;border:0;background:var(--ust);color:var(--ustyazi);font-weight:800;font-size:1rem" disabled>Kaydet</button></div>' +
         '<button class="d acik" id="dKapat" style="width:100%;min-height:44px;border-radius:12px;margin-top:8px;background:var(--card);color:var(--ink);border:2px solid var(--line);font-weight:700">Vazgeç</button></div>';
       document.body.appendChild(p);
       var il = p.querySelector("#dIl"), ilce = p.querySelector("#dIlce"), tamam = p.querySelector("#dTamam");
       function kapat() { p.remove(); }
       p.addEventListener("click", function (e) { if (e.target === p) kapat(); });
       p.querySelector("#dKapat").onclick = kapat;
+      var durum = p.querySelector("#dGpsDurum");
+      p.querySelector("#dGps").onclick = function () {
+        durum.style.display = "block"; durum.textContent = "Konum alınıyor…";
+        konumdanBul(function (ok, msg) { if (ok) kapat(); else durum.textContent = msg; });
+      };
+      var elleAcildi = false;
+      p.querySelector("#dElle").onclick = function () {
+        p.querySelector("#dElleKutu").style.display = "block"; if (elleAcildi) return; elleAcildi = true;
+        getir("sehirler/2").then(function (L) { secenek(il, L, "SehirAdi", "SehirID", "İl seçin"); })
+          .catch(function () { il.innerHTML = "<option>İnternet bağlantısı yok</option>"; });
+      };
       function secenek(sel, L, ad, id, bas) {
         sel.innerHTML = '<option value="">' + bas + '</option>' + L.map(function (x) { return '<option value="' + x[id] + '">' + x[ad] + '</option>'; }).join("");
       }
-      getir("sehirler/2").then(function (L) { secenek(il, L, "SehirAdi", "SehirID", "İl seçin"); })
-        .catch(function () { il.innerHTML = "<option>İnternet bağlantısı yok</option>"; });
       il.onchange = function () {
         ilce.disabled = true; tamam.disabled = true; if (!il.value) return;
         ilce.innerHTML = "<option>İlçeler yükleniyor…</option>";
@@ -303,7 +316,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       ilce.onchange = function () { tamam.disabled = !ilce.value; };
       tamam.onclick = function () {
         var ad = ilce.options[ilce.selectedIndex].text, ilAd = il.options[il.selectedIndex].text;
-        kaydet("ko_dyer", { id: ilce.value, ad: ad === ilAd ? ad : ilAd + " / " + ad }); hata = 0; kapat(); yaz();
+        kaydet("ko_dyer", { id: ilce.value, ad: ad === ilAd ? ad : ilAd + " / " + ad, kaynak: "elle" }); hata = 0; kapat(); yaz();
       };
     }
     el.addEventListener("click", function (e) { e.stopPropagation(); if (!yer()) sec(); else if (vk.classList.contains("acik")) vakitleriKapat(); else vakitleriGoster(); });
@@ -313,8 +326,47 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       function pilYaz() { p.textContent = (B.charging ? "⚡" : "🔋") + Math.round(B.level * 100) + "%"; }
       pilYaz(); B.addEventListener("levelchange", pilYaz); B.addEventListener("chargingchange", pilYaz);
     }).catch(function () {});
+    /* ===== Konumdan (GPS) Diyanet il/ilçesini bulma =====
+       Konum → OpenStreetMap ile il/ilçe adı → Diyanet listesindeki il/ilçe. Aynı yerdeyken (2 km) tekrar sorgulanmaz. */
+    function trB(x) { return String(x || "").toLocaleUpperCase("tr").replace(/\s*\(.*?\)\s*/g, "").replace(/ (İLÇESİ|MERKEZ|İLİ)$/, "").trim(); }
+    function mesafe(a, b) { var r = Math.PI / 180, x = (b.lng - a.lng) * r * Math.cos((a.lat + b.lat) * r / 2), y = (b.lat - a.lat) * r; return Math.sqrt(x * x + y * y) * 6371; }
+    function konumdanBul(bitti, sessiz) {
+      bitti = bitti || function () {};
+      if (!navigator.geolocation) { bitti(false, "Bu tarayıcı konum vermiyor. Elle seçin."); return; }
+      navigator.geolocation.getCurrentPosition(function (p) {
+        var k = { lat: p.coords.latitude, lng: p.coords.longitude }, eski = oku("ko_dgps");
+        if (eski && eski.id && mesafe(eski, k) < 2) { yerKoy(eski.id, eski.ad); bitti(true); return; }
+        fetch("https://nominatim.openstreetmap.org/reverse?format=json&zoom=12&accept-language=tr&lat=" + k.lat + "&lon=" + k.lng)
+          .then(function (r) { return r.json(); }).then(function (j) {
+            var A = j.address || {}, degerler = Object.keys(A).map(function (x) { return trB(A[x]); });
+            return getir("sehirler/2").then(function (L) {
+              var ilX = L.filter(function (x) { return degerler.indexOf(trB(x.SehirAdi)) >= 0; })[0];
+              if (!ilX) throw "il";
+              return getir("ilceler/" + ilX.SehirID).then(function (I) {
+                var ilAd = trB(ilX.SehirAdi);
+                var ic = I.filter(function (x) { var a = trB(x.IlceAdi); return a !== ilAd && degerler.indexOf(a) >= 0; })[0]
+                      || I.filter(function (x) { return trB(x.IlceAdi) === ilAd; })[0] || I[0];
+                var ad = trB(ic.IlceAdi) === ilAd ? ic.IlceAdi : ilX.SehirAdi + " / " + ic.IlceAdi;
+                kaydet("ko_dgps", { lat: k.lat, lng: k.lng, id: ic.IlceID, ad: ad });
+                yerKoy(ic.IlceID, ad); bitti(true);
+              });
+            });
+          }).catch(function () { bitti(false, "Konumdan il/ilçe bulunamadı. Elle seçin."); });
+      }, function (e) {
+        bitti(false, e && e.code === 1 ? "Konum izni verilmedi. Tarayıcı ayarlarından izin verin ya da elle seçin."
+                                       : "Konum alınamadı. Telefonun konumunu (GPS) açıp tekrar dokunun ya da elle seçin.");
+      }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 30 * 60000 });
+    }
+    function yerKoy(id, ad) { var y = yer(); kaydet("ko_dyer", { id: id, ad: ad, kaynak: "gps" }); if (!y || y.id !== id) hata = 0; yaz(); }
+    /* Her girişte: konum izni zaten verilmişse yer sessizce güncellenir (GPS kapalıysa eski yer kalır) */
+    function izin(f) { try { navigator.permissions.query({ name: "geolocation" }).then(function (s) { f(s.state); }, function () { f("?"); }); } catch (e) { f("?"); } }
+    izin(function (st) { if (st === "granted") konumdanBul(null, true); });
     var soruldu = false;
-    function basla() { if (!document.documentElement.classList.contains("tam")) return; yaz(); if (!yer() && !soruldu) { soruldu = true; sec(); } }
+    function basla() {
+      if (!document.documentElement.classList.contains("tam")) return; yaz();
+      /* yer seçili değilse: önce konumdan dene (izin sorabilir); olmazsa vakte dokununca iki seçenek çıkar */
+      if (!yer() && !soruldu) { soruldu = true; izin(function (st) { if (st !== "denied") konumdanBul(function (ok) { if (!ok) yaz(); }); }); }
+    }
     new MutationObserver(basla).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     basla(); setInterval(function () { if (yer()) yaz(); }, 20000);
   })();
