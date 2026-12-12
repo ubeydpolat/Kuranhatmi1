@@ -595,6 +595,12 @@
       if (i > 0) { L.splice(i, 0, blok); return L.join("\n"); }
       return msg.replace(/\s+$/, "") + "\n\n" + blok;
     },
+    // Taslaktaki {okuma} yerine okuma linki (tarif cümlesiyle) yazılır; link yoksa o satır çıkar
+    yerlestir: function (msg, blok) {
+      msg = String(msg || ""); if (msg.indexOf("{okuma}") < 0) return msg;
+      if (blok) return msg.split("{okuma}").join(blok);
+      return msg.split("\n").filter(function (l) { return l.trim() !== "{okuma}"; }).join("\n").split("{okuma}").join("");
+    },
     cikar: function (msg, blok) {
       msg = String(msg || ""); if (!blok) return msg;
       return msg.split("\n\n" + blok).join("").split(blok + "\n").join("").split("\n" + blok).join("").split(blok).join("").replace(/\s+$/, "");
