@@ -20,8 +20,8 @@
   :root[data-theme=dark] { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --ayet:#d2bc78; --altin:#c9b06a; --yazirenk:#e4eee0; --lafz:#f0b09a; --ust:#1f4a3d; --ustyazi:#e4eee0; --serit:rgba(150,210,170,.10); color-scheme:dark; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --ayet:#d2bc78; --altin:#c9b06a; --yazirenk:#e4eee0; --lafz:#f0b09a; --ust:#1f4a3d; --ustyazi:#e4eee0; --serit:rgba(150,210,170,.10); color-scheme:dark; } }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html { -webkit-text-size-adjust:100%; direction:rtl; }   /* kaydırma çubuğu solda */
-  body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:17px; font-weight:600; direction:ltr; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:17px; font-weight:600; }
   button { font:inherit; }
   header { position:sticky; top:0; z-index:10; background:var(--ust); color:var(--ustyazi); padding:calc(6px + env(safe-area-inset-top)) 8px 6px; box-shadow:0 2px 10px rgba(0,0,0,.2); }
   header .ic { max-width:760px; margin:0 auto; display:flex; align-items:center; gap:6px; }
@@ -37,11 +37,11 @@
   .vakf { display:inline-block; font-size:.5em; line-height:1; vertical-align:1.05em; margin:0 .02em 0 -.05em; }
   .no { color:var(--ayet); white-space:nowrap; }
   .dz { font-family:"KuranYazi",serif; }
-  .besmele { text-align:center; text-align-last:center; }
-  .osm { font-family:"KuranYazi","MushafYazi",serif; font-size:calc(var(--yazi,30px) * .68); line-height:2.4; color:var(--soft); text-align:justify; }
+  .besmele { text-align:center; text-align-last:center; word-spacing:-.12em; }
+  .osm { font-family:"KuranYazi","MushafYazi",serif; font-size:calc(var(--yazi,30px) * .68); line-height:2.4; color:var(--soft); text-align:justify; word-spacing:-.12em; }
   .bolumbas { margin:6px 0 10px; text-align:center; border:2px solid var(--altin); border-radius:12px; padding:6px 10px; background:linear-gradient(180deg, rgba(201,162,74,.16), rgba(201,162,74,.05)); }
   .bolumbas .tr { font-size:.9rem; color:var(--soft); font-weight:800; }
-  .bolumbas .ar { font-family:"MushafYazi","KuranYazi",serif; font-size:calc(var(--yazi,30px) * .95); direction:rtl; line-height:2; font-weight:400; color:var(--yazirenk); }
+  .bolumbas .ar { font-family:"MushafYazi","KuranYazi",serif; font-size:calc(var(--yazi,30px) * .95); direction:rtl; line-height:2; font-weight:400; color:var(--yazirenk); word-spacing:-.12em; }
   .ayir { text-align:center; color:var(--altin); font-size:1rem; margin:2px 0 8px; letter-spacing:.6em; }
   .sno { text-align:left; direction:ltr; color:var(--soft); font-size:.72rem; font-weight:700; margin:-4px 0 2px; opacity:.8; }
   .liste { list-style:none; margin:0; padding:0; }
@@ -55,6 +55,14 @@
   .not { color:var(--soft); font-size:.8rem; text-align:center; margin:18px 6px 0; line-height:1.5; font-weight:500; }
   h2 { font-size:1.05rem; margin:6px 4px 10px; color:var(--soft); }
   .yuk { text-align:center; color:var(--soft); padding:40px 0; }
+  /* Kaydırma çubuğu solda: tarayıcınınki gizlenir, sol kenarda sürüklenebilir bir çubuk çizilir */
+  html { scrollbar-width:none; } html::-webkit-scrollbar { display:none; width:0; }
+  #kaydir { position:fixed; left:0; top:0; width:26px; height:64px; z-index:16; opacity:0; transition:opacity .35s; touch-action:none; pointer-events:none; }
+  #kaydir.gor { opacity:1; pointer-events:auto; }
+  #kaydir::before { content:""; position:absolute; left:3px; top:0; bottom:0; width:6px; border-radius:4px; background:rgba(60,45,25,.45); transition:width .15s; }
+  #kaydir.tut::before { width:10px; background:rgba(60,45,25,.65); }
+  :root[data-theme=dark] #kaydir::before { background:rgba(230,240,225,.45); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) #kaydir::before { background:rgba(230,240,225,.45); } }
 </style>
 </head>
 <body>
@@ -182,6 +190,32 @@
     }, { passive: true });
     addEventListener("resize", function () { if (sonY) yereGit(sonY); });
   }
+})();
+</script>
+<div id="kaydir" aria-hidden="true"></div>
+<script>
+/* Sol kenardaki kaydırma çubuğu: kaydırırken görünür, sürükleyerek sayfada hızlı gidilir */
+(function () {
+  var k = document.getElementById("kaydir"), gizle = 0, tut = false;
+  function ust() { var h = document.querySelector("header"); if (!h) return 0; var r = h.getBoundingClientRect(); return r.height && r.bottom > 0 ? r.bottom : 0; }
+  function alan() { var u = ust(); return { u: u, b: innerHeight - u - k.offsetHeight - 4 }; }
+  function maks() { return Math.max(1, document.documentElement.scrollHeight - innerHeight); }
+  function ciz() { var a = alan(); k.style.top = (a.u + Math.max(0, a.b) * Math.min(1, scrollY / maks())) + "px"; }
+  function goster() {
+    if (document.documentElement.scrollHeight <= innerHeight + 4) return;
+    ciz(); k.classList.add("gor"); clearTimeout(gizle);
+    if (!tut) gizle = setTimeout(function () { k.classList.remove("gor"); }, 1500);
+  }
+  addEventListener("scroll", goster, { passive: true });
+  addEventListener("resize", ciz);
+  var y0 = 0, t0 = 0;
+  k.addEventListener("pointerdown", function (e) { tut = true; y0 = e.clientY; t0 = parseFloat(k.style.top) || 0; k.classList.add("tut"); clearTimeout(gizle); try { k.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
+  k.addEventListener("pointermove", function (e) {
+    if (!tut) return; var a = alan(); var t = Math.max(a.u, Math.min(a.u + a.b, t0 + e.clientY - y0));
+    scrollTo(0, (t - a.u) / Math.max(1, a.b) * maks());
+  });
+  function birak() { if (!tut) return; tut = false; k.classList.remove("tut"); goster(); }
+  k.addEventListener("pointerup", birak); k.addEventListener("pointercancel", birak);
 })();
 </script>
 </body>
