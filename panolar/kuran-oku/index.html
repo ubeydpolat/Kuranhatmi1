@@ -18,11 +18,14 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 /* gündüz/gece seçimi panolarla ortak (hp_tema) */
 (function () { try { var t = localStorage.getItem("hp_tema"); if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();
 </script>
+<link rel="preload" href="osman-taha-nur.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="scheherazade.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="osman-taha.woff2" as="font" type="font/woff2" crossorigin>
 <style>
   /* Metin yazısı: KFGQPC Uthmanic HAFS (Osman Taha hattı); Diyanet metni bu yazı tipine uyarlanır (uyarla()). Farsça harfli kelimeler Scheherazade */
   @font-face { font-family:"MushafYazi"; src:url("osman-taha.woff2") format("woff2"); font-display:swap; }
+  /* Metin hattı: Risale-i Nur Programı'ndaki Osman Taha (harf + hareke dosyaları birleştirildi; Türk usulü hareke doğru yerinde). Eski Osman Taha yalnız ayet/kısım numarası süsleri için */
+  @font-face { font-family:"NurYazi"; src:url("osman-taha-nur.woff2") format("woff2"); font-display:swap; }
   @font-face { font-family:"KuranYazi"; src:url("scheherazade.woff2") format("woff2"); font-display:swap; }
   :root { --bg:#FCE8CF; --ink:#1d2a24; --soft:#6b756f; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --vurgu:#b8500e; --altin:#c9a24a; --sayfa:#FCE8CF; --cerceve:#E9CFA8; --ayet:#a8812f; --yazirenk:#1a1410; --lafz:#9e1b1b; --ustyazi:#fff; }
   :root[data-theme=dark] { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --ayet:#d2bc78; --altin:#c9b06a; --vurgu:#e6c77e; --yazirenk:#e4eee0; --lafz:#f0b09a; --ust:#1f4a3d; --ustyazi:#e4eee0; color-scheme:dark; }
@@ -47,7 +50,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .devam .kapat { background:transparent; color:var(--soft); padding:8px; min-height:0; }
   .sayfa { background:var(--sayfa); border:2px solid var(--cerceve); border-radius:10px; padding:14px 14px 8px; margin:0 0 16px; box-shadow:0 4px 14px rgba(120,90,30,.08); scroll-margin-top:76px; }
   .sbas { display:flex; justify-content:space-between; color:var(--soft); font-size:.85rem; border-bottom:1px solid var(--line); padding-bottom:6px; margin-bottom:8px; gap:8px; }
-  .metin { color:var(--yazirenk); font-family:"MushafYazi","KuranYazi","Scheherazade New",serif; direction:rtl; text-align:justify; text-align-last:center; font-size:var(--yazi,30px); line-height:2.3; font-weight:400; word-spacing:.04em; }
+  .metin { color:var(--yazirenk); font-family:"NurYazi","KuranYazi","Scheherazade New",serif; direction:rtl; text-align:justify; text-align-last:center; font-size:var(--yazi,30px); line-height:2.3; font-weight:400; word-spacing:.04em; }
   .lafz { color:var(--lafz); }
   /* Satır şeritleri: yalnız yazının bulunduğu satırların arkası açık yeşil (sayfa zemini krem kalır) */
   :root { --serit:#F8DEBE; }
@@ -61,9 +64,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .no { font-family:"MushafYazi",serif; color:var(--ayet); white-space:nowrap; font-size:1em; }
   .secde { color:var(--vurgu); }
   .sure { margin:10px 0 6px; text-align:center; border:2px solid var(--altin); border-radius:12px; padding:6px 10px; background:linear-gradient(180deg, rgba(201,162,74,.16), rgba(201,162,74,.05)); }
-  .sure .ar { font-family:"MushafYazi","KuranYazi",serif; font-size:calc(var(--yazi,30px) * .95); direction:rtl; line-height:2; font-weight:400; }
+  .sure .ar { font-family:"NurYazi","KuranYazi",serif; font-size:calc(var(--yazi,30px) * .95); direction:rtl; line-height:2; font-weight:400; }
   .sure .tr { font-size:.85rem; color:var(--soft); }
-  .besmele { color:var(--yazirenk); font-family:"MushafYazi","KuranYazi",serif; text-align:center; font-size:var(--yazi,30px); direction:rtl; line-height:1.9; font-weight:400; }
+  .besmele { color:var(--yazirenk); font-family:"NurYazi","KuranYazi",serif; text-align:center; font-size:var(--yazi,30px); direction:rtl; line-height:1.9; font-weight:400; }
   .salt { text-align:center; color:var(--soft); font-size:.9rem; padding-top:6px; border-top:1px solid var(--line); margin-top:6px; }
   .son { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; text-align:center; }
   .son h3 { margin:4px 0 8px; }
@@ -267,9 +270,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
      و ؤ ا ء altındaki ࣑ ࣒ yuvarlakları ve ࣙ (nun-ı kasra) vakf() içinde harften ayrı, küçük işaret olarak yazılır
      (bu harfler sola bağlanmadığından kelime bozulmaz); başka harfin altındakiler kelimeyi Scheherazade'ye geçirir */
   function uyarla(t) {
-    return t.replace(/[\u0656\u06EA](?=[\u064B-\u065F\u0670\u06D6-\u06ED]*[\u064A\u06CC\u0649])/g, "\u0650")
-      .replace(/[\u0656\u06EA]/g, "\u0650\u06E6")
-      .replace(/([\u0648\u0624\u0627\u0621][\u064B-\u0653\u0670]*)\u08D1/g, "$1\uE011").replace(/([\u0648\u0624\u0627\u0621][\u064B-\u0653\u0670]*)\u08D2/g, "$1\uE012");
+    /* NurYazi esre-i kasrı (ٖ) Diyanet'teki gibi çizer; dönüştürülmez. ࣑ ࣒ ࣙ içeren kelimeler hzFars ile Scheherazade'de yazılır */
+    return t;
   }
   function yeh(t) { t = uyarla(t); return t.replace(/\u06CC(?=[\u064B-\u065F\u0670\u06D6-\u06ED\u08D0-\u08FF]*[\u0620-\u064A\u066E-\u06D3\u06FA-\u06FC])/g, "\u064A").replace(/\u06CC/g, "\u0649"); }
   /* Yazı tipinde düzgün çıkmayan Türk mushafı vakf işaretleri küçük harf olarak, kelimeden AYRI kutuda yazılır
@@ -278,7 +280,6 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   var VK = { "\u0615": "ط", "\u0617": "ز", "\u08D5": "ص", "\u08D6": "ع", "\u08D7": "ق", "\u08DE": "قف" };
   function vakf(t) {
     return t.replace(/[\u0615\u0617\u08D5-\u08D7\u08DE]/g, function (c) { return '<span class="vakf">' + VK[c] + "</span>"; })
-      .replace(/\u08D9/g, '<span class="nk">نِ</span>')
       .replace(/\uE011/g, '<span class="alt">○</span>').replace(/\uE012/g, '<span class="alt">◉</span>')
       .replace(/\u06E3/g, "\u06DC").replace(/\u06EB/g, "\u06EC");
   }
@@ -785,7 +786,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   function hzSayi(n) { return String(n).replace(/\d/g, function (d) { return HZ_AR[d]; }); }
   /* Osman Taha yazı tipinde پ چ ژ گ harfleri yok: bunları içeren kelime bütünüyle Scheherazade ile yazılır
      (Diyanet'in ࣑ ࣒ ࣙ işaretleri uyarla() ve vakf() ile çözülür) */
-  function hzFars(t) { return t.replace(/\S*[پچژگ\u08D1\u08D2]\S*/g, '<span class="fars">$&</span>'); }
+  function hzFars(t) { return t.replace(/\S*[\u08D1\u08D2\u08D9]\S*/g, '<span class="fars">$&</span>'); }
   function hzBes(s) { return s.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "") === "بسم الله الرحمن الرحيم"; }
   function hzHazirla(b) {
     var cev = HZ === 2 || HZ === 3, say = 0, son = -1;
