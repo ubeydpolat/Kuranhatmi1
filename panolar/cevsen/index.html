@@ -1025,6 +1025,12 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       inp.dataset.hwdl = inp.getAttribute("list"); inp.removeAttribute("list"); inp.setAttribute("autocomplete", "off");
       const box = document.createElement("div"); box.className = "hwsg"; box.hidden = true; box.setAttribute("role", "listbox");
       const dl = document.getElementById(inp.dataset.hwdl); (dl && dl.parentNode === inp.parentNode ? dl : inp).after(box);
+      // Seçilen ismin kısa kimlik kartı (isim, aldığı yerler, Kimliği aç) hücrenin hemen altında
+      const kk = document.createElement("div"); kk.hidden = true; box.after(kk);
+      const kkHide = () => { kk.hidden = true; kk.replaceChildren(); delete kk.dataset.ad; };
+      const kkShow = n => { if (window.hwKisiGoster) { try { hwKisiGoster(n, kk); } catch (e) { kkHide(); } } };
+      inp.addEventListener("input", () => { if (kk.dataset.ad && inp.value.trim() !== kk.dataset.ad) kkHide(); });
+      inp.addEventListener("focus", () => { const v = inp.value.trim(); if (kk.dataset.ad && v !== kk.dataset.ad) kkHide(); else if (kk.dataset.ad) kkShow(v); });
       const hide = () => { box.hidden = true; };
       const show = () => {
         const q = rk(inp.value); const dl = document.getElementById(inp.dataset.hwdl);
@@ -1037,9 +1043,8 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
         box.style.background = solidBg(inp.parentElement); box.style.color = getComputedStyle(inp).color;
         box.replaceChildren(...out.map(o => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "option");
           const t = document.createElement("span"); t.textContent = o.value; b.append(t);
-          if (o.label && o.label !== o.value) { const sm = document.createElement("small"); sm.textContent = o.label; b.append(sm); }
           b.addEventListener("pointerdown", e => e.preventDefault());
-          b.onclick = () => { inp.value = o.value; hide(); inp.dispatchEvent(new Event("input", { bubbles: true })); hide(); inp.focus(); };
+          b.onclick = () => { inp.value = o.value; hide(); inp.dispatchEvent(new Event("input", { bubbles: true })); hide(); inp.focus(); kkShow(o.value); };
           return b; }));
         box.hidden = false;
       };
@@ -1102,7 +1107,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     if (document.getElementById("hwkkcss")) return; const s = document.createElement("style"); s.id = "hwkkcss";
     s.textContent = ".hwio{display:flex;flex-direction:column;gap:0;margin:4px 0 6px;border:1px solid rgba(127,127,127,.45);border-radius:10px;overflow:hidden;max-height:300px;overflow-y:auto;background:var(--card,var(--surface,var(--bg,#fff)));box-shadow:0 4px 14px rgba(0,0,0,.18)}.hwio[hidden]{display:none}.hwio button{all:unset;box-sizing:border-box;flex:0 0 auto;display:flex;flex-direction:column;gap:1px;width:100%;padding:10px 12px;cursor:pointer;border-top:1px solid rgba(127,127,127,.25);font:inherit;color:inherit}.hwio button:first-child{border-top:0}.hwio button:active,.hwio button:focus-visible{background:rgba(127,127,127,.2)}.hwio b{font-size:1rem}.hwio small{opacity:.7;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;width:0;min-width:100%}.hwio,.hwio button{width:100%;max-width:100%;min-width:0;box-sizing:border-box}.hwio button{overflow:hidden}"
       + ".hwkk{margin:4px 0 8px;padding:10px 12px;border:2px solid #0e6b4f;border-radius:12px;background:var(--card,var(--surface,var(--bg,#fff)));color:inherit;display:flex;flex-direction:column;gap:6px;text-align:left;box-sizing:border-box;width:100%}.hwkk[hidden]{display:none}.hwkk .hwkkh{display:flex;align-items:center;gap:8px}.hwkk .hwkkh b{flex:1;font-size:1.05rem}.hwkk .hwkkx{all:unset;cursor:pointer;padding:4px 8px;font-size:1.1rem;opacity:.7}.hwkk ul{margin:0;padding-left:18px;font-size:.9rem}.hwkk p{margin:0;font-size:.9rem}.hwkk .hwkkb{display:flex;flex-wrap:wrap;gap:6px}.hwkk .hwkkb>*{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:6px 12px;border-radius:8px;border:2px solid #0e6b4f;color:#0e6b4f;background:transparent;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;box-sizing:border-box}.hwkk .hwkkb>.ana{background:#0e6b4f;color:#fff}@media (prefers-color-scheme:dark){.hwkk{border-color:#7fd6b1}.hwkk .hwkkb>*{border-color:#7fd6b1;color:#7fd6b1}.hwkk .hwkkb>.ana{background:#7fd6b1;color:#10231c}}"
-      + ".sugmoved{min-width:0;max-width:100%;box-sizing:border-box}.sugmoved>*,.sugmoved .sgrow>*,.sugmoved button{min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box}.sugmoved small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;width:0;min-width:100%}.sugmoved .sgcard{display:none!important}";
+      + ".sugmoved{min-width:0;max-width:100%;box-sizing:border-box}.sugmoved>*,.sugmoved .sgrow>*,.sugmoved button{min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box}.sugmoved small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;width:0;min-width:100%}.sugmoved .sgcard{display:none!important}.sugmoved small{display:none!important}";
     document.head.append(s);
   }
   // Kısa kimlik kartı: o = { info: [satırlar], tel, open(n) }
@@ -1113,10 +1118,8 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     const parts = [h], info = (o.info || []).filter(Boolean);
     if (info.length) { const ul = mk("ul"); info.slice(0, 6).forEach(t => ul.append(mk("li", t))); if (info.length > 6) ul.append(mk("li", "… +" + (info.length - 6) + " yer daha")); parts.push(ul); }
     else parts.push(mk("p", "Bu panoda yeri yok."));
-    const bs = mk("div", null, "hwkkb"), tel = o.tel || "", d = waNum(tel);
-    parts.push(mk("p", tel ? "📞 " + tel : "📵 Telefon kayıtlı değil"));
-    const ac = mk("button", "Kartın tamamı ›", "ana"); ac.type = "button"; ac.onclick = () => { host.hidden = true; o.open(n); }; bs.append(ac);
-    if (d.length >= 10) { const a = mk("a", "📞 Ara"); a.href = "tel:" + tel.replace(/[^\d+]/g, ""); const w = mk("a", "💬 WhatsApp"); w.href = "https://wa.me/" + d; w.target = "_blank"; w.rel = "noopener"; bs.append(a, w); }
+    const bs = mk("div", null, "hwkkb");
+    const ac = mk("button", "🪪 Kimliği aç", "ana"); ac.type = "button"; ac.onclick = () => { host.hidden = true; o.open(n); }; bs.append(ac);
     parts.push(bs); host.replaceChildren(...parts); host.hidden = false;
   }
   // Yazarken eşleşen isimler kutunun hemen altında sıralanır; dokunulan isim o = { names(), others(), info(n), pick(n) } ile işlenir
@@ -1132,8 +1135,8 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       const all = own.sort((a, b) => a.localeCompare(b, "tr")).concat(ex.sort((a, b) => a.localeCompare(b, "tr"))).slice(0, 12);
       if (!all.length) return hide();
       box.replaceChildren(...all.map(n => { const b = mk("button"); b.type = "button"; b.setAttribute("role", "option");
-        const t = (o.info && o.info(n)) || (seen.has(rk(n)) ? "" : (window.HPIsim ? HPIsim.yazi(n) : "Diğer panolarda kayıtlı"));
-        b.append(mk("b", n)); if (t) b.append(mk("small", t));
+        const t = (o.info && o.info(n)) || "";
+        b.append(mk("b", n)); if (/^[✓+]/.test(t)) b.append(mk("small", t));
         b.addEventListener("pointerdown", e => e.preventDefault());
         b.onclick = () => { hide(); o.pick(n); };
         return b; }));
@@ -1437,6 +1440,7 @@ const kkHost=HW.cmdKur($("cmd"),$("sug"));
 function kisiInfo(n){return B?places(n).map(p=>`${p.grup} · ${p.kayit} · Bugün: ${p.bugun}`):[]}
 function kisiGoster(n,host){const i=kisiInfo(n);HW.miniKart(host||kkHost,n,{info:i.length?i:(window.HPIsim&&HPIsim.nerede(n).length?[HPIsim.yazi(n)]:[]),tel:TEL[telKey(n)]||"",open:x=>pick(x)})}
 {const _p=putName;putName=function(n,f){_p(n,f);kisiGoster(n)}}
+window.hwKisiGoster=(n,host)=>kisiGoster(n,host);
 /* Telefon rehberi */
 let TEL={},tdoc=null,pickName=null;
 const telKey=n=>bn(n).trim();
