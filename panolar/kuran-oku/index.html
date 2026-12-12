@@ -89,11 +89,14 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .imenu .d.acik { background:var(--card); color:var(--ink); border:2px solid var(--line); }
   main { touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   html.tam header { display:none; }
-  /* Tam ekranda sağ üstte şeffaf saat: renk gece/gündüz moduna göre değişir, dokunuşları engellemez */
-  #saat { display:none; position:fixed; top:calc(6px + env(safe-area-inset-top)); right:calc(10px + env(safe-area-inset-right)); z-index:15; pointer-events:none;
-    font:700 .95rem/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-variant-numeric:tabular-nums; color:var(--ink); opacity:.38;
-    background:color-mix(in srgb, var(--bg) 55%, transparent); padding:4px 8px; border-radius:10px; }
-  html.tam #saat { display:block; }
+  /* Tam ekranda üstte koyu şerit: telefonun saat/pil çubuğu koyu zemin üstünde kalır; altında saat ve sıradaki namaz vaktine kalan süre */
+  #ustBant { display:none; position:fixed; left:0; right:0; top:0; z-index:14; background:var(--ust); color:var(--ustyazi);
+    padding-top:max(30px, env(safe-area-inset-top)); box-shadow:0 2px 8px rgba(0,0,0,.25); }
+  html.tam #ustBant { display:block; }
+  #ustBant .sat { display:flex; justify-content:center; align-items:baseline; gap:14px; height:24px; padding:0 12px;
+    font:700 .92rem/24px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  #ustBant #saat { color:#fff; }
+  #ustBant #vakit { color:#f3e3b5; cursor:pointer; overflow:hidden; text-overflow:ellipsis; }
   /* Hızlı kaydırma çubuğu: dokununca sağda belirir, sürükleyerek hızla gidilir */
   #hizli { position:fixed; right:calc(2px + env(safe-area-inset-right)); width:46px; z-index:16; opacity:0; pointer-events:none; transition:opacity .25s; touch-action:none; }
   #hizli.acik { opacity:1; pointer-events:auto; }
@@ -101,7 +104,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   #hizli .tut { position:absolute; right:2px; width:40px; height:54px; margin-top:-27px; border-radius:20px; background:var(--ust); color:var(--ustyazi); display:grid; place-items:center; font-size:1.15rem; font-weight:800; box-shadow:0 2px 8px rgba(0,0,0,.3); }
   #hizli .bal { position:absolute; right:50px; margin-top:-18px; white-space:nowrap; background:var(--ust); color:var(--ustyazi); border-radius:12px; padding:7px 12px; font-size:.92rem; font-weight:800; display:none; box-shadow:0 2px 8px rgba(0,0,0,.3); }
   #hizli.surukle .bal { display:block; }
-  html.tam main { padding-top:calc(max(36px, env(safe-area-inset-top)) + 8px); }
+  html.tam main { padding-top:calc(max(30px, env(safe-area-inset-top)) + 32px); }
   .ipucu { position:fixed; left:50%; top:calc(14px + env(safe-area-inset-top)); transform:translateX(-50%); background:rgba(15,61,46,.92); color:var(--ustyazi); padding:8px 14px; border-radius:12px; font-size:.9rem; z-index:30; pointer-events:none; transition:opacity .4s; }
   .alt-yazi { color:var(--soft); font-size:.9rem; margin:14px 0 6px; text-align:center; }
 </style>
@@ -115,7 +118,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   <button class="yuv" id="buyut" aria-label="Yazıyı büyüt">A+</button>
   <button class="yuv" id="tema" aria-label="Gece modu">🌙</button>
 </div></header>
-<div id="saat" aria-hidden="true"></div>
+<div id="ustBant"><div class="sat"><span id="saat"></span><span id="vakit" role="button" title="Konumu değiştir">Namaz vakitleri…</span></div></div>
 <main id="icerik"><div class="yuk">Yükleniyor…</div></main>
 <script>
 (function () {
@@ -198,6 +201,63 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   var fsKullan = false;
   function saatYaz() { var d = new Date(), e = document.getElementById("saat"); if (e) e.textContent = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
   saatYaz(); setInterval(saatYaz, 10000);
+  /* ===== Namaz vakitleri (Diyanet hesabı, aladhan.com method=13) =====
+     Konum telefondan alınır; izin verilmezse şehir sorulur. Ay ay alınıp saklanır, şeritte sıradaki vakte kalan süre yazar.
+     Şeritteki vakit yazısına dokununca şehir değiştirilir (boş bırakılırsa telefonun konumu kullanılır). */
+  (function () {
+    var AD = [["Fajr", "İmsak'a"], ["Sunrise", "Güneş'e"], ["Dhuhr", "Öğle'ye"], ["Asr", "İkindi'ye"], ["Maghrib", "Akşam'a"], ["Isha", "Yatsı'ya"]];
+    var el = document.getElementById("vakit"), ayV = {}, istek = {};
+    function konum() { try { return JSON.parse(localStorage.getItem("ko_konum") || "null"); } catch (e) { return null; } }
+    function konumKoy(k) { try { localStorage.setItem("ko_konum", JSON.stringify(k)); } catch (e) {} ayV = {}; yaz(); }
+    function adres(y, m, k) {
+      var b = "https://api.aladhan.com/v1/";
+      return k.sehir ? b + "calendarByCity/" + y + "/" + m + "?city=" + encodeURIComponent(k.sehir) + "&country=Turkey&method=13"
+                     : b + "calendar/" + y + "/" + m + "?latitude=" + k.lat + "&longitude=" + k.lng + "&method=13";
+    }
+    function anahtar(y, m, k) { return "ko_vakit_" + y + "_" + m + "_" + (k.sehir || (k.lat.toFixed(2) + "," + k.lng.toFixed(2))); }
+    function ayGetir(y, m, k) {
+      var a = anahtar(y, m, k);
+      if (ayV[a]) return ayV[a];
+      try { var c = JSON.parse(localStorage.getItem(a) || "null"); if (c) return (ayV[a] = c); } catch (e) {}
+      if (!istek[a]) { istek[a] = 1;
+        fetch(adres(y, m, k)).then(function (r) { return r.json(); }).then(function (j) {
+          if (!j || j.code !== 200 || !j.data) throw 0;
+          var g = j.data.map(function (d) { return AD.map(function (v) { return d.timings[v[0]].slice(0, 5); }); });
+          ayV[a] = g; try { localStorage.setItem(a, JSON.stringify(g)); } catch (e) {} yaz();
+        }).catch(function () { istek[a] = 0; if (k.sehir) el.textContent = "Şehir bulunamadı · dokunun"; });
+      }
+      return null;
+    }
+    function gunVakit(d, k) {   /* o günün vakitleri: [Date, ...] */
+      var g = ayGetir(d.getFullYear(), d.getMonth() + 1, k); if (!g || !g[d.getDate() - 1]) return null;
+      return g[d.getDate() - 1].map(function (t) { var x = new Date(d); x.setHours(+t.slice(0, 2), +t.slice(3, 5), 0, 0); return x; });
+    }
+    function sure(ms) { var dk = Math.ceil(ms / 60000), sa = Math.floor(dk / 60); dk -= sa * 60; return (sa ? sa + " sa " : "") + dk + " dk"; }
+    function yaz() {
+      var k = konum(); if (!k) return;
+      var simdi = new Date(), bugun = gunVakit(simdi, k), i;
+      if (!bugun) { el.textContent = "Vakitler alınıyor…"; return; }
+      for (i = 0; i < 6; i++) if (bugun[i] > simdi) { el.textContent = AD[i][1] + " " + sure(bugun[i] - simdi); return; }
+      var yarin = new Date(simdi); yarin.setDate(yarin.getDate() + 1); var yv = gunVakit(yarin, k);
+      el.textContent = yv ? AD[0][1] + " " + sure(yv[0] - simdi) : "Vakitler alınıyor…";
+    }
+    function sehirSor(mesaj) {
+      var s = prompt(mesaj || "Namaz vakitleri için şehir (ör. Samsun). Boş bırakırsanız telefonun konumu kullanılır:", (konum() || {}).sehir || "");
+      if (s === null) return;
+      s = s.trim(); if (s) konumKoy({ sehir: s }); else konumAl(true);
+    }
+    function konumAl(sorabilir) {
+      if (!navigator.geolocation) { if (sorabilir) sehirSor(); return; }
+      el.textContent = "Konum alınıyor…";
+      navigator.geolocation.getCurrentPosition(function (p) { konumKoy({ lat: p.coords.latitude, lng: p.coords.longitude }); },
+        function () { el.textContent = "Konum için dokunun"; if (sorabilir) sehirSor("Konum alınamadı. Namaz vakitleri için şehir yazın (ör. Samsun):"); },
+        { timeout: 15000, maximumAge: 6 * 3600000 });
+    }
+    el.addEventListener("click", function (e) { e.stopPropagation(); sehirSor(); });
+    function basla() { if (!document.documentElement.classList.contains("tam")) return; if (konum()) yaz(); else if (!istek.konum) { istek.konum = 1; konumAl(true); } }
+    new MutationObserver(basla).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    basla(); setInterval(function () { if (konum()) yaz(); }, 20000);
+  })();
   function ipucu(t) {
     var e = document.createElement("div"); e.className = "ipucu"; e.textContent = t; document.body.appendChild(e);
     setTimeout(function () { e.style.opacity = "0"; }, 1800); setTimeout(function () { e.remove(); }, 2300);
@@ -441,7 +501,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
        harekeleri ve vakıf işaretlerini kesiyordu. Üstte durum çubuğu kadar + harekeler için pay bırakılır. */
     var prob = document.createElement("div"); prob.style.cssText = "position:fixed;top:0;height:env(safe-area-inset-top);width:0;visibility:hidden;pointer-events:none"; document.body.appendChild(prob);
     function ustBosluk() { var h = document.querySelector("header"), tam = document.documentElement.classList.contains("tam") || !h;
-      return tam ? Math.max(prob.offsetHeight, 36) + 8 : h.getBoundingClientRect().bottom + 8; }
+      var bt = document.getElementById("ustBant");
+      return tam ? (bt && bt.offsetHeight ? bt.offsetHeight : Math.max(prob.offsetHeight, 36)) + 8 : h.getBoundingClientRect().bottom + 8; }
     window.koUst = ustBosluk;
     /* Ekrandaki satırların sayfa üzerindeki konumları (her satır ayrı) */
     function satirlar() {
@@ -488,7 +549,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     /* Parmak bırakılınca üstte yarım kalan satır varsa, ya tamamı görünecek ya da tamamen çıkacak kadar
        (hangisi daha yakınsa) kaydırılır; alttaki yarım satır örtüyle gizlenir. */
     /* Ekranın en üstündeki şerit: başlık varsa başlığın altı, tam ekranda ekranın en üstü (saat/pil çubuğu dahil) */
-    function bantBas() { var h = document.querySelector("header"); return document.documentElement.classList.contains("tam") || !h ? 0 : h.getBoundingClientRect().bottom; }
+    function bantBas() { var h = document.querySelector("header"), bt = document.getElementById("ustBant"); return document.documentElement.classList.contains("tam") || !h ? (bt ? bt.offsetHeight : 0) : h.getBoundingClientRect().bottom; }
     function oturt() {
       var ust = ustBosluk(), y = scrollY + ust, b0 = scrollY + bantBas(), L = satirlar(), yarim = null, i;
       /* üst şeritte (saat çubuğu altı dahil) bir parçası görünen satırların en alttakisi */
@@ -542,7 +603,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       m.style.top = ust + "px"; m.style.height = (alt - ust) + "px"; m.style.display = "block";
     }
     function ortuleriYerlestir() {
-      var tam = !bantBas(), bas = bantBas(), ust = tam ? ustBosluk() : bas + 0, H = innerHeight, P = 2;
+      var bas = bantBas(), ust = bas, H = innerHeight, P = 2;
       var ilkTam = Infinity, sonTam = -Infinity, ustYarim = null, altYarim = null, altYarimT = Infinity, ustYarimB = -Infinity;
       [].forEach.call(document.querySelectorAll("#icerik " + BIRIM.split(", ").join(", #icerik ")), function (e) {
         var b = e.getBoundingClientRect(); if (b.bottom < bas - 2 || b.top > H + 2) return;
