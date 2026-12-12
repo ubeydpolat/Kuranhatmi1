@@ -166,6 +166,7 @@ td{min-width:132px}.one td{min-width:0}
   <p class="soft" id="mDay"></p>
   <div class="row"><label for="mGrp" class="soft">Kimlere:</label><select id="mGrp"></select></div>
   <label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="mTk" style="width:22px;height:22px;margin:0"> 📅 Takvim linkini mesaja ekle</label>
+  <label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="mOku" style="width:22px;height:22px;margin:0"> 📖 Okuma linkini mesaja ekle (bugünün mesajlarında)</label>
   <details class="mtpl"><summary>Mesaj metni</summary>
    <textarea id="mTpl" rows="4" maxlength="1000" aria-label="Mesaj metni"></textarea>
    <p class="soft">{bölüm} kişinin o günkü bölümü, {tarih} gün, {isim} kişinin adı, {takvim} kişinin takvim linki yerine geçer.</p>
@@ -531,21 +532,33 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     try { if (ta && ta.select) { ta.focus(); ta.select(); return document.execCommand("copy"); }
       const t = document.createElement("textarea"); t.value = text; t.style.cssText = "position:fixed;left:-9999px"; document.body.append(t); t.select(); const ok = document.execCommand("copy"); t.remove(); return ok; } catch (e) { return false; }
   }
+  /* 📖＋ düğmesi: kişinin okuma linkini mesajın sonuna ekler; tekrar dokununca çıkarır */
+  function okuDugme(link, ta) {
+    if (!link) return null; const blok = () => { try { return link() || ""; } catch (e) { return ""; } };
+    if (!blok()) return null;
+    const b = mk("button", "", "small hwic"); b.type = "button";
+    b.ekli = () => { const k = blok(); return !!k && ta.value.includes(k); };
+    b.ekle = () => { const k = blok(); if (k && !ta.value.includes(k)) ta.value = ta.value.replace(/\s+$/, "") + "\n\n" + k; };
+    const yaz = () => { const v = b.ekli(); b.textContent = v ? "📖−" : "📖＋"; b.title = v ? "Okuma linkini mesajdan çıkar" : "Okuma linkini mesaja ekle"; b.setAttribute("aria-label", b.title); };
+    b.onclick = () => { const k = blok(); if (!k) return; if (b.ekli()) ta.value = ta.value.split("\n\n" + k).join("").split(k).join("").replace(/\s+$/, ""); else b.ekle(); ta.dispatchEvent(new Event("input")); yaz(); };
+    ta.addEventListener("input", yaz); yaz(); return b;
+  }
   function msgBox(o) {
     const box = mk("div", null, "hwmsg");
     const h = mk("div", null, "hwmh"); h.append(mk("b", "💬 WhatsApp mesajı"));
     const tb = mk("button", "✎", "small hwic"); tb.type = "button"; tb.title = "Genel mesaj yapısını düzenle"; tb.setAttribute("aria-label", "Genel mesaj yapısını düzenle"); h.append(tb);
     const ta = mk("textarea"); ta.rows = 4; ta.maxLength = 2000; ta.setAttribute("aria-label", "Gönderilecek mesaj"); ta.value = o.text();
+    const lk = okuDugme(o.link, ta); if (lk) h.append(lk);
     const wa = mk("a", "", "hwwa"); wa.target = "_blank"; wa.rel = "noopener";
     const upd = () => { const num = waNum(typeof o.phone === "function" ? o.phone() : o.phone); wa.textContent = num ? "WhatsApp'ta aç ›" : "WhatsApp'ta aç (kişiyi seçerek) ›"; wa.href = "https://wa.me/" + num + "?text=" + encodeURIComponent(ta.value); };
     ta.addEventListener("input", () => { box.classList.add("dirty"); upd(); }); wa.addEventListener("click", upd); upd();
     const row = mk("div", null, "hwrow"); row.append(wa);
-    const note = mk("small", "Mesajı kutuda değiştirebilirsiniz. ✎ bütün kişilerin genel mesaj yapısını düzenler.");
+    const note = mk("small", "Mesajı kutuda değiştirebilirsiniz. ✎ bütün kişilerin genel mesaj yapısını düzenler." + (lk ? " 📖＋ okuma linkini mesaja ekler (tekrar dokununca çıkarır)." : ""));
     box.append(h, ta, row, note);
     let ed = null;
     tb.onclick = () => {
       if (ed) { ed.remove(); ed = null; return; }
-      ed = tplEditor(o.tpl, o.ro, () => { ta.value = o.text(); box.classList.remove("dirty"); upd(); ed = null;
+      ed = tplEditor(o.tpl, o.ro, () => { const vl = lk && lk.ekli(); ta.value = o.text(); if (vl) lk.ekle(); box.classList.remove("dirty"); upd(); ed = null;
         note.textContent = "Genel mesaj yapısı kaydedildi; bundan sonra bütün kişilerin mesajı bu yapıyla hazırlanır."; }, () => { ed = null; });
       box.append(ed); setTimeout(() => ed && ed.querySelector("textarea").focus(), 30);
     };
@@ -629,13 +642,17 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       ed = tplEditor(o.tpl, o.ro, () => { ed = null; tplNote.textContent = "Genel mesaj yapısı kaydedildi."; draw(); }, () => { ed = null; });
       tb.after(ed); };
     selRow.append(tb);
+    const LKK = "hw-toplu-oku-" + location.pathname; let lkOn = false; try { lkOn = localStorage.getItem(LKK) === "1"; } catch (e) {}
+    const T = p => { let t = o.text(p); if (lkOn && o.link) { let b = ""; try { b = o.link(p) || ""; } catch (e) {} if (b) t = String(t).replace(/\s+$/, "") + "\n\n" + b; } return t; };
+    if (o.link) { const lb = mk("button", "", "small"); lb.type = "button"; const lbY = () => { lb.textContent = lkOn ? "📖 Okuma linki: ekli ✓" : "📖＋ Okuma linki ekle"; lb.setAttribute("aria-pressed", lkOn); lb.title = lkOn ? "Okuma linklerini mesajlardan çıkar" : "Herkesin okuma linkini mesajına ekle"; };
+      lb.onclick = () => { lkOn = !lkOn; try { localStorage.setItem(LKK, lkOn ? "1" : "0"); } catch (e) {} lbY(); draw(); }; lbY(); selRow.append(lb); }
     const count = mk("b"), next = mk("div", null, "hwnext"), list = mk("div", null, "hwlist");
     box.append(info, selRow, tplNote, count, next, list);
     const dk = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
     function watch() { const k = dk(); if (k === key) return; key = k; sent = {}; skip = new Set(); o.store.load(k, v => { if (key === k) { sent = v && typeof v === "object" ? v : {}; draw(); } }); }
     async function mark(n, on) { const ns = { ...sent }; if (on) ns[n] = new Date().toISOString(); else delete ns[n]; sent = ns; draw();
       try { await o.store.save(key, ns); } catch (e) { info.textContent = "Gönderim işareti kaydedilemedi."; } }
-    const url = p => "https://wa.me/" + waNum(p.tel) + "?text=" + encodeURIComponent(o.text(p));
+    const url = p => "https://wa.me/" + waNum(p.tel) + "?text=" + encodeURIComponent(T(p));
     function waA(p, txt) { const a = mk("a", txt, "hwwa"); a.href = url(p); a.target = "_blank"; a.rel = "noopener"; a.onclick = () => setTimeout(() => mark(p.n, true), 400); return a; }
     function bt(txt, fn, cls) { const b = mk("button", txt, "small" + (cls ? " " + cls : "")); b.type = "button"; b.onclick = fn; return b; }
     function draw() {
@@ -648,7 +665,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       const nx = withTel.find(p => !sent[p.n] && !skip.has(p.n)) || withTel.find(p => !sent[p.n]);
       if (!R.length) next.append(mk("p", "Bu seçimde kimse yok.", "hwnote"));
       else if (nx) {
-        const pv = mk("div", o.text(nx), "hwpv");
+        const pv = mk("div", T(nx), "hwpv");
         const r = mk("div", null, "hwrow"); r.append(waA(nx, "WhatsApp'ta aç ›"), bt("Atla", () => { skip.add(nx.n); draw(); }));
         next.append(mk("b", `Sıradaki (${done + 1}/${withTel.length}): ${nx.n}`), pv, r);
       } else if (withTel.length) next.append(mk("b", `Hepsi gönderildi ✓ (${done} kişi)`));
@@ -666,9 +683,9 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
         else r.append(waA(p, "Gönder"));
         row.append(w, r);
         if (op) { const d = mk("div", null, "hwdet");
-          d.append(mk("div", o.text(p), "hwpv"), mk("small", sent[p.n] ? "Gönderildi: " + new Date(sent[p.n]).toTimeString().slice(0, 5) : "Henüz gönderilmedi"));
+          d.append(mk("div", T(p), "hwpv"), mk("small", sent[p.n] ? "Gönderildi: " + new Date(sent[p.n]).toTimeString().slice(0, 5) : "Henüz gönderilmedi"));
           const rr = mk("div", null, "hwrow"); rr.append(bt("👤 Kişi kartı", () => o.card(p.n)));
-          const cp = bt("Mesajı kopyala", async () => { cp.textContent = (await copy(o.text(p), cp)) ? "Kopyalandı ✓" : "Kopyalanamadı"; }); rr.append(cp);
+          const cp = bt("Mesajı kopyala", async () => { cp.textContent = (await copy(T(p), cp)) ? "Kopyalandı ✓" : "Kopyalanamadı"; }); rr.append(cp);
           d.append(rr); row.append(d); }
         rows.push(row);
       });
@@ -1087,7 +1104,9 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       };
       const r1 = mk("div", null, "hwrow"); r1.append(rb);
       const r2 = mk("div", null, "hwrow"); r2.append(wa);
-      body.append(mk("b", "Mesaj"), ta, mk("b", "Telefon numarası"), inp, r1);
+      const mh = mk("div", null, "hwrow"); mh.style.cssText = "justify-content:space-between;flex-wrap:nowrap"; const mb = mk("b", "Mesaj"); mb.style.flex = "1 1 auto"; mh.append(mb);
+      const lk = okuDugme(o.link, ta); if (lk) { lk.style.flex = "0 0 auto"; mh.append(lk); }
+      body.append(mh, ta, mk("b", "Telefon numarası"), inp, r1);
       if (!o.phone(n)) { const h = rehber.hint(n, v => { inp.value = v; upd(); tip.textContent = "Numara kutuya yazıldı; “WhatsApp'ta aç”a dokunun."; }); if (h) body.append(h); }
       body.append(tip, r2, mk("p", "Yeni yazdığınız numara “WhatsApp'ta aç”a dokununca kişinin kartına da kaydedilir. Mesajı göndermeden önce burada değiştirebilirsiniz.", "hwnote"));
       upd();
@@ -1328,7 +1347,7 @@ function storeLocal(){try{localStorage.setItem("okuma-listesi",JSON.stringify(B)
 function noticeGiven(prev,nb){if(!prev||!nb||!window.setToastAction)return;
  for(let i=0;i<nb.satirlar.length;i++){const a=(prev.satirlar[i]||{isimler:[]}).isimler,b=nb.satirlar[i].isimler;
   for(let c=0;c<b.length;c++){const v=String(b[c]||"").trim();if(v&&bn(v)!=bn(String(a[c]||"")))
-   {const n=bn(v),wm=cevMsg(nb,i);window.setToastAction(`✓ ${n} listeye yazıldı (${nb.gruplar[c]||(c+1)+". grup"}) · WhatsApp ›`,()=>givePanelC(n,linkEkleC(wm,n)));return}}}}
+   {const n=bn(v),wm=cevMsg(nb,i);window.setToastAction(`✓ ${n} listeye yazıldı (${nb.gruplar[c]||(c+1)+". grup"}) · WhatsApp ›`,()=>givePanelC(n,wm));return}}}}
 async function save(nb,baslik){
  const prev=B;if(window.clearToastAction)window.clearToastAction();
  if(!db){hist.unshift({id:String(Date.now()),baslik,onceki:prev,zaman:stamp()});hist=hist.slice(0,30);B=nb;storeLocal();noticeGiven(prev,nb);return true}
@@ -1450,10 +1469,10 @@ const msgTpl={get:()=>sablon,get def(){return SABLON0},help:"{isim} kişinin ad�
  drafts:{get:()=>MSGD,set:async L=>{L=L.map(d=>({ad:String(d.ad).slice(0,40),metin:String(d.metin).slice(0,3000)}));if(db){try{await db.doc("ayarlar/mesaj").set({taslaklar:L},{merge:true})}catch(e){return false}}else{try{localStorage.setItem("okuma-taslaklar",JSON.stringify(L))}catch(e){}}MSGD=L;if(mDraft)mDraft.refresh();return true}}};
 /* Birden fazla yer varsa mesajda alt alta, başında • ile */
 const yerFmt=a=>a.length>1?"\n"+a.map(x=>"• "+x).join("\n"):(a[0]||"");
-function msgBoxFor(n,phone){return HW.msgBox({phone,text:()=>linkEkleC(fillTpl(bn(n),yerFmt([...new Set(places(n).map(p=>p.bugun))]),TODAY),n),tpl:msgTpl})}
+function msgBoxFor(n,phone){return HW.msgBox({phone,text:()=>fillTpl(bn(n),yerFmt([...new Set(places(n).map(p=>p.bugun))]),TODAY),link:()=>okuBlokC(n),tpl:msgTpl})}
 function waHref(v,n){let d=telHref(v).slice(4).replace(/\D/g,"");
  const yer=yerFmt([...new Set(places(n).map(p=>p.bugun))]);
- const msg=linkEkleC(fillTpl(bn(n),yer,TODAY),n);
+ const msg=fillTpl(bn(n),yer,TODAY);
  return`https://wa.me/${d}?text=${encodeURIComponent(msg)}`}
 function telStore(){if(tdoc)return;try{localStorage.setItem("okuma-telefon",JSON.stringify(TEL))}catch(e){}}
 const telLines=t=>{const L=String(t).split(/\n+/).map(x=>x.trim()).filter(Boolean);if(!L.length||L.length>50)return null;const P=L.map(x=>{const m=x.match(/^([^\d+]*[a-zçğıöşüâîû][^\d+]*?)\s*[:\-–]?\s*(\+?\d[\d\s()-]{8,})\s*$/i);return m&&m[2].replace(/\D/g,"").length>=10?{ad:m[1].replace(/[\s:–-]+$/,"").trim(),tel:m[2]}:null});return P.every(Boolean)?P:null};
@@ -1480,12 +1499,14 @@ rbRestore("cevsen",n=>B&&places(n).length,n=>{telEditOnce=n;pick(n)});
 /* Okuma linki: kişinin bugünkü bölümünü açar, her gün kendiliğinden bir sonraki bölüme geçer (?hr=bölüm.gün.yön) */
 function okuLinkleriC(x){if(!window.HPOku||!B||N()!=14)return null;const ps=places(x);if(!ps.length)return null;const sh=shift(TODAY);
  return ps.map(p=>({ek:ps.length>1?p.grup:"",u:HPOku.url("hr="+(mod(p.j+sh,14)+1)+"."+TODAY+"."+(B.yon||1)+"&g=1")}))}
-function linkEkleC(m,n){try{return window.HPOku?HPOku.ekle(m,HPOku.blok(bn(n),hsNames(),okuLinkleriC)):m}catch(e){return m}}
+/* Okuma linki mesaja kendiliğinden eklenmez; mesaj kutusundaki 📖＋ düğmesiyle (toplu mesajda 📖 işaretiyle) eklenir */
+function okuBlokC(n){try{return window.HPOku&&B?HPOku.blok(bn(n),hsNames(),okuLinkleriC):""}catch(e){return""}}
+function linkEkleC(m,n){const b=okuBlokC(n);return b?String(m||"").replace(/\s+$/,"")+"\n\n"+b:m}
 /* Okuma yerleri bu cihazda saklanır: Kur'an ve Üç Aylar panolarından giden linkler Cevşen bölümünü de açar */
 {const _r=render;render=function(){const v=_r.apply(this,arguments);try{if(B&&window.HPOku)HPOku.kaydet(hsNames(),okuLinkleriC)}catch(e){}return v}}
 function cevMsg(L,j){const k=L.satirlar.length,o=B;B=L;let a,b;try{a=L.satirlar[mod(j+shift(TODAY),k)].bolum;b=L.satirlar[mod(j+shift(TODAY+1),k)].bolum}finally{B=o}
  return`Cevşen hatmine bugün ${a} bölümünden başlayacaksınız. Yarın ${b} bölümüne geçeceksiniz. Allah kabul etsin. Dualarınızı beklerim.`}
-const giveWaBoxC=(n,msg)=>HW.giveWa({pano:"cevsen",name:n,text:msg,phone:k=>TEL[telKey(k)]||"",save:(k,v)=>telSave(k,v)});
+const giveWaBoxC=(n,msg)=>HW.giveWa({pano:"cevsen",name:n,text:msg,link:()=>okuBlokC(n),phone:k=>TEL[telKey(k)]||"",save:(k,v)=>telSave(k,v)});
 function givePanelC(n,msg,focus){pickName=null;const box=$("pick"),head=document.createElement("div");head.className="row between";
  const t=document.createElement("b");t.textContent=n+" · WhatsApp";const x=document.createElement("button");x.textContent="Kapat";x.className="hwdup";x.onclick=()=>{box.hidden=true;box.classList.remove("sheet")};head.append(t,x);
  const g=giveWaBoxC(n,msg),kb=document.createElement("button");kb.textContent="👤 Kişi kartı";kb.onclick=()=>pick(n);
@@ -1515,7 +1536,9 @@ function tkBox(n){
  return w}
 const TKB="cevsen-bulk-takvim";
 const bulkTkOn=()=>{try{return localStorage.getItem(TKB)==="1"}catch(e){return false}};
-function mText(p){let s=fillTpl(p.n,p.bolum,cur);if(!/\{takvim\}/.test(sablon)&&bulkTkOn()){const l=tkLinks(p.n,cur);if(l)s+="\n\nHatim bölüm bilgilerinizi bu linkten telefonunuzun takvimine kaydedebilirsiniz.\n"+l}return cur===TODAY?linkEkleC(s,p.n):s}
+function mText(p){let s=fillTpl(p.n,p.bolum,cur);if(!/\{takvim\}/.test(sablon)&&bulkTkOn()){const l=tkLinks(p.n,cur);if(l)s+="\n\nHatim bölüm bilgilerinizi bu linkten telefonunuzun takvimine kaydedebilirsiniz.\n"+l}return cur===TODAY&&bulkOkuOn()?linkEkleC(s,p.n):s}
+const OKB="cevsen-bulk-oku";
+const bulkOkuOn=()=>{try{return localStorage.getItem(OKB)==="1"}catch(e){return false}};
 
 
 /* "Listede göster"den sonra kişi kartına geri dönüş düğmesi */
@@ -2129,7 +2152,7 @@ function msgView(){
  if(Object.keys(sent).length)rows.push(twoTap("Bu günün işaretlerini sıfırla",async()=>{const k=sentKey;sent={};if(db){mWatched[k]={};try{await db.doc("mesajlar/"+k).set({gonderilen:{}})}catch(e){}}else{try{localStorage.removeItem("okuma-mesaj-"+k)}catch(e){}}msgView()}));
  L.replaceChildren(...rows)}
 $("mToggle").onclick=()=>{const o=$("mPanel").hidden;$("mPanel").hidden=!o;$("mToggle").setAttribute("aria-expanded",o);$("mArrow").textContent=o?"▴":"▾";msgView()};
-$("mTk").checked=bulkTkOn();$("mTk").onchange=()=>{try{localStorage.setItem(TKB,$("mTk").checked?"1":"0")}catch(e){}msgView()};
+$("mOku").checked=bulkOkuOn();$("mOku").onchange=()=>{try{localStorage.setItem(OKB,$("mOku").checked?"1":"0")}catch(e){}msgView()};$("mTk").checked=bulkTkOn();$("mTk").onchange=()=>{try{localStorage.setItem(TKB,$("mTk").checked?"1":"0")}catch(e){}msgView()};
 $("mGrp").onchange=()=>{const v=$("mGrp").value;mGrp=v.startsWith("k:")?v.slice(2):+v;mSkip=new Set();msgView()};
 async function tplSave(t){t=String(t||"").trim().slice(0,1000);if(!t)return false;
  if(db){try{await db.doc("ayarlar/mesaj").set({sablon:t},{merge:true})}catch(e){return false}}else{try{localStorage.setItem("okuma-sablon",t)}catch(e){}}
