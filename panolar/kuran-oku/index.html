@@ -487,13 +487,15 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     }
     /* Parmak bırakılınca üstte yarım kalan satır varsa, ya tamamı görünecek ya da tamamen çıkacak kadar
        (hangisi daha yakınsa) kaydırılır; alttaki yarım satır örtüyle gizlenir. */
+    /* Ekranın en üstündeki şerit: başlık varsa başlığın altı, tam ekranda ekranın en üstü (saat/pil çubuğu dahil) */
+    function bantBas() { var h = document.querySelector("header"); return document.documentElement.classList.contains("tam") || !h ? 0 : h.getBoundingClientRect().bottom; }
     function oturt() {
-      var ust = ustBosluk(), y = scrollY + ust, L = satirlar(), yarim = null, sonraki = Infinity, i;
-      for (i = 0; i < L.length; i++) {
-        if (L[i].t < y - 1 && L[i].b > y + 1 && (!yarim || L[i].t < yarim.t)) yarim = L[i];
-        if (L[i].t >= y - 1 && L[i].t < sonraki) sonraki = L[i].t;
-      }
+      var ust = ustBosluk(), y = scrollY + ust, b0 = scrollY + bantBas(), L = satirlar(), yarim = null, i;
+      /* üst şeritte (saat çubuğu altı dahil) bir parçası görünen satırların en alttakisi */
+      for (i = 0; i < L.length; i++) if (L[i].t < y - 1 && L[i].b > b0 + 1 && (!yarim || L[i].t > yarim.t)) yarim = L[i];
       if (!yarim) return;
+      var sonraki = Infinity;
+      for (i = 0; i < L.length; i++) if (L[i].t > yarim.b - 1 && L[i].t < sonraki) sonraki = L[i].t;
       var yukari = yarim.t - y, asagi = sonraki < Infinity ? sonraki - y : Infinity;
       var fark = Math.abs(yukari) <= Math.abs(asagi) ? yukari : asagi;
       kay(Math.max(0, Math.min(enCok(), Math.round(scrollY + fark))));
@@ -540,19 +542,19 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       m.style.top = ust + "px"; m.style.height = (alt - ust) + "px"; m.style.display = "block";
     }
     function ortuleriYerlestir() {
-      var ust = ustBosluk() - 8, H = innerHeight, P = 2;
+      var tam = !bantBas(), bas = bantBas(), ust = tam ? ustBosluk() : bas + 0, H = innerHeight, P = 2;
       var ilkTam = Infinity, sonTam = -Infinity, ustYarim = null, altYarim = null, altYarimT = Infinity, ustYarimB = -Infinity;
       [].forEach.call(document.querySelectorAll("#icerik " + BIRIM.split(", ").join(", #icerik ")), function (e) {
-        var b = e.getBoundingClientRect(); if (b.bottom < ust - 2 || b.top > H + 2) return;
+        var b = e.getBoundingClientRect(); if (b.bottom < bas - 2 || b.top > H + 2) return;
         var R = e.classList.contains("ay") ? e.getClientRects() : [b];
         for (var i = 0; i < R.length; i++) {
           var t = R[i].top, bo = R[i].bottom; if (R[i].height <= 2) continue;
           if (t >= ust - 1 && bo <= H + 1) { if (t < ilkTam) ilkTam = t; if (bo > sonTam) sonTam = bo; }
-          else if (t < ust && bo > ust) { if (bo > ustYarimB) { ustYarimB = bo; ustYarim = e; } }
+          else if (t < ust && bo > bas) { if (bo > ustYarimB) { ustYarimB = bo; ustYarim = e; } }
           else if (t < H && bo > H) { if (t < altYarimT) { altYarimT = t; altYarim = e; } }
         }
       });
-      ortuKoy(mUst, ust, ustYarim ? Math.min(ilkTam === Infinity ? ustYarimB : ilkTam - P, ustYarimB + P) : 0, ustYarim);
+      ortuKoy(mUst, bas, ustYarim ? Math.min(ilkTam === Infinity ? ustYarimB : ilkTam - P, ustYarimB + P) : 0, ustYarim);
       ortuKoy(mAlt, altYarim ? Math.max(sonTam === -Infinity ? altYarimT : sonTam + P, altYarimT - P) : 0, H, altYarim);
     }
     var ortuIs = 0;
