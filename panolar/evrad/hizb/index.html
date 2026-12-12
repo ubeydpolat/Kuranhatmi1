@@ -60,9 +60,7 @@
 <body>
 <header><div class="ic">
   <button type="button" class="yuv" id="geri" aria-label="Geri">‹</button>
-  <button type="button" class="yuv" id="kucult" aria-label="Yazıyı küçült">A-</button>
   <div class="baslik"><b id="baslik">Hizbü'l-Hakaik</b><small id="alt">Büyük Cevşen · 14 bölüm</small></div>
-  <button type="button" class="yuv" id="buyut" aria-label="Yazıyı büyüt">A+</button>
   <button type="button" class="yuv" id="liste" aria-label="Bölümler">☰</button>
   <button type="button" class="yuv" id="tema" aria-label="Tema"></button>
 </div></header>
@@ -111,14 +109,13 @@
   }
   function harekesiz(s) { var h = (s.match(/[ً-ْٰ]/g) || []).length, l = (s.match(/[ء-يپچگ]/g) || []).length; return l > 8 && h / l < 0.15; }
 
-  fetch("metin.json?v=1").then(function (r) { return r.json(); }).then(basla).catch(function () {
+  fetch("metin.json?v=3").then(function (r) { return r.json(); }).then(basla).catch(function () {
     $("icerik").innerHTML = '<p class="yuk">⚠ Metin yüklenemedi. İnternet bağlantınızı kontrol edin.</p>';
   });
 
   function basla(V) {
     var B = V.b;
     if (!(bi >= 1 && bi <= B.length)) bi = 0;
-    $("kucult").hidden = $("buyut").hidden = !bi;
 
     if (!bi) {
       var son = parseInt(LS.get("hz_son"), 10) || 0, h = "";
@@ -180,8 +177,6 @@
       if (t) return; t = setTimeout(function () { t = 0; var y = ustYer(); if (y) LS.set(YK, JSON.stringify(y)); }, 400);
     }, { passive: true });
     addEventListener("resize", function () { if (sonY) yereGit(sonY); });
-    $("kucult").onclick = function () { var y = ustYer(); boy = Math.max(20, boy - 2); boyUygula(); if (y) yereGit(y); };
-    $("buyut").onclick = function () { var y = ustYer(); boy = Math.min(48, boy + 2); boyUygula(); if (y) yereGit(y); };
   }
 })();
 </script>
