@@ -23,7 +23,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   /* Mushaf yazısı: KFGQPC Uthmanic HAFS (Osman Taha hattı); eksik nadir işaretler Scheherazade'den gelir */
   @font-face { font-family:"MushafYazi"; src:url("osman-taha.woff2") format("woff2"); font-display:swap; }
   @font-face { font-family:"KuranYazi"; src:url("scheherazade.woff2") format("woff2"); font-display:swap; }
-  :root { --bg:#faf6ee; --ink:#1d2a24; --soft:#6b756f; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --vurgu:#b8500e; --altin:#c9a24a; --sayfa:#fffcf4; --cerceve:#d9c79c; --ayet:#a8812f; --yazirenk:#1a1410; --lafz:#9e1b1b; --ustyazi:#fff; }
+  :root { --bg:#FCE8CF; --ink:#1d2a24; --soft:#6b756f; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --vurgu:#b8500e; --altin:#c9a24a; --sayfa:#FCE8CF; --cerceve:#E9CFA8; --ayet:#a8812f; --yazirenk:#1a1410; --lafz:#9e1b1b; --ustyazi:#fff; }
   :root[data-theme=dark] { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --ayet:#d2bc78; --altin:#c9b06a; --vurgu:#e6c77e; --yazirenk:#e4eee0; --lafz:#f0b09a; --ust:#1f4a3d; --ustyazi:#e4eee0; color-scheme:dark; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --ayet:#d2bc78; --altin:#c9b06a; --vurgu:#e6c77e; --yazirenk:#e4eee0; --lafz:#f0b09a; --ust:#1f4a3d; --ustyazi:#e4eee0; color-scheme:dark; } }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -45,7 +45,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .metin { color:var(--yazirenk); font-family:"MushafYazi","KuranYazi","Scheherazade New",serif; direction:rtl; text-align:justify; text-align-last:center; font-size:var(--yazi,30px); line-height:2.3; font-weight:400; word-spacing:.04em; }
   .lafz { color:var(--lafz); }
   /* Satır şeritleri: yalnız yazının bulunduğu satırların arkası açık yeşil (sayfa zemini krem kalır) */
-  :root { --serit:rgba(31,138,76,.13); }
+  :root { --serit:#F8DEBE; }
   :root[data-theme=dark] { --serit:rgba(150,210,170,.10); }
   @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --serit:rgba(150,210,170,.10); } }
   .serit { background:var(--serit); padding:.1em 0; border-radius:4px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
