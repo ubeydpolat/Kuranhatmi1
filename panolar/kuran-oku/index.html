@@ -156,7 +156,11 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   /* Kaydırma çubuğu solda: tarayıcınınki gizlenir, sol kenarda sürüklenebilir bir çubuk çizilir */
   html { scrollbar-width:none; } html::-webkit-scrollbar { display:none; width:0; }
   #kaydir { position:fixed; left:0; top:0; width:26px; height:64px; z-index:16; opacity:0; transition:opacity .35s; touch-action:none; pointer-events:none; }
-  #kaydir.gor { opacity:1; pointer-events:auto; }
+  #kaydir.gor { opacity:1; }
+  /* yalnız düğme tutulup sürüklenir; çubuğun kendisi dokunmaya tepki vermez */
+  #kaydir .dugme { position:absolute; left:1px; top:50%; width:30px; height:30px; margin-top:-15px; border-radius:50%; background:rgba(15,61,46,.82); color:#fff; font:700 16px/30px system-ui,sans-serif; text-align:center; box-shadow:0 1px 4px rgba(0,0,0,.3); pointer-events:none; user-select:none; -webkit-user-select:none; }
+  #kaydir.gor .dugme { pointer-events:auto; }
+  #kaydir.tut .dugme { transform:scale(1.15); }
   #kaydir::before { content:""; position:absolute; left:3px; top:0; bottom:0; width:6px; border-radius:4px; background:rgba(60,45,25,.45); transition:width .15s; }
   #kaydir.tut::before { width:10px; background:rgba(60,45,25,.65); }
   :root[data-theme=dark] #kaydir::before { background:rgba(230,240,225,.45); }
@@ -1099,11 +1103,11 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     hz.addEventListener("touchend", birak); hz.addEventListener("touchcancel", birak);
   })();
 </script>
-<div id="kaydir" aria-hidden="true"></div>
+<div id="kaydir" aria-hidden="true"><div class="dugme">⇕</div></div>
 <script>
 /* Sol kenardaki kaydırma çubuğu: kaydırırken görünür, sürükleyerek sayfada hızlı gidilir */
 (function () {
-  var k = document.getElementById("kaydir"), gizle = 0, tut = false;
+  var k = document.getElementById("kaydir"), d = k.querySelector(".dugme"), gizle = 0, tut = false;
   function ust() { var h = document.querySelector("header"); if (!h) return 0; var r = h.getBoundingClientRect(); return r.height && r.bottom > 0 ? r.bottom : 0; }
   function alan() { var u = ust(); return { u: u, b: innerHeight - u - k.offsetHeight - 4 }; }
   function maks() { return Math.max(1, document.documentElement.scrollHeight - innerHeight); }
@@ -1116,13 +1120,13 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   addEventListener("scroll", goster, { passive: true });
   addEventListener("resize", ciz);
   var y0 = 0, t0 = 0;
-  k.addEventListener("pointerdown", function (e) { tut = true; y0 = e.clientY; t0 = parseFloat(k.style.top) || 0; k.classList.add("tut"); clearTimeout(gizle); try { k.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
-  k.addEventListener("pointermove", function (e) {
+  d.addEventListener("pointerdown", function (e) { tut = true; y0 = e.clientY; t0 = parseFloat(k.style.top) || 0; k.classList.add("tut"); clearTimeout(gizle); try { d.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
+  d.addEventListener("pointermove", function (e) {
     if (!tut) return; var a = alan(); var t = Math.max(a.u, Math.min(a.u + a.b, t0 + e.clientY - y0));
     scrollTo(0, (t - a.u) / Math.max(1, a.b) * maks());
   });
   function birak() { if (!tut) return; tut = false; k.classList.remove("tut"); goster(); }
-  k.addEventListener("pointerup", birak); k.addEventListener("pointercancel", birak);
+  d.addEventListener("pointerup", birak); d.addEventListener("pointercancel", birak);
 })();
 </script>
 </body>
