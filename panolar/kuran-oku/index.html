@@ -133,6 +133,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .osm { font-family:"KuranYazi","MushafYazi",serif; font-size:calc(var(--yazi,30px) * .68); line-height:2.4; color:var(--soft); }
   .dz { font-family:"KuranYazi",serif; }
   /* Cevşen babı içindeki kısım numaraları (yuvarlak içinde Arapça rakam) ve diğer bölümlerde kısımlar arası süs (surelerdeki ayet süsü gibi) */
+  .fars { font-family:"KuranYazi",serif; font-size:.92em; }
   .cno { font-family:"MushafYazi",serif; color:var(--ayet); white-space:nowrap; font-size:1em; }
   .cicek { font-family:"MushafYazi",serif; color:var(--ayet); white-space:nowrap; font-size:.85em; margin:0 .08em; }
   .alt-yazi { color:var(--soft); font-size:.9rem; margin:14px 0 6px; text-align:center; }
@@ -728,6 +729,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
      diğer bölümlerde Arapça dua metnindeki ، ayraçları surelerdeki gibi süslü işaretle (۝) gösterilir. */
   var HZ_AR = "٠١٢٣٤٥٦٧٨٩";
   function hzSayi(n) { return String(n).replace(/\d/g, function (d) { return HZ_AR[d]; }); }
+  /* Osman Taha yazı tipinde پ چ ژ گ harfleri yok (siyah noktalı daire çıkıyordu): bu harfleri içeren kelime bütünüyle Scheherazade ile yazılır */
+  function hzFars(t) { return t.replace(/\S*[پچژگ]\S*/g, '<span class="fars">$&</span>'); }
   function hzHazirla(b) {
     var cev = HZ === 2 || HZ === 3, say = 0, son = -1;
     var x = b.x.map(function (e) { return e.slice(); });
@@ -771,7 +774,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         var bes = /^بِسْمِ اللّٰهِ الرَّحْمٰ?نِ الرَّحِيمِ$/.test(s), cls = bes ? "besmele" : "metin" + (hzHarekesiz(s) ? " osm" : "");
         parca += '<div class="' + cls + '"><span class="serit">' + hzParca(s).map(function (u) {
           v++; HZS[v] = g.p;
-          return '<span class="ay" data-v="' + v + '">' + hzNo(vakf(lafz(yeh(esc(u))))) + "</span>";
+          return '<span class="ay" data-v="' + v + '">' + hzNo(vakf(lafz(hzFars(yeh(esc(u)))))) + "</span>";
         }).join(" ") + "</span></div>";
       });
       html += '<section class="sayfa" id="s' + g.p + '" data-p="' + g.p + '"><div class="sbas"><span>' + esc(b.ad) + "</span><span>" + HZ + ". bölüm</span></div>" + parca +
