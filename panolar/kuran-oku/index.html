@@ -18,6 +18,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 /* gündüz/gece seçimi panolarla ortak (hp_tema) */
 (function () { try { var t = localStorage.getItem("hp_tema"); if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();
 </script>
+<link rel="preload" href="scheherazade.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="osman-taha.woff2" as="font" type="font/woff2" crossorigin>
 <style>
   /* Mushaf yazısı: KFGQPC Uthmanic HAFS (Osman Taha hattı); eksik nadir işaretler Scheherazade'den gelir */
@@ -42,7 +43,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .devam .kapat { background:transparent; color:var(--soft); padding:8px; min-height:0; }
   .sayfa { background:var(--sayfa); border:2px solid var(--cerceve); border-radius:10px; padding:14px 14px 8px; margin:0 0 16px; box-shadow:0 4px 14px rgba(120,90,30,.08); scroll-margin-top:76px; }
   .sbas { display:flex; justify-content:space-between; color:var(--soft); font-size:.85rem; border-bottom:1px solid var(--line); padding-bottom:6px; margin-bottom:8px; gap:8px; }
-  .metin { color:var(--yazirenk); font-family:"MushafYazi","KuranYazi","Scheherazade New",serif; direction:rtl; text-align:justify; text-align-last:center; font-size:var(--yazi,30px); line-height:2.3; font-weight:400; word-spacing:.04em; }
+  .metin { color:var(--yazirenk); font-family:"KuranYazi","Scheherazade New",serif; direction:rtl; text-align:justify; text-align-last:center; font-size:var(--yazi,30px); line-height:2.3; font-weight:400; word-spacing:.04em; }
   .lafz { color:var(--lafz); }
   /* Satır şeritleri: yalnız yazının bulunduğu satırların arkası açık yeşil (sayfa zemini krem kalır) */
   :root { --serit:#F8DEBE; }
@@ -51,12 +52,12 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .serit { background:var(--serit); padding:.1em 0; border-radius:4px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
   /* Vakf işareti ayrı kutu (inline-block): kelimeye harf gibi bağlanmaz, önceki harf kelime sonu şekliyle yazılır */
   .vakf { display:inline-block; font-size:.5em; line-height:1; vertical-align:1.05em; margin:0 .02em 0 -.05em; }
-  .no { color:var(--ayet); white-space:nowrap; font-size:1em; }
+  .no { font-family:"MushafYazi",serif; color:var(--ayet); white-space:nowrap; font-size:1em; }
   .secde { color:var(--vurgu); }
   .sure { margin:10px 0 6px; text-align:center; border:2px solid var(--altin); border-radius:12px; padding:6px 10px; background:linear-gradient(180deg, rgba(201,162,74,.16), rgba(201,162,74,.05)); }
-  .sure .ar { font-family:"MushafYazi","KuranYazi",serif; font-size:calc(var(--yazi,30px) * .95); direction:rtl; line-height:2; font-weight:400; }
+  .sure .ar { font-family:"KuranYazi",serif; font-size:calc(var(--yazi,30px) * .95); direction:rtl; line-height:2; font-weight:400; }
   .sure .tr { font-size:.85rem; color:var(--soft); }
-  .besmele { color:var(--yazirenk); font-family:"MushafYazi","KuranYazi",serif; text-align:center; font-size:var(--yazi,30px); direction:rtl; line-height:1.9; font-weight:400; }
+  .besmele { color:var(--yazirenk); font-family:"KuranYazi",serif; text-align:center; font-size:var(--yazi,30px); direction:rtl; line-height:1.9; font-weight:400; }
   .salt { text-align:center; color:var(--soft); font-size:.9rem; padding-top:6px; border-top:1px solid var(--line); margin-top:6px; }
   .son { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; text-align:center; }
   .son h3 { margin:4px 0 8px; }
@@ -133,7 +134,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .osm { font-family:"KuranYazi","MushafYazi",serif; font-size:calc(var(--yazi,30px) * .68); line-height:2.4; color:var(--soft); }
   .dz { font-family:"KuranYazi",serif; }
   /* Cevşen babı içindeki kısım numaraları (yuvarlak içinde Arapça rakam) ve diğer bölümlerde kısımlar arası süs (surelerdeki ayet süsü gibi) */
-  .fars { font-family:"KuranYazi",serif; font-size:.92em; }
+  .fars { font-family:"KuranYazi",serif; }
   .cno { font-family:"MushafYazi",serif; color:var(--ayet); white-space:nowrap; font-size:1em; }
   .cicek { font-family:"MushafYazi",serif; color:var(--ayet); white-space:nowrap; font-size:.85em; margin:0 .08em; }
   .alt-yazi { color:var(--soft); font-size:.9rem; margin:14px 0 6px; text-align:center; }
@@ -227,10 +228,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   }
   /* "Allah" lafzı (bi'llâhi, li'llâhi, va'llâhu, allâhumme...) kırmızı; sonundaki vakf işareti siyah kalır */
   /* Osman Taha yazı tipi Farsça ye'yi (ی) birleştirmez: kelime içinde noktalı ي, sonda noktasız ى */
-  /* Osman Taha yazı tipi harfin üstündeki küçük elifi (ٰ) sondaki ى'dan önce çoğu harfte çizmiyor (تُرْجٰى'da cimin harekesi kayboluyordu):
-     böyle yerler “üstün + ىٰ” olarak yazılır (ل ve ك'de doğru çizildiği için onlar olduğu gibi kalır) */
-  function yeh(t) { return t.replace(/\u06CC(?=[\u064B-\u065F\u0670\u06D6-\u06ED\u08D0-\u08FF]*[\u0620-\u064A\u066E-\u06D3\u06FA-\u06FC])/g, "\u064A").replace(/\u06CC/g, "\u0649")
-    .replace(/([\u0628-\u063A\u0641\u0642\u0645-\u064A])(\u0651?)\u0670\u0649/g, "$1$2\u064E\u0649\u0670"); }
+  /* Metin Scheherazade (Türk usulü hareke doğru yerinde); Osman Taha yalnız ayet/kısım numarası süsleri için */
+  function yeh(t) { return t.replace(/\u06CC(?=[\u064B-\u065F\u0670\u06D6-\u06ED\u08D0-\u08FF]*[\u0620-\u064A\u066E-\u06D3\u06FA-\u06FC])/g, "\u064A").replace(/\u06CC/g, "\u0649"); }
   /* Yazı tipinde düzgün çıkmayan Türk mushafı vakf işaretleri küçük harf olarak, kelimeden AYRI kutuda yazılır
      (aynı kelimede kalınca harf gibi bağlanıp önceki harfi orta şekline sokuyordu: لَاَقْتُلَنَّكَ’deki kef gibi).
      ؕ ط · ؗ ز · ࣕ ص · ࣖ ع · ࣗ ق · ࣞ قف ; nadir ۣ ۫ benzerine çevrilir */
@@ -711,9 +710,10 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
      Metin: ../evrad/hizb/metin.json. Paragraflar virgül (،) yerlerinden ve uzunsa birkaç kelimede bir küçük
      parçalara (“yer”) bölünür: işaret, mavi ayraç, kaldığı yer, fırlatma Kur'an'daki ayet gibi bu parçalarla çalışır. */
   function hzNo(t) {
-    return t.replace(/\uE000([٠-٩]+)\uE001|\uE002|﴿([٠-٩]+)﴾|([٠-٩]+|،)/g, function (m, k, a, b) {
+    return t.replace(/\uE000([٠-٩]+)\uE001|\uE002|\uE003|﴿([٠-٩]+)﴾|([٠-٩]+|،)/g, function (m, k, a, b) {
       if (k) return '<span class="cno">' + k + "</span>";
       if (m === "\uE002") return '<span class="cicek">۝</span>';
+      if (m === "\uE003") return "&nbsp;";   /* numara/süs önceki kelimeyle aynı satırda kalsın */
       return a ? '<span class="no">' + a + "</span>" : '<span class="dz">' + b + "</span>";
     });
   }
@@ -744,14 +744,14 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       var s = e[2];
       if (hzHarekesiz(s) || hzBes(s)) return;
       if (cev && /^سُبْحَانَكَ/.test(s)) {
-        if (say && son >= 0 && !/[]\s*$/.test(x[son][2])) x[son][2] = x[son][2].replace(/\s*$/, " " + hzSayi(++say) + "");
+        if (say && son >= 0 && !/[]\s*$/.test(x[son][2])) x[son][2] = x[son][2].replace(/\s*$/, "\uE003\uE000" + hzSayi(++say) + "");
         say = 0; son = -1; return;
       }
       if (cev && (say || /^يَ?ٓ?ا /.test(s) || /^[^،]{0,40}اَسْئَلُكَ/.test(s))) {
-        e[2] = s.replace(/\s*،/g, function () { return " " + hzSayi(++say) + ""; });
+        e[2] = s.replace(/\s*،/g, function () { return "\uE003\uE000" + hzSayi(++say) + ""; });
         son = i; return;
       }
-      e[2] = s.replace(/\s*،/g, " ");
+      e[2] = s.replace(/\s*،/g, "\uE003\uE002");
     });
     return x;
   }
