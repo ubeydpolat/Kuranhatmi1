@@ -5,7 +5,7 @@ var u=location.href.split("#")[0],k="hp_tazele_"+location.pathname,t=+sessionSto
 fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(eski){return fetch(u,{cache:"reload"}).then(function(r){return r.ok?r.text():null}).then(function(yeni){
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
 
-<script src="../claude-free.js?v=20261210k" data-pano="ucaylar"></script>
+<script src="../claude-free.js?v=20261212o" data-pano="ucaylar"></script>
 <script src="../ayet-bas.js?v=20261211a"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
@@ -1352,7 +1352,7 @@ async function apply(adds,dels,meta={}){
  let gv=done.ekle.filter(r=>r.kisi);if(havuz&&gv.some(r=>!isHavuz(r.kisi)))gv=gv.filter(r=>!isHavuz(r.kisi));
  if(gv.length){const n=gv[0].kisi,mine=gv.filter(r=>r.kisi==n),more=gv.length-mine.length;
   const txt=`${n}: ${mine.map(label).join(", ")} verildi${more?` (+${more} kayıt)`:""}`;
-  const wm=giveMsgU(mine);
+  const wm=giveMsgU(mine,n);
   if(window.setToastAction)window.setToastAction("✓ "+txt+" · WhatsApp ›",()=>givePanelU(n,wm));
   if(!$("chat").hidden&&!meta.waYok)setTimeout(()=>{const b=btn(null,()=>openCard(n),"cardlink");b.append(el("b","👤 "+n),el("small","Kartı aç: telefon ekle, ara"));$("log").append(b,giveWaBoxU(n,wm).box);$("log").scrollTop=1e9},0)}
  return{eklenen:done.ekle.length,silinen:done.sil.length,bekliyor}}
@@ -1944,7 +1944,12 @@ const yerFmt=a=>!a.length?"—":a.length==1?a[0]:"\n• "+a.join("\n• ")+"\n";
 const yerAlt=a=>!a.length?"—":"• "+a.join("\n• ");
 /* Mesajlarda cüz ve sayfa yerlerinin yanına o yerin başladığı ayetten birkaç kelime yazılır */
 const msgLabel=r=>{const A=window.AyetBas;let s="";if(A){if(r.tur=="cuz")s=A.cuz(r.cuz);else if(r.tur=="sayfa"&&J[r.cuz-1])s=A.sayfa(J[r.cuz-1].p1+r.bas-1)}return label(r)+(s?`\n${r.tur=="cuz"?"Cüz":"Sayfa"} başı: ${s}`:"")};
-const waMsg=n=>{const ls=recsOf(n).map(r=>msgLabel(r));return HW.fill(MSGT||MSG0,{isim:n,yerler:yerFmt(ls),yerler_alt:yerAlt(ls),tarih:HW.today()})};
+/* Okuma linki: kişiye verilmiş bütün yerler Kur'an sırasıyla açılır; her gün baştan okunur (?g=1).
+   Parantezli kayıtlarda mesaj aracıya gider, hesabındaki her okuyucunun linki ayrı yazılır. */
+const okuLink=n=>{const u=readUrl(n);return u&&window.HPOku?HPOku.url(u.url.split("?")[1])+"&g=1":null};
+const okuBlok=n=>window.HPOku?HPOku.blok(n,people(),okuLink):"";
+const linkEkle=(m,n)=>window.HPOku?HPOku.ekle(m,okuBlok(n)):m;
+const waMsg=n=>{const ls=recsOf(n).map(r=>msgLabel(r));return linkEkle(HW.fill(MSGT||MSG0,{isim:n,yerler:yerFmt(ls),yerler_alt:yerAlt(ls),tarih:HW.today()}),n)};
 const msgTpl={get:()=>MSGT||MSG0,def:MSG0,help:"{isim} kişinin adı, {yerler} ona verilen yerler (yan yana), {yerler_alt} ona verilen yerler (her biri ayrı satırda, başında •), {tarih} bugünün tarihi yerine geçer.",
  set:async v=>{const t=v===MSG0?"":v;if(mdoc){try{await mdoc.set({sablon:t,s2:1},{merge:true})}catch(e){return false}}else{try{localStorage.setItem("ucaylar-mesaj",t)}catch(e){}}MSGT=t;return true},
  drafts:{get:()=>MSGD,set:async L=>{L=L.map(d=>({ad:String(d.ad).slice(0,40),metin:String(d.metin).slice(0,3000)}));if(mdoc){try{await mdoc.set({taslaklar:L},{merge:true})}catch(e){return false}}else{try{localStorage.setItem("ucaylar-taslaklar",JSON.stringify(L))}catch(e){}}MSGD=L;return true}}};
@@ -1961,7 +1966,7 @@ rbRestore("ucaylar",n=>people().includes(n),n=>{telEditOnce=n;openCard(n)});
 /* Parantezli isimlerin hesabı: tekrar eden isim asıl, telefonu onunkidir; belirsizse kişi kartında sorulur */
 { const _tb = telBlock; telBlock = function (n) { const b = _tb(n), H = window.HPHesap; let k = null; try { k = H && H.kutu(n, people(), () => { try { TEL = telFill(TEL); } catch (e) {} render(); openCard(n); }); } catch (e) {} if (!k) return b; const w = document.createElement("div"); w.append(k, b); return w; }; }
 /* Yer verilince WhatsApp mesajı: yalnızca verilen yer (hatim grubu ve eski bilgiler yazılmaz) */
-function giveMsgU(rs){const A=window.AyetBas,son="Allah kabul etsin. Dualarınızı beklerim.";const yer=r=>{let a="";if(A){if(r.tur=="cuz")a=A.cuz(r.cuz);else if(r.tur=="sayfa"&&J[r.cuz-1])a=A.sayfa(J[r.cuz-1].p1+r.bas-1)}return label(r)+(a?`\n${r.tur=="cuz"?"Cüz":"Sayfa"} başı .. ${a}.`:"")};const L=rs.map(yer);return L.length>1?`Üç Aylar hatminde size verilen yerler:\n${L.join("\n\n")}\n${son}`:`Üç Aylar hatminde size verilen yer:\n${L[0]||"—"}\n${son}`}
+function giveMsgU(rs,n){const A=window.AyetBas,son="Allah kabul etsin. Dualarınızı beklerim.";const yer=r=>{let a="";if(A){if(r.tur=="cuz")a=A.cuz(r.cuz);else if(r.tur=="sayfa"&&J[r.cuz-1])a=A.sayfa(J[r.cuz-1].p1+r.bas-1)}return label(r)+(a?`\n${r.tur=="cuz"?"Cüz":"Sayfa"} başı .. ${a}.`:"")};const L=rs.map(yer);const m=L.length>1?`Üç Aylar hatminde size verilen yerler:\n${L.join("\n\n")}\n${son}`:`Üç Aylar hatminde size verilen yer:\n${L[0]||"—"}\n${son}`;return n?linkEkle(m,n):m}
 const giveWaBoxU=(n,msg)=>HW.giveWa({pano:"ucaylar",name:n,text:msg,phone:k=>TEL[k]||"",save:(k,v)=>telSave(k,v)});
 function givePanelU(n,msg,focus){cardName=null;const c=$("pcard"),head=el("div",null,"row between");head.append(el("h2",n+" · WhatsApp"),btn("Kapat",closeCard,"hwdup"));
  const g=giveWaBoxU(n,msg);c.replaceChildren(head,g.box,btn("👤 Kişi kartı",()=>openCard(n)));g.open(!!focus);c.hidden=false}
@@ -2249,7 +2254,7 @@ function giveList(n,cz){
   ok.disabled=no.disabled=true;bs.forEach(b=>b.disabled=true);inp.disabled=true;busy=true;render();
   try{const n0=await apply([{tur:"cuz",cuz:j.n,kisi:name}],[],{kaynak:"komut",baslik:`Verildi: ${j.n}. cüz — ${name}`,waYok:true});if(!n0.bekliyor)warn("");
    ct.textContent=`✓ ${name} → ${j.n}. cüz verildi ve kaydedildi.`;
-   const wm=giveMsgU([{tur:"cuz",cuz:j.n}]);cr.replaceChildren(giveWaBoxU(name,wm).box,btn("↶ Geri al",()=>askRevert()))}
+   const wm=giveMsgU([{tur:"cuz",cuz:j.n}],name);cr.replaceChildren(giveWaBoxU(name,wm).box,btn("↶ Geri al",()=>askRevert()))}
   catch(e){ct.textContent="Kaydedilemedi. Bağlantınızı kontrol edip yeniden deneyin.";ok.disabled=no.disabled=false;bs.forEach(b=>b.disabled=false);inp.disabled=false}
   busy=false;render()};
  $("log").after(box);box.scrollIntoView?.({block:"nearest",behavior:"smooth"});if(!n)setTimeout(()=>inp.focus(),50)}

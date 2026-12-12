@@ -520,6 +520,48 @@
   };
   window.HPHesap = HESAP;
 
+  /* ---------------- Okuma linki: yer verilen kişiye kendi adına verilmiş bütün yerleri açan link ----------------
+   * Parantezli isimlerde ("Adnan Bozkaya (Fatma)") asıl okuyucu parantez içindeki kişidir, baştaki isim aracıdır:
+   * mesaj aracıya (hesap sahibine) gider ve onun hesabındaki her okuyucunun linki ayrı satırda yazılır.
+   * Link okuma sayfasını "okuyucu" düzeninde açar (?y=1): pano, isimler ve telefonlar görünmez. */
+  var OKU_TABAN = (function () {
+    try { return new URL("kuran-oku/", me && me.src ? me.src : location.href).href; }
+    catch (e) { return "https://ubeydpolat.github.io/kuranhatmi1/panolar/kuran-oku/"; }
+  })();
+  var HPOKU = {
+    taban: OKU_TABAN,
+    url: function (q) { return OKU_TABAN + "?" + String(q || "").replace(/^\?/, "").replace(/&geri=[^&]*/g, "") + "&y=1"; },
+    okuyucu: function (n) { var p = hsParca(n); return p.ic || p.tam; },
+    // Mesajın gideceği kişinin (hesap sahibinin) hesabındaki kayıtlar: önce kendi adı, sonra aracı olduğu kayıtlar
+    uyeler: function (n, names) {
+      names = (names || []).slice(); if (names.map(hsLow).indexOf(hsLow(n)) < 0) names.push(n);
+      var o = HESAP.sahip(n, names) || n, k = hsLow(o), out = [], gor = {};
+      var ekle = function (x) { var q = hsLow(x); if (!q || gor[q]) return; gor[q] = 1; out.push(x); };
+      names.forEach(function (x) { if (hsLow(x) === k) ekle(x); });
+      names.forEach(function (x) { var s = HESAP.sahip(x, names); if (s && hsLow(s) === k) ekle(x); });
+      ekle(n);
+      return out;
+    },
+    // urlOf(kayıt) → "url" | [{ek:"3. Hatim", u:"url"}, …] | null
+    blok: function (n, names, urlOf) {
+      var L = [];
+      HPOKU.uyeler(n, names).forEach(function (x) {
+        var u = null; try { u = urlOf(x); } catch (e) {}
+        if (!u) return; if (!Array.isArray(u)) u = [{ ek: "", u: u }];
+        u.filter(function (y) { return y && y.u; }).forEach(function (y) { L.push({ ad: HPOKU.okuyucu(x), ic: !!hsParca(x).ic, ek: y.ek || "", u: y.u }); });
+      });
+      if (!L.length) return "";
+      var kisiler = {}; L.forEach(function (e) { kisiler[hsLow(e.ad)] = 1; });
+      if (Object.keys(kisiler).length === 1) {
+        var bas = L[0].ic ? L[0].ad + " için okuma linki" + (L.length > 1 ? "leri" : "") + ":" : "Yerlerinizi okumak için:";
+        return bas + "\n" + L.map(function (e) { return (L.length > 1 && e.ek ? e.ek + ":\n" : "") + e.u; }).join("\n");
+      }
+      return "Okuma linkleri:\n" + L.map(function (e) { return e.ad + (e.ek ? " (" + e.ek + ")" : "") + ":\n" + e.u; }).join("\n");
+    },
+    ekle: function (msg, blok) { return blok ? String(msg || "").replace(/\s+$/, "") + "\n\n" + blok : msg; }
+  };
+  window.HPOku = HPOKU;
+
   /* ---------------- window.claude ---------------- */
   var cache = {};
   window.claude = Object.freeze({
