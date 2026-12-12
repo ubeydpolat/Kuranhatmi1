@@ -644,15 +644,15 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     try { if (ta && ta.select) { ta.focus(); ta.select(); return document.execCommand("copy"); }
       const t = document.createElement("textarea"); t.value = text; t.style.cssText = "position:fixed;left:-9999px"; document.body.append(t); t.select(); const ok = document.execCommand("copy"); t.remove(); return ok; } catch (e) { return false; }
   }
-  /* 📖＋ düğmesi: kişinin okuma linkini mesajın sonuna ekler; tekrar dokununca çıkarır */
+  /* 📖＋ düğmesi: kişinin okuma linkini tarif cümlesiyle mesaja ekler; tekrar dokununca çıkarır */
   function okuDugme(link, ta) {
     if (!link) return null; const blok = () => { try { return link() || ""; } catch (e) { return ""; } };
     if (!blok()) return null;
     const b = mk("button", "", "small hwic"); b.type = "button";
     b.ekli = () => { const k = blok(); return !!k && ta.value.includes(k); };
-    b.ekle = () => { const k = blok(); if (k && !ta.value.includes(k)) ta.value = ta.value.replace(/\s+$/, "") + "\n\n" + k; };
+    b.ekle = () => { const k = blok(); if (k && !ta.value.includes(k)) ta.value = window.HPOku ? HPOku.ekle(ta.value, k) : ta.value.replace(/\s+$/, "") + "\n\n" + k; };
     const yaz = () => { const v = b.ekli(); b.textContent = v ? "📖−" : "📖＋"; b.title = v ? "Okuma linkini mesajdan çıkar" : "Okuma linkini mesaja ekle"; b.setAttribute("aria-label", b.title); };
-    b.onclick = () => { const k = blok(); if (!k) return; if (b.ekli()) ta.value = ta.value.split("\n\n" + k).join("").split(k).join("").replace(/\s+$/, ""); else b.ekle(); ta.dispatchEvent(new Event("input")); yaz(); };
+    b.onclick = () => { const k = blok(); if (!k) return; if (b.ekli()) ta.value = window.HPOku ? HPOku.cikar(ta.value, k) : ta.value.split("\n\n" + k).join("").split(k).join("").replace(/\s+$/, ""); else b.ekle(); ta.dispatchEvent(new Event("input")); yaz(); };
     ta.addEventListener("input", yaz); yaz(); return b;
   }
   function msgBox(o) {
@@ -759,7 +759,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       tb.after(ed); };
     selRow.append(tb);
     const LKK = "hw-toplu-oku-" + location.pathname; let lkOn = false; try { lkOn = localStorage.getItem(LKK) === "1"; } catch (e) {}
-    const T = p => { let t = o.text(p); if (lkOn && o.link) { let b = ""; try { b = o.link(p) || ""; } catch (e) {} if (b) t = String(t).replace(/\s+$/, "") + "\n\n" + b; } return t; };
+    const T = p => { let t = o.text(p); if (lkOn && o.link) { let b = ""; try { b = o.link(p) || ""; } catch (e) {} if (b) t = window.HPOku ? HPOku.ekle(t, b) : String(t).replace(/\s+$/, "") + "\n\n" + b; } return t; };
     if (o.link) { const lb = mk("button", "", "small"); lb.type = "button"; const lbY = () => { lb.textContent = lkOn ? "📖 Okuma linki: ekli ✓" : "📖＋ Okuma linki ekle"; lb.setAttribute("aria-pressed", lkOn); lb.title = lkOn ? "Okuma linklerini mesajlardan çıkar" : "Herkesin okuma linkini mesajına ekle"; };
       lb.onclick = () => { lkOn = !lkOn; try { localStorage.setItem(LKK, lkOn ? "1" : "0"); } catch (e) {} lbY(); draw(); }; lbY(); selRow.append(lb); }
     const count = mk("b"), next = mk("div", null, "hwnext"), list = mk("div", null, "hwlist");

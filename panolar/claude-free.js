@@ -582,10 +582,21 @@
         L.push({ ad: ad, ic: !!hsParca(x).ic, u: E.length === 1 ? HPOKU.url(E[0].q) : HPOKU.toplu(ad, E) });
       });
       if (!L.length) return "";
-      if (L.length === 1) return (L[0].ic ? L[0].ad + " için okuma linki:" : "Yerlerinizi okumak için:") + "\n" + L[0].u;
-      return "Okuma linkleri:\n" + L.map(function (e) { return e.ad + ":\n" + e.u; }).join("\n");
+      if (L.length === 1) return (L[0].ic ? L[0].ad + " için verilen yerleri bu linkten açıp okuyabilirsiniz:" : "Size verilen yerleri bu linkten açıp okuyabilirsiniz:") + "\n" + L[0].u;
+      return "Size verilen yerleri bu linklerden açıp okuyabilirsiniz:\n" + L.map(function (e) { return e.ad + ":\n" + e.u; }).join("\n");
     },
-    ekle: function (msg, blok) { return blok ? String(msg || "").replace(/\s+$/, "") + "\n\n" + blok : msg; }
+    // Link cümlesi yer bilgisinin altına, "Allah kabul etsin" satırının üstüne girer; o satır yoksa sona eklenir
+    ekle: function (msg, blok) {
+      msg = String(msg || ""); if (!blok || msg.indexOf(blok) >= 0) return msg;
+      var L = msg.replace(/\s+$/, "").split("\n"), i = -1;
+      for (var j = L.length - 1; j >= 0; j--) if (/^\s*Allah kabul etsin/i.test(L[j])) { i = j; break; }
+      if (i > 0) { L.splice(i, 0, blok); return L.join("\n"); }
+      return msg.replace(/\s+$/, "") + "\n\n" + blok;
+    },
+    cikar: function (msg, blok) {
+      msg = String(msg || ""); if (!blok) return msg;
+      return msg.split("\n\n" + blok).join("").split(blok + "\n").join("").split("\n" + blok).join("").split(blok).join("").replace(/\s+$/, "");
+    }
   };
   window.HPOku = HPOKU;
 
