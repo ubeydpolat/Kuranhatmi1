@@ -5,7 +5,7 @@ var u=location.href.split("#")[0],k="hp_tazele_"+location.pathname,t=+sessionSto
 fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(eski){return fetch(u,{cache:"reload"}).then(function(r){return r.ok?r.text():null}).then(function(yeni){
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
 
-<script src="../claude-free.js?v=20261210k" data-pano="kuran"></script>
+<script src="../claude-free.js?v=20261212o" data-pano="kuran"></script>
 <script src="../ayet-bas.js?v=20261211a"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.ramsep{white-space:nowrap;font-weight:600}
@@ -2525,8 +2525,24 @@ const msgFor = (n, list, rows) => { let t = (data && data.mesajSablonu2) || MSG0
   const has = t.includes("{takvim}"), links = has || rows ? tkLinks(rows || placesOf(n).map(x => x.r)) : "";
   let s = HW.fill(t, { isim: n, yerler: yerMsg(list) || "—", tarih: HW.today(), takvim: links });
   if (!has && rows && links && bulkTkOn()) s += "\n\nHatim cüz bilgilerinizi bu linkten telefonunuzun takvimine kaydedebilirsiniz.\n" + links;
-  return s; };
+  return linkEkle(s, n); };
 function waMsg(n) { return msgFor(n, yerList(placesOf(n), true)); }
+/* ---- Okuma linki: kişiye verilmiş her yer için, açıldığı gün okunacak cüzü kendisi hesaplayan link ----
+   ?c=bugünkü cüz&t=bugün&k=sonraki geçişlere kadar gün sayıları (cuma; Ramazan'da her gün) &h=yarı */
+function okuLinkYer(p) {
+  const tg = todayStr(), st = p.d === "ram" && !ramazanNow(tg) ? ramazanStart(p.r) : null;
+  const t0 = st ? st.r1 : tg, cz = st ? st.cuz : cuzAt(LIST_START, p.r + 1, t0).cuz;
+  const nx = nextReads(LIST_START, p.r + 1, t0, 400), g = []; let prev = U(t0);
+  nx.forEach(x => { const d = Math.round((x.t - prev) / DAYMS); prev = x.t; const s = g[g.length - 1]; if (s && s[0] === d) s[1]++; else g.push([d, 1]); });
+  const k = g.map(([d, n]) => n > 1 ? d + "*" + n : "" + d).join(".");
+  return HPOku.url("c=" + cz + "&t=" + t0.replace(/-/g, "") + (k ? "&k=" + k : "") + (p.h ? "&h=" + p.h : "") + "&ad=" + encodeURIComponent(HPOku.okuyucu(p.n)));
+}
+function okuLinkleri(x) {
+  if (!window.HPOku || !data) return null;
+  const ps = placesOf(x); if (!ps.length) return null;
+  return ps.map(p => ({ ek: colName(p.c) + yariEk(p.h) + donemEk(p.d), u: okuLinkYer({ ...p, n: x }) }));
+}
+const linkEkle = (m, n) => { try { return window.HPOku ? HPOku.ekle(m, HPOku.blok(n, allPeople(), okuLinkleri)) : m; } catch (e) { return m; } };
 const msgTpl = {
   get: () => (data && data.mesajSablonu2) || MSG0, def: MSG0,
   help: "{isim} kişinin adı, {yerler} okuyacağı cüzler, {tarih} bugünün tarihi, {takvim} kişinin takvim linki yerine geçer. Metinde {takvim} yoksa ve “Takvim linkini mesaja ekle” işaretliyse link, hazır bir cümleyle mesajın sonuna eklenir.",
@@ -3512,7 +3528,7 @@ function givePanel(n, r, msg, h, d) {
   editing = null; $("sheet").hidden = true;
   $("panelTitle").textContent = n + " · WhatsApp";
   const body = $("panelBody"); body.textContent = "";
-  const g = giveWaBox(n, msg || giveMsg(r, h, d)); body.append(g.box); g.open(!!msg);
+  const g = giveWaBox(n, msg || linkEkle(giveMsg(r, h, d), n)); body.append(g.box); g.open(!!msg);
   const cb = el("button", "small", "👤 Kişi kartı"); cb.type = "button"; cb.style.marginTop = "10px"; cb.onclick = () => openCard(n); body.append(cb);
   $("shade").hidden = false; $("panel").hidden = false;
 }
@@ -3592,7 +3608,7 @@ function showGive(n, cz) {
       const mo = new MutationObserver(() => { st.textContent = statusEl.textContent; st.className = "give-st" + (statusEl.className.includes("err") ? " err" : statusEl.className.includes("ok") ? " ok" : ""); });
       mo.observe(statusEl, { childList: true, characterData: true, subtree: true, attributes: true });
       setTimeout(() => mo.disconnect(), 20000);
-      const msg = giveMsg(x.r), gw = giveWaBox(name, msg);
+      const msg = linkEkle(giveMsg(x.r), name), gw = giveWaBox(name, msg);
       const row = el("div", "cmd-row");
       const ub = el("button", "", "↶ Geri al"); ub.type = "button";
       ub.onclick = () => { mo.disconnect(); const e = undoLast(); showGive(name, cz); if (e) cmdAnswer.textContent = "Geri alındı: " + e.m + ". İsterseniz başka bir cüz seçin."; };

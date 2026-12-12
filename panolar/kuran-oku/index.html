@@ -180,8 +180,32 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   var C = parseInt(q.get("c") || q.get("cuz") || "", 10);
   if (!(C >= 1 && C <= 30)) C = parseInt(LS.get(KP + "cuz") || "1", 10) || 1;
   var GERI = q.get("geri") || "";
+  /* Okuyucu linki (?y=1): yer verilen kişiye gönderilen link; panoya dönüş yoktur */
+  var OKUYUCU = q.get("y") === "1"; if (OKUYUCU) GERI = "";
+  /* Bugünün gün sayısı (yerel tarih) */
+  var BUGUN = (function () { var d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); })();
+  var gunNo = function (s) { var m = String(s || "").match(/^(\d{4})(\d{2})(\d{2})$/); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5) : NaN; };
+  /* Kur'an hatmi okuyucu linki: ?c=cüz&t=YYYYMMDD&k=6.7*9.1*30… → t günü okunan cüz c; k: sonraki her cüz geçişine kadar kaç gün
+     (cuma günleri, Ramazan'da her gün). Link açıldığı gün okunacak cüzü kendisi hesaplar. */
+  (function () {
+    var t0 = gunNo(q.get("t")), K = q.get("k"); if (!(C >= 1 && C <= 30) || isNaN(t0) || !K) return;
+    var gun = t0, c = C; var ls = K.split(".");
+    for (var i = 0; i < ls.length; i++) {
+      var m = ls[i].split("*"), g = +m[0], n = +(m[1] || 1); if (!(g > 0) || !(n > 0)) break;
+      for (var j = 0; j < n; j++) { if (gun + g > BUGUN) { i = ls.length; break; } gun += g; c = c % 30 + 1; }
+    }
+    C = c;
+  })();
+  /* Cüzün yarısı (?h=1|2): ikinci yarı o yarının ilk sayfasından açılır */
+  var YARI = +q.get("h") === 1 || +q.get("h") === 2 ? +q.get("h") : 0;
+  if (YARI === 2 && !q.get("s") && !LS.get(KP + "son_" + C)) q.set("s", String(20 * (C - 1) + 1 + Math.floor((C < 30 ? 20 : 24) / 2)));
   /* Hizbü'l-Hakaik: ?hz=1..14 → Cevşen hatmindeki bölüm; kaldığı yer ve işaret her bölüme ayrı */
   var HZ = parseInt(q.get("hz") || "", 10); if (!(HZ >= 1 && HZ <= 14)) HZ = 0;
+  /* Cevşen hatmi okuyucu linki: ?hr=bölüm.gün.yön → o gün okunan bölümden her gün bir sonrakine geçilir */
+  (function () {
+    var m = String(q.get("hr") || "").split("."), a = +m[0], d = +m[1], y = +m[2] || 1; if (!(a >= 1 && a <= 14) || !(d > 0)) return;
+    HZ = ((a - 1 + (BUGUN - d) * y) % 14 + 14) % 14 + 1;
+  })();
   var HZS = {};   /* yer no → kitap sayfası */
   var AR = "٠١٢٣٤٥٦٧٨٩";
   var arSayi = function (n) { return String(n).replace(/\d/g, function (d) { return AR[d]; }); };
@@ -255,6 +279,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   if (!LS.get("ko_pinch_ipucu")) { LS.set("ko_pinch_ipucu", "1"); setTimeout(function () { ipucu("Yazıyı iki parmakla büyütüp küçültebilirsiniz"); }, 1200); }
 
   /* --- geri --- */
+  if (OKUYUCU) $("#geri").style.visibility = "hidden";
   $("#geri").onclick = function () {
     if (GERI && /^https?:\/\/ubeydpolat\.github\.io\//.test(GERI)) {
       /* Okumaya bu sayfadan gelindiyse geçmişte geri gidilir; yeni kayıt eklenmez.
@@ -318,7 +343,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     return L.length ? +L[L.length - 1].dataset.v : 0;
   }
   function yerKaydet() { if (!oynadi) return; var v = ustAyet(); if (v && YERK) { LS.set(YERK, v); LS.set(YERK + "_ad", ayAdi(v)); } }
-  function ayracCiz() { [].forEach.call(document.querySelectorAll(".ay.ayrac"), function (e) { e.classList.remove("ayrac"); }); var v = YERK && +LS.get(YERK) || 0, el = v && ayEl(v); if (el) el.classList.add("ayrac"); }
+  function ayracCiz() { gunlukSifirla(); [].forEach.call(document.querySelectorAll(".ay.ayrac"), function (e) { e.classList.remove("ayrac"); }); var v = YERK && +LS.get(YERK) || 0, el = v && ayEl(v); if (el) el.classList.add("ayrac"); }
   /* Sayfadan ayrılırken: kalınan yer kaydedilir ve mavi ayraçla işaretlenir */
   function ayrilirken() { yerKaydet(); ayracCiz(); }
   /* Sayfa kapanırken / arka plana geçerken de kaydedilir */
@@ -597,6 +622,11 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     document.body.appendChild(d);
   };
   /* Açılışta: kaldığı yere gider ve üstte küçük bir bilgi gösterir */
+  /* Günlük okuma (?g=1, Üç Aylar ve Cevşen linkleri): her gün aynı yerler baştan okunur; kaldığı yer yalnız o gün geçerlidir */
+  function gunlukSifirla() {
+    if (!YERK || !(q.get("g") === "1" || q.get("hr"))) return;
+    if (+LS.get(YERK + "_gun") !== BUGUN) { LS.set(YERK, ""); LS.set(YERK + "_gun", String(BUGUN)); }
+  }
   function yereDon(bilgiYeri) {
     var v = +LS.get(YERK) || 0;
     if (!v || !ayEl(v)) return false;
@@ -663,7 +693,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     izle(ilk, sonS);
   }
   function git(p) { var el = document.getElementById("s" + p); if (el) el.scrollIntoView({ block: "start" }); }
-  function cuzDegis(c) { q.set("c", c); q.delete("s"); history.replaceState(null, "", "?" + q.toString()); yukle(c); }
+  function cuzDegis(c) { q.set("c", c); q.delete("s"); q.delete("t"); q.delete("k"); q.delete("h"); history.replaceState(null, "", "?" + q.toString()); yukle(c); }
 
   /* Hangi sayfada olunduğunu başlıkta gösterir ve kaldığı yeri saklar */
   function izle(ilk, sonS) {
@@ -881,7 +911,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       (HZ < B.length ? '<button class="d acik" data-hz="' + (HZ + 1) + '">' + esc(B[HZ].ad) + " ›</button>" : "<span></span>") + "</div></div>" +
       '<p class="kaynak">Metin: ' + esc(V.kaynak) + ". Kitaptaki sayfa numaraları bu baskıya göredir.</p>";
     $("#icerik").innerHTML = html;
-    [].forEach.call(document.querySelectorAll("[data-hz]"), function (el) { el.onclick = function () { location.replace("?hz=" + el.dataset.hz + "&bas=1" + (GERI ? "&geri=" + encodeURIComponent(GERI) : "")); }; });
+    [].forEach.call(document.querySelectorAll("[data-hz]"), function (el) { el.onclick = function () { location.replace("?hz=" + el.dataset.hz + "&bas=1" + (GERI ? "&geri=" + encodeURIComponent(GERI) : "") + (OKUYUCU ? "&y=1" : "")); }; });
     sayfalar = [].map.call(document.querySelectorAll(".sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });
     var ilk = b.s, sonS = b.e;
     $("#sayfaBil").textContent = "Sayfa " + ilk;
@@ -895,7 +925,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
           sayfalar.map(function (s) { return '<button type="button" data-p="' + s.p + '"' + (s.p === sp ? ' class="su"' : "") + ">" + s.p + "</button>"; }).join("") + "</div>") + "</div>";
       d.onclick = function (ev) {
         var bt = ev.target.closest("button"); if (ev.target === d) return d.remove(); if (!bt) return; d.remove();
-        if (bt.dataset.p) git(+bt.dataset.p); else if (+bt.dataset.b !== HZ) location.replace("?hz=" + bt.dataset.b + "&bas=1" + (GERI ? "&geri=" + encodeURIComponent(GERI) : ""));
+        if (bt.dataset.p) git(+bt.dataset.p); else if (+bt.dataset.b !== HZ) location.replace("?hz=" + bt.dataset.b + "&bas=1" + (GERI ? "&geri=" + encodeURIComponent(GERI) : "") + (OKUYUCU ? "&y=1" : ""));
       };
       document.body.appendChild(d);
     }
