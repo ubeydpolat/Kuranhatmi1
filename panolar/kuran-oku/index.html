@@ -31,8 +31,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   :root[data-theme=dark] { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --ayet:#d2bc78; --altin:#c9b06a; --vurgu:#e6c77e; --yazirenk:#e4eee0; --lafz:#f0b09a; --ust:#1f4a3d; --ustyazi:#e4eee0; color-scheme:dark; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --ayet:#d2bc78; --altin:#c9b06a; --vurgu:#e6c77e; --yazirenk:#e4eee0; --lafz:#f0b09a; --ust:#1f4a3d; --ustyazi:#e4eee0; color-scheme:dark; } }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html { -webkit-text-size-adjust:100%; direction:rtl; touch-action:pan-y; }   /* kaydırma çubuğu solda */   /* tarayıcının kendi yakınlaştırması kapalı; iki parmak hareketi yazıyı büyütür */
-  body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:17px; font-weight:600; direction:ltr; }
+  html { -webkit-text-size-adjust:100%; touch-action:pan-y; }   /* tarayıcının kendi yakınlaştırması kapalı; iki parmak hareketi yazıyı büyütür */
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:17px; font-weight:600; }
   button { font:inherit; }
   header { position:sticky; top:0; z-index:10; background:var(--ust); color:var(--ustyazi); padding:calc(8px + env(safe-area-inset-top)) 10px 8px; box-shadow:0 2px 10px rgba(0,0,0,.2); }
   header .ic { max-width:760px; margin:0 auto; display:flex; align-items:center; gap:8px; }
@@ -64,9 +64,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .no { font-family:"MushafYazi",serif; color:var(--ayet); white-space:nowrap; font-size:1em; }
   .secde { color:var(--vurgu); }
   .sure { margin:10px 0 6px; text-align:center; border:2px solid var(--altin); border-radius:12px; padding:6px 10px; background:linear-gradient(180deg, rgba(201,162,74,.16), rgba(201,162,74,.05)); }
-  .sure .ar { font-family:"NurYazi","KuranYazi",serif; font-size:calc(var(--yazi,30px) * .95); direction:rtl; line-height:2; font-weight:400; }
+  .sure .ar { font-family:"NurYazi","KuranYazi",serif; font-size:calc(var(--yazi,30px) * .95); direction:rtl; line-height:2; font-weight:400; word-spacing:-.12em; }
   .sure .tr { font-size:.85rem; color:var(--soft); }
-  .besmele { color:var(--yazirenk); font-family:"NurYazi","KuranYazi",serif; text-align:center; font-size:var(--yazi,30px); direction:rtl; line-height:1.9; font-weight:400; }
+  .besmele { color:var(--yazirenk); font-family:"NurYazi","KuranYazi",serif; text-align:center; font-size:var(--yazi,30px); direction:rtl; line-height:1.9; font-weight:400; word-spacing:-.12em; }
   .salt { text-align:center; color:var(--soft); font-size:.9rem; padding-top:6px; border-top:1px solid var(--line); margin-top:6px; }
   .son { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; text-align:center; }
   .son h3 { margin:4px 0 8px; }
@@ -140,7 +140,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .ipucu { position:fixed; left:50%; width:max-content; max-width:88vw; text-align:center; top:calc(14px + env(safe-area-inset-top)); transform:translateX(-50%); background:rgba(15,61,46,.92); color:var(--ustyazi); padding:8px 14px; border-radius:12px; font-size:.9rem; z-index:30; pointer-events:none; transition:opacity .4s; }
   /* Hizbü'l-Hakaik okuması (?hz=1..14) */
   .ayir { text-align:center; color:var(--altin); font-size:1rem; margin:2px 0 8px; letter-spacing:.6em; }
-  .osm { font-family:"KuranYazi","MushafYazi",serif; font-size:calc(var(--yazi,30px) * .68); line-height:2.4; color:var(--soft); }
+  .osm { font-family:"KuranYazi","MushafYazi",serif; font-size:calc(var(--yazi,30px) * .68); line-height:2.4; color:var(--soft); word-spacing:-.12em; }
   .dz { font-family:"KuranYazi",serif; }
   /* Cevşen babı içindeki kısım numaraları (yuvarlak içinde Arapça rakam) ve diğer bölümlerde kısımlar arası süs (surelerdeki ayet süsü gibi) */
   .fars { font-family:"KuranYazi",serif; }
@@ -153,6 +153,14 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .cno { font-family:"MushafYazi",serif; color:var(--ayet); white-space:nowrap; font-size:1em; }
   .cicek { font-family:"MushafYazi",serif; color:var(--ayet); white-space:nowrap; font-size:.85em; margin:0 .08em; }
   .alt-yazi { color:var(--soft); font-size:.9rem; margin:14px 0 6px; text-align:center; }
+  /* Kaydırma çubuğu solda: tarayıcınınki gizlenir, sol kenarda sürüklenebilir bir çubuk çizilir */
+  html { scrollbar-width:none; } html::-webkit-scrollbar { display:none; width:0; }
+  #kaydir { position:fixed; left:0; top:0; width:26px; height:64px; z-index:16; opacity:0; transition:opacity .35s; touch-action:none; pointer-events:none; }
+  #kaydir.gor { opacity:1; pointer-events:auto; }
+  #kaydir::before { content:""; position:absolute; left:3px; top:0; bottom:0; width:6px; border-radius:4px; background:rgba(60,45,25,.45); transition:width .15s; }
+  #kaydir.tut::before { width:10px; background:rgba(60,45,25,.65); }
+  :root[data-theme=dark] #kaydir::before { background:rgba(230,240,225,.45); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) #kaydir::before { background:rgba(230,240,225,.45); } }
 </style>
 </head>
 <body>
@@ -1090,6 +1098,32 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     function birak() { if (!surukle) return; surukle = false; hz.classList.remove("surukle"); goster(); }
     hz.addEventListener("touchend", birak); hz.addEventListener("touchcancel", birak);
   })();
+</script>
+<div id="kaydir" aria-hidden="true"></div>
+<script>
+/* Sol kenardaki kaydırma çubuğu: kaydırırken görünür, sürükleyerek sayfada hızlı gidilir */
+(function () {
+  var k = document.getElementById("kaydir"), gizle = 0, tut = false;
+  function ust() { var h = document.querySelector("header"); if (!h) return 0; var r = h.getBoundingClientRect(); return r.height && r.bottom > 0 ? r.bottom : 0; }
+  function alan() { var u = ust(); return { u: u, b: innerHeight - u - k.offsetHeight - 4 }; }
+  function maks() { return Math.max(1, document.documentElement.scrollHeight - innerHeight); }
+  function ciz() { var a = alan(); k.style.top = (a.u + Math.max(0, a.b) * Math.min(1, scrollY / maks())) + "px"; }
+  function goster() {
+    if (document.documentElement.scrollHeight <= innerHeight + 4) return;
+    ciz(); k.classList.add("gor"); clearTimeout(gizle);
+    if (!tut) gizle = setTimeout(function () { k.classList.remove("gor"); }, 1500);
+  }
+  addEventListener("scroll", goster, { passive: true });
+  addEventListener("resize", ciz);
+  var y0 = 0, t0 = 0;
+  k.addEventListener("pointerdown", function (e) { tut = true; y0 = e.clientY; t0 = parseFloat(k.style.top) || 0; k.classList.add("tut"); clearTimeout(gizle); try { k.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
+  k.addEventListener("pointermove", function (e) {
+    if (!tut) return; var a = alan(); var t = Math.max(a.u, Math.min(a.u + a.b, t0 + e.clientY - y0));
+    scrollTo(0, (t - a.u) / Math.max(1, a.b) * maks());
+  });
+  function birak() { if (!tut) return; tut = false; k.classList.remove("tut"); goster(); }
+  k.addEventListener("pointerup", birak); k.addEventListener("pointercancel", birak);
+})();
 </script>
 </body>
 </html>
