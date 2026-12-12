@@ -93,6 +93,9 @@
   boyUygula();
 
   var q = new URLSearchParams(location.search), bi = parseInt(q.get("b"), 10);
+  /* Bölüm okuma Kur'an okuma sayfasında yapılır (aynı hat, işaret, mavi ayraç, fırlatma, tam ekran, namaz vakti) */
+  function okuUrl(n) { return "../../kuran-oku/?hz=" + n; }
+  if (bi >= 1 && bi <= 14) { location.replace(okuUrl(bi)); return; }
   $("geri").onclick = function () { location.href = bi >= 1 && bi <= 14 ? "./?liste=1" : "../"; };
   $("liste").onclick = function () { location.href = "./?liste=1"; };
 
@@ -119,16 +122,16 @@
 
     if (!bi) {
       var son = parseInt(LS.get("hz_son"), 10) || 0, h = "";
-      if (son && !q.get("liste")) { location.replace("./?b=" + son); return; }
+      if (son && !q.get("liste")) { location.replace(okuUrl(son)); return; }
       if (son) h += '<button class="devam" id="devamBtn">Kaldığınız yerden devam: ' + son + ". " + B[son - 1].ad + "</button>";
       h += '<h2>Bölümler</h2><ul class="liste">';
       B.forEach(function (b, i) {
-        h += '<li><a href="./?b=' + (i + 1) + '"' + (son === i + 1 ? ' class="son"' : "") + "><span>" + (i + 1) + ". " + b.ad +
+        h += '<li><a href="' + okuUrl(i + 1) + '"' + (son === i + 1 ? ' class="son"' : "") + "><span>" + (i + 1) + ". " + b.ad +
           (b.d ? '<br><small>' + b.d + "</small>" : "") + "</span><small>s. " + b.s + "</small></a></li>";
       });
       h += '</ul><p class="not">Metin: ' + esc(V.kaynak) + ".</p>";
       $("icerik").innerHTML = h;
-      if ($("devamBtn")) $("devamBtn").onclick = function () { location.href = "./?b=" + son; };
+      if ($("devamBtn")) $("devamBtn").onclick = function () { location.href = okuUrl(son); };
       return;
     }
 
