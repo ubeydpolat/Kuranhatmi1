@@ -850,7 +850,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       (HZ < B.length ? '<button class="d acik" data-hz="' + (HZ + 1) + '">' + esc(B[HZ].ad) + " ›</button>" : "<span></span>") + "</div></div>" +
       '<p class="kaynak">Metin: ' + esc(V.kaynak) + ". Kitaptaki sayfa numaraları bu baskıya göredir.</p>";
     $("#icerik").innerHTML = html;
-    [].forEach.call(document.querySelectorAll("[data-hz]"), function (el) { el.onclick = function () { location.replace("?hz=" + el.dataset.hz + (GERI ? "&geri=" + encodeURIComponent(GERI) : "")); }; });
+    [].forEach.call(document.querySelectorAll("[data-hz]"), function (el) { el.onclick = function () { location.replace("?hz=" + el.dataset.hz + "&bas=1" + (GERI ? "&geri=" + encodeURIComponent(GERI) : "")); }; });
     sayfalar = [].map.call(document.querySelectorAll(".sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });
     var ilk = b.s, sonS = b.e;
     $("#sayfaBil").textContent = "Sayfa " + ilk;
@@ -863,12 +863,14 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         B.map(function (x, i) { return '<button type="button" data-b="' + (i + 1) + '"' + (i + 1 === HZ ? ' style="border-color:var(--ust)"' : "") + ">" + (i + 1) + ". " + esc(x.ad) + "</button>"; }).join("") + "</div></div>";
       d.onclick = function (ev) {
         var bt = ev.target.closest("button"); if (ev.target === d) return d.remove(); if (!bt) return; d.remove();
-        if (bt.dataset.p) git(+bt.dataset.p); else if (+bt.dataset.b !== HZ) location.replace("?hz=" + bt.dataset.b + (GERI ? "&geri=" + encodeURIComponent(GERI) : ""));
+        if (bt.dataset.p) git(+bt.dataset.p); else if (+bt.dataset.b !== HZ) location.replace("?hz=" + bt.dataset.b + "&bas=1" + (GERI ? "&geri=" + encodeURIComponent(GERI) : ""));
       };
       document.body.appendChild(d);
     };
     ISK = "hz_isaret_b" + HZ; YERK = "hz_yer_b" + HZ; isaretCiz(); ayracCiz();
-    if (!yereDon(document.querySelector(".sayfa"))) scrollTo(0, 0);
+    /* Listeden bölüm adına dokunularak gelindiyse kaldığı yer değil, bölümün başlığı açılır */
+    if (q.get("bas")) { q.delete("bas"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {} scrollTo(0, 0); }
+    else if (!yereDon(document.querySelector(".sayfa"))) scrollTo(0, 0);
     var t = 0;
     window.onscroll = function () {
       if (t) return; t = setTimeout(function () { t = 0;
