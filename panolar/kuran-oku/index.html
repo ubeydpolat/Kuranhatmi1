@@ -132,6 +132,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .ayir { text-align:center; color:var(--altin); font-size:1rem; margin:2px 0 8px; letter-spacing:.6em; }
   .osm { font-family:"KuranYazi","MushafYazi",serif; font-size:calc(var(--yazi,30px) * .68); line-height:2.4; color:var(--soft); }
   .dz { font-family:"KuranYazi",serif; }
+  /* Cevşen babı içindeki kısım numaraları (yuvarlak içinde Arapça rakam) ve diğer bölümlerde kısımlar arası süs (surelerdeki ayet süsü gibi) */
+  .cno { font-family:"MushafYazi",serif; color:var(--ayet); white-space:nowrap; font-size:1em; }
+  .cicek { font-family:"MushafYazi",serif; color:var(--ayet); white-space:nowrap; font-size:.85em; margin:0 .08em; }
   .alt-yazi { color:var(--soft); font-size:.9rem; margin:14px 0 6px; text-align:center; }
 </style>
 </head>
@@ -704,19 +707,46 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
      Metin: ../evrad/hizb/metin.json. Paragraflar virgül (،) yerlerinden ve uzunsa birkaç kelimede bir küçük
      parçalara (“yer”) bölünür: işaret, mavi ayraç, kaldığı yer, fırlatma Kur'an'daki ayet gibi bu parçalarla çalışır. */
   function hzNo(t) {
-    return t.replace(/﴿([٠-٩]+)﴾|([٠-٩]+|،)/g, function (m, a, b) { return a ? '<span class="no">' + a + "</span>" : '<span class="dz">' + b + "</span>"; });
+    return t.replace(/\uE000([٠-٩]+)\uE001|\uE002|﴿([٠-٩]+)﴾|([٠-٩]+|،)/g, function (m, k, a, b) {
+      if (k) return '<span class="cno">' + k + "</span>";
+      if (m === "\uE002") return '<span class="cicek">۝</span>';
+      return a ? '<span class="no">' + a + "</span>" : '<span class="dz">' + b + "</span>";
+    });
   }
   function hzParca(s) {
     var L = [];
     s.split(/\s+(?=\S)/).reduce(function (acc, w, i, A) {
       acc.push(w);
-      if (/،$/.test(w) || /﴾$/.test(w) || acc.length >= 9 && i < A.length - 3) { L.push(acc.join(" ")); return []; }
+      if (/[،\uE001\uE002]$/.test(w) || /﴾$/.test(w) || acc.length >= 9 && i < A.length - 3) { L.push(acc.join(" ")); return []; }
       if (i === A.length - 1) L.push(acc.join(" "));
       return acc;
     }, []);
     return L;
   }
   function hzHarekesiz(s) { var h = (s.match(/[ً-ْٰ]/g) || []).length, l = (s.match(/[ء-يپچگ]/g) || []).length; return l > 8 && h / l < 0.15; }
+  /* Cevşen (2–3. bölüm): her babın içindeki “yâ …” kısımları yuvarlak içinde Arapça rakamla (١…١٠) numaralanır;
+     diğer bölümlerde Arapça dua metnindeki ، ayraçları surelerdeki gibi süslü işaretle (۝) gösterilir. */
+  var HZ_AR = "٠١٢٣٤٥٦٧٨٩";
+  function hzSayi(n) { return String(n).replace(/\d/g, function (d) { return HZ_AR[d]; }); }
+  function hzHazirla(b) {
+    var cev = HZ === 2 || HZ === 3, say = 0, son = -1;
+    var x = b.x.map(function (e) { return e.slice(); });
+    x.forEach(function (e, i) {
+      if (e[1] !== "p") return;
+      var s = e[2];
+      if (hzHarekesiz(s) || /^بِسْمِ اللّٰهِ الرَّحْمٰ?نِ الرَّحِيمِ$/.test(s)) return;
+      if (cev && /^سُبْحَانَكَ/.test(s)) {
+        if (say && son >= 0 && !/[]\s*$/.test(x[son][2])) x[son][2] = x[son][2].replace(/\s*$/, " " + hzSayi(++say) + "");
+        say = 0; son = -1; return;
+      }
+      if (cev && (say || /^يَ?ٓ?ا /.test(s) || /^[^،]{0,40}اَسْئَلُكَ/.test(s))) {
+        e[2] = s.replace(/\s*،/g, function () { return " " + hzSayi(++say) + ""; });
+        son = i; return;
+      }
+      e[2] = s.replace(/\s*،/g, " ");
+    });
+    return x;
+  }
   function yukleHizb() {
     $("#bas").textContent = "Hizbü'l-Hakaik"; document.title = "Hizbü'l-Hakaik";
     $("#icerik").innerHTML = '<div class="yuk">Yükleniyor…</div>';
@@ -728,7 +758,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     LS.set("hz_son", HZ);
     $("#bas").textContent = HZ + ". " + b.ad; document.title = b.ad + " · Hizbü'l-Hakaik";
     var gr = [], cur = null;
-    b.x.forEach(function (x) { if (!cur || (cur.p !== x[0] && x[1] !== "sep")) { cur = { p: x[0], x: [] }; gr.push(cur); } cur.x.push(x); });
+    hzHazirla(b).forEach(function (x) { if (!cur || (cur.p !== x[0] && x[1] !== "sep")) { cur = { p: x[0], x: [] }; gr.push(cur); } cur.x.push(x); });
     var html = "", tr = "";
     gr.forEach(function (g) {
       var parca = "";
