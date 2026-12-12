@@ -3803,54 +3803,63 @@ HW.drawer([
 </script>
 
 <script>
-/* ===== EVRAD → Umumî Kur'an Hatmi (?oku=1): pano açılmadan, bu hatimde sizin şu an okuduğunuz cüz okuma sayfasında açılır =====
-   Adınız bu cihazda bir kez seçilir (hp_umumi_ad); ?oku=1&adsec=1 ile değiştirilir. */
+/* ===== EVRAD → Umumî Kur'an Hatmi (?oku=1): pano açılmadan isim seçme kutusu açılır.
+   İsim yazdıkça bu hatim listesindeki eşleşen isimler altta çıkar; seçilen kişinin şu an okuduğu cüz okuma sayfasında açılır.
+   Son seçilen isim bu cihazda saklanır (hp_umumi_ad) ve üstte tek dokunuşla açılır. */
 (function () {
   const Q = new URLSearchParams(location.search);
   if (Q.get("oku") !== "1") return;
   const HUB = new URL("../evrad/", location.href).href, LSK = "hp_umumi_ad";
   const lsG = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
   const lsS = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const low = x => String(x).toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i");
+  const esc = x => String(x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const ac = c => location.replace("../kuran-oku/?c=" + c + "&iz=umumi&geri=" + encodeURIComponent(HUB));
+  const cuzOf = p => p.cur != null ? p.cur : p.r + 1;
   const P = document.createElement("div"); P.id = "okuPerde";
-  P.style.cssText = "position:fixed;inset:0;z-index:999;overflow:auto;background:var(--bg,#faf6ee);color:var(--ink,#1d2a24);font:1rem system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px";
-  const K = document.createElement("div"); K.style.cssText = "max-width:440px;width:100%;text-align:center";
-  K.innerHTML = '<p style="font-weight:600;font-size:1.1rem">📖 Umumî hatimdeki cüzünüz hazırlanıyor…</p>';
+  P.style.cssText = "position:fixed;inset:0;z-index:999;overflow:auto;background:var(--bg,#faf6ee);color:var(--ink,#1d2a24);font:1rem system-ui,sans-serif;padding:18px 16px 40px";
+  const K = document.createElement("div"); K.style.cssText = "max-width:460px;margin:0 auto";
+  K.innerHTML = '<p style="font-weight:600;font-size:1.1rem;text-align:center;margin-top:30vh">📖 Hatim listesi yükleniyor…</p>';
   P.append(K); (document.body || document.documentElement).append(P);
-  const btnCss = "display:block;width:100%;margin:8px 0;padding:13px;border-radius:12px;border:1px solid #cfc8b6;background:#fff;color:#1d2a24;font:600 1rem system-ui,sans-serif";
-  function adSor(not) {
-    const ns = allPeople();
-    K.innerHTML = '<p style="font-weight:700;font-size:1.15rem;margin:0 0 6px">Umumî Kur\'an Hatmi</p><p style="margin:0 0 14px;color:#5d6a62">' + (not ? not + "<br>" : "") +
-      'Hatim listesindeki adınızı seçin. Bu cihazda saklanır; bir dahaki sefere doğrudan cüzünüz açılır.</p>' +
-      '<input id="umAd" list="umAdL" autocomplete="off" placeholder="Adınız" style="width:100%;padding:12px;font-size:1.05rem;border-radius:10px;border:1px solid #cfc8b6">' +
-      '<datalist id="umAdL">' + ns.map(n => '<option value="' + n.replace(/"/g, "&quot;") + '">').join("") + '</datalist>' +
-      '<button type="button" id="umTamam" style="' + btnCss + ';background:#1f6b4f;color:#fff;border-color:#1f6b4f">Kaydet ve aç</button>' +
-      '<button type="button" id="umVazgec" style="' + btnCss + '">Geri dön</button><p id="umNot" style="color:#a33;min-height:1.2em"></p>';
-    const inp = K.querySelector("#umAd"); inp.value = lsG(LSK);
-    K.querySelector("#umVazgec").onclick = () => location.replace(HUB);
-    K.querySelector("#umTamam").onclick = () => {
-      const v = inp.value.trim(), hit = ns.find(n => n.toLocaleLowerCase("tr") === v.toLocaleLowerCase("tr"));
-      if (!hit) { K.querySelector("#umNot").textContent = "Bu ad listede yok. Önerilerden seçin."; return; }
-      lsS(LSK, hit); yonlen(hit);
-    };
-  }
-  function yonlen(ad) {
+  const BC = "display:block;width:100%;text-align:left;margin:6px 0;padding:12px 14px;border-radius:12px;border:1px solid var(--line,#d9d2c0);background:var(--card,#fff);color:inherit;font:inherit;min-height:48px";
+  const yerYazi = ps => ps.map(p => colName(p.c) + " · " + cuzOf(p) + ". cüz").join(" / ");
+  function sec(ad) {
+    lsS(LSK, ad);
     const ps = placesOf(ad);
-    if (!ps.length) return adSor("“" + ad + "” şu an listede bir yerde görünmüyor.");
-    if (ps.length === 1) return ac(ps[0].cur != null ? ps[0].cur : ps[0].r + 1);
-    K.innerHTML = '<p style="font-weight:700;font-size:1.15rem;margin:0 0 10px">' + ad + ' – hangi yeri okuyacaksınız?</p>';
-    ps.forEach(p => { const b = document.createElement("button"); b.type = "button"; b.style.cssText = btnCss; b.textContent = placeText(p);
-      b.onclick = () => ac(p.cur != null ? p.cur : p.r + 1); K.append(b); });
-    const d = document.createElement("button"); d.type = "button"; d.style.cssText = btnCss; d.textContent = "Adımı değiştir"; d.onclick = () => adSor(); K.append(d);
+    if (ps.length === 1) return ac(cuzOf(ps[0]));
+    K.innerHTML = '<p style="font-weight:700;font-size:1.15rem;margin:8px 0 10px">' + esc(ad) + ' – hangi yeri okuyacaksınız?</p>';
+    ps.forEach(p => { const b = document.createElement("button"); b.type = "button"; b.style.cssText = BC; b.textContent = placeText(p); b.onclick = () => ac(cuzOf(p)); K.append(b); });
+    const d = document.createElement("button"); d.type = "button"; d.style.cssText = BC + ";text-align:center"; d.textContent = "‹ Başka isim seç"; d.onclick = kutu; K.append(d);
   }
-  let t0 = Date.now();
+  function kutu() {
+    const ns = allPeople().filter(n => placesOf(n).length), son = lsG(LSK), sonVar = son && ns.includes(son);
+    K.innerHTML = '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><button type="button" id="umGeri" style="font:inherit;min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line,#d9d2c0);background:var(--card,#fff);color:inherit">‹</button>' +
+      '<b style="font-size:1.2rem">Umumî Kur\'an Hatmi</b></div>' +
+      (sonVar ? '<button type="button" id="umSon" style="' + BC + ';border-color:#1f6b4f;border-width:2px"><b>▶ ' + esc(son) + '</b><small style="display:block;opacity:.75;margin-top:2px">Son seçilen · ' + esc(yerYazi(placesOf(son))) + '</small></button>' : "") +
+      '<p style="margin:14px 0 6px;opacity:.8">Hangi ismin hatmini takip edeceksiniz? İsim yazın:</p>' +
+      '<input id="umAd" type="search" autocomplete="off" placeholder="İsim yazın…" style="width:100%;padding:13px;font-size:1.05rem;border-radius:12px;border:1px solid var(--line,#cfc8b6);background:var(--card,#fff);color:inherit">' +
+      '<div id="umOneri" role="listbox" aria-label="Eşleşen isimler"></div>';
+    K.querySelector("#umGeri").onclick = () => location.replace(HUB);
+    if (sonVar) K.querySelector("#umSon").onclick = () => sec(son);
+    const inp = K.querySelector("#umAd"), L = K.querySelector("#umOneri");
+    const yaz = () => {
+      const q = low(inp.value.trim()); L.innerHTML = "";
+      if (!q) return;
+      const hit = ns.filter(n => low(n).includes(q)).sort((a, b) => (low(a).startsWith(q) ? 0 : 1) - (low(b).startsWith(q) ? 0 : 1) || a.localeCompare(b, "tr")).slice(0, 40);
+      if (!hit.length) { L.innerHTML = '<p style="opacity:.7;margin:10px 4px">Bu hatimde eşleşen isim yok.</p>'; return; }
+      hit.forEach(n => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "option"); b.style.cssText = BC;
+        b.innerHTML = "<b>" + esc(n) + '</b><small style="display:block;opacity:.75;margin-top:2px">' + esc(yerYazi(placesOf(n))) + "</small>";
+        b.onclick = () => sec(n); L.append(b); });
+    };
+    inp.addEventListener("input", yaz);
+    setTimeout(() => inp.focus(), 50);
+  }
+  const t0 = Date.now();
   (function bekle() {
     let hazir = false; try { hazir = !!(data && data.hatimler); } catch (e) {}
     if (!hazir) { if (Date.now() - t0 < 20000) return setTimeout(bekle, 300);
-      K.innerHTML = '<p>⚠ Hatim listesi yüklenemedi.</p><button type="button" style="' + btnCss + '" onclick="location.reload()">Yeniden dene</button><button type="button" style="' + btnCss + '" onclick="location.replace(\'' + HUB + '\')">Geri dön</button>'; return; }
-    const ad = lsG(LSK);
-    if (!ad || Q.get("adsec") === "1" || !allPeople().includes(ad)) return adSor(ad && Q.get("adsec") !== "1" ? "“" + ad + "” listede bulunamadı." : "");
-    yonlen(ad);
+      K.innerHTML = '<p style="text-align:center;margin-top:30vh">⚠ Hatim listesi yüklenemedi.</p><button type="button" style="' + BC + ';text-align:center" onclick="location.reload()">Yeniden dene</button><button type="button" style="' + BC + ';text-align:center" onclick="location.replace(\'' + HUB + '\')">Geri dön</button>'; return; }
+    kutu();
   })();
 })();
 </script>
