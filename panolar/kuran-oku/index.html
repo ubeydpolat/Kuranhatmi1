@@ -485,6 +485,19 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         if (k < 1) anim = requestAnimationFrame(adim);
       })(t0);
     }
+    /* Parmak bırakılınca üstte yarım kalan satır varsa, ya tamamı görünecek ya da tamamen çıkacak kadar
+       (hangisi daha yakınsa) kaydırılır; alttaki yarım satır örtüyle gizlenir. */
+    function oturt() {
+      var ust = ustBosluk(), y = scrollY + ust, L = satirlar(), yarim = null, sonraki = Infinity, i;
+      for (i = 0; i < L.length; i++) {
+        if (L[i].t < y - 1 && L[i].b > y + 1 && (!yarim || L[i].t < yarim.t)) yarim = L[i];
+        if (L[i].t >= y - 1 && L[i].t < sonraki) sonraki = L[i].t;
+      }
+      if (!yarim) return;
+      var yukari = yarim.t - y, asagi = sonraki < Infinity ? sonraki - y : Infinity;
+      var fark = Math.abs(yukari) <= Math.abs(asagi) ? yukari : asagi;
+      kay(Math.max(0, Math.min(enCok(), Math.round(scrollY + fark))));
+    }
     var dk = null;   /* dokunuş bilgisi */
     function engelli(e) { return e.touches.length !== 1 || e.target.closest("#hizli, .perde, input, textarea, select") || !document.querySelector("#icerik .sayfa"); }
     addEventListener("touchstart", function (e) {
@@ -508,7 +521,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       var son = d.iz[d.iz.length - 1], ilk = d.iz[0];
       for (var i = d.iz.length - 1; i >= 0; i--) if (e.timeStamp - d.iz[i].t <= 100) ilk = d.iz[i];
       var dt = Math.max(1, son.t - ilk.t), hiz = (son.y - ilk.y) / dt;   /* px/ms */
-      if (e.timeStamp - son.t > 120 || Math.abs(hiz) < 0.35) return;     /* fırlatma değil, olduğu yerde kalır */
+      if (e.timeStamp - son.t > 120 || Math.abs(hiz) < 0.35) { oturt(); return; }   /* fırlatma değil: en yakın satır başına oturur */
       /* hedef, parmak değmeden önceki ekrana göre hesaplanır; kayma bulunduğu yerden başlar */
       var simdi = scrollY; scrollTo(0, d.s); var h = hedefBul(hiz < 0); scrollTo(0, simdi);
       kay(h);
