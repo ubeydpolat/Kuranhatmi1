@@ -109,7 +109,7 @@
   }
   function harekesiz(s) { var h = (s.match(/[ً-ْٰ]/g) || []).length, l = (s.match(/[ء-يپچگ]/g) || []).length; return l > 8 && h / l < 0.15; }
 
-  fetch("metin.json?v=3").then(function (r) { return r.json(); }).then(basla).catch(function () {
+  fetch("metin.json?v=4").then(function (r) { return r.json(); }).then(basla).catch(function () {
     $("icerik").innerHTML = '<p class="yuk">⚠ Metin yüklenemedi. İnternet bağlantınızı kontrol edin.</p>';
   });
 
