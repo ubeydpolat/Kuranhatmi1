@@ -223,7 +223,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   var ISK = "", YERK = "";          /* işaret ve kaldığı yer anahtarları (okuma moduna göre) */
   function ayHtml(a, ek) {
     var v = a[0] * 1000 + a[1];
-    return '<span class="ay' + (ek ? " ek" : "") + '" data-v="' + v + '">' + vakf(lafz(yeh(esc(a[4])))) + (a[3] ? ' <span class="secde">۩</span>' : "") + ' <span class="no">' + arSayi(a[1]) + "</span></span> ";
+    return '<span class="ay' + (ek ? " ek" : "") + '" data-v="' + v + '">' + vakf(lafz(hzFars(yeh(esc(a[4]))))) + (a[3] ? ' <span class="secde">۩</span>' : "") + ' <span class="no">' + arSayi(a[1]) + "</span></span> ";
   }
   /* "Allah" lafzı (bi'llâhi, li'llâhi, va'llâhu, allâhumme...) kırmızı; sonundaki vakf işareti siyah kalır */
   /* Osman Taha yazı tipi Farsça ye'yi (ی) birleştirmez: kelime içinde noktalı ي, sonda noktasız ى */
@@ -732,8 +732,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
      diğer bölümlerde Arapça dua metnindeki ، ayraçları surelerdeki gibi süslü işaretle (۝) gösterilir. */
   var HZ_AR = "٠١٢٣٤٥٦٧٨٩";
   function hzSayi(n) { return String(n).replace(/\d/g, function (d) { return HZ_AR[d]; }); }
-  /* Osman Taha yazı tipinde پ چ ژ گ harfleri yok (siyah noktalı daire çıkıyordu): bu harfleri içeren kelime bütünüyle Scheherazade ile yazılır */
-  function hzFars(t) { return t.replace(/\S*[پچژگ]\S*/g, '<span class="fars">$&</span>'); }
+  /* Osman Taha yazı tipinde پ چ ژ گ harfleri ve Diyanet mushafının ࣑ ࣒ (alttaki yuvarlak) ile ࣙ (nun-ı kasra) işaretleri yok
+     (siyah noktalı daire çıkıyordu): bunları içeren kelime bütünüyle Scheherazade ile yazılır */
+  function hzFars(t) { return t.replace(/\S*[پچژگ\u08D1\u08D2\u08D9]\S*/g, '<span class="fars">$&</span>'); }
   function hzBes(s) { return s.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "") === "بسم الله الرحمن الرحيم"; }
   function hzHazirla(b) {
     var cev = HZ === 2 || HZ === 3, say = 0, son = -1;
@@ -787,7 +788,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
           for (var n = s[1]; n <= s[2]; n++) {
             var a = HZQ[s[0] + ":" + n]; if (!a) continue;
             v++; HZS[v] = g.p;
-            m += '<span class="ay" data-v="' + v + '">' + vakf(lafz(yeh(esc(a[4])))) + (a[3] ? ' <span class="secde">۩</span>' : "") + ' <span class="no">' + arSayi(a[1]) + "</span></span> ";
+            m += '<span class="ay" data-v="' + v + '">' + vakf(lafz(hzFars(yeh(esc(a[4]))))) + (a[3] ? ' <span class="secde">۩</span>' : "") + ' <span class="no">' + arSayi(a[1]) + "</span></span> ";
           }
           parca += '<div class="metin"><span class="serit">' + m + "</span></div>"; return;
         }
