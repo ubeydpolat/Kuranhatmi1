@@ -596,11 +596,16 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     const nt = mk("small", ""); nt.setAttribute("aria-live", "polite");
     const low = s => String(s).toLocaleLowerCase("tr");
     const list = () => { try { return (tpl.drafts.get() || []).filter(d => d && d.ad && typeof d.metin == "string"); } catch (e) { return []; } };
-    const fill = keep => { const L = list(), cur = String(tpl.get()).trim();
-      const o0 = mk("option", L.length ? "— Kayıtlı taslaklar (" + L.length + ") —" : "— Henüz kayıtlı taslak yok —"); o0.value = "";
-      sel.replaceChildren(o0, ...L.map(d => { const o = mk("option", (d.metin.trim() === cur ? "✓ " : "") + d.ad); o.value = d.ad; return o; }));
-      sel.value = L.some(d => d.ad === keep) ? keep : ""; del.disabled = !!ro || !sel.value; del.textContent = "🗑"; };
-    sel.onchange = () => { const d = list().find(x => x.ad === sel.value); del.disabled = !!ro || !d; del.textContent = "🗑"; if (!d) return;
+    /* Hazır taslaklar (Yeni yer, Okuma hatırlatması): her zaman listede; aynı adla saklanan taslak onların yerine geçer */
+    const hazir = () => { const L = list(); return (tpl.seed || []).filter(h => !L.some(d => low(d.ad) === low(h.ad))); };
+    const bul = n => list().find(x => x.ad === n) || hazir().find(x => x.ad === n);
+    const fill = keep => { const L = list(), H = hazir(), cur = String(tpl.get()).trim();
+      const o0 = mk("option", L.length || H.length ? "— Taslaklar (" + (L.length + H.length) + ") —" : "— Henüz kayıtlı taslak yok —"); o0.value = "";
+      const op = d => { const o = mk("option", (d.metin.trim() === cur ? "✓ " : "") + d.ad); o.value = d.ad; return o; };
+      const gr = (lb, A) => { const g = document.createElement("optgroup"); g.label = lb; g.append(...A.map(op)); return g; };
+      sel.replaceChildren(o0, ...(H.length ? (L.length ? [gr("Kayıtlı taslaklarım", L), gr("Hazır taslaklar", H)] : [gr("Hazır taslaklar", H)]) : L.map(op)));
+      sel.value = bul(keep) ? keep : ""; del.disabled = !!ro || !L.some(d => d.ad === sel.value); del.textContent = "🗑"; };
+    sel.onchange = () => { const d = bul(sel.value); del.disabled = !!ro || !list().some(x => x.ad === sel.value); del.textContent = "🗑"; if (!d) return;
       t2.value = d.metin; ad.value = d.ad; t2.dispatchEvent(new Event("input")); nt.textContent = "“" + d.ad + "” kutuya geldi. Bunu kullanmak için Kaydet'e basın."; };
     const save = async L => { let ok = true; try { ok = (await tpl.drafts.set(L)) !== false; } catch (e) { ok = false; } if (!ok) nt.textContent = "Taslaklar kaydedilemedi. Yeniden deneyin."; return ok; };
     add.onclick = async () => {
@@ -1465,7 +1470,9 @@ let TEL={},tdoc=null,pickName=null;
 const telKey=n=>bn(n).trim();
 const telClean=v=>String(v||"").replace(/[^\d+ ()-]/g,"").replace(/\s+/g," ").trim().slice(0,24);
 function telHref(v){let d=String(v).replace(/[^\d+]/g,"");if(/^0\d{10}$/.test(d))d="+90"+d.slice(1);else if(/^5\d{9}$/.test(d))d="+90"+d;else if(/^90\d{10}$/.test(d))d="+"+d;return"tel:"+d}
-const msgTpl={get:()=>sablon,get def(){return SABLON0},help:"{isim} kişinin adı, {bölüm} bugünkü bölümü, {tarih} bugünün tarihi, {takvim} kişinin takvim linki yerine geçer. Bu yapı “Toplu WhatsApp mesajı”nda da kullanılır.",set:v=>tplSave(v),
+const msgTpl={seed:[
+ {ad:"Yeni yer",metin:"Selamün aleyküm.\nCevşen Hatmi'nde size yer verildi.\n{tarih} okuyacağınız bölüm: {bölüm}\nAllah kabul etsin. Dualarınızı beklerim."},
+ {ad:"Okuma hatırlatması",metin:"Selamün aleyküm.\nCevşen Hatmi'nde bugünkü bölümünüzü hatırlatmak isterim:\n{tarih}: {bölüm}\nAllah kabul etsin. Dualarınızı beklerim."}],get:()=>sablon,get def(){return SABLON0},help:"{isim} kişinin adı, {bölüm} bugünkü bölümü, {tarih} bugünün tarihi, {takvim} kişinin takvim linki yerine geçer. Bu yapı “Toplu WhatsApp mesajı”nda da kullanılır.",set:v=>tplSave(v),
  drafts:{get:()=>MSGD,set:async L=>{L=L.map(d=>({ad:String(d.ad).slice(0,40),metin:String(d.metin).slice(0,3000)}));if(db){try{await db.doc("ayarlar/mesaj").set({taslaklar:L},{merge:true})}catch(e){return false}}else{try{localStorage.setItem("okuma-taslaklar",JSON.stringify(L))}catch(e){}}MSGD=L;if(mDraft)mDraft.refresh();return true}}};
 /* Birden fazla yer varsa mesajda alt alta, başında • ile */
 const yerFmt=a=>a.length>1?"\n"+a.map(x=>"• "+x).join("\n"):(a[0]||"");
