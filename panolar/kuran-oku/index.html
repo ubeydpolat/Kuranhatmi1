@@ -762,6 +762,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       if (e.timeStamp - son.t > 120 || Math.abs(hiz) < 0.35) { oturt(); return; }   /* fırlatma değil: en yakın satır başına oturur */
       /* hedef, parmak değmeden önceki ekrana göre hesaplanır; kayma bulunduğu yerden başlar */
       var simdi = scrollY; scrollTo(0, d.s); var h = hedefBul(hiz < 0); scrollTo(0, simdi);
+      /* sayfa çevrilirken çok hafif titreşim (telefon destekliyorsa) */
+      if (Math.abs(h - d.s) > 2) try { if (navigator.vibrate) navigator.vibrate(8); } catch (x) {}
       kay(h);
     }, { passive: true });
     addEventListener("touchcancel", function () { dk = null; }, { passive: true });
