@@ -80,7 +80,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .plist { display:grid; gap:8px; }
   .plist button { text-align:left; min-height:50px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font-weight:700; cursor:pointer; padding:8px 12px; }
   .ay { cursor:pointer; border-radius:6px; }
-  .ay.isaret { background:rgba(201,162,74,.30); box-shadow:0 0 0 3px rgba(201,162,74,.30); }
+  /* Elle konan işaret: içi satır şeridinin yeşili kalır, yalnız altın/kahve renkli çerçeve */
+  .ay.isaret { background:transparent; box-shadow:0 0 0 2px var(--altin); -webkit-box-decoration-break:clone; box-decoration-break:clone; }
   /* Mavi ayraç: sayfadan ayrılırken kalınan ayet (satır şeritleri yeşil olduğu için ayrı renk) */
   /* içi satır şeridinin yeşili kalır, yalnız mavi çerçeve (her satır parçasında ayrı çerçeve) */
   .ay.ayrac { background:transparent; box-shadow:0 0 0 2px #2563b4; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
