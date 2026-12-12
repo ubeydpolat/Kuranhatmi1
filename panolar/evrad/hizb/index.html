@@ -123,7 +123,7 @@
       if (son) h += '<button class="devam" id="devamBtn">Kaldığınız yerden devam: ' + son + ". " + B[son - 1].ad + "</button>";
       h += '<h2>Bölümler</h2><ul class="liste">';
       B.forEach(function (b, i) {
-        h += '<li><a href="' + okuUrl(i + 1) + '"' + (son === i + 1 ? ' class="son"' : "") + "><span>" + (i + 1) + ". " + b.ad +
+        h += '<li><a href="' + okuUrl(i + 1) + '&bas=1"' + (son === i + 1 ? ' class="son"' : "") + "><span>" + (i + 1) + ". " + b.ad +
           (b.d ? '<br><small>' + b.d + "</small>" : "") + "</span><small>s. " + b.s + "</small></a></li>";
       });
       h += '</ul><p class="not">Metin: ' + esc(V.kaynak) + ".</p>";
