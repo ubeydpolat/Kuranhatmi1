@@ -514,6 +514,39 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       kay(h);
     }, { passive: true });
     addEventListener("touchcancel", function () { dk = null; }, { passive: true });
+    /* ===== Yarım satırları gizle =====
+       Kaydırırken ekranın üstünde ya da altında yarısı kesik görünen satır örtülür;
+       satır ekrana tam girince görünür. */
+    var mUst = document.createElement("div"), mAlt = document.createElement("div");
+    [mUst, mAlt].forEach(function (m) { m.className = "yarimOrtu"; m.style.cssText = "position:fixed;z-index:5;pointer-events:none;display:none"; document.body.appendChild(m); });
+    function ortuKoy(m, ust, alt, el) {
+      if (!el || alt - ust < 1) { m.style.display = "none"; return; }
+      var sf = el.closest(".sayfa"), r = (sf || el).getBoundingClientRect();
+      m.style.background = sf ? "var(--sayfa)" : "var(--bg)";
+      m.style.left = (sf ? r.left + 2 : 0) + "px"; m.style.width = (sf ? r.width - 4 : innerWidth) + "px";
+      m.style.top = ust + "px"; m.style.height = (alt - ust) + "px"; m.style.display = "block";
+    }
+    function ortuleriYerlestir() {
+      var ust = ustBosluk() - 8, H = innerHeight, P = 2;
+      var ilkTam = Infinity, sonTam = -Infinity, ustYarim = null, altYarim = null, altYarimT = Infinity, ustYarimB = -Infinity;
+      [].forEach.call(document.querySelectorAll("#icerik " + BIRIM.split(", ").join(", #icerik ")), function (e) {
+        var b = e.getBoundingClientRect(); if (b.bottom < ust - 2 || b.top > H + 2) return;
+        var R = e.classList.contains("ay") ? e.getClientRects() : [b];
+        for (var i = 0; i < R.length; i++) {
+          var t = R[i].top, bo = R[i].bottom; if (R[i].height <= 2) continue;
+          if (t >= ust - 1 && bo <= H + 1) { if (t < ilkTam) ilkTam = t; if (bo > sonTam) sonTam = bo; }
+          else if (t < ust && bo > ust) { if (bo > ustYarimB) { ustYarimB = bo; ustYarim = e; } }
+          else if (t < H && bo > H) { if (t < altYarimT) { altYarimT = t; altYarim = e; } }
+        }
+      });
+      ortuKoy(mUst, ust, ustYarim ? Math.min(ilkTam === Infinity ? ustYarimB : ilkTam - P, ustYarimB + P) : 0, ustYarim);
+      ortuKoy(mAlt, altYarim ? Math.max(sonTam === -Infinity ? altYarimT : sonTam + P, altYarimT - P) : 0, H, altYarim);
+    }
+    var ortuIs = 0;
+    function ortuIste() { if (!ortuIs) ortuIs = requestAnimationFrame(function () { ortuIs = 0; ortuleriYerlestir(); }); }
+    addEventListener("scroll", ortuIste, { passive: true });
+    addEventListener("resize", ortuIste);
+    setInterval(ortuIste, 1500);   /* yazı boyu, tema, tam ekran değişince de yerini bulsun */
   })();
   /* ===== Hızlı kaydırma çubuğu =====
      Ekrana dokununca sağda belirir; tutamağı sürükleyerek ya da çubukta bir yere dokunarak
