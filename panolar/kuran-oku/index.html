@@ -34,9 +34,13 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   header { position:sticky; top:0; z-index:10; background:var(--ust); color:var(--ustyazi); padding:calc(8px + env(safe-area-inset-top)) 10px 8px; box-shadow:0 2px 10px rgba(0,0,0,.2); }
   header .ic { max-width:760px; margin:0 auto; display:flex; align-items:center; gap:8px; }
   .yuv { width:44px; height:44px; border-radius:50%; border:1.5px solid rgba(255,255,255,.3); background:rgba(255,255,255,.08); color:var(--ustyazi); display:grid; place-items:center; font-size:1.1rem; cursor:pointer; padding:0; flex:0 0 auto; font-weight:800; }
-  .baslik { flex:1; min-width:0; }
-  .baslik b { display:block; font-size:1.15rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .baslik button { background:none; border:0; color:#f3e3b5; padding:0; font-size:.92rem; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+  /* Başlık satırı: solda bölüm/cüz adı (dokununca bölüm/cüz listesi), sağda sayfa (dokununca sayfa listesi) */
+  .baslik { flex:1; min-width:0; display:flex; align-items:center; gap:10px; }
+  .baslik button { background:none; border:0; color:var(--ustyazi); padding:6px 0; cursor:pointer; font:inherit; min-height:40px; }
+  #bas { flex:1; min-width:0; text-align:left; font-size:1.15rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #sayfaBil { flex:0 0 auto; color:#f3e3b5; font-size:.95rem; font-weight:700; white-space:nowrap; text-decoration:underline; text-underline-offset:3px; }
+  #bas.sec { text-decoration:underline; text-decoration-color:rgba(255,255,255,.45); text-underline-offset:4px; }
+  #bas:not(.sec) { cursor:default; }
   main { max-width:760px; margin:0 auto; padding:14px 10px 40px; }
   .devam { display:flex; gap:10px; align-items:center; justify-content:space-between; background:var(--card); border:1.5px solid var(--altin); border-radius:16px; padding:10px 12px; margin-bottom:12px; }
   .devam button, .d { border:0; border-radius:14px; background:var(--ust); color:var(--ustyazi); font-weight:800; padding:12px 14px; cursor:pointer; min-height:50px; }
@@ -145,7 +149,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <body>
 <header><div class="ic">
   <button class="yuv" id="geri" aria-label="Geri">←</button>
-  <div class="baslik"><b id="bas">Kur'an-ı Kerîm</b><button id="sayfaBil" type="button">Sayfa seç</button></div>
+  <div class="baslik"><button id="bas" type="button">Kur'an-ı Kerîm</button><button id="sayfaBil" type="button">Sayfa seç</button></div>
   <button class="yuv" id="isaretBtn" aria-label="İşarete git">🔖</button>
   <button class="yuv" id="tema" aria-label="Gece modu">🌙</button>
 </div></header>
@@ -627,7 +631,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       '<p class="kaynak">Metin: Diyanet İşleri Başkanlığı mushafı (sayfa numaraları basılı mushafla aynıdır). Veri: <a href="https://github.com/alperenugus/Kuran" target="_blank" rel="noopener">alperenugus/Kuran</a> (CC BY 4.0) · Yazı: KFGQPC Uthmanic Hafs (Osman Taha hattı, Kral Fahd Mushaf Matbaası)</p>';
     $("#icerik").innerHTML = html;
     sayfalar = [].map.call(document.querySelectorAll(".sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });
-    $("#sayfaBil").textContent = "Sayfa " + ilk + " · " + ilk + "–" + sonS;
+    $("#sayfaBil").textContent = "Sayfa " + ilk;
     if ($("#devamBtn")) { $("#devamBtn").onclick = function () { if (!ayGit(+LS.get(YERK) || 0, true)) git(kayit); $("#devam").remove(); }; $("#devamKapat").onclick = function () { $("#devam").remove(); }; }
     if ($("#hatmeDon")) $("#hatmeDon").onclick = $("#geri").onclick;
     if ($("#onceki")) $("#onceki").onclick = function () { cuzDegis(C - 1); };
@@ -645,21 +649,22 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     window.onscroll = function () {
       if (t) return; t = setTimeout(function () { t = 0;
         var el = gorunen(); if (!el) return; var p = +el.dataset.p;
-        $("#sayfaBil").textContent = "Sayfa " + p + " · " + ilk + "–" + sonS;
+        $("#sayfaBil").textContent = "Sayfa " + p;
         LS.set(KP + "son_" + C, p); yerKaydet();
       }, 200);
     };
   }
 
   /* Sayfa / cüz seçme penceresi */
-  $("#sayfaBil").onclick = function () {
+  function kuranSec(cuz) {
     if (!sayfalar.length) return;
     var su = gorunen(), sp = su ? +su.dataset.p : 0;
     var d = document.createElement("div"); d.className = "perde";
-    d.innerHTML = '<div class="kutu"><h3>' + C + '. Cüz – sayfa seçin</h3><div class="sgrid">' +
-      sayfalar.map(function (s) { return '<button type="button" data-p="' + s.p + '"' + (s.p === sp ? ' class="su"' : "") + ">" + s.p + "</button>"; }).join("") +
-      '</div><p class="alt-yazi">Başka bir cüz</p><div class="cgrid">' +
-      Array.apply(null, Array(30)).map(function (_, i) { return '<button type="button" data-c="' + (i + 1) + '"' + (i + 1 === C ? ' class="su"' : "") + ">" + (i + 1) + "</button>"; }).join("") + "</div></div>";
+    d.innerHTML = '<div class="kutu">' + (cuz
+      ? '<h3>Cüz seçin</h3><div class="cgrid">' +
+        Array.apply(null, Array(30)).map(function (_, i) { return '<button type="button" data-c="' + (i + 1) + '"' + (i + 1 === C ? ' class="su"' : "") + ">" + (i + 1) + "</button>"; }).join("") + "</div>"
+      : '<h3>' + C + '. Cüz – sayfa seçin</h3><div class="sgrid">' +
+        sayfalar.map(function (s) { return '<button type="button" data-p="' + s.p + '"' + (s.p === sp ? ' class="su"' : "") + ">" + s.p + "</button>"; }).join("") + "</div>") + "</div>";
     d.onclick = function (ev) {
       var b = ev.target.closest("button");
       if (ev.target === d) return d.remove();
@@ -668,7 +673,10 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       if (b.dataset.p) git(+b.dataset.p); else if (+b.dataset.c !== C) cuzDegis(+b.dataset.c);
     };
     document.body.appendChild(d);
-  };
+  }
+  $("#sayfaBil").onclick = function () { kuranSec(false); };
+  $("#bas").onclick = function () { if (!HZ && !PQ) kuranSec(true); };
+  if (!HZ && !PQ) $("#bas").classList.add("sec");
 
   /* ===== Parçalı okuma: ?p=cüz_s.a_s.a_s.a,... (okumaya başlanan yer _ size ait yerin başı _ son ayet) — yerler Kur'an sırasıyla tek sayfada ===== */
   var PQ = q.get("p");
@@ -731,7 +739,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       '<p class="kaynak">Metin: Diyanet İşleri Başkanlığı mushafı (sayfa numaraları basılı mushafla aynıdır). Veri: <a href="https://github.com/alperenugus/Kuran" target="_blank" rel="noopener">alperenugus/Kuran</a> (CC BY 4.0) · Yazı: KFGQPC Uthmanic Hafs (Osman Taha hattı, Kral Fahd Mushaf Matbaası)</p>';
     $("#icerik").innerHTML = html;
     sayfalar = [].map.call(document.querySelectorAll(".sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });
-    var yaz = function () { var el = gorunen(), k = el ? +el.dataset.k : 0; $("#sayfaBil").textContent = (k + 1) + "/" + N + ". parça · sayfa " + (el ? el.dataset.p : "") + " · seç"; return k; };
+    var yaz = function () { var el = gorunen(), k = el ? +el.dataset.k : 0; $("#sayfaBil").textContent = (k + 1) + "/" + N + " · s. " + (el ? el.dataset.p : ""); return k; };
     yaz();
     var git2 = function (k) { var el = document.getElementById("parca" + k); if (el) el.scrollIntoView({ block: "start" }); };
     if ($("#hatmeDon")) $("#hatmeDon").onclick = $("#geri").onclick;
@@ -744,6 +752,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       d.onclick = function (ev) { var b = ev.target.closest("button"); if (ev.target === d) return d.remove(); if (!b) return; d.remove(); git2(+b.dataset.k); };
       document.body.appendChild(d);
     };
+    $("#bas").onclick = $("#sayfaBil").onclick; $("#bas").classList.add("sec");
     isaretCiz(); ayracCiz();
     if (!yereDon(document.getElementById("parca0"))) scrollTo(0, 0);
   }
@@ -813,7 +822,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   function cizHizb(V) {
     var B = V.b, b = B[HZ - 1], v = 0;
     LS.set("hz_son", HZ);
-    $("#bas").textContent = HZ + ". " + b.ad; document.title = b.ad + " · Hizbü'l-Hakaik";
+    $("#bas").textContent = b.ad; document.title = b.ad + " · Hizbü'l-Hakaik";
     var gr = [], cur = null;
     hzHazirla(b).forEach(function (x) { if (!cur || (cur.p !== x[0] && x[1] !== "sep")) { cur = { p: x[0], x: [] }; gr.push(cur); } cur.x.push(x); });
     var html = "", tr = "";
@@ -854,19 +863,22 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     sayfalar = [].map.call(document.querySelectorAll(".sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });
     var ilk = b.s, sonS = b.e;
     $("#sayfaBil").textContent = "Sayfa " + ilk;
-    $("#sayfaBil").onclick = function () {
+    function hzSec(bolum) {
       var su = gorunen(), sp = su ? +su.dataset.p : 0;
       var d = document.createElement("div"); d.className = "perde";
-      d.innerHTML = '<div class="kutu"><h3>' + esc(b.ad) + ' – sayfa seçin</h3><div class="sgrid">' +
-        sayfalar.map(function (s) { return '<button type="button" data-p="' + s.p + '"' + (s.p === sp ? ' class="su"' : "") + ">" + s.p + "</button>"; }).join("") +
-        '</div><p class="alt-yazi">Başka bir bölüm</p><div class="plist">' +
-        B.map(function (x, i) { return '<button type="button" data-b="' + (i + 1) + '"' + (i + 1 === HZ ? ' style="border-color:var(--ust)"' : "") + ">" + (i + 1) + ". " + esc(x.ad) + "</button>"; }).join("") + "</div></div>";
+      d.innerHTML = '<div class="kutu">' + (bolum
+        ? '<h3>Bölüm seçin</h3><div class="plist">' +
+          B.map(function (x, i) { return '<button type="button" data-b="' + (i + 1) + '"' + (i + 1 === HZ ? ' style="border-color:var(--ust)"' : "") + ">" + esc(x.ad) + (x.d ? '<br><small style="font-weight:600;color:var(--soft)">' + esc(x.d) + "</small>" : "") + "</button>"; }).join("") + "</div>"
+        : '<h3>' + esc(b.ad) + ' – sayfa seçin</h3><div class="sgrid">' +
+          sayfalar.map(function (s) { return '<button type="button" data-p="' + s.p + '"' + (s.p === sp ? ' class="su"' : "") + ">" + s.p + "</button>"; }).join("") + "</div>") + "</div>";
       d.onclick = function (ev) {
         var bt = ev.target.closest("button"); if (ev.target === d) return d.remove(); if (!bt) return; d.remove();
         if (bt.dataset.p) git(+bt.dataset.p); else if (+bt.dataset.b !== HZ) location.replace("?hz=" + bt.dataset.b + "&bas=1" + (GERI ? "&geri=" + encodeURIComponent(GERI) : ""));
       };
       document.body.appendChild(d);
-    };
+    }
+    $("#sayfaBil").onclick = function () { hzSec(false); };
+    $("#bas").onclick = function () { hzSec(true); }; $("#bas").classList.add("sec");
     ISK = "hz_isaret_b" + HZ; YERK = "hz_yer_b" + HZ; isaretCiz(); ayracCiz();
     /* Listeden bölüm adına dokunularak gelindiyse kaldığı yer değil, bölümün başlığı açılır */
     if (q.get("bas")) { q.delete("bas"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {} scrollTo(0, 0); }
