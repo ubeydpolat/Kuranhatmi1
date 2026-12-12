@@ -144,6 +144,12 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .dz { font-family:"KuranYazi",serif; }
   /* Cevşen babı içindeki kısım numaraları (yuvarlak içinde Arapça rakam) ve diğer bölümlerde kısımlar arası süs (surelerdeki ayet süsü gibi) */
   .fars { font-family:"KuranYazi",serif; }
+  /* Diyanet işaretleri: ࣑ boş yuvarlak, ࣒ noktalı yuvarlak, ࣙ küçük نِ — işaretli harfin altında */
+  .alti { position:relative; }
+  .alti::after { position:absolute; left:50%; transform:translateX(-50%); pointer-events:none; }
+  .alti.a1::after, .alti.a2::after { content:""; bottom:.1em; width:.2em; height:.2em; border:.045em solid currentColor; border-radius:50%; box-sizing:border-box; }
+  .alti.a2::after { background:radial-gradient(circle, currentColor 0 28%, transparent 32%); }
+  .alti.a3::after { content:"نِ"; font-family:"KuranYazi",serif; font-size:.45em; line-height:1; bottom:.05em; }
   .cno { font-family:"MushafYazi",serif; color:var(--ayet); white-space:nowrap; font-size:1em; }
   .cicek { font-family:"MushafYazi",serif; color:var(--ayet); white-space:nowrap; font-size:.85em; margin:0 .08em; }
   .alt-yazi { color:var(--soft); font-size:.9rem; margin:14px 0 6px; text-align:center; }
@@ -270,8 +276,11 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
      و ؤ ا ء altındaki ࣑ ࣒ yuvarlakları ve ࣙ (nun-ı kasra) vakf() içinde harften ayrı, küçük işaret olarak yazılır
      (bu harfler sola bağlanmadığından kelime bozulmaz); başka harfin altındakiler kelimeyi Scheherazade'ye geçirir */
   function uyarla(t) {
-    /* NurYazi esre-i kasrı (ٖ) Diyanet'teki gibi çizer; dönüştürülmez. ࣑ ࣒ ࣙ içeren kelimeler hzFars ile Scheherazade'de yazılır */
-    return t;
+    /* NurYazi esre-i kasrı (ٖ) Diyanet'teki gibi çizer; dönüştürülmez.
+       ࣑ ࣒ (okunmayan harfin altındaki yuvarlak) ve ࣙ (nun-ı kasra) yazı tipinde yok: işaretli harf ayrı bir kutuya alınır,
+       işaret CSS ile o harfin altına küçük çizilir (kelime aynı yazı tipinde ve bitişik kalır) */
+    return t.replace(/([^\s\u064B-\u065F\u0670\u06D6-\u06ED\u08D0-\u08FF][\u064B-\u065F\u0670\u06D6-\u06ED]*)([\u08D1\u08D2\u08D9])/g,
+      function (m, h, k) { return "\uE020" + h + (k === "\u08D1" ? "\uE021" : k === "\u08D2" ? "\uE022" : "\uE023"); });
   }
   function yeh(t) { t = uyarla(t); return t.replace(/\u06CC(?=[\u064B-\u065F\u0670\u06D6-\u06ED\u08D0-\u08FF]*[\u0620-\u064A\u066E-\u06D3\u06FA-\u06FC])/g, "\u064A").replace(/\u06CC/g, "\u0649"); }
   /* Yazı tipinde düzgün çıkmayan Türk mushafı vakf işaretleri küçük harf olarak, kelimeden AYRI kutuda yazılır
@@ -280,6 +289,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   var VK = { "\u0615": "ط", "\u0617": "ز", "\u08D5": "ص", "\u08D6": "ع", "\u08D7": "ق", "\u08DE": "قف" };
   function vakf(t) {
     return t.replace(/[\u0615\u0617\u08D5-\u08D7\u08DE]/g, function (c) { return '<span class="vakf">' + VK[c] + "</span>"; })
+      .replace(/\uE020([^\uE021-\uE023]*)([\uE021-\uE023])/g, function (m, h, k) { return '<span class="alti ' + (k === "\uE021" ? "a1" : k === "\uE022" ? "a2" : "a3") + '">' + h + "</span>"; })
       .replace(/\uE011/g, '<span class="alt">○</span>').replace(/\uE012/g, '<span class="alt">◉</span>')
       .replace(/\u06E3/g, "\u06DC").replace(/\u06EB/g, "\u06EC");
   }
@@ -786,7 +796,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   function hzSayi(n) { return String(n).replace(/\d/g, function (d) { return HZ_AR[d]; }); }
   /* Osman Taha yazı tipinde پ چ ژ گ harfleri yok: bunları içeren kelime bütünüyle Scheherazade ile yazılır
      (Diyanet'in ࣑ ࣒ ࣙ işaretleri uyarla() ve vakf() ile çözülür) */
-  function hzFars(t) { return t.replace(/\S*[\u08D1\u08D2\u08D9]\S*/g, '<span class="fars">$&</span>'); }
+  function hzFars(t) { return t; }
   function hzBes(s) { return s.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "") === "بسم الله الرحمن الرحيم"; }
   function hzHazirla(b) {
     var cev = HZ === 2 || HZ === 3, say = 0, son = -1;
