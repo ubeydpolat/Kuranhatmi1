@@ -582,8 +582,10 @@
         L.push({ ad: ad, ic: !!hsParca(x).ic, u: E.length === 1 ? HPOKU.url(E[0].q) : HPOKU.toplu(ad, E) });
       });
       if (!L.length) return "";
-      if (L.length === 1) return (L[0].ic ? L[0].ad + " için verilen yerleri bu linkten açıp okuyabilirsiniz:" : "Size verilen yerleri bu linkten açıp okuyabilirsiniz:") + "\n" + L[0].u;
-      return "Size verilen yerleri bu linklerden açıp okuyabilirsiniz:\n" + L.map(function (e) { return e.ad + ":\n" + e.u; }).join("\n");
+      // Parantezli isimlerde mesaj aracıya gider, o da okuyucuya iletir; cümle okuyucuya hitap eder
+      var cum = function (e) { return (e.ic ? e.ad + ", size" : "Size") + " verilen yerleri bu linkten açıp okuyabilirsiniz:\n" + e.u; };
+      if (L.length === 1) return cum(L[0]);
+      return L.map(function (e) { return cum({ ic: true, ad: e.ad, u: e.u }); }).join("\n\n");
     },
     // Link cümlesi yer bilgisinin altına, "Allah kabul etsin" satırının üstüne girer; o satır yoksa sona eklenir
     ekle: function (msg, blok) {
