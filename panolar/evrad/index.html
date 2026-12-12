@@ -50,8 +50,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 
   <!-- 1. Umumî Kur'an Hatmi -->
   <div class="kart">
-    <a class="ana" href="../kuran/?oku=1"><span class="i">📖</span><span>Umumî Kur'an Hatmi<small id="umBilgi">Hatimde şu an okuduğunuz cüz</small></span></a>
-    <div class="alt"><a class="btn" href="../kuran/?oku=1&amp;adsec=1">👤 Adımı seç / değiştir</a></div>
+    <a class="ana" href="../kuran/?oku=1"><span class="i">📖</span><span>Umumî Kur'an Hatmi<small id="umBilgi">Dokunun, takip edeceğiniz ismi seçin</small></span></a>
   </div>
 
   <!-- 2. Şahsi Kur'an Hatmi -->
@@ -94,7 +93,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   /* 1. Umumî */
   (function () {
     var ad = LS.get("hp_umumi_ad"), c = num("ko_iz_umumi_cuz"), s = c ? num("ko_iz_umumi_son_" + c) : 0;
-    $("umBilgi").textContent = ad ? ad + " · " + (c ? "son okunan: " + c + ". cüz" + (s ? ", sayfa " + s : "") : "şu anki cüzünüz") : "İlk açılışta listedeki adınızı seçin";
+    $("umBilgi").textContent = ad ? "Son seçilen: " + ad + (c ? " · " + c + ". cüz" + (s ? ", sayfa " + s : "") : "") : "Dokunun, takip edeceğiniz ismi seçin";
   })();
 
   /* 2. Şahsi: kendi sırasıyla 1→30, kaldığı cüz ve sayfa ayrı saklanır */
