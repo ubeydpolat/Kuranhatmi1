@@ -131,7 +131,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   #vakitler .yer { display:block; margin:6px auto 0; background:none; border:0; color:#f3e3b5; font-size:.8rem; text-decoration:underline; cursor:pointer; }
   /* Hızlı kaydırma çubuğu: dokununca sağda belirir, sürükleyerek hızla gidilir */
   #hizli { position:fixed; right:calc(2px + env(safe-area-inset-right)); width:46px; z-index:16; opacity:0; pointer-events:none; transition:opacity .25s; touch-action:none; }
-  #hizli.acik { opacity:1; pointer-events:auto; }
+  #hizli.acik { opacity:1; }
+  /* yalnız tutamak (⇅) dokunmaya tepki verir; çubuğun (ray) kendisine dokunmak bir şey yapmaz */
+  #hizli.acik .tut { pointer-events:auto; }
   #hizli .ray { position:absolute; right:20px; top:0; bottom:0; width:5px; border-radius:3px; background:rgba(15,61,46,.18); }
   #hizli .tut { position:absolute; right:2px; width:40px; height:54px; margin-top:-27px; border-radius:20px; background:var(--ust); color:var(--ustyazi); display:grid; place-items:center; font-size:1.15rem; font-weight:800; box-shadow:0 2px 8px rgba(0,0,0,.3); }
   #hizli .bal { position:absolute; right:50px; margin-top:-18px; white-space:nowrap; background:var(--ust); color:var(--ustyazi); border-radius:12px; padding:7px 12px; font-size:.92rem; font-weight:800; display:none; box-shadow:0 2px 8px rgba(0,0,0,.3); }
@@ -557,10 +559,11 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     if (ev.button > 0 || ev.target.closest("button, a")) return;
     if (pinch || !ev.isPrimary) { basBitir(); return; }
     var a = ev.target.closest(".ay"); if (!a || !ISK) return;
-    basX = ev.clientX; basY = ev.clientY;
+    basX = ev.clientX; basY = ev.clientY; if (window.hizliGizle) window.hizliGizle();
     basZaman = setTimeout(function () {
       basZaman = 0; uzunOldu = true; sonTik = 0;
       try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+      if (window.hizliGizle) window.hizliGizle();
       ayMenu(a);
     }, 550);
   });
@@ -1050,8 +1053,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     setInterval(ortuIste, 1500);   /* yazı boyu, tema, tam ekran değişince de yerini bulsun */
   })();
   /* ===== Hızlı kaydırma çubuğu =====
-     Ekrana dokununca sağda belirir; tutamağı sürükleyerek ya da çubukta bir yere dokunarak
-     hızla o kısma gidilir; balonda sayfa numarası görünür. Kullanılmayınca kendisi kaybolur. */
+     Sayfa kaydırılınca sağda belirir; yalnız tutamak (⇅) sürüklenerek hızla gidilir, çubuğa dokunmak bir şey yapmaz;
+     balonda sayfa numarası görünür. Kullanılmayınca kendisi kaybolur. Ayete basılı tutarken görünmez. */
   (function () {
     var hz = document.createElement("div"); hz.id = "hizli";
     hz.innerHTML = '<div class="ray"></div><div class="bal"></div><div class="tut">⇅</div>';
@@ -1079,16 +1082,18 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       scrollTo(0, Math.round(k * enCok())); yerlestir();
       var n = sayfaNo(); bal.textContent = n ? "Sayfa " + n : Math.round(k * 100) + "%";
     }
-    addEventListener("touchstart", function (e) { if (!e.target.closest("#hizli, .perde")) goster(); }, { passive: true });
-    addEventListener("scroll", function () { if (hz.classList.contains("acik")) yerlestir(); }, { passive: true });
+    var elle = 0;   /* parmakla kaydırılıyor mu (program kendisi kaydırınca çubuk çıkmasın) */
+    ["touchmove", "wheel"].forEach(function (t) { addEventListener(t, function () { elle = Date.now(); }, { passive: true }); });
+    addEventListener("scroll", function () { if (surukle) return; if (Date.now() - elle < 1200) goster(); else if (hz.classList.contains("acik")) yerlestir(); }, { passive: true });
+    window.hizliGizle = function () { if (!surukle) { clearTimeout(gizle); hz.classList.remove("acik"); } };
     addEventListener("resize", function () { if (hz.classList.contains("acik")) yerlestir(); });
-    hz.addEventListener("touchstart", function (e) {
+    tut.addEventListener("touchstart", function (e) {
       e.preventDefault(); surukle = true; clearTimeout(gizle);
       hz.classList.add("surukle"); git(e.touches[0].clientY);
     }, { passive: false });
-    hz.addEventListener("touchmove", function (e) { e.preventDefault(); if (surukle) git(e.touches[0].clientY); }, { passive: false });
+    tut.addEventListener("touchmove", function (e) { e.preventDefault(); if (surukle) git(e.touches[0].clientY); }, { passive: false });
     function birak() { if (!surukle) return; surukle = false; hz.classList.remove("surukle"); goster(); }
-    hz.addEventListener("touchend", birak); hz.addEventListener("touchcancel", birak);
+    tut.addEventListener("touchend", birak); tut.addEventListener("touchcancel", birak);
   })();
 </script>
 </body>
