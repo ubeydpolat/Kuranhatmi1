@@ -94,11 +94,14 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   #ustBant { display:none; position:fixed; left:0; right:0; top:0; z-index:14; background:var(--ust); color:var(--ustyazi);
     padding-top:env(safe-area-inset-top); box-shadow:0 1px 6px rgba(0,0,0,.25); }
   html.tam #ustBant { display:block; }
-  /* Ortada ön kamera deliği var: orta boş bırakılır; sol yarıda saat + pil, sağ yarıda namaz vakti */
+  /* Ortada ön kamera deliği var: orta boş bırakılır. Sol yarı: en solda saat, kameraya yakın sıradaki vaktin saati;
+     sağ yarı: kameraya yakın kalan süre, en sağda pil */
   #ustBant .sat { display:grid; grid-template-columns:1fr 48px 1fr; align-items:center; height:28px; padding:0 10px;
     font:700 .85rem/28px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
-  #ustBant .sol { display:flex; gap:12px; color:#fff; overflow:hidden; }
-  #ustBant #vakit { grid-column:3; color:#f3e3b5; cursor:pointer; overflow:hidden; text-overflow:ellipsis; text-align:right; font-size:.82rem; }
+  #ustBant .sol, #ustBant .sag { display:flex; justify-content:space-between; align-items:center; gap:8px; color:#fff; overflow:hidden; min-width:0; }
+  #ustBant .sag { grid-column:3; }
+  #ustBant #vakit, #ustBant #kalan { color:#f3e3b5; cursor:pointer; overflow:hidden; text-overflow:ellipsis; font-size:.82rem; min-width:0; }
+  #ustBant #saat, #ustBant #pil { flex:none; }
   #vakitler { display:none; position:fixed; left:8px; right:8px; z-index:15; background:var(--ust); color:var(--ustyazi); border-radius:0 0 14px 14px;
     box-shadow:0 4px 12px rgba(0,0,0,.3); padding:6px 6px 8px; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; transition:opacity .3s; }
   #vakitler.acik { display:block; }
@@ -130,7 +133,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   <button class="yuv" id="buyut" aria-label="Yazıyı büyüt">A+</button>
   <button class="yuv" id="tema" aria-label="Gece modu">🌙</button>
 </div></header>
-<div id="ustBant"><div class="sat"><span class="sol"><span id="saat"></span><span id="pil"></span></span><span id="vakit" role="button">Namaz vakitleri…</span></div></div>
+<div id="ustBant"><div class="sat"><span class="sol"><span id="saat"></span><span id="vakit" role="button">Namaz vakitleri…</span></span><span class="sag"><span id="kalan" role="button"></span><span id="pil"></span></span></div></div>
 <div id="vakitler"></div>
 <main id="icerik"><div class="yuk">Yükleniyor…</div></main>
 <script>
@@ -222,7 +225,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     var AD = [["Imsak", "İmsak"], ["Gunes", "Güneş"], ["Ogle", "Öğle"], ["Ikindi", "İkindi"], ["Aksam", "Akşam"], ["Yatsi", "Yatsı"]];
     var BES = [0, 2, 3, 4, 5];   /* beş vakit (Güneş namaz vakti değil) */
     function ss(t) { return ("0" + t.getHours()).slice(-2) + ":" + ("0" + t.getMinutes()).slice(-2); }
-    var el = document.getElementById("vakit"), getiriliyor = false, hata = 0;
+    var el = document.getElementById("vakit"), kl = document.getElementById("kalan"), getiriliyor = false, hata = 0;
     function oku(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
     function kaydet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
     function yer() { return oku("ko_dyer"); }              /* { id, ad } */
@@ -243,13 +246,15 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     }
     function sure(ms) { var dk = Math.ceil(ms / 60000), sa = Math.floor(dk / 60); dk -= sa * 60; return (sa ? sa + " sa " : "") + dk + " dk"; }
     function yaz() {
+      kl.textContent = "";
       var y = yer(); if (!y) { el.textContent = "📍 Yer seçin"; return; }
       var simdi = new Date(), ileri = new Date(simdi); ileri.setDate(ileri.getDate() + 3);
       /* liste başka yere aitse ya da 3 gün sonrası yoksa yenile (hata olduysa 10 dk bekle) */
       if ((oku("ko_dvakitYer") !== y.id || !gunVakit(ileri)) && Date.now() - hata > 600000) vakitGetir();
       if (oku("ko_dvakitYer") !== y.id) { el.textContent = hata ? "Vakitler alınamadı · dokunun" : "Vakitler alınıyor…"; return; }
       var s = sira(simdi);
-      el.textContent = s ? AD[s.i][1] + " " + ss(s.t) + " · " + sure(s.t - simdi) : (hata ? "Vakitler alınamadı · dokunun" : "Vakitler alınıyor…");
+      el.textContent = s ? AD[s.i][1] + " " + ss(s.t) : (hata ? "Vakitler alınamadı · dokunun" : "Vakitler alınıyor…");
+      kl.textContent = s ? sure(s.t - simdi) : "";
     }
     /* sıradaki namaz vakti: { i, t } (bugün kalmadıysa yarının imsakı) */
     function sira(simdi) {
@@ -319,7 +324,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         kaydet("ko_dyer", { id: ilce.value, ad: ad === ilAd ? ad : ilAd + " / " + ad, kaynak: "elle" }); hata = 0; kapat(); yaz();
       };
     }
-    el.addEventListener("click", function (e) { e.stopPropagation(); if (!yer()) sec(); else if (vk.classList.contains("acik")) vakitleriKapat(); else vakitleriGoster(); });
+    function vakteDokun(e) { e.stopPropagation(); if (!yer()) sec(); else if (vk.classList.contains("acik")) vakitleriKapat(); else vakitleriGoster(); }
+    el.addEventListener("click", vakteDokun); kl.addEventListener("click", vakteDokun);
     /* Pil durumu (telefon destekliyorsa) */
     if (navigator.getBattery) navigator.getBattery().then(function (B) {
       var p = document.getElementById("pil");
