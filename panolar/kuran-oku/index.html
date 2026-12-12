@@ -254,7 +254,13 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 
   /* --- geri --- */
   $("#geri").onclick = function () {
-    if (GERI && /^https?:\/\/ubeydpolat\.github\.io\//.test(GERI)) { location.href = GERI; return; }
+    if (GERI && /^https?:\/\/ubeydpolat\.github\.io\//.test(GERI)) {
+      /* Okumaya bu sayfadan gelindiyse geçmişte geri gidilir; yeni kayıt eklenmez.
+         Böylece hatim sayfasında telefonun geri tuşu cüzü yeniden açmaz. */
+      var ref = (document.referrer || "").split("#")[0];
+      if (history.length > 1 && ref && ref === GERI.split("#")[0]) { history.go(history.state && history.state.tam ? -2 : -1); return; }
+      location.replace(GERI); return;
+    }
     if (history.length > 1) history.back(); else location.href = "../";
   };
 
