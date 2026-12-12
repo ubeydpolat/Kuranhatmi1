@@ -532,6 +532,9 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     try { if (ta && ta.select) { ta.focus(); ta.select(); return document.execCommand("copy"); }
       const t = document.createElement("textarea"); t.value = text; t.style.cssText = "position:fixed;left:-9999px"; document.body.append(t); t.select(); const ok = document.execCommand("copy"); t.remove(); return ok; } catch (e) { return false; }
   }
+  /* Taslakta {okuma} varsa okuma linki (tarif cümlesiyle) oraya yazılır */
+  const okY = (t, link) => { t = String(t == null ? "" : t); if (!t.includes("{okuma}")) return t; let b = ""; try { b = link ? link() || "" : ""; } catch (e) {}
+    return window.HPOku ? HPOku.yerlestir(t, b) : t.split("{okuma}").join(b); };
   /* 📖＋ düğmesi: kişinin okuma linkini tarif cümlesiyle mesaja ekler; tekrar dokununca çıkarır */
   function okuDugme(link, ta) {
     if (!link) return null; const blok = () => { try { return link() || ""; } catch (e) { return ""; } };
@@ -547,7 +550,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     const box = mk("div", null, "hwmsg");
     const h = mk("div", null, "hwmh"); h.append(mk("b", "💬 WhatsApp mesajı"));
     const tb = mk("button", "✎", "small hwic"); tb.type = "button"; tb.title = "Genel mesaj yapısını düzenle"; tb.setAttribute("aria-label", "Genel mesaj yapısını düzenle"); h.append(tb);
-    const ta = mk("textarea"); ta.rows = 4; ta.maxLength = 2000; ta.setAttribute("aria-label", "Gönderilecek mesaj"); ta.value = o.text();
+    const ta = mk("textarea"); ta.rows = 4; ta.maxLength = 2000; ta.setAttribute("aria-label", "Gönderilecek mesaj"); ta.value = okY(o.text(), o.link);
     const lk = okuDugme(o.link, ta); if (lk) h.append(lk);
     const wa = mk("a", "", "hwwa"); wa.target = "_blank"; wa.rel = "noopener";
     const upd = () => { const num = waNum(typeof o.phone === "function" ? o.phone() : o.phone); wa.textContent = num ? "WhatsApp'ta aç ›" : "WhatsApp'ta aç (kişiyi seçerek) ›"; wa.href = "https://wa.me/" + num + "?text=" + encodeURIComponent(ta.value); };
@@ -558,7 +561,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     let ed = null;
     tb.onclick = () => {
       if (ed) { ed.remove(); ed = null; return; }
-      ed = tplEditor(o.tpl, o.ro, () => { const vl = lk && lk.ekli(); ta.value = o.text(); if (vl) lk.ekle(); box.classList.remove("dirty"); upd(); ed = null;
+      ed = tplEditor(o.tpl, o.ro, () => { const vl = lk && lk.ekli(); ta.value = okY(o.text(), o.link); if (vl) lk.ekle(); box.classList.remove("dirty"); upd(); ed = null;
         note.textContent = "Genel mesaj yapısı kaydedildi; bundan sonra bütün kişilerin mesajı bu yapıyla hazırlanır."; }, () => { ed = null; });
       box.append(ed); setTimeout(() => ed && ed.querySelector("textarea").focus(), 30);
     };
@@ -648,7 +651,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       tb.after(ed); };
     selRow.append(tb);
     const LKK = "hw-toplu-oku-" + location.pathname; let lkOn = false; try { lkOn = localStorage.getItem(LKK) === "1"; } catch (e) {}
-    const T = p => { let t = o.text(p); if (lkOn && o.link) { let b = ""; try { b = o.link(p) || ""; } catch (e) {} if (b) t = window.HPOku ? HPOku.ekle(t, b) : String(t).replace(/\s+$/, "") + "\n\n" + b; } return t; };
+    const T = p => { let t = okY(o.text(p), o.link && (() => o.link(p))); if (lkOn && o.link) { let b = ""; try { b = o.link(p) || ""; } catch (e) {} if (b) t = window.HPOku ? HPOku.ekle(t, b) : String(t).replace(/\s+$/, "") + "\n\n" + b; } return t; };
     if (o.link) { const lb = mk("button", "", "small"); lb.type = "button"; const lbY = () => { lb.textContent = lkOn ? "📖 Okuma linki: ekli ✓" : "📖＋ Okuma linki ekle"; lb.setAttribute("aria-pressed", lkOn); lb.title = lkOn ? "Okuma linklerini mesajlardan çıkar" : "Herkesin okuma linkini mesajına ekle"; };
       lb.onclick = () => { lkOn = !lkOn; try { localStorage.setItem(LKK, lkOn ? "1" : "0"); } catch (e) {} lbY(); draw(); }; lbY(); selRow.append(lb); }
     const count = mk("b"), next = mk("div", null, "hwnext"), list = mk("div", null, "hwlist");
@@ -1094,7 +1097,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     let inp = null;
     function build() {
       const n = o.name;
-      const ta = mk("textarea"); ta.rows = 4; ta.maxLength = 2000; ta.value = o.text; ta.setAttribute("aria-label", "Gönderilecek mesaj");
+      const ta = mk("textarea"); ta.rows = 4; ta.maxLength = 2000; ta.value = okY(o.text, o.link); ta.setAttribute("aria-label", "Gönderilecek mesaj");
       inp = mk("input"); inp.type = "tel"; inp.inputMode = "tel"; inp.autocomplete = "off"; inp.placeholder = "05xx xxx xx xx"; inp.value = o.phone(n) || ""; inp.setAttribute("aria-label", n + " telefon numarası");
       const wa = mk("a", "", "hwwa"); wa.target = "_blank"; wa.rel = "noopener";
       const upd = () => { const d = waNum(inp.value), ok = d.length >= 10; wa.textContent = ok ? "WhatsApp'ta aç ›" : "Numarasız aç (kişiyi WhatsApp'ta seçin) ›"; wa.href = "https://wa.me/" + (ok ? d : "") + "?text=" + encodeURIComponent(ta.value); };
@@ -1472,7 +1475,8 @@ const telClean=v=>String(v||"").replace(/[^\d+ ()-]/g,"").replace(/\s+/g," ").tr
 function telHref(v){let d=String(v).replace(/[^\d+]/g,"");if(/^0\d{10}$/.test(d))d="+90"+d.slice(1);else if(/^5\d{9}$/.test(d))d="+90"+d;else if(/^90\d{10}$/.test(d))d="+"+d;return"tel:"+d}
 const msgTpl={seed:[
  {ad:"Yeni yer",metin:"Selamün aleyküm.\nCevşen Hatmi'nde size yer verildi.\n{tarih} okuyacağınız bölüm: {bölüm}\nAllah kabul etsin. Dualarınızı beklerim."},
- {ad:"Okuma hatırlatması",metin:"Selamün aleyküm.\nCevşen Hatmi'nde bugünkü bölümünüzü hatırlatmak isterim:\n{tarih}: {bölüm}\nAllah kabul etsin. Dualarınızı beklerim."}],get:()=>sablon,get def(){return SABLON0},help:"{isim} kişinin adı, {bölüm} bugünkü bölümü, {tarih} bugünün tarihi, {takvim} kişinin takvim linki yerine geçer. Bu yapı “Toplu WhatsApp mesajı”nda da kullanılır.",set:v=>tplSave(v),
+ {ad:"Okuma hatırlatması",metin:"Selamün aleyküm.\nCevşen Hatmi'nde bugünkü bölümünüzü hatırlatmak isterim:\n{tarih}: {bölüm}\nAllah kabul etsin. Dualarınızı beklerim."},
+ {ad:"Okuma linki",metin:"Selamün aleyküm.\n{okuma}\nSayfada kaldığınız yer saklanır; okuduktan sonra sayfanın sonundaki “Okudum ✓” düğmesine dokunabilirsiniz.\nAllah kabul etsin. Dualarınızı beklerim."}],get:()=>sablon,get def(){return SABLON0},help:"{okuma} okuma linkini tarif cümlesiyle yazar. {isim} kişinin adı, {bölüm} bugünkü bölümü, {tarih} bugünün tarihi, {takvim} kişinin takvim linki yerine geçer. Bu yapı “Toplu WhatsApp mesajı”nda da kullanılır.",set:v=>tplSave(v),
  drafts:{get:()=>MSGD,set:async L=>{L=L.map(d=>({ad:String(d.ad).slice(0,40),metin:String(d.metin).slice(0,3000)}));if(db){try{await db.doc("ayarlar/mesaj").set({taslaklar:L},{merge:true})}catch(e){return false}}else{try{localStorage.setItem("okuma-taslaklar",JSON.stringify(L))}catch(e){}}MSGD=L;if(mDraft)mDraft.refresh();return true}}};
 /* Birden fazla yer varsa mesajda alt alta, başında • ile */
 const yerFmt=a=>a.length>1?"\n"+a.map(x=>"• "+x).join("\n"):(a[0]||"");
