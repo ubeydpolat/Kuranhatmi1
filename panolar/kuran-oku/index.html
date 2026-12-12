@@ -673,8 +673,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         metin += ayHtml(a, false);
       });
       if (metin) parca += '<div class="metin"><span class="serit">' + metin + "</span></div>";
-      html += '<section class="sayfa" id="s' + g.p + '" data-p="' + g.p + '"><div class="sbas"><span>' + esc(surelerBu.join(" · ")) + "</span><span>" + C + ". Cüz</span></div>" + parca +
-        '<div class="salt">' + g.p + "</div></section>";
+      html += '<section class="sayfa" id="s' + g.p + '" data-p="' + g.p + '"><div class="sbas"><span>' + esc(surelerBu.join(" · ")) + "</span><span>" + C + ". Cüz · Sayfa " + g.p + "</span></div>" + parca + "</section>";
     });
     html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>' + C + '. cüzün sonu</h3><p class="soft" style="color:var(--soft);margin:0">Allah kabul etsin.' + (GERI && !OKUYUCU ? " Okuduysanız hatim sayfasına dönüp cüzünüze dokunarak “Okudum” deyin." : "") + "</p>" +
       '<div style="margin-top:12px"><button class="d" id="basaDon" type="button" style="width:100%">⇧ Cüzün başına dön</button></div>' +
@@ -782,7 +781,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
           metin += ayHtml(a, ek);
         });
         if (metin) parca += '<div class="metin"><span class="serit">' + metin + "</span></div>";
-        html += '<section class="sayfa" data-p="' + g.p + '" data-k="' + k + '"><div class="sbas"><span>' + esc(surelerBu.join(" · ")) + "</span><span>Sayfa " + g.p + "</span></div>" + parca + '<div class="salt">' + g.p + "</div></section>";
+        html += '<section class="sayfa" data-p="' + g.p + '" data-k="' + k + '"><div class="sbas"><span>' + esc(surelerBu.join(" · ")) + "</span><span>Sayfa " + g.p + "</span></div>" + parca + "</section>";
       });
     });
     html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>Yerlerinizin sonu</h3><p style="color:var(--soft);margin:0">Toplam ' + N + " parça, yaklaşık " + top + ' sayfa. Allah kabul etsin.</p>' +
@@ -901,8 +900,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
           return '<span class="ay" data-v="' + v + '">' + hzNo(vakf(lafz(hzFars(yeh(esc(u)))))) + "</span>";
         }).join(" ") + "</span></div>";
       });
-      html += '<section class="sayfa" id="s' + g.p + '" data-p="' + g.p + '"><div class="sbas"><span>' + esc(b.ad) + "</span><span>" + HZ + ". bölüm</span></div>" + parca +
-        '<div class="salt">' + g.p + "</div></section>";
+      html += '<section class="sayfa" id="s' + g.p + '" data-p="' + g.p + '"><div class="sbas"><span>' + esc(b.ad) + "</span><span>" + HZ + ". bölüm · Sayfa " + g.p + "</span></div>" + parca + "</section>";
     });
     html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>' + esc(b.ad) + ' bölümünün sonu</h3><p style="color:var(--soft);margin:0">Allah kabul etsin.</p>' +
       '<div style="margin-top:12px"><button class="d" id="basaDon" type="button" style="width:100%">⇧ Bölümün başına dön</button></div>' +
