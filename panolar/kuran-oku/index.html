@@ -227,7 +227,10 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   }
   /* "Allah" lafzı (bi'llâhi, li'llâhi, va'llâhu, allâhumme...) kırmızı; sonundaki vakf işareti siyah kalır */
   /* Osman Taha yazı tipi Farsça ye'yi (ی) birleştirmez: kelime içinde noktalı ي, sonda noktasız ى */
-  function yeh(t) { return t.replace(/\u06CC(?=[\u064B-\u065F\u0670\u06D6-\u06ED\u08D0-\u08FF]*[\u0620-\u064A\u066E-\u06D3\u06FA-\u06FC])/g, "\u064A").replace(/\u06CC/g, "\u0649"); }
+  /* Osman Taha yazı tipi harfin üstündeki küçük elifi (ٰ) sondaki ى'dan önce çoğu harfte çizmiyor (تُرْجٰى'da cimin harekesi kayboluyordu):
+     böyle yerler “üstün + ىٰ” olarak yazılır (ل ve ك'de doğru çizildiği için onlar olduğu gibi kalır) */
+  function yeh(t) { return t.replace(/\u06CC(?=[\u064B-\u065F\u0670\u06D6-\u06ED\u08D0-\u08FF]*[\u0620-\u064A\u066E-\u06D3\u06FA-\u06FC])/g, "\u064A").replace(/\u06CC/g, "\u0649")
+    .replace(/([\u0628-\u063A\u0641\u0642\u0645-\u064A])(\u0651?)\u0670\u0649/g, "$1$2\u064E\u0649\u0670"); }
   /* Yazı tipinde düzgün çıkmayan Türk mushafı vakf işaretleri küçük harf olarak, kelimeden AYRI kutuda yazılır
      (aynı kelimede kalınca harf gibi bağlanıp önceki harfi orta şekline sokuyordu: لَاَقْتُلَنَّكَ’deki kef gibi).
      ؕ ط · ؗ ز · ࣕ ص · ࣖ ع · ࣗ ق · ࣞ قف ; nadir ۣ ۫ benzerine çevrilir */
@@ -731,13 +734,14 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   function hzSayi(n) { return String(n).replace(/\d/g, function (d) { return HZ_AR[d]; }); }
   /* Osman Taha yazı tipinde پ چ ژ گ harfleri yok (siyah noktalı daire çıkıyordu): bu harfleri içeren kelime bütünüyle Scheherazade ile yazılır */
   function hzFars(t) { return t.replace(/\S*[پچژگ]\S*/g, '<span class="fars">$&</span>'); }
+  function hzBes(s) { return s.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "") === "بسم الله الرحمن الرحيم"; }
   function hzHazirla(b) {
     var cev = HZ === 2 || HZ === 3, say = 0, son = -1;
     var x = b.x.map(function (e) { return e.slice(); });
     x.forEach(function (e, i) {
       if (e[1] !== "p") return;
       var s = e[2];
-      if (hzHarekesiz(s) || /^بِسْمِ اللّٰهِ الرَّحْمٰ?نِ الرَّحِيمِ$/.test(s)) return;
+      if (hzHarekesiz(s) || hzBes(s)) return;
       if (cev && /^سُبْحَانَكَ/.test(s)) {
         if (say && son >= 0 && !/[]\s*$/.test(x[son][2])) x[son][2] = x[son][2].replace(/\s*$/, " " + hzSayi(++say) + "");
         say = 0; son = -1; return;
@@ -750,10 +754,17 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     });
     return x;
   }
+  var HZQ = {};
   function yukleHizb() {
     $("#bas").textContent = "Hizbü'l-Hakaik"; document.title = "Hizbü'l-Hakaik";
     $("#icerik").innerHTML = '<div class="yuk">Yükleniyor…</div>';
-    fetch("../evrad/hizb/metin.json?v=1").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(cizHizb)
+    fetch("../evrad/hizb/metin.json?v=2").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (V) {
+      /* Sureler (k satırları) Diyanet mushafı verisinden (Kur'an okumadaki metnin aynısı) yazılır */
+      var cz = [];
+      V.b[HZ - 1].x.forEach(function (x) { if (x[1] === "k") x[2][3].forEach(function (c) { if (cz.indexOf(c) < 0) cz.push(c); }); });
+      return Promise.all(cz.map(function (c) { return fetch("veri/" + (c < 10 ? "0" : "") + c + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); }); }))
+        .then(function (L) { HZQ = {}; L.forEach(function (rows) { rows.forEach(function (a) { HZQ[a[0] + ":" + a[1]] = a; }); }); cizHizb(V); });
+    })
       .catch(function () { $("#icerik").innerHTML = '<div class="yuk">⚠ Yüklenemedi. İnternet bağlantınızı kontrol edip <a href="" onclick="location.reload();return false">yeniden deneyin</a>.</div>'; });
   }
   function cizHizb(V) {
@@ -771,7 +782,16 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         if (k === "t") { parca += '<div class="sure"><div class="ar">' + lafz(yeh(esc(s))) + '</div>' + (tr ? '<div class="tr">' + esc(tr) + "</div>" : "") + "</div>"; tr = ""; return; }
         if (tr) { parca += '<div class="sure"><div class="tr">' + esc(tr) + "</div></div>"; tr = ""; }
         if (k === "sep") { parca += '<div class="ayir">❁ ❁ ❁</div>'; return; }
-        var bes = /^بِسْمِ اللّٰهِ الرَّحْمٰ?نِ الرَّحِيمِ$/.test(s), cls = bes ? "besmele" : "metin" + (hzHarekesiz(s) ? " osm" : "");
+        if (k === "k") {
+          var m = "";
+          for (var n = s[1]; n <= s[2]; n++) {
+            var a = HZQ[s[0] + ":" + n]; if (!a) continue;
+            v++; HZS[v] = g.p;
+            m += '<span class="ay" data-v="' + v + '">' + vakf(lafz(yeh(esc(a[4])))) + (a[3] ? ' <span class="secde">۩</span>' : "") + ' <span class="no">' + arSayi(a[1]) + "</span></span> ";
+          }
+          parca += '<div class="metin"><span class="serit">' + m + "</span></div>"; return;
+        }
+        var bes = hzBes(s), cls = bes ? "besmele" : "metin" + (hzHarekesiz(s) ? " osm" : "");
         parca += '<div class="' + cls + '"><span class="serit">' + hzParca(s).map(function (u) {
           v++; HZS[v] = g.p;
           return '<span class="ay" data-v="' + v + '">' + hzNo(vakf(lafz(hzFars(yeh(esc(u)))))) + "</span>";
