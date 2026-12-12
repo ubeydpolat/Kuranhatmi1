@@ -212,7 +212,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   /* Sayfa kapanırken / arka plana geçerken de kaydedilir */
   document.addEventListener("visibilitychange", function () { if (document.hidden) ayrilirken(); });
   addEventListener("pagehide", ayrilirken);
-  /* Ayete dokununca: işaret koy / kaldır */
+  /* Ayet üzerinde basılı tutunca: işaret koy / kaldır */
   /* ===== İki kez dokununca tam ekran / tam ekrandan çıkış ===== */
   var fsKullan = false;
   function saatYaz() { var d = new Date(), e = document.getElementById("saat"); if (e) e.textContent = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
@@ -430,16 +430,35 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   document.addEventListener("fullscreenchange", fsDegisti); document.addEventListener("webkitfullscreenchange", fsDegisti);
   /* Sondaki “Başa dön” düğmesi */
   document.addEventListener("click", function (ev) { if (ev.target.closest && ev.target.closest("#basaDon")) { oynadi = true; scrollTo({ top: 0, behavior: "smooth" }); } });
-  var sonTik = 0, bekleyen = null;
+  /* Çift dokunuş: tam ekran. Ayet üzerinde basılı tutunca (yaklaşık yarım saniye): işaret menüsü.
+     Tek dokunuş ve kaydırma işaret menüsünü açmaz. */
+  var sonTik = 0, basZaman = 0, basX = 0, basY = 0, uzunOldu = false;
   $("#icerik").addEventListener("click", function (ev) {
+    if (uzunOldu) { uzunOldu = false; ev.preventDefault(); return; }
     if (ev.target.closest("button, a")) return;
     var simdi = Date.now();
-    if (simdi - sonTik < 350) { clearTimeout(bekleyen); bekleyen = null; sonTik = 0; tamEkran(); return; }
+    if (simdi - sonTik < 350) { sonTik = 0; tamEkran(); return; }
     sonTik = simdi;
-    var a = ev.target.closest(".ay"); if (!a || !ISK) return;
-    /* tek dokunuşta işaret menüsü, ikinci dokunuş gelmezse açılır */
-    bekleyen = setTimeout(function () { bekleyen = null; ayMenu(a); }, 350);
   });
+  function basBitir() { clearTimeout(basZaman); basZaman = 0; }
+  $("#icerik").addEventListener("pointerdown", function (ev) {
+    basBitir(); uzunOldu = false;
+    if (ev.button > 0 || ev.target.closest("button, a")) return;
+    var a = ev.target.closest(".ay"); if (!a || !ISK) return;
+    basX = ev.clientX; basY = ev.clientY;
+    basZaman = setTimeout(function () {
+      basZaman = 0; uzunOldu = true; sonTik = 0;
+      try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+      ayMenu(a);
+    }, 550);
+  });
+  $("#icerik").addEventListener("pointermove", function (ev) {
+    if (basZaman && (Math.abs(ev.clientX - basX) > 10 || Math.abs(ev.clientY - basY) > 10)) basBitir();
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(function (t) { $("#icerik").addEventListener(t, basBitir); });
+  addEventListener("scroll", basBitir, { passive: true });
+  /* uzun basışta telefonun kendi menüsü (kopyala/ara) çıkmasın */
+  $("#icerik").addEventListener("contextmenu", function (ev) { if (ev.target.closest(".ay")) ev.preventDefault(); });
   function ayMenu(a) {
     var v = +a.dataset.v, var_ = +LS.get(ISK) === v;
     var d = document.createElement("div"); d.className = "perde";
@@ -457,7 +476,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     var v = +LS.get(ISK) || 0;
     if (v && ayGit(v, true)) return;
     var d = document.createElement("div"); d.className = "perde";
-    d.innerHTML = '<div class="kutu imenu"><h3>🔖 İşaret</h3><p style="text-align:center;margin:0 0 6px">' + (v ? "İşaretli ayet (" + esc(ayAdi(v)) + ") bu okumada yok." : "Henüz işaret yok.") + "<br>Bir ayete dokunup “Buraya işaret koy” deyin.</p>" +
+    d.innerHTML = '<div class="kutu imenu"><h3>🔖 İşaret</h3><p style="text-align:center;margin:0 0 6px">' + (v ? "İşaretli ayet (" + esc(ayAdi(v)) + ") bu okumada yok." : "Henüz işaret yok.") + "<br>Bir ayetin üzerine basılı tutup “Buraya işaret koy” deyin.</p>" +
       '<button class="d acik" type="button">Tamam</button></div>';
     d.onclick = function () { d.remove(); };
     document.body.appendChild(d);
