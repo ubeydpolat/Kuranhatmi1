@@ -1288,14 +1288,14 @@ function readUrl(n){
   const p=pageOf(x);let r=x;if(x!=DS[p]&&x-DS[p]<=(DS[p+1]-DS[p])/2)r=Math.max(DS[p],j.a,prevEnd+1);
   parts.push(`${j.n}_${sa(r)}_${sa(x)}_${sa(y)}`+(x==prevEnd+1?"_d":""));prevEnd=y}));
  return{k:parts.filter(x=>!/_d$/.test(x)).length,url:"../kuran-oku/?p="+parts.join(",")+"&ad="+encodeURIComponent(n)+"&geri="+encodeURIComponent(location.href)}}
-/* Giriş sayfasındaki “Kur'an-ı Kerîm Oku” düğmesi için: boş yer hesabındaki kişinin (sizin) güncel okuma bağlantısı bu cihazda saklanır */
+/* EVRAD sayfasındaki “Üç Aylar Hatmi – Boş yerler” için: boş yer hesabındaki kişinin (sizin) güncel okuma bağlantısı bu cihazda saklanır */
 let yerlerimSon="",hYuklendi=false,okuGitti=false;
-/* Giriş sayfasından “Kur'an-ı Kerîm Oku” (?oku=1): pano açılmadan, güncel yerlerinizle okuma sayfasına geçilir (kaldığınız ayetten açılır) */
+/* EVRAD → Üç Aylar Hatmi (?oku=1): pano açılmadan, güncel yerlerinizle okuma sayfasına geçilir (kaldığınız ayetten açılır) */
 const OKU=/[?&]oku=1/.test(location.search);
-if(OKU){const o=document.createElement("div");o.id="okuPerde";o.textContent="📗 Okuyacağınız yerler hazırlanıyor…";o.style.cssText="position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:var(--bg,#faf6ee);color:var(--ink,#1d2a24);font:600 1.1rem system-ui,sans-serif";(document.body||document.documentElement).append(o);
- setTimeout(()=>{if(okuGitti)return;hYuklendi=true;if(ready)okuYonlen();else{okuGitti=true;location.replace("../kuran-oku/?geri="+encodeURIComponent(new URL("../",location.href).href))}},15000)}
+if(OKU){const o=document.createElement("div");o.id="okuPerde";o.textContent="🌙 Üç Aylar boş yerleri hazırlanıyor…";o.style.cssText="position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:var(--bg,#faf6ee);color:var(--ink,#1d2a24);font:600 1.1rem system-ui,sans-serif";(document.body||document.documentElement).append(o);
+ setTimeout(()=>{if(okuGitti)return;hYuklendi=true;if(ready)okuYonlen();else{okuGitti=true;location.replace("../kuran-oku/?geri="+encodeURIComponent(new URL("../evrad/",location.href).href))}},15000)}
 function okuYonlen(){if(!OKU||okuGitti||!ready||!hYuklendi)return;okuGitti=true;
- const hub=new URL("../",location.href).href,n=havuz||(()=>{try{return localStorage.getItem("hp_yerlerim_ad")||""}catch(e){return""}})(),u=n?readUrl(n):null;
+ const hub=new URL("../evrad/",location.href).href,n=havuz||(()=>{try{return localStorage.getItem("hp_yerlerim_ad")||""}catch(e){return""}})(),u=n?readUrl(n):null;
  location.replace(u?u.url.replace(/&geri=.*$/,"")+"&geri="+encodeURIComponent(hub):"../kuran-oku/?geri="+encodeURIComponent(hub))}
 function yerlerimKaydet(){if(!ready)return;try{
  if(havuz)localStorage.setItem("hp_yerlerim_ad",havuz);

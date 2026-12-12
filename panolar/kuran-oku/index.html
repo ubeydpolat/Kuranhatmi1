@@ -149,8 +149,12 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   var $ = function (s) { return document.querySelector(s); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   var q = new URLSearchParams(location.search);
+  /* EVRAD: ?iz=umumi / ?iz=sahsi → kaldığı yer, işaret ve son cüz bu okumaya ayrı saklanır */
+  var IZ = (q.get("iz") || "").replace(/[^a-z0-9]/gi, "").slice(0, 20);
+  var KP = IZ ? "ko_iz_" + IZ + "_" : "ko_";
+  var IZAD = { umumi: "Umumî Hatim", sahsi: "Şahsi Hatim" }[IZ] || "";
   var C = parseInt(q.get("c") || q.get("cuz") || "", 10);
-  if (!(C >= 1 && C <= 30)) C = parseInt(LS.get("ko_cuz") || "1", 10) || 1;
+  if (!(C >= 1 && C <= 30)) C = parseInt(LS.get(KP + "cuz") || "1", 10) || 1;
   var GERI = q.get("geri") || "";
   var AR = "٠١٢٣٤٥٦٧٨٩";
   var arSayi = function (n) { return String(n).replace(/\d/g, function (d) { return AR[d]; }); };
@@ -502,8 +506,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   }
 
   function yukle(c) {
-    C = c; LS.set("ko_cuz", c);
-    $("#bas").textContent = c + ". Cüz";
+    C = c; LS.set(KP + "cuz", c);
+    $("#bas").textContent = (IZAD ? IZAD + " · " : "") + c + ". Cüz";
     document.title = c + ". Cüz – Kur'an-ı Kerîm";
     $("#icerik").innerHTML = '<div class="yuk">' + c + '. cüz yükleniyor…</div>';
     var sp = SURE ? Promise.resolve(SURE) : fetch("veri/sureler.json").then(function (r) { return r.json(); }).then(function (j) { SURE = {}; j.forEach(function (x) { SURE[x[0]] = { tr: x[1], ar: x[2], b: x[3] }; }); return SURE; });
@@ -518,7 +522,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     rows.forEach(function (a) { if (!cur || cur.p !== a[2]) { cur = { p: a[2], a: [] }; gr.push(cur); } cur.a.push(a); });
     var ilk = gr[0].p, sonS = gr[gr.length - 1].p;
     var html = "";
-    var kayit = parseInt(LS.get("ko_son_" + C) || "", 10);
+    var kayit = parseInt(LS.get(KP + "son_" + C) || "", 10);
     var hedef = parseInt(q.get("s") || "", 10);
     if (kayit > ilk && kayit <= sonS && !(hedef >= ilk && hedef <= sonS)) html += '<div class="devam" id="devam"><span>Kaldığınız yer: <b>Sayfa ' + kayit + '</b></span><span><button type="button" id="devamBtn">Devam et</button><button type="button" class="kapat" id="devamKapat" aria-label="Kapat">✕</button></span></div>';
     gr.forEach(function (g) {
@@ -550,7 +554,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     if ($("#hatmeDon")) $("#hatmeDon").onclick = $("#geri").onclick;
     if ($("#onceki")) $("#onceki").onclick = function () { cuzDegis(C - 1); };
     if ($("#sonraki")) $("#sonraki").onclick = function () { cuzDegis(C + 1); };
-    ISK = "ko_isaret_c" + C; YERK = "ko_yer_c" + C; isaretCiz(); ayracCiz();
+    ISK = KP + "isaret_c" + C; YERK = KP + "yer_c" + C; isaretCiz(); ayracCiz();
     if (hedef >= ilk && hedef <= sonS) git(hedef); else scrollTo(0, 0);
     izle(ilk, sonS);
   }
@@ -564,7 +568,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       if (t) return; t = setTimeout(function () { t = 0;
         var el = gorunen(); if (!el) return; var p = +el.dataset.p;
         $("#sayfaBil").textContent = "Sayfa " + p + " · " + ilk + "–" + sonS;
-        LS.set("ko_son_" + C, p); yerKaydet();
+        LS.set(KP + "son_" + C, p); yerKaydet();
       }, 200);
     };
   }
