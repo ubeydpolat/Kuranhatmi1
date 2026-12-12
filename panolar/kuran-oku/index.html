@@ -201,62 +201,81 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   var fsKullan = false;
   function saatYaz() { var d = new Date(), e = document.getElementById("saat"); if (e) e.textContent = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
   saatYaz(); setInterval(saatYaz, 10000);
-  /* ===== Namaz vakitleri (Diyanet hesabı, aladhan.com method=13) =====
-     Konum telefondan alınır; izin verilmezse şehir sorulur. Ay ay alınıp saklanır, şeritte sıradaki vakte kalan süre yazar.
-     Şeritteki vakit yazısına dokununca şehir değiştirilir (boş bırakılırsa telefonun konumu kullanılır). */
+  /* ===== Namaz vakitleri — Diyanet İşleri Başkanlığı vakitleri =====
+     Kaynak: ezanvakti.emushaf.net (Diyanet'in il/ilçe vakitlerini aynen verir). İl ve ilçe bir kez seçilir;
+     yaklaşık bir aylık vakit telefona kaydedilir, bitmeye yakın kendisi yeniler. Şeritteki yazıya dokununca yer değiştirilir. */
   (function () {
-    var AD = [["Fajr", "İmsak'a"], ["Sunrise", "Güneş'e"], ["Dhuhr", "Öğle'ye"], ["Asr", "İkindi'ye"], ["Maghrib", "Akşam'a"], ["Isha", "Yatsı'ya"]];
-    var el = document.getElementById("vakit"), ayV = {}, istek = {};
-    function konum() { try { return JSON.parse(localStorage.getItem("ko_konum") || "null"); } catch (e) { return null; } }
-    function konumKoy(k) { try { localStorage.setItem("ko_konum", JSON.stringify(k)); } catch (e) {} ayV = {}; yaz(); }
-    function adres(y, m, k) {
-      var b = "https://api.aladhan.com/v1/";
-      return k.sehir ? b + "calendarByCity/" + y + "/" + m + "?city=" + encodeURIComponent(k.sehir) + "&country=Turkey&method=13"
-                     : b + "calendar/" + y + "/" + m + "?latitude=" + k.lat + "&longitude=" + k.lng + "&method=13";
+    var API = "https://ezanvakti.emushaf.net/";
+    var AD = [["Imsak", "İmsak'a"], ["Gunes", "Güneş'e"], ["Ogle", "Öğle'ye"], ["Ikindi", "İkindi'ye"], ["Aksam", "Akşam'a"], ["Yatsi", "Yatsı'ya"]];
+    var el = document.getElementById("vakit"), getiriliyor = false, hata = 0;
+    function oku(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+    function kaydet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    function yer() { return oku("ko_dyer"); }              /* { id, ad } */
+    function liste() { return oku("ko_dvakit") || {}; }   /* { "12.12.2026": ["06:20", ...] } */
+    function tarih(d) { return ("0" + d.getDate()).slice(-2) + "." + ("0" + (d.getMonth() + 1)).slice(-2) + "." + d.getFullYear(); }
+    function getir(J) { return fetch(API + J).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
+    function vakitGetir() {
+      var y = yer(); if (!y || getiriliyor) return; getiriliyor = true;
+      getir("vakitler/" + y.id).then(function (j) {
+        var L = {}; j.forEach(function (g) { L[g.MiladiTarihKisa] = AD.map(function (v) { return String(g[v[0]]).slice(0, 5); }); });
+        if (!Object.keys(L).length) throw 0;
+        kaydet("ko_dvakit", L); kaydet("ko_dvakitYer", y.id); hata = 0;
+      }).catch(function () { hata = Date.now(); }).then(function () { getiriliyor = false; yaz(); });
     }
-    function anahtar(y, m, k) { return "ko_vakit_" + y + "_" + m + "_" + (k.sehir || (k.lat.toFixed(2) + "," + k.lng.toFixed(2))); }
-    function ayGetir(y, m, k) {
-      var a = anahtar(y, m, k);
-      if (ayV[a]) return ayV[a];
-      try { var c = JSON.parse(localStorage.getItem(a) || "null"); if (c) return (ayV[a] = c); } catch (e) {}
-      if (!istek[a]) { istek[a] = 1;
-        fetch(adres(y, m, k)).then(function (r) { return r.json(); }).then(function (j) {
-          if (!j || j.code !== 200 || !j.data) throw 0;
-          var g = j.data.map(function (d) { return AD.map(function (v) { return d.timings[v[0]].slice(0, 5); }); });
-          ayV[a] = g; try { localStorage.setItem(a, JSON.stringify(g)); } catch (e) {} yaz();
-        }).catch(function () { istek[a] = 0; if (k.sehir) el.textContent = "Şehir bulunamadı · dokunun"; });
-      }
-      return null;
-    }
-    function gunVakit(d, k) {   /* o günün vakitleri: [Date, ...] */
-      var g = ayGetir(d.getFullYear(), d.getMonth() + 1, k); if (!g || !g[d.getDate() - 1]) return null;
-      return g[d.getDate() - 1].map(function (t) { var x = new Date(d); x.setHours(+t.slice(0, 2), +t.slice(3, 5), 0, 0); return x; });
+    function gunVakit(d) {
+      var g = liste()[tarih(d)]; if (!g) return null;
+      return g.map(function (t) { var x = new Date(d); x.setHours(+t.slice(0, 2), +t.slice(3, 5), 0, 0); return x; });
     }
     function sure(ms) { var dk = Math.ceil(ms / 60000), sa = Math.floor(dk / 60); dk -= sa * 60; return (sa ? sa + " sa " : "") + dk + " dk"; }
     function yaz() {
-      var k = konum(); if (!k) return;
-      var simdi = new Date(), bugun = gunVakit(simdi, k), i;
-      if (!bugun) { el.textContent = "Vakitler alınıyor…"; return; }
-      for (i = 0; i < 6; i++) if (bugun[i] > simdi) { el.textContent = AD[i][1] + " " + sure(bugun[i] - simdi); return; }
-      var yarin = new Date(simdi); yarin.setDate(yarin.getDate() + 1); var yv = gunVakit(yarin, k);
-      el.textContent = yv ? AD[0][1] + " " + sure(yv[0] - simdi) : "Vakitler alınıyor…";
+      var y = yer(); if (!y) { el.textContent = "Namaz vakti için yer seçin"; return; }
+      var simdi = new Date(), ileri = new Date(simdi); ileri.setDate(ileri.getDate() + 3);
+      /* liste başka yere aitse ya da 3 gün sonrası yoksa yenile (hata olduysa 10 dk bekle) */
+      if ((oku("ko_dvakitYer") !== y.id || !gunVakit(ileri)) && Date.now() - hata > 600000) vakitGetir();
+      if (oku("ko_dvakitYer") !== y.id) { el.textContent = hata ? "Vakitler alınamadı · dokunun" : "Vakitler alınıyor…"; return; }
+      var bugun = gunVakit(simdi), i;
+      if (bugun) for (i = 0; i < 6; i++) if (bugun[i] > simdi) { el.textContent = AD[i][1] + " " + sure(bugun[i] - simdi); return; }
+      var yarin = new Date(simdi); yarin.setDate(yarin.getDate() + 1); var yv = gunVakit(yarin);
+      el.textContent = yv ? AD[0][1] + " " + sure(yv[0] - simdi) : (hata ? "Vakitler alınamadı · dokunun" : "Vakitler alınıyor…");
     }
-    function sehirSor(mesaj) {
-      var s = prompt(mesaj || "Namaz vakitleri için şehir (ör. Samsun). Boş bırakırsanız telefonun konumu kullanılır:", (konum() || {}).sehir || "");
-      if (s === null) return;
-      s = s.trim(); if (s) konumKoy({ sehir: s }); else konumAl(true);
+    /* İl / ilçe seçme paneli */
+    function sec() {
+      var p = document.createElement("div"); p.className = "perde";
+      p.innerHTML = '<div class="kutu"><h3>Namaz vakitleri · yer seçin</h3>' +
+        '<p style="margin:0 0 10px;color:var(--soft);font-size:.9rem;text-align:center">Diyanet İşleri Başkanlığı vakitleri</p>' +
+        '<select id="dIl" style="width:100%;min-height:48px;font-size:1rem;border-radius:12px;margin-bottom:10px"><option>İller yükleniyor…</option></select>' +
+        '<select id="dIlce" style="width:100%;min-height:48px;font-size:1rem;border-radius:12px;margin-bottom:12px" disabled><option>Önce il seçin</option></select>' +
+        '<button class="d" id="dTamam" style="width:100%;min-height:48px;border-radius:12px;border:0;background:var(--ust);color:var(--ustyazi);font-weight:800;font-size:1rem" disabled>Kaydet</button>' +
+        '<button class="d acik" id="dKapat" style="width:100%;min-height:44px;border-radius:12px;margin-top:8px;background:var(--card);color:var(--ink);border:2px solid var(--line);font-weight:700">Vazgeç</button></div>';
+      document.body.appendChild(p);
+      var il = p.querySelector("#dIl"), ilce = p.querySelector("#dIlce"), tamam = p.querySelector("#dTamam");
+      function kapat() { p.remove(); }
+      p.addEventListener("click", function (e) { if (e.target === p) kapat(); });
+      p.querySelector("#dKapat").onclick = kapat;
+      function secenek(sel, L, ad, id, bas) {
+        sel.innerHTML = '<option value="">' + bas + '</option>' + L.map(function (x) { return '<option value="' + x[id] + '">' + x[ad] + '</option>'; }).join("");
+      }
+      getir("sehirler/2").then(function (L) { secenek(il, L, "SehirAdi", "SehirID", "İl seçin"); })
+        .catch(function () { il.innerHTML = "<option>İnternet bağlantısı yok</option>"; });
+      il.onchange = function () {
+        ilce.disabled = true; tamam.disabled = true; if (!il.value) return;
+        ilce.innerHTML = "<option>İlçeler yükleniyor…</option>";
+        getir("ilceler/" + il.value).then(function (L) {
+          secenek(ilce, L, "IlceAdi", "IlceID", "İlçe seçin"); ilce.disabled = false;
+          var ilAd = il.options[il.selectedIndex].text; [].forEach.call(ilce.options, function (o) { if (o.text === ilAd) { o.selected = true; tamam.disabled = false; } });
+        }).catch(function () { ilce.innerHTML = "<option>Alınamadı</option>"; });
+      };
+      ilce.onchange = function () { tamam.disabled = !ilce.value; };
+      tamam.onclick = function () {
+        var ad = ilce.options[ilce.selectedIndex].text, ilAd = il.options[il.selectedIndex].text;
+        kaydet("ko_dyer", { id: ilce.value, ad: ad === ilAd ? ad : ilAd + " / " + ad }); hata = 0; kapat(); yaz();
+      };
     }
-    function konumAl(sorabilir) {
-      if (!navigator.geolocation) { if (sorabilir) sehirSor(); return; }
-      el.textContent = "Konum alınıyor…";
-      navigator.geolocation.getCurrentPosition(function (p) { konumKoy({ lat: p.coords.latitude, lng: p.coords.longitude }); },
-        function () { el.textContent = "Konum için dokunun"; if (sorabilir) sehirSor("Konum alınamadı. Namaz vakitleri için şehir yazın (ör. Samsun):"); },
-        { timeout: 15000, maximumAge: 6 * 3600000 });
-    }
-    el.addEventListener("click", function (e) { e.stopPropagation(); sehirSor(); });
-    function basla() { if (!document.documentElement.classList.contains("tam")) return; if (konum()) yaz(); else if (!istek.konum) { istek.konum = 1; konumAl(true); } }
+    el.addEventListener("click", function (e) { e.stopPropagation(); sec(); });
+    var soruldu = false;
+    function basla() { if (!document.documentElement.classList.contains("tam")) return; yaz(); if (!yer() && !soruldu) { soruldu = true; sec(); } }
     new MutationObserver(basla).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-    basla(); setInterval(function () { if (konum()) yaz(); }, 20000);
+    basla(); setInterval(function () { if (yer()) yaz(); }, 20000);
   })();
   function ipucu(t) {
     var e = document.createElement("div"); e.className = "ipucu"; e.textContent = t; document.body.appendChild(e);
