@@ -495,13 +495,27 @@ function katilim() {
       var v = e.hatimler[m.h].c[m.c - 1];
       return (e.hatimler.length > 1 ? (m.h + 1) + ". hatim " : "") + m.c + ". cüz" + (v.ok ? " ✓" : "");
     }).join(", ") + '<div class="dugmeler" style="margin-top:10px">' + mine.filter(function (m, i, a) { return a.map(function (x) { return x.c; }).indexOf(m.c) === i; }).map(function (m) { return kuranDugme(m.c); }).join("") + "</div>" +
-      '<p class="soft kucuk">Okuyunca cüzünüze dokunup “Okudum” deyin.</p></div>';
+      /* Okundu işaretlenmemiş cüzler: doğrudan “Okudum ✓” */
+      (function () {
+        var ok = mine.filter(function (m) { return !e.hatimler[m.h].c[m.c - 1].ok; });
+        if (!ok.length) return '<p class="soft kucuk">Allah kabul etsin. 🌹</p>';
+        return '<p class="soft kucuk">🕊 Henüz okundu olarak işaretlenmedi. Okuduysanız dokunun:</p><div class="dugmeler">' + ok.map(function (m) {
+          return '<button class="d koyu" data-okd="' + m.h + "-" + m.c + '">' + (e.hatimler.length > 1 ? (m.h + 1) + ". hatim " : "") + m.c + ". cüz · Okudum ✓</button>"; }).join("") + "</div>" +
+          '<p class="soft kucuk">Okuyamayacaksanız cüzünüze dokunup “Cüzü bırak” deyin; başkası alabilsin.</p>';
+      })() + "</div>";
     html += gosterge() + (e.kapali ? "" : '<p class="yonerge">Almak istediğiniz cüze dokunun</p>') + '<div id="izg">' + izgara(e, benim) + "</div>" +
       '<p class="soft kucuk ortada sonsoz" style="margin-top:20px">Allah kabul etsin.</p>';
     document.body.classList.add("tek", "katil");
     $("#icerik").innerHTML = html;
     $("#yenile").onclick = function () { yukle(true).then(function () { bildir("✓ Güncel"); }).catch(hata); };
     izgaraTikla($("#izg"), tikla, e.id);
+    [].forEach.call(document.querySelectorAll("[data-okd]"), function (bt) {
+      bt.onclick = function () {
+        var p = bt.dataset.okd.split("-"), h = +p[0], c = +p[1]; bt.disabled = true;
+        call("okudum", { id: ETK, h: h, c: c, tok: toklar()[h + "-" + c], ok: 1 }).then(function (j) { e = j.etkinlik; ciz(true); bildir("Allah kabul etsin ✓"); })
+          .catch(function (x) { bt.disabled = false; hata(x); });
+      };
+    });
     altCubuk("Paylaş", function () { paylas(e.ad, linkMetni()); }, "Linki kopyala", function () { kopyala(link(), "✓ Link kopyalandı"); });
   }
   function tikla(h, c) {

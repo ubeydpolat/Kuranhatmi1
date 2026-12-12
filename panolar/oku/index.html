@@ -24,6 +24,9 @@
   .yer b { display:block; font-size:1.05rem; }
   .yer small { display:block; color:var(--soft); margin-top:2px; }
   .ok { margin-left:auto; color:var(--altin); font-size:1.4rem; }
+  .dr { display:inline-block; margin-top:5px; font-style:normal; font-size:.85rem; font-weight:650; padding:2px 8px; border-radius:999px; }
+  .dr.bek { background:rgba(184,137,45,.18); color:var(--ink); }
+  .dr.tm { background:rgba(15,61,46,.12); color:var(--ink); }
   .son { text-align:center; color:var(--soft); margin-top:22px; font-size:.95rem; }
   .bos { text-align:center; color:var(--soft); margin-top:40px; }
 </style>
@@ -45,10 +48,20 @@
   var ana = document.getElementById("liste");
   if (!L.length) { ana.innerHTML = '<p class="bos">Bu linkte okuma yeri yok.</p>'; return; }
   var geri = location.href.split("#")[0];
+  /* Okuma sayfasının bu cihazda bıraktığı durum: işaretlenmemiş yer sayısı / bugün okundu */
+  var OZ = {}; try { OZ = JSON.parse(localStorage.getItem("ko_tk_ozet") || "{}") || {}; } catch (e) {}
+  var BUGUN = (function () { var d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); })();
+  var durum = function (x) {
+    var u = new URLSearchParams(x.q), a = u.get("ad") || ad;
+    ["ad", "s", "bas", "kz", "y", "geri"].forEach(function (k) { u.delete(k); });
+    var o = OZ[a.toLocaleLowerCase("tr").replace(/\s+/g, " ").trim() + "|" + u.toString()];
+    if (!o || o.g !== BUGUN) return "";
+    return o.n ? '<em class="dr bek">🕊 ' + o.n + " yer işaretlenmedi</em>" : o.ok ? '<em class="dr tm">✓ Okundu</em>' : "";
+  };
   ana.innerHTML = L.map(function (x) {
     var u = "../kuran-oku/?" + x.q + (ad && !/(^|&)ad=/.test(x.q) ? "&ad=" + encodeURIComponent(ad) : "") + "&y=1&geri=" + encodeURIComponent(geri);
     var p = x.ad.split(" – "), b = p.shift(), e = p.join(" – "), a = alt(b);
-    return '<a class="yer" href="' + esc(u) + '"><span class="ik">' + ik(b) + '</span><span><b>' + esc(b) + "</b>" + (e || a ? "<small>" + esc(e ? e + (a ? " · " + a : "") : a) + "</small>" : "") + '</span><span class="ok">›</span></a>';
+    return '<a class="yer" href="' + esc(u) + '"><span class="ik">' + ik(b) + '</span><span><b>' + esc(b) + "</b>" + (e || a ? "<small>" + esc(e ? e + (a ? " · " + a : "") : a) + "</small>" : "") + durum(x) + '</span><span class="ok">›</span></a>';
   }).join("") + '<p class="son">Allah kabul etsin. 🌹</p>';
 })();
 </script>

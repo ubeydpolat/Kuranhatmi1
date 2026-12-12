@@ -103,6 +103,22 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .bilgi { display:flex; gap:8px; align-items:center; justify-content:space-between; background:var(--card); border:1.5px solid var(--altin); border-radius:14px; padding:8px 12px; margin-bottom:12px; font-size:.92rem; }
   .bilgi button { border:0; background:none; color:var(--vurgu); font-weight:800; cursor:pointer; padding:6px; text-decoration:underline; }
   .imenu .d { width:100%; margin-top:8px; }
+  /* Okuma takibi: üstte hatırlatma, sonda “Okudum ✓” */
+  .tkp { background:var(--card); border:1.5px solid var(--altin); border-radius:16px; padding:10px 12px; margin-bottom:12px; font-size:.95rem; line-height:1.45; }
+  .tkp.sade { border-color:var(--line); color:var(--soft); font-size:.88rem; padding:8px 12px; }
+  .tkp .db, .tkl .db { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .tkp .db button, .tkl .db button { flex:1 1 auto; min-height:44px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font-weight:800; padding:8px 10px; cursor:pointer; }
+  .tkp .db button.ana, .tkl .db button.ana { background:var(--ust); color:var(--ustyazi); border-color:var(--ust); }
+  .kucuk { display:block; margin:8px auto 0; background:none; border:0; color:var(--soft); text-decoration:underline; font-size:.85rem; padding:4px 0; cursor:pointer; }
+  .tks { border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-bottom:8px; }
+  .tks b { display:block; } .tks small { color:var(--soft); }
+  .tkok { margin-top:12px; }
+  .tkok .okd { width:100%; background:var(--altin); color:#1d1408; font-size:1.1rem; }
+  .tkok .okd.vurgu { animation:tkv 1.2s ease-in-out 2; }
+  @keyframes tkv { 50% { transform:scale(1.04); box-shadow:0 0 0 6px rgba(201,162,74,.35); } }
+  .tkok .tkn { color:var(--soft); font-size:.88rem; margin:6px 0 0; }
+  .tkok .tkt { color:var(--ink); margin:0 0 6px; }
+  .tkok .d { width:100%; margin-top:6px; }
   .imenu .d.acik { background:var(--card); color:var(--ink); border:2px solid var(--line); }
   main { touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   html.tam header { display:none; }
@@ -212,6 +228,157 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   (function () {
     var m = String(q.get("hr") || "").split("."), a = +m[0], d = +m[1], y = +m[2] || 1; if (!(a >= 1 && a <= 14) || !(d > 0)) return;
     HZ = ((a - 1 + (BUGUN - d) * y) % 14 + 14) % 14 + 1;
+  })();
+  /* ===== Okuma takibi (okuyucu linki, ?y=1): sonda “Okudum ✓”; işaretlenmemiş önceki yerler üstte nazikçe hatırlatılır =====
+     Kur'an hatmi (?c&t&k): her cüz dönemi (cuma–perşembe; Ramazan'da her gün) · Cevşen (?hr): her gün o günün bölümü ·
+     Üç Aylar (?p&g=1): her gün aynı yerler. İşaretler bu cihazda, okuyucunun adına göre saklanır.
+     ?kz=dönem → işaretlenmemiş (kaza) bir yer okunuyor. Link ilk açıldığı günden önceki günler sorulmaz. */
+  var TK = (function () {
+    if (!OKUYUCU) return null;
+    var HZAD = ["İstiğfar ve Sureler", "Cevşen 1", "Cevşen 2", "E. Kudsiye 1", "E. Kudsiye 2", "D. Nur 1", "D. Nur 2", "Sekine", "M. Kur'an 1", "M. Kur'an 2", "Tahmidiye", "H. Hülasa 1", "H. Hülasa 2", "Son Dualar"];
+    var SAHIP_TEL = "";   /* “Devredin” mesajının gideceği numara (boşsa WhatsApp'ta kişi seçilir) */
+    var tarih = function (d) { var x = new Date(d * 864e5); return ("0" + x.getUTCDate()).slice(-2) + "." + ("0" + (x.getUTCMonth() + 1)).slice(-2) + "." + x.getUTCFullYear(); };
+    var AD0 = (q.get("ad") || "").slice(0, 60), NS = AD0.toLocaleLowerCase("tr").replace(/\s+/g, " ").trim() + "|";
+    var tur = "", lk = "", hepsi = [], gunluk = false, dk;
+    var t0 = gunNo(q.get("t")), K = q.get("k"), c0 = parseInt(q.get("c") || q.get("cuz") || "", 10);
+    var hm = String(q.get("hr") || "").split("."), ha = +hm[0], hd = +hm[1], hy = +hm[2] || 1;
+    if (c0 >= 1 && c0 <= 30 && !isNaN(t0) && K) {
+      tur = "k"; lk = "k" + YARI;
+      var P = [{ s: t0, c: c0 }], gun = t0, c = c0, ls = K.split("."), dur = false;
+      for (var i = 0; i < ls.length && !dur; i++) {
+        var m = ls[i].split("*"), g = +m[0], n = +(m[1] || 1); if (!(g > 0) || !(n > 0)) break;
+        for (var j = 0; j < n; j++) { gun += g; c = c % 30 + 1; P.push({ s: gun, c: c }); if (gun > BUGUN) { dur = true; break; } }
+      }
+      P.forEach(function (p, i) {
+        var e = P[i + 1] ? P[i + 1].s - 1 : p.s + 6;
+        hepsi.push({ id: "k" + p.s + "." + p.c + (YARI ? "y" + YARI : ""), s: p.s, e: e, c: p.c,
+          ad: p.c + ". cüz" + (YARI ? "ün " + (YARI === 1 ? "ilk" : "ikinci") + " yarısı" : "") });
+      });
+    } else if (ha >= 1 && ha <= 14 && hd > 0) {
+      tur = "c"; gunluk = true; lk = "c" + (((ha - 1 - hd * hy) % 14 + 14) % 14) + "." + hy;
+      dk = function (d) { var b = ((ha - 1 + (d - hd) * hy) % 14 + 14) % 14 + 1; return { id: "c" + d + "." + b, s: d, e: d, b: b, ad: HZAD[b - 1] }; };
+    } else if (q.get("p") && q.get("g") === "1") {
+      tur = "u"; gunluk = true; lk = "u";
+      dk = function (d) { return { id: "u" + d, s: d, e: d, ad: "Üç Aylar yerleriniz" }; };
+    }
+    if (!tur) return null;
+    var VK = "ko_tk", V = (function () { try { return JSON.parse(LS.get(VK) || "{}") || {}; } catch (e) { return {}; } })();
+    V.m = V.m || {}; V.i = V.i || {}; V.s = V.s || {};
+    Object.keys(V.m).forEach(function (x) { if (V.m[x] < BUGUN - 120) delete V.m[x]; });
+    if (!V.i[NS + lk]) V.i[NS + lk] = BUGUN;
+    var ILK = V.i[NS + lk];
+    var sakla = function () { LS.set(VK, JSON.stringify(V)); };
+    sakla();
+    var bu = gunluk ? dk(BUGUN) : (function () { var a = hepsi.filter(function (p) { return p.s <= BUGUN; }); return a.length ? a[a.length - 1] : hepsi[0]; })();
+    var isaretli = function (p) { return !!V.m[NS + p.id]; };
+    function kazalar() {
+      var L = [];
+      if (gunluk) { for (var d = BUGUN - 1; d >= Math.max(ILK, BUGUN - 7); d--) L.push(dk(d)); }
+      else hepsi.forEach(function (p) { if (p.e < BUGUN && p.e >= ILK && p.e >= BUGUN - 21) L.unshift(p); });
+      return L.filter(function (p) { return !isaretli(p); }).slice(0, 7);
+    }
+    var KZ = q.get("kz") || "", A = bu, kazada = false;
+    if (KZ) {
+      var bul = gunluk ? (function () { var m = KZ.match(/^[cu](\d+)/); return m ? dk(+m[1]) : null; })() : hepsi.filter(function (p) { return p.id === KZ; })[0];
+      if (bul && bul.id === KZ && bul.s < BUGUN) { A = bul; kazada = true; } else { q.delete("kz"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {} }
+    }
+    if (kazada && tur === "k") C = A.c;
+    if (kazada && tur === "c") HZ = A.b;
+    var donemMetni = function (p) { return p.s === p.e ? tarih(p.s) : tarih(p.s) + " – " + tarih(p.e); };
+    var neyi = function (p) {
+      if (tur === "k") return p.s === p.e && p.e === BUGUN - 1 ? "Dünkü cüzünüz" : p.e - p.s >= 6 && p.e === BUGUN - 1 ? "Geçen haftaki cüzünüz" : "Önceki cüzünüz";
+      return p.s === BUGUN - 1 ? "Dünkü yeriniz" : tarih(p.s) + " günkü yeriniz";
+    };
+    function git(id) {
+      var u = new URLSearchParams(location.search); if (id) u.set("kz", id); else u.delete("kz");
+      ["s", "bas"].forEach(function (x) { u.delete(x); });
+      location.replace("?" + u.toString());
+    }
+    function isaretle(p, v) { if (v) V.m[NS + p.id] = BUGUN; else delete V.m[NS + p.id]; sakla(); }
+    function devret(p) {
+      var t = "Selamün aleyküm.\n" + (AD0 ? AD0 + ": " : "") + p.ad + " (" + donemMetni(p) + ") yerimi okuyamayacağım. Başkasına verebilir misiniz?";
+      window.open("https://wa.me/" + SAHIP_TEL.replace(/\D/g, "") + "?text=" + encodeURIComponent(t), "_blank");
+    }
+    /* Okuma yerleri seçim sayfası (../oku/) her yerin yanında durumu gösterebilsin */
+    function ozet() {
+      var u = new URLSearchParams(location.search); ["y", "geri", "kz", "s", "bas", "ad"].forEach(function (x) { u.delete(x); });
+      var o = {}; try { o = JSON.parse(LS.get("ko_tk_ozet") || "{}") || {}; } catch (e) {}
+      Object.keys(o).forEach(function (x) { if (!(o[x].g >= BUGUN - 30)) delete o[x]; });
+      o[NS + u.toString()] = { g: BUGUN, n: kazalar().length, ok: isaretli(bu) ? 1 : 0 };
+      LS.set("ko_tk_ozet", JSON.stringify(o));
+    }
+    var dg = function (t, cls, f) { var b = document.createElement("button"); b.type = "button"; b.textContent = t; if (cls) b.className = cls; b.onclick = f; return b; };
+    function liste() {
+      var L = kazalar(), d = document.createElement("div"); d.className = "perde";
+      var k = document.createElement("div"); k.className = "kutu imenu tkl"; d.appendChild(k);
+      var cizL = function () {
+        L = kazalar(); k.innerHTML = "<h3>🕊 İşaretlenmemiş yerler</h3>";
+        if (!L.length) { k.insertAdjacentHTML("beforeend", '<p style="text-align:center;margin:0 0 6px">Hepsi işaretlendi. Allah kabul etsin. 🌹</p>'); }
+        L.forEach(function (p) {
+          var r = document.createElement("div"); r.className = "tks";
+          r.innerHTML = "<b>" + esc(p.ad) + "</b><small>" + esc(donemMetni(p)) + "</small>";
+          var db = document.createElement("div"); db.className = "db";
+          db.append(dg("Oku", "ana", function () { d.remove(); git(p.id); }), dg("Okumuştum ✓", "", function () { isaretle(p, 1); cizL(); yenile(); }));
+          if (tur === "k") db.append(dg("Devredin", "", function () { devret(p); }));
+          r.appendChild(db); k.appendChild(r);
+        });
+        if (L.length > 1) k.appendChild(dg("Hepsini okumuştum ✓", "d acik", function () { L.forEach(function (p) { isaretle(p, 1); }); cizL(); yenile(); }));
+        k.appendChild(dg("Kapat", "d acik", function () { d.remove(); }));
+      };
+      d.onclick = function (e) { if (e.target === d) d.remove(); };
+      cizL(); document.body.appendChild(d);
+    }
+    /* Üstteki bilgi kutusu */
+    function ust() {
+      var L = kazalar(), w = document.createElement("div"); w.className = "tkp";
+      var db = document.createElement("div"); db.className = "db";
+      if (kazada) {
+        w.innerHTML = "📅 Önceki bir yerinizi okuyorsunuz:<br><b>" + esc(A.ad) + "</b> · " + esc(donemMetni(A)) + (isaretli(A) ? " · okundu ✓" : "");
+        db.append(dg(tur === "k" ? "Bugünkü cüzüme dön" : "Bugünkü yerime dön", "ana", function () { git(""); }));
+      } else if (L.length && V.s[NS + lk] !== BUGUN) {
+        if (L.length === 1) {
+          var p = L[0];
+          w.innerHTML = "🕊 " + neyi(p) + " henüz okundu olarak işaretlenmedi:<br><b>" + esc(p.ad) + "</b> · " + esc(donemMetni(p));
+          db.append(dg("Şimdi oku", "ana", function () { git(p.id); }), dg("Okumuştum ✓", "", function () { isaretle(p, 1); yenile(); ipucu("İşaretlendi · Allah kabul etsin"); }));
+        } else {
+          w.innerHTML = "🕊 Henüz okundu olarak işaretlenmemiş <b>" + L.length + " yeriniz</b> var.";
+          db.append(dg("Listeyi aç ▸", "ana", liste));
+        }
+        db.append(dg("Sonra", "", function () { V.s[NS + lk] = BUGUN; sakla(); yenile(); }));
+        if (L.length === 1 && tur === "k") { w.appendChild(db); w.appendChild(dg("Okuyamayacağım, başkasına verilsin", "kucuk", function () { devret(L[0]); })); return w; }
+      } else if (isaretli(bu)) {
+        w.className = "tkp sade"; w.innerHTML = "✓ " + (tur === "k" ? "Bu haftaki cüzünüz" : "Bugünkü yeriniz") + " okundu olarak işaretli. Allah kabul etsin.";
+        if (bu.s === bu.e && tur === "k") w.innerHTML = "✓ Bugünkü cüzünüz okundu olarak işaretli. Allah kabul etsin.";
+        return w;
+      } else return null;
+      w.appendChild(db); return w;
+    }
+    /* Sondaki “Okudum ✓” */
+    function son() {
+      var w = document.createElement("div"); w.className = "tkok";
+      if (!isaretli(A)) {
+        var b = dg("✓ Okudum", "d okd", function () { isaretle(A, 1); yenile(); ipucu("Allah kabul etsin 🌹"); });
+        w.appendChild(b);
+        w.insertAdjacentHTML("beforeend", '<p class="tkn">' + (kazada ? esc(A.ad) + " · " + esc(donemMetni(A)) : "Okuyunca dokunun; " + (tur === "k" ? "cüzünüz" : "bugünkü yeriniz") + " okundu olarak işaretlenir.") + "</p>");
+        if (tur === "k" && !kazada) w.appendChild(dg("Bu cüzü okuyamayacaksanız: başkasına verilsin", "kucuk", function () { devret(A); }));
+        try { var io = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { b.classList.add("vurgu"); io.disconnect(); } }, { threshold: 1 }); io.observe(b); } catch (e) {}
+      } else {
+        w.insertAdjacentHTML("beforeend", '<p class="tkt">✓ Okundu olarak işaretlendi. Allah kabul etsin.</p>');
+        var L = kazalar();
+        if (kazada) w.appendChild(L.length ? dg("Sıradaki: " + L[0].ad + " (" + donemMetni(L[0]) + ") ›", "d", function () { git(L[0].id); }) : dg(tur === "k" ? "Bugünkü cüzüme geç ›" : "Bugünkü yerime geç ›", "d", function () { git(""); }));
+        else if (L.length) w.appendChild(dg("İşaretlenmemiş " + L.length + " yeriniz var ›", "d acik", liste));
+        w.appendChild(dg("Okumadım, işareti kaldır", "kucuk", function () { isaretle(A, 0); yenile(); }));
+      }
+      return w;
+    }
+    function yenile() {
+      [].forEach.call(document.querySelectorAll(".tkp, .tkok"), function (x) { x.remove(); });
+      var ic = document.getElementById("icerik"); if (!ic || !ic.querySelector(".son")) return;
+      var u = ust(); if (u) ic.insertBefore(u, ic.firstChild);
+      var sn = ic.querySelector(".son"), p = sn.querySelector("p"); if (p) p.insertAdjacentElement("afterend", son()); else sn.appendChild(son());
+      ozet();
+    }
+    return { ciz: yenile, tur: tur, kazada: kazada };
   })();
   var HZS = {};   /* yer no → kitap sayfası */
   var AR = "٠١٢٣٤٥٦٧٨٩";
@@ -698,9 +865,10 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     ISK = KP + "isaret_c" + C; YERK = KP + "yer_c" + C; isaretCiz(); ayracCiz();
     if (hedef >= ilk && hedef <= sonS) git(hedef); else scrollTo(0, 0);
     izle(ilk, sonS);
+    if (TK) TK.ciz();
   }
   function git(p) { var el = document.getElementById("s" + p); if (el) el.scrollIntoView({ block: "start" }); }
-  function cuzDegis(c) { q.set("c", c); q.delete("s"); q.delete("t"); q.delete("k"); q.delete("h"); history.replaceState(null, "", "?" + q.toString()); yukle(c); }
+  function cuzDegis(c) { q.set("c", c); q.delete("s"); q.delete("t"); q.delete("k"); q.delete("h"); q.delete("kz"); history.replaceState(null, "", "?" + q.toString()); yukle(c); }
 
   /* Hangi sayfada olunduğunu başlıkta gösterir ve kaldığı yeri saklar */
   function izle(ilk, sonS) {
@@ -815,6 +983,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     $("#bas").onclick = $("#sayfaBil").onclick; $("#bas").classList.add("sec");
     isaretCiz(); ayracCiz();
     if (!yereDon(document.getElementById("parca0"))) scrollTo(0, 0);
+    if (TK) TK.ciz();
   }
 
   /* ===== Hizbü'l-Hakaik (Büyük Cevşen kitabı) — ?hz=1..14 =====
@@ -943,6 +1112,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     /* Listeden bölüm adına dokunularak gelindiyse kaldığı yer değil, bölümün başlığı açılır */
     if (q.get("bas")) { q.delete("bas"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {} scrollTo(0, 0); }
     else if (!yereDon(document.querySelector(".sayfa"))) scrollTo(0, 0);
+    if (TK) TK.ciz();
     var t = 0;
     window.onscroll = function () {
       if (t) return; t = setTimeout(function () { t = 0;
@@ -969,12 +1139,13 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       ["🔵", "Kaldığınız yer", "Sayfadan çıkınca okuduğunuz yer kendiliğinden saklanır ve mavi çerçeveyle gösterilir; sayfayı tekrar açınca oradan devam edersiniz." + (gun ? " Bu okuma günlük olduğu için her yeni gün baştan başlar." : "")],
       ["📑", HZ ? "Bölümlere ulaşma" : PQ ? "Yerlerinize ulaşma" : "Cüz ve sayfalara ulaşma", bolum],
       ["🔍", "Yazı boyu", "İki parmağınızı yazının üzerinde açıp kapatarak yazıyı büyütüp küçültün."],
+      TK ? ["✓", "Okudum", "Okumanın sonundaki “✓ Okudum” düğmesine dokunun; yeriniz okundu olarak işaretlenir. Önceki bir yeriniz işaretlenmemişse sayfanın başında hatırlatılır: “Şimdi oku” ile o yeri açar, “Okumuştum” ile yalnız işaretlersiniz."] : null,
       ["🌙", "Gece modu", "Üstteki 🌙 düğmesiyle gece ve gündüz görünümü arasında geçersiniz."],
       ["←", "Geri", "Sol üstteki ← düğmesiyle okumadan çıkarsınız."]
     ];
     var d = document.createElement("div"); d.className = "perde tarifP";
     d.innerHTML = '<div class="kutu tarif"><h3>📖 Okuma sayfası nasıl kullanılır?</h3><ul>' +
-      L.map(function (x) { return '<li><span class="i">' + x[0] + "</span><span><b>" + esc(x[1]) + "</b>" + esc(x[2]) + "</span></li>"; }).join("") +
+      L.filter(Boolean).map(function (x) { return '<li><span class="i">' + x[0] + "</span><span><b>" + esc(x[1]) + "</b>" + esc(x[2]) + "</span></li>"; }).join("") +
       '</ul><label><input type="checkbox" id="tarifGizle"' + (LS.get(TARIFK) ? " checked" : "") + "> Bir daha gösterme</label>" +
       '<button class="d" type="button" id="tarifTamam" style="width:100%">Tamam, okumaya başla</button>' +
       '<p style="color:var(--soft);font-size:.85rem;text-align:center;margin:8px 0 0">Bu tarife okumanın sonundaki “❔ Okuma sayfası nasıl kullanılır?” düğmesiyle yeniden ulaşabilirsiniz.</p></div>';
@@ -992,7 +1163,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
      yukarı → ekranın altında yarım kalan satırdan başlayan sonraki ekran,
      aşağı → bir önceki ekran. Satırlar ortadan bölünmez. */
   (function () {
-    var BIRIM = ".ay, .sbas, .salt, .sure, .besmele, .parca, .son, .bilgi, .devam, .kaynak, .ayir";
+    var BIRIM = ".ay, .sbas, .salt, .sure, .besmele, .parca, .son, .bilgi, .tkp, .devam, .kaynak, .ayir";
     /* Sayfa çevrilince ilk satır ekranın en üstüne yapışmasın: tam ekranda telefonun durum çubuğu (saat, pil) üstüne binip
        harekeleri ve vakıf işaretlerini kesiyordu. Üstte durum çubuğu kadar + harekeler için pay bırakılır. */
     var prob = document.createElement("div"); prob.style.cssText = "position:fixed;top:0;height:env(safe-area-inset-top);width:0;visibility:hidden;pointer-events:none"; document.body.appendChild(prob);
