@@ -5,7 +5,7 @@ var u=location.href.split("#")[0],k="hp_tazele_"+location.pathname,t=+sessionSto
 fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(eski){return fetch(u,{cache:"reload"}).then(function(r){return r.ok?r.text():null}).then(function(yeni){
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
 
-<script src="../claude-free.js?v=20261212o" data-pano="ucaylar"></script>
+<script src="../claude-free.js?v=20261212p" data-pano="ucaylar"></script>
 <script src="../ayet-bas.js?v=20261211a"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
@@ -1949,6 +1949,8 @@ const msgLabel=r=>{const A=window.AyetBas;let s="";if(A){if(r.tur=="cuz")s=A.cuz
 const okuLink=n=>{const u=readUrl(n);return u&&window.HPOku?HPOku.url(u.url.split("?")[1])+"&g=1":null};
 const okuBlok=n=>window.HPOku?HPOku.blok(n,people(),okuLink):"";
 const linkEkle=(m,n)=>window.HPOku?HPOku.ekle(m,okuBlok(n)):m;
+/* Okuma yerleri bu cihazda saklanır: Kur'an ve Cevşen panolarından giden linkler Üç Aylar yerlerini de açar */
+{const _r=render;render=function(){const v=_r.apply(this,arguments);try{if(ready&&window.HPOku)HPOku.kaydet(people(),okuLink)}catch(e){}return v}}
 const waMsg=n=>{const ls=recsOf(n).map(r=>msgLabel(r));return linkEkle(HW.fill(MSGT||MSG0,{isim:n,yerler:yerFmt(ls),yerler_alt:yerAlt(ls),tarih:HW.today()}),n)};
 const msgTpl={get:()=>MSGT||MSG0,def:MSG0,help:"{isim} kişinin adı, {yerler} ona verilen yerler (yan yana), {yerler_alt} ona verilen yerler (her biri ayrı satırda, başında •), {tarih} bugünün tarihi yerine geçer.",
  set:async v=>{const t=v===MSG0?"":v;if(mdoc){try{await mdoc.set({sablon:t,s2:1},{merge:true})}catch(e){return false}}else{try{localStorage.setItem("ucaylar-mesaj",t)}catch(e){}}MSGT=t;return true},

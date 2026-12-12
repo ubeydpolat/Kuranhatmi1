@@ -181,7 +181,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   if (!(C >= 1 && C <= 30)) C = parseInt(LS.get(KP + "cuz") || "1", 10) || 1;
   var GERI = q.get("geri") || "";
   /* Okuyucu linki (?y=1): yer verilen kişiye gönderilen link; panoya dönüş yoktur */
-  var OKUYUCU = q.get("y") === "1"; if (OKUYUCU) GERI = "";
+  var OKUYUCU = q.get("y") === "1"; if (OKUYUCU && !/\/panolar\/oku\//.test(GERI)) GERI = "";  /* yalnız okuma yerleri seçim sayfasına dönülebilir */
   /* Bugünün gün sayısı (yerel tarih) */
   var BUGUN = (function () { var d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); })();
   var gunNo = function (s) { var m = String(s || "").match(/^(\d{4})(\d{2})(\d{2})$/); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5) : NaN; };
@@ -279,7 +279,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   if (!LS.get("ko_pinch_ipucu")) { LS.set("ko_pinch_ipucu", "1"); setTimeout(function () { ipucu("Yazıyı iki parmakla büyütüp küçültebilirsiniz"); }, 1200); }
 
   /* --- geri --- */
-  if (OKUYUCU) $("#geri").style.visibility = "hidden";
+  if (OKUYUCU && !GERI) $("#geri").style.visibility = "hidden";
   $("#geri").onclick = function () {
     if (GERI && /^https?:\/\/ubeydpolat\.github\.io\//.test(GERI)) {
       /* Okumaya bu sayfadan gelindiyse geçmişte geri gidilir; yeni kayıt eklenmez.
@@ -676,9 +676,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       html += '<section class="sayfa" id="s' + g.p + '" data-p="' + g.p + '"><div class="sbas"><span>' + esc(surelerBu.join(" · ")) + "</span><span>" + C + ". Cüz</span></div>" + parca +
         '<div class="salt">' + g.p + "</div></section>";
     });
-    html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>' + C + '. cüzün sonu</h3><p class="soft" style="color:var(--soft);margin:0">Allah kabul etsin.' + (GERI ? " Okuduysanız hatim sayfasına dönüp cüzünüze dokunarak “Okudum” deyin." : "") + "</p>" +
+    html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>' + C + '. cüzün sonu</h3><p class="soft" style="color:var(--soft);margin:0">Allah kabul etsin.' + (GERI && !OKUYUCU ? " Okuduysanız hatim sayfasına dönüp cüzünüze dokunarak “Okudum” deyin." : "") + "</p>" +
       '<div style="margin-top:12px"><button class="d" id="basaDon" type="button" style="width:100%">⇧ Cüzün başına dön</button></div>' +
-      (GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" style="width:100%">← Hatim sayfasına dön</button></div>' : "") +
+      (GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" style="width:100%">' + (OKUYUCU ? "← Okuma yerlerime dön" : "← Hatim sayfasına dön") + '</button></div>' : "") +
       '<div class="izg">' + (C > 1 ? '<button class="d acik" id="onceki">‹ ' + (C - 1) + ". cüz</button>" : "<span></span>") + (C < 30 ? '<button class="d acik" id="sonraki">' + (C + 1) + ". cüz ›</button>" : "<span></span>") + "</div></div>" +
       '<p class="kaynak">Metin: Diyanet İşleri Başkanlığı mushafı (sayfa numaraları basılı mushafla aynıdır). Veri: <a href="https://github.com/alperenugus/Kuran" target="_blank" rel="noopener">alperenugus/Kuran</a> (CC BY 4.0) · Yazı: KFGQPC Uthmanic Hafs (Osman Taha hattı, Kral Fahd Mushaf Matbaası)</p>';
     $("#icerik").innerHTML = html;
@@ -787,7 +787,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     });
     html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>Yerlerinizin sonu</h3><p style="color:var(--soft);margin:0">Toplam ' + N + " parça, yaklaşık " + top + ' sayfa. Allah kabul etsin.</p>' +
       '<div style="margin-top:12px"><button class="d" id="basaDon" type="button" style="width:100%">⇧ Başa dön (1. parça)</button></div>' +
-      (GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" style="width:100%">← Panoya dön</button></div>' : "") + "</div>" +
+      (GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" style="width:100%">' + (OKUYUCU ? "← Okuma yerlerime dön" : "← Panoya dön") + '</button></div>' : "") + "</div>" +
       '<p class="kaynak">Metin: Diyanet İşleri Başkanlığı mushafı (sayfa numaraları basılı mushafla aynıdır). Veri: <a href="https://github.com/alperenugus/Kuran" target="_blank" rel="noopener">alperenugus/Kuran</a> (CC BY 4.0) · Yazı: KFGQPC Uthmanic Hafs (Osman Taha hattı, Kral Fahd Mushaf Matbaası)</p>';
     $("#icerik").innerHTML = html;
     sayfalar = [].map.call(document.querySelectorAll(".sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });
