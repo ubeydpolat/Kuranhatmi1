@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f3d2e">
+<title>Büyük Cevşen</title>
+<script>try{var t=localStorage.getItem("hp_tema");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<style>
+  @font-face { font-family:"KuranYazi"; src:url("../../kuran-oku/scheherazade.woff2") format("woff2"); font-display:swap; }
+  :root { --bg:#faf6ee; --ink:#1d2a24; --soft:#6b756f; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --altin:#a8812f; --yazi:30px; --serit:#e3f1e6; }
+  :root[data-theme=dark] { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#1d4538; --line:#3a6b59; --ust:#1f4a3d; --altin:#d2bc78; --serit:#245446; color-scheme:dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#1d4538; --line:#3a6b59; --ust:#1f4a3d; --altin:#d2bc78; --serit:#245446; color-scheme:dark; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:var(--ust); color:#fff; display:flex; align-items:center; gap:6px; padding:6px 8px; padding-top:max(6px,env(safe-area-inset-top)); }
+  header button { font:inherit; background:transparent; color:#fff; border:1px solid rgba(255,255,255,.35); border-radius:9px; min-width:44px; min-height:40px; padding:4px 9px; }
+  header .bas { flex:1; text-align:center; font-weight:700; }
+  header .bas small { display:block; font-weight:400; opacity:.85; font-size:.78rem; }
+  .ayar { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding:10px 12px 0; }
+  .ayar label { display:inline-flex; align-items:center; gap:6px; background:var(--card); border:1px solid var(--line); border-radius:20px; padding:6px 12px; font-size:.9rem; }
+  main { max-width:760px; margin:0 auto; padding:8px 12px 80px; }
+  .devam { display:flex; align-items:center; justify-content:space-between; gap:8px; background:var(--card); border:1px solid var(--altin); border-radius:12px; padding:10px 12px; margin:10px 0; }
+  .devam button { font:inherit; border-radius:9px; border:1px solid var(--line); background:var(--ust); color:#fff; padding:8px 12px; min-height:40px; }
+  .devam button.kapat { background:transparent; color:var(--ink); }
+  section.bab { background:var(--card); border:1px solid var(--line); border-radius:14px; margin:14px 0; padding:12px 12px 14px; scroll-margin-top:64px; }
+  .bbas { text-align:center; color:var(--altin); font-weight:700; margin-bottom:6px; }
+  .ar { font-family:"KuranYazi","Scheherazade New","Amiri",serif; font-size:var(--yazi); line-height:2.05; direction:rtl; text-align:center; }
+  .ar span.s { background:var(--serit); border-radius:6px; padding:0 .15em; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
+  .ar .g { white-space:nowrap; display:inline-block; margin:0 .12em; }
+  .ar .g.uzun { white-space:normal; display:inline; }
+  .ar .n { color:var(--altin); font-size:.7em; padding:0 .25em; }
+  .ok, .ml { font-size:.95rem; line-height:1.5; margin:6px 2px 0; }
+  .ok { color:var(--ink); font-style:italic; }
+  .ml { color:var(--soft); }
+  .nak { border-top:1px dashed var(--line); margin-top:10px; padding-top:8px; }
+  .nak .ar { font-size:calc(var(--yazi) * .9); color:var(--altin); }
+  body:not(.okunus) .ok, body:not(.meal) .ml { display:none; }
+  .perde { position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; padding:16px; }
+  .kutu { background:var(--card); color:var(--ink); border-radius:14px; max-width:460px; width:100%; max-height:85vh; overflow:auto; padding:14px; }
+  .kutu h3 { margin:0 0 10px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(48px,1fr)); gap:6px; }
+  .grid button { font:inherit; min-height:44px; border-radius:9px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
+  .grid button.su { background:var(--ust); color:#fff; }
+  .grid button.dua { grid-column:1/-1; }
+  .kaynak { color:var(--soft); font-size:.78rem; text-align:center; margin:24px 8px 0; }
+  .kaynak a { color:inherit; }
+  .yuk { text-align:center; padding:40px 10px; color:var(--soft); }
+</style>
+</head>
+<body class="meal">
+<header>
+  <button type="button" id="geri" aria-label="EVRAD'a dön">‹</button>
+  <div class="bas"><span id="bas">Büyük Cevşen</span><small id="babBil" role="button" tabindex="0">Bab seç</small></div>
+  <button type="button" id="kucult" aria-label="Yazıyı küçült">A−</button>
+  <button type="button" id="buyut" aria-label="Yazıyı büyüt">A+</button>
+  <button type="button" id="tema" aria-label="Gece modu">🌙</button>
+</header>
+<div class="ayar">
+  <label><input type="checkbox" id="okKut"> Okunuş</label>
+  <label><input type="checkbox" id="mlKut" checked> Meal</label>
+</div>
+<main id="icerik"><div class="yuk">Yükleniyor…</div></main>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var AR = "٠١٢٣٤٥٦٧٨٩", arSayi = function (n) { return String(n).replace(/\d/g, function (d) { return AR[d]; }); };
+  var K = "evrad_cevsen_bab";
+
+  /* tema */
+  function temaNe() { var t = document.documentElement.getAttribute("data-theme"); if (t) return t; try { return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; } catch (e) { return "light"; } }
+  function temaYaz() { $("#tema").textContent = temaNe() === "dark" ? "☀️" : "🌙"; }
+  $("#tema").onclick = function () { var t = temaNe() === "dark" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", t); LS.set("hp_tema", t); temaYaz(); };
+  temaYaz();
+
+  /* geri */
+  $("#geri").onclick = function () { location.href = "../"; };
+
+  /* yazı boyu, okunuş, meal (bu cihazda saklanır) */
+  var boy = parseInt(LS.get("cv_boy") || "", 10) || (innerWidth < 420 ? 28 : 32);
+  function boyUygula(el) { document.documentElement.style.setProperty("--yazi", boy + "px"); LS.set("cv_boy", boy); if (el) el.scrollIntoView({ block: "start" }); }
+  $("#kucult").onclick = function () { var e = gorunen(); boy = Math.max(20, boy - 2); boyUygula(e); };
+  $("#buyut").onclick = function () { var e = gorunen(); boy = Math.min(48, boy + 2); boyUygula(e); };
+  boyUygula();
+  function kutu(id, cls, key, varsay) {
+    var v = LS.get(key); var on = v === null ? varsay : v === "1"; $(id).checked = on; document.body.classList.toggle(cls, on);
+    $(id).onchange = function () { var e = gorunen(); document.body.classList.toggle(cls, this.checked); LS.set(key, this.checked ? "1" : "0"); if (e) e.scrollIntoView({ block: "start" }); };
+  }
+  kutu("#okKut", "okunus", "cv_okunus", false);
+  kutu("#mlKut", "meal", "cv_meal", true);
+
+  var BAB = [];
+  function gorunen() { var s = document.querySelectorAll("section.bab"), y = 70; for (var i = 0; i < s.length; i++) { var r = s[i].getBoundingClientRect(); if (r.bottom > y) return s[i]; } return null; }
+  function git(n) { var el = document.getElementById("b" + n); if (el) el.scrollIntoView({ block: "start" }); }
+  var ad = function (n) { return n > 100 ? "Hatim duası" : n + ". bab"; };
+
+  fetch("cevsen.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+    BAB = j.chapters;
+    var html = "", kayit = parseInt(LS.get(K) || "", 10);
+    if (kayit > 1) html += '<div class="devam" id="devam"><span>Kaldığınız yer: <b>' + ad(kayit) + '</b></span><span><button type="button" id="devamBtn">Devam et</button> <button type="button" class="kapat" id="devamKapat" aria-label="Kapat">✕</button></span></div>';
+    BAB.forEach(function (b) {
+      var n = b.bab_number, h = '<section class="bab" id="b' + n + '" data-n="' + n + '"><div class="bbas">' + (n > 100 ? "Hatim Duası" : n + ". Bab") + "</div>";
+      var ar = "", say = 0;
+      b.arabic.forEach(function (t, i) {
+        var isim = /^يَ?ا /.test(t) || /^يَا/.test(t);
+        if (isim) say++;
+        ar += '<span class="g' + (t.length > 34 ? " uzun" : "") + '"><span class="s">' + esc(t) + "</span>" + (isim ? '<span class="n">﴿' + arSayi(say) + "﴾</span>" : "") + "</span> ";
+      });
+      h += '<div class="ar">' + ar + "</div>";
+      h += '<p class="ok">' + esc(b.transliteration.join(" · ")) + "</p>";
+      h += '<p class="ml">' + esc(b.turkish_translation.join(" ")) + "</p>";
+      var d = b.dua;
+      if (d && d.arabic) h += '<div class="nak"><div class="ar">' + esc(d.arabic) + '</div><p class="ok">' + esc(d.transliteration || "") + '</p><p class="ml">' + esc(d.turkish_translation || "") + "</p></div>";
+      html += h + "</section>";
+    });
+    html += '<p class="kaynak">Metin: <a href="https://github.com/alperenugus/Cevsen" target="_blank" rel="noopener">alperenugus/Cevsen</a> (CC BY 4.0) — Arapça, okunuş ve meal.</p>';
+    $("#icerik").innerHTML = html;
+    if ($("#devamBtn")) { $("#devamBtn").onclick = function () { $("#devam").remove(); git(kayit); }; $("#devamKapat").onclick = function () { $("#devam").remove(); }; }
+    var hedef = parseInt(new URLSearchParams(location.search).get("bab") || "", 10);
+    if (hedef >= 1 && hedef <= 101) git(hedef);
+    var t = 0, oynadi = false;
+    window.onscroll = function () {
+      if (t) return; t = setTimeout(function () { t = 0;
+        var el = gorunen(); if (!el) return; var n = +el.dataset.n;
+        $("#babBil").textContent = ad(n) + " · bab seç";
+        if (oynadi) LS.set(K, n);
+      }, 200);
+    };
+    addEventListener("touchstart", function () { oynadi = true; }, { passive: true });
+    addEventListener("wheel", function () { oynadi = true; }, { passive: true });
+    addEventListener("keydown", function () { oynadi = true; });
+  }).catch(function () { $("#icerik").innerHTML = '<div class="yuk">⚠ Cevşen yüklenemedi. İnternet bağlantınızı kontrol edip <a href="" onclick="location.reload();return false">yeniden deneyin</a>.</div>'; });
+
+  /* Bab seçme penceresi */
+  function babSec() {
+    if (!BAB.length) return;
+    var su = gorunen(), sn = su ? +su.dataset.n : 0, d = document.createElement("div"); d.className = "perde";
+    var g = ""; for (var i = 1; i <= 100; i++) g += '<button type="button" data-n="' + i + '"' + (i === sn ? ' class="su"' : "") + ">" + i + "</button>";
+    g += '<button type="button" class="dua' + (sn === 101 ? " su" : "") + '" data-n="101">Hatim duası</button>';
+    d.innerHTML = '<div class="kutu"><h3>Bab seçin</h3><div class="grid">' + g + "</div></div>";
+    d.onclick = function (e) { var b = e.target.closest("button"); if (b) { LS.set(K, b.dataset.n); git(+b.dataset.n); var dv = $("#devam"); if (dv) dv.remove(); } if (b || e.target === d) d.remove(); };
+    document.body.appendChild(d);
+  }
+  $("#babBil").onclick = babSec;
+  $("#babBil").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); babSec(); } };
+})();
+</script>
+</body>
+</html>

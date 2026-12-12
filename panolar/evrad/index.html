@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<script>/* Güncel sürüm denetimi: sayfa telefonun önbelleğinden açıldıysa sunucudaki hâli alınır; farklıysa bir kez yenilenir */
+(function(){try{var n=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];if(!n||n.transferSize>0||!window.fetch)return;
+var u=location.href.split("#")[0],k="hp_tazele_"+location.pathname,t=+sessionStorage.getItem(k)||0;if(Date.now()-t<60000)return;
+fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(eski){return fetch(u,{cache:"reload"}).then(function(r){return r.ok?r.text():null}).then(function(yeni){
+if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
+<meta charset="utf-8">
+<script src="../claude-free.js?v=20261210k"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>EVRAD</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<style>
+  :root { --bg:#f6f3ec; --ink:#1f2a24; --soft:#5d6a62; --card:#fff; --acc:#1f6b4f; --line:#e2ddd0; --sec:#eef4ef; }
+  :root[data-theme=dark] { --bg:#121816; --ink:#e3ebe8; --soft:#93a39d; --card:#1a2220; --acc:#6cc4a6; --line:#2b3633; --sec:#22302b; color-scheme:dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg:#121816; --ink:#e3ebe8; --soft:#93a39d; --card:#1a2220; --acc:#6cc4a6; --line:#2b3633; --sec:#22302b; color-scheme:dark; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:520px; margin:0 auto; padding:20px 18px 40px; }
+  .ust { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:4px; }
+  h1 { font-size:1.7rem; margin:0; letter-spacing:.08em; }
+  p.lead { color:var(--soft); margin:2px 0 18px; }
+  button, .btn { font:inherit; padding:10px 14px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); min-height:44px; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  .kart { background:var(--card); border:1px solid var(--line); border-radius:14px; margin-bottom:12px; overflow:hidden; }
+  a.ana { display:flex; align-items:center; gap:14px; text-decoration:none; color:inherit; padding:16px; font-size:1.12rem; font-weight:600; }
+  a.ana:active { background:var(--sec); }
+  a.ana .i { font-size:1.7rem; width:2.2rem; text-align:center; flex:0 0 auto; }
+  a.ana small { display:block; font-weight:400; color:var(--soft); font-size:.88rem; margin-top:3px; }
+  .alt { display:flex; flex-wrap:wrap; gap:8px; padding:0 16px 14px; }
+  .alt button, .alt .btn { font-size:.9rem; padding:8px 12px; min-height:40px; }
+  .sec { display:flex; margin:0 16px 10px; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .sec button { flex:1; border:0; border-radius:0; background:transparent; font-size:.92rem; }
+  .sec button[aria-pressed=true] { background:var(--acc); color:#fff; font-weight:700; }
+  .yer { padding:0 16px 14px; }
+  .yer label { font-size:.9rem; color:var(--soft); }
+  .yer .sat { display:flex; align-items:center; gap:8px; margin:6px 0; }
+  .yer input { width:6.5em; font:inherit; padding:9px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
+  .yer .not { font-size:.88rem; color:var(--soft); min-height:1.2em; margin:4px 0 0; }
+  .yer .not.hata { color:#b3402f; }
+  a.kucuk { display:block; text-align:right; color:var(--acc); font-weight:600; font-size:.92rem; text-decoration:none; margin:2px 4px 14px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="ust"><a class="btn" href="../" aria-label="Hatim Panoları'na dön">‹ Panolar</a><h1>EVRAD</h1><button type="button" id="tema"></button></div>
+  <p class="lead">Günlük okumalarınız, her biri kaldığınız yerden.</p>
+
+  <!-- 1. Umumî Kur'an Hatmi -->
+  <div class="kart">
+    <a class="ana" href="../kuran/?oku=1"><span class="i">📖</span><span>Umumî Kur'an Hatmi<small id="umBilgi">Hatimde şu an okuduğunuz cüz</small></span></a>
+    <div class="alt"><a class="btn" href="../kuran/?oku=1&amp;adsec=1">👤 Adımı seç / değiştir</a></div>
+  </div>
+
+  <!-- 2. Şahsi Kur'an Hatmi -->
+  <div class="kart">
+    <a class="ana" id="saLink" href="../kuran-oku/?c=1&amp;iz=sahsi"><span class="i">📗</span><span>Şahsi Kur'an Hatmi<small id="saBilgi">1. cüzden başlayın</small></span></a>
+    <div class="alt"><button type="button" id="saYeni">✓ Hatmi bitirdim, yeni hatme başla</button></div>
+  </div>
+
+  <!-- 3. Üç Aylar Hatmi -->
+  <div class="kart">
+    <a class="ana" id="ucLink" href="../ucaylar/?oku=1"><span class="i">🌙</span><span>Üç Aylar Hatmi<small id="ucBilgi">Boş yerler, kaldığınız yerden</small></span></a>
+    <div class="sec" role="group" aria-label="Üç Aylar'da okunacak yer">
+      <button type="button" id="ucBos" aria-pressed="true">Boş yerler</button>
+      <button type="button" id="ucKendi" aria-pressed="false">Kendi belirlediğim yer</button>
+    </div>
+    <div class="yer" id="ucForm" hidden>
+      <label for="ucA">Mushaf sayfası (Diyanet, 1–604)</label>
+      <div class="sat"><input id="ucA" type="number" inputmode="numeric" min="1" max="604" placeholder="Baş"> – <input id="ucB" type="number" inputmode="numeric" min="1" max="604" placeholder="Son"><button type="button" id="ucKaydet">Kaydet</button></div>
+      <p class="not" id="ucNot" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <!-- 4. Büyük Cevşen -->
+  <div class="kart">
+    <a class="ana" id="cvLink" href="cevsen/"><span class="i">📿</span><span>Büyük Cevşen<small id="cvBilgi">100 bab, kaldığınız yerden</small></span></a>
+  </div>
+
+  <a class="kucuk" id="baskaCuz" href="../kuran-oku/">Başka bir cüz oku ›</a>
+</main>
+<script>
+(function () {
+  "use strict";
+  var $ = function (i) { return document.getElementById(i); };
+  var LS = { get: function (k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } },
+             set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+             del: function (k) { try { localStorage.removeItem(k); } catch (e) {} } };
+  var BURA = location.href.split("#")[0].split("?")[0], G = "&geri=" + encodeURIComponent(BURA);
+  var num = function (k) { var n = parseInt(LS.get(k), 10); return isNaN(n) ? 0 : n; };
+
+  /* 1. Umumî */
+  (function () {
+    var ad = LS.get("hp_umumi_ad"), c = num("ko_iz_umumi_cuz"), s = c ? num("ko_iz_umumi_son_" + c) : 0;
+    $("umBilgi").textContent = ad ? ad + " · " + (c ? "son okunan: " + c + ". cüz" + (s ? ", sayfa " + s : "") : "şu anki cüzünüz") : "İlk açılışta listedeki adınızı seçin";
+  })();
+
+  /* 2. Şahsi: kendi sırasıyla 1→30, kaldığı cüz ve sayfa ayrı saklanır */
+  function sahsi() {
+    var c = num("ko_iz_sahsi_cuz") || 1, s = num("ko_iz_sahsi_son_" + c), h = num("evrad_sahsi_hatim");
+    $("saLink").href = "../kuran-oku/?c=" + c + "&iz=sahsi" + G;
+    $("saBilgi").textContent = (h ? (h + 1) + ". hatim · " : "") + (num("ko_iz_sahsi_cuz") ? "Kaldığınız yer: " + c + ". cüz" + (s ? ", sayfa " + s : "") : "1. cüzden başlayın");
+  }
+  $("saYeni").onclick = function () {
+    var h = num("evrad_sahsi_hatim");
+    if (!confirm("Şahsi hatminizi tamamladınız mı? Tamamlanan hatim sayısı " + (h + 1) + " olacak ve yeni hatim 1. cüzden başlayacak.")) return;
+    LS.set("evrad_sahsi_hatim", String(h + 1));
+    var sil = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("ko_iz_sahsi_") === 0) sil.push(k); }
+    sil.forEach(LS.del); LS.set("ko_iz_sahsi_cuz", "1"); sahsi();
+  };
+  sahsi();
+
+  /* 3. Üç Aylar: boş yerler (Üç Aylar panosundaki boş yer hesabı) veya kendi belirlediğiniz sayfalar */
+  var UCAD = "evrad-ucaylar";
+  function ucGoster() {
+    var mod = LS.get("evrad_uc_mod") === "kendi" ? "kendi" : "bos";
+    $("ucBos").setAttribute("aria-pressed", mod === "bos"); $("ucKendi").setAttribute("aria-pressed", mod === "kendi");
+    $("ucForm").hidden = mod !== "kendi";
+    if (mod === "bos") {
+      $("ucLink").href = "../ucaylar/?oku=1";
+      var y = null; try { y = JSON.parse(LS.get("hp_yerlerim") || "null"); } catch (e) {}
+      var v = y && y.ad ? LS.get("ko_yer_k_" + y.ad + "_ad") : "";
+      $("ucBilgi").textContent = y && y.k ? "Boş yerler: " + y.k + " parça · " + (v ? "kaldığım yer: " + v : "baştan") : "Boş yerler, kaldığınız yerden";
+    } else {
+      var k = null; try { k = JSON.parse(LS.get("evrad_uc_yer") || "null"); } catch (e) {}
+      if (k && k.url) {
+        $("ucLink").href = "../" + k.url + G;
+        var w = LS.get("ko_yer_k_" + UCAD + "_ad");
+        $("ucBilgi").textContent = "Sayfa " + k.a + (k.b !== k.a ? "–" + k.b : "") + " · " + (w ? "kaldığım yer: " + w : "baştan");
+        $("ucA").value = k.a; $("ucB").value = k.b;
+      } else { $("ucLink").href = "#ucForm"; $("ucBilgi").textContent = "Aşağıya okuyacağınız sayfaları yazın"; }
+    }
+  }
+  $("ucBos").onclick = function () { LS.set("evrad_uc_mod", "bos"); ucGoster(); };
+  $("ucKendi").onclick = function () { LS.set("evrad_uc_mod", "kendi"); ucGoster(); if (!LS.get("evrad_uc_yer")) $("ucA").focus(); };
+  $("ucLink").addEventListener("click", function (e) { if ($("ucLink").getAttribute("href") === "#ucForm") { e.preventDefault(); $("ucA").focus(); } });
+  /* Sayfa aralığı → okuma bağlantısı (?p=cüz_başAyet_başAyet_sonAyet[_d],...) — Diyanet mushafı: cüz n = sayfa 20n-19…20n, 30. cüz 581–604 */
+  var cuzOf = function (p) { return Math.min(30, Math.ceil(p / 20)); };
+  $("ucKaydet").onclick = function () {
+    var a = parseInt($("ucA").value, 10), b = parseInt($("ucB").value, 10), not = $("ucNot");
+    if (isNaN(b)) b = a;
+    not.className = "not hata";
+    if (!(a >= 1 && a <= 604 && b >= 1 && b <= 604)) { not.textContent = "Sayfa 1 ile 604 arasında olmalı."; return; }
+    if (b < a) { var t = a; a = b; b = t; }
+    if (b - a > 120) { not.textContent = "En çok 120 sayfalık bir aralık seçin."; return; }
+    not.className = "not"; not.textContent = "Hazırlanıyor…";
+    var cs = []; for (var c = cuzOf(a); c <= cuzOf(b); c++) cs.push(c);
+    Promise.all([fetch("../kuran-oku/veri/sureler.json").then(function (r) { return r.json(); })].concat(cs.map(function (c) {
+      return fetch("../kuran-oku/veri/" + (c < 10 ? "0" : "") + c + ".json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+    }))).then(function (v) {
+      var SR = {}; v[0].forEach(function (x) { SR[x[0]] = x[1]; });
+      var parts = [], ilk = null, son = null;
+      cs.forEach(function (c, i) {
+        var rows = v[i + 1].filter(function (x) { return x[2] >= a && x[2] <= b; });
+        if (!rows.length) return;
+        var r0 = rows[0], r1 = rows[rows.length - 1], s0 = r0[0] + "." + r0[1];
+        parts.push(c + "_" + s0 + "_" + s0 + "_" + r1[0] + "." + r1[1] + (parts.length ? "_d" : ""));
+        if (!ilk) ilk = r0; son = r1;
+      });
+      if (!parts.length) { not.className = "not hata"; not.textContent = "Bu sayfalar bulunamadı."; return; }
+      var url = "kuran-oku/?p=" + parts.join(",") + "&ad=" + encodeURIComponent(UCAD);
+      var eski = null; try { eski = JSON.parse(LS.get("evrad_uc_yer") || "null"); } catch (e) {}
+      if (!eski || eski.url !== url) { LS.del("ko_yer_k_" + UCAD); LS.del("ko_yer_k_" + UCAD + "_ad"); LS.del("ko_isaret_k_" + UCAD); }
+      LS.set("evrad_uc_yer", JSON.stringify({ a: a, b: b, url: url }));
+      not.textContent = "✓ Kaydedildi: " + SR[ilk[0]] + " " + ilk[1] + " → " + SR[son[0]] + " " + son[1] + ". Okumak için yukarıdaki Üç Aylar Hatmi'ne dokunun.";
+      ucGoster();
+    }).catch(function () { not.className = "not hata"; not.textContent = "⚠ Yüklenemedi. İnternet bağlantınızı kontrol edin."; });
+  };
+  ucGoster();
+
+  /* 4. Büyük Cevşen */
+  (function () { var b = num("evrad_cevsen_bab"); $("cvBilgi").textContent = b ? "Kaldığınız yer: " + (b > 100 ? "Hatim duası" : b + ". bab") : "100 bab, kaldığınız yerden"; })();
+
+  /* Başka bir cüz (genel okuma) */
+  (function () { var c = num("ko_cuz"); $("baskaCuz").href = "../kuran-oku/?c=" + (c >= 1 && c <= 30 ? c : 1) + G; if (c) $("baskaCuz").textContent = "Başka bir cüz oku (son: " + c + ". cüz) ›"; })();
+
+  /* Okumadan geri dönünce bilgiler tazelensin */
+  addEventListener("pageshow", function (e) { if (e.persisted) location.reload(); });
+})();
+</script>
+<script>
+(function(){var b=document.getElementById("tema");if(!b||!window.HPTema)return;
+function g(){var d=HPTema.now()==="dark";b.textContent=d?"☀️":"🌙";b.setAttribute("aria-label",d?"Gündüz moduna geç":"Gece moduna geç");}
+b.onclick=function(){HPTema.toggle();g();};document.addEventListener("hp-tema",g);
+try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}catch(e){}g();})();
+</script>
+</body>
+</html>

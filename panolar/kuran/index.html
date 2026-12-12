@@ -3802,4 +3802,56 @@ HW.drawer([
 ], { title: "Kur'an Hatimi", pano:"kuran" });
 </script>
 
+<script>
+/* ===== EVRAD → Umumî Kur'an Hatmi (?oku=1): pano açılmadan, bu hatimde sizin şu an okuduğunuz cüz okuma sayfasında açılır =====
+   Adınız bu cihazda bir kez seçilir (hp_umumi_ad); ?oku=1&adsec=1 ile değiştirilir. */
+(function () {
+  const Q = new URLSearchParams(location.search);
+  if (Q.get("oku") !== "1") return;
+  const HUB = new URL("../evrad/", location.href).href, LSK = "hp_umumi_ad";
+  const lsG = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
+  const lsS = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const ac = c => location.replace("../kuran-oku/?c=" + c + "&iz=umumi&geri=" + encodeURIComponent(HUB));
+  const P = document.createElement("div"); P.id = "okuPerde";
+  P.style.cssText = "position:fixed;inset:0;z-index:999;overflow:auto;background:var(--bg,#faf6ee);color:var(--ink,#1d2a24);font:1rem system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px";
+  const K = document.createElement("div"); K.style.cssText = "max-width:440px;width:100%;text-align:center";
+  K.innerHTML = '<p style="font-weight:600;font-size:1.1rem">📖 Umumî hatimdeki cüzünüz hazırlanıyor…</p>';
+  P.append(K); (document.body || document.documentElement).append(P);
+  const btnCss = "display:block;width:100%;margin:8px 0;padding:13px;border-radius:12px;border:1px solid #cfc8b6;background:#fff;color:#1d2a24;font:600 1rem system-ui,sans-serif";
+  function adSor(not) {
+    const ns = allPeople();
+    K.innerHTML = '<p style="font-weight:700;font-size:1.15rem;margin:0 0 6px">Umumî Kur\'an Hatmi</p><p style="margin:0 0 14px;color:#5d6a62">' + (not ? not + "<br>" : "") +
+      'Hatim listesindeki adınızı seçin. Bu cihazda saklanır; bir dahaki sefere doğrudan cüzünüz açılır.</p>' +
+      '<input id="umAd" list="umAdL" autocomplete="off" placeholder="Adınız" style="width:100%;padding:12px;font-size:1.05rem;border-radius:10px;border:1px solid #cfc8b6">' +
+      '<datalist id="umAdL">' + ns.map(n => '<option value="' + n.replace(/"/g, "&quot;") + '">').join("") + '</datalist>' +
+      '<button type="button" id="umTamam" style="' + btnCss + ';background:#1f6b4f;color:#fff;border-color:#1f6b4f">Kaydet ve aç</button>' +
+      '<button type="button" id="umVazgec" style="' + btnCss + '">Geri dön</button><p id="umNot" style="color:#a33;min-height:1.2em"></p>';
+    const inp = K.querySelector("#umAd"); inp.value = lsG(LSK);
+    K.querySelector("#umVazgec").onclick = () => location.replace(HUB);
+    K.querySelector("#umTamam").onclick = () => {
+      const v = inp.value.trim(), hit = ns.find(n => n.toLocaleLowerCase("tr") === v.toLocaleLowerCase("tr"));
+      if (!hit) { K.querySelector("#umNot").textContent = "Bu ad listede yok. Önerilerden seçin."; return; }
+      lsS(LSK, hit); yonlen(hit);
+    };
+  }
+  function yonlen(ad) {
+    const ps = placesOf(ad);
+    if (!ps.length) return adSor("“" + ad + "” şu an listede bir yerde görünmüyor.");
+    if (ps.length === 1) return ac(ps[0].cur != null ? ps[0].cur : ps[0].r + 1);
+    K.innerHTML = '<p style="font-weight:700;font-size:1.15rem;margin:0 0 10px">' + ad + ' – hangi yeri okuyacaksınız?</p>';
+    ps.forEach(p => { const b = document.createElement("button"); b.type = "button"; b.style.cssText = btnCss; b.textContent = placeText(p);
+      b.onclick = () => ac(p.cur != null ? p.cur : p.r + 1); K.append(b); });
+    const d = document.createElement("button"); d.type = "button"; d.style.cssText = btnCss; d.textContent = "Adımı değiştir"; d.onclick = () => adSor(); K.append(d);
+  }
+  let t0 = Date.now();
+  (function bekle() {
+    let hazir = false; try { hazir = !!(data && data.hatimler); } catch (e) {}
+    if (!hazir) { if (Date.now() - t0 < 20000) return setTimeout(bekle, 300);
+      K.innerHTML = '<p>⚠ Hatim listesi yüklenemedi.</p><button type="button" style="' + btnCss + '" onclick="location.reload()">Yeniden dene</button><button type="button" style="' + btnCss + '" onclick="location.replace(\'' + HUB + '\')">Geri dön</button>'; return; }
+    const ad = lsG(LSK);
+    if (!ad || Q.get("adsec") === "1" || !allPeople().includes(ad)) return adSor(ad && Q.get("adsec") !== "1" ? "“" + ad + "” listede bulunamadı." : "");
+    yonlen(ad);
+  })();
+})();
+</script>
 </body></html>
