@@ -34,6 +34,7 @@ textarea{resize:vertical}
 [hidden]{display:none!important}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.between{justify-content:space-between}.row input{flex:1 1 180px;width:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hzSat{display:flex;align-items:center}.hzSat button{flex:1}.hzOku{flex:0 0 auto;text-decoration:none;font-size:1.05rem;padding:10px 8px 10px 2px}
 </style></head><body>
 <main>
 <style>
@@ -1285,7 +1286,9 @@ function render(){
  const bd=document.createElement("tbody");
  V.forEach((r,ri)=>{
   const tr=document.createElement("tr"),b=document.createElement("th");b.className="b";b.scope="row";
-  const bb=document.createElement("button");bb.textContent=r.bolum||"—";bb.onclick=()=>openEd({tur:"bolum",ri});b.append(bb);tr.append(b);
+  const bb=document.createElement("button");bb.textContent=r.bolum||"—";bb.onclick=()=>openEd({tur:"bolum",ri});const sr=document.createElement("div");sr.className="hzSat";sr.append(bb);b.append(sr);
+  if(ri<14){const ok=document.createElement("a");ok.href="../evrad/hizb/?b="+(ri+1);ok.textContent="📖";ok.className="hzOku";ok.title="Bu bölümü oku";ok.setAttribute("aria-label",`${r.bolum||"Bölüm"}: oku`);sr.append(ok)}
+  tr.append(b);
   cols.forEach(c=>{const nm0=r.isimler[c],td=document.createElement("td"),k=ri+":"+c;
    td.className=[!nm0&&"e",hl.has(k)&&"hl",chg.has(k)&&"chg",nm0&&D.get(trLow(nm0))>1&&"dup"].filter(Boolean).join(" ");
    const btn=document.createElement("button"),sn=document.createElement("span"),nm=document.createElement("span");

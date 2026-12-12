@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f3d2e">
+<title>Hizbü'l-Hakaik</title>
+<link rel="manifest" href="../../manifest.webmanifest">
+<style>
+  :root { --bg:#f3efe4; --ink:#1d2a24; --soft:#5f6b64; --ust:#0f3d2e; --card:#fffdf8; --line:#e2d9c4; --acc:#1f6b4f; --altin:#c9a24a; }
+  :root[data-theme=dark] { --bg:#16302a; --ink:#e4eee0; --soft:#a6c2b4; --card:#1f4236; --line:#36604f; --acc:#7fd0b0; color-scheme:dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg:#16302a; --ink:#e4eee0; --soft:#a6c2b4; --card:#1f4236; --line:#36604f; --acc:#7fd0b0; color-scheme:dark; } }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  header { position:sticky; top:0; z-index:10; background:var(--ust); color:#fff; padding:calc(6px + env(safe-area-inset-top)) 8px 6px; display:flex; align-items:center; gap:6px; box-shadow:0 2px 8px rgba(0,0,0,.2); }
+  header button { width:44px; height:44px; border-radius:50%; border:1.5px solid rgba(255,255,255,.3); background:rgba(255,255,255,.08); color:#fff; font-size:1.1rem; font-weight:800; flex:0 0 auto; cursor:pointer; padding:0; }
+  header .bas { flex:1; min-width:0; text-align:center; }
+  header .bas b { display:block; font-size:1.05rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header .bas small { color:#f3e3b5; font-size:.82rem; }
+  main { max-width:760px; margin:0 auto; padding:10px 8px 40px; }
+  .sayfa { position:relative; margin:0 auto 10px; background:#fffdf3; border-radius:6px; overflow:hidden; box-shadow:0 1px 6px rgba(0,0,0,.15); }
+  .sayfa img { display:block; width:100%; height:auto; aspect-ratio:1000/1352; }
+  .sayfa .no { position:absolute; left:8px; bottom:6px; font-size:.75rem; color:#6b5a3a; background:rgba(255,253,243,.85); padding:1px 6px; border-radius:8px; }
+  .sayfa .ortu { position:absolute; left:0; right:0; background:rgba(40,40,40,.55); display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:.95rem; text-align:center; padding:4px; }
+  .sayfa .cizgi { position:absolute; left:0; right:0; height:4px; background:var(--altin); }
+  .liste { list-style:none; margin:0; padding:0; }
+  .liste li a { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:14px; margin-bottom:8px; background:var(--card); border:1px solid var(--line); border-radius:12px; color:inherit; text-decoration:none; font-weight:700; min-height:52px; }
+  .liste li a small { color:var(--soft); font-weight:500; white-space:nowrap; }
+  .liste li a.son { border-color:var(--acc); box-shadow:inset 4px 0 0 var(--acc); }
+  .devam { display:block; width:100%; margin:6px 0 14px; padding:14px; border:0; border-radius:12px; background:var(--ust); color:#fff; font:inherit; font-weight:800; min-height:52px; cursor:pointer; }
+  .alt { display:flex; gap:8px; margin:14px 0; }
+  .alt a, .alt button { flex:1; text-align:center; padding:13px 10px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:inherit; font:inherit; font-weight:700; text-decoration:none; min-height:50px; cursor:pointer; }
+  .alt .ana { background:var(--ust); color:#fff; border-color:var(--ust); }
+  .not { color:var(--soft); font-size:.8rem; text-align:center; margin:18px 6px 0; line-height:1.5; }
+  h2 { font-size:1.05rem; margin:6px 4px 10px; color:var(--soft); }
+</style>
+</head>
+<body>
+<header>
+  <button type="button" id="geri" aria-label="Geri">‹</button>
+  <div class="bas"><b id="baslik">Hizbü'l-Hakaik</b><small id="alt">Büyük Cevşen · 14 bölüm</small></div>
+  <button type="button" id="liste" aria-label="Bölümler">☰</button>
+  <button type="button" id="tema" aria-label="Tema"></button>
+</header>
+<main id="icerik"></main>
+<script>
+(function () {
+  "use strict";
+  var $ = function (i) { return document.getElementById(i); };
+  var LS = { get: function (k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } },
+             set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  /* Bölümler: PDF sayfa numaraları (s = başlangıç, e = bitiş). Kitaptaki sayfa no = PDF sayfası + 2.
+     Bölüm bir sayfanın ortasında başlıyor/bitiyorsa: bo = başladığı yer (sayfa yüksekliğinin oranı), so = bittiği yer. */
+  var B = [
+    { ad: "İstiğfar ve Sureler", s: 2, e: 30, d: "Tevbe, Yâsin, Fetih, Rahmân, Mülk, Nebe', Hatim duası" },
+    { ad: "Cevşen 1", s: 31, e: 56, so: 0.935, d: "1–50. bab" },
+    { ad: "Cevşen 2", s: 56, e: 83, bo: 0.935, d: "51–100. bab" },
+    { ad: "E. Kudsiye 1", s: 84, e: 97, d: "Evrâd-ı Kudsiyye, ilk yarı" },
+    { ad: "E. Kudsiye 2", s: 98, e: 110, d: "Evrâd-ı Kudsiyye, ikinci yarı" },
+    { ad: "D. Nur 1", s: 112, e: 122, d: "Delâili'n-Nur, ilk yarı" },
+    { ad: "D. Nur 2", s: 123, e: 133, d: "Delâili'n-Nur, ikinci yarı" },
+    { ad: "Sekine", s: 134, e: 144, d: "Sekine, Veysel Karanî, İsm-i Âzam duaları" },
+    { ad: "M. Kur'an 1", s: 145, e: 165, d: "Münâcâtü'l-Kur'an, ilk yarı" },
+    { ad: "M. Kur'an 2", s: 166, e: 186, d: "Münâcâtü'l-Kur'an, ikinci yarı" },
+    { ad: "Tahmidiye", s: 187, e: 211, d: "" },
+    { ad: "H. Hülasa 1", s: 212, e: 221, d: "Hulâsatü'l-Hulâsa, ilk yarı" },
+    { ad: "H. Hülasa 2", s: 222, e: 231, d: "Hulâsatü'l-Hulâsa, ikinci yarı" },
+    { ad: "Son Dualar", s: 232, e: 253, d: "Tazarru ve Niyaz 1–4" }
+  ];
+  var src = function (p) { return "s/" + String(p).padStart(3, "0") + ".webp"; };
+
+  /* tema */
+  function temaNe() { var t = document.documentElement.getAttribute("data-theme"); if (t) return t; try { return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; } catch (e) { return "light"; } }
+  var kt = LS.get("hp_tema"); if (kt) document.documentElement.setAttribute("data-theme", kt);
+  function temaYaz() { $("tema").textContent = temaNe() === "dark" ? "☀️" : "🌙"; }
+  $("tema").onclick = function () { var t = temaNe() === "dark" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", t); LS.set("hp_tema", t); temaYaz(); };
+  temaYaz();
+
+  var q = new URLSearchParams(location.search), bi = parseInt(q.get("b"), 10);
+  if (!(bi >= 1 && bi <= B.length)) bi = 0;
+
+  $("geri").onclick = function () { location.href = bi ? "./?liste=1" : "../"; };
+  $("liste").onclick = function () { location.href = "./?liste=1"; };
+
+  function kaldigi(i) { try { return JSON.parse(LS.get("hizb_yer_" + i) || "null"); } catch (e) { return null; } }
+
+  if (!bi) {
+    /* ---- bölüm listesi ---- */
+    var son = parseInt(LS.get("hizb_son"), 10) || 0, h = "";
+    if (son && !q.get("liste")) { location.replace("./?b=" + son); return; }
+    if (son) h += '<button class="devam" id="devamBtn">Kaldığınız yerden devam: ' + B[son - 1].ad + "</button>";
+    h += "<h2>Bölümler</h2><ul class=\"liste\">";
+    B.forEach(function (b, i) {
+      h += '<li><a href="./?b=' + (i + 1) + '"' + (son === i + 1 ? ' class="son"' : "") + "><span>" + (i + 1) + ". " + b.ad +
+        (b.d ? '<br><small style="white-space:normal">' + b.d + "</small>" : "") + "</span><small>s. " + (b.s + 2) + "</small></a></li>";
+    });
+    h += '</ul><p class="not">Sayfalar: Hizbü Envâri’l-Hakâikı’n-Nuriye, Nur Penceresi PDF nüshası.<br>Kitaptaki sayfa numaraları gösterilir.</p>';
+    $("icerik").innerHTML = h;
+    if ($("devamBtn")) $("devamBtn").onclick = function () { location.href = "./?b=" + son; };
+    return;
+  }
+
+  /* ---- bölüm okuma ---- */
+  var b = B[bi - 1];
+  document.title = b.ad + " · Hizbü'l-Hakaik";
+  $("baslik").textContent = bi + ". " + b.ad;
+  $("alt").textContent = "Sayfa " + (b.s + 2) + "–" + (b.e + 2) + (b.d ? " · " + b.d : "");
+  LS.set("hizb_son", bi);
+  var h2 = "";
+  for (var p = b.s; p <= b.e; p++) {
+    h2 += '<div class="sayfa" data-p="' + p + '"><img src="' + src(p) + '" alt="Sayfa ' + (p + 2) + '" width="1000" height="1352"' + (p > b.s + 1 ? ' loading="lazy"' : "") + ">";
+    if (p === b.s && b.bo) h2 += '<div class="ortu" style="top:0;height:' + (b.bo * 100) + '%">Önceki bölüm</div><div class="cizgi" style="top:' + (b.bo * 100) + '%"></div>';
+    if (p === b.e && b.so) h2 += '<div class="cizgi" style="top:' + (b.so * 100) + '%"></div><div class="ortu" style="top:' + (b.so * 100) + '%;bottom:0">' + B[bi].ad + " buradan başlar</div>";
+    h2 += '<span class="no">' + (p + 2) + "</span></div>";
+  }
+  h2 += '<div class="alt">' + (bi > 1 ? '<a href="./?b=' + (bi - 1) + '">‹ ' + B[bi - 2].ad + "</a>" : "") +
+    '<a href="./?liste=1">Bölümler</a>' + (bi < B.length ? '<a class="ana" href="./?b=' + (bi + 1) + '">' + B[bi].ad + " ›</a>" : "") + "</div>" +
+    '<p class="not">Sayfalar: Nur Penceresi PDF nüshası. Allah kabul etsin.</p>';
+  $("icerik").innerHTML = h2;
+
+  /* Kaldığı yer: ekranın üstündeki sayfa ve o sayfada ne kadar ilerlendiği (bu cihazda saklanır) */
+  function ustYer() {
+    var bas = document.querySelector("header").getBoundingClientRect().bottom, el = null;
+    [].some.call(document.querySelectorAll(".sayfa"), function (s) { var r = s.getBoundingClientRect(); if (r.bottom > bas + 1) { el = s; return true; } return false; });
+    if (!el) return null; var r = el.getBoundingClientRect();
+    return { p: +el.getAttribute("data-p"), o: Math.max(0, (bas - r.top) / r.height) };
+  }
+  function yereGit(y) {
+    var el = document.querySelector('.sayfa[data-p="' + y.p + '"]'); if (!el) return;
+    var bas = document.querySelector("header").getBoundingClientRect().bottom, r = el.getBoundingClientRect();
+    scrollTo(0, scrollY + r.top + y.o * r.height - bas);
+  }
+  var y0 = kaldigi(bi);
+  if (y0 && y0.p >= b.s && y0.p <= b.e && (y0.p > b.s || y0.o > 0.02)) yereGit(y0);
+  else if (b.bo) yereGit({ p: b.s, o: b.bo - 0.02 });
+  var t = 0;
+  addEventListener("scroll", function () { if (t) return; t = setTimeout(function () { t = 0; var y = ustYer(); if (y) LS.set("hizb_yer_" + bi, JSON.stringify(y)); }, 400); }, { passive: true });
+  /* Döndürme / yeniden boyutlanmada yer kaybolmasın */
+  var sonY = null; addEventListener("resize", function () { if (sonY) yereGit(sonY); });
+  addEventListener("scroll", function () { sonY = ustYer(); }, { passive: true });
+})();
+</script>
+</body>
+</html>
