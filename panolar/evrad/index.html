@@ -209,7 +209,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 
   /* 4. Hizbü'l-Hakaik */
   (function () { var ad = ["İstiğfar ve Sureler","Cevşen 1","Cevşen 2","E. Kudsiye 1","E. Kudsiye 2","D. Nur 1","D. Nur 2","Sekine","M. Kur'an 1","M. Kur'an 2","Tahmidiye","H. Hülasa 1","H. Hülasa 2","Son Dualar"];
-    var b = num("hz_son"); if (b >= 1 && b <= 14) $("hzBilgi").textContent = "Kaldığınız yer: " + b + ". " + ad[b - 1]; })();
+    var b = num("hz_son"); if (b >= 1 && b <= 14) $("hzBilgi").textContent = "Kaldığınız yer: " + ad[b - 1]; })();
 
   /* Başka bir cüz (genel okuma) */
   (function () { var c = num("ko_cuz"); $("baskaCuz").href = "../kuran-oku/?c=" + (c >= 1 && c <= 30 ? c : 1) + G; if (c) $("baskaCuz").textContent = "Başka bir cüz oku (son: " + c + ". cüz) ›"; })();
