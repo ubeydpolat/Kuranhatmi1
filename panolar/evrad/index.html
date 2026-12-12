@@ -82,6 +82,11 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     <a class="ana" id="cvLink" href="cevsen/"><span class="i">📿</span><span>Büyük Cevşen<small id="cvBilgi">100 bab, kaldığınız yerden</small></span></a>
   </div>
 
+  <!-- 5. Hizbü'l-Hakaik (Büyük Cevşen kitabının tamamı, Cevşen hatmindeki 14 bölüm) -->
+  <div class="kart">
+    <a class="ana" id="hzLink" href="hizb/"><span class="i">📕</span><span>Hizbü'l-Hakaik<small id="hzBilgi">Kitabın tamamı, 14 bölüm (Cevşen hatmi)</small></span></a>
+  </div>
+
   <a class="kucuk" id="baskaCuz" href="../kuran-oku/">Başka bir cüz oku ›</a>
 </main>
 <script>
@@ -207,6 +212,10 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 
   /* 4. Büyük Cevşen */
   (function () { var b = num("evrad_cevsen_bab"); $("cvBilgi").textContent = b ? "Kaldığınız yer: " + (b > 100 ? "Hatim duası" : b + ". bab") : "100 bab, kaldığınız yerden"; })();
+
+  /* 5. Hizbü'l-Hakaik */
+  (function () { var ad = ["İstiğfar ve Sureler","Cevşen 1","Cevşen 2","E. Kudsiye 1","E. Kudsiye 2","D. Nur 1","D. Nur 2","Sekine","M. Kur'an 1","M. Kur'an 2","Tahmidiye","H. Hülasa 1","H. Hülasa 2","Son Dualar"];
+    var b = num("hizb_son"); if (b >= 1 && b <= 14) $("hzBilgi").textContent = "Kaldığınız yer: " + b + ". " + ad[b - 1]; })();
 
   /* Başka bir cüz (genel okuma) */
   (function () { var c = num("ko_cuz"); $("baskaCuz").href = "../kuran-oku/?c=" + (c >= 1 && c <= 30 ? c : 1) + G; if (c) $("baskaCuz").textContent = "Başka bir cüz oku (son: " + c + ". cüz) ›"; })();
