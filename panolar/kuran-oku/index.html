@@ -376,6 +376,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   }
   function tamEkran() {
     var de = document.documentElement, on = !de.classList.contains("tam"), v = ustAyet();
+    if (!on) fsKullan = false;   /* çıkışı buradan yapıyoruz; fsDegisti ayrıca kaydırmasın */
+    if (on) { tamSon = 0; try { if (!(history.state && history.state.tam)) history.pushState({ tam: 1 }, ""); } catch (e) {} }
+    else tamGecmisSil();
     try { getSelection().removeAllRanges(); } catch (e) {}
     de.classList.toggle("tam", on);
     try {
@@ -383,11 +386,41 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       else if (document.fullscreenElement || document.webkitFullscreenElement) { var ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) { var r2 = ex.call(document); if (r2 && r2.catch) r2.catch(function () {}); } }
     } catch (e) {}
     if (!on) fsKullan = false;
-    setTimeout(function () { var el = v && ayEl(v); if (el) scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - (window.koUst ? window.koUst() : (on ? 44 : 90)))); }, 300);
+    [30, 300, 500].forEach(function (ms) { setTimeout(function () { var el = v && ayEl(v); if (el) scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - (window.koUst ? window.koUst() : (on ? 44 : 90)))); }, ms); });
     ipucu(on ? "Tam ekran · çıkmak için iki kez dokunun" : "Tam ekrandan çıkıldı");
   }
   /* Telefonun geri tuşu / Esc ile tam ekrandan çıkılırsa görünüm de normale döner */
-  function fsDegisti() { if (fsKullan && !(document.fullscreenElement || document.webkitFullscreenElement)) { fsKullan = false; document.documentElement.classList.remove("tam"); } }
+  /* Tarayıcı tam ekrandan çıkarken (telefonun geri tuşu) sayfayı tam ekrana girilen yere geri kaydırıyor.
+     Bunu önlemek için tam ekranda okunan son ayet (yalnız parmakla kaydırırken) tutulur, çıkışta oraya dönülür. */
+  var tamSon = 0, sonDokunus = 0, tamIs = 0;
+  ["touchstart", "touchmove", "touchend", "wheel"].forEach(function (t) { addEventListener(t, function () { sonDokunus = Date.now(); }, { passive: true }); });
+  addEventListener("scroll", function () {
+    if (tamIs || !document.documentElement.classList.contains("tam") || Date.now() - sonDokunus > 1200) return;
+    tamIs = setTimeout(function () { tamIs = 0; if (document.documentElement.classList.contains("tam")) tamSon = ustAyet() || tamSon; }, 150);
+  }, { passive: true });
+  function tamSonaDon(v) {
+    var el = v && ayEl(v); if (!el) return;
+    scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - (window.koUst ? window.koUst() : 90)));
+    oynadi = true; yerKaydet();
+  }
+  /* Tam ekrana girince geçmişe bir adım eklenir: telefonun geri tuşu okumadan çıkmaz, yalnız tam ekrandan çıkar */
+  var popYokSay = false;
+  function tamGecmisSil() { try { if (history.state && history.state.tam) { popYokSay = true; history.back(); } } catch (e) {} }
+  addEventListener("popstate", function () {
+    if (popYokSay) { popYokSay = false; return; }
+    var de = document.documentElement; if (!de.classList.contains("tam")) return;
+    var v = tamSon || ustAyet(); fsKullan = false; de.classList.remove("tam");
+    try { if (document.fullscreenElement || document.webkitFullscreenElement) { var ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) { var r = ex.call(document); if (r && r.catch) r.catch(function () {}); } } } catch (e) {}
+    [30, 200, 450].forEach(function (ms) { setTimeout(function () { tamSonaDon(v); }, ms); });
+  });
+  function fsDegisti() {
+    if (document.fullscreenElement || document.webkitFullscreenElement) { tamSon = ustAyet(); return; }
+    if (!fsKullan) return;
+    var v = tamSon || ustAyet();
+    fsKullan = false; document.documentElement.classList.remove("tam"); tamGecmisSil();
+    /* tarayıcının geri kaydırması bitince doğru yere dön */
+    [30, 200, 450].forEach(function (ms) { setTimeout(function () { tamSonaDon(v); }, ms); });
+  }
   document.addEventListener("fullscreenchange", fsDegisti); document.addEventListener("webkitfullscreenchange", fsDegisti);
   /* Sondaki “Başa dön” düğmesi */
   document.addEventListener("click", function (ev) { if (ev.target.closest && ev.target.closest("#basaDon")) { oynadi = true; scrollTo({ top: 0, behavior: "smooth" }); } });
