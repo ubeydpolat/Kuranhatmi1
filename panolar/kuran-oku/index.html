@@ -44,6 +44,11 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .sbas { display:flex; justify-content:space-between; color:var(--soft); font-size:.85rem; border-bottom:1px solid var(--line); padding-bottom:6px; margin-bottom:8px; gap:8px; }
   .metin { color:var(--yazirenk); font-family:"MushafYazi","KuranYazi","Scheherazade New",serif; direction:rtl; text-align:justify; text-align-last:center; font-size:var(--yazi,30px); line-height:2.3; font-weight:400; word-spacing:.04em; }
   .lafz { color:var(--lafz); }
+  /* Satır şeritleri: yalnız yazının bulunduğu satırların arkası açık yeşil (sayfa zemini krem kalır) */
+  :root { --serit:rgba(31,138,76,.13); }
+  :root[data-theme=dark] { --serit:rgba(150,210,170,.10); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --serit:rgba(150,210,170,.10); } }
+  .serit { background:var(--serit); padding:.1em 0; border-radius:4px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
   /* Vakf işareti ayrı kutu (inline-block): kelimeye harf gibi bağlanmaz, önceki harf kelime sonu şekliyle yazılır */
   .vakf { display:inline-block; font-size:.5em; line-height:1; vertical-align:1.05em; margin:0 .02em 0 -.05em; }
   .no { color:var(--ayet); white-space:nowrap; font-size:1em; }
@@ -76,10 +81,10 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .plist button { text-align:left; min-height:50px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font-weight:700; cursor:pointer; padding:8px 12px; }
   .ay { cursor:pointer; border-radius:6px; }
   .ay.isaret { background:rgba(201,162,74,.30); box-shadow:0 0 0 3px rgba(201,162,74,.30); }
-  /* Yeşil ayraç: sayfadan ayrılırken kalınan ayet */
-  .ay.ayrac { background:rgba(31,138,76,.16); box-shadow:0 0 0 3px rgba(31,138,76,.16); }
+  /* Mavi ayraç: sayfadan ayrılırken kalınan ayet (satır şeritleri yeşil olduğu için ayrı renk) */
+  .ay.ayrac { background:rgba(37,99,180,.22); box-shadow:0 0 0 3px rgba(37,99,180,.22); }
   .ay.ayrac { position:relative; }
-  .ay.ayrac::before { content:""; position:absolute; right:-.12em; top:-.55em; width:.34em; height:1.1em; background:#1f8a4c; clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%); box-shadow:none; z-index:1; }
+  .ay.ayrac::before { content:""; position:absolute; right:-.12em; top:-.55em; width:.34em; height:1.1em; background:#2563b4; clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%); box-shadow:none; z-index:1; }
   .ay.isaret::before { content:"🔖"; font-family:system-ui,sans-serif; font-size:.6em; vertical-align:super; margin-left:2px; }
   .ay.yan { animation:yan 2.2s ease-out; }
   @keyframes yan { 0% { background:rgba(184,80,14,.35); } 100% { background:transparent; } }
@@ -207,7 +212,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   }
   function yerKaydet() { if (!oynadi) return; var v = ustAyet(); if (v && YERK) { LS.set(YERK, v); LS.set(YERK + "_ad", ayAdi(v)); } }
   function ayracCiz() { [].forEach.call(document.querySelectorAll(".ay.ayrac"), function (e) { e.classList.remove("ayrac"); }); var v = YERK && +LS.get(YERK) || 0, el = v && ayEl(v); if (el) el.classList.add("ayrac"); }
-  /* Sayfadan ayrılırken: kalınan yer kaydedilir ve yeşil ayraçla işaretlenir */
+  /* Sayfadan ayrılırken: kalınan yer kaydedilir ve mavi ayraçla işaretlenir */
   function ayrilirken() { yerKaydet(); ayracCiz(); }
   /* Sayfa kapanırken / arka plana geçerken de kaydedilir */
   document.addEventListener("visibilitychange", function () { if (document.hidden) ayrilirken(); });
@@ -487,7 +492,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     if (!v || !ayEl(v)) return false;
     var ilk = document.querySelector(".ay"); if (ilk && +ilk.dataset.v === v) return false;
     var b = document.createElement("div"); b.className = "bilgi";
-    b.innerHTML = "<span>Kaldığınız yerden açıldı (yeşil ayraç): <b>" + esc(ayAdi(v)) + "</b></span><button type=\"button\">Baştan başla</button>";
+    b.innerHTML = "<span>Kaldığınız yerden açıldı (mavi ayraç): <b>" + esc(ayAdi(v)) + "</b></span><button type=\"button\">Baştan başla</button>";
     b.querySelector("button").onclick = function () { b.remove(); scrollTo(0, 0); };
     bilgiYeri.parentNode.insertBefore(b, bilgiYeri);
     setTimeout(function () { ayGit(v, true); }, 30);
@@ -520,14 +525,14 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       g.a.forEach(function (a) {
         var s = a[0], n = a[1];
         if (n === 1) {
-          if (metin) { parca += '<div class="metin">' + metin + "</div>"; metin = ""; }
+          if (metin) { parca += '<div class="metin"><span class="serit">' + metin + "</span></div>"; metin = ""; }
           parca += '<div class="sure"><div class="ar">سُورَةُ ' + yeh(esc(SURE[s].ar)) + '</div><div class="tr">' + esc(SURE[s].tr) + " Sûresi</div></div>";
-          if (SURE[s].b) parca += '<div class="besmele">بِسْمِ <span class="lafz">اللّٰهِ</span> الرَّحْمٰنِ الرَّح۪يمِ</div>';
+          if (SURE[s].b) parca += '<div class="besmele"><span class="serit">بِسْمِ <span class="lafz">اللّٰهِ</span> الرَّحْمٰنِ الرَّح۪يمِ</span></div>';
         }
         if (surelerBu.indexOf(SURE[s].tr) < 0) surelerBu.push(SURE[s].tr);
         metin += ayHtml(a, false);
       });
-      if (metin) parca += '<div class="metin">' + metin + "</div>";
+      if (metin) parca += '<div class="metin"><span class="serit">' + metin + "</span></div>";
       html += '<section class="sayfa" id="s' + g.p + '" data-p="' + g.p + '"><div class="sbas"><span>' + esc(surelerBu.join(" · ")) + "</span><span>" + C + ". Cüz</span></div>" + parca +
         '<div class="salt">' + g.p + "</div></section>";
     });
@@ -625,14 +630,14 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         g.a.forEach(function (a) {
           var s = a[0], n = a[1], ek = s * 1000 + n < x.o;
           if (n === 1) {
-            if (metin) { parca += '<div class="metin">' + metin + "</div>"; metin = ""; }
+            if (metin) { parca += '<div class="metin"><span class="serit">' + metin + "</span></div>"; metin = ""; }
             parca += '<div class="sure' + (ek ? " ek" : "") + '"><div class="ar">سُورَةُ ' + yeh(esc(SURE[s].ar)) + '</div><div class="tr">' + esc(SURE[s].tr) + " Sûresi</div></div>";
-            if (SURE[s].b) parca += '<div class="besmele' + (ek ? " ek" : "") + '">بِسْمِ <span class="lafz">اللّٰهِ</span> الرَّحْمٰنِ الرَّح۪يمِ</div>';
+            if (SURE[s].b) parca += '<div class="besmele' + (ek ? " ek" : "") + '"><span class="serit">بِسْمِ <span class="lafz">اللّٰهِ</span> الرَّحْمٰنِ الرَّح۪يمِ</span></div>';
           }
           if (surelerBu.indexOf(SURE[s].tr) < 0) surelerBu.push(SURE[s].tr);
           metin += ayHtml(a, ek);
         });
-        if (metin) parca += '<div class="metin">' + metin + "</div>";
+        if (metin) parca += '<div class="metin"><span class="serit">' + metin + "</span></div>";
         html += '<section class="sayfa" data-p="' + g.p + '" data-k="' + k + '"><div class="sbas"><span>' + esc(surelerBu.join(" · ")) + "</span><span>Sayfa " + g.p + "</span></div>" + parca + '<div class="salt">' + g.p + "</div></section>";
       });
     });
