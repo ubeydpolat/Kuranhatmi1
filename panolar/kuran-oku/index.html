@@ -90,13 +90,25 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   main { touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   html.tam header { display:none; }
   /* Tam ekranda üstte koyu şerit: telefonun saat/pil çubuğu koyu zemin üstünde kalır; altında saat ve sıradaki namaz vaktine kalan süre */
+  /* Tam ekranda en üstte tek ince satır: solda saat, ortada sıradaki namaz vakti ve kalan süre, sağda pil */
   #ustBant { display:none; position:fixed; left:0; right:0; top:0; z-index:14; background:var(--ust); color:var(--ustyazi);
-    padding-top:max(30px, env(safe-area-inset-top)); box-shadow:0 2px 8px rgba(0,0,0,.25); }
+    padding-top:env(safe-area-inset-top); box-shadow:0 1px 6px rgba(0,0,0,.25); }
   html.tam #ustBant { display:block; }
-  #ustBant .sat { display:flex; justify-content:center; align-items:baseline; gap:14px; height:24px; padding:0 12px;
-    font:700 .92rem/24px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
-  #ustBant #saat { color:#fff; }
-  #ustBant #vakit { color:#f3e3b5; cursor:pointer; overflow:hidden; text-overflow:ellipsis; }
+  #ustBant .sat { display:flex; justify-content:space-between; align-items:center; gap:8px; height:28px; padding:0 12px;
+    font:700 .85rem/28px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  #ustBant #saat, #ustBant #pil { color:#fff; min-width:44px; }
+  #ustBant #pil { text-align:right; }
+  #ustBant #vakit { color:#f3e3b5; cursor:pointer; overflow:hidden; text-overflow:ellipsis; flex:1; text-align:center; }
+  #vakitler { display:none; position:fixed; left:8px; right:8px; z-index:15; background:var(--ust); color:var(--ustyazi); border-radius:0 0 14px 14px;
+    box-shadow:0 4px 12px rgba(0,0,0,.3); padding:6px 6px 8px; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; transition:opacity .3s; }
+  #vakitler.acik { display:block; }
+  #vakitler .vs { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; text-align:center; }
+  #vakitler .vs div { border-radius:10px; padding:4px 0; font-variant-numeric:tabular-nums; }
+  #vakitler .vs b { display:block; font-size:.78rem; opacity:.85; font-weight:700; }
+  #vakitler .vs span { font-size:1rem; font-weight:800; color:#fff; }
+  #vakitler .vs .sira { background:rgba(243,227,181,.22); }
+  #vakitler .vs .sira span { color:#f3e3b5; }
+  #vakitler .yer { display:block; margin:6px auto 0; background:none; border:0; color:#f3e3b5; font-size:.8rem; text-decoration:underline; cursor:pointer; }
   /* Hızlı kaydırma çubuğu: dokununca sağda belirir, sürükleyerek hızla gidilir */
   #hizli { position:fixed; right:calc(2px + env(safe-area-inset-right)); width:46px; z-index:16; opacity:0; pointer-events:none; transition:opacity .25s; touch-action:none; }
   #hizli.acik { opacity:1; pointer-events:auto; }
@@ -104,7 +116,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   #hizli .tut { position:absolute; right:2px; width:40px; height:54px; margin-top:-27px; border-radius:20px; background:var(--ust); color:var(--ustyazi); display:grid; place-items:center; font-size:1.15rem; font-weight:800; box-shadow:0 2px 8px rgba(0,0,0,.3); }
   #hizli .bal { position:absolute; right:50px; margin-top:-18px; white-space:nowrap; background:var(--ust); color:var(--ustyazi); border-radius:12px; padding:7px 12px; font-size:.92rem; font-weight:800; display:none; box-shadow:0 2px 8px rgba(0,0,0,.3); }
   #hizli.surukle .bal { display:block; }
-  html.tam main { padding-top:calc(max(30px, env(safe-area-inset-top)) + 32px); }
+  html.tam main { padding-top:calc(env(safe-area-inset-top) + 36px); }
   .ipucu { position:fixed; left:50%; top:calc(14px + env(safe-area-inset-top)); transform:translateX(-50%); background:rgba(15,61,46,.92); color:var(--ustyazi); padding:8px 14px; border-radius:12px; font-size:.9rem; z-index:30; pointer-events:none; transition:opacity .4s; }
   .alt-yazi { color:var(--soft); font-size:.9rem; margin:14px 0 6px; text-align:center; }
 </style>
@@ -118,7 +130,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   <button class="yuv" id="buyut" aria-label="Yazıyı büyüt">A+</button>
   <button class="yuv" id="tema" aria-label="Gece modu">🌙</button>
 </div></header>
-<div id="ustBant"><div class="sat"><span id="saat"></span><span id="vakit" role="button" title="Konumu değiştir">Namaz vakitleri…</span></div></div>
+<div id="ustBant"><div class="sat"><span id="saat"></span><span id="vakit" role="button">Namaz vakitleri…</span><span id="pil"></span></div></div>
+<div id="vakitler"></div>
 <main id="icerik"><div class="yuk">Yükleniyor…</div></main>
 <script>
 (function () {
@@ -206,7 +219,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
      yaklaşık bir aylık vakit telefona kaydedilir, bitmeye yakın kendisi yeniler. Şeritteki yazıya dokununca yer değiştirilir. */
   (function () {
     var API = "https://ezanvakti.emushaf.net/";
-    var AD = [["Imsak", "İmsak'a"], ["Gunes", "Güneş'e"], ["Ogle", "Öğle'ye"], ["Ikindi", "İkindi'ye"], ["Aksam", "Akşam'a"], ["Yatsi", "Yatsı'ya"]];
+    var AD = [["Imsak", "İmsak"], ["Gunes", "Güneş"], ["Ogle", "Öğle"], ["Ikindi", "İkindi"], ["Aksam", "Akşam"], ["Yatsi", "Yatsı"]];
+    var BES = [0, 2, 3, 4, 5];   /* beş vakit (Güneş namaz vakti değil) */
+    function ss(t) { return ("0" + t.getHours()).slice(-2) + ":" + ("0" + t.getMinutes()).slice(-2); }
     var el = document.getElementById("vakit"), getiriliyor = false, hata = 0;
     function oku(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
     function kaydet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -233,11 +248,31 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       /* liste başka yere aitse ya da 3 gün sonrası yoksa yenile (hata olduysa 10 dk bekle) */
       if ((oku("ko_dvakitYer") !== y.id || !gunVakit(ileri)) && Date.now() - hata > 600000) vakitGetir();
       if (oku("ko_dvakitYer") !== y.id) { el.textContent = hata ? "Vakitler alınamadı · dokunun" : "Vakitler alınıyor…"; return; }
-      var bugun = gunVakit(simdi), i;
-      if (bugun) for (i = 0; i < 6; i++) if (bugun[i] > simdi) { el.textContent = AD[i][1] + " " + sure(bugun[i] - simdi); return; }
-      var yarin = new Date(simdi); yarin.setDate(yarin.getDate() + 1); var yv = gunVakit(yarin);
-      el.textContent = yv ? AD[0][1] + " " + sure(yv[0] - simdi) : (hata ? "Vakitler alınamadı · dokunun" : "Vakitler alınıyor…");
+      var s = sira(simdi);
+      el.textContent = s ? AD[s.i][1] + " " + ss(s.t) + " · " + sure(s.t - simdi) : (hata ? "Vakitler alınamadı · dokunun" : "Vakitler alınıyor…");
     }
+    /* sıradaki namaz vakti: { i, t } (bugün kalmadıysa yarının imsakı) */
+    function sira(simdi) {
+      var bugun = gunVakit(simdi), k;
+      if (bugun) for (k = 0; k < BES.length; k++) if (bugun[BES[k]] > simdi) return { i: BES[k], t: bugun[BES[k]], gun: bugun };
+      var yarin = new Date(simdi); yarin.setDate(yarin.getDate() + 1); var yv = gunVakit(yarin);
+      return yv ? { i: 0, t: yv[0], gun: yv } : null;
+    }
+    /* Vakte dokununca beş vakit kısa süre görünür */
+    var vk = document.getElementById("vakitler"), vkZaman = 0;
+    function vakitleriGoster() {
+      var s = sira(new Date()), y = yer();
+      if (!s) { sec(); return; }
+      vk.innerHTML = '<div class="vs">' + BES.map(function (i) {
+        return '<div' + (i === s.i ? ' class="sira"' : '') + '><b>' + AD[i][1] + '</b><span>' + ss(s.gun[i]) + '</span></div>';
+      }).join("") + '</div><button class="yer" type="button">📍 ' + (y ? y.ad : "") + ' · değiştir</button>';
+      vk.style.top = document.getElementById("ustBant").offsetHeight + "px";
+      vk.style.opacity = "1"; vk.classList.add("acik");
+      vk.querySelector(".yer").onclick = function (e) { e.stopPropagation(); vakitleriKapat(); sec(); };
+      clearTimeout(vkZaman); vkZaman = setTimeout(vakitleriKapat, 6000);
+    }
+    function vakitleriKapat() { clearTimeout(vkZaman); vk.style.opacity = "0"; setTimeout(function () { if (vk.style.opacity === "0") vk.classList.remove("acik"); }, 300); }
+    vk.addEventListener("click", function (e) { e.stopPropagation(); vakitleriKapat(); });
     /* İl / ilçe seçme paneli */
     function sec() {
       var p = document.createElement("div"); p.className = "perde";
@@ -271,7 +306,13 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         kaydet("ko_dyer", { id: ilce.value, ad: ad === ilAd ? ad : ilAd + " / " + ad }); hata = 0; kapat(); yaz();
       };
     }
-    el.addEventListener("click", function (e) { e.stopPropagation(); sec(); });
+    el.addEventListener("click", function (e) { e.stopPropagation(); if (!yer()) sec(); else if (vk.classList.contains("acik")) vakitleriKapat(); else vakitleriGoster(); });
+    /* Pil durumu (telefon destekliyorsa) */
+    if (navigator.getBattery) navigator.getBattery().then(function (B) {
+      var p = document.getElementById("pil");
+      function pilYaz() { p.textContent = (B.charging ? "⚡" : "🔋") + Math.round(B.level * 100) + "%"; }
+      pilYaz(); B.addEventListener("levelchange", pilYaz); B.addEventListener("chargingchange", pilYaz);
+    }).catch(function () {});
     var soruldu = false;
     function basla() { if (!document.documentElement.classList.contains("tam")) return; yaz(); if (!yer() && !soruldu) { soruldu = true; sec(); } }
     new MutationObserver(basla).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
