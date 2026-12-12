@@ -845,12 +845,12 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     });
     html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>' + esc(b.ad) + ' bölümünün sonu</h3><p style="color:var(--soft);margin:0">Allah kabul etsin.</p>' +
       '<div style="margin-top:12px"><button class="d" id="basaDon" type="button" style="width:100%">⇧ Bölümün başına dön</button></div>' +
-      '<div style="margin-top:12px"><a class="d" href="../evrad/hizb/?liste=1" style="display:block;text-decoration:none;text-align:center">☰ Bölümler</a></div>' +
+      '<div style="margin-top:12px"><a class="d" href="../evrad/hizb/?liste=1&ici=1" onclick="location.replace(this.href);return false" style="display:block;text-decoration:none;text-align:center">☰ Bölümler</a></div>' +
       '<div class="izg">' + (HZ > 1 ? '<button class="d acik" data-hz="' + (HZ - 1) + '">‹ ' + esc(B[HZ - 2].ad) + "</button>" : "<span></span>") +
       (HZ < B.length ? '<button class="d acik" data-hz="' + (HZ + 1) + '">' + esc(B[HZ].ad) + " ›</button>" : "<span></span>") + "</div></div>" +
       '<p class="kaynak">Metin: ' + esc(V.kaynak) + ". Kitaptaki sayfa numaraları bu baskıya göredir.</p>";
     $("#icerik").innerHTML = html;
-    [].forEach.call(document.querySelectorAll("[data-hz]"), function (el) { el.onclick = function () { location.href = "?hz=" + el.dataset.hz + (GERI ? "&geri=" + encodeURIComponent(GERI) : ""); }; });
+    [].forEach.call(document.querySelectorAll("[data-hz]"), function (el) { el.onclick = function () { location.replace("?hz=" + el.dataset.hz + (GERI ? "&geri=" + encodeURIComponent(GERI) : "")); }; });
     sayfalar = [].map.call(document.querySelectorAll(".sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });
     var ilk = b.s, sonS = b.e;
     $("#sayfaBil").textContent = "Sayfa " + ilk;
@@ -863,7 +863,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         B.map(function (x, i) { return '<button type="button" data-b="' + (i + 1) + '"' + (i + 1 === HZ ? ' style="border-color:var(--ust)"' : "") + ">" + (i + 1) + ". " + esc(x.ad) + "</button>"; }).join("") + "</div></div>";
       d.onclick = function (ev) {
         var bt = ev.target.closest("button"); if (ev.target === d) return d.remove(); if (!bt) return; d.remove();
-        if (bt.dataset.p) git(+bt.dataset.p); else if (+bt.dataset.b !== HZ) location.href = "?hz=" + bt.dataset.b + (GERI ? "&geri=" + encodeURIComponent(GERI) : "");
+        if (bt.dataset.p) git(+bt.dataset.p); else if (+bt.dataset.b !== HZ) location.replace("?hz=" + bt.dataset.b + (GERI ? "&geri=" + encodeURIComponent(GERI) : ""));
       };
       document.body.appendChild(d);
     };

@@ -128,7 +128,11 @@
       });
       h += '</ul><p class="not">Metin: ' + esc(V.kaynak) + ".</p>";
       $("icerik").innerHTML = h;
-      if ($("devamBtn")) $("devamBtn").onclick = function () { location.href = okuUrl(son); };
+      /* Okuma sayfasından gelindiyse bölüm seçimi geçmişe eklenmez: telefonun geri tuşu bölümler arasında dolaşmaz, çıkar */
+      var ici = !!q.get("ici");
+      function ac(u) { if (ici) location.replace(u); else location.href = u; }
+      if ($("devamBtn")) $("devamBtn").onclick = function () { ac(okuUrl(son)); };
+      if (ici) [].forEach.call(document.querySelectorAll(".liste a"), function (a) { a.onclick = function (e) { e.preventDefault(); ac(a.href); }; });
       return;
     }
 
