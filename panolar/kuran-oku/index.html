@@ -128,6 +128,10 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   #hizli.surukle .bal { display:block; }
   html.tam main { padding-top:calc(env(safe-area-inset-top) + 36px); }
   .ipucu { position:fixed; left:50%; top:calc(14px + env(safe-area-inset-top)); transform:translateX(-50%); background:rgba(15,61,46,.92); color:var(--ustyazi); padding:8px 14px; border-radius:12px; font-size:.9rem; z-index:30; pointer-events:none; transition:opacity .4s; }
+  /* Hizbü'l-Hakaik okuması (?hz=1..14) */
+  .ayir { text-align:center; color:var(--altin); font-size:1rem; margin:2px 0 8px; letter-spacing:.6em; }
+  .osm { font-family:"KuranYazi","MushafYazi",serif; font-size:calc(var(--yazi,30px) * .68); line-height:2.4; color:var(--soft); }
+  .dz { font-family:"KuranYazi",serif; }
   .alt-yazi { color:var(--soft); font-size:.9rem; margin:14px 0 6px; text-align:center; }
 </style>
 </head>
@@ -156,6 +160,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   var C = parseInt(q.get("c") || q.get("cuz") || "", 10);
   if (!(C >= 1 && C <= 30)) C = parseInt(LS.get(KP + "cuz") || "1", 10) || 1;
   var GERI = q.get("geri") || "";
+  /* Hizbü'l-Hakaik: ?hz=1..14 → Cevşen hatmindeki bölüm; kaldığı yer ve işaret her bölüme ayrı */
+  var HZ = parseInt(q.get("hz") || "", 10); if (!(HZ >= 1 && HZ <= 14)) HZ = 0;
+  var HZS = {};   /* yer no → kitap sayfası */
   var AR = "٠١٢٣٤٥٦٧٨٩";
   var arSayi = function (n) { return String(n).replace(/\d/g, function (d) { return AR[d]; }); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
@@ -226,7 +233,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       .replace(/\u06E3/g, "\u06DC").replace(/\u06EB/g, "\u06EC");
   }
   function lafz(t) { return t.replace(/(\S*لّٰه[\u064B-\u0652\u0670]*(?:م[\u064B-\u0652]*)?)/g, '<span class="lafz">$1</span>'); }
-  function ayAdi(v) { return SURE && SURE[Math.floor(v / 1000)] ? SURE[Math.floor(v / 1000)].tr + " " + (v % 1000) : ""; }
+  function ayAdi(v) { if (HZ) return HZS[v] ? "Sayfa " + HZS[v] : ""; return SURE && SURE[Math.floor(v / 1000)] ? SURE[Math.floor(v / 1000)].tr + " " + (v % 1000) : ""; }
   function ayEl(v) { return document.querySelector('.ay[data-v="' + v + '"]'); }
   /* Program kendisi kaydırdıysa (kaldığı yere atlama) kullanıcı dokunana kadar kayıt değişmez: ayraç kaymasın */
   var oynadi = true;
@@ -496,7 +503,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   function ayMenu(a) {
     var v = +a.dataset.v, var_ = +LS.get(ISK) === v;
     var d = document.createElement("div"); d.className = "perde";
-    d.innerHTML = '<div class="kutu imenu"><h3>' + esc(ayAdi(v)) + ". ayet</h3>" +
+    d.innerHTML = '<div class="kutu imenu"><h3>' + esc(ayAdi(v)) + (HZ ? "" : ". ayet") + "</h3>" +
       (var_ ? '<button class="d" data-i="sil" type="button">İşareti kaldır</button>' : '<button class="d" data-i="koy" type="button">🔖 Buraya işaret koy</button>') +
       '<button class="d acik" data-i="x" type="button">Vazgeç</button></div>';
     d.onclick = function (e) {
@@ -510,7 +517,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     var v = +LS.get(ISK) || 0;
     if (v && ayGit(v, true)) return;
     var d = document.createElement("div"); d.className = "perde";
-    d.innerHTML = '<div class="kutu imenu"><h3>🔖 İşaret</h3><p style="text-align:center;margin:0 0 6px">' + (v ? "İşaretli ayet (" + esc(ayAdi(v)) + ") bu okumada yok." : "Henüz işaret yok.") + "<br>Bir ayetin üzerine basılı tutup “Buraya işaret koy” deyin.</p>" +
+    d.innerHTML = '<div class="kutu imenu"><h3>🔖 İşaret</h3><p style="text-align:center;margin:0 0 6px">' + (v ? "İşaretli " + (HZ ? "yer" : "ayet") + " (" + esc(ayAdi(v)) + ") bu okumada yok." : "Henüz işaret yok.") + "<br>" + (HZ ? "Okuduğunuz satırın" : "Bir ayetin") + " üzerine basılı tutup “Buraya işaret koy” deyin.</p>" +
       '<button class="d acik" type="button">Tamam</button></div>';
     d.onclick = function () { d.remove(); };
     document.body.appendChild(d);
@@ -693,14 +700,96 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     if (!yereDon(document.getElementById("parca0"))) scrollTo(0, 0);
   }
 
-  if (PQ) yukleCoklu(); else yukle(C);
+  /* ===== Hizbü'l-Hakaik (Büyük Cevşen kitabı) — ?hz=1..14 =====
+     Metin: ../evrad/hizb/metin.json. Paragraflar virgül (،) yerlerinden ve uzunsa birkaç kelimede bir küçük
+     parçalara (“yer”) bölünür: işaret, mavi ayraç, kaldığı yer, fırlatma Kur'an'daki ayet gibi bu parçalarla çalışır. */
+  function hzNo(t) {
+    return t.replace(/﴿([٠-٩]+)﴾|([٠-٩]+|،)/g, function (m, a, b) { return a ? '<span class="no">' + a + "</span>" : '<span class="dz">' + b + "</span>"; });
+  }
+  function hzParca(s) {
+    var L = [];
+    s.split(/\s+(?=\S)/).reduce(function (acc, w, i, A) {
+      acc.push(w);
+      if (/،$/.test(w) || /﴾$/.test(w) || acc.length >= 9 && i < A.length - 3) { L.push(acc.join(" ")); return []; }
+      if (i === A.length - 1) L.push(acc.join(" "));
+      return acc;
+    }, []);
+    return L;
+  }
+  function hzHarekesiz(s) { var h = (s.match(/[ً-ْٰ]/g) || []).length, l = (s.match(/[ء-يپچگ]/g) || []).length; return l > 8 && h / l < 0.15; }
+  function yukleHizb() {
+    $("#bas").textContent = "Hizbü'l-Hakaik"; document.title = "Hizbü'l-Hakaik";
+    $("#icerik").innerHTML = '<div class="yuk">Yükleniyor…</div>';
+    fetch("../evrad/hizb/metin.json?v=1").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(cizHizb)
+      .catch(function () { $("#icerik").innerHTML = '<div class="yuk">⚠ Yüklenemedi. İnternet bağlantınızı kontrol edip <a href="" onclick="location.reload();return false">yeniden deneyin</a>.</div>'; });
+  }
+  function cizHizb(V) {
+    var B = V.b, b = B[HZ - 1], v = 0;
+    LS.set("hz_son", HZ);
+    $("#bas").textContent = HZ + ". " + b.ad; document.title = b.ad + " · Hizbü'l-Hakaik";
+    var gr = [], cur = null;
+    b.x.forEach(function (x) { if (!cur || (cur.p !== x[0] && x[1] !== "sep")) { cur = { p: x[0], x: [] }; gr.push(cur); } cur.x.push(x); });
+    var html = "", tr = "";
+    gr.forEach(function (g) {
+      var parca = "";
+      g.x.forEach(function (x) {
+        var k = x[1], s = x[2];
+        if (k === "h") { tr = s; return; }
+        if (k === "t") { parca += '<div class="sure"><div class="ar">' + lafz(yeh(esc(s))) + '</div>' + (tr ? '<div class="tr">' + esc(tr) + "</div>" : "") + "</div>"; tr = ""; return; }
+        if (tr) { parca += '<div class="sure"><div class="tr">' + esc(tr) + "</div></div>"; tr = ""; }
+        if (k === "sep") { parca += '<div class="ayir">❁ ❁ ❁</div>'; return; }
+        var bes = /^بِسْمِ اللّٰهِ الرَّحْمٰ?نِ الرَّحِيمِ$/.test(s), cls = bes ? "besmele" : "metin" + (hzHarekesiz(s) ? " osm" : "");
+        parca += '<div class="' + cls + '"><span class="serit">' + hzParca(s).map(function (u) {
+          v++; HZS[v] = g.p;
+          return '<span class="ay" data-v="' + v + '">' + hzNo(vakf(lafz(yeh(esc(u))))) + "</span>";
+        }).join(" ") + "</span></div>";
+      });
+      html += '<section class="sayfa" id="s' + g.p + '" data-p="' + g.p + '"><div class="sbas"><span>' + esc(b.ad) + "</span><span>" + HZ + ". bölüm</span></div>" + parca +
+        '<div class="salt">' + g.p + "</div></section>";
+    });
+    html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>' + esc(b.ad) + ' bölümünün sonu</h3><p style="color:var(--soft);margin:0">Allah kabul etsin.</p>' +
+      '<div style="margin-top:12px"><button class="d" id="basaDon" type="button" style="width:100%">⇧ Bölümün başına dön</button></div>' +
+      '<div style="margin-top:12px"><a class="d" href="../evrad/hizb/?liste=1" style="display:block;text-decoration:none;text-align:center">☰ Bölümler</a></div>' +
+      '<div class="izg">' + (HZ > 1 ? '<button class="d acik" data-hz="' + (HZ - 1) + '">‹ ' + esc(B[HZ - 2].ad) + "</button>" : "<span></span>") +
+      (HZ < B.length ? '<button class="d acik" data-hz="' + (HZ + 1) + '">' + esc(B[HZ].ad) + " ›</button>" : "<span></span>") + "</div></div>" +
+      '<p class="kaynak">Metin: ' + esc(V.kaynak) + ". Kitaptaki sayfa numaraları bu baskıya göredir.</p>";
+    $("#icerik").innerHTML = html;
+    [].forEach.call(document.querySelectorAll("[data-hz]"), function (el) { el.onclick = function () { location.href = "?hz=" + el.dataset.hz + (GERI ? "&geri=" + encodeURIComponent(GERI) : ""); }; });
+    sayfalar = [].map.call(document.querySelectorAll(".sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });
+    var ilk = b.s, sonS = b.e;
+    $("#sayfaBil").textContent = "Sayfa " + ilk;
+    $("#sayfaBil").onclick = function () {
+      var su = gorunen(), sp = su ? +su.dataset.p : 0;
+      var d = document.createElement("div"); d.className = "perde";
+      d.innerHTML = '<div class="kutu"><h3>' + esc(b.ad) + ' – sayfa seçin</h3><div class="sgrid">' +
+        sayfalar.map(function (s) { return '<button type="button" data-p="' + s.p + '"' + (s.p === sp ? ' class="su"' : "") + ">" + s.p + "</button>"; }).join("") +
+        '</div><p class="alt-yazi">Başka bir bölüm</p><div class="plist">' +
+        B.map(function (x, i) { return '<button type="button" data-b="' + (i + 1) + '"' + (i + 1 === HZ ? ' style="border-color:var(--ust)"' : "") + ">" + (i + 1) + ". " + esc(x.ad) + "</button>"; }).join("") + "</div></div>";
+      d.onclick = function (ev) {
+        var bt = ev.target.closest("button"); if (ev.target === d) return d.remove(); if (!bt) return; d.remove();
+        if (bt.dataset.p) git(+bt.dataset.p); else if (+bt.dataset.b !== HZ) location.href = "?hz=" + bt.dataset.b + (GERI ? "&geri=" + encodeURIComponent(GERI) : "");
+      };
+      document.body.appendChild(d);
+    };
+    ISK = "hz_isaret_b" + HZ; YERK = "hz_yer_b" + HZ; isaretCiz(); ayracCiz();
+    if (!yereDon(document.querySelector(".sayfa"))) scrollTo(0, 0);
+    var t = 0;
+    window.onscroll = function () {
+      if (t) return; t = setTimeout(function () { t = 0;
+        var el = gorunen(); if (!el) return;
+        $("#sayfaBil").textContent = "Sayfa " + el.dataset.p; yerKaydet();
+      }, 200);
+    };
+  }
+
+  if (HZ) yukleHizb(); else if (PQ) yukleCoklu(); else yukle(C);
 })();
   /* ===== Fırlatınca bir ekranlık sayfa çevirme =====
      Parmakla yavaş sürükleyince metin parmağı izler. Hızlıca fırlatınca:
      yukarı → ekranın altında yarım kalan satırdan başlayan sonraki ekran,
      aşağı → bir önceki ekran. Satırlar ortadan bölünmez. */
   (function () {
-    var BIRIM = ".ay, .sbas, .salt, .sure, .besmele, .parca, .son, .bilgi, .devam, .kaynak";
+    var BIRIM = ".ay, .sbas, .salt, .sure, .besmele, .parca, .son, .bilgi, .devam, .kaynak, .ayir";
     /* Sayfa çevrilince ilk satır ekranın en üstüne yapışmasın: tam ekranda telefonun durum çubuğu (saat, pil) üstüne binip
        harekeleri ve vakıf işaretlerini kesiyordu. Üstte durum çubuğu kadar + harekeler için pay bırakılır. */
     var prob = document.createElement("div"); prob.style.cssText = "position:fixed;top:0;height:env(safe-area-inset-top);width:0;visibility:hidden;pointer-events:none"; document.body.appendChild(prob);
