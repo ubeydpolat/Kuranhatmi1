@@ -42,13 +42,72 @@
 <script>
 (function () {
   "use strict";
-  /* Uygulama olarak yüklenince simgeden açılır (adres parametresiz gelir): son açılan kişisel linke dön */
+  /* Tek grup linki (adres parametresiz): kişi adını bir kez yazar, kendi yerleri sunucudaki okuma dizininden bulunur.
+     Ad bu cihazda saklanır; sonraki açılışlarda (ana ekran uygulaması dahil) hep güncel yerleri açılır. */
+  var API = "https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec";
+  var PANO_AD = { kuran: "Kur'an Hatmi", ucaylar: "Üç Aylar Hatmi", cevsen: "Cevşen Hatmi" };
   var q = new URLSearchParams(location.search);
-  try {
-    if (q.getAll("l").length) localStorage.setItem("hp_oku_link", location.search);
-    else { var sk = localStorage.getItem("hp_oku_link"); if (sk) { location.replace(location.pathname + sk); return; } }
-  } catch (e) {}
+  var LSg = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var LSs = function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(function () {});
+  var ana0 = document.getElementById("liste");
+  var esc0 = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var git = function (ad, L) {
+    var u = "?ad=" + encodeURIComponent(ad) + L.map(function (e) {
+      return "&l=" + encodeURIComponent((PANO_AD[e.pano] || "Okuma") + (e.ek ? " – " + e.ek : "") + "|" + e.q);
+    }).join("") + "&n=1";
+    location.replace(location.pathname + u);
+  };
+  var bul = function (ad) {
+    return fetch(API, { method: "POST", body: JSON.stringify({ op: "okuBul", ad: ad }), redirect: "follow" })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); });
+  };
+  var form = function (mesaj, deger) {
+    document.getElementById("alt").textContent = "Size verilen yerleri açmak için adınızı yazın";
+    ana0.innerHTML = '<form id="f" style="background:var(--kart);border:1px solid var(--cizgi);border-radius:16px;padding:18px">' +
+      '<label for="adg" style="display:block;font-weight:650;margin-bottom:8px">Adınız ve soyadınız</label>' +
+      '<input id="adg" autocomplete="name" autocapitalize="words" enterkeyhint="go" value="' + esc0(deger || "") + '" style="width:100%;font:inherit;font-size:1.1rem;padding:12px;border-radius:12px;border:1px solid var(--cizgi);background:var(--bg);color:var(--ink)">' +
+      '<button style="margin-top:12px;width:100%;font:inherit;font-weight:650;padding:13px;border:0;border-radius:12px;background:var(--yesil);color:#fff">Yerlerimi aç</button>' +
+      '<p id="msj" role="status" style="color:var(--soft);margin:12px 0 0">' + (mesaj || "Bir kez yazmanız yeterli; bu telefon adınızı hatırlar.") + '</p></form><div id="sec"></div>';
+    var inp = document.getElementById("adg"), msj = document.getElementById("msj"), sec = document.getElementById("sec");
+    document.getElementById("f").onsubmit = function (ev) {
+      ev.preventDefault(); var ad = inp.value.replace(/\s+/g, " ").trim();
+      if (ad.length < 2) { msj.textContent = "Lütfen adınızı yazın."; return; }
+      msj.textContent = "Aranıyor…"; sec.innerHTML = "";
+      bul(ad).then(function (j) {
+        if (j && j.L) { LSs("hp_oku_ad", j.ad); git(j.ad, j.L); return; }
+        if (j && j.secenek) {
+          msj.textContent = "Birden çok kayıt var, kendinizi seçin:";
+          j.secenek.forEach(function (o) {
+            var b = document.createElement("button"); b.className = "yer"; b.type = "button";
+            b.innerHTML = '<span class="ik">👤</span><span><b>' + esc0(o.ad) + "</b>" + (o.a ? "<small>" + esc0(o.a) + " aracılığıyla</small>" : "") + '</span><span class="ok">›</span>';
+            b.onclick = function () { LSs("hp_oku_ad", o.ad); git(o.ad, o.L); };
+            sec.appendChild(b);
+          });
+          return;
+        }
+        msj.textContent = j && j.cok ? "Bu isimle çok kayıt var. Adınızı ve soyadınızı birlikte yazın." :
+          "Bu isimle verilmiş yer bulunamadı. Adınızı hatim listesinde yazıldığı gibi yazın.";
+      }).catch(function () { msj.textContent = "Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin."; });
+    };
+    setTimeout(function () { inp.focus(); }, 50);
+  };
+  window.okuIsimDegistir = function () { LSs("hp_oku_ad", null); LSs("hp_oku_link", null); location.replace(location.pathname + "?yeni=1"); };
+  if (q.getAll("l").length) LSs("hp_oku_link", location.search);
+  else {
+    var kayitliAd = q.get("yeni") ? null : LSg("hp_oku_ad"), sk = q.get("yeni") ? null : LSg("hp_oku_link");
+    if (kayitliAd) {
+      ana0.innerHTML = '<p class="bos">Yerleriniz açılıyor…</p>';
+      bul(kayitliAd).then(function (j) {
+        if (j && j.L) git(j.ad, j.L);
+        else if (j && j.secenek && sk) location.replace(location.pathname + sk);
+        else form(j && j.secenek ? "Kendinizi seçmek için adınızı yeniden yazın." : "Size verilmiş yer bulunamadı. Adınızı kontrol edin.", kayitliAd);
+      }).catch(function () { if (sk) location.replace(location.pathname + sk); else form("Bağlantı kurulamadı. İnternetinizi kontrol edin.", kayitliAd); });
+      return;
+    }
+    if (sk) { location.replace(location.pathname + sk); return; }
+    form(); return;
+  }
   var ad = (q.get("ad") || "").slice(0, 60);
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   /* l = "Etiket|okuma sayfasının sorgusu" (yalnız okuma sayfasının kendi parametreleri geçirilir) */
@@ -74,7 +133,7 @@
     var u = "../kuran-oku/?" + x.q + (ad && !/(^|&)ad=/.test(x.q) ? "&ad=" + encodeURIComponent(ad) : "") + "&y=1&geri=" + encodeURIComponent(geri);
     var p = x.ad.split(" – "), b = p.shift(), e = p.join(" – "), a = alt(b);
     return '<a class="yer" href="' + esc(u) + '"><span class="ik">' + ik(b) + '</span><span><b>' + esc(b) + "</b>" + (e || a ? "<small>" + esc(e ? e + (a ? " · " + a : "") : a) + "</small>" : "") + durum(x) + '</span><span class="ok">›</span></a>';
-  }).join("") + '<p class="son">Allah kabul etsin. 🌹</p>';
+  }).join("") + '<p class="son">Allah kabul etsin. 🌹</p>' + (q.get("n") ? '<p class="son" style="font-size:.85rem"><a href="#" onclick="okuIsimDegistir();return false" style="color:var(--soft)">' + esc(ad) + ' değil misiniz? Başka isimle açın</a></p>' : "");
 })();
 </script>
 </body>
