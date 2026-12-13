@@ -3,10 +3,11 @@
    Chrome yükleme penceresini verirse doğrudan o açılır; vermezse kısa tarif gösterilir. Yüklüyken düğme görünmez. */
 window.HPYukle = function (btn, sakla) {
   var ua = navigator.userAgent || "";
-  var yuklu = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
-  if (yuklu) return;
   var android = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   var icTarayici = /WhatsApp|FBAN|FBAV|FB_IAB|Instagram|Telegram|Line\/|; wv\)/i.test(ua) || (ios && !/Safari\//.test(ua));
+  /* Uygulama içi tarayıcılar (WhatsApp vb.) kendini "yüklü uygulama" gibi gösterebilir; onlarda düğme hep kalır */
+  var yuklu = !icTarayici && ((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true);
+  if (yuklu) return;
   var chromeDegil = android && (/SamsungBrowser|MiuiBrowser|HeyTap|OPR\/|EdgA|Firefox|YaBrowser|HuaweiBrowser|UCBrowser/i.test(ua));
   var istem = window.__ykIstem || null;
   if (!btn) return;
