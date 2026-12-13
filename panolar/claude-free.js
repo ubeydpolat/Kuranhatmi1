@@ -532,12 +532,15 @@
   var OKU_APILER = ["https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec","https://script.google.com/macros/s/AKfycbzme_0rWeeUkMxCS8amkGcxU69o2nBg1jN7HG5iag4lLB-3d5_KoYQB73uZEOZJ2lWz0g/exec","https://script.google.com/macros/s/AKfycbyaomwT_vQVSEkW5y2iwifOa4b4NhRobs4_Wqim5HulIRtlDsFH1hFHwul2qdpfgbJ9Pg/exec","https://script.google.com/macros/s/AKfycbwIgC5oMGh5zDWJLQcSBEWpFqQTQPAQDkFgZX6rp3nVpCB1cFG84pbktWWNEUCS38AcEQ/exec"];
   function okuDizinGonder(dz) {
     var i = 0, body = JSON.stringify({ op: "okuDizin", pano: PANO, k: LS.get("hp_key") || "", m: dz });
+    // Son çalışan adres önce denenir; sayfa kapansa da istek tamamlansın diye keepalive (64 KB'a kadar)
+    var L = OKU_APILER.slice(), iyi = LS.get("hp_api_oku");
+    if (iyi && L.indexOf(iyi) > 0) { L.splice(L.indexOf(iyi), 1); L.unshift(iyi); }
     var dene = function () {
-      if (i >= OKU_APILER.length) return Promise.reject(0);
-      var u = OKU_APILER[i++];
-      return fetch(u, { method: "POST", body: body, redirect: "follow" })
+      if (i >= L.length) return Promise.reject(0);
+      var u = L[i++];
+      return fetch(u, { method: "POST", body: body, redirect: "follow", keepalive: body.length < 60000 })
         .then(function (r) { if (!r.ok) throw 0; return r.json(); })
-        .then(function (j) { return j && j.ok ? j : dene(); }, function () { return dene(); });
+        .then(function (j) { if (j && j.ok) { LS.set("hp_api_oku", u); return j; } return dene(); }, function () { return dene(); });
     };
     return dene();
   }
