@@ -53,6 +53,6 @@ window.HPYukle = function (btn, sakla) {
     }
     panel('<h2>Uygulama yapın</h2><ol><li>Sağ üstteki <b>⋮</b> menüsüne dokunun.</li><li><b>“Uygulamayı yükle”</b> veya <b>“Ana ekrana ekle”</b> seçin.</li><li>Çıkan pencerede <b>Yükle</b> / <b>Ekle</b>\'ye basın.</li></ol><p style="font-size:.85rem;color:var(--soft)">Sonra ana ekrandaki <b>Okuma</b> simgesinden açabilirsiniz; adınız ve yerleriniz hatırlanır.</p>');
   };
-  /* Mobilde düğme hep görünsün (yükleme penceresi gelmese bile tarif/Chrome'da aç işe yarar). */
-  if (android || ios) goster();
+  /* Düğme her cihazda görünsün (yükleme penceresi gelmese bile tarif/Chrome'da aç işe yarar). */
+  goster();
 };
