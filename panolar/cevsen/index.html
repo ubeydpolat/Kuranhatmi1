@@ -74,6 +74,7 @@ textarea{resize:vertical}
 #pick .tel{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
 #pick .tel .num{font-size:1.1rem;font-weight:700;letter-spacing:.02em}
 a.call.wa{background:#1f8f4e;color:#fff}
+a.call.sms{background:#fff;color:#1f6b4f;border:2px solid #1f8f4e}
 a.call{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 16px;border-radius:8px;background:var(--accent);color:var(--on);font-weight:700;text-decoration:none}
 .sg{display:flex;gap:6px}.sg .go{flex:1;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 12px}
 .sg .go small{color:var(--soft);font-size:.85rem}
@@ -365,6 +366,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
 .hwbulk .hwwarn{color:#b3412f}
 .hwbulk select{font:inherit;font-size:16px;min-height:42px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit}
 .hwbulk .hwrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hwbulk a.hwsms{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 14px;border-radius:8px;background:#fff;color:#1f6b4f!important;border:2px solid #1f8f4e;font-weight:700;text-decoration:none}
 .hwbulk a.hwwa{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 14px;border-radius:8px;background:#1f8f4e;color:#fff!important;font-weight:700;text-decoration:none}
 .hwbulk .hwnext{display:flex;flex-direction:column;gap:8px;padding:10px;border:2px solid #1f8f4e;border-radius:12px;background:var(--bg)}
 .hwbulk .hwpv{white-space:pre-wrap;padding:8px 10px;border-radius:8px;background:var(--surface,var(--card));border:1px solid var(--line);font-size:.95rem}
@@ -666,11 +668,13 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       try { await o.store.save(key, ns); } catch (e) { info.textContent = "Gönderim işareti kaydedilemedi."; } }
     const url = p => "https://wa.me/" + waNum(p.tel) + "?text=" + encodeURIComponent(T(p));
     function waA(p, txt) { const a = mk("a", txt, "hwwa"); a.href = url(p); a.target = "_blank"; a.rel = "noopener"; a.onclick = () => setTimeout(() => mark(p.n, true), 400); return a; }
+    /* SMS ile gönderme: aynı kişiye özel mesaj (okuma linki dahil) Mesajlar uygulamasında açılır; dokunulan kişi “gönderildi ✓” olur */
+    function smsA(p, txt) { const a = mk("a", txt, "hwsms"); a.href = smsHref(waNum(p.tel), T(p)); a.title = "SMS olarak gönder"; a.onclick = () => setTimeout(() => mark(p.n, true), 400); return a; }
     function bt(txt, fn, cls) { const b = mk("button", txt, "small" + (cls ? " " + cls : "")); b.type = "button"; b.onclick = fn; return b; }
     function draw() {
       watch();
       const R = o.people(gi), withTel = R.filter(p => p.tel), noTel = R.filter(p => !p.tel), done = withTel.filter(p => sent[p.n]).length;
-      info.textContent = `Bugün (${today()}) için. Sırayla “WhatsApp'ta aç”a dokunun; mesaj yazılı açılır, Gönder'e basıp buraya dönün. Dokunduğunuz kişi “gönderildi ✓” olur; göndermediyseniz işareti kaldırın.`;
+      info.textContent = `Bugün (${today()}) için. Sırayla “WhatsApp'ta aç”a ya da “✉️ SMS”e dokunun; mesaj yazılı açılır, Gönder'e basıp buraya dönün. Dokunduğunuz kişi “gönderildi ✓” olur; göndermediyseniz işareti kaldırın.`;
       count.textContent = withTel.length ? `Gönderilen: ${done} / ${withTel.length}` : "";
       if (o.onCount) o.onCount(done, withTel.length);
       next.replaceChildren();
@@ -678,7 +682,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       if (!R.length) next.append(mk("p", "Bu seçimde kimse yok.", "hwnote"));
       else if (nx) {
         const pv = mk("div", T(nx), "hwpv");
-        const r = mk("div", null, "hwrow"); r.append(waA(nx, "WhatsApp'ta aç ›"), bt("Atla", () => { skip.add(nx.n); draw(); }));
+        const r = mk("div", null, "hwrow"); r.append(waA(nx, "WhatsApp'ta aç ›"), smsA(nx, "✉️ SMS ›"), bt("Atla", () => { skip.add(nx.n); draw(); }));
         next.append(mk("b", `Sıradaki (${done + 1}/${withTel.length}): ${nx.n}`), pv, r);
       } else if (withTel.length) next.append(mk("b", `Hepsi gönderildi ✓ (${done} kişi)`));
       const rows = [];
@@ -691,8 +695,8 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
         w.onclick = () => { op ? open.delete(p.n) : open.add(p.n); draw(); };
         const r = mk("div", null, "hwrow");
         if (!p.tel) r.append(bt("+ Telefon ekle", () => (o.tel || o.card)(p.n)));
-        else if (sent[p.n]) r.append(waA(p, "Tekrar"), bt("İşareti kaldır", () => mark(p.n, false)));
-        else r.append(waA(p, "Gönder"));
+        else if (sent[p.n]) r.append(waA(p, "Tekrar"), smsA(p, "✉️"), bt("İşareti kaldır", () => mark(p.n, false)));
+        else r.append(waA(p, "Gönder"), smsA(p, "✉️ SMS"));
         row.append(w, r);
         if (op) { const d = mk("div", null, "hwdet");
           d.append(mk("div", T(p), "hwpv"), mk("small", sent[p.n] ? "Gönderildi: " + new Date(sent[p.n]).toTimeString().slice(0, 5) : "Henüz gönderilmedi"));
@@ -2135,6 +2139,9 @@ function recipients(){const V=view(cur),m=new Map(),KG=typeof mGrp=="string"?GR.
  B.gruplar.forEach((g,c)=>{if(gi>=0&&c!=gi)return;V.forEach(r=>{const x=r.isimler[c];if(!x)return;const n=bn(x);if(KG&&!KG.uyeler.includes(n))return;if(!m.has(n))m.set(n,[]);m.get(n).push(r.bolum+(gi<0&&B.gruplar.length>1?` (${g})`:""))})});
  return[...m.entries()].map(([n,bs])=>({n,bolum:yerFmt(bs),yerler:bs.join(", "),tel:TEL[telKey(n)]||""}))}
 const waOf=p=>"https://wa.me/"+telHref(p.tel).slice(4).replace(/\D/g,"")+"?text="+encodeURIComponent(mText(p));
+/* SMS ile gönderme (toplu mesaj): aynı mesaj Mesajlar uygulamasında açılır, dokunulan kişi “gönderildi ✓” olur */
+const smsOf=p=>{const d=telHref(p.tel).slice(4).replace(/\D/g,"");return"sms:"+(d?"+"+d:"")+"?&body="+encodeURIComponent(mText(p))};
+function smsC(p,txt){const a=document.createElement("a");a.className="call sms";a.textContent=txt;a.href=smsOf(p);a.title="SMS olarak gönder";a.onclick=()=>{setTimeout(()=>mMark(p.n,true),400)};return a}
 function waA(p,txt){const a=document.createElement("a");a.className="call wa";a.textContent=txt;a.href=waOf(p);a.target="_blank";a.rel="noopener";a.onclick=()=>{setTimeout(()=>mMark(p.n,true),400)};return a}
 function msgView(){
  if(!B)return;const R=recipients(),withTel=R.filter(p=>p.tel),done=withTel.filter(p=>sent[p.n]).length;
@@ -2143,7 +2150,7 @@ function msgView(){
  if(typeof mGrp=="string"&&!GR.some(g=>g.ad==mGrp))mGrp=-1;
  const sel=$("mGrp"),opts=[["-1","Herkes (bütün gruplar)"],...B.gruplar.map((t,i)=>[String(i),t]),...GR.map(g=>["k:"+g.ad,"👥 "+g.ad+" (kişi grubu)"])],sig=opts.map(x=>x.join("=")).join("|");
  if(sel.dataset.sig!==sig){sel.replaceChildren(...opts.map(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;return o}));sel.dataset.sig=sig}sel.value=typeof mGrp=="string"?"k:"+mGrp:String(mGrp);
- $("mDay").textContent=`Mesajlar ${fmt(cur)} ${gunAdi(cur)} gününün bölümleriyle hazırlanır (gün sayfanın üstünden değiştirilir). Sırayla “WhatsApp'ta aç”a dokunun; mesaj yazılı açılır, Gönder'e basıp buraya dönün. Dokunduğunuz kişi “gönderildi ✓” işaretlenir; göndermediyseniz işareti kaldırabilirsiniz.`;
+ $("mDay").textContent=`Mesajlar ${fmt(cur)} ${gunAdi(cur)} gününün bölümleriyle hazırlanır (gün sayfanın üstünden değiştirilir). Sırayla “WhatsApp'ta aç”a ya da “✉️ SMS”e dokunun; mesaj yazılı açılır, Gönder'e basıp buraya dönün. Dokunduğunuz kişi “gönderildi ✓” işaretlenir; göndermediyseniz işareti kaldırabilirsiniz.`;
  $("mCount").textContent=`(${done}/${withTel.length})`;
  const nx=$("mNext"),next=withTel.find(p=>!sent[p.n]&&!mSkip.has(p.n))||withTel.find(p=>!sent[p.n]);
  nx.replaceChildren();
@@ -2151,7 +2158,7 @@ function msgView(){
  else if(next){const h=document.createElement("b");h.textContent=`Sıradaki (${done+1}/${withTel.length}): ${next.n}`;
   const pv=document.createElement("div");pv.className="pv";pv.textContent=mText(next);
   const r=document.createElement("div");r.className="row";const sk=document.createElement("button");sk.textContent="Atla";sk.onclick=()=>{mSkip.add(next.n);msgView()};
-  r.append(waA(next,"WhatsApp'ta aç ›"),sk);nx.append(h,pv,r)}
+  r.append(waA(next,"WhatsApp'ta aç ›"),smsC(next,"✉️ SMS ›"),sk);nx.append(h,pv,r)}
  else if(withTel.length)nx.append(Object.assign(document.createElement("b"),{textContent:`Hepsi gönderildi ✓ (${done} kişi)`}));
  const L=$("mList"),rows=[];
  const noTel=R.filter(p=>!p.tel);
@@ -2163,8 +2170,8 @@ function msgView(){
   const sm=document.createElement("small");sm.textContent=p.yerler+(p.tel?" · "+p.tel:"");w.append(b,sm);
   const r=document.createElement("div");r.className="row";
   if(!p.tel){const t=document.createElement("button");t.textContent="+ Telefon ekle";t.onclick=()=>{telEditOnce=p.n;pick(p.n);$("ask").scrollIntoView({behavior:"smooth",block:"start"})};r.append(t)}
-  else if(sent[p.n]){const u=document.createElement("button");u.textContent="İşareti kaldır";u.onclick=()=>mMark(p.n,false);r.append(waA(p,"Tekrar"),u)}
-  else r.append(waA(p,"Gönder"));
+  else if(sent[p.n]){const u=document.createElement("button");u.textContent="İşareti kaldır";u.onclick=()=>mMark(p.n,false);r.append(waA(p,"Tekrar"),smsC(p,"✉️"),u)}
+  else r.append(waA(p,"Gönder"),smsC(p,"✉️ SMS"));
   row.append(w,r);
   if(op){const d=document.createElement("div");d.className="det";
    const pv=document.createElement("div");pv.className="pv";pv.textContent=mText(p);

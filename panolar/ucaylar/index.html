@@ -309,6 +309,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
 .hwbulk .hwwarn{color:#b3412f}
 .hwbulk select{font:inherit;font-size:16px;min-height:42px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit}
 .hwbulk .hwrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hwbulk a.hwsms{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 14px;border-radius:8px;background:#fff;color:#1f6b4f!important;border:2px solid #1f8f4e;font-weight:700;text-decoration:none}
 .hwbulk a.hwwa{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 14px;border-radius:8px;background:#1f8f4e;color:#fff!important;font-weight:700;text-decoration:none}
 .hwbulk .hwnext{display:flex;flex-direction:column;gap:8px;padding:10px;border:2px solid #1f8f4e;border-radius:12px;background:var(--bg)}
 .hwbulk .hwpv{white-space:pre-wrap;padding:8px 10px;border-radius:8px;background:var(--surface,var(--card));border:1px solid var(--line);font-size:.95rem}
@@ -614,11 +615,13 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       try { await o.store.save(key, ns); } catch (e) { info.textContent = "Gönderim işareti kaydedilemedi."; } }
     const url = p => "https://wa.me/" + waNum(p.tel) + "?text=" + encodeURIComponent(T(p));
     function waA(p, txt) { const a = mk("a", txt, "hwwa"); a.href = url(p); a.target = "_blank"; a.rel = "noopener"; a.onclick = () => setTimeout(() => mark(p.n, true), 400); return a; }
+    /* SMS ile gönderme: aynı kişiye özel mesaj (okuma linki dahil) Mesajlar uygulamasında açılır; dokunulan kişi “gönderildi ✓” olur */
+    function smsA(p, txt) { const a = mk("a", txt, "hwsms"); a.href = smsHref(waNum(p.tel), T(p)); a.title = "SMS olarak gönder"; a.onclick = () => setTimeout(() => mark(p.n, true), 400); return a; }
     function bt(txt, fn, cls) { const b = mk("button", txt, "small" + (cls ? " " + cls : "")); b.type = "button"; b.onclick = fn; return b; }
     function draw() {
       watch();
       fillSel(); const R0 = o.people(gi), KG = kg ? kgl().find(g => g.ad === kg) : null, R = KG ? R0.filter(p => KG.uyeler.includes(p.n)) : R0, withTel = R.filter(p => p.tel), noTel = R.filter(p => !p.tel), done = withTel.filter(p => sent[p.n]).length;
-      info.textContent = `Bugün (${today()}) için. Sırayla “WhatsApp'ta aç”a dokunun; mesaj yazılı açılır, Gönder'e basıp buraya dönün. Dokunduğunuz kişi “gönderildi ✓” olur; göndermediyseniz işareti kaldırın.`;
+      info.textContent = `Bugün (${today()}) için. Sırayla “WhatsApp'ta aç”a ya da “✉️ SMS”e dokunun; mesaj yazılı açılır, Gönder'e basıp buraya dönün. Dokunduğunuz kişi “gönderildi ✓” olur; göndermediyseniz işareti kaldırın.`;
       count.textContent = withTel.length ? `Gönderilen: ${done} / ${withTel.length}` : "";
       if (o.onCount) o.onCount(done, withTel.length);
       next.replaceChildren();
@@ -626,7 +629,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       if (!R.length) next.append(mk("p", "Bu seçimde kimse yok.", "hwnote"));
       else if (nx) {
         const pv = mk("div", T(nx), "hwpv");
-        const r = mk("div", null, "hwrow"); r.append(waA(nx, "WhatsApp'ta aç ›"), bt("Atla", () => { skip.add(nx.n); draw(); }));
+        const r = mk("div", null, "hwrow"); r.append(waA(nx, "WhatsApp'ta aç ›"), smsA(nx, "✉️ SMS ›"), bt("Atla", () => { skip.add(nx.n); draw(); }));
         next.append(mk("b", `Sıradaki (${done + 1}/${withTel.length}): ${nx.n}`), pv, r);
       } else if (withTel.length) next.append(mk("b", `Hepsi gönderildi ✓ (${done} kişi)`));
       const rows = [];
@@ -639,8 +642,8 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
         w.onclick = () => { op ? open.delete(p.n) : open.add(p.n); draw(); };
         const r = mk("div", null, "hwrow");
         if (!p.tel) r.append(bt("+ Telefon ekle", () => (o.tel || o.card)(p.n)));
-        else if (sent[p.n]) r.append(waA(p, "Tekrar"), bt("İşareti kaldır", () => mark(p.n, false)));
-        else r.append(waA(p, "Gönder"));
+        else if (sent[p.n]) r.append(waA(p, "Tekrar"), smsA(p, "✉️"), bt("İşareti kaldır", () => mark(p.n, false)));
+        else r.append(waA(p, "Gönder"), smsA(p, "✉️ SMS"));
         row.append(w, r);
         if (op) { const d = mk("div", null, "hwdet");
           d.append(mk("div", T(p), "hwpv"), mk("small", sent[p.n] ? "Gönderildi: " + new Date(sent[p.n]).toTimeString().slice(0, 5) : "Henüz gönderilmedi"));
