@@ -86,14 +86,16 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(function () {});
   var ana0 = document.getElementById("liste");
   var esc0 = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  var git = function (ad, L) {
-    var u = "?ad=" + encodeURIComponent(ad) + L.map(function (e) {
+  var linkYap = function (ad, L) {
+    return "?ad=" + encodeURIComponent(ad) + L.map(function (e) {
       return "&l=" + encodeURIComponent((PANO_AD[e.pano] || "Okuma") + (e.ek ? " – " + e.ek : "") + "|" + e.q);
     }).join("") + "&n=1";
-    location.replace(location.pathname + u);
   };
+  var git = function (ad, L) { location.replace(location.pathname + linkYap(ad, L)); };
   /* Aynı Apps Script projesinin dağıtımları: güncel olan hangisiyse ondan cevap alınır */
   var APILER = ["https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec","https://script.google.com/macros/s/AKfycbzme_0rWeeUkMxCS8amkGcxU69o2nBg1jN7HG5iag4lLB-3d5_KoYQB73uZEOZJ2lWz0g/exec","https://script.google.com/macros/s/AKfycbyaomwT_vQVSEkW5y2iwifOa4b4NhRobs4_Wqim5HulIRtlDsFH1hFHwul2qdpfgbJ9Pg/exec","https://script.google.com/macros/s/AKfycbwIgC5oMGh5zDWJLQcSBEWpFqQTQPAQDkFgZX6rp3nVpCB1cFG84pbktWWNEUCS38AcEQ/exec"];
+  /* Son cevap veren dağıtım bu cihazda hatırlanır ve önce o denenir (sırayla beklemeden hızlı açılış) */
+  (function () { var s = LSg("hp_oku_api"), k = APILER.indexOf(s); if (k > 0) { APILER.splice(k, 1); APILER.unshift(s); } })();
   var bul = function (ad) {
     var i = 0, son = null;
     var dene = function () {
@@ -101,7 +103,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       var u = APILER[i++];
       return fetch(u, { method: "POST", body: JSON.stringify({ op: "okuBul", ad: ad }), redirect: "follow" })
         .then(function (r) { if (!r.ok) throw 0; return r.json(); })
-        .then(function (j) { if (j && j.error) { son = j; return dene(); } return j; }, function () { return dene(); });
+        .then(function (j) { if (j && j.error) { son = j; return dene(); } LSs("hp_oku_api", u); return j; }, function () { return dene(); });
     };
     return dene();
   };
@@ -204,7 +206,16 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   if (q.getAll("l").length) { LSs("hp_oku_link", location.search); if (q.get("ad") && !LSg("hp_oku_ad")) LSs("hp_oku_ad", q.get("ad").slice(0, 60)); }
   else {
     var kayitliAd = q.get("yeni") ? null : LSg("hp_oku_ad"), sk = q.get("yeni") ? null : LSg("hp_oku_link");
-    if (kayitliAd) {
+    /* Hızlı açılış: bu telefonda son açılan yerler hemen gösterilir; güncel yerler arkada sorulur,
+       değişmişse liste kendiliğinden yenilenir. */
+    if (kayitliAd && sk) {
+      q = new URLSearchParams(sk);
+      bul(kayitliAd).then(function (j) {
+        if (!(j && j.L)) return;
+        var yeni = linkYap(j.ad, j.L);
+        if (new URLSearchParams(yeni).getAll("l").join("\n") !== q.getAll("l").join("\n")) { LSs("hp_oku_link", yeni); location.replace(location.pathname + yeni); }
+      }).catch(function () {});
+    } else if (kayitliAd) {
       ana0.innerHTML = '<p class="bos">Yerleriniz açılıyor…</p>';
       bul(kayitliAd).then(function (j) {
         if (j && j.L) git(j.ad, j.L);
@@ -213,8 +224,8 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       }).catch(function () { if (sk) location.replace(location.pathname + sk); else form("Bağlantı kurulamadı. İnternetinizi kontrol edin.", kayitliAd); });
       return;
     }
-    if (sk) { location.replace(location.pathname + sk); return; }
-    form(); return;
+    else if (sk) { location.replace(location.pathname + sk); return; }
+    else { form(); return; }
   }
   var ad = (q.get("ad") || "").slice(0, 60);
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
