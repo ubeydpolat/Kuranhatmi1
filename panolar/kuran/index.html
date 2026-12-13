@@ -326,7 +326,7 @@ a.call.wa { background: #1f8f4e; color: #fff; }
   </section>
   <div class="tools" id="toolbar">
     <button type="button" id="peopleBtn">Kişiler</button>
-    <button type="button" id="bulkBtn">Toplu mesaj</button>
+    <button type="button" id="bulkBtn">💬 Mesajlar</button>
     <button type="button" id="copyBtn">Listeyi kopyala</button>
     <button type="button" id="logBtn">İşlemler</button>
     <button type="button" id="backupBtn">Yedekle</button>
@@ -3121,7 +3121,7 @@ function bulkPanel(kgAd) {
   if (kgAd && bk.setKg) bk.setKg(kgAd);
   $("shade").hidden = false; $("panel").hidden = false;
 }
-$("bulkBtn").addEventListener("click", () => { if (data) { bulkEski = false; bulkPanel(); } });
+$("bulkBtn").addEventListener("click", () => { if (data && window.HPMesaj) HPMesaj.ac(); });
 
 // ---- Kişiler paneli ----
 // ---- Kişi grupları (ör. “Ladik”): Kişiler bölümünde gruba göre süzme, üye seçme, listeyi kopyalama; kişi kartında grup etiketleri ----
@@ -3163,7 +3163,7 @@ function gBarView(box, redraw) {
         if (readOnly) return gCommit(""); const o = g.ad; g.ad = ad; gSel = ad; gRen = false; gCommit(`Grup adı değişti: ${o} → ${ad}`); redraw(); }, "small primary");
       inp.onkeydown = e => { if (e.key === "Enter") ok.click(); if (e.key === "Escape") { gRen = false; redraw(); } }; a.append(inp, ok, gB("Vazgeç", () => { gRen = false; redraw(); })); }
     else { const cp = gB("📋 Listeyi kopyala", async () => { const t = gText(g); try { await navigator.clipboard.writeText(t); cp.textContent = "✓ Kopyalandı"; } catch (e) { const ta = el("textarea"); ta.rows = 6; ta.value = t; ta.readOnly = true; ta.setAttribute("aria-label", "Grup listesi"); a.after(ta); ta.select(); cp.textContent = "Metni seçip kopyalayın"; } setTimeout(() => { cp.textContent = "📋 Listeyi kopyala"; }, 2000); });
-      a.append(gB("💬 Toplu mesaj", () => { bulkEski = false; bulkPanel(g.ad); }, "small primary"), gB("👥 Üyeleri seç", () => { gEdit = true; redraw(); }), cp, gB("✎ Adını değiştir", () => { gRen = true; redraw(); setTimeout(() => { const i = $("gRenInp"); if (i) { i.focus(); try { i.select(); } catch (e) {} } }, 30); }),
+      a.append(gB("💬 Toplu mesaj", () => { if (window.HPMesaj) HPMesaj.toplu(g.ad); }, "small primary"), gB("👥 Üyeleri seç", () => { gEdit = true; redraw(); }), cp, gB("✎ Adını değiştir", () => { gRen = true; redraw(); setTimeout(() => { const i = $("gRenInp"); if (i) { i.focus(); try { i.select(); } catch (e) {} } }, 30); }),
         twoTap("Grubu sil", () => { if (readOnly) return gCommit(""); data.kisiGruplari = GRS().filter(y => y !== g); gSel = null; gCommit(`“${g.ad}” grubu silindi`); redraw(); }, "small danger")); }
     out.push(a); if (!gEdit && !gRen) out.push(el("small", "", "Grubu silmek kişileri listeden çıkarmaz.")); }
   box.replaceChildren(...out);
@@ -3918,7 +3918,7 @@ HW.btns.group($("toolbar"), "araclar"); HW.btns.group($("cmdSend").parentElement
 $("toolbar").hidden = true;
 HW.drawer([
   { id: "kisiler", icon: "👥", label: "Kişiler", act: () => $("peopleBtn").click() },
-  { id: "toplu", icon: "💬", label: "Toplu WhatsApp mesajı", act: () => $("bulkBtn").click() },
+  { id: "toplu", icon: "💬", label: "Mesajlar", act: () => $("bulkBtn").click() },
   { id: "kopyala", icon: "📋", label: "Listeyi kopyala", act: () => $("copyBtn").click() },
   { id: "boslukdoldur", icon: "⇤", label: "Boşlukları doldur (sağdan kaydır)", act: () => { if (data) { $("cmdInput").value = "boşlukları doldur"; tryLocal("boşlukları doldur"); $("cmd").scrollIntoView({ block: "start" }); } } },
   { id: "notlar", icon: "📝", label: "Notlar", el: $("notes"), count: () => (data && data.hatirlatmalar || []).length },
@@ -3991,5 +3991,44 @@ HW.drawer([
     kutu();
   })();
 })();
+</script>
+<script src="../mesajlar.js?v=20261213a"></script>
+<script>
+/* ---- Mesajlar bölümü (ortak modül ../mesajlar.js): isimle tek kişiye, toplu mesaj, hazır mesajlar, okuma/takvim linki, cüz tablosu ---- */
+// Cüz tablosu resimleri (dosya olarak): "bugun" = bu haftadan, "ramazan" = Ramazan başından; ikisi de gelecek Ramazan'a (2028) kadar
+async function ctDosyalar(n, mode) {
+  const ps = placesOf(n); if (!ps.length) return [];
+  const safe = n.replace(/[^\p{L}\p{N} ._-]/gu, "").trim() || "kisi", files = [];
+  for (const [k, p] of ps.entries()) {
+    const pre = mode === "ramazan" ? [] : CT.preItems(p.r, todayStr()), cv = CT.draw(ctAd(n), CT.startCuz(p.r), pre);
+    const blob = await new Promise(r => cv.toBlob(r, "image/png"));
+    files.push(new File([blob], `${safe} Kuran Hatmi ${pre.length ? "2026" : "2027"}-28${ps.length > 1 ? " " + (k + 1) : ""}.png`, { type: "image/png" }));
+  }
+  return files;
+}
+const kMesaj = window.HPMesaj ? HPMesaj.kur({
+  pano: "kuran",
+  kisiler: () => data ? allPeople().map(n => ({ n, tel: (data.telefonlar || {})[n] || "", yer: yerOf(placesOf(n)) })) : [],
+  metin: (n, t) => {
+    if (t == null) return waMsg(n);
+    const ps = placesOf(n), list = yerList(ps, true);
+    if (list.length > 1) t = t.replace(/cüz:(\s*\{yerler\})/g, "cüzler:$1").replace(/yeriniz:/g, "yerleriniz:");
+    return HW.fill(t, { isim: n, yerler: yerMsg(list) || "—", tarih: HW.today(), takvim: t.includes("{takvim}") ? tkLinks(ps.map(x => x.r)) : "" });
+  },
+  tpl: msgTpl,
+  okuma: n => okuBlokK(n),
+  takvim: n => { const l = data ? tkLinks(placesOf(n).map(x => x.r)) : ""; return l ? "Hatim cüz bilgilerinizi bu linkten telefonunuzun takvimine kaydedebilirsiniz.\n" + l : ""; },
+  gruplar: () => data ? GRS() : [],
+  grupOlustur: (ad, u) => { if (readOnly || !data) return false; GRS().push({ ad, uyeler: [...new Set(u)] }); GRS().sort((a, b) => a.ad.localeCompare(b.ad, "tr")); logOp(`“${ad}” grubu oluşturuldu (${u.length} kişi)`); scheduleSave(); return true; },
+  secimler: () => data ? [...data.hatimler.map((col, i) => ({ ad: colName(i), kisiler: [...new Set(col.flatMap(v => cellNames(v)))] })),
+    { ad: "🔄 Tablosu eski olanlar", kisiler: allPeople().filter(gndEski) }] : [],
+  kart: n => openCard(n),
+  telEkle: n => { telEditOnce = n; openCard(n); },
+  isaretle: (n, tur) => gndMark(n, tur),
+  tablo: (n, mod) => ctDosyalar(n, mod),
+  ro: () => readOnly,
+  yardim: "{okuma} okuma linkini tarif cümlesiyle yazar. {isim} kişinin adı, {yerler} okuyacağı cüzler, {tarih} bugünün tarihi, {takvim} kişinin takvim linki yerine geçer.",
+  hazirEk: [{ ad: "Okuma uygulaması linki", metin: "Selamün aleyküm.\nSize verilen okuma yerlerini bu uygulamadan açabilirsiniz. Linke dokunup adınızı yazmanız yeterli; sayfadaki “📲 Uygulamayı yükle” ile telefonunuza da kurabilirsiniz:\n" + new URL("../oku/", location.href).href + "\nAllah kabul etsin. Dualarınızı beklerim." }]
+}) : null;
 </script>
 </body></html>
