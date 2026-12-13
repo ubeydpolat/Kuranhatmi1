@@ -447,6 +447,15 @@
     if (!m) return { tam: s, dis: s, ic: "" };
     return { tam: s, dis: hsTemiz(m[1]), ic: hsTemiz(m[2]) };
   }
+  /* Parantez içi bir isim mi? "Hanım", "eşi", "kızı", "kayınpederi", "Hoca", "1", "-2-", "34" gibi yakınlık/unvan/sayı ise isim değildir:
+   * o zaman çizelgelerde ve okuma linklerinde bütün isim yazılır ("Ali Güventürk (Hanım)") ve hesap aramasında parantez içi sayılmaz. */
+  var HS_DEGIL = /^(hanım|hanımı|hanımım|hanımefendi|eş|eşi|eşim|kız|kızı|kızım|kızları|oğul|oğlu|oğlum|oğulları|çocuk|çocuğu|çocukları|anne|annesi|annem|baba|babası|babam|ana|anası|kayınpeder|kayınpederi|kayınpederim|kayınvalide|kayınvalidesi|kayınvalidem|kayınço|kayınçosu|kardeş|kardeşi|kardeşim|kızkardeş|kızkardeşi|abi|abisi|ağabey|ağabeyi|abla|ablası|gelin|gelini|damat|damadı|torun|torunu|dede|dedesi|nine|ninesi|babaanne|babaannesi|anneanne|anneannesi|amca|amcası|dayı|dayısı|teyze|teyzesi|hala|halası|yeğen|yeğeni|enişte|eniştesi|yenge|yengesi|bacanak|bacanağı|baldız|baldızı|görümce|görümcesi|elti|eltisi|hoca|hocası|hocam|bey|hacı|aile|ailesi|büyük|küçük|ortanca|ve|ile|ikinci|üçüncü|birinci)$/;
+  function hsIsimMi(ic) {
+    var s = String(ic == null ? "" : ic).toLocaleLowerCase("tr").trim();
+    if (!s || /\d/.test(s)) return false;
+    var t = s.split(/[^a-zçğıöşüâîû]+/).filter(Boolean);
+    return t.length > 0 && !t.every(function (w) { return HS_DEGIL.test(w); });
+  }
   function hsSecimler() { try { var o = JSON.parse(LS.get(HS_KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
   var hsOnb = { anahtar: null, idx: null, adlar: null };
   function hsTum(names) {
@@ -460,19 +469,20 @@
     var idx = {}, adlar = {};
     l.forEach(function (n) {
       var p = hsParca(n), kayit = hsLow(p.tam); if (!kayit) return;
-      [p.dis, p.ic].forEach(function (x) { var q = hsLow(x); if (!q) return; (idx[q] = idx[q] || {})[kayit] = 1; });
+      [p.dis, hsIsimMi(p.ic) ? p.ic : ""].forEach(function (x) { var q = hsLow(x); if (!q) return; (idx[q] = idx[q] || {})[kayit] = 1; });
       if (!p.ic && !adlar[hsLow(p.dis)]) adlar[hsLow(p.dis)] = p.dis; // parantezsiz kayıt: hesabın yazılışı
     });
     hsOnb = { anahtar: k, idx: idx, adlar: adlar }; return hsOnb;
   }
   var HESAP = {
     parca: hsParca,
+    isimMi: hsIsimMi,
     // {sahip, belirsiz, dis, ic}: sahip null ise kayıt kendi başınadır
     durum: function (n, names) {
       var p = hsParca(n); if (!p.ic) return { sahip: null, belirsiz: false, dis: p.dis, ic: "" };
       var I = hsIndeks(names), kayit = hsLow(p.tam);
       var baska = function (x) { var o = I.idx[hsLow(x)] || {}; return Object.keys(o).some(function (r) { return r !== kayit; }); };
-      var xr = baska(p.dis), yr = baska(p.ic), ad = function (x) { return I.adlar[hsLow(x)] || x; };
+      var xr = baska(p.dis), yr = hsIsimMi(p.ic) && baska(p.ic), ad = function (x) { return I.adlar[hsLow(x)] || x; };
       var sc = hsSecimler()[kayit]; // kullanıcının seçimi her zaman önce gelir (otomatik kararı da değiştirebilir)
       if (sc === "dis" || sc === "ic" || sc === "ayri") return { sahip: sc === "dis" ? ad(p.dis) : sc === "ic" ? ad(p.ic) : null, belirsiz: false, secildi: sc, dis: p.dis, ic: p.ic };
       if (xr && yr) return { sahip: null, belirsiz: true, secildi: "", dis: p.dis, ic: p.ic };
@@ -576,7 +586,7 @@
   var HPOKU = {
     taban: OKU_TABAN,
     url: function (q) { return OKU_TABAN + "?" + String(q || "").replace(/^\?/, "").replace(/&geri=[^&]*/g, "") + "&y=1"; },
-    okuyucu: function (n) { var p = hsParca(n); return p.ic || p.tam; },
+    okuyucu: function (n) { var p = hsParca(n); return p.ic && hsIsimMi(p.ic) ? p.ic : p.tam; },
     // Mesajın gideceği kişinin (hesap sahibinin) hesabındaki kayıtlar: önce kendi adı, sonra aracı olduğu kayıtlar
     uyeler: function (n, names) {
       names = (names || []).slice(); if (names.map(hsLow).indexOf(hsLow(n)) < 0) names.push(n);
@@ -602,7 +612,7 @@
           var u = null; try { u = urlOf(x); } catch (e) {} if (!u) return; if (!Array.isArray(u)) u = [{ ek: "", u: u }];
           var L = u.filter(function (y) { return y && y.u; }).map(function (y) { return { ek: y.ek || "", q: HPOKU.sorgu(y.u) }; });
           if (L.length) o[hsLow(hsTemiz(x))] = L;
-          if (L.length) { var pr = hsParca(x); dz[hsLow(hsTemiz(x))] = { ad: HPOKU.okuyucu(x), a: pr.ic ? pr.dis : "", L: L }; }
+          if (L.length) { var pr = hsParca(x); dz[hsLow(hsTemiz(x))] = { ad: HPOKU.okuyucu(x), a: pr.ic && hsIsimMi(pr.ic) ? pr.dis : "", L: L }; }
         });
         LS.set("hp_oku_" + PANO, JSON.stringify({ t: Date.now(), m: o }));
         /* Tek grup linki için: okuma yerleri sunucudaki okuma dizinine de yazılır (yalnız değiştiyse) */
@@ -629,7 +639,7 @@
         E = E.concat(HPOKU.digerleri(x));
         if (!E.length) return;
         var ad = HPOKU.okuyucu(x);
-        L.push({ ad: ad, ic: !!hsParca(x).ic, u: E.length === 1 ? HPOKU.url(E[0].q) : HPOKU.toplu(ad, E) });
+        L.push({ ad: ad, ic: hsIsimMi(hsParca(x).ic), u: E.length === 1 ? HPOKU.url(E[0].q) : HPOKU.toplu(ad, E) });
       });
       if (!L.length) return "";
       // Parantezli isimlerde mesaj aracıya gider, o da okuyucuya iletir; cümle okuyucuya hitap eder
