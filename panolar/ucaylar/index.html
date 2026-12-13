@@ -581,6 +581,69 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     return w;
   }
 
+  /* 📲 Okuma uygulaması linkini SMS'le gönder: seçilen kişilere tek seferde, yalnız genel okuma linki (herkes için aynı, isimsiz).
+     Kişi linki açıp adını yazınca kendi yerleri gelir; oradan uygulama olarak yükleyebilir. Aynı telefon birden çok kayıtta varsa bir kez eklenir. */
+  function okuSms(o) {
+    // o: { people() -> [{n, tel}], kgroups() -> [{ad, uyeler}] }
+    if (!document.getElementById("hwoscss")) { const s = document.createElement("style"); s.id = "hwoscss";
+      s.textContent = ".hwos{display:flex;flex-direction:column;gap:8px;flex:1 1 100%;width:100%;box-sizing:border-box}.hwos>button.hwosbtn{min-height:44px;font-weight:700;background:#fff;color:#1f6b4f;border:2px solid #1f8f4e;border-radius:10px;cursor:pointer}.hwosb{display:flex;flex-direction:column;gap:8px;padding:10px;border:2px solid #1f8f4e;border-radius:12px;background:var(--bg,#fff)}.hwosb[hidden]{display:none!important}.hwosb textarea{font:inherit;font-size:16px;width:100%;box-sizing:border-box;min-height:110px;padding:8px;border:1px solid var(--line,#ccc);border-radius:8px;background:var(--bg,#fff);color:inherit}.hwosl{display:flex;flex-direction:column;max-height:300px;overflow:auto;border:1px solid var(--line,#ccc);border-radius:8px}.hwosl label{display:flex;gap:10px;align-items:center;padding:8px 10px;border-top:1px solid var(--line,#eee);cursor:pointer}.hwosl label:first-child{border-top:0}.hwosl input{width:22px;height:22px;margin:0;flex:none}.hwosl small{opacity:.7;margin-left:auto}.hwosr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.hwosr button{min-height:36px}.hwosb a.hwsms{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 14px;border-radius:8px;background:#1f8f4e;color:#fff!important;font-weight:700;text-decoration:none}.hwosb a.hwsms.off{opacity:.45;pointer-events:none}.hwosb .hwnote{font-size:.88rem;opacity:.8;margin:0}";
+      document.head.append(s); }
+    const MK = "hw-oku-sms-metin";
+    const link = (() => { try { return new URL("../oku/", location.href).href; } catch (e) { return "https://ubeydpolat.github.io/Kuranhatmi1/panolar/oku/"; } })();
+    const VARS = "Selamün aleyküm.\nSize verilen okuma yerlerini bu uygulamadan açabilirsiniz. Linke dokunup adınızı yazmanız yeterli; sayfadaki “📲 Uygulamayı yükle” ile telefonunuza da kurabilirsiniz:\n{link}\nAllah kabul etsin. Dualarınızı beklerim.";
+    const box = mk("div", null, "hwos");
+    const go = mk("button", "📲 Okuma uygulaması linkini SMS'le gönder", "hwosbtn"); go.type = "button"; go.setAttribute("aria-expanded", "false");
+    const body = mk("div", null, "hwosb"); body.hidden = true; box.append(go, body);
+    let secili = new Set(), yapildi = false;
+    const kisiler = () => { let L = []; try { L = o.people() || []; } catch (e) {} const m = new Map();
+      L.forEach(p => { if (!p || !p.n) return; const t = waNum(p.tel); if (t.length < 10) return; if (!m.has(t)) m.set(t, { tel: t, adlar: [] }); m.get(t).adlar.push(p.n); });
+      return [...m.values()].sort((a, b) => a.adlar[0].localeCompare(b.adlar[0], "tr")); };
+    function kur() {
+      yapildi = true;
+      const ta = mk("textarea"); ta.maxLength = 1000; ta.setAttribute("aria-label", "SMS metni");
+      let kay = ""; try { kay = localStorage.getItem(MK) || ""; } catch (e) {} ta.value = (kay || VARS).split("{link}").join(link);
+      const sabit = mk("small", "Mesajdaki link herkes için aynıdır; kişiye özel yer bilgisi gitmez.", "hwnote");
+      const hr = mk("div", null, "hwosr");
+      const hep = mk("button", "Hepsini seç", "small"); hep.type = "button";
+      const hic = mk("button", "Seçimi temizle", "small"); hic.type = "button";
+      hr.append(hep, hic);
+      let K = []; try { K = (o.kgroups ? o.kgroups() || [] : []).filter(g => g && g.ad && g.uyeler && g.uyeler.length); } catch (e) {}
+      const kr = mk("div", null, "hwosr"); if (K.length) kr.append(mk("small", "Kişi grubunu seç:", "hwnote"));
+      const liste = mk("div", null, "hwosl");
+      const say = mk("b", "");
+      const sms = mk("a", "", "hwsms");
+      const not = mk("small", "Telefonunuz bunu bir grup mesajı olarak açabilir; o zaman cevaplar herkese gidebilir. Her kişiye ayrı SMS gitmesi için Mesajlar ayarlarında “Grup mesajlaşma” bölümünden toplu (ayrı ayrı) SMS gönderimini seçin.", "hwnote");
+      let L = [];
+      const ciz = () => {
+        L = kisiler();
+        liste.replaceChildren(...(L.length ? L.map(k => { const lb = mk("label"), cb = mk("input"); cb.type = "checkbox"; cb.checked = secili.has(k.tel);
+          cb.onchange = () => { cb.checked ? secili.add(k.tel) : secili.delete(k.tel); gun(); };
+          lb.append(cb, mk("span", k.adlar.join(", ")), mk("small", k.tel.replace(/^90/, "0"))); return lb; }) : [mk("p", "Telefonu kayıtlı kişi yok.", "hwnote")]));
+        gun();
+      };
+      const gun = () => {
+        const T = L.filter(k => secili.has(k.tel)).map(k => "+" + k.tel), n = T.length;
+        say.textContent = n ? n + " kişi seçildi" : "Kimse seçilmedi";
+        const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+        sms.href = n ? (ios ? "sms:/open?addresses=" + T.join(",") + "&body=" : "sms:" + T.join(",") + "?&body=") + encodeURIComponent(ta.value) : "#";
+        sms.textContent = n ? "✉️ " + n + " kişiye SMS'te aç ›" : "✉️ SMS'te aç ›"; sms.classList.toggle("off", !n);
+      };
+      K.forEach(g => { const b = mk("button", "👥 " + g.ad, "small"); b.type = "button";
+        b.onclick = () => { const S = new Set(g.uyeler); L.forEach(k => { if (k.adlar.some(a => S.has(a))) secili.add(k.tel); }); ciz(); }; kr.append(b); });
+      hep.onclick = () => { L.forEach(k => secili.add(k.tel)); ciz(); };
+      hic.onclick = () => { secili = new Set(); ciz(); };
+      ta.addEventListener("input", () => { try { localStorage.setItem(MK, ta.value.split(link).join("{link}")); } catch (e) {} gun(); });
+      sms.addEventListener("click", gun);
+      const vr = mk("button", "Varsayılan metin", "small"); vr.type = "button"; vr.onclick = () => { ta.value = VARS.split("{link}").join(link); try { localStorage.removeItem(MK); } catch (e) {} gun(); };
+      const tr = mk("div", null, "hwosr"); tr.append(vr);
+      body.append(mk("b", "Mesaj"), ta, sabit, tr, mk("b", "Kimlere"), hr, ...(K.length ? [kr] : []), liste, say, sms, not);
+      ciz();
+      box.ciz = ciz;
+    }
+    go.onclick = () => { if (!yapildi) kur(); else if (box.ciz) box.ciz(); const ac = body.hidden; body.hidden = !ac; go.setAttribute("aria-expanded", String(ac)); };
+    return box;
+  }
+
   /* Toplu WhatsApp mesajı: sıradaki kişi, gönderildi işaretleri (gün gün), atla, kişi kartı */
   function bulk(o) {
     // o: { box, groups:[ad]|null, people(gi)->[{n,yer,tel}], text(p), tpl, store:{load(key,cb), save(key,obj)}, card(n), ro }
@@ -608,7 +671,9 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     if (o.link) { const lb = mk("button", "", "small"); lb.type = "button"; const lbY = () => { lb.textContent = lkOn ? "📖 Okuma linki: ekli ✓" : "📖＋ Okuma linki ekle"; lb.setAttribute("aria-pressed", lkOn); lb.title = lkOn ? "Okuma linklerini mesajlardan çıkar" : "Herkesin okuma linkini mesajına ekle"; };
       lb.onclick = () => { lkOn = !lkOn; try { localStorage.setItem(LKK, lkOn ? "1" : "0"); } catch (e) {} lbY(); draw(); }; lbY(); selRow.append(lb); }
     const count = mk("b"), next = mk("div", null, "hwnext"), list = mk("div", null, "hwlist");
-    box.append(info, selRow, tplNote, count, next, list);
+    /* Okuma uygulamasının genel linki: seçilen kişilere tek SMS'le */
+    const osb = okuSms({ people: () => o.people(-1), kgroups: () => kgl() });
+    box.append(osb, info, selRow, tplNote, count, next, list);
     const dk = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
     function watch() { const k = dk(); if (k === key) return; key = k; sent = {}; skip = new Set(); o.store.load(k, v => { if (key === k) { sent = v && typeof v === "object" ? v : {}; draw(); } }); }
     async function mark(n, on) { const ns = { ...sent }; if (on) ns[n] = new Date().toISOString(); else delete ns[n]; sent = ns; draw();
@@ -1136,7 +1201,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     ta.addEventListener("input", () => { const n = host.dataset.ad; if (n && !rk(ta.value).includes(rk(n))) { host.hidden = true; host.replaceChildren(); delete host.dataset.ad; } });
     return host;
   }
-  window.HW = { limNote, driveBox, helpBox, drawer, register, sync, closeTop, closeAll, push, msgBox, bulk, fill, today, draftUI, reveal, rehber, btns, giveWa, giveWaRestore, miniKart, isimOner, cmdKur };
+  window.HW = { limNote, driveBox, helpBox, drawer, register, sync, closeTop, closeAll, push, msgBox, bulk, okuSms, fill, today, draftUI, reveal, rehber, btns, giveWa, giveWaRestore, miniKart, isimOner, cmdKur };
 })();
 </script>
 <style>.hwwin [data-close]{display:none!important}</style>
