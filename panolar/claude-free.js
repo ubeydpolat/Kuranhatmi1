@@ -518,6 +518,34 @@
       return w;
     }
   };
+  /* Başkası hesabına yer dağıtan kişinin (hesap sahibinin) dağıttığı kişiler: bu panodaki, hesabı ona bağlı kayıtlar */
+  HESAP.uyeler = function (n, names) {
+    var k = hsLow(hsTemiz(n)); if (!k) return [];
+    var out = []; (names || []).forEach(function (x) { if (hsLow(x) === hsLow(n)) return; var s = HESAP.sahip(x, names); if (s && hsLow(hsTemiz(s)) === k && out.indexOf(x) < 0) out.push(x); });
+    return out.sort(function (a, b) { return a.localeCompare(b, "tr"); });
+  };
+  /* Kimlik kartı için düğme: “👥 Dağıttığı kişiler (3)”; dokununca isimler açılır, isme dokununca o kişinin kimliği açılır.
+   * Kart hesaba bağlı bir kaydınsa aynı hesaptaki öteki kişiler (ve hesap sahibi) gösterilir. */
+  HESAP.dagitim = function (n, names, ac) {
+    var u = HESAP.uyeler(n, names), sahip = null, bas;
+    if (u.length) bas = "👥 Dağıttığı kişiler (" + u.length + ")";
+    else {
+      sahip = HESAP.sahip(n, names); if (!sahip) return null;
+      var sk = hsLow(hsTemiz(sahip)), sa = (names || []).filter(function (x) { return hsLow(hsTemiz(x)) === sk && !HESAP.parca(x).ic; })[0];
+      u = HESAP.uyeler(sahip, names).filter(function (x) { return hsLow(x) !== hsLow(n); });
+      if (sa && hsLow(sa) !== hsLow(n)) u.unshift(sa);
+      if (!u.length) return null;
+      bas = "👥 " + sahip + " hesabındaki öteki kişiler (" + u.length + ")";
+    }
+    var w = document.createElement("div"); w.className = "hsdag"; w.style.cssText = "margin:0 0 8px";
+    var t = document.createElement("button"); t.type = "button"; t.textContent = bas + " ▾"; t.style.cssText = "margin:0";
+    var l = document.createElement("div"); l.hidden = true; l.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-top:8px";
+    u.forEach(function (x) { var b = document.createElement("button"); b.type = "button"; b.className = "small"; b.textContent = "🪪 " + x; b.setAttribute("aria-label", x + ": kimlik kartını aç"); b.onclick = function () { ac(x); }; l.append(b); });
+    var ip = document.createElement("small"); ip.className = "muted"; ip.style.cssText = "flex-basis:100%"; ip.textContent = "İsme dokununca o kişinin kimliği açılır; oradan yerlerini ve mesajını gönderebilirsiniz.";
+    l.append(ip);
+    t.onclick = function () { l.hidden = !l.hidden; t.textContent = bas + (l.hidden ? " ▾" : " ▴"); };
+    w.append(t, l); return w;
+  };
   window.HPHesap = HESAP;
 
   /* ---------------- Okuma linki: yer verilen kişiye kendi adına verilmiş bütün yerleri açan link ----------------
