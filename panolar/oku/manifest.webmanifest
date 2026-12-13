@@ -4,7 +4,7 @@
   "description": "Size verilen hatim yerlerini açıp okuyun",
   "start_url": "./?app=1",
   "scope": "../",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "portrait",
   "background_color": "#FCE8CF",
   "theme_color": "#0f3d2e",

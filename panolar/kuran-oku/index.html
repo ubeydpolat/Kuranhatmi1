@@ -548,6 +548,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   /* Ayet üzerinde basılı tutunca: işaret koy / kaldır */
   /* ===== İki kez dokununca tam ekran / tam ekrandan çıkış ===== */
   var fsKullan = false;
+  function uygulamaMi() { try { return ["fullscreen", "standalone", "minimal-ui"].some(function (m) { return matchMedia("(display-mode: " + m + ")").matches; }) || navigator.standalone === true; } catch (e) { return false; } }
   function saatYaz() { var d = new Date(), e = document.getElementById("saat"); if (e) e.textContent = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
   saatYaz(); setInterval(saatYaz, 10000);
   /* ===== Namaz vakitleri — Diyanet İşleri Başkanlığı vakitleri =====
@@ -721,7 +722,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     try { getSelection().removeAllRanges(); } catch (e) {}
     de.classList.toggle("tam", on);
     try {
-      if (on) { var rq = de.requestFullscreen || de.webkitRequestFullscreen; if (rq) { var r = rq.call(de); fsKullan = true; if (r && r.catch) r.catch(function () { fsKullan = false; }); } }
+      /* Ana ekrandaki uygulamadan açıldıysa tarayıcı tam ekranı çağrılmaz: uygulama zaten tam ekran açılır,
+         böylece Chrome'un "Tam ekrandan çıkmak için…" uyarısı çıkmaz. */
+      if (on && !uygulamaMi()) { var rq = de.requestFullscreen || de.webkitRequestFullscreen; if (rq) { var r = rq.call(de); fsKullan = true; if (r && r.catch) r.catch(function () { fsKullan = false; }); } }
       else if (document.fullscreenElement || document.webkitFullscreenElement) { var ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) { var r2 = ex.call(document); if (r2 && r2.catch) r2.catch(function () {}); } }
     } catch (e) {}
     if (!on) fsKullan = false;
