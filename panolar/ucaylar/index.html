@@ -1310,12 +1310,12 @@ async function pool(items,fn,n=8){let i=0;await Promise.all(Array.from({length:M
    Kayıtlar ve geçmiş satırı AYNI ANDA (tek paket hâlinde) gönderilir: bağlantı zayıfken biri kaydedilip
    öbürü kaybolmasın. Gönderilemeyen değişiklik bu cihazda bekler ve bağlantı gelince kendiliğinden kaydedilir. */
 /* Kişinin bütün yerleri: Kur'an sırasıyla birleştirilir, cüz sınırında bölünür.
-   Yer, sayfanın ilk yarısında başlıyorsa okuma sayfa başından başlar (öncesi okuma sayfasında soluk görünür). */
+   Yer, sayfanın ilk yarısında başlıyorsa okuma sayfa başından başlar (öncesi okuma sayfasında soluk görünür); sure başından başlıyorsa yalnız o sure. */
 function readUrl(n){
  const iv=merge(recsOf(n).map(recSpan));if(!iv.length)return null;
  const sa=i=>{const s=surahAt(i);return s+"."+(i-OFF[s-1]+1)},parts=[];let prevEnd=-1;
  iv.forEach(([a,b])=>J.forEach(j=>{const x=Math.max(a,j.a),y=Math.min(b,j.b);if(x>y)return;
-  const p=pageOf(x);let r=x;if(x!=DS[p]&&x-DS[p]<=(DS[p+1]-DS[p])/2)r=Math.max(DS[p],j.a,prevEnd+1);
+  const p=pageOf(x);let r=x;if(x!=DS[p]&&x-DS[p]<=(DS[p+1]-DS[p])/2&&x!=OFF[surahAt(x)-1])r=Math.max(DS[p],j.a,prevEnd+1);/* sure başından başlayan yerde önceki ayetler gösterilmez */
   parts.push(`${j.n}_${sa(r)}_${sa(x)}_${sa(y)}`+(x==prevEnd+1?"_d":""));prevEnd=y}));
  return{k:parts.filter(x=>!/_d$/.test(x)).length,url:"../kuran-oku/?p="+parts.join(",")+"&ad="+encodeURIComponent(n)+"&geri="+encodeURIComponent(location.href)}}
 /* EVRAD sayfasındaki “Üç Aylar Hatmi – Boş yerler” için: boş yer hesabındaki kişinin (sizin) güncel okuma bağlantısı bu cihazda saklanır */
