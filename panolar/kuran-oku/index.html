@@ -207,25 +207,11 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   var GERI = q.get("geri") || "";
   /* Okuyucu linki (?y=1): yer verilen kişiye gönderilen link; panoya dönüş yoktur */
   var OKUYUCU = q.get("y") === "1"; if (OKUYUCU && !/\/panolar\/oku\//.test(GERI)) GERI = "";  /* yalnız okuma yerleri seçim sayfasına dönülebilir */
-  /* Okuyucu linkinde sağ üstte "🔗" Linki kopyala: WhatsApp'ın tarayıcısından Chrome'a yapıştırıp ana ekrana eklemek için */
+  /* Okuyucu linki ana ekrana eklenebilsin (manifest + servis çalışanı). "🔗 Linki kopyala" yalnız okuma yerleri ana sayfasında (oku/) durur. */
   if (OKUYUCU) (function () {
     try {
       var lm = document.createElement("link"); lm.rel = "manifest"; lm.href = "../oku/manifest.webmanifest"; document.head.appendChild(lm);
       if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(function () {});
-      var link = function () {
-        if (GERI) return GERI.split("#")[0];  /* okuma yerleri sayfasından gelindiyse o sayfanın linki */
-        var u = new URLSearchParams(location.search); u.delete("geri"); u.delete("kz");
-        return location.origin + location.pathname + "?" + u.toString();
-      };
-      var kur = function () {
-        var b = document.createElement("button"); b.className = "yuv"; b.type = "button"; b.id = "kopyaBtn";
-        b.textContent = "🔗"; b.title = "Linki kopyala"; b.setAttribute("aria-label", "Linki kopyala"); b.setAttribute("data-ok", "✓");
-        document.getElementById("tema").parentNode.appendChild(b);
-        var sc = document.createElement("script"); sc.src = "../kopya.js?v=2";
-        sc.onload = function () { if (window.HPKopya) HPKopya(b, link); };
-        document.head.appendChild(sc);
-      };
-      if (document.getElementById("tema")) kur(); else document.addEventListener("DOMContentLoaded", kur);
     } catch (e) {}
   })();
   /* Bugünün gün sayısı (yerel tarih) */
