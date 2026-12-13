@@ -205,27 +205,22 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   var GERI = q.get("geri") || "";
   /* Okuyucu linki (?y=1): yer verilen kişiye gönderilen link; panoya dönüş yoktur */
   var OKUYUCU = q.get("y") === "1"; if (OKUYUCU && !/\/panolar\/oku\//.test(GERI)) GERI = "";  /* yalnız okuma yerleri seçim sayfasına dönülebilir */
-  /* Okuyucu linkinde "📲 Uygulama yap": sayfa ana ekrana "Okuma" uygulaması olarak eklenebilir; uygulama bu yerleri açar */
+  /* Okuyucu linkinde sağ üstte "🔗" Linki kopyala: WhatsApp'ın tarayıcısından Chrome'a yapıştırıp ana ekrana eklemek için */
   if (OKUYUCU) (function () {
     try {
-      window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.__ykIstem = e; });
       var lm = document.createElement("link"); lm.rel = "manifest"; lm.href = "../oku/manifest.webmanifest"; document.head.appendChild(lm);
       if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(function () {});
-      var sakla = function () {
-        if (GERI) return;  /* okuma yerleri sayfasından gelindiyse o zaten kayıtlı */
-        var u = new URLSearchParams(location.search), ad = (u.get("ad") || "").slice(0, 60);
-        ["y", "geri", "kz", "s", "bas"].forEach(function (k) { u.delete(k); });
-        var et = (u.has("c") || u.has("cuz")) ? "Kur'an Hatmi" : "Okuma";
-        LS.set("hp_oku_link", (ad ? "?ad=" + encodeURIComponent(ad) + "&" : "?") + "l=" + encodeURIComponent(et + "|" + u.toString()) + "&n=1");
-        if (ad && !LS.get("hp_oku_ad")) LS.set("hp_oku_ad", ad);
+      var link = function () {
+        if (GERI) return GERI.split("#")[0];  /* okuma yerleri sayfasından gelindiyse o sayfanın linki */
+        var u = new URLSearchParams(location.search); u.delete("geri"); u.delete("kz");
+        return location.origin + location.pathname + "?" + u.toString();
       };
       var kur = function () {
-        var b = document.createElement("button"); b.className = "yuv"; b.type = "button"; b.id = "yukleBtn";
-        b.textContent = "📲"; b.title = "Uygulama yap"; b.setAttribute("aria-label", "Uygulama yap");
-        b.onclick = function () { if (/Android/i.test(navigator.userAgent)) location.href = "intent://" + location.host + location.pathname + location.search + "#Intent;scheme=https;package=com.android.chrome;end"; };
-        var t = document.getElementById("tema"); t.parentNode.insertBefore(b, t);
-        var sc = document.createElement("script"); sc.src = "../yukle.js?v=8";
-        sc.onload = function () { if (window.HPYukle) HPYukle(b, sakla); };
+        var b = document.createElement("button"); b.className = "yuv"; b.type = "button"; b.id = "kopyaBtn";
+        b.textContent = "🔗"; b.title = "Linki kopyala"; b.setAttribute("aria-label", "Linki kopyala"); b.setAttribute("data-ok", "✓");
+        document.getElementById("tema").parentNode.appendChild(b);
+        var sc = document.createElement("script"); sc.src = "../kopya.js?v=2";
+        sc.onload = function () { if (window.HPKopya) HPKopya(b, link); };
         document.head.appendChild(sc);
       };
       if (document.getElementById("tema")) kur(); else document.addEventListener("DOMContentLoaded", kur);
