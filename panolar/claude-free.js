@@ -553,13 +553,19 @@
     kaydet: function (names, urlOf) {
       if (!OKU_PANO[PANO]) return;
       clearTimeout(okuZam); okuZam = setTimeout(function () {
-        var o = {};
+        var o = {}, dz = {};
         (names || []).forEach(function (x) {
           var u = null; try { u = urlOf(x); } catch (e) {} if (!u) return; if (!Array.isArray(u)) u = [{ ek: "", u: u }];
           var L = u.filter(function (y) { return y && y.u; }).map(function (y) { return { ek: y.ek || "", q: HPOKU.sorgu(y.u) }; });
           if (L.length) o[hsLow(hsTemiz(x))] = L;
+          if (L.length) { var pr = hsParca(x); dz[hsLow(hsTemiz(x))] = { ad: HPOKU.okuyucu(x), a: pr.ic ? pr.dis : "", L: L }; }
         });
         LS.set("hp_oku_" + PANO, JSON.stringify({ t: Date.now(), m: o }));
+        /* Tek grup linki için: okuma yerleri sunucudaki okuma dizinine de yazılır (yalnız değiştiyse) */
+        var dj = JSON.stringify(dz);
+        if (dj !== LS.get("hp_okudz_" + PANO) && LS.get("hp_key")) {
+          call("okuDizin", { m: dz }).then(function (r) { if (r && r.ok) LS.set("hp_okudz_" + PANO, dj); }, function () {});
+        }
       }, 1500);
     },
     digerleri: function (x) {
