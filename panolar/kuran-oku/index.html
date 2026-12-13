@@ -953,6 +953,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   function yukleCoklu() {
     var parts = PQ.split(",").map(function (t) { var m = t.split("_"); return { c: +m[0], r: sa(m[1]), o: sa(m[2]), e: sa(m[3]), d: m[4] === "d" }; })
       .filter(function (x) { return x.c >= 1 && x.c <= 30 && x.r && x.o && x.e && x.r <= x.o && x.o <= x.e; });
+    /* Yer bir surenin başından başlıyorsa yalnız o sure gösterilir: sayfadaki önceki ayetler (soluk yazı) gösterilmez */
+    parts.forEach(function (x) { if (x.o % 1000 === 1) x.r = x.o; });
     if (!parts.length) { yukle(C); return; }
     var AD = q.get("ad") || "";
     $("#bas").textContent = "Yerlerim";
