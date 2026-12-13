@@ -40,10 +40,21 @@ window.HPYukle = function (btn, sakla) {
     if (sakla) try { sakla(); } catch (e) {}
     if (istem) { istem.prompt(); istem.userChoice.then(function (c) { if (c && c.outcome === "accepted") btn.style.display = "none"; istem = null; }); return; }
     if (android && !chromeDegil) {
-      panel('<h2>Uygulama yapmak için Chrome\'da açın</h2><p>WhatsApp\'ın kendi tarayıcısında uygulama yapma seçeneği yok. Aşağıdaki düğmeye dokunun; sayfa Chrome\'da açılınca yine <b>📲 Uygulama yap</b> düğmesine basın.<br><small>Zaten Chrome\'daysanız: sağ üstteki <b>⋮</b> → <b>“Uygulamayı yükle”</b> / <b>“Ana ekrana ekle”</b>.</small></p>' +
-        '<button class="bt ana" type="button" id="ykChrome">Chrome\'da aç</button>' +
-        '<p style="font-size:.85rem;color:var(--soft);margin:10px 0 0">Açılmazsa: sağ üstteki <b>⋮</b> menüsünden <b>“Tarayıcıda aç”</b> / <b>“Chrome\'da aç”</b> seçin.</p>');
-      document.getElementById("ykChrome").onclick = function () { location.href = chromeLinki(); };
+      panel('<h2>Uygulama yapmak için Chrome\'da açın</h2>' +
+        '<p>WhatsApp\'ın kendi tarayıcısında uygulama yapma seçeneği yok; sayfayı Chrome\'da açmak gerekiyor:</p>' +
+        '<ol><li>Sağ üstteki <b>⋮</b> (üç nokta) menüsüne dokunun.</li><li><b>“Tarayıcıda aç”</b> / <b>“Chrome\'da aç”</b> seçin.</li>' +
+        '<li>Chrome\'da yine <b>📲 Uygulama yap</b> düğmesine basın.</li></ol>' +
+        '<a class="bt ana" id="ykChrome" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="' + chromeLinki() + '">Chrome\'da aç (dene)</a>' +
+        '<button class="bt ikinci" type="button" id="ykKopya">🔗 Linki kopyala</button>' +
+        '<p id="ykNot" style="font-size:.85rem;color:#6b5b45;margin:8px 0 0">Menüde seçenek yoksa: linki kopyalayıp Chrome\'un adres çubuğuna yapıştırın.<br>Zaten Chrome\'daysanız: <b>⋮</b> → <b>“Uygulamayı yükle”</b> / <b>“Ana ekrana ekle”</b>.</p>');
+      document.getElementById("ykKopya").onclick = function () {
+        var u = location.href.split("#")[0], not = document.getElementById("ykNot"), b = this;
+        var tamam = function () { b.textContent = "✓ Kopyalandı — Chrome'u açıp adres çubuğuna yapıştırın"; };
+        var eski = function () { var t = document.createElement("textarea"); t.value = u; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select();
+          var ok = false; try { ok = document.execCommand("copy"); } catch (e) {} document.body.removeChild(t);
+          if (ok) tamam(); else not.innerHTML = "Kopyalanamadı. Linki elle seçin:<br><span style=\"word-break:break-all;user-select:all\">" + u.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</span>"; };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(tamam, eski); else eski();
+      };
       return;
     }
     if (ios && icTarayici) {
