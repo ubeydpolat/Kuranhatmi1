@@ -1,10 +1,16 @@
 {
   "name": "Hatim Panoları",
   "short_name": "Hatim",
-  "start_url": "/Kuranhatmi1/panolar/",
-  "scope": "/Kuranhatmi1/panolar/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#f6f3ec",
   "theme_color": "#1f6b4f",
-  "lang": "tr"
+  "lang": "tr",
+  "icons": [
+    { "src": "ikon/oku-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "ikon/oku-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "ikon/oku-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "ikon/oku-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }
