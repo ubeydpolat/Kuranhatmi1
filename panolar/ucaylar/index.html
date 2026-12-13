@@ -1858,7 +1858,7 @@ function gBarView(){const box=$("gBar");if(!box)return;const g=gCur(),out=[];
    const ok=btn("Kaydet",async()=>{const ad=inp.value.trim().replace(/\s+/g," ");if(!ad)return;if(GR.some(y=>y.id!=g.id&&trLow(y.ad)==trLow(ad)))return warn(`“${ad}” adında bir grup zaten var.`);if(await gSave(g,{ad})){gRen=false;peopleView()}},"main");
    inp.onkeydown=e=>{if(e.key=="Enter")ok.click();if(e.key=="Escape"){gRen=false;peopleView()}};a.append(inp,ok,btn("Vazgeç",()=>{gRen=false;peopleView()}))}
   else{const cp=btn("📋 Listeyi kopyala",async()=>{const t=gText(g);try{await navigator.clipboard.writeText(t);cp.textContent="✓ Kopyalandı"}catch(e){const ta=el("textarea");ta.rows=6;ta.value=t;ta.readOnly=true;ta.setAttribute("aria-label","Grup listesi");a.after(ta);ta.select();cp.textContent="Metni seçip kopyalayın"}setTimeout(()=>{cp.textContent="📋 Listeyi kopyala"},2000)});
-   a.append(btn("💬 Toplu mesaj",()=>{toggle("bulk",true);bulkView();if(bulkUI&&bulkUI.setKg)bulkUI.setKg(g.ad);setTimeout(()=>$("bulkp").scrollIntoView({behavior:"smooth",block:"start"}),30)},"main"),btn("👥 Üyeleri seç",()=>{gEdit=true;peopleView()}),cp,btn("✎ Adını değiştir",()=>{gRen=true;peopleView();setTimeout(()=>{const i=$("gRenInp");if(i){i.focus();try{i.select()}catch(e){}}},30)}),
+   a.append(btn("💬 Toplu mesaj",()=>{if(window.HPMesaj)HPMesaj.toplu(g.ad)},"main"),btn("👥 Üyeleri seç",()=>{gEdit=true;peopleView()}),cp,btn("✎ Adını değiştir",()=>{gRen=true;peopleView();setTimeout(()=>{const i=$("gRenInp");if(i){i.focus();try{i.select()}catch(e){}}},30)}),
     sureBtn("Grubu sil",async()=>{if(!gcol)return;try{await gcol.doc(g.id).delete();GR=GR.filter(y=>y.id!=g.id);gSel=null;peopleView()}catch(e){warn("Grup silinemedi. Yeniden deneyin.")}},"danger"));
    out.push(el("small","Grubu silmek kişileri ve kayıtlarını silmez.","soft"))}
   out.splice(out.length-(gEdit||gRen?0:1),0,a)}
@@ -2655,7 +2655,7 @@ document.querySelector("nav[aria-label='Menüler']").hidden=true;
  $("arsivCard").append(HW.driveBox({pano:"ucaylar",ad:"Üç Aylar Hatim Panosu",collect:driveCollect,summary:driveSummary,restore:driveRestore}));}
 HW.drawer([
  {id:"kisiler",icon:"👥",label:"Kişiler",act:()=>{$("pSearch").value="";pNoTel=false;toggle("people",true);peopleView()},count:()=>people().length},
- {id:"toplu",icon:"💬",label:"Toplu WhatsApp mesajı",act:()=>toggle("bulk",true)},
+ {id:"toplu",icon:"💬",label:"Mesajlar",act:()=>{if(window.HPMesaj)HPMesaj.ac()}},
  {id:"kopyala",icon:"📋",label:"Listeyi kopyala",act:()=>$("navCopy").click()},
  {id:"notlar",icon:"📝",label:"Notlar",act:()=>toggle("notes",true),count:()=>notes.length},
  {id:"gecmis",icon:"📜",label:"Geçmiş",act:()=>toggle("hist",true)},
@@ -2677,5 +2677,26 @@ $("pNew").parentElement.after(HW.rehber.bulk(()=>people(),n=>!!TEL[n],async obj=
 (()=>{const L=document.getElementById("log"),B=document.getElementById("logBar");if(!L||!B)return;
  const up=()=>{B.hidden=!L.childElementCount};new MutationObserver(up).observe(L,{childList:true});up();
  document.getElementById("logClose").onclick=()=>{L.replaceChildren();const s=document.getElementById("sug");if(s)s.replaceChildren();up()}})();
+</script>
+<script src="../mesajlar.js?v=20261213a"></script>
+<script>
+/* ---- Mesajlar bölümü (ortak modül ../mesajlar.js) ---- */
+if (window.HPMesaj) {
+ HPMesaj.kur({
+  pano: "ucaylar",
+  kisiler: () => people().map(n => ({ n, tel: TEL[n] || "", yer: recsOf(n).map(r => label(r)).join(", ") })),
+  metin: (n, t) => { if (t == null) return waMsg(n); const ls = recsOf(n).map(r => msgLabel(r)); return HW.fill(t, { isim: n, yerler: yerFmt(ls), yerler_alt: yerAlt(ls), tarih: HW.today() }); },
+  tpl: msgTpl,
+  okuma: n => okuBlok(n),
+  gruplar: () => GR,
+  grupOlustur: async (ad, u) => { const ng = { id: newId(), ad, uyeler: [], t: new Date().toISOString() }; const ok = await gSave(ng, { uyeler: u }); if (ok && !GR.some(y => y.id == ng.id)) GR.push(ng); try { peopleView(); } catch (e) {} return ok; },
+  kart: n => openCard(n),
+  telEkle: n => { telEditOnce = n; openCard(n); },
+  hazirEk: [{ ad: "Okuma uygulaması linki", metin: "Selamün aleyküm.\nSize verilen okuma yerlerini bu uygulamadan açabilirsiniz. Linke dokunup adınızı yazmanız yeterli; sayfadaki “📲 Uygulamayı yükle” ile telefonunuza da kurabilirsiniz:\n" + new URL("../oku/", location.href).href + "\nAllah kabul etsin. Dualarınızı beklerim." }]
+ });
+ // Üstteki "Toplu mesaj" düğmesi artık Mesajlar bölümünü açar
+ const ob = document.getElementById("navBulk");
+ if (ob) { const nb = ob.cloneNode(true); nb.removeAttribute("data-p"); nb.textContent = "💬 Mesajlar"; nb.onclick = () => HPMesaj.ac(); ob.replaceWith(nb); }
+}
 </script>
 </body></html>
