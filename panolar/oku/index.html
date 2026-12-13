@@ -105,33 +105,97 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     };
     return dene();
   };
+  /* Yakın isim önerisi: yazılan isim kayıttakiyle birebir aynı olmasa da (harf hatası, eksik/fazla harf, ş-s, ı-i …)
+     sunucudan kelime başlarıyla aday isimler alınır, yazılana benzerliğe göre sıralanıp altta gösterilir. */
+  var norm = function (t) {
+    return String(t || "").toLocaleLowerCase("tr").replace(/ı/g, "i").replace(/ş/g, "s").replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ö/g, "o").replace(/ü/g, "u")
+      .replace(/[âàá]/g, "a").replace(/[îí]/g, "i").replace(/û/g, "u").replace(/[.,;:'"()\-_/]+/g, " ").replace(/\s+/g, " ").trim();
+  };
+  var lev = function (a, b) {
+    var m = a.length, n = b.length, d = [], i, j; if (!m) return n; if (!n) return m;
+    for (j = 0; j <= n; j++) d[j] = j;
+    for (i = 1; i <= m; i++) { var on = d[0]; d[0] = i; for (j = 1; j <= n; j++) { var t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, on + (a[i - 1] === b[j - 1] ? 0 : 1)); on = t; } }
+    return d[n];
+  };
+  /* Yazılan her kelime, adın en çok benzeyen kelimesiyle karşılaştırılır (kelime başı tutuyorsa tam puan) */
+  var benzer = function (yaz, ad) {
+    var T = norm(yaz).split(" ").filter(Boolean), W = norm(ad).split(" ").filter(Boolean); if (!T.length || !W.length) return 0;
+    var top = 0;
+    T.forEach(function (t) {
+      var en = 0;
+      W.forEach(function (w) { var v = w.indexOf(t) === 0 ? 1 : 1 - lev(t, w.slice(0, Math.max(t.length, Math.min(w.length, t.length + 2)))) / Math.max(t.length, w.length, 1); if (v > en) en = v; });
+      top += en;
+    });
+    return top / T.length;
+  };
+  var sorguOnbellek = {};
+  var sor = function (t) { if (!sorguOnbellek[t]) sorguOnbellek[t] = bul(t).catch(function () { delete sorguOnbellek[t]; return null; }); return sorguOnbellek[t]; };
+  var adaylar = function (j) { return !j ? [] : j.L ? [{ ad: j.ad, a: "", L: j.L }] : j.secenek || []; };
+  var oner = function (yaz) {
+    var n = norm(yaz), W = n.split(" ").filter(function (w) { return w.length >= 2; });
+    if (n.length < 2) return Promise.resolve([]);
+    var Q = [n];
+    if (W.length) {
+      Q.push(W.map(function (w) { return w.slice(0, 2); }).join(" "));
+      W.forEach(function (w) { Q.push(w.slice(0, 3)); if (w.length >= 4) Q.push(w.slice(0, 2)); });
+    }
+    Q = Q.filter(function (x, i) { return x.length >= 2 && Q.indexOf(x) === i; }).slice(0, 6);
+    return Promise.all(Q.map(sor)).then(function (R) {
+      var gor = {}, A = [];
+      R.forEach(function (j) { adaylar(j).forEach(function (o) { var k = norm(o.ad) + "|" + norm(o.a); if (gor[k]) return; gor[k] = 1; o.p = benzer(yaz, o.ad); A.push(o); }); });
+      return A.filter(function (o) { return o.p >= 0.55; }).sort(function (x, y) { return y.p - x.p; }).slice(0, 6);
+    });
+  };
   var form = function (mesaj, deger) {
     document.getElementById("alt").textContent = "Size verilen yerleri açmak için adınızı yazın";
     ana0.innerHTML = '<form id="f" style="background:var(--kart);border:1px solid var(--cizgi);border-radius:16px;padding:18px">' +
       '<label for="adg" style="display:block;font-weight:650;margin-bottom:8px">Adınız ve soyadınız</label>' +
       '<input id="adg" autocomplete="name" autocapitalize="words" enterkeyhint="go" value="' + esc0(deger || "") + '" style="width:100%;font:inherit;font-size:1.1rem;padding:12px;border-radius:12px;border:1px solid var(--cizgi);background:var(--bg);color:var(--ink)">' +
       '<button style="margin-top:12px;width:100%;font:inherit;font-weight:650;padding:13px;border:0;border-radius:12px;background:var(--yesil);color:#fff">Yerlerimi aç</button>' +
-      '<p id="msj" role="status" style="color:var(--soft);margin:12px 0 0">' + (mesaj || "Bir kez yazmanız yeterli; bu telefon adınızı hatırlar.") + '</p></form><div id="sec"></div>';
+      '<p id="msj" role="status" style="color:var(--soft);margin:12px 0 0">' + (mesaj || "Yazarken altta benzer isimler çıkar; kendinizinkine dokunun. Bu telefon adınızı hatırlar.") + '</p></form><div id="sec"></div>';
     var inp = document.getElementById("adg"), msj = document.getElementById("msj"), sec = document.getElementById("sec");
+    var secEl = function (o) {
+      var b = document.createElement("button"); b.className = "yer"; b.type = "button";
+      b.innerHTML = '<span class="ik">👤</span><span><b>' + esc0(o.ad) + "</b>" + (o.a ? "<small>" + esc0(o.a) + " aracılığıyla</small>" : "") + '</span><span class="ok">›</span>';
+      b.onclick = function () { LSs("hp_oku_ad", o.ad); git(o.ad, o.L); };
+      return b;
+    };
+    var onerNo = 0, onerZam = 0;
+    var onerGoster = function (bilgi) {
+      var no = ++onerNo, yaz = inp.value;
+      return oner(yaz).then(function (A) {
+        if (no !== onerNo) return A;
+        sec.innerHTML = "";
+        if (A.length) {
+          var h = document.createElement("p"); h.style.cssText = "color:var(--soft);margin:14px 4px 8px;font-weight:650";
+          h.textContent = bilgi || "Adınız aşağıdaysa üzerine dokunun:"; sec.appendChild(h);
+          A.forEach(function (o) { sec.appendChild(secEl(o)); });
+        }
+        return A;
+      });
+    };
+    inp.addEventListener("input", function () {
+      clearTimeout(onerZam); onerNo++;
+      if (norm(inp.value).length < 2) { sec.innerHTML = ""; return; }
+      onerZam = setTimeout(function () { onerGoster(); }, 450);
+    });
     document.getElementById("f").onsubmit = function (ev) {
-      ev.preventDefault(); var ad = inp.value.replace(/\s+/g, " ").trim();
+      ev.preventDefault(); clearTimeout(onerZam); onerNo++; var ad = inp.value.replace(/\s+/g, " ").trim();
       if (ad.length < 2) { msj.textContent = "Lütfen adınızı yazın."; return; }
       msj.textContent = "Aranıyor…"; sec.innerHTML = "";
       bul(ad).then(function (j) {
         if (j && j.L) { LSs("hp_oku_ad", j.ad); git(j.ad, j.L); return; }
         if (j && j.secenek) {
           msj.textContent = "Birden çok kayıt var, kendinizi seçin:";
-          j.secenek.forEach(function (o) {
-            var b = document.createElement("button"); b.className = "yer"; b.type = "button";
-            b.innerHTML = '<span class="ik">👤</span><span><b>' + esc0(o.ad) + "</b>" + (o.a ? "<small>" + esc0(o.a) + " aracılığıyla</small>" : "") + '</span><span class="ok">›</span>';
-            b.onclick = function () { LSs("hp_oku_ad", o.ad); git(o.ad, o.L); };
-            sec.appendChild(b);
-          });
+          onerNo++; j.secenek.forEach(function (o) { sec.appendChild(secEl(o)); });
           return;
         }
         if (j && j.error) { msj.textContent = j.error === "auth" ? "Sunucu henüz güncellenmemiş (Apps Script'te yeni sürüm yayınlanmalı)." : "Sunucu hatası: " + j.error; return; }
-        msj.textContent = j && j.cok ? "Bu isimle çok kayıt var. Adınızı ve soyadınızı birlikte yazın." :
-          "Bu isimle verilmiş yer bulunamadı. Adınızı hatim listesinde yazıldığı gibi yazın.";
+        msj.textContent = "Aranıyor…";
+        onerGoster(j && j.cok ? "Adınız bunlardan biriyse üzerine dokunun:" : "Tam bu isim yok. Yakın isimler (adınız buradaysa dokunun):").then(function (A) {
+          msj.textContent = A.length ? (j && j.cok ? "Bu isimle çok kayıt var." : "Yazdığınız isim kayıtta birebir yok.") :
+            j && j.cok ? "Bu isimle çok kayıt var. Adınızı ve soyadınızı birlikte yazın." : "Bu isimle verilmiş yer bulunamadı. Adınızı hatim listesinde yazıldığı gibi yazın.";
+        });
       }).catch(function () { msj.textContent = "Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin."; });
     };
     setTimeout(function () { inp.focus(); }, 50);
