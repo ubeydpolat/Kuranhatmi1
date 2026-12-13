@@ -68,7 +68,10 @@ window.HPKopya = function (btn, linkVer) {
   };
 };
 </script>
-<script>HPKopya(document.getElementById("kopya"));</script>
+<script>
+/* Kopyalanan link herkese açık grup linkidir (isimsiz): kişi kendi adıyla giriş yapmış olsa bile başkasına onun yerleri gitmez */
+HPKopya(document.getElementById("kopya"), function () { return location.origin + location.pathname; });
+</script>
 <script>
 (function () {
   "use strict";
@@ -174,6 +177,9 @@ window.HPKopya = function (btn, linkVer) {
     var p = x.ad.split(" – "), b = p.shift(), e = p.join(" – "), a = alt(b);
     return '<a class="yer" href="' + esc(u) + '"><span class="ik">' + ik(b) + '</span><span><b>' + esc(b) + "</b>" + (e || a ? "<small>" + esc(e ? e + (a ? " · " + a : "") : a) + "</small>" : "") + durum(x) + '</span><span class="ok">›</span></a>';
   }).join("") + '<p class="son">Allah kabul etsin. 🌹</p>' + '<p class="son" style="font-size:.85rem"><a href="#" onclick="okuIsimDegistir();return false" style="color:var(--soft)">' + (ad ? esc(ad) + " değil misiniz? " : "") + 'Başka isimle açın</a></p>';
+  /* İsimle giriş yapıldıysa (n=1) adres çubuğunda kişinin adı ve yerleri kalmasın: tarayıcıdan paylaşılan link de isimsiz grup linki olur.
+     Sayfa yeniden açılınca bu telefonda saklı adla güncel yerler yeniden bulunur. */
+  if (q.get("n") === "1") try { history.replaceState(history.state, "", location.pathname); } catch (e) {}
 })();
 </script>
 </body>
