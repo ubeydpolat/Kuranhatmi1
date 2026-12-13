@@ -1284,7 +1284,8 @@ function clean(o){
  if(!g.length||!Array.isArray(o.satirlar)||!o.satirlar.length)return null;
  const s=o.satirlar.slice(0,60).map(r=>{const is=Array.isArray(r?.isimler)?r.isimler:[];return{bolum:String(r?.bolum??"").slice(0,40),isimler:g.map((_,i)=>String(is[i]??"").trim().slice(0,60))}});
  let st=String(o.baslangic??o.tarih??"").trim();if(parseDay(st)==null)st="16.11.2026";
- return{baslangic:fmt(parseDay(st)),yon:+o.yon===-1?-1:1,gruplar:g,satirlar:s}}
+ const bo={};if(o.bolme&&typeof o.bolme=="object")[2,4,6,9,12].forEach(a=>{const k=o.bolme[a];if(Array.isArray(k)&&k[0]>0&&k[0]<2000)bo[a]=[Math.floor(k[0]),k[1]>0?Math.floor(k[1]):0]});
+ return{baslangic:fmt(parseDay(st)),yon:+o.yon===-1?-1:1,gruplar:g,satirlar:s,bolme:bo}}
 
 const N=()=>B.satirlar.length;
 const shift=dn=>(dn-parseDay(B.baslangic))*B.yon;
@@ -1509,7 +1510,16 @@ rbRestore("cevsen",n=>B&&places(n).length,n=>{telEditOnce=n;pick(n)});
 /* Yer verilince WhatsApp mesajı: yalnızca bugünkü bölüm ve yarın geçeceği bölüm (grup ve eski tarih yazılmaz) */
 /* Okuma linki: kişinin bugünkü bölümünü açar, her gün kendiliğinden bir sonraki bölüme geçer (?hr=bölüm.gün.yön) */
 function okuLinkleriC(x){if(!window.HPOku||!B||N()!=14)return null;const ps=places(x);if(!ps.length)return null;const sh=shift(TODAY);
- return ps.map(p=>({ek:ps.length>1?p.grup:"",u:HPOku.url("hr="+(mod(p.j+sh,14)+1)+"."+TODAY+"."+(B.yon||1)+"&g=1")}))}
+ return ps.map(p=>({ek:ps.length>1?p.grup:"",u:HPOku.url("hr="+(mod(p.j+sh,14)+1)+"."+TODAY+"."+(B.yon||1)+"&g=1"+bkParam())}))}
+/* İkili bölümlerin bölme ayarı (okuma sayfasında ✂ ile yapılır) okuma linkleriyle okuyuculara gider */
+function bkParam(){const o=B&&B.bolme||{},L=Object.keys(o).sort((a,b)=>a-b).map(a=>a+"-"+o[a][0]+"-"+o[a][1]);return L.length?"&bk="+L.join("."):""}
+const bolmeKey=o=>Object.keys(o||{}).sort((a,b)=>a-b).map(a=>a+":"+o[a]).join("|");
+/* Okuma sayfasında bu cihazda yapılan bölme ayarı panoya kaydedilir; panodaki ayar da bu cihazın okuma sayfasına geçer */
+function bolmeSenk(){if(!B||busy||local)return;let L={};try{L=clean({...B,bolme:JSON.parse(localStorage.getItem("hz_bolme")||"{}")}).bolme}catch(e){}
+ if(localStorage.getItem("hz_bolme_bekle")){localStorage.removeItem("hz_bolme_bekle");if(bolmeKey(L)!=bolmeKey(B.bolme)){bolmeSon=bolmeKey(B.bolme);const nb=structuredClone(B);nb.bolme=L;direct(nb,"Bölme ayarı değişti (okuma sayfasından ✂)")}}
+ else if(bolmeKey(B.bolme)!==bolmeSon){bolmeSon=bolmeKey(B.bolme);if(bolmeKey(L)!=bolmeSon)try{localStorage.setItem("hz_bolme",JSON.stringify(B.bolme||{}))}catch(e){}}}
+let bolmeSon=null;
+{const _r=render;render=function(){const v=_r.apply(this,arguments);try{setTimeout(bolmeSenk,0)}catch(e){}return v}}
 /* Okuma linki mesaja kendiliğinden eklenmez; mesaj kutusundaki 📖＋ düğmesiyle (toplu mesajda 📖 işaretiyle) eklenir */
 function okuBlokC(n){try{return window.HPOku&&B?HPOku.blok(bn(n),hsNames(),okuLinkleriC):""}catch(e){return""}}
 function linkEkleC(m,n){const b=okuBlokC(n);return b?(window.HPOku?HPOku.ekle(m,b):String(m||"").replace(/\s+$/,"")+"\n\n"+b):m}

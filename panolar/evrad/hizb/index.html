@@ -121,6 +121,8 @@
       var son = parseInt(LS.get("hz_son"), 10) || 0, h = "";
       if (son && !q.get("liste")) { location.replace(okuUrl(son)); return; }
       if (son) h += '<button class="devam" id="devamBtn">Kaldığınız yerden devam: ' + B[son - 1].ad + "</button>";
+      /* İkili bölümlerde okuma sayfasındaki bölme ayarı (✂) 2. kısmın başladığı sayfayı değiştirir */
+      try { var bo = JSON.parse(LS.get("hz_bolme") || "{}"); Object.keys(bo).forEach(function (a) { var A = B[a - 1], Z = B[a], k = bo[a]; if (!A || !Z || !Array.isArray(k)) return; var C = A.x.concat(Z.x); if (k[0] > 0 && k[0] < C.length) { Z.s = C[k[0]][0]; Z.d = "Bölme ayarlı"; A.d = "Bölme ayarlı"; } }); } catch (e) {}
       h += '<h2>Bölümler</h2><ul class="liste">';
       B.forEach(function (b, i) {
         h += '<li><a href="' + okuUrl(i + 1) + '&bas=1"' + (son === i + 1 ? ' class="son"' : "") + "><span>" + b.ad +

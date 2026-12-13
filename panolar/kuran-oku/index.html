@@ -778,11 +778,43 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     var d = document.createElement("div"); d.className = "perde";
     d.innerHTML = '<div class="kutu imenu"><h3>' + esc(ayAdi(v)) + (HZ ? "" : ". ayet") + "</h3>" +
       (var_ ? '<button class="d" data-i="sil" type="button">İşareti kaldır</button>' : '<button class="d" data-i="koy" type="button">🔖 Buraya işaret koy</button>') +
+      (hzBolebilir(v) ? '<button class="d acik" data-i="bol" type="button">✂ ' + esc(HZB.ad2) + " buradan başlasın</button>" +
+        (HZB.ozel ? '<button class="d acik" data-i="bol0" type="button">↺ Bölmeyi ilk hâline döndür</button>' : "") : "") +
       '<button class="d acik" data-i="x" type="button">Vazgeç</button></div>';
     d.onclick = function (e) {
       var b = e.target.closest("button"); if (e.target === d) return d.remove(); if (!b) return; d.remove();
       if (b.dataset.i === "koy") { LS.set(ISK, v); isaretCiz(); }
       else if (b.dataset.i === "sil") { LS.set(ISK, ""); isaretCiz(); }
+      else if (b.dataset.i === "bol") hzBolSor(v);
+      else if (b.dataset.i === "bol0") hzBolSor(0);
+    };
+    document.body.appendChild(d);
+  }
+  /* Bölme ayarı yalnız panoların sahibinin cihazında (pano şifresi kayıtlı) yapılır */
+  function hzBolebilir(v) { return !!(HZ && HZB && HZB.a && LS.get("hp_key") && HZX[v]); }
+  function hzBolSor(v) {
+    var S = HZB, i = S.def, c = 0;
+    if (v) {
+      i = HZX[v].i; c = HZX[v].c;
+      if (!c) while (i > 0 && /^[ht]$/.test(S.P[i - 1][1])) i--;   /* başlık satırları 2. kısımla birlikte kalsın */
+      if (i <= 0 && !c) return ipucu("1. kısım boş kalamaz; daha aşağıdan bir yer seçin.");
+      if (i === S.i && c === S.c) return ipucu(S.ad2 + " zaten buradan başlıyor.");
+    }
+    var e = S.P[i], ilk = e ? (c ? hzParca(e[2]).slice(c).join(" ") : (e[1] === "p" ? e[2] : "")) : "";
+    ilk = ilk.replace(/[\uE000-\uE003]/g, " ").split(/\s+/).filter(Boolean).slice(0, 6).join(" ");
+    var d = document.createElement("div"); d.className = "perde";
+    d.innerHTML = '<div class="kutu imenu"><h3>✂ Bölme ayarı</h3><p style="margin:0 0 8px;line-height:1.5">' +
+      (v ? "<b>" + esc(S.ad2) + "</b> şu yerden başlayacak (sayfa " + e[0] + "):" : "<b>" + esc(S.ad2) + "</b> yine kitaptaki ilk yerinden başlayacak (sayfa " + S.P[S.def][0] + "):") +
+      '</p><p dir="rtl" style="font-family:MushafYazi,KuranYazi,serif;font-size:1.35rem;text-align:center;margin:0 0 8px">' + esc(ilk) + ' …</p>' +
+      '<p style="margin:0 0 10px;color:var(--soft);font-size:.85rem;line-height:1.45">' + esc(S.ad1) + " bu yerden hemen önce biter. Ayar, Cevşen panosunu bir kez açınca panoya kaydedilir ve bundan sonra gönderilen okuma linklerine işler.</p>" +
+      '<button class="d" data-i="ok" type="button">Uygula</button><button class="d acik" data-i="x" type="button">Vazgeç</button></div>';
+    d.onclick = function (ev) {
+      var bt = ev.target.closest("button"); if (ev.target === d) return d.remove(); if (!bt) return; d.remove();
+      if (bt.dataset.i !== "ok") return;
+      var o = hzBolmeOku();
+      if (!v || (i === S.def && !c)) delete o[S.a]; else o[S.a] = [i, c];
+      LS.set("hz_bolme", JSON.stringify(o)); LS.set("hz_bolme_bekle", "1");
+      yukleHizb(); ipucu("Bölme ayarlandı ✓");
     };
     document.body.appendChild(d);
   }
@@ -1016,9 +1048,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
      (Diyanet'in ࣑ ࣒ ࣙ işaretleri uyarla() ve vakf() ile çözülür) */
   function hzFars(t) { return t; }
   function hzBes(s) { return s.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "") === "بسم الله الرحمن الرحيم"; }
-  function hzHazirla(b) {
-    var cev = HZ === 2 || HZ === 3, say = 0, son = -1;
-    var x = b.x.map(function (e) { return e.slice(); });
+  function hzHazirla(L, cev) {
+    var say = 0, son = -1;
+    var x = L.map(function (e) { return e.slice(); });
     x.forEach(function (e, i) {
       if (e[1] !== "p") return;
       var s = e[2];
@@ -1035,6 +1067,35 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     });
     return x;
   }
+  /* İkili bölümler (Cevşen, E. Kudsiye, D. Nur, M. Kur'an, H. Hülasa): 2. kısmın başladığı yer ayarlanabilir.
+     Ayar bu cihazda (hz_bolme) saklanır; Cevşen panosu açılınca panoya kaydedilir ve okuma linkleriyle (bk=) herkese gider.
+     Değer: {ilk bölüm no: [birleşik metindeki satır sırası, satır içindeki parça sırası]} */
+  var HZ_CIFT = { 2: 3, 4: 5, 6: 7, 9: 10, 12: 13 }, HZB = null, HZX = {};
+  function hzCiftBas(n) { if (HZ_CIFT[n]) return n; for (var a in HZ_CIFT) if (HZ_CIFT[a] === n) return +a; return 0; }
+  function hzBolmeOku() { try { var o = JSON.parse(LS.get("hz_bolme") || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+  (function () {
+    /* Okuyucu linki (hr=) panodaki bölme ayarını taşır; yoksa ilk hâli geçerlidir. Pano sahibinin cihazında link ayarı ezmez. */
+    if (LS.get("hp_key") || !q.get("hr")) return;
+    var o = {};
+    String(q.get("bk") || "").split(".").forEach(function (t) { var m = t.split("-").map(Number); if (HZ_CIFT[m[0]] && m[1] > 0) o[m[0]] = [m[1], m[2] > 0 ? m[2] : 0]; });
+    LS.set("hz_bolme", JSON.stringify(o));
+  })();
+  function hzSatirlar(B, n) {
+    var a = hzCiftBas(n);
+    if (!a) { var T = hzHazirla(B[n - 1].x, false); T.forEach(function (e, i) { e.gi = i; e.c0 = 0; }); return { x: T }; }
+    var A = B[a - 1].x, P = hzHazirla(A.concat(B[HZ_CIFT[a] - 1].x), a === 2), def = A.length;
+    P.forEach(function (e, i) { e.gi = i; e.c0 = 0; });
+    var k = hzBolmeOku()[a], i = def, c = 0;
+    if (Array.isArray(k) && k[0] > 0 && k[0] < P.length) { i = k[0]; c = k[1] > 0 ? k[1] : 0; }
+    var x1 = P.slice(0, i), x2 = P.slice(i), e = P[i];
+    if (c && e && e[1] === "p") {
+      var ch = hzParca(e[2]);
+      if (c < ch.length) { var e1 = [e[0], "p", ch.slice(0, c).join(" ")], e2 = [e[0], "p", ch.slice(c).join(" ")]; e1.gi = e2.gi = i; e1.c0 = 0; e2.c0 = c; x1.push(e1); x2[0] = e2; }
+      else c = 0;
+    } else c = 0;
+    if (!x1.length || !x2.length) { i = def; c = 0; x1 = P.slice(0, def); x2 = P.slice(def); }
+    return { x: n === a ? x1 : x2, a: a, i: i, c: c, def: def, P: P, ozel: i !== def || c > 0, ad1: B[a - 1].ad, ad2: B[HZ_CIFT[a] - 1].ad };
+  }
   var HZQ = {};
   function yukleHizb() {
     $("#bas").textContent = "Hizbü'l-Hakaik"; document.title = "Hizbü'l-Hakaik";
@@ -1042,18 +1103,20 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     fetch("../evrad/hizb/metin.json?v=4").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (V) {
       /* Sureler (k satırları) Diyanet mushafı verisinden (Kur'an okumadaki metnin aynısı) yazılır */
       var cz = [];
-      V.b[HZ - 1].x.forEach(function (x) { if (x[1] === "k") x[2][3].forEach(function (c) { if (cz.indexOf(c) < 0) cz.push(c); }); });
+      hzSatirlar(V.b, HZ).x.forEach(function (x) { if (x[1] === "k") x[2][3].forEach(function (c) { if (cz.indexOf(c) < 0) cz.push(c); }); });
       return Promise.all(cz.map(function (c) { return fetch("veri/" + (c < 10 ? "0" : "") + c + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); }); }))
         .then(function (L) { HZQ = {}; L.forEach(function (rows) { rows.forEach(function (a) { HZQ[a[0] + ":" + a[1]] = a; }); }); cizHizb(V); });
     })
       .catch(function () { $("#icerik").innerHTML = '<div class="yuk">⚠ Yüklenemedi. İnternet bağlantınızı kontrol edip <a href="" onclick="location.reload();return false">yeniden deneyin</a>.</div>'; });
   }
   function cizHizb(V) {
-    var B = V.b, b = B[HZ - 1], v = 0;
+    var B = V.b, S = hzSatirlar(B, HZ), v = 0;
+    var b = { ad: B[HZ - 1].ad, s: S.x[0][0], e: S.x[S.x.length - 1][0] };
+    HZB = S; HZX = {};
     LS.set("hz_son", HZ);
     $("#bas").textContent = b.ad; document.title = b.ad + " · Hizbü'l-Hakaik";
     var gr = [], cur = null;
-    hzHazirla(b).forEach(function (x) { if (!cur || (cur.p !== x[0] && x[1] !== "sep")) { cur = { p: x[0], x: [] }; gr.push(cur); } cur.x.push(x); });
+    S.x.forEach(function (x) { if (!cur || (cur.p !== x[0] && x[1] !== "sep")) { cur = { p: x[0], x: [] }; gr.push(cur); } cur.x.push(x); });
     var html = "", tr = "";
     gr.forEach(function (g) {
       var parca = "";
@@ -1073,8 +1136,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
           parca += '<div class="metin"><span class="serit">' + m + "</span></div>"; return;
         }
         var bes = hzBes(s), cls = bes ? "besmele" : "metin" + (hzHarekesiz(s) ? " osm" : "");
-        parca += '<div class="' + cls + '"><span class="serit">' + hzParca(s).map(function (u) {
-          v++; HZS[v] = g.p;
+        parca += '<div class="' + cls + '"><span class="serit">' + hzParca(s).map(function (u, j) {
+          v++; HZS[v] = g.p; HZX[v] = { i: x.gi, c: x.c0 + j };
           return '<span class="ay" data-v="' + v + '">' + hzNo(vakf(lafz(hzFars(yeh(esc(u)))))) + "</span>";
         }).join(" ") + "</span></div>";
       });
