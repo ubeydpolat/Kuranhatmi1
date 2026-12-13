@@ -221,9 +221,10 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       };
       var kur = function () {
         var b = document.createElement("button"); b.className = "yuv"; b.type = "button"; b.id = "yukleBtn";
-        b.textContent = "📲"; b.title = "Uygulama yap"; b.setAttribute("aria-label", "Uygulama yap"); b.style.display = "none";
+        b.textContent = "📲"; b.title = "Uygulama yap"; b.setAttribute("aria-label", "Uygulama yap");
+        b.onclick = function () { if (/Android/i.test(navigator.userAgent)) location.href = "intent://" + location.host + location.pathname + location.search + "#Intent;scheme=https;package=com.android.chrome;end"; };
         var t = document.getElementById("tema"); t.parentNode.insertBefore(b, t);
-        var sc = document.createElement("script"); sc.src = "../yukle.js?v=4";
+        var sc = document.createElement("script"); sc.src = "../yukle.js?v=5";
         sc.onload = function () { if (window.HPYukle) HPYukle(b, sakla); };
         document.head.appendChild(sc);
       };
