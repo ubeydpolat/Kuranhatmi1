@@ -60,7 +60,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 </style>
 </head>
 <body>
-<header><h1 id="bas">Okuma yerleriniz</h1><p id="alt">Okumak istediğiniz yere dokunun</p><div id="ust"><button id="yukle" type="button" hidden>📲 Uygulamayı yükle</button><button id="kopya" type="button">🔗 Linki kopyala</button></div></header>
+<header><h1 id="bas">Okuma yerleriniz</h1><p id="alt">Okumak istediğiniz yere dokunun</p><div id="ust"><button id="kopya" type="button">🔗 Linki kopyala</button><button id="yukle" type="button" hidden>📲 Uygulamayı yükle</button></div></header>
 <div id="kurtarif" hidden role="dialog" aria-modal="true" aria-labelledby="kurbas"><div><h2 id="kurbas">Uygulamayı yükleyin</h2><div id="kuric"></div>
 <div class="sat" id="kursat"><button type="button" id="kurkapa">Kapat</button></div></div></div>
 <main id="liste"></main>
@@ -93,20 +93,23 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
    – Chrome (Android): Chrome'un kendi yükleme penceresi açılır.
    – WhatsApp vb. uygulama içi tarayıcı (Android): sayfa Chrome'da açılır, orada düğmeye yeniden dokunulur.
    – iPhone/iPad: Safari'de Paylaş → "Ana Ekrana Ekle" tarifi gösterilir.
-   Uygulama olarak açıldığında (ana ekrandan) düğme görünmez. Link aynıdır; ayrı bir link yoktur. */
+   Uygulama yüklenince ve ana ekrandan açıldığında "Linki kopyala" ile birlikte kaldırılır. Link aynıdır; ayrı bir link yoktur. */
 (function () {
   var btn = document.getElementById("yukle"), pen = document.getElementById("kurtarif"), ic = document.getElementById("kuric"), sat = document.getElementById("kursat");
   var ua = navigator.userAgent || "";
   var uyg = /[?&]app=1\b/.test(location.search) || navigator.standalone === true ||
     ["standalone", "fullscreen", "minimal-ui"].some(function (m) { try { return matchMedia("(display-mode: " + m + ")").matches; } catch (e) { return false; } });
-  if (uyg || !btn) return;
+  /* Uygulama olarak açıldıysa (ana ekrandan) iki düğme de kaldırılır */
+  var kaldir = function () { var u = document.getElementById("ust"); if (u) u.remove(); var h = document.querySelectorAll("header h1, header p"); for (var i = 0; i < h.length; i++) h[i].style.paddingRight = "0"; };
+  if (uyg) { kaldir(); return; }
+  if (!btn) return;
   var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   var android = /Android/i.test(ua);
   var icTarayici = /WhatsApp|FBAN|FBAV|FB_IAB|Instagram|Line\/|Telegram|; wv\)|GSA\//i.test(ua);
   var iosSafariDisi = ios && /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
   var istem = null;
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); istem = e; btn.hidden = false; });
-  window.addEventListener("appinstalled", function () { istem = null; btn.hidden = true; kapa(); });
+  window.addEventListener("appinstalled", function () { istem = null; kapa(); kaldir(); });
   btn.hidden = false;
   var adres = function () { return location.origin + location.pathname; };
   var kapa = function () { pen.hidden = true; };
@@ -124,7 +127,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     return "intent://" + u + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(adres()) + ";end";
   };
   btn.onclick = function () {
-    if (istem) { var e = istem; istem = null; e.prompt(); (e.userChoice || Promise.resolve({})).then(function (c) { if (c && c.outcome === "accepted") btn.hidden = true; }); return; }
+    if (istem) { var e = istem; istem = null; e.prompt(); (e.userChoice || Promise.resolve({})).then(function (c) { if (c && c.outcome === "accepted") kaldir(); }); return; }
     if (ios && (iosSafariDisi || icTarayici)) {
       var kb = document.createElement("button"); kb.type = "button"; kb.textContent = "🔗 Linki kopyala"; kb.setAttribute("data-ok", "✓ Kopyalandı");
       if (window.HPKopya) HPKopya(kb, adres);
