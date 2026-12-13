@@ -86,6 +86,7 @@
           });
           return;
         }
+        if (j && j.error) { msj.textContent = j.error === "auth" ? "Sunucu henüz güncellenmemiş (Apps Script'te yeni sürüm yayınlanmalı)." : "Sunucu hatası: " + j.error; return; }
         msj.textContent = j && j.cok ? "Bu isimle çok kayıt var. Adınızı ve soyadınızı birlikte yazın." :
           "Bu isimle verilmiş yer bulunamadı. Adınızı hatim listesinde yazıldığı gibi yazın.";
       }).catch(function () { msj.textContent = "Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin."; });
@@ -133,7 +134,7 @@
     var u = "../kuran-oku/?" + x.q + (ad && !/(^|&)ad=/.test(x.q) ? "&ad=" + encodeURIComponent(ad) : "") + "&y=1&geri=" + encodeURIComponent(geri);
     var p = x.ad.split(" – "), b = p.shift(), e = p.join(" – "), a = alt(b);
     return '<a class="yer" href="' + esc(u) + '"><span class="ik">' + ik(b) + '</span><span><b>' + esc(b) + "</b>" + (e || a ? "<small>" + esc(e ? e + (a ? " · " + a : "") : a) + "</small>" : "") + durum(x) + '</span><span class="ok">›</span></a>';
-  }).join("") + '<p class="son">Allah kabul etsin. 🌹</p>' + (q.get("n") ? '<p class="son" style="font-size:.85rem"><a href="#" onclick="okuIsimDegistir();return false" style="color:var(--soft)">' + esc(ad) + ' değil misiniz? Başka isimle açın</a></p>' : "");
+  }).join("") + '<p class="son">Allah kabul etsin. 🌹</p>' + '<p class="son" style="font-size:.85rem"><a href="#" onclick="okuIsimDegistir();return false" style="color:var(--soft)">' + (ad ? esc(ad) + " değil misiniz? " : "") + 'Başka isimle açın</a></p>';
 })();
 </script>
 </body>
