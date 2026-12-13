@@ -30,6 +30,8 @@ window.HPYukle = function (btn, sakla) {
   pan.addEventListener("click", function (e) { if (e.target === pan) kapat(); });
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); istem = e; goster(); });
   window.addEventListener("appinstalled", function () { btn.style.display = "none"; kapat(); });
+  /* Uygulama içi tarayıcıdan kaçış: "intent:https://…#Intent;end" telefonun varsayılan tarayıcısında açar (dokunarak tetiklenmeli) */
+  var disLinki = function () { return "intent:" + location.href.split("#")[0] + "#Intent;end"; };
   var chromeLinki = function () {
     var adres = location.host + location.pathname + location.search;
     return "intent://" + adres + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent("https://" + adres) + ";end";
@@ -44,7 +46,8 @@ window.HPYukle = function (btn, sakla) {
         '<p>WhatsApp\'ın kendi tarayıcısında uygulama yapma seçeneği yok; sayfayı Chrome\'da açmak gerekiyor:</p>' +
         '<ol><li>Sağ üstteki <b>⋮</b> (üç nokta) menüsüne dokunun.</li><li><b>“Tarayıcıda aç”</b> / <b>“Chrome\'da aç”</b> seçin.</li>' +
         '<li>Chrome\'da yine <b>📲 Uygulama yap</b> düğmesine basın.</li></ol>' +
-        '<a class="bt ana" id="ykChrome" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="' + chromeLinki() + '">Chrome\'da aç (dene)</a>' +
+        '<a class="bt ana" id="ykChrome" style="text-align:center;text-decoration:none" href="' + disLinki() + '">🌐 Tarayıcıda aç</a>' +
+        '<a class="bt ikinci" id="ykChrome2" style="text-align:center;text-decoration:none" href="' + chromeLinki() + '">Chrome\'da aç</a>' +
         '<button class="bt ikinci" type="button" id="ykKopya">🔗 Linki kopyala</button>' +
         '<p id="ykNot" style="font-size:.85rem;color:#6b5b45;margin:8px 0 0">Menüde seçenek yoksa: linki kopyalayıp Chrome\'un adres çubuğuna yapıştırın.<br>Zaten Chrome\'daysanız: <b>⋮</b> → <b>“Uygulamayı yükle”</b> / <b>“Ana ekrana ekle”</b>.</p>');
       document.getElementById("ykKopya").onclick = function () {
