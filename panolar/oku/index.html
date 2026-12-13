@@ -327,5 +327,31 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   if (q.get("n") === "1") try { history.replaceState(history.state, "", location.pathname); } catch (e) {}
 })();
 </script>
+<script>
+/* Kendiliğinden yükleme: link Chrome'da açılınca (uygulama değilken) Chrome'un "Yükle" düğmesi beklenmez;
+   kişinin sayfaya ilk dokunuşunda Chrome'un kendi yükleme penceresi açılır, tek dokunuşla "Yükle" denir.
+   Vazgeçerse 3 gün sormaz. Linke dokunduysa pencere kapanınca link açılır. */
+(function () {
+  try {
+    if (["fullscreen", "standalone", "minimal-ui"].some(function (m) { return matchMedia("(display-mode: " + m + ")").matches; })) return;
+    if (!document.querySelector('link[rel="manifest"]') && !/[?&]y=1(&|$)/.test(location.search)) return;
+    var K = "hp_yukle_sor", ist = null;
+    if (Date.now() - (+localStorage.getItem(K) || 0) < 3 * 864e5) return;
+    addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); ist = e; });
+    addEventListener("appinstalled", function () { ist = null; try { localStorage.setItem(K, String(Date.now() + 3650 * 864e5)); } catch (x) {} });
+    document.addEventListener("click", function tik(ev) {
+      if (!ist) return;
+      document.removeEventListener("click", tik, true);
+      var a = ev.target.closest && ev.target.closest("a[href]"), git = a && a.getAttribute("href") !== "#" ? a.href : null;
+      if (git) ev.preventDefault();
+      var e = ist; ist = null;
+      e.prompt();
+      e.userChoice.then(function (s) {
+        if (s && s.outcome !== "accepted") try { localStorage.setItem(K, String(Date.now())); } catch (x) {}
+      }).catch(function () {}).then(function () { if (git) location.href = git; });
+    }, true);
+  } catch (e) {}
+})();
+</script>
 </body>
 </html>
