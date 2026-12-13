@@ -58,9 +58,18 @@
     }).join("") + "&n=1";
     location.replace(location.pathname + u);
   };
+  /* Aynı Apps Script projesinin dağıtımları: güncel olan hangisiyse ondan cevap alınır */
+  var APILER = ["https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec","https://script.google.com/macros/s/AKfycbzme_0rWeeUkMxCS8amkGcxU69o2nBg1jN7HG5iag4lLB-3d5_KoYQB73uZEOZJ2lWz0g/exec","https://script.google.com/macros/s/AKfycbyaomwT_vQVSEkW5y2iwifOa4b4NhRobs4_Wqim5HulIRtlDsFH1hFHwul2qdpfgbJ9Pg/exec","https://script.google.com/macros/s/AKfycbwIgC5oMGh5zDWJLQcSBEWpFqQTQPAQDkFgZX6rp3nVpCB1cFG84pbktWWNEUCS38AcEQ/exec"];
   var bul = function (ad) {
-    return fetch(API, { method: "POST", body: JSON.stringify({ op: "okuBul", ad: ad }), redirect: "follow" })
-      .then(function (r) { if (!r.ok) throw 0; return r.json(); });
+    var i = 0, son = null;
+    var dene = function () {
+      if (i >= APILER.length) { if (son) return son; throw 0; }
+      var u = APILER[i++];
+      return fetch(u, { method: "POST", body: JSON.stringify({ op: "okuBul", ad: ad }), redirect: "follow" })
+        .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+        .then(function (j) { if (j && j.error) { son = j; return dene(); } return j; }, function () { return dene(); });
+    };
+    return dene();
   };
   var form = function (mesaj, deger) {
     document.getElementById("alt").textContent = "Size verilen yerleri açmak için adınızı yazın";

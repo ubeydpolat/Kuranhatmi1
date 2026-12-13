@@ -528,6 +528,19 @@
     try { return new URL("kuran-oku/", me && me.src ? me.src : location.href).href; }
     catch (e) { return "https://ubeydpolat.github.io/kuranhatmi1/panolar/kuran-oku/"; }
   })();
+  /* Okuma dizini: aynı projenin dağıtımlarından güncel olana yazılır (biri eski sürümde kalsa da çalışsın) */
+  var OKU_APILER = ["https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec","https://script.google.com/macros/s/AKfycbzme_0rWeeUkMxCS8amkGcxU69o2nBg1jN7HG5iag4lLB-3d5_KoYQB73uZEOZJ2lWz0g/exec","https://script.google.com/macros/s/AKfycbyaomwT_vQVSEkW5y2iwifOa4b4NhRobs4_Wqim5HulIRtlDsFH1hFHwul2qdpfgbJ9Pg/exec","https://script.google.com/macros/s/AKfycbwIgC5oMGh5zDWJLQcSBEWpFqQTQPAQDkFgZX6rp3nVpCB1cFG84pbktWWNEUCS38AcEQ/exec"];
+  function okuDizinGonder(dz) {
+    var i = 0, body = JSON.stringify({ op: "okuDizin", pano: PANO, k: LS.get("hp_key") || "", m: dz });
+    var dene = function () {
+      if (i >= OKU_APILER.length) return Promise.reject(0);
+      var u = OKU_APILER[i++];
+      return fetch(u, { method: "POST", body: body, redirect: "follow" })
+        .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+        .then(function (j) { return j && j.ok ? j : dene(); }, function () { return dene(); });
+    };
+    return dene();
+  }
   var OKU_PANO = { kuran: "Kur'an Hatmi", ucaylar: "Üç Aylar Hatmi", cevsen: "Cevşen Hatmi" }, okuZam = 0;
   var HPOKU = {
     taban: OKU_TABAN,
@@ -564,7 +577,7 @@
         /* Tek grup linki için: okuma yerleri sunucudaki okuma dizinine de yazılır (yalnız değiştiyse) */
         var dj = JSON.stringify(dz);
         if (dj !== LS.get("hp_okudz_" + PANO) && LS.get("hp_key")) {
-          call("okuDizin", { m: dz }).then(function (r) { if (r && r.ok) LS.set("hp_okudz_" + PANO, dj); }, function () {});
+          okuDizinGonder(dz).then(function (r) { if (r && r.ok) LS.set("hp_okudz_" + PANO, dj); }, function () {});
         }
       }, 1500);
     },
