@@ -627,7 +627,7 @@ function yonetim() {
       (ad ? '<label for="tel">Telefon' + (tels.length > 1 ? " (rehberde birden çok numara)" : "") + "</label>" +
         (tels.length > 1 ? '<select id="telsec" style="margin-bottom:8px">' + tels.map(function (t) { return "<option>" + esc(t) + "</option>"; }).join("") + "</select>" : "") +
         '<input id="tel" type="tel" inputmode="tel" placeholder="Boş bırakırsanız WhatsApp’ta kişi seçersiniz" value="' + esc(tels[0] || "") + '">' : "") +
-      '<div class="dugmeler"><button class="d koyu" id="wa">' + IK.wa + 'WhatsApp’ta aç</button><button class="d" id="kop">' + IK.kopya + "Kopyala</button></div>",
+      '<div class="dugmeler"><button class="d koyu" id="wa">' + IK.wa + 'WhatsApp’ta aç</button><button class="d" id="sms">✉️ SMS</button><button class="d" id="kop">' + IK.kopya + "Kopyala</button></div>",
       function (k) {
         if ($("#telsec", k)) $("#telsec", k).onchange = function () { $("#tel", k).value = this.value; };
         $("#kop", k).onclick = function () { kopyala($("#m", k).value); };
@@ -635,6 +635,12 @@ function yonetim() {
           var tel = $("#tel", k) ? $("#tel", k).value.trim() : "", num = telNo(tel);
           if (ad && tel) { var kayit = LS.json("mh_tel", {}); kayit[rk(ad)] = tel; LS.set("mh_tel", JSON.stringify(kayit)); }
           window.open("https://wa.me/" + (num.length >= 10 ? num : "") + "?text=" + encodeURIComponent($("#m", k).value), "_blank");
+        };
+        /* SMS: aynı mesaj telefonun Mesajlar uygulamasında açılır */
+        $("#sms", k).onclick = function () {
+          var tel = $("#tel", k) ? $("#tel", k).value.trim() : "", num = telNo(tel);
+          if (ad && tel) { var kayit = LS.json("mh_tel", {}); kayit[rk(ad)] = tel; LS.set("mh_tel", JSON.stringify(kayit)); }
+          location.href = "sms:" + (num.length >= 10 ? "+" + num : "") + "?&body=" + encodeURIComponent($("#m", k).value);
         };
       });
   }

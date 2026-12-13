@@ -426,6 +426,7 @@ html.hwlock,html.hwlock body{overflow:hidden!important}
 .hwmsg textarea{font:inherit;font-size:16px;width:100%;box-sizing:border-box;min-height:96px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface,var(--bg));color:inherit;resize:vertical}
 .hwmsg .hwrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .hwmsg .hwrow>*{flex:0 0 auto}
+.hwmsg a.hwsms,.hwgw a.hwsms{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 14px;border-radius:8px;background:#fff;color:#1f6b4f!important;border:2px solid #1f8f4e;font-weight:700;text-decoration:none}
 .hwmsg a.hwwa{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 14px;border-radius:8px;background:#1f8f4e;color:#fff!important;font-weight:700;text-decoration:none}
 .hwmsg button{min-height:42px}
 .hwmsg .hwic{min-width:44px;min-height:44px;padding:0 10px;font-size:1.2rem;line-height:1}
@@ -640,6 +641,8 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
   /* Düzenlenebilir WhatsApp mesajı + panoya özel genel mesaj yapısı */
   function mk(t, txt, cls) { const e = document.createElement(t); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; }
   function waNum(v) { let d = String(v || "").replace(/[^\d+]/g, ""); if (/^0\d{10}$/.test(d)) d = "+90" + d.slice(1); else if (/^5\d{9}$/.test(d)) d = "+90" + d; else if (/^90\d{10}$/.test(d)) d = "+" + d; return d.replace(/\D/g, ""); }
+  /* SMS: aynı mesaj (okuma linki dahil) telefonun Mesajlar uygulamasında açılır. SMS'teki link Chrome/Safari'de açıldığından okuma sayfası oradan uygulama olarak yüklenebilir. */
+  function smsHref(num, text) { return "sms:" + (num ? "+" + num : "") + "?&body=" + encodeURIComponent(text); }
   async function copy(text, ta) {
     try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
     try { if (ta && ta.select) { ta.focus(); ta.select(); return document.execCommand("copy"); }
@@ -666,9 +669,9 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     const ta = mk("textarea"); ta.rows = 4; ta.maxLength = 2000; ta.setAttribute("aria-label", "Gönderilecek mesaj"); ta.value = okY(o.text(), o.link);
     const lk = okuDugme(o.link, ta); if (lk) h.append(lk);
     const wa = mk("a", "", "hwwa"); wa.target = "_blank"; wa.rel = "noopener";
-    const upd = () => { const num = waNum(typeof o.phone === "function" ? o.phone() : o.phone); wa.textContent = num ? "WhatsApp'ta aç ›" : "WhatsApp'ta aç (kişiyi seçerek) ›"; wa.href = "https://wa.me/" + num + "?text=" + encodeURIComponent(ta.value); };
-    ta.addEventListener("input", () => { box.classList.add("dirty"); upd(); }); wa.addEventListener("click", upd); upd();
-    const row = mk("div", null, "hwrow"); row.append(wa);
+    const sms = mk("a", "✉️ SMS ›", "hwsms"); sms.title = "Aynı mesajı SMS olarak gönder"; const upd = () => { const num = waNum(typeof o.phone === "function" ? o.phone() : o.phone); wa.textContent = num ? "WhatsApp'ta aç ›" : "WhatsApp'ta aç (kişiyi seçerek) ›"; wa.href = "https://wa.me/" + num + "?text=" + encodeURIComponent(ta.value); sms.href = smsHref(num, ta.value); };
+    ta.addEventListener("input", () => { box.classList.add("dirty"); upd(); }); wa.addEventListener("click", upd); sms.addEventListener("click", upd); upd();
+    const row = mk("div", null, "hwrow"); row.append(wa, sms);
     const note = mk("small", "Mesajı kutuda değiştirebilirsiniz. ✎ bütün kişilerin genel mesaj yapısını düzenler." + (lk ? " 📖＋ okuma linkini mesaja ekler (tekrar dokununca çıkarır)." : ""));
     box.append(h, ta, row, note);
     let ed = null;
@@ -1217,7 +1220,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       const ta = mk("textarea"); ta.rows = 4; ta.maxLength = 2000; ta.value = okY(o.text, o.link); ta.setAttribute("aria-label", "Gönderilecek mesaj");
       inp = mk("input"); inp.type = "tel"; inp.inputMode = "tel"; inp.autocomplete = "off"; inp.placeholder = "05xx xxx xx xx"; inp.value = o.phone(n) || ""; inp.setAttribute("aria-label", n + " telefon numarası");
       const wa = mk("a", "", "hwwa"); wa.target = "_blank"; wa.rel = "noopener";
-      const upd = () => { const d = waNum(inp.value), ok = d.length >= 10; wa.textContent = ok ? "WhatsApp'ta aç ›" : "Numarasız aç (kişiyi WhatsApp'ta seçin) ›"; wa.href = "https://wa.me/" + (ok ? d : "") + "?text=" + encodeURIComponent(ta.value); };
+      const sms = mk("a", "✉️ SMS ›", "hwsms"); sms.title = "Aynı mesajı SMS olarak gönder"; const upd = () => { const d = waNum(inp.value), ok = d.length >= 10; wa.textContent = ok ? "WhatsApp'ta aç ›" : "Numarasız aç (kişiyi WhatsApp'ta seçin) ›"; wa.href = "https://wa.me/" + (ok ? d : "") + "?text=" + encodeURIComponent(ta.value); sms.href = smsHref(ok ? d : "", ta.value); };
       inp.addEventListener("input", upd); ta.addEventListener("input", upd);
       const tip = mk("p", "", "hwnote"); tip.setAttribute("aria-live", "polite");
       const rb = mk("a", "📇 Rehberden seç", "hwgwsec"); rb.href = "https://ubeydpolat.github.io/Cevsenhatmi/rehber.html#" + encodeURIComponent(n); rb.target = "_blank"; rb.rel = "noopener";
@@ -1228,7 +1231,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
         if (waNum(v).length >= 10 && waNum(v) !== waNum(o.phone(n) || "")) Promise.resolve().then(() => o.save(n, v)).then(ok => { tip.textContent = ok !== false ? "✓ Numara " + n + " için kaydedildi." : "Numara kaydedilemedi."; }, () => { tip.textContent = "Numara kaydedilemedi."; });
       };
       const r1 = mk("div", null, "hwrow"); r1.append(rb);
-      const r2 = mk("div", null, "hwrow"); r2.append(wa);
+      sms.onclick = wa.onclick; const r2 = mk("div", null, "hwrow"); r2.append(wa, sms);
       const mh = mk("div", null, "hwrow"); mh.style.cssText = "justify-content:space-between;flex-wrap:nowrap"; const mb = mk("b", "Mesaj"); mb.style.flex = "1 1 auto"; mh.append(mb);
       const lk = okuDugme(o.link, ta); if (lk) { lk.style.flex = "0 0 auto"; mh.append(lk); }
       body.append(mh, ta, mk("b", "Telefon numarası"), inp, r1);
