@@ -112,6 +112,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .tkp .db, .tkl .db { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
   .tkp .db button, .tkl .db button { flex:1 1 auto; min-height:44px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font-weight:800; padding:8px 10px; cursor:pointer; }
   .tkp .db button.ana, .tkl .db button.ana { background:var(--ust); color:var(--ustyazi); border-color:var(--ust); }
+  .tkok .birak { margin-top:14px; text-align:center; line-height:1.4; }
   .kucuk { display:block; margin:8px auto 0; background:none; border:0; color:var(--soft); text-decoration:underline; font-size:.85rem; padding:4px 0; cursor:pointer; }
   .tks { border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-bottom:8px; }
   .tks b { display:block; } .tks small { color:var(--soft); }
@@ -246,7 +247,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   var TK = (function () {
     if (!OKUYUCU) return null;
     var HZAD = ["İstiğfar ve Sureler", "Cevşen 1", "Cevşen 2", "E. Kudsiye 1", "E. Kudsiye 2", "D. Nur 1", "D. Nur 2", "Sekine", "M. Kur'an 1", "M. Kur'an 2", "Tahmidiye", "H. Hülasa 1", "H. Hülasa 2", "Son Dualar"];
-    var SAHIP_TEL = "";   /* “Devredin” mesajının gideceği numara (boşsa WhatsApp'ta kişi seçilir) */
+    var SAHIP_TEL = "905549268021";   /* “Hatmi bırakmak isterseniz…” mesajının gideceği WhatsApp numarası (Ubeyd Polat) */
     var tarih = function (d) { var x = new Date(d * 864e5); return ("0" + x.getUTCDate()).slice(-2) + "." + ("0" + (x.getUTCMonth() + 1)).slice(-2) + "." + x.getUTCFullYear(); };
     var AD0 = (q.get("ad") || "").slice(0, 60), NS = AD0.toLocaleLowerCase("tr").replace(/\s+/g, " ").trim() + "|";
     var tur = "", lk = "", hepsi = [], gunluk = false, dk;
@@ -305,13 +306,22 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       location.replace("?" + u.toString());
     }
     function isaretle(p, v) { if (v) V.m[NS + p.id] = BUGUN; else delete V.m[NS + p.id]; sakla(); }
+    /* Hatmi bırakma: WhatsApp'ta Ubeyd Polat'a isim, hatim ve yer bilgisiyle hazır mesaj açılır */
+    var HB = (q.get("hb") || "").slice(0, 80) || (tur === "k" ? "Kur'an Hatmi" : tur === "c" ? "Cevşen Hatmi" : "Üç Aylar Hatmi");
+    var yerMetni = function (p) {
+      if (tur === "k") return p.ad + " (" + donemMetni(p) + ")";
+      if (tur === "c") return p.ad + " (" + tarih(p.s) + ")";
+      var cs = []; String(q.get("p") || "").split(",").forEach(function (t) { var c = +t.split("_")[0]; if (c >= 1 && c <= 30 && cs.indexOf(c) < 0) cs.push(c); });
+      return cs.length ? cs.sort(function (a, b) { return a - b; }).map(function (c) { return c + "."; }).join(", ") + " cüzdeki yerlerim" : p.ad;
+    };
+    var BIRAK_YAZI = "Hatmi bırakmak isterseniz buradan iletişime geçebilirsiniz";
     function devret(p) {
-      var t = "Selamün aleyküm.\n" + (AD0 ? AD0 + ": " : "") + p.ad + " (" + donemMetni(p) + ") yerimi okuyamayacağım. Başkasına verebilir misiniz?";
+      var t = "Selamün aleyküm.\nHatmimi bırakmak istiyorum.\nİsim: " + (AD0 || "-") + "\nHatim: " + HB + "\nYerim: " + yerMetni(p);
       window.open("https://wa.me/" + SAHIP_TEL.replace(/\D/g, "") + "?text=" + encodeURIComponent(t), "_blank");
     }
     /* Okuma yerleri seçim sayfası (../oku/) her yerin yanında durumu gösterebilsin */
     function ozet() {
-      var u = new URLSearchParams(location.search); ["y", "geri", "kz", "s", "bas", "ad"].forEach(function (x) { u.delete(x); });
+      var u = new URLSearchParams(location.search); ["y", "geri", "kz", "s", "bas", "ad", "hb"].forEach(function (x) { u.delete(x); });
       var o = {}; try { o = JSON.parse(LS.get("ko_tk_ozet") || "{}") || {}; } catch (e) {}
       Object.keys(o).forEach(function (x) { if (!(o[x].g >= BUGUN - 30)) delete o[x]; });
       o[NS + u.toString()] = { g: BUGUN, n: kazalar().length, ok: isaretli(bu) ? 1 : 0 };
@@ -329,7 +339,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
           r.innerHTML = "<b>" + esc(p.ad) + "</b><small>" + esc(donemMetni(p)) + "</small>";
           var db = document.createElement("div"); db.className = "db";
           db.append(dg("Oku", "ana", function () { d.remove(); git(p.id); }), dg("Okumuştum ✓", "", function () { isaretle(p, 1); cizL(); yenile(); }));
-          if (tur === "k") db.append(dg("Devredin", "", function () { devret(p); }));
+          db.append(dg("Hatmi bırak", "", function () { devret(p); }));
           r.appendChild(db); k.appendChild(r);
         });
         if (L.length > 1) k.appendChild(dg("Hepsini okumuştum ✓", "d acik", function () { L.forEach(function (p) { isaretle(p, 1); }); cizL(); yenile(); }));
@@ -355,7 +365,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
           db.append(dg("Listeyi aç ▸", "ana", liste));
         }
         db.append(dg("Sonra", "", function () { V.s[NS + lk] = BUGUN; sakla(); yenile(); }));
-        if (L.length === 1 && tur === "k") { w.appendChild(db); w.appendChild(dg("Okuyamayacağım, başkasına verilsin", "kucuk", function () { devret(L[0]); })); return w; }
+        if (L.length === 1) { w.appendChild(db); w.appendChild(dg(BIRAK_YAZI, "kucuk", function () { devret(L[0]); })); return w; }
       } else if (isaretli(bu)) {
         w.className = "tkp sade"; w.innerHTML = "✓ " + (tur === "k" ? "Bu haftaki cüzünüz" : "Bugünkü yeriniz") + " okundu olarak işaretli. Allah kabul etsin.";
         if (bu.s === bu.e && tur === "k") w.innerHTML = "✓ Bugünkü cüzünüz okundu olarak işaretli. Allah kabul etsin.";
@@ -370,7 +380,6 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         var b = dg("✓ Okudum", "d okd", function () { isaretle(A, 1); yenile(); ipucu("Allah kabul etsin 🌹"); });
         w.appendChild(b);
         w.insertAdjacentHTML("beforeend", '<p class="tkn">' + (kazada ? esc(A.ad) + " · " + esc(donemMetni(A)) : "Okuyunca dokunun; " + (tur === "k" ? "cüzünüz" : "bugünkü yeriniz") + " okundu olarak işaretlenir.") + "</p>");
-        if (tur === "k" && !kazada) w.appendChild(dg("Bu cüzü okuyamayacaksanız: başkasına verilsin", "kucuk", function () { devret(A); }));
         try { var io = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { b.classList.add("vurgu"); io.disconnect(); } }, { threshold: 1 }); io.observe(b); } catch (e) {}
       } else {
         w.insertAdjacentHTML("beforeend", '<p class="tkt">✓ Okundu olarak işaretlendi. Allah kabul etsin.</p>');
@@ -379,6 +388,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         else if (L.length) w.appendChild(dg("İşaretlenmemiş " + L.length + " yeriniz var ›", "d acik", liste));
         w.appendChild(dg("Okumadım, işareti kaldır", "kucuk", function () { isaretle(A, 0); yenile(); }));
       }
+      /* Her yerin sonunda: hatmi bırakma isteği WhatsApp'tan */
+      var bk = dg("💬 " + BIRAK_YAZI, "kucuk birak", function () { devret(A); }); bk.setAttribute("aria-label", BIRAK_YAZI + " (WhatsApp açılır)");
+      w.appendChild(bk);
       return w;
     }
     function yenile() {
