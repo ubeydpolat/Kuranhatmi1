@@ -25,14 +25,14 @@
   }
   function themeSet(t) {
     if (t === "dark" || t === "light") { document.documentElement.setAttribute("data-theme", t); LS.set(THEME_KEY, t); }
-    else { document.documentElement.removeAttribute("data-theme"); LS.del(THEME_KEY); }
+    else { document.documentElement.setAttribute("data-theme", "light"); LS.del(THEME_KEY); }   /* varsayılan gündüz */
     try { document.dispatchEvent(new CustomEvent("hp-tema", { detail: themeNow() })); } catch (e) {}
   }
-  (function () { var t = LS.get(THEME_KEY); if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); })();
+  (function () { var t = LS.get(THEME_KEY); document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light"); })();
   window.addEventListener("storage", function (e) {
     if (e.key !== THEME_KEY) return;
     if (e.newValue === "dark" || e.newValue === "light") document.documentElement.setAttribute("data-theme", e.newValue);
-    else document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", "light");
     try { document.dispatchEvent(new CustomEvent("hp-tema", { detail: themeNow() })); } catch (x) {}
   });
   window.HPTema = { now: themeNow, set: themeSet, toggle: function () { themeSet(themeNow() === "dark" ? "light" : "dark"); } };
