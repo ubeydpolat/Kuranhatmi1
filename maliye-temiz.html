@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MALİYE</title>
-<meta name="claude:search" content="Altın, gümüş ve döviz birikimleri için parti bazlı eşik takip aracı. Kişi varlıklarını, referans ve güncel fiyatlarını, satış ve alım eşiklerini girer; sayfa fiyat belli oranda yükselince kısmen TL'ye çevirme, düşünce yeniden alma uyarısı verir ve yapılan işlemleri kaydeder; banka dekont PDF'leri yüklenince işlemler otomatik okunup kayda geçirilir; her varlık kartında elle ilave miktar girilir ve banka fiyat grafikleri görülür. Uyarılar başlığının yanındaki düğmeyle Claude’a soru sorulup cevap alınır. Üst satırda fiyatları tek tıkla güncelleyen simge düğmesi, gece/gündüz ve işlem geçmişi düğmeleriyle yan yana durur; son güncelleme tarihi başlığın altında yazar. Güncelleme adresi, e-posta bildirimi ve dosyadan yükleme Ayarlar altında toplanır. Beyaz zemin, koyu petrol yeşili vurgular, bülten havasında sade bir düzen.">
+<meta name="claude:search" content="Altın, gümüş ve döviz birikimleri için parti bazlı eşik takip aracı. Kişi varlıklarını, referans ve güncel fiyatlarını, satış ve alım eşiklerini girer; sayfa fiyat belli oranda yükselince kısmen TL'ye çevirme, düşünce yeniden alma uyarısı verir ve yapılan işlemleri kaydeder; banka dekont PDF'leri yüklenince işlemler otomatik okunup kayda geçirilir; her varlık kartında elle ilave miktar girilir ve banka fiyat grafikleri görülür. Uyarılar başlığının yanındaki düğmeyle Claude’a soru sorulup cevap alınır. Üst satırda fiyatları tek tıkla güncelleyen simge düğmesi, gece/gündüz ve işlem geçmişi düğmeleriyle yan yana durur; son güncelleme tarihi başlığın altında yazar. Kademeli alım bütçesi sabit bir havuzdan varlık ağırlıklarına göre ayrılır. Güncelleme adresi, e-posta bildirimi ve dosyadan yükleme Ayarlar altında toplanır. Beyaz zemin, koyu petrol yeşili vurgular, bülten havasında sade bir düzen.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -290,8 +290,8 @@ td small{font-weight:400}
 const TPL=document.documentElement.cloneNode(true);
 const $=id=>document.getElementById(id);
 let S=JSON.parse($('state').textContent);
-const mig=s=>{for(const a of s.varliklar){if(a.alis==null){a.alis=a.satis=a.fiyat||0}if(!a.partiler){a.partiler=a.miktar>0?[{t:'',q:a.miktar,m:a.ref||a.satis}]:[]}}for(const a of s.varliklar){if(a.zkHafta==null)a.zkHafta=/altın/i.test(a.ad)?4:0;if(a.zkOran==null)a.zkOran=25}s.varliklar=s.varliklar.filter(a=>!a.kaynak);return s};mig(S);
-let grR={},grAc=new Set(),acik=new Set(),undo=null,art=null,saveT=null,gFiltre='hepsi',gVarF='hepsi';
+const mig=s=>{for(const a of s.varliklar){if(a.alis==null){a.alis=a.satis=a.fiyat||0}if(!a.partiler){a.partiler=a.miktar>0?[{t:'',q:a.miktar,m:a.ref||a.satis}]:[]}}for(const a of s.varliklar){if(a.zkHafta==null)a.zkHafta=/altın/i.test(a.ad)?4:0;if(a.zkOran==null)a.zkOran=25}s.varliklar=s.varliklar.filter(a=>!a.kaynak);for(const a of s.varliklar)if(a.alAgirlik==null)a.alAgirlik=a.alTutar>0?+(a.alTutar/1000).toFixed(4):0;for(const g of s.gecmis||[])if(g.kz==null)g.kz=0;if(s.rev==null)s.rev=0;if(s.havuz===undefined)s.havuz=null;vidBagla(s);if(s.havuz&&!s.havuz.id){s.havuz.id='h'+s.havuz.t;for(const g of s.gecmis||[])if(g.tip==='al'&&g.kz>=s.havuz.t&&!g.hid)g.hid=s.havuz.id}return s};mig(S);
+let grR={},grAc=new Set(),acik=new Set(),undo=null,art=null,saveT=null,revKayit=null,gFiltre='hepsi',gVarF='hepsi',gMsj='',gBek=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('tr-TR',{maximumFractionDigits:d}):'–';
 const tl=n=>'₺'+fmt(n,0);
@@ -325,13 +325,13 @@ const kalan=a=>{const c=(a.maxPay??100)/100,g=metal(a);if(c>=1||!g)return Infini
 const deg=a=>best(a)>0?best(a):dB(a)<0?dB(a):0;
 const kadSat=a=>a.sonTip==='sat'&&a.ref>0?a.ref*(1+(a.satKademe??8)/100):0;
 const alThr=a=>a.sonTip==='al'?(a.alKademe??a.alEsik):a.alEsik;
-const sonSat=a=>{let r=null;for(const g of S.gecmis)if(g.ad===a.ad&&g.tip==='sat'){const k=tms(g.t);if(k&&(!r||k>=r.k))r={g,k}}return r};
+const sonSat=a=>{let r=null;for(const g of S.gecmis)if(gEs(g,a)&&g.tip==='sat'){const k=tms(g.t);if(k&&(!r||k>=r.k))r={g,k}}return r};
 const zkU=a=>{const H=a.zkHafta??0,R=a.zkOran??25;if(!(H>0)||!(a.satis>0))return null;
  const s=sonSat(a);if(!s||a.zkKapat===s.k)return null;
- const hf=(Date.now()-s.k)/6048e5,done=S.gecmis.filter(g=>g.ad===a.ad&&g.tip==='al'&&g.zk&&tms(g.t)>=s.k).length;
+ const hf=(Date.now()-s.k)/6048e5,done=S.gecmis.filter(g=>gEs(g,a)&&g.tip==='al'&&g.zk&&tms(g.t)>=s.k).length;
  if(hf<H*(done+1))return null;
  if(done>=2)return S.nakit>0?{a,tip:'zk',karar:true,hf,k:s.k}:null;
- const kal=kalan(a);if(kal<=1)return null;
+ const kal=lim(a).L;if(kal<=1)return null;
  const t=Math.min((s.g.tutar||0)*R/100,S.nakit,kal);if(!(t>0))return null;
  return{a,tip:'zk',karar:false,hf,k:s.k,asama:done+1,tutar:t,q:t/a.satis}};
 const GORAD={yuk:['Yükseliş','var(--gain)'],dus:['Düşüş','var(--loss)'],yat:['Yatay','var(--mut)']};
@@ -352,7 +352,7 @@ const GRN=[['s','Bugün',864e5],['g','1 Hafta',6048e5],['h','1 Ay',2592e6],['y',
 const tms=t=>{const m=String(t).match(/(\d{2})\.(\d{2})\.(\d{4})\s*(\d{2}):(\d{2})/);return m?new Date(+m[3],m[2]-1,+m[1],+m[4],+m[5]).getTime():0};
 const dstr=t=>new Date(t).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const ortSatir=a=>{const now=Date.now(),P=[];
- for(const g of S.gecmis)if(g.ad===a.ad&&g.fiyat>0&&g.tip==='al')P.push([tms(g.t),g.fiyat]);
+ for(const g of S.gecmis)if(gEs(g,a)&&g.fiyat>0&&g.tip==='al')P.push([tms(g.t),g.fiyat]);
  const h=a.hist||[],son=h.length?h[h.length-1].t:0;
  for(const q of h)if(q.t!==son&&q.s>0)P.push([q.t,q.s]);
  return `<span class="ort num"><span class="ok">Kur · Alış <b>${fmt(a.satis)} ₺</b> · Satış <b>${fmt(a.alis)} ₺</b></span><span class="og">${[['G',1],['H',7],['A',30],['Y',365]].map(([k,n])=>{const L=P.filter(x=>x[0]>=now-n*864e5&&x[0]<=now);if(!L.length||!(a.satis>0))return `<span style="color:var(--mut)">${k} –</span>`;const d=(a.satis/(L.reduce((t,x)=>t+x[1],0)/L.length)-1)*100;return `<span class="${d>=0?'pos':'neg'}">${k} ${d>=0?'▲':'▼'}${fmt(Math.abs(d),1)}%</span>`}).join('')}</span></span>`};
@@ -375,7 +375,7 @@ function graf(a){
  if(c>0){const yc=y(c);if(mainL.length>1){shade=`<defs><clipPath id="${id}u"><rect x="${X0}" y="${Y0}" width="${X1-X0}" height="${Math.max(0,yc-Y0).toFixed(1)}"/></clipPath><clipPath id="${id}d"><rect x="${X0}" y="${yc.toFixed(1)}" width="${X1-X0}" height="${Math.max(0,Y1-yc).toFixed(1)}"/></clipPath></defs><polygon points="${pts(mainL)} ${x(mainL[mainL.length-1][0]).toFixed(1)},${yc.toFixed(1)} ${x(mainL[0][0]).toFixed(1)},${yc.toFixed(1)}" clip-path="url(#${id}u)" style="fill:var(--gain)" fill-opacity=".16"/><polygon points="${pts(mainL)} ${x(mainL[mainL.length-1][0]).toFixed(1)},${yc.toFixed(1)} ${x(mainL[0][0]).toFixed(1)},${yc.toFixed(1)}" clip-path="url(#${id}d)" style="fill:var(--loss)" fill-opacity=".14"/>`}
   cost=`<line x1="${X0}" y1="${yc.toFixed(1)}" x2="${X1}" y2="${yc.toFixed(1)}" stroke-width="1.5" stroke-dasharray="6 4" style="stroke:var(--mut)"/><text x="${X0+3}" y="${(yc<Y0+14?yc+12:yc-4).toFixed(1)}" font-size="11" style="fill:var(--mut)">Ort. maliyet ${fmt(c,dec)} ₺</text>`}
  const band=SA.length>1&&SB.length>1&&!ext?`<polygon points="${pts(SA)} ${pts([...SB].reverse())}" style="fill:var(--mut)" fill-opacity=".2"/>`:'';
- const TR=S.gecmis.filter(g=>g.ad===a.ad&&g.fiyat>0&&g.tip!=='duz').map(g=>[tms(g.t),g.fiyat,g.tip==='al']).filter(p=>p[0]>=t0&&p[0]<=tt);
+ const TR=S.gecmis.filter(g=>gEs(g,a)&&g.fiyat>0&&g.tip!=='duz').map(g=>[tms(g.t),g.fiyat,g.tip==='al']).filter(p=>p[0]>=t0&&p[0]<=tt);
  const mk2=TR.map(p=>`<circle cx="${x(p[0]).toFixed(1)}" cy="${y(p[1]).toFixed(1)}" r="4.5" fill="${p[2]?'#f2a600':'#ec4647'}" style="stroke:var(--bg)" stroke-width="2"/>`).join('');
  const T=[...new Set(all.map(p=>p[0]))].sort((u,v)=>u-v),mA=new Map(SA),mB=new Map(SB);
  const D=T.map(t=>[+x(t).toFixed(1),mA.has(t)?+y(mA.get(t)).toFixed(1):null,mB.has(t)?+y(mB.get(t)).toFixed(1):null,t,mA.has(t)?mA.get(t):null,mB.has(t)?mB.get(t):null]);
@@ -406,21 +406,21 @@ const gkVar=()=>S.varliklar.filter(a=>!elde(a)&&a.alis>0&&a.satis>0);
 function gkHesap(a){
  const A=gkVar();if(!A.includes(a))return null;
  const now=Date.now(),F=[4,7,10,14].map(x=>x/7),W=[20,25,25,20],b7=a.alEsik>0?a.alEsik:7;
- const info=x=>{const H=(x.hist||[]).filter(q=>q.s>0&&q.t>=now-30*864e5);let peak=x.satis,tp=now;for(const q of H)if(q.s>=peak){peak=q.s;tp=q.t}if(!H.length&&x.ref>0)peak=Math.max(peak,x.ref);const al=S.gecmis.filter(g=>g.ad===x.ad&&g.tip==='al'&&tms(g.t)>=tp);return{peak,H,n:al.length,spent:al.reduce((q,g)=>q+(g.tutar||0),0)}};
- const I=info(a),pool=Math.max(0,S.nakit)+A.reduce((q,x)=>q+info(x).spent,0),w=x=>x.alTutar>0?x.alTutar:1,share=w(a)/A.reduce((q,x)=>q+w(x),0),base=pool*share,sp=mk(a);
- const rows=F.map((f,i)=>{const d=Math.round(b7*f*2)/2,trig=I.peak*(1-d/100),reached=a.satis<=trig,amount=base*W[i]/100;return{i:i+1,d,trig,amount,reached,done:i<I.n,ok:d>=sp*3,q:amount/(reached?a.satis:trig)}});
- return{a,peak:I.peak,span:I.H.length?now-I.H[0].t:0,sp,rows,rez:base*.1,share};
+ const info=x=>{const H=(x.hist||[]).filter(q=>q.s>0&&q.t>=now-30*864e5);let peak=x.satis,tp=now;for(const q of H)if(q.s>=peak){peak=q.s;tp=q.t}if(!H.length&&x.ref>0)peak=Math.max(peak,x.ref);const al=S.gecmis.filter(g=>gEs(g,x)&&g.tip==='al'&&tms(g.t)>=Math.floor(tp/6e4)*6e4);return{peak,H,n:al.length,spent:al.reduce((q,g)=>q+(g.tutar||0),0)}};
+ const I=info(a),h=hv(),base=h.ust[a.id]||0,share=h.H>0?base/h.H:0,sp=mk(a);
+ const rows=F.map((f,i)=>{const d=Math.round(b7*f*2)/2,trig=I.peak*(1-d/100),reached=a.satis<=trig,amount=base*W[i]/90;return{i:i+1,d,trig,amount,reached,done:i<I.n,ok:d>=sp*3,q:amount/(reached?a.satis:trig)}});
+ return{a,peak:I.peak,span:I.H.length?now-I.H[0].t:0,sp,rows,rez:h.R,share};
 }
 const gkU=a=>{if(!(S.nakit>0))return null;const G=gkHesap(a);if(!G)return null;
  const r=G.rows.find(x=>!x.done&&x.reached&&x.ok);if(!r)return null;
- const kal=kalan(a);if(kal<=1)return null;
+ const kal=lim(a).L;if(kal<=1)return null;
  const t=Math.min(r.amount,S.nakit,kal);if(!(t>0))return null;
  return{a,tip:'gk',row:r,peak:G.peak,tutar:t,q:t/a.satis}};
 function gsHtml(){
  const L=gkVar().map(gkHesap).filter(Boolean);if(!L.length)return '';
  const st=r=>r.done?'Alındı':r.reached?(r.ok?'Al':'Makas bekle'):'Bekleniyor',hz=L.filter(G=>G.rows.some(r=>!r.done&&r.reached&&r.ok)).length;
- const sec=G=>{const nx=G.rows.find(x=>!x.done),b=esc(G.a.birim);return `<p style="margin:14px 0 6px;font-weight:600">${esc(G.a.ad)} <span class="vs" style="font-weight:400">· ${nx?`sıradaki: −%${fmt(nx.d,1)}, ${fmt(nx.trig)} ₺`:'tüm kademeler kullanıldı'}</span></p><div class="scroll"><table class="lt"><thead><tr><th>Kademe</th><th>Tetik</th><th>Ayrılan nakit</th><th>~Miktar</th><th>Durum</th></tr></thead><tbody>${G.rows.map(r=>`<tr><td>${r.i} · −%${fmt(r.d,1)}</td><td class="num">${fmt(r.trig)} ₺</td><td class="num">${tl(r.amount)}</td><td class="num">${fmt(r.q,3)} ${b}</td><td${r.reached&&!r.done&&r.ok?' style="font-weight:700"':''}>${st(r)}</td></tr>`).join('')}<tr><td colspan="2">Rezerv (%10)</td><td class="num">${tl(G.rez)}</td><td>—</td><td>Korunur</td></tr></tbody></table></div><p class="vs">Tepe (30 gün, alış fiyatı): ${fmt(G.peak)} ₺${G.span<5*864e5?' (geçmiş kısa, kayıt biriktikçe doğrulaşır)':''}. Şu an ${fmt(G.a.satis)} ₺, makas %${fmt(G.sp,1)}. Nakit payı %${fmt(G.share*100,0)}.</p>`};
- return `<details class="gsd"><summary>Kademeli alım stratejisi <span class="vs" style="font-weight:400">· ${hz?`${hz} varlıkta kademe geldi`:'şu an kademe yok'}</span></summary>${L.map(sec).join('')}<p class="vs" style="margin-top:12px">Her şey otomatik hesaplanır. Kademe düşüşleri varlığın kendi alım eşiğine (Ayarlar'daki “Alım: son işlemden % düşüş”) göre ölçeklenir. Nakit, varlıkların alım tutarlarıyla orantılı paylaştırılır. Kademenin düşüşü makasın en az 3 katı olmalı. Kademe gelince Uyarılar'da çıkar, “Aldım, kaydet” ile işlenir.</p></details>`;
+ const sec=G=>{const nx=G.rows.find(x=>!x.done),b=esc(G.a.birim);return `<p style="margin:14px 0 6px;font-weight:600">${esc(G.a.ad)} <span class="vs" style="font-weight:400">· ${nx?`sıradaki: −%${fmt(nx.d,1)}, ${fmt(nx.trig)} ₺`:'tüm kademeler kullanıldı'}</span></p><div class="scroll"><table class="lt"><thead><tr><th>Kademe</th><th>Tetik</th><th>Ayrılan nakit</th><th>~Miktar</th><th>Durum</th></tr></thead><tbody>${G.rows.map(r=>`<tr><td>${r.i} · −%${fmt(r.d,1)}</td><td class="num">${fmt(r.trig)} ₺</td><td class="num">${tl(r.amount)}</td><td class="num">${fmt(r.q,3)} ${b}</td><td${r.reached&&!r.done&&r.ok?' style="font-weight:700"':''}>${st(r)}</td></tr>`).join('')}<tr><td colspan="2">Ortak rezerv (%10)</td><td class="num">${tl(G.rez)}</td><td>—</td><td>Korunur</td></tr></tbody></table></div><p class="vs">Tepe (30 gün, alış fiyatı): ${fmt(G.peak)} ₺${G.span<5*864e5?' (geçmiş kısa, kayıt biriktikçe doğrulaşır)':''}. Şu an ${fmt(G.a.satis)} ₺, makas %${fmt(G.sp,1)}. Nakit payı %${fmt(G.share*100,0)}.</p>`};
+ return `<details class="gsd"><summary>Kademeli alım stratejisi <span class="vs" style="font-weight:400">· ${hz?`${hz} varlıkta kademe geldi`:'şu an kademe yok'}</span></summary>${hvOzet()}${L.map(sec).join('')}<p class="vs" style="margin-top:12px">Her şey otomatik hesaplanır. Kademe düşüşleri varlığın kendi alım eşiğine (Ayarlar'daki “Alım: son işlemden % düşüş”) göre ölçeklenir. Üst sınırlar sabit havuzdan alım ağırlıklarıyla paylaştırılır, havuz kapanana kadar değişmez; kullanılmayan pay başka varlığa aktarılmaz. Kademenin düşüşü makasın en az 3 katı olmalı. Kademe gelince Uyarılar'da çıkar, “Aldım, kaydet” ile işlenir.</p></details>`;
 }
 function today(){const d=new Date(),p=n=>String(n).padStart(2,'0');return p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())}
 
@@ -430,7 +430,7 @@ function uyarilar(){
   const n0=out.length,P=plan(a),b=dB(a),g=best(a);
   if(P.q>0){out.push({a,tip:'sat',d:g,P})}
   else if(plan(a,true).q>0&&!(a.ref>0&&b<=-alThr(a))){out.push({a,tip:'kad',g,hedef:kadSat(a)})}
-  else if(a.ref>0&&b<=-alThr(a)){const k=kalan(a);if(k<=1){out.push({a,tip:'sinir',d:b})}else{const t=Math.min(a.alTutar*(a.gorus==='dus'?0.5:1),S.nakit,k);out.push({a,tip:'al',d:b,q:t>0?t/a.satis:0,tutar:t,kisit:k<Math.min(a.alTutar,S.nakit)})}}
+  else if(a.ref>0&&b<=-alThr(a)){const k=lim(a).L;if(k<=1){out.push({a,tip:'sinir',d:b})}else{const t=Math.min(a.alTutar*(a.gorus==='dus'?0.5:1),S.nakit,k);out.push({a,tip:'al',d:b,q:t>0?t/a.satis:0,tutar:t,kisit:k<Math.min(a.alTutar,S.nakit)})}}
   else if((g!==0&&g>=a.satEsik-5)||(a.ref>0&&b<0&&b<=-alThr(a)+5))out.push({a,tip:'yak',g,b});
   const z=zkU(a);if(z&&!out.slice(n0).some(x=>x.tip==='sat'||x.tip==='al'||x.tip==='sinir'))out.splice(n0,0,z);
   const gu=gkU(a);if(gu&&!out.slice(n0).some(x=>x.tip==='sat'||x.tip==='al'||x.tip==='sinir'||x.tip==='zk'))out.splice(n0,0,gu);
@@ -438,10 +438,11 @@ function uyarilar(){
  return out.map(u=>{if(u.tip==='zk'&&!u.karar)return mkGenis(u.a)?{a:u.a,tip:'hs',o:u,n:'mk'}:u;if(u.tip!=='sat'&&u.tip!=='al')return u;const n=bekleNeden(u.a,u);return n?{a:u.a,tip:'hs',o:u,n}:u});
 }
 
-function rzHesap(){const RZ=new Map();{const P={};for(const g of S.gecmis.slice().sort((x,y)=>tKey(x.t).localeCompare(tKey(y.t)))){const o=P[g.ad]||(P[g.ad]={q:0,c:0});if(g.tip==='al'){o.q+=g.q;o.c+=g.tutar}else if(g.tip==='duz'){if(o.q>0){const x=Math.min(g.q,o.q);o.c-=o.c/o.q*x;o.q-=x}}else if(o.q>0){const av=o.c/o.q,x=Math.min(g.q,o.q);RZ.set(g,{v:g.tutar-av*g.q,p:(g.tutar/(av*g.q)-1)*100,av});o.c-=av*x;o.q-=x}}}return RZ}
+function rzHesap(){const RZ=new Map();{const P={};for(const g of S.gecmis.slice().sort((x,y)=>tKey(x.t).localeCompare(tKey(y.t)))){const so=g.vid?null:gSahip(g),kk=g.vid?g.vid:gBel(g)?null:so?so.id:'n:'+g.ad;if(kk==null)continue;const o=P[kk]||(P[kk]={q:0,c:0});if(g.tip==='al'){o.q+=g.q;o.c+=g.tutar}else if(g.tip==='duz'){if(o.q>0){const x=Math.min(g.q,o.q);o.c-=o.c/o.q*x;o.q-=x}}else if(o.q>0){const av=o.c/o.q,x=Math.min(g.q,o.q);RZ.set(g,{v:g.tutar-av*g.q,p:(g.tutar/(av*g.q)-1)*100,av});o.c-=av*x;o.q-=x}}}return RZ}
 function render(){
  fSync();
  const U=uyarilar(),act=U.filter(u=>u.tip==='sat'||u.tip==='al');
+ {let B=$('limBnr');if(!B){B=document.createElement('p');B.id='limBnr';B.className='vs';B.style.cssText='color:var(--loss);font-weight:600;margin:6px 0';const sec=$('uyarilar');sec.insertBefore(B,sec.children[1]||null)}const m=S.limUyari||[];B.hidden=!m.length;B.textContent=m.length?'Limit uyarısı: '+m.join(' · '):''}
  const val=S.varliklar.reduce((s,a)=>s+mik(a)*a.alis,0),cost=S.varliklar.reduce((s,a)=>s+mal(a),0);
  const val2=S.varliklar.reduce((s,a)=>s+mik(a)*a.satis,0),kzf=(v,c)=>esc((v-c>=0?'+':'−')+tl(Math.abs(v-c)))+(c>0?' <small>'+esc((v>=c?'+':'')+fmt((v/c-1)*100,1)+'%')+'</small>':'');
  $('kT1').textContent=tl(val+S.nakit);$('kT2').textContent=tl(cost+S.nakit);$('kT3').textContent=tl(val2+S.nakit);
@@ -470,11 +471,11 @@ function render(){
  {const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),url=ios?'https://apps.apple.com/tr/app/id840914223':'https://play.google.com/store/apps/details?id=com.kuveytturk.mobil';document.querySelectorAll('#alList .a').forEach(c=>{const r=c.querySelector('.r');(r||c).insertAdjacentHTML('beforeend',`<a class="kvb" href="${url}" target="_blank" rel="noopener" aria-label="Kuveyt Türk uygulaması"><img src="data:image/jpeg;base64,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" alt="" width="44" height="44" style="display:block;border-radius:50%"></a>`)})}
 
  $('nakit').value=fmt(S.nakit);
- const F=[['satis','Alış (₺)'],['alis','Satış (₺)'],['ref','Son işlem fiyatı (alım eşiği buna göre)'],['birim','Birim'],['satEsik','Satış: partinin % kârı'],['satOran','Bir seferde en fazla satılacak %'],['alEsik','Alım: son işlemden % düşüş'],['alTutar','Alım tutarı (TL)'],['maxPay','Metaller içinde en fazla pay %']];
+ const F=[['satis','Alış (₺)'],['alis','Satış (₺)'],['ref','Son işlem fiyatı (alım eşiği buna göre)'],['birim','Birim'],['satEsik','Satış: partinin % kârı'],['satOran','Bir seferde en fazla satılacak %'],['alEsik','Alım: son işlemden % düşüş'],['alTutar','Alım tutarı (TL)'],['alAgirlik','Alım ağırlığı (havuz payı)'],['maxPay','Metaller içinde en fazla pay %']];
  $('vList').innerHTML=S.varliklar.map(a=>{
   const d=deg(a),lo=-a.alEsik*1.5,hi=a.satEsik*1.5,pos=x=>Math.max(0,Math.min(100,(x-lo)/(hi-lo)*100));
   const b0=a=>esc(a.birim),L=lots(a),M=mik(a),o=ort(a),kz=M*a.alis-mal(a),kar=L.filter(p=>a.alis>=p.m*(1+a.satEsik/100)).length,[dc,dt]=durum(a,U);
-  const AY=[['ad','Kart adı'],['satEsik','Satış: partinin % kârı'],['satOran','Bir seferde en fazla satılacak %'],['alEsik','Alım: son işlemden % düşüş'],['satKademe','Sonraki satış: son satıştan % artış'],['alKademe','Sonraki alım: son alıştan % düşüş'],['alTutar','Alım tutarı (TL)'],['maxPay','Metaller içinde en fazla pay %'],['zkHafta','Zaman kademesi: satıştan kaç hafta sonra (0 = kapalı)'],['zkOran','Zaman kademesi: her adımda satış tutarının %'],['ref','Son işlem fiyatı (₺)'],['birim','Birim']];
+  const AY=[['ad','Kart adı'],['satEsik','Satış: partinin % kârı'],['satOran','Bir seferde en fazla satılacak %'],['alEsik','Alım: son işlemden % düşüş'],['satKademe','Sonraki satış: son satıştan % artış'],['alKademe','Sonraki alım: son alıştan % düşüş'],['alTutar','Alım tutarı (TL)'],['alAgirlik','Alım ağırlığı (havuz payı)'],['maxPay','Metaller içinde en fazla pay %'],['zkHafta','Zaman kademesi: satıştan kaç hafta sonra (0 = kapalı)'],['zkOran','Zaman kademesi: her adımda satış tutarının %'],['ref','Son işlem fiyatı (₺)'],['birim','Birim']];
   return `<details class="v${elde(a)?' elde':''}" data-id="${esc(a.id)}" style="border-color:${renk(a)}" ${acik.has(a.id)?'open':''}>
 <summary class="vsum" style="--vb:${renk(a)};--vt:${renkT(a)}"><span class="vs1"><b class="vad">${esc(a.ad)} · <span class="num">${fmt(M)} ${esc(a.birim)}</span></b><span class="dot ${dc}">${dt}</span></span><span class="vs2 num">${tl(mal(a))} → <b>${tl(M*a.alis)}</b> · <b class="${kz>=0?'pos':'neg'}">${kz>=0?'+':'−'}${tl(Math.abs(kz))}${mal(a)>0?` (${kz>=0?'+':''}${fmt(kz/mal(a)*100,1)}%)`:''}</b></span>${ortSatir(a)}</summary>
 <div class="vic">
@@ -497,29 +498,72 @@ ${partiGraf(a,L)}
 </div>
 </details>`}).join('')+`<button id="ekle" class="vekle"><span>+</span>Yeni varlık ekle</button>`;
 
- const kzG=g=>{if(g.tip==='duz')return null;const a=S.varliklar.find(x=>x.ad===g.ad);if(!a||!(a.alis>0))return null;const now=g.q*a.alis;const v=g.tip==='al'?now-g.tutar:g.tutar-now;return{v,p:v/(g.tip==='al'?g.tutar:now)*100}};
- const VAR=[...new Set(['Gümüş','Gram altın','Euro','Dolar',...S.varliklar.map(a=>a.ad),...S.gecmis.map(g=>g.ad)])];
+ const VAR=S.varliklar.map(a=>({k:a.id,l:a.ad+(adSay(a.ad)>1?' #'+(S.varliklar.filter(x=>x.ad===a.ad).indexOf(a)+1):'')}));
+ for(const g of S.gecmis){const k=gKey(g);if(!VAR.some(v=>v.k===k))VAR.push({k,l:g.ad+(g.vid?' (silinmiş)':gBel(g)?' (belirsiz)':' (bağlantısız)')})}
+ if(gVarF!=='hepsi'&&!VAR.some(v=>v.k===gVarF))gVarF='hepsi';
  const KIS={'hepsi':'Tümü','Gram altın':'Altın'};
- $('gVar').innerHTML=[['hepsi'],...VAR.map(v=>[v])].map(([k])=>{const n=k==='hepsi'?S.gecmis.length:S.gecmis.filter(g=>g.ad===k).length;return `<button data-gv="${esc(k)}" class="${gVarF===k?'on':''}" ${n?'':'disabled'} style="--c:${k==='hepsi'?'var(--teal)':renk({ad:k})}"><span class="ad">${esc(KIS[k]||k)}</span><span class="num n">${n} işlem</span></button>`}).join('');
+ $('gVar').innerHTML=[{k:'hepsi',l:'hepsi'},...VAR].map(({k,l})=>{const n=k==='hepsi'?S.gecmis.length:S.gecmis.filter(g=>gKey(g)===k).length;return `<button data-gv="${esc(k)}" class="${gVarF===k?'on':''}" ${n?'':'disabled'} style="--c:${k==='hepsi'?'var(--teal)':renk({ad:l})}"><span class="ad">${esc(KIS[l]||l)}</span><span class="num n">${n} işlem</span></button>`}).join('');
  const RZ=rzHesap();
- const GR=S.gecmis.filter(g=>gVarF==='hepsi'||g.ad===gVarF).map(g=>({g,k:kzG(g)}));
+ const GR=S.gecmis.filter(g=>gVarF==='hepsi'||gKey(g)===gVarF).map(g=>({g,k:kzG(g)}));
  const AL=GR.filter(r=>r.g.tip==='al'),okR=AL.filter(r=>r.k),gz=okR.filter(r=>r.k.v>=0),gl=okR.filter(r=>r.k.v<0),SA=GR.filter(r=>r.g.tip==='sat');
- const top=L=>{let mal=0,deg=0;for(const r of L){const a=S.varliklar.find(x=>x.ad===r.g.ad),now=r.g.q*a.alis;if(r.g.tip==='al'){mal+=r.g.tutar;deg+=now}else{mal+=now;deg+=r.g.tutar}}return{mal,deg,net:deg-mal}};
+ const top=gTop;
  const box=(key,l,n,lines,net,alt)=>`<button data-gf="${key}" class="${gFiltre===key?'on':''} ${key}"><span class="ad">${l} <span class="num">(${n})</span></span>${lines.map(([a,b])=>`<span class="num s">${a}: ${tl(b)}</span>`).join('')}<span class="num net ${net>=0?'pos':'neg'}">${net>=0?'+':'−'}${tl(Math.abs(net))}</span>${alt?`<span class="s2">${alt}</span>`:''}</button>`;
  const tA=top(okR),tK=top(gz),tZ=top(gl),sAl=SA.filter(r=>RZ.has(r.g)).reduce((s,r)=>s+r.g.tutar,0),sGer=SA.reduce((s,r)=>s+(RZ.get(r.g)?.v||0),0),sMal=SA.reduce((s,r)=>s+(RZ.get(r.g)?r.g.q*RZ.get(r.g).av:0),0),sZam=SA.filter(r=>r.k).reduce((s,r)=>s+r.k.v,0),sZn=SA.filter(r=>r.k).length;
  $('gFil').innerHTML=box('hepsi','Tümü',GR.length,[['Alım maliyeti',tA.mal],['Bugünkü değer',tA.deg]],tA.net,'alımların durumu')+box('kar','Kârdaki alımlar',gz.length,[['Maliyet',tK.mal],['Değer',tK.deg]],tK.net,gz.length?'':'henüz yok')+box('zarar','Zarardaki alımlar',gl.length,[['Maliyet',tZ.mal],['Değer',tZ.deg]],tZ.net)+box('satis','Satışlar',SA.length,[['Maliyet',sMal],['Satış',sAl]],sGer,(sMal>0?`gerçek sonuç (${sGer>=0?'+':''}${fmt(sGer/sMal*100,1)}%)`:'gerçek sonuç')+(sZn?`<br><b class="${sZam>=0?'pos':'neg'}">Zamanlama: ${sZam>=0?'+':'−'}${tl(Math.abs(sZam))}</b>`:''));
  const GL=GR.filter(r=>gFiltre==='kar'?r.g.tip==='al'&&r.k&&r.k.v>=0:gFiltre==='zarar'?r.g.tip==='al'&&r.k&&r.k.v<0:gFiltre==='satis'?r.g.tip==='sat':true);
- $('gList').innerHTML=GL.length?GL.slice().sort((x,y)=>tKey(y.g.t).localeCompare(tKey(x.g.t))).map(({g,k})=>{const a=S.varliklar.find(x=>x.ad===g.ad),cur=a&&a.alis>0?a.alis:null;return `<tr>
+ const bekHtml=(()=>{if(!gBek)return'';const g=gBek.g,x=S.varliklar.find(q=>q.id===gBek.id);if(!S.gecmis.includes(g)||!x||!gBel(g)||!gAtaAdaylar(g).includes(x)){gBek=null;return''}const G=gGrup(g),f=gAtaFark(x),yn=yenidenKur(x,G),yq=yn.reduce((q,p)=>q+p.q,0),yc=yn.reduce((q,p)=>q+p.q*p.m,0);return `<tr><td colspan="5" style="color:var(--mut)"><b>Atama onayı:</b> ${G.length} kayıt (${esc(g.ad)}, ${gOrf(g)?'silinmiş varlık':'belirsiz'}) → <b>${esc(x.ad)}</b> (${esc(x.birim)}). Parti listesi yeniden kurulacak: şimdi ${fmt(f.mevcut.q)} ${esc(x.birim)} · ${tl(f.mevcut.c)} → sonra ${fmt(yq)} ${esc(x.birim)} · ${tl(yc)}.${f.var?` <b>Uyarı:</b> mevcut parti listesi geçmişle uyuşmuyor (${esc(f.nedenler.join(', '))}); geçmişte karşılığı olmayan partiler silinir.`:''} <button data-ataok="1">Onayla ve ata</button> <button data-atairp="1">Vazgeç</button></td></tr>`})();
+ $('gList').innerHTML=bekHtml+(gMsj?`<tr><td colspan="5" style="color:var(--mut)">${esc(gMsj)}</td></tr>`:'')+(GL.length?GL.slice().sort((x,y)=>tKey(y.g.t).localeCompare(tKey(x.g.t))).map(({g,k})=>{const a=gSahip(g),cur=a&&a.alis>0?a.alis:null,bl=gBel(g)?`<br><small>${gOrf(g)?'Silinmiş varlığa ait kayıt: güncel değer hesabına katılmıyor.':'Belirsiz kayıt: hesaba katılmıyor.'} <select data-ata="${S.gecmis.indexOf(g)}" style="font-size:11px"><option value="">Varlığa ata…</option>${gAtaAdaylar(g).map(x=>`<option value="${esc(x.id)}">${esc(x.ad)}${adSay(x.ad)>1?' #'+(S.varliklar.filter(q=>q.ad===x.ad).indexOf(x)+1):''} (${fmt(mik(x))} ${esc(x.birim)})</option>`).join('')}</select></small>`:'';return `<tr>
 <td><b>${esc(g.t.slice(0,10))}</b><small>${esc(g.t.slice(11))}</small></td>
-<td class="num"><b>${fmt(g.q)} ${esc(g.birim)}</b><small>${esc(g.ad)} · <span style="color:${g.tip==='sat'?'var(--gain)':g.tip==='duz'?'var(--up)':'var(--buy)'};font-weight:600">${g.tip==='sat'?'Satış':g.tip==='duz'?'Düzeltme':'Alış'}</span></small></td>
+<td class="num"><b>${fmt(g.q)} ${esc(g.birim)}</b><small>${esc(g.ad)}${bl} · <span style="color:${g.tip==='sat'?'var(--gain)':g.tip==='duz'?'var(--up)':'var(--buy)'};font-weight:600">${g.tip==='sat'?'Satış':g.tip==='duz'?'Düzeltme':'Alış'}</span></small></td>
 <td class="num"><b>${g.tip==='duz'?'–':fmt(g.fiyat)+' ₺'}</b><small>${cur!=null?fmt(cur)+' ₺':'–'}</small></td>
 <td class="num"><b>${g.tip==='duz'?'–':tl(g.tutar)}</b><small>${cur!=null?tl(g.q*cur):'–'}</small></td>
-<td class="num r ${k?(k.v>=0?'pos':'neg'):''}"><b>${k?`${k.v>=0?'+':'−'}${tl(Math.abs(k.v))}`:'–'}</b><small>${k?`${k.v>=0?'+':''}${fmt(k.p,1)}%`:g.tip==='duz'?(g.not?esc(g.not):'kayıt dışı'):'fiyat yok'}</small>${RZ.has(g)?(()=>{const z=RZ.get(g);return `<small class="rz ${z.v>=0?'p':'n'}" title="Satış anındaki ortalama maliyet ${fmt(z.av)} ₺">Gerçek: ${z.v>=0?'+':'−'}${tl(Math.abs(z.v))}<br>(${z.v>=0?'+':''}${fmt(z.p,1)}%, ort. ${fmt(z.av)} ₺)</small>`})():''}</td></tr>`}).join(''):'<tr><td colspan="5" style="color:var(--mut)">Bu filtrede işlem yok.</td></tr>';
+<td class="num r ${k?(k.v>=0?'pos':'neg'):''}"><b>${k?`${k.v>=0?'+':'−'}${tl(Math.abs(k.v))}`:'–'}</b><small>${k?`${k.v>=0?'+':''}${fmt(k.p,1)}%`:g.tip==='duz'?(g.not?esc(g.not):'kayıt dışı'):'fiyat yok'}</small>${RZ.has(g)?(()=>{const z=RZ.get(g);return `<small class="rz ${z.v>=0?'p':'n'}" title="Satış anındaki ortalama maliyet ${fmt(z.av)} ₺">Gerçek: ${z.v>=0?'+':'−'}${tl(Math.abs(z.v))}<br>(${z.v>=0?'+':''}${fmt(z.p,1)}%, ort. ${fmt(z.av)} ₺)</small>`})():''}</td></tr>`}).join(''):'<tr><td colspan="5" style="color:var(--mut)">Bu filtrede işlem yok.</td></tr>');
  $('gSay').textContent=S.gecmis.length;
  $('geri').disabled=!undo;
 }
 
-function change(fn){undo=JSON.stringify(S);fn();render();save()}
+const dn=a=>{const now=Date.now(),H=(a.hist||[]).filter(q=>q.s>0&&q.t>=now-30*864e5);let pk=a.satis,tp=now;for(const q of H)if(q.s>=pk){pk=q.s;tp=q.t}const t0=Math.floor(tp/6e4)*6e4,n=S.gecmis.filter(g=>gEs(g,a)&&g.tip==='al'&&tms(g.t)>=t0).length;return n<1?'YOK':n<4?'ACIK':'BEK'};
+const harc=a=>S.havuz?S.gecmis.filter(g=>gEs(g,a)&&g.tip==='al'&&g.hid===S.havuz.id).reduce((q,g)=>q+(g.tutar||0),0):0;
+function adSay(ad){return S.varliklar.filter(x=>x.ad===ad).length}
+function vidBagla(s){for(const g of s.gecmis||[])if(!g.vid){const m=s.varliklar.filter(x=>x.ad===g.ad);if(m.length>1)g.bel=1;else if(m.length===1&&!g.bel)g.vid=m[0].id}}
+function gSahip(g){if(g.vid)return S.varliklar.find(x=>x.id===g.vid)||null;if(g.bel)return null;const m=S.varliklar.filter(x=>x.ad===g.ad);return m.length===1?m[0]:null}
+function gOrf(g){return !!g.vid&&!S.varliklar.some(x=>x.id===g.vid)}
+function gBel(g){return gOrf(g)||(!g.vid&&(!!g.bel||adSay(g.ad)>1))}
+function gAtaAdaylar(g){return S.varliklar.filter(x=>!elde(x)&&(gOrf(g)?x.birim===g.birim:x.ad===g.ad)).sort((p,q)=>(q.ad===g.ad)-(p.ad===g.ad))}
+function gGrup(g){return gOrf(g)?S.gecmis.filter(x=>x.vid===g.vid):[g]}
+function gAtaFark(a,ek){const T=L=>({q:L.reduce((q,p)=>q+p.q,0),c:L.reduce((q,p)=>q+p.q*p.m,0),n:L.length}),M=lots(a),Y=yenidenKur(a,ek),mT=T(M),yT=T(Y),n=[],ekle=z=>{if(!n.includes(z))n.push(z)};
+ const k=L=>L.slice().sort((x,y)=>tKey(x.t).localeCompare(tKey(y.t))||x.m-y.m||x.q-y.q);
+ if(Math.abs(mT.q-yT.q)>5e-4)ekle('toplam miktar');
+ if(Math.abs(mT.c-yT.c)>Math.max(.5,1e-6*Math.abs(mT.c)))ekle('toplam maliyet');
+ if(M.length!==Y.length)ekle('parti sayısı');
+ else{const m=k(M),y=k(Y);for(let i=0;i<m.length;i++){if(tKey(m[i].t)!==tKey(y[i].t))ekle('parti tarihi');if(Math.abs(m[i].m-y[i].m)>.01)ekle('birim maliyet');if(Math.abs(m[i].q-y[i].q)>5e-4)ekle('parti miktarı')}}
+ return{var:n.length>0,nedenler:n,mevcut:mT,yeni:yT}}
+function gAtaRisk(a){return gAtaFark(a).var}
+function gAtaBaslat(g,x){if(!g||!x||!S.gecmis.includes(g)||!gBel(g)||!gAtaAdaylar(g).includes(x)){gBek=null;render();return false}gBek={g,id:x.id};render();return true}
+function gAtaIptal(){gBek=null;render()}
+function gAtaOnayla(){const b=gBek;gBek=null;if(!b)return false;const g=b.g,x=S.varliklar.find(q=>q.id===b.id);if(!S.gecmis.includes(g)||!x||!gBel(g)||!gAtaAdaylar(g).includes(x)){gMsj='Atama geçersiz hale geldi, yapılmadı.';render();return false}const n=gGrup(g).length,f=gAtaFark(x);change(()=>{gAta(g,x);S.ornek=false;gMsj=n+' kayıt '+x.ad+' varlığına atandı, parti listesi yeniden kuruldu.'+(f.var?' Önceki parti listesi geçmişle uyuşmuyordu ('+f.nedenler.join(', ')+'); geçmişte karşılığı olmayan partiler silindi. Geri al ile döndürebilirsiniz.':'')});return true}
+function gAta(g,a){if(!g||!a||!gBel(g)||!gAtaAdaylar(g).includes(a))return false;const grup=gGrup(g);for(const x of grup){x.vid=a.id;x.ad=a.ad;delete x.bel}a.partiler=yenidenKur(a);return true}
+function gEs(g,a){if(g.vid)return g.vid===a.id;if(g.bel)return false;return g.ad===a.ad&&adSay(a.ad)===1}
+function bAd(t){const l=q=>q.toLocaleLowerCase('tr');let n=t,i=1;while(S.varliklar.some(x=>l(x.ad)===l(n)))n=t+' '+(++i);return n}
+function kzG(g){if(g.tip==='duz')return null;const a=gSahip(g);if(!a||!(a.alis>0))return null;const now=g.q*a.alis;const v=g.tip==='al'?now-g.tutar:g.tutar-now;return{v,p:v/(g.tip==='al'?g.tutar:now)*100,a}}
+function gTop(L){let mal=0,deg=0;for(const r of L){const a=(r.k&&r.k.a)||gSahip(r.g);if(!a)continue;const now=r.g.q*a.alis;if(r.g.tip==='al'){mal+=r.g.tutar;deg+=now}else{mal+=now;deg+=r.g.tutar}}return{mal,deg,net:deg-mal}}
+function gKey(g){const a=gSahip(g);return a?a.id:g.vid?'o:'+g.vid:'n:'+g.ad}
+function revCakisma(raw,r){try{const st=JSON.parse(raw||'null');return !!st&&(st.rev||0)!==r}catch(e){return false}}
+function hvKilit(N0,T){const A=S.varliklar.filter(x=>!elde(x)&&x.alAgirlik>0),W=A.reduce((q,x)=>q+x.alAgirlik,0),R=.1*N0,H=N0-R,ust={};if(W>0&&H>0)for(const x of A)ust[x.id]=H*x.alAgirlik/W;return{t:T,id:'h'+T,N0,R,H,W,ust}}
+const hv=()=>S.havuz||hvKilit(Math.max(0,S.nakit),0);
+function lim(a){const h=hv(),P=h.ust[a.id]||0,v=!!S.havuz,K=v?Math.max(0,P-harc(a)):P,D=v?S.varliklar.filter(x=>x!==a&&dn(x)==='ACIK').reduce((q,x)=>q+Math.max(0,(h.ust[x.id]||0)-harc(x)),0):0,nk=Math.max(0,S.nakit-h.R-D),mp=kalan(a);return{L:Math.min(K,nk,mp),K,nk,mp,h}}
+function hvSon(N0){const T=Date.now(),yeni=[];vidBagla(S);if(S.nakit>0)S.nakUyari=0;for(const a of S.varliklar)if(a.alAgirlik==null)a.alAgirlik=a.alTutar>0?+(a.alTutar/1000).toFixed(4):0;
+ for(const g of S.gecmis)if(g.kz==null){g.kz=T;g.id=g.id||'i'+T+Math.random().toString(36).slice(2,7);if(g.tip==='al')yeni.push(g)}
+ if(S.nakit<0){S.nakit=0;S.nakUyari=1}
+ if(!S.havuz&&yeni.some(g=>{const a=S.varliklar.find(x=>x.id===g.vid);return a&&dn(a)==='ACIK'})){const h=hvKilit(Math.max(0,N0),T);if(Object.keys(h.ust).length)S.havuz=h}
+ if(S.havuz)for(const g of yeni)if(!g.hid)g.hid=S.havuz.id;
+ S.limUyari=[];if(S.havuz){for(const a of S.varliklar){const P=S.havuz.ust[a.id]||0,h=harc(a);if(h>P+1)S.limUyari.push(a.ad+': havuz payı '+tl(P)+', harcanan '+tl(h)+(P>0?'':' (bu varlığa pay ayrılmamış)'))}if(S.nakit<S.havuz.R-1)S.limUyari.push('Nakit ortak rezervin ('+tl(S.havuz.R)+') altına indi')}
+ if(S.havuz&&!S.varliklar.some(a=>dn(a)==='ACIK'))S.havuz=null;
+ S.rev=(S.rev||0)+1}
+function hvOzet(){const h=hv();let m;if(!(h.W>0))m='Toplam alım ağırlığı sıfır: havuz açılamaz. Ayarlardan varlıklara ağırlık girin.';else if(!(h.H>0))m='Havuz oluşturulamadı: nakit rezervin altında.';else m=`${S.havuz?'Kilitli havuz':'Önizleme'}: nakit ${tl(h.N0)} · ortak rezerv ${tl(h.R)} · havuz ${tl(h.H)}`;
+ const u=S.varliklar.filter(x=>h.ust[x.id]>0).map(x=>`${esc(x.ad)} üst sınır ${tl(h.ust[x.id])}${S.havuz?`, kalan ${tl(lim(x).K)}`:''}`).join(' · ');let es='';try{if(S.kurUrl&&+S.kurAr>0&&kSon&&Date.now()-kSon>3*S.kurAr*6e4)es='<br>Fiyat verisi eskimiş: son başarılı çekim '+kSaat(kSon)+'.'}catch(e){}
+ return `<p class="vs" style="margin:10px 0 0">${m}${u?'<br>'+u:''}${S.nakUyari?'<br>Son kayıtta nakit yetersizdi, sıfıra sabitlendi; nakdi güncelle.':''}${(S.limUyari||[]).length?'<br><b>Limit uyarısı:</b> '+S.limUyari.map(esc).join(' · '):''}${es}</p>`}
+function change(fn){undo=JSON.stringify(S);const N0=S.nakit;vidBagla(S);fn();hvSon(N0);render();save()}
 function save(){
  clearTimeout(saveT);
  saveT=setTimeout(async()=>{
@@ -531,7 +575,7 @@ function save(){
    try{await art.publish(html);$('durum').textContent='Kaydedildi.'}
    catch(e){$('durum').textContent=(e&&/not_(granted|writer)/.test(String(e.code||e.message||e)))?'Bu görünümde değişiklik kaydedilemiyor.':'Kaydedilemedi, tekrar dene.'}
   }else{
-   try{localStorage.setItem('esikTakip',JSON.stringify(S));$('durum').textContent='Bu tarayıcıya kaydedildi.'}catch(e){$('durum').textContent='Kaydedilemedi.'}
+   try{if(revCakisma(localStorage.getItem('esikTakip'),revKayit)){$('durum').textContent='Başka sekmede daha yeni değişiklik var. Sayfayı yenile; bu değişiklik kaydedilmedi.';return}localStorage.setItem('esikTakip',JSON.stringify(S));revKayit=S.rev;$('durum').textContent='Bu tarayıcıya kaydedildi.'}catch(e){$('durum').textContent='Kaydedilemedi.'}
   }
  },900);
 }
@@ -539,21 +583,25 @@ function save(){
 document.addEventListener('change',e=>{
  const t=e.target;
  if(t.id==='nakit')return change(()=>{S.nakit=numIn(t.value);S.ornek=false});
+ if(t.dataset.ata!==undefined){const g=S.gecmis[+t.dataset.ata],x=S.varliklar.find(q=>q.id===t.value);if(g&&x)gAtaBaslat(g,x);else render();return}
  if(t.classList.contains('dkc')){const f=[...t.files];t.value='';if(f.length)dkOku(f);return}
  const v=t.closest('.v');if(!v||!t.dataset.k)return;
  const a=S.varliklar.find(x=>x.id===v.dataset.id),k=t.dataset.k;
- change(()=>{a[k]=(k==='ad'||k==='birim'||k==='gorus')?t.value.trim():numIn(t.value);if(k==='alis'||k==='satis')(a.hist=a.hist||[]).push({t:Date.now(),a:a.alis,s:a.satis});if(k==='gorus'){a.gorusNot=t.value?'Elle seçildi':'';a.gorusT=today().slice(0,10)}S.ornek=false});
+ if(k==='ad'){const y=t.value.trim(),low=q=>q.toLocaleLowerCase('tr');if(!y||y===a.ad){t.value=a.ad;if(!y)$('durum').textContent='Ad boş olamaz.';return}if(S.varliklar.some(x=>x!==a&&low(x.ad)===low(y))){t.value=a.ad;$('durum').textContent='Bu ad başka bir varlıkta kullanılıyor; ad değiştirilmedi.';return}}
+ change(()=>{if(k==='ad'){const y=t.value.trim();for(const g of S.gecmis)if(gEs(g,a))g.ad=y}a[k]=(k==='ad'||k==='birim'||k==='gorus')?t.value.trim():numIn(t.value);if(k==='alis'||k==='satis')(a.hist=a.hist||[]).push({t:Date.now(),a:a.alis,s:a.satis});if(k==='gorus'){a.gorusNot=t.value?'Elle seçildi':'';a.gorusT=today().slice(0,10)}S.ornek=false});
 });
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.ataok){gAtaOnayla();return}
+ if(b.dataset.atairp){gAtaIptal();return}
  if(b.dataset.gf){gFiltre=b.dataset.gf;render();return}
  if(b.dataset.gv){gVarF=b.dataset.gv;render();return}
- if(b.id==='ekle'){const id='a'+Date.now();acik.add(id);return change(()=>S.varliklar.push({id,ad:'Yeni varlık',birim:'gr',ref:0,alis:0,satis:0,satEsik:25,satOran:25,alEsik:10,alTutar:10000,maxPay:100,partiler:[]}))}
+ if(b.id==='ekle'){const id='a'+Date.now();acik.add(id);return change(()=>S.varliklar.push({id,ad:bAd('Yeni varlık'),birim:'gr',ref:0,alis:0,satis:0,satEsik:25,satOran:25,alEsik:10,alTutar:10000,maxPay:100,partiler:[]}))}
  if(b.id==='geri'&&undo){S=JSON.parse(undo);undo=null;render();save();return}
  if(b.dataset.psil){const[id,i]=b.dataset.psil.split('|');const a=S.varliklar.find(x=>x.id===id);if(a)change(()=>a.partiler.splice(+i,1));return}
- if(b.dataset.pek){const a=S.varliklar.find(x=>x.id===b.dataset.pek),w=b.closest('.pe'),g=k=>w.querySelector(`[data-pn="${k}"]`).value;const q=numIn(g('q')),m=numIn(g('m'))||(a&&a.satis);if(!a||!(q>0&&m>0))return;change(()=>{let t=g('t').trim();if(/^\d{2}\.\d{2}\.\d{4}$/.test(t))t+=' 12:00';a.partiler.push({t,q,m});S.gecmis.push({t,ad:a.ad,birim:a.birim,tip:'al',q,fiyat:m,tutar:+(q*m).toFixed(2)});S.gecmis.sort((x,y)=>tKey(x.t).localeCompare(tKey(y.t)))});return}
+ if(b.dataset.pek){const a=S.varliklar.find(x=>x.id===b.dataset.pek),w=b.closest('.pe'),g=k=>w.querySelector(`[data-pn="${k}"]`).value;const q=numIn(g('q')),m=numIn(g('m'))||(a&&a.satis);if(!a||!(q>0&&m>0))return;change(()=>{let t=g('t').trim();if(/^\d{2}\.\d{2}\.\d{4}$/.test(t))t+=' 12:00';a.partiler.push({t,q,m});S.gecmis.push({t,ad:a.ad,vid:a.id,birim:a.birim,tip:'al',q,fiyat:m,tutar:+(q*m).toFixed(2)});S.gecmis.sort((x,y)=>tKey(x.t).localeCompare(tKey(y.t)))});return}
  if(b.dataset.gr){const[i,r]=b.dataset.gr.split('|');grR[i]=r;render();return}
- if(b.dataset.ilbtn){const a=S.varliklar.find(x=>x.id===b.dataset.ilbtn),q=numIn(b.closest('.mq').querySelector('[data-ilave]').value);if(!a||!(q>0&&a.satis>0))return;change(()=>{const t=today(),m=a.satis;a.partiler.push({t,q,m});S.gecmis.push({t,ad:a.ad,birim:a.birim,tip:'al',q,fiyat:m,tutar:+(q*m).toFixed(2)});S.gecmis.sort((x,y)=>tKey(x.t).localeCompare(tKey(y.t)));S.ornek=false});return}
+ if(b.dataset.ilbtn){const a=S.varliklar.find(x=>x.id===b.dataset.ilbtn),q=numIn(b.closest('.mq').querySelector('[data-ilave]').value);if(!a||!(q>0&&a.satis>0))return;change(()=>{const t=today(),m=a.satis;a.partiler.push({t,q,m});S.gecmis.push({t,ad:a.ad,vid:a.id,birim:a.birim,tip:'al',q,fiyat:m,tutar:+(q*m).toFixed(2)});S.gecmis.sort((x,y)=>tKey(x.t).localeCompare(tKey(y.t)));S.ornek=false});return}
  const id=b.dataset.yap||b.dataset.sifir||b.dataset.sil||b.dataset.zkkapat;if(!id)return;
  const a=S.varliklar.find(x=>x.id===id);if(!a)return;
  if(b.dataset.sil)return change(()=>S.varliklar=S.varliklar.filter(x=>x!==a));
@@ -562,8 +610,8 @@ document.addEventListener('click',e=>{
  const u=uyarilar().find(x=>x.a===a&&x.tip!=='yak');if(!u)return;
  change(()=>{
   const t=today();
-  if(u.tip==='sat'){for(const i of u.P.it)i.p.q=+(i.p.q-i.x).toFixed(4);a.partiler=a.partiler.filter(p=>p.q>0.0001);S.nakit+=u.P.tutar;a.ref=a.alis;a.sonTip='sat';S.gecmis.push({t,ad:a.ad,birim:a.birim,tip:'sat',q:u.P.q,fiyat:a.alis,tutar:u.P.tutar})}
-  else{a.partiler.push({t,q:u.q,m:a.satis});S.nakit-=u.tutar;a.ref=a.satis;if(u.tip!=='zk')a.sonTip='al';S.gecmis.push({t,ad:a.ad,birim:a.birim,tip:'al',q:u.q,fiyat:a.satis,tutar:u.tutar,...(u.tip==='zk'?{zk:1}:u.tip==='gk'?{gk:1}:{})})}
+  if(u.tip==='sat'){for(const i of u.P.it)i.p.q=+(i.p.q-i.x).toFixed(4);a.partiler=a.partiler.filter(p=>p.q>0.0001);S.nakit+=u.P.tutar;a.ref=a.alis;a.sonTip='sat';S.gecmis.push({t,ad:a.ad,vid:a.id,birim:a.birim,tip:'sat',q:u.P.q,fiyat:a.alis,tutar:u.P.tutar})}
+  else{a.partiler.push({t,q:u.q,m:a.satis});S.nakit-=u.tutar;a.ref=a.satis;if(u.tip!=='zk')a.sonTip='al';S.gecmis.push({t,ad:a.ad,vid:a.id,birim:a.birim,tip:'al',q:u.q,fiyat:a.satis,tutar:u.tutar,...(u.tip==='zk'?{zk:1}:u.tip==='gk'?{gk:1}:{})})}
   S.ornek=false;
  });
 });
@@ -613,38 +661,41 @@ async function dkOku(files){
   dkGoster();
  }
 }
-function yenidenKur(ad){const L=[];for(const g of S.gecmis.filter(x=>x.ad===ad).sort((x,y)=>tKey(x.t).localeCompare(tKey(y.t)))){if(g.tip==='al')L.push({t:g.t,q:g.q,m:+(g.tutar/g.q).toFixed(4)});else{let r=g.q;for(const p of L.filter(p=>p.q>0.0001).sort((x,y)=>x.m-y.m)){if(r<=1e-6)break;const x=Math.min(p.q,r);p.q=+(p.q-x).toFixed(4);r-=x}}}return L.filter(p=>p.q>0.0001)}
+function yenidenKur(a,ek){const L=[];for(const g of S.gecmis.filter(x=>gEs(x,a)||(ek&&ek.includes(x))).sort((x,y)=>tKey(x.t).localeCompare(tKey(y.t)))){if(g.tip==='al')L.push({t:g.t,q:g.q,m:+(g.tutar/g.q).toFixed(4)});else{let r=g.q;for(const p of L.filter(p=>p.q>0.0001).sort((x,y)=>x.m-y.m)){if(r<=1e-6)break;const x=Math.min(p.q,r);p.q=+(p.q-x).toFixed(4);r-=x}}}return L.filter(p=>p.q>0.0001)}
 function dkKaydet(){
  const yeni=bekleyen.filter(d=>d.durum==='yeni').sort((x,y)=>tKey(x.t)<tKey(y.t)?-1:1),nk=$('dkNakit').checked;
- const eski=new Set();
+ const eski=new Set(),belirsiz=[];
  change(()=>{
   for(const d of yeni){
-   if(S.gecmis.some(g=>g.ad===d.ad&&tKey(g.t)>tKey(d.t)))eski.add(d.ad);
+   if(S.varliklar.filter(x=>x.ad===d.ad).length>1){belirsiz.push(d.ad);continue}
    let a=S.varliklar.find(x=>x.ad===d.ad);
-   const sonT=S.gecmis.filter(g=>g.ad===d.ad).reduce((m,g)=>tKey(g.t)>m?tKey(g.t):m,'0');
    if(!a&&d.tip==='al'){a={id:'a'+Date.now()+Math.floor(Math.random()*999),ad:d.ad,birim:d.birim,ref:0,alis:d.fiyat,satis:d.fiyat,satEsik:d.birim==='gr'?15:10,satOran:20,alEsik:d.birim==='gr'?7:4,alTutar:5000,maxPay:100,partiler:[]};S.varliklar.push(a)}
+   const own=a?S.gecmis.filter(g=>gEs(g,a)):S.gecmis.filter(g=>!g.vid&&!g.bel&&g.ad===d.ad);
+   if(a&&own.some(g=>tKey(g.t)>tKey(d.t)))eski.add(a.id);
+   const sonT=own.reduce((m,g)=>tKey(g.t)>m?tKey(g.t):m,'0');
    if(a){
     if(d.tip==='al')a.partiler.push({t:d.t,q:d.q,m:+(d.tutar/d.q).toFixed(4)});
     else{let r=d.q;for(const p of lots(a)){if(r<=1e-6)break;const x=Math.min(p.q,r);p.q=+(p.q-x).toFixed(4);r-=x}a.partiler=a.partiler.filter(p=>p.q>0.0001)}
     if(tKey(d.t)>=sonT){a.ref=d.tip==='al'?+(d.tutar/d.q).toFixed(4):d.fiyat;a.sonTip=d.tip}
    }
    if(nk)S.nakit+=d.tip==='al'?-d.tutar:d.tutar;
-   S.gecmis.push({t:d.t,ad:d.ad,birim:d.birim,tip:d.tip,q:d.q,fiyat:d.fiyat,tutar:d.tutar});
+   S.gecmis.push({t:d.t,ad:d.ad,...(a?{vid:a.id}:{}),birim:d.birim,tip:d.tip,q:d.q,fiyat:d.fiyat,tutar:d.tutar});
   }
   S.gecmis.sort((x,y)=>tKey(x.t)<tKey(y.t)?-1:tKey(x.t)>tKey(y.t)?1:0);S.ornek=false;
-  for(const ad of eski){const a=S.varliklar.find(x=>x.ad===ad);if(a)a.partiler=yenidenKur(ad)}
+  for(const id of eski){const a=S.varliklar.find(x=>x.id===id);if(a)a.partiler=yenidenKur(a)}
  });
- $('dkList').innerHTML=`<div class="dk yeni"><span class="e">Kaydedildi</span><span>${yeni.length} yeni işlem işlendi.</span></div>`;setTimeout(()=>{if(!bekleyen.length)$('dkList').innerHTML=''},6000);bekleyen=[];$('dkOnay').hidden=true;$('dkDosya').value='';
+ $('dkList').innerHTML=`<div class="dk yeni"><span class="e">Kaydedildi</span><span>${yeni.length-belirsiz.length} yeni işlem işlendi.${belirsiz.length?' Aynı adlı birden fazla varlık olduğu için işlenmeyen: '+esc([...new Set(belirsiz)].join(', '))+'. Adları ayırıp dekontu yeniden yükleyin.':''}</span></div>`;setTimeout(()=>{if(!bekleyen.length)$('dkList').innerHTML=''},6000);bekleyen=[];$('dkOnay').hidden=true;$('dkDosya').value='';
 }
 $('dkDosya').addEventListener('change',e=>{const f=[...e.target.files];if(f.length)dkOku(f)});
 document.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files'))e.preventDefault()});
 document.addEventListener('drop',e=>{const f=[...e.dataTransfer.files].filter(x=>/pdf$/i.test(x.name)||x.type==='application/pdf');if(f.length){e.preventDefault();dkOku(f)}});
 $('dkKaydet').addEventListener('click',dkKaydet);
+window.addEventListener('storage',e=>{if(e.key==='esikTakip'&&!art&&revCakisma(e.newValue,revKayit))$('durum').textContent='Başka sekmede değişiklik yapıldı; sayfayı yenile.'});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.v')){d.open?acik.add(d.dataset.id):acik.delete(d.dataset.id)}if(d.matches&&d.matches('details.gr')){d.open?grAc.add(d.dataset.gid):grAc.delete(d.dataset.gid)}},true);
 const temaUygula=t=>{const r=document.documentElement;if(t){r.dataset.theme=t;r.dataset.tema=t}else{delete r.dataset.tema}};
 try{const t=localStorage.getItem('maliyeTema');if(t)temaUygula(t)}catch(e){}
 $('tBtn').addEventListener('click',()=>{const r=document.documentElement,koyu=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches,yeni=koyu?'light':'dark';temaUygula(yeni);try{localStorage.setItem('maliyeTema',yeni)}catch(e){}});
-const gAc=()=>{$('gecmis').hidden=false;document.body.style.overflow='hidden';$('gKapat').focus()},gKap=()=>{$('gecmis').hidden=true;document.body.style.overflow='';$('gBtn').focus()};
+const gAc=()=>{$('gecmis').hidden=false;document.body.style.overflow='hidden';$('gKapat').focus()},gKap=()=>{gMsj='';gBek=null;$('gecmis').hidden=true;document.body.style.overflow='';$('gBtn').focus()};
 $('gBtn').addEventListener('click',gAc);$('gKapat').addEventListener('click',gKap);
 $('gecmis').addEventListener('click',e=>{if(e.target.id==='gecmis')gKap()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('gecmis').hidden)gKap()});
@@ -761,7 +812,7 @@ G.addEventListener('click',async()=>{
 }
 (async()=>{
  try{if(window.claude&&claude.use)art=await claude.use('artifact')}catch(e){}
- if(!art){try{const l=localStorage.getItem('esikTakip');if(l){S=mig(JSON.parse(l));render()}}catch(e){}}
+ if(!art){try{const l=localStorage.getItem('esikTakip');if(l){S=mig(JSON.parse(l));revKayit=S.rev;render()}}catch(e){}}
  if(!S.kurUrl){S.kurUrl='https://wandering-sea-02f0.ubeydpolat.workers.dev/';S.kurAr=15}
  kUiYaz();kPlan();$('bUrl').value=S.bildUrl||'';bildGonder();if(S.kurUrl&&+S.kurAr>0)kurCek();
 })();
