@@ -599,8 +599,11 @@
     },
     sorgu: function (u) { return String(u || "").split("?")[1] ? String(u).split("?")[1].replace(/&y=1$/, "") : ""; },
     // Birden çok okuma (Kur'an + Üç Aylar + Cevşen …) tek linkte: ../oku/ sayfası seçenekleri gösterir
+    // Kişiye özel kod (?k=): okuma uygulaması kişiyi tanır, isim sormadan onun yerlerini açar
+    kod: function (ad) { try { return btoa(unescape(encodeURIComponent(String(ad || "")))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); } catch (e) { return ""; } },
     toplu: function (ad, E) {
-      return OKU_TABAN.replace(/kuran-oku\/$/, "oku/") + "?ad=" + encodeURIComponent(ad) +
+      var k = HPOKU.kod(ad);
+      return OKU_TABAN.replace(/kuran-oku\/$/, "oku/") + (k ? "?k=" + k : "?ad=" + encodeURIComponent(ad)) +
         E.map(function (e) { return "&l=" + encodeURIComponent((OKU_PANO[e.pano] || "Okuma") + (e.ek ? " – " + e.ek : "") + "|" + e.q); }).join("");
     },
     // Bu panodaki herkesin okuma yerleri bu cihazda saklanır; diğer panolar mesaja bunları da ekler
@@ -642,7 +645,7 @@
         E = E.concat(HPOKU.digerleri(x));
         if (!E.length) return;
         var ad = HPOKU.okuyucu(x);
-        L.push({ ad: ad, ic: hsIsimMi(hsParca(x).ic), u: E.length === 1 ? HPOKU.url(E[0].q) : HPOKU.toplu(ad, E) });
+        L.push({ ad: ad, ic: hsIsimMi(hsParca(x).ic), u: HPOKU.toplu(ad, E) });
       });
       if (!L.length) return "";
       // Parantezli isimlerde mesaj aracıya gider, o da okuyucuya iletir; cümle okuyucuya hitap eder
