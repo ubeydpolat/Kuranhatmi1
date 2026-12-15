@@ -305,7 +305,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
      sonraki açılışta yeniden gönderilir. */
   var HP_APILER = ["https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec","https://script.google.com/macros/s/AKfycbzme_0rWeeUkMxCS8amkGcxU69o2nBg1jN7HG5iag4lLB-3d5_KoYQB73uZEOZJ2lWz0g/exec","https://script.google.com/macros/s/AKfycbyaomwT_vQVSEkW5y2iwifOa4b4NhRobs4_Wqim5HulIRtlDsFH1hFHwul2qdpfgbJ9Pg/exec","https://script.google.com/macros/s/AKfycbwIgC5oMGh5zDWJLQcSBEWpFqQTQPAQDkFgZX6rp3nVpCB1cFG84pbktWWNEUCS38AcEQ/exec"];
   function hpApi(b, bekle) {
-    var L = HP_APILER.slice(), iyi = LS.get("hp_oku_api"); if (iyi && L.indexOf(iyi) > 0) { L.splice(L.indexOf(iyi), 1); L.unshift(iyi); }
+    var L = HP_APILER.slice(), iyi = LS.get(b.op === "sayac" || b.op === "okundu" ? "hp_oku_api2" : "hp_oku_api"); if (iyi && L.indexOf(iyi) > 0) { L.splice(L.indexOf(iyi), 1); L.unshift(iyi); }
     var i = 0, body = JSON.stringify(b);
     var kuyruk = function (ekle) {
       if (!bekle) return; var Q = []; try { Q = JSON.parse(LS.get(bekle) || "[]") || []; } catch (e) {}
@@ -315,7 +315,11 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       if (i >= L.length) { kuyruk(true); return Promise.reject(0); }
       var u = L[i++];
       return fetch(u, { method: "POST", body: body, redirect: "follow", keepalive: true }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
-        .then(function (j) { if (j && j.error) return dene(); LS.set("hp_oku_api", u); kuyruk(false); return j; }, function () { return dene(); });
+        .then(function (j) {
+          /* eski sürümde kalmış dağıtım bu işlemi tanımaz (beklenen cevap gelmez): sıradaki dağıtım denenir */
+          var tamam = j && !j.error && (b.op === "sayac" ? j.say != null : b.op === "okundu" ? !!j.ok : true);
+          if (!tamam) return dene(); LS.set(b.op === "sayac" || b.op === "okundu" ? "hp_oku_api2" : "hp_oku_api", u); kuyruk(false); return j;
+        }, function () { return dene(); });
     };
     return dene().catch(function () { return null; });
   }
