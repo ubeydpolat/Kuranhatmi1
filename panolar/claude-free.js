@@ -599,11 +599,21 @@
     },
     sorgu: function (u) { return String(u || "").split("?")[1] ? String(u).split("?")[1].replace(/&y=1$/, "") : ""; },
     // Birden çok okuma (Kur'an + Üç Aylar + Cevşen …) tek linkte: ../oku/ sayfası seçenekleri gösterir
-    // Kişiye özel kod (?k=): okuma uygulaması kişiyi tanır, isim sormadan onun yerlerini açar
-    kod: function (ad) { try { return btoa(unescape(encodeURIComponent(String(ad || "")))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); } catch (e) { return ""; } },
-    toplu: function (ad, E) {
-      var k = HPOKU.kod(ad);
-      return OKU_TABAN.replace(/kuran-oku\/$/, "oku/") + (k ? "?k=" + k : "?ad=" + encodeURIComponent(ad)) +
+    /* Kişiye özel link (?t=kod): kod kişinin panoda kayıtlı telefon numarasından üretilir (numara geri çözülemez).
+       Okuma uygulaması bu kodla kişiyi tanır, isim sormadan onun güncel yerlerini açar. Telefonu kayıtlı değilse
+       link eskisi gibi isimli gider; grup linkiyle gelen kişiye isim ekranı açılır. Her pano HPOku.tel(isim) verir. */
+    tel: null,
+    telKod: function (tel) {
+      var d = String(tel || "").replace(/\D/g, ""); if (d.length < 10) return ""; d = d.slice(-10);
+      var s = "hp1:" + d, h1 = 0xdeadbeef ^ 7, h2 = 0x41c6ce57 ^ 7;
+      for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+    },
+    kod: function (x) { try { return HPOKU.tel ? HPOKU.telKod(HPOKU.tel(x)) : ""; } catch (e) { return ""; } },
+    toplu: function (ad, E, t) {
+      return OKU_TABAN.replace(/kuran-oku\/$/, "oku/") + (t ? "?t=" + t : "?ad=" + encodeURIComponent(ad)) +
         E.map(function (e) { return "&l=" + encodeURIComponent((OKU_PANO[e.pano] || "Okuma") + (e.ek ? " – " + e.ek : "") + "|" + e.q); }).join("");
     },
     // Bu panodaki herkesin okuma yerleri bu cihazda saklanır; diğer panolar mesaja bunları da ekler
@@ -615,7 +625,7 @@
           var u = null; try { u = urlOf(x); } catch (e) {} if (!u) return; if (!Array.isArray(u)) u = [{ ek: "", u: u }];
           var L = u.filter(function (y) { return y && y.u; }).map(function (y) { return { ek: y.ek || "", q: HPOKU.sorgu(y.u) }; });
           if (L.length) o[hsLow(hsTemiz(x))] = L;
-          if (L.length) { var pr = hsParca(x); dz[hsLow(hsTemiz(x))] = { ad: HPOKU.okuyucu(x), a: pr.ic && hsIsimMi(pr.ic) ? pr.dis : "", L: L }; }
+          if (L.length) { var pr = hsParca(x), tk = HPOKU.kod(x); dz[hsLow(hsTemiz(x))] = { ad: HPOKU.okuyucu(x), a: pr.ic && hsIsimMi(pr.ic) ? pr.dis : "", L: L }; if (tk) dz[hsLow(hsTemiz(x))].t = tk; }
         });
         LS.set("hp_oku_" + PANO, JSON.stringify({ t: Date.now(), m: o }));
         /* Tek grup linki için: okuma yerleri sunucudaki okuma dizinine de yazılır (yalnız değiştiyse) */
@@ -645,7 +655,7 @@
         E = E.concat(HPOKU.digerleri(x));
         if (!E.length) return;
         var ad = HPOKU.okuyucu(x);
-        L.push({ ad: ad, ic: hsIsimMi(hsParca(x).ic), u: HPOKU.toplu(ad, E) });
+        L.push({ ad: ad, ic: hsIsimMi(hsParca(x).ic), u: HPOKU.toplu(ad, E, HPOKU.kod(x)) });
       });
       if (!L.length) return "";
       // Parantezli isimlerde mesaj aracıya gider, o da okuyucuya iletir; cümle okuyucuya hitap eder
