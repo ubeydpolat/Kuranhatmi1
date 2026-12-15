@@ -43,9 +43,9 @@
     ".kk .i{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--yesil);color:#fff;font-size:1.15rem;font-weight:800}" +
     ".kk span.m{flex:1;min-width:0}.kk b{display:block;font-size:1.12rem;font-weight:800;color:var(--ink)}.kk small{display:block;color:var(--ink);opacity:.78;font-size:.95rem;font-weight:600;margin-top:2px}.kk .ok{color:var(--ink);opacity:.6;font-size:1.5rem}" +
     ".kpIc{font-size:17px}.kh{color:var(--ink)!important;opacity:.75;font-size:.95rem!important;font-weight:800}" +
-    ".kisr{display:flex;align-items:center;gap:6px;margin:0 0 10px}.kisr .kk{margin:0;flex:1}" +
-    ".kisr .ik{flex:none;width:46px;height:46px;border-radius:12px;border:1.5px solid var(--cizgi);background:var(--kart);color:var(--ink);font-size:1.2rem;cursor:pointer}" +
-    ".kisr .ik.sil{color:#a3341f}.kduz{display:flex;gap:6px;margin:-4px 0 12px}.kduz input{flex:1;min-width:0;font:inherit;font-size:1.05rem;padding:10px 12px;border-radius:12px;border:2px solid var(--yesil);background:var(--kart);color:var(--ink)}" +
+    ".kisr{display:flex;align-items:stretch;gap:6px;margin:0 0 10px}.kisr .kk{margin:0;flex:1}" +
+    ".kisr .ik{flex:none;width:56px;border-radius:14px;border:1.5px solid var(--cizgi);background:var(--kart);color:var(--ink);font-size:1.2rem;cursor:pointer}" +
+    ".kisr .ik.sil{color:#a3341f}.kisr .ik.sil.on{background:#a3341f;color:#fff;border-color:#a3341f;font-size:.85rem;font-weight:800}.kduz{display:flex;gap:6px;margin:-4px 0 12px}.kduz input{flex:1;min-width:0;font:inherit;font-size:1.05rem;padding:10px 12px;border-radius:12px;border:2px solid var(--yesil);background:var(--kart);color:var(--ink)}" +
     ".kduz button{border:0;border-radius:12px;padding:0 14px;font:inherit;font-weight:800;cursor:pointer;background:var(--yesil);color:#fff}.kduz button.v{background:transparent;color:var(--ink);border:1.5px solid var(--cizgi)}" +
     ".kk.vurgu{border:1.5px solid var(--altin)}.kk.sade{cursor:default}.kh{color:var(--soft);font-size:.85rem;font-weight:700;margin:16px 4px 6px}" +
     ".kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}.kgrid button{aspect-ratio:1/1;min-height:70px;border-radius:16px;border:2px solid var(--cizgi);background:var(--kart);color:var(--ink);font:inherit;font-weight:900;font-size:1.6rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}" +
@@ -72,18 +72,31 @@
 
   /* ---------- paneller (telefonun geri tuşu paneli kapatır) ---------- */
   var yigin = [];
-  function panel(baslik, ic) {
+  function panel(baslik, ic, yeniden) {
     var d = document.createElement("div"); d.className = "kpanel"; d.setAttribute("role", "dialog");
     d.innerHTML = '<div class="kpBas"><button type="button" aria-label="Geri">←</button><b>' + esc(baslik) + '</b></div><div class="kpIc"></div>';
     var k = d.querySelector(".kpIc"); if (typeof ic === "string") k.innerHTML = ic; else if (ic) k.appendChild(ic);
     document.body.appendChild(d); yigin.push(d); document.documentElement.style.overflow = "hidden";
-    try { history.pushState({ kp: yigin.length }, ""); } catch (e) {}
+    if (!yeniden) try { history.pushState({ kp: yigin.length }, ""); } catch (e) {}
     d.querySelector(".kpBas button").onclick = function () { history.back(); };
     return k;
   }
-  function kapat() { var d = yigin.pop(); if (d) d.remove(); if (!yigin.length) document.documentElement.style.overflow = ""; }
-  addEventListener("popstate", function () { if (yigin.length) kapat(); });
-  function git(u) { location.href = u; }
+  function kapat() { var d = yigin.pop(); if (d) d.remove(); if (!yigin.length) { document.documentElement.style.overflow = ""; aktif = ""; } }
+  /* Okumaya geçerken alt paneller (cüz, sure, sayfa, işaretler) kapatılır: okumadan geri gelince kitabın ana menüsü görünür */
+  var bekleyen = null;
+  addEventListener("popstate", function () {
+    var hedef = history.state && history.state.kp ? history.state.kp : 0;
+    while (yigin.length > hedef) kapat();
+    if (bekleyen) { var u = bekleyen; bekleyen = null; location.href = u; }
+  });
+  var aktif = "";
+  addEventListener("pageshow", function (e) { if (e.persisted) try { sessionStorage.removeItem("hp_kitap_ac"); } catch (x) {} });
+  function git(u) {
+    /* sayfa önbellekten değil yeniden açılırsa da kitabın menüsü açılsın */
+    if (aktif) try { sessionStorage.setItem("hp_kitap_ac", aktif); } catch (e) {}
+    if (yigin.length > 1) { bekleyen = u; history.go(-(yigin.length - 1)); setTimeout(function () { if (bekleyen) { var x = bekleyen; bekleyen = null; while (yigin.length > 1) kapat(); location.href = x; } }, 600); return; }
+    location.href = u;
+  }
   function kk(ikon, bas, alt, f, cls) {
     var b = document.createElement("button"); b.type = "button"; b.className = "kk" + (cls ? " " + cls : "");
     b.innerHTML = '<span class="i">' + ikon + '</span><span class="m"><b>' + esc(bas) + "</b>" + (alt ? "<small>" + esc(alt) + "</small>" : "") + '</span><span class="ok">›</span>';
@@ -94,7 +107,7 @@
   /* ================= Kur'an-ı Kerîm ================= */
   var SURE = null;
   function sureler() { return SURE ? Promise.resolve(SURE) : fetch(OKU + "veri/sure-bilgi.json").then(function (r) { return r.json(); }).then(function (j) { SURE = j; return j; }); }
-  function kuranMenu() {
+  function kuranMenu(yd) { if (yd && yd.target) yd = false; aktif = "kuran";
     var w = document.createElement("div");
     var son = J("ko_iz_serbest_sonyer", null);
     if (son && son.c) w.appendChild(kk("📍", "Kaldığınız yer", son.ad + " · Sayfa " + son.p + " · " + son.c + ". cüz · " + zaman(son.t), function () { git(link("c=" + son.c + "&ay=" + son.v)); }, "vurgu"));
@@ -110,7 +123,7 @@
     w.appendChild(kk("📄", "Sayfaya git", "1–604 arası sayfa numarası", sayfaPanel));
     w.appendChild(kk("📚", "Cüze git", "30 cüz", cuzPanel));
     w.appendChild(kk("📖", "Sureye git", "114 sure · adla ya da numarayla arayın", surePanel));
-    panel("Kur'an-ı Kerîm", w);
+    panel("Kur'an-ı Kerîm", w, yd === true);
   }
   /* İşaret satırı: dokununca o yere gider; ✎ adını değiştirir, 🗑 siler */
   function isaretSatir(kap, x, yenile) {
@@ -132,12 +145,14 @@
         d.querySelector(".v").onclick = function () { d.remove(); };
       });
     };
+    /* Silme iki dokunuşla: ilk dokunuşta düğme "Sil?" olur, ikinci dokunuşta silinir; altta Vazgeç */
+    var siZ = 0;
+    var siGeri = function () { clearTimeout(siZ); si.classList.remove("on"); si.textContent = "🗑"; var e = r.nextSibling && r.nextSibling.className === "kduz" ? r.nextSibling : null; if (e) e.remove(); };
     si.onclick = function () {
-      alt('<span style="flex:1;align-self:center;font-weight:700">“' + esc(x.ad) + '” silinsin mi?</span><button type="button">Sil</button><button type="button" class="v">Vazgeç</button>', function (d) {
-        d.querySelector("button").style.background = "#a3341f";
-        d.querySelector("button").onclick = function () { var L = J("ko_iz_serbest_isaretler", []), i = bul(L); if (i >= 0) { L.splice(i, 1); LSs("ko_iz_serbest_isaretler", JSON.stringify(L)); } yenile(); };
-        d.querySelector(".v").onclick = function () { d.remove(); };
-      });
+      if (si.classList.contains("on")) { clearTimeout(siZ); var L = J("ko_iz_serbest_isaretler", []), i = bul(L); if (i >= 0) { L.splice(i, 1); LSs("ko_iz_serbest_isaretler", JSON.stringify(L)); } yenile(); return; }
+      si.classList.add("on"); si.textContent = "Sil?";
+      alt('<span style="flex:1;align-self:center;font-weight:700">Silmek için “Sil?” düğmesine yeniden dokunun.</span><button type="button" class="v">Vazgeç</button>', function (d) { d.querySelector(".v").onclick = siGeri; });
+      siZ = setTimeout(siGeri, 5000);
     };
   }
   function isaretPanel(ustYenile) {
@@ -221,7 +236,7 @@
       return fetch(u, { method: "POST", body: JSON.stringify({ op: "sayac", id: "tefriciye" }), redirect: "follow" }).then(function (r) { return r.json(); }).then(function (j) { if (!j || j.say == null) return dene(); return j; }, dene); };
     return dene();
   }
-  function hizbMenu() {
+  function hizbMenu(yd) { if (yd && yd.target) yd = false; aktif = "hizb";
     var w = document.createElement("div");
     var bl = function (hz) { return "hz=" + hz + "&tum=1"; };
     var son = J("hz_serbest_sonyer", null), is = J("hz_serbest_isaret", null);
@@ -229,13 +244,7 @@
     if (is && is.hz) w.appendChild(kk("🔖", "İşaretiniz", is.ad + " · Sayfa " + is.p, function () { git(link("hz=" + is.hz + (is.tum ? "&tum=1" : "") + "&ay=" + is.v)); }));
     w.appendChild(baslik("Bölümler"));
     BOLUM.forEach(function (b, i) { w.appendChild(kk(String(i + 1), b[1], "Sayfa " + b[2], function () { git(link(bl(b[0]) + "&bas=1")); })); });
-    w.appendChild(baslik("🔁 Tekrarlı okumalar"));
-    TEKRAR.forEach(function (t) {
-      var n = +LSg("tkr_say_" + t[0]) || 0, b = kk("🔁", t[1] + " · " + t[2] + " defa", n ? "Sayacınız: " + n + " / " + t[2] : "Tekrar modunda sayaçla okunur", function () { git(link(bl(t[3]) + "&tkr=" + t[0])); });
-      if (t[0] === "tefriciye") { var sm = b.querySelector("small"); ortak().then(function (j) { sm.textContent = (n ? "Sizin: " + n + " · " : "") + "Ortak sayaç: " + j.say.toLocaleString("tr") + " / 4444" + (j.tur ? " · " + j.tur + ". tur" : ""); }, function () {}); }
-      w.appendChild(b);
-    });
-    panel("Hizbü'l-Hakaik", w);
+    panel("Hizbü'l-Hakaik", w, yd === true);
   }
 
   /* ================= ana ekrana yerleştirme ================= */
@@ -277,7 +286,7 @@
     }
     if (!document.getElementById("kUyari") && ana.querySelector("a.yer")) { var u = uyari(); if (u) ana.insertBefore(u, ana.firstChild); }
     var ac = null; try { ac = sessionStorage.getItem("hp_kitap_ac"); } catch (e) {}
-    if (ac && !yigin.length) { try { sessionStorage.removeItem("hp_kitap_ac"); } catch (e) {} if (ac === "hizb") hizbMenu(); else kuranMenu(); }
+    if (ac && !yigin.length) { try { sessionStorage.removeItem("hp_kitap_ac"); } catch (e) {} var yd = !!(history.state && history.state.kp); if (ac === "hizb") hizbMenu(yd); else kuranMenu(yd); }
   }
   var ana = document.getElementById("liste");
   if (ana) { new MutationObserver(function () { setTimeout(yerlestir, 0); }).observe(ana, { childList: true }); setTimeout(yerlestir, 0); setTimeout(yerlestir, 3000); }
