@@ -6,7 +6,7 @@ var u=location.href.split("#")[0],k="hp_tazele_"+location.pathname,t=+sessionSto
 fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(eski){return fetch(u,{cache:"reload"}).then(function(r){return r.ok?r.text():null}).then(function(yeni){
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
 
-<script src="../claude-free.js?v=20261213e" data-pano="kuran"></script>
+<script src="../claude-free.js?v=20261215a" data-pano="kuran"></script>
 <script src="../ayet-bas.js?v=20261211a"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.ramsep{white-space:nowrap;font-weight:600}
@@ -261,6 +261,7 @@ a.call.wa { background: #1f8f4e; color: #fff; }
 .nmpv .check { display: flex; align-items: center; gap: 8px; }
 .nmpv .check input { width: auto; flex: 0 0 auto; margin: 0; }
 .kkrow button.kktx { text-align: left; background: none; border: 0; padding: 8px 0; font: inherit; color: inherit; cursor: pointer; }
+.kkdel.arm { background: #c0332b; color: #fff; border-color: #c0332b; font-size: .95rem; font-weight: 700; }
 .kkic { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 44px; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); font-size: 1.2rem; line-height: 1; text-decoration: none; cursor: pointer; }
 .kkic.call { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 .kkic.wa { background: #1f8f4e; border-color: #1f8f4e; color: #fff; }
@@ -2971,7 +2972,7 @@ function cardFill(n, body) {
     if (!cellNames(data.hatimler[c][r]).includes(n)) cardCell = null;
   }
   const yer = el("div", "kk"); yer.append(el("b", "", "📍 Yerleri"));
-  if (!ps.length) yer.append(el("p", "muted", "Listede kaydı yok."));
+  if (!ps.length) { yer.append(el("p", "muted", "Listede kaydı yok.")); let ob = null; try { ob = window.HPYer ? HPYer.kutu(n) : null; } catch (e) {} if (ob) yer.append(ob); }
   ps.forEach(p => {
     const row = el("div", "kkrow");
     const g = el("button", "kkic", "👁"); g.type = "button"; g.title = "Listede göster"; g.setAttribute("aria-label", placeText(p) + ": listede göster");
@@ -2982,7 +2983,13 @@ function cardFill(n, body) {
     // Yerin yazısına dokununca o yerin düzenleme kutusu açılır (isim, ikinci kişi, üstünü çiz, bu yerden çıkar)
     const tx = el("button", "kktx", placeText(p) + " ✎"); tx.type = "button"; tx.setAttribute("aria-label", placeText(p) + ": bu yeri düzenle");
     tx.onclick = () => { if (readOnly) return; const nx = row.nextElementSibling; if (nx && nx.classList.contains("nmpv")) { nx.remove(); return; } row.after(placeBox(n, p, ps, body)); };
-    row.append(tx, ok); if (ps.length > 1) row.append(g); yer.append(row); // tek yerde 👁 gerekmez: üstteki “Listede göster ›” aynı işi yapar
+    row.append(tx, ok); if (ps.length > 1) row.append(g); // tek yerde 👁 gerekmez: üstteki “Listede göster ›” aynı işi yapar
+    // 🗑 Bu yerden çıkar: iki dokunuşla (ilk dokunuş “Sil?” sorar); “Son işlemi geri al” ile geri alınabilir
+    if (!readOnly) { const dl = el("button", "kkic kkdel", "🗑"); dl.type = "button"; dl.title = "Bu yerden çıkar"; dl.setAttribute("aria-label", placeText(p) + ": bu yerden çıkar"); let t = 0;
+      dl.onclick = () => { if (!t) { dl.textContent = "Sil?"; dl.classList.add("arm"); t = setTimeout(() => { t = 0; dl.textContent = "🗑"; dl.classList.remove("arm"); }, 3500); return; }
+        clearTimeout(t); t = 0; removePlace(n, p.c, p.r); cardFill(n, body); };
+      row.append(dl); }
+    yer.append(row);
   });
   if (ps.length > 1 && !readOnly) yer.append(numberBox(n, ps, cardNumOpen === n));
   { const sib = sameGroup(n).filter(x => x !== n); if (sib.length) { const sw = el("div"); sw.style.cssText = "margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center";
@@ -3992,7 +3999,7 @@ HW.drawer([
   })();
 })();
 </script>
-<script src="../mesajlar.js?v=20261213a"></script>
+<script src="../mesajlar.js?v=20261215a"></script>
 <script>
 /* ---- Mesajlar bölümü (ortak modül ../mesajlar.js): isimle tek kişiye, toplu mesaj, hazır mesajlar, okuma/takvim linki, cüz tablosu ---- */
 // Cüz tablosu resimleri (dosya olarak): "bugun" = bu haftadan, "ramazan" = Ramazan başından; ikisi de gelecek Ramazan'a (2028) kadar
@@ -4016,7 +4023,10 @@ const kMesaj = window.HPMesaj ? HPMesaj.kur({
     return HW.fill(t, { isim: n, yerler: yerMsg(list) || "—", tarih: HW.today(), takvim: t.includes("{takvim}") ? tkLinks(ps.map(x => x.r)) : "" });
   },
   tpl: msgTpl,
-  okuma: n => okuBlokK(n),
+  okuma: (n, k) => { try { return window.HPOku && data ? HPOku.blok(n, allPeople(), okuLinkleri, k) : ""; } catch (e) { return ""; } },
+  yerYazi: x => data ? yerMsg(yerList(placesOf(x), true)) : "",
+  yerAnahtar: ["{yerler}"],
+  kayit: { get: () => (data && data.mesajKaydi) || {}, set: v => { if (readOnly || !data) return false; data.mesajKaydi = v; scheduleSave(); return true; } },
   takvim: n => { const l = data ? tkLinks(placesOf(n).map(x => x.r)) : ""; return l ? "Hatim cüz bilgilerinizi bu linkten telefonunuzun takvimine kaydedebilirsiniz.\n" + l : ""; },
   gruplar: () => data ? GRS() : [],
   grupOlustur: (ad, u) => { if (readOnly || !data) return false; GRS().push({ ad, uyeler: [...new Set(u)] }); GRS().sort((a, b) => a.ad.localeCompare(b.ad, "tr")); logOp(`“${ad}” grubu oluşturuldu (${u.length} kişi)`); scheduleSave(); return true; },
@@ -4030,5 +4040,8 @@ const kMesaj = window.HPMesaj ? HPMesaj.kur({
   yardim: "{okuma} okuma linkini tarif cümlesiyle yazar. {isim} kişinin adı, {yerler} okuyacağı cüzler, {tarih} bugünün tarihi, {takvim} kişinin takvim linki yerine geçer.",
   hazirEk: [{ ad: "Okuma uygulaması linki", metin: "Selamün aleyküm.\nSize verilen okuma yerlerini bu uygulamadan açabilirsiniz. Linke dokunup adınızı yazmanız yeterli; sayfadaki “📲 Uygulamayı yükle” ile telefonunuza da kurabilirsiniz:\n" + new URL("../oku/", location.href).href + "\nAllah kabul etsin. Dualarınızı beklerim." }]
 }) : null;
+/* Panolar arası yer bilgisi: kişilerin yerleri bu cihazda saklanır; öteki panolar kimlik kartında gösterir. "?kisi=İsim" ile açılınca kart açılır */
+{ const _r = render; render = function () { const v = _r.apply(this, arguments); try { if (data && window.HPYer) HPYer.kaydet(() => allPeople().map(n => [n, yerOf(placesOf(n))])); } catch (e) {} return v; }; }
+if (window.HPYer) HPYer.acilis(() => !!data, n => openCard(n));
 </script>
 </body></html>

@@ -631,9 +631,12 @@
       return out;
     },
     // urlOf(kayıt) → "url" | [{ek:"3. Hatim", u:"url"}, …] | null — diğer panolardaki yerler de eklenir; her okuyucuya tek link
-    blok: function (n, names, urlOf) {
-      var L = [];
+    blok: function (n, names, urlOf, secili) {
+      var L = [], sk = null;
+      // secili: mesajda bilgisi yer alacak kişiler (hesaptaki isimlerin yanındaki tıklar); verilmezse hepsi
+      if (Array.isArray(secili)) { sk = {}; secili.forEach(function (x) { sk[hsLow(x)] = 1; }); }
       HPOKU.uyeler(n, names).forEach(function (x) {
+        if (sk && !sk[hsLow(x)]) return;
         var E = [], u = null; try { u = urlOf(x); } catch (e) {}
         if (u) { if (!Array.isArray(u)) u = [{ ek: "", u: u }]; u.forEach(function (y) { if (y && y.u) E.push({ pano: PANO, ek: y.ek || "", q: HPOKU.sorgu(y.u) }); }); }
         E = E.concat(HPOKU.digerleri(x));
@@ -667,6 +670,113 @@
     }
   };
   window.HPOku = HPOKU;
+
+  /* ---------------- Panolar arası yer bilgisi ----------------
+   * Her pano çizildikçe kişilerin kısa yer yazısını bu cihazda saklar ("hp_yerler_<pano>").
+   * Bir kişinin bu panoda yeri yoksa kimlik kartında öteki panolardaki yerleri gösterilir; dokununca o pano kişinin kartıyla açılır. */
+  var PYOL = { kuran: "kuran", ucaylar: "ucaylar", cevsen: "cevsen" }, yerZam = 0, yerOku = {};
+  var HPYER = {
+    kaydet: function (fn) {
+      if (!PADI[PANO]) return;
+      clearTimeout(yerZam); yerZam = setTimeout(function () {
+        var L = null; try { L = fn(); } catch (e) {} if (!Array.isArray(L)) return;
+        var o = {}; L.forEach(function (x) { if (!x || !x[0]) return; var k = isimNorm(x[0]); if (!k) return; var y = String(x[1] || "").slice(0, 300); if (o[k]) { if (y && o[k][1].indexOf(y) < 0) o[k][1] = (o[k][1] ? o[k][1] + " · " : "") + y; } else o[k] = [String(x[0]).slice(0, 60), y]; });
+        cacheSet("hp_yerler_" + PANO, JSON.stringify(o));
+      }, 1200);
+    },
+    diger: function (n) {
+      var k = isimNorm(n), out = []; if (!k) return out;
+      Object.keys(PADI).forEach(function (p) {
+        if (p === PANO) return;
+        var raw = LS.get("hp_yerler_" + p) || "", c = yerOku[p];
+        if (!c || c.raw !== raw) { var m = {}; try { m = JSON.parse(raw || "{}") || {}; } catch (e) {} c = yerOku[p] = { raw: raw, m: m }; }
+        var e = c.m[k];
+        if (e && e[1]) out.push({ pano: p, ad: PADI[p], isim: e[0], yer: e[1] });
+        else if (HPIsim.nerede(n).indexOf(PADI[p]) >= 0 || e) out.push({ pano: p, ad: PADI[p], isim: e ? e[0] : String(n), yer: "" });
+      });
+      return out;
+    },
+    link: function (p, isim) {
+      try { return new URL("../" + PYOL[p] + "/?kisi=" + encodeURIComponent(isim), location.href).href; } catch (e) { return "../" + PYOL[p] + "/?kisi=" + encodeURIComponent(isim); }
+    },
+    // Kimlik kartı kutusu: bu panoda yeri olmayan kişinin öteki panolardaki yerleri (yoksa null)
+    kutu: function (n) {
+      var L = HPYER.diger(n); if (!L.length) return null;
+      var w = document.createElement("div"); w.className = "hpyer";
+      w.style.cssText = "margin:0 0 10px;padding:10px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.08);display:flex;flex-direction:column;gap:8px";
+      var h = document.createElement("b"); h.textContent = "📌 Bu panoda yeri yok. Öteki panolardaki yerleri:"; w.append(h);
+      L.forEach(function (e) {
+        var a = document.createElement("a"); a.href = HPYER.link(e.pano, e.isim);
+        a.style.cssText = "display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:10px;border:1px solid rgba(127,127,127,.45);text-decoration:none;color:inherit;font-weight:600;min-height:44px;box-sizing:border-box";
+        var t = document.createElement("span"); t.textContent = e.ad + " panosu ›"; a.append(t);
+        var s = document.createElement("small"); s.style.cssText = "font-weight:400;opacity:.8"; s.textContent = e.yer || "Bu panoda kayıtlı (yer bilgisi o pano bu telefonda açılınca görünür)"; a.append(s);
+        a.setAttribute("aria-label", e.ad + " panosunu " + e.isim + " kişisinin kartıyla aç"); w.append(a);
+      });
+      return w;
+    },
+    // Pano "?kisi=İsim" ile açıldıysa veri gelince o kişinin kartı açılır
+    acilis: function (hazir, ac) {
+      var n = ""; try { n = new URLSearchParams(location.search).get("kisi") || ""; } catch (e) {}
+      if (!n) return;
+      try { var u = new URL(location.href); u.searchParams.delete("kisi"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) {}
+      var k = 0, iv = setInterval(function () { var ok = false; try { ok = hazir(); } catch (e) {} if (!ok && ++k < 60) return; clearInterval(iv); if (ok) setTimeout(function () { try { ac(n); } catch (e) {} }, 300); }, 500);
+    }
+  };
+  window.HPYer = HPYER;
+
+  /* ---------------- Yazı kutularında temizleme işareti (✕) ----------------
+   * Komut, isim ve mesaj yazma kutularında (yazı varken ve kutu seçiliyken) sağ üstte ✕ çıkar; dokununca kutu boşalır. */
+  (function () {
+    var cur = null, b = null, padOrj = new WeakMap();
+    var uygun = function (e) {
+      if (!e || !e.tagName || e.disabled || e.readOnly) return false;
+      if (e.closest && e.closest("[data-noclear]")) return false;
+      if (e.tagName === "TEXTAREA") return true;
+      return e.tagName === "INPUT" && /^(text|search)$/.test(e.type || "text");
+    };
+    function yap() {
+      if (b) return b;
+      var st = document.createElement("style");
+      st.textContent = "#hpTemizle{position:absolute;z-index:2147483000;width:34px;height:34px;padding:0;margin:0;border:0;border-radius:50%;background:rgba(120,120,120,.28);color:inherit;font:700 17px/34px system-ui,sans-serif;text-align:center;cursor:pointer;display:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}" +
+        "#hpTemizle:active{background:rgba(120,120,120,.5)}input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}";
+      document.head.append(st);
+      b = document.createElement("button"); b.type = "button"; b.id = "hpTemizle"; b.textContent = "✕"; b.tabIndex = -1;
+      b.setAttribute("aria-label", "Yazıyı temizle"); b.title = "Temizle";
+      var sil = function (ev) {
+        if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+        var e = cur; if (!e) return;
+        e.value = ""; try { e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); } catch (x) {}
+        try { e.focus(); } catch (x) {} yer();
+      };
+      b.addEventListener("touchstart", sil, { passive: false });
+      b.addEventListener("mousedown", sil);
+      b.addEventListener("click", function (ev) { ev.preventDefault(); });
+      document.body.append(b);
+      return b;
+    }
+    function yer() {
+      var e = cur;
+      if (!e || !e.isConnected || document.activeElement !== e || !e.value) { if (b) b.style.display = "none"; return; }
+      var r = e.getBoundingClientRect(); if (!r.width || r.width < 90) { if (b) b.style.display = "none"; return; }
+      yap();
+      var bx = 0, by = 0, bs = getComputedStyle(document.body);
+      if (bs.position !== "static") { var br = document.body.getBoundingClientRect(); bx = br.left + scrollX; by = br.top + scrollY; }
+      var top = e.tagName === "TEXTAREA" ? r.top + 4 : r.top + (r.height - 34) / 2;
+      b.style.left = (r.right - 38 + scrollX - bx) + "px"; b.style.top = (top + scrollY - by) + "px"; b.style.display = "block";
+    }
+    document.addEventListener("focusin", function (ev) {
+      var e = ev.target; if (e === b) return;
+      if (!uygun(e)) { cur = null; yer(); return; }
+      cur = e;
+      if (!padOrj.has(e)) { padOrj.set(e, 1); var pr = parseFloat(getComputedStyle(e).paddingRight) || 0; if (pr < 38) e.style.paddingRight = "40px"; }
+      yer();
+    });
+    document.addEventListener("focusout", function () { setTimeout(yer, 60); });
+    document.addEventListener("input", function (ev) { if (ev.target === cur) yer(); }, true);
+    window.addEventListener("scroll", function () { if (cur) yer(); }, true);
+    window.addEventListener("resize", function () { if (cur) yer(); });
+    if (window.visualViewport) visualViewport.addEventListener("resize", function () { if (cur) yer(); });
+  })();
 
   /* ---------------- window.claude ---------------- */
   var cache = {};
