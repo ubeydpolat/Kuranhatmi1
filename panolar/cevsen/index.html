@@ -8,7 +8,7 @@ fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
 
 <script src="../claude-free.js?v=20261216a" data-pano="cevsen"></script>
-<script src="../mesajlar.js?v=20261215b"></script>
+<script src="../mesajlar.js?v=20261216b"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -58,7 +58,7 @@ textarea{resize:vertical}
 #pick .nm .nmb{flex:1 1 160px;text-align:left;font-weight:700;font-size:1.15rem;color:var(--accent);background:none;border:0;padding:6px 8px}
 #pick .nm .nmj{flex:none;color:var(--accent);font-weight:600;font-size:.9rem;background:none}
 #pick .nm.ed{flex-direction:column;align-items:stretch;padding:8px}#pick .nm.ed small{font-weight:400;font-size:.85rem}
-#pick dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 12px}#pick dt{color:var(--soft)}#pick dd{margin:0;font-weight:600}
+#pick dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:start}#pick dt{color:var(--soft);white-space:nowrap;line-height:1.25}#pick dt small{display:block;font-size:.85em}#pick dd{margin:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
 #pick .grp{border-top:1px solid var(--line);padding-top:6px}
 #pick .plc{display:flex;flex-direction:column;align-items:stretch;text-align:left;width:100%;background:none;border:1px solid var(--line);border-radius:10px;padding:6px 10px;color:inherit;min-height:44px}
 #pick .plc .grp{border-top:0;padding-top:0;margin:0}
@@ -1686,7 +1686,8 @@ function pick(n,cell){pickName=n;cardBackHide();
  const head=document.createElement("div");head.className="row between";const x=document.createElement("button");x.textContent="Kapat";x.className="hwdup";x.onclick=()=>{box.hidden=true;box.classList.remove("sheet");pickName=null};
  head.append(Object.assign(document.createElement("span"),{className:"soft",textContent:"Seçilen kişi"}),x);
  const parts=places(n).map(p=>{const d=document.createElement("dl");d.className="grp";
-  [["Grup",p.grup],[`Bugün (${fmt(TODAY)} ${gunAdi(TODAY)})`,p.bugun],[`${B.baslangic} ${gunAdi(parseDay(B.baslangic))}`,p.kayit]].forEach(([a,b])=>{const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=a;dd.textContent=b;d.append(dt,dd)});
+  /* Tarih bir satırda, gün adı altında; yer adı tek satırda (alta kaymaz) */
+  [["Grup","",p.grup],[`Bugün ${fmt(TODAY)}`,gunAdi(TODAY),p.bugun],[B.baslangic,gunAdi(parseDay(B.baslangic)),p.kayit]].forEach(([a,g,b])=>{const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=a;if(g){const sm=document.createElement("small");sm.textContent=g;dt.append(sm)}dd.textContent=b;dd.title=b;d.append(dt,dd)});
   /* Yer bilgisi (altındaki “Sil / yerini değiştir” kaldırıldı; silme yanındaki 🗑 ile) */
   const go=document.createElement("div");go.className="plc";go.append(d);
   /* 🗑 Kaydı sil: iki dokunuşla, doğrudan yerin yanında */

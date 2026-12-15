@@ -837,5 +837,28 @@ if (MOD === "yonet") $("#anaSayfa").hidden = false;
 if (MOD === "katil") katilim(); else yonetim();
 })();
 </script>
+<script>
+/* Dokunma titreşimi: Android'de titreşim, iPhone'da (iOS 18+) dokunsal geri bildirim; desteklemeyen cihazlarda sessizce hiçbir şey yapmaz */
+{
+  let on = true; try { on = localStorage.getItem("titresim") !== "0"; } catch (e) {}
+  let sw = null;
+  const haptic = () => {
+    if (!on) return;
+    try { if (navigator.vibrate && navigator.vibrate(12)) return; } catch (e) {}
+    try {
+      if (!sw) {
+        sw = document.createElement("label"); sw.setAttribute("aria-hidden", "true");
+        sw.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none";
+        const i = document.createElement("input"); i.type = "checkbox"; i.setAttribute("switch", ""); i.tabIndex = -1; sw.append(i); document.body.append(sw);
+      }
+      sw.click();
+    } catch (e) {}
+  };
+  document.addEventListener("click", e => {
+    if (e.isTrusted && e.target instanceof Element && e.target.closest("button, a, summary, select, input[type=checkbox], [role=button]")) haptic();
+  }, true);
+  window.titresim = v => { on = !!v; try { localStorage.setItem("titresim", on ? "1" : "0"); } catch (e) {} };
+}
+</script>
 </body>
 </html>
