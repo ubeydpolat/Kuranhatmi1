@@ -2363,7 +2363,9 @@ render();
 /* Pencereleri ortak düzene bağla */
 $("pSearch").after(HW.rehber.bulk(()=>[...new Set(allNames().map(bn))],n=>!!TEL[telKey(n)],async obj=>{const nt={...TEL};for(const[k,v]of Object.entries(obj)){const kk=telKey(k);if(!nt[kk])nt[kk]=v}if(tdoc){try{await tdoc.set({liste:nt})}catch(e){return false}}TEL=nt;telStore();render();return true}));
 /* Kişiler araması: yazarken eşleşen isimler hemen altta; dokunulan isim kutuya yazılır, altında kısa kimlik kartı görünür */
-{const s=$("pSearch"),h=document.createElement("div");h.hidden=true;const io=HW.isimOner(s,{names:()=>[...new Set(allNames().map(bn))],others:()=>gEdit&&gCur()?[]:OTHER,info:n=>gEdit&&gCur()?(gCur().uyeler.includes(n)?"✓ Grupta — dokununca çıkar":"+ Dokununca gruba eklenir"):kisiInfo(n).join(" · "),pick:async n=>{const g=gEdit&&gCur();if(g){await gToggle(g,n);s.value="";pq="";peopleView();return}s.readOnly=false;s.value=n;pq=n;peopleView();kisiGoster(n,h)}});io.box.after(h)}
+{const s=$("pSearch"),h=document.createElement("div");h.hidden=true;const pOpt={names:()=>[...new Set(allNames().map(bn))],others:()=>gEdit&&gCur()?[]:OTHER,info:n=>gEdit&&gCur()?(gCur().uyeler.includes(n)?"✓ Grupta — dokununca çıkar":"+ Dokununca gruba eklenir"):kisiInfo(n).join(" · "),pick:async n=>{const g=gEdit&&gCur();if(g){await gToggle(g,n);s.value="";pq="";peopleView();return}s.readOnly=false;s.value=n;pq=n;peopleView();kisiGoster(n,h)}};const io=HW.isimOner(s,pOpt);io.box.after(h);
+ /* Arama kutusuna dokununca tam sayfa isim seçme açılır (grup düzenlerken seçimden sonra açık kalır) */
+ if(window.HPSecici)HPSecici.bagla(s,Object.assign({},pOpt,{kal:()=>!!(gEdit&&gCur())}))}
 let curPick=null;{const _p=pick;pick=function(n,cell){curPick=()=>_p(n,cell);return _p(n,cell)}}
 HW.register($("pick"),{close:()=>{const b=$("pick");b.hidden=true;b.classList.remove("sheet");pickName=null},state:()=>curPick});
 HW.register($("ed"),{close:closeEd,state:()=>{const x=edit;return x?()=>openEd(x):null}});
