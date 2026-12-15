@@ -772,7 +772,12 @@
       yer();
     });
     document.addEventListener("focusout", function () { setTimeout(yer, 60); });
-    document.addEventListener("input", function (ev) { if (ev.target === cur) yer(); }, true);
+    document.addEventListener("input", function (ev) {
+      var e = ev.target;
+      // Mesaj kutuları yazıya göre uzar: eklenen okuma/takvim linki kutuda görünür kalır
+      if (e && e.tagName === "TEXTAREA" && e.closest && e.closest(".hwmsg, .hpm")) { try { e.style.height = "auto"; e.style.height = Math.min(Math.max(e.scrollHeight + 4, 110), 900) + "px"; } catch (x) {} }
+      if (e === cur) yer();
+    }, true);
     window.addEventListener("scroll", function () { if (cur) yer(); }, true);
     window.addEventListener("resize", function () { if (cur) yer(); });
     if (window.visualViewport) visualViewport.addEventListener("resize", function () { if (cur) yer(); });
