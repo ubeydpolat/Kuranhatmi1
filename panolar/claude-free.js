@@ -737,6 +737,157 @@
   };
   window.HPYer = HPYER;
 
+  /* ---------------- Tam sayfa isim seçme (Kişiler arama kutusu) ----------------
+   * Kutuya dokununca ayrı sayfa açılır: yazma kutusu en üstte, klavye altta, isimler yazılan harflere göre sıralı.
+   * İsimler kaydırılınca klavye gizlenir; kutuya dokununca yeniden açılır. İsme dokununca seçilir, sayfa ve klavye kapanır.
+   * o = { names(), others(), info(n), pick(n), kal() } — kal() doğruysa (ör. grup düzenleme) seçimden sonra sayfa açık kalır. */
+  var HPSEC = (function () {
+    var S = { el: null, inp: null, list: null, info: null, o: null, hedef: null, sec: false, gecmis: false };
+    var low = function (s) { return String(s == null ? "" : s).toLocaleLowerCase("tr").replace(/\s+/g, " ").trim(); };
+    var fit = function (n, q) { var k = low(n); return k.indexOf(q) === 0 || k.split(" ").some(function (w) { return w.indexOf(q) === 0; }); };
+    function mk(t, x, c) { var e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; }
+    function boy() {
+      if (!S.el || S.el.hidden) return; var v = window.visualViewport;
+      S.el.style.height = (v ? v.height : window.innerHeight) + "px"; S.el.style.top = (v ? v.offsetTop : 0) + "px";
+    }
+    function kur() {
+      if (S.el) return;
+      var st = document.createElement("style");
+      st.textContent = "#hpSecici{position:fixed;left:0;right:0;top:0;height:100vh;z-index:2147482000;display:flex;flex-direction:column;gap:8px;padding:max(10px,env(safe-area-inset-top,0px)) 12px 8px;background:var(--bg,var(--surface,#fffaf0));color:var(--fg,var(--ink,inherit));box-sizing:border-box;font:inherit}" +
+        "#hpSecici[hidden]{display:none}" +
+        "#hpSecici .hpst{display:flex;gap:8px;align-items:center;flex:0 0 auto}" +
+        "#hpSecici .hpst input{flex:1 1 auto;min-width:0;font:inherit;font-size:1.1rem;min-height:50px;padding:8px 12px;border-radius:12px;border:2px solid var(--accent,#0F6E56);background:var(--card,#fff);color:inherit;box-sizing:border-box}" +
+        "#hpSecici .hpsx{flex:0 0 48px;height:48px;border-radius:50%;border:1px solid var(--line,#ccc);background:var(--card,#fff);color:inherit;font-size:1.2rem;font-weight:700;cursor:pointer;padding:0}" +
+        "#hpSecici .hpsi{flex:0 0 auto;font-size:.88rem;opacity:.8;margin:0}" +
+        "#hpSecici .hpsl{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border:1px solid var(--line,#ccc);border-radius:12px;background:var(--card,#fff)}" +
+        "#hpSecici .hpsl button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:50px;padding:10px 14px;border:0;border-bottom:1px solid var(--line,#ddd);background:transparent;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer;border-radius:0}" +
+        "#hpSecici .hpsl button:last-child{border-bottom:0}#hpSecici .hpsl button:active{background:rgba(127,127,127,.15)}" +
+        "#hpSecici .hpsl small{font-weight:400;opacity:.75}#hpSecici .hpsl p{margin:12px 14px;opacity:.75}" +
+        "#hpSecici .hpsh{padding:6px 14px;font-size:.8rem;font-weight:700;opacity:.7;background:rgba(127,127,127,.08)}";
+      document.head.append(st);
+      var el = mk("section"); el.id = "hpSecici"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "İsim seç");
+      var top = mk("div", null, "hpst"), inp = mk("input"); inp.type = "search"; inp.autocomplete = "off"; inp.spellcheck = false;
+      inp.setAttribute("autocorrect", "off"); inp.setAttribute("autocapitalize", "words"); inp.setAttribute("aria-label", "İsim yazın"); inp.placeholder = "İsim yazın"; inp.name = "hp-sec-" + Date.now();
+      var x = mk("button", "✕", "hpsx"); x.type = "button"; x.title = "Kapat"; x.setAttribute("aria-label", "İsim seçme sayfasını kapat");
+      x.onclick = function () { kapat(true); };
+      top.append(inp, x);
+      var info = mk("p", null, "hpsi"), list = mk("div", null, "hpsl");
+      el.append(top, info, list); document.body.append(el);
+      inp.addEventListener("input", function () { list.scrollTop = 0; ciz(); });
+      inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); inp.blur(); } if (e.key === "Escape") { e.preventDefault(); kapat(true); } });
+      ["touchmove", "wheel"].forEach(function (t) { list.addEventListener(t, function () { if (document.activeElement === inp) inp.blur(); }, { passive: true }); });
+      if (window.visualViewport) { visualViewport.addEventListener("resize", boy); visualViewport.addEventListener("scroll", boy); }
+      window.addEventListener("resize", boy);
+      S.el = el; S.inp = inp; S.list = list; S.info = info;
+    }
+    function ciz() {
+      var o = S.o; if (!o) return;
+      var q = low(S.inp.value), own = [], oth = [];
+      try { own = (o.names() || []).slice(); } catch (e) {}
+      try { oth = o.others ? (o.others() || []).slice() : []; } catch (e) {}
+      var seen = {}; own.forEach(function (n) { seen[low(n)] = 1; });
+      oth = oth.filter(function (n) { return !seen[low(n)]; });
+      var srt = function (A) {
+        if (!q) return A.sort(function (a, b) { return String(a).localeCompare(String(b), "tr"); });
+        var bas = [], ic = [];
+        A.forEach(function (n) { if (fit(n, q)) bas.push(n); else if (q.length >= 3 && low(n).indexOf(q) >= 0) ic.push(n); });
+        var c = function (a, b) { return String(a).localeCompare(String(b), "tr"); };
+        return bas.sort(c).concat(ic.sort(c));
+      };
+      own = srt(own).slice(0, 400); oth = q ? srt(oth).slice(0, 60) : [];
+      S.info.textContent = o.kal && o.kal() ? "Dokunduğunuz isim gruba eklenir ya da çıkarılır; bitince ✕ ile kapatın." : "İsme dokununca seçilir. Kaydırınca klavye gizlenir, kutuya dokununca yeniden açılır.";
+      var satir = function (n, oteki) {
+        var b = mk("button"); b.type = "button"; b.append(mk("span", n));
+        var t = ""; try { t = (o.info && o.info(n)) || ""; } catch (e) {}
+        if (/^[✓+]/.test(t)) b.append(mk("small", t)); else if (oteki) b.append(mk("small", "Öteki panoda kayıtlı"));
+        b.onclick = function () {
+          try { S.inp.blur(); } catch (e) {}
+          var kal = false; try { kal = !!(o.kal && o.kal()); } catch (e) {}
+          if (kal) { var st = S.list.scrollTop; try { o.pick(n); } catch (e) {} setTimeout(function () { ciz(); S.list.scrollTop = st; }, 60); return; }
+          S.sec = true; var f = o.pick; kapat(false); setTimeout(function () { try { f(n); } catch (e) {} }, 30);
+        };
+        return b;
+      };
+      var R = own.map(function (n) { return satir(n, false); });
+      if (oth.length) { R.push(mk("div", "Öteki panolardaki isimler", "hpsh")); oth.forEach(function (n) { R.push(satir(n, true)); }); }
+      if (!R.length) R.push(mk("p", q ? "Bu harflerle başlayan isim yok." : "Henüz isim yok."));
+      S.list.replaceChildren.apply(S.list, R);
+    }
+    // yaziKalsin: ✕ ile kapanınca yazılan harfler arama kutusuna geçer (liste ona göre süzülür)
+    function kapat(yaziKalsin, geriden) {
+      if (!S.el || S.el.hidden) return;
+      var q = S.inp.value, h = S.hedef, o = S.o;
+      S.el.hidden = true; S.o = null; S.hedef = null; try { S.inp.blur(); } catch (e) {}
+      document.documentElement.style.overflow = S.ovf || "";
+      if (S.gecmis && !geriden) { S.gecmis = false; S.yut = true; try { history.back(); } catch (e) {} }
+      if (yaziKalsin && h && !S.sec && h.value !== q) {
+        h.value = q;
+        try { h.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {}
+        setTimeout(function () { var bx = h.nextElementSibling; if (bx && bx.classList && bx.classList.contains("hwio")) { bx.hidden = true; bx.replaceChildren(); } }, 20);
+      }
+      if (o && o.kapandi) try { o.kapandi(); } catch (e) {}
+    }
+    function ac(o, hedef) {
+      kur(); S.o = o; S.hedef = hedef || null; S.sec = false;
+      S.inp.value = hedef ? hedef.value : (o.q || "");
+      S.el.hidden = false; boy(); S.list.scrollTop = 0; ciz();
+      S.ovf = document.documentElement.style.overflow; document.documentElement.style.overflow = "hidden";
+      try { history.pushState({ hpSec: 1 }, ""); S.gecmis = true; } catch (e) {}
+      try { S.inp.focus(); var L = S.inp.value.length; S.inp.setSelectionRange(L, L); } catch (e) {}
+    }
+    // Bir arama kutusuna bağla: dokununca tam sayfa seçme açılır
+    function bagla(inp, o) {
+      if (!inp || inp.dataset.hpsec) return; inp.dataset.hpsec = "1";
+      var a = function (e) { if (S.o) return; try { inp.blur(); } catch (x) {} ac(o, inp); };
+      inp.addEventListener("focus", a); inp.addEventListener("click", a);
+      inp.setAttribute("inputmode", "none");
+    }
+    // geri tuşuyla açılan adım, kapatırken history.back() ile geri alınınca oluşan popstate'i yut
+    // Telefonun geri tuşu yalnızca bu sayfayı kapatır (alttaki pencere açık kalır). Panoların kendi geri tuşu
+    // dinleyicisinden önce çalışması için sayfa yüklenirken kurulur.
+    window.addEventListener("popstate", function (e) {
+      if (S.yut) { S.yut = false; e.stopImmediatePropagation(); return; }
+      if (S.gecmis) { S.gecmis = false; e.stopImmediatePropagation(); if (S.el && !S.el.hidden) kapat(true, true); }
+    });
+    return { ac: ac, bagla: bagla, kapat: kapat };
+  })();
+  window.HPSecici = HPSEC;
+
+  /* ---------------- Komut kutusu: dokununca ekranın üstüne kayar (altında önerilen isimlere yer kalır) ---------------- */
+  (function () {
+    function ustPay() {
+      var m = 0;
+      try {
+        var x = Math.round(window.innerWidth / 2);
+        for (var y = 2; y < 120; y += 20) {
+          var e = document.elementFromPoint(x, y);
+          for (; e && e !== document.body; e = e.parentElement) { var p = getComputedStyle(e).position; if (p === "fixed" || p === "sticky") { var r = e.getBoundingClientRect(); if (r.top <= 4 && r.bottom < window.innerHeight / 3) m = Math.max(m, r.bottom); break; } }
+        }
+      } catch (e) {}
+      return m;
+    }
+    function kaydir(el) {
+      if (!el || !el.isConnected || document.activeElement !== el) return;
+      if (el.closest && el.closest("[role=dialog], .hwwin")) return;
+      var r = el.getBoundingClientRect(), hedef = r.top + window.scrollY - ustPay() - 8;
+      if (Math.abs(r.top - ustPay() - 8) < 6) return;
+      try { window.scrollTo({ top: Math.max(0, hedef), behavior: "smooth" }); } catch (e) { window.scrollTo(0, Math.max(0, hedef)); }
+    }
+    function kur() {
+      var el = document.getElementById("cmdInput") || document.getElementById("cmd");
+      if (!el || el.dataset.hpust) return; el.dataset.hpust = "1";
+      var t = 0;
+      el.addEventListener("focus", function () {
+        // Sayfa sonunda boşluk bırak ki kutu en üste kayabilsin
+        if (!document.getElementById("hpUstPay")) { var d = document.createElement("div"); d.id = "hpUstPay"; d.setAttribute("aria-hidden", "true"); d.style.cssText = "height:70vh;pointer-events:none"; document.body.append(d); }
+        clearTimeout(t); t = setTimeout(function () { kaydir(el); }, 120); setTimeout(function () { kaydir(el); }, 450);
+      });
+      el.addEventListener("blur", function () { setTimeout(function () { var d = document.getElementById("hpUstPay"); if (d && document.activeElement !== el) d.remove(); }, 400); });
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", kur); else kur();
+    setTimeout(kur, 1500);
+  })();
+
   /* ---------------- Yazı kutularında temizleme işareti (✕) ----------------
    * Komut, isim ve mesaj yazma kutularında (yazı varken ve kutu seçiliyken) sağ üstte ✕ çıkar; dokununca kutu boşalır. */
   (function () {

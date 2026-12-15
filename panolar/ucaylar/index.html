@@ -2252,7 +2252,9 @@ function kisiGoster(n,host){const i=kisiInfo(n);HW.miniKart(host||kkHost,n,{info
 {const _p=putName;putName=function(n,f){_p(n,f);kisiGoster(n)}}
 window.hwKisiGoster=(n,host)=>kisiGoster(n,host);
 /* Kişiler araması: yazarken eşleşen isimler hemen altta; dokunulan isim kutuya yazılır, altında kısa kimlik kartı görünür */
-{const s=$("pSearch"),h=document.createElement("div");h.hidden=true;const io=HW.isimOner(s,{names:people,others:()=>gEdit&&gCur()?[]:OTHER,info:n=>gEdit&&gCur()?(gCur().uyeler.includes(n)?"✓ Grupta — dokununca çıkar":"+ Dokununca gruba eklenir"):kisiInfo(n)[0]||"",pick:async n=>{const g=gEdit&&gCur();if(g){await gToggle(g,n);s.value="";peopleView();return}s.readOnly=false;s.value=n;peopleView();kisiGoster(n,h)}});io.box.after(h)}
+{const s=$("pSearch"),h=document.createElement("div");h.hidden=true;const pOpt={names:people,others:()=>gEdit&&gCur()?[]:OTHER,info:n=>gEdit&&gCur()?(gCur().uyeler.includes(n)?"✓ Grupta — dokununca çıkar":"+ Dokununca gruba eklenir"):kisiInfo(n)[0]||"",pick:async n=>{const g=gEdit&&gCur();if(g){await gToggle(g,n);s.value="";peopleView();return}s.readOnly=false;s.value=n;peopleView();kisiGoster(n,h)}};const io=HW.isimOner(s,pOpt);io.box.after(h);
+ /* Arama kutusuna dokununca tam sayfa isim seçme açılır (grup düzenlerken seçimden sonra açık kalır) */
+ if(window.HPSecici)HPSecici.bagla(s,Object.assign({},pOpt,{kal:()=>!!(gEdit&&gCur())}))}
 /* Hazır komutlar */
 function findNames(t){let rest=trLow(t);const f=[];for(const n of people().sort((a,b)=>b.length-a.length)){const k=trLow(n),i=rest.indexOf(k);if(k&&i>=0){f.push({n,i});rest=rest.slice(0,i)+" ".repeat(k.length)+rest.slice(i+k.length)}}return f.sort((a,b)=>a.i-b.i).map(x=>x.n)}
 function cleanName(x){x=trLow(x).split(/\s+/).map(w=>w.replace(/[’'].*$/,"")).join(" ").replace(/(?<=^|\s)(için|olarak|lütfen|isimli|adlı)(?=\s|$)/g," ").replace(/[,!?:;]/g," ").replace(/\s+/g," ").trim().replace(/\.$/,"");

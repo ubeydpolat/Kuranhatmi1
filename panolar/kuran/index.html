@@ -3248,9 +3248,12 @@ function peoplePanel(focusName) {
   body.append(gbox, q, fr2, count, el("p", "muted", "İsme dokununca isim düzeltilir. 🪪 kimlik kartını (yerleri, telefon, WhatsApp) açar, ☎+ telefon ekler, 🗑 siler (iki kez dokunun). İsim düzeltme ve silme her hatimde uygulanır ve “Son işlemi geri al” ile geri alınabilir."), rb, ul);
   // Arama kutusuna yazarken eşleşen isimler hemen altta; dokunulan isim kutuya yazılır, altında kısa kimlik kartı görünür
   const pkh = document.createElement("div"); pkh.hidden = true;
-  const pio = HW.isimOner(q, { names: allPeople, others: () => gEdit && gCur() ? [] : otherNames(), info: n => gEdit && gCur() ? (gCur().uyeler.includes(n) ? "✓ Grupta — dokununca çıkar" : "+ Dokununca gruba eklenir") : placesOf(n).map(placeText).join(" · "),
-    pick: n => { const g = gEdit && gCur(); if (g) { gToggle(g, n); pQuery = ""; q.value = ""; draw(); return; } qOpen(); q.value = n; pQuery = n; draw(); kisiGoster(n, pkh); } });
+  const pOpt = { names: allPeople, others: () => gEdit && gCur() ? [] : otherNames(), info: n => gEdit && gCur() ? (gCur().uyeler.includes(n) ? "✓ Grupta — dokununca çıkar" : "+ Dokununca gruba eklenir") : placesOf(n).map(placeText).join(" · "),
+    pick: n => { const g = gEdit && gCur(); if (g) { gToggle(g, n); pQuery = ""; q.value = ""; draw(); return; } qOpen(); q.value = n; pQuery = n; draw(); kisiGoster(n, pkh); } };
+  const pio = HW.isimOner(q, pOpt);
   pio.box.after(pkh);
+  // Arama kutusuna dokununca tam sayfa isim seçme açılır (grup düzenlerken seçimden sonra açık kalır)
+  if (window.HPSecici) HPSecici.bagla(q, Object.assign({}, pOpt, { kal: () => !!(gEdit && gCur()) }));
   draw();
   $("shade").hidden = false; $("panel").hidden = false;
 }
