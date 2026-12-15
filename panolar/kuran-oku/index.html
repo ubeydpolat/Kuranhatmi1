@@ -304,9 +304,10 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
      Aynı projenin dağıtımlarından cevap veren kullanılır. bekle verilirse gönderilemeyen istek bu cihazda saklanır,
      sonraki açılışta yeniden gönderilir. */
   var HP_APILER = ["https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec","https://script.google.com/macros/s/AKfycbzme_0rWeeUkMxCS8amkGcxU69o2nBg1jN7HG5iag4lLB-3d5_KoYQB73uZEOZJ2lWz0g/exec","https://script.google.com/macros/s/AKfycbyaomwT_vQVSEkW5y2iwifOa4b4NhRobs4_Wqim5HulIRtlDsFH1hFHwul2qdpfgbJ9Pg/exec","https://script.google.com/macros/s/AKfycbwIgC5oMGh5zDWJLQcSBEWpFqQTQPAQDkFgZX6rp3nVpCB1cFG84pbktWWNEUCS38AcEQ/exec"];
+  var hpHata = [];   /* son isteğin her adreste neden olmadığı (ortak sayaçta "neden?" ile gösterilir) */
   function hpApi(b, bekle) {
     var L = HP_APILER.slice(), iyi = LS.get(b.op === "sayac" || b.op === "okundu" ? "hp_oku_api2" : "hp_oku_api"); if (iyi && L.indexOf(iyi) > 0) { L.splice(L.indexOf(iyi), 1); L.unshift(iyi); }
-    var i = 0, body = JSON.stringify(b);
+    var i = 0, body = JSON.stringify(b); hpHata.length = 0;
     var kuyruk = function (ekle) {
       if (!bekle) return; var Q = []; try { Q = JSON.parse(LS.get(bekle) || "[]") || []; } catch (e) {}
       Q = Q.filter(function (x) { return !(x.id === b.id && x.ad === b.ad && x.pano === b.pano); }); if (ekle) Q.push(b); LS.set(bekle, JSON.stringify(Q.slice(-40)));
@@ -314,12 +315,16 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     var dene = function () {
       if (i >= L.length) { kuyruk(true); return Promise.reject(0); }
       var u = L[i++];
-      return fetch(u, { method: "POST", body: body, redirect: "follow", keepalive: true }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
-        .then(function (j) {
+      var no = HP_APILER.indexOf(u) + 1;
+      /* keepalive yalnız sayfa kapanırken: normalde Google'ın yönlendirmesini sorunsuz izleyen düz istek */
+      return fetch(u, { method: "POST", body: body, redirect: "follow", keepalive: !!document.hidden }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+        .then(function (t) {
+          var j = null; try { j = JSON.parse(t); } catch (e) { hpHata.push(no + ". adres: cevap okunamadı (" + String(t).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) + ")"); return dene(); }
           /* eski sürümde kalmış dağıtım bu işlemi tanımaz (beklenen cevap gelmez): sıradaki dağıtım denenir */
           var tamam = j && !j.error && (b.op === "sayac" ? j.say != null : b.op === "okundu" ? !!j.ok : true);
-          if (!tamam) return dene(); LS.set(b.op === "sayac" || b.op === "okundu" ? "hp_oku_api2" : "hp_oku_api", u); kuyruk(false); return j;
-        }, function () { return dene(); });
+          if (!tamam) { hpHata.push(no + ". adres: " + (j && j.error ? "sunucu hatası: " + j.error : "bu işlemi tanımıyor (eski sürüm)")); return dene(); }
+          LS.set(b.op === "sayac" || b.op === "okundu" ? "hp_oku_api2" : "hp_oku_api", u); kuyruk(false); return j;
+        }, function (e) { hpHata.push(no + ". adres: " + (e && e.message ? e.message : "bağlanılamadı")); return dene(); });
     };
     return dene().catch(function () { return null; });
   }
@@ -1517,7 +1522,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       if (!t.ortak) return; if (j && j.say != null) oSon = j;
       var e = d.querySelector(".tkrOrtak"), bk = ortakBek();
       e.innerHTML = oSon ? "👥 Ortak sayaç: <b>" + (oSon.say + bk).toLocaleString("tr") + "</b> / " + t.n + (oSon.tur ? " · " + oSon.tur + ". tur tamamlandı" : "")
-        : "👥 Ortak sayaç: bağlantı yok" + (bk ? " · <b>" + bk + "</b> okuma telefonda bekliyor, internet gelince eklenecek" : "");
+        : "👥 Ortak sayaç: bağlantı yok" + (bk ? " · <b>" + bk + "</b> okuma telefonda bekliyor, internet gelince eklenecek" : "") +
+          (hpHata.length ? ' <a href="#" class="neden" style="color:inherit">neden?</a><span class="nedenY" hidden style="display:block;text-align:left;font-weight:500;font-size:.78rem;margin-top:4px">' + hpHata.map(esc).join("<br>") + "</span>" : "");
+      var nd = e.querySelector(".neden"); if (nd) nd.onclick = function (ev) { ev.preventDefault(); e.querySelector(".nedenY").hidden = false; nd.remove(); };
     }
     function gonder() {
       clearTimeout(oZam);
