@@ -6,7 +6,7 @@ var u=location.href.split("#")[0],k="hp_tazele_"+location.pathname,t=+sessionSto
 fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(eski){return fetch(u,{cache:"reload"}).then(function(r){return r.ok?r.text():null}).then(function(yeni){
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
 
-<script src="../claude-free.js?v=20261215a" data-pano="ucaylar"></script>
+<script src="../claude-free.js?v=20261215b" data-pano="ucaylar"></script>
 <script src="../ayet-bas.js?v=20261211a"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
@@ -41,7 +41,8 @@ nav button[aria-expanded=true]{outline:2px solid var(--ink)}
 .msg.me{align-self:flex-end;background:var(--partbg)}
 textarea{width:100%;box-sizing:border-box;resize:vertical}
 .gbar{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}.gchips>button{border-radius:99px}
-.sbox{display:flex;flex-direction:column;gap:8px;margin:8px 0}.schips .schip{min-height:40px;padding:6px 12px;font-size:.95em;cursor:pointer;background:var(--card,transparent);color:inherit}.schips .schip[aria-pressed=true]{background:#1f8f4e;color:#fff;border-color:#1f8f4e}
+.sbox{display:flex;flex-direction:column;gap:8px;margin:8px 0;border:1px solid var(--line,#8884);border-radius:10px;padding:6px 10px}.sbox>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}.sbox[open]>summary{margin-bottom:6px}.sbox>*+*{margin-top:8px}.sbox .schips{display:flex}
+.row.tek1{flex-wrap:nowrap;gap:6px}.row.tek1>input{flex:1 1 0;min-width:0;width:auto!important}.row.tek1 .tlb{flex:0 0 auto;font-weight:600;font-size:.92rem;min-width:3.9em}.row.tek1 .ent{flex:0 0 auto;min-width:48px;font-size:1.3rem;padding:6px 10px}.schips .schip{min-height:40px;padding:6px 12px;font-size:.95em;cursor:pointer;background:var(--card,transparent);color:inherit}.schips .schip[aria-pressed=true]{background:#1f8f4e;color:#fff;border-color:#1f8f4e}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips>*{padding:3px 9px;border:1px solid var(--line,#8884);border-radius:99px;font-size:.9em}
 #legend{display:flex;flex-wrap:wrap;gap:8px}
 #legend button[aria-pressed=true]{outline:2px solid var(--ink)}
@@ -1574,23 +1575,23 @@ function detail(st){
  const head=el("div",null,"row between");head.classList.add("dhead");head.append(el("h2",`${sel}. cüz: ${NAMES[x.s=="kismi"?"kismen":x.s]}`),btn("📍 Listede göster",()=>showJuz(sel)),btn("← Geri",()=>{sel=null;render()},"main hwdup"));
  const field=(tag,id,ph)=>{const i=el(tag);i.id=id;i.setAttribute("aria-label",ph);if(tag=="input")i.placeholder=ph;return i};
  const who=field("input","who","Kime? (isteğe bağlı)");who.setAttribute("list","names");
- const p1=field("input","p1","İlk sayfa"),p2=field("input","p2","Son sayfa");[p1,p2].forEach(i=>{i.type="number";i.min=1;i.max=j.pages});
+ const p1=field("input","p1","İlk s."),p2=field("input","p2","Son s.");[p1,p2].forEach(i=>{i.type="number";i.min=1;i.max=j.pages});
  const add=(r,t)=>manual([{...r,kisi:who.value}],[],{baslik:t});
  const r1=el("div",null,"row");r1.append(who,btn("Cüzün tamamını ver",()=>add({tur:"cuz",cuz:sel},"Cüz verildi"),"main"));
- const r2=el("div",null,"row");r2.append(p1,p2,btn("Sayfaları ver",()=>{const r={tur:"sayfa",cuz:sel,bas:+p1.value,son:+p2.value};if(!clean(r))return warn(`Cüz içi sayfa 1 ile ${j.pages} arasında olmalı ve ilk sayfa son sayfadan büyük olmamalı.`);add(r,"Sayfa verildi")}));
+ const r2=el("div",null,"row tek1");r2.append(el("span","Sayfa","tlb"),p1,p2,btn("↵",()=>{const r={tur:"sayfa",cuz:sel,bas:+p1.value,son:+p2.value};if(!clean(r))return warn(`Cüz içi sayfa 1 ile ${j.pages} arasında olmalı ve ilk sayfa son sayfadan büyük olmamalı.`);add(r,"Sayfa verildi")},"main ent"));r2.lastChild.title="Sayfaları ver";r2.lastChild.setAttribute("aria-label","Cüz içi sayfaları ver");
  /* Sureler: birden fazla seçilebilir (dokununca seçilir, tekrar dokununca bırakılır); “Seçilen sureleri ver” hepsini tek onayla verir */
  if(ssSec.c!=sel)ssSec={c:sel,s:new Set()};
- const r3=el("div",null,"sbox"),sc=el("div",null,"chips schips"),GA=givenAyahs();
+ const r3=el("details",null,"sbox"),sc=el("div",null,"chips schips"),GA=givenAyahs();r3.open=!!ssSec.open;r3.ontoggle=()=>{ssSec.open=r3.open};
  const gv=btn("",async()=>{if(!ssSec.s.size)return warn("Önce vermek istediğiniz sureleri seçin.");const L=[...ssSec.s].sort((a,b)=>a-b),n0=recs.length;
   await manual(L.map(s=>({tur:"sure",sure:s,kisi:who.value})),[],{baslik:L.length>1?`Sureler verildi (${L.length})`:"Sure verildi"});if(recs.length>n0){ssSec.s.clear();render()}},"main");
  const gvYaz=()=>{const k=ssSec.s.size;gv.textContent=k?`Seçilen ${k} sureyi ver`:"Sure seçin";gv.disabled=!k};
  surahsIn(j).forEach(s=>{const a=Math.max(OFF[s-1],j.a),b=Math.min(OFF[s]-1,j.b);let g=0;for(let i=a;i<=b;i++)g+=GA[i];
   const mk=g==0?"○":g==b-a+1?"●":"◐",c=btn(`${mk} ${SN[s-1]}`,()=>{if(ssSec.s.has(s))ssSec.s.delete(s);else ssSec.s.add(s);c.setAttribute("aria-pressed",ssSec.s.has(s));gvYaz()},"schip");
   c.setAttribute("aria-pressed",ssSec.s.has(s));c.setAttribute("aria-label",`${SN[s-1]} suresi (${g==0?"boş":g==b-a+1?"verilmiş":"kısmen verilmiş"}): seç`);sc.append(c)});
- gvYaz();r3.append(el("strong","Sureler (birden çok seçebilirsiniz)"),sc,gv,el("small","○ boş · ◐ kısmen verilmiş · ● verilmiş. Seçilen her surenin tamamı verilir.","soft"));
- const m1=field("input","dm1","Mushaf sayfası (ilk)"),m2=field("input","dm2","Mushaf sayfası (son)");[m1,m2].forEach(i=>{i.type="number";i.min=1;i.max=604;i.style.width="7.5em"});
- const r4=el("div",null,"row");r4.append(m1,m2,btn("Mushaf sayfalarını ver",()=>giveMushaf(+m1.value,+(m2.value||m1.value),who.value)));
- d.replaceChildren(head,el("p",`${pos(j.a)} ile ${pos(j.b)} arası · mushaf s. ${j.p1}–${j.p2} (${j.pages} sayfa)`,"soft"),r1,r2,r3,r4,el("p","Mushaf sayfası (1–604) girerseniz sayfalar ilgili cüzlere bölünerek kaydedilir. Cüz içi sayfa numarası cüzün ilk sayfasından sayılır (1–"+j.pages+"). Birkaç cüze yayılan bir sure her cüzde görünür.","soft"));
+ gvYaz();const sm=el("summary","📖 Sure ver (birden çok seçebilirsiniz)");r3.append(sm,sc,gv,el("small","○ boş · ◐ kısmen verilmiş · ● verilmiş. Seçilen her surenin tamamı verilir.","soft"));
+ const m1=field("input","dm1","İlk s."),m2=field("input","dm2","Son s.");[m1,m2].forEach(i=>{i.type="number";i.min=1;i.max=604});
+ const r4=el("div",null,"row tek1");r4.append(el("span","Mushaf","tlb"),m1,m2,btn("↵",()=>giveMushaf(+m1.value,+(m2.value||m1.value),who.value),"main ent"));r4.lastChild.title="Mushaf sayfalarını ver";r4.lastChild.setAttribute("aria-label","Mushaf sayfalarını ver");
+ d.replaceChildren(head,el("p",`${pos(j.a)} ile ${pos(j.b)} arası · mushaf s. ${j.p1}–${j.p2} (${j.pages} sayfa)`,"soft"),r1,r2,r4,r3,el("p","Mushaf sayfası (1–604) girerseniz sayfalar ilgili cüzlere bölünerek kaydedilir. Cüz içi sayfa numarası cüzün ilk sayfasından sayılır (1–"+j.pages+"). Birkaç cüze yayılan bir sure her cüzde görünür.","soft"));
  d.append(sureListBox(j));
  if(!x.hit.length)d.append(el("p","Bu cüzde henüz kayıt yok."));
  x.hit.forEach(r=>d.append(recRow(r)));
@@ -2688,7 +2689,7 @@ $("pNew").parentElement.after(HW.rehber.bulk(()=>people(),n=>!!TEL[n],async obj=
  const up=()=>{B.hidden=!L.childElementCount};new MutationObserver(up).observe(L,{childList:true});up();
  document.getElementById("logClose").onclick=()=>{L.replaceChildren();const s=document.getElementById("sug");if(s)s.replaceChildren();up()}})();
 </script>
-<script src="../mesajlar.js?v=20261215a"></script>
+<script src="../mesajlar.js?v=20261215b"></script>
 <script>
 /* ---- Mesajlar bölümü (ortak modül ../mesajlar.js) ---- */
 if (window.HPMesaj) {

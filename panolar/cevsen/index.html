@@ -7,8 +7,8 @@ var u=location.href.split("#")[0],k="hp_tazele_"+location.pathname,t=+sessionSto
 fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(eski){return fetch(u,{cache:"reload"}).then(function(r){return r.ok?r.text():null}).then(function(yeni){
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
 
-<script src="../claude-free.js?v=20261215a" data-pano="cevsen"></script>
-<script src="../mesajlar.js?v=20261215a"></script>
+<script src="../claude-free.js?v=20261215b" data-pano="cevsen"></script>
+<script src="../mesajlar.js?v=20261215b"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1686,13 +1686,12 @@ function pick(n,cell){pickName=n;cardBackHide();
  head.append(Object.assign(document.createElement("span"),{className:"soft",textContent:"Seçilen kişi"}),x);
  const parts=places(n).map(p=>{const d=document.createElement("dl");d.className="grp";
   [["Grup",p.grup],[`Bugün (${fmt(TODAY)} ${gunAdi(TODAY)})`,p.bugun],[`${B.baslangic} ${gunAdi(parseDay(B.baslangic))}`,p.kayit]].forEach(([a,b])=>{const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=a;dd.textContent=b;d.append(dt,dd)});
-  const go=document.createElement("button");go.className="plc";const sm=document.createElement("small");sm.textContent="Sil / yerini değiştir ▾";go.append(d,sm);go.setAttribute("aria-label",`${n}, ${p.grup}: kaydı sil veya yerini değiştir`);go.setAttribute("aria-expanded","false");
-  const act=document.createElement("div");act.className="pact";act.hidden=true;
-  go.onclick=()=>{const o=act.hidden;act.hidden=!o;go.setAttribute("aria-expanded",o);sm.textContent=o?"Kapat ▴":"Sil / yerini değiştir ▾";if(o)placeActs(n,p,act)};
+  /* Yer bilgisi (altındaki “Sil / yerini değiştir” kaldırıldı; silme yanındaki 🗑 ile) */
+  const go=document.createElement("div");go.className="plc";go.append(d);
   /* 🗑 Kaydı sil: iki dokunuşla, doğrudan yerin yanında */
   const dl=twoTap("🗑",()=>delPlace(n,p),"danger plx","Sil?");dl.type="button";dl.title="Bu kaydı sil";dl.setAttribute("aria-label",`${n}, ${p.grup}: kaydı sil`);
   const rw=document.createElement("div");rw.className="plr";rw.append(go,dl);
-  const w=document.createElement("div");w.className="plw";w.append(rw,act);return w});
+  const w=document.createElement("div");w.className="plw";w.append(rw);return w});
  const extra=places(n).length?[tkBox(n)]:[];
  if(!places(n).length){const p0=document.createElement("p");p0.className="soft";p0.textContent="Bu listede kaydı yok.";parts.push(p0);let ob=null;try{ob=window.HPYer?HPYer.kutu(bn(n)):null}catch(e){}if(ob)parts.push(ob)}
  box.classList.add("sheet");
