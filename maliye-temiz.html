@@ -672,16 +672,17 @@ const ozet=()=>'Nakit: '+tl(S.nakit||0)+'\n'+S.varliklar.map(a=>{const q=(a.part
 B.addEventListener('click',()=>{const ac=P.hidden;P.hidden=!ac;B.setAttribute('aria-expanded',String(ac));if(ac)Q.focus()});
 $('sKpt').addEventListener('click',()=>{if(smpAc)smpAc.abort();P.hidden=true;B.setAttribute('aria-expanded','false')});
 G.addEventListener('click',async()=>{
- const q=Q.value.trim();if(!q||!smp)return;
- if(smpAc)smpAc.abort();const ac=smpAc=new AbortController();
- G.disabled=true;C.textContent='Düşünüyor…';
+ const q=Q.value.trim();if(!q)return;
  let girdi=TALIMAT+'\n\nSoru: '+q;
  if($('sVar').checked)girdi+='\n\nVarlık bilgilerim:\n'+ozet();
+ if(!smp){window.open('https://claude.ai/new?q='+encodeURIComponent(girdi),'_blank','noopener');C.textContent='Claude açıldı; cevabı orada göreceksiniz.';return}
+ if(smpAc)smpAc.abort();const ac=smpAc=new AbortController();
+ G.disabled=true;C.textContent='Düşünüyor…';
  try{const r=await smp(girdi,{cache:false,signal:ac.signal,onText:({text})=>{C.textContent=text}});C.textContent=r.text||'Yanıt alınamadı.'}
  catch(e){if(ac.signal.aborted)return;C.textContent=e&&e.code==='not_granted'?'Claude’a soru sorma izni verilmedi.':e&&e.code==='rate_limited'?'Çok fazla istek gönderildi, biraz sonra tekrar deneyin.':'Yanıt alınamadı.'}
  finally{if(smpAc===ac)G.disabled=false}
 });
-(async()=>{try{if(window.claude&&claude.use)smp=await claude.use('sample')}catch(e){}if(smp)B.hidden=false})();
+(async()=>{try{if(window.claude&&claude.use)smp=await claude.use('sample')}catch(e){}B.hidden=false;if(!smp)G.textContent='Claude’da aç'})();
 }
 (async()=>{
  try{if(window.claude&&claude.use)art=await claude.use('artifact')}catch(e){}
