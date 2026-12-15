@@ -150,14 +150,11 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   var API = "https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec";
   var PANO_AD = { kuran: "Kur'an Hatmi", ucaylar: "Üç Aylar Hatmi", cevsen: "Cevşen Hatmi" };
   var q = new URLSearchParams(location.search);
-  /* Kişiye özel link (?k=…): panodan kişinin kayıtlı telefonuna WhatsApp/SMS ile gönderilen linkte kişinin kodu bulunur.
-     Link açılınca isim sorulmaz; bu telefon kişiyi hatırlar ve uygulama her açılışta onun güncel yerlerini açar.
-     Kod yoksa ve telefon kişiyi henüz tanımıyorsa isim yazma ekranı açılır. */
-  var KOD_AD = (function () {
-    var k = q.get("k"); if (!k) return "";
-    try { return decodeURIComponent(escape(atob(k.replace(/-/g, "+").replace(/_/g, "/")))).replace(/\s+/g, " ").trim().slice(0, 60); } catch (e) { return ""; }
-  })();
-  if (KOD_AD) { try { localStorage.setItem("hp_oku_ad", KOD_AD); } catch (e) {} q.set("ad", KOD_AD); }
+  /* Kişiye özel link (?t=kod): panodan kişinin kayıtlı telefonuna WhatsApp/SMS ile gönderilen linkte, o telefon
+     numarasından üretilmiş kod bulunur (numaranın kendisi linkte yoktur). Link açılınca isim sorulmaz: yerler bu kodla
+     sunucudan bulunur. Kod bu telefonda saklanır; uygulama her açılışta isim sormadan güncel yerleri açar.
+     Numara panoda kayıtlı değilse (kod tutmazsa) isim yazma ekranı açılır. */
+  var TLINK = String(q.get("t") || "").replace(/[^a-z0-9]/g, "").slice(0, 20);
   var LSg = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var LSs = function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(function () {});
@@ -168,7 +165,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       return "&l=" + encodeURIComponent((PANO_AD[e.pano] || "Okuma") + (e.ek ? " – " + e.ek : "") + "|" + e.q);
     }).join("") + "&n=1";
   };
-  var git = function (ad, L) { location.replace(location.pathname + linkYap(ad, L)); };
+  var git = function (ad, L, tl) { location.replace(location.pathname + linkYap(ad, L) + (tl ? "&tl=1" : "")); };
   /* Aynı Apps Script projesinin dağıtımları: güncel olan hangisiyse ondan cevap alınır */
   var APILER = ["https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec","https://script.google.com/macros/s/AKfycbzme_0rWeeUkMxCS8amkGcxU69o2nBg1jN7HG5iag4lLB-3d5_KoYQB73uZEOZJ2lWz0g/exec","https://script.google.com/macros/s/AKfycbyaomwT_vQVSEkW5y2iwifOa4b4NhRobs4_Wqim5HulIRtlDsFH1hFHwul2qdpfgbJ9Pg/exec","https://script.google.com/macros/s/AKfycbwIgC5oMGh5zDWJLQcSBEWpFqQTQPAQDkFgZX6rp3nVpCB1cFG84pbktWWNEUCS38AcEQ/exec"];
   /* Son cevap veren dağıtım bu cihazda hatırlanır ve önce o denenir (sırayla beklemeden hızlı açılış) */
@@ -178,7 +175,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     var dene = function () {
       if (i >= APILER.length) { if (son) return son; throw 0; }
       var u = APILER[i++];
-      return fetch(u, { method: "POST", body: JSON.stringify({ op: "okuBul", ad: ad }), redirect: "follow" })
+      return fetch(u, { method: "POST", body: JSON.stringify(typeof ad === "object" ? { op: "okuBul", t: ad.t } : { op: "okuBul", ad: ad }), redirect: "follow" })
         .then(function (r) { if (!r.ok) throw 0; return r.json(); })
         .then(function (j) { if (j && j.error) { son = j; return dene(); } LSs("hp_oku_api", u); return j; }, function () { return dene(); });
     };
@@ -280,28 +277,63 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     setTimeout(function () { inp.focus(); }, 50);
   };
   window.okuIsimDegistir = function () { LSs("hp_oku_ad", null); LSs("hp_oku_link", null); location.replace(location.pathname + "?yeni=1"); };
-  if (q.getAll("l").length) { LSs("hp_oku_link", "?" + q.toString().replace(/(^|&)k=[^&]*/, "")); if (q.get("ad") && !LSg("hp_oku_ad")) LSs("hp_oku_ad", q.get("ad").slice(0, 60)); }
-  else if (KOD_AD) {
-    /* Kodlu link, yer bilgisi olmadan: kişinin güncel yerleri sunucudan bulunur */
+  /* Telefon koduyla bulunanlar: tek okuyucu → o; aynı telefonda birden çok okuyucu (aile) → bu telefonda seçilmiş olan */
+  var telSec = function (j) {
+    if (!j) return null; if (j.L) return j;
+    if (j.secenek) { var a = norm(LSg("hp_oku_ad") || ""); return a ? j.secenek.filter(function (o) { return norm(o.ad) === a; })[0] || null : null; }
+    return null;
+  };
+  var kimSor = function (L) {
+    document.getElementById("alt").textContent = "Bu telefonda birden çok okuyucu kayıtlı";
+    ana0.innerHTML = '<p style="color:var(--soft);margin:4px 4px 10px;font-weight:650">Siz hangisisiniz? (Bu telefon seçiminizi hatırlar)</p>';
+    L.forEach(function (o) {
+      var b = document.createElement("button"); b.className = "yer"; b.type = "button";
+      b.innerHTML = '<span class="ik">👤</span><span><b>' + esc0(o.ad) + "</b>" + (o.a ? "<small>" + esc0(o.a) + " aracılığıyla</small>" : "") + '</span><span class="ok">›</span>';
+      b.onclick = function () { LSs("hp_oku_ad", o.ad); git(o.ad, o.L); };
+      ana0.appendChild(b);
+    });
+  };
+  if (TLINK && !q.get("yeni")) {
+    /* Kişiye özel link açıldı: yerler telefon koduyla sunucudan bulunur */
+    LSs("hp_oku_t", TLINK);
+    var yedekL = q.getAll("l").length ? (function () { var g = new URLSearchParams(q.toString()); g.delete("t"); return "?" + g.toString(); })() : "";
     ana0.innerHTML = '<p class="bos">Yerleriniz açılıyor…</p>';
-    bul(KOD_AD).then(function (j) { if (j && j.L) git(j.ad, j.L); else form("Size verilmiş yer bulunamadı. Adınızı kontrol edin.", KOD_AD); })
-      .catch(function () { form("Bağlantı kurulamadı. İnternetinizi kontrol edin.", KOD_AD); });
+    bul({ t: TLINK }).then(function (j) {
+      var o = telSec(j);
+      if (o) { LSs("hp_oku_ad", o.ad); git(o.ad, o.L, 1); return; }
+      if (j && j.secenek) { kimSor(j.secenek); return; }
+      /* kod tutmadı (numara panoda yok ya da sunucu henüz güncellenmedi): linkteki yerler, o da yoksa isim ekranı */
+      LSs("hp_oku_t", null);
+      if (yedekL) location.replace(location.pathname + yedekL); else form();
+    }).catch(function () { if (yedekL) location.replace(location.pathname + yedekL); else form("Bağlantı kurulamadı. İnternetinizi kontrol edin."); });
     return;
   }
+  if (q.getAll("l").length) { LSs("hp_oku_link", location.search.replace(/&tl=1/, "")); if (q.get("ad") && !LSg("hp_oku_ad")) LSs("hp_oku_ad", q.get("ad").slice(0, 60)); }
   else {
-    var kayitliAd = q.get("yeni") ? null : LSg("hp_oku_ad"), sk = q.get("yeni") ? null : LSg("hp_oku_link");
+    var kayitliAd = q.get("yeni") ? null : LSg("hp_oku_ad"), sk = q.get("yeni") ? null : LSg("hp_oku_link"), kayitliT = q.get("yeni") ? null : LSg("hp_oku_t");
+    /* Telefon kodu kayıtlıysa güncel yerler onunla sorulur, yoksa adla */
+    var guncelBul = function () {
+      if (!kayitliT) return bul(kayitliAd);
+      return bul({ t: kayitliT }).then(function (j) { var o = telSec(j); if (o) return o; return kayitliAd ? bul(kayitliAd) : j; });
+    };
+    if (kayitliT && !kayitliAd && !sk) {
+      ana0.innerHTML = '<p class="bos">Yerleriniz açılıyor…</p>';
+      bul({ t: kayitliT }).then(function (j) { var o = telSec(j); if (o) { LSs("hp_oku_ad", o.ad); git(o.ad, o.L); } else if (j && j.secenek) kimSor(j.secenek); else { LSs("hp_oku_t", null); form(); } })
+        .catch(function () { form("Bağlantı kurulamadı. İnternetinizi kontrol edin."); });
+      return;
+    }
     /* Hızlı açılış: bu telefonda son açılan yerler hemen gösterilir; güncel yerler arkada sorulur,
        değişmişse liste kendiliğinden yenilenir. */
     if (kayitliAd && sk) {
       q = new URLSearchParams(sk);
-      bul(kayitliAd).then(function (j) {
+      guncelBul().then(function (j) {
         if (!(j && j.L)) return;
         var yeni = linkYap(j.ad, j.L);
         if (new URLSearchParams(yeni).getAll("l").join("\n") !== q.getAll("l").join("\n")) { LSs("hp_oku_link", yeni); location.replace(location.pathname + yeni); }
       }).catch(function () {});
     } else if (kayitliAd) {
       ana0.innerHTML = '<p class="bos">Yerleriniz açılıyor…</p>';
-      bul(kayitliAd).then(function (j) {
+      guncelBul().then(function (j) {
         if (j && j.L) git(j.ad, j.L);
         else if (j && j.secenek && sk) location.replace(location.pathname + sk);
         else form(j && j.secenek ? "Kendinizi seçmek için adınızı yeniden yazın." : "Size verilmiş yer bulunamadı. Adınızı kontrol edin.", kayitliAd);
@@ -321,7 +353,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   var alt = function (s) { return /Cevşen/i.test(s) ? "Her gün o günün bölümü açılır" : /Üç Aylar/i.test(s) ? "Yerleriniz Kur'an sırasıyla; her gün baştan" : /Kur'an/i.test(s) ? "Bugün okuyacağınız cüz açılır" : ""; };
   var ana = document.getElementById("liste");
   if (!L.length) { ana.innerHTML = '<p class="bos">Bu linkte okuma yeri yok.<br>Size gönderilen okuma linkini bir kez açın; sonra bu uygulama hep o yerleri gösterir.</p>'; return; }
-  var geri = (function () { var g = new URLSearchParams(q.toString()); g.delete("k"); return location.origin + location.pathname + "?" + g.toString(); })();
+  var geri = (function () { var g = new URLSearchParams(q.toString()); g.delete("k"); g.delete("t"); g.delete("tl"); return location.origin + location.pathname + "?" + g.toString(); })();
   /* Okuma sayfasının bu cihazda bıraktığı durum: işaretlenmemiş yer sayısı / bugün okundu */
   var OZ = {}; try { OZ = JSON.parse(localStorage.getItem("ko_tk_ozet") || "{}") || {}; } catch (e) {}
   var BUGUN = (function () { var d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); })();
@@ -339,9 +371,9 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   }).join("") + '<p class="son">Allah kabul etsin. 🌹</p>' + '<p class="son" style="font-size:.85rem"><a href="#" onclick="okuIsimDegistir();return false" style="color:var(--soft)">' + (ad ? esc(ad) + " değil misiniz? " : "") + 'Başka isimle açın</a></p>';
   /* İsimle giriş yapıldıysa (n=1) adres çubuğunda kişinin adı ve yerleri kalmasın: tarayıcıdan paylaşılan link de isimsiz grup linki olur.
      Sayfa yeniden açılınca bu telefonda saklı adla güncel yerler yeniden bulunur. */
-  if (q.get("n") === "1" || KOD_AD) try { history.replaceState(history.state, "", location.pathname); } catch (e) {}
+  if (q.get("n") === "1") try { history.replaceState(history.state, "", location.pathname); } catch (e) {}
   /* Kişiye özel linkle ilk açılışta tek yer varsa doğrudan okumaya geçilir (geri dönünce bu liste görünür) */
-  if (KOD_AD && L.length === 1) { var a1 = ana.querySelector("a.yer"); if (a1) location.href = a1.href; }
+  if (q.get("n") === "1" && q.get("tl") === "1" && L.length === 1) { var a1 = ana.querySelector("a.yer"); if (a1) location.href = a1.href; }
 })();
 </script>
 <script>
