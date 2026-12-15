@@ -263,7 +263,17 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       });
     };
     /* klavye açılınca kutu ekranın üstüne gelsin: öneriler klavyenin üstünde görünür */
-    inp.addEventListener("focus", function () { setTimeout(function () { try { inp.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {} }, 350); });
+    /* Klavye açılınca yalnız gerektiği kadar kaydırılır: kutu ve altındaki 3 öneri klavyenin üstünde kalsın,
+       kutunun başlığı ("Adınız ve soyadınız") ekranın üstünden çıkmasın. */
+    var yerles = function () {
+      var vv = window.visualViewport, H = vv ? vv.height : innerHeight, f = document.getElementById("f"); if (!f || document.activeElement !== inp) return;
+      var r = inp.getBoundingClientRect(), fr = f.getBoundingClientRect();
+      var gerek = r.bottom + 150 - H;                    /* kutunun altında öneriler için ~150 px yer */
+      var enFazla = fr.top - 10;                          /* formun başı ekranın üstünde 10 px kalsın */
+      var k = Math.min(gerek, enFazla); if (k > 4) scrollBy({ top: k, behavior: "smooth" });
+    };
+    inp.addEventListener("focus", function () { setTimeout(yerles, 400); });
+    if (window.visualViewport) visualViewport.addEventListener("resize", function () { setTimeout(yerles, 60); });
     inp.addEventListener("input", function () {
       clearTimeout(onerZam); onerNo++;
       if (norm(inp.value).length < 2) { sec.innerHTML = ""; return; }
