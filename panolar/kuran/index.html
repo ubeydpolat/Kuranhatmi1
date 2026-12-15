@@ -1354,7 +1354,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
         const t = (o.info && o.info(n)) || "";
         b.append(mk("b", n)); if (/^[✓+]/.test(t)) b.append(mk("small", t));
         b.addEventListener("pointerdown", e => e.preventDefault());
-        b.onclick = () => { hide(); o.pick(n); };
+        b.onclick = () => { hide(); o.pick(n); setTimeout(() => { if (document.activeElement === inp) inp.blur(); }, 0); };
         return b; }));
       box.hidden = false;
     };
@@ -3316,7 +3316,7 @@ function putName(n, f) {
   let a = i >= 0 ? v.slice(0, i) : v.slice(0, pos);
   if (lastPut && a.trim() === lastPut && !v.slice(pos).trim()) a = ""; // yeni arama: önceki isim silinir
   ta.value = a + n + " " + v.slice(pos); const c = (a + n + " ").length; lastPut = (a + n).trim();
-  ta.focus(); try { ta.setSelectionRange(c, c); } catch (e) {} $("sug").replaceChildren();
+  ta.focus(); try { ta.setSelectionRange(c, c); } catch (e) {} ta.blur(); $("sug").replaceChildren();
 }
 function fillNameList() { const own = allPeople(), seen = new Set(own.map(trLow)); $("nameList").replaceChildren(...own.concat(otherNames().filter(n => !seen.has(trLow(n)))).map(n => { const o = document.createElement("option"); o.value = n; return o; }));  HW.rehber.extend($("nameList")); }
 $("cmdInput").addEventListener("input", sugView);
@@ -4001,7 +4001,7 @@ HW.drawer([
   })();
 })();
 </script>
-<script src="../mesajlar.js?v=20261216b"></script>
+<script src="../mesajlar.js?v=20261216c"></script>
 <script>
 /* ---- Mesajlar bölümü (ortak modül ../mesajlar.js): isimle tek kişiye, toplu mesaj, hazır mesajlar, okuma/takvim linki, cüz tablosu ---- */
 // Cüz tablosu resimleri (dosya olarak): "bugun" = bu haftadan, "ramazan" = Ramazan başından; ikisi de gelecek Ramazan'a (2028) kadar

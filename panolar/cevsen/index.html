@@ -8,7 +8,7 @@ fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
 
 <script src="../claude-free.js?v=20261216a" data-pano="cevsen"></script>
-<script src="../mesajlar.js?v=20261216b"></script>
+<script src="../mesajlar.js?v=20261216c"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1241,7 +1241,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
         const t = (o.info && o.info(n)) || "";
         b.append(mk("b", n)); if (/^[✓+]/.test(t)) b.append(mk("small", t));
         b.addEventListener("pointerdown", e => e.preventDefault());
-        b.onclick = () => { hide(); o.pick(n); };
+        b.onclick = () => { hide(); o.pick(n); setTimeout(() => { if (document.activeElement === inp) inp.blur(); }, 0); };
         return b; }));
       box.hidden = false;
     };
@@ -1519,7 +1519,7 @@ function frag(){const ta=$("cmd"),v=afterPut(ta.value.slice(0,ta.selectionStart?
 /* Diğer panolarda kayıtlı isimler (günlük eşitleme "rehber/digerIsimler" belgesine yazar) */
 let OTHER=[];
 function putName(n,f){const ta=$("cmd"),pos=ta.selectionStart??ta.value.length,v=ta.value,i=trLow(v.slice(0,pos)).lastIndexOf(f);
- let a=i>=0?v.slice(0,i):v.slice(0,pos);if(lastPut&&a.trim()===lastPut&&!v.slice(pos).trim())a="";ta.value=a+n+" "+v.slice(pos);const c=(a+n+" ").length;lastPut=(a+n).trim();ta.focus();try{ta.setSelectionRange(c,c)}catch(e){}$("sug").replaceChildren()}
+ let a=i>=0?v.slice(0,i):v.slice(0,pos);if(lastPut&&a.trim()===lastPut&&!v.slice(pos).trim())a="";ta.value=a+n+" "+v.slice(pos);const c=(a+n+" ").length;lastPut=(a+n).trim();ta.focus();try{ta.setSelectionRange(c,c)}catch(e){}ta.blur();$("sug").replaceChildren()}
 function sugView(){
  const box=$("sug");if(!B){box.replaceChildren();return}
  const f=frag();if(f.length<2){box.replaceChildren();return}
