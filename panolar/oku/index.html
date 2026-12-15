@@ -32,8 +32,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     background:var(--kart); color:var(--ink); border:1px solid var(--cizgi); font:inherit; cursor:pointer; text-decoration:none; }
   .yer:active { transform:scale(.99); }
   .ik { flex:none; width:44px; height:44px; border-radius:50%; display:grid; place-items:center; font-size:1.35rem; background:rgba(184,137,45,.16); }
-  .yer b { display:block; font-size:1.05rem; }
-  .yer small { display:block; color:var(--soft); margin-top:2px; }
+  .yer b { display:block; font-size:1.12rem; font-weight:800; }
+  .yer small { display:block; color:var(--ink); opacity:.78; font-weight:600; font-size:.95rem; margin-top:2px; }
   .ok { margin-left:auto; color:var(--altin); font-size:1.4rem; }
   .dr { display:inline-block; margin-top:5px; font-style:normal; font-size:.85rem; font-weight:650; padding:2px 8px; border-radius:999px; }
   .dr.bek { background:rgba(184,137,45,.18); color:var(--ink); }
@@ -162,6 +162,8 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   var API = "https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec";
   var PANO_AD = { kuran: "Kur'an Hatmi", ucaylar: "Üç Aylar Hatmi", cevsen: "Cevşen Hatmi" };
   var q = new URLSearchParams(location.search);
+  /* Kitap okumasından geri dönülünce (?kitap=kuran|hizb) o kitabın menüsü açılır (sayfa yönlendirilse de unutulmasın) */
+  try { if (/^(kuran|hizb)$/.test(q.get("kitap") || "")) { sessionStorage.setItem("hp_kitap_ac", q.get("kitap")); q.delete("kitap"); history.replaceState(history.state, "", location.pathname + (q.toString() ? "?" + q.toString() : "")); } } catch (e) {}
   /* Kişiye özel link (?t=kod): panodan kişinin kayıtlı telefonuna WhatsApp/SMS ile gönderilen linkte, o telefon
      numarasından üretilmiş kod bulunur (numaranın kendisi linkte yoktur). Link açılınca isim sorulmaz: yerler bu kodla
      sunucudan bulunur. Kod bu telefonda saklanır; uygulama her açılışta isim sormadan güncel yerleri açar.
