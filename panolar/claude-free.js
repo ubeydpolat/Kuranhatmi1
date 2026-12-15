@@ -819,6 +819,8 @@
       "#hpOzet ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}#hpOzet li{display:flex;gap:8px;align-items:baseline;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.04)}" +
       "#hpOzet li.ok{background:rgba(31,140,80,.12)}#hpOzet li b{flex:1}#hpOzet li small{opacity:.7;font-size:.8rem;text-align:right}" +
       "#hpOzet .not{opacity:.75;font-size:.85rem;margin:8px 0}#hpOzet .x{display:block;width:100%;margin-top:14px;padding:12px;border-radius:12px;border:0;background:#0f3d2e;color:#fff;font:inherit;font-weight:700}" +
+      "#hpOzet .ort .sif{display:block;width:100%;margin-top:8px;padding:9px;border-radius:10px;border:1.5px solid #a3341f;background:transparent;color:#a3341f;font:inherit;font-weight:700;cursor:pointer}#hpOzet .ort .sif.on{background:#a3341f;color:#fff}" +
+      "#hpOzet .ort{border:1.5px solid #c9a24a;background:rgba(201,162,74,.12);border-radius:12px;padding:10px 12px;margin:0 0 10px;font-weight:600}#hpOzet .ort small{display:block;opacity:.75;font-weight:500;font-size:.8rem;margin-top:4px}" +
       "#hpOzet .say{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}#hpOzet .say div{text-align:center;border-radius:12px;padding:8px;background:rgba(0,0,0,.05)}#hpOzet .say b{display:block;font-size:1.5rem}";
     function ac(gun) {
       gun = gun || bugun();
@@ -834,6 +836,22 @@
       w.querySelector(".x").onclick = function () { w.remove(); };
       [].forEach.call(w.querySelectorAll("[data-g]"), function (b) { b.onclick = function () { ac(+b.dataset.g); }; });
       var ic = w.querySelector(".ic");
+      /* Tefriciye ortak sayacı (herkesin okuma sayfasında dokunduğu Salât-ı Tefriciye'lerin toplamı) */
+      var ort = document.createElement("div"); ort.className = "ort"; ort.innerHTML = "👥 Tefriciye ortak sayacı: …";
+      ic.parentNode.insertBefore(ort, ic);
+      call("sayac", { id: "tefriciye" }).then(function (j) {
+        if (!j || j.say == null) { ort.remove(); return; }
+        ort.innerHTML = "👥 Tefriciye ortak sayacı: <b>" + j.say.toLocaleString("tr") + "</b> / 4444" + (j.tur ? " · <b>" + j.tur + "</b> tur tamamlandı" : "") +
+          '<small>Okuma sayfasında Tefriciye tekrar moduyla okuyan herkesin sayısı burada toplanır; 4444 olunca bir tur tamamlanır.</small>' +
+          '<button type="button" class="sif">↺ Ortak sayacı sıfırla</button>';
+        /* Sıfırlama yalnız panolardan (pano şifresiyle), iki dokunuşla */
+        var sb = ort.querySelector(".sif"), sz = 0;
+        sb.onclick = function () {
+          if (!sb.classList.contains("on")) { sb.classList.add("on"); sb.textContent = "Sayı ve turlar sıfırlansın mı? Onaylamak için yeniden dokunun"; sz = setTimeout(function () { sb.classList.remove("on"); sb.textContent = "↺ Ortak sayacı sıfırla"; }, 5000); return; }
+          clearTimeout(sz); sb.disabled = true; sb.textContent = "Sıfırlanıyor…";
+          call("sayacSifirla", { id: "tefriciye" }).then(function () { ac(gun); }, function (e) { sb.disabled = false; sb.textContent = "⚠ Sıfırlanamadı" + (e && /Bilinmeyen/.test(e.message || "") ? " (Apps Script güncellenmeli)" : ""); });
+        };
+      }, function () { ort.remove(); });
       call("okumaOzet", { gun: gun }).then(function (j) {
         var O = okuyucular(), oku = {}, L = (j && j.L) || [];
         L.forEach(function (r) { var k = norm(r.ad); if (!oku[k] || r.t > oku[k].t) oku[k] = r; if (!O[k]) O[k] = { ad: r.ad, a: "" }; });

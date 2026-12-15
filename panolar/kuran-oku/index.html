@@ -319,6 +319,22 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     };
     return dene().catch(function () { return null; });
   }
+  /* Tefriciye ortak sayacı: gönderilmeyi bekleyen dokunuşlar telefonda saklanır */
+  function ortakBek() { return Math.max(0, +LS.get("tkr_ortak_bekle") || 0); }
+  function ortakEkle(n) { LS.set("tkr_ortak_bekle", String(Math.max(0, ortakBek() + n))); }
+  var ortakYolda = null;
+  function ortakGonder() {
+    if (ortakYolda) return ortakYolda;
+    var n = ortakBek(); if (!n) return Promise.resolve(null);
+    ortakYolda = hpApi({ op: "sayac", id: "tefriciye", ekle: n }).then(function (j) {
+      ortakYolda = null;
+      if (j && j.say != null) { ortakEkle(-n); return j; }   /* gönderilen kadarı düşülür; bu arada yapılan dokunuşlar bekler */
+      return null;
+    }, function () { ortakYolda = null; return null; });
+    return ortakYolda;
+  }
+  setTimeout(ortakGonder, 5000);
+  addEventListener("online", function () { setTimeout(ortakGonder, 2000); });
   /* bekleyen okundu bildirimleri */
   setTimeout(function () { var Q = []; try { Q = JSON.parse(LS.get("ko_okundu_bekle") || "[]") || []; } catch (e) {} Q.forEach(function (b) { hpApi(b, "ko_okundu_bekle"); }); }, 4000);
   /* Bugünün gün sayısı (yerel tarih) */
@@ -1408,7 +1424,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     if (metin.length) html += '<div class="metin"><span class="serit">' + metin.join(" ") + "</span></div>";
     var d = document.createElement("div"); d.className = "tkrMod"; d.setAttribute("role", "dialog");
     d.innerHTML = '<div class="tkrUst"><button type="button" class="tkrX" aria-label="Kapat">✕ Çık</button><b>' + esc(t.ad) + " · " + t.n + ' defa</b><button type="button" class="tkrSif" aria-label="Sayacı sıfırla">↺ Sıfırla</button></div>' +
-      (t.ortak ? '<div class="tkrOrtak">👥 Ortak sayaç: <b class="oS">…</b> / ' + t.n + ' <span class="oT"></span></div>' : "") +
+      (t.ortak ? '<div class="tkrOrtak">…</div>' : "") +
       '<div class="tkrIcK"><div class="tkrIc"><div class="tkrMetin">' + html + '</div></div><div class="tkrOrtu u"></div><div class="tkrOrtu a"></div></div><button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>' +
       '<button type="button" class="tkrSay" aria-label="Okudukça dokunun"><span class="n"></span><small>/ ' + t.n + "</small></button>";
     document.body.appendChild(d); tkrAcikEl = d; document.documentElement.style.overflow = "hidden";
@@ -1490,29 +1506,30 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     ic.addEventListener("wheel", function () { clearTimeout(ic._w); ic._w = setTimeout(oturt, 160); }, { passive: true });
     ic.addEventListener("scroll", function () { if (!dk) ortu(); }, { passive: true });
     setTimeout(ortu, 50);
-    /* ---- Ortak sayaç (Tefriciye): herkesin okuduğu sayılar sunucuda toplanır ---- */
-    var oBek = 0, oZam = 0, oSon = null;
+    /* ---- Ortak sayaç (Tefriciye): herkesin okuduğu sayılar sunucuda toplanır ----
+       Dokunuşlar önce telefona yazılır (ortakBek); internet yoksa ya da gönderilemezse kaybolmaz, bağlantı gelince gönderilir. */
+    var oZam = 0, oSon = null;
     function ortakYaz(j) {
-      if (!t.ortak || !j || j.say == null) return; oSon = j;
-      d.querySelector(".oS").textContent = (j.say + oBek).toLocaleString("tr");
-      d.querySelector(".oT").textContent = j.tur ? "· " + j.tur + ". tur tamamlandı" : "";
+      if (!t.ortak) return; if (j && j.say != null) oSon = j;
+      var e = d.querySelector(".tkrOrtak"), bk = ortakBek();
+      e.innerHTML = oSon ? "👥 Ortak sayaç: <b>" + (oSon.say + bk).toLocaleString("tr") + "</b> / " + t.n + (oSon.tur ? " · " + oSon.tur + ". tur tamamlandı" : "")
+        : "👥 Ortak sayaç: bağlantı yok" + (bk ? " · <b>" + bk + "</b> okuma telefonda bekliyor, internet gelince eklenecek" : "");
     }
-    function ortakGonder() {
-      clearTimeout(oZam); if (!t.ortak || !oBek) return;
-      var n = oBek; oBek = 0;
-      hpApi({ op: "sayac", id: "tefriciye", ekle: n }).then(function (j) {
-        if (!j || j.say == null) { oBek += n; return; }
+    function gonder() {
+      clearTimeout(oZam);
+      ortakGonder().then(function (j) {
+        if (!j) return ortakYaz(null);
         if (j.bitti) { var b = document.createElement("div"); b.className = "tkrBitti"; b.innerHTML = "<b>👥 Ortak 4444 tamamlandı</b>Allah kabul etsin"; d.appendChild(b); setTimeout(function () { b.remove(); }, 2900); }
         ortakYaz(j);
       });
     }
     if (t.ortak) {
-      hpApi({ op: "sayac", id: "tefriciye" }).then(function (j) { if (j && j.say != null) ortakYaz(j); else d.querySelector(".oS").textContent = "bağlantı yok"; });
-      d._kapanis = ortakGonder;
+      hpApi({ op: "sayac", id: "tefriciye" }).then(function (j) { ortakYaz(j); if (ortakBek()) gonder(); });
+      d._kapanis = gonder;
     }
     d.querySelector(".tkrSay").onclick = function () {
       say++; try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
-      if (t.ortak) { oBek++; if (oSon) ortakYaz(oSon); clearTimeout(oZam); oZam = setTimeout(ortakGonder, oBek >= 20 ? 0 : 4000); }
+      if (t.ortak) { ortakEkle(1); ortakYaz(null); clearTimeout(oZam); oZam = setTimeout(gonder, ortakBek() >= 20 ? 0 : 4000); }
       if (say >= t.n) {
         say = 0; yaz(); basa();
         var b = document.createElement("div"); b.className = "tkrBitti";
@@ -1523,7 +1540,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       }
       yaz(); basa();
     };
-    d.querySelector(".tkrEksi").onclick = function () { if (say > 0) { say--; yaz(); if (t.ortak && oBek > 0) { oBek--; if (oSon) ortakYaz(oSon); } } };
+    d.querySelector(".tkrEksi").onclick = function () { if (say > 0) { say--; yaz(); if (t.ortak && ortakBek() > 0) { ortakEkle(-1); ortakYaz(null); } } };
     d.querySelector(".tkrSif").onclick = function () { if (!say || confirm("Sayaç sıfırlansın mı? (" + say + " / " + t.n + ")")) { say = 0; yaz(); basa(); } };
     d.querySelector(".tkrX").onclick = function () { if (tkrKapat()) { try { if (history.state && history.state.tkr) { popYokSay = true; history.back(); } } catch (e) {} } };
   }
