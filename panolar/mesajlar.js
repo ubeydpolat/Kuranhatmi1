@@ -516,7 +516,7 @@
       if (o.mod === "toplu") {
         var bitir = function () { clearTimeout(zam); zam = 0; };
         b.addEventListener("pointerdown", function (e) { x0 = e.clientX; y0 = e.clientY; uzun = false; bitir();
-          zam = setTimeout(function () { zam = 0; uzun = true; try { if (navigator.vibrate) navigator.vibrate(15); } catch (x) {} o.coklu = true; var st = SEC.list.scrollTop; o.sec(p.n, o); seciciCiz(); SEC.list.scrollTop = st; }, 480); });
+          zam = setTimeout(function () { zam = 0; uzun = true; try { if (navigator.vibrate) navigator.vibrate(15); } catch (x) {} o.coklu = true; try { SEC.inp.blur(); } catch (x) {} var st = SEC.list.scrollTop; o.sec(p.n, o); seciciCiz(); SEC.list.scrollTop = st; }, 480); });
         b.addEventListener("pointermove", function (e) { if (zam && (Math.abs(e.clientX - x0) > 10 || Math.abs(e.clientY - y0) > 10)) bitir(); });
         b.addEventListener("pointerup", bitir); b.addEventListener("pointercancel", bitir); b.addEventListener("pointerleave", bitir);
         b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
@@ -524,7 +524,7 @@
       b.onclick = function (e) {
         if (uzun) { uzun = false; e.preventDefault(); return; }
         if (o.mod !== "toplu") { var f = o.sec; seciciKapat(); setTimeout(function () { f(p.n); }, 80); return; }
-        var st = SEC.list.scrollTop; o.sec(p.n, o); if (SEC.o === o) { seciciCiz(); SEC.list.scrollTop = st; }
+        try { SEC.inp.blur(); } catch (x) {} var st = SEC.list.scrollTop; o.sec(p.n, o); if (SEC.o === o) { seciciCiz(); SEC.list.scrollTop = st; }
       };
       var r = mk("div", null, "hpmsgr"); r.append(b);
       if (o.tek) { var t1 = bt("💬", function () { o.tek(p.n); }, "hpmtek"); t1.title = "Yalnız bu kişiye mesaj"; t1.setAttribute("aria-label", p.n + ": yalnız bu kişiye mesaj sayfası"); r.append(t1); }

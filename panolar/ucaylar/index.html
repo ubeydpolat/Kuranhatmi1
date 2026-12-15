@@ -50,6 +50,7 @@ textarea{width:100%;box-sizing:border-box;resize:vertical}
 .sd-dolu{background:rgba(31,143,78,.14)!important;border-color:#1f8f4e!important}.pk-dolu{background:#1f8f4e!important}
 .sdt[aria-pressed=true]{background:#0F6E56!important;border-color:#0F6E56!important;color:#fff!important;box-shadow:0 0 0 3px rgba(15,110,86,.35)}
 .sdt[aria-pressed=true]::after{content:"✓";position:absolute;top:6px;right:10px;font-size:1.1rem}
+.sdt .sdkim{font-weight:500;font-size:.82rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;opacity:.9}
 .sdleg{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
 .sdli .pill{flex:0 0 auto;min-width:5.6em;text-align:center}.sdli{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.sdli>div{flex:1;min-width:0}.sdli small{display:block}
 .sbox{display:flex;flex-direction:column;gap:8px;margin:8px 0;border:1px solid var(--line,#8884);border-radius:10px;padding:6px 10px}.sbox>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}.sbox[open]>summary{margin-bottom:6px}.sbox>*+*{margin-top:8px}.sbox .schips{display:flex}
@@ -1198,7 +1199,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
         const t = (o.info && o.info(n)) || "";
         b.append(mk("b", n)); if (/^[✓+]/.test(t)) b.append(mk("small", t));
         b.addEventListener("pointerdown", e => e.preventDefault());
-        b.onclick = () => { hide(); o.pick(n); };
+        b.onclick = () => { hide(); o.pick(n); setTimeout(() => { if (document.activeElement === inp) inp.blur(); }, 0); };
         return b; }));
       box.hidden = false;
     };
@@ -1598,25 +1599,36 @@ function altCiz(){
   const gvYaz=()=>{const k=ssSec.s.size;gv.textContent=k?`Seçilen ${k} sureyi ver`+(kimeAd.trim()?` → ${kimeAd.trim()}`:""):"Sure seçin";gv.disabled=!k};
   surahsIn(j).forEach(s=>{const D=sDurum(s,j,GA),t=btn("",()=>{if(ssSec.s.has(s))ssSec.s.delete(s);else ssSec.s.add(s);t.setAttribute("aria-pressed",ssSec.s.has(s));gvYaz()},"sdt sd-"+D.d);
    const part=(D.a>OFF[s-1]||D.b<OFF[s]-1)?` (${D.a-OFF[s-1]+1}–${D.b-OFF[s-1]+1})`:"";
-   t.append(el("span",`${SN[s-1]}${part}`),el("span",SDY[D.d],"pill pk-"+D.d));t.setAttribute("aria-pressed",ssSec.s.has(s));t.setAttribute("aria-label",`${SN[s-1]} suresi, ${SDY[D.d]}: seç`);g.append(t)});
+   const kim=[...new Set(recs.filter(r=>{const[p,q]=recSpan(r);return p<=D.b&&q>=D.a}).map(r=>r.kisi||"isim yazılmamış"))];
+   t.append(el("span",`${SN[s-1]}${part}`),el("span",SDY[D.d],"pill pk-"+D.d));if(kim.length)t.append(el("small",kim.join(", "),"sdkim"));t.setAttribute("aria-pressed",ssSec.s.has(s));t.setAttribute("aria-label",`${SN[s-1]} suresi, ${SDY[D.d]}: seç`);g.append(t)});
   gvYaz();
   N.push(g,el("small","Dokunarak birden çok sure seçin. Seçilen her surenin tamamı verilir; parantezdeki ayetler surenin bu cüzdeki kısmıdır.","soft"),gv);
- }else if(alt.tur=="liste"){
-  N.push(el("h2",`${c}. cüz · Verilen sureler ve yerler`),kime(),el("small","Boş ya da yarı dolu bir sureyi “Ver” ile yukarıdaki isme verebilirsiniz.","soft"),leg());
-  const ol=el("div");
-  surahsIn(j).forEach(n=>{const D=sDurum(n,j,GA),who=[...new Set(recs.filter(r=>{const[p,q]=recSpan(r);return p<=D.b&&q>=D.a}).map(r=>r.kisi||"isim yazılmamış"))];
-   const part=(D.a>OFF[n-1]||D.b<OFF[n]-1)?` (bu cüzdeki kısmı ${D.a-OFF[n-1]+1}–${D.b-OFF[n-1]+1}. ayetler)`:"";
-   const li=el("div",null,"sdli"),tx=el("div");tx.append(el("b",`${n}. ${SN[n-1]}`),el("small",(part?part.trim()+" · ":"")+(who.length?who.join(", "):"henüz kimseye verilmedi"),"soft"));
-   li.append(el("span",SDY[D.d],"pill pk-"+D.d),tx);
-   if(D.d!="dolu")li.append(btn("Ver",()=>manual([{tur:"sure",sure:n,kisi:kimeAd}],[],{baslik:"Sure verildi"})));
-   ol.append(li)});
-  N.push(ol,el("strong",`Verilen yerler (${x.hit.length})`));
-  if(!x.hit.length)N.push(el("p","Bu cüzde henüz kayıt yok.","soft"));
-  x.hit.forEach(r=>N.push(recRow(r)));
  }else{
-  N.push(el("h2",`${c}. cüz · Boş yerler`));
-  if(x.s=="yok")N.push(el("p",`Cüzün tamamı boş (mushaf s. ${j.p1}–${j.p2}).`));
-  else if(x.gaps&&x.gaps.length)N.push(gapBlock(j,x));else N.push(el("p","Bu cüzde boş yer kalmadı.","soft"));
+  /* Sayfa sayfa: her mushaf sayfasında kimin okuduğu ve boş kalan kısım; boş kısım “Ver” ile isme verilir */
+  if(alt.tur!="sayfa")alt.tur="sayfa";
+  N.push(el("h2",`${c}. cüz · Verilen ve boş yerler`),kime(),el("small","Boş ya da yarı dolu sayfanın boş kısmını “Ver” ile yukarıdaki isme verebilirsiniz.","soft"),leg());
+  const ay=i=>{const q=surahAt(i);return`${SN[q-1]} ${i-OFF[q-1]+1}`};
+  const ol=el("div");let bosS=0,yariS=0;
+  for(let pg=j.p1;pg<=j.p2;pg++){
+   const a=Math.max(DS[pg],j.a),b=Math.min(DS[pg+1]-1,j.b);if(a>b)continue;
+   let g=0;for(let i=a;i<=b;i++)g+=GA[i];const dd=g==0?"bos":g==b-a+1?"dolu":"yari";if(dd=="bos")bosS++;else if(dd=="yari")yariS++;
+   const who=[...new Set(recs.filter(r=>{const[p,q]=recSpan(r);return p<=b&&q>=a}).map(r=>r.kisi||"isim yazılmamış"))];
+   // boş kısımlar (ayet aralıkları, sure sınırında bölünür)
+   const runs=[];for(let i=a;i<=b;i++){if(GA[i])continue;let e=i;while(e+1<=b&&!GA[e+1]&&surahAt(e+1)==surahAt(i))e++;runs.push([i,e]);i=e}
+   const li=el("div",null,"sdli"),tx=el("div"),lb=pg==0?"Fâtiha sayfası":`Sayfa ${pg}`,ic=pg>0?` · cüz içi ${pg-j.p1+1}`:"";
+   tx.append(el("b",lb+ic));
+   if(who.length)tx.append(el("small","📖 "+who.join(", "),""));
+   if(dd!="dolu")tx.append(el("small",dd=="bos"?`Boş: ${ay(a)} – ${ay(b)}`:"Boş kısım: "+runs.map(([u,v])=>u==v?ay(u):`${ay(u)}–${v-OFF[surahAt(v)-1]+1}`).join(", "),"soft"));
+   li.append(el("span",SDY[dd],"pill pk-"+dd),tx);
+   if(dd!="dolu")li.append(btn("Ver",()=>{
+    const add=dd=="bos"&&a==DS[pg]&&b==DS[pg+1]-1&&pg>0?[{tur:"sayfa",cuz:c,bas:pg-j.p1+1,son:pg-j.p1+1,kisi:kimeAd}]
+     :runs.map(([u,v])=>{const q=surahAt(u);return{tur:"sure",sure:q,bas:u-OFF[q-1]+1,son:v-OFF[q-1]+1,kisi:kimeAd}});
+    manual(add,[],{baslik:`${lb} verildi`})}));
+   ol.append(li)}
+  N.push(el("p",`${j.p2-j.p1+1} sayfa · ${bosS} boş · ${yariS} yarı dolu`,"soft"),ol);
+  /* Kayıtları düzenleme / silme (kapalı durur) */
+  const kd=el("details",null,"sbox");kd.open=!!alt.kayitAcik;kd.ontoggle=()=>{alt.kayitAcik=kd.open};kd.append(el("summary",`✎ Bu cüzdeki kayıtlar (${x.hit.length}) · düzenle / sil`));
+  if(!x.hit.length)kd.append(el("p","Bu cüzde henüz kayıt yok.","soft"));x.hit.forEach(r=>kd.append(recRow(r)));N.push(kd);
  }
  altEl.replaceChildren(...N);
  if(fo){const i=$("altKime");if(i){i.focus();try{i.setSelectionRange(i.value.length,i.value.length)}catch(e){}}}}
@@ -1639,8 +1651,7 @@ function detail(st){
  const ns=surahsIn(j).length,bosV=x.s=="kismi"||x.s=="sure"||x.s=="yok";
  d.replaceChildren(...[head,el("p",`${pos(j.a)} ile ${pos(j.b)} arası · mushaf s. ${j.p1}–${j.p2} (${j.pages} sayfa)`,"soft"),r1,r2,r4,
   sayB("📖 Sure ver","sure",`${ns} sure · birden çok seçilebilir`),
-  sayB("📋 Verilen sureler ve yerler","liste",x.hit.length?`${x.hit.length} kayıt · sureler sırayla`:"Bu cüzde henüz kayıt yok"),
-  bosV?sayB("○ Boş yerler","bos",x.s=="yok"?"Cüzün tamamı boş":"Verilmemiş kısımlar"):null,
+  sayB("📄 Verilen ve boş yerler","sayfa",`Sayfa sayfa · ${x.hit.length?x.hit.length+" kayıt":"henüz kayıt yok"}${bosV?" · boş yer var":" · boş yer yok"}`),
   el("p","Mushaf sayfası (1–604) girerseniz sayfalar ilgili cüzlere bölünerek kaydedilir. Cüz içi sayfa numarası cüzün ilk sayfasından sayılır (1–"+j.pages+"). Birkaç cüze yayılan bir sure her cüzde görünür.","soft")].filter(Boolean));
  if(same)d.querySelectorAll("input,select").forEach(i=>{if(keep[i.id])i.value=keep[i.id]});else d.scrollTop=0}
 
@@ -2232,7 +2243,7 @@ function sugView(){const box=$("sug");if(!ready)return box.replaceChildren();con
   ...ex.map(n=>{const b=btn(null,()=>putName(n,f),"sg");b.append(el("b",n),el("small",(window.HPIsim?HPIsim.yazi(n):"Diğer panolarda kayıtlı")+" · dokununca yazılır"));
   const k=btn("👤 Kart",()=>{$("cmd").value="";box.replaceChildren();openCard(n)},"sgcard");k.setAttribute("aria-label",n+": kimlik kartını aç");const row=document.createElement("div");row.className="sgrow";row.append(b,k);return row}))}
 function putName(n,f){const ta=$("cmd"),pos=ta.selectionStart??ta.value.length,v=ta.value,i=trLow(v.slice(0,pos)).lastIndexOf(f);
- let a=i>=0?v.slice(0,i):v.slice(0,pos);if(lastPut&&a.trim()===lastPut&&!v.slice(pos).trim())a="";ta.value=a+n+" "+v.slice(pos);const c=(a+n+" ").length;lastPut=(a+n).trim();ta.focus();try{ta.setSelectionRange(c,c)}catch(e){}$("sug").replaceChildren()}
+ let a=i>=0?v.slice(0,i):v.slice(0,pos);if(lastPut&&a.trim()===lastPut&&!v.slice(pos).trim())a="";ta.value=a+n+" "+v.slice(pos);const c=(a+n+" ").length;lastPut=(a+n).trim();ta.focus();try{ta.setSelectionRange(c,c)}catch(e){}ta.blur();$("sug").replaceChildren()}
 $("cmd").addEventListener("input",sugView);$("cmd").addEventListener("click",sugView);
 /* İsim önerileri komut kutusunun hemen altında; dokunulan isim kutuya yazılır ve altında kısa kimlik kartı görünür */
 const kkHost=HW.cmdKur($("cmd"),$("sug"));
@@ -2741,7 +2752,7 @@ $("pNew").parentElement.after(HW.rehber.bulk(()=>people(),n=>!!TEL[n],async obj=
  const up=()=>{B.hidden=!L.childElementCount};new MutationObserver(up).observe(L,{childList:true});up();
  document.getElementById("logClose").onclick=()=>{L.replaceChildren();const s=document.getElementById("sug");if(s)s.replaceChildren();up()}})();
 </script>
-<script src="../mesajlar.js?v=20261216b"></script>
+<script src="../mesajlar.js?v=20261216c"></script>
 <script>
 /* ---- Mesajlar bölümü (ortak modül ../mesajlar.js) ---- */
 if (window.HPMesaj) {
