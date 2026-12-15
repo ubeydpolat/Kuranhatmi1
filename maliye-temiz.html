@@ -344,7 +344,7 @@ const ortSatir=a=>{const now=Date.now(),P=[];
  for(const g of S.gecmis)if(g.ad===a.ad&&g.fiyat>0&&g.tip==='al')P.push([tms(g.t),g.fiyat]);
  const h=a.hist||[],son=h.length?h[h.length-1].t:0;
  for(const q of h)if(q.t!==son&&q.s>0)P.push([q.t,q.s]);
- return `<span class="ort num"><span class="ok">Kur <b>${fmt(a.satis)} ₺</b></span><span class="og">${[['G',1],['H',7],['A',30],['Y',365]].map(([k,n])=>{const L=P.filter(x=>x[0]>=now-n*864e5&&x[0]<=now);if(!L.length||!(a.satis>0))return `<span style="color:var(--mut)">${k} –</span>`;const d=(a.satis/(L.reduce((t,x)=>t+x[1],0)/L.length)-1)*100;return `<span class="${d>=0?'pos':'neg'}">${k} ${d>=0?'▲':'▼'}${fmt(Math.abs(d),1)}%</span>`}).join('')}</span></span>`};
+ return `<span class="ort num"><span class="ok">Kur · Alış <b>${fmt(a.alis)} ₺</b> · Satış <b>${fmt(a.satis)} ₺</b></span><span class="og">${[['G',1],['H',7],['A',30],['Y',365]].map(([k,n])=>{const L=P.filter(x=>x[0]>=now-n*864e5&&x[0]<=now);if(!L.length||!(a.satis>0))return `<span style="color:var(--mut)">${k} –</span>`;const d=(a.satis/(L.reduce((t,x)=>t+x[1],0)/L.length)-1)*100;return `<span class="${d>=0?'pos':'neg'}">${k} ${d>=0?'▲':'▼'}${fmt(Math.abs(d),1)}%</span>`}).join('')}</span></span>`};
 function graf(a){
  const r=grR[a.id]||'g',lim=Date.now()-GRN.find(x=>x[0]===r)[2],A=[],B=[];
  for(const g of S.gecmis)if(g.ad===a.ad&&g.fiyat>0&&g.tip!=='duz')(g.tip==='al'?A:B).push([tms(g.t),g.fiyat]);
