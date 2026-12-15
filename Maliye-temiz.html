@@ -72,14 +72,10 @@ header .info summary{color:#fff}
 <div class="kp">
 <div><b class="num" id="kT1"></b><span>Toplam güncel değer</span></div>
 <div><b class="num" id="kT2"></b><span>Toplam alış zamanı değeri</span></div>
-<div><b class="num" id="kT3"></b><span>Toplam ikinci hesap (alış fiyatı)</span></div>
 <div><b class="num" id="kV1"></b><span>Varlıklar güncel (TL hariç)</span></div>
 <div><b class="num" id="kV2"></b><span>Varlıklar alış zamanı</span></div>
-<div><b class="num" id="kV3"></b><span>Varlıklar ikinci hesap</span></div>
-<div><b class="num" id="kK1"></b><span>Kâr/zarar (alış zamanına göre)</span></div>
-<div><b class="num" id="kK2"></b><span>Kâr/zarar (ikinci hesap)</span></div>
-<div></div>
-<div class="kt"><b class="num" id="kNakit"></b><span>TL nakit</span></div>
+<div><b class="num" id="kK1"></b><span>Kâr/zarar</span></div>
+<div><b class="num" id="kNakit"></b><span>TL nakit</span></div>
 </div>
 </div>
 </header>
@@ -325,6 +321,24 @@ td small{font-weight:400}
 </section>
 <div class="w dur" id="durum"></div>
 
+<style>
+/* Yazı boyu: bir tık büyük */
+.kp{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px 18px}
+.kp b{font-size:clamp(21px,5.8vw,30px)!important}.kp span{font-size:13.5px}
+header p.ksy{font-size:14px}
+.vs{font-size:15px}.ornek{font-size:14px}.lg{font-size:13px}
+.ort{font-size:14px}.vs2{font-size:clamp(13px,3.75vw,16px)}.vad{font-size:17px}
+.vs1 .dot{font-size:13px}.dot{font-size:14px}
+.bl{font-size:14px}.fiy label,.f label,.top label{font-size:14px}
+.lt{font-size:15px}.dgr{font-size:15px}.pl,.pbt{font-size:15px}.uoz{font-size:16px}
+.a h3{font-size:19px}.a p{font-size:16.5px}.a p.vs{font-size:15px}
+.dk{font-size:16px}.dk .e{font-size:14px}
+.gt th{font-size:13px}.gt td b{font-size:15px}.gt td small{font-size:13px}
+.gk .s{font-size:13px}.gk .s2{font-size:12px}.gk .ad,.gk .net,.gv .ad{font-size:15px}.gv .n{font-size:13px}
+#kurKaynak label{font-size:15px}
+@media(max-width:420px){.gt td b{font-size:14px}.gt td small{font-size:12px}}
+@media(max-width:400px){.gk .s{font-size:12px}}
+</style>
 <script type="application/json" id="state">{"nakit":0,"ornek":false,"varliklar":[{"id":"a2","ad":"Gümüş","birim":"gr","satEsik":25,"satOran":25,"alEsik":10,"alTutar":10000,"maxPay":40,"satKademe":10,"alKademe":10,"ref":0,"alis":0,"satis":0,"partiler":[]},{"id":"a1","ad":"Gram altın","birim":"gr","satEsik":15,"satOran":20,"alEsik":7,"alTutar":5000,"maxPay":100,"satKademe":8,"alKademe":7,"ref":0,"alis":0,"satis":0,"partiler":[]},{"id":"e2","ad":"Gümüş (elde)","birim":"gr","konum":"elde","kaynak":"a2","satEsik":25,"satOran":25,"alEsik":10,"alTutar":5000,"maxPay":40,"satKademe":10,"alKademe":10,"ref":0,"alis":0,"satis":0,"partiler":[]},{"id":"e3","ad":"Dolar","birim":"$","satEsik":10,"satOran":20,"alEsik":4,"alTutar":5000,"maxPay":100,"satKademe":5,"alKademe":4,"ref":0,"alis":0,"satis":0,"partiler":[]},{"id":"e4","ad":"Euro","birim":"€","satEsik":10,"satOran":20,"alEsik":4,"alTutar":5000,"maxPay":100,"satKademe":5,"alKademe":4,"ref":0,"alis":0,"satis":0,"partiler":[]}],"gecmis":[]}</script>
 <script>
 {
@@ -496,10 +510,10 @@ function render(){
  {let B=$('limBnr');if(!B){B=document.createElement('p');B.id='limBnr';B.className='vs';B.style.cssText='color:var(--loss);font-weight:600;margin:6px 0';$('alList').before(B)}const m=S.limUyari||[];B.hidden=!m.length;B.textContent=m.length?'Limit uyarısı: '+m.join(' · '):''}
  const val=S.varliklar.reduce((s,a)=>s+mik(a)*a.alis,0),cost=S.varliklar.reduce((s,a)=>s+mal(a),0);
  const val2=S.varliklar.reduce((s,a)=>s+mik(a)*a.satis,0),kzf=(v,c)=>esc((v-c>=0?'+':'−')+tl(Math.abs(v-c)))+(c>0?' <small>'+esc((v>=c?'+':'')+fmt((v/c-1)*100,1)+'%')+'</small>':'');
- $('kT1').textContent=tl(val+S.nakit);$('kT2').textContent=tl(cost+S.nakit);$('kT3').textContent=tl(val2+S.nakit);
- $('kV1').textContent=tl(val);$('kV2').textContent=tl(cost);$('kV3').textContent=tl(val2);
- $('kK1').innerHTML=kzf(val,cost);$('kK2').innerHTML=kzf(val2,cost);$('kNakit').textContent=tl(S.nakit);$('ornekNot').hidden=!S.ornek;
- $('kK1').style.color=val>=cost?'#9ff0b5':'#ffb4b4';$('kK2').style.color=val2>=cost?'#9ff0b5':'#ffb4b4';
+ $('kT1').textContent=tl(val+S.nakit);$('kT2').textContent=tl(cost+S.nakit);
+ $('kV1').textContent=tl(val);$('kV2').textContent=tl(cost);
+ $('kK1').innerHTML=kzf(val,cost);$('kNakit').textContent=tl(S.nakit);$('ornekNot').hidden=!S.ornek;
+ $('kK1').style.color=val>=cost?'#9ff0b5':'#ffb4b4';
  const sat=U.filter(u=>u.tip==='sat'),al=U.filter(u=>u.tip==='al'),zk=U.filter(u=>u.tip==='zk'),gk=U.filter(u=>u.tip==='gk');
  if($('ozet'))$('ozet').innerHTML=sat.length||al.length||zk.length||gk.length?[...sat.map(u=>`<i style="background:#4ade80"></i>${esc(u.a.ad)}: ${u.P.it.length} parti satışa hazır`),...al.map(u=>`<i style="background:#7fb0ff"></i>${esc(u.a.ad)}: alım fırsatı`),...zk.map(u=>`<i style="background:#7fb0ff"></i>${esc(u.a.ad)}: ${u.karar?'geri alım kararı':'zaman kademesi'}`),...gk.map(u=>`<i style="background:#7fb0ff"></i>${esc(u.a.ad)}: strateji kademesi, alım zamanı`)].join('<br>'):(U.some(u=>u.tip==='hs')?'<i style="background:#c3c9d0"></i>'+'Banka makası geniş: alım-satım önerilmiyor, makas daralınca değerlendirilecek.':'<i style="background:#c3c9d0"></i>Bugün yapılacak bir şey yok, bekle.');
  const V=topV(),GR2=[['gümüş','Gümüş'],['altın','Altın']].filter(([g])=>grupV(g)>0),cap=g=>{const a=S.varliklar.find(x=>metal(x)===g&&(x.maxPay??100)<100);return a?a.maxPay:null},rk=g=>g==='altın'?'var(--gold)':'var(--silver)';
