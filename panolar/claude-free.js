@@ -798,6 +798,60 @@
 
   /* ---------------- window.claude ---------------- */
   var cache = {};
+  /* ---------------- Okuma özeti: okuma linkinden "✓ Okudum" diyenler ----------------
+   * Okuyucular okuma sayfasında "Okudum" deyince sunucuya yazılır (okundu). Bu pencere seçilen gün için bu panodaki
+   * okuyuculardan kimin okudum dediğini, kimin henüz demediğini gösterir. Kur'an hatminde o haftanın cüzü sayılır. */
+  var HPOZET = (function () {
+    var norm = function (t) { return String(t || "").replace(/I/g, "ı").replace(/İ/g, "i").toLocaleLowerCase("tr").replace(/ı/g, "i").replace(/ş/g, "s").replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ö/g, "o").replace(/ü/g, "u").replace(/[âàá]/g, "a").replace(/[îí]/g, "i").replace(/û/g, "u").replace(/[.,;:'"()\-_/]+/g, " ").replace(/\s+/g, " ").trim(); };
+    var esc = function (x) { return String(x == null ? "" : x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+    var bugun = function () { var d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+    var tarih = function (g) { var x = new Date(g * 864e5); return ("0" + x.getUTCDate()).slice(-2) + "." + ("0" + (x.getUTCMonth() + 1)).slice(-2) + "." + x.getUTCFullYear(); };
+    function okuyucular() {
+      var o = {}, dz = null; try { dz = JSON.parse(LS.get("hp_okudz_" + PANO) || "null"); } catch (e) {}
+      if (dz) Object.keys(dz).forEach(function (k) { var e = dz[k]; if (e && e.ad) o[norm(e.ad)] = { ad: e.ad, a: e.a || "" }; });
+      return o;
+    }
+    var css = "#hpOzet{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}" +
+      "#hpOzet .k{background:var(--card,#fff);color:var(--ink,#1d2a24);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));font:15px/1.45 system-ui,sans-serif}" +
+      "#hpOzet h2{margin:0 0 8px;font-size:1.15rem;text-align:center}#hpOzet .gun{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:10px}" +
+      "#hpOzet .gun button{border:1.5px solid rgba(0,0,0,.15);background:transparent;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-weight:700;cursor:pointer}" +
+      "#hpOzet .gun button.on{background:#0f3d2e;color:#fff;border-color:#0f3d2e}#hpOzet h3{margin:12px 0 6px;font-size:1rem}" +
+      "#hpOzet ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}#hpOzet li{display:flex;gap:8px;align-items:baseline;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.04)}" +
+      "#hpOzet li.ok{background:rgba(31,140,80,.12)}#hpOzet li b{flex:1}#hpOzet li small{opacity:.7;font-size:.8rem;text-align:right}" +
+      "#hpOzet .not{opacity:.75;font-size:.85rem;margin:8px 0}#hpOzet .x{display:block;width:100%;margin-top:14px;padding:12px;border-radius:12px;border:0;background:#0f3d2e;color:#fff;font:inherit;font-weight:700}" +
+      "#hpOzet .say{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}#hpOzet .say div{text-align:center;border-radius:12px;padding:8px;background:rgba(0,0,0,.05)}#hpOzet .say b{display:block;font-size:1.5rem}";
+    function ac(gun) {
+      gun = gun || bugun();
+      var w = document.getElementById("hpOzet"); if (!w) {
+        if (!document.getElementById("hpOzetCss")) { var st = document.createElement("style"); st.id = "hpOzetCss"; st.textContent = css; document.head.appendChild(st); }
+        w = document.createElement("div"); w.id = "hpOzet"; document.body.appendChild(w);
+        w.addEventListener("click", function (e) { if (e.target === w) w.remove(); });
+      }
+      var B = bugun(), gunler = [B, B - 1, B - 2, B - 3, B - 4, B - 5, B - 6];
+      w.innerHTML = '<div class="k"><h2>📊 Okuma özeti</h2><div class="gun">' + gunler.map(function (g, i) {
+        return '<button type="button" data-g="' + g + '"' + (g === gun ? ' class="on"' : "") + ">" + (i === 0 ? "Bugün" : i === 1 ? "Dün" : tarih(g).slice(0, 5)) + "</button>";
+      }).join("") + '</div><div class="ic"><p class="not" style="text-align:center">Yükleniyor…</p></div><button type="button" class="x">Kapat</button></div>';
+      w.querySelector(".x").onclick = function () { w.remove(); };
+      [].forEach.call(w.querySelectorAll("[data-g]"), function (b) { b.onclick = function () { ac(+b.dataset.g); }; });
+      var ic = w.querySelector(".ic");
+      call("okumaOzet", { gun: gun }).then(function (j) {
+        var O = okuyucular(), oku = {}, L = (j && j.L) || [];
+        L.forEach(function (r) { var k = norm(r.ad); if (!oku[k] || r.t > oku[k].t) oku[k] = r; if (!O[k]) O[k] = { ad: r.ad, a: "" }; });
+        var ad = Object.keys(O).sort(function (a, b) { return O[a].ad.localeCompare(O[b].ad, "tr"); });
+        var var_ = ad.filter(function (k) { return oku[k]; }), yok = ad.filter(function (k) { return !oku[k]; });
+        var saat = function (t) { var d = new Date(t); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + (bugun() !== Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) ? " · " + ("0" + d.getDate()).slice(-2) + "." + ("0" + (d.getMonth() + 1)).slice(-2) : ""); };
+        ic.innerHTML = '<p class="not" style="text-align:center">' + tarih(gun) + (PANO === "kuran" ? " · o haftanın cüzü" : "") + '</p><div class="say"><div><b>' + var_.length + "</b>✓ Okudum dedi</div><div><b>" + yok.length + "</b>Henüz demedi</div></div>" +
+          "<h3>✓ Okudum diyenler</h3>" + (var_.length ? "<ul>" + var_.map(function (k) { var r = oku[k]; return '<li class="ok"><b>' + esc(O[k].ad) + "</b><small>" + esc(r.yer || "") + "<br>" + saat(r.t) + "</small></li>"; }).join("") + "</ul>" : '<p class="not">Henüz kimse “Okudum” demedi.</p>') +
+          "<h3>• Henüz “Okudum” demeyenler</h3>" + (yok.length ? "<ul>" + yok.map(function (k) { return "<li><b>" + esc(O[k].ad) + "</b>" + (O[k].a ? "<small>" + esc(O[k].a) + " aracılığıyla</small>" : "") + "</li>"; }).join("") + "</ul>" : '<p class="not">Herkes okudum dedi. Allah kabul etsin. 🌹</p>') +
+          '<p class="not">Yalnız okuma linkinden okuyup “✓ Okudum” diyenler görünür. Kitaptan ya da başka yerden okuyanlar “demeyenler” listesinde kalır.</p>';
+      }).catch(function (e) {
+        ic.innerHTML = '<p class="not" style="text-align:center">⚠ Özet alınamadı' + (e && /Bilinmeyen/.test(e.message || "") ? ": Apps Script'teki Hatimpsnolari dosyasının güncellenmesi gerekiyor." : ". İnternet bağlantısını kontrol edin.") + "</p>";
+      });
+    }
+    return { ac: ac };
+  })();
+  window.HPOzet = HPOZET;
+
   window.claude = Object.freeze({
     use: function (name) {
       if (cache[name]) return cache[name];

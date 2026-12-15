@@ -51,7 +51,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .devam { display:flex; gap:10px; align-items:center; justify-content:space-between; background:var(--card); border:1.5px solid var(--altin); border-radius:16px; padding:10px 12px; margin-bottom:12px; }
   .devam button, .d { border:0; border-radius:14px; background:var(--ust); color:var(--ustyazi); font-weight:800; padding:12px 14px; cursor:pointer; min-height:50px; }
   .devam .kapat { background:transparent; color:var(--soft); padding:8px; min-height:0; }
-  .sayfa { background:var(--sayfa); border:2px solid var(--cerceve); border-radius:10px; padding:14px 14px 8px; margin:0 0 16px; box-shadow:0 4px 14px rgba(120,90,30,.08); scroll-margin-top:76px; }
+  .sayfa { background:var(--sayfa); border:2px solid var(--cerceve); border-radius:10px; padding:14px 14px 8px; margin:0 0 16px; box-shadow:0 4px 14px rgba(120,90,30,.08); scroll-margin-top:118px; }
   .sbas { display:flex; justify-content:space-between; color:var(--soft); font-size:.85rem; border-bottom:1px solid var(--line); padding-bottom:6px; margin-bottom:8px; gap:8px; }
   .metin { color:var(--yazirenk); font-family:"NurYazi","KuranYazi","Scheherazade New",serif; direction:rtl; text-align:justify; text-align-last:center; font-size:var(--yazi,30px); line-height:2.3; font-weight:400; word-spacing:-.12em; }
   .lafz { color:var(--lafz); }
@@ -87,7 +87,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .cgrid { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin-top:6px; }
   .cgrid button { min-height:46px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font-weight:800; cursor:pointer; }
   .cgrid button.su { border-color:var(--ust); background:var(--ust); color:var(--ustyazi); }
-  .parca { background:var(--ust); color:var(--ustyazi); border-radius:14px; padding:10px 14px; margin:18px 0 10px; font-weight:800; scroll-margin-top:76px; }
+  .parca { background:var(--ust); color:var(--ustyazi); border-radius:14px; padding:10px 14px; margin:18px 0 10px; font-weight:800; scroll-margin-top:118px; }
   .parca small { display:block; font-weight:600; opacity:.85; margin-top:2px; }
   .ek { opacity:.5; }
   .plist { display:grid; gap:8px; }
@@ -128,9 +128,12 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   html.tam header { display:none; }
   /* Tam ekranda üstte koyu şerit: telefonun saat/pil çubuğu koyu zemin üstünde kalır; altında saat ve sıradaki namaz vaktine kalan süre */
   /* Tam ekranda en üstte tek ince satır: solda saat, ortada sıradaki namaz vakti ve kalan süre, sağda pil */
-  #ustBant { display:none; position:fixed; left:0; right:0; top:0; z-index:14; background:var(--ust); color:var(--ustyazi);
+  #ustBant { display:block; position:fixed; left:0; right:0; top:0; z-index:14; background:var(--ust); color:var(--ustyazi);
     padding-top:env(safe-area-inset-top); box-shadow:0 1px 6px rgba(0,0,0,.25); }
-  html.tam #ustBant { display:block; }
+  /* Şerit tam ekranda da, tam ekran dışında da en üstte (kameranın olduğu yer); başlık onun altında durur */
+  body { padding-top:calc(34px + env(safe-area-inset-top)); }
+  header { top:calc(34px + env(safe-area-inset-top)); padding-top:8px; }
+  #ilerle { position:absolute; left:0; bottom:0; height:3px; width:0; background:linear-gradient(90deg,#d8b25a,#f3e3b5); border-radius:0 2px 2px 0; transition:width .2s; }
   /* Ortada ön kamera deliği var: orta boş bırakılır. Sol yarı: en solda saat, kameraya yakın sıradaki vaktin saati;
      sağ yarı: kameraya yakın kalan süre, en sağda pil */
   #ustBant .sat { display:grid; grid-template-columns:1fr 48px 1fr; align-items:center; height:34px; padding:0 12px;
@@ -170,7 +173,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   #karart { position:fixed; inset:0; background:#000; opacity:0; pointer-events:none; z-index:60; transition:opacity .6s; }
   #hizli .bal { position:absolute; right:50px; margin-top:-18px; white-space:nowrap; background:rgba(15,61,46,.85); color:var(--ustyazi); border-radius:12px; padding:7px 12px; font-size:.92rem; font-weight:800; display:none; }
   #hizli.surukle .bal { display:block; }
-  html.tam main { padding-top:calc(env(safe-area-inset-top) + 42px); }
+  html.tam main { padding-top:14px; }
   .ipucu { position:fixed; left:50%; width:max-content; max-width:86vw; text-align:center; bottom:calc(70px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:rgba(201,162,74,.88); color:#2a1d06; padding:7px 14px; border-radius:999px; font-size:.86rem; font-weight:700; z-index:30; pointer-events:none; transition:opacity .4s; box-shadow:0 2px 8px rgba(0,0,0,.18); }
   /* Hizbü'l-Hakaik okuması (?hz=1..14) */
   .ayir { text-align:center; color:var(--altin); font-size:1rem; margin:2px 0 8px; letter-spacing:.6em; }
@@ -217,9 +220,14 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .tkrKart button { flex:none; border:0; border-radius:12px; background:var(--ust); color:var(--ustyazi); font-weight:800; padding:10px 14px; cursor:pointer; }
   .tkrMod { position:fixed; inset:0; z-index:40; background:var(--sayfa); display:flex; flex-direction:column; }
   .tkrUst { display:flex; align-items:center; gap:8px; padding:calc(6px + env(safe-area-inset-top)) 10px 6px; background:var(--ust); color:var(--ustyazi); }
-  .tkrUst b { flex:1; text-align:center; font-size:1rem; }
-  .tkrUst button { border:0; background:rgba(255,255,255,.12); color:var(--ustyazi); border-radius:50%; width:40px; height:40px; font-size:1.05rem; cursor:pointer; }
-  .tkrIc { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:12px 14px 130px; }
+  .tkrUst b { flex:1; text-align:center; font-size:.92rem; line-height:1.2; }
+  .tkrUst button { border:1.5px solid rgba(243,227,181,.75); background:rgba(243,227,181,.18); color:#fff4d6; border-radius:999px; height:40px; padding:0 14px; font-size:.95rem; font-weight:800; cursor:pointer; white-space:nowrap; box-shadow:0 1px 4px rgba(0,0,0,.25); }
+  .tkrUst button:active { background:rgba(243,227,181,.35); }
+  .tkrOrtak { text-align:center; font-size:.85rem; font-weight:700; color:var(--soft); padding:6px 10px; border-bottom:1px solid var(--line); background:var(--card); }
+  .tkrOrtak b { color:var(--vurgu); }
+  .tkrOrtu { position:absolute; left:0; right:0; background:var(--sayfa); pointer-events:none; display:none; z-index:2; }
+  .tkrIcK { position:relative; flex:1; min-height:0; display:flex; flex-direction:column; }
+  .tkrIc { flex:1; overflow-y:auto; overflow-x:hidden; padding:12px 14px 130px; touch-action:none; overscroll-behavior:contain; }
   .tkrIc .metin, .tkrIc .besmele { font-size:var(--tkrYazi,30px); }
   .tkrIc .besmele { margin-bottom:.2em; }
   .tkrSay { position:fixed; right:calc(16px + env(safe-area-inset-right)); bottom:calc(18px + env(safe-area-inset-bottom)); z-index:41; min-width:96px; height:96px; padding:0 12px; border-radius:48px; border:2px solid rgba(15,61,46,.45); background:rgba(15,61,46,.12); color:rgba(15,61,46,.9); font-weight:900; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.05; -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px); }
@@ -241,7 +249,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   <button class="yuv" id="isaretBtn" aria-label="İşarete git">🔖</button>
   <button class="yuv" id="tema" aria-label="Gece modu">🌙</button>
 </div></header>
-<div id="ustBant"><div class="sat"><span class="sol"><span id="saat"></span><span id="vakit" role="button">Namaz vakitleri…</span></span><span class="sag"><span id="kalan" role="button"></span><span id="pil"></span></span></div></div>
+<div id="ustBant"><div id="ilerle"></div><div class="sat"><span class="sol"><span id="saat"></span><span id="vakit" role="button">Namaz vakitleri…</span></span><span class="sag"><span id="kalan" role="button"></span><span id="pil"></span></span></div></div>
 <div id="vakitler"></div>
 <main id="icerik"><div class="yuk">Yükleniyor…</div></main>
 <script>
@@ -268,6 +276,27 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(function () {});
     } catch (e) {}
   })();
+  /* ===== Sunucu (Hatim Panoları Apps Script): okundu bildirimi ve ortak sayaç =====
+     Aynı projenin dağıtımlarından cevap veren kullanılır. bekle verilirse gönderilemeyen istek bu cihazda saklanır,
+     sonraki açılışta yeniden gönderilir. */
+  var HP_APILER = ["https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec","https://script.google.com/macros/s/AKfycbzme_0rWeeUkMxCS8amkGcxU69o2nBg1jN7HG5iag4lLB-3d5_KoYQB73uZEOZJ2lWz0g/exec","https://script.google.com/macros/s/AKfycbyaomwT_vQVSEkW5y2iwifOa4b4NhRobs4_Wqim5HulIRtlDsFH1hFHwul2qdpfgbJ9Pg/exec","https://script.google.com/macros/s/AKfycbwIgC5oMGh5zDWJLQcSBEWpFqQTQPAQDkFgZX6rp3nVpCB1cFG84pbktWWNEUCS38AcEQ/exec"];
+  function hpApi(b, bekle) {
+    var L = HP_APILER.slice(), iyi = LS.get("hp_oku_api"); if (iyi && L.indexOf(iyi) > 0) { L.splice(L.indexOf(iyi), 1); L.unshift(iyi); }
+    var i = 0, body = JSON.stringify(b);
+    var kuyruk = function (ekle) {
+      if (!bekle) return; var Q = []; try { Q = JSON.parse(LS.get(bekle) || "[]") || []; } catch (e) {}
+      Q = Q.filter(function (x) { return !(x.id === b.id && x.ad === b.ad && x.pano === b.pano); }); if (ekle) Q.push(b); LS.set(bekle, JSON.stringify(Q.slice(-40)));
+    };
+    var dene = function () {
+      if (i >= L.length) { kuyruk(true); return Promise.reject(0); }
+      var u = L[i++];
+      return fetch(u, { method: "POST", body: body, redirect: "follow", keepalive: true }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+        .then(function (j) { if (j && j.error) return dene(); LS.set("hp_oku_api", u); kuyruk(false); return j; }, function () { return dene(); });
+    };
+    return dene().catch(function () { return null; });
+  }
+  /* bekleyen okundu bildirimleri */
+  setTimeout(function () { var Q = []; try { Q = JSON.parse(LS.get("ko_okundu_bekle") || "[]") || []; } catch (e) {} Q.forEach(function (b) { hpApi(b, "ko_okundu_bekle"); }); }, 4000);
   /* Bugünün gün sayısı (yerel tarih) */
   var BUGUN = (function () { var d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); })();
   var gunNo = function (s) { var m = String(s || "").match(/^(\d{4})(\d{2})(\d{2})$/); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5) : NaN; };
@@ -357,7 +386,12 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       ["s", "bas"].forEach(function (x) { u.delete(x); });
       location.replace("?" + u.toString());
     }
-    function isaretle(p, v) { if (v) V.m[NS + p.id] = BUGUN; else delete V.m[NS + p.id]; sakla(); }
+    var PANO_TUR = { k: "kuran", c: "cevsen", u: "ucaylar" }[tur];
+    function isaretle(p, v) {
+      if (v) V.m[NS + p.id] = BUGUN; else delete V.m[NS + p.id]; sakla();
+      /* panolardaki "Okuma özeti" için sunucuya da bildirilir (internet yoksa sonra yeniden denenir) */
+      if (AD0) hpApi({ op: "okundu", pano: PANO_TUR, ad: AD0, id: p.id, yer: p.ad, s: p.s, e: p.e, v: v ? 1 : 0 }, "ko_okundu_bekle");
+    }
     /* Hatmi bırakma: WhatsApp'ta Ubeyd Polat'a isim, hatim ve yer bilgisiyle hazır mesaj açılır */
     var HB = (q.get("hb") || "").slice(0, 80) || (tur === "k" ? "Kur'an Hatmi" : tur === "c" ? "Cevşen Hatmi" : "Üç Aylar Hatmi");
     var yerMetni = function (p) {
@@ -376,8 +410,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       var u = new URLSearchParams(location.search); ["y", "geri", "kz", "s", "bas", "ad", "hb"].forEach(function (x) { u.delete(x); });
       var o = {}; try { o = JSON.parse(LS.get("ko_tk_ozet") || "{}") || {}; } catch (e) {}
       Object.keys(o).forEach(function (x) { if (!(o[x].g >= BUGUN - 30)) delete o[x]; });
-      o[NS + u.toString()] = { g: BUGUN, n: kazalar().length, ok: isaretli(bu) ? 1 : 0 };
+      o[NS + u.toString()] = { g: BUGUN, n: kazalar().length, ok: isaretli(bu) ? 1 : 0, e: bu.e };
       LS.set("ko_tk_ozet", JSON.stringify(o));
+      if (window.hpDurumYaz) hpDurumYaz();
     }
     var dg = function (t, cls, f) { var b = document.createElement("button"); b.type = "button"; b.textContent = t; if (cls) b.className = cls; b.onclick = f; return b; };
     function liste() {
@@ -577,12 +612,16 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       .replace(/\u06E3/g, "\u06DC").replace(/\u06EB/g, "\u06EC");
   }
   function lafz(t) { return t.replace(/(\S*لّٰه[\u064B-\u0652\u0670]*(?:م[\u064B-\u0652]*)?)/g, '<span class="lafz">$1</span>'); }
-  function ayAdi(v) { if (HZ) return HZS[v] ? "Sayfa " + HZS[v] : ""; return SURE && SURE[Math.floor(v / 1000)] ? SURE[Math.floor(v / 1000)].tr + " " + (v % 1000) : ""; }
+  function ayAdi(v) {
+    if (HZ) return HZS[v] ? "Sayfa " + HZS[v] + (v % 1 ? " · başlık" : "") : "";
+    var su = SURE && SURE[Math.floor(v / 1000)], n = v % 1000; if (!su) return "";
+    return n === 0 ? su.tr + " Sûresi adı" : n === 0.5 ? su.tr + " Sûresi besmelesi" : su.tr + " " + n;
+  }
   function ayEl(v) { return document.querySelector('.ay[data-v="' + v + '"]'); }
   /* Program kendisi kaydırdıysa (kaldığı yere atlama) kullanıcı dokunana kadar kayıt değişmez: ayraç kaymasın */
   var oynadi = true;
   ["touchstart", "wheel", "keydown", "mousedown"].forEach(function (t) { addEventListener(t, function () { oynadi = true; }, { passive: true }); });
-  function ayGit(v, yan) { var el = ayEl(v); if (!el) return false; oynadi = false; var y = el.getBoundingClientRect().top + scrollY - 90; scrollTo(0, Math.max(0, y)); if (yan) { el.classList.remove("yan"); void el.offsetWidth; el.classList.add("yan"); } return true; }
+  function ayGit(v, yan) { var el = ayEl(v); if (!el) return false; oynadi = false; var y = el.getBoundingClientRect().top + scrollY - (window.koUst ? window.koUst() : 120); scrollTo(0, Math.max(0, y)); if (yan) { el.classList.remove("yan"); void el.offsetWidth; el.classList.add("yan"); } return true; }
   function isaretCiz() { [].forEach.call(document.querySelectorAll(".ay.isaret"), function (e) { e.classList.remove("isaret"); }); var v = +LS.get(ISK) || 0, el = v && ayEl(v); if (el) el.classList.add("isaret"); }
   /* Ekranın üstünde görünen ilk ayet */
   function ustAyet() {
@@ -755,7 +794,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     izin(function (st) { if (st === "granted") konumdanBul(null, true); });
     var soruldu = false;
     function basla() {
-      if (!document.documentElement.classList.contains("tam")) return; yaz();
+      yaz();
       /* yer seçili değilse: önce konumdan dene (izin sorabilir); olmazsa vakte dokununca iki seçenek çıkar */
       if (!yer() && !soruldu) { soruldu = true; izin(function (st) { if (st !== "denied") konumdanBul(function (ok) { if (!ok) yaz(); }); }); }
     }
@@ -884,8 +923,11 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   function ayMenu(a) {
     var v = +a.dataset.v, var_ = +LS.get(ISK) === v;
     var d = document.createElement("div"); d.className = "perde";
-    d.innerHTML = '<div class="kutu imenu"><h3>' + esc(ayAdi(v)) + (HZ ? "" : ". ayet") + "</h3>" +
-      (var_ ? '<button class="d" data-i="sil" type="button">İşareti kaldır</button>' : '<button class="d" data-i="koy" type="button">🔖 Buraya işaret koy</button>') +
+    var eski = +LS.get(ISK) || 0;
+    d.innerHTML = '<div class="kutu imenu"><h3>' + esc(ayAdi(v)) + (HZ || v % 1 || v % 1000 === 0 ? "" : ". ayet") + "</h3>" +
+      (var_ ? '<button class="d" data-i="sil" type="button">İşareti kaldır</button>'
+        : eski ? '<p style="text-align:center;margin:0 0 4px;color:var(--soft)">Şu anki işaret: ' + esc(ayAdi(eski) || "başka bir yerde") + '</p><button class="d" data-i="koy" type="button">🔖 İşareti buraya taşı</button>'
+        : '<button class="d" data-i="koy" type="button">🔖 Buraya işaret koy</button>') +
       (hzBolebilir(v) ? '<button class="d acik" data-i="bol" type="button">✂ ' + esc(HZB.ad2) + " buradan başlasın</button>" +
         (HZB.ozel ? '<button class="d acik" data-i="bol0" type="button">↺ Bölmeyi ilk hâline döndür</button>' : "") : "") +
       '<button class="d acik" data-i="x" type="button">Vazgeç</button></div>';
@@ -928,7 +970,14 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   }
   $("#isaretBtn").onclick = function () {
     var v = +LS.get(ISK) || 0;
-    if (v && ayGit(v, true)) return;
+    if (v && ayEl(v)) {
+      /* yanlışlıkla dokununca okunan yerden ayrılmasın: önce sorulur */
+      var o = document.createElement("div"); o.className = "perde";
+      o.innerHTML = '<div class="kutu imenu"><h3>🔖 İşaretli yere gidilsin mi?</h3><p style="text-align:center;margin:0 0 6px">' + esc(ayAdi(v)) + '</p>' +
+        '<button class="d" data-i="git" type="button">İşarete git</button><button class="d acik" data-i="x" type="button">Vazgeç, burada kal</button></div>';
+      o.onclick = function (e) { var b = e.target.closest("button"); if (e.target !== o && !b) return; o.remove(); if (b && b.dataset.i === "git") { oynadi = true; ayGit(v, true); } };
+      document.body.appendChild(o); return;
+    }
     var d = document.createElement("div"); d.className = "perde";
     d.innerHTML = '<div class="kutu imenu"><h3>🔖 İşaret</h3><p style="text-align:center;margin:0 0 6px">' + (v ? "İşaretli " + (HZ ? "yer" : "ayet") + " (" + esc(ayAdi(v)) + ") bu okumada yok." : "Henüz işaret yok.") + "<br>" + (HZ ? "Okuduğunuz satırın" : "Bir ayetin") + " üzerine basılı tutup “Buraya işaret koy” deyin.</p>" +
       '<button class="d acik" type="button">Tamam</button></div>';
@@ -980,8 +1029,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         var s = a[0], n = a[1];
         if (n === 1) {
           if (metin) { parca += '<div class="metin"><span class="serit">' + metin + "</span></div>"; metin = ""; }
-          parca += '<div class="sure"><div class="ar">سُورَةُ ' + yeh(esc(SURE[s].ar)) + '</div><div class="tr">' + esc(SURE[s].tr) + " Sûresi</div></div>";
-          if (SURE[s].b) parca += '<div class="besmele"><span class="serit">بِسْمِ <span class="lafz">اللّٰهِ</span> الرَّحْمٰنِ الرَّحِيمِ</span></div>';
+          parca += '<div class="sure ay" data-v="' + (s * 1000) + '"><div class="ar">سُورَةُ ' + yeh(esc(SURE[s].ar)) + '</div><div class="tr">' + esc(SURE[s].tr) + " Sûresi</div></div>";
+          if (SURE[s].b) parca += '<div class="besmele"><span class="serit"><span class="ay" data-v="' + (s * 1000 + 0.5) + '">بِسْمِ <span class="lafz">اللّٰهِ</span> الرَّحْمٰنِ الرَّحِيمِ</span></span></div>';
         }
         if (surelerBu.indexOf(SURE[s].tr) < 0) surelerBu.push(SURE[s].tr);
         metin += ayHtml(a, false);
@@ -1091,8 +1140,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
           var s = a[0], n = a[1], ek = s * 1000 + n < x.o;
           if (n === 1) {
             if (metin) { parca += '<div class="metin"><span class="serit">' + metin + "</span></div>"; metin = ""; }
-            parca += '<div class="sure' + (ek ? " ek" : "") + '"><div class="ar">سُورَةُ ' + yeh(esc(SURE[s].ar)) + '</div><div class="tr">' + esc(SURE[s].tr) + " Sûresi</div></div>";
-            if (SURE[s].b) parca += '<div class="besmele' + (ek ? " ek" : "") + '"><span class="serit">بِسْمِ <span class="lafz">اللّٰهِ</span> الرَّحْمٰنِ الرَّحِيمِ</span></div>';
+            parca += '<div class="sure ay' + (ek ? " ek" : "") + '" data-v="' + (s * 1000) + '"><div class="ar">سُورَةُ ' + yeh(esc(SURE[s].ar)) + '</div><div class="tr">' + esc(SURE[s].tr) + " Sûresi</div></div>";
+            if (SURE[s].b) parca += '<div class="besmele' + (ek ? " ek" : "") + '"><span class="serit"><span class="ay" data-v="' + (s * 1000 + 0.5) + '">بِسْمِ <span class="lafz">اللّٰهِ</span> الرَّحْمٰنِ الرَّحِيمِ</span></span></div>';
           }
           if (surelerBu.indexOf(SURE[s].tr) < 0) surelerBu.push(SURE[s].tr);
           metin += ayHtml(a, ek);
@@ -1213,7 +1262,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     { id: "istigfar", ad: "İstiğfar", n: 100, bas: /^استغفر الله العظيم الكريم الذي لا اله الا هو/ },
     { id: "sekine", ad: "Sekine", n: 19, sekine: true },
     { id: "delail3", ad: "Salavât", n: 3, bas: /^اللهم صل علي سيدنا محمد و علي اله كل ما اختلف الملوان/, kes: "(٣)" },
-    { id: "tefriciye", ad: "Salât-ı Tefriciye", n: 4444, bas: /^اللهم صل صلاه كامله و سلم سلاما تاما/ }
+    { id: "tefriciye", ad: "Salât-ı Tefriciye", n: 4444, ortak: 1, soru: "Tefriciyeyi tekrarlı okumak için tekrar modu açılsın mı?", bas: /^اللهم صل صلاه كامله و سلم سلاما تاما/ }
   ];
   function hzSade(t) {
     return String(t).replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u08D0-\u08FF\u200B-\u200F\uE000-\uE0FF]/g, "")
@@ -1236,7 +1285,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     return out;
   }
   var tkrAcikEl = null;
-  function tkrKapat() { if (!tkrAcikEl) return false; var d = tkrAcikEl; tkrAcikEl = null; d.remove(); document.documentElement.style.overflow = ""; return true; }
+  function tkrKapat() { if (!tkrAcikEl) return false; var d = tkrAcikEl; tkrAcikEl = null; if (d._kapanis) try { d._kapanis(); } catch (e) {} d.remove(); document.documentElement.style.overflow = ""; return true; }
+  document.addEventListener("visibilitychange", function () { if (document.hidden && tkrAcikEl && tkrAcikEl._kapanis) try { tkrAcikEl._kapanis(); } catch (e) {} });
   function tkrAc(r, X) {
     var t = r.t, K = "tkr_say_" + t.id, say = Math.max(0, Math.min(t.n, +LS.get(K) || 0));
     var html = "", metin = [];
@@ -1250,8 +1300,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     }
     if (metin.length) html += '<div class="metin"><span class="serit">' + metin.join(" ") + "</span></div>";
     var d = document.createElement("div"); d.className = "tkrMod"; d.setAttribute("role", "dialog");
-    d.innerHTML = '<div class="tkrUst"><button type="button" class="tkrX" aria-label="Kapat">✕</button><b>' + esc(t.ad) + " · " + t.n + ' defa</b><button type="button" class="tkrSif" aria-label="Sayacı sıfırla">↺</button></div>' +
-      '<div class="tkrIc"><div class="tkrMetin">' + html + '</div></div><button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>' +
+    d.innerHTML = '<div class="tkrUst"><button type="button" class="tkrX" aria-label="Kapat">✕ Çık</button><b>' + esc(t.ad) + " · " + t.n + ' defa</b><button type="button" class="tkrSif" aria-label="Sayacı sıfırla">↺ Sıfırla</button></div>' +
+      (t.ortak ? '<div class="tkrOrtak">👥 Ortak sayaç: <b class="oS">…</b> / ' + t.n + ' <span class="oT"></span></div>' : "") +
+      '<div class="tkrIcK"><div class="tkrIc"><div class="tkrMetin">' + html + '</div></div><div class="tkrOrtu u"></div><div class="tkrOrtu a"></div></div><button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>' +
       '<button type="button" class="tkrSay" aria-label="Okudukça dokunun"><span class="n"></span><small>/ ' + t.n + "</small></button>";
     document.body.appendChild(d); tkrAcikEl = d; document.documentElement.style.overflow = "hidden";
     try { if (!(history.state && history.state.tkr)) history.pushState({ tkr: 1, tam: history.state && history.state.tam }, ""); } catch (e) {}
@@ -1265,9 +1316,96 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     while (f > boy && mt.offsetHeight > H) { f -= 2; ic.style.setProperty("--tkrYazi", f + "px"); }
     /* kısa metin ekranın ortasına yakın dursun */
     if (mt.offsetHeight < H) mt.style.marginTop = Math.round((H - mt.offsetHeight) * 0.35) + "px";
-    var basa = function () { ic.scrollTop = 0; ic.classList.remove("tazele"); void ic.offsetWidth; ic.classList.add("tazele"); };
+    var basa = function () { ic.scrollTop = 0; ic.classList.remove("tazele"); void ic.offsetWidth; ic.classList.add("tazele"); ortu(); };
+    /* ---- Kaydırma: normal okumadaki gibi satırlar yarım görünmez; parmak bırakılınca en yakın satır başına oturur,
+       hızlıca fırlatınca sonraki (ya da önceki) ekranlık kısım gelir ---- */
+    var oU = d.querySelector(".tkrOrtu.u"), oA = d.querySelector(".tkrOrtu.a"), anim = 0, PAY = 6;
+    function satirlar() {
+      var R = [], r0 = ic.getBoundingClientRect(), y0 = ic.scrollTop - r0.top;
+      [].forEach.call(ic.querySelectorAll(".serit"), function (e) { var Q = e.getClientRects(); for (var i = 0; i < Q.length; i++) if (Q[i].height > 2) R.push({ t: Q[i].top + y0, b: Q[i].bottom + y0 }); });
+      return R.sort(function (a, b) { return a.t - b.t; });
+    }
+    function enCok() { return Math.max(0, ic.scrollHeight - ic.clientHeight); }
+    function kay(h) {
+      cancelAnimationFrame(anim); h = Math.max(0, Math.min(enCok(), Math.round(h)));
+      var b0 = ic.scrollTop, f = h - b0, t0 = performance.now(); if (!f) { ortu(); return; }
+      (function adim(t) { var k = Math.min(1, (t - t0) / 260); k = 1 - Math.pow(1 - k, 3); ic.scrollTop = b0 + f * k; ortu(); if (k < 1) anim = requestAnimationFrame(adim); })(t0);
+    }
+    function oturt() {
+      var y = ic.scrollTop, L = satirlar(), yarim = null, i;
+      for (i = 0; i < L.length; i++) if (L[i].t < y + PAY - 1 && L[i].b > y + 1) yarim = L[i];
+      if (!yarim) return ortu();
+      var sonra = Infinity; for (i = 0; i < L.length; i++) if (L[i].t >= yarim.b - 1 && L[i].t < sonra) sonra = L[i].t;
+      var yuk = yarim.t - PAY - y, asa = sonra < Infinity ? sonra - PAY - y : Infinity;
+      kay(y + (Math.abs(yuk) <= Math.abs(asa) ? yuk : asa));
+    }
+    function sayfa(ileri) {
+      var y = ic.scrollTop, H0 = ic.clientHeight, L = satirlar(), i, S;
+      if (ileri) {
+        S = Infinity; for (i = 0; i < L.length; i++) if (L[i].b > y + H0 + 1 && L[i].t < S) S = L[i].t;
+        S = S < Infinity ? S - PAY : y + H0 - 40; if (S < y + 40) S = y + H0 - 40;
+      } else {
+        var ilk = Infinity; for (i = 0; i < L.length; i++) if (L[i].t >= y + PAY - 1 && L[i].t < ilk) ilk = L[i].t;
+        if (ilk === Infinity) ilk = y; S = ilk - H0;
+        var son = Infinity; for (i = 0; i < L.length; i++) if (L[i].t >= S + PAY - 1 && L[i].t < son) son = L[i].t;
+        if (son < ilk) S = son - PAY; if (S > y - 40) S = y - H0 + 40;
+      }
+      kay(S);
+    }
+    /* yarım satır örtüleri: üstte ve altta kesik görünen satır örtülür */
+    function ortu() {
+      var y = ic.scrollTop, H0 = ic.clientHeight, L = satirlar(), uB = 0, aT = H0, i, top = ic.offsetTop;
+      for (i = 0; i < L.length; i++) {
+        var t = L[i].t - y, b = L[i].b - y;
+        if (t < 0 && b > 0) uB = Math.max(uB, b);
+        if (t < H0 && b > H0) aT = Math.min(aT, t);
+      }
+      oU.style.display = uB > 0 ? "block" : "none"; oU.style.top = top + "px"; oU.style.height = (uB + 2) + "px";
+      oA.style.display = aT < H0 ? "block" : "none"; oA.style.top = (top + aT - 2) + "px"; oA.style.height = (H0 - aT + 2) + "px";
+    }
+    var dk = null;
+    ic.addEventListener("touchstart", function (e) { cancelAnimationFrame(anim); if (e.touches.length !== 1) { dk = null; return; } var p = e.touches[0]; dk = { y: p.clientY, s: ic.scrollTop, iz: [{ y: p.clientY, t: e.timeStamp }], oy: false }; }, { passive: true });
+    ic.addEventListener("touchmove", function (e) {
+      if (!dk || e.touches.length !== 1) return; e.preventDefault();
+      var p = e.touches[0], dy = p.clientY - dk.y; if (Math.abs(dy) > 5) dk.oy = true;
+      ic.scrollTop = dk.s - dy; ortu();
+      dk.iz.push({ y: p.clientY, t: e.timeStamp }); if (dk.iz.length > 6) dk.iz.shift();
+    }, { passive: false });
+    ic.addEventListener("touchend", function (e) {
+      var g = dk; dk = null; if (!g || !g.oy) return;
+      var son = g.iz[g.iz.length - 1], ilk = g.iz[0];
+      for (var i = g.iz.length - 1; i >= 0; i--) if (e.timeStamp - g.iz[i].t <= 100) ilk = g.iz[i];
+      var hiz = (son.y - ilk.y) / Math.max(1, son.t - ilk.t);
+      if (e.timeStamp - son.t > 120 || Math.abs(hiz) < 0.35) { oturt(); return; }
+      var simdi = ic.scrollTop; ic.scrollTop = g.s; var yon = hiz < 0; sayfa(yon);
+      try { if (navigator.vibrate) navigator.vibrate(8); } catch (x) {}
+    }, { passive: true });
+    ic.addEventListener("wheel", function () { clearTimeout(ic._w); ic._w = setTimeout(oturt, 160); }, { passive: true });
+    ic.addEventListener("scroll", function () { if (!dk) ortu(); }, { passive: true });
+    setTimeout(ortu, 50);
+    /* ---- Ortak sayaç (Tefriciye): herkesin okuduğu sayılar sunucuda toplanır ---- */
+    var oBek = 0, oZam = 0, oSon = null;
+    function ortakYaz(j) {
+      if (!t.ortak || !j || j.say == null) return; oSon = j;
+      d.querySelector(".oS").textContent = (j.say + oBek).toLocaleString("tr");
+      d.querySelector(".oT").textContent = j.tur ? "· " + j.tur + ". tur tamamlandı" : "";
+    }
+    function ortakGonder() {
+      clearTimeout(oZam); if (!t.ortak || !oBek) return;
+      var n = oBek; oBek = 0;
+      hpApi({ op: "sayac", id: "tefriciye", ekle: n }).then(function (j) {
+        if (!j || j.say == null) { oBek += n; return; }
+        if (j.bitti) { var b = document.createElement("div"); b.className = "tkrBitti"; b.innerHTML = "<b>👥 Ortak 4444 tamamlandı</b>Allah kabul etsin"; d.appendChild(b); setTimeout(function () { b.remove(); }, 2900); }
+        ortakYaz(j);
+      });
+    }
+    if (t.ortak) {
+      hpApi({ op: "sayac", id: "tefriciye" }).then(function (j) { if (j && j.say != null) ortakYaz(j); else d.querySelector(".oS").textContent = "bağlantı yok"; });
+      d._kapanis = ortakGonder;
+    }
     d.querySelector(".tkrSay").onclick = function () {
       say++; try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+      if (t.ortak) { oBek++; if (oSon) ortakYaz(oSon); clearTimeout(oZam); oZam = setTimeout(ortakGonder, oBek >= 20 ? 0 : 4000); }
       if (say >= t.n) {
         say = 0; yaz(); basa();
         var b = document.createElement("div"); b.className = "tkrBitti";
@@ -1278,7 +1416,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       }
       yaz(); basa();
     };
-    d.querySelector(".tkrEksi").onclick = function () { if (say > 0) { say--; yaz(); } };
+    d.querySelector(".tkrEksi").onclick = function () { if (say > 0) { say--; yaz(); if (t.ortak && oBek > 0) { oBek--; if (oSon) ortakYaz(oSon); } } };
     d.querySelector(".tkrSif").onclick = function () { if (!say || confirm("Sayaç sıfırlansın mı? (" + say + " / " + t.n + ")")) { say = 0; yaz(); basa(); } };
     d.querySelector(".tkrX").onclick = function () { if (tkrKapat()) { try { if (history.state && history.state.tkr) { popYokSay = true; history.back(); } } catch (e) {} } };
   }
@@ -1312,11 +1450,12 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         var k = x[1], s = x[2]; xi++;
         if (tkrIdx[xi] != null) {
           var tr0 = TKR[tkrIdx[xi]].t, sy = +LS.get("tkr_say_" + tr0.id) || 0;
-          parca += '<div class="tkrKart"><span>🔁 Bu kısım <b>' + tr0.n + " defa</b> okunur." + (sy ? " (" + sy + "/" + tr0.n + ")" : "") + '<br>Tekrar okuma modunu başlatmak ister misiniz?</span><button type="button" data-tkr="' + tkrIdx[xi] + '">Başlat ›</button></div>';
+          parca += '<div class="tkrKart"><span>🔁 Bu kısım <b>' + tr0.n + " defa</b> okunur." + (sy ? " (" + sy + "/" + tr0.n + ")" : "") + "<br>" + (tr0.soru || "Tekrarlı mod başlatılsın mı?") + '</span><button type="button" data-tkr="' + tkrIdx[xi] + '">Başlat ›</button></div>';
         }
         if (k === "h") { tr = s; return; }
-        if (k === "t") { parca += '<div class="sure"><div class="ar">' + vakf(lafz(yeh(esc(s)))) + '</div>' + (tr ? '<div class="tr">' + esc(tr) + "</div>" : "") + "</div>"; tr = ""; return; }
-        if (tr) { parca += '<div class="sure"><div class="tr">' + esc(tr) + "</div></div>"; tr = ""; }
+        /* başlıklar da işaretlenebilir: numarası bir önceki parçanın yanına "+0.5" (sonraki yerlerin numaraları değişmez) */
+        if (k === "t") { HZS[v + 0.5] = g.p; parca += '<div class="sure ay" data-v="' + (v + 0.5) + '"><div class="ar">' + vakf(lafz(yeh(esc(s)))) + '</div>' + (tr ? '<div class="tr">' + esc(tr) + "</div>" : "") + "</div>"; tr = ""; return; }
+        if (tr) { HZS[v + 0.5] = g.p; parca += '<div class="sure ay" data-v="' + (v + 0.5) + '"><div class="tr">' + esc(tr) + "</div></div>"; tr = ""; }
         if (k === "sep") { parca += '<div class="ayir">❁ ❁ ❁</div>'; return; }
         if (k === "k") {
           var m = "";
@@ -1559,7 +1698,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     hz.innerHTML = '<div class="ray"></div><div class="bal"></div><div class="tut">⇅</div>';
     document.body.appendChild(hz);
     var tut = hz.querySelector(".tut"), bal = hz.querySelector(".bal"), gizle = 0, surukle = false;
-    function ust() { var h = document.querySelector("header"); return (document.documentElement.classList.contains("tam") || !h ? 0 : h.getBoundingClientRect().bottom) + 14; }
+    function ust() { var h = document.querySelector("header"), bt = document.getElementById("ustBant"); return (document.documentElement.classList.contains("tam") || !h ? (bt ? bt.offsetHeight : 0) : h.getBoundingClientRect().bottom) + 14; }
     function enCok() { return Math.max(0, document.documentElement.scrollHeight - innerHeight); }
     function yerlestir() {
       var u = ust(); hz.style.top = u + "px"; hz.style.height = Math.max(100, innerHeight - u - 30) + "px";
@@ -1656,6 +1795,17 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       addEventListener("mousemove", mm); addEventListener("mouseup", mu);
     });
     window.cubukGoster = function () { goster(); if (window.hizliGoster) window.hizliGoster(); };
+    /* Okuma ilerlemesi: üst şeridin altında ince altın çizgi (okunan yerin ne kadarı geçildi) */
+    var ilr = document.getElementById("ilerle"), ilrIs = 0;
+    function ilerle() {
+      ilrIs = 0; if (!ilr) return;
+      var son = document.querySelector("#icerik .son"), ilk = document.querySelector("#icerik .sayfa");
+      if (!son || !ilk) { ilr.style.width = "0"; return; }
+      var bas = ilk.getBoundingClientRect().top + scrollY - (window.koUst ? window.koUst() : 100), bit = son.getBoundingClientRect().top + scrollY - innerHeight * 0.5;
+      var k = bit > bas ? (scrollY - bas) / (bit - bas) : 1; ilr.style.width = Math.max(0, Math.min(100, k * 100)).toFixed(1) + "%";
+    }
+    addEventListener("scroll", function () { if (!ilrIs) ilrIs = requestAnimationFrame(ilerle); }, { passive: true });
+    addEventListener("resize", ilerle); setInterval(ilerle, 2000);
   })();
 </script>
 <script>
@@ -1684,5 +1834,6 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   } catch (e) {}
 })();
 </script>
+<script src="../oku/bildirim.js"></script>
 </body>
 </html>
