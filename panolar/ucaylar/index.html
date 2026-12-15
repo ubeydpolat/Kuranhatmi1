@@ -41,6 +41,17 @@ nav button[aria-expanded=true]{outline:2px solid var(--ink)}
 .msg.me{align-self:flex-end;background:var(--partbg)}
 textarea{width:100%;box-sizing:border-box;resize:vertical}
 .gbar{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}.gchips>button{border-radius:99px}
+.pgbtn{display:flex!important;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:56px;text-align:left;padding:10px 14px}.pgbtn>span:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}.pgbtn small{font-weight:400}.pgbtn .pgok{font-size:1.5rem;line-height:1;opacity:.7}
+.sdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5em,1fr));gap:8px}
+.sdt{display:flex!important;flex-direction:column;align-items:flex-start;gap:4px;min-height:60px;padding:8px 10px;border-radius:10px;border:2px solid;text-align:left;color:inherit!important;font-weight:700;cursor:pointer;position:relative}
+.sdt .pill,.pill{display:inline-block;font-size:.78rem;font-weight:700;padding:1px 8px;border-radius:999px;color:#fff}
+.sd-bos{background:rgba(192,57,43,.07)!important;border-color:#c0392b!important}.pk-bos{background:#c0392b!important}
+.sd-yari{background:rgba(214,145,0,.16)!important;border-color:#d69100!important}.pk-yari{background:#b87b00!important}
+.sd-dolu{background:rgba(31,143,78,.14)!important;border-color:#1f8f4e!important}.pk-dolu{background:#1f8f4e!important}
+.sdt[aria-pressed=true]{background:#0F6E56!important;border-color:#0F6E56!important;color:#fff!important;box-shadow:0 0 0 3px rgba(15,110,86,.35)}
+.sdt[aria-pressed=true]::after{content:"✓";position:absolute;top:6px;right:10px;font-size:1.1rem}
+.sdleg{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.sdli .pill{flex:0 0 auto;min-width:5.6em;text-align:center}.sdli{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.sdli>div{flex:1;min-width:0}.sdli small{display:block}
 .sbox{display:flex;flex-direction:column;gap:8px;margin:8px 0;border:1px solid var(--line,#8884);border-radius:10px;padding:6px 10px}.sbox>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}.sbox[open]>summary{margin-bottom:6px}.sbox>*+*{margin-top:8px}.sbox .schips{display:flex}
 .row.tek1{flex-wrap:nowrap;gap:6px}.row.tek1>input{flex:1 1 0;min-width:0;width:auto!important}.row.tek1 .tlb{flex:0 0 auto;font-weight:600;font-size:.92rem;min-width:3.9em}.row.tek1 .ent{flex:0 0 auto;min-width:48px;font-size:1.3rem;padding:6px 10px}.schips .schip{min-height:40px;padding:6px 12px;font-size:.95em;cursor:pointer;background:var(--card,transparent);color:inherit}.schips .schip[aria-pressed=true]{background:#1f8f4e;color:#fff;border-color:#1f8f4e}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips>*{padding:3px 9px;border:1px solid var(--line,#8884);border-radius:99px;font-size:.9em}
@@ -1566,7 +1577,49 @@ function gapsView(){
 
 /* Cüz kutusunu listede göster: ayrıntıyı kapatır, kutuya kaydırır ve kısa süre yanıp söndürür */
 function showJuz(n){pRec=null;sel=null;render();const b=$("j"+n);if(!b)return;b.scrollIntoView({block:"center",behavior:"smooth"});b.classList.add("flash");setTimeout(()=>b.classList.remove("flash"),1800)}
-let ssSec={c:0,s:new Set()};
+let ssSec={c:0,s:new Set()},alt=null,kimeAd="";
+function altAc(tur,cuz){alt={tur,cuz};altCiz();altEl.hidden=false;altEl.scrollTop=0}
+/* Surenin bu cüzdeki durumu: bos / yari / dolu */
+function sDurum(s,j,GA){const a=Math.max(OFF[s-1],j.a),b=Math.min(OFF[s]-1,j.b);let g=0;for(let i=a;i<=b;i++)g+=GA[i];return{a,b,d:g==0?"bos":g==b-a+1?"dolu":"yari"}}
+const SDY={bos:"Boş",yari:"Yarı dolu",dolu:"Dolu"};
+function altCiz(){
+ if(!alt)return;const c=alt.cuz,j=J[c-1],x=(ST||[])[c-1]||status(j,recs),GA=givenAyahs();
+ const fo=document.activeElement&&document.activeElement.id=="altKime";
+ const kime=()=>{const i=el("input");i.id="altKime";i.placeholder="Kime? (isteğe bağlı)";i.setAttribute("aria-label","Kime verilecek");i.setAttribute("list","names");i.autocomplete="off";i.value=kimeAd;i.addEventListener("input",()=>{kimeAd=i.value;const w=$("who");if(w)w.value=kimeAd});return i};
+ const leg=()=>{const l=el("div",null,"sdleg");["bos","yari","dolu"].forEach(k=>l.append(el("span",SDY[k],"pill pk-"+k)));return l};
+ const N=[];
+ if(alt.tur=="sure"){
+  if(ssSec.c!=c)ssSec={c,s:new Set()};
+  const ki=kime();ki.addEventListener("input",()=>gvYaz());N.push(el("h2",`${c}. cüz · Sure ver`),ki,leg());
+  const g=el("div",null,"sdgrid");
+  const gv=btn("",async()=>{if(!ssSec.s.size)return warn("Önce vermek istediğiniz sureleri seçin.");const L=[...ssSec.s].sort((a,b)=>a-b),n0=recs.length;
+   await manual(L.map(s=>({tur:"sure",sure:s,kisi:kimeAd})),[],{baslik:L.length>1?`Sureler verildi (${L.length})`:"Sure verildi"});if(recs.length>n0){ssSec.s.clear();render()}},"main");
+  gv.style.cssText="width:100%;min-height:52px;position:sticky;bottom:0";
+  const gvYaz=()=>{const k=ssSec.s.size;gv.textContent=k?`Seçilen ${k} sureyi ver`+(kimeAd.trim()?` → ${kimeAd.trim()}`:""):"Sure seçin";gv.disabled=!k};
+  surahsIn(j).forEach(s=>{const D=sDurum(s,j,GA),t=btn("",()=>{if(ssSec.s.has(s))ssSec.s.delete(s);else ssSec.s.add(s);t.setAttribute("aria-pressed",ssSec.s.has(s));gvYaz()},"sdt sd-"+D.d);
+   const part=(D.a>OFF[s-1]||D.b<OFF[s]-1)?` (${D.a-OFF[s-1]+1}–${D.b-OFF[s-1]+1})`:"";
+   t.append(el("span",`${SN[s-1]}${part}`),el("span",SDY[D.d],"pill pk-"+D.d));t.setAttribute("aria-pressed",ssSec.s.has(s));t.setAttribute("aria-label",`${SN[s-1]} suresi, ${SDY[D.d]}: seç`);g.append(t)});
+  gvYaz();
+  N.push(g,el("small","Dokunarak birden çok sure seçin. Seçilen her surenin tamamı verilir; parantezdeki ayetler surenin bu cüzdeki kısmıdır.","soft"),gv);
+ }else if(alt.tur=="liste"){
+  N.push(el("h2",`${c}. cüz · Verilen sureler ve yerler`),kime(),el("small","Boş ya da yarı dolu bir sureyi “Ver” ile yukarıdaki isme verebilirsiniz.","soft"),leg());
+  const ol=el("div");
+  surahsIn(j).forEach(n=>{const D=sDurum(n,j,GA),who=[...new Set(recs.filter(r=>{const[p,q]=recSpan(r);return p<=D.b&&q>=D.a}).map(r=>r.kisi||"isim yazılmamış"))];
+   const part=(D.a>OFF[n-1]||D.b<OFF[n]-1)?` (bu cüzdeki kısmı ${D.a-OFF[n-1]+1}–${D.b-OFF[n-1]+1}. ayetler)`:"";
+   const li=el("div",null,"sdli"),tx=el("div");tx.append(el("b",`${n}. ${SN[n-1]}`),el("small",(part?part.trim()+" · ":"")+(who.length?who.join(", "):"henüz kimseye verilmedi"),"soft"));
+   li.append(el("span",SDY[D.d],"pill pk-"+D.d),tx);
+   if(D.d!="dolu")li.append(btn("Ver",()=>manual([{tur:"sure",sure:n,kisi:kimeAd}],[],{baslik:"Sure verildi"})));
+   ol.append(li)});
+  N.push(ol,el("strong",`Verilen yerler (${x.hit.length})`));
+  if(!x.hit.length)N.push(el("p","Bu cüzde henüz kayıt yok.","soft"));
+  x.hit.forEach(r=>N.push(recRow(r)));
+ }else{
+  N.push(el("h2",`${c}. cüz · Boş yerler`));
+  if(x.s=="yok")N.push(el("p",`Cüzün tamamı boş (mushaf s. ${j.p1}–${j.p2}).`));
+  else if(x.gaps&&x.gaps.length)N.push(gapBlock(j,x));else N.push(el("p","Bu cüzde boş yer kalmadı.","soft"));
+ }
+ altEl.replaceChildren(...N);
+ if(fo){const i=$("altKime");if(i){i.focus();try{i.setSelectionRange(i.value.length,i.value.length)}catch(e){}}}}
 function detail(st){
  const d=$("detail");d.hidden=!sel;document.body.style.overflow=sel?"hidden":"";if(!sel)return;
  const keep={};d.querySelectorAll("input,select").forEach(i=>keep[i.id]=i.value);const same=d.dataset.n==sel;d.dataset.n=sel;
@@ -1574,28 +1627,21 @@ function detail(st){
  const pos=i=>{const s=surahAt(i);return`${SN[s-1]} ${i-OFF[s-1]+1}`};
  const head=el("div",null,"row between");head.classList.add("dhead");head.append(el("h2",`${sel}. cüz: ${NAMES[x.s=="kismi"?"kismen":x.s]}`),btn("📍 Listede göster",()=>showJuz(sel)),btn("← Geri",()=>{sel=null;render()},"main hwdup"));
  const field=(tag,id,ph)=>{const i=el(tag);i.id=id;i.setAttribute("aria-label",ph);if(tag=="input")i.placeholder=ph;return i};
- const who=field("input","who","Kime? (isteğe bağlı)");who.setAttribute("list","names");
+ const who=field("input","who","Kime? (isteğe bağlı)");who.setAttribute("list","names");who.value=kimeAd;who.addEventListener("input",()=>{kimeAd=who.value});
  const p1=field("input","p1","İlk s."),p2=field("input","p2","Son s.");[p1,p2].forEach(i=>{i.type="number";i.min=1;i.max=j.pages});
  const add=(r,t)=>manual([{...r,kisi:who.value}],[],{baslik:t});
  const r1=el("div",null,"row");r1.append(who,btn("Cüzün tamamını ver",()=>add({tur:"cuz",cuz:sel},"Cüz verildi"),"main"));
  const r2=el("div",null,"row tek1");r2.append(el("span","Sayfa","tlb"),p1,p2,btn("↵",()=>{const r={tur:"sayfa",cuz:sel,bas:+p1.value,son:+p2.value};if(!clean(r))return warn(`Cüz içi sayfa 1 ile ${j.pages} arasında olmalı ve ilk sayfa son sayfadan büyük olmamalı.`);add(r,"Sayfa verildi")},"main ent"));r2.lastChild.title="Sayfaları ver";r2.lastChild.setAttribute("aria-label","Cüz içi sayfaları ver");
- /* Sureler: birden fazla seçilebilir (dokununca seçilir, tekrar dokununca bırakılır); “Seçilen sureleri ver” hepsini tek onayla verir */
- if(ssSec.c!=sel)ssSec={c:sel,s:new Set()};
- const r3=el("details",null,"sbox"),sc=el("div",null,"chips schips"),GA=givenAyahs();r3.open=!!ssSec.open;r3.ontoggle=()=>{ssSec.open=r3.open};
- const gv=btn("",async()=>{if(!ssSec.s.size)return warn("Önce vermek istediğiniz sureleri seçin.");const L=[...ssSec.s].sort((a,b)=>a-b),n0=recs.length;
-  await manual(L.map(s=>({tur:"sure",sure:s,kisi:who.value})),[],{baslik:L.length>1?`Sureler verildi (${L.length})`:"Sure verildi"});if(recs.length>n0){ssSec.s.clear();render()}},"main");
- const gvYaz=()=>{const k=ssSec.s.size;gv.textContent=k?`Seçilen ${k} sureyi ver`:"Sure seçin";gv.disabled=!k};
- surahsIn(j).forEach(s=>{const a=Math.max(OFF[s-1],j.a),b=Math.min(OFF[s]-1,j.b);let g=0;for(let i=a;i<=b;i++)g+=GA[i];
-  const mk=g==0?"○":g==b-a+1?"●":"◐",c=btn(`${mk} ${SN[s-1]}`,()=>{if(ssSec.s.has(s))ssSec.s.delete(s);else ssSec.s.add(s);c.setAttribute("aria-pressed",ssSec.s.has(s));gvYaz()},"schip");
-  c.setAttribute("aria-pressed",ssSec.s.has(s));c.setAttribute("aria-label",`${SN[s-1]} suresi (${g==0?"boş":g==b-a+1?"verilmiş":"kısmen verilmiş"}): seç`);sc.append(c)});
- gvYaz();const sm=el("summary","📖 Sure ver (birden çok seçebilirsiniz)");r3.append(sm,sc,gv,el("small","○ boş · ◐ kısmen verilmiş · ● verilmiş. Seçilen her surenin tamamı verilir.","soft"));
  const m1=field("input","dm1","İlk s."),m2=field("input","dm2","Son s.");[m1,m2].forEach(i=>{i.type="number";i.min=1;i.max=604});
  const r4=el("div",null,"row tek1");r4.append(el("span","Mushaf","tlb"),m1,m2,btn("↵",()=>giveMushaf(+m1.value,+(m2.value||m1.value),who.value),"main ent"));r4.lastChild.title="Mushaf sayfalarını ver";r4.lastChild.setAttribute("aria-label","Mushaf sayfalarını ver");
- d.replaceChildren(head,el("p",`${pos(j.a)} ile ${pos(j.b)} arası · mushaf s. ${j.p1}–${j.p2} (${j.pages} sayfa)`,"soft"),r1,r2,r4,r3,el("p","Mushaf sayfası (1–604) girerseniz sayfalar ilgili cüzlere bölünerek kaydedilir. Cüz içi sayfa numarası cüzün ilk sayfasından sayılır (1–"+j.pages+"). Birkaç cüze yayılan bir sure her cüzde görünür.","soft"));
- d.append(sureListBox(j));
- if(!x.hit.length)d.append(el("p","Bu cüzde henüz kayıt yok."));
- x.hit.forEach(r=>d.append(recRow(r)));
- if(x.s=="kismi"||x.s=="sure"){d.append(el("strong","Boş yerler"),gapBlock(j,x))}
+ /* Sure verme, verilen yerler ve boş yerler ayrı sayfalarda açılır */
+ const sayB=(t,tur,alt)=>{const b=btn("",()=>altAc(tur,sel),"pgbtn");const tx=el("span");tx.append(el("b",t),el("small",alt,"soft"));b.append(tx,el("span","›","pgok"));return b};
+ const ns=surahsIn(j).length,bosV=x.s=="kismi"||x.s=="sure"||x.s=="yok";
+ d.replaceChildren(...[head,el("p",`${pos(j.a)} ile ${pos(j.b)} arası · mushaf s. ${j.p1}–${j.p2} (${j.pages} sayfa)`,"soft"),r1,r2,r4,
+  sayB("📖 Sure ver","sure",`${ns} sure · birden çok seçilebilir`),
+  sayB("📋 Verilen sureler ve yerler","liste",x.hit.length?`${x.hit.length} kayıt · sureler sırayla`:"Bu cüzde henüz kayıt yok"),
+  bosV?sayB("○ Boş yerler","bos",x.s=="yok"?"Cüzün tamamı boş":"Verilmemiş kısımlar"):null,
+  el("p","Mushaf sayfası (1–604) girerseniz sayfalar ilgili cüzlere bölünerek kaydedilir. Cüz içi sayfa numarası cüzün ilk sayfasından sayılır (1–"+j.pages+"). Birkaç cüze yayılan bir sure her cüzde görünür.","soft")].filter(Boolean));
  if(same)d.querySelectorAll("input,select").forEach(i=>{if(keep[i.id])i.value=keep[i.id]});else d.scrollTop=0}
 
 /* ---- Cüz penceresi: cüzdeki sureler sırayla, kime verildiği ya da boş olduğu ---- */
@@ -2646,6 +2692,10 @@ render();
 
 /* Pencereleri ortak düzene bağla */
 HW.register($("detail"),{close:()=>{sel=null;render()},state:()=>{const s=sel;return s?()=>{sel=s;render()}:null}});
+/* ---- Cüz penceresinden açılan sayfalar: Sure ver · Verilen sureler ve yerler · Boş yerler ---- */
+const altEl=document.createElement("section");altEl.className="card";altEl.id="altSayfa";altEl.hidden=true;document.body.append(altEl);
+HW.register(altEl,{close:()=>{altEl.hidden=true;alt=null},state:()=>{const a=alt;return a?()=>altAc(a.tur,a.cuz):null}});
+{const _r3=render;render=function(){const v=_r3.apply(this,arguments);try{if(alt&&!altEl.hidden)altCiz()}catch(e){}return v}}
 HW.register($("pcard"),{close:closeCard,state:()=>{const n=cardName;return n?()=>openCard(n):null}});
 HW.btns.group(document.querySelector("nav[aria-label='Menüler']"),"menu");
 /* Google Drive yedeği (elle) */
@@ -2691,7 +2741,7 @@ $("pNew").parentElement.after(HW.rehber.bulk(()=>people(),n=>!!TEL[n],async obj=
  const up=()=>{B.hidden=!L.childElementCount};new MutationObserver(up).observe(L,{childList:true});up();
  document.getElementById("logClose").onclick=()=>{L.replaceChildren();const s=document.getElementById("sug");if(s)s.replaceChildren();up()}})();
 </script>
-<script src="../mesajlar.js?v=20261215b"></script>
+<script src="../mesajlar.js?v=20261216b"></script>
 <script>
 /* ---- Mesajlar bölümü (ortak modül ../mesajlar.js) ---- */
 if (window.HPMesaj) {
