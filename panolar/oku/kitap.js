@@ -280,11 +280,9 @@
   function yerlestir() {
     var ana = document.getElementById("liste"); if (!ana) return;
     if (ana.querySelector(".bos") && /açılıyor/.test(ana.textContent)) return;   /* yükleniyor */
-    if (!document.getElementById("kitaplar")) {
-      var k = kartlar();
-      if (document.getElementById("f")) ana.appendChild(Object.assign(document.createElement("div"), { className: "kh", textContent: "Hatim dışında okumak için" })), ana.appendChild(k);
-      else ana.insertBefore(k, ana.firstChild);
-    }
+    /* Giriş ekranında (isim yazma / kişi seçme) Kur'an ve Cevşen kartları gösterilmez; kayıtsız girişte ve okuma yerlerinde gösterilir */
+    if (ana.getAttribute("data-ekran") === "giris") { var eski = document.getElementById("kitaplar"); if (eski) eski.remove(); return; }
+    if (!document.getElementById("kitaplar")) ana.insertBefore(kartlar(), ana.firstChild);
     if (!document.getElementById("kUyari") && ana.querySelector("a.yer")) { var u = uyari(); if (u) ana.insertBefore(u, ana.firstChild); }
     var ac = null; try { ac = sessionStorage.getItem("hp_kitap_ac"); } catch (e) {}
     if (ac && !yigin.length) { try { sessionStorage.removeItem("hp_kitap_ac"); } catch (e) {} var yd = !!(history.state && history.state.kp); if (ac === "hizb") hizbMenu(yd); else kuranMenu(yd); }
