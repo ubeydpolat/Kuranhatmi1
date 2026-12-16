@@ -10,7 +10,9 @@ const SAKLA = /\.(json|woff2|png|js|webmanifest)$/;
 self.addEventListener("fetch", e => {
   const r = e.request;
   if (r.method !== "GET" || new URL(r.url).origin !== location.origin) return;
-  e.respondWith(fetch(r).then(y => {
+  /* Sayfalar ve programlar her açılışta sunucuya sorulur (telefonun tarayıcı önbelleğindeki eski kopya kullanılmaz) */
+  const tazele = r.mode === "navigate" || /\.(js|html|webmanifest)$/.test(new URL(r.url).pathname);
+  e.respondWith(fetch(r, tazele ? { cache: "no-cache" } : undefined).then(y => {
     if (y.ok && (r.mode === "navigate" || SAKLA.test(new URL(r.url).pathname))) { const k = y.clone(); caches.open(KAP).then(c => c.put(r, k)); }
     return y;
   }).catch(() => caches.match(r, { ignoreSearch: r.mode === "navigate" }).then(y => y || caches.match(r, { ignoreSearch: true })).then(y => y || Response.error())));
