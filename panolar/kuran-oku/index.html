@@ -11,7 +11,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0f3d2e">
+<meta name="theme-color" content="#000000">
 <title>Kur'an-ı Kerîm – Cüz Oku</title>
 <link rel="icon" href="../ikon/okuma-192.png">
 <link rel="apple-touch-icon" href="../ikon/okuma-apple.png">
@@ -549,7 +549,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 
   /* --- tema --- */
   function temaNe() { var t = document.documentElement.getAttribute("data-theme"); if (t) return t; try { return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; } catch (e) { return "light"; } }
-  function temaYaz() { var d = temaNe() === "dark"; $("#tema").textContent = d ? "☀️" : "🌙"; var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", d ? "#1f4a3d" : "#0f3d2e"); }
+  function temaYaz() { var d = temaNe() === "dark"; $("#tema").textContent = d ? "☀️" : "🌙"; var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", "#000000"); }
   $("#tema").onclick = function () { var t = temaNe() === "dark" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", t); LS.set("hp_tema", t); temaYaz(); };
   temaYaz();
 
