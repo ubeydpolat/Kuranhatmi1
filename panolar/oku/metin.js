@@ -66,7 +66,7 @@
     ["Mesajlar", "kayit_oku", "Okumaya başla düğmesi", "📖 Okumaya başla"],
     ["Mesajlar", "kayit_link_mesaj", "Başkasına giden WhatsApp mesajı ({hatim}, {yer}, {link})", "Selamün aleyküm.\n{hatim} – size verilen yer: {yer}\nYerlerinizi bu linkten açıp okuyabilirsiniz:\n{link}\nAllah kabul etsin."],
     ["Mesajlar", "birak_yazi", "Okuma sayfasında hatmi bırakma yazısı", "Hatmi bırakmak isterseniz buradan iletişime geçebilirsiniz"],
-    ["İrtibat", "irtibat_yazi", "En alttaki irtibat yazısı", "Görüş ve istekleriniz için"],
+    ["İrtibat", "irtibat_yazi", "İrtibat yazısı (menüde ve giriş ekranının altında)", "Görüş ve istekleriniz için"],
     ["İrtibat", "irtibat_tel", "İrtibat numarası (arama ve WhatsApp)", "0544 926 80 21"],
     ["Mesajlar", "birak_tel", "Hatmi bırakma mesajının gideceği numara", "0544 926 80 21"],
     ["Mesajlar", "birak_mesaj", "Hatmi bırakma mesajı ({ad}, {hatim}, {yer})", "Selamün aleyküm.\nHatmimi bırakmak istiyorum.\nİsim: {ad}\nHatim: {hatim}\nYerim: {yer}"]

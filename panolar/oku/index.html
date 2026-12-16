@@ -17,7 +17,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Okuma">
 <title>Okuma yerleriniz</title>
-<script src="metin.js?v=20261217a"></script>
+<script src="metin.js?v=20261217m"></script>
 <script>try{var t=localStorage.getItem("hp_tema");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <script>/* Yükleme ekranı gelecekse sayfanın geri kalanı ilk andan gizlenir: önce program görünüp sonra yükleme ekranı gelmesin */
 (function(){try{var u=navigator.userAgent||"",tel=/Android|iPhone|iPad|iPod/i.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
@@ -131,10 +131,11 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
   [data-theme="dark"] .secim button.ikinci { border-color:var(--altin); }
   #liste[data-ekran="kayitsiz"] .secim { margin-top:22px; padding-top:16px; border-top:1px solid var(--cizgi); }
   /* Ayar düğmesi daha belirgin */
-  #ust #ayarBtn { padding:4px 10px; font-size:1.35rem; line-height:1; background:rgba(255,255,255,.28); border:1.5px solid rgba(255,255,255,.75); box-shadow:0 1px 4px rgba(0,0,0,.25); }
+  #ust #ayarBtn { padding:7px 13px; font-size:.95rem; font-weight:800; line-height:1; background:rgba(255,255,255,.28); border:1.5px solid rgba(255,255,255,.75); box-shadow:0 1px 4px rgba(0,0,0,.25); }
   /* En alttaki irtibat: arama + WhatsApp */
   #irtibat { max-width:520px; margin:0 auto; padding:6px 16px calc(28px + env(safe-area-inset-bottom)); text-align:center; color:var(--soft); }
-  #irtibat[hidden] { display:none; }
+  html:not(.girisEk) header h1 { padding-right:232px; }   /* başlık, Linki kopyala + Menü düğmelerinin altına girmesin */
+  #irtibat[hidden], html:not(.girisEk) #irtibat { display:none; }   /* menü görünen ekranlarda irtibat menünün içinde */
   #irtibat p { margin:0 0 10px; font-size:.95rem; font-weight:600; border-top:1px solid var(--cizgi); padding-top:16px; }
   #irtibat .ib { display:flex; gap:12px; justify-content:center; }
   #irtibat a { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-width:130px; padding:12px 16px; border-radius:999px; font-weight:700; text-decoration:none; color:#fff; }
@@ -145,7 +146,7 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
 </style>
 </head>
 <body>
-<header><h1 id="bas">Okuma yerleriniz</h1><p id="alt">Okumak istediğiniz yere dokunun</p><div id="ust"><button id="kopya" type="button">🔗 Linki kopyala</button><button id="yukle" type="button" hidden>📲 Uygulamayı yükle</button><button id="ayarBtn" type="button" aria-label="Ayarlar" onclick="window.HPBild&&HPBild.ayarPanel()">⚙</button></div></header>
+<header><h1 id="bas">Okuma yerleriniz</h1><p id="alt">Okumak istediğiniz yere dokunun</p><div id="ust"><button id="kopya" type="button">🔗 Linki kopyala</button><button id="yukle" type="button" hidden>📲 Uygulamayı yükle</button><button id="ayarBtn" type="button" aria-label="Menü" onclick="window.HPBild&&HPBild.ayarPanel()">☰ Menü</button></div></header>
 <div id="kurtarif" hidden role="dialog" aria-modal="true" aria-labelledby="kurbas"><div><h2 id="kurbas">Uygulamayı yükleyin</h2><div id="kuric"></div>
 <div class="sat" id="kursat"><button type="button" id="kurkapa">Kapat</button></div></div></div>
 <main id="liste"></main>
@@ -686,7 +687,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   f.hidden = false;
 })();
 </script>
-<script src="bildirim.js?v=20261217a"></script>
+<script src="bildirim.js?v=20261217m"></script>
 <script src="kitap.js?v=20261216e"></script>
 <script src="yeral.js?v=20261217a"></script>
 </body>
