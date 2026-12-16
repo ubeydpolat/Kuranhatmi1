@@ -213,7 +213,10 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       }).catch(function () {});
     } catch (e) {}
   };
-  var kapa = function () { pen.hidden = true; sonAcik = false; document.documentElement.style.overflow = ""; document.documentElement.classList.remove("kurOn"); };
+  var sonraYap = [];
+  window.HPKurAcik = function () { return !pen.hidden; };
+  window.HPKurSonra = function (f) { sonraYap.push(f); };
+  var kapa = function () { pen.hidden = true; sonAcik = false; document.documentElement.style.overflow = ""; document.documentElement.classList.remove("kurOn"); var f = sonraYap.splice(0); f.forEach(function (x) { try { x(); } catch (e) {} }); };
   var devamEt = function () { SS("hp_kur_gec", "1"); kapa(); };
   document.getElementById("kurkapa").onclick = devamEt;
   var dugme = function (yazi, fn, ana) { var b = document.createElement("button"); b.type = "button"; b.className = ana ? "ana" : ""; b.innerHTML = yazi; b.onclick = fn; return b; };
@@ -284,17 +287,17 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     var cubuk = ic.querySelector(".ilerle i"), y = 0, bas = Date.now(), sorgu = 0, soruluyor = false;
     /* Chrome "appinstalled"i "Yükle"ye basılır basılmaz bildirir; uygulama ise telefonda ancak birkaç saniye (bazen 20-30 sn) sonra hazır olur.
        Bu yüzden bitiş, uygulamanın gerçekten telefonda olduğu görülünce (getInstalledRelatedApps) gösterilir.
-       Tarayıcı bunu soramıyorsa 10 saniye beklenir; en geç 30 saniyede "yüklendi" ekranına geçilir. */
+       Tarayıcı bunu soramıyorsa 7 saniye beklenir; en geç 20 saniyede "yüklendi" ekranına geçilir. */
     var sorabilir = !!navigator.getInstalledRelatedApps;
     clearInterval(sure);
     sure = setInterval(function () {
       if (bitti) return clearInterval(sure);
       var gecen = Date.now() - bas;
-      y = 92 * (1 - Math.exp(-gecen / (sorabilir ? 4500 : 3500)));      /* yavaşlayarak %92'ye kadar dolar; yüklenince %100 */
+      y = 92 * (1 - Math.exp(-gecen / (sorabilir ? 3000 : 2300)));      /* yavaşlayarak %92'ye kadar dolar; yüklenince %100 */
       cubuk.style.width = y.toFixed(1) + "%";
-      if (!sorabilir) { if (gecen > 10000) yuklendi(); return; }
-      if (gecen > 30000) return yuklendi();
-      if (gecen > 1500 && !soruluyor && Date.now() - sorgu > 500) {
+      if (!sorabilir) { if (gecen > 7000) yuklendi(); return; }
+      if (gecen > 20000) return yuklendi();
+      if (gecen > 1000 && !soruluyor && Date.now() - sorgu > 330) {
         soruluyor = true; sorgu = Date.now();
         navigator.getInstalledRelatedApps().then(function (A) { soruluyor = false; if (A && A.length) yuklendi(); }, function () { soruluyor = false; sorabilir = false; });
       }
@@ -359,7 +362,9 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       return "&l=" + encodeURIComponent((PANO_AD[e.pano] || "Okuma") + (e.ek ? " – " + e.ek : "") + "|" + e.q);
     }).join("") + "&n=1";
   };
-  var git = function (ad, L, tl) { location.replace(location.pathname + linkYap(ad, L) + (tl ? "&tl=1" : "")); };
+  /* Yükleme ekranı açıkken sayfa yeniden yüklenmez (arada başka ekran görünmesin); yönlendirme ekran kapanınca yapılır */
+  var yonlen = function (u) { if (window.HPKurAcik && HPKurAcik()) HPKurSonra(function () { location.replace(u); }); else location.replace(u); };
+  var git = function (ad, L, tl) { yonlen(location.pathname + linkYap(ad, L) + (tl ? "&tl=1" : "")); };
   /* Aynı Apps Script projesinin dağıtımları: güncel olan hangisiyse ondan cevap alınır */
   var APILER = ["https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec","https://script.google.com/macros/s/AKfycbzme_0rWeeUkMxCS8amkGcxU69o2nBg1jN7HG5iag4lLB-3d5_KoYQB73uZEOZJ2lWz0g/exec","https://script.google.com/macros/s/AKfycbyaomwT_vQVSEkW5y2iwifOa4b4NhRobs4_Wqim5HulIRtlDsFH1hFHwul2qdpfgbJ9Pg/exec","https://script.google.com/macros/s/AKfycbwIgC5oMGh5zDWJLQcSBEWpFqQTQPAQDkFgZX6rp3nVpCB1cFG84pbktWWNEUCS38AcEQ/exec"];
   /* Son cevap veren dağıtım bu cihazda hatırlanır ve önce o denenir (sırayla beklemeden hızlı açılış) */
@@ -556,8 +561,8 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       if (j && j.secenek) { kimSor(j.secenek); return; }
       /* kod tutmadı (numara panoda yok ya da sunucu henüz güncellenmedi): linkteki yerler, o da yoksa isim ekranı */
       LSs("hp_oku_t", null);
-      if (yedekL) location.replace(location.pathname + yedekL); else form();
-    }).catch(function () { if (yedekL) location.replace(location.pathname + yedekL); else form("Bağlantı kurulamadı. İnternetinizi kontrol edin."); });
+      if (yedekL) yonlen(location.pathname + yedekL); else form();
+    }).catch(function () { if (yedekL) yonlen(location.pathname + yedekL); else form("Bağlantı kurulamadı. İnternetinizi kontrol edin."); });
     return;
   }
   if (q.getAll("l").length) { LSs("hp_oku_link", location.search.replace(/&tl=1/, "")); if (q.get("ad") && !LSg("hp_oku_ad")) LSs("hp_oku_ad", q.get("ad").slice(0, 60)); }
@@ -581,18 +586,18 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       guncelBul().then(function (j) {
         if (!(j && j.L)) return;
         var yeni = linkYap(j.ad, j.L);
-        if (new URLSearchParams(yeni).getAll("l").join("\n") !== q.getAll("l").join("\n")) { LSs("hp_oku_link", yeni); location.replace(location.pathname + yeni); }
+        if (new URLSearchParams(yeni).getAll("l").join("\n") !== q.getAll("l").join("\n")) { LSs("hp_oku_link", yeni); yonlen(location.pathname + yeni); }
       }).catch(function () {});
     } else if (kayitliAd) {
       ana0.innerHTML = '<p class="bos">Yerleriniz açılıyor…</p>';
       guncelBul().then(function (j) {
         if (j && j.L) git(j.ad, j.L);
-        else if (j && j.secenek && sk) location.replace(location.pathname + sk);
+        else if (j && j.secenek && sk) yonlen(location.pathname + sk);
         else form(j && j.secenek ? "Kendinizi seçmek için adınızı yeniden yazın." : "Size verilmiş yer bulunamadı. Adınızı kontrol edin.", kayitliAd);
-      }).catch(function () { if (sk) location.replace(location.pathname + sk); else form("Bağlantı kurulamadı. İnternetinizi kontrol edin.", kayitliAd); });
+      }).catch(function () { if (sk) yonlen(location.pathname + sk); else form("Bağlantı kurulamadı. İnternetinizi kontrol edin.", kayitliAd); });
       return;
     }
-    else if (sk) { location.replace(location.pathname + sk); return; }
+    else if (sk) { yonlen(location.pathname + sk); return; }
     else { form(); return; }
   }
   var ad = (q.get("ad") || "").slice(0, 60);
