@@ -2975,7 +2975,7 @@ function cardFill(n, body) {
     if (!cellNames(data.hatimler[c][r]).includes(n)) cardCell = null;
   }
   const yer = el("div", "kk"); yer.append(el("b", "", "📍 Yerleri"));
-  if (!ps.length) { yer.append(el("p", "muted", "Listede kaydı yok.")); let ob = null; try { ob = window.HPYer ? HPYer.kutu(n) : null; } catch (e) {} if (ob) yer.append(ob); }
+  if (!ps.length) yer.append(el("p", "muted", "Listede kaydı yok."));
   ps.forEach(p => {
     const row = el("div", "kkrow");
     const g = el("button", "kkic", "👁"); g.type = "button"; g.title = "Listede göster"; g.setAttribute("aria-label", placeText(p) + ": listede göster");
@@ -2999,6 +2999,8 @@ function cardFill(n, body) {
     sw.append(el("small", "muted", "Aynı kişinin öteki yerleri:"));
     sib.forEach(x => placesOf(x).forEach(p => { const b = el("button", "small", `${x} · ${colName(p.c)}, ${p.r + 1}. cüz`); b.type = "button"; b.onclick = () => openCard(x, { c: p.c, r: p.r }); sw.append(b); }));
     yer.append(sw); } }
+  /* Öteki panolardaki yerleri: dokununca o pano bu kişinin kartıyla açılır */
+  { let ob = null; try { ob = window.HPYer ? HPYer.kutu(n, ps.length > 0) : null; } catch (e) {} if (ob) { ob.style.marginTop = "10px"; yer.append(ob); } }
   cardNumOpen = null;
   const tel = el("div", "kk"); tel.append(el("b", "", "📞 Telefon"), telBlock(n));
   const msg = el("div", "kk"); msg.append(HW.msgBox({ phone: () => (data.telefonlar || {})[n] || "", text: () => waMsg(n), link: () => okuBlokK(n), tpl: msgTpl, ro: readOnly }));

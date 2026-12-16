@@ -1695,7 +1695,9 @@ function pick(n,cell){pickName=n;cardBackHide();
   const rw=document.createElement("div");rw.className="plr";rw.append(go,dl);
   const w=document.createElement("div");w.className="plw";w.append(rw);return w});
  const extra=places(n).length?[tkBox(n)]:[];
- if(!places(n).length){const p0=document.createElement("p");p0.className="soft";p0.textContent="Bu listede kaydı yok.";parts.push(p0);let ob=null;try{ob=window.HPYer?HPYer.kutu(bn(n)):null}catch(e){}if(ob)parts.push(ob)}
+ if(!places(n).length){const p0=document.createElement("p");p0.className="soft";p0.textContent="Bu listede kaydı yok.";parts.push(p0)}
+ /* Öteki panolardaki yerleri: dokununca o pano bu kişinin kartıyla açılır */
+ {let ob=null;try{ob=window.HPYer?HPYer.kutu(bn(n),places(n).length>0):null}catch(e){}if(ob)parts.push(ob)}
  box.classList.add("sheet");
  let dg=null;try{dg=window.HPHesap&&HPHesap.dagitim?HPHesap.dagitim(telKey(n),hsNames(),x=>pick(x)):null}catch(e){}
  box.replaceChildren(...[head,nb,dg,...parts,gCardRow(n),telBlock(n),...extra].filter(Boolean));box.hidden=false;$("sug").replaceChildren();if(!cell)$("cmd").value=""}
