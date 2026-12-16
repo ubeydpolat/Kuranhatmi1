@@ -650,7 +650,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       document.head.append(s); }
     const MK = "hw-oku-sms-metin";
     const link = (() => { try { return new URL("../oku/", location.href).href; } catch (e) { return "https://ubeydpolat.github.io/Kuranhatmi1/panolar/oku/"; } })();
-    const VARS = "Selamün aleyküm.\nSize verilen okuma yerlerini bu uygulamadan açabilirsiniz. Linke dokunup adınızı yazmanız yeterli; sayfadaki “📲 Uygulamayı yükle” ile telefonunuza da kurabilirsiniz:\n{link}\nAllah kabul etsin. Dualarınızı beklerim.";
+    const VARS = "Selamün aleyküm.\nSize verilen okuma yerlerini bu uygulamadan açabilirsiniz. Linke dokunup telefon numaranızı ya da adınızı yazmanız yeterli; sayfadaki “📲 Uygulamayı yükle” ile telefonunuza da kurabilirsiniz:\n{link}\nAllah kabul etsin. Dualarınızı beklerim.";
     const box = mk("div", null, "hwos");
     const go = mk("button", "📲 Okuma uygulaması linkini SMS'le gönder", "hwosbtn"); go.type = "button"; go.setAttribute("aria-expanded", "false");
     const body = mk("div", null, "hwosb"); body.hidden = true; box.append(go, body);
@@ -2408,7 +2408,7 @@ if(window.HPMesaj){
   secimler:()=>B?B.gruplar.map((g,c)=>({ad:g,kisiler:[...new Set(B.satirlar.map(r=>r.isimler[c]).filter(Boolean).map(bn))]})):[],
   kart:n=>pick(n),
   telEkle:n=>{telEditOnce=n;pick(n)},
-  hazirEk:[{ad:"Okuma uygulaması linki",metin:"Selamün aleyküm.\nSize verilen okuma yerlerini bu uygulamadan açabilirsiniz. Linke dokunup adınızı yazmanız yeterli; sayfadaki “📲 Uygulamayı yükle” ile telefonunuza da kurabilirsiniz:\n"+new URL("../oku/",location.href).href+"\nAllah kabul etsin. Dualarınızı beklerim."}]
+  hazirEk:[{ad:"Okuma uygulaması linki",metin:"Selamün aleyküm.\nSize verilen okuma yerlerini bu uygulamadan açabilirsiniz. Linke dokunup telefon numaranızı ya da adınızı yazmanız yeterli; sayfadaki “📲 Uygulamayı yükle” ile telefonunuza da kurabilirsiniz:\n"+new URL("../oku/",location.href).href+"\nAllah kabul etsin. Dualarınızı beklerim."}]
  });
 }
 /* Panolar arası yer bilgisi: kişilerin yerleri bu cihazda saklanır; öteki panolar kimlik kartında gösterir. "?kisi=İsim" ile açılınca kart açılır */
