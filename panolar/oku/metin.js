@@ -1,0 +1,117 @@
+/* Hatim Panoları – okuma uygulamasının yazıları ve bölümleri (yönetici "Okuma Uygulaması" panosundan değiştirilir).
+ * Varsayılanlar burada durur; panodan yayınlanan değişiklikler sunucudan (okuAyar) gelir ve bu telefonda saklanır.
+ * Kullanım: HPMetin.T("anahtar", { ad: "…" }) → yazı;  HPMetin.goster("bolum") → görünsün mü;  HPMetin.sira("grup") → sıra.
+ * Önizleme (?onizleme=1): panodaki taslak (hp_oku_ayar_taslak) kullanılır, sunucuya gidilmez. */
+(function () {
+  "use strict";
+  /* g: panodaki grup, ad: panoda görünen etiket, v: varsayılan yazı. {ad} gibi yerler kendiliğinden doldurulur. */
+  var M = [
+    ["Giriş ekranı", "giris_baslik", "Başlık", "Okuma yerleriniz"],
+    ["Giriş ekranı", "giris_alt", "Alt başlık", "Size verilen yerleri açmak için giriş yapın"],
+    ["Giriş ekranı", "giris_ust", "Üstteki yazı", "Okuma yerlerinize girmek için:"],
+    ["Giriş ekranı", "giris_isim", "İsim kutusunun başlığı", "👤 İsminizle girin"],
+    ["Giriş ekranı", "giris_dugme", "Giriş düğmesi", "Yerlerimi aç"],
+    ["Giriş ekranı", "giris_ipucu", "İsim kutusunun altındaki açıklama", "Yazarken altta benzer isimler çıkar; kendinizinkine dokunun. Bu telefon sizi hatırlar."],
+    ["Giriş ekranı", "kayitsiz_dugme", "Kayıtsız giriş düğmesi", "Kayıtsız giriş"],
+    ["Giriş ekranı", "kayitsiz_aciklama", "Kayıtsız giriş açıklaması", "Hatimde yeri olmayanlar için: Kur'an-ı Kerîm ve Büyük Cevşen"],
+    ["Kayıtsız bölüm", "kayitsiz_baslik", "Başlık", "Okuma"],
+    ["Kayıtsız bölüm", "kayitsiz_alt", "Alt başlık", "Okumak istediğiniz kitaba dokunun"],
+    ["Kayıtsız bölüm", "kayitli_soru", "Kayıtlı giriş üstündeki yazı", "Hatimden size yer verildiyse:"],
+    ["Kayıtsız bölüm", "kayitli_dugme", "Kayıtlı giriş düğmesi", "👤 Kayıtlı giriş"],
+    ["Okuma yerleri ekranı", "liste_baslik", "Başlık ({ad} = okuyucunun adı)", "{ad} · Okuma yerleri"],
+    ["Okuma yerleri ekranı", "liste_alt", "Alt başlık", "Okumak istediğiniz yere dokunun"],
+    ["Okuma yerleri ekranı", "liste_son", "Listenin sonundaki dua", "Allah kabul etsin. 🌹"],
+    ["Kitaplar", "kitap_kuran", "Kur'an kartının adı", "Kur'an-ı Kerîm"],
+    ["Kitaplar", "kitap_kuran_alt", "Kur'an kartının alt yazısı", "Sayfa, cüz, sure"],
+    ["Kitaplar", "kitap_hizb", "Cevşen kartının adı", "Büyük Cevşen"],
+    ["Kitaplar", "kitap_hizb_alt", "Cevşen kartının alt yazısı", "Hizbü'l-Hakaik"],
+    ["Hatimden yer al", "yeral_dugme", "Düğme (kayıtsız bölümde)", "Hatimden yer al"],
+    ["Hatimden yer al", "yeral_dugme_kayitli", "Düğme (kayıtlı okuyucunun ekranında)", "Hatimden yeni yer al"],
+    ["Hatimden yer al", "yeral_dugme_alt", "Düğmenin alt yazısı", "Dönerli Kur'an, Üç Aylar, Cevşen ve mübarek gün hatimleri"],
+    ["Hatimden yer al", "yeral_baslik", "Sayfa başlığı", "Hatimden yer al"],
+    ["Hatimden yer al", "yeral_kendi", "Sekme: kendisi için", "Kendiniz için"],
+    ["Hatimden yer al", "yeral_baska", "Sekme: başkası için", "Başkası için"],
+    ["Hatimden yer al", "yeral_baska_not", "Başkası için açıklaması", "Telefon yazılırsa yer doğrudan o kişiye ait olur. Yalnız isim yazılırsa yer, panoda sizin isminizin yanında parantez içinde yazılır."],
+    ["Hatimden yer al", "hatim_kuran", "Hatim adı: Kur'an", "Dönerli Kur'an Hatmi"],
+    ["Hatimden yer al", "hatim_ucaylar", "Hatim adı: Üç Aylar", "Üç Aylar Hatmi"],
+    ["Hatimden yer al", "hatim_cevsen", "Hatim adı: Cevşen", "Cevşen Hatmi"],
+    ["Hatimden yer al", "mubarek_baslik", "Mübarek gün hatimleri başlığı", "Mübarek gün hatimleri"],
+    ["Hatimden yer al", "dugme_bilgi", "Bilgi düğmesi", "Bilgi al"],
+    ["Hatimden yer al", "dugme_yeral", "Yer al düğmesi", "Yer al"],
+    ["Hatimden yer al", "dugme_cuzal", "Mübarek gün: cüz al düğmesi", "Cüz al"],
+    ["Bilgi metinleri", "bilgi_kuran", "Dönerli Kur'an Hatmi", "Ramazan'da günlük, Ramazan'dan sonra haftalık olarak Cuma'dan Cuma'ya, her seferinde bir sonraki cüz olarak dönerli okunur."],
+    ["Bilgi metinleri", "bilgi_ucaylar", "Üç Aylar Hatmi", "Recep, Şaban ve Ramazan ayları boyunca aldığınız cüz, sure ya da sayfalar her gün okunur."],
+    ["Bilgi metinleri", "bilgi_cevsen", "Cevşen Hatmi", "Hizbü'l-Hakaik'ın 14 parçasından her gün bir diğer parçası dönerli okunarak 14 günde bir tamamlanır."],
+    ["Mesajlar", "onay_soru", "Yer teklifinde soru", "Almak istiyor musunuz?"],
+    ["Mesajlar", "onay_evet", "Evet düğmesi", "Evet, alıyorum"],
+    ["Mesajlar", "onay_hayir", "Hayır düğmesi", "Hayır"],
+    ["Mesajlar", "kuran_teklif_not", "Kur'an teklifindeki açıklama", "Panoda boş olan ilk cüz size teklif ediliyor."],
+    ["Mesajlar", "cevsen_teklif_not", "Cevşen teklifindeki açıklama", "Her gün bir sonraki parçayı okursunuz; bugün okuyacağınız parça okuma listenizde görünür."],
+    ["Mesajlar", "kayit_baslik", "Kayıttan sonra başlık", "✓ Kaydınız yapıldı"],
+    ["Mesajlar", "kayit_kendi", "Kayıttan sonra (kendisi için)", "Yeriniz okuma listenize eklendi. Allah kabul etsin."],
+    ["Mesajlar", "kayit_baska", "Kayıttan sonra (başkası için; {ad} = kişi)", "{ad} için yer alındı. Allah kabul etsin."],
+    ["Mesajlar", "kayit_oku", "Okumaya başla düğmesi", "📖 Okumaya başla"],
+    ["Mesajlar", "kayit_link_mesaj", "Başkasına giden WhatsApp mesajı ({hatim}, {yer}, {link})", "Selamün aleyküm.\n{hatim} – size verilen yer: {yer}\nYerlerinizi bu linkten açıp okuyabilirsiniz:\n{link}\nAllah kabul etsin."],
+    ["Mesajlar", "birak_yazi", "Okuma sayfasında hatmi bırakma yazısı", "Hatmi bırakmak isterseniz buradan iletişime geçebilirsiniz"],
+    ["Mesajlar", "birak_tel", "Hatmi bırakma mesajının gideceği numara", "0544 926 80 21"],
+    ["Mesajlar", "birak_mesaj", "Hatmi bırakma mesajı ({ad}, {hatim}, {yer})", "Selamün aleyküm.\nHatmimi bırakmak istiyorum.\nİsim: {ad}\nHatim: {hatim}\nYerim: {yer}"]
+  ];
+  /* Bölümler: g = sıra grubu, gizlenebilir; aynı gruptakilerin sırası panodan değiştirilir */
+  var B = [
+    ["kitaplar", "kitap_kuran", "Kur'an-ı Kerîm kartı"],
+    ["kitaplar", "kitap_hizb", "Büyük Cevşen kartı"],
+    ["yeral", "kuran", "Dönerli Kur'an Hatmi"],
+    ["yeral", "ucaylar", "Üç Aylar Hatmi"],
+    ["yeral", "cevsen", "Cevşen Hatmi"],
+    ["yeral", "mubarek", "Mübarek gün hatimleri"],
+    ["ekran", "yeral_kayitsiz", "Kayıtsız bölümde \"Hatimden yer al\" düğmesi"],
+    ["ekran", "yeral_kayitli", "Kayıtlı okuyucunun ekranında \"Hatimden yeni yer al\" düğmesi"],
+    ["ekran", "kayitsiz_giris", "Giriş ekranında \"Kayıtsız giriş\""],
+    ["ekran", "kitaplar_liste", "Okuma yerleri ekranında kitap kartları"]
+  ];
+  var GRUP_AD = { kitaplar: "Kitap kartları", yeral: "Hatimden yer al sayfasındaki hatimler", ekran: "Diğer bölümler" };
+  var V = {}; M.forEach(function (x) { V[x[1]] = x[3]; });
+
+  var LSg = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var LSs = function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
+  var ONIZ = /[?&]onizleme=/.test(location.search);
+  var A = { m: {}, gizli: {}, sira: {} };
+  var yukle = function () {
+    var s = LSg(ONIZ ? "hp_oku_ayar_taslak" : "hp_oku_ayar"), j = null;
+    try { j = JSON.parse(s || "null"); } catch (e) {}
+    A = { m: (j && j.m) || {}, gizli: (j && j.gizli) || {}, sira: (j && j.sira) || {}, s: (j && j.s) || 0 };
+  };
+  yukle();
+  var doldur = function (t, d) { return String(t).replace(/\{(\w+)\}/g, function (m, k) { return d && d[k] != null ? d[k] : m; }); };
+  var H = {
+    T: function (k, d) { var v = A.m[k]; if (typeof v !== "string" || !v.trim()) v = V[k]; return doldur(v == null ? k : v, d); },
+    varsayilan: function (k) { return V[k]; },
+    goster: function (k) { return !A.gizli[k]; },
+    /* bir grubun sırası (gizliler dahil); panoda yeni eklenen bölümler sona eklenir */
+    sira: function (g) {
+      var hepsi = B.filter(function (x) { return x[0] === g; }).map(function (x) { return x[1]; }), s = (A.sira[g] || []).filter(function (k) { return hepsi.indexOf(k) >= 0; });
+      hepsi.forEach(function (k) { if (s.indexOf(k) < 0) s.push(k); }); return s;
+    },
+    gorunen: function (g) { return H.sira(g).filter(H.goster); },
+    METINLER: M, BOLUMLER: B, GRUP_AD: GRUP_AD, ONIZLEME: ONIZ,
+    ayar: function () { return A; },
+    yenidenYukle: yukle,
+    /* Sunucudan güncel ayarı al; değiştiyse sakla. yenile: değişince sayfayı bir kez yeniden yükle */
+    guncelle: function (secenek) {
+      if (ONIZ) return;
+      var L = (window.HP_APILER || []).slice(), i = 0, body = JSON.stringify({ op: "okuAyar" });
+      var dene = function () {
+        if (i >= L.length) return;
+        fetch(L[i++], { method: "POST", body: body, redirect: "follow" }).then(function (r) { return r.json(); }).then(function (j) {
+          if (!j || j.error) return dene();
+          var yeni = JSON.stringify(j.ayar || {}), eski = LSg("hp_oku_ayar") || "{}";
+          if (yeni === eski) return;
+          LSs("hp_oku_ayar", yeni); yukle();
+          if (secenek && secenek.yenile) { var k = "hp_oku_ayar_yenilendi"; try { if (sessionStorage.getItem(k) !== yeni.length + ":" + (j.ayar && j.ayar.s)) { sessionStorage.setItem(k, yeni.length + ":" + (j.ayar && j.ayar.s)); location.reload(); } } catch (e) {} }
+        }).catch(dene);
+      };
+      dene();
+    }
+  };
+  window.HPMetin = H;
+})();

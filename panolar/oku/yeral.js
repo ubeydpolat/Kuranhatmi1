@@ -13,12 +13,11 @@
     return String(t || "").toLocaleLowerCase("tr").replace(/ı/g, "i").replace(/ş/g, "s").replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ö/g, "o").replace(/ü/g, "u")
       .replace(/[âàá]/g, "a").replace(/[îí]/g, "i").replace(/û/g, "u").replace(/['’`]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
   };
-  var BILGI = {
-    kuran: "Ramazan'da günlük, Ramazan'dan sonra haftalık olarak Cuma'dan Cuma'ya, her seferinde bir sonraki cüz olarak dönerli okunur.",
-    ucaylar: "Recep, Şaban ve Ramazan ayları boyunca aldığınız cüz, sure ya da sayfalar her gün okunur.",
-    cevsen: "Hizbü'l-Hakaik'ın 14 parçasından her gün bir diğer parçası dönerli okunarak 14 günde bir tamamlanır."
-  };
-  var AD = { kuran: "Dönerli Kur'an Hatmi", ucaylar: "Üç Aylar Hatmi", cevsen: "Cevşen Hatmi" };
+  /* Yazılar yönetici panosundan (Okuma Uygulaması) değiştirilir: metin.js */
+  var T = function (k, d) { return window.HPMetin ? HPMetin.T(k, d) : k; };
+  var BILGI = {}, AD = {};
+  var adlar = function () { ["kuran", "ucaylar", "cevsen"].forEach(function (p) { BILGI[p] = T("bilgi_" + p); AD[p] = T("hatim_" + p); }); };
+  adlar();
   var IK = { kuran: "📖", ucaylar: "🌙", cevsen: "📿", mubarek: "🕌" };
 
   /* ---------- sunucu: aynı projenin dağıtımlarından yeni işlemleri bilen ilk cevap verir ---------- */
@@ -89,7 +88,7 @@
   document.head.appendChild(css);
 
   var pen = document.createElement("div"); pen.id = "yeral"; pen.hidden = true; pen.setAttribute("role", "dialog"); pen.setAttribute("aria-modal", "true");
-  pen.innerHTML = '<div class="ust"><button type="button" aria-label="Geri">‹</button><b>Hatimden yer al</b></div><div class="ic"></div>';
+  pen.innerHTML = '<div class="ust"><button type="button" aria-label="Geri">‹</button><b></b></div><div class="ic"></div>';
   document.body.appendChild(pen);
   var ic = pen.querySelector(".ic");
   var soru = document.createElement("div"); soru.id = "yaSoru"; soru.hidden = true; soru.innerHTML = "<div></div>"; document.body.appendChild(soru);
@@ -154,11 +153,12 @@
   /* "Almak istiyor musunuz?" → Evet → kayıt */
   function onay(pano, baslik, yerYazi, ek, govde) {
     soruAc("<h3>" + esc(baslik) + "</h3><p class=\"yer\">" + esc(yerYazi) + "</p>" + (ek ? "<p>" + ek + "</p>" : "") +
-      "<p>" + (kim() && !kim().kendi && kayitli() ? "<b>" + esc(kim().ad) + "</b> için almak istiyor musunuz?" : "Almak istiyor musunuz?") + "</p>" +
-      '<div class="d"><button type="button" data-x>Hayır</button><button type="button" class="ana" data-ok>Evet, alıyorum</button></div>');
+      "<p>" + (kim() && !kim().kendi && kayitli() ? "<b>" + esc(kim().ad) + "</b> – " : "") + esc(T("onay_soru")) + "</p>" +
+      '<div class="d"><button type="button" data-x>' + esc(T("onay_hayir")) + '</button><button type="button" class="ana" data-ok>' + esc(T("onay_evet")) + '</button></div>');
     soru.querySelector("[data-ok]").onclick = function () { kaydet(pano, govde); };
   }
   function kaydet(pano, govde) {
+    if (window.HPMetin && HPMetin.ONIZLEME) return hata("Önizlemede kayıt yapılmaz.");
     var k = kim(); if (!k) return kimHazir(function () { kaydet(pano, govde); });
     bekle("Kaydediliyor…");
     cagir("yerAl", Object.assign({ pano: pano, kim: k }, govde)).then(function (j) {
@@ -171,13 +171,13 @@
   function basarili(pano, j, k) {
     var kendi = !kayitli() || k.kendi, link = "";
     if (!kendi && j.t && k.tel) link = location.origin + location.pathname + "?t=" + j.t;
-    soruAc('<h3>✓ Kaydınız yapıldı</h3><p class="yer">' + esc(AD[pano]) + ": " + esc(j.yer) + "</p>" +
-      "<p>" + (kendi ? "Yeriniz okuma listenize eklendi. Allah kabul etsin." : "<b>" + esc(j.a ? j.a + " (" + j.ad + ")" : j.ad) + "</b> için yer alındı. Allah kabul etsin.") + "</p>" +
+    soruAc("<h3>" + esc(T("kayit_baslik")) + '</h3><p class="yer">' + esc(AD[pano]) + ": " + esc(j.yer) + "</p>" +
+      "<p>" + (kendi ? esc(T("kayit_kendi")) : esc(T("kayit_baska", { ad: j.a ? j.a + " (" + j.ad + ")" : j.ad }))) + "</p>" +
       '<div class="d">' + (link ? '<button type="button" data-wa>📤 Okuma linkini gönder</button>' : "") +
-      (kendi ? '<button type="button" class="ana" data-ok>📖 Okumaya başla</button>' : '<button type="button" class="ana" data-x>Tamam</button>') + "</div>");
+      (kendi ? '<button type="button" class="ana" data-ok>' + esc(T("kayit_oku")) + '</button>' : '<button type="button" class="ana" data-x>Tamam</button>') + "</div>");
     var w = soru.querySelector("[data-wa]");
     if (w) w.onclick = function () {
-      var d = telHane(k.tel), m = "Selamün aleyküm.\n" + AD[pano] + " – size verilen yer: " + j.yer + "\nYerlerinizi bu linkten açıp okuyabilirsiniz:\n" + link + "\nAllah kabul etsin.";
+      var d = telHane(k.tel), m = T("kayit_link_mesaj", { hatim: AD[pano], yer: j.yer, link: link });
       location.href = "https://wa.me/90" + d + "?text=" + encodeURIComponent(m);
     };
     var ok = soru.querySelector("[data-ok]");
@@ -194,26 +194,30 @@
   function ciz() {
     var h = "";
     if (kayitli()) {
-      h += '<div class="sekme" role="group"><button type="button" data-m="kendi" aria-pressed="' + (mod === "kendi") + '">Kendiniz için</button><button type="button" data-m="baska" aria-pressed="' + (mod === "baska") + '">Başkası için</button></div>';
+      h += '<div class="sekme" role="group"><button type="button" data-m="kendi" aria-pressed="' + (mod === "kendi") + '">' + esc(T("yeral_kendi")) + '</button><button type="button" data-m="baska" aria-pressed="' + (mod === "baska") + '">' + esc(T("yeral_baska")) + '</button></div>';
       if (mod === "baska") h += '<div class="kutu"><label for="yaBAd">Yer alınacak kişinin ismi</label><input id="yaBAd" autocapitalize="words" value="' + esc(baskaAd) + '">' +
         '<label for="yaBTel">Telefon numarası</label><input id="yaBTel" type="tel" inputmode="numeric" placeholder="05xx xxx xx xx" value="' + esc(baskaTel) + '">' +
-        '<p class="not">Telefon yazılırsa yer doğrudan o kişiye ait olur. Yalnız isim yazılırsa yer, panoda sizin isminizin yanında parantez içinde yazılır.</p></div>';
+        '<p class="not">' + esc(T("yeral_baska_not")) + '</p></div>';
     }
     h += '<p id="yaUyari" class="hata kutu" hidden style="color:#b3261e;font-weight:650"></p>';
-    ["kuran", "ucaylar", "cevsen"].forEach(function (p) {
-      h += '<div class="hatim" data-p="' + p + '"><div class="satir"><span class="ik">' + IK[p] + '</span><span class="ad">' + AD[p] + '</span>' +
-        '<button type="button" class="dg" data-bilgi aria-expanded="false">Bilgi al</button><button type="button" class="dg ana" data-al>Yer al</button></div>' +
+    /* hatimlerin sırası ve görünürlüğü yönetici panosundan değişir */
+    var sira = window.HPMetin ? HPMetin.gorunen("yeral") : ["kuran", "ucaylar", "cevsen", "mubarek"];
+    sira.forEach(function (p) {
+      if (p === "mubarek") {
+        if (!(mubarek && mubarek.length)) return;
+        h += '<p style="color:var(--soft);font-weight:650;margin:18px 4px 8px">' + esc(T("mubarek_baslik")) + '</p>';
+        mubarek.forEach(function (e) {
+          var kalan = Math.max(0, (e.toplam || 0) - (e.alinan || 0));
+          h += '<div class="hatim"><div class="satir"><span class="ik">' + IK.mubarek + '</span><span class="ad">' + esc(e.ad) +
+            "<small>" + (e.son ? esc(e.son) + " · " : "") + kalan + " boş cüz</small></span>" +
+            '<button type="button" class="dg ana" data-mh="' + esc(e.id) + '">' + esc(T("dugme_cuzal")) + '</button></div></div>';
+        });
+        return;
+      }
+      h += '<div class="hatim" data-p="' + p + '"><div class="satir"><span class="ik">' + IK[p] + '</span><span class="ad">' + esc(AD[p]) + '</span>' +
+        '<button type="button" class="dg" data-bilgi aria-expanded="false">' + esc(T("dugme_bilgi")) + '</button><button type="button" class="dg ana" data-al>' + esc(T("dugme_yeral")) + '</button></div>' +
         '<p class="bilgi" hidden>' + esc(BILGI[p]) + "</p>" + (p === "ucaylar" ? '<div class="alt" hidden></div>' : "") + "</div>";
     });
-    if (mubarek && mubarek.length) {
-      h += '<p style="color:var(--soft);font-weight:650;margin:18px 4px 8px">Mübarek gün hatimleri</p>';
-      mubarek.forEach(function (e) {
-        var kalan = Math.max(0, (e.toplam || 0) - (e.alinan || 0));
-        h += '<div class="hatim"><div class="satir"><span class="ik">' + IK.mubarek + '</span><span class="ad">' + esc(e.ad) +
-          "<small>" + (e.son ? esc(e.son) + " · " : "") + kalan + " boş cüz</small></span>" +
-          '<button type="button" class="dg ana" data-mh="' + esc(e.id) + '">Cüz al</button></div></div>';
-      });
-    }
     ic.innerHTML = h;
     var bt = ic.querySelector("#yaBTel"); if (bt) telBicim(bt);
     ic.querySelectorAll("[data-m]").forEach(function (b) { b.onclick = function () { var a = ic.querySelector("#yaBAd"), t = ic.querySelector("#yaBTel"); if (a) { baskaAd = a.value; baskaTel = t.value; } mod = b.getAttribute("data-m"); ciz(); if (mod === "baska") ic.querySelector("#yaBAd").focus(); }; });
@@ -237,11 +241,11 @@
     durumAl().then(function (j) {
       if (p === "kuran") {
         if (!j.kuran) return hata("Kur'an hatmi bilgisi alınamadı.");
-        onay("kuran", AD.kuran, j.kuran.etiket, "Panoda boş olan ilk cüz size teklif ediliyor." + (j.kuran.yeni ? " (Bütün hatimler dolu olduğu için yeni bir hatim açılır.)" : ""), { c: j.kuran.c, r: j.kuran.r });
+        onay("kuran", AD.kuran, j.kuran.etiket, esc(T("kuran_teklif_not")) + (j.kuran.yeni ? " (Bütün hatimler dolu olduğu için yeni bir hatim açılır.)" : ""), { c: j.kuran.c, r: j.kuran.r });
       } else {
         if (!j.cevsen) return hata("Cevşen hatmi bilgisi alınamadı.");
         if (j.cevsen.dolu) return hata("Cevşen hatminde şu an boş yer yok.");
-        onay("cevsen", AD.cevsen, j.cevsen.etiket, "Her gün bir sonraki parçayı okursunuz; bugün okuyacağınız parça okuma listenizde görünür.", { g: j.cevsen.g, s: j.cevsen.s });
+        onay("cevsen", AD.cevsen, j.cevsen.etiket, esc(T("cevsen_teklif_not")), { g: j.cevsen.g, s: j.cevsen.s });
       }
     }, function (e) { hata(hataYaz(e)); });
   }
@@ -333,6 +337,7 @@
 
   /* ---------- aç / kapa (telefonun geri tuşu sayfayı kapatır) ---------- */
   function ac() {
+    adlar(); pen.querySelector(".ust b").textContent = T("yeral_baslik");
     mod = "kendi"; kimTamam = false; pen.hidden = false; document.documentElement.style.overflow = "hidden"; ciz(); pen.scrollTop = 0;
     try { history.pushState({ yeral: 1 }, ""); } catch (e) {}
     durumAl().catch(function () {});

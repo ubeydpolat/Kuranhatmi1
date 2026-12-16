@@ -17,11 +17,12 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Okuma">
 <title>Okuma yerleriniz</title>
+<script src="metin.js?v=20261216a"></script>
 <script>try{var t=localStorage.getItem("hp_tema");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <script>/* Yükleme ekranı gelecekse sayfanın geri kalanı ilk andan gizlenir: önce program görünüp sonra yükleme ekranı gelmesin */
 (function(){try{var u=navigator.userAgent||"",tel=/Android|iPhone|iPad|iPod/i.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
 var yuklu=navigator.standalone===true||["standalone","fullscreen","minimal-ui"].some(function(m){return matchMedia("(display-mode: "+m+")").matches});
-if(!tel||yuklu||sessionStorage.getItem("hp_kur_gec"))return;var q=new URLSearchParams(location.search),L=function(k){return localStorage.getItem(k)};
+if(!tel||yuklu||sessionStorage.getItem("hp_kur_gec")||/[?&]onizleme=/.test(location.search))return;var q=new URLSearchParams(location.search),L=function(k){return localStorage.getItem(k)};
 if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("l").length||L("hp_oku_t")||L("hp_oku_ad")||L("hp_oku_link")||q.get("ky")||L("hp_oku_kayitsiz"))))document.documentElement.classList.add("kurOn")}catch(e){}})();</script>
 <style>
   :root { --bg:#FCE8CF; --kart:#fff8ee; --ink:#1d2a24; --soft:#6b5b45; --yesil:#0f3d2e; --altin:#b8892d; --cizgi:#e7cfa9; }
@@ -366,6 +367,8 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(function () {});
   var ana0 = document.getElementById("liste");
   var esc0 = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  /* Panodan değiştirilebilen yazılar (metin.js) */
+  var T = function (k, d) { return window.HPMetin ? HPMetin.T(k, d) : k; };
   var linkYap = function (ad, L) {
     return "?ad=" + encodeURIComponent(ad) + L.map(function (e) {
       return "&l=" + encodeURIComponent((PANO_AD[e.pano] || "Okuma") + (e.ek ? " – " + e.ek : "") + "|" + e.q);
@@ -435,19 +438,20 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   };
   var form = function (mesaj, deger) {
     (function () { var kp = document.getElementById("kurtarif"); document.documentElement.classList.remove("kurOn"); if (kp && kp.classList.contains("tam") && !kp.hidden) { kp.hidden = true; document.documentElement.style.overflow = ""; } })();
-    document.getElementById("bas").textContent = "Okuma yerleriniz";
-    document.getElementById("alt").textContent = "Size verilen yerleri açmak için giriş yapın";
+    document.getElementById("bas").textContent = T("giris_baslik");
+    document.getElementById("alt").textContent = T("giris_alt");
     ana0.setAttribute("data-ekran", "giris");          /* giriş ekranında Kur'an / Cevşen kartları gösterilmez (kitap.js) */
-    ana0.innerHTML = '<p style="color:var(--soft);margin:2px 4px 12px;font-weight:650">Okuma yerlerinize girmek için:</p>' +
+    ana0.innerHTML = '<p style="color:var(--soft);margin:2px 4px 12px;font-weight:650">' + esc0(T("giris_ust")) + '</p>' +
       '<form id="f" class="giris" novalidate>' +
-      '<label for="adg">👤 İsminizle girin</label>' +
+      '<label for="adg">' + esc0(T("giris_isim")) + '</label>' +
       '<input id="adg" autocomplete="name" autocapitalize="words" enterkeyhint="go" value="' + esc0(deger || "") + '"><div id="sec"></div>' +
-      '<button class="gd">Yerlerimi aç</button>' +
-      '<p id="msj" class="gm" role="status">' + (mesaj || "Yazarken altta benzer isimler çıkar; kendinizinkine dokunun. Bu telefon sizi hatırlar.") + '</p></form>' +
-      '<div class="veya">veya</div>' +
-      '<button type="button" id="kayitsizBtn" class="yer"><span class="ik">📖</span><span><b>Kayıtsız giriş</b><small>Hatimde yeri olmayanlar için: Kur\'an-ı Kerîm ve Büyük Cevşen</small></span><span class="ok">›</span></button>';
+      '<button class="gd">' + esc0(T("giris_dugme")) + '</button>' +
+      '<p id="msj" class="gm" role="status">' + (mesaj || esc0(T("giris_ipucu"))) + '</p></form>' +
+      (HPMetin.goster("kayitsiz_giris") ? '<div class="veya">veya</div>' +
+      '<button type="button" id="kayitsizBtn" class="yer"><span class="ik">📖</span><span><b>' + esc0(T("kayitsiz_dugme")) + '</b><small>' + esc0(T("kayitsiz_aciklama")) + '</small></span><span class="ok">›</span></button>' : "");
     /* Kayıtsız giriş: bu telefon hatırlar, sonraki açılışlarda isim sorulmadan doğrudan okuma bölümü açılır */
-    document.getElementById("kayitsizBtn").onclick = function () { LSs("hp_oku_kayitsiz", "1"); yonlen(location.pathname + "?ky=1"); };
+    var kyb = document.getElementById("kayitsizBtn");
+    if (kyb) kyb.onclick = function () { if (HPMetin.ONIZLEME) return; LSs("hp_oku_kayitsiz", "1"); yonlen(location.pathname + "?ky=1"); };
     var inp = document.getElementById("adg"), msj = document.getElementById("msj"), sec = document.getElementById("sec");
     var secEl = function (o) {
       var b = document.createElement("button"); b.className = "oneri"; b.type = "button";
@@ -527,18 +531,25 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   };
   /* "Hatimden yer al" düğmesi (sayfası yeral.js) */
   var yerAlDugme = function (yazi) {
-    return '<button type="button" class="yer" onclick="window.HPYerAl&&HPYerAl.ac()" style="margin-top:4px"><span class="ik">➕</span><span><b>' + yazi + '</b>' +
-      "<small>Dönerli Kur'an, Üç Aylar, Cevşen ve mübarek gün hatimleri</small></span><span class=\"ok\">›</span></button>";
+    return '<button type="button" class="yer" onclick="window.HPYerAl&&HPYerAl.ac()" style="margin-top:4px"><span class="ik">➕</span><span><b>' + esc0(yazi) + '</b>' +
+      "<small>" + esc0(T("yeral_dugme_alt")) + "</small></span><span class=\"ok\">›</span></button>";
   };
   /* Kayıtsız okuma bölümü: yalnız Kur'an-ı Kerîm ve Büyük Cevşen (kartları kitap.js koyar); altta "Kayıtlı giriş" */
   var kayitsizEkran = function () {
-    document.getElementById("bas").textContent = "Okuma";
-    document.getElementById("alt").textContent = "Okumak istediğiniz kitaba dokunun";
+    document.getElementById("bas").textContent = T("kayitsiz_baslik");
+    document.getElementById("alt").textContent = T("kayitsiz_alt");
     ana0.setAttribute("data-ekran", "kayitsiz");
-    ana0.innerHTML = yerAlDugme("Hatimden yer al") +
-      '<div class="kayitli"><p>Hatimden size yer verildiyse:</p><button type="button" id="kayitliBtn">👤 Kayıtlı giriş</button></div>';
+    ana0.innerHTML = (HPMetin.goster("yeral_kayitsiz") ? yerAlDugme(T("yeral_dugme")) : "") +
+      '<div class="kayitli"><p>' + esc0(T("kayitli_soru")) + '</p><button type="button" id="kayitliBtn">' + esc0(T("kayitli_dugme")) + '</button></div>';
     document.getElementById("kayitliBtn").onclick = function () { form(); };
   };
+  /* Panodaki önizleme: bu telefondaki kayıtlara dokunmadan istenen ekran gösterilir */
+  if (HPMetin.ONIZLEME) {
+    var oe = q.get("onizleme");
+    if (oe === "giris") form(); else { kayitsizEkran(); if (oe === "yeral") setTimeout(function () { if (window.HPYerAl) HPYerAl.ac(true); }, 50); }
+    return;
+  }
+  HPMetin.guncelle({ yenile: true });
   if (TLINK && !q.get("yeni")) {
     /* Kişiye özel link açıldı: yerler telefon koduyla sunucudan bulunur */
     LSs("hp_oku_t", TLINK); LSs("hp_oku_kayitsiz", null);
@@ -596,7 +607,8 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   /* l = "Etiket|okuma sayfasının sorgusu" (yalnız okuma sayfasının kendi parametreleri geçirilir) */
   var L = q.getAll("l").map(function (x) { var i = x.indexOf("|"); return i < 0 ? null : { ad: x.slice(0, i).slice(0, 80), q: x.slice(i + 1).replace(/&?(y|geri)=[^&]*/g, "") }; })
     .filter(function (x) { return x && /^[\w=&.*%,()!~'\-]+$/.test(x.q); });
-  if (ad) { document.title = ad + " – Okuma yerleri"; document.getElementById("bas").textContent = ad + " · Okuma yerleri"; }
+  if (ad) { document.title = ad + " – Okuma yerleri"; document.getElementById("bas").textContent = T("liste_baslik", { ad: ad }); }
+  document.getElementById("alt").textContent = T("liste_alt");
   var ik = function (s) { return /Cevşen/i.test(s) ? "📿" : /Üç Aylar/i.test(s) ? "🌙" : "📖"; };
   var alt = function (s) { return /Cevşen/i.test(s) ? "Her gün o günün bölümü açılır" : /Üç Aylar/i.test(s) ? "Yerleriniz Kur'an sırasıyla; her gün baştan" : /Kur'an/i.test(s) ? "Bugün okuyacağınız cüz açılır" : ""; };
   var ana = document.getElementById("liste");
@@ -618,7 +630,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     var u = "../kuran-oku/?" + x.q + (ad && !/(^|&)ad=/.test(x.q) ? "&ad=" + encodeURIComponent(ad) : "") + "&hb=" + encodeURIComponent(x.ad) + "&y=1&geri=" + encodeURIComponent(geri);
     var p = x.ad.split(" – "), b = p.shift(), e = p.filter(function (t) { return !/^\s*\d+\s*\.?\s*hatim\s*$/i.test(t); }).join(" – "), a = alt(b); /* başlık altında "N. Hatim" ibaresi gösterilmez */
     return '<a class="yer" href="' + esc(u) + '"><span class="ik">' + ik(b) + '</span><span><b>' + esc(b) + "</b>" + (e || a ? "<small>" + esc(e ? e + (a ? " · " + a : "") : a) + "</small>" : "") + durum(x) + '</span><span class="ok">›</span></a>';
-  }).join("") + yerAlDugme("Hatimden yeni yer al") + '<p class="son">Allah kabul etsin. 🌹</p>' + '<p class="son" style="font-size:.85rem"><a href="#" onclick="okuIsimDegistir();return false" style="color:var(--soft)">' + (ad ? esc(ad) + " değil misiniz? " : "") + 'Başka isimle açın</a></p>';
+  }).join("") + (HPMetin.goster("yeral_kayitli") ? yerAlDugme(T("yeral_dugme_kayitli")) : "") + '<p class="son">' + esc(T("liste_son")) + '</p>' + '<p class="son" style="font-size:.85rem"><a href="#" onclick="okuIsimDegistir();return false" style="color:var(--soft)">' + (ad ? esc(ad) + " değil misiniz? " : "") + 'Başka isimle açın</a></p>';
   /* İsimle giriş yapıldıysa (n=1) adres çubuğunda kişinin adı ve yerleri kalmasın: tarayıcıdan paylaşılan link de isimsiz grup linki olur.
      Sayfa yeniden açılınca bu telefonda saklı adla güncel yerler yeniden bulunur. */
   /* bildirim ve özet için bu telefondaki yerlerin anahtarları */

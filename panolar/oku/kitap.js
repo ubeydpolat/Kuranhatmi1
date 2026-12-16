@@ -250,10 +250,18 @@
   /* ================= ana ekrana yerleştirme ================= */
   function kartlar() {
     var d = document.createElement("div"); d.id = "kitaplar";
-    d.innerHTML = '<button type="button" data-k="kuran"><img src="' + TABAN + 'ikon/kitap-kuran.jpg" alt=""><b>Kur\'an-ı Kerîm</b><small>Sayfa, cüz, sure</small></button>' +
-      '<button type="button" data-k="hizb"><img src="' + TABAN + 'ikon/kitap-hizb.jpg" alt=""><b>Büyük Cevşen</b><small>Hizbü\'l-Hakaik</small></button>';
-    d.querySelector('[data-k="kuran"]').onclick = kuranMenu;
-    d.querySelector('[data-k="hizb"]').onclick = hizbMenu;
+    /* adları, sırası ve görünürlüğü yönetici panosundan (Okuma Uygulaması) değiştirilir */
+    var M = window.HPMetin, T = function (k) { return M ? M.T(k) : k; };
+    var KART = {
+      kitap_kuran: '<button type="button" data-k="kuran"><img src="' + TABAN + 'ikon/kitap-kuran.jpg" alt=""><b>' + esc(T("kitap_kuran")) + '</b><small>' + esc(T("kitap_kuran_alt")) + '</small></button>',
+      kitap_hizb: '<button type="button" data-k="hizb"><img src="' + TABAN + 'ikon/kitap-hizb.jpg" alt=""><b>' + esc(T("kitap_hizb")) + '</b><small>' + esc(T("kitap_hizb_alt")) + '</small></button>'
+    };
+    var sira = M ? M.gorunen("kitaplar") : ["kitap_kuran", "kitap_hizb"];
+    d.innerHTML = sira.map(function (k) { return KART[k] || ""; }).join("");
+    if (sira.length === 1) d.style.gridTemplateColumns = "1fr";
+    var a = d.querySelector('[data-k="kuran"]'), b = d.querySelector('[data-k="hizb"]');
+    if (a) a.onclick = function () { kuranMenu(); };
+    if (b) b.onclick = function () { hizbMenu(); };
     return d;
   }
   /* Sayfa içi uyarı: okuma hatırlatmasının saati geçmiş, o günün yeri işaretlenmemiş */
@@ -282,7 +290,8 @@
     if (ana.querySelector(".bos") && /açılıyor/.test(ana.textContent)) return;   /* yükleniyor */
     /* Giriş ekranında (isim yazma / kişi seçme) Kur'an ve Cevşen kartları gösterilmez; kayıtsız girişte ve okuma yerlerinde gösterilir */
     if (ana.getAttribute("data-ekran") === "giris") { var eski = document.getElementById("kitaplar"); if (eski) eski.remove(); return; }
-    if (!document.getElementById("kitaplar")) ana.insertBefore(kartlar(), ana.firstChild);
+    var M = window.HPMetin, kartYok = M && (!M.gorunen("kitaplar").length || (ana.querySelector("a.yer") && !M.goster("kitaplar_liste")));
+    if (!document.getElementById("kitaplar") && !kartYok) ana.insertBefore(kartlar(), ana.firstChild);
     if (!document.getElementById("kUyari") && ana.querySelector("a.yer")) { var u = uyari(); if (u) ana.insertBefore(u, ana.firstChild); }
     var ac = null; try { ac = sessionStorage.getItem("hp_kitap_ac"); } catch (e) {}
     if (ac && !yigin.length) { try { sessionStorage.removeItem("hp_kitap_ac"); } catch (e) {} var yd = !!(history.state && history.state.kp); if (ac === "hizb") hizbMenu(yd); else kuranMenu(yd); }

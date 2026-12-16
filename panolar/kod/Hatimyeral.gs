@@ -367,9 +367,57 @@ const HatimYerAl = (function () {
     return sonuc;
   }
 
-  const ISLEMLER = ['yerDurum', 'yerTeklif', 'yerAl'];
+  // ===================== Okuma uygulamasının yazıları (yönetici "Okuma Uygulaması" panosu) =====================
+  /* okuma-ayar.json: { ayar: { m: {anahtar: yazı}, gizli: {bölüm: true}, sira: {grup: [..]}, s: sürüm, t }, gecmis: [önceki ayarlar] } */
+  const AYAR_DOSYA = 'okuma-ayar.json';
+  function ayarDosyasi_(olustur) {
+    let f = dosya_('dosya_okuayar', AYAR_DOSYA);
+    if (!f && olustur) f = klasor_().createFile(AYAR_DOSYA, '{}', 'application/json');
+    if (f) props_().setProperty('dosya_okuayar', f.getId());
+    return f;
+  }
+  function ayarOku_() { const f = ayarDosyasi_(false); if (!f) return { ayar: {}, gecmis: [] }; try { const j = JSON.parse(f.getBlob().getDataAsString('UTF-8')) || {}; return { ayar: j.ayar || {}, gecmis: j.gecmis || [] }; } catch (e) { return { ayar: {}, gecmis: [] }; } }
+  /* Yönetici şifresi panolarınkiyle aynıdır: Hatimpsnolari dosyasına sorulur (şifre bu dosyada yazmaz) */
+  function sifreDogru_(k) {
+    try { const r = JSON.parse(HatimPanolari.doPost({ postData: { contents: JSON.stringify({ op: 'rev', pano: 'kuran', k: String(k || '') }) } }).getContent()); return !!r && !r.error; } catch (e) { return false; }
+  }
+  function ayarTemiz_(a) {
+    a = a && typeof a === 'object' ? a : {};
+    const o = { m: {}, gizli: {}, sira: {} };
+    Object.keys(a.m || {}).slice(0, 300).forEach(k => { if (/^[a-z0-9_]{1,40}$/.test(k) && typeof a.m[k] === 'string') o.m[k] = a.m[k].replace(/<\/?script/gi, '').slice(0, 800); });
+    Object.keys(a.gizli || {}).slice(0, 100).forEach(k => { if (/^[a-z0-9_]{1,40}$/.test(k) && a.gizli[k]) o.gizli[k] = true; });
+    Object.keys(a.sira || {}).slice(0, 30).forEach(g => { if (/^[a-z0-9_]{1,40}$/.test(g) && Array.isArray(a.sira[g])) o.sira[g] = a.sira[g].filter(k => typeof k === 'string' && /^[a-z0-9_]{1,40}$/.test(k)).slice(0, 50); });
+    return o;
+  }
+  function okuAyar_(b) {
+    if (b.op === 'okuAyar') {   /* herkese açık: uygulama açılırken */
+      const c = CacheService.getScriptCache(), x = c.get('okuAyar');
+      if (x) { try { return { ayar: JSON.parse(x) }; } catch (e) {} }
+      const a = ayarOku_().ayar; try { c.put('okuAyar', JSON.stringify(a), 21600); } catch (e) {}
+      return { ayar: a };
+    }
+    if (!sifreDogru_(b.k)) return { error: 'auth' };
+    if (b.op === 'okuAyarYonet') { const d = ayarOku_(); return { ayar: d.ayar, gecmis: d.gecmis.map(g => ({ t: g.t, s: g.s })) }; }
+    if (b.op === 'okuAyarYaz') {
+      return IC.kilitle_(() => {
+        const d = ayarOku_(), f = ayarDosyasi_(true);
+        let yeni;
+        if (b.geri != null) { const g = d.gecmis[+b.geri]; if (!g) return { error: 'Önceki yayın bulunamadı' }; yeni = ayarTemiz_(g); }
+        else yeni = ayarTemiz_(b.ayar);
+        yeni.s = (+d.ayar.s || 0) + 1; yeni.t = new Date().toISOString();
+        const gecmis = (d.ayar && d.ayar.s ? [d.ayar] : []).concat(d.gecmis).slice(0, 20);
+        f.setContent(JSON.stringify({ ayar: yeni, gecmis: gecmis }));
+        CacheService.getScriptCache().remove('okuAyar');
+        return { ok: true, ayar: yeni, gecmis: gecmis.map(g => ({ t: g.t, s: g.s })) };
+      });
+    }
+    return { error: 'Bilinmeyen işlem' };
+  }
+
+  const ISLEMLER = ['yerDurum', 'yerTeklif', 'yerAl', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz'];
   function islem(b, ic) {
     ic = ic || IC;
+    if (/^okuAyar/.test(b.op)) return okuAyar_(b);
     if (b.op === 'yerDurum') return durum_(ic);
     if (b.op === 'yerTeklif') return teklif_(ic, b);
     if (b.op === 'yerAl') return al_(ic, b);
