@@ -555,6 +555,7 @@
       indir(true).then(function (ok) { s.textContent = ok ? "✓ İndirildi" : "⚠ İndirilemedi"; });
     }, LSg("hp_indir_v") === INDIR_V ? "✓ İndirildi" : "Henüz indirilmedi");
     ic.appendChild(iS);
+    ic.appendChild(satir("🔐", "İzinler", null, izinPanel));
     ic.appendChild(satir("📘", "Kullanma talimatı", null, talimat));
   }
   /* --- 🔔 Bildirimler penceresi --- */
@@ -647,6 +648,83 @@
       izinIste().then(bitir, bitir);
     };
   }
+  /* ===================== 🔐 İzinler (ilk girişte bir kez; sonra ⚙ Ayarlar → İzinler) =====================
+     Bildirim, konum (namaz vakitleri için Diyanet il/ilçesi), kalıcı depolama (internetsiz okuma silinmesin),
+     arka planda kontrol (yüklü uygulamada) ve uygulamayı yükleme tek pencerede. "Hepsine izin ver" sırayla sorar. */
+  var trB = function (x) { return String(x || "").toLocaleUpperCase("tr").replace(/\s*\(.*?\)\s*/g, "").replace(/ (İLÇESİ|MERKEZ|İLİ)$/, "").trim(); };
+  function konumdanYer() {
+    return new Promise(function (ok) {
+      if (!navigator.geolocation) { ok({ hata: "Bu telefon konum vermiyor" }); return; }
+      navigator.geolocation.getCurrentPosition(function (p) {
+        var k = { lat: p.coords.latitude, lng: p.coords.longitude };
+        var get = function (j) { return fetch(VAPI + j).then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
+        fetch("https://nominatim.openstreetmap.org/reverse?format=json&zoom=12&accept-language=tr&lat=" + k.lat + "&lon=" + k.lng).then(function (r) { return r.json(); }).then(function (j) {
+          var A = j.address || {}, D = Object.keys(A).map(function (x) { return trB(A[x]); });
+          return get("sehirler/2").then(function (L) {
+            var il = L.filter(function (x) { return D.indexOf(trB(x.SehirAdi)) >= 0; })[0]; if (!il) throw 0;
+            return get("ilceler/" + il.SehirID).then(function (I) {
+              var ia = trB(il.SehirAdi), ic = I.filter(function (x) { var a = trB(x.IlceAdi); return a !== ia && D.indexOf(a) >= 0; })[0] || I.filter(function (x) { return trB(x.IlceAdi) === ia; })[0] || I[0];
+              var ad = trB(ic.IlceAdi) === ia ? ic.IlceAdi : il.SehirAdi + " / " + ic.IlceAdi;
+              LSs("ko_dgps", JSON.stringify({ lat: k.lat, lng: k.lng, id: ic.IlceID, ad: ad }));
+              LSs("ko_dyer", JSON.stringify({ id: ic.IlceID, ad: ad, kaynak: "gps" }));
+              return vakitYenile().then(function () { ok({ ad: ad }); });
+            });
+          });
+        }).catch(function () { ok({ hata: "Konumdan il/ilçe bulunamadı" }); });
+      }, function (e) { ok({ hata: e && e.code === 1 ? "Konum izni verilmedi" : "Konum alınamadı (GPS açık mı?)" }); }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 30 * 60000 });
+    });
+  }
+  var izinDurum = function (ad) { try { return navigator.permissions.query({ name: ad }).then(function (s) { return s.state; }, function () { return "?"; }); } catch (e) { return Promise.resolve("?"); } };
+  var yuklu = function () { return navigator.standalone === true || ["standalone", "fullscreen", "minimal-ui"].some(function (m) { try { return matchMedia("(display-mode: " + m + ")").matches; } catch (e) { return false; } }); };
+  function izinPanel() {
+    var P = pencere("🔐 İzinler", 1), ic = P.ic;
+    ic.innerHTML = '<button type="button" class="hep">✓ Hepsine izin ver</button><div class="iL"></div>' +
+      '<p class="not">Bildirim ekranın üstünde çıkmıyorsa: telefon Ayarlar → Bildirimler → Okuma (ya da Chrome) → “Açılır pencere”yi açın.</p>' +
+      '<p class="not">Chrome bir bildirimde “spam olabilir” derse: Göster → “Her zaman izin ver”e dokunun.</p>' +
+      '<div class="dg alt" style="grid-template-columns:1fr"><button type="button" class="tm">Tamam</button></div>';
+    var L = ic.querySelector(".iL");
+    var R = {
+      bil: satir("🔔", "Bildirimler", "İzin ver", function () { return izinIste().then(function () { arkaPlanKaydet(); ciz(); }); }),
+      kon: satir("📍", "Konum", "İzin ver", function () { var s = R.kon.querySelector("small"); s.textContent = "Konum alınıyor…"; return konumdanYer().then(function (r) { ciz(r.hata); }); }, "Namaz vakitleri için"),
+      dep: satir("💾", "Kalıcı depolama", "İzin ver", function () { return (navigator.storage && navigator.storage.persist ? navigator.storage.persist() : Promise.resolve(false)).then(function () { indir(false); ciz(); }); }, "İnternetsiz okuma silinmesin"),
+      yuk: satir("📲", "Uygulamayı yükle", "Yükle", function () { var b = document.getElementById("yukle"); P.kapa(); LSs("hp_kurulum", "1"); if (b) b.click(); }, "Ana ekrandan açılsın")
+    };
+    Object.keys(R).forEach(function (k) { L.appendChild(R[k]); });
+    var tamam = function (r, yazi) { var b = r.querySelector(".sd"); b.hidden = true; var s = r.querySelector("small") || r.querySelector(".sy").appendChild(document.createElement("small")); s.textContent = yazi; r.classList.add("tm1"); };
+    var ciz = function (konHata) {
+      var nz = "Notification" in window ? Notification.permission : "yok";
+      if (nz === "granted") tamam(R.bil, "✓ İzin verildi"); else if (nz === "denied") { R.bil.querySelector(".sd").hidden = true; (R.bil.querySelector("small") || R.bil.querySelector(".sy").appendChild(document.createElement("small"))).textContent = "⚠ Engelli: Chrome → Site ayarları → Bildirimler'den açın"; }
+      else if (nz === "yok") R.bil.hidden = true;
+      var y = vYer();
+      izinDurum("geolocation").then(function (st) {
+        var s = R.kon.querySelector("small");
+        if (konHata) s.textContent = "⚠ " + konHata + (y ? " · " + y.ad : "");
+        else if (st === "granted" && y) tamam(R.kon, "✓ " + y.ad);
+        else if (st === "denied") { R.kon.querySelector(".sd").hidden = true; s.textContent = "⚠ Engelli: Chrome → Site ayarları → Konum'dan açın"; }
+      });
+      if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(function (p) { if (p) tamam(R.dep, "✓ Telefonda kalıcı"); }); else R.dep.hidden = true;
+      R.yuk.hidden = yuklu() || !document.getElementById("yukle");
+    };
+    ciz();
+    ic.querySelector(".hep").onclick = function () {
+      var b = this; b.disabled = true; b.textContent = "İzinler soruluyor…";
+      izinIste().then(function () { arkaPlanKaydet(); ciz(); return navigator.storage && navigator.storage.persist ? navigator.storage.persist() : null; })
+        .then(function () { ciz(); return izinDurum("geolocation"); })
+        .then(function (st) { if (st === "denied") return; var s = R.kon.querySelector("small"); if (s) s.textContent = "Konum alınıyor…"; return konumdanYer().then(function (r) { ciz(r.hata); }); })
+        .catch(function () {}).then(function () { b.disabled = false; b.textContent = "✓ Hepsine izin ver"; indir(false); });
+    };
+    ic.querySelector(".tm").onclick = function () { LSs("hp_kurulum", "1"); P.kapa(); };
+    P.d.querySelector(".x").addEventListener("click", function () { LSs("hp_kurulum", "1"); });
+  }
+  /* İlk girişte (okuma yerleri ya da isim girildikten sonra) bir kez: eksik izin varsa İzinler penceresi açılır */
+  function ilkGiris() {
+    if (LSg("hp_kurulum") || !(LSg("hp_oku_ad") || LSg("hp_oku_link")) || document.querySelector(".hpAyar") || document.getElementById("f")) return;
+    var nz = "Notification" in window ? Notification.permission : "granted";
+    izinDurum("geolocation").then(function (st) {
+      if (nz !== "default" && st !== "prompt" && vYer()) { LSs("hp_kurulum", "1"); return; }
+      izinPanel();
+    });
+  }
   /* --- 📘 Kullanma talimatı --- */
   function talimat() {
     var P = pencere("📘 Kullanma talimatı", 1);
@@ -661,6 +739,7 @@
       "<h4>🔔 Bildirimler</h4><p>⚙ Ayarlar → Bildirimler'de “＋ Bildirim ekle” ile saate ya da namaz vaktine göre (ör. yatsıdan 30 dk sonra) hatırlatma kurulur. Yanındaki günlerden hepsini seçerseniz her gün, tek gün seçerseniz haftada bir gelir. “Yalnız okunmadıysa” işaretliyse o günün yeri okunduysa gelmez. ✎ ile düzenler, 🗑 ile silersiniz. Kaydet'e dokunduktan sonra bildirim izni sorulursa “İzin ver” deyin.</p>" +
       "<p>Hatim duyuruları kendiliğinden gelir: Cuma yeni cüzünüz, cüz okunmayacak Cumalar, Ramazan 29 gün çekince bir gün erken başlama uyarısı, kandil ve mübarek geceler, bayram tebriği.</p>" +
       "<p>Bildirimin ekranın üstünde açılır pencere olarak çıkması ve sesli gelmesi için: telefonun Ayarlar → Uygulamalar → Okuma (ya da Chrome) → Bildirimler bölümünde bu sitenin bildirimlerini “Varsayılan / Sesli” ve “Açılır pencere” olarak açın. Uygulama kapalıyken bildirimler telefonun uygun gördüğü anda, birkaç dakika gecikmeyle gelebilir.</p>" +
+      "<h4>🔐 İzinler</h4><p>Uygulamaya ilk girişte izinler penceresi açılır: “Hepsine izin ver”e dokunup çıkan sorulara “İzin ver” deyin (bildirim, konum, kalıcı depolama). Sonradan ⚙ Ayarlar → İzinler'den bakabilirsiniz.</p>" +
       "<h4>📅 Takvime ekle</h4><p>Kur'an hatminde okuyacağınız cüzler telefonunuzun takvimine eklenir ve her hafta kendiliğinden güncellenir.</p>" +
       "<h4>🗓 Senelik hatim çizelgesi</h4><p>Gelecek Ramazan'a ve sonrasına kadar hangi tarihte hangi cüzü okuyacağınızı gösterir. Resim olarak indirip paylaşabilirsiniz.</p>" +
       "<h4>📥 İnternetsiz okuma</h4><p>Okuma metinleri internet varken telefona kendiliğinden indirilir; internet yokken de okunur. “İndir” ile hemen yeniden indirebilirsiniz.</p>" +
@@ -698,6 +777,7 @@
     ".hpAyarK .yon{margin-top:10px;padding:10px;border:1.5px dashed var(--altin,#b8892d);border-radius:12px}.hpAyarK .yon h4{margin-top:0}.hpAyarK .yon select{margin:0}.hpAyarK .yon .sir button{flex:none;padding:10px 14px}" +
     ".hpAyarK .tR{display:flex;flex-direction:column;gap:8px;margin:6px 0}" +
     ".hpCiz .hpAyarK{max-width:760px}" +
+    ".hpAyarK .hep{width:100%;margin:4px 0 6px}.hpAyarK .sr.tm1 .sy small{color:var(--yesil,#0f3d2e);font-weight:700}[data-theme=dark] .hpAyarK .sr.tm1 .sy small{color:#9fd3b0}.hpAyarK .sr[hidden],.hpAyarK .sd[hidden]{display:none!important}" +
     ".hpBuy{position:fixed;inset:0;z-index:99;background:#111;overflow:hidden;touch-action:none;user-select:none}" +
     ".hpBuy img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;will-change:transform}" +
     ".hpBuy .x{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#111;font:700 1.2rem system-ui;cursor:pointer}" +
@@ -711,10 +791,11 @@
     ".hpTost{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(201,162,74,.95);color:#2a1d06;padding:8px 16px;border-radius:999px;font:700 .9rem system-ui,sans-serif;z-index:95;max-width:90vw;text-align:center}";
   document.head.appendChild(css);
 
-  window.HPBild = { durum: durum, durumYaz: durumYaz, kontrol: kontrol, indir: indir, ayarPanel: ayarPanel, arkaPlanKaydet: arkaPlanKaydet, plan: plan, kuranYerleri: kuranYerleri, diniGunler: diniGunler, cizelgeCiz: cizelgeCiz };
+  window.HPBild = { izinPanel: izinPanel, durum: durum, durumYaz: durumYaz, kontrol: kontrol, indir: indir, ayarPanel: ayarPanel, arkaPlanKaydet: arkaPlanKaydet, plan: plan, kuranYerleri: kuranYerleri, diniGunler: diniGunler, cizelgeCiz: cizelgeCiz };
   window.hpDurumYaz = durumYaz;
   /* Açılışta ve dakikada bir */
   setTimeout(function () { vakitYenile().then(function () { kontrol(); }); arkaPlanKaydet(); }, 2500);
+  setTimeout(ilkGiris, 2000);
   setInterval(kontrol, 60000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) kontrol(); });
   /* internetsiz okuma için arka planda indirme (açılıştan biraz sonra) */
