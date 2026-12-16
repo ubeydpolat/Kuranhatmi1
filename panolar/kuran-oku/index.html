@@ -123,6 +123,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .tkok .tkn { color:var(--soft); font-size:.88rem; margin:6px 0 0; }
   .tkok .tkt { color:var(--ink); margin:0 0 6px; }
   .tkok .d { width:100%; margin-top:6px; }
+  .son .d.acik.kirmizi { border-color:var(--sad); }
+  .tkl .db button.ana.kirmizi { border:2px solid var(--sad); }
   .imenu .d.acik { background:var(--card); color:var(--ink); border:2px solid var(--line); }
   main { touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   html.tam header { display:none; }
@@ -485,7 +487,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
           var r = document.createElement("div"); r.className = "tks";
           r.innerHTML = "<b>" + esc(p.ad) + "</b><small>" + esc(donemMetni(p)) + "</small>";
           var db = document.createElement("div"); db.className = "db";
-          db.append(dg("Oku", "ana", function () { d.remove(); git(p.id); }), dg("Okumuştum ✓", "", function () { isaretle(p, 1); cizL(); yenile(); }));
+          db.append(dg("Oku", "ana kirmizi", function () { d.remove(); git(p.id); }), dg("Okumuştum ✓", "", function () { isaretle(p, 1); cizL(); yenile(); }));
           db.append(dg("Hatmi bırak", "", function () { devret(p); }));
           r.appendChild(db); k.appendChild(r);
         });
@@ -532,7 +534,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         w.insertAdjacentHTML("beforeend", '<p class="tkt">✓ Okundu olarak işaretlendi. Allah kabul etsin.</p>');
         var L = kazalar();
         if (kazada) w.appendChild(L.length ? dg("Sıradaki: " + L[0].ad + " (" + donemMetni(L[0]) + ") ›", "d", function () { git(L[0].id); }) : dg(tur === "k" ? "Bugünkü cüzüme geç ›" : "Bugünkü yerime geç ›", "d", function () { git(""); }));
-        else if (L.length) w.appendChild(dg("İşaretlenmemiş " + L.length + " yeriniz var ›", "d acik", liste));
+        else if (L.length) w.appendChild(dg("İşaretlenmemiş " + L.length + " yeriniz var ›", "d acik kirmizi", liste));
         w.appendChild(dg("Okumadım, işareti kaldır", "kucuk", function () { isaretle(A, 0); yenile(); }));
       }
       /* Her yerin sonunda: hatmi bırakma isteği WhatsApp'tan */
