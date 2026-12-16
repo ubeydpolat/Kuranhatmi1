@@ -30,14 +30,14 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   /* Metin hattı: Risale-i Nur Programı'ndaki Osman Taha (harf + hareke dosyaları birleştirildi; Türk usulü hareke doğru yerinde). Eski Osman Taha yalnız ayet/kısım numarası süsleri için */
   @font-face { font-family:"NurYazi"; src:url("osman-taha-nur.woff2") format("woff2"); font-display:swap; }
   @font-face { font-family:"KuranYazi"; src:url("scheherazade.woff2") format("woff2"); font-display:swap; }
-  :root { --bg:#FCE8CF; --ink:#1d2a24; --soft:#6b756f; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --vurgu:#b8500e; --altin:#c9a24a; --sayfa:#FCE8CF; --cerceve:#E9CFA8; --ayet:#a8812f; --yazirenk:#1a1410; --lafz:#9e1b1b; --ustyazi:#fff; }
-  :root[data-theme=dark] { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --ayet:#d2bc78; --altin:#c9b06a; --vurgu:#e6c77e; --yazirenk:#e4eee0; --lafz:#f0b09a; --ust:#1f4a3d; --ustyazi:#e4eee0; color-scheme:dark; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --ayet:#d2bc78; --altin:#c9b06a; --vurgu:#e6c77e; --yazirenk:#e4eee0; --lafz:#f0b09a; --ust:#1f4a3d; --ustyazi:#e4eee0; color-scheme:dark; } }
+  :root { --bg:#FCE8CF; --ink:#1d2a24; --soft:#6b756f; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --ust2:#245e4a; --vurgu:#b8500e; --altin:#c9a24a; --sayfa:#FCE8CF; --cerceve:#E9CFA8; --ayet:#a8812f; --yazirenk:#1a1410; --lafz:#9e1b1b; --ustyazi:#fff; }
+  :root[data-theme=dark] { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --ayet:#d2bc78; --altin:#c9b06a; --vurgu:#e6c77e; --yazirenk:#e4eee0; --lafz:#f0b09a; --ust:#1f4a3d; --ust2:#2f6553; --ustyazi:#e4eee0; color-scheme:dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --ayet:#d2bc78; --altin:#c9b06a; --vurgu:#e6c77e; --yazirenk:#e4eee0; --lafz:#f0b09a; --ust:#1f4a3d; --ust2:#2f6553; --ustyazi:#e4eee0; color-scheme:dark; } }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html { -webkit-text-size-adjust:100%; touch-action:pan-y; }   /* tarayıcının kendi yakınlaştırması kapalı; iki parmak hareketi yazıyı büyütür */
   body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:17px; font-weight:600; }
   button { font:inherit; }
-  header { position:sticky; top:0; z-index:10; background:var(--ust); color:var(--ustyazi); padding:calc(8px + env(safe-area-inset-top)) 10px 8px; box-shadow:0 2px 10px rgba(0,0,0,.2); }
+  header { position:sticky; top:0; z-index:10; background:var(--ust2, var(--ust)); color:var(--ustyazi); padding:calc(8px + env(safe-area-inset-top)) 10px 8px; box-shadow:0 2px 10px rgba(0,0,0,.2); }
   header .ic { max-width:760px; margin:0 auto; display:flex; align-items:center; gap:8px; }
   .yuv { width:44px; height:44px; border-radius:50%; border:1.5px solid rgba(255,255,255,.3); background:rgba(255,255,255,.08); color:var(--ustyazi); display:grid; place-items:center; font-size:1.1rem; cursor:pointer; padding:0; flex:0 0 auto; font-weight:800; }
   /* Başlık satırı: solda bölüm/cüz adı (dokununca bölüm/cüz listesi), sağda sayfa (dokununca sayfa listesi) */
@@ -136,7 +136,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   #ilerle { position:absolute; left:0; bottom:0; height:3px; width:0; background:linear-gradient(90deg,#d8b25a,#f3e3b5); border-radius:0 2px 2px 0; transition:width .2s; }
   /* Ortada ön kamera deliği var: orta boş bırakılır. Sol yarı: en solda saat, kameraya yakın sıradaki vaktin saati;
      sağ yarı: kameraya yakın kalan süre, en sağda pil */
-  #ustBant .sat { display:grid; grid-template-columns:1fr 48px 1fr; align-items:center; height:34px; padding:0 12px;
+  /* Telefonun kendi saat/pil çubuğu en üstte görünür; şeritte yalnız sıradaki namaz vakti ve kalan süre (ortada) */
+  #ustBant .sat { display:flex; justify-content:center; gap:18px; align-items:center; height:34px; padding:0 12px;
     font:800 1.02rem/34px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; letter-spacing:.02em; }
   #ustBant .sol, #ustBant .sag { display:flex; justify-content:space-between; align-items:center; gap:8px; color:#fff; overflow:hidden; min-width:0; }
   #ustBant .sag { grid-column:3; }
@@ -265,7 +266,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   <button class="yuv" id="isaretBtn" aria-label="İşarete git">🔖</button>
   <button class="yuv" id="tema" aria-label="Gece modu">🌙</button>
 </div></header>
-<div id="ustBant"><div id="ilerle"></div><div class="sat"><span class="sol"><span id="saat"></span><span id="vakit" role="button">Namaz vakitleri…</span></span><span class="sag"><span id="kalan" role="button"></span><span id="pil"></span></span></div></div>
+<div id="ustBant"><div id="ilerle"></div><div class="sat"><span id="vakit" role="button">Namaz vakitleri…</span><span id="kalan" role="button"></span></div></div>
 <div id="vakitler"></div>
 <main id="icerik"><div class="yuk">Yükleniyor…</div></main>
 <script>
@@ -816,7 +817,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     el.addEventListener("click", vakteDokun); kl.addEventListener("click", vakteDokun);
     /* Pil durumu (telefon destekliyorsa) */
     if (navigator.getBattery) navigator.getBattery().then(function (B) {
-      var p = document.getElementById("pil");
+      var p = document.getElementById("pil"); if (!p) return;
       function pilYaz() { p.textContent = (B.charging ? "⚡" : "🔋") + Math.round(B.level * 100) + "%"; }
       pilYaz(); B.addEventListener("levelchange", pilYaz); B.addEventListener("chargingchange", pilYaz);
     }).catch(function () {});
@@ -902,8 +903,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     try {
       /* Ana ekrandaki uygulamadan açıldıysa tarayıcı tam ekranı çağrılmaz: uygulama zaten tam ekran açılır,
          böylece Chrome'un "Tam ekrandan çıkmak için…" uyarısı çıkmaz. */
-      if (on && !uygulamaMi()) { var rq = de.requestFullscreen || de.webkitRequestFullscreen; if (rq) { var r = rq.call(de); fsKullan = true; if (r && r.catch) r.catch(function () { fsKullan = false; }); } }
-      else if (document.fullscreenElement || document.webkitFullscreenElement) { var ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) { var r2 = ex.call(document); if (r2 && r2.catch) r2.catch(function () {}); } }
+      /* Tarayıcı tam ekranı kullanılmaz: telefonun saat/pil çubuğu en üstte hep görünür; tam ekran yalnız başlığı gizler */
+      if (!on && (document.fullscreenElement || document.webkitFullscreenElement)) { var ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) { var r2 = ex.call(document); if (r2 && r2.catch) r2.catch(function () {}); } }
     } catch (e) {}
     if (!on) fsKullan = false;
     [0, 60, 250, 500].forEach(function (ms) { setTimeout(function () {
