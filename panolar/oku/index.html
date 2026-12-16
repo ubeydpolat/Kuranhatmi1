@@ -245,14 +245,14 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   };
   window.HPKurulumEkrani = ekran;
   btn.onclick = function () { ekran(); };
-  /* Kendiliğinden: okuma yerleri listelenince (isim/numara ekranında değil) telefonda bir kez gösterilir */
+  /* Kendiliğinden ve hemen: kişi bilinen (linkte kod/yerler var ya da bu telefon onu hatırlıyor) bir telefonda sayfa açılır açılmaz
+     gösterilir; yerlerin sunucudan gelmesi beklenmez (program içi önce görünüp sonra yükleme ekranı gelmesin).
+     Kişi henüz bilinmiyorsa (giriş ekranı) gösterilmez; giriş yapılınca sayfa yeniden açılır ve o an gösterilir. */
   if (telefon && !SS("hp_kur_gec")) {
-    var dene = 0, bekle = function () {
-      if (document.getElementById("f")) return;                       /* giriş ekranı: önce kişi tanınsın */
-      if (document.querySelector("#liste a.yer")) { if (pen.hidden) ekran(true); return; }
-      if (++dene < 40) setTimeout(bekle, 250);
-    };
-    window.addEventListener("load", function () { setTimeout(bekle, 300); });
+    var LG = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+    var qq = new URLSearchParams(location.search);
+    var biliniyor = !qq.get("yeni") && (qq.get("t") || qq.getAll("l").length || LG("hp_oku_t") || LG("hp_oku_ad") || LG("hp_oku_link"));
+    if (biliniyor) ekran(true);
   }
 })();
 </script>
@@ -355,6 +355,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
   };
   var form = function (mesaj, deger) {
+    (function () { var kp = document.getElementById("kurtarif"); if (kp && kp.classList.contains("tam") && !kp.hidden) { kp.hidden = true; document.documentElement.style.overflow = ""; } })();
     document.getElementById("alt").textContent = "Size verilen yerleri açmak için giriş yapın";
     ana0.innerHTML = '<p style="color:var(--soft);margin:2px 4px 12px;font-weight:650">Okuma yerlerinize girmek için:</p>' +
       '<form id="ft" class="giris" novalidate><label for="telg">📱 Telefon numaranızla girin</label>' +
@@ -550,7 +551,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   LSs("hp_oku_yerler", JSON.stringify(KEYS)); if (window.HPBild) HPBild.durumYaz();
   if (q.get("n") === "1") try { history.replaceState(history.state, "", location.pathname); } catch (e) {}
   /* Kişiye özel linkle ilk açılışta tek yer varsa doğrudan okumaya geçilir (geri dönünce bu liste görünür) */
-  if (q.get("n") === "1" && q.get("tl") === "1" && L.length === 1) { var a1 = ana.querySelector("a.yer"); if (a1) location.href = a1.href; }
+  if (q.get("n") === "1" && q.get("tl") === "1" && L.length === 1 && document.getElementById("kurtarif").hidden) { var a1 = ana.querySelector("a.yer"); if (a1) location.href = a1.href; }
 })();
 </script>
 <script src="bildirim.js?v=20261216e"></script>
