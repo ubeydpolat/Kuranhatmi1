@@ -18,6 +18,11 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <meta name="apple-mobile-web-app-title" content="Okuma">
 <title>Okuma yerleriniz</title>
 <script>try{var t=localStorage.getItem("hp_tema");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<script>/* Yükleme ekranı gelecekse sayfanın geri kalanı ilk andan gizlenir: önce program görünüp sonra yükleme ekranı gelmesin */
+(function(){try{var u=navigator.userAgent||"",tel=/Android|iPhone|iPad|iPod/i.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
+var yuklu=navigator.standalone===true||["standalone","fullscreen","minimal-ui"].some(function(m){return matchMedia("(display-mode: "+m+")").matches});
+if(!tel||yuklu||sessionStorage.getItem("hp_kur_gec"))return;var q=new URLSearchParams(location.search),L=function(k){return localStorage.getItem(k)};
+if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("l").length||L("hp_oku_t")||L("hp_oku_ad")||L("hp_oku_link"))))document.documentElement.classList.add("kurOn")}catch(e){}})();</script>
 <style>
   :root { --bg:#FCE8CF; --kart:#fff8ee; --ink:#1d2a24; --soft:#6b5b45; --yesil:#0f3d2e; --altin:#b8892d; --cizgi:#e7cfa9; }
   [data-theme="dark"] { --bg:#22324a; --kart:#2b3d58; --ink:#f3ead8; --soft:#c9bba0; --yesil:#16344f; --altin:#d8b25a; --cizgi:#3c5272; }
@@ -69,6 +74,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   #kurtarif .sat a, #kurtarif .sat button { border-radius:999px; padding:10px 16px; font:600 .95rem/1 system-ui,sans-serif; cursor:pointer; text-decoration:none;
     border:1px solid var(--yesil); background:transparent; color:var(--ink); }
   #kurtarif .sat .ana { background:var(--yesil); color:#fff; }
+  html.kurOn header, html.kurOn main { visibility:hidden; }
   /* Tam ekran yükleme ekranı: sayfanın tamamını kaplar, ortada yalnız yükleme düğmesi/tarifi */
   #kurtarif.tam { align-items:stretch; padding:0; background:var(--bg); z-index:90; }
   #kurtarif.tam > div { max-width:none; border:0; border-radius:0; margin:0; background:var(--bg); overflow:auto;
@@ -207,7 +213,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       }).catch(function () {});
     } catch (e) {}
   };
-  var kapa = function () { pen.hidden = true; sonAcik = false; document.documentElement.style.overflow = ""; };
+  var kapa = function () { pen.hidden = true; sonAcik = false; document.documentElement.style.overflow = ""; document.documentElement.classList.remove("kurOn"); };
   var devamEt = function () { SS("hp_kur_gec", "1"); kapa(); };
   document.getElementById("kurkapa").onclick = devamEt;
   var dugme = function (yazi, fn, ana) { var b = document.createElement("button"); b.type = "button"; b.className = ana ? "ana" : ""; b.innerHTML = yazi; b.onclick = fn; return b; };
@@ -278,17 +284,17 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     var cubuk = ic.querySelector(".ilerle i"), y = 0, bas = Date.now(), sorgu = 0, soruluyor = false;
     /* Chrome "appinstalled"i "Yükle"ye basılır basılmaz bildirir; uygulama ise telefonda ancak birkaç saniye (bazen 20-30 sn) sonra hazır olur.
        Bu yüzden bitiş, uygulamanın gerçekten telefonda olduğu görülünce (getInstalledRelatedApps) gösterilir.
-       Tarayıcı bunu soramıyorsa 20 saniye beklenir; en geç 60 saniyede "yüklendi" ekranına geçilir. */
+       Tarayıcı bunu soramıyorsa 10 saniye beklenir; en geç 30 saniyede "yüklendi" ekranına geçilir. */
     var sorabilir = !!navigator.getInstalledRelatedApps;
     clearInterval(sure);
     sure = setInterval(function () {
       if (bitti) return clearInterval(sure);
       var gecen = Date.now() - bas;
-      y = 92 * (1 - Math.exp(-gecen / (sorabilir ? 9000 : 7000)));      /* yavaşlayarak %92'ye kadar dolar; yüklenince %100 */
+      y = 92 * (1 - Math.exp(-gecen / (sorabilir ? 4500 : 3500)));      /* yavaşlayarak %92'ye kadar dolar; yüklenince %100 */
       cubuk.style.width = y.toFixed(1) + "%";
-      if (!sorabilir) { if (gecen > 20000) yuklendi(); return; }
-      if (gecen > 60000) return yuklendi();
-      if (gecen > 3000 && !soruluyor && Date.now() - sorgu > 1000) {
+      if (!sorabilir) { if (gecen > 10000) yuklendi(); return; }
+      if (gecen > 30000) return yuklendi();
+      if (gecen > 1500 && !soruluyor && Date.now() - sorgu > 500) {
         soruluyor = true; sorgu = Date.now();
         navigator.getInstalledRelatedApps().then(function (A) { soruluyor = false; if (A && A.length) yuklendi(); }, function () { soruluyor = false; sorabilir = false; });
       }
@@ -327,6 +333,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   }
 })();
 </script>
+<script>/* güvenlik: yükleme ekranı açılmadıysa sayfa gizli kalmasın */try{if(document.getElementById("kurtarif").hidden)document.documentElement.classList.remove("kurOn")}catch(e){document.documentElement.classList.remove("kurOn")}</script>
 <script>
 (function () {
   "use strict";
@@ -426,7 +433,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
   };
   var form = function (mesaj, deger) {
-    (function () { var kp = document.getElementById("kurtarif"); if (kp && kp.classList.contains("tam") && !kp.hidden) { kp.hidden = true; document.documentElement.style.overflow = ""; } })();
+    (function () { var kp = document.getElementById("kurtarif"); document.documentElement.classList.remove("kurOn"); if (kp && kp.classList.contains("tam") && !kp.hidden) { kp.hidden = true; document.documentElement.style.overflow = ""; } })();
     document.getElementById("alt").textContent = "Size verilen yerleri açmak için giriş yapın";
     ana0.innerHTML = '<p style="color:var(--soft);margin:2px 4px 12px;font-weight:650">Okuma yerlerinize girmek için:</p>' +
       '<form id="ft" class="giris" novalidate><label for="telg">📱 Telefon numaranızla girin</label>' +
