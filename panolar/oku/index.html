@@ -11,7 +11,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="robots" content="noindex">
-<link rel="manifest" href="manifest.webmanifest?v=2">
+<link rel="manifest" href="manifest.webmanifest?v=3">
 <link rel="icon" href="../ikon/okuma-192.png">
 <link rel="apple-touch-icon" href="../ikon/okuma-apple.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -159,7 +159,9 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
 (function () {
   var btn = document.getElementById("yukle"), pen = document.getElementById("kurtarif"), ic = document.getElementById("kuric"), sat = document.getElementById("kursat");
   var ua = navigator.userAgent || "";
-  var uyg = /[?&]app=1\b/.test(location.search) || navigator.standalone === true ||
+  /* Uygulama olarak mı açıldı: yalnız ekran kipine bakılır (adresteki app=1'e değil; "Uygulamayı aç" tarayıcıda açılırsa program görünmesin) */
+  var appIsareti = /[?&]app=1\b/.test(location.search);
+  var uyg = navigator.standalone === true ||
     ["standalone", "fullscreen", "minimal-ui"].some(function (m) { try { return matchMedia("(display-mode: " + m + ")").matches; } catch (e) { return false; } });
   /* Uygulama olarak açıldıysa (ana ekrandan) iki düğme de kaldırılır */
   var kaldir = function () { ["kopya", "yukle"].forEach(function (i) { var b = document.getElementById(i); if (b) b.remove(); }); var h = document.querySelectorAll("header h1, header p"); for (var i = 0; i < h.length; i++) h[i].style.paddingRight = "56px"; };
@@ -175,7 +177,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   var istem = null, sonAcik = false;
   var SS = function (k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } };
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); istem = e; btn.hidden = false; if (!pen.hidden && sonAcik) ekran(true); });
-  window.addEventListener("appinstalled", function () { istem = null; kaldir(); if (window.HPYuklendi) HPYuklendi(); });
+  window.addEventListener("appinstalled", function () { istem = null; kaldir(); if (pen.hidden || !pen.firstElementChild.classList.contains("yuk")) yukleniyor(); });
   btn.hidden = false;
   var adres = function () { return location.origin + location.pathname; };
   /* Kişiye özel kod (t=) linkte taşınır: Chrome'un/ana ekran uygulamasının hafızası WhatsApp'ınkinden/Safari'ninkinden ayrıdır;
@@ -273,13 +275,23 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     document.getElementById("kurbas").textContent = "Uygulama yükleniyor…";
     ic.innerHTML = '<p class="acik">Lütfen bekleyin, birkaç saniye sürebilir.</p><div class="ilerle"><i></i></div>';
     sat.innerHTML = "";
-    var cubuk = ic.querySelector(".ilerle i"), y = 0, bas = Date.now();
+    var cubuk = ic.querySelector(".ilerle i"), y = 0, bas = Date.now(), sorgu = 0, soruluyor = false;
+    /* Chrome "appinstalled"i "Yükle"ye basılır basılmaz bildirir; uygulama ise telefonda ancak birkaç saniye (bazen 20-30 sn) sonra hazır olur.
+       Bu yüzden bitiş, uygulamanın gerçekten telefonda olduğu görülünce (getInstalledRelatedApps) gösterilir.
+       Tarayıcı bunu soramıyorsa 20 saniye beklenir; en geç 60 saniyede "yüklendi" ekranına geçilir. */
+    var sorabilir = !!navigator.getInstalledRelatedApps;
     clearInterval(sure);
     sure = setInterval(function () {
       if (bitti) return clearInterval(sure);
-      y = 92 * (1 - Math.exp(-(Date.now() - bas) / 5000));          /* yavaşlayarak %92'ye kadar dolar; yüklenince %100 */
+      var gecen = Date.now() - bas;
+      y = 92 * (1 - Math.exp(-gecen / (sorabilir ? 9000 : 7000)));      /* yavaşlayarak %92'ye kadar dolar; yüklenince %100 */
       cubuk.style.width = y.toFixed(1) + "%";
-      if (Date.now() - bas > 25000) yuklendi();
+      if (!sorabilir) { if (gecen > 20000) yuklendi(); return; }
+      if (gecen > 60000) return yuklendi();
+      if (gecen > 3000 && !soruluyor && Date.now() - sorgu > 1000) {
+        soruluyor = true; sorgu = Date.now();
+        navigator.getInstalledRelatedApps().then(function (A) { soruluyor = false; if (A && A.length) yuklendi(); }, function () { soruluyor = false; sorabilir = false; });
+      }
     }, 120);
   };
   var acAdres = function () { var k = kisiAdres(); return k + (k.indexOf("?") < 0 ? "?" : "&") + "app=1"; };
@@ -300,7 +312,6 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     sat.innerHTML = "";
     sat.appendChild(dugme("📖 Uygulamayı aç", uygulamayiAc, 1));
   };
-  window.HPYuklendi = function () { if (!pen.hidden && pen.firstElementChild.classList.contains("yuk")) yuklendi(); else { bitti = false; yuklendi(); } };
   window.HPKurulumEkrani = ekran;
   btn.onclick = function () { ekran(); };
   /* Kendiliğinden ve hemen: kişi bilinen (linkte kod/yerler var ya da bu telefon onu hatırlıyor) bir telefonda sayfa açılır açılmaz
@@ -310,7 +321,9 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     var LG = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
     var qq = new URLSearchParams(location.search);
     var biliniyor = !qq.get("yeni") && (qq.get("t") || qq.getAll("l").length || LG("hp_oku_t") || LG("hp_oku_ad") || LG("hp_oku_link"));
-    if (biliniyor) ekran(true);
+    /* "Uygulamayı aç" uygulama yerine tarayıcıda açıldıysa: yeniden "yüklendi" ekranı, simgeye dokunma tarifi vurgulu */
+    if (appIsareti) { yuklendi(); var tf = ic.querySelector(".tarif"); if (tf) tf.classList.add("vurgu"); }
+    else if (biliniyor) ekran(true);
   }
 })();
 </script>
