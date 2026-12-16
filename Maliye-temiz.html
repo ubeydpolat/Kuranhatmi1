@@ -662,18 +662,29 @@ function hvOzet(){const h=hv();let m;if(!(h.W>0))m='Toplam alım ağırlığı s
  return `<p class="vs" style="margin:10px 0 0">${m}${u?'<br>'+u:''}${S.nakUyari?'<br>Son kayıtta nakit yetersizdi, sıfıra sabitlendi; nakdi güncelle.':''}${(S.limUyari||[]).length?'<br><b>Limit uyarısı:</b> '+S.limUyari.map(esc).join(' · '):''}${es}</p>`}
 function change(fn){undo=JSON.stringify(S);const N0=S.nakit;vidBagla(S);fn();hvSon(N0);render();save()}
 // ---- Drive kaydı (Hatim Panoları arka ucu, pano: maliye) ----
-const BULUT='https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec';
+const BULUTLAR=['AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg','AKfycbwIgC5oMGh5zDWJLQcSBEWpFqQTQPAQDkFgZX6rp3nVpCB1cFG84pbktWWNEUCS38AcEQ','AKfycbyaomwT_vQVSEkW5y2iwifOa4b4NhRobs4_Wqim5HulIRtlDsFH1hFHwul2qdpfgbJ9Pg','AKfycbzme_0rWeeUkMxCS8amkGcxU69o2nBg1jN7HG5iag4lLB-3d5_KoYQB73uZEOZJ2lWz0g'].map(x=>'https://script.google.com/macros/s/'+x+'/exec');
+let bAdr=0;try{const i=BULUTLAR.indexOf(localStorage.getItem('maliye_api'));if(i>=0)bAdr=i}catch(e){}
 let bRev=null,bHazir=false,bMesgul=false,bBekliyor=false,bT=null;
 const bDurum=t=>{const D=$('durum');if(D)D.textContent=t};
 function bAnahtar(zorla){let k='';try{k=zorla?'':(localStorage.getItem('hp_key')||'')}catch(e){}
  if(!k){k=(prompt(zorla?'Şifre kabul edilmedi. Panoların şifresini yeniden girin:':'MALİYE verilerin Google Drive\'da saklanıyor.\nPanoların şifresini gir (bu cihazda bir kez sorulur):')||'').trim();if(k)try{localStorage.setItem('hp_key',k)}catch(e){}}
  return k}
+async function bTek(url,govde){
+ const c=new AbortController(),to=setTimeout(()=>c.abort(),30000);
+ try{const r=await fetch(url,{method:'POST',body:govde,signal:c.signal});const t=await r.text();try{return JSON.parse(t)}catch(e){return{error:'Sunucu yanıtı okunamadı',code:'okunamadi'}}}
+ catch(e){return{error:e&&e.name==='AbortError'?'zaman aşımı':'bağlantı kurulamadı',code:'ag'}}
+ finally{clearTimeout(to)}}
 async function bCagir(op,ek,deneme=0){
  const k=bAnahtar(deneme>0);if(!k)throw{code:'sifre'};
- const c=new AbortController(),to=setTimeout(()=>c.abort(),30000);let j;
- try{const r=await fetch(BULUT,{method:'POST',body:JSON.stringify(Object.assign({op,pano:'maliye',k},ek||{})),signal:c.signal});j=await r.json()}finally{clearTimeout(to)}
- if(j&&j.error==='auth'){if(deneme<2)return bCagir(op,ek,deneme+1);throw{code:'auth'}}
- if(j&&j.error)throw{code:j.code||'hata',message:j.error};
+ const govde=JSON.stringify(Object.assign({op,pano:'maliye',k},ek||{}));
+ let j=await bTek(BULUTLAR[bAdr],govde),hatalar=[];
+ if(j&&j.error&&j.error!=='auth'){
+  // Bu adres eski sürümde kalmış ya da cevap vermiyor olabilir: diğer dağıtım adresleri denenir
+  hatalar.push(j.error);
+  for(let i=0;i<BULUTLAR.length;i++){if(i===bAdr)continue;const y=await bTek(BULUTLAR[i],govde);if(y&&(!y.error||y.error==='auth')){bAdr=i;try{localStorage.setItem('maliye_api',BULUTLAR[i])}catch(e){}j=y;break}hatalar.push(y.error)}
+ }
+ if(j&&j.error==='auth'){if(deneme<2)return bCagir(op,ek,deneme+1);throw{code:'auth',message:'şifre kabul edilmedi'}}
+ if(j&&j.error)throw{code:j.code||'hata',message:[...new Set(hatalar.length?hatalar:[j.error])].join(' / ')};
  return j}
 const bDolu=x=>!!x&&((x.gecmis||[]).length>0||(x.varliklar||[]).some(a=>(a.partiler||[]).length));
 async function bYukle(zorla){
@@ -688,7 +699,7 @@ async function bYukle(zorla){
    render();kUiYaz();kPlan();bDurum(zorla?'Başka bir cihazda değişiklik vardı; güncel hâli Drive\'dan yüklendi.':'Drive\'dan yüklendi ✓');
   }else if(bDolu(S)){bYaz()}
   else bDurum('Drive bağlantısı hazır ✓');
- }catch(e){bDurum(e&&e.code==='sifre'?'Şifre girilmedi; veriler yalnız bu cihazda saklanıyor.':'Drive\'a bağlanılamadı; bu cihazdaki son kayıt gösteriliyor.')}
+ }catch(e){bDurum(e&&e.code==='sifre'?'Şifre girilmedi; veriler yalnız bu cihazda saklanıyor.':'Drive\'a bağlanılamadı ('+((e&&e.message)||'bilinmeyen hata')+'); bu cihazdaki son kayıt gösteriliyor.')}
 }
 function bYaz(){
  if(!bHazir)return;
