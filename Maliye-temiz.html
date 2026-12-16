@@ -942,11 +942,21 @@ function hedefHesap(){
  const h=[];
  for(const a of S.varliklar){
   const k=kEsle(a);if(!k)continue;
-  const al=a.ref>0&&kalan(a)>1?+(a.ref*(1-alThr(a)/100)).toFixed(4):0;
+  let lm={L:0};try{lm=lim(a)}catch(e){}
+  // Alım: panodaki gibi, pay/nakit/havuz sınırı doluysa ("Pay sınırı dolu") alım bildirimi yok.
+  const al=a.ref>0&&lm.L>1?+(a.ref*(1-alThr(a)/100)).toFixed(4):0;
   const sat=satHedef(a);
   let q=0;try{q=sat>0?+plan({...a,alis:sat*1.0002}).q.toFixed(4):0}catch(e){}
-  let t=0;try{if(al>0){const lm=lim(a);t=Math.max(0,Math.round(Math.min(a.alTutar*(a.gorus==='dus'?0.5:1),S.nakit,lm.L)))}}catch(e){}
-  h.push({k,ad:a.ad,birim:a.birim,sat,q,al,t,ref:a.ref||0,mk:+mkEsik(a).toFixed(3)});
+  let t=0;try{if(al>0)t=Math.max(0,Math.round(Math.min(a.alTutar*(a.gorus==='dus'?0.5:1),S.nakit,lm.L)))}catch(e){}
+  const o={k,ad:a.ad,birim:a.birim,sat,q,al,t,ref:a.ref||0,mk:+mkEsik(a).toFixed(3)};
+  // Zaman kademesi: son satıştan belirli hafta sonra fiyata bakmadan geri alım (zaman gelince, makas uygunsa).
+  try{const H=a.zkHafta??0,R=a.zkOran??25,s=sonSat(a);
+   if(H>0&&s&&a.zkKapat!==s.k){const done=S.gecmis.filter(g=>gEs(g,a)&&g.tip==='al'&&g.zk&&tms(g.t)>=s.k).length;
+    o.zk={z:s.k+H*(done+1)*6048e5,karar:done>=2?1:0,asama:done+1,t:done>=2?0:Math.round(Math.min((s.g.tutar||0)*R/100,S.nakit,lm.L))}}}catch(e){}
+  // Kademeli alım: 30 günlük tepeden düşüş kademeleri (sıradaki kademe ve tutarları).
+  try{const G=S.nakit>0?gkHesap(a):null;if(G){const n=G.rows.filter(r=>r.done).length;
+   o.gk={p:+G.peak.toFixed(4),n,d:G.rows.map(r=>r.d),t:G.rows.map(r=>Math.round(Math.min(r.amount,S.nakit,lm.L)))}}}catch(e){}
+  h.push(o);
  }
  return h;
 }
