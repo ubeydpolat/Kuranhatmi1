@@ -322,7 +322,7 @@
     if (!window.caches || !navigator.onLine) return Promise.resolve(false);
     var son = +LSg("hp_indir_t") || 0;
     if (!zorla && LSg("hp_indir_v") === INDIR_V && Date.now() - son < 7 * G) return Promise.resolve(true);
-    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/kitap.js", "oku/yeral.js", "ikon/okuma-192.png", "ikon/kitap-kuran.jpg", "ikon/kitap-hizb.jpg", "kuran-oku/veri/sure-bilgi.json",
+    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/kitap.js", "oku/yeral.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kitap-kuran.jpg", "ikon/kitap-hizb.jpg", "kuran-oku/veri/sure-bilgi.json",
       "kuran-oku/osman-taha-nur.woff2", "kuran-oku/osman-taha.woff2", "kuran-oku/scheherazade.woff2",
       "kuran-oku/veri/sureler.json", "evrad/hizb/metin.json?v=4"];
     for (var i = 1; i <= 30; i++) L.push("kuran-oku/veri/" + (i < 10 ? "0" : "") + i + ".json");
@@ -718,6 +718,7 @@
   }
   /* İlk girişte (okuma yerleri ya da isim girildikten sonra) bir kez: eksik izin varsa İzinler penceresi açılır */
   function ilkGiris() {
+    if (/[?&]onizleme=/.test(location.search)) return;   /* yönetici panosundaki önizleme */
     if (LSg("hp_kurulum") || !(LSg("hp_oku_ad") || LSg("hp_oku_link")) || document.querySelector(".hpAyar") || document.getElementById("f")) return;
     var kur = document.getElementById("kurtarif"); if (kur && !kur.hidden) return;   /* tam ekran yükleme ekranı açıkken izinler sorulmaz (uygulamada sorulur) */
     var nz = "Notification" in window ? Notification.permission : "granted";
