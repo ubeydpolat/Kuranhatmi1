@@ -10,9 +10,35 @@
   "theme_color": "#000000",
   "lang": "tr",
   "icons": [
-    { "src": "../ikon/okuma-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "../ikon/okuma-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "../ikon/okuma-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "../ikon/okuma-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "../ikon/okuma-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../ikon/okuma-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../ikon/okuma-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "../ikon/okuma-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://ubeydpolat.github.io/kuranhatmi1/panolar/oku/manifest.webmanifest"
+    }
   ]
 }
