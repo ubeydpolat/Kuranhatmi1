@@ -48,7 +48,7 @@ async function hatirlat() {
   for (const x of sec) {
     const m = x.tur === "o" ? okumaMetni(x, okunmadi) : x;
     await self.registration.showNotification(m.baslik, {
-      body: m.govde, icon: TABAN + "ikon/okuma-192.png", badge: TABAN + "ikon/okuma-192.png",
+      renotify: true, vibrate: [200, 100, 200], body: m.govde, icon: TABAN + "ikon/okuma-192.png", badge: TABAN + "ikon/okuma-192.png",
       tag: "hp-" + x.tur + (x.tur === "o" ? "" : ":" + x.g), data: { url: TABAN + "oku/" }
     });
   }
