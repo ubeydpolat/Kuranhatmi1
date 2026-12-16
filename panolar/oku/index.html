@@ -149,8 +149,8 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
 <div id="kurtarif" hidden role="dialog" aria-modal="true" aria-labelledby="kurbas"><div><h2 id="kurbas">Uygulamayı yükleyin</h2><div id="kuric"></div>
 <div class="sat" id="kursat"><button type="button" id="kurkapa">Kapat</button></div></div></div>
 <main id="liste"></main>
-<script>/* İlk giriş sayfasında (isim yazma / Kayıt Ol / Kayıtsız Giriş) ⚙ ayar düğmesi gösterilmez */
-(function(){var m=document.getElementById("liste");if(!m||!window.MutationObserver)return;var f=function(){document.documentElement.classList.toggle("girisEk",m.getAttribute("data-ekran")==="giris")};new MutationObserver(f).observe(m,{attributes:true,attributeFilter:["data-ekran"]});f()})();</script>
+<script>/* İlk giriş sayfasında ve kayıtsız bölümde ⚙ ayar düğmesi gösterilmez */
+(function(){var m=document.getElementById("liste");if(!m||!window.MutationObserver)return;var f=function(){document.documentElement.classList.toggle("girisEk",/^(giris|kayitsiz)$/.test(m.getAttribute("data-ekran")||""))};new MutationObserver(f).observe(m,{attributes:true,attributeFilter:["data-ekran"]});f()})();</script>
 <script>
 /* Hatim Panoları – okuma sayfalarında sağ üstteki "🔗 Linki kopyala" düğmesi.
    WhatsApp'ın tarayıcısında uygulama yükleme olmadığından link kopyalanıp Chrome'a yapıştırılır. */
