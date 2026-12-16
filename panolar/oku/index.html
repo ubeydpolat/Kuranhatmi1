@@ -22,7 +22,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 (function(){try{var u=navigator.userAgent||"",tel=/Android|iPhone|iPad|iPod/i.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
 var yuklu=navigator.standalone===true||["standalone","fullscreen","minimal-ui"].some(function(m){return matchMedia("(display-mode: "+m+")").matches});
 if(!tel||yuklu||sessionStorage.getItem("hp_kur_gec"))return;var q=new URLSearchParams(location.search),L=function(k){return localStorage.getItem(k)};
-if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("l").length||L("hp_oku_t")||L("hp_oku_ad")||L("hp_oku_link"))))document.documentElement.classList.add("kurOn")}catch(e){}})();</script>
+if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("l").length||L("hp_oku_t")||L("hp_oku_ad")||L("hp_oku_link")||q.get("ky")||L("hp_oku_kayitsiz"))))document.documentElement.classList.add("kurOn")}catch(e){}})();</script>
 <style>
   :root { --bg:#FCE8CF; --kart:#fff8ee; --ink:#1d2a24; --soft:#6b5b45; --yesil:#0f3d2e; --altin:#b8892d; --cizgi:#e7cfa9; }
   [data-theme="dark"] { --bg:#22324a; --kart:#2b3d58; --ink:#f3ead8; --soft:#c9bba0; --yesil:#16344f; --altin:#d8b25a; --cizgi:#3c5272; }
@@ -61,7 +61,9 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
   #sec .ost { color:var(--soft); font-size:.82rem; font-weight:650; margin:2px 4px 0; }
   .oneri { display:flex; align-items:center; gap:8px; width:100%; text-align:left; padding:8px 12px; border-radius:10px; border:1px solid var(--cizgi);
     background:var(--bg); color:var(--ink); font:inherit; font-size:.98rem; cursor:pointer; }
-  .oneri b { font-weight:650; } .oneri small { color:var(--soft); font-size:.8rem; margin-left:auto; }
+  .oneri b { font-weight:650; } .oneri small { color:var(--ink); opacity:.88; font-size:.84rem; font-weight:600; margin-left:auto; }
+  .oneri small b, .yer small b.araci { font-weight:800; color:var(--yesil); }
+  [data-theme="dark"] .oneri small b, [data-theme="dark"] .yer small b.araci { color:var(--altin); }
   .oneri:active { background:var(--cizgi); }
   header h1, header p { padding-right:150px; }
   #kurtarif { position:fixed; inset:0; z-index:50; display:flex; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.45); padding:16px; }
@@ -120,6 +122,10 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
   .giris .gm:empty { display:none; }
   .veya { display:flex; align-items:center; gap:10px; color:var(--soft); margin:16px 4px; font-size:.92rem; }
   .veya::before, .veya::after { content:""; flex:1; height:1px; background:var(--cizgi); }
+  /* Kayıtsız okuma bölümünün altındaki "Kayıtlı giriş" */
+  .kayitli { margin-top:26px; padding-top:16px; border-top:1px solid var(--cizgi); text-align:center; }
+  .kayitli p { color:var(--soft); margin:0 0 10px; font-size:.92rem; }
+  .kayitli button { width:100%; font:inherit; font-weight:650; padding:13px; border-radius:12px; border:1px solid var(--yesil); background:transparent; color:var(--ink); cursor:pointer; }
 </style>
 </head>
 <body>
@@ -194,6 +200,9 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     if (t) return adres() + "?t=" + t;
     var q = new URLSearchParams(location.search);
     if (!q.getAll("l").length) { var sk = ""; try { sk = localStorage.getItem("hp_oku_link") || ""; } catch (e) {} if (sk) q = new URLSearchParams(sk); }
+    /* Kayıtsız okuyucu: ana ekrandaki uygulama doğrudan kayıtsız okuma bölümünü açsın */
+    var ky = ""; try { ky = localStorage.getItem("hp_oku_kayitsiz") || ""; } catch (e) {}
+    if (!q.getAll("l").length && (ky || q.get("ky"))) return adres() + "?ky=1";
     ["tl", "kitap", "yeni", "app", "n"].forEach(function (k) { q.delete(k); });
     return adres() + (q.toString() ? "?" + q.toString() : "");
   };
@@ -329,7 +338,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   if (telefon && !SS("hp_kur_gec")) {
     var LG = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
     var qq = new URLSearchParams(location.search);
-    var biliniyor = !qq.get("yeni") && (qq.get("t") || qq.getAll("l").length || LG("hp_oku_t") || LG("hp_oku_ad") || LG("hp_oku_link"));
+    var biliniyor = !qq.get("yeni") && (qq.get("t") || qq.getAll("l").length || LG("hp_oku_t") || LG("hp_oku_ad") || LG("hp_oku_link") || qq.get("ky") || LG("hp_oku_kayitsiz"));
     /* "Uygulamayı aç" uygulama yerine tarayıcıda açıldıysa: yeniden "yüklendi" ekranı, simgeye dokunma tarifi vurgulu */
     if (appIsareti) { yuklendi(); var tf = ic.querySelector(".tarif"); if (tf) tf.classList.add("vurgu"); }
     else if (biliniyor) ekran(true);
@@ -364,7 +373,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   };
   /* Yükleme ekranı açıkken sayfa yeniden yüklenmez (arada başka ekran görünmesin); yönlendirme ekran kapanınca yapılır */
   var yonlen = function (u) { if (window.HPKurAcik && HPKurAcik()) HPKurSonra(function () { location.replace(u); }); else location.replace(u); };
-  var git = function (ad, L, tl) { yonlen(location.pathname + linkYap(ad, L) + (tl ? "&tl=1" : "")); };
+  var git = function (ad, L, tl) { LSs("hp_oku_kayitsiz", null); yonlen(location.pathname + linkYap(ad, L) + (tl ? "&tl=1" : "")); };
   /* Aynı Apps Script projesinin dağıtımları: güncel olan hangisiyse ondan cevap alınır */
   var APILER = ["https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec","https://script.google.com/macros/s/AKfycbzme_0rWeeUkMxCS8amkGcxU69o2nBg1jN7HG5iag4lLB-3d5_KoYQB73uZEOZJ2lWz0g/exec","https://script.google.com/macros/s/AKfycbyaomwT_vQVSEkW5y2iwifOa4b4NhRobs4_Wqim5HulIRtlDsFH1hFHwul2qdpfgbJ9Pg/exec","https://script.google.com/macros/s/AKfycbwIgC5oMGh5zDWJLQcSBEWpFqQTQPAQDkFgZX6rp3nVpCB1cFG84pbktWWNEUCS38AcEQ/exec"];
   /* Son cevap veren dağıtım bu cihazda hatırlanır ve önce o denenir (sırayla beklemeden hızlı açılış) */
@@ -421,39 +430,25 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       return A.filter(function (o) { return o.p >= 0.55; }).sort(function (x, y) { return y.p - x.p; }).slice(0, 6);
     });
   };
-  /* Telefon numarasıyla giriş: numara nasıl yazılırsa yazılsın (0'lı/0'sız, +90, 0090, boşluklu, tireli) son 10 hane alınır.
-     Panodaki kişiye özel linkle aynı kod (telKod) üretilir; numaranın kendisi sunucuya gönderilmez. */
-  var telTemiz = function (s) {
-    var d = String(s || "").replace(/\D/g, "");
-    if (d.indexOf("0090") === 0) d = d.slice(4); else if (d.indexOf("90") === 0 && d.length >= 12) d = d.slice(2);
-    if (d.charAt(0) === "0") d = d.slice(1);
-    return d;
-  };
-  var telKod = function (tel) {
-    var d = String(tel || "").replace(/\D/g, ""); if (d.length < 10) return ""; d = d.slice(-10);
-    var s = "hp1:" + d, h1 = 0xdeadbeef ^ 7, h2 = 0x41c6ce57 ^ 7;
-    for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
-    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
-  };
   var form = function (mesaj, deger) {
     (function () { var kp = document.getElementById("kurtarif"); document.documentElement.classList.remove("kurOn"); if (kp && kp.classList.contains("tam") && !kp.hidden) { kp.hidden = true; document.documentElement.style.overflow = ""; } })();
+    document.getElementById("bas").textContent = "Okuma yerleriniz";
     document.getElementById("alt").textContent = "Size verilen yerleri açmak için giriş yapın";
+    ana0.setAttribute("data-ekran", "giris");          /* giriş ekranında Kur'an / Cevşen kartları gösterilmez (kitap.js) */
     ana0.innerHTML = '<p style="color:var(--soft);margin:2px 4px 12px;font-weight:650">Okuma yerlerinize girmek için:</p>' +
-      '<form id="ft" class="giris" novalidate><label for="telg">📱 Telefon numaranızla girin</label>' +
-      '<input id="telg" type="tel" inputmode="numeric" autocomplete="tel" enterkeyhint="go" placeholder="05xx xxx xx xx">' +
-      '<button class="gd">Giriş</button><p id="tmsj" class="gm" role="status"></p></form>' +
+      '<form id="f" class="giris" novalidate>' +
+      '<label for="adg">👤 İsminizle girin</label>' +
+      '<input id="adg" autocomplete="name" autocapitalize="words" enterkeyhint="go" value="' + esc0(deger || "") + '"><div id="sec"></div>' +
+      '<button class="gd">Yerlerimi aç</button>' +
+      '<p id="msj" class="gm" role="status">' + (mesaj || "Yazarken altta benzer isimler çıkar; kendinizinkine dokunun. Bu telefon sizi hatırlar.") + '</p></form>' +
       '<div class="veya">veya</div>' +
-      '<form id="f" style="background:var(--kart);border:1px solid var(--cizgi);border-radius:16px;padding:18px">' +
-      '<label for="adg" style="display:block;font-weight:650;margin-bottom:8px">👤 İsminizle girin</label>' +
-      '<input id="adg" autocomplete="name" autocapitalize="words" enterkeyhint="go" value="' + esc0(deger || "") + '" style="width:100%;font:inherit;font-size:1.1rem;padding:12px;border-radius:12px;border:1px solid var(--cizgi);background:var(--bg);color:var(--ink)"><div id="sec"></div>' +
-      '<button style="margin-top:12px;width:100%;font:inherit;font-weight:650;padding:13px;border:0;border-radius:12px;background:var(--yesil);color:#fff">Yerlerimi aç</button>' +
-      '<p id="msj" role="status" style="color:var(--soft);margin:12px 0 0">' + (mesaj || "Yazarken altta benzer isimler çıkar; kendinizinkine dokunun. Bu telefon sizi hatırlar.") + '</p></form>';
+      '<button type="button" id="kayitsizBtn" class="yer"><span class="ik">📖</span><span><b>Kayıtsız giriş</b><small>Hatimde yeri olmayanlar için: Kur\'an-ı Kerîm ve Büyük Cevşen</small></span><span class="ok">›</span></button>';
+    /* Kayıtsız giriş: bu telefon hatırlar, sonraki açılışlarda isim sorulmadan doğrudan okuma bölümü açılır */
+    document.getElementById("kayitsizBtn").onclick = function () { LSs("hp_oku_kayitsiz", "1"); yonlen(location.pathname + "?ky=1"); };
     var inp = document.getElementById("adg"), msj = document.getElementById("msj"), sec = document.getElementById("sec");
     var secEl = function (o) {
       var b = document.createElement("button"); b.className = "oneri"; b.type = "button";
-      b.innerHTML = '<span>👤</span><b>' + esc0(o.ad) + "</b>" + (o.a ? "<small>" + esc0(o.a) + " aracılığıyla</small>" : "");
+      b.innerHTML = '<span>👤</span><b>' + esc0(o.ad) + "</b>" + (o.a ? "<small><b>" + esc0(o.a) + "</b> aracılığıyla</small>" : "");
       b.onclick = function () { LSs("hp_oku_ad", o.ad); git(o.ad, o.L); };
       return b;
     };
@@ -508,32 +503,8 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       }).catch(function () { msj.textContent = "Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin."; });
     };
     if (deger || mesaj) setTimeout(function () { inp.focus(); }, 50);
-    /* --- telefon numarasıyla giriş --- */
-    var tin = document.getElementById("telg"), tmsj = document.getElementById("tmsj");
-    tin.addEventListener("input", function () {
-      tmsj.textContent = "";
-      var ham = tin.value;
-      if (/^\s*(\+|9)/.test(ham)) { tin.value = ham.replace(/[^\d+ ]/g, ""); return; }   /* +90 / 90 ile yazılıyorsa olduğu gibi kalır */
-      var d = ham.replace(/\D/g, ""); if (d.charAt(0) === "5") d = "0" + d; d = d.slice(0, 11);
-      tin.value = [d.slice(0, 4), d.slice(4, 7), d.slice(7, 9), d.slice(9, 11)].filter(Boolean).join(" ");
-    });
-    document.getElementById("ft").onsubmit = function (ev) {
-      ev.preventDefault();
-      var d = telTemiz(tin.value);
-      if (!d) { tmsj.textContent = "Lütfen telefon numaranızı yazın."; return; }
-      if (d.length !== 10) { tmsj.textContent = "Numara 10 haneli olmalı (05 ile başlayan)."; return; }
-      var t = telKod(d);
-      tmsj.textContent = "Aranıyor…";
-      bul({ t: t }).then(function (j) {
-        if (j && j.error) { tmsj.textContent = j.error === "auth" ? "Sunucu henüz güncellenmemiş (Apps Script'te yeni sürüm yayınlanmalı)." : "Sunucu hatası: " + j.error; return; }
-        var o = telSec(j);
-        if (o) { LSs("hp_oku_t", t); LSs("hp_oku_ad", o.ad); git(o.ad, o.L, 1); return; }
-        if (j && j.secenek && j.secenek.length) { LSs("hp_oku_t", t); kimSor(j.secenek); return; }
-        tmsj.textContent = "Bu numara kayıtlı değil, isminizle girmeyi deneyin.";
-      }).catch(function () { tmsj.textContent = "Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin."; });
-    };
   };
-  window.okuIsimDegistir = function () { LSs("hp_oku_ad", null); LSs("hp_oku_link", null); LSs("hp_oku_t", null); location.replace(location.pathname + "?yeni=1"); };
+  window.okuIsimDegistir = function () { LSs("hp_oku_kayitsiz", null); LSs("hp_oku_ad", null); LSs("hp_oku_link", null); LSs("hp_oku_t", null); location.replace(location.pathname + "?yeni=1"); };
   /* Telefon koduyla bulunanlar: tek okuyucu → o; aynı telefonda birden çok okuyucu (aile) → bu telefonda seçilmiş olan */
   var telSec = function (j) {
     if (!j) return null; if (j.L) return j;
@@ -542,17 +513,26 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   };
   var kimSor = function (L) {
     document.getElementById("alt").textContent = "Bu telefonda birden çok okuyucu kayıtlı";
+    ana0.setAttribute("data-ekran", "giris");
     ana0.innerHTML = '<p style="color:var(--soft);margin:4px 4px 10px;font-weight:650">Siz hangisisiniz? (Bu telefon seçiminizi hatırlar)</p>';
     L.forEach(function (o) {
       var b = document.createElement("button"); b.className = "yer"; b.type = "button";
-      b.innerHTML = '<span class="ik">👤</span><span><b>' + esc0(o.ad) + "</b>" + (o.a ? "<small>" + esc0(o.a) + " aracılığıyla</small>" : "") + '</span><span class="ok">›</span>';
+      b.innerHTML = '<span class="ik">👤</span><span><b>' + esc0(o.ad) + "</b>" + (o.a ? '<small><b class="araci">' + esc0(o.a) + "</b> aracılığıyla</small>" : "") + '</span><span class="ok">›</span>';
       b.onclick = function () { LSs("hp_oku_ad", o.ad); git(o.ad, o.L); };
       ana0.appendChild(b);
     });
   };
+  /* Kayıtsız okuma bölümü: yalnız Kur'an-ı Kerîm ve Büyük Cevşen (kartları kitap.js koyar); altta "Kayıtlı giriş" */
+  var kayitsizEkran = function () {
+    document.getElementById("bas").textContent = "Okuma";
+    document.getElementById("alt").textContent = "Okumak istediğiniz kitaba dokunun";
+    ana0.setAttribute("data-ekran", "kayitsiz");
+    ana0.innerHTML = '<div class="kayitli"><p>Hatimden size yer verildiyse:</p><button type="button" id="kayitliBtn">👤 Kayıtlı giriş</button></div>';
+    document.getElementById("kayitliBtn").onclick = function () { form(); };
+  };
   if (TLINK && !q.get("yeni")) {
     /* Kişiye özel link açıldı: yerler telefon koduyla sunucudan bulunur */
-    LSs("hp_oku_t", TLINK);
+    LSs("hp_oku_t", TLINK); LSs("hp_oku_kayitsiz", null);
     var yedekL = q.getAll("l").length ? (function () { var g = new URLSearchParams(q.toString()); g.delete("t"); return "?" + g.toString(); })() : "";
     ana0.innerHTML = '<p class="bos">Yerleriniz açılıyor…</p>';
     bul({ t: TLINK }).then(function (j) {
@@ -598,6 +578,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       return;
     }
     else if (sk) { yonlen(location.pathname + sk); return; }
+    else if (!q.get("yeni") && (q.get("ky") || LSg("hp_oku_kayitsiz"))) { LSs("hp_oku_kayitsiz", "1"); kayitsizEkran(); return; }
     else { form(); return; }
   }
   var ad = (q.get("ad") || "").slice(0, 60);
@@ -638,6 +619,6 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
 })();
 </script>
 <script src="bildirim.js?v=20261216e"></script>
-<script src="kitap.js?v=20261216d"></script>
+<script src="kitap.js?v=20261216e"></script>
 </body>
 </html>
