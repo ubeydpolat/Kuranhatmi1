@@ -30,9 +30,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   /* Metin hattı: Risale-i Nur Programı'ndaki Osman Taha (harf + hareke dosyaları birleştirildi; Türk usulü hareke doğru yerinde). Eski Osman Taha yalnız ayet/kısım numarası süsleri için */
   @font-face { font-family:"NurYazi"; src:url("osman-taha-nur.woff2") format("woff2"); font-display:swap; }
   @font-face { font-family:"KuranYazi"; src:url("scheherazade.woff2") format("woff2"); font-display:swap; }
-  :root { --bg:#FCE8CF; --ink:#1d2a24; --soft:#6b756f; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --ust2:#245e4a; --vurgu:#b8500e; --altin:#c9a24a; --sayfa:#FCE8CF; --cerceve:#E9CFA8; --ayet:#a8812f; --yazirenk:#1a1410; --lafz:#9e1b1b; --ustyazi:#fff; }
-  :root[data-theme=dark] { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --ayet:#d2bc78; --altin:#c9b06a; --vurgu:#e6c77e; --yazirenk:#e4eee0; --lafz:#f0b09a; --ust:#1f4a3d; --ust2:#2f6553; --ustyazi:#e4eee0; color-scheme:dark; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --ayet:#d2bc78; --altin:#c9b06a; --vurgu:#e6c77e; --yazirenk:#e4eee0; --lafz:#f0b09a; --ust:#1f4a3d; --ust2:#2f6553; --ustyazi:#e4eee0; color-scheme:dark; } }
+  :root { --bg:#FCE8CF; --ink:#1d2a24; --soft:#6b756f; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --ust2:#245e4a; --vurgu:#b8500e; --altin:#c9a24a; --sayfa:#FCE8CF; --cerceve:#E9CFA8; --ayet:#a8812f; --yazirenk:#1a1410; --lafz:#9e1b1b; --ustyazi:#fff; --cicek:#6b4708; --sad:#c4161c; }
+  :root[data-theme=dark] { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --ayet:#d2bc78; --altin:#c9b06a; --vurgu:#e6c77e; --yazirenk:#e4eee0; --lafz:#f0b09a; --ust:#1f4a3d; --ust2:#2f6553; --ustyazi:#e4eee0; --cicek:#f3d68a; --sad:#ff8f80; color-scheme:dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --ayet:#d2bc78; --altin:#c9b06a; --vurgu:#e6c77e; --yazirenk:#e4eee0; --lafz:#f0b09a; --ust:#1f4a3d; --ust2:#2f6553; --ustyazi:#e4eee0; --cicek:#f3d68a; --sad:#ff8f80; color-scheme:dark; } }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html { -webkit-text-size-adjust:100%; touch-action:pan-y; }   /* tarayıcının kendi yakınlaştırması kapalı; iki parmak hareketi yazıyı büyütür */
   body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:17px; font-weight:600; }
@@ -189,7 +189,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .alti.a2::after { background:radial-gradient(circle, currentColor 0 28%, transparent 32%); }
   .alti.a3::after { content:"نِ"; font-family:"KuranYazi",serif; font-size:.45em; line-height:1; bottom:.05em; }
   .cno { font-family:"MushafYazi",serif; color:var(--ayet); white-space:nowrap; font-size:1em; }
-  .cicek { font-family:"MushafYazi",serif; color:var(--ayet); white-space:nowrap; font-size:.85em; margin:0 .08em; }
+  .cicek { font-family:"MushafYazi",serif; color:var(--cicek); white-space:nowrap; font-size:.9em; margin:0 .08em; font-weight:700; }
+  /* Münâcât-ül Kur'an: her kısmın başındaki sure ismi kırmızı */
+  .sad { color:var(--sad); }
   .alt-yazi { color:var(--soft); font-size:.9rem; margin:14px 0 6px; text-align:center; }
   /* Kullanım tarifi (okuma linkiyle açılınca) */
   .tarif ul { list-style:none; margin:0 0 12px; padding:0; display:flex; flex-direction:column; gap:10px; }
@@ -1032,7 +1034,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       if (i === S.i && c === S.c) return ipucu(S.ad2 + " zaten buradan başlıyor.");
     }
     var e = S.P[i], ilk = e ? (c ? hzParca(e[2]).slice(c).join(" ") : (e[1] === "p" ? e[2] : "")) : "";
-    ilk = ilk.replace(/[\uE000-\uE003]/g, " ").split(/\s+/).filter(Boolean).slice(0, 6).join(" ");
+    ilk = ilk.replace(/[\uE000-\uE007]/g, " ").split(/\s+/).filter(Boolean).slice(0, 6).join(" ");
     var d = document.createElement("div"); d.className = "perde";
     d.innerHTML = '<div class="kutu imenu"><h3>✂ Bölme ayarı</h3><p style="margin:0 0 8px;line-height:1.5">' +
       (v ? "<b>" + esc(S.ad2) + "</b> şu yerden başlayacak (sayfa " + e[0] + "):" : "<b>" + esc(S.ad2) + "</b> yine kitaptaki ilk yerinden başlayacak (sayfa " + S.P[S.def][0] + "):") +
@@ -1311,7 +1313,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
      Metin: ../evrad/hizb/metin.json. Paragraflar virgül (،) yerlerinden ve uzunsa birkaç kelimede bir küçük
      parçalara (“yer”) bölünür: işaret, mavi ayraç, kaldığı yer, fırlatma Kur'an'daki ayet gibi bu parçalarla çalışır. */
   function hzNo(t) {
-    return t.replace(/\uE000([٠-٩]+)\uE001|\uE002|\uE003|﴿([٠-٩]+)﴾|([٠-٩]+|،)/g, function (m, k, a, b) {
+    return t.replace(/\uE004([^\uE005\uE007]*)([\uE005\uE007])|\uE000([٠-٩]+)\uE001|\uE002|\uE003|﴿([٠-٩]+)﴾|([٠-٩]+|،)/g, function (m, sa, se, k, a, b) {
+      if (sa !== undefined) return '<span class="sad">' + sa + (se === "\uE005" ? '<span class="dz">،</span>' : "") + "</span>";
       if (k) return '<span class="cno">' + k + "</span>";
       if (m === "\uE002") return '<span class="cicek">۝</span>';
       if (m === "\uE003") return "&nbsp;";   /* numara/süs önceki kelimeyle aynı satırda kalsın */
@@ -1322,7 +1325,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     var L = [];
     s.split(/\s+(?=\S)/).reduce(function (acc, w, i, A) {
       acc.push(w);
-      if (/[،\uE001\uE002]$/.test(w) || /﴾$/.test(w) || acc.length >= 9 && i < A.length - 3) { L.push(acc.join(" ")); return []; }
+      if (/[،\uE001\uE002\uE005]$/.test(w) || /﴾$/.test(w) || acc.length >= 9 && i < A.length - 3) { L.push(acc.join(" ")); return []; }
       if (i === A.length - 1) L.push(acc.join(" "));
       return acc;
     }, []);
@@ -1337,7 +1340,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
      (Diyanet'in ࣑ ࣒ ࣙ işaretleri uyarla() ve vakf() ile çözülür) */
   function hzFars(t) { return t; }
   function hzBes(s) { return s.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "") === "بسم الله الرحمن الرحيم"; }
-  function hzHazirla(L, cev) {
+  function hzHazirla(L, cev, mk) {
     var say = 0, son = -1;
     var x = L.map(function (e) { return e.slice(); });
     x.forEach(function (e, i) {
@@ -1352,7 +1355,11 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         e[2] = s.replace(/\s*،/g, function () { return "\uE003\uE000" + hzSayi(++say) + ""; });
         son = i; return;
       }
-      e[2] = s.replace(/\s*،/g, "\uE003\uE002");
+      /* Münâcât-ül Kur'an: kısmın başındaki sure ismi (ör. "اَلْبَقَرَة،") kırmızı yazılır, yanındaki ، süs olmaz.
+         Son kelime \uE005 ile biter (parça bölünmesi eskisi gibi kalsın), önceki kelimeler \uE007 ile. */
+      var sm = mk && !/^يَا /.test(s) && s.match(/^([^\s،]+(?:\s[^\s،]+){0,3})،/), bas = "";
+      if (sm) { var sw = sm[1].split(" "); bas = sw.map(function (w, j) { return "\uE004" + w + (j === sw.length - 1 ? "\uE005" : "\uE007"); }).join(" "); s = s.slice(sm[0].length); }
+      e[2] = bas + s.replace(/\s*،/g, "\uE003\uE002");
     });
     return x;
   }
@@ -1371,9 +1378,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   })();
   function hzSatirlar(B, n) {
     var a = hzCiftBas(n);
-    if (TUM && a) { var P0 = hzHazirla(B[a - 1].x.concat(B[HZ_CIFT[a] - 1].x), a === 2); P0.forEach(function (e, i) { e.gi = i; e.c0 = 0; }); return { x: P0 }; }
-    if (!a) { var T = hzHazirla(B[n - 1].x, false); T.forEach(function (e, i) { e.gi = i; e.c0 = 0; }); return { x: T }; }
-    var A = B[a - 1].x, P = hzHazirla(A.concat(B[HZ_CIFT[a] - 1].x), a === 2), def = A.length;
+    if (TUM && a) { var P0 = hzHazirla(B[a - 1].x.concat(B[HZ_CIFT[a] - 1].x), a === 2, a === 9); P0.forEach(function (e, i) { e.gi = i; e.c0 = 0; }); return { x: P0 }; }
+    if (!a) { var T = hzHazirla(B[n - 1].x, false, n === 9 || n === 10); T.forEach(function (e, i) { e.gi = i; e.c0 = 0; }); return { x: T }; }
+    var A = B[a - 1].x, P = hzHazirla(A.concat(B[HZ_CIFT[a] - 1].x), a === 2, a === 9), def = A.length;
     P.forEach(function (e, i) { e.gi = i; e.c0 = 0; });
     var k = hzBolmeOku()[a], i = def, c = 0;
     if (Array.isArray(k) && k[0] > 0 && k[0] < P.length) { i = k[0]; c = k[1] > 0 ? k[1] : 0; }
