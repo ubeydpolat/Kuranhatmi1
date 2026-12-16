@@ -268,7 +268,7 @@ td{min-width:132px}.one td{min-width:0}
   <li><b>Haluk Çalık telefon 0532 123 45 67</b> — telefon numarasını kaydeder; <b>Haluk Çalık telefonu</b> — kartını açar</li>
   <li><b>telefon</b> — telefonu kayıtlı olanlar ve olmayanlar; <b>telefonu olmayanlar</b> / <b>telefonu olanlar</b> — yalnızca o liste</li>
   <li><b>bugün</b>, <b>kayıt tarihi</b>, <b>boş yerler</b>, <b>geri al</b>, <b>kopyala</b></li>
-  <li><b>boşlukları doldur</b> — her satırda sağdaki gruplardaki kişileri soldaki boş yerlere kaydırır</li>
+  <li>Boşalan yerler kendiliğinden doldurulur: bir satırda yer boşalınca sağdaki gruplardaki kişiler sola kayar</li>
  </ul><p class="soft" style="margin-top:6px">Bunların dışındaki talimatlar Claude'a gider ve kullanım limitinizden düşer.</p></details>
 </section>
 
@@ -1433,13 +1433,16 @@ function noticeGiven(prev,nb){if(!prev||!nb||!window.setToastAction)return;
  for(let i=0;i<nb.satirlar.length;i++){const a=(prev.satirlar[i]||{isimler:[]}).isimler,b=nb.satirlar[i].isimler;
   for(let c=0;c<b.length;c++){const v=String(b[c]||"").trim();if(v&&bn(v)!=bn(String(a[c]||"")))
    {const n=bn(v),wm=cevMsg(nb,i);window.setToastAction(`✓ ${n} listeye yazıldı (${nb.gruplar[c]||(c+1)+". grup"}) · WhatsApp ›`,()=>givePanelC(n,wm));return}}}}
+/* Boşalan yerlere sıra kaydırma kendiliğinden: bir bölüm satırında yer boşalınca sağdaki gruplardaki kişiler sola kayar (bölüm sırası değişmez) */
+function otoKaydir(nb){let d=false;(nb.satirlar||[]).forEach(r=>{const I=r.isimler||[],f=I.filter(x=>x&&String(x).trim()),y=I.map((_,c)=>c<f.length?f[c]:"");if(y.some((x,c)=>x!==I[c])){r.isimler=y;d=true}});return d}
 async function save(nb,baslik){
+ const ham=nb;nb=structuredClone(nb);if(otoKaydir(nb))baslik=String(baslik)+" · boşluk sağdan kaydırıldı";
  const prev=B;if(window.clearToastAction)window.clearToastAction();
- if(!db){hist.unshift({id:String(Date.now()),baslik,onceki:prev,zaman:stamp()});hist=hist.slice(0,30);B=nb;storeLocal();noticeGiven(prev,nb);return true}
+ if(!db){hist.unshift({id:String(Date.now()),baslik,onceki:prev,zaman:stamp()});hist=hist.slice(0,30);B=nb;storeLocal();noticeGiven(prev,ham);return true}
  try{
   /* Geçmiş satırı ve liste AYNI ANDA gönderilir: bağlantı zayıfken biri kaydedilip öbürü kaybolmasın */
   const ps=[db.collection("gecmis").doc(String(Date.now())).set({t:new Date().toISOString(),baslik:String(baslik).slice(0,140),onceki:prev}),db.doc("liste/aktif").set(nb)];
-  noticeGiven(prev,nb);
+  noticeGiven(prev,ham);
   /* Sunucu yanıtı en çok 8 sn beklenir: bağlantı yavaşsa pano kilitlenmez; değişiklik sırada bekler, kendiliğinden gönderilir */
   const res=await Promise.race([Promise.allSettled(ps),new Promise(r=>setTimeout(()=>r(null),8000))]);
   if(!res||res.some(x=>x.status=="rejected"))warn("İnternet bağlantısı zayıf: değişiklik bu cihazda bekliyor, bağlantı gelince kendiliğinden kaydedilecek. Sayfayı kapatmayın.");else warn("");
@@ -2381,7 +2384,6 @@ HW.drawer([
  {id:"kisiler",icon:"👥",label:"Kişiler",el:$("peopleCard"),onOpen:()=>{pq="";pNoTel=false;$("pSearch").value="";exp("pToggle")();peopleView()}},
  {id:"toplu",icon:"💬",label:"Mesajlar",act:()=>{if(window.HPMesaj)HPMesaj.ac()}},
  {id:"kopyala",icon:"📋",label:"Listeyi kopyala",act:()=>$("copy").click()},
- {id:"boslukdoldur",icon:"⇤",label:"Boşlukları doldur (sağdan kaydır)",act:()=>{if(B){fillGaps();$("log").scrollIntoView({block:"center"})}}},
  {id:"notlar",icon:"📝",label:"Notlar",el:$("notesCard"),count:()=>notes.length},
  {id:"gecmis",icon:"📜",label:"Geçmiş",el:$("histCard"),onOpen:exp("hToggle"),count:()=>hist.length},
  {id:"okuozet",icon:"📊",label:"Okuma özeti (okudum diyenler)",act:()=>{if(window.HPOzet)HPOzet.ac()}},

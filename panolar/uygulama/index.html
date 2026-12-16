@@ -12,7 +12,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <meta name="robots" content="noindex">
 <title>Okuma Uygulaması – Hatim Panoları</title>
 <link rel="apple-touch-icon" href="../ikon/apple-touch-icon.png">
-<script src="../oku/metin.js?v=20261216b"></script>
+<script src="../oku/metin.js?v=20261217a"></script>
 <style>
   :root { --bg:#f6f3ec; --ink:#1f2a24; --soft:#5d6a62; --card:#fff; --acc:#1f6b4f; --line:#e2ddd0; --deg:#fff4d6; --degc:#d9a520; }
   :root[data-theme=dark] { --bg:#121816; --ink:#e3ebe8; --soft:#93a39d; --card:#1a2220; --acc:#6cc4a6; --line:#2b3633; --deg:#2f2a17; --degc:#b8892d; color-scheme:dark; }
@@ -63,6 +63,15 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   #oniz iframe { width:100%; height:100%; border:0; display:block; }
   #mesaj { position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:30; background:#1f2a24; color:#fff; padding:10px 16px; border-radius:12px; font-weight:650; max-width:92vw; }
   #mesaj[hidden] { display:none; }
+  /* ortak okumalar */
+  .osat { display:flex; gap:8px; margin-bottom:8px; } .osat select, .osat input, .oin { flex:1; min-width:0; font:inherit; padding:10px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
+  .oin { width:100%; margin-bottom:8px; } #ortakG textarea { width:100%; font:inherit; padding:9px 10px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); margin-bottom:8px; }
+  .oana { width:100%; font:inherit; font-weight:700; padding:12px; border-radius:12px; border:0; background:var(--acc); color:#fff; cursor:pointer; }
+  .ook { padding:10px 14px; border-top:1px solid var(--line); } .ook.kapali > b, .ook.kapali .os { opacity:.5; }
+  .ook b { display:block; } .ook .os { font-size:.88rem; color:var(--soft); }
+  .ook .od { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; } .ook .od button { font:inherit; font-size:.85rem; padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:var(--bg); color:var(--ink); cursor:pointer; }
+  .ook .od button.sil { color:#a3341f; border-color:#a3341f; } .ook .od button.on { background:#a3341f; color:#fff; }
+  .ook .cb { height:6px; border-radius:99px; background:var(--line); overflow:hidden; margin-top:6px; } .ook .cb i { display:block; height:100%; background:var(--acc); }
 </style>
 </head>
 <body>
@@ -71,12 +80,22 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   <div class="s2"><span id="durum">Yükleniyor…</span><button type="button" id="onizBtn">👁 Önizleme</button><button type="button" id="yayinBtn" class="ana" disabled>Yayınla</button></div>
 </header>
 <main>
+  <details class="grup" id="ortakG" open><summary>👥 Ortak okumalar (Sekine, Tefriciye)</summary>
+    <div class="alan">
+      <p class="not" style="margin:0 0 8px">Açtığınız ortak okuma, okuma uygulamasının ana ekranında herkese görünür. Dokunan kişi o okumayı tekrar moduyla okur; her okuması ortak sayaca eklenir. Hedefe ulaşınca bir tur tamamlanır ve size e-posta gelir.</p>
+      <div class="osat"><select id="oTur"><option value="sekine">Sekine</option><option value="tefriciye">Salât-ı Tefriciye</option></select><input id="oHedef" type="number" inputmode="numeric" min="1" placeholder="Hedef sayı"></div>
+      <input id="oAd" class="oin" placeholder="Başlık (ör. Mirac Kandili Sekine okuması)">
+      <textarea id="oNot" rows="1" placeholder="Açıklama (isteğe bağlı, ör. Perşembe akşamına kadar)"></textarea>
+      <button type="button" id="oEkle" class="oana">＋ Ortak okuma aç</button>
+    </div>
+    <div id="ortakL"><p class="not" style="padding:10px 14px">Yükleniyor…</p></div>
+  </details>
   <input class="ara" id="ara" type="search" placeholder="🔍 Yazı ara (ör. kayıtsız, bilgi, mesaj)">
   <div id="icerik"></div>
   <p class="not">Değişiklikler önce bu telefonda taslak olarak durur. <b>Yayınla</b>'ya basınca herkesin okuma uygulaması bir sonraki açılışta yeni hâli alır. Boş bırakılan yazı varsayılan hâline döner.</p>
 </main>
 <div id="oniz" hidden>
-  <div class="ob"><button type="button" data-e="giris">Giriş</button><button type="button" data-e="kayitsiz">Kayıtsız bölüm</button><button type="button" data-e="yeral">Hatimden yer al</button><button type="button" data-kapa>✕ Kapat</button></div>
+  <div class="ob"><button type="button" data-e="giris">Giriş</button><button type="button" data-e="kayitsiz">Kayıtsız bölüm</button><button type="button" data-e="kayit">Kayıt ol</button><button type="button" data-e="yeral">Hatimden yer al</button><button type="button" data-kapa>✕ Kapat</button></div>
   <div class="tel"><iframe id="onizF" title="Önizleme"></iframe></div>
 </div>
 <div id="mesaj" role="status" hidden></div>
@@ -272,6 +291,37 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 
   $("ara").addEventListener("input", function () { ciz(); });
 
+  /* ----- ortak okumalar (Sekine, Tefriciye): sunucuda hemen geçerli olur, Yayınla gerekmez ----- */
+  var ORT_TUR = { sekine: ["Sekine", 19], tefriciye: ["Salât-ı Tefriciye", 4444] };
+  $("oTur").onchange = function () { if (!$("oHedef").value) $("oHedef").placeholder = "Hedef sayı (ör. " + ORT_TUR[$("oTur").value][1] + ")"; };
+  $("oTur").onchange();
+  function ortakCiz(L) {
+    var d = $("ortakL");
+    if (!L.length) { d.innerHTML = '<p class="not" style="padding:10px 14px">Açık ortak okuma yok.</p>'; return; }
+    d.innerHTML = L.map(function (o) {
+      var yz = Math.min(100, o.hedef ? Math.round(100 * (o.say || 0) / o.hedef) : 0);
+      return '<div class="ook' + (o.acik ? "" : " kapali") + '" data-id="' + esc(o.id) + '"><b>' + esc(o.ad) + (o.acik ? "" : " · gizli") + '</b><span class="os">' + esc((ORT_TUR[o.tur] || [o.tur])[0]) + " · " + (o.say || 0).toLocaleString("tr") + " / " + (o.hedef || 0).toLocaleString("tr") +
+        (o.tur_say ? " · " + o.tur_say + " tur tamamlandı" : "") + (o.not ? " · " + esc(o.not) : "") + '</span><div class="cb"><i style="width:' + yz + '%"></i></div>' +
+        '<div class="od"><button type="button" data-i="' + (o.acik ? "kapat" : "ac") + '">' + (o.acik ? "🙈 Gizle" : "👁 Göster") + '</button><button type="button" data-i="sifirla">↺ Sayacı sıfırla</button><button type="button" data-i="sil" class="sil">🗑 Sil</button></div></div>';
+    }).join("");
+    d.querySelectorAll("[data-i]").forEach(function (b) {
+      b.onclick = function () {
+        var i = b.getAttribute("data-i"), id = b.closest(".ook").getAttribute("data-id");
+        if ((i === "sil" || i === "sifirla") && !b.classList.contains("on")) { b.classList.add("on"); b.textContent = i === "sil" ? "Silinsin mi? Tekrar dokunun" : "Sıfırlansın mı? Tekrar dokunun"; setTimeout(function () { ortakYukle(); }, 5000); return; }
+        b.disabled = true; ortakIs({ islem: i, id: id });
+      };
+    });
+  }
+  function ortakIs(g) { return cagir("ortakYonet", g).then(function (j) { if (!j || !j.ok) throw new Error((j && j.error) || "olmadı"); ortakCiz(j.liste || []); return j; }).catch(function (e) { hataGoster(e); ortakYukle(); }); }
+  function ortakYukle() { ortakIs({ islem: "liste" }); }
+  $("oEkle").onclick = function () {
+    var t = $("oTur").value, h = Math.floor(+$("oHedef").value || ORT_TUR[t][1]);
+    var b = this; b.disabled = true;
+    ortakIs({ islem: "ekle", tur: t, hedef: h, ad: $("oAd").value.trim() || ORT_TUR[t][0], not: $("oNot").value.trim() }).then(function (j) {
+      b.disabled = false; if (j && j.ok) { $("oAd").value = ""; $("oNot").value = ""; $("oHedef").value = ""; mesaj("✓ Ortak okuma açıldı. Okuma uygulamasında herkes görür."); }
+    });
+  };
+
   /* ----- açılış ----- */
   if (!taslak) taslak = bos();
   taslak = kopya(taslak);
@@ -282,6 +332,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     /* taslak yoksa ya da yayınla aynıysa yayındaki hâlden başla */
     if (!LSg("hp_oku_ayar_duzen")) taslak = kopya(yayin);
     yuklendi = true; taslakKaydet(); ciz();
+    ortakYukle();
   }).catch(function (e) { yuklendi = true; hataGoster(e); });
 })();
 </script>

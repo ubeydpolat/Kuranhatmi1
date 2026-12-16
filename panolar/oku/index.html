@@ -17,7 +17,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Okuma">
 <title>Okuma yerleriniz</title>
-<script src="metin.js?v=20261216b"></script>
+<script src="metin.js?v=20261217a"></script>
 <script>try{var t=localStorage.getItem("hp_tema");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <script>/* Yükleme ekranı gelecekse sayfanın geri kalanı ilk andan gizlenir: önce program görünüp sonra yükleme ekranı gelmesin */
 (function(){try{var u=navigator.userAgent||"",tel=/Android|iPhone|iPad|iPod/i.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
@@ -123,10 +123,13 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
   .giris .gm:empty { display:none; }
   .veya { display:flex; align-items:center; gap:10px; color:var(--soft); margin:16px 4px; font-size:.92rem; }
   .veya::before, .veya::after { content:""; flex:1; height:1px; background:var(--cizgi); }
-  /* Kayıtsız okuma bölümünün altındaki "Kayıtlı giriş" */
-  .kayitli { margin-top:26px; padding-top:16px; border-top:1px solid var(--cizgi); text-align:center; }
-  .kayitli p { color:var(--soft); margin:0 0 10px; font-size:.92rem; }
-  .kayitli button { width:100%; font:inherit; font-weight:650; padding:13px; border-radius:12px; border:1px solid var(--yesil); background:transparent; color:var(--ink); cursor:pointer; }
+  /* Giriş ve kayıtsız ekranda "Kayıt Ol" ve "Kayıtsız Giriş" */
+  .secim { margin-top:18px; text-align:center; }
+  .secim p { color:var(--soft); margin:0 0 8px; font-size:.92rem; font-weight:650; }
+  .secim button { width:100%; font:inherit; font-size:1.05rem; font-weight:700; padding:14px; border-radius:14px; border:0; background:var(--altin); color:#1d2a24; cursor:pointer; }
+  .secim button.ikinci { background:transparent; border:1.5px solid var(--yesil); color:var(--ink); }
+  [data-theme="dark"] .secim button.ikinci { border-color:var(--altin); }
+  #liste[data-ekran="kayitsiz"] .secim { margin-top:22px; padding-top:16px; border-top:1px solid var(--cizgi); }
   /* Ayar düğmesi daha belirgin */
   #ust #ayarBtn { padding:4px 10px; font-size:1.35rem; line-height:1; background:rgba(255,255,255,.28); border:1.5px solid rgba(255,255,255,.75); box-shadow:0 1px 4px rgba(0,0,0,.25); }
   /* En alttaki irtibat: arama + WhatsApp */
@@ -212,9 +215,6 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     if (t) return adres() + "?t=" + t;
     var q = new URLSearchParams(location.search);
     if (!q.getAll("l").length) { var sk = ""; try { sk = localStorage.getItem("hp_oku_link") || ""; } catch (e) {} if (sk) q = new URLSearchParams(sk); }
-    /* Kayıtsız okuyucu: ana ekrandaki uygulama doğrudan kayıtsız okuma bölümünü açsın */
-    var ky = ""; try { ky = localStorage.getItem("hp_oku_kayitsiz") || ""; } catch (e) {}
-    if (!q.getAll("l").length && (ky || q.get("ky"))) return adres() + "?ky=1";
     ["tl", "kitap", "yeni", "app", "n"].forEach(function (k) { q.delete(k); });
     return adres() + (q.toString() ? "?" + q.toString() : "");
   };
@@ -458,11 +458,13 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       '<input id="adg" autocomplete="name" autocapitalize="words" enterkeyhint="go" value="' + esc0(deger || "") + '"><div id="sec"></div>' +
       '<button class="gd">' + esc0(T("giris_dugme")) + '</button>' +
       '<p id="msj" class="gm" role="status">' + (mesaj || esc0(T("giris_ipucu"))) + '</p></form>' +
-      (HPMetin.goster("kayitsiz_giris") ? '<div class="veya">veya</div>' +
-      '<button type="button" id="kayitsizBtn" class="yer"><span class="ik">📖</span><span><b>' + esc0(T("kayitsiz_dugme")) + '</b><small>' + esc0(T("kayitsiz_aciklama")) + '</small></span><span class="ok">›</span></button>' : "");
-    /* Kayıtsız giriş: bu telefon hatırlar, sonraki açılışlarda isim sorulmadan doğrudan okuma bölümü açılır */
+      (HPMetin.goster("kayit_ol") ? kayitOlHtml(T("kayit_soru")) : "") +
+      (HPMetin.goster("kayitsiz_giris") ? '<div class="secim"><p>' + esc0(T("kayitsiz_soru")) + '</p><button type="button" id="kayitsizBtn" class="ikinci">' + esc0(T("kayitsiz_dugme")) + '</button></div>' : "");
+    kayitOlBagla();
+    /* Kayıtsız giriş: kitaplar (Kur'an, Cevşen) açılır. Telefon bunu hatırlamaz: uygulama her açılışta yine bu giriş sayfasıyla açılır;
+       kayıtsız bölümde geri tuşuna basınca da buraya dönülür. */
     var kyb = document.getElementById("kayitsizBtn");
-    if (kyb) kyb.onclick = function () { if (HPMetin.ONIZLEME) return; LSs("hp_oku_kayitsiz", "1"); yonlen(location.pathname + "?ky=1"); };
+    if (kyb) kyb.onclick = function () { if (HPMetin.ONIZLEME) return; kayitsizGir(); };
     var inp = document.getElementById("adg"), msj = document.getElementById("msj"), sec = document.getElementById("sec");
     var secEl = function (o) {
       var b = document.createElement("button"); b.className = "oneri"; b.type = "button";
@@ -540,24 +542,38 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       ana0.appendChild(b);
     });
   };
-  /* "Hatimden yer al" düğmesi (sayfası yeral.js) */
-  var yerAlDugme = function (yazi) {
-    return '<button type="button" class="yer" onclick="window.HPYerAl&&HPYerAl.ac()" style="margin-top:4px"><span class="ik">➕</span><span><b>' + esc0(yazi) + '</b>' +
-      "<small>" + esc0(T("yeral_dugme_alt")) + "</small></span><span class=\"ok\">›</span></button>";
-  };
-  /* Kayıtsız okuma bölümü: yalnız Kur'an-ı Kerîm ve Büyük Cevşen (kartları kitap.js koyar); altta "Kayıtlı giriş" */
+  /* "Kayıt Ol" (sayfası yeral.js): isim + telefon → hatim alma sayfası → hatim alınca okuma sayfası */
+  function kayitOlHtml(soru) { return '<div class="secim kayitli"><p>' + esc0(soru) + '</p><button type="button" class="kayitOl">' + esc0(T("kayit_dugme")) + '</button></div>'; }
+  function kayitOlBagla() {
+    [].forEach.call(ana0.querySelectorAll(".kayitOl"), function (b) { b.onclick = function () { if (HPMetin.ONIZLEME) return; if (window.HPYerAl && HPYerAl.kayit) HPYerAl.kayit(); }; });
+  }
+  /* Kayıtsız okuma bölümü: Kur'an-ı Kerîm ve Büyük Cevşen (kartları kitap.js koyar), ortak okumalar, mübarek gün hatimleri; altta "Kayıt Ol" */
+  var SSg = function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
+  var SSs = function (k, v) { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} };
   var kayitsizEkran = function () {
     document.getElementById("bas").textContent = T("kayitsiz_baslik");
     document.getElementById("alt").textContent = T("kayitsiz_alt");
     ana0.setAttribute("data-ekran", "kayitsiz");
-    ana0.innerHTML = (HPMetin.goster("yeral_kayitsiz") ? yerAlDugme(T("yeral_dugme")) : "") +
-      '<div class="kayitli"><p>' + esc0(T("kayitli_soru")) + '</p><button type="button" id="kayitliBtn">' + esc0(T("kayitli_dugme")) + '</button></div>';
-    document.getElementById("kayitliBtn").onclick = function () { form(); };
+    ana0.innerHTML = HPMetin.goster("kayit_ol") ? kayitOlHtml(T("kayitsiz_kayit_soru")) : "";
+    kayitOlBagla();
   };
+  /* Kayıtsız bölüm yalnız bu açılış (oturum) boyunca sürer: okumadan geri gelince yine kayıtsız bölüm açılır,
+     geri tuşuyla ya da uygulama yeniden açılınca giriş sayfası gelir. */
+  function kayitsizGir(yeniden) {
+    SSs("hp_ky_oturum", "1"); LSs("hp_oku_kayitsiz", null);
+    if (!(history.state && history.state.ky)) try { history.pushState({ ky: 1 }, ""); } catch (e) {}
+    kayitsizEkran(); scrollTo(0, 0);
+    /* uygulama yüklü değilse yükleme ekranı (bu oturumda geçilmediyse) */
+    if (!yeniden && window.HPKurulumEkrani && !SSg("hp_kur_gec") && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "")) HPKurulumEkrani(true);
+  }
+  window.addEventListener("popstate", function (e) {
+    var s = e.state || {};
+    if (ana0.getAttribute("data-ekran") === "kayitsiz" && !s.ky && !s.kp && !s.yeral && !s.tkr) { SSs("hp_ky_oturum", null); form(); scrollTo(0, 0); }
+  });
   /* Panodaki önizleme: bu telefondaki kayıtlara dokunmadan istenen ekran gösterilir */
   if (HPMetin.ONIZLEME) {
     var oe = q.get("onizleme");
-    if (oe === "giris") form(); else { kayitsizEkran(); if (oe === "yeral") setTimeout(function () { if (window.HPYerAl) HPYerAl.ac(true); }, 50); }
+    if (oe === "giris") form(); else { kayitsizEkran(); if (oe === "yeral") setTimeout(function () { if (window.HPYerAl) HPYerAl.ac(); }, 50); else if (oe === "kayit") setTimeout(function () { if (window.HPYerAl) HPYerAl.kayit(); }, 50); }
     return;
   }
   HPMetin.guncelle({ yenile: true });
@@ -610,8 +626,8 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       return;
     }
     else if (sk) { yonlen(location.pathname + sk); return; }
-    else if (!q.get("yeni") && (q.get("ky") || LSg("hp_oku_kayitsiz"))) { LSs("hp_oku_kayitsiz", "1"); kayitsizEkran(); return; }
-    else { form(); return; }
+    else if (!q.get("yeni") && SSg("hp_ky_oturum")) { kayitsizGir(true); return; }
+    else { LSs("hp_oku_kayitsiz", null); form(); return; }
   }
   var ad = (q.get("ad") || "").slice(0, 60);
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
@@ -641,7 +657,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     var u = "../kuran-oku/?" + x.q + (ad && !/(^|&)ad=/.test(x.q) ? "&ad=" + encodeURIComponent(ad) : "") + "&hb=" + encodeURIComponent(x.ad) + "&y=1&geri=" + encodeURIComponent(geri);
     var p = x.ad.split(" – "), b = p.shift(), e = p.filter(function (t) { return !/^\s*\d+\s*\.?\s*hatim\s*$/i.test(t); }).join(" – "), a = alt(b); /* başlık altında "N. Hatim" ibaresi gösterilmez */
     return '<a class="yer" href="' + esc(u) + '"><span class="ik">' + ik(b) + '</span><span><b>' + esc(b) + "</b>" + (e || a ? "<small>" + esc(e ? e + (a ? " · " + a : "") : a) + "</small>" : "") + durum(x) + '</span><span class="ok">›</span></a>';
-  }).join("") + (HPMetin.goster("yeral_kayitli") ? yerAlDugme(T("yeral_dugme_kayitli")) : "") + '<p class="son">' + esc(T("liste_son")) + '</p>' + '<p class="son" style="font-size:.85rem"><a href="#" onclick="okuIsimDegistir();return false" style="color:var(--soft)">' + (ad ? esc(ad) + " değil misiniz? " : "") + 'Başka isimle açın</a></p>';
+  }).join("") + '<p class="son">' + esc(T("liste_son")) + '</p>' + '<p class="son" style="font-size:.85rem"><a href="#" onclick="okuIsimDegistir();return false" style="color:var(--soft)">' + (ad ? esc(ad) + " değil misiniz? " : "") + 'Başka isimle açın</a></p>';
   /* İsimle giriş yapıldıysa (n=1) adres çubuğunda kişinin adı ve yerleri kalmasın: tarayıcıdan paylaşılan link de isimsiz grup linki olur.
      Sayfa yeniden açılınca bu telefonda saklı adla güncel yerler yeniden bulunur. */
   /* bildirim ve özet için bu telefondaki yerlerin anahtarları */
@@ -667,8 +683,8 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   f.hidden = false;
 })();
 </script>
-<script src="bildirim.js?v=20261216f"></script>
+<script src="bildirim.js?v=20261217a"></script>
 <script src="kitap.js?v=20261216e"></script>
-<script src="yeral.js?v=20261216a"></script>
+<script src="yeral.js?v=20261217a"></script>
 </body>
 </html>
