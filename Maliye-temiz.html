@@ -677,6 +677,7 @@ async function bCagir(op,ek,deneme=0){
  return j}
 const bDolu=x=>!!x&&((x.gecmis||[]).length>0||(x.varliklar||[]).some(a=>(a.partiler||[]).length));
 async function bYukle(zorla){
+ if(!zorla)bDurum('Drive\'a bağlanılıyor…');
  try{
   const j=await bCagir('load');bRev=j.rev;bHazir=true;
   const C=j.docs&&j.docs['maliye/durum'];
