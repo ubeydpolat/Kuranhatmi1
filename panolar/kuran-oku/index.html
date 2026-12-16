@@ -1407,7 +1407,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     { id: "istigfar", ad: "İstiğfar", n: 100, bas: /^استغفر الله العظيم الكريم الذي لا اله الا هو/ },
     { id: "sekine", ad: "Sekine", n: 19, sekine: true },
     { id: "delail3", ad: "Salavât", n: 3, bas: /^اللهم صل علي سيدنا محمد و علي اله كل ما اختلف الملوان/, kes: "(٣)" },
-    { id: "tefriciye", ad: "Salât-ı Tefriciye", n: 4444, ortak: 1, soru: "Tefriciyeyi tekrarlı okumak için tekrar modu açılsın mı?", bas: /^اللهم صل صلاه كامله و سلم سلاما تاما/ }
+    { id: "tefriciye", ad: "Salât-ı Tefriciye", n: 4444, ortak: 1, soru: "Tefriciyeyi, tekrarlı okumak için tekrar modu açılsın mı?", tekSoru: 1, bas: /^اللهم صل صلاه كامله و سلم سلاما تاما/ }
   ];
   function hzSade(t) {
     return String(t).replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u08D0-\u08FF\u200B-\u200F\uE000-\uE0FF]/g, "")
@@ -1599,7 +1599,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         var k = x[1], s = x[2]; xi++;
         if (tkrIdx[xi] != null) {
           var tr0 = TKR[tkrIdx[xi]].t, sy = +LS.get("tkr_say_" + tr0.id) || 0;
-          parca += '<div class="tkrKart"><span>🔁 Bu kısım <b>' + tr0.n + " defa</b> okunur." + (sy ? " (" + sy + "/" + tr0.n + ")" : "") + "<br>" + (tr0.soru || "Tekrarlı mod başlatılsın mı?") + '</span><button type="button" data-tkr="' + tkrIdx[xi] + '">Başlat ›</button></div>';
+          parca += '<div class="tkrKart"><span>' + (tr0.tekSoru ? esc(tr0.soru) + (sy ? '<br><small>(' + sy + "/" + tr0.n + ")</small>" : "") /* Tefriciye: yalnız bu cümle */
+            : "🔁 Bu kısım <b>" + tr0.n + " defa</b> okunur." + (sy ? " (" + sy + "/" + tr0.n + ")" : "") + "<br>" + (tr0.soru || "Tekrarlı mod başlatılsın mı?")) + '</span><button type="button" data-tkr="' + tkrIdx[xi] + '">Başlat ›</button></div>';
         }
         if (k === "h") { tr = s; return; }
         /* başlıklar da işaretlenebilir: numarası bir önceki parçanın yanına "+0.5" (sonraki yerlerin numaraları değişmez) */
