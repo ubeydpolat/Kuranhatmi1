@@ -725,6 +725,7 @@ function save(){
  saveT=setTimeout(async()=>{
   bildGonder();
   S.kayitT=Date.now();
+  try{S.hedefler={t:S.kayitT,h:hedefHesap()}}catch(e){}
   const c=TPL.cloneNode(true);c.removeAttribute('data-theme');c.removeAttribute('data-tema');
   c.querySelector('#state').textContent=JSON.stringify(S).replace(/</g,'\\u003c');
   const html='<!DOCTYPE html>\n'+c.outerHTML;
@@ -935,15 +936,24 @@ function satHedef(a){
  for(let i=0;i<50;i++){const o=(lo+hi)/2;var_(o)?hi=o:lo=o}
  return +hi.toFixed(4);
 }
-function bildGonder(zorla){
- const u=(S.bildUrl||'').trim(),D=$('bDurum');
- if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){if(zorla)D.textContent='Adres script.google.com ile başlayıp /exec ile bitmeli.';return}
+// Satış/alım hedef fiyatları (panonun tam kurallarıyla). Hem e-posta script'ine gönderilir hem Drive kaydına yazılır;
+// Apps Script'teki 15 dakikalık MALİYE kontrolü güncel fiyatları bu hedeflerle karşılaştırır.
+function hedefHesap(){
  const h=[];
  for(const a of S.varliklar){
   const k=kEsle(a);if(!k)continue;
   const al=a.ref>0&&kalan(a)>1?+(a.ref*(1-alThr(a)/100)).toFixed(4):0;
-  h.push({k,ad:a.ad,sat:satHedef(a),al,ref:a.ref||0,mk:+mkEsik(a).toFixed(3)});
+  const sat=satHedef(a);
+  let q=0;try{q=sat>0?+plan({...a,alis:sat*1.0002}).q.toFixed(4):0}catch(e){}
+  let t=0;try{if(al>0){const lm=lim(a);t=Math.max(0,Math.round(Math.min(a.alTutar*(a.gorus==='dus'?0.5:1),S.nakit,lm.L)))}}catch(e){}
+  h.push({k,ad:a.ad,birim:a.birim,sat,q,al,t,ref:a.ref||0,mk:+mkEsik(a).toFixed(3)});
  }
+ return h;
+}
+function bildGonder(zorla){
+ const u=(S.bildUrl||'').trim(),D=$('bDurum');
+ if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){if(zorla)D.textContent='Adres script.google.com ile başlayıp /exec ile bitmeli.';return}
+ const h=hedefHesap();
  const govde=JSON.stringify({h});
  if(!zorla&&govde===bSon)return;
  fetch(u,{method:'POST',mode:'no-cors',body:govde}).then(()=>{bSon=govde;D.textContent='Hedefler gönderildi '+kSaat(Date.now())+'.'}).catch(()=>{D.textContent='Hedefler gönderilemedi.'});
