@@ -997,6 +997,7 @@ G.addEventListener('click',async()=>{
   await bYukle()}
  if(!S.kurUrl){S.kurUrl='https://wandering-sea-02f0.ubeydpolat.workers.dev/';S.kurAr=15}
  kUiYaz();kPlan();$('bUrl').value=S.bildUrl||'';bildGonder();if(S.kurUrl&&+S.kurAr>0)kurCek();
+ try{if(!art&&JSON.stringify(hedefHesap())!==JSON.stringify(S.hedefler&&S.hedefler.h))save()}catch(e){}
 })();
 }
 </script>
