@@ -543,11 +543,11 @@
     return r;
   }
   function ayarPanel() {
-    var K = kuranYerleri(), P = pencere("⚙ Ayarlar"), ic = P.ic;
+    var K = kuranYerleri(), P = pencere("☰ Menü"), ic = P.ic;
     /* Hatim al, bırak (yeral.js): Hatim al → yer alma sayfası; Hatim bırak → alınmış yerler, her birinde "Bırak" */
     if (window.HPYerAl && HPYerAl.ayarBolum) {
       HPYerAl.ayarBolum(ic, P.kapa, satir);
-      var ah = document.createElement("div"); ah.className = "shb"; ah.textContent = "Diğer ayarlar"; ic.appendChild(ah);
+      var ah = document.createElement("div"); ah.className = "shb"; ah.textContent = "⚙ Ayarlar"; ic.appendChild(ah);
     }
     ic.appendChild(satir("🔔", "Bildirimler", null, bildirimPanel));
     K.forEach(function (e) {
@@ -562,6 +562,16 @@
     ic.appendChild(iS);
     ic.appendChild(satir("🔐", "İzinler", null, izinPanel));
     ic.appendChild(satir("📘", "Kullanma talimatı", null, talimat));
+    /* Görüş ve istekler: arama + WhatsApp (numara ve yazı yönetici panosundan, İrtibat) */
+    var M = window.HPMetin, tel = String(M ? M.T("irtibat_tel") : "05449268021").replace(/\D/g, "");
+    if (tel.length >= 10) {
+      var wa = tel.charAt(0) === "0" ? "9" + tel : (tel.length === 10 ? "90" + tel : tel);
+      var ih = document.createElement("div"); ih.className = "shb"; ih.textContent = "💬 " + (M ? M.T("irtibat_yazi") : "Görüş ve istekleriniz için"); ic.appendChild(ih);
+      var ib = document.createElement("div"); ib.className = "irtB";
+      ib.innerHTML = '<a class="ara" href="tel:+' + wa + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>Ara</a>' +
+        '<a class="wa" href="https://wa.me/' + wa + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.2z"/></svg>WhatsApp</a>';
+      ic.appendChild(ib);
+    }
   }
   /* --- 🔔 Bildirimler penceresi --- */
   function bildirimPanel() {
@@ -743,10 +753,10 @@
       "<h4>⛶ Tam ekran ve 🌙 gece modu</h4><p>Tam ekrandan çıkmak için ekrana iki kez dokunun. Gece modu 🌙 düğmesiyle açılıp kapanır.</p>" +
       "<h4>🕌 Namaz vakitleri</h4><p>Üstteki şeritte saat, sıradaki namaz vakti ve kalan süre görünür (Diyanet vakitleri). Vakte dokununca beş vakit gösterilir; yeri oradan değiştirebilirsiniz.</p>" +
       "<h4>📝 Giriş, Kayıt Ol, Kayıtsız Giriş</h4><p>Hatimde yeriniz varsa isminizle girin. Kaydınız yoksa “Kayıt Ol”a dokunup isminizi ve telefonunuzu yazın; hatim alma sayfası açılır, hatim alınca okuma sayfanız gelir. Yalnız Kur'an ve Cevşen okumak için “Kayıtsız Giriş”e dokunun.</p>" +
-      "<h4>➕ Hatim al, bırak</h4><p>⚙ Ayarlar → Hatim al: Dönerli Kur'an, Üç Aylar, Cevşen ve mübarek gün hatimlerinden yer alırsınız. Hatim bırak: aldığınız yerler sıralanır; bırakmak istediğinizin yanındaki “Bırak”a dokunup “Evet” derseniz kaydınız panodan silinir.</p>" +
+      "<h4>➕ Hatim al, bırak</h4><p>☰ Menü → Hatim al: Dönerli Kur'an, Üç Aylar, Cevşen ve mübarek gün hatimlerinden yer alırsınız. Hatim bırak: aldığınız yerler sıralanır; bırakmak istediğinizin yanındaki “Bırak”a dokunup “Evet” derseniz kaydınız panodan silinir.</p>" +
       "<h4>👥 Ortak okumalar</h4><p>Ana ekranda açılan Sekine ve Tefriciye ortak okumalarına dokunarak okuyun; her okumanız ortak sayaca eklenir.</p>" +
       "<h4>📚 Hatim dışında okuma</h4><p>Ana ekrandaki Kur'an-ı Kerîm ve Büyük Cevşen kartlarından kaldığınız yere, işaretlerinize, sayfaya, cüze ya da sureye gidebilirsiniz.</p>" +
-      "<h4>🔔 Bildirimler</h4><p>⚙ Ayarlar → Bildirimler'de “＋ Bildirim ekle” ile saate ya da namaz vaktine göre (ör. yatsıdan 30 dk sonra) hatırlatma kurulur. Yanındaki günlerden hepsini seçerseniz her gün, tek gün seçerseniz haftada bir gelir. “Yalnız okunmadıysa” işaretliyse o günün yeri okunduysa gelmez. ✎ ile düzenler, 🗑 ile silersiniz. Kaydet'e dokunduktan sonra bildirim izni sorulursa “İzin ver” deyin.</p>" +
+      "<h4>🔔 Bildirimler</h4><p>☰ Menü → Bildirimler'de “＋ Bildirim ekle” ile saate ya da namaz vaktine göre (ör. yatsıdan 30 dk sonra) hatırlatma kurulur. Yanındaki günlerden hepsini seçerseniz her gün, tek gün seçerseniz haftada bir gelir. “Yalnız okunmadıysa” işaretliyse o günün yeri okunduysa gelmez. ✎ ile düzenler, 🗑 ile silersiniz. Kaydet'e dokunduktan sonra bildirim izni sorulursa “İzin ver” deyin.</p>" +
       "<p>Hatim duyuruları kendiliğinden gelir: Cuma yeni cüzünüz, cüz okunmayacak Cumalar, Ramazan 29 gün çekince bir gün erken başlama uyarısı, kandil ve mübarek geceler, bayram tebriği.</p>" +
       "<p>Bildirimin ekranın üstünde açılır pencere olarak çıkması ve sesli gelmesi için: telefonun Ayarlar → Uygulamalar → Okuma (ya da Chrome) → Bildirimler bölümünde bu sitenin bildirimlerini “Varsayılan / Sesli” ve “Açılır pencere” olarak açın. Uygulama kapalıyken bildirimler telefonun uygun gördüğü anda, birkaç dakika gecikmeyle gelebilir.</p>" +
       "<h4>🔐 İzinler</h4><p>Uygulamaya ilk girişte izinler penceresi açılır: “Hepsine izin ver”e dokunup çıkan sorulara “İzin ver” deyin (bildirim, konum, kalıcı depolama). Sonradan ⚙ Ayarlar → İzinler'den bakabilirsiniz.</p>" +
@@ -794,6 +804,7 @@
     ".hpBuy .x{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#111;font:700 1.2rem system-ui;cursor:pointer}" +
     ".hpAyar.ust{z-index:82}.hpAyarK .bas{display:flex;align-items:center;gap:8px;margin-bottom:6px}.hpAyarK .bas h2{flex:1;margin:0;text-align:left}" +
     ".hpAyarK .bas .x{display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;background:transparent;color:var(--ink,#1d2a24);border:1.5px solid var(--cizgi,#e7cfa9)}" +
+    ".hpAyarK .irtB{display:flex;gap:10px;padding:8px 4px 12px}.hpAyarK .irtB a{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:999px;font-weight:700;text-decoration:none;color:#fff;background:var(--yesil,#0f3d2e)}.hpAyarK .irtB a.wa{background:#1f9d55}.hpAyarK .irtB svg{width:20px;height:20px;fill:currentColor}" +
     ".hpAyarK .sr{display:flex;align-items:center;gap:12px;width:100%;padding:12px 4px;border:0;border-bottom:1px solid var(--cizgi,#e7cfa9);border-radius:0;background:transparent;color:var(--ink,#1d2a24);font:inherit;text-align:left}" +
     ".hpAyarK .sr .si{font-size:1.3rem;width:28px;text-align:center}.hpAyarK .sr .sy{flex:1;font-weight:700}.hpAyarK .sr .sy small{display:block;font-weight:500;color:var(--soft,#6b5b45);font-size:.8rem}" +
     ".hpAyarK .sr .sd{display:inline-block;padding:8px 16px;font-size:.92rem}.hpAyarK .sr .ok{font-size:1.4rem;color:var(--altin,#b8892d)}" +
