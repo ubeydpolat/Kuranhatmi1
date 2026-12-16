@@ -226,6 +226,14 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .tkrUst b { flex:1; text-align:center; font-size:.92rem; line-height:1.2; }
   .tkrUst button { border:1.5px solid rgba(243,227,181,.75); background:rgba(243,227,181,.18); color:#fff4d6; border-radius:999px; height:40px; padding:0 14px; font-size:.95rem; font-weight:800; cursor:pointer; white-space:nowrap; box-shadow:0 1px 4px rgba(0,0,0,.25); }
   .tkrUst button:active { background:rgba(243,227,181,.35); }
+  /* Sayaç sıfırlama onayı: sade, sayfa içi kart (tarayıcı penceresi yerine) */
+  .tkrOnay { position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.35); direction:ltr; }
+  .tkrOnay > div { background:var(--bg, #FCE8CF); color:var(--ink, #222); border-radius:18px; padding:18px 18px 14px; width:min(300px, 84vw); text-align:center; box-shadow:0 8px 30px rgba(0,0,0,.3); }
+  .tkrOnay p { margin:0 0 14px; font-size:1.05rem; font-weight:700; }
+  .tkrOnay .bt { display:flex; gap:10px; }
+  .tkrOnay button { flex:1; border:0; border-radius:12px; padding:11px 0; font-size:1rem; font-weight:800; cursor:pointer; }
+  .tkrOnay .vz { background:rgba(0,0,0,.08); color:inherit; }
+  .tkrOnay .ev { background:var(--ust, #0f3d2e); color:var(--ustyazi, #fff); }
   .tkrOrtak { text-align:center; font-size:.85rem; font-weight:700; color:var(--soft); padding:6px 10px; border-bottom:1px solid var(--line); background:var(--card); }
   .tkrOrtak b { color:var(--vurgu); }
   .tkrOrtu { position:absolute; left:0; right:0; background:var(--sayfa); pointer-events:none; display:none; z-index:2; }
@@ -1407,7 +1415,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     { id: "istigfar", ad: "İstiğfar", n: 100, bas: /^استغفر الله العظيم الكريم الذي لا اله الا هو/ },
     { id: "sekine", ad: "Sekine", n: 19, sekine: true },
     { id: "delail3", ad: "Salavât", n: 3, bas: /^اللهم صل علي سيدنا محمد و علي اله كل ما اختلف الملوان/, kes: "(٣)" },
-    { id: "tefriciye", ad: "Salât-ı Tefriciye", n: 4444, ortak: 1, soru: "Tefriciyeyi, tekrarlı okumak için tekrar modu açılsın mı?", tekSoru: 1, bas: /^اللهم صل صلاه كامله و سلم سلاما تاما/ }
+    { id: "tefriciye", ad: "Salât-ı Tefriciye", n: 4444, ortak: 1, soru: "Tefriciyeyi tekrarlı okumak için tekrar modu açılsın mı?", tekSoru: 1, bas: /^اللهم صل صلاه كامله و سلم سلاما تاما/ }
   ];
   function hzSade(t) {
     return String(t).replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u08D0-\u08FF\u200B-\u200F\uE000-\uE0FF]/g, "")
@@ -1565,7 +1573,16 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       yaz(); basa();
     };
     d.querySelector(".tkrEksi").onclick = function () { if (say > 0) { say--; yaz(); if (t.ortak && ortakBek() > 0) { ortakEkle(-1); ortakYaz(null); } } };
-    d.querySelector(".tkrSif").onclick = function () { if (!say || confirm("Sayaç sıfırlansın mı? (" + say + " / " + t.n + ")")) { say = 0; yaz(); basa(); } };
+    d.querySelector(".tkrSif").onclick = function () {
+      if (!say) return;
+      var o = document.createElement("div"); o.className = "tkrOnay";
+      o.innerHTML = '<div><p>Sayaç sıfırlansın mı?</p><div class="bt"><button type="button" class="vz">Vazgeç</button><button type="button" class="ev">Sıfırla</button></div></div>';
+      var kapa = function () { o.remove(); };
+      o.onclick = function (e) { if (e.target === o) kapa(); };
+      o.querySelector(".vz").onclick = kapa;
+      o.querySelector(".ev").onclick = function () { kapa(); say = 0; yaz(); basa(); };
+      d.appendChild(o);
+    };
     d.querySelector(".tkrX").onclick = function () { if (tkrKapat()) { try { if (history.state && history.state.tkr) { popYokSay = true; history.back(); } } catch (e) {} } };
   }
   var HZQ = {};
