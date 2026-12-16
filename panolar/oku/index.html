@@ -124,6 +124,16 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   window.addEventListener("appinstalled", function () { istem = null; kapa(); kaldir(); });
   btn.hidden = false;
   var adres = function () { return location.origin + location.pathname; };
+  /* Kişinin kendi telefonunda uygulamayı kurarken (WhatsApp'tan Chrome'a/Safari'ye geçiş) kişiye özel kod (t=) linkte taşınır:
+     Chrome'un hafızası WhatsApp'ınkinden ayrıdır; kod gitmezse Chrome kişiyi tanımaz ve isim sorar.
+     Kod yoksa (isimle girilmişse) kişinin yer linki (ad=…&l=…) taşınır. */
+  var kisiAdres = function () {
+    var t = ""; try { t = localStorage.getItem("hp_oku_t") || ""; } catch (e) {}
+    t = (t || (new URLSearchParams(location.search).get("t") || "")).replace(/[^a-z0-9]/g, "");
+    if (t) return adres() + "?t=" + t;
+    var q = new URLSearchParams(location.search); q.delete("tl"); q.delete("kitap"); q.delete("yeni");
+    return adres() + (q.toString() ? "?" + q.toString() : "");
+  };
   var kapa = function () { pen.hidden = true; };
   document.getElementById("kurkapa").onclick = kapa;
   pen.addEventListener("click", function (e) { if (e.target === pen) kapa(); });
@@ -135,20 +145,28 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     pen.hidden = false;
   };
   var chromeLinki = function () {
-    var u = adres().replace(/^https?:\/\//, "");
-    return "intent://" + u + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(adres()) + ";end";
+    var k = kisiAdres(), u = k.replace(/^https?:\/\//, "");
+    return "intent://" + u + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(k) + ";end";
   };
   btn.onclick = function () {
     if (istem) { var e = istem; istem = null; e.prompt(); (e.userChoice || Promise.resolve({})).then(function (c) { if (c && c.outcome === "accepted") kaldir(); }); return; }
     if (ios && (iosSafariDisi || icTarayici)) {
       var kb = document.createElement("button"); kb.type = "button"; kb.textContent = "🔗 Linki kopyala"; kb.setAttribute("data-ok", "✓ Kopyalandı");
-      if (window.HPKopya) HPKopya(kb, adres);
+      if (window.HPKopya) HPKopya(kb, kisiAdres);
       return goster("Önce Safari'de açın", ["Linki kopyalayın (aşağıdaki düğme).", "<b>Safari</b>'yi açıp adres çubuğuna yapıştırın.", "Safari'de alttaki <b>Paylaş</b> (□↑) düğmesine, sonra <b>Ana Ekrana Ekle</b>'ye dokunun."], kb);
     }
     if (ios) return goster("Ana ekrana ekleyin", ["Alttaki <b>Paylaş</b> (□↑) düğmesine dokunun.", "Listeyi aşağı kaydırıp <b>Ana Ekrana Ekle</b>'yi seçin.", "Sağ üstteki <b>Ekle</b>'ye dokunun. Simge ana ekranınıza gelir."]);
     if (android && icTarayici) {
-      var a = document.createElement("a"); a.href = chromeLinki(); a.textContent = "Chrome'da aç";
-      return goster("Chrome'da açın", ["<b>Chrome'da aç</b>'a dokunun.", "Sayfa Chrome'da açılınca sağ üstteki <b>📲 Uygulamayı yükle</b>'ye yeniden dokunun.", "Chrome'da açılmazsa: sağ üstteki <b>⋮</b> menüsünden <b>Tarayıcıda aç</b>'ı seçin."], a);
+      /* Tek dokunuşla Chrome'da (aynı kişi koduyla) açılır; orada ilk dokunuşta Chrome'un "Yükle" penceresi gelir.
+         Chrome açılamazsa (sayfa birkaç saniye sonra hâlâ öndeyse) tarif ve "Chrome'da aç" düğmesi gösterilir. */
+      var cl = chromeLinki();
+      location.href = cl;
+      setTimeout(function () {
+        if (document.visibilityState !== "visible") return;
+        var a = document.createElement("a"); a.href = cl; a.textContent = "Chrome'da aç";
+        goster("Chrome'da açın", ["<b>Chrome'da aç</b>'a dokunun.", "Sayfa Chrome'da açılınca ekrana bir kez dokunun ve <b>Yükle</b>'yi seçin.", "Chrome'da açılmazsa: sağ üstteki <b>⋮</b> menüsünden <b>Tarayıcıda aç</b>'ı seçin."], a);
+      }, 1800);
+      return;
     }
     goster("Ana ekrana ekleyin", ["Chrome'da sağ üstteki <b>⋮</b> menüsüne dokunun.", "<b>Uygulamayı yükle</b> ya da <b>Ana ekrana ekle</b>'yi seçin.", "<b>Yükle</b>'ye dokunun. Simge ana ekranınıza gelir."]);
   };
