@@ -1,0 +1,379 @@
+/**
+ * HATİMDEN YER AL – okuma uygulamasından herkese açık yer alma
+ * (Dönerli Kur'an Hatmi, Üç Aylar Hatmi, Cevşen Hatmi)
+ *
+ * Bu dosya Apps Script projesinde ayrı bir dosyadır (Hatimyeral). İstekler Mubarekhatim dosyasındaki
+ * mubarekDoPost üzerinden buraya gelir (yerDurum / yerTeklif / yerAl). Panoların verileri, Hatimpsnolari
+ * dosyasının kullandığı "Hatim Panoları Veri" klasöründeki dosyalardan okunur. Her kayıtta size e-posta gider.
+ * Kişi yer alınca o panoya yazılır, telefonu panonun rehberine eklenir ve okuma dizinine yazılır
+ * (yerleri okuma uygulamasında hemen açılır).
+ */
+const HatimYerAl = (function () {
+  // ===================== Kur'an düzeni (Üç Aylar panosuyla aynı tablolar) =====================
+  const SN="Fâtiha,Bakara,Âl-i İmrân,Nisâ,Mâide,En'âm,A'râf,Enfâl,Tevbe,Yûnus,Hûd,Yûsuf,Ra'd,İbrâhim,Hicr,Nahl,İsrâ,Kehf,Meryem,Tâhâ,Enbiyâ,Hac,Mü'minûn,Nûr,Furkân,Şuarâ,Neml,Kasas,Ankebût,Rûm,Lokmân,Secde,Ahzâb,Sebe',Fâtır,Yâsîn,Sâffât,Sâd,Zümer,Mü'min,Fussilet,Şûrâ,Zuhruf,Duhân,Câsiye,Ahkâf,Muhammed,Fetih,Hucurât,Kâf,Zâriyât,Tûr,Necm,Kamer,Rahmân,Vâkıa,Hadîd,Mücâdele,Haşr,Mümtehine,Saf,Cum'a,Münâfikûn,Teğâbün,Talâk,Tahrîm,Mülk,Kalem,Hâkka,Meâric,Nûh,Cin,Müzzemmil,Müddessir,Kıyâme,İnsan,Mürselât,Nebe',Nâziât,Abese,Tekvîr,İnfitâr,Mutaffifîn,İnşikâk,Bürûc,Târık,A'lâ,Gâşiye,Fecr,Beled,Şems,Leyl,Duhâ,İnşirâh,Tîn,Alak,Kadr,Beyyine,Zilzâl,Âdiyât,Kâria,Tekâsür,Asr,Hümeze,Fîl,Kureyş,Mâûn,Kevser,Kâfirûn,Nasr,Tebbet,İhlâs,Felak,Nâs".split(",");
+  const AC=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+  const PS=[0,7,12,23,31,36,44,55,64,68,76,83,90,95,100,108,112,119,126,133,141,148,152,160,170,176,183,188,193,197,203,209,217,222,226,231,237,240,244,252,255,259,263,266,271,276,281,288,289,293,302,308,315,322,330,338,345,354,363,370,376,384,393,401,408,414,425,433,441,446,450,458,466,473,479,487,493,499,504,507,512,516,519,526,530,537,544,552,558,567,572,579,584,587,594,598,606,614,620,627,633,640,647,655,663,668,671,674,678,682,686,692,700,705,710,714,719,726,733,739,745,751,758,764,772,777,782,789,797,807,816,824,833,841,848,857,862,870,879,883,890,899,907,913,920,926,931,935,940,946,954,965,976,984,991,997,1005,1011,1021,1027,1035,1041,1049,1058,1074,1084,1091,1097,1103,1109,1113,1117,1124,1132,1141,1149,1160,1168,1176,1185,1193,1200,1205,1212,1221,1229,1235,1241,1248,1255,1261,1266,1271,1275,1282,1289,1296,1303,1307,1314,1321,1328,1334,1341,1346,1352,1357,1364,1370,1378,1384,1389,1397,1406,1417,1425,1434,1442,1452,1461,1470,1478,1485,1492,1501,1510,1518,1526,1535,1544,1554,1561,1570,1581,1590,1600,1610,1618,1626,1633,1639,1648,1659,1665,1674,1682,1691,1699,1707,1712,1720,1725,1735,1741,1749,1755,1760,1768,1774,1783,1792,1802,1817,1833,1853,1872,1892,1907,1915,1927,1935,1943,1955,1965,1973,1980,1988,1994,2003,2011,2019,2029,2036,2046,2056,2067,2078,2087,2095,2104,2115,2125,2133,2144,2155,2160,2167,2174,2185,2193,2201,2214,2223,2237,2250,2261,2275,2288,2301,2314,2326,2345,2360,2385,2399,2412,2424,2435,2446,2461,2473,2483,2493,2507,2518,2527,2540,2555,2564,2573,2584,2595,2600,2610,2618,2625,2633,2641,2650,2659,2667,2673,2690,2700,2715,2732,2747,2762,2777,2791,2801,2811,2818,2822,2827,2834,2844,2849,2852,2857,2866,2875,2887,2898,2910,2922,2932,2951,2971,2992,3015,3043,3068,3091,3115,3138,3159,3172,3181,3194,3203,3214,3222,3235,3247,3257,3265,3273,3280,3287,3295,3302,3311,3322,3329,3336,3346,3354,3363,3370,3378,3385,3392,3403,3414,3424,3433,3441,3450,3459,3469,3480,3488,3497,3503,3514,3523,3533,3539,3548,3555,3563,3568,3576,3583,3587,3595,3606,3613,3620,3628,3637,3645,3654,3663,3671,3678,3690,3698,3704,3717,3732,3745,3759,3775,3788,3812,3839,3864,3890,3914,3941,3970,3986,3996,4012,4031,4053,4063,4068,4079,4089,4098,4105,4114,4125,4132,4140,4149,4158,4166,4173,4182,4191,4199,4210,4218,4229,4238,4247,4256,4264,4272,4282,4287,4294,4303,4316,4323,4335,4347,4358,4372,4385,4398,4414,4432,4453,4473,4486,4495,4505,4515,4524,4530,4538,4545,4556,4564,4574,4583,4592,4598,4606,4611,4616,4623,4630,4645,4665,4681,4705,4726,4749,4766,4784,4810,4828,4852,4873,4895,4917,4941,4968,4995,5029,5055,5078,5086,5093,5099,5104,5110,5115,5125,5129,5135,5142,5150,5155,5161,5168,5177,5185,5192,5199,5208,5217,5222,5229,5236,5241,5253,5267,5286,5313,5331,5357,5385,5414,5429,5447,5460,5475,5494,5512,5542,5570,5596,5616,5641,5672,5702,5727,5758,5800,5829,5854,5882,5909,5931,5963,5993,6016,6043,6072,6098,6125,6137,6155,6176,6193,6207,6221,6236];
+  const SURE = SN;
+  const OFF = [0]; AC.forEach(n => OFF.push(OFF[OFF.length - 1] + n));
+  const gi = (s, a) => OFF[s - 1] + a - 1;
+  const surahAt = i => { let lo = 1, hi = 114; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (OFF[m - 1] <= i) lo = m; else hi = m - 1; } return lo; };
+  const mpage = i => { let lo = 1, hi = 604; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (PS[m - 1] <= i) lo = m; else hi = m - 1; } return lo; };
+  const JS = [[1,1],[2,142],[2,253],[3,92],[4,24],[4,148],[5,83],[6,111],[7,88],[8,41],[9,94],[11,6],[12,53],[15,1],[17,1],[18,75],[21,1],[23,1],[25,21],[27,56],[29,46],[33,31],[36,28],[39,32],[41,47],[45,33],[51,31],[58,1],[67,1],[78,1]];
+  const J = JS.map((x, i) => { const a = gi(x[0], x[1]), b = i < 29 ? gi(JS[i + 1][0], JS[i + 1][1]) - 1 : 6235, p1 = 20 * i + 1, p2 = i < 29 ? 20 * i + 20 : 604; return { n: i + 1, a: a, b: b, p1: p1, p2: p2, pages: p2 - p1 + 1 }; });
+  const JP = J.map(j => j.p1);
+  const DS = new Array(606); DS[0] = 0; DS[605] = 6236;
+  J.forEach(j => {
+    let st = []; for (let p = mpage(j.a); p <= mpage(j.b); p++) st.push(Math.max(PS[p - 1], j.a));
+    if (j.n == 1) st = st.slice(1);
+    else if (j.n == 25) st = st.slice(0, 20);
+    else if (j.n == 30) st = [5672,5702,5726,5758,5791,5820,5848,5874,5897,5920,5948,5978,6007,6030,6058,6082,6103,6125,6138,6157,6176,6193,6207,6221];
+    st.forEach((v, k) => { DS[j.p1 + k] = v; });
+  });
+  const pageOf = i => { let lo = 0, hi = 604; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (DS[m] <= i) lo = m; else hi = m - 1; } return lo; };
+  const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+  function recSpan(r) {
+    if (r.tur == 'cuz') return [J[r.cuz - 1].a, J[r.cuz - 1].b];
+    if (r.tur == 'sayfa') { const p = JP[r.cuz - 1]; return [DS[p + r.bas - 1], DS[p + r.son] - 1]; }
+    return [gi(r.sure, r.bas != null ? r.bas : 1), gi(r.sure, r.son != null ? r.son : AC[r.sure - 1])];
+  }
+  function merge(iv) { iv = iv.slice().sort((x, y) => x[0] - y[0]); const o = []; iv.forEach(v => { const l = o[o.length - 1]; if (l && v[0] <= l[1] + 1) l[1] = Math.max(l[1], v[1]); else o.push([v[0], v[1]]); }); return o; }
+  const kesisir = (iv, a, b) => iv.some(v => v[0] <= b && v[1] >= a);
+  /* Ayet aralığını kayıtlara çevirir: tam cüz → cüz, tam sayfalar → sayfa, gerisi sure/ayet (panodaki ivRecs) */
+  function ivRecs(a, b, kisi) {
+    const out = [];
+    J.forEach(j => {
+      const x = Math.max(a, j.a), y = Math.min(b, j.b); if (x > y) return;
+      if (x == j.a && y == j.b) { out.push({ tur: 'cuz', cuz: j.n, kisi: kisi }); return; }
+      const p1 = pageOf(x), p2 = pageOf(y);
+      if (p1 >= 1 && p1 >= j.p1 && p2 <= j.p2 && x == DS[p1] && y + 1 == DS[p2 + 1]) { out.push({ tur: 'sayfa', cuz: j.n, bas: p1 - j.p1 + 1, son: p2 - j.p1 + 1, kisi: kisi }); return; }
+      let i = x;
+      while (i <= y) { const s = surahAt(i), e = Math.min(y, OFF[s] - 1); const r = { tur: 'sure', sure: s, kisi: kisi }; const ba = i - OFF[s - 1] + 1, so = e - OFF[s - 1] + 1; if (ba > 1 || so < AC[s - 1]) { r.bas = ba; r.son = so; } out.push(r); i = e + 1; }
+    });
+    return out;
+  }
+  /* Bir ayet aralığının mushaf sayfası cinsinden uzunluğu (kesirli) */
+  function sayfaBoyu(a, b) {
+    let t = 0;
+    for (let p = pageOf(a); p <= pageOf(b); p++) { const x = Math.max(a, DS[p]), y = Math.min(b, DS[p + 1] - 1); if (x <= y) t += (y - x + 1) / (DS[p + 1] - DS[p]); }
+    return t;
+  }
+  const sh = n => { const r = Math.round(n * 10) / 10; return String(r).replace('.', ','); };
+  const sayfaYaz = (a, b) => { const p1 = pageOf(a), p2 = pageOf(b); return p2 == 0 ? 'Fâtiha sayfası' : p1 == p2 ? 's. ' + p1 : 's. ' + (p1 || 'Fâtiha') + '–' + p2; };
+  function etiket(r) {
+    const sp = recSpan(r);
+    if (r.tur == 'cuz') return r.cuz + '. cüzün tamamı (s. ' + J[r.cuz - 1].p1 + '–' + J[r.cuz - 1].p2 + ')';
+    if (r.tur == 'sayfa') { const x = JP[r.cuz - 1]; return r.cuz + '. cüz, ' + (r.bas == r.son ? 's. ' + (x + r.bas - 1) : 's. ' + (x + r.bas - 1) + '–' + (x + r.son - 1)) + ' (' + (r.son - r.bas + 1) + ' sayfa)'; }
+    return SURE[r.sure - 1] + (r.bas ? ' ' + r.bas + '–' + r.son + '. ayetler' : ' suresi') + ' (' + sayfaYaz(sp[0], sp[1]) + ')';
+  }
+
+  // ===================== Yardımcılar =====================
+  var HS_DEGIL = /^(hanım|hanımı|hanımım|hanımefendi|eş|eşi|eşim|kız|kızı|kızım|kızları|oğul|oğlu|oğlum|oğulları|çocuk|çocuğu|çocukları|anne|annesi|annem|baba|babası|babam|ana|anası|kayınpeder|kayınpederi|kayınpederim|kayınvalide|kayınvalidesi|kayınvalidem|kayınço|kayınçosu|kardeş|kardeşi|kardeşim|kızkardeş|kızkardeşi|abi|abisi|ağabey|ağabeyi|abla|ablası|gelin|gelini|damat|damadı|torun|torunu|dede|dedesi|nine|ninesi|babaanne|babaannesi|anneanne|anneannesi|amca|amcası|dayı|dayısı|teyze|teyzesi|hala|halası|yeğen|yeğeni|enişte|eniştesi|yenge|yengesi|bacanak|bacanağı|baldız|baldızı|görümce|görümcesi|elti|eltisi|hoca|hocası|hocam|bey|hacı|aile|ailesi|büyük|küçük|ortanca|ve|ile|ikinci|üçüncü|birinci)$/;
+  const hsLow = s => String(s == null ? '' : s).toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim();
+  const hsTemiz = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().replace(/\s*\(\d{1,2}\)$/, '').replace(/\s+\d{1,2}$/, '').trim();
+  function hsParca(n) { const s = hsTemiz(n), m = s.match(/^(.+?)\s*\(([^()]+)\)$/); if (!m) return { tam: s, dis: s, ic: '' }; return { tam: s, dis: hsTemiz(m[1]), ic: hsTemiz(m[2]) }; }
+  function hsIsimMi(ic) { const s = String(ic == null ? '' : ic).toLocaleLowerCase('tr').trim(); if (!s || /\d/.test(s)) return false; const t = s.split(/[^a-zçğıöşüâîû]+/).filter(Boolean); return t.length > 0 && !t.every(w => HS_DEGIL.test(w)); }
+  const okuyucu = n => { const p = hsParca(n); return p.ic && hsIsimMi(p.ic) ? p.ic : p.tam; };
+  const araci = n => { const p = hsParca(n); return p.ic && hsIsimMi(p.ic) ? p.dis : ''; };
+  /* İsim: fazla boşluk/işaret temizlenir, kelime başları büyük harf olur (Türkçe) */
+  function adTemiz(s) {
+    s = String(s == null ? '' : s).replace(/[<>{}\[\]|#~"]/g, '').replace(/\s+/g, ' ').trim().slice(0, 50);
+    return s.split(' ').map(w => w ? w.charAt(0).toLocaleUpperCase('tr') + w.slice(1) : w).join(' ');
+  }
+  /* Telefon: nasıl yazılırsa yazılsın son 10 hane; 5 ile başlamalı */
+  function telHane(s) {
+    let d = String(s || '').replace(/\D/g, '');
+    if (d.indexOf('0090') === 0) d = d.slice(4); else if (d.indexOf('90') === 0 && d.length >= 12) d = d.slice(2);
+    if (d.charAt(0) === '0') d = d.slice(1);
+    return d;
+  }
+  const telYaz = d => '0' + d.slice(0, 3) + ' ' + d.slice(3, 6) + ' ' + d.slice(6, 8) + ' ' + d.slice(8, 10);
+  /* Panodaki kişiye özel link koduyla aynı kod (numara geri çözülemez) */
+  function telKod(tel) {
+    let d = String(tel || '').replace(/\D/g, ''); if (d.length < 10) return ''; d = d.slice(-10);
+    const s = 'hp1:' + d; let h1 = 0xdeadbeef ^ 7, h2 = 0x41c6ce57 ^ 7;
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  }
+  const yeniId = () => 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const bos = v => { v = String(v == null ? '' : v).trim(); return !v || v === 'Boş' || v.charAt(0) === '~'; };
+  const PANO_AD = { kuran: "Dönerli Kur'an Hatmi", ucaylar: 'Üç Aylar Hatmi', cevsen: 'Cevşen Hatmi' };
+
+  // ===================== Kur'an (dönerli) =====================
+  const kolAd = (d, c) => (d.basliklar || [])[c] || (c + 1) + '. Hatim';
+  function sonrakiHatimAdi(d) { let m = 0; (d.hatimler || []).forEach((_, i) => { const x = /^\s*(\d+)\s*\.\s*Hatim\b/i.exec(kolAd(d, i)); if (x) m = Math.max(m, +x[1]); }); return (m + 1) + '. Hatim'; }
+  /* İlk boş cüz: hatimler soldan sağa, her hatimde 1. cüzden 30. cüze; boş yoksa yeni hatimin 1. cüzü */
+  function kuranIlk(d) {
+    for (let c = 0; c < d.hatimler.length; c++) for (let r = 0; r < 30; r++) if (bos(d.hatimler[c][r])) return { c: c, r: r, baslik: kolAd(d, c), yeni: false };
+    return { c: d.hatimler.length, r: 0, baslik: sonrakiHatimAdi(d), yeni: true };
+  }
+  const kuranEtiket = o => o.baslik + ', ' + (o.r + 1) + '. cüz' + (o.yeni ? ' (yeni hatim)' : '');
+
+  // ===================== Üç Aylar =====================
+  function ucKayitlar(S) { return Object.keys(S.docs).filter(k => k.indexOf('verilen/') === 0).map(k => Object.assign({ id: k.slice(8) }, S.docs[k])).filter(r => r && r.tur); }
+  function ucHavuz(S) { const h = S.docs['ayarlar/havuz']; return h && typeof h.kisi === 'string' ? h.kisi.trim() : ''; }
+  /* Dolu aralıklar: boş yer hesabındaki (havuz) yerler boş sayılır */
+  function ucDolu(S) { const hv = hsLow(ucHavuz(S)); return merge(ucKayitlar(S).filter(r => !hv || hsLow(r.kisi) !== hv).map(recSpan)); }
+  function ucBosCuzler(dolu) { return J.filter(j => !kesisir(dolu, j.a, j.b)).map(j => j.n); }
+  function ucSureBoyu(s) { return sayfaBoyu(OFF[s - 1], OFF[s] - 1); }
+  function ucSureTeklif(dolu, s) {
+    const a = OFF[s - 1], b = OFF[s] - 1, boy = ucSureBoyu(s);
+    if (!kesisir(dolu, a, b)) return { bos: true, teklif: { r: [{ tur: 'sure', sure: s }], etiket: etiket({ tur: 'sure', sure: s }), boy: sh(boy) } };
+    /* Dolu: uzunluğu yakın boş sureler (önce geçmeyenler) */
+    const A = [];
+    for (let k = 1; k <= 114; k++) { if (k === s || kesisir(dolu, OFF[k - 1], OFF[k] - 1)) continue; const L = ucSureBoyu(k); if (L > boy * 1.6 + 0.3) continue; A.push({ k: k, L: L, f: Math.abs(L - boy) + (L > boy ? 0.25 : 0) }); }
+    A.sort((x, y) => x.f - y.f);
+    return { bos: false, sure: SURE[s - 1], boy: sh(boy), oneriler: A.slice(0, 6).map(x => ({ r: [{ tur: 'sure', sure: x.k }], etiket: etiket({ tur: 'sure', sure: x.k }), boy: sh(x.L) })) };
+  }
+  /* Sayfa al: istenen sayfa miktarı, tamamlanmaya en yakın (en az boş sayfası kalan) cüzden verilir;
+     o cüzde tam o kadar boş sayfa kaldıysa önceki cüzlerde daha çok boş olsa da oradan verilir. */
+  function ucSayfaTeklif(dolu, n) {
+    const adaylar = [];
+    J.forEach(j => {
+      const bosP = [];
+      for (let p = j.p1; p <= j.p2; p++) { const a = Math.max(DS[p], j.a), b = Math.min(DS[p + 1] - 1, j.b); if (a <= b && !kesisir(dolu, a, b)) bosP.push(p); }
+      if (bosP.length < n) return;
+      const kosu = []; bosP.forEach(p => { const l = kosu[kosu.length - 1]; if (l && l[1] + 1 === p) l[1] = p; else kosu.push([p, p]); });
+      adaylar.push({ j: j, bosSay: bosP.length, kosu: kosu, bosP: bosP, hepsi: bosP.length === j.pages });
+    });
+    if (!adaylar.length) return null;
+    /* önce kısmen verilmiş cüzler (tamamlanmaya en yakın), sonra tamamen boş cüzler */
+    adaylar.sort((x, y) => (x.hepsi - y.hepsi) || (x.bosSay - y.bosSay) || (x.j.n - y.j.n));
+    for (const ad of adaylar) {
+      const j = ad.j;
+      if (ad.bosSay === n) {   /* cüzü tamamlar: kalan boş sayfaların hepsi */
+        const r = ad.kosu.map(k => ({ tur: 'sayfa', cuz: j.n, bas: k[0] - j.p1 + 1, son: k[1] - j.p1 + 1 }));
+        return { r: r, etiket: r.map(etiket).join(' + '), tamamlar: true };
+      }
+      const uy = ad.kosu.filter(k => k[1] - k[0] + 1 >= n).sort((x, y) => (x[1] - x[0]) - (y[1] - y[0]))[0];
+      if (!uy) continue;
+      const r = [{ tur: 'sayfa', cuz: j.n, bas: uy[0] - j.p1 + 1, son: uy[0] - j.p1 + n }];
+      return { r: r, etiket: etiket(r[0]), tamamlar: false };
+    }
+    return null;
+  }
+  /* En çok kaç sayfa (bitişik) verilebilir */
+  function ucEnFazla(dolu) {
+    let en = 0;
+    J.forEach(j => { let k = 0; for (let p = j.p1; p <= j.p2; p++) { const a = Math.max(DS[p], j.a), b = Math.min(DS[p + 1] - 1, j.b); if (a <= b && !kesisir(dolu, a, b)) { k++; if (k > en) en = k; } else k = 0; } });
+    return en;
+  }
+  function ucTemizKayit(r) {
+    if (!r || typeof r !== 'object') return null;
+    if (r.tur === 'cuz') return isInt(r.cuz, 1, 30) ? { tur: 'cuz', cuz: r.cuz } : null;
+    if (r.tur === 'sayfa') { if (!isInt(r.cuz, 1, 30)) return null; const p = J[r.cuz - 1].pages; return isInt(r.bas, 1, p) && isInt(r.son, r.bas, p) ? { tur: 'sayfa', cuz: r.cuz, bas: r.bas, son: r.son } : null; }
+    if (r.tur === 'sure') return isInt(r.sure, 1, 114) ? { tur: 'sure', sure: r.sure } : null;
+    return null;
+  }
+  /* Kişinin bütün Üç Aylar yerlerinin okuma sorgusu (panodaki readUrl ile aynı) */
+  function ucOkumaQ(ad, kayitlar) {
+    const iv = merge(kayitlar.map(recSpan)); if (!iv.length) return '';
+    const sa = i => { const s = surahAt(i); return s + '.' + (i - OFF[s - 1] + 1); }, parts = []; let prevEnd = -1;
+    iv.forEach(v => J.forEach(j => {
+      const x = Math.max(v[0], j.a), y = Math.min(v[1], j.b); if (x > y) return;
+      const p = pageOf(x); let r = x;
+      if (x != DS[p] && x - DS[p] <= (DS[p + 1] - DS[p]) / 2 && x != OFF[surahAt(x) - 1]) r = Math.max(DS[p], j.a, prevEnd + 1);
+      parts.push(j.n + '_' + sa(r) + '_' + sa(x) + '_' + sa(y) + (x == prevEnd + 1 ? '_d' : '')); prevEnd = y;
+    }));
+    return 'p=' + parts.join(',') + '&ad=' + encodeURIComponent(ad) + '&y=1&g=1';
+  }
+
+  // ===================== Cevşen =====================
+  function cevIlk(L) {
+    const G = L.gruplar || [], S = L.satirlar || [];
+    for (let g = 0; g < G.length; g++) for (let s = 0; s < S.length; s++) if (!String((S[s].isimler || [])[g] || '').trim()) return { g: g, s: s, grup: G[g] || (g + 1) + '. Grup' };
+    return null;
+  }
+
+  // ===================== Okuma dizini =====================
+  function dizinGuncelle_(ic, pano, ad, fn) {
+    const f = ic.dizinDosyasi_(); if (!f) return;
+    let j = {}; try { j = JSON.parse(f.getBlob().getDataAsString('UTF-8')) || {}; } catch (e) { j = {}; }
+    const P = j[pano] = j[pano] || { t: Date.now(), m: {} }; P.m = P.m || {};
+    const k = hsLow(hsTemiz(ad)), e = P.m[k] || { ad: okuyucu(ad), a: araci(ad), L: [] };
+    if (fn(e, P.m) === false) return;
+    if (!e.L.length) return;
+    P.m[k] = e; f.setContent(JSON.stringify(j));
+    CacheService.getScriptCache().remove('dizin');
+  }
+  function dizinOku_(ic) { const f = ic.dizinDosyasi_(); if (!f) return {}; try { return JSON.parse(f.getBlob().getDataAsString('UTF-8')) || {}; } catch (e) { return {}; } }
+  /* Kur'an: aynı cüz sırasındaki (başka hatimdeki) bir kişinin okuma sorgusu kopyalanır, yalnız ad değişir */
+  function kuranQ_(dz, d, r, ad) {
+    const m = (dz.kuran && dz.kuran.m) || {};
+    for (let c = 0; c < d.hatimler.length; c++) {
+      const v = String(d.hatimler[c][r] || '').trim(); if (bos(v)) continue;
+      const e = m[hsLow(hsTemiz(v))]; if (!e || !Array.isArray(e.L)) continue;
+      const x = e.L.filter(y => y && y.ek === kolAd(d, c) && /(^|&)c=\d+/.test(y.q) && !/(^|&)h=/.test(y.q))[0];
+      if (x) return x.q.replace(/&ad=[^&]*/, '') + '&ad=' + encodeURIComponent(okuyucu(ad));
+    }
+    return '';
+  }
+  /* Cevşen: aynı satırdaki birinin sorgusu; yoksa başka satırdan bölüm numarası kaydırılarak */
+  function cevsenQ_(dz, L, s) {
+    const m = (dz.cevsen && dz.cevsen.m) || {}, S = L.satirlar || [], N = S.length || 14;
+    for (let s0 = 0; s0 < S.length; s0++) {
+      for (const v of (S[s0].isimler || [])) {
+        if (!String(v || '').trim()) continue;
+        const e = m[hsLow(hsTemiz(v))]; if (!e || !Array.isArray(e.L)) continue;
+        const x = e.L.filter(y => y && /(^|&)hr=\d+\./.test(y.q))[0]; if (!x) continue;
+        if (s0 === s) return x.q;
+        return x.q.replace(/(^|&)hr=(\d+)\./, (t, a, h) => a + 'hr=' + ((((+h - 1 + s - s0) % N) + N) % N + 1) + '.');
+      }
+    }
+    return '';
+  }
+
+  // ===================== Bildirim (e-posta) =====================
+  function bildir_(konu, metin) {
+    try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), konu, metin); } catch (e) {}
+  }
+  /* Kötüye kullanıma karşı: aynı kişi 6 saatte en çok 6, toplam saatte en çok 40 kayıt */
+  function sinir_(anahtar) {
+    const c = CacheService.getScriptCache(), k1 = 'ya_k_' + anahtar, k2 = 'ya_s_' + Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyyMMddHH');
+    const a = +(c.get(k1) || 0), b = +(c.get(k2) || 0);
+    if (a >= 6 || b >= 40) return false;
+    c.put(k1, String(a + 1), 21600); c.put(k2, String(b + 1), 3700);
+    return true;
+  }
+
+  // ===================== Kişi (kimin adına) =====================
+  /* b.kim: { ad, tel } (kayıtsız ya da başkası için) veya { ad, a, t, kendi:1 } (kayıtlı, kendisi için) veya { ad, hesap, t } (başkası için, yalnız isim) */
+  function kisi_(b) {
+    const k = b.kim || {}, ad = adTemiz(k.ad);
+    if (ad.length < 3 || !/[a-zçğıöşüâîû]/i.test(ad)) throw new Error('İsim en az 3 harf olmalı.');
+    if (k.kendi) {   /* kayıtlı okuyucu: panodaki adıyla ("Aracı (Okuyucu)") */
+      const a = adTemiz(k.a); return { ad: a ? a + ' (' + ad + ')' : ad, tel: '', t: String(k.t || '').replace(/[^a-z0-9]/g, '').slice(0, 20) };
+    }
+    if (k.tel) {
+      const d = telHane(k.tel);
+      if (d.length !== 10 || d.charAt(0) !== '5') throw new Error('Telefon numarası 05 ile başlayan 11 hane olmalı.');
+      return { ad: ad, tel: telYaz(d), t: telKod(d) };
+    }
+    if (k.hesap) {   /* başkası için, yalnız isim: hesap sahibinin adının yanında parantez içinde */
+      const h = adTemiz(k.hesap); if (h.length < 3) throw new Error('Hesap sahibi bulunamadı.');
+      return { ad: h + ' (' + ad + ')', tel: '', t: String(k.t || '').replace(/[^a-z0-9]/g, '').slice(0, 20) };
+    }
+    throw new Error('Telefon numaranızı yazın.');
+  }
+
+  // ===================== Veri deposu (Hatimpsnolari ile aynı dosyalar ve ayarlar) =====================
+  const VERI_KLASORU = 'Hatim Panoları Veri';
+  const DOSYA = { kuran: 'kuran.json', ucaylar: 'ucaylar.json', cevsen: 'cevsen.json' };
+  const props_ = () => PropertiesService.getScriptProperties();
+  function klasor_() {
+    const id = props_().getProperty('veri_klasoru');
+    if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+    const it = DriveApp.getFoldersByName(VERI_KLASORU); while (it.hasNext()) { const x = it.next(); if (!x.isTrashed()) return x; }
+    throw new Error('Veri klasörü bulunamadı');
+  }
+  function dosya_(anahtar, ad) {
+    const id = props_().getProperty(anahtar);
+    if (id) { try { const f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+    const it = klasor_().getFilesByName(ad); while (it.hasNext()) { const x = it.next(); if (!x.isTrashed()) return x; }
+    return null;
+  }
+  const IC = {
+    storeOku_: pano => { const f = dosya_('dosya_' + pano, DOSYA[pano]); if (!f) return null; const t = f.getBlob().getDataAsString('UTF-8'); if (pano === 'kuran') return t && t.length > 2 ? t : null; try { const j = JSON.parse(t); if (!j.docs) j.docs = {}; return j; } catch (e) { return { docs: {} }; } },
+    storeYaz_: (pano, v) => { const f = dosya_('dosya_' + pano, DOSYA[pano]); if (!f) throw new Error('Pano dosyası bulunamadı'); f.setContent(pano === 'kuran' ? v : JSON.stringify(v)); },
+    revArttir_: pano => { const r = String(Date.now()); props_().setProperty('rev_' + pano, r); return r; },   /* panolar değişikliği bununla fark eder */
+    kilitle_: fn => { const l = LockService.getScriptLock(); l.waitLock(30000); try { return fn(); } finally { l.releaseLock(); } },
+    dizinDosyasi_: () => dosya_('dosya_dizin', 'okuma-dizini.json')
+  };
+
+  // ===================== İşlemler =====================
+  function durum_(ic) {
+    const out = {};
+    try { const t = ic.storeOku_('kuran'); if (t) { const d = JSON.parse(t); const o = kuranIlk(d); out.kuran = Object.assign(o, { etiket: kuranEtiket(o) }); } } catch (e) {}
+    try { const S = ic.storeOku_('ucaylar'); if (S) { const dl = ucDolu(S); out.ucaylar = { bosCuz: ucBosCuzler(dl), sureler: SURE, boy: AC.map((_, i) => Math.round(ucSureBoyu(i + 1) * 10) / 10) }; } } catch (e) {}
+    try { const S = ic.storeOku_('cevsen'); const L = S && S.docs['liste/aktif']; if (L) { const o = cevIlk(L); out.cevsen = o ? Object.assign(o, { etiket: o.grup }) : { dolu: true }; } } catch (e) {}
+    return out;
+  }
+  function teklif_(ic, b) {
+    if (b.pano !== 'ucaylar') return { error: 'Geçersiz istek' };
+    const S = ic.storeOku_('ucaylar'); if (!S) return { error: 'Üç Aylar panosu bulunamadı' };
+    const dl = ucDolu(S);
+    if (b.tur === 'sure') { const s = Math.floor(+b.sure); if (!isInt(s, 1, 114)) return { error: 'Sure bulunamadı' }; return ucSureTeklif(dl, s); }
+    if (b.tur === 'sayfa') { const n = Math.floor(+b.n); if (!isInt(n, 1, 20)) return { error: 'Sayfa miktarı 1 ile 20 arasında olmalı.' }; const t = ucSayfaTeklif(dl, n); return t ? { teklif: t } : { yok: true, enFazla: ucEnFazla(dl) }; }
+    if (b.tur === 'cuz') { const c = Math.floor(+b.cuz); if (!isInt(c, 1, 30)) return { error: 'Geçersiz cüz' }; const j = J[c - 1]; return kesisir(dl, j.a, j.b) ? { dolu: true } : { teklif: { r: [{ tur: 'cuz', cuz: c }], etiket: etiket({ tur: 'cuz', cuz: c }) } }; }
+    return { error: 'Geçersiz istek' };
+  }
+  function al_(ic, b) {
+    const pano = String(b.pano || '');
+    if (!PANO_AD[pano]) return { error: 'Geçersiz hatim' };
+    /* Kayıtlı okuyucunun aracısı bilinmiyorsa okuma dizininden bulunur ("Adnan Bozkaya (Fatma)" → Fatma'nın hesabı) */
+    if (b.kim && b.kim.kendi && !b.kim.a) { try { const dz = dizinOku_(ic), n = hsLow(b.kim.ad), t = String(b.kim.t || ''); for (const p of ['kuran', 'ucaylar', 'cevsen']) { const m = (dz[p] && dz[p].m) || {}; const e = Object.keys(m).map(x => m[x]).filter(e => e && hsLow(e.ad) === n && e.a && (!t || !e.t || e.t === t))[0]; if (e) { b.kim.a = e.a; break; } } } catch (e) {} }
+    let k; try { k = kisi_(b); } catch (e) { return { error: e.message }; }
+    if (!sinir_(hsLow(k.ad).replace(/\s/g, '') + (k.tel || ''))) return { error: 'Çok sayıda kayıt yapıldı. Lütfen bir süre sonra tekrar deneyin.' };
+    const sonuc = ic.kilitle_(() => {
+      if (pano === 'kuran') {
+        const t = ic.storeOku_('kuran'); if (!t) return { error: 'Kur\'an panosu bulunamadı' };
+        const d = JSON.parse(t), o = kuranIlk(d);
+        /* teklif edilen yer bu arada alındıysa yeni ilk boş yer teklif edilir */
+        if (+b.c !== o.c || +b.r !== o.r) return { degisti: true, teklif: Object.assign(o, { etiket: kuranEtiket(o) }) };
+        if (o.yeni) { while (d.hatimler.length <= o.c) d.hatimler.push(Array(30).fill('Boş')); d.basliklar = d.hatimler.map((_, i) => kolAd(d, i)); d.basliklar[o.c] = o.baslik; }
+        d.hatimler[o.c][o.r] = k.ad;
+        if (k.tel) { d.telefonlar = d.telefonlar || {}; if (!d.telefonlar[k.ad]) d.telefonlar[k.ad] = k.tel; }
+        const m = 'Uygulamadan yer alındı: ' + k.ad + ' → ' + o.baslik + ', ' + (o.r + 1) + '. cüz' + (o.yeni ? ' (yeni hatim açıldı)' : '');
+        d.gecmis = [{ t: new Date().toISOString(), m: m }].concat(d.gecmis || []).slice(0, 300);
+        ic.storeYaz_('kuran', JSON.stringify(d, null, 1)); ic.revArttir_('kuran');
+        try { const q = kuranQ_(dizinOku_(ic), d, o.r, k.ad); if (q) dizinGuncelle_(ic, 'kuran', k.ad, e => { e.L = e.L.filter(x => x.ek !== o.baslik).concat([{ ek: o.baslik, q: q }]); if (k.t) e.t = k.t; }); } catch (e) {}
+        return { ok: true, yer: kuranEtiket(o) };
+      }
+      if (pano === 'cevsen') {
+        const S = ic.storeOku_('cevsen'); const L = S && S.docs['liste/aktif']; if (!L) return { error: 'Cevşen panosu bulunamadı' };
+        const o = cevIlk(L); if (!o) return { error: 'Cevşen hatminde boş yer kalmadı.' };
+        if (+b.g !== o.g || +b.s !== o.s) return { degisti: true, teklif: Object.assign(o, { etiket: o.grup }) };
+        const onceki = JSON.parse(JSON.stringify(L));
+        L.satirlar[o.s].isimler = L.satirlar[o.s].isimler || []; L.satirlar[o.s].isimler[o.g] = k.ad;
+        if (k.tel) { const R = S.docs['rehber/telefonlar'] = S.docs['rehber/telefonlar'] || { liste: {} }; R.liste = R.liste || {}; if (!R.liste[k.ad]) R.liste[k.ad] = k.tel; }
+        S.docs['gecmis/' + Date.now()] = { t: new Date().toISOString(), baslik: 'Uygulamadan: ' + o.grup + ': boş → ' + k.ad, onceki: onceki };
+        ic.storeYaz_('cevsen', S); ic.revArttir_('cevsen');
+        try { const q = cevsenQ_(dizinOku_(ic), L, o.s); if (q) dizinGuncelle_(ic, 'cevsen', k.ad, e => { e.L = e.L.filter(x => x.ek !== '').concat([{ ek: '', q: q }]); if (k.t) e.t = k.t; }); } catch (e) {}
+        return { ok: true, yer: o.grup };
+      }
+      /* Üç Aylar */
+      const S = ic.storeOku_('ucaylar'); if (!S) return { error: 'Üç Aylar panosu bulunamadı' };
+      const R = (Array.isArray(b.r) ? b.r : []).map(ucTemizKayit);
+      if (!R.length || R.length > 4 || R.some(x => !x)) return { error: 'Geçersiz yer' };
+      const dl = ucDolu(S), yeniIv = merge(R.map(recSpan));
+      if (yeniIv.some(v => kesisir(dl, v[0], v[1]))) return { dolu: true };
+      /* Boş yer hesabından (havuz) düşülür: çakışan havuz kayıtları silinir, kalan kısımları yeniden yazılır */
+      const hv = ucHavuz(S), sil = [], ekleH = [];
+      if (hv) ucKayitlar(S).forEach(r => {
+        if (hsLow(r.kisi) !== hsLow(hv)) return; const sp = recSpan(r), ov = yeniIv.filter(v => v[0] <= sp[1] && v[1] >= sp[0]); if (!ov.length) return;
+        sil.push(r); let c = sp[0]; ov.forEach(v => { if (v[0] > c) ekleH.push.apply(ekleH, ivRecs(c, v[0] - 1, r.kisi)); c = Math.max(c, v[1] + 1); }); if (c <= sp[1]) ekleH.push.apply(ekleH, ivRecs(c, sp[1], r.kisi));
+      });
+      sil.forEach(r => { delete S.docs['verilen/' + r.id]; });
+      const ekle = R.map(x => Object.assign({}, x, { kisi: k.ad })).concat(ekleH);
+      ekle.forEach(r => { S.docs['verilen/' + yeniId()] = r; });
+      if (k.tel) { const T = S.docs['rehber/telefonlar'] = S.docs['rehber/telefonlar'] || { liste: {} }; T.liste = T.liste || {}; if (!T.liste[k.ad]) T.liste[k.ad] = k.tel; }
+      const yer = R.map(etiket).join(', ');
+      S.docs['gecmis/' + yeniId()] = { t: new Date().toISOString(), kaynak: 'uygulama', baslik: ('Uygulamadan yer alındı: ' + k.ad + ' → ' + yer).slice(0, 120), ekle: ekle, sil: sil.map(r => { const x = Object.assign({}, r); delete x.id; return x; }) };
+      ic.storeYaz_('ucaylar', S); ic.revArttir_('ucaylar');
+      try { const benim = ucKayitlar(S).filter(r => hsLow(r.kisi) === hsLow(k.ad)), q = ucOkumaQ(k.ad, benim); if (q) dizinGuncelle_(ic, 'ucaylar', k.ad, e => { e.L = [{ ek: '', q: q }]; if (k.t) e.t = k.t; }); } catch (e) {}
+      return { ok: true, yer: yer };
+    });
+    if (sonuc && sonuc.ok) {
+      const kendi = b.kim && b.kim.kendi, hesap = b.kim && b.kim.hesap;
+      bildir_('📖 ' + PANO_AD[pano] + ': yeni kayıt – ' + k.ad,
+        'Okuma uygulamasından hatime yer alındı.\n\n' +
+        'Hatim: ' + PANO_AD[pano] + '\nYer: ' + sonuc.yer + '\nİsim: ' + k.ad + (k.tel ? '\nTelefon: ' + k.tel : '') +
+        (kendi ? '\n(Kayıtlı okuyucu, kendisi için aldı)' : hesap ? '\n(' + adTemiz(hesap) + ' başkası için aldı)' : '') +
+        '\nZaman: ' + Utilities.formatDate(new Date(), 'Europe/Istanbul', 'dd.MM.yyyy HH:mm') +
+        '\n\nKayıt panoya yazıldı; panonun Geçmiş bölümünden geri alınabilir.');
+      sonuc.ad = okuyucu(k.ad); sonuc.a = araci(k.ad); sonuc.t = k.t || '';
+    }
+    return sonuc;
+  }
+
+  const ISLEMLER = ['yerDurum', 'yerTeklif', 'yerAl'];
+  function islem(b, ic) {
+    ic = ic || IC;
+    if (b.op === 'yerDurum') return durum_(ic);
+    if (b.op === 'yerTeklif') return teklif_(ic, b);
+    if (b.op === 'yerAl') return al_(ic, b);
+    return { error: 'Bilinmeyen işlem' };
+  }
+  return { ISLEMLER: ISLEMLER, islem: islem, _test: { kuranIlk, ucDolu, ucSayfaTeklif, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_ } };
+})();
