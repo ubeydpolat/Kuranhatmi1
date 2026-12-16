@@ -87,6 +87,22 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   #kurtarif .devam[hidden] { display:none; }
   #kurtarif .okIos { position:fixed; right:26px; bottom:calc(8px + env(safe-area-inset-bottom)); font-size:2.4rem; color:var(--altin); animation:okZipla 1s ease-in-out infinite; }
   #kurtarif .okIos.orta { right:auto; left:50%; margin-left:-.6em; }
+  /* yükleniyor animasyonu: simge nefes alır, çevresinde dönen halka; altta dolan çubuk */
+  #kurtarif .yuk .simge { animation:simgeNefes 1.6s ease-in-out infinite; }
+  #kurtarif .simgeK { position:relative; width:92px; height:92px; flex:none; margin:14px 0 10px; }
+  #kurtarif .halka { display:none; position:absolute; inset:-14px; border-radius:50%; border:4px solid rgba(184,137,45,.25); border-top-color:var(--altin); animation:halka 1s linear infinite; }
+  #kurtarif .yuk .halka { display:block; }
+  #kurtarif .ilerle { width:100%; max-width:320px; height:10px; border-radius:99px; background:rgba(15,61,46,.12); overflow:hidden; margin:10px auto 0; }
+  #kurtarif .ilerle i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--yesil),var(--altin)); border-radius:99px; transition:width .25s linear; }
+  #kurtarif .bitti .simge { animation:simgeTamam .6s ease-out; }
+  #kurtarif .bitti h2 { color:var(--yesil); }
+  [data-theme="dark"] #kurtarif .bitti h2 { color:var(--altin); }
+  #kurtarif .tarif { color:var(--soft); font-size:.92rem; margin:16px 0 0; }
+  #kurtarif .tarif img { width:22px; height:22px; border-radius:6px; vertical-align:-5px; }
+  #kurtarif .tarif.vurgu { color:var(--ink); font-size:1.05rem; font-weight:600; background:rgba(184,137,45,.18); padding:10px 12px; border-radius:12px; }
+  @keyframes simgeNefes { 0%,100% { transform:scale(1); } 50% { transform:scale(1.07); } }
+  @keyframes halka { to { transform:rotate(360deg); } }
+  @keyframes simgeTamam { 0% { transform:scale(.8); } 60% { transform:scale(1.12); } 100% { transform:scale(1); } }
   @keyframes okZipla { 0%,100% { transform:translateY(0); } 50% { transform:translateY(10px); } }
   /* Giriş ekranı: telefon numarasıyla ya da isimle */
   .giris { background:var(--kart); border:1px solid var(--cizgi); border-radius:16px; padding:18px; }
@@ -159,7 +175,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   var istem = null, sonAcik = false;
   var SS = function (k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } };
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); istem = e; btn.hidden = false; if (!pen.hidden && sonAcik) ekran(true); });
-  window.addEventListener("appinstalled", function () { istem = null; kapa(); kaldir(); });
+  window.addEventListener("appinstalled", function () { istem = null; kaldir(); if (window.HPYuklendi) HPYuklendi(); });
   btn.hidden = false;
   var adres = function () { return location.origin + location.pathname; };
   /* Kişiye özel kod (t=) linkte taşınır: Chrome'un/ana ekran uygulamasının hafızası WhatsApp'ınkinden/Safari'ninkinden ayrıdır;
@@ -212,7 +228,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     if (istem) {
       ana = dugme("📲 Uygulamayı yükle", function () {
         var e = istem; istem = null; e.prompt();
-        (e.userChoice || Promise.resolve({})).then(function (c) { if (c && c.outcome === "accepted") { kapa(); kaldir(); } else ekran(); });
+        (e.userChoice || Promise.resolve({})).then(function (c) { if (c && c.outcome === "accepted") { kaldir(); yukleniyor(); } else ekran(); });
       }, 1);
       devam = false;                                  /* tek dokunuşla yüklenebiliyor: yalnız yükleme düğmesi */
     } else if (ios && iosChrome) {
@@ -233,7 +249,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       adim = ["Chrome'da sağ üstteki <b>⋮</b> menüsüne dokunun.", "<b>Uygulamayı yükle</b> ya da <b>Ana ekrana ekle</b>'yi seçin.", "<b>Yükle</b>'ye dokunun. Simge ana ekranınıza gelir."];
     }
     bas.textContent = "Okuma uygulamasını yükleyin";
-    var kutu = pen.firstElementChild; if (!kutu.querySelector(".simge")) kutu.insertAdjacentHTML("afterbegin", '<img class="simge" src="../ikon/okuma-192.png" alt="">');
+    var kutu = pen.firstElementChild; if (!kutu.querySelector(".simge")) kutu.insertAdjacentHTML("afterbegin", '<div class="simgeK"><img class="simge" src="../ikon/okuma-192.png" alt=""><span class="halka"></span></div>');
     ic.innerHTML = '<p class="acik">Yerlerinizi her gün tek dokunuşla açmak için uygulamayı telefonunuza yükleyin.</p>' +
       (adim ? "<ol>" + adim.map(function (a) { return "<li>" + a + "</li>"; }).join("") + "</ol>" : "") + ok;
     sat.innerHTML = "";
@@ -243,6 +259,48 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     sat.appendChild(kk);
     pen.classList.add("tam"); pen.hidden = false; document.documentElement.style.overflow = "hidden";
   };
+  /* "Yükle" denince: uygulamanın yüklendiğini gösteren animasyon (simgenin çevresinde dolan halka ve ilerleme çubuğu).
+     Chrome uygulamayı hazırlayınca (appinstalled) "✓ Uygulama yüklendi" ekranı ve "Uygulamayı aç" düğmesi gelir.
+     Chrome haber vermezse 25 saniye sonra yine "yüklendi" ekranına geçilir. Bu ekranlar kapanmaz: okuma uygulamadan yapılsın. */
+  var kutuHazir = function () {
+    var kutu = pen.firstElementChild; if (!kutu.querySelector(".simge")) kutu.insertAdjacentHTML("afterbegin", '<div class="simgeK"><img class="simge" src="../ikon/okuma-192.png" alt=""><span class="halka"></span></div>');
+    pen.classList.add("tam"); pen.hidden = false; document.documentElement.style.overflow = "hidden"; sonAcik = false;
+    return kutu;
+  };
+  var bitti = false, sure = 0;
+  var yukleniyor = function () {
+    var kutu = kutuHazir(); kutu.classList.add("yuk"); kutu.classList.remove("bitti");
+    document.getElementById("kurbas").textContent = "Uygulama yükleniyor…";
+    ic.innerHTML = '<p class="acik">Lütfen bekleyin, birkaç saniye sürebilir.</p><div class="ilerle"><i></i></div>';
+    sat.innerHTML = "";
+    var cubuk = ic.querySelector(".ilerle i"), y = 0, bas = Date.now();
+    clearInterval(sure);
+    sure = setInterval(function () {
+      if (bitti) return clearInterval(sure);
+      y = 92 * (1 - Math.exp(-(Date.now() - bas) / 5000));          /* yavaşlayarak %92'ye kadar dolar; yüklenince %100 */
+      cubuk.style.width = y.toFixed(1) + "%";
+      if (Date.now() - bas > 25000) yuklendi();
+    }, 120);
+  };
+  var acAdres = function () { var k = kisiAdres(); return k + (k.indexOf("?") < 0 ? "?" : "&") + "app=1"; };
+  var uygulamayiAc = function () {
+    /* Android'de yüklü uygulama kendi adresinin linklerini yakalar: bağlantı Android'e verilir, uygulama açılır.
+       Açılamazsa (sayfa hâlâ öndeyse) simgeye dokunma tarifi vurgulanır. */
+    var k = acAdres(), u = k.replace(/^https?:\/\//, "");
+    location.href = "intent://" + u + "#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end";
+    setTimeout(function () { if (document.visibilityState === "visible") { var t = ic.querySelector(".tarif"); if (t) t.classList.add("vurgu"); } }, 1500);
+  };
+  var yuklendi = function () {
+    if (bitti) return; bitti = true; clearInterval(sure);
+    var kutu = kutuHazir(); kutu.classList.remove("yuk"); kutu.classList.add("bitti");
+    document.getElementById("kurbas").textContent = "✓ Uygulama yüklendi";
+    ic.innerHTML = '<div class="ilerle"><i style="width:100%"></i></div>' +
+      '<p class="acik">Bundan sonra okumalarınızı uygulamadan yapın.</p>' +
+      '<p class="tarif">Açılmazsa ana ekranınızdaki <img src="../ikon/okuma-192.png" alt=""> <b>Okuma</b> simgesine dokunun.</p>';
+    sat.innerHTML = "";
+    sat.appendChild(dugme("📖 Uygulamayı aç", uygulamayiAc, 1));
+  };
+  window.HPYuklendi = function () { if (!pen.hidden && pen.firstElementChild.classList.contains("yuk")) yuklendi(); else { bitti = false; yuklendi(); } };
   window.HPKurulumEkrani = ekran;
   btn.onclick = function () { ekran(); };
   /* Kendiliğinden ve hemen: kişi bilinen (linkte kod/yerler var ya da bu telefon onu hatırlıyor) bir telefonda sayfa açılır açılmaz
