@@ -712,12 +712,12 @@
     link: function (p, isim) {
       try { return new URL("../" + PYOL[p] + "/?kisi=" + encodeURIComponent(isim), location.href).href; } catch (e) { return "../" + PYOL[p] + "/?kisi=" + encodeURIComponent(isim); }
     },
-    // Kimlik kartı kutusu: bu panoda yeri olmayan kişinin öteki panolardaki yerleri (yoksa null)
-    kutu: function (n) {
+    // Kimlik kartı kutusu: kişinin öteki panolardaki yerleri, dokununca o pano kişinin kartıyla açılır (yoksa null)
+    kutu: function (n, burada) {
       var L = HPYER.diger(n); if (!L.length) return null;
       var w = document.createElement("div"); w.className = "hpyer";
       w.style.cssText = "margin:0 0 10px;padding:10px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.08);display:flex;flex-direction:column;gap:8px";
-      var h = document.createElement("b"); h.textContent = "📌 Bu panoda yeri yok. Öteki panolardaki yerleri:"; w.append(h);
+      var h = document.createElement("b"); h.textContent = burada ? "🔀 Öteki panolardaki yerleri:" : "📌 Bu panoda yeri yok. Öteki panolardaki yerleri:"; w.append(h);
       L.forEach(function (e) {
         var a = document.createElement("a"); a.href = HPYER.link(e.pano, e.isim);
         a.style.cssText = "display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:10px;border:1px solid rgba(127,127,127,.45);text-decoration:none;color:inherit;font-weight:600;min-height:44px;box-sizing:border-box";
