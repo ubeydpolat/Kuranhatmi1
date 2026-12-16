@@ -1,0 +1,345 @@
+/* Hatim Panoları – okuma uygulaması: "Hatimden yer al" sayfası
+ * Kayıtsız bölümün altında "Hatimden yer al", kayıtlı okuyucunun ekranında "Hatimden yeni yer al" düğmesi bu sayfayı açar.
+ * Dönerli Kur'an Hatmi, Üç Aylar Hatmi, Cevşen Hatmi ve açık mübarek gün hatimleri; her birinde Bilgi al / Yer al.
+ * Kayıtlar sunucuda (Apps Script, Hatimyeral dosyası) panoya yazılır ve yöneticiye e-posta gider.
+ * Kayıtlı okuyucu: "Kendiniz için" ya da "Başkası için" (isim + telefon; yalnız isim yazılırsa yer, hesap sahibinin
+ * adının yanında parantez içinde yazılır). Kayıtsız kişiden yer almadan önce isim ve telefon istenir. */
+(function () {
+  "use strict";
+  var LSg = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var LSs = function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var norm = function (t) {
+    return String(t || "").toLocaleLowerCase("tr").replace(/ı/g, "i").replace(/ş/g, "s").replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ö/g, "o").replace(/ü/g, "u")
+      .replace(/[âàá]/g, "a").replace(/[îí]/g, "i").replace(/û/g, "u").replace(/['’`]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+  };
+  var BILGI = {
+    kuran: "Ramazan'da günlük, Ramazan'dan sonra haftalık olarak Cuma'dan Cuma'ya, her seferinde bir sonraki cüz olarak dönerli okunur.",
+    ucaylar: "Recep, Şaban ve Ramazan ayları boyunca aldığınız cüz, sure ya da sayfalar her gün okunur.",
+    cevsen: "Hizbü'l-Hakaik'ın 14 parçasından her gün bir diğer parçası dönerli okunarak 14 günde bir tamamlanır."
+  };
+  var AD = { kuran: "Dönerli Kur'an Hatmi", ucaylar: "Üç Aylar Hatmi", cevsen: "Cevşen Hatmi" };
+  var IK = { kuran: "📖", ucaylar: "🌙", cevsen: "📿", mubarek: "🕌" };
+
+  /* ---------- sunucu: aynı projenin dağıtımlarından yeni işlemleri bilen ilk cevap verir ---------- */
+  function cagir(op, govde) {
+    var L = (window.HP_APILER || []).slice(), i = 0, body = JSON.stringify(Object.assign({ op: op }, govde || {}));
+    var dene = function () {
+      if (i >= L.length) return Promise.reject(new Error("guncel"));
+      var u = L[i++];
+      return fetch(u, { method: "POST", body: body, redirect: "follow" })
+        .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+        .then(function (j) { if (j && (j.error === "auth" || /Bilinmeyen/.test(j.error || ""))) return dene(); return j; }, function () { return dene(); });
+    };
+    return dene();
+  }
+  var hataYaz = function (e) { return e && e.message === "guncel" ? "Sunucu bağlantısı kurulamadı ya da sunucu henüz güncellenmemiş. Biraz sonra tekrar deneyin." : "Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin."; };
+
+  /* ---------- görünüm ---------- */
+  var css = document.createElement("style");
+  css.textContent =
+    "#yeral{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);overflow:auto;-webkit-overflow-scrolling:touch}" +
+    "#yeral[hidden]{display:none}" +
+    "#yeral .ust{position:sticky;top:0;z-index:2;background:var(--yesil);color:#fff;display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 12px 12px}" +
+    "#yeral .ust button{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;width:38px;height:38px;font-size:1.3rem;line-height:1;cursor:pointer}" +
+    "#yeral .ust b{font-size:1.12rem}" +
+    "#yeral .ic{max-width:520px;margin:0 auto;padding:16px 16px 60px}" +
+    "#yeral .sekme{display:flex;gap:6px;background:var(--kart);border:1px solid var(--cizgi);border-radius:14px;padding:4px;margin-bottom:12px}" +
+    "#yeral .sekme button{flex:1;border:0;border-radius:10px;padding:11px;font:inherit;font-weight:650;background:transparent;color:var(--ink);cursor:pointer}" +
+    "#yeral .sekme button[aria-pressed=true]{background:var(--yesil);color:#fff}" +
+    "#yeral .kutu{background:var(--kart);border:1px solid var(--cizgi);border-radius:16px;padding:14px;margin-bottom:12px}" +
+    "#yeral label{display:block;font-weight:650;margin:2px 0 6px}" +
+    "#yeral input{width:100%;font:inherit;font-size:1.05rem;padding:11px;border-radius:12px;border:1px solid var(--cizgi);background:var(--bg);color:var(--ink);margin-bottom:10px}" +
+    "#yeral input::placeholder{color:var(--soft);opacity:.55}" +
+    "#yeral .not{color:var(--soft);font-size:.86rem;margin:0}" +
+    "#yeral .hatim{background:var(--kart);border:1px solid var(--cizgi);border-radius:16px;padding:12px 14px;margin-bottom:12px}" +
+    "#yeral .satir{display:flex;align-items:center;gap:10px}" +
+    "#yeral .satir .ik{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:1.25rem;background:rgba(184,137,45,.16)}" +
+    "#yeral .satir .ad{flex:1;min-width:0;font-weight:800;font-size:1.05rem}" +
+    "#yeral .satir .ad small{display:block;font-weight:600;font-size:.82rem;color:var(--soft)}" +
+    "#yeral .dg{border-radius:999px;padding:9px 12px;font:650 .9rem/1 system-ui,sans-serif;cursor:pointer;white-space:nowrap;border:1px solid var(--yesil);background:transparent;color:var(--ink)}" +
+    "#yeral .dg.ana{background:var(--yesil);color:#fff}" +
+    "#yeral .dg[aria-expanded=true]{background:rgba(15,61,46,.12)}" +
+    "#yeral .bilgi{margin:10px 0 2px;padding:10px 12px;border-radius:12px;background:rgba(184,137,45,.14);font-size:.95rem}" +
+    "#yeral .alt{margin-top:12px}" +
+    "#yeral .alt[hidden],#yeral .bilgi[hidden]{display:none}" +
+    "#yeral .uc{display:flex;gap:8px;flex-wrap:wrap}" +
+    "#yeral .uc .dg{flex:1}" +
+    "#yeral .izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:10px}" +
+    "#yeral .izgara button,#yeral .liste button{border:1px solid var(--cizgi);background:var(--bg);color:var(--ink);border-radius:12px;padding:11px 8px;font:inherit;font-weight:650;cursor:pointer;text-align:center}" +
+    "#yeral .liste{display:flex;flex-direction:column;gap:6px;margin-top:8px}" +
+    "#yeral .liste button{text-align:left;display:flex;align-items:center;gap:8px}" +
+    "#yeral .liste button small{margin-left:auto;color:var(--soft);font-weight:600}" +
+    "#yeral .msj{margin:10px 0 0;font-size:.95rem}" +
+    "#yeral .sira{display:flex;gap:8px;margin-top:10px}" +
+    "#yeral .sira input{margin:0}" +
+    "#yaSoru{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45);padding:12px}" +
+    "#yaSoru[hidden]{display:none}" +
+    "#yaSoru>div{width:100%;max-width:480px;background:var(--kart);color:var(--ink);border-radius:18px;padding:18px;border:1px solid var(--cizgi);margin-bottom:env(safe-area-inset-bottom);max-height:88vh;overflow:auto}" +
+    "#yaSoru h3{margin:0 0 8px;font-size:1.08rem}" +
+    "#yaSoru p{margin:0 0 10px}" +
+    "#yaSoru .yer{font-weight:800;font-size:1.08rem;background:rgba(184,137,45,.16);border-radius:12px;padding:10px 12px}" +
+    "#yaSoru label{display:block;font-weight:650;margin:4px 0 6px}" +
+    "#yaSoru input{width:100%;font:inherit;font-size:1.05rem;padding:11px;border-radius:12px;border:1px solid var(--cizgi);background:var(--bg);color:var(--ink);margin-bottom:10px}" +
+    "#yaSoru .d{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}" +
+    "#yaSoru .d button{border-radius:999px;padding:12px 16px;font:650 .98rem/1 system-ui,sans-serif;cursor:pointer;border:1px solid var(--yesil);background:transparent;color:var(--ink)}" +
+    "#yaSoru .d .ana{background:var(--yesil);color:#fff}" +
+    "#yaSoru .hata{color:#b3261e;font-weight:650}" +
+    "[data-theme=dark] #yaSoru .hata{color:#ffb4ab}";
+  document.head.appendChild(css);
+
+  var pen = document.createElement("div"); pen.id = "yeral"; pen.hidden = true; pen.setAttribute("role", "dialog"); pen.setAttribute("aria-modal", "true");
+  pen.innerHTML = '<div class="ust"><button type="button" aria-label="Geri">‹</button><b>Hatimden yer al</b></div><div class="ic"></div>';
+  document.body.appendChild(pen);
+  var ic = pen.querySelector(".ic");
+  var soru = document.createElement("div"); soru.id = "yaSoru"; soru.hidden = true; soru.innerHTML = "<div></div>"; document.body.appendChild(soru);
+  soru.addEventListener("click", function (e) { if (e.target === soru) soruKapa(); });
+
+  /* ---------- kim için ---------- */
+  var kayitli = function () { return !!LSg("hp_oku_ad") && !LSg("hp_oku_kayitsiz"); };
+  var mod = "kendi", baskaAd = "", baskaTel = "", kayitsizKim = null, kimTamam = false;
+  try { kayitsizKim = JSON.parse(LSg("hp_ya_kim") || "null"); } catch (e) {}
+  var telHane = function (s) { var d = String(s || "").replace(/\D/g, ""); if (d.indexOf("0090") === 0) d = d.slice(4); else if (d.indexOf("90") === 0 && d.length >= 12) d = d.slice(2); if (d.charAt(0) === "0") d = d.slice(1); return d; };
+  var telBicim = function (inp) {
+    inp.addEventListener("input", function () {
+      var ham = inp.value; if (/^\s*(\+|9)/.test(ham)) { inp.value = ham.replace(/[^\d+ ]/g, ""); return; }
+      var d = ham.replace(/\D/g, ""); if (d.charAt(0) === "5") d = "0" + d; d = d.slice(0, 11);
+      inp.value = [d.slice(0, 4), d.slice(4, 7), d.slice(7, 9), d.slice(9, 11)].filter(Boolean).join(" ");
+    });
+  };
+  /* Yer alacak kişinin bilgisi sunucuya böyle gider */
+  function kim() {
+    if (kayitli()) {
+      if (mod === "kendi") return { kendi: 1, ad: LSg("hp_oku_ad"), a: LSg("hp_oku_a") || "", t: LSg("hp_oku_t") || "" };
+      var hs = LSg("hp_oku_a") || LSg("hp_oku_ad");
+      return baskaTel ? { ad: baskaAd, tel: baskaTel } : { ad: baskaAd, hesap: hs, t: LSg("hp_oku_t") || "" };
+    }
+    return kayitsizKim ? { ad: kayitsizKim.ad, tel: kayitsizKim.tel } : null;
+  }
+  /* Yer almadan önce: kayıtsız kişiden isim ve telefon; "başkası için"de isim yazılmış olmalı */
+  function kimHazir(devam) {
+    if (kayitli()) {
+      if (mod === "baska") {
+        var ai = ic.querySelector("#yaBAd"), ti = ic.querySelector("#yaBTel");
+        baskaAd = (ai.value || "").replace(/\s+/g, " ").trim().split(" ").map(function (w) { return w ? w.charAt(0).toLocaleUpperCase("tr") + w.slice(1) : w; }).join(" "); baskaTel = (ti.value || "").trim();
+        if (baskaAd.length < 3) { ai.focus(); uyar("Yer alınacak kişinin ismini yazın."); return; }
+        if (baskaTel && telHane(baskaTel).length !== 10) { ti.focus(); uyar("Telefon numarası 05 ile başlayan 11 hane olmalı (ya da boş bırakın)."); return; }
+      }
+      return devam();
+    }
+    if (kimTamam && kayitsizKim) return devam();      /* bu açılışta bir kez sorulur */
+    soruAc('<h3>Bilgileriniz</h3><p>Yer alabilmek için isminizi ve telefon numaranızı yazın.</p>' +
+      '<label for="yaAd">İsminiz ve soyadınız</label><input id="yaAd" autocomplete="name" autocapitalize="words" value="' + esc(kayitsizKim ? kayitsizKim.ad : "") + '">' +
+      '<label for="yaTel">Telefon numaranız</label><input id="yaTel" type="tel" inputmode="numeric" autocomplete="tel" placeholder="05xx xxx xx xx" value="' + esc(kayitsizKim ? kayitsizKim.tel : "") + '">' +
+      '<p class="hata" id="yaH"></p><div class="d"><button type="button" data-x>Vazgeç</button><button type="button" class="ana" data-ok>Tamam</button></div>');
+    var a = soru.querySelector("#yaAd"), t = soru.querySelector("#yaTel"), h = soru.querySelector("#yaH");
+    telBicim(t); setTimeout(function () { (a.value ? t : a).focus(); }, 60);
+    soru.querySelector("[data-ok]").onclick = function () {
+      var ad = a.value.replace(/\s+/g, " ").trim();
+      if (ad.length < 3 || ad.indexOf(" ") < 0) { h.textContent = "İsminizi ve soyadınızı yazın."; a.focus(); return; }
+      if (telHane(t.value).length !== 10 || telHane(t.value).charAt(0) !== "5") { h.textContent = "Telefon numarası 05 ile başlayan 11 hane olmalı."; t.focus(); return; }
+      kayitsizKim = { ad: ad, tel: t.value.trim() }; LSs("hp_ya_kim", JSON.stringify(kayitsizKim)); kimTamam = true;
+      soruKapa(); devam();
+    };
+  }
+  var uyarZam = 0;
+  function uyar(m) { var u = ic.querySelector("#yaUyari"); if (!u) return; u.textContent = m; u.hidden = !m; clearTimeout(uyarZam); if (m) { u.scrollIntoView({ block: "center", behavior: "smooth" }); uyarZam = setTimeout(function () { u.hidden = true; }, 6000); } }
+
+  /* ---------- alt pencere (onay / sonuç) ---------- */
+  function soruAc(html) { soru.firstElementChild.innerHTML = html; soru.hidden = false; var x = soru.querySelector("[data-x]"); if (x) x.onclick = soruKapa; }
+  function soruKapa() { soru.hidden = true; }
+  function bekle(m) { soruAc('<p style="text-align:center;margin:18px 0">' + esc(m || "Lütfen bekleyin…") + "</p>"); }
+  function hata(m) { soruAc('<p class="hata">' + esc(m) + '</p><div class="d"><button type="button" class="ana" data-x>Tamam</button></div>'); }
+  var kimYazi = function () { var k = kim(); if (!k) return ""; if (k.kendi) return ""; return k.hesap ? " (" + k.ad + ", " + k.hesap + " hesabında)" : " – " + k.ad; };
+  /* "Almak istiyor musunuz?" → Evet → kayıt */
+  function onay(pano, baslik, yerYazi, ek, govde) {
+    soruAc("<h3>" + esc(baslik) + "</h3><p class=\"yer\">" + esc(yerYazi) + "</p>" + (ek ? "<p>" + ek + "</p>" : "") +
+      "<p>" + (kim() && !kim().kendi && kayitli() ? "<b>" + esc(kim().ad) + "</b> için almak istiyor musunuz?" : "Almak istiyor musunuz?") + "</p>" +
+      '<div class="d"><button type="button" data-x>Hayır</button><button type="button" class="ana" data-ok>Evet, alıyorum</button></div>');
+    soru.querySelector("[data-ok]").onclick = function () { kaydet(pano, govde); };
+  }
+  function kaydet(pano, govde) {
+    var k = kim(); if (!k) return kimHazir(function () { kaydet(pano, govde); });
+    bekle("Kaydediliyor…");
+    cagir("yerAl", Object.assign({ pano: pano, kim: k }, govde)).then(function (j) {
+      if (j && j.ok) return basarili(pano, j, k);
+      if (j && j.degisti && j.teklif) return onay(pano, AD[pano], j.teklif.etiket, "Az önce teklif edilen yer başkası tarafından alındı. Şu an boş olan ilk yer bu.", pano === "kuran" ? { c: j.teklif.c, r: j.teklif.r } : { g: j.teklif.g, s: j.teklif.s });
+      if (j && j.dolu) return hata("Bu yer az önce başkası tarafından alındı. Lütfen başka bir yer seçin.");
+      hata((j && j.error) || "Kaydedilemedi.");
+    }, function (e) { hata(hataYaz(e)); });
+  }
+  function basarili(pano, j, k) {
+    var kendi = !kayitli() || k.kendi, link = "";
+    if (!kendi && j.t && k.tel) link = location.origin + location.pathname + "?t=" + j.t;
+    soruAc('<h3>✓ Kaydınız yapıldı</h3><p class="yer">' + esc(AD[pano]) + ": " + esc(j.yer) + "</p>" +
+      "<p>" + (kendi ? "Yeriniz okuma listenize eklendi. Allah kabul etsin." : "<b>" + esc(j.a ? j.a + " (" + j.ad + ")" : j.ad) + "</b> için yer alındı. Allah kabul etsin.") + "</p>" +
+      '<div class="d">' + (link ? '<button type="button" data-wa>📤 Okuma linkini gönder</button>' : "") +
+      (kendi ? '<button type="button" class="ana" data-ok>📖 Okumaya başla</button>' : '<button type="button" class="ana" data-x>Tamam</button>') + "</div>");
+    var w = soru.querySelector("[data-wa]");
+    if (w) w.onclick = function () {
+      var d = telHane(k.tel), m = "Selamün aleyküm.\n" + AD[pano] + " – size verilen yer: " + j.yer + "\nYerlerinizi bu linkten açıp okuyabilirsiniz:\n" + link + "\nAllah kabul etsin.";
+      location.href = "https://wa.me/90" + d + "?text=" + encodeURIComponent(m);
+    };
+    var ok = soru.querySelector("[data-ok]");
+    if (ok) ok.onclick = function () {
+      /* kendisi için: okuyucu bu telefonda kayıtlı olur, liste güncel yerlerle yeniden açılır */
+      if (!kayitli()) { LSs("hp_oku_ad", j.ad); LSs("hp_oku_a", j.a || ""); if (j.t) LSs("hp_oku_t", j.t); }
+      LSs("hp_oku_kayitsiz", null); LSs("hp_oku_link", null);
+      location.replace(location.pathname);
+    };
+  }
+
+  /* ---------- sayfa ---------- */
+  var durum = null, mubarek = null;
+  function ciz() {
+    var h = "";
+    if (kayitli()) {
+      h += '<div class="sekme" role="group"><button type="button" data-m="kendi" aria-pressed="' + (mod === "kendi") + '">Kendiniz için</button><button type="button" data-m="baska" aria-pressed="' + (mod === "baska") + '">Başkası için</button></div>';
+      if (mod === "baska") h += '<div class="kutu"><label for="yaBAd">Yer alınacak kişinin ismi</label><input id="yaBAd" autocapitalize="words" value="' + esc(baskaAd) + '">' +
+        '<label for="yaBTel">Telefon numarası</label><input id="yaBTel" type="tel" inputmode="numeric" placeholder="05xx xxx xx xx" value="' + esc(baskaTel) + '">' +
+        '<p class="not">Telefon yazılırsa yer doğrudan o kişiye ait olur. Yalnız isim yazılırsa yer, panoda sizin isminizin yanında parantez içinde yazılır.</p></div>';
+    }
+    h += '<p id="yaUyari" class="hata kutu" hidden style="color:#b3261e;font-weight:650"></p>';
+    ["kuran", "ucaylar", "cevsen"].forEach(function (p) {
+      h += '<div class="hatim" data-p="' + p + '"><div class="satir"><span class="ik">' + IK[p] + '</span><span class="ad">' + AD[p] + '</span>' +
+        '<button type="button" class="dg" data-bilgi aria-expanded="false">Bilgi al</button><button type="button" class="dg ana" data-al>Yer al</button></div>' +
+        '<p class="bilgi" hidden>' + esc(BILGI[p]) + "</p>" + (p === "ucaylar" ? '<div class="alt" hidden></div>' : "") + "</div>";
+    });
+    if (mubarek && mubarek.length) {
+      h += '<p style="color:var(--soft);font-weight:650;margin:18px 4px 8px">Mübarek gün hatimleri</p>';
+      mubarek.forEach(function (e) {
+        var kalan = Math.max(0, (e.toplam || 0) - (e.alinan || 0));
+        h += '<div class="hatim"><div class="satir"><span class="ik">' + IK.mubarek + '</span><span class="ad">' + esc(e.ad) +
+          "<small>" + (e.son ? esc(e.son) + " · " : "") + kalan + " boş cüz</small></span>" +
+          '<button type="button" class="dg ana" data-mh="' + esc(e.id) + '">Cüz al</button></div></div>';
+      });
+    }
+    ic.innerHTML = h;
+    var bt = ic.querySelector("#yaBTel"); if (bt) telBicim(bt);
+    ic.querySelectorAll("[data-m]").forEach(function (b) { b.onclick = function () { var a = ic.querySelector("#yaBAd"), t = ic.querySelector("#yaBTel"); if (a) { baskaAd = a.value; baskaTel = t.value; } mod = b.getAttribute("data-m"); ciz(); if (mod === "baska") ic.querySelector("#yaBAd").focus(); }; });
+    ic.querySelectorAll(".hatim[data-p]").forEach(function (d) {
+      var p = d.getAttribute("data-p"), bi = d.querySelector("[data-bilgi]"), bp = d.querySelector(".bilgi");
+      bi.onclick = function () { bp.hidden = !bp.hidden; bi.setAttribute("aria-expanded", String(!bp.hidden)); };
+      d.querySelector("[data-al]").onclick = function () { kimHazir(function () { yerAl(p, d); }); };
+    });
+    ic.querySelectorAll("[data-mh]").forEach(function (b) {
+      b.onclick = function () {
+        /* Mübarek gün hatmi sayfası açılır; isim kutusu bu telefondaki isimle dolu gelir */
+        var k = kim(); if (k && !k.kendi && k.ad) LSs("mh_ad", k.ad); else if (LSg("hp_oku_ad")) LSs("mh_ad", LSg("hp_oku_ad"));
+        location.href = "../mubarek/?h=" + encodeURIComponent(b.getAttribute("data-mh"));
+      };
+    });
+  }
+  function durumAl() { return cagir("yerDurum").then(function (j) { durum = j || {}; return durum; }); }
+  function yerAl(p, d) {
+    if (p === "ucaylar") return ucAc(d);
+    bekle("Boş yer aranıyor…");
+    durumAl().then(function (j) {
+      if (p === "kuran") {
+        if (!j.kuran) return hata("Kur'an hatmi bilgisi alınamadı.");
+        onay("kuran", AD.kuran, j.kuran.etiket, "Panoda boş olan ilk cüz size teklif ediliyor." + (j.kuran.yeni ? " (Bütün hatimler dolu olduğu için yeni bir hatim açılır.)" : ""), { c: j.kuran.c, r: j.kuran.r });
+      } else {
+        if (!j.cevsen) return hata("Cevşen hatmi bilgisi alınamadı.");
+        if (j.cevsen.dolu) return hata("Cevşen hatminde şu an boş yer yok.");
+        onay("cevsen", AD.cevsen, j.cevsen.etiket, "Her gün bir sonraki parçayı okursunuz; bugün okuyacağınız parça okuma listenizde görünür.", { g: j.cevsen.g, s: j.cevsen.s });
+      }
+    }, function (e) { hata(hataYaz(e)); });
+  }
+
+  /* ---------- Üç Aylar: Cüz al / Sure al / Sayfa al ---------- */
+  function ucAc(d) {
+    var alt = d.querySelector(".alt");
+    if (!alt.hidden && alt.querySelector(".uc")) { alt.hidden = true; return; }
+    alt.hidden = false;
+    alt.innerHTML = '<div class="uc"><button type="button" class="dg" data-t="cuz">Cüz al</button><button type="button" class="dg" data-t="sure">Sure al</button><button type="button" class="dg" data-t="sayfa">Sayfa al</button></div><div class="ici"></div>';
+    var ici = alt.querySelector(".ici");
+    alt.querySelectorAll("[data-t]").forEach(function (b) {
+      b.onclick = function () {
+        alt.querySelectorAll("[data-t]").forEach(function (x) { x.classList.toggle("ana", x === b); });
+        var t = b.getAttribute("data-t");
+        if (t === "cuz") ucCuz(ici); else if (t === "sure") ucSure(ici); else ucSayfa(ici);
+      };
+    });
+  }
+  function ucCuz(ici) {
+    ici.innerHTML = '<p class="msj">Boş cüzler yükleniyor…</p>';
+    durumAl().then(function (j) {
+      var L = (j.ucaylar && j.ucaylar.bosCuz) || [];
+      if (!L.length) { ici.innerHTML = '<p class="msj">Şu an tamamen boş cüz yok. Sure ya da sayfa alabilirsiniz.</p>'; return; }
+      ici.innerHTML = '<p class="msj">Boş cüzler (birine dokunun):</p><div class="izgara">' + L.map(function (n) { return '<button type="button" data-c="' + n + '">' + n + ". cüz</button>"; }).join("") + "</div>";
+      ici.querySelectorAll("[data-c]").forEach(function (b) {
+        b.onclick = function () {
+          var c = +b.getAttribute("data-c"); bekle();
+          cagir("yerTeklif", { pano: "ucaylar", tur: "cuz", cuz: c }).then(function (t) {
+            if (t && t.teklif) onay("ucaylar", AD.ucaylar, t.teklif.etiket, "", { r: t.teklif.r });
+            else hata(t && t.dolu ? "Bu cüz az önce alındı. Başka bir cüz seçin." : (t && t.error) || "Teklif alınamadı.");
+          }, function (e) { hata(hataYaz(e)); });
+        };
+      });
+    }, function (e) { ici.innerHTML = '<p class="msj">' + esc(hataYaz(e)) + "</p>"; });
+  }
+  function ucSure(ici) {
+    ici.innerHTML = '<label for="yaSure" style="margin-top:12px">Almak istediğiniz sure</label><input id="yaSure" autocomplete="off" placeholder="Sure adını yazın (ör. Yâsîn)"><div class="liste" id="yaSL"></div><p class="msj" id="yaSM"></p>';
+    var inp = ici.querySelector("#yaSure"), L = ici.querySelector("#yaSL"), M = ici.querySelector("#yaSM");
+    var sureler = function () { return (durum && durum.ucaylar && durum.ucaylar.sureler) || []; };
+    if (!sureler().length) durumAl().catch(function () {});
+    setTimeout(function () { inp.focus(); }, 60);
+    inp.addEventListener("input", function () {
+      var q = norm(inp.value).replace(/ (suresi|sure)$/, ""); L.innerHTML = ""; M.textContent = "";
+      if (q.length < 2) return;
+      var S = sureler(), B = (durum && durum.ucaylar && durum.ucaylar.boy) || [];
+      var A = S.map(function (ad, i) { var n = norm(ad); return { i: i, ad: ad, p: n === q ? 0 : n.indexOf(q) === 0 ? 1 : n.replace(/ /g, "").indexOf(q.replace(/ /g, "")) >= 0 ? 2 : 9 }; })
+        .filter(function (x) { return x.p < 9; }).sort(function (a, b) { return a.p - b.p || a.i - b.i; }).slice(0, 6);
+      A.forEach(function (x) {
+        var b = document.createElement("button"); b.type = "button";
+        b.innerHTML = "<span>" + esc(x.ad) + " suresi</span><small>" + (B[x.i] != null ? String(B[x.i]).replace(".", ",") + " sayfa" : "") + "</small>";
+        b.onclick = function () { inp.value = x.ad; L.innerHTML = ""; sureSor(x.i + 1, M); };
+        L.appendChild(b);
+      });
+    });
+  }
+  function sureSor(s, M) {
+    bekle("Sure kontrol ediliyor…");
+    cagir("yerTeklif", { pano: "ucaylar", tur: "sure", sure: s }).then(function (t) {
+      if (t && t.bos) return onay("ucaylar", AD.ucaylar, t.teklif.etiket, "Bu sure boş, alabilirsiniz (" + t.teklif.boy + " sayfa).", { r: t.teklif.r });
+      if (t && t.oneriler) {
+        var h = "<h3>" + esc(t.sure) + " suresi dolu</h3><p>Uzunluğu yakın şu sureler boş; birini seçebilirsiniz:</p><div class=\"liste\" style=\"display:flex;flex-direction:column;gap:6px\">" +
+          t.oneriler.map(function (o, i) { return '<button type="button" data-o="' + i + '" style="border:1px solid var(--cizgi);background:var(--bg);color:var(--ink);border-radius:12px;padding:11px;font:inherit;font-weight:650;text-align:left;cursor:pointer">' + esc(o.etiket) + ' <small style="color:var(--soft)">· ' + esc(o.boy) + " sayfa</small></button>"; }).join("") +
+          '</div><div class="d"><button type="button" data-x>Kapat</button></div>';
+        if (!t.oneriler.length) h = "<h3>" + esc(t.sure) + ' suresi dolu</h3><p>Uzunluğu yakın boş sure kalmadı. Sayfa almayı deneyebilirsiniz.</p><div class="d"><button type="button" class="ana" data-x>Tamam</button></div>';
+        soruAc(h);
+        soru.querySelectorAll("[data-o]").forEach(function (b) { b.onclick = function () { var o = t.oneriler[+b.getAttribute("data-o")]; onay("ucaylar", AD.ucaylar, o.etiket, "Bu sure boş, alabilirsiniz (" + o.boy + " sayfa).", { r: o.r }); }; });
+        return;
+      }
+      hata((t && t.error) || "Teklif alınamadı.");
+    }, function (e) { hata(hataYaz(e)); });
+  }
+  function ucSayfa(ici) {
+    ici.innerHTML = '<label for="yaSay" style="margin-top:12px">İstediğiniz sayfa miktarı</label><div class="sira"><input id="yaSay" type="number" inputmode="numeric" min="1" max="20" placeholder="Kaç sayfa?"><button type="button" class="dg ana" data-b>Yer bul</button></div>' +
+      '<p class="not" style="margin-top:8px">Boş sayfası kalan cüzlerden, tamamlanmaya en yakın olandan verilir.</p>';
+    var inp = ici.querySelector("#yaSay"); setTimeout(function () { inp.focus(); }, 60);
+    var bul = function () {
+      var n = Math.floor(+inp.value); if (!(n >= 1 && n <= 20)) { inp.focus(); return; }
+      bekle("Boş sayfa aranıyor…");
+      cagir("yerTeklif", { pano: "ucaylar", tur: "sayfa", n: n }).then(function (t) {
+        if (t && t.teklif) return onay("ucaylar", AD.ucaylar, t.teklif.etiket, t.teklif.tamamlar ? "Bu sayfalar o cüzü tamamlıyor." : "", { r: t.teklif.r });
+        if (t && t.yok) return hata(t.enFazla ? "İstediğiniz miktarda bitişik boş sayfa kalmadı. Şu an en fazla " + t.enFazla + " sayfa verilebilir." : "Üç Aylar hatminde boş sayfa kalmadı. Sure almayı deneyebilirsiniz.");
+        hata((t && t.error) || "Teklif alınamadı.");
+      }, function (e) { hata(hataYaz(e)); });
+    };
+    ici.querySelector("[data-b]").onclick = bul;
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") bul(); });
+  }
+
+  /* ---------- aç / kapa (telefonun geri tuşu sayfayı kapatır) ---------- */
+  function ac() {
+    mod = "kendi"; kimTamam = false; pen.hidden = false; document.documentElement.style.overflow = "hidden"; ciz(); pen.scrollTop = 0;
+    try { history.pushState({ yeral: 1 }, ""); } catch (e) {}
+    durumAl().catch(function () {});
+    cagir("acikListe").then(function (j) { if (j && Array.isArray(j.liste)) { mubarek = j.liste.filter(function (e) { return !e.kapali; }); if (!pen.hidden && mubarek.length) ciz(); } }, function () {});
+  }
+  function kapa() { soruKapa(); pen.hidden = true; document.documentElement.style.overflow = ""; }
+  pen.querySelector(".ust button").onclick = function () { if (history.state && history.state.yeral) history.back(); else kapa(); };
+  window.addEventListener("popstate", function () { if (!soru.hidden) { soruKapa(); try { history.pushState({ yeral: 1 }, ""); } catch (e) {} return; } if (!pen.hidden) kapa(); });
+  window.HPYerAl = { ac: ac };
+})();

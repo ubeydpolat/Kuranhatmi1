@@ -378,6 +378,9 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   var APILER = ["https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec","https://script.google.com/macros/s/AKfycbzme_0rWeeUkMxCS8amkGcxU69o2nBg1jN7HG5iag4lLB-3d5_KoYQB73uZEOZJ2lWz0g/exec","https://script.google.com/macros/s/AKfycbyaomwT_vQVSEkW5y2iwifOa4b4NhRobs4_Wqim5HulIRtlDsFH1hFHwul2qdpfgbJ9Pg/exec","https://script.google.com/macros/s/AKfycbwIgC5oMGh5zDWJLQcSBEWpFqQTQPAQDkFgZX6rp3nVpCB1cFG84pbktWWNEUCS38AcEQ/exec"];
   /* Son cevap veren dağıtım bu cihazda hatırlanır ve önce o denenir (sırayla beklemeden hızlı açılış) */
   (function () { var s = LSg("hp_oku_api"), k = APILER.indexOf(s); if (k > 0) { APILER.splice(k, 1); APILER.unshift(s); } })();
+  window.HP_APILER = APILER;      /* "Hatimden yer al" sayfası (yeral.js) da bunları kullanır */
+  /* Okuyucunun adı ve (parantezli isimlerde) aracısı bu telefonda saklanır */
+  var kisiYaz = function (o) { LSs("hp_oku_ad", o.ad); LSs("hp_oku_a", o.a || ""); };
   var bul = function (ad) {
     var i = 0, son = null;
     var dene = function () {
@@ -449,7 +452,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     var secEl = function (o) {
       var b = document.createElement("button"); b.className = "oneri"; b.type = "button";
       b.innerHTML = '<span>👤</span><b>' + esc0(o.ad) + "</b>" + (o.a ? "<small><b>" + esc0(o.a) + "</b> aracılığıyla</small>" : "");
-      b.onclick = function () { LSs("hp_oku_ad", o.ad); git(o.ad, o.L); };
+      b.onclick = function () { kisiYaz(o); git(o.ad, o.L); };
       return b;
     };
     var onerNo = 0, onerZam = 0;
@@ -488,7 +491,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       if (ad.length < 2) { msj.textContent = "Lütfen adınızı yazın."; return; }
       msj.textContent = "Aranıyor…"; sec.innerHTML = "";
       bul(ad).then(function (j) {
-        if (j && j.L) { LSs("hp_oku_ad", j.ad); git(j.ad, j.L); return; }
+        if (j && j.L) { kisiYaz(j); git(j.ad, j.L); return; }
         if (j && j.secenek) {
           msj.textContent = "Birden çok kayıt var, kendinizi seçin:";
           onerNo++; j.secenek.forEach(function (o) { sec.appendChild(secEl(o)); });
@@ -504,7 +507,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     };
     if (deger || mesaj) setTimeout(function () { inp.focus(); }, 50);
   };
-  window.okuIsimDegistir = function () { LSs("hp_oku_kayitsiz", null); LSs("hp_oku_ad", null); LSs("hp_oku_link", null); LSs("hp_oku_t", null); location.replace(location.pathname + "?yeni=1"); };
+  window.okuIsimDegistir = function () { LSs("hp_oku_kayitsiz", null); LSs("hp_oku_ad", null); LSs("hp_oku_a", null); LSs("hp_oku_link", null); LSs("hp_oku_t", null); location.replace(location.pathname + "?yeni=1"); };
   /* Telefon koduyla bulunanlar: tek okuyucu → o; aynı telefonda birden çok okuyucu (aile) → bu telefonda seçilmiş olan */
   var telSec = function (j) {
     if (!j) return null; if (j.L) return j;
@@ -518,16 +521,22 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     L.forEach(function (o) {
       var b = document.createElement("button"); b.className = "yer"; b.type = "button";
       b.innerHTML = '<span class="ik">👤</span><span><b>' + esc0(o.ad) + "</b>" + (o.a ? '<small><b class="araci">' + esc0(o.a) + "</b> aracılığıyla</small>" : "") + '</span><span class="ok">›</span>';
-      b.onclick = function () { LSs("hp_oku_ad", o.ad); git(o.ad, o.L); };
+      b.onclick = function () { kisiYaz(o); git(o.ad, o.L); };
       ana0.appendChild(b);
     });
+  };
+  /* "Hatimden yer al" düğmesi (sayfası yeral.js) */
+  var yerAlDugme = function (yazi) {
+    return '<button type="button" class="yer" onclick="window.HPYerAl&&HPYerAl.ac()" style="margin-top:4px"><span class="ik">➕</span><span><b>' + yazi + '</b>' +
+      "<small>Dönerli Kur'an, Üç Aylar, Cevşen ve mübarek gün hatimleri</small></span><span class=\"ok\">›</span></button>";
   };
   /* Kayıtsız okuma bölümü: yalnız Kur'an-ı Kerîm ve Büyük Cevşen (kartları kitap.js koyar); altta "Kayıtlı giriş" */
   var kayitsizEkran = function () {
     document.getElementById("bas").textContent = "Okuma";
     document.getElementById("alt").textContent = "Okumak istediğiniz kitaba dokunun";
     ana0.setAttribute("data-ekran", "kayitsiz");
-    ana0.innerHTML = '<div class="kayitli"><p>Hatimden size yer verildiyse:</p><button type="button" id="kayitliBtn">👤 Kayıtlı giriş</button></div>';
+    ana0.innerHTML = yerAlDugme("Hatimden yer al") +
+      '<div class="kayitli"><p>Hatimden size yer verildiyse:</p><button type="button" id="kayitliBtn">👤 Kayıtlı giriş</button></div>';
     document.getElementById("kayitliBtn").onclick = function () { form(); };
   };
   if (TLINK && !q.get("yeni")) {
@@ -537,7 +546,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     ana0.innerHTML = '<p class="bos">Yerleriniz açılıyor…</p>';
     bul({ t: TLINK }).then(function (j) {
       var o = telSec(j);
-      if (o) { LSs("hp_oku_ad", o.ad); git(o.ad, o.L, 1); return; }
+      if (o) { kisiYaz(o); git(o.ad, o.L, 1); return; }
       if (j && j.secenek) { kimSor(j.secenek); return; }
       /* kod tutmadı (numara panoda yok ya da sunucu henüz güncellenmedi): linkteki yerler, o da yoksa isim ekranı */
       LSs("hp_oku_t", null);
@@ -555,7 +564,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     };
     if (kayitliT && !kayitliAd && !sk) {
       ana0.innerHTML = '<p class="bos">Yerleriniz açılıyor…</p>';
-      bul({ t: kayitliT }).then(function (j) { var o = telSec(j); if (o) { LSs("hp_oku_ad", o.ad); git(o.ad, o.L); } else if (j && j.secenek) kimSor(j.secenek); else { LSs("hp_oku_t", null); form(); } })
+      bul({ t: kayitliT }).then(function (j) { var o = telSec(j); if (o) { kisiYaz(o); git(o.ad, o.L); } else if (j && j.secenek) kimSor(j.secenek); else { LSs("hp_oku_t", null); form(); } })
         .catch(function () { form("Bağlantı kurulamadı. İnternetinizi kontrol edin."); });
       return;
     }
@@ -565,6 +574,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       q = new URLSearchParams(sk);
       guncelBul().then(function (j) {
         if (!(j && j.L)) return;
+        if (j.a != null) LSs("hp_oku_a", j.a || "");
         var yeni = linkYap(j.ad, j.L);
         if (new URLSearchParams(yeni).getAll("l").join("\n") !== q.getAll("l").join("\n")) { LSs("hp_oku_link", yeni); yonlen(location.pathname + yeni); }
       }).catch(function () {});
@@ -608,7 +618,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     var u = "../kuran-oku/?" + x.q + (ad && !/(^|&)ad=/.test(x.q) ? "&ad=" + encodeURIComponent(ad) : "") + "&hb=" + encodeURIComponent(x.ad) + "&y=1&geri=" + encodeURIComponent(geri);
     var p = x.ad.split(" – "), b = p.shift(), e = p.filter(function (t) { return !/^\s*\d+\s*\.?\s*hatim\s*$/i.test(t); }).join(" – "), a = alt(b); /* başlık altında "N. Hatim" ibaresi gösterilmez */
     return '<a class="yer" href="' + esc(u) + '"><span class="ik">' + ik(b) + '</span><span><b>' + esc(b) + "</b>" + (e || a ? "<small>" + esc(e ? e + (a ? " · " + a : "") : a) + "</small>" : "") + durum(x) + '</span><span class="ok">›</span></a>';
-  }).join("") + '<p class="son">Allah kabul etsin. 🌹</p>' + '<p class="son" style="font-size:.85rem"><a href="#" onclick="okuIsimDegistir();return false" style="color:var(--soft)">' + (ad ? esc(ad) + " değil misiniz? " : "") + 'Başka isimle açın</a></p>';
+  }).join("") + yerAlDugme("Hatimden yeni yer al") + '<p class="son">Allah kabul etsin. 🌹</p>' + '<p class="son" style="font-size:.85rem"><a href="#" onclick="okuIsimDegistir();return false" style="color:var(--soft)">' + (ad ? esc(ad) + " değil misiniz? " : "") + 'Başka isimle açın</a></p>';
   /* İsimle giriş yapıldıysa (n=1) adres çubuğunda kişinin adı ve yerleri kalmasın: tarayıcıdan paylaşılan link de isimsiz grup linki olur.
      Sayfa yeniden açılınca bu telefonda saklı adla güncel yerler yeniden bulunur. */
   /* bildirim ve özet için bu telefondaki yerlerin anahtarları */
@@ -618,7 +628,8 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   if (q.get("n") === "1" && q.get("tl") === "1" && L.length === 1 && document.getElementById("kurtarif").hidden) { var a1 = ana.querySelector("a.yer"); if (a1) location.href = a1.href; }
 })();
 </script>
-<script src="bildirim.js?v=20261216e"></script>
+<script src="bildirim.js?v=20261216f"></script>
 <script src="kitap.js?v=20261216e"></script>
+<script src="yeral.js?v=20261216a"></script>
 </body>
 </html>
