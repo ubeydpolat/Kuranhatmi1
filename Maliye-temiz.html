@@ -661,10 +661,58 @@ function hvOzet(){const h=hv();let m;if(!(h.W>0))m='Toplam alım ağırlığı s
  const u=S.varliklar.filter(x=>h.ust[x.id]>0).map(x=>`${esc(x.ad)} üst sınır ${tl(h.ust[x.id])}${S.havuz?`, kalan ${tl(lim(x).K)}`:''}`).join(' · ');let es='';try{if(S.kurUrl&&+S.kurAr>0&&kSon&&Date.now()-kSon>3*S.kurAr*6e4)es='<br>Fiyat verisi eskimiş: son başarılı çekim '+kSaat(kSon)+'.'}catch(e){}
  return `<p class="vs" style="margin:10px 0 0">${m}${u?'<br>'+u:''}${S.nakUyari?'<br>Son kayıtta nakit yetersizdi, sıfıra sabitlendi; nakdi güncelle.':''}${(S.limUyari||[]).length?'<br><b>Limit uyarısı:</b> '+S.limUyari.map(esc).join(' · '):''}${es}</p>`}
 function change(fn){undo=JSON.stringify(S);const N0=S.nakit;vidBagla(S);fn();hvSon(N0);render();save()}
+// ---- Drive kaydı (Hatim Panoları arka ucu, pano: maliye) ----
+const BULUT='https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec';
+let bRev=null,bHazir=false,bMesgul=false,bBekliyor=false,bT=null;
+const bDurum=t=>{const D=$('durum');if(D)D.textContent=t};
+function bAnahtar(zorla){let k='';try{k=zorla?'':(localStorage.getItem('hp_key')||'')}catch(e){}
+ if(!k){k=(prompt(zorla?'Şifre kabul edilmedi. Panoların şifresini yeniden girin:':'MALİYE verilerin Google Drive\'da saklanıyor.\nPanoların şifresini gir (bu cihazda bir kez sorulur):')||'').trim();if(k)try{localStorage.setItem('hp_key',k)}catch(e){}}
+ return k}
+async function bCagir(op,ek,deneme=0){
+ const k=bAnahtar(deneme>0);if(!k)throw{code:'sifre'};
+ const c=new AbortController(),to=setTimeout(()=>c.abort(),30000);let j;
+ try{const r=await fetch(BULUT,{method:'POST',body:JSON.stringify(Object.assign({op,pano:'maliye',k},ek||{})),signal:c.signal});j=await r.json()}finally{clearTimeout(to)}
+ if(j&&j.error==='auth'){if(deneme<2)return bCagir(op,ek,deneme+1);throw{code:'auth'}}
+ if(j&&j.error)throw{code:j.code||'hata',message:j.error};
+ return j}
+const bDolu=x=>!!x&&((x.gecmis||[]).length>0||(x.varliklar||[]).some(a=>(a.partiler||[]).length));
+async function bYukle(zorla){
+ try{
+  const j=await bCagir('load');bRev=j.rev;bHazir=true;
+  const C=j.docs&&j.docs['maliye/durum'];
+  if(bDolu(C)&&(zorla||!bDolu(S)||(C.kayitT||0)>=(S.kayitT||0))){
+   if(bDolu(S)&&JSON.stringify(C)!==JSON.stringify(S))try{localStorage.setItem('esikTakip_yedek',JSON.stringify(S))}catch(e){}
+   const u=S.kurUrl,a=S.kurAr;S=mig(C);if(!S.kurUrl){S.kurUrl=u;S.kurAr=a}revKayit=S.rev;
+   try{localStorage.setItem('esikTakip',JSON.stringify(S))}catch(e){}
+   render();kUiYaz();kPlan();bDurum(zorla?'Başka bir cihazda değişiklik vardı; güncel hâli Drive\'dan yüklendi.':'Drive\'dan yüklendi ✓');
+  }else if(bDolu(S)){bYaz()}
+  else bDurum('Drive bağlantısı hazır ✓');
+ }catch(e){bDurum(e&&e.code==='sifre'?'Şifre girilmedi; veriler yalnız bu cihazda saklanıyor.':'Drive\'a bağlanılamadı; bu cihazdaki son kayıt gösteriliyor.')}
+}
+function bYaz(){
+ if(!bHazir)return;
+ clearTimeout(bT);bBekliyor=true;
+ bT=setTimeout(async()=>{
+  if(bMesgul){bYaz();return}
+  bMesgul=true;
+  try{
+   const r=await bCagir('rev');
+   if(bRev&&String(r.rev)!==String(bRev)){bBekliyor=false;await bYukle(true);return}
+   const j=await bCagir('write',{ops:[{t:'set',p:'maliye/durum',d:S}]});
+   bRev=j.rev;bBekliyor=false;bDurum('Kaydedildi ✓ (Drive)');
+  }catch(e){bDurum('Drive\'a kaydedilemedi; bu cihazda saklandı, 1 dk sonra yeniden denenecek.');setTimeout(bYaz,60000)}
+  finally{bMesgul=false}
+ },1500);
+}
+document.addEventListener('visibilitychange',async()=>{
+ if(document.hidden||!bHazir||bMesgul||bBekliyor)return;
+ try{const r=await bCagir('rev');if(String(r.rev)!==String(bRev))await bYukle(true)}catch(e){}
+});
 function save(){
  clearTimeout(saveT);
  saveT=setTimeout(async()=>{
   bildGonder();
+  S.kayitT=Date.now();
   const c=TPL.cloneNode(true);c.removeAttribute('data-theme');c.removeAttribute('data-tema');
   c.querySelector('#state').textContent=JSON.stringify(S).replace(/</g,'\\u003c');
   const html='<!DOCTYPE html>\n'+c.outerHTML;
@@ -672,7 +720,8 @@ function save(){
    try{await art.publish(html);$('durum').textContent='Kaydedildi.'}
    catch(e){$('durum').textContent=(e&&/not_(granted|writer)/.test(String(e.code||e.message||e)))?'Bu görünümde değişiklik kaydedilemiyor.':'Kaydedilemedi, tekrar dene.'}
   }else{
-   try{if(revCakisma(localStorage.getItem('esikTakip'),revKayit)){$('durum').textContent='Başka sekmede daha yeni değişiklik var. Sayfayı yenile; bu değişiklik kaydedilmedi.';return}localStorage.setItem('esikTakip',JSON.stringify(S));revKayit=S.rev;$('durum').textContent='Bu tarayıcıya kaydedildi.'}catch(e){$('durum').textContent='Kaydedilemedi.'}
+   try{if(revCakisma(localStorage.getItem('esikTakip'),revKayit)){$('durum').textContent='Başka sekmede daha yeni değişiklik var. Sayfayı yenile; bu değişiklik kaydedilmedi.';return}localStorage.setItem('esikTakip',JSON.stringify(S));revKayit=S.rev;$('durum').textContent=bHazir?'Kaydediliyor…':'Bu tarayıcıya kaydedildi.'}catch(e){$('durum').textContent='Kaydedilemedi.'}
+   bYaz();
   }
  },900);
 }
@@ -912,7 +961,8 @@ G.addEventListener('click',async()=>{
 }
 (async()=>{
  try{if(window.claude&&claude.use)art=await claude.use('artifact')}catch(e){}
- if(!art){try{const l=localStorage.getItem('esikTakip');if(l){S=mig(JSON.parse(l));revKayit=S.rev;render()}}catch(e){}}
+ if(!art){try{const l=localStorage.getItem('esikTakip');if(l){S=mig(JSON.parse(l));revKayit=S.rev;render()}}catch(e){}
+  await bYukle()}
  if(!S.kurUrl){S.kurUrl='https://wandering-sea-02f0.ubeydpolat.workers.dev/';S.kurAr=15}
  kUiYaz();kPlan();$('bUrl').value=S.bildUrl||'';bildGonder();if(S.kurUrl&&+S.kurAr>0)kurCek();
 })();
