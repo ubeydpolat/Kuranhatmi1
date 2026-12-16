@@ -256,12 +256,13 @@
     d.querySelector('[data-k="hizb"]').onclick = hizbMenu;
     return d;
   }
-  /* Sayfa içi uyarı: gün başı / gün sonu saati geçmiş, o günün yeri işaretlenmemiş */
+  /* Sayfa içi uyarı: okuma hatırlatmasının saati geçmiş, o günün yeri işaretlenmemiş */
   function uyari() {
     if (!window.HPBild) return null;
-    var d = HPBild.durum(), a = d.ayar; if (!d.toplam || !d.okunmadi) return null;
-    var n = new Date(), su = n.getHours() * 60 + n.getMinutes(), dk = function (s) { var m = String(s || "").match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : 9999; };
-    var tur = a.sonA && su >= dk(a.son) ? "son" : a.basA && su >= dk(a.bas) ? "bas" : null; if (!tur) return null;
+    var d = HPBild.durum(); if (!d.toplam || !d.okunmadi) return null;
+    /* bugünün saati geçmiş son okuma hatırlatması (⚙ Ayarlar → Bildirimler); akşam 18'den sonrakiler "gün sonu" */
+    var s = (d.plan || []).filter(function (x) { return x.tur === "o" && x.g === d.g && x.t <= Date.now(); }).pop(); if (!s) return null;
+    var tur = new Date(s.t).getHours() >= 18 ? "son" : "bas";
     var kp = J("hp_uyari_kapat", {}); if (kp[tur] === d.g) return null;
     var w = document.createElement("div"); w.className = "kuyari" + (tur === "son" ? " gece" : ""); w.id = "kUyari";
     w.innerHTML = '<div class="u"><span style="font-size:1.4rem">' + (tur === "son" ? "🌙" : "🔔") + '</span><span><b>' + (tur === "son" ? "Gün bitmeden okumanız bekliyor" : "Bugünkü okumanız bekliyor") + "</b><small>" +
