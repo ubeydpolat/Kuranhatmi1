@@ -649,6 +649,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
        işaret CSS ile o harfin altına küçük çizilir (kelime aynı yazı tipinde ve bitişik kalır) */
     /* Harflerin altındaki yuvarlaklar (࣑ ࣒) yazılmaz: Risale-i Nur Programı (APK) metninde bu yerlerde işaret yok (اُولٰٓئِكَ, اٰمَنُوا) */
     t = t.replace(/[\u08D1\u08D2]/g, "");
+    /* Uzatma çizgisi üstündeki hemze (سَيِّـَٔاتِ, شَيْـًٔا, فَسْـَٔلُوا, الْـٰٔنَ): yazı tipi hemzeyi dişsiz, şedde gibi üst üste çiziyordu.
+       Türk mushafındaki gibi hemzeli ye (ئ) ile yazılır: سَيِّئَاتِ, شَيْئًا, فَسْئَلُوا */
+    t = t.replace(/\u0640\u0654/g, "\u0626");
     return t.replace(/([^\s\u064B-\u065F\u0670\u06D6-\u06ED\u08D0-\u08FF][\u064B-\u065F\u0670\u06D6-\u06ED]*)(\u08D9)/g,
       function (m, h) { return "\uE020" + h + "\uE023"; });
   }
