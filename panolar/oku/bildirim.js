@@ -1,18 +1,16 @@
-/* Hatim Panoları – okuma uygulaması: ⚙ Ayarlar (bildirimler, takvim, senelik çizelge), internetsiz okuma, okuma durumu.
+/* Hatim Panoları – okuma uygulaması: ⚙ Ayarlar (bildirimler, takvim, senelik çizelge, internetsiz okuma, kullanma talimatı).
    Okuma yerleri ana ekranı (oku/) ve okuma sayfası (kuran-oku/) birlikte kullanır.
 
-   🔔 Bildirimler
-   – Okuma hatırlatmaları: "＋ Bildirim ekle" ile istenen kadar. Her biri saate göre (ör. 11:00) ya da namaz vaktine göre
-     (ör. yatsıdan 30 dk sonra, Diyanet vakitleri) ve haftanın seçilen günlerinde (her gün = günlük, tek gün = haftalık).
-     İsteğe bağlı: yalnız o günün yerinden "Okudum" denmemişse gelir.
-   – Hatim duyuruları (Kur'an hatmi okuyanlara): Cuma yeni cüz, cüz okunmayacak Cumalar, Ramazan 29 gün çekince bir gün
-     erken başlama uyarısı. Herkese: kandil ve mübarek geceler, bayram tebriği.
-   – Deneme bildirimi düğmesi yalnız yönetici telefonunda (panoları düzenleyen cihaz) görünür.
+   ⚙ Ayarlar: her özellik tek satır. 🔔 Bildirimler satırı ayrı pencere açar.
+   🔔 Okuma hatırlatmaları: "＋ Bildirim ekle" ile istenen kadar; saate ya da namaz vaktine göre (Diyanet), haftanın
+     seçilen günlerinde (her gün = günlük, tek gün = haftalık); isteğe bağlı yalnız o günün yeri okunmadıysa.
+   Hatim duyuruları dahilidir, ayarlanmaz (saat 10:00): Cuma yeni cüz, cüz okunmayacak Cumalar, Ramazan 29 gün çekince
+     bir gün erken başlama uyarısı (Kur'an hatmi okuyanlara); kandil ve mübarek geceler, bayram tebriği (herkese).
+   Deneme bildirimi yalnız yönetici telefonunda (panoları düzenleyen cihaz).
    Bildirimler önceden hesaplanır (30 günlük plan); uygulama açıkken sayfa, kapalıyken servis çalışanı (arka plan eşitleme,
-   ana ekrana yüklü uygulamada) zamanı gelenleri gösterir.
-
-   📅 Takvim: Kur'an hatmi cüzleri Google Takvim aboneliğiyle (kendiliğinden güncellenir) ya da .ics dosyasıyla kaydedilir.
-   🗓 Senelik hatim çizelgesi: kişinin cüz takip listesi resim olarak gösterilir, indirilir, paylaşılır (yalnız Kur'an hatmi).
+   ana ekrana yüklü uygulamada) zamanı gelenleri gösterir. Her bildirim sesli/titreşimli gelir (renotify).
+   📅 Takvime ekle: Kur'an hatmi cüzleri KUR'AN HATİMİ takvimine abonelikle (kendiliğinden güncellenir).
+   🗓 Senelik hatim çizelgesi: cüz takip listesi resim olarak (göster, indir, paylaş; yalnız Kur'an hatmi).
    📥 İnternetsiz okuma: okuma sayfası, yazı tipleri, 30 cüz ve Hizbü'l-Hakaik telefona indirilir; haftada bir yenilenir. */
 (function () {
   "use strict";
@@ -46,13 +44,11 @@
       okuma: [
         { id: "bas", acik: e.basA !== false, tip: "saat", saat: e.bas || "11:00", vakit: "ogle", fark: 0, gun: HEPSI.slice(), kosul: 1 },
         { id: "son", acik: e.sonA !== false, tip: "saat", saat: e.son || "23:00", vakit: "yatsi", fark: 30, gun: HEPSI.slice(), kosul: 1 }
-      ],
-      duyuru: "10:00", cuma: 1, okunmaz: 1, r29: 1, kandil: 1, bayram: 1
+      ]
     };
   }
   function ayar() {
     var a = LSj("hp_bild2", null); if (!a || !Array.isArray(a.okuma)) a = varsayilan();
-    var v = varsayilan(); ["duyuru", "cuma", "okunmaz", "r29", "kandil", "bayram"].forEach(function (k) { if (a[k] == null) a[k] = v[k]; });
     a.okuma.forEach(function (o) { if (!Array.isArray(o.gun) || o.gun.length !== 7) o.gun = HEPSI.slice(); if (!o.id) o.id = yeniId(); });
     return a;
   }
@@ -165,7 +161,7 @@
   }
 
   /* ===================== Bildirim planı ===================== */
-  var UFUK = 30;
+  var UFUK = 30, DUYURU = 600;   /* hatim duyuruları sabit: saat 10:00 */
   function okumaOzet(o) {
     var z = o.tip === "vakit" ? (function () {
       var v = VAKIT.filter(function (x) { return x[0] === o.vakit; })[0] || VAKIT[2], f = +o.fark || 0;
@@ -177,7 +173,7 @@
     return { zaman: z, gun: gz };
   }
   function plan() {
-    var a = ayar(), B = bugun(), out = [], ds = dk(a.duyuru); if (ds < 0) ds = 600;
+    var a = ayar(), B = bugun(), out = [], ds = DUYURU;
     var ekle = function (o) { if (o.t && !isNaN(o.t)) out.push(o); };
     /* Okuma hatırlatmaları */
     a.okuma.forEach(function (o) {
@@ -207,7 +203,7 @@
           (CU[d.s] = CU[d.s] || []).push({ d: d, e: e, sonrasi: onceki && onceki.bos ? onceki : null });
         });
       });
-      if (+a.cuma) Object.keys(CU).forEach(function (g) {
+      Object.keys(CU).forEach(function (g) {
         g = +g; var L = CU[g], d0 = L[0].d, adlar = L.map(function (x) { return cuzAd(x.d.c, x.e.h); }).join(", ");
         var t, b;
         if (d0.g) {
@@ -220,7 +216,7 @@
         }
         ekle({ id: "c:" + g, tur: "c", g: g, t: anOf(g, ds), baslik: t, govde: b });
       });
-      if (+a.okunmaz) Object.keys(OK).forEach(function (g) {
+      Object.keys(OK).forEach(function (g) {
         g = +g; var d = OK[g][0], n = d.sonraki, b;
         if (n.g) {
           var r = r29Of(n.s);
@@ -229,7 +225,7 @@
         } else b = "Bu hafta bayram nedeniyle cüz okunmayacak; " + trTarih(n.s) + " günü devam edilecek.";
         ekle({ id: "y:" + g, tur: "y", g: g, t: anOf(g, ds), baslik: "📕 Bu Cuma cüz okunmayacak", govde: b });
       });
-      if (+a.r29) R.forEach(function (r) {
+      R.forEach(function (r) {
         if (!r.r29) return; var b0 = r.ram - 1;
         var cz = K.map(function (e) { var d = e.D.filter(function (x) { return !x.bos && x.s === b0; })[0]; return d ? cuzAd(d.c, e.h) : ""; }).filter(Boolean).join(", ");
         [3, 1].forEach(function (once) {
@@ -243,7 +239,6 @@
     diniGunler(B - 1, bitis).forEach(function (x) {
       if (x.kod === "ram") return;
       var bay = x.kod === "sev" || x.kod === "kur";
-      if (bay ? !+a.bayram : !+a.kandil) return;
       var t, b;
       if (bay) {
         t = "🎉 " + DINI_AD[x.kod] + "nız mübarek olsun";
@@ -292,7 +287,7 @@
   }
   var cacheOku = function (ad) { try { return caches.open("hp-durum").then(function (c) { return c.match(TABAN + ad); }).then(function (y) { return y ? y.json() : null; }).catch(function () { return null; }); } catch (e) { return Promise.resolve(null); } };
   function goster(baslik, govde, tag) {
-    var se = { body: govde, icon: TABAN + "ikon/okuma-192.png", badge: TABAN + "ikon/okuma-192.png", tag: tag || "hp-oku", data: { url: TABAN + "oku/" } };
+    var se = { renotify: true, vibrate: [200, 100, 200], body: govde, icon: TABAN + "ikon/okuma-192.png", badge: TABAN + "ikon/okuma-192.png", tag: tag || "hp-oku", data: { url: TABAN + "oku/" } };
     if (navigator.serviceWorker && navigator.serviceWorker.ready) return navigator.serviceWorker.ready.then(function (r) { return r.showNotification(baslik, se); }).catch(function () { try { new Notification(baslik, se); } catch (e) {} });
     try { new Notification(baslik, se); } catch (e) {} return Promise.resolve();
   }
@@ -339,27 +334,7 @@
     }).catch(function () { return false; });
   }
 
-  /* ===================== Takvim (.ics) ===================== */
-  function icsYaz(e) {
-    var ic = function (s) { return String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n"); };
-    var tg = function (g) { return new Date(g * G).toISOString().slice(0, 10).replace(/-/g, ""); };
-    var dam = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
-    var L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Hatim Panolari//Okuma//TR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:" + ic("Kur'an Hatmi" + (e.ad ? " – " + e.ad : "")), "X-WR-TIMEZONE:Europe/Istanbul"];
-    var ev = function (uid, a, b, baslik, acik) {
-      L.push("BEGIN:VEVENT", "UID:" + uid + "@hatim-panolari", "DTSTAMP:" + dam, "DTSTART;VALUE=DATE:" + tg(a), "DTEND;VALUE=DATE:" + tg(b + 1), "SUMMARY:" + ic(baslik), "TRANSP:TRANSPARENT");
-      if (acik) L.push("DESCRIPTION:" + ic(acik)); L.push("END:VEVENT");
-    };
-    var B = bugun();
-    e.D.forEach(function (d) {
-      if (d.bos) { if (d.b < B) return; ev("bos" + d.a + "-" + (e.h || 0), d.a, d.b, "Cüz okunmuyor", d.sonraki.g ? "Ramazan'da her gün bir cüz okunacak." : "Bayram nedeniyle ara; hatme " + trTarih(d.sonraki.s) + " günü devam edilecek."); return; }
-      var bit = d.g ? d.s : d.son; if (bit < B) return;
-      ev("k" + d.s + "-" + d.c + "-" + (e.h || 0), d.s, bit, d.c + ". CÜZ" + (e.h ? " (" + (e.h === 1 ? "ilk" : "ikinci") + " yarı)" : "") + (d.g ? " " + GUNLER[hg(d.s)] : ""), d.c === 30 ? "30. cüzü okuyan, hatim duasını da okuyacaktır." : "");
-    });
-    var son = e.D.length ? e.D[e.D.length - 1].b || e.D[e.D.length - 1].son : B;
-    diniGunler(B, son).forEach(function (x) { if (x.kod !== "ram") ev("d" + x.kod + x.g, x.g, x.g, x.kod === "sev" || x.kod === "kur" ? DINI_AD[x.kod] : DINI_AD[x.kod] + (x.kod === "muh" || x.kod === "asu" ? "" : " (gece)"), ""); });
-    L.push("END:VCALENDAR");
-    return L.join("\r\n") + "\r\n";
-  }
+  /* ===================== Dosya indirme ===================== */
   function indirDosya(blob, ad) {
     var u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = ad; document.body.appendChild(a); a.click();
     setTimeout(function () { a.remove(); URL.revokeObjectURL(u); }, 4000);
@@ -501,48 +476,55 @@
     };
   }
 
-  /* ===================== ⚙ Ayarlar penceresi ===================== */
-  function ayarPanel() {
-    var A = ayar(), K = kuranYerleri(), d = document.createElement("div"), duzen = null;
-    d.className = "hpAyar";
-    d.innerHTML = '<div class="hpAyarK" role="dialog" aria-modal="true" aria-label="Ayarlar"><h2>⚙ Ayarlar</h2>' +
-      '<h3>🔔 Bildirimler</h3>' +
-      '<h4>Okuma hatırlatmaları</h4><div class="bL"></div><div class="bF"></div>' +
-      '<button type="button" class="ikinci bEkle">＋ Bildirim ekle</button>' +
-      '<h4>Hatim duyuruları</h4>' +
-      '<label class="sat"><span>Duyuru saati</span><input type="time" class="bDs" value="' + esc(A.duyuru) + '"></label>' +
-      (K.length ? '<label class="sat"><input type="checkbox" data-k="cuma"><span>📖 Cuma: yeni cüzünüz<small>Ramazan hatminin başladığı gün de</small></span></label>' +
-        '<label class="sat"><input type="checkbox" data-k="okunmaz"><span>📕 Cüz okunmayacak Cumalar<small>Ramazan öncesi ve bayram haftaları</small></span></label>' +
-        '<label class="sat"><input type="checkbox" data-k="r29"><span>🌙 Ramazan 29 gün uyarısı<small>Hatmi tamamlamak için bir gün erken başlanacağı (3 gün ve 1 gün önce)</small></span></label>' : "") +
-      '<label class="sat"><input type="checkbox" data-k="kandil"><span>🌙 Kandil ve mübarek geceler<small>Regaip, Miraç, Berat, Kadir, Mevlid, Hicri yılbaşı, Aşure</small></span></label>' +
-      '<label class="sat"><input type="checkbox" data-k="bayram"><span>🎉 Bayram tebriği<small>Ramazan ve Kurban Bayramı\'nın ilk günü</small></span></label>' +
-      '<p class="not bIzin"></p>' +
-      '<p class="not">Uygulama kapalıyken bildirimin gelmesi için okuma uygulaması ana ekrana yüklü olmalı. Telefon kontrolü kendi uygun gördüğü zamanlarda yaptığı için bildirim birkaç dakika gecikebilir.</p>' +
-      (YONETICI() ? '<div class="yon"><h4>🛠 Deneme bildirimi <small>(yalnız sizde görünür)</small></h4><div class="sir"><select class="dTur">' +
-        '<option value="o">Okuma hatırlatması</option><option value="c">Cuma: yeni cüz</option><option value="y">Cüz okunmayacak Cuma</option><option value="r">Ramazan 29 gün uyarısı</option><option value="d">Kandil</option><option value="b">Bayram tebriği</option>' +
-        '</select><button type="button" class="dGon">Gönder</button></div><p class="not dNot">Bildirim 5 saniye sonra gelir; bu arada ekranı kapatıp deneyebilirsiniz.</p></div>' : "") +
-      '<h3>📅 Takvim</h3><div class="tK"></div>' +
-      '<h3>🗓 Senelik hatim çizelgesi</h3><div class="cZ"></div>' +
-      '<h3>📥 İnternetsiz okuma</h3><p class="not bIndir">' + (LSg("hp_indir_v") === INDIR_V ? "✓ Okuma yerleriniz telefona indirildi; internet yokken de okunur." : "Okuma yerleriniz internet varken kendiliğinden telefona indirilir.") + '</p>' +
-      '<button type="button" class="ikinci bIndirB">Şimdi yeniden indir</button>' +
-      '<div class="dg alt"><button type="button" class="bKaydet">Kaydet</button><button type="button" class="ikinci bKapat">Kapat</button></div></div>';
+  /* ===================== ⚙ Ayarlar penceresi =====================
+     Ana pencere: her özellik tek satır (yazı + düğme). 🔔 Bildirimler satırına dokununca bildirim ayarları ayrı pencerede açılır.
+     Hatim duyuruları (Cuma yeni cüz, okunmayacak Cumalar, Ramazan 29 gün, kandil, bayram) dahilidir, ayarlanmaz. */
+  function pencere(baslik, ust) {
+    var d = document.createElement("div"); d.className = "hpAyar" + (ust ? " ust" : "");
+    d.innerHTML = '<div class="hpAyarK" role="dialog" aria-modal="true" aria-label="' + esc(baslik) + '"><div class="bas"><h2>' + baslik + '</h2><button type="button" class="x" aria-label="Kapat">✕</button></div><div class="ic"></div></div>';
     document.body.appendChild(d);
-    var $ = function (s) { return d.querySelector(s); };
     var kapa = function () { d.remove(); };
     d.addEventListener("click", function (e) { if (e.target === d) kapa(); });
-    $(".bKapat").onclick = kapa;
-    [].forEach.call(d.querySelectorAll("input[data-k]"), function (c) { c.checked = !!+A[c.getAttribute("data-k")]; c.onchange = function () { A[c.getAttribute("data-k")] = c.checked ? 1 : 0; }; });
-    $(".bDs").onchange = function () { A.duyuru = this.value || "10:00"; };
+    d.querySelector(".x").onclick = kapa;
+    return { d: d, ic: d.querySelector(".ic"), kapa: kapa };
+  }
+  function satir(ikon, yazi, dugme, f, ek) {
+    var r = document.createElement(dugme ? "div" : "button"); r.className = "sr";
+    if (!dugme) { r.type = "button"; r.onclick = f; }
+    r.innerHTML = '<span class="si">' + ikon + '</span><span class="sy">' + yazi + (ek ? "<small>" + ek + "</small>" : "") + "</span>" + (dugme ? '<button type="button" class="sd">' + dugme + "</button>" : '<span class="ok">›</span>');
+    if (dugme) r.querySelector(".sd").onclick = f;
+    return r;
+  }
+  function ayarPanel() {
+    var K = kuranYerleri(), P = pencere("⚙ Ayarlar"), ic = P.ic;
+    ic.appendChild(satir("🔔", "Bildirimler", null, bildirimPanel));
+    K.forEach(function (e) {
+      var et = K.length > 1 || e.h ? esc(e.etiket || cuzAd(e.c, e.h)) : "", n = takvimNo(e);
+      if (n) ic.appendChild(satir("📅", "Takvime ekle", "Ekle", function () { window.open("https://ubeydpolat.github.io/Kuranhatmi1/t.html?" + n, "_blank", "noopener"); }, et));
+      ic.appendChild(satir("🗓", "Senelik hatim çizelgesi", "Göster", function () { cizelgeAc(e); }, et));
+    });
+    var iS = satir("📥", "İnternetsiz okuma", "İndir", function () {
+      var s = iS.querySelector("small"); s.textContent = "İndiriliyor…";
+      indir(true).then(function (ok) { s.textContent = ok ? "✓ İndirildi" : "⚠ İndirilemedi"; });
+    }, LSg("hp_indir_v") === INDIR_V ? "✓ İndirildi" : "Henüz indirilmedi");
+    ic.appendChild(iS);
+    ic.appendChild(satir("📘", "Kullanma talimatı", null, talimat));
+  }
+  /* --- 🔔 Bildirimler penceresi --- */
+  function bildirimPanel() {
+    var A = ayar(), duzen = null, P = pencere("🔔 Bildirimler", 1), d = P.d;
+    P.ic.innerHTML = '<div class="bL"></div><div class="bF"></div><button type="button" class="ikinci bEkle">＋ Bildirim ekle</button><p class="not bIzin"></p>' +
+      (YONETICI() ? '<div class="sir yon"><select class="dTur"><option value="o">Okuma hatırlatması</option><option value="c">Cuma: yeni cüz</option><option value="y">Cüz okunmayacak Cuma</option><option value="r">Ramazan 29 gün</option><option value="d">Kandil</option><option value="b">Bayram tebriği</option></select><button type="button" class="dGon">🛠 Dene</button></div>' : "") +
+      '<div class="dg alt"><button type="button" class="bKaydet">Kaydet</button><button type="button" class="ikinci bKapat">Kapat</button></div>';
+    var $ = function (s) { return d.querySelector(s); };
+    $(".bKapat").onclick = P.kapa;
     var izinYaz = function () {
       var iz = "Notification" in window ? Notification.permission : "yok";
-      $(".bIzin").textContent = iz === "granted" ? "✓ Bildirim izni verildi." : iz === "denied" ? "⚠ Bu telefonda bildirimler engellenmiş. Chrome ayarlarından bu site için bildirime izin verin." : iz === "yok" ? "⚠ Bu tarayıcı bildirim göstermiyor." : "Kaydet'e dokununca bildirim izni sorulur; “İzin ver” deyin.";
+      $(".bIzin").textContent = iz === "denied" ? "⚠ Bildirimler engellenmiş: Chrome ayarlarından bu siteye izin verin." : iz === "yok" ? "⚠ Bu tarayıcı bildirim göstermiyor." : "";
     };
     izinYaz();
-
-    /* --- Okuma hatırlatmaları listesi --- */
     var liste = function () {
       var L = $(".bL"); L.innerHTML = "";
-      if (!A.okuma.length) L.innerHTML = '<p class="not">Okuma hatırlatması yok. “＋ Bildirim ekle” ile ekleyin.</p>';
       A.okuma.forEach(function (o, i) {
         var z = okumaOzet(o), r = document.createElement("div"); r.className = "bR" + (o.acik ? "" : " kapali");
         r.innerHTML = '<input type="checkbox" aria-label="Açık"' + (o.acik ? " checked" : "") + '><span class="bT"><b>' + esc(z.zaman) + "</b> · " + esc(z.gun) + "<small>" + (o.kosul ? "Okumadıysam" : "Her zaman") + '</small></span><button type="button" class="ic" aria-label="Düzenle">✎</button><button type="button" class="ic" aria-label="Sil">🗑</button>';
@@ -553,7 +535,7 @@
         L.appendChild(r);
       });
     };
-    /* --- Bildirim ekle / düzenle: saat (ya da vakit) ve yanında haftanın 7 günü --- */
+    /* Bildirim ekle / düzenle: saat (ya da vakit) ve yanında haftanın 7 günü */
     var form = function (i) {
       var F = $(".bF"); F.innerHTML = ""; duzen = i; $(".bEkle").hidden = i !== null;
       if (i === null) return;
@@ -563,17 +545,17 @@
         '<p class="not vY"></p>' +
         '<div class="sir gS"><input type="time" class="fS"><div class="gunler">' + GK.map(function (g, k) { return '<label title="' + GUNLER[k] + '"><input type="checkbox" data-g="' + k + '"><span>' + g + "</span></label>"; }).join("") + '</div></div>' +
         '<div class="hz"><button type="button" data-h="her">Her gün</button><button type="button" data-h="ici">Hafta içi</button><button type="button" data-h="cuma">Cuma</button></div>' +
-        '<label class="sat ince"><input type="checkbox" class="fK"><span>Yalnız o günün yeri okunmadıysa hatırlat</span></label>' +
+        '<label class="sat ince"><input type="checkbox" class="fK"><span>Yalnız okunmadıysa</span></label>' +
         '<div class="dg"><button type="button" class="fT">' + (i >= 0 ? "Tamam" : "Ekle") + '</button><button type="button" class="ikinci fX">Vazgeç</button></div></div>';
       var q = function (s) { return F.querySelector(s); }, gK = F.querySelectorAll("[data-g]");
       var ciz = function () {
         [].forEach.call(F.querySelectorAll(".seg button"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-t") === o.tip); });
         var v = o.tip === "vakit"; q(".vS").hidden = !v; q(".fS").hidden = v; q(".fS").value = o.saat; q(".fV").value = o.vakit; q(".fF").value = String(o.fark || 0);
         [].forEach.call(gK, function (c) { c.checked = !!o.gun[+c.getAttribute("data-g")]; }); q(".fK").checked = !!o.kosul;
-        var vy = q(".vY"); vy.innerHTML = "";
+        var vy = q(".vY"); vy.innerHTML = ""; vy.hidden = !v;
         if (v) {
           var y = vYer();
-          vy.innerHTML = (y ? "📍 " + esc(y.ad) + " vakitleri" : "⚠ Namaz vakitleri için yer seçilmedi.") + ' <button type="button" class="ince yS">' + (y ? "Değiştir" : "📍 Yer seç") + "</button>";
+          vy.innerHTML = (y ? "📍 " + esc(y.ad) : "⚠ Yer seçilmedi") + ' <button type="button" class="ince yS">' + (y ? "Değiştir" : "📍 Yer seç") + "</button>";
           vy.querySelector(".yS").onclick = function () { yerSec(ciz); };
         }
       };
@@ -586,7 +568,7 @@
       q(".fT").onclick = function () {
         if (o.tip === "saat") { o.saat = q(".fS").value; if (dk(o.saat) < 0) { q(".fS").focus(); return; } }
         if (!o.gun.some(Boolean)) { tost("En az bir gün seçin"); return; }
-        if (o.tip === "vakit" && !vYer()) { tost("Önce namaz vakitleri için yer seçin"); return; }
+        if (o.tip === "vakit" && !vYer()) { tost("Önce yer seçin"); return; }
         o.gun = o.gun.map(function (x) { return x ? 1 : 0; });
         if (i >= 0) A.okuma[i] = o; else A.okuma.push(o);
         form(null); liste();
@@ -596,30 +578,9 @@
     };
     $(".bEkle").onclick = function () { form(-1); };
     liste();
-
-    /* --- Takvim ve çizelge (Kur'an hatmi) --- */
-    var tK = $(".tK"), cZ = $(".cZ");
-    if (!K.length) {
-      tK.innerHTML = '<p class="not">Takvim kaydı Kur\'an hatmi okuyanlar içindir. Size Kur\'an hatminde yer verilince burada görünür.</p>';
-      cZ.innerHTML = '<p class="not">Senelik cüz takip listesi Kur\'an hatmi okuyanlar içindir.</p>';
-    }
-    K.forEach(function (e) {
-      var et = (K.length > 1 || e.h ? esc(e.etiket || cuzAd(e.c, e.h)) + ": " : ""), n = takvimNo(e);
-      var t = document.createElement("div"); t.className = "tR";
-      t.innerHTML = (et ? '<p class="not"><b>' + et + "</b></p>" : "") +
-        (n ? '<a class="bt" href="https://ubeydpolat.github.io/Kuranhatmi1/t.html?' + n + '" target="_blank" rel="noopener">📅 Google Takvim\'e ekle</a>' : "") +
-        '<button type="button" class="ikinci tI">⬇ Takvim dosyası indir (.ics)</button>';
-      t.querySelector(".tI").onclick = function () { indirDosya(new Blob([icsYaz(e)], { type: "text/calendar;charset=utf-8" }), "Kuran Hatmi " + dosyaAd(e.ad) + (e.h ? " " + e.h + ". yari" : "") + ".ics"); tost("✓ Takvim dosyası indirildi"); };
-      tK.appendChild(t);
-      var c = document.createElement("button"); c.type = "button"; c.className = "ikinci"; c.style.width = "100%"; c.innerHTML = "🗓 " + (et ? et : "") + "Çizelgeyi göster";
-      c.onclick = function () { cizelgeAc(e); };
-      cZ.appendChild(c);
-    });
-    if (K.length) tK.insertAdjacentHTML("beforeend", '<p class="not">Google Takvim\'e eklenen takvim her hafta okuyacağınız cüzü kendiliğinden gösterir. Takvim dosyası (.ics) Google dışındaki takvim uygulamaları (Samsung, iPhone) içindir; bugünden itibaren bir yıllık programı kaydeder.</p>');
-
-    /* --- Deneme bildirimi (yönetici) --- */
+    /* Deneme bildirimi (yalnız yönetici cihazında) */
     if ($(".dGon")) $(".dGon").onclick = function () {
-      var tur = $(".dTur").value, P = plan(), x = P.filter(function (z) { return tur === "b" ? z.tur === "d" && /Bayram/.test(z.baslik) : tur === "d" ? z.tur === "d" && !/Bayram/.test(z.baslik) : z.tur === tur; })[0];
+      var tur = $(".dTur").value, x = plan().filter(function (z) { return tur === "b" ? z.tur === "d" && /Bayram/.test(z.baslik) : tur === "d" ? z.tur === "d" && !/Bayram/.test(z.baslik) : z.tur === tur; })[0];
       var ornek = { o: okumaMetni({ k: 1, t: Date.now() }, 1), c: { baslik: "📖 Bu haftaki cüzünüz: 5. cüz", govde: "Bu hafta 5. cüz okunacak; son gün 24 Aralık Perşembe. Allah kabul etsin." },
         y: { baslik: "📕 Bu Cuma cüz okunmayacak", govde: "Bu haftanın cüzü Ramazan'ın birinde okunacak." },
         r: { baslik: "🌙 Ramazan 29 gün: hatme bir gün erken başlıyoruz", govde: "Bu sene Ramazan 29 gün olduğu için hatmi tamamlamak üzere okumaya Ramazan'dan bir gün önce başlıyoruz." },
@@ -628,24 +589,37 @@
       var m = tur === "o" ? ornek : x || ornek;
       izinIste().then(function (iz) {
         izinYaz(); if (iz !== "granted") { tost("Bildirim izni yok"); return; }
-        $(".dNot").textContent = "Gönderildi; 5 saniye içinde gelecek.";
-        setTimeout(function () { goster("🛠 " + m.baslik, m.govde + (x || tur === "o" ? "" : " (örnek metin)"), "hp-deneme"); }, 5000);
+        tost("5 saniye sonra gelecek");
+        setTimeout(function () { goster("🛠 " + m.baslik, m.govde, "hp-deneme-" + Date.now()); }, 5000);
       });
     };
-
-    /* --- İnternetsiz okuma --- */
-    $(".bIndirB").onclick = function () {
-      var p = $(".bIndir"); p.textContent = "İndiriliyor…";
-      indir(true).then(function (ok) { p.textContent = ok ? "✓ İndirildi; internet yokken de okunur." : "⚠ İndirilemedi. İnternet bağlantınızı kontrol edin."; });
-    };
-    /* --- Kaydet --- */
     $(".bKaydet").onclick = function () {
       if (duzen !== null) { var ft = d.querySelector(".bF .fT"); if (ft) ft.click(); if (duzen !== null) return; }
       ayarKaydet(A);
-      var bitir = function () { durumYaz(); arkaPlanKaydet(); kapa(); tost("✓ Ayarlar kaydedildi"); setTimeout(kontrol, 1500); };
-      var acik = A.okuma.some(function (o) { return o.acik; }) || ["cuma", "okunmaz", "r29", "kandil", "bayram"].some(function (k) { return +A[k]; });
-      if (acik) izinIste().then(bitir, bitir); else bitir();
+      var bitir = function () { izinYaz(); durumYaz(); arkaPlanKaydet(); P.kapa(); tost("✓ Bildirimler kaydedildi"); setTimeout(kontrol, 1500); };
+      izinIste().then(bitir, bitir);
     };
+  }
+  /* --- 📘 Kullanma talimatı --- */
+  function talimat() {
+    var P = pencere("📘 Kullanma talimatı", 1);
+    P.ic.innerHTML = '<div class="tal">' +
+      "<h4>📖 Okuma yerleriniz</h4><p>Ana ekranda size verilen yerler (Kur'an, Üç Aylar, Cevşen hatmi) listelenir. Okumak istediğiniz yere dokunun; o gün okunacak cüz ya da bölüm açılır. Okunduğu işaretlenen yerin yanında “✓ Okundu” görünür.</p>" +
+      "<h4>✓ Okudum</h4><p>Okumayı bitirince sayfanın sonundaki “✓ Okudum” düğmesine dokunun. Önceki günlerden işaretlenmemiş yer varsa sayfanın üstünde hatırlatılır; oradan açıp okuyabilirsiniz.</p>" +
+      "<h4>🔖 İşaret ve kaldığınız yer</h4><p>Bir ayete parmağınızı basılı tutarak işaret koyarsınız. Uygulama kaldığınız yeri kendisi hatırlar; yeniden açınca oradan devam edersiniz.</p>" +
+      "<h4>🔍 Yazı büyüklüğü</h4><p>İki parmakla ekranı açıp kapatarak yazıyı büyütüp küçültün.</p>" +
+      "<h4>⛶ Tam ekran ve 🌙 gece modu</h4><p>Tam ekrandan çıkmak için ekrana iki kez dokunun. Gece modu 🌙 düğmesiyle açılıp kapanır.</p>" +
+      "<h4>🕌 Namaz vakitleri</h4><p>Üstteki şeritte saat, sıradaki namaz vakti ve kalan süre görünür (Diyanet vakitleri). Vakte dokununca beş vakit gösterilir; yeri oradan değiştirebilirsiniz.</p>" +
+      "<h4>📚 Hatim dışında okuma</h4><p>Ana ekrandaki Kur'an-ı Kerîm ve Büyük Cevşen kartlarından kaldığınız yere, işaretlerinize, sayfaya, cüze ya da sureye gidebilirsiniz.</p>" +
+      "<h4>🔔 Bildirimler</h4><p>⚙ Ayarlar → Bildirimler'de “＋ Bildirim ekle” ile saate ya da namaz vaktine göre (ör. yatsıdan 30 dk sonra) hatırlatma kurulur. Yanındaki günlerden hepsini seçerseniz her gün, tek gün seçerseniz haftada bir gelir. “Yalnız okunmadıysa” işaretliyse o günün yeri okunduysa gelmez. ✎ ile düzenler, 🗑 ile silersiniz. Kaydet'e dokunduktan sonra bildirim izni sorulursa “İzin ver” deyin.</p>" +
+      "<p>Hatim duyuruları kendiliğinden gelir: Cuma yeni cüzünüz, cüz okunmayacak Cumalar, Ramazan 29 gün çekince bir gün erken başlama uyarısı, kandil ve mübarek geceler, bayram tebriği.</p>" +
+      "<p>Bildirimin ekranın üstünde açılır pencere olarak çıkması ve sesli gelmesi için: telefonun Ayarlar → Uygulamalar → Okuma (ya da Chrome) → Bildirimler bölümünde bu sitenin bildirimlerini “Varsayılan / Sesli” ve “Açılır pencere” olarak açın. Uygulama kapalıyken bildirimler telefonun uygun gördüğü anda, birkaç dakika gecikmeyle gelebilir.</p>" +
+      "<h4>📅 Takvime ekle</h4><p>Kur'an hatminde okuyacağınız cüzler telefonunuzun takvimine eklenir ve her hafta kendiliğinden güncellenir.</p>" +
+      "<h4>🗓 Senelik hatim çizelgesi</h4><p>Gelecek Ramazan'a ve sonrasına kadar hangi tarihte hangi cüzü okuyacağınızı gösterir. Resim olarak indirip paylaşabilirsiniz.</p>" +
+      "<h4>📥 İnternetsiz okuma</h4><p>Okuma metinleri internet varken telefona kendiliğinden indirilir; internet yokken de okunur. “İndir” ile hemen yeniden indirebilirsiniz.</p>" +
+      "<h4>📲 Uygulamayı yükleme</h4><p>Linki Chrome'da açıp “📲 Uygulamayı yükle”ye dokunun (iPhone'da Safari → Paylaş → Ana Ekrana Ekle). Uygulama ana ekrana gelir ve her açılışta isim sormadan yerlerinizi gösterir.</p>" +
+      "<h4>🤝 Hatmi bırakma</h4><p>Her yerin sonundaki “Hatmi bırakmak isterseniz…” yazısına dokunursanız hatim sorumlusuna hazır bir WhatsApp mesajı açılır.</p>" +
+      "</div>";
   }
   var css = document.createElement("style");
   css.textContent = ".hpAyar{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}" +
@@ -677,10 +651,17 @@
     ".hpAyarK .yon{margin-top:10px;padding:10px;border:1.5px dashed var(--altin,#b8892d);border-radius:12px}.hpAyarK .yon h4{margin-top:0}.hpAyarK .yon select{margin:0}.hpAyarK .yon .sir button{flex:none;padding:10px 14px}" +
     ".hpAyarK .tR{display:flex;flex-direction:column;gap:8px;margin:6px 0}" +
     ".hpCiz .hpAyarK{max-width:760px}" +
+    ".hpAyar.ust{z-index:82}.hpAyarK .bas{display:flex;align-items:center;gap:8px;margin-bottom:6px}.hpAyarK .bas h2{flex:1;margin:0;text-align:left}" +
+    ".hpAyarK .bas .x{display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;background:transparent;color:var(--ink,#1d2a24);border:1.5px solid var(--cizgi,#e7cfa9)}" +
+    ".hpAyarK .sr{display:flex;align-items:center;gap:12px;width:100%;padding:12px 4px;border:0;border-bottom:1px solid var(--cizgi,#e7cfa9);border-radius:0;background:transparent;color:var(--ink,#1d2a24);font:inherit;text-align:left}" +
+    ".hpAyarK .sr .si{font-size:1.3rem;width:28px;text-align:center}.hpAyarK .sr .sy{flex:1;font-weight:700}.hpAyarK .sr .sy small{display:block;font-weight:500;color:var(--soft,#6b5b45);font-size:.8rem}" +
+    ".hpAyarK .sr .sd{display:inline-block;padding:8px 16px;font-size:.92rem}.hpAyarK .sr .ok{font-size:1.4rem;color:var(--altin,#b8892d)}" +
+    ".hpAyarK .yon{margin-top:10px}.hpAyarK .yon select{flex:1;margin:0}.hpAyarK .bIzin:empty{display:none}" +
+    ".hpAyarK .tal h4{margin:14px 0 2px;color:var(--ink,#1d2a24);font-size:1rem}.hpAyarK .tal p{margin:2px 0 6px;font-size:.92rem}" +
     ".hpTost{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(201,162,74,.95);color:#2a1d06;padding:8px 16px;border-radius:999px;font:700 .9rem system-ui,sans-serif;z-index:95;max-width:90vw;text-align:center}";
   document.head.appendChild(css);
 
-  window.HPBild = { durum: durum, durumYaz: durumYaz, kontrol: kontrol, indir: indir, ayarPanel: ayarPanel, arkaPlanKaydet: arkaPlanKaydet, plan: plan, kuranYerleri: kuranYerleri, diniGunler: diniGunler, cizelgeCiz: cizelgeCiz, icsYaz: icsYaz };
+  window.HPBild = { durum: durum, durumYaz: durumYaz, kontrol: kontrol, indir: indir, ayarPanel: ayarPanel, arkaPlanKaydet: arkaPlanKaydet, plan: plan, kuranYerleri: kuranYerleri, diniGunler: diniGunler, cizelgeCiz: cizelgeCiz };
   window.hpDurumYaz = durumYaz;
   /* Açılışta ve dakikada bir */
   setTimeout(function () { vakitYenile().then(function () { kontrol(); }); arkaPlanKaydet(); }, 2500);
