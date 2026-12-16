@@ -17,7 +17,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Okuma">
 <title>Okuma yerleriniz</title>
-<script src="metin.js?v=20261216a"></script>
+<script src="metin.js?v=20261216b"></script>
 <script>try{var t=localStorage.getItem("hp_tema");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <script>/* Yükleme ekranı gelecekse sayfanın geri kalanı ilk andan gizlenir: önce program görünüp sonra yükleme ekranı gelmesin */
 (function(){try{var u=navigator.userAgent||"",tel=/Android|iPhone|iPad|iPod/i.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
@@ -127,6 +127,17 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
   .kayitli { margin-top:26px; padding-top:16px; border-top:1px solid var(--cizgi); text-align:center; }
   .kayitli p { color:var(--soft); margin:0 0 10px; font-size:.92rem; }
   .kayitli button { width:100%; font:inherit; font-weight:650; padding:13px; border-radius:12px; border:1px solid var(--yesil); background:transparent; color:var(--ink); cursor:pointer; }
+  /* Ayar düğmesi daha belirgin */
+  #ust #ayarBtn { padding:4px 10px; font-size:1.35rem; line-height:1; background:rgba(255,255,255,.28); border:1.5px solid rgba(255,255,255,.75); box-shadow:0 1px 4px rgba(0,0,0,.25); }
+  /* En alttaki irtibat: arama + WhatsApp */
+  #irtibat { max-width:520px; margin:0 auto; padding:6px 16px calc(28px + env(safe-area-inset-bottom)); text-align:center; color:var(--soft); }
+  #irtibat[hidden] { display:none; }
+  #irtibat p { margin:0 0 10px; font-size:.95rem; font-weight:600; border-top:1px solid var(--cizgi); padding-top:16px; }
+  #irtibat .ib { display:flex; gap:12px; justify-content:center; }
+  #irtibat a { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-width:130px; padding:12px 16px; border-radius:999px; font-weight:700; text-decoration:none; color:#fff; }
+  #irtibat a svg { width:22px; height:22px; fill:currentColor; flex:none; }
+  #irtibat .ara { background:var(--yesil); }
+  #irtibat .wa { background:#1f9d55; }
 </style>
 </head>
 <body>
@@ -638,6 +649,22 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   if (q.get("n") === "1") try { history.replaceState(history.state, "", location.pathname); } catch (e) {}
   /* Kişiye özel linkle ilk açılışta tek yer varsa doğrudan okumaya geçilir (geri dönünce bu liste görünür) */
   if (q.get("n") === "1" && q.get("tl") === "1" && L.length === 1 && document.getElementById("kurtarif").hidden) { var a1 = ana.querySelector("a.yer"); if (a1) location.href = a1.href; }
+})();
+</script>
+<footer id="irtibat" hidden><p id="irtYazi"></p><div class="ib">
+<a class="ara" id="irtAra" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>Ara</a>
+<a class="wa" id="irtWa" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.2z"/></svg>WhatsApp</a>
+</div></footer>
+<script>
+/* En alttaki irtibat düğmeleri: numara ve yazı yönetici panosundan (İrtibat) değiştirilir */
+(function () {
+  var f = document.getElementById("irtibat"); if (!f || !window.HPMetin) return;
+  var tel = String(HPMetin.T("irtibat_tel") || "").replace(/\D/g, ""); if (tel.length < 10) return;
+  var wa = tel.charAt(0) === "0" ? "9" + tel : (tel.length === 10 ? "90" + tel : tel);
+  document.getElementById("irtYazi").textContent = HPMetin.T("irtibat_yazi");
+  document.getElementById("irtAra").href = "tel:+" + wa;
+  document.getElementById("irtWa").href = "https://wa.me/" + wa;
+  f.hidden = false;
 })();
 </script>
 <script src="bildirim.js?v=20261216f"></script>
