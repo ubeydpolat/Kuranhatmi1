@@ -719,6 +719,7 @@
   /* İlk girişte (okuma yerleri ya da isim girildikten sonra) bir kez: eksik izin varsa İzinler penceresi açılır */
   function ilkGiris() {
     if (LSg("hp_kurulum") || !(LSg("hp_oku_ad") || LSg("hp_oku_link")) || document.querySelector(".hpAyar") || document.getElementById("f")) return;
+    var kur = document.getElementById("kurtarif"); if (kur && !kur.hidden) return;   /* tam ekran yükleme ekranı açıkken izinler sorulmaz (uygulamada sorulur) */
     var nz = "Notification" in window ? Notification.permission : "granted";
     izinDurum("geolocation").then(function (st) {
       if (nz !== "default" && st !== "prompt" && vYer()) { LSs("hp_kurulum", "1"); return; }
@@ -743,7 +744,8 @@
       "<h4>📅 Takvime ekle</h4><p>Kur'an hatminde okuyacağınız cüzler telefonunuzun takvimine eklenir ve her hafta kendiliğinden güncellenir.</p>" +
       "<h4>🗓 Senelik hatim çizelgesi</h4><p>Gelecek Ramazan'a ve sonrasına kadar hangi tarihte hangi cüzü okuyacağınızı gösterir. Resim olarak indirip paylaşabilirsiniz.</p>" +
       "<h4>📥 İnternetsiz okuma</h4><p>Okuma metinleri internet varken telefona kendiliğinden indirilir; internet yokken de okunur. “İndir” ile hemen yeniden indirebilirsiniz.</p>" +
-      "<h4>📲 Uygulamayı yükleme</h4><p>Linki Chrome'da açıp “📲 Uygulamayı yükle”ye dokunun (iPhone'da Safari → Paylaş → Ana Ekrana Ekle). Uygulama ana ekrana gelir ve her açılışta isim sormadan yerlerinizi gösterir.</p>" +
+      "<h4>🔑 Giriş</h4><p>Size gönderilen kişiye özel linkle girerseniz hiçbir şey sorulmaz. Genel linkle girerseniz telefon numaranızı (05xx xxx xx xx; nasıl yazarsanız yazın tanınır) ya da adınızı yazın. Bu telefon sizi hatırlar.</p>" +
+      "<h4>📲 Uygulamayı yükleme</h4><p>Linki Chrome'da açıp “📲 Uygulamayı yükle”ye dokunun. iPhone'da Safari'de alttaki ⋯ (üç nokta) → Paylaş → Ana Ekrana Ekle → Ekle (eski iPhone'larda doğrudan Paylaş □↑). Uygulama ana ekrana gelir ve her açılışta isim sormadan yerlerinizi gösterir.</p>" +
       "<h4>🤝 Hatmi bırakma</h4><p>Her yerin sonundaki “Hatmi bırakmak isterseniz…” yazısına dokunursanız hatim sorumlusuna hazır bir WhatsApp mesajı açılır.</p>" +
       "</div>";
   }

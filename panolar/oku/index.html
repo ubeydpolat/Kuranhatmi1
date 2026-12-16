@@ -69,6 +69,35 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   #kurtarif .sat a, #kurtarif .sat button { border-radius:999px; padding:10px 16px; font:600 .95rem/1 system-ui,sans-serif; cursor:pointer; text-decoration:none;
     border:1px solid var(--yesil); background:transparent; color:var(--ink); }
   #kurtarif .sat .ana { background:var(--yesil); color:#fff; }
+  /* Tam ekran yükleme ekranı: sayfanın tamamını kaplar, ortada yalnız yükleme düğmesi/tarifi */
+  #kurtarif.tam { align-items:stretch; padding:0; background:var(--bg); z-index:90; }
+  #kurtarif.tam > div { max-width:none; border:0; border-radius:0; margin:0; background:var(--bg); overflow:auto;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+    padding:calc(28px + env(safe-area-inset-top)) 22px calc(120px + env(safe-area-inset-bottom)); }
+  #kurtarif.tam h2 { font-size:1.35rem; margin:14px 0 6px; }
+  #kurtarif.tam .simge { width:92px; height:92px; border-radius:22px; box-shadow:0 6px 18px rgba(0,0,0,.18); order:-1; }
+  #kurtarif.tam > div { gap:0; }
+  #kurtarif.tam #kuric { display:flex; flex-direction:column; align-items:center; width:100%; max-width:400px; }
+  #kurtarif.tam .acik { color:var(--soft); margin:0 0 18px; }
+  #kurtarif.tam ol { text-align:left; font-size:1.05rem; margin:14px 0 0; padding-left:24px; width:100%; }
+  #kurtarif.tam ol small { color:var(--soft); font-size:.85rem; }
+  #kurtarif.tam .sat { flex-direction:column; align-items:stretch; width:100%; max-width:400px; margin-top:22px; }
+  #kurtarif.tam .ana { width:100%; border-radius:16px; padding:17px; font:700 1.15rem/1 system-ui,sans-serif; border:0; background:var(--yesil); color:#fff; cursor:pointer; }
+  #kurtarif .devam { border:0 !important; background:none !important; color:var(--soft) !important; font-weight:500 !important; font-size:.85rem !important; opacity:.7; text-decoration:underline; }
+  #kurtarif .devam[hidden] { display:none; }
+  #kurtarif .okIos { position:fixed; right:26px; bottom:calc(8px + env(safe-area-inset-bottom)); font-size:2.4rem; color:var(--altin); animation:okZipla 1s ease-in-out infinite; }
+  #kurtarif .okIos.orta { right:auto; left:50%; margin-left:-.6em; }
+  @keyframes okZipla { 0%,100% { transform:translateY(0); } 50% { transform:translateY(10px); } }
+  /* Giriş ekranı: telefon numarasıyla ya da isimle */
+  .giris { background:var(--kart); border:1px solid var(--cizgi); border-radius:16px; padding:18px; }
+  .giris label { display:block; font-weight:650; margin-bottom:8px; }
+  .giris input { width:100%; font:inherit; font-size:1.1rem; padding:12px; border-radius:12px; border:1px solid var(--cizgi); background:var(--bg); color:var(--ink); }
+  .giris input::placeholder { color:var(--soft); opacity:.55; }
+  .giris .gd { margin-top:12px; width:100%; font:inherit; font-weight:650; padding:13px; border:0; border-radius:12px; background:var(--yesil); color:#fff; }
+  .giris .gm { color:var(--soft); margin:12px 0 0; }
+  .giris .gm:empty { display:none; }
+  .veya { display:flex; align-items:center; gap:10px; color:var(--soft); margin:16px 4px; font-size:.92rem; }
+  .veya::before, .veya::after { content:""; flex:1; height:1px; background:var(--cizgi); }
 </style>
 </head>
 <body>
@@ -101,11 +130,16 @@ window.HPKopya = function (btn, linkVer) {
 HPKopya(document.getElementById("kopya"), function () { return location.origin + location.pathname; });
 </script>
 <script>
-/* "📲 Uygulamayı yükle": okuma ana ekranını telefona uygulama olarak kurar.
-   – Chrome (Android): Chrome'un kendi yükleme penceresi açılır.
-   – WhatsApp vb. uygulama içi tarayıcı (Android): sayfa Chrome'da açılır, orada düğmeye yeniden dokunulur.
-   – iPhone/iPad: Safari'de Paylaş → "Ana Ekrana Ekle" tarifi gösterilir.
-   Uygulama yüklenince ve ana ekrandan açıldığında "Linki kopyala" ile birlikte kaldırılır. Link aynıdır; ayrı bir link yoktur. */
+/* "📲 Uygulamayı yükle" – tam ekran yükleme ekranı.
+   Okuma yerleri açılınca (uygulama yüklü değilse) sayfanın tamamını kaplayan bir ekran çıkar; ortada yalnız yükleme düğmesi vardır.
+   – Chrome (Android), tek dokunuşla yüklenebiliyorsa: yalnız "📲 Uygulamayı yükle" düğmesi (Chrome'un kendi penceresi açılır).
+   – WhatsApp vb. uygulama içi tarayıcı (Android): "Chrome'da aç" düğmesi (aynı kişi koduyla Chrome'da açılır).
+   – iPhone/iPad Safari: resimli tarif (⋯ → Paylaş → Ana Ekrana Ekle) ve aşağıyı gösteren ok. iOS 26'da Paylaş, ⋯ düğmesinin içindedir.
+   – iPhone'da Chrome: adres çubuğundaki Paylaş tarifi. Diğer uygulama içi tarayıcılar (iPhone): "Linki kopyala" + Safari tarifi.
+   iPhone'da ana ekrandaki uygulamanın hafızası Safari'ninkinden ayrıdır: kişinin kodu (t=) sayfa adresine ve uygulama
+   ayarına (manifest start_url) yazılır; ana ekrandaki simge doğrudan o kişinin yerlerini açar, isim/numara sormaz.
+   Tek dokunuşla yüklenemeyen durumlarda altta sönük "Tarayıcıda devam et" yazısı bulunur (kimse okuyamadan kalmasın);
+   bu oturumda bir daha gösterilmez. Uygulama yüklenince ve ana ekrandan açıldığında ekran ve düğmeler hiç çıkmaz. */
 (function () {
   var btn = document.getElementById("yukle"), pen = document.getElementById("kurtarif"), ic = document.getElementById("kuric"), sat = document.getElementById("kursat");
   var ua = navigator.userAgent || "";
@@ -118,58 +152,108 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   var android = /Android/i.test(ua);
   var icTarayici = /WhatsApp|FBAN|FBAV|FB_IAB|Instagram|Line\/|Telegram|; wv\)|GSA\//i.test(ua);
+  var iosChrome = ios && /CriOS/.test(ua);
   var iosSafariDisi = ios && /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
-  var istem = null;
-  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); istem = e; btn.hidden = false; });
+  var iosSurum = (function () { var m = ua.match(/Version\/(\d+)/); return m ? +m[1] : 0; })();
+  var telefon = ios || android;
+  var istem = null, sonAcik = false;
+  var SS = function (k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } };
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); istem = e; btn.hidden = false; if (!pen.hidden && sonAcik) ekran(true); });
   window.addEventListener("appinstalled", function () { istem = null; kapa(); kaldir(); });
   btn.hidden = false;
   var adres = function () { return location.origin + location.pathname; };
-  /* Kişinin kendi telefonunda uygulamayı kurarken (WhatsApp'tan Chrome'a/Safari'ye geçiş) kişiye özel kod (t=) linkte taşınır:
-     Chrome'un hafızası WhatsApp'ınkinden ayrıdır; kod gitmezse Chrome kişiyi tanımaz ve isim sorar.
-     Kod yoksa (isimle girilmişse) kişinin yer linki (ad=…&l=…) taşınır. */
+  /* Kişiye özel kod (t=) linkte taşınır: Chrome'un/ana ekran uygulamasının hafızası WhatsApp'ınkinden/Safari'ninkinden ayrıdır;
+     kod gitmezse kişi tanınmaz. Kod yoksa (isimle girilmişse) kişinin yer linki (ad=…&l=…) taşınır. */
   var kisiAdres = function () {
     var t = ""; try { t = localStorage.getItem("hp_oku_t") || ""; } catch (e) {}
     t = (t || (new URLSearchParams(location.search).get("t") || "")).replace(/[^a-z0-9]/g, "");
     if (t) return adres() + "?t=" + t;
-    var q = new URLSearchParams(location.search); q.delete("tl"); q.delete("kitap"); q.delete("yeni");
+    var q = new URLSearchParams(location.search);
+    if (!q.getAll("l").length) { var sk = ""; try { sk = localStorage.getItem("hp_oku_link") || ""; } catch (e) {} if (sk) q = new URLSearchParams(sk); }
+    ["tl", "kitap", "yeni", "app", "n"].forEach(function (k) { q.delete(k); });
     return adres() + (q.toString() ? "?" + q.toString() : "");
   };
-  var kapa = function () { pen.hidden = true; };
-  document.getElementById("kurkapa").onclick = kapa;
-  pen.addEventListener("click", function (e) { if (e.target === pen) kapa(); });
-  var goster = function (baslik, adimlar, ekDugme) {
-    document.getElementById("kurbas").textContent = baslik;
-    ic.innerHTML = "<ol>" + adimlar.map(function (a) { return "<li>" + a + "</li>"; }).join("") + "</ol>";
-    [].slice.call(sat.querySelectorAll(".ek")).forEach(function (x) { x.remove(); });
-    if (ekDugme) { ekDugme.classList.add("ek", "ana"); sat.insertBefore(ekDugme, sat.firstChild); }
-    pen.hidden = false;
+  /* iPhone: ana ekrana eklenecek adres kişinin adresi olsun (Safari ekleme anındaki adresi ya da manifest start_url'i kullanır) */
+  var iosHazirla = function () {
+    var hedef = kisiAdres();
+    try { var u = new URL(hedef); if (u.search !== location.search) history.replaceState(history.state, "", u.pathname + u.search); } catch (e) {}
+    try {
+      var taban = new URL("manifest.webmanifest", location.href);
+      fetch(taban.href + "?v=2").then(function (r) { return r.json(); }).then(function (m) {
+        m.start_url = hedef + (hedef.indexOf("?") < 0 ? "?" : "&") + "app=1";
+        m.scope = new URL(m.scope || "./", taban).href;
+        m.id = new URL("./", taban).href;
+        (m.icons || []).forEach(function (i) { i.src = new URL(i.src, taban).href; });
+        var l = document.querySelector('link[rel="manifest"]');
+        if (l) l.href = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(m));
+      }).catch(function () {});
+    } catch (e) {}
   };
+  var kapa = function () { pen.hidden = true; sonAcik = false; document.documentElement.style.overflow = ""; };
+  var devamEt = function () { SS("hp_kur_gec", "1"); kapa(); };
+  document.getElementById("kurkapa").onclick = devamEt;
+  var dugme = function (yazi, fn, ana) { var b = document.createElement("button"); b.type = "button"; b.className = ana ? "ana" : ""; b.innerHTML = yazi; b.onclick = fn; return b; };
   var chromeLinki = function () {
     var k = kisiAdres(), u = k.replace(/^https?:\/\//, "");
     return "intent://" + u + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(k) + ";end";
   };
-  btn.onclick = function () {
-    if (istem) { var e = istem; istem = null; e.prompt(); (e.userChoice || Promise.resolve({})).then(function (c) { if (c && c.outcome === "accepted") kaldir(); }); return; }
-    if (ios && (iosSafariDisi || icTarayici)) {
-      var kb = document.createElement("button"); kb.type = "button"; kb.textContent = "🔗 Linki kopyala"; kb.setAttribute("data-ok", "✓ Kopyalandı");
-      if (window.HPKopya) HPKopya(kb, kisiAdres);
-      return goster("Önce Safari'de açın", ["Linki kopyalayın (aşağıdaki düğme).", "<b>Safari</b>'yi açıp adres çubuğuna yapıştırın.", "Safari'de alttaki <b>Paylaş</b> (□↑) düğmesine, sonra <b>Ana Ekrana Ekle</b>'ye dokunun."], kb);
-    }
-    if (ios) return goster("Ana ekrana ekleyin", ["Alttaki <b>Paylaş</b> (□↑) düğmesine dokunun.", "Listeyi aşağı kaydırıp <b>Ana Ekrana Ekle</b>'yi seçin.", "Sağ üstteki <b>Ekle</b>'ye dokunun. Simge ana ekranınıza gelir."]);
-    if (android && icTarayici) {
-      /* Tek dokunuşla Chrome'da (aynı kişi koduyla) açılır; orada ilk dokunuşta Chrome'un "Yükle" penceresi gelir.
-         Chrome açılamazsa (sayfa birkaç saniye sonra hâlâ öndeyse) tarif ve "Chrome'da aç" düğmesi gösterilir. */
-      var cl = chromeLinki();
-      location.href = cl;
-      setTimeout(function () {
-        if (document.visibilityState !== "visible") return;
-        var a = document.createElement("a"); a.href = cl; a.textContent = "Chrome'da aç";
-        goster("Chrome'da açın", ["<b>Chrome'da aç</b>'a dokunun.", "Sayfa Chrome'da açılınca ekrana bir kez dokunun ve <b>Yükle</b>'yi seçin.", "Chrome'da açılmazsa: sağ üstteki <b>⋮</b> menüsünden <b>Tarayıcıda aç</b>'ı seçin."], a);
-      }, 1800);
-      return;
-    }
-    goster("Ana ekrana ekleyin", ["Chrome'da sağ üstteki <b>⋮</b> menüsüne dokunun.", "<b>Uygulamayı yükle</b> ya da <b>Ana ekrana ekle</b>'yi seçin.", "<b>Yükle</b>'ye dokunun. Simge ana ekranınıza gelir."]);
+  var iosAdimlar = function () {
+    return iosSurum && iosSurum < 26
+      ? ["Alttaki <b>Paylaş</b> (□↑) düğmesine dokunun.", "Listeyi aşağı kaydırıp <b>Ana Ekrana Ekle</b>'yi seçin.", "Sağ üstteki <b>Ekle</b>'ye dokunun. Simge ana ekranınıza gelir."]
+      : ["Alttaki adres çubuğunun yanındaki <b>⋯</b> (üç nokta) düğmesine dokunun. <small>(Eski iPhone'larda doğrudan alttaki <b>Paylaş</b> □↑ düğmesine dokunun.)</small>",
+         "Açılan menüde <b>Paylaş</b>'a dokunun.",
+         "Listeyi aşağı kaydırıp <b>Ana Ekrana Ekle</b>'yi seçin.",
+         "<b>Web Uygulaması Olarak Aç</b> açık kalsın; sağ üstteki <b>Ekle</b>'ye dokunun. Simge ana ekranınıza gelir."];
   };
+  /* Tam ekran yükleme ekranı. otomatik: sayfa açılınca kendiliğinden gösterildi */
+  var ekran = function (otomatik) {
+    sonAcik = true;
+    var bas = document.getElementById("kurbas"), adim = null, ana = null, ok = "", devam = true;
+    if (istem) {
+      ana = dugme("📲 Uygulamayı yükle", function () {
+        var e = istem; istem = null; e.prompt();
+        (e.userChoice || Promise.resolve({})).then(function (c) { if (c && c.outcome === "accepted") { kapa(); kaldir(); } else ekran(); });
+      }, 1);
+      devam = false;                                  /* tek dokunuşla yüklenebiliyor: yalnız yükleme düğmesi */
+    } else if (ios && iosChrome) {
+      adim = ["Adres çubuğunun sağındaki <b>Paylaş</b> (□↑) düğmesine dokunun.", "<b>Ana Ekrana Ekle</b>'yi seçin.", "<b>Ekle</b>'ye dokunun. Simge ana ekranınıza gelir."];
+      iosHazirla();
+    } else if (ios && (iosSafariDisi || icTarayici)) {
+      ana = dugme("🔗 Linki kopyala", null, 1); ana.setAttribute("data-ok", "✓ Kopyalandı");
+      if (window.HPKopya) HPKopya(ana, kisiAdres);
+      adim = ["Linki kopyalayın (yukarıdaki düğme).", "<b>Safari</b>'yi açıp adres çubuğuna yapıştırın.", "Safari'de <b>⋯</b> → <b>Paylaş</b> → <b>Ana Ekrana Ekle</b>'ye dokunun."];
+    } else if (ios) {
+      adim = iosAdimlar(); iosHazirla();
+      ok = '<div class="okIos' + (iosSurum && iosSurum < 26 ? " orta" : "") + '" aria-hidden="true">⬇</div>';
+    } else if (android && icTarayici) {
+      var cl = chromeLinki();
+      ana = dugme("Chrome'da aç", function () { location.href = cl; }, 1);
+      adim = ["<b>Chrome'da aç</b>'a dokunun.", "Sayfa Chrome'da açılınca <b>Uygulamayı yükle</b>'ye dokunun.", "Chrome'da açılmazsa: sağ üstteki <b>⋮</b> menüsünden <b>Tarayıcıda aç</b>'ı seçin."];
+    } else {
+      adim = ["Chrome'da sağ üstteki <b>⋮</b> menüsüne dokunun.", "<b>Uygulamayı yükle</b> ya da <b>Ana ekrana ekle</b>'yi seçin.", "<b>Yükle</b>'ye dokunun. Simge ana ekranınıza gelir."];
+    }
+    bas.textContent = "Okuma uygulamasını yükleyin";
+    var kutu = pen.firstElementChild; if (!kutu.querySelector(".simge")) kutu.insertAdjacentHTML("afterbegin", '<img class="simge" src="../ikon/okuma-192.png" alt="">');
+    ic.innerHTML = '<p class="acik">Yerlerinizi her gün tek dokunuşla açmak için uygulamayı telefonunuza yükleyin.</p>' +
+      (adim ? "<ol>" + adim.map(function (a) { return "<li>" + a + "</li>"; }).join("") + "</ol>" : "") + ok;
+    sat.innerHTML = "";
+    if (ana) { if (adim) ic.insertBefore(ana, ic.querySelector("ol")); else sat.appendChild(ana); }
+    var kk = document.getElementById("kurkapa") || dugme("Tarayıcıda devam et", devamEt);
+    kk.id = "kurkapa"; kk.className = "devam"; kk.textContent = "Tarayıcıda devam et"; kk.onclick = devamEt; kk.hidden = !devam;
+    sat.appendChild(kk);
+    pen.classList.add("tam"); pen.hidden = false; document.documentElement.style.overflow = "hidden";
+  };
+  window.HPKurulumEkrani = ekran;
+  btn.onclick = function () { ekran(); };
+  /* Kendiliğinden: okuma yerleri listelenince (isim/numara ekranında değil) telefonda bir kez gösterilir */
+  if (telefon && !SS("hp_kur_gec")) {
+    var dene = 0, bekle = function () {
+      if (document.getElementById("f")) return;                       /* giriş ekranı: önce kişi tanınsın */
+      if (document.querySelector("#liste a.yer")) { if (pen.hidden) ekran(true); return; }
+      if (++dene < 40) setTimeout(bekle, 250);
+    };
+    window.addEventListener("load", function () { setTimeout(bekle, 300); });
+  }
 })();
 </script>
 <script>
@@ -254,13 +338,34 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       return A.filter(function (o) { return o.p >= 0.55; }).sort(function (x, y) { return y.p - x.p; }).slice(0, 6);
     });
   };
+  /* Telefon numarasıyla giriş: numara nasıl yazılırsa yazılsın (0'lı/0'sız, +90, 0090, boşluklu, tireli) son 10 hane alınır.
+     Panodaki kişiye özel linkle aynı kod (telKod) üretilir; numaranın kendisi sunucuya gönderilmez. */
+  var telTemiz = function (s) {
+    var d = String(s || "").replace(/\D/g, "");
+    if (d.indexOf("0090") === 0) d = d.slice(4); else if (d.indexOf("90") === 0 && d.length >= 12) d = d.slice(2);
+    if (d.charAt(0) === "0") d = d.slice(1);
+    return d;
+  };
+  var telKod = function (tel) {
+    var d = String(tel || "").replace(/\D/g, ""); if (d.length < 10) return ""; d = d.slice(-10);
+    var s = "hp1:" + d, h1 = 0xdeadbeef ^ 7, h2 = 0x41c6ce57 ^ 7;
+    for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  };
   var form = function (mesaj, deger) {
-    document.getElementById("alt").textContent = "Size verilen yerleri açmak için adınızı yazın";
-    ana0.innerHTML = '<form id="f" style="background:var(--kart);border:1px solid var(--cizgi);border-radius:16px;padding:18px">' +
-      '<label for="adg" style="display:block;font-weight:650;margin-bottom:8px">Adınız ve soyadınız</label>' +
+    document.getElementById("alt").textContent = "Size verilen yerleri açmak için giriş yapın";
+    ana0.innerHTML = '<p style="color:var(--soft);margin:2px 4px 12px;font-weight:650">Okuma yerlerinize girmek için:</p>' +
+      '<form id="ft" class="giris" novalidate><label for="telg">📱 Telefon numaranızla girin</label>' +
+      '<input id="telg" type="tel" inputmode="numeric" autocomplete="tel" enterkeyhint="go" placeholder="05xx xxx xx xx">' +
+      '<button class="gd">Giriş</button><p id="tmsj" class="gm" role="status"></p></form>' +
+      '<div class="veya">veya</div>' +
+      '<form id="f" style="background:var(--kart);border:1px solid var(--cizgi);border-radius:16px;padding:18px">' +
+      '<label for="adg" style="display:block;font-weight:650;margin-bottom:8px">👤 İsminizle girin</label>' +
       '<input id="adg" autocomplete="name" autocapitalize="words" enterkeyhint="go" value="' + esc0(deger || "") + '" style="width:100%;font:inherit;font-size:1.1rem;padding:12px;border-radius:12px;border:1px solid var(--cizgi);background:var(--bg);color:var(--ink)"><div id="sec"></div>' +
       '<button style="margin-top:12px;width:100%;font:inherit;font-weight:650;padding:13px;border:0;border-radius:12px;background:var(--yesil);color:#fff">Yerlerimi aç</button>' +
-      '<p id="msj" role="status" style="color:var(--soft);margin:12px 0 0">' + (mesaj || "Yazarken altta benzer isimler çıkar; kendinizinkine dokunun. Bu telefon adınızı hatırlar.") + '</p></form>';
+      '<p id="msj" role="status" style="color:var(--soft);margin:12px 0 0">' + (mesaj || "Yazarken altta benzer isimler çıkar; kendinizinkine dokunun. Bu telefon sizi hatırlar.") + '</p></form>';
     var inp = document.getElementById("adg"), msj = document.getElementById("msj"), sec = document.getElementById("sec");
     var secEl = function (o) {
       var b = document.createElement("button"); b.className = "oneri"; b.type = "button";
@@ -318,9 +423,33 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
         });
       }).catch(function () { msj.textContent = "Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin."; });
     };
-    setTimeout(function () { inp.focus(); }, 50);
+    if (deger || mesaj) setTimeout(function () { inp.focus(); }, 50);
+    /* --- telefon numarasıyla giriş --- */
+    var tin = document.getElementById("telg"), tmsj = document.getElementById("tmsj");
+    tin.addEventListener("input", function () {
+      tmsj.textContent = "";
+      var ham = tin.value;
+      if (/^\s*(\+|9)/.test(ham)) { tin.value = ham.replace(/[^\d+ ]/g, ""); return; }   /* +90 / 90 ile yazılıyorsa olduğu gibi kalır */
+      var d = ham.replace(/\D/g, ""); if (d.charAt(0) === "5") d = "0" + d; d = d.slice(0, 11);
+      tin.value = [d.slice(0, 4), d.slice(4, 7), d.slice(7, 9), d.slice(9, 11)].filter(Boolean).join(" ");
+    });
+    document.getElementById("ft").onsubmit = function (ev) {
+      ev.preventDefault();
+      var d = telTemiz(tin.value);
+      if (!d) { tmsj.textContent = "Lütfen telefon numaranızı yazın."; return; }
+      if (d.length !== 10) { tmsj.textContent = "Numara 10 haneli olmalı (05 ile başlayan)."; return; }
+      var t = telKod(d);
+      tmsj.textContent = "Aranıyor…";
+      bul({ t: t }).then(function (j) {
+        if (j && j.error) { tmsj.textContent = j.error === "auth" ? "Sunucu henüz güncellenmemiş (Apps Script'te yeni sürüm yayınlanmalı)." : "Sunucu hatası: " + j.error; return; }
+        var o = telSec(j);
+        if (o) { LSs("hp_oku_t", t); LSs("hp_oku_ad", o.ad); git(o.ad, o.L, 1); return; }
+        if (j && j.secenek && j.secenek.length) { LSs("hp_oku_t", t); kimSor(j.secenek); return; }
+        tmsj.textContent = "Bu numara kayıtlı değil, isminizle girmeyi deneyin.";
+      }).catch(function () { tmsj.textContent = "Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin."; });
+    };
   };
-  window.okuIsimDegistir = function () { LSs("hp_oku_ad", null); LSs("hp_oku_link", null); location.replace(location.pathname + "?yeni=1"); };
+  window.okuIsimDegistir = function () { LSs("hp_oku_ad", null); LSs("hp_oku_link", null); LSs("hp_oku_t", null); location.replace(location.pathname + "?yeni=1"); };
   /* Telefon koduyla bulunanlar: tek okuyucu → o; aynı telefonda birden çok okuyucu (aile) → bu telefonda seçilmiş olan */
   var telSec = function (j) {
     if (!j) return null; if (j.L) return j;
@@ -424,33 +553,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   if (q.get("n") === "1" && q.get("tl") === "1" && L.length === 1) { var a1 = ana.querySelector("a.yer"); if (a1) location.href = a1.href; }
 })();
 </script>
-<script>
-/* Kendiliğinden yükleme: link Chrome'da açılınca (uygulama değilken) Chrome'un "Yükle" düğmesi beklenmez;
-   kişinin sayfaya ilk dokunuşunda Chrome'un kendi yükleme penceresi açılır, tek dokunuşla "Yükle" denir.
-   Vazgeçerse 3 gün sormaz. Linke dokunduysa pencere kapanınca link açılır. */
-(function () {
-  try {
-    if (["fullscreen", "standalone", "minimal-ui"].some(function (m) { return matchMedia("(display-mode: " + m + ")").matches; })) return;
-    if (!document.querySelector('link[rel="manifest"]') && !/[?&]y=1(&|$)/.test(location.search)) return;
-    var K = "hp_yukle_sor", ist = null;
-    if (Date.now() - (+localStorage.getItem(K) || 0) < 3 * 864e5) return;
-    addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); ist = e; });
-    addEventListener("appinstalled", function () { ist = null; try { localStorage.setItem(K, String(Date.now() + 3650 * 864e5)); } catch (x) {} });
-    document.addEventListener("click", function tik(ev) {
-      if (!ist) return;
-      document.removeEventListener("click", tik, true);
-      var a = ev.target.closest && ev.target.closest("a[href]"), git = a && a.getAttribute("href") !== "#" ? a.href : null;
-      if (git) ev.preventDefault();
-      var e = ist; ist = null;
-      e.prompt();
-      e.userChoice.then(function (s) {
-        if (s && s.outcome !== "accepted") try { localStorage.setItem(K, String(Date.now())); } catch (x) {}
-      }).catch(function () {}).then(function () { if (git) location.href = git; });
-    }, true);
-  } catch (e) {}
-})();
-</script>
-<script src="bildirim.js?v=20261216d"></script>
+<script src="bildirim.js?v=20261216e"></script>
 <script src="kitap.js?v=20261216d"></script>
 </body>
 </html>
