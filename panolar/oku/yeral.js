@@ -37,7 +37,7 @@
   /* ---------- görünüm ---------- */
   var css = document.createElement("style");
   css.textContent =
-    "#yeral{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);overflow:auto;-webkit-overflow-scrolling:touch}" +
+    "#yeral{position:fixed;inset:0;z-index:84;background:var(--bg);color:var(--ink);overflow:auto;-webkit-overflow-scrolling:touch}" +
     "#yeral[hidden]{display:none}" +
     "#yeral .ust{position:sticky;top:0;z-index:2;background:var(--yesil);color:#fff;display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 12px 12px}" +
     "#yeral .ust button{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;width:38px;height:38px;font-size:1.3rem;line-height:1;cursor:pointer}" +
@@ -72,7 +72,7 @@
     "#yeral .msj{margin:10px 0 0;font-size:.95rem}" +
     "#yeral .sira{display:flex;gap:8px;margin-top:10px}" +
     "#yeral .sira input{margin:0}" +
-    "#yaSoru{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45);padding:12px}" +
+    "#yaSoru{position:fixed;inset:0;z-index:92;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45);padding:12px}" +
     "#yaSoru[hidden]{display:none}" +
     "#yaSoru>div{width:100%;max-width:480px;background:var(--kart);color:var(--ink);border-radius:18px;padding:18px;border:1px solid var(--cizgi);margin-bottom:env(safe-area-inset-bottom);max-height:88vh;overflow:auto}" +
     "#yaSoru h3{margin:0 0 8px;font-size:1.08rem}" +
@@ -84,7 +84,21 @@
     "#yaSoru .d button{border-radius:999px;padding:12px 16px;font:650 .98rem/1 system-ui,sans-serif;cursor:pointer;border:1px solid var(--yesil);background:transparent;color:var(--ink)}" +
     "#yaSoru .d .ana{background:var(--yesil);color:#fff}" +
     "#yaSoru .hata{color:#b3261e;font-weight:650}" +
-    "[data-theme=dark] #yaSoru .hata{color:#ffb4ab}";
+    "[data-theme=dark] #yaSoru .hata{color:#ffb4ab}" +
+    /* ⚙ Ayarlar → Hatim al, bırak */
+    ".hpAyarK .shb{margin:14px 4px 2px;font-size:.8rem;font-weight:800;letter-spacing:.02em;color:var(--soft,#6b5b45);text-transform:uppercase}" +
+    ".hpAyarK .byL{padding:4px 0 8px}.hpAyarK .byL p{margin:8px 4px;color:var(--soft,#6b5b45);font-size:.92rem}" +
+    ".hpAyarK .by{display:flex;align-items:center;gap:10px;padding:10px 4px 10px 38px;border-bottom:1px dashed var(--cizgi,#e7cfa9)}" +
+    ".hpAyarK .by span{flex:1;min-width:0;font-weight:700}.hpAyarK .by small{display:block;font-weight:500;color:var(--soft,#6b5b45);font-size:.8rem}" +
+    ".hpAyarK .by button{flex:none;border-radius:999px;padding:8px 14px;font:700 .88rem/1 system-ui,sans-serif;cursor:pointer;border:1.5px solid #a3341f;background:transparent;color:#a3341f}" +
+    "[data-theme=dark] .hpAyarK .by button{border-color:#ffb4ab;color:#ffb4ab}" +
+    /* Kayıt ol sayfası */
+    "#yeral .kayit p.ac{margin:0 0 12px;color:var(--soft)}#yeral .kayit .tm{width:100%;margin-top:4px;padding:14px;border:0;border-radius:12px;background:var(--yesil);color:#fff;font:inherit;font-weight:700;cursor:pointer}" +
+    "#yeral .kayit .hata{color:#b3261e;font-weight:650;min-height:1.2em;margin:4px 2px 8px}[data-theme=dark] #yeral .kayit .hata{color:#ffb4ab}" +
+    /* Ana ekranda mübarek gün hatimleri ve ortak okumalar */
+    ".anaBlok{margin:4px 0 14px}.anaBlok h3{margin:6px 4px 8px;font-size:.92rem;font-weight:800;color:var(--soft)}" +
+    ".anaBlok .yer small i{font-style:normal;font-weight:800;color:var(--ink)}" +
+    ".anaBlok .cubuk{display:block;height:6px;border-radius:99px;background:rgba(15,61,46,.12);overflow:hidden;margin-top:6px}.anaBlok .cubuk i{display:block;height:100%;background:linear-gradient(90deg,var(--yesil),var(--altin))}";
   document.head.appendChild(css);
 
   var pen = document.createElement("div"); pen.id = "yeral"; pen.hidden = true; pen.setAttribute("role", "dialog"); pen.setAttribute("aria-modal", "true");
@@ -181,13 +195,23 @@
       location.href = "https://wa.me/90" + d + "?text=" + encodeURIComponent(m);
     };
     var ok = soru.querySelector("[data-ok]");
-    if (ok) ok.onclick = function () {
-      /* kendisi için: okuyucu bu telefonda kayıtlı olur, liste güncel yerlerle yeniden açılır */
+    var git = function () {
+      /* kendisi için: okuyucu bu telefonda kayıtlı olur, normal okuma sayfası (okuma yerleri) güncel yerlerle açılır */
       if (!kayitli()) { LSs("hp_oku_ad", j.ad); LSs("hp_oku_a", j.a || ""); if (j.t) LSs("hp_oku_t", j.t); }
-      LSs("hp_oku_kayitsiz", null); LSs("hp_oku_link", null);
+      LSs("hp_oku_kayitsiz", null);
+      try { sessionStorage.removeItem("hp_ky_oturum"); } catch (e) {}
+      /* sunucu kişinin yerlerini de verdiyse liste hemen açılır (okuma dizini gecikse de) */
+      LSs("hp_oku_link", Array.isArray(j.L) && j.L.length ? linkYap(j.ad, j.L) : null);
       location.replace(location.pathname);
     };
+    if (ok) ok.onclick = git;
+    /* Kayıt olup hatim alan kişi: kısa bir bekleyişten sonra okuma sayfası kendiliğinden açılır */
+    if (ok && kayitAkisi) setTimeout(function () { if (!soru.hidden) git(); }, 2200);
   }
+  var OKU_PANO = { kuran: "Kur'an Hatmi", ucaylar: "Üç Aylar Hatmi", cevsen: "Cevşen Hatmi" };
+  var linkYap = function (ad, L) {
+    return "?ad=" + encodeURIComponent(ad) + L.map(function (e) { return "&l=" + encodeURIComponent((OKU_PANO[e.pano] || "Okuma") + (e.ek ? " – " + e.ek : "") + "|" + e.q); }).join("") + "&n=1";
+  };
 
   /* ---------- sayfa ---------- */
   var durum = null, mubarek = null;
@@ -336,15 +360,158 @@
   }
 
   /* ---------- aç / kapa (telefonun geri tuşu sayfayı kapatır) ---------- */
-  function ac() {
+  var kayitAkisi = false;
+  function ac(sec) {
     adlar(); pen.querySelector(".ust b").textContent = T("yeral_baslik");
-    mod = "kendi"; kimTamam = false; pen.hidden = false; document.documentElement.style.overflow = "hidden"; ciz(); pen.scrollTop = 0;
-    try { history.pushState({ yeral: 1 }, ""); } catch (e) {}
+    mod = "kendi";
+    if (!(sec && sec.kayit)) { kimTamam = false; kayitAkisi = false; }
+    var acikti = !pen.hidden;
+    pen.hidden = false; document.documentElement.style.overflow = "hidden"; ciz(); pen.scrollTop = 0;
+    if (!acikti) try { history.pushState({ yeral: 1 }, ""); } catch (e) {}
     durumAl().catch(function () {});
-    cagir("acikListe").then(function (j) { if (j && Array.isArray(j.liste)) { mubarek = j.liste.filter(function (e) { return !e.kapali; }); if (!pen.hidden && mubarek.length) ciz(); } }, function () {});
+    cagir("acikListe").then(function (j) { if (j && Array.isArray(j.liste)) { mubarek = j.liste.filter(function (e) { return !e.kapali; }); if (!pen.hidden && mubarek.length && !pen.querySelector(".kayit")) ciz(); } }, function () {});
+  }
+  /* "Kayıt Ol": isim ve telefon istenir; Tamam'a basınca hatim alma sayfası açılır, hatim alınca okuma sayfası */
+  function kayit() {
+    if (kayitli()) return ac();
+    pen.querySelector(".ust b").textContent = T("kayit_ol_baslik");
+    pen.hidden = false; document.documentElement.style.overflow = "hidden"; pen.scrollTop = 0;
+    try { history.pushState({ yeral: 1 }, ""); } catch (e) {}
+    ic.innerHTML = '<form class="kutu kayit" novalidate><p class="ac">' + esc(T("kayit_ol_aciklama")) + '</p>' +
+      '<label for="kyAd">İsminiz ve soyadınız</label><input id="kyAd" autocomplete="name" autocapitalize="words" enterkeyhint="next" value="' + esc(kayitsizKim ? kayitsizKim.ad : "") + '">' +
+      '<label for="kyTel">Telefon numaranız</label><input id="kyTel" type="tel" inputmode="numeric" autocomplete="tel" enterkeyhint="done" placeholder="05xx xxx xx xx" value="' + esc(kayitsizKim ? kayitsizKim.tel : "") + '">' +
+      '<p class="hata" id="kyH"></p><button type="submit" class="tm">' + esc(T("kayit_ol_tamam")) + '</button></form>';
+    var a = ic.querySelector("#kyAd"), t = ic.querySelector("#kyTel"), h = ic.querySelector("#kyH");
+    telBicim(t); setTimeout(function () { (a.value ? t : a).focus(); }, 80);
+    a.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); t.focus(); } });
+    ic.querySelector("form").onsubmit = function (e) {
+      e.preventDefault();
+      var ad = a.value.replace(/\s+/g, " ").trim().split(" ").map(function (w) { return w ? w.charAt(0).toLocaleUpperCase("tr") + w.slice(1) : w; }).join(" ");
+      if (ad.length < 3 || ad.indexOf(" ") < 0) { h.textContent = "İsminizi ve soyadınızı yazın."; a.focus(); return; }
+      if (telHane(t.value).length !== 10 || telHane(t.value).charAt(0) !== "5") { h.textContent = "Telefon numarası 05 ile başlayan 11 hane olmalı."; t.focus(); return; }
+      kayitsizKim = { ad: ad, tel: t.value.trim() }; LSs("hp_ya_kim", JSON.stringify(kayitsizKim)); kimTamam = true; kayitAkisi = true;
+      try { document.activeElement.blur(); } catch (x) {}
+      ac({ kayit: 1 });
+    };
   }
   function kapa() { soruKapa(); pen.hidden = true; document.documentElement.style.overflow = ""; }
   pen.querySelector(".ust button").onclick = function () { if (history.state && history.state.yeral) history.back(); else kapa(); };
   window.addEventListener("popstate", function () { if (!soru.hidden) { soruKapa(); try { history.pushState({ yeral: 1 }, ""); } catch (e) {} return; } if (!pen.hidden) kapa(); });
-  window.HPYerAl = { ac: ac };
+
+  /* ---------- ⚙ Ayarlar → "Hatim al, bırak" ----------
+     Hatim al: yer alma sayfası. Hatim bırak (kayıtlı okuyucu): panodaki yerleri sıralanır, her birinin yanında "Bırak";
+     "Emin misiniz?" sorusuna Evet denirse kayıt panodan silinir, yöneticiye bildirim (e-posta) gider. */
+  function ayarBolum(kutu, ayarKapa, satir) {
+    var h = document.createElement("div"); h.className = "shb"; h.textContent = T("ayar_hatim_baslik"); kutu.appendChild(h);
+    kutu.appendChild(satir("➕", esc(T("ayar_hatim_al")), null, function () { ayarKapa(); if (kayitli()) ac(); else kayit(); }));
+    if (!kayitli()) return;
+    var L = document.createElement("div"); L.className = "byL"; L.hidden = true;
+    var r = satir("🚪", esc(T("ayar_hatim_birak")), null, function () { L.hidden = !L.hidden; if (!L.hidden) yerlerim(L); });
+    kutu.appendChild(r); kutu.appendChild(L);
+  }
+  var benKim = function () { return { ad: LSg("hp_oku_ad") || "", a: LSg("hp_oku_a") || "", t: LSg("hp_oku_t") || "" }; };
+  function yerlerim(L) {
+    L.innerHTML = "<p>Yerleriniz yükleniyor…</p>";
+    cagir("yerlerim", { kim: benKim() }).then(function (j) {
+      var Y = (j && j.yerler) || [];
+      if (j && j.error) { L.innerHTML = "<p>" + esc(j.error) + "</p>"; return; }
+      if (!Y.length) { L.innerHTML = "<p>" + esc(T("birak_yok")) + "</p>"; return; }
+      L.innerHTML = "";
+      Y.forEach(function (y) {
+        var d = document.createElement("div"); d.className = "by";
+        d.innerHTML = "<span>" + esc(y.etiket) + "<small>" + esc(AD[y.pano] || y.hatim || "") + "</small></span><button type=\"button\">" + esc(T("birak_dugme")) + "</button>";
+        d.querySelector("button").onclick = function () { birakSor(y, d, L); };
+        L.appendChild(d);
+      });
+    }, function (e) { L.innerHTML = "<p>" + esc(hataYaz(e)) + "</p>"; });
+  }
+  function birakSor(y, d, L) {
+    soruAc("<h3>" + esc(T("birak_soru_baslik")) + '</h3><p class="yer">' + esc(AD[y.pano] || y.hatim) + ": " + esc(y.etiket) + "</p><p>" + esc(T("birak_soru")) + "</p>" +
+      '<div class="d"><button type="button" data-x>Hayır</button><button type="button" class="ana" data-ok>Evet, bırakıyorum</button></div>');
+    soru.querySelector("[data-ok]").onclick = function () {
+      bekle("Kaydediliyor…");
+      var g = Object.assign({ kim: benKim(), pano: y.pano }, y.pano === "kuran" ? { c: y.c, r: y.r } : y.pano === "cevsen" ? { g: y.g, s: y.s } : { id: y.id });
+      cagir("yerBirak", g).then(function (j) {
+        if (j && j.ok) {
+          d.remove(); if (!L.querySelector(".by")) L.innerHTML = "<p>" + esc(T("birak_yok")) + "</p>";
+          soruAc("<h3>✓ " + esc(T("birak_tamam_baslik")) + '</h3><p class="yer">' + esc(AD[y.pano] || y.hatim) + ": " + esc(j.yer || y.etiket) + "</p><p>" + esc(T("birak_tamam")) + '</p><div class="d"><button type="button" class="ana" data-ok>Tamam</button></div>');
+          /* okuma listesi güncel yerlerle yeniden açılır */
+          soru.querySelector("[data-ok]").onclick = function () { LSs("hp_oku_link", null); location.replace(location.pathname); };
+          return;
+        }
+        if (j && j.talep) return soruAc("<h3>" + esc(T("birak_talep_baslik")) + "</h3><p>" + esc(T("birak_talep")) + '</p><div class="d"><button type="button" class="ana" data-x>Tamam</button></div>');
+        if (j && j.yok) { yerlerim(L); return hata("Bu yer artık sizin adınıza görünmüyor; liste yenilendi."); }
+        hata((j && j.error) || "Olmadı. Tekrar deneyin.");
+      }, function (e) { hata(hataYaz(e)); });
+    };
+  }
+
+  /* ---------- Ana ekran: mübarek gün hatimleri ve ortak okumalar ----------
+     Giriş ekranı dışında (kayıtsız bölüm ve okuma yerleri) herkes görür. Mübarek gün hatimleri panodaki
+     "Mübarek Gün Hatimleri"nde açık (kapatılmamış) olanlardır; ortak okumalar yönetici "Okuma Uygulaması" panosundan açılır. */
+  var ORTAK_HZ = { sekine: 8, tefriciye: 6 };
+  var anaVeri = null, anaIstek = null;
+  function anaVeriAl() {
+    if (anaIstek) return anaIstek;
+    anaIstek = Promise.all([
+      cagir("acikListe").then(function (j) { return (j && j.liste || []).filter(function (e) { return !e.kapali; }); }, function () { return []; }),
+      cagir("ortakListe").then(function (j) { return (j && j.liste) || []; }, function () { return []; })
+    ]).then(function (R) { anaVeri = { m: R[0], o: R[1] }; try { sessionStorage.setItem("hp_ana_blok", JSON.stringify(anaVeri)); } catch (e) {} return anaVeri; });
+    return anaIstek;
+  }
+  try { anaVeri = JSON.parse(sessionStorage.getItem("hp_ana_blok") || "null"); } catch (e) {}
+  function anaBlok() {
+    var M = window.HPMetin, goster = function (k) { return !M || M.goster(k); }, h = "";
+    var Mb = goster("mubarek_ana") ? (anaVeri && anaVeri.m) || [] : [], Ob = goster("ortak_ana") ? (anaVeri && anaVeri.o) || [] : [];
+    if (Ob.length) {
+      h += "<h3>" + esc(T("ortak_baslik")) + "</h3>";
+      Ob.forEach(function (o) {
+        var yz = Math.min(100, o.hedef ? Math.round(100 * (o.say || 0) / o.hedef) : 0);
+        h += '<button type="button" class="yer" data-ortak="' + esc(o.id) + '"><span class="ik">👥</span><span style="flex:1;min-width:0"><b>' + esc(o.ad) + "</b><small><i>" + (o.say || 0).toLocaleString("tr") + "</i> / " + (o.hedef || 0).toLocaleString("tr") +
+          (o.tur_say ? " · " + o.tur_say + ". tur tamamlandı" : "") + "</small>" + (o.not ? "<small>" + esc(o.not) + "</small>" : "") + '<span class="cubuk"><i style="width:' + yz + '%"></i></span></span><span class="ok">›</span></button>';
+      });
+    }
+    if (Mb.length) {
+      h += "<h3>" + esc(T("mubarek_baslik")) + "</h3>";
+      Mb.forEach(function (e) {
+        var kalan = Math.max(0, (e.toplam || 0) - (e.alinan || 0));
+        h += '<button type="button" class="yer" data-mh="' + esc(e.id) + '"><span class="ik">🕌</span><span><b>' + esc(e.ad) + "</b><small>" + (e.son ? esc(e.son) + " · " : "") + (kalan ? kalan + " boş cüz · Cüz almak için dokunun" : "Bütün cüzler alındı") + '</small></span><span class="ok">›</span></button>';
+      });
+    }
+    if (!h) return null;
+    var d = document.createElement("div"); d.className = "anaBlok"; d.id = "anaBlok"; d.innerHTML = h;
+    d.querySelectorAll("[data-ortak]").forEach(function (b) {
+      b.onclick = function () {
+        var o = Ob.filter(function (x) { return x.id === b.getAttribute("data-ortak"); })[0]; if (!o) return;
+        var hz = ORTAK_HZ[o.tur] || 8, geri = location.origin + location.pathname;
+        location.href = "../kuran-oku/?hz=" + hz + "&tum=1&tkr=" + encodeURIComponent(o.tur) + "&ortak=" + encodeURIComponent(o.id) + "&oad=" + encodeURIComponent(o.ad) + "&iz=serbest&geri=" + encodeURIComponent(geri);
+      };
+    });
+    d.querySelectorAll("[data-mh]").forEach(function (b) {
+      b.onclick = function () { if (LSg("hp_oku_ad")) LSs("mh_ad", LSg("hp_oku_ad")); else if (kayitsizKim) LSs("mh_ad", kayitsizKim.ad); location.href = "../mubarek/?h=" + encodeURIComponent(b.getAttribute("data-mh")); };
+    });
+    return d;
+  }
+  var anaYerlesiyor = false;
+  function anaYerlestir() {
+    var ana = document.getElementById("liste"); if (!ana || anaYerlesiyor) return;
+    var eski = document.getElementById("anaBlok"), ekr = ana.getAttribute("data-ekran");
+    if (ekr === "giris" || (ana.querySelector(".bos") && /açılıyor/.test(ana.textContent)) || (window.HPMetin && HPMetin.ONIZLEME && ekr !== "kayitsiz")) { if (eski) eski.remove(); return; }
+    if (eski) return;
+    var d = anaBlok(); if (!d) return;
+    anaYerlesiyor = true;
+    var hedef = ana.querySelector(".son") || ana.querySelector(".kayitli");
+    if (hedef && hedef.parentNode === ana) ana.insertBefore(d, hedef); else ana.appendChild(d);
+    anaYerlesiyor = false;
+  }
+  (function () {
+    var ana = document.getElementById("liste"); if (!ana) return;
+    new MutationObserver(function () { setTimeout(anaYerlestir, 0); }).observe(ana, { childList: true });
+    setTimeout(anaYerlestir, 0);
+    if (!(window.HPMetin && HPMetin.ONIZLEME)) setTimeout(function () {
+      anaVeriAl().then(function () { var e = document.getElementById("anaBlok"); if (e) e.remove(); anaYerlestir(); });
+    }, 300);
+  })();
+
+  window.HPYerAl = { ac: ac, kayit: kayit, ayarBolum: ayarBolum };
 })();

@@ -29,7 +29,13 @@
 </main>
 <script>
   const kod = document.getElementById("kod"), btn = document.getElementById("kopyala"), durum = document.getElementById("durum");
-  fetch("Claudehatimoto.gs?v=" + Date.now()).then(r => r.text()).then(t => {
+  /* ?d=Hatimyeral gibi: hangi dosyanın kodu gösterilecek (varsayılan Claudehatimoto) */
+  const DOSYA = (new URLSearchParams(location.search).get("d") || "Claudehatimoto").replace(/[^A-Za-z]/g, "");
+  document.title = "Apps Script kodu – " + DOSYA;
+  document.querySelector("h1").textContent = "Hatim Tanzimi › " + DOSYA + " kodu";
+  document.querySelectorAll("ol b").forEach(b => { if (b.textContent === "Claudehatimoto") b.textContent = DOSYA; });
+  if (DOSYA !== "Claudehatimoto") document.querySelector("ol li:last-child").innerHTML = "Üstten <b>Dağıt → Dağıtımları yönet</b> → kalem (✎) → Sürüm: <b>Yeni sürüm</b> → <b>Dağıt</b>.";
+  fetch(DOSYA + ".gs?v=" + Date.now()).then(r => r.text()).then(t => {
     kod.value = t; btn.disabled = false; btn.textContent = "Kodu kopyala";
     durum.textContent = t.split("\n").length + " satır yüklendi.";
   }).catch(() => { btn.textContent = "Kod yüklenemedi, sayfayı yenileyin"; });

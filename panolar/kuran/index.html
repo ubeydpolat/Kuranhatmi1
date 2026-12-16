@@ -1719,7 +1719,17 @@ $("shade").addEventListener("click", closeEditor);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && (editing || !$("panel").hidden)) closeEditor(); });
 
 // Kaydetme: değişiklikleri birkaç saniye toplayıp tek seferde yayınlar
+/* Boşalan yerlere sıra kaydırma kendiliğinden: bir cüzde yer boşalınca sağdaki hatimlerdeki kişiler sola kayar (cüz numarası değişmez) */
+function otoKaydir() {
+  if (!data || !Array.isArray(data.hatimler)) return false;
+  const r = fillGaps(); if (!r || !r.ch || !r.ch.length) return false;
+  const L = [];
+  r.ch.forEach(ch => { if (!data.hatimler[ch.sutun]) return; const v = data.hatimler[ch.sutun][ch.cuz - 1]; if (v !== ch.yeni) { data.hatimler[ch.sutun][ch.cuz - 1] = ch.yeni; if (ch.yeni !== "Boş" && !String(ch.yeni).startsWith("~")) L.push(`${ch.cuz}. cüz: ${ch.yeni} → ${colName(ch.sutun)}`); } });
+  if (L.length) logOp("Boşluk sağdan kaydırıldı (otomatik): " + L.join(", "));
+  return true;
+}
 function scheduleSave() {
+  try { if (otoKaydir()) render(); } catch (e) {}
   try { telSync(); } catch (e) {}
   if (window.hatimPanolari && window.hatimPanolari.fresh) window.hatimPanolari.fresh.then(f => { if (!f.adopted) editedEarly = true; }, () => { editedEarly = true; });
   if (readOnly) { setStatus("Yalnızca görüntüleme: değişiklik bu ekranda kalır, kaydedilmez.", "err"); return; }
@@ -3399,7 +3409,7 @@ const HELP = `Limitinizden düşmeyen komutlar:
 • yarım cüzler — yarısı verilmiş cüzler ve kime verildiği (hatim sırasıyla); “#” ile Ramazan kısmı ayrı verilenler de altta
 • Ali # Veli — Ali hatmin Ramazan dışını, Veli Ramazan kısmını okur (iki ayrı kişi)
 • # yerleri (ya da yalnız #, ramazan kısmı) — “#” ile ayrılmış cüzler ve kimlerde olduğu
-• boşlukları doldur — her cüzde sağdaki sütunlardaki kişileri soldaki boş yerlere kaydırır
+• Boşalan yerler kendiliğinden doldurulur: bir cüzde yer boşalınca sağdaki hatimlerdeki kişiler sola kayar
 • boş yerler, kopyala, geri al, kişiler
 Değişiklikler önce gösterilir, Uygula'ya basınca yazılır.`;
 // Yarım verilmiş cüzler: hücrede iki ad (" - " ya da "/") ya da "(… yarı boş)" varsa
@@ -3935,7 +3945,6 @@ HW.drawer([
   { id: "kisiler", icon: "👥", label: "Kişiler", act: () => $("peopleBtn").click() },
   { id: "toplu", icon: "💬", label: "Mesajlar", act: () => $("bulkBtn").click() },
   { id: "kopyala", icon: "📋", label: "Listeyi kopyala", act: () => $("copyBtn").click() },
-  { id: "boslukdoldur", icon: "⇤", label: "Boşlukları doldur (sağdan kaydır)", act: () => { if (data) { $("cmdInput").value = "boşlukları doldur"; tryLocal("boşlukları doldur"); $("cmd").scrollIntoView({ block: "start" }); } } },
   { id: "notlar", icon: "📝", label: "Notlar", el: $("notes"), count: () => (data && data.hatirlatmalar || []).length },
   { id: "gecmis", icon: "📜", label: "Geçmiş", act: () => $("logBtn").click() },
   { id: "okuozet", icon: "📊", label: "Okuma özeti (okudum diyenler)", act: () => { if (window.HPOzet) HPOzet.ac(); } },

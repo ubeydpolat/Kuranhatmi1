@@ -544,6 +544,11 @@
   }
   function ayarPanel() {
     var K = kuranYerleri(), P = pencere("⚙ Ayarlar"), ic = P.ic;
+    /* Hatim al, bırak (yeral.js): Hatim al → yer alma sayfası; Hatim bırak → alınmış yerler, her birinde "Bırak" */
+    if (window.HPYerAl && HPYerAl.ayarBolum) {
+      HPYerAl.ayarBolum(ic, P.kapa, satir);
+      var ah = document.createElement("div"); ah.className = "shb"; ah.textContent = "Diğer ayarlar"; ic.appendChild(ah);
+    }
     ic.appendChild(satir("🔔", "Bildirimler", null, bildirimPanel));
     K.forEach(function (e) {
       var et = K.length > 1 || e.h ? esc(e.etiket || cuzAd(e.c, e.h)) : "", n = takvimNo(e);
@@ -737,6 +742,9 @@
       "<h4>🔍 Yazı büyüklüğü</h4><p>İki parmakla ekranı açıp kapatarak yazıyı büyütüp küçültün.</p>" +
       "<h4>⛶ Tam ekran ve 🌙 gece modu</h4><p>Tam ekrandan çıkmak için ekrana iki kez dokunun. Gece modu 🌙 düğmesiyle açılıp kapanır.</p>" +
       "<h4>🕌 Namaz vakitleri</h4><p>Üstteki şeritte saat, sıradaki namaz vakti ve kalan süre görünür (Diyanet vakitleri). Vakte dokununca beş vakit gösterilir; yeri oradan değiştirebilirsiniz.</p>" +
+      "<h4>📝 Giriş, Kayıt Ol, Kayıtsız Giriş</h4><p>Hatimde yeriniz varsa isminizle girin. Kaydınız yoksa “Kayıt Ol”a dokunup isminizi ve telefonunuzu yazın; hatim alma sayfası açılır, hatim alınca okuma sayfanız gelir. Yalnız Kur'an ve Cevşen okumak için “Kayıtsız Giriş”e dokunun.</p>" +
+      "<h4>➕ Hatim al, bırak</h4><p>⚙ Ayarlar → Hatim al: Dönerli Kur'an, Üç Aylar, Cevşen ve mübarek gün hatimlerinden yer alırsınız. Hatim bırak: aldığınız yerler sıralanır; bırakmak istediğinizin yanındaki “Bırak”a dokunup “Evet” derseniz kaydınız panodan silinir.</p>" +
+      "<h4>👥 Ortak okumalar</h4><p>Ana ekranda açılan Sekine ve Tefriciye ortak okumalarına dokunarak okuyun; her okumanız ortak sayaca eklenir.</p>" +
       "<h4>📚 Hatim dışında okuma</h4><p>Ana ekrandaki Kur'an-ı Kerîm ve Büyük Cevşen kartlarından kaldığınız yere, işaretlerinize, sayfaya, cüze ya da sureye gidebilirsiniz.</p>" +
       "<h4>🔔 Bildirimler</h4><p>⚙ Ayarlar → Bildirimler'de “＋ Bildirim ekle” ile saate ya da namaz vaktine göre (ör. yatsıdan 30 dk sonra) hatırlatma kurulur. Yanındaki günlerden hepsini seçerseniz her gün, tek gün seçerseniz haftada bir gelir. “Yalnız okunmadıysa” işaretliyse o günün yeri okunduysa gelmez. ✎ ile düzenler, 🗑 ile silersiniz. Kaydet'e dokunduktan sonra bildirim izni sorulursa “İzin ver” deyin.</p>" +
       "<p>Hatim duyuruları kendiliğinden gelir: Cuma yeni cüzünüz, cüz okunmayacak Cumalar, Ramazan 29 gün çekince bir gün erken başlama uyarısı, kandil ve mübarek geceler, bayram tebriği.</p>" +
