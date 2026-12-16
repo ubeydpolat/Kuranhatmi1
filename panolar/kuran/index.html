@@ -2634,7 +2634,9 @@ function okuLinkYer(p) {
   const nx = nextReads(LIST_START, p.r + 1, t0, 400), g = []; let prev = U(t0);
   nx.forEach(x => { const d = Math.round((x.t - prev) / DAYMS); prev = x.t; const s = g[g.length - 1]; if (s && s[0] === d) s[1]++; else g.push([d, 1]); });
   const k = g.map(([d, n]) => n > 1 ? d + "*" + n : "" + d).join(".");
-  return HPOku.url("c=" + cz + "&t=" + t0.replace(/-/g, "") + (k ? "&k=" + k : "") + (p.h ? "&h=" + p.h : "") + "&ad=" + encodeURIComponent(HPOku.okuyucu(p.n)));
+  /* tk: kişinin KUR'AN HATİMİ takvim numarası (okuma uygulamasında ⚙ Ayarlar → Takvim) */
+  let tk = null; try { tk = tkInfo(p.r); } catch (e) {}
+  return HPOku.url("c=" + cz + "&t=" + t0.replace(/-/g, "") + (k ? "&k=" + k : "") + (p.h ? "&h=" + p.h : "") + (tk && tk.no ? "&tk=" + tk.no : "") + "&ad=" + encodeURIComponent(HPOku.okuyucu(p.n)));
 }
 function okuLinkleri(x) {
   if (!window.HPOku || !data) return null;

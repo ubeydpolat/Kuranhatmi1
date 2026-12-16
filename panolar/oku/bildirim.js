@@ -1,72 +1,332 @@
-/* Hatim Panoları – okuma uygulaması: bildirimler, internetsiz okuma, okuma durumu.
+/* Hatim Panoları – okuma uygulaması: ⚙ Ayarlar (bildirimler, takvim, senelik çizelge), internetsiz okuma, okuma durumu.
    Okuma yerleri ana ekranı (oku/) ve okuma sayfası (kuran-oku/) birlikte kullanır.
 
-   Bildirim: Gün başı (varsayılan 11:00) ve gün sonu (varsayılan 23:00). Yalnız o günün okunacak yerlerinden
-   "Okudum" denmemiş olan varsa çıkar. Ayarlar okuma yerleri ana ekranındaki ⚙ Ayarlar'dan değiştirilir.
-   Uygulama açıkken (arka planda bile) saat gelince bildirim gösterilir; kapalıyken Chrome'un "arka plan eşitleme"
-   izniyle (ana ekrana yüklü uygulamada) telefon uygun gördüğü zamanlarda kontrol eder.
+   🔔 Bildirimler
+   – Okuma hatırlatmaları: "＋ Bildirim ekle" ile istenen kadar. Her biri saate göre (ör. 11:00) ya da namaz vaktine göre
+     (ör. yatsıdan 30 dk sonra, Diyanet vakitleri) ve haftanın seçilen günlerinde (her gün = günlük, tek gün = haftalık).
+     İsteğe bağlı: yalnız o günün yerinden "Okudum" denmemişse gelir.
+   – Hatim duyuruları (Kur'an hatmi okuyanlara): Cuma yeni cüz, cüz okunmayacak Cumalar, Ramazan 29 gün çekince bir gün
+     erken başlama uyarısı. Herkese: kandil ve mübarek geceler, bayram tebriği.
+   – Deneme bildirimi düğmesi yalnız yönetici telefonunda (panoları düzenleyen cihaz) görünür.
+   Bildirimler önceden hesaplanır (30 günlük plan); uygulama açıkken sayfa, kapalıyken servis çalışanı (arka plan eşitleme,
+   ana ekrana yüklü uygulamada) zamanı gelenleri gösterir.
 
-   İnternetsiz okuma: okuma sayfası, yazı tipleri, 30 cüzün metni ve Hizbü'l-Hakaik metni bir kez telefona indirilir;
-   internet yokken de okunur. Haftada bir (internet varken) yenilenir. */
+   📅 Takvim: Kur'an hatmi cüzleri Google Takvim aboneliğiyle (kendiliğinden güncellenir) ya da .ics dosyasıyla kaydedilir.
+   🗓 Senelik hatim çizelgesi: kişinin cüz takip listesi resim olarak gösterilir, indirilir, paylaşılır (yalnız Kur'an hatmi).
+   📥 İnternetsiz okuma: okuma sayfası, yazı tipleri, 30 cüz ve Hizbü'l-Hakaik telefona indirilir; haftada bir yenilenir. */
 (function () {
   "use strict";
   var LSg = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var LSs = function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
+  var LSj = function (k, d) { try { var v = JSON.parse(LSg(k) || "null"); return v == null ? d : v; } catch (e) { return d; } };
   var TABAN = (function () { try { return new URL("../", document.currentScript.src).href; } catch (e) { return location.href.replace(/(panolar\/).*$/, "$1"); } })();
-  var bugun = function () { var d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
-  var VARS = { basA: true, bas: "11:00", sonA: true, son: "23:00" };
-  function ayar() { var o = {}; try { o = JSON.parse(LSg("hp_bild") || "{}") || {}; } catch (e) {} var a = {}; for (var k in VARS) a[k] = o[k] == null ? VARS[k] : o[k]; return a; }
+  var G = 864e5;
+  var gunOf = function (d) { return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / G); };
+  var bugun = function () { return gunOf(new Date()); };
+  var isoGun = function (s) { var m = String(s || "").match(/^(\d{4})-?(\d{2})-?(\d{2})$/); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / G) : NaN; };
+  var hg = function (g) { return (new Date(g * G).getUTCDay() + 6) % 7; };          /* 0 = Pazartesi … 6 = Pazar */
+  var cuma = function (g) { return new Date(g * G).getUTCDay() === 5; };
+  var AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+  var GUNLER = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+  var GK = ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"];
+  var trTarih = function (g) { var x = new Date(g * G); return x.getUTCDate() + " " + AYLAR[x.getUTCMonth()] + " " + GUNLER[hg(g)]; };
+  var dk = function (s) { var m = String(s || "").match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : -1; };
+  var anOf = function (g, dakika) { var x = new Date(g * G); return new Date(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate(), 0, dakika, 0, 0).getTime(); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var YONETICI = function () { return !!LSg("hp_key"); };   /* panoları düzenleyen (yönetici) cihaz */
 
-  /* Okuma durumu: ana ekrandaki yerlerin anahtarları (hp_oku_yerler) + okuma sayfasının bıraktığı özet (ko_tk_ozet) */
-  function durum() {
-    var K = []; try { K = JSON.parse(LSg("hp_oku_yerler") || "[]") || []; } catch (e) {}
-    var O = {}; try { O = JSON.parse(LSg("ko_tk_ozet") || "{}") || {}; } catch (e) {}
-    var g = bugun();
-    var Y = K.map(function (k) { var o = O[k]; return { ok: o && o.ok ? 1 : 0, e: o ? (o.e != null ? o.e : o.g) : 0 }; });
-    return { g: g, Y: Y, okunmadi: Y.filter(function (y) { return !(y.ok && y.e >= g); }).length, toplam: Y.length, ayar: ayar(), ad: LSg("hp_oku_ad") || "" };
+  /* ===================== Ayarlar ===================== */
+  var VAKIT = [["imsak", "İmsak", "İmsaktan"], ["gunes", "Güneş", "Güneşten"], ["ogle", "Öğle", "Öğleden"], ["ikindi", "İkindi", "İkindiden"], ["aksam", "Akşam", "Akşamdan"], ["yatsi", "Yatsı", "Yatsıdan"]];
+  var FARK = [[-30, "30 dk önce"], [-15, "15 dk önce"], [0, "vaktinde"], [15, "15 dk sonra"], [30, "30 dk sonra"], [45, "45 dk sonra"], [60, "1 saat sonra"], [90, "1,5 saat sonra"], [120, "2 saat sonra"]];
+  var HEPSI = [1, 1, 1, 1, 1, 1, 1];
+  var yeniId = function () { return "b" + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36); };
+  function varsayilan() {
+    var e = LSj("hp_bild", {}) || {};                               /* eski ayar (gün başı / gün sonu) taşınır */
+    return {
+      okuma: [
+        { id: "bas", acik: e.basA !== false, tip: "saat", saat: e.bas || "11:00", vakit: "ogle", fark: 0, gun: HEPSI.slice(), kosul: 1 },
+        { id: "son", acik: e.sonA !== false, tip: "saat", saat: e.son || "23:00", vakit: "yatsi", fark: 30, gun: HEPSI.slice(), kosul: 1 }
+      ],
+      duyuru: "10:00", cuma: 1, okunmaz: 1, r29: 1, kandil: 1, bayram: 1
+    };
   }
-  function durumYaz() {
-    var d = durum();
-    try { if (window.caches) caches.open("hp-durum").then(function (c) { return c.put(new Request(TABAN + "hp-durum.json"), new Response(JSON.stringify(d), { headers: { "Content-Type": "application/json" } })); }).catch(function () {}); } catch (e) {}
-    return d;
+  function ayar() {
+    var a = LSj("hp_bild2", null); if (!a || !Array.isArray(a.okuma)) a = varsayilan();
+    var v = varsayilan(); ["duyuru", "cuma", "okunmaz", "r29", "kandil", "bayram"].forEach(function (k) { if (a[k] == null) a[k] = v[k]; });
+    a.okuma.forEach(function (o) { if (!Array.isArray(o.gun) || o.gun.length !== 7) o.gun = HEPSI.slice(); if (!o.id) o.id = yeniId(); });
+    return a;
   }
-  /* Saat geldiyse ve okunmamış yer varsa bildirim (uygulama açıkken / arka plandayken) */
-  function dk(s) { var m = String(s || "").match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : -1; }
-  function kontrol() {
-    var d = durumYaz(), a = d.ayar; if (!d.toplam || !d.okunmadi) return;
-    if (!("Notification" in window) || Notification.permission !== "granted") return;
-    var n = new Date(), su = n.getHours() * 60 + n.getMinutes(), gitti = {}; try { gitti = JSON.parse(LSg("hp_bild_son") || "{}") || {}; } catch (e) {}
-    [["bas", a.basA, a.bas], ["son", a.sonA, a.son]].forEach(function (x) {
-      var t = dk(x[2]); if (!x[1] || t < 0 || su < t || gitti[x[0]] === d.g) return;
-      if (x[0] === "bas" && a.sonA && su >= dk(a.son)) return;   /* gün sonu geçtiyse gün başı ayrıca gösterilmez */
-      gitti[x[0]] = d.g; LSs("hp_bild_son", JSON.stringify(gitti));
-      try { caches.open("hp-durum").then(function (c) { return c.put(new Request(TABAN + "hp-bild-son.json"), new Response(JSON.stringify(gitti))); }).catch(function () {}); } catch (e) {}
-      goster(x[0], d.okunmadi);
+  function ayarKaydet(a) { LSs("hp_bild2", JSON.stringify(a)); }
+
+  /* ===================== Namaz vakitleri (Diyanet; okuma sayfasıyla aynı kayıt) ===================== */
+  var VAPI = "https://ezanvakti.emushaf.net/";
+  var vYer = function () { return LSj("ko_dyer", null); };
+  function vakitDk(g, i) {
+    var x = new Date(g * G), k = ("0" + x.getUTCDate()).slice(-2) + "." + ("0" + (x.getUTCMonth() + 1)).slice(-2) + "." + x.getUTCFullYear();
+    var L = LSj("ko_dvakit", {}) || {}, y = vYer(); if (!y || LSj("ko_dvakitYer", null) !== y.id || !L[k]) return -1;
+    return dk(L[k][i]);
+  }
+  var vGetiriliyor = false;
+  function vakitYenile() {
+    var y = vYer(); if (!y || vGetiriliyor || !navigator.onLine) return Promise.resolve(false);
+    var L = LSj("ko_dvakit", {}) || {}, ileri = bugun() + 10;
+    if (LSj("ko_dvakitYer", null) === y.id && vakitDk(ileri, 0) >= 0) return Promise.resolve(true);
+    vGetiriliyor = true;
+    return fetch(VAPI + "vakitler/" + y.id).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+      var M = {}; j.forEach(function (x) { M[x.MiladiTarihKisa] = ["Imsak", "Gunes", "Ogle", "Ikindi", "Aksam", "Yatsi"].map(function (v) { return String(x[v]).slice(0, 5); }); });
+      if (!Object.keys(M).length) throw 0;
+      LSs("ko_dvakit", JSON.stringify(M)); LSs("ko_dvakitYer", JSON.stringify(y.id)); return true;
+    }).catch(function () { return false; }).then(function (ok) { vGetiriliyor = false; return ok; });
+  }
+
+  /* ===================== Dini günler (Diyanet) ===================== */
+  /* Diyanet'in yayımladığı tarihler (kandiller gecesinin akşamı). Tabloda olmayan yıllar hicri takvimden hesaplanır. */
+  var DINI_T = {
+    1448: { reg: "2026-12-10", mir: "2027-01-04", ber: "2027-01-22", ram: "2027-02-08", kad: "2027-03-05", sev: "2027-03-09", kur: "2027-05-16" },
+    1449: { muh: "2027-06-06", asu: "2027-06-15", mev: "2027-08-13", reg: "2027-12-02", mir: "2027-12-24" }
+  };
+  var HICRI = { muh: [1, 1], asu: [10, 1], mev: [11, 3], reg: [1, 7], mir: [26, 7], ber: [14, 8], ram: [1, 9], kad: [26, 9], sev: [1, 10], kur: [10, 12] };
+  var DINI_AD = { muh: "Hicri Yılbaşı", asu: "Aşure Günü", mev: "Mevlid Kandili", reg: "Regaip Kandili", mir: "Miraç Kandili", ber: "Berat Kandili",
+    kad: "Kadir Gecesi", sev: "Ramazan Bayramı", kur: "Kurban Bayramı", ram: "Ramazan" };
+  var hicriOf = (function () {
+    try {
+      var f = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", { day: "numeric", month: "numeric", year: "numeric", timeZone: "UTC" });
+      var t = function (g) { var o = {}; f.formatToParts(new Date(g * G + 432e5)).forEach(function (x) { o[x.type] = x.value; }); return { d: +o.day, m: +o.month, y: parseInt(o.year, 10) }; };
+      var s = t(isoGun("2027-02-08")); if (!(s.y === 1448 && s.m === 9 && s.d === 1)) return null;
+      return t;
+    } catch (e) { return null; }
+  })();
+  function hToG(y, m, d) {
+    if (!hicriOf) return NaN;
+    var tah = Math.round(d + Math.ceil(29.5 * (m - 1)) + (y - 1) * 354 + Math.floor((3 + 11 * y) / 30) + 1948439.5 - 1 - 2440587.5);
+    for (var i = 0; i <= 8; i++) for (var s = -1; s <= 1; s += 2) { var g = tah + i * s, h = hicriOf(g); if (h.y === y && h.m === m && h.d === d) return g; }
+    return NaN;
+  }
+  var diniOnb = {};
+  function diniGunler(g1, g2) {
+    var anahtar = g1 + "-" + g2; if (diniOnb[anahtar]) return diniOnb[anahtar];
+    var hy = hicriOf ? hicriOf(g1).y : 1448, out = [];
+    for (var y = hy - 1; y <= hy + 2; y++) Object.keys(HICRI).forEach(function (kod) {
+      var g = DINI_T[y] && DINI_T[y][kod] ? isoGun(DINI_T[y][kod]) : NaN;
+      if (isNaN(g)) {
+        g = hToG(y, HICRI[kod][1], HICRI[kod][0]);
+        if (!isNaN(g) && kod === "reg") { while (!cuma(g)) g++; g--; }                 /* Recep'in ilk Cuma gecesi (Perşembe akşamı) */
+      }
+      if (!isNaN(g) && g >= g1 && g <= g2) out.push({ kod: kod, g: g, y: y });
     });
+    out.sort(function (a, b) { return a.g - b.g; });
+    return (diniOnb[anahtar] = out);
   }
-  function goster(tur, n) {
-    var bas = tur === "bas" ? "📖 Bugünkü okumanız bekliyor" : "🌙 Gün bitmeden okumanız bekliyor";
-    var govde = (n > 1 ? n + " yeriniz" : "Yeriniz") + " henüz okundu olarak işaretlenmedi. Okuyunca “✓ Okudum” demeyi unutmayın.";
-    var se = { body: govde, icon: TABAN + "ikon/okuma-192.png", badge: TABAN + "ikon/okuma-192.png", tag: "hp-oku-" + tur, data: { url: TABAN + "oku/" } };
-    if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function (r) { return r.showNotification(bas, se); }).catch(function () { try { new Notification(bas, se); } catch (e) {} });
-    else try { new Notification(bas, se); } catch (e) {}
+  /* Ramazan 29 gün mü (günlük okuma bir gün önce başlar)? → { ram, sev } */
+  function ramazanlar(g1, g2) {
+    var D = diniGunler(g1 - 40, g2 + 40), R = [];
+    D.forEach(function (x) { if (x.kod !== "ram") return; var s = D.filter(function (z) { return z.kod === "sev" && z.y === x.y; })[0]; if (s) R.push({ ram: x.g, sev: s.g, r29: s.g - x.g === 29 }); });
+    return R;
+  }
+
+  /* ===================== Kur'an hatmi programı (okuma linkindeki c, t, k'dan) ===================== */
+  /* l = "Etiket|okuma sayfası sorgusu"; Kur'an hatmi sorgusu: c=cüz&t=YYYYMMDD&k=gün aralıkları (cuma; Ramazan'da her gün) */
+  function kuranYerleri() {
+    var q; try { q = new URLSearchParams(LSg("hp_oku_link") || ""); } catch (e) { return []; }
+    var ad0 = q.get("ad") || LSg("hp_oku_ad") || "", R = [];
+    q.getAll("l").forEach(function (x) {
+      var j = x.indexOf("|"); if (j < 0) return;
+      var u = new URLSearchParams(x.slice(j + 1)), c = parseInt(u.get("c") || u.get("cuz") || "", 10), t = isoGun(u.get("t")), k = u.get("k");
+      if (!(c >= 1 && c <= 30) || isNaN(t) || !k) return;
+      var P = [{ s: t, c: c }], g = t, cc = c, ls = k.split(".");
+      for (var i = 0; i < ls.length; i++) {
+        var m = ls[i].split("*"), d = +m[0], n = +(m[1] || 1); if (!(d > 0) || !(n > 0)) break;
+        for (var z = 0; z < n; z++) { g += d; cc = cc % 30 + 1; P.push({ s: g, c: cc }); }
+      }
+      var et = x.slice(0, j).split(" – "); et.shift();
+      R.push({ etiket: et.join(" – "), ad: (u.get("ad") || ad0).slice(0, 60), h: +u.get("h") === 1 || +u.get("h") === 2 ? +u.get("h") : 0, tk: parseInt(u.get("tk") || "", 10) || 0, t: t, c: c, D: donemler(P) });
+    });
+    return R;
+  }
+  /* Dönemler: { s, son (son okuma günü), c, g (günlük mü) } ve aralar { bos, a, b, sonraki } (cüz okunmayan günler) */
+  function donemler(P) {
+    var D = [];
+    for (var i = 0; i < P.length; i++) {
+      var p = P[i], n = P[i + 1]; if (!n) break;                      /* son geçişin bitişi bilinmez: listeye alınmaz */
+      var gl = n.s - p.s === 1 || (i > 0 && p.s - P[i - 1].s === 1);
+      var son = gl ? p.s : Math.min(p.s + 6, n.s - 1);
+      D.push({ s: p.s, son: son, c: p.c, g: gl });
+      if (n.s - 1 > son) D.push({ bos: 1, a: son + 1, b: n.s - 1, sonraki: { s: n.s, c: n.c, g: !!(P[i + 2] && P[i + 2].s - n.s === 1) } });
+    }
+    return D;
+  }
+  var cuzAd = function (c, h) { return c + ". cüz" + (h ? "ün " + (h === 1 ? "ilk" : "ikinci") + " yarısı" : ""); };
+  /* Kur'an hatmi takvim numarası (KUR'AN HATİMİ N = N. cüzden başlayanlar; 27.11.2026 Cuma N. cüz okundu) */
+  function takvimNo(e) {
+    if (e.tk >= 1 && e.tk <= 30) return e.tk;
+    var A = isoGun("2026-11-27"), son = isoGun("2027-02-05");
+    if (e.t >= A && e.t < son) return ((e.c - 1 - Math.floor((e.t - A) / 7)) % 30 + 30) % 30 + 1;
+    return 0;
+  }
+
+  /* ===================== Bildirim planı ===================== */
+  var UFUK = 30;
+  function okumaOzet(o) {
+    var z = o.tip === "vakit" ? (function () {
+      var v = VAKIT.filter(function (x) { return x[0] === o.vakit; })[0] || VAKIT[2], f = +o.fark || 0;
+      return f === 0 ? v[1] + " vaktinde" : v[2] + " " + (FARK.filter(function (x) { return x[0] === f; })[0] || [0, Math.abs(f) + " dk " + (f > 0 ? "sonra" : "önce")])[1];
+    })() : o.saat;
+    var n = o.gun.reduce(function (a, b) { return a + (b ? 1 : 0); }, 0), gz;
+    if (n === 7) gz = "Her gün"; else if (n === 5 && o.gun.slice(0, 5).every(Boolean)) gz = "Hafta içi"; else if (n === 2 && o.gun[5] && o.gun[6]) gz = "Hafta sonu";
+    else if (n === 1) gz = "Her " + GUNLER[o.gun.indexOf(1) >= 0 ? o.gun.indexOf(1) : o.gun.indexOf(true)]; else gz = GK.filter(function (x, i) { return o.gun[i]; }).join(", ");
+    return { zaman: z, gun: gz };
+  }
+  function plan() {
+    var a = ayar(), B = bugun(), out = [], ds = dk(a.duyuru); if (ds < 0) ds = 600;
+    var ekle = function (o) { if (o.t && !isNaN(o.t)) out.push(o); };
+    /* Okuma hatırlatmaları */
+    a.okuma.forEach(function (o) {
+      if (!o.acik) return;
+      for (var g = B - 1; g <= B + UFUK; g++) {
+        if (!o.gun[hg(g)]) continue;
+        var m = o.tip === "vakit" ? (function () { var i = VAKIT.map(function (x) { return x[0]; }).indexOf(o.vakit), v = vakitDk(g, i < 0 ? 2 : i); return v < 0 ? -1 : v + (+o.fark || 0); })() : dk(o.saat);
+        if (m < 0) continue;
+        ekle({ id: "o:" + o.id + ":" + g + ":" + m, tur: "o", g: g, t: anOf(g, m), k: o.kosul ? 1 : 0 });
+      }
+    });
+    var K = kuranYerleri(), R = ramazanlar(B - 2, B + UFUK + 2), bitis = B + UFUK;
+    var r29Of = function (g) { var r = R.filter(function (x) { return x.r29 && x.ram - 1 === g; })[0]; return r || null; };
+    /* Kur'an hatmi duyuruları (birden çok yeri olan tek bildirimde) */
+    if (K.length) {
+      var CU = {}, OK = {};
+      K.forEach(function (e) {
+        e.D.forEach(function (d, i) {
+          if (d.bos) {
+            for (var f = d.a; f <= d.b; f++) if (cuma(f) && f >= B - 1 && f <= bitis) (OK[f] = OK[f] || []).push(d);
+            return;
+          }
+          if (d.s < B - 1 || d.s > bitis) return;
+          var onceki = e.D[i - 1], ilkGunluk = d.g && !(onceki && !onceki.bos && onceki.g);
+          if (d.g && !ilkGunluk) return;                                     /* Ramazan'da her gün ayrıca bildirilmez */
+          if (!d.g && !cuma(d.s)) return;                                    /* linkin açıldığı ilk (yarım) hafta */
+          (CU[d.s] = CU[d.s] || []).push({ d: d, e: e, sonrasi: onceki && onceki.bos ? onceki : null });
+        });
+      });
+      if (+a.cuma) Object.keys(CU).forEach(function (g) {
+        g = +g; var L = CU[g], d0 = L[0].d, adlar = L.map(function (x) { return cuzAd(x.d.c, x.e.h); }).join(", ");
+        var t, b;
+        if (d0.g) {
+          var r = r29Of(g);
+          t = "🌙 Ramazan hatmi bugün başlıyor";
+          b = (r ? "Bu sene Ramazan 29 gün olduğu için hatmi tamamlamak üzere okumaya Ramazan'dan bir gün önce başlıyoruz. " : "") + "Her gün bir cüz okunacak. Bugün " + adlar + ". Allah kabul etsin.";
+        } else {
+          t = "📖 Bu haftaki cüzünüz: " + adlar;
+          b = (L[0].sonrasi ? "Hatmimize bugün devam ediyoruz. " : "") + "Bu hafta " + adlar + " okunacak; son gün " + trTarih(d0.son) + ". Allah kabul etsin.";
+        }
+        ekle({ id: "c:" + g, tur: "c", g: g, t: anOf(g, ds), baslik: t, govde: b });
+      });
+      if (+a.okunmaz) Object.keys(OK).forEach(function (g) {
+        g = +g; var d = OK[g][0], n = d.sonraki, b;
+        if (n.g) {
+          var r = r29Of(n.s);
+          b = r ? "Bu haftanın cüzü " + trTarih(n.s) + " günü okunacak. Bu sene Ramazan 29 gün olduğu için hatmi tamamlamak üzere okumaya Ramazan'dan bir gün önce başlıyoruz."
+                : "Bu haftanın cüzü Ramazan'ın birinde (" + trTarih(n.s) + ") okunacak.";
+        } else b = "Bu hafta bayram nedeniyle cüz okunmayacak; " + trTarih(n.s) + " günü devam edilecek.";
+        ekle({ id: "y:" + g, tur: "y", g: g, t: anOf(g, ds), baslik: "📕 Bu Cuma cüz okunmayacak", govde: b });
+      });
+      if (+a.r29) R.forEach(function (r) {
+        if (!r.r29) return; var b0 = r.ram - 1;
+        var cz = K.map(function (e) { var d = e.D.filter(function (x) { return !x.bos && x.s === b0; })[0]; return d ? cuzAd(d.c, e.h) : ""; }).filter(Boolean).join(", ");
+        [3, 1].forEach(function (once) {
+          var g = b0 - once; if (g < B - 1 || g > bitis) return;
+          ekle({ id: "r:" + b0 + ":" + once, tur: "r", g: g, t: anOf(g, ds), baslik: "🌙 Ramazan 29 gün: hatme bir gün erken başlıyoruz",
+            govde: "Bu sene Ramazan 29 gün olduğu için hatmi tamamlamak üzere okumaya Ramazan'dan bir gün önce, " + (once === 1 ? "yarın (" + trTarih(b0) + ")" : trTarih(b0) + " günü") + " başlıyoruz." + (cz ? " O gün " + cz + " okunacak." : "") });
+        });
+      });
+    }
+    /* Kandil, mübarek geceler ve bayram tebriği (herkese) */
+    diniGunler(B - 1, bitis).forEach(function (x) {
+      if (x.kod === "ram") return;
+      var bay = x.kod === "sev" || x.kod === "kur";
+      if (bay ? !+a.bayram : !+a.kandil) return;
+      var t, b;
+      if (bay) {
+        t = "🎉 " + DINI_AD[x.kod] + "nız mübarek olsun";
+        b = "Bayramınızı tebrik eder, hayırlara vesile olmasını dilerim.";
+        if (K.length) {
+          var dv = K.map(function (e) { return e.D.filter(function (d) { return !d.bos && !d.g && d.s > x.g; })[0]; }).filter(Boolean)[0];
+          if (dv && dv.s - x.g <= 10) b += " Hatmimize " + trTarih(dv.s) + " günü devam edeceğiz.";
+        }
+      } else if (x.kod === "muh" || x.kod === "asu") { t = "🌙 " + DINI_AD[x.kod] + (x.kod === "muh" ? "nız" : "nüz") + " mübarek olsun"; b = "Hayırlara vesile olmasını dilerim. Dualarınızı beklerim."; }
+      else { t = x.kod === "kad" ? "🌙 Kadir Gecesi bu gece" : "🌙 Bu gece " + DINI_AD[x.kod]; b = (x.kod === "kad" ? "Kadir Geceniz" : DINI_AD[x.kod] + "niz") + " mübarek olsun. Dualarınızı beklerim."; }
+      ekle({ id: "d:" + x.kod + ":" + x.g, tur: "d", g: x.g, t: anOf(x.g, ds), baslik: t, govde: b });
+    });
+    out.sort(function (p, q) { return p.t - q.t; });
+    return out;
+  }
+
+  /* ===================== Okuma durumu ===================== */
+  /* ana ekrandaki yerlerin anahtarları (hp_oku_yerler) + okuma sayfasının bıraktığı özet (ko_tk_ozet) */
+  function durum() {
+    var K = LSj("hp_oku_yerler", []) || [], O = LSj("ko_tk_ozet", {}) || {}, g = bugun();
+    var Y = K.map(function (k) { var o = O[k]; return { ok: o && o.ok ? 1 : 0, e: o ? (o.e != null ? o.e : o.g) : 0 }; });
+    var P = []; try { P = plan(); } catch (e) {}
+    return { g: g, Y: Y, okunmadi: Y.filter(function (y) { return !(y.ok && y.e >= g); }).length, toplam: Y.length, plan: P, ad: LSg("hp_oku_ad") || "" };
+  }
+  var durumC = function (ad, v) { try { if (window.caches) return caches.open("hp-durum").then(function (c) { return c.put(new Request(TABAN + ad), new Response(JSON.stringify(v), { headers: { "Content-Type": "application/json" } })); }).catch(function () {}); } catch (e) {} return Promise.resolve(); };
+  function durumYaz() { var d = durum(); durumC("hp-durum.json", d); return d; }
+
+  /* Okuma hatırlatmasının metni (gösterildiği anda okunmamış yer sayısına göre) */
+  function okumaMetni(x, n) {
+    if (x.k) return { baslik: new Date(x.t).getHours() >= 18 ? "🌙 Gün bitmeden okumanız bekliyor" : "📖 Bugünkü okumanız bekliyor",
+      govde: (n > 1 ? n + " yeriniz" : "Yeriniz") + " henüz okundu olarak işaretlenmedi. Okuyunca “✓ Okudum” demeyi unutmayın." };
+    return { baslik: "📖 Okuma vakti", govde: "Bugünkü okumanızı yapmayı unutmayın. Allah kabul etsin." };
+  }
+  /* Zamanı gelmiş bildirimlerden gösterilecekler (servis çalışanında da aynı kural): yalnız bugünün bildirimleri;
+     aynı anda birden çok okuma hatırlatması birikmişse yalnız sonuncusu */
+  function secim(P, gitti, now, d) {
+    var sec = [], isaret = [], son = null;
+    P.forEach(function (x) {
+      if (x.g !== d.g || x.t > now || gitti[x.id]) return;
+      isaret.push(x.id);
+      if (x.tur === "o") { if (!d.toplam || (x.k && !d.okunmadi)) return; if (!son || x.t > son.t) son = x; return; }
+      sec.push(x);
+    });
+    if (son) sec.push(son);
+    return { sec: sec, isaret: isaret };
+  }
+  var cacheOku = function (ad) { try { return caches.open("hp-durum").then(function (c) { return c.match(TABAN + ad); }).then(function (y) { return y ? y.json() : null; }).catch(function () { return null; }); } catch (e) { return Promise.resolve(null); } };
+  function goster(baslik, govde, tag) {
+    var se = { body: govde, icon: TABAN + "ikon/okuma-192.png", badge: TABAN + "ikon/okuma-192.png", tag: tag || "hp-oku", data: { url: TABAN + "oku/" } };
+    if (navigator.serviceWorker && navigator.serviceWorker.ready) return navigator.serviceWorker.ready.then(function (r) { return r.showNotification(baslik, se); }).catch(function () { try { new Notification(baslik, se); } catch (e) {} });
+    try { new Notification(baslik, se); } catch (e) {} return Promise.resolve();
+  }
+  var kontrolEdiliyor = false;
+  function kontrol() {
+    var d = durumYaz();
+    if (kontrolEdiliyor || !("Notification" in window) || Notification.permission !== "granted" || !window.caches) return;
+    kontrolEdiliyor = true;
+    cacheOku("hp-bild-son.json").then(function (gitti) {
+      gitti = gitti && typeof gitti === "object" ? gitti : {};
+      Object.keys(gitti).forEach(function (k) { if (!(gitti[k] >= d.g - 3)) delete gitti[k]; });
+      var s = secim(d.plan, gitti, Date.now(), d); if (!s.isaret.length) return;
+      s.isaret.forEach(function (id) { gitti[id] = d.g; });
+      return durumC("hp-bild-son.json", gitti).then(function () {
+        s.sec.forEach(function (x) { var m = x.tur === "o" ? okumaMetni(x, d.okunmadi) : x; goster(m.baslik, m.govde, "hp-" + x.tur + (x.tur === "o" ? "" : ":" + x.g)); });
+      });
+    }).catch(function () {}).then(function () { kontrolEdiliyor = false; });
   }
   function arkaPlanKaydet() {
     if (!navigator.serviceWorker) return;
     navigator.serviceWorker.ready.then(function (r) {
       if (!r.periodicSync) return;
       return navigator.permissions.query({ name: "periodic-background-sync" }).then(function (s) {
-        if (s.state === "granted") return r.periodicSync.register("hp-hatirlat", { minInterval: 60 * 60 * 1000 });
+        if (s.state === "granted") return r.periodicSync.register("hp-hatirlat", { minInterval: 15 * 60 * 1000 });
       });
     }).catch(function () {});
   }
 
-  /* İnternetsiz okuma için dosyaların indirilmesi (haftada bir, internet varken, sessizce) */
+  /* ===================== İnternetsiz okuma ===================== */
   var INDIR_V = "2";
   function indir(zorla) {
     if (!window.caches || !navigator.onLine) return Promise.resolve(false);
     var son = +LSg("hp_indir_t") || 0;
-    if (!zorla && LSg("hp_indir_v") === INDIR_V && Date.now() - son < 7 * 864e5) return Promise.resolve(true);
+    if (!zorla && LSg("hp_indir_v") === INDIR_V && Date.now() - son < 7 * G) return Promise.resolve(true);
     var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/kitap.js", "ikon/okuma-192.png", "ikon/kitap-kuran.jpg", "ikon/kitap-hizb.jpg", "kuran-oku/veri/sure-bilgi.json",
       "kuran-oku/osman-taha-nur.woff2", "kuran-oku/osman-taha.woff2", "kuran-oku/scheherazade.woff2",
       "kuran-oku/veri/sureler.json", "evrad/hizb/metin.json?v=4"];
@@ -79,52 +339,351 @@
     }).catch(function () { return false; });
   }
 
-  /* ⚙ Ayarlar penceresi (okuma yerleri ana ekranı) */
+  /* ===================== Takvim (.ics) ===================== */
+  function icsYaz(e) {
+    var ic = function (s) { return String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n"); };
+    var tg = function (g) { return new Date(g * G).toISOString().slice(0, 10).replace(/-/g, ""); };
+    var dam = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+    var L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Hatim Panolari//Okuma//TR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:" + ic("Kur'an Hatmi" + (e.ad ? " – " + e.ad : "")), "X-WR-TIMEZONE:Europe/Istanbul"];
+    var ev = function (uid, a, b, baslik, acik) {
+      L.push("BEGIN:VEVENT", "UID:" + uid + "@hatim-panolari", "DTSTAMP:" + dam, "DTSTART;VALUE=DATE:" + tg(a), "DTEND;VALUE=DATE:" + tg(b + 1), "SUMMARY:" + ic(baslik), "TRANSP:TRANSPARENT");
+      if (acik) L.push("DESCRIPTION:" + ic(acik)); L.push("END:VEVENT");
+    };
+    var B = bugun();
+    e.D.forEach(function (d) {
+      if (d.bos) { if (d.b < B) return; ev("bos" + d.a + "-" + (e.h || 0), d.a, d.b, "Cüz okunmuyor", d.sonraki.g ? "Ramazan'da her gün bir cüz okunacak." : "Bayram nedeniyle ara; hatme " + trTarih(d.sonraki.s) + " günü devam edilecek."); return; }
+      var bit = d.g ? d.s : d.son; if (bit < B) return;
+      ev("k" + d.s + "-" + d.c + "-" + (e.h || 0), d.s, bit, d.c + ". CÜZ" + (e.h ? " (" + (e.h === 1 ? "ilk" : "ikinci") + " yarı)" : "") + (d.g ? " " + GUNLER[hg(d.s)] : ""), d.c === 30 ? "30. cüzü okuyan, hatim duasını da okuyacaktır." : "");
+    });
+    var son = e.D.length ? e.D[e.D.length - 1].b || e.D[e.D.length - 1].son : B;
+    diniGunler(B, son).forEach(function (x) { if (x.kod !== "ram") ev("d" + x.kod + x.g, x.g, x.g, x.kod === "sev" || x.kod === "kur" ? DINI_AD[x.kod] : DINI_AD[x.kod] + (x.kod === "muh" || x.kod === "asu" ? "" : " (gece)"), ""); });
+    L.push("END:VCALENDAR");
+    return L.join("\r\n") + "\r\n";
+  }
+  function indirDosya(blob, ad) {
+    var u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = ad; document.body.appendChild(a); a.click();
+    setTimeout(function () { a.remove(); URL.revokeObjectURL(u); }, 4000);
+  }
+  var dosyaAd = function (s) { return String(s || "").replace(/[^\p{L}\p{N} ._-]/gu, "").replace(/\s+/g, " ").trim() || "Okuyucu"; };
+
+  /* ===================== Senelik hatim çizelgesi (resim; panodaki cüz tablosuyla aynı görünüm) ===================== */
+  function cizelgeHucreler(e) {
+    var B = bugun(), A3 = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+    var fmt = function (g) { var x = new Date(g * G); return ("0" + x.getUTCDate()).slice(-2) + "/" + A3[x.getUTCMonth()]; };
+    var ara = function (a, b) { var x = new Date(a * G), y = new Date(b * G); return a === b ? fmt(a) : x.getUTCMonth() === y.getUTCMonth() ? ("0" + x.getUTCDate()).slice(-2) + "-" + ("0" + y.getUTCDate()).slice(-2) + "/" + A3[y.getUTCMonth()] : fmt(a) + "-" + fmt(b); };
+    var S = { pre: [], ram: [], wk: [] }, bolum = "pre", ramGordu = false, bitti = false, ilk = null, sonG = null;
+    e.D.forEach(function (d) {
+      if (bitti) return;
+      var gs = d.bos ? d.b : d.g ? d.s : d.son; if (gs < B) return;
+      if (!d.bos) {
+        if (d.g && !ramGordu) { ramGordu = true; bolum = "ram"; }
+        else if (d.g && bolum === "wk") { bitti = true; return; }                     /* bir sonraki Ramazan: çizelge biter */
+        else if (!d.g && bolum === "ram") bolum = "wk";
+      } else if (bolum === "ram" && !d.sonraki.g) bolum = "wk";
+      if (d.bos) S[bolum].push({ yok: 1, lbl: ara(Math.max(d.a, B), d.b) });
+      else S[bolum].push({ lbl: fmt(gs), c: d.c });
+      if (ilk == null) ilk = d.bos ? d.a : d.s; sonG = gs;
+    });
+    if (!ramGordu) { S.wk = S.pre; S.pre = []; }
+    var r = ramazanlar(B, sonG || B).filter(function (x) { return x.r29; })[0];
+    return { S: S, ilk: ilk, son: sonG, r29: !!(r && e.D.some(function (d) { return !d.bos && d.g && d.s === r.ram - 1; })) };
+  }
+  function cizelgeCiz(e) {
+    var H0 = cizelgeHucreler(e), S = H0.S; if (!S.pre.length && !S.ram.length && !S.wk.length) return null;
+    var K = 2, W = 980, F = '"DejaVu Sans", Roboto, Arial, sans-serif', HH = 48, BH = 56, SIDE = 34;
+    var pb = Math.ceil(S.pre.length / 10), rb = Math.ceil(S.ram.length / 10), wb = Math.ceil(S.wk.length / 10), PS = pb ? 30 : 0, PH = PS + pb * BH;
+    var NOT = [["Listedeki tarihler cüzün son okuma gününü gösterir. 30. cüzü okuyanlar hatim duasını da okusun.", "#d0302a", "700 16px " + F],
+      ["*İşaretli günlerde (Ramazan öncesi ve bayram) cüz okunmaz, ara verilir.", "#333", "600 15px " + F]];
+    if (H0.r29) NOT.push(["Bu sene Ramazan 29 gün olduğu için hatmi tamamlamak üzere okumaya Ramazan'dan bir gün önce başlıyoruz.", "#1f5fa8", "700 15px " + F]);
+    var mg = document.createElement("canvas").getContext("2d"), NL = [];
+    NOT.forEach(function (n) { mg.font = n[2]; var line = ""; n[0].split(" ").forEach(function (w) { var x = line ? line + " " + w : w; if (mg.measureText(x).width > W - 20 && line) { NL.push([line, n[1], n[2]]); line = w; } else line = x; }); NL.push([line, n[1], n[2]]); });
+    var NHH = 12 + NL.length * 22, H = HH + PH + (rb + wb) * BH + NHH, cw = (W - SIDE) / 10;
+    var cv = document.createElement("canvas"); cv.width = W * K; cv.height = H * K;
+    var g = cv.getContext("2d"); g.scale(K, K); g.textAlign = "center"; g.textBaseline = "middle";
+    var BLUE = "#1f5fa8", RED = "#d0302a", GR = "#5f7f55";
+    g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+    var ad = e.ad || "", y1 = new Date(H0.ilk * G).getUTCFullYear(), y2 = new Date(H0.son * G).getUTCFullYear();
+    g.font = "700 21px " + F; g.fillStyle = "#111"; g.textAlign = "left";
+    var nw = Math.min(g.measureText(ad).width, 360); g.fillText(ad, 14, HH / 2, 360);
+    g.fillStyle = BLUE; if (ad) g.fillRect(14 + nw + 14, 10, 2, HH - 20);
+    g.textAlign = "center";
+    g.fillText((y1 === y2 ? y1 : y1 + "-" + y2) + " KUR'AN HATMİ – CÜZ TAKİP LİSTESİ" + (e.h ? " (" + (e.h === 1 ? "İLK" : "İKİNCİ") + " YARI)" : ""), (14 + (ad ? nw + 30 : 0) + W) / 2, HH / 2, W - (ad ? nw + 60 : 30));
+    var sect = function (list, y0, nb, bg, dc, side) {
+      g.fillStyle = bg; g.fillRect(0, y0, W, nb * BH);
+      g.fillStyle = BLUE; g.font = "800 15px " + F;
+      var L = side.split(""), step = nb * BH / (L.length + 1);
+      L.forEach(function (ch, k) { g.fillText(ch, SIDE / 2, y0 + step * (k + 1)); });
+      g.strokeStyle = GR; g.lineWidth = 2;
+      for (var b = 1; b < nb; b++) { g.beginPath(); g.moveTo(SIDE, y0 + b * BH); g.lineTo(W, y0 + b * BH); g.stroke(); }
+      for (var c = 1; c < 10; c++) { g.beginPath(); g.moveTo(SIDE + c * cw, y0); g.lineTo(SIDE + c * cw, y0 + nb * BH); g.stroke(); }
+      var reds = [];
+      list.forEach(function (it, k) {
+        var x = SIDE + (k % 10) * cw + cw / 2, y = y0 + Math.floor(k / 10) * BH;
+        if (it.yok) { g.fillStyle = "#c0241d"; g.font = "700 13px " + F; g.fillText(it.lbl, x, y + 17, cw - 6); g.font = "700 24px " + F; g.fillText("*", x, y + 44); reds.push([SIDE + (k % 10) * cw, y]); }
+        else { g.font = "700 17px " + F; g.fillStyle = dc; g.fillText(it.lbl, x, y + 17, cw - 6); g.fillStyle = "#111"; g.fillText(it.c + ".Cüz", x, y + 40, cw - 6); }
+      });
+      g.strokeStyle = RED; g.lineWidth = 3; reds.forEach(function (r) { g.strokeRect(r[0] + 1.5, r[1] + 1.5, cw - 3, BH - 3); });
+    };
+    var line = function (a) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(a[2], a[3]); g.stroke(); };
+    if (pb) {
+      g.fillStyle = "#f3e3b8"; g.fillRect(0, HH, W, PS);
+      g.fillStyle = "#7a4b00"; g.font = "800 15px " + F; g.textAlign = "center";
+      g.fillText("RAMAZAN'A KADAR – HAFTALIK", W / 2, HH + PS / 2, W - 20);
+      sect(S.pre, HH + PS, pb, "#fbf1d9", RED, "");
+      g.strokeStyle = BLUE; g.lineWidth = 2; [[0, HH, W, HH], [0, HH + PS, W, HH + PS], [SIDE, HH + PS, SIDE, HH + PH]].forEach(line);
+    }
+    var ya = HH + PH, yb = ya + rb * BH;
+    if (rb) sect(S.ram, ya, rb, "#f6dfe6", BLUE, "RAMAZAN");
+    if (wb) sect(S.wk, yb, wb, "#dcefc8", RED, "HAFTALIK");
+    g.strokeStyle = BLUE; g.lineWidth = 2; [[0, ya, W, ya], [SIDE, ya, SIDE, yb + wb * BH], [0, yb + wb * BH, W, yb + wb * BH]].forEach(line);
+    if (rb && wb) { g.lineWidth = 3; line([0, yb, W, yb]); }
+    g.textAlign = "left"; NL.forEach(function (n, k) { g.fillStyle = n[1]; g.font = n[2]; g.fillText(n[0], 10, H - NHH + 6 + 11 + k * 22, W - 20); });
+    g.strokeStyle = BLUE; g.lineWidth = 4; g.strokeRect(0, 0, W, H);
+    return { cv: cv, ad: dosyaAd(ad) + " Kuran Hatmi " + (y1 === y2 ? y1 : y1 + "-" + String(y2).slice(-2)) + (e.h ? " " + e.h + ". yari" : "") + ".png" };
+  }
+  function cizelgeAc(e) {
+    var r = cizelgeCiz(e);
+    if (!r) { tost("Çizelge için yeterli program bilgisi yok"); return; }
+    var p = document.createElement("div"); p.className = "hpAyar hpCiz";
+    p.innerHTML = '<div class="hpAyarK"><h2>🗓 Senelik hatim çizelgesi</h2><div class="hpCizR"></div>' +
+      '<div class="dg"><button type="button" class="cI">⬇ İndir</button><button type="button" class="cP">📤 Paylaş</button></div>' +
+      '<button type="button" class="ikinci cK" style="width:100%;margin-top:10px">Kapat</button></div>';
+    var img = new Image(); img.alt = "Cüz takip listesi"; img.src = r.cv.toDataURL("image/png"); img.style.cssText = "width:100%;border-radius:8px;border:1px solid var(--cizgi,#e7cfa9);touch-action:pinch-zoom";
+    p.querySelector(".hpCizR").appendChild(img);
+    document.body.appendChild(p);
+    var kapa = function () { p.remove(); };
+    p.addEventListener("click", function (ev) { if (ev.target === p) kapa(); });
+    p.querySelector(".cK").onclick = kapa;
+    var blob = function () { return new Promise(function (ok) { r.cv.toBlob(ok, "image/png"); }); };
+    p.querySelector(".cI").onclick = function () { blob().then(function (b) { indirDosya(b, r.ad); tost("✓ Çizelge indirildi"); }); };
+    var pb = p.querySelector(".cP");
+    pb.onclick = function () {
+      blob().then(function (b) {
+        var f = new File([b], r.ad, { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: "Kur'an hatmi cüz takip listesi" }).catch(function () {});
+        else { indirDosya(b, r.ad); tost("Paylaşma desteklenmiyor; resim indirildi"); }
+      });
+    };
+  }
+
+  /* ===================== Ortak arayüz parçaları ===================== */
+  function tost(m) { var t = document.createElement("div"); t.className = "hpTost"; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2400); }
+  function izinIste() {
+    if (!("Notification" in window)) return Promise.resolve("yok");
+    if (Notification.permission !== "default") return Promise.resolve(Notification.permission);
+    return Notification.requestPermission().catch(function () { return Notification.permission; });
+  }
+  /* Namaz vakitleri için il / ilçe seçimi (okuma sayfasındaki seçimle aynı kayıt) */
+  function yerSec(bitti) {
+    var p = document.createElement("div"); p.className = "hpAyar"; p.style.zIndex = "85";
+    p.innerHTML = '<div class="hpAyarK"><h2>📍 Namaz vakitleri · yer</h2><p class="not" style="text-align:center">Diyanet İşleri Başkanlığı vakitleri</p>' +
+      '<select class="sIl"><option>İller yükleniyor…</option></select><select class="sIlce" disabled><option>Önce il seçin</option></select>' +
+      '<div class="dg"><button type="button" class="sT" disabled>Kaydet</button><button type="button" class="ikinci sK">Vazgeç</button></div></div>';
+    document.body.appendChild(p);
+    var il = p.querySelector(".sIl"), ilce = p.querySelector(".sIlce"), tm = p.querySelector(".sT"), kapa = function () { p.remove(); };
+    p.querySelector(".sK").onclick = kapa; p.addEventListener("click", function (e) { if (e.target === p) kapa(); });
+    var get = function (j) { return fetch(VAPI + j).then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
+    var sec = function (s, L, a, i, b) { s.innerHTML = '<option value="">' + b + "</option>" + L.map(function (x) { return '<option value="' + esc(x[i]) + '">' + esc(x[a]) + "</option>"; }).join(""); };
+    get("sehirler/2").then(function (L) { sec(il, L, "SehirAdi", "SehirID", "İl seçin"); }).catch(function () { il.innerHTML = "<option>İnternet bağlantısı yok</option>"; });
+    il.onchange = function () {
+      ilce.disabled = true; tm.disabled = true; if (!il.value) return; ilce.innerHTML = "<option>İlçeler yükleniyor…</option>";
+      get("ilceler/" + il.value).then(function (L) {
+        sec(ilce, L, "IlceAdi", "IlceID", "İlçe seçin"); ilce.disabled = false;
+        var ia = il.options[il.selectedIndex].text; [].forEach.call(ilce.options, function (o) { if (o.text === ia) { o.selected = true; tm.disabled = false; } });
+      }).catch(function () { ilce.innerHTML = "<option>Alınamadı</option>"; });
+    };
+    ilce.onchange = function () { tm.disabled = !ilce.value; };
+    tm.onclick = function () {
+      var a = ilce.options[ilce.selectedIndex].text, ia = il.options[il.selectedIndex].text;
+      LSs("ko_dyer", JSON.stringify({ id: ilce.value, ad: a === ia ? a : ia + " / " + a, kaynak: "elle" }));
+      tm.textContent = "Vakitler alınıyor…"; tm.disabled = true;
+      vakitYenile().then(function () { kapa(); if (bitti) bitti(); });
+    };
+  }
+
+  /* ===================== ⚙ Ayarlar penceresi ===================== */
   function ayarPanel() {
-    var a = ayar(), izin = "Notification" in window ? Notification.permission : "yok";
-    var d = document.createElement("div"); d.className = "hpAyar";
-    d.innerHTML = '<div class="hpAyarK" role="dialog" aria-modal="true"><h2>⚙ Ayarlar</h2>' +
-      '<h3>🔔 Okuma hatırlatması</h3><p class="not">Yalnız o günün yerlerinden “Okudum” denmemiş olan varsa bildirim gelir.</p>' +
-      '<label class="sat"><input type="checkbox" id="bBasA"' + (a.basA ? " checked" : "") + '><span>Gün başı</span><input type="time" id="bBas" value="' + a.bas + '"></label>' +
-      '<label class="sat"><input type="checkbox" id="bSonA"' + (a.sonA ? " checked" : "") + '><span>Gün sonu</span><input type="time" id="bSon" value="' + a.son + '"></label>' +
-      '<p class="not" id="bIzin">' + (izin === "granted" ? "✓ Bildirim izni verildi." : izin === "denied" ? "⚠ Bu telefonda bildirimler engellenmiş. Chrome ayarlarından bu site için bildirime izin verin." : izin === "yok" ? "⚠ Bu tarayıcı bildirim göstermiyor." : "Kaydet'e dokununca bildirim izni sorulur; “İzin ver” deyin.") + '</p>' +
+    var A = ayar(), K = kuranYerleri(), d = document.createElement("div"), duzen = null;
+    d.className = "hpAyar";
+    d.innerHTML = '<div class="hpAyarK" role="dialog" aria-modal="true" aria-label="Ayarlar"><h2>⚙ Ayarlar</h2>' +
+      '<h3>🔔 Bildirimler</h3>' +
+      '<h4>Okuma hatırlatmaları</h4><div class="bL"></div><div class="bF"></div>' +
+      '<button type="button" class="ikinci bEkle">＋ Bildirim ekle</button>' +
+      '<h4>Hatim duyuruları</h4>' +
+      '<label class="sat"><span>Duyuru saati</span><input type="time" class="bDs" value="' + esc(A.duyuru) + '"></label>' +
+      (K.length ? '<label class="sat"><input type="checkbox" data-k="cuma"><span>📖 Cuma: yeni cüzünüz<small>Ramazan hatminin başladığı gün de</small></span></label>' +
+        '<label class="sat"><input type="checkbox" data-k="okunmaz"><span>📕 Cüz okunmayacak Cumalar<small>Ramazan öncesi ve bayram haftaları</small></span></label>' +
+        '<label class="sat"><input type="checkbox" data-k="r29"><span>🌙 Ramazan 29 gün uyarısı<small>Hatmi tamamlamak için bir gün erken başlanacağı (3 gün ve 1 gün önce)</small></span></label>' : "") +
+      '<label class="sat"><input type="checkbox" data-k="kandil"><span>🌙 Kandil ve mübarek geceler<small>Regaip, Miraç, Berat, Kadir, Mevlid, Hicri yılbaşı, Aşure</small></span></label>' +
+      '<label class="sat"><input type="checkbox" data-k="bayram"><span>🎉 Bayram tebriği<small>Ramazan ve Kurban Bayramı\'nın ilk günü</small></span></label>' +
+      '<p class="not bIzin"></p>' +
       '<p class="not">Uygulama kapalıyken bildirimin gelmesi için okuma uygulaması ana ekrana yüklü olmalı. Telefon kontrolü kendi uygun gördüğü zamanlarda yaptığı için bildirim birkaç dakika gecikebilir.</p>' +
-      '<h3>📥 İnternetsiz okuma</h3><p class="not" id="bIndir">' + (LSg("hp_indir_v") === INDIR_V ? "✓ Okuma yerleriniz telefona indirildi; internet yokken de okunur." : "Okuma yerleriniz internet varken kendiliğinden telefona indirilir.") + '</p>' +
-      '<button type="button" id="bIndirB" class="ikinci">Şimdi yeniden indir</button>' +
-      '<div class="dg"><button type="button" id="bKaydet">Kaydet</button><button type="button" id="bKapat" class="ikinci">Kapat</button></div></div>';
+      (YONETICI() ? '<div class="yon"><h4>🛠 Deneme bildirimi <small>(yalnız sizde görünür)</small></h4><div class="sir"><select class="dTur">' +
+        '<option value="o">Okuma hatırlatması</option><option value="c">Cuma: yeni cüz</option><option value="y">Cüz okunmayacak Cuma</option><option value="r">Ramazan 29 gün uyarısı</option><option value="d">Kandil</option><option value="b">Bayram tebriği</option>' +
+        '</select><button type="button" class="dGon">Gönder</button></div><p class="not dNot">Bildirim 5 saniye sonra gelir; bu arada ekranı kapatıp deneyebilirsiniz.</p></div>' : "") +
+      '<h3>📅 Takvim</h3><div class="tK"></div>' +
+      '<h3>🗓 Senelik hatim çizelgesi</h3><div class="cZ"></div>' +
+      '<h3>📥 İnternetsiz okuma</h3><p class="not bIndir">' + (LSg("hp_indir_v") === INDIR_V ? "✓ Okuma yerleriniz telefona indirildi; internet yokken de okunur." : "Okuma yerleriniz internet varken kendiliğinden telefona indirilir.") + '</p>' +
+      '<button type="button" class="ikinci bIndirB">Şimdi yeniden indir</button>' +
+      '<div class="dg alt"><button type="button" class="bKaydet">Kaydet</button><button type="button" class="ikinci bKapat">Kapat</button></div></div>';
     document.body.appendChild(d);
+    var $ = function (s) { return d.querySelector(s); };
     var kapa = function () { d.remove(); };
     d.addEventListener("click", function (e) { if (e.target === d) kapa(); });
-    d.querySelector("#bKapat").onclick = kapa;
-    d.querySelector("#bIndirB").onclick = function () {
-      var p = d.querySelector("#bIndir"); p.textContent = "İndiriliyor…";
+    $(".bKapat").onclick = kapa;
+    [].forEach.call(d.querySelectorAll("input[data-k]"), function (c) { c.checked = !!+A[c.getAttribute("data-k")]; c.onchange = function () { A[c.getAttribute("data-k")] = c.checked ? 1 : 0; }; });
+    $(".bDs").onchange = function () { A.duyuru = this.value || "10:00"; };
+    var izinYaz = function () {
+      var iz = "Notification" in window ? Notification.permission : "yok";
+      $(".bIzin").textContent = iz === "granted" ? "✓ Bildirim izni verildi." : iz === "denied" ? "⚠ Bu telefonda bildirimler engellenmiş. Chrome ayarlarından bu site için bildirime izin verin." : iz === "yok" ? "⚠ Bu tarayıcı bildirim göstermiyor." : "Kaydet'e dokununca bildirim izni sorulur; “İzin ver” deyin.";
+    };
+    izinYaz();
+
+    /* --- Okuma hatırlatmaları listesi --- */
+    var liste = function () {
+      var L = $(".bL"); L.innerHTML = "";
+      if (!A.okuma.length) L.innerHTML = '<p class="not">Okuma hatırlatması yok. “＋ Bildirim ekle” ile ekleyin.</p>';
+      A.okuma.forEach(function (o, i) {
+        var z = okumaOzet(o), r = document.createElement("div"); r.className = "bR" + (o.acik ? "" : " kapali");
+        r.innerHTML = '<input type="checkbox" aria-label="Açık"' + (o.acik ? " checked" : "") + '><span class="bT"><b>' + esc(z.zaman) + "</b> · " + esc(z.gun) + "<small>" + (o.kosul ? "Okumadıysam" : "Her zaman") + '</small></span><button type="button" class="ic" aria-label="Düzenle">✎</button><button type="button" class="ic" aria-label="Sil">🗑</button>';
+        var b = r.querySelectorAll("button"), c = r.querySelector("input");
+        c.onchange = function () { o.acik = c.checked; r.classList.toggle("kapali", !o.acik); };
+        b[0].onclick = function () { form(i); };
+        b[1].onclick = function () { A.okuma.splice(i, 1); if (duzen === i) form(null); liste(); };
+        L.appendChild(r);
+      });
+    };
+    /* --- Bildirim ekle / düzenle: saat (ya da vakit) ve yanında haftanın 7 günü --- */
+    var form = function (i) {
+      var F = $(".bF"); F.innerHTML = ""; duzen = i; $(".bEkle").hidden = i !== null;
+      if (i === null) return;
+      var o = i >= 0 ? JSON.parse(JSON.stringify(A.okuma[i])) : { id: yeniId(), acik: true, tip: "saat", saat: "20:00", vakit: "yatsi", fark: 30, gun: HEPSI.slice(), kosul: 1 };
+      F.innerHTML = '<div class="bForm"><div class="seg"><button type="button" data-t="saat">🕐 Saate göre</button><button type="button" data-t="vakit">🕌 Vakte göre</button></div>' +
+        '<div class="vS"><select class="fV">' + VAKIT.map(function (v) { return '<option value="' + v[0] + '">' + v[1] + "</option>"; }).join("") + '</select><select class="fF">' + FARK.map(function (f) { return '<option value="' + f[0] + '">' + f[1] + "</option>"; }).join("") + '</select></div>' +
+        '<p class="not vY"></p>' +
+        '<div class="sir gS"><input type="time" class="fS"><div class="gunler">' + GK.map(function (g, k) { return '<label title="' + GUNLER[k] + '"><input type="checkbox" data-g="' + k + '"><span>' + g + "</span></label>"; }).join("") + '</div></div>' +
+        '<div class="hz"><button type="button" data-h="her">Her gün</button><button type="button" data-h="ici">Hafta içi</button><button type="button" data-h="cuma">Cuma</button></div>' +
+        '<label class="sat ince"><input type="checkbox" class="fK"><span>Yalnız o günün yeri okunmadıysa hatırlat</span></label>' +
+        '<div class="dg"><button type="button" class="fT">' + (i >= 0 ? "Tamam" : "Ekle") + '</button><button type="button" class="ikinci fX">Vazgeç</button></div></div>';
+      var q = function (s) { return F.querySelector(s); }, gK = F.querySelectorAll("[data-g]");
+      var ciz = function () {
+        [].forEach.call(F.querySelectorAll(".seg button"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-t") === o.tip); });
+        var v = o.tip === "vakit"; q(".vS").hidden = !v; q(".fS").hidden = v; q(".fS").value = o.saat; q(".fV").value = o.vakit; q(".fF").value = String(o.fark || 0);
+        [].forEach.call(gK, function (c) { c.checked = !!o.gun[+c.getAttribute("data-g")]; }); q(".fK").checked = !!o.kosul;
+        var vy = q(".vY"); vy.innerHTML = "";
+        if (v) {
+          var y = vYer();
+          vy.innerHTML = (y ? "📍 " + esc(y.ad) + " vakitleri" : "⚠ Namaz vakitleri için yer seçilmedi.") + ' <button type="button" class="ince yS">' + (y ? "Değiştir" : "📍 Yer seç") + "</button>";
+          vy.querySelector(".yS").onclick = function () { yerSec(ciz); };
+        }
+      };
+      [].forEach.call(F.querySelectorAll(".seg button"), function (b) { b.onclick = function () { o.tip = b.getAttribute("data-t"); ciz(); }; });
+      q(".fS").onchange = function () { o.saat = this.value; }; q(".fV").onchange = function () { o.vakit = this.value; }; q(".fF").onchange = function () { o.fark = +this.value; };
+      [].forEach.call(gK, function (c) { c.onchange = function () { o.gun[+c.getAttribute("data-g")] = c.checked ? 1 : 0; }; });
+      q(".fK").onchange = function () { o.kosul = this.checked ? 1 : 0; };
+      [].forEach.call(F.querySelectorAll(".hz button"), function (b) { b.onclick = function () { var h = b.getAttribute("data-h"); o.gun = h === "her" ? HEPSI.slice() : h === "ici" ? [1, 1, 1, 1, 1, 0, 0] : [0, 0, 0, 0, 1, 0, 0]; ciz(); }; });
+      q(".fX").onclick = function () { form(null); };
+      q(".fT").onclick = function () {
+        if (o.tip === "saat") { o.saat = q(".fS").value; if (dk(o.saat) < 0) { q(".fS").focus(); return; } }
+        if (!o.gun.some(Boolean)) { tost("En az bir gün seçin"); return; }
+        if (o.tip === "vakit" && !vYer()) { tost("Önce namaz vakitleri için yer seçin"); return; }
+        o.gun = o.gun.map(function (x) { return x ? 1 : 0; });
+        if (i >= 0) A.okuma[i] = o; else A.okuma.push(o);
+        form(null); liste();
+      };
+      ciz();
+      setTimeout(function () { try { F.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {} }, 50);
+    };
+    $(".bEkle").onclick = function () { form(-1); };
+    liste();
+
+    /* --- Takvim ve çizelge (Kur'an hatmi) --- */
+    var tK = $(".tK"), cZ = $(".cZ");
+    if (!K.length) {
+      tK.innerHTML = '<p class="not">Takvim kaydı Kur\'an hatmi okuyanlar içindir. Size Kur\'an hatminde yer verilince burada görünür.</p>';
+      cZ.innerHTML = '<p class="not">Senelik cüz takip listesi Kur\'an hatmi okuyanlar içindir.</p>';
+    }
+    K.forEach(function (e) {
+      var et = (K.length > 1 || e.h ? esc(e.etiket || cuzAd(e.c, e.h)) + ": " : ""), n = takvimNo(e);
+      var t = document.createElement("div"); t.className = "tR";
+      t.innerHTML = (et ? '<p class="not"><b>' + et + "</b></p>" : "") +
+        (n ? '<a class="bt" href="https://ubeydpolat.github.io/Kuranhatmi1/t.html?' + n + '" target="_blank" rel="noopener">📅 Google Takvim\'e ekle</a>' : "") +
+        '<button type="button" class="ikinci tI">⬇ Takvim dosyası indir (.ics)</button>';
+      t.querySelector(".tI").onclick = function () { indirDosya(new Blob([icsYaz(e)], { type: "text/calendar;charset=utf-8" }), "Kuran Hatmi " + dosyaAd(e.ad) + (e.h ? " " + e.h + ". yari" : "") + ".ics"); tost("✓ Takvim dosyası indirildi"); };
+      tK.appendChild(t);
+      var c = document.createElement("button"); c.type = "button"; c.className = "ikinci"; c.style.width = "100%"; c.innerHTML = "🗓 " + (et ? et : "") + "Çizelgeyi göster";
+      c.onclick = function () { cizelgeAc(e); };
+      cZ.appendChild(c);
+    });
+    if (K.length) tK.insertAdjacentHTML("beforeend", '<p class="not">Google Takvim\'e eklenen takvim her hafta okuyacağınız cüzü kendiliğinden gösterir. Takvim dosyası (.ics) Google dışındaki takvim uygulamaları (Samsung, iPhone) içindir; bugünden itibaren bir yıllık programı kaydeder.</p>');
+
+    /* --- Deneme bildirimi (yönetici) --- */
+    if ($(".dGon")) $(".dGon").onclick = function () {
+      var tur = $(".dTur").value, P = plan(), x = P.filter(function (z) { return tur === "b" ? z.tur === "d" && /Bayram/.test(z.baslik) : tur === "d" ? z.tur === "d" && !/Bayram/.test(z.baslik) : z.tur === tur; })[0];
+      var ornek = { o: okumaMetni({ k: 1, t: Date.now() }, 1), c: { baslik: "📖 Bu haftaki cüzünüz: 5. cüz", govde: "Bu hafta 5. cüz okunacak; son gün 24 Aralık Perşembe. Allah kabul etsin." },
+        y: { baslik: "📕 Bu Cuma cüz okunmayacak", govde: "Bu haftanın cüzü Ramazan'ın birinde okunacak." },
+        r: { baslik: "🌙 Ramazan 29 gün: hatme bir gün erken başlıyoruz", govde: "Bu sene Ramazan 29 gün olduğu için hatmi tamamlamak üzere okumaya Ramazan'dan bir gün önce başlıyoruz." },
+        d: { baslik: "🌙 Bu gece Miraç Kandili", govde: "Miraç Kandiliniz mübarek olsun. Dualarınızı beklerim." },
+        b: { baslik: "🎉 Ramazan Bayramınız mübarek olsun", govde: "Bayramınızı tebrik eder, hayırlara vesile olmasını dilerim." } }[tur];
+      var m = tur === "o" ? ornek : x || ornek;
+      izinIste().then(function (iz) {
+        izinYaz(); if (iz !== "granted") { tost("Bildirim izni yok"); return; }
+        $(".dNot").textContent = "Gönderildi; 5 saniye içinde gelecek.";
+        setTimeout(function () { goster("🛠 " + m.baslik, m.govde + (x || tur === "o" ? "" : " (örnek metin)"), "hp-deneme"); }, 5000);
+      });
+    };
+
+    /* --- İnternetsiz okuma --- */
+    $(".bIndirB").onclick = function () {
+      var p = $(".bIndir"); p.textContent = "İndiriliyor…";
       indir(true).then(function (ok) { p.textContent = ok ? "✓ İndirildi; internet yokken de okunur." : "⚠ İndirilemedi. İnternet bağlantınızı kontrol edin."; });
     };
-    d.querySelector("#bKaydet").onclick = function () {
-      var o = { basA: d.querySelector("#bBasA").checked, bas: d.querySelector("#bBas").value || VARS.bas, sonA: d.querySelector("#bSonA").checked, son: d.querySelector("#bSon").value || VARS.son };
-      LSs("hp_bild", JSON.stringify(o)); LSs("hp_bild_son", null); durumYaz();
-      var bitir = function () { arkaPlanKaydet(); kapa(); var t = document.createElement("div"); t.className = "hpTost"; t.textContent = "✓ Ayarlar kaydedildi"; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2200); };
-      if ((o.basA || o.sonA) && "Notification" in window && Notification.permission === "default") Notification.requestPermission().then(bitir, bitir);
-      else bitir();
+    /* --- Kaydet --- */
+    $(".bKaydet").onclick = function () {
+      if (duzen !== null) { var ft = d.querySelector(".bF .fT"); if (ft) ft.click(); if (duzen !== null) return; }
+      ayarKaydet(A);
+      var bitir = function () { durumYaz(); arkaPlanKaydet(); kapa(); tost("✓ Ayarlar kaydedildi"); setTimeout(kontrol, 1500); };
+      var acik = A.okuma.some(function (o) { return o.acik; }) || ["cuma", "okunmaz", "r29", "kandil", "bayram"].some(function (k) { return +A[k]; });
+      if (acik) izinIste().then(bitir, bitir); else bitir();
     };
   }
   var css = document.createElement("style");
   css.textContent = ".hpAyar{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}" +
-    ".hpAyarK{background:var(--kart,#fff8ee);color:var(--ink,#1d2a24);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;font:16px/1.45 system-ui,sans-serif}" +
-    ".hpAyarK h2{margin:0 0 6px;font-size:1.15rem;text-align:center}.hpAyarK h3{margin:14px 0 4px;font-size:1rem}" +
+    ".hpAyarK{background:var(--kart,#fff8ee);color:var(--ink,#1d2a24);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto;font:16px/1.45 system-ui,sans-serif}" +
+    ".hpAyarK h2{margin:0 0 6px;font-size:1.15rem;text-align:center}.hpAyarK h3{margin:18px 0 4px;font-size:1.05rem;padding-top:10px;border-top:1px solid var(--cizgi,#e7cfa9)}.hpAyarK h4{margin:12px 0 4px;font-size:.95rem;color:var(--soft,#6b5b45)}.hpAyarK h4 small{font-weight:500}" +
     ".hpAyarK .not{color:var(--soft,#6b5b45);font-size:.85rem;margin:4px 0}" +
-    ".hpAyarK .sat{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--cizgi,#e7cfa9);font-weight:650}" +
-    ".hpAyarK .sat span{flex:1}.hpAyarK input[type=checkbox]{width:22px;height:22px}.hpAyarK input[type=time]{font:inherit;padding:6px 8px;border-radius:10px;border:1px solid var(--cizgi,#e7cfa9);background:var(--bg,#FCE8CF);color:inherit}" +
-    ".hpAyarK button{font:inherit;font-weight:700;padding:12px;border-radius:12px;border:0;background:var(--yesil,#0f3d2e);color:#fff;cursor:pointer}" +
+    ".hpAyarK .sat{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--cizgi,#e7cfa9);font-weight:650}" +
+    ".hpAyarK .sat span{flex:1}.hpAyarK .sat small{display:block;font-weight:500;color:var(--soft,#6b5b45);font-size:.8rem}.hpAyarK .sat.ince{border:0;font-weight:600;font-size:.92rem}" +
+    ".hpAyarK input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--yesil,#0f3d2e)}" +
+    ".hpAyarK input[type=time],.hpAyarK select{font:inherit;padding:6px 8px;border-radius:10px;border:1px solid var(--cizgi,#e7cfa9);background:var(--bg,#FCE8CF);color:inherit}" +
+    ".hpAyarK select{width:100%;min-height:44px;margin-bottom:8px}" +
+    ".hpAyarK button,.hpAyarK a.bt{font:inherit;font-weight:700;padding:12px;border-radius:12px;border:0;background:var(--yesil,#0f3d2e);color:#fff;cursor:pointer;text-align:center;text-decoration:none;display:block}" +
     ".hpAyarK button.ikinci{background:transparent;color:var(--ink,#1d2a24);border:1.5px solid var(--cizgi,#e7cfa9)}" +
-    ".hpAyarK #bIndirB{width:100%;margin-top:4px}.hpAyarK .dg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}" +
-    ".hpTost{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(201,162,74,.92);color:#2a1d06;padding:8px 16px;border-radius:999px;font:700 .9rem system-ui,sans-serif;z-index:90}";
+    ".hpAyarK button.ince{display:inline-block;padding:4px 10px;font-size:.85rem;background:transparent;color:var(--ink,#1d2a24);border:1.5px solid var(--cizgi,#e7cfa9)}" +
+    ".hpAyarK .bIndirB,.hpAyarK .bEkle{width:100%;margin-top:6px}.hpAyarK .dg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}" +
+    ".hpAyarK .dg.alt{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));background:var(--kart,#fff8ee);padding:10px 0 calc(6px + env(safe-area-inset-bottom));margin-bottom:calc(-16px - env(safe-area-inset-bottom))}" +
+    ".hpAyarK .bR{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--cizgi,#e7cfa9)}.hpAyarK .bR.kapali .bT{opacity:.5}" +
+    ".hpAyarK .bT{flex:1;font-size:.95rem}.hpAyarK .bT small{display:block;color:var(--soft,#6b5b45);font-size:.78rem}" +
+    ".hpAyarK .bR .ic{display:inline-grid;place-items:center;width:38px;height:38px;padding:0;background:transparent;color:var(--ink,#1d2a24);border:1.5px solid var(--cizgi,#e7cfa9);font-size:1rem}" +
+    ".hpAyarK .bForm{margin:8px 0;padding:12px;border:1.5px solid var(--altin,#b8892d);border-radius:14px;background:var(--bg,#FCE8CF)}" +
+    ".hpAyarK .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}.hpAyarK .seg button{padding:9px;background:transparent;color:var(--ink,#1d2a24);border:1.5px solid var(--cizgi,#e7cfa9);font-size:.92rem}" +
+    ".hpAyarK .seg button[aria-pressed=true]{background:var(--yesil,#0f3d2e);color:#fff;border-color:var(--yesil,#0f3d2e)}" +
+    ".hpAyarK .vS{display:grid;grid-template-columns:1fr 1fr;gap:6px}.hpAyarK .vS select{margin:0 0 4px}.hpAyarK [hidden]{display:none!important}" +
+    ".hpAyarK .sir{display:flex;align-items:center;gap:6px;margin:6px 0}.hpAyarK .gS input[type=time]{flex:none;width:106px;padding:6px 4px}" +
+    ".hpAyarK .gunler{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:3px;min-width:0}" +
+    ".hpAyarK .gunler label{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:.72rem;font-weight:700;cursor:pointer}" +
+    ".hpAyarK .gunler input{width:20px;height:20px;margin:0}" +
+    ".hpAyarK .hz{display:flex;gap:6px;margin:6px 0}.hpAyarK .hz button{flex:1;padding:6px;font-size:.82rem;background:transparent;color:var(--ink,#1d2a24);border:1.5px solid var(--cizgi,#e7cfa9)}" +
+    ".hpAyarK .yon{margin-top:10px;padding:10px;border:1.5px dashed var(--altin,#b8892d);border-radius:12px}.hpAyarK .yon h4{margin-top:0}.hpAyarK .yon select{margin:0}.hpAyarK .yon .sir button{flex:none;padding:10px 14px}" +
+    ".hpAyarK .tR{display:flex;flex-direction:column;gap:8px;margin:6px 0}" +
+    ".hpCiz .hpAyarK{max-width:760px}" +
+    ".hpTost{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(201,162,74,.95);color:#2a1d06;padding:8px 16px;border-radius:999px;font:700 .9rem system-ui,sans-serif;z-index:95;max-width:90vw;text-align:center}";
   document.head.appendChild(css);
 
-  window.HPBild = { durum: durum, durumYaz: durumYaz, kontrol: kontrol, indir: indir, ayarPanel: ayarPanel, arkaPlanKaydet: arkaPlanKaydet };
+  window.HPBild = { durum: durum, durumYaz: durumYaz, kontrol: kontrol, indir: indir, ayarPanel: ayarPanel, arkaPlanKaydet: arkaPlanKaydet, plan: plan, kuranYerleri: kuranYerleri, diniGunler: diniGunler, cizelgeCiz: cizelgeCiz, icsYaz: icsYaz };
   window.hpDurumYaz = durumYaz;
   /* Açılışta ve dakikada bir */
-  setTimeout(function () { kontrol(); arkaPlanKaydet(); }, 2500);
+  setTimeout(function () { vakitYenile().then(function () { kontrol(); }); arkaPlanKaydet(); }, 2500);
   setInterval(kontrol, 60000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) kontrol(); });
   /* internetsiz okuma için arka planda indirme (açılıştan biraz sonra) */
