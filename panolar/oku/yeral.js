@@ -499,7 +499,8 @@
     ".anaBlok .rz{flex:none;font-size:.78rem;font-weight:800;padding:4px 10px;border-radius:999px;background:#1f6b4f;color:#fff;white-space:nowrap}" +
     ".anaBlok .rz.rzD{background:#8a8a8a}.anaBlok .rz.rzT{background:#b8892b}" +
  ".anaBlok .ybB{display:inline-block;margin-top:6px;padding:7px 14px;border-radius:999px;border:1.5px solid #b8892b;color:#8a6516;font-weight:800;font-size:.85rem;background:transparent}" +
-    ".anaBlok .brk{display:inline-block;margin-top:4px;font-size:.82rem;font-weight:700;color:#a3341f;text-decoration:underline;cursor:pointer}:root[data-theme=dark] .anaBlok .brk{color:#ffb4ab}" +
+    ".anaBlok .rzK{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px}.anaBlok .obas{align-items:flex-start}" +
+    ".anaBlok .brk{display:inline-block;font-size:.76rem;font-weight:700;color:#a3341f;text-decoration:underline;cursor:pointer}:root[data-theme=dark] .anaBlok .brk{color:#ffb4ab}" +
     ".anaBlok .rzY{font-weight:700;color:#1f6b4f}:root[data-theme=dark] .anaBlok .rzY{color:#7fd0a8}";
     document.head.appendChild(st); })();
   /* telefon kimliği: kişi başı bir okumalı ortak okumalarda (Tahmidiye) yer alan telefonu tanır */
@@ -594,12 +595,13 @@
           var tek = !o.adet;
           /* Tahmidiye ve Tefriciye aynı kural: Yer al → Yerler doldu → Tamamlandı */
           rz = o.tamamlandi ? '<span class="rz rzT">✓ Tamamlandı</span>' : !bosY ? '<span class="rz rzD">Yerler doldu</span>' : '<span class="rz" data-rz="' + esc(o.id) + '">' + (o.ben ? "İlave yer al" : "Yer al") + "</span>";
+          /* Yerimi bırak: rozetin hemen altında (ayrı satır kaplamasın) */
+          if (o.ben === 1 && !o.tamamlandi) rz = '<span class="rzK">' + rz + '<span class="brk" data-brk="' + esc(o.id) + '" role="button">Yerimi bırak</span></span>';
           sat.push("Alınan: " + tl(o.alinan) + " · Boş: " + tl(bosY) + (tek ? "" : " adet"));
           if (o.ben === 2) sat.push(tek ? (o.benN > 1 ? "✓ Aldığınız " + tl(o.benN) + " yeri okudunuz" : "✓ Okudunuz") : "✓ Aldığınız " + tl(o.benN) + " adedi okudunuz");
           if ((o.tamamlandi || !bosY) && o.yb) sat.push('<span class="ybB" data-yb="' + esc(o.id) + '" role="button">↻ Yeniden başlat</span>');
           if (o.ben === 1 && !o.tamamlandi) {
             sat.push('<span class="rzY">' + (tek ? (o.benN > 1 ? tl(o.benN) + " yer aldınız · " + tl(o.benO) + " okundu" : "Yer aldınız") : tl(o.benN) + " adet yer aldınız · " + tl(o.benO) + " okundu, " + tl(o.benN - o.benO) + " kaldı") + " · Okumak için dokunun</span>");
-            sat.push('<span class="brk" data-brk="' + esc(o.id) + '" role="button">Yerimi bırak</span>');   /* okunmamış yer/adet bırakılır */
           }
         } else sat.push("<i>" + tl(o.say) + "</i> / " + tl(o.hedef));
         if (o.tur_say && !o.kisi) sat.push(o.tur_say + ". tur tamamlandı");
