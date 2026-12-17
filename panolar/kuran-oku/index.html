@@ -1032,7 +1032,10 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     function modYaz() { modB.textContent = mod === "adim" ? "⇣ Adım adım" : "〰 Akarak"; }
     modYaz();
     var oyna = kon.querySelector(".oyna"), hzB = kon.querySelector(".hz b"), satB = kon.querySelector(".satB");
-    var HIZ = [8, 12, 16, 22, 30, 40, 55, 75], hiz = +(LS.get("hp_kaydir_hiz") || 3); if (!(hiz >= 0 && hiz < HIZ.length)) hiz = 3;
+    var HIZ = [8, 12, 16, 22, 30, 40, 55, 75];
+    /* her kaydırma türünün hızı ayrı saklanır: türe geçince o türde en son seçilen hız gelir */
+    function hizAl(m) { var v = LS.get("hp_kaydir_hiz_" + m); if (v === null || v === "") v = LS.get("hp_kaydir_hiz"); v = +(v || 3); return v >= 0 && v < HIZ.length ? v : 3; }
+    var hiz = hizAl(mod);
     var SAT = [["Dar", 2.0], ["Orta", 2.3], ["Geniş", 2.7]], sat = +(LS.get("hp_satir") || 1); if (!(sat >= 0 && sat < SAT.length)) sat = 1;
     var akar = false, son = 0, kesir = 0, gizle = 0;
     function satUygula() { document.documentElement.style.setProperty("--satir", SAT[sat][1]); satB.textContent = "↕ " + SAT[sat][0]; }
@@ -1070,10 +1073,10 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       akar = true; son = 0; kesir = 0; kon.classList.add("akar"); oyna.textContent = "⏸ Dur"; hizYaz(); goster(); requestAnimationFrame(adim); }
     function dur() { if (!akar) return; akar = false; clearTimeout(adimIs); adimIs = 0; kon.classList.remove("akar"); oyna.textContent = "▶ Kaydır"; goster(); }
     oyna.onclick = function (e) { e.stopPropagation(); akar ? dur() : basla(); };
-    kon.querySelectorAll("[data-h]").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); hiz = Math.max(0, Math.min(HIZ.length - 1, hiz + +b.dataset.h)); LS.set("hp_kaydir_hiz", hiz); hizYaz(); if (akar && mod === "adim") { clearTimeout(adimIs); adimIs = setTimeout(adimAt, BEKLE[hiz] * 1000); } }; });
+    kon.querySelectorAll("[data-h]").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); hiz = Math.max(0, Math.min(HIZ.length - 1, hiz + +b.dataset.h)); LS.set("hp_kaydir_hiz_" + mod, hiz); hizYaz(); if (akar && mod === "adim") { clearTimeout(adimIs); adimIs = setTimeout(adimAt, BEKLE[hiz] * 1000); } }; });
     modB.onclick = function (e) {
       e.stopPropagation(); var calis = akar; if (calis) dur();
-      mod = mod === "adim" ? "akar" : "adim"; LS.set("hp_kaydir_mod", mod); modYaz(); if (calis) basla(); else goster();
+      mod = mod === "adim" ? "akar" : "adim"; LS.set("hp_kaydir_mod", mod); modYaz(); hiz = hizAl(mod); hizYaz(); if (calis) basla(); else goster();
     };
     satB.onclick = function (e) {
       e.stopPropagation(); var capa = tamCapa();
