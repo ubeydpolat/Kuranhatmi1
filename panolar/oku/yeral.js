@@ -400,7 +400,6 @@
   /* (eski akış: Tamam'a basınca hatim alma sayfası açılırdı) */
   function kayit() {
     if (kayitli()) return ac();
-    if (kayitsizKim && kayitsizKim.ad && kayitsizKim.tel) { kimTamam = true; kayitAkisi = true; return ac({ kayit: 1 }); }   /* kayıt olmuş: doğrudan hatim alma */
     pen.querySelector(".ust b").textContent = T("kayit_ol_baslik");
     pen.hidden = false; document.documentElement.style.overflow = "hidden"; pen.scrollTop = 0;
     try { history.pushState({ yeral: 1 }, ""); } catch (e) {}
@@ -658,5 +657,7 @@
     }, 300);
   })();
 
-  window.HPYerAl = { ac: ac, kayit: kayit, ayarBolum: ayarBolum };
+  /* kayıt olmuş (yeri olmayan) kişi: okuma ekranındaki "Hatim al" düğmesi doğrudan hatim alma sayfasını açar */
+  function hatimAl() { if (kayitli()) return ac(); if (kayitsizKim && kayitsizKim.ad && kayitsizKim.tel) { kimTamam = true; kayitAkisi = true; return ac({ kayit: 1 }); } kayit(); }
+  window.HPYerAl = { ac: ac, kayit: kayit, hatimAl: hatimAl, ayarBolum: ayarBolum };
 })();

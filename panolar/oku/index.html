@@ -552,7 +552,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   /* "Kayıt Ol" (sayfası yeral.js): isim + telefon → hatim alma sayfası → hatim alınca okuma sayfası */
   function kayitOlHtml(soru) { return '<div class="secim kayitli"><p>' + esc0(soru) + '</p><button type="button" class="kayitOl">' + esc0(T("kayit_dugme")) + '</button></div>'; }
   function kayitOlBagla() {
-    [].forEach.call(ana0.querySelectorAll(".kayitOl"), function (b) { b.onclick = function () { if (HPMetin.ONIZLEME) return; if (window.HPYerAl && HPYerAl.kayit) HPYerAl.kayit(); }; });
+    [].forEach.call(ana0.querySelectorAll(".kayitOl"), function (b) { b.onclick = function () { if (HPMetin.ONIZLEME) return; if (!window.HPYerAl) return; if (b.getAttribute("data-hatim") && HPYerAl.hatimAl) HPYerAl.hatimAl(); else HPYerAl.kayit(); }; });
   }
   /* Kayıtsız okuma bölümü: Kur'an-ı Kerîm ve Büyük Cevşen (kartları kitap.js koyar), ortak okumalar, mübarek gün hatimleri; altta "Kayıt Ol" */
   var SSg = function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
@@ -563,7 +563,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     ana0.setAttribute("data-ekran", "kayitsiz");
     /* kayıt olmuş (henüz yeri olmayan) kişiye "Kayıt Ol" yerine doğrudan "Hatim al" */
     var kayitliKim = false; try { var kk = JSON.parse(localStorage.getItem("hp_ya_kim") || "null"); kayitliKim = !!(kk && kk.ad && kk.tel); } catch (e) {}
-    ana0.innerHTML = kayitliKim ? '<div class="secim kayitli"><p>' + esc0(T("kayitsiz_hatim_soru")) + '</p><button type="button" class="kayitOl">➕ ' + esc0(T("ayar_hatim_al")) + "</button></div>"
+    ana0.innerHTML = kayitliKim ? '<div class="secim kayitli"><p>' + esc0(T("kayitsiz_hatim_soru")) + '</p><button type="button" class="kayitOl" data-hatim="1">➕ ' + esc0(T("ayar_hatim_al")) + "</button></div>"
       : HPMetin.goster("kayit_ol") ? kayitOlHtml(T("kayitsiz_kayit_soru")) : "";
     kayitOlBagla();
   };
