@@ -499,6 +499,7 @@
     ".anaBlok .rz{flex:none;font-size:.78rem;font-weight:800;padding:4px 10px;border-radius:999px;background:#1f6b4f;color:#fff;white-space:nowrap}" +
     ".anaBlok .rz.rzD{background:#8a8a8a}.anaBlok .rz.rzT{background:#b8892b}" +
  ".anaBlok .ybB{display:inline-block;margin-top:6px;padding:7px 14px;border-radius:999px;border:1.5px solid #b8892b;color:#8a6516;font-weight:800;font-size:.85rem;background:transparent}" +
+    ".anaBlok .brk{display:inline-block;margin-top:4px;font-size:.82rem;font-weight:700;color:#a3341f;text-decoration:underline;cursor:pointer}:root[data-theme=dark] .anaBlok .brk{color:#ffb4ab}" +
     ".anaBlok .rzY{font-weight:700;color:#1f6b4f}:root[data-theme=dark] .anaBlok .rzY{color:#7fd0a8}";
     document.head.appendChild(st); })();
   /* telefon kimliği: kişi başı bir okumalı ortak okumalarda (Tahmidiye) yer alan telefonu tanır */
@@ -596,7 +597,10 @@
           sat.push("Alınan: " + tl(o.alinan) + " · Boş: " + tl(bosY) + (tek ? "" : " adet"));
           if (o.ben === 2) sat.push(tek ? (o.benN > 1 ? "✓ Aldığınız " + tl(o.benN) + " yeri okudunuz" : "✓ Okudunuz") : "✓ Aldığınız " + tl(o.benN) + " adedi okudunuz");
           if ((o.tamamlandi || !bosY) && o.yb) sat.push('<span class="ybB" data-yb="' + esc(o.id) + '" role="button">↻ Yeniden başlat</span>');
-          else if (o.ben === 1 && !o.tamamlandi) sat.push('<span class="rzY">' + (tek ? (o.benN > 1 ? tl(o.benN) + " yer aldınız · " + tl(o.benO) + " okundu" : "Yer aldınız") : tl(o.benN) + " adet yer aldınız · " + tl(o.benO) + " okundu, " + tl(o.benN - o.benO) + " kaldı") + " · Okumak için dokunun</span>");
+          if (o.ben === 1 && !o.tamamlandi) {
+            sat.push('<span class="rzY">' + (tek ? (o.benN > 1 ? tl(o.benN) + " yer aldınız · " + tl(o.benO) + " okundu" : "Yer aldınız") : tl(o.benN) + " adet yer aldınız · " + tl(o.benO) + " okundu, " + tl(o.benN - o.benO) + " kaldı") + " · Okumak için dokunun</span>");
+            sat.push('<span class="brk" data-brk="' + esc(o.id) + '" role="button">Yerimi bırak</span>');   /* okunmamış yer/adet bırakılır */
+          }
         } else sat.push("<i>" + tl(o.say) + "</i> / " + tl(o.hedef));
         if (o.tur_say && !o.kisi) sat.push(o.tur_say + ". tur tamamlandı");
         if (o.not) sat.push(esc(o.not));
@@ -615,6 +619,24 @@
     var d = document.createElement("div"); d.className = "anaBlok"; d.id = "anaBlok"; d.innerHTML = h;
     d.querySelectorAll("[data-rz]").forEach(function (r) {
       r.onclick = function (ev) { ev.stopPropagation(); ev.preventDefault(); var o = Ob.filter(function (x) { return x.id === r.getAttribute("data-rz"); })[0]; if (o) ortakYerAl(o, true); };
+    });
+    d.querySelectorAll("[data-brk]").forEach(function (y) {
+      y.onclick = function (ev) {
+        ev.stopPropagation(); ev.preventDefault();
+        var o = Ob.filter(function (x) { return x.id === y.getAttribute("data-brk"); })[0]; if (!o) return;
+        var kal = Math.max(0, (o.benN || 0) - (o.benO || 0)), tl = function (x) { return (+x || 0).toLocaleString("tr"); };
+        var ne = o.adet ? "Okumadığınız " + tl(kal) + " adet" : kal > 1 ? "Okumadığınız " + tl(kal) + " yer" : "Aldığınız yer";
+        soruAc("<h3>👥 " + esc(o.ad) + "</h3><p>" + ne + " bırakılsın mı? Bırakılan yeri başkası alabilir." + (o.benO ? " Okuduklarınız sayılmaya devam eder." : "") + "</p>" +
+          '<div class="d"><button type="button" data-x>Vazgeç</button><button type="button" class="ana" data-ev>Bırak</button></div>');
+        soru.querySelector("[data-ev]").onclick = function () {
+          var bt = this; bt.disabled = true; bt.textContent = "Bırakılıyor…";
+          cagir("ortakBirak", { id: o.id, c: kisiKod() }).then(function (j) {
+            if (!j || !j.ok) return hata((j && j.error) || "Olmadı. Tekrar deneyin.");
+            ortakDurumYaz(o, j); soruKapa();
+            var e = document.getElementById("anaBlok"); if (e) e.remove(); anaYerlestir();
+          }, function (e) { hata(hataYaz(e)); });
+        };
+      };
     });
     d.querySelectorAll("[data-yb]").forEach(function (y) {
       y.onclick = function (ev) {
