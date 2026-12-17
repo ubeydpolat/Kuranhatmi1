@@ -10,6 +10,7 @@
  * Hatim bırak (yerlerim / yerBirak): kayıtlı okuyucu ⚙ Ayarlar → Hatim al, bırak'tan kendi yerini bırakır; kayıt panodan
  * silinir, Kur'an ve Cevşen'de boşluk sağdaki hatimlerden/gruplardan kaydırılarak doldurulur, size e-posta gider.
  * Ortak okumalar (ortakListe / ortakAl / ortakSay / ortakYonet): Sekine, Salât-ı Tefriciye ve Tahmidiye için panodan açılan ortak sayaçlar.
+ * Talepler (talepListe / talepIsle): e-postayla bildirilen işlemler talepler.json'da da tutulur; giriş sayfasındaki Talepler kutusu okur.
  * Ön alım (ortakAl): Tahmidiye'de herkes bir defa okur, Tefriciye'de herkes istediği kadar adet alır; alınan toplam hedefi geçemez.
  */
 const HatimYerAl = (function () {
@@ -229,8 +230,45 @@ const HatimYerAl = (function () {
   }
 
   // ===================== Bildirim (e-posta) =====================
-  function bildir_(konu, metin) {
+  function bildir_(konu, metin, kayit) {
     try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), konu, metin); } catch (e) {}
+    try { talepYaz_(konu, metin, kayit); } catch (e) {}
+  }
+
+  // ===================== Talepler (giriş sayfasındaki Talepler kutusu) =====================
+  /* talepler.json: e-postayla bildirilen her işlem (yeni kayıt, hatim bırakma, bırakma isteği, ortak okuma) burada da tutulur.
+     Giriş sayfası şifreyle okur (talepListe) ve işaretler (talepIsle: gor | bitti | sil | hepsiGor). En yeni 150 kayıt saklanır. */
+  const TALEP_DOSYA = 'talepler.json';
+  function talepDosyasi_(olustur) {
+    let f = dosya_('dosya_talepler', TALEP_DOSYA);
+    if (!f && olustur) f = klasor_().createFile(TALEP_DOSYA, '[]', 'application/json');
+    if (f) props_().setProperty('dosya_talepler', f.getId());
+    return f;
+  }
+  function talepOku_() { const f = talepDosyasi_(false); if (!f) return []; try { const j = JSON.parse(f.getBlob().getDataAsString('UTF-8')); return Array.isArray(j) ? j : []; } catch (e) { return []; } }
+  function talepKaydet_(L) { talepDosyasi_(true).setContent(JSON.stringify(L.slice(0, 150))); }
+  function talepYaz_(konu, metin, kayit) {
+    kayit = kayit || {};
+    const tur = kayit.tur || (/^🙋/.test(konu) ? 'talep' : /^🚪/.test(konu) ? 'birak' : /^👥/.test(konu) ? 'ortak' : 'kayit');
+    const L = talepOku_();
+    L.unshift({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: new Date().toISOString(), tur: tur,
+      pano: kayit.pano || '', isim: String(kayit.isim || '').slice(0, 80), yer: String(kayit.yer || '').slice(0, 200),
+      konu: String(konu || '').slice(0, 160), metin: String(metin || '').slice(0, 900), gor: false, bitti: tur !== 'talep' });
+    talepKaydet_(L);
+  }
+  function talep_(b) {
+    if (!sifreDogru_(b.k)) return { error: 'auth' };
+    if (b.op === 'talepListe') return { liste: talepOku_() };
+    return IC.kilitle_(() => {
+      let L = talepOku_(); const id = String(b.id || ''), x = L.filter(t => t.id === id)[0];
+      if (b.islem === 'hepsiGor') L.forEach(t => { t.gor = true; });
+      else if (x && b.islem === 'gor') x.gor = true;
+      else if (x && b.islem === 'bitti') { x.bitti = true; x.gor = true; }
+      else if (x && b.islem === 'geri') x.bitti = false;
+      else if (x && b.islem === 'sil') L = L.filter(t => t !== x);
+      talepKaydet_(L);
+      return { ok: true, liste: L };
+    });
   }
   /* Kötüye kullanıma karşı: aynı kişi 6 saatte en çok 6, toplam saatte en çok 40 kayıt */
   function sinir_(anahtar) {
@@ -365,7 +403,7 @@ const HatimYerAl = (function () {
         'Hatim: ' + PANO_AD[pano] + '\nYer: ' + sonuc.yer + '\nİsim: ' + k.ad + (k.tel ? '\nTelefon: ' + k.tel : '') +
         (kendi ? '\n(Kayıtlı okuyucu, kendisi için aldı)' : hesap ? '\n(' + adTemiz(hesap) + ' başkası için aldı)' : '') +
         '\nZaman: ' + Utilities.formatDate(new Date(), 'Europe/Istanbul', 'dd.MM.yyyy HH:mm') +
-        '\n\nKayıt panoya yazıldı; panonun Geçmiş bölümünden geri alınabilir.');
+        '\n\nKayıt panoya yazıldı; panonun Geçmiş bölümünden geri alınabilir.', { tur: 'kayit', pano: pano, isim: k.ad, yer: sonuc.yer });
       sonuc.ad = okuyucu(k.ad); sonuc.a = araci(k.ad); sonuc.t = k.t || '';
       /* kişinin bütün okuma yerleri: uygulama kaydı hemen açabilsin */
       try { sonuc.L = dizinYerleri_(ic, k.ad); } catch (e) {}
@@ -548,7 +586,8 @@ const HatimYerAl = (function () {
         (sonuc.talep ? 'Okuma uygulamasından hatmi bırakma isteği geldi. Bu yer iki kişi arasında paylaşıldığı için panoda değiştirilmedi; panodan elle düzenleyin.\n\nHücre: ' + sonuc.hucre
           : 'Okuma uygulamasından hatim bırakıldı; kayıt panodan silindi.') +
         '\n\nHatim: ' + PANO_AD[pano] + '\nYer: ' + sonuc.yer + '\nİsim: ' + tam + '\nZaman: ' + zaman +
-        (sonuc.ok ? (sonuc.kayan ? '\n\nBoşluk, sağdaki hatimlerden kaydırılarak dolduruldu.' : '') + '\n\nİşlem panonun Geçmiş bölümünden geri alınabilir.' : ''));
+        (sonuc.ok ? (sonuc.kayan ? '\n\nBoşluk, sağdaki hatimlerden kaydırılarak dolduruldu.' : '') + '\n\nİşlem panonun Geçmiş bölümünden geri alınabilir.' : ''),
+        { tur: sonuc.talep ? 'talep' : 'birak', pano: pano, isim: tam, yer: sonuc.yer });
     }
     return sonuc;
   }
@@ -705,11 +744,12 @@ const HatimYerAl = (function () {
     });
   }
 
-  const ISLEMLER = ['yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz'];
+  const ISLEMLER = ['yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle'];
   function islem(b, ic) {
     ic = ic || IC;
     if (/^okuAyar/.test(b.op)) return okuAyar_(b);
     if (/^ortak/.test(b.op)) return ortak_(b);
+    if (/^talep/.test(b.op)) return talep_(b);
     if (b.op === 'yerDurum') return durum_(ic);
     if (b.op === 'yerTeklif') return teklif_(ic, b);
     if (b.op === 'yerAl') return al_(ic, b);

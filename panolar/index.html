@@ -40,12 +40,45 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   a.alt { display:block; margin:-6px 4px 14px; text-align:right; color:var(--acc); font-size:.92rem; text-decoration:none; font-weight:600; }
   a.alt[hidden] { display:none; }
   #tema { margin:0; min-width:44px; min-height:44px; display:inline-flex; align-items:center; gap:6px; font-weight:700; flex:0 0 auto; }
+  #ara { width:100%; font:inherit; font-size:16px; padding:12px 14px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  #oneri { display:flex; flex-direction:column; background:var(--card); border:1px solid var(--line); border-radius:12px; margin-top:6px; overflow:hidden; }
+  #oneri a { display:flex; flex-direction:column; padding:10px 14px; border-bottom:1px solid var(--line); text-decoration:none; color:inherit; font-weight:600; min-height:48px; }
+  #oneri a:last-child { border-bottom:0; } #oneri small { color:var(--soft); font-weight:400; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .iki { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
+  .iki a { display:flex; align-items:center; justify-content:center; gap:8px; min-height:56px; border-radius:14px; background:var(--acc); color:#fff; text-decoration:none; font-weight:700; font-size:1.05rem; }
+  :root[data-theme=dark] .iki a { color:#0d1a16; }
+  .bugun { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:6px 14px; margin-bottom:16px; }
+  .bugun h2 { font-size:1rem; margin:8px 0 2px; }
+  .bsat { display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--line); text-decoration:none; color:inherit; min-height:48px; }
+  .bsat:first-of-type { border-top:0; } .bsat>span.b { flex:0 0 1.6rem; text-align:center; font-size:1.15rem; }
+  .bsat>span.y { flex:1 1 auto; } .bsat small { display:block; color:var(--soft); }
+  .bsat a.p { color:var(--acc); font-weight:700; text-decoration:none; padding:4px 6px; white-space:nowrap; }
+  .yeni { display:inline-block; min-width:1.5em; padding:1px 7px; border-radius:999px; background:#c0332b; color:#fff; font-size:.82rem; font-weight:700; text-align:center; }
+  #talepler { display:flex; flex-direction:column; gap:8px; padding:4px 0 10px; }
+  .tlp { border:1px solid var(--line); border-radius:12px; padding:10px 12px; display:flex; flex-direction:column; gap:6px; }
+  .tlp.acik { border-color:#c0332b; } .tlp.tyeni { background:rgba(31,107,79,.08); }
+  .tlp b { font-weight:650; } .tlp small { color:var(--soft); }
+  .tlp .d { display:flex; gap:8px; flex-wrap:wrap; } .tlp .d a, .tlp .d button { margin:0; min-height:40px; padding:6px 12px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:inherit; font:inherit; font-weight:600; text-decoration:none; display:inline-flex; align-items:center; }
+  .arac { display:flex; flex-direction:column; gap:2px; margin-top:6px; }
+  .arac div { display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:6px 0; border-top:1px solid var(--line); }
+  .arac div:first-child { border-top:0; } .arac span { flex:1 1 9rem; font-weight:600; }
+  .arac a { color:var(--acc); text-decoration:none; font-weight:700; padding:6px 8px; font-size:1.15rem; }
 </style>
 </head>
 <body>
 <main>
   <div class="ust"><h1>Hatim Panoları</h1><button type="button" id="tema"></button></div>
   <p class="lead">Veriler kendi Google Drive'ınızda saklanır.</p>
+  <input type="search" id="ara" placeholder="🔍 İsim ara (bütün panolarda)" aria-label="İsim ara" autocomplete="off" spellcheck="false" autocapitalize="words">
+  <div id="oneri" hidden></div>
+  <div class="iki"><a href="ortak/#kisiler">👥 Kişiler</a><a href="ortak/#mesajlar">💬 Mesajlar</a></div>
+  <section class="bugun" aria-label="Bugün">
+    <h2>📅 Bugün</h2>
+    <div class="bsat" id="bOku"><span class="b">⏰</span><span class="y">Okumayanlar<small id="bOkuY">Yükleniyor…</small></span></div>
+    <div class="bsat" id="bBos"><span class="b">📭</span><span class="y">Boş yerler<small id="bBosY">Yükleniyor…</small></span></div>
+    <div class="bsat" id="bTlp" role="button" tabindex="0" style="cursor:pointer"><span class="b">🙋</span><span class="y">Talepler<small id="bTlpY">Yükleniyor…</small></span><span id="bTlpS"></span></div>
+    <div id="talepler" hidden></div>
+  </section>
   <a class="pano" href="kuran/"><span class="i">📖</span><span>Kur'an Hatimi<small>30 cüz, haftalık / Ramazan'da günlük</small></span></a>
   <a class="pano" href="ucaylar/"><span class="i">🌙</span><span>Üç Aylar Hatmi<small>Cüz ve sayfa dağıtımı</small></span></a>
   <a class="pano" href="cevsen/"><span class="i">📿</span><span>Cevşen Hatmi<small>6 grup × 14 bölüm, günlük</small></span></a>
@@ -53,7 +86,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   <a class="pano" href="uygulama/"><span class="i">📲</span><span>Okuma Uygulaması<small>Yazılar, mesajlar, bölümler: düzenle ve yayınla</small></span></a>
   <a class="pano" href="hesaplar/"><span class="i">📱</span><span>Hesap Durumu<small>Parantezli isimler kimin hesabında, telefonu kimin</small></span></a>
   <details>
-    <summary>Ayarlar</summary>
+    <summary>⚙ Ortak araçlar ve ayarlar</summary>
+    <div class="arac" id="arac"></div>
     <button type="button" id="dene">Bağlantıyı dene</button>
     <button type="button" id="sifre">Şifreyi yeniden gir</button>
     <button type="button" id="adres">Sunucu adresini değiştir</button>
@@ -99,6 +133,133 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
   }, true);
   window.titresim = v => { on = !!v; try { localStorage.setItem("titresim", on ? "1" : "0"); } catch (e) {} };
 }
+</script>
+
+<script>
+/* Giriş sayfası: isim arama (bütün panolar), Bugün kartı (okumayanlar, boş yerler, talepler), ortak araçlar */
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  function mk(t, x, c) { var e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; }
+  var P = { kuran: { kisa: "Kur'an", ic: "📖", yol: "kuran/" }, ucaylar: { kisa: "Üç Aylar", ic: "🌙", yol: "ucaylar/" }, cevsen: { kisa: "Cevşen", ic: "📿", yol: "cevsen/" } }, PK = Object.keys(P);
+  var LSg = function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
+  var fold = function (s) { return String(s == null ? "" : s).replace(/I/g, "ı").replace(/İ/g, "i").toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/[^a-z0-9() ]+/g, " ").replace(/\s+/g, " ").trim(); };
+  var low = function (s) { return String(s == null ? "" : s).toLocaleLowerCase("tr").replace(/\s+/g, " ").trim(); };
+
+  /* ---------- İsim arama: panolar bu telefonda açıldıkça saklanan isim ve yer bilgilerinden ---------- */
+  function kisiler() {
+    var M = {};
+    PK.forEach(function (p) {
+      var L = [], Y = {}; try { L = JSON.parse(LSg("hp_isimler_" + p, "[]")) || []; } catch (e) {}
+      try { Y = JSON.parse(LSg("hp_yerler_" + p, "{}")) || {}; } catch (e) {}
+      L.forEach(function (n) { var k = low(n); if (!M[k]) M[k] = { n: n, y: [] }; var y = Y[k.replace(/\s*\([2-9]\)$/, "")]; M[k].y.push(P[p].ic + " " + (y && y[1] || "")); });
+    });
+    return Object.keys(M).map(function (k) { return M[k]; });
+  }
+  var ara = $("ara"), oneri = $("oneri");
+  ara.addEventListener("input", function () {
+    var q = fold(ara.value); if (!q) { oneri.hidden = true; oneri.replaceChildren(); return; }
+    var L = kisiler().filter(function (e) { var f = fold(e.n); return f.indexOf(q) === 0 || f.split(" ").some(function (w) { return w.indexOf(q) === 0; }) || (q.length >= 3 && f.indexOf(q) >= 0); })
+      .sort(function (a, b) { return a.n.localeCompare(b.n, "tr"); }).slice(0, 12);
+    var nodes = L.map(function (e) { var a = mk("a"); a.href = "ortak/#kisi=" + encodeURIComponent(e.n); a.append(mk("span", e.n), mk("small", e.y.join(" · "))); return a; });
+    if (!nodes.length) { var a = mk("a"); a.href = "ortak/#kisiler"; a.append(mk("span", "Bu telefonda kayıtlı isim bulunamadı"), mk("small", "Kişiler sayfasında ara ›")); nodes.push(a); }
+    oneri.replaceChildren.apply(oneri, nodes); oneri.hidden = false;
+  });
+
+  /* ---------- Sunucu: önce panoların adresi; işlem bilinmiyorsa öteki Apps Script adresleri denenir ---------- */
+  var APILER = [
+    "https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec",
+    "https://script.google.com/macros/s/AKfycbyaomwT_vQVSEkW5y2iwifOa4b4NhRobs4_Wqim5HulIRtlDsFH1hFHwul2qdpfgbJ9Pg/exec",
+    "https://script.google.com/macros/s/AKfycbzme_0rWeeUkMxCS8amkGcxU69o2nBg1jN7HG5iag4lLB-3d5_KoYQB73uZEOZJ2lWz0g/exec",
+    "https://script.google.com/macros/s/AKfycbwIgC5oMGh5zDWJLQcSBEWpFqQTQPAQDkFgZX6rp3nVpCB1cFG84pbktWWNEUCS38AcEQ/exec"
+  ];
+  (function () { var s = LSg("hp_oku_api", ""), k = APILER.indexOf(s); if (k > 0) { APILER.splice(k, 1); APILER.unshift(s); } })();
+  function cagir(op, govde) {
+    var k = LSg("hp_key", ""); if (!k) return Promise.reject(new Error("sifre"));
+    var body = JSON.stringify(Object.assign({ op: op, k: k }, govde || {})), i = 0;
+    var dene = function () {
+      if (i >= APILER.length) return Promise.reject(new Error("guncel"));
+      return fetch(APILER[i++], { method: "POST", body: body, redirect: "follow" }).then(function (r) { return r.json(); }).then(function (j) {
+        if (j && (j.error === "auth" || /Bilinmeyen/.test(j.error || ""))) return dene();
+        return j;
+      }, dene);
+    };
+    return dene();
+  }
+
+  /* ---------- Okumayanlar (panoların okuma özeti) ---------- */
+  function okuSay(p) {
+    var dz = {}; try { dz = JSON.parse(LSg("hp_okudz_" + p, "null")); } catch (e) {}
+    if (!dz || !Object.keys(dz).length || !window.hatimPanolari) return Promise.resolve(null);
+    var d = new Date(), gun = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+    return window.hatimPanolari.call("okumaOzet", { gun: gun, pano: p }).then(function (j) {
+      var oku = {}; ((j && j.L) || []).forEach(function (r) { oku[fold(r.ad)] = 1; });
+      var ad = {}; Object.keys(dz).forEach(function (k) { var x = dz[k]; if (x && x.ad) ad[fold(x.ad)] = 1; });
+      return Object.keys(ad).filter(function (k) { return !oku[k]; }).length;
+    }, function () { return null; });
+  }
+  Promise.all(PK.map(okuSay)).then(function (S) {
+    var y = $("bOkuY"), sat = $("bOku"), any = false; y.textContent = "";
+    PK.forEach(function (p, i) {
+      if (S[i] == null) return; any = true;
+      var a = mk("a", P[p].ic + " " + S[i], "p"); a.href = "ortak/#hatirlat-" + p; a.setAttribute("aria-label", P[p].kisa + ": " + S[i] + " kişi bugün Okudum demedi, hatırlatma gönder"); sat.append(a);
+    });
+    y.textContent = any ? "Dokununca okumayanlara hatırlatma mesajı açılır" : "Okuma özeti alınamadı (panolar bu telefonda açılınca görünür)";
+  });
+
+  /* ---------- Boş yerler ---------- */
+  cagir("yerDurum").then(function (j) {
+    var L = [];
+    if (j && j.kuran) L.push("📖 " + (j.kuran.etiket || (j.kuran.dolu ? "dolu" : "—")));
+    if (j && j.ucaylar) L.push("🌙 " + (j.ucaylar.bosCuz || []).length + " boş cüz");
+    if (j && j.cevsen) L.push("📿 " + (j.cevsen.dolu ? "dolu" : (j.cevsen.etiket || "—")));
+    $("bBosY").textContent = L.length ? L.join(" · ") : "Bilgi alınamadı";
+  }, function () { $("bBosY").textContent = "Bilgi alınamadı"; });
+
+  /* ---------- Talepler: okuma uygulamasından gelen yer alma / bırakma bildirimleri ---------- */
+  var TL = [], tAcik = false;
+  var TUR = { kayit: "🆕", birak: "🚪", talep: "🙋", ortak: "👥" };
+  function zaman(t) { var d = new Date(t), z = function (x) { return String(x).padStart(2, "0"); }; return isNaN(d) ? "" : z(d.getDate()) + "." + z(d.getMonth() + 1) + " " + z(d.getHours()) + ":" + z(d.getMinutes()); }
+  function tOzet() {
+    var yeni = TL.filter(function (t) { return !t.gor; }).length, acik = TL.filter(function (t) { return !t.bitti; }).length;
+    $("bTlpY").textContent = TL.length ? (acik ? acik + " bekleyen istek · " : "") + "son " + Math.min(TL.length, 30) + " bildirim" : "Henüz bildirim yok";
+    $("bTlpS").replaceChildren(yeni ? mk("span", String(yeni), "yeni") : mk("span", tAcik ? "▴" : "▾"));
+  }
+  function tIsle(t, islem) { cagir("talepIsle", { id: t ? t.id : "", islem: islem }).then(function (j) { if (j && j.liste) { TL = j.liste; tOzet(); tCiz(); } }); }
+  function tCiz() {
+    var box = $("talepler"), nodes = [];
+    TL.slice(0, 30).forEach(function (t) {
+      var d = mk("div", "", "tlp" + (!t.bitti ? " acik" : "") + (!t.gor ? " tyeni" : ""));
+      d.append(mk("b", /^\p{Extended_Pictographic}/u.test(t.konu || "") ? t.konu : (TUR[t.tur] || "•") + " " + (t.konu || "")), mk("small", zaman(t.t) + (t.yer ? " · " + t.yer : "")));
+      var r = mk("div", null, "d");
+      if (t.pano && P[t.pano] && t.isim) { var a = mk("a", "Panoda aç ›"); a.href = P[t.pano].yol + "?kisi=" + encodeURIComponent(t.isim); r.append(a); }
+      if (!t.bitti) { var b = mk("button", "✓ Halledildi"); b.type = "button"; b.onclick = function () { tIsle(t, "bitti"); }; r.append(b); }
+      var dt = mk("button", "Ayrıntı"); dt.type = "button"; dt.onclick = function () { var p = d.querySelector("pre"); if (p) { p.remove(); return; } p = mk("pre", t.metin || ""); p.style.cssText = "white-space:pre-wrap;margin:0;font:inherit;font-size:.88rem"; d.append(p); }; r.append(dt);
+      d.append(r); nodes.push(d);
+    });
+    if (!nodes.length) nodes.push(mk("p", "Okuma uygulamasından yer alınınca ya da hatim bırakılınca burada görünür.", "lead"));
+    box.replaceChildren.apply(box, nodes);
+  }
+  function tAc() {
+    tAcik = !tAcik; $("talepler").hidden = !tAcik; tOzet();
+    if (tAcik) { tCiz(); if (TL.some(function (t) { return !t.gor; })) { TL.forEach(function (t) { t.gor = true; }); cagir("talepIsle", { islem: "hepsiGor" }); setTimeout(tOzet, 1500); } }
+  }
+  $("bTlp").onclick = tAc; $("bTlp").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tAc(); } };
+  cagir("talepListe").then(function (j) {
+    if (j && j.liste) { TL = j.liste; tOzet(); return; }
+    $("bTlpY").textContent = "Apps Script'te Hatimyeral dosyasının güncellenmesi gerekiyor";
+  }, function () { $("bTlpY").textContent = "Bilgi alınamadı"; });
+
+  /* ---------- Ortak araçlar: panoların yedek, geçmiş, okuma özeti ve yardım bölümleri ---------- */
+  var A = [["💾 Yedekler", "yedek"], ["📜 Geçmiş", "gecmis"], ["📊 Okuma özeti", "okuozet"], ["❓ Yardım", "yardim"]];
+  var box = $("arac");
+  A.forEach(function (x) {
+    var r = mk("div"); r.append(mk("span", x[0]));
+    PK.forEach(function (p) { var a = mk("a", P[p].ic); a.href = P[p].yol + "?bolum=" + x[1]; a.title = a.ariaLabel = P[p].kisa + ": " + x[0]; a.setAttribute("aria-label", P[p].kisa + " " + x[0]); r.append(a); });
+    box.append(r);
+  });
+  var t = mk("div"); t.append(mk("span", "🧹 Kişi temizliği")); var ta = mk("a", "›"); ta.href = "ortak/#temizlik"; ta.setAttribute("aria-label", "Kişi temizliğini aç"); t.append(ta); box.append(t);
+})();
 </script>
 </body>
 </html>
