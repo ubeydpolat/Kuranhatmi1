@@ -508,14 +508,14 @@
     var ad = LSg("hp_oku_ad") || (kayitsizKim && kayitsizKim.ad) || LSg("hp_ortak_ad") || "";
     var ilave = !!o.ben;
     var h = "<h3>👥 " + esc(o.ad) + "</h3>";
-    if (!o.adet && ilave) h += '<p class="yer">Aldığınız: ' + tr(o.benN) + " yer · Okunan: " + tr(o.benO) + "</p><p>Bir yer daha alınsın mı? (ör. aileniz için; her yer bir okumadır)</p>" + '<p class="yer">Boş yer: ' + tr(kalan) + "</p>";
+    if (!o.adet && ilave) h += "<p>Bir yer daha alınsın mı? (ör. aileniz için)</p>" + '<p class="yer">Boş yer: ' + tr(kalan) + "</p>";
     else if (!o.adet) h += "<p>Okumadan önce kendinize yer alın. Okuyunca sayfanın sağ altındaki “✓ Okudum”a dokunun.</p>" + '<p class="yer">Boş yer: ' + tr(kalan) + " (" + tr(o.hedef) + " kişiden)</p>";
     else if (ilave) h += '<p class="yer">Aldığınız: ' + tr(o.benN) + " adet<br>Okunan: " + tr(o.benO) + " · Kalan: " + tr(o.benN - o.benO) + "</p>" + (kalan ? "<p>İlave adet almak isterseniz sayısını yazın. Boş: " + tr(kalan) + " adet</p>" : "<p>Yerler doldu; ilave adet alınamıyor.</p>");
     else h += "<p>Kaç adet okuyacaksanız o kadar yer alın. Okudukça sayacınız ilerler.</p>" + '<p class="yer">Boş: ' + tr(kalan) + " adet (hedef " + tr(o.hedef) + ")</p>";
     if (!ilave) h += '<input id="oAlAd" placeholder="İsminiz" value="' + esc(ad) + '" style="' + inpSt + '">';
     if (o.adet && kalan) h += '<input id="oAlN" type="number" inputmode="numeric" min="1" max="' + kalan + '" placeholder="Adet (ör. ' + Math.min(100, kalan) + ')" style="' + inpSt + '">';
     h += '<div class="d"><button type="button" data-x>Vazgeç</button>' +
-      (ilave && o.ben === 1 ? '<button type="button" data-oku>Okumaya devam</button>' : "") +
+      (ilave && o.adet && o.ben === 1 ? '<button type="button" data-oku>Okumaya devam</button>' : "") +   /* Tahmidiye ilave penceresi: yalnız Vazgeç ve İlave yer al */
       (kalan ? '<button type="button" class="ana" data-al>' + (ilave ? (o.adet ? "İlave adet al" : "İlave yer al") : "Yer al ve oku") + "</button>" : "") + "</div>";
     soruAc(h);
     var ok = soru.querySelector("[data-oku]"); if (ok) ok.onclick = function () { soruKapa(); ortakOkumaAc(o); };
