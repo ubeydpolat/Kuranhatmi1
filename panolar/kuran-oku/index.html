@@ -1651,6 +1651,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       return R.sort(function (a, b) { return a.t - b.t; });
     }
     function enCok() { return Math.max(0, ic.scrollHeight - ic.clientHeight); }
+    var sonBos = document.createElement("div"); sonBos.style.cssText = "height:0;pointer-events:none"; ic.appendChild(sonBos);
     function kay(h) {
       cancelAnimationFrame(anim); h = Math.max(0, Math.min(enCok(), Math.round(h)));
       var b0 = ic.scrollTop, f = h - b0, t0 = performance.now(); if (!f) { ortu(); return; }
@@ -1668,7 +1669,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       var y = ic.scrollTop, H0 = ic.clientHeight, L = satirlar(), i, S;
       if (ileri) {
         S = Infinity; for (i = 0; i < L.length; i++) if (L[i].b > y + H0 + 1 && L[i].t < S) S = L[i].t;
-        S = S < Infinity ? S - PAY : y + H0 - 40; if (S < y + 40) S = y + H0 - 40;
+        var bul = S < Infinity; S = bul ? S - PAY : y + H0 - 40; if (S < y + 40) S = y + H0 - 40;
+        if (bul && S > enCok()) sonBos.style.height = (sonBos.offsetHeight + Math.ceil(S - enCok())) + "px";
       } else {
         var ilk = Infinity; for (i = 0; i < L.length; i++) if (L[i].t >= y + PAY - 1 && L[i].t < ilk) ilk = L[i].t;
         if (ilk === Infinity) ilk = y; S = ilk - H0;
@@ -1689,7 +1691,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       oA.style.display = aT < H0 ? "block" : "none"; oA.style.top = (top + aT - 2) + "px"; oA.style.height = (H0 - aT + 2) + "px";
     }
     var dk = null;
-    ic.addEventListener("touchstart", function (e) { cancelAnimationFrame(anim); if (e.touches.length !== 1) { dk = null; return; } var p = e.touches[0]; dk = { y: p.clientY, s: ic.scrollTop, iz: [{ y: p.clientY, t: e.timeStamp }], oy: false }; }, { passive: true });
+    ic.addEventListener("touchstart", function (e) { cancelAnimationFrame(anim); if (sonBos.offsetHeight && sonBos.getBoundingClientRect().top > ic.getBoundingClientRect().bottom) sonBos.style.height = "0"; if (e.touches.length !== 1) { dk = null; return; } var p = e.touches[0]; dk = { y: p.clientY, s: ic.scrollTop, iz: [{ y: p.clientY, t: e.timeStamp }], oy: false }; }, { passive: true });
     ic.addEventListener("touchmove", function (e) {
       if (!dk || e.touches.length !== 1) return; e.preventDefault();
       var p = e.touches[0], dy = p.clientY - dk.y; if (Math.abs(dy) > 5) dk.oy = true;
@@ -1968,6 +1970,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       return L;
     }
     function enCok() { return Math.max(0, document.documentElement.scrollHeight - innerHeight); }
+    var sonBos = document.createElement("div"); sonBos.style.cssText = "height:0;pointer-events:none"; document.body.appendChild(sonBos);
+    function sonBosSifirla() { if (sonBos.offsetHeight && sonBos.getBoundingClientRect().top > innerHeight) sonBos.style.height = "0"; }
     function hedefBul(ileri) {
       var ust = ustBosluk(), boy = innerHeight - ust, L = satirlar(), S, i, enAz = Infinity, alt = scrollY + innerHeight;
       if (ileri) {
@@ -1975,6 +1979,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         for (i = 0; i < L.length; i++) if (L[i].b > alt + 1 && L[i].t < enAz) enAz = L[i].t;
         S = enAz < Infinity ? enAz - ust : scrollY + boy - 40;
         if (S < scrollY + 40) S = scrollY + boy - 40;
+        /* metnin sonunda sayfa o satıra kadar inemiyorsa altta boşluk açılır; yoksa okunan satırlar tekrar görünür */
+        if (enAz < Infinity && S > enCok()) { sonBos.style.height = (sonBos.offsetHeight + Math.ceil(S - enCok())) + "px"; }
       } else {
         /* önceki ekran, şimdi en üstte tam görünen satırın hemen öncesinde biter */
         var ilkTam = Infinity, ustY = scrollY + ust;
@@ -2018,7 +2024,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     var dk = null;   /* dokunuş bilgisi */
     function engelli(e) { return e.touches.length !== 1 || e.target.closest("#hizli, #isik, .tkrMod, .kutla, .perde, input, textarea, select") || !document.querySelector("#icerik .sayfa"); }
     addEventListener("touchstart", function (e) {
-      cancelAnimationFrame(anim);
+      cancelAnimationFrame(anim); sonBosSifirla();
       if (engelli(e)) { dk = null; return; }
       var p = e.touches[0];
       dk = { x: p.clientX, y: p.clientY, s: scrollY, yon: 0, iz: [{ y: p.clientY, t: e.timeStamp }] };
