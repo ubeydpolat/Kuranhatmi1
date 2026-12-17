@@ -709,6 +709,7 @@
       liste.forEach(function (x) {
         var s = D[x.tel] && D[x.tel].s; if (!s) return;
         if (s === "Failed") { yok++; bekYaz(T.ad, x.n, false); gonderildi(T.ad, x.n, true); var e = String(D[x.tel].e || "sebep yazmıyor").slice(0, 80); NEDEN[e] = (NEDEN[e] || 0) + 1; }
+        else if (s === "Cancelled" || s === "Cancelling") bekYaz(T.ad, x.n, false);
         else if (s === "Sent" || s === "Delivered") { git++; bekYaz(T.ad, x.n, false); if (!gidenler(T.ad)[x.n]) gonderildi(T.ad, x.n); }
         else sira++;
       });
@@ -779,6 +780,18 @@
         nodes.push(oto);
       }
       var sgListe = function () { return withTel.map(function (n) { return { n: n, tel: waNum(K[n].tel) }; }); };
+      if (sg) {
+        var ip = bt("⛔ Sıradaki SMS'leri iptal et", function () {
+          if (!confirm("Telefona henüz geçmemiş SMS'ler iptal edilsin mi?")) return;
+          sgDurum = "İptal ediliyor…"; gonderCiz();
+          sgIstek(sg, { op: "iptal" }).then(function (j) {
+            if (!j || !j.ok) { sgDurum = "⚠ " + ((j && j.hata) || "İptal edilemedi."); gonderCiz(); return; }
+            sgDurum = "⛔ " + (j.iptal || 0) + " SMS iptal edildi" + (j.olmadi ? " · " + j.olmadi + " iptal edilemedi" : "") + ". Telefonun kendi sırasına geçmiş olanlar için SMSGate'i durdurun.";
+            sgKontrol(sgListe(), true);
+          }, function () { sgDurum = "⚠ Aktarım adresine ulaşılamadı."; gonderCiz(); });
+        }, "hpmb");
+        ip.setAttribute("aria-label", "Telefonda sırada bekleyen otomatik SMS'leri iptal et"); nodes.push(ip);
+      }
       if (sg && withTel.length) nodes.push(bt("🔍 Gitmeyenleri bul", function () { sgKontrol(sgListe()); }, "hpmb"));
       clearTimeout(sgZam);
       if (sg && withTel.some(function (n) { return BK[n]; })) sgZam = setTimeout(function () { if (document.getElementById("hpmGonder") && !document.hidden) sgKontrol(sgListe(), true); }, 120000);
