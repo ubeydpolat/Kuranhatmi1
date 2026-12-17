@@ -687,15 +687,38 @@
   /* ---------------- Panolar arası yer bilgisi ----------------
    * Her pano çizildikçe kişilerin kısa yer yazısını bu cihazda saklar ("hp_yerler_<pano>").
    * Bir kişinin bu panoda yeri yoksa kimlik kartında öteki panolardaki yerleri gösterilir; dokununca o pano kişinin kartıyla açılır. */
-  var PYOL = { kuran: "kuran", ucaylar: "ucaylar", cevsen: "cevsen" }, yerZam = 0, yerOku = {};
+  var PYOL = { kuran: "kuran", ucaylar: "ucaylar", cevsen: "cevsen" }, PIC = { kuran: "📖", ucaylar: "🌙", cevsen: "📿" }, yerZam = 0, yerOku = {};
+  var GOMULU = /[?&]gomulu=1/.test(location.search), tazeleP = null, ESKI = 10 * 60000;
+  var yerT = function (p) { return +(LS.get("hp_yerler_t_" + p) || 0); };
   var HPYER = {
     kaydet: function (fn) {
       if (!PADI[PANO]) return;
       clearTimeout(yerZam); yerZam = setTimeout(function () {
         var L = null; try { L = fn(); } catch (e) {} if (!Array.isArray(L)) return;
         var o = {}; L.forEach(function (x) { if (!x || !x[0]) return; var k = isimNorm(x[0]); if (!k) return; var y = String(x[1] || "").slice(0, 300); if (o[k]) { if (y && o[k][1].indexOf(y) < 0) o[k][1] = (o[k][1] ? o[k][1] + " · " : "") + y; } else o[k] = [String(x[0]).slice(0, 60), y]; });
-        cacheSet("hp_yerler_" + PANO, JSON.stringify(o));
+        cacheSet("hp_yerler_" + PANO, JSON.stringify(o)); cacheSet("hp_yerler_t_" + PANO, String(Date.now()));
       }, 1200);
+    },
+    /* Öteki panoların yer bilgisi bu telefonda yoksa ya da eskiyse o panolar gizli çerçevede açılıp yenilenir (kimlik kartı açılınca) */
+    tazele: function () {
+      if (GOMULU || !PADI[PANO]) return Promise.resolve(false);
+      if (tazeleP) return tazeleP;
+      var eski = Object.keys(PADI).filter(function (p) { return p !== PANO && Date.now() - yerT(p) > ESKI; });
+      if (!eski.length) return Promise.resolve(false);
+      tazeleP = Promise.all(eski.map(function (p) {
+        return new Promise(function (res) {
+          var t0 = yerT(p), son = 0, bas = Date.now(), f = document.createElement("iframe");
+          f.tabIndex = -1; f.setAttribute("aria-hidden", "true"); f.title = PADI[p];
+          f.style.cssText = "position:fixed;left:-9999px;top:0;width:360px;height:600px;border:0;opacity:0;pointer-events:none";
+          try { f.src = new URL("../" + PYOL[p] + "/?gomulu=1", location.href).href; } catch (e) { f.src = "../" + PYOL[p] + "/?gomulu=1"; }
+          var iv = setInterval(function () {
+            var t = yerT(p); if (t > t0 && t !== son) { son = t; bas = Date.now() - 22000; }   // ilk yazmadan sonra 8 sn daha (sunucudan gelen hâl de yazılsın)
+            if (Date.now() - bas > 30000) { clearInterval(iv); try { f.remove(); } catch (e) {} res(son > t0); }
+          }, 500);
+          document.body.append(f);
+        });
+      })).then(function (R) { tazeleP = null; return R.some(Boolean); });
+      return tazeleP;
     },
     diger: function (n) {
       var k = isimNorm(n), out = []; if (!k) return out;
@@ -712,20 +735,33 @@
     link: function (p, isim) {
       try { return new URL("../" + PYOL[p] + "/?kisi=" + encodeURIComponent(isim), location.href).href; } catch (e) { return "../" + PYOL[p] + "/?kisi=" + encodeURIComponent(isim); }
     },
-    // Kimlik kartı kutusu: kişinin öteki panolardaki yerleri, dokununca o pano kişinin kartıyla açılır (yoksa null)
+    // Kimlik kartı kutusu: kişinin öteki panolardaki yerleri (Kişiler sayfasındaki gibi), dokununca o pano kişinin kartıyla açılır (yoksa null)
     kutu: function (n, burada) {
-      var L = HPYER.diger(n); if (!L.length) return null;
       var w = document.createElement("div"); w.className = "hpyer";
       w.style.cssText = "margin:0 0 10px;padding:10px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.08);display:flex;flex-direction:column;gap:8px";
-      var h = document.createElement("b"); h.textContent = burada ? "🔀 Öteki panolardaki yerleri:" : "📌 Bu panoda yeri yok. Öteki panolardaki yerleri:"; w.append(h);
-      L.forEach(function (e) {
-        var a = document.createElement("a"); a.href = HPYER.link(e.pano, e.isim);
-        a.style.cssText = "display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:10px;border:1px solid rgba(127,127,127,.45);text-decoration:none;color:inherit;font-weight:600;min-height:44px;box-sizing:border-box";
-        var t = document.createElement("span"); t.textContent = e.ad + " panosu ›"; a.append(t);
-        var s = document.createElement("small"); s.style.cssText = "font-weight:400;opacity:.8"; s.textContent = e.yer || "Bu panoda kayıtlı (yer bilgisi o pano bu telefonda açılınca görünür)"; a.append(s);
-        a.setAttribute("aria-label", e.ad + " panosunu " + e.isim + " kişisinin kartıyla aç"); w.append(a);
-      });
-      return w;
+      function doldur(bekle) {
+        var L = HPYER.diger(n); w.replaceChildren();
+        if (!L.length) {
+          if (!bekle) { w.style.display = "none"; return; }
+          var y = document.createElement("small"); y.style.opacity = ".75"; y.textContent = "⏳ Öteki panolardaki yerleri yükleniyor…"; w.append(y); w.style.display = "flex"; return;
+        }
+        w.style.display = "flex";
+        var h = document.createElement("b"); h.textContent = burada ? "Öteki panolardaki yerleri:" : "Bu panoda yeri yok. Öteki panolardaki yerleri:"; w.append(h);
+        L.forEach(function (e) {
+          var a = document.createElement("a"); a.href = HPYER.link(e.pano, e.isim);
+          a.style.cssText = "display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(127,127,127,.45);text-decoration:none;color:inherit;min-height:44px;box-sizing:border-box";
+          var i = document.createElement("span"); i.textContent = PIC[e.pano] || "•"; i.style.fontSize = "1.2rem";
+          var s = document.createElement("span"); s.style.cssText = "flex:1;display:flex;flex-direction:column;gap:2px;min-width:0";
+          var t = document.createElement("b"); t.textContent = e.ad; s.append(t);
+          var m = document.createElement("small"); m.style.cssText = "opacity:.8"; m.textContent = e.yer || (bekle ? "⏳ yükleniyor…" : "Bu hatimde yeri yok"); s.append(m);
+          var g = document.createElement("b"); g.textContent = "›"; g.style.cssText = "font-size:1.3rem;opacity:.7";
+          a.append(i, s, g); a.setAttribute("aria-label", e.ad + " panosunu " + e.isim + " kişisinin kartıyla aç"); w.append(a);
+        });
+      }
+      var pr = HPYER.tazele(), bek = !!tazeleP;
+      doldur(bek);
+      if (bek) pr.then(function () { doldur(false); }, function () { doldur(false); });
+      return w.style.display === "none" ? null : w;
     },
     // Pano "?kisi=İsim" ile açıldıysa veri gelince o kişinin kartı açılır
     acilis: function (hazir, ac) {
