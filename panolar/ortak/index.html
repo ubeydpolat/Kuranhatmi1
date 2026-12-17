@@ -50,6 +50,12 @@ input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:1
 .cift{border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px}
 .cift a{display:flex;flex-direction:column;padding:8px 10px;border-radius:10px;text-decoration:none;color:inherit;border:1px solid var(--line)}
 .cift a small{color:var(--soft)}
+.bg{border:1px solid var(--line);border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px}
+.bg .sec{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:8px 10px;border-radius:10px;border:1px solid transparent;background:none;color:inherit;font:inherit;min-height:44px;width:100%}
+.bg .sec small{color:var(--soft);font-size:.85rem}
+.bg .sec[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.bg .sec[aria-pressed=true] b::before{content:"✓ ";color:var(--accent)}
+.bg .row{justify-content:flex-end}.bg input{flex:1 1 140px;font:inherit;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;min-width:0}
 .alt{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:.9rem;color:var(--soft)}
 .alt a{color:var(--accent);font-weight:600;text-decoration:none;padding:6px 4px}
 #cerceveler{position:fixed;left:-10000px;top:0;width:420px;height:800px;overflow:hidden;pointer-events:none;opacity:0}
@@ -1104,7 +1110,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
         if (x.yer) e.yer[p] = e.yer[p] ? e.yer[p] + ", " + x.yer : x.yer;
       });
     });
-    K = M; ciz(); if (!$("kart").hidden && kartAd) kartCiz(); if (!$("temiz").hidden) temizCiz();
+    K = M; ciz(); if (!$("kart").hidden && kartAd) kartCiz(); if (!$("temiz").hidden && !ISLEM && !(document.activeElement && document.activeElement.tagName === "INPUT" && $("temiz").contains(document.activeElement))) temizCiz();
     if (window.HPMesaj && HPMesaj.tazele) HPMesaj.tazele();
   }
   function kisiBul(n) { return K.get(anahtar(n)) || null; }
@@ -1208,34 +1214,121 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     }
     return f + (a.length - i) + (b.length - j) <= 1;
   }
-  var tek = function (s) { return fold(s).replace(/\s/g, "").replace(/d\b/g, "t").replace(/d$/, "t"); };
-  function benzerler() {
-    var L = Array.from(K.values()), out = [];
-    for (var i = 0; i < L.length; i++) for (var j = i + 1; j < L.length; j++) {
-      var a = tek(L[i].n), b = tek(L[j].n);
-      if (a[0] !== b[0]) continue;
-      if (yakin(a, b)) out.push([L[i], L[j]]);
-      if (out.length >= 60) return out;
-    }
-    return out;
-  }
-  function kisiLink(e) {
-    var w = mk("div");
-    panolar(e).forEach(function (p) {
-      var a = mk("a"); a.href = P[p].yol + "?kisi=" + encodeURIComponent(e.ad[p]);
-      a.append(mk("b", e.n + "  ·  " + P[p].ic + " " + P[p].kisa + " ›"), mk("small", e.yer[p] || "yeri yok"));
-      w.append(a);
+  /* Aynı kişi olabilecek isimler: üç panonun isimleri ve telefon listeleri birlikte taranır.
+     Yazımı aynı (harf büyüklüğü, şapka, "Hoca", numara farkı), tek harf farklı ya da aynı telefonu taşıyıp biri ötekinin eksik/yakın yazımı olanlar gruplanır.
+     Doğru yazılış seçilince ötekiler bütün panolarda o isimde birleştirilir; "Ayrı kişiler" seçilen grup bir daha sorulmaz. */
+  var AYRI = {}; try { AYRI = JSON.parse(LSg("hp_ayri", "{}")) || {}; } catch (e) {}
+  var AYDOC = null, SEC = {}, ISLEM = false;
+  var ciftK = function (a, b) { return [a, b].sort().join("\u0001"); };
+  var tel10 = function (t) { return String(t || "").replace(/\D/g, "").slice(-10); };
+  function evren() {
+    var U = new Map();
+    function al(n) { n = String(n == null ? "" : n).trim(); if (!n) return null; var e = U.get(n); if (!e) { e = { n: n, p: {}, yer: {}, rehber: {}, tel: "" }; U.set(n, e); } return e; }
+    PK.forEach(function (p) {
+      var o = ad(p); if (!o) return; var L = [], T = {};
+      try { L = o.kisiler() || []; } catch (e) {}
+      try { T = (o.telefonlar && o.telefonlar()) || {}; } catch (e) {}
+      L.forEach(function (x) { var e = al(x && x.n); if (!e) return; e.p[p] = 1; if (x.yer) e.yer[p] = x.yer; if (!e.tel && x.tel) e.tel = x.tel; });
+      Object.keys(T).forEach(function (n) { var e = al(n); if (!e) return; if (!e.tel && T[n]) e.tel = T[n]; if (!e.p[p]) e.rehber[p] = 1; });
     });
+    return U;
+  }
+  function parca(n) { var m = String(n).match(/^(.*?)\s*\(([^()]*)\)\s*(.*)$/); return m ? { dis: (m[1] + " " + m[3]).trim(), ic: m[2].trim() } : { dis: String(n), ic: "" }; }
+  var BOS = { hoca: 1, bey: 1, kendi: 1 };
+  function govde(s) { return fold(s).replace(/[()]/g, " ").split(" ").filter(function (w) { return w && !BOS[w] && !/^\d+$/.test(w); }); }
+  function mesafe(a, b) {
+    if (Math.abs(a.length - b.length) > 2) return 9; var d = [];
+    for (var i = 0; i <= a.length; i++) { d[i] = [i]; for (var j = 1; j <= b.length; j++) d[i][j] = i ? Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)) : j; }
+    return d[a.length][b.length];
+  }
+  function icinde(A, B) { return A.every(function (w) { return B.some(function (v) { return v === w || (w.length <= 2 && v.indexOf(w) === 0); }); }) && B.filter(function (v) { return A.indexOf(v) < 0; }).every(function (v) { return v.length >= 3; }); }
+  function ayniMi(x, y) {
+    if (/[\/#]/.test(x.n) || /[\/#]/.test(y.n)) return false;                                                // "A / B", "A # B": iki kişi
+    var a = parca(x.n), b = parca(y.n);
+    if (fold(a.ic) !== fold(b.ic) && (/[a-zçğıöşü]/i.test(a.ic) || /[a-zçğıöşü]/i.test(b.ic))) return false;   // (Ali), (Hanım) gibi: ayrı okuyucu
+    var A = govde(a.dis), B = govde(b.dis); if (!A.length || !B.length) return false;
+    if (A.join(" ") === B.join(" ")) return true;
+    var t1 = tel10(x.tel), t2 = tel10(y.tel);
+    if (t1 && t2 && t1 !== t2) return false;                                                                  // farklı telefon: ayrı kişi
+    if (yakin(A.join(""), B.join(""))) return true;
+    if (t1 && t1 === t2 && (icinde(A, B) || icinde(B, A))) return true;                                   // aynı telefon, eksik yazım (M. Ali / Muhammed Ali)
+    if (A.length === B.length && A.length > 1) {
+      var fark = 0, top = 0; for (var i = 0; i < A.length; i++) if (A[i] !== B[i]) { fark++; top += mesafe(A[i], B[i]); }
+      if (fark === 1 && top <= 2 && Math.max.apply(null, A.concat(B).map(function (w) { return w.length; })) >= 4) return true;
+    }
+    return false;
+  }
+  function adayGruplar() {
+    var U = evren(), L = Array.from(U.values()), ana = L.map(function (_, i) { return i; });
+    var kok = function (i) { while (ana[i] !== i) i = ana[i] = ana[ana[i]]; return i; };
+    for (var i = 0; i < L.length; i++) for (var j = i + 1; j < L.length; j++) {
+      if (AYRI[ciftK(L[i].n, L[j].n)]) continue;
+      if (ayniMi(L[i], L[j])) ana[kok(i)] = kok(j);
+    }
+    var G = {}; L.forEach(function (e, i) { (G[kok(i)] = G[kok(i)] || []).push(e); });
+    return Object.keys(G).map(function (k) { return G[k]; }).filter(function (g) { return g.length > 1; })
+      .map(function (g) { return g.sort(function (a, b) { return yerSay(b) - yerSay(a) || a.n.localeCompare(b.n, "tr"); }); })
+      .sort(function (a, b) { return a[0].n.localeCompare(b[0].n, "tr"); });
+  }
+  function yerSay(e) { return Object.keys(e.p).length * 10 + (tel10(e.tel) ? 1 : 0); }
+  function nerede(e) {
+    var L = PK.filter(function (p) { return e.p[p]; }).map(function (p) { return P[p].ic + " " + (e.yer[p] || P[p].kisa); });
+    if (!L.length) L.push("yalnız telefon listesinde");
+    return L.join(" · ") + (tel10(e.tel) ? "  ☎" : "");
+  }
+  function grupKart(g) {
+    var gk = g.map(function (e) { return e.n; }).join("\u0002"), w = mk("div", null, "bg");
+    var sec = SEC[gk] || "";
+    g.forEach(function (e) {
+      var b = bt(null, function () { SEC[gk] = sec === e.n ? "" : e.n; temizCiz(); }, "sec");
+      b.setAttribute("aria-pressed", String(sec === e.n)); b.append(mk("b", e.n), mk("small", nerede(e)));
+      b.setAttribute("aria-label", e.n + ": doğru yazılış bu");
+      w.append(b);
+    });
+    var r = mk("div", null, "row"), inp = mk("input"); inp.placeholder = "✎ Başka yazılış"; inp.maxLength = 60; inp.setAttribute("aria-label", "Doğru yazılış listede yoksa yazın");
+    if (sec && !g.some(function (e) { return e.n === sec; })) inp.value = sec;
+    inp.oninput = function () { SEC[gk] = inp.value.trim(); ok.disabled = !SEC[gk] || ISLEM; g.forEach(function (e, i) { w.children[i].setAttribute("aria-pressed", "false"); }); };
+    var hazir = PK.every(function (p) { return DUR[p] === "ok"; });
+    var ok = bt("✓ Birleştir", function () { birlestir(g, SEC[gk]); }, "main"); ok.disabled = !sec || ISLEM || !hazir;
+    var ay = bt("≠ Ayrı kişiler", function () { ayriSay(g); }); ay.disabled = ISLEM;
+    r.append(inp); w.append(r); var r2 = mk("div", null, "row"); r2.append(ay, ok); w.append(r2);
     return w;
+  }
+  function ayriSay(g) {
+    for (var i = 0; i < g.length; i++) for (var j = i + 1; j < g.length; j++) AYRI[ciftK(g[i].n, g[j].n)] = 1;
+    LSs("hp_ayri", JSON.stringify(AYRI)); if (AYDOC) AYDOC.set({ v: AYRI }).catch(function () {});
+    temizCiz();
+  }
+  var temizNot = "";
+  async function birlestir(g, hedef) {
+    hedef = String(hedef || "").trim().replace(/\s+/g, " "); if (!hedef || ISLEM) return;
+    ISLEM = true; temizNot = "⏳ " + hedef + " adında birleştiriliyor…"; temizCiz();
+    var hata = [];
+    for (var i = 0; i < g.length; i++) {
+      var e = g[i]; if (e.n === hedef) continue;
+      for (var k = 0; k < PK.length; k++) {
+        var p = PK[k]; if (!e.p[p] && !e.rehber[p]) continue;
+        var o = ad(p); if (!o || !o.birlestir) { hata.push(P[p].kisa); continue; }
+        try { await o.birlestir(e.n, hedef); } catch (x) { hata.push(P[p].kisa + " (" + e.n + ")"); }
+      }
+      Object.keys(KY).forEach(function (t) { var m = KY[t]; if (m && typeof m === "object" && m[e.n]) { if (!m[hedef]) m[hedef] = m[e.n]; delete m[e.n]; } });
+    }
+    LSs("hp_ortak_kayit", JSON.stringify(KY)); kyBekle(true); kyYaz();
+    ISLEM = false; delete SEC[g.map(function (e) { return e.n; }).join("\u0002")];
+    temizNot = hata.length ? "⚠ Bazı panolarda kaydedilemedi: " + hata.join(", ") + ". Sayfayı yenileyip yeniden deneyin." : "✓ " + g.filter(function (e) { return e.n !== hedef; }).map(function (e) { return e.n; }).join(", ") + " → " + hedef;
+    setTimeout(topla, 600); temizCiz();
   }
   function temizCiz() {
     var el = $("temiz"), nodes = [mk("h2", "🧹 Kişi temizliği")];
-    var B = benzerler();
-    nodes.push(mk("b", "Benzer yazılmış isimler (" + B.length + ")"));
+    if (PK.some(function (p) { return DUR[p] !== "ok"; })) nodes.push(mk("p", "Panolar yükleniyor…", "soft"));
+    var B = adayGruplar();
+    nodes.push(mk("b", "🔁 Aynı kişi olabilecekler (" + B.length + ")"));
+    if (temizNot) nodes.push(mk("p", temizNot, "soft"));
     if (B.length) {
-      nodes.push(mk("p", "Aynı kişi olabilir. Yanlış yazılanın kartını panoda açıp adını doğru yazınca burada tek kişi olarak görünür.", "soft"));
-      B.forEach(function (c) { var d = mk("div", null, "cift"); d.append(kisiLink(c[0]), kisiLink(c[1])); nodes.push(d); });
-    } else nodes.push(mk("p", "Benzer isim bulunmadı ✓", "soft"));
+      nodes.push(mk("p", "Doğru yazılışa dokunup ✓ Birleştir'e basın: yerler, telefon ve gruplar bütün panolarda o isimde toplanır.", "soft"));
+      B.forEach(function (g) { nodes.push(grupKart(g)); });
+    } else nodes.push(mk("p", "Aynı kişi olabilecek isim kalmadı ✓", "soft"));
+    if (Object.keys(AYRI).length) nodes.push(bt("↺ Ayrı dediklerimi yeniden göster (" + Object.keys(AYRI).length + ")", function () { AYRI = {}; LSs("hp_ayri", "{}"); if (AYDOC) AYDOC.set({ v: {} }).catch(function () {}); temizCiz(); }));
     var T = Array.from(K.values()).filter(function (e) { return !telOk(e.tel); }).sort(function (a, b) { return a.n.localeCompare(b.n, "tr"); });
     nodes.push(mk("b", "📵 Telefonu kayıtlı olmayanlar (" + T.length + ")"));
     if (T.length) {
@@ -1275,6 +1368,8 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     var pr = w.claude.use("db"); if (!pr || !pr.then) return;
     pr.then(function (DB) {
       MDOC = DB.doc("ayarlar/ortakMesaj"); KDOC = DB.doc("ayarlar/ortakKayit");
+      AYDOC = DB.doc("ayarlar/ayriKisiler");
+      AYDOC.onSnapshot(function (sn) { if (!sn.exists) return; var d = sn.data() || {}; if (d.v && typeof d.v === "object") { AYRI = Object.assign({}, d.v); LSs("hp_ayri", JSON.stringify(AYRI)); if (!$("temiz").hidden && !ISLEM) temizCiz(); } });
       MDOC.onSnapshot(function (s) {
         msGeldi = true;
         if (s.exists) { docYok = false; var d = s.data() || {}; MS = { genel: String(d.genel || ""), taslaklar: Array.isArray(d.taslaklar) ? d.taslaklar : [] }; LSs("hp_ortak_mesaj", JSON.stringify(MS)); }
