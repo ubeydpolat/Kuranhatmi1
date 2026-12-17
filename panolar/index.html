@@ -44,8 +44,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   #oneri { display:flex; flex-direction:column; background:var(--card); border:1px solid var(--line); border-radius:12px; margin-top:6px; overflow:hidden; }
   #oneri a { display:flex; flex-direction:column; padding:10px 14px; border-bottom:1px solid var(--line); text-decoration:none; color:inherit; font-weight:600; min-height:48px; }
   #oneri a:last-child { border-bottom:0; } #oneri small { color:var(--soft); font-weight:400; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .iki { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin:12px 0; }
-  .iki a { display:flex; align-items:center; justify-content:center; gap:6px; min-height:56px; border-radius:14px; background:var(--acc); color:#fff; text-decoration:none; font-weight:700; font-size:.98rem; }
+  .iki { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
+  .iki a { display:flex; align-items:center; justify-content:center; gap:8px; min-height:56px; border-radius:14px; background:var(--acc); color:#fff; text-decoration:none; font-weight:700; font-size:1.05rem; }
   :root[data-theme=dark] .iki a { color:#0d1a16; }
   .bugun { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:6px 14px; margin-bottom:16px; }
   .bugun h2 { font-size:1rem; margin:8px 0 2px; }
@@ -73,7 +73,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   <p class="lead">Veriler kendi Google Drive'ınızda saklanır.</p>
   <input type="search" id="ara" placeholder="🔍 İsim ara (bütün panolarda)" aria-label="İsim ara" autocomplete="off" spellcheck="false" autocapitalize="words">
   <div id="oneri" hidden></div>
-  <div class="iki"><a href="ortak/#kisiler">👥 Kişiler</a><a href="ortak/#mesajlar">💬 Mesajlar</a><a href="ortak/#temizlik">🧹 Temizlik</a></div>
+  <div class="iki"><a href="ortak/#kisiler">👥 Kişiler</a><a href="ortak/#mesajlar">💬 Mesajlar</a></div>
   <section class="bugun" aria-label="Bugün">
     <h2>📅 Bugün</h2>
     <div class="bsat" id="bOku"><span class="b">⏰</span><span class="y">Okumayanlar<small id="bOkuY">Yükleniyor…</small></span></div>
@@ -268,6 +268,7 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
     PK.forEach(function (p) { var a = mk("a", P[p].ic); a.href = P[p].yol + "?bolum=" + x[1]; a.title = a.ariaLabel = P[p].kisa + ": " + x[0]; a.setAttribute("aria-label", P[p].kisa + " " + x[0]); r.append(a); });
     box.append(r);
   });
+  var t = mk("div"); t.append(mk("span", "🧹 Kişi temizliği")); var ta = mk("a", "›"); ta.href = "ortak/#temizlik"; ta.setAttribute("aria-label", "Kişi temizliğini aç"); t.append(ta); box.append(t);
 })();
 </script>
 </body>
