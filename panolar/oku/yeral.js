@@ -555,7 +555,7 @@
       if (ni && n < 1) { ni.focus(); return; }
       if (ai) LSs("hp_ortak_ad", a);
       b.disabled = true; b.textContent = "Alınıyor…";
-      cagir("ortakAl", { id: o.id, c: kisiKod(), ad: a, adet: n }).then(function (j) {
+      cagir("ortakAl", { id: o.id, c: kisiKod(), c2: LSg("hp_cihaz") || "", ad: a, adet: n }).then(function (j) {
         if (j && j.ok) {
           ortakDurumYaz(o, j);
           if (o.adet && j.verilen && j.verilen < n) {
@@ -575,7 +575,7 @@
     if (anaIstek) return anaIstek;
     anaIstek = Promise.all([
       cagir("acikListe").then(function (j) { return (j && j.liste || []).filter(function (e) { return !e.kapali; }); }, function () { return []; }),
-      cagir("ortakListe", { c: kisiKod() }).then(function (j) { return (j && j.liste) || []; }, function () { return []; })
+      cagir("ortakListe", { c: kisiKod(), c2: LSg("hp_cihaz") || "" }).then(function (j) { return (j && j.liste) || []; }, function () { return []; })
     ]).then(function (R) { anaVeri = { m: R[0], o: R[1] }; try { sessionStorage.setItem("hp_ana_blok", JSON.stringify(anaVeri)); } catch (e) {} return anaVeri; });
     return anaIstek;
   }
@@ -630,7 +630,7 @@
           '<div class="d"><button type="button" data-x>Vazgeç</button><button type="button" class="ana" data-ev>Bırak</button></div>');
         soru.querySelector("[data-ev]").onclick = function () {
           var bt = this; bt.disabled = true; bt.textContent = "Bırakılıyor…";
-          cagir("ortakBirak", { id: o.id, c: kisiKod() }).then(function (j) {
+          cagir("ortakBirak", { id: o.id, c: kisiKod(), c2: LSg("hp_cihaz") || "" }).then(function (j) {
             if (!j || !j.ok) return hata((j && j.error) || "Olmadı. Tekrar deneyin.");
             ortakDurumYaz(o, j); soruKapa();
             var e = document.getElementById("anaBlok"); if (e) e.remove(); anaYerlestir();
@@ -646,7 +646,7 @@
           '<div class="d"><button type="button" data-x>Vazgeç</button><button type="button" class="ana" data-ev>Yeniden başlat</button></div>');
         soru.querySelector("[data-ev]").onclick = function () {
           var bt = this; bt.disabled = true; bt.textContent = "Başlatılıyor…";
-          cagir("ortakYeniden", { id: o.id, c: kisiKod(), ad: (kimBilgi() || {}).ad || "" }).then(function (j) {
+          cagir("ortakYeniden", { id: o.id, c: kisiKod(), c2: LSg("hp_cihaz") || "", ad: (kimBilgi() || {}).ad || "" }).then(function (j) {
             if (!j || !j.ok) return hata((j && j.error) || "Olmadı. Tekrar deneyin.");
             ["say", "alinan", "ben", "benN", "benO", "tamamlandi"].forEach(function (k) { if (j[k] != null) o[k] = j[k]; });
             ortakBenYaz(o, o.ben); soruKapa();
