@@ -30,9 +30,9 @@
   /* ---------- görünüm ---------- */
   var css = document.createElement("style");
   css.textContent =
-    "#kitaplar{display:grid;grid-template-columns:1fr;gap:8px;margin:0 0 10px}" +
-    "#kitaplar button{display:flex;flex-direction:row;align-items:center;gap:14px;min-height:70px;padding:12px 14px;border-radius:16px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:left}" +
-    "#kitaplar img{height:44px;width:auto;border-radius:3px;box-shadow:0 2px 5px rgba(0,0,0,.25)}#kitaplar b{font-size:1.05rem;font-weight:800;line-height:1.15}#kitaplar small{display:none}" +
+    "#kitaplar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}" +
+    "#kitaplar button{display:flex;flex-direction:row;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:left}" +
+    "#kitaplar img{height:36px;width:auto;border-radius:3px;box-shadow:0 2px 5px rgba(0,0,0,.25)}#kitaplar b{font-size:.98rem;font-weight:800;line-height:1.15}#kitaplar small{display:none}" +
     "#kitaplar button:active{transform:scale(.98)}" +
     ".kpanel{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;animation:kpGel .2s ease}" +
     "@keyframes kpGel{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}" +
