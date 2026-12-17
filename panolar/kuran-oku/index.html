@@ -1672,7 +1672,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       e.innerHTML = oSon ? "👥 " + esc(t.ortakAd || "Ortak sayaç") + "<br>" +
           (t.tekKisi ? "Okuyan: <b>" + tl(oSon.say + bk) + "</b> kişi · Hedef: " + tl(hd) + " kişi"
             : (oSon.adet ? "Okunan: <b>" : "<b>") + tl(oSon.say + bk) + "</b>" + (oSon.adet ? " · Hedef: " : " / ") + tl(hd)) +
-          (!t.tekKisi && oSon.adet && oSon.benN ? "<br>Sizin payınız: " + tl(oSon.benN) + " · Okuduğunuz: <b>" + tl(bo) + "</b> · Kalan: " + tl(oSon.benN - bo) : "") + (oSon.tamamlandi ? "<br><b>✓ Tamamlandı</b> · Allah kabul etsin" : !oSon.adet && !t.tekKisi && oSon.tur ? "<br>" + oSon.tur + ". tur tamamlandı" : "")
+          (!t.tekKisi && oSon.adet && oSon.benN ? "<br>Aldığınız: " + tl(oSon.benN) + " adet · Okunan: <b>" + tl(bo) + "</b> · Kalan: " + tl(oSon.benN - bo) : "") + (oSon.tamamlandi ? "<br><b>✓ Tamamlandı</b> · Allah kabul etsin" : !oSon.adet && !t.tekKisi && oSon.tur ? "<br>" + oSon.tur + ". tur tamamlandı" : "")
         : "👥 Ortak sayaç: bağlantı yok" + (bk ? " · <b>" + bk + "</b> okuma telefonda bekliyor, internet gelince eklenecek" : "") +
           (hpHata.length ? ' <a href="#" class="neden" style="color:inherit">neden?</a><span class="nedenY" hidden style="display:block;text-align:left;font-weight:500;font-size:.78rem;margin-top:4px">' + hpHata.map(esc).join("<br>") + "</span>" : "");
       var nd = e.querySelector(".neden"); if (nd) nd.onclick = function (ev) { ev.preventDefault(); e.querySelector(".nedenY").hidden = false; nd.remove(); };
@@ -1716,8 +1716,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         ortakEkle(1, oid); ortakYaz(null); clearTimeout(oZam);
         var payBitti = oSon && oSon.adet && oSon.benN > 0 && oSon.benO + ortakBek(oid) >= oSon.benN;
         oZam = setTimeout(gonder, payBitti || ortakBek(oid) >= 20 ? 0 : 4000);
-        if (payBitti) { var pb = document.createElement("div"); pb.className = "tkrBitti"; pb.innerHTML = "<b>✓ Payınız tamamlandı</b>" + (+oSon.benN).toLocaleString("tr") + " adet okundu · Allah kabul etsin"; d.appendChild(pb); setTimeout(function () { pb.remove(); }, 3200); }
-      } else if (payDolu && !d._payUyar) { d._payUyar = 1; var pu = document.createElement("div"); pu.className = "tkrBitti"; pu.innerHTML = "<b>Payınız tamamlandı</b>Bundan sonraki okumalar ortak sayaca eklenmez. İlave pay için ana ekrandaki ortak okumaya dokunun."; d.appendChild(pu); setTimeout(function () { pu.remove(); }, 4500); }
+        if (payBitti) { var pb = document.createElement("div"); pb.className = "tkrBitti"; pb.innerHTML = "<b>✓ Aldığınız adet tamamlandı</b>" + (+oSon.benN).toLocaleString("tr") + " adet okundu · Allah kabul etsin"; d.appendChild(pb); setTimeout(function () { pb.remove(); }, 3200); }
+      } else if (payDolu && !d._payUyar) { d._payUyar = 1; var pu = document.createElement("div"); pu.className = "tkrBitti"; pu.innerHTML = "<b>Aldığınız adet tamamlandı</b>Bundan sonraki okumalar ortak sayaca eklenmez. İlave adet almak için ana ekrandaki ortak okumaya dokunun."; d.appendChild(pu); setTimeout(function () { pu.remove(); }, 4500); }
       if (say >= t.n) {
         say = 0; yaz(); basa();
         var b = document.createElement("div"); b.className = "tkrBitti";
