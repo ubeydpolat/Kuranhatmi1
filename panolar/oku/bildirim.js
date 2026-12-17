@@ -493,7 +493,9 @@
   function izinIste() {
     if (!("Notification" in window)) return Promise.resolve("yok");
     if (Notification.permission !== "default") return Promise.resolve(Notification.permission);
-    return Notification.requestPermission().catch(function () { return Notification.permission; });
+    /* soru hiç görünmeden hemen dönerse Chrome sessizce engellemiştir (birkaç kez kapatılınca): reddedilmiş sayılır */
+    var t0 = Date.now();
+    return Notification.requestPermission().catch(function () { return Notification.permission; }).then(function (iz) { return iz === "default" && Date.now() - t0 < 700 ? "denied" : iz; });
   }
   /* Namaz vakitleri için il / ilçe seçimi (okuma sayfasındaki seçimle aynı kayıt) */
   function yerSec(bitti) {
@@ -586,7 +588,8 @@
     $(".bKapat").onclick = P.kapa;
     var izinYaz = function () {
       var iz = "Notification" in window ? Notification.permission : "yok";
-      $(".bIzin").textContent = iz === "denied" ? "⚠ Bildirimler engellenmiş: Chrome ayarlarından bu siteye izin verin." : iz === "yok" ? "⚠ Bu tarayıcı bildirim göstermiyor." : "";
+      $(".bIzin").innerHTML = iz === "denied" ? '⚠ Bildirimler engellenmiş. <button type="button" class="ince">Nasıl açılır?</button>' : iz === "yok" ? "⚠ Bu tarayıcı bildirim göstermiyor." : "";
+      if (iz === "denied") $(".bIzin button").onclick = function () { izinRehber("bil", izinYaz); };
     };
     izinYaz();
     var liste = function () {
@@ -655,7 +658,7 @@
         b: { baslik: "🎉 Ramazan Bayramınız mübarek olsun", govde: "Bayramınızı tebrik eder, hayırlara vesile olmasını dilerim." } }[tur];
       var m = tur === "o" ? ornek : x || ornek;
       izinIste().then(function (iz) {
-        izinYaz(); if (iz !== "granted") { tost("Bildirim izni yok"); return; }
+        izinYaz(); if (iz !== "granted") { izinRehber("bil", izinYaz); return; }
         tost("5 saniye sonra gelecek");
         setTimeout(function () { goster("🛠 " + m.baslik, m.govde, "hp-deneme-" + Date.now()); }, 5000);
       });
@@ -663,7 +666,7 @@
     $(".bKaydet").onclick = function () {
       if (duzen !== null) { var ft = d.querySelector(".bF .fT"); if (ft) ft.click(); if (duzen !== null) return; }
       ayarKaydet(A);
-      var bitir = function () { izinYaz(); durumYaz(); arkaPlanKaydet(); P.kapa(); tost("✓ Bildirimler kaydedildi"); setTimeout(kontrol, 1500); };
+      var bitir = function (iz) { izinYaz(); durumYaz(); arkaPlanKaydet(); P.kapa(); tost("✓ Bildirimler kaydedildi"); setTimeout(kontrol, 1500); if (iz === "denied" && A.okuma.some(function (o) { return o.acik; })) izinRehber("bil"); };
       izinIste().then(bitir, bitir);
     };
   }
@@ -690,11 +693,29 @@
             });
           });
         }).catch(function () { ok({ hata: "Konumdan il/ilçe bulunamadı" }); });
-      }, function (e) { ok({ hata: e && e.code === 1 ? "Konum izni verilmedi" : "Konum alınamadı (GPS açık mı?)" }); }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 30 * 60000 });
+      }, function (e) { ok(e && e.code === 1 ? { hata: "Konum izni verilmedi", red: 1 } : { hata: "Konum alınamadı (GPS açık mı?)" }); }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 30 * 60000 });
     });
   }
   var izinDurum = function (ad) { try { return navigator.permissions.query({ name: ad }).then(function (s) { return s.state; }, function () { return "?"; }); } catch (e) { return Promise.resolve("?"); } };
   var yuklu = function () { return navigator.standalone === true || ["standalone", "fullscreen", "minimal-ui"].some(function (m) { try { return matchMedia("(display-mode: " + m + ")").matches; } catch (e) { return false; } }); };
+  /* Bir kez "İzin verme" denince ya da soru birkaç kez kapatılınca Chrome bir daha SORMAZ (düğme sessizce boşa düşer).
+     Bu durumda izin yalnız telefon ayarından açılır: adımlar burada; geri dönünce durum kendiliğinden yenilenir. */
+  function izinRehber(tur, sonra) {
+    var kon = tur === "kon", ad = kon ? "Konum" : "Bildirimler", P = pencere("🔓 " + ad + " iznini açın", 1), site = location.host;
+    P.ic.innerHTML = '<div class="tal"><p>Bu izin daha önce reddedildiği için telefon artık sormuyor; bir kez ayardan açmak gerekiyor.</p>' +
+      (yuklu() && !kon ? "<h4>📲 Yüklü uygulamada</h4><p>Ana ekrandaki uygulama simgesine basılı tutun → ⓘ <b>Uygulama bilgileri</b> → <b>Bildirimler</b> → açın.</p>" : "") +
+      "<h4>🌐 Chrome'da</h4><p>" + (yuklu() ? "Bu sayfayı Chrome'da açın (aşağıdaki düğme), sonra a" : "A") + "dres çubuğunun solundaki ⚙ / 🔒 simgesine dokunun → <b>İzinler</b> → <b>" + ad + "</b> → <b>İzin ver</b>." +
+      " Orada “İzinleri sıfırla” varsa ona dokunup buradan tekrar “İzin ver” de diyebilirsiniz.</p>" +
+      "<p class=\"not\">Ya da Chrome ⋮ → Ayarlar → Site ayarları → " + ad + " → " + esc(site) + " → İzin ver.</p>" +
+      (kon ? "<p class=\"not\">Telefonun konumu (GPS) kapalıysa üstten aşağı kaydırıp 📍 Konum'u da açın.</p>" : "") + "</div>" +
+      '<div class="dg alt">' + (yuklu() ? '<a class="ikinci" style="text-align:center;text-decoration:none;display:block" href="intent://' + esc(site + location.pathname + location.search) + '#Intent;scheme=https;package=com.android.chrome;end">🌐 Chrome\'da aç</a>' : "") +
+      '<button type="button" class="tm">Tamam</button></div>';
+    var bak = function () { var d = "Notification" in window ? Promise.resolve(Notification.permission) : Promise.resolve("yok");
+      (kon ? izinDurum("geolocation") : d).then(function (st) { if (st === "granted") { tost("✓ " + ad + " izni açıldı"); kapat(); } }); };
+    var kapat = function () { document.removeEventListener("visibilitychange", bak); P.kapa(); if (sonra) sonra(); };
+    document.addEventListener("visibilitychange", bak);
+    P.ic.querySelector(".tm").onclick = kapat; P.d.querySelector(".x").onclick = kapat;
+  }
   function izinPanel() {
     var P = pencere("🔐 İzinler", 1), ic = P.ic;
     ic.innerHTML = '<button type="button" class="hep">✓ Hepsine izin ver</button><div class="iL"></div>' +
@@ -703,23 +724,26 @@
       '<div class="dg alt" style="grid-template-columns:1fr"><button type="button" class="tm">Tamam</button></div>';
     var L = ic.querySelector(".iL");
     var R = {
-      bil: satir("🔔", "Bildirimler", "İzin ver", function () { return izinIste().then(function () { arkaPlanKaydet(); ciz(); }); }),
-      kon: satir("📍", "Konum", "İzin ver", function () { var s = R.kon.querySelector("small"); s.textContent = "Konum alınıyor…"; return konumdanYer().then(function (r) { ciz(r.hata); }); }, "Namaz vakitleri için"),
+      bil: satir("🔔", "Bildirimler", "İzin ver", function () { return izinIste().then(function (iz) { arkaPlanKaydet(); ciz(); if (iz === "denied") izinRehber("bil", ciz); }); }),
+      kon: satir("📍", "Konum", "İzin ver", function () { var s = R.kon.querySelector("small") || R.kon.querySelector(".sy").appendChild(document.createElement("small")); s.textContent = "Konum alınıyor…"; return konumdanYer().then(function (r) { ciz(r.hata); if (r.red) izinRehber("kon", ciz); }); }, "Namaz vakitleri için"),
       dep: satir("💾", "Kalıcı depolama", "İzin ver", function () { return (navigator.storage && navigator.storage.persist ? navigator.storage.persist() : Promise.resolve(false)).then(function () { indir(false); ciz(); }); }, "İnternetsiz okuma silinmesin"),
       yuk: satir("📲", "Uygulamayı yükle", "Yükle", function () { var b = document.getElementById("yukle"); P.kapa(); LSs("hp_kurulum", "1"); if (b) b.click(); }, "Ana ekrandan açılsın")
     };
     Object.keys(R).forEach(function (k) { L.appendChild(R[k]); });
     var tamam = function (r, yazi) { var b = r.querySelector(".sd"); b.hidden = true; var s = r.querySelector("small") || r.querySelector(".sy").appendChild(document.createElement("small")); s.textContent = yazi; r.classList.add("tm1"); };
+    /* reddedilmiş izin: düğme kalır, dokununca ayardan açma adımları gelir */
+    var reddi = function (r, tur) { var b = r.querySelector(".sd"); b.hidden = false; b.textContent = "Nasıl açılır?"; b.onclick = function () { izinRehber(tur, ciz); };
+      (r.querySelector("small") || r.querySelector(".sy").appendChild(document.createElement("small"))).textContent = "⚠ Daha önce reddedilmiş"; };
     var ciz = function (konHata) {
       var nz = "Notification" in window ? Notification.permission : "yok";
-      if (nz === "granted") tamam(R.bil, "✓ İzin verildi"); else if (nz === "denied") { R.bil.querySelector(".sd").hidden = true; (R.bil.querySelector("small") || R.bil.querySelector(".sy").appendChild(document.createElement("small"))).textContent = "⚠ Engelli: Chrome → Site ayarları → Bildirimler'den açın"; }
+      if (nz === "granted") tamam(R.bil, "✓ İzin verildi"); else if (nz === "denied") reddi(R.bil, "bil");
       else if (nz === "yok") R.bil.hidden = true;
       var y = vYer();
       izinDurum("geolocation").then(function (st) {
         var s = R.kon.querySelector("small");
         if (konHata) s.textContent = "⚠ " + konHata + (y ? " · " + y.ad : "");
         else if (st === "granted" && y) tamam(R.kon, "✓ " + y.ad);
-        else if (st === "denied") { R.kon.querySelector(".sd").hidden = true; s.textContent = "⚠ Engelli: Chrome → Site ayarları → Konum'dan açın"; }
+        else if (st === "denied") reddi(R.kon, "kon");
       });
       if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(function (p) { if (p) tamam(R.dep, "✓ Telefonda kalıcı"); }); else R.dep.hidden = true;
       R.yuk.hidden = yuklu() || !document.getElementById("yukle");
@@ -727,11 +751,14 @@
     ciz();
     ic.querySelector(".hep").onclick = function () {
       var b = this; b.disabled = true; b.textContent = "İzinler soruluyor…";
-      izinIste().then(function () { arkaPlanKaydet(); ciz(); return navigator.storage && navigator.storage.persist ? navigator.storage.persist() : null; })
+      var biz; izinIste().then(function (iz) { biz = iz; arkaPlanKaydet(); ciz(); return navigator.storage && navigator.storage.persist ? navigator.storage.persist() : null; })
         .then(function () { ciz(); return izinDurum("geolocation"); })
         .then(function (st) { if (st === "denied") return; var s = R.kon.querySelector("small"); if (s) s.textContent = "Konum alınıyor…"; return konumdanYer().then(function (r) { ciz(r.hata); }); })
-        .catch(function () {}).then(function () { b.disabled = false; b.textContent = "✓ Hepsine izin ver"; indir(false); });
+        .catch(function () {}).then(function () { b.disabled = false; b.textContent = "✓ Hepsine izin ver"; indir(false);
+          izinDurum("geolocation").then(function (st) { if (biz === "denied") izinRehber("bil", ciz); else if (st === "denied") izinRehber("kon", ciz); }); });
     };
+    var don = function () { if (!document.hidden && P.d.isConnected) ciz(); else if (!P.d.isConnected) document.removeEventListener("visibilitychange", don); };
+    document.addEventListener("visibilitychange", don);
     ic.querySelector(".tm").onclick = function () { LSs("hp_kurulum", "1"); P.kapa(); };
     P.d.querySelector(".x").addEventListener("click", function () { LSs("hp_kurulum", "1"); });
   }
