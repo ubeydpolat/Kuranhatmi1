@@ -439,7 +439,7 @@
      Hatim al: yer alma sayfası. Hatim bırak (kayıtlı okuyucu): panodaki yerleri sıralanır, her birinin yanında "Bırak";
      "Emin misiniz?" sorusuna Evet denirse kayıt panodan silinir, yöneticiye bildirim (e-posta) gider. */
   function ayarBolum(kutu, ayarKapa, satir) {
-    var h = document.createElement("div"); h.className = "shb"; h.textContent = T("ayar_hatim_baslik"); kutu.appendChild(h);
+    /* ara başlık yok: Hatim al satırı kendini anlatır */
     /* Hatim al: menünün en belirgin satırı (yeşil zemin, büyük yazı, altında hatim türleri) */
     var ha = satir("➕", esc(T("ayar_hatim_al")), null, function () { ayarKapa(); if (kayitli()) ac(); else if (kayitsizKim && kayitsizKim.ad && kayitsizKim.tel) { kimTamam = true; kayitAkisi = true; ac({ kayit: 1 }); } else kayit(); }, esc(T("ayar_hatim_al_alt")));
     ha.classList.add("srAna"); kutu.appendChild(ha);
@@ -499,8 +499,11 @@
     ".anaBlok .rz{flex:none;font-size:.78rem;font-weight:800;padding:4px 10px;border-radius:999px;background:#1f6b4f;color:#fff;white-space:nowrap}" +
     ".anaBlok .rz.rzD{background:#8a8a8a}.anaBlok .rz.rzT{background:#b8892b}" +
  ".anaBlok .ybB{display:inline-block;margin-top:6px;padding:7px 14px;border-radius:999px;border:1.5px solid #b8892b;color:#8a6516;font-weight:800;font-size:.85rem;background:transparent}" +
-    ".anaBlok .rzK{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px}.anaBlok .obas{align-items:flex-start}" +
-    ".anaBlok .brk{display:inline-block;font-size:.76rem;font-weight:700;color:#a3341f;text-decoration:underline;cursor:pointer}:root[data-theme=dark] .anaBlok .brk{color:#ffb4ab}" +
+    ".anaBlok .rz.rzT{background:#b8892b}.anaBlok .rzD2{color:#8a8a8a;font-weight:700}" +
+    ".anaBlok .yer{padding:10px 12px;margin-bottom:8px}.anaBlok .yer small{margin-top:1px}" +
+    "#yaSoru .opd{display:flex;flex-direction:column;gap:8px;margin-top:4px}#yaSoru .opd button{width:100%;padding:13px;border-radius:12px;font:inherit;font-weight:800;cursor:pointer;border:0}" +
+    "#yaSoru .oAl{background:#1f6b4f;color:#fff}#yaSoru .oBr{background:#b3261e;color:#fff}#yaSoru .oYb{background:transparent;border:1.5px solid #b8892b!important;color:#8a6516}#yaSoru .oYb.on{background:#b8892b;color:#fff}" +
+    "#yaSoru .oVz{background:transparent;border:1.5px solid var(--cizgi,#ccc)!important;color:var(--ink)}" +
     ".anaBlok .rzY{font-weight:700;color:#1f6b4f}:root[data-theme=dark] .anaBlok .rzY{color:#7fd0a8}";
     document.head.appendChild(st); })();
   /* telefon kimliği: kişi başı bir okumalı ortak okumalarda (Tahmidiye) yer alan telefonu tanır */
@@ -527,47 +530,54 @@
      Alınan toplam hedefi geçemez; yer/pay yoksa okunmaz. */
   var inpSt = "width:100%;box-sizing:border-box;font:inherit;padding:11px;border-radius:10px;border:1px solid var(--line,#ccc);margin:6px 0 10px";
   function ortakDurumYaz(o, j) { ["alinan", "ben", "benN", "benO", "say"].forEach(function (k) { if (j[k] != null) o[k] = j[k]; }); ortakBenYaz(o, o.ben); }
-  /* rozetIle: başlığın yanındaki "Yer al / İlave yer al" yazısına dokunuldu (karta dokununca yeri olan okumaya gider) */
-  function ortakYerAl(o, rozetIle) {
-    var kalan = Math.max(0, (o.hedef || 0) - (o.alinan || 0)), tr = function (n) { return (+n || 0).toLocaleString("tr"); };
-    if (o.tamamlandi) { if (o.ben) return ortakOkumaAc(o); return hata("Bu ortak okuma tamamlandı. Allah kabul etsin."); }
-    if (o.ben === 1 && (!rozetIle || !kalan)) return ortakOkumaAc(o);   /* okunacak yeri var: okumaya */
-    if (!kalan) return hata("Bu ortak okumanın bütün yerleri alındı. Allah kabul etsin.");
+  var tl = function (x) { return (+x || 0).toLocaleString("tr"); };
+  var blokYenile = function () { var e = document.getElementById("anaBlok"); if (e) e.remove(); anaYerlestir(); };
+  /* "Yer al/bırak" penceresi (Tahmidiye ve Tefriciye aynı):
+     kırmızı "Yerimi bırak" (okunmamış yeri varsa) · yeşil "Yer al" / "İlave yer al" (boş yer varsa) ·
+     "↻ Yeniden başlat" (yerler dolmuş ya da tamamlanmışsa, panodan açıksa) · Vazgeç */
+  function ortakPencere(o) {
     if (!kisiKod()) return;
-    var ad = (kimBilgi() || {}).ad || "";   /* kişi belli: isim sorulmaz */
-    var ilave = !!o.ben;
-    var h = "<h3>👥 " + esc(o.ad) + "</h3>";
-    if (!o.adet && ilave) h += "<p>Bir yer daha alınsın mı? (ör. aileniz için)</p>" + '<p class="yer">Boş yer: ' + tr(kalan) + "</p>";
-    else if (!o.adet) h += "<p>Okumadan önce kendinize yer alın. Okuyunca sayfanın sağ altındaki “✓ Okudum”a dokunun.</p>" + '<p class="yer">Boş yer: ' + tr(kalan) + " (" + tr(o.hedef) + " kişiden)</p>";
-    else if (ilave) h += '<p class="yer">Aldığınız: ' + tr(o.benN) + " adet<br>Okunan: " + tr(o.benO) + " · Kalan: " + tr(o.benN - o.benO) + "</p>" + (kalan ? "<p>İlave adet almak isterseniz sayısını yazın. Boş: " + tr(kalan) + " adet</p>" : "<p>Yerler doldu; ilave adet alınamıyor.</p>");
-    else h += "<p>Kaç adet okuyacaksanız o kadar yer alın. Okudukça sayacınız ilerler.</p>" + '<p class="yer">Boş: ' + tr(kalan) + " adet (hedef " + tr(o.hedef) + ")</p>";
-    if (o.adet && kalan) h += '<input id="oAlN" type="number" inputmode="numeric" min="1" max="' + kalan + '" placeholder="Adet (ör. ' + Math.min(100, kalan) + ')" style="' + inpSt + '">';
-    h += '<div class="d"><button type="button" data-x>Vazgeç</button>' +
-      (ilave && o.adet && o.ben === 1 ? '<button type="button" data-oku>Okumaya devam</button>' : "") +   /* Tahmidiye ilave penceresi: yalnız Vazgeç ve İlave yer al */
-      (kalan ? '<button type="button" class="ana" data-al>' + (ilave ? (o.adet ? "İlave adet al" : "İlave yer al") : "Yer al ve oku") + "</button>" : "") + "</div>";
+    var kalan = Math.max(0, (o.hedef || 0) - (o.alinan || 0)), tek = !o.adet, kal = Math.max(0, (o.benN || 0) - (o.benO || 0));
+    var alabilir = kalan > 0 && !o.tamamlandi, birakabilir = o.ben === 1 && kal > 0 && !o.tamamlandi, yb = o.yb && (o.tamamlandi || !kalan);
+    var bilgi = o.tamamlandi ? "✓ Bu ortak okuma tamamlandı. Allah kabul etsin."
+      : (o.ben ? (tek ? (o.benN > 1 ? "Aldığınız: " + tl(o.benN) + " yer · Okunan: " + tl(o.benO) : (o.ben === 2 ? "✓ Okudunuz" : "✓ Yer aldınız"))
+          : "Aldığınız: " + tl(o.benN) + " adet · Okunan: " + tl(o.benO)) + " · " : "") + (kalan ? "Boş: " + tl(kalan) + (tek ? " yer" : " adet") : "Yerler doldu");
+    var h = "<h3>👥 " + esc(o.ad) + '</h3><p class="yer">' + bilgi + "</p>";
+    if (alabilir && o.adet) h += '<input id="oAlN" type="number" inputmode="numeric" min="1" max="' + kalan + '" placeholder="Kaç adet? (ör. ' + Math.min(100, kalan) + ')" style="' + inpSt + '">';
+    h += '<div class="opd">' +
+      (birakabilir ? '<button type="button" class="oBr" data-br>✕ ' + (tek && kal === 1 ? "Yerimi bırak" : "Okunmamış " + tl(kal) + (tek ? " yeri" : " adedi") + " bırak") + "</button>" : "") +
+      (alabilir ? '<button type="button" class="oAl" data-al>＋ ' + (o.ben ? "İlave yer al" : "Yer al") + "</button>" : "") +
+      (yb ? '<button type="button" class="oYb" data-yb>↻ Yeniden başlat</button>' : "") +
+      '<button type="button" class="oVz" data-x>Vazgeç</button></div>';
     soruAc(h);
-    var ok = soru.querySelector("[data-oku]"); if (ok) ok.onclick = function () { soruKapa(); ortakOkumaAc(o); };
-    var al = soru.querySelector("[data-al]"); if (!al) return;
-    al.onclick = function () {
-      var b = this, ai = soru.querySelector("#oAlAd"), ni = soru.querySelector("#oAlN");
-      var a = ai ? (ai.value || "").replace(/\s+/g, " ").trim() : (LSg("hp_ortak_ad") || ad);
-      if (ai && a.length < 2) { ai.focus(); return; }
-      var n = ni ? Math.floor(+ni.value || 0) : 1;
+    var is = function (b, m, op, govde) {
+      b.disabled = true; b.textContent = m;
+      return cagir(op, Object.assign({ id: o.id, c: kisiKod(), c2: LSg("hp_cihaz") || "", ad: (kimBilgi() || {}).ad || "" }, govde || {}));
+    };
+    var al = soru.querySelector("[data-al]");
+    if (al) al.onclick = function () {
+      var ni = soru.querySelector("#oAlN"), n = ni ? Math.floor(+ni.value || 0) : 1;
       if (ni && n < 1) { ni.focus(); return; }
-      if (ai) LSs("hp_ortak_ad", a);
-      b.disabled = true; b.textContent = "Alınıyor…";
-      cagir("ortakAl", { id: o.id, c: kisiKod(), c2: LSg("hp_cihaz") || "", ad: a, adet: n }).then(function (j) {
-        if (j && j.ok) {
-          ortakDurumYaz(o, j);
-          if (o.adet && j.verilen && j.verilen < n) {
-            soruAc("<h3>👥 " + esc(o.ad) + "</h3><p>Boşta " + tr(j.verilen) + " adet kalmıştı, hepsi size verildi. Aldığınız: " + tr(j.benN) + " adet.</p>" + '<div class="d"><button type="button" class="ana" data-oku>Okumaya başla</button></div>');
-            soru.querySelector("[data-oku]").onclick = function () { soruKapa(); ortakOkumaAc(o); };
-            return;
-          }
-          soruKapa(); ortakOkumaAc(o); return;
-        }
-        if (j && j.dolu) { ortakDurumYaz(o, j); return hata("Bu ortak okumanın bütün " + (o.adet ? "adetleri" : "yerleri") + " alındı. Allah kabul etsin."); }
+      is(al, "Alınıyor…", "ortakAl", { adet: n }).then(function (j) {
+        if (j && j.ok) { ortakDurumYaz(o, j); soruKapa(); blokYenile(); if (o.adet && j.verilen && j.verilen < n) hata("Boşta " + tl(j.verilen) + " adet kalmıştı, hepsi size verildi."); else ortakOkumaAc(o); return; }
+        if (j && j.dolu) { ortakDurumYaz(o, j); blokYenile(); return hata("Bu ortak okumanın bütün yerleri alındı. Allah kabul etsin."); }
         hata((j && j.error) || "Olmadı. Tekrar deneyin.");
+      }, function (e) { hata(hataYaz(e)); });
+    };
+    var br = soru.querySelector("[data-br]");
+    if (br) br.onclick = function () {
+      is(br, "Bırakılıyor…", "ortakBirak").then(function (j) {
+        if (!j || !j.ok) return hata((j && j.error) || "Olmadı. Tekrar deneyin.");
+        ortakDurumYaz(o, j); soruKapa(); blokYenile();
+      }, function (e) { hata(hataYaz(e)); });
+    };
+    var y = soru.querySelector("[data-yb]");
+    if (y) y.onclick = function () {
+      if (!y.classList.contains("on")) { y.classList.add("on"); y.textContent = "↻ Yerler boşalır · Emin misiniz?"; return; }   /* ikinci dokunuşta başlar */
+      is(y, "Başlatılıyor…", "ortakYeniden").then(function (j) {
+        if (!j || !j.ok) return hata((j && j.error) || "Olmadı. Tekrar deneyin.");
+        ["say", "alinan", "ben", "benN", "benO", "tamamlandi"].forEach(function (k) { if (j[k] != null) o[k] = j[k]; });
+        ortakBenYaz(o, o.ben); soruKapa(); blokYenile();
       }, function (e) { hata(hataYaz(e)); });
     };
   }
@@ -581,87 +591,47 @@
     return anaIstek;
   }
   try { anaVeri = JSON.parse(sessionStorage.getItem("hp_ana_blok") || "null"); } catch (e) {}
+  /* ---------- Ana ekran: ortak okumalar ve mübarek gün hatimleri ----------
+     Kart iki satır: başlık + sağda rozet; altında doluluk ve durum (Yer var / Doldu / ✓ Yer aldınız …). */
   function anaBlok() {
     var M = window.HPMetin, goster = function (k) { return !M || M.goster(k); }, h = "";
     var Mb = goster("mubarek_ana") ? (anaVeri && anaVeri.m) || [] : [], Ob = goster("ortak_ana") && kisiKod() ? (anaVeri && anaVeri.o) || [] : [];   /* kayıtsız girişte ortak okumalar görünmez */
     if (Ob.length) {
       h += "<h3>" + esc(T("ortak_baslik")) + "</h3>";
       Ob.forEach(function (o) {
-        var yz = Math.min(100, o.hedef ? Math.round(100 * (o.say || 0) / o.hedef) : 0);
-        /* Ön alımlı ortak okuma kartı: başlığın yanında durum (Yer al / Yerler doldu / Tamamlandı),
-           altında alınan ve boş sayısı, onun altında kişinin kendi durumu */
-        var tl = function (x) { return (+x || 0).toLocaleString("tr"); }, bosY = Math.max(0, (o.hedef || 0) - (o.alinan || 0)), sat = [], rz = "";
+        var rz = "", alt = "";
         if (o.kisi) {
-          var tek = !o.adet;
-          /* Tahmidiye ve Tefriciye aynı kural: Yer al → Yerler doldu → Tamamlandı */
-          rz = o.tamamlandi ? '<span class="rz rzT">✓ Tamamlandı</span>' : !bosY ? '<span class="rz rzD">Yerler doldu</span>' : '<span class="rz" data-rz="' + esc(o.id) + '">' + (o.ben ? "İlave yer al" : "Yer al") + "</span>";
-          /* Yerimi bırak: rozetin hemen altında (ayrı satır kaplamasın) */
-          if (o.ben === 1 && !o.tamamlandi) rz = '<span class="rzK">' + rz + '<span class="brk" data-brk="' + esc(o.id) + '" role="button">Yerimi bırak</span></span>';
-          sat.push("Alınan: " + tl(o.alinan) + " · Boş: " + tl(bosY) + (tek ? "" : " adet"));
-          if (o.ben === 2) sat.push(tek ? (o.benN > 1 ? "✓ Aldığınız " + tl(o.benN) + " yeri okudunuz" : "✓ Okudunuz") : "✓ Aldığınız " + tl(o.benN) + " adedi okudunuz");
-          if ((o.tamamlandi || !bosY) && o.yb) sat.push('<span class="ybB" data-yb="' + esc(o.id) + '" role="button">↻ Yeniden başlat</span>');
-          if (o.ben === 1 && !o.tamamlandi) {
-            sat.push('<span class="rzY">' + (tek ? (o.benN > 1 ? tl(o.benN) + " yer aldınız · " + tl(o.benO) + " okundu" : "Yer aldınız") : tl(o.benN) + " adet yer aldınız · " + tl(o.benO) + " okundu, " + tl(o.benN - o.benO) + " kaldı") + " · Okumak için dokunun</span>");
-          }
-        } else sat.push("<i>" + tl(o.say) + "</i> / " + tl(o.hedef));
-        if (o.tur_say && !o.kisi) sat.push(o.tur_say + ". tur tamamlandı");
-        if (o.not) sat.push(esc(o.not));
-        h += '<button type="button" class="yer" data-ortak="' + esc(o.id) + '"><span class="ik">👥</span><span style="flex:1;min-width:0"><b class="obas"><span>' + esc(o.ad) + "</span>" + rz + "</b>" + sat.map(function (x) { return "<small>" + x + "</small>"; }).join("") +
-          '<span class="cubuk"><i style="width:' + yz + '%"></i></span></span><span class="ok">›</span></button>';
+          var tek = !o.adet, bosY = Math.max(0, (o.hedef || 0) - (o.alinan || 0));
+          rz = o.tamamlandi ? '<span class="rz rzT">✓ Tamamlandı</span>' : '<span class="rz">Yer al/bırak</span>';
+          var durum = o.tamamlandi ? (o.ben ? "✓ Okudunuz" : "")
+            : o.ben === 2 ? '<span class="rzY">✓ Okudunuz</span>'
+            : o.ben === 1 ? '<span class="rzY">✓ Yer aldınız' + (tek ? (o.benN > 1 ? " (" + tl(o.benN) + ")" : "") : ": " + tl(o.benN) + " (" + tl(o.benO) + " okundu)") + "</span>"
+            : bosY ? '<span class="rzY">Yer var</span>' : '<span class="rzD2">Doldu</span>';
+          alt = tl(o.alinan) + "/" + tl(o.hedef) + (tek ? "" : " adet") + (durum ? " · " + durum : "");
+        } else alt = "<i>" + tl(o.say) + "</i> / " + tl(o.hedef) + (o.tur_say ? " · " + o.tur_say + ". tur" : "");
+        if (o.not) alt += " · " + esc(o.not);
+        h += '<button type="button" class="yer" data-ortak="' + esc(o.id) + '"><span class="ik">👥</span><span style="flex:1;min-width:0"><b class="obas"><span>' + esc(o.ad) + "</span>" + rz + "</b><small>" + alt + '</small></span><span class="ok">›</span></button>';
       });
     }
     if (Mb.length) {
       h += "<h3>" + esc(T("mubarek_baslik")) + "</h3>";
       Mb.forEach(function (e) {
-        var kalan = Math.max(0, (e.toplam || 0) - (e.alinan || 0));
-        h += '<button type="button" class="yer" data-mh="' + esc(e.id) + '"><span class="ik">🕌</span><span><b>' + esc(e.ad) + "</b><small>" + (e.son ? esc(e.son) + " · " : "") + (kalan ? kalan + " boş cüz · Cüz almak için dokunun" : "Bütün cüzler alındı") + '</small></span><span class="ok">›</span></button>';
+        var kalan = Math.max(0, (e.toplam || 0) - (e.alinan || 0)), son = String(e.son || "").replace(/^(\d{2}\.\d{2})\.\d{4}$/, "$1");
+        h += '<button type="button" class="yer" data-mh="' + esc(e.id) + '"><span class="ik">🕌</span><span style="flex:1;min-width:0"><b class="obas"><span>' + esc(e.ad) + "</span>" +
+          (kalan ? '<span class="rz">Cüz al</span>' : '<span class="rz rzD">Doldu</span>') + "</b><small>" + (son ? esc(son) + " · " : "") + (kalan ? kalan + " boş cüz" : "Bütün cüzler alındı") + '</small></span><span class="ok">›</span></button>';
       });
     }
     if (!h) return null;
     var d = document.createElement("div"); d.className = "anaBlok"; d.id = "anaBlok"; d.innerHTML = h;
-    d.querySelectorAll("[data-rz]").forEach(function (r) {
-      r.onclick = function (ev) { ev.stopPropagation(); ev.preventDefault(); var o = Ob.filter(function (x) { return x.id === r.getAttribute("data-rz"); })[0]; if (o) ortakYerAl(o, true); };
-    });
-    d.querySelectorAll("[data-brk]").forEach(function (y) {
-      y.onclick = function (ev) {
-        ev.stopPropagation(); ev.preventDefault();
-        var o = Ob.filter(function (x) { return x.id === y.getAttribute("data-brk"); })[0]; if (!o) return;
-        var kal = Math.max(0, (o.benN || 0) - (o.benO || 0)), tl = function (x) { return (+x || 0).toLocaleString("tr"); };
-        var ne = o.adet ? "Okumadığınız " + tl(kal) + " adet" : kal > 1 ? "Okumadığınız " + tl(kal) + " yer" : "Aldığınız yer";
-        soruAc("<h3>👥 " + esc(o.ad) + "</h3><p>" + ne + " bırakılsın mı? Bırakılan yeri başkası alabilir." + (o.benO ? " Okuduklarınız sayılmaya devam eder." : "") + "</p>" +
-          '<div class="d"><button type="button" data-x>Vazgeç</button><button type="button" class="ana" data-ev>Bırak</button></div>');
-        soru.querySelector("[data-ev]").onclick = function () {
-          var bt = this; bt.disabled = true; bt.textContent = "Bırakılıyor…";
-          cagir("ortakBirak", { id: o.id, c: kisiKod(), c2: LSg("hp_cihaz") || "" }).then(function (j) {
-            if (!j || !j.ok) return hata((j && j.error) || "Olmadı. Tekrar deneyin.");
-            ortakDurumYaz(o, j); soruKapa();
-            var e = document.getElementById("anaBlok"); if (e) e.remove(); anaYerlestir();
-          }, function (e) { hata(hataYaz(e)); });
-        };
-      };
-    });
-    d.querySelectorAll("[data-yb]").forEach(function (y) {
-      y.onclick = function (ev) {
-        ev.stopPropagation(); ev.preventDefault();
-        var o = Ob.filter(function (x) { return x.id === y.getAttribute("data-yb"); })[0]; if (!o) return;
-        soruAc("<h3>↻ " + esc(o.ad) + "</h3><p>" + (o.tamamlandi ? "Bu ortak okuma tamamlandı." : "Bütün yerler alındı.") + " Yeniden başlatılırsa yerler boşalır ve herkes yeniden yer alabilir." + (o.tamamlandi ? "" : " Henüz “Okudum” demeyenlerin işaretleri de silinir.") + "</p>" +
-          '<div class="d"><button type="button" data-x>Vazgeç</button><button type="button" class="ana" data-ev>Yeniden başlat</button></div>');
-        soru.querySelector("[data-ev]").onclick = function () {
-          var bt = this; bt.disabled = true; bt.textContent = "Başlatılıyor…";
-          cagir("ortakYeniden", { id: o.id, c: kisiKod(), c2: LSg("hp_cihaz") || "", ad: (kimBilgi() || {}).ad || "" }).then(function (j) {
-            if (!j || !j.ok) return hata((j && j.error) || "Olmadı. Tekrar deneyin.");
-            ["say", "alinan", "ben", "benN", "benO", "tamamlandi"].forEach(function (k) { if (j[k] != null) o[k] = j[k]; });
-            ortakBenYaz(o, o.ben); soruKapa();
-            var e = document.getElementById("anaBlok"); if (e) e.remove(); anaYerlestir();
-          }, function (e) { hata(hataYaz(e)); });
-        };
-      };
-    });
     d.querySelectorAll("[data-ortak]").forEach(function (b) {
-      b.onclick = function () {
+      b.onclick = function (ev) {
         var o = Ob.filter(function (x) { return x.id === b.getAttribute("data-ortak"); })[0]; if (!o) return;
-        if (o.kisi) return ortakYerAl(o, false);
-        ortakOkumaAc(o);
+        if (!o.kisi) return ortakOkumaAc(o);
+        var rozet = ev.target && ev.target.closest && ev.target.closest(".rz");
+        /* kart: okunacak yeri varsa okumaya; rozet ya da yeri yoksa Yer al/bırak penceresi */
+        if (!rozet && o.ben === 1 && !o.tamamlandi) return ortakOkumaAc(o);
+        if (!rozet && o.tamamlandi && o.ben && !o.yb) return ortakOkumaAc(o);
+        ortakPencere(o);
       };
     });
     d.querySelectorAll("[data-mh]").forEach(function (b) {

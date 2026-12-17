@@ -30,9 +30,9 @@
   /* ---------- görünüm ---------- */
   var css = document.createElement("style");
   css.textContent =
-    "#kitaplar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}" +
-    "#kitaplar button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px 12px;border-radius:16px;border:1px solid var(--cizgi);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer}" +
-    "#kitaplar img{height:88px;width:auto;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.25)}#kitaplar b{font-size:1.08rem;font-weight:800}#kitaplar small{font-size:.86rem;font-weight:600;color:var(--ink);opacity:.75;text-align:center;line-height:1.25}" +
+    "#kitaplar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}" +
+    "#kitaplar button{display:flex;flex-direction:row;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;border:1px solid var(--cizgi);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:left}" +
+    "#kitaplar img{height:36px;width:auto;border-radius:3px;box-shadow:0 2px 5px rgba(0,0,0,.25)}#kitaplar b{font-size:.98rem;font-weight:800;line-height:1.15}#kitaplar small{display:none}" +
     "#kitaplar button:active{transform:scale(.98)}" +
     ".kpanel{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;animation:kpGel .2s ease}" +
     "@keyframes kpGel{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}" +
@@ -60,11 +60,10 @@
     ".ksure{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--cizgi);background:transparent;color:var(--ink);font:inherit;cursor:pointer}" +
     ".ksure .no{flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--altin);display:grid;place-items:center;font-size:.85rem;font-weight:800}" +
     ".ksure .ad{flex:1;min-width:0}.ksure .ad b{display:block;font-size:1.08rem;font-weight:800}.ksure .ad small{color:var(--ink);opacity:.75;font-size:.88rem;font-weight:600}.ksure .ar{font-family:'NurYazi','Scheherazade New',serif;font-size:1.4rem;direction:rtl;color:var(--ink)}" +
-    ".kuyari{border-radius:14px;padding:12px;margin:0 0 12px;border:1.5px solid #c9a24a;background:#fff4dc;color:#5c3d05}" +
-    ".kuyari.gece{border-color:#6d7bb0;background:#eef0f8;color:#2a3564}.kuyari .u{display:flex;gap:10px;align-items:flex-start}" +
-    ".kuyari .u b{display:block;font-size:1rem}.kuyari .u small{display:block;font-size:.86rem;opacity:.85;margin-top:2px}.kuyari .x{margin-left:auto;background:none;border:0;font-size:1.1rem;color:inherit;opacity:.6;cursor:pointer}" +
-    ".kuyari .d{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.kuyari .d button,.kuyari .d a{text-align:center;padding:9px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none}" +
-    ".kuyari .d .a{background:#0f3d2e;color:#fff;border:0}.kuyari .d .b{background:transparent;color:inherit;border:1.5px solid currentColor;opacity:.75}";
+    ".kuyari{display:flex;align-items:center;gap:8px;border-radius:12px;padding:7px 8px 7px 12px;margin:0 0 10px;border:1.5px solid #c9a24a;background:#fff4dc;color:#5c3d05;font-weight:700;font-size:.94rem}" +
+    ".kuyari.gece{border-color:#6d7bb0;background:#eef0f8;color:#2a3564}.kuyari span{flex:1;min-width:0}" +
+    ".kuyari .a{flex:none;background:#0f3d2e;color:#fff;border:0;border-radius:999px;padding:7px 16px;font:inherit;font-weight:800;cursor:pointer}" +
+    ".kuyari .x{flex:none;background:none;border:0;font-size:1.05rem;color:inherit;opacity:.6;cursor:pointer;padding:4px 6px}";
   document.head.appendChild(css);
   var font = document.createElement("style");
   font.textContent = "@font-face{font-family:'NurYazi';src:url('" + OKU + "osman-taha-nur.woff2') format('woff2');font-display:swap}";
@@ -273,11 +272,11 @@
     var tur = new Date(s.t).getHours() >= 18 ? "son" : "bas";
     var kp = J("hp_uyari_kapat", {}); if (kp[tur] === d.g) return null;
     var w = document.createElement("div"); w.className = "kuyari" + (tur === "son" ? " gece" : ""); w.id = "kUyari";
-    w.innerHTML = '<div class="u"><span style="font-size:1.4rem">' + (tur === "son" ? "🌙" : "🔔") + '</span><span><b>' + (tur === "son" ? "Gün bitmeden okumanız bekliyor" : "Bugünkü okumanız bekliyor") + "</b><small>" +
-      (d.okunmadi > 1 ? d.okunmadi + " yeriniz" : "Yeriniz") + ' henüz okundu olarak işaretlenmedi.</small></span><button type="button" class="x" aria-label="Kapat">✕</button></div>' +
-      '<div class="d"><button type="button" class="a">Şimdi oku</button><button type="button" class="b">Sonra</button></div>';
+    /* tek satır şerit: 🔔 N yeriniz okunmadı [Oku] ✕ (✕ = sonra) */
+    w.innerHTML = (tur === "son" ? "🌙" : "🔔") + "<span>" + (d.okunmadi > 1 ? d.okunmadi + " yeriniz" : "Yeriniz") + " okunmadı</span>" +
+      '<button type="button" class="a">Oku</button><button type="button" class="x" aria-label="Sonra" title="Sonra">✕</button>';
     var sonra = function () { kp[tur] = d.g; LSs("hp_uyari_kapat", JSON.stringify(kp)); w.remove(); };
-    w.querySelector(".x").onclick = sonra; w.querySelector(".b").onclick = sonra;
+    w.querySelector(".x").onclick = sonra;
     w.querySelector(".a").onclick = function () {
       var L = document.querySelectorAll("#liste a.yer"), hedef = null;
       for (var i = 0; i < L.length; i++) if (!L[i].querySelector(".dr.tm")) { hedef = L[i]; break; }
