@@ -2405,6 +2405,14 @@ if(window.HPMesaj){
  const cBolum=n=>yerFmt([...new Set(places(n).map(p=>p.bugun))]);
  HPMesaj.kur({
   pano:"cevsen",
+  telefonlar:()=>Object.assign({},TEL),
+  /* Kişi temizliği: a ismini b isminde birleştirir (bütün gruplar ve günler, telefon, kişi grupları) */
+  birlestir:async(a,b)=>{a=bn(String(a||"")).trim();b=bn(String(b||"")).trim().replace(/\s+/g," ").slice(0,60);if(!a||!b||a==b)return 0;
+   for(let i=0;i<120&&busy;i++)await new Promise(r=>setTimeout(r,250));
+   let n=0;const nb=mapCells(x=>{if(x&&bn(x)==a){n++;return b+x.slice(a.length)}return x},-1);
+   if(n&&!(await direct(nb,`İsim birleştirildi: ${a} → ${b}`)))throw new Error("kaydedilemedi");
+   const ka=telKey(a),kb=telKey(b);if(ka in TEL){const nt={...TEL};if(!nt[kb]&&nt[ka])nt[kb]=nt[ka];delete nt[ka];if(tdoc)await tdoc.set({liste:nt});TEL=nt;telStore()}
+   await gRename(a,b);return n},
   kisiler:()=>B?hsNames().map(n=>({n,tel:TEL[telKey(n)]||"",yer:[...new Set(places(n).map(p=>p.bugun))].join(", ")})):[],
   metin:(n,t)=>{if(!B)return t||"";const s=t==null?sablon:t,b=cBolum(n);return s.split("{isim}").join(n).split("{bölüm}").join(b).split("{bolum}").join(b).split("{tarih}").join(`${fmt(TODAY)} ${gunAdi(TODAY)}`).split("{takvim}").join(s.includes("{takvim}")?tkLinks(n,TODAY):"")},
   tpl:msgTpl,

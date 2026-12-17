@@ -4064,6 +4064,25 @@ const kMesaj = window.HPMesaj ? HPMesaj.kur({
   isaretle: (n, tur) => gndMark(n, tur),
   tablo: (n, mod) => ctDosyalar(n, mod),
   ro: () => readOnly,
+  telefonlar: () => data ? Object.assign({}, data.telefonlar || {}) : {},
+  /* Kişi temizliği: a ismini b isminde birleştirir (yerler, telefon, gönderim kaydı, gruplar) ve hemen kaydeder */
+  birlestir: async (a, b) => {
+    a = String(a || "").trim(); b = String(b || "").trim().replace(/\s+/g, " ").slice(0, 60);
+    if (!data || !a || !b || a === b) return 0; if (readOnly) throw new Error("salt okunur");
+    try { const f = window.hatimPanolari && await window.hatimPanolari.fresh; if (f && f.changed && !f.adopted) throw 0; } catch (e) { throw new Error("pano güncelleniyor, yeniden deneyin"); }
+    for (let i = 0; i < 120 && saving; i++) await new Promise(r => setTimeout(r, 250));
+    const sb = snap(), n = mapAll(v => renameInCell(v, a, b)), T = data.telefonlar || (data.telefonlar = {});
+    if (a in T) { if (!T[b] && T[a]) T[b] = T[a]; delete T[a]; }
+    if (data.gonderim && data.gonderim[a]) { if (!data.gonderim[b]) data.gonderim[b] = data.gonderim[a]; delete data.gonderim[a]; }
+    if (data.mesajKaydi) Object.values(data.mesajKaydi).forEach(o => { if (o && typeof o === "object" && o[a]) { if (!o[b]) o[b] = o[a]; delete o[a]; } });
+    gRename(a, b);
+    if (Array.isArray(data.digerIsimler)) data.digerIsimler = data.digerIsimler.filter(x => x !== a);
+    const m = `İsim birleştirildi: ${a} → ${b} (${n} yer)`; logOp(m); record(m, sb); render();
+    clearTimeout(saveTimer); try { telSync(); } catch (e) {}
+    await save(); for (let i = 0; i < 120 && (saving || pending); i++) await new Promise(r => setTimeout(r, 250));
+    if (saveFails || readOnly || /\berr\b/.test(statusEl.className)) throw new Error("kaydedilemedi");
+    return n;
+  },
   yardim: "{okuma} okuma uygulaması linkini tarif cümlesiyle yazar. {isim} kişinin adı, {yerler} okuyacağı cüzler, {tarih} bugünün tarihi, {takvim} kişinin takvim linki yerine geçer.",
   hazirEk: [{ ad: "Okuma uygulaması linki", metin: "Selamün aleyküm.\nSize verilen okuma yerlerini bu uygulamadan açabilirsiniz. Linke dokunup telefon numaranızı ya da adınızı yazmanız yeterli; sayfadaki “📲 Uygulamayı yükle” ile telefonunuza da kurabilirsiniz:\n" + new URL("../oku/", location.href).href + "\nAllah kabul etsin. Dualarınızı beklerim." }]
 }) : null;
