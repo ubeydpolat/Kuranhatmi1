@@ -64,11 +64,6 @@ input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:1
 .alt a{color:var(--accent);font-weight:600;text-decoration:none;padding:6px 4px}
 #cerceveler{position:fixed;left:-10000px;top:0;width:420px;height:800px;overflow:hidden;pointer-events:none;opacity:0}
 #cerceveler iframe{width:420px;height:800px;border:0}
-#kkcer{position:fixed;inset:0;z-index:2147480000;background:var(--bg);display:flex;flex-direction:column}
-#kkcer .ust{display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top,0px)) 10px 8px;border-bottom:1px solid var(--line)}
-#kkcer .ust b{flex:1;font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#kkcer .ust button{min-height:44px;min-width:48px;font-weight:700}
-#kkcer iframe{flex:1 1 auto;width:100%;border:0;background:var(--bg)}
 </style>
 </head>
 <body>
@@ -1069,7 +1064,6 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
 <section class="card" id="kart" hidden aria-label="Kimlik kartı"></section>
 <section class="card" id="temiz" hidden aria-label="Kişi temizliği"></section>
 <div id="cerceveler" aria-hidden="true"></div>
-<section id="kkcer" hidden aria-label="Kişi kartı"><div class="ust"><button type="button" id="kkGeri" aria-label="Kişi kartını kapat">‹</button><b id="kkBas"></b></div></section>
 <script>
 (function () {
   "use strict";
@@ -1261,16 +1255,11 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     el.replaceChildren.apply(el, nodes);
   }
 
-  /* Panonun kendi kişi kartı bu sayfada açılır (pano gizli kipte, kişinin kartıyla); ‹ ile kişi listesine dönülür */
-  var kkSon = null;
+  /* Panonun kendi kişi kartı: pano o kişinin kartıyla açılır; geri dönünce bu kişinin özeti yeniden açılır */
   function kkAc(p, isim) {
-    var el = $("kkcer"), f = el.querySelector("iframe"); kkSon = [p, isim];
-    $("kkBas").textContent = P[p].ic + " " + isim;
-    if (f) f.remove(); f = document.createElement("iframe"); f.title = P[p].ad + " · " + isim + " kişi kartı";
-    f.src = P[p].yol + "?gomulu=1&kisi=" + encodeURIComponent(isim); el.append(f); el.hidden = false;
+    try { history.replaceState(history.state, "", location.pathname + location.search + "#kisi=" + encodeURIComponent(kartAd || isim)); } catch (e) {}
+    location.href = P[p].yol + "?kisi=" + encodeURIComponent(isim);
   }
-  $("kkGeri").onclick = function () { $("kkcer").hidden = true; };
-  HW.register($("kkcer"), { close: function () { $("kkcer").hidden = true; }, state: function () { var k = kkSon; return function () { if (k) kkAc(k[0], k[1]); }; } });
 
   /* ---------- Kişi temizliği: benzer yazılmış isimler, telefonu eksik olanlar ---------- */
   function yakin(a, b) {
