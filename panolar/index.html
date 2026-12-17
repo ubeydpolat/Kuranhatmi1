@@ -202,13 +202,15 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
   function okuSay(p) {
     var dz = {}; try { dz = JSON.parse(LSg("hp_okudz_" + p, "null")); } catch (e) {}
     if (!LSg("hp_key", "")) return Promise.resolve({ e: "sifre" });
-    if (!dz || !Object.keys(dz).length || !window.hatimPanolari) return Promise.resolve({ e: "dizin" });
+    if (!dz || !Object.keys(dz).length) return Promise.resolve({ e: "dizin" });
     var d = new Date(), gun = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
-    return window.hatimPanolari.call("okumaOzet", { gun: gun, pano: p }).then(function (j) {
+    // Bütün dağıtım adresleri denenir (biri eski sürümde kalsa da güncel olandan alınır)
+    return cagir("okumaOzet", { gun: gun, pano: p }).then(function (j) {
+      if (j && j.error) throw new Error(/Bilinmeyen/.test(j.error) ? "guncel" : "ag");
       var oku = {}; ((j && j.L) || []).forEach(function (r) { oku[fold(r.ad)] = 1; });
       var ad = {}; Object.keys(dz).forEach(function (k) { var x = dz[k]; if (x && x.ad) ad[fold(x.ad)] = 1; });
       return Object.keys(ad).filter(function (k) { return !oku[k]; }).length;
-    }, function (e) { return { e: e && e.code === "not_granted" ? "sifre" : /Bilinmeyen/.test(e && e.message || "") ? "guncel" : "ag" }; });
+    }, function (e) { return { e: (e && e.message) || "ag" }; });
   }
   Promise.all(PK.map(okuSay)).then(function (S) {
     var y = $("bOkuY"), sat = $("bOku"), any = false, hata = null; y.textContent = "";
