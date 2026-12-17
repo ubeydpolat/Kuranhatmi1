@@ -846,7 +846,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       var durum = p.querySelector("#dGpsDurum");
       p.querySelector("#dGps").onclick = function () {
         durum.style.display = "block"; durum.textContent = "Konum alınıyor…";
-        konumdanBul(function (ok, msg) { if (ok) kapat(); else durum.textContent = msg; });
+        konumdanBul(function (ok, msg, red) { if (ok) kapat(); else { durum.textContent = msg; if (red) p.querySelector("#dElle").click(); } });
       };
       var elleAcildi = false;
       p.querySelector("#dElle").onclick = function () {
@@ -906,8 +906,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
             });
           }).catch(function () { bitti(false, "Konumdan il/ilçe bulunamadı. Elle seçin."); });
       }, function (e) {
-        bitti(false, e && e.code === 1 ? "Konum izni verilmedi. Tarayıcı ayarlarından izin verin ya da elle seçin."
-                                       : "Konum alınamadı. Telefonun konumunu (GPS) açıp tekrar dokunun ya da elle seçin.");
+        bitti(false, e && e.code === 1 ? "Konum izni kapalı; il / ilçeyi aşağıdan seçin."
+                                       : "Konum alınamadı. Telefonun konumunu (GPS) açıp tekrar dokunun ya da elle seçin.", e && e.code === 1);
       }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 30 * 60000 });
     }
     function yerKoy(id, ad) { var y = yer(); kaydet("ko_dyer", { id: id, ad: ad, kaynak: "gps" }); if (!y || y.id !== id) hata = 0; yaz(); }
@@ -917,8 +917,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     var soruldu = false;
     function basla() {
       yaz();
-      /* yer seçili değilse: önce konumdan dene (izin sorabilir); olmazsa vakte dokununca iki seçenek çıkar */
-      if (!yer() && !soruldu) { soruldu = true; izin(function (st) { if (st !== "denied") konumdanBul(function (ok) { if (!ok) yaz(); }); }); }
+      /* yer seçili değilse izin kendiliğinden SORULMAZ (açıklamasız soru çoğu kez reddedilir, sonra telefon bir daha sormaz);
+         vakte dokununca "Konumdan bul" / "Elle seç" çıkar */
+      if (!yer() && !soruldu) { soruldu = true; yaz(); }
     }
     new MutationObserver(basla).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     basla(); setInterval(function () { if (yer()) yaz(); }, 20000);
