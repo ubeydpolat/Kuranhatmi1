@@ -558,10 +558,11 @@ const HatimYerAl = (function () {
      { id, tur: 'sekine'|'tefriciye'|'tahmidiye', ad, hedef, not, say, tamam (tamamlanan tur), acik, t,
        alanlar: [{ c: telefon kimliği, ad, t, n: aldığı adet, o: okuduğu adet }] (ön alımlı türlerde) }
      Ön alım: kişi okumadan önce yer alır; alınan toplam hedefi geçemez, böylece fazla okunmaz.
-       tahmidiye: herkes bir defa okur (adet 1, hedef = kişi sayısı)
+       tahmidiye: her yer bir okumadır (hedef = yer sayısı); bir telefon ilave yer de alabilir (ör. ailesi için)
        tefriciye: herkes istediği kadar adet alır (ör. 100), okumaları kendi payına kadar sayılır
      Hedefe ulaşınca okuma "tamamlandı" olarak kalır (yer alınmaz); yeni tur panodan "Sayacı sıfırla" ile ya da
-     okuma uygulamasındaki "Yeniden başlat" düğmesiyle (ortakYeniden) başlar. Düğme panodan kaldırılabilir (yb: false). */
+     okuma uygulamasındaki "Yeniden başlat" düğmesiyle (ortakYeniden) başlar; düğme yerler dolunca açılır (tamamlanmayı
+     beklemez, çünkü bazıları "Okudum" demeyi unutabilir). Düğme panodan kaldırılabilir (yb: false). */
   const ORTAK_TUR = { sekine: 'Sekine', tefriciye: 'Salât-ı Tefriciye', tahmidiye: 'Tahmidiye' };
   const KISI_TUR = { tahmidiye: 'tek', tefriciye: 'adet' };
   const cihazTemiz = c => { c = String(c || ''); return /^[a-z0-9]{6,30}$/.test(c) ? c : ''; };
@@ -601,7 +602,8 @@ const HatimYerAl = (function () {
         if (!o || o.acik === false) return { error: 'Bu ortak okuma kapatılmış.', yok: true };
         if (!KISI_TUR[o.tur]) return { error: 'Bu ortak okuma yeniden başlatılamaz.' };
         if (o.yb === false) return { error: 'Yeniden başlatma kapalı.' };
-        if (!o.tamamlandi) return Object.assign({ ok: true, zaten: true }, kisiDurum(o, c));   /* başkası başlatmış */
+        if (!o.tamamlandi && alinanTop(o) < o.hedef) return Object.assign({ ok: true, zaten: true }, kisiDurum(o, c));   /* yerler dolmamış ya da başkası başlatmış */
+        if (!o.tamamlandi) o.tamam = (o.tamam || 0) + 1;   /* dolmuş ama "Okudum" eksik kalmış tur da sayılır */
         o.say = 0; o.alanlar = []; o.tamamlandi = false; ortakYaz_(L);
         bildir_('👥 Ortak okuma yeniden başlatıldı: ' + o.ad, o.ad + ' ortak okuması okuma uygulamasından yeniden başlatıldı' + (b.ad ? ' (' + adTemiz(b.ad) + ')' : '') + '. Yeni tur: ' + ((o.tamam || 0) + 1) + '.');
         return Object.assign({ ok: true }, kisiDurum(o, c));
@@ -622,10 +624,9 @@ const HatimYerAl = (function () {
           return Object.assign({ ok: true }, kisiDurum(o, c));
         }
         if (o.tamamlandi) return Object.assign({ dolu: true }, kisiDurum(o, c));
-        if (a && tip === 'tek') return Object.assign({ ok: true, zaten: true }, kisiDurum(o, c));
         const kalan = o.hedef - alinanTop(o);
         if (kalan <= 0) return Object.assign({ dolu: true }, kisiDurum(o, c));
-        let adet = tip === 'tek' ? 1 : Math.floor(+b.adet || 0);
+        let adet = Math.floor(+b.adet || 0) || (tip === 'tek' ? 1 : 0);
         if (!isInt(adet, 1, 10000000)) return { error: 'Adet yazın.' };
         adet = Math.min(adet, kalan);
         if (a) { a.n = aN(a) + adet; if (a.o == null) a.o = aO(a); delete a.ok; }

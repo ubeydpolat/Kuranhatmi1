@@ -468,25 +468,24 @@
      Alınan toplam hedefi geçemez; yer/pay yoksa okunmaz. */
   var inpSt = "width:100%;box-sizing:border-box;font:inherit;padding:11px;border-radius:10px;border:1px solid var(--line,#ccc);margin:6px 0 10px";
   function ortakDurumYaz(o, j) { ["alinan", "ben", "benN", "benO", "say"].forEach(function (k) { if (j[k] != null) o[k] = j[k]; }); ortakBenYaz(o, o.ben); }
-  function ortakYerAl(o) {
+  /* rozetIle: başlığın yanındaki "Yer al / İlave yer al" yazısına dokunuldu (karta dokununca yeri olan okumaya gider) */
+  function ortakYerAl(o, rozetIle) {
     var kalan = Math.max(0, (o.hedef || 0) - (o.alinan || 0)), tr = function (n) { return (+n || 0).toLocaleString("tr"); };
     if (o.tamamlandi) { if (o.ben) return ortakOkumaAc(o); return hata("Bu ortak okuma tamamlandı. Allah kabul etsin."); }
-    if (!o.adet) {   /* Tahmidiye */
-      if (o.ben) return ortakOkumaAc(o);
-      if (!kalan) return hata("Bu ortak okumanın bütün yerleri alındı. Allah kabul etsin.");
-    } else if (o.ben === 1 && !kalan) return ortakOkumaAc(o);   /* ilave alınamaz: doğrudan okumaya */
-    else if (!o.ben && !kalan) return hata("Bu ortak okumanın bütün adetleri alındı. Allah kabul etsin.");
+    if (o.ben === 1 && (!rozetIle || !kalan)) return ortakOkumaAc(o);   /* okunacak yeri var: okumaya */
+    if (!kalan) return hata("Bu ortak okumanın bütün yerleri alındı. Allah kabul etsin.");
     var ad = LSg("hp_oku_ad") || (kayitsizKim && kayitsizKim.ad) || LSg("hp_ortak_ad") || "";
-    var ilave = o.adet && o.ben;
+    var ilave = !!o.ben;
     var h = "<h3>👥 " + esc(o.ad) + "</h3>";
-    if (!o.adet) h += "<p>Okumadan önce kendinize yer alın. Okuyunca sayfanın sağ altındaki “✓ Okudum”a dokunun.</p>" + '<p class="yer">Boş yer: ' + tr(kalan) + " (" + tr(o.hedef) + " kişiden)</p>";
+    if (!o.adet && ilave) h += '<p class="yer">Aldığınız: ' + tr(o.benN) + " yer · Okunan: " + tr(o.benO) + "</p><p>Bir yer daha alınsın mı? (ör. aileniz için; her yer bir okumadır)</p>" + '<p class="yer">Boş yer: ' + tr(kalan) + "</p>";
+    else if (!o.adet) h += "<p>Okumadan önce kendinize yer alın. Okuyunca sayfanın sağ altındaki “✓ Okudum”a dokunun.</p>" + '<p class="yer">Boş yer: ' + tr(kalan) + " (" + tr(o.hedef) + " kişiden)</p>";
     else if (ilave) h += '<p class="yer">Aldığınız: ' + tr(o.benN) + " adet<br>Okunan: " + tr(o.benO) + " · Kalan: " + tr(o.benN - o.benO) + "</p>" + (kalan ? "<p>İlave adet almak isterseniz sayısını yazın. Boş: " + tr(kalan) + " adet</p>" : "<p>Yerler doldu; ilave adet alınamıyor.</p>");
     else h += "<p>Kaç adet okuyacaksanız o kadar yer alın. Okudukça sayacınız ilerler.</p>" + '<p class="yer">Boş: ' + tr(kalan) + " adet (hedef " + tr(o.hedef) + ")</p>";
     if (!ilave) h += '<input id="oAlAd" placeholder="İsminiz" value="' + esc(ad) + '" style="' + inpSt + '">';
     if (o.adet && kalan) h += '<input id="oAlN" type="number" inputmode="numeric" min="1" max="' + kalan + '" placeholder="Adet (ör. ' + Math.min(100, kalan) + ')" style="' + inpSt + '">';
     h += '<div class="d"><button type="button" data-x>Vazgeç</button>' +
       (ilave && o.ben === 1 ? '<button type="button" data-oku>Okumaya devam</button>' : "") +
-      (kalan ? '<button type="button" class="ana" data-al>' + (ilave ? "İlave adet al" : "Yer al ve oku") + "</button>" : "") + "</div>";
+      (kalan ? '<button type="button" class="ana" data-al>' + (ilave ? (o.adet ? "İlave adet al" : "İlave yer al") : "Yer al ve oku") + "</button>" : "") + "</div>";
     soruAc(h);
     var ok = soru.querySelector("[data-oku]"); if (ok) ok.onclick = function () { soruKapa(); ortakOkumaAc(o); };
     var al = soru.querySelector("[data-al]"); if (!al) return;
@@ -536,11 +535,11 @@
         if (o.kisi) {
           var tek = !o.adet;
           /* Tahmidiye ve Tefriciye aynı kural: Yer al → Yerler doldu → Tamamlandı */
-          rz = o.tamamlandi ? '<span class="rz rzT">✓ Tamamlandı</span>' : !bosY ? '<span class="rz rzD">Yerler doldu</span>' : '<span class="rz">Yer al</span>';
+          rz = o.tamamlandi ? '<span class="rz rzT">✓ Tamamlandı</span>' : !bosY ? '<span class="rz rzD">Yerler doldu</span>' : '<span class="rz" data-rz="' + esc(o.id) + '">' + (o.ben ? "İlave yer al" : "Yer al") + "</span>";
           sat.push("Alınan: " + tl(o.alinan) + " · Boş: " + tl(bosY) + (tek ? "" : " adet"));
-          if (o.ben === 2) sat.push(tek ? "✓ Okudunuz" : "✓ Aldığınız " + tl(o.benN) + " adedi okudunuz");
-          if (o.tamamlandi && o.yb) sat.push('<span class="ybB" data-yb="' + esc(o.id) + '" role="button">↻ Yeniden başlat</span>');
-          else if (o.ben === 1 && !o.tamamlandi) sat.push('<span class="rzY">' + (tek ? "Yer aldınız" : tl(o.benN) + " adet yer aldınız · " + tl(o.benO) + " okundu, " + tl(o.benN - o.benO) + " kaldı") + " · Okumak için dokunun</span>");
+          if (o.ben === 2) sat.push(tek ? (o.benN > 1 ? "✓ Aldığınız " + tl(o.benN) + " yeri okudunuz" : "✓ Okudunuz") : "✓ Aldığınız " + tl(o.benN) + " adedi okudunuz");
+          if ((o.tamamlandi || !bosY) && o.yb) sat.push('<span class="ybB" data-yb="' + esc(o.id) + '" role="button">↻ Yeniden başlat</span>');
+          else if (o.ben === 1 && !o.tamamlandi) sat.push('<span class="rzY">' + (tek ? (o.benN > 1 ? tl(o.benN) + " yer aldınız · " + tl(o.benO) + " okundu" : "Yer aldınız") : tl(o.benN) + " adet yer aldınız · " + tl(o.benO) + " okundu, " + tl(o.benN - o.benO) + " kaldı") + " · Okumak için dokunun</span>");
         } else sat.push("<i>" + tl(o.say) + "</i> / " + tl(o.hedef));
         if (o.tur_say && !o.kisi) sat.push(o.tur_say + ". tur tamamlandı");
         if (o.not) sat.push(esc(o.not));
@@ -557,11 +556,14 @@
     }
     if (!h) return null;
     var d = document.createElement("div"); d.className = "anaBlok"; d.id = "anaBlok"; d.innerHTML = h;
+    d.querySelectorAll("[data-rz]").forEach(function (r) {
+      r.onclick = function (ev) { ev.stopPropagation(); ev.preventDefault(); var o = Ob.filter(function (x) { return x.id === r.getAttribute("data-rz"); })[0]; if (o) ortakYerAl(o, true); };
+    });
     d.querySelectorAll("[data-yb]").forEach(function (y) {
       y.onclick = function (ev) {
         ev.stopPropagation(); ev.preventDefault();
         var o = Ob.filter(function (x) { return x.id === y.getAttribute("data-yb"); })[0]; if (!o) return;
-        soruAc("<h3>↻ " + esc(o.ad) + "</h3><p>Bu ortak okuma tamamlandı. Yeniden başlatılırsa yerler boşalır ve herkes yeniden yer alabilir.</p>" +
+        soruAc("<h3>↻ " + esc(o.ad) + "</h3><p>" + (o.tamamlandi ? "Bu ortak okuma tamamlandı." : "Bütün yerler alındı.") + " Yeniden başlatılırsa yerler boşalır ve herkes yeniden yer alabilir." + (o.tamamlandi ? "" : " Henüz “Okudum” demeyenlerin işaretleri de silinir.") + "</p>" +
           '<div class="d"><button type="button" data-x>Vazgeç</button><button type="button" class="ana" data-ev>Yeniden başlat</button></div>');
         soru.querySelector("[data-ev]").onclick = function () {
           var bt = this; bt.disabled = true; bt.textContent = "Başlatılıyor…";
@@ -577,7 +579,7 @@
     d.querySelectorAll("[data-ortak]").forEach(function (b) {
       b.onclick = function () {
         var o = Ob.filter(function (x) { return x.id === b.getAttribute("data-ortak"); })[0]; if (!o) return;
-        if (o.kisi) return ortakYerAl(o);
+        if (o.kisi) return ortakYerAl(o, false);
         ortakOkumaAc(o);
       };
     });
