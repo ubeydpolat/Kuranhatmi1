@@ -1,0 +1,64 @@
+/**
+ * SMS AKTARIM – Hatim panolarından SMS Gateway for Android (SMSGate) uygulamasına SMS iletir.
+ * Panolar SMSGate'e doğrudan bağlanamaz (tarayıcı izin vermez); istek bu küçük web uygulaması üzerinden gider.
+ * Kullanıcı adı ve şifre burada saklanmaz: panodaki "⚙ Otomatik SMS ayarı"ndan her istekle gelir.
+ *
+ * KURULUM (bir kez):
+ *  1. script.google.com → Yeni proje. Adını "SMS Aktarım" yapın.
+ *  2. Kod.gs'nin içindekileri silip bu dosyanın tamamını yapıştırın, kaydedin.
+ *  3. Dağıt → Yeni dağıtım → türü: Web uygulaması.
+ *     Yürütme: Ben · Erişimi olanlar: Herkes → Dağıt → izinleri onaylayın.
+ *  4. Çıkan "Web uygulaması URL"sini (…/exec) kopyalayıp panoda "⚙ Otomatik SMS ayarı"ndaki
+ *     Aktarım adresi kutusuna yapıştırın.
+ */
+var SMSGATE = 'https://api.sms-gate.app/3rdparty/v1';
+
+function doPost(e) {
+  var cevap;
+  try {
+    var b = JSON.parse(e.postData.contents || '{}');
+    if (!b.u || !b.p) throw new Error('Kullanıcı adı ve şifre eksik.');
+    var yetki = 'Basic ' + Utilities.base64Encode(String(b.u) + ':' + String(b.p), Utilities.Charset.UTF_8);
+    if (b.op === 'dene') cevap = dene_(yetki);
+    else if (b.op === 'gonder') cevap = gonder_(yetki, b.m || []);
+    else throw new Error('Bilinmeyen istek.');
+  } catch (err) {
+    cevap = { ok: false, hata: String(err && err.message || err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(cevap)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet() {
+  return ContentService.createTextOutput('SMS aktarım çalışıyor.');
+}
+
+/* Kullanıcı adı/şifre doğru mu, telefon bağlı mı */
+function dene_(yetki) {
+  var r = UrlFetchApp.fetch(SMSGATE + '/devices', { headers: { Authorization: yetki }, muteHttpExceptions: true });
+  var kod = r.getResponseCode();
+  if (kod === 401 || kod === 403) return { ok: false, hata: 'Kullanıcı adı ya da şifre yanlış.' };
+  if (kod >= 300) return { ok: false, hata: 'SMSGate cevap vermedi (' + kod + ').' };
+  var L = []; try { L = JSON.parse(r.getContentText()) || []; } catch (x) {}
+  if (!L.length) return { ok: false, hata: 'Hesaba bağlı telefon yok. Uygulamada Cloud server açık ve servis başlatılmış olmalı.' };
+  return { ok: true, cihaz: L[0].name || '' };
+}
+
+/* Her kişiye ayrı SMS: m = [{ tel: "905xxxxxxxxx", t: "metin" }] (en çok 50) */
+function gonder_(yetki, m) {
+  if (!Array.isArray(m) || !m.length) throw new Error('Gönderilecek mesaj yok.');
+  var sonuc = [];
+  m.slice(0, 50).forEach(function (x, i) {
+    var tel = String(x && x.tel || '').replace(/\D/g, '');
+    if (tel.length < 10 || !x.t) { sonuc.push({ ok: false }); return; }
+    if (i) Utilities.sleep(300);
+    var r = UrlFetchApp.fetch(SMSGATE + '/messages', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { Authorization: yetki },
+      payload: JSON.stringify({ textMessage: { text: String(x.t) }, phoneNumbers: ['+' + tel] })
+    });
+    var kod = r.getResponseCode();
+    if (kod === 401 || kod === 403) throw new Error('Kullanıcı adı ya da şifre yanlış.');
+    sonuc.push({ ok: kod >= 200 && kod < 300, kod: kod });
+  });
+  return { ok: true, sonuc: sonuc };
+}
