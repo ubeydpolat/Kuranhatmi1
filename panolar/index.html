@@ -56,6 +56,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .yeni { display:inline-block; min-width:1.5em; padding:1px 7px; border-radius:999px; background:#c0332b; color:#fff; font-size:.82rem; font-weight:700; text-align:center; }
   [hidden] { display:none !important; }
   .suz { display:flex; gap:6px; flex-wrap:wrap; padding:2px 0 4px; } .suz button { margin:0; min-height:36px; padding:4px 10px; border-radius:999px; font-size:.9rem; } .suz button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  #okList { padding:0 0 8px 2.2rem; } .okg { margin:4px 0; line-height:1.9; } .okg b { margin-right:6px; }
+  .okg a { color:inherit; text-decoration:none; } .okg a+a::before { content:" · "; color:var(--soft); }
   #talepler { display:flex; flex-direction:column; gap:8px; padding:4px 0 10px; }
   .tlp { border:1px solid var(--line); border-radius:12px; padding:10px 12px; display:flex; flex-direction:column; gap:6px; }
   .tlp.acik { border-color:#c0332b; } .tlp.tyeni { background:rgba(31,107,79,.08); }
@@ -77,6 +79,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   <section class="bugun" aria-label="Bugün">
     <h2>📅 Bugün</h2>
     <div class="bsat" id="bOku"><span class="b">⏰</span><span class="y">Okumayanlar<small id="bOkuY">Yükleniyor…</small></span></div>
+    <div id="okList" hidden></div>
     <div class="bsat" id="bBos"><span class="b">📭</span><span class="y">Boş yerler<small id="bBosY">Yükleniyor…</small></span></div>
     <div class="bsat" id="bTlp" role="button" tabindex="0" style="cursor:pointer"><span class="b">🔔</span><span class="y">Hareketler<small id="bTlpY">Yükleniyor…</small></span><span id="bTlpS"></span></div>
     <div id="talepler" hidden></div>
@@ -178,35 +181,53 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
   (function () { var s = LSg("hp_oku_api", ""), k = APILER.indexOf(s); if (k > 0) { APILER.splice(k, 1); APILER.unshift(s); } })();
   function cagir(op, govde) {
     var k = LSg("hp_key", ""); if (!k) return Promise.reject(new Error("sifre"));
-    var body = JSON.stringify(Object.assign({ op: op, k: k }, govde || {})), i = 0;
+    var body = JSON.stringify(Object.assign({ op: op, k: k }, govde || {})), i = 0, son = "ag";
+    // Bütün adresler denenince en anlamlı sebep bildirilir: şifre > sürüm > bağlantı
     var dene = function () {
-      if (i >= APILER.length) return Promise.reject(new Error("guncel"));
+      if (i >= APILER.length) return Promise.reject(new Error(son));
       return fetch(APILER[i++], { method: "POST", body: body, redirect: "follow" }).then(function (r) { return r.json(); }).then(function (j) {
-        if (j && (j.error === "auth" || /Bilinmeyen/.test(j.error || ""))) return dene();
+        if (j && j.error === "auth") { son = "sifre"; return dene(); }
+        if (j && /Bilinmeyen/.test(j.error || "")) { if (son !== "sifre") son = "guncel"; return dene(); }
         return j;
       }, dene);
     };
     return dene();
   }
+  /* Neden alınamadığını kısaca yazar */
+  function neden(e) {
+    var c = e && e.message || e;
+    if (c === "sifre") return "🔑 Şifre kabul edilmedi · şifreyi yeniden girin";
+    if (c === "guncel") return "⚙ Apps Script'te yeni sürüm dağıtılmalı";
+    return "📶 Sunucuya ulaşılamadı · internet bağlantısını kontrol edin";
+  }
 
   /* ---------- Okumayanlar (panoların okuma özeti) ---------- */
   function okuSay(p) {
     var dz = {}; try { dz = JSON.parse(LSg("hp_okudz_" + p, "null")); } catch (e) {}
-    if (!dz || !Object.keys(dz).length || !window.hatimPanolari) return Promise.resolve(null);
+    if (!LSg("hp_key", "")) return Promise.resolve({ e: "sifre" });
+    if (!dz || !Object.keys(dz).length) return Promise.resolve({ e: "dizin" });
     var d = new Date(), gun = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
-    return window.hatimPanolari.call("okumaOzet", { gun: gun, pano: p }).then(function (j) {
+    // Bütün dağıtım adresleri denenir (biri eski sürümde kalsa da güncel olandan alınır)
+    return cagir("okumaOzet", { gun: gun, pano: p }).then(function (j) {
+      if (j && j.error) throw new Error(/Bilinmeyen/.test(j.error) ? "guncel" : "ag");
       var oku = {}; ((j && j.L) || []).forEach(function (r) { oku[fold(r.ad)] = 1; });
-      var ad = {}; Object.keys(dz).forEach(function (k) { var x = dz[k]; if (x && x.ad) ad[fold(x.ad)] = 1; });
-      return Object.keys(ad).filter(function (k) { return !oku[k]; }).length;
-    }, function () { return null; });
+      // Okumayanların isimleri: aracı varsa "Hesap sahibi (Okuyan)" biçiminde
+      var ad = {}; Object.keys(dz).forEach(function (k) { var x = dz[k]; if (x && x.ad && !oku[fold(x.ad)]) ad[fold(x.ad)] = x.a ? x.a + " (" + x.ad + ")" : x.ad; });
+      return Object.keys(ad).map(function (k) { return ad[k]; }).sort(function (a, b) { return a.localeCompare(b, "tr"); });
+    }, function (e) { return { e: (e && e.message) || "ag" }; });
   }
   Promise.all(PK.map(okuSay)).then(function (S) {
-    var y = $("bOkuY"), sat = $("bOku"), any = false; y.textContent = "";
+    var y = $("bOkuY"), sat = $("bOku"), any = false, hata = null; y.textContent = "";
     PK.forEach(function (p, i) {
-      if (S[i] == null) return; any = true;
-      var a = mk("a", P[p].ic + " " + S[i], "p"); a.href = "ortak/#hatirlat-" + p; a.setAttribute("aria-label", P[p].kisa + ": " + S[i] + " kişi bugün Okudum demedi, hatırlatma gönder"); sat.append(a);
+      if (S[i] == null || !Array.isArray(S[i])) { if (S[i] && S[i].e !== "dizin") hata = S[i].e; else if (!hata) hata = "dizin"; return; } any = true;
+      var a = mk("a", P[p].ic + " " + S[i].length, "p"); a.href = "ortak/#hatirlat-" + p; a.setAttribute("aria-label", P[p].kisa + ": " + S[i].length + " kişi bugün Okudum demedi, hatırlatma gönder"); sat.append(a);
+      if (!S[i].length) return;
+      var g = mk("div", null, "okg"); g.append(mk("b", P[p].ic));
+      S[i].forEach(function (n) { var l = mk("a", n); l.href = "ortak/#kisi=" + encodeURIComponent(n); g.append(l); }); $("okList").append(g);
     });
-    y.textContent = any ? "Dokununca okumayanlara hatırlatma mesajı açılır" : "Okuma özeti alınamadı (panolar bu telefonda açılınca görünür)";
+    // Satıra dokununca isimler açılır/kapanır; sayıya dokununca hatırlatma mesajı açılır
+    if (any && $("okList").childNodes.length) { sat.style.cursor = "pointer"; sat.onclick = function (e) { if (e.target.closest("a")) return; $("okList").hidden = !$("okList").hidden; }; }
+    y.textContent = any ? ($("okList").childNodes.length ? "▾ İsimler · sayı: hatırlatma" : "Herkes okudu ✓") : hata && hata !== "dizin" ? neden(hata) : "📋 Okuma listesi yok · panoları bu telefonda bir kez açın";
   });
 
   /* ---------- Boş yerler ---------- */
@@ -216,7 +237,7 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
     if (j && j.ucaylar) L.push("🌙 " + (j.ucaylar.bosCuz || []).length + " boş cüz");
     if (j && j.cevsen) L.push("📿 " + (j.cevsen.dolu ? "dolu" : (j.cevsen.etiket || "—")));
     $("bBosY").textContent = L.length ? L.join(" · ") : "Bilgi alınamadı";
-  }, function () { $("bBosY").textContent = "Bilgi alınamadı"; });
+  }, function (e) { $("bBosY").textContent = neden(e); });
 
   /* ---------- Hareketler: uygulamaya girenler, Okudum diyenler, yer alanlar, bırakanlar, ortak okumalar ---------- */
   var TL = [], tAcik = false, SUZ = "";
@@ -258,7 +279,7 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
   cagir("talepListe").then(function (j) {
     if (j && j.liste) { TL = j.liste; tOzet(); return; }
     $("bTlpY").textContent = "Apps Script'te Hatimyeral dosyasının güncellenmesi gerekiyor";
-  }, function () { $("bTlpY").textContent = "Bilgi alınamadı"; });
+  }, function (e) { $("bTlpY").textContent = neden(e); });
 
   /* ---------- Ortak araçlar: panoların yedek, geçmiş, okuma özeti ve yardım bölümleri ---------- */
   var A = [["💾 Yedekler", "yedek"], ["📜 Geçmiş", "gecmis"], ["📊 Okuma özeti", "okuozet"], ["❓ Yardım", "yardim"]];
