@@ -769,7 +769,7 @@
       "<h4>📥 İnternetsiz okuma</h4><p>Okuma metinleri internet varken telefona kendiliğinden indirilir; internet yokken de okunur. “İndir” ile hemen yeniden indirebilirsiniz.</p>" +
       "<h4>🔑 Giriş</h4><p>Size gönderilen kişiye özel linkle girerseniz hiçbir şey sorulmaz. Genel linkle girerseniz telefon numaranızı (05xx xxx xx xx; nasıl yazarsanız yazın tanınır) ya da adınızı yazın. Bu telefon sizi hatırlar.</p>" +
       "<h4>📲 Uygulamayı yükleme</h4><p>Linki Chrome'da açıp “📲 Uygulamayı yükle”ye dokunun. iPhone'da Safari'de alttaki ⋯ (üç nokta) → Paylaş → Ana Ekrana Ekle → Ekle (eski iPhone'larda doğrudan Paylaş □↑). Uygulama ana ekrana gelir ve her açılışta isim sormadan yerlerinizi gösterir.</p>" +
-      "<h4>🤝 Hatmi bırakma</h4><p>Her yerin sonundaki “Hatmi bırakmak isterseniz…” yazısına dokunursanız hatim sorumlusuna hazır bir WhatsApp mesajı açılır.</p>" +
+      "<h4>🤝 Hatmi bırakma</h4><p>Her yerin sonundaki “Hatmi bırakmak isterseniz…” yazısına dokunursanız önce “Emin misiniz?” diye sorulur; Evet derseniz hatim sorumlusuna hazır bir WhatsApp mesajı açılır.</p>" +
       "</div>";
   }
   var css = document.createElement("style");
