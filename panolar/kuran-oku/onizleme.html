@@ -947,7 +947,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       if (!tamCapaDon(capa)) { var el = v && ayEl(v); if (el) scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - (window.koUst ? window.koUst() : (on ? 44 : 90)))); }
       if (ms === 500 && on) tamSonCapa = tamCapa();
     }, ms); });
-    ipucu(on ? "Tam ekran · çıkmak için yazıya dokunup ⛶ Çık" : "Tam ekrandan çıkıldı");
+    ipucu(on ? "Tam ekran · çıkmak için iki kez dokunun" : "Tam ekrandan çıkıldı");
   }
   /* Telefonun geri tuşu / Esc ile tam ekrandan çıkılırsa görünüm de normale döner */
   /* Tarayıcı tam ekrandan çıkarken (telefonun geri tuşu) sayfayı tam ekrana girilen yere geri kaydırıyor.
@@ -1019,17 +1019,17 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   ["pointerup", "pointercancel", "pointerleave"].forEach(function (t) { $("#icerik").addEventListener(t, basBitir); });
   addEventListener("scroll", basBitir, { passive: true });
   /* ===== ÖNİZLEME: otomatik kaydırma · satır arası · kalan sayfa =====
-     Tek dokunuşta altta şerit çıkar: ▶ Kaydır, ↕ Satır arası, ⛶ Tam ekran (tam ekranda ⛶ Çık); üstünde "… sayfa kaldı".
+     Tek dokunuşta altta şerit çıkar: ▶ Kaydır, ↕ Satır arası; üstünde "… sayfa kaldı".
      Kayarken: ⏸ Dur, − hız +. Ekrana parmak değince kaydırma durur.
      Kaydırma türü: 〰 Akarak (yazı sürekli yavaşça akar) · ⇣ Adım adım (yazı durur, birkaç saniyede bir satır kayar). */
   (function () {
     var kon = document.createElement("div"); kon.id = "okKon";
-    kon.innerHTML = '<button type="button" class="oyna">▶ Kaydır</button><button type="button" class="modB"></button><span class="hz"><button type="button" data-h="-1" aria-label="Yavaş">−</button><b></b><button type="button" data-h="1" aria-label="Hızlı">＋</button></span><button type="button" class="satB"></button><button type="button" class="tamB"></button>';
+    kon.innerHTML = '<button type="button" class="oyna">▶ Kaydır</button><button type="button" class="modB"></button><span class="hz"><button type="button" data-h="-1" aria-label="Yavaş">−</button><b></b><button type="button" data-h="1" aria-label="Hızlı">＋</button></span><button type="button" class="satB"></button>';
     var kal = document.createElement("div"); kal.id = "okKal";
     document.body.appendChild(kon); document.body.appendChild(kal);
     var modB = kon.querySelector(".modB"), mod = LS.get("hp_kaydir_mod") === "adim" ? "adim" : "akar", adimIs = 0;
     var BEKLE = [9, 7.5, 6, 5, 4, 3.2, 2.5, 1.8];   /* adım adım: hız düzeyine göre satırlar arası bekleme (sn) */
-    function modYaz() { modB.textContent = mod === "adim" ? "⇣ Adım" : "〰 Akarak"; }
+    function modYaz() { modB.textContent = mod === "adim" ? "⇣ Adım adım" : "〰 Akarak"; }
     modYaz();
     var oyna = kon.querySelector(".oyna"), hzB = kon.querySelector(".hz b"), satB = kon.querySelector(".satB");
     var HIZ = [8, 12, 16, 22, 30, 40, 55, 75], hiz = +(LS.get("hp_kaydir_hiz") || 3); if (!(hiz >= 0 && hiz < HIZ.length)) hiz = 3;
@@ -1043,13 +1043,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       var gor = {}, n = 0; S.slice(i + 1).forEach(function (x) { var p = x.dataset.p || x.id; if (p !== S[i].dataset.p && !gor[p]) { gor[p] = 1; n++; } });
       kal.textContent = n ? "Bu yerde " + n + " sayfa kaldı" : "Son sayfa"; return kal.textContent;
     }
-    var tamB = kon.querySelector(".tamB");
-    function tamYaz() { tamB.textContent = document.documentElement.classList.contains("tam") ? "⛶ Çık" : "⛶ Tam"; }
-    tamB.onclick = function (e) { e.stopPropagation(); tamEkran(); setTimeout(function () { tamYaz(); goster(); }, 80); };
-    new MutationObserver(tamYaz).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     function goster(sure) {
       if (!document.querySelector("#icerik .sayfa")) return;
-      tamYaz();
       kalanYaz(); kon.classList.add("acik"); kal.classList.add("acik");
       clearTimeout(gizle); if (!akar) gizle = setTimeout(function () { kon.classList.remove("acik"); kal.classList.remove("acik"); }, sure || 3500);
     }
