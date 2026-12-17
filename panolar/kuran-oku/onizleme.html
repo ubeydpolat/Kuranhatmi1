@@ -271,9 +271,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   @keyframes hzGel { from { transform:translateY(20px); opacity:0; } to { transform:none; opacity:1; } }
   @keyframes tazele { from { opacity:.35; } to { opacity:1; } }
   /* ÖNİZLEME: otomatik kaydırma, satır arası, kalan sayfa — tek dokunuşta alttaki şerit */
-  #okKon { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(14px + env(safe-area-inset-bottom)); z-index:30; display:flex; align-items:center; gap:6px; padding:6px; border-radius:999px; background:rgba(15,61,46,.92); color:#fff; box-shadow:0 4px 16px rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:opacity .25s; max-width:calc(100vw - 110px); font-family:system-ui,sans-serif; }
+  #okKon { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(14px + env(safe-area-inset-bottom)); z-index:30; display:flex; align-items:center; gap:6px; padding:6px; border-radius:999px; background:rgba(15,61,46,.92); color:#fff; box-shadow:0 4px 16px rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:opacity .25s; max-width:calc(100vw - 16px); font-family:system-ui,sans-serif; }
   #okKon.acik { opacity:1; pointer-events:auto; }
-  #okKon button { border:0; border-radius:999px; background:rgba(255,255,255,.14); color:#fff; font:700 .95rem/1 system-ui,sans-serif; padding:10px 13px; cursor:pointer; white-space:nowrap; }
+  #okKon button { border:0; border-radius:999px; background:rgba(255,255,255,.14); color:#fff; font:700 .92rem/1 system-ui,sans-serif; padding:10px 11px; cursor:pointer; white-space:nowrap; }
   #okKon button.oyna { background:#c9a24a; color:#1d2a24; }
   #okKon .hz { display:none; align-items:center; gap:4px; }
   #okKon.akar .hz { display:flex; }
@@ -1020,17 +1020,22 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   addEventListener("scroll", basBitir, { passive: true });
   /* ===== ÖNİZLEME: otomatik kaydırma · satır arası · kalan sayfa =====
      Tek dokunuşta altta şerit çıkar: ▶ Kaydır, ↕ Satır arası; üstünde "… sayfa kaldı".
-     Kayarken: ⏸ Dur, − hız +. Ekrana parmak değince kaydırma durur. */
+     Kayarken: ⏸ Dur, − hız +. Ekrana parmak değince kaydırma durur.
+     Kaydırma türü: 〰 Akarak (yazı sürekli yavaşça akar) · ⇣ Adım adım (yazı durur, birkaç saniyede bir satır kayar). */
   (function () {
     var kon = document.createElement("div"); kon.id = "okKon";
-    kon.innerHTML = '<button type="button" class="oyna">▶ Kaydır</button><span class="hz"><button type="button" data-h="-1" aria-label="Yavaş">−</button><b></b><button type="button" data-h="1" aria-label="Hızlı">＋</button></span><button type="button" class="satB"></button>';
+    kon.innerHTML = '<button type="button" class="oyna">▶ Kaydır</button><button type="button" class="modB"></button><span class="hz"><button type="button" data-h="-1" aria-label="Yavaş">−</button><b></b><button type="button" data-h="1" aria-label="Hızlı">＋</button></span><button type="button" class="satB"></button>';
     var kal = document.createElement("div"); kal.id = "okKal";
     document.body.appendChild(kon); document.body.appendChild(kal);
+    var modB = kon.querySelector(".modB"), mod = LS.get("hp_kaydir_mod") === "adim" ? "adim" : "akar", adimIs = 0;
+    var BEKLE = [9, 7.5, 6, 5, 4, 3.2, 2.5, 1.8];   /* adım adım: hız düzeyine göre satırlar arası bekleme (sn) */
+    function modYaz() { modB.textContent = mod === "adim" ? "⇣ Adım adım" : "〰 Akarak"; }
+    modYaz();
     var oyna = kon.querySelector(".oyna"), hzB = kon.querySelector(".hz b"), satB = kon.querySelector(".satB");
     var HIZ = [8, 12, 16, 22, 30, 40, 55, 75], hiz = +(LS.get("hp_kaydir_hiz") || 3); if (!(hiz >= 0 && hiz < HIZ.length)) hiz = 3;
     var SAT = [["Dar", 2.0], ["Orta", 2.3], ["Geniş", 2.7], ["Çok geniş", 3.1]], sat = +(LS.get("hp_satir") || 1); if (!(sat >= 0 && sat < SAT.length)) sat = 1;
     var akar = false, son = 0, kesir = 0, gizle = 0;
-    function satUygula() { document.documentElement.style.setProperty("--satir", SAT[sat][1]); satB.textContent = "↕ Satır: " + SAT[sat][0]; }
+    function satUygula() { document.documentElement.style.setProperty("--satir", SAT[sat][1]); satB.textContent = "↕ " + SAT[sat][0]; }
     satUygula();
     function kalanYaz() {
       var S = [].slice.call(document.querySelectorAll("#icerik .sayfa")); if (!S.length) { kal.textContent = ""; return ""; }
@@ -1053,10 +1058,23 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       if (scrollY >= en - 1) { dur(); kalanYaz(); return; }
       requestAnimationFrame(adim);
     }
-    function basla() { akar = true; son = 0; kesir = 0; kon.classList.add("akar"); oyna.textContent = "⏸ Dur"; hizYaz(); goster(); requestAnimationFrame(adim); }
-    function dur() { if (!akar) return; akar = false; kon.classList.remove("akar"); oyna.textContent = "▶ Kaydır"; goster(); }
+    function satirBoy() { var orta = innerHeight / 2, m = [].find.call(document.querySelectorAll("#icerik .metin"), function (x) { return x.getBoundingClientRect().bottom > orta; }); if (!m) return 60; var cs = getComputedStyle(m), lh = parseFloat(cs.lineHeight); return lh > 0 ? lh : parseFloat(cs.fontSize) * SAT[sat][1]; }
+    function adimAt() {
+      adimIs = 0; if (!akar || mod !== "adim") return;
+      var en = document.documentElement.scrollHeight - innerHeight;
+      if (scrollY >= en - 1) { dur(); kalanYaz(); return; }
+      scrollBy({ top: Math.round(satirBoy()), behavior: "smooth" });
+      adimIs = setTimeout(adimAt, BEKLE[hiz] * 1000);
+    }
+    function basla() { if (mod === "adim") { akar = true; kon.classList.add("akar"); oyna.textContent = "⏸ Dur"; hizYaz(); goster(); adimIs = setTimeout(adimAt, BEKLE[hiz] * 1000); return; }
+      akar = true; son = 0; kesir = 0; kon.classList.add("akar"); oyna.textContent = "⏸ Dur"; hizYaz(); goster(); requestAnimationFrame(adim); }
+    function dur() { if (!akar) return; akar = false; clearTimeout(adimIs); adimIs = 0; kon.classList.remove("akar"); oyna.textContent = "▶ Kaydır"; goster(); }
     oyna.onclick = function (e) { e.stopPropagation(); akar ? dur() : basla(); };
-    kon.querySelectorAll("[data-h]").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); hiz = Math.max(0, Math.min(HIZ.length - 1, hiz + +b.dataset.h)); LS.set("hp_kaydir_hiz", hiz); hizYaz(); }; });
+    kon.querySelectorAll("[data-h]").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); hiz = Math.max(0, Math.min(HIZ.length - 1, hiz + +b.dataset.h)); LS.set("hp_kaydir_hiz", hiz); hizYaz(); if (akar && mod === "adim") { clearTimeout(adimIs); adimIs = setTimeout(adimAt, BEKLE[hiz] * 1000); } }; });
+    modB.onclick = function (e) {
+      e.stopPropagation(); var calis = akar; if (calis) dur();
+      mod = mod === "adim" ? "akar" : "adim"; LS.set("hp_kaydir_mod", mod); modYaz(); if (calis) basla(); else goster();
+    };
     satB.onclick = function (e) {
       e.stopPropagation(); var capa = tamCapa();
       sat = (sat + 1) % SAT.length; LS.set("hp_satir", sat); satUygula();
