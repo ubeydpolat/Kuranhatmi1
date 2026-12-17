@@ -10,7 +10,7 @@
  * Hatim bırak (yerlerim / yerBirak): kayıtlı okuyucu ⚙ Ayarlar → Hatim al, bırak'tan kendi yerini bırakır; kayıt panodan
  * silinir, Kur'an ve Cevşen'de boşluk sağdaki hatimlerden/gruplardan kaydırılarak doldurulur, size e-posta gider.
  * Ortak okumalar (ortakListe / ortakAl / ortakSay / ortakYonet): Sekine, Salât-ı Tefriciye ve Tahmidiye için panodan açılan ortak sayaçlar.
- * Tahmidiye'de herkes bir defa okur: kişi önce yer alır (ortakAl), hedef kadar yer dolunca kimse alamaz; okuyunca "Okudum" der.
+ * Ön alım (ortakAl): Tahmidiye'de herkes bir defa okur, Tefriciye'de herkes istediği kadar adet alır; alınan toplam hedefi geçemez.
  */
 const HatimYerAl = (function () {
   // ===================== Kur'an düzeni (Üç Aylar panosuyla aynı tablolar) =====================
@@ -556,51 +556,65 @@ const HatimYerAl = (function () {
   // ===================== Ortak okumalar (Sekine, Salât-ı Tefriciye, Tahmidiye …) =====================
   /* Yönetici "Okuma Uygulaması" panosundan açılır; okuma uygulamasında herkes görür, okudukça ortak sayaç artar.
      { id, tur: 'sekine'|'tefriciye'|'tahmidiye', ad, hedef, not, say, tamam (tamamlanan tur), acik, t,
-       alanlar: [{ c: cihaz kimliği, ad, t, ok: okudu }] (yalnız kişi başı bir okumalı türlerde) } */
+       alanlar: [{ c: telefon kimliği, ad, t, n: aldığı adet, o: okuduğu adet }] (ön alımlı türlerde) }
+     Ön alım: kişi okumadan önce yer alır; alınan toplam hedefi geçemez, böylece fazla okunmaz.
+       tahmidiye: herkes bir defa okur (adet 1, hedef = kişi sayısı)
+       tefriciye: herkes istediği kadar adet alır (ör. 100), okumaları kendi payına kadar sayılır */
   const ORTAK_TUR = { sekine: 'Sekine', tefriciye: 'Salât-ı Tefriciye', tahmidiye: 'Tahmidiye' };
-  const KISI_TUR = { tahmidiye: 1 };   /* herkes bir defa okur: önce yer alınır, hedef = kişi sayısı */
+  const KISI_TUR = { tahmidiye: 'tek', tefriciye: 'adet' };
   const cihazTemiz = c => { c = String(c || ''); return /^[a-z0-9]{6,30}$/.test(c) ? c : ''; };
   const alanBul = (o, c) => c ? (o.alanlar || []).filter(a => a.c === c)[0] : null;
+  const aN = a => Math.max(1, +a.n || 1), aO = a => a.o != null ? +a.o || 0 : (a.ok ? 1 : 0);   /* eski kayıtlar: ok */
+  const alinanTop = o => (o.alanlar || []).reduce((t, a) => t + aN(a), 0);
+  const okunanTop = o => (o.alanlar || []).reduce((t, a) => t + Math.min(aN(a), aO(a)), 0);
   const ortakOku_ = () => { try { return JSON.parse(props_().getProperty('ortak_okuma') || '[]') || []; } catch (e) { return []; } };
   const ortakYaz_ = L => props_().setProperty('ortak_okuma', JSON.stringify(L.slice(0, 30)));
+  const kisiDurum = (o, c) => {
+    const a = alanBul(o, c), n = a ? aN(a) : 0, ok = a ? Math.min(n, aO(a)) : 0;
+    return { say: o.say || 0, hedef: o.hedef, tur: o.tamam || 0, alinan: alinanTop(o), ben: a ? (ok >= n ? 2 : 1) : 0, benN: n, benO: ok, adet: KISI_TUR[o.tur] === 'adet', acik: o.acik !== false };
+  };
   const ortakDis = (o, c) => {
     const x = { id: o.id, tur: o.tur, ad: o.ad, hedef: o.hedef, not: o.not || '', say: o.say || 0, tur_say: o.tamam || 0, acik: o.acik !== false, t: o.t };
-    if (KISI_TUR[o.tur]) { x.kisi = true; x.alinan = (o.alanlar || []).length; const a = alanBul(o, c); x.ben = a ? (a.ok ? 2 : 1) : 0; }
+    if (KISI_TUR[o.tur]) { x.kisi = true; Object.assign(x, kisiDurum(o, c)); x.tur_say = o.tamam || 0; x.tur = o.tur; }
     return x;
   };
   /* yönetici listesi: yer alanların isimleri de */
-  const ortakDisY = o => { const x = ortakDis(o); if (x.kisi) x.alanlar = (o.alanlar || []).map(a => ({ ad: a.ad, ok: !!a.ok, t: a.t })); return x; };
-  const kisiDurum = (o, c) => ({ say: o.say || 0, hedef: o.hedef, tur: o.tamam || 0, alinan: (o.alanlar || []).length, ben: (d => d ? (d.ok ? 2 : 1) : 0)(alanBul(o, c)), acik: o.acik !== false });
+  const ortakDisY = o => { const x = ortakDis(o); if (x.kisi) x.alanlar = (o.alanlar || []).map(a => ({ ad: a.ad, n: aN(a), o: Math.min(aN(a), aO(a)), ok: aO(a) >= aN(a), t: a.t })); return x; };
   function kisiTamam_(o) {
-    o.say = (o.alanlar || []).filter(a => a.ok).length;
+    o.say = okunanTop(o);
     if (o.hedef > 0 && o.say >= o.hedef) {
       o.tamam = (o.tamam || 0) + 1; o.say = 0; o.alanlar = [];
-      bildir_('👥 Ortak okuma tamamlandı: ' + o.ad, o.ad + ' ortak okumasını ' + o.hedef + ' kişi okudu (' + o.tamam + '. tur).\nAllah kabul etsin.');
+      bildir_('👥 Ortak okuma tamamlandı: ' + o.ad, o.ad + ' ortak okuması ' + o.hedef + (KISI_TUR[o.tur] === 'tek' ? ' kişi tarafından okundu' : ' sayısına ulaştı') + ' (' + o.tamam + '. tur).\nAllah kabul etsin.');
       return true;
     }
     return false;
   }
   function ortak_(b) {
     if (b.op === 'ortakListe') { const c = cihazTemiz(b.c); return { liste: ortakOku_().filter(o => o.acik !== false).map(o => ortakDis(o, c)) }; }
-    /* yer al: hedef kadar kişi alabilir; aynı telefon ikinci kez almaz */
+    /* yer al: alınan toplam hedefi geçemez; Tahmidiye'de bir telefon bir yer alır, Tefriciye'de payını artırabilir */
     if (b.op === 'ortakAl' || b.op === 'ortakBirak') {
       const id = String(b.id || ''), c = cihazTemiz(b.c);
       if (!c) return { error: 'Geçersiz istek' };
       return IC.kilitle_(() => {
         const L = ortakOku_(), o = L.filter(x => x.id === id)[0];
         if (!o || o.acik === false) return { error: 'Bu ortak okuma kapatılmış.', yok: true };
-        if (!KISI_TUR[o.tur]) return { error: 'Bu ortak okumada yer alınmaz.' };
+        const tip = KISI_TUR[o.tur]; if (!tip) return { error: 'Bu ortak okumada yer alınmaz.' };
         o.alanlar = o.alanlar || [];
         const a = alanBul(o, c);
-        if (b.op === 'ortakBirak') {
-          if (a && !a.ok) { o.alanlar = o.alanlar.filter(x => x !== a); ortakYaz_(L); }
+        if (b.op === 'ortakBirak') {   /* okunmamış payı bırakır */
+          if (a) { if (aO(a) > 0) a.n = aO(a); else o.alanlar = o.alanlar.filter(x => x !== a); ortakYaz_(L); }
           return Object.assign({ ok: true }, kisiDurum(o, c));
         }
-        if (a) return Object.assign({ ok: true, zaten: true }, kisiDurum(o, c));
-        if (o.alanlar.length >= o.hedef) return Object.assign({ dolu: true }, kisiDurum(o, c));
-        o.alanlar.push({ c: c, ad: adTemiz(b.ad) || 'İsimsiz', t: new Date().toISOString(), ok: false });
+        if (a && tip === 'tek') return Object.assign({ ok: true, zaten: true }, kisiDurum(o, c));
+        const kalan = o.hedef - alinanTop(o);
+        if (kalan <= 0) return Object.assign({ dolu: true }, kisiDurum(o, c));
+        let adet = tip === 'tek' ? 1 : Math.floor(+b.adet || 0);
+        if (!isInt(adet, 1, 10000000)) return { error: 'Adet yazın.' };
+        adet = Math.min(adet, kalan);
+        if (a) { a.n = aN(a) + adet; if (a.o == null) a.o = aO(a); delete a.ok; }
+        else o.alanlar.push({ c: c, ad: adTemiz(b.ad) || 'İsimsiz', t: new Date().toISOString(), n: adet, o: 0 });
         ortakYaz_(L);
-        return Object.assign({ ok: true }, kisiDurum(o, c));
+        return Object.assign({ ok: true, verilen: adet }, kisiDurum(o, c));
       });
     }
     if (b.op === 'ortakSay') {
@@ -609,18 +623,22 @@ const HatimYerAl = (function () {
       return IC.kilitle_(() => {
         const L = ortakOku_(), o = L.filter(x => x.id === id)[0];
         if (!o) return { error: 'Ortak okuma bulunamadı', yok: true };
-        if (KISI_TUR[o.tur]) {   /* okudum: yer alan kişinin okuması işaretlenir */
+        const tip = KISI_TUR[o.tur];
+        if (tip) {   /* ön alımlı: okumalar kişinin payına kadar sayılır */
           const c = cihazTemiz(b.c); o.alanlar = o.alanlar || [];
           if (!n || o.acik === false) return Object.assign({}, kisiDurum(o, c), { bitti: false });
           let a = alanBul(o, c);
           if (!a) {   /* yer almadan okuduysa: boş yer varsa ona yazılır, yoksa sayılmaz */
-            if (!c || o.alanlar.length >= o.hedef) return Object.assign({}, kisiDurum(o, c), { bitti: false, fazla: true });
-            a = { c: c, ad: adTemiz(b.ad) || 'İsimsiz', t: new Date().toISOString(), ok: false }; o.alanlar.push(a);
+            const kalan = o.hedef - alinanTop(o);
+            if (!c || kalan <= 0) return Object.assign({}, kisiDurum(o, c), { bitti: false, fazla: true });
+            a = { c: c, ad: adTemiz(b.ad) || 'İsimsiz', t: new Date().toISOString(), n: tip === 'tek' ? 1 : Math.min(n, kalan), o: 0 }; o.alanlar.push(a);
           }
-          if (a.ok) return Object.assign({}, kisiDurum(o, c), { bitti: false, zaten: true });
-          a.ok = true; a.okT = new Date().toISOString();
+          if (a.o == null) { a.o = aO(a); delete a.ok; }
+          const ekle = Math.max(0, Math.min(n, aN(a) - a.o));
+          if (!ekle) return Object.assign({}, kisiDurum(o, c), { bitti: false, zaten: tip === 'tek', fazla: tip !== 'tek' });
+          a.o += ekle; a.okT = new Date().toISOString();
           const bitti = kisiTamam_(o); ortakYaz_(L);
-          return Object.assign({}, kisiDurum(o, c), { bitti: bitti });
+          return Object.assign({}, kisiDurum(o, c), { bitti: bitti, fazla: ekle < n && tip !== 'tek' });
         }
         let bitti = false;
         if (n && o.acik !== false) { o.say = (o.say || 0) + n; while (o.hedef > 0 && o.say >= o.hedef) { o.say -= o.hedef; o.tamam = (o.tamam || 0) + 1; bitti = true; } ortakYaz_(L); }
@@ -642,7 +660,10 @@ const HatimYerAl = (function () {
         else if (o) { o.ad = ad; o.hedef = hedef; o.not = not; o.tur = tur; }
       } else if (o && b.islem === 'sil') L = L.filter(x => x !== o);
       else if (o && b.islem === 'sifirla') { o.say = 0; o.tamam = 0; o.alanlar = []; }
-      else if (o && b.islem === 'alanSil' && KISI_TUR[o.tur]) { const i = Math.floor(+b.ai); if (o.alanlar && o.alanlar[i]) { o.alanlar.splice(i, 1); o.say = o.alanlar.filter(a => a.ok).length; } }
+      else if (o && b.islem === 'alanSil' && KISI_TUR[o.tur]) {   /* okunmamış payı boşaltır; hiç okumadıysa kişi listeden çıkar */
+        const i = Math.floor(+b.ai), a = (o.alanlar || [])[i];
+        if (a) { if (aO(a) > 0) { a.o = aO(a); a.n = a.o; delete a.ok; } else o.alanlar.splice(i, 1); o.say = okunanTop(o); }
+      }
       else if (o && b.islem === 'ac') o.acik = true;
       else if (o && b.islem === 'kapat') o.acik = false;
       if (b.islem && b.islem !== 'liste') ortakYaz_(L);
