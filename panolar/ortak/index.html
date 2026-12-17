@@ -1383,18 +1383,27 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
   ], { title: "Kişiler ve Mesajlar", pano: "ortak" });
 
   /* Giriş sayfasından gelen istek: #mesajlar, #hatirlat-kuran, #kisi=İsim, #temizlik */
+  /* İstek sayfa yenilense de (güncel sürüm denetimi) kaybolmasın diye oturumda tutulur */
   var istek = decodeURIComponent((location.hash || "").slice(1)), istekYapildi = false;
+  try { if (istek) sessionStorage.setItem("hp_ortak_istek", istek); else istek = sessionStorage.getItem("hp_ortak_istek") || ""; } catch (e) {}
   try { if (location.hash) history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
+  /* Mesajlar istenince panolar yüklenirken Kişiler listesi değil "açılıyor" perdesi görünür */
+  var perde = null;
+  if (istek === "mesajlar") { perde = document.createElement("div"); perde.setAttribute("role", "status"); perde.style.cssText = "position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--soft);font-size:1.05rem"; perde.textContent = "💬 Mesajlar açılıyor…"; document.body.append(perde); }
+  function perdeKaldir() { if (perde) { perde.remove(); perde = null; } try { sessionStorage.removeItem("hp_ortak_istek"); } catch (e) {} }
+  var t0istek = Date.now(), tekrarZ = 0;
+  function sonra(ms) { clearTimeout(tekrarZ); tekrarZ = setTimeout(hazirMi, ms); }
   function hazirMi() {
     durumYaz(); dbBagla();
     var bitti = PK.every(function (p) { return DUR[p] !== "yük"; });
     if (bitti && (docYok || (!MDOC && DUR.ucaylar !== "ok"))) ice();
     if (istekYapildi) return;
     var gerek = /^hatirlat-/.test(istek) ? PK.every(function (p) { return DUR[p] !== "yük"; }) : PK.some(function (p) { return DUR[p] === "ok"; }) && (bitti || K.size > 0);
-    if (!gerek) return;
-    if (/^mesajlar$/.test(istek) && !bitti) return;
-    istekYapildi = true;
-    if (istek === "mesajlar") { if (window.HPMesaj) HPMesaj.ac(); }
+    if (!gerek) { if (bitti) { istekYapildi = true; perdeKaldir(); } else if (perde) sonra(1000); return; }
+    if (/^mesajlar$/.test(istek) && !bitti && Date.now() - t0istek < 12000) { sonra(1000); return; }
+    if (istek === "mesajlar" && !(window.HPMesaj && HPMesaj.o())) { sonra(300); return; }
+    istekYapildi = true; perdeKaldir();
+    if (istek === "mesajlar") HPMesaj.ac();
     else if (istek === "temizlik") temizAc();
     else if (/^kisi=/.test(istek)) kartAc(istek.slice(5));
     else if (/^hatirlat-(kuran|ucaylar|cevsen)$/.test(istek)) {
