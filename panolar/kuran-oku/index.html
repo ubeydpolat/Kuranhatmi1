@@ -361,7 +361,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   function ortakEkle(n, id) { LS.set(ortakAnah(id), String(Math.max(0, ortakBek(id) + n))); }
   /* telefon kimliği (yer alma için; okuma ana ekranıyla aynı) */
   var hpCihaz = function () { var c = LS.get("hp_cihaz"); if (!c || !/^[a-z0-9]{6,30}$/.test(c)) { c = (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).slice(0, 20); LS.set("hp_cihaz", c); } return c; };
-  var ortakIstek = function (id, n) { id = id || ORTAK_ID; return id === "tefriciye" ? { op: "sayac", id: "tefriciye", ekle: n } : { op: "ortakSay", id: id, ekle: n, c: hpCihaz(), ad: LS.get("hp_oku_ad") || "" }; };
+  /* ortak okumada kişi kodu ana ekrandan gelir (?kk=…): yer kişiye göre tutulur */
+  var ORT_KK = String(q.get("kk") || "").replace(/[^a-z0-9]/g, "").slice(0, 30), ORT_KAD = String(q.get("kad") || "").slice(0, 50);
+  var ortakIstek = function (id, n) { id = id || ORTAK_ID; return id === "tefriciye" ? { op: "sayac", id: "tefriciye", ekle: n } : { op: "ortakSay", id: id, ekle: n, c: ORT_KK || hpCihaz(), ad: ORT_KAD || LS.get("hp_oku_ad") || "" }; };
   var ortakYolda = {};
   function ortakGonder(id) {
     id = typeof id === "string" ? id : ORTAK_ID;
@@ -1678,7 +1680,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       var nd = e.querySelector(".neden"); if (nd) nd.onclick = function (ev) { ev.preventDefault(); e.querySelector(".nedenY").hidden = false; nd.remove(); };
     }
     /* tekKisi (Tahmidiye): bu telefondan bu turda okundu işareti; yeni tura geçilince yeniden okunabilir */
-    var tekK = "tkr_tek_" + oid, tekTur = function () { return oSon ? String(oSon.tur || 0) : "?"; };
+    var tekK = "tkr_tek_" + oid + (ORT_KK ? "_" + ORT_KK : ""), tekTur = function () { return oSon ? String(oSon.tur || 0) : "?"; };
     function tekOkundu() { if (oSon && oSon.ben != null) return oSon.ben === 2; var v = LS.get(tekK); return !!v && (v === "?" || !oSon || v === tekTur()); }
     function tekIsaret() {
       var bt = d.querySelector(".tkrSay"); if (!bt) return;
