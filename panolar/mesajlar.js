@@ -541,9 +541,12 @@
   function yerTutVar(t, k) { return String(t || "").indexOf(k) >= 0; }
   function yerTutEkle(t, k) { return yerTutVar(t, k) ? t : blokEkle(t, k); }
   function yerTutCikar(t, k) { return String(t || "").split("\n").filter(function (l) { return l.trim() !== k; }).join("\n").split(k).join(""); }
-  function topluAc(grupAd) {
+  function topluAc(grupAd, taslakAd) {
     if (T.metin == null) { T.metin = String(call(O.tpl.get) || ""); T.ad = GENEL; }
-    if (grupAd) { var g = (call(O.gruplar) || []).find(function (x) { return x.ad === grupAd; }); if (g) T.sec = mevcut(g.uyeler || []); T.gonder = null; }
+    /* Ortak sayfadan: isim listesiyle (ör. bugün okumayanlar) ve istenen hazır mesajla açılır */
+    if (taslakAd) { var hz = HZ.liste().find(function (x) { return low(x.ad) === low(taslakAd); }); if (hz) { T.metin = hz.metin; T.ad = hz.ad; T.gonder = null; } }
+    if (Array.isArray(grupAd)) { T.sec = mevcut(grupAd); T.gonder = null; }
+    else if (grupAd) { var g = (call(O.gruplar) || []).find(function (x) { return x.ad === grupAd; }); if (g) T.sec = mevcut(g.uyeler || []); T.gonder = null; }
     topluCiz(); page.toplu.hidden = false;
   }
   function mevcut(L) { var var_ = {}; kisiler().forEach(function (p) { var_[p.n] = 1; }); var s = {}; return L.filter(function (n) { if (!var_[n] || s[n]) return false; s[n] = 1; return true; }); }
@@ -752,5 +755,5 @@
   /* Mesajlar bölümü doğrudan Toplu mesaj sayfasıyla açılır */
   function ac() { T.q = ""; topluAc(); }
 
-  window.HPMesaj = { kur: kur, ac: function () { if (O) ac(); }, tek: function (n) { if (O) tekAc(n); }, toplu: function (g) { if (O) topluAc(g); }, kayit: function (ad) { if (O) kayitAc(ad); } };
+  window.HPMesaj = { kur: kur, ac: function () { if (O) ac(); }, tek: function (n) { if (O) tekAc(n); }, toplu: function (g, t) { if (O) topluAc(g, t); }, kayit: function (ad) { if (O) kayitAc(ad); }, o: function () { return O; } };
 })();

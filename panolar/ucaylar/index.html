@@ -952,6 +952,12 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     const close = () => { if (drClose === close) { drClose = null; hq(); } dr.classList.remove("on"); btn.setAttribute("aria-expanded", "false"); setTimeout(() => { sh.hidden = dr.hidden = true; if (!W.some(w => w.on)) root.classList.remove("hwlock"); }, 180); };
     btn.onclick = open; x.onclick = close; sh.onclick = close;
     document.addEventListener("keydown", e => { if (e.key === "Escape" && !dr.hidden) { e.preventDefault(); e.stopImmediatePropagation(); close(); } }, true);
+    /* Kişiler ve Mesajlar giriş sayfasındaki ortak sayfadadır (../ortak/); panonun kendi listesi ?bolum=kisiler / ?bolum=toplu ile açılır */
+    const ORTAK = { kisiler: "kisiler", toplu: "mesajlar" }, gomulu = /[?&]gomulu=1/.test(location.search);
+    if (!gomulu) items = items.map(it => ORTAK[it.id] ? Object.assign({}, it, { yerel: it, el: null, count: null, onOpen: null, act: () => { location.href = "../ortak/#" + ORTAK[it.id]; } }) : it);
+    /* Yedekler, okuma özeti ve yardım giriş sayfasının ⚙ Ortak araçlar bölümünden ?bolum= ile açılır; menüde görünmez */
+    const ANA = { yedek: 1, yardim: 1, okuozet: 1 };
+    if (!gomulu) items = items.map(it => ANA[it.id] ? Object.assign({}, it, { show: () => false }) : it);
     const rows = items.map(it => {
       const b = mk("button", null, "hwditem"); b.type = "button"; b.id = "dr-" + it.id;
       const ic = mk("span", it.icon || "•", "hwdic"), lb = mk("span", it.label, "hwdlb"), ct = mk("span", "", "hwdct");
@@ -993,8 +999,9 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     home.style.textDecoration = "none";
     bar.append(sw, home, th, btn); document.body.prepend(bar); root.classList.add("hwhastop");
     // bölümleri sayfadan kaldır, pencere olarak aç
-    for (const it of items) if (it.el) { it.el.hidden = true; register(it.el, { close: () => { it.el.hidden = true; }, state: () => () => go(it) }); }
+    for (const it of items.map(x => x.yerel || x)) if (it.el) { it.el.hidden = true; register(it.el, { close: () => { it.el.hidden = true; }, state: () => () => go(it) }); }
     btns.group(list, "yanmenu");
+    try { const q = new URLSearchParams(location.search).get("bolum"), r = q && rows.find(x => x.it.id === q); if (r) setTimeout(() => go(r.it.yerel || r.it), 1500); } catch (e) {}
     return { open, close, refresh };
   }
 
@@ -2756,7 +2763,7 @@ $("pNew").parentElement.after(HW.rehber.bulk(()=>people(),n=>!!TEL[n],async obj=
  const up=()=>{B.hidden=!L.childElementCount};new MutationObserver(up).observe(L,{childList:true});up();
  document.getElementById("logClose").onclick=()=>{L.replaceChildren();const s=document.getElementById("sug");if(s)s.replaceChildren();up()}})();
 </script>
-<script src="../mesajlar.js?v=20261216c"></script>
+<script src="../mesajlar.js?v=20261217a"></script>
 <script>
 /* ---- Mesajlar bölümü (ortak modül ../mesajlar.js) ---- */
 if (window.HPMesaj) {
