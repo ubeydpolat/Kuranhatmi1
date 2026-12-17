@@ -592,7 +592,21 @@ const HatimYerAl = (function () {
     }
     return false;
   }
+  /* Eski düzende yer telefona göre tutuluyordu (c2: telefonun eski kimliği). Kişi kimliğiyle (c) gelince
+     o telefonun eski yerleri bu kişiye taşınır; böylece önceden alınmış yerler kaybolmaz. */
+  function ortakTasi_(b) {
+    const c = cihazTemiz(b.c), c2 = cihazTemiz(b.c2);
+    if (!c || !c2 || c === c2) return;
+    const L0 = ortakOku_();
+    if (!L0.some(o => alanBul(o, c2) && !alanBul(o, c))) return;
+    IC.kilitle_(() => {
+      const L = ortakOku_(); let d = false;
+      L.forEach(o => { const a = alanBul(o, c2); if (a && !alanBul(o, c)) { a.c = c; d = true; } });
+      if (d) ortakYaz_(L);
+    });
+  }
   function ortak_(b) {
+    if (b.op !== 'ortakYonet') try { ortakTasi_(b); } catch (e) {}
     if (b.op === 'ortakListe') { const c = cihazTemiz(b.c); return { liste: ortakOku_().filter(o => o.acik !== false).map(o => ortakDis(o, c)) }; }
     /* okuma uygulamasından yeniden başlat: yalnız tamamlanmış ve düğmesi açık okumalarda */
     if (b.op === 'ortakYeniden') {
