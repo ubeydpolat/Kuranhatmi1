@@ -671,6 +671,45 @@
   /* Sırayla gönderim sürerken durum bu telefonda saklanır: SMS/WhatsApp'tan geri dönülünce (telefon sayfayı yeniden yüklese de)
      Mesajlar → gönderim bölümü kendiliğinden açılır ve "Sıradaki" kişi ekranın üstüne gelir. 6 saat sonra ya da hepsine gidince unutulur. */
   var DK = "hpm_gonderim:" + location.pathname, donus = false;
+  /* ⚡ Otomatik SMS (SMSGate): her kişiye kendi metni, sizin Android telefonunuzdaki SMS Gateway uygulamasından ayrı SMS olarak gider.
+     Panodan SMSGate'e doğrudan erişilemediği için istek, kendi Apps Script "SMS aktarım" adresiniz üzerinden gider.
+     Ayar (aktarım adresi, kullanıcı adı, şifre) yalnız bu telefonda saklanır; bütün panolar ortak kullanır. */
+  var SGK = "hpm_smsgate";
+  function sgAyar() { try { var a = JSON.parse(localStorage.getItem(SGK) || "null"); return a && a.url && a.u && a.p ? a : null; } catch (e) { return null; } }
+  function sgIstek(a, govde) {
+    return fetch(a.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ u: a.u, p: a.p }, govde)) })
+      .then(function (r) { return r.json(); });
+  }
+  var sgAcik = false, sgDurum = "";
+  function sgAyarKutu() {
+    var a = sgAyar() || {}, box = mk("div", null, "hpmnext");
+    var f = function (ph, v, tip) { var i = mk("input"); i.placeholder = ph; i.value = v || ""; if (tip) i.type = tip; i.autocomplete = "off"; i.style.cssText = "padding:10px;font-size:1rem;border-radius:8px;border:1px solid #bbb"; return i; };
+    var url = f("Aktarım adresi (https://script.google.com/…/exec)", a.url), u = f("Kullanıcı adı", a.u), pw = f("Şifre", a.p, "password");
+    var not = mk("p", "", "hpmnote");
+    var al = function () { return { url: url.value.trim(), u: u.value.trim(), p: pw.value.trim() }; };
+    var kaydet = bt("Kaydet", function () { var v = al(); if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(v.url) || !v.u || !v.p) { not.textContent = "Üç kutuyu da doldurun."; return; } LSset(SGK, JSON.stringify(v)); sgAcik = false; gonderCiz(); }, "hpmb hpmbig");
+    var dene = bt("Dene", function () { var v = al(); not.textContent = "Bağlanıyor…"; sgIstek(v, { op: "dene" }).then(function (j) { not.textContent = j && j.ok ? "✓ Bağlandı" + (j.cihaz ? " (" + j.cihaz + ")" : "") : "⚠ " + ((j && j.hata) || "Bağlanamadı"); }, function () { not.textContent = "⚠ Aktarım adresine ulaşılamadı."; }); });
+    var sil = a.url ? bt("Sil", function () { try { localStorage.removeItem(SGK); } catch (e) {} sgAcik = false; gonderCiz(); }) : null;
+    var rr = mk("div", null, "hpmr"); rr.append(kaydet, dene); if (sil) rr.append(sil);
+    box.append(mk("b", "⚙ Otomatik SMS ayarı"), url, u, pw, rr, not);
+    return box;
+  }
+  function sgGonder(liste, isaret) {
+    var a = sgAyar(); if (!a || !liste.length) return;
+    if (!confirm(liste.length + " kişiye ayrı ayrı SMS gönderilecek (telefonunuzdaki SMS Gateway uygulamasından). Gönderilsin mi?")) return;
+    var i = 0, ok = 0, hata = 0, PARCA = 20;
+    var adim = function () {
+      if (i >= liste.length) { sgDurum = "✓ " + ok + " SMS telefona iletildi" + (hata ? " · ⚠ " + hata + " gönderilemedi (tekrar deneyebilirsiniz)" : ""); gonderCiz(); return; }
+      var P = liste.slice(i, i + PARCA); i += PARCA;
+      sgDurum = "Gönderiliyor… " + Math.min(i, liste.length) + " / " + liste.length; gonderCiz();
+      sgIstek(a, { op: "gonder", m: P.map(function (x) { return { tel: x.tel, t: x.t }; }) }).then(function (j) {
+        if (!j || !j.ok) { hata += P.length; if (j && j.hata) sgDurum = "⚠ " + j.hata; return adim(); }
+        (j.sonuc || []).forEach(function (s, k) { if (s && s.ok && P[k]) { ok++; isaret(P[k].n); } else hata++; });
+        adim();
+      }, function () { hata += P.length; adim(); });
+    };
+    adim();
+  }
   function durumYaz() {
     try { if (!T.gonder || !T.sec.length) { localStorage.removeItem(DK); return; }
       localStorage.setItem(DK, JSON.stringify({ z: Date.now(), sec: T.sec, metin: T.metin, ad: T.ad, gonder: T.gonder, atla: T.atla, kimler: T.kimler, tablo: T.tablo })); } catch (e) {}
@@ -707,6 +746,16 @@
         a.addEventListener("click", function () { withTel.forEach(isaret); setTimeout(gonderCiz, 400); });
         nodes.push(mk("div", M[0], "hpmpv"), a, mk("p", "Mesaj herkes için aynı. Telefonunuz bunu grup mesajı olarak açabilir; her kişiye ayrı gitmesi için Mesajlar ayarlarında toplu (ayrı ayrı) gönderimi seçin. Ya da aşağıdan tek tek gönderin.", "hpmnote"));
       }
+    }
+    if (!wa) {
+      var kalan = withTel.filter(function (n) { return !sent[n]; }), sg = sgAyar();
+      if (sg && kalan.length) {
+        var oto = bt("⚡ " + kalan.length + " kişiye otomatik SMS", function () { sgGonder(kalan.map(function (n) { return { n: n, tel: waNum(K[n].tel), t: kisiMetni(n) }; }), isaret); }, "hpmb hpmsms hpmbig");
+        nodes.push(oto);
+      }
+      if (sgDurum) nodes.push(mk("p", sgDurum, /⚠/.test(sgDurum) ? "hpmwarn" : "hpmnote"));
+      if (sgAcik) nodes.push(sgAyarKutu());
+      else nodes.push(bt(sg ? "⚙" : "⚡ Otomatik SMS'i kur", function () { sgAcik = true; gonderCiz(); }, "hpmb"));
     }
     nodes.push(mk("b", withTel.length ? "Gönderilen: " + done + " / " + withTel.length : "Seçilenlerin hiçbirinin telefonu yok."));
     var nx = withTel.find(function (n) { return !sent[n] && !T.atla[n]; }) || withTel.find(function (n) { return !sent[n]; });
