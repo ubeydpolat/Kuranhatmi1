@@ -94,6 +94,7 @@
     "[data-theme=dark] .hpAyarK .by button{border-color:#ffb4ab;color:#ffb4ab}" +
     /* Kayıt ol sayfası */
     "#yeral .kayit p.ac{margin:0 0 12px;color:var(--soft)}#yeral .kayit .tm{width:100%;margin-top:4px;padding:14px;border:0;border-radius:12px;background:var(--yesil);color:#fff;font:inherit;font-weight:700;cursor:pointer}" +
+    "#yeral .kayit .vz{width:100%;margin-top:10px;padding:13px;border:1.5px solid var(--cizgi,#ccc);border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}" +
     "#yeral .kayit .hata{color:#b3261e;font-weight:650;min-height:1.2em;margin:4px 2px 8px}[data-theme=dark] #yeral .kayit .hata{color:#ffb4ab}" +
     /* Ana ekranda mübarek gün hatimleri ve ortak okumalar */
     ".anaBlok{margin:4px 0 14px}.anaBlok h3{margin:6px 4px 8px;font-size:.92rem;font-weight:800;color:var(--soft)}" +
@@ -376,7 +377,7 @@
   function kayitBilgi(ad) {
     var d = document.createElement("div"); d.id = "kayitBilgi";
     d.innerHTML = '<div class="kb"><div class="kbI">✓</div><h2>' + esc(T("kayit_bilgi_baslik").replace("{ad}", ad.split(" ")[0])) + '</h2><p>' + esc(T("kayit_bilgi")) + '</p>' +
-      '<div class="kbM">☰ Menü → ➕ ' + esc(T("ayar_hatim_al")) + '</div><button type="button">Tamam</button><i class="kbS"></i></div>';
+      '<button type="button">Tamam</button><i class="kbS"></i></div>';
     var st = document.createElement("style");
     st.textContent = "#kayitBilgi{position:fixed;inset:0;z-index:95;background:var(--yesil,#1f5c45);color:#fff;display:flex;align-items:center;justify-content:center;padding:28px;animation:kbA .25s ease}" +
       "#kayitBilgi .kb{max-width:420px;text-align:center}#kayitBilgi .kbI{width:72px;height:72px;margin:0 auto 14px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:2.2rem;font-weight:900}" +
@@ -404,7 +405,9 @@
     ic.innerHTML = '<form class="kutu kayit" novalidate><p class="ac">' + esc(T("kayit_ol_aciklama")) + '</p>' +
       '<label for="kyAd">İsminiz ve soyadınız</label><input id="kyAd" autocomplete="name" autocapitalize="words" enterkeyhint="next" value="' + esc(kayitsizKim ? kayitsizKim.ad : "") + '">' +
       '<label for="kyTel">Telefon numaranız</label><input id="kyTel" type="tel" inputmode="numeric" autocomplete="tel" enterkeyhint="done" placeholder="05xx xxx xx xx" value="' + esc(kayitsizKim ? kayitsizKim.tel : "") + '">' +
-      '<p class="hata" id="kyH"></p><button type="submit" class="tm">' + esc(T("kayit_ol_tamam")) + '</button></form>';
+      '<p class="hata" id="kyH"></p><button type="submit" class="tm">' + esc(T("kayit_ol_tamam")) + '</button>' +
+      '<button type="button" class="vz" data-vz>' + esc(T("kayit_ol_vazgec")) + '</button></form>';
+    ic.querySelector("[data-vz]").onclick = function () { if (history.state && history.state.yeral) history.back(); else kapa(); };   /* önceki ekrana döner */
     var a = ic.querySelector("#kyAd"), t = ic.querySelector("#kyTel"), h = ic.querySelector("#kyH");
     telBicim(t); setTimeout(function () { (a.value ? t : a).focus(); }, 80);
     a.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); t.focus(); } });
