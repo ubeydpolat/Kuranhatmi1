@@ -1,6 +1,7 @@
 /* Hatim Panoları – okuma uygulaması: günlük bildirim kartı.
-   Günün ilk açılışında tek kart: Cuma / kandil / bayram tebriği (altında imza), önceki günlerden okunmamış yer,
-   bugün okunacak yer, yeni başlayan ortak okuma. 8 sn sonra kendiliğinden kapanır; ✕ ya da dışarıya dokunmak kapatır.
+   Günün ilk açılışında sırayla gelen ayrı kartlar: Cuma / kandil / bayram tebriği (altında imza), önceki günlerden
+   okunmamış yer, bugün okunacak yer, yeni başlayan ortak okuma. Kartlar deste gibi üst üste durur; her biri 6 sn sonra
+   (ya da ✕ / yana kaydırma ile) kapanıp sıradakine geçer. Dışarıya dokunmak hepsini kapatır.
    Her satır o gün bir kez görünür (ortak okuma: her yeni turda bir kez). Gösterilecek bir şey yoksa kart açılmaz.
    Yazılar ve aç/kapa yönetici "Okuma Uygulaması" panosundan (Günlük bildirim kartı, Diğer bölümler). */
 (function () {
@@ -21,19 +22,27 @@
   var ortGor = LSj("hp_gk_ortak", {});
   Object.keys(ortGor).forEach(function (k) { if (!(ortGor[k] >= BUGUN - 90)) delete ortGor[k]; });
 
+  var SURE = 6000;
   var st = document.createElement("style");
   st.textContent =
     "#gKart{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,20,16,.45);animation:gkA .25s ease-out}" +
-    "#gKart .k{position:relative;width:100%;max-width:380px;background:var(--kart,#fff);color:var(--ink,#1d2a24);border-radius:18px;padding:18px 18px 16px;box-shadow:0 10px 36px rgba(0,0,0,.3);overflow:hidden}" +
+    "#gKart .d{position:relative;width:100%;max-width:360px}" +
+    "#gKart .k,#gKart .g{background:var(--kart,#fff);color:var(--ink,#1d2a24);border-radius:18px;box-shadow:0 10px 36px rgba(0,0,0,.3)}" +
+    "#gKart .g{position:absolute;left:0;right:0;top:0;bottom:0;transition:transform .35s,opacity .35s}" +
+    "#gKart .g1{transform:translateY(14px) scale(.94);filter:brightness(.9)}#gKart .g2{transform:translateY(27px) scale(.88);filter:brightness(.8)}" +
+    "#gKart .k{position:relative;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:26px 22px 20px;overflow:hidden;touch-action:pan-y;animation:gkG .35s ease-out}" +
+    "#gKart .k.cik{transition:transform .3s ease-in,opacity .3s;transform:translateX(-115%) rotate(-6deg);opacity:0}" +
+    "#gKart .k.cikS{transition:transform .3s ease-in,opacity .3s;transform:translateX(115%) rotate(6deg);opacity:0}" +
     "#gKart .x{position:absolute;top:8px;right:8px;width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:var(--soft,#667);font-size:1.15rem;cursor:pointer}" +
-    "#gKart .tb{text-align:center;padding:4px 28px 0}#gKart .tb p{margin:0 0 4px;font-size:1.15rem;font-weight:800;color:var(--yesil,#1f6b4f)}" +
-    ":root[data-theme=dark] #gKart .tb p{color:var(--altin,#d4a94a)}" +
-    "#gKart .im{text-align:center;font-style:italic;color:var(--soft,#667);font-size:.92rem;margin:4px 0 2px}" +
-    "#gKart .sr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:inherit;background:transparent;border:0;border-top:1px solid var(--cizgi,#e3ddd0);padding:11px 2px;cursor:pointer}" +
-    "#gKart .tb+.sr,#gKart .im+.sr{margin-top:10px}#gKart .sr.ilk{border-top:0;padding-top:4px}" +
-    "#gKart .sr span{flex:1;font-weight:650}#gKart .sr i{font-style:normal;color:var(--soft,#667);font-size:1.2rem}" +
-    "#gKart .sure{position:absolute;left:0;bottom:0;height:3px;background:var(--altin,#b8892b);animation:gkS 8s linear forwards}" +
-    "@keyframes gkA{from{opacity:0}to{opacity:1}}@keyframes gkS{from{width:100%}to{width:0}}";
+    "#gKart .s{font-size:2rem;line-height:1;margin-bottom:10px}" +
+    "#gKart .y{margin:0;font-size:1.08rem;font-weight:700;line-height:1.4}" +
+    "#gKart .tb{font-size:1.2rem;font-weight:800;color:var(--yesil,#1f6b4f)}:root[data-theme=dark] #gKart .tb{color:var(--altin,#d4a94a)}" +
+    "#gKart .a{margin:6px 0 0;color:var(--soft,#667);font-size:.95rem}#gKart .im{font-style:italic}" +
+    "#gKart .b{margin-top:14px;font:inherit;font-weight:700;border:0;border-radius:999px;padding:9px 22px;background:var(--yesil,#1f6b4f);color:#fff;cursor:pointer}" +
+    ":root[data-theme=dark] #gKart .b{background:var(--altin,#d4a94a);color:#1d2a24}" +
+    "#gKart .sure{position:absolute;left:0;bottom:0;height:3px;background:var(--altin,#b8892b);animation:gkS " + SURE / 1000 + "s linear forwards}" +
+    "@keyframes gkA{from{opacity:0}to{opacity:1}}@keyframes gkS{from{width:100%}to{width:0}}" +
+    "@keyframes gkG{from{transform:translateY(12px) scale(.95);opacity:.6}to{transform:none;opacity:1}}";
   document.head.appendChild(st);
 
   /* ---------- kartın satırları ---------- */
@@ -55,39 +64,61 @@
       var sag = a.querySelector(".sag"), yer = sag && sag.firstChild && sag.firstChild.nodeType === 3 ? sag.firstChild.nodeValue.trim() : "";
       var ad = (a.querySelector(".ad b") || {}).textContent || "";
       var kal = !o ? false : o.g === BUGUN ? o.n > 0 : kuran ? (!o.ok && o.e < BUGUN) : !(o.ok && o.e >= BUGUN - 1);
-      if (kal) kalan.push(a);
+      if (kal) kalan.push({ a: a, y: yer || ad });
       if (!(o && o.ok && o.e >= BUGUN)) bugun.push({ a: a, y: yer || ad });
     });
     var L = [];
-    if (kalan.length) L.push({ id: "y:kalan", s: "⏳", y: T("gk_kalan"), git: kalan[0].href });
-    if (bugun.length) L.push({ id: "y:bugun", s: "📖", y: T("gk_bugun", { yer: bugun.map(function (x) { return x.y; }).join(", ") }), git: bugun.length === 1 ? bugun[0].a.href : "" });
+    if (kalan.length) L.push({ id: "y:kalan", s: "⏳", y: T("gk_kalan"), alt: kalan.map(function (x) { return x.y; }).join(", "), git: kalan[0].a.href, b: T("gk_oku") });
+    if (bugun.length) L.push({ id: "y:bugun", s: "📖", y: T("gk_bugun", { yer: bugun.map(function (x) { return x.y; }).join(", ") }), git: bugun.length === 1 ? bugun[0].a.href : "", b: bugun.length === 1 ? T("gk_oku") : "" });
     return L;
   }
   function ortaklar(O) {
     return (O || []).filter(function (o) { return !o.tamamlandi && !o.ben && (!o.kisi || (o.hedef || 0) > (o.alinan || 0)); }).map(function (o) {
-      return { id: "o:" + o.id + ":" + (o.tur_say || 0), s: "👥", y: T("gk_ortak", { hedef: (+o.hedef || 0).toLocaleString("tr"), ad: o.ad }), o: o };
+      return { id: "o:" + o.id + ":" + (o.tur_say || 0), s: "👥", y: T("gk_ortak", { hedef: (+o.hedef || 0).toLocaleString("tr"), ad: o.ad }), o: o, b: T("gk_yeral") };
     });
   }
 
-  /* ---------- kart ---------- */
+  /* ---------- kartlar: sırayla, deste gibi ---------- */
   var acik = false;
   function goster(S, deneme) {
     var tb = S.filter(function (x) { return !x.s; }), sr = S.filter(function (x) { return x.s; });
-    var h = '<div class="k" role="dialog" aria-modal="true"><button type="button" class="x" aria-label="Kapat">✕</button>';
-    if (tb.length) {
-      h += '<div class="tb">' + tb.map(function (x) { return "<p>" + esc(x.y) + "</p>"; }).join("") + "</div>";
-      if (M.goster("gunluk_imza")) h += '<p class="im">' + esc(T("gk_imza")) + "</p>";
+    var imza = M.goster("gunluk_imza") ? T("gk_imza") : "";
+    var Q = tb.map(function (x) { return { y: x.y, tb: 1, alt: imza }; }).concat(sr);
+    var d = document.createElement("div"); d.id = "gKart"; d.innerHTML = '<div class="d"></div>';
+    var D = d.firstChild, n = 0, z = 0, kapandi = false;
+    document.body.appendChild(d); acik = true;
+    function hepsi() { if (kapandi) return; kapandi = true; clearTimeout(z); if (d.parentNode) d.remove(); acik = false; }
+    function ciz() {
+      clearTimeout(z);
+      if (n >= Q.length) return hepsi();
+      var x = Q[n], kalan = Q.length - n - 1, h = "";
+      if (kalan > 1) h += '<div class="g g2"></div>';
+      if (kalan > 0) h += '<div class="g g1"></div>';
+      h += '<div class="k" role="dialog" aria-modal="true"><button type="button" class="x" aria-label="Kapat">✕</button>' +
+        (x.s ? '<div class="s">' + x.s + "</div>" : "") +
+        '<p class="y' + (x.tb ? " tb" : "") + '">' + esc(x.y) + "</p>" +
+        (x.alt ? '<p class="a' + (x.tb ? " im" : "") + '">' + esc(x.alt) + "</p>" : "") +
+        (x.b && (x.git || x.o) ? '<button type="button" class="b">' + esc(x.b) + " ›</button>" : "") +
+        '<div class="sure"></div></div>';
+      D.innerHTML = h;
+      var k = D.querySelector(".k");
+      k.querySelector(".x").onclick = function () { sonraki(); };
+      var b = k.querySelector(".b");
+      if (b) b.onclick = function () { hepsi(); if (x.o && window.HPOrtak) HPOrtak.ac(x.o); else if (x.git) location.href = x.git; };
+      /* yana kaydırınca sıradakine */
+      var x0 = null;
+      k.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+      k.addEventListener("touchend", function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) sonraki(dx > 0); }, { passive: true });
+      z = setTimeout(function () { sonraki(); }, SURE);
     }
-    sr.forEach(function (x, i) { h += '<button type="button" class="sr' + (!tb.length && !i ? " ilk" : "") + '" data-i="' + i + '"><b>' + x.s + "</b><span>" + esc(x.y) + "</span>" + (x.git || x.o ? "<i>›</i>" : "") + "</button>"; });
-    h += '<div class="sure"></div></div>';
-    var d = document.createElement("div"); d.id = "gKart"; d.innerHTML = h; document.body.appendChild(d); acik = true;
-    var kapa = function () { clearTimeout(z); if (d.parentNode) d.remove(); acik = false; };
-    var z = setTimeout(kapa, 8000);
-    d.addEventListener("click", function (e) { if (e.target === d) kapa(); });
-    d.querySelector(".x").onclick = kapa;
-    [].forEach.call(d.querySelectorAll(".sr"), function (b) {
-      b.onclick = function () { var x = sr[+b.getAttribute("data-i")]; kapa(); if (x.o && window.HPOrtak) HPOrtak.ac(x.o); else if (x.git) location.href = x.git; };
-    });
+    function sonraki(sag) {
+      clearTimeout(z);
+      var k = D.querySelector(".k"); if (!k || k.className.indexOf("cik") > -1) return;
+      k.className += sag ? " cikS" : " cik"; n++;
+      setTimeout(ciz, 280);
+    }
+    d.addEventListener("click", function (e) { if (e.target === d) hepsi(); });
+    ciz();
     if (deneme) return;
     S.forEach(function (x) { if (x.o) ortGor[x.id] = BUGUN; else gor.i[x.id] = 1; });
     LSs("hp_gk_gor", JSON.stringify(gor)); LSs("hp_gk_ortak", JSON.stringify(ortGor));
