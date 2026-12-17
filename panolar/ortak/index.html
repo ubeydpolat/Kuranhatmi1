@@ -1105,6 +1105,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       });
     });
     K = M; ciz(); if (!$("kart").hidden && kartAd) kartCiz(); if (!$("temiz").hidden) temizCiz();
+    if (window.HPMesaj && HPMesaj.tazele) HPMesaj.tazele();
   }
   function kisiBul(n) { return K.get(anahtar(n)) || null; }
   function goster(n) { var e = kisiBul(n); return e ? e.n : n; }
@@ -1396,12 +1397,14 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
   /* Giriş sayfasından gelen istek: #mesajlar, #hatirlat-kuran, #kisi=İsim, #temizlik */
   /* İstek sayfa yenilense de (güncel sürüm denetimi) kaybolmasın diye oturumda tutulur */
   var istek = decodeURIComponent((location.hash || "").slice(1)), istekYapildi = false;
-  try { if (istek) sessionStorage.setItem("hp_ortak_istek", istek); else istek = sessionStorage.getItem("hp_ortak_istek") || ""; } catch (e) {}
+  /* Sürüm denetimi sayfayı istek yapıldıktan sonra yenilerse de istek 30 sn içinde yeniden yapılır (yoksa Kişiler açılıyordu) */
+  try { if (istek) sessionStorage.setItem("hp_ortak_istek", JSON.stringify({ i: istek, z: Date.now() }));
+    else { var ss = JSON.parse(sessionStorage.getItem("hp_ortak_istek") || "null"); istek = ss && ss.i && Date.now() - (+ss.z || 0) < 30000 ? ss.i : ""; } } catch (e) { istek = istek || ""; }
   try { if (location.hash) history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
   /* Mesajlar istenince panolar yüklenirken Kişiler listesi değil "açılıyor" perdesi görünür */
   var perde = null;
   if (istek === "mesajlar") { perde = document.createElement("div"); perde.setAttribute("role", "status"); perde.style.cssText = "position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--soft);font-size:1.05rem"; perde.textContent = "💬 Mesajlar açılıyor…"; document.body.append(perde); }
-  function perdeKaldir() { if (perde) { perde.remove(); perde = null; } try { sessionStorage.removeItem("hp_ortak_istek"); } catch (e) {} }
+  function perdeKaldir() { if (perde) { perde.remove(); perde = null; } }
   var t0istek = Date.now(), tekrarZ = 0;
   function sonra(ms) { clearTimeout(tekrarZ); tekrarZ = setTimeout(hazirMi, ms); }
   function hazirMi() {
@@ -1411,7 +1414,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     if (istekYapildi) return;
     var gerek = /^hatirlat-/.test(istek) ? PK.every(function (p) { return DUR[p] !== "yük"; }) : PK.some(function (p) { return DUR[p] === "ok"; }) && (bitti || K.size > 0);
     if (!gerek) { if (bitti) { istekYapildi = true; perdeKaldir(); } else if (perde) sonra(1000); return; }
-    if (/^mesajlar$/.test(istek) && !bitti && Date.now() - t0istek < 12000) { sonra(1000); return; }
+    /* Mesajlar, üç panonun hepsi beklenmeden ilk pano gelince açılır; diğerlerinin kişileri gelince kendiliğinden eklenir */
     if (istek === "mesajlar" && !(window.HPMesaj && HPMesaj.o())) { sonra(300); return; }
     istekYapildi = true; perdeKaldir();
     if (istek === "mesajlar") HPMesaj.ac();
