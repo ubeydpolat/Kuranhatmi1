@@ -450,6 +450,12 @@
      Giriş ekranı dışında (kayıtsız bölüm ve okuma yerleri) herkes görür. Mübarek gün hatimleri panodaki
      "Mübarek Gün Hatimleri"nde açık (kapatılmamış) olanlardır; ortak okumalar yönetici "Okuma Uygulaması" panosundan açılır. */
   var ORTAK_HZ = { sekine: 8, tefriciye: 6, tahmidiye: 11 };
+  (function () { var st = document.createElement("style"); st.textContent =
+    ".anaBlok .obas{display:flex;align-items:center;justify-content:space-between;gap:8px}" +
+    ".anaBlok .rz{flex:none;font-size:.78rem;font-weight:800;padding:4px 10px;border-radius:999px;background:#1f6b4f;color:#fff;white-space:nowrap}" +
+    ".anaBlok .rz.rzD{background:#8a8a8a}.anaBlok .rz.rzT{background:#b8892b}" +
+    ".anaBlok .rzY{font-weight:700;color:#1f6b4f}:root[data-theme=dark] .anaBlok .rzY{color:#7fd0a8}";
+    document.head.appendChild(st); })();
   /* telefon kimliği: kişi başı bir okumalı ortak okumalarda (Tahmidiye) yer alan telefonu tanır */
   function cihaz() { var c = LSg("hp_cihaz"); if (!c || !/^[a-z0-9]{6,30}$/.test(c)) { c = (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).slice(0, 20); LSs("hp_cihaz", c); } return c; }
   function ortakOkumaAc(o) {
@@ -463,6 +469,7 @@
   function ortakDurumYaz(o, j) { ["alinan", "ben", "benN", "benO", "say"].forEach(function (k) { if (j[k] != null) o[k] = j[k]; }); ortakBenYaz(o, o.ben); }
   function ortakYerAl(o) {
     var kalan = Math.max(0, (o.hedef || 0) - (o.alinan || 0)), tr = function (n) { return (+n || 0).toLocaleString("tr"); };
+    if (o.tamamlandi) { if (o.ben) return ortakOkumaAc(o); return hata("Bu ortak okuma tamamlandı. Allah kabul etsin."); }
     if (!o.adet) {   /* Tahmidiye */
       if (o.ben) return ortakOkumaAc(o);
       if (!kalan) return hata("Bu ortak okumanın bütün yerleri alındı. Allah kabul etsin.");
@@ -522,19 +529,21 @@
       h += "<h3>" + esc(T("ortak_baslik")) + "</h3>";
       Ob.forEach(function (o) {
         var yz = Math.min(100, o.hedef ? Math.round(100 * (o.say || 0) / o.hedef) : 0);
-        /* Kartta sade satırlar: toplam durum, boş yer / boştaki adet, kişinin kendi durumu ve ne yapacağı */
-        var tl = function (x) { return (+x || 0).toLocaleString("tr"); }, bosY = Math.max(0, (o.hedef || 0) - (o.alinan || 0)), sat = [];
-        if (o.kisi && !o.adet) {   /* Tahmidiye */
-          sat.push("Okuyan: <i>" + tl(o.say) + "</i> kişi · Hedef: " + tl(o.hedef) + " kişi");
-          sat.push(o.ben === 2 ? "✓ Siz okudunuz" : o.ben ? "✓ Yer aldınız · Okumak için dokunun" : bosY ? "Boş yer: " + tl(bosY) + " · Yer almak için dokunun" : "Bütün yerler alındı");
-        } else if (o.kisi) {      /* Tefriciye */
-          sat.push("Okunan: <i>" + tl(o.say) + "</i> · Hedef: " + tl(o.hedef));
-          if (o.ben) sat.push("Sizin payınız: " + tl(o.benN) + " · Okuduğunuz: " + tl(o.benO) + (o.ben === 2 ? " ✓" : " · Kalan: " + tl(o.benN - o.benO)));
-          sat.push(bosY ? "Boştaki adet: " + tl(bosY) + " · " + (o.ben === 1 ? "Okumak ya da ilave pay almak için dokunun" : o.ben === 2 ? "İlave pay almak için dokunun" : "Pay almak için dokunun") : (o.ben === 1 ? "Okumak için dokunun" : "Bütün adetler alındı"));
+        /* Ön alımlı ortak okuma kartı: başlığın yanında durum (Yer al / Yerler doldu / Tamamlandı),
+           altında alınan ve boş sayısı, onun altında kişinin kendi durumu */
+        var tl = function (x) { return (+x || 0).toLocaleString("tr"); }, bosY = Math.max(0, (o.hedef || 0) - (o.alinan || 0)), sat = [], rz = "";
+        if (o.kisi) {
+          var tek = !o.adet;
+          rz = o.tamamlandi ? '<span class="rz rzT">✓ Tamamlandı</span>' : !bosY ? '<span class="rz rzD">' + (tek ? "Yerler doldu" : "Adetler doldu") + "</span>"
+            : '<span class="rz">' + (tek ? "Yer al" : o.ben ? "İlave pay al" : "Pay al") + "</span>";
+          sat.push("Alınan: " + tl(o.alinan) + " · Boş: " + tl(bosY) + (tek ? "" : " adet"));
+          if (!tek && o.ben) sat.push("Payınız: " + tl(o.benN) + " · Okunan: " + tl(o.benO) + (o.ben === 1 ? " · Kalan: " + tl(o.benN - o.benO) : " ✓"));
+          if (o.ben === 2) sat.push(tek ? "✓ Okudunuz" : "✓ Payınızı okudunuz");
+          else if (o.ben === 1 && !o.tamamlandi) sat.push('<span class="rzY">Yer aldınız · Okumak için dokunun</span>');
         } else sat.push("<i>" + tl(o.say) + "</i> / " + tl(o.hedef));
-        if (o.tur_say) sat.push(o.tur_say + ". tur tamamlandı");
+        if (o.tur_say && !o.kisi) sat.push(o.tur_say + ". tur tamamlandı");
         if (o.not) sat.push(esc(o.not));
-        h += '<button type="button" class="yer" data-ortak="' + esc(o.id) + '"><span class="ik">👥</span><span style="flex:1;min-width:0"><b>' + esc(o.ad) + "</b>" + sat.map(function (x) { return "<small>" + x + "</small>"; }).join("") +
+        h += '<button type="button" class="yer" data-ortak="' + esc(o.id) + '"><span class="ik">👥</span><span style="flex:1;min-width:0"><b class="obas"><span>' + esc(o.ad) + "</span>" + rz + "</b>" + sat.map(function (x) { return "<small>" + x + "</small>"; }).join("") +
           '<span class="cubuk"><i style="width:' + yz + '%"></i></span></span><span class="ok">›</span></button>';
       });
     }

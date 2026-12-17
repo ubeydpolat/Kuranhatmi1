@@ -1672,7 +1672,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       e.innerHTML = oSon ? "👥 " + esc(t.ortakAd || "Ortak sayaç") + "<br>" +
           (t.tekKisi ? "Okuyan: <b>" + tl(oSon.say + bk) + "</b> kişi · Hedef: " + tl(hd) + " kişi"
             : (oSon.adet ? "Okunan: <b>" : "<b>") + tl(oSon.say + bk) + "</b>" + (oSon.adet ? " · Hedef: " : " / ") + tl(hd)) +
-          (!t.tekKisi && oSon.adet && oSon.benN ? "<br>Sizin payınız: " + tl(oSon.benN) + " · Okuduğunuz: <b>" + tl(bo) + "</b> · Kalan: " + tl(oSon.benN - bo) : "") + (oSon.tur ? "<br>" + oSon.tur + ". tur tamamlandı" : "")
+          (!t.tekKisi && oSon.adet && oSon.benN ? "<br>Sizin payınız: " + tl(oSon.benN) + " · Okuduğunuz: <b>" + tl(bo) + "</b> · Kalan: " + tl(oSon.benN - bo) : "") + (oSon.tamamlandi ? "<br><b>✓ Tamamlandı</b> · Allah kabul etsin" : !oSon.adet && !t.tekKisi && oSon.tur ? "<br>" + oSon.tur + ". tur tamamlandı" : "")
         : "👥 Ortak sayaç: bağlantı yok" + (bk ? " · <b>" + bk + "</b> okuma telefonda bekliyor, internet gelince eklenecek" : "") +
           (hpHata.length ? ' <a href="#" class="neden" style="color:inherit">neden?</a><span class="nedenY" hidden style="display:block;text-align:left;font-weight:500;font-size:.78rem;margin-top:4px">' + hpHata.map(esc).join("<br>") + "</span>" : "");
       var nd = e.querySelector(".neden"); if (nd) nd.onclick = function (ev) { ev.preventDefault(); e.querySelector(".nedenY").hidden = false; nd.remove(); };
