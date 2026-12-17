@@ -1657,8 +1657,11 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       if (!t.ortak) return; if (j && j.say != null) oSon = j;
       var e = d.querySelector(".tkrOrtak"), bk = ortakBek(oid);
       if (t.tekKisi) tekIsaret();
-      e.innerHTML = oSon ? "👥 " + esc(t.ortakAd || "Ortak sayaç") + ": <b>" + (oSon.say + bk).toLocaleString("tr") + "</b> / " + (+(oSon.hedef || t.n)).toLocaleString("tr") + (t.tekKisi ? " kişi okudu" + (oSon.alinan != null ? " · alınan yer " + oSon.alinan + " / " + (+(oSon.hedef || t.n)) : "") : "") +
-          (!t.tekKisi && oSon.adet && oSon.benN ? "<br>Payınız: <b>" + Math.min(oSon.benN, oSon.benO + bk).toLocaleString("tr") + "</b> / " + (+oSon.benN).toLocaleString("tr") : "") + (oSon.tur ? " · " + oSon.tur + ". tur tamamlandı" : "")
+      var tl = function (x) { return (+x || 0).toLocaleString("tr"); }, hd = +(oSon && oSon.hedef || t.n), bo = oSon ? Math.min(oSon.benN || 0, (oSon.benO || 0) + bk) : 0;
+      e.innerHTML = oSon ? "👥 " + esc(t.ortakAd || "Ortak sayaç") + "<br>" +
+          (t.tekKisi ? "Okuyan: <b>" + tl(oSon.say + bk) + "</b> kişi · Hedef: " + tl(hd) + " kişi"
+            : (oSon.adet ? "Okunan: <b>" : "<b>") + tl(oSon.say + bk) + "</b>" + (oSon.adet ? " · Hedef: " : " / ") + tl(hd)) +
+          (!t.tekKisi && oSon.adet && oSon.benN ? "<br>Sizin payınız: " + tl(oSon.benN) + " · Okuduğunuz: <b>" + tl(bo) + "</b> · Kalan: " + tl(oSon.benN - bo) : "") + (oSon.tur ? "<br>" + oSon.tur + ". tur tamamlandı" : "")
         : "👥 Ortak sayaç: bağlantı yok" + (bk ? " · <b>" + bk + "</b> okuma telefonda bekliyor, internet gelince eklenecek" : "") +
           (hpHata.length ? ' <a href="#" class="neden" style="color:inherit">neden?</a><span class="nedenY" hidden style="display:block;text-align:left;font-weight:500;font-size:.78rem;margin-top:4px">' + hpHata.map(esc).join("<br>") + "</span>" : "");
       var nd = e.querySelector(".neden"); if (nd) nd.onclick = function (ev) { ev.preventDefault(); e.querySelector(".nedenY").hidden = false; nd.remove(); };

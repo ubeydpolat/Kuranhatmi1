@@ -471,9 +471,9 @@
     var ad = LSg("hp_oku_ad") || (kayitsizKim && kayitsizKim.ad) || LSg("hp_ortak_ad") || "";
     var ilave = o.adet && o.ben;
     var h = "<h3>👥 " + esc(o.ad) + "</h3>";
-    if (!o.adet) h += "<p>" + esc(o.ad) + " okumasından kendinize yer alın; okuyunca sayfanın sağ altındaki “✓ Okudum”a dokunun.</p>" + '<p class="yer">Alınan yer: ' + tr(o.alinan) + " / " + tr(o.hedef) + "</p>";
-    else if (ilave) h += '<p class="yer">Payınız: ' + tr(o.benO) + " / " + tr(o.benN) + " okundu</p>" + (kalan ? "<p>İlave pay almak isterseniz adedini yazın (kalan " + tr(kalan) + " adet).</p>" : "<p>Bütün adetler alındı; ilave pay alınamıyor.</p>");
-    else h += "<p>Kaç adet okuyacaksanız o kadar pay alın; okudukça sayacınız payınızdan düşer.</p>" + '<p class="yer">Alınan: ' + tr(o.alinan) + " / " + tr(o.hedef) + " · Kalan: " + tr(kalan) + " adet</p>";
+    if (!o.adet) h += "<p>Okumadan önce kendinize yer alın. Okuyunca sayfanın sağ altındaki “✓ Okudum”a dokunun.</p>" + '<p class="yer">Boş yer: ' + tr(kalan) + " (" + tr(o.hedef) + " kişiden)</p>";
+    else if (ilave) h += '<p class="yer">Sizin payınız: ' + tr(o.benN) + "<br>Okuduğunuz: " + tr(o.benO) + " · Kalan: " + tr(o.benN - o.benO) + "</p>" + (kalan ? "<p>İlave pay almak isterseniz adedini yazın. Boştaki adet: " + tr(kalan) + "</p>" : "<p>Bütün adetler alındı; ilave pay alınamıyor.</p>");
+    else h += "<p>Kaç adet okuyacaksanız o kadar pay alın. Okudukça sayacınız ilerler.</p>" + '<p class="yer">Boştaki adet: ' + tr(kalan) + " (hedef " + tr(o.hedef) + ")</p>";
     if (!ilave) h += '<input id="oAlAd" placeholder="İsminiz" value="' + esc(ad) + '" style="' + inpSt + '">';
     if (o.adet && kalan) h += '<input id="oAlN" type="number" inputmode="numeric" min="1" max="' + kalan + '" placeholder="Adet (ör. ' + Math.min(100, kalan) + ')" style="' + inpSt + '">';
     h += '<div class="d"><button type="button" data-x>Vazgeç</button>' +
@@ -522,11 +522,20 @@
       h += "<h3>" + esc(T("ortak_baslik")) + "</h3>";
       Ob.forEach(function (o) {
         var yz = Math.min(100, o.hedef ? Math.round(100 * (o.say || 0) / o.hedef) : 0);
-        var dolu = (o.alinan || 0) >= (o.hedef || 0), tl = function (x) { return (+x || 0).toLocaleString("tr"); };
-        var kd = !o.kisi ? "" : !o.adet ? " · " + (o.ben === 2 ? "✓ Okudunuz" : o.ben ? "✓ Yeriniz alındı, okumak için dokunun" : dolu ? "Bütün yerler alındı" : "alınan yer " + (o.alinan || 0) + " / " + (o.hedef || 0) + " · Yer almak için dokunun")
-          : " · alınan " + tl(o.alinan) + " / " + tl(o.hedef) + (o.ben ? "</small><small>Payınız: " + tl(o.benO) + " / " + tl(o.benN) + (o.ben === 2 ? " ✓" : "") + (dolu ? "" : " · İlave pay için dokunun") : dolu ? " · Bütün adetler alındı" : " · Pay almak için dokunun");
-        h += '<button type="button" class="yer" data-ortak="' + esc(o.id) + '"><span class="ik">👥</span><span style="flex:1;min-width:0"><b>' + esc(o.ad) + "</b><small><i>" + (o.say || 0).toLocaleString("tr") + "</i> / " + (o.hedef || 0).toLocaleString("tr") + (o.kisi && !o.adet || o.tur === "tahmidiye" ? " kişi okudu" : o.adet ? " okundu" : "") + kd +
-          (o.tur_say ? " · " + o.tur_say + ". tur tamamlandı" : "") + "</small>" + (o.not ? "<small>" + esc(o.not) + "</small>" : "") + '<span class="cubuk"><i style="width:' + yz + '%"></i></span></span><span class="ok">›</span></button>';
+        /* Kartta sade satırlar: toplam durum, boş yer / boştaki adet, kişinin kendi durumu ve ne yapacağı */
+        var tl = function (x) { return (+x || 0).toLocaleString("tr"); }, bosY = Math.max(0, (o.hedef || 0) - (o.alinan || 0)), sat = [];
+        if (o.kisi && !o.adet) {   /* Tahmidiye */
+          sat.push("Okuyan: <i>" + tl(o.say) + "</i> kişi · Hedef: " + tl(o.hedef) + " kişi");
+          sat.push(o.ben === 2 ? "✓ Siz okudunuz" : o.ben ? "✓ Yer aldınız · Okumak için dokunun" : bosY ? "Boş yer: " + tl(bosY) + " · Yer almak için dokunun" : "Bütün yerler alındı");
+        } else if (o.kisi) {      /* Tefriciye */
+          sat.push("Okunan: <i>" + tl(o.say) + "</i> · Hedef: " + tl(o.hedef));
+          if (o.ben) sat.push("Sizin payınız: " + tl(o.benN) + " · Okuduğunuz: " + tl(o.benO) + (o.ben === 2 ? " ✓" : " · Kalan: " + tl(o.benN - o.benO)));
+          sat.push(bosY ? "Boştaki adet: " + tl(bosY) + " · " + (o.ben === 1 ? "Okumak ya da ilave pay almak için dokunun" : o.ben === 2 ? "İlave pay almak için dokunun" : "Pay almak için dokunun") : (o.ben === 1 ? "Okumak için dokunun" : "Bütün adetler alındı"));
+        } else sat.push("<i>" + tl(o.say) + "</i> / " + tl(o.hedef));
+        if (o.tur_say) sat.push(o.tur_say + ". tur tamamlandı");
+        if (o.not) sat.push(esc(o.not));
+        h += '<button type="button" class="yer" data-ortak="' + esc(o.id) + '"><span class="ik">👥</span><span style="flex:1;min-width:0"><b>' + esc(o.ad) + "</b>" + sat.map(function (x) { return "<small>" + x + "</small>"; }).join("") +
+          '<span class="cubuk"><i style="width:' + yz + '%"></i></span></span><span class="ok">›</span></button>';
       });
     }
     if (Mb.length) {
