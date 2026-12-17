@@ -121,6 +121,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .tkok .okd { width:100%; background:var(--altin); color:#1d1408; font-size:1.1rem; }
   .tkok .okd.vurgu { animation:tkv 1.2s ease-in-out 2; }
   @keyframes tkv { 50% { transform:scale(1.04); box-shadow:0 0 0 6px rgba(201,162,74,.35); } }
+  /* son satır göründüğü hâlde sondaki “✓ Okudum” ekranda değilse altta beliren küçük düğme */
+  #okdYuzen { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(16px + env(safe-area-inset-bottom)); z-index:30; border:0; border-radius:999px; background:var(--altin); color:#1d1408; font-weight:900; font-size:1.05rem; padding:12px 26px; box-shadow:0 3px 12px rgba(0,0,0,.25); cursor:pointer; animation:tkv 1.2s ease-in-out 2; }
   .tkok .tkn { color:var(--soft); font-size:.88rem; margin:6px 0 0; }
   .tkok .tkt { color:var(--ink); margin:0 0 6px; }
   .tkok .d { width:100%; margin-top:6px; }
@@ -586,7 +588,34 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       var sn = ic.querySelector(".son"), p = sn.querySelector("p"); if (p) p.insertAdjacentElement("afterend", son()); else sn.appendChild(son());
       ozet();
     }
-    return { ciz: yenile, tur: tur, kazada: kazada };
+    /* Okunan yerin son satırı göründüğü hâlde sondaki “✓ Okudum” ekranda değilse (son sayfada boşluk vb.)
+       altta küçük “✓ Okudum” düğmesi belirir. Sona gelinip işaretlenmeden geri çıkılırsa bir kez sorulur. */
+    var sonaGeldi = false, yz = document.createElement("button");
+    yz.type = "button"; yz.id = "okdYuzen"; yz.textContent = "✓ Okudum"; yz.hidden = true;
+    yz.onclick = function () { yz.hidden = true; isaretle(A, 1); yenile(); kutlama(); };
+    document.body.appendChild(yz);
+    function yuzenBak() {
+      var ic = document.getElementById("icerik"), S = ic ? ic.querySelectorAll(".sayfa .serit, .sayfa") : [], sn = S[S.length - 1];
+      if (!sn || !ic.querySelector(".son") || isaretli(A)) { yz.hidden = true; return; }
+      var R = sn.getClientRects(), alt = R.length ? R[R.length - 1].bottom : sn.getBoundingClientRect().bottom;
+      var sonda = alt < innerHeight - 20; if (sonda) sonaGeldi = true;
+      if (document.querySelector(".tkrMod, .perde")) { yz.hidden = true; return; }
+      var b = ic.querySelector(".okd"), r = b && b.getBoundingClientRect();
+      yz.hidden = !(sonda && !(r && r.top < innerHeight - 20 && r.bottom > 0));
+    }
+    var yzIs = 0; addEventListener("scroll", function () { if (!yzIs) yzIs = requestAnimationFrame(function () { yzIs = 0; yuzenBak(); }); }, { passive: true });
+    addEventListener("resize", yuzenBak); setInterval(yuzenBak, 1500);
+    /* geri: sona gelip işaretlemeden çıkarken sor; true → soru gösterildi (çıkış onda) */
+    function cikisSor(devam) {
+      if (!sonaGeldi || isaretli(A) || document.querySelector(".tkrOnay")) return false;
+      var o = document.createElement("div"); o.className = "tkrOnay";
+      o.innerHTML = '<div><p>Okumanızı bitirdiniz mi?</p><div class="bt"><button type="button" class="vz">Henüz değil</button><button type="button" class="ev">✓ Okudum</button></div></div>';
+      o.querySelector(".vz").onclick = function () { o.remove(); devam(); };
+      o.querySelector(".ev").onclick = function () { o.remove(); isaretle(A, 1); yenile(); kutlama(); setTimeout(devam, 1600); };
+      o.onclick = function (e) { if (e.target === o) o.remove(); };
+      document.body.appendChild(o); return true;
+    }
+    return { ciz: yenile, tur: tur, kazada: kazada, cikisSor: cikisSor };
   })();
   var HZS = {};   /* yer no → kitap sayfası */
   var AR = "٠١٢٣٤٥٦٧٨٩";
@@ -672,7 +701,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     }
     if (history.length > 1 + ek) history.go(-(1 + ek)); else location.href = "../";
   }
-  $("#geri").onclick = function () {
+  $("#geri").onclick = function () { if (!(TK && TK.cikisSor && TK.cikisSor(geriAsil))) geriAsil(); };
+  function geriAsil() {
     if (GERI && /^https?:\/\/ubeydpolat\.github\.io\//.test(GERI)) {
       /* Okumaya bu sayfadan gelindiyse geçmişte geri gidilir; yeni kayıt eklenmez.
          Böylece hatim sayfasında telefonun geri tuşu cüzü yeniden açmaz. */
@@ -681,7 +711,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       location.replace(GERI); return;
     }
     if (history.length > 1) history.back(); else location.href = "../";
-  };
+  }
 
   function gorunen() {
     var en = null; sayfalar.forEach(function (s) { var r = s.el.getBoundingClientRect(); if (r.top < 120 && r.bottom > 120) en = s.el; });
