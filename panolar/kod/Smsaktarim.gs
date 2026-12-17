@@ -21,6 +21,7 @@ function doPost(e) {
     var yetki = 'Basic ' + Utilities.base64Encode(String(b.u) + ':' + String(b.p), Utilities.Charset.UTF_8);
     if (b.op === 'dene') cevap = dene_(yetki);
     else if (b.op === 'gonder') cevap = gonder_(yetki, b.m || []);
+    else if (b.op === 'iptal') cevap = iptal_(yetki);
     else if (b.op === 'durum') cevap = durum_(yetki, b.since, b.tels || []);
     else throw new Error('Bilinmeyen istek.');
   } catch (err) {
@@ -82,6 +83,25 @@ function durum_(yetki, since, tels) {
     if (L.length < 100) break;
   }
   return { ok: true, d: d };
+}
+
+/* Henüz telefona geçmemiş (Pending) SMS'leri iptal eder. Telefonun sırasına almış olduğu mesajlar burada iptal edilemez. */
+function iptal_(yetki) {
+  var bas = new Date(Date.now() - 2 * 864e5), idler = [];
+  for (var ofs = 0; ofs < 2000; ofs += 100) {
+    var r = UrlFetchApp.fetch(SMSGATE + '/messages?state=Pending&limit=100&offset=' + ofs + '&from=' + encodeURIComponent(bas.toISOString()),
+      { headers: { Authorization: yetki }, muteHttpExceptions: true });
+    if (r.getResponseCode() >= 300) { if (ofs) break; return { ok: false, hata: hata_(r) }; }
+    var L = []; try { L = JSON.parse(r.getContentText()) || []; } catch (x) {}
+    L.forEach(function (m) { if (m.id) idler.push(m.id); });
+    if (L.length < 100) break;
+  }
+  var iptal = 0, olmadi = 0;
+  idler.forEach(function (id) {
+    var r = UrlFetchApp.fetch(SMSGATE + '/messages/' + encodeURIComponent(id), { method: 'delete', headers: { Authorization: yetki }, muteHttpExceptions: true });
+    if (r.getResponseCode() < 300) iptal++; else olmadi++;
+  });
+  return { ok: true, iptal: iptal, olmadi: olmadi };
 }
 
 /* Her kişiye ayrı SMS: m = [{ tel: "905xxxxxxxxx", t: "metin" }] (en çok 50) */
