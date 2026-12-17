@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="tr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Hatim Panoları</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../panolar/ikon/oku-192.png">
+<link rel="apple-touch-icon" href="../panolar/ikon/apple-touch-icon.png">
+<style>html,body{margin:0;height:100%;background:#f6f3ec}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});</script>
+</head><body>
+<!-- Pano, okuma uygulamasının kapsamı dışında kendi uygulaması olarak yüklenebilsin diye panolar/ sayfası buradan açılır -->
+<iframe id="p" title="Hatim Panoları" allow="clipboard-read; clipboard-write; web-share; geolocation; fullscreen"></iframe>
+<script>
+var f=document.getElementById("p");
+f.src="../panolar/"+location.search+location.hash;
+f.addEventListener("load",function(){try{document.title=f.contentDocument.title||"Hatim Panoları";}catch(e){}});
+</script>
+</body></html>
