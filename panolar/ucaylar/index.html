@@ -2771,14 +2771,16 @@ if (window.HPMesaj) {
   pano: "ucaylar",
   telefonlar: () => Object.assign({}, TEL),
   /* Kişi temizliği: a ismini b isminde birleştirir (kayıtlar, telefon, gruplar, kişi listesi) */
-  birlestir: async (a, b) => {
-   a = String(a || "").trim(); b = String(b || "").trim().replace(/\s+/g, " ").slice(0, 60); if (!a || !b || a == b) return 0;
+  birlestir: async (A, b) => {
+   A = [].concat(A).map(x => String(x || "").trim()).filter(Boolean); b = String(b || "").trim().replace(/\s+/g, " ").slice(0, 60);
+   A = A.filter(a => a != b); if (!A.length || !b) return 0;
    for (let i = 0; i < 120 && busy; i++) await new Promise(r => setTimeout(r, 250));
-   const rs = recs.filter(r => r.kisi == a);
-   if (rs.length) { busy = true; render(); try { await apply(rs.map(r => ({ ...strip(r), kisi: b })), rs.map(r => r.id), { baslik: `İsim birleştirildi: ${a} → ${b}`, havuzYok: true, waYok: true }); } finally { busy = false; render(); } }
-   if (a in TEL) { const nt = { ...TEL }; if (!nt[b] && nt[a]) nt[b] = nt[a]; delete nt[a]; if (tdoc) await tdoc.set({ liste: nt }); TEL = nt; }
-   await gRename(a, b);
-   if (pcol) { const old = kisiler.filter(k => k.ad == a); await Promise.all(old.map(k => pcol.doc(k.id).delete())); if (old.length && !kisiler.some(k => k.ad == b)) await pcol.doc(newId()).set({ ad: b, t: new Date().toISOString() }); }
+   const rs = recs.filter(r => A.includes(r.kisi)), is = [];
+   if (rs.length) { busy = true; render(); is.push(apply(rs.map(r => ({ ...strip(r), kisi: b })), rs.map(r => r.id), { baslik: `İsim birleştirildi: ${A.join(", ")} → ${b}`, havuzYok: true, waYok: true }).finally(() => { busy = false; render(); })); }
+   if (A.some(a => a in TEL)) { const nt = { ...TEL }; A.forEach(a => { if (a in nt) { if (!nt[b] && nt[a]) nt[b] = nt[a]; delete nt[a]; } }); TEL = nt; if (tdoc) is.push(tdoc.set({ liste: nt })); }
+   if (pcol) { const old = kisiler.filter(k => A.includes(k.ad)); is.push(...old.map(k => pcol.doc(k.id).delete())); if (old.length && !kisiler.some(k => k.ad == b)) is.push(pcol.doc(newId()).set({ ad: b, t: new Date().toISOString() })); }
+   for (const a of A) is.push(gRename(a, b));
+   await Promise.all(is);
    return rs.length;
   },
   kisiler: () => people().map(n => ({ n, tel: TEL[n] || "", yer: recsOf(n).map(r => label(r)).join(", ") })),
