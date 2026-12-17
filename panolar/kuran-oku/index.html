@@ -648,6 +648,16 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 
   /* --- geri --- */
   if (OKUYUCU && !GERI) $("#geri").style.visibility = "hidden";
+  /* Geri: geldiği sayfaya (ör. okuma ana ekranı) döner. ek: geçmişte fazladan geri gidilecek adım (açık tekrar modu kaydı) */
+  function geriGit(ek) {
+    ek = ek || 0;
+    if (GERI && /^https?:\/\/ubeydpolat\.github\.io\//.test(GERI)) {
+      var ref = (document.referrer || "").split("#")[0];
+      if (history.length > 1 && ref && ref === GERI.split("#")[0]) { history.go(-((history.state && history.state.tam ? 2 : 1) + ek)); return; }
+      location.replace(GERI); return;
+    }
+    if (history.length > 1 + ek) history.go(-(1 + ek)); else location.href = "../";
+  }
   $("#geri").onclick = function () {
     if (GERI && /^https?:\/\/ubeydpolat\.github\.io\//.test(GERI)) {
       /* Okumaya bu sayfadan gelindiyse geçmişte geri gidilir; yeni kayıt eklenmez.
@@ -971,7 +981,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   function tamGecmisSil() { try { if (history.state && history.state.tam) { popYokSay = true; history.back(); } } catch (e) {} }
   addEventListener("popstate", function () {
     if (popYokSay) { popYokSay = false; return; }
-    if (tkrKapat()) return;
+    var tkEl = tkrAcikEl;
+    if (tkrKapat()) { if (tkEl && tkEl._anaDon) geriGit(0); return; }   /* ana ekrandan açılan ortak okuma: geri → ana ekran */
     var de = document.documentElement; if (!de.classList.contains("tam")) return;
     var v = tamSon || ustAyet(), capa = tamSonCapa || tamCapa(); tamSonCapa = null; fsKullan = false; de.classList.remove("tam");
     try { if (document.fullscreenElement || document.webkitFullscreenElement) { var ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) { var r = ex.call(document); if (r && r.catch) r.catch(function () {}); } } } catch (e) {}
@@ -1571,7 +1582,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       '<div class="tkrIcK"><div class="tkrIc"><div class="tkrMetin">' + html + '</div></div><div class="tkrOrtu u"></div><div class="tkrOrtu a"></div></div>' + (t.tekKisi ? "" : '<button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>') +
       (t.tekKisi ? '<button type="button" class="tkrSay" aria-label="Okuyunca dokunun"><span class="n">✓</span><small>Okudum</small></button>'
         : '<button type="button" class="tkrSay" aria-label="Okudukça dokunun"><span class="n"></span><small>/ ' + t.n + "</small></button>");
-    document.body.appendChild(d); tkrAcikEl = d; document.documentElement.style.overflow = "hidden";
+    document.body.appendChild(d); tkrAcikEl = d; document.documentElement.style.overflow = "hidden"; d._anaDon = !!t.anaDon;
     try { if (!(history.state && history.state.tkr)) history.pushState({ tkr: 1, tam: history.state && history.state.tam }, ""); } catch (e) {}
     var ic = d.querySelector(".tkrIc"), nEl = d.querySelector(".tkrSay .n");
     var yaz = function () { if (t.tekKisi) return; nEl.textContent = say; LS.set(K, String(say)); };
@@ -1728,7 +1739,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       o.querySelector(".ev").onclick = function () { kapa(); say = 0; yaz(); basa(); };
       d.appendChild(o);
     };
-    d.querySelector(".tkrX").onclick = function () { if (tkrKapat()) { try { if (history.state && history.state.tkr) { popYokSay = true; history.back(); } } catch (e) {} } };
+    d.querySelector(".tkrX").onclick = function () {
+      if (d._anaDon) { var ek = history.state && history.state.tkr ? 1 : 0; tkrKapat(); geriGit(ek); return; }   /* ortak okuma: çıkınca ana ekrana */
+      if (tkrKapat()) { try { if (history.state && history.state.tkr) { popYokSay = true; history.back(); } } catch (e) {} } };
   }
   var HZQ = {};
   function yukleHizb() {
@@ -1831,7 +1844,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       var tr1 = TKR.filter(function (r) { return r.t.id === TQ; })[0];
       /* ?ortak=kimlik&oad=…: panodan açılan ortak okuma (Sekine, Tefriciye, Tahmidiye); her dokunuş o ortak sayaca eklenir */
       var OQ = String(q.get("ortak") || "").replace(/[^\w-]/g, "").slice(0, 30);
-      if (tr1 && OQ) tr1 = { t: Object.assign({}, tr1.t, { ortak: 1, ortakId: OQ, ortakAd: String(q.get("oad") || "Ortak okuma").slice(0, 60) }), i0: tr1.i0, i1: tr1.i1 };
+      if (tr1 && OQ) tr1 = { t: Object.assign({}, tr1.t, { ortak: 1, anaDon: 1, ortakId: OQ, ortakAd: String(q.get("oad") || "Ortak okuma").slice(0, 60) }), i0: tr1.i0, i1: tr1.i1 };
       if (tr1) setTimeout(function () { var k = document.querySelector('[data-tkr="' + TKR.indexOf(tr1) + '"]'); if (k) { k.closest(".tkrKart").scrollIntoView({ block: "center" }); } tkrAc(tr1, S.x); }, 150);
     }
     /* Listeden bölüm adına dokunularak gelindiyse kaldığı yer değil, bölümün başlığı açılır */
