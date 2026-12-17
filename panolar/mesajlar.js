@@ -698,7 +698,7 @@
   function sgKontrol(liste) {
     var a = sgAyar(); if (!a) return;
     sgDurum = "Kontrol ediliyor…"; gonderCiz();
-    sgIstek(a, { op: "durum", since: new Date(Date.now() - 2 * 864e5).toISOString() }).then(function (j) {
+    sgIstek(a, { op: "durum", since: new Date(Date.now() - 2 * 864e5).toISOString(), tels: liste.map(function (x) { return x.tel; }) }).then(function (j) {
       if (!j || !j.ok) { sgDurum = "⚠ " + ((j && j.hata) || "Kontrol edilemedi."); gonderCiz(); return; }
       var D = j.d || {}, git = 0, yok = 0, sira = 0;
       liste.forEach(function (x) {
@@ -707,7 +707,8 @@
         else if (s === "Sent" || s === "Delivered") { git++; if (!gidenler(T.ad)[x.n]) gonderildi(T.ad, x.n); }
         else sira++;
       });
-      sgDurum = (yok ? "⚠ " + yok + " kişiye gitmemiş, ✓ işaretleri kaldırıldı · " : "") + "✓ " + git + " gitti" + (sira ? " · ⏳ " + sira + " sırada" : "");
+      var bilinmez = liste.length - git - yok - sira;
+      sgDurum = (yok ? "⚠ " + yok + " kişiye gitmemiş, ✓ işaretleri kaldırıldı · " : "") + "✓ " + git + " gitti" + (sira ? " · ⏳ " + sira + " sırada" : "") + (bilinmez > 0 ? " · " + bilinmez + " kişiye son 2 günde otomatik SMS gönderilmemiş" : "");
       gonderCiz();
     }, function () { sgDurum = "⚠ Aktarım adresine ulaşılamadı."; gonderCiz(); });
   }

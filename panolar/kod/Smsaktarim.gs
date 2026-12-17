@@ -21,7 +21,7 @@ function doPost(e) {
     var yetki = 'Basic ' + Utilities.base64Encode(String(b.u) + ':' + String(b.p), Utilities.Charset.UTF_8);
     if (b.op === 'dene') cevap = dene_(yetki);
     else if (b.op === 'gonder') cevap = gonder_(yetki, b.m || []);
-    else if (b.op === 'durum') cevap = durum_(yetki, b.since);
+    else if (b.op === 'durum') cevap = durum_(yetki, b.since, b.tels || []);
     else throw new Error('Bilinmeyen istek.');
   } catch (err) {
     cevap = { ok: false, hata: String(err && err.message || err) };
@@ -51,10 +51,22 @@ function dene_(yetki) {
   return { ok: true, cihaz: L[0].name || '' };
 }
 
-/* Son gönderilen SMS'lerin durumu: numara → son durum (Sent/Delivered = gitti, Failed = gitmedi, Pending/Processed = sırada) */
-function durum_(yetki, since) {
+/* Son gönderilen SMS'lerin durumu: numara → son durum (Sent/Delivered = gitti, Failed = gitmedi, Pending/Processed = sırada).
+ * SMSGate, iletilen mesajlarda numarayı gizler (SHA-256 özetinin ilk 16 harfi). Bu yüzden panonun gönderdiği
+ * numaraların özetleri de hesaplanır ve gizli numaralar bunlarla eşleştirilir. */
+function ozet_(t) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t, Utilities.Charset.UTF_8)
+    .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('').slice(0, 16);
+}
+function durum_(yetki, since, tels) {
   var bas = since ? new Date(since) : new Date(Date.now() - 2 * 864e5);
   if (isNaN(bas)) bas = new Date(Date.now() - 2 * 864e5);
+  var esle = {};
+  (tels || []).forEach(function (t) {
+    t = String(t || '').replace(/\D/g, ''); if (!t) return;
+    var yerel = /^90\d{10}$/.test(t) ? '0' + t.slice(2) : t;
+    ['+' + t, t, yerel].forEach(function (v) { esle[ozet_(v)] = t; esle[ozet_(v).toUpperCase()] = t; });
+  });
   var d = {};
   for (var ofs = 0; ofs < 1000; ofs += 100) {
     var r = UrlFetchApp.fetch(SMSGATE + '/messages?limit=100&offset=' + ofs + '&sort=created_at&from=' + encodeURIComponent(bas.toISOString()),
@@ -63,7 +75,7 @@ function durum_(yetki, since) {
     var L = []; try { L = JSON.parse(r.getContentText()) || []; } catch (x) {}
     L.forEach(function (m) {
       (m.recipients || []).forEach(function (k) {
-        var tel = String(k.phoneNumber || '').replace(/\D/g, '');
+        var ham = String(k.phoneNumber || ''), tel = esle[ham] || ham.replace(/\D/g, '');
         if (tel) d[tel] = { s: k.state || m.state, e: k.error || '' };
       });
     });
