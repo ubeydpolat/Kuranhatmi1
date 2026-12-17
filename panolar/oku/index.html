@@ -212,19 +212,25 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     ["standalone", "fullscreen", "minimal-ui"].some(function (m) { try { return matchMedia("(display-mode: " + m + ")").matches; } catch (e) { return false; } });
   /* Uygulama olarak açıldıysa (ana ekrandan) iki düğme de kaldırılır */
   var kaldir = function () { ["kopya", "yukle"].forEach(function (i) { var b = document.getElementById(i); if (b) b.remove(); }); var h = document.querySelectorAll("header h1, header p"); for (var i = 0; i < h.length; i++) h[i].style.paddingRight = "56px"; };
-  if (uyg) { kaldir(); return; }
+  if (uyg) { try { localStorage.setItem("hp_oku_yuklu", "1"); } catch (e) {} kaldir(); return; }
   if (!btn) return;
   var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   var android = /Android/i.test(ua);
   var icTarayici = /WhatsApp|FBAN|FBAV|FB_IAB|Instagram|Line\/|Telegram|; wv\)|GSA\//i.test(ua);
+  var samsung = android && /SamsungBrowser/i.test(ua);
+  /* Asıl Chrome mu (Samsung, Opera, Edge, Firefox, Xiaomi, Huawei, Yandex vb. değil) */
+  var gercekChrome = android && /Chrome\//.test(ua) && !/SamsungBrowser|OPR\/|EdgA|YaBrowser|MiuiBrowser|HuaweiBrowser|HeyTapBrowser|VivoBrowser|UCBrowser|Firefox|DuckDuckGo|; wv\)/i.test(ua);
+  /* Uygulama bu telefonda bir kez açıldı/yüklendi mi (Android'de Chrome ile uygulama aynı hafızayı kullanır) */
+  var YK = "hp_oku_yuklu";
+  var yukluIsaret = function (v) { try { if (v === undefined) return localStorage.getItem(YK) === "1"; if (v) localStorage.setItem(YK, "1"); else localStorage.removeItem(YK); } catch (e) { return false; } };
   var iosChrome = ios && /CriOS/.test(ua);
   var iosSafariDisi = ios && /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
   var iosSurum = (function () { var m = ua.match(/Version\/(\d+)/); return m ? +m[1] : 0; })();
   var telefon = ios || android;
   var istem = null, sonAcik = false;
   var SS = function (k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } };
-  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); istem = e; btn.hidden = false; if (!pen.hidden && sonAcik) ekran(true); });
-  window.addEventListener("appinstalled", function () { istem = null; kaldir(); if (pen.hidden || !pen.firstElementChild.classList.contains("yuk")) yukleniyor(); });
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); istem = e; yukluIsaret(false); btn.hidden = false; if (!pen.hidden && sonAcik) ekran(true); });
+  window.addEventListener("appinstalled", function () { istem = null; yukluIsaret(true); kaldir(); if (pen.hidden || !pen.firstElementChild.classList.contains("yuk")) yukleniyor(); });
   btn.hidden = false;
   var adres = function () { return location.origin + location.pathname; };
   /* Kişiye özel kod (t=) linkte taşınır: Chrome'un/ana ekran uygulamasının hafızası WhatsApp'ınkinden/Safari'ninkinden ayrıdır;
@@ -292,13 +298,30 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       adim = ["Linki kopyalayın (yukarıdaki düğme).", "<b>Safari</b>'yi açıp adres çubuğuna yapıştırın.", "Safari'de <b>⋯</b> → <b>Paylaş</b> → <b>Ana Ekrana Ekle</b>'ye dokunun."];
     } else if (ios) {
       adim = iosAdimlar(); iosHazirla();
+      /* WhatsApp vb. linki kendi içindeki Safari görünümünde açabilir (tarayıcı aynı görünür, ayırt edilemez); orada Ana Ekrana Ekle yoktur */
+      adim.push("<small><b>Paylaş</b> ya da <b>Ana Ekrana Ekle</b> görünmüyorsa: önce sağ alttaki <b>Safari</b> (pusula) simgesine dokunun.</small>");
       ok = '<div class="okIos' + (iosSurum && iosSurum < 26 ? " orta" : "") + '" aria-hidden="true">⬇</div>';
-    } else if (android && icTarayici) {
+    } else if (android && yukluIsaret()) {
+      /* Uygulama zaten yüklü, link tarayıcıda açıldı: yükleme tarifi değil, "Uygulamayı aç" */
+      bas.textContent = "Uygulama telefonunuzda yüklü";
+      kutuHazir();
+      ic.innerHTML = '<p class="acik">Okumanızı uygulamadan yapın.</p><p class="tarif">Açılmazsa ana ekranınızdaki <img src="../ikon/okuma-192.png" alt=""> <b>Okuma</b> simgesine dokunun.</p>';
+      sat.innerHTML = ""; sat.appendChild(dugme("📖 Uygulamayı aç", uygulamayiAc, 1));
+      var kd = dugme("Tarayıcıda devam et", devamEt); kd.id = "kurkapa"; kd.className = "devam"; sat.appendChild(kd);
+      sonAcik = true; return;
+    } else if (android && (icTarayici || !gercekChrome)) {
+      /* WhatsApp vb. uygulama içi tarayıcı, SMS'in açtığı Chrome sekmesi ya da Samsung/diğer tarayıcılar: önce Chrome'a geçirilir */
       var cl = chromeLinki();
       ana = dugme("Chrome'da aç", function () { location.href = cl; }, 1);
-      adim = ["<b>Chrome'da aç</b>'a dokunun.", "Sayfa Chrome'da açılınca <b>Uygulamayı yükle</b>'ye dokunun.", "Chrome'da açılmazsa: sağ üstteki <b>⋮</b> menüsünden <b>Tarayıcıda aç</b>'ı seçin."];
+      adim = ["<b>Chrome'da aç</b>'a dokunun.", "Sayfa Chrome'da açılınca <b>Uygulamayı yükle</b>'ye dokunun."];
+      if (samsung) adim.push("Chrome yoksa: alttaki <b>≡</b> menüsü → <b>Sayfayı ekle</b> → <b>Ana ekran</b>.");
+      else adim.push("Chrome'da açılmazsa: <b>⋮</b> menüsünden <b>Tarayıcıda aç</b> ya da <b>Ana ekrana ekle</b>'yi seçin.");
     } else {
-      adim = ["Chrome'da sağ üstteki <b>⋮</b> menüsüne dokunun.", "<b>Uygulamayı yükle</b> ya da <b>Ana ekrana ekle</b>'yi seçin.", "<b>Yükle</b>'ye dokunun. Simge ana ekranınıza gelir."];
+      /* Asıl Chrome, ama tek dokunuşla yükleme henüz gelmedi (birkaç saniye sonra gelirse ekran kendiliğinden değişir).
+         SMS'ten açılan Chrome sekmesinde yükleme olmayabilir: "Chrome'da aç" yeni bir Chrome sekmesine geçirir. */
+      var cl2 = chromeLinki();
+      ana = dugme("Chrome'da aç", function () { location.href = cl2; }, 1);
+      adim = ["Sağ üstteki <b>⋮</b> menüsüne dokunun.", "<b>Uygulamayı yükle</b> ya da <b>Ana ekrana ekle</b>'yi seçin.", "Menüde yoksa yukarıdaki <b>Chrome'da aç</b>'a dokunun."];
     }
     bas.textContent = "Okuma uygulamasını yükleyin";
     var kutu = pen.firstElementChild; if (!kutu.querySelector(".simge")) kutu.insertAdjacentHTML("afterbegin", '<div class="simgeK"><img class="simge" src="../ikon/okuma-192.png" alt=""><span class="halka"></span></div>');
