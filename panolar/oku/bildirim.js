@@ -322,7 +322,7 @@
     if (!window.caches || !navigator.onLine) return Promise.resolve(false);
     var son = +LSg("hp_indir_t") || 0;
     if (!zorla && LSg("hp_indir_v") === INDIR_V && Date.now() - son < 7 * G) return Promise.resolve(true);
-    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/kitap.js", "oku/yeral.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kitap-kuran.jpg", "ikon/kitap-hizb.jpg", "kuran-oku/veri/sure-bilgi.json",
+    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/kitap.js", "oku/yeral.js", "oku/gunluk.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kitap-kuran.jpg", "ikon/kitap-hizb.jpg", "kuran-oku/veri/sure-bilgi.json",
       "kuran-oku/osman-taha-nur.woff2", "kuran-oku/osman-taha.woff2", "kuran-oku/scheherazade.woff2",
       "kuran-oku/veri/sureler.json", "evrad/hizb/metin.json?v=4"];
     for (var i = 1; i <= 30; i++) L.push("kuran-oku/veri/" + (i < 10 ? "0" : "") + i + ".json");
@@ -580,7 +580,7 @@
   function bildirimPanel() {
     var A = ayar(), duzen = null, P = pencere("🔔 Bildirimler", 1), d = P.d;
     P.ic.innerHTML = '<div class="bL"></div><div class="bF"></div><button type="button" class="ikinci bEkle">＋ Bildirim ekle</button><p class="not bIzin"></p>' +
-      (YONETICI() ? '<div class="sir yon"><select class="dTur"><option value="o">Okuma hatırlatması</option><option value="c">Cuma: yeni cüz</option><option value="y">Cüz okunmayacak Cuma</option><option value="r">Ramazan 29 gün</option><option value="d">Kandil</option><option value="b">Bayram tebriği</option></select><button type="button" class="dGon">🛠 Dene</button></div>' : "") +
+      (YONETICI() ? '<div class="sir yon"><select class="dTur"><option value="o">Okuma hatırlatması</option><option value="c">Cuma: yeni cüz</option><option value="y">Cüz okunmayacak Cuma</option><option value="r">Ramazan 29 gün</option><option value="d">Kandil</option><option value="b">Bayram tebriği</option><option value="g">Günlük kart</option></select><button type="button" class="dGon">🛠 Dene</button></div>' : "") +
       '<div class="dg alt"><button type="button" class="bKaydet">Kaydet</button><button type="button" class="ikinci bKapat">Kapat</button></div>';
     var $ = function (s) { return d.querySelector(s); };
     $(".bKapat").onclick = P.kapa;
@@ -646,6 +646,7 @@
     liste();
     /* Deneme bildirimi (yalnız yönetici cihazında) */
     if ($(".dGon")) $(".dGon").onclick = function () {
+      if ($(".dTur").value === "g") { var pk = document.querySelector(".hpAyar"); while (pk) { pk.remove(); pk = document.querySelector(".hpAyar"); } if (window.HPGunluk) HPGunluk.dene(); return; }
       var tur = $(".dTur").value, x = plan().filter(function (z) { return tur === "b" ? z.tur === "d" && /Bayram/.test(z.baslik) : tur === "d" ? z.tur === "d" && !/Bayram/.test(z.baslik) : z.tur === tur; })[0];
       var ornek = { o: okumaMetni({ k: 1, t: Date.now() }, 1), c: { baslik: "📖 Bu haftaki cüzünüz: 5. cüz", govde: "Bu hafta 5. cüz okunacak; son gün 24 Aralık Perşembe. Allah kabul etsin." },
         y: { baslik: "📕 Bu Cuma cüz okunmayacak", govde: "Bu haftanın cüzü Ramazan'ın birinde okunacak." },

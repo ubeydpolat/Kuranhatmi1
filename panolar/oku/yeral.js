@@ -663,4 +663,7 @@
   /* kayıt olmuş (yeri olmayan) kişi: okuma ekranındaki "Hatim al" düğmesi doğrudan hatim alma sayfasını açar */
   function hatimAl() { if (kayitli()) return ac(); if (kayitsizKim && kayitsizKim.ad && kayitsizKim.tel) { kimTamam = true; kayitAkisi = true; return ac({ kayit: 1 }); } kayit(); }
   window.HPYerAl = { ac: ac, kayit: kayit, hatimAl: hatimAl, ayarBolum: ayarBolum };
+  /* günlük bildirim kartı (gunluk.js): ortak okumalar */
+  window.HPOrtak = { veri: function () { return kisiKod() ? anaVeriAl().then(function (v) { return (v && v.o) || []; }) : Promise.resolve([]); },
+    hazir: function () { return kisiKod() && anaVeri ? anaVeri.o || [] : null; }, ac: function (o) { if (o.kisi) ortakPencere(o); else ortakOkumaAc(o); } };
 })();
