@@ -2407,11 +2407,11 @@ if(window.HPMesaj){
   pano:"cevsen",
   telefonlar:()=>Object.assign({},TEL),
   /* Kişi temizliği: a ismini b isminde birleştirir (bütün gruplar ve günler, telefon, kişi grupları) */
-  birlestir:async(A,b)=>{A=[].concat(A).map(x=>bn(String(x||"")).trim()).filter(Boolean);b=bn(String(b||"")).trim().replace(/\s+/g," ").slice(0,60);A=[...new Set(A)].filter(a=>a!=b);if(!A.length||!b)return 0;
+  birlestir:async(A,b)=>{const R=[].concat(A).map(x=>String(x||"").trim()).filter(Boolean);A=R.map(x=>bn(x).trim());b=bn(String(b||"")).trim().replace(/\s+/g," ").slice(0,60);A=[...new Set(A)].filter(a=>a!=b);if(!b||!R.length)return 0;
    for(let i=0;i<120&&busy;i++)await new Promise(r=>setTimeout(r,250));
    let n=0;const nb=mapCells(x=>{const a=x&&A.find(a=>bn(x)==a);if(a){n++;return b+x.slice(a.length)}return x},-1);
    const is=[];if(n)is.push(direct(nb,`İsim birleştirildi: ${A.join(", ")} → ${b}`).then(ok=>{if(!ok)throw new Error("kaydedilemedi")}));
-   const kb=telKey(b);if(A.some(a=>telKey(a) in TEL)){const nt={...TEL};A.forEach(a=>{const ka=telKey(a);if(ka in nt){if(!nt[kb]&&nt[ka])nt[kb]=nt[ka];delete nt[ka]}});TEL=nt;telStore();if(tdoc)is.push(tdoc.set({liste:nt}))}
+   const kb=telKey(b),TK=[...new Set(R.concat(A.map(telKey)))].filter(k=>k!=kb);if(TK.some(k=>k in TEL)){const nt={...TEL};TK.forEach(ka=>{if(ka in nt){if(!nt[kb]&&nt[ka])nt[kb]=nt[ka];delete nt[ka]}});TEL=nt;telStore();if(tdoc)is.push(tdoc.set({liste:nt}))}
    for(const a of A)is.push(gRename(a,b));
    await Promise.all(is);return n},
   kisiler:()=>B?hsNames().map(n=>({n,tel:TEL[telKey(n)]||"",yer:[...new Set(places(n).map(p=>p.bugun))].join(", ")})):[],
