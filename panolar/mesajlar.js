@@ -694,7 +694,7 @@
     box.append(mk("b", "⚙ Otomatik SMS ayarı"), url, u, pw, rr, not);
     return box;
   }
-  /* SMSGate'e son 2 günde verilen SMS'lerin durumu sorulur: gitmeyenlerin ✓ işareti kaldırılır, ⚡ ile tekrar gönderilir */
+  /* SMSGate'e son 2 günde verilen SMS'lerin durumu sorulur: gidenler ✓ ile işaretlenir, gitmeyenlerin ✓ işareti kaldırılır, ⚡ ile tekrar gönderilir */
   function sgKontrol(liste) {
     var a = sgAyar(); if (!a) return;
     sgDurum = "Kontrol ediliyor…"; gonderCiz();
@@ -704,7 +704,7 @@
       liste.forEach(function (x) {
         var s = D[x.tel] && D[x.tel].s; if (!s) return;
         if (s === "Failed") { yok++; gonderildi(T.ad, x.n, true); }
-        else if (s === "Sent" || s === "Delivered") git++;
+        else if (s === "Sent" || s === "Delivered") { git++; if (!gidenler(T.ad)[x.n]) gonderildi(T.ad, x.n); }
         else sira++;
       });
       sgDurum = (yok ? "⚠ " + yok + " kişiye gitmemiş, ✓ işaretleri kaldırıldı · " : "") + "✓ " + git + " gitti" + (sira ? " · ⏳ " + sira + " sırada" : "");
