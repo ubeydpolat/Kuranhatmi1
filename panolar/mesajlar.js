@@ -675,6 +675,11 @@
      Panodan SMSGate'e doğrudan erişilemediği için istek, kendi Apps Script "SMS aktarım" adresiniz üzerinden gider.
      Ayar (aktarım adresi, kullanıcı adı, şifre) yalnız bu telefonda saklanır; bütün panolar ortak kullanır. */
   var SGK = "hpm_smsgate";
+  /* Otomatik SMS'te telefona sıraya verilenler: telefondan gerçekten çıkana kadar ✓ değil "⏳ sırada" görünür */
+  var BEKK = "hpm-sg-bek", sgZam = 0;
+  function bekHep() { try { var o = JSON.parse(localStorage.getItem(BEKK) || "{}") || {}, sinir = Date.now() - 2 * 864e5; Object.keys(o).forEach(function (a) { Object.keys(o[a]).forEach(function (n) { if (!(o[a][n] > sinir)) delete o[a][n]; }); if (!Object.keys(o[a]).length) delete o[a]; }); return o; } catch (e) { return {}; } }
+  function bekler(ad) { return bekHep()[ad || GENEL] || {}; }
+  function bekYaz(ad, n, var_) { ad = ad || GENEL; var o = bekHep(), m = o[ad] || (o[ad] = {}); if (var_) m[n] = Date.now(); else delete m[n]; if (!Object.keys(m).length) delete o[ad]; try { localStorage.setItem(BEKK, JSON.stringify(o)); } catch (e) {} }
   function sgAyar() { try { var a = JSON.parse(localStorage.getItem(SGK) || "null"); return a && a.url && a.u && a.p ? a : null; } catch (e) { return null; } }
   function sgIstek(a, govde) {
     return fetch(a.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ u: a.u, p: a.p }, govde)) })
@@ -695,16 +700,16 @@
     return box;
   }
   /* SMSGate'e son 2 günde verilen SMS'lerin durumu sorulur: gidenler ✓ ile işaretlenir, gitmeyenlerin ✓ işareti kaldırılır, ⚡ ile tekrar gönderilir */
-  function sgKontrol(liste) {
+  function sgKontrol(liste, sessiz) {
     var a = sgAyar(); if (!a) return;
-    sgDurum = "Kontrol ediliyor…"; gonderCiz();
+    if (!sessiz) { sgDurum = "Kontrol ediliyor…"; gonderCiz(); }
     sgIstek(a, { op: "durum", since: new Date(Date.now() - 2 * 864e5).toISOString(), tels: liste.map(function (x) { return x.tel; }) }).then(function (j) {
       if (!j || !j.ok) { sgDurum = "⚠ " + ((j && j.hata) || "Kontrol edilemedi."); gonderCiz(); return; }
       var D = j.d || {}, git = 0, yok = 0, sira = 0, NEDEN = {};
       liste.forEach(function (x) {
         var s = D[x.tel] && D[x.tel].s; if (!s) return;
-        if (s === "Failed") { yok++; gonderildi(T.ad, x.n, true); var e = String(D[x.tel].e || "sebep yazmıyor").slice(0, 80); NEDEN[e] = (NEDEN[e] || 0) + 1; }
-        else if (s === "Sent" || s === "Delivered") { git++; if (!gidenler(T.ad)[x.n]) gonderildi(T.ad, x.n); }
+        if (s === "Failed") { yok++; bekYaz(T.ad, x.n, false); gonderildi(T.ad, x.n, true); var e = String(D[x.tel].e || "sebep yazmıyor").slice(0, 80); NEDEN[e] = (NEDEN[e] || 0) + 1; }
+        else if (s === "Sent" || s === "Delivered") { git++; bekYaz(T.ad, x.n, false); if (!gidenler(T.ad)[x.n]) gonderildi(T.ad, x.n); }
         else sira++;
       });
       var bilinmez = liste.length - git - yok - sira;
@@ -719,12 +724,12 @@
     if (!confirm(liste.length + " kişiye ayrı ayrı SMS gönderilecek (telefonunuzdaki SMS Gateway uygulamasından). Gönderilsin mi?")) return;
     var i = 0, ok = 0, hata = 0, PARCA = 20;
     var adim = function () {
-      if (i >= liste.length) { sgDurum = "✓ " + ok + " SMS telefona iletildi" + (hata ? " · ⚠ " + hata + " gönderilemedi (tekrar deneyebilirsiniz)" : ""); gonderCiz(); return; }
+      if (i >= liste.length) { sgDurum = "⏳ " + ok + " SMS telefonda sıraya girdi. Telefondan çıktıkça ✓ olur (bu sayfa açıkken 2 dakikada bir kendiliğinden bakılır)." + (hata ? " · ⚠ " + hata + " sıraya verilemedi (tekrar deneyebilirsiniz)" : ""); gonderCiz(); return; }
       var P = liste.slice(i, i + PARCA); i += PARCA;
       sgDurum = "Gönderiliyor… " + Math.min(i, liste.length) + " / " + liste.length; gonderCiz();
       sgIstek(a, { op: "gonder", m: P.map(function (x) { return { tel: x.tel, t: x.t }; }) }).then(function (j) {
         if (!j || !j.ok) { hata += P.length; if (j && j.hata) sgDurum = "⚠ " + j.hata; return adim(); }
-        (j.sonuc || []).forEach(function (s, k) { if (s && s.ok && P[k]) { ok++; isaret(P[k].n); } else hata++; });
+        (j.sonuc || []).forEach(function (s, k) { if (s && s.ok && P[k]) { ok++; bekYaz(T.ad, P[k].n, true); } else hata++; });
         adim();
       }, function () { hata += P.length; adim(); });
     };
@@ -768,18 +773,23 @@
       }
     }
     if (!wa) {
-      var kalan = withTel.filter(function (n) { return !sent[n]; }), sg = sgAyar();
+      var BK = bekler(T.ad), kalan = withTel.filter(function (n) { return !sent[n] && !BK[n]; }), sg = sgAyar();
       if (sg && kalan.length) {
         var oto = bt("⚡ " + kalan.length + " kişiye otomatik SMS", function () { sgGonder(kalan.map(function (n) { return { n: n, tel: waNum(K[n].tel), t: kisiMetni(n) }; }), isaret); }, "hpmb hpmsms hpmbig");
         nodes.push(oto);
       }
-      if (sg && withTel.length) nodes.push(bt("🔍 Gitmeyenleri bul", function () { sgKontrol(withTel.map(function (n) { return { n: n, tel: waNum(K[n].tel) }; })); }, "hpmb"));
+      var sgListe = function () { return withTel.map(function (n) { return { n: n, tel: waNum(K[n].tel) }; }); };
+      if (sg && withTel.length) nodes.push(bt("🔍 Gitmeyenleri bul", function () { sgKontrol(sgListe()); }, "hpmb"));
+      clearTimeout(sgZam);
+      if (sg && withTel.some(function (n) { return BK[n]; })) sgZam = setTimeout(function () { if (document.getElementById("hpmGonder") && !document.hidden) sgKontrol(sgListe(), true); }, 120000);
       if (sgDurum) nodes.push(mk("p", sgDurum, /⚠/.test(sgDurum) ? "hpmwarn" : "hpmnote"));
       if (sgAcik) nodes.push(sgAyarKutu());
       else nodes.push(bt(sg ? "⚙" : "⚡ Otomatik SMS'i kur", function () { sgAcik = true; gonderCiz(); }, "hpmb"));
     }
-    nodes.push(mk("b", withTel.length ? "Gönderilen: " + done + " / " + withTel.length : "Seçilenlerin hiçbirinin telefonu yok."));
-    var nx = withTel.find(function (n) { return !sent[n] && !T.atla[n]; }) || withTel.find(function (n) { return !sent[n]; });
+    var BK2 = bekler(T.ad), sirada = wa ? 0 : withTel.filter(function (n) { return !sent[n] && BK2[n]; }).length;
+    nodes.push(mk("b", withTel.length ? "Gönderilen: " + done + " / " + withTel.length + (sirada ? " · ⏳ " + sirada + " sırada" : "") : "Seçilenlerin hiçbirinin telefonu yok."));
+    var bos = function (n) { return !sent[n] && !(sirada && BK2[n]); };
+    var nx = withTel.find(function (n) { return bos(n) && !T.atla[n]; }) || withTel.find(bos);
     if (nx) {
       var nb = mk("div", null, "hpmnext");
       nb.append(mk("b", "Sıradaki (" + (done + 1) + "/" + withTel.length + "): " + nx));
@@ -799,13 +809,13 @@
         nb.append(mk("p", "Önce mesajı gönderin, sonra “WhatsApp'a gönder” ile resmi kaydedip sohbete ekleyin.", "hpmnote"));
       }
       nodes.push(nb);
-    } else if (withTel.length) { nodes.push(mk("b", "Hepsine gönderildi ✓")); durumBitir(); }
+    } else if (withTel.length) { if (sirada) nodes.push(mk("b", "Kalanlar telefonda sırada ⏳")); else { nodes.push(mk("b", "Hepsine gönderildi ✓")); durumBitir(); } }
     // Liste
     var list = mk("div", null, "hpmlist");
     L.forEach(function (n) {
-      var p = K[n], ok = !!sent[n], row = mk("div", null, "hpmrow" + (ok ? " ok" : ""));
+      var p = K[n], ok = !!sent[n], bk = !ok && !wa && !!BK2[n], row = mk("div", null, "hpmrow" + (ok ? " ok" : ""));
       var w = bt(null, function () { T.acik[n] = !T.acik[n]; gonderCiz(); }, "who"); w.style.cssText = "border:0;background:transparent;justify-content:flex-start;text-align:left;flex-direction:column;align-items:flex-start";
-      w.append(mk("b", n), mk("small", (ok ? "✓ " + tarihYaz(sent[n]) + " · " : "") + (telOk(p.tel) ? p.tel : "📵 telefon yok") + (p.yer ? " · " + p.yer : "") + (hesapListe(n).length > 1 ? " · 👥 hesap" : "")));
+      w.append(mk("b", n), mk("small", (ok ? "✓ " + tarihYaz(sent[n]) + " · " : bk ? "⏳ telefonda sırada · " : "") + (telOk(p.tel) ? p.tel : "📵 telefon yok") + (p.yer ? " · " + p.yer : "") + (hesapListe(n).length > 1 ? " · 👥 hesap" : "")));
       row.append(w);
       if (!telOk(p.tel)) { if (O.telEkle) row.append(bt("＋ Telefon", function () { call(O.telEkle, n); })); }
       else {
