@@ -4061,6 +4061,13 @@ const kMesaj = window.HPMesaj ? HPMesaj.kur({
     { ad: "🔄 Tablosu eski olanlar", kisiler: allPeople().filter(gndEski) }] : [],
   kart: n => openCard(n),
   telEkle: n => { telEditOnce = n; openCard(n); },
+  /* Giriş sayfasındaki ortak Kişiler'den telefon kaydı: { isim: telefon } ("" siler), hemen kaydedilir */
+  telKaydet: async o => {
+    if (readOnly || !data) return false; const ks = Object.keys(o || {}); if (!ks.length) return true;
+    ks.forEach(n => telSave(n, o[n])); logOp(`Telefon kaydedildi (giriş sayfası): ${ks.join(", ")}`);
+    clearTimeout(saveTimer); await save(); for (let i = 0; i < 120 && (saving || pending); i++) await new Promise(r => setTimeout(r, 250));
+    return !(saveFails || readOnly || /\berr\b/.test(statusEl.className));
+  },
   isaretle: (n, tur) => gndMark(n, tur),
   tablo: (n, mod) => ctDosyalar(n, mod),
   ro: () => readOnly,

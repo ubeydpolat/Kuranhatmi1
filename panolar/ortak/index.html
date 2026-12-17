@@ -59,6 +59,7 @@ input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:1
 .bg .ayir{flex:0 0 auto;min-width:44px;min-height:44px;padding:0;border:1px solid var(--line);border-radius:10px;background:none;color:var(--soft);font-size:1.05rem}
 .bg .cik .sec{opacity:.5}.bg .cik .sec b{text-decoration:line-through}
 .bg .row{justify-content:flex-end}.bg input{flex:1 1 140px;font:inherit;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;min-width:0}
+.telk{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.telk input{flex:1 1 140px;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card)}.telk button.ic{min-width:44px;padding:6px 10px}
 .alt{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:.9rem;color:var(--soft)}
 .alt a{color:var(--accent);font-weight:600;text-decoration:none;padding:6px 4px}
 #cerceveler{position:fixed;left:-10000px;top:0;width:420px;height:800px;overflow:hidden;pointer-events:none;opacity:0}
@@ -1113,7 +1114,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
         if (x.yer) e.yer[p] = e.yer[p] ? e.yer[p] + ", " + x.yer : x.yer;
       });
     });
-    K = M; ciz(); if (!$("kart").hidden && kartAd) kartCiz(); if (!$("temiz").hidden && !(document.activeElement && document.activeElement.tagName === "INPUT" && $("temiz").contains(document.activeElement))) temizCiz();
+    K = M; ciz(); if (!$("kart").hidden && kartAd && !telDuz) kartCiz(); if (!$("temiz").hidden && !(document.activeElement && document.activeElement.tagName === "INPUT" && $("temiz").contains(document.activeElement))) temizCiz();
     if (window.HPMesaj && HPMesaj.tazele) HPMesaj.tazele();
   }
   function kisiBul(n) { return K.get(anahtar(n)) || null; }
@@ -1122,6 +1123,49 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
   function panolar(e) { return PK.filter(function (p) { return e.ad[p]; }); }
   function yerOzet(e) { return panolar(e).map(function (p) { return P[p].ic + " " + (e.yer[p] || "yeri yok"); }).join(" · "); }
   function telOk(t) { return String(t || "").replace(/\D/g, "").length >= 10; }
+  /* Telefonu kişinin bulunduğu bütün panolara yazar: { isim: telefon } ("" siler) */
+  function telYaz(obj) {
+    var is = PK.map(function (p) {
+      var o = ad(p), sub = {}, c = 0; if (!o || !o.telKaydet) return Promise.resolve(true);
+      Object.keys(obj).forEach(function (n) { var e = kisiBul(n); if (e && e.ad[p]) { sub[e.ad[p]] = obj[n]; c++; } });
+      if (!c) return Promise.resolve(true);
+      return Promise.resolve().then(function () { return o.telKaydet(sub); }).then(function (r) { return r !== false; }, function () { return false; });
+    });
+    return Promise.all(is).then(function (R) {
+      var ok = R.every(Boolean);
+      if (ok) Object.keys(obj).forEach(function (n) { var e = kisiBul(n); if (e) e.tel = obj[n]; });
+      setTimeout(topla, 1500); return ok;
+    });
+  }
+  var telDuz = false;
+  function telKutu(e) {
+    var w = mk("div", null, "telk");
+    if (!telDuz) {
+      if (telOk(e.tel)) w.append(mk("span", "📞 " + e.tel), bt("✎", function () { telDuz = true; kartCiz(); }, "ic"));
+      else {
+        w.append(mk("span", "📵 Telefon yok", "soft"), bt("＋ Telefon", function () { telDuz = true; kartCiz(); }));
+        var h = window.HW && HW.rehber.hint(e.n, function (v) { var o = {}; o[e.n] = v; return telYaz(o).then(function (ok) { if (!ok) alert("Telefon kaydedilemedi. Yeniden deneyin."); kartCiz(); }); });
+        if (h) { var d = mk("div"); d.append(w, h); return d; }
+      }
+      return w;
+    }
+    var d2 = mk("div", null, "telduz"), inp = mk("input"); inp.type = "tel"; inp.inputMode = "tel"; inp.value = e.tel || ""; inp.placeholder = "05xx xxx xx xx"; inp.setAttribute("aria-label", e.n + " telefon numarası");
+    var tip = mk("p", "", "soft");
+    var kay = bt("Kaydet", function () {
+      var v = inp.value.replace(/[^\d+ ()-]/g, "").replace(/\s+/g, " ").trim();
+      if (v && v.replace(/\D/g, "").length < 10) { tip.textContent = "Numara eksik görünüyor."; inp.focus(); return; }
+      if (!v && !confirm(e.n + " kişisinin telefonu silinsin mi?")) return;
+      kay.disabled = true; tip.textContent = "Kaydediliyor…";
+      var o = {}; o[e.n] = v;
+      telYaz(o).then(function (ok) { kay.disabled = false; if (ok) { telDuz = false; kartCiz(); } else tip.textContent = "⚠ Kaydedilemedi. Yeniden deneyin."; });
+    }, "main");
+    var vaz = bt("Vazgeç", function () { telDuz = false; kartCiz(); });
+    var r = mk("div", null, "telk"); r.append(inp, kay, vaz);
+    d2.append(r, tip);
+    if (!telOk(e.tel) && window.HW) { var h2 = HW.rehber.hint(e.n, function (v) { inp.value = v; tip.textContent = "Numara yazıldı; Kaydet'e dokunun."; }); if (h2) d2.append(h2); }
+    setTimeout(function () { try { inp.focus(); } catch (x) {} }, 50);
+    return d2;
+  }
 
   function gruplar() {
     var G = new Map();
@@ -1190,10 +1234,10 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
 
   /* ---------- Kimlik kartı ---------- */
   var kartAd = null;
-  function kartAc(n) { kartAd = goster(n); kartCiz(); $("kart").hidden = false; }
+  function kartAc(n, duz) { kartAd = goster(n); telDuz = !!duz; kartCiz(); $("kart").hidden = false; }
   function kartCiz() {
     var el = $("kart"), e = kisiBul(kartAd); if (!e) { el.replaceChildren(mk("h2", kartAd || ""), mk("p", "Bu isim panolarda bulunamadı.", "soft")); return; }
-    var nodes = [mk("h2", e.n), mk("p", telOk(e.tel) ? "📞 " + e.tel : "📵 Telefon kayıtlı değil (panoda kartı açıp ekleyin)", "soft")];
+    var nodes = [mk("h2", e.n), telKutu(e)];
     nodes.push(bt("💬 Mesaj", function () { if (window.HPMesaj) HPMesaj.tek(e.n); }, "main"));
     panolar(e).forEach(function (p) {
       var a = mk("a", null, "pblok"); a.href = P[p].yol + "?kisi=" + encodeURIComponent(e.ad[p]);
@@ -1364,9 +1408,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     var T = Array.from(K.values()).filter(function (e) { return !telOk(e.tel); }).sort(function (a, b) { return a.n.localeCompare(b.n, "tr"); });
     nodes.push(mk("b", "📵 Telefonu kayıtlı olmayanlar (" + T.length + ")"));
     if (T.length) {
-      var r = mk("p", "Rehberden toplu doldurmak için panonun kendi listesini açın: ", "alt");
-      PK.forEach(function (p) { var l = mk("a", P[p].ic + " " + P[p].kisa); l.href = P[p].yol + "?bolum=kisiler"; r.append(l); });
-      nodes.push(r);
+      if (window.HW) nodes.push(HW.rehber.bulk(function () { return T.map(function (e) { return e.n; }); }, function (n) { var e = kisiBul(n); return !!(e && telOk(e.tel)); }, function (o) { return telYaz(o); }));
       T.forEach(function (e) { var d = mk("div", null, "cift"); d.append(kisiLink(e)); nodes.push(d); });
     } else nodes.push(mk("p", "Herkesin telefonu kayıtlı ✓", "soft"));
     el.replaceChildren.apply(el, nodes);
@@ -1512,7 +1554,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       return out;
     },
     kart: function (n) { kartAc(n); },
-    telEkle: function (n) { var p = ilkPano(n); if (p) location.href = P[p].yol + "?kisi=" + encodeURIComponent(panoAdi(n, p)); },
+    telEkle: function (n) { kartAc(n, true); },
     isaretle: function (n, tur) { var o = ad("kuran"), x = panoAdi(n, "kuran"); if (o && x && o.isaretle) try { o.isaretle(x, tur); } catch (e) {} },
     tablo: function (n, mod) { var o = ad("kuran"), x = panoAdi(n, "kuran"); if (!o || !x || !o.tablo) return Promise.resolve(null); try { return o.tablo(x, mod); } catch (e) { return Promise.resolve(null); } },
     ro: function () { return false; },
