@@ -1235,6 +1235,11 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       L.forEach(function (x) { var e = al(x && x.n); if (!e) return; e.p[p] = 1; if (x.yer) e.yer[p] = x.yer; if (!e.tel && x.tel) e.tel = x.tel; });
       Object.keys(T).forEach(function (n) { var e = al(n); if (!e) return; if (!e.tel && T[n]) e.tel = T[n]; if (!e.p[p]) e.rehber[p] = 1; });
     });
+    /* Parantezli kayıtların hesap sahibi ("Cihat Çelik (Ayfer)" → "Cihat Çelik") ve numaralı isimlerin kökü panoda telefon için
+       kendiliğinden yeniden yazılır: yeri olmayan bu adlar birleştirilecek isim sayılmaz */
+    var sahip = {};
+    U.forEach(function (e) { if (!Object.keys(e.p).length) return; var m = e.n.match(/^(.+?)\s*\([^()]*\)\s*\S*$/) || e.n.match(/^(.+?)\s+\d+$/); if (m) sahip[m[1].trim()] = 1; });
+    U.forEach(function (e, n) { if (sahip[n] && !Object.keys(e.p).length) U.delete(n); });
     return U;
   }
   function parca(n) { var m = String(n).match(/^(.*?)\s*\(([^()]*)\)\s*(.*)$/); return m ? { dis: (m[1] + " " + m[3]).trim(), ic: m[2].trim() } : { dis: String(n), ic: "" }; }
