@@ -143,6 +143,9 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
   #irtibat .ara { background:var(--yesil); }
   #irtibat .wa { background:#1f9d55; }
   html.girisEk #ust #ayarBtn { display:none; }
+  /* kayıt olmuş (henüz hatim yeri olmayan) kişi okuma ekranında ☰ Menü'yü görür: hatim yeri oradan alınır */
+  html.girisEk.menuVar #ust #ayarBtn { display:revert; }
+  html.girisEk.menuVar header h1 { padding-right:120px; }
 </style>
 </head>
 <body>
@@ -151,7 +154,7 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
 <div class="sat" id="kursat"><button type="button" id="kurkapa">Kapat</button></div></div></div>
 <main id="liste"></main>
 <script>/* İlk giriş sayfasında ve kayıtsız bölümde ⚙ ayar düğmesi gösterilmez */
-(function(){var m=document.getElementById("liste");if(!m||!window.MutationObserver)return;var f=function(){document.documentElement.classList.toggle("girisEk",/^(giris|kayitsiz)$/.test(m.getAttribute("data-ekran")||""))};new MutationObserver(f).observe(m,{attributes:true,attributeFilter:["data-ekran"]});f()})();</script>
+(function(){var m=document.getElementById("liste");if(!m||!window.MutationObserver)return;var f=function(){var e=m.getAttribute("data-ekran")||"",k=false;try{k=!!localStorage.getItem("hp_ya_kim")}catch(x){}document.documentElement.classList.toggle("girisEk",/^(giris|kayitsiz)$/.test(e));document.documentElement.classList.toggle("menuVar",e==="kayitsiz"&&k)};new MutationObserver(f).observe(m,{attributes:true,attributeFilter:["data-ekran"]});f()})();</script>
 <script>
 /* Hatim Panoları – okuma sayfalarında sağ üstteki "🔗 Linki kopyala" düğmesi.
    WhatsApp'ın tarayıcısında uygulama yükleme olmadığından link kopyalanıp Chrome'a yapıştırılır. */
@@ -558,11 +561,15 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     document.getElementById("bas").textContent = T("kayitsiz_baslik");
     document.getElementById("alt").textContent = T("kayitsiz_alt");
     ana0.setAttribute("data-ekran", "kayitsiz");
-    ana0.innerHTML = HPMetin.goster("kayit_ol") ? kayitOlHtml(T("kayitsiz_kayit_soru")) : "";
+    /* kayıt olmuş (henüz yeri olmayan) kişiye "Kayıt Ol" yerine doğrudan "Hatim al" */
+    var kayitliKim = false; try { var kk = JSON.parse(localStorage.getItem("hp_ya_kim") || "null"); kayitliKim = !!(kk && kk.ad && kk.tel); } catch (e) {}
+    ana0.innerHTML = kayitliKim ? '<div class="secim kayitli"><p>' + esc0(T("kayitsiz_hatim_soru")) + '</p><button type="button" class="kayitOl">➕ ' + esc0(T("ayar_hatim_al")) + "</button></div>"
+      : HPMetin.goster("kayit_ol") ? kayitOlHtml(T("kayitsiz_kayit_soru")) : "";
     kayitOlBagla();
   };
   /* Kayıtsız bölüm yalnız bu açılış (oturum) boyunca sürer: okumadan geri gelince yine kayıtsız bölüm açılır,
      geri tuşuyla ya da uygulama yeniden açılınca giriş sayfası gelir. */
+  window.HPKayitsizGir = function (yeniden) { kayitsizGir(yeniden); };   /* yeral.js: kayıttan sonra okuma ekranı */
   function kayitsizGir(yeniden) {
     SSs("hp_ky_oturum", "1"); LSs("hp_oku_kayitsiz", null);
     if (!(history.state && history.state.ky)) try { history.pushState({ ky: 1 }, ""); } catch (e) {}
