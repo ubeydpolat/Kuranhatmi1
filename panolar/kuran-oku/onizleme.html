@@ -271,15 +271,15 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   @keyframes hzGel { from { transform:translateY(20px); opacity:0; } to { transform:none; opacity:1; } }
   @keyframes tazele { from { opacity:.35; } to { opacity:1; } }
   /* ÖNİZLEME: otomatik kaydırma, satır arası, kalan sayfa — tek dokunuşta alttaki şerit */
-  #okKon { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(12px + env(safe-area-inset-bottom)); z-index:30; display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:6px; width:min(340px, calc(100vw - 20px)); border-radius:22px; background:rgba(15,61,46,.94); color:#fff; box-shadow:0 4px 16px rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:opacity .25s; font-family:system-ui,sans-serif; }
+  #okKon { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(12px + env(safe-area-inset-bottom)); z-index:30; display:flex; flex-wrap:nowrap; gap:4px; padding:5px; width:max-content; max-width:calc(100vw - 12px); border-radius:999px; background:rgba(15,61,46,.94); color:#fff; box-shadow:0 4px 16px rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:opacity .25s; font-family:system-ui,sans-serif; }
   #okKon.acik { opacity:1; pointer-events:auto; }
-  #okKon button { border:0; border-radius:999px; background:rgba(255,255,255,.14); color:#fff; font:700 .92rem/1 system-ui,sans-serif; padding:10px 11px; cursor:pointer; white-space:nowrap; }
+  #okKon button { border:0; border-radius:999px; background:rgba(255,255,255,.14); color:#fff; font:700 .86rem/1 system-ui,sans-serif; padding:11px 9px; cursor:pointer; white-space:nowrap; }
   #okKon button.oyna { background:#c9a24a; color:#1d2a24; }
   #okKon .hz { display:none; align-items:center; justify-content:space-between; gap:4px; }
-  #okKon.akar .hz { display:flex; } #okKon .hz button { padding:10px 16px; }
+  #okKon.akar .hz { display:flex; } #okKon .hz button { padding:11px 12px; }
   #okKon.akar .satB { display:none; }
   #okKon .hz b { min-width:22px; text-align:center; font-size:.95rem; }
-  #okKal { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(118px + env(safe-area-inset-bottom)); z-index:30; background:rgba(15,61,46,.85); color:#fff; border-radius:999px; padding:6px 12px; font:700 .85rem/1.2 system-ui,sans-serif; opacity:0; pointer-events:none; transition:opacity .25s; white-space:nowrap; }
+  #okKal { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(66px + env(safe-area-inset-bottom)); z-index:30; background:rgba(15,61,46,.85); color:#fff; border-radius:999px; padding:6px 12px; font:700 .85rem/1.2 system-ui,sans-serif; opacity:0; pointer-events:none; transition:opacity .25s; white-space:nowrap; }
   #okKal.acik { opacity:1; }
 </style>
 </head>
@@ -1029,13 +1029,13 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     document.body.appendChild(kon); document.body.appendChild(kal);
     var modB = kon.querySelector(".modB"), mod = LS.get("hp_kaydir_mod") === "adim" ? "adim" : "akar", adimIs = 0;
     var BEKLE = [9, 7.5, 6, 5, 4, 3.2, 2.5, 1.8];   /* adım adım: hız düzeyine göre satırlar arası bekleme (sn) */
-    function modYaz() { modB.textContent = mod === "adim" ? "⇣ Adım adım" : "〰 Akarak"; }
+    function modYaz() { modB.textContent = mod === "adim" ? "⇣ Adım" : "〰 Akarak"; }
     modYaz();
     var oyna = kon.querySelector(".oyna"), hzB = kon.querySelector(".hz b"), satB = kon.querySelector(".satB");
     var HIZ = [8, 12, 16, 22, 30, 40, 55, 75], hiz = +(LS.get("hp_kaydir_hiz") || 3); if (!(hiz >= 0 && hiz < HIZ.length)) hiz = 3;
     var SAT = [["Dar", 2.0], ["Orta", 2.3], ["Geniş", 2.7], ["Çok geniş", 3.1]], sat = +(LS.get("hp_satir") || 1); if (!(sat >= 0 && sat < SAT.length)) sat = 1;
     var akar = false, son = 0, kesir = 0, gizle = 0;
-    function satUygula() { document.documentElement.style.setProperty("--satir", SAT[sat][1]); satB.textContent = "↕ Satır: " + SAT[sat][0]; }
+    function satUygula() { document.documentElement.style.setProperty("--satir", SAT[sat][1]); satB.textContent = "↕ " + SAT[sat][0]; }
     satUygula();
     function kalanYaz() {
       var S = [].slice.call(document.querySelectorAll("#icerik .sayfa")); if (!S.length) { kal.textContent = ""; return ""; }
@@ -1044,7 +1044,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       kal.textContent = n ? "Bu yerde " + n + " sayfa kaldı" : "Son sayfa"; return kal.textContent;
     }
     var tamB = kon.querySelector(".tamB");
-    function tamYaz() { tamB.textContent = document.documentElement.classList.contains("tam") ? "⛶ Çık" : "⛶ Tam ekran"; }
+    function tamYaz() { tamB.textContent = document.documentElement.classList.contains("tam") ? "⛶ Çık" : "⛶ Tam"; }
     tamB.onclick = function (e) { e.stopPropagation(); tamEkran(); setTimeout(function () { tamYaz(); goster(); }, 80); };
     new MutationObserver(tamYaz).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     function goster(sure) {
