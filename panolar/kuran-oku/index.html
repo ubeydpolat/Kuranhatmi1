@@ -359,7 +359,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   var ortakAnah = function (id) { id = id || ORTAK_ID; return "tkr_ortak_bekle" + (id === "tefriciye" ? "" : "_" + id); };
   function ortakBek(id) { return Math.max(0, +LS.get(ortakAnah(id)) || 0); }
   function ortakEkle(n, id) { LS.set(ortakAnah(id), String(Math.max(0, ortakBek(id) + n))); }
-  var ortakIstek = function (id, n) { id = id || ORTAK_ID; return id === "tefriciye" ? { op: "sayac", id: "tefriciye", ekle: n } : { op: "ortakSay", id: id, ekle: n }; };
+  /* telefon kimliği (yer alma için; okuma ana ekranıyla aynı) */
+  var hpCihaz = function () { var c = LS.get("hp_cihaz"); if (!c || !/^[a-z0-9]{6,30}$/.test(c)) { c = (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).slice(0, 20); LS.set("hp_cihaz", c); } return c; };
+  var ortakIstek = function (id, n) { id = id || ORTAK_ID; return id === "tefriciye" ? { op: "sayac", id: "tefriciye", ekle: n } : { op: "ortakSay", id: id, ekle: n, c: hpCihaz(), ad: LS.get("hp_oku_ad") || "" }; };
   var ortakYolda = {};
   function ortakGonder(id) {
     id = typeof id === "string" ? id : ORTAK_ID;
@@ -1655,14 +1657,14 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       if (!t.ortak) return; if (j && j.say != null) oSon = j;
       var e = d.querySelector(".tkrOrtak"), bk = ortakBek(oid);
       if (t.tekKisi) tekIsaret();
-      e.innerHTML = oSon ? "👥 " + esc(t.ortakAd || "Ortak sayaç") + ": <b>" + (oSon.say + bk).toLocaleString("tr") + "</b> / " + (+(oSon.hedef || t.n)).toLocaleString("tr") + (t.tekKisi ? " kişi okudu" : "") + (oSon.tur ? " · " + oSon.tur + ". tur tamamlandı" : "")
+      e.innerHTML = oSon ? "👥 " + esc(t.ortakAd || "Ortak sayaç") + ": <b>" + (oSon.say + bk).toLocaleString("tr") + "</b> / " + (+(oSon.hedef || t.n)).toLocaleString("tr") + (t.tekKisi ? " kişi okudu" + (oSon.alinan != null ? " · alınan yer " + oSon.alinan + " / " + (+(oSon.hedef || t.n)) : "") : "") + (oSon.tur ? " · " + oSon.tur + ". tur tamamlandı" : "")
         : "👥 Ortak sayaç: bağlantı yok" + (bk ? " · <b>" + bk + "</b> okuma telefonda bekliyor, internet gelince eklenecek" : "") +
           (hpHata.length ? ' <a href="#" class="neden" style="color:inherit">neden?</a><span class="nedenY" hidden style="display:block;text-align:left;font-weight:500;font-size:.78rem;margin-top:4px">' + hpHata.map(esc).join("<br>") + "</span>" : "");
       var nd = e.querySelector(".neden"); if (nd) nd.onclick = function (ev) { ev.preventDefault(); e.querySelector(".nedenY").hidden = false; nd.remove(); };
     }
     /* tekKisi (Tahmidiye): bu telefondan bu turda okundu işareti; yeni tura geçilince yeniden okunabilir */
     var tekK = "tkr_tek_" + oid, tekTur = function () { return oSon ? String(oSon.tur || 0) : "?"; };
-    function tekOkundu() { var v = LS.get(tekK); return !!v && (v === "?" || !oSon || v === tekTur()); }
+    function tekOkundu() { if (oSon && oSon.ben != null) return oSon.ben === 2; var v = LS.get(tekK); return !!v && (v === "?" || !oSon || v === tekTur()); }
     function tekIsaret() {
       var bt = d.querySelector(".tkrSay"); if (!bt) return;
       var o = tekOkundu(); bt.classList.toggle("bitti", o);
@@ -1672,6 +1674,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       clearTimeout(oZam);
       ortakGonder(oid).then(function (j) {
         if (!j) return ortakYaz(null);
+        if (t.tekKisi && j.bitti) j.ben = 2;   /* tur bu okumayla tamamlandı: bu kişi okudu sayılır */
+        if (t.tekKisi && j.fazla) { var f = document.createElement("div"); f.className = "tkrBitti"; f.innerHTML = "<b>Yerler dolmuştu</b>Bütün yerler başkaları tarafından alındığı için okumanız sayılmadı. Allah kabul etsin"; d.appendChild(f); setTimeout(function () { f.remove(); }, 4000); LS.set(tekK, ""); }
         if (j.bitti) { var b = document.createElement("div"); b.className = "tkrBitti"; b.innerHTML = "<b>👥 Ortak " + (+(j.hedef || t.n)).toLocaleString("tr") + " tamamlandı</b>Allah kabul etsin"; d.appendChild(b); setTimeout(function () { b.remove(); }, 2900); }
         ortakYaz(j);
       });
@@ -1686,7 +1690,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         var b = document.createElement("div"); b.className = "tkrBitti";
         if (tekOkundu()) { b.innerHTML = "<b>✓ Okumanız eklenmişti</b>Bu turda okuduğunuz işaretli · Allah kabul etsin"; d.appendChild(b); setTimeout(function () { b.remove(); }, 2600); return; }
         try { if (navigator.vibrate) navigator.vibrate([30, 80, 60]); } catch (e) {}
-        LS.set(tekK, tekTur()); ortakEkle(1, oid); ortakYaz(null); gonder();
+        LS.set(tekK, tekTur()); if (oSon) oSon.ben = 2; ortakEkle(1, oid); ortakYaz(null); gonder();
         b.innerHTML = "<b>✓ Okumanız eklendi</b>Allah kabul etsin"; d.appendChild(b); setTimeout(function () { b.remove(); }, 2900);
         return;
       }
