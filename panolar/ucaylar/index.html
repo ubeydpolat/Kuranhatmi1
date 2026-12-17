@@ -2793,6 +2793,7 @@ if (window.HPMesaj) {
   grupOlustur: async (ad, u) => { const ng = { id: newId(), ad, uyeler: [], t: new Date().toISOString() }; const ok = await gSave(ng, { uyeler: u }); if (ok && !GR.some(y => y.id == ng.id)) GR.push(ng); try { peopleView(); } catch (e) {} return ok; },
   kart: n => openCard(n),
   telEkle: n => { telEditOnce = n; openCard(n); },
+  telKaydet: async o => { const nt = { ...TEL }; Object.keys(o || {}).forEach(n => groupU(n).forEach(x => { if (o[n]) nt[x] = o[n]; else delete nt[x]; })); if (tdoc) { try { await tdoc.set({ liste: nt }); } catch (e) { return false; } } TEL = nt; return true; },
   hazirEk: [{ ad: "Okuma uygulaması linki", metin: "Selamün aleyküm.\nSize verilen okuma yerlerini bu uygulamadan açabilirsiniz. Linke dokunup telefon numaranızı ya da adınızı yazmanız yeterli; sayfadaki “📲 Uygulamayı yükle” ile telefonunuza da kurabilirsiniz:\n" + new URL("../oku/", location.href).href + "\nAllah kabul etsin. Dualarınızı beklerim." }]
  });
  // Üstteki "Toplu mesaj" düğmesi artık Mesajlar bölümünü açar

@@ -2426,6 +2426,7 @@ if(window.HPMesaj){
   secimler:()=>B?B.gruplar.map((g,c)=>({ad:g,kisiler:[...new Set(B.satirlar.map(r=>r.isimler[c]).filter(Boolean).map(bn))]})):[],
   kart:n=>pick(n),
   telEkle:n=>{telEditOnce=n;pick(n)},
+  telKaydet:async o=>{const nt={...TEL};Object.keys(o||{}).forEach(n=>{const k=telKey(n),ks=window.HPHesap?HPHesap.grup(k,hsNames()):[k];ks.forEach(x=>{if(o[n])nt[x]=o[n];else delete nt[x]})});if(tdoc){try{await tdoc.set({liste:nt})}catch(e){return false}}TEL=nt;telStore();return true},
   hazirEk:[{ad:"Okuma uygulaması linki",metin:"Selamün aleyküm.\nSize verilen okuma yerlerini bu uygulamadan açabilirsiniz. Linke dokunup telefon numaranızı ya da adınızı yazmanız yeterli; sayfadaki “📲 Uygulamayı yükle” ile telefonunuza da kurabilirsiniz:\n"+new URL("../oku/",location.href).href+"\nAllah kabul etsin. Dualarınızı beklerim."}]
  });
 }
