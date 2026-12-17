@@ -454,6 +454,7 @@
     ".anaBlok .obas{display:flex;align-items:center;justify-content:space-between;gap:8px}" +
     ".anaBlok .rz{flex:none;font-size:.78rem;font-weight:800;padding:4px 10px;border-radius:999px;background:#1f6b4f;color:#fff;white-space:nowrap}" +
     ".anaBlok .rz.rzD{background:#8a8a8a}.anaBlok .rz.rzT{background:#b8892b}" +
+ ".anaBlok .ybB{display:inline-block;margin-top:6px;padding:7px 14px;border-radius:999px;border:1.5px solid #b8892b;color:#8a6516;font-weight:800;font-size:.85rem;background:transparent}" +
     ".anaBlok .rzY{font-weight:700;color:#1f6b4f}:root[data-theme=dark] .anaBlok .rzY{color:#7fd0a8}";
     document.head.appendChild(st); })();
   /* telefon kimliği: kişi başı bir okumalı ortak okumalarda (Tahmidiye) yer alan telefonu tanır */
@@ -539,6 +540,7 @@
           sat.push("Alınan: " + tl(o.alinan) + " · Boş: " + tl(bosY) + (tek ? "" : " adet"));
           if (!tek && o.ben) sat.push("Payınız: " + tl(o.benN) + " · Okunan: " + tl(o.benO) + (o.ben === 1 ? " · Kalan: " + tl(o.benN - o.benO) : " ✓"));
           if (o.ben === 2) sat.push(tek ? "✓ Okudunuz" : "✓ Payınızı okudunuz");
+          if (o.tamamlandi && o.yb) sat.push('<span class="ybB" data-yb="' + esc(o.id) + '" role="button">↻ Yeniden başlat</span>');
           else if (o.ben === 1 && !o.tamamlandi) sat.push('<span class="rzY">Yer aldınız · Okumak için dokunun</span>');
         } else sat.push("<i>" + tl(o.say) + "</i> / " + tl(o.hedef));
         if (o.tur_say && !o.kisi) sat.push(o.tur_say + ". tur tamamlandı");
@@ -556,6 +558,23 @@
     }
     if (!h) return null;
     var d = document.createElement("div"); d.className = "anaBlok"; d.id = "anaBlok"; d.innerHTML = h;
+    d.querySelectorAll("[data-yb]").forEach(function (y) {
+      y.onclick = function (ev) {
+        ev.stopPropagation(); ev.preventDefault();
+        var o = Ob.filter(function (x) { return x.id === y.getAttribute("data-yb"); })[0]; if (!o) return;
+        soruAc("<h3>↻ " + esc(o.ad) + "</h3><p>Bu ortak okuma tamamlandı. Yeniden başlatılırsa yerler boşalır ve herkes yeniden yer alabilir.</p>" +
+          '<div class="d"><button type="button" data-x>Vazgeç</button><button type="button" class="ana" data-ev>Yeniden başlat</button></div>');
+        soru.querySelector("[data-ev]").onclick = function () {
+          var bt = this; bt.disabled = true; bt.textContent = "Başlatılıyor…";
+          cagir("ortakYeniden", { id: o.id, c: cihaz(), ad: LSg("hp_oku_ad") || LSg("hp_ortak_ad") || "" }).then(function (j) {
+            if (!j || !j.ok) return hata((j && j.error) || "Olmadı. Tekrar deneyin.");
+            ["say", "alinan", "ben", "benN", "benO", "tamamlandi"].forEach(function (k) { if (j[k] != null) o[k] = j[k]; });
+            ortakBenYaz(o, o.ben); soruKapa();
+            var e = document.getElementById("anaBlok"); if (e) e.remove(); anaYerlestir();
+          }, function (e) { hata(hataYaz(e)); });
+        };
+      };
+    });
     d.querySelectorAll("[data-ortak]").forEach(function (b) {
       b.onclick = function () {
         var o = Ob.filter(function (x) { return x.id === b.getAttribute("data-ortak"); })[0]; if (!o) return;
