@@ -454,6 +454,28 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       return A.filter(function (o) { return o.p >= 0.55; }).sort(function (x, y) { return y.p - x.p; }).slice(0, 6);
     });
   };
+  /* İsim farklı yazıldığında (Ahmed yilmaz → Ahmet Yılmaz) kişiyi tahmin etme:
+     1) Bu telefonun numarası biliniyorsa (kişiye özel linkle açılmış ya da Kayıt Ol'da yazılmış), o numaradaki okuyucular
+        arasından ismi en çok benzeyen kabul edilir.
+     2) Numara bilinmiyorsa yalnız açıkça aynı kişiyse kabul edilir: kelime sayısı aynı, yazım farkı bir-iki harf
+        (benzerlik ≥ %85) ve bu kadar yakın ikinci bir kayıt yok. Değilse eskisi gibi yakın isimler önerilir. */
+  var tamBenzer = function (a, b) { a = norm(a); b = norm(b); return 1 - lev(a, b) / Math.max(a.length, b.length, 1); };
+  var asikar = function (yaz, A) {
+    var kc = norm(yaz).split(" ").length;
+    var B = A.filter(function (o) { return o.L && o.L.length; }).map(function (o) { return { o: o, s: tamBenzer(yaz, o.ad) }; }).sort(function (x, y) { return y.s - x.s; });
+    if (!B.length || B[0].s < 0.85 || norm(B[0].o.ad).split(" ").length !== kc) return null;
+    if (B[1] && B[1].s >= 0.75) return null;   /* iki yakın kayıt: tahmin edilmez, seçtirilir */
+    return B[0].o;
+  };
+  var benimTel = function () { var t = LSg("hp_oku_t"); if (t) return t; try { var k = JSON.parse(LSg("hp_ya_kim") || "null"); return k && k.tel ? telKod0(k.tel) : ""; } catch (e) { return ""; } };
+  var telleTahmin = function (yaz, kod) {
+    if (!kod) return Promise.resolve(null);
+    return bul({ t: kod }).then(function (j) {
+      var A = j ? (j.L ? [j] : j.secenek || []) : [];
+      var B = A.filter(function (o) { return o.L && o.L.length; }).sort(function (x, y) { return tamBenzer(yaz, y.ad) - tamBenzer(yaz, x.ad); });
+      return B.length && benzer(yaz, B[0].ad) >= 0.6 ? B[0] : null;
+    }, function () { return null; });
+  };
   var form = function (mesaj, deger) {
     (function () { var kp = document.getElementById("kurtarif"); document.documentElement.classList.remove("kurOn"); if (kp && kp.classList.contains("tam") && !kp.hidden) { kp.hidden = true; document.documentElement.style.overflow = ""; } })();
     document.getElementById("bas").textContent = T("giris_baslik");
@@ -523,10 +545,17 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
         }
         if (j && j.error) { msj.textContent = j.error === "auth" ? "Sunucu henüz güncellenmemiş (Apps Script'te yeni sürüm yayınlanmalı)." : "Sunucu hatası: " + j.error; return; }
         msj.textContent = "Aranıyor…";
+        /* isim birebir yok: önce telefonla, sonra açık benzerlikle kişi tahmin edilir */
+        var kod = benimTel();
+        telleTahmin(ad, kod).then(function (o) {
+          if (o) { kisiYaz(o); git(o.ad, o.L); return true; }
+          if (j && j.cok) return false;
+          return oner(ad).then(function (A) { var o2 = asikar(ad, A); if (o2) { kisiYaz(o2); git(o2.ad, o2.L); return true; } return false; });
+        }).then(function (girdi) { if (girdi) { msj.textContent = "Kaydınız bulundu, yerleriniz açılıyor…"; return; }
         onerGoster(j && j.cok ? "Adınız bunlardan biriyse üzerine dokunun:" : "Tam bu isim yok. Yakın isimler (adınız buradaysa dokunun):").then(function (A) {
           msj.textContent = A.length ? (j && j.cok ? "Bu isimle çok kayıt var." : "Yazdığınız isim kayıtta birebir yok.") :
             j && j.cok ? "Bu isimle çok kayıt var. Adınızı ve soyadınızı birlikte yazın." : "Bu isimle verilmiş yer bulunamadı. Adınızı hatim listesinde yazıldığı gibi yazın.";
-        });
+        }); });
       }).catch(function () { msj.textContent = "Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin."; });
     };
     if (deger || mesaj) setTimeout(function () { inp.focus(); }, 50);
@@ -544,6 +573,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   };
   window.HPKayitliMi = function (ad, tel) {
     var n = norm(ad), k = telKod0(tel), ayni = function (o) { return o && o.L && o.L.length && norm(o.ad) === n; };
+    /* önce birebir aynı isim; yoksa telefondaki en benzer isim, o da yoksa açıkça aynı kişi (yazım farkı) */
     var gir = function (o, t) { if (t) LSs("hp_oku_t", t); kisiYaz(o); git(o.ad, o.L); return true; };
     var telIle = k ? bul({ t: k }).then(function (j) {
       if (!j) return null;
@@ -553,7 +583,14 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     }, function () { return null; }) : Promise.resolve(null);
     return telIle.then(function (o) {
       if (o) return gir(o, k);
-      return bul(ad).then(function (j) { return ayni(j) ? gir(j, "") : false; }, function () { return false; });
+      return telleTahmin(ad, k).then(function (o1) {
+        if (o1) return gir(o1, k);
+        return bul(ad).then(function (j) {
+          if (ayni(j)) return gir(j, "");
+          if (j && j.cok) return false;
+          return oner(ad).then(function (A) { var o2 = asikar(ad, A); return o2 ? gir(o2, "") : false; });
+        }, function () { return false; });
+      });
     });
   };
   window.okuIsimDegistir = function () { LSs("hp_ya_kim", null); LSs("hp_oku_kayitsiz", null); LSs("hp_oku_ad", null); LSs("hp_oku_a", null); LSs("hp_oku_link", null); LSs("hp_oku_t", null); location.replace(location.pathname + "?yeni=1"); };
