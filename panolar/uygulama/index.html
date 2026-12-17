@@ -292,7 +292,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   $("ara").addEventListener("input", function () { ciz(); });
 
   /* ----- ortak okumalar (Sekine, Tefriciye, Tahmidiye): sunucuda hemen geçerli olur, Yayınla gerekmez ----- */
-  var ORT_TUR = { sekine: ["Sekine", 19], tefriciye: ["Salât-ı Tefriciye", 4444], tahmidiye: ["Tahmidiye", 19] };
+  var ORT_TUR = { sekine: ["Sekine", 19], tefriciye: ["Salât-ı Tefriciye", 4444], tahmidiye: ["Tahmidiye", 19] };   /* Tahmidiye: hedef = okuyacak kişi sayısı, herkes bir defa okur */
   $("oTur").onchange = function () { if (!$("oHedef").value) $("oHedef").placeholder = "Hedef sayı (ör. " + ORT_TUR[$("oTur").value][1] + ")"; };
   $("oTur").onchange();
   function ortakCiz(L) {
@@ -300,7 +300,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     if (!L.length) { d.innerHTML = '<p class="not" style="padding:10px 14px">Açık ortak okuma yok.</p>'; return; }
     d.innerHTML = L.map(function (o) {
       var yz = Math.min(100, o.hedef ? Math.round(100 * (o.say || 0) / o.hedef) : 0);
-      return '<div class="ook' + (o.acik ? "" : " kapali") + '" data-id="' + esc(o.id) + '"><b>' + esc(o.ad) + (o.acik ? "" : " · gizli") + '</b><span class="os">' + esc((ORT_TUR[o.tur] || [o.tur])[0]) + " · " + (o.say || 0).toLocaleString("tr") + " / " + (o.hedef || 0).toLocaleString("tr") +
+      return '<div class="ook' + (o.acik ? "" : " kapali") + '" data-id="' + esc(o.id) + '"><b>' + esc(o.ad) + (o.acik ? "" : " · gizli") + '</b><span class="os">' + esc((ORT_TUR[o.tur] || [o.tur])[0]) + " · " + (o.say || 0).toLocaleString("tr") + " / " + (o.hedef || 0).toLocaleString("tr") + (o.tur === "tahmidiye" ? " kişi okudu" : "") +
         (o.tur_say ? " · " + o.tur_say + " tur tamamlandı" : "") + (o.not ? " · " + esc(o.not) : "") + '</span><div class="cb"><i style="width:' + yz + '%"></i></div>' +
         '<div class="od"><button type="button" data-i="' + (o.acik ? "kapat" : "ac") + '">' + (o.acik ? "🙈 Gizle" : "👁 Göster") + '</button><button type="button" data-i="sifirla">↺ Sayacı sıfırla</button><button type="button" data-i="sil" class="sil">🗑 Sil</button></div></div>';
     }).join("");
