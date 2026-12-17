@@ -488,7 +488,15 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       return cs.length ? cs.sort(function (a, b) { return a - b; }).map(function (c) { return c + "."; }).join(", ") + " cüzdeki yerlerim" : p.ad;
     };
     var BIRAK_YAZI = MT("birak_yazi", null, "Hatmi bırakmak isterseniz buradan iletişime geçebilirsiniz");
+    /* Önce "Emin misiniz?" sorulur; Evet denirse WhatsApp mesajı açılır */
     function devret(p) {
+      var d = document.createElement("div"); d.className = "perde";
+      d.innerHTML = '<div class="kutu imenu"><h3>Hatmi bırakmak istediğinize emin misiniz?</h3>' +
+        '<button class="d" data-i="evet" type="button">Evet, bırakıyorum</button><button class="d acik" data-i="x" type="button">Vazgeç</button></div>';
+      d.onclick = function (e) { var b = e.target.closest("button"); if (e.target === d) return d.remove(); if (!b) return; d.remove(); if (b.dataset.i === "evet") devretGonder(p); };
+      document.body.appendChild(d);
+    }
+    function devretGonder(p) {
       var t = MT("birak_mesaj", { ad: AD0 || "-", hatim: HB, yer: yerMetni(p) }, "Selamün aleyküm.\nHatmimi bırakmak istiyorum.\nİsim: " + (AD0 || "-") + "\nHatim: " + HB + "\nYerim: " + yerMetni(p));
       window.open("https://wa.me/" + SAHIP_TEL.replace(/\D/g, "") + "?text=" + encodeURIComponent(t), "_blank");
     }
@@ -563,7 +571,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         w.appendChild(dg("Okumadım, işareti kaldır", "kucuk", function () { isaretle(A, 0); yenile(); }));
       }
       /* Her yerin sonunda: hatmi bırakma isteği WhatsApp'tan */
-      var bk = dg("💬 " + BIRAK_YAZI, "kucuk birak", function () { devret(A); }); bk.setAttribute("aria-label", BIRAK_YAZI + " (WhatsApp açılır)");
+      var bk = dg("💬 " + BIRAK_YAZI, "kucuk birak", function () { devret(A); }); bk.setAttribute("aria-label", BIRAK_YAZI + " (önce onay sorulur, sonra WhatsApp açılır)");
       w.appendChild(bk);
       return w;
     }
