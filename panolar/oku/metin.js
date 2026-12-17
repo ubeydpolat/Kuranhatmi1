@@ -52,6 +52,8 @@
     ["Günlük bildirim kartı", "gk_kalan", "Önceki günlerden okunmamış yer", "Önceki günlerden okunmamış yeriniz var"],
     ["Günlük bildirim kartı", "gk_bugun", "Bugün okunacak yer ({yer})", "Bugün: {yer}"],
     ["Günlük bildirim kartı", "gk_ortak", "Yeni ortak okuma ({hedef} = sayı, {ad} = okuma)", "{hedef} {ad} okuması başladı"],
+    ["Günlük bildirim kartı", "gk_oku", "Okuma düğmesi", "Oku"],
+    ["Günlük bildirim kartı", "gk_yeral", "Ortak okuma düğmesi", "Yer al"],
     ["Hatimden yer al", "yeral_baslik", "Sayfa başlığı", "Hatimden yer al"],
     ["Hatimden yer al", "yeral_kendi", "Sekme: kendisi için", "Kendiniz için"],
     ["Hatimden yer al", "yeral_baska", "Sekme: başkası için", "Başkası için"],
