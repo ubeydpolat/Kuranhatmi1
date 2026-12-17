@@ -1510,7 +1510,10 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     { id: "istigfar", ad: "İstiğfar", n: 100, bas: /^استغفر الله العظيم الكريم الذي لا اله الا هو/ },
     { id: "sekine", ad: "Sekine", n: 19, sekine: true },
     { id: "delail3", ad: "Salavât", n: 3, bas: /^اللهم صل علي سيدنا محمد و علي اله كل ما اختلف الملوان/, kes: "(٣)" },
-    { id: "tefriciye", ad: "Salât-ı Tefriciye", n: 4444, ortak: 1, soru: "Tefriciyeyi tekrarlı okumak için tekrar modu açılsın mı?", tekSoru: 1, bas: /^اللهم صل صلاه كامله و سلم سلاما تاما/ }
+    { id: "tefriciye", ad: "Salât-ı Tefriciye", n: 4444, ortak: 1, soru: "Tefriciyeyi tekrarlı okumak için tekrar modu açılsın mı?", tekSoru: 1, bas: /^اللهم صل صلاه كامله و سلم سلاما تاما/ },
+    /* Tahmidiye: yalnız panodan açılan ortak okumada (?tkr=tahmidiye) tekrar moduyla okunur; normal okumada kart çıkmaz.
+       Tekbirlerden duanın sonuna kadar (Türkçe giriş yazısı hariç) bütün Tahmidiye bir okuma sayılır. */
+    { id: "tahmidiye", ad: "Tahmidiye", n: 19, hz: 11, gizli: 1 }
   ];
   function hzSade(t) {
     return String(t).replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u08D0-\u08FF\u200B-\u200F\uE000-\uE0FF]/g, "")
@@ -1520,6 +1523,13 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   function tkrBul(X) {
     var out = [];
     TKR_TANIM.forEach(function (t) {
+      if (t.hz) {
+        if (HZ !== t.hz) return;
+        var a0 = -1, a1 = -1;
+        for (var q0 = 0; q0 < X.length; q0++) if (X[q0][1] === "p") { if (a0 < 0 && /^الله اكبر/.test(hzSade(X[q0][2]))) a0 = q0; if (a0 >= 0) a1 = q0; }
+        if (a0 >= 0) out.push({ t: t, i0: a0, i1: a1 });
+        return;
+      }
       if (t.sekine) {
         for (var j = 0; j < X.length; j++) {
           if (X[j][1] !== "p" || !/١٩ دفعه/.test(hzSade(X[j][2]))) continue;
@@ -1540,6 +1550,11 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     var html = "", metin = [];
     for (var i = r.i0; i <= r.i1; i++) {
       var x = X[i], m = x[2];
+      var yeniP = function () { if (metin.length) { html += '<div class="metin"><span class="serit">' + metin.join(" ") + "</span></div>"; metin = []; } };
+      /* Tahmidiye: 19 kısım normal okumadaki gibi ❁ ❁ ❁ ile ayrılır, her kısım kendi satırından başlar */
+      if (t.hz && x[1] === "sep") { yeniP(); html += '<div class="ayir">❁ ❁ ❁</div>'; continue; }
+      if (x[1] !== "p") continue;
+      if (t.hz && /^\s*﴿/.test(m)) yeniP();
       if (t.kes && m.indexOf(t.kes) >= 0) m = m.slice(0, m.indexOf(t.kes));
       m = m.replace(/\s*\((?:[٠-٩]+)\)\s*$/, "");
       var h = hzNo(vakf(lafz(hzFars(yeh(esc(m.trim()))))));
@@ -1703,7 +1718,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     var gr = [], cur = null;
     S.x.forEach(function (x) { if (!cur || (cur.p !== x[0] && x[1] !== "sep")) { cur = { p: x[0], x: [] }; gr.push(cur); } cur.x.push(x); });
     var html = "", tr = "", TKR = tkrBul(S.x), tkrIdx = {};
-    TKR.forEach(function (r, j) { tkrIdx[r.i0] = j; });
+    TKR.forEach(function (r, j) { if (!r.t.gizli) tkrIdx[r.i0] = j; });
     var xi = -1;
     gr.forEach(function (g) {
       var parca = "";
@@ -1779,7 +1794,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     if (TQ) {
       q.delete("tkr"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {}
       var tr1 = TKR.filter(function (r) { return r.t.id === TQ; })[0];
-      /* ?ortak=kimlik&oad=…: panodan açılan ortak okuma (Sekine, Tefriciye); her dokunuş o ortak sayaca eklenir */
+      /* ?ortak=kimlik&oad=…: panodan açılan ortak okuma (Sekine, Tefriciye, Tahmidiye); her dokunuş o ortak sayaca eklenir */
       var OQ = String(q.get("ortak") || "").replace(/[^\w-]/g, "").slice(0, 30);
       if (tr1 && OQ) tr1 = { t: Object.assign({}, tr1.t, { ortak: 1, ortakId: OQ, ortakAd: String(q.get("oad") || "Ortak okuma").slice(0, 60) }), i0: tr1.i0, i1: tr1.i1 };
       if (tr1) setTimeout(function () { var k = document.querySelector('[data-tkr="' + TKR.indexOf(tr1) + '"]'); if (k) { k.closest(".tkrKart").scrollIntoView({ block: "center" }); } tkrAc(tr1, S.x); }, 150);
