@@ -2204,7 +2204,9 @@ $("cmdCancel").addEventListener("click", () => { proposed = null; $("cmdConfirm"
 const DAYMS = 86400000;
 const CAL = {
   2026: { r1: "2026-02-19", b1: "2026-03-20", k1: "2026-05-27", kurbanKurali: false },
-  2027: { r1: "2027-02-08", b1: "2027-03-09", k1: "2027-05-16", kurbanKurali: true }
+  2027: { r1: "2027-02-08", b1: "2027-03-09", k1: "2027-05-16", kurbanKurali: true },
+  // 2028: Diyanet henüz yayımlamadı; Ümmü'l-Kurâ hicri takvimine göre (Diyanet yayımlayınca kontrol edilmeli)
+  2028: { r1: "2028-01-28", b1: "2028-02-26", k1: "2028-05-05", kurbanKurali: true }
 };
 function U(str) { const a = str.split("-").map(Number); return Date.UTC(a[0], a[1] - 1, a[2]); }
 function isFri(t) { return new Date(t).getUTCDay() === 5; }
@@ -2237,7 +2239,7 @@ function cuzAt(startStr, startCuz, targetStr) {
 }
 function nextReads(startStr, startCuz, targetStr, count) {
   const out = []; let n = cuzAt(startStr, startCuz, targetStr).n;
-  const end = U("2027-12-31");
+  const end = U(Math.max(...Object.keys(CAL).map(Number)) + "-12-31");
   for (let t = U(targetStr) + DAYMS; t <= end && out.length < count; t += DAYMS) {
     if (readsOn(t)) { n++; out.push({ t, cuz: ((startCuz - 1 + n) % 30) + 1 }); }
   }
