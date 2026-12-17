@@ -1050,7 +1050,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     }
     function hizYaz() { hzB.textContent = hiz + 1; }
     function adim(t) {
-      if (!akar) return;
+      if (!akar || mod !== "akar") return;   /* tür değişince eski akış hemen biter */
       var dt = son ? Math.min(100, t - son) : 16; son = t;
       kesir += HIZ[hiz] * dt / 1000; var tam = Math.floor(kesir);
       if (tam >= 1) { kesir -= tam; scrollBy(0, tam); }
