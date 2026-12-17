@@ -391,6 +391,8 @@
       if (bitti) return; bitti = true; d.remove();
       try { history.replaceState({ ky: 1 }, ""); } catch (e) {}
       if (window.HPKayitsizGir) HPKayitsizGir(true);
+      /* kişi değişti: ortak okumalar bu kişinin yerleriyle yeniden alınır */
+      anaIstek = null; anaVeriAl().then(function () { var e = document.getElementById("anaBlok"); if (e) e.remove(); anaYerlestir(); });
       setTimeout(function () { var m = document.getElementById("ayarBtn"); if (m && m.animate) m.animate([{ transform: "scale(1)" }, { transform: "scale(1.18)" }, { transform: "scale(1)" }], { duration: 650, iterations: 3 }); }, 400);
     };
     d.querySelector("button").onclick = son; setTimeout(son, 7000);
@@ -492,10 +494,23 @@
     ".anaBlok .rzY{font-weight:700;color:#1f6b4f}:root[data-theme=dark] .anaBlok .rzY{color:#7fd0a8}";
     document.head.appendChild(st); })();
   /* telefon kimliği: kişi başı bir okumalı ortak okumalarda (Tahmidiye) yer alan telefonu tanır */
-  function cihaz() { var c = LSg("hp_cihaz"); if (!c || !/^[a-z0-9]{6,30}$/.test(c)) { c = (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).slice(0, 20); LSs("hp_cihaz", c); } return c; }
+  /* Ortak okumada yer, telefona değil KİŞİYE göre tutulur: aynı telefonda başka biri olarak girilince onun yerleri görünür.
+     Kişi kodu: (aracı | isim) adından üretilir; kayıtsız (ismi bilinmeyen) kişinin kodu yoktur, ona ortak okumalar gösterilmez. */
+  function kimBilgi() {
+    if (kayitli()) return { ad: LSg("hp_oku_ad") || "", a: LSg("hp_oku_a") || "" };
+    if (kayitsizKim && kayitsizKim.ad && kayitsizKim.tel) return { ad: kayitsizKim.ad, a: "" };
+    return null;
+  }
+  function kisiKod() {
+    var k = kimBilgi(); if (!k || !k.ad) return "";
+    var n = function (x) { return String(x || "").toLocaleLowerCase("tr").replace(/\s+/g, " ").trim(); }, s = n(k.a) + "|" + n(k.ad);
+    var h1 = 0x811c9dc5, h2 = 0x1b873593;
+    for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 ^ c, 2654435761); }
+    return "k" + (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
+  }
   function ortakOkumaAc(o) {
     var hz = ORTAK_HZ[o.tur] || 8, geri = location.origin + location.pathname;
-    location.href = "../kuran-oku/?hz=" + hz + "&tum=1&tkr=" + encodeURIComponent(o.tur) + "&ortak=" + encodeURIComponent(o.id) + "&oad=" + encodeURIComponent(o.ad) + "&iz=serbest&geri=" + encodeURIComponent(geri);
+    location.href = "../kuran-oku/?hz=" + hz + "&tum=1&tkr=" + encodeURIComponent(o.tur) + "&ortak=" + encodeURIComponent(o.id) + "&oad=" + encodeURIComponent(o.ad) + "&iz=serbest&kk=" + kisiKod() + "&kad=" + encodeURIComponent((kimBilgi() || {}).ad || "") + "&geri=" + encodeURIComponent(geri);
   }
   function ortakBenYaz(o, ben) { o.ben = ben; try { sessionStorage.setItem("hp_ana_blok", JSON.stringify(anaVeri)); } catch (e) {} }
   /* Ön alım: Tahmidiye'de herkes bir yer (bir okuma) alır; Tefriciye'de istediği kadar adet pay alır, sonra ilave pay da alabilir.
@@ -508,14 +523,14 @@
     if (o.tamamlandi) { if (o.ben) return ortakOkumaAc(o); return hata("Bu ortak okuma tamamlandı. Allah kabul etsin."); }
     if (o.ben === 1 && (!rozetIle || !kalan)) return ortakOkumaAc(o);   /* okunacak yeri var: okumaya */
     if (!kalan) return hata("Bu ortak okumanın bütün yerleri alındı. Allah kabul etsin.");
-    var ad = LSg("hp_oku_ad") || (kayitsizKim && kayitsizKim.ad) || LSg("hp_ortak_ad") || "";
+    if (!kisiKod()) return;
+    var ad = (kimBilgi() || {}).ad || "";   /* kişi belli: isim sorulmaz */
     var ilave = !!o.ben;
     var h = "<h3>👥 " + esc(o.ad) + "</h3>";
     if (!o.adet && ilave) h += "<p>Bir yer daha alınsın mı? (ör. aileniz için)</p>" + '<p class="yer">Boş yer: ' + tr(kalan) + "</p>";
     else if (!o.adet) h += "<p>Okumadan önce kendinize yer alın. Okuyunca sayfanın sağ altındaki “✓ Okudum”a dokunun.</p>" + '<p class="yer">Boş yer: ' + tr(kalan) + " (" + tr(o.hedef) + " kişiden)</p>";
     else if (ilave) h += '<p class="yer">Aldığınız: ' + tr(o.benN) + " adet<br>Okunan: " + tr(o.benO) + " · Kalan: " + tr(o.benN - o.benO) + "</p>" + (kalan ? "<p>İlave adet almak isterseniz sayısını yazın. Boş: " + tr(kalan) + " adet</p>" : "<p>Yerler doldu; ilave adet alınamıyor.</p>");
     else h += "<p>Kaç adet okuyacaksanız o kadar yer alın. Okudukça sayacınız ilerler.</p>" + '<p class="yer">Boş: ' + tr(kalan) + " adet (hedef " + tr(o.hedef) + ")</p>";
-    if (!ilave) h += '<input id="oAlAd" placeholder="İsminiz" value="' + esc(ad) + '" style="' + inpSt + '">';
     if (o.adet && kalan) h += '<input id="oAlN" type="number" inputmode="numeric" min="1" max="' + kalan + '" placeholder="Adet (ör. ' + Math.min(100, kalan) + ')" style="' + inpSt + '">';
     h += '<div class="d"><button type="button" data-x>Vazgeç</button>' +
       (ilave && o.adet && o.ben === 1 ? '<button type="button" data-oku>Okumaya devam</button>' : "") +   /* Tahmidiye ilave penceresi: yalnız Vazgeç ve İlave yer al */
@@ -531,7 +546,7 @@
       if (ni && n < 1) { ni.focus(); return; }
       if (ai) LSs("hp_ortak_ad", a);
       b.disabled = true; b.textContent = "Alınıyor…";
-      cagir("ortakAl", { id: o.id, c: cihaz(), ad: a, adet: n }).then(function (j) {
+      cagir("ortakAl", { id: o.id, c: kisiKod(), ad: a, adet: n }).then(function (j) {
         if (j && j.ok) {
           ortakDurumYaz(o, j);
           if (o.adet && j.verilen && j.verilen < n) {
@@ -551,14 +566,14 @@
     if (anaIstek) return anaIstek;
     anaIstek = Promise.all([
       cagir("acikListe").then(function (j) { return (j && j.liste || []).filter(function (e) { return !e.kapali; }); }, function () { return []; }),
-      cagir("ortakListe", { c: cihaz() }).then(function (j) { return (j && j.liste) || []; }, function () { return []; })
+      cagir("ortakListe", { c: kisiKod() }).then(function (j) { return (j && j.liste) || []; }, function () { return []; })
     ]).then(function (R) { anaVeri = { m: R[0], o: R[1] }; try { sessionStorage.setItem("hp_ana_blok", JSON.stringify(anaVeri)); } catch (e) {} return anaVeri; });
     return anaIstek;
   }
   try { anaVeri = JSON.parse(sessionStorage.getItem("hp_ana_blok") || "null"); } catch (e) {}
   function anaBlok() {
     var M = window.HPMetin, goster = function (k) { return !M || M.goster(k); }, h = "";
-    var Mb = goster("mubarek_ana") ? (anaVeri && anaVeri.m) || [] : [], Ob = goster("ortak_ana") ? (anaVeri && anaVeri.o) || [] : [];
+    var Mb = goster("mubarek_ana") ? (anaVeri && anaVeri.m) || [] : [], Ob = goster("ortak_ana") && kisiKod() ? (anaVeri && anaVeri.o) || [] : [];   /* kayıtsız girişte ortak okumalar görünmez */
     if (Ob.length) {
       h += "<h3>" + esc(T("ortak_baslik")) + "</h3>";
       Ob.forEach(function (o) {
@@ -601,7 +616,7 @@
           '<div class="d"><button type="button" data-x>Vazgeç</button><button type="button" class="ana" data-ev>Yeniden başlat</button></div>');
         soru.querySelector("[data-ev]").onclick = function () {
           var bt = this; bt.disabled = true; bt.textContent = "Başlatılıyor…";
-          cagir("ortakYeniden", { id: o.id, c: cihaz(), ad: LSg("hp_oku_ad") || LSg("hp_ortak_ad") || "" }).then(function (j) {
+          cagir("ortakYeniden", { id: o.id, c: kisiKod(), ad: (kimBilgi() || {}).ad || "" }).then(function (j) {
             if (!j || !j.ok) return hata((j && j.error) || "Olmadı. Tekrar deneyin.");
             ["say", "alinan", "ben", "benN", "benO", "tamamlandi"].forEach(function (k) { if (j[k] != null) o[k] = j[k]; });
             ortakBenYaz(o, o.ben); soruKapa();
