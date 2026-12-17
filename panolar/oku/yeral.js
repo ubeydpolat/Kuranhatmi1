@@ -449,7 +449,7 @@
   /* ---------- Ana ekran: mübarek gün hatimleri ve ortak okumalar ----------
      Giriş ekranı dışında (kayıtsız bölüm ve okuma yerleri) herkes görür. Mübarek gün hatimleri panodaki
      "Mübarek Gün Hatimleri"nde açık (kapatılmamış) olanlardır; ortak okumalar yönetici "Okuma Uygulaması" panosundan açılır. */
-  var ORTAK_HZ = { sekine: 8, tefriciye: 6 };
+  var ORTAK_HZ = { sekine: 8, tefriciye: 6, tahmidiye: 11 };
   var anaVeri = null, anaIstek = null;
   function anaVeriAl() {
     if (anaIstek) return anaIstek;

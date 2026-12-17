@@ -9,7 +9,7 @@
  * (yerleri okuma uygulamasında hemen açılır).
  * Hatim bırak (yerlerim / yerBirak): kayıtlı okuyucu ⚙ Ayarlar → Hatim al, bırak'tan kendi yerini bırakır; kayıt panodan
  * silinir, Kur'an ve Cevşen'de boşluk sağdaki hatimlerden/gruplardan kaydırılarak doldurulur, size e-posta gider.
- * Ortak okumalar (ortakListe / ortakSay / ortakYonet): Sekine ve Salât-ı Tefriciye için panodan açılan ortak sayaçlar.
+ * Ortak okumalar (ortakListe / ortakSay / ortakYonet): Sekine, Salât-ı Tefriciye ve Tahmidiye için panodan açılan ortak sayaçlar.
  */
 const HatimYerAl = (function () {
   // ===================== Kur'an düzeni (Üç Aylar panosuyla aynı tablolar) =====================
@@ -552,10 +552,10 @@ const HatimYerAl = (function () {
     return sonuc;
   }
 
-  // ===================== Ortak okumalar (Sekine, Salât-ı Tefriciye …) =====================
+  // ===================== Ortak okumalar (Sekine, Salât-ı Tefriciye, Tahmidiye …) =====================
   /* Yönetici "Okuma Uygulaması" panosundan açılır; okuma uygulamasında herkes görür, okudukça ortak sayaç artar.
-     { id, tur: 'sekine'|'tefriciye', ad, hedef, not, say, tamam (tamamlanan tur), acik, t } */
-  const ORTAK_TUR = { sekine: 'Sekine', tefriciye: 'Salât-ı Tefriciye' };
+     { id, tur: 'sekine'|'tefriciye'|'tahmidiye', ad, hedef, not, say, tamam (tamamlanan tur), acik, t } */
+  const ORTAK_TUR = { sekine: 'Sekine', tefriciye: 'Salât-ı Tefriciye', tahmidiye: 'Tahmidiye' };
   const ortakOku_ = () => { try { return JSON.parse(props_().getProperty('ortak_okuma') || '[]') || []; } catch (e) { return []; } };
   const ortakYaz_ = L => props_().setProperty('ortak_okuma', JSON.stringify(L.slice(0, 30)));
   const ortakDis = o => ({ id: o.id, tur: o.tur, ad: o.ad, hedef: o.hedef, not: o.not || '', say: o.say || 0, tur_say: o.tamam || 0, acik: o.acik !== false, t: o.t });
