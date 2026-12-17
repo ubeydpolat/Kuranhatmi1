@@ -54,6 +54,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .bsat>span.y { flex:1 1 auto; } .bsat small { display:block; color:var(--soft); }
   .bsat a.p { color:var(--acc); font-weight:700; text-decoration:none; padding:4px 6px; white-space:nowrap; }
   .yeni { display:inline-block; min-width:1.5em; padding:1px 7px; border-radius:999px; background:#c0332b; color:#fff; font-size:.82rem; font-weight:700; text-align:center; }
+  [hidden] { display:none !important; }
+  .suz { display:flex; gap:6px; flex-wrap:wrap; padding:2px 0 4px; } .suz button { margin:0; min-height:36px; padding:4px 10px; border-radius:999px; font-size:.9rem; } .suz button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
   #talepler { display:flex; flex-direction:column; gap:8px; padding:4px 0 10px; }
   .tlp { border:1px solid var(--line); border-radius:12px; padding:10px 12px; display:flex; flex-direction:column; gap:6px; }
   .tlp.acik { border-color:#c0332b; } .tlp.tyeni { background:rgba(31,107,79,.08); }
@@ -76,7 +78,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     <h2>📅 Bugün</h2>
     <div class="bsat" id="bOku"><span class="b">⏰</span><span class="y">Okumayanlar<small id="bOkuY">Yükleniyor…</small></span></div>
     <div class="bsat" id="bBos"><span class="b">📭</span><span class="y">Boş yerler<small id="bBosY">Yükleniyor…</small></span></div>
-    <div class="bsat" id="bTlp" role="button" tabindex="0" style="cursor:pointer"><span class="b">🙋</span><span class="y">Talepler<small id="bTlpY">Yükleniyor…</small></span><span id="bTlpS"></span></div>
+    <div class="bsat" id="bTlp" role="button" tabindex="0" style="cursor:pointer"><span class="b">🔔</span><span class="y">Hareketler<small id="bTlpY">Yükleniyor…</small></span><span id="bTlpS"></span></div>
     <div id="talepler" hidden></div>
   </section>
   <a class="pano" href="kuran/"><span class="i">📖</span><span>Kur'an Hatimi<small>30 cüz, haftalık / Ramazan'da günlük</small></span></a>
@@ -216,28 +218,36 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
     $("bBosY").textContent = L.length ? L.join(" · ") : "Bilgi alınamadı";
   }, function () { $("bBosY").textContent = "Bilgi alınamadı"; });
 
-  /* ---------- Talepler: okuma uygulamasından gelen yer alma / bırakma bildirimleri ---------- */
-  var TL = [], tAcik = false;
-  var TUR = { kayit: "🆕", birak: "🚪", talep: "🙋", ortak: "👥" };
+  /* ---------- Hareketler: uygulamaya girenler, Okudum diyenler, yer alanlar, bırakanlar, ortak okumalar ---------- */
+  var TL = [], tAcik = false, SUZ = "";
+  var TUR = { kayit: "🆕", birak: "🚪", talep: "🙋", ortak: "👥", giris: "👋", okudum: "✓" };
+  var SZ = [["", "Hepsi"], ["giris", "👋 Giren"], ["okudum", "✓ Okuyan"], ["kayit", "🆕 Yeni"], ["birak", "🚪 Bırakan"], ["ortak", "👥 Ortak"]];
+  var turu = function (t) { return t.tur === "talep" ? "birak" : t.tur; };
+  var bugun = function (t) { var d = new Date(t.t), n = new Date(); return d.toDateString() === n.toDateString(); };
   function zaman(t) { var d = new Date(t), z = function (x) { return String(x).padStart(2, "0"); }; return isNaN(d) ? "" : z(d.getDate()) + "." + z(d.getMonth() + 1) + " " + z(d.getHours()) + ":" + z(d.getMinutes()); }
   function tOzet() {
     var yeni = TL.filter(function (t) { return !t.gor; }).length, acik = TL.filter(function (t) { return !t.bitti; }).length;
-    $("bTlpY").textContent = TL.length ? (acik ? acik + " bekleyen istek · " : "") + "son " + Math.min(TL.length, 30) + " bildirim" : "Henüz bildirim yok";
+    var B = TL.filter(bugun), say = function (k) { return B.filter(function (t) { return turu(t) === k; }).length; };
+    $("bTlpY").textContent = TL.length ? (acik ? acik + " bekleyen istek · " : "") + "Bugün: 👋 " + say("giris") + " · ✓ " + say("okudum") + " · 🆕 " + say("kayit") + " · 🚪 " + say("birak") : "Henüz hareket yok";
     $("bTlpS").replaceChildren(yeni ? mk("span", String(yeni), "yeni") : mk("span", tAcik ? "▴" : "▾"));
   }
   function tIsle(t, islem) { cagir("talepIsle", { id: t ? t.id : "", islem: islem }).then(function (j) { if (j && j.liste) { TL = j.liste; tOzet(); tCiz(); } }); }
   function tCiz() {
     var box = $("talepler"), nodes = [];
-    TL.slice(0, 30).forEach(function (t) {
+    var sz = mk("div", null, "suz");
+    SZ.forEach(function (x) { var n = x[0] ? TL.filter(function (t) { return turu(t) === x[0]; }).length : TL.length; if (x[0] && !n) return;
+      var b = mk("button", x[1] + " " + n); b.type = "button"; if (SUZ === x[0]) b.className = "on"; b.onclick = function () { SUZ = x[0]; tCiz(); }; sz.append(b); });
+    nodes.push(sz);
+    TL.filter(function (t) { return !SUZ || turu(t) === SUZ; }).slice(0, 150).forEach(function (t) {
       var d = mk("div", "", "tlp" + (!t.bitti ? " acik" : "") + (!t.gor ? " tyeni" : ""));
       d.append(mk("b", /^\p{Extended_Pictographic}/u.test(t.konu || "") ? t.konu : (TUR[t.tur] || "•") + " " + (t.konu || "")), mk("small", zaman(t.t) + (t.yer ? " · " + t.yer : "")));
       var r = mk("div", null, "d");
       if (t.pano && P[t.pano] && t.isim) { var a = mk("a", "Panoda aç ›"); a.href = P[t.pano].yol + "?kisi=" + encodeURIComponent(t.isim); r.append(a); }
       if (!t.bitti) { var b = mk("button", "✓ Halledildi"); b.type = "button"; b.onclick = function () { tIsle(t, "bitti"); }; r.append(b); }
-      var dt = mk("button", "Ayrıntı"); dt.type = "button"; dt.onclick = function () { var p = d.querySelector("pre"); if (p) { p.remove(); return; } p = mk("pre", t.metin || ""); p.style.cssText = "white-space:pre-wrap;margin:0;font:inherit;font-size:.88rem"; d.append(p); }; r.append(dt);
-      d.append(r); nodes.push(d);
+      if (t.metin) { var dt = mk("button", "Ayrıntı"); dt.type = "button"; dt.onclick = function () { var p = d.querySelector("pre"); if (p) { p.remove(); return; } p = mk("pre", t.metin || ""); p.style.cssText = "white-space:pre-wrap;margin:0;font:inherit;font-size:.88rem"; d.append(p); }; r.append(dt); }
+      if (r.childNodes.length) d.append(r); nodes.push(d);
     });
-    if (!nodes.length) nodes.push(mk("p", "Okuma uygulamasından yer alınınca ya da hatim bırakılınca burada görünür.", "lead"));
+    if (nodes.length < 2) nodes.push(mk("p", "Okuma uygulamasına girenler, Okudum diyenler, yer alanlar ve bırakanlar burada görünür.", "lead"));
     box.replaceChildren.apply(box, nodes);
   }
   function tAc() {
