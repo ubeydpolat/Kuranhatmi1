@@ -17,7 +17,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Okuma">
 <title>Okuma yerleriniz</title>
-<script src="metin.js?v=20261217m"></script>
+<script src="metin.js?v=20261217s"></script>
 <script>try{var t=localStorage.getItem("hp_tema");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <script>/* Yükleme ekranı gelecekse sayfanın geri kalanı ilk andan gizlenir: önce program görünüp sonra yükleme ekranı gelmesin */
 (function(){try{var u=navigator.userAgent||"",tel=/Android|iPhone|iPad|iPod/i.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
@@ -146,10 +146,23 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
   /* kayıt olmuş (henüz hatim yeri olmayan) kişi okuma ekranında ☰ Menü'yü görür: hatim yeri oradan alınır */
   html.girisEk.menuVar #ust #ayarBtn { display:revert; }
   html.girisEk.menuVar header h1 { padding-right:120px; }
+  /* ===== Sade görünüm (2026-12-17): üst kısım tek satır, düğmeler simge; boş alt başlık gizli ===== */
+  header { display:flex; align-items:center; gap:8px; padding:calc(12px + env(safe-area-inset-top)) 14px 12px; }
+  header h1 { flex:1; min-width:0; padding-right:0 !important; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  header p { display:none; }
+  html.girisEk:not(.menuVar) header { flex-wrap:wrap; } html.girisEk:not(.menuVar) header p:not(:empty) { display:block; order:3; flex-basis:100%; padding-right:0 !important; }
+  #ust { position:static !important; display:flex !important; flex-direction:row !important; gap:6px; flex:none; }
+  #ust button { width:38px; height:38px; padding:0 !important; border-radius:50% !important; font-size:1.05rem !important; display:grid; place-items:center; line-height:1; }
+  #ust #yukle { grid-column:auto; } #ust button[hidden] { display:none !important; }
+  .yer.hs { padding:12px 14px; margin-bottom:8px; } .yer.hs .ad { flex:1; min-width:0; } .yer.hs b { font-size:1.05rem; display:inline; }
+  .yer.hs .ek { color:var(--soft); font-weight:600; font-size:.85rem; margin-left:6px; }
+  .yer.hs .sag { flex:none; color:var(--soft); font-weight:700; font-size:.9rem; text-align:right; } .yer.hs .sag .tm { color:var(--yesil); margin-left:4px; }
+  [data-theme="dark"] .yer.hs .sag .tm { color:var(--altin); }
+  .yer.hs .dr { margin:0 0 0 6px; padding:1px 7px; }
 </style>
 </head>
 <body>
-<header><h1 id="bas">Okuma yerleriniz</h1><p id="alt">Okumak istediğiniz yere dokunun</p><div id="ust"><button id="kopya" type="button">🔗 Linki kopyala</button><button id="yukle" type="button" hidden>📲 Uygulamayı yükle</button><button id="ayarBtn" type="button" aria-label="Menü" onclick="window.HPBild&&HPBild.ayarPanel()">☰ Menü</button></div></header>
+<header><h1 id="bas">Okuma yerleriniz</h1><p id="alt">Okumak istediğiniz yere dokunun</p><div id="ust"><button id="kopya" type="button" aria-label="Linki kopyala" title="Linki kopyala" data-ok="✓">🔗</button><button id="yukle" type="button" hidden aria-label="Uygulamayı yükle" title="Uygulamayı yükle">📲</button><button id="ayarBtn" type="button" aria-label="Menü" title="Menü" onclick="window.HPBild&&HPBild.ayarPanel()">☰</button></div></header>
 <div id="kurtarif" hidden role="dialog" aria-modal="true" aria-labelledby="kurbas"><div><h2 id="kurbas">Uygulamayı yükleyin</h2><div id="kuric"></div>
 <div class="sat" id="kursat"><button type="button" id="kurkapa">Kapat</button></div></div></div>
 <main id="liste"></main>
@@ -722,7 +735,25 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   if (ad) { document.title = ad + " – Okuma yerleri"; document.getElementById("bas").textContent = T("liste_baslik", { ad: ad }); }
   document.getElementById("alt").textContent = T("liste_alt");
   var ik = function (s) { return /Cevşen/i.test(s) ? "📿" : /Üç Aylar/i.test(s) ? "🌙" : "📖"; };
-  var alt = function (s) { return /Cevşen/i.test(s) ? "Her gün o günün bölümü açılır" : /Üç Aylar/i.test(s) ? "Yerleriniz Kur'an sırasıyla; her gün baştan" : /Kur'an/i.test(s) ? "Bugün okuyacağınız cüz açılır" : ""; };
+  /* Kartın sağında bugünkü yer: Kur'an → o günün cüzü, Cevşen → o günün bölümü, Üç Aylar → ilk sure (birden çoksa "+") */
+  var HZAD = ["İstiğfar ve Sureler", "Cevşen 1", "Cevşen 2", "E. Kudsiye 1", "E. Kudsiye 2", "D. Nur 1", "D. Nur 2", "Sekine", "M. Kur'an 1", "M. Kur'an 2", "Tahmidiye", "H. Hülasa 1", "H. Hülasa 2", "Son Dualar"];
+  var SNA = "Fâtiha,Bakara,Âl-i İmrân,Nisâ,Mâide,En'âm,A'râf,Enfâl,Tevbe,Yûnus,Hûd,Yûsuf,Ra'd,İbrâhim,Hicr,Nahl,İsrâ,Kehf,Meryem,Tâhâ,Enbiyâ,Hac,Mü'minûn,Nûr,Furkân,Şuarâ,Neml,Kasas,Ankebût,Rûm,Lokmân,Secde,Ahzâb,Sebe',Fâtır,Yâsîn,Sâffât,Sâd,Zümer,Mü'min,Fussilet,Şûrâ,Zuhruf,Duhân,Câsiye,Ahkâf,Muhammed,Fetih,Hucurât,Kâf,Zâriyât,Tûr,Necm,Kamer,Rahmân,Vâkıa,Hadîd,Mücâdele,Haşr,Mümtehine,Saf,Cum'a,Münâfikûn,Teğâbün,Talâk,Tahrîm,Mülk,Kalem,Hâkka,Meâric,Nûh,Cin,Müzzemmil,Müddessir,Kıyâme,İnsan,Mürselât,Nebe',Nâziât,Abese,Tekvîr,İnfitâr,Mutaffifîn,İnşikâk,Bürûc,Târık,A'lâ,Gâşiye,Fecr,Beled,Şems,Leyl,Duhâ,İnşirâh,Tîn,Alak,Kadr,Beyyine,Zilzâl,Âdiyât,Kâria,Tekâsür,Asr,Hümeze,Fîl,Kureyş,Mâûn,Kevser,Kâfirûn,Nasr,Tebbet,İhlâs,Felak,Nâs".split(",");
+  var gunNo0 = function (s) { var m = String(s || "").match(/^(\d{4})(\d{2})(\d{2})$/); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5) : NaN; };
+  var bugunYer = function (qs) {
+    try {
+      var u = new URLSearchParams(qs), c = parseInt(u.get("c") || u.get("cuz") || "", 10), t0 = gunNo0(u.get("t")), K = u.get("k");
+      if (c >= 1 && c <= 30) {
+        if (!isNaN(t0) && K) { var gun = t0, ls = K.split("."); for (var i = 0; i < ls.length; i++) { var m = ls[i].split("*"), g = +m[0], n = +(m[1] || 1); if (!(g > 0) || !(n > 0)) break; for (var j = 0; j < n; j++) { if (gun + g > BUGUN) { i = ls.length; break; } gun += g; c = c % 30 + 1; } } }
+        var h = +u.get("h"); return c + ". cüz" + (h === 1 || h === 2 ? " (" + h + ". yarı)" : "");
+      }
+      var hm = String(u.get("hr") || "").split("."), a = +hm[0], d = +hm[1], y = +hm[2] || 1;
+      if (a >= 1 && a <= 14 && d > 0) return HZAD[((a - 1 + (BUGUN - d) * y) % 14 + 14) % 14];
+      var hz = parseInt(u.get("hz") || "", 10); if (hz >= 1 && hz <= 14) return HZAD[hz - 1];
+      var P = String(u.get("p") || "").split(",").filter(Boolean);
+      if (P.length) { var x = P[0].split("_")[2] || P[0].split("_")[1] || "", s = parseInt(x, 10); return (SNA[s - 1] || "") + (P.length > 1 ? " +" : ""); }
+    } catch (e) {}
+    return "";
+  };
   var ana = document.getElementById("liste");
   if (!L.length) { ana.innerHTML = '<p class="bos">Bu linkte okuma yeri yok.<br>Size gönderilen okuma linkini bir kez açın; sonra bu uygulama hep o yerleri gösterir.</p>'; return; }
   var geri = (function () { var g = new URLSearchParams(q.toString()); g.delete("k"); g.delete("t"); g.delete("tl"); return location.origin + location.pathname + "?" + g.toString(); })();
@@ -735,14 +766,15 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     ["ad", "s", "bas", "kz", "y", "geri"].forEach(function (k) { u.delete(k); });
     var k = a.toLocaleLowerCase("tr").replace(/\s+/g, " ").trim() + "|" + u.toString(); KEYS.push(k);
     var o = OZ[k]; if (!o) return "";
-    if (o.g === BUGUN && o.n) return '<em class="dr bek">🕊 ' + o.n + " yer işaretlenmedi</em>";
-    return o.ok && (o.e != null ? o.e >= BUGUN : o.g === BUGUN) ? '<em class="dr tm">✓ Okundu</em>' : "";
+    if (o.g === BUGUN && o.n) return '<em class="dr bek" title="' + o.n + ' yer işaretlenmedi">🕊</em>';
+    return o.ok && (o.e != null ? o.e >= BUGUN : o.g === BUGUN) ? '<em class="dr tm">✓</em>' : "";
   };
   ana.innerHTML = L.map(function (x) {
     var u = "../kuran-oku/?" + x.q + (ad && !/(^|&)ad=/.test(x.q) ? "&ad=" + encodeURIComponent(ad) : "") + "&hb=" + encodeURIComponent(x.ad) + "&y=1&geri=" + encodeURIComponent(geri);
-    var p = x.ad.split(" – "), b = p.shift(), e = p.filter(function (t) { return !/^\s*\d+\s*\.?\s*hatim\s*$/i.test(t); }).join(" – "), a = alt(b); /* başlık altında "N. Hatim" ibaresi gösterilmez */
-    return '<a class="yer" href="' + esc(u) + '"><span class="ik">' + ik(b) + '</span><span><b>' + esc(b) + "</b>" + (e || a ? "<small>" + esc(e ? e + (a ? " · " + a : "") : a) + "</small>" : "") + durum(x) + '</span><span class="ok">›</span></a>';
-  }).join("") + '<p class="son">' + esc(T("liste_son")) + '</p>' + '<p class="son" style="font-size:.85rem"><a href="#" onclick="okuIsimDegistir();return false" style="color:var(--soft)">' + (ad ? esc(ad) + " değil misiniz? " : "") + 'Başka isimle açın</a></p>';
+    var p = x.ad.split(" – "), b = p.shift(), e = p.filter(function (t) { return !/^\s*\d+\s*\.?\s*hatim\s*$/i.test(t); }).join(" – "); /* "N. Hatim" ibaresi gösterilmez */
+    /* tek satır: simge · hatim adı (ek bilgi) · sağda bugünkü yer ve okundu işareti */
+    return '<a class="yer hs" href="' + esc(u) + '"><span class="ik">' + ik(b) + '</span><span class="ad"><b>' + esc(b) + "</b>" + (e ? '<span class="ek">' + esc(e) + "</span>" : "") + '</span><span class="sag">' + esc(bugunYer(x.q)) + durum(x) + '</span><span class="ok">›</span></a>';
+  }).join("") + '<p class="son">' + esc(T("liste_son")) + '</p>';   /* "Başka isimle açın" ☰ Menü'de */
   /* İsimle giriş yapıldıysa (n=1) adres çubuğunda kişinin adı ve yerleri kalmasın: tarayıcıdan paylaşılan link de isimsiz grup linki olur.
      Sayfa yeniden açılınca bu telefonda saklı adla güncel yerler yeniden bulunur. */
   /* bildirim ve özet için bu telefondaki yerlerin anahtarları */
@@ -768,8 +800,8 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   f.hidden = false;
 })();
 </script>
-<script src="bildirim.js?v=20261217m"></script>
-<script src="kitap.js?v=20261216e"></script>
-<script src="yeral.js?v=20261217a"></script>
+<script src="bildirim.js?v=20261217s"></script>
+<script src="kitap.js?v=20261217s"></script>
+<script src="yeral.js?v=20261217s"></script>
 </body>
 </html>
