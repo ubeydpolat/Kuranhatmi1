@@ -453,13 +453,16 @@
      "Emin misiniz?" sorusuna Evet denirse kayıt panodan silinir, yöneticiye bildirim (e-posta) gider. */
   function ayarBolum(kutu, ayarKapa, satir) {
     /* ara başlık yok: Hatim al satırı kendini anlatır */
-    /* Hatim al: menünün en belirgin satırı (yeşil zemin, büyük yazı, altında hatim türleri) */
+    /* Hatim al: menünün en belirgin satırı (yeşil çerçeveli kart, altında hatim türleri) */
     var ha = satir("➕", esc(T("ayar_hatim_al")), null, function () { ayarKapa(); if (kayitli()) ac(); else if (kayitsizKim && kayitsizKim.ad && kayitsizKim.tel) { kimTamam = true; kayitAkisi = true; ac({ kayit: 1 }); } else kayit(); }, esc(T("ayar_hatim_al_alt")));
     ha.classList.add("srAna"); kutu.appendChild(ha);
     if (!document.getElementById("srAnaSt")) { var st = document.createElement("style"); st.id = "srAnaSt";
-      st.textContent = ".sr.srAna{background:var(--yesil,#1f5c45)!important;color:#fff!important;border:0!important;border-radius:14px;margin:6px 0 12px;padding:15px 14px!important;box-shadow:0 2px 8px rgba(0,0,0,.18)}" +
-        ".sr.srAna .sy{font-size:1.12rem;font-weight:800;color:#fff}.sr.srAna .sy small{display:block;font-size:.8rem;font-weight:600;opacity:.9;color:#fff;margin-top:2px}" +
-        ".sr.srAna .si{background:rgba(255,255,255,.2);border-radius:50%;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center}.sr.srAna .ok{color:#fff;opacity:1}";
+      /* başlık gibi değil, dokunulacak bir kart gibi: açık yeşil zemin + yeşil çerçeve, yeşil daire içinde ➕ */
+      st.textContent = ".sr.srAna{background:rgba(31,92,69,.08)!important;background:color-mix(in srgb,var(--yesil,#1f5c45) 9%,transparent)!important;border:1.5px solid var(--yesil,#1f5c45)!important;border-radius:14px;margin:6px 0 12px;padding:12px!important}" +
+        ".sr.srAna .sy{font-size:1.05rem;font-weight:800;color:var(--yesil,#1f5c45)}.sr.srAna .sy small{display:block;font-size:.8rem;font-weight:500;color:var(--soft,#667);margin-top:2px}" +
+        ".sr.srAna .si{background:var(--yesil,#1f5c45);color:#fff;border-radius:50%;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;font-size:1rem}.sr.srAna .ok{color:var(--yesil,#1f5c45);opacity:1;font-weight:800}" +
+        /* gece: yeşil koyu laciverde karışmasın, altın renk */
+        "[data-theme=dark] .sr.srAna{border-color:var(--altin)!important;background:rgba(216,178,90,.1)!important}[data-theme=dark] .sr.srAna .sy,[data-theme=dark] .sr.srAna .ok{color:var(--altin)}[data-theme=dark] .sr.srAna .si{background:var(--altin);color:#1d2a24}";
       document.head.appendChild(st); }
     if (!kayitli()) return;
     var L = document.createElement("div"); L.className = "byL"; L.hidden = true;
