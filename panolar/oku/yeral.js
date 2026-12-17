@@ -480,13 +480,13 @@
     var ilave = o.adet && o.ben;
     var h = "<h3>👥 " + esc(o.ad) + "</h3>";
     if (!o.adet) h += "<p>Okumadan önce kendinize yer alın. Okuyunca sayfanın sağ altındaki “✓ Okudum”a dokunun.</p>" + '<p class="yer">Boş yer: ' + tr(kalan) + " (" + tr(o.hedef) + " kişiden)</p>";
-    else if (ilave) h += '<p class="yer">Sizin payınız: ' + tr(o.benN) + "<br>Okuduğunuz: " + tr(o.benO) + " · Kalan: " + tr(o.benN - o.benO) + "</p>" + (kalan ? "<p>İlave pay almak isterseniz adedini yazın. Boştaki adet: " + tr(kalan) + "</p>" : "<p>Bütün adetler alındı; ilave pay alınamıyor.</p>");
-    else h += "<p>Kaç adet okuyacaksanız o kadar pay alın. Okudukça sayacınız ilerler.</p>" + '<p class="yer">Boştaki adet: ' + tr(kalan) + " (hedef " + tr(o.hedef) + ")</p>";
+    else if (ilave) h += '<p class="yer">Aldığınız: ' + tr(o.benN) + " adet<br>Okunan: " + tr(o.benO) + " · Kalan: " + tr(o.benN - o.benO) + "</p>" + (kalan ? "<p>İlave adet almak isterseniz sayısını yazın. Boş: " + tr(kalan) + " adet</p>" : "<p>Yerler doldu; ilave adet alınamıyor.</p>");
+    else h += "<p>Kaç adet okuyacaksanız o kadar yer alın. Okudukça sayacınız ilerler.</p>" + '<p class="yer">Boş: ' + tr(kalan) + " adet (hedef " + tr(o.hedef) + ")</p>";
     if (!ilave) h += '<input id="oAlAd" placeholder="İsminiz" value="' + esc(ad) + '" style="' + inpSt + '">';
     if (o.adet && kalan) h += '<input id="oAlN" type="number" inputmode="numeric" min="1" max="' + kalan + '" placeholder="Adet (ör. ' + Math.min(100, kalan) + ')" style="' + inpSt + '">';
     h += '<div class="d"><button type="button" data-x>Vazgeç</button>' +
       (ilave && o.ben === 1 ? '<button type="button" data-oku>Okumaya devam</button>' : "") +
-      (kalan ? '<button type="button" class="ana" data-al>' + (ilave ? "İlave pay al" : o.adet ? "Pay al ve oku" : "Yer al ve oku") + "</button>" : "") + "</div>";
+      (kalan ? '<button type="button" class="ana" data-al>' + (ilave ? "İlave adet al" : "Yer al ve oku") + "</button>" : "") + "</div>";
     soruAc(h);
     var ok = soru.querySelector("[data-oku]"); if (ok) ok.onclick = function () { soruKapa(); ortakOkumaAc(o); };
     var al = soru.querySelector("[data-al]"); if (!al) return;
@@ -502,7 +502,7 @@
         if (j && j.ok) {
           ortakDurumYaz(o, j);
           if (o.adet && j.verilen && j.verilen < n) {
-            soruAc("<h3>👥 " + esc(o.ad) + "</h3><p>Kalan " + tr(j.verilen) + " adet size verildi. Payınız: " + tr(j.benN) + " adet.</p>" + '<div class="d"><button type="button" class="ana" data-oku>Okumaya başla</button></div>');
+            soruAc("<h3>👥 " + esc(o.ad) + "</h3><p>Boşta " + tr(j.verilen) + " adet kalmıştı, hepsi size verildi. Aldığınız: " + tr(j.benN) + " adet.</p>" + '<div class="d"><button type="button" class="ana" data-oku>Okumaya başla</button></div>');
             soru.querySelector("[data-oku]").onclick = function () { soruKapa(); ortakOkumaAc(o); };
             return;
           }
@@ -535,13 +535,12 @@
         var tl = function (x) { return (+x || 0).toLocaleString("tr"); }, bosY = Math.max(0, (o.hedef || 0) - (o.alinan || 0)), sat = [], rz = "";
         if (o.kisi) {
           var tek = !o.adet;
-          rz = o.tamamlandi ? '<span class="rz rzT">✓ Tamamlandı</span>' : !bosY ? '<span class="rz rzD">' + (tek ? "Yerler doldu" : "Adetler doldu") + "</span>"
-            : '<span class="rz">' + (tek ? "Yer al" : o.ben ? "İlave pay al" : "Pay al") + "</span>";
+          /* Tahmidiye ve Tefriciye aynı kural: Yer al → Yerler doldu → Tamamlandı */
+          rz = o.tamamlandi ? '<span class="rz rzT">✓ Tamamlandı</span>' : !bosY ? '<span class="rz rzD">Yerler doldu</span>' : '<span class="rz">Yer al</span>';
           sat.push("Alınan: " + tl(o.alinan) + " · Boş: " + tl(bosY) + (tek ? "" : " adet"));
-          if (!tek && o.ben) sat.push("Payınız: " + tl(o.benN) + " · Okunan: " + tl(o.benO) + (o.ben === 1 ? " · Kalan: " + tl(o.benN - o.benO) : " ✓"));
-          if (o.ben === 2) sat.push(tek ? "✓ Okudunuz" : "✓ Payınızı okudunuz");
+          if (o.ben === 2) sat.push(tek ? "✓ Okudunuz" : "✓ Aldığınız " + tl(o.benN) + " adedi okudunuz");
           if (o.tamamlandi && o.yb) sat.push('<span class="ybB" data-yb="' + esc(o.id) + '" role="button">↻ Yeniden başlat</span>');
-          else if (o.ben === 1 && !o.tamamlandi) sat.push('<span class="rzY">Yer aldınız · Okumak için dokunun</span>');
+          else if (o.ben === 1 && !o.tamamlandi) sat.push('<span class="rzY">' + (tek ? "Yer aldınız" : tl(o.benN) + " adet yer aldınız · " + tl(o.benO) + " okundu, " + tl(o.benN - o.benO) + " kaldı") + " · Okumak için dokunun</span>");
         } else sat.push("<i>" + tl(o.say) + "</i> / " + tl(o.hedef));
         if (o.tur_say && !o.kisi) sat.push(o.tur_say + ". tur tamamlandı");
         if (o.not) sat.push(esc(o.not));
