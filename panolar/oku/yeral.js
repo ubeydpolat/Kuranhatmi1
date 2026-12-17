@@ -113,6 +113,18 @@
   var kayitli = function () { return !!LSg("hp_oku_ad") && !LSg("hp_oku_kayitsiz"); };
   var mod = "kendi", baskaAd = "", baskaTel = "", kayitsizKim = null, kimTamam = false;
   try { kayitsizKim = JSON.parse(LSg("hp_ya_kim") || "null"); } catch (e) {}
+  /* Giriş bildirimi: uygulamayı açan kişi günde bir kez panoların bilgi ekranına (Hareketler) yazılır */
+  function girisBildir(yeni, tel) {
+    if (window.HPMetin && HPMetin.ONIZLEME) return;
+    var ad = kayitli() ? LSg("hp_oku_ad") : (kayitsizKim && kayitsizKim.ad) || "";
+    if (!ad) return;
+    var d = new Date(), gun = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(), im = gun + "|" + ad + (yeni ? "|y" : "");
+    if (!yeni && LSg("hp_gr_son") === im) return;
+    cagir("talepGiris", { ad: ad, yeni: yeni ? 1 : 0, tel: yeni ? tel || "" : "", kayitsiz: kayitli() ? 0 : 1 }).then(function (j) { if (j && j.ok && !yeni) LSs("hp_gr_son", im); }, function () {});
+  }
+  window.HPGirisBildir = function () { girisBildir(false); };
+  setTimeout(function () { girisBildir(false); }, 2500);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) girisBildir(false); });
   var telHane = function (s) { var d = String(s || "").replace(/\D/g, ""); if (d.indexOf("0090") === 0) d = d.slice(4); else if (d.indexOf("90") === 0 && d.length >= 12) d = d.slice(2); if (d.charAt(0) === "0") d = d.slice(1); return d; };
   var telBicim = function (inp) {
     inp.addEventListener("input", function () {
@@ -420,6 +432,7 @@
       try { document.activeElement.blur(); } catch (x) {}
       var tel = t.value.trim(), btn = ic.querySelector(".tm"), yeni = function () {
         kayitsizKim = { ad: ad, tel: tel }; LSs("hp_ya_kim", JSON.stringify(kayitsizKim)); kimTamam = true; kayitAkisi = true;
+        girisBildir(true, tel);
         kapa(); kayitBilgi(ad);
       };
       /* aynı isim ve telefonla kaydı olan kişi: yeni kayıt açılmaz, kendi sayfasına girer */

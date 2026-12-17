@@ -10,7 +10,8 @@
  * Hatim bırak (yerlerim / yerBirak): kayıtlı okuyucu ⚙ Ayarlar → Hatim al, bırak'tan kendi yerini bırakır; kayıt panodan
  * silinir, Kur'an ve Cevşen'de boşluk sağdaki hatimlerden/gruplardan kaydırılarak doldurulur, size e-posta gider.
  * Ortak okumalar (ortakListe / ortakAl / ortakSay / ortakYonet): Sekine, Salât-ı Tefriciye ve Tahmidiye için panodan açılan ortak sayaçlar.
- * Talepler (talepListe / talepIsle): e-postayla bildirilen işlemler talepler.json'da da tutulur; giriş sayfasındaki Talepler kutusu okur.
+ * Bilgi ekranı (talepListe / talepIsle / talepGiris): yer alma, bırakma, yeni kayıt, ortak okuma (talepler.json), uygulamaya girenler
+ *   (okuma-giris.json) ve Okudum işaretleri (okuma-kayit.json) giriş sayfasındaki Hareketler kutusunda birlikte görünür.
  * Ön alım (ortakAl): Tahmidiye'de herkes bir defa okur, Tefriciye'de herkes istediği kadar adet alır; alınan toplam hedefi geçemez.
  */
 const HatimYerAl = (function () {
@@ -256,9 +257,60 @@ const HatimYerAl = (function () {
       konu: String(konu || '').slice(0, 160), metin: String(metin || '').slice(0, 900), gor: false, bitti: tur !== 'talep' });
     talepKaydet_(L);
   }
+  /* Hareket: e-posta gitmeden yalnız bilgi ekranına yazılır (ortak okumada yer alma/bırakma, yeni kayıt) */
+  function hareket_(konu, kayit, gor) {
+    try {
+      talepYaz_(konu, (kayit && kayit.metin) || '', kayit);
+      if (gor) { const L = talepOku_(); if (L[0]) { L[0].gor = true; talepKaydet_(L); } }
+    } catch (e) {}
+  }
+  /* Girişler: okuma uygulamasını açan her kişi günde bir kez okuma-giris.json'a yazılır (ad → ilk, son, sayı) */
+  const GIRIS_DOSYA = 'okuma-giris.json';
+  function girisDosyasi_(olustur) {
+    let f = dosya_('dosya_okugiris', GIRIS_DOSYA);
+    if (!f && olustur) f = klasor_().createFile(GIRIS_DOSYA, '{}', 'application/json');
+    if (f) props_().setProperty('dosya_okugiris', f.getId());
+    return f;
+  }
+  function girisOku_() { const f = girisDosyasi_(false); if (!f) return {}; try { return JSON.parse(f.getBlob().getDataAsString('UTF-8')) || {}; } catch (e) { return {}; } }
+  function giris_(b) {
+    const ad = adTemiz(b.ad); if (!ad || ad.length < 2) return { ok: true };
+    const yeni = !!b.yeni, kayitsiz = !!b.kayitsiz, k = hsLow(ad);
+    const gun = Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyyMMdd'), c = CacheService.getScriptCache(), ck = 'gr_' + gun + '_' + Utilities.base64EncodeWebSafe(k).slice(0, 80) + (yeni ? '_y' : '');
+    if (c.get(ck)) return { ok: true };
+    c.put(ck, '1', 21600);
+    return IC.kilitle_(() => {
+      const M = girisOku_(), now = new Date().toISOString(), x = M[k] || { ad: ad, ilk: now, n: 0 };
+      x.ad = ad; x.son = now; x.n = (x.n || 0) + 1; x.ks = kayitsiz ? 1 : 0; M[k] = x;
+      const sinir = Date.now() - 90 * 864e5;   /* 90 günden eski girişler silinir */
+      Object.keys(M).forEach(y => { if (Date.parse(M[y].son) < sinir) delete M[y]; });
+      girisDosyasi_(true).setContent(JSON.stringify(M));
+      if (yeni) hareket_('🆕 Yeni kayıt – ' + ad, { tur: 'kayit', isim: ad, metin: 'Okuma uygulamasında Kayıt Ol ile kayıt oldu' + (b.tel ? ' (' + String(b.tel).replace(/[^0-9 +]/g, '').slice(0, 20) + ')' : '') + '. Henüz hatimden yer almadı.' });
+      return { ok: true };
+    });
+  }
+  /* Bilgi ekranı listesi: talepler + son 3 günün girişleri ve "Okudum" işaretleri, en yeni üstte */
+  function bilgiListe_() {
+    const L = talepOku_().slice(), sinir = Date.now() - 3 * 864e5, PA = { kuran: "Kur'an", ucaylar: 'Üç Aylar', cevsen: 'Cevşen' };
+    try {
+      const M = girisOku_();
+      Object.keys(M).forEach(k => { const x = M[k], t = Date.parse(x.son); if (!(t >= sinir)) return;
+        L.push({ id: 'g' + k, t: x.son, tur: 'giris', pano: '', isim: x.ad, yer: '', konu: '👋 ' + x.ad + (x.ks ? ' (henüz yeri yok)' : '') + ' uygulamaya girdi', metin: 'İlk giriş: ' + x.ilk.slice(0, 10) + ' · Toplam ' + x.n + ' gün', gor: true, bitti: true }); });
+    } catch (e) {}
+    try {
+      const f = dosya_('dosya_okukayit_h', 'okuma-kayit.json');
+      if (f) { props_().setProperty('dosya_okukayit_h', f.getId());
+        const O = JSON.parse(f.getBlob().getDataAsString('UTF-8')) || {};
+        Object.keys(O).forEach(k => { const x = O[k]; if (!x || !(x.t >= sinir)) return;
+          L.push({ id: 'o' + k, t: new Date(x.t).toISOString(), tur: 'okudum', pano: x.pano || '', isim: x.ad || '', yer: (PA[x.pano] || '') + (x.yer ? ' · ' + x.yer : ''), konu: (x.ad || '') + ' okudu', metin: '', gor: true, bitti: true }); }); }
+    } catch (e) {}
+    L.sort((a, b) => String(b.t).localeCompare(String(a.t)));
+    return L.slice(0, 400);
+  }
   function talep_(b) {
+    if (b.op === 'talepGiris') return giris_(b);   /* herkese açık: okuma uygulaması açılınca */
     if (!sifreDogru_(b.k)) return { error: 'auth' };
-    if (b.op === 'talepListe') return { liste: talepOku_() };
+    if (b.op === 'talepListe') return { liste: bilgiListe_() };
     return IC.kilitle_(() => {
       let L = talepOku_(); const id = String(b.id || ''), x = L.filter(t => t.id === id)[0];
       if (b.islem === 'hepsiGor') L.forEach(t => { t.gor = true; });
@@ -267,7 +319,7 @@ const HatimYerAl = (function () {
       else if (x && b.islem === 'geri') x.bitti = false;
       else if (x && b.islem === 'sil') L = L.filter(t => t !== x);
       talepKaydet_(L);
-      return { ok: true, liste: L };
+      return { ok: true, liste: bilgiListe_() };
     });
   }
   /* Kötüye kullanıma karşı: aynı kişi 6 saatte en çok 6, toplam saatte en çok 40 kayıt */
@@ -673,7 +725,8 @@ const HatimYerAl = (function () {
         o.alanlar = o.alanlar || [];
         const a = alanBul(o, c);
         if (b.op === 'ortakBirak') {   /* okunmamış payı bırakır */
-          if (a) { if (aO(a) > 0) a.n = aO(a); else o.alanlar = o.alanlar.filter(x => x !== a); ortakYaz_(L); }
+          if (a) { if (aO(a) > 0) a.n = aO(a); else o.alanlar = o.alanlar.filter(x => x !== a); ortakYaz_(L);
+            hareket_('👥 ' + (a.ad || adTemiz(b.ad) || 'İsimsiz') + ' – ' + o.ad + ' yerini bıraktı', { tur: 'ortak', isim: a.ad || adTemiz(b.ad) || '', yer: o.ad }, true); }
           return Object.assign({ ok: true }, kisiDurum(o, c));
         }
         if (o.tamamlandi) return Object.assign({ dolu: true }, kisiDurum(o, c));
@@ -685,6 +738,7 @@ const HatimYerAl = (function () {
         if (a) { a.n = aN(a) + adet; if (a.o == null) a.o = aO(a); delete a.ok; }
         else o.alanlar.push({ c: c, ad: adTemiz(b.ad) || 'İsimsiz', t: new Date().toISOString(), n: adet, o: 0 });
         ortakYaz_(L);
+        hareket_('👥 ' + ((a && a.ad) || adTemiz(b.ad) || 'İsimsiz') + ' – ' + o.ad + (tip === 'tek' ? ' yer aldı' : ': ' + adet + ' adet aldı'), { tur: 'ortak', isim: (a && a.ad) || adTemiz(b.ad) || '', yer: o.ad }, true);
         return Object.assign({ ok: true, verilen: adet }, kisiDurum(o, c));
       });
     }
@@ -744,7 +798,7 @@ const HatimYerAl = (function () {
     });
   }
 
-  const ISLEMLER = ['yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle'];
+  const ISLEMLER = ['yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris'];
   function islem(b, ic) {
     ic = ic || IC;
     if (/^okuAyar/.test(b.op)) return okuAyar_(b);

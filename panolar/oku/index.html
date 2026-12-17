@@ -437,7 +437,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   (function () { var s = LSg("hp_oku_api"), k = APILER.indexOf(s); if (k > 0) { APILER.splice(k, 1); APILER.unshift(s); } })();
   window.HP_APILER = APILER;      /* "Hatimden yer al" sayfası (yeral.js) da bunları kullanır */
   /* Okuyucunun adı ve (parantezli isimlerde) aracısı bu telefonda saklanır */
-  var kisiYaz = function (o) { LSs("hp_oku_ad", o.ad); LSs("hp_oku_a", o.a || ""); };
+  var kisiYaz = function (o) { LSs("hp_oku_ad", o.ad); LSs("hp_oku_a", o.a || ""); setTimeout(function () { if (window.HPGirisBildir) HPGirisBildir(); }, 1500); };
   var bul = function (ad) {
     var i = 0, son = null;
     var dene = function () {
@@ -825,7 +825,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
 </script>
 <script src="bildirim.js?v=20261217u"></script>
 <script src="kitap.js?v=20261217t"></script>
-<script src="yeral.js?v=20261217t"></script>
+<script src="yeral.js?v=20261217u"></script>
 <script src="gunluk.js?v=20261217t"></script>
 </body>
 </html>
