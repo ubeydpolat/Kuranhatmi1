@@ -4066,18 +4066,21 @@ const kMesaj = window.HPMesaj ? HPMesaj.kur({
   ro: () => readOnly,
   telefonlar: () => data ? Object.assign({}, data.telefonlar || {}) : {},
   /* Kişi temizliği: a ismini b isminde birleştirir (yerler, telefon, gönderim kaydı, gruplar) ve hemen kaydeder */
-  birlestir: async (a, b) => {
-    a = String(a || "").trim(); b = String(b || "").trim().replace(/\s+/g, " ").slice(0, 60);
-    if (!data || !a || !b || a === b) return 0; if (readOnly) throw new Error("salt okunur");
+  birlestir: async (A, b) => {
+    A = [].concat(A).map(x => String(x || "").trim()).filter(Boolean); b = String(b || "").trim().replace(/\s+/g, " ").slice(0, 60);
+    A = A.filter(a => a !== b); if (!data || !A.length || !b) return 0; if (readOnly) throw new Error("salt okunur");
     try { const f = window.hatimPanolari && await window.hatimPanolari.fresh; if (f && f.changed && !f.adopted) throw 0; } catch (e) { throw new Error("pano güncelleniyor, yeniden deneyin"); }
     for (let i = 0; i < 120 && saving; i++) await new Promise(r => setTimeout(r, 250));
-    const sb = snap(), n = mapAll(v => renameInCell(v, a, b)), T = data.telefonlar || (data.telefonlar = {});
-    if (a in T) { if (!T[b] && T[a]) T[b] = T[a]; delete T[a]; }
-    if (data.gonderim && data.gonderim[a]) { if (!data.gonderim[b]) data.gonderim[b] = data.gonderim[a]; delete data.gonderim[a]; }
-    if (data.mesajKaydi) Object.values(data.mesajKaydi).forEach(o => { if (o && typeof o === "object" && o[a]) { if (!o[b]) o[b] = o[a]; delete o[a]; } });
-    gRename(a, b);
-    if (Array.isArray(data.digerIsimler)) data.digerIsimler = data.digerIsimler.filter(x => x !== a);
-    const m = `İsim birleştirildi: ${a} → ${b} (${n} yer)`; logOp(m); record(m, sb); render();
+    const sb = snap(), T = data.telefonlar || (data.telefonlar = {}); let n = 0;
+    A.forEach(a => {
+      n += mapAll(v => renameInCell(v, a, b));
+      if (a in T) { if (!T[b] && T[a]) T[b] = T[a]; delete T[a]; }
+      if (data.gonderim && data.gonderim[a]) { if (!data.gonderim[b]) data.gonderim[b] = data.gonderim[a]; delete data.gonderim[a]; }
+      if (data.mesajKaydi) Object.values(data.mesajKaydi).forEach(o => { if (o && typeof o === "object" && o[a]) { if (!o[b]) o[b] = o[a]; delete o[a]; } });
+      gRename(a, b);
+    });
+    if (Array.isArray(data.digerIsimler)) data.digerIsimler = data.digerIsimler.filter(x => !A.includes(x));
+    const m = `İsim birleştirildi: ${A.join(", ")} → ${b} (${n} yer)`; logOp(m); record(m, sb); render();
     clearTimeout(saveTimer); try { telSync(); } catch (e) {}
     await save(); for (let i = 0; i < 120 && (saving || pending); i++) await new Promise(r => setTimeout(r, 250));
     if (saveFails || readOnly || /\berr\b/.test(statusEl.className)) throw new Error("kaydedilemedi");

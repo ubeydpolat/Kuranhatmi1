@@ -55,6 +55,9 @@ input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:1
 .bg .sec small{color:var(--soft);font-size:.85rem}
 .bg .sec[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .bg .sec[aria-pressed=true] b::before{content:"✓ ";color:var(--accent)}
+.bg .bsat{display:flex;align-items:center;gap:4px}.bg .bsat .sec{flex:1 1 auto}
+.bg .ayir{flex:0 0 auto;min-width:44px;min-height:44px;padding:0;border:1px solid var(--line);border-radius:10px;background:none;color:var(--soft);font-size:1.05rem}
+.bg .cik .sec{opacity:.5}.bg .cik .sec b{text-decoration:line-through}
 .bg .row{justify-content:flex-end}.bg input{flex:1 1 140px;font:inherit;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;min-width:0}
 .alt{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:.9rem;color:var(--soft)}
 .alt a{color:var(--accent);font-weight:600;text-decoration:none;padding:6px 4px}
@@ -1277,20 +1280,27 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     if (!L.length) L.push("yalnız telefon listesinde");
     return L.join(" · ") + (tel10(e.tel) ? "  ☎" : "");
   }
+  var CIK = {};   // grup → gruptan çıkarılan (ayrı kişi olan) isimler
   function grupKart(g) {
     var gk = g.map(function (e) { return e.n; }).join("\u0002"), w = mk("div", null, "bg");
-    var sec = SEC[gk] || "";
+    var cik = CIK[gk] || (CIK[gk] = {}), sec = SEC[gk] || "";
+    if (cik[sec]) sec = SEC[gk] = "";
+    var dahil = g.filter(function (e) { return !cik[e.n]; }), satir = [];
     g.forEach(function (e) {
-      var b = bt(null, function () { SEC[gk] = sec === e.n ? "" : e.n; temizCiz(); }, "sec");
-      b.setAttribute("aria-pressed", String(sec === e.n)); b.append(mk("b", e.n), mk("small", nerede(e)));
-      b.setAttribute("aria-label", e.n + ": doğru yazılış bu");
-      w.append(b);
+      var r = mk("div", null, "bsat" + (cik[e.n] ? " cik" : ""));
+      var b = bt(null, function () { if (cik[e.n]) return; SEC[gk] = sec === e.n ? "" : e.n; temizCiz(); }, "sec");
+      b.setAttribute("aria-pressed", String(sec === e.n)); b.append(mk("b", e.n), mk("small", cik[e.n] ? "ayrı kişi: birleştirilmez" : nerede(e)));
+      b.setAttribute("aria-label", e.n + ": doğru yazılış bu"); if (cik[e.n]) b.disabled = true;
+      var x = bt(cik[e.n] ? "↺" : "✕", function () { if (cik[e.n]) delete cik[e.n]; else cik[e.n] = 1; temizCiz(); }, "ayir");
+      x.setAttribute("aria-label", e.n + (cik[e.n] ? ": gruba geri al" : ": ayrı kişi, gruptan çıkar")); x.disabled = ISLEM;
+      r.append(b, x); w.append(r); satir.push(b);
     });
     var r = mk("div", null, "row"), inp = mk("input"); inp.placeholder = "✎ Başka yazılış"; inp.maxLength = 60; inp.setAttribute("aria-label", "Doğru yazılış listede yoksa yazın");
     if (sec && !g.some(function (e) { return e.n === sec; })) inp.value = sec;
-    inp.oninput = function () { SEC[gk] = inp.value.trim(); ok.disabled = !SEC[gk] || ISLEM; g.forEach(function (e, i) { w.children[i].setAttribute("aria-pressed", "false"); }); };
     var hazir = PK.every(function (p) { return DUR[p] === "ok"; });
-    var ok = bt("✓ Birleştir", function () { birlestir(g, SEC[gk]); }, "main"); ok.disabled = !sec || ISLEM || !hazir;
+    var yeter = function (h) { return h && dahil.some(function (e) { return e.n !== h; }); };
+    inp.oninput = function () { SEC[gk] = inp.value.trim(); ok.disabled = !yeter(SEC[gk]) || ISLEM || !hazir; satir.forEach(function (x) { x.setAttribute("aria-pressed", "false"); }); };
+    var ok = bt("✓ Birleştir", function () { birlestir(dahil, SEC[gk], g.filter(function (e) { return cik[e.n]; })); }, "main"); ok.disabled = !yeter(sec) || ISLEM || !hazir;
     var ay = bt("≠ Ayrı kişiler", function () { ayriSay(g); }); ay.disabled = ISLEM;
     r.append(inp); w.append(r); var r2 = mk("div", null, "row"); r2.append(ay, ok); w.append(r2);
     return w;
@@ -1301,21 +1311,22 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     temizCiz();
   }
   var temizNot = "";
-  async function birlestir(g, hedef) {
+  async function birlestir(g, hedef, ayri) {
     hedef = String(hedef || "").trim().replace(/\s+/g, " "); if (!hedef || ISLEM) return;
+    /* Gruptan çıkarılanlar birleşen isimle bir daha aynı grupta sorulmaz */
+    (ayri || []).forEach(function (x) { g.concat([{ n: hedef }]).forEach(function (e) { AYRI[ciftK(x.n, e.n)] = 1; }); });
+    if (ayri && ayri.length) { LSs("hp_ayri", JSON.stringify(AYRI)); if (AYDOC) AYDOC.set({ v: AYRI }).catch(function () {}); }
     ISLEM = true; temizNot = "⏳ " + hedef + " adında birleştiriliyor…"; temizCiz();
-    var hata = [];
-    for (var i = 0; i < g.length; i++) {
-      var e = g[i]; if (e.n === hedef) continue;
-      for (var k = 0; k < PK.length; k++) {
-        var p = PK[k]; if (!e.p[p] && !e.rehber[p]) continue;
-        var o = ad(p); if (!o || !o.birlestir) { hata.push(P[p].kisa); continue; }
-        try { await o.birlestir(e.n, hedef); } catch (x) { hata.push(P[p].kisa + " (" + e.n + ")"); }
-      }
-      Object.keys(KY).forEach(function (t) { var m = KY[t]; if (m && typeof m === "object" && m[e.n]) { if (!m[hedef]) m[hedef] = m[e.n]; delete m[e.n]; } });
-    }
+    var hata = [], digerleri = g.filter(function (e) { return e.n !== hedef; });
+    await Promise.all(PK.map(function (p) {
+      var L = digerleri.filter(function (e) { return e.p[p] || e.rehber[p]; }).map(function (e) { return e.n; });
+      if (!L.length) return null;
+      var o = ad(p); if (!o || !o.birlestir) { hata.push(P[p].kisa); return null; }
+      return Promise.resolve().then(function () { return o.birlestir(L, hedef); }).catch(function () { hata.push(P[p].kisa); });
+    }));
+    digerleri.forEach(function (e) { Object.keys(KY).forEach(function (t) { var m = KY[t]; if (m && typeof m === "object" && m[e.n]) { if (!m[hedef]) m[hedef] = m[e.n]; delete m[e.n]; } }); });
     LSs("hp_ortak_kayit", JSON.stringify(KY)); kyBekle(true); kyYaz();
-    ISLEM = false; delete SEC[g.map(function (e) { return e.n; }).join("\u0002")];
+    ISLEM = false;
     temizNot = hata.length ? "⚠ Bazı panolarda kaydedilemedi: " + hata.join(", ") + ". Sayfayı yenileyip yeniden deneyin." : "✓ " + g.filter(function (e) { return e.n !== hedef; }).map(function (e) { return e.n; }).join(", ") + " → " + hedef;
     setTimeout(topla, 600); temizCiz();
   }
