@@ -142,6 +142,9 @@
   /* Dönemler: { s, son (son okuma günü), c, g (günlük mü) } ve aralar { bos, a, b, sonraki } (cüz okunmayan günler) */
   function donemler(P) {
     var D = [];
+    /* İlk nokta linkin oluşturulduğu gündür (hafta ortası olabilir): sonraki geçiş haftalıksa o hafta cumadan başlamış sayılır;
+       yoksa Perşembe→Cuma gibi 1 günlük fark yanlışlıkla “günlük (Ramazan)” sanılır */
+    if (P.length > 2 && P[1].s - P[0].s < 7 && P[2].s - P[1].s > 1) P = [{ s: P[1].s - 7, c: P[0].c }].concat(P.slice(1));
     for (var i = 0; i < P.length; i++) {
       var p = P[i], n = P[i + 1]; if (!n) break;                      /* son geçişin bitişi bilinmez: listeye alınmaz */
       var gl = n.s - p.s === 1 || (i > 0 && p.s - P[i - 1].s === 1);
@@ -346,6 +349,10 @@
     var B = bugun(), A3 = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
     var fmt = function (g) { var x = new Date(g * G); return ("0" + x.getUTCDate()).slice(-2) + "/" + A3[x.getUTCMonth()]; };
     var ara = function (a, b) { var x = new Date(a * G), y = new Date(b * G); return a === b ? fmt(a) : x.getUTCMonth() === y.getUTCMonth() ? ("0" + x.getUTCDate()).slice(-2) + "-" + ("0" + y.getUTCDate()).slice(-2) + "/" + A3[y.getUTCMonth()] : fmt(a) + "-" + fmt(b); };
+    /* KURAL: önümüzdeki Ramazan'a 4 aydan az kaldıysa çizelge bir sonraki Ramazan'a kadar,
+       daha fazla varsa önümüzdeki Ramazan'ın sonuna kadar gösterilir */
+    var x0 = new Date(B * G), dort = Math.round(Date.UTC(x0.getUTCFullYear(), x0.getUTCMonth() + 4, x0.getUTCDate()) / 864e5);
+    var R0 = ramazanlar(B, B + 400).filter(function (x) { return x.sev > B; })[0], kisa = !!(R0 && R0.ram > dort);
     var S = { pre: [], ram: [], wk: [] }, bolum = "pre", ramGordu = false, bitti = false, ilk = null, sonG = null;
     e.D.forEach(function (d) {
       if (bitti) return;
@@ -353,8 +360,8 @@
       if (!d.bos) {
         if (d.g && !ramGordu) { ramGordu = true; bolum = "ram"; }
         else if (d.g && bolum === "wk") { bitti = true; return; }                     /* bir sonraki Ramazan: çizelge biter */
-        else if (!d.g && bolum === "ram") bolum = "wk";
-      } else if (bolum === "ram" && !d.sonraki.g) bolum = "wk";
+        else if (!d.g && bolum === "ram") { if (kisa) { bitti = true; return; } bolum = "wk"; }
+      } else if (bolum === "ram" && !d.sonraki.g) { if (kisa) { bitti = true; return; } bolum = "wk"; }
       if (d.bos) S[bolum].push({ yok: 1, lbl: ara(Math.max(d.a, B), d.b) });
       else S[bolum].push({ lbl: fmt(gs), c: d.c });
       if (ilk == null) ilk = d.bos ? d.a : d.s; sonG = gs;
@@ -792,7 +799,7 @@
       "<p>Bildirimin ekranın üstünde açılır pencere olarak çıkması ve sesli gelmesi için: telefonun Ayarlar → Uygulamalar → Okuma (ya da Chrome) → Bildirimler bölümünde bu sitenin bildirimlerini “Varsayılan / Sesli” ve “Açılır pencere” olarak açın. Uygulama kapalıyken bildirimler telefonun uygun gördüğü anda, birkaç dakika gecikmeyle gelebilir.</p>" +
       "<h4>🔐 İzinler</h4><p>Uygulamaya ilk girişte izinler penceresi açılır: “Hepsine izin ver”e dokunup çıkan sorulara “İzin ver” deyin (bildirim, konum, kalıcı depolama). Sonradan ⚙ Ayarlar → İzinler'den bakabilirsiniz.</p>" +
       "<h4>📅 Takvime ekle</h4><p>Kur'an hatminde okuyacağınız cüzler telefonunuzun takvimine eklenir ve her hafta kendiliğinden güncellenir.</p>" +
-      "<h4>🗓 Senelik hatim çizelgesi</h4><p>Gelecek Ramazan'a ve sonrasına kadar hangi tarihte hangi cüzü okuyacağınızı gösterir. Resim olarak indirip paylaşabilirsiniz.</p>" +
+      "<h4>🗓 Senelik hatim çizelgesi</h4><p>Hangi tarihte hangi cüzü okuyacağınızı gösterir. Ramazan'a 4 aydan az kaldıysa bir sonraki Ramazan'a kadar, daha fazla varsa Ramazan'ın sonuna kadar gösterir. Resim olarak indirip paylaşabilirsiniz.</p>" +
       "<h4>📥 İnternetsiz okuma</h4><p>Okuma metinleri internet varken telefona kendiliğinden indirilir; internet yokken de okunur. “İndir” ile hemen yeniden indirebilirsiniz.</p>" +
       "<h4>🔑 Giriş</h4><p>Size gönderilen kişiye özel linkle girerseniz hiçbir şey sorulmaz. Genel linkle girerseniz telefon numaranızı (05xx xxx xx xx; nasıl yazarsanız yazın tanınır) ya da adınızı yazın. Bu telefon sizi hatırlar.</p>" +
       "<h4>📲 Uygulamayı yükleme</h4><p>Linki Chrome'da açıp “📲 Uygulamayı yükle”ye dokunun. iPhone'da Safari'de alttaki ⋯ (üç nokta) → Paylaş → Ana Ekrana Ekle → Ekle (eski iPhone'larda doğrudan Paylaş □↑). Uygulama ana ekrana gelir ve her açılışta isim sormadan yerlerinizi gösterir.</p>" +
