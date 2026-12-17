@@ -467,7 +467,7 @@
       h += "<h3>" + esc(T("ortak_baslik")) + "</h3>";
       Ob.forEach(function (o) {
         var yz = Math.min(100, o.hedef ? Math.round(100 * (o.say || 0) / o.hedef) : 0);
-        h += '<button type="button" class="yer" data-ortak="' + esc(o.id) + '"><span class="ik">👥</span><span style="flex:1;min-width:0"><b>' + esc(o.ad) + "</b><small><i>" + (o.say || 0).toLocaleString("tr") + "</i> / " + (o.hedef || 0).toLocaleString("tr") +
+        h += '<button type="button" class="yer" data-ortak="' + esc(o.id) + '"><span class="ik">👥</span><span style="flex:1;min-width:0"><b>' + esc(o.ad) + "</b><small><i>" + (o.say || 0).toLocaleString("tr") + "</i> / " + (o.hedef || 0).toLocaleString("tr") + (o.tur === "tahmidiye" ? " kişi okudu" : "") +
           (o.tur_say ? " · " + o.tur_say + ". tur tamamlandı" : "") + "</small>" + (o.not ? "<small>" + esc(o.not) + "</small>" : "") + '<span class="cubuk"><i style="width:' + yz + '%"></i></span></span><span class="ok">›</span></button>';
       });
     }

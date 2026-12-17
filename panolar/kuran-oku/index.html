@@ -1512,8 +1512,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     { id: "delail3", ad: "Salavât", n: 3, bas: /^اللهم صل علي سيدنا محمد و علي اله كل ما اختلف الملوان/, kes: "(٣)" },
     { id: "tefriciye", ad: "Salât-ı Tefriciye", n: 4444, ortak: 1, soru: "Tefriciyeyi tekrarlı okumak için tekrar modu açılsın mı?", tekSoru: 1, bas: /^اللهم صل صلاه كامله و سلم سلاما تاما/ },
     /* Tahmidiye: yalnız panodan açılan ortak okumada (?tkr=tahmidiye) tekrar moduyla okunur; normal okumada kart çıkmaz.
-       Tekbirlerden duanın sonuna kadar (Türkçe giriş yazısı hariç) bütün Tahmidiye bir okuma sayılır. */
-    { id: "tahmidiye", ad: "Tahmidiye", n: 19, hz: 11, gizli: 1 }
+       Tekbirlerden duanın sonuna kadar (Türkçe giriş yazısı hariç) bütün Tahmidiye bir okuma sayılır.
+       tekKisi: herkes bir defa okur; kişisel sayaç yerine "✓ Okudum" düğmesi, ortak sayaç okuyan kişi sayısıdır (ör. 19 kişi). */
+    { id: "tahmidiye", ad: "Tahmidiye", n: 19, hz: 11, gizli: 1, tekKisi: 1 }
   ];
   function hzSade(t) {
     return String(t).replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u08D0-\u08FF\u200B-\u200F\uE000-\uE0FF]/g, "")
@@ -1563,14 +1564,15 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     }
     if (metin.length) html += '<div class="metin"><span class="serit">' + metin.join(" ") + "</span></div>";
     var d = document.createElement("div"); d.className = "tkrMod"; d.setAttribute("role", "dialog");
-    d.innerHTML = '<div class="tkrUst"><button type="button" class="tkrX" aria-label="Kapat">✕ Çık</button><b>' + esc(t.ad) + " · " + t.n + ' defa</b><button type="button" class="tkrSif" aria-label="Sayacı sıfırla">↺ Sıfırla</button></div>' +
+    d.innerHTML = '<div class="tkrUst"><button type="button" class="tkrX" aria-label="Kapat">✕ Çık</button><b>' + esc(t.ad) + (t.tekKisi ? " · ortak okuma" : " · " + t.n + " defa") + '</b>' + (t.tekKisi ? "<span></span>" : '<button type="button" class="tkrSif" aria-label="Sayacı sıfırla">↺ Sıfırla</button>') + '</div>' +
       (t.ortak ? '<div class="tkrOrtak">…</div>' : "") +
-      '<div class="tkrIcK"><div class="tkrIc"><div class="tkrMetin">' + html + '</div></div><div class="tkrOrtu u"></div><div class="tkrOrtu a"></div></div><button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>' +
-      '<button type="button" class="tkrSay" aria-label="Okudukça dokunun"><span class="n"></span><small>/ ' + t.n + "</small></button>";
+      '<div class="tkrIcK"><div class="tkrIc"><div class="tkrMetin">' + html + '</div></div><div class="tkrOrtu u"></div><div class="tkrOrtu a"></div></div>' + (t.tekKisi ? "" : '<button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>') +
+      (t.tekKisi ? '<button type="button" class="tkrSay" aria-label="Okuyunca dokunun"><span class="n">✓</span><small>Okudum</small></button>'
+        : '<button type="button" class="tkrSay" aria-label="Okudukça dokunun"><span class="n"></span><small>/ ' + t.n + "</small></button>");
     document.body.appendChild(d); tkrAcikEl = d; document.documentElement.style.overflow = "hidden";
     try { if (!(history.state && history.state.tkr)) history.pushState({ tkr: 1, tam: history.state && history.state.tam }, ""); } catch (e) {}
     var ic = d.querySelector(".tkrIc"), nEl = d.querySelector(".tkrSay .n");
-    var yaz = function () { nEl.textContent = say; LS.set(K, String(say)); };
+    var yaz = function () { if (t.tekKisi) return; nEl.textContent = say; LS.set(K, String(say)); };
     yaz();
     /* Yazı ekranı dolduracak kadar büyütülür (kısa metinler); uzun metin (Sekine) normal boyda, kaydırılarak okunur */
     var f = boy, mt = d.querySelector(".tkrMetin"); ic.style.setProperty("--tkrYazi", f + "px");
@@ -1652,10 +1654,19 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     function ortakYaz(j) {
       if (!t.ortak) return; if (j && j.say != null) oSon = j;
       var e = d.querySelector(".tkrOrtak"), bk = ortakBek(oid);
-      e.innerHTML = oSon ? "👥 " + esc(t.ortakAd || "Ortak sayaç") + ": <b>" + (oSon.say + bk).toLocaleString("tr") + "</b> / " + (+(oSon.hedef || t.n)).toLocaleString("tr") + (oSon.tur ? " · " + oSon.tur + ". tur tamamlandı" : "")
+      if (t.tekKisi) tekIsaret();
+      e.innerHTML = oSon ? "👥 " + esc(t.ortakAd || "Ortak sayaç") + ": <b>" + (oSon.say + bk).toLocaleString("tr") + "</b> / " + (+(oSon.hedef || t.n)).toLocaleString("tr") + (t.tekKisi ? " kişi okudu" : "") + (oSon.tur ? " · " + oSon.tur + ". tur tamamlandı" : "")
         : "👥 Ortak sayaç: bağlantı yok" + (bk ? " · <b>" + bk + "</b> okuma telefonda bekliyor, internet gelince eklenecek" : "") +
           (hpHata.length ? ' <a href="#" class="neden" style="color:inherit">neden?</a><span class="nedenY" hidden style="display:block;text-align:left;font-weight:500;font-size:.78rem;margin-top:4px">' + hpHata.map(esc).join("<br>") + "</span>" : "");
       var nd = e.querySelector(".neden"); if (nd) nd.onclick = function (ev) { ev.preventDefault(); e.querySelector(".nedenY").hidden = false; nd.remove(); };
+    }
+    /* tekKisi (Tahmidiye): bu telefondan bu turda okundu işareti; yeni tura geçilince yeniden okunabilir */
+    var tekK = "tkr_tek_" + oid, tekTur = function () { return oSon ? String(oSon.tur || 0) : "?"; };
+    function tekOkundu() { var v = LS.get(tekK); return !!v && (v === "?" || !oSon || v === tekTur()); }
+    function tekIsaret() {
+      var bt = d.querySelector(".tkrSay"); if (!bt) return;
+      var o = tekOkundu(); bt.classList.toggle("bitti", o);
+      bt.innerHTML = o ? '<span class="n">✓</span><small>Okundu</small>' : '<span class="n">✓</span><small>Okudum</small>';
     }
     function gonder() {
       clearTimeout(oZam);
@@ -1669,7 +1680,16 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       hpApi(ortakIstek(oid, 0)).then(function (j) { ortakYaz(j); if (ortakBek(oid)) gonder(); });
       d._kapanis = gonder;
     }
+    if (t.tekKisi) { tekIsaret(); var stl = document.createElement("style"); stl.textContent = ".tkrSay.bitti{opacity:.55}"; d.appendChild(stl); }
     d.querySelector(".tkrSay").onclick = function () {
+      if (t.tekKisi) {
+        var b = document.createElement("div"); b.className = "tkrBitti";
+        if (tekOkundu()) { b.innerHTML = "<b>✓ Okumanız eklenmişti</b>Bu turda okuduğunuz işaretli · Allah kabul etsin"; d.appendChild(b); setTimeout(function () { b.remove(); }, 2600); return; }
+        try { if (navigator.vibrate) navigator.vibrate([30, 80, 60]); } catch (e) {}
+        LS.set(tekK, tekTur()); ortakEkle(1, oid); ortakYaz(null); gonder();
+        b.innerHTML = "<b>✓ Okumanız eklendi</b>Allah kabul etsin"; d.appendChild(b); setTimeout(function () { b.remove(); }, 2900);
+        return;
+      }
       say++; try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
       if (t.ortak) { ortakEkle(1, oid); ortakYaz(null); clearTimeout(oZam); oZam = setTimeout(gonder, ortakBek(oid) >= 20 ? 0 : 4000); }
       if (say >= t.n) {
@@ -1682,8 +1702,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       }
       yaz(); basa();
     };
-    d.querySelector(".tkrEksi").onclick = function () { if (say > 0) { say--; yaz(); if (t.ortak && ortakBek(oid) > 0) { ortakEkle(-1, oid); ortakYaz(null); } } };
-    d.querySelector(".tkrSif").onclick = function () {
+    if (!t.tekKisi) d.querySelector(".tkrEksi").onclick = function () { if (say > 0) { say--; yaz(); if (t.ortak && ortakBek(oid) > 0) { ortakEkle(-1, oid); ortakYaz(null); } } };
+    if (!t.tekKisi) d.querySelector(".tkrSif").onclick = function () {
       if (!say) return;
       var o = document.createElement("div"); o.className = "tkrOnay";
       o.innerHTML = '<div><p>Sayaç sıfırlansın mı?</p><div class="bt"><button type="button" class="vz">Vazgeç</button><button type="button" class="ev">Sıfırla</button></div></div>';
