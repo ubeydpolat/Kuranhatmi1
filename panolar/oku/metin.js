@@ -46,6 +46,12 @@
     ["Ayarlar: Hatim al, bırak", "birak_talep_baslik", "Paylaşılan yer: başlık", "İsteğiniz iletildi"],
     ["Ayarlar: Hatim al, bırak", "birak_talep", "Paylaşılan yer: yazı", "Bu yer başka biriyle paylaşıldığı için bırakma isteğiniz hatim sorumlusuna iletildi."],
     ["Ana ekran", "ortak_baslik", "Ortak okumalar başlığı", "👥 Ortak okumalar"],
+    ["Günlük bildirim kartı", "gk_imza", "Tebriklerin altındaki imza", "Dualarınızı beklerim."],
+    ["Günlük bildirim kartı", "gk_cuma", "Cuma tebriği", "Cumanız mübarek olsun"],
+    ["Günlük bildirim kartı", "gk_tebrik", "Kandil, bayram tebriği ({ad} = Regaip Kandiliniz, Ramazan Bayramınız …)", "{ad} mübarek olsun"],
+    ["Günlük bildirim kartı", "gk_kalan", "Önceki günlerden okunmamış yer", "Önceki günlerden okunmamış yeriniz var"],
+    ["Günlük bildirim kartı", "gk_bugun", "Bugün okunacak yer ({yer})", "Bugün: {yer}"],
+    ["Günlük bildirim kartı", "gk_ortak", "Yeni ortak okuma ({hedef} = sayı, {ad} = okuma)", "{hedef} {ad} okuması başladı"],
     ["Hatimden yer al", "yeral_baslik", "Sayfa başlığı", "Hatimden yer al"],
     ["Hatimden yer al", "yeral_kendi", "Sekme: kendisi için", "Kendiniz için"],
     ["Hatimden yer al", "yeral_baska", "Sekme: başkası için", "Başkası için"],
@@ -88,6 +94,8 @@
     ["ekran", "kayitsiz_giris", "Giriş ekranında \"Kayıtsız Giriş\""],
     ["ekran", "mubarek_ana", "Ana ekranda mübarek gün hatimleri"],
     ["ekran", "ortak_ana", "Ana ekranda ortak okumalar"],
+    ["ekran", "gunluk_kart", "Günün ilk açılışında bildirim kartı"],
+    ["ekran", "gunluk_imza", "Bildirim kartında imza"],
     ["ekran", "kitaplar_liste", "Okuma yerleri ekranında kitap kartları"]
   ];
   var GRUP_AD = { kitaplar: "Kitap kartları", yeral: "Hatimden yer al sayfasındaki hatimler", ekran: "Diğer bölümler" };
