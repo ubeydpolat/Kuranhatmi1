@@ -450,12 +450,39 @@
      Giriş ekranı dışında (kayıtsız bölüm ve okuma yerleri) herkes görür. Mübarek gün hatimleri panodaki
      "Mübarek Gün Hatimleri"nde açık (kapatılmamış) olanlardır; ortak okumalar yönetici "Okuma Uygulaması" panosundan açılır. */
   var ORTAK_HZ = { sekine: 8, tefriciye: 6, tahmidiye: 11 };
+  /* telefon kimliği: kişi başı bir okumalı ortak okumalarda (Tahmidiye) yer alan telefonu tanır */
+  function cihaz() { var c = LSg("hp_cihaz"); if (!c || !/^[a-z0-9]{6,30}$/.test(c)) { c = (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).slice(0, 20); LSs("hp_cihaz", c); } return c; }
+  function ortakOkumaAc(o) {
+    var hz = ORTAK_HZ[o.tur] || 8, geri = location.origin + location.pathname;
+    location.href = "../kuran-oku/?hz=" + hz + "&tum=1&tkr=" + encodeURIComponent(o.tur) + "&ortak=" + encodeURIComponent(o.id) + "&oad=" + encodeURIComponent(o.ad) + "&iz=serbest&geri=" + encodeURIComponent(geri);
+  }
+  function ortakBenYaz(o, ben) { o.ben = ben; try { sessionStorage.setItem("hp_ana_blok", JSON.stringify(anaVeri)); } catch (e) {} }
+  /* Tahmidiye: önce yer alınır; yer yoksa okunmaz */
+  function ortakYerAl(o) {
+    if (o.ben) return ortakOkumaAc(o);
+    if ((o.alinan || 0) >= (o.hedef || 0)) return hata("Bu ortak okumanın bütün yerleri alındı. Allah kabul etsin.");
+    var ad = LSg("hp_oku_ad") || (kayitsizKim && kayitsizKim.ad) || LSg("hp_ortak_ad") || "";
+    soruAc("<h3>👥 " + esc(o.ad) + "</h3><p>" + esc(o.ad) + " okumasından kendinize yer alın; okuyunca sayfanın sağ altındaki “✓ Okudum”a dokunun.</p>" +
+      '<p class="yer">Alınan yer: ' + (o.alinan || 0) + " / " + (o.hedef || 0) + "</p>" +
+      '<input id="oAlAd" placeholder="İsminiz" value="' + esc(ad) + '" style="width:100%;box-sizing:border-box;font:inherit;padding:11px;border-radius:10px;border:1px solid var(--line,#ccc);margin:6px 0 10px">' +
+      '<div class="d"><button type="button" data-x>Vazgeç</button><button type="button" class="ana" data-al>Yer al ve oku</button></div>');
+    soru.querySelector("[data-al]").onclick = function () {
+      var b = this, a = (soru.querySelector("#oAlAd").value || "").replace(/\s+/g, " ").trim();
+      if (a.length < 2) { soru.querySelector("#oAlAd").focus(); return; }
+      LSs("hp_ortak_ad", a); b.disabled = true; b.textContent = "Yer alınıyor…";
+      cagir("ortakAl", { id: o.id, c: cihaz(), ad: a }).then(function (j) {
+        if (j && j.ok) { o.alinan = j.alinan; ortakBenYaz(o, j.ben || 1); soruKapa(); ortakOkumaAc(o); return; }
+        if (j && j.dolu) { o.alinan = j.alinan; return hata("Bu ortak okumanın bütün yerleri alındı. Allah kabul etsin."); }
+        hata((j && j.error) || "Olmadı. Tekrar deneyin.");
+      }, function (e) { hata(hataYaz(e)); });
+    };
+  }
   var anaVeri = null, anaIstek = null;
   function anaVeriAl() {
     if (anaIstek) return anaIstek;
     anaIstek = Promise.all([
       cagir("acikListe").then(function (j) { return (j && j.liste || []).filter(function (e) { return !e.kapali; }); }, function () { return []; }),
-      cagir("ortakListe").then(function (j) { return (j && j.liste) || []; }, function () { return []; })
+      cagir("ortakListe", { c: cihaz() }).then(function (j) { return (j && j.liste) || []; }, function () { return []; })
     ]).then(function (R) { anaVeri = { m: R[0], o: R[1] }; try { sessionStorage.setItem("hp_ana_blok", JSON.stringify(anaVeri)); } catch (e) {} return anaVeri; });
     return anaIstek;
   }
@@ -467,7 +494,8 @@
       h += "<h3>" + esc(T("ortak_baslik")) + "</h3>";
       Ob.forEach(function (o) {
         var yz = Math.min(100, o.hedef ? Math.round(100 * (o.say || 0) / o.hedef) : 0);
-        h += '<button type="button" class="yer" data-ortak="' + esc(o.id) + '"><span class="ik">👥</span><span style="flex:1;min-width:0"><b>' + esc(o.ad) + "</b><small><i>" + (o.say || 0).toLocaleString("tr") + "</i> / " + (o.hedef || 0).toLocaleString("tr") + (o.tur === "tahmidiye" ? " kişi okudu" : "") +
+        var kd = o.kisi ? " · " + (o.ben === 2 ? "✓ Okudunuz" : o.ben ? "✓ Yeriniz alındı, okumak için dokunun" : (o.alinan || 0) >= (o.hedef || 0) ? "Bütün yerler alındı" : "alınan yer " + (o.alinan || 0) + " / " + (o.hedef || 0) + " · Yer almak için dokunun") : "";
+        h += '<button type="button" class="yer" data-ortak="' + esc(o.id) + '"><span class="ik">👥</span><span style="flex:1;min-width:0"><b>' + esc(o.ad) + "</b><small><i>" + (o.say || 0).toLocaleString("tr") + "</i> / " + (o.hedef || 0).toLocaleString("tr") + (o.kisi || o.tur === "tahmidiye" ? " kişi okudu" : "") + kd +
           (o.tur_say ? " · " + o.tur_say + ". tur tamamlandı" : "") + "</small>" + (o.not ? "<small>" + esc(o.not) + "</small>" : "") + '<span class="cubuk"><i style="width:' + yz + '%"></i></span></span><span class="ok">›</span></button>';
       });
     }
@@ -483,8 +511,8 @@
     d.querySelectorAll("[data-ortak]").forEach(function (b) {
       b.onclick = function () {
         var o = Ob.filter(function (x) { return x.id === b.getAttribute("data-ortak"); })[0]; if (!o) return;
-        var hz = ORTAK_HZ[o.tur] || 8, geri = location.origin + location.pathname;
-        location.href = "../kuran-oku/?hz=" + hz + "&tum=1&tkr=" + encodeURIComponent(o.tur) + "&ortak=" + encodeURIComponent(o.id) + "&oad=" + encodeURIComponent(o.ad) + "&iz=serbest&geri=" + encodeURIComponent(geri);
+        if (o.kisi) return ortakYerAl(o);
+        ortakOkumaAc(o);
       };
     });
     d.querySelectorAll("[data-mh]").forEach(function (b) {
