@@ -1139,6 +1139,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     var c = $("cips"), G = gruplar();
     var L = [["hepsi", "Hepsi"]].concat(PK.map(function (p) { return [p, P[p].ic + " " + P[p].kisa]; }), [["tel", "📵 Telefonsuz"]]);
     var nodes = L.map(function (x) { var b = bt(x[1], function () { suz = x[0]; grupSec = ""; cipsCiz(); ciz(); }); b.setAttribute("aria-pressed", String(suz === x[0] && !grupSec)); return b; });
+    var tz = bt("🧹 Temizlik", temizAc); tz.setAttribute("aria-label", "Kişi temizliği: aynı kişi olabilecek isimler"); nodes.push(tz);
     if (G.length) {
       var s = mk("select"); s.setAttribute("aria-label", "Grup seç");
       [["", "👥 Grup"]].concat(G.map(function (g) { return [g.ad, "👥 " + g.ad + " (" + g.uyeler.length + ")"]; })).forEach(function (x) { var o = mk("option", x[1]); o.value = x[0]; s.append(o); });
@@ -1338,6 +1339,15 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       T.forEach(function (e) { var d = mk("div", null, "cift"); d.append(kisiLink(e)); nodes.push(d); });
     } else nodes.push(mk("p", "Herkesin telefonu kayıtlı ✓", "soft"));
     el.replaceChildren.apply(el, nodes);
+  }
+  function kisiLink(e) {
+    var w = mk("div");
+    panolar(e).forEach(function (p) {
+      var a = mk("a"); a.href = P[p].yol + "?kisi=" + encodeURIComponent(e.ad[p]);
+      a.append(mk("b", e.n + "  ·  " + P[p].ic + " " + P[p].kisa + " ›"), mk("small", e.yer[p] || "yeri yok"));
+      w.append(a);
+    });
+    return w;
   }
   function temizAc() { temizCiz(); $("temiz").hidden = false; }
 
