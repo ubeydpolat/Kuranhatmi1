@@ -531,7 +531,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     };
     if (deger || mesaj) setTimeout(function () { inp.focus(); }, 50);
   };
-  window.okuIsimDegistir = function () { LSs("hp_oku_kayitsiz", null); LSs("hp_oku_ad", null); LSs("hp_oku_a", null); LSs("hp_oku_link", null); LSs("hp_oku_t", null); location.replace(location.pathname + "?yeni=1"); };
+  window.okuIsimDegistir = function () { LSs("hp_ya_kim", null); LSs("hp_oku_kayitsiz", null); LSs("hp_oku_ad", null); LSs("hp_oku_a", null); LSs("hp_oku_link", null); LSs("hp_oku_t", null); location.replace(location.pathname + "?yeni=1"); };
   /* Telefon koduyla bulunanlar: tek okuyucu → o; aynı telefonda birden çok okuyucu (aile) → bu telefonda seçilmiş olan */
   var telSec = function (j) {
     if (!j) return null; if (j.L) return j;
