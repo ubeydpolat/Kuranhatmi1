@@ -1277,7 +1277,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
   function yerSay(e) { return Object.keys(e.p).length * 10 + (tel10(e.tel) ? 1 : 0); }
   function nerede(e) {
     var L = PK.filter(function (p) { return e.p[p]; }).map(function (p) { return P[p].ic + " " + (e.yer[p] || P[p].kisa); });
-    if (!L.length) L.push("yalnız telefon listesinde");
+    if (!L.length) L.push("yeri yok, yalnız telefonu kayıtlı");
     return L.join(" · ") + (tel10(e.tel) ? "  ☎" : "");
   }
   var CIK = {};   // grup → gruptan çıkarılan (ayrı kişi olan) isimler
