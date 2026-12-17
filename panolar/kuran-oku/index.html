@@ -249,6 +249,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .tkrSay { position:fixed; right:calc(16px + env(safe-area-inset-right)); bottom:calc(18px + env(safe-area-inset-bottom)); z-index:41; min-width:96px; height:96px; padding:0 12px; border-radius:48px; border:2px solid rgba(15,61,46,.45); background:rgba(15,61,46,.12); color:rgba(15,61,46,.9); font-weight:900; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.05; -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px); }
   .tkrSay .n { font-size:1.9rem; } .tkrSay small { font-size:.8rem; font-weight:800; opacity:.8; }
   .tkrSay:active { transform:scale(.94); }
+  .tkrSay.sonda { position:static; margin:22px auto 10px; }
+  .tkrIc:has(.sonda) { padding-bottom:40px; }
   :root[data-theme=dark] .tkrSay { border-color:rgba(255,255,255,.45); background:rgba(255,255,255,.10); color:rgba(255,255,255,.92); }
   .tkrEksi { position:fixed; left:calc(16px + env(safe-area-inset-left)); bottom:calc(30px + env(safe-area-inset-bottom)); z-index:41; border:1.5px solid rgba(120,120,120,.4); background:transparent; color:var(--soft); border-radius:20px; padding:8px 14px; font-weight:800; cursor:pointer; }
   .tkrBitti { position:fixed; left:50%; top:45%; transform:translate(-50%,-50%); z-index:45; background:var(--card); border:2px solid var(--altin); border-radius:22px; padding:20px 24px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.3); animation:kkart 2.8s cubic-bezier(.2,1.4,.4,1) forwards; pointer-events:none; }
@@ -1592,8 +1594,10 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     var d = document.createElement("div"); d.className = "tkrMod"; d.setAttribute("role", "dialog");
     d.innerHTML = '<div class="tkrUst"><button type="button" class="tkrX" aria-label="Kapat">✕ Çık</button><b>' + esc(t.ad) + (t.tekKisi ? " · ortak okuma" : " · " + t.n + " defa") + '</b>' + (t.tekKisi ? "<span></span>" : '<button type="button" class="tkrSif" aria-label="Sayacı sıfırla">↺ Sıfırla</button>') + '</div>' +
       (t.ortak ? '<div class="tkrOrtak">…</div>' : "") +
-      '<div class="tkrIcK"><div class="tkrIc"><div class="tkrMetin">' + html + '</div></div><div class="tkrOrtu u"></div><div class="tkrOrtu a"></div></div>' + (t.tekKisi ? "" : '<button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>') +
-      (t.tekKisi ? '<button type="button" class="tkrSay" aria-label="Okuyunca dokunun"><span class="n">✓</span><small>Okudum</small></button>'
+      '<div class="tkrIcK"><div class="tkrIc"><div class="tkrMetin">' + html + '</div>' +
+      /* tekKisi (Tahmidiye): Okudum düğmesi yazının üstünde durmaz, metnin en sonunda yer alır */
+      (t.tekKisi ? '<button type="button" class="tkrSay sonda" aria-label="Okuyunca dokunun"><span class="n">✓</span><small>Okudum</small></button>' : "") + '</div><div class="tkrOrtu u"></div><div class="tkrOrtu a"></div></div>' + (t.tekKisi ? "" : '<button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>') +
+      (t.tekKisi ? ""
         : '<button type="button" class="tkrSay" aria-label="Okudukça dokunun"><span class="n"></span><small>/ ' + t.n + "</small></button>");
     document.body.appendChild(d); tkrAcikEl = d; document.documentElement.style.overflow = "hidden"; d._anaDon = !!t.anaDon;
     try { if (!(history.state && history.state.tkr)) history.pushState({ tkr: 1, tam: history.state && history.state.tam }, ""); } catch (e) {}
