@@ -852,5 +852,5 @@
   /* Mesajlar bölümü doğrudan Toplu mesaj sayfasıyla açılır */
   function ac() { T.q = ""; topluAc(); }
 
-  window.HPMesaj = { kur: kur, ac: function () { if (O) ac(); }, tek: function (n) { if (O) tekAc(n); }, toplu: function (g, t) { if (O) topluAc(g, t); }, kayit: function (ad) { if (O) kayitAc(ad); }, o: function () { return O; } };
+  window.HPMesaj = { kur: kur, ac: function () { if (O) ac(); }, tek: function (n) { if (O) tekAc(n); }, toplu: function (g, t) { if (O) topluAc(g, t); }, kayit: function (ad) { if (O) kayitAc(ad); }, tazele: function () { if (O) acikTazele(); }, o: function () { return O; } };
 })();

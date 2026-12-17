@@ -13,7 +13,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <title>Kişiler ve Mesajlar</title>
 <link rel="manifest" href="../manifest.webmanifest">
 <script src="../claude-free.js?v=20261216c"></script>
-<script src="../mesajlar.js?v=20261217e"></script>
+<script src="../mesajlar.js?v=20261217f"></script>
 <style>
 /* Hatim panolarının ortak Kişiler ve Mesajlar sayfası: üç panonun kişileri tek listede */
 :root{color-scheme:light dark;--bg:light-dark(#eef3f2,#0d191b);--card:light-dark(#fff,#14262a);--ink:light-dark(#132a2d,#e4efee);--soft:light-dark(#566d70,#98afb1);--line:light-dark(#c9d7d6,#2b4347);--accent:light-dark(#0f6b66,#4fc0b4);--on:light-dark(#fff,#06201e);--red:light-dark(#c0332b,#f2877e);--hl:light-dark(#fff1b8,#4a3d0c)}
@@ -1261,6 +1261,12 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
   var MS = { genel: "", taslaklar: [] }, KY = {}, MDOC = null, KDOC = null, msGeldi = false, docYok = false;
   try { var m0 = JSON.parse(LSg("hp_ortak_mesaj", "null")); if (m0) MS = m0; } catch (e) {}
   try { KY = JSON.parse(LSg("hp_ortak_kayit", "{}")) || {}; } catch (e) {}
+  var KYbekle = LSg("hp_ortak_kayit_bekle", "") === "1";
+  function kyBekle(v) { KYbekle = v; LSs("hp_ortak_kayit_bekle", v ? "1" : ""); }
+  function kyYaz() {
+    if (!KDOC) return; var gonderilen = JSON.stringify(KY);
+    KDOC.set({ v: KY }).then(function () { if (JSON.stringify(KY) === gonderilen) kyBekle(false); }, function () {});
+  }
   function dbBagla() {
     if (MDOC) return;
     var w = null; try { w = CER.ucaylar.contentWindow; } catch (e) {}
@@ -1273,7 +1279,12 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
         if (s.exists) { docYok = false; var d = s.data() || {}; MS = { genel: String(d.genel || ""), taslaklar: Array.isArray(d.taslaklar) ? d.taslaklar : [] }; LSs("hp_ortak_mesaj", JSON.stringify(MS)); }
         else { docYok = true; if (iceAlindi) msKaydet(); else ice(); }
       });
-      KDOC.onSnapshot(function (s) { if (s.exists) { var d = s.data() || {}; KY = d.v && typeof d.v === "object" ? d.v : {}; LSs("hp_ortak_kayit", JSON.stringify(KY)); } });
+      /* Bağlantı kurulmadan / yazma bitmeden yapılan işaretler sunucudaki eski kayıtla ezilmesin: önce yerel kayıt gönderilir */
+      KDOC.onSnapshot(function (s) {
+        if (KYbekle) { kyYaz(); return; }
+        if (s.exists) { var d = s.data() || {}; KY = d.v && typeof d.v === "object" ? d.v : {}; LSs("hp_ortak_kayit", JSON.stringify(KY)); if (window.HPMesaj && HPMesaj.tazele) HPMesaj.tazele(); }
+      });
+      if (KYbekle) kyYaz();
     }).catch(function () { MDOC = null; });
   }
   /* İlk açılışta panolarda kaydettiğiniz hazır mesajlar ortak listeye alınır ({yerler} → o panonun yeri) */
@@ -1348,7 +1359,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     },
     yerYazi: function (n) { return hepsiYer(n); },
     yerAnahtar: ["{yerler}"],
-    kayit: { get: function () { return KY; }, set: function (v) { KY = v || {}; LSs("hp_ortak_kayit", JSON.stringify(KY)); if (KDOC) KDOC.set({ v: KY }).catch(function () {}); return true; } },
+    kayit: { get: function () { return KY; }, set: function (v) { KY = v || {}; LSs("hp_ortak_kayit", JSON.stringify(KY)); kyBekle(true); kyYaz(); return true; } },
     takvim: function (n) {
       return ["kuran", "cevsen"].map(function (p) { var o = ad(p), x = panoAdi(n, p); if (!o || !x || !o.takvim) return ""; try { return o.takvim(x) || ""; } catch (e) { return ""; } }).filter(Boolean).join("\n\n");
     },
