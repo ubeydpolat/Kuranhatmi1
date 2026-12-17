@@ -460,12 +460,24 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
      2) Numara bilinmiyorsa yalnız açıkça aynı kişiyse kabul edilir: kelime sayısı aynı, yazım farkı bir-iki harf
         (benzerlik ≥ %85) ve bu kadar yakın ikinci bir kayıt yok. Değilse eskisi gibi yakın isimler önerilir. */
   var tamBenzer = function (a, b) { a = norm(a); b = norm(b); return 1 - lev(a, b) / Math.max(a.length, b.length, 1); };
+  /* İki isimli kişiler (Yavuz Selim Yılmaz): isimlerinden biri ve soyadıyla yazılırsa (Selim Yılmaz, Yavuz Yılmaz) ya da
+     kayıtta tek isimle olup iki isimle yazılırsa: küçük olan isim grubunun her kelimesi büyüğünde bulunmalı, soyadı (son kelime)
+     tutmalı. Kelimeler bir-iki harf farkla da tutar (Ahmed/Ahmet). Böyle uyan tek kişi varsa o kabul edilir. */
+  var kelimeEs = function (a, b) { if (a === b) return true; if (a.length < 4 || b.length < 4) return false; return 1 - lev(a, b) / Math.max(a.length, b.length) >= 0.8; };
+  var isimAltKume = function (yaz, ad) {
+    var T = norm(yaz).split(" ").filter(Boolean), W = norm(ad).split(" ").filter(Boolean);
+    if (T.length < 2 || W.length < 2 || T.length === W.length) return false;
+    if (!kelimeEs(T[T.length - 1], W[W.length - 1])) return false;      /* soyadı tutmalı */
+    var K = T.length < W.length ? T : W, B = T.length < W.length ? W : T, kul = {};
+    return K.every(function (k) { for (var i = 0; i < B.length; i++) if (!kul[i] && kelimeEs(k, B[i])) { kul[i] = 1; return true; } return false; });
+  };
   var asikar = function (yaz, A) {
     var kc = norm(yaz).split(" ").length;
-    var B = A.filter(function (o) { return o.L && o.L.length; }).map(function (o) { return { o: o, s: tamBenzer(yaz, o.ad) }; }).sort(function (x, y) { return y.s - x.s; });
-    if (!B.length || B[0].s < 0.85 || norm(B[0].o.ad).split(" ").length !== kc) return null;
-    if (B[1] && B[1].s >= 0.75) return null;   /* iki yakın kayıt: tahmin edilmez, seçtirilir */
-    return B[0].o;
+    var Y = A.filter(function (o) { return o.L && o.L.length; });
+    var B = Y.map(function (o) { return { o: o, s: tamBenzer(yaz, o.ad) }; }).sort(function (x, y) { return y.s - x.s; });
+    if (B.length && B[0].s >= 0.85 && norm(B[0].o.ad).split(" ").length === kc && !(B[1] && B[1].s >= 0.75)) return B[0].o;   /* yazım farkı */
+    var C = Y.filter(function (o) { return isimAltKume(yaz, o.ad); });
+    return C.length === 1 ? C[0] : null;   /* iki isimden biriyle yazılmış; birden çok uyan varsa seçtirilir */
   };
   var benimTel = function () { var t = LSg("hp_oku_t"); if (t) return t; try { var k = JSON.parse(LSg("hp_ya_kim") || "null"); return k && k.tel ? telKod0(k.tel) : ""; } catch (e) { return ""; } };
   var telleTahmin = function (yaz, kod) {
