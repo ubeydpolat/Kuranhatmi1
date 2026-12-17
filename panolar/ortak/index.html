@@ -1244,7 +1244,10 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
   function kartCiz() {
     var el = $("kart"), e = kisiBul(kartAd); if (!e) { el.replaceChildren(mk("h2", kartAd || ""), mk("p", "Bu isim panolarda bulunamadı.", "soft")); return; }
     var nodes = [mk("h2", e.n), telKutu(e)];
-    nodes.push(bt("💬 Mesaj", function () { if (window.HPMesaj) HPMesaj.tek(e.n); }, "main"));
+    /* 💬 Mesaj ve 🪪 Kişi kartı yan yana; kart, yeri olan ilk panonun kişi kartını bu sayfada açar */
+    var kp = panolar(e).filter(function (p) { return e.yer[p]; })[0] || panolar(e)[0], ms = bt("💬 Mesaj", function () { if (window.HPMesaj) HPMesaj.tek(e.n); }, "main");
+    if (kp) { var kb = bt("🪪 Kişi kartı", function () { kkAc(kp, e.ad[kp]); }, "main"), rw = mk("div", null, "row"); ms.style.flex = kb.style.flex = "1 1 0"; rw.append(ms, kb); nodes.push(rw); }
+    else nodes.push(ms);
     panolar(e).forEach(function (p) {
       var a = mk("a", null, "pblok"); a.href = P[p].yol + "?kisi=" + encodeURIComponent(e.ad[p]);
       a.onclick = function (ev) { ev.preventDefault(); kkAc(p, e.ad[p]); };
