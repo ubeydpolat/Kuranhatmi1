@@ -694,6 +694,23 @@
     box.append(mk("b", "⚙ Otomatik SMS ayarı"), url, u, pw, rr, not);
     return box;
   }
+  /* SMSGate'e son 2 günde verilen SMS'lerin durumu sorulur: gitmeyenlerin ✓ işareti kaldırılır, ⚡ ile tekrar gönderilir */
+  function sgKontrol(liste) {
+    var a = sgAyar(); if (!a) return;
+    sgDurum = "Kontrol ediliyor…"; gonderCiz();
+    sgIstek(a, { op: "durum", since: new Date(Date.now() - 2 * 864e5).toISOString() }).then(function (j) {
+      if (!j || !j.ok) { sgDurum = "⚠ " + ((j && j.hata) || "Kontrol edilemedi."); gonderCiz(); return; }
+      var D = j.d || {}, git = 0, yok = 0, sira = 0;
+      liste.forEach(function (x) {
+        var s = D[x.tel] && D[x.tel].s; if (!s) return;
+        if (s === "Failed") { yok++; gonderildi(T.ad, x.n, true); }
+        else if (s === "Sent" || s === "Delivered") git++;
+        else sira++;
+      });
+      sgDurum = (yok ? "⚠ " + yok + " kişiye gitmemiş, ✓ işaretleri kaldırıldı · " : "") + "✓ " + git + " gitti" + (sira ? " · ⏳ " + sira + " sırada" : "");
+      gonderCiz();
+    }, function () { sgDurum = "⚠ Aktarım adresine ulaşılamadı."; gonderCiz(); });
+  }
   function sgGonder(liste, isaret) {
     var a = sgAyar(); if (!a || !liste.length) return;
     if (!confirm(liste.length + " kişiye ayrı ayrı SMS gönderilecek (telefonunuzdaki SMS Gateway uygulamasından). Gönderilsin mi?")) return;
@@ -753,6 +770,7 @@
         var oto = bt("⚡ " + kalan.length + " kişiye otomatik SMS", function () { sgGonder(kalan.map(function (n) { return { n: n, tel: waNum(K[n].tel), t: kisiMetni(n) }; }), isaret); }, "hpmb hpmsms hpmbig");
         nodes.push(oto);
       }
+      if (sg && withTel.length) nodes.push(bt("🔍 Gitmeyenleri bul", function () { sgKontrol(withTel.map(function (n) { return { n: n, tel: waNum(K[n].tel) }; })); }, "hpmb"));
       if (sgDurum) nodes.push(mk("p", sgDurum, /⚠/.test(sgDurum) ? "hpmwarn" : "hpmnote"));
       if (sgAcik) nodes.push(sgAyarKutu());
       else nodes.push(bt(sg ? "⚙" : "⚡ Otomatik SMS'i kur", function () { sgAcik = true; gonderCiz(); }, "hpmb"));

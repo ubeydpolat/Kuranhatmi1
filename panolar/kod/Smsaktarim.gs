@@ -21,6 +21,7 @@ function doPost(e) {
     var yetki = 'Basic ' + Utilities.base64Encode(String(b.u) + ':' + String(b.p), Utilities.Charset.UTF_8);
     if (b.op === 'dene') cevap = dene_(yetki);
     else if (b.op === 'gonder') cevap = gonder_(yetki, b.m || []);
+    else if (b.op === 'durum') cevap = durum_(yetki, b.since);
     else throw new Error('Bilinmeyen istek.');
   } catch (err) {
     cevap = { ok: false, hata: String(err && err.message || err) };
@@ -48,6 +49,27 @@ function dene_(yetki) {
   var L = []; try { L = JSON.parse(r.getContentText()) || []; } catch (x) {}
   if (!L.length) return { ok: false, hata: 'Hesaba bağlı telefon yok. Uygulamada Cloud server açık ve servis başlatılmış olmalı.' };
   return { ok: true, cihaz: L[0].name || '' };
+}
+
+/* Son gönderilen SMS'lerin durumu: numara → son durum (Sent/Delivered = gitti, Failed = gitmedi, Pending/Processed = sırada) */
+function durum_(yetki, since) {
+  var bas = since ? new Date(since) : new Date(Date.now() - 2 * 864e5);
+  if (isNaN(bas)) bas = new Date(Date.now() - 2 * 864e5);
+  var d = {};
+  for (var ofs = 0; ofs < 1000; ofs += 100) {
+    var r = UrlFetchApp.fetch(SMSGATE + '/messages?limit=100&offset=' + ofs + '&sort=created_at&from=' + encodeURIComponent(bas.toISOString()),
+      { headers: { Authorization: yetki }, muteHttpExceptions: true });
+    if (r.getResponseCode() >= 300) { if (ofs) break; return { ok: false, hata: hata_(r) }; }
+    var L = []; try { L = JSON.parse(r.getContentText()) || []; } catch (x) {}
+    L.forEach(function (m) {
+      (m.recipients || []).forEach(function (k) {
+        var tel = String(k.phoneNumber || '').replace(/\D/g, '');
+        if (tel) d[tel] = { s: k.state || m.state, e: k.error || '' };
+      });
+    });
+    if (L.length < 100) break;
+  }
+  return { ok: true, d: d };
 }
 
 /* Her kişiye ayrı SMS: m = [{ tel: "905xxxxxxxxx", t: "metin" }] (en çok 50) */
