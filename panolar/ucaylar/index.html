@@ -488,24 +488,24 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
   /* Düzenlenebilir WhatsApp mesajı + panoya özel genel mesaj yapısı */
   function mk(t, txt, cls) { const e = document.createElement(t); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; }
   function waNum(v) { let d = String(v || "").replace(/[^\d+]/g, ""); if (/^0\d{10}$/.test(d)) d = "+90" + d.slice(1); else if (/^5\d{9}$/.test(d)) d = "+90" + d; else if (/^90\d{10}$/.test(d)) d = "+" + d; return d.replace(/\D/g, ""); }
-  /* SMS: aynı mesaj (okuma linki dahil) telefonun Mesajlar uygulamasında açılır. SMS'teki link Chrome/Safari'de açıldığından okuma sayfası oradan uygulama olarak yüklenebilir. */
+  /* SMS: aynı mesaj (okuma uygulaması linki dahil) telefonun Mesajlar uygulamasında açılır. SMS'teki link Chrome/Safari'de açıldığından okuma sayfası oradan uygulama olarak yüklenebilir. */
   function smsHref(num, text) { return "sms:" + (num ? "+" + num : "") + "?&body=" + encodeURIComponent(text); }
   async function copy(text, ta) {
     try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
     try { if (ta && ta.select) { ta.focus(); ta.select(); return document.execCommand("copy"); }
       const t = document.createElement("textarea"); t.value = text; t.style.cssText = "position:fixed;left:-9999px"; document.body.append(t); t.select(); const ok = document.execCommand("copy"); t.remove(); return ok; } catch (e) { return false; }
   }
-  /* Taslakta {okuma} varsa okuma linki (tarif cümlesiyle) oraya yazılır */
+  /* Taslakta {okuma} varsa okuma uygulaması linki (tarif cümlesiyle) oraya yazılır */
   const okY = (t, link) => { t = String(t == null ? "" : t); if (!t.includes("{okuma}")) return t; let b = ""; try { b = link ? link() || "" : ""; } catch (e) {}
     return window.HPOku ? HPOku.yerlestir(t, b) : t.split("{okuma}").join(b); };
-  /* 📖＋ düğmesi: kişinin okuma linkini tarif cümlesiyle mesaja ekler; tekrar dokununca çıkarır */
+  /* 📖＋ düğmesi: kişinin okuma uygulaması linkini tarif cümlesiyle mesaja ekler; tekrar dokununca çıkarır */
   function okuDugme(link, ta) {
     if (!link) return null; const blok = () => { try { return link() || ""; } catch (e) { return ""; } };
     if (!blok()) return null;
     const b = mk("button", "", "small hwic"); b.type = "button";
     b.ekli = () => { const k = blok(); return !!k && ta.value.includes(k); };
     b.ekle = () => { const k = blok(); if (k && !ta.value.includes(k)) ta.value = window.HPOku ? HPOku.ekle(ta.value, k) : ta.value.replace(/\s+$/, "") + "\n\n" + k; };
-    const yaz = () => { const v = b.ekli(); b.textContent = v ? "📖−" : "📖＋"; b.title = v ? "Okuma linkini mesajdan çıkar" : "Okuma linkini mesaja ekle"; b.setAttribute("aria-label", b.title); };
+    const yaz = () => { const v = b.ekli(); b.textContent = v ? "📖−" : "📖＋"; b.title = v ? "Okuma uygulaması linkini mesajdan çıkar" : "Okuma uygulaması linkini mesaja ekle"; b.setAttribute("aria-label", b.title); };
     b.onclick = () => { const k = blok(); if (!k) return; if (b.ekli()) ta.value = window.HPOku ? HPOku.cikar(ta.value, k) : ta.value.split("\n\n" + k).join("").split(k).join("").replace(/\s+$/, ""); else b.ekle(); ta.dispatchEvent(new Event("input")); yaz(); };
     ta.addEventListener("input", yaz); yaz(); return b;
   }
@@ -519,7 +519,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     const sms = mk("a", "✉️ SMS ›", "hwsms"); sms.title = "Aynı mesajı SMS olarak gönder"; const upd = () => { const num = waNum(typeof o.phone === "function" ? o.phone() : o.phone); wa.textContent = num ? "WhatsApp'ta aç ›" : "WhatsApp'ta aç (kişiyi seçerek) ›"; wa.href = "https://wa.me/" + num + "?text=" + encodeURIComponent(ta.value); sms.href = smsHref(num, ta.value); };
     ta.addEventListener("input", () => { box.classList.add("dirty"); upd(); }); wa.addEventListener("click", upd); sms.addEventListener("click", upd); upd();
     const row = mk("div", null, "hwrow"); row.append(wa, sms);
-    const note = mk("small", "Mesajı kutuda değiştirebilirsiniz. ✎ bütün kişilerin genel mesaj yapısını düzenler." + (lk ? " 📖＋ okuma linkini mesaja ekler (tekrar dokununca çıkarır)." : ""));
+    const note = mk("small", "Mesajı kutuda değiştirebilirsiniz. ✎ bütün kişilerin genel mesaj yapısını düzenler." + (lk ? " 📖＋ okuma uygulaması linkini mesaja ekler (tekrar dokununca çıkarır)." : ""));
     box.append(h, ta, row, note);
     let ed = null;
     tb.onclick = () => {
@@ -595,7 +595,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     return w;
   }
 
-  /* 📲 Okuma uygulaması linkini SMS'le gönder: seçilen kişilere tek seferde, yalnız genel okuma linki (herkes için aynı, isimsiz).
+  /* 📲 Okuma uygulaması linkini SMS'le gönder: seçilen kişilere tek seferde, yalnız genel okuma uygulaması linki (herkes için aynı, isimsiz).
      Kişi linki açıp adını yazınca kendi yerleri gelir; oradan uygulama olarak yükleyebilir. Aynı telefon birden çok kayıtta varsa bir kez eklenir. */
   function okuSms(o) {
     // o: { people() -> [{n, tel}], kgroups() -> [{ad, uyeler}] }
@@ -682,7 +682,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     selRow.append(tb);
     const LKK = "hw-toplu-oku-" + location.pathname; let lkOn = false; try { lkOn = localStorage.getItem(LKK) === "1"; } catch (e) {}
     const T = p => { let t = okY(o.text(p), o.link && (() => o.link(p))); if (lkOn && o.link) { let b = ""; try { b = o.link(p) || ""; } catch (e) {} if (b) t = window.HPOku ? HPOku.ekle(t, b) : String(t).replace(/\s+$/, "") + "\n\n" + b; } return t; };
-    if (o.link) { const lb = mk("button", "", "small"); lb.type = "button"; const lbY = () => { lb.textContent = lkOn ? "📖 Okuma linki: ekli ✓" : "📖＋ Okuma linki ekle"; lb.setAttribute("aria-pressed", lkOn); lb.title = lkOn ? "Okuma linklerini mesajlardan çıkar" : "Herkesin okuma linkini mesajına ekle"; };
+    if (o.link) { const lb = mk("button", "", "small"); lb.type = "button"; const lbY = () => { lb.textContent = lkOn ? "📖 Okuma uygulaması linki: ekli ✓" : "📖＋ Okuma uygulaması linki ekle"; lb.setAttribute("aria-pressed", lkOn); lb.title = lkOn ? "Okuma uygulaması linklerini mesajlardan çıkar" : "Herkesin okuma uygulaması linkini mesajına ekle"; };
       lb.onclick = () => { lkOn = !lkOn; try { localStorage.setItem(LKK, lkOn ? "1" : "0"); } catch (e) {} lbY(); draw(); }; lbY(); selRow.append(lb); }
     const count = mk("b"), next = mk("div", null, "hwnext"), list = mk("div", null, "hwlist");
     /* Okuma uygulamasının genel linki: seçilen kişilere tek SMS'le */
@@ -694,7 +694,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       try { await o.store.save(key, ns); } catch (e) { info.textContent = "Gönderim işareti kaydedilemedi."; } }
     const url = p => "https://wa.me/" + waNum(p.tel) + "?text=" + encodeURIComponent(T(p));
     function waA(p, txt) { const a = mk("a", txt, "hwwa"); a.href = url(p); a.target = "_blank"; a.rel = "noopener"; a.onclick = () => setTimeout(() => mark(p.n, true), 400); return a; }
-    /* SMS ile gönderme: aynı kişiye özel mesaj (okuma linki dahil) Mesajlar uygulamasında açılır; dokunulan kişi “gönderildi ✓” olur */
+    /* SMS ile gönderme: aynı kişiye özel mesaj (okuma uygulaması linki dahil) Mesajlar uygulamasında açılır; dokunulan kişi “gönderildi ✓” olur */
     function smsA(p, txt) { const a = mk("a", txt, "hwsms"); a.href = smsHref(waNum(p.tel), T(p)); a.title = "SMS olarak gönder"; a.onclick = () => setTimeout(() => mark(p.n, true), 400); return a; }
     function bt(txt, fn, cls) { const b = mk("button", txt, "small" + (cls ? " " + cls : "")); b.type = "button"; b.onclick = fn; return b; }
     function draw() {
@@ -2117,19 +2117,19 @@ const yerFmt=a=>!a.length?"—":a.length==1?a[0]:"\n• "+a.join("\n• ")+"\n";
 const yerAlt=a=>!a.length?"—":"• "+a.join("\n• ");
 /* Mesajlarda cüz ve sayfa yerlerinin yanına o yerin başladığı ayetten birkaç kelime yazılır */
 const msgLabel=r=>{const A=window.AyetBas;let s="";if(A){if(r.tur=="cuz")s=A.cuz(r.cuz);else if(r.tur=="sayfa"&&J[r.cuz-1])s=A.sayfa(J[r.cuz-1].p1+r.bas-1)}return label(r)+(s?`\n${r.tur=="cuz"?"Cüz":"Sayfa"} başı: ${s}`:"")};
-/* Okuma linki: kişiye verilmiş bütün yerler Kur'an sırasıyla açılır; her gün baştan okunur (?g=1).
+/* Okuma uygulaması linki: kişiye verilmiş bütün yerler Kur'an sırasıyla açılır; her gün baştan okunur (?g=1).
    Parantezli kayıtlarda mesaj aracıya gider, hesabındaki her okuyucunun linki ayrı yazılır. */
 const okuLink=n=>{const u=readUrl(n);return u&&window.HPOku?HPOku.url(u.url.split("?")[1])+"&g=1":null};
 if(window.HPOku)HPOku.tel=n=>{try{return telFill(TEL)[n]||""}catch(e){return""}};
 const okuBlok=n=>window.HPOku?HPOku.blok(n,people(),okuLink):"";
-/* Okuma linki mesaja kendiliğinden eklenmez; mesaj kutusundaki 📖＋ düğmesiyle eklenir */
+/* Okuma uygulaması linki mesaja kendiliğinden eklenmez; mesaj kutusundaki 📖＋ düğmesiyle eklenir */
 /* Okuma yerleri bu cihazda saklanır: Kur'an ve Cevşen panolarından giden linkler Üç Aylar yerlerini de açar */
 {const _r=render;render=function(){const v=_r.apply(this,arguments);try{if(ready&&window.HPOku)HPOku.kaydet(people(),okuLink)}catch(e){}return v}}
 const waMsg=n=>{const ls=recsOf(n).map(r=>msgLabel(r));return HW.fill(MSGT||MSG0,{isim:n,yerler:yerFmt(ls),yerler_alt:yerAlt(ls),tarih:HW.today()})};
 const msgTpl={seed:[
  {ad:"Yeni yer",metin:"Selamün aleyküm.\nÜç Aylar hatminde size yeni yer verildi:\n{yerler_alt}\nAllah kabul etsin. Dualarınızı beklerim."},
  {ad:"Okuma hatırlatması",metin:"Selamün aleyküm.\nÜç Aylar hatminde her gün okuduğunuz yerleri hatırlatmak isterim:\n{yerler_alt}\nAllah kabul etsin. Dualarınızı beklerim."},
- {ad:"Okuma linki",metin:"Selamün aleyküm.\n{okuma}\nSayfada kaldığınız yer saklanır; okuduktan sonra sayfanın sonundaki “Okudum ✓” düğmesine dokunabilirsiniz.\nAllah kabul etsin. Dualarınızı beklerim."}],get:()=>MSGT||MSG0,def:MSG0,help:"{okuma} okuma linkini tarif cümlesiyle yazar. {isim} kişinin adı, {yerler} ona verilen yerler (yan yana), {yerler_alt} ona verilen yerler (her biri ayrı satırda, başında •), {tarih} bugünün tarihi yerine geçer.",
+ {ad:"Okuma uygulaması linki",metin:"Selamün aleyküm.\n{okuma}\nSayfada kaldığınız yer saklanır; okuduktan sonra sayfanın sonundaki “Okudum ✓” düğmesine dokunabilirsiniz.\nAllah kabul etsin. Dualarınızı beklerim."}],get:()=>MSGT||MSG0,def:MSG0,help:"{okuma} okuma uygulaması linkini tarif cümlesiyle yazar. {isim} kişinin adı, {yerler} ona verilen yerler (yan yana), {yerler_alt} ona verilen yerler (her biri ayrı satırda, başında •), {tarih} bugünün tarihi yerine geçer.",
  set:async v=>{const t=v===MSG0?"":v;if(mdoc){try{await mdoc.set({sablon:t,s2:1},{merge:true})}catch(e){return false}}else{try{localStorage.setItem("ucaylar-mesaj",t)}catch(e){}}MSGT=t;return true},
  drafts:{get:()=>MSGD,set:async L=>{L=L.map(d=>({ad:String(d.ad).slice(0,40),metin:String(d.metin).slice(0,3000)}));if(mdoc){try{await mdoc.set({taslaklar:L},{merge:true})}catch(e){return false}}else{try{localStorage.setItem("ucaylar-taslaklar",JSON.stringify(L))}catch(e){}}MSGD=L;return true}}};
 const msgBoxFor=(n,phone)=>HW.msgBox({phone,text:()=>waMsg(n),link:()=>okuBlok(n),tpl:msgTpl});

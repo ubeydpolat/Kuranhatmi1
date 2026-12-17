@@ -3,7 +3,7 @@
  * Bölüm doğrudan Toplu mesaj sayfasıyla açılır (ana mesaj sayfası); isim önerisindeki 💬 tek kişinin mesaj sayfasını açar.
  * 📨 Gönderilen mesajlar: her hazır mesajın adını taşıyan düğmede kimlere gönderildiği / gönderilmediği; Tekrar, işareti kaldır.
  * Başkası hesabına yer alanlarda (hesap sahibi ve hesabındakiler) isimlerin yanındaki tıklarla kimlerin bilgisi mesaja girer.
- * Mesaj sayfası (tek kişi ya da toplu): hazır mesajlar, okuma linki / takvim linki ekleme,
+ * Mesaj sayfası (tek kişi ya da toplu): hazır mesajlar, okuma uygulaması linki / takvim linki ekleme,
  * (Kur'an'da) cüz tablosu resmi, mesaj kutusu, WhatsApp ve SMS ile gönderme.
  * Toplu: isim yazarak kişi seçme, hepsini seç, seçimi kaldır, grup seç, seçilenlerden grup oluştur;
  * WhatsApp'ta kişiler sırayla açılır (WhatsApp dışarıdan tek seferde çok kişiye izin vermez).
@@ -14,7 +14,7 @@
  *  o.kisiler()       -> [{n, tel, yer}]   (yer: kısa yer yazısı, listede gösterilir)
  *  o.metin(n, s)     -> kişinin mesajı; s verilirse o hazır mesaj kişiye göre doldurulur, verilmezse panonun genel mesajı
  *  o.tpl             panonun mesaj yapısı: {get(), set(v), def, help, seed:[{ad,metin}], drafts:{get(), set(L)}}
- *  o.okuma(n, kimler) -> okuma linki cümlesi ("" yoksa); kimler: mesaja bilgisi girecek kişiler
+ *  o.okuma(n, kimler) -> okuma uygulaması linki cümlesi ("" yoksa); kimler: mesaja bilgisi girecek kişiler
  *  o.yerYazi(n)      -> kişinin yerleri ({yerler} yerine yazılan biçimde); o.yerAnahtar: ["{yerler}", …]
  *  o.kayit           {get(), set(v)} gönderilen mesajlar kaydının panodaki yeri (isteğe bağlı)
  *  o.takvim(n)       -> takvim linki cümlesi ("" yoksa); takvimi olmayan panoda verilmez
@@ -119,7 +119,7 @@
   function LSget(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
   function LSset(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function gun() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-  /* Link cümlesi "Allah kabul etsin" satırının üstüne girer (okuma linkinde olduğu gibi) */
+  /* Link cümlesi "Allah kabul etsin" satırının üstüne girer (okuma uygulaması linkinde olduğu gibi) */
   function blokEkle(t, b) { if (!b) return t; return window.HPOku ? HPOku.ekle(t, b) : String(t || "").replace(/\s+$/, "") + "\n\n" + b; }
   function blokCikar(t, b) { if (!b) return t; return window.HPOku ? HPOku.cikar(t, b) : String(t || "").split("\n\n" + b).join("").split(b).join("").replace(/\s+$/, ""); }
   function okumaYerlestir(t, b) { t = String(t == null ? "" : t); if (t.indexOf("{okuma}") < 0) return t; return window.HPOku ? HPOku.yerlestir(t, b || "") : t.split("{okuma}").join(b || ""); }
@@ -304,7 +304,7 @@
       cb.setAttribute("data-n", x);
       lb.append(cb, tx); box.append(lb);
     });
-    box.append(mk("p", "Tık koyduğunuz kişilerin yerleri (ve okuma linkleri) mesaja eklenir. Tıkları değiştirince mesaj yeniden yazılır.", "hpmnote"));
+    box.append(mk("p", "Tık koyduğunuz kişilerin yerleri (ve okuma uygulaması linkleri) mesaja eklenir. Tıkları değiştirince mesaj yeniden yazılır.", "hpmnote"));
     return box;
   }
   function CSS_esc(s) { return String(s).replace(/["\\]/g, "\\$&"); }
@@ -355,7 +355,7 @@
     }
     // Hazır mesaj seçilince sayfa o mesajla yeniden çizilir (ekli linkler korunur)
     var hzb = bt("📋 Hazır mesajlar", function () { hazirAc(function (m, h) { tek.sablon = h && h.genel ? null : m; tek.ad = h ? h.ad : GENEL; tekCiz(false); }); });
-    // Okuma linki / takvim linki: aynı satırda, dokununca mesaja eklenir, tekrar dokununca çıkar
+    // Okuma uygulaması linki / takvim linki: aynı satırda, dokununca mesaja eklenir, tekrar dokununca çıkar
     var okEkli = function () { var b = okB(); return !!b && ta.value.indexOf(b) >= 0; }, tkEkli = function () { var b = tkB(); return !!b && ta.value.indexOf(b) >= 0; };
     var linkBtn = function (ad, blok, ekli) {
       var b = bt("", null);
@@ -363,7 +363,7 @@
       b.onclick = function () { var k = blok(); if (!k) return; if (ekli()) ta.value = blokCikar(ta.value, k); else if (ta.value.indexOf(k) < 0) ta.value = blokEkle(ta.value, k); guncelle(); };
       return b;
     };
-    var okBtn = linkBtn("📖 Okuma linki", okB, okEkli), tkBtn = O.takvim ? linkBtn("📅 Takvim linki", tkB, tkEkli) : null;
+    var okBtn = linkBtn("📖 Okuma uygulaması linki", okB, okEkli), tkBtn = O.takvim ? linkBtn("📅 Takvim linki", tkB, tkEkli) : null;
     var lr = mk("div", null, "hpmr"); lr.append(okBtn); if (tkBtn) lr.append(tkBtn);
     var nodes = [mk("h2", "💬 Mesaj"), head];
     var kk = kimlerKutu(n, tek.kimler, function (S) { tek.kimler = S; tekCiz(false); }); if (kk) nodes.push(kk);
@@ -536,7 +536,7 @@
 
   /* ---------- Toplu mesaj (Mesajlar bölümünün ana sayfası) ---------- */
   var T = { sec: [], q: "", grupAc: false, grupYeni: false, kayitAc: false, coklu: false, tablo: "", metin: null, ad: GENEL, gonder: null, atla: {}, acik: {}, kimler: {} };
-  /* Linkler mesaj kutusunda yer tutucuyla görünür: {okuma} okuma linki, {takvimlinki} takvim linki (her kişiye kendi linki yazılır) */
+  /* Linkler mesaj kutusunda yer tutucuyla görünür: {okuma} okuma uygulaması linki, {takvimlinki} takvim linki (her kişiye kendi linki yazılır) */
   var TK = "{takvimlinki}";
   function yerTutVar(t, k) { return String(t || "").indexOf(k) >= 0; }
   function yerTutEkle(t, k) { return yerTutVar(t, k) ? t : blokEkle(t, k); }
@@ -640,7 +640,7 @@
       var yaz = function () { var v = yerTutVar(T.metin, k); b.textContent = (v ? "✓ " : "＋ ") + ad; b.setAttribute("aria-pressed", v); };
       b.yaz = yaz; yaz(); return b;
     };
-    var okb = linkB("📖 Okuma linki", "{okuma}"), tkb = O.takvim ? linkB("📅 Takvim linki", TK) : null;
+    var okb = linkB("📖 Okuma uygulaması linki", "{okuma}"), tkb = O.takvim ? linkB("📅 Takvim linki", TK) : null;
     var lr = mk("div", null, "hpmr"); lr.append(okb); if (tkb) lr.append(tkb);
     nodes.push(mk("b", "Mesaj"), hzb, lr);
     if (O.tablo) {
@@ -657,7 +657,7 @@
     };
     ta.addEventListener("input", function () { T.metin = ta.value; boyAyarla(ta); okb.yaz(); if (tkb) tkb.yaz(); onizCiz(); if (T.gonder) { T.gonder = null; gonderCiz(); } });
     nodes.push(mk("p", "📋 Seçili hazır mesaj: " + (T.ad === GENEL ? "Genel mesaj (yer bildirimi)" : T.ad) + " — gönderdikleriniz “📨 Gönderilen mesajlar”da bu adla kaydedilir.", "hpmnote"));
-    nodes.push(ta, mk("p", "{isim}, {yerler}, {okuma} (okuma linki), {takvimlinki} (takvim linki) her kişiye göre doldurulur.", "hpmnote"), oniz);
+    nodes.push(ta, mk("p", "{isim}, {yerler}, {okuma} (okuma uygulaması linki), {takvimlinki} (takvim linki) her kişiye göre doldurulur.", "hpmnote"), oniz);
     var r3 = mk("div", null, "hpmr");
     wb = bt("WhatsApp ile gönder ›", function () { T.gonder = "wa"; T.atla = {}; gonderCiz(true); }, "hpmwa hpmbig");
     sb = bt("✉️ SMS ile gönder ›", function () { T.gonder = "sms"; T.atla = {}; gonderCiz(true); }, "hpmsms hpmbig");
