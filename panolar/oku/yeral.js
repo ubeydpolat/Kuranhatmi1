@@ -417,9 +417,18 @@
       var ad = a.value.replace(/\s+/g, " ").trim().split(" ").map(function (w) { return w ? w.charAt(0).toLocaleUpperCase("tr") + w.slice(1) : w; }).join(" ");
       if (ad.length < 3 || ad.indexOf(" ") < 0) { h.textContent = "İsminizi ve soyadınızı yazın."; a.focus(); return; }
       if (telHane(t.value).length !== 10 || telHane(t.value).charAt(0) !== "5") { h.textContent = "Telefon numarası 05 ile başlayan 11 hane olmalı."; t.focus(); return; }
-      kayitsizKim = { ad: ad, tel: t.value.trim() }; LSs("hp_ya_kim", JSON.stringify(kayitsizKim)); kimTamam = true; kayitAkisi = true;
       try { document.activeElement.blur(); } catch (x) {}
-      kapa(); kayitBilgi(ad);
+      var tel = t.value.trim(), btn = ic.querySelector(".tm"), yeni = function () {
+        kayitsizKim = { ad: ad, tel: tel }; LSs("hp_ya_kim", JSON.stringify(kayitsizKim)); kimTamam = true; kayitAkisi = true;
+        kapa(); kayitBilgi(ad);
+      };
+      /* aynı isim ve telefonla kaydı olan kişi: yeni kayıt açılmaz, kendi sayfasına girer */
+      if (!window.HPKayitliMi || (window.HPMetin && HPMetin.ONIZLEME)) return yeni();
+      btn.disabled = true; btn.textContent = "Kontrol ediliyor…";
+      HPKayitliMi(ad, tel).then(function (girdi) {
+        if (girdi) { btn.textContent = "Kaydınız bulundu, yerleriniz açılıyor…"; return; }
+        btn.disabled = false; btn.textContent = T("kayit_ol_tamam"); yeni();
+      }, function () { btn.disabled = false; btn.textContent = T("kayit_ol_tamam"); yeni(); });
     };
   }
   function kapa() { soruKapa(); pen.hidden = true; document.documentElement.style.overflow = ""; }
