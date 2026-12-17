@@ -120,7 +120,7 @@
     return R;
   }
 
-  /* ===================== Kur'an hatmi programı (okuma linkindeki c, t, k'dan) ===================== */
+  /* ===================== Kur'an hatmi programı (okuma uygulaması linkindeki c, t, k'dan) ===================== */
   /* l = "Etiket|okuma sayfası sorgusu"; Kur'an hatmi sorgusu: c=cüz&t=YYYYMMDD&k=gün aralıkları (cuma; Ramazan'da her gün) */
   function kuranYerleri() {
     var q; try { q = new URLSearchParams(LSg("hp_oku_link") || ""); } catch (e) { return []; }

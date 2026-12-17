@@ -448,7 +448,7 @@
     return { tam: s, dis: hsTemiz(m[1]), ic: hsTemiz(m[2]) };
   }
   /* Parantez içi bir isim mi? "Hanım", "eşi", "kızı", "kayınpederi", "Hoca", "1", "-2-", "34" gibi yakınlık/unvan/sayı ise isim değildir:
-   * o zaman çizelgelerde ve okuma linklerinde bütün isim yazılır ("Ali Güventürk (Hanım)") ve hesap aramasında parantez içi sayılmaz. */
+   * o zaman çizelgelerde ve okuma uygulaması linklerinde bütün isim yazılır ("Ali Güventürk (Hanım)") ve hesap aramasında parantez içi sayılmaz. */
   var HS_DEGIL = /^(hanım|hanımı|hanımım|hanımefendi|eş|eşi|eşim|kız|kızı|kızım|kızları|oğul|oğlu|oğlum|oğulları|çocuk|çocuğu|çocukları|anne|annesi|annem|baba|babası|babam|ana|anası|kayınpeder|kayınpederi|kayınpederim|kayınvalide|kayınvalidesi|kayınvalidem|kayınço|kayınçosu|kardeş|kardeşi|kardeşim|kızkardeş|kızkardeşi|abi|abisi|ağabey|ağabeyi|abla|ablası|gelin|gelini|damat|damadı|torun|torunu|dede|dedesi|nine|ninesi|babaanne|babaannesi|anneanne|anneannesi|amca|amcası|dayı|dayısı|teyze|teyzesi|hala|halası|yeğen|yeğeni|enişte|eniştesi|yenge|yengesi|bacanak|bacanağı|baldız|baldızı|görümce|görümcesi|elti|eltisi|hoca|hocası|hocam|bey|hacı|aile|ailesi|büyük|küçük|ortanca|ve|ile|ikinci|üçüncü|birinci)$/;
   function hsIsimMi(ic) {
     var s = String(ic == null ? "" : ic).toLocaleLowerCase("tr").trim();
@@ -558,7 +558,7 @@
   };
   window.HPHesap = HESAP;
 
-  /* ---------------- Okuma linki: yer verilen kişiye kendi adına verilmiş bütün yerleri açan link ----------------
+  /* ---------------- Okuma uygulaması linki: yer verilen kişiye kendi adına verilmiş bütün yerleri açan link ----------------
    * Parantezli isimlerde ("Adnan Bozkaya (Fatma)") asıl okuyucu parantez içindeki kişidir, baştaki isim aracıdır:
    * mesaj aracıya (hesap sahibine) gider ve onun hesabındaki her okuyucunun linki ayrı satırda yazılır.
    * Link okuma sayfasını "okuyucu" düzeninde açar (?y=1): pano, isimler ve telefonlar görünmez. */
@@ -671,7 +671,7 @@
       if (i > 0) { L.splice(i, 0, blok); return L.join("\n"); }
       return msg.replace(/\s+$/, "") + "\n\n" + blok;
     },
-    // Taslaktaki {okuma} yerine okuma linki (tarif cümlesiyle) yazılır; link yoksa o satır çıkar
+    // Taslaktaki {okuma} yerine okuma uygulaması linki (tarif cümlesiyle) yazılır; link yoksa o satır çıkar
     yerlestir: function (msg, blok) {
       msg = String(msg || ""); if (msg.indexOf("{okuma}") < 0) return msg;
       if (blok) return msg.split("{okuma}").join(blok);
@@ -949,7 +949,7 @@
 
   /* ---------------- window.claude ---------------- */
   var cache = {};
-  /* ---------------- Okuma özeti: okuma linkinden "✓ Okudum" diyenler ----------------
+  /* ---------------- Okuma özeti: okuma uygulaması linkinden "✓ Okudum" diyenler ----------------
    * Okuyucular okuma sayfasında "Okudum" deyince sunucuya yazılır (okundu). Bu pencere seçilen gün için bu panodaki
    * okuyuculardan kimin okudum dediğini, kimin henüz demediğini gösterir. Kur'an hatminde o haftanın cüzü sayılır. */
   var HPOZET = (function () {
@@ -1012,7 +1012,7 @@
         ic.innerHTML = '<p class="not" style="text-align:center">' + tarih(gun) + (PANO === "kuran" ? " · o haftanın cüzü" : "") + '</p><div class="say"><div><b>' + var_.length + "</b>✓ Okudum dedi</div><div><b>" + yok.length + "</b>Henüz demedi</div></div>" +
           "<h3>✓ Okudum diyenler</h3>" + (var_.length ? "<ul>" + var_.map(function (k) { var r = oku[k]; return '<li class="ok"><b>' + esc(O[k].ad) + "</b><small>" + esc(r.yer || "") + "<br>" + saat(r.t) + "</small></li>"; }).join("") + "</ul>" : '<p class="not">Henüz kimse “Okudum” demedi.</p>') +
           "<h3>• Henüz “Okudum” demeyenler</h3>" + (yok.length ? "<ul>" + yok.map(function (k) { return "<li><b>" + esc(O[k].ad) + "</b>" + (O[k].a ? "<small>" + esc(O[k].a) + " aracılığıyla</small>" : "") + "</li>"; }).join("") + "</ul>" : '<p class="not">Herkes okudum dedi. Allah kabul etsin. 🌹</p>') +
-          '<p class="not">Yalnız okuma linkinden okuyup “✓ Okudum” diyenler görünür. Kitaptan ya da başka yerden okuyanlar “demeyenler” listesinde kalır.</p>';
+          '<p class="not">Yalnız okuma uygulaması linkinden okuyup “✓ Okudum” diyenler görünür. Kitaptan ya da başka yerden okuyanlar “demeyenler” listesinde kalır.</p>';
       }).catch(function (e) {
         ic.innerHTML = '<p class="not" style="text-align:center">⚠ Özet alınamadı' + (e && /Bilinmeyen/.test(e.message || "") ? ": Apps Script'teki Hatimpsnolari dosyasının güncellenmesi gerekiyor." : ". İnternet bağlantısını kontrol edin.") + "</p>";
       });

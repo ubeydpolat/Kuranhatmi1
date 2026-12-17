@@ -196,7 +196,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   /* Münâcât-ül Kur'an: her kısmın başındaki sure ismi kırmızı */
   .sad { color:var(--sad); border:.06em solid var(--sad); border-radius:.3em; padding:0 .22em; margin:0 .05em; white-space:nowrap; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
   .alt-yazi { color:var(--soft); font-size:.9rem; margin:14px 0 6px; text-align:center; }
-  /* Kullanım tarifi (okuma linkiyle açılınca) */
+  /* Kullanım tarifi (okuma uygulaması linkiyle açılınca) */
   .tarif ul { list-style:none; margin:0 0 12px; padding:0; display:flex; flex-direction:column; gap:10px; }
   .tarif li { display:flex; gap:10px; align-items:flex-start; line-height:1.45; font-size:.95rem; }
   .tarif li .i { flex:0 0 30px; text-align:center; font-size:1.25rem; line-height:1.2; }
@@ -1160,7 +1160,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     d.innerHTML = '<div class="kutu imenu"><h3>✂ Bölme ayarı</h3><p style="margin:0 0 8px;line-height:1.5">' +
       (v ? "<b>" + esc(S.ad2) + "</b> şu yerden başlayacak (sayfa " + e[0] + "):" : "<b>" + esc(S.ad2) + "</b> yine kitaptaki ilk yerinden başlayacak (sayfa " + S.P[S.def][0] + "):") +
       '</p><p dir="rtl" style="font-family:MushafYazi,KuranYazi,serif;font-size:1.35rem;text-align:center;margin:0 0 8px">' + esc(ilk) + ' …</p>' +
-      '<p style="margin:0 0 10px;color:var(--soft);font-size:.85rem;line-height:1.45">' + esc(S.ad1) + " bu yerden hemen önce biter. Ayar, Cevşen panosunu bir kez açınca panoya kaydedilir ve bundan sonra gönderilen okuma linklerine işler.</p>" +
+      '<p style="margin:0 0 10px;color:var(--soft);font-size:.85rem;line-height:1.45">' + esc(S.ad1) + " bu yerden hemen önce biter. Ayar, Cevşen panosunu bir kez açınca panoya kaydedilir ve bundan sonra gönderilen okuma uygulaması linklerine işler.</p>" +
       '<button class="d" data-i="ok" type="button">Uygula</button><button class="d acik" data-i="x" type="button">Vazgeç</button></div>';
     d.onclick = function (ev) {
       var bt = ev.target.closest("button"); if (ev.target === d) return d.remove(); if (!bt) return; d.remove();
@@ -1487,7 +1487,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     return x;
   }
   /* İkili bölümler (Cevşen, E. Kudsiye, D. Nur, M. Kur'an, H. Hülasa): 2. kısmın başladığı yer ayarlanabilir.
-     Ayar bu cihazda (hz_bolme) saklanır; Cevşen panosu açılınca panoya kaydedilir ve okuma linkleriyle (bk=) herkese gider.
+     Ayar bu cihazda (hz_bolme) saklanır; Cevşen panosu açılınca panoya kaydedilir ve okuma uygulaması linkleriyle (bk=) herkese gider.
      Değer: {ilk bölüm no: [birleşik metindeki satır sırası, satır içindeki parça sırası]} */
   var HZ_CIFT = { 2: 3, 4: 5, 6: 7, 9: 10, 12: 13 }, HZB = null, HZX = {};
   function hzCiftBas(n) { if (HZ_CIFT[n]) return n; for (var a in HZ_CIFT) if (HZ_CIFT[a] === n) return +a; return 0; }
@@ -1862,7 +1862,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     };
   }
 
-  /* ===== Kullanım tarifi: okuma linkiyle açılınca bir kez gösterilir; altta "Bir daha gösterme" ===== */
+  /* ===== Kullanım tarifi: okuma uygulaması linkiyle açılınca bir kez gösterilir; altta "Bir daha gösterme" ===== */
   var TARIFK = "ko_tarif_gizle";
   function tarifat() {
     if (document.querySelector(".perde.tarifP")) return;

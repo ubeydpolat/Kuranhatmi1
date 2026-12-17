@@ -188,7 +188,7 @@
     if (!kendi && j.t && k.tel) link = location.origin + location.pathname + "?t=" + j.t;
     soruAc("<h3>" + esc(T("kayit_baslik")) + '</h3><p class="yer">' + esc(AD[pano]) + ": " + esc(j.yer) + "</p>" +
       "<p>" + (kendi ? esc(T("kayit_kendi")) : esc(T("kayit_baska", { ad: j.a ? j.a + " (" + j.ad + ")" : j.ad }))) + "</p>" +
-      '<div class="d">' + (link ? '<button type="button" data-wa>📤 Okuma linkini gönder</button>' : "") +
+      '<div class="d">' + (link ? '<button type="button" data-wa>📤 Okuma uygulaması linkini gönder</button>' : "") +
       (kendi ? '<button type="button" class="ana" data-ok>' + esc(T("kayit_oku")) + '</button>' : '<button type="button" class="ana" data-x>Tamam</button>') + "</div>");
     var w = soru.querySelector("[data-wa]");
     if (w) w.onclick = function () {
