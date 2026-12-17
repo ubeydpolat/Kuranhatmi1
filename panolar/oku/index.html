@@ -531,6 +531,31 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     };
     if (deger || mesaj) setTimeout(function () { inp.focus(); }, 50);
   };
+  /* Kayıt Ol'da girilen isim ve telefon zaten kayıtlı bir okuyucununsa (panoda yeri var) yeni kayıt açılmaz:
+     o kişi kendi sayfasına girmiş sayılır. Önce telefon koduyla (aynı numaradaki okuyucular arasında isim tutmalı),
+     bulunamazsa isimle aranır. Bulunursa kişi bilgileri yazılıp okuma yerleri açılır; true döner. */
+  var telKod0 = function (tel) {
+    var d = String(tel || "").replace(/\D/g, ""); if (d.length < 10) return ""; d = d.slice(-10);
+    var s = "hp1:" + d, h1 = 0xdeadbeef ^ 7, h2 = 0x41c6ce57 ^ 7;
+    for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  };
+  window.HPKayitliMi = function (ad, tel) {
+    var n = norm(ad), k = telKod0(tel), ayni = function (o) { return o && o.L && o.L.length && norm(o.ad) === n; };
+    var gir = function (o, t) { if (t) LSs("hp_oku_t", t); kisiYaz(o); git(o.ad, o.L); return true; };
+    var telIle = k ? bul({ t: k }).then(function (j) {
+      if (!j) return null;
+      if (ayni(j)) return j;
+      if (j.secenek) return j.secenek.filter(ayni)[0] || null;
+      return null;
+    }, function () { return null; }) : Promise.resolve(null);
+    return telIle.then(function (o) {
+      if (o) return gir(o, k);
+      return bul(ad).then(function (j) { return ayni(j) ? gir(j, "") : false; }, function () { return false; });
+    });
+  };
   window.okuIsimDegistir = function () { LSs("hp_ya_kim", null); LSs("hp_oku_kayitsiz", null); LSs("hp_oku_ad", null); LSs("hp_oku_a", null); LSs("hp_oku_link", null); LSs("hp_oku_t", null); location.replace(location.pathname + "?yeni=1"); };
   /* Telefon koduyla bulunanlar: tek okuyucu → o; aynı telefonda birden çok okuyucu (aile) → bu telefonda seçilmiş olan */
   var telSec = function (j) {
