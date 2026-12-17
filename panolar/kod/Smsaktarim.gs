@@ -28,6 +28,14 @@ function doPost(e) {
   return ContentService.createTextOutput(JSON.stringify(cevap)).setMimeType(ContentService.MimeType.JSON);
 }
 
+/* SMSGate'in cevabından anlaşılır hata (kodu ve kısa açıklamasıyla) */
+function hata_(r) {
+  var kod = r.getResponseCode(), ic = String(r.getContentText() || '').replace(/\s+/g, ' ').slice(0, 120);
+  if (kod === 401) return 'Kullanıcı adı ya da şifre yanlış (401). Uygulamadaki Cloud server bilgilerini harfi harfine girin.';
+  if (kod === 403) return 'SMSGate isteği reddetti (403): ' + ic;
+  return 'SMSGate cevap vermedi (' + kod + '): ' + ic;
+}
+
 function doGet() {
   return ContentService.createTextOutput('SMS aktarım çalışıyor.');
 }
@@ -36,8 +44,7 @@ function doGet() {
 function dene_(yetki) {
   var r = UrlFetchApp.fetch(SMSGATE + '/devices', { headers: { Authorization: yetki }, muteHttpExceptions: true });
   var kod = r.getResponseCode();
-  if (kod === 401 || kod === 403) return { ok: false, hata: 'Kullanıcı adı ya da şifre yanlış.' };
-  if (kod >= 300) return { ok: false, hata: 'SMSGate cevap vermedi (' + kod + ').' };
+  if (kod >= 300) return { ok: false, hata: hata_(r) };
   var L = []; try { L = JSON.parse(r.getContentText()) || []; } catch (x) {}
   if (!L.length) return { ok: false, hata: 'Hesaba bağlı telefon yok. Uygulamada Cloud server açık ve servis başlatılmış olmalı.' };
   return { ok: true, cihaz: L[0].name || '' };
@@ -57,7 +64,7 @@ function gonder_(yetki, m) {
       payload: JSON.stringify({ textMessage: { text: String(x.t) }, phoneNumbers: ['+' + tel] })
     });
     var kod = r.getResponseCode();
-    if (kod === 401 || kod === 403) throw new Error('Kullanıcı adı ya da şifre yanlış.');
+    if (kod === 401 || kod === 403) throw new Error(hata_(r));
     sonuc.push({ ok: kod >= 200 && kod < 300, kod: kod });
   });
   return { ok: true, sonuc: sonuc };

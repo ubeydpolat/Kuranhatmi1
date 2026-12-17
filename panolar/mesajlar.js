@@ -683,8 +683,8 @@
   var sgAcik = false, sgDurum = "";
   function sgAyarKutu() {
     var a = sgAyar() || {}, box = mk("div", null, "hpmnext");
-    var f = function (ph, v, tip) { var i = mk("input"); i.placeholder = ph; i.value = v || ""; if (tip) i.type = tip; i.autocomplete = "off"; i.style.cssText = "padding:10px;font-size:1rem;border-radius:8px;border:1px solid #bbb"; return i; };
-    var url = f("Aktarım adresi (https://script.google.com/…/exec)", a.url), u = f("Kullanıcı adı", a.u), pw = f("Şifre", a.p, "password");
+    var f = function (ph, v, tip) { var i = mk("input"); i.placeholder = ph; i.value = v || ""; if (tip) i.type = tip; i.autocomplete = "off"; i.autocapitalize = "off"; i.spellcheck = false; i.setAttribute("autocorrect", "off"); i.style.cssText = "padding:10px;font-size:1rem;border-radius:8px;border:1px solid #bbb"; return i; };
+    var url = f("Aktarım adresi (https://script.google.com/…/exec)", a.url), u = f("Kullanıcı adı", a.u), pw = f("Şifre", a.p);
     var not = mk("p", "", "hpmnote");
     var al = function () { return { url: url.value.trim(), u: u.value.trim(), p: pw.value.trim() }; };
     var kaydet = bt("Kaydet", function () { var v = al(); if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(v.url) || !v.u || !v.p) { not.textContent = "Üç kutuyu da doldurun."; return; } LSset(SGK, JSON.stringify(v)); sgAcik = false; gonderCiz(); }, "hpmb hpmbig");
