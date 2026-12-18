@@ -22,13 +22,16 @@
 
   /* ---------- sunucu: aynı projenin dağıtımlarından yeni işlemleri bilen ilk cevap verir ---------- */
   function cagir(op, govde) {
-    var L = (window.HP_APILER || []).slice(), i = 0, body = JSON.stringify(Object.assign({ op: op }, govde || {}));
+    var L = (window.HP_APILER || []).slice(), i = 0, son = null; try { son = localStorage.getItem("hp_yeral_api"); } catch (e) {}
+    /* bu işlemleri bilen son dağıtım önce denenir (eski dağıtımları sırayla beklemeden) */
+    if (son && L.indexOf(son) > 0) { L.splice(L.indexOf(son), 1); L.unshift(son); }
+    var body = JSON.stringify(Object.assign({ op: op }, govde || {}));
     var dene = function () {
       if (i >= L.length) return Promise.reject(new Error("guncel"));
       var u = L[i++];
       return fetch(u, { method: "POST", body: body, redirect: "follow" })
         .then(function (r) { if (!r.ok) throw 0; return r.json(); })
-        .then(function (j) { if (j && (j.error === "auth" || /Bilinmeyen/.test(j.error || ""))) return dene(); return j; }, function () { return dene(); });
+        .then(function (j) { if (j && (j.error === "auth" || /Bilinmeyen/.test(j.error || ""))) return dene(); try { localStorage.setItem("hp_yeral_api", u); } catch (e) {} return j; }, function () { return dene(); });
     };
     return dene();
   }
