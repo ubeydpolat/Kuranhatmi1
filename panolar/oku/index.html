@@ -406,7 +406,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   "use strict";
   /* Tek grup linki (adres parametresiz): kişi adını bir kez yazar, kendi yerleri sunucudaki okuma dizininden bulunur.
      Ad bu cihazda saklanır; sonraki açılışlarda (ana ekran uygulaması dahil) hep güncel yerleri açılır. */
-  var API = "https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec";
+  var API = "https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec";
   var PANO_AD = { kuran: "Kur'an Hatmi", ucaylar: "Üç Aylar Hatmi", cevsen: "Cevşen Hatmi" };
   var q = new URLSearchParams(location.search);
   /* Kitap okumasından geri dönülünce (?kitap=kuran|hizb) o kitabın menüsü açılır (sayfa yönlendirilse de unutulmasın) */
@@ -432,7 +432,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   var yonlen = function (u) { if (window.HPKurAcik && HPKurAcik()) HPKurSonra(function () { location.replace(u); }); else location.replace(u); };
   var git = function (ad, L, tl) { LSs("hp_oku_kayitsiz", null); yonlen(location.pathname + linkYap(ad, L) + (tl ? "&tl=1" : "")); };
   /* Aynı Apps Script projesinin dağıtımları: güncel olan hangisiyse ondan cevap alınır */
-  var APILER = ["https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec"];
+  var APILER = ["https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec"];
   /* Son cevap veren dağıtım bu cihazda hatırlanır ve önce o denenir (sırayla beklemeden hızlı açılış) */
   (function () { var s = LSg("hp_oku_api"), k = APILER.indexOf(s); if (k > 0) { APILER.splice(k, 1); APILER.unshift(s); } })();
   window.HP_APILER = APILER;      /* "Hatimden yer al" sayfası (yeral.js) da bunları kullanır */

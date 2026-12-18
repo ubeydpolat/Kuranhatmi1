@@ -228,7 +228,7 @@
   var BOLUM = [[1, "İstiğfar ve Sureler", 3], [2, "Cevşen-ül Kebir", 33], [4, "Evrâd-ı Kudsiye", 87], [6, "Delâil-in Nur", 113], [8, "Sekine ve Dualar", 134],
     [9, "Münâcât-ül Kur'an", 145], [11, "Tahmidiye", 187], [12, "Hülâsat-ül Hülâsa", 209], [14, "Son Dualar", 228]];
   var TEKRAR = [["istigfar", "İstiğfar", 100, 1], ["sekine", "Sekine", 19, 8], ["delail3", "Delâil salavatı", 3, 6], ["tefriciye", "Salât-ı Tefriciye", 4444, 6]];
-  var APILER = ["https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec"];
+  var APILER = ["https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec"];
   function ortak() {
     var L = APILER.slice(), iyi = LSg("hp_oku_api"); if (iyi && L.indexOf(iyi) > 0) { L.splice(L.indexOf(iyi), 1); L.unshift(iyi); }
     var i = 0, dene = function () { if (i >= L.length) return Promise.reject(0); var u = L[i++];

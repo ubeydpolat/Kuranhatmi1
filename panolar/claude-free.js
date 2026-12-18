@@ -5,7 +5,7 @@
  */
 (function () {
   "use strict";
-  var API_URL = "https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec";            // Apps Script web uygulaması adresi (…/exec). Boşsa ilk açılışta sorulur.
+  var API_URL = "https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec";            // Apps Script web uygulaması adresi (…/exec). Boşsa ilk açılışta sorulur.
   var POLL_MS = 30000;         // Başka cihazdaki değişiklikleri yoklama aralığı
 
   var me = document.currentScript;
@@ -576,7 +576,7 @@
     catch (e) { return "https://ubeydpolat.github.io/kuranhatmi1/panolar/kuran-oku/"; }
   })();
   /* Okuma dizini: aynı projenin dağıtımlarından güncel olana yazılır (biri eski sürümde kalsa da çalışsın) */
-  var OKU_APILER = ["https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec"];
+  var OKU_APILER = ["https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec"];
   function okuDizinGonder(dz) {
     var i = 0, body = JSON.stringify({ op: "okuDizin", pano: PANO, k: LS.get("hp_key") || "", m: dz });
     // Son çalışan adres önce denenir; sayfa kapansa da istek tamamlansın diye keepalive (64 KB'a kadar)
