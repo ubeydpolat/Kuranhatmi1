@@ -690,7 +690,7 @@ function hvOzet(){const h=hv();let m;if(!(h.W>0))m='Toplam alım ağırlığı s
  return `<p class="vs" style="margin:10px 0 0">${m}${u?'<br>'+u:''}${S.nakUyari?'<br>Son kayıtta nakit yetersizdi, sıfıra sabitlendi; nakdi güncelle.':''}${(S.limUyari||[]).length?'<br><b>Limit uyarısı:</b> '+S.limUyari.map(esc).join(' · '):''}${es}</p>`}
 function change(fn){undo=JSON.stringify(S);const N0=S.nakit;vidBagla(S);fn();hvSon(N0);render();save()}
 // ---- Drive kaydı (Hatim Panoları arka ucu, pano: maliye) ----
-const BULUTLAR=['AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg','AKfycbwIgC5oMGh5zDWJLQcSBEWpFqQTQPAQDkFgZX6rp3nVpCB1cFG84pbktWWNEUCS38AcEQ','AKfycbyaomwT_vQVSEkW5y2iwifOa4b4NhRobs4_Wqim5HulIRtlDsFH1hFHwul2qdpfgbJ9Pg','AKfycbzme_0rWeeUkMxCS8amkGcxU69o2nBg1jN7HG5iag4lLB-3d5_KoYQB73uZEOZJ2lWz0g'].map(x=>'https://script.google.com/macros/s/'+x+'/exec');
+const BULUTLAR=['AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg'].map(x=>'https://script.google.com/macros/s/'+x+'/exec');
 let bAdr=0;try{const i=BULUTLAR.indexOf(localStorage.getItem('maliye_api'));if(i>=0)bAdr=i}catch(e){}
 let bRev=null,bHazir=false,bMesgul=false,bBekliyor=false,bT=null;
 const bDurum=t=>{const D=$('durum');if(D)D.textContent=t};
