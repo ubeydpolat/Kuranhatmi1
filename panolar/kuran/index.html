@@ -2444,7 +2444,8 @@ fetch("data/hatim.json", { cache: "no-store" })
     const b = document.getElementById("yukDene"); if (b) b.onclick = () => { clearTimeout(t); b.disabled = true; listeYukle(); };
   });
 }
-listeYukle();
+// Liste, sayfadaki bütün kodlar yüklendikten sonra çizilir (önbellekten hızlı gelince "allPeople is not defined" olmasın)
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", listeYukle, { once: true }); else listeYukle();
 </script>
 <script>
 // ===== Eklenen özellikler: geri alma, kişiler, telefon, öneri, yerel komutlar, kendi komutlarım, seçenekler, zip'ten yükleme =====
