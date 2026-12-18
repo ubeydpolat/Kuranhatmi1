@@ -268,6 +268,15 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .tkrNo { position:absolute; left:0; right:0; top:42%; text-align:center; font-size:3.6rem; font-weight:900; color:rgba(160,30,30,.5); pointer-events:none; opacity:0; transition:opacity .25s; z-index:3; direction:ltr; }
   .tkrNo.gor { opacity:1; }
   :root[data-theme=dark] .tkrNo { color:rgba(255,140,140,.6); }
+  /* tekrar modunda ilk girişte şerit bilgisi: kısa süre sonra kendiliğinden kapanır; "Bir daha gösterme" */
+  .tkrIpu { position:absolute; left:14px; right:calc(52px + env(safe-area-inset-right)); top:38%; z-index:4; background:var(--card); border:2px solid var(--altin); border-radius:18px; padding:14px 14px 10px; text-align:center; box-shadow:0 8px 26px rgba(0,0,0,.28); direction:ltr; transition:opacity .35s; }
+  .tkrIpu.git { opacity:0; }
+  .tkrIpu p { margin:0 0 10px; font-size:1rem; font-weight:700; line-height:1.35; }
+  .tkrIpu p b { color:#C62828; font-size:1.3rem; vertical-align:-2px; }
+  .tkrIpu .alt { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .tkrIpu label { display:flex; align-items:center; gap:6px; white-space:nowrap; font-size:.88rem; color:var(--soft); cursor:pointer; }
+  .tkrIpu input { width:20px; height:20px; margin:0; accent-color:var(--ust); }
+  .tkrIpu button { border:0; border-radius:12px; padding:10px 18px; font:inherit; font-size:.95rem; font-weight:800; background:var(--ust); color:var(--ustyazi); cursor:pointer; }
   #hizipler { position:fixed; left:8px; right:8px; bottom:calc(14px + env(safe-area-inset-bottom)); z-index:18; display:grid; grid-template-columns:repeat(4,1fr); gap:6px; animation:hzGel .35s ease; transition:opacity .35s; }
   #hizipler.git { opacity:0; }
   .isL { display:flex; flex-direction:column; gap:8px; margin-bottom:6px; }
@@ -1645,6 +1654,16 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     var yaz = function () { if (t.tekKisi) return; fEl.style.height = (say / t.n * 100) + "%"; LS.set(K, String(say)); };
     var goster = function () { if (!noEl) return; noEl.textContent = say; noEl.classList.add("gor"); clearTimeout(noZ); noZ = setTimeout(function () { noEl.classList.remove("gor"); }, 900); };
     yaz();
+    /* ilk girişte bilgi kartı: sağdaki şeride dokunarak sayılır; 6 sn sonra kapanır */
+    if (!t.tekKisi && !LS.get("hp_tkr_ipucu_yok")) {
+      var ip = document.createElement("div"); ip.className = "tkrIpu"; ip.setAttribute("role", "status");
+      ip.innerHTML = '<p>Sağdaki kırmızı çubuğa dokunarak sayabilirsiniz <b>➜</b></p><div class="alt"><label><input type="checkbox"> Bir daha gösterme</label><button type="button">Kapat</button></div>';
+      d.querySelector(".tkrIcK").appendChild(ip);
+      var ipZ = 0, ipKapa = function () { clearTimeout(ipZ); if (ip.querySelector("input").checked) LS.set("hp_tkr_ipucu_yok", "1"); ip.classList.add("git"); setTimeout(function () { ip.remove(); }, 350); };
+      ipZ = setTimeout(ipKapa, 6000);
+      ip.querySelector("button").onclick = ipKapa;
+      ip.querySelector("input").onchange = function () { if (this.checked) { clearTimeout(ipZ); ipZ = setTimeout(ipKapa, 700); } else LS.set("hp_tkr_ipucu_yok", ""); };
+    }
     /* Yazı ekranı dolduracak kadar büyütülür (kısa metinler); uzun metin (Sekine) normal boyda, kaydırılarak okunur */
     var f = boy, mt = d.querySelector(".tkrMetin"); ic.style.setProperty("--tkrYazi", f + "px");
     var H = ic.clientHeight - 150, ust = Math.min(80, Math.round(boy * 2.6));
