@@ -1964,6 +1964,15 @@ let ai=null,edited=false,pendC=null;
 $("cmd").addEventListener("input",e=>{if(e.isTrusted)edited=true});
 function say(t,me){const m=el("div",t,"msg"+(me?" me":""));$("log").append(m);$("log").scrollTop=1e9;return m}
 const turns=[];
+/* Boş kısımlardan yaklaşık N sayfalık yer önerileri (boş yer hesabı dahil; okuma uygulamasıyla aynı kural): küsuratlı olabilir;
+   boş kısım ya tamamen verilir ya da sayfa başında kesilir, yarım sayfadan küçük artık bırakılmaz */
+function parcaOpts(N,czN,adet){const boy=(a,b)=>{let t=0;for(let p=pageOf(a);p<=pageOf(b);p++){const x=Math.max(a,DS[p]),y=Math.min(b,DS[p+1]-1);if(x<=y)t+=(y-x+1)/(DS[p+1]-DS[p])}return t},out=[];
+ J.forEach((j,i)=>{if(czN&&j.n!=czN)return;((STF[i]||ST[i])?.gaps||[]).forEach(([x,y])=>{const ends=[];for(let p=pageOf(x)+1;p<=pageOf(y);p++){const e=DS[p]-1;if(e>=x&&e<y)ends.push(e)}ends.push(y);let en=null;
+  ends.forEach(e=>{const c=boy(x,e),r=e<y?boy(e+1,y):0;if(r>0&&r<0.5)return;const f=Math.abs(c-N)+(r>0?0.1:0);if(!en||f<en.f)en={a:x,b:e,s:c,f}});
+  if((!en||en.f>0.5)&&boy(x,y)>N){let e=x;while(e<y&&boy(x,e)<N-0.05)e++;const c=boy(x,e),r=e<y?boy(e+1,y):0;if(!(r>0&&r<0.5)){const f=Math.abs(c-N)+0.2;if(!en||f<en.f)en={a:x,b:e,s:c,f}}}
+  if(en)out.push(en)})});
+ return out.sort((p,q)=>p.f-q.f||p.a-q.a).slice(0,adet).map(o=>({a:o.a,b:o.b,boy:String(Math.round(o.s*10)/10).replace(".",",")}))}
+const parcaEt=(o,name)=>ivRecs(o.a,o.b,name).map(label).join(" + ")+` (${o.boy} sayfa)`;
 function givenAyahs(){const A=new Uint8Array(6236);J.forEach((j,i)=>{A.fill(1,j.a,j.b+1);((STF[i]||ST[i])?.gaps||[]).forEach(([a,b])=>A.fill(0,a,b+1))});return A}
 const pgf=i=>{if(i>=6236)return 605;const p=pageOf(i);return p+(i-DS[p])/Math.max(1,DS[p+1]-DS[p])};
 function surahInfo(){
@@ -2385,12 +2394,9 @@ async function localCmd(t,quiet){
    if(opts.length)msg=`${name} için ${czN?czN+". cüzde ":""}${N} sayfalık boş yerler. Birine dokunun, verilsin:${hadTxt}`;
    else if(runs.length){opts=runs.slice().sort((x,y)=>(y.b-y.a)-(x.b-x.a)||x.a-y.a).slice(0,4).map(r=>mk(r,r.a,r.b));
     msg=`${N} sayfalık bitişik boş yer kalmadı. En uzun boş yerler bunlar; birine dokunun, verilsin:${hadTxt}`}
-   else{/* tam boş sayfa yoksa: sayfa ortasından başlayan boş kısımlardan yaklaşık N sayfa (boş yer hesabındakiler dahil) */
-    const boy=(a,b)=>{let t=0;for(let p=pageOf(a);p<=pageOf(b);p++){const x=Math.max(a,DS[p]),y=Math.min(b,DS[p+1]-1);if(x<=y)t+=(y-x+1)/(DS[p+1]-DS[p])}return t},bos=[];
-    J.forEach((j,i)=>{if(czN&&j.n!=czN)return;((STF[i]||ST[i])?.gaps||[]).forEach(g=>bos.push(g))});
-    opts=bos.map(g=>{let a=g[0],b=a;while(b<g[1]&&boy(a,b)<N-0.05)b++;return{a,b,s:boy(a,b)}}).sort((x,y)=>Math.abs(x.s-N)-Math.abs(y.s-N)||x.a-y.a).slice(0,4)
-     .map(o=>{const e=ivRecs(o.a,o.b,name);return{etiket:e.map(label).join(" + ")+` (yaklaşık ${String(Math.round(o.s*10)/10).replace(".",",")} sayfa)`,ekle:e,sil:[]}});
-    msg=opts.length?`${czN?czN+". cüzde ":""}Tam boş sayfa kalmadı. Sayfa ortasından başlayan boş yerler bunlar; birine dokunun, verilsin:${hadTxt}`:`${czN?czN+". cüzde ":""}Boş yer kalmadı.`}
+   else{/* tam boş sayfa yoksa: boş kısımlardan yaklaşık N sayfa (küsuratlı olabilir) */
+    opts=parcaOpts(N,czN,4).map(o=>({etiket:parcaEt(o,name),ekle:ivRecs(o.a,o.b,name),sil:[]}));
+    msg=opts.length?`${czN?czN+". cüzde ":""}Tam boş sayfa kalmadı. Şu boş yerler var; birine dokunun, verilsin:${hadTxt}`:`${czN?czN+". cüzde ":""}Boş yer kalmadı.`}
    const m=say(msg);if(opts.length)choices(m,opts,t);return true}}
  if(/(cüz|cuz|cüs|yer)\S*\s+(ver(in|elim|ir|sene)?|ayır(ın|alım|ır)?|ayir|bul(un|alım|ur)?)(?=\s|$)/.test(lt)&&!/^\d/.test(lt)){
   const cm=lt.match(/(\d{1,2})\s*\.?\s*(cüz|cuz|cüs)\S*/),cz=cm?+cm[1]:null;
@@ -2499,7 +2505,7 @@ function sureAnswer(q){
  const ok=alt.filter(a=>a.pick.length);
  if(ok.length==1&&dolu.length==1)parts.push(`Alternatif olarak ${orJoin(ok[0].pick.map(n=>`${sn(n)} suresi (${sLen(n)})`))} almak ister misiniz?`);
  else if(ok.length)parts.push(`Alternatif olarak ${ok.map(a=>`${sn(a.d.n)} yerine ${orJoin(a.pick.map(n=>`${sn(n)} (${sLen(n)})`))}`).join("; ")} almak ister misiniz?`);
- else if(dolu.length)parts.push("Şu an önerebileceğimiz boş bir sure kalmadı.");
+ else if(dolu.length)parts.push("Boş sure kalmadı; bunun yerine aynı uzunlukta boş bir yer verebiliriz.");
  return{st,bos,dolu,alt,durum:parts.join(" ")}}
 /* Kural: "Kişi adı + sure adı" (ör. "Ahmet Yasin", "Ali Kaya Mülk Nebe") = o sureyi o kişiye ver (onay sorulur) */
 const NS_ISIM=new Set(["yasin","yusuf","meryem","ibrahim","muhammed","nuh","yunus","lokman","hud","furkan","kevser","nur","duha","kamer","rahman"]);
@@ -2554,7 +2560,8 @@ function sureOnly(t){const q=norm(t).replace(/ (suresi|sure)$/,"");const i=SNN.i
 function sureReply(q){
  const r=sureAnswer(q),sn=n=>SN[n-1];
  const lines=[`Sure isteği${q.name?" — "+q.name:""}:`].concat(r.st.map(x=>`${x.bos?"✓":x.tam?"✗":"◐"} ${sn(x.n)} (${sLen(x.n)}): ${x.bos?"boş":(x.tam?"dolu":"bir kısmı verilmiş")+" — "+x.who.join(", ")}`));
- r.alt.forEach(a=>lines.push(a.pick.length?`↪ ${sn(a.d.n)} yerine öneri: ${a.pick.map(n=>`${sn(n)} (${sLen(n)})`).join(", ")}`:`↪ ${sn(a.d.n)} için boş alternatif yok`));
+ r.alt.forEach(a=>{if(!a.pick.length)a.parca=parcaOpts(sureLen(a.d.n),null,3)});
+ r.alt.forEach(a=>lines.push(a.pick.length?`↪ ${sn(a.d.n)} yerine öneri: ${a.pick.map(n=>`${sn(n)} (${sLen(n)})`).join(", ")}`:a.parca.length?`↪ Boş sure kalmadı; ${sn(a.d.n)} uzunluğunda boş yerler: ${a.parca.map(o=>parcaEt(o)).join(" · ")}`:`↪ ${sn(a.d.n)} için boş yer kalmadı`));
  const m=say(lines.join("\n")+"\n(limitinizden düşmedi)");
  const box=HW.msgBox({phone:q.name?(TEL[q.name]||""):"",text:()=>HW.fill(sureTpl.get(),{isim:q.name||"",durum:sureAnswer(q).durum,tarih:HW.today()}),tpl:sureTpl});
  box.classList.add("suremsg");
@@ -2562,6 +2569,7 @@ function sureReply(q){
  if(q.name){
   if(r.bos.length)acts.append(btn(`Boş olanları ${dat(q.name)} ver (${r.bos.length})`,()=>doEdit(r.bos.map(x=>clean({tur:"sure",sure:x.n,kisi:q.name})),[],`Sure verildi: ${q.name}`,null,true),"choice"));
   r.alt.forEach(a=>a.pick.forEach(n=>acts.append(btn(`${sn(n)} suresini ver`,()=>doEdit([clean({tur:"sure",sure:n,kisi:q.name})],[],`Sure verildi: ${q.name}`,null,true),"choice ghost"))));
+  r.alt.forEach(a=>(a.parca||[]).forEach(o=>acts.append(btn(`${parcaEt(o)} ver`,()=>doEdit(ivRecs(o.a,o.b,q.name).map(clean),[],`Yer verildi: ${q.name}`,null,true),"choice ghost"))));
  }
  m.after(box);if(acts.childElementCount)box.after(acts);return true}
 /* Kendi komutlarım */
