@@ -1736,7 +1736,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     }
     function gonder() {
       clearTimeout(oZam);
-      ortakGonder(oid).then(function (j) {
+      return ortakGonder(oid).then(function (j) {
         if (!j) return ortakYaz(null);
         if (t.tekKisi && j.bitti) j.ben = 2;   /* tur bu okumayla tamamlandı: bu kişi okudu sayılır */
         if (t.tekKisi && j.fazla) { var f = document.createElement("div"); f.className = "tkrBitti"; f.innerHTML = "<b>Yerler dolmuştu</b>Bütün yerler başkaları tarafından alındığı için okumanız sayılmadı. Allah kabul etsin"; d.appendChild(f); setTimeout(function () { f.remove(); }, 4000); LS.set(tekK, ""); }
@@ -1793,7 +1793,15 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       d.appendChild(o);
     };
     d.querySelector(".tkrX").onclick = function () {
-      if (d._anaDon) { var ek = history.state && history.state.tkr ? 1 : 0; tkrKapat(); geriGit(ek); return; }   /* ortak okuma: çıkınca ana ekrana */
+      if (d._anaDon) {   /* ortak okuma: çıkınca ana ekrana; okumalar önce sunucuya yazılır (yoksa ana ekran eski sayıyı gösterir) */
+        var bx = this, git = function () { if (bx._git) return; bx._git = 1; var ek = history.state && history.state.tkr ? 1 : 0; tkrKapat(); geriGit(ek); };
+        if (t.ortak && (ortakBek(oid) || ortakYolda[oid]) && navigator.onLine !== false) {
+          bx.disabled = true; bx.textContent = "Kaydediliyor…";
+          gonder().then(git, git); setTimeout(git, 8000);
+          return;
+        }
+        return git();
+      }
       if (tkrKapat()) { try { if (history.state && history.state.tkr) { popYokSay = true; history.back(); } } catch (e) {} } };
   }
   var HZQ = {};
