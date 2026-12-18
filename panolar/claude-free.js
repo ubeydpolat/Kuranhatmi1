@@ -771,7 +771,8 @@
       return out;
     },
     link: function (p, isim) {
-      try { return new URL("../" + PYOL[p] + "/?kisi=" + encodeURIComponent(isim), location.href).href; } catch (e) { return "../" + PYOL[p] + "/?kisi=" + encodeURIComponent(isim); }
+      var q = "/?kisi=" + encodeURIComponent(isim) + (HPYER.ana ? "&ana=1" : "");
+      try { return new URL("../" + PYOL[p] + q, location.href).href; } catch (e) { return "../" + PYOL[p] + q; }
     },
     // Kimlik kartı kutusu: kişinin öteki panolardaki yerleri (Kişiler sayfasındaki gibi), dokununca o pano kişinin kartıyla açılır (yoksa null)
     kutu: function (n, burada) {
@@ -803,10 +804,29 @@
     },
     // Pano "?kisi=İsim" ile açıldıysa veri gelince o kişinin kartı açılır
     acilis: function (hazir, ac) {
-      var n = ""; try { n = new URLSearchParams(location.search).get("kisi") || ""; } catch (e) {}
+      var n = "", ana = false; try { var sp = new URLSearchParams(location.search); n = sp.get("kisi") || ""; ana = sp.get("ana") === "1"; } catch (e) {}
       if (!n) return;
-      try { var u = new URL(location.href); u.searchParams.delete("kisi"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) {}
-      var k = 0, iv = setInterval(function () { var ok = false; try { ok = hazir(); } catch (e) {} if (!ok && ++k < 60) return; clearInterval(iv); if (ok) setTimeout(function () { try { ac(n); } catch (e) {} }, 300); }, 500);
+      try { var u = new URL(location.href); u.searchParams.delete("kisi"); u.searchParams.delete("ana"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) {}
+      if (ana) HPYER.ana = true;
+      var k = 0, iv = setInterval(function () { var ok = false; try { ok = hazir(); } catch (e) {} if (!ok && ++k < 60) return; clearInterval(iv); if (ok) setTimeout(function () { try { ac(n); } catch (e) {} if (ana) HPYER.anaDonus(); }, 300); }, 500);
+    },
+    /* Ana ekrandan açılan kişi kartı kapanınca (✕, Kapat, geri tuşu) ana ekrana dönülür.
+       "Listede/Panoda göster" ya da "↑ Pano başına dön" seçilirse panoda kalınır. */
+    anaDonus: function () {
+      var acik = false, kapaT = 0, dur = false;
+      document.addEventListener("click", function (e) { if (e.target instanceof Element && e.target.closest(".hwback")) dur = true; }, true);
+      var iv = setInterval(function () {
+        var cb = document.getElementById("cardBack");
+        if (dur || (cb && !cb.hidden && getComputedStyle(cb).display !== "none")) { clearInterval(iv); return; }
+        if (document.querySelector(".hwwin")) { acik = true; kapaT = 0; return; }
+        if (!acik) return;
+        if (!kapaT) { kapaT = Date.now(); return; }
+        if (Date.now() - kapaT < 900) return;
+        clearInterval(iv);
+        var anaU = new URL("../", location.href).href, r = "";
+        try { r = document.referrer ? new URL(document.referrer).href.split("#")[0].replace(/index\.html$/, "") : ""; } catch (e) {}
+        if (r === anaU && history.length > 1) history.back(); else location.replace(anaU);
+      }, 150);
     }
   };
   window.HPYer = HPYER;

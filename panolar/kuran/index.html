@@ -6,7 +6,7 @@ var u=location.href.split("#")[0],k="hp_tazele_"+location.pathname,t=+sessionSto
 fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(eski){return fetch(u,{cache:"reload"}).then(function(r){return r.ok?r.text():null}).then(function(yeni){
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
 
-<script src="../claude-free.js?v=20261218b" data-pano="kuran"></script>
+<script src="../claude-free.js?v=20261219a" data-pano="kuran"></script>
 <script src="../ayet-bas.js?v=20261211a"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.ramsep{white-space:nowrap;font-weight:600}
@@ -670,6 +670,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     const tb = mk("button", "✎", "small hwic"); tb.type = "button"; tb.title = "Genel mesaj yapısını düzenle"; tb.setAttribute("aria-label", "Genel mesaj yapısını düzenle"); h.append(tb);
     const ta = mk("textarea"); ta.rows = 4; ta.maxLength = 2000; ta.setAttribute("aria-label", "Gönderilecek mesaj"); ta.value = okY(o.text(), o.link);
     const lk = okuDugme(o.link, ta); if (lk) h.append(lk);
+    if (o.isim && window.HPMesaj) { const hz = mk("button", "📋", "small hwic"); hz.type = "button"; hz.title = "Hazır mesajlar, link ekleme"; hz.setAttribute("aria-label", "Hazır mesajlar ve okuma / takvim linki ekleme"); hz.onclick = () => HPMesaj.tek(typeof o.isim === "function" ? o.isim() : o.isim); h.append(hz); }
     const wa = mk("a", "", "hwwa"); wa.target = "_blank"; wa.rel = "noopener";
     const sms = mk("a", "✉️ SMS ›", "hwsms"); sms.title = "Aynı mesajı SMS olarak gönder"; const upd = () => { const num = waNum(typeof o.phone === "function" ? o.phone() : o.phone); wa.textContent = num ? "WhatsApp'ta aç ›" : "WhatsApp'ta aç (kişiyi seçerek) ›"; wa.href = "https://wa.me/" + num + "?text=" + encodeURIComponent(ta.value); sms.href = smsHref(num, ta.value); };
     ta.addEventListener("input", () => { box.classList.add("dirty"); upd(); }); wa.addEventListener("click", upd); sms.addEventListener("click", upd); upd();
@@ -3034,7 +3035,7 @@ function cardFill(n, body) {
   { let ob = null; try { ob = window.HPYer ? HPYer.kutu(n, ps.length > 0) : null; } catch (e) {} if (ob) { ob.style.marginTop = "10px"; yer.append(ob); } }
   cardNumOpen = null;
   const tel = el("div", "kk"); tel.append(el("b", "", "📞 Telefon"), telBlock(n));
-  const msg = el("div", "kk"); msg.append(HW.msgBox({ phone: () => (data.telefonlar || {})[n] || "", text: () => waMsg(n), link: () => okuBlokK(n), tpl: msgTpl, ro: readOnly }));
+  const msg = el("div", "kk"); msg.append(HW.msgBox({ isim: n, phone: () => (data.telefonlar || {})[n] || "", text: () => waMsg(n), link: () => okuBlokK(n), tpl: msgTpl, ro: readOnly }));
   { let dg = null; try { dg = window.HPHesap && HPHesap.dagitim ? HPHesap.dagitim(n, allPeople(), x => openCard(x)) : null; } catch (e) {} if (dg) body.append(dg); }
   body.append(yer, tel);
   if (ps.length) body.append(tkBox(n, ps), ctBox(n));
