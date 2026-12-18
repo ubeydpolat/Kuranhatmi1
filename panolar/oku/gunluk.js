@@ -40,6 +40,7 @@
     "#gKart .a{margin:6px 0 0;color:var(--soft,#667);font-size:.95rem}#gKart .im{font-style:italic}" +
     "#gKart .b{margin-top:14px;font:inherit;font-weight:700;border:0;border-radius:999px;padding:9px 22px;background:var(--yesil,#1f6b4f);color:#fff;cursor:pointer}" +
     ":root[data-theme=dark] #gKart .b{background:var(--altin,#d4a94a);color:#1d2a24}" +
+    "#gKart .b+.b{margin-left:10px;background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}" +
     "#gKart .sure{position:absolute;left:0;bottom:0;height:3px;background:var(--altin,#b8892b);animation:gkS " + SURE / 1000 + "s linear forwards}" +
     "@keyframes gkA{from{opacity:0}to{opacity:1}}@keyframes gkS{from{width:100%}to{width:0}}" +
     "@keyframes gkG{from{transform:translateY(12px) scale(.95);opacity:.6}to{transform:none;opacity:1}}";
@@ -74,7 +75,7 @@
   }
   function ortaklar(O) {
     return (O || []).filter(function (o) { return !o.tamamlandi && !o.ben && (!o.kisi || (o.hedef || 0) > (o.alinan || 0)); }).map(function (o) {
-      return { id: "o:" + o.id + ":" + (o.tur_say || 0), s: "👥", y: T("gk_ortak", { hedef: (+o.hedef || 0).toLocaleString("tr"), ad: o.ad }), o: o, b: T("gk_yeral") };
+      return { id: "o:" + o.id + ":" + (o.tur_say || 0), s: "👥", y: T("gk_ortak", { hedef: (+o.hedef || 0).toLocaleString("tr"), ad: o.ad }), alt: T("gk_soru"), o: o };
     });
   }
 
@@ -98,18 +99,20 @@
         (x.s ? '<div class="s">' + x.s + "</div>" : "") +
         '<p class="y' + (x.tb ? " tb" : "") + '">' + esc(x.y) + "</p>" +
         (x.alt ? '<p class="a' + (x.tb ? " im" : "") + '">' + esc(x.alt) + "</p>" : "") +
-        (x.b && (x.git || x.o) ? '<button type="button" class="b">' + esc(x.b) + " ›</button>" : "") +
-        '<div class="sure"></div></div>';
+        (x.o ? '<div><button type="button" class="b">' + esc(T("gk_evet")) + '</button><button type="button" class="b">' + esc(T("gk_hayir")) + "</button></div>"
+          : x.b && x.git ? '<button type="button" class="b">' + esc(x.b) + " ›</button>" : "") +
+        (x.o ? "" : '<div class="sure"></div>') + "</div>";
       D.innerHTML = h;
       var k = D.querySelector(".k");
       k.querySelector(".x").onclick = function () { sonraki(); };
-      var b = k.querySelector(".b");
-      if (b) b.onclick = function () { hepsi(); if (x.o && window.HPOrtak) HPOrtak.ac(x.o); else if (x.git) location.href = x.git; };
+      var b = k.querySelectorAll(".b");
+      if (b[0]) b[0].onclick = function () { hepsi(); if (x.o && window.HPOrtak) HPOrtak.ac(x.o); else if (x.git) location.href = x.git; };
+      if (b[1]) b[1].onclick = function () { sonraki(); };   /* Hayır: bu kart kapanır */
       /* yana kaydırınca sıradakine */
       var x0 = null;
       k.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
       k.addEventListener("touchend", function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) sonraki(dx > 0); }, { passive: true });
-      z = setTimeout(function () { sonraki(); }, SURE);
+      if (!x.o) z = setTimeout(function () { sonraki(); }, SURE);   /* soru kartı cevap bekler */
     }
     function sonraki(sag) {
       clearTimeout(z);
