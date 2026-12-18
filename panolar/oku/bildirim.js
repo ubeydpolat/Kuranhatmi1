@@ -798,9 +798,22 @@
       izinIste().then(function () { arkaPlanKaydet(); return navigator.storage && navigator.storage.persist ? navigator.storage.persist() : null; })
         .catch(function () {}).then(function () { indir(false); if (!vYer()) izinDurum("geolocation").then(function (st) { if (st !== "denied") konumdanYer(); }); });
     };
-    var kapa = function (oku) { if (d.querySelector(".gos input").checked) LSs("hp_talimat_gosterme", "1"); d.remove(); if (oku) talimat(); if (izinSor) izinler(); };
+    var kapa = function (oku) { if (d.querySelector(".gos input").checked) LSs("hp_talimat_gosterme", "1"); d.remove(); if (oku) talimat(); if (izinSor) izinler(); setTimeout(hatimBilgi, 600); };
     d.querySelector(".ev").onclick = function () { kapa(true); };
     d.querySelector(".hy").onclick = function () { kapa(false); };
+  }
+  /* Talimat sorusundan (ve okunduysa talimattan) sonra bir kez: "Hatim almak isteyenler ☰ Menü'den alabilir" [Tamam].
+     Menüsü olmayan kayıtsız girişte gösterilmez. Yazı panodan değiştirilir (hatim_bilgi). */
+  function hatimBilgi() {
+    if (LSg("hp_hatim_bilgi")) return;
+    var R = document.documentElement.classList; if (R.contains("girisEk") && !R.contains("menuVar")) return;
+    if (document.querySelector(".hpAyar,.hpSoru,#gKart")) { setTimeout(hatimBilgi, 800); return; }
+    LSs("hp_hatim_bilgi", "1");
+    var M = window.HPMetin, y = M ? M.T("hatim_bilgi") : "➕ Hatim almak isteyenler ☰ Menü'den alabilir.";
+    var d = document.createElement("div"); d.className = "hpSoru";
+    d.innerHTML = '<div class="hpSoruK" role="dialog" aria-modal="true"><p>' + esc(y) + '</p><div class="dg" style="grid-template-columns:1fr"><button type="button">Tamam</button></div></div>';
+    document.body.appendChild(d);
+    d.querySelector("button").onclick = function () { d.remove(); };
   }
   /* --- 📘 Kullanma talimatı --- */
   function talimat() {
