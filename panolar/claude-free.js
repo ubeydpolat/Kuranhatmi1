@@ -576,7 +576,7 @@
     catch (e) { return "https://ubeydpolat.github.io/kuranhatmi1/panolar/kuran-oku/"; }
   })();
   /* Okuma dizini: aynı projenin dağıtımlarından güncel olana yazılır (biri eski sürümde kalsa da çalışsın) */
-  var OKU_APILER = ["https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec","https://script.google.com/macros/s/AKfycbzme_0rWeeUkMxCS8amkGcxU69o2nBg1jN7HG5iag4lLB-3d5_KoYQB73uZEOZJ2lWz0g/exec","https://script.google.com/macros/s/AKfycbyaomwT_vQVSEkW5y2iwifOa4b4NhRobs4_Wqim5HulIRtlDsFH1hFHwul2qdpfgbJ9Pg/exec","https://script.google.com/macros/s/AKfycbwIgC5oMGh5zDWJLQcSBEWpFqQTQPAQDkFgZX6rp3nVpCB1cFG84pbktWWNEUCS38AcEQ/exec"];
+  var OKU_APILER = ["https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec"];
   function okuDizinGonder(dz) {
     var i = 0, body = JSON.stringify({ op: "okuDizin", pano: PANO, k: LS.get("hp_key") || "", m: dz });
     // Son çalışan adres önce denenir; sayfa kapansa da istek tamamlansın diye keepalive (64 KB'a kadar)

@@ -172,7 +172,7 @@ function sifreyiSifirla() { P.deleteProperty("sifre"); }
  * "mubarekKur" bir kez çalıştırılınca "uyandir" 5 dakikada bir sayfayı yoklar.
  * Gece 01:00-06:00 arası (Türkiye saati) yoklamaz, kotadan tasarruf olsun.
  */
-var WEB_URL = "https://script.google.com/macros/s/AKfycbwIgC5oMGh5zDWJLQcSBEWpFqQTQPAQDkFgZX6rp3nVpCB1cFG84pbktWWNEUCS38AcEQ/exec";
+var WEB_URL = "https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec";
 function uyandir() {
   var saat = Number(Utilities.formatDate(new Date(), "Europe/Istanbul", "H"));
   if (saat >= 1 && saat < 6) return;
