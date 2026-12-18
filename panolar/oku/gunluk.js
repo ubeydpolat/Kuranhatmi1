@@ -33,14 +33,13 @@
     "#gKart .k{position:relative;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:26px 22px 20px;overflow:hidden;touch-action:pan-y;animation:gkG .35s ease-out}" +
     "#gKart .k.cik{transition:transform .3s ease-in,opacity .3s;transform:translateX(-115%) rotate(-6deg);opacity:0}" +
     "#gKart .k.cikS{transition:transform .3s ease-in,opacity .3s;transform:translateX(115%) rotate(6deg);opacity:0}" +
-    "#gKart .x{position:absolute;top:8px;right:8px;width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:var(--soft,#667);font-size:1.15rem;cursor:pointer}" +
     "#gKart .s{font-size:2rem;line-height:1;margin-bottom:10px}" +
     "#gKart .y{margin:0;font-size:1.08rem;font-weight:700;line-height:1.4}" +
     "#gKart .tb{font-size:1.2rem;font-weight:800;color:var(--yesil,#1f6b4f)}:root[data-theme=dark] #gKart .tb{color:var(--altin,#d4a94a)}" +
     "#gKart .a{margin:6px 0 0;color:var(--soft,#667);font-size:.95rem}#gKart .im{font-style:italic}" +
     "#gKart .b{margin-top:14px;font:inherit;font-weight:700;border:0;border-radius:999px;padding:9px 22px;background:var(--yesil,#1f6b4f);color:#fff;cursor:pointer}" +
     ":root[data-theme=dark] #gKart .b{background:var(--altin,#d4a94a);color:#1d2a24}" +
-    "#gKart .b+.b{margin-left:10px;background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}" +
+    "#gKart .b+.b{margin-left:10px}#gKart .b+.b,#gKart .b.kp{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}" +
     "#gKart .sure{position:absolute;left:0;bottom:0;height:3px;background:var(--altin,#b8892b);animation:gkS " + SURE / 1000 + "s linear forwards}" +
     "@keyframes gkA{from{opacity:0}to{opacity:1}}@keyframes gkS{from{width:100%}to{width:0}}" +
     "@keyframes gkG{from{transform:translateY(12px) scale(.95);opacity:.6}to{transform:none;opacity:1}}";
@@ -95,17 +94,17 @@
       var x = Q[n], kalan = Q.length - n - 1, h = "";
       if (kalan > 1) h += '<div class="g g2"></div>';
       if (kalan > 0) h += '<div class="g g1"></div>';
-      h += '<div class="k" role="dialog" aria-modal="true"><button type="button" class="x" aria-label="Kapat">✕</button>' +
+      h += '<div class="k" role="dialog" aria-modal="true">' +
         (x.s ? '<div class="s">' + x.s + "</div>" : "") +
         '<p class="y' + (x.tb ? " tb" : "") + '">' + esc(x.y) + "</p>" +
         (x.alt ? '<p class="a' + (x.tb ? " im" : "") + '">' + esc(x.alt) + "</p>" : "") +
         (x.o ? '<div><button type="button" class="b">' + esc(T("gk_evet")) + '</button><button type="button" class="b">' + esc(T("gk_hayir")) + "</button></div>"
-          : x.b && x.git ? '<button type="button" class="b">' + esc(x.b) + " ›</button>" : "") +
+          : '<div>' + (x.b && x.git ? '<button type="button" class="b">' + esc(x.b) + " ›</button>" : "") + '<button type="button" class="b kp">' + esc(T("gk_kapat")) + "</button></div>") +
         (x.o ? "" : '<div class="sure"></div>') + "</div>";
       D.innerHTML = h;
       var k = D.querySelector(".k");
-      k.querySelector(".x").onclick = function () { sonraki(); };
-      var b = k.querySelectorAll(".b");
+      var b = k.querySelectorAll(".b:not(.kp)"), kp = k.querySelector(".kp");
+      if (kp) kp.onclick = function () { sonraki(); };            /* Kapat: bu kart kapanır, sıradaki gelir */
       if (b[0]) b[0].onclick = function () { hepsi(); if (x.o && window.HPOrtak) HPOrtak.ac(x.o); else if (x.git) location.href = x.git; };
       if (b[1]) b[1].onclick = function () { sonraki(); };   /* Hayır: bu kart kapanır */
       /* yana kaydırınca sıradakine */
@@ -129,14 +128,16 @@
   var yeni = function (x) { return x.o ? !ortGor[x.id] : !gor.i[x.id]; };
 
   /* ekran hazır olunca (yükleme ekranı, izinler ya da başka pencere açık değilken) */
-  var deneme = 0, bitti = false;
+  var bitti = false;
   function bak() {
     if (bitti || acik) return;
     var ana = document.getElementById("liste"), ekr = ana ? ana.getAttribute("data-ekran") || "" : "giris";
     var liste = ana && ana.querySelector("a.yer.hs"), kayitsiz = ekr === "kayitsiz";
-    var mesgul = (window.HPKurAcik && HPKurAcik()) || document.querySelector(".hpAyar") || (function () { var s = document.getElementById("yaSoru"); return s && !s.hidden; })();
-    if (!M.goster("gunluk_kart") || ekr === "giris" || (!liste && !kayitsiz)) { if (++deneme < 30) setTimeout(bak, 1000); return; }
-    if (mesgul) { if (++deneme < 60) setTimeout(bak, 1000); return; }
+    var gz = function (id) { var e = document.getElementById(id); return e && !e.hidden && getComputedStyle(e).display !== "none"; };
+    var mesgul = (window.HPKurAcik && HPKurAcik()) || document.querySelector(".hpAyar,.hpSoru") || gz("yaSoru") || gz("yeral") || gz("kayitBilgi") || gz("kurtarif") || document.hidden;
+    if (!M.goster("gunluk_kart")) return;
+    /* giriş ekranında isim yazılırken ne kadar beklenirse beklensin: okuma ekranına geçilince kart açılır */
+    if (ekr === "giris" || (!liste && !kayitsiz) || mesgul) { setTimeout(bak, 1000); return; }
     bitti = true;
     var yerel = tebrikler().concat(liste ? yerler() : []);
     var O = window.HPOrtak ? HPOrtak.hazir() : null;

@@ -56,6 +56,7 @@
     ["Günlük bildirim kartı", "gk_soru", "Ortak okuma sorusu", "Yer almak ister misiniz?"],
     ["Günlük bildirim kartı", "gk_evet", "Ortak okuma: Evet düğmesi", "Evet"],
     ["Günlük bildirim kartı", "gk_hayir", "Ortak okuma: Hayır düğmesi", "Hayır"],
+    ["Günlük bildirim kartı", "gk_kapat", "Kapat düğmesi", "Kapat"],
     ["Hatimden yer al", "yeral_baslik", "Sayfa başlığı", "Hatimden yer al"],
     ["Hatimden yer al", "yeral_kendi", "Sekme: kendisi için", "Kendiniz için"],
     ["Hatimden yer al", "yeral_baska", "Sekme: başkası için", "Başkası için"],
