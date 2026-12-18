@@ -254,7 +254,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .tkrSay.sonda { position:static; margin:22px auto 10px; }
   .tkrIc:has(.sonda) { padding-bottom:40px; }
   :root[data-theme=dark] .tkrSay { border-color:rgba(255,255,255,.45); background:rgba(255,255,255,.10); color:rgba(255,255,255,.92); }
-  .tkrEksi { position:fixed; right:calc(1px + env(safe-area-inset-right)); bottom:calc(10px + env(safe-area-inset-bottom)); z-index:41; border:2px solid #b3261e; background:var(--sayfa); color:#b3261e; border-radius:16px; padding:6px 7px; font-size:.85rem; font-weight:900; box-shadow:0 1px 4px rgba(0,0,0,.25); cursor:pointer; }  /* −1: kırmızı çubuğun en altında */
+  .tkrUst .tkrEksi { display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; margin-left:8px; width:32px; height:32px; padding:0; border:0; border-radius:50%; background:#C62828; color:#fff; font-size:.8rem; font-weight:900; box-shadow:0 1px 4px rgba(0,0,0,.3); }  /* −1: başlıkta hedef sayının sağında, kırmızı yuvarlak */
+  .tkrUst .tkrEksi:active { background:#9e1f1f; }
   .tkrBitti { position:fixed; inset:0; margin:auto; width:fit-content; height:fit-content; max-width:84vw; box-sizing:border-box; z-index:45; background:var(--card); border:2px solid var(--altin); border-radius:22px; padding:20px 24px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.3); animation:kkart 2.8s cubic-bezier(.2,1.4,.4,1) forwards; pointer-events:none; }
   .tkrBitti b { display:block; font-size:1.6rem; color:var(--ust); margin-bottom:4px; }
   :root[data-theme=dark] .tkrBitti b { color:var(--altin); }
@@ -263,7 +264,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .tkrIc { scrollbar-width:none; } .tkrIc::-webkit-scrollbar { display:none; }
   .tkrIcK.sr .tkrIc { padding-right:24px; }
   .tkrSerit { position:absolute; top:0; bottom:0; right:0; width:calc(38px + env(safe-area-inset-right)); z-index:3; border:0; background:transparent; padding:0; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-  .tkrSerit i { position:absolute; right:calc(10px + env(safe-area-inset-right)); top:10px; bottom:calc(52px + env(safe-area-inset-bottom)); width:7px; border-radius:4px; background:rgba(198,40,40,.18); overflow:hidden; }
+  .tkrSerit i { position:absolute; right:calc(10px + env(safe-area-inset-right)); top:10px; bottom:calc(10px + env(safe-area-inset-bottom)); width:7px; border-radius:4px; background:rgba(198,40,40,.18); overflow:hidden; }
   .tkrSerit i b { position:absolute; left:0; right:0; bottom:0; height:0; background:#C62828; transition:height .15s; }
   .tkrSy { display:inline-block; font-size:1.25rem; font-weight:900; color:#ffe08a; direction:ltr; }
   .tkrSy.vur { animation:tkrVur .55s cubic-bezier(.2,1.6,.4,1); }
@@ -1640,12 +1641,12 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     }
     if (metin.length) html += '<div class="metin"><span class="serit">' + metin.join(" ") + "</span></div>";
     var d = document.createElement("div"); d.className = "tkrMod"; d.setAttribute("role", "dialog");
-    d.innerHTML = '<div class="tkrUst"><button type="button" class="tkrX" aria-label="Kapat">✕ Çık</button><b>' + esc(t.ad) + (t.tekKisi ? " · ortak okuma" : ' · <span class="tkrSy">0</span> / ' + t.n) + '</b>' + (t.tekKisi ? "<span></span>" : '<button type="button" class="tkrSif" aria-label="Sayacı sıfırla">↺ Sıfırla</button>') + '</div>' +
+    d.innerHTML = '<div class="tkrUst"><button type="button" class="tkrX" aria-label="Kapat">✕ Çık</button><b>' + esc(t.ad) + (t.tekKisi ? " · ortak okuma" : ' · <span class="tkrSy">0</span> / ' + t.n + '<button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>') + '</b>' + (t.tekKisi ? "<span></span>" : '<button type="button" class="tkrSif" aria-label="Sayacı sıfırla">↺ Sıfırla</button>') + '</div>' +
       (t.ortak ? '<div class="tkrOrtak">…</div>' : "") +
       '<div class="tkrIcK"><div class="tkrIc"><div class="tkrMetin">' + html + '</div>' +
       /* tekKisi (Tahmidiye): Okudum düğmesi yazının üstünde durmaz, metnin en sonunda yer alır */
       (t.tekKisi ? '<button type="button" class="tkrSay sonda" aria-label="Okuyunca dokunun"><span class="n">✓</span><small>Okudum</small></button>' : "") + '</div><div class="tkrOrtu u"></div><div class="tkrOrtu a"></div>' +
-      (t.tekKisi ? "" : '<button type="button" class="tkrSerit" aria-label="Okudukça dokunun"><i><b></b></i></button>') + '</div>' + (t.tekKisi ? "" : '<button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>') +
+      (t.tekKisi ? "" : '<button type="button" class="tkrSerit" aria-label="Okudukça dokunun"><i><b></b></i></button>') + '</div>' +
 "";
     document.body.appendChild(d); tkrAcikEl = d; document.documentElement.style.overflow = "hidden"; d._anaDon = !!t.anaDon;
     try { if (!(history.state && history.state.tkr)) history.pushState({ tkr: 1, tam: history.state && history.state.tam }, ""); } catch (e) {}
