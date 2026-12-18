@@ -552,7 +552,7 @@
   var tl = function (x) { return (+x || 0).toLocaleString("tr"); };
   var blokYenile = function () { var e = document.getElementById("anaBlok"); if (e) e.remove(); anaYerlestir(); };
   /* "Yer al/bırak" penceresi (Tahmidiye ve Tefriciye aynı):
-     kırmızı "Yerimi bırak" (okunmamış yeri varsa) · yeşil "Yer al" / "İlave yer al" (boş yer varsa) ·
+     yeşil "Yer al" / "İlave yer al" (boş yer varsa) · altında kırmızı "Yerimi bırak" (okunmamış yeri varsa) ·
      "↻ Yeniden başlat" (yerler dolmuş ya da tamamlanmışsa, panodan açıksa) · Vazgeç */
   function ortakPencere(o) {
     if (!kisiKod()) return;
@@ -564,8 +564,8 @@
     var h = "<h3>👥 " + esc(o.ad) + '</h3><p class="yer">' + bilgi + "</p>";
     if (alabilir && o.adet) h += '<input id="oAlN" type="number" inputmode="numeric" min="1" max="' + kalan + '" placeholder="Kaç adet? (ör. ' + Math.min(100, kalan) + ')" style="' + inpSt + '">';
     h += '<div class="opd">' +
-      (birakabilir ? '<button type="button" class="oBr" data-br>✕ ' + (tek && kal === 1 ? "Yerimi bırak" : "Okunmamış " + tl(kal) + (tek ? " yeri" : " adedi") + " bırak") + "</button>" : "") +
       (alabilir ? '<button type="button" class="oAl" data-al>＋ ' + (o.ben ? "İlave yer al" : "Yer al") + "</button>" : "") +
+      (birakabilir ? '<button type="button" class="oBr" data-br>✕ ' + (tek && kal === 1 ? "Yerimi bırak" : "Okunmamış " + tl(kal) + (tek ? " yeri" : " adedi") + " bırak") + "</button>" : "") +
       (yb ? '<button type="button" class="oYb" data-yb>↻ Yeniden başlat</button>' : "") +
       '<button type="button" class="oVz" data-x>Vazgeç</button></div>';
     soruAc(h);
