@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
+<script src="oniz.js?v=20261219c"></script>
 <script>/* Varsayılan gündüz modu: gece modu yalnız seçilince (hp_tema=dark) */try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
 <script>/* Güncel sürüm denetimi: sayfa telefonun önbelleğinden açıldıysa sunucudaki hâli alınır; farklıysa bir kez yenilenir */
 (function(){try{var n=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];if(!n||n.transferSize>0||!window.fetch)return;
@@ -17,7 +18,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Okuma">
 <title>Okuma yerleriniz</title>
-<script src="metin.js?v=20261219b"></script>
+<script src="metin.js?v=20261219c"></script>
 <script>try{var t=localStorage.getItem("hp_tema");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <script>/* Yükleme ekranı gelecekse sayfanın geri kalanı ilk andan gizlenir: önce program görünüp sonra yükleme ekranı gelmesin */
 (function(){try{var u=navigator.userAgent||"",tel=/Android|iPhone|iPad|iPod/i.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
@@ -571,7 +572,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     /* Kayıtsız giriş: kitaplar (Kur'an, Cevşen) açılır. Telefon bunu hatırlamaz: uygulama her açılışta yine bu giriş sayfasıyla açılır;
        kayıtsız bölümde geri tuşuna basınca da buraya dönülür. */
     var kyb = document.getElementById("kayitsizBtn");
-    if (kyb) kyb.onclick = function () { if (HPMetin.ONIZLEME) return; kayitsizGir(); };
+    if (kyb) kyb.onclick = function () { if (HPMetin.KISITLI) return; kayitsizGir(); };
     var inp = document.getElementById("adg"), msj = document.getElementById("msj"), sec = document.getElementById("sec");
     var secEl = function (o) {
       var b = document.createElement("button"); b.className = "oneri"; b.type = "button";
@@ -692,7 +693,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   /* "Kayıt Ol" (sayfası yeral.js): isim + telefon → hatim alma sayfası → hatim alınca okuma sayfası */
   function kayitOlHtml(soru) { return '<div class="secim kayitli"><p>' + esc0(soru) + '</p><button type="button" class="kayitOl">' + esc0(T("kayit_dugme")) + '</button></div>'; }
   function kayitOlBagla() {
-    [].forEach.call(ana0.querySelectorAll(".kayitOl"), function (b) { b.onclick = function () { if (HPMetin.ONIZLEME) return; if (!window.HPYerAl) return; if (b.getAttribute("data-hatim") && HPYerAl.hatimAl) HPYerAl.hatimAl(); else HPYerAl.kayit(); }; });
+    [].forEach.call(ana0.querySelectorAll(".kayitOl"), function (b) { b.onclick = function () { if (HPMetin.KISITLI) return; if (!window.HPYerAl) return; if (b.getAttribute("data-hatim") && HPYerAl.hatimAl) HPYerAl.hatimAl(); else HPYerAl.kayit(); }; });
   }
   /* Kayıtsız okuma bölümü: Kur'an-ı Kerîm ve Büyük Cevşen (kartları kitap.js koyar), ortak okumalar, mübarek gün hatimleri; altta "Kayıt Ol" */
   var SSg = function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
@@ -722,7 +723,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     if (ana0.getAttribute("data-ekran") === "kayitsiz" && !s.ky && !s.kp && !s.yeral && !s.tkr) { SSs("hp_ky_oturum", null); form(); scrollTo(0, 0); }
   });
   /* Panodaki önizleme: bu telefondaki kayıtlara dokunmadan istenen ekran gösterilir */
-  if (HPMetin.ONIZLEME) {
+  if (HPMetin.KISITLI) {
     var oe = q.get("onizleme");
     if (oe === "giris") form(); else { kayitsizEkran(); if (oe === "yeral") setTimeout(function () { if (window.HPYerAl) HPYerAl.ac(); }, 50); else if (oe === "kayit") setTimeout(function () { if (window.HPYerAl) HPYerAl.kayit(); }, 50); }
     return;
@@ -855,9 +856,9 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   f.hidden = false;
 })();
 </script>
-<script src="bildirim.js?v=20261218t"></script>
+<script src="bildirim.js?v=20261219c"></script>
 <script src="kitap.js?v=20261218a"></script>
-<script src="yeral.js?v=20261219b"></script>
-<script src="gunluk.js?v=20261218k"></script>
+<script src="yeral.js?v=20261219c"></script>
+<script src="gunluk.js?v=20261219c"></script>
 </body>
 </html>

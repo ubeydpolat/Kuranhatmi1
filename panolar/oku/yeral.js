@@ -422,7 +422,7 @@
         kapa(); kayitSonrasi();
       };
       /* aynı isim ve telefonla kaydı olan kişi: yeni kayıt açılmaz, kendi sayfasına girer */
-      if (!window.HPKayitliMi || (window.HPMetin && HPMetin.ONIZLEME)) return yeni();
+      if (!window.HPKayitliMi || (window.HPMetin && HPMetin.KISITLI)) return yeni();
       btn.disabled = true; btn.textContent = "Kontrol ediliyor…";
       HPKayitliMi(ad, tel).then(function (girdi) {
         if (girdi) { btn.textContent = "Kaydınız bulundu, yerleriniz açılıyor…"; return; }
@@ -647,7 +647,7 @@
   function anaYerlestir() {
     var ana = document.getElementById("liste"); if (!ana || anaYerlesiyor) return;
     var eski = document.getElementById("anaBlok"), ekr = ana.getAttribute("data-ekran");
-    if (ekr === "giris" || (ana.querySelector(".bos") && /açılıyor/.test(ana.textContent)) || (window.HPMetin && HPMetin.ONIZLEME && ekr !== "kayitsiz")) { if (eski) eski.remove(); return; }
+    if (ekr === "giris" || (ana.querySelector(".bos") && /açılıyor/.test(ana.textContent)) || (window.HPMetin && HPMetin.KISITLI && ekr !== "kayitsiz")) { if (eski) eski.remove(); return; }
     if (eski) return;
     var d = anaBlok(); if (!d) return;
     anaYerlesiyor = true;
@@ -660,7 +660,7 @@
     new MutationObserver(function () { setTimeout(anaYerlestir, 0); }).observe(ana, { childList: true });
     setTimeout(anaYerlestir, 0);
     var tazele = function () { anaIstek = null; anaVeriAl().then(function () { var e = document.getElementById("anaBlok"); if (e) e.remove(); anaYerlestir(); }); };
-    if (!(window.HPMetin && HPMetin.ONIZLEME)) {
+    if (!(window.HPMetin && HPMetin.KISITLI)) {
       setTimeout(tazele, 300);
       /* okumadan geri dönülünce (sayfa telefonun hafızasından açılır, yeniden yüklenmez) ortak okuma sayıları yenilenir */
       addEventListener("pageshow", function (e) { if (e.persisted) tazele(); });

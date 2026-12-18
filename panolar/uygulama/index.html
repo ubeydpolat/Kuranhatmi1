@@ -12,61 +12,32 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <meta name="robots" content="noindex">
 <title>Okuma Uygulaması – Hatim Panoları</title>
 <link rel="apple-touch-icon" href="../ikon/apple-touch-icon.png">
-<script src="../oku/metin.js?v=20261219b"></script>
+<script src="../oku/metin.js?v=20261219c"></script>
 <style>
-  :root { --bg:#f6f3ec; --ink:#1f2a24; --soft:#5d6a62; --card:#fff; --acc:#1f6b4f; --line:#e2ddd0; --deg:#fff4d6; --degc:#d9a520; }
-  :root[data-theme=dark] { --bg:#121816; --ink:#e3ebe8; --soft:#93a39d; --card:#1a2220; --acc:#6cc4a6; --line:#2b3633; --deg:#2f2a17; --degc:#b8892d; color-scheme:dark; }
+  :root { --bg:#f6f3ec; --ink:#1f2a24; --soft:#5d6a62; --card:#fff; --acc:#1f6b4f; --line:#e2ddd0; }
+  :root[data-theme=dark] { --bg:#121816; --ink:#e3ebe8; --soft:#93a39d; --card:#1a2220; --acc:#6cc4a6; --line:#2b3633; color-scheme:dark; }
   * { box-sizing:border-box; }
-  body { margin:0; font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
-  header { position:sticky; top:0; z-index:5; background:var(--acc); color:#fff; padding:calc(10px + env(safe-area-inset-top)) 14px 10px; }
-  header .s1 { display:flex; align-items:center; gap:10px; max-width:640px; margin:0 auto; }
-  header a { color:#fff; text-decoration:none; font-weight:700; font-size:1.3rem; width:36px; height:36px; display:grid; place-items:center; border-radius:50%; background:rgba(255,255,255,.15); }
-  header h1 { font-size:1.15rem; margin:0; flex:1; }
-  header .s2 { display:flex; align-items:center; gap:8px; max-width:640px; margin:8px auto 0; }
-  #durum { flex:1; font-size:.85rem; opacity:.95; }
-  header button { font:inherit; font-weight:700; font-size:.92rem; border-radius:999px; padding:8px 14px; cursor:pointer; border:1px solid rgba(255,255,255,.5); background:transparent; color:#fff; }
-  header button.ana { background:#fff; color:var(--acc); border-color:#fff; }
-  header button:disabled { opacity:.45; }
-  main { max-width:640px; margin:0 auto; padding:14px 14px 80px; }
-  .ara { width:100%; font:inherit; padding:11px 12px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--ink); margin-bottom:12px; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#000; }
+  body { font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); }
+  /* uygulamanın kendisi: ekranın tamamı */
+  #app { position:fixed; inset:0; width:100%; height:100%; border:0; display:block; background:#fff; }
+  #mesaj { position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:30; background:rgba(20,20,20,.92); color:#fff; padding:10px 16px; border-radius:12px; font-weight:650; font-size:.92rem; max-width:92vw; text-align:center; }
+  #mesaj[hidden] { display:none; }
+  /* ⋯ Diğer: ortak okumalar, önceki yayınlar */
+  #arac { position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.45); display:flex; align-items:flex-end; }
+  #arac[hidden] { display:none; }
+  #arac .ic { width:100%; max-height:88vh; overflow:auto; background:var(--bg); color:var(--ink); border-radius:18px 18px 0 0; padding:12px 14px calc(16px + env(safe-area-inset-bottom)); }
+  #arac .us { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  #arac .us b { flex:1; font-size:1.05rem; }
+  #arac .us button, #arac .us a { font:inherit; font-weight:650; font-size:.88rem; padding:7px 12px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; text-decoration:none; }
   details.grup { background:var(--card); border:1px solid var(--line); border-radius:14px; margin-bottom:10px; overflow:hidden; }
-  details.grup > summary { cursor:pointer; padding:14px; font-weight:750; list-style:none; display:flex; align-items:center; gap:8px; }
+  details.grup > summary { cursor:pointer; padding:14px; font-weight:750; list-style:none; }
   details.grup > summary::-webkit-details-marker { display:none; }
-  details.grup > summary::after { content:"›"; margin-left:auto; font-size:1.3rem; transition:transform .15s; }
-  details.grup[open] > summary::after { transform:rotate(90deg); }
-  summary .say { font-size:.78rem; font-weight:700; background:var(--degc); color:#fff; border-radius:999px; padding:1px 8px; }
   .alan { padding:10px 14px 12px; border-top:1px solid var(--line); }
-  .alan.deg { background:var(--deg); }
-  .alan label { display:flex; align-items:center; gap:6px; font-weight:650; font-size:.9rem; color:var(--soft); margin-bottom:6px; }
-  .alan label button { margin-left:auto; font:inherit; font-size:.8rem; padding:4px 10px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
-  .alan textarea { width:100%; font:inherit; padding:9px 10px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); resize:vertical; min-height:42px; }
-  .alan textarea::placeholder { color:var(--soft); opacity:.6; }
-  .bol { display:flex; align-items:center; gap:8px; padding:9px 14px; border-top:1px solid var(--line); }
-  .bol.gizli span { opacity:.45; text-decoration:line-through; }
-  .bol span { flex:1; }
-  .bol button { font:inherit; width:38px; height:36px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); cursor:pointer; }
-  .bol button:disabled { opacity:.3; }
-  .anah { display:inline-flex; align-items:center; gap:6px; font-weight:650; font-size:.85rem; cursor:pointer; white-space:nowrap; }
-  .anah input { width:20px; height:20px; accent-color:var(--acc); }
-  .alt-bas { padding:10px 14px 2px; font-weight:700; font-size:.85rem; color:var(--soft); border-top:1px solid var(--line); }
   .gec { display:flex; align-items:center; gap:8px; padding:9px 14px; border-top:1px solid var(--line); font-size:.92rem; }
   .gec span { flex:1; }
   .gec button { font:inherit; font-size:.85rem; padding:6px 12px; border-radius:999px; border:1px solid var(--acc); background:transparent; color:var(--ink); cursor:pointer; }
   .not { color:var(--soft); font-size:.86rem; padding:0 4px; }
-  /* önizleme */
-  #oniz { position:fixed; inset:0; z-index:20; background:rgba(10,16,14,.94); display:flex; flex-direction:column; align-items:center; padding:calc(8px + env(safe-area-inset-top)) 8px 8px; }
-  #oniz[hidden] { display:none; }
-  #oniz .ob { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-bottom:8px; }
-  #oniz .ob button { font:inherit; font-weight:650; font-size:.88rem; padding:8px 12px; border-radius:999px; border:1px solid rgba(255,255,255,.5); background:rgba(255,255,255,.12); color:#fff; cursor:pointer; }
-  #oniz .ob button[aria-pressed=true] { background:#fff; color:#1f2a24; }
-  #oniz .od { align-items:center; width:100%; max-width:400px; flex-wrap:nowrap; }
-  #oniz .od span { flex:1; color:#fff; font-size:.82rem; opacity:.9; }
-  #oniz .ob button.oy { background:#fff; color:var(--acc); border-color:#fff; }
-  #oniz .ob button:disabled { opacity:.4; }
-  #oniz .tel { flex:1; width:100%; max-width:400px; border-radius:22px; overflow:hidden; border:6px solid #111; background:#fff; min-height:0; }
-  #oniz iframe { width:100%; height:100%; border:0; display:block; }
-  #mesaj { position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:30; background:#1f2a24; color:#fff; padding:10px 16px; border-radius:12px; font-weight:650; max-width:92vw; }
-  #mesaj[hidden] { display:none; }
   /* ortak okumalar */
   .osat { display:flex; gap:8px; margin-bottom:8px; } .osat select, .osat input, .oin { flex:1; min-width:0; font:inherit; padding:10px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
   .oin { width:100%; margin-bottom:8px; } #ortakG textarea { width:100%; font:inherit; padding:9px 10px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); margin-bottom:8px; }
@@ -75,15 +46,12 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .ook b { display:block; } .ook .os { font-size:.88rem; color:var(--soft); }
   .ook .od { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; } .ook .od button { font:inherit; font-size:.85rem; padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:var(--bg); color:var(--ink); cursor:pointer; }
   .ook .od button.sil { color:#a3341f; border-color:#a3341f; } .ook .od button.on { background:#a3341f; color:#fff; }
-  .ook .cb { height:6px; border-radius:99px; background:var(--line); overflow:hidden; margin-top:6px; } .ook .cb i { display:block; height:100%; background:var(--acc); }
 </style>
 </head>
 <body>
-<header>
-  <div class="s1"><a href="../" aria-label="Panolara dön">‹</a><h1>📲 Okuma Uygulaması</h1></div>
-  <div class="s2"><span id="durum">Yükleniyor…</span><button type="button" id="onizBtn">✎ Düzenle</button><button type="button" id="yayinBtn" class="ana" disabled>Yayınla</button></div>
-</header>
-<main>
+<iframe id="app" title="Okuma uygulaması"></iframe>
+<div id="arac" hidden><div class="ic">
+  <div class="us"><b>Diğer</b><a href="../">‹ Panolar</a><button type="button" id="aracKapa">✕</button></div>
   <details class="grup" id="ortakG" open><summary>👥 Ortak okumalar (Sekine, Tefriciye, Tahmidiye)</summary>
     <div class="alan">
       <p class="not" style="margin:0 0 8px">Açtığınız ortak okuma, okuma uygulamasının ana ekranında herkese görünür. Dokunan kişi o okumayı tekrar moduyla okur; her okuması ortak sayaca eklenir. Hedefe ulaşınca bir tur tamamlanır ve size e-posta gelir.</p>
@@ -94,15 +62,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     </div>
     <div id="ortakL"><p class="not" style="padding:10px 14px">Yükleniyor…</p></div>
   </details>
-  <input class="ara" id="ara" type="search" placeholder="🔍 Yazı ara (ör. kayıtsız, bilgi, mesaj)">
-  <div id="icerik"></div>
-  <p class="not">Değişiklikler önce bu telefonda taslak olarak durur. <b>Yayınla</b>'ya basınca herkesin okuma uygulaması bir sonraki açılışta yeni hâli alır. Boş bırakılan yazı varsayılan hâline döner.</p>
-</main>
-<div id="oniz" hidden>
-  <div class="ob"><button type="button" data-e="giris">Giriş</button><button type="button" data-e="kayitsiz">Kayıtsız bölüm</button><button type="button" data-e="kayit">Kayıt ol</button><button type="button" data-e="yeral">Hatimden yer al</button><button type="button" data-kapa>✕ Kapat</button></div>
-  <div class="ob od"><span id="odurum">Yazıya basılı tutun</span><button type="button" id="geriBtn" disabled>↶ Geri al</button><button type="button" id="oYayin" class="oy" disabled>Yayınla</button></div>
-  <div class="tel"><iframe id="onizF" title="Önizleme"></iframe></div>
-</div>
+  <details class="grup" id="gecmisG"><summary>Önceki yayınlar</summary><div id="gecmisL"><p class="not" style="padding:10px 14px">Yok</p></div></details>
+</div></div>
 <div id="mesaj" role="status" hidden></div>
 <script>
 (function () {
@@ -149,163 +110,78 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   var kopya = function (a) { a = a || {}; return { m: Object.assign({}, a.m || {}), gizli: Object.assign({}, a.gizli || {}), sira: JSON.parse(JSON.stringify(a.sira || {})) }; };
   var sirali = function (o) { var r = {}; Object.keys(o || {}).sort().forEach(function (k) { r[k] = o[k]; }); return r; };
   var ozet = function (a) { a = kopya(a); Object.keys(a.m).forEach(function (k) { if (!String(a.m[k]).trim() || a.m[k] === M.varsayilan(k)) delete a.m[k]; }); return JSON.stringify([sirali(a.m), sirali(a.gizli), sirali(a.sira)]); };
-  var degisti = function () { return taslak && ozet(taslak) !== ozet(yayin); };
-  function taslakKaydet() {
+  var degisti = function () { return !!taslak && yuklendi && ozet(taslak) !== ozet(yayin); };
+  var app = $("app");
+  /* uygulamaya durum: yayınlanmamış değişiklik var mı, geri alınacak adım var mı */
+  function durumYaz() { try { app.contentWindow.postMessage({ hpDurum: { d: degisti(), g: geriYigin.length > 0 } }, location.origin); } catch (e) {} }
+  function taslakKaydet(yenile) {
     LSs("hp_oku_ayar_duzen", JSON.stringify(taslak));
-    LSs("hp_oku_ayar_taslak", JSON.stringify(taslak));    /* önizleme bunu okur */
-    durumYaz(); onizYenile();
-  }
-  function durumYaz() {
-    var d = degisti();
-    $("durum").textContent = !yuklendi ? "Yükleniyor…" : d ? "● Yayınlanmamış değişiklik var" : "✓ Yayında" + (yayin.s ? " (sürüm " + yayin.s + ")" : "");
-    $("yayinBtn").disabled = !d; $("oYayin").disabled = !d; $("geriBtn").disabled = !geriYigin.length;
-    $("odurum").textContent = d ? "● Yayınlanmamış değişiklik" : "Yazıya basılı tutun";
-  }
-  /* sıra yardımcıları (metin.js ile aynı kural) */
-  function siraAl(g) {
-    var hepsi = M.BOLUMLER.filter(function (x) { return x[0] === g; }).map(function (x) { return x[1]; });
-    var s = ((taslak.sira || {})[g] || []).filter(function (k) { return hepsi.indexOf(k) >= 0; });
-    hepsi.forEach(function (k) { if (s.indexOf(k) < 0) s.push(k); }); return s;
-  }
-
-  /* ----- çizim ----- */
-  var acikGruplar = {};
-  function ciz() {
-    var q = ($("ara").value || "").toLocaleLowerCase("tr").trim(), h = "", gruplar = [];
-    M.METINLER.forEach(function (x) { if (gruplar.indexOf(x[0]) < 0) gruplar.push(x[0]); });
-    gruplar.forEach(function (g) {
-      var L = M.METINLER.filter(function (x) { return x[0] === g && (!q || (x[2] + " " + x[3] + " " + (taslak.m[x[1]] || "") + " " + g).toLocaleLowerCase("tr").indexOf(q) >= 0); });
-      if (!L.length) return;
-      var say = L.filter(function (x) { var v = taslak.m[x[1]]; return v != null && v.trim() && v !== x[3]; }).length;
-      h += '<details class="grup" data-g="' + esc(g) + '"' + (q || acikGruplar[g] ? " open" : "") + "><summary>" + esc(g) + (say ? ' <span class="say">' + say + " değişik</span>" : "") + "</summary>";
-      L.forEach(function (x) {
-        var v = taslak.m[x[1]], deg = v != null && v.trim() && v !== x[3];
-        h += '<div class="alan' + (deg ? " deg" : "") + '"><label for="m_' + x[1] + '">' + esc(x[2]) + (deg ? '<button type="button" data-sifirla="' + x[1] + '">↺ Varsayılan</button>' : "") + "</label>" +
-          '<textarea id="m_' + x[1] + '" data-k="' + x[1] + '" rows="' + Math.min(6, Math.max(1, Math.ceil(x[3].length / 38) + (x[3].split("\n").length - 1))) + '" placeholder="' + esc(x[3]) + '">' + esc(deg ? v : x[3]) + "</textarea></div>";
-      });
-      h += "</details>";
-    });
-    if (!q || "bölümler sıra gizle göster".indexOf(q) >= 0) {
-      h += '<details class="grup" data-g="_bolum"' + (acikGruplar._bolum ? " open" : "") + "><summary>Bölümler (göster / gizle, sıra)</summary>";
-      ["kitaplar", "yeral", "ekran"].forEach(function (g) {
-        var s = siraAl(g), siraliMi = g !== "ekran";
-        h += '<div class="alt-bas">' + esc(M.GRUP_AD[g]) + "</div>";
-        s.forEach(function (k, i) {
-          var b = M.BOLUMLER.filter(function (x) { return x[1] === k; })[0], gz = !!taslak.gizli[k];
-          h += '<div class="bol' + (gz ? " gizli" : "") + '"><span>' + esc(b[2]) + "</span>" +
-            (siraliMi ? '<button type="button" data-yukari="' + g + ":" + i + '" aria-label="Yukarı"' + (i === 0 ? " disabled" : "") + '>↑</button><button type="button" data-asagi="' + g + ":" + i + '" aria-label="Aşağı"' + (i === s.length - 1 ? " disabled" : "") + ">↓</button>" : "") +
-            '<label class="anah"><input type="checkbox" data-goster="' + k + '"' + (gz ? "" : " checked") + "> Göster</label></div>";
-        });
-      });
-      h += "</details>";
-    }
-    if (gecmis.length && !q) {
-      h += '<details class="grup" data-g="_gecmis"' + (acikGruplar._gecmis ? " open" : "") + "><summary>Önceki yayınlar</summary>";
-      gecmis.forEach(function (g, i) {
-        var t = g.t ? new Date(g.t) : null;
-        h += '<div class="gec"><span>Sürüm ' + (g.s || "?") + (t ? " · " + t.toLocaleDateString("tr-TR") + " " + t.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "") + '</span><button type="button" data-geri="' + i + '">Bu hâline dön</button></div>';
-      });
-      h += "</details>";
-    }
-    if (!h) h = '<p class="not">Aramaya uyan yazı yok.</p>';
-    $("icerik").innerHTML = h;
-    baglan();
-  }
-  function baglan() {
-    var I = $("icerik");
-    I.querySelectorAll("details.grup").forEach(function (d) { d.addEventListener("toggle", function () { acikGruplar[d.getAttribute("data-g")] = d.open; }); });
-    I.querySelectorAll("textarea[data-k]").forEach(function (t) {
-      t.addEventListener("input", function () {
-        var k = t.getAttribute("data-k"), v = t.value, vs = M.varsayilan(k);
-        if (!v.trim() || v === vs) delete taslak.m[k]; else taslak.m[k] = v;
-        var al = t.parentNode, deg = !!taslak.m[k];
-        al.classList.toggle("deg", deg);
-        var lb = al.querySelector("label"), sb = lb.querySelector("button");
-        if (deg && !sb) { sb = document.createElement("button"); sb.type = "button"; sb.setAttribute("data-sifirla", k); sb.textContent = "↺ Varsayılan"; sb.onclick = sifirla; lb.appendChild(sb); }
-        if (!deg && sb) sb.remove();
-        sayGuncelle(t.closest("details")); taslakKaydet();
-      });
-      t.addEventListener("blur", function () { if (!t.value.trim()) t.value = M.varsayilan(t.getAttribute("data-k")); });
-    });
-    I.querySelectorAll("[data-sifirla]").forEach(function (b) { b.onclick = sifirla; });
-    I.querySelectorAll("[data-goster]").forEach(function (c) {
-      c.onchange = function () { var k = c.getAttribute("data-goster"); if (c.checked) delete taslak.gizli[k]; else taslak.gizli[k] = true; c.closest(".bol").classList.toggle("gizli", !c.checked); taslakKaydet(); };
-    });
-    var tasi = function (b, yon) {
-      var p = b.getAttribute(yon < 0 ? "data-yukari" : "data-asagi").split(":"), g = p[0], i = +p[1], s = siraAl(g), j = i + yon;
-      if (j < 0 || j >= s.length) return;
-      var x = s[i]; s[i] = s[j]; s[j] = x; taslak.sira[g] = s; taslakKaydet(); ciz();
-    };
-    I.querySelectorAll("[data-yukari]").forEach(function (b) { b.onclick = function () { tasi(b, -1); }; });
-    I.querySelectorAll("[data-asagi]").forEach(function (b) { b.onclick = function () { tasi(b, 1); }; });
-    I.querySelectorAll("[data-geri]").forEach(function (b) {
-      b.onclick = function () {
-        if (!confirm("Uygulama bu önceki yayındaki hâline dönsün mü? (Şu anki yayın da önceki yayınlara eklenir.)")) return;
-        b.disabled = true;
-        cagir("okuAyarYaz", { geri: +b.getAttribute("data-geri") }).then(function (j) {
-          if (!j || !j.ok) throw new Error((j && j.error) || "olmadı");
-          yayin = kopya(j.ayar); yayin.s = j.ayar.s; gecmis = j.gecmis || []; taslak = kopya(yayin); taslakKaydet(); ciz(); mesaj("✓ Önceki hâline döndü");
-        }).catch(hataGoster);
-      };
-    });
-  }
-  function sifirla(e) {
-    var k = e.currentTarget.getAttribute("data-sifirla"); delete taslak.m[k];
-    var t = $("m_" + k); if (t) t.value = M.varsayilan(k);
-    var al = t && t.parentNode; if (al) { al.classList.remove("deg"); e.currentTarget.remove(); sayGuncelle(al.closest("details")); }
-    taslakKaydet();
-  }
-  function sayGuncelle(d) {
-    if (!d) return; var g = d.getAttribute("data-g");
-    var n = M.METINLER.filter(function (x) { return x[0] === g && taslak.m[x[1]]; }).length, s = d.querySelector("summary .say");
-    if (n && !s) { s = document.createElement("span"); s.className = "say"; d.querySelector("summary").appendChild(s); }
-    if (s) { if (n) s.textContent = n + " değişik"; else s.remove(); }
+    LSs("hp_oku_ayar_taslak", JSON.stringify(taslak));    /* uygulama bunu okur */
+    durumYaz();
+    if (yenile) try { app.contentWindow.postMessage({ hpYenile: 1 }, location.origin); } catch (e) {}
   }
   function hataGoster(e) {
     var m = e && e.message;
-    mesaj(m === "guncel" ? "Sunucu güncel değil: Hatimyeral dosyasını yapıştırıp yeni sürüm dağıtın." : m === "sifre" || m === "auth" ? "Şifre gerekli." : "Olmadı: " + (m || "bağlantı yok"));
+    mesaj(m === "guncel" ? "Sunucu güncel değil." : m === "sifre" || m === "auth" ? "Şifre gerekli." : "Olmadı: " + (m || "bağlantı yok"));
     durumYaz();
   }
 
   /* ----- yayınla ----- */
-  $("yayinBtn").onclick = function () {
-    var b = this; b.disabled = true; $("durum").textContent = "Yayınlanıyor…";
+  function yayinla() {
+    if (!degisti()) { mesaj("✓ Zaten yayında"); return; }
+    mesaj("Yayınlanıyor…");
     var g = kopya(taslak); Object.keys(g.m).forEach(function (k) { if (!String(g.m[k]).trim() || g.m[k] === M.varsayilan(k)) delete g.m[k]; });
     cagir("okuAyarYaz", { ayar: g }).then(function (j) {
       if (!j || !j.ok) throw new Error((j && j.error) || "olmadı");
       yayin = kopya(j.ayar); yayin.s = j.ayar.s; gecmis = j.gecmis || [];
       LSs("hp_oku_ayar", JSON.stringify(j.ayar));     /* bu telefondaki okuma uygulaması da hemen alsın */
-      taslakKaydet(); ciz(); mesaj("✓ Yayınlandı. Okuma uygulaması bir sonraki açılışta yeni hâli alır.");
+      geriYigin = []; taslakKaydet(); gecmisCiz(); mesaj("✓ Yayınlandı. Okuma uygulaması bir sonraki açılışta yeni hâli alır.");
     }).catch(hataGoster);
-  };
-
-  /* ----- önizleme ----- */
-  var ekran = "kayitsiz", onizZ = 0;
-  function onizAc(e) {
-    ekran = e || ekran; LSs("hp_oku_ayar_taslak", JSON.stringify(taslak));
-    $("oniz").hidden = false;
-    $("oniz").querySelectorAll("[data-e]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-e") === ekran)); });
-    $("onizF").src = "../oku/?onizleme=" + ekran + "&duzenle=1&_=" + Date.now();
   }
-  function onizYenile() { if ($("oniz").hidden) return; clearTimeout(onizZ); onizZ = setTimeout(function () { onizAc(); }, 700); }
-  $("onizBtn").onclick = function () { onizAc(); };
-  /* Uygulamanın içinde (basılı tutma menüsüyle) yapılan değişiklik: taslak buraya da alınır */
-  window.addEventListener("message", function (e) {
-    if (e.origin !== location.origin || !e.data || !e.data.hpDuzen) return;
-    var yeni = null; try { yeni = JSON.parse(LSg("hp_oku_ayar_duzen") || "null"); } catch (er) {}
-    if (!yeni) return;
-    geriYigin.push(JSON.stringify(taslak)); if (geriYigin.length > 50) geriYigin.shift();
-    taslak = kopya(yeni); durumYaz(); ciz();
-  });
-  $("geriBtn").onclick = function () {
+  function geriAl() {
     if (!geriYigin.length) return;
-    taslak = kopya(JSON.parse(geriYigin.pop())); taslakKaydet(); ciz(); onizAc();
-  };
-  $("oYayin").onclick = function () { $("yayinBtn").click(); };
-  $("oniz").querySelectorAll("[data-e]").forEach(function (b) { b.onclick = function () { onizAc(b.getAttribute("data-e")); }; });
-  $("oniz").querySelector("[data-kapa]").onclick = function () { $("oniz").hidden = true; $("onizF").src = "about:blank"; };
+    taslak = kopya(JSON.parse(geriYigin.pop())); taslakKaydet(true); mesaj("↶ Geri alındı");
+  }
 
-  $("ara").addEventListener("input", function () { ciz(); });
+  /* ----- önceki yayınlar ----- */
+  function gecmisCiz() {
+    var d = $("gecmisL");
+    if (!gecmis.length) { d.innerHTML = '<p class="not" style="padding:10px 14px">Yok</p>'; return; }
+    d.innerHTML = gecmis.map(function (g, i) {
+      var t = g.t ? new Date(g.t) : null;
+      return '<div class="gec"><span>Sürüm ' + (g.s || "?") + (t ? " · " + t.toLocaleDateString("tr-TR") + " " + t.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "") + '</span><button type="button" data-geri="' + i + '">Bu hâline dön</button></div>';
+    }).join("");
+    d.querySelectorAll("[data-geri]").forEach(function (b) {
+      b.onclick = function () {
+        if (!confirm("Uygulama bu önceki yayındaki hâline dönsün mü? (Şu anki yayın da önceki yayınlara eklenir.)")) return;
+        b.disabled = true;
+        cagir("okuAyarYaz", { geri: +b.getAttribute("data-geri") }).then(function (j) {
+          if (!j || !j.ok) throw new Error((j && j.error) || "olmadı");
+          yayin = kopya(j.ayar); yayin.s = j.ayar.s; gecmis = j.gecmis || []; taslak = kopya(yayin); geriYigin = [];
+          LSs("hp_oku_ayar", JSON.stringify(j.ayar)); taslakKaydet(true); gecmisCiz(); mesaj("✓ Önceki hâline döndü");
+        }).catch(hataGoster);
+      };
+    });
+  }
+
+  /* ----- uygulamadan gelenler ----- */
+  window.addEventListener("message", function (e) {
+    if (e.origin !== location.origin || !e.data) return;
+    var x = e.data;
+    if (x.hpTost) mesaj(x.hpTost);
+    if (x.hpHazir) durumYaz();
+    if (x.hpDuzen) {   /* basılı tutma menüsüyle yapılan değişiklik */
+      var yeni = null; try { yeni = JSON.parse(LSg("hp_oku_ayar_duzen") || "null"); } catch (er) {}
+      if (!yeni) return;
+      geriYigin.push(JSON.stringify(taslak)); if (geriYigin.length > 50) geriYigin.shift();
+      taslak = kopya(yeni); durumYaz();
+    }
+    if (x.hpIs === "yayinla") yayinla();
+    if (x.hpIs === "geri") geriAl();
+    if (x.hpIs === "arac") { $("arac").hidden = false; ortakYukle(); }
+  });
+  $("aracKapa").onclick = function () { $("arac").hidden = true; };
+  $("arac").onclick = function (e) { if (e.target === this) this.hidden = true; };
 
   /* ----- ortak okumalar (Sekine, Tefriciye, Tahmidiye): sunucuda hemen geçerli olur, Yayınla gerekmez ----- */
   var ORT_TUR = { sekine: ["Sekine", 19], tefriciye: ["Salât-ı Tefriciye", 4444], tahmidiye: ["Tahmidiye", 19] };   /* Tahmidiye: hedef = okuyacak kişi sayısı, herkes bir defa okur */
@@ -340,17 +216,25 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     });
   };
 
-  /* ----- açılış ----- */
+  /* ----- açılış: uygulama giriş ekranından başlar (bu sekmeye ait geçici depo her açılışta boşalır) ----- */
+  (function () {
+    try {
+      Object.keys(sessionStorage).forEach(function (k) { if (!/^hp_tazele_/.test(k)) sessionStorage.removeItem(k); });
+      sessionStorage.setItem("hp_pano_oniz", "1");    /* oniz.js: gerçek kayıtlara dokunulmaz, sunucuya kayıt yazılmaz */
+      sessionStorage.setItem("hp_kur_gec", "1");      /* "Uygulamayı yükle" ekranı çerçevede gösterilmez */
+    } catch (e) {}
+  })();
+  if (!taslak) { try { taslak = JSON.parse(LSg("hp_oku_ayar") || "null"); } catch (e) {} }   /* taslak yoksa bu telefondaki yayın */
   if (!taslak) taslak = bos();
   taslak = kopya(taslak);
-  ciz(); durumYaz();
+  LSs("hp_oku_ayar_taslak", JSON.stringify(taslak));
+  app.src = "../oku/?onizleme=tam&duzenle=1";
   cagir("okuAyarYonet").then(function (j) {
     if (!j || j.error) throw new Error((j && j.error) || "olmadı");
     yayin = kopya(j.ayar); yayin.s = j.ayar && j.ayar.s; gecmis = j.gecmis || [];
-    /* taslak yoksa ya da yayınla aynıysa yayındaki hâlden başla */
-    if (!LSg("hp_oku_ayar_duzen")) taslak = kopya(yayin);
-    yuklendi = true; taslakKaydet(); ciz();
-    ortakYukle();
+    /* taslak yoksa yayındaki hâlden başla */
+    if (!LSg("hp_oku_ayar_duzen")) { var farkli = ozet(taslak) !== ozet(yayin); taslak = kopya(yayin); taslakKaydet(farkli); }
+    yuklendi = true; durumYaz(); gecmisCiz();
   }).catch(function (e) { yuklendi = true; hataGoster(e); });
 })();
 </script>
