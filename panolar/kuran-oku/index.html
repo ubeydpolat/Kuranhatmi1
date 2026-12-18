@@ -255,10 +255,6 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .tkrIc:has(.sonda) { padding-bottom:40px; }
   :root[data-theme=dark] .tkrSay { border-color:rgba(255,255,255,.45); background:rgba(255,255,255,.10); color:rgba(255,255,255,.92); }
   .tkrEksi { position:fixed; left:calc(16px + env(safe-area-inset-left)); bottom:calc(30px + env(safe-area-inset-bottom)); z-index:41; border:1.5px solid rgba(120,120,120,.4); background:transparent; color:var(--soft); border-radius:20px; padding:8px 14px; font-weight:800; cursor:pointer; }
-  /* tekrar modunda elle yazı boyu: solda, −1'in üstünde; seçilen boy o okuma için saklanır */
-  .tkrBoy { position:fixed; left:calc(16px + env(safe-area-inset-left)); bottom:calc(78px + env(safe-area-inset-bottom)); z-index:41; display:flex; gap:6px; }
-  .tkrBoy.tek { bottom:calc(30px + env(safe-area-inset-bottom)); }
-  .tkrBoy button { border:1.5px solid rgba(120,120,120,.4); background:transparent; color:var(--soft); border-radius:20px; min-width:46px; padding:8px 10px; font-weight:800; cursor:pointer; }
   .tkrBitti { position:fixed; left:50%; top:45%; transform:translate(-50%,-50%); z-index:45; background:var(--card); border:2px solid var(--altin); border-radius:22px; padding:20px 24px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.3); animation:kkart 2.8s cubic-bezier(.2,1.4,.4,1) forwards; pointer-events:none; }
   .tkrBitti b { display:block; font-size:1.6rem; color:var(--ust); margin-bottom:4px; }
   :root[data-theme=dark] .tkrBitti b { color:var(--altin); }
@@ -1650,7 +1646,6 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       /* tekKisi (Tahmidiye): Okudum düğmesi yazının üstünde durmaz, metnin en sonunda yer alır */
       (t.tekKisi ? '<button type="button" class="tkrSay sonda" aria-label="Okuyunca dokunun"><span class="n">✓</span><small>Okudum</small></button>' : "") + '</div><div class="tkrOrtu u"></div><div class="tkrOrtu a"></div>' +
       (t.tekKisi ? "" : '<button type="button" class="tkrSerit" aria-label="Okudukça dokunun"><i><b></b></i></button><div class="tkrNo"></div>') + '</div>' + (t.tekKisi ? "" : '<button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>') +
-      '<div class="tkrBoy' + (t.tekKisi ? " tek" : "") + '"><button type="button" data-d="-2" aria-label="Yazıyı küçült">A−</button><button type="button" data-d="2" aria-label="Yazıyı büyüt" style="font-size:1.1em">A+</button></div>' +
 "";
     document.body.appendChild(d); tkrAcikEl = d; document.documentElement.style.overflow = "hidden"; d._anaDon = !!t.anaDon;
     try { if (!(history.state && history.state.tkr)) history.pushState({ tkr: 1, tam: history.state && history.state.tam }, ""); } catch (e) {}
@@ -1749,14 +1744,28 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     ic.addEventListener("wheel", function () { clearTimeout(ic._w); ic._w = setTimeout(oturt, 160); }, { passive: true });
     ic.addEventListener("scroll", function () { if (!dk) ortu(); }, { passive: true });
     setTimeout(ortu, 50);
-    /* A− / A+: yazı elle büyütülüp küçültülür; okunan yer kaybolmaz, boy bir dahaki açılışta da kalır */
-    [].forEach.call(d.querySelectorAll(".tkrBoy button"), function (b) {
-      b.onclick = function () {
-        var o = ic.scrollHeight ? ic.scrollTop / ic.scrollHeight : 0;
-        f = Math.max(18, Math.min(110, f + +b.dataset.d)); ic.style.setProperty("--tkrYazi", f + "px"); LS.set(bK, String(f));
-        sonBos.style.height = "0"; ortala(); ic.scrollTop = Math.round(o * ic.scrollHeight); oturt();
-      };
-    });
+    /* İki parmakla yazı büyütülüp küçültülür; hareket sırasında görüntü ölçeklenir, parmaklar kalkınca yeni boy uygulanır.
+       Okunan yer kaybolmaz; boy o okuma için saklanır, bir dahaki açılışta da kalır */
+    var tp = null;
+    ic.addEventListener("touchstart", function (e) {
+      if (e.touches.length !== 2) return;
+      dk = null; cancelAnimationFrame(anim);
+      tp = { d0: pMesafe(e.touches) || 1, o: 1, y: ic.scrollHeight ? ic.scrollTop / ic.scrollHeight : 0 };
+      mt.style.transformOrigin = "50% " + Math.round(ic.scrollTop + ic.clientHeight / 2 - mt.offsetTop) + "px"; mt.style.willChange = "transform";
+    }, { passive: true });
+    ic.addEventListener("touchmove", function (e) {
+      if (!tp || e.touches.length !== 2) return; e.preventDefault();
+      tp.o = Math.max(18 / f, Math.min(110 / f, pMesafe(e.touches) / tp.d0)); mt.style.transform = "scale(" + tp.o.toFixed(3) + ")";
+    }, { passive: false });
+    var tpBitir = function () {
+      var g = tp; tp = null; if (!g) return;
+      mt.style.transform = ""; mt.style.willChange = "";
+      var y = Math.max(18, Math.min(110, Math.round(f * g.o / 2) * 2)); if (y === f) return;
+      f = y; ic.style.setProperty("--tkrYazi", f + "px"); LS.set(bK, String(f));
+      sonBos.style.height = "0"; ortala(); ic.scrollTop = Math.round(g.y * ic.scrollHeight); oturt();
+    };
+    ic.addEventListener("touchend", function (e) { if (tp && e.touches.length < 2) tpBitir(); }, { passive: true });
+    ic.addEventListener("touchcancel", tpBitir, { passive: true });
     /* ---- Ortak sayaç (Tefriciye): herkesin okuduğu sayılar sunucuda toplanır ----
        Dokunuşlar önce telefona yazılır (ortakBek); internet yoksa ya da gönderilemezse kaybolmaz, bağlantı gelince gönderilir. */
     var oZam = 0, oSon = null, oid = t.ortakId || "tefriciye";
