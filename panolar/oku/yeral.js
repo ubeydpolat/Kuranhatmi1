@@ -686,6 +686,16 @@
 
   /* kayıt olmuş (yeri olmayan) kişi: okuma ekranındaki "Hatim al" düğmesi doğrudan hatim alma sayfasını açar */
   function hatimAl() { if (kayitli()) return ac(); if (kayitsizKim && kayitsizKim.ad && kayitsizKim.tel) { kimTamam = true; kayitAkisi = true; return ac({ kayit: 1 }); } kayit(); }
+  /* İrtibat (giriş ekranının altı ve menü): Ara / WhatsApp'a dokununca önce onay sorulur */
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("#irtibat a, .irtB a"); if (!a) return;
+    var h = a.getAttribute("href") || ""; if (h === "#") return;
+    var tel = h.indexOf("tel:") === 0;
+    e.preventDefault(); e.stopPropagation();
+    soruAc("<p>" + (tel ? "Telefon etmek istiyor musunuz?" : "Mesaj göndermek istiyor musunuz?") + "</p>" +
+      '<div class="d"><button type="button" data-x>Hayır</button><button type="button" class="ana" data-ok>Evet</button></div>');
+    soru.querySelector("[data-ok]").onclick = function () { soruKapa(); if (tel) location.href = h; else { var w = window.open(h, "_blank"); if (w) w.opener = null; else location.href = h; } };
+  }, true);
   window.HPYerAl = { ac: ac, kayit: kayit, hatimAl: hatimAl, ayarBolum: ayarBolum };
   /* günlük bildirim kartı (gunluk.js): ortak okumalar */
   window.HPOrtak = { veri: function () { return kisiKod() ? anaVeriAl().then(function (v) { return (v && v.o) || []; }) : Promise.resolve([]); },
