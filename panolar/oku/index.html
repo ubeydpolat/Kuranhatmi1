@@ -201,8 +201,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
    – iPhone'da Chrome: adres çubuğundaki Paylaş tarifi. Diğer uygulama içi tarayıcılar (iPhone): "Linki kopyala" + Safari tarifi.
    iPhone'da ana ekrandaki uygulamanın hafızası Safari'ninkinden ayrıdır: kişinin kodu (t=) sayfa adresine ve uygulama
    ayarına (manifest start_url) yazılır; ana ekrandaki simge doğrudan o kişinin yerlerini açar, isim/numara sormaz.
-   Tek dokunuşla yüklenemeyen durumlarda altta sönük "Yüklemeden devam et" yazısı bulunur (kimse okuyamadan kalmasın);
-   bu oturumda bir daha gösterilmez. Uygulama yüklenince ve ana ekrandan açıldığında ekran ve düğmeler hiç çıkmaz. */
+   Altta "devam et" yazısı yoktur: okuma uygulamadan yapılır. Uygulama yüklenince ve ana ekrandan açıldığında ekran ve düğmeler hiç çıkmaz. */
 (function () {
   var btn = document.getElementById("yukle"), pen = document.getElementById("kurtarif"), ic = document.getElementById("kuric"), sat = document.getElementById("kursat");
   var ua = navigator.userAgent || "";
@@ -330,7 +329,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     sat.innerHTML = "";
     if (ana) { if (adim) ic.insertBefore(ana, ic.querySelector("ol")); else sat.appendChild(ana); }
     var kk = document.getElementById("kurkapa") || dugme("Yüklemeden devam et", devamEt);
-    kk.id = "kurkapa"; kk.className = "devam"; kk.textContent = "Yüklemeden devam et"; kk.onclick = devamEt; kk.hidden = !devam;
+    kk.id = "kurkapa"; kk.className = "devam"; kk.textContent = "Yüklemeden devam et"; kk.onclick = devamEt; kk.hidden = true;   /* "Yüklemeden devam et" kaldırıldı: okuma uygulamadan yapılır */
     sat.appendChild(kk);
     pen.classList.add("tam"); pen.hidden = false; document.documentElement.style.overflow = "hidden";
   };
