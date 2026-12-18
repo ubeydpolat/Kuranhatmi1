@@ -1,7 +1,8 @@
 /* Hatim Panoları – okuma uygulamasının yazıları ve bölümleri (yönetici "Okuma Uygulaması" panosundan değiştirilir).
  * Varsayılanlar burada durur; panodan yayınlanan değişiklikler sunucudan (okuAyar) gelir ve bu telefonda saklanır.
  * Kullanım: HPMetin.T("anahtar", { ad: "…" }) → yazı;  HPMetin.goster("bolum") → görünsün mü;  HPMetin.sira("grup") → sıra.
- * Önizleme (?onizleme=1): panodaki taslak (hp_oku_ayar_taslak) kullanılır, sunucuya gidilmez. */
+ * Önizleme (?onizleme=1): panodaki taslak (hp_oku_ayar_taslak) kullanılır, sunucuya gidilmez.
+ * Düzenleme (?onizleme=…&duzenle=1): panoda uygulamanın kendisi açılır; yazılara basılı tutunca düzenleme menüsü çıkar (duzen.js). */
 (function () {
   "use strict";
   /* g: panodaki grup, ad: panoda görünen etiket, v: varsayılan yazı. {ad} gibi yerler kendiliğinden doldurulur. */
@@ -109,7 +110,11 @@
 
   var LSg = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var LSs = function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
-  var ONIZ = /[?&]onizleme=/.test(location.search);
+  var ONIZ = /[?&]onizleme=/.test(location.search), DUZ = ONIZ && /[?&]duzenle=1/.test(location.search);
+  /* Düzenleme modunda her yazı görünmez işaretlerle sarılır; duzen.js bunları basılı tutulabilen parçalara çevirir.
+     İşaret: \uE000 + kayıt no (\uE100…) + yazı + \uE001 */
+  var REG = [], regI = 0;
+  var sar = function (k, d, t) { if (!DUZ || t === "") return t; var i = regI++ % 5000; REG[i] = { k: k, d: d || null }; return "\uE000" + String.fromCharCode(0xE100 + i) + t + "\uE001"; };
   var A = { m: {}, gizli: {}, sira: {} };
   var yukle = function () {
     var s = LSg(ONIZ ? "hp_oku_ayar_taslak" : "hp_oku_ayar"), j = null;
@@ -119,9 +124,12 @@
   yukle();
   var doldur = function (t, d) { return String(t).replace(/\{(\w+)\}/g, function (m, k) { return d && d[k] != null ? d[k] : m; }); };
   var H = {
-    T: function (k, d) { var v = A.m[k]; if (typeof v !== "string" || !v.trim()) v = V[k]; return doldur(v == null ? k : v, d); },
+    T: function (k, d) { var v = A.m[k]; if (typeof v !== "string" || !v.trim()) v = V[k]; return sar(k, d, doldur(v == null ? k : v, d)); },
+    ham: function (k) { var v = A.m[k]; return typeof v === "string" && v.trim() ? v : V[k]; },
+    doldur: doldur, REG: REG, DUZENLE: DUZ,
     varsayilan: function (k) { return V[k]; },
-    goster: function (k) { return !A.gizli[k]; },
+    goster: function (k) { return DUZ || !A.gizli[k]; },   /* düzenlemede gizliler de soluk görünür */
+    gizliMi: function (k) { return !!A.gizli[k]; },
     /* bir grubun sırası (gizliler dahil); panoda yeni eklenen bölümler sona eklenir */
     sira: function (g) {
       var hepsi = B.filter(function (x) { return x[0] === g; }).map(function (x) { return x[1]; }), s = (A.sira[g] || []).filter(function (k) { return hepsi.indexOf(k) >= 0; });
@@ -149,4 +157,5 @@
     }
   };
   window.HPMetin = H;
+  if (DUZ) { var sc = document.createElement("script"); sc.src = String((document.currentScript || {}).src || "metin.js").replace(/metin\.js.*$/, "duzen.js?v=1"); document.head.appendChild(sc); }
 })();

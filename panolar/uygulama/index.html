@@ -12,7 +12,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <meta name="robots" content="noindex">
 <title>Okuma Uygulaması – Hatim Panoları</title>
 <link rel="apple-touch-icon" href="../ikon/apple-touch-icon.png">
-<script src="../oku/metin.js?v=20261218d"></script>
+<script src="../oku/metin.js?v=20261219a"></script>
 <style>
   :root { --bg:#f6f3ec; --ink:#1f2a24; --soft:#5d6a62; --card:#fff; --acc:#1f6b4f; --line:#e2ddd0; --deg:#fff4d6; --degc:#d9a520; }
   :root[data-theme=dark] { --bg:#121816; --ink:#e3ebe8; --soft:#93a39d; --card:#1a2220; --acc:#6cc4a6; --line:#2b3633; --deg:#2f2a17; --degc:#b8892d; color-scheme:dark; }
@@ -59,6 +59,10 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   #oniz .ob { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-bottom:8px; }
   #oniz .ob button { font:inherit; font-weight:650; font-size:.88rem; padding:8px 12px; border-radius:999px; border:1px solid rgba(255,255,255,.5); background:rgba(255,255,255,.12); color:#fff; cursor:pointer; }
   #oniz .ob button[aria-pressed=true] { background:#fff; color:#1f2a24; }
+  #oniz .od { align-items:center; width:100%; max-width:400px; flex-wrap:nowrap; }
+  #oniz .od span { flex:1; color:#fff; font-size:.82rem; opacity:.9; }
+  #oniz .ob button.oy { background:#fff; color:var(--acc); border-color:#fff; }
+  #oniz .ob button:disabled { opacity:.4; }
   #oniz .tel { flex:1; width:100%; max-width:400px; border-radius:22px; overflow:hidden; border:6px solid #111; background:#fff; min-height:0; }
   #oniz iframe { width:100%; height:100%; border:0; display:block; }
   #mesaj { position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:30; background:#1f2a24; color:#fff; padding:10px 16px; border-radius:12px; font-weight:650; max-width:92vw; }
@@ -77,7 +81,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <body>
 <header>
   <div class="s1"><a href="../" aria-label="Panolara dön">‹</a><h1>📲 Okuma Uygulaması</h1></div>
-  <div class="s2"><span id="durum">Yükleniyor…</span><button type="button" id="onizBtn">👁 Önizleme</button><button type="button" id="yayinBtn" class="ana" disabled>Yayınla</button></div>
+  <div class="s2"><span id="durum">Yükleniyor…</span><button type="button" id="onizBtn">✎ Düzenle</button><button type="button" id="yayinBtn" class="ana" disabled>Yayınla</button></div>
 </header>
 <main>
   <details class="grup" id="ortakG" open><summary>👥 Ortak okumalar (Sekine, Tefriciye, Tahmidiye)</summary>
@@ -96,6 +100,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 </main>
 <div id="oniz" hidden>
   <div class="ob"><button type="button" data-e="giris">Giriş</button><button type="button" data-e="kayitsiz">Kayıtsız bölüm</button><button type="button" data-e="kayit">Kayıt ol</button><button type="button" data-e="yeral">Hatimden yer al</button><button type="button" data-kapa>✕ Kapat</button></div>
+  <div class="ob od"><span id="odurum">Yazıya basılı tutun</span><button type="button" id="geriBtn" disabled>↶ Geri al</button><button type="button" id="oYayin" class="oy" disabled>Yayınla</button></div>
   <div class="tel"><iframe id="onizF" title="Önizleme"></iframe></div>
 </div>
 <div id="mesaj" role="status" hidden></div>
@@ -138,7 +143,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   }
 
   /* Yayındaki ayar ve bu telefondaki taslak */
-  var yayin = { m: {}, gizli: {}, sira: {} }, taslak = null, gecmis = [], yuklendi = false;
+  var yayin = { m: {}, gizli: {}, sira: {} }, taslak = null, gecmis = [], yuklendi = false, geriYigin = [];
   try { taslak = JSON.parse(LSg("hp_oku_ayar_duzen") || "null"); } catch (e) {}
   var bos = function () { return { m: {}, gizli: {}, sira: {} }; };
   var kopya = function (a) { a = a || {}; return { m: Object.assign({}, a.m || {}), gizli: Object.assign({}, a.gizli || {}), sira: JSON.parse(JSON.stringify(a.sira || {})) }; };
@@ -153,7 +158,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   function durumYaz() {
     var d = degisti();
     $("durum").textContent = !yuklendi ? "Yükleniyor…" : d ? "● Yayınlanmamış değişiklik var" : "✓ Yayında" + (yayin.s ? " (sürüm " + yayin.s + ")" : "");
-    $("yayinBtn").disabled = !d;
+    $("yayinBtn").disabled = !d; $("oYayin").disabled = !d; $("geriBtn").disabled = !geriYigin.length;
+    $("odurum").textContent = d ? "● Yayınlanmamış değişiklik" : "Yazıya basılı tutun";
   }
   /* sıra yardımcıları (metin.js ile aynı kural) */
   function siraAl(g) {
@@ -279,10 +285,23 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     ekran = e || ekran; LSs("hp_oku_ayar_taslak", JSON.stringify(taslak));
     $("oniz").hidden = false;
     $("oniz").querySelectorAll("[data-e]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-e") === ekran)); });
-    $("onizF").src = "../oku/?onizleme=" + ekran + "&_=" + Date.now();
+    $("onizF").src = "../oku/?onizleme=" + ekran + "&duzenle=1&_=" + Date.now();
   }
   function onizYenile() { if ($("oniz").hidden) return; clearTimeout(onizZ); onizZ = setTimeout(function () { onizAc(); }, 700); }
   $("onizBtn").onclick = function () { onizAc(); };
+  /* Uygulamanın içinde (basılı tutma menüsüyle) yapılan değişiklik: taslak buraya da alınır */
+  window.addEventListener("message", function (e) {
+    if (e.origin !== location.origin || !e.data || !e.data.hpDuzen) return;
+    var yeni = null; try { yeni = JSON.parse(LSg("hp_oku_ayar_duzen") || "null"); } catch (er) {}
+    if (!yeni) return;
+    geriYigin.push(JSON.stringify(taslak)); if (geriYigin.length > 50) geriYigin.shift();
+    taslak = kopya(yeni); durumYaz(); ciz();
+  });
+  $("geriBtn").onclick = function () {
+    if (!geriYigin.length) return;
+    taslak = kopya(JSON.parse(geriYigin.pop())); taslakKaydet(); ciz(); onizAc();
+  };
+  $("oYayin").onclick = function () { $("yayinBtn").click(); };
   $("oniz").querySelectorAll("[data-e]").forEach(function (b) { b.onclick = function () { onizAc(b.getAttribute("data-e")); }; });
   $("oniz").querySelector("[data-kapa]").onclick = function () { $("oniz").hidden = true; $("onizF").src = "about:blank"; };
 
