@@ -489,9 +489,25 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   var sorguOnbellek = {};
   var sor = function (t) { if (!sorguOnbellek[t]) sorguOnbellek[t] = bul(t).catch(function () { delete sorguOnbellek[t]; return null; }); return sorguOnbellek[t]; };
   var adaylar = function (j) { return !j ? [] : j.L ? [{ ad: j.ad, a: "", L: j.L }] : j.secenek || []; };
+  /* Önce sunucudan yakın isimler tek istekle alınır (okuOner); sunucu eskiyse eski yol (okuBul ile kelime başları) */
+  var onerSunucu = {};
+  var sunucuOner = function (n) {
+    if (!onerSunucu[n]) onerSunucu[n] = fetch(APILER[0], { method: "POST", body: JSON.stringify({ op: "okuOner", ad: n }), redirect: "follow" })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (j) { if (!j || !Array.isArray(j.liste)) throw 0; return j.liste; })
+      .catch(function () { delete onerSunucu[n]; return null; });
+    return onerSunucu[n];
+  };
   var oner = function (yaz) {
-    var n = norm(yaz), W = n.split(" ").filter(function (w) { return w.length >= 2; });
+    var n = norm(yaz);
     if (n.length < 2) return Promise.resolve([]);
+    return sunucuOner(n).then(function (S) {
+      if (S) return S.map(function (o) { o.p = benzer(yaz, o.ad); return o; }).sort(function (x, y) { return y.p - x.p; }).slice(0, 6);
+      return onerEski(yaz);
+    });
+  };
+  var onerEski = function (yaz) {
+    var n = norm(yaz), W = n.split(" ").filter(function (w) { return w.length >= 2; });
     var Q = [n];
     if (W.length) {
       Q.push(W.map(function (w) { return w.slice(0, 2); }).join(" "));

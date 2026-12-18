@@ -857,12 +857,35 @@ const HatimYerAl = (function () {
     });
   }
 
-  const ISLEMLER = ['yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris'];
+  /* Okuma uygulaması giriş ekranı: isim yazılırken yakın isimler (okuBul çok kayıtta isim vermediği için).
+     Yazılan her kelime, adın en çok benzeyen kelimesiyle karşılaştırılır; en benzer 8 kişi yerleriyle döner. */
+  function okuOner_(b) {
+    const nrm = t => String(t || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ü/g, 'u')
+      .replace(/[âàá]/g, 'a').replace(/[îí]/g, 'i').replace(/û/g, 'u').replace(/[.,;:'"()\-_/]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const lev = (a, c) => { const m = a.length, n = c.length; if (!m) return n; if (!n) return m; const d = []; for (let j = 0; j <= n; j++) d[j] = j;
+      for (let i = 1; i <= m; i++) { let on = d[0]; d[0] = i; for (let j = 1; j <= n; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, on + (a[i - 1] === c[j - 1] ? 0 : 1)); on = t; } } return d[n]; };
+    const T = nrm(b.ad).slice(0, 60).split(' ').filter(Boolean);
+    if (!T.length || T.join('').length < 2) return { liste: [] };
+    const puan = ad => { const W = nrm(ad).split(' ').filter(Boolean); if (!W.length) return 0; let top = 0;
+      T.forEach(t => { let en = 0; W.forEach(w => { const v = w.indexOf(t) === 0 ? 1 : 1 - lev(t, w.slice(0, Math.max(t.length, Math.min(w.length, t.length + 2)))) / Math.max(t.length, w.length, 1); if (v > en) en = v; }); top += en; });
+      return top / T.length; };
+    const d = dizinOku_(IC), A = {};
+    Object.keys(d).forEach(p => { const m = (d[p] && d[p].m) || {};
+      Object.keys(m).forEach(k => { const e = m[k]; if (!e || !e.ad || !Array.isArray(e.L) || !e.L.length) return;
+        const ak = nrm(e.ad) + '|' + nrm(e.a || ''); const a = A[ak] = A[ak] || { ad: e.ad, a: e.a || '', L: [] };
+        e.L.forEach(x => { if (x && x.q) a.L.push({ pano: p, ek: String(x.ek || ''), q: String(x.q) }); }); }); });
+    const L = Object.keys(A).map(k => A[k]).filter(a => a.L.length).map(a => (a.p = puan(a.ad), a)).filter(a => a.p >= 0.55)
+      .sort((x, y) => y.p - x.p || String(x.ad).localeCompare(String(y.ad), 'tr')).slice(0, 8);
+    return { liste: L.map(a => ({ ad: a.ad, a: a.a, L: a.L })) };
+  }
+
+  const ISLEMLER = ['yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'okuOner'];
   function islem(b, ic) {
     ic = ic || IC;
     if (/^okuAyar/.test(b.op)) return okuAyar_(b);
     if (/^ortak/.test(b.op)) return ortak_(b);
     if (/^talep/.test(b.op)) return talep_(b);
+    if (b.op === 'okuOner') return okuOner_(b);
     if (b.op === 'yerDurum') return durum_(ic);
     if (b.op === 'yerTeklif') return teklif_(ic, b);
     if (b.op === 'yerAl') return al_(ic, b);
