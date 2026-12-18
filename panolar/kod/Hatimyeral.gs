@@ -141,6 +141,8 @@ const HatimYerAl = (function () {
     const A = [];
     for (let k = 1; k <= 114; k++) { if (k === s || kesisir(dolu, OFF[k - 1], OFF[k] - 1)) continue; const L = ucSureBoyu(k); if (L > boy * 1.6 + 0.3) continue; A.push({ k: k, L: L, f: Math.abs(L - boy) + (L > boy ? 0.25 : 0) }); }
     A.sort((x, y) => x.f - y.f);
+    /* Boş sure kalmadıysa: bu sure uzunluğunda boş yerler (küsuratlı olabilir) */
+    if (!A.length) return { bos: false, sure: SURE[s - 1], boy: sh(boy), parca: true, oneriler: ucParcaTeklifleri(dolu, boy, 6) };
     return { bos: false, sure: SURE[s - 1], boy: sh(boy), oneriler: A.slice(0, 6).map(x => ({ r: [{ tur: 'sure', sure: x.k }], etiket: etiket({ tur: 'sure', sure: x.k }), boy: sh(x.L) })) };
   }
   /* Sayfa al: istenen sayfa miktarı, tamamlanmaya en yakın (en az boş sayfası kalan) cüzden verilir;
@@ -171,18 +173,38 @@ const HatimYerAl = (function () {
     return null;
   }
   /* En çok kaç sayfa (bitişik) verilebilir */
-  /* Tam boş sayfa kalmadıysa: sayfa ortasından başlayan boş kısımlardan yaklaşık N sayfalık yer (boş yer hesabındakiler dahil) */
-  function ucKismiTeklif(dolu, n) {
+  /* Boş kısımlardan yaklaşık N sayfalık yer önerileri (boş yer hesabındakiler dahil). Önerilen yer tam sayfa olmayabilir
+     (0,7 · 2,5 sayfa gibi). Geride küsurat kalmasın diye: boş kısım ya tamamen verilir ya da bir sayfa başında kesilir;
+     yarım sayfadan küçük artık bırakılmaz. */
+  function ucBosKisimlar(dolu) {
     const bos = [];
     J.forEach(j => { let c = j.a; dolu.forEach(v => { if (v[1] < c || v[0] > j.b) return; if (v[0] > c) bos.push([c, v[0] - 1]); c = Math.max(c, v[1] + 1); }); if (c <= j.b) bos.push([c, j.b]); });
-    if (!bos.length) return null;
-    const L = bos.map(v => ({ v: v, s: sayfaBoyu(v[0], v[1]) }));
-    let x = L.filter(o => o.s >= n - 0.05).sort((p, q) => p.s - q.s)[0], a, b;
-    if (x) { a = x.v[0]; b = a; while (b < x.v[1] && sayfaBoyu(a, b) < n - 0.05) b++; }
-    else { x = L.sort((p, q) => q.s - p.s)[0]; a = x.v[0]; b = x.v[1]; }
-    let r = ivRecs(a, b).map(o => { delete o.kisi; return o; });
-    if (r.length > 4) { r = r.slice(0, 4); b = recSpan(r[3])[1]; }
-    return { r: r, etiket: r.map(etiket).join(' + ') + ' (yaklaşık ' + sh(sayfaBoyu(a, b)) + ' sayfa)', tamamlar: false, kismi: true };
+    return bos;
+  }
+  function ucParcaTeklifleri(dolu, n, adet) {
+    const out = [];
+    ucBosKisimlar(dolu).forEach(v => {
+      const x = v[0], y = v[1], ends = [];
+      for (let p = pageOf(x) + 1; p <= pageOf(y); p++) { const e = DS[p] - 1; if (e >= x && e < y) ends.push(e); }
+      ends.push(y);
+      let en = null;
+      ends.forEach(e => { const c = sayfaBoyu(x, e), rest = e < y ? sayfaBoyu(e + 1, y) : 0; if (rest > 0 && rest < 0.5) return; const f = Math.abs(c - n) + (rest > 0 ? 0.1 : 0); if (!en || f < en.f) en = { a: x, b: e, s: c, f: f }; });
+      if ((!en || en.f > 0.5) && sayfaBoyu(x, y) > n) {   /* sayfa başında uygun kesim yoksa ayet sonunda kesilir */
+        let e = x; while (e < y && sayfaBoyu(x, e) < n - 0.05) e++;
+        const c = sayfaBoyu(x, e), rest = e < y ? sayfaBoyu(e + 1, y) : 0;
+        if (!(rest > 0 && rest < 0.5)) { const f = Math.abs(c - n) + 0.2; if (!en || f < en.f) en = { a: x, b: e, s: c, f: f }; }
+      }
+      if (!en) return;
+      const r = ivRecs(en.a, en.b).map(o => { delete o.kisi; return o; });
+      if (r.length > 4) return;
+      out.push({ r: r, etiket: r.map(etiket).join(' + '), boy: sh(en.s), f: en.f, a: en.a });
+    });
+    out.sort((p, q) => p.f - q.f || p.a - q.a);
+    return out.slice(0, adet).map(o => ({ r: o.r, etiket: o.etiket, boy: o.boy }));
+  }
+  function ucKismiTeklif(dolu, n) {
+    const o = ucParcaTeklifleri(dolu, n, 1)[0]; if (!o) return null;
+    return { r: o.r, etiket: o.etiket + ' (yaklaşık ' + o.boy + ' sayfa)', tamamlar: false, kismi: true };
   }
   function ucEnFazla(dolu) {
     let en = 0;

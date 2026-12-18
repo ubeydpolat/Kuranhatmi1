@@ -347,12 +347,12 @@
     cagir("yerTeklif", { pano: "ucaylar", tur: "sure", sure: s }).then(function (t) {
       if (t && t.bos) return onay("ucaylar", AD.ucaylar, t.teklif.etiket, "Bu sure boş, alabilirsiniz (" + t.teklif.boy + " sayfa).", { r: t.teklif.r });
       if (t && t.oneriler) {
-        var h = "<h3>" + esc(t.sure) + " suresi dolu</h3><p>Uzunluğu yakın şu sureler boş; birini seçebilirsiniz:</p><div class=\"liste\" style=\"display:flex;flex-direction:column;gap:6px\">" +
+        var h = "<h3>" + esc(t.sure) + " suresi dolu</h3><p>" + (t.parca ? "Boş sure kalmadı. Bu sure uzunluğunda (" + esc(t.boy) + " sayfa) şu yerler boş; birini seçebilirsiniz:" : "Uzunluğu yakın şu sureler boş; birini seçebilirsiniz:") + "</p><div class=\"liste\" style=\"display:flex;flex-direction:column;gap:6px\">" +
           t.oneriler.map(function (o, i) { return '<button type="button" data-o="' + i + '" style="border:1px solid var(--cizgi);background:var(--bg);color:var(--ink);border-radius:12px;padding:11px;font:inherit;font-weight:650;text-align:left;cursor:pointer">' + esc(o.etiket) + ' <small style="color:var(--soft)">· ' + esc(o.boy) + " sayfa</small></button>"; }).join("") +
           '</div><div class="d"><button type="button" data-x>Kapat</button></div>';
-        if (!t.oneriler.length) h = "<h3>" + esc(t.sure) + ' suresi dolu</h3><p>Uzunluğu yakın boş sure kalmadı. Sayfa almayı deneyebilirsiniz.</p><div class="d"><button type="button" class="ana" data-x>Tamam</button></div>';
+        if (!t.oneriler.length) h = "<h3>" + esc(t.sure) + ' suresi dolu</h3><p>Hatimde boş yer kalmadı.</p><div class="d"><button type="button" class="ana" data-x>Tamam</button></div>';
         soruAc(h);
-        soru.querySelectorAll("[data-o]").forEach(function (b) { b.onclick = function () { var o = t.oneriler[+b.getAttribute("data-o")]; onay("ucaylar", AD.ucaylar, o.etiket, "Bu sure boş, alabilirsiniz (" + o.boy + " sayfa).", { r: o.r }); }; });
+        soru.querySelectorAll("[data-o]").forEach(function (b) { b.onclick = function () { var o = t.oneriler[+b.getAttribute("data-o")]; onay("ucaylar", AD.ucaylar, o.etiket, (t.parca ? "Bu yer boş, alabilirsiniz (" : "Bu sure boş, alabilirsiniz (") + o.boy + " sayfa).", { r: o.r }); }; });
         return;
       }
       hata((t && t.error) || "Teklif alınamadı.");
