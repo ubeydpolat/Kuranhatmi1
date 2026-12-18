@@ -255,7 +255,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .tkrIc:has(.sonda) { padding-bottom:40px; }
   :root[data-theme=dark] .tkrSay { border-color:rgba(255,255,255,.45); background:rgba(255,255,255,.10); color:rgba(255,255,255,.92); }
   .tkrEksi { position:fixed; right:calc(1px + env(safe-area-inset-right)); bottom:calc(10px + env(safe-area-inset-bottom)); z-index:41; border:1.5px solid rgba(120,120,120,.4); background:var(--sayfa); color:var(--soft); border-radius:16px; padding:6px 7px; font-size:.85rem; font-weight:800; cursor:pointer; }  /* −1: kırmızı çubuğun en altında */
-  .tkrBitti { position:fixed; left:50%; top:45%; transform:translate(-50%,-50%); z-index:45; background:var(--card); border:2px solid var(--altin); border-radius:22px; padding:20px 24px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.3); animation:kkart 2.8s cubic-bezier(.2,1.4,.4,1) forwards; pointer-events:none; }
+  .tkrBitti { position:fixed; inset:0; margin:auto; width:fit-content; height:fit-content; max-width:84vw; box-sizing:border-box; z-index:45; background:var(--card); border:2px solid var(--altin); border-radius:22px; padding:20px 24px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.3); animation:kkart 2.8s cubic-bezier(.2,1.4,.4,1) forwards; pointer-events:none; }
   .tkrBitti b { display:block; font-size:1.6rem; color:var(--ust); margin-bottom:4px; }
   :root[data-theme=dark] .tkrBitti b { color:var(--altin); }
   .tkrIc.tazele { animation:tazele .35s ease; }
