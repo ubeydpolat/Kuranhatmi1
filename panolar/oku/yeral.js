@@ -561,6 +561,8 @@
     var bilgi = o.tamamlandi ? "✓ Bu ortak okuma tamamlandı. Allah kabul etsin."
       : (o.ben ? (tek ? (o.benN > 1 ? "Aldığınız: " + tl(o.benN) + " yer · Okunan: " + tl(o.benO) : (o.ben === 2 ? "✓ Okudunuz" : "✓ Yer aldınız"))
           : "Aldığınız: " + tl(o.benN) + " adet · Okunan: " + tl(o.benO)) + " · " : "") + (kalan ? "Boş: " + tl(kalan) + (tek ? " yer" : " adet") : "Yerler doldu");
+    /* "Boş: 4.442 adet" gibi her parça bölünmeden aynı satırda kalır; sığmazsa parça bütün olarak alt satıra geçer */
+    bilgi = bilgi.split(" · ").map(function (x) { return '<span style="white-space:nowrap">' + x + "</span>"; }).join(" · ");
     var h = "<h3>👥 " + esc(o.ad) + '</h3><p class="yer">' + bilgi + "</p>";
     if (alabilir && o.adet) h += '<input id="oAlN" type="number" inputmode="numeric" min="1" max="' + kalan + '" placeholder="Kaç adet? (ör. ' + Math.min(100, kalan) + ')" style="' + inpSt + '">';
     h += '<div class="opd">' +
