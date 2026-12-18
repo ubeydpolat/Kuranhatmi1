@@ -114,7 +114,18 @@ const HatimYerAl = (function () {
     for (let c = 0; c < d.hatimler.length; c++) for (let r = 0; r < 30; r++) if (bos(d.hatimler[c][r])) return { c: c, r: r, baslik: kolAd(d, c), yeni: false };
     return { c: d.hatimler.length, r: 0, baslik: sonrakiHatimAdi(d), yeni: true };
   }
-  const kuranEtiket = o => o.baslik + ', ' + (o.r + 1) + '. cüz' + (o.yeni ? ' (yeni hatim)' : '');
+  const kuranEtiket = o => o.baslik + ', ' + (o.cz || o.r + 1) + '. cüz' + (o.yeni ? ' (yeni hatim)' : '');
+  /* Kişinin bugün okuyacağı cüz: aynı satırdaki birinin okuma sorgusundan (c, t, k) bugüne ilerletilir */
+  function kuranBugunCuz_(q) {
+    const g = k => { const m = new RegExp('(?:^|&)' + k + '=([^&]*)').exec(q || ''); return m ? decodeURIComponent(m[1]) : ''; };
+    let c = parseInt(g('c'), 10); if (!(c >= 1 && c <= 30)) return 0;
+    const t = g('t').match(/^(\d{4})(\d{2})(\d{2})$/), K = g('k'); if (!t || !K) return c;
+    const bg = Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyy-MM-dd').split('-'), bugun = Date.UTC(+bg[0], +bg[1] - 1, +bg[2]) / 864e5;
+    let gun = Date.UTC(+t[1], +t[2] - 1, +t[3]) / 864e5;
+    for (const x of K.split('.')) { const p = x.split('*'), a = +p[0], n = +(p[1] || 1); if (!(a > 0) || !(n > 0)) break; for (let z = 0; z < n; z++) { if (gun + a > bugun) return c; gun += a; c = c % 30 + 1; } }
+    return c;
+  }
+  function kuranCz_(ic, d, o) { try { o.cz = kuranBugunCuz_(kuranQ_(dizinOku_(ic), d, o.r, 'x')) || 0; } catch (e) {} return o; }
 
   // ===================== Üç Aylar =====================
   function ucKayitlar(S) { return Object.keys(S.docs).filter(k => k.indexOf('verilen/') === 0).map(k => Object.assign({ id: k.slice(8) }, S.docs[k])).filter(r => r && r.tur); }
@@ -190,6 +201,15 @@ const HatimYerAl = (function () {
     const G = L.gruplar || [], S = L.satirlar || [];
     for (let g = 0; g < G.length; g++) for (let s = 0; s < S.length; s++) if (!String((S[s].isimler || [])[g] || '').trim()) return { g: g, s: s, grup: G[g] || (g + 1) + '. Grup' };
     return null;
+  }
+  /* Yer bilgisi: grup + bugün okunacak bölüm (liste her gün kaydığı için kayıt satırının bugünkü bölümü) */
+  function cevEtiket(L, o) {
+    const S = L.satirlar || [], N = S.length; if (!N) return o.grup;
+    const m = String(L.baslangic || '').match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})$/); if (!m) return o.grup;
+    const y = +m[3] < 100 ? +m[3] + 2000 : +m[3], bas = Date.UTC(y, +m[2] - 1, +m[1]) / 864e5;
+    const bg = Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyy-MM-dd').split('-'), bugun = Date.UTC(+bg[0], +bg[1] - 1, +bg[2]) / 864e5;
+    const sh = (bugun - bas) * (+L.yon === -1 ? -1 : 1), b = (S[(((o.s + sh) % N) + N) % N] || {}).bolum;
+    return b ? o.grup + ', bugün: ' + b : o.grup;
   }
 
   // ===================== Okuma dizini =====================
@@ -378,9 +398,9 @@ const HatimYerAl = (function () {
   // ===================== İşlemler =====================
   function durum_(ic) {
     const out = {};
-    try { const t = ic.storeOku_('kuran'); if (t) { const d = JSON.parse(t); const o = kuranIlk(d); out.kuran = Object.assign(o, { etiket: kuranEtiket(o) }); } } catch (e) {}
+    try { const t = ic.storeOku_('kuran'); if (t) { const d = JSON.parse(t); const o = kuranCz_(ic, d, kuranIlk(d)); out.kuran = Object.assign(o, { etiket: kuranEtiket(o) }); } } catch (e) {}
     try { const S = ic.storeOku_('ucaylar'); if (S) { const dl = ucDolu(S); out.ucaylar = { bosCuz: ucBosCuzler(dl), sureler: SURE, boy: AC.map((_, i) => Math.round(ucSureBoyu(i + 1) * 10) / 10) }; } } catch (e) {}
-    try { const S = ic.storeOku_('cevsen'); const L = S && S.docs['liste/aktif']; if (L) { const o = cevIlk(L); out.cevsen = o ? Object.assign(o, { etiket: o.grup }) : { dolu: true }; } } catch (e) {}
+    try { const S = ic.storeOku_('cevsen'); const L = S && S.docs['liste/aktif']; if (L) { const o = cevIlk(L); out.cevsen = o ? Object.assign(o, { etiket: cevEtiket(L, o) }) : { dolu: true }; } } catch (e) {}
     return out;
   }
   function teklif_(ic, b) {
@@ -402,7 +422,7 @@ const HatimYerAl = (function () {
     const sonuc = ic.kilitle_(() => {
       if (pano === 'kuran') {
         const t = ic.storeOku_('kuran'); if (!t) return { error: 'Kur\'an panosu bulunamadı' };
-        const d = JSON.parse(t), o = kuranIlk(d);
+        const d = JSON.parse(t), o = kuranCz_(ic, d, kuranIlk(d));
         /* teklif edilen yer bu arada alındıysa yeni ilk boş yer teklif edilir */
         if (+b.c !== o.c || +b.r !== o.r) return { degisti: true, teklif: Object.assign(o, { etiket: kuranEtiket(o) }) };
         if (o.yeni) { while (d.hatimler.length <= o.c) d.hatimler.push(Array(30).fill('Boş')); d.basliklar = d.hatimler.map((_, i) => kolAd(d, i)); d.basliklar[o.c] = o.baslik; }
@@ -417,14 +437,14 @@ const HatimYerAl = (function () {
       if (pano === 'cevsen') {
         const S = ic.storeOku_('cevsen'); const L = S && S.docs['liste/aktif']; if (!L) return { error: 'Cevşen panosu bulunamadı' };
         const o = cevIlk(L); if (!o) return { error: 'Cevşen hatminde boş yer kalmadı.' };
-        if (+b.g !== o.g || +b.s !== o.s) return { degisti: true, teklif: Object.assign(o, { etiket: o.grup }) };
+        if (+b.g !== o.g || +b.s !== o.s) return { degisti: true, teklif: Object.assign(o, { etiket: cevEtiket(L, o) }) };
         const onceki = JSON.parse(JSON.stringify(L));
         L.satirlar[o.s].isimler = L.satirlar[o.s].isimler || []; L.satirlar[o.s].isimler[o.g] = k.ad;
         if (k.tel) { const R = S.docs['rehber/telefonlar'] = S.docs['rehber/telefonlar'] || { liste: {} }; R.liste = R.liste || {}; if (!R.liste[k.ad]) R.liste[k.ad] = k.tel; }
         S.docs['gecmis/' + Date.now()] = { t: new Date().toISOString(), baslik: 'Uygulamadan: ' + o.grup + ': boş → ' + k.ad, onceki: onceki };
         ic.storeYaz_('cevsen', S); ic.revArttir_('cevsen');
         try { const q = cevsenQ_(dizinOku_(ic), L, o.s); if (q) dizinGuncelle_(ic, 'cevsen', k.ad, e => { e.L = e.L.filter(x => x.ek !== '').concat([{ ek: '', q: q }]); if (k.t) e.t = k.t; }); } catch (e) {}
-        return { ok: true, yer: o.grup };
+        return { ok: true, yer: cevEtiket(L, o) };
       }
       /* Üç Aylar */
       const S = ic.storeOku_('ucaylar'); if (!S) return { error: 'Üç Aylar panosu bulunamadı' };
