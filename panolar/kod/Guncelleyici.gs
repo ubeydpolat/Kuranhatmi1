@@ -70,12 +70,15 @@ function gnCalistir_(elle) {
       try { new Function(yeni); } catch (e) { throw new Error(ad + ' dosyasında yazım hatası, güncelleme yapılmadı: ' + e.message); }
       f.source = yeni; degisen.push(ad);
     });
-    if (degisen.length) {
-      gnIstek_('put', '/content', { files: D });
-      var aciklama = 'GitHub ' + (liste.surum || '') + ': ' + degisen.join(', ');
+    /* dosyalar aynı olsa da bu GitHub sürümü henüz yayınlanmadıysa (kod elle yapıştırılmış ama yeni sürüm yapılmamışsa) yayınlanır */
+    var yayinla = degisen.length || (liste.surum && P.getProperty('gn_yayin') !== liste.surum);
+    if (yayinla) {
+      if (degisen.length) gnIstek_('put', '/content', { files: D });
+      var aciklama = 'GitHub ' + (liste.surum || '') + (degisen.length ? ': ' + degisen.join(', ') : '');
       var v = gnIstek_('post', '/versions', { description: aciklama.slice(0, 200) });
       gnIstek_('put', '/deployments/' + GN.DAGITIM, { deploymentConfig: { scriptId: ScriptApp.getScriptId(), versionNumber: v.versionNumber, manifestFileName: 'appsscript', description: aciklama.slice(0, 200) } });
-      durum = '✓ ' + new Date().toLocaleString('tr-TR') + ' · Sürüm ' + v.versionNumber + ' yayında · Değişen: ' + degisen.join(', ');
+      if (liste.surum) P.setProperty('gn_yayin', liste.surum);
+      durum = '✓ ' + new Date().toLocaleString('tr-TR') + ' · Sürüm ' + v.versionNumber + ' yayında' + (degisen.length ? ' · Değişen: ' + degisen.join(', ') : '');
     } else durum = '✓ ' + new Date().toLocaleString('tr-TR') + ' · Kod zaten güncel';
     if (atlanan.length) durum += ' · Projede olmadığı için atlanan: ' + atlanan.join(', ');
     if (liste.surum) P.setProperty('gn_surum', liste.surum);
