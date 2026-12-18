@@ -9,7 +9,7 @@
    Deneme bildirimi yalnız yönetici telefonunda (panoları düzenleyen cihaz).
    Bildirimler önceden hesaplanır (30 günlük plan); uygulama açıkken sayfa, kapalıyken servis çalışanı (arka plan eşitleme,
    ana ekrana yüklü uygulamada) zamanı gelenleri gösterir. Her bildirim sesli/titreşimli gelir (renotify).
-   📅 Takvime ekle: Kur'an hatmi cüzleri KUR'AN HATİMİ takvimine abonelikle (kendiliğinden güncellenir).
+   📅 Takvime ekle: Kur'an hatmi cüzleri KUR'AN HATİMİ takvimine, Cevşen hatmi bölümleri CEVŞEN takvimine abonelikle (kendiliğinden güncellenir).
    🗓 Senelik hatim çizelgesi: cüz takip listesi resim olarak (göster, indir, paylaş; yalnız Kur'an hatmi).
    📥 İnternetsiz okuma: okuma sayfası, yazı tipleri, 30 cüz ve Hizbü'l-Hakaik telefona indirilir; haftada bir yenilenir. */
 (function () {
@@ -136,6 +136,19 @@
       }
       var et = x.slice(0, j).split(" – "); et.shift();
       R.push({ etiket: et.join(" – "), ad: (u.get("ad") || ad0).slice(0, 60), h: +u.get("h") === 1 || +u.get("h") === 2 ? +u.get("h") : 0, tk: parseInt(u.get("tk") || "", 10) || 0, t: t, c: c, D: donemler(P) });
+    });
+    return R;
+  }
+  /* Cevşen hatmi takvimleri (Cevsenhatmi/t.html?N, 14 takvim; 28.11.2026'da N. takvim (N+2). bölümü okur).
+     Linkteki hr = a.d.y: d gününde a. bölüm, her gün y kadar ilerler; yalnız günde bir ilerleyen (y = 1) yere takvim eşleşir. */
+  function cevsenTakvimleri() {
+    var q; try { q = new URLSearchParams(LSg("hp_oku_link") || ""); } catch (e) { return []; }
+    var T0 = isoGun("2026-11-28"), R = [];
+    q.getAll("l").forEach(function (x) {
+      var j = x.indexOf("|"); if (j < 0) return;
+      var hm = String(new URLSearchParams(x.slice(j + 1)).get("hr") || "").split("."), a = +hm[0], d = +hm[1], y = +hm[2] || 1;
+      if (!(a >= 1 && a <= 14 && d > 0) || y !== 1) return;
+      R.push({ etiket: x.slice(0, j), n: ((a - 3 - d + T0) % 14 + 14) % 14 + 1 });
     });
     return R;
   }
@@ -552,7 +565,7 @@
     return r;
   }
   function ayarPanel() {
-    var K = kuranYerleri(), P = pencere("☰ Menü"), ic = P.ic;
+    var K = kuranYerleri(), C = cevsenTakvimleri(), P = pencere("☰ Menü"), ic = P.ic;
     /* Hatim al, bırak (yeral.js): Hatim al → yer alma sayfası; Hatim bırak → alınmış yerler, her birinde "Bırak" */
     if (window.HPYerAl && HPYerAl.ayarBolum) {
       HPYerAl.ayarBolum(ic, P.kapa, satir);
@@ -560,9 +573,12 @@
     }
     ic.appendChild(satir("🔔", "Bildirimler", null, bildirimPanel));
     K.forEach(function (e) {
-      var et = K.length > 1 || e.h ? esc(e.etiket || cuzAd(e.c, e.h)) : "", n = takvimNo(e);
+      var et = K.length > 1 || e.h ? esc(e.etiket || cuzAd(e.c, e.h)) : C.length ? "Kur'an Hatmi" : "", n = takvimNo(e);
       if (n) ic.appendChild(satir("📅", "Takvime ekle", "Ekle", function () { window.open("https://ubeydpolat.github.io/Kuranhatmi1/t.html?" + n, "_blank", "noopener"); }, et));
       ic.appendChild(satir("🗓", "Senelik hatim çizelgesi", "Göster", function () { cizelgeAc(e); }, et));
+    });
+    C.forEach(function (e) {
+      ic.appendChild(satir("📅", "Takvime ekle", "Ekle", function () { window.open("https://ubeydpolat.github.io/Cevsenhatmi/t.html?" + e.n, "_blank", "noopener"); }, K.length || C.length > 1 ? esc(e.etiket) : ""));
     });
     /* düğme durumu gösterir: İndir → … → ✓ (indirilmişse ✓; dokununca yeniden indirir) */
     var iS = satir("📥", "İnternetsiz okuma", LSg("hp_indir_v") === INDIR_V ? "✓" : "İndir", function () {
@@ -833,7 +849,7 @@
       "<p>Hatim duyuruları kendiliğinden gelir: Cuma yeni cüzünüz, cüz okunmayacak Cumalar, Ramazan 29 gün çekince bir gün erken başlama uyarısı, kandil ve mübarek geceler, bayram tebriği.</p>" +
       "<p>Bildirimin ekranın üstünde açılır pencere olarak çıkması ve sesli gelmesi için: telefonun Ayarlar → Uygulamalar → Okuma (ya da Chrome) → Bildirimler bölümünde bu sitenin bildirimlerini “Varsayılan / Sesli” ve “Açılır pencere” olarak açın. Uygulama kapalıyken bildirimler telefonun uygun gördüğü anda, birkaç dakika gecikmeyle gelebilir.</p>" +
       "<h4>🔐 İzinler</h4><p>Uygulamaya ilk girişte telefon bildirim ve konum izni sorar: “İzin ver” deyin. Sonradan ⚙ Ayarlar → İzinler'den bakabilirsiniz.</p>" +
-      "<h4>📅 Takvime ekle</h4><p>Kur'an hatminde okuyacağınız cüzler telefonunuzun takvimine eklenir ve her hafta kendiliğinden güncellenir.</p>" +
+      "<h4>📅 Takvime ekle</h4><p>Kur'an hatminde okuyacağınız cüzler, Cevşen hatminde okuyacağınız bölümler telefonunuzun takvimine eklenir ve kendiliğinden güncellenir.</p>" +
       "<h4>🗓 Senelik hatim çizelgesi</h4><p>Hangi tarihte hangi cüzü okuyacağınızı gösterir. Ramazan'a 4 aydan az kaldıysa bir sonraki Ramazan'a kadar, daha fazla varsa Ramazan'ın sonuna kadar gösterir. Resim olarak indirip paylaşabilirsiniz.</p>" +
       "<h4>📥 İnternetsiz okuma</h4><p>Okuma metinleri internet varken telefona kendiliğinden indirilir; internet yokken de okunur. “İndir” ile hemen yeniden indirebilirsiniz.</p>" +
       "<h4>🔑 Giriş</h4><p>Size gönderilen kişiye özel linkle girerseniz hiçbir şey sorulmaz. Genel linkle girerseniz telefon numaranızı (05xx xxx xx xx; nasıl yazarsanız yazın tanınır) ya da adınızı yazın. Bu telefon sizi hatırlar.</p>" +
