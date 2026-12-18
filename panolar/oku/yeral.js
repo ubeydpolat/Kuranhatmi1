@@ -468,8 +468,6 @@
         "[data-theme=dark] .sr.srAna{border-color:var(--altin)!important;background:rgba(216,178,90,.1)!important}[data-theme=dark] .sr.srAna .sy,[data-theme=dark] .sr.srAna .ok{color:var(--altin)}[data-theme=dark] .sr.srAna .si{background:var(--altin);color:#1d2a24}";
       document.head.appendChild(st); }
     if (!kayitli()) return;
-    /* kayıtlı okuyucu: Hatim bırak, 👤 Hesabım sayfasının içinde (hesap.js) */
-    if (window.HPHesap && HPHesap.var()) { kutu.appendChild(satir("👤", "Hesabım", null, function () { ayarKapa(); HPHesap.ac(); })); return; }
     var L = document.createElement("div"); L.className = "byL"; L.hidden = true;
     var r = satir("🚪", esc(T("ayar_hatim_birak")), null, function () { L.hidden = !L.hidden; if (!L.hidden) yerlerim(L); });
     kutu.appendChild(r); kutu.appendChild(L);
@@ -698,7 +696,7 @@
       '<div class="d"><button type="button" data-x>Hayır</button><button type="button" class="ana" data-ok>Evet</button></div>');
     soru.querySelector("[data-ok]").onclick = function () { soruKapa(); if (tel) location.href = h; else { var w = window.open(h, "_blank"); if (w) w.opener = null; else location.href = h; } };
   }, true);
-  window.HPYerAl = { ac: ac, kayit: kayit, hatimAl: hatimAl, ayarBolum: ayarBolum, birakListe: yerlerim };
+  window.HPYerAl = { ac: ac, kayit: kayit, hatimAl: hatimAl, ayarBolum: ayarBolum };
   /* günlük bildirim kartı (gunluk.js): ortak okumalar */
   window.HPOrtak = { veri: function () { return kisiKod() ? anaVeriAl().then(function (v) { return (v && v.o) || []; }) : Promise.resolve([]); },
     hazir: function () { return kisiKod() && anaVeri ? anaVeri.o || [] : null; }, ac: function (o) { if (o.kisi) ortakPencere(o); else ortakOkumaAc(o); } };
