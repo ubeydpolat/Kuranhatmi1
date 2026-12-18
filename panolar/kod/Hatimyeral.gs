@@ -10,6 +10,7 @@
  * Hatim bırak (yerlerim / yerBirak): kayıtlı okuyucu ⚙ Ayarlar → Hatim al, bırak'tan kendi yerini bırakır; kayıt panodan
  * silinir, Kur'an ve Cevşen'de boşluk sağdaki hatimlerden/gruplardan kaydırılarak doldurulur, size e-posta gider.
  * Ortak okumalar (ortakListe / ortakAl / ortakSay / ortakYonet): Sekine, Salât-ı Tefriciye ve Tahmidiye için panodan açılan ortak sayaçlar.
+ * Hesabım (talepHesap / talepGecmis): okuma uygulamasında isim/telefon değişikliği talebi ve kişinin Okudum kayıtları.
  * Bilgi ekranı (talepListe / talepIsle / talepGiris): yer alma, bırakma, yeni kayıt, ortak okuma (talepler.json), uygulamaya girenler
  *   (okuma-giris.json) ve Okudum işaretleri (okuma-kayit.json) giriş sayfasındaki Hareketler kutusunda birlikte görünür.
  * Ön alım (ortakAl): Tahmidiye'de herkes bir defa okur, Tefriciye'de herkes istediği kadar adet alır; alınan toplam hedefi geçemez.
@@ -348,6 +349,33 @@ const HatimYerAl = (function () {
       return { ok: true };
     });
   }
+  /* 👤 Hesabım: isim düzeltme / telefon değişikliği doğrudan yapılmaz; Talepler kutusuna düşer ve e-posta gider.
+     Yönetici onaylayıp panoda düzeltince kişiye yeni okuma uygulaması linkini gönderir. */
+  function hesapTalep_(b) {
+    const ad = adTemiz(b.ad), yeni = String(b.yeni || '').replace(/\s+/g, ' ').trim().slice(0, 60), isim = b.tur === 'isim';
+    if (!ad || ad.length < 2 || yeni.length < 3) return { error: 'Eksik bilgi' };
+    const c = CacheService.getScriptCache(), ck = 'hs_' + Utilities.base64EncodeWebSafe(hsLow(ad) + '|' + b.tur + '|' + yeni).slice(0, 200);
+    if (c.get(ck)) return { ok: true };
+    c.put(ck, '1', 3600);
+    const a = adTemiz(b.a || ''), tel = String(yeni).replace(/[^0-9 +]/g, '');
+    const konu = isim ? '✎ İsim düzeltme – ' + ad : '📱 Telefon değişikliği – ' + ad;
+    const metin = isim ? 'Okuma uygulamasında isminin düzeltilmesini istedi.\nKayıtlı: ' + ad + '\nDoğrusu: ' + yeni + (a ? '\nHesap sahibi: ' + a : '')
+      : 'Okuma uygulamasında telefon numarasını ' + (b.eski ? 'değiştirmek' : 'eklemek') + ' istedi.\nİsim: ' + ad + (a ? ' (hesap sahibi: ' + a + ')' : '') + '\nYeni numara: ' + tel +
+        '\nPanoda düzeltince kişiye yeni okuma uygulaması linkini gönderin.';
+    return IC.kilitle_(() => { bildir_(konu, metin, { tur: 'talep', isim: ad, metin: metin }); return { ok: true }; });
+  }
+  /* 👤 Hesabım: kişinin sunucudaki "Okudum" işaretleri (başka telefonda işaretlenenler de görünsün) */
+  function gecmis_(b) {
+    const ad = hsLow(adTemiz(b.ad)); if (!ad) return { liste: [] };
+    try {
+      const f = dosya_('dosya_okukayit_h', 'okuma-kayit.json'); if (!f) return { liste: [] };
+      const O = JSON.parse(f.getBlob().getDataAsString('UTF-8')) || {}, L = [];
+      Object.keys(O).forEach(k => { const x = O[k]; if (!x || hsLow(x.ad || '') !== ad) return;
+        let id = x.id; if (!id) { const m = String(k).match(/(k\d+\.\d+(?:y\d)?|c\d+\.\d+|u\d+)$/); id = m ? m[1] : ''; }
+        if (id) L.push({ id: id, ad: x.ad, pano: x.pano || '', v: x.v === 0 ? 0 : 1 }); });
+      return { liste: L.slice(-1500) };
+    } catch (e) { return { liste: [] }; }
+  }
   /* Bilgi ekranı listesi: talepler + son 3 günün girişleri ve "Okudum" işaretleri, en yeni üstte */
   function bilgiListe_() {
     const L = talepOku_().slice(), sinir = Date.now() - 3 * 864e5, PA = { kuran: "Kur'an", ucaylar: 'Üç Aylar', cevsen: 'Cevşen' };
@@ -368,6 +396,8 @@ const HatimYerAl = (function () {
   }
   function talep_(b) {
     if (b.op === 'talepGiris') return giris_(b);   /* herkese açık: okuma uygulaması açılınca */
+    if (b.op === 'talepHesap') return hesapTalep_(b);   /* herkese açık: 👤 Hesabım → isim / telefon değişikliği */
+    if (b.op === 'talepGecmis') return gecmis_(b);       /* herkese açık: 👤 Hesabım → okuma geçmişi */
     if (!sifreDogru_(b.k)) return { error: 'auth' };
     if (b.op === 'talepListe') return { liste: bilgiListe_() };
     return IC.kilitle_(() => {
