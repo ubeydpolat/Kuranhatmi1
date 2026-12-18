@@ -780,7 +780,11 @@
   function ilkGiris() {
     if (/[?&]onizleme=/.test(location.search)) return;   /* yönetici panosundaki önizleme */
     if (LSg("hp_kurulum") || LSg("hp_talimat_soru")) return;   /* bir kez sorulur (eski sürümde izinler sorulmuş olanlara da sorulmaz) */
-    if (!(LSg("hp_oku_ad") || LSg("hp_oku_link")) || document.querySelector(".hpAyar") || document.getElementById("f") || document.getElementById("gKart")) { setTimeout(ilkGiris, 3000); return; }
+    /* yalnız okuma ekranında (kayıtlı ya da kayıtsız) sorulur; giriş ekranında, açık pencere ya da kart varken beklenir */
+    var li = document.getElementById("liste"); if (!li) return;   /* okuma sayfasında (kuran-oku) sorulmaz */
+    var ek = li.getAttribute("data-ekran") || "";
+    var okumaEkrani = ek === "kayitsiz" || (ek !== "giris" && !!li.firstElementChild && !li.querySelector(":scope > p.bos:only-child") && !!(LSg("hp_oku_ad") || LSg("hp_oku_link") || LSg("hp_oku_t")));
+    if (!okumaEkrani || li.offsetParent === null || [].some.call(document.querySelectorAll(".hpAyar,#yeral,#kayitBilgi"), function (e) { return !e.hidden && getComputedStyle(e).display !== "none"; }) || document.getElementById("f") || document.getElementById("gKart")) { setTimeout(ilkGiris, 2000); return; }
     var kur = document.getElementById("kurtarif"); if (kur && !kur.hidden) return;   /* tam ekran yükleme ekranı açıkken sorulmaz (uygulamada sorulur) */
     LSs("hp_talimat_soru", "1"); LSs("hp_kurulum", "1");
     var d = document.createElement("div"); d.className = "hpSoru";
