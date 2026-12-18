@@ -789,7 +789,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     const rows = items.map(it => {
       const b = mk("button", null, "hwditem"); b.type = "button"; b.id = "dr-" + it.id;
       const ic = mk("span", it.icon || "•", "hwdic"), lb = mk("span", it.label, "hwdlb"), ct = mk("span", "", "hwdct");
-      b.append(ic, lb, ct); b.onclick = () => { close(); setTimeout(() => go(it), 190); };
+      b.append(ic, lb, ct); b.onclick = () => { if (it.act) { close(); setTimeout(() => go(it), 190); return; } sh.hidden = true; go(it); close(); }; // bölüm menü kayarken hemen açılır: karartma ve kaydırma kilidi kesilmez, ekran titremez
       return { it, b, ct };
     });
     function go(it) {
