@@ -9,7 +9,7 @@ fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
 
 <meta charset="utf-8">
-<script src="claude-free.js?v=20261218b"></script>
+<script src="claude-free.js?v=20261219a"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Hatim Panoları</title>
@@ -157,7 +157,7 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
     PK.forEach(function (p) {
       var L = [], Y = {}; try { L = JSON.parse(LSg("hp_isimler_" + p, "[]")) || []; } catch (e) {}
       try { Y = JSON.parse(LSg("hp_yerler_" + p, "{}")) || {}; } catch (e) {}
-      L.forEach(function (n) { var k = low(n); if (!M[k]) M[k] = { n: n, y: [] }; var y = Y[k.replace(/\s*\([2-9]\)$/, "")]; M[k].y.push(P[p].ic + " " + (y && y[1] || "")); });
+      L.forEach(function (n) { var k = low(n); if (!M[k]) M[k] = { n: n, y: [], p: [] }; var y = Y[k.replace(/\s*\([2-9]\)$/, "")]; M[k].y.push(P[p].ic + " " + (y && y[1] || "")); M[k].p.push({ p: p, n: n, yer: !!(y && y[1]) }); });
     });
     return Object.keys(M).map(function (k) { return M[k]; });
   }
@@ -166,7 +166,8 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
     var q = fold(ara.value); if (!q) { oneri.hidden = true; oneri.replaceChildren(); return; }
     var L = kisiler().filter(function (e) { var f = fold(e.n); return f.indexOf(q) === 0 || f.split(" ").some(function (w) { return w.indexOf(q) === 0; }) || (q.length >= 3 && f.indexOf(q) >= 0); })
       .sort(function (a, b) { return a.n.localeCompare(b.n, "tr"); }).slice(0, 12);
-    var nodes = L.map(function (e) { var a = mk("a"); a.href = "ortak/#kisi=" + encodeURIComponent(e.n); a.append(mk("span", e.n), mk("small", e.y.join(" · "))); return a; });
+    /* İsme dokununca kişinin yeri olan panoda tam kişi kartı açılır (isim, hesabındakiler, telefon, yerler, mesajlar); kart kapanınca bu ekrana dönülür */
+    var nodes = L.map(function (e) { var a = mk("a"), h = e.p.filter(function (x) { return x.yer; })[0] || e.p[0]; a.href = P[h.p].yol + "?kisi=" + encodeURIComponent(h.n) + "&ana=1"; a.append(mk("span", e.n), mk("small", e.y.join(" · "))); return a; });
     if (!nodes.length) { var a = mk("a"); a.href = "ortak/#kisiler"; a.append(mk("span", "Bu telefonda kayıtlı isim bulunamadı"), mk("small", "Kişiler sayfasında ara ›")); nodes.push(a); }
     oneri.replaceChildren.apply(oneri, nodes); oneri.hidden = false;
   });
