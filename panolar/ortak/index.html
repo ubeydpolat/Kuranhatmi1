@@ -31,10 +31,11 @@ input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:1
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.cips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
-.cips button{flex:0 0 auto;min-height:40px;padding:6px 12px;border-radius:999px;font-weight:600}
+#sabit{position:sticky;top:var(--ust,0px);z-index:5;background:var(--bg);display:flex;flex-direction:column;gap:10px;margin:-6px 0;padding:6px 0}
+.cips{display:flex;flex-wrap:wrap;gap:5px}
+.cips button{flex:1 1 auto;min-height:38px;padding:5px 7px;font-size:.86rem;border-radius:999px;font-weight:600}
 .cips button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on)}
-.cips select{flex:0 0 auto;min-height:40px;border-radius:999px;padding:6px 10px;font-weight:600;max-width:60vw}
+.cips select{flex:1 1 auto;min-height:38px;font-size:.86rem;border-radius:999px;padding:6px 10px;font-weight:600;max-width:60vw}
 #liste{display:flex;flex-direction:column}
 #liste .ks{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:10px 4px;min-height:52px}
 #liste .ks:last-child{border-bottom:0}
@@ -1054,9 +1055,11 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
 </script>
 <main>
   <h1>👥 Kişiler</h1>
+  <div id="sabit">
   <input type="search" id="ara" placeholder="İsim yazın" aria-label="İsim ara" autocomplete="off" spellcheck="false" autocapitalize="words">
   <div class="cips" id="cips" role="group" aria-label="Süz"></div>
-  <p id="durum" aria-live="polite">Panolar yükleniyor…</p>
+  <p id="durum" aria-live="polite" style="margin:0">Panolar yükleniyor…</p>
+  </div>
   <section class="card" aria-label="Kişi listesi"><div id="liste"></div></section>
   <div class="row" id="grupSat" hidden><button type="button" class="main" id="grupMesaj">💬 Gruba mesaj</button></div>
   <p class="alt" id="altlink"></p>
@@ -1076,6 +1079,9 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     cevsen: { ad: "Cevşen Hatmi", kisa: "Cevşen", ic: "📿", yol: "../cevsen/" }
   };
   var PK = Object.keys(P);
+  /* arama kutusu ve süzgeçler üst çubuğun hemen altında sabit durur */
+  function ustAyar() { var h = document.querySelector(".hwtop"); document.documentElement.style.setProperty("--ust", (h && h.getBoundingClientRect().height ? Math.round(h.getBoundingClientRect().bottom) : 0) + "px"); }
+  addEventListener("resize", ustAyar); setTimeout(ustAyar, 0); setTimeout(ustAyar, 800);
   var low = function (s) { return String(s == null ? "" : s).toLocaleLowerCase("tr").replace(/\s+/g, " ").trim(); };
   var anahtar = function (s) { return low(s).replace(/\s*\([2-9]\)$/, ""); };
   var fold = function (s) { return low(String(s == null ? "" : s).replace(/I/g, "ı").replace(/İ/g, "i")).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/[^a-z0-9() ]+/g, " ").replace(/\s+/g, " ").trim(); };
@@ -1186,7 +1192,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     var c = $("cips"), G = gruplar();
     var L = [["hepsi", "Hepsi"]].concat(PK.map(function (p) { return [p, P[p].ic + " " + P[p].kisa]; }), [["tel", "📵 Telefonsuz"]]);
     var nodes = L.map(function (x) { var b = bt(x[1], function () { suz = x[0]; grupSec = ""; cipsCiz(); ciz(); }); b.setAttribute("aria-pressed", String(suz === x[0] && !grupSec)); return b; });
-    var tz = bt("🧹 Temizlik", temizAc); tz.setAttribute("aria-label", "Kişi temizliği: aynı kişi olabilecek isimler"); nodes.push(tz);
+    var tz = bt("🧹", temizAc); tz.setAttribute("aria-label", "Kişi temizliği: aynı kişi olabilecek isimler"); nodes.push(tz);
     if (G.length) {
       var s = mk("select"); s.setAttribute("aria-label", "Grup seç");
       [["", "👥 Grup"]].concat(G.map(function (g) { return [g.ad, "👥 " + g.ad + " (" + g.uyeler.length + ")"]; })).forEach(function (x) { var o = mk("option", x[1]); o.value = x[0]; s.append(o); });
