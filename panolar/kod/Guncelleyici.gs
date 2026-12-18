@@ -41,7 +41,9 @@ function gnIstek_(yontem, yol, govde) {
   if (govde) { o.contentType = 'application/json'; o.payload = JSON.stringify(govde); }
   var r = UrlFetchApp.fetch(GN.API + ScriptApp.getScriptId() + yol, o), k = r.getResponseCode(), t = r.getContentText();
   if (k >= 300) {
-    if (/has not enabled the Apps Script API|not been used|disabled/i.test(t)) throw new Error('Apps Script API kapalı: https://script.google.com/home/usersettings adresinden açın.');
+    if (/has not enabled the Apps Script API/i.test(t)) throw new Error('Apps Script API kapalı: https://script.google.com/home/usersettings adresinden açın (açtıysanız birkaç dakika bekleyin).');
+    var m = t.match(/https:\/\/console\.(developers|cloud)\.google\.com\/[^\s"]+/);
+    if (m) throw new Error('Google Cloud projesinde Apps Script API açılmalı: ' + m[0] + ' (' + k + ')');
     throw new Error(yontem + ' ' + yol + ' → ' + k + ': ' + t.slice(0, 300));
   }
   return t ? JSON.parse(t) : {};
