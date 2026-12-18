@@ -334,7 +334,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   /* ===== Sunucu (Hatim Panoları Apps Script): okundu bildirimi ve ortak sayaç =====
      Aynı projenin dağıtımlarından cevap veren kullanılır. bekle verilirse gönderilemeyen istek bu cihazda saklanır,
      sonraki açılışta yeniden gönderilir. */
-  var HP_APILER = ["https://script.google.com/macros/s/AKfycbwqSdcsBfmLWyiuD5nJteET24Vn_1xwt8eyvmZHdS5zCW-SkIibA2ocxMpICfODTgeZQg/exec"];
+  var HP_APILER = ["https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec"];
   var hpHata = [];   /* son isteğin her adreste neden olmadığı (ortak sayaçta "neden?" ile gösterilir) */
   function hpApi(b, bekle) {
     var L = HP_APILER.slice(), iyi = LS.get(b.op === "sayac" || b.op === "ortakSay" || b.op === "okundu" ? "hp_oku_api2" : "hp_oku_api"); if (iyi && L.indexOf(iyi) > 0) { L.splice(L.indexOf(iyi), 1); L.unshift(iyi); }
