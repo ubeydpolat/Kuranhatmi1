@@ -1516,6 +1516,7 @@ function render(){
  STR=J.map(j=>status(j,recs));const st=havuz?J.map(j=>status(j,recs.filter(r=>!isHavuz(r.kisi)))):STR;ST=st;STF=st;const c={tam:0,kismen:0,sure:0,yok:0};
  st.forEach(x=>{if(x.s=="tam")c.tam++;else if(x.s=="yok")c.yok++;if(matches("kismen",x))c.kismen++;if(matches("sure",x))c.sure++});
  $("summary").textContent=ready?`30 cüzden ${c.tam} tamamı verildi, ${30-c.tam-c.yok} bir kısmı verildi, ${c.yok} boşta.`+(havuz&&recsOf(havuz).length?` (${havuz} hesabındaki ${recsOf(havuz).length} yer, “tamamlandı” denene kadar boş görünür.)`:""):"Kayıtlar yükleniyor…";
+ if(ready&&c.tam===30)$("summary").replaceChildren(el("strong","✓ Hatim doldu"));
  {const T=totPg(),G=J.reduce((s,j,i)=>s+givenPg(j,st[i]),0),P=pctOf(G,T),tf=$("totFill");
   tf.hidden=!ready;tf.replaceChildren(el("div",null,"row between"),barEl(P/100));
   tf.firstChild.append(el("strong","Kur'an-ı Kerim doluluğu"),el("b","%"+P,"totpct"));
