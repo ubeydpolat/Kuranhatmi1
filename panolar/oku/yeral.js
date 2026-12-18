@@ -674,9 +674,12 @@
     var ana = document.getElementById("liste"); if (!ana) return;
     new MutationObserver(function () { setTimeout(anaYerlestir, 0); }).observe(ana, { childList: true });
     setTimeout(anaYerlestir, 0);
-    if (!(window.HPMetin && HPMetin.ONIZLEME)) setTimeout(function () {
-      anaVeriAl().then(function () { var e = document.getElementById("anaBlok"); if (e) e.remove(); anaYerlestir(); });
-    }, 300);
+    var tazele = function () { anaIstek = null; anaVeriAl().then(function () { var e = document.getElementById("anaBlok"); if (e) e.remove(); anaYerlestir(); }); };
+    if (!(window.HPMetin && HPMetin.ONIZLEME)) {
+      setTimeout(tazele, 300);
+      /* okumadan geri dönülünce (sayfa telefonun hafızasından açılır, yeniden yüklenmez) ortak okuma sayıları yenilenir */
+      addEventListener("pageshow", function (e) { if (e.persisted) tazele(); });
+    }
   })();
 
   /* kayıt olmuş (yeri olmayan) kişi: okuma ekranındaki "Hatim al" düğmesi doğrudan hatim alma sayfasını açar */
