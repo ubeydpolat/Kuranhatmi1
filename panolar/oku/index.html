@@ -270,12 +270,14 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     var k = kisiAdres(), u = k.replace(/^https?:\/\//, "");
     return "intent://" + u + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(k) + ";end";
   };
+  /* iPhone'un kendi Paylaş simgesi (mavi, üstü açık kutu ve yukarı ok): tarifte ekrandakiyle aynı görünsün */
+  var PAY = '<svg viewBox="0 0 24 28" width="20" height="23" style="vertical-align:-5px;margin:0 2px" aria-label="Paylaş"><path d="M8 10H5.5A1.5 1.5 0 0 0 4 11.5v13A1.5 1.5 0 0 0 5.5 26h13a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 18.5 10H16M12 17V2M7.5 6.5 12 2l4.5 4.5" fill="none" stroke="#007AFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var iosAdimlar = function () {
     return iosSurum && iosSurum < 26
-      ? ["En alttaki çubuğun <b>ortasındaki Paylaş</b> (□↑) düğmesine dokunun (adres çubuğundakine değil).", "Listeyi aşağı kaydırıp <b>Ana Ekrana Ekle</b>'yi seçin. <small>(Yoksa en alttaki <b>Eylemleri Düzenle</b>'den ekleyin.)</small>", "Sağ üstteki <b>Ekle</b>'ye dokunun. Simge ana ekranınıza gelir."]
-      : ["Alttaki adres çubuğunun yanındaki <b>⋯</b> (üç nokta) düğmesine dokunun. <small>(Eski iPhone'larda doğrudan alttaki <b>Paylaş</b> □↑ düğmesine dokunun.)</small>",
-         "Açılan menüde <b>Paylaş</b>'a dokunun.",
-         "Listeyi aşağı kaydırıp <b>Ana Ekrana Ekle</b>'yi seçin. <small>(Yoksa en alttaki <b>Eylemleri Düzenle</b>'den ekleyin.)</small>",
+      ? ["En alttaki " + PAY + " düğmesine dokunun.", "Açılan listenin en altına inip <b>Ana Ekrana Ekle</b>'yi seçin.", "Sağ üstteki <b>Ekle</b>'ye dokunun. Simge ana ekranınıza gelir."]
+      : ["Alttaki adres çubuğunun yanındaki <b>⋯</b> (üç nokta) düğmesine dokunun. <small>(Eski iPhone'larda doğrudan alttaki " + PAY + " düğmesine dokunun.)</small>",
+         "Açılan menüde " + PAY + " <b>Paylaş</b>'a dokunun.",
+         "Açılan listenin en altına inip <b>Ana Ekrana Ekle</b>'yi seçin.",
          "<b>Web Uygulaması Olarak Aç</b> açık kalsın; sağ üstteki <b>Ekle</b>'ye dokunun. Simge ana ekranınıza gelir."];
   };
   /* Tam ekran yükleme ekranı. otomatik: sayfa açılınca kendiliğinden gösterildi */
@@ -289,7 +291,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       }, 1);
       devam = false;                                  /* tek dokunuşla yüklenebiliyor: yalnız yükleme düğmesi */
     } else if (ios && iosChrome) {
-      adim = ["Adres çubuğunun sağındaki <b>Paylaş</b> (□↑) düğmesine dokunun.", "<b>Ana Ekrana Ekle</b>'yi seçin.", "<b>Ekle</b>'ye dokunun. Simge ana ekranınıza gelir."];
+      adim = ["Adres çubuğunun sağındaki " + PAY + " düğmesine dokunun.", "<b>Ana Ekrana Ekle</b>'yi seçin.", "<b>Ekle</b>'ye dokunun. Simge ana ekranınıza gelir."];
       iosHazirla();
     } else if (ios && (iosSafariDisi || icTarayici)) {
       ana = dugme("🔗 Linki kopyala", null, 1); ana.setAttribute("data-ok", "✓ Kopyalandı");
@@ -298,7 +300,6 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     } else if (ios) {
       adim = iosAdimlar(); iosHazirla();
       /* WhatsApp vb. linki kendi içindeki Safari görünümünde açabilir (tarayıcı aynı görünür, ayırt edilemez); orada Ana Ekrana Ekle yoktur */
-      adim.push("<small><b>Paylaş</b> ya da <b>Ana Ekrana Ekle</b> görünmüyorsa: önce sağ alttaki <b>Safari</b> (pusula) simgesine dokunun.</small>");
       ok = '<div class="okIos' + (iosSurum && iosSurum < 26 ? " orta" : "") + '" aria-hidden="true">⬇</div>';
     } else if (android && yukluIsaret()) {
       /* Uygulama zaten yüklü, link tarayıcıda açıldı: yükleme tarifi değil, "Uygulamayı aç" */
