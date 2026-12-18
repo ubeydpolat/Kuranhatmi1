@@ -44,17 +44,26 @@
     }
     return u;
   }
+  /* Şifre sorusunda Vazgeç (ya da boş) → bir daha sorulmaz; panolar yönetici içindir, kişi okuma uygulamasına gönderilir */
+  var vazgecildi = false;
   function key(force) {
+    if (vazgecildi) return "";
     var k = force ? "" : LS.get("hp_key");
     if (!k) {
       k = (window.prompt(force ? "Şifre yanlış. Panoların şifresini yeniden girin:" : "Panoların şifresini girin (bu cihazda bir kez sorulur):") || "").trim();
       if (k) LS.set("hp_key", k);
+      else {
+        vazgecildi = true;
+        var oku = "oku/"; try { oku = new URL("oku/", me.src).href; } catch (e) {}
+        setTimeout(function () { location.replace(oku); }, 0);
+      }
     }
     return k;
   }
   var authFails = 0;
   function call(op, payload) {
     var body = Object.assign({ op: op, pano: PANO, k: key(false) }, payload || {});
+    if (!body.k) return Promise.reject({ code: "not_granted", message: "Şifre girilmedi" });
     var tries = 0;
     function once() {
       tries++;
@@ -68,7 +77,7 @@
           var j; try { j = JSON.parse(t); } catch (e) { throw { code: "unavailable", message: "Sunucu yanıtı okunamadı" }; }
           if (j && j.error === "auth") {
             if (++authFails > 3) throw { code: "not_granted", message: "Şifre kabul edilmedi" };
-            body.k = key(true); return once();
+            body.k = key(true); if (!body.k) throw { code: "not_granted", message: "Şifre girilmedi" }; return once();
           }
           if (j && j.error) throw { code: j.code || "unavailable", message: j.error };
           authFails = 0; return j;
