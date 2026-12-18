@@ -254,7 +254,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .tkrSay.sonda { position:static; margin:22px auto 10px; }
   .tkrIc:has(.sonda) { padding-bottom:40px; }
   :root[data-theme=dark] .tkrSay { border-color:rgba(255,255,255,.45); background:rgba(255,255,255,.10); color:rgba(255,255,255,.92); }
-  .tkrEksi { position:fixed; right:calc(1px + env(safe-area-inset-right)); bottom:calc(10px + env(safe-area-inset-bottom)); z-index:41; border:1.5px solid rgba(120,120,120,.4); background:var(--sayfa); color:var(--soft); border-radius:16px; padding:6px 7px; font-size:.85rem; font-weight:800; cursor:pointer; }  /* −1: kırmızı çubuğun en altında */
+  .tkrEksi { position:fixed; right:calc(1px + env(safe-area-inset-right)); bottom:calc(10px + env(safe-area-inset-bottom)); z-index:41; border:2px solid #b3261e; background:var(--sayfa); color:#b3261e; border-radius:16px; padding:6px 7px; font-size:.85rem; font-weight:900; box-shadow:0 1px 4px rgba(0,0,0,.25); cursor:pointer; }  /* −1: kırmızı çubuğun en altında */
   .tkrBitti { position:fixed; inset:0; margin:auto; width:fit-content; height:fit-content; max-width:84vw; box-sizing:border-box; z-index:45; background:var(--card); border:2px solid var(--altin); border-radius:22px; padding:20px 24px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.3); animation:kkart 2.8s cubic-bezier(.2,1.4,.4,1) forwards; pointer-events:none; }
   .tkrBitti b { display:block; font-size:1.6rem; color:var(--ust); margin-bottom:4px; }
   :root[data-theme=dark] .tkrBitti b { color:var(--altin); }
@@ -1837,7 +1837,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       }
       yaz(); basa(); goster();
     };
-    if (!t.tekKisi) d.querySelector(".tkrEksi").onclick = function () { if (say > 0) { say--; yaz(); goster(); if (t.ortak && ortakBek(oid) > 0) { ortakEkle(-1, oid); ortakYaz(null); } } };
+    if (!t.tekKisi) d.querySelector(".tkrEksi").onclick = function () { try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {} if (say > 0) { say--; yaz(); goster(); if (t.ortak && ortakBek(oid) > 0) { ortakEkle(-1, oid); ortakYaz(null); } } };
     if (!t.tekKisi) d.querySelector(".tkrSif").onclick = function () {
       if (!say) return;
       var o = document.createElement("div"); o.className = "tkrOnay";
