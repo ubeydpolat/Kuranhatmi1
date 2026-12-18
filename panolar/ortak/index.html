@@ -1611,6 +1611,8 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     /* Mesajlar, üç panonun hepsi beklenmeden ilk pano gelince açılır; diğerlerinin kişileri gelince kendiliğinden eklenir */
     if (istek === "mesajlar" && !(window.HPMesaj && HPMesaj.o())) { sonra(300); return; }
     istekYapildi = true; perdeKaldir();
+    /* Ana ekrandan açılan Mesajlar / kişi kartı / hatırlatma / temizlik kapanınca (✕, Geri, telefonun geri tuşu) Kişiler listesinde kalınmaz, ana ekrana dönülür */
+    if (istek !== "kisiler" && window.HPYer && HPYer.anaDonus) HPYer.anaDonus();
     if (istek === "mesajlar") HPMesaj.ac();
     else if (istek === "temizlik") temizAc();
     else if (/^kisi=/.test(istek)) kartAc(istek.slice(5));
