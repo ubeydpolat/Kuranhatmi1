@@ -265,9 +265,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .tkrSerit { position:absolute; top:0; bottom:0; right:0; width:calc(38px + env(safe-area-inset-right)); z-index:3; border:0; background:transparent; padding:0; cursor:pointer; -webkit-tap-highlight-color:transparent; }
   .tkrSerit i { position:absolute; right:calc(10px + env(safe-area-inset-right)); top:10px; bottom:calc(52px + env(safe-area-inset-bottom)); width:9px; border-radius:5px; background:rgba(198,40,40,.18); overflow:hidden; }
   .tkrSerit i b { position:absolute; left:0; right:0; bottom:0; height:0; background:#C62828; transition:height .15s; }
-  .tkrNo { position:absolute; left:0; right:0; top:42%; text-align:center; font-size:3.6rem; font-weight:900; color:rgba(160,30,30,.5); pointer-events:none; opacity:0; transition:opacity .25s; z-index:3; direction:ltr; }
-  .tkrNo.gor { opacity:1; }
-  :root[data-theme=dark] .tkrNo { color:rgba(255,140,140,.6); }
+  .tkrSy { display:inline-block; font-size:1.25rem; font-weight:900; color:#ffe08a; direction:ltr; }
+  .tkrSy.vur { animation:tkrVur .55s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes tkrVur { 0% { transform:scale(1); } 35% { transform:scale(1.7); color:#fff; text-shadow:0 0 10px #ffd34d; } 100% { transform:scale(1); } }
   /* tekrar modunda ilk girişte şerit bilgisi: kısa süre sonra kendiliğinden kapanır; "Bir daha gösterme" */
   .tkrIpu { position:absolute; left:14px; right:calc(52px + env(safe-area-inset-right)); top:38%; z-index:4; background:var(--card); border:2px solid var(--altin); border-radius:18px; padding:14px 14px 10px; text-align:center; box-shadow:0 8px 26px rgba(0,0,0,.28); direction:ltr; transition:opacity .35s; }
   .tkrIpu.git { opacity:0; }
@@ -1640,19 +1640,19 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     }
     if (metin.length) html += '<div class="metin"><span class="serit">' + metin.join(" ") + "</span></div>";
     var d = document.createElement("div"); d.className = "tkrMod"; d.setAttribute("role", "dialog");
-    d.innerHTML = '<div class="tkrUst"><button type="button" class="tkrX" aria-label="Kapat">✕ Çık</button><b>' + esc(t.ad) + (t.tekKisi ? " · ortak okuma" : " · " + t.n + " defa") + '</b>' + (t.tekKisi ? "<span></span>" : '<button type="button" class="tkrSif" aria-label="Sayacı sıfırla">↺ Sıfırla</button>') + '</div>' +
+    d.innerHTML = '<div class="tkrUst"><button type="button" class="tkrX" aria-label="Kapat">✕ Çık</button><b>' + esc(t.ad) + (t.tekKisi ? " · ortak okuma" : ' · <span class="tkrSy">0</span> / ' + t.n) + '</b>' + (t.tekKisi ? "<span></span>" : '<button type="button" class="tkrSif" aria-label="Sayacı sıfırla">↺ Sıfırla</button>') + '</div>' +
       (t.ortak ? '<div class="tkrOrtak">…</div>' : "") +
       '<div class="tkrIcK"><div class="tkrIc"><div class="tkrMetin">' + html + '</div>' +
       /* tekKisi (Tahmidiye): Okudum düğmesi yazının üstünde durmaz, metnin en sonunda yer alır */
       (t.tekKisi ? '<button type="button" class="tkrSay sonda" aria-label="Okuyunca dokunun"><span class="n">✓</span><small>Okudum</small></button>' : "") + '</div><div class="tkrOrtu u"></div><div class="tkrOrtu a"></div>' +
-      (t.tekKisi ? "" : '<button type="button" class="tkrSerit" aria-label="Okudukça dokunun"><i><b></b></i></button><div class="tkrNo"></div>') + '</div>' + (t.tekKisi ? "" : '<button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>') +
+      (t.tekKisi ? "" : '<button type="button" class="tkrSerit" aria-label="Okudukça dokunun"><i><b></b></i></button>') + '</div>' + (t.tekKisi ? "" : '<button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>') +
 "";
     document.body.appendChild(d); tkrAcikEl = d; document.documentElement.style.overflow = "hidden"; d._anaDon = !!t.anaDon;
     try { if (!(history.state && history.state.tkr)) history.pushState({ tkr: 1, tam: history.state && history.state.tam }, ""); } catch (e) {}
-    var ic = d.querySelector(".tkrIc"), fEl = d.querySelector(".tkrSerit b"), noEl = d.querySelector(".tkrNo"), noZ = 0;
+    var ic = d.querySelector(".tkrIc"), fEl = d.querySelector(".tkrSerit b"), noEl = d.querySelector(".tkrSy");
     if (!t.tekKisi) d.querySelector(".tkrIcK").classList.add("sr");
-    var yaz = function () { if (t.tekKisi) return; fEl.style.height = (say / t.n * 100) + "%"; LS.set(K, String(say)); };
-    var goster = function () { if (!noEl) return; noEl.textContent = say; noEl.classList.add("gor"); clearTimeout(noZ); noZ = setTimeout(function () { noEl.classList.remove("gor"); }, 900); };
+    var yaz = function () { if (t.tekKisi) return; fEl.style.height = (say / t.n * 100) + "%"; LS.set(K, String(say)); if (noEl) noEl.textContent = say; };
+    var goster = function () { if (!noEl) return; noEl.classList.remove("vur"); void noEl.offsetWidth; noEl.classList.add("vur"); };
     yaz();
     /* ilk girişte bilgi kartı: sağdaki şeride dokunarak sayılır; 6 sn sonra kapanır */
     if (!t.tekKisi && !LS.get("hp_tkr_ipucu_yok")) {
