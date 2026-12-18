@@ -1833,6 +1833,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         b.innerHTML = "<b>✓ Tamamlandı</b>" + t.n + " defa okundu · Allah kabul etsin";
         d.appendChild(b); setTimeout(function () { b.remove(); }, 2900);
         try { if (navigator.vibrate) navigator.vibrate([30, 80, 30, 80, 60]); } catch (e) {}
+        if (!d._anaDon) { clearTimeout(anaDonZ); anaDonZ = setTimeout(function () { if (tkrAcikEl === d) d.querySelector(".tkrX").click(); }, 3300); }   /* hususi okuma: biraz bekleyip normal moda dön */
         return;
       }
       yaz(); basa(); goster();
