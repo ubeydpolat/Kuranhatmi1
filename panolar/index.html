@@ -195,6 +195,7 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
     var c = e && e.message || e;
     if (c === "sifre") return "🔑 Şifre kabul edilmedi · şifreyi yeniden girin";
     if (c === "guncel") return "⚙ Apps Script'te yeni sürüm dağıtılmalı";
+    if (/^⚠/.test(String(c))) return c;
     return "📶 Sunucuya ulaşılamadı · internet bağlantısını kontrol edin";
   }
 
@@ -206,7 +207,7 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
     var d = new Date(), gun = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
     // Bütün dağıtım adresleri denenir (biri eski sürümde kalsa da güncel olandan alınır)
     return cagir("okumaOzet", { gun: gun, pano: p }).then(function (j) {
-      if (j && j.error) throw new Error(/Bilinmeyen/.test(j.error) ? "guncel" : "ag");
+      if (j && (j.error || j.hata)) return { e: /Bilinmeyen/.test(j.error || "") ? "guncel" : "⚠ Sunucu: " + (j.error || j.hata) };
       var oku = {}; ((j && j.L) || []).forEach(function (r) { oku[fold(r.ad)] = 1; });
       // Okumayanların isimleri: aracı varsa "Hesap sahibi (Okuyan)" biçiminde
       var ad = {}; Object.keys(dz).forEach(function (k) { var x = dz[k]; if (x && x.ad && !oku[fold(x.ad)]) ad[fold(x.ad)] = x.a ? x.a + " (" + x.ad + ")" : x.ad; });
@@ -233,7 +234,7 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
     if (j && j.kuran) L.push("📖 " + (j.kuran.etiket || (j.kuran.dolu ? "dolu" : "—")));
     if (j && j.ucaylar) L.push("🌙 " + (j.ucaylar.bosCuz || []).length + " boş cüz");
     if (j && j.cevsen) L.push("📿 " + (j.cevsen.dolu ? "dolu" : (j.cevsen.etiket || "—")));
-    $("bBosY").textContent = L.length ? L.join(" · ") : "Bilgi alınamadı";
+    $("bBosY").textContent = L.length ? L.join(" · ") : j && (j.error || j.hata) ? "⚠ Sunucu: " + (j.error || j.hata) : "Bilgi alınamadı";
   }, function (e) { $("bBosY").textContent = neden(e); });
 
   /* ---------- Hareketler: uygulamaya girenler, Okudum diyenler, yer alanlar, bırakanlar, ortak okumalar ---------- */
@@ -275,7 +276,7 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
   $("bTlp").onclick = tAc; $("bTlp").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tAc(); } };
   cagir("talepListe").then(function (j) {
     if (j && j.liste) { TL = j.liste; tOzet(); return; }
-    $("bTlpY").textContent = "Apps Script'te Hatimyeral dosyasının güncellenmesi gerekiyor";
+    $("bTlpY").textContent = j && (j.error || j.hata) ? "⚠ Sunucu: " + (j.error || j.hata) : "Apps Script'te Hatimyeral dosyasının güncellenmesi gerekiyor";
   }, function (e) { $("bTlpY").textContent = neden(e); });
 
   /* ---------- Ortak araçlar: panoların yedek, geçmiş, okuma özeti ve yardım bölümleri ---------- */
