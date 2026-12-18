@@ -779,23 +779,26 @@
      (⚙ Ayarlar → İzinler'de durur). */
   function ilkGiris() {
     if (/[?&]onizleme=/.test(location.search)) return;   /* yönetici panosundaki önizleme */
-    if (LSg("hp_kurulum") || LSg("hp_talimat_soru")) return;   /* bir kez sorulur (eski sürümde izinler sorulmuş olanlara da sorulmaz) */
+    /* her açılışta bir kez sorulur; "Bir daha gösterme" işaretlenirse bir daha çıkmaz */
+    var SS = function (k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } };
+    if (LSg("hp_talimat_gosterme") || SS("hp_talimat_soruldu")) return;
     /* yalnız okuma ekranında (kayıtlı ya da kayıtsız) sorulur; giriş ekranında, açık pencere ya da kart varken beklenir */
     var li = document.getElementById("liste"); if (!li) return;   /* okuma sayfasında (kuran-oku) sorulmaz */
     var ek = li.getAttribute("data-ekran") || "";
     var okumaEkrani = ek === "kayitsiz" || (ek !== "giris" && !!li.firstElementChild && !li.querySelector(":scope > p.bos:only-child") && !!(LSg("hp_oku_ad") || LSg("hp_oku_link") || LSg("hp_oku_t")));
     if (!okumaEkrani || li.offsetParent === null || [].some.call(document.querySelectorAll(".hpAyar,#yeral,#kayitBilgi"), function (e) { return !e.hidden && getComputedStyle(e).display !== "none"; }) || document.getElementById("f") || document.getElementById("gKart")) { setTimeout(ilkGiris, 2000); return; }
     var kur = document.getElementById("kurtarif"); if (kur && !kur.hidden) return;   /* tam ekran yükleme ekranı açıkken sorulmaz (uygulamada sorulur) */
-    LSs("hp_talimat_soru", "1"); LSs("hp_kurulum", "1");
+    SS("hp_talimat_soruldu", "1"); var izinSor = !LSg("hp_kurulum"); LSs("hp_kurulum", "1");
     var d = document.createElement("div"); d.className = "hpSoru";
     d.innerHTML = '<div class="hpSoruK" role="dialog" aria-modal="true"><p>📘 Kullanma talimatını okumak ister misiniz?</p>' +
-      '<div class="dg"><button type="button" class="ev">Oku</button><button type="button" class="ikinci hy">Hayır</button></div></div>';
+      '<div class="dg"><button type="button" class="ev">Oku</button><button type="button" class="ikinci hy">Hayır</button></div>' +
+      '<label class="gos"><input type="checkbox"><span>Bir daha gösterme</span></label></div>';
     document.body.appendChild(d);
     var izinler = function () {
       izinIste().then(function () { arkaPlanKaydet(); return navigator.storage && navigator.storage.persist ? navigator.storage.persist() : null; })
         .catch(function () {}).then(function () { indir(false); if (!vYer()) izinDurum("geolocation").then(function (st) { if (st !== "denied") konumdanYer(); }); });
     };
-    var kapa = function (oku) { d.remove(); if (oku) talimat(); izinler(); };
+    var kapa = function (oku) { if (d.querySelector(".gos input").checked) LSs("hp_talimat_gosterme", "1"); d.remove(); if (oku) talimat(); if (izinSor) izinler(); };
     d.querySelector(".ev").onclick = function () { kapa(true); };
     d.querySelector(".hy").onclick = function () { kapa(false); };
   }
@@ -872,6 +875,7 @@
     ".hpSoruK{background:var(--kart,#fff8ee);color:var(--ink,#1d2a24);width:100%;max-width:340px;border-radius:18px;padding:18px 16px 16px;font:16px/1.45 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.25)}" +
     ".hpSoruK p{margin:0 0 4px;font-weight:700;text-align:center}.hpSoruK .dg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}" +
     ".hpSoruK button{font:inherit;font-weight:700;padding:11px;border-radius:12px;border:0;background:var(--yesil,#0f3d2e);color:#fff;cursor:pointer}" +
+    ".hpSoruK .gos{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;font-size:.9rem;color:var(--soft,#6b5b45);cursor:pointer}.hpSoruK .gos input{width:20px;height:20px;margin:0;accent-color:var(--yesil,#0f3d2e)}" +
     ".hpSoruK button.ikinci{background:transparent;color:var(--ink,#1d2a24);border:1.5px solid var(--cizgi,#e7cfa9)}" +
     ".hpTost{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(201,162,74,.95);color:#2a1d06;padding:8px 16px;border-radius:999px;font:700 .9rem system-ui,sans-serif;z-index:95;max-width:90vw;text-align:center}";
   document.head.appendChild(css);
