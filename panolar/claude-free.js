@@ -118,7 +118,12 @@
 
   // Hızlı açılış: son alınan veri bu cihazda saklanır, sayfa onunla hemen açılır; güncel hâli arkadan gelince yerine konur
   var CKEY = "hp_onbellek_" + PANO;
-  function cacheSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { LS.del(k); } }
+  // İkinci önbellek (tarayıcının dosya önbelleği): okuma uygulaması aynı adreste yer kapladığı için localStorage dolabilir;
+  // o zaman liste buradan açılır, "Liste yüklenemedi" çıkmaz.
+  var YK = "hp-pano-onbellek";
+  function yedekYaz(k, v) { try { if (window.caches && v != null) caches.open(YK).then(function (c) { return c.put(new Request(location.origin + "/__hp/" + k), new Response(v)); }).catch(function () {}); } catch (e) {} }
+  function yedekOku(k) { try { if (!window.caches) return Promise.resolve(null); return caches.open(YK).then(function (c) { return c.match(new Request(location.origin + "/__hp/" + k)); }).then(function (r) { return r ? r.text() : null; }).catch(function () { return null; }); } catch (e) { return Promise.resolve(null); } }
+  function cacheSet(k, v) { yedekYaz(k, v); try { localStorage.setItem(k, v); } catch (e) { LS.del(k); } }
   function saveDocsCache() { if (PANO && PANO !== "kuran") cacheSet(CKEY, JSON.stringify(DOCS)); }
   function adoptServer(j) {
     rev = j.rev; DOCS = (j.docs && typeof j.docs === "object") ? j.docs : {};
@@ -130,27 +135,41 @@
     var old = []; try { old = JSON.parse(LS.get(QKEY) || "[]") || []; } catch (e) {}
     var cached = null; if (PANO && PANO !== "kuran") { try { cached = JSON.parse(LS.get(CKEY) || "null"); } catch (e) {} }
     var server = call("load");
-    if (cached && typeof cached === "object") {
-      DOCS = cached;
-      if (old.length) { queue = old.concat(queue); queue.forEach(applyLocal); }
-      var tryN = 0;
-      (function bg(pr) {
-        pr.then(function (j) {
-          adoptServer(j); notify();
-          if (queue.length) scheduleFlush(10);
-        }).catch(function () { setTimeout(function () { bg(call("load")); }, Math.min(30000, 5000 * ++tryN)); });
-      })(server);
-      loadP = Promise.resolve({ docs: DOCS, fromCache: true });
+    if (!cached && PANO && PANO !== "kuran") {
+      // localStorage'da yoksa ikinci önbelleğe bak; o da yoksa sunucu gelene kadar arka arkaya dene
+      loadP = yedekOku(CKEY).then(function (t) {
+        var c = null; try { c = JSON.parse(t || "null"); } catch (e) {}
+        return (c && typeof c === "object") ? cachedAc(c, old, server) : israrla(server, old);
+      });
       return loadP;
     }
-    loadP = server.then(function (j) {
+    loadP = (cached && typeof cached === "object") ? cachedAc(cached, old, server) : israrla(server, old);
+    return loadP;
+  }
+  // Sayfa bu cihazdaki son hâlle hemen açılır; güncel hâli arkadan gelince yerine konur
+  function cachedAc(cached, old, server) {
+    DOCS = cached;
+    if (old.length) { queue = old.concat(queue); queue.forEach(applyLocal); }
+    var tryN = 0;
+    (function bg(pr) {
+      pr.then(function (j) {
+        adoptServer(j); notify();
+        if (queue.length) scheduleFlush(10);
+      }).catch(function () { setTimeout(function () { bg(call("load")); }, Math.min(30000, 5000 * ++tryN)); });
+    })(server);
+    return Promise.resolve({ docs: DOCS, fromCache: true });
+  }
+  // Sunucu (Apps Script) uyanırken ya da güncellenirken cevap vermeyebilir: pes etmeden 5–30 sn arayla yeniden dener
+  function israrla(server, old) {
+    var n = 0;
+    function dene(pr) { return pr.catch(function (e) { if (e && e.code === "not_granted") throw e; return new Promise(function (r) { setTimeout(r, Math.min(30000, 5000 * ++n)); }).then(function () { return dene(call("load")); }); }); }
+    return dene(server).then(function (j) {
       // Kapanmadan kaydedilemeyen yazmalar varsa önce onları gönder
       queue = old.concat(queue);
       adoptServer(j);
       if (old.length) scheduleFlush(10);
       return j;
     });
-    return loadP;
   }
   function snapDoc(p) {
     var d = DOCS[p];
@@ -290,6 +309,7 @@
   var fresh = null;
   function cacheFile(text) {
     if (text == null) return;
+    yedekYaz(FKEY, text);
     try { localStorage.setItem(FKEY, text); return; } catch (e) {}
     // Sığmazsa yedekler hariç sakla (yalnızca hızlı görüntü için; kaydetme her zaman güncel veriyle yapılır)
     try { var o = JSON.parse(text); o.yedekler = []; localStorage.setItem(FKEY, JSON.stringify(o)); } catch (e) { LS.del(FKEY); }
@@ -330,7 +350,16 @@
         window.hatimPanolari.fresh = f.p;
         return Promise.resolve(jsonRes(cached));
       }
-      return server.then(function (j) { return j.text == null ? new Response("not found", { status: 404 }) : jsonRes(j.text); });
+      // localStorage'da yoksa ikinci önbellekten hemen aç; güncel hâli arkadan gelir
+      return yedekOku(FKEY).then(function (yc) {
+        if (yc && !fresh) {
+          var g = { text: null, changed: false, adopted: false, cached: yc };
+          g.p = server.then(function (j) { g.text = j.text; g.changed = j.text != null && j.text !== yc; return g; });
+          fresh = g; window.hatimPanolari.fresh = g.p;
+          return jsonRes(yc);
+        }
+        return server.then(function (j) { return j.text == null ? new Response("not found", { status: 404 }) : jsonRes(j.text); });
+      });
     }
     if (/(^|\/)data\/rehber\.json$/.test(path)) {
       var RK = "hp_onbellek_rehber", rs = call("rehber").then(function (j) { var t = JSON.stringify(j.list || []); cacheSet(RK, t); return t; });
