@@ -1748,6 +1748,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       hpApi(ortakIstek(oid, 0)).then(function (j) { ortakYaz(j); if (ortakBek(oid)) gonder(); });
       d._kapanis = gonder;
     }
+    /* ana ekrandan açılan ortak okumada alınan adet tamamlanınca kutlama kartından sonra kendiliğinden ana ekrana dönülür */
+    var anaDonZ = 0;
+    function anaDonBekle(ms) { if (!d._anaDon) return; clearTimeout(anaDonZ); anaDonZ = setTimeout(function () { if (tkrAcikEl === d) d.querySelector(".tkrX").click(); }, ms); }
     if (t.tekKisi) { tekIsaret(); var stl = document.createElement("style"); stl.textContent = ".tkrSay.bitti{opacity:.55}"; d.appendChild(stl); }
     d.querySelector(".tkrSay").onclick = function () {
       if (t.tekKisi) {
@@ -1756,6 +1759,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         try { if (navigator.vibrate) navigator.vibrate([30, 80, 60]); } catch (e) {}
         LS.set(tekK, tekTur()); if (oSon) { oSon.benO = (+oSon.benO || 0) + 1; oSon.ben = oSon.benN > oSon.benO ? 1 : 2; } ortakEkle(1, oid); ortakYaz(null); gonder();
         b.innerHTML = "<b>✓ Okumanız eklendi</b>Allah kabul etsin"; d.appendChild(b); setTimeout(function () { b.remove(); }, 2900);
+        if (!oSon || oSon.ben === 2) anaDonBekle(3300);
         return;
       }
       say++; try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
@@ -1765,7 +1769,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         ortakEkle(1, oid); ortakYaz(null); clearTimeout(oZam);
         var payBitti = oSon && oSon.adet && oSon.benN > 0 && oSon.benO + ortakBek(oid) >= oSon.benN;
         oZam = setTimeout(gonder, payBitti || ortakBek(oid) >= 20 ? 0 : 4000);
-        if (payBitti) { var pb = document.createElement("div"); pb.className = "tkrBitti"; pb.innerHTML = "<b>✓ Aldığınız adet tamamlandı</b>" + (+oSon.benN).toLocaleString("tr") + " adet okundu · Allah kabul etsin"; d.appendChild(pb); setTimeout(function () { pb.remove(); }, 3200); }
+        if (payBitti) { var pb = document.createElement("div"); pb.className = "tkrBitti"; pb.innerHTML = "<b>✓ Aldığınız adet tamamlandı</b>" + (+oSon.benN).toLocaleString("tr") + " adet okundu · Allah kabul etsin"; d.appendChild(pb); setTimeout(function () { pb.remove(); }, 3200); anaDonBekle(3500); }
       } else if (payDolu && !d._payUyar) { d._payUyar = 1; var pu = document.createElement("div"); pu.className = "tkrBitti"; pu.innerHTML = "<b>Aldığınız adet tamamlandı</b>Bundan sonraki okumalar ortak sayaca eklenmez. İlave adet almak için ana ekrandaki ortak okumaya dokunun."; d.appendChild(pu); setTimeout(function () { pu.remove(); }, 4500); }
       if (say >= t.n) {
         say = 0; yaz(); basa();
