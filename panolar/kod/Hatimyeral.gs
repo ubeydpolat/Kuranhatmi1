@@ -171,6 +171,19 @@ const HatimYerAl = (function () {
     return null;
   }
   /* En çok kaç sayfa (bitişik) verilebilir */
+  /* Tam boş sayfa kalmadıysa: sayfa ortasından başlayan boş kısımlardan yaklaşık N sayfalık yer (boş yer hesabındakiler dahil) */
+  function ucKismiTeklif(dolu, n) {
+    const bos = [];
+    J.forEach(j => { let c = j.a; dolu.forEach(v => { if (v[1] < c || v[0] > j.b) return; if (v[0] > c) bos.push([c, v[0] - 1]); c = Math.max(c, v[1] + 1); }); if (c <= j.b) bos.push([c, j.b]); });
+    if (!bos.length) return null;
+    const L = bos.map(v => ({ v: v, s: sayfaBoyu(v[0], v[1]) }));
+    let x = L.filter(o => o.s >= n - 0.05).sort((p, q) => p.s - q.s)[0], a, b;
+    if (x) { a = x.v[0]; b = a; while (b < x.v[1] && sayfaBoyu(a, b) < n - 0.05) b++; }
+    else { x = L.sort((p, q) => q.s - p.s)[0]; a = x.v[0]; b = x.v[1]; }
+    let r = ivRecs(a, b).map(o => { delete o.kisi; return o; });
+    if (r.length > 4) { r = r.slice(0, 4); b = recSpan(r[3])[1]; }
+    return { r: r, etiket: r.map(etiket).join(' + ') + ' (yaklaşık ' + sh(sayfaBoyu(a, b)) + ' sayfa)', tamamlar: false, kismi: true };
+  }
   function ucEnFazla(dolu) {
     let en = 0;
     J.forEach(j => { let k = 0; for (let p = j.p1; p <= j.p2; p++) { const a = Math.max(DS[p], j.a), b = Math.min(DS[p + 1] - 1, j.b); if (a <= b && !kesisir(dolu, a, b)) { k++; if (k > en) en = k; } else k = 0; } });
@@ -180,7 +193,11 @@ const HatimYerAl = (function () {
     if (!r || typeof r !== 'object') return null;
     if (r.tur === 'cuz') return isInt(r.cuz, 1, 30) ? { tur: 'cuz', cuz: r.cuz } : null;
     if (r.tur === 'sayfa') { if (!isInt(r.cuz, 1, 30)) return null; const p = J[r.cuz - 1].pages; return isInt(r.bas, 1, p) && isInt(r.son, r.bas, p) ? { tur: 'sayfa', cuz: r.cuz, bas: r.bas, son: r.son } : null; }
-    if (r.tur === 'sure') return isInt(r.sure, 1, 114) ? { tur: 'sure', sure: r.sure } : null;
+    if (r.tur === 'sure') {
+      if (!isInt(r.sure, 1, 114)) return null;
+      if (r.bas == null && r.son == null) return { tur: 'sure', sure: r.sure };
+      const n = AC[r.sure - 1]; return isInt(r.bas, 1, n) && isInt(r.son, r.bas, n) ? { tur: 'sure', sure: r.sure, bas: r.bas, son: r.son } : null;
+    }
     return null;
   }
   /* Kişinin bütün Üç Aylar yerlerinin okuma sorgusu (panodaki readUrl ile aynı) */
@@ -408,7 +425,7 @@ const HatimYerAl = (function () {
     const S = ic.storeOku_('ucaylar'); if (!S) return { error: 'Üç Aylar panosu bulunamadı' };
     const dl = ucDolu(S);
     if (b.tur === 'sure') { const s = Math.floor(+b.sure); if (!isInt(s, 1, 114)) return { error: 'Sure bulunamadı' }; return ucSureTeklif(dl, s); }
-    if (b.tur === 'sayfa') { const n = Math.floor(+b.n); if (!isInt(n, 1, 20)) return { error: 'Sayfa miktarı 1 ile 20 arasında olmalı.' }; const t = ucSayfaTeklif(dl, n); return t ? { teklif: t } : { yok: true, enFazla: ucEnFazla(dl) }; }
+    if (b.tur === 'sayfa') { const n = Math.floor(+b.n); if (!isInt(n, 1, 20)) return { error: 'Sayfa miktarı 1 ile 20 arasında olmalı.' }; const t = ucSayfaTeklif(dl, n) || ucKismiTeklif(dl, n); return t ? { teklif: t } : { yok: true, enFazla: ucEnFazla(dl) }; }
     if (b.tur === 'cuz') { const c = Math.floor(+b.cuz); if (!isInt(c, 1, 30)) return { error: 'Geçersiz cüz' }; const j = J[c - 1]; return kesisir(dl, j.a, j.b) ? { dolu: true } : { teklif: { r: [{ tur: 'cuz', cuz: c }], etiket: etiket({ tur: 'cuz', cuz: c }) } }; }
     return { error: 'Geçersiz istek' };
   }
