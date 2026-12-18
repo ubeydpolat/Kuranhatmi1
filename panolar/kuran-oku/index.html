@@ -254,7 +254,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .tkrSay.sonda { position:static; margin:22px auto 10px; }
   .tkrIc:has(.sonda) { padding-bottom:40px; }
   :root[data-theme=dark] .tkrSay { border-color:rgba(255,255,255,.45); background:rgba(255,255,255,.10); color:rgba(255,255,255,.92); }
-  .tkrEksi { position:fixed; left:calc(16px + env(safe-area-inset-left)); bottom:calc(30px + env(safe-area-inset-bottom)); z-index:41; border:1.5px solid rgba(120,120,120,.4); background:transparent; color:var(--soft); border-radius:20px; padding:8px 14px; font-weight:800; cursor:pointer; }
+  .tkrEksi { position:fixed; right:calc(1px + env(safe-area-inset-right)); bottom:calc(10px + env(safe-area-inset-bottom)); z-index:41; border:1.5px solid rgba(120,120,120,.4); background:var(--sayfa); color:var(--soft); border-radius:16px; padding:6px 7px; font-size:.85rem; font-weight:800; cursor:pointer; }  /* −1: kırmızı çubuğun en altında */
   .tkrBitti { position:fixed; left:50%; top:45%; transform:translate(-50%,-50%); z-index:45; background:var(--card); border:2px solid var(--altin); border-radius:22px; padding:20px 24px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.3); animation:kkart 2.8s cubic-bezier(.2,1.4,.4,1) forwards; pointer-events:none; }
   .tkrBitti b { display:block; font-size:1.6rem; color:var(--ust); margin-bottom:4px; }
   :root[data-theme=dark] .tkrBitti b { color:var(--altin); }
@@ -263,7 +263,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .tkrIc { scrollbar-width:none; } .tkrIc::-webkit-scrollbar { display:none; }
   .tkrIcK.sr .tkrIc { padding-right:24px; }
   .tkrSerit { position:absolute; top:0; bottom:0; right:0; width:calc(38px + env(safe-area-inset-right)); z-index:3; border:0; background:transparent; padding:0; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-  .tkrSerit i { position:absolute; right:calc(10px + env(safe-area-inset-right)); top:10px; bottom:calc(14px + env(safe-area-inset-bottom)); width:9px; border-radius:5px; background:rgba(198,40,40,.18); overflow:hidden; }
+  .tkrSerit i { position:absolute; right:calc(10px + env(safe-area-inset-right)); top:10px; bottom:calc(52px + env(safe-area-inset-bottom)); width:9px; border-radius:5px; background:rgba(198,40,40,.18); overflow:hidden; }
   .tkrSerit i b { position:absolute; left:0; right:0; bottom:0; height:0; background:#C62828; transition:height .15s; }
   .tkrNo { position:absolute; left:0; right:0; top:42%; text-align:center; font-size:3.6rem; font-weight:900; color:rgba(160,30,30,.5); pointer-events:none; opacity:0; transition:opacity .25s; z-index:3; direction:ltr; }
   .tkrNo.gor { opacity:1; }
