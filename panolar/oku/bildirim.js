@@ -773,18 +773,27 @@
     ic.querySelector(".tm").onclick = function () { son(); P.kapa(); };
     P.d.querySelector(".x").addEventListener("click", son);
   }
-  /* İlk girişte (okuma yerleri ya da isim girildikten sonra) bir kez: eksik izin varsa İzinler penceresi açılır */
+  /* İlk girişte (okuma yerleri ya da isim girildikten sonra) bir kez: ekranı kaplamayan küçük pencere
+     "Kullanma talimatını okumak ister misiniz?" [Oku] [Hayır]. Hangisine dokunulursa dokunulsun, eksik izinler
+     (bildirim, kalıcı depolama, konum) telefonun kendi kısa sorusuyla istenir; büyük İzinler penceresi açılmaz
+     (⚙ Ayarlar → İzinler'de durur). */
   function ilkGiris() {
     if (/[?&]onizleme=/.test(location.search)) return;   /* yönetici panosundaki önizleme */
-    /* "Sonra" denmişse (izin verilmeden kapatılmışsa) 7 gün sonra en çok 3 kez daha gösterilir; ilk kez açılırken Chrome'un sorusu değil bu pencere gelir */
-    var ks = +LSg("hp_kurulum"); if (ks && (ks < 1e9 || Date.now() - ks < 7 * 864e5 || (+LSg("hp_kurulum_n") || 0) >= 3)) return;
-    if (!(LSg("hp_oku_ad") || LSg("hp_oku_link")) || document.querySelector(".hpAyar") || document.getElementById("f")) return;
-    var kur = document.getElementById("kurtarif"); if (kur && !kur.hidden) return;   /* tam ekran yükleme ekranı açıkken izinler sorulmaz (uygulamada sorulur) */
-    var nz = "Notification" in window ? Notification.permission : "granted";
-    izinDurum("geolocation").then(function (st) {
-      if (nz !== "default" && vYer()) { LSs("hp_kurulum", "1"); return; }
-      izinPanel();
-    });
+    if (LSg("hp_kurulum") || LSg("hp_talimat_soru")) return;   /* bir kez sorulur (eski sürümde izinler sorulmuş olanlara da sorulmaz) */
+    if (!(LSg("hp_oku_ad") || LSg("hp_oku_link")) || document.querySelector(".hpAyar") || document.getElementById("f") || document.getElementById("gKart")) { setTimeout(ilkGiris, 3000); return; }
+    var kur = document.getElementById("kurtarif"); if (kur && !kur.hidden) return;   /* tam ekran yükleme ekranı açıkken sorulmaz (uygulamada sorulur) */
+    LSs("hp_talimat_soru", "1"); LSs("hp_kurulum", "1");
+    var d = document.createElement("div"); d.className = "hpSoru";
+    d.innerHTML = '<div class="hpSoruK" role="dialog" aria-modal="true"><p>📘 Kullanma talimatını okumak ister misiniz?</p>' +
+      '<div class="dg"><button type="button" class="ev">Oku</button><button type="button" class="ikinci hy">Hayır</button></div></div>';
+    document.body.appendChild(d);
+    var izinler = function () {
+      izinIste().then(function () { arkaPlanKaydet(); return navigator.storage && navigator.storage.persist ? navigator.storage.persist() : null; })
+        .catch(function () {}).then(function () { indir(false); if (!vYer()) izinDurum("geolocation").then(function (st) { if (st !== "denied") konumdanYer(); }); });
+    };
+    var kapa = function (oku) { d.remove(); if (oku) talimat(); izinler(); };
+    d.querySelector(".ev").onclick = function () { kapa(true); };
+    d.querySelector(".hy").onclick = function () { kapa(false); };
   }
   /* --- 📘 Kullanma talimatı --- */
   function talimat() {
@@ -803,7 +812,7 @@
       "<h4>🔔 Bildirimler</h4><p>☰ Menü → Bildirimler'de “＋ Bildirim ekle” ile saate ya da namaz vaktine göre (ör. yatsıdan 30 dk sonra) hatırlatma kurulur. Yanındaki günlerden hepsini seçerseniz her gün, tek gün seçerseniz haftada bir gelir. “Yalnız okunmadıysa” işaretliyse o günün yeri okunduysa gelmez. ✎ ile düzenler, 🗑 ile silersiniz. Kaydet'e dokunduktan sonra bildirim izni sorulursa “İzin ver” deyin.</p>" +
       "<p>Hatim duyuruları kendiliğinden gelir: Cuma yeni cüzünüz, cüz okunmayacak Cumalar, Ramazan 29 gün çekince bir gün erken başlama uyarısı, kandil ve mübarek geceler, bayram tebriği.</p>" +
       "<p>Bildirimin ekranın üstünde açılır pencere olarak çıkması ve sesli gelmesi için: telefonun Ayarlar → Uygulamalar → Okuma (ya da Chrome) → Bildirimler bölümünde bu sitenin bildirimlerini “Varsayılan / Sesli” ve “Açılır pencere” olarak açın. Uygulama kapalıyken bildirimler telefonun uygun gördüğü anda, birkaç dakika gecikmeyle gelebilir.</p>" +
-      "<h4>🔐 İzinler</h4><p>Uygulamaya ilk girişte izinler penceresi açılır: “Hepsine izin ver”e dokunup çıkan sorulara “İzin ver” deyin (bildirim, konum, kalıcı depolama). Sonradan ⚙ Ayarlar → İzinler'den bakabilirsiniz.</p>" +
+      "<h4>🔐 İzinler</h4><p>Uygulamaya ilk girişte telefon bildirim ve konum izni sorar: “İzin ver” deyin. Sonradan ⚙ Ayarlar → İzinler'den bakabilirsiniz.</p>" +
       "<h4>📅 Takvime ekle</h4><p>Kur'an hatminde okuyacağınız cüzler telefonunuzun takvimine eklenir ve her hafta kendiliğinden güncellenir.</p>" +
       "<h4>🗓 Senelik hatim çizelgesi</h4><p>Hangi tarihte hangi cüzü okuyacağınızı gösterir. Ramazan'a 4 aydan az kaldıysa bir sonraki Ramazan'a kadar, daha fazla varsa Ramazan'ın sonuna kadar gösterir. Resim olarak indirip paylaşabilirsiniz.</p>" +
       "<h4>📥 İnternetsiz okuma</h4><p>Okuma metinleri internet varken telefona kendiliğinden indirilir; internet yokken de okunur. “İndir” ile hemen yeniden indirebilirsiniz.</p>" +
@@ -855,6 +864,11 @@
     ".hpAyarK .sr .sd{display:inline-block;padding:8px 16px;font-size:.92rem}.hpAyarK .sr .ok{font-size:1.4rem;color:var(--altin,#b8892d)}" +
     ".hpAyarK .yon{margin-top:10px}.hpAyarK .yon select{flex:1;margin:0}.hpAyarK .bIzin:empty{display:none}" +
     ".hpAyarK .tal h4{margin:14px 0 2px;color:var(--ink,#1d2a24);font-size:1rem}.hpAyarK .tal p{margin:2px 0 6px;font-size:.92rem}" +
+    ".hpSoru{position:fixed;inset:0;z-index:81;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.3)}" +
+    ".hpSoruK{background:var(--kart,#fff8ee);color:var(--ink,#1d2a24);width:100%;max-width:340px;border-radius:18px;padding:18px 16px 16px;font:16px/1.45 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.25)}" +
+    ".hpSoruK p{margin:0 0 4px;font-weight:700;text-align:center}.hpSoruK .dg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}" +
+    ".hpSoruK button{font:inherit;font-weight:700;padding:11px;border-radius:12px;border:0;background:var(--yesil,#0f3d2e);color:#fff;cursor:pointer}" +
+    ".hpSoruK button.ikinci{background:transparent;color:var(--ink,#1d2a24);border:1.5px solid var(--cizgi,#e7cfa9)}" +
     ".hpTost{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(201,162,74,.95);color:#2a1d06;padding:8px 16px;border-radius:999px;font:700 .9rem system-ui,sans-serif;z-index:95;max-width:90vw;text-align:center}";
   document.head.appendChild(css);
 
