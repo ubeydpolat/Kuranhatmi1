@@ -794,7 +794,7 @@
      (bildirim, kalıcı depolama, konum) telefonun kendi kısa sorusuyla istenir; büyük İzinler penceresi açılmaz
      (⚙ Ayarlar → İzinler'de durur). */
   function ilkGiris() {
-    if (/[?&]onizleme=/.test(location.search)) return;   /* yönetici panosundaki önizleme */
+    if (/[?&]onizleme=/.test(location.search) && !window.HP_PANO_ONIZ) return;   /* yönetici panosundaki eski önizleme */
     /* her açılışta bir kez sorulur; "Bir daha gösterme" işaretlenirse bir daha çıkmaz */
     var SS = function (k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } };
     if (LSg("hp_talimat_gosterme") || SS("hp_talimat_soruldu")) return;

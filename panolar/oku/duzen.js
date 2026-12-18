@@ -72,6 +72,7 @@
     });
   }
   if (VAR.test(document.title)) document.title = temizle(document.title);
+  try { if (sessionStorage.getItem("hp_oniz_yeral")) { sessionStorage.removeItem("hp_oniz_yeral"); setTimeout(function () { if (window.HPYerAl) HPYerAl.ac(); }, 400); } } catch (e) {}
   new MutationObserver(function (L) {
     L.forEach(function (m) {
       if (m.type === "characterData") tara(m.target);
@@ -95,6 +96,7 @@
     "#hpdM button{font:inherit;font-weight:650;font-size:.9rem;padding:8px 12px;border-radius:999px;border:1px solid #bbb;background:transparent;color:inherit;cursor:pointer}" +
     "#hpdM button.a{background:#1f6b4f;border-color:#1f6b4f;color:#fff}#hpdM button:disabled{opacity:.35}" +
     "#hpdM .b{border-top:1px solid rgba(128,128,128,.3);margin-top:10px;padding-top:8px}#hpdM .b .e{margin-bottom:0}" +
+    "#hpdM .g .r{margin-top:0}#hpdM .g button{flex:1}" +
     "#hpdT{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483001;background:rgba(20,20,20,.9);color:#fff;padding:9px 14px;border-radius:12px;font:14px system-ui,sans-serif;max-width:86vw;text-align:center}";
   document.head.appendChild(st);
   var tostZ = 0;
@@ -116,11 +118,43 @@
   /* sıra ya da gizlilik değişince ekran yeniden çizilir (bulunulan ekranda kalınır) */
   function yenidenAc() {
     var q = new URLSearchParams(location.search), s = history.state || {};
+    if (M.TAM) { try { if (s.yeral) sessionStorage.setItem("hp_oniz_yeral", "1"); } catch (e) {} location.reload(); return; }
     q.set("onizleme", s.yeral ? "yeral" : q.get("onizleme") || "kayitsiz");
     location.replace(location.pathname + "?" + q.toString());
   }
 
   /* ---------- menü ---------- */
+  /* panodan gelen durum: yayınlanmamış değişiklik (d), geri alınacak adım (g) */
+  var durum = { d: false, g: false };
+  var panoya = function (x) { try { parent.postMessage(x, location.origin); } catch (e) {} };
+  window.addEventListener("message", function (e) {
+    if (e.origin !== location.origin || !e.data) return;
+    if (e.data.hpDurum) { durum = e.data.hpDurum; var m = document.getElementById("hpdM"); if (m) genelDurum(m); }
+    if (e.data.hpYenile) { M.yenidenYukle(); yenidenAc(); }
+  });
+  panoya({ hpHazir: 1 });
+  function genelHtml() {
+    return '<div class="b g"><div class="r"><button type="button" data-x="geri">↶ Geri al</button><button type="button" class="a" data-x="yayinla">Yayınla</button><button type="button" data-x="arac">⋯ Diğer</button></div></div>';
+  }
+  function genelDurum(d) {
+    var g = d.querySelector('[data-x="geri"]'), y = d.querySelector('[data-x="yayinla"]');
+    if (g) g.disabled = !durum.g; if (y) { y.disabled = !durum.d; y.textContent = durum.d ? "● Yayınla" : "✓ Yayında"; }
+  }
+  function genelTik(x) {
+    if (x === "geri") { kapat(); panoya({ hpIs: "geri" }); return true; }
+    if (x === "yayinla") { kapat(); panoya({ hpIs: "yayinla" }); return true; }
+    if (x === "arac") { kapat(); panoya({ hpIs: "arac" }); return true; }
+    return false;
+  }
+  /* düzenlenemeyen yere basılı tutunca yalnız genel satır */
+  function genelMenu() {
+    kapat();
+    var d = document.createElement("div"); d.id = "hpdM";
+    d.innerHTML = '<p class="e">Bu yazı panodan değiştirilemez</p>' + genelHtml();
+    document.body.appendChild(d); genelDurum(d);
+    d.addEventListener("click", function (e) { var x = e.target.closest("[data-x]"); if (x) genelTik(x.getAttribute("data-x")); });
+  }
+
   var secili = null;
   function kapat() { var m = document.getElementById("hpdM"); if (m) m.remove(); if (secili) secili.classList.remove("hpd-sec"); secili = null; }
   function menu(s) {
@@ -133,11 +167,13 @@
       (/\{\w+\}/.test(vs) ? '<p class="e" style="margin:4px 0 0;font-weight:500">{…} yerlerine kendiliğinden bilgi yazılır; silmeyin.</p>' : "") +
       '<div class="r"><button type="button" class="a" data-x="kaydet">✓ Kaydet</button>' + (degisik ? '<button type="button" data-x="vars">↺ Varsayılan</button>' : "") + '<button type="button" data-x="kapat">✕</button></div>' +
       (b ? '<div class="b"><p class="e">Bölüm: ' + esc(bolumAd(b)) + (gz ? " (gizli)" : "") + '</p><div class="r"><button type="button" data-x="gizle">' + (gz ? "👁 Göster" : "🚫 Gizle") + "</button>" +
-        (siraliMi ? '<button type="button" data-x="once"' + (yer <= 0 ? " disabled" : "") + ">⇡ Öne al</button>" + '<button type="button" data-x="sonra"' + (yer < 0 || yer >= sira.length - 1 ? " disabled" : "") + ">⇣ Arkaya al</button>" : "") + "</div></div>" : "");
-    document.body.appendChild(d);
+        (siraliMi ? '<button type="button" data-x="once"' + (yer <= 0 ? " disabled" : "") + ">⇡ Öne al</button>" + '<button type="button" data-x="sonra"' + (yer < 0 || yer >= sira.length - 1 ? " disabled" : "") + ">⇣ Arkaya al</button>" : "") + "</div></div>" : "") +
+      genelHtml();
+    document.body.appendChild(d); genelDurum(d);
     var ta = d.querySelector("textarea");
     d.addEventListener("click", function (e) {
       var x = e.target.closest("[data-x]"); if (!x) return; x = x.getAttribute("data-x");
+      if (genelTik(x)) return;
       var t = taslakAl();
       if (x === "kapat") return kapat();
       if (x === "kaydet" || x === "vars") {
@@ -164,7 +200,7 @@
     if (el && el.closest && el.closest("#hpdM")) return false;
     yutBitis = Date.now() + 900;
     if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
-    if (s) menu(s); else tost("Bu yazı panodan değiştirilemez");
+    if (s) menu(s); else genelMenu();
     return true;
   }
   document.addEventListener("touchstart", function (e) {

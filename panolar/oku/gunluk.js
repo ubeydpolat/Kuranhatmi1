@@ -6,7 +6,7 @@
    Yazılar ve aç/kapa yönetici "Okuma Uygulaması" panosundan (Günlük bildirim kartı, Diğer bölümler). */
 (function () {
   "use strict";
-  var M = window.HPMetin; if (!M || M.ONIZLEME) return;
+  var M = window.HPMetin; if (!M || M.KISITLI) return;
   var LSg = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var LSs = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var LSj = function (k, d) { try { var v = JSON.parse(LSg(k) || "null"); return v == null ? d : v; } catch (e) { return d; } };

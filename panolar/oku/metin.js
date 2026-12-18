@@ -109,6 +109,8 @@
   var LSg = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var LSs = function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
   var ONIZ = /[?&]onizleme=/.test(location.search), DUZ = ONIZ && /[?&]duzenle=1/.test(location.search);
+  /* TAM: panoda uygulamanın bütünü çalışır (giriş, kayıt, okuma…); oniz.js kayıtları korur */
+  var TAM = ONIZ && /[?&]onizleme=tam\b/.test(location.search) && !!window.HP_PANO_ONIZ;
   /* Düzenleme modunda her yazı görünmez işaretlerle sarılır; duzen.js bunları basılı tutulabilen parçalara çevirir.
      İşaret: \uE000 + kayıt no (\uE100…) + yazı + \uE001 */
   var REG = [], regI = 0;
@@ -124,7 +126,7 @@
   var H = {
     T: function (k, d) { var v = A.m[k]; if (typeof v !== "string" || !v.trim()) v = V[k]; return sar(k, d, doldur(v == null ? k : v, d)); },
     ham: function (k) { var v = A.m[k]; return typeof v === "string" && v.trim() ? v : V[k]; },
-    doldur: doldur, REG: REG, DUZENLE: DUZ,
+    doldur: doldur, REG: REG, DUZENLE: DUZ, TAM: TAM, KISITLI: ONIZ && !TAM,
     varsayilan: function (k) { return V[k]; },
     goster: function (k) { return DUZ || !A.gizli[k]; },   /* düzenlemede gizliler de soluk görünür */
     gizliMi: function (k) { return !!A.gizli[k]; },
@@ -155,5 +157,5 @@
     }
   };
   window.HPMetin = H;
-  if (DUZ) { var sc = document.createElement("script"); sc.src = String((document.currentScript || {}).src || "metin.js").replace(/metin\.js.*$/, "duzen.js?v=1"); document.head.appendChild(sc); }
+  if (DUZ) { var sc = document.createElement("script"); sc.src = String((document.currentScript || {}).src || "metin.js").replace(/metin\.js.*$/, "duzen.js?v=20261219c"); document.head.appendChild(sc); }
 })();
