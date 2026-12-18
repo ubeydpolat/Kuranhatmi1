@@ -350,7 +350,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   };
   /* "Yükle" denince: uygulamanın yüklendiğini gösteren animasyon (simgenin çevresinde dolan halka ve ilerleme çubuğu).
      Chrome uygulamayı hazırlayınca (appinstalled) "✓ Uygulama yüklendi" ekranı ve "Uygulamayı aç" düğmesi gelir.
-     Chrome haber vermezse 25 saniye sonra yine "yüklendi" ekranına geçilir. Bu ekranlar kapanmaz: okuma uygulamadan yapılsın. */
+     Chrome haber vermezse 13 saniye sonra yine "yüklendi" ekranına geçilir. Bu ekranlar kapanmaz: okuma uygulamadan yapılsın. */
   var kutuHazir = function () {
     var kutu = pen.firstElementChild; if (!kutu.querySelector(".simge")) kutu.insertAdjacentHTML("afterbegin", '<div class="simgeK"><img class="simge" src="../ikon/okuma-192.png" alt=""><span class="halka"></span></div>');
     pen.classList.add("tam"); pen.hidden = false; document.documentElement.style.overflow = "hidden"; sonAcik = false;
@@ -365,16 +365,16 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     var cubuk = ic.querySelector(".ilerle i"), y = 0, bas = Date.now(), sorgu = 0, soruluyor = false;
     /* Chrome "appinstalled"i "Yükle"ye basılır basılmaz bildirir; uygulama ise telefonda ancak birkaç saniye (bazen 20-30 sn) sonra hazır olur.
        Bu yüzden bitiş, uygulamanın gerçekten telefonda olduğu görülünce (getInstalledRelatedApps) gösterilir.
-       Tarayıcı bunu soramıyorsa 7 saniye beklenir; en geç 20 saniyede "yüklendi" ekranına geçilir. */
+       Tarayıcı bunu soramıyorsa 4,7 saniye beklenir; en geç 13,3 saniyede "yüklendi" ekranına geçilir. */
     var sorabilir = !!navigator.getInstalledRelatedApps;
     clearInterval(sure);
     sure = setInterval(function () {
       if (bitti) return clearInterval(sure);
       var gecen = Date.now() - bas;
-      y = 92 * (1 - Math.exp(-gecen / (sorabilir ? 3000 : 2300)));      /* yavaşlayarak %92'ye kadar dolar; yüklenince %100 */
+      y = 92 * (1 - Math.exp(-gecen / (sorabilir ? 2000 : 1530)));      /* yavaşlayarak %92'ye kadar dolar; yüklenince %100 */
       cubuk.style.width = y.toFixed(1) + "%";
-      if (!sorabilir) { if (gecen > 7000) yuklendi(); return; }
-      if (gecen > 20000) return yuklendi();
+      if (!sorabilir) { if (gecen > 4700) yuklendi(); return; }
+      if (gecen > 13300) return yuklendi();
       if (gecen > 1000 && !soruluyor && Date.now() - sorgu > 330) {
         soruluyor = true; sorgu = Date.now();
         navigator.getInstalledRelatedApps().then(function (A) { soruluyor = false; if (A && A.length) yuklendi(); }, function () { soruluyor = false; sorabilir = false; });
