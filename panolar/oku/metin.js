@@ -25,8 +25,6 @@
     ["Kayıt ol", "kayit_ol_aciklama", "Üstteki açıklama", "Hatim alabilmek için isminizi ve telefon numaranızı yazın."],
     ["Kayıt ol", "kayit_ol_tamam", "Tamam düğmesi", "Tamam"],
     ["Kayıt ol", "kayit_ol_vazgec", "Vazgeç düğmesi", "Vazgeç"],
-    ["Kayıt ol", "kayit_bilgi_baslik", "Kayıttan sonra çıkan bilgi ekranı: başlık ({ad} = isim)", "Hoş geldiniz, {ad}"],
-    ["Kayıt ol", "kayit_bilgi", "Kayıttan sonra çıkan bilgi ekranı: yazı", "Hatim yeri almak için sağ üstteki ☰ Menü tuşuna dokunun."],
     ["Okuma yerleri ekranı", "liste_baslik", "Başlık ({ad} = okuyucunun adı)", "📖 {ad}"],
     ["Okuma yerleri ekranı", "liste_alt", "Alt başlık (boşsa gösterilmez)", ""],
     ["Okuma yerleri ekranı", "liste_son", "Listenin sonundaki dua", "Allah kabul etsin. 🌹"],

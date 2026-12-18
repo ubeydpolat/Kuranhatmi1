@@ -387,30 +387,13 @@
     durumAl().catch(function () {});
     cagir("acikListe").then(function (j) { if (j && Array.isArray(j.liste)) { mubarek = j.liste.filter(function (e) { return !e.kapali; }); if (!pen.hidden && mubarek.length && !pen.querySelector(".kayit")) ciz(); } }, function () {});
   }
-  /* "Kayıt Ol": isim ve telefon istenir; Tamam'a basınca kısa bir bilgi ekranı (hatim yeri ☰ Menü'den alınır) çıkar,
-     sonra okuma ana ekranı açılır. Hatim alma sayfası kendiliğinden açılmaz. */
-  function kayitBilgi(ad) {
-    var d = document.createElement("div"); d.id = "kayitBilgi";
-    d.innerHTML = '<div class="kb"><div class="kbI">✓</div><h2>' + esc(T("kayit_bilgi_baslik").replace("{ad}", ad.split(" ")[0])) + '</h2><p>' + esc(T("kayit_bilgi")) + '</p>' +
-      '<button type="button">Tamam</button><i class="kbS"></i></div>';
-    var st = document.createElement("style");
-    st.textContent = "#kayitBilgi{position:fixed;inset:0;z-index:95;background:var(--yesil,#1f5c45);color:#fff;display:flex;align-items:center;justify-content:center;padding:28px;animation:kbA .25s ease}" +
-      "#kayitBilgi .kb{max-width:420px;text-align:center}#kayitBilgi .kbI{width:72px;height:72px;margin:0 auto 14px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:2.2rem;font-weight:900}" +
-      "#kayitBilgi h2{margin:0 0 12px;font-size:1.45rem}#kayitBilgi p{margin:0 0 18px;line-height:1.55;font-size:1.05rem;opacity:.95}" +
-      "#kayitBilgi .kbM{display:inline-block;padding:10px 18px;border-radius:999px;border:2px solid rgba(255,255,255,.85);font-weight:800;margin-bottom:22px}" +
-      "#kayitBilgi button{display:block;width:100%;padding:14px;border:0;border-radius:12px;background:#fff;color:var(--yesil,#1f5c45);font:inherit;font-weight:800;cursor:pointer}" +
-      "#kayitBilgi .kbS{display:block;height:3px;margin-top:14px;background:rgba(255,255,255,.7);border-radius:3px;animation:kbS 7s linear forwards}" +
-      "@keyframes kbA{from{opacity:0}to{opacity:1}}@keyframes kbS{from{width:100%}to{width:0}}";
-    d.appendChild(st); document.body.appendChild(d);
-    var bitti = false, son = function () {
-      if (bitti) return; bitti = true; d.remove();
-      try { history.replaceState({ ky: 1 }, ""); } catch (e) {}
-      if (window.HPKayitsizGir) HPKayitsizGir(true);
-      /* kişi değişti: ortak okumalar bu kişinin yerleriyle yeniden alınır */
-      anaIstek = null; anaVeriAl().then(function () { var e = document.getElementById("anaBlok"); if (e) e.remove(); anaYerlestir(); });
-      setTimeout(function () { var m = document.getElementById("ayarBtn"); if (m && m.animate) m.animate([{ transform: "scale(1)" }, { transform: "scale(1.18)" }, { transform: "scale(1)" }], { duration: 650, iterations: 3 }); }, 400);
-    };
-    d.querySelector("button").onclick = son; setTimeout(son, 7000);
+  /* "Kayıt Ol": isim ve telefon istenir; Tamam'a basınca doğrudan okuma ana ekranı açılır
+     (araya bilgi ekranı girmez; hatim yeri ana ekrandaki "Hatim al" ya da ☰ Menü'den alınır). */
+  function kayitSonrasi() {
+    try { history.replaceState({ ky: 1 }, ""); } catch (e) {}
+    if (window.HPKayitsizGir) HPKayitsizGir(true);
+    /* kişi değişti: ortak okumalar bu kişinin yerleriyle yeniden alınır */
+    anaIstek = null; anaVeriAl().then(function () { var e = document.getElementById("anaBlok"); if (e) e.remove(); anaYerlestir(); });
   }
   /* (eski akış: Tamam'a basınca hatim alma sayfası açılırdı) */
   function kayit() {
@@ -436,7 +419,7 @@
       var tel = t.value.trim(), btn = ic.querySelector(".tm"), yeni = function () {
         kayitsizKim = { ad: ad, tel: tel }; LSs("hp_ya_kim", JSON.stringify(kayitsizKim)); kimTamam = true; kayitAkisi = true;
         girisBildir(true, tel);
-        kapa(); kayitBilgi(ad);
+        kapa(); kayitSonrasi();
       };
       /* aynı isim ve telefonla kaydı olan kişi: yeni kayıt açılmaz, kendi sayfasına girer */
       if (!window.HPKayitliMi || (window.HPMetin && HPMetin.ONIZLEME)) return yeni();
