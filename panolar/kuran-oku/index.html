@@ -259,6 +259,15 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .tkrBitti b { display:block; font-size:1.6rem; color:var(--ust); margin-bottom:4px; }
   :root[data-theme=dark] .tkrBitti b { color:var(--altin); }
   .tkrIc.tazele { animation:tazele .35s ease; }
+  /* tekrar sayacı: sağ kenarda dolan kırmızı şerit; dokununca sayı ortada kısa görünür */
+  .tkrIc { scrollbar-width:none; } .tkrIc::-webkit-scrollbar { display:none; }
+  .tkrIcK.sr .tkrIc { padding-right:46px; }
+  .tkrSerit { position:absolute; top:0; bottom:0; right:0; width:calc(38px + env(safe-area-inset-right)); z-index:3; border:0; background:transparent; padding:0; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .tkrSerit i { position:absolute; right:calc(10px + env(safe-area-inset-right)); top:10px; bottom:calc(14px + env(safe-area-inset-bottom)); width:9px; border-radius:5px; background:rgba(198,40,40,.18); overflow:hidden; }
+  .tkrSerit i b { position:absolute; left:0; right:0; bottom:0; height:0; background:#C62828; transition:height .15s; }
+  .tkrNo { position:absolute; left:0; right:0; top:42%; text-align:center; font-size:3.6rem; font-weight:900; color:rgba(160,30,30,.5); pointer-events:none; opacity:0; transition:opacity .25s; z-index:3; direction:ltr; }
+  .tkrNo.gor { opacity:1; }
+  :root[data-theme=dark] .tkrNo { color:rgba(255,140,140,.6); }
   #hizipler { position:fixed; left:8px; right:8px; bottom:calc(14px + env(safe-area-inset-bottom)); z-index:18; display:grid; grid-template-columns:repeat(4,1fr); gap:6px; animation:hzGel .35s ease; transition:opacity .35s; }
   #hizipler.git { opacity:0; }
   .isL { display:flex; flex-direction:column; gap:8px; margin-bottom:6px; }
@@ -1626,13 +1635,15 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       (t.ortak ? '<div class="tkrOrtak">…</div>' : "") +
       '<div class="tkrIcK"><div class="tkrIc"><div class="tkrMetin">' + html + '</div>' +
       /* tekKisi (Tahmidiye): Okudum düğmesi yazının üstünde durmaz, metnin en sonunda yer alır */
-      (t.tekKisi ? '<button type="button" class="tkrSay sonda" aria-label="Okuyunca dokunun"><span class="n">✓</span><small>Okudum</small></button>' : "") + '</div><div class="tkrOrtu u"></div><div class="tkrOrtu a"></div></div>' + (t.tekKisi ? "" : '<button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>') +
-      (t.tekKisi ? ""
-        : '<button type="button" class="tkrSay" aria-label="Okudukça dokunun"><span class="n"></span><small>/ ' + t.n + "</small></button>");
+      (t.tekKisi ? '<button type="button" class="tkrSay sonda" aria-label="Okuyunca dokunun"><span class="n">✓</span><small>Okudum</small></button>' : "") + '</div><div class="tkrOrtu u"></div><div class="tkrOrtu a"></div>' +
+      (t.tekKisi ? "" : '<button type="button" class="tkrSerit" aria-label="Okudukça dokunun"><i><b></b></i></button><div class="tkrNo"></div>') + '</div>' + (t.tekKisi ? "" : '<button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>') +
+"";
     document.body.appendChild(d); tkrAcikEl = d; document.documentElement.style.overflow = "hidden"; d._anaDon = !!t.anaDon;
     try { if (!(history.state && history.state.tkr)) history.pushState({ tkr: 1, tam: history.state && history.state.tam }, ""); } catch (e) {}
-    var ic = d.querySelector(".tkrIc"), nEl = d.querySelector(".tkrSay .n");
-    var yaz = function () { if (t.tekKisi) return; nEl.textContent = say; LS.set(K, String(say)); };
+    var ic = d.querySelector(".tkrIc"), fEl = d.querySelector(".tkrSerit b"), noEl = d.querySelector(".tkrNo"), noZ = 0;
+    if (!t.tekKisi) d.querySelector(".tkrIcK").classList.add("sr");
+    var yaz = function () { if (t.tekKisi) return; fEl.style.height = (say / t.n * 100) + "%"; LS.set(K, String(say)); };
+    var goster = function () { if (!noEl) return; noEl.textContent = say; noEl.classList.add("gor"); clearTimeout(noZ); noZ = setTimeout(function () { noEl.classList.remove("gor"); }, 900); };
     yaz();
     /* Yazı ekranı dolduracak kadar büyütülür (kısa metinler); uzun metin (Sekine) normal boyda, kaydırılarak okunur */
     var f = boy, mt = d.querySelector(".tkrMetin"); ic.style.setProperty("--tkrYazi", f + "px");
@@ -1752,7 +1763,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     var anaDonZ = 0;
     function anaDonBekle(ms) { if (!d._anaDon) return; clearTimeout(anaDonZ); anaDonZ = setTimeout(function () { if (tkrAcikEl === d) d.querySelector(".tkrX").click(); }, ms); }
     if (t.tekKisi) { tekIsaret(); var stl = document.createElement("style"); stl.textContent = ".tkrSay.bitti{opacity:.55}"; d.appendChild(stl); }
-    d.querySelector(".tkrSay").onclick = function () {
+    d.querySelector(".tkrSay, .tkrSerit").onclick = function () {
       if (t.tekKisi) {
         var b = document.createElement("div"); b.className = "tkrBitti";
         if (tekOkundu()) { b.innerHTML = "<b>✓ Okumanız eklenmişti</b>Bu turda okuduğunuz işaretli · Allah kabul etsin"; d.appendChild(b); setTimeout(function () { b.remove(); }, 2600); return; }
@@ -1779,9 +1790,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         try { if (navigator.vibrate) navigator.vibrate([30, 80, 30, 80, 60]); } catch (e) {}
         return;
       }
-      yaz(); basa();
+      yaz(); basa(); goster();
     };
-    if (!t.tekKisi) d.querySelector(".tkrEksi").onclick = function () { if (say > 0) { say--; yaz(); if (t.ortak && ortakBek(oid) > 0) { ortakEkle(-1, oid); ortakYaz(null); } } };
+    if (!t.tekKisi) d.querySelector(".tkrEksi").onclick = function () { if (say > 0) { say--; yaz(); goster(); if (t.ortak && ortakBek(oid) > 0) { ortakEkle(-1, oid); ortakYaz(null); } } };
     if (!t.tekKisi) d.querySelector(".tkrSif").onclick = function () {
       if (!say) return;
       var o = document.createElement("div"); o.className = "tkrOnay";
@@ -1789,7 +1800,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       var kapa = function () { o.remove(); };
       o.onclick = function (e) { if (e.target === o) kapa(); };
       o.querySelector(".vz").onclick = kapa;
-      o.querySelector(".ev").onclick = function () { kapa(); say = 0; yaz(); basa(); };
+      o.querySelector(".ev").onclick = function () { kapa(); say = 0; yaz(); basa(); goster(); };
       d.appendChild(o);
     };
     d.querySelector(".tkrX").onclick = function () {
