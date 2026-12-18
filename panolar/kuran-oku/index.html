@@ -687,7 +687,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   addEventListener("touchcancel", pinchBitir, { passive: true });
   /* iPhone Safari'nin kendi yakınlaştırması */
   ["gesturestart", "gesturechange"].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false }); });
-  if (!LS.get("ko_pinch_ipucu") && !(OKUYUCU && !LS.get("ko_tarif_gizle"))) { LS.set("ko_pinch_ipucu", "1"); setTimeout(function () { ipucu("Yazıyı iki parmakla büyütüp küçültebilirsiniz"); }, 1200); }
+  if (!LS.get("ko_pinch_ipucu")) { LS.set("ko_pinch_ipucu", "1"); setTimeout(function () { ipucu("Yazıyı iki parmakla büyütüp küçültebilirsiniz"); }, 1200); }
 
   /* --- geri --- */
   if (OKUYUCU && !GERI) $("#geri").style.visibility = "hidden";
@@ -1956,7 +1956,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     document.body.appendChild(d);
   }
   document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".tarifBtn")) tarifat(); });
-  if (OKUYUCU && !LS.get(TARIFK)) { LS.set("ko_pinch_ipucu", "1"); setTimeout(tarifat, 700); }
+  /* tam ekran tarif kendiliğinden açılmaz: kullanım bilgisi okuma uygulamasının küçük “Kullanım talimatı” sorusunda ve ☰ Menü’de */
   if (HZ) yukleHizb(); else if (PQ) yukleCoklu(); else yukle(C);
 })();
   /* ===== Fırlatınca bir ekranlık sayfa çevirme =====
