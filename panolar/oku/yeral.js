@@ -366,7 +366,7 @@
       var n = Math.floor(+inp.value); if (!(n >= 1 && n <= 20)) { inp.focus(); return; }
       bekle("Boş sayfa aranıyor…");
       cagir("yerTeklif", { pano: "ucaylar", tur: "sayfa", n: n }).then(function (t) {
-        if (t && t.teklif) return onay("ucaylar", AD.ucaylar, t.teklif.etiket, t.teklif.tamamlar ? "Bu sayfalar o cüzü tamamlıyor." : "", { r: t.teklif.r });
+        if (t && t.teklif) return onay("ucaylar", AD.ucaylar, t.teklif.etiket, t.teklif.tamamlar ? "Bu sayfalar o cüzü tamamlıyor." : t.teklif.kismi ? "Tam boş sayfa kalmadığı için sayfa ortasından başlayan boş yer verildi." : "", { r: t.teklif.r });
         if (t && t.yok) return hata(t.enFazla ? "İstediğiniz miktarda bitişik boş sayfa kalmadı. Şu an en fazla " + t.enFazla + " sayfa verilebilir." : "Üç Aylar hatminde boş sayfa kalmadı. Sure almayı deneyebilirsiniz.");
         hata((t && t.error) || "Teklif alınamadı.");
       }, function (e) { hata(hataYaz(e)); });

@@ -2382,10 +2382,15 @@ async function localCmd(t,quiet){
    const runs=[];J.forEach(j=>{if(czN&&j.n!=czN)return;let a=null;for(let p=Math.max(j.p1,1);p<=j.p2+1;p++){if(p<=j.p2&&pFree(p)){if(a==null)a=p}else if(a!=null){runs.push({j,a,b:p-1});a=null}}});
    const pg=(a,b)=>a==b?`s. ${a}`:`s. ${a}–${b}`,mk=(r,a,b)=>({etiket:`${r.j.n}. cüz, mushaf ${pg(a,b)} (${b-a+1} sayfa)`,ekle:pageRecs(a,b,name),sil:[]});
    let msg,opts=runs.filter(r=>r.b-r.a+1>=N);if(sonA)opts.reverse();opts=opts.slice(0,4).map(r=>sonA?mk(r,r.b-N+1,r.b):mk(r,r.a,r.a+N-1));
-   if(czN&&!runs.length){say(`${czN}. cüzde tamamen boş sayfa kalmadı. Kısmen boş yerler için “boş yerler” yazın.`);return true}
    if(opts.length)msg=`${name} için ${czN?czN+". cüzde ":""}${N} sayfalık boş yerler. Birine dokunun, verilsin:${hadTxt}`;
-   else{opts=runs.slice().sort((x,y)=>(y.b-y.a)-(x.b-x.a)||x.a-y.a).slice(0,4).map(r=>mk(r,r.a,r.b));
-    msg=opts.length?`${N} sayfalık bitişik boş yer kalmadı. En uzun boş yerler bunlar; birine dokunun, verilsin:${hadTxt}`:"Tamamen boş sayfa kalmadı. Kısmen boş yerler için “boş yerler” yazın."}
+   else if(runs.length){opts=runs.slice().sort((x,y)=>(y.b-y.a)-(x.b-x.a)||x.a-y.a).slice(0,4).map(r=>mk(r,r.a,r.b));
+    msg=`${N} sayfalık bitişik boş yer kalmadı. En uzun boş yerler bunlar; birine dokunun, verilsin:${hadTxt}`}
+   else{/* tam boş sayfa yoksa: sayfa ortasından başlayan boş kısımlardan yaklaşık N sayfa (boş yer hesabındakiler dahil) */
+    const boy=(a,b)=>{let t=0;for(let p=pageOf(a);p<=pageOf(b);p++){const x=Math.max(a,DS[p]),y=Math.min(b,DS[p+1]-1);if(x<=y)t+=(y-x+1)/(DS[p+1]-DS[p])}return t},bos=[];
+    J.forEach((j,i)=>{if(czN&&j.n!=czN)return;((STF[i]||ST[i])?.gaps||[]).forEach(g=>bos.push(g))});
+    opts=bos.map(g=>{let a=g[0],b=a;while(b<g[1]&&boy(a,b)<N-0.05)b++;return{a,b,s:boy(a,b)}}).sort((x,y)=>Math.abs(x.s-N)-Math.abs(y.s-N)||x.a-y.a).slice(0,4)
+     .map(o=>{const e=ivRecs(o.a,o.b,name);return{etiket:e.map(label).join(" + ")+` (yaklaşık ${String(Math.round(o.s*10)/10).replace(".",",")} sayfa)`,ekle:e,sil:[]}});
+    msg=opts.length?`${czN?czN+". cüzde ":""}Tam boş sayfa kalmadı. Sayfa ortasından başlayan boş yerler bunlar; birine dokunun, verilsin:${hadTxt}`:`${czN?czN+". cüzde ":""}Boş yer kalmadı.`}
    const m=say(msg);if(opts.length)choices(m,opts,t);return true}}
  if(/(cüz|cuz|cüs|yer)\S*\s+(ver(in|elim|ir|sene)?|ayır(ın|alım|ır)?|ayir|bul(un|alım|ur)?)(?=\s|$)/.test(lt)&&!/^\d/.test(lt)){
   const cm=lt.match(/(\d{1,2})\s*\.?\s*(cüz|cuz|cüs)\S*/),cz=cm?+cm[1]:null;
