@@ -2387,7 +2387,9 @@ async function localCmd(t,quiet){
  const czm=ltW.match(/(?<![\d.])(\d{1,2})\s*\.?\s*(?:cüz|cuz|cüs)\S*/),czN=czm&&/(?<![\d.])\d{1,3}\s*sayfa/.test(ltW.replace(czm[0]," "))?+czm[1]:null;
  if(czN!=null&&(czN<1||czN>30)){say("Cüz numarası 1 ile 30 arasında olmalı.");return true}
  const lt0=ltW,ltS=czN?ltW.replace(czm[0]," ").replace(/(?<=^|\s)(son|sondan|baş\S*|ilk)(?=\s|$)/g," "):ltW,sonA=czN&&/(?<=^|\s)(son|sondan)(?=\s|$)/.test(lt0);
- if(/sayfa/.test(ltS)&&/(?<=^|\s)(ver\S*|ayır\S*|ayir\S*|bul\S*)(?=\s|$)/.test(ltS)&&!/(cüz|cuz|cüs)/.test(ltS)){
+ /* "ver" demeden de olur: "Ahmet 5 sayfa" / "Ahmet'e 5 sayfa" = 5 sayfalık miktar; "Ahmet 5. sayfa" = mushaf 5. sayfa (noktaya göre) */
+ const verbsiz=!czN&&/^[^\d?]*[a-zçğıöşüâîû'’)]\s+\d{1,3}\s*\.?\s*sayfa(yı|yi|sı|si)?$/.test(ltS.trim())&&!/(?<=^|\s)(kim\S*|kimde|nerede|hangi|ne)(?=\s|$)/.test(ltS);
+ if(/sayfa/.test(ltS)&&(verbsiz||/(?<=^|\s)(ver\S*|ayır\S*|ayir\S*|bul\S*)(?=\s|$)/.test(ltS))&&!/(cüz|cuz|cüs)/.test(ltS)){
   const lt=ltS;
   const rng=czN?null:lt.match(/sayfa(?:lar[ıi]?|y[ıi])?\s+(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?(?![\d.])|(\d{1,3})(?:\s*\.?\s*[-–]\s*(\d{1,3}))?\s*\.\s*sayfa\S*/);
   const amt=rng?null:lt.match(/(?<![\d.])(\d{1,3})\s*sayfa\S*/);
