@@ -123,8 +123,8 @@
   yukle();
   var doldur = function (t, d) { return String(t).replace(/\{(\w+)\}/g, function (m, k) { return d && d[k] != null ? d[k] : m; }); };
   var H = {
-    T: function (k, d) { var v = A.m[k]; if (typeof v !== "string" || !v.trim()) v = V[k]; return sar(k, d, doldur(v == null ? k : v, d)); },
-    ham: function (k) { var v = A.m[k]; return typeof v === "string" && v.trim() ? v : V[k]; },
+    T: function (k, d) { var v = A.m[k]; if (typeof v === "string" && !v.trim()) return DUZ ? sar(k, d, "(boş)") : ""; if (typeof v !== "string") v = V[k]; return sar(k, d, doldur(v == null ? k : v, d)); },
+    ham: function (k) { var v = A.m[k]; return typeof v === "string" ? (v.trim() ? v : "") : V[k]; },
     doldur: doldur, REG: REG, DUZENLE: DUZ, TAM: TAM, KISITLI: ONIZ && !TAM,
     varsayilan: function (k) { return V[k]; },
     goster: function (k) { return DUZ || !A.gizli[k]; },   /* düzenlemede gizliler de soluk görünür */
@@ -156,5 +156,5 @@
     }
   };
   window.HPMetin = H;
-  if (DUZ) { var sc = document.createElement("script"); sc.src = String((document.currentScript || {}).src || "metin.js").replace(/metin\.js.*$/, "duzen.js?v=20261219c"); document.head.appendChild(sc); }
+  if (DUZ) { var sc = document.createElement("script"); sc.src = String((document.currentScript || {}).src || "metin.js").replace(/metin\.js.*$/, "duzen.js?v=20261219d"); document.head.appendChild(sc); }
 })();

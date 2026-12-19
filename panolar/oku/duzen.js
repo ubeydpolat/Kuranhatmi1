@@ -155,8 +155,20 @@
     d.addEventListener("click", function (e) { var x = e.target.closest("[data-x]"); if (x) genelTik(x.getAttribute("data-x")); });
   }
 
+  /* klavye açılınca menü klavyenin üstüne çıkar (Kaydet / ✕ görünür kalır) */
+  var klavyeBitir = null;
+  function klavyeIzle(d) {
+    var w = window, vv; try { w = window.top; vv = w.visualViewport; } catch (e) { w = window; vv = window.visualViewport; }
+    if (!vv) return;
+    var ayarla = function () {
+      var alt = Math.max(0, w.innerHeight - vv.height - vv.offsetTop);
+      d.style.bottom = alt + "px"; d.style.maxHeight = Math.max(160, vv.height * .75) + "px";
+    };
+    vv.addEventListener("resize", ayarla); vv.addEventListener("scroll", ayarla); ayarla();
+    klavyeBitir = function () { vv.removeEventListener("resize", ayarla); vv.removeEventListener("scroll", ayarla); };
+  }
   var secili = null;
-  function kapat() { var m = document.getElementById("hpdM"); if (m) m.remove(); if (secili) secili.classList.remove("hpd-sec"); secili = null; }
+  function kapat() { if (klavyeBitir) { klavyeBitir(); klavyeBitir = null; } var m = document.getElementById("hpdM"); if (m) m.remove(); if (secili) secili.classList.remove("hpd-sec"); secili = null; }
   function menu(s) {
     kapat(); secili = s; s.classList.add("hpd-sec");
     var k = s.getAttribute("data-hk"), t = taslakAl(), deger = M.ham(k), vs = M.varsayilan(k), degisik = deger !== vs;
@@ -171,6 +183,7 @@
       genelHtml();
     document.body.appendChild(d); genelDurum(d);
     var ta = d.querySelector("textarea");
+    klavyeIzle(d);
     d.addEventListener("click", function (e) {
       var x = e.target.closest("[data-x]"); if (!x) return; x = x.getAttribute("data-x");
       if (genelTik(x)) return;
@@ -178,11 +191,11 @@
       if (x === "kapat") return kapat();
       if (x === "kaydet" || x === "vars") {
         var v = x === "vars" ? vs : ta.value;
-        if (!v.trim() || v === vs) delete t.m[k]; else t.m[k] = v;
+        if (v === vs) delete t.m[k]; else t.m[k] = v.trim() ? v : "";
         taslakYaz(t);
         var yeni = M.ham(k);
-        document.querySelectorAll('[data-hk="' + k + '"]').forEach(function (el) { var hd = null; try { hd = JSON.parse(el.getAttribute("data-hd") || "null"); } catch (er) {} el.textContent = M.doldur(yeni, hd); });
-        kapat(); tost(x === "vars" ? "↺ Varsayılana döndü" : "✓ Kaydedildi (taslak)"); return;
+        document.querySelectorAll('[data-hk="' + k + '"]').forEach(function (el) { var hd = null; try { hd = JSON.parse(el.getAttribute("data-hd") || "null"); } catch (er) {} el.textContent = yeni ? M.doldur(yeni, hd) : "(boş)"; });
+        kapat(); tost(x === "vars" ? "↺ Varsayılana döndü" : yeni ? "✓ Kaydedildi (taslak)" : "✓ Yazı silindi (taslak)"); return;
       }
       if (x === "gizle") { if (t.gizli[b]) delete t.gizli[b]; else t.gizli[b] = true; kapat(); taslakYaz(t, true); return; }
       if (x === "once" || x === "sonra") {
