@@ -2022,7 +2022,7 @@ Kayıt biçimleri (sayılar tam sayı, "kisi" isteğe bağlı):
 {"tur":"sayfa","cuz":1-30,"bas":n,"son":n}  (bas ve son cüz içi sayfa numarasıdır, cüzün ilk sayfası 1'dir. Kullanıcı mushaf sayfası (1-604) verirse cüz içine çevir)
 {"tur":"sure","sure":1-114,"bas":ayet,"son":ayet}  (surenin tamamıysa bas ve son yazma)
 Cüzlerin mushaf sayfa aralıkları (604 sayfalık Diyanet/Hafız Osman düzeni, cüz sırasıyla başlangıç-bitiş): ${J.map(j=>j.p1+"-"+j.p2).join(", ")}. Cüz içi sayfa sayıları: ${J.map(j=>j.pages).join(",")}.
-Kurallar: "N sayfa ver" ifadesi N sayfalık MİKTAR demektir (N numaralı sayfa değil); böyle bir miktar talebinde başındaki veya sonundaki sayfanın bir kısmı başkasına verilmişse kesişme göz ardı edilir, sayfalar bütün olarak verilir (bunun için onay sorma); mushaf sayfası olarak ancak "N. sayfa" veya "sayfa N" denirse yorumla. Yalnızca istenen değişikliği yap. İsim ve cüz numarası, sayfa veya sure söylendiyse o kişi adına kayıt ekle; kişi adı yoksa kime verileceğini sor. İstenen yer (cüz, sayfa aralığı veya sure) mevcut kayıtlarda daha önce verilmişse (kısmen bile olsa) hiçbir kayıt ekleme; mesajda kime verildiğini ve hangi kısmın verilmiş olduğunu belirt ve "yeniden verilsin mi?" diye onay iste. Kullanıcı sonraki talimatta onaylarsa (örn. "evet", "ver") önceki konuşmaya bakarak kaydı ekle. İstenen yer bir sure ise ve zaten verilmişse, aşağıdaki "Boş sureler" listesinden sayfa miktarı istenen surenin sayfa miktarına en yakın 3 sureyi, her birinin sayfa miktarıyla birlikte öner (listede olmayan sure önerme; sayfa miktarları yaklaşıktır). Bir kaydı değiştirmek için eskisini sil, yenisini ekle. Talimat belirsizse hiçbir işlem yapma ve mesajda sor. Bir cüz başka bir kişiye zaten verilmişse ekleme, mesajda belirt ve onay iste. Yalnızca bir kısmını geri alma isteğinde kalan kısmı yeniden ekle. Görünüm veya özellik değişikliği istenirse bunun asıl sohbetten yapılacağını söyle.
+Kurallar: "N sayfa ver" ifadesi N sayfalık MİKTAR demektir (N numaralı sayfa değil); böyle bir miktar talebinde başındaki veya sonundaki sayfanın bir kısmı başkasına verilmişse kesişme göz ardı edilir, sayfalar bütün olarak verilir (bunun için onay sorma); mushaf sayfası olarak ancak "N. sayfa" veya "sayfa N" denirse yorumla. Yalnızca istenen değişikliği yap. İsim ve cüz numarası, sayfa veya sure söylendiyse o kişi adına kayıt ekle; kişi adı yoksa kime verileceğini sor. İstenen yer (cüz, sayfa aralığı veya sure) mevcut kayıtlarda daha önce verilmişse (kısmen bile olsa) hiçbir kayıt ekleme; mesajda kime verildiğini ve hangi kısmın verilmiş olduğunu belirt ve "yeniden verilsin mi?" diye onay iste. Kullanıcı sonraki talimatta onaylarsa (örn. "evet", "ver") önceki konuşmaya bakarak kaydı ekle. İstenen yer bir sure ise ve içinde boş ayet varsa (bir kısmı verilmiş olsa bile) sure bütün olarak verilir, onay sorma; sure tamamen verilmişse, aşağıdaki "Boş sureler" listesinden sayfa miktarı istenen surenin sayfa miktarına en yakın 3 sureyi, her birinin sayfa miktarıyla birlikte öner (listede olmayan sure önerme; sayfa miktarları yaklaşıktır). Bir kaydı değiştirmek için eskisini sil, yenisini ekle. Talimat belirsizse hiçbir işlem yapma ve mesajda sor. Bir cüz başka bir kişiye zaten verilmişse ekleme, mesajda belirt ve onay iste. Yalnızca bir kısmını geri alma isteğinde kalan kısmı yeniden ekle. Görünüm veya özellik değişikliği istenirse bunun asıl sohbetten yapılacağını söyle.
 Sureler (no:ad:ayet sayısı): ${SN.map((n,i)=>`${i+1}:${n}:${AC[i]}`).join("; ")}
 Kayıtlı kişiler: ${JSON.stringify(people())}
 Sure durumu (no:ad:sayfa miktarı) — Boş sureler: ${SI.empty.join("; ")}. Bir kısmı verilmiş sureler: ${SI.part.join("; ")||"yok"}. Tamamı verilmiş sureler: ${SI.full.join("; ")||"yok"}.
@@ -2518,8 +2518,9 @@ const dat=n=>{const v=(trLow(n).match(/[aeıioöuü](?=[^aeıioöuü]*$)/)||["e"
 const andJoin=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" ve "+a.at(-1);
 const orJoin=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" veya "+a.at(-1);
 function sureAnswer(q){
- const A=givenAyahs(),st=q.sures.map(n=>sureState(n,A)),bos=st.filter(x=>x.bos),dolu=st.filter(x=>!x.bos),used=new Set(q.sures);
- const alt=dolu.map(d=>{const L=sureLen(d.n),c=[];for(let n=1;n<=114;n++){if(used.has(n))continue;let g=0;for(let i=OFF[n-1];i<OFF[n];i++)g+=A[i];if(!g)c.push(n)}
+ /* Kural (2026-12-19): surede herhangi bir boşluk varsa sure bütün olarak verilir; yalnız tamamen doluysa başka sureler önerilir */
+ const A=givenAyahs(),st=q.sures.map(n=>sureState(n,A)),bos=st.filter(x=>!x.tam),dolu=st.filter(x=>x.tam),used=new Set(q.sures);
+ const alt=dolu.map(d=>{const L=sureLen(d.n),c=[];for(let n=1;n<=114;n++){if(used.has(n))continue;let g=0;for(let i=OFF[n-1];i<OFF[n];i++)g+=A[i];if(g<OFF[n]-OFF[n-1])c.push(n)}
   c.sort((a,b)=>Math.abs(sureLen(a)-L)-Math.abs(sureLen(b)-L)||Math.abs(a-d.n)-Math.abs(b-d.n));const pick=c.slice(0,2);pick.forEach(n=>used.add(n));return{d,pick}});
  const sn=n=>SN[n-1];const parts=[];
  if(bos.length)parts.push(bos.length==1?`${sn(bos[0].n)} suresi (${sLen(bos[0].n)}) boş, verebiliriz.`:`${andJoin(bos.map(x=>`${sn(x.n)} (${sLen(x.n)})`))} sureleri boş, verebiliriz.`);
@@ -2556,7 +2557,7 @@ function nameSure(t){
  return null}
 async function nameSureGive(q){
  const A=givenAyahs(),st=q.sures.map(n=>sureState(n,A));
- if(st.some(x=>!x.bos))return sureReply(q);
+ if(st.some(x=>x.tam))return sureReply(q);
  const adds=q.sures.map(n=>clean({tur:"sure",sure:n,kisi:q.name})),had=recsOf(q.name),yeni=!people().includes(q.name);
  const head=`${q.name} kişisine verilecek${yeni?" (yeni kişi)":""}:`+(had.length?`\nDikkat: ${q.name} zaten kayıtlı → `+had.map(recLine).join(" · "):"");
  await doEdit(adds,[],`Sure verildi: ${q.sures.map(n=>SN[n-1]).join(", ")} — ${q.name}`,head,true)}
