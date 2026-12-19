@@ -2022,7 +2022,7 @@ Kayıt biçimleri (sayılar tam sayı, "kisi" isteğe bağlı):
 {"tur":"sayfa","cuz":1-30,"bas":n,"son":n}  (bas ve son cüz içi sayfa numarasıdır, cüzün ilk sayfası 1'dir. Kullanıcı mushaf sayfası (1-604) verirse cüz içine çevir)
 {"tur":"sure","sure":1-114,"bas":ayet,"son":ayet}  (surenin tamamıysa bas ve son yazma)
 Cüzlerin mushaf sayfa aralıkları (604 sayfalık Diyanet/Hafız Osman düzeni, cüz sırasıyla başlangıç-bitiş): ${J.map(j=>j.p1+"-"+j.p2).join(", ")}. Cüz içi sayfa sayıları: ${J.map(j=>j.pages).join(",")}.
-Kurallar: "N sayfa ver" ifadesi N sayfalık MİKTAR demektir (N numaralı sayfa değil); böyle bir miktar talebinde başındaki veya sonundaki sayfanın bir kısmı başkasına verilmişse kesişme göz ardı edilir, sayfalar bütün olarak verilir (bunun için onay sorma); mushaf sayfası olarak ancak "N. sayfa" veya "sayfa N" denirse yorumla. Yalnızca istenen değişikliği yap. İsim ve cüz numarası, sayfa veya sure söylendiyse o kişi adına kayıt ekle; kişi adı yoksa kime verileceğini sor. İstenen yer (cüz, sayfa aralığı veya sure) mevcut kayıtlarda daha önce verilmişse (kısmen bile olsa) hiçbir kayıt ekleme; mesajda kime verildiğini ve hangi kısmın verilmiş olduğunu belirt ve "yeniden verilsin mi?" diye onay iste. Kullanıcı sonraki talimatta onaylarsa (örn. "evet", "ver") önceki konuşmaya bakarak kaydı ekle. İstenen yer bir sure ise ve içinde boş ayet varsa (bir kısmı verilmiş olsa bile) sure bütün olarak verilir, onay sorma; sure tamamen verilmişse, aşağıdaki "Boş sureler" listesinden sayfa miktarı istenen surenin sayfa miktarına en yakın 3 sureyi, her birinin sayfa miktarıyla birlikte öner (listede olmayan sure önerme; sayfa miktarları yaklaşıktır). Bir kaydı değiştirmek için eskisini sil, yenisini ekle. Talimat belirsizse hiçbir işlem yapma ve mesajda sor. Bir cüz başka bir kişiye zaten verilmişse ekleme, mesajda belirt ve onay iste. Yalnızca bir kısmını geri alma isteğinde kalan kısmı yeniden ekle. Görünüm veya özellik değişikliği istenirse bunun asıl sohbetten yapılacağını söyle.
+Kurallar: "N sayfa ver" ifadesi N sayfalık MİKTAR demektir (N numaralı sayfa değil); böyle bir miktar talebinde başındaki veya sonundaki sayfanın bir kısmı başkasına verilmişse kesişme göz ardı edilir, sayfalar bütün olarak verilir (bunun için onay sorma); mushaf sayfası olarak ancak "N. sayfa" veya "sayfa N" denirse yorumla. Yalnızca istenen değişikliği yap. İsim ve cüz numarası, sayfa veya sure söylendiyse o kişi adına kayıt ekle; kişi adı yoksa kime verileceğini sor. İstenen yer (cüz, sayfa aralığı veya sure) mevcut kayıtlarda daha önce verilmişse (kısmen bile olsa) hiçbir kayıt ekleme; mesajda kime verildiğini ve hangi kısmın verilmiş olduğunu belirt ve "yeniden verilsin mi?" diye onay iste. Kullanıcı sonraki talimatta onaylarsa (örn. "evet", "ver") önceki konuşmaya bakarak kaydı ekle. Yer verme sırası: istenen yer (cüz, sure, sayfa) tamamen boşsa ver; bir kısmı verilmişse ve aynı büyüklükte tamamen boş bir yer varsa önce onu öner (istenen yeri verme); öyle bir yer yoksa istenen yerde boş kısım varsa bütün olarak ver, onay sorma. İstenen sure tamamen verilmişse, aşağıdaki "Boş sureler" listesinden sayfa miktarı istenen surenin sayfa miktarına en yakın 3 sureyi, her birinin sayfa miktarıyla birlikte öner (listede olmayan sure önerme; sayfa miktarları yaklaşıktır). Bir kaydı değiştirmek için eskisini sil, yenisini ekle. Talimat belirsizse hiçbir işlem yapma ve mesajda sor. Bir cüz başka bir kişiye zaten verilmişse ekleme, mesajda belirt ve onay iste. Yalnızca bir kısmını geri alma isteğinde kalan kısmı yeniden ekle. Görünüm veya özellik değişikliği istenirse bunun asıl sohbetten yapılacağını söyle.
 Sureler (no:ad:ayet sayısı): ${SN.map((n,i)=>`${i+1}:${n}:${AC[i]}`).join("; ")}
 Kayıtlı kişiler: ${JSON.stringify(people())}
 Sure durumu (no:ad:sayfa miktarı) — Boş sureler: ${SI.empty.join("; ")}. Bir kısmı verilmiş sureler: ${SI.part.join("; ")||"yok"}. Tamamı verilmiş sureler: ${SI.full.join("; ")||"yok"}.
@@ -2409,7 +2409,9 @@ async function localCmd(t,quiet){
    const N=+amt[1];if(N<1||N>604){say("Sayfa miktarı 1 ile 604 arasında olmalı.");return true}
    /* Kural (2026-12-19): bir kısmı başkasına verilmiş sayfa da (boş kısmı varsa) bütün olarak verilir; kesişme göz ardı edilir, kişiye tam sayfa yazılır. Parça yer kalmasın diye kısmen verilmiş sayfaları kapsayan pencere seçilir. */
    const pHas=p=>{for(let i=DS[p];i<DS[p+1];i++)if(!A[i])return true;return false},pPart=p=>!pFree(p);
-   const runs=[];J.forEach(j=>{if(czN&&j.n!=czN)return;let a=null;for(let p=Math.max(j.p1,1);p<=j.p2+1;p++){if(p<=j.p2&&pHas(p)){if(a==null)a=p}else if(a!=null){runs.push({j,a,b:p-1});a=null}}});
+   const mkRuns=f=>{const o=[];J.forEach(j=>{if(czN&&j.n!=czN)return;let a=null;for(let p=Math.max(j.p1,1);p<=j.p2+1;p++){if(p<=j.p2&&f(p)){if(a==null)a=p}else if(a!=null){o.push({j,a,b:p-1});a=null}}});return o};
+   /* önce tamamen boş sayfalar (hatim önce boş yerlerden dolsun), yoksa boşluğu olan sayfalar */
+   const r0=mkRuns(pFree),runs=r0.some(r=>r.b-r.a+1>=N)?r0:mkRuns(pHas);
    const win=r=>{let bas=r.a,en=null;for(let x=r.a;x+N-1<=r.b;x++){let k=0;for(let p=x;p<x+N;p++)if(pPart(p))k++;const f=-k*10+(x==r.a||x+N-1==r.b?0:1);if(en==null||f<en){en=f;bas=x}}return bas};
    const pg=(a,b)=>a==b?`s. ${a}`:`s. ${a}–${b}`,mk=(r,a,b)=>({etiket:`${r.j.n}. cüz, mushaf ${pg(a,b)} (${b-a+1} sayfa)`,ekle:pageRecs(a,b,name),sil:[]});
    let msg,opts=runs.filter(r=>r.b-r.a+1>=N);if(sonA)opts.reverse();opts=opts.slice(0,4).map(r=>{const x=sonA?r.b-N+1:win(r);return mk(r,x,x+N-1)});
@@ -2429,7 +2431,7 @@ async function localCmd(t,quiet){
  const gm=lt.match(/^((?:\d{1,2}\s*(?:,|ve|-|ile)?\s*)+)\.?\s*cüz\S*\s+(.+?)\s+ver(?:il(?:di|sin))?$/);
  if(gm){const nums=[...new Set(gm[1].match(/\d{1,2}/g).map(Number))];if(nums.some(n=>n<1||n>30)){say("Cüz numarası 1 ile 30 arasında olmalı.");return true}
   const n=findNames(gm[2])[0]||cleanName(gm[2].replace(/(?<=^|\s)(kişisine|adına)(?=\s|$)/g," "));if(!n)return false;
-  const SF=STF.length?STF:ST,dolu=nums.filter(x=>SF[x-1].s!="yok");
+  const SF=STF.length?STF:ST,bosVar=SF.some(x=>x.s=="yok"),dolu=nums.filter(x=>bosVar?SF[x-1].s!="yok":SF[x-1].s=="tam"||!SF[x-1].gaps.length);
   if(dolu.length){say(dolu.map(x=>`${x}. cüz zaten verilmiş: `+[...new Set(SF[x-1].hit.map(r=>(r.kisi||"kişi yazılmamış")))].join(", ")).join("\n")+"\nHiçbir şey değiştirilmedi. Yine de vermek için talimatı Claude'a açıklayarak yazın.");return true}
   await doEdit(nums.map(c=>({tur:"cuz",cuz:c,kisi:n})),[],`Verildi: ${nums.join(", ")}. cüz — ${n}`,`${n} kişisine verilecek:`);return true}
  const em=lt.match(/^(\d{1,2})\s*\.?\s*cüz\S*\s+(boşalt|sil|geri al|temizle|kaldır)$/);
@@ -2452,8 +2454,10 @@ function giveList(n,cz){
  const SF=STF.length?STF:ST,all=J.filter((j,i)=>SF[i]&&SF[i].s=="yok"),part=J.filter((j,i)=>SF[i]&&SF[i].s!="yok"&&SF[i].gaps.length).length;
  let list=cz?all.filter(j=>j.n==cz):all,note="";
  if(cz&&!list.length){note=`${cz}. cüz boş değil. Bütün boş cüzler:`;list=all}
- const ph=part?`\n(${part} cüz kısmen boş; onlar için “boş yerler” yazın.)`:"";
- if(!all.length){say("Tamamen boş cüz yok."+ph);return}
+ const ph=part&&all.length?`\n(${part} cüz kısmen boş; onlar için “boş yerler” yazın.)`:"";
+ /* Kural (2026-12-19): tamamen boş cüz kalmadıysa içinde boşluk olan cüz bütün olarak verilir */
+ if(!all.length){const pl=J.filter((j,i)=>SF[i]&&SF[i].s!="tam"&&SF[i].gaps.length);list=cz?pl.filter(j=>j.n==cz):pl;if(!list.length)list=pl;
+  if(!list.length){say("Boş cüz yok.");return}note=`Tamamen boş cüz kalmadı. İçinde boş yer olan cüzler (bütün olarak verilir):`}
  const ps=n?recsOf(n):[];
  say((note||`${list.length} boş cüz var. Aşağıdaki listeden birine dokunun, altında çıkan Uygula ile verilir.`)+(ps.length?`\nDikkat: ${n} zaten kayıtlı → `+ps.map(recLine).join(" · "):"")+ph);
  const box=el("div",null,"choices give"),inp=el("input");
@@ -2519,10 +2523,13 @@ const andJoin=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" ve "+a.at(-1);
 const orJoin=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" veya "+a.at(-1);
 const pgTxt=o=>`mushaf ${o.a==o.b?"s. "+o.a:"s. "+o.a+"–"+o.b} (${o.b-o.a+1} sayfa)`;
 function sureAnswer(q){
- /* Kural (2026-12-19): surede herhangi bir boşluk varsa sure bütün olarak verilir; yalnız tamamen doluysa başka sureler önerilir */
- const A=givenAyahs(),st=q.sures.map(n=>sureState(n,A)),bos=st.filter(x=>!x.tam),dolu=st.filter(x=>x.tam),used=new Set(q.sures),usedPg=new Set();
+ /* Kural (2026-12-19): 1) tamamen boşsa verilir. 2) kısmen doluysa ve aynı büyüklükte tamamen boş sure varsa önce o önerilir.
+    3) öyle bir sure yoksa: boşluğu varsa sure bütün olarak verilir; tamamen doluysa en yakın boşluklu yer önerilir. */
+ const A=givenAyahs(),used0=new Set(q.sures),eqE=x=>{if(x.bos||x.tam)return[];const L=sureLen(x.n),o=[];for(let n=1;n<=114;n++){if(used0.has(n))continue;let g=0;for(let i=OFF[n-1];i<OFF[n];i++)g+=A[i];if(!g&&Math.abs(sureLen(n)-L)<=Math.max(1,L/2))o.push(n)}return o.sort((a,b)=>Math.abs(sureLen(a)-L)-Math.abs(sureLen(b)-L))};
+ const st=q.sures.map(n=>{const x=sureState(n,A);x.E=eqE(x);return x}),bos=st.filter(x=>!x.tam&&!x.E.length),dolu=st.filter(x=>x.tam||x.E.length),used=new Set(q.sures),usedPg=new Set();
  const gapPages=()=>{const out=[],seen=new Set();let i=0;while(i<6236){if(!A[i]){let j=i;while(j+1<6236&&!A[j+1])j++;const a=Math.max(1,pageOf(i)),b=Math.max(1,pageOf(j));if(!seen.has(a)){seen.add(a);out.push({a,b})}i=j+1}else i++}return out};
- const alt=dolu.map(d=>{const L=sureLen(d.n),c=[];for(let n=1;n<=114;n++){if(used.has(n))continue;let g=0;for(let i=OFF[n-1];i<OFF[n];i++)g+=A[i];if(g<OFF[n]-OFF[n-1])c.push(n)}
+ const alt=dolu.map(d=>{if(d.E.length){const pick=d.E.filter(n=>!used.has(n)).slice(0,2);pick.forEach(n=>used.add(n));return{d,pick,pg:[]}}
+  const L=sureLen(d.n),c=[];for(let n=1;n<=114;n++){if(used.has(n))continue;let g=0;for(let i=OFF[n-1];i<OFF[n];i++)g+=A[i];if(g<OFF[n]-OFF[n-1])c.push(n)}
   const kz=n=>{for(let i=OFF[n-1];i<OFF[n];i++)if(A[i])return 1;return 0};/* önce tamamen boş sureler, yoksa içinde boşluk olanlar; uzunluğu en yakın (kısa ya da uzun) */
   c.sort((a,b)=>kz(a)-kz(b)||Math.abs(sureLen(a)-L)-Math.abs(sureLen(b)-L)||Math.abs(a-d.n)-Math.abs(b-d.n));
   /* Tamamen boş sure yoksa: boşluklu sureler ile boşluğun bulunduğu sayfa(lar) birlikte tartılır; uzunluğu istenen sureye en yakın olan önerilir
@@ -2533,7 +2540,7 @@ function sureAnswer(q){
   const pick=sec.filter(o=>o.n).map(o=>o.n),pg=sec.filter(o=>!o.n);pick.forEach(n=>used.add(n));pg.forEach(o=>usedPg.add(o.a));return{d,pick,pg}});
  const sn=n=>SN[n-1];const parts=[];
  if(bos.length)parts.push(bos.length==1?`${sn(bos[0].n)} suresi (${sLen(bos[0].n)}) boş, verebiliriz.`:`${andJoin(bos.map(x=>`${sn(x.n)} (${sLen(x.n)})`))} sureleri boş, verebiliriz.`);
- if(dolu.length)parts.push(dolu.length==1?`${sn(dolu[0].n)} suresi dolu.`:`${andJoin(dolu.map(x=>sn(x.n)))} sureleri dolu.`);
+ if(dolu.length)parts.push(dolu.length==1?`${sn(dolu[0].n)} suresi ${dolu[0].tam?"dolu":"kısmen dolu, aynı büyüklükte boş sure var"}.`:`${andJoin(dolu.map(x=>sn(x.n)))} sureleri dolu ya da kısmen dolu.`);
  const ok=alt.filter(a=>a.pick.length||a.pg.length),opt=a=>a.pick.map(n=>`${sn(n)} suresi (${sLen(n)})`).concat(a.pg.map(pgTxt));
  if(ok.length==1&&dolu.length==1)parts.push(`Alternatif olarak ${orJoin(opt(ok[0]))} almak ister misiniz?`);
  else if(ok.length)parts.push(`Alternatif olarak ${ok.map(a=>`${sn(a.d.n)} yerine ${orJoin(opt(a))}`).join("; ")} almak ister misiniz?`);
@@ -2565,8 +2572,7 @@ function nameSure(t){
   return{name,sures:s}}
  return null}
 async function nameSureGive(q){
- const A=givenAyahs(),st=q.sures.map(n=>sureState(n,A));
- if(st.some(x=>x.tam))return sureReply(q);
+ if(sureAnswer(q).dolu.length)return sureReply(q);
  const adds=q.sures.map(n=>clean({tur:"sure",sure:n,kisi:q.name})),had=recsOf(q.name),yeni=!people().includes(q.name);
  const head=`${q.name} kişisine verilecek${yeni?" (yeni kişi)":""}:`+(had.length?`\nDikkat: ${q.name} zaten kayıtlı → `+had.map(recLine).join(" · "):"");
  await doEdit(adds,[],`Sure verildi: ${q.sures.map(n=>SN[n-1]).join(", ")} — ${q.name}`,head,true)}

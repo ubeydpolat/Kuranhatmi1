@@ -308,9 +308,10 @@
   function ucCuz(ici) {
     ici.innerHTML = '<p class="msj">Boş cüzler yükleniyor…</p>';
     durumAl().then(function (j) {
-      var L = (j.ucaylar && j.ucaylar.bosCuz) || [];
-      if (!L.length) { ici.innerHTML = '<p class="msj">Şu an tamamen boş cüz yok. Sure ya da sayfa alabilirsiniz.</p>'; return; }
-      ici.innerHTML = '<p class="msj">Boş cüzler (birine dokunun):</p><div class="izgara">' + L.map(function (n) { return '<button type="button" data-c="' + n + '">' + n + ". cüz</button>"; }).join("") + "</div>";
+      var L = (j.ucaylar && j.ucaylar.bosCuz) || [], K = !L.length;
+      if (K) L = (j.ucaylar && j.ucaylar.kismiCuz) || [];
+      if (!L.length) { ici.innerHTML = '<p class="msj">Şu an boş cüz yok. Sure ya da sayfa alabilirsiniz.</p>'; return; }
+      ici.innerHTML = '<p class="msj">' + (K ? "Tamamen boş cüz kalmadı. İçinde boş yer olan cüzler (birine dokunun):" : "Boş cüzler (birine dokunun):") + '</p><div class="izgara">' + L.map(function (n) { return '<button type="button" data-c="' + n + '">' + n + ". cüz</button>"; }).join("") + "</div>";
       ici.querySelectorAll("[data-c]").forEach(function (b) {
         b.onclick = function () {
           var c = +b.getAttribute("data-c"); bekle();
@@ -347,7 +348,7 @@
     cagir("yerTeklif", { pano: "ucaylar", tur: "sure", sure: s }).then(function (t) {
       if (t && t.bos) return onay("ucaylar", AD.ucaylar, t.teklif.etiket, "Bu sureyi alabilirsiniz (" + t.teklif.boy + " sayfa).", { r: t.teklif.r });
       if (t && t.oneriler) {
-        var h = "<h3>" + esc(t.sure) + " suresi dolu</h3><p>" + (t.parca ? "Boş sure kalmadı. Bu sure uzunluğunda (" + esc(t.boy) + " sayfa) şu yerler boş; birini seçebilirsiniz:" : "Uzunluğu yakın şu yerleri alabilirsiniz; birini seçin:") + "</p><div class=\"liste\" style=\"display:flex;flex-direction:column;gap:6px\">" +
+        var h = "<h3>" + esc(t.sure) + (t.kismen ? " suresinin bir kısmı alınmış" : " suresi dolu") + "</h3><p>" + (t.parca ? "Boş sure kalmadı. Bu sure uzunluğunda (" + esc(t.boy) + " sayfa) şu yerler boş; birini seçebilirsiniz:" : "Uzunluğu yakın şu yerleri alabilirsiniz; birini seçin:") + "</p><div class=\"liste\" style=\"display:flex;flex-direction:column;gap:6px\">" +
           t.oneriler.map(function (o, i) { return '<button type="button" data-o="' + i + '" style="border:1px solid var(--cizgi);background:var(--bg);color:var(--ink);border-radius:12px;padding:11px;font:inherit;font-weight:650;text-align:left;cursor:pointer">' + esc(o.etiket) + ' <small style="color:var(--soft)">· ' + esc(o.boy) + " sayfa</small></button>"; }).join("") +
           '</div><div class="d"><button type="button" data-x>Kapat</button></div>';
         if (!t.oneriler.length) h = "<h3>" + esc(t.sure) + ' suresi dolu</h3><p>Hatimde boş yer kalmadı.</p><div class="d"><button type="button" class="ana" data-x>Tamam</button></div>';
