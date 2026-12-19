@@ -1702,6 +1702,10 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     var ortala = function () { mt.style.marginTop = ""; if (mt.offsetHeight < H) mt.style.marginTop = Math.round((H - mt.offsetHeight) * 0.35) + "px"; };
     ortala();
     var basa = function () { ic.scrollTop = 0; ic.classList.remove("tazele"); void ic.offsetWidth; ic.classList.add("tazele"); ortu(); };
+    /* Kaldığı yer: çıkıp tekrar girince okuduğu yerden devam eder (sayınca ya da "Okudum" deyince baştan) */
+    var yK = "tkr_yer_" + t.id, yKay = +LS.get(yK) || 0, yZ = 0;
+    ic.addEventListener("scroll", function () { clearTimeout(yZ); yZ = setTimeout(function () { var r = ic.scrollHeight ? ic.scrollTop / ic.scrollHeight : 0; LS.set(yK, r > 0.005 ? r.toFixed(4) : ""); }, 300); }, { passive: true });
+    if (yKay > 0) setTimeout(function () { ic.scrollTop = Math.round(yKay * ic.scrollHeight); try { oturt(); } catch (e) {} }, 80);
     /* ---- Kaydırma: normal okumadaki gibi satırlar yarım görünmez; parmak bırakılınca en yakın satır başına oturur,
        hızlıca fırlatınca sonraki (ya da önceki) ekranlık kısım gelir ---- */
     var oU = d.querySelector(".tkrOrtu.u"), oA = d.querySelector(".tkrOrtu.a"), anim = 0, PAY = 6;
@@ -1840,7 +1844,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         if (tekOkundu()) { b.innerHTML = "<b>✓ Okumanız eklenmişti</b>Bu turda okuduğunuz işaretli · Allah kabul etsin"; d.appendChild(b); setTimeout(function () { b.remove(); }, 2600); return; }
         try { if (navigator.vibrate) navigator.vibrate([30, 80, 60]); } catch (e) {}
         LS.set(tekK, tekTur()); if (oSon) { oSon.benO = (+oSon.benO || 0) + 1; oSon.ben = oSon.benN > oSon.benO ? 1 : 2; } ortakEkle(1, oid); ortakYaz(null); gonder();
-        b.innerHTML = "<b>✓ Okumanız eklendi</b>Allah kabul etsin"; d.appendChild(b); setTimeout(function () { b.remove(); }, 2900);
+        LS.set(yK, ""); b.innerHTML = "<b>✓ Okumanız eklendi</b>Allah kabul etsin"; d.appendChild(b); setTimeout(function () { b.remove(); }, 2900);
         if (!oSon || oSon.ben === 2) anaDonBekle(3300);
         return;
       }
