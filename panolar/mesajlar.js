@@ -914,10 +914,18 @@
     /* Mesajlar kapatılınca (geri / ✕) yarım gönderim unutulur; SMS'e geçerken sayfa açık kaldığı için etkilenmez */
     try { new MutationObserver(function () { if (page.toplu.hidden && !document.hidden) durumBitir(); }).observe(page.toplu, { attributes: true, attributeFilter: ["hidden"] }); } catch (e) {}
     durumAc();
+    /* Panoda (ortak sayfa dışında) Mesajlar açıkken sayfa yenilenirse yeniden açılır */
+    if (!/\/ortak\//.test(location.pathname)) {
+      var YK = "hpm_yenile";
+      window.addEventListener("pagehide", function () { try { if (acikMi()) sessionStorage.setItem(YK, JSON.stringify({ p: location.pathname, z: Date.now() })); else sessionStorage.removeItem(YK); } catch (e) {} });
+      try { var y = JSON.parse(sessionStorage.getItem(YK) || "null"); sessionStorage.removeItem(YK);
+        if (y && y.p === location.pathname && Date.now() - y.z < 30000) { var k = 0; (function bekle() { if (!kisiler().length && ++k < 40) return setTimeout(bekle, 500); if (page.toplu.hidden) ac(); })(); } } catch (e) {}
+    }
     return { ac: ac, tek: tekAc, toplu: topluAc, kayit: kayitAc, el: page.toplu };
   }
   /* Mesajlar bölümü doğrudan Toplu mesaj sayfasıyla açılır */
   function ac() { T.q = ""; topluAc(); }
+  function acikMi() { return !!(page.toplu && !page.toplu.hidden && page.toplu.isConnected && getComputedStyle(page.toplu).display !== "none"); }
 
-  window.HPMesaj = { kur: kur, ac: function () { if (O) ac(); }, tek: function (n) { if (O) tekAc(n); }, toplu: function (g, t) { if (O) topluAc(g, t); }, kayit: function (ad) { if (O) kayitAc(ad); }, tazele: function () { if (O) acikTazele(); }, o: function () { return O; } };
+  window.HPMesaj = { kur: kur, ac: function () { if (O) ac(); }, tek: function (n) { if (O) tekAc(n); }, toplu: function (g, t) { if (O) topluAc(g, t); }, kayit: function (ad) { if (O) kayitAc(ad); }, tazele: function () { if (O) acikTazele(); }, acikMi: function () { return !!O && acikMi(); }, o: function () { return O; } };
 })();

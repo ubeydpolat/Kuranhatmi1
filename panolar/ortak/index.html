@@ -13,7 +13,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <title>Kişiler ve Mesajlar</title>
 <link rel="manifest" href="../manifest.webmanifest">
 <script src="../claude-free.js?v=20261219d"></script>
-<script src="../mesajlar.js?v=20261219z"></script>
+<script src="../mesajlar.js?v=20261219r2"></script>
 <style>
 /* Hatim panolarının ortak Kişiler ve Mesajlar sayfası: üç panonun kişileri tek listede */
 :root{color-scheme:light dark;--bg:light-dark(#eef3f2,#0d191b);--card:light-dark(#fff,#14262a);--ink:light-dark(#132a2d,#e4efee);--soft:light-dark(#566d70,#98afb1);--line:light-dark(#c9d7d6,#2b4347);--accent:light-dark(#0f6b66,#4fc0b4);--on:light-dark(#fff,#06201e);--red:light-dark(#c0332b,#f2877e);--hl:light-dark(#fff1b8,#4a3d0c)}
@@ -1602,9 +1602,18 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
   try { if (istek) sessionStorage.setItem("hp_ortak_istek", JSON.stringify({ i: istek, z: Date.now() }));
     else { var ss = JSON.parse(sessionStorage.getItem("hp_ortak_istek") || "null"); istek = ss && ss.i && Date.now() - (+ss.z || 0) < 30000 ? ss.i : ""; } } catch (e) { istek = istek || ""; }
   try { if (location.hash) history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
+  /* Sayfa yenilenirken açık pencere unutulmasın: Mesajlar (ya da ana ekrandan açılan pencere) açıksa yenilenince yeniden açılır */
+  window.addEventListener("pagehide", function () {
+    try {
+      var mz = window.HPMesaj && HPMesaj.acikMi && HPMesaj.acikMi();
+      if (istek && istek !== "kisiler" && document.querySelector(".hwwin")) sessionStorage.setItem("hp_ortak_istek", JSON.stringify({ i: istek, z: Date.now() }));
+      else if (mz) sessionStorage.setItem("hp_ortak_istek", JSON.stringify({ i: "mesajlar-k", z: Date.now() }));
+      else sessionStorage.removeItem("hp_ortak_istek");
+    } catch (e) {}
+  });
   /* Mesajlar istenince panolar yüklenirken Kişiler listesi değil "açılıyor" perdesi görünür */
   var perde = null;
-  if (istek === "mesajlar") { perde = document.createElement("div"); perde.setAttribute("role", "status"); perde.style.cssText = "position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--soft);font-size:1.05rem"; perde.textContent = "💬 Mesajlar açılıyor…"; document.body.append(perde); }
+  if (/^mesajlar/.test(istek)) { perde = document.createElement("div"); perde.setAttribute("role", "status"); perde.style.cssText = "position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--soft);font-size:1.05rem"; perde.textContent = "💬 Mesajlar açılıyor…"; document.body.append(perde); }
   function perdeKaldir() { if (perde) { perde.remove(); perde = null; } }
   var t0istek = Date.now(), tekrarZ = 0;
   function sonra(ms) { clearTimeout(tekrarZ); tekrarZ = setTimeout(hazirMi, ms); }
@@ -1616,11 +1625,11 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     var gerek = /^hatirlat-/.test(istek) ? PK.every(function (p) { return DUR[p] !== "yük"; }) : PK.some(function (p) { return DUR[p] === "ok"; }) && (bitti || K.size > 0);
     if (!gerek) { if (bitti) { istekYapildi = true; perdeKaldir(); } else if (perde) sonra(1000); return; }
     /* Mesajlar, üç panonun hepsi beklenmeden ilk pano gelince açılır; diğerlerinin kişileri gelince kendiliğinden eklenir */
-    if (istek === "mesajlar" && !(window.HPMesaj && HPMesaj.o())) { sonra(300); return; }
+    if (/^mesajlar/.test(istek) && !(window.HPMesaj && HPMesaj.o())) { sonra(300); return; }
     istekYapildi = true; perdeKaldir();
     /* Ana ekrandan açılan Mesajlar / kişi kartı / hatırlatma / temizlik kapanınca (✕, Geri, telefonun geri tuşu) Kişiler listesinde kalınmaz, ana ekrana dönülür */
-    if (istek !== "kisiler" && window.HPYer && HPYer.anaDonus) HPYer.anaDonus();
-    if (istek === "mesajlar") HPMesaj.ac();
+    if (istek !== "kisiler" && istek !== "mesajlar-k" && window.HPYer && HPYer.anaDonus) HPYer.anaDonus();
+    if (/^mesajlar/.test(istek)) HPMesaj.ac();
     else if (istek === "temizlik") temizAc();
     else if (/^kisi=/.test(istek)) kartAc(istek.slice(5));
     else if (/^hatirlat-(kuran|ucaylar|cevsen)$/.test(istek)) {
