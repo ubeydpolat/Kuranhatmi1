@@ -55,6 +55,10 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .devam button, .d { border:0; border-radius:14px; background:var(--ust); color:var(--ustyazi); font-weight:800; padding:12px 14px; cursor:pointer; min-height:50px; }
   .devam .kapat { background:transparent; color:var(--soft); padding:8px; min-height:0; }
   .sayfa { background:var(--sayfa); border:2px solid var(--cerceve); border-radius:10px; padding:14px 14px 8px; margin:0 0 16px; box-shadow:0 4px 14px rgba(120,90,30,.08); scroll-margin-top:118px; }
+  .sayfa.akis { margin:0; border-top:0; border-bottom:0; border-radius:0; box-shadow:none; padding-top:0; padding-bottom:0; }
+  .sayfa.akis.ilk { border-top:2px solid var(--cerceve); border-radius:10px 10px 0 0; padding-top:14px; }
+  .sayfa.akis.sonk { border-bottom:2px solid var(--cerceve); border-radius:0 0 10px 10px; padding-bottom:8px; margin-bottom:16px; }
+  .sayfa.akis.ilk.sonk { border-radius:10px; }
   .sbas { display:flex; justify-content:space-between; color:var(--soft); font-size:.85rem; border-bottom:1px solid var(--line); padding-bottom:6px; margin-bottom:8px; gap:8px; }
   .metin { color:var(--yazirenk); font-family:"NurYazi","KuranYazi","Scheherazade New",serif; direction:rtl; text-align:justify; text-align-last:center; font-size:var(--yazi,30px); line-height:var(--satir,2.3); font-weight:400; word-spacing:-.12em; }
   .lafz { color:var(--lafz); }
@@ -1652,8 +1656,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     for (var i = r.i0; i <= r.i1; i++) {
       var x = X[i], m = x[2];
       var yeniP = function () { if (metin.length) { html += '<div class="metin"><span class="serit">' + metin.join(" ") + "</span></div>"; metin = []; } };
-      /* Tahmidiye: tekrar modunda ❁ ❁ ❁ ayrımları ve sayfa numaraları yok; her kısım yalnız kendi satırından başlar */
-      if (t.hz && x[1] === "sep") { yeniP(); continue; }
+      /* Tahmidiye: 19 kısım normal okumadaki gibi ❁ ❁ ❁ ile ayrılır, her kısım kendi satırından başlar */
+      if (t.hz && x[1] === "sep") { yeniP(); html += '<div class="ayir">❁ ❁ ❁</div>'; continue; }
       if (x[1] !== "p") continue;
       if (t.hz && /^\s*﴿/.test(m)) yeniP();
       /* Tahmidiye: her kısımda değişen yer ("عَلَى …") yeni satırdan başlar; nakarat ezbere okunurken göz onu kolay bulsun */
@@ -1916,7 +1920,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     var html = "", tr = "", TKR = tkrBul(S.x), tkrIdx = {};
     TKR.forEach(function (r, j) { if (!r.t.gizli) tkrIdx[r.i0] = j; });
     var xi = -1;
-    gr.forEach(function (g) {
+    /* Tahmidiye: sayfa kartları ayrı görünmez (sayfa numarası ve çizgi yok), yazı tek kart gibi akar; "… sayfa kaldı" bilgisi sürer */
+    var akis = HZ === 11;
+    gr.forEach(function (g, gi) {
       var parca = "", izA = false;
       /* Osmanlıca izahatlar yer kaplamasın: kapalı, dokununca açılan kutuda */
       var izKapa = function () { if (izA) { parca += "</div></details>"; izA = false; } };
@@ -1951,7 +1957,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         }).join(" ") + "</span></div>";
       });
       izKapa();
-      html += '<section class="sayfa" id="s' + g.p + '" data-p="' + g.p + '"><div class="sbas"><span>' + esc(b.ad) + "</span><span>" + (TUM ? "" : HZ + ". bölüm · ") + "Sayfa " + g.p + "</span></div>" + parca + "</section>";
+      html += '<section class="sayfa' + (akis ? " akis" + (gi === 0 ? " ilk" : "") + (gi === gr.length - 1 ? " sonk" : "") : "") + '" id="s' + g.p + '" data-p="' + g.p + '">' + (akis ? "" : '<div class="sbas"><span>' + esc(b.ad) + "</span><span>" + (TUM ? "" : HZ + ". bölüm · ") + "Sayfa " + g.p + "</span></div>") + parca + "</section>";
     });
     html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>' + esc(b.ad) + ' bölümünün sonu</h3><p style="color:var(--soft);margin:0">Allah kabul etsin.</p>' +
       '<div style="margin-top:12px"><button class="d" id="basaDon" type="button" style="width:100%">⇧ Bölümün başına dön</button></div>' +
