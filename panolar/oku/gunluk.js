@@ -82,7 +82,8 @@
      Yeni bir değişiklik eklenince listeye yeni kimlikle (id) bir satır eklenir. g: eklendiği gün (yıl, ay, gün). */
   var YENILIK = [
     { id: "n:20261219-hatim", g: [2026, 12, 19], s: "📥", y: "Yenilik: Hatimden yer almak", alt: "Ana ekranın en altındaki “Hatim al” düğmesiyle yer alabilirsiniz. Cüz alırken istediğiniz cüzü seçebilirsiniz; doluysa en yakın boş cüzler önerilir." },
-    { id: "n:20261219-tekrar", g: [2026, 12, 19], s: "📿", y: "Yenilik: Tekrarlı okumalarda sayaç", alt: "Sekine, Tahmidiye, Tefriciye gibi tekrarlı okumalarda sağ kenardaki kırmızı şeride dokunarak sayarsınız. Okunan sayı üstte görünür; yanlış sayınca yanındaki −1 ile geri alırsınız." }
+    { id: "n:20261219-tekrar", g: [2026, 12, 19], s: "📿", y: "Yenilik: Tekrarlı okumalarda sayaç", alt: "Sekine, Tahmidiye, Tefriciye gibi tekrarlı okumalarda sağ kenardaki kırmızı şeride dokunarak sayarsınız. Okunan sayı üstte görünür; yanlış sayınca yanındaki −1 ile geri alırsınız." },
+    { id: "n:20261219-sayfa", g: [2026, 12, 19], s: "📄", y: "Yenilik: Sayfa göstergesi", alt: "Okurken sayfa çevirdikçe altta kaçıncı sayfada olduğunuz ve okuduğunuz yerin toplam sayfası kısa süre görünür (ör. Tahmidiye · 3 / 22)." }
   ];
   var ynGor = LSj("hp_yenilik", {});
   function yenilikler() {
