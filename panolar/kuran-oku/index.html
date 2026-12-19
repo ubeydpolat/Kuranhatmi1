@@ -1083,6 +1083,31 @@ HPTon.uygula();
     else { if (!a.el.isConnected) return false; var b = a.el.getBoundingClientRect(); scrollTo(0, Math.max(0, scrollY + b.top + a.oran * b.height - u)); }
     return true;
   }
+  /* Ekran yatay/dikey çevrilince okunan yer kaymasın: en üstteki satırın ilk harfi sürekli tutulur,
+     ekran dönünce aynı satır yine en üste (başlığın / şeridin hemen altına) getirilir. */
+  (function () {
+    var capa = null, yonY = innerWidth > innerHeight, donuyor = 0, tutIs = 0;
+    /* satırın başı (sağ uç) tutulur; yatayda satır uzadığından ortadaki harf başka satıra düşebilir */
+    function basTut() {
+      var a = tamCapa(); if (!a || !a.n) return a;
+      var u = a.u, y = a.t + 2, ic = document.getElementById("icerik");
+      for (var x = innerWidth - 6; x > innerWidth / 2; x -= 8) {
+        var g = document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y) : null;
+        if (g && g.startContainer.nodeType === 3 && ic.contains(g.startContainer)) { var k = harfKutu(g.startContainer, g.startOffset); if (k && Math.abs(k.top - a.t) < 4) return { n: g.startContainer, o: g.startOffset, t: k.top, u: u }; }
+      }
+      return a;
+    }
+    function tut() { if (!donuyor) { try { capa = basTut() || capa; } catch (e) {} } }
+    addEventListener("scroll", function () { clearTimeout(tutIs); tutIs = setTimeout(tut, 180); }, { passive: true });
+    [800, 2000].forEach(function (ms) { setTimeout(tut, ms); });
+    function dondu() {
+      var y = innerWidth > innerHeight; if (y === yonY) return; yonY = y;
+      var c = capa; if (!c) return;
+      clearTimeout(donuyor); donuyor = setTimeout(function () { donuyor = 0; tut(); }, 1100);
+      [40, 200, 450, 800].forEach(function (ms) { setTimeout(function () { try { if (tamCapaDon(c) && ms === 800 && window.koOturt) window.koOturt(); } catch (e) {} }, ms); });
+    }
+    addEventListener("resize", dondu); addEventListener("orientationchange", function () { setTimeout(dondu, 60); });
+  })();
   function tamEkran() {
     var de = document.documentElement, on = !de.classList.contains("tam"), v = ustAyet(), capa = tamCapa();
     if (!on) fsKullan = false;   /* çıkışı buradan yapıyoruz; fsDegisti ayrıca kaydırmasın */
