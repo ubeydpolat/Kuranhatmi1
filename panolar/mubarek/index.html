@@ -10,7 +10,7 @@ fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
 
 <meta charset="utf-8">
-<script src="../claude-free.js?v=20261219d"></script>
+<script src="../claude-free.js?v=20261220a"></script>
 <script src="../ayet-bas.js?v=20261211a"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
@@ -664,7 +664,7 @@ function yonetim() {
   /* --- liste --- */
   function listeGoster() {
     acik = null; son = ""; if (!history.state) history.replaceState(null, "", location.pathname);
-    ustCubuk("Mübarek Gün Hatimleri", function () { location.href = "../"; });
+    ustCubuk("Mübarek Gün Hatimleri", function () { if (window.HPAnaya) HPAnaya(); else location.href = "../"; });
     document.body.classList.remove("tek"); altCubuk(null); $("#altHekle").hidden = $("#altAyar").hidden = true;
     $("#icerik").innerHTML = '<p class="soft">Kandil, Kadir Gecesi, Arefe gibi günler için hatim açın; linki paylaşın, herkes boş cüzü kendisi alsın. Siz de buradan cüz verebilirsiniz.</p>' +
       '<div class="satir tek" style="margin:14px 0 6px"><button class="d altin" id="yeni">➕ Yeni hatim aç</button></div><div id="l"></div>';

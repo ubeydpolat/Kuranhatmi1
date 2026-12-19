@@ -832,13 +832,30 @@
         if (!kapaT) { kapaT = Date.now(); perdeKoy(); return; }
         if (Date.now() - kapaT < 300) return;
         clearInterval(iv);
-        var anaU = new URL("../", location.href).href, r = "";
-        try { r = document.referrer ? new URL(document.referrer).href.split("#")[0].replace(/index\.html$/, "") : ""; } catch (e) {}
-        if (r === anaU && history.length > 1) history.back(); else location.replace(anaU);
+        anayaDon();
       }, 150);
     }
   };
   window.HPYer = HPYER;
+
+  /* ---------------- Ana ekrana dönüş ----------------
+   * 🏠 / "‹ Panolar" gibi ana ekran bağlantıları yeni bir geçmiş adımı eklemez: ana ekrandan gelindiyse
+   * geçmişte geri gidilir, gelinmediyse bu sayfanın yerine ana ekran açılır. Böylece telefonun geri tuşu
+   * "ana ekran → Kişiler → ana ekran → Kişiler…" diye dönüp durmaz. */
+  var ANA_U = (function () { try { return new URL(".", (me && me.src) || location.href).href.split(/[?#]/)[0]; } catch (e) { return ""; } })();
+  function anaMi(u) { try { var x = new URL(u, location.href); return (x.origin + x.pathname).replace(/index\.html$/, "") === ANA_U; } catch (e) { return false; } }
+  function anayaDon() {
+    var st = history.state, n = st == null ? 0 : (typeof st.hw === "number" ? st.hw : -1);
+    if (n >= 0 && document.referrer && anaMi(document.referrer) && history.length > n + 1) history.go(-(n + 1));
+    else location.replace(ANA_U);
+  }
+  window.HPAnaya = anayaDon;
+  document.addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var a = e.target instanceof Element && e.target.closest("a[href]");
+    if (!a || a.target === "_blank" || anaMi(location.href) || !anaMi(a.href)) return;
+    e.preventDefault(); anayaDon();
+  });
 
   /* ---------------- Tam sayfa isim seçme (Kişiler arama kutusu) ----------------
    * Kutuya dokununca ayrı sayfa açılır: yazma kutusu en üstte, klavye altta, isimler yazılan harflere göre sıralı.
