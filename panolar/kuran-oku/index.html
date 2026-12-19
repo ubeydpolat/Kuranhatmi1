@@ -1431,6 +1431,8 @@ HPTon.uygula();
     if (!YERK || !(q.get("g") === "1" || q.get("hr"))) return;
     if (+LS.get(YERK + "_gun") !== BUGUN) { LS.set(YERK, ""); LS.set(YERK + "_gun", String(BUGUN)); }
   }
+  /* tarayıcının kendi kaydırma geri yüklemesi kaldığı yere dönmeyi bozmasın */
+  try { history.scrollRestoration = "manual"; } catch (e) {}
   function yereDon(bilgiYeri) {
     var v = +LS.get(YERK) || 0;
     if (!v || !ayEl(v)) return false;
@@ -1440,7 +1442,13 @@ HPTon.uygula();
     b.querySelector("button").onclick = function () { b.remove(); scrollTo(0, 0); };
     bilgiYeri.parentNode.insertBefore(b, bilgiYeri);
     var o = +LS.get(YERK + "_o") || 0;
-    setTimeout(function () { ayGit(v, !o, o); }, 30);
+    /* Yazı tipi geç yüklenince satırlar yer değiştirir: okuyucu dokunana kadar birkaç kez yeniden oturtulur */
+    var dokundu = false, bas = Date.now(), dk = function () { dokundu = true; };
+    ["touchstart", "wheel", "keydown", "mousedown"].forEach(function (t) { addEventListener(t, dk, { passive: true, once: true }); });
+    var don = function (ilk) { if (dokundu && !ilk) return; ayGit(v, ilk && !o, o); if (!ilk && window.koOturt) window.koOturt(); };
+    setTimeout(function () { don(true); }, 30);
+    [250, 600, 1200, 2000].forEach(function (ms) { setTimeout(function () { don(false); }, ms); });
+    try { document.fonts.ready.then(function () { if (Date.now() - bas < 4000) setTimeout(function () { don(false); }, 30); }); } catch (e) {}
     return true;
   }
 
