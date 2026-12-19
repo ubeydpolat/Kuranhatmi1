@@ -139,8 +139,9 @@ const HatimYerAl = (function () {
     const z = kuranSatirCz_(ic, d), r = z.indexOf(n);
     const bosC = r2 => { for (let c = 0; c < d.hatimler.length; c++) if (bos(d.hatimler[c][r2])) return c; return -1; };
     const yap = (c, r2, yeni) => { const o = { c: c, r: r2, baslik: yeni ? sonrakiHatimAdi(d) : kolAd(d, c), yeni: !!yeni, cz: z[r2] }; return Object.assign(o, { etiket: kuranEtiket(o) }); };
-    if (kuranIlk(d).yeni) return { teklif: yap(d.hatimler.length, r, true) };   /* bütün hatimler dolu: yeni hatim açılır */
-    const c = bosC(r); if (c >= 0) return { teklif: yap(c, r) };
+    if (kuranIlk(d).yeni) return { teklif: yap(d.hatimler.length, r >= 0 ? r : n - 1, true) };   /* bütün hatimler dolu: yeni hatim açılır */
+    /* istenen cüz panodaki hatimlerin herhangi birinde boşsa o verilir (soldan ilk boş olan hatim) */
+    const c = r >= 0 ? bosC(r) : -1; if (c >= 0) return { teklif: yap(c, r) };
     const L = []; for (let r2 = 0; r2 < 30; r2++) if (bosC(r2) >= 0 && L.indexOf(z[r2]) < 0) L.push(z[r2]);
     return { dolu: true, oneri: L.sort((a, b) => Math.abs(a - n) - Math.abs(b - n) || a - b).slice(0, 5).sort((a, b) => a - b) };
   }
