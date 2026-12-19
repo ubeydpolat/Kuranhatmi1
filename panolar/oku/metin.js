@@ -32,7 +32,6 @@
     ["Kitaplar", "kitap_kuran_alt", "Kur'an kartının alt yazısı", "Sayfa, cüz, sure"],
     ["Kitaplar", "kitap_hizb", "Cevşen kartının adı", "Büyük Cevşen"],
     ["Kitaplar", "kitap_hizb_alt", "Cevşen kartının alt yazısı", "Hizbü'l-Hakaik"],
-    ["Ayarlar: Hatim al, bırak", "hatim_bilgi", "İlk girişte talimat sorusundan sonra çıkan kart", "➕ Hatim almak isteyenler ☰ Menü'den alabilir."],
     ["Ayarlar: Hatim al, bırak", "ayar_hatim_baslik", "Başlık", "Hatim al, bırak"],
     ["Ayarlar: Hatim al, bırak", "ayar_hatim_al", "Hatim al satırı", "Hatim al"],
     ["Ayarlar: Hatim al, bırak", "ayar_hatim_al_alt", "Hatim al satırının alt yazısı", "Kur'an · Üç Aylar · Cevşen · Mübarek gün"],
