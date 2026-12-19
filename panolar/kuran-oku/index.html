@@ -1656,6 +1656,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       if (t.hz && x[1] === "sep") { yeniP(); html += '<div class="ayir">❁ ❁ ❁</div>'; continue; }
       if (x[1] !== "p") continue;
       if (t.hz && /^\s*﴿/.test(m)) yeniP();
+      /* Tahmidiye: her kısımda değişen yer ("عَلَى …") yeni satırdan başlar; nakarat ezbere okunurken göz onu kolay bulsun */
+      if (t.hz && /^علي /.test(hzSade(m))) yeniP();
       if (t.kes && m.indexOf(t.kes) >= 0) m = m.slice(0, m.indexOf(t.kes));
       m = m.replace(/\s*\((?:[٠-٩]+)\)\s*$/, "");
       var h = hzNo(vakf(lafz(hzFars(yeh(esc(m.trim()))))));
