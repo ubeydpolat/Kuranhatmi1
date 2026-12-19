@@ -809,7 +809,8 @@ HPTon.uygula();
   }
 
   function gorunen() {
-    var en = null; sayfalar.forEach(function (s) { var r = s.el.getBoundingClientRect(); if (r.top < 120 && r.bottom > 120) en = s.el; });
+    /* üst çizgi: başlığın hemen altı (başlığın arkasında kalan sayfa görünen sayılmaz) */
+    var u = window.koUst ? window.koUst() : 120, en = null; sayfalar.forEach(function (s) { var r = s.el.getBoundingClientRect(); if (r.top < u && r.bottom > u) en = s.el; });
     return en || (sayfalar[0] && sayfalar[0].el);
   }
 
@@ -858,7 +859,7 @@ HPTon.uygula();
   /* Program kendisi kaydırdıysa (kaldığı yere atlama) kullanıcı dokunana kadar kayıt değişmez: ayraç kaymasın */
   var oynadi = true;
   ["touchstart", "wheel", "keydown", "mousedown"].forEach(function (t) { addEventListener(t, function () { oynadi = true; }, { passive: true }); });
-  function ayGit(v, yan) { var el = ayEl(v); if (!el) return false; oynadi = false; var y = el.getBoundingClientRect().top + scrollY - (window.koUst ? window.koUst() : 120); scrollTo(0, Math.max(0, y)); if (yan) { el.classList.remove("yan"); void el.offsetWidth; el.classList.add("yan"); } return true; }
+  function ayGit(v, yan, o) { var el = ayEl(v); if (!el) return false; oynadi = false; var y = el.getBoundingClientRect().top + scrollY - (window.koUst ? window.koUst() : 120) + (+o || 0); scrollTo(0, Math.max(0, y)); if (yan) { el.classList.remove("yan"); void el.offsetWidth; el.classList.add("yan"); } return true; }
   function isaretCiz() {
     [].forEach.call(document.querySelectorAll(".ay.isaret"), function (e) { e.classList.remove("isaret"); });
     if (SERB && !HZ && !PQ) { isListe().forEach(function (x) { var el = x.c === C && ayEl(x.v); if (el) el.classList.add("isaret"); }); return; }
@@ -867,11 +868,13 @@ HPTon.uygula();
   /* Ekranın üstünde görünen ilk ayet */
   function ustAyet() {
     var sf = gorunen(); if (!sf) return 0;
-    var L = sf.querySelectorAll(".ay"); for (var i = 0; i < L.length; i++) { var r = L[i].getBoundingClientRect(); if (r.bottom > 100) return +L[i].dataset.v; }
+    var u = window.koUst ? window.koUst() : 100, L = sf.querySelectorAll(".ay"); for (var i = 0; i < L.length; i++) { var r = L[i].getBoundingClientRect(); if (r.bottom > u) return +L[i].dataset.v; }
     return L.length ? +L[L.length - 1].dataset.v : 0;
   }
   function yerKaydet() {
-    if (!oynadi) return; var v = ustAyet(); if (v && YERK) { LS.set(YERK, v); LS.set(YERK + "_ad", ayAdi(v)); }
+    if (!oynadi) return; var v = ustAyet(); if (v && YERK) { LS.set(YERK, v); LS.set(YERK + "_ad", ayAdi(v));
+      /* ekranın nasıl bırakıldığı: ayetin başlığa göre konumu (dönüşte aynı görünüm) */
+      var ae = ayEl(v); LS.set(YERK + "_o", ae ? String(Math.round((window.koUst ? window.koUst() : 120) - ae.getBoundingClientRect().top)) : ""); }
     if (v && SERB) {
       var sf = gorunen(), p = sf ? +sf.dataset.p : 0;
       if (HZ) LS.set("hz_serbest_sonyer", JSON.stringify({ hz: HZ, tum: TUM ? 1 : 0, ad: HZ_SIMDI, p: p, t: Date.now() }));
@@ -1411,7 +1414,8 @@ HPTon.uygula();
     b.innerHTML = "<span>Kaldığınız yerden açıldı: <b>" + esc(ayAdi(v)) + "</b></span><button type=\"button\">Baştan başla</button>";
     b.querySelector("button").onclick = function () { b.remove(); scrollTo(0, 0); };
     bilgiYeri.parentNode.insertBefore(b, bilgiYeri);
-    setTimeout(function () { ayGit(v, true); }, 30);
+    var o = +LS.get(YERK + "_o") || 0;
+    setTimeout(function () { ayGit(v, !o, o); }, 30);
     return true;
   }
 
