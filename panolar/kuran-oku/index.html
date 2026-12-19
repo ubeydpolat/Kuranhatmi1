@@ -1705,14 +1705,16 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       (t.ortak ? '<div class="tkrOrtak">…</div>' : "") +
       '<div class="tkrIcK"><div class="tkrIc"><div class="tkrMetin">' + html + '</div>' +
       /* tekKisi (Tahmidiye): Okudum düğmesi yazının üstünde durmaz, metnin en sonunda yer alır */
-      (t.tekKisi ? '<button type="button" class="tkrSay sonda" aria-label="Okuyunca dokunun"><span class="n">✓</span><small>Okudum</small></button>' : "") + '</div><div class="tkrOrtu u"></div><div class="tkrOrtu a"></div>' +
+      (t.tekKisi ? '<button type="button" class="tkrSay sonda" aria-label="Okuyunca dokunun"><span class="n">✓</span><small>Okudum</small></button>' : "") +
+      /* Sekine tek ekrana sığmaz: metnin sonunda yuvarlak sayaç düğmesi; basınca sayar ve başa döner */
+      (t.sekine ? '<button type="button" class="tkrSay sonda" aria-label="Okuyunca dokunun"><span class="n">0</span><small>/ ' + t.n + '</small></button>' : "") + '</div><div class="tkrOrtu u"></div><div class="tkrOrtu a"></div>' +
       (t.tekKisi ? "" : '<button type="button" class="tkrSerit" aria-label="Okudukça dokunun"><i><b></b></i></button>') + '</div>' +
 "";
     document.body.appendChild(d); tkrAcikEl = d; document.documentElement.style.overflow = "hidden"; d._anaDon = !!t.anaDon;
     try { if (!(history.state && history.state.tkr)) history.pushState({ tkr: 1, tam: history.state && history.state.tam }, ""); } catch (e) {}
     var ic = d.querySelector(".tkrIc"), fEl = d.querySelector(".tkrSerit b"), noEl = d.querySelector(".tkrSy");
     if (!t.tekKisi) d.querySelector(".tkrIcK").classList.add("sr");
-    var yaz = function () { if (t.tekKisi) return; fEl.style.height = (say / t.n * 100) + "%"; LS.set(K, String(say)); if (noEl) noEl.textContent = say; };
+    var yaz = function () { if (t.tekKisi) return; fEl.style.height = (say / t.n * 100) + "%"; LS.set(K, String(say)); if (noEl) noEl.textContent = say; var sn = d.querySelector(".tkrSay.sonda .n"); if (sn && !t.tekKisi) sn.textContent = say; };
     var goster = function () { if (!noEl) return; noEl.classList.remove("vur"); void noEl.offsetWidth; noEl.classList.add("vur"); };
     yaz();
     /* ilk girişte bilgi kartı: sağdaki şeride dokunarak sayılır; 6 sn sonra kapanır */
@@ -1890,7 +1892,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     var anaDonZ = 0;
     function anaDonBekle(ms) { if (!d._anaDon) return; clearTimeout(anaDonZ); anaDonZ = setTimeout(function () { if (tkrAcikEl === d) d.querySelector(".tkrX").click(); }, ms); }
     if (t.tekKisi) { tekIsaret(); var stl = document.createElement("style"); stl.textContent = ".tkrSay.bitti{opacity:.55}"; d.appendChild(stl); }
-    d.querySelector(".tkrSay, .tkrSerit").onclick = function () {
+    var sayFn = function () {
       if (t.tekKisi) {
         var b = document.createElement("div"); b.className = "tkrBitti";
         if (tekOkundu()) { b.innerHTML = "<b>✓ Okumanız eklenmişti</b>Bu turda okuduğunuz işaretli · Allah kabul etsin"; d.appendChild(b); setTimeout(function () { b.remove(); }, 2600); return; }
@@ -1920,6 +1922,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       }
       yaz(); basa(); goster();
     };
+    d.querySelectorAll(".tkrSay, .tkrSerit").forEach(function (b) { b.onclick = sayFn; });
     if (!t.tekKisi) d.querySelector(".tkrEksi").onclick = function () { try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {} if (say > 0) { say--; yaz(); goster(); if (t.ortak && ortakBek(oid) > 0) { ortakEkle(-1, oid); ortakYaz(null); } } };
     if (!t.tekKisi) d.querySelector(".tkrSif").onclick = function () {
       if (!say) return;
