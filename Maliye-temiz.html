@@ -386,7 +386,7 @@ header p.ksy{font-size:14.5px}
 const TPL=document.documentElement.cloneNode(true);
 const $=id=>document.getElementById(id);
 let S=JSON.parse($('state').textContent);
-const mig=s=>{for(const a of s.varliklar){if(a.alis==null){a.alis=a.satis=a.fiyat||0}if(!a.partiler){a.partiler=a.miktar>0?[{t:'',q:a.miktar,m:a.ref||a.satis}]:[]}}for(const a of s.varliklar){if(a.zkHafta==null)a.zkHafta=/altın/i.test(a.ad)?4:0;if(a.zkOran==null)a.zkOran=25}s.varliklar=s.varliklar.filter(a=>!a.kaynak);for(const a of s.varliklar)if(a.alAgirlik==null)a.alAgirlik=a.alTutar>0?+(a.alTutar/1000).toFixed(4):0;for(const g of s.gecmis||[])if(g.kz==null)g.kz=0;if(s.rev==null)s.rev=0;if(s.havuz===undefined)s.havuz=null;vidBagla(s);if(s.havuz&&!s.havuz.id){s.havuz.id='h'+s.havuz.t;for(const g of s.gecmis||[])if(g.tip==='al'&&g.kz>=s.havuz.t&&!g.hid)g.hid=s.havuz.id}return s};mig(S);
+const mig=s=>{for(const a of s.varliklar){if(a.alis==null){a.alis=a.satis=a.fiyat||0}if(!a.partiler){a.partiler=a.miktar>0?[{t:'',q:a.miktar,m:a.ref||a.satis}]:[]}}for(const a of s.varliklar){if(a.zkHafta==null)a.zkHafta=/altın/i.test(a.ad)?4:0;if(a.zkOran==null)a.zkOran=25}s.varliklar=s.varliklar.filter(a=>!a.kaynak);if(!s.pay4060){for(const a of s.varliklar){if(/gümüş/i.test(a.ad))a.maxPay=40;else if(/altın/i.test(a.ad))a.maxPay=60}s.pay4060=1}for(const a of s.varliklar)if(a.alAgirlik==null)a.alAgirlik=a.alTutar>0?+(a.alTutar/1000).toFixed(4):0;for(const g of s.gecmis||[])if(g.kz==null)g.kz=0;if(s.rev==null)s.rev=0;if(s.havuz===undefined)s.havuz=null;vidBagla(s);if(s.havuz&&!s.havuz.id){s.havuz.id='h'+s.havuz.t;for(const g of s.gecmis||[])if(g.tip==='al'&&g.kz>=s.havuz.t&&!g.hid)g.hid=s.havuz.id}return s};mig(S);
 let grR={},grAc=new Set(),acik=new Set(),undo=null,art=null,saveT=null,revKayit=null,gFiltre='hepsi',gVarF='hepsi',gMsj='',gBek=null,gsAc=false,sayfaOnce=false;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('tr-TR',{maximumFractionDigits:d}):'–';
@@ -670,7 +670,7 @@ function gKey(g){const a=gSahip(g);return a?a.id:g.vid?'o:'+g.vid:'n:'+g.ad}
 function revCakisma(raw,r){try{const st=JSON.parse(raw||'null');return !!st&&(st.rev||0)!==r}catch(e){return false}}
 function hvKilit(N0,T){const A=S.varliklar.filter(x=>!elde(x)&&x.alAgirlik>0),W=A.reduce((q,x)=>q+x.alAgirlik,0),R=.1*N0,H=N0-R,ust={};if(W>0&&H>0)for(const x of A)ust[x.id]=H*x.alAgirlik/W;return{t:T,id:'h'+T,N0,R,H,W,ust}}
 const hv=()=>S.havuz||hvKilit(Math.max(0,S.nakit),0);
-function kisitNeden(u,a){switch(u.neden){case 'pay':return `pay sınırını (%${fmt(a.maxPay,0)}) aşmamak için`;case 'havuz':return `bu varlığa ayrılan havuz payına (${tl(u.hvK)}) uymak için`;case 'dgr':return 'nakitten ortak rezerv (%10) ve diğer varlıklara ayrılan paylar düşüldüğü için';default:return 'nakitin %10\u2019u ortak rezervde korunduğu için'}}
+function kisitNeden(u,a){switch(u.neden){case 'pay':return `pay sınırını (%${fmt(a.maxPay,0)}) aşmamak için`;case 'geri':return `satıştan kalan geri alım hakkına (${tl(geriHak(a))}) uymak için`;case 'havuz':return `bu varlığa ayrılan havuz payına (${tl(u.hvK)}) uymak için`;case 'dgr':return 'nakitten ortak rezerv (%10) ve diğer varlıklara ayrılan paylar düşüldüğü için';default:return 'nakitin %10\u2019u ortak rezervde korunduğu için'}}
 function sinirHtml(u,a,n){const d=fmt(-u.d,1);let h,p,v='';
  switch(u.neden){
   case 'nakyok':h=`${n}: alım eşiği geçildi ama nakit yok`;p=`Fiyat son işleminin %${d} altında. Ancak kayıtlı TL nakit yok, bu yüzden alım önerilmiyor.`;v='Nakit girdiğinde öneri otomatik oluşur.';break;
@@ -679,7 +679,9 @@ function sinirHtml(u,a,n){const d=fmt(-u.d,1);let h,p,v='';
   case 'havuz':h=`${n}: alım eşiği geçildi ama havuz payı dolu`;p=`Fiyat son işleminin %${d} altında. Ancak bu varlığa ayrılan havuz payı harcandı, bu yüzden alım önerilmiyor.`;v='Yeni havuz açıldığında ya da nakit eklendiğinde yeniden değerlendirilir.';break;
   default:h=`${n}: alım eşiği geçildi ama pay sınırı dolu`;p=`Fiyat son işleminin %${d} altında. Ancak ${n} değerli metallerinin <b>%${fmt(pay(a),1)}</b>'i; senin sınırın %${fmt(a.maxPay,0)}. Bu yüzden alım önerilmiyor.`;v='Payı düşürmenin yolu: diğer metal alımları ya da bu varlıkta kâra geçen partilerin satışı.'}
  return `<div class="a sin"><h3>${h}</h3><p>${p}</p><p class="vs">${v}</p></div>`}
-function lim(a){const h=hv(),P=h.ust[a.id]||0,v=!!S.havuz,K=v?Math.max(0,P-harc(a)):P,D=v?S.varliklar.filter(x=>x!==a&&dn(x)==='ACIK').reduce((q,x)=>q+Math.max(0,(h.ust[x.id]||0)-harc(x)),0):0,nk=Math.max(0,S.nakit-h.R-D),mp=kalan(a),L=Math.min(K,nk,mp),neden=L===mp?'pay':L===nk?(S.nakit<=0?'nakyok':D>0?'dgr':'rez'):'havuz';return{L,K,nk,mp,h,D,neden}}
+// Panoyla satılan miktarın henüz geri alınmamış TL'si: bu kadarlık geri alım metal pay sınırına takılmaz.
+function geriHak(a){if(!metal(a))return 0;try{return kHesap().filter(x=>x.a===a&&x.R>0.5).reduce((q,x)=>q+x.R,0)}catch(e){return 0}}
+function lim(a){const h=hv(),P=h.ust[a.id]||0,v=!!S.havuz,K=v?Math.max(0,P-harc(a)):P,D=v?S.varliklar.filter(x=>x!==a&&dn(x)==='ACIK').reduce((q,x)=>q+Math.max(0,(h.ust[x.id]||0)-harc(x)),0):0,nk=Math.max(0,S.nakit-h.R-D),mp0=kalan(a),gh=geriHak(a),mp=Math.max(mp0,gh),L=Math.min(K,nk,mp),neden=L===mp?(gh>mp0&&gh>1?'geri':'pay'):L===nk?(S.nakit<=0?'nakyok':D>0?'dgr':'rez'):'havuz';return{L,K,nk,mp,h,D,neden}}
 function hvSon(N0){const T=Date.now(),yeni=[];vidBagla(S);if(S.nakit>0)S.nakUyari=0;for(const a of S.varliklar)if(a.alAgirlik==null)a.alAgirlik=a.alTutar>0?+(a.alTutar/1000).toFixed(4):0;
  for(const g of S.gecmis)if(g.kz==null){g.kz=T;g.id=g.id||'i'+T+Math.random().toString(36).slice(2,7);if(g.tip==='al')yeni.push(g)}
  if(S.nakit<0){S.nakit=0;S.nakUyari=1}
