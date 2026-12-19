@@ -786,12 +786,15 @@ HPTon.uygula();
   if (!LS.get("ko_pinch_ipucu")) { LS.set("ko_pinch_ipucu", "1"); setTimeout(function () { ipucu("Yazıyı iki parmakla büyütüp küçültebilirsiniz"); }, 1200); }
 
   /* --- geri --- */
+  /* okumaya gelinen sayfa GERI ile aynı mı (adres sonradan değişmiş olabilir: yalnız yol karşılaştırılır).
+     Aynıysa geçmişte geri gidilir; yeni kayıt eklenmez, ana ekranda geri tuşu uygulamadan çıkar. */
+  function ayniSayfa(a, b) { try { var x = new URL(a), y = new URL(b, location.href); return x.origin === y.origin && x.pathname.replace(/index\.html$/, "") === y.pathname.replace(/index\.html$/, ""); } catch (e) { return false; } }
   if (OKUYUCU && !GERI) $("#geri").style.visibility = "hidden";
   /* Geri: geldiği sayfaya (ör. okuma ana ekranı) döner. ek: geçmişte fazladan geri gidilecek adım (açık tekrar modu kaydı) */
   function geriGit(ek) {
     ek = ek || 0;
     if (GERI && /^https?:\/\/ubeydpolat\.github\.io\//.test(GERI)) {
-      var ref = (document.referrer || "").split("#")[0];
+      var ref = ayniSayfa(document.referrer, GERI) ? GERI.split("#")[0] : "";
       if (history.length > 1 && ref && ref === GERI.split("#")[0]) { history.go(-((history.state && history.state.tam ? 2 : 1) + ek)); return; }
       location.replace(GERI); return;
     }
@@ -802,7 +805,7 @@ HPTon.uygula();
     if (GERI && /^https?:\/\/ubeydpolat\.github\.io\//.test(GERI)) {
       /* Okumaya bu sayfadan gelindiyse geçmişte geri gidilir; yeni kayıt eklenmez.
          Böylece hatim sayfasında telefonun geri tuşu cüzü yeniden açmaz. */
-      var ref = (document.referrer || "").split("#")[0];
+      var ref = ayniSayfa(document.referrer, GERI) ? GERI.split("#")[0] : "";
       if (history.length > 1 && ref && ref === GERI.split("#")[0]) { history.go(history.state && history.state.tam ? -2 : -1); return; }
       location.replace(GERI); return;
     }

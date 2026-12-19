@@ -485,7 +485,7 @@
   }
   function kapa() { soruKapa(); pen.hidden = true; document.documentElement.style.overflow = ""; }
   pen.querySelector(".ust button").onclick = function () { if (history.state && history.state.yeral) history.back(); else kapa(); };
-  window.addEventListener("popstate", function () { if (!soru.hidden) { soruKapa(); try { history.pushState({ yeral: 1 }, ""); } catch (e) {} return; } if (!pen.hidden) kapa(); });
+  window.addEventListener("popstate", function () { if (!soru.hidden) { soruKapa(); if (!pen.hidden) try { history.pushState({ yeral: 1 }, ""); } catch (e) {} return; } if (!pen.hidden) kapa(); });   /* ana ekrandaki soru (ortak okuma) geri tuşunu geri.js ile kapatır */
 
   /* ---------- ⚙ Ayarlar → "Hatim al, bırak" ----------
      Hatim al: yer alma sayfası. Hatim bırak (kayıtlı okuyucu): panodaki yerleri sıralanır, her birinin yanında "Bırak";
