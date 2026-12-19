@@ -972,7 +972,39 @@ const HatimYerAl = (function () {
     return { liste: L.map(a => ({ ad: a.ad, a: a.a, L: a.L })) };
   }
 
-  const ISLEMLER = ['yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'okuOner'];
+  // ===================== Uygulamaya mesaj (panodaki Mesajlar → 📲 Uygulamaya) =====================
+  /* okuma-mesaj.json: [{ id, t, L: [{ n: panodaki isim, m: o kişinin mesajı }] }] — 30 gün tutulur.
+     Okuma uygulaması açılınca kendi adıyla sorar (duyuruListe); mesaj günlük kartlarda bir kez gösterilir. */
+  const DUYURU_DOSYA = 'okuma-mesaj.json';
+  function duyuruOku_() { const f = dosya_('dosya_okumesaj', DUYURU_DOSYA); if (!f) return []; props_().setProperty('dosya_okumesaj', f.getId()); try { const j = JSON.parse(f.getBlob().getDataAsString('UTF-8')); return Array.isArray(j) ? j : []; } catch (e) { return []; } }
+  function duyuru_(b) {
+    const sinir = Date.now() - 30 * 864e5;
+    if (b.op === 'duyuruListe') {   /* herkese açık: yalnız soranın kendi mesajları */
+      const ad = hsLow(hsTemiz(b.ad)), a = hsLow(hsTemiz(b.a));
+      if (!ad) return { liste: [] };
+      const L = [];
+      duyuruOku_().forEach(d => { if (!(Date.parse(d.t) >= sinir)) return;
+        (d.L || []).forEach(x => { if (hsLow(okuyucu(x.n)) === ad && hsLow(araci(x.n)) === a) L.push({ id: d.id, t: d.t, m: x.m }); }); });
+      return { liste: L.slice(-10) };
+    }
+    if (!sifreDogru_(b.k)) return { error: 'auth' };
+    if (b.op === 'duyuruGonder') {
+      const L = (Array.isArray(b.L) ? b.L : []).slice(0, 500).map(x => ({ n: hsTemiz(x && x.n).slice(0, 80), m: String((x && x.m) || '').replace(/<\/?script/gi, '').slice(0, 3000) })).filter(x => x.n && x.m.trim());
+      if (!L.length) return { error: 'Mesaj ya da kişi yok' };
+      return IC.kilitle_(() => {
+        let f = dosya_('dosya_okumesaj', DUYURU_DOSYA);
+        if (!f) f = klasor_().createFile(DUYURU_DOSYA, '[]', 'application/json');
+        props_().setProperty('dosya_okumesaj', f.getId());
+        const D = duyuruOku_().filter(d => Date.parse(d.t) >= sinir);
+        D.push({ id: yeniId(), t: new Date().toISOString(), L: L });
+        f.setContent(JSON.stringify(D.slice(-200)));
+        return { ok: true, n: L.length };
+      });
+    }
+    return { error: 'Bilinmeyen işlem' };
+  }
+
+  const ISLEMLER = ['yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'okuOner', 'duyuruListe', 'duyuruGonder'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
@@ -995,6 +1027,7 @@ const HatimYerAl = (function () {
     if (/^okuAyar/.test(b.op)) return okuAyar_(b);
     if (/^ortak/.test(b.op)) return ortak_(b);
     if (/^talep/.test(b.op)) return talep_(b);
+    if (/^duyuru/.test(b.op)) return duyuru_(b);
     if (b.op === 'okuOner') return okuOner_(b);
     if (b.op === 'yerDurum') return durum_(ic);
     if (b.op === 'yerTeklif') return teklif_(ic, b);

@@ -115,6 +115,21 @@
     if (T.length > 1 && ios()) return "sms:/open?addresses=" + T.join(",") + "&body=" + encodeURIComponent(text || "");
     return "sms:" + T.join(",") + "?&body=" + encodeURIComponent(text || "");
   }
+  /* 📲 Uygulamaya: mesaj, kişinin okuma uygulamasında bir sonraki açılışta kart olarak görünür (L: [{n, m}]) */
+  var UYG_API = "https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec";
+  function uygGonder(L) {
+    var k = LSget("hp_key", "");
+    if (!k) return Promise.reject(new Error("Yönetici şifresi bu cihazda kayıtlı değil."));
+    return fetch(UYG_API, { method: "POST", body: JSON.stringify({ op: "duyuruGonder", k: k, L: L }), redirect: "follow" })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (!j || !j.ok) throw new Error(j && j.error === "auth" ? "Şifre tutmadı." : (j && j.error) || "Gönderilemedi."); return j; });
+  }
+  function uygBtn(b, sayi, L, bitti) {
+    if (!confirm(sayi + " kişiye mesaj okuma uygulamasında kart olarak gösterilecek (uygulamayı açınca görürler). Gönderilsin mi?")) return;
+    var y = b.textContent; b.disabled = true; b.textContent = "Gönderiliyor…";
+    uygGonder(L()).then(function () { b.textContent = "✓ Uygulamaya gitti"; if (bitti) bitti(); setTimeout(function () { b.textContent = y; b.disabled = false; }, 2500); },
+      function (e) { b.textContent = y; b.disabled = false; alert("⚠ " + (e && e.message || "Gönderilemedi.")); });
+  }
   function call(fn, a, b, c) { try { return fn ? fn(a, b, c) : undefined; } catch (e) { return undefined; } }
   function LSget(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
   function LSset(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -390,7 +405,8 @@
     ta.addEventListener("input", guncelle);
     var isaret = function () { call(O.isaretle, n, "mesaj"); if (tkEkli()) call(O.isaretle, n, "takvim"); gonderildi(tek.ad, n); setTimeout(function () { var x = page.tek.querySelector(".hpmson"); if (x) x.replaceWith(sonYazi()); }, 300); };
     wa.addEventListener("click", function () { guncelle(); isaret(); }); sms.addEventListener("click", function () { guncelle(); isaret(); });
-    var gr = mk("div", null, "hpmr"); gr.append(wa, sms);
+    var ub = bt("📲 Uygulama ›", function () { guncelle(); uygBtn(ub, 1, function () { return [{ n: n, m: ta.value }]; }, isaret); }, "hpmsms hpmbig");
+    var gr = mk("div", null, "hpmr"); gr.append(wa, sms, ub);
     var sonYazi = function () { var t = gidenler(tek.ad)[n]; return mk("p", "📋 " + tek.ad + (t ? " · ✓ gönderildi: " + tarihYaz(t) : " · henüz gönderilmedi"), "hpmnote hpmson"); };
     nodes.push(mk("b", "Mesaj"), sonYazi(), ta, gr);
     if (!telOk(p.tel)) nodes.push(mk("p", "Telefon kayıtlı olmadığı için WhatsApp'ta kişiyi kendiniz seçersiniz.", "hpmnote"));
@@ -573,7 +589,7 @@
     var ara = mk("div", null, "hpmara");
     var inp = mk("input"); inp.type = "search"; inp.readOnly = true; inp.placeholder = "İsim yazıp seçin"; inp.setAttribute("aria-label", "Kişi seç: isim seçme sayfasını aç"); inp.name = "hpm-toplu-" + Date.now();
     var secAlan = mk("div", null, "hpm"); secAlan.style.gap = "8px";
-    var wb, sb;
+    var wb, sb, ub;
     var degistir = function (n) { if (T.sec.indexOf(n) >= 0) T.sec = T.sec.filter(function (x) { return x !== n; }); else secEkle([n]); T.gonder = null; };
     var secAc = function () {
       if (SEC.o) return; try { inp.blur(); } catch (e) {}
@@ -627,7 +643,7 @@
         if (noTel.length && O.telEkle) { var tr0 = mk("div", null, "hpmchips"); noTel.slice(0, 6).forEach(function (n) { tr0.append(bt("＋ Tel: " + n, function () { call(O.telEkle, n); }, "hpmchip")); }); out.push(tr0); }
       }
       secAlan.replaceChildren.apply(secAlan, out);
-      if (wb) wb.disabled = sb.disabled = !T.sec.length;
+      if (wb) wb.disabled = sb.disabled = ub.disabled = !T.sec.length;
       if (onizCiz) onizCiz();
       gonderCiz();
     };
@@ -661,7 +677,11 @@
     var r3 = mk("div", null, "hpmr");
     wb = bt("WhatsApp ile gönder ›", function () { T.gonder = "wa"; T.atla = {}; gonderCiz(true); }, "hpmwa hpmbig");
     sb = bt("✉️ SMS ile gönder ›", function () { T.gonder = "sms"; T.atla = {}; gonderCiz(true); }, "hpmsms hpmbig");
-    r3.append(wb, sb); nodes.push(r3);
+    ub = bt("📲 Uygulamaya ›", function () {
+      var S = T.sec.slice(), ad = T.ad;
+      uygBtn(ub, S.length, function () { return S.map(function (n) { return { n: n, m: kisiMetni(n) }; }); }, function () { S.forEach(function (n) { gonderildi(ad, n); call(O.isaretle, n, "mesaj"); }); });
+    }, "hpmsms hpmbig");
+    r3.append(wb, sb, ub); nodes.push(r3);
     var gArea = mk("div", null, "hpm"); gArea.id = "hpmGonder"; nodes.push(gArea);
     el.replaceChildren.apply(el, nodes);
     // Çoklu seçimde yazma kutusu, pencerenin üst çubuğunun hemen altında sabit kalır

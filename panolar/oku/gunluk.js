@@ -37,6 +37,7 @@
     "#gKart .y{margin:0;font-size:1.08rem;font-weight:700;line-height:1.4}" +
     "#gKart .tb{font-size:1.2rem;font-weight:800;color:var(--yesil,#1f6b4f)}:root[data-theme=dark] #gKart .tb{color:var(--altin,#d4a94a)}" +
     "#gKart .a{margin:6px 0 0;color:var(--soft,#667);font-size:.95rem}#gKart .im{font-style:italic}" +
+    "#gKart .a.ms{color:inherit;font-size:1.02rem;white-space:pre-line;max-height:55vh;overflow:auto;overflow-wrap:anywhere}" +
     "#gKart .b{margin-top:14px;font:inherit;font-weight:700;border:0;border-radius:999px;padding:9px 22px;background:var(--yesil,#1f6b4f);color:#fff;cursor:pointer}" +
     ":root[data-theme=dark] #gKart .b{background:var(--altin,#d4a94a);color:#1d2a24}" +
     "#gKart .b+.b{margin-left:10px}#gKart .b+.b,#gKart .b.kp{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}" +
@@ -91,6 +92,18 @@
     { id: "n:20261219-gece", k: "tema", g: [2026, 12, 19], s: "🌙", y: "Yenilik: Gece / gündüz modu", alt: "Ana ekranda Menü'nün solundaki 🌙/☀️ düğmesiyle gece ve gündüz modu arasında geçebilirsiniz. Okurken bu düğmeye basılı tutarsanız gündüz ve gece için dörder renk tonundan istediğinizi seçebilirsiniz." },
   ];
   var ynGor = LSj("hp_yenilik", {});
+
+  /* ---------- Panodan gönderilen mesajlar (Mesajlar → 📲 Uygulamaya): her mesaj bu cihazda bir kez, Kapat'a basılana kadar ---------- */
+  var msGor = LSj("hp_msj_gor", {});
+  Object.keys(msGor).forEach(function (k) { if (!(msGor[k] >= BUGUN - 40)) delete msGor[k]; });
+  function mesajlar() {
+    var ad = LSg("hp_oku_ad"), api = (window.HP_APILER || [])[0];
+    if (!ad || !api) return Promise.resolve([]);
+    return fetch(api, { method: "POST", body: JSON.stringify({ op: "duyuruListe", ad: ad, a: LSg("hp_oku_a") || "" }), redirect: "follow" })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { return ((j && j.liste) || []).map(function (x) { return { id: "m:" + x.id, s: "✉️", y: "", alt: x.m, ms: 1 }; }); })
+      .catch(function () { return []; });
+  }
   function yenilikler() {
     var L = YENILIK.filter(function (x) { return !ynGor[x.id] && BUGUN - Math.round(Date.UTC(x.g[0], x.g[1] - 1, x.g[2]) / 864e5) <= 30; });
     /* aynı konudan yalnız en sondaki */
@@ -116,11 +129,11 @@
       if (kalan > 0) h += '<div class="g g1"></div>';
       h += '<div class="k" role="dialog" aria-modal="true">' +
         (x.s ? '<div class="s">' + x.s + "</div>" : "") +
-        '<p class="y' + (x.tb ? " tb" : "") + '">' + esc(x.y) + "</p>" +
-        (x.alt ? '<p class="a' + (x.tb ? " im" : "") + '">' + esc(x.alt) + "</p>" : "") +
+        (x.y ? '<p class="y' + (x.tb ? " tb" : "") + '">' + esc(x.y) + "</p>" : "") +
+        (x.alt ? '<p class="a' + (x.tb ? " im" : "") + (x.ms ? " ms" : "") + '">' + esc(x.alt) + "</p>" : "") +
         (x.o ? '<div><button type="button" class="b">' + esc(T("gk_evet")) + '</button><button type="button" class="b">' + esc(T("gk_hayir")) + "</button></div>"
           : '<div>' + (x.b && x.git ? '<button type="button" class="b">' + esc(x.b) + " ›</button>" : "") + '<button type="button" class="b kp">' + esc(T("gk_kapat")) + "</button></div>") +
-        (x.o || x.yn ? "" : '<div class="sure"></div>') + "</div>";
+        (x.o || x.yn || x.ms ? "" : '<div class="sure"></div>') + "</div>";
       D.innerHTML = h;
       var k = D.querySelector(".k");
       var b = k.querySelectorAll(".b:not(.kp)"), kp = k.querySelector(".kp");
@@ -131,7 +144,7 @@
       var x0 = null;
       k.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
       k.addEventListener("touchend", function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) sonraki(dx > 0); }, { passive: true });
-      if (!x.o && !x.yn) z = setTimeout(function () { sonraki(); }, SURE);   /* soru kartı cevap bekler; yenilik kartı okunana kadar durur */
+      if (!x.o && !x.yn && !x.ms) z = setTimeout(function () { sonraki(); }, SURE);   /* soru kartı cevap bekler; yenilik kartı okunana kadar durur */
     }
     function sonraki(sag) {
       clearTimeout(z);
@@ -142,10 +155,10 @@
     d.addEventListener("click", function (e) { if (e.target === d) hepsi(); });
     ciz();
     if (deneme) return;
-    S.forEach(function (x) { if (x.o) ortGor[x.id] = BUGUN; else if (x.yn) { ynGor[x.id] = BUGUN; if (x.k) YENILIK.forEach(function (y) { if (y.k === x.k) ynGor[y.id] = BUGUN; }); } else gor.i[x.id] = 1; });
-    LSs("hp_yenilik", JSON.stringify(ynGor)); LSs("hp_gk_gor", JSON.stringify(gor)); LSs("hp_gk_ortak", JSON.stringify(ortGor));
+    S.forEach(function (x) { if (x.o) ortGor[x.id] = BUGUN; else if (x.ms) msGor[x.id] = BUGUN; else if (x.yn) { ynGor[x.id] = BUGUN; if (x.k) YENILIK.forEach(function (y) { if (y.k === x.k) ynGor[y.id] = BUGUN; }); } else gor.i[x.id] = 1; });
+    LSs("hp_yenilik", JSON.stringify(ynGor)); LSs("hp_msj_gor", JSON.stringify(msGor)); LSs("hp_gk_gor", JSON.stringify(gor)); LSs("hp_gk_ortak", JSON.stringify(ortGor));
   }
-  var yeni = function (x) { return x.o ? !ortGor[x.id] : x.yn ? !ynGor[x.id] : !gor.i[x.id]; };
+  var yeni = function (x) { return x.o ? !ortGor[x.id] : x.ms ? !msGor[x.id] : x.yn ? !ynGor[x.id] : !gor.i[x.id]; };
 
   /* ekran hazır olunca (yükleme ekranı, izinler ya da başka pencere açık değilken) */
   var bitti = false;
@@ -160,12 +173,13 @@
     if (ekr === "giris" || (!liste && !kayitsiz) || mesgul) { setTimeout(bak, 1000); return; }
     bitti = true;
     var yerel = tebrikler().concat(liste ? yerler() : []);
-    var O = window.HPOrtak ? HPOrtak.hazir() : null;
-    var bitir = function (O) { var S = yerel.concat(ortaklar(O)).concat(yenilikler()).filter(yeni); if (S.length && !acik) goster(S); };
-    if (O || !window.HPOrtak || kayitsiz) return bitir(O);
-    /* ortak okumalar sunucudan en çok 3 sn beklenir */
-    var oldu = false, zz = setTimeout(function () { if (!oldu) { oldu = true; bitir(null); } }, 3000);
-    HPOrtak.veri().then(function (L) { if (oldu) return; oldu = true; clearTimeout(zz); bitir(L); }, function () {});
+    var O = window.HPOrtak ? HPOrtak.hazir() : null, MS = [];
+    var bitir = function (O) { var S = MS.concat(yerel).concat(ortaklar(O)).concat(yenilikler()).filter(yeni); if (S.length && !acik) goster(S); };
+    /* mesajlar ve ortak okumalar sunucudan en çok 3 sn beklenir */
+    var oldu = false, zz = setTimeout(function () { if (!oldu) { oldu = true; bitir(O); } }, 3000);
+    var msP = liste ? mesajlar().then(function (L) { MS = L; }) : Promise.resolve();
+    var orP = (O || !window.HPOrtak || kayitsiz) ? Promise.resolve(O) : HPOrtak.veri().then(function (L) { O = L; return L; }, function () { return O; });
+    Promise.all([msP, orP]).then(function () { if (oldu) return; oldu = true; clearTimeout(zz); bitir(O); });
   }
   setTimeout(bak, 1200);
 
