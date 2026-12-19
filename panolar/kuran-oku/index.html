@@ -209,8 +209,8 @@ HPTon.uygula();
   body:has(.tkrMod) #isik, body:has(.tkrMod) #hizli { z-index:42; }
   #isik.acik .tut { pointer-events:auto; }
   #isik .tut { right:auto; left:2px; }
-  /* ışık tutamağı (☀) ışık rengine uygun altın sarısı */
-  #isik .tut, :root[data-theme=dark] #isik .tut { background:#FFC83D; border-color:#B07D00; color:#5A3E00; }
+  /* ışık tutamağı (☀): şeffaf altın sarısı (yazıyı kapatmasın) */
+  #isik .tut, :root[data-theme=dark] #isik .tut { background:rgba(255,200,61,.28); border-color:rgba(176,125,0,.55); color:rgba(90,62,0,.85); }
   #isik .ray { position:absolute; left:20px; top:0; bottom:0; width:5px; border-radius:3px; background:linear-gradient(rgba(201,162,74,.35), rgba(0,0,0,.25)); }
   #isik .bal { position:absolute; left:50px; margin-top:-18px; white-space:nowrap; background:rgba(15,61,46,.85); color:#fff; border-radius:12px; padding:7px 12px; font-size:.92rem; font-weight:800; display:none; }
   #isik.surukle .bal { display:block; }
