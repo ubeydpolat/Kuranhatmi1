@@ -1437,11 +1437,12 @@ HPTon.uygula();
   function yereDon(bilgiYeri) {
     var v = +LS.get(YERK) || 0;
     if (!v || !ayEl(v)) return false;
-    var ilk = document.querySelector(".ay"); if (ilk && +ilk.dataset.v === v) return false;
-    var b = document.createElement("div"); b.className = "bilgi";
+    var ilk = document.querySelector(".ay"); if (ilk && +ilk.dataset.v === v && bilgiYeri) return false;
+    /* bilgiYeri yoksa (kitap okumasında "Kaldığınız yer") bilgi şeridi konmaz, yalnız aynı görünüme dönülür */
+    if (bilgiYeri) { var b = document.createElement("div"); b.className = "bilgi";
     b.innerHTML = "<span>Kaldığınız yerden açıldı: <b>" + esc(ayAdi(v)) + "</b></span><button type=\"button\">Baştan başla</button>";
     b.querySelector("button").onclick = function () { b.remove(); scrollTo(0, 0); };
-    bilgiYeri.parentNode.insertBefore(b, bilgiYeri);
+    bilgiYeri.parentNode.insertBefore(b, bilgiYeri); }
     var o = +LS.get(YERK + "_o") || 0;
     /* Yazı tipi geç yüklenince satırlar yer değiştirir: okuyucu dokunana kadar birkaç kez yeniden oturtulur */
     var dokundu = false, bas = Date.now(), dk = function () { dokundu = true; };
@@ -1508,7 +1509,10 @@ HPTon.uygula();
     var hy = !SERB && !AYQ && yV && Date.now() - yT < 10 * 864e5 && (!(hedef >= ilk && hedef <= sonS) || yV >= +((document.querySelector("#s" + hedef + " .ay") || {}).dataset || {}).v);
     if (hy && $("#devam")) $("#devam").remove();
     if (!(hy && yereDon(document.querySelector(".sayfa")))) { if (hedef >= ilk && hedef <= sonS) git(hedef); else scrollTo(0, 0); }
-    if (AYQ) { if ($("#devam")) $("#devam").remove(); q.delete("ay"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {} setTimeout(function () { oynadi = true; ayGit(AYQ, true); yerKaydet(); }, 40); }
+    if (AYQ) { if ($("#devam")) $("#devam").remove(); q.delete("ay"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {}
+      /* Kitap okumasında "Kaldığınız yer": bırakılan ekran aynen geri getirilir (ayetin satır konumu korunur, yazı tipi yüklenince yeniden oturtulur).
+         Okuyucu dokunana kadar kayıt değişmez; böylece yer, açılırken kayıp başka satırlara gitmez. */
+      if (!(SERB && +LS.get(YERK) === AYQ && yereDon(null))) setTimeout(function () { oynadi = true; ayGit(AYQ, true); yerKaydet(); }, 40); }
     if (SERB && q.get("hzp") === "1") { q.delete("hzp"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {} setTimeout(function () { hizipGoster(ilk, sonS); }, 400); }
     izle(ilk, sonS);
     if (TK) TK.ciz();
