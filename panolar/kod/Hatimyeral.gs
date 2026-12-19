@@ -146,16 +146,22 @@ const HatimYerAl = (function () {
     return { bos: false, sure: SURE[s - 1], boy: sh(boy), oneriler: A.slice(0, 6).map(x => ({ r: [{ tur: 'sure', sure: x.k }], etiket: etiket({ tur: 'sure', sure: x.k }), boy: sh(x.L) })) };
   }
   /* Sayfa al: istenen sayfa miktarı, tamamlanmaya en yakın (en az boş sayfası kalan) cüzden verilir;
-     o cüzde tam o kadar boş sayfa kaldıysa önceki cüzlerde daha çok boş olsa da oradan verilir. */
+     o cüzde tam o kadar boş sayfa kaldıysa önceki cüzlerde daha çok boş olsa da oradan verilir.
+     Kural (2026-12-19): bir kısmı başkasına verilmiş sayfa da (boş kısmı varsa) bütün olarak verilir; kesişme göz ardı
+     edilir, kişiye tam sayfa yazılır (istatistikte okuduğu kadar görünür). Doluluk birleşik aralıkla hesaplandığından
+     kesişen kısım iki kez sayılmaz. Böylece sayfa kenarlarında parça yer kalmaz. */
+  const kapsar = (iv, a, b) => iv.some(v => v[0] <= a && v[1] >= b);
+  const sayfaAra = (j, p) => [Math.max(DS[p], j.a), Math.min(DS[p + 1] - 1, j.b)];
   function ucSayfaTeklif(dolu, n) {
     const adaylar = [];
     J.forEach(j => {
       const bosP = [];
-      for (let p = j.p1; p <= j.p2; p++) { const a = Math.max(DS[p], j.a), b = Math.min(DS[p + 1] - 1, j.b); if (a <= b && !kesisir(dolu, a, b)) bosP.push(p); }
+      for (let p = j.p1; p <= j.p2; p++) { const [a, b] = sayfaAra(j, p); if (a <= b && !kapsar(dolu, a, b)) bosP.push(p); }
       if (bosP.length < n) return;
       const kosu = []; bosP.forEach(p => { const l = kosu[kosu.length - 1]; if (l && l[1] + 1 === p) l[1] = p; else kosu.push([p, p]); });
-      adaylar.push({ j: j, bosSay: bosP.length, kosu: kosu, bosP: bosP, hepsi: bosP.length === j.pages });
+      adaylar.push({ j: j, bosSay: bosP.length, kosu: kosu, bosP: bosP, hepsi: !kesisir(dolu, j.a, j.b) });
     });
+    const kismen = (j, p) => { const [a, b] = sayfaAra(j, p); return kesisir(dolu, a, b); };
     if (!adaylar.length) return null;
     /* önce kısmen verilmiş cüzler (tamamlanmaya en yakın), sonra tamamen boş cüzler */
     adaylar.sort((x, y) => (x.hepsi - y.hepsi) || (x.bosSay - y.bosSay) || (x.j.n - y.j.n));
@@ -167,7 +173,14 @@ const HatimYerAl = (function () {
       }
       const uy = ad.kosu.filter(k => k[1] - k[0] + 1 >= n).sort((x, y) => (x[1] - x[0]) - (y[1] - y[0]))[0];
       if (!uy) continue;
-      const r = [{ tur: 'sayfa', cuz: j.n, bas: uy[0] - j.p1 + 1, son: uy[0] - j.p1 + n }];
+      /* koşu içinde, kısmen verilmiş sayfaları en çok kapsayan pencere seçilir (parça yer kalmasın); eşitse koşunun başı/sonuna bitişik olan, sonra en öndeki */
+      let bas = uy[0], enI = null;
+      for (let x = uy[0]; x + n - 1 <= uy[1]; x++) {
+        let k = 0; for (let p = x; p < x + n; p++) if (kismen(j, p)) k++;
+        const f = -k * 10 + (x === uy[0] || x + n - 1 === uy[1] ? 0 : 1);
+        if (enI === null || f < enI) { enI = f; bas = x; }
+      }
+      const r = [{ tur: 'sayfa', cuz: j.n, bas: bas - j.p1 + 1, son: bas - j.p1 + n }];
       return { r: r, etiket: etiket(r[0]), tamamlar: false };
     }
     return null;
@@ -208,7 +221,7 @@ const HatimYerAl = (function () {
   }
   function ucEnFazla(dolu) {
     let en = 0;
-    J.forEach(j => { let k = 0; for (let p = j.p1; p <= j.p2; p++) { const a = Math.max(DS[p], j.a), b = Math.min(DS[p + 1] - 1, j.b); if (a <= b && !kesisir(dolu, a, b)) { k++; if (k > en) en = k; } else k = 0; } });
+    J.forEach(j => { let k = 0; for (let p = j.p1; p <= j.p2; p++) { const [a, b] = sayfaAra(j, p); if (a <= b && !kapsar(dolu, a, b)) { k++; if (k > en) en = k; } else k = 0; } });
     return en;
   }
   function ucTemizKayit(r) {
@@ -490,7 +503,12 @@ const HatimYerAl = (function () {
       const R = (Array.isArray(b.r) ? b.r : []).map(ucTemizKayit);
       if (!R.length || R.length > 4 || R.some(x => !x)) return { error: 'Geçersiz yer' };
       const dl = ucDolu(S), yeniIv = merge(R.map(recSpan));
-      if (yeniIv.some(v => kesisir(dl, v[0], v[1]))) return { dolu: true };
+      /* sayfa kaydında: her sayfanın boş bir kısmı olmalı (kesişme serbest); diğerlerinde hiç kesişme olmamalı */
+      const doluMu = x => {
+        if (x.tur === 'sayfa') { const j = J[x.cuz - 1]; for (let p = j.p1 + x.bas - 1; p <= j.p1 + x.son - 1; p++) { const [a, b] = sayfaAra(j, p); if (a <= b && kapsar(dl, a, b)) return true; } return false; }
+        const sp = recSpan(x); return kesisir(dl, sp[0], sp[1]);
+      };
+      if (R.some(doluMu)) return { dolu: true };
       /* Boş yer hesabından (havuz) düşülür: çakışan havuz kayıtları silinir, kalan kısımları yeniden yazılır */
       const hv = ucHavuz(S), sil = [], ekleH = [];
       if (hv) ucKayitlar(S).forEach(r => {
