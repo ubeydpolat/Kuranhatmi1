@@ -8,11 +8,11 @@
 var u=location.href.split("#")[0],k="hp_tazele_"+location.pathname,t=+sessionStorage.getItem(k)||0;if(Date.now()-t<60000)return;
 fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(eski){return fetch(u,{cache:"reload"}).then(function(r){return r.ok?r.text():null}).then(function(yeni){
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="robots" content="noindex">
 <title>Okuma Uygulaması – Hatim Panoları</title>
 <link rel="apple-touch-icon" href="../ikon/apple-touch-icon.png">
-<script src="../oku/metin.js?v=20261219c"></script>
+<script src="../oku/metin.js?v=20261219d"></script>
 <style>
   :root { --bg:#f6f3ec; --ink:#1f2a24; --soft:#5d6a62; --card:#fff; --acc:#1f6b4f; --line:#e2ddd0; }
   :root[data-theme=dark] { --bg:#121816; --ink:#e3ebe8; --soft:#93a39d; --card:#1a2220; --acc:#6cc4a6; --line:#2b3633; color-scheme:dark; }
@@ -109,7 +109,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   var bos = function () { return { m: {}, gizli: {}, sira: {} }; };
   var kopya = function (a) { a = a || {}; return { m: Object.assign({}, a.m || {}), gizli: Object.assign({}, a.gizli || {}), sira: JSON.parse(JSON.stringify(a.sira || {})) }; };
   var sirali = function (o) { var r = {}; Object.keys(o || {}).sort().forEach(function (k) { r[k] = o[k]; }); return r; };
-  var ozet = function (a) { a = kopya(a); Object.keys(a.m).forEach(function (k) { if (!String(a.m[k]).trim() || a.m[k] === M.varsayilan(k)) delete a.m[k]; }); return JSON.stringify([sirali(a.m), sirali(a.gizli), sirali(a.sira)]); };
+  var ozet = function (a) { a = kopya(a); Object.keys(a.m).forEach(function (k) { if (a.m[k] === M.varsayilan(k)) delete a.m[k]; }); return JSON.stringify([sirali(a.m), sirali(a.gizli), sirali(a.sira)]); };
   var degisti = function () { return !!taslak && yuklendi && ozet(taslak) !== ozet(yayin); };
   var app = $("app");
   /* uygulamaya durum: yayınlanmamış değişiklik var mı, geri alınacak adım var mı */
@@ -130,7 +130,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   function yayinla() {
     if (!degisti()) { mesaj("✓ Zaten yayında"); return; }
     mesaj("Yayınlanıyor…");
-    var g = kopya(taslak); Object.keys(g.m).forEach(function (k) { if (!String(g.m[k]).trim() || g.m[k] === M.varsayilan(k)) delete g.m[k]; });
+    var g = kopya(taslak); Object.keys(g.m).forEach(function (k) { if (g.m[k] === M.varsayilan(k)) delete g.m[k]; });
     cagir("okuAyarYaz", { ayar: g }).then(function (j) {
       if (!j || !j.ok) throw new Error((j && j.error) || "olmadı");
       yayin = kopya(j.ayar); yayin.s = j.ayar.s; gecmis = j.gecmis || [];

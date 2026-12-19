@@ -442,7 +442,7 @@
     pen.querySelector(".ust b").textContent = T("kayit_ol_baslik");
     pen.hidden = false; document.documentElement.style.overflow = "hidden"; pen.scrollTop = 0;
     try { history.pushState({ yeral: 1 }, ""); } catch (e) {}
-    ic.innerHTML = '<form class="kutu kayit" novalidate><p class="ac">' + esc(T("kayit_ol_aciklama")) + '</p>' +
+    ic.innerHTML = '<form class="kutu kayit" novalidate>' + (T("kayit_ol_aciklama") ? '<p class="ac">' + esc(T("kayit_ol_aciklama")) + '</p>' : '') +
       '<label for="kyAd">İsminiz ve soyadınız</label><input id="kyAd" autocomplete="name" autocapitalize="words" enterkeyhint="next" value="' + esc(kayitsizKim ? kayitsizKim.ad : "") + '">' +
       '<label for="kyTel">Telefon numaranız</label><input id="kyTel" type="tel" inputmode="numeric" autocomplete="tel" enterkeyhint="done" placeholder="05xx xxx xx xx" value="' + esc(kayitsizKim ? kayitsizKim.tel : "") + '">' +
       '<p class="hata" id="kyH"></p><button type="submit" class="tm">' + esc(T("kayit_ol_tamam")) + '</button>' +
