@@ -2517,18 +2517,26 @@ function sureParse(t){
 const dat=n=>{const v=(trLow(n).match(/[aeıioöuü](?=[^aeıioöuü]*$)/)||["e"])[0],e=/[eiöü]/.test(v)?"e":"a";return n+"'"+(/[aeıioöuü]$/i.test(n)?"y":"")+e};
 const andJoin=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" ve "+a.at(-1);
 const orJoin=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" veya "+a.at(-1);
+const pgTxt=o=>`mushaf ${o.a==o.b?"s. "+o.a:"s. "+o.a+"–"+o.b} (${o.b-o.a+1} sayfa)`;
 function sureAnswer(q){
  /* Kural (2026-12-19): surede herhangi bir boşluk varsa sure bütün olarak verilir; yalnız tamamen doluysa başka sureler önerilir */
- const A=givenAyahs(),st=q.sures.map(n=>sureState(n,A)),bos=st.filter(x=>!x.tam),dolu=st.filter(x=>x.tam),used=new Set(q.sures);
+ const A=givenAyahs(),st=q.sures.map(n=>sureState(n,A)),bos=st.filter(x=>!x.tam),dolu=st.filter(x=>x.tam),used=new Set(q.sures),usedPg=new Set();
+ const gapPages=()=>{const out=[],seen=new Set();let i=0;while(i<6236){if(!A[i]){let j=i;while(j+1<6236&&!A[j+1])j++;const a=Math.max(1,pageOf(i)),b=Math.max(1,pageOf(j));if(!seen.has(a)){seen.add(a);out.push({a,b})}i=j+1}else i++}return out};
  const alt=dolu.map(d=>{const L=sureLen(d.n),c=[];for(let n=1;n<=114;n++){if(used.has(n))continue;let g=0;for(let i=OFF[n-1];i<OFF[n];i++)g+=A[i];if(g<OFF[n]-OFF[n-1])c.push(n)}
   const kz=n=>{for(let i=OFF[n-1];i<OFF[n];i++)if(A[i])return 1;return 0};/* önce tamamen boş sureler, yoksa içinde boşluk olanlar; uzunluğu en yakın (kısa ya da uzun) */
-  c.sort((a,b)=>kz(a)-kz(b)||Math.abs(sureLen(a)-L)-Math.abs(sureLen(b)-L)||Math.abs(a-d.n)-Math.abs(b-d.n));const pick=c.slice(0,2);pick.forEach(n=>used.add(n));return{d,pick}});
+  c.sort((a,b)=>kz(a)-kz(b)||Math.abs(sureLen(a)-L)-Math.abs(sureLen(b)-L)||Math.abs(a-d.n)-Math.abs(b-d.n));
+  /* Tamamen boş sure yoksa: boşluklu sureler ile boşluğun bulunduğu sayfa(lar) birlikte tartılır; uzunluğu istenen sureye en yakın olan önerilir
+     (İhlâs isteyene Yâsîn'in tamamı değil, boşluğun bulunduğu 1 sayfa) */
+  if(c.length&&!kz(c[0])){const pick=c.filter(n=>!kz(n)).slice(0,2);pick.forEach(n=>used.add(n));return{d,pick,pg:[]}}
+  const O=c.map(n=>({n,len:sureLen(n)})).concat(gapPages().filter(o=>!usedPg.has(o.a)).map(o=>({...o,len:o.b-o.a+1})));
+  O.sort((x,y)=>Math.abs(x.len-L)-Math.abs(y.len-L)||(x.n?1:0)-(y.n?1:0));const sec=O.slice(0,2);
+  const pick=sec.filter(o=>o.n).map(o=>o.n),pg=sec.filter(o=>!o.n);pick.forEach(n=>used.add(n));pg.forEach(o=>usedPg.add(o.a));return{d,pick,pg}});
  const sn=n=>SN[n-1];const parts=[];
  if(bos.length)parts.push(bos.length==1?`${sn(bos[0].n)} suresi (${sLen(bos[0].n)}) boş, verebiliriz.`:`${andJoin(bos.map(x=>`${sn(x.n)} (${sLen(x.n)})`))} sureleri boş, verebiliriz.`);
  if(dolu.length)parts.push(dolu.length==1?`${sn(dolu[0].n)} suresi dolu.`:`${andJoin(dolu.map(x=>sn(x.n)))} sureleri dolu.`);
- const ok=alt.filter(a=>a.pick.length);
- if(ok.length==1&&dolu.length==1)parts.push(`Alternatif olarak ${orJoin(ok[0].pick.map(n=>`${sn(n)} suresi (${sLen(n)})`))} almak ister misiniz?`);
- else if(ok.length)parts.push(`Alternatif olarak ${ok.map(a=>`${sn(a.d.n)} yerine ${orJoin(a.pick.map(n=>`${sn(n)} (${sLen(n)})`))}`).join("; ")} almak ister misiniz?`);
+ const ok=alt.filter(a=>a.pick.length||a.pg.length),opt=a=>a.pick.map(n=>`${sn(n)} suresi (${sLen(n)})`).concat(a.pg.map(pgTxt));
+ if(ok.length==1&&dolu.length==1)parts.push(`Alternatif olarak ${orJoin(opt(ok[0]))} almak ister misiniz?`);
+ else if(ok.length)parts.push(`Alternatif olarak ${ok.map(a=>`${sn(a.d.n)} yerine ${orJoin(opt(a))}`).join("; ")} almak ister misiniz?`);
  else if(dolu.length)parts.push("Boş sure kalmadı; bunun yerine aynı uzunlukta boş bir yer verebiliriz.");
  return{st,bos,dolu,alt,durum:parts.join(" ")}}
 /* Kural: "Kişi adı + sure adı" (ör. "Ahmet Yasin", "Ali Kaya Mülk Nebe") = o sureyi o kişiye ver (onay sorulur) */
@@ -2584,8 +2592,8 @@ function sureOnly(t){const q=norm(t).replace(/ (suresi|sure)$/,"");const i=SNN.i
 function sureReply(q){
  const r=sureAnswer(q),sn=n=>SN[n-1];
  const lines=[`Sure isteği${q.name?" — "+q.name:""}:`].concat(r.st.map(x=>`${x.bos?"✓":x.tam?"✗":"◐"} ${sn(x.n)} (${sLen(x.n)}): ${x.bos?"boş":(x.tam?"dolu":"bir kısmı verilmiş")+" — "+x.who.join(", ")}`));
- r.alt.forEach(a=>{if(!a.pick.length)a.parca=parcaOpts(sureLen(a.d.n),null,3)});
- r.alt.forEach(a=>lines.push(a.pick.length?`↪ ${sn(a.d.n)} yerine öneri: ${a.pick.map(n=>`${sn(n)} (${sLen(n)})`).join(", ")}`:a.parca.length?`↪ Boş sure kalmadı; ${sn(a.d.n)} uzunluğunda boş yerler: ${a.parca.map(o=>parcaEt(o)).join(" · ")}`:`↪ ${sn(a.d.n)} için boş yer kalmadı`));
+ r.alt.forEach(a=>{if(!a.pick.length&&!a.pg.length)a.parca=parcaOpts(sureLen(a.d.n),null,3)});
+ r.alt.forEach(a=>lines.push(a.pick.length||a.pg.length?`↪ ${sn(a.d.n)} yerine öneri: ${a.pick.map(n=>`${sn(n)} (${sLen(n)})`).concat(a.pg.map(pgTxt)).join(", ")}`:a.parca.length?`↪ Boş sure kalmadı; ${sn(a.d.n)} uzunluğunda boş yerler: ${a.parca.map(o=>parcaEt(o)).join(" · ")}`:`↪ ${sn(a.d.n)} için boş yer kalmadı`));
  const m=say(lines.join("\n")+"\n(limitinizden düşmedi)");
  const box=HW.msgBox({phone:q.name?(TEL[q.name]||""):"",text:()=>HW.fill(sureTpl.get(),{isim:q.name||"",durum:sureAnswer(q).durum,tarih:HW.today()}),tpl:sureTpl});
  box.classList.add("suremsg");
@@ -2593,6 +2601,7 @@ function sureReply(q){
  if(q.name){
   if(r.bos.length)acts.append(btn(`Boş olanları ${dat(q.name)} ver (${r.bos.length})`,()=>doEdit(r.bos.map(x=>clean({tur:"sure",sure:x.n,kisi:q.name})),[],`Sure verildi: ${q.name}`,null,true),"choice"));
   r.alt.forEach(a=>a.pick.forEach(n=>acts.append(btn(`${sn(n)} suresini ver`,()=>doEdit([clean({tur:"sure",sure:n,kisi:q.name})],[],`Sure verildi: ${q.name}`,null,true),"choice ghost"))));
+  r.alt.forEach(a=>a.pg.forEach(o=>acts.append(btn(`${pgTxt(o)} ver`,()=>doEdit(pageRecs(o.a,o.b,q.name),[],`Sayfa verildi: ${q.name}`,null,true),"choice ghost"))));
   r.alt.forEach(a=>(a.parca||[]).forEach(o=>acts.append(btn(`${parcaEt(o)} ver`,()=>doEdit(ivRecs(o.a,o.b,q.name).map(clean),[],`Yer verildi: ${q.name}`,null,true),"choice ghost"))));
  }
  m.after(box);if(acts.childElementCount)box.after(acts);return true}
