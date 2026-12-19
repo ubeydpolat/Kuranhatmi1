@@ -1015,13 +1015,16 @@ const HatimYerAl = (function () {
     return { A: A, st: st, say: A.kuran.length + A.ucaylar.length + A.cevsen.length };
   }
   const telListe_ = (p, s) => p === 'kuran' ? (s.telefonlar || {}) : ((s.docs['rehber/telefonlar'] || {}).liste || {});
-  /* Kişinin (ya da aracısının) herhangi bir panoda geçerli telefonu var mı; okuma dizininde telefon kodu var mı */
+  /* Kişinin kendi kaydının herhangi bir panoda geçerli telefonu var mı; okuma dizininde telefon kodu var mı */
   function telVar_(ic, R, kim) {
     const n = hsLow(hsTemiz(kim.ad)), a = hsLow(hsTemiz(kim.a));
     for (const p of Object.keys(R.st)) {
       const T = telListe_(p, R.st[p]), ad = R.A[p].map(hsLow);
-      for (const k of Object.keys(T)) { if (telHane(T[k]).length !== 10) continue; const h = hsLow(hsTemiz(k)); if (ad.indexOf(h) >= 0 || (a && h === a)) return true; }
+      for (const k of Object.keys(T)) { if (telHane(T[k]).length !== 10) continue; if (ad.indexOf(hsLow(hsTemiz(k))) >= 0) return true; }
     }
+    /* parantezli isimlerde (Adnan Bozkaya (Fatma)) yalnız okuyucunun kendi kaydına bakılır: aracının telefonu sayılmaz,
+       dizindeki kod da aracının telefonundan olabileceği için sayılmaz */
+    if (a) return false;
     try { const dz = dizinOku_(ic); for (const p of ['kuran', 'ucaylar', 'cevsen']) { const m = (dz[p] && dz[p].m) || {}; if (Object.keys(m).some(k => { const e = m[k]; return e && e.t && hsLow(e.ad) === n && hsLow(e.a || '') === a; })) return true; } } catch (e) {}
     return false;
   }
