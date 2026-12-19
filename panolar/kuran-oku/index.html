@@ -1876,8 +1876,22 @@ HPTon.uygula();
       ic.addEventListener("scroll", function () { if (kalR) return; kalR = requestAnimationFrame(function () { kalR = 0; kalYaz(); }); }, { passive: true });
       setTimeout(function () { kalYaz(); kalYaz(true); }, 400);
     }
-    ic.addEventListener("scroll", function () { clearTimeout(yZ); yZ = setTimeout(function () { var r = ic.scrollHeight ? ic.scrollTop / ic.scrollHeight : 0; LS.set(yK, r > 0.005 ? r.toFixed(4) : ""); }, 300); }, { passive: true });
-    if (yKay > 0) setTimeout(function () { ic.scrollTop = Math.round(yKay * ic.scrollHeight); try { oturt(); } catch (e) {} }, 80);
+    /* Kaldığı yer satır olarak saklanır: ekranın en üstündeki tam satırın sırası / toplam satır.
+       (Eskiden kaydırma oranı saklanıyordu; sondaki boşluk ve geç yüklenen yazı tipi yüzünden başka satırlardan açılabiliyordu.)
+       Dönüşte o satır en üste konur; yazı tipi yüklenince okuyucu dokunana kadar birkaç kez yeniden oturtulur. */
+    var yDokundu = false;
+    ic.addEventListener("scroll", function () { if (!yDokundu) return; clearTimeout(yZ); yZ = setTimeout(function () {
+      var L = satirlar(), y = ic.scrollTop, i = 0; while (i < L.length && L[i].t < y + PAY - 1) i++;
+      LS.set(yK, y > 4 && L.length ? "s" + i + "/" + L.length : ""); }, 300); }, { passive: true });
+    ["touchstart", "wheel", "keydown", "mousedown"].forEach(function (tt) { ic.addEventListener(tt, function () { yDokundu = true; }, { passive: true }); });
+    var yS = String(LS.get(yK) || ""), yM = /^s(\d+)\/(\d+)$/.exec(yS), yBas = Date.now();
+    var yDon = function () { if (yDokundu) return; var L = satirlar(); if (!L.length) return;
+      var i = yM ? (+yM[2] === L.length ? +yM[1] : Math.round(+yM[1] / +yM[2] * L.length)) : -1;
+      if (i >= 0) { i = Math.min(i, L.length - 1); var h = L[i].t - PAY; if (h > enCok()) sonBos.style.height = (sonBos.offsetHeight + Math.ceil(h - enCok())) + "px"; ic.scrollTop = Math.max(0, h); }
+      else if (yKay > 0) { ic.scrollTop = Math.round(yKay * ic.scrollHeight); try { oturt(); } catch (e) {} }
+      try { ortu(); } catch (e) {} };
+    if (yM || yKay > 0) { [80, 300, 800, 1600].forEach(function (ms) { setTimeout(yDon, ms); });
+      try { document.fonts.ready.then(function () { if (Date.now() - yBas < 4000) setTimeout(yDon, 30); }); } catch (e) {} }
     /* ---- Kaydırma: normal okumadaki gibi satırlar yarım görünmez; parmak bırakılınca en yakın satır başına oturur,
        hızlıca fırlatınca sonraki (ya da önceki) ekranlık kısım gelir ---- */
     var oU = d.querySelector(".tkrOrtu.u"), oA = d.querySelector(".tkrOrtu.a"), anim = 0, PAY = 6;
