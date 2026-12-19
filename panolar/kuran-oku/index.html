@@ -540,7 +540,7 @@ HPTon.uygula();
     if (kazada && tur === "c") HZ = A.b;
     var donemMetni = function (p) { return p.s === p.e ? tarih(p.s) : tarih(p.s) + " – " + tarih(p.e); };
     var neyi = function (p) {
-      if (tur === "k") return p.s === p.e && p.e === BUGUN - 1 ? "Dünkü cüzünüz" : p.e - p.s >= 6 && p.e === BUGUN - 1 ? "Geçen haftaki cüzünüz" : "Önceki cüzünüz";
+      if (tur === "k") return p.s === p.e && p.e === BUGUN - 1 ? "Dünkü cüzünüz" : p.e - p.s >= 27 && p.e === BUGUN - 1 ? "Geçen ayki cüzünüz" : p.e - p.s >= 6 && p.e === BUGUN - 1 ? "Geçen haftaki cüzünüz" : "Önceki cüzünüz";
       return p.s === BUGUN - 1 ? "Dünkü yeriniz" : tarih(p.s) + " günkü yeriniz";
     };
     function git(id) {
@@ -624,7 +624,7 @@ HPTon.uygula();
         db.append(dg("Sonra", "", function () { V.s[NS + lk] = BUGUN; sakla(); yenile(); }));
         if (L.length === 1) { w.appendChild(db); w.appendChild(dg(BIRAK_YAZI, "kucuk", function () { devret(L[0]); })); return w; }
       } else if (isaretli(bu)) {
-        w.className = "tkp sade"; w.innerHTML = "✓ " + (tur === "k" ? "Bu haftaki cüzünüz" : "Bugünkü yeriniz") + " okundu olarak işaretli. Allah kabul etsin.";
+        w.className = "tkp sade"; w.innerHTML = "✓ " + (tur === "k" ? (q.get("ay") === "1" ? "Bu ayki cüzünüz" : "Bu haftaki cüzünüz") : "Bugünkü yeriniz") + " okundu olarak işaretli. Allah kabul etsin.";
         if (bu.s === bu.e && tur === "k") w.innerHTML = "✓ Bugünkü cüzünüz okundu olarak işaretli. Allah kabul etsin.";
         return w;
       } else return null;

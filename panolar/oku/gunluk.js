@@ -94,6 +94,7 @@
     { id: "n:20261219-gece", k: "tema", g: [2026, 12, 19], s: "🌙", y: "Yenilik: Gece / gündüz modu", alt: "Ana ekranda Menü'nün solundaki 🌙/☀️ düğmesiyle gece ve gündüz modu arasında geçebilirsiniz. Okurken bu düğmeye basılı tutarsanız gündüz ve gece için dörder renk tonundan istediğinizi seçebilirsiniz." },
     { id: "n:20261219-okunmayan", g: [2026, 12, 19], s: "🔔", y: "Yenilik: Okunmayan yerler", alt: "Ana ekrandaki “yeriniz okunmadı” bildiriminin yazısına dokununca okunmayan yerleriniz altında sıralanır; birine dokununca o yer açılır." },
     { id: "n:20261219-tel", g: [2026, 12, 19], s: "📱", y: "Yenilik: Telefonumu ekle", alt: "Telefon numaranız kayıtlı değilse ☰ Menü → “Telefonumu ekle” ile kaydedebilirsiniz." },
+    { id: "n:20261220-30gun", g: [2026, 12, 20], s: "🗓", y: "Yenilik: 30 Gün Hatmi", alt: "Aldığınız cüzü bir ay boyunca okursunuz; her ayın 1'inde bir sonraki cüze geçilir. Yer almak için ana ekranın altındaki “Hatim al” düğmesine dokunun." },
   ];
   var ynGor = LSj("hp_yenilik", {});
 

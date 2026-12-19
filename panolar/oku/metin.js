@@ -61,6 +61,7 @@
     ["Hatimden yer al", "yeral_baska", "Sekme: başkası için", "Başkası için"],
     ["Hatimden yer al", "yeral_baska_not", "Başkası için açıklaması", "Telefon yazılırsa yer doğrudan o kişiye ait olur. Yalnız isim yazılırsa yer, panoda sizin isminizin yanında parantez içinde yazılır."],
     ["Hatimden yer al", "hatim_kuran", "Hatim adı: Kur'an", "Dönerli Kur'an Hatmi"],
+    ["Hatimden yer al", "hatim_kuran30", "Hatim adı: 30 Gün", "30 Gün Hatmi"],
     ["Hatimden yer al", "hatim_ucaylar", "Hatim adı: Üç Aylar", "Üç Aylar Hatmi"],
     ["Hatimden yer al", "hatim_cevsen", "Hatim adı: Cevşen", "Cevşen Hatmi"],
     ["Hatimden yer al", "mubarek_baslik", "Mübarek gün hatimleri başlığı", "🕌 Mübarek gün hatimleri"],
@@ -68,12 +69,14 @@
     ["Hatimden yer al", "dugme_yeral", "Yer al düğmesi", "Yer al"],
     ["Hatimden yer al", "dugme_cuzal", "Mübarek gün: cüz al düğmesi", "Cüz al"],
     ["Bilgi metinleri", "bilgi_kuran", "Dönerli Kur'an Hatmi", "Ramazan'da günlük, Ramazan'dan sonra haftalık olarak Cuma'dan Cuma'ya, her seferinde bir sonraki cüz olarak dönerli okunur."],
+    ["Bilgi metinleri", "bilgi_kuran30", "30 Gün Hatmi", "Aldığınız cüz bir ay boyunca okunur. Her ayın 1'inde bir sonraki cüze geçilir; Ramazan'da da aynı düzen devam eder."],
     ["Bilgi metinleri", "bilgi_ucaylar", "Üç Aylar Hatmi", "Recep, Şaban ve Ramazan ayları boyunca aldığınız cüz, sure ya da sayfalar her gün okunur."],
     ["Bilgi metinleri", "bilgi_cevsen", "Cevşen Hatmi", "Hizbü'l-Hakaik'ın 14 parçasından her gün bir diğer parçası dönerli okunarak 14 günde bir tamamlanır."],
     ["Mesajlar", "onay_soru", "Yer teklifinde soru", "Almak istiyor musunuz?"],
     ["Mesajlar", "onay_evet", "Evet düğmesi", "Evet, alıyorum"],
     ["Mesajlar", "onay_hayir", "Hayır düğmesi", "Hayır"],
     ["Mesajlar", "kuran_teklif_not", "Kur'an teklifindeki açıklama", "Panoda boş olan ilk cüz size teklif ediliyor."],
+    ["Mesajlar", "kuran30_teklif_not", "30 Gün teklifindeki açıklama", "Bu ay okuyacağınız cüz bu. Her ayın 1'inde bir sonraki cüze geçersiniz."],
     ["Mesajlar", "cevsen_teklif_not", "Cevşen teklifindeki açıklama", "Her gün bir sonraki parçayı okursunuz; bugün okuyacağınız parça okuma listenizde görünür."],
     ["Mesajlar", "kayit_baslik", "Kayıttan sonra başlık", "✓ Kaydınız yapıldı"],
     ["Mesajlar", "kayit_kendi", "Kayıttan sonra (kendisi için)", "Yeriniz okuma listenize eklendi. Allah kabul etsin."],
@@ -91,6 +94,7 @@
     ["kitaplar", "kitap_kuran", "Kur'an-ı Kerîm kartı"],
     ["kitaplar", "kitap_hizb", "Büyük Cevşen kartı"],
     ["yeral", "kuran", "Dönerli Kur'an Hatmi"],
+    ["yeral", "kuran30", "30 Gün Hatmi"],
     ["yeral", "ucaylar", "Üç Aylar Hatmi"],
     ["yeral", "cevsen", "Cevşen Hatmi"],
     ["yeral", "mubarek", "Mübarek gün hatimleri"],
@@ -132,7 +136,8 @@
     /* bir grubun sırası (gizliler dahil); panoda yeni eklenen bölümler sona eklenir */
     sira: function (g) {
       var hepsi = B.filter(function (x) { return x[0] === g; }).map(function (x) { return x[1]; }), s = (A.sira[g] || []).filter(function (k) { return hepsi.indexOf(k) >= 0; });
-      hepsi.forEach(function (k) { if (s.indexOf(k) < 0) s.push(k); }); return s;
+      /* yeni eklenen bölüm, kendinden önceki bölümün hemen arkasına girer (ör. 30 Gün Hatmi → Dönerli Kur'an'ın altı) */
+      hepsi.forEach(function (k, i) { if (s.indexOf(k) >= 0) return; var o = i > 0 ? s.indexOf(hepsi[i - 1]) : -1; if (o >= 0) s.splice(o + 1, 0, k); else s.push(k); }); return s;
     },
     gorunen: function (g) { return H.sira(g).filter(H.goster); },
     METINLER: M, BOLUMLER: B, GRUP_AD: GRUP_AD, ONIZLEME: ONIZ,

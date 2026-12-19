@@ -62,7 +62,21 @@
     ];
   const n = parseInt((location.search.match(/\d+/) || [])[0], 10);
   const a = document.getElementById("add");
-  if (!(n >= 1 && n <= 30)) {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const baglan = id => { a.href = ios ? "webcal://calendar.google.com/calendar/ical/" + encodeURIComponent(id) + "/public/basic.ics" : "https://calendar.google.com/calendar/u/0?cid=" + btoa(id).replace(/=+$/, ""); };
+  /* ?aN: 30 Gün Hatmi takvimi (30 GÜN HATMİ N); takvim kimlikleri Hatim Tanzimi'nden alınır */
+  if (/^\?a\d/.test(location.search) && n >= 1 && n <= 30) {
+    document.title = "30 Gün Hatmi Takvimi"; document.querySelector("h1").textContent = "30 Gün Hatmi Takvimi";
+    document.querySelector("small").textContent = "Takvim, okuyacağınız cüzü her ay kendiliğinden gösterir. Allah kabul etsin.";
+    a.hidden = true; document.getElementById("msg").textContent = "Takvim hazırlanıyor…";
+    fetch("https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec", { method: "POST", body: JSON.stringify({ op: "ayTakvim" }), redirect: "follow" })
+      .then(r => r.json()).then(j => {
+        const id = j && j.ids && j.ids[n - 1];
+        if (!id) { document.getElementById("msg").textContent = "Takvim henüz hazırlanıyor. Lütfen biraz sonra bu linki yeniden açın."; return; }
+        baglan(id); a.hidden = false;
+        document.getElementById("msg").textContent = "Takviminize eklemek için aşağıdaki düğmeye dokunun, açılan ekranda “Ekle”ye basın.";
+      }).catch(() => { document.getElementById("msg").textContent = "Bağlantı kurulamadı. İnternetinizi kontrol edip linki yeniden açın."; });
+  } else if (!(n >= 1 && n <= 30)) {
     document.getElementById("msg").textContent = "Bu link hatalı. Lütfen size linki gönderen kişiye haber verin.";
     a.hidden = true;
   } else {

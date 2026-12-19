@@ -1566,8 +1566,9 @@ function render() {
       else dolu++;
       const num = document.createElement("span"); num.className = "num"; num.textContent = (c + 1) + "/" + (r + 1);
       const parts = [num];
-      if (!td.classList.contains("bos") && !td.classList.contains("iptal") && cur[r] != null) {
-        const cu = document.createElement("span"); cu.className = "cur"; cu.textContent = "→" + cur[r]; cu.title = "Şu an okunması gereken cüz";
+      const cr = isAy(c) ? ayCuz(r) : cur[r];
+      if (!td.classList.contains("bos") && !td.classList.contains("iptal") && cr != null) {
+        const cu = document.createElement("span"); cu.className = "cur"; cu.textContent = "→" + cr; cu.title = "Şu an okunması gereken cüz";
         parts.push(cu);
       }
       if (hl.has(c + "/" + r)) td.classList.add("hl");
@@ -1669,7 +1670,7 @@ function noticeGiven(cells) {
     if (!v || v === "Boş" || v.startsWith("~") || v === o) continue;
     const name = v.split(/\s*[\/\-–—#]\s*/).map(x => x.trim()).find(x => x && !x.startsWith("(") && x !== "Boş" && !o.split(/\s*[\/\-–—#]\s*/).map(y => y.trim()).includes(x)) || v.split(/\s*[\/\-–—#]\s*/)[0].trim();
     const h = halfOf(v, name), d = donemOf(v, name);
-    if (window.setToastAction) window.setToastAction(`✓ ${name}: ${colName(c)}, ${r + 1}. cüz${yariEk(h)}${donemEk(d)} verildi · WhatsApp ›`, () => givePanel(name, r, null, h, d));
+    if (window.setToastAction) window.setToastAction(`✓ ${name}: ${colName(c)}, ${r + 1}. cüz${yariEk(h)}${donemEk(d)} verildi · WhatsApp ›`, () => givePanel(name, r, null, h, d, c));
     return;
   }
 }
@@ -1955,7 +1956,8 @@ function tableForPrompt() {
     lines.push(`## Sütun ${c} — "${colName(c)}"`);
     col.forEach((v, r) => {
       const t = (v || "Boş").trim() || "Boş";
-      const k = (t !== "Boş" && !t.startsWith("~") && cur[r] != null) ? ` [bugün okuması gereken: ${cur[r]}. cüz]` : "";
+      const cr = isAy(c) ? ayCuz(r) : cur[r];
+      const k = (t !== "Boş" && !t.startsWith("~") && cr != null) ? ` [bugün okuması gereken: ${cr}. cüz]` : "";
       lines.push(`${r + 1}. cüz: ${t}${k}`);
     });
   });
@@ -1971,6 +1973,7 @@ Yazım kuralları: boş cüz "Boş" yazılır. Başında "~" olan isim üstü ç
 Kayıt ekleme kuralı (kullanıcı bir kişiyi bir cüze eklemek istediğinde):
 1) O kişi o cüzde zaten bir sütunda yazılıysa (yazım farkı ufaksa da) dokunma, sadece bunu söyle.
 2) Değilse ve o cüz numarasında "Boş" bir hücre varsa oraya yaz (en soldaki boşu seç).
+"30 Gün Hatmi" sütunu ayrı bir hatimdir (cüzler her ayın 1'inde bir sonrakine geçer): kullanıcı açıkça "30 gün" demedikçe oraya yazma, boş yer ararken onu sayma.
 3) O cüzde hiç boş yoksa yeni bir hatim sütunu aç ve oraya yaz. Yeni sütunun başlığı hatim sırasına göre bir sonraki numaradır (son sütun "${colName(data.hatimler.length - 1)}" ise yeni sütun "${nextHatimName(data.hatimler.map((_, i) => colName(i)))}" olur); "Ek Sütun" adı kullanılmaz.
 Kullanıcı sesle yazdığı için isimlerde yazım hataları olabilir; tablodaki en yakın ismi düşün.
 Kullanıcı soru soruyorsa (kim nerede, hangi cüzler boş vb.) tabloya bakıp kısa ve net cevap ver, değişiklik önerme.
@@ -2079,7 +2082,7 @@ function showQueries(list) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !supported(d)) { b.textContent = who + " · " + d + ": "; li.append(b, document.createTextNode("Bu tarih için hesap yapılamıyor (yalnızca 2026–2027).")); }
     else if (U(d) < U(LIST_START)) { b.textContent = who + " · " + d + ": "; li.append(b, document.createTextNode("Liste 18 Şubat 2026'da başladığı için bu tarih öncesi hesaplanamaz.")); }
     else {
-      const r = cuzAt(LIST_START, z, d);
+      const r = isAy(s) ? { cuz: ayCuz(z - 1, d) } : cuzAt(LIST_START, z, d);
       b.textContent = who + " (" + colName(s) + ", başlangıç " + z + ". cüz) · " + fmtDay(U(d)) + ": ";
       li.append(b, document.createTextNode(r.cuz + ". cüz"));
     }
@@ -2266,6 +2269,25 @@ function _cclCalc() {
   return { out, tg };
 }
 // calc-pure-end
+// ---- 30 Gün Hatmi: her ayın 1'inde bir sonraki cüze geçilir (Ramazan'da da aynı düzen).
+// Ocak 2027'de n. sıradaki kişi n. cüzü okur; Aralık 2026'da yer alanlar da Ocak'taki cüzlerinden başlar.
+// Bu sütun dönerli hatimlerle karışmaz: sağdan kaydırma, ilk boş yer ve yeni hatim hesabına girmez.
+const AY_AD = "30 Gün Hatmi", AY_Y0 = 2027;
+const AY_RE = /^\s*30\s*g[üu]n\b/i;
+function isAy(c) { return AY_RE.test(colName(c)); }
+function ayIdx(tg) { const a = String(tg).split("-").map(Number); return Math.max(0, (a[0] - AY_Y0) * 12 + a[1] - 1); }
+function ayCuz(r, tg) { return (r + ayIdx(tg || todayStr())) % 30 + 1; }
+const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+const ayS = t => new Date(t).toISOString().slice(0, 10);
+// tg'den sonraki cüz geçişleri (ayın 1'leri): [{ t, cuz }]
+function ayGecis(r, tg, adet) {
+  const out = [], a = tg.split("-").map(Number); let y = a[0], m = a[1], son = ayIdx(tg);
+  while (out.length < adet) { m++; if (m > 12) { m = 1; y++; } const t = Date.UTC(y, m - 1, 1), i = ayIdx(ayS(t)); if (i !== son) { out.push({ t, cuz: (r + i) % 30 + 1 }); son = i; } }
+  return out;
+}
+function curOf(c, r) { return isAy(c) ? ayCuz(r) : currentCuzList().out[r]; }
+const AYDAN = ["Ocak'tan", "Şubat'tan", "Mart'tan", "Nisan'dan", "Mayıs'tan", "Haziran'dan", "Temmuz'dan", "Ağustos'tan", "Eylül'den", "Ekim'den", "Kasım'dan", "Aralık'tan"];
+const ayAdi = t => AYLAR[new Date(t).getUTCMonth()] + " " + new Date(t).getUTCFullYear();
 // ---- Takvim linki: kişinin bugün okuduğu cüze göre doğru KUR'AN HATİMİ takvimi (Kuranhatmi1 sayfasıyla aynı veri) ----
 const TK_CALS = [
   "3655d65f7eb6581eaec3bc084ef5a35a4b042bc112fbd9f3b5ae9772fe4c0c40",
@@ -2406,9 +2428,9 @@ function tkNext(s) { const t = new Date(s + "T12:00:00Z"); t.setUTCDate(t.getUTC
 function tkBox(n, ps) {
   const w = el("div", "kk"); w.append(el("b", "", "📅 Takvim"));
   ps.forEach(p => {
-    const x = tkInfo(p.r);
+    const x = p.ay ? { ay: true, cuz: p.cur, url: ayTkUrl(p.r) } : tkInfo(p.r);
     if (!x) { w.append(el("small", "muted", "Takvim programı yenileniyor; bağlantı şu an hazırlanamadı.")); return; }
-    const ne = x.gap ? new Date(x.start + "T12:00:00Z").toLocaleDateString("tr-TR", { timeZone: "UTC", day: "numeric", month: "long" }) + " tarihinde okuyacağı" : (x.daily ? "Bugün okuduğu" : "Bu hafta okuduğu");
+    const ne = x.ay ? "Bu ay okuduğu" : x.gap ? new Date(x.start + "T12:00:00Z").toLocaleDateString("tr-TR", { timeZone: "UTC", day: "numeric", month: "long" }) + " tarihinde okuyacağı" : (x.daily ? "Bugün okuduğu" : "Bu hafta okuduğu");
     const row = el("div", "kkrow");
     const c = el("button", "kkic", "📋"); c.type = "button"; c.title = "Linki kopyala"; c.setAttribute("aria-label", "Takvim linkini kopyala");
     c.onclick = async () => { try { await navigator.clipboard.writeText(x.url); c.textContent = "✓"; } catch (e) { prompt("Linki kopyalayın:", x.url); } setTimeout(() => c.textContent = "📋", 2000); };
@@ -2416,10 +2438,10 @@ function tkBox(n, ps) {
     const wb = el("button", "kkic wa", "💬"); wb.type = "button"; wb.title = "WhatsApp ile gönder"; wb.setAttribute("aria-label", "Takvim linkini WhatsApp ile gönder");
     wb.onclick = () => { const gb = g.box.querySelector(".hwgwbtn"); if (gb) gb.click(); };
     g.box.addEventListener("click", e => { if (e.target.closest && e.target.closest("a.hwwa")) gndMark(n, "takvim"); });
-    row.append(el("span", "kktx", (ps.length > 1 ? colName(p.c) + ": " : "") + `${ne} ${x.cuz}. cüz → KUR'AN HATİMİ ${x.cuz}`), c, wb);
+    row.append(el("span", "kktx", (ps.length > 1 ? colName(p.c) + ": " : "") + `${ne} ${x.cuz}. cüz → ` + (x.ay ? `30 GÜN HATMİ ${p.r + 1}` : `KUR'AN HATİMİ ${x.cuz}`)), c, wb);
     w.append(row, g.box);
   });
-  w.append(el("small", "muted", "Link kişiye özeldir ve süresizdir: takvim her hafta okuyacağı cüzü gösterir."));
+  w.append(el("small", "muted", "Link kişiye özeldir ve süresizdir: takvim " + (ps.every(p => p.ay) ? "her ay" : ps.some(p => p.ay) ? "her hafta / her ay" : "her hafta") + " okuyacağı cüzü gösterir."));
   return w;
 }
 function fmtDay(t) { return new Date(t).toLocaleDateString("tr-TR", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric", weekday: "long" }); }
@@ -2475,7 +2497,7 @@ function allPeople() { const s = new Set(); (data ? data.hatimler : []).forEach(
 function halfOf(v, n) { for (const sd of cellSides(v)) { const parts = sd.t.split(/\s*[\/\-–—]\s*/).map(x => x.trim()).filter(Boolean); const i = parts.indexOf(n); if (i >= 0) return parts.length === 2 ? i + 1 : 0; } return 0; }
 const yariAd = h => h === 1 ? "ilk yarısı" : h === 2 ? "ikinci yarısı" : "";
 const yariEk = h => h ? ` (${h === 1 ? "ilk" : "ikinci"} yarı)` : "";
-function placesOf(n) { const cur = currentCuzList().out, out = []; data.hatimler.forEach((col, c) => col.forEach((v, r) => { if (cellNames(v).includes(n)) out.push({ c, r, cur: cur[r], h: halfOf(v, n), d: donemOf(v, n) }); })); return out; }
+function placesOf(n) { const cur = currentCuzList().out, out = []; data.hatimler.forEach((col, c) => { const ay = isAy(c); col.forEach((v, r) => { if (cellNames(v).includes(n)) out.push(ay ? { c, r, cur: ayCuz(r), h: halfOf(v, n), d: "", ay: true } : { c, r, cur: cur[r], h: halfOf(v, n), d: donemOf(v, n) }); }); }); return out; }
 // Ramazan kısmını okuyan Ramazan dışında, Ramazan dışını okuyan Ramazan'da okumaz: "şu an" yerine ne zaman başlayacağı yazılır
 function curText(p) {
   if (p.cur == null) return "";
@@ -2623,7 +2645,8 @@ function listText() {
   data.hatimler.forEach((col, c) => {
     L.push("", "*" + colName(c) + "*");
     col.forEach((v, r) => { const t = (v || "").trim(), bos = !t || t === "Boş", ip = t.startsWith("~");
-      L.push(`${r + 1}. cüz: ${bos ? "—" : ip ? t.slice(1) + " (iptal)" : t}` + (!bos && !ip && cur[r] != null ? ` → şu an ${cur[r]}. cüz` : "")); });
+      const cr = isAy(c) ? ayCuz(r) : cur[r];
+      L.push(`${r + 1}. cüz: ${bos ? "—" : ip ? t.slice(1) + " (iptal)" : t}` + (!bos && !ip && cr != null ? ` → şu an ${cr}. cüz` : "")); });
   });
   return L.join("\n");
 }
@@ -2659,7 +2682,7 @@ const yerOf = ps => yerList(ps).join(", ");
 // Birden fazla cüz: her yer (ve altındaki ayet satırı) ayrı paragraf; "yeriniz:" yerine "yerleriniz:"
 const yerMsg = a => a.length > 1 ? a.join("\n\n") : (a[0] || "");
 const msgFor = (n, list, rows) => { let t = (data && data.mesajSablonu2) || MSG0; if (list.length > 1) t = t.replace(/cüz:(\s*\{yerler\})/g, "cüzler:$1").replace(/yeriniz:/g, "yerleriniz:");
-  const has = t.includes("{takvim}"), links = has || rows ? tkLinks(rows || placesOf(n).map(x => x.r)) : "";
+  const has = t.includes("{takvim}"), links = has || rows ? tkLinks(rows || placesOf(n)) : "";
   let s = HW.fill(t, { isim: n, yerler: yerMsg(list) || "—", tarih: HW.today(), takvim: links });
   if (!has && rows && links && bulkTkOn()) s += "\n\nHatim cüz bilgilerinizi bu linkten telefonunuzun takvimine kaydedebilirsiniz.\n" + links;
   return s; };
@@ -2667,6 +2690,7 @@ function waMsg(n) { return msgFor(n, yerList(placesOf(n), true)); }
 /* ---- Okuma uygulaması linki: kişiye verilmiş her yer için, açıldığı gün okunacak cüzü kendisi hesaplayan link ----
    ?c=bugünkü cüz&t=bugün&k=sonraki geçişlere kadar gün sayıları (cuma; Ramazan'da her gün) &h=yarı */
 function okuLinkYer(p) {
+  if (p.ay || isAy(p.c)) return okuLinkAy(p);
   const tg = todayStr(), st = p.d === "ram" && !ramazanNow(tg) ? ramazanStart(p.r) : null;
   const t0 = st ? st.r1 : tg, cz = st ? st.cuz : cuzAt(LIST_START, p.r + 1, t0).cuz;
   const nx = nextReads(LIST_START, p.r + 1, t0, 400), g = []; let prev = U(t0);
@@ -2675,6 +2699,13 @@ function okuLinkYer(p) {
   /* tk: kişinin KUR'AN HATİMİ takvim numarası (okuma uygulamasında ⚙ Ayarlar → Takvim) */
   let tk = null; try { tk = tkInfo(p.r); } catch (e) {}
   return HPOku.url("c=" + cz + "&t=" + t0.replace(/-/g, "") + (k ? "&k=" + k : "") + (p.h ? "&h=" + p.h : "") + (tk && tk.no ? "&tk=" + tk.no : "") + "&ad=" + encodeURIComponent(HPOku.okuyucu(p.n)));
+}
+/* 30 Gün Hatmi: k = ayın 1'lerine kadar gün sayıları (5 yıl); ay=1 okuma uygulamasına aylık olduğunu, ta= takvim numarasını bildirir */
+function okuLinkAy(p) {
+  const tg = todayStr(), cz = ayCuz(p.r, tg), nx = ayGecis(p.r, tg, 60), g = []; let prev = U(tg);
+  nx.forEach(x => { const d = Math.round((x.t - prev) / DAYMS); prev = x.t; const s = g[g.length - 1]; if (s && s[0] === d) s[1]++; else g.push([d, 1]); });
+  const k = g.map(([d, n]) => n > 1 ? d + "*" + n : "" + d).join(".");
+  return HPOku.url("c=" + cz + "&t=" + tg.replace(/-/g, "") + "&k=" + k + (p.h ? "&h=" + p.h : "") + "&ay=1&ta=" + (p.r + 1) + "&ad=" + encodeURIComponent(HPOku.okuyucu(p.n)));
 }
 function okuLinkleri(x) {
   if (!window.HPOku || !data) return null;
@@ -2872,11 +2903,41 @@ const CT = (() => {
 })();
 function ctBox(n) {
   const ps = placesOf(n), w = el("div", "kk"); if (!ps.length) return el("div");
-  const tout = el("div"), r = el("div", "kk2");
-  const b1 = el("button", "", "📅 Bu haftadan itibaren"), b2 = el("button", "", "🌙 Ramazan başından itibaren"); b1.type = b2.type = "button";
+  const tout = el("div"), r = el("div", "kk2"), hepAy = ps.every(p => p.ay);
+  const b1 = el("button", "", hepAy ? "📅 Bu aydan itibaren" : "📅 Bu haftadan itibaren"), b2 = el("button", "", "🌙 Ramazan başından itibaren"); b1.type = b2.type = "button";
   const go = mode => cuzTablosu(n, ps, tout, mode).catch(() => tout.replaceChildren(el("p", "muted", "Resim oluşturulamadı.")));
   b1.onclick = () => go("bugun"); b2.onclick = () => go("ramazan");
-  r.append(b1, b2); w.append(el("b", "", "🖼️ Cüz tablosu (resim)"), gndInfo(n), r, tout); return w;
+  if (hepAy) r.append(b1); else r.append(b1, b2); w.append(el("b", "", "🖼️ Cüz tablosu (resim)"), gndInfo(n), r, tout); return w;
+}
+// 30 Gün Hatmi cüz tablosu: bu aydan itibaren 24 ay, her ay okunacak cüz (renkler ve yazılar dönerli tabloyla aynı)
+function ayTabloCiz(name, r, h) {
+  const K = 2, W = 980, F = '"DejaVu Sans", Roboto, Arial, sans-serif', HH = 48, BH = 56, SIDE = 34, COL = 6, N = 24;
+  const AY3 = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+  const a = todayStr().split("-").map(Number); let y = a[0], m = a[1]; if (y < AY_Y0) { y = AY_Y0; m = 1; }
+  const list = []; for (let i = 0; i < N; i++) { list.push({ lbl: AY3[m - 1] + " " + y, c: ayCuz(r, ayS(Date.UTC(y, m - 1, 1))) }); if (++m > 12) { m = 1; y++; } }
+  const NOTES = [["Her ayın 1'inde bir sonraki cüze geçilir; cüz o ayın sonuna kadar okunur. 30. cüzü okuyanlar hatim duasını da okusun.", "#d0302a", `700 16px ${F}`], ["Ramazan'da da aynı düzen devam eder." + (h ? " Cüzün " + (h === 1 ? "ilk" : "ikinci") + " yarısını okursunuz." : ""), "#333", `600 15px ${F}`]];
+  const mg = document.createElement("canvas").getContext("2d"), NL = [];
+  NOTES.forEach(([t, c, f]) => { mg.font = f; let line = ""; t.split(" ").forEach(w => { const x = line ? line + " " + w : w; if (mg.measureText(x).width > W - 20 && line) { NL.push([line, c, f]); line = w; } else line = x; }); NL.push([line, c, f]); });
+  const nb = Math.ceil(N / COL), NHH = 12 + NL.length * 22, H = HH + nb * BH + NHH, cw = (W - SIDE) / COL;
+  const cv = document.createElement("canvas"); cv.width = W * K; cv.height = H * K;
+  const g = cv.getContext("2d"); g.scale(K, K); g.textAlign = "center"; g.textBaseline = "middle";
+  const BLUE = "#1f5fa8", GR = "#5f7f55";
+  g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+  g.font = `700 21px ${F}`; g.fillStyle = "#111"; g.textAlign = "left";
+  const nw = Math.min(g.measureText(name).width, 360); g.fillText(name, 14, HH / 2, 360);
+  g.fillStyle = BLUE; g.fillRect(14 + nw + 14, 10, 2, HH - 20);
+  g.textAlign = "center"; g.fillText("30 GÜN HATMİ – CÜZ TAKİP LİSTESİ" + (h ? " (" + (h === 1 ? "İLK" : "İKİNCİ") + " YARI)" : ""), (14 + nw + 30 + W) / 2, HH / 2, W - nw - 60);
+  g.fillStyle = "#dcefc8"; g.fillRect(0, HH, W, nb * BH);
+  g.fillStyle = BLUE; g.font = `800 15px ${F}`; const L = "AYLIK".split(""), step = nb * BH / (L.length + 1); L.forEach((ch, k) => g.fillText(ch, SIDE / 2, HH + step * (k + 1)));
+  g.strokeStyle = GR; g.lineWidth = 2;
+  for (let b = 1; b < nb; b++) { g.beginPath(); g.moveTo(SIDE, HH + b * BH); g.lineTo(W, HH + b * BH); g.stroke(); }
+  for (let c = 1; c < COL; c++) { g.beginPath(); g.moveTo(SIDE + c * cw, HH); g.lineTo(SIDE + c * cw, HH + nb * BH); g.stroke(); }
+  list.forEach((it, k) => { const x = SIDE + (k % COL) * cw + cw / 2, yy = HH + Math.floor(k / COL) * BH;
+    g.font = `700 17px ${F}`; g.fillStyle = "#d0302a"; g.fillText(it.lbl, x, yy + 17, cw - 6); g.fillStyle = "#111"; g.fillText(it.c + ".Cüz", x, yy + 40, cw - 6); });
+  g.strokeStyle = BLUE; g.lineWidth = 2; [[0, HH, W, HH], [SIDE, HH, SIDE, HH + nb * BH], [0, HH + nb * BH, W, HH + nb * BH]].forEach(q => { g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(q[2], q[3]); g.stroke(); });
+  g.textAlign = "left"; NL.forEach(([t, c, f], k) => { g.fillStyle = c; g.font = f; g.fillText(t, 10, H - NHH + 6 + 11 + k * 22, W - 20); });
+  g.strokeStyle = BLUE; g.lineWidth = 4; g.strokeRect(0, 0, W, H);
+  return cv;
 }
 function ctWaNum(v) { let d = String(v || "").replace(/[^\d+]/g, ""); if (/^0\d{10}$/.test(d)) d = "+90" + d.slice(1); else if (/^5\d{9}$/.test(d)) d = "+90" + d; else if (/^90\d{10}$/.test(d)) d = "+" + d; return d.replace(/\D/g, ""); }
 // Cüz tablosu resminde "Adnan Bozkaya (Fatma)" yerine yalnızca parantez içi "Fatma" yazılır (panodaki isim değişmez);
@@ -2888,9 +2949,9 @@ async function cuzTablosu(n, ps, out, mode) {
   const safe = n.replace(/[^\p{L}\p{N} ._-]/gu, "").trim() || "kisi";
   const files = [], imgs = [];
   for (const [k, p] of ps.entries()) {
-    const pre = mode === "ramazan" ? [] : CT.preItems(p.r, todayStr()), cv = CT.draw(ctAd(n), CT.startCuz(p.r), pre);
+    const pre = p.ay || mode === "ramazan" ? [] : CT.preItems(p.r, todayStr()), cv = p.ay ? ayTabloCiz(ctAd(n), p.r, p.h) : CT.draw(ctAd(n), CT.startCuz(p.r), pre);
     const blob = await new Promise(r => cv.toBlob(r, "image/png"));
-    files.push(new File([blob], `${safe} Kuran Hatmi ${pre.length ? "2026" : "2027"}-28${ps.length > 1 ? " (" + (k + 1) + ")" : ""}.png`, { type: "image/png" }));
+    files.push(new File([blob], `${safe} ${p.ay ? "30 Gun Hatmi" : "Kuran Hatmi " + (pre.length ? "2026" : "2027") + "-28"}${ps.length > 1 ? " (" + (k + 1) + ")" : ""}.png`, { type: "image/png" }));
     const im = el("img"); im.src = URL.createObjectURL(blob); im.alt = n + " cüz tablosu"; im.style.cssText = "width:100%;border:1px solid var(--line);border-radius:6px;margin-top:8px"; imgs.push(im);
   }
   out.replaceChildren(...imgs);
@@ -2911,7 +2972,9 @@ async function cuzTablosu(n, ps, out, mode) {
 // ---- Toplu mesaj: takvim linki + cüz tablosu (resim) ----
 const TKB = "kuran-bulk-takvim";
 const bulkTkOn = () => { try { return localStorage.getItem(TKB) !== "0"; } catch (e) { return true; } };
-function tkLinks(rows) { return [...new Set((rows || []).map(r => tkInfo(r)).filter(Boolean).map(x => x.url))].join("\n"); }
+/* rows: cüz sıraları ya da yerler ({ r, ay }); 30 Gün Hatmi yerlerinde aylık takvimin linki */
+const ayTkUrl = r => "https://ubeydpolat.github.io/Kuranhatmi1/t.html?a" + (r + 1);
+function tkLinks(rows) { return [...new Set((rows || []).map(x => typeof x === "object" ? (x.ay || isAy(x.c) ? ayTkUrl(x.r) : (tkInfo(x.r) || {}).url) : (tkInfo(x) || {}).url).filter(Boolean))].join("\n"); }
 function bulkTkTop(redraw) {
   const lb = el("label"), cb = el("input"); cb.type = "checkbox"; cb.checked = bulkTkOn(); cb.style.cssText = "width:22px;height:22px;flex:0 0 auto;padding:0;margin:0";
   lb.style.cssText = "display:flex;gap:10px;align-items:center;margin:0;font-weight:600";
@@ -3157,7 +3220,7 @@ function bulkPanel(kgAd) {
   const body = $("panelBody"); body.textContent = ""; const box = el("div"); body.append(box);
   const bk = HW.bulk({
     box, groups: data.hatimler.map((_, i) => colName(i)), kgroups: () => GRS(),
-    people: gi => allPeople().filter(n => !bulkEski || gndEski(n)).map(n => { const ps = placesOf(n).filter(p => gi < 0 || p.c === gi); return ps.length ? { n, yer: yerOf(ps), list: yerList(ps, true), rows: ps.map(x => x.r), tel: (data.telefonlar || {})[n] || "" } : null; }).filter(Boolean),
+    people: gi => allPeople().filter(n => !bulkEski || gndEski(n)).map(n => { const ps = placesOf(n).filter(p => gi < 0 || p.c === gi); return ps.length ? { n, yer: yerOf(ps), list: yerList(ps, true), rows: ps, tel: (data.telefonlar || {})[n] || "" } : null; }).filter(Boolean),
     text: p => msgFor(p.n, p.list, p.rows), link: p => okuBlokK(p.n), tpl: msgTpl, card: n => openCard(n), tel: n => { telEditOnce = n; openCard(n); }, ro: readOnly,
     top: bulkTkTop(() => bk.draw()), extra: p => bulkExtra(p),
     store: {
@@ -3241,7 +3304,7 @@ function peoplePanel(focusName) {
   const draw = () => {
     // Herkesin yerleri tek geçişte çıkarılır (kişi başına bütün tabloyu taramak yerine)
     const cur = currentCuzList().out, idx = new Map();
-    data.hatimler.forEach((col, c) => col.forEach((v, r) => cellNames(v).forEach(n => { let a = idx.get(n); if (!a) idx.set(n, a = []); if (!a.some(x => x.c === c && x.r === r)) a.push({ c, r, cur: cur[r], h: halfOf(v, n), d: donemOf(v, n) }); })));
+    data.hatimler.forEach((col, c) => col.forEach((v, r) => cellNames(v).forEach(n => { let a = idx.get(n); if (!a) idx.set(n, a = []); if (!a.some(x => x.c === c && x.r === r)) a.push(isAy(c) ? { c, r, cur: ayCuz(r), h: halfOf(v, n), d: "", ay: true } : { c, r, cur: cur[r], h: halfOf(v, n), d: donemOf(v, n) }); })));
     const tels = data.telefonlar || {}, everyone = [...idx.keys()].sort((a, b) => a.localeCompare(b, "tr")), noTelN = everyone.filter(n => !tels[n]).length;
     nt.textContent = pNoTel ? `👥 Herkesi göster (${everyone.length})` : `📵 Telefonu olmayanlar (${noTelN})`; nt.setAttribute("aria-pressed", pNoTel); nt.className = pNoTel ? "small primary" : "small";
     const eskiN = everyone.filter(gndEski).length;
@@ -3551,7 +3614,7 @@ function localCmd(t) {
   }
   const only =lt.match(/^(\d{1,2})(\s*\.?\s*cüz\S*)?$/);
   if (only && g < 0) { const r = +only[1] - 1; if (r < 0 || r > 29) return null;
-    const cur = currentCuzList().out[r], L = data.hatimler.map((col, c) => `${colName(c)}: ${cellText(col[r])}`);
+    const cur = currentCuzList().out[r], L = data.hatimler.map((col, c) => `${colName(c)}: ${cellText(col[r])}` + (isAy(c) ? ` (bu ay ${ayCuz(r)}. cüz)` : ""));
     return { msg: `${r + 1}. cüz` + (cur != null ? ` (şu an ${cur}. cüz okunuyor)` : "") + "\n" + L.join("\n"), cells: data.hatimler.map((_, c) => [c, r]) }; }
   const ns = findNames(t), cols = g >= 0 ? [g] : data.hatimler.map((_, i) => i);
   const replaceAll = fn => { const ch = []; cols.forEach(c => data.hatimler[c].forEach((v, r) => { const x = fn(v); if (x !== v) ch.push({ tur: "hucre", sutun: c, cuz: r + 1, yeni: x }); })); return ch; };
@@ -3595,13 +3658,15 @@ const FILLGAP_RE = /^(boşlukları|boş yerleri|boşları)\s+(sağdan\s+)?(doldu
 function fillGaps() {
   const isE = v => { v = (v || "").trim(); return !v || v === "Boş"; }, isX = v => (v || "").trim().startsWith("~");
   const ch = [], L = [];
+  // 30 Gün Hatmi sütunu kaydırmaya girmez: yalnız dönerli hatim sütunları arasında kaydırılır
+  const D = data.hatimler.map((_, c) => c).filter(c => !isAy(c));
   for (let r = 0; r < 30; r++) {
-    const vals = data.hatimler.map(col => (col[r] || "").trim() || "Boş");
+    const vals = D.map(c => (data.hatimler[c][r] || "").trim() || "Boş");
     const idx = vals.map((v, c) => c), keep = idx.filter(c => !isE(vals[c]) && !isX(vals[c])).concat(idx.filter(c => isX(vals[c])));
     keep.forEach((from, to) => {
-      if (from !== to) { ch.push({ tur: "hucre", sutun: to, cuz: r + 1, yeni: vals[from] }); if (!isX(vals[from])) L.push(`${r + 1}. cüz: ${vals[from]} (${colName(from)} → ${colName(to)})`); }
+      if (from !== to) { ch.push({ tur: "hucre", sutun: D[to], cuz: r + 1, yeni: vals[from] }); if (!isX(vals[from])) L.push(`${r + 1}. cüz: ${vals[from]} (${colName(D[from])} → ${colName(D[to])})`); }
     });
-    for (let c = keep.length; c < vals.length; c++) if (!isE(vals[c])) ch.push({ tur: "hucre", sutun: c, cuz: r + 1, yeni: "Boş" });
+    for (let c = keep.length; c < vals.length; c++) if (!isE(vals[c])) ch.push({ tur: "hucre", sutun: D[c], cuz: r + 1, yeni: "Boş" });
   }
   if (!ch.length) return { msg: "Doldurulacak boşluk yok: her cüzde dolu hücreler zaten solda." };
   return { msg: `Boşluklar sağdaki sütunlardan kaydırılarak doldurulacak (${L.length} kişi sola kayar, cüz numaraları aynı kalır; üstü çizili kayıtlar dolu isimlerin sağına geçer):`, ch, label: "Boşluklar sağdan kaydırılarak dolduruldu" };
@@ -3662,9 +3727,12 @@ async function tryLocal(cmd) {
 
 // ---- Yer verilince gönderilecek mesaj: yalnızca güncel cüz ve bir sonraki okuma (hatim grubu ve eski cüz yazılmaz) ----
 // h: 1 ya da 2 ise cüzün o yarısı (iki kişiye bölünmüş cüz)
-function giveMsg(r, h, d) {
+function giveMsg(r, h, d, c) {
   const tg = todayStr(), z = r + 1, son = " Allah kabul etsin. Dualarınızı beklerim.";
   const den = k => (h ? `${k}. cüzün ${yariAd(h)}ndan` : `${k}. cüzden`) + ayetBas(k, h), ye = k => (h ? `${k}. cüzün ${yariAd(h)}na` : `${k}. cüze`) + ayetBas(k, h);
+  // 30 Gün Hatmi: bu ayın cüzü ve ayın 1'inde geçilecek cüz
+  if (c != null && isAy(c)) { const now = ayCuz(r, tg), nx = ayGecis(r, tg, 1)[0];
+    return `30 Gün Hatmi'nde ${den(now)} başlayacaksınız.` + (nx ? ` 1 ${AYDAN[new Date(nx.t).getUTCMonth()]} itibaren ${den(nx.cuz)} devam edeceksiniz; her ayın 1'inde bir sonraki cüze geçilir.` : "") + son; }
   if (!supported(tg) || U(tg) < U(LIST_START)) return `Kur'an hatimine ${den(z)} başlayacaksınız.` + son;
   // "#" ile bölünmüş cüz: Ramazan kısmını okuyan yalnız Ramazan'da, diğeri yalnız Ramazan dışında okur
   if (d === "ram" && !ramazanNow(tg)) { const st = ramazanStart(r);
@@ -3686,11 +3754,11 @@ function giveWaBox(n, msg) {
     save: (k, v) => { if (readOnly) return false; telSave(k, v); logOp(k + " telefonu kaydedildi"); return true; } });
 }
 // Hücreye dokunarak ya da komutla yer verilince üstteki bildirimden açılır
-function givePanel(n, r, msg, h, d) {
+function givePanel(n, r, msg, h, d, c) {
   editing = null; $("sheet").hidden = true;
   $("panelTitle").textContent = n + " · WhatsApp";
   const body = $("panelBody"); body.textContent = "";
-  const g = giveWaBox(n, msg || giveMsg(r, h, d)); body.append(g.box); g.open(!!msg);
+  const g = giveWaBox(n, msg || giveMsg(r, h, d, c)); body.append(g.box); g.open(!!msg);
   const cb = el("button", "small", "👤 Kişi kartı"); cb.type = "button"; cb.style.marginTop = "10px"; cb.onclick = () => openCard(n); body.append(cb);
   $("shade").hidden = false; $("panel").hidden = false;
 }
@@ -3706,10 +3774,11 @@ function showGive(n, cz) {
   hl = new Set(); render();
   const all = emptyCells(), cur = currentCuzList().out;
   let list = cz ? all.filter(x => x.r === cz - 1) : all, note = "";
+  const curX = x => isAy(x.c) ? ayCuz(x.r) : cur[x.r];
   // İstenen cüz bütün hatimlerde doluysa yeni hatim açmayı da öner
   const newName = nextHatimName(data.hatimler.map((_, i) => colName(i)));
-  const yeniX = (cz && !list.length) ? { c: data.hatimler.length, r: cz - 1, ip: null, yeni: true } : null;
-  if (yeniX) { note = `${cz}. cüz bütün hatimlerde dolu. Yeni bir hatim (${newName}) açıp ${cz}. cüzü oraya yazalım mı?` + (all.length ? ` Ya da aşağıdaki boş yerlerden birini seçin.` : ""); list = [yeniX].concat(all); }
+  const yeniX = (cz && !list.some(x => !isAy(x.c))) ? { c: data.hatimler.length, r: cz - 1, ip: null, yeni: true } : null;
+  if (yeniX) { note = `${cz}. cüz bütün hatimlerde dolu. Yeni bir hatim (${newName}) açıp ${cz}. cüzü oraya yazalım mı?` + (all.length ? ` Ya da aşağıdaki boş yerlerden birini seçin.` : ""); list = [yeniX].concat(all.filter(x => !(isAy(x.c) && x.r !== cz - 1))); }
   cmdOut.hidden = false; cmdQueries.textContent = ""; cmdChanges.textContent = ""; proposed = null; $("cmdConfirm").hidden = true;
   cmdAnswer.className = "cmd-answer";
   if (!list.length) { cmdAnswer.textContent = "Listede boş cüz yok. Hangi cüzü vereyim? Cüz numarasıyla söyleyin (ör. “Ahmet'e 5. cüz”), yeni hatim açıp oraya yazayım."; $("cmdExtra").textContent = ""; return; }
@@ -3735,7 +3804,7 @@ function showGive(n, cz) {
     const b = el("button"); b.type = "button";
     b.append(el("span", "", `${x.r + 1}. cüz`));
     if (x.yeni) b.append(el("small", "", `${newName} açılır, ${x.r + 1}. cüze yazılır`));
-    if (cur[x.r] != null) b.append(el("small", "", `şu an ${cur[x.r]}. cüz`));
+    if (curX(x) != null) b.append(el("small", "", `şu an ${curX(x)}. cüz`));
     if (x.ip) b.append(el("small", "", `iptal: ${x.ip}`));
     b.onclick = () => {
       const name = inp.value.trim().replace(/\s+/g, " ").slice(0, 80);
@@ -3762,7 +3831,7 @@ function showGive(n, cz) {
       bs.forEach(y => y.disabled = true); inp.disabled = true;
       applyChanges([{ tur: "hucre", sutun: x.c, cuz: x.r + 1, yeni: name, eski: old }], `Cüz verildi: ${name} → ${colName(x.c)}, ${x.r + 1}. cüz`);
       }
-      const now = cur[x.r] != null ? ` (şu an ${cur[x.r]}. cüz okunuyor)` : "";
+      const now = curX(x) != null ? ` (şu an ${curX(x)}. cüz okunuyor)` : "";
       const done = `✓ ${name} → ${colName(x.c)}, ${x.r + 1}. cüz yazıldı${now}.`;
       cmdAnswer.textContent = done;
       // Sonuç ve kaydetme durumu seçilen yerin hemen altında
@@ -3770,7 +3839,7 @@ function showGive(n, cz) {
       const mo = new MutationObserver(() => { st.textContent = statusEl.textContent; st.className = "give-st" + (statusEl.className.includes("err") ? " err" : statusEl.className.includes("ok") ? " ok" : ""); });
       mo.observe(statusEl, { childList: true, characterData: true, subtree: true, attributes: true });
       setTimeout(() => mo.disconnect(), 20000);
-      const msg = giveMsg(x.r), gw = giveWaBox(name, msg);
+      const msg = giveMsg(x.r, 0, "", x.c), gw = giveWaBox(name, msg);
       const row = el("div", "cmd-row");
       const ub = el("button", "", "↶ Geri al"); ub.type = "button";
       ub.onclick = () => { mo.disconnect(); const e = undoLast(); showGive(name, cz); if (e) cmdAnswer.textContent = "Geri alındı: " + e.m + ". İsterseniz başka bir cüz seçin."; };
@@ -4066,14 +4135,14 @@ const kMesaj = window.HPMesaj ? HPMesaj.kur({
     if (t == null) return waMsg(n);
     const ps = placesOf(n), list = yerList(ps, true);
     if (list.length > 1) t = t.replace(/cüz:(\s*\{yerler\})/g, "cüzler:$1").replace(/yeriniz:/g, "yerleriniz:");
-    return HW.fill(t, { isim: n, yerler: yerMsg(list) || "—", tarih: HW.today(), takvim: t.includes("{takvim}") ? tkLinks(ps.map(x => x.r)) : "" });
+    return HW.fill(t, { isim: n, yerler: yerMsg(list) || "—", tarih: HW.today(), takvim: t.includes("{takvim}") ? tkLinks(ps) : "" });
   },
   tpl: msgTpl,
   okuma: (n, k) => { try { return window.HPOku && data ? HPOku.blok(n, allPeople(), okuLinkleri, k) : ""; } catch (e) { return ""; } },
   yerYazi: x => data ? yerMsg(yerList(placesOf(x), true)) : "",
   yerAnahtar: ["{yerler}"],
   kayit: { get: () => (data && data.mesajKaydi) || {}, set: v => { if (readOnly || !data) return false; data.mesajKaydi = v; scheduleSave(); return true; } },
-  takvim: n => { const l = data ? tkLinks(placesOf(n).map(x => x.r)) : ""; return l ? "Hatim cüz bilgilerinizi bu linkten telefonunuzun takvimine kaydedebilirsiniz.\n" + l : ""; },
+  takvim: n => { const l = data ? tkLinks(placesOf(n)) : ""; return l ? "Hatim cüz bilgilerinizi bu linkten telefonunuzun takvimine kaydedebilirsiniz.\n" + l : ""; },
   gruplar: () => data ? GRS() : [],
   grupOlustur: (ad, u) => { if (readOnly || !data) return false; GRS().push({ ad, uyeler: [...new Set(u)] }); GRS().sort((a, b) => a.ad.localeCompare(b.ad, "tr")); logOp(`“${ad}” grubu oluşturuldu (${u.length} kişi)`); scheduleSave(); return true; },
   secimler: () => data ? [...data.hatimler.map((col, i) => ({ ad: colName(i), kisiler: [...new Set(col.flatMap(v => cellNames(v)))] })),
