@@ -2313,9 +2313,11 @@ const HELP=`Limitinizden düşmeyen komutlar:
 • Ahmet Yılmaz'a 4 sayfa ver — 4 sayfalık boş yerleri listeler, dokununca verir
 • Ahmet Yılmaz'a 29. cüzden 2 sayfa ver — yalnız o cüzdeki boş yerleri listeler (“son 2 sayfa” denirse sondan)
 • Ahmet Yılmaz'a sayfa 81-84 ver — o mushaf sayfalarını verir
+• Ahmet 5 sayfa = 5 sayfalık yer · Ahmet 5. sayfa = mushafın 5. sayfası (“ver” demeseniz de olur)
 • Ahmet Yılmaz'a cüz ver — boş cüzleri listeler, seçip Uygula'ya basınca verir
 • Ahmet Yılmaz Yasin (kişi adı + sure adı; Ahmet Yasin Mülk de olur) — o sureyi o kişiye verir (onay ister; sure doluysa durumu ve boş alternatifleri gösterir)
 • Ahmet'e Yasin, Mülk ve Nebe sureleri — hangisi boş, hangisi dolu gösterir; dolu olana benzer uzunlukta boş sure önerir ve kişiye gönderilecek hazır mesajı yazar
+Yer verme sırası (cüz, sure, sayfa): istenen yer tamamen boşsa verilir; bir kısmı alınmışsa ve aynı büyüklükte tamamen boş yer varsa o önerilir; yoksa boşluğu olan yer bütün olarak verilir (kesişme önemsenmez), tamamen doluysa en yakın boşluklu yer önerilir.
 • 5. cüzü boşalt — o cüzdeki kayıtları siler
 • Ahmet Yılmaz yerine Ali Veli — ismi her kayıtta değiştirir
 • Ahmet Yılmaz sil — kişiyi ve kayıtlarını siler (onay ister)
