@@ -70,7 +70,7 @@
     "#yeral .izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:10px}" +
     /* önerilen boş cüzler: yazının altında tek sırada yan yana (en fazla 5), çerçeve bir tık belirgin */
     "#yeral .oneri{display:block;width:auto;padding:0;border:0;background:none;text-align:left}#yeral .oneri:active{background:none}" +   /* isim önerisi (.oneri) görünümü buraya karışmasın: yazı üstte, cüzler altta */
-    "#yeral .oneri .izgara{grid-template-columns:repeat(5,1fr);gap:6px}" +
+    "#yeral .oneri .izgara{grid-template-columns:repeat(3,1fr);gap:6px}" +
     "#yeral .oneri .izgara button{padding:11px 2px;white-space:nowrap;font-size:.9rem;border-color:#cfae7c;border-color:color-mix(in srgb,var(--cizgi),var(--ink) 22%)}" +
     "#yeral .izgara button,#yeral .liste button{border:1px solid var(--cizgi);background:var(--bg);color:var(--ink);border-radius:12px;padding:11px 8px;font:inherit;font-weight:650;cursor:pointer;text-align:center}" +
     "#yeral .liste{display:flex;flex-direction:column;gap:6px;margin-top:8px}" +
@@ -316,7 +316,7 @@
     });
   }
   /* Cüz al: iki seçenek. "Herhangi bir cüzü al" → ilk boş cüz teklif edilir.
-     "İstediğim cüzü al" → yazılan cüz boşsa verilir; boş değilse ona en yakın 5 boş cüz önerilir, seçilen verilir. */
+     "İstediğim cüzü al" → yazılan cüz boşsa verilir; boş değilse ona en yakın 3 boş cüz önerilir, seçilen verilir. */
   function ucCuz(ici, pano) {
     pano = pano || "ucaylar";
     ici.innerHTML = '<div class="uc"' + (pano === "kuran" ? "" : ' style="margin-top:10px"') + '><button type="button" class="dg" data-k="her">Herhangi bir cüzü al</button><button type="button" class="dg" data-k="iste">İstediğim cüzü al</button></div><div class="ici"></div>';
@@ -356,7 +356,7 @@
     cuzTeklif(c, true, pano).then(function (t) {
       if (!t || t === true) return;
       (t.oneri ? Promise.resolve({ ucaylar: { bosCuz: t.oneri } }) : durumAl()).then(function (j) {
-        var L = bosCuzler(j).filter(function (n) { return n !== c; }).sort(function (a, b) { return Math.abs(a - c) - Math.abs(b - c) || a - b; }).slice(0, 5).sort(function (a, b) { return a - b; });
+        var L = bosCuzler(j).filter(function (n) { return n !== c; }).sort(function (a, b) { return Math.abs(a - c) - Math.abs(b - c) || a - b; }).slice(0, 3).sort(function (a, b) { return a - b; });
         if (!L.length) { on.innerHTML = '<p class="msj">İstediğiniz cüz (' + c + '. cüz) dolu. Şu an boş cüz yok' + (pano === "kuran" ? "." : "; sure ya da sayfa alabilirsiniz.") + '</p>'; return; }
         on.innerHTML = '<p class="msj">İstediğiniz cüz (' + c + '. cüz) dolu. Boş cüzlerden birini seçebilirsiniz:</p><div class="izgara">' + L.map(function (n) { return '<button type="button" data-c="' + n + '">' + n + ". cüz</button>"; }).join("") + "</div>";
         on.querySelectorAll("[data-c]").forEach(function (b) { b.onclick = function () { cuzTeklif(+b.getAttribute("data-c"), false, pano); }; });

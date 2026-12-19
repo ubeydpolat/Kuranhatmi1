@@ -134,7 +134,7 @@ const HatimYerAl = (function () {
     for (let r = 0; r < 30; r++) if (!z[r]) z[r] = kay == null ? r + 1 : (r + kay) % 30 + 1;
     return z;
   }
-  /* "İstediğim cüzü al": bugün N. cüzü okuyacak boş yer varsa o verilir; yoksa en yakın 5 boş cüz önerilir */
+  /* "İstediğim cüzü al": bugün N. cüzü okuyacak boş yer varsa o verilir; yoksa en yakın 3 boş cüz önerilir */
   function kuranIste_(ic, d, n) {
     const z = kuranSatirCz_(ic, d), r = z.indexOf(n);
     const bosC = r2 => { for (let c = 0; c < d.hatimler.length; c++) if (bos(d.hatimler[c][r2])) return c; return -1; };
@@ -143,7 +143,7 @@ const HatimYerAl = (function () {
     /* istenen cüz panodaki hatimlerin herhangi birinde boşsa o verilir (soldan ilk boş olan hatim) */
     const c = r >= 0 ? bosC(r) : -1; if (c >= 0) return { teklif: yap(c, r) };
     const L = []; for (let r2 = 0; r2 < 30; r2++) if (bosC(r2) >= 0 && L.indexOf(z[r2]) < 0) L.push(z[r2]);
-    return { dolu: true, oneri: L.sort((a, b) => Math.abs(a - n) - Math.abs(b - n) || a - b).slice(0, 5).sort((a, b) => a - b) };
+    return { dolu: true, oneri: L.sort((a, b) => Math.abs(a - n) - Math.abs(b - n) || a - b).slice(0, 3).sort((a, b) => a - b) };
   }
 
   // ===================== Üç Aylar =====================
