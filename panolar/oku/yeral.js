@@ -69,6 +69,7 @@
     "#yeral .uc .dg{flex:1}" +
     "#yeral .izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:10px}" +
     /* önerilen boş cüzler: yazının altında tek sırada yan yana (en fazla 5), çerçeve bir tık belirgin */
+    "#yeral .oneri{display:block;width:auto;padding:0;border:0;background:none;text-align:left}#yeral .oneri:active{background:none}" +   /* isim önerisi (.oneri) görünümü buraya karışmasın: yazı üstte, cüzler altta */
     "#yeral .oneri .izgara{grid-template-columns:repeat(5,1fr);gap:6px}" +
     "#yeral .oneri .izgara button{padding:11px 2px;white-space:nowrap;font-size:.9rem;border-color:#cfae7c;border-color:color-mix(in srgb,var(--cizgi),var(--ink) 22%)}" +
     "#yeral .izgara button,#yeral .liste button{border:1px solid var(--cizgi);background:var(--bg);color:var(--ink);border-radius:12px;padding:11px 8px;font:inherit;font-weight:650;cursor:pointer;text-align:center}" +
