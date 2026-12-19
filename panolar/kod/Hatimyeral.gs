@@ -136,8 +136,17 @@ const HatimYerAl = (function () {
   function ucSureBoyu(s) { return sayfaBoyu(OFF[s - 1], OFF[s] - 1); }
   function ucSureTeklif(dolu, s) {
     const a = OFF[s - 1], b = OFF[s] - 1, boy = ucSureBoyu(s);
-    /* Kural (2026-12-19): surede herhangi bir boşluk varsa sure bütün olarak verilir (kesişme göz ardı); yalnız tamamen doluysa başka sureler önerilir */
-    if (!kapsar(dolu, a, b)) return { bos: true, teklif: { r: [{ tur: 'sure', sure: s }], etiket: etiket({ tur: 'sure', sure: s }), boy: sh(boy) } };
+    /* Kural (2026-12-19): 1) tamamen boşsa verilir. 2) kısmen doluysa ve aynı büyüklükte tamamen boş sure varsa önce o önerilir.
+       3) öyle bir sure yoksa: boşluğu varsa sure bütün olarak verilir (kesişme göz ardı); tamamen doluysa en yakın boşluklu yer önerilir. */
+    const tek = { bos: true, teklif: { r: [{ tur: 'sure', sure: s }], etiket: etiket({ tur: 'sure', sure: s }), boy: sh(boy) } };
+    if (!kesisir(dolu, a, b)) return tek;
+    if (!kapsar(dolu, a, b)) {
+      const E = [];
+      for (let k = 1; k <= 114; k++) { if (k === s || kesisir(dolu, OFF[k - 1], OFF[k] - 1)) continue; const L = ucSureBoyu(k); if (Math.abs(L - boy) <= Math.max(1, boy / 2)) E.push({ k: k, L: L, f: Math.abs(L - boy) }); }
+      if (!E.length) return tek;
+      E.sort((x, y) => x.f - y.f);
+      return { bos: false, kismen: true, sure: SURE[s - 1], boy: sh(boy), oneriler: E.slice(0, 6).map(x => ({ r: [{ tur: 'sure', sure: x.k }], etiket: etiket({ tur: 'sure', sure: x.k }), boy: sh(x.L) })) };
+    }
     /* Dolu: uzunluğu en yakın sureler (kısa ya da uzun olabilir); önce tamamen boş olanlar, yoksa içinde boşluk olanlar */
     const A = [];
     for (let k = 1; k <= 114; k++) { if (k === s || kapsar(dolu, OFF[k - 1], OFF[k] - 1)) continue; const L = ucSureBoyu(k); A.push({ k: k, L: L, t: kesisir(dolu, OFF[k - 1], OFF[k] - 1) ? 1 : 0, f: Math.abs(L - boy) }); }
@@ -166,11 +175,12 @@ const HatimYerAl = (function () {
      kesişen kısım iki kez sayılmaz. Böylece sayfa kenarlarında parça yer kalmaz. */
   const kapsar = (iv, a, b) => iv.some(v => v[0] <= a && v[1] >= b);
   const sayfaAra = (j, p) => [Math.max(DS[p], j.a), Math.min(DS[p + 1] - 1, j.b)];
-  function ucSayfaTeklif(dolu, n) {
+  /* tam: yalnız tamamen boş sayfalar (önce bunlar denenir: hatim önce boş yerlerden dolsun); değilse boşluğu olan sayfalar */
+  function ucSayfaTeklif(dolu, n, tam) {
     const adaylar = [];
     J.forEach(j => {
       const bosP = [];
-      for (let p = j.p1; p <= j.p2; p++) { const [a, b] = sayfaAra(j, p); if (a <= b && !kapsar(dolu, a, b)) bosP.push(p); }
+      for (let p = j.p1; p <= j.p2; p++) { const [a, b] = sayfaAra(j, p); if (a <= b && (tam ? !kesisir(dolu, a, b) : !kapsar(dolu, a, b))) bosP.push(p); }
       if (bosP.length < n) return;
       const kosu = []; bosP.forEach(p => { const l = kosu[kosu.length - 1]; if (l && l[1] + 1 === p) l[1] = p; else kosu.push([p, p]); });
       adaylar.push({ j: j, bosSay: bosP.length, kosu: kosu, bosP: bosP, hepsi: !kesisir(dolu, j.a, j.b) });
@@ -465,7 +475,7 @@ const HatimYerAl = (function () {
   function durum_(ic) {
     const out = {};
     try { const t = ic.storeOku_('kuran'); if (t) { const d = JSON.parse(t); const o = kuranCz_(ic, d, kuranIlk(d)); out.kuran = Object.assign(o, { etiket: kuranEtiket(o) }); } } catch (e) {}
-    try { const S = ic.storeOku_('ucaylar'); if (S) { const dl = ucDolu(S); out.ucaylar = { bosCuz: ucBosCuzler(dl), sureler: SURE, boy: AC.map((_, i) => Math.round(ucSureBoyu(i + 1) * 10) / 10) }; } } catch (e) {}
+    try { const S = ic.storeOku_('ucaylar'); if (S) { const dl = ucDolu(S); out.ucaylar = { bosCuz: ucBosCuzler(dl), kismiCuz: J.filter(j => kesisir(dl, j.a, j.b) && !kapsar(dl, j.a, j.b)).map(j => j.n), sureler: SURE, boy: AC.map((_, i) => Math.round(ucSureBoyu(i + 1) * 10) / 10) }; } } catch (e) {}
     try { const S = ic.storeOku_('cevsen'); const L = S && S.docs['liste/aktif']; if (L) { const o = cevIlk(L); out.cevsen = o ? Object.assign(o, { etiket: cevEtiket(L, o) }) : { dolu: true }; } } catch (e) {}
     return out;
   }
@@ -474,8 +484,12 @@ const HatimYerAl = (function () {
     const S = ic.storeOku_('ucaylar'); if (!S) return { error: 'Üç Aylar panosu bulunamadı' };
     const dl = ucDolu(S);
     if (b.tur === 'sure') { const s = Math.floor(+b.sure); if (!isInt(s, 1, 114)) return { error: 'Sure bulunamadı' }; return ucSureTeklif(dl, s); }
-    if (b.tur === 'sayfa') { const n = Math.floor(+b.n); if (!isInt(n, 1, 20)) return { error: 'Sayfa miktarı 1 ile 20 arasında olmalı.' }; const t = ucSayfaTeklif(dl, n) || ucKismiTeklif(dl, n); return t ? { teklif: t } : { yok: true, enFazla: ucEnFazla(dl) }; }
-    if (b.tur === 'cuz') { const c = Math.floor(+b.cuz); if (!isInt(c, 1, 30)) return { error: 'Geçersiz cüz' }; const j = J[c - 1]; return kesisir(dl, j.a, j.b) ? { dolu: true } : { teklif: { r: [{ tur: 'cuz', cuz: c }], etiket: etiket({ tur: 'cuz', cuz: c }) } }; }
+    if (b.tur === 'sayfa') { const n = Math.floor(+b.n); if (!isInt(n, 1, 20)) return { error: 'Sayfa miktarı 1 ile 20 arasında olmalı.' }; const t = ucSayfaTeklif(dl, n, true) || ucSayfaTeklif(dl, n, false) || ucKismiTeklif(dl, n); return t ? { teklif: t } : { yok: true, enFazla: ucEnFazla(dl) }; }
+    if (b.tur === 'cuz') {   /* tamamen boşsa verilir; tamamen boş cüz kalmadıysa boşluğu olan cüz bütün olarak verilir */
+      const c = Math.floor(+b.cuz); if (!isInt(c, 1, 30)) return { error: 'Geçersiz cüz' }; const j = J[c - 1];
+      const ok = !kesisir(dl, j.a, j.b) || (!ucBosCuzler(dl).length && !kapsar(dl, j.a, j.b));
+      return ok ? { teklif: { r: [{ tur: 'cuz', cuz: c }], etiket: etiket({ tur: 'cuz', cuz: c }) } } : { dolu: true };
+    }
     return { error: 'Geçersiz istek' };
   }
   function al_(ic, b) {
@@ -520,7 +534,7 @@ const HatimYerAl = (function () {
       /* sayfa kaydında: her sayfanın boş bir kısmı olmalı (kesişme serbest); diğerlerinde hiç kesişme olmamalı */
       const doluMu = x => {
         if (x.tur === 'sayfa') { const j = J[x.cuz - 1]; for (let p = j.p1 + x.bas - 1; p <= j.p1 + x.son - 1; p++) { const [a, b] = sayfaAra(j, p); if (a <= b && kapsar(dl, a, b)) return true; } return false; }
-        const sp = recSpan(x); return x.tur === 'sure' && x.bas == null ? kapsar(dl, sp[0], sp[1]) : kesisir(dl, sp[0], sp[1]);
+        const sp = recSpan(x); return (x.tur === 'sure' && x.bas == null) || x.tur === 'cuz' ? kapsar(dl, sp[0], sp[1]) : kesisir(dl, sp[0], sp[1]);
       };
       if (R.some(doluMu)) return { dolu: true };
       /* Boş yer hesabından (havuz) düşülür: çakışan havuz kayıtları silinir, kalan kısımları yeniden yazılır */
