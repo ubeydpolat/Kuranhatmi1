@@ -1173,6 +1173,13 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     /* tek dokunuş: sayfanın sonundaki betik cubukGoster'i tanımladıktan sonra ona eklenir */
     addEventListener("DOMContentLoaded", function () { var eski = window.cubukGoster; window.cubukGoster = function () { if (eski) eski(); goster(); }; });
     addEventListener("scroll", function () { if (kal.classList.contains("acik")) kalanYaz(); }, { passive: true });
+    /* fırlatmayla sayfa çevrilince yalnız "… sayfa kaldı" yazısı kısa süre görünür */
+    window.kalGoster = function () {
+      if (kon.classList.contains("acik")) return goster();
+      if (!document.querySelector("#icerik .sayfa")) return;
+      kalanYaz(); kal.classList.add("acik");
+      clearTimeout(gizle); gizle = setTimeout(function () { kal.classList.remove("acik"); }, 2500);
+    };
   })();
   /* uzun basışta telefonun kendi menüsü (kopyala/ara) çıkmasın */
   $("#icerik").addEventListener("contextmenu", function (ev) { if (ev.target.closest(".ay")) ev.preventDefault(); });
@@ -2137,7 +2144,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       var simdi = scrollY; scrollTo(0, d.s); var h = hedefBul(hiz < 0); scrollTo(0, simdi);
       /* sayfa çevrilirken çok hafif titreşim (telefon destekliyorsa) */
       if (Math.abs(h - d.s) > 2) try { if (navigator.vibrate) navigator.vibrate(8); } catch (x) {}
-      kay(h);
+      kay(h); if (Math.abs(h - d.s) > 2 && window.kalGoster) window.kalGoster();
     }, { passive: true });
     addEventListener("touchcancel", function () { dk = null; }, { passive: true });
     window.koOturt = function () { cancelAnimationFrame(anim); oturt(); };
