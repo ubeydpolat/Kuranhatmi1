@@ -635,7 +635,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       o.onclick = function (e) { if (e.target === o) o.remove(); };
       document.body.appendChild(o); return true;
     }
-    return { ciz: yenile, tur: tur, kazada: kazada, cikisSor: cikisSor };
+    return { ciz: yenile, tur: tur, kazada: kazada, kgun: kazada ? A.s : 0, cikisSor: cikisSor };
   })();
   var HZS = {};   /* yer no → kitap sayfası */
   var AR = "٠١٢٣٤٥٦٧٨٩";
@@ -1288,6 +1288,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   };
   /* Açılışta: kaldığı yere gider ve üstte küçük bir bilgi gösterir */
   /* Günlük okuma (?g=1, Üç Aylar ve Cevşen linkleri): her gün aynı yerler baştan okunur; kaldığı yer yalnız o gün geçerlidir */
+  /* Önceki (kaza) bir yer okunurken kaldığı yer ayrı tutulur: Üç Aylar'da her gün aynı yerler olduğu için
+     dünkü yer sonuna kadar okununca "Bugünkü yerime geç" bugünkü yeri yine sondan açıyordu (2026-12-19) */
+  function KZEK() { return TK && TK.kazada && TK.kgun ? "_kz" + TK.kgun : ""; }
   function gunlukSifirla() {
     if (!YERK || !(q.get("g") === "1" || q.get("hr"))) return;
     if (+LS.get(YERK + "_gun") !== BUGUN) { LS.set(YERK, ""); LS.set(YERK + "_gun", String(BUGUN)); }
@@ -1444,7 +1447,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     if (!N) { $("#icerik").innerHTML = '<div class="yuk">Gösterilecek yer yok.</div>'; return; }
     /* Kaldığı yer ve işaret kişi adına göre ayet olarak saklanır: yerler değişse (başkasına yer verilse) de kaybolmaz */
     var kim = AD || "parcali";
-    ISK = "ko_isaret_k_" + kim; YERK = "ko_yer_k_" + kim;
+    ISK = "ko_isaret_k_" + kim; YERK = "ko_yer_k_" + kim + KZEK();
     var ad = function (v) { return SURE[Math.floor(v / 1000)].tr + " " + (v % 1000); };
     parts.forEach(function (x, k) {
       var rows = x.rows, p1 = rows[0][2], p2 = rows[rows.length - 1][2]; top += p2 - p1 + 1; x.p1 = p1; x.p2 = p2;
@@ -1954,7 +1957,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     }
     $("#sayfaBil").onclick = function () { hzSec(false); };
     $("#bas").onclick = function () { hzSec(true); }; $("#bas").classList.add("sec");
-    ISK = (TUM ? "hz_isaret_t" : "hz_isaret_b") + HZ; YERK = (TUM ? "hz_yer_t" : "hz_yer_b") + HZ; isaretCiz(); ayracCiz();
+    ISK = (TUM ? "hz_isaret_t" : "hz_isaret_b") + HZ; YERK = (TUM ? "hz_yer_t" : "hz_yer_b") + HZ + KZEK(); isaretCiz(); ayracCiz();
     /* ?tkr=… : tekrarlı okuma doğrudan açılır (okuma yerleri ekranındaki "Tekrarlı okumalar") */
     var AYH = +q.get("ay") || 0;
     if (AYH) { q.delete("ay"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {} setTimeout(function () { var bl = document.querySelector(".bilgi"); if (bl) bl.remove(); oynadi = true; ayGit(AYH, true); }, 60); }
