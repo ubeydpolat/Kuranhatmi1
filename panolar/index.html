@@ -49,7 +49,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .iki a { display:flex; align-items:center; justify-content:center; gap:8px; min-height:56px; border-radius:14px; background:var(--acc); color:#fff; text-decoration:none; font-weight:700; font-size:1.05rem; }
   :root[data-theme=dark] .iki a { color:#0d1a16; }
   .bugun { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:6px 14px; margin-bottom:16px; }
-  .bugun h2 { font-size:1rem; margin:8px 0 2px; }
+  details.bugun { margin-top:0; } .bugun > summary { font-size:1rem; font-weight:700; padding:8px 0; }
   .bsat { display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--line); text-decoration:none; color:inherit; min-height:48px; }
   .bsat:first-of-type { border-top:0; } .bsat>span.b { flex:0 0 1.6rem; text-align:center; font-size:1.15rem; }
   .bsat>span.y { flex:1 1 auto; } .bsat small { display:block; color:var(--soft); }
@@ -77,14 +77,15 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   <input type="search" id="ara" placeholder="🔍 İsim ara (bütün panolarda)" aria-label="İsim ara" autocomplete="off" spellcheck="false" autocapitalize="words">
   <div id="oneri" hidden></div>
   <div class="iki"><a href="ortak/#kisiler">👥 Kişiler</a><a href="ortak/#mesajlar">💬 Mesajlar</a></div>
-  <section class="bugun" aria-label="Bugün">
-    <h2>📅 Bugün</h2>
+  <details class="bugun" id="bugunK">
+    <summary>📅 Bugün</summary>
     <div class="bsat" id="bOku"><span class="b">⏰</span><span class="y">Okumayanlar<small id="bOkuY">Yükleniyor…</small></span></div>
     <div id="okList" hidden></div>
     <div class="bsat" id="bBos"><span class="b">📭</span><span class="y">Boş yerler<small id="bBosY">Yükleniyor…</small></span></div>
     <div class="bsat" id="bTlp" role="button" tabindex="0" style="cursor:pointer"><span class="b">🔔</span><span class="y">Hareketler<small id="bTlpY">Yükleniyor…</small></span><span id="bTlpS"></span></div>
     <div id="talepler" hidden></div>
-  </section>
+  </details>
+  <script>(function(){var d=document.getElementById("bugunK");try{d.open=localStorage.getItem("hp_bugun_acik")==="1";}catch(e){}d.addEventListener("toggle",function(){try{localStorage.setItem("hp_bugun_acik",d.open?"1":"0");}catch(e){}});})();</script>
   <a class="pano" href="kuran/"><span class="i">📖</span><span>Kur'an Hatimi<small>30 cüz, haftalık / Ramazan'da günlük</small></span></a>
   <a class="pano" href="ucaylar/"><span class="i">🌙</span><span>Üç Aylar Hatmi<small>Cüz ve sayfa dağıtımı</small></span></a>
   <a class="pano" href="cevsen/"><span class="i">📿</span><span>Cevşen Hatmi<small>6 grup × 14 bölüm, günlük</small></span></a>
