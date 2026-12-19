@@ -1470,12 +1470,12 @@ async function apply(adds,dels,meta={}){
  const bekliyor=!res||res.some(x=>x.status=="rejected");
  if(bekliyor)warn("İnternet bağlantısı zayıf: değişiklik bu cihazda bekliyor, bağlantı gelince kendiliğinden kaydedilecek. Sayfayı kapatmayın.");
  let gv=done.ekle.filter(r=>r.kisi);if(havuz&&gv.some(r=>!isHavuz(r.kisi)))gv=gv.filter(r=>!isHavuz(r.kisi));
- if(gv.length){const n=gv[0].kisi,mine=gv.filter(r=>r.kisi==n),more=gv.length-mine.length;
+ let wa=null;if(gv.length){const n=gv[0].kisi,mine=gv.filter(r=>r.kisi==n),more=gv.length-mine.length;
   const txt=`${n}: ${mine.map(label).join(", ")} verildi${more?` (+${more} kayıt)`:""}`;
-  const wm=giveMsgU(mine,n);
+  const wm=giveMsgU(mine,n);wa={n,wm};
   if(window.setToastAction)window.setToastAction("✓ "+txt+" · WhatsApp ›",()=>givePanelU(n,wm));
   if(!$("chat").hidden&&!meta.waYok)setTimeout(()=>{const b=btn(null,()=>openCard(n),"cardlink");b.append(el("b","👤 "+n),el("small","Kartı aç: telefon ekle, ara"));$("log").append(b,giveWaBoxU(n,wm).box);$("log").scrollTop=1e9},0)}
- return{eklenen:done.ekle.length,silinen:done.sil.length,bekliyor}}
+ return{eklenen:done.ekle.length,silinen:done.sil.length,bekliyor,wa}}
 document.addEventListener("hp-kuyruk-bos",()=>{if(/^İnternet bağlantısı zayıf/.test($("warn").textContent))warn("")});
 /* Yer verirken (yalnız ekleme) önce ekranın altında onay sorulur */
 function askGive(a){return new Promise(res=>{
@@ -1489,7 +1489,9 @@ function askGive(a){return new Promise(res=>{
  const r=el("div",null,"row"),done=v=>{box.remove();res(v)};
  r.append(btn("Uygula",()=>done(true),"main"),btn("Vazgeç",()=>done(false)));box.append(r);document.body.append(box)})}
 if(!document.getElementById("giveaskcss")){const st=document.createElement("style");st.id="giveaskcss";st.textContent=".giveask{position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:var(--card,#fff);color:inherit;border:2px solid var(--accent,#2f6f4f);border-radius:12px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:560px;margin:0 auto;display:grid;gap:8px}.giveask p{margin:0;white-space:pre-line;font-weight:600}.giveask .warnline{color:#b3412f;font-weight:600}.giveask .row{display:flex;gap:8px}";document.head.append(st)}
-async function manual(a,d,meta){if(busy)return;if(a.length&&!d.length&&!(await askGive(a)))return;busy=true;render();try{const n=await apply(a,d,meta);if(!n.bekliyor)warn("")}catch(e){warn("Kaydedilemedi. Bağlantınızı ve düzenleme izninizi kontrol edip yeniden deneyin.")}busy=false;render()}
+async function manual(a,d,meta){if(busy)return;const ver=a.length&&!d.length;if(ver&&!(await askGive(a)))return;busy=true;render();try{const n=await apply(a,d,ver?{...meta,waYok:true}:meta);if(!n.bekliyor)warn("");
+ /* Panodan yer/sure verilince WhatsApp bildirimi hemen alttan açılır (yalnız toast'a kalmaz) */
+ if(ver&&n.wa)setTimeout(()=>{try{givePanelU(n.wa.n,n.wa.wm)}catch(e){}},0)}catch(e){warn("Kaydedilemedi. Bağlantınızı ve düzenleme izninizi kontrol edip yeniden deneyin.")}busy=false;render()}
 
 /* ---- Arama: yalnızca isim, cüz numarası veya sure adı yazılırsa ---- */
 const norm=s=>String(s).toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ı/g,"i").replace(/['’`^]/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
