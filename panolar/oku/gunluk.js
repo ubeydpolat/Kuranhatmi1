@@ -81,7 +81,7 @@
   /* ---------- Yenilikler: uygulamaya yeni eklenenler, her cihazda bir kez (eklendiği günden 30 gün boyunca) gösterilir ----------
      Yeni bir değişiklik eklenince listeye yeni kimlikle (id) bir satır eklenir. g: eklendiği gün (yıl, ay, gün). */
   var YENILIK = [
-    { id: "n:20261219-yon", g: [2026, 12, 19], s: "↻", y: "Yenilik: Ekranı sabitleme", alt: "Ana ekranın üstündeki yeşil şeritte ↻ düğmesi var. Telefonu istediğiniz yönde (dikey ya da yatay) tutup dokunun; ekran o yönde sabit kalır, düğme altın rengi olur. Tekrar dokununca serbest kalır." },
+    { id: "n:20261219-yon", g: [2026, 12, 19], s: "↻", y: "Yenilik: Ekranı sabitleme", alt: "Ana ekranın üstündeki yeşil şeritte ↻ düğmesine dokunup Dikey ya da Yatay'ı seçin; ekran o yönde sabit kalır, düğme altın rengi olur. Serbest'i seçince eski hâline döner." },
     { id: "n:20261219-don", g: [2026, 12, 19], s: "✓", y: "Yenilik: Okuduktan sonra ana ekrana dönüş", alt: "Okumanızın sonunda “✓ Okudum”a dokununca “Allah kabul etsin” kartından sonra kendiliğinden okuma ana ekranına dönülür." },
     { id: "n:20261219-hatim", g: [2026, 12, 19], s: "📥", y: "Yenilik: Hatimden yer almak", alt: "Ana ekranın en altındaki “Hatim al” düğmesiyle yer alabilirsiniz. Cüz alırken istediğiniz cüzü seçebilirsiniz; doluysa en yakın boş cüzler önerilir." },
     { id: "n:20261219-tekrar", g: [2026, 12, 19], s: "📿", y: "Yenilik: Tekrarlı okumalarda sayaç", alt: "Sekine, Tahmidiye, Tefriciye gibi tekrarlı okumalarda sağ kenardaki kırmızı şeride dokunarak sayarsınız. Okunan sayı üstte görünür; yanlış sayınca yanındaki −1 ile geri alırsınız." }
