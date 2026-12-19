@@ -155,6 +155,7 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
   html.girisEk:not(.menuVar) header { flex-wrap:wrap; } html.girisEk:not(.menuVar) header p:not(:empty) { display:block; order:3; flex-basis:100%; padding-right:0 !important; }
   #ust { position:static !important; display:flex !important; flex-direction:row !important; gap:6px; flex:none; }
   #ust button { width:38px; height:38px; padding:0 !important; border-radius:50% !important; font-size:1.05rem !important; display:grid; place-items:center; line-height:1; }
+  #ust #yonBtn { font-size:1.3rem !important; font-weight:800; } #ust #yonBtn.sabit { background:var(--altin); border-color:var(--altin); color:#1d2a24; }
   #ust #yukle { grid-column:auto; } #ust button[hidden] { display:none !important; }
   .yer.hs { padding:12px 14px; margin-bottom:8px; } .yer.hs .ad { flex:1; min-width:0; } .yer.hs b { font-size:1.05rem; display:inline; }
   .yer.hs .ek { color:var(--soft); font-weight:600; font-size:.85rem; margin-left:6px; }
@@ -164,10 +165,23 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
 </style>
 </head>
 <body>
-<header><h1 id="bas">Okuma yerleriniz</h1><p id="alt">Okumak istediğiniz yere dokunun</p><div id="ust"><button id="kopya" type="button" aria-label="Linki kopyala" title="Linki kopyala" data-ok="✓">🔗</button><button id="yukle" type="button" hidden aria-label="Uygulamayı yükle" title="Uygulamayı yükle">📲</button><button id="ayarBtn" type="button" aria-label="Menü" title="Menü" onclick="window.HPBild&&HPBild.ayarPanel()">☰</button></div></header>
+<header><h1 id="bas">Okuma yerleriniz</h1><p id="alt">Okumak istediğiniz yere dokunun</p><div id="ust"><button id="yonBtn" type="button" aria-label="Ekranı sabitle" title="Ekranı sabitle">↻</button><button id="kopya" type="button" aria-label="Linki kopyala" title="Linki kopyala" data-ok="✓">🔗</button><button id="yukle" type="button" hidden aria-label="Uygulamayı yükle" title="Uygulamayı yükle">📲</button><button id="ayarBtn" type="button" aria-label="Menü" title="Menü" onclick="window.HPBild&&HPBild.ayarPanel()">☰</button></div></header>
 <div id="kurtarif" hidden role="dialog" aria-modal="true" aria-labelledby="kurbas"><div><h2 id="kurbas">Uygulamayı yükleyin</h2><div id="kuric"></div>
 <div class="sat" id="kursat"><button type="button" id="kurkapa">Kapat</button></div></div></div>
 <main id="liste"></main>
+<script>/* Üst şeritte ↻: dokununca ekran telefonun o anki yönüne (dikey/yatay) kilitlenir (düğme altın olur); tekrar dokununca serbest kalır */
+(function () {
+  var b = document.getElementById("yonBtn"), so = screen.orientation;
+  var LG = function () { try { return localStorage.getItem("hp_yon"); } catch (e) { return null; } };
+  var yaz = function () { var y = LG(); b.textContent = "↻"; b.classList.toggle("sabit", !!y); b.title = y ? "Ekran " + (/landscape/.test(y) ? "yatay" : "dikey") + " sabit · açmak için dokunun" : "Ekranı sabitle"; };
+  b.onclick = function () {
+    if (LG()) { try { localStorage.removeItem("hp_yon"); so.unlock(); } catch (e) {} return yaz(); }
+    var hata = function () { b.classList.remove("sabit"); b.textContent = "⚠"; setTimeout(yaz, 1500); };
+    if (!so || !so.lock) return hata();
+    var y = so.type; so.lock(y).then(function () { try { localStorage.setItem("hp_yon", y); } catch (e) {} yaz(); }, hata);
+  };
+  yaz();
+})();</script>
 <script>/* İlk giriş sayfasında ve kayıtsız bölümde ⚙ ayar düğmesi gösterilmez */
 (function(){var m=document.getElementById("liste");if(!m||!window.MutationObserver)return;var f=function(){var e=m.getAttribute("data-ekran")||"",k=false;try{k=!!localStorage.getItem("hp_ya_kim")}catch(x){}document.documentElement.classList.toggle("girisEk",/^(giris|kayitsiz)$/.test(e));document.documentElement.classList.toggle("menuVar",e==="kayitsiz"&&k)};new MutationObserver(f).observe(m,{attributes:true,attributeFilter:["data-ekran"]});f()})();</script>
 <script>
@@ -860,7 +874,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   f.hidden = false;
 })();
 </script>
-<script src="bildirim.js?v=20261219d"></script>
+<script src="bildirim.js?v=20261219e"></script>
 <script src="kitap.js?v=20261218a"></script>
 <script src="yeral.js?v=20261219f"></script>
 <script src="gunluk.js?v=20261219c"></script>
