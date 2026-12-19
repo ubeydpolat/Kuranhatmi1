@@ -586,7 +586,7 @@
     topluCiz(); page.toplu.hidden = false;
   }
   function mevcut(L) { var var_ = {}; kisiler().forEach(function (p) { var_[p.n] = 1; }); var s = {}; return L.filter(function (n) { if (!var_[n] || s[n]) return false; s[n] = 1; return true; }); }
-  function secEkle(L) { var s = {}; T.sec.forEach(function (n) { s[n] = 1; }); mevcut(L).forEach(function (n) { if (!s[n]) { s[n] = 1; T.sec.push(n); } }); T.gonder = null; }
+  function secEkle(L) { T.secAc = false; T.listeAc = false; var s = {}; T.sec.forEach(function (n) { s[n] = 1; }); mevcut(L).forEach(function (n) { if (!s[n]) { s[n] = 1; T.sec.push(n); } }); T.gonder = null; }
   function tKimler(n) { var k = T.kimler[n]; return k && k.length ? k : varsayilan(n); }
   function kisiMetni(n) {
     var km = tKimler(n), t = call(O.metin, n, sablonKimler(n, T.metin, km)); if (t == null) t = T.metin;
@@ -839,7 +839,8 @@
       else nodes.push(bt(sg ? "⚙" : "⚡ Otomatik SMS'i kur", function () { sgAcik = true; gonderCiz(); }, "hpmb"));
     }
     var BK2 = bekler(T.ad), sirada = wa ? 0 : withTel.filter(function (n) { return !sent[n] && BK2[n]; }).length;
-    nodes.push(mk("b", withTel.length ? "Gönderilen: " + done + " / " + withTel.length + (sirada ? " · ⏳ " + sirada + " sırada" : "") : "Seçilenlerin hiçbirinin telefonu yok."));
+    var lb = bt((withTel.length ? "Gönderilen: " + done + " / " + withTel.length + (sirada ? " · ⏳ " + sirada + " sırada" : "") : "Seçilenlerin hiçbirinin telefonu yok.") + (T.listeAc ? " ▴" : " ▾"), function () { T.listeAc = !T.listeAc; gonderCiz(); }, "hpmsecb");
+    lb.setAttribute("aria-expanded", !!T.listeAc); nodes.push(lb);
     var bos = function (n) { return !sent[n] && !(sirada && BK2[n]); };
     var nx = withTel.find(function (n) { return bos(n) && !T.atla[n]; }) || withTel.find(bos);
     if (nx) {
@@ -883,7 +884,8 @@
       }
       list.append(row);
     });
-    nodes.push(list, mk("p", "Kişiler sırayla açılır: gönderip buraya dönün, sıradaki gelir. İsme dokununca o kişinin mesajı görünür.", "hpmnote"));
+    if (T.listeAc) nodes.push(list);
+    nodes.push(mk("p", "Kişiler sırayla açılır: gönderip buraya dönün, sıradaki gelir.", "hpmnote"));
     box.replaceChildren.apply(box, nodes);
     if (kaydir) setTimeout(function () { try { box.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} }, 60);
   }
