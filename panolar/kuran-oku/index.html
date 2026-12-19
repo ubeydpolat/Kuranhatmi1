@@ -186,6 +186,12 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .ipucu { position:fixed; left:50%; width:max-content; max-width:86vw; text-align:center; bottom:calc(70px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:rgba(201,162,74,.88); color:#2a1d06; padding:7px 14px; border-radius:999px; font-size:.86rem; font-weight:700; z-index:30; pointer-events:none; transition:opacity .4s; box-shadow:0 2px 8px rgba(0,0,0,.18); }
   /* Hizbü'l-Hakaik okuması (?hz=1..14) */
   .ayir { text-align:center; color:var(--altin); font-size:1rem; margin:2px 0 8px; letter-spacing:.6em; }
+  details.izah { margin:6px 0 10px; border:1px solid var(--line,#d8c9a8); border-radius:10px; }
+  details.izah > summary { cursor:pointer; padding:8px 12px; font-size:.95rem; color:var(--soft); list-style:none; }
+  details.izah > summary::-webkit-details-marker { display:none; }
+  details.izah > summary::after { content:" ›"; }
+  details.izah[open] > summary::after { content:" ⌄"; }
+  details.izah > div { padding:0 8px 6px; }
   .osm { font-family:"KuranYazi","MushafYazi",serif; font-size:calc(var(--yazi,30px) * .68); line-height:2.4; color:var(--soft); word-spacing:-.12em; }
   .dz { font-family:"KuranYazi",serif; }
   /* Cevşen babı içindeki kısım numaraları (yuvarlak içinde Arapça rakam) ve diğer bölümlerde kısımlar arası süs (surelerdeki ayet süsü gibi) */
@@ -1520,6 +1526,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     }, []);
     return L;
   }
+  /* Osmanlıca izahat satırı: harekesi az ve Osmanlıca harf / ara işaret (ZWNJ) taşır, ya da tamamen harekesiz */
+  function hzIzah(s) { var h = (s.match(/[ً-ْٰ]/g) || []).length, l = (s.match(/[ء-يپچگ]/g) || []).length; return l > 8 && (h / l < 0.15 || h / l < 0.3 && /[پچگژ\u200c]/.test(s)); }
   function hzHarekesiz(s) { var h = (s.match(/[ً-ْٰ]/g) || []).length, l = (s.match(/[ء-يپچگ]/g) || []).length; return l > 8 && h / l < 0.15; }
   /* Cevşen (2–3. bölüm): her babın içindeki “yâ …” kısımları yuvarlak içinde Arapça rakamla (١…١٠) numaralanır;
      diğer bölümlerde Arapça dua metnindeki ، ayraçları surelerdeki gibi süslü işaretle (۝) gösterilir. */
@@ -1892,9 +1900,14 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     TKR.forEach(function (r, j) { if (!r.t.gizli) tkrIdx[r.i0] = j; });
     var xi = -1;
     gr.forEach(function (g) {
-      var parca = "";
+      var parca = "", izA = false;
+      /* Osmanlıca izahatlar yer kaplamasın: kapalı, dokununca açılan kutuda */
+      var izKapa = function () { if (izA) { parca += "</div></details>"; izA = false; } };
       g.x.forEach(function (x) {
         var k = x[1], s = x[2]; xi++;
+        var izS = k === "p" && (hzIzah(s) || izA && s.trim().length < 12 && !/[ً-ْٰ]/.test(s));
+        if (izS && !izA) { parca += '<details class="izah"><summary>📜 Osmanlıca izahat</summary><div>'; izA = true; }
+        else if (!izS) izKapa();
         if (tkrIdx[xi] != null) {
           var tr0 = TKR[tkrIdx[xi]].t, sy = +LS.get("tkr_say_" + tr0.id) || 0;
           parca += '<div class="tkrKart"><span>' + (tr0.tekSoru ? esc(tr0.soru) + (sy ? '<br><small>(' + sy + "/" + tr0.n + ")</small>" : "") /* Tefriciye: yalnız bu cümle */
@@ -1914,12 +1927,13 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
           }
           parca += '<div class="metin"><span class="serit">' + m + "</span></div>"; return;
         }
-        var bes = hzBes(s), cls = bes ? "besmele" : "metin" + (hzHarekesiz(s) ? " osm" : "");
+        var bes = hzBes(s), cls = bes ? "besmele" : "metin" + (hzHarekesiz(s) || izS ? " osm" : "");
         parca += '<div class="' + cls + '"><span class="serit">' + hzParca(s).map(function (u, j) {
           v++; HZS[v] = g.p; HZX[v] = { i: x.gi, c: x.c0 + j };
           return '<span class="ay" data-v="' + v + '">' + hzNo(vakf(lafz(hzFars(yeh(esc(u)))))) + "</span>";
         }).join(" ") + "</span></div>";
       });
+      izKapa();
       html += '<section class="sayfa" id="s' + g.p + '" data-p="' + g.p + '"><div class="sbas"><span>' + esc(b.ad) + "</span><span>" + (TUM ? "" : HZ + ". bölüm · ") + "Sayfa " + g.p + "</span></div>" + parca + "</section>";
     });
     html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>' + esc(b.ad) + ' bölümünün sonu</h3><p style="color:var(--soft);margin:0">Allah kabul etsin.</p>' +
