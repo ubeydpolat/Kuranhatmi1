@@ -685,6 +685,8 @@
     blok: function (n, names, urlOf, secili) {
       var L = [], sk = null;
       // secili: mesajda bilgisi yer alacak kişiler (hesaptaki isimlerin yanındaki tıklar); verilmezse hepsi
+      // Başkasının hesabındaki bir kişinin (ör. "Musa Akkuzu (Fadime A)") kartından: yalnız o kişinin linki
+      if (!Array.isArray(secili)) { try { if (HESAP.sahip(n, names)) secili = [n]; } catch (e) {} }
       if (Array.isArray(secili)) { sk = {}; secili.forEach(function (x) { sk[hsLow(x)] = 1; }); }
       HPOKU.uyeler(n, names).forEach(function (x) {
         if (sk && !sk[hsLow(x)]) return;
