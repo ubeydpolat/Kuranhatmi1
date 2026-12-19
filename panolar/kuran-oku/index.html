@@ -317,6 +317,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   #okKon.akar .satB { display:none; }
   #okKon .hz b { min-width:22px; text-align:center; font-size:.95rem; }
   #okKal { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(66px + env(safe-area-inset-bottom)); z-index:30; background:rgba(15,61,46,.85); color:#fff; border-radius:999px; padding:6px 12px; font:700 .85rem/1.2 system-ui,sans-serif; opacity:0; pointer-events:none; transition:opacity .25s; white-space:nowrap; }
+  .tkrKal { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(18px + env(safe-area-inset-bottom)); z-index:5; background:rgba(15,61,46,.85); color:#fff; border-radius:999px; padding:6px 12px; font:700 .85rem/1.2 system-ui,sans-serif; opacity:0; pointer-events:none; transition:opacity .25s; white-space:nowrap; }
+  .tkrKal.acik { opacity:1; } .tkrKal b { color:#FFD877; font-weight:800; } .tkrKal.parla { animation:okParla 1.1s ease-out; }
   #okKal.acik { opacity:1; }
   #okKal b { color:#FFD877; font-weight:800; }
   #okKal.parla { animation:okParla 1.1s ease-out; }
@@ -1678,9 +1680,12 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   document.addEventListener("visibilitychange", function () { if (document.hidden && tkrAcikEl && tkrAcikEl._kapanis) try { tkrAcikEl._kapanis(); } catch (e) {} });
   function tkrAc(r, X) {
     var t = r.t, K = "tkr_say_" + t.id, say = Math.max(0, Math.min(t.n, +LS.get(K) || 0));
-    var html = "", metin = [];
+    var html = "", metin = [], tP = [], sonTp = null;
     for (var i = r.i0; i <= r.i1; i++) {
       var x = X[i], m = x[2];
+      /* sayfa göstergesi için görünmez sayfa işareti */
+      var tpI = "";
+      if (x[0] !== sonTp && x[1] === "p") { sonTp = x[0]; tP.push(x[0]); tpI = '<i class="tp" data-p="' + x[0] + '"></i>'; }
       var yeniP = function () { if (metin.length) { html += '<div class="metin"><span class="serit">' + metin.join(" ") + "</span></div>"; metin = []; } };
       /* Tahmidiye: 19 kısım normal okumadaki gibi ❁ ❁ ❁ ile ayrılır, her kısım kendi satırından başlar */
       if (t.hz && x[1] === "sep") { yeniP(); html += '<div class="ayir">❁ ❁ ❁</div>'; continue; }
@@ -1691,8 +1696,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       if (t.kes && m.indexOf(t.kes) >= 0) m = m.slice(0, m.indexOf(t.kes));
       m = m.replace(/\s*\((?:[٠-٩]+)\)\s*$/, "");
       var h = hzNo(vakf(lafz(hzFars(yeh(esc(m.trim()))))));
-      if (hzBes(x[2])) { if (metin.length) { html += '<div class="metin"><span class="serit">' + metin.join(" ") + "</span></div>"; metin = []; } html += '<div class="besmele"><span class="serit">' + h + "</span></div>"; }
-      else metin.push(h);
+      if (hzBes(x[2])) { if (metin.length) { html += '<div class="metin"><span class="serit">' + metin.join(" ") + "</span></div>"; metin = []; } html += '<div class="besmele"><span class="serit">' + tpI + h + "</span></div>"; }
+      else metin.push(tpI + h);
     }
     if (metin.length) html += '<div class="metin"><span class="serit">' + metin.join(" ") + "</span></div>";
     var d = document.createElement("div"); d.className = "tkrMod"; d.setAttribute("role", "dialog");
@@ -1734,6 +1739,23 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     var basa = function () { ic.scrollTop = 0; ic.classList.remove("tazele"); void ic.offsetWidth; ic.classList.add("tazele"); ortu(); };
     /* Kaldığı yer: çıkıp tekrar girince okuduğu yerden devam eder (sayınca ya da "Okudum" deyince baştan) */
     var yK = "tkr_yer_" + t.id, yKay = +LS.get(yK) || 0, yZ = 0;
+    /* Altta: okunan yer · kaçıncı sayfa / toplam (ör. "Tahmidiye · 3 / 22"); sayfa değişince parlayıp söner */
+    if (tP.length > 1) {
+      var kal = document.createElement("div"); kal.className = "tkrKal"; d.querySelector(".tkrIcK").appendChild(kal);
+      var sonNo = 0, kalZ = 0, kalR = 0;
+      var kalYaz = function (zorla) {
+        var M = ic.querySelectorAll("i.tp"), orta = ic.getBoundingClientRect().top + ic.clientHeight / 2, no = 1;
+        for (var j = 0; j < M.length; j++) { if (M[j].getBoundingClientRect().top <= orta) no = tP.indexOf(+M[j].dataset.p) + 1; else break; }
+        if (ic.scrollTop >= enCok() - 2) no = tP.length;
+        if (no === sonNo && !zorla) return; var ilk = !sonNo; sonNo = no;
+        kal.innerHTML = esc(t.ad) + " · <b>" + no + "</b> / " + tP.length;
+        if (ilk && !zorla) return;
+        kal.classList.add("acik"); kal.classList.remove("parla"); void kal.offsetWidth; kal.classList.add("parla");
+        clearTimeout(kalZ); kalZ = setTimeout(function () { kal.classList.remove("acik"); }, 2500);
+      };
+      ic.addEventListener("scroll", function () { if (kalR) return; kalR = requestAnimationFrame(function () { kalR = 0; kalYaz(); }); }, { passive: true });
+      setTimeout(function () { kalYaz(); kalYaz(true); }, 400);
+    }
     ic.addEventListener("scroll", function () { clearTimeout(yZ); yZ = setTimeout(function () { var r = ic.scrollHeight ? ic.scrollTop / ic.scrollHeight : 0; LS.set(yK, r > 0.005 ? r.toFixed(4) : ""); }, 300); }, { passive: true });
     if (yKay > 0) setTimeout(function () { ic.scrollTop = Math.round(yKay * ic.scrollHeight); try { oturt(); } catch (e) {} }, 80);
     /* ---- Kaydırma: normal okumadaki gibi satırlar yarım görünmez; parmak bırakılınca en yakın satır başına oturur,
