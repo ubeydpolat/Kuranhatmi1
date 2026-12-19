@@ -136,10 +136,11 @@ const HatimYerAl = (function () {
   function ucSureBoyu(s) { return sayfaBoyu(OFF[s - 1], OFF[s] - 1); }
   function ucSureTeklif(dolu, s) {
     const a = OFF[s - 1], b = OFF[s] - 1, boy = ucSureBoyu(s);
-    if (!kesisir(dolu, a, b)) return { bos: true, teklif: { r: [{ tur: 'sure', sure: s }], etiket: etiket({ tur: 'sure', sure: s }), boy: sh(boy) } };
-    /* Dolu: uzunluğu yakın boş sureler (önce geçmeyenler) */
+    /* Kural (2026-12-19): surede herhangi bir boşluk varsa sure bütün olarak verilir (kesişme göz ardı); yalnız tamamen doluysa başka sureler önerilir */
+    if (!kapsar(dolu, a, b)) return { bos: true, teklif: { r: [{ tur: 'sure', sure: s }], etiket: etiket({ tur: 'sure', sure: s }), boy: sh(boy) } };
+    /* Dolu: uzunluğu yakın, içinde boşluk olan sureler (önce geçmeyenler) */
     const A = [];
-    for (let k = 1; k <= 114; k++) { if (k === s || kesisir(dolu, OFF[k - 1], OFF[k] - 1)) continue; const L = ucSureBoyu(k); if (L > boy * 1.6 + 0.3) continue; A.push({ k: k, L: L, f: Math.abs(L - boy) + (L > boy ? 0.25 : 0) }); }
+    for (let k = 1; k <= 114; k++) { if (k === s || kapsar(dolu, OFF[k - 1], OFF[k] - 1)) continue; const L = ucSureBoyu(k); if (L > boy * 1.6 + 0.3) continue; A.push({ k: k, L: L, f: Math.abs(L - boy) + (L > boy ? 0.25 : 0) }); }
     A.sort((x, y) => x.f - y.f);
     /* Boş sure kalmadıysa: bu sure uzunluğunda boş yerler (küsuratlı olabilir) */
     if (!A.length) return { bos: false, sure: SURE[s - 1], boy: sh(boy), parca: true, oneriler: ucParcaTeklifleri(dolu, boy, 6) };
@@ -506,7 +507,7 @@ const HatimYerAl = (function () {
       /* sayfa kaydında: her sayfanın boş bir kısmı olmalı (kesişme serbest); diğerlerinde hiç kesişme olmamalı */
       const doluMu = x => {
         if (x.tur === 'sayfa') { const j = J[x.cuz - 1]; for (let p = j.p1 + x.bas - 1; p <= j.p1 + x.son - 1; p++) { const [a, b] = sayfaAra(j, p); if (a <= b && kapsar(dl, a, b)) return true; } return false; }
-        const sp = recSpan(x); return kesisir(dl, sp[0], sp[1]);
+        const sp = recSpan(x); return x.tur === 'sure' && x.bas == null ? kapsar(dl, sp[0], sp[1]) : kesisir(dl, sp[0], sp[1]);
       };
       if (R.some(doluMu)) return { dolu: true };
       /* Boş yer hesabından (havuz) düşülür: çakışan havuz kayıtları silinir, kalan kısımları yeniden yazılır */
@@ -898,8 +899,25 @@ const HatimYerAl = (function () {
   }
 
   const ISLEMLER = ['yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'okuOner'];
+  /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
+     (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
+  function tekSeferlik_(ic) {
+    try {
+      const P = PropertiesService.getScriptProperties(); if (P.getProperty('tek_2026_12_19_kisisiz')) return;
+      ic.kilitle_(() => {
+        const S = ic.storeOku_('ucaylar'), id = 'kmx7uwd2llo0pg', r = S && S.docs['verilen/' + id];
+        if (r && !String(r.kisi || '').trim() && r.tur === 'sayfa' && r.cuz === 10) {
+          delete S.docs['verilen/' + id];
+          S.docs['gecmis/' + yeniId()] = { t: new Date().toISOString(), kaynak: 'duzeltme', baslik: 'Kişisi yazılmamış kayıt silindi: 10. cüz, s. 181', ekle: [], sil: [Object.assign({}, r)] };
+          ic.storeYaz_('ucaylar', S); ic.revArttir_('ucaylar');
+        }
+      });
+      P.setProperty('tek_2026_12_19_kisisiz', '1');
+    } catch (e) {}
+  }
   function islem(b, ic) {
     ic = ic || IC;
+    tekSeferlik_(ic);
     if (/^okuAyar/.test(b.op)) return okuAyar_(b);
     if (/^ortak/.test(b.op)) return ortak_(b);
     if (/^talep/.test(b.op)) return talep_(b);
