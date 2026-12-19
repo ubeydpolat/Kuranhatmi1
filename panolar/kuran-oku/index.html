@@ -1895,7 +1895,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   function yukleHizb() {
     $("#bas").textContent = "Hizbü'l-Hakaik"; document.title = "Hizbü'l-Hakaik";
     $("#icerik").innerHTML = '<div class="yuk">Yükleniyor…</div>';
-    fetch("../evrad/hizb/metin.json?v=4").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (V) {
+    fetch("../evrad/hizb/metin.json?v=5").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (V) {
       /* Sureler (k satırları) Diyanet mushafı verisinden (Kur'an okumadaki metnin aynısı) yazılır */
       var cz = [];
       hzSatirlar(V.b, HZ).x.forEach(function (x) { if (x[1] === "k") x[2][3].forEach(function (c) { if (cz.indexOf(c) < 0) cz.push(c); }); });
