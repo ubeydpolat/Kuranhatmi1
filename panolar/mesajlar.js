@@ -98,11 +98,23 @@
     "#hpmSecici .hpmsecinfo button{min-height:40px;padding:6px 16px}",
     "#hpmSecici .hpmseclist{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}",
     ".hpm .hpmsugust .hpmkapa,#hpmSecici .hpmkapa{flex:0 0 48px;min-height:48px;padding:0;font-size:1.2rem;border-radius:50%}",
-    ".hpmcard{display:flex;flex-direction:column;gap:10px}"
+    ".hpmcard{display:flex;flex-direction:column;gap:10px}",
+    /* sade düzen: başlık satırı, isim kutusu + simge düğmeleri, simge şeridi */
+    ".hpm [hidden]{display:none!important}",
+    ".hpm .hpmr>.hpmbig{white-space:nowrap;padding:8px 3px;gap:4px;font-size:1rem}",
+    ".hpm .hpmr>.hpmbig:nth-child(3){flex-grow:1.4}",
+    ".hpm .hpmbas{display:flex;align-items:center;gap:8px}.hpm .hpmbas h2{flex:1 1 auto}",
+    ".hpm .hpmust{display:flex;gap:6px;align-items:center}.hpm .hpmust input{flex:1 1 auto;min-width:0}",
+    ".hpm .hpmic{flex:0 0 auto!important;min-width:44px;padding:6px 8px!important;font-size:1.15rem}",
+    ".hpm .hpmicr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}",
+    ".hpm .hpmic[aria-pressed=true]{background:rgba(31,143,78,.16);color:inherit;border-color:#1f8f4e}",
+    ".hpm .hpmetk{font-size:.85rem;color:var(--soft,var(--muted,#667));margin:0;flex:1 1 100%}",
+    ".hpm .hpmsecb{border:0!important;background:transparent!important;justify-content:flex-start!important;padding:4px 2px!important;min-height:36px!important}"
   ].join("\n");
 
   function css() { if (document.getElementById("hpmcss")) return; var s = document.createElement("style"); s.id = "hpmcss"; s.textContent = CSS; document.head.append(s); }
   function mk(t, txt, cls) { var e = document.createElement(t); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; }
+  function ic(sim, ad, fn, basili) { var b = bt(sim, fn, "hpmic"); b.title = ad; b.setAttribute("aria-label", ad); if (basili != null) b.setAttribute("aria-pressed", !!basili); return b; }
   function bt(txt, fn, cls) { var b = mk("button", txt, cls); b.type = "button"; if (fn) b.onclick = fn; return b; }
   var low = function (s) { return String(s == null ? "" : s).toLocaleLowerCase("tr"); };
   var fold = function (s) { return low(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim(); };
@@ -319,7 +331,6 @@
       cb.setAttribute("data-n", x);
       lb.append(cb, tx); box.append(lb);
     });
-    box.append(mk("p", "Tık koyduğunuz kişilerin yerleri (ve okuma uygulaması linkleri) mesaja eklenir. Tıkları değiştirince mesaj yeniden yazılır.", "hpmnote"));
     return box;
   }
   function CSS_esc(s) { return String(s).replace(/["\\]/g, "\\$&"); }
@@ -369,20 +380,20 @@
       if (tek.tk) { var k0 = tkB(); if (k0 && ta.value.indexOf(k0) < 0) ta.value = blokEkle(ta.value, k0); }
     }
     // Hazır mesaj seçilince sayfa o mesajla yeniden çizilir (ekli linkler korunur)
-    var hzb = bt("📋 Hazır mesajlar", function () { hazirAc(function (m, h) { tek.sablon = h && h.genel ? null : m; tek.ad = h ? h.ad : GENEL; tekCiz(false); }); });
+    var hzb = ic("📋", "Hazır mesajlar", function () { hazirAc(function (m, h) { tek.sablon = h && h.genel ? null : m; tek.ad = h ? h.ad : GENEL; tekCiz(false); }); });
     // Okuma uygulaması linki / takvim linki: aynı satırda, dokununca mesaja eklenir, tekrar dokununca çıkar
     var okEkli = function () { var b = okB(); return !!b && ta.value.indexOf(b) >= 0; }, tkEkli = function () { var b = tkB(); return !!b && ta.value.indexOf(b) >= 0; };
     var linkBtn = function (ad, blok, ekli) {
-      var b = bt("", null);
-      b.yaz = function () { var v = ekli(); b.textContent = (v ? "✓ " : "＋ ") + ad; b.setAttribute("aria-pressed", v); b.disabled = !blok(); };
+      var b = ic(ad.split(" ")[0], ad.replace(/^\S+ /, "") + " ekle / çıkar", null);
+      b.yaz = function () { b.setAttribute("aria-pressed", ekli()); b.disabled = !blok(); };
       b.onclick = function () { var k = blok(); if (!k) return; if (ekli()) ta.value = blokCikar(ta.value, k); else if (ta.value.indexOf(k) < 0) ta.value = blokEkle(ta.value, k); guncelle(); };
       return b;
     };
     var okBtn = linkBtn("📖 Okuma uygulaması linki", okB, okEkli), tkBtn = O.takvim ? linkBtn("📅 Takvim linki", tkB, tkEkli) : null;
-    var lr = mk("div", null, "hpmr"); lr.append(okBtn); if (tkBtn) lr.append(tkBtn);
-    var nodes = [mk("h2", "💬 Mesaj"), head];
+    var lr = mk("div", null, "hpmicr"); lr.append(hzb, okBtn); if (tkBtn) lr.append(tkBtn);
+    var nodes = [head];
     var kk = kimlerKutu(n, tek.kimler, function (S) { tek.kimler = S; tekCiz(false); }); if (kk) nodes.push(kk);
-    nodes.push(hzb, lr);
+    nodes.push(lr);
     // Cüz tablosu (yalnız Kur'an): bugünden ya da Ramazan'dan gelecek Ramazan'a kadar, resim olarak
     var tout = mk("div", null, "hpm"); tout.style.gap = "8px";
     if (O.tablo) {
@@ -396,20 +407,21 @@
       };
       if (tek.files && tek.files.length) { b1.setAttribute("aria-pressed", tek.mod === "bugun"); b2.setAttribute("aria-pressed", tek.mod === "ramazan"); tabloGoster(tout, tek.files, function () { return { tel: kisi(n).tel, n: n }; }); }
       b1.onclick = function () { yap("bugun"); }; b2.onclick = function () { yap("ramazan"); };
-      tr.append(b1, b2);
-      nodes.push(mk("b", "🖼️ Cüz tablosu (gelecek Ramazan'a kadar)"), tr, tout);
+      tr.append(b1, b2); tr.hidden = !tek.tabloAc && !(tek.files && tek.files.length);
+      lr.append(ic("🖼️", "Cüz tablosu (gelecek Ramazan'a kadar)", function () { tek.tabloAc = tr.hidden; tr.hidden = !tr.hidden; this.setAttribute("aria-pressed", !tr.hidden); }, !tr.hidden));
+      nodes.push(tr, tout);
     }
-    var wa = mk("a", "WhatsApp ›", "hpmb hpmwa hpmbig"); wa.target = "_blank"; wa.rel = "noopener";
-    var sms = mk("a", "✉️ SMS ›", "hpmb hpmsms hpmbig");
+    var wa = mk("a", "WhatsApp", "hpmb hpmwa hpmbig"); wa.target = "_blank"; wa.rel = "noopener";
+    var sms = mk("a", "✉️ SMS", "hpmb hpmsms hpmbig");
     var guncelle = function () { boyAyarla(ta); var t = kisi(n).tel; wa.href = waUrl(t, ta.value); sms.href = smsUrl(telOk(t) ? [t] : [], ta.value); tek.ok = okEkli(); tek.tk = tkEkli(); okBtn.yaz(); if (tkBtn) tkBtn.yaz(); };
     ta.addEventListener("input", guncelle);
     var isaret = function () { call(O.isaretle, n, "mesaj"); if (tkEkli()) call(O.isaretle, n, "takvim"); gonderildi(tek.ad, n); setTimeout(function () { var x = page.tek.querySelector(".hpmson"); if (x) x.replaceWith(sonYazi()); }, 300); };
     wa.addEventListener("click", function () { guncelle(); isaret(); }); sms.addEventListener("click", function () { guncelle(); isaret(); });
-    var ub = bt("📲 Uygulama ›", function () { guncelle(); uygBtn(ub, 1, function () { return [{ n: n, m: ta.value }]; }, isaret); }, "hpmsms hpmbig");
+    var ub = bt("📲 Uygulama", function () { guncelle(); uygBtn(ub, 1, function () { return [{ n: n, m: ta.value }]; }, isaret); }, "hpmsms hpmbig");
     var gr = mk("div", null, "hpmr"); gr.append(wa, sms, ub);
-    var sonYazi = function () { var t = gidenler(tek.ad)[n]; return mk("p", "📋 " + tek.ad + (t ? " · ✓ gönderildi: " + tarihYaz(t) : " · henüz gönderilmedi"), "hpmnote hpmson"); };
-    nodes.push(mk("b", "Mesaj"), sonYazi(), ta, gr);
-    if (!telOk(p.tel)) nodes.push(mk("p", "Telefon kayıtlı olmadığı için WhatsApp'ta kişiyi kendiniz seçersiniz.", "hpmnote"));
+    var sonYazi = function () { var t = gidenler(tek.ad)[n]; return mk("p", "📋 " + tek.ad + (t ? " · ✓ " + tarihYaz(t) : ""), "hpmetk hpmson"); };
+    lr.append(sonYazi());
+    nodes.push(ta, gr);
     if (ro) nodes.push(mk("p", "Yalnızca görüntüleme: gönderim işaretleri kaydedilmez.", "hpmnote"));
     el.replaceChildren.apply(el, nodes);
     guncelle();
@@ -578,10 +590,8 @@
   function topluCiz() {
     var el = page.toplu, ro = !!call(O.ro), K = kisiler(), byN = {}; K.forEach(function (p) { byN[p.n] = p; });
     T.sec = T.sec.filter(function (n) { return byN[n]; });
-    var nodes = [mk("h2", "💬 Mesajlar · Toplu mesaj")];
-    // Gönderilen mesajlar: hazır mesajların adlarını taşıyan düğmeler
-    var kb = bt("📨 Gönderilen mesajlar " + (T.kayitAc ? "▴" : "▾"), function () { T.kayitAc = !T.kayitAc; topluCiz(); }); kb.setAttribute("aria-expanded", T.kayitAc);
-    nodes.push(kb);
+    var bas = mk("div", null, "hpmbas"); bas.append(mk("h2", "💬 Mesajlar"), ic("📨", "Gönderilen mesajlar", function () { T.kayitAc = !T.kayitAc; topluCiz(); }, T.kayitAc));
+    var nodes = [bas];
     if (T.kayitAc) { var kbox = mk("div", null, "hpmbox"); kbox.append(mk("small", "Hazır mesaja dokununca kimlere gönderildiği ve gönderilmediği görünür:", "hpmnote"), kayitDugmeler()); nodes.push(kbox); }
     /* Kimlere: isim yazarak seçme. Dokunma: seçer ve liste kapanır. Basılı tutma: liste açık kalır, başka isimler de seçilir
        (bu durumda yazma kutusu üstte sabit kalır, isimler altında kayar; liste ✕ ile kapanır). 💬 o kişiye ayrı mesaj sayfası. */
@@ -600,22 +610,18 @@
         tek: function (n) { seciciKapat(); setTimeout(function () { tekAc(n, T.ad, T.ad === GENEL ? null : T.metin); }, 80); } });
     };
     inp.addEventListener("focus", secAc); inp.addEventListener("click", secAc);
-    ara.append(inp);
-    var r1 = mk("div", null, "hpmr");
-    r1.append(bt("Hepsini seç", function () { T.sec = []; secEkle(K.map(function (p) { return p.n; })); topluCiz(); }),
-      bt("Seçimi kaldır", function () { T.sec = []; T.gonder = null; topluCiz(); }));
     var G = (call(O.gruplar) || []).filter(function (g) { return g && g.ad; }), SC = (call(O.secimler) || []).filter(function (s) { return s && s.ad && s.kisiler && s.kisiler.length; });
-    var r2 = mk("div", null, "hpmr");
-    var gs = bt("👥 Grup seç " + (T.grupAc ? "▴" : "▾"), function () { T.grupAc = !T.grupAc; T.grupYeni = false; topluCiz(); }); gs.setAttribute("aria-expanded", T.grupAc);
-    var go = bt("＋ Grup oluştur", function () { T.grupYeni = !T.grupYeni; T.grupAc = false; topluCiz(); setTimeout(function () { var i = document.getElementById("hpmGrupAd"); if (i) i.focus(); }, 40); }); go.disabled = ro;
-    r2.append(gs, go);
-    nodes.push(mk("b", "Kimlere"), ara, r1, r2);
+    var ust = mk("div", null, "hpmust");
+    ust.append(inp, ic("☑", "Hepsini seç", function () { T.sec = []; secEkle(K.map(function (p) { return p.n; })); topluCiz(); }),
+      ic("✕", "Seçimi kaldır", function () { T.sec = []; T.gonder = null; topluCiz(); }),
+      ic("👥", "Gruplar", function () { T.grupAc = !(T.grupAc || T.grupYeni); T.grupYeni = false; topluCiz(); }, T.grupAc || T.grupYeni));
+    ara.append(ust); nodes.push(ara);
     if (T.grupAc) {
-      var gb = mk("div", null, "hpmbox");
-      if (!G.length && !SC.length) gb.append(mk("p", "Henüz grup yok. Kişileri seçip “＋ Grup oluştur”a dokunun.", "hpmnote"));
-      if (G.length) { var c1 = mk("div", null, "hpmchips"); G.forEach(function (g) { var u = mevcut(g.uyeler || []); c1.append(bt("👥 " + g.ad + " (" + u.length + ")", function () { secEkle(u); T.grupAc = false; topluCiz(); }, "hpmchip")); }); gb.append(mk("small", "Kişi grupları (dokununca üyeleri seçilir):", "hpmnote"), c1); }
-      if (SC.length) { var c2 = mk("div", null, "hpmchips"); SC.forEach(function (s) { var u = mevcut(s.kisiler); c2.append(bt(s.ad + " (" + u.length + ")", function () { secEkle(u); T.grupAc = false; topluCiz(); }, "hpmchip")); }); gb.append(mk("small", "Hazır seçimler:", "hpmnote"), c2); }
-      nodes.push(gb);
+      var gb = mk("div", null, "hpmbox"), c1 = mk("div", null, "hpmchips");
+      G.forEach(function (g) { var u = mevcut(g.uyeler || []); c1.append(bt("👥 " + g.ad + " (" + u.length + ")", function () { secEkle(u); T.grupAc = false; topluCiz(); }, "hpmchip")); });
+      SC.forEach(function (s) { var u = mevcut(s.kisiler); c1.append(bt(s.ad + " (" + u.length + ")", function () { secEkle(u); T.grupAc = false; topluCiz(); }, "hpmchip")); });
+      if (!ro) c1.append(bt("＋ Yeni grup", function () { T.grupYeni = true; T.grupAc = false; topluCiz(); setTimeout(function () { var i = document.getElementById("hpmGrupAd"); if (i) i.focus(); }, 40); }, "hpmchip"));
+      gb.append(c1); nodes.push(gb);
     }
     if (T.grupYeni) {
       var yb = mk("div", null, "hpmbox"), gi = mk("input"); gi.id = "hpmGrupAd"; gi.maxLength = 40; gi.placeholder = "Grup adı (ör. Ladik)"; gi.setAttribute("aria-label", "Yeni grubun adı");
@@ -635,8 +641,10 @@
     // Seçilenler (çoklu seçimde sayfa yeniden çizilmeden güncellenir)
     var secCiz = function () {
       var noTel = T.sec.filter(function (n) { return !telOk(byN[n].tel); });
-      var out = [mk("b", T.sec.length ? T.sec.length + " kişi seçili" + (noTel.length ? " · " + noTel.length + " kişinin telefonu yok" : "") : "Kimse seçilmedi", noTel.length ? "hpmwarn" : "")];
-      if (T.sec.length) {
+      var ozet = bt((T.sec.length ? T.sec.length + " kişi seçili" + (noTel.length ? " · 📵 " + noTel.length : "") + (T.secAc ? " ▴" : " ▾") : "Kimse seçilmedi"), function () { T.secAc = !T.secAc; secCiz(); }, "hpmsecb" + (noTel.length ? " hpmwarn" : ""));
+      ozet.disabled = !T.sec.length; ozet.setAttribute("aria-expanded", !!T.secAc);
+      var out = [ozet];
+      if (T.sec.length && T.secAc) {
         var ch = mk("div", null, "hpmchips");
         T.sec.forEach(function (n) { var b = bt((telOk(byN[n].tel) ? "" : "📵 ") + n + " ✕", function () { T.sec = T.sec.filter(function (x) { return x !== n; }); T.gonder = null; topluCiz(); }, "hpmchip" + (telOk(byN[n].tel) ? "" : " notel")); b.setAttribute("aria-label", n + ": seçimden çıkar"); ch.append(b); });
         out.push(ch);
@@ -649,35 +657,38 @@
     };
     nodes.push(secAlan);
     // Mesaj
-    var hzb = bt("📋 Hazır mesajlar", function () { hazirAc(function (m, h) { T.metin = m; T.ad = h ? h.ad : GENEL; T.gonder = null; topluCiz(); }); });
+    var hzb = ic("📋", "Hazır mesajlar", function () { hazirAc(function (m, h) { T.metin = m; T.ad = h ? h.ad : GENEL; T.gonder = null; topluCiz(); }); });
     var ta = mk("textarea"); ta.maxLength = 3000; ta.setAttribute("aria-label", "Toplu mesaj metni"); ta.value = T.metin;
     var linkB = function (ad, k) {
-      var b = bt("", function () { T.metin = yerTutVar(T.metin, k) ? yerTutCikar(T.metin, k) : yerTutEkle(T.metin, k); ta.value = T.metin; boyAyarla(ta); T.gonder = null; yaz(); onizCiz(); gonderCiz(); });
-      var yaz = function () { var v = yerTutVar(T.metin, k); b.textContent = (v ? "✓ " : "＋ ") + ad; b.setAttribute("aria-pressed", v); };
+      var b = ic(ad.split(" ")[0], ad.replace(/^\S+ /, "") + " ekle / çıkar", function () { T.metin = yerTutVar(T.metin, k) ? yerTutCikar(T.metin, k) : yerTutEkle(T.metin, k); ta.value = T.metin; boyAyarla(ta); T.gonder = null; yaz(); onizCiz(); gonderCiz(); });
+      var yaz = function () { b.setAttribute("aria-pressed", yerTutVar(T.metin, k)); };
       b.yaz = yaz; yaz(); return b;
     };
     var okb = linkB("📖 Okuma uygulaması linki", "{okuma}"), tkb = O.takvim ? linkB("📅 Takvim linki", TK) : null;
-    var lr = mk("div", null, "hpmr"); lr.append(okb); if (tkb) lr.append(tkb);
-    nodes.push(mk("b", "Mesaj"), hzb, lr);
-    if (O.tablo) {
+    var lr = mk("div", null, "hpmicr"); lr.append(hzb, okb); if (tkb) lr.append(tkb);
+    if (O.tablo) lr.append(ic("🖼️", "Cüz tablosu (gelecek Ramazan'a kadar)", function () { T.tabloAc = !T.tabloAc; topluCiz(); }, T.tabloAc || !!T.tablo));
+    lr.append(ic("👁", "Örnek mesaj", function () { T.oniz = !T.oniz; onizCiz(); this.setAttribute("aria-pressed", !!T.oniz); }, T.oniz),
+      ic("ⓘ", "Yer tutucular", function () { T.bilgi = !T.bilgi; topluCiz(); }, T.bilgi));
+    lr.append(mk("p", "📋 " + (T.ad === GENEL ? "Genel mesaj" : T.ad), "hpmetk"));
+    nodes.push(lr);
+    if (O.tablo && (T.tabloAc || T.tablo)) {
       var tr = mk("div", null, "hpmr");
       [["bugun", "🗓 Bugünden"], ["ramazan", "🌙 Ramazan'dan"]].forEach(function (x) { var b = bt(x[1], function () { T.tablo = T.tablo === x[0] ? "" : x[0]; topluCiz(); }); b.setAttribute("aria-pressed", T.tablo === x[0]); tr.append(b); });
-      nodes.push(mk("b", "🖼️ Cüz tablosu (gelecek Ramazan'a kadar)"), tr);
-      if (T.tablo) nodes.push(mk("p", "Gönderirken her kişinin kendi tablosu hazırlanır; “WhatsApp'a gönder” resmi telefona kaydedip sohbeti açar, 📎 ile eklersiniz.", "hpmnote"));
+      nodes.push(tr);
     }
     // Örnek: ilk seçili kişinin mesajı, linkleriyle birlikte (linkin mesaja girdiği burada görünür)
     var oniz = mk("div", null, "hpmbox"), onizCiz = function () {
       var n = T.sec[0];
-      if (!n) { oniz.hidden = true; return; } oniz.hidden = false;
+      if (!n || !T.oniz) { oniz.hidden = true; return; } oniz.hidden = false;
       oniz.replaceChildren(mk("small", "👁 Örnek: " + n + " kişisine gidecek mesaj" + (T.sec.length > 1 ? " (herkese kendi yeri ve linki yazılır)" : ""), "hpmnote"), mk("div", kisiMetni(n), "hpmpv"));
     };
     ta.addEventListener("input", function () { T.metin = ta.value; boyAyarla(ta); okb.yaz(); if (tkb) tkb.yaz(); onizCiz(); if (T.gonder) { T.gonder = null; gonderCiz(); } });
-    nodes.push(mk("p", "📋 Seçili hazır mesaj: " + (T.ad === GENEL ? "Genel mesaj (yer bildirimi)" : T.ad) + " — gönderdikleriniz “📨 Gönderilen mesajlar”da bu adla kaydedilir.", "hpmnote"));
-    nodes.push(ta, mk("p", "{isim}, {yerler}, {okuma} (okuma uygulaması linki), {takvimlinki} (takvim linki) her kişiye göre doldurulur.", "hpmnote"), oniz);
+    if (T.bilgi) nodes.push(mk("p", "{isim}, {yerler}, {okuma} (okuma uygulaması linki), {takvimlinki} (takvim linki) her kişiye göre doldurulur.", "hpmnote"));
+    nodes.push(ta, oniz);
     var r3 = mk("div", null, "hpmr");
-    wb = bt("WhatsApp ile gönder ›", function () { T.gonder = "wa"; T.atla = {}; gonderCiz(true); }, "hpmwa hpmbig");
-    sb = bt("✉️ SMS ile gönder ›", function () { T.gonder = "sms"; T.atla = {}; gonderCiz(true); }, "hpmsms hpmbig");
-    ub = bt("📲 Uygulamaya ›", function () {
+    wb = bt("WhatsApp", function () { T.gonder = "wa"; T.atla = {}; gonderCiz(true); }, "hpmwa hpmbig");
+    sb = bt("✉️ SMS", function () { T.gonder = "sms"; T.atla = {}; gonderCiz(true); }, "hpmsms hpmbig");
+    ub = bt("📲 Uygulama", function () {
       var S = T.sec.slice(), ad = T.ad;
       uygBtn(ub, S.length, function () { return S.map(function (n) { return { n: n, m: kisiMetni(n) }; }); }, function () { S.forEach(function (n) { gonderildi(ad, n); call(O.isaretle, n, "mesaj"); }); });
     }, "hpmsms hpmbig");
@@ -790,7 +801,7 @@
       if (ayni) {
         var a = mk("a", "✉️ " + withTel.length + " kişiye tek SMS ›", "hpmb hpmsms hpmbig"); a.href = smsUrl(withTel.map(function (n) { return K[n].tel; }), M[0]);
         a.addEventListener("click", function () { withTel.forEach(isaret); setTimeout(gonderCiz, 400); });
-        nodes.push(mk("div", M[0], "hpmpv"), a, mk("p", "Mesaj herkes için aynı. Telefonunuz bunu grup mesajı olarak açabilir; her kişiye ayrı gitmesi için Mesajlar ayarlarında toplu (ayrı ayrı) gönderimi seçin. Ya da aşağıdan tek tek gönderin.", "hpmnote"));
+        nodes.push(mk("div", M[0], "hpmpv"), a, mk("p", "Mesaj herkes için aynı; telefon bunu grup mesajı olarak açabilir. İsterseniz aşağıdan tek tek gönderin.", "hpmnote"));
       }
     }
     if (!wa) {
@@ -864,7 +875,7 @@
       }
       list.append(row);
     });
-    nodes.push(list, mk("p", "WhatsApp dışarıdan tek seferde birden çok kişiye mesaj göndermeye izin vermez; kişiler sırayla açılır. Gönder'e basıp buraya dönün, sıradaki kişi gelir. İsme dokununca o kişinin mesajı (👥 hesaplarda kimlerin bilgisinin gireceği) görünür.", "hpmnote"));
+    nodes.push(list, mk("p", "Kişiler sırayla açılır: gönderip buraya dönün, sıradaki gelir. İsme dokununca o kişinin mesajı görünür.", "hpmnote"));
     box.replaceChildren.apply(box, nodes);
     if (kaydir) setTimeout(function () { try { box.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} }, 60);
   }
