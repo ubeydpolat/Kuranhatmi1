@@ -103,6 +103,7 @@
     ".hpm [hidden]{display:none!important}",
     ".hpm .hpmr>.hpmbig{white-space:nowrap;padding:8px 3px;gap:4px;font-size:1rem}",
     ".hpm .hpmr>.hpmbig:nth-child(3){flex-grow:1.4}",
+    ".hpm .hpmhzb{display:block;margin:12px 0 2px;font-size:.95rem;color:var(--soft,var(--muted,#667))}",
     ".hpm .hpmbas{display:flex;align-items:center;gap:8px}.hpm .hpmbas h2{flex:1 1 auto}",
     ".hpm .hpmust{display:flex;gap:6px;align-items:center}.hpm .hpmust input{flex:1 1 auto;min-width:0}",
     ".hpm .hpmic{flex:0 0 auto!important;min-width:44px;padding:6px 8px!important;font-size:1.15rem}",
@@ -198,11 +199,15 @@
     var ekle = bt("＋ Hazır mesaj ekle", function () { hazirCiz({ yeni: 1 }); }, "hpmbig"); ekle.disabled = ro;
     var nodes = [ust, ekle];
     if (duzen) nodes.push(hazirForm(duzen));
-    var genel = { ad: "Genel mesaj (yer bildirimi)", metin: String(call(O.tpl.get) || ""), genel: 1 };
-    var L = [genel].concat(HZ.liste()), list = mk("div", null, "hpmlist");
-    L.forEach(function (h) {
+    var genel = { ad: GENEL, goster: YB, metin: String(call(O.tpl.get) || ""), genel: 1 };
+    /* Yer mesajları: kişinin yerini yazan mesajlar ({yerler}, {bölüm} …) başlık altında; diğerleri (genel mesajlar) başlıksız üstte */
+    var YK = (O.yerAnahtar || []).concat(["{yerler}", "{yerler_alt}", "{bölüm}", "{bolum}"]);
+    var yerMi = function (h) { return h.genel || YK.some(function (k) { return String(h.metin).indexOf(k) >= 0; }); };
+    var H = HZ.liste(), GL = H.filter(function (h) { return !yerMi(h); }), YL = [genel].concat(H.filter(yerMi));
+    var list = mk("div", null, "hpmlist");
+    var satir = function (h) {
       var r = mk("div", null, "hpmli");
-      var a = bt(h.ad, function () { var f = hzHedef; geri(); if (f) setTimeout(function () { f(h.metin, h); }, 80); }, "ad");
+      var a = bt(h.goster || h.ad, function () { var f = hzHedef; geri(); if (f) setTimeout(function () { f(h.metin, h); }, 80); }, "ad");
       a.title = h.metin;
       var ed = bt("✎", function () { hazirCiz({ h: h }); setTimeout(function () { var t = el.querySelector("textarea"); if (t) t.focus(); }, 40); }, "ic"); ed.title = "Düzenle"; ed.setAttribute("aria-label", h.ad + ": düzenle"); ed.disabled = ro;
       r.append(a, ed);
@@ -215,7 +220,10 @@
         r.append(sl);
       } else { var bos = mk("span"); bos.style.cssText = "flex:0 0 46px"; r.append(bos); }
       list.append(r);
-    });
+    };
+    GL.forEach(satir);
+    list.append(mk("b", "📍 Yer mesajları", "hpmhzb"));
+    YL.forEach(satir);
     var nt = mk("p", "Mesajın adına dokununca mesaj kutusuna yazılır. ✎ düzenler, 🗑 siler (iki kez dokunun). " + (O.yardim || O.tpl.help || ""), "hpmnote");
     nodes.push(list, nt);
     el.replaceChildren.apply(el, nodes);
@@ -224,7 +232,7 @@
     var box = mk("div", null, "hpmbox"), h = d.h || null;
     var ad = mk("input"); ad.maxLength = 40; ad.placeholder = "Mesajın adı (ör. Bayram tebriği)"; ad.setAttribute("aria-label", "Hazır mesajın adı"); ad.value = h ? h.ad : "";
     var ta = mk("textarea"); ta.maxLength = 3000; ta.setAttribute("aria-label", "Hazır mesajın metni"); ta.value = h ? h.metin : "";
-    if (h && h.genel) { ad.value = h.ad; ad.disabled = true; }
+    if (h && h.genel) { ad.value = YB; ad.disabled = true; }
     var nt = mk("p", "", "hpmnote"); nt.setAttribute("aria-live", "polite");
     var sv = bt("Kaydet", null, "hpmwa"), no = bt("Vazgeç", function () { hazirCiz(); });
     sv.onclick = async function () {
@@ -249,7 +257,7 @@
   /* ---------- Gönderilen mesajlar kaydı: her hazır mesajın kimlere gönderildiği ----------
    * {hazır mesaj adı: {kişi: "2026-12-15 21:40"}}. Pano kendi deposunu verirse (o.kayit) orada, yoksa panonun veritabanında
    * (ayarlar/mesajKaydi) saklanır; ikisi de yoksa bu cihazda. */
-  var GENEL = "Genel mesaj (yer bildirimi)";
+  var GENEL = "Genel mesaj (yer bildirimi)", YB = "Yer bildirimi";   /* GENEL: kayıtlardaki anahtar (değişmez); YB: görünen adı */
   var KY = { v: {}, doc: null, zam: 0, yaziyor: false };
   function kyGet() { if (O.kayit) { var v = call(O.kayit.get); return v && typeof v == "object" ? v : {}; } return KY.v || {}; }
   function kySet(v) {
@@ -419,7 +427,7 @@
     wa.addEventListener("click", function () { guncelle(); isaret(); }); sms.addEventListener("click", function () { guncelle(); isaret(); });
     var ub = bt("📲 Uygulama", function () { guncelle(); uygBtn(ub, 1, function () { return [{ n: n, m: ta.value }]; }, isaret); }, "hpmsms hpmbig");
     var gr = mk("div", null, "hpmr"); gr.append(wa, sms, ub);
-    var sonYazi = function () { var t = gidenler(tek.ad)[n]; return mk("p", "📋 " + tek.ad + (t ? " · ✓ " + tarihYaz(t) : ""), "hpmetk hpmson"); };
+    var sonYazi = function () { var t = gidenler(tek.ad)[n]; return mk("p", "📋 " + (tek.ad === GENEL ? YB : tek.ad) + (t ? " · ✓ " + tarihYaz(t) : ""), "hpmetk hpmson"); };
     lr.append(sonYazi());
     nodes.push(ta, gr);
     if (ro) nodes.push(mk("p", "Yalnızca görüntüleme: gönderim işaretleri kaydedilmez.", "hpmnote"));
@@ -449,7 +457,7 @@
   }
   function kayitDugmeler() {
     var K = kyGet(), c = mk("div", null, "hpmchips");
-    kayitAdlar().forEach(function (a) { var s = Object.keys(K[a] || {}).length; var b = bt((a === GENEL ? "Genel mesaj" : a) + " · ✓ " + s, function () { kayitAc(a); }, "hpmchip"); b.setAttribute("aria-label", a + ": gönderilen mesaj kaydı (" + s + " kişi)"); c.append(b); });
+    kayitAdlar().forEach(function (a) { var s = Object.keys(K[a] || {}).length; var b = bt((a === GENEL ? YB : a) + " · ✓ " + s, function () { kayitAc(a); }, "hpmchip"); b.setAttribute("aria-label", a + ": gönderilen mesaj kaydı (" + s + " kişi)"); c.append(b); });
     return c;
   }
   function kayitAc(ad) { KS = { ad: ad || GENEL, q: "", bos: false }; kayitCiz(); page.kayit.hidden = false; }
@@ -457,7 +465,7 @@
   function kayitCiz() {
     var el = page.kayit, ro = !!call(O.ro), K = kisiler(), byN = {}; K.forEach(function (p) { byN[p.n] = p; });
     var G = gidenler(KS.ad), adlar = Object.keys(G).sort(function (a, b) { return String(G[b]).localeCompare(String(G[a])); });
-    var nodes = [mk("h2", "📨 " + (KS.ad === GENEL ? "Genel mesaj (yer bildirimi)" : KS.ad))];
+    var nodes = [mk("h2", "📨 " + (KS.ad === GENEL ? YB : KS.ad))];
     nodes.push(mk("p", "Bu hazır mesajın kimlere gönderildiği. “Tekrar” mesajı yeniden açar; “✕ İşaret” gönderildi işaretini kaldırır.", "hpmnote"));
     var inp = mk("input"); inp.type = "search"; inp.placeholder = "İsimle süz"; inp.setAttribute("aria-label", "Listede isim ara"); inp.value = KS.q; inp.autocomplete = "off"; inp.name = "hpm-kayit-" + Date.now();
     var liste = mk("div", null, "hpm");
@@ -669,7 +677,7 @@
     if (O.tablo) lr.append(ic("🖼️", "Cüz tablosu (gelecek Ramazan'a kadar)", function () { T.tabloAc = !T.tabloAc; topluCiz(); }, T.tabloAc || !!T.tablo));
     lr.append(ic("👁", "Örnek mesaj", function () { T.oniz = !T.oniz; onizCiz(); this.setAttribute("aria-pressed", !!T.oniz); }, T.oniz),
       ic("ⓘ", "Yer tutucular", function () { T.bilgi = !T.bilgi; topluCiz(); }, T.bilgi));
-    lr.append(mk("p", "📋 " + (T.ad === GENEL ? "Genel mesaj" : T.ad), "hpmetk"));
+    lr.append(mk("p", "📋 " + (T.ad === GENEL ? YB : T.ad), "hpmetk"));
     nodes.push(lr);
     if (O.tablo && (T.tabloAc || T.tablo)) {
       var tr = mk("div", null, "hpmr");
