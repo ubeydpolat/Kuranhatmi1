@@ -356,8 +356,8 @@
       if (!t || t === true) return;
       (t.oneri ? Promise.resolve({ ucaylar: { bosCuz: t.oneri } }) : durumAl()).then(function (j) {
         var L = bosCuzler(j).filter(function (n) { return n !== c; }).sort(function (a, b) { return Math.abs(a - c) - Math.abs(b - c) || a - b; }).slice(0, 5).sort(function (a, b) { return a - b; });
-        if (!L.length) { on.innerHTML = '<p class="msj">' + c + '. cüz dolu. Şu an boş cüz yok; sure ya da sayfa alabilirsiniz.</p>'; return; }
-        on.innerHTML = '<p class="msj">' + c + '. cüz dolu. Şu boş cüzlerden birini seçin:</p><div class="izgara">' + L.map(function (n) { return '<button type="button" data-c="' + n + '">' + n + ". cüz</button>"; }).join("") + "</div>";
+        if (!L.length) { on.innerHTML = '<p class="msj">İstediğiniz cüz (' + c + '. cüz) dolu. Şu an boş cüz yok' + (pano === "kuran" ? "." : "; sure ya da sayfa alabilirsiniz.") + '</p>'; return; }
+        on.innerHTML = '<p class="msj">İstediğiniz cüz (' + c + '. cüz) dolu. Boş cüzlerden birini seçebilirsiniz:</p><div class="izgara">' + L.map(function (n) { return '<button type="button" data-c="' + n + '">' + n + ". cüz</button>"; }).join("") + "</div>";
         on.querySelectorAll("[data-c]").forEach(function (b) { b.onclick = function () { cuzTeklif(+b.getAttribute("data-c"), false, pano); }; });
       }, function (e) { on.innerHTML = '<p class="msj">' + esc(hataYaz(e)) + "</p>"; });
     });
