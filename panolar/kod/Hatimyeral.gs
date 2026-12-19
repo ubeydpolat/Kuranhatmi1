@@ -149,12 +149,12 @@ const HatimYerAl = (function () {
 
   // ===================== 30 Gün Hatmi =====================
   /* Kur'an panosundaki "30 Gün Hatmi" sütunu: her ayın 1'inde bir sonraki cüze geçilir (Ramazan'da da).
-     Ocak 2027'de n. sıradaki kişi n. cüzü okur; Aralık 2026'da yer alanlar da Ocak'taki cüzlerinden başlar. */
-  const AY_AD = '30 Gün Hatmi', AY_Y0 = 2027;
+     Aralık 2026'da n. sıradaki kişi n. cüzü okur (programdan önce okuyanlar Aralık'taki cüzleriyle girer); 1 Ocak'ta n+1'e geçer. */
+  const AY_AD = '30 Gün Hatmi', AY_Y0 = 2026, AY_M0 = 12;
   function ayMi(d, c) { return /^\s*30\s*g[üu]n\b/i.test(kolAd(d, c)); }
   const ayKol = d => (d.hatimler || []).findIndex((_, c) => ayMi(d, c));
   const bugunStr_ = () => Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyy-MM-dd');
-  function ayIdx_(tg) { const a = String(tg).split('-').map(Number); return Math.max(0, (a[0] - AY_Y0) * 12 + a[1] - 1); }
+  function ayIdx_(tg) { const a = String(tg).split('-').map(Number); return (((a[0] - AY_Y0) * 12 + a[1] - AY_M0) % 30 + 30) % 30; }
   function ayCuz_(r, tg) { return (r + ayIdx_(tg || bugunStr_())) % 30 + 1; }
   /* Sütun yoksa sona eklenir */
   function ayKolonu_(d) {
@@ -1143,7 +1143,7 @@ const HatimYerAl = (function () {
   }
 
   // ===================== 30 Gün Hatmi takvimleri =====================
-  /* 30 takvim: "30 GÜN HATMİ N" = Ocak 2027'de N. cüzü okuyanlar (panodaki N. sıra). Her ay için bütün ayı kaplayan bir etkinlik:
+  /* 30 takvim: "30 GÜN HATMİ N" = Aralık 2026'da N. cüzü okuyanlar (panodaki N. sıra). Her ay için bütün ayı kaplayan bir etkinlik:
      "📖 30 Gün Hatmi: X. cüz". Herkese açık (abone linki t.html?aN). Takvimler ve etkinlikler 5 dakikada bir parça parça yazılır
      (6 dk sınırı ve Google'ın takvim açma sınırı yüzünden); bitince günde bir kez 24 ay ilerisi tamamlanır. Etkinlik kimliği
      takvim ve aydan üretilir, mükerrer yazılmaz. */
@@ -1159,7 +1159,17 @@ const HatimYerAl = (function () {
   function ayTakvimCalis(ms) {
     ms = ms || 4.5 * 60 * 1000;
     const P = props_(), bas = Date.now(), sure = () => Date.now() - bas > ms, ids = ayTkIds_();
-    let son = {}; try { son = JSON.parse(P.getProperty('ay_tk_son') || '{}') || {}; } catch (e) {}
+    /* 2026-12-20: başlangıç Ocak 2027'den Aralık 2026'ya alındı; eski hesapla yazılmış etkinlikler ("ah…") silinir, yenileri "ai…" */
+    if (P.getProperty('ay_tk_son')) {
+      let eski = {}; try { eski = JSON.parse(P.getProperty('ay_tk_son')) || {}; } catch (e) {}
+      try {
+        Object.keys(eski).forEach(n => { const id = ids[+n - 1]; if (!id) return;
+          try { CalendarApp.getCalendarById(id).setDescription('Aralık 2026\'da ' + n + '. cüzü okuyanlar. Her ayın 1\'inde bir sonraki cüze geçilir.'); } catch (e) {}
+          for (let yy = 2026, mm = 12; yy * 100 + mm <= eski[n]; ) { try { Calendar.Events.remove(id, 'ah' + (+n < 10 ? '0' : '') + n + (yy * 100 + mm)); } catch (e) {} if (++mm > 12) { mm = 1; yy++; } } });
+        P.deleteProperty('ay_tk_son');
+      } catch (e) {}
+    }
+    let son = {}; try { son = JSON.parse(P.getProperty('ay2_tk_son') || '{}') || {}; } catch (e) {}
     const a = bugunStr_().split('-').map(Number), H = []; let y = a[0], m = a[1];
     for (let i = 0; i < AYTK.UFUK; i++) { H.push([y, m]); if (++m > 12) { m = 1; y++; } }
     const sonKey = H[H.length - 1][0] * 100 + H[H.length - 1][1], z = n => (n < 10 ? '0' : '') + n;
@@ -1170,18 +1180,18 @@ const HatimYerAl = (function () {
         if (!id) {
           if (!sahip) sahip = CalendarApp.getAllOwnedCalendars();
           const ad = AYTK.AD + ' ' + n, var0 = sahip.filter(c => c.getName() === ad)[0];
-          const cal = var0 || CalendarApp.createCalendar(ad, { timeZone: 'Europe/Istanbul', summary: 'Ocak 2027\'de ' + n + '. cüzden başlayanlar. Her ayın 1\'inde bir sonraki cüze geçilir.' });
+          const cal = var0 || CalendarApp.createCalendar(ad, { timeZone: 'Europe/Istanbul', summary: 'Aralık 2026\'da ' + n + '. cüzü okuyanlar. Her ayın 1\'inde bir sonraki cüze geçilir.' });
           id = cal.getId(); ids[n - 1] = id; P.setProperty('ay_tk_ids', JSON.stringify(ids));
           try { Calendar.Acl.insert({ role: 'reader', scope: { type: 'default' } }, id); } catch (e) {}
         }
         for (const [yy, mm] of H) {
           const key = yy * 100 + mm; if ((son[n] || 0) >= key) continue; if (sure()) break;
           const cz = ayCuz_(n - 1, yy + '-' + mm + '-1'), y2 = mm === 12 ? yy + 1 : yy, m2 = mm === 12 ? 1 : mm + 1;
-          const ev = { id: 'ah' + z(n) + key, summary: '📖 30 Gün Hatmi: ' + cz + '. cüz', transparency: 'transparent',
+          const ev = { id: 'ai' + z(n) + key, summary: '📖 30 Gün Hatmi: ' + cz + '. cüz', transparency: 'transparent',
             description: AYTK.AYLAR[mm - 1] + ' ' + yy + ' boyunca ' + cz + '. cüz okunur. Her ayın 1\'inde bir sonraki cüze geçilir. Allah kabul etsin.',
             start: { date: yy + '-' + z(mm) + '-01' }, end: { date: y2 + '-' + z(m2) + '-01' } };
           try { Calendar.Events.insert(ev, id); } catch (e) { if (!/already|409|duplicate|exists/i.test(String(e && e.message || e))) throw e; }
-          son[n] = key; P.setProperty('ay_tk_son', JSON.stringify(son));
+          son[n] = key; P.setProperty('ay2_tk_son', JSON.stringify(son));
         }
       }
     } catch (e) { hata = String(e && e.message || e).slice(0, 300); }

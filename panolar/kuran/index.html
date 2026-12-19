@@ -2270,12 +2270,12 @@ function _cclCalc() {
 }
 // calc-pure-end
 // ---- 30 Gün Hatmi: her ayın 1'inde bir sonraki cüze geçilir (Ramazan'da da aynı düzen).
-// Ocak 2027'de n. sıradaki kişi n. cüzü okur; Aralık 2026'da yer alanlar da Ocak'taki cüzlerinden başlar.
+// Aralık 2026'da n. sıradaki kişi n. cüzü okur (programdan önce okuyanlar Aralık'taki cüzleriyle girer); 1 Ocak'ta n+1'e geçer.
 // Bu sütun dönerli hatimlerle karışmaz: sağdan kaydırma, ilk boş yer ve yeni hatim hesabına girmez.
-const AY_AD = "30 Gün Hatmi", AY_Y0 = 2027;
+const AY_AD = "30 Gün Hatmi", AY_Y0 = 2026, AY_M0 = 12;
 const AY_RE = /^\s*30\s*g[üu]n\b/i;
 function isAy(c) { return AY_RE.test(colName(c)); }
-function ayIdx(tg) { const a = String(tg).split("-").map(Number); return Math.max(0, (a[0] - AY_Y0) * 12 + a[1] - 1); }
+function ayIdx(tg) { const a = String(tg).split("-").map(Number); return (((a[0] - AY_Y0) * 12 + a[1] - AY_M0) % 30 + 30) % 30; }
 function ayCuz(r, tg) { return (r + ayIdx(tg || todayStr())) % 30 + 1; }
 const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 const ayS = t => new Date(t).toISOString().slice(0, 10);
@@ -2913,7 +2913,7 @@ function ctBox(n) {
 function ayTabloCiz(name, r, h) {
   const K = 2, W = 980, F = '"DejaVu Sans", Roboto, Arial, sans-serif', HH = 48, BH = 56, SIDE = 34, COL = 6, N = 24;
   const AY3 = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
-  const a = todayStr().split("-").map(Number); let y = a[0], m = a[1]; if (y < AY_Y0) { y = AY_Y0; m = 1; }
+  const a = todayStr().split("-").map(Number); let y = a[0], m = a[1];
   const list = []; for (let i = 0; i < N; i++) { list.push({ lbl: AY3[m - 1] + " " + y, c: ayCuz(r, ayS(Date.UTC(y, m - 1, 1))) }); if (++m > 12) { m = 1; y++; } }
   const NOTES = [["Her ayın 1'inde bir sonraki cüze geçilir; cüz o ayın sonuna kadar okunur. 30. cüzü okuyanlar hatim duasını da okusun.", "#d0302a", `700 16px ${F}`], ["Ramazan'da da aynı düzen devam eder." + (h ? " Cüzün " + (h === 1 ? "ilk" : "ikinci") + " yarısını okursunuz." : ""), "#333", `600 15px ${F}`]];
   const mg = document.createElement("canvas").getContext("2d"), NL = [];
