@@ -39,7 +39,7 @@
     ["Ayarlar: Hatim al, bırak", "birak_dugme", "Bırak düğmesi", "Bırak"],
     ["Ayarlar: Hatim al, bırak", "birak_yok", "Yer yoksa", "Hatimlerde adınıza kayıtlı yer yok."],
     ["Ayarlar: Hatim al, bırak", "birak_soru_baslik", "Soru başlığı", "Emin misiniz?"],
-    ["Ayarlar: Hatim al, bırak", "birak_soru", "Soru", "Bu yeri bırakırsanız kaydınız panodan silinir."],
+    ["Ayarlar: Hatim al, bırak", "birak_soru", "Soru", "Bu yeri bırakırsanız hatimden çıkarılırsınız ve kaydınız panodan silinir. Yanlışlıkla bastıysanız Hayır deyin."],
     ["Ayarlar: Hatim al, bırak", "birak_tamam_baslik", "Bıraktıktan sonra başlık", "Yer bırakıldı"],
     ["Ayarlar: Hatim al, bırak", "birak_tamam", "Bıraktıktan sonra yazı", "Kaydınız panodan silindi. Allah kabul etsin."],
     ["Ayarlar: Hatim al, bırak", "birak_talep_baslik", "Paylaşılan yer: başlık", "İsteğiniz iletildi"],

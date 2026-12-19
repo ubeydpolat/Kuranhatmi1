@@ -811,10 +811,15 @@ const HatimYerAl = (function () {
         /* iki kişinin paylaştığı yer panoda elle düzenlenir: yalnız size bildirim gider */
         if (P.length > 1) return { talep: true, yer: yer, hucre: v };
         const ekEski = kolAd(d, c);
+        /* panodaki "Geri al" için önceki hâl (panonun geri kaydıyla aynı biçim) */
+        const once = d.hatimler.map(x => x.slice()), basOnce = d.hatimler.map((_, i) => kolAd(d, i));
         d.hatimler[c][r] = 'Boş';
         const tas = ayMi(d, c) ? [] : kuranKaydir_(d, r);
         const m = 'Uygulamadan hatim bırakıldı: ' + v + ' → ' + yer + ' boşaldı' + (tas.length ? ' (sağdan kaydırıldı: ' + tas.map(x => x.v + ' ' + kolAd(d, x.from) + ' → ' + kolAd(d, x.to)).join(', ') + ')' : '');
         d.gecmis = [{ t: new Date().toISOString(), m: m }].concat(d.gecmis || []).slice(0, 300);
+        const cells = [];
+        once.forEach((col, cc) => col.forEach((o, rr) => { if (o !== (d.hatimler[cc] || [])[rr]) cells.push([cc, rr, o]); }));
+        if (cells.length) d.geri = [{ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: new Date().toISOString(), m: ('Uygulamadan hatim bırakıldı: ' + v + ' (' + yer + ')').slice(0, 160), cells: cells, cols: once.length, basliklar: basOnce }].concat(d.geri || []).slice(0, 30);
         ic.storeYaz_('kuran', JSON.stringify(d, null, 1)); ic.revArttir_('kuran');
         try {
           dizinDuzenle_(ic, 'kuran', M => {
