@@ -791,14 +791,17 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       let a = rehber.exact(n), benz = false; if (!a.length) { a = rehber.similar(n); benz = true; }
       if (!a.length) return null;
       const box = mk("div", null, "hwrh");
+      /* Kaydedince öneri kalkar, yerine "✓ … kaydedildi" yazar */
+      const kaydet = async t => { box.querySelectorAll("button").forEach(y => y.disabled = true); let ok; try { ok = await save(t); } catch (e) { ok = false; }
+        if (ok === false) { box.querySelectorAll("button").forEach(y => y.disabled = false); return; } box.replaceChildren(mk("b", "✓ " + t + " kaydedildi")); };
       box.append(mk("b", benz ? "📇 Rehberde benzer isimler:" : "📇 Rehberde bulundu:"));
       a.forEach(x => {
         const r = mk("div", null, "hwrow");
         r.append(mk("span", `${x.ad} · ${telShow(x.tel)}`));
         const b = mk("button", "Bu numarayı kaydet", "small primary main"); b.type = "button";
-        b.onclick = async () => { b.disabled = true; try { await save(telShow(x.tel)); } catch (e) {} b.disabled = false; };
+        b.onclick = () => kaydet(telShow(x.tel));
         r.append(b);
-        x.diger.forEach(t => { const o = mk("button", telShow(t), "small"); o.type = "button"; o.title = "Diğer numara"; o.onclick = () => save(telShow(t)); r.append(o); });
+        x.diger.forEach(t => { const o = mk("button", telShow(t), "small"); o.type = "button"; o.title = "Diğer numara"; o.onclick = () => kaydet(telShow(t)); r.append(o); });
         box.append(r);
       });
       return box;
@@ -1157,7 +1160,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       const mh = mk("div", null, "hwrow"); mh.style.cssText = "justify-content:space-between;flex-wrap:nowrap"; const mb = mk("b", "Mesaj"); mb.style.flex = "1 1 auto"; mh.append(mb);
       const lk = okuDugme(o.link, ta); if (lk) { lk.style.flex = "0 0 auto"; mh.append(lk); }
       body.append(mh, ta, mk("b", "Telefon numarası"), inp, r1);
-      if (!o.phone(n)) { const h = rehber.hint(n, v => { inp.value = v; upd(); tip.textContent = "Numara kutuya yazıldı; “WhatsApp'ta aç”a dokunun."; }); if (h) body.append(h); }
+      if (!o.phone(n)) { const h = rehber.hint(n, v => { inp.value = v; upd(); return Promise.resolve(o.save(n, v)).then(ok => { tip.textContent = ok !== false ? "✓ Numara " + n + " için kaydedildi; “WhatsApp'ta aç”a dokunun." : "Numara kaydedilemedi."; return ok; }, () => { tip.textContent = "Numara kaydedilemedi."; return false; }); }); if (h) body.append(h); }
       body.append(tip, r2, mk("p", "Yeni yazdığınız numara “WhatsApp'ta aç”a dokununca kişinin kartına da kaydedilir. Mesajı göndermeden önce burada değiştirebilirsiniz.", "hwnote"));
       upd();
     }
