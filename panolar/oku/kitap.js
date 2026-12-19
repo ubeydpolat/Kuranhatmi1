@@ -74,8 +74,9 @@
   function panel(baslik, ic, yeniden) {
     var d = document.createElement("div"); d.className = "kpanel"; d.setAttribute("role", "dialog");
     d.innerHTML = '<div class="kpBas"><button type="button" aria-label="Geri">←</button><b>' + esc(baslik) + '</b></div><div class="kpIc"></div>';
+    if (yeniden) d.style.animation = "none";   /* okumadan dönüşte menü yeniden çizilirken kayarak gelmez (ekran sendelemesin) */
     var k = d.querySelector(".kpIc"); if (typeof ic === "string") k.innerHTML = ic; else if (ic) k.appendChild(ic);
-    document.body.appendChild(d); yigin.push(d); document.documentElement.style.overflow = "hidden";
+    document.body.appendChild(d); yigin.push(d); document.documentElement.style.overflow = "hidden"; document.documentElement.classList.remove("kDon");
     if (!yeniden) try { history.pushState({ kp: yigin.length }, ""); } catch (e) {}
     d.querySelector(".kpBas button").onclick = function () { history.back(); };
     return k;
@@ -91,7 +92,7 @@
   var aktif = "";
   addEventListener("pageshow", function (e) { if (e.persisted) { try { sessionStorage.removeItem("hp_kitap_ac"); } catch (x) {}
     /* okumadan geri gelince kitabın menüsü yeni kaldığı yerle yeniden çizilir (eski yer görünmesin) */
-    if (yigin.length === 1 && (aktif === "kuran" || aktif === "hizb")) { var a = aktif; kapat(); if (a === "kuran") kuranMenu(true); else hizbMenu(true); } } });
+    if (yigin.length === 1 && (aktif === "kuran" || aktif === "hizb")) { var a = aktif, eski = yigin.pop(); if (a === "kuran") kuranMenu(true); else hizbMenu(true); if (eski) eski.remove(); } } });   /* yenisi eskisinin üstüne konup sonra eskisi kaldırılır: arada ana ekran görünmez */
   function git(u) {
     /* sayfa önbellekten değil yeniden açılırsa da kitabın menüsü açılsın */
     if (aktif) try { sessionStorage.setItem("hp_kitap_ac", aktif); } catch (e) {}

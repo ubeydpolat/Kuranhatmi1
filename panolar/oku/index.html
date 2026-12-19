@@ -3,6 +3,8 @@
 <head>
 <script src="oniz.js?v=20261219c"></script>
 <script>/* Varsayılan gündüz modu: gece modu yalnız seçilince (hp_tema=dark) */try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
+<script>/* Okumadan kitap menüsüne (Kur'an / Büyük Cevşen) dönülürken ana ekran bir an görünüp menü üstüne kaymasın: menü açılana kadar sayfa gizli */try{if(sessionStorage.getItem("hp_kitap_ac")||/[?&]kitap=(kuran|hizb)/.test(location.search)){document.documentElement.classList.add("kDon");setTimeout(function(){document.documentElement.classList.remove("kDon")},1500)}}catch(e){}</script>
+<style>html.kDon{background:var(--bg)}html.kDon body{visibility:hidden}html.kDon .kpanel{visibility:visible}</style>
 <script>/* Ekran kilidi kaldırıldı: ekran telefonun döndürme ayarına uyar; eski kayıt silinir */try{localStorage.removeItem("hp_yon")}catch(e){}</script>
 <script>/* Güncel sürüm denetimi: sayfa telefonun önbelleğinden açıldıysa sunucudaki hâli alınır; farklıysa bir kez yenilenir */
 (function(){try{var n=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];if(!n||n.transferSize>0||!window.fetch)return;
@@ -913,7 +915,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
 })();
 </script>
 <script src="bildirim.js?v=20261219g"></script>
-<script src="kitap.js?v=20261218a"></script>
+<script src="kitap.js?v=20261219a"></script>
 <script src="yeral.js?v=20261219m"></script>
 <script src="gunluk.js?v=20261219m"></script>
 <script src="geri.js?v=20261219a"></script>
