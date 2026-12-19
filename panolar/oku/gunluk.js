@@ -79,18 +79,22 @@
   }
 
   /* ---------- Yenilikler: uygulamaya eklenen yeni özellikler (hata düzeltmeleri değil), her cihazda bir kez (eklendiği günden 30 gün boyunca) gösterilir ----------
-     Yeni bir değişiklik eklenince listeye yeni kimlikle (id) bir satır eklenir. g: eklendiği gün (yıl, ay, gün). */
+     Yeni bir değişiklik eklenince listeye yeni kimlikle (id) bir satır eklenir. g: eklendiği gün (yıl, ay, gün).
+     k: konu. Aynı konudaki düzenlemelerden yalnız en sondaki (listede en altta olan) gösterilir; o görülünce konunun hepsi görülmüş sayılır.
+     Bu yüzden aynı konuya yeni satır eklenince yazısı o özelliğin son hâlini bütün olarak anlatmalı. */
   var YENILIK = [
     { id: "n:20261219-hatim", g: [2026, 12, 19], s: "📥", y: "Yenilik: Hatimden yer almak", alt: "Ana ekranın en altındaki “Hatim al” düğmesiyle yer alabilirsiniz. Cüz alırken istediğiniz cüzü seçebilirsiniz; doluysa en yakın boş cüzler önerilir." },
-    { id: "n:20261219-tekrar", g: [2026, 12, 19], s: "📿", y: "Yenilik: Tekrarlı okumalarda sayaç", alt: "Sekine, Tahmidiye, Tefriciye gibi tekrarlı okumalarda sağ kenardaki kırmızı şeride dokunarak sayarsınız. Okunan sayı üstte görünür; yanlış sayınca yanındaki −1 ile geri alırsınız." },
+    { id: "n:20261219-tekrar", k: "sayac", g: [2026, 12, 19], s: "📿", y: "Yenilik: Tekrarlı okumalarda sayaç", alt: "Sekine, Tahmidiye, Tefriciye gibi tekrarlı okumalarda sağ kenardaki kırmızı şeride dokunarak sayarsınız. Okunan sayı üstte görünür; yanlış sayınca yanındaki −1 ile geri alırsınız." },
     { id: "n:20261219-sayfa", g: [2026, 12, 19], s: "📄", y: "Yenilik: Sayfa göstergesi", alt: "Okurken sayfa çevirdikçe altta kaçıncı sayfada olduğunuz ve okuduğunuz yerin toplam sayfası kısa süre görünür (ör. Tahmidiye · 3 / 22)." },
     { id: "n:20261219-ton", g: [2026, 12, 19], s: "🎨", y: "Yenilik: Renk tonu seçimi", alt: "Okurken 🌙/☀️ düğmesine basılı tutun; gündüz ve gece için dörder renk tonundan istediğinizi seçebilirsiniz." },
-    { id: "n:20261219-sekine", g: [2026, 12, 19], s: "🔁", y: "Yenilik: Sekine sayaç düğmesi", alt: "Sekine'nin sonunda yuvarlak bir sayaç düğmesi var. Okuyunca basın; bir sayılır ve yazı başa döner." }
+    { id: "n:20261219-sekine", k: "sayac", g: [2026, 12, 19], s: "📿", y: "Yenilik: Tekrarlı okumalarda sayaç", alt: "İstiğfar, Tefriciye ve Delâil salavatında sağ kenardaki kırmızı şeride dokunarak sayarsınız; okunan sayı üstte görünür, yanlış sayınca yanındaki −1 ile geri alırsınız. Sekine'de yazının sonundaki yuvarlak düğmeye basarsınız; bir sayılır ve yazı başa döner." }
   ];
   var ynGor = LSj("hp_yenilik", {});
   function yenilikler() {
-    return YENILIK.filter(function (x) { return !ynGor[x.id] && BUGUN - Math.round(Date.UTC(x.g[0], x.g[1] - 1, x.g[2]) / 864e5) <= 30; })
-      .map(function (x) { return { id: x.id, s: x.s, y: x.y, alt: x.alt, yn: 1 }; });
+    var L = YENILIK.filter(function (x) { return !ynGor[x.id] && BUGUN - Math.round(Date.UTC(x.g[0], x.g[1] - 1, x.g[2]) / 864e5) <= 30; });
+    /* aynı konudan yalnız en sondaki */
+    L = L.filter(function (x, i) { return !x.k || !L.slice(i + 1).some(function (y) { return y.k === x.k; }); });
+    return L.map(function (x) { return { id: x.id, k: x.k, s: x.s, y: x.y, alt: x.alt, yn: 1 }; });
   }
 
   /* ---------- kartlar: sırayla, deste gibi ---------- */
@@ -137,7 +141,7 @@
     d.addEventListener("click", function (e) { if (e.target === d) hepsi(); });
     ciz();
     if (deneme) return;
-    S.forEach(function (x) { if (x.o) ortGor[x.id] = BUGUN; else if (x.yn) ynGor[x.id] = BUGUN; else gor.i[x.id] = 1; });
+    S.forEach(function (x) { if (x.o) ortGor[x.id] = BUGUN; else if (x.yn) { ynGor[x.id] = BUGUN; if (x.k) YENILIK.forEach(function (y) { if (y.k === x.k) ynGor[y.id] = BUGUN; }); } else gor.i[x.id] = 1; });
     LSs("hp_yenilik", JSON.stringify(ynGor)); LSs("hp_gk_gor", JSON.stringify(gor)); LSs("hp_gk_ortak", JSON.stringify(ortGor));
   }
   var yeni = function (x) { return x.o ? !ortGor[x.id] : x.yn ? !ynGor[x.id] : !gor.i[x.id]; };
