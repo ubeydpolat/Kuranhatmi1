@@ -256,7 +256,7 @@
       }
       h += '<div class="hatim" data-p="' + p + '"><div class="satir"><span class="ik">' + IK[p] + '</span><span class="ad">' + esc(AD[p]) + '</span>' +
         '<button type="button" class="dg" data-bilgi aria-expanded="false">' + esc(T("dugme_bilgi")) + '</button><button type="button" class="dg ana" data-al>' + esc(T("dugme_yeral")) + '</button></div>' +
-        '<p class="bilgi" hidden>' + esc(BILGI[p]) + "</p>" + (p === "ucaylar" ? '<div class="alt" hidden></div>' : "") + "</div>";
+        '<p class="bilgi" hidden>' + esc(BILGI[p]) + "</p>" + (p === "ucaylar" || p === "kuran" ? '<div class="alt" hidden></div>' : "") + "</div>";
     });
     ic.innerHTML = h;
     var bt = ic.querySelector("#yaBTel"); if (bt) telBicim(bt);
@@ -275,8 +275,14 @@
     });
   }
   function durumAl() { return cagir("yerDurum").then(function (j) { durum = j || {}; return durum; }); }
+  function yerAlKuran() { yerAl("kuran"); }   /* "Herhangi bir cüzü al": ilk boş cüz teklif edilir */
   function yerAl(p, d) {
     if (p === "ucaylar") return ucAc(d);
+    if (p === "kuran" && d) {   /* Dönerli Kur'an: Herhangi bir cüzü al / İstediğim cüzü al */
+      var alt = d.querySelector(".alt");
+      if (!alt.hidden) { alt.hidden = true; return; }
+      alt.hidden = false; return ucCuz(alt, "kuran");
+    }
     bekle("Boş yer aranıyor…");
     durumAl().then(function (j) {
       if (p === "kuran") {
@@ -307,16 +313,17 @@
   }
   /* Cüz al: iki seçenek. "Herhangi bir cüzü al" → ilk boş cüz teklif edilir.
      "İstediğim cüzü al" → yazılan cüz boşsa verilir; boş değilse ona en yakın 5 boş cüz önerilir, seçilen verilir. */
-  function ucCuz(ici) {
-    ici.innerHTML = '<div class="uc" style="margin-top:10px"><button type="button" class="dg" data-k="her">Herhangi bir cüzü al</button><button type="button" class="dg" data-k="iste">İstediğim cüzü al</button></div><div class="ici"></div>';
+  function ucCuz(ici, pano) {
+    pano = pano || "ucaylar";
+    ici.innerHTML = '<div class="uc"' + (pano === "kuran" ? "" : ' style="margin-top:10px"') + '><button type="button" class="dg" data-k="her">Herhangi bir cüzü al</button><button type="button" class="dg" data-k="iste">İstediğim cüzü al</button></div><div class="ici"></div>';
     var ic2 = ici.querySelector(".ici");
     ici.querySelectorAll("[data-k]").forEach(function (b) {
       b.onclick = function () {
         ici.querySelectorAll("[data-k]").forEach(function (x) { x.classList.toggle("ana", x === b); });
-        if (b.getAttribute("data-k") === "her") return cuzHerhangi(ic2);
+        if (b.getAttribute("data-k") === "her") { ic2.innerHTML = ""; return pano === "kuran" ? yerAlKuran() : cuzHerhangi(ic2); }
         ic2.innerHTML = '<div class="sira"><input id="yaCuz" type="number" inputmode="numeric" min="1" max="30" placeholder="Kaçıncı cüz?"><button type="button" class="dg ana" data-b>Al</button></div><div class="oneri"></div>';
         var inp = ic2.querySelector("#yaCuz"), on = ic2.querySelector(".oneri"); setTimeout(function () { inp.focus(); }, 60);
-        var al = function () { var c = Math.floor(+inp.value); if (!(c >= 1 && c <= 30)) { inp.focus(); return; } try { inp.blur(); } catch (e) {} cuzIste(c, on); };
+        var al = function () { var c = Math.floor(+inp.value); if (!(c >= 1 && c <= 30)) { inp.focus(); return; } try { inp.blur(); } catch (e) {} cuzIste(c, on, pano); };
         ic2.querySelector("[data-b]").onclick = al;
         inp.addEventListener("keydown", function (e) { if (e.key === "Enter") al(); });
       };
@@ -324,11 +331,11 @@
   }
   /* boş cüz listesi (tamamen boş kalmadıysa içinde boş yer olan cüzler) */
   function bosCuzler(j) { var L = (j.ucaylar && j.ucaylar.bosCuz) || []; return L.length ? L : (j.ucaylar && j.ucaylar.kismiCuz) || []; }
-  function cuzTeklif(c, doluYaz) {
-    bekle();
-    return cagir("yerTeklif", { pano: "ucaylar", tur: "cuz", cuz: c }).then(function (t) {
-      if (t && t.teklif) { onay("ucaylar", AD.ucaylar, t.teklif.etiket, "", { r: t.teklif.r }); return true; }
-      if (t && t.dolu && doluYaz) { soruKapa(); return false; }
+  function cuzTeklif(c, doluYaz, pano) {
+    bekle(); pano = pano || "ucaylar";
+    return cagir("yerTeklif", { pano: pano, tur: "cuz", cuz: c }).then(function (t) {
+      if (t && t.teklif) { onay(pano, AD[pano], t.teklif.etiket, "", pano === "kuran" ? { c: t.teklif.c, r: t.teklif.r, iste: 1 } : { r: t.teklif.r }); return true; }
+      if (t && t.dolu && doluYaz) { soruKapa(); return t; }
       hata(t && t.dolu ? "Bu cüz az önce alındı. Başka bir cüz seçin." : (t && t.error) || "Teklif alınamadı.");
     }, function (e) { hata(hataYaz(e)); });
   }
@@ -340,15 +347,15 @@
       cuzTeklif(L[0]);
     }, function (e) { hata(hataYaz(e)); });
   }
-  function cuzIste(c, on) {
+  function cuzIste(c, on, pano) {
     on.innerHTML = "";
-    cuzTeklif(c, true).then(function (ok) {
-      if (ok !== false) return;
-      durumAl().then(function (j) {
+    cuzTeklif(c, true, pano).then(function (t) {
+      if (!t || t === true) return;
+      (t.oneri ? Promise.resolve({ ucaylar: { bosCuz: t.oneri } }) : durumAl()).then(function (j) {
         var L = bosCuzler(j).filter(function (n) { return n !== c; }).sort(function (a, b) { return Math.abs(a - c) - Math.abs(b - c) || a - b; }).slice(0, 5).sort(function (a, b) { return a - b; });
         if (!L.length) { on.innerHTML = '<p class="msj">' + c + '. cüz dolu. Şu an boş cüz yok; sure ya da sayfa alabilirsiniz.</p>'; return; }
         on.innerHTML = '<p class="msj">' + c + '. cüz dolu. Şu boş cüzlerden birini seçin:</p><div class="izgara">' + L.map(function (n) { return '<button type="button" data-c="' + n + '">' + n + ". cüz</button>"; }).join("") + "</div>";
-        on.querySelectorAll("[data-c]").forEach(function (b) { b.onclick = function () { cuzTeklif(+b.getAttribute("data-c")); }; });
+        on.querySelectorAll("[data-c]").forEach(function (b) { b.onclick = function () { cuzTeklif(+b.getAttribute("data-c"), false, pano); }; });
       }, function (e) { on.innerHTML = '<p class="msj">' + esc(hataYaz(e)) + "</p>"; });
     });
   }

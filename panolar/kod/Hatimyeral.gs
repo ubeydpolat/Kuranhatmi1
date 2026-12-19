@@ -126,6 +126,24 @@ const HatimYerAl = (function () {
     return c;
   }
   function kuranCz_(ic, d, o) { try { o.cz = kuranBugunCuz_(kuranQ_(dizinOku_(ic), d, o.r, 'x')) || 0; } catch (e) {} return o; }
+  /* Her satırın (r) bugünkü cüzü; satırda kimse yoksa öteki satırların kaymasından bulunur */
+  function kuranSatirCz_(ic, d) {
+    let dz = {}; try { dz = dizinOku_(ic); } catch (e) {}
+    const z = []; let kay = null;
+    for (let r = 0; r < 30; r++) { let x = 0; try { x = kuranBugunCuz_(kuranQ_(dz, d, r, 'x')) || 0; } catch (e) {} z[r] = x; if (x && kay == null) kay = ((x - 1 - r) % 30 + 30) % 30; }
+    for (let r = 0; r < 30; r++) if (!z[r]) z[r] = kay == null ? r + 1 : (r + kay) % 30 + 1;
+    return z;
+  }
+  /* "İstediğim cüzü al": bugün N. cüzü okuyacak boş yer varsa o verilir; yoksa en yakın 5 boş cüz önerilir */
+  function kuranIste_(ic, d, n) {
+    const z = kuranSatirCz_(ic, d), r = z.indexOf(n);
+    const bosC = r2 => { for (let c = 0; c < d.hatimler.length; c++) if (bos(d.hatimler[c][r2])) return c; return -1; };
+    const yap = (c, r2, yeni) => { const o = { c: c, r: r2, baslik: yeni ? sonrakiHatimAdi(d) : kolAd(d, c), yeni: !!yeni, cz: z[r2] }; return Object.assign(o, { etiket: kuranEtiket(o) }); };
+    if (kuranIlk(d).yeni) return { teklif: yap(d.hatimler.length, r, true) };   /* bütün hatimler dolu: yeni hatim açılır */
+    const c = bosC(r); if (c >= 0) return { teklif: yap(c, r) };
+    const L = []; for (let r2 = 0; r2 < 30; r2++) if (bosC(r2) >= 0 && L.indexOf(z[r2]) < 0) L.push(z[r2]);
+    return { dolu: true, oneri: L.sort((a, b) => Math.abs(a - n) - Math.abs(b - n) || a - b).slice(0, 5).sort((a, b) => a - b) };
+  }
 
   // ===================== Üç Aylar =====================
   function ucKayitlar(S) { return Object.keys(S.docs).filter(k => k.indexOf('verilen/') === 0).map(k => Object.assign({ id: k.slice(8) }, S.docs[k])).filter(r => r && r.tur); }
@@ -480,6 +498,11 @@ const HatimYerAl = (function () {
     return out;
   }
   function teklif_(ic, b) {
+    if (b.pano === 'kuran') {
+      const n = Math.floor(+b.cuz); if (!isInt(n, 1, 30)) return { error: 'Geçersiz cüz' };
+      const t = ic.storeOku_('kuran'); if (!t) return { error: 'Kur\'an panosu bulunamadı' };
+      return kuranIste_(ic, JSON.parse(t), n);
+    }
     if (b.pano !== 'ucaylar') return { error: 'Geçersiz istek' };
     const S = ic.storeOku_('ucaylar'); if (!S) return { error: 'Üç Aylar panosu bulunamadı' };
     const dl = ucDolu(S);
@@ -502,9 +525,16 @@ const HatimYerAl = (function () {
     const sonuc = ic.kilitle_(() => {
       if (pano === 'kuran') {
         const t = ic.storeOku_('kuran'); if (!t) return { error: 'Kur\'an panosu bulunamadı' };
-        const d = JSON.parse(t), o = kuranCz_(ic, d, kuranIlk(d));
+        const d = JSON.parse(t); let o;
+        if (b.iste) {   /* "İstediğim cüzü al": istenen yer hâlâ boşsa verilir */
+          const c = Math.floor(+b.c), r = Math.floor(+b.r); if (!isInt(r, 0, 29)) return { error: 'Geçersiz yer' };
+          if (c >= 0 && c < d.hatimler.length && bos(d.hatimler[c][r])) o = { c: c, r: r, baslik: kolAd(d, c), yeni: false };
+          else if (c === d.hatimler.length && kuranIlk(d).yeni) o = { c: c, r: r, baslik: sonrakiHatimAdi(d), yeni: true };
+          else return { dolu: true };
+          o.cz = kuranSatirCz_(ic, d)[r];
+        } else o = kuranCz_(ic, d, kuranIlk(d));
         /* teklif edilen yer bu arada alındıysa yeni ilk boş yer teklif edilir */
-        if (+b.c !== o.c || +b.r !== o.r) return { degisti: true, teklif: Object.assign(o, { etiket: kuranEtiket(o) }) };
+        if (!b.iste && (+b.c !== o.c || +b.r !== o.r)) return { degisti: true, teklif: Object.assign(o, { etiket: kuranEtiket(o) }) };
         if (o.yeni) { while (d.hatimler.length <= o.c) d.hatimler.push(Array(30).fill('Boş')); d.basliklar = d.hatimler.map((_, i) => kolAd(d, i)); d.basliklar[o.c] = o.baslik; }
         d.hatimler[o.c][o.r] = k.ad;
         if (k.tel) { d.telefonlar = d.telefonlar || {}; if (!d.telefonlar[k.ad]) d.telefonlar[k.ad] = k.tel; }
