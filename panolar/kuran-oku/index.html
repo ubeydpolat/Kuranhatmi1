@@ -173,7 +173,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   #isik { position:fixed; left:calc(2px + env(safe-area-inset-left)); width:46px; z-index:16; opacity:0; pointer-events:none; transition:opacity .25s; touch-action:none; }
   #isik.acik { opacity:1; }
   /* tekrar/ortak okuma ekranında (Tahmidiye, Tefriciye, Sekine) ışık çubuğu o ekranın üstünde görünür */
-  body:has(.tkrMod) #isik { z-index:42; }
+  body:has(.tkrMod) #isik, body:has(.tkrMod) #hizli { z-index:42; }
   #isik.acik .tut { pointer-events:auto; }
   #isik .tut { right:auto; left:2px; }
   #isik .ray { position:absolute; left:20px; top:0; bottom:0; width:5px; border-radius:3px; background:linear-gradient(rgba(201,162,74,.35), rgba(0,0,0,.25)); }
@@ -2200,11 +2200,14 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     hz.innerHTML = '<div class="ray"></div><div class="bal"></div><div class="tut">⇅</div>';
     document.body.appendChild(hz);
     var tut = hz.querySelector(".tut"), bal = hz.querySelector(".bal"), gizle = 0, surukle = false;
-    function ust() { var h = document.querySelector("header"), bt = document.getElementById("ustBant"); return (document.documentElement.classList.contains("tam") || !h ? (bt ? bt.offsetHeight : 0) : h.getBoundingClientRect().bottom) + 14; }
-    function enCok() { return Math.max(0, document.documentElement.scrollHeight - innerHeight); }
+    /* Sayaçsız tekrar ekranında (Tahmidiye: bir defa okunur) çubuk o ekranın yazısını kaydırır; sayaçlı tekrar ekranında çubuk yok */
+    function kap() { var m = document.querySelector(".tkrMod"); if (m) return m.querySelector(".tkrSerit") ? null : m.querySelector(".tkrIc"); return document.querySelector("#icerik .sayfa") ? document.scrollingElement || document.documentElement : null; }
+    function ust() { var tm = document.querySelector(".tkrMod .tkrOrtak") || document.querySelector(".tkrMod .tkrUst"); if (tm) return tm.getBoundingClientRect().bottom + 14; var h = document.querySelector("header"), bt = document.getElementById("ustBant"); return (document.documentElement.classList.contains("tam") || !h ? (bt ? bt.offsetHeight : 0) : h.getBoundingClientRect().bottom) + 14; }
+    function enCok() { var k = kap(); return k ? Math.max(0, k.scrollHeight - k.clientHeight) : 0; }
+    function konum() { var k = kap(); return k ? k.scrollTop : 0; }
     function yerlestir() {
       var u = ust(); hz.style.top = u + "px"; hz.style.height = Math.max(100, innerHeight - u - 30) + "px";
-      var H = hz.clientHeight - 54, m = enCok(), y = m ? scrollY / m : 0;
+      var H = hz.clientHeight - 54, m = enCok(), y = m ? konum() / m : 0;
       tut.style.top = (27 + y * H) + "px"; bal.style.top = tut.style.top;
     }
     function sayfaNo() {
@@ -2213,18 +2216,18 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
       return n;
     }
     function goster() {
-      if (!document.querySelector("#icerik .sayfa") || enCok() < innerHeight) return;
+      var k = kap(); if (!k || enCok() < k.clientHeight) return;
       yerlestir(); hz.classList.add("acik");
       clearTimeout(gizle); if (!surukle) gizle = setTimeout(function () { hz.classList.remove("acik"); }, 1800);
     }
     function git(clientY) {
       var r = hz.getBoundingClientRect(), H = r.height - 54, k = Math.max(0, Math.min(1, (clientY - r.top - 27) / H));
-      scrollTo(0, Math.round(k * enCok())); yerlestir();
+      var kp = kap(); if (kp) kp.scrollTop = Math.round(k * enCok()); yerlestir();
       var n = sayfaNo(); bal.textContent = n ? "Sayfa " + n : Math.round(k * 100) + "%";
     }
     var elle = 0;   /* parmakla kaydırılıyor mu (program kendisi kaydırınca çubuk çıkmasın) */
     ["touchmove", "wheel"].forEach(function (t) { addEventListener(t, function () { elle = Date.now(); }, { passive: true }); });
-    addEventListener("scroll", function () { if (surukle) return; if (Date.now() - elle < 1200) goster(); else if (hz.classList.contains("acik")) yerlestir(); }, { passive: true });
+    document.addEventListener("scroll", function () { if (surukle) return; if (Date.now() - elle < 1200) goster(); else if (hz.classList.contains("acik")) yerlestir(); }, { passive: true, capture: true });
     window.hizliGoster = function () { goster(); };
     window.hizliGizle = function () { if (!surukle) { clearTimeout(gizle); hz.classList.remove("acik"); } };
     addEventListener("resize", function () { if (hz.classList.contains("acik")) yerlestir(); });
