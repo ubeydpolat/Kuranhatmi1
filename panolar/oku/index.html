@@ -3,7 +3,7 @@
 <head>
 <script src="oniz.js?v=20261219c"></script>
 <script>/* Varsayılan gündüz modu: gece modu yalnız seçilince (hp_tema=dark) */try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
-<script>/* Ekran döndürme sabitlemesi (☰ Menü → Ekranı sabitle): kayıtlı yön (hp_yon) varsa o yöne kilitlenir */(function(){var k=function(){try{var y=localStorage.getItem("hp_yon");if(y&&screen.orientation&&screen.orientation.lock)screen.orientation.lock(y).catch(function(){})}catch(e){}};k();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")k()});document.addEventListener("fullscreenchange",k)})();</script>
+<script>/* Ekran kilidi kaldırıldı: ekran telefonun döndürme ayarına uyar; eski kayıt silinir */try{localStorage.removeItem("hp_yon")}catch(e){}</script>
 <script>/* Güncel sürüm denetimi: sayfa telefonun önbelleğinden açıldıysa sunucudaki hâli alınır; farklıysa bir kez yenilenir */
 (function(){try{var n=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];if(!n||n.transferSize>0||!window.fetch)return;
 var u=location.href.split("#")[0],k="hp_tazele_"+location.pathname,t=+sessionStorage.getItem(k)||0;if(Date.now()-t<60000)return;
@@ -155,11 +155,6 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
   html.girisEk:not(.menuVar) header { flex-wrap:wrap; } html.girisEk:not(.menuVar) header p:not(:empty) { display:block; order:3; flex-basis:100%; padding-right:0 !important; }
   #ust { position:static !important; display:flex !important; flex-direction:row !important; gap:6px; flex:none; }
   #ust button { width:38px; height:38px; padding:0 !important; border-radius:50% !important; font-size:1.05rem !important; display:grid; place-items:center; line-height:1; }
-  #ust #yonBtn { font-size:1.3rem !important; font-weight:800; }
-  .yonSec { position:fixed; z-index:70; display:flex; flex-direction:column; gap:4px; padding:6px; background:var(--kart,#fff); border-radius:14px; box-shadow:0 6px 24px rgba(0,0,0,.3); }
-  .yonSec button { font:inherit; font-weight:700; font-size:.95rem; text-align:left; padding:8px 14px; border:0; border-radius:10px; background:transparent; color:var(--ink,#1d2a24); cursor:pointer; }
-  .yonSec button.se { background:var(--altin,#d4a94a); color:#1d2a24; }
-  .yonNot { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:80; background:rgba(20,30,25,.92); color:#fff; padding:10px 16px; border-radius:12px; font-weight:600; font-size:.9rem; max-width:90vw; text-align:center; } #ust #yonBtn.sabit { background:var(--altin); border-color:var(--altin); color:#1d2a24; }
   #ust #yukle { grid-column:auto; } #ust button[hidden] { display:none !important; }
   .yer.hs { padding:12px 14px; margin-bottom:8px; } .yer.hs .ad { flex:1; min-width:0; } .yer.hs b { font-size:1.05rem; display:inline; }
   .yer.hs .ek { color:var(--soft); font-weight:600; font-size:.85rem; margin-left:6px; }
@@ -169,46 +164,11 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
 </style>
 </head>
 <body>
-<header><h1 id="bas">Okuma yerleriniz</h1><p id="alt">Okumak istediğiniz yere dokunun</p><div id="ust"><button id="yonBtn" type="button" aria-label="Ekranı sabitle" title="Ekranı sabitle">↻</button><button id="kopya" type="button" aria-label="Linki kopyala" title="Linki kopyala" data-ok="✓">🔗</button><button id="yukle" type="button" hidden aria-label="Uygulamayı yükle" title="Uygulamayı yükle">📲</button><button id="ayarBtn" type="button" aria-label="Menü" title="Menü" onclick="window.HPBild&&HPBild.ayarPanel()">☰</button></div></header>
+<header><h1 id="bas">Okuma yerleriniz</h1><p id="alt">Okumak istediğiniz yere dokunun</p><div id="ust"><button id="kopya" type="button" aria-label="Linki kopyala" title="Linki kopyala" data-ok="✓">🔗</button><button id="yukle" type="button" hidden aria-label="Uygulamayı yükle" title="Uygulamayı yükle">📲</button><button id="ayarBtn" type="button" aria-label="Menü" title="Menü" onclick="window.HPBild&&HPBild.ayarPanel()">☰</button></div></header>
 <div id="kurtarif" hidden role="dialog" aria-modal="true" aria-labelledby="kurbas"><div><h2 id="kurbas">Uygulamayı yükleyin</h2><div id="kuric"></div>
 <div class="sat" id="kursat"><button type="button" id="kurkapa">Kapat</button></div></div></div>
 <main id="liste"></main>
-<script>/* Üst şeritte ↻: dokununca küçük seçim açılır: Dikey / Yatay → ekran o yöne kilitlenir (düğme altın olur), Serbest → kilit kalkar.
-   Yön elle seçilir: telefonun otomatik döndürmesi kapalı olsa da yatay/dikey yapılabilir. Seçim hp_yon'da saklanır, her açılışta uygulanır. */
-(function () {
-  var b = document.getElementById("yonBtn"), so = screen.orientation, m = null;
-  var LG = function () { try { return localStorage.getItem("hp_yon"); } catch (e) { return null; } };
-  var LS = function (v) { try { if (v) localStorage.setItem("hp_yon", v); else localStorage.removeItem("hp_yon"); } catch (e) {} };
-  var yaz = function () { var y = LG(); b.classList.toggle("sabit", !!y); b.title = y ? "Ekran " + (/landscape/.test(y) ? "yatay" : "dikey") + " sabit" : "Ekranı sabitle"; };
-  var not = function (t) { var e = document.createElement("div"); e.className = "yonNot"; e.textContent = t; document.body.appendChild(e); setTimeout(function () { e.remove(); }, 3500); };
-  var kapa = function () { if (m) { m.remove(); m = null; } };
-  function kilit(y) {
-    kapa();
-    if (!y) { LS(null); try { so.unlock(); } catch (e) {} return yaz(); }
-    if (!so || !so.lock) return not("Bu telefon ekran kilidine izin vermiyor");
-    var tamam = function () { LS(y); yaz(); };
-    so.lock(y).then(tamam, function (e) {
-      /* bazı telefonlar kilidi yalnız tam ekranda verir */
-      var de = document.documentElement, rf = de.requestFullscreen || de.webkitRequestFullscreen;
-      if (!rf || document.fullscreenElement) return not("Kilit olmadı (" + (e && e.name || "hata") + ")");
-      Promise.resolve(rf.call(de)).then(function () { return so.lock(y); }).then(tamam, function (e2) { not("Kilit olmadı (" + (e2 && e2.name || "hata") + ")"); });
-    });
-  }
-  b.onclick = function (e) {
-    e.stopPropagation(); if (m) return kapa();
-    var y = LG() || "";
-    m = document.createElement("div"); m.className = "yonSec";
-    [["portrait", "▯ Dikey"], ["landscape", "▭ Yatay"], ["", "↻ Serbest"]].forEach(function (x) {
-      var d = document.createElement("button"); d.type = "button"; d.textContent = x[1];
-      if ((/landscape/.test(y) ? "landscape" : y ? "portrait" : "") === x[0]) d.className = "se";
-      d.onclick = function (ev) { ev.stopPropagation(); kilit(x[0]); }; m.appendChild(d);
-    });
-    var r = b.getBoundingClientRect(); m.style.top = (r.bottom + 6) + "px"; m.style.left = Math.max(8, r.left - 4) + "px";
-    document.body.appendChild(m);
-  };
-  document.addEventListener("click", kapa);
-  yaz();
-})();</script>
+
 <script>/* İlk giriş sayfasında ve kayıtsız bölümde ⚙ ayar düğmesi gösterilmez */
 (function(){var m=document.getElementById("liste");if(!m||!window.MutationObserver)return;var f=function(){var e=m.getAttribute("data-ekran")||"",k=false;try{k=!!localStorage.getItem("hp_ya_kim")}catch(x){}document.documentElement.classList.toggle("girisEk",/^(giris|kayitsiz)$/.test(e));document.documentElement.classList.toggle("menuVar",e==="kayitsiz"&&k)};new MutationObserver(f).observe(m,{attributes:true,attributeFilter:["data-ekran"]});f()})();</script>
 <script>
@@ -904,6 +864,6 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
 <script src="bildirim.js?v=20261219e"></script>
 <script src="kitap.js?v=20261218a"></script>
 <script src="yeral.js?v=20261219f"></script>
-<script src="gunluk.js?v=20261219f"></script>
+<script src="gunluk.js?v=20261219g"></script>
 </body>
 </html>
