@@ -399,14 +399,15 @@
       hata((t && t.error) || "Teklif alınamadı.");
     }, function (e) { hata(hataYaz(e)); });
   }
-  /* Bitişik olmayan sayfalar: "Ayrı yerlerde N adet sayfa var." → [Sayfa 1] [Sayfa 2] [İkisi de] */
+  /* Bitişik olmayan sayfalar: başlık, "Ayrı yerlerde N adet sayfa var.", her sayfa kendi çerçevesinde (dokununca o alınır),
+     altında "İkisini de al" ve "Vazgeçtim" — hepsi alt alta */
   function ayriSec(tk) {
-    var r = tk.r, tek = r.every(function (x) { return x.bas === x.son; }), ad = tek ? "Sayfa " : "Yer ";
-    var b = 'style="flex:1;border-radius:999px;padding:12px 8px;font:650 .98rem/1 system-ui,sans-serif;cursor:pointer;border:1px solid var(--yesil);background:transparent;color:var(--ink)"';
-    soruAc("<h3>" + esc(AD.ucaylar) + "</h3><p class=\"yer\">" + esc(tk.etiket) + "</p><p>Ayrı yerlerde " + (tk.adet || r.length) + " adet sayfa var.</p>" +
-      '<div style="display:flex;gap:8px;margin-bottom:6px">' + r.map(function (x, i) { return '<button type="button" data-i="' + i + '" ' + b + ">" + ad + (i + 1) + "</button>"; }).join("") +
-      '<button type="button" data-i="h" ' + b.replace("background:transparent;color:var(--ink)", "background:var(--yesil);color:#fff") + ">" + (r.length === 2 ? "İkisi de" : "Hepsi") + "</button></div>" +
-      '<div class="d"><button type="button" data-x>' + esc(T("onay_hayir")) + "</button></div>");
+    var r = tk.r, E = String(tk.etiket).split(" + "), st = "width:100%;border-radius:12px;padding:13px;font:inherit;cursor:pointer;";
+    soruAc("<h3>" + esc(AD.ucaylar) + "</h3><p>Ayrı yerlerde " + (tk.adet || r.length) + " adet sayfa var.</p>" +
+      '<div style="display:flex;flex-direction:column;gap:8px">' +
+      r.map(function (x, i) { return '<button type="button" data-i="' + i + '" style="' + st + 'font-weight:800;font-size:1.05rem;text-align:left;border:1px solid rgba(184,137,45,.5);background:rgba(184,137,45,.16);color:var(--ink)">' + esc(E[i] || "") + "</button>"; }).join("") +
+      '<button type="button" data-i="h" style="' + st + 'font-weight:800;border:0;background:var(--yesil);color:#fff">' + (r.length === 2 ? "İkisini de al" : "Hepsini al") + "</button>" +
+      '<button type="button" data-x style="' + st + 'font-weight:650;border:1px solid var(--yesil);background:transparent;color:var(--ink)">Vazgeçtim</button></div>');
     soru.querySelectorAll("[data-i]").forEach(function (e) { e.onclick = function () { var i = e.getAttribute("data-i"); kaydet("ucaylar", { r: i === "h" ? r : [r[+i]] }); }; });
   }
   function ucSayfa(ici) {
