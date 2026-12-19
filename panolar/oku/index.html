@@ -21,6 +21,14 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <title>Okuma yerleriniz</title>
 <script src="metin.js?v=20261219d"></script>
 <script>try{var t=localStorage.getItem("hp_tema");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<script>/* Renk tonları (okuma sayfasıyla ortak: hp_ton_g / hp_ton_k). Ana ekranın ilk tonları (gündüz 1, gece 2) mevcut görünümdür; seçilmemişse görünüm değişmez */
+window.HPTonA={
+g:[{bg:"#FCE8CF",kart:"#fff8ee",cizgi:"#e7cfa9",v:0},{bg:"#F0F2EE",kart:"#FFFFFF",cizgi:"#D9DDD5"},{bg:"#DBEAD4",kart:"#F7FBF5",cizgi:"#B7D2AE"},{bg:"#E8D5B0",kart:"#FAF2E3",cizgi:"#D3B784"}],
+k:[{bg:"#1d4538",kart:"#22503f",cizgi:"#3a6b59",yesil:"#1f4a3d"},{bg:"#22324a",kart:"#2b3d58",cizgi:"#3c5272",yesil:"#16344f",v:0},{bg:"#1a1a1a",kart:"#242424",cizgi:"#3a3a3a",yesil:"#1c1c1c"},{bg:"#31271c",kart:"#3a2e22",cizgi:"#574634",yesil:"#3a2c1e"}],
+sec:function(t){try{var x=localStorage.getItem(t==="k"?"hp_ton_k":"hp_ton_g");if(x===null||x==="")return -1;x=+x;return this[t][x]?x:-1}catch(e){return -1}},
+uygula:function(){var r=document.documentElement,t=r.getAttribute("data-theme")==="dark"?"k":"g",i=this.sec(t),o=i<0?null:this[t][i];
+["bg","kart","cizgi","yesil"].forEach(function(k){if(o&&o.v!==0&&o[k])r.style.setProperty("--"+k,o[k]);else r.style.removeProperty("--"+k)})}};
+HPTonA.uygula();</script>
 <script>/* Yükleme ekranı gelecekse sayfanın geri kalanı ilk andan gizlenir: önce program görünüp sonra yükleme ekranı gelmesin */
 (function(){try{var u=navigator.userAgent||"",tel=/Android|iPhone|iPad|iPod/i.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
 var yuklu=navigator.standalone===true||["standalone","fullscreen","minimal-ui"].some(function(m){return matchMedia("(display-mode: "+m+")").matches});
@@ -199,7 +207,42 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   var b = document.getElementById("temaBtn"), r = document.documentElement; if (!b) return;
   var gece = function () { return r.getAttribute("data-theme") === "dark"; };
   var yaz = function () { b.textContent = gece() ? "☀️" : "🌙"; b.setAttribute("aria-label", gece() ? "Gündüz modu" : "Gece modu"); };
-  b.onclick = function () { var t = gece() ? "light" : "dark"; r.setAttribute("data-theme", t); try { localStorage.setItem("hp_tema", t); } catch (e) {} yaz(); };
+  var koy = function (t) { r.setAttribute("data-theme", t); try { localStorage.setItem("hp_tema", t); } catch (e) {} HPTonA.uygula(); yaz(); };
+  var uzun = false, z = null;
+  b.onclick = function () { if (uzun) { uzun = false; return; } koy(gece() ? "light" : "dark"); };
+  /* basılı tutunca: gündüz ve gece için renk tonu seçimi (okuma sayfasındakiyle aynı) */
+  b.style.webkitUserSelect = b.style.userSelect = "none"; b.style.webkitTouchCallout = "none";
+  b.addEventListener("pointerdown", function () { uzun = false; clearTimeout(z); z = setTimeout(function () { uzun = true; try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {} ac(); }, 500); });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(function (e) { b.addEventListener(e, function () { clearTimeout(z); }); });
+  b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  function ac() {
+    if (document.querySelector(".tonP")) return;
+    if (!document.getElementById("tonCss")) { var st = document.createElement("style"); st.id = "tonCss";
+      st.textContent = ".tonP{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px}" +
+        ".tonP .kt{background:var(--kart);color:var(--ink);border:1px solid var(--cizgi);border-radius:18px;padding:16px 18px 6px;max-width:360px;width:100%}" +
+        ".tonP h3{margin:0 0 14px;text-align:center;font-size:1.05rem}.tonS{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 14px}" +
+        ".tonS span{font-size:1.4rem;width:34px;text-align:center}.tonS button{width:52px;height:52px;border-radius:50%;border:2px solid;padding:0;cursor:pointer}" +
+        ".tonS button.su{box-shadow:0 0 0 3px var(--kart),0 0 0 5px var(--altin)}";
+      document.head.appendChild(st); }
+    var p = document.createElement("div"); p.className = "tonP";
+    var sira = function (t, sem) {
+      return '<div class="tonS"><span>' + sem + '</span>' + HPTonA[t].map(function (o, i) {
+        return '<button type="button" data-tur="' + t + '" data-i="' + i + '" class="' + (HPTonA.sec(t) === i ? "su" : "") + '" style="background:linear-gradient(' + o.bg + ' 0 34%,' + o.kart + ' 34% 66%,' + o.bg + ' 66%);border-color:' + o.cizgi + '" aria-label="Ton ' + (i + 1) + '"></button>';
+      }).join("") + '</div>';
+    };
+    p.innerHTML = '<div class="kt"><h3>Renk tonu</h3>' + sira("g", "☀️") + sira("k", "🌙") + '</div>';
+    p.onclick = function (e) {
+      var x = e.target.closest("button[data-tur]");
+      if (!x) { if (e.target === p) p.remove(); return; }
+      var t = x.getAttribute("data-tur");
+      try { localStorage.setItem(t === "k" ? "hp_ton_k" : "hp_ton_g", x.getAttribute("data-i")); } catch (er) {}
+      p.querySelectorAll('button[data-tur="' + t + '"]').forEach(function (y) { y.classList.toggle("su", y === x); });
+      koy(t === "k" ? "dark" : "light");
+    };
+    document.body.appendChild(p);
+  }
+  /* okuma sayfasından dönünce orada seçilen gece/gündüz ve ton ana ekrana da gelsin */
+  addEventListener("pageshow", function () { try { var t = localStorage.getItem("hp_tema"); if (t === "dark" || t === "light") r.setAttribute("data-theme", t); } catch (e) {} HPTonA.uygula(); yaz(); });
   yaz();
 })();
 </script>
