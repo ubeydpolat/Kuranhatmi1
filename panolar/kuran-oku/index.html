@@ -176,6 +176,17 @@ HPTon.uygula();
   #ustBant #vakit, #ustBant #kalan { color:#ffe7a6; cursor:pointer; overflow:hidden; text-overflow:ellipsis; font-size:.98rem; font-weight:800; min-width:0; text-shadow:0 1px 1px rgba(0,0,0,.35); }
   #ustBant #saat, #ustBant #pil { text-shadow:0 1px 1px rgba(0,0,0,.35); }
   #ustBant #saat, #ustBant #pil { flex:none; }
+  /* Tam ekranda şerit ikiye bölünür (ortada kamera): solda namaz vakti, sağda okunan yer · sayfa / toplam (alttaki gösterge kalkar) */
+  #ustBant .yar { display:flex; justify-content:center; align-items:center; gap:18px; min-width:0; }
+  #sayfaB { display:none !important; color:#ffe7a6; font-size:.98rem; font-weight:800; text-shadow:0 1px 1px rgba(0,0,0,.35); }
+  html.tam #ustBant .sat { justify-content:space-between; gap:28px; padding:0 8px; }
+  html.tam #ustBant .yar { flex:1 1 0; gap:10px; }
+  html.tam #sayfaB { display:flex !important; gap:0; }
+  html.tam #okKal { display:none !important; }
+  #sayfaB .ad { overflow:hidden; text-overflow:ellipsis; min-width:0; margin-right:5px; }
+  #sayfaB .no { flex:none; } #sayfaB .no b { display:inline-block; color:#FFD877; } #sayfaB .no i { font-style:normal; margin:0 2px; opacity:.85; }
+  #sayfaB .no b.atla { animation:sbAtla .7s ease-out; }
+  @keyframes sbAtla { 0% { transform:scale(1); } 30% { transform:scale(1.55); color:#fff; } 100% { transform:scale(1); } }
   #vakitler { display:none; position:fixed; left:8px; right:8px; z-index:15; background:var(--ust); color:var(--ustyazi); border-radius:0 0 14px 14px;
     box-shadow:0 4px 12px rgba(0,0,0,.3); padding:6px 6px 8px; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; transition:opacity .3s; }
   #vakitler.acik { display:block; }
@@ -353,7 +364,7 @@ HPTon.uygula();
   <button class="yuv" id="isaretBtn" aria-label="İşarete git">🔖</button>
   <button class="yuv" id="tema" aria-label="Gece modu">🌙</button>
 </div></header>
-<div id="ustBant"><div id="ilerle"></div><div class="sat"><span id="vakit" role="button">Namaz vakitleri…</span><span id="kalan" role="button"></span></div></div>
+<div id="ustBant"><div id="ilerle"></div><div class="sat"><span class="yar"><span id="vakit" role="button">Namaz vakitleri…</span><span id="kalan" role="button"></span></span><span class="yar" id="sayfaB"></span></div></div>
 <div id="vakitler"></div>
 <main id="icerik"><div class="yuk">Yükleniyor…</div></main>
 <script>
@@ -1198,7 +1209,11 @@ HPTon.uygula();
       var no = P.indexOf(cur.dataset.p || cur.id) + 1, ad = k != null ? ((window.YERAD || [])[k] || "") : ($("#bas").textContent || "");
       kal.innerHTML = (ad ? esc(ad) + " · " : "") + "<b>" + no + "</b> / " + P.length;
       var anah = (k || "") + ":" + no;
-      if (anah !== sonP) { var ilkSefer = !sonP; sonP = anah; if (!ilkSefer && kal.classList.contains("acik")) { kal.classList.remove("parla"); void kal.offsetWidth; kal.classList.add("parla"); } }
+      if (anah !== sonP) { var ilkSefer = !sonP; sonP = anah; if (!ilkSefer && kal.classList.contains("acik")) { kal.classList.remove("parla"); void kal.offsetWidth; kal.classList.add("parla"); }
+        /* tam ekranda üst şeritte: değişen rakam büyüyüp küçülür */
+        var sb = document.getElementById("sayfaB");
+        if (sb) { sb.innerHTML = (ad ? '<span class="ad">' + esc(ad) + ' ·</span>' : "") + '<span class="no"><b>' + no + "</b><i>/</i>" + P.length + "</span>";
+          if (!ilkSefer) { var bb = sb.querySelector("b"); void bb.offsetWidth; bb.classList.add("atla"); } } }
       return kal.textContent;
     }
     function goster(sure) {
@@ -1243,6 +1258,8 @@ HPTon.uygula();
     addEventListener("wheel", function () { if (akar) dur(); }, { passive: true });
     /* tek dokunuş: sayfanın sonundaki betik cubukGoster'i tanımladıktan sonra ona eklenir */
     addEventListener("DOMContentLoaded", function () { var eski = window.cubukGoster; window.cubukGoster = function () { if (eski) eski(); goster(); }; });
+    /* üst şeritteki sayfa bilgisi açılışta ve ekran değişince (tam ekran, döndürme) yazılır */
+    addEventListener("resize", function () { kalanYaz(); }); addEventListener("DOMContentLoaded", function () { [600, 1500, 3000].forEach(function (ms) { setTimeout(kalanYaz, ms); }); });
     /* kaydırırken sayfa değişince gösterge kısa süre görünür (parlayıp söner) */
     var kzz = 0;
     addEventListener("scroll", function () {
