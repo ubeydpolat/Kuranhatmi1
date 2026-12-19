@@ -399,6 +399,16 @@
       hata((t && t.error) || "Teklif alınamadı.");
     }, function (e) { hata(hataYaz(e)); });
   }
+  /* Bitişik olmayan sayfalar: "Ayrı yerlerde N adet sayfa var." → [Sayfa 1] [Sayfa 2] [İkisi de] */
+  function ayriSec(tk) {
+    var r = tk.r, tek = r.every(function (x) { return x.bas === x.son; }), ad = tek ? "Sayfa " : "Yer ";
+    var b = 'style="flex:1;border-radius:999px;padding:12px 8px;font:650 .98rem/1 system-ui,sans-serif;cursor:pointer;border:1px solid var(--yesil);background:transparent;color:var(--ink)"';
+    soruAc("<h3>" + esc(AD.ucaylar) + "</h3><p class=\"yer\">" + esc(tk.etiket) + "</p><p>Ayrı yerlerde " + (tk.adet || r.length) + " adet sayfa var.</p>" +
+      '<div style="display:flex;gap:8px;margin-bottom:6px">' + r.map(function (x, i) { return '<button type="button" data-i="' + i + '" ' + b + ">" + ad + (i + 1) + "</button>"; }).join("") +
+      '<button type="button" data-i="h" ' + b.replace("background:transparent;color:var(--ink)", "background:var(--yesil);color:#fff") + ">" + (r.length === 2 ? "İkisi de" : "Hepsi") + "</button></div>" +
+      '<div class="d"><button type="button" data-x>' + esc(T("onay_hayir")) + "</button></div>");
+    soru.querySelectorAll("[data-i]").forEach(function (e) { e.onclick = function () { var i = e.getAttribute("data-i"); kaydet("ucaylar", { r: i === "h" ? r : [r[+i]] }); }; });
+  }
   function ucSayfa(ici) {
     ici.innerHTML = '<label for="yaSay" style="margin-top:12px">İstediğiniz sayfa miktarı</label><div class="sira"><input id="yaSay" type="number" inputmode="numeric" min="1" max="20" placeholder="Kaç sayfa?"><button type="button" class="dg ana" data-b>Yer bul</button></div>' +
       '<p class="not" style="margin-top:8px">Boş sayfası kalan cüzlerden, tamamlanmaya en yakın olandan verilir.</p>';
@@ -407,6 +417,7 @@
       var n = Math.floor(+inp.value); if (!(n >= 1 && n <= 20)) { inp.focus(); return; }
       bekle("Boş sayfa aranıyor…");
       cagir("yerTeklif", { pano: "ucaylar", tur: "sayfa", n: n }).then(function (t) {
+        if (t && t.teklif && t.teklif.dagit && t.teklif.r.length > 1) return ayriSec(t.teklif);
         if (t && t.teklif) return onay("ucaylar", AD.ucaylar, t.teklif.etiket, t.teklif.tamamlar ? "Bu sayfalar o cüzü tamamlıyor." : t.teklif.dagit ? "Bitişik boş sayfa kalmadığı için boşluğu kalan sayfalar tam olarak verildi" + (t.teklif.adet < n ? " (hatimde " + t.teklif.adet + " sayfa kaldı)." : ".") : t.teklif.kismi ? "Tam boş sayfa kalmadığı için sayfa ortasından başlayan boş yer verildi." : "", { r: t.teklif.r });
         if (t && t.yok) return hata(t.enFazla ? "İstediğiniz miktarda bitişik boş sayfa kalmadı. Şu an en fazla " + t.enFazla + " sayfa verilebilir." : "Üç Aylar hatminde boş sayfa kalmadı. Sure almayı deneyebilirsiniz.");
         hata((t && t.error) || "Teklif alınamadı.");
