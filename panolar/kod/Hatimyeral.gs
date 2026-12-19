@@ -142,6 +142,19 @@ const HatimYerAl = (function () {
     const A = [];
     for (let k = 1; k <= 114; k++) { if (k === s || kapsar(dolu, OFF[k - 1], OFF[k] - 1)) continue; const L = ucSureBoyu(k); A.push({ k: k, L: L, t: kesisir(dolu, OFF[k - 1], OFF[k] - 1) ? 1 : 0, f: Math.abs(L - boy) }); }
     A.sort((x, y) => x.t - y.t || x.f - y.f);
+    /* Tamamen boş sure yoksa: boşluklu sureler ile boşluğun bulunduğu sayfa(lar) birlikte tartılır, uzunluğu istenen sureye en yakın olan önerilir
+       (İhlâs isteyene Yâsîn'in tamamı değil, boşluğun bulunduğu 1 sayfa; sayfa bütün olarak verilir) */
+    if (A.length && A[0].t) {
+      const O = A.map(x => ({ r: [{ tur: 'sure', sure: x.k }], etiket: etiket({ tur: 'sure', sure: x.k }), boy: sh(x.L), f: x.f, p: 1 })), gor = {};
+      ucBosKisimlar(dolu).forEach(v => {
+        const j = J.filter(j => j.a <= v[0] && j.b >= v[0])[0]; if (!j) return;
+        const p1 = Math.max(pageOf(v[0]), j.p1), p2 = Math.min(pageOf(v[1]), j.p2); if (gor[p1]) return; gor[p1] = 1;
+        const r = { tur: 'sayfa', cuz: j.n, bas: p1 - j.p1 + 1, son: p2 - j.p1 + 1 }, L = p2 - p1 + 1;
+        O.push({ r: [r], etiket: etiket(r), boy: sh(L), f: Math.abs(L - boy), p: 0 });
+      });
+      O.sort((x, y) => x.f - y.f || x.p - y.p);
+      return { bos: false, sure: SURE[s - 1], boy: sh(boy), oneriler: O.slice(0, 6).map(x => ({ r: x.r, etiket: x.etiket, boy: x.boy })) };
+    }
     /* Boş sure kalmadıysa: bu sure uzunluğunda boş yerler (küsuratlı olabilir) */
     if (!A.length) return { bos: false, sure: SURE[s - 1], boy: sh(boy), parca: true, oneriler: ucParcaTeklifleri(dolu, boy, 6) };
     return { bos: false, sure: SURE[s - 1], boy: sh(boy), oneriler: A.slice(0, 6).map(x => ({ r: [{ tur: 'sure', sure: x.k }], etiket: etiket({ tur: 'sure', sure: x.k }), boy: sh(x.L) })) };
