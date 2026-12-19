@@ -1652,8 +1652,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     for (var i = r.i0; i <= r.i1; i++) {
       var x = X[i], m = x[2];
       var yeniP = function () { if (metin.length) { html += '<div class="metin"><span class="serit">' + metin.join(" ") + "</span></div>"; metin = []; } };
-      /* Tahmidiye: 19 kısım normal okumadaki gibi ❁ ❁ ❁ ile ayrılır, her kısım kendi satırından başlar */
-      if (t.hz && x[1] === "sep") { yeniP(); html += '<div class="ayir">❁ ❁ ❁</div>'; continue; }
+      /* Tahmidiye: tekrar modunda ❁ ❁ ❁ ayrımları ve sayfa numaraları yok; her kısım yalnız kendi satırından başlar */
+      if (t.hz && x[1] === "sep") { yeniP(); continue; }
       if (x[1] !== "p") continue;
       if (t.hz && /^\s*﴿/.test(m)) yeniP();
       /* Tahmidiye: her kısımda değişen yer ("عَلَى …") yeni satırdan başlar; nakarat ezbere okunurken göz onu kolay bulsun */
