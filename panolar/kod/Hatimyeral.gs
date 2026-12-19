@@ -150,7 +150,7 @@ const HatimYerAl = (function () {
   function ucKayitlar(S) { return Object.keys(S.docs).filter(k => k.indexOf('verilen/') === 0).map(k => Object.assign({ id: k.slice(8) }, S.docs[k])).filter(r => r && r.tur); }
   function ucHavuz(S) { const h = S.docs['ayarlar/havuz']; return h && typeof h.kisi === 'string' ? h.kisi.trim() : ''; }
   /* Dolu aralıklar: boş yer hesabındaki (havuz) yerler boş sayılır */
-  function ucDolu(S) { const hv = hsLow(ucHavuz(S)); return merge(ucKayitlar(S).filter(r => !hv || hsLow(r.kisi) !== hv).map(recSpan)); }
+  function ucDolu(S) { const hv = hsLow(ucHavuz(S)); return merge(ucKayitlar(S).filter(r => !hv || hsLow(r.kisi) !== hv || r.kendi === true).map(recSpan)); }
   function ucBosCuzler(dolu) { return J.filter(j => !kesisir(dolu, j.a, j.b)).map(j => j.n); }
   function ucSureBoyu(s) { return sayfaBoyu(OFF[s - 1], OFF[s] - 1); }
   function ucSureTeklif(dolu, s) {
@@ -571,11 +571,11 @@ const HatimYerAl = (function () {
       /* Boş yer hesabından (havuz) düşülür: çakışan havuz kayıtları silinir, kalan kısımları yeniden yazılır */
       const hv = ucHavuz(S), sil = [], ekleH = [];
       if (hv) ucKayitlar(S).forEach(r => {
-        if (hsLow(r.kisi) !== hsLow(hv)) return; const sp = recSpan(r), ov = yeniIv.filter(v => v[0] <= sp[1] && v[1] >= sp[0]); if (!ov.length) return;
+        if (hsLow(r.kisi) !== hsLow(hv) || r.kendi === true) return; const sp = recSpan(r), ov = yeniIv.filter(v => v[0] <= sp[1] && v[1] >= sp[0]); if (!ov.length) return;
         sil.push(r); let c = sp[0]; ov.forEach(v => { if (v[0] > c) ekleH.push.apply(ekleH, ivRecs(c, v[0] - 1, r.kisi)); c = Math.max(c, v[1] + 1); }); if (c <= sp[1]) ekleH.push.apply(ekleH, ivRecs(c, sp[1], r.kisi));
       });
       sil.forEach(r => { delete S.docs['verilen/' + r.id]; });
-      const ekle = R.map(x => Object.assign({}, x, { kisi: k.ad })).concat(ekleH);
+      const ekle = R.map(x => Object.assign({}, x, { kisi: k.ad }, hv && hsLow(k.ad) === hsLow(hv) ? { kendi: true } : {})).concat(ekleH);
       ekle.forEach(r => { S.docs['verilen/' + yeniId()] = r; });
       if (k.tel) { const T = S.docs['rehber/telefonlar'] = S.docs['rehber/telefonlar'] || { liste: {} }; T.liste = T.liste || {}; if (!T.liste[k.ad]) T.liste[k.ad] = k.tel; }
       const yer = R.map(etiket).join(', ');
@@ -697,7 +697,7 @@ const HatimYerAl = (function () {
     } catch (e) {}
     try {
       const S = ic.storeOku_('ucaylar');
-      if (S) { const hv = hsLow(ucHavuz(S)); ucKayitlar(S).filter(r => ben(r.kisi) && (!hv || hsLow(r.kisi) !== hv)).sort((x, y) => recSpan(x)[0] - recSpan(y)[0]).forEach(r => out.push({ pano: 'ucaylar', id: r.id, etiket: etiket(r) })); }
+      if (S) { const hv = hsLow(ucHavuz(S)); ucKayitlar(S).filter(r => ben(r.kisi) && (!hv || hsLow(r.kisi) !== hv || r.kendi === true)).sort((x, y) => recSpan(x)[0] - recSpan(y)[0]).forEach(r => out.push({ pano: 'ucaylar', id: r.id, etiket: etiket(r) })); }
     } catch (e) {}
     try {
       const S = ic.storeOku_('cevsen'), L = S && S.docs['liste/aktif'];
@@ -760,7 +760,7 @@ const HatimYerAl = (function () {
       const yer = etiket(r), hv = ucHavuz(S), eski = Object.assign({}, r), kisi = r.kisi;
       delete S.docs['verilen/' + id];
       const ekle = [];
-      if (hv && hsLow(hv) !== hsLow(kisi)) { const y = Object.assign({}, eski, { kisi: hv }); S.docs['verilen/' + yeniId()] = y; ekle.push(y); }
+      if (hv && (hsLow(hv) !== hsLow(kisi) || eski.kendi === true)) { const y = Object.assign({}, eski, { kisi: hv }); delete y.kendi; S.docs['verilen/' + yeniId()] = y; ekle.push(y); }
       S.docs['gecmis/' + yeniId()] = { t: new Date().toISOString(), kaynak: 'uygulama', baslik: ('Uygulamadan hatim bırakıldı: ' + kisi + ' → ' + yer + (hv ? ' (boş yer hesabına geçti)' : '')).slice(0, 120), ekle: ekle, sil: [eski] };
       ic.storeYaz_('ucaylar', S); ic.revArttir_('ucaylar');
       try {
