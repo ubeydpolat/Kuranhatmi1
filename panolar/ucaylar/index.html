@@ -1602,7 +1602,7 @@ function altCiz(){
  const N=[];
  if(alt.tur=="sure"){
   if(ssSec.c!=c)ssSec={c,s:new Set()};
-  const ki=kime();ki.addEventListener("input",()=>gvYaz());N.push(el("h2",`${c}. cüz · Sure ver`),ki,leg());
+  const ki=kime();ki.addEventListener("input",()=>gvYaz());ki.addEventListener("hwsec",()=>gvYaz());N.push(el("h2",`${c}. cüz · Sure ver`),ki,leg());
   const g=el("div",null,"sdgrid");
   const gv=btn("",async()=>{if(!ssSec.s.size)return warn("Önce vermek istediğiniz sureleri seçin.");const L=[...ssSec.s].sort((a,b)=>a-b),n0=recs.length;
    await manual(L.map(s=>({tur:"sure",sure:s,kisi:kimeAd})),[],{baslik:L.length>1?`Sureler verildi (${L.length})`:"Sure verildi"});if(recs.length>n0){ssSec.s.clear();render()}},"main");
@@ -1641,7 +1641,7 @@ function altCiz(){
   const kd=el("details",null,"sbox");kd.open=!!alt.kayitAcik;kd.ontoggle=()=>{alt.kayitAcik=kd.open};kd.append(el("summary",`✎ Bu cüzdeki kayıtlar (${x.hit.length}) · düzenle / sil`));
   if(!x.hit.length)kd.append(el("p","Bu cüzde henüz kayıt yok.","soft"));x.hit.forEach(r=>kd.append(recRow(r)));N.push(kd);
  }
- altEl.replaceChildren(...N);
+ altEl.replaceChildren(...N);kimeOner($("altKime"));
  if(fo){const i=$("altKime");if(i){i.focus();try{i.setSelectionRange(i.value.length,i.value.length)}catch(e){}}}}
 function detail(st){
  const d=$("detail");d.hidden=!sel;document.body.style.overflow=sel?"hidden":"";if(!sel)return;
@@ -1664,7 +1664,11 @@ function detail(st){
   sayB("📖 Sure ver","sure",`${ns} sure · birden çok seçilebilir`),
   sayB("📄 Verilen ve boş yerler","sayfa",`Sayfa sayfa · ${x.hit.length?x.hit.length+" kayıt":"henüz kayıt yok"}${bosV?" · boş yer var":" · boş yer yok"}`),
   el("p","Mushaf sayfası (1–604) girerseniz sayfalar ilgili cüzlere bölünerek kaydedilir. Cüz içi sayfa numarası cüzün ilk sayfasından sayılır (1–"+j.pages+"). Birkaç cüze yayılan bir sure her cüzde görünür.","soft")].filter(Boolean));
- if(same)d.querySelectorAll("input,select").forEach(i=>{if(keep[i.id])i.value=keep[i.id]});else d.scrollTop=0}
+ if(same)d.querySelectorAll("input,select").forEach(i=>{if(keep[i.id])i.value=keep[i.id]});else d.scrollTop=0;kimeOner(who,r1)}
+/* "Kime?" kutuları: yazarken isim önerileri hemen altta (bu panodaki ve diğer panolardaki isimler); seçilince altında kısa kimlik */
+function kimeOner(inp,yer){if(!inp||!window.HW||!HW.isimOner)return;inp.removeAttribute("list");const h=el("div");h.hidden=true;
+ const io=HW.isimOner(inp,{names:people,others:()=>OTHER,info:n=>kisiInfo(n)[0]||"",pick:n=>{inp.value=n;kimeAd=n;["altKime","who"].forEach(id=>{const w=$(id);if(w&&w!==inp)w.value=n});inp.dispatchEvent(new Event("hwsec"));try{kisiGoster(n,h)}catch(e){}}});
+ (yer||inp).after(io.box);io.box.after(h)}
 
 /* ---- Cüz penceresi: cüzdeki sureler sırayla, kime verildiği ya da boş olduğu ---- */
 let sListOpen=false;
