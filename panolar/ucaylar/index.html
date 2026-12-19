@@ -1621,7 +1621,8 @@ function altCiz(){
   surahsIn(j).forEach(s=>{const D=sDurum(s,j,GA),t=btn("",()=>{if(ssSec.s.has(s))ssSec.s.delete(s);else ssSec.s.add(s);t.setAttribute("aria-pressed",ssSec.s.has(s));gvYaz()},"sdt sd-"+D.d);
    const part=(D.a>OFF[s-1]||D.b<OFF[s]-1)?` (${D.a-OFF[s-1]+1}–${D.b-OFF[s-1]+1})`:"";
    const kim=[...new Set(recs.filter(r=>{const[p,q]=recSpan(r);return p<=D.b&&q>=D.a}).map(r=>r.kisi||"isim yazılmamış"))];
-   t.append(el("span",`${SN[s-1]}${part}`),el("span",SDY[D.d],"pill pk-"+D.d));if(kim.length)t.append(el("small",kim.join(", "),"sdkim"));t.setAttribute("aria-pressed",ssSec.s.has(s));t.setAttribute("aria-label",`${SN[s-1]} suresi, ${SDY[D.d]}: seç`);g.append(t)});
+   const sp=pgf(D.b+1)-pgf(D.a),sy=String(sp<1?(Math.round(sp*10)/10||0.1):Math.round(sp*2)/2).replace(".",",");
+   t.append(el("span",`${SN[s-1]}${part} · ${sy} sayfa`),el("span",SDY[D.d],"pill pk-"+D.d));if(kim.length)t.append(el("small",kim.join(", "),"sdkim"));t.setAttribute("aria-pressed",ssSec.s.has(s));t.setAttribute("aria-label",`${SN[s-1]} suresi, ${SDY[D.d]}: seç`);g.append(t)});
   gvYaz();
   N.push(g,el("small","Dokunarak birden çok sure seçin. Seçilen her surenin tamamı verilir; parantezdeki ayetler surenin bu cüzdeki kısmıdır.","soft"),gv);
  }else{
