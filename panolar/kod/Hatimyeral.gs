@@ -138,10 +138,10 @@ const HatimYerAl = (function () {
     const a = OFF[s - 1], b = OFF[s] - 1, boy = ucSureBoyu(s);
     /* Kural (2026-12-19): surede herhangi bir boşluk varsa sure bütün olarak verilir (kesişme göz ardı); yalnız tamamen doluysa başka sureler önerilir */
     if (!kapsar(dolu, a, b)) return { bos: true, teklif: { r: [{ tur: 'sure', sure: s }], etiket: etiket({ tur: 'sure', sure: s }), boy: sh(boy) } };
-    /* Dolu: uzunluğu yakın, içinde boşluk olan sureler (önce geçmeyenler) */
+    /* Dolu: uzunluğu en yakın sureler (kısa ya da uzun olabilir); önce tamamen boş olanlar, yoksa içinde boşluk olanlar */
     const A = [];
-    for (let k = 1; k <= 114; k++) { if (k === s || kapsar(dolu, OFF[k - 1], OFF[k] - 1)) continue; const L = ucSureBoyu(k); if (L > boy * 1.6 + 0.3) continue; A.push({ k: k, L: L, f: Math.abs(L - boy) + (L > boy ? 0.25 : 0) }); }
-    A.sort((x, y) => x.f - y.f);
+    for (let k = 1; k <= 114; k++) { if (k === s || kapsar(dolu, OFF[k - 1], OFF[k] - 1)) continue; const L = ucSureBoyu(k); A.push({ k: k, L: L, t: kesisir(dolu, OFF[k - 1], OFF[k] - 1) ? 1 : 0, f: Math.abs(L - boy) }); }
+    A.sort((x, y) => x.t - y.t || x.f - y.f);
     /* Boş sure kalmadıysa: bu sure uzunluğunda boş yerler (küsuratlı olabilir) */
     if (!A.length) return { bos: false, sure: SURE[s - 1], boy: sh(boy), parca: true, oneriler: ucParcaTeklifleri(dolu, boy, 6) };
     return { bos: false, sure: SURE[s - 1], boy: sh(boy), oneriler: A.slice(0, 6).map(x => ({ r: [{ tur: 'sure', sure: x.k }], etiket: etiket({ tur: 'sure', sure: x.k }), boy: sh(x.L) })) };

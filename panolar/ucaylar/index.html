@@ -2521,7 +2521,8 @@ function sureAnswer(q){
  /* Kural (2026-12-19): surede herhangi bir boşluk varsa sure bütün olarak verilir; yalnız tamamen doluysa başka sureler önerilir */
  const A=givenAyahs(),st=q.sures.map(n=>sureState(n,A)),bos=st.filter(x=>!x.tam),dolu=st.filter(x=>x.tam),used=new Set(q.sures);
  const alt=dolu.map(d=>{const L=sureLen(d.n),c=[];for(let n=1;n<=114;n++){if(used.has(n))continue;let g=0;for(let i=OFF[n-1];i<OFF[n];i++)g+=A[i];if(g<OFF[n]-OFF[n-1])c.push(n)}
-  c.sort((a,b)=>Math.abs(sureLen(a)-L)-Math.abs(sureLen(b)-L)||Math.abs(a-d.n)-Math.abs(b-d.n));const pick=c.slice(0,2);pick.forEach(n=>used.add(n));return{d,pick}});
+  const kz=n=>{for(let i=OFF[n-1];i<OFF[n];i++)if(A[i])return 1;return 0};/* önce tamamen boş sureler, yoksa içinde boşluk olanlar; uzunluğu en yakın (kısa ya da uzun) */
+  c.sort((a,b)=>kz(a)-kz(b)||Math.abs(sureLen(a)-L)-Math.abs(sureLen(b)-L)||Math.abs(a-d.n)-Math.abs(b-d.n));const pick=c.slice(0,2);pick.forEach(n=>used.add(n));return{d,pick}});
  const sn=n=>SN[n-1];const parts=[];
  if(bos.length)parts.push(bos.length==1?`${sn(bos[0].n)} suresi (${sLen(bos[0].n)}) boş, verebiliriz.`:`${andJoin(bos.map(x=>`${sn(x.n)} (${sLen(x.n)})`))} sureleri boş, verebiliriz.`);
  if(dolu.length)parts.push(dolu.length==1?`${sn(dolu[0].n)} suresi dolu.`:`${andJoin(dolu.map(x=>sn(x.n)))} sureleri dolu.`);
