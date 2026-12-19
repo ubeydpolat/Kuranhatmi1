@@ -1100,7 +1100,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
   /* Sağdan açılan menü: sayfadaki menü ve bölümler burada toplanır */
   function drawer(items, opt) {
     opt = opt || {};
-    const btn = mk("button", "☰ Menü", "hwmenu"); btn.type = "button"; btn.setAttribute("aria-haspopup", "true"); btn.setAttribute("aria-expanded", "false");
+    const btn = mk("button", "☰", "hwmenu"); btn.type = "button"; btn.setAttribute("aria-label", "Menü"); btn.title = "Menü"; btn.style.cssText = "font-size:20px;min-width:44px;padding:0 10px"; btn.setAttribute("aria-haspopup", "true"); btn.setAttribute("aria-expanded", "false");
     const sh = mk("div", null, "hwdsh"); sh.hidden = true;
     const dr = mk("aside", null, "hwdrawer"); dr.hidden = true; dr.setAttribute("aria-label", "Menü");
     const head = mk("div", null, "hwdhead"); const x = mk("button", "✕", "hwdx"); x.type = "button"; x.setAttribute("aria-label", "Menüyü kapat");
