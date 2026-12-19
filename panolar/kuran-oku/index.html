@@ -179,10 +179,7 @@ HPTon.uygula();
   /* Tam ekranda şerit ikiye bölünür (ortada kamera): solda namaz vakti, sağda okunan yer · sayfa / toplam (alttaki gösterge kalkar) */
   #ustBant .yar { display:flex; justify-content:center; align-items:center; gap:18px; min-width:0; }
   #sayfaB { display:none !important; color:#ffe7a6; font-size:.98rem; font-weight:800; text-shadow:0 1px 1px rgba(0,0,0,.35); }
-  html.tam #ustBant .sat { justify-content:space-between; gap:28px; padding:0 8px; }
-  html.tam #ustBant .yar { flex:1 1 0; gap:10px; }
-  html.tam #sayfaB { display:flex !important; gap:0; }
-  html.tam #okKal { display:none !important; }
+  /* (2026-12-19) sayfa göstergesi tam ekranda da yine altta (eski yerinde); üst şeritte yalnız namaz vakti */
   #sayfaB .ad { overflow:hidden; text-overflow:ellipsis; min-width:0; margin-right:5px; }
   #sayfaB .sbNo { flex:none; font-size:1.08rem; color:#ffe7a6; } #sayfaB .sbNo b { display:inline-block; color:#FFD877; } #sayfaB .sbNo i { font-style:normal; margin:0 3px; }
   #sayfaB .sbNo b.atla { animation:sbAtla .7s ease-out; }
@@ -1207,9 +1204,10 @@ HPTon.uygula();
     function kalanYaz() {
       var S = [].slice.call(document.querySelectorAll("#icerik .sayfa")); if (!S.length) { kal.textContent = ""; return ""; }
       var orta = innerHeight / 2, i = S.findIndex(function (x) { return x.getBoundingClientRect().bottom > orta; }); if (i < 0) i = S.length - 1;
-      var cur = S[i], k = cur.dataset.k, G = k != null ? S.filter(function (x) { return x.dataset.k === k; }) : S;
-      var P = []; G.forEach(function (x) { var p = x.dataset.p || x.id; if (P.indexOf(p) < 0) P.push(p); });
-      var no = P.indexOf(cur.dataset.p || cur.id) + 1, ad = k != null ? ((window.YERAD || [])[k] || "") : ($("#bas").textContent || "");
+      /* Parçalı yerlerde (Yerlerim) sayfalar bütün yerlerin toplamı üzerinden sayılır */
+      var cur = S[i], k = cur.dataset.k, anh = function (x) { return (x.dataset.k || "") + ":" + (x.dataset.p || x.id); };
+      var P = []; S.forEach(function (x) { var p = anh(x); if (P.indexOf(p) < 0) P.push(p); });
+      var no = P.indexOf(anh(cur)) + 1, ad = k != null ? ((window.YERAD || [])[k] || "") : ($("#bas").textContent || "");
       kal.innerHTML = (ad ? esc(ad) + " · " : "") + "<b>" + no + "</b> / " + P.length;
       var anah = (k || "") + ":" + no;
       if (anah !== sonP) { var ilkSefer = !sonP; sonP = anah; if (!ilkSefer && kal.classList.contains("acik")) { kal.classList.remove("parla"); void kal.offsetWidth; kal.classList.add("parla"); }
@@ -1597,7 +1595,9 @@ HPTon.uygula();
       '<p class="kaynak">Metin: Diyanet İşleri Başkanlığı mushafı (sayfa numaraları basılı mushafla aynıdır). Veri: <a href="https://github.com/alperenugus/Kuran" target="_blank" rel="noopener">alperenugus/Kuran</a> (CC BY 4.0) · Yazı: KFGQPC Uthmanic Hafs (Osman Taha hattı, Kral Fahd Mushaf Matbaası)</p>';
     $("#icerik").innerHTML = html;
     sayfalar = [].map.call(document.querySelectorAll(".sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });
-    var yaz = function () { var el = gorunen(), k = el ? +el.dataset.k : 0; $("#sayfaBil").textContent = (k + 1) + "/" + N + " · s. " + (el ? el.dataset.p : ""); return k; };
+    /* Üstte: bütün yerlerin toplam sayfası üzerinden ilerleme (ör. "3/7 · s. 311") */
+    var SB = [].map.call(document.querySelectorAll("#icerik .sayfa"), function (x) { return x.dataset.k + ":" + x.dataset.p; }).filter(function (a, i, A) { return A.indexOf(a) === i; });
+    var yaz = function () { var el = gorunen(), k = el ? +el.dataset.k : 0, no = el ? SB.indexOf(el.dataset.k + ":" + el.dataset.p) + 1 : 1; $("#sayfaBil").textContent = (no || 1) + "/" + SB.length + " · s. " + (el ? el.dataset.p : ""); return k; };
     yaz();
     var git2 = function (k) { var el = document.getElementById("parca" + k); if (el) el.scrollIntoView({ block: "start" }); };
     if ($("#hatmeDon")) $("#hatmeDon").onclick = $("#geri").onclick;
