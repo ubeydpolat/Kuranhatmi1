@@ -228,6 +228,22 @@ const HatimYerAl = (function () {
     }
     return null;
   }
+  /* Bitişik N sayfa yoksa: boşluğu kalan sayfalar (bitişik olmasa da, farklı cüzlerden de) tam sayfa olarak verilir;
+     tamamlanmaya en yakın cüzden başlanır. Sayfa ortasından parça yer verilmez (kural 2026-12-19). */
+  function ucSayfaDagit(dolu, n) {
+    const C = [];
+    J.forEach(j => { const P = []; for (let p = j.p1; p <= j.p2; p++) { const [a, b] = sayfaAra(j, p); if (a <= b && !kapsar(dolu, a, b)) P.push(p); } if (P.length) C.push({ j: j, P: P }); });
+    if (!C.length) return null;
+    C.sort((x, y) => (x.P.length - y.P.length) || (x.j.n - y.j.n));
+    const r = []; let kalan = n;
+    for (const c of C) {
+      if (kalan <= 0) break;
+      const al = c.P.slice(0, kalan); kalan -= al.length;
+      al.forEach(p => { const l = r[r.length - 1], s = p - c.j.p1 + 1; if (l && l.cuz === c.j.n && l.son + 1 === s) l.son = s; else r.push({ tur: 'sayfa', cuz: c.j.n, bas: s, son: s }); });
+    }
+    r.sort((x, y) => (x.cuz - y.cuz) || (x.bas - y.bas));
+    return { r: r, etiket: r.map(etiket).join(' + '), tamamlar: false, dagit: true, adet: n - kalan };
+  }
   /* En çok kaç sayfa (bitişik) verilebilir */
   /* Boş kısımlardan yaklaşık N sayfalık yer önerileri (boş yer hesabındakiler dahil). Önerilen yer tam sayfa olmayabilir
      (0,7 · 2,5 sayfa gibi). Geride küsurat kalmasın diye: boş kısım ya tamamen verilir ya da bir sayfa başında kesilir;
@@ -508,7 +524,7 @@ const HatimYerAl = (function () {
     const S = ic.storeOku_('ucaylar'); if (!S) return { error: 'Üç Aylar panosu bulunamadı' };
     const dl = ucDolu(S);
     if (b.tur === 'sure') { const s = Math.floor(+b.sure); if (!isInt(s, 1, 114)) return { error: 'Sure bulunamadı' }; return ucSureTeklif(dl, s); }
-    if (b.tur === 'sayfa') { const n = Math.floor(+b.n); if (!isInt(n, 1, 20)) return { error: 'Sayfa miktarı 1 ile 20 arasında olmalı.' }; const t = ucSayfaTeklif(dl, n, true) || ucSayfaTeklif(dl, n, false) || ucKismiTeklif(dl, n); return t ? { teklif: t } : { yok: true, enFazla: ucEnFazla(dl) }; }
+    if (b.tur === 'sayfa') { const n = Math.floor(+b.n); if (!isInt(n, 1, 20)) return { error: 'Sayfa miktarı 1 ile 20 arasında olmalı.' }; const t = ucSayfaTeklif(dl, n, true) || ucSayfaTeklif(dl, n, false) || ucSayfaDagit(dl, n) || ucKismiTeklif(dl, n); return t ? { teklif: t } : { yok: true, enFazla: ucEnFazla(dl) }; }
     if (b.tur === 'cuz') {   /* tamamen boşsa verilir; tamamen boş cüz kalmadıysa boşluğu olan cüz bütün olarak verilir */
       const c = Math.floor(+b.cuz); if (!isInt(c, 1, 30)) return { error: 'Geçersiz cüz' }; const j = J[c - 1];
       const ok = !kesisir(dl, j.a, j.b) || (!ucBosCuzler(dl).length && !kapsar(dl, j.a, j.b));
@@ -987,5 +1003,5 @@ const HatimYerAl = (function () {
     if (b.op === 'yerBirak') return birak_(ic, b);
     return { error: 'Bilinmeyen işlem' };
   }
-  return { ISLEMLER: ISLEMLER, islem: islem, _test: { kuranIlk, ucDolu, ucSayfaTeklif, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_ } };
+  return { ISLEMLER: ISLEMLER, islem: islem, _test: { kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_ } };
 })();
