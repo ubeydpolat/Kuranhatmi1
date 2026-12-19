@@ -340,7 +340,7 @@
     if (!zorla && LSg("hp_indir_v") === INDIR_V && Date.now() - son < 7 * G) return Promise.resolve(true);
     var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/kitap.js", "oku/yeral.js", "oku/gunluk.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kitap-kuran.jpg", "ikon/kitap-hizb.jpg", "kuran-oku/veri/sure-bilgi.json",
       "kuran-oku/osman-taha-nur.woff2", "kuran-oku/osman-taha.woff2", "kuran-oku/scheherazade.woff2",
-      "kuran-oku/veri/sureler.json", "evrad/hizb/metin.json?v=4"];
+      "kuran-oku/veri/sureler.json", "evrad/hizb/metin.json?v=5"];
     for (var i = 1; i <= 30; i++) L.push("kuran-oku/veri/" + (i < 10 ? "0" : "") + i + ".json");
     return caches.open("hp-v1").then(function (c) {
       var hata = 0;
