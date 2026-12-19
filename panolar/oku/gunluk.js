@@ -37,7 +37,9 @@
     "#gKart .y{margin:0;font-size:1.08rem;font-weight:700;line-height:1.4}" +
     "#gKart .tb{font-size:1.2rem;font-weight:800;color:var(--yesil,#1f6b4f)}:root[data-theme=dark] #gKart .tb{color:var(--altin,#d4a94a)}" +
     "#gKart .a{margin:6px 0 0;color:var(--soft,#667);font-size:.95rem}#gKart .im{font-style:italic}" +
-    "#gKart .a.ms{color:inherit;font-size:1.02rem;white-space:pre-line;max-height:55vh;overflow:auto;overflow-wrap:anywhere}" +
+    "#gKart .a.ms{color:inherit;font-size:1.02rem;white-space:pre-line;max-height:55vh;overflow:auto;overflow-wrap:anywhere;margin:0}" +
+    "#gKart .a.ms a{display:inline-block;margin:6px 0 2px;padding:7px 16px;border-radius:999px;background:var(--yesil,#1f6b4f);color:#fff;font-weight:700;text-decoration:none;white-space:nowrap}" +
+    ":root[data-theme=dark] #gKart .a.ms a{background:var(--altin,#d4a94a);color:#1d2a24}" +
     "#gKart .b{margin-top:14px;font:inherit;font-weight:700;border:0;border-radius:999px;padding:9px 22px;background:var(--yesil,#1f6b4f);color:#fff;cursor:pointer}" +
     ":root[data-theme=dark] #gKart .b{background:var(--altin,#d4a94a);color:#1d2a24}" +
     "#gKart .b+.b{margin-left:10px}#gKart .b+.b,#gKart .b.kp{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}" +
@@ -96,6 +98,16 @@
   /* ---------- Panodan gönderilen mesajlar (Mesajlar → 📲 Uygulamaya): her mesaj bu cihazda bir kez, Kapat'a basılana kadar ---------- */
   var msGor = LSj("hp_msj_gor", {});
   Object.keys(msGor).forEach(function (k) { if (!(msGor[k] >= BUGUN - 40)) delete msGor[k]; });
+  /* mesajdaki linkler kısa adlı düğme olur (uzun adres yazılmaz) */
+  function linkli(t) {
+    var R = /https?:\/\/[^\s]+/g, out = "", i = 0, m;
+    t = String(t || "").replace(/^\s+|\s+$/g, "");
+    while ((m = R.exec(t))) {
+      var u = m[0].replace(/[.,;:!?)]+$/, ""), ad = /Kuranhatmi1\/t\.html/i.test(u) ? "📅 Kur'an takvimine ekle" : /Cevsenhatmi\/t\.html/i.test(u) ? "📅 Cevşen takvimine ekle" : /\/oku\b/.test(u) ? "📖 Okuma uygulaması" : "🔗 Linki aç";
+      out += esc(t.slice(i, m.index)) + '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + ad + "</a>"; i = m.index + u.length;
+    }
+    return out + esc(t.slice(i));
+  }
   function mesajlar() {
     var ad = LSg("hp_oku_ad"), api = (window.HP_APILER || [])[0];
     if (!ad || !api) return Promise.resolve([]);
@@ -130,7 +142,7 @@
       h += '<div class="k" role="dialog" aria-modal="true">' +
         (x.s ? '<div class="s">' + x.s + "</div>" : "") +
         (x.y ? '<p class="y' + (x.tb ? " tb" : "") + '">' + esc(x.y) + "</p>" : "") +
-        (x.alt ? '<p class="a' + (x.tb ? " im" : "") + (x.ms ? " ms" : "") + '">' + esc(x.alt) + "</p>" : "") +
+        (x.alt ? '<p class="a' + (x.tb ? " im" : "") + (x.ms ? " ms" : "") + '">' + (x.ms ? linkli(x.alt) : esc(x.alt)) + "</p>" : "") +
         (x.o ? '<div><button type="button" class="b">' + esc(T("gk_evet")) + '</button><button type="button" class="b">' + esc(T("gk_hayir")) + "</button></div>"
           : '<div>' + (x.b && x.git ? '<button type="button" class="b">' + esc(x.b) + " ›</button>" : "") + '<button type="button" class="b kp">' + esc(T("gk_kapat")) + "</button></div>") +
         (x.o || x.yn || x.ms ? "" : '<div class="sure"></div>') + "</div>";
