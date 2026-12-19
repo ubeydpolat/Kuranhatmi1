@@ -886,7 +886,7 @@ HPTon.uygula();
   function isYaz(L) { LS.set(KP + "isaretler", JSON.stringify(L.slice(-5))); }
   function ayracCiz() { gunlukSifirla(); [].forEach.call(document.querySelectorAll(".ay.ayrac"), function (e) { e.classList.remove("ayrac"); }); /* (2026-12-16) mavi ayraç artık gösterilmiyor: kalınan yer yalnız kaydedilir, sayfa oradan açılır */ }
   /* Sayfadan ayrılırken: kalınan yer kaydedilir (işaretlenmez) */
-  function ayrilirken() { yerKaydet(); ayracCiz(); }
+  function ayrilirken() { if (window.koKayBitir) window.koKayBitir(); yerKaydet(); ayracCiz(); }
   /* Sayfa kapanırken / arka plana geçerken de kaydedilir */
   document.addEventListener("visibilitychange", function () { if (document.hidden) ayrilirken(); });
   addEventListener("pagehide", ayrilirken);
@@ -1880,9 +1880,15 @@ HPTon.uygula();
        (Eskiden kaydırma oranı saklanıyordu; sondaki boşluk ve geç yüklenen yazı tipi yüzünden başka satırlardan açılabiliyordu.)
        Dönüşte o satır en üste konur; yazı tipi yüklenince okuyucu dokunana kadar birkaç kez yeniden oturtulur. */
     var yDokundu = false;
-    ic.addEventListener("scroll", function () { if (!yDokundu) return; clearTimeout(yZ); yZ = setTimeout(function () {
-      var L = satirlar(), y = ic.scrollTop, i = 0; while (i < L.length && L[i].t < y + PAY - 1) i++;
-      LS.set(yK, y > 4 && L.length ? "s" + i + "/" + L.length : ""); }, 300); }, { passive: true });
+    /* Kaydırma bitmeden çıkılırsa (sayfa çevrilirken) gidilen yer kaydedilir; eski sayfa kalmasın */
+    var kayHedef = null;
+    var tkrKaydet = function () { if (!yDokundu || !d.isConnected) return; clearTimeout(yZ);
+      var L = satirlar(), y = kayHedef != null ? kayHedef : ic.scrollTop, i = 0; while (i < L.length && L[i].t < y + PAY - 1) i++;
+      LS.set(yK, y > 4 && L.length ? "s" + i + "/" + L.length : ""); };
+    ic.addEventListener("scroll", function () { if (!yDokundu) return; clearTimeout(yZ); yZ = setTimeout(tkrKaydet, 150); }, { passive: true });
+    var tkrGizle = function () { if (document.hidden) tkrKaydet(); };
+    document.addEventListener("visibilitychange", tkrGizle); addEventListener("pagehide", tkrKaydet);
+    d.remove = function () { tkrKaydet(); document.removeEventListener("visibilitychange", tkrGizle); removeEventListener("pagehide", tkrKaydet); Element.prototype.remove.call(d); };
     ["touchstart", "wheel", "keydown", "mousedown"].forEach(function (tt) { ic.addEventListener(tt, function () { yDokundu = true; }, { passive: true }); });
     var yS = String(LS.get(yK) || ""), yM = /^s(\d+)\/(\d+)$/.exec(yS), yBas = Date.now();
     var yDon = function () { if (yDokundu) return; var L = satirlar(); if (!L.length) return;
@@ -1903,9 +1909,10 @@ HPTon.uygula();
     function enCok() { return Math.max(0, ic.scrollHeight - ic.clientHeight); }
     var sonBos = document.createElement("div"); sonBos.style.cssText = "height:0;pointer-events:none"; ic.appendChild(sonBos);
     function kay(h) {
-      cancelAnimationFrame(anim); h = Math.max(0, Math.min(enCok(), Math.round(h)));
+      cancelAnimationFrame(anim); kayHedef = null; h = Math.max(0, Math.min(enCok(), Math.round(h)));
       var b0 = ic.scrollTop, f = h - b0, t0 = performance.now(); if (!f) { ortu(); return; }
-      (function adim(t) { var k = Math.min(1, (t - t0) / 260); k = 1 - Math.pow(1 - k, 3); ic.scrollTop = b0 + f * k; ortu(); if (k < 1) anim = requestAnimationFrame(adim); })(t0);
+      kayHedef = h;
+      (function adim(t) { var k = Math.min(1, (t - t0) / 260); k = 1 - Math.pow(1 - k, 3); ic.scrollTop = b0 + f * k; ortu(); if (k < 1) anim = requestAnimationFrame(adim); else { kayHedef = null; tkrKaydet(); } })(t0);
     }
     function oturt() {
       var y = ic.scrollTop, L = satirlar(), yarim = null, i;
@@ -1941,7 +1948,7 @@ HPTon.uygula();
       oA.style.display = aT < H0 ? "block" : "none"; oA.style.top = (top + aT - 2) + "px"; oA.style.height = (H0 - aT + 2) + "px";
     }
     var dk = null;
-    ic.addEventListener("touchstart", function (e) { cancelAnimationFrame(anim); if (sonBos.offsetHeight && sonBos.getBoundingClientRect().top > ic.getBoundingClientRect().bottom) sonBos.style.height = "0"; if (e.touches.length !== 1) { dk = null; return; } var p = e.touches[0]; dk = { y: p.clientY, s: ic.scrollTop, iz: [{ y: p.clientY, t: e.timeStamp }], oy: false }; }, { passive: true });
+    ic.addEventListener("touchstart", function (e) { cancelAnimationFrame(anim); kayHedef = null; if (sonBos.offsetHeight && sonBos.getBoundingClientRect().top > ic.getBoundingClientRect().bottom) sonBos.style.height = "0"; if (e.touches.length !== 1) { dk = null; return; } var p = e.touches[0]; dk = { y: p.clientY, s: ic.scrollTop, iz: [{ y: p.clientY, t: e.timeStamp }], oy: false }; }, { passive: true });
     ic.addEventListener("touchmove", function (e) {
       if (!dk || e.touches.length !== 1) return; e.preventDefault();
       var p = e.touches[0], dy = p.clientY - dk.y; if (Math.abs(dy) > 5) dk.oy = true;
@@ -1965,7 +1972,7 @@ HPTon.uygula();
     var tp = null;
     ic.addEventListener("touchstart", function (e) {
       if (e.touches.length !== 2) return;
-      dk = null; cancelAnimationFrame(anim);
+      dk = null; cancelAnimationFrame(anim); kayHedef = null;
       tp = { d0: pMesafe(e.touches) || 1, o: 1, y: ic.scrollHeight ? ic.scrollTop / ic.scrollHeight : 0 };
       mt.style.transformOrigin = "50% " + Math.round(ic.scrollTop + ic.clientHeight / 2 - mt.offsetTop) + "px"; mt.style.willChange = "transform";
     }, { passive: true });
@@ -2290,16 +2297,20 @@ HPTon.uygula();
       return Math.max(0, Math.min(enCok(), Math.round(S)));
     }
     var anim = 0;
+    var kayH = null;
     function kay(hedef) {
-      cancelAnimationFrame(anim);
+      cancelAnimationFrame(anim); kayH = null;
       var bas = scrollY, fark = hedef - bas, t0 = performance.now(), sure = 280;
       if (!fark) return;
+      kayH = hedef;
       (function adim(t) {
         var k = Math.min(1, (t - t0) / sure); k = 1 - Math.pow(1 - k, 3);
         scrollTo(0, bas + fark * k);
-        if (k < 1) anim = requestAnimationFrame(adim);
+        if (k < 1) anim = requestAnimationFrame(adim); else kayH = null;
       })(t0);
     }
+    /* Sayfa çevrilirken çıkılırsa kayma hemen bitirilir: kaldığı yer gidilen sayfa olur, önceki sayfa değil */
+    window.koKayBitir = function () { if (kayH == null) return; cancelAnimationFrame(anim); scrollTo(0, kayH); kayH = null; };
     /* Parmak bırakılınca üstte yarım kalan satır varsa, ya tamamı görünecek ya da tamamen çıkacak kadar
        (hangisi daha yakınsa) kaydırılır; alttaki yarım satır örtüyle gizlenir. */
     /* Ekranın en üstündeki şerit: başlık varsa başlığın altı, tam ekranda ekranın en üstü (saat/pil çubuğu dahil) */
@@ -2318,7 +2329,7 @@ HPTon.uygula();
     var dk = null;   /* dokunuş bilgisi */
     function engelli(e) { return e.touches.length !== 1 || e.target.closest("#hizli, #isik, .tkrMod, .kutla, .perde, input, textarea, select") || !document.querySelector("#icerik .sayfa"); }
     addEventListener("touchstart", function (e) {
-      cancelAnimationFrame(anim); sonBosSifirla();
+      cancelAnimationFrame(anim); kayH = null; sonBosSifirla();
       if (engelli(e)) { dk = null; return; }
       var p = e.touches[0];
       dk = { x: p.clientX, y: p.clientY, s: scrollY, yon: 0, iz: [{ y: p.clientY, t: e.timeStamp }] };
@@ -2346,7 +2357,7 @@ HPTon.uygula();
       kay(h); if (Math.abs(h - d.s) > 2 && window.kalGoster) window.kalGoster();
     }, { passive: true });
     addEventListener("touchcancel", function () { dk = null; }, { passive: true });
-    window.koOturt = function () { cancelAnimationFrame(anim); oturt(); };
+    window.koOturt = function () { cancelAnimationFrame(anim); kayH = null; oturt(); };
     /* ===== Yarım satırları gizle =====
        Kaydırırken ekranın üstünde ya da altında yarısı kesik görünen satır örtülür;
        satır ekrana tam girince görünür. */

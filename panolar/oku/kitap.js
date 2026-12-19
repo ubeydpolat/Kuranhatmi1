@@ -89,7 +89,9 @@
     if (bekleyen) { var u = bekleyen; bekleyen = null; location.href = u; }
   });
   var aktif = "";
-  addEventListener("pageshow", function (e) { if (e.persisted) try { sessionStorage.removeItem("hp_kitap_ac"); } catch (x) {} });
+  addEventListener("pageshow", function (e) { if (e.persisted) { try { sessionStorage.removeItem("hp_kitap_ac"); } catch (x) {}
+    /* okumadan geri gelince kitabın menüsü yeni kaldığı yerle yeniden çizilir (eski yer görünmesin) */
+    if (yigin.length === 1 && (aktif === "kuran" || aktif === "hizb")) { var a = aktif; kapat(); if (a === "kuran") kuranMenu(true); else hizbMenu(true); } } });
   function git(u) {
     /* sayfa önbellekten değil yeniden açılırsa da kitabın menüsü açılsın */
     if (aktif) try { sessionStorage.setItem("hp_kitap_ac", aktif); } catch (e) {}
@@ -109,7 +111,7 @@
   function kuranMenu(yd) { if (yd && yd.target) yd = false; aktif = "kuran";
     var w = document.createElement("div");
     var son = J("ko_iz_serbest_sonyer", null);
-    if (son && son.c) w.appendChild(kk("📍", "Kaldığınız yer", son.ad + " · Sayfa " + son.p + " · " + son.c + ". cüz · " + zaman(son.t), function () { git(link("c=" + son.c + "&ay=" + son.v)); }, "vurgu"));
+    if (son && son.c) w.appendChild(kk("📍", "Kaldığınız yer", son.ad + " · Sayfa " + son.p + " · " + son.c + ". cüz · " + zaman(son.t), function () { var s2 = J("ko_iz_serbest_sonyer", null) || son; git(link("c=" + s2.c + "&ay=" + s2.v)); }, "vurgu"));
     var isK = document.createElement("div"); w.appendChild(isK);
     var isCiz = function () {
       var L = J("ko_iz_serbest_isaretler", []); isK.innerHTML = "";
@@ -239,7 +241,7 @@
     var w = document.createElement("div");
     var bl = function (hz) { return "hz=" + hz + "&tum=1"; };
     var son = J("hz_serbest_sonyer", null), is = J("hz_serbest_isaret", null);
-    if (son && son.hz) w.appendChild(kk("📍", "Kaldığınız yer", son.ad + " · Sayfa " + son.p + " · " + zaman(son.t), function () { git(link("hz=" + son.hz + (son.tum ? "&tum=1" : ""))); }, "vurgu"));
+    if (son && son.hz) w.appendChild(kk("📍", "Kaldığınız yer", son.ad + " · Sayfa " + son.p + " · " + zaman(son.t), function () { var s2 = J("hz_serbest_sonyer", null) || son; git(link("hz=" + s2.hz + (s2.tum ? "&tum=1" : ""))); }, "vurgu"));
     if (is && is.hz) w.appendChild(kk("🔖", "İşaretiniz", is.ad + " · Sayfa " + is.p, function () { git(link("hz=" + is.hz + (is.tum ? "&tum=1" : "") + "&ay=" + is.v)); }));
     w.appendChild(baslik("Bölümler"));
     BOLUM.forEach(function (b, i) { w.appendChild(kk(String(i + 1), b[1], "Sayfa " + b[2], function () { git(link(bl(b[0]) + "&bas=1")); })); });
