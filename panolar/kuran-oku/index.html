@@ -873,6 +873,7 @@ HPTon.uygula();
   function yerKaydet() {
     if (!oynadi) return; var v = ustAyet(); if (v && YERK) { LS.set(YERK, v); LS.set(YERK + "_ad", ayAdi(v));
       /* ekranın nasıl bırakıldığı: ayetin başlığa göre konumu (dönüşte aynı görünüm) */
+      LS.set(YERK + "_t", String(Date.now()));
       var ae = ayEl(v); LS.set(YERK + "_o", ae ? String(Math.round((window.koUst ? window.koUst() : 120) - ae.getBoundingClientRect().top)) : ""); }
     if (v && SERB) {
       var sf = gorunen(), p = sf ? +sf.dataset.p : 0;
@@ -1501,8 +1502,12 @@ HPTon.uygula();
     if ($("#onceki")) $("#onceki").onclick = function () { cuzDegis(C - 1); };
     if ($("#sonraki")) $("#sonraki").onclick = function () { cuzDegis(C + 1); };
     ISK = KP + "isaret_c" + C; YERK = KP + "yer_c" + C; isaretCiz(); ayracCiz();
-    if (hedef >= ilk && hedef <= sonS) git(hedef); else scrollTo(0, 0);
     var AYQ = +q.get("ay") || 0;
+    /* Hatim okumasında (serbest okuma değil) son 10 gün içinde bırakılan yer varsa doğrudan oradan açılır */
+    var yT = +LS.get(YERK + "_t") || 0, yV = +LS.get(YERK) || 0;
+    var hy = !SERB && !AYQ && yV && Date.now() - yT < 10 * 864e5 && (!(hedef >= ilk && hedef <= sonS) || yV >= +((document.querySelector("#s" + hedef + " .ay") || {}).dataset || {}).v);
+    if (hy && $("#devam")) $("#devam").remove();
+    if (!(hy && yereDon(document.querySelector(".sayfa")))) { if (hedef >= ilk && hedef <= sonS) git(hedef); else scrollTo(0, 0); }
     if (AYQ) { if ($("#devam")) $("#devam").remove(); q.delete("ay"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {} setTimeout(function () { oynadi = true; ayGit(AYQ, true); yerKaydet(); }, 40); }
     if (SERB && q.get("hzp") === "1") { q.delete("hzp"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {} setTimeout(function () { hizipGoster(ilk, sonS); }, 400); }
     izle(ilk, sonS);
