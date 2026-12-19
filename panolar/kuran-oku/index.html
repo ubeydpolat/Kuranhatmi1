@@ -1719,14 +1719,16 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     var goster = function () { if (!noEl) return; noEl.classList.remove("vur"); void noEl.offsetWidth; noEl.classList.add("vur"); };
     yaz();
     /* ilk girişte bilgi kartı: sağdaki şeride dokunarak sayılır; 6 sn sonra kapanır */
-    if (!t.tekKisi && !t.sekine && !LS.get("hp_tkr_ipucu_yok")) {
+    var ipK = t.sekine ? "hp_tkr_ipucu_sek_yok" : "hp_tkr_ipucu_yok";
+    if (!t.tekKisi && !LS.get(ipK)) {
       var ip = document.createElement("div"); ip.className = "tkrIpu"; ip.setAttribute("role", "status");
-      ip.innerHTML = '<p>Sağdaki kırmızı çubuğa dokunarak sayabilirsiniz <b>➜</b></p><div class="alt"><label><input type="checkbox"> Bir daha gösterme</label><button type="button">Kapat</button></div>';
+      if (t.sekine) ip.style.right = "14px";
+      ip.innerHTML = '<p>' + (t.sekine ? "Sondaki yuvarlak sayaca basınca sayılır ve yazı başa döner <b>⬇</b>" : 'Sağdaki kırmızı çubuğa dokunarak sayabilirsiniz <b>➜</b>') + '</p><div class="alt"><label><input type="checkbox"> Bir daha gösterme</label><button type="button">Kapat</button></div>';
       d.querySelector(".tkrIcK").appendChild(ip);
-      var ipZ = 0, ipKapa = function () { clearTimeout(ipZ); if (ip.querySelector("input").checked) LS.set("hp_tkr_ipucu_yok", "1"); ip.classList.add("git"); setTimeout(function () { ip.remove(); }, 350); };
+      var ipZ = 0, ipKapa = function () { clearTimeout(ipZ); if (ip.querySelector("input").checked) LS.set(ipK, "1"); ip.classList.add("git"); setTimeout(function () { ip.remove(); }, 350); };
       ipZ = setTimeout(ipKapa, 6000);
       ip.querySelector("button").onclick = ipKapa;
-      ip.querySelector("input").onchange = function () { if (this.checked) { clearTimeout(ipZ); ipZ = setTimeout(ipKapa, 700); } else LS.set("hp_tkr_ipucu_yok", ""); };
+      ip.querySelector("input").onchange = function () { if (this.checked) { clearTimeout(ipZ); ipZ = setTimeout(ipKapa, 700); } else LS.set(ipK, ""); };
     }
     /* Yazı ekranı dolduracak kadar büyütülür (kısa metinler); uzun metin (Sekine) normal boyda, kaydırılarak okunur */
     var f = boy, mt = d.querySelector(".tkrMetin"); ic.style.setProperty("--tkrYazi", f + "px");
