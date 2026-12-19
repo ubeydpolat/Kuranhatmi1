@@ -404,6 +404,8 @@ const mkOgr=a=>{const g=mkGoz(a);if(g.length<8)return null;g.sort((x,y)=>x-y);re
 const mkEsik=a=>a.makasEsik??mkOgr(a)??mkVar(a);
 const mkKaynak=a=>a.makasEsik!=null?'elle girilen':mkOgr(a)!=null?'öğrenilen':'varsayılan';
 const mkGenis=a=>a.alis>0&&mk(a)>mkEsik(a);
+const mkNormal=(a,q)=>q.a>0&&q.s>0&&(q.s/q.a-1)*100<=mkEsik(a);
+const tepe=(a,now)=>{const H=(a.hist||[]).filter(q=>q.t>=now-30*864e5&&mkNormal(a,q));let pk=mkGenis(a)?0:a.satis,tp=now;for(const q of H)if(q.s>=pk){pk=q.s;tp=q.t}if(!(pk>0))pk=a.ref>0?a.ref:a.satis;return{pk,tp,H}};
 const MKORAN=.25;
 const bekleNeden=(a,u)=>mkGenis(a)?'mk':(u&&u.tip==='al'&&a.alis>0&&mk(a)>-u.d*MKORAN?'or':'');
 const best=a=>{const L=lots(a);return L.length&&a.alis>0?(a.alis/L[0].m-1)*100:0};
@@ -511,7 +513,7 @@ const gkVar=()=>S.varliklar.filter(a=>!elde(a)&&a.alis>0&&a.satis>0);
 function gkHesap(a){
  const A=gkVar();if(!A.includes(a))return null;
  const now=Date.now(),F=[4,7,10,14].map(x=>x/7),W=[20,25,25,20],b7=a.alEsik>0?a.alEsik:7;
- const info=x=>{const H=(x.hist||[]).filter(q=>q.s>0&&q.t>=now-30*864e5);let peak=x.satis,tp=now;for(const q of H)if(q.s>=peak){peak=q.s;tp=q.t}if(!H.length&&x.ref>0)peak=Math.max(peak,x.ref);const al=S.gecmis.filter(g=>gEs(g,x)&&g.tip==='al'&&tms(g.t)>=Math.floor(tp/6e4)*6e4);return{peak,H,n:al.length,spent:al.reduce((q,g)=>q+(g.tutar||0),0)}};
+ const info=x=>{const T=tepe(x,now),H=T.H,tp=T.tp;let peak=T.pk;if(!H.length&&x.ref>0)peak=Math.max(peak,x.ref);const al=S.gecmis.filter(g=>gEs(g,x)&&g.tip==='al'&&tms(g.t)>=Math.floor(tp/6e4)*6e4);return{peak,H,n:al.length,spent:al.reduce((q,g)=>q+(g.tutar||0),0)}};
  const I=info(a),h=hv(),base=h.ust[a.id]||0,share=h.H>0?base/h.H:0,sp=mk(a);
  const rows=F.map((f,i)=>{const d=Math.round(b7*f*2)/2,trig=I.peak*(1-d/100),reached=a.satis<=trig,amount=base*W[i]/90;return{i:i+1,d,trig,amount,reached,done:i<I.n,ok:d>=sp*3,q:amount/(reached?a.satis:trig)}});
  return{a,peak:I.peak,span:I.H.length?now-I.H[0].t:0,sp,rows,rez:h.R,share};
@@ -524,9 +526,10 @@ const gkU=a=>{if(!(S.nakit>0))return null;const G=gkHesap(a);if(!G)return null;
 function gsHtml(){
  const L=gkVar().map(gkHesap).filter(Boolean);if(!L.length)return '';
  const st=r=>r.done?'Alındı':r.reached?(r.ok?'Al':'Makas bekle'):'Bekleniyor',hz=L.filter(G=>G.rows.some(r=>!r.done&&r.reached&&r.ok)).length;
- const sec=G=>{const nx=G.rows.find(x=>!x.done),b=esc(G.a.birim);return `<p style="margin:14px 0 6px;font-weight:600">${esc(G.a.ad)} <span class="vs" style="font-weight:400">· ${nx?`sıradaki: −%${fmt(nx.d,1)}, ${fmt(nx.trig)} ₺`:'tüm kademeler kullanıldı'}</span></p><div class="scroll"><table class="lt"><thead><tr><th>Kademe</th><th>Tetik</th><th>Ayrılan nakit</th><th>~Miktar</th><th>Durum</th></tr></thead><tbody>${G.rows.map(r=>`<tr><td>${r.i} · −%${fmt(r.d,1)}</td><td class="num">${fmt(r.trig)} ₺</td><td class="num">${tl(r.amount)}</td><td class="num">${fmt(r.q,3)} ${b}</td><td${r.reached&&!r.done&&r.ok?' style="font-weight:700"':''}>${st(r)}</td></tr>`).join('')}<tr><td colspan="2">Ortak rezerv (%10)</td><td class="num">${tl(G.rez)}</td><td>—</td><td>Korunur</td></tr></tbody></table></div><p class="vs">Tepe (30 gün, alış fiyatı): ${fmt(G.peak)} ₺${G.span<5*864e5?' (geçmiş kısa, kayıt biriktikçe doğrulaşır)':''}. Şu an ${fmt(G.a.satis)} ₺, makas %${fmt(G.sp,1)}. Nakit payı %${fmt(G.share*100,0)}.</p>`};
+ const sec=G=>{const nx=G.rows.find(x=>!x.done),b=esc(G.a.birim);return `<p style="margin:14px 0 6px;font-weight:600">${esc(G.a.ad)} <span class="vs" style="font-weight:400">· ${nx?`sıradaki: −%${fmt(nx.d,1)}, ${fmt(nx.trig)} ₺`:'tüm kademeler kullanıldı'}</span></p><div class="scroll"><table class="lt"><thead><tr><th>Kademe</th><th>Tetik</th><th>Ayrılan nakit</th><th>~Miktar</th><th>Durum</th></tr></thead><tbody>${G.rows.map(r=>`<tr><td>${r.i} · −%${fmt(r.d,1)}</td><td class="num">${fmt(r.trig)} ₺</td><td class="num">${tl(r.amount)}</td><td class="num">${fmt(r.q,3)} ${b}</td><td${r.reached&&!r.done&&r.ok?' style="font-weight:700"':''}>${st(r)}</td></tr>`).join('')}<tr><td colspan="2">Ortak rezerv (%10)</td><td class="num">${tl(G.rez)}</td><td>—</td><td>Korunur</td></tr></tbody></table></div><p class="vs">Tepe (30 gün, makasın normal olduğu alış fiyatı): ${fmt(G.peak)} ₺${G.span<5*864e5?' (geçmiş kısa, kayıt biriktikçe doğrulaşır)':''}. Şu an ${fmt(G.a.satis)} ₺, makas %${fmt(G.sp,1)}. Nakit payı %${fmt(G.share*100,0)}.</p>`};
  return `<details class="gsd sayfa"${gsAc?' open':''}><summary><span>Kademeli alım stratejisi <span class="vs" style="font-weight:400">· ${hz?`${hz} varlıkta kademe geldi`:'şu an kademe yok'}</span></span><button type="button" class="kapat" aria-label="Kapat">✕</button></summary><div class="sic">${hvOzet()}${L.map(sec).join('')}<p class="vs" style="margin-top:12px">Her şey otomatik hesaplanır. Kademe düşüşleri varlığın kendi alım eşiğine (Ayarlar'daki “Alım: son işlemden % düşüş”) göre ölçeklenir. Üst sınırlar sabit havuzdan alım ağırlıklarıyla paylaştırılır, havuz kapanana kadar değişmez; kullanılmayan pay başka varlığa aktarılmaz. Kademenin düşüşü makasın en az 3 katı olmalı. Kademe gelince Uyarılar'da çıkar, “Aldım, kaydet” ile işlenir.</p></div></details>`;
 }
+function tarihNorm(v){const s=String(v||'').trim();let m=s.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})(?:\s+(\d{1,2})[:.](\d{2}))?$/),d,o,y,h='12',n='00';if(m){[,d,o,y]=m;if(m[4]){h=m[4];n=m[5]}}else{m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(!m)return '';[,y,o,d]=m}const p=x=>String(x).padStart(2,'0'),D=new Date(+y,o-1,+d);if(D.getMonth()!==o-1||+h>23||+n>59)return '';return `${p(d)}.${p(o)}.${y} ${p(h)}:${n}`}
 function today(){const d=new Date(),p=n=>String(n).padStart(2,'0');return p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())}
 
 function uyarilar(){
@@ -536,7 +539,7 @@ function uyarilar(){
   if(P.q>0){out.push({a,tip:'sat',d:g,P})}
   else if(plan(a,true).q>0&&!(a.ref>0&&b<=-alThr(a))){out.push({a,tip:'kad',g,hedef:kadSat(a)})}
   else if(a.ref>0&&b<=-alThr(a)){const lm=lim(a),k=lm.L;if(k<=1){out.push({a,tip:'sinir',d:b,neden:lm.neden})}else{const t=Math.min(a.alTutar*(a.gorus==='dus'?0.5:1),S.nakit,k);out.push({a,tip:'al',d:b,q:t>0?t/a.satis:0,tutar:t,kisit:k<Math.min(a.alTutar,S.nakit),neden:lm.neden,hvK:lm.K})}}
-  else if((g!==0&&g>=a.satEsik-5)||(a.ref>0&&b<0&&b<=-alThr(a)+5))out.push({a,tip:'yak',g,b});
+  else if((g>0&&g>=a.satEsik-Math.min(5,a.satEsik/2))||(a.ref>0&&b<0&&b<=-alThr(a)+Math.min(5,alThr(a)/2)))out.push({a,tip:'yak',g,b});
   const z=zkU(a);if(z&&!out.slice(n0).some(x=>x.tip==='sat'||x.tip==='al'||x.tip==='sinir'))out.splice(n0,0,z);
   const gu=gkU(a);if(gu&&!out.slice(n0).some(x=>x.tip==='sat'||x.tip==='al'||x.tip==='sinir'||x.tip==='zk'))out.splice(n0,0,gu);
  }
@@ -572,7 +575,7 @@ function render(){
    return `<div class="a al2"><h3>${n}: satıştan ${hf} hafta geçti, zaman kademesi ${u.asama}</h3><p>Fiyat düşüş kademelerine inmedi. Satış tutarının %${fmt(a.zkOran??25,0)}'i olan <b class="num">${tl(u.tutar)}</b> ile yaklaşık <b class="num">${fmt(u.q)} ${b}</b> geri alabilirsin. Yeni parti maliyeti ${fmt(a.satis)} ₺ olur.</p><p class="vs">Düşüş alımlarını bozmaz: aynı nakitten kullanılır, alımdan sonra düşüş eşiği bu fiyata göre yeniden hesaplanır.</p>${gorHtml(a)}${warn(a)}<div class="r"><button class="p" data-yap="${esc(a.id)}">Aldım, kaydet</button></div></div>`}
   if(u.tip==='hs'){const T=u.o.tip==='sat'?'satış':u.o.tip==='zk'?'zaman kademesi':'alım';return `<div class="a yak"><h3>${n}: ${T} eşiği geçildi, makas daralınca değerlendirilecek</h3><p>${u.n==='or'?`Makas %${fmt(mk(a),1)}, düşüşün (%${fmt(-u.o.d,1)}) dörtte birinden (%${fmt(-u.o.d*MKORAN,1)}) fazla; bu fiyattan alım pahalıya gelir. Makas daralınca veya düşüş büyüyünce yeniden hesaplanacak.`:`Banka makası şu an %${fmt(mk(a),1)}; bu varlık için normal sınır %${fmt(mkEsik(a),1)} (${mkKaynak(a)}). Makas daralınca yeniden hesaplanacak.`}</p></div>`}   if(u.tip==='kad')return `<div class="a yak"><h3>${n}: kârdaki partiler var, sonraki satış kademesi bekleniyor</h3><p>Son satışın ${fmt(a.ref)} ₺'den yapıldı. Bir sonraki satış, bozdurma fiyatı <b class="num">${fmt(u.hedef)} ₺</b>'ye (+%${fmt(a.satKademe??8,0)}) çıkınca önerilecek. Şu an ${fmt(a.alis)} ₺.</p></div>`;
   if(u.tip==='sinir')return sinirHtml(u,a,n);
-  return `<div class="a yak"><h3>${n}: eşiğe yaklaşıyor</h3><p>En ucuz parti ${u.g>=0?'+':''}%${fmt(u.g,1)} (satış eşiği %${fmt(a.satEsik,1)}) · son işleme göre ${u.b>0?'+':''}%${fmt(u.b,1)} (alım eşiği −%${fmt(a.alEsik,1)}).</p></div>`;
+  return `<div class="a yak"><h3>${n}: eşiğe yaklaşıyor</h3><p>En ucuz parti ${u.g>=0?'+':''}%${fmt(u.g,1)} (satış eşiği %${fmt(a.satEsik,1)}) · son işleme göre ${u.b>0?'+':''}%${fmt(u.b,1)} (alım eşiği −%${fmt(alThr(a),1)}).</p></div>`;
  }).join(''):'<div class="bos">Şu an hiçbir parti eşiğe ulaşmadı.</div>';
  {const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),url=ios?'https://apps.apple.com/tr/app/id840914223':'https://play.google.com/store/apps/details?id=com.kuveytturk.mobil';document.querySelectorAll('#alList .a').forEach(c=>{const r=c.querySelector('.r');(r||c).insertAdjacentHTML('beforeend',`<a class="kvb" href="${url}" target="_blank" rel="noopener" aria-label="Kuveyt Türk uygulaması"><img src="data:image/jpeg;base64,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" alt="" width="44" height="44" style="display:block;border-radius:50%"></a>`)})}
 
@@ -638,7 +641,7 @@ function sayfaDurum(){
  sayfaOnce=acikS;
 }
 
-const dn=a=>{const now=Date.now(),H=(a.hist||[]).filter(q=>q.s>0&&q.t>=now-30*864e5);let pk=a.satis,tp=now;for(const q of H)if(q.s>=pk){pk=q.s;tp=q.t}const t0=Math.floor(tp/6e4)*6e4,n=S.gecmis.filter(g=>gEs(g,a)&&g.tip==='al'&&tms(g.t)>=t0).length;return n<1?'YOK':n<4?'ACIK':'BEK'};
+const dn=a=>{const now=Date.now(),tp=tepe(a,now).tp;const t0=Math.floor(tp/6e4)*6e4,n=S.gecmis.filter(g=>gEs(g,a)&&g.tip==='al'&&tms(g.t)>=t0).length;return n<1?'YOK':n<4?'ACIK':'BEK'};
 const harc=a=>S.havuz?S.gecmis.filter(g=>gEs(g,a)&&g.tip==='al'&&g.hid===S.havuz.id).reduce((q,g)=>q+(g.tutar||0),0):0;
 function adSay(ad){return S.varliklar.filter(x=>x.ad===ad).length}
 function vidBagla(s){for(const g of s.gecmis||[])if(!g.vid){const m=s.varliklar.filter(x=>x.ad===g.ad);if(m.length>1)g.bel=1;else if(m.length===1&&!g.bel)g.vid=m[0].id}}
@@ -715,19 +718,51 @@ async function bCagir(op,ek,deneme=0){
  if(j&&j.error)throw{code:j.code||'hata',message:[...new Set(hatalar.length?hatalar:[j.error])].join(' / ')};
  return j}
 const bDolu=x=>!!x&&((x.gecmis||[]).length>0||(x.varliklar||[]).some(a=>(a.partiler||[]).length));
+// Üç yollu birleştirme: son ortak kayıt (taban), bu cihaz (l), Drive (r). Bir tarafın değiştirdiği alan korunur;
+// iki taraf da değiştirdiyse nakit farkları toplanır, işlem geçmişi ve fiyat kaydı birleştirilir, partiler miktar farkıyla birleşir.
+const JS=x=>JSON.stringify(x);
+function birles(B,L,R){
+ const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+ const idle=(b,l,r,f,yol)=>{const M=X=>new Map((X||[]).map(x=>[f(x),x])),mb=M(b),ml=M(l),mr=M(r),o=[];for(const k of new Set([...mr.keys(),...ml.keys()])){const v=m3(mb.get(k),ml.get(k),mr.get(k),yol);if(v!==undefined)o.push(v)}return o};
+ const gk=g=>g.id||[g.t,g.tip,g.q,g.vid||g.ad].join('|');
+ function m3(b,l,r,yol){
+  const jb=JS(b),jl=JS(l),jr=JS(r);
+  if(jl===jr)return l;if(jl===jb)return r;if(jr===jb)return l;
+  if(yol==='nakit'&&typeof l==='number'&&typeof r==='number')return +((typeof b==='number'?b:0)+(l-(b||0))+(r-(b||0))).toFixed(2);
+  if(Array.isArray(l)&&Array.isArray(r)){
+   if(yol==='hist'){const m=new Map();for(const q of [...r,...l])m.set(q.t,q);return [...m.values()].sort((x,y)=>x.t-y.t).slice(-3000)}
+   if(yol==='varliklar')return idle(b,l,r,x=>x.id,'varlik');
+   if(yol==='gecmis')return idle(b,l,r,gk,'islem').sort((x,y)=>tKey(x.t).localeCompare(tKey(y.t)));
+   if(yol==='partiler'){const k=p=>p.t+'|'+p.m,M=X=>{const m=new Map();for(const p of X||[])m.set(k(p),(m.get(k(p))||0)+p.q);return m},mb=M(b),ml=M(l),mr=M(r),o=[];
+    for(const key of new Set([...ml.keys(),...mr.keys(),...mb.keys()])){const qb=mb.get(key),ql=ml.get(key)||0,qr=mr.get(key)||0,q=qb!=null?ql+qr-qb:Math.max(ql,qr);if(q>0.0001){const i=key.lastIndexOf('|');o.push({t:key.slice(0,i),q:+q.toFixed(4),m:+key.slice(i+1)})}}
+    return o.sort((x,y)=>tKey(x.t).localeCompare(tKey(y.t)))}
+   return l}
+  if(obj(l)&&obj(r)){const o={};for(const k of new Set([...Object.keys(r),...Object.keys(l)])){const v=m3(obj(b)?b[k]:undefined,l[k],r[k],k);if(v!==undefined)o[k]=v}return o}
+  return l}
+ const M=m3(B,L,R,'');M.rev=Math.max(+L.rev||0,+R.rev||0);return M}
+let bTaban=null;try{bTaban=localStorage.getItem('esikTakip_taban')}catch(e){}
+const tabanYaz=x=>{bTaban=JS(x);try{localStorage.setItem('esikTakip_taban',bTaban)}catch(e){}};
+function bKoy(M,C){const u=S.kurUrl,a=S.kurAr;S=mig(M);if(!S.kurUrl){S.kurUrl=u;S.kurAr=a}revKayit=S.rev;tabanYaz(C);
+ try{localStorage.setItem('esikTakip',JS(S))}catch(e){}
+ render();kUiYaz();kPlan()}
+// Drive'daki hâli alır; bu cihazda Drive'a gitmemiş değişiklik varsa birleştirir. Dönüş: bu cihazdaki hâlin Drive'a yazılması gerekiyorsa true.
+async function bCek(zorla){
+ const j=await bCagir('load');bRev=j.rev;bHazir=true;
+ const C=j.docs&&j.docs['maliye/durum'];
+ if(!bDolu(C)){if(bDolu(S))return true;bDurum('Drive bağlantısı hazır ✓');return false}
+ if(bTaban&&bDolu(S)){
+  let T;try{T=JSON.parse(bTaban)}catch(e){T=null}
+  if(T){const L=JSON.parse(JS(S)),M=birles(T,L,JSON.parse(JS(C))),fark=JS(M)!==JS(C),yerel=JS(L)!==bTaban;
+   bKoy(M,C);bDurum(fark&&yerel&&JS(C)!==bTaban?'Başka cihazdaki değişikliklerle birleştirildi ✓':'Drive\'dan yüklendi ✓');return fark}
+ }
+ if(zorla||!bDolu(S)||(C.kayitT||0)>=(S.kayitT||0)){
+  if(bDolu(S)&&JS(C)!==JS(S))try{localStorage.setItem('esikTakip_yedek',JS(S))}catch(e){}
+  bKoy(C,C);bDurum('Drive\'dan yüklendi ✓');return false}
+ tabanYaz(C);return true}
 async function bYukle(zorla){
  if(!zorla)bDurum('Drive\'a bağlanılıyor…');
- try{
-  const j=await bCagir('load');bRev=j.rev;bHazir=true;
-  const C=j.docs&&j.docs['maliye/durum'];
-  if(bDolu(C)&&(zorla||!bDolu(S)||(C.kayitT||0)>=(S.kayitT||0))){
-   if(bDolu(S)&&JSON.stringify(C)!==JSON.stringify(S))try{localStorage.setItem('esikTakip_yedek',JSON.stringify(S))}catch(e){}
-   const u=S.kurUrl,a=S.kurAr;S=mig(C);if(!S.kurUrl){S.kurUrl=u;S.kurAr=a}revKayit=S.rev;
-   try{localStorage.setItem('esikTakip',JSON.stringify(S))}catch(e){}
-   render();kUiYaz();kPlan();bDurum(zorla?'Başka bir cihazda değişiklik vardı; güncel hâli Drive\'dan yüklendi.':'Drive\'dan yüklendi ✓');
-  }else if(bDolu(S)){bYaz()}
-  else bDurum('Drive bağlantısı hazır ✓');
- }catch(e){bDurum(e&&e.code==='sifre'?'Şifre girilmedi; veriler yalnız bu cihazda saklanıyor.':'Drive\'a bağlanılamadı ('+((e&&e.message)||'bilinmeyen hata')+'); bu cihazdaki son kayıt gösteriliyor.')}
+ try{if(await bCek(zorla))bYaz()}
+ catch(e){bDurum(e&&e.code==='sifre'?'Şifre girilmedi; veriler yalnız bu cihazda saklanıyor.':'Drive\'a bağlanılamadı ('+((e&&e.message)||'bilinmeyen hata')+'); bu cihazdaki son kayıt gösteriliyor.')}
 }
 function bYaz(){
  if(!bHazir)return;
@@ -736,10 +771,14 @@ function bYaz(){
   if(bMesgul){bYaz();return}
   bMesgul=true;
   try{
-   const r=await bCagir('rev');
-   if(bRev&&String(r.rev)!==String(bRev)){bBekliyor=false;await bYukle(true);return}
-   const j=await bCagir('write',{ops:[{t:'set',p:'maliye/durum',d:S}]});
-   bRev=j.rev;bBekliyor=false;bDurum('Kaydedildi ✓ (Drive)');
+   for(let i=0;i<3;i++){
+    const r=await bCagir('rev');
+    if(bRev&&String(r.rev)!==String(bRev)){if(!await bCek(true)){bBekliyor=false;return}continue}
+    const yaz=JSON.parse(JS(S));
+    const j=await bCagir('write',{ops:[{t:'set',p:'maliye/durum',d:yaz}]});
+    bRev=j.rev;tabanYaz(yaz);if(JS(S)===JS(yaz))bBekliyor=false;else bYaz();
+    if(!/birleştirildi/.test(($('durum')||{}).textContent||''))bDurum('Kaydedildi ✓ (Drive)');return}
+   throw 0;
   }catch(e){bDurum('Drive\'a kaydedilemedi; bu cihazda saklandı, 1 dk sonra yeniden denenecek.');setTimeout(bYaz,60000)}
   finally{bMesgul=false}
  },1500);
@@ -787,9 +826,9 @@ document.addEventListener('click',e=>{
  if(b.id==='ekle'){const id='a'+Date.now();acik.add(id);return change(()=>S.varliklar.push({id,ad:bAd('Yeni varlık'),birim:'gr',ref:0,alis:0,satis:0,satEsik:25,satOran:25,alEsik:10,alTutar:10000,maxPay:100,partiler:[]}))}
  if(b.id==='geri'&&undo){S=JSON.parse(undo);undo=null;render();save();return}
  if(b.dataset.psil){const[id,i]=b.dataset.psil.split('|');const a=S.varliklar.find(x=>x.id===id);if(a)change(()=>a.partiler.splice(+i,1));return}
- if(b.dataset.pek){const a=S.varliklar.find(x=>x.id===b.dataset.pek),w=b.closest('.pe'),g=k=>w.querySelector(`[data-pn="${k}"]`).value;const q=numIn(g('q')),m=numIn(g('m'))||(a&&a.satis);if(!a||!(q>0&&m>0))return;change(()=>{let t=g('t').trim();if(/^\d{2}\.\d{2}\.\d{4}$/.test(t))t+=' 12:00';a.partiler.push({t,q,m});S.gecmis.push({t,ad:a.ad,vid:a.id,birim:a.birim,tip:'al',q,fiyat:m,tutar:+(q*m).toFixed(2)});S.gecmis.sort((x,y)=>tKey(x.t).localeCompare(tKey(y.t)))});return}
+ if(b.dataset.pek){const a=S.varliklar.find(x=>x.id===b.dataset.pek),w=b.closest('.pe'),g=k=>w.querySelector(`[data-pn="${k}"]`).value;const q=numIn(g('q')),m=numIn(g('m'))||(a&&a.satis);if(!a||!(q>0&&m>0))return;const t=tarihNorm(g('t'));if(!t){$('durum').textContent='Tarih anlaşılamadı; gg.aa.yyyy biçiminde yaz.';return}change(()=>{a.partiler.push({t,q,m});S.gecmis.push({t,ad:a.ad,vid:a.id,birim:a.birim,tip:'al',q,fiyat:m,tutar:+(q*m).toFixed(2),elle:1});S.gecmis.sort((x,y)=>tKey(x.t).localeCompare(tKey(y.t)))});return}
  if(b.dataset.gr){const[i,r]=b.dataset.gr.split('|');grR[i]=r;render();return}
- if(b.dataset.ilbtn){const a=S.varliklar.find(x=>x.id===b.dataset.ilbtn),q=numIn(b.closest('.mq').querySelector('[data-ilave]').value);if(!a||!(q>0&&a.satis>0))return;change(()=>{const t=today(),m=a.satis;a.partiler.push({t,q,m});S.gecmis.push({t,ad:a.ad,vid:a.id,birim:a.birim,tip:'al',q,fiyat:m,tutar:+(q*m).toFixed(2)});S.gecmis.sort((x,y)=>tKey(x.t).localeCompare(tKey(y.t)));S.ornek=false});return}
+ if(b.dataset.ilbtn){const a=S.varliklar.find(x=>x.id===b.dataset.ilbtn),q=numIn(b.closest('.mq').querySelector('[data-ilave]').value);if(!a||!(q>0&&a.satis>0))return;change(()=>{const t=today(),m=a.satis;a.partiler.push({t,q,m});S.gecmis.push({t,ad:a.ad,vid:a.id,birim:a.birim,tip:'al',q,fiyat:m,tutar:+(q*m).toFixed(2),elle:1});S.gecmis.sort((x,y)=>tKey(x.t).localeCompare(tKey(y.t)));S.ornek=false});return}
  const id=b.dataset.yap||b.dataset.sifir||b.dataset.sil||b.dataset.zkkapat;if(!id)return;
  const a=S.varliklar.find(x=>x.id===id);if(!a)return;
  if(b.dataset.sil){acik.delete(a.id);return change(()=>S.varliklar=S.varliklar.filter(x=>x!==a))}
@@ -798,8 +837,8 @@ document.addEventListener('click',e=>{
  const u=uyarilar().find(x=>x.a===a&&x.tip!=='yak');if(!u)return;
  change(()=>{
   const t=today();
-  if(u.tip==='sat'){for(const i of u.P.it)i.p.q=+(i.p.q-i.x).toFixed(4);a.partiler=a.partiler.filter(p=>p.q>0.0001);S.nakit+=u.P.tutar;a.ref=a.alis;a.sonTip='sat';S.gecmis.push({t,ad:a.ad,vid:a.id,birim:a.birim,tip:'sat',q:u.P.q,fiyat:a.alis,tutar:u.P.tutar})}
-  else{a.partiler.push({t,q:u.q,m:a.satis});S.nakit-=u.tutar;a.ref=a.satis;if(u.tip!=='zk')a.sonTip='al';S.gecmis.push({t,ad:a.ad,vid:a.id,birim:a.birim,tip:'al',q:u.q,fiyat:a.satis,tutar:u.tutar,...(u.tip==='zk'?{zk:1}:u.tip==='gk'?{gk:1}:{})})}
+  if(u.tip==='sat'){for(const i of u.P.it)i.p.q=+(i.p.q-i.x).toFixed(4);a.partiler=a.partiler.filter(p=>p.q>0.0001);S.nakit+=u.P.tutar;a.ref=a.alis;a.sonTip='sat';S.gecmis.push({t,ad:a.ad,vid:a.id,birim:a.birim,tip:'sat',q:u.P.q,fiyat:a.alis,tutar:u.P.tutar,pano:1})}
+  else{a.partiler.push({t,q:u.q,m:a.satis});S.nakit-=u.tutar;a.ref=a.satis;if(u.tip!=='zk')a.sonTip='al';S.gecmis.push({t,ad:a.ad,vid:a.id,birim:a.birim,tip:'al',q:u.q,fiyat:a.satis,tutar:u.tutar,pano:1,...(u.tip==='zk'?{zk:1}:u.tip==='gk'?{gk:1}:{})})}
   S.ornek=false;
  });
 });
@@ -836,24 +875,31 @@ function dekontCoz(t){
 }
 const tKey=t=>{const m=String(t).match(/(\d{2})\.(\d{2})\.(\d{4})\s*(\d{2}):(\d{2})/);return m?m[3]+m[2]+m[1]+m[4]+m[5]:'0'};
 const ayni=(x,g)=>x.t===g.t&&x.ad===g.ad&&x.tip===g.tip&&Math.abs(x.q-g.q)<0.005;
+// Panoda "Aldım/Sattım, kaydet" ile işlenmiş kaydın dekontu: yeni kayıt açılmaz, o kayıt dekonttaki gerçek değerlerle düzeltilir.
+function dkEs(d){const gun=d.t.slice(0,10);let en=null,ef=Infinity;for(const g of S.gecmis){if(g.dk||g.elle||!(g.pano||g.kz>0)||g.tip!==d.tip||g.ad!==d.ad||String(g.t).slice(0,10)!==gun)continue;if(bekleyen.some(b=>b.es===g))continue;const f=Math.abs(g.q-d.q)/d.q;if(f<=.1&&f<ef){en=g;ef=f}}return en}
 function dkGoster(){
  $('dkList').innerHTML=bekleyen.map(d=>d.hata?`<div class="dk hata"><span class="e">Okunamadı</span><span>${esc(d.dosya)}: ${esc(d.hata)}</span></div>`:
- `<div class="dk ${d.durum}"><span class="e">${d.durum==='yeni'?'Yeni':'Zaten kayıtlı'}</span><b>${esc(d.t)}</b><span>${esc(d.ad)} ${d.tip==='al'?'alış':'satış'}</span><span class="num">${fmt(d.q)} ${esc(d.birim)}</span><span class="num">${tl(d.tutar)}</span></div>`).join('');
- $('dkOnay').hidden=!bekleyen.some(d=>d.durum==='yeni');
+ `<div class="dk ${d.durum==='esle'?'yeni':d.durum}"><span class="e">${d.durum==='yeni'?'Yeni':d.durum==='esle'?'Panodaki kaydı düzeltir':'Zaten kayıtlı'}</span><b>${esc(d.t)}</b><span>${esc(d.ad)} ${d.tip==='al'?'alış':'satış'}</span><span class="num">${fmt(d.q)} ${esc(d.birim)}</span><span class="num">${tl(d.tutar)}</span>${d.es?`<span class="vs">panoda: ${esc(d.es.t)} · ${fmt(d.es.q)} ${esc(d.birim)} · ${tl(d.es.tutar)}</span>`:''}</div>`).join('');
+ $('dkOnay').hidden=!bekleyen.some(d=>d.durum==='yeni'||d.durum==='esle');
 }
 async function dkOku(files){
  bekleyen=[];$('dkList').innerHTML='<div class="dk">Okunuyor…</div>';$('dkList').scrollIntoView({block:'center'});$('dkOnay').hidden=true;
  for(const f of files){
-  try{const d=dekontCoz(await pdfMetin(f));d.dosya=f.name;d.durum=S.gecmis.some(g=>ayni(d,g))||bekleyen.some(b=>!b.hata&&ayni(d,b))?'eski':'yeni';bekleyen.push(d)}
+  try{const d=dekontCoz(await pdfMetin(f));d.dosya=f.name;d.durum=S.gecmis.some(g=>ayni(d,g))||bekleyen.some(b=>!b.hata&&ayni(d,b))?'eski':'yeni';if(d.durum==='yeni'){const e=dkEs(d);if(e){d.durum='esle';d.es=e}}bekleyen.push(d)}
   catch(e){bekleyen.push({dosya:f.name,hata:e&&e.message||'hata'})}
   dkGoster();
  }
 }
 function yenidenKur(a,ek){const L=[];for(const g of S.gecmis.filter(x=>gEs(x,a)||(ek&&ek.includes(x))).sort((x,y)=>tKey(x.t).localeCompare(tKey(y.t)))){if(g.tip==='al')L.push({t:g.t,q:g.q,m:+(g.tutar/g.q).toFixed(4)});else{let r=g.q;for(const p of L.filter(p=>p.q>0.0001).sort((x,y)=>x.m-y.m)){if(r<=1e-6)break;const x=Math.min(p.q,r);p.q=+(p.q-x).toFixed(4);r-=x}}}return L.filter(p=>p.q>0.0001)}
 function dkKaydet(){
- const yeni=bekleyen.filter(d=>d.durum==='yeni').sort((x,y)=>tKey(x.t)<tKey(y.t)?-1:1),nk=$('dkNakit').checked;
+ const yeni=bekleyen.filter(d=>d.durum==='yeni').sort((x,y)=>tKey(x.t)<tKey(y.t)?-1:1),es=bekleyen.filter(d=>d.durum==='esle'&&S.gecmis.includes(d.es)),nk=$('dkNakit').checked;
  const eski=new Set(),belirsiz=[];
  change(()=>{
+  for(const d of es){const g=d.es,a=gSahip(g),tut=a&&!gAtaFark(a).var;
+   if(nk)S.nakit=+(S.nakit+(d.tip==='al'?-1:1)*(d.tutar-g.tutar)).toFixed(2);
+   if(a&&!tut){if(d.tip==='al'){const p=a.partiler.find(p=>p.t===g.t);if(p){p.q=Math.max(0,+(p.q+d.q-g.q).toFixed(4));p.m=+(d.tutar/d.q).toFixed(4);p.t=d.t}}else{let r=d.q-g.q;if(r>0)for(const p of lots(a)){if(r<=1e-6)break;const x=Math.min(p.q,r);p.q=+(p.q-x).toFixed(4);r-=x}else if(r<0){const L=lots(a);if(L.length)L[0].q=+(L[0].q-r).toFixed(4)}}a.partiler=a.partiler.filter(p=>p.q>0.0001)}
+   Object.assign(g,{t:d.t,q:d.q,fiyat:d.fiyat,tutar:d.tutar,dk:1});
+   if(a){if(tut)a.partiler=yenidenKur(a);if(!S.gecmis.some(x=>x!==g&&gEs(x,a)&&x.tip!=='duz'&&tKey(x.t)>tKey(g.t)))a.ref=d.tip==='al'?+(d.tutar/d.q).toFixed(4):d.fiyat}}
   for(const d of yeni){
    if(S.varliklar.filter(x=>x.ad===d.ad).length>1){belirsiz.push(d.ad);continue}
    let a=S.varliklar.find(x=>x.ad===d.ad);
@@ -867,12 +913,12 @@ function dkKaydet(){
     if(tKey(d.t)>=sonT){a.ref=d.tip==='al'?+(d.tutar/d.q).toFixed(4):d.fiyat;a.sonTip=d.tip}
    }
    if(nk)S.nakit+=d.tip==='al'?-d.tutar:d.tutar;
-   S.gecmis.push({t:d.t,ad:d.ad,...(a?{vid:a.id}:{}),birim:d.birim,tip:d.tip,q:d.q,fiyat:d.fiyat,tutar:d.tutar});
+   S.gecmis.push({t:d.t,ad:d.ad,...(a?{vid:a.id}:{}),birim:d.birim,tip:d.tip,q:d.q,fiyat:d.fiyat,tutar:d.tutar,dk:1});
   }
   S.gecmis.sort((x,y)=>tKey(x.t)<tKey(y.t)?-1:tKey(x.t)>tKey(y.t)?1:0);S.ornek=false;
   for(const id of eski){const a=S.varliklar.find(x=>x.id===id);if(a)a.partiler=yenidenKur(a)}
  });
- $('dkList').innerHTML=`<div class="dk yeni"><span class="e">Kaydedildi</span><span>${yeni.length-belirsiz.length} yeni işlem işlendi.${belirsiz.length?' Aynı adlı birden fazla varlık olduğu için işlenmeyen: '+esc([...new Set(belirsiz)].join(', '))+'. Adları ayırıp dekontu yeniden yükleyin.':''}</span></div>`;setTimeout(()=>{if(!bekleyen.length)$('dkList').innerHTML=''},6000);bekleyen=[];$('dkOnay').hidden=true;$('dkDosya').value='';
+ $('dkList').innerHTML=`<div class="dk yeni"><span class="e">Kaydedildi</span><span>${yeni.length-belirsiz.length} yeni işlem işlendi${es.length?`, ${es.length} panodaki kayıt dekonta göre düzeltildi`:''}.${belirsiz.length?' Aynı adlı birden fazla varlık olduğu için işlenmeyen: '+esc([...new Set(belirsiz)].join(', '))+'. Adları ayırıp dekontu yeniden yükleyin.':''}</span></div>`;setTimeout(()=>{if(!bekleyen.length)$('dkList').innerHTML=''},6000);bekleyen=[];$('dkOnay').hidden=true;$('dkDosya').value='';
 }
 $('dkDosya').addEventListener('change',e=>{const f=[...e.target.files];if(f.length)dkOku(f)});
 document.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files'))e.preventDefault()});
