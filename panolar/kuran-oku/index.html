@@ -23,6 +23,23 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <script>
 /* gündüz/gece seçimi panolarla ortak (hp_tema) */
 (function () { try { var t = localStorage.getItem("hp_tema"); if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();
+/* Renk tonları: 🌙/☀️ düğmesine basılı tutunca gündüz ve gece için ayrı ton seçilir (hp_ton_g / hp_ton_k) */
+window.HPTon = {
+  g: [ { bg:"#FFF7EE", sayfa:"#FFF7EE", card:"#fffdf8", serit:"#FCE8CF", cerceve:"#E9CFA8", line:"#e8dcc2" },
+       { bg:"#FFFFFF", sayfa:"#FFFFFF", card:"#FFFFFF", serit:"#F0F2EE", cerceve:"#D9DDD5", line:"#e3e6df" },
+       { bg:"#EEF5EC", sayfa:"#EEF5EC", card:"#F7FBF5", serit:"#DBEAD4", cerceve:"#B7D2AE", line:"#cfe0c8" },
+       { bg:"#F3E7CF", sayfa:"#F3E7CF", card:"#FAF2E3", serit:"#E8D5B0", cerceve:"#D3B784", line:"#e0cda6" } ],
+  k: [ { bg:"#173a31", sayfa:"#1d4538", card:"#22503f", serit:"rgba(150,210,170,.10)", cerceve:"#7a6a3a", line:"#3a6b59", ust:"#1f4a3d", ust2:"#2f6553" },
+       { bg:"#1b2a40", sayfa:"#22324a", card:"#2b3d58", serit:"rgba(160,190,235,.10)", cerceve:"#7a6a3a", line:"#3c5272", ust:"#16344f", ust2:"#22466a" },
+       { bg:"#121212", sayfa:"#1a1a1a", card:"#242424", serit:"rgba(255,255,255,.06)", cerceve:"#5a5040", line:"#3a3a3a", ust:"#1c1c1c", ust2:"#2a2a2a" },
+       { bg:"#2a2118", sayfa:"#31271c", card:"#3a2e22", serit:"rgba(240,200,140,.09)", cerceve:"#7a6a3a", line:"#574634", ust:"#3a2c1e", ust2:"#4a3826" } ],
+  sec: function (tur) { try { var i = +localStorage.getItem(tur === "k" ? "hp_ton_k" : "hp_ton_g") || 0; return this[tur][i] ? i : 0; } catch (e) { return 0; } },
+  uygula: function () {
+    var r = document.documentElement, t = r.getAttribute("data-theme"), tur = t === "dark" ? "k" : "g", o = this[tur][this.sec(tur)];
+    ["bg","sayfa","card","serit","cerceve","line","ust","ust2"].forEach(function (k) { if (o[k]) r.style.setProperty("--" + k, o[k]); else r.style.removeProperty("--" + k); });
+  }
+};
+HPTon.uygula();
 </script>
 <link rel="preload" href="osman-taha-nur.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="scheherazade.woff2" as="font" type="font/woff2" crossorigin>
@@ -88,6 +105,10 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .perde { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:20; display:flex; align-items:flex-end; justify-content:center; }
   .perde .kutu { background:var(--card); color:var(--ink); width:100%; max-width:520px; border-radius:22px 22px 0 0; padding:16px 14px calc(16px + env(safe-area-inset-bottom)); max-height:80vh; overflow:auto; }
   .perde h3 { margin:2px 0 12px; text-align:center; }
+  .tonS { display:flex; align-items:center; justify-content:center; gap:12px; margin:0 0 14px; }
+  .tonS span { font-size:1.4rem; width:34px; text-align:center; }
+  .tonS button { width:52px; height:52px; border-radius:50%; border:2px solid; padding:0; cursor:pointer; position:relative; }
+  .tonS button.su { box-shadow:0 0 0 3px var(--card), 0 0 0 5px var(--altin); }
   .sgrid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
   .sgrid button { min-height:50px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font-weight:800; cursor:pointer; }
   .sgrid button.su { border-color:var(--altin); background:rgba(201,162,74,.18); }
@@ -665,7 +686,31 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   /* --- tema --- */
   function temaNe() { var t = document.documentElement.getAttribute("data-theme"); if (t) return t; try { return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; } catch (e) { return "light"; } }
   function temaYaz() { var d = temaNe() === "dark"; $("#tema").textContent = d ? "☀️" : "🌙"; var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", "#000000"); }
-  $("#tema").onclick = function () { var t = temaNe() === "dark" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", t); LS.set("hp_tema", t); temaYaz(); };
+  function temaKoy(t) { document.documentElement.setAttribute("data-theme", t); LS.set("hp_tema", t); HPTon.uygula(); temaYaz(); }
+  var temaUzun = false, temaZ = null;
+  $("#tema").onclick = function () { if (temaUzun) { temaUzun = false; return; } temaKoy(temaNe() === "dark" ? "light" : "dark"); };
+  /* basılı tutunca: gündüz ve gece için renk tonu seçimi */
+  $("#tema").addEventListener("pointerdown", function () { temaUzun = false; clearTimeout(temaZ); temaZ = setTimeout(function () { temaUzun = true; try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {} tonAc(); }, 500); });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(function (e) { $("#tema").addEventListener(e, function () { clearTimeout(temaZ); }); });
+  $("#tema").addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  function tonAc() {
+    var p = document.createElement("div"); p.className = "perde tonP";
+    var sira = function (tur, sem) {
+      return '<div class="tonS"><span>' + sem + '</span>' + HPTon[tur].map(function (o, i) {
+        return '<button type="button" data-tur="' + tur + '" data-i="' + i + '" class="' + (HPTon.sec(tur) === i ? "su" : "") + '" style="background:linear-gradient(' + o.sayfa + ' 0 34%,' + (tur === "k" ? o.card : o.serit) + ' 34% 66%,' + o.sayfa + ' 66%);border-color:' + o.cerceve + '" aria-label="Ton ' + (i + 1) + '"></button>';
+      }).join("") + '</div>';
+    };
+    p.innerHTML = '<div class="kutu"><h3>Renk tonu</h3>' + sira("g", "☀️") + sira("k", "🌙") + '</div>';
+    p.onclick = function (e) {
+      var b = e.target.closest("button[data-tur]");
+      if (!b) { if (e.target === p) p.remove(); return; }
+      var tur = b.getAttribute("data-tur");
+      LS.set(tur === "k" ? "hp_ton_k" : "hp_ton_g", b.getAttribute("data-i"));
+      p.querySelectorAll('button[data-tur="' + tur + '"]').forEach(function (x) { x.classList.toggle("su", x === b); });
+      temaKoy(tur === "k" ? "dark" : "light");
+    };
+    document.body.appendChild(p);
+  }
   temaYaz();
 
   /* --- yazı boyu (bu cihazda saklanır) --- */
