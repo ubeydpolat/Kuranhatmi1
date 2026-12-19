@@ -78,6 +78,20 @@
     });
   }
 
+  /* ---------- Yenilikler: uygulamaya yeni eklenenler, her cihazda bir kez (eklendiği günden 30 gün boyunca) gösterilir ----------
+     Yeni bir değişiklik eklenince listeye yeni kimlikle (id) bir satır eklenir. g: eklendiği gün (yıl, ay, gün). */
+  var YENILIK = [
+    { id: "n:20261219-yon", g: [2026, 12, 19], s: "↻", y: "Yenilik: Ekranı sabitleme", alt: "Ana ekranın üstündeki yeşil şeritte ↻ düğmesi var. Telefonu istediğiniz yönde (dikey ya da yatay) tutup dokunun; ekran o yönde sabit kalır, düğme altın rengi olur. Tekrar dokununca serbest kalır." },
+    { id: "n:20261219-don", g: [2026, 12, 19], s: "✓", y: "Yenilik: Okuduktan sonra ana ekrana dönüş", alt: "Okumanızın sonunda “✓ Okudum”a dokununca “Allah kabul etsin” kartından sonra kendiliğinden okuma ana ekranına dönülür." },
+    { id: "n:20261219-hatim", g: [2026, 12, 19], s: "📥", y: "Yenilik: Hatimden yer almak", alt: "Ana ekranın en altındaki “Hatim al” düğmesiyle yer alabilirsiniz. Cüz alırken istediğiniz cüzü seçebilirsiniz; doluysa en yakın boş cüzler önerilir." },
+    { id: "n:20261219-tekrar", g: [2026, 12, 19], s: "📿", y: "Yenilik: Tekrarlı okumalarda sayaç", alt: "Sekine, Tahmidiye, Tefriciye gibi tekrarlı okumalarda sağ kenardaki kırmızı şeride dokunarak sayarsınız. Okunan sayı üstte görünür; yanlış sayınca yanındaki −1 ile geri alırsınız." }
+  ];
+  var ynGor = LSj("hp_yenilik", {});
+  function yenilikler() {
+    return YENILIK.filter(function (x) { return !ynGor[x.id] && BUGUN - Math.round(Date.UTC(x.g[0], x.g[1] - 1, x.g[2]) / 864e5) <= 30; })
+      .map(function (x) { return { id: x.id, s: x.s, y: x.y, alt: x.alt, yn: 1 }; });
+  }
+
   /* ---------- kartlar: sırayla, deste gibi ---------- */
   var acik = false;
   function goster(S, deneme) {
@@ -100,7 +114,7 @@
         (x.alt ? '<p class="a' + (x.tb ? " im" : "") + '">' + esc(x.alt) + "</p>" : "") +
         (x.o ? '<div><button type="button" class="b">' + esc(T("gk_evet")) + '</button><button type="button" class="b">' + esc(T("gk_hayir")) + "</button></div>"
           : '<div>' + (x.b && x.git ? '<button type="button" class="b">' + esc(x.b) + " ›</button>" : "") + '<button type="button" class="b kp">' + esc(T("gk_kapat")) + "</button></div>") +
-        (x.o ? "" : '<div class="sure"></div>') + "</div>";
+        (x.o || x.yn ? "" : '<div class="sure"></div>') + "</div>";
       D.innerHTML = h;
       var k = D.querySelector(".k");
       var b = k.querySelectorAll(".b:not(.kp)"), kp = k.querySelector(".kp");
@@ -111,7 +125,7 @@
       var x0 = null;
       k.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
       k.addEventListener("touchend", function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) sonraki(dx > 0); }, { passive: true });
-      if (!x.o) z = setTimeout(function () { sonraki(); }, SURE);   /* soru kartı cevap bekler */
+      if (!x.o && !x.yn) z = setTimeout(function () { sonraki(); }, SURE);   /* soru kartı cevap bekler; yenilik kartı okunana kadar durur */
     }
     function sonraki(sag) {
       clearTimeout(z);
@@ -122,10 +136,10 @@
     d.addEventListener("click", function (e) { if (e.target === d) hepsi(); });
     ciz();
     if (deneme) return;
-    S.forEach(function (x) { if (x.o) ortGor[x.id] = BUGUN; else gor.i[x.id] = 1; });
-    LSs("hp_gk_gor", JSON.stringify(gor)); LSs("hp_gk_ortak", JSON.stringify(ortGor));
+    S.forEach(function (x) { if (x.o) ortGor[x.id] = BUGUN; else if (x.yn) ynGor[x.id] = BUGUN; else gor.i[x.id] = 1; });
+    LSs("hp_yenilik", JSON.stringify(ynGor)); LSs("hp_gk_gor", JSON.stringify(gor)); LSs("hp_gk_ortak", JSON.stringify(ortGor));
   }
-  var yeni = function (x) { return x.o ? !ortGor[x.id] : !gor.i[x.id]; };
+  var yeni = function (x) { return x.o ? !ortGor[x.id] : x.yn ? !ynGor[x.id] : !gor.i[x.id]; };
 
   /* ekran hazır olunca (yükleme ekranı, izinler ya da başka pencere açık değilken) */
   var bitti = false;
@@ -141,7 +155,7 @@
     bitti = true;
     var yerel = tebrikler().concat(liste ? yerler() : []);
     var O = window.HPOrtak ? HPOrtak.hazir() : null;
-    var bitir = function (O) { var S = yerel.concat(ortaklar(O)).filter(yeni); if (S.length && !acik) goster(S); };
+    var bitir = function (O) { var S = yerel.concat(ortaklar(O)).concat(yenilikler()).filter(yeni); if (S.length && !acik) goster(S); };
     if (O || !window.HPOrtak || kayitsiz) return bitir(O);
     /* ortak okumalar sunucudan en çok 3 sn beklenir */
     var oldu = false, zz = setTimeout(function () { if (!oldu) { oldu = true; bitir(null); } }, 3000);
