@@ -1004,7 +1004,70 @@ const HatimYerAl = (function () {
     return { error: 'Bilinmeyen işlem' };
   }
 
-  const ISLEMLER = ['yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'okuOner', 'duyuruListe', 'duyuruGonder'];
+  // ===================== Telefonumu ekle (okuma uygulaması ☰ Menü) =====================
+  /* Kişinin panolardaki adları (hücrelerde yazıldığı gibi) ve panoların verileri */
+  function benimAdlar_(ic, kim) {
+    const ben = benimMi_(kim), A = { kuran: [], ucaylar: [], cevsen: [] }, st = {};
+    const ekle = (p, v) => { v = hsTemiz(v); if (v && A[p].map(hsLow).indexOf(hsLow(v)) < 0) A[p].push(v); };
+    try { const t = ic.storeOku_('kuran'); if (t) { const d = JSON.parse(t); st.kuran = d; d.hatimler.forEach(col => col.forEach(v => parcalar(v).filter(ben).forEach(x => ekle('kuran', x)))); } } catch (e) {}
+    try { const S = ic.storeOku_('ucaylar'); if (S) { st.ucaylar = S; ucKayitlar(S).forEach(r => { if (ben(r.kisi)) ekle('ucaylar', r.kisi); }); } } catch (e) {}
+    try { const S = ic.storeOku_('cevsen'), L = S && S.docs['liste/aktif']; if (L) { st.cevsen = S; (L.satirlar || []).forEach(R => (R.isimler || []).forEach(v => { if (ben(v)) ekle('cevsen', v); })); } } catch (e) {}
+    return { A: A, st: st, say: A.kuran.length + A.ucaylar.length + A.cevsen.length };
+  }
+  const telListe_ = (p, s) => p === 'kuran' ? (s.telefonlar || {}) : ((s.docs['rehber/telefonlar'] || {}).liste || {});
+  /* Kişinin (ya da aracısının) herhangi bir panoda geçerli telefonu var mı; okuma dizininde telefon kodu var mı */
+  function telVar_(ic, R, kim) {
+    const n = hsLow(hsTemiz(kim.ad)), a = hsLow(hsTemiz(kim.a));
+    for (const p of Object.keys(R.st)) {
+      const T = telListe_(p, R.st[p]), ad = R.A[p].map(hsLow);
+      for (const k of Object.keys(T)) { if (telHane(T[k]).length !== 10) continue; const h = hsLow(hsTemiz(k)); if (ad.indexOf(h) >= 0 || (a && h === a)) return true; }
+    }
+    try { const dz = dizinOku_(ic); for (const p of ['kuran', 'ucaylar', 'cevsen']) { const m = (dz[p] && dz[p].m) || {}; if (Object.keys(m).some(k => { const e = m[k]; return e && e.t && hsLow(e.ad) === n && hsLow(e.a || '') === a; })) return true; } } catch (e) {}
+    return false;
+  }
+  function telDurum_(ic, b) {
+    const kim = { ad: b.ad, a: b.a }; if (!hsLow(kim.ad)) return { error: 'İsim bulunamadı' };
+    const R = benimAdlar_(ic, kim);
+    if (!R.say) return { yok: true };
+    return { var: telVar_(ic, R, kim) };
+  }
+  /* Telefon, kişinin yeri olan her panonun rehberine (adı panoda nasıl yazılıysa) eklenir; okuma dizinine telefon kodu yazılır */
+  function telEkle_(ic, b) {
+    const kim = { ad: adTemiz(b.ad), a: adTemiz(b.a) }, d = telHane(b.tel);
+    if (kim.ad.length < 2) return { error: 'İsim bulunamadı' };
+    if (d.length !== 10 || d.charAt(0) !== '5') return { error: 'Telefon numarası 05 ile başlayan 11 hane olmalı.' };
+    if (!sinir_('tel_' + hsLow(kim.ad).replace(/\s/g, ''))) return { error: 'Çok sayıda işlem yapıldı. Lütfen bir süre sonra tekrar deneyin.' };
+    const tel = telYaz(d), t = telKod(d);
+    const sonuc = ic.kilitle_(() => {
+      const R = benimAdlar_(ic, kim);
+      if (!R.say) return { error: 'Panolarda adınıza kayıtlı yer bulunamadı.' };
+      if (telVar_(ic, R, kim)) return { var: true };
+      const adlar = [];
+      Object.keys(R.st).forEach(p => {
+        if (!R.A[p].length) return;
+        const s = R.st[p]; let T;
+        if (p === 'kuran') T = s.telefonlar = s.telefonlar || {};
+        else { const X = s.docs['rehber/telefonlar'] = s.docs['rehber/telefonlar'] || { liste: {} }; T = X.liste = X.liste || {}; }
+        R.A[p].forEach(n => { T[n] = tel; if (adlar.indexOf(n) < 0) adlar.push(n); });
+        if (p === 'kuran') { s.gecmis = [{ t: new Date().toISOString(), m: 'Uygulamadan telefon eklendi: ' + R.A[p].join(', ') + ' → ' + tel }].concat(s.gecmis || []).slice(0, 300); ic.storeYaz_('kuran', JSON.stringify(s, null, 1)); }
+        else ic.storeYaz_(p, s);
+        ic.revArttir_(p);
+        R.A[p].forEach(n => { try { dizinGuncelle_(ic, p, n, e => { e.t = t; }); } catch (e) {} });
+      });
+      return { ok: true, t: t, adlar: adlar };
+    });
+    if (sonuc && sonuc.ok) {
+      const ad = kim.a ? kim.a + ' (' + kim.ad + ')' : kim.ad;
+      bildir_('📱 Telefon eklendi – ' + ad,
+        'Okuma uygulamasında ☰ Menü → Telefonumu ekle ile telefon kaydedildi.\n\nİsim: ' + ad + '\nTelefon: ' + tel +
+        '\nPanolardaki adı: ' + sonuc.adlar.join(', ') + '\nZaman: ' + Utilities.formatDate(new Date(), 'Europe/Istanbul', 'dd.MM.yyyy HH:mm'),
+        { tur: 'kayit', pano: '', isim: ad, yer: '' });
+      delete sonuc.adlar;
+    }
+    return sonuc;
+  }
+
+  const ISLEMLER = ['telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'okuOner', 'duyuruListe', 'duyuruGonder'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
@@ -1034,6 +1097,8 @@ const HatimYerAl = (function () {
     if (b.op === 'yerAl') return al_(ic, b);
     if (b.op === 'yerlerim') return yerlerim_(ic, b);
     if (b.op === 'yerBirak') return birak_(ic, b);
+    if (b.op === 'telDurum') return telDurum_(ic, b);
+    if (b.op === 'telEkle') return telEkle_(ic, b);
     return { error: 'Bilinmeyen işlem' };
   }
   return { ISLEMLER: ISLEMLER, islem: islem, _test: { kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_ } };

@@ -93,6 +93,7 @@
     { id: "n:20261219-sekine", k: "sayac", g: [2026, 12, 19], s: "📿", y: "Yenilik: Tekrarlı okumalarda sayaç", alt: "İstiğfar, Tefriciye ve Delâil salavatında sağ kenardaki kırmızı şeride dokunarak sayarsınız; okunan sayı üstte görünür, yanlış sayınca yanındaki −1 ile geri alırsınız. Sekine'de yazının sonundaki yuvarlak düğmeye basarsınız; bir sayılır ve yazı başa döner." },
     { id: "n:20261219-gece", k: "tema", g: [2026, 12, 19], s: "🌙", y: "Yenilik: Gece / gündüz modu", alt: "Ana ekranda Menü'nün solundaki 🌙/☀️ düğmesiyle gece ve gündüz modu arasında geçebilirsiniz. Okurken bu düğmeye basılı tutarsanız gündüz ve gece için dörder renk tonundan istediğinizi seçebilirsiniz." },
     { id: "n:20261219-okunmayan", g: [2026, 12, 19], s: "🔔", y: "Yenilik: Okunmayan yerler", alt: "Ana ekrandaki “yeriniz okunmadı” bildiriminin yazısına dokununca okunmayan yerleriniz altında sıralanır; birine dokununca o yer açılır." },
+    { id: "n:20261219-tel", g: [2026, 12, 19], s: "📱", y: "Yenilik: Telefonumu ekle", alt: "Telefon numaranız kayıtlı değilse ☰ Menü → “Telefonumu ekle” ile kaydedebilirsiniz." },
   ];
   var ynGor = LSj("hp_yenilik", {});
 

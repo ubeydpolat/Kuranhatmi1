@@ -507,6 +507,38 @@
     var L = document.createElement("div"); L.className = "byL"; L.hidden = true;
     var r = satir("🚪", esc(T("ayar_hatim_birak")), null, function () { L.hidden = !L.hidden; if (!L.hidden) yerlerim(L); });
     kutu.appendChild(r); kutu.appendChild(L);
+    telSatir(kutu, satir);
+  }
+  /* ☰ Menü → "Telefonumu ekle": panolarda telefonu kayıtlı olmayan okuyucuya görünür; yazılan numara panolara kaydedilir */
+  function telSatir(kutu, satir) {
+    var ad = LSg("hp_oku_ad") || "", a = LSg("hp_oku_a") || "", im = ad + "|" + a;
+    if (!ad || LSg("hp_tel_var") === im || (window.HPMetin && (HPMetin.ONIZLEME || HPMetin.KISITLI))) return;
+    var r = satir("📱", "Telefonumu ekle", null, function () { telSor(r, im); }); r.hidden = true; kutu.appendChild(r);
+    cagir("telDurum", { ad: ad, a: a }).then(function (j) {
+      if (j && j.var) LSs("hp_tel_var", im);
+      else if (j && j.var === false) r.hidden = false;
+    }, function () {});
+  }
+  function telSor(r, im) {
+    soruAc('<h3>📱 Telefonumu ekle</h3><label for="teTel">Telefon numaranız</label><input id="teTel" type="tel" inputmode="numeric" autocomplete="tel" enterkeyhint="done" placeholder="05xx xxx xx xx">' +
+      '<p class="hata" id="teH"></p><div class="d"><button type="button" data-x>Vazgeç</button><button type="button" class="ana" data-ok>Kaydet</button></div>');
+    var t = soru.querySelector("#teTel"), h = soru.querySelector("#teH"); telBicim(t); setTimeout(function () { t.focus(); }, 80);
+    var kaydet = function () {
+      var d = telHane(t.value);
+      if (d.length !== 10 || d.charAt(0) !== "5") { h.textContent = "Telefon numarası 05 ile başlayan 11 hane olmalı."; t.focus(); return; }
+      try { document.activeElement.blur(); } catch (x) {}
+      bekle("Kaydediliyor…");
+      cagir("telEkle", { ad: LSg("hp_oku_ad") || "", a: LSg("hp_oku_a") || "", tel: t.value.trim() }).then(function (j) {
+        if (j && (j.ok || j.var)) {
+          if (j.t) LSs("hp_oku_t", j.t);
+          LSs("hp_tel_var", im); r.remove();
+          return soruAc("<h3>✓ " + (j.ok ? "Telefonunuz kaydedildi" : "Telefonunuz zaten kayıtlı") + '</h3><div class="d"><button type="button" class="ana" data-x>Tamam</button></div>');
+        }
+        hata((j && j.error) || "Olmadı. Tekrar deneyin.");
+      }, function (e) { hata(hataYaz(e)); });
+    };
+    soru.querySelector("[data-ok]").onclick = kaydet;
+    t.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); kaydet(); } });
   }
   var benKim = function () { return { ad: LSg("hp_oku_ad") || "", a: LSg("hp_oku_a") || "", t: LSg("hp_oku_t") || "" }; };
   function yerlerim(L) {
