@@ -3,6 +3,7 @@
 <head>
 <script src="../oku/oniz.js?v=20261219c"></script>
 <script>/* Varsayılan gündüz modu: gece modu yalnız seçilince (hp_tema=dark) */try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
+<script>/* Ekran döndürme sabitlemesi (☰ Menü → Ekranı sabitle): kayıtlı yön (hp_yon) varsa o yöne kilitlenir */(function(){var k=function(){try{var y=localStorage.getItem("hp_yon");if(y&&screen.orientation&&screen.orientation.lock)screen.orientation.lock(y).catch(function(){})}catch(e){}};k();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")k()});document.addEventListener("fullscreenchange",k)})();</script>
 <script>/* Güncel sürüm denetimi: sayfa telefonun önbelleğinden açıldıysa sunucudaki hâli alınır; farklıysa bir kez yenilenir */
 (function(){try{var n=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];if(!n||n.transferSize>0||!window.fetch)return;
 var u=location.href.split("#")[0],k="hp_tazele_"+location.pathname,t=+sessionStorage.getItem(k)||0;if(Date.now()-t<60000)return;

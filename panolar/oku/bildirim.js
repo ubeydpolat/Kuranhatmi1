@@ -586,6 +586,16 @@
       indir(true).then(function (ok) { b.textContent = ok ? "✓" : "⚠ Tekrar"; });
     });
     ic.appendChild(iS);
+    /* Ekranı sabitle: dokununca telefonun o anki yönüne (dikey/yatay) kilitlenir; tekrar dokununca serbest kalır */
+    var yonAd = function (y) { return /landscape/.test(y || "") ? "Yatay ✓" : "Dikey ✓"; };
+    var yS = satir("🔄", "Ekranı sabitle", LSg("hp_yon") ? yonAd(LSg("hp_yon")) : "Sabitle", function () {
+      var b = yS.querySelector(".sd"), so = screen.orientation;
+      if (LSg("hp_yon")) { LSs("hp_yon", null); try { so.unlock(); } catch (e) {} b.textContent = "Sabitle"; return; }
+      if (!so || !so.lock) { b.textContent = "⚠ Olmuyor"; return; }
+      var y = so.type;
+      so.lock(y).then(function () { LSs("hp_yon", y); b.textContent = yonAd(y); }, function () { b.textContent = "⚠ Olmuyor"; });
+    });
+    ic.appendChild(yS);
     ic.appendChild(satir("🔐", "İzinler", null, izinPanel));
     ic.appendChild(satir("📘", "Kullanma talimatı", null, talimat));
     /* başka isimle açma (eskiden okuma yerleri listesinin sonundaydı) */
