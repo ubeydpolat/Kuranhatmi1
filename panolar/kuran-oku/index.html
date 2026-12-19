@@ -591,7 +591,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     function son() {
       var w = document.createElement("div"); w.className = "tkok";
       if (!isaretli(A)) {
-        var b = dg("✓ Okudum", "d okd", function () { isaretle(A, 1); yenile(); kutlama(); });
+        var b = dg("✓ Okudum", "d okd", function () { isaretle(A, 1); yenile(); kutlama(); anaDon(); });
         w.appendChild(b);
         w.insertAdjacentHTML("beforeend", '<p class="tkn">' + (kazada ? esc(A.ad) + " · " + esc(donemMetni(A)) : "Okuyunca dokunun; " + (tur === "k" ? "cüzünüz" : "bugünkü yeriniz") + " okundu olarak işaretlenir.") + "</p>");
         try { var io = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { b.classList.add("vurgu"); io.disconnect(); } }, { threshold: 1 }); io.observe(b); } catch (e) {}
@@ -600,7 +600,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
         var L = kazalar();
         if (kazada) w.appendChild(L.length ? dg("Sıradaki: " + L[0].ad + " (" + donemMetni(L[0]) + ") ›", "d", function () { git(L[0].id); }) : dg(tur === "k" ? "Bugünkü cüzüme geç ›" : "Bugünkü yerime geç ›", "d", function () { git(""); }));
         else if (L.length) w.appendChild(dg("İşaretlenmemiş " + L.length + " yeriniz var ›", "d acik kirmizi", liste));
-        w.appendChild(dg("Okumadım, işareti kaldır", "kucuk", function () { isaretle(A, 0); yenile(); }));
+        w.appendChild(dg("Okumadım, işareti kaldır", "kucuk", function () { clearTimeout(anaDonZ); isaretle(A, 0); yenile(); }));
       }
       /* Her yerin sonunda: hatmi bırakma isteği WhatsApp'tan */
       var bk = dg("💬 " + BIRAK_YAZI, "kucuk birak", function () { devret(A); }); bk.setAttribute("aria-label", BIRAK_YAZI + " (önce onay sorulur, sonra WhatsApp açılır)");
@@ -618,7 +618,10 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
        altta küçük “✓ Okudum” düğmesi belirir. Sona gelinip işaretlenmeden geri çıkılırsa bir kez sorulur. */
     var sonaGeldi = false, yz = document.createElement("button");
     yz.type = "button"; yz.id = "okdYuzen"; yz.textContent = "✓ Okudum"; yz.hidden = true;
-    yz.onclick = function () { yz.hidden = true; isaretle(A, 1); yenile(); kutlama(); };
+    yz.onclick = function () { yz.hidden = true; isaretle(A, 1); yenile(); kutlama(); anaDon(); };
+    /* “Okudum”dan sonra kutlama kapanınca kendiliğinden okuma ana ekranına dönülür */
+    var anaDonZ = 0;
+    function anaDon() { if (!GERI) return; clearTimeout(anaDonZ); anaDonZ = setTimeout(function () { if (!document.querySelector(".tkrMod, .tkrOnay")) geriAsil(); }, 3700); }
     document.body.appendChild(yz);
     function yuzenBak() {
       var ic = document.getElementById("icerik"), S = ic ? ic.querySelectorAll(".sayfa .serit, .sayfa") : [], sn = S[S.length - 1];
