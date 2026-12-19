@@ -63,7 +63,10 @@
     ".kuyari{display:flex;align-items:center;gap:8px;border-radius:12px;padding:7px 8px 7px 12px;margin:0 0 10px;border:1.5px solid #c9a24a;background:#fff4dc;color:#5c3d05;font-weight:700;font-size:.94rem}" +
     ".kuyari.gece{border-color:#6d7bb0;background:#eef0f8;color:#2a3564}.kuyari span{flex:1;min-width:0}" +
     ".kuyari .a{flex:none;background:#0f3d2e;color:#fff;border:0;border-radius:999px;padding:7px 16px;font:inherit;font-weight:800;cursor:pointer}" +
-    ".kuyari .x{flex:none;background:none;border:0;font-size:1.05rem;color:inherit;opacity:.6;cursor:pointer;padding:4px 6px}";
+    ".kuyari .x{flex:none;background:none;border:0;font-size:1.05rem;color:inherit;opacity:.6;cursor:pointer;padding:4px 6px}" +
+    ".kuyari{flex-wrap:wrap}.kuyari>span{cursor:pointer}.kuyari .kl{flex-basis:100%;display:flex;flex-direction:column;gap:4px;margin:2px 0 1px}" +
+    ".kuyari .kl[hidden]{display:none}.kuyari .kl a{display:flex;gap:8px;align-items:baseline;text-decoration:none;color:inherit;font-weight:600;border-top:1px dashed currentColor;padding:6px 2px 1px}" +
+    ".kuyari .kl a b{flex:1;min-width:0}.kuyari .kl a small{opacity:.75;font-weight:600}";
   document.head.appendChild(css);
   var font = document.createElement("style");
   font.textContent = "@font-face{font-family:'NurYazi';src:url('" + OKU + "osman-taha-nur.woff2') format('woff2');font-display:swap}";
@@ -280,10 +283,16 @@
       '<button type="button" class="a">Oku</button><button type="button" class="x" aria-label="Sonra" title="Sonra">✕</button>';
     var sonra = function () { kp[tur] = d.g; LSs("hp_uyari_kapat", JSON.stringify(kp)); w.remove(); };
     w.querySelector(".x").onclick = sonra;
-    w.querySelector(".a").onclick = function () {
-      var L = document.querySelectorAll("#liste a.yer"), hedef = null;
-      for (var i = 0; i < L.length; i++) if (!L[i].querySelector(".dr.tm")) { hedef = L[i]; break; }
-      if (hedef) location.href = hedef.href;
+    var okunmayan = function () { return [].filter.call(document.querySelectorAll("#liste a.yer"), function (a) { return !a.querySelector(".dr.tm"); }); };
+    w.querySelector(".a").onclick = function () { var h = okunmayan()[0]; if (h) location.href = h.href; };
+    /* bildirim yazısına dokununca okunmayan yerler altında açılır / kapanır; birine dokununca o yer açılır */
+    var kl = document.createElement("div"); kl.className = "kl"; kl.hidden = true; w.appendChild(kl);
+    w.querySelector("span").onclick = function () {
+      if (kl.hidden) kl.innerHTML = okunmayan().map(function (a) {
+        var b = a.querySelector(".ad b"), y = a.querySelector(".sag");
+        return '<a href="' + esc(a.getAttribute("href")) + '"><b>' + esc(b ? b.textContent : "") + '</b><small>' + esc(y ? y.textContent.replace(/[✓🕊]/g, "").trim() : "") + '</small></a>';
+      }).join("");
+      kl.hidden = !kl.hidden;
     };
     return w;
   }
