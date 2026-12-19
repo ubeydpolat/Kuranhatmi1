@@ -815,15 +815,22 @@
     /* Ana ekrandan açılan kişi kartı kapanınca (✕, Kapat, geri tuşu) ana ekrana dönülür.
        "Listede/Panoda göster" ya da "↑ Pano başına dön" seçilirse panoda kalınır. */
     anaDonus: function () {
-      var acik = false, kapaT = 0, dur = false;
+      var acik = false, kapaT = 0, dur = false, perde = null;
+      function perdeKoy() {
+        if (perde) return; perde = document.createElement("div"); perde.setAttribute("aria-hidden", "true");
+        perde.style.cssText = "position:fixed;inset:0;z-index:2147481000;background:var(--bg,#f6f3ec)"; document.body.append(perde);
+      }
+      // Sayfaya ileri/geri ile dönülürse (önbellekten) perde kalmasın
+      window.addEventListener("pageshow", function (e) { if (e.persisted && perde) { perde.remove(); perde = null; } });
       document.addEventListener("click", function (e) { if (e.target instanceof Element && e.target.closest(".hwback")) dur = true; }, true);
       var iv = setInterval(function () {
         var cb = document.getElementById("cardBack");
-        if (dur || (cb && !cb.hidden && getComputedStyle(cb).display !== "none")) { clearInterval(iv); return; }
-        if (document.querySelector(".hwwin")) { acik = true; kapaT = 0; return; }
+        if (dur || (cb && !cb.hidden && getComputedStyle(cb).display !== "none")) { clearInterval(iv); if (perde) { perde.remove(); perde = null; } return; }
+        if (document.querySelector(".hwwin")) { acik = true; kapaT = 0; if (perde) { perde.remove(); perde = null; } return; }
         if (!acik) return;
-        if (!kapaT) { kapaT = Date.now(); return; }
-        if (Date.now() - kapaT < 900) return;
+        /* Pencere kapanır kapanmaz Kişiler listesi bir perdeyle örtülür (ana ekrana dönerken Kişiler görünmesin) */
+        if (!kapaT) { kapaT = Date.now(); perdeKoy(); return; }
+        if (Date.now() - kapaT < 300) return;
         clearInterval(iv);
         var anaU = new URL("../", location.href).href, r = "";
         try { r = document.referrer ? new URL(document.referrer).href.split("#")[0].replace(/index\.html$/, "") : ""; } catch (e) {}
