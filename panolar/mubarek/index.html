@@ -236,6 +236,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   <button class="yuvarlak" id="geri" type="button" aria-label="Geri" hidden>←</button>
   <div class="logo" aria-hidden="true">🕌</div>
   <h1 id="ustBaslik">Mübarek Gün Hatimleri</h1>
+  <a class="yuvarlak" id="claudeAc" href="https://claude.ai/new" target="_blank" rel="noopener" aria-label="Claude'u aç" title="Claude'u aç" style="text-decoration:none" hidden>✳</a>
   <a class="anasayfa" id="anaSayfa" href="../" aria-label="Ana sayfaya dön (Hatim Panoları)" title="Ana sayfaya dön (Hatim Panoları)" hidden><b>🏠</b><span>Ana Sayfa</span></a>
   <button class="yuvarlak" id="tema" type="button"></button>
 </div></header>
@@ -834,7 +835,7 @@ function yonetim() {
   }, 30000);
 }
 
-if (MOD === "yonet") $("#anaSayfa").hidden = false;
+if (MOD === "yonet") { $("#anaSayfa").hidden = false; $("#claudeAc").hidden = false; }
 if (MOD === "katil") katilim(); else yonetim();
 })();
 </script>

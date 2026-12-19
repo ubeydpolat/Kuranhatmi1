@@ -828,7 +828,10 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     const home = mk("a", null, "hwtheme hwhome"); home.href = "../"; home.setAttribute("aria-label", "Ana sayfaya dön (Hatim Panoları)"); home.title = home.getAttribute("aria-label");
     home.append(mk("span", "🏠", "hwthic"), mk("span", "Ana Sayfa", "hwthlb"));
     home.style.textDecoration = "none";
-    bar.append(sw, home, th, btn); document.body.prepend(bar); root.classList.add("hwhastop");
+    // Claude düğmesi (Ana Sayfa'nın solunda): Claude'u yeni sekmede / Claude uygulamasında açar
+    const cl = mk("a", null, "hwtheme hwclaude"); cl.href = "https://claude.ai/new"; cl.target = "_blank"; cl.rel = "noopener"; cl.setAttribute("aria-label", "Claude'u aç"); cl.title = "Claude'u aç";
+    cl.append(mk("span", "✳", "hwthic")); cl.style.cssText = "text-decoration:none;padding:0;width:42px;min-width:42px";
+    bar.append(sw, cl, home, th, btn); document.body.prepend(bar); root.classList.add("hwhastop");
     // bölümleri sayfadan kaldır, pencere olarak aç
     for (const it of items.map(x => x.yerel || x)) if (it.el) { it.el.hidden = true; register(it.el, { close: () => { it.el.hidden = true; }, state: () => () => go(it) }); }
     btns.group(list, "yanmenu");
@@ -1196,6 +1199,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     var L = [["hepsi", "Hepsi"]].concat(PK.map(function (p) { return [p, P[p].ic + " " + P[p].kisa]; }), [["tel", "📵 Telefonsuz"]]);
     var nodes = L.map(function (x) { var b = bt(x[1], function () { suz = x[0]; grupSec = ""; cipsCiz(); ciz(); }); b.setAttribute("aria-pressed", String(suz === x[0] && !grupSec)); return b; });
     var tz = bt("🧹", temizAc); tz.setAttribute("aria-label", "Kişi temizliği: aynı kişi olabilecek isimler"); nodes.push(tz);
+    var hs = bt("📱", function () { location.href = "../hesaplar/"; }); hs.setAttribute("aria-label", "Hesap durumu: parantezli isimler kimin hesabında"); hs.title = hs.getAttribute("aria-label"); nodes.push(hs);
     if (G.length) {
       var s = mk("select"); s.setAttribute("aria-label", "Grup seç");
       [["", "👥 Grup"]].concat(G.map(function (g) { return [g.ad, "👥 " + g.ad + " (" + g.uyeler.length + ")"]; })).forEach(function (x) { var o = mk("option", x[1]); o.value = x[0]; s.append(o); });
