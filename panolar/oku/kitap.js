@@ -41,7 +41,7 @@
     ".kpBas b{font-size:1.1rem}.kpIc{flex:1;overflow:auto;padding:14px 14px calc(30px + env(safe-area-inset-bottom));max-width:560px;width:100%;margin:0 auto;box-sizing:border-box}" +
     ".kk{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:0 0 10px;padding:14px;border-radius:14px;background:var(--kart);color:var(--ink);border:1px solid var(--cizgi);font:inherit;cursor:pointer;box-sizing:border-box}" +
     ".kk .i{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--yesil);color:#fff;font-size:1.15rem;font-weight:800}" +
-    ".kk span.m{flex:1;min-width:0}.kk b{display:block;font-size:1.12rem;font-weight:800;color:var(--ink)}.kk small{display:block;color:var(--ink);opacity:.78;font-size:.95rem;font-weight:600;margin-top:2px}.kk .ok{color:var(--ink);opacity:.6;font-size:1.5rem}" +
+    ".kk span.m{flex:1;min-width:0}.kk b{display:block;font-size:1.12rem;font-weight:800;color:var(--ink)}.kk small{display:block;color:var(--ink);opacity:.78;font-size:.95rem;font-weight:600;margin-top:2px}.kk .ok{color:#b8860b;font-size:1.6rem;font-weight:800}.kk .i{color:#f3d68a}.kk .i svg.krd{width:20px;height:24px}.kk .i .krd path{stroke:#f3e3b5}" +
     ".kpIc{font-size:17px}.kh{color:var(--ink)!important;opacity:.75;font-size:.95rem!important;font-weight:800}" +
     ".kisr{display:flex;align-items:stretch;gap:6px;margin:0 0 10px}.kisr .kk{margin:0;flex:1}" +
     ".kisr .ik{flex:none;width:56px;border-radius:14px;border:1.5px solid var(--cizgi);background:var(--kart);color:var(--ink);font-size:1.2rem;cursor:pointer}" +
@@ -77,7 +77,7 @@
   var yigin = [];
   function panel(baslik, ic, yeniden) {
     var d = document.createElement("div"); d.className = "kpanel"; d.setAttribute("role", "dialog");
-    d.innerHTML = '<div class="kpBas"><button type="button" aria-label="Geri">←</button><b>' + esc(baslik) + '</b></div><div class="kpIc"></div>';
+    d.innerHTML = '<div class="kpBas"><button type="button" aria-label="Geri"><svg viewBox="0 0 26 22" width="22" height="19" style="vertical-align:middle" aria-hidden="true"><path d="M1.5 11 11 2v5.5h13.5v7H11V20z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.4" stroke-linejoin="round"/></svg></button><b>' + esc(baslik) + '</b></div><div class="kpIc"></div>';
     if (yeniden) d.style.animation = "none";   /* okumadan dönüşte menü yeniden çizilirken kayarak gelmez (ekran sendelemesin) */
     var k = d.querySelector(".kpIc"); if (typeof ic === "string") k.innerHTML = ic; else if (ic) k.appendChild(ic);
     document.body.appendChild(d); yigin.push(d); document.documentElement.style.overflow = "hidden"; document.documentElement.classList.remove("kDon");
@@ -116,7 +116,7 @@
   function kuranMenu(yd) { if (yd && yd.target) yd = false; aktif = "kuran";
     var w = document.createElement("div");
     var son = J("ko_iz_serbest_sonyer", null);
-    if (son && son.c) w.appendChild(kk("📍", "Kaldığınız yer", son.ad + " · Sayfa " + son.p + " · " + son.c + ". cüz · " + zaman(son.t), function () { var s2 = J("ko_iz_serbest_sonyer", null) || son; git(link("c=" + s2.c + "&ay=" + s2.v)); }, "vurgu"));
+    if (son && son.c) w.appendChild(kk('<svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 21s7-7.2 7-12.5A7 7 0 0 0 3 8.5C3 13.8 10 21 10 21z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2" stroke-linejoin="round"/><circle cx="10" cy="8.5" r="2.6" fill="#245e4a"/></svg>', "Kaldığınız yer", son.ad + " · Sayfa " + son.p + " · " + son.c + ". cüz · " + zaman(son.t), function () { var s2 = J("ko_iz_serbest_sonyer", null) || son; git(link("c=" + s2.c + "&ay=" + s2.v)); }, "vurgu"));
     var isK = document.createElement("div"); w.appendChild(isK);
     var isCiz = function () {
       var L = J("ko_iz_serbest_isaretler", []); isK.innerHTML = "";
@@ -126,9 +126,9 @@
     };
     isCiz();
     w.appendChild(baslik("Git"));
-    w.appendChild(kk("📄", "Sayfaya git", "1–604 arası sayfa numarası", sayfaPanel));
-    w.appendChild(kk("📚", "Cüze git", "30 cüz", cuzPanel));
-    w.appendChild(kk("📖", "Sureye git", "114 sure · adla ya da numarayla arayın", surePanel));
+    w.appendChild(kk('<svg width="18" height="22" viewBox="0 0 18 22" aria-hidden="true"><path d="M2 1h10l4 4v16H2z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2" stroke-linejoin="round"/><path d="M5 9h8M5 12.5h8M5 16h6" stroke="#245e4a" stroke-width="1.4"/></svg>', "Sayfaya git", "1–604 arası sayfa numarası", sayfaPanel));
+    w.appendChild(kk('<svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><g fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2" stroke-linejoin="round"><rect x="1.5" y="3" width="5" height="16" rx="1"/><rect x="8.5" y="1" width="5" height="18" rx="1"/><rect x="15.5" y="4" width="5" height="15" rx="1"/></g></svg>', "Cüze git", "30 cüz", cuzPanel));
+    w.appendChild(kk('<svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true"><path d="M12 4C9 1.6 5 1.4 1.5 2.4v15c3.5-1 7.5-.8 10.5 1.6 3-2.4 7-2.6 10.5-1.6v-15C19 1.4 15 1.6 12 4z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 4v15" stroke="#245e4a" stroke-width="1.3"/></svg>', "Sureye git", "114 sure · adla ya da numarayla arayın", surePanel));
     panel("Kur'an-ı Kerîm", w, yd === true);
   }
   /* İşaret satırı: dokununca o yere gider; ✎ adını değiştirir, 🗑 siler */
@@ -246,7 +246,7 @@
     var w = document.createElement("div");
     var bl = function (hz) { return "hz=" + hz + "&tum=1"; };
     var son = J("hz_serbest_sonyer", null), is = J("hz_serbest_isaret", null);
-    if (son && son.hz) w.appendChild(kk("📍", "Kaldığınız yer", son.ad + " · Sayfa " + son.p + " · " + zaman(son.t), function () { var s2 = J("hz_serbest_sonyer", null) || son; git(link("hz=" + s2.hz + (s2.tum ? "&tum=1" : ""))); }, "vurgu"));
+    if (son && son.hz) w.appendChild(kk('<svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 21s7-7.2 7-12.5A7 7 0 0 0 3 8.5C3 13.8 10 21 10 21z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2" stroke-linejoin="round"/><circle cx="10" cy="8.5" r="2.6" fill="#245e4a"/></svg>', "Kaldığınız yer", son.ad + " · Sayfa " + son.p + " · " + zaman(son.t), function () { var s2 = J("hz_serbest_sonyer", null) || son; git(link("hz=" + s2.hz + (s2.tum ? "&tum=1" : ""))); }, "vurgu"));
     if (is && is.hz) w.appendChild(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', "İşaretiniz", is.ad + " · Sayfa " + is.p, function () { git(link("hz=" + is.hz + (is.tum ? "&tum=1" : "") + "&ay=" + is.v)); }));
     w.appendChild(baslik("Bölümler"));
     BOLUM.forEach(function (b, i) { w.appendChild(kk(String(i + 1), b[1], "Sayfa " + b[2], function () { git(link(bl(b[0]) + "&bas=1")); })); });
