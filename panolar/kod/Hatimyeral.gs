@@ -115,6 +115,28 @@ const HatimYerAl = (function () {
     for (let c = 0; c < d.hatimler.length; c++) if (!ozMi(d, c)) for (let r = 0; r < 30; r++) if (bos(d.hatimler[c][r])) return { c: c, r: r, baslik: kolAd(d, c), yeni: false };
     return { c: d.hatimler.length, r: 0, baslik: sonrakiHatimAdi(d), yeni: true };
   }
+  /* Özel hedef: bazı kişilerin uygulamadan (kendisi ya da başkası için) aldığı Dönerli Kur'an yerleri belirli bir hatme yazılır.
+     O hatim dolunca normal sıraya (ilk boş cüz) dönülür. */
+  const HEDEF = [{ kim: /^ahmet\s+dedeo[gğ]lu/, hatim: 10 }];
+  const kucuk_ = s => String(s == null ? '' : s).toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim();
+  function hedefNo_(b) {
+    const k = (b && b.kim) || {};
+    const L = [b && b.ben, b && b.benA, k.hesap, k.kendi ? k.a : '', k.kendi ? k.ad : ''].map(kucuk_).filter(Boolean);
+    for (const h of HEDEF) if (L.some(x => h.kim.test(x))) return h.hatim;
+    return 0;
+  }
+  /* hedef hatim sütunu: varsa yeri; yoksa ve sıradaki yeni hatimse yeni açılır */
+  function hedefKol_(d, no) {
+    if (!no) return null; const re = new RegExp('^\\s*' + no + '\\s*\\.\\s*Hatim\\b', 'i');
+    for (let c = 0; c < d.hatimler.length; c++) if (!ozMi(d, c) && re.test(kolAd(d, c))) return { c: c, yeni: false };
+    return sonrakiHatimAdi(d) === no + '. Hatim' ? { c: d.hatimler.length, yeni: true } : null;
+  }
+  function kuranIlkB(d, no) {
+    const h = hedefKol_(d, no);
+    if (h && h.yeni) return { c: h.c, r: 0, baslik: no + '. Hatim', yeni: true };
+    if (h) for (let r = 0; r < 30; r++) if (bos(d.hatimler[h.c][r])) return { c: h.c, r: r, baslik: kolAd(d, h.c), yeni: false };
+    return kuranIlk(d);
+  }
   const kuranEtiket = o => o.baslik + ', ' + (o.cz || o.r + 1) + '. cüz' + (o.yeni ? ' (yeni hatim)' : '');
   /* Kişinin bugün okuyacağı cüz: aynı satırdaki birinin okuma sorgusundan (c, t, k) bugüne ilerletilir */
   function kuranBugunCuz_(q) {
@@ -136,8 +158,17 @@ const HatimYerAl = (function () {
     return z;
   }
   /* "İstediğim cüzü al": bugün N. cüzü okuyacak boş yer varsa o verilir; yoksa en yakın 3 boş cüz önerilir */
-  function kuranIste_(ic, d, n) {
+  function kuranIste_(ic, d, n, no) {
     const z = kuranSatirCz_(ic, d), r = z.indexOf(n);
+    /* özel hedefli kişi: hedef hatim doluysa normal kurala geçilir */
+    const h = hedefKol_(d, no);
+    if (h && (h.yeni || d.hatimler[h.c].some(bos))) {
+      const yapH = r2 => { const o = { c: h.c, r: r2, baslik: h.yeni ? no + '. Hatim' : kolAd(d, h.c), yeni: h.yeni, cz: z[r2] }; return Object.assign(o, { etiket: kuranEtiket(o) }); };
+      if (r >= 0 && (h.yeni || bos(d.hatimler[h.c][r]))) return { teklif: yapH(r) };
+      if (r < 0 && h.yeni) return { teklif: yapH(n - 1) };
+      const L = []; for (let r2 = 0; r2 < 30; r2++) if (bos(d.hatimler[h.c][r2]) && L.indexOf(z[r2]) < 0) L.push(z[r2]);
+      return { dolu: true, oneri: L.sort((a, b) => Math.abs(a - n) - Math.abs(b - n) || a - b).slice(0, 3).sort((a, b) => a - b) };
+    }
     const bosC = r2 => { for (let c = 0; c < d.hatimler.length; c++) if (!ozMi(d, c) && bos(d.hatimler[c][r2])) return c; return -1; };
     const yap = (c, r2, yeni) => { const o = { c: c, r: r2, baslik: yeni ? sonrakiHatimAdi(d) : kolAd(d, c), yeni: !!yeni, cz: z[r2] }; return Object.assign(o, { etiket: kuranEtiket(o) }); };
     if (kuranIlk(d).yeni) return { teklif: yap(d.hatimler.length, r >= 0 ? r : n - 1, true) };   /* bütün hatimler dolu: yeni hatim açılır */
@@ -629,9 +660,9 @@ const HatimYerAl = (function () {
   };
 
   // ===================== İşlemler =====================
-  function durum_(ic) {
+  function durum_(ic, b) {
     const out = {};
-    try { const t = ic.storeOku_('kuran'); if (t) { const d = JSON.parse(t); const o = kuranCz_(ic, d, kuranIlk(d)); out.kuran = Object.assign(o, { etiket: kuranEtiket(o) });
+    try { const t = ic.storeOku_('kuran'); if (t) { const d = JSON.parse(t); const o = kuranCz_(ic, d, kuranIlkB(d, hedefNo_(b))); out.kuran = Object.assign(o, { etiket: kuranEtiket(o) });
       const a = ayIlk(d); out.kuran30 = a ? Object.assign(a, { etiket: kuranEtiket(a) }) : { dolu: true };
       const hf = hfIlk(d); out.kuranhf = hf ? Object.assign(hf, { etiket: kuranEtiket(hf) }) : { dolu: true }; } } catch (e) {}
     try { const S = ic.storeOku_('ucaylar'); if (S) { const dl = ucDolu(S); out.ucaylar = { bosCuz: ucBosCuzler(dl), kismiCuz: J.filter(j => kesisir(dl, j.a, j.b) && !kapsar(dl, j.a, j.b)).map(j => j.n), sureler: SURE, boy: AC.map((_, i) => Math.round(ucSureBoyu(i + 1) * 10) / 10) }; } } catch (e) {}
@@ -652,7 +683,7 @@ const HatimYerAl = (function () {
     if (b.pano === 'kuran') {
       const n = Math.floor(+b.cuz); if (!isInt(n, 1, 30)) return { error: 'Geçersiz cüz' };
       const t = ic.storeOku_('kuran'); if (!t) return { error: 'Kur\'an panosu bulunamadı' };
-      return kuranIste_(ic, JSON.parse(t), n);
+      return kuranIste_(ic, JSON.parse(t), n, hedefNo_(b));
     }
     if (b.pano !== 'ucaylar') return { error: 'Geçersiz istek' };
     const S = ic.storeOku_('ucaylar'); if (!S) return { error: 'Üç Aylar panosu bulunamadı' };
@@ -719,11 +750,12 @@ const HatimYerAl = (function () {
         const d = JSON.parse(t); let o;
         if (b.iste) {   /* "İstediğim cüzü al": istenen yer hâlâ boşsa verilir */
           const c = Math.floor(+b.c), r = Math.floor(+b.r); if (!isInt(r, 0, 29)) return { error: 'Geçersiz yer' };
+          const hk = hedefKol_(d, hedefNo_(b));
           if (c >= 0 && c < d.hatimler.length && !ozMi(d, c) && bos(d.hatimler[c][r])) o = { c: c, r: r, baslik: kolAd(d, c), yeni: false };
-          else if (c === d.hatimler.length && kuranIlk(d).yeni) o = { c: c, r: r, baslik: sonrakiHatimAdi(d), yeni: true };
+          else if (c === d.hatimler.length && (kuranIlk(d).yeni || (hk && hk.yeni && hk.c === c))) o = { c: c, r: r, baslik: sonrakiHatimAdi(d), yeni: true };
           else return { dolu: true };
           o.cz = kuranSatirCz_(ic, d)[r];
-        } else o = kuranCz_(ic, d, kuranIlk(d));
+        } else o = kuranCz_(ic, d, kuranIlkB(d, hedefNo_(b)));
         /* teklif edilen yer bu arada alındıysa yeni ilk boş yer teklif edilir */
         if (!b.iste && (+b.c !== o.c || +b.r !== o.r)) return { degisti: true, teklif: Object.assign(o, { etiket: kuranEtiket(o) }) };
         if (o.yeni) { while (d.hatimler.length <= o.c) d.hatimler.push(Array(30).fill('Boş')); d.basliklar = d.hatimler.map((_, i) => kolAd(d, i)); d.basliklar[o.c] = o.baslik; }
@@ -1505,7 +1537,7 @@ const HatimYerAl = (function () {
     if (b.op === 'okuOner') return okuOner_(b);
     if (b.op === 'ayTakvim') return ayTakvim_();
     if (b.op === 'hfTakvim') return hfTakvim_();
-    if (b.op === 'yerDurum') return durum_(ic);
+    if (b.op === 'yerDurum') return durum_(ic, b);
     if (b.op === 'yerTeklif') return teklif_(ic, b);
     if (b.op === 'yerAl') return al_(ic, b);
     if (b.op === 'yerlerim') return yerlerim_(ic, b);
@@ -1515,7 +1547,7 @@ const HatimYerAl = (function () {
     if (b.op === 'hatimBilgi') return hatimBilgi_(ic, b);
     return { error: 'Bilinmeyen işlem' };
   }
-  return { ISLEMLER: ISLEMLER, islem: islem, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_ } };
+  return { ISLEMLER: ISLEMLER, islem: islem, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_ } };
 })();
 /* 30 Gün Hatmi takvimlerini yazan zamanlayıcının çağırdığı fonksiyon (elle de çalıştırılabilir) */
 function ayTakvimDevam() { Logger.log(JSON.stringify(HatimYerAl.ayTakvimCalis())); }
