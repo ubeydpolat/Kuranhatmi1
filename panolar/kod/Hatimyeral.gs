@@ -1186,7 +1186,10 @@ const HatimYerAl = (function () {
     const n = hsLow(hsTemiz(kim.ad)), a = hsLow(hsTemiz(kim.a));
     for (const p of Object.keys(R.st)) {
       const T = telListe_(p, R.st[p]), ad = R.A[p].map(hsLow);
-      for (const k of Object.keys(T)) { if (telHane(T[k]).length !== 10) continue; if (ad.indexOf(hsLow(hsTemiz(k))) >= 0) return true; }
+      /* panolar hesap sahibinin telefonunu üyenin kaydına da kopyalar: aracının numarasıyla aynıysa okuyucunun kendi telefonu sayılmaz */
+      let aTel = '';
+      if (a) for (const k of Object.keys(T)) { if (hsLow(hsTemiz(k)) === a) { aTel = telHane(T[k]); break; } }
+      for (const k of Object.keys(T)) { const h = telHane(T[k]); if (h.length !== 10) continue; if (aTel && h === aTel) continue; if (ad.indexOf(hsLow(hsTemiz(k))) >= 0) return true; }
     }
     /* parantezli isimlerde (Adnan Bozkaya (Fatma)) yalnız okuyucunun kendi kaydına bakılır: aracının telefonu sayılmaz,
        dizindeki kod da aracının telefonundan olabileceği için sayılmaz */

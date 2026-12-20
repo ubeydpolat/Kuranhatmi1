@@ -7,7 +7,7 @@ var u=location.href.split("#")[0],k="hp_tazele_"+location.pathname,t=+sessionSto
 fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(eski){return fetch(u,{cache:"reload"}).then(function(r){return r.ok?r.text():null}).then(function(yeni){
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
 
-<script src="../claude-free.js?v=20261220a" data-pano="cevsen"></script>
+<script src="../claude-free.js?v=20261220h" data-pano="cevsen"></script>
 <script src="../mesajlar.js?v=20261219r2"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset="utf-8">
@@ -1589,7 +1589,7 @@ async function telgUygula(){const T=window.hatimPanolari&&hatimPanolari.telg;if(
 /* Parantezli isimlerin hesabı: tekrar eden isim asıl; aynı hesaptaki kayıtlar hesap sahibinin telefonunu kullanır */
 const hsNames=()=>[...new Set(allNames().map(bn).map(x=>x.trim()))];
 const hesapFill=T=>window.HPHesap?HPHesap.doldur(T,hsNames()):T;
-async function telSave(n,v){const k=telKey(n),nt={...TEL},ks=window.HPHesap?HPHesap.grup(k,hsNames()):[k];ks.forEach(x=>{if(v)nt[x]=v;else delete nt[x]});
+async function telSave(n,v){const k=telKey(n),nt={...TEL},ks=window.HPHesap?HPHesap.telHedef(k,hsNames(),TEL):[k];ks.forEach(x=>{if(v)nt[x]=v;else delete nt[x]});
  if(tdoc){try{await tdoc.set({liste:nt})}catch(e){warn("Telefon kaydedilemedi. Yeniden deneyin.");return false}}TEL=nt;telStore();return true}
 /* Rehberden dönüş: uygulama sayfayı yeniden yükleyip ana sayfaya atarsa kişi kartı telefon kutusu açık hâlde geri gelir */
 let telEditOnce=null;
@@ -2433,7 +2433,7 @@ if(window.HPMesaj){
   secimler:()=>B?B.gruplar.map((g,c)=>({ad:g,kisiler:[...new Set(B.satirlar.map(r=>r.isimler[c]).filter(Boolean).map(bn))]})):[],
   kart:n=>pick(n),
   telEkle:n=>{telEditOnce=n;pick(n)},
-  telKaydet:async o=>{const nt={...TEL};Object.keys(o||{}).forEach(n=>{const k=telKey(n),ks=window.HPHesap?HPHesap.grup(k,hsNames()):[k];ks.forEach(x=>{if(o[n])nt[x]=o[n];else delete nt[x]})});if(tdoc){try{await tdoc.set({liste:nt})}catch(e){return false}}TEL=nt;telStore();return true},
+  telKaydet:async o=>{const nt={...TEL};Object.keys(o||{}).forEach(n=>{const k=telKey(n),ks=window.HPHesap?HPHesap.telHedef(k,hsNames(),TEL):[k];ks.forEach(x=>{if(o[n])nt[x]=o[n];else delete nt[x]})});if(tdoc){try{await tdoc.set({liste:nt})}catch(e){return false}}TEL=nt;telStore();return true},
   hazirEk:[{ad:"Okuma uygulaması linki",metin:"Selamün aleyküm.\nSize verilen okuma yerlerini bu uygulamadan açabilirsiniz. Linke dokunup telefon numaranızı ya da adınızı yazmanız yeterli; sayfadaki “📲 Uygulamayı yükle” ile telefonunuza da kurabilirsiniz:\n"+new URL("../oku/",location.href).href+"\nAllah kabul etsin. Dualarınızı beklerim."}]
  });
 }

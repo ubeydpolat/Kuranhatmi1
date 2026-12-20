@@ -476,7 +476,8 @@
    *  - parantez dışındaki isim başka kayıtlarda da geçiyorsa kayıt onun hesabındadır,
    *  - yoksa parantez içindeki isim başka kayıtlarda geçiyorsa onun hesabındadır,
    *  - ikisi de geçiyorsa karar kullanıcıya sorulur (seçim bu cihazda saklanır), sorulana kadar kayıt ayrı kalır.
-   * Aynı hesaptaki kayıtların telefonu ortaktır: hesap sahibinin telefonu kullanılır. Diğer panolardaki isimler de sayılır. */
+   * Aynı hesaptaki kayıtların telefonu ortaktır: hesap sahibinin telefonu kullanılır. Diğer panolardaki isimler de sayılır.
+   * Üyenin kendi telefonu kaydedilmişse mesajlar ona gider; kayıt yine hesap sahibinin hesabında görünür. */
   var HS_KEY = "hp_hesap_secim";
   var hsLow = function (s) { return String(s == null ? "" : s).toLocaleLowerCase("tr").replace(/\s+/g, " ").trim(); };
   var hsTemiz = function (s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim().replace(/\s*\(\d{1,2}\)$/, "").replace(/\s+\d{1,2}$/, "").trim(); };
@@ -536,16 +537,29 @@
       var g = [o]; (names || []).forEach(function (x) { var s = HESAP.sahip(x, names); if (s && hsLow(s) === hsLow(o)) g.push(x); });
       g.push(n); var out = []; g.forEach(function (x) { x = anahtar(x); if (x && out.indexOf(x) < 0) out.push(x); }); return out;
     },
-    // Telefon listesini hesaplara göre doldurur: üyeler hesap sahibinin telefonunu kullanır
+    // Telefon listesini hesaplara göre doldurur: telefonu olmayan üyeler hesap sahibinin telefonunu kullanır.
+    // Kural (2026-12-20): üyenin kendi telefonu varsa (sahibinkinden farklı) korunur; mesajlar ona gider, kayıt yine hesapta kalır.
+    // Üyenin kendi telefonu hesap sahibine yazılmaz.
     doldur: function (T, names, anahtar) {
       anahtar = anahtar || function (x) { return x; };
       var t = Object.assign({}, T || {}), gs = {};
       (names || []).forEach(function (x) { var o = HESAP.sahip(x, names); if (!o) return; var k = hsLow(o); (gs[k] = gs[k] || { o: o, u: [] }).u.push(x); });
       Object.keys(gs).forEach(function (k) {
-        var G = gs[k], ok = anahtar(G.o), v = t[ok] || G.u.map(function (x) { return t[anahtar(x)]; }).filter(Boolean)[0];
-        if (!v) return; t[ok] = v; G.u.forEach(function (x) { t[anahtar(x)] = v; });
+        var G = gs[k], v = t[anahtar(G.o)];
+        if (!v) return; G.u.forEach(function (x) { var a = anahtar(x); if (!t[a]) t[a] = v; });
       });
       return t;
+    },
+    // Telefonun kendisine ait olup olmadığı (aynı numara mı): son 10 hane karşılaştırılır
+    telAyni: function (a, b) { var f = function (x) { return String(x == null ? "" : x).replace(/\D/g, "").slice(-10); }; return !!f(a) && f(a) === f(b); },
+    // Bir kaydın telefonu değişince hangi anahtarlara yazılacağı:
+    //  - hesaba bağlı bir üye (ör. "Adnan Bozkaya (Fatma)") → yalnız kendi kaydı (kendi telefonu olur, hesapta kalır)
+    //  - hesap sahibi → kendisi + telefonu boş olan ya da sahibin eski telefonunu taşıyan üyeler (kendi telefonu olan üyelere dokunulmaz)
+    telHedef: function (n, names, T, anahtar) {
+      anahtar = anahtar || function (x) { return x; }; T = T || {};
+      if (HESAP.sahip(n, names)) return [anahtar(n)];
+      var kn = anahtar(n), eski = T[kn];
+      return HESAP.grup(n, names, anahtar).filter(function (x) { return x === kn || !T[x] || (eski && HESAP.telAyni(T[x], eski)); });
     },
     // Kişi kartı için: belirsizse soru, hesaba bağlıysa kısa bilgi satırı
     kutu: function (n, names, degisti) {
@@ -559,7 +573,7 @@
         var p = document.createElement("div"); p.textContent = "❓ Hem “" + d.dis + "” hem “" + d.ic + "” başka kayıtlarda da geçiyor. Bu kayıt kimin hesabında olsun (telefonu kimin)?";
         w.append.apply(w, [p].concat(secenek()));
       } else {
-        var s = document.createElement("span"); s.textContent = (d.sahip ? "📱 " + d.sahip + " hesabında: telefonu " + d.sahip + "’in telefonu kullanılır." : "📱 Bu kayıt ayrı tutuluyor (kendi telefonu).") + (d.secildi ? " (senin seçimin)" : "");
+        var s = document.createElement("span"); s.textContent = (d.sahip ? "📱 " + d.sahip + " hesabında: kendi telefonu yoksa " + d.sahip + "’in telefonu kullanılır." : "📱 Bu kayıt ayrı tutuluyor (kendi telefonu).") + (d.secildi ? " (senin seçimin)" : "");
         var deg = b("Değiştir", function () { deg.remove(); var q = document.createElement("div"); q.textContent = "Kimin hesabında olsun?"; w.append.apply(w, [q].concat(secenek())); });
         w.append(s, document.createElement("br"), deg);
       }
