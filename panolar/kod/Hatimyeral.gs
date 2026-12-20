@@ -1424,6 +1424,23 @@ const HatimYerAl = (function () {
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
+    /* Düzeltme (2026-12-20, kullanıcı istedi): Ahmet Dedeoluk'un kaydettiği Mesud Güven, 10. Hatim ayarı devreye girmeden
+       9. Hatim'e yazılmıştı; aynı satırla (aynı cüz) 10. Hatim'e taşınır, okuma dizini de güncellenir */
+    try {
+      const P = PropertiesService.getScriptProperties();
+      if (!P.getProperty('tek_2026_12_20_mesud10')) {
+        ic.kilitle_(() => { const t = ic.storeOku_('kuran'); if (!t) return; const d = JSON.parse(t), AD = 'Mesud Güven', r = 22;
+          const c9 = hedefKol_(d, 9), c10 = hedefKol_(d, 10); if (!c9 || c9.yeni || !c10 || c10.yeni) return;
+          if (String(d.hatimler[c9.c][r]).trim() !== AD || !bos(d.hatimler[c10.c][r])) return;
+          const dz = dizinOku_(ic);
+          d.hatimler[c10.c][r] = AD; d.hatimler[c9.c][r] = 'Boş';
+          d.gecmis = [{ t: new Date().toISOString(), m: 'Taşındı: ' + AD + ' 9. Hatim → 10. Hatim, ' + (r + 1) + '. satır (Ahmet Dedeoluk kaydı)' }].concat(d.gecmis || []).slice(0, 300);
+          ic.storeYaz_('kuran', JSON.stringify(d, null, 1)); ic.revArttir_('kuran');
+          try { const q = kuranQ_(dz, d, r, AD); dizinGuncelle_(ic, 'kuran', AD, e => { const eski = e.L.filter(x => x.ek === '9. Hatim')[0]; e.L = e.L.filter(x => x.ek !== '9. Hatim').concat([{ ek: '10. Hatim', q: q || (eski && eski.q) || '' }]).filter(x => x.q); }); } catch (e) {}
+        });
+        P.setProperty('tek_2026_12_20_mesud10', '1');
+      }
+    } catch (e) {}
     /* Haftalık Kur'an Hatmi (2026-12-20, kullanıcı istedi): Kur'an panosuna "Haftalık Kur'an Hatmi" sütunu bir kez eklenir; takvimleri hazırlanmaya başlar */
     try {
       const P = PropertiesService.getScriptProperties();
