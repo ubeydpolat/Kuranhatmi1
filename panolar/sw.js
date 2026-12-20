@@ -3,7 +3,7 @@
    Okuma için gereken dosyalar (okuma sayfası, yazı tipleri, cüz metinleri, Hizbü'l-Hakaik) okuma uygulaması
    tarafından önceden indirilir: internet yokken de okunur.
    Bildirimler: telefon izin verdikçe (arka plan eşitleme) okuma uygulamasının hazırladığı plana göre gösterilir. */
-const KAP = "hp-v1";
+const KAP = "hp-v1";  /* sürüm: 2026-12-20b */
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 const SAKLA = /\.(json|woff2|ttf|png|js|webmanifest)$/;
@@ -11,8 +11,11 @@ self.addEventListener("fetch", e => {
   const r = e.request;
   if (r.method !== "GET" || new URL(r.url).origin !== location.origin) return;
   /* Programlar (.js) her açılışta sunucuya sorulur (telefonun tarayıcı önbelleğindeki eski kopya kullanılmaz) */
-  const tazele = r.mode !== "navigate" && /\.(js|webmanifest)$/.test(new URL(r.url).pathname);
-  e.respondWith(fetch(r, tazele ? { cache: "no-cache" } : undefined).then(y => {
+  /* Sayfalar da her açılışta sunucuya sorulur: GitHub Pages telefona "10 dakika eski kopyayı kullan" dediği için
+     yapılan düzeltmeler geç görünüyordu. Değişmemişse sunucu kısa "aynı" cevabı verir, yine hızlı açılır. */
+  const nav = r.mode === "navigate", tazele = nav || /\.(js|webmanifest|html)$/.test(new URL(r.url).pathname);
+  const istek = nav ? fetch(r.url, { cache: "no-cache", credentials: "same-origin" }).then(y => y.redirected ? Response.redirect(y.url, 302) : y) : fetch(r, tazele ? { cache: "no-cache" } : undefined);
+  e.respondWith(istek.then(y => {
     if (y.ok && (r.mode === "navigate" || SAKLA.test(new URL(r.url).pathname))) { const k = y.clone(); caches.open(KAP).then(c => c.put(r, k)); }
     return y;
   }).catch(() => caches.match(r, { ignoreSearch: r.mode === "navigate" }).then(y => y || caches.match(r, { ignoreSearch: true })).then(y => y || Response.error())));
