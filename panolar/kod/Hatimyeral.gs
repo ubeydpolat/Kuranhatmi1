@@ -1497,6 +1497,32 @@ const HatimYerAl = (function () {
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
+    /* Ramazan 2026 kâğıt listesi (2026-12-20, kullanıcı istedi): baştaki numara 1 Ramazan'daki cüz = satır.
+       Her kişi o cüz satırında boş olan ilk Dönerli hatme yazılır (grup hatimleri hariç); boş yoksa 11. Hatim'e. Telefonu kaydedilir. Bir kez çalışır. */
+    try {
+      const P = PropertiesService.getScriptProperties();
+      if (!P.getProperty('tek_2026_12_20_ram26')) {
+        ic.kilitle_(() => { const t = ic.storeOku_('kuran'); if (!t) return; const d = JSON.parse(t);
+          const L = [[1, "Kadir Çiftçi", ""], [2, "Semih Ordu", ""], [3, "Mehmet Beden", ""], [4, "Nuray Aktaş", ""], [5, "Mesut Abi Çankırı", ""], [6, "Mustafa Çıra", ""], [7, "Kâmile Abla", ""], [8, "Zikri Abi", ""], [9, "Sıddık Abi Oltu", ""], [10, "Bedriye Yenge", ""], [10, "Fikriye Emem", ""], [11, "Fatma Köy", ""], [12, "Hüsne Çınar", ""], [13, "Ayşe Çınar", ""], [14, "Mustafa Özdemir", ""], [15, "Hatice Çınar", ""], [16, "Emine Şimşek", ""], [17, "Bilge", ""], [18, "Mehmet Çınar", ""], [19, "Ayşe Emem", ""], [20, "Alparslan Abi", ""], [22, "Ecevit Abi", ""], [23, "Furkan Bulut", ""], [24, "Ahmet Eş", ""], [25, "Ahmet Eş (Hanımı)", ""], [26, "Ahmet Eş (Kayınvalide)", ""], [27, "Ahmet Eş (Hanımın Arkadaşı)", ""], [28, "Esme Yenge", ""], [29, "Ramazan Hoca Sarayönü", ""], [30, "Muhammed Abi Karaman", ""]];
+          const var_ = ad => { for (let c = 0; c < d.hatimler.length; c++) if (!ozMi(d, c)) for (let r = 0; r < 30; r++) if (hsLow(String(d.hatimler[c][r] || '')) === hsLow(ad)) return true; return false; };
+          const yaz = [], kal = []; d.telefonlar = d.telefonlar || {};
+          L.forEach(x => { const r = x[0] - 1, ad = x[1], tel = x[2];
+            if (tel && !d.telefonlar[ad]) d.telefonlar[ad] = tel;
+            if (var_(ad)) { kal.push(ad + ' (zaten kayıtlı)'); return; }
+            let c = -1; for (let i = 0; i < d.hatimler.length; i++) if (!ozMi(d, i) && !grupMi(d, i) && bos(d.hatimler[i][r])) { c = i; break; }
+            if (c < 0) { const h = hedefKol_(d, 11); if (!h) { kal.push(ad); return; }
+              if (h.yeni) { while (d.hatimler.length <= h.c) d.hatimler.push(Array(30).fill('Boş')); d.basliklar = d.hatimler.map((_, i) => kolAd(d, i)); d.basliklar[h.c] = '11. Hatim'; }
+              if (!bos(d.hatimler[h.c][r])) { kal.push(ad); return; } c = h.c; }
+            d.hatimler[c][r] = ad; yaz.push({ ad: ad, c: c, r: r }); });
+          if (!yaz.length) return;
+          d.gecmis = [{ t: new Date().toISOString(), m: 'Ramazan 2026 listesi kaydedildi: ' + yaz.map(y => y.ad + ' → ' + kolAd(d, y.c) + ', ' + (y.r + 1) + '. cüz').join('; ') + (kal.length ? ' · Yazılmayan: ' + kal.join(', ') : '') }].concat(d.gecmis || []).slice(0, 300);
+          ic.storeYaz_('kuran', JSON.stringify(d, null, 1)); ic.revArttir_('kuran');
+          let dz = {}; try { dz = dizinOku_(ic); } catch (e) {}
+          yaz.forEach(y => { try { const ek = kolAd(d, y.c), q = kuranQ_(dz, d, y.r, y.ad); if (q) dizinGuncelle_(ic, 'kuran', y.ad, e => { e.L = e.L.filter(z => z.ek !== ek).concat([{ ek: ek, q: q }]); }); } catch (e) {} });
+        });
+        P.setProperty('tek_2026_12_20_ram26', '1');
+      }
+    } catch (e) {}
     /* Düzeltme (2026-12-20, kullanıcı istedi): Ahmet Dedeoluk'un kaydettiği Mesud Güven, 10. Hatim ayarı devreye girmeden
        9. Hatim'e yazılmıştı; aynı satırla (aynı cüz) 10. Hatim'e taşınır, okuma dizini de güncellenir */
     try {
