@@ -1021,7 +1021,7 @@ HPTon.uygula();
       var yarin = new Date(simdi); yarin.setDate(yarin.getDate() + 1); var yv = gunVakit(yarin);
       return yv ? { i: 0, t: yv[0], gun: yv } : null;
     }
-    /* Vakte dokununca beş vakit ekranı kaplayan kartta görünür; 12 sn sonra kendiliğinden kapanır, Kapat ile de kapanır */
+    /* Vakte dokununca beş vakit ekranı kaplayan kartta görünür; 8 sn sonra kendiliğinden kapanır, Kapat ile de kapanır */
     var vk = document.getElementById("vakitler"), vkZaman = 0;
     var AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"], GUNLER = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
     function vakitleriGoster() {
@@ -1034,7 +1034,7 @@ HPTon.uygula();
       vk.style.opacity = "1"; vk.classList.add("acik");
       vk.querySelector(".yer").onclick = function (e) { e.stopPropagation(); vakitleriKapat(); sec(); };
       vk.querySelector(".kpt").onclick = function (e) { e.stopPropagation(); vakitleriKapat(); };
-      clearTimeout(vkZaman); vkZaman = setTimeout(vakitleriKapat, 12000);
+      clearTimeout(vkZaman); vkZaman = setTimeout(vakitleriKapat, 8000);
     }
     function vakitleriKapat() { clearTimeout(vkZaman); vk.style.opacity = "0"; setTimeout(function () { if (vk.style.opacity === "0") vk.classList.remove("acik"); }, 300); }
     /* kartın içine/dışına dokunmak sayfaya geçmesin; dışarı dokununca kapanmaz (Kapat ya da kendiliğinden) */
