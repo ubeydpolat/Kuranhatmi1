@@ -626,6 +626,7 @@
     if (window.HPYon) HPYon.menu(ic, P.kapa, satir);
     if (window.HPSor) HPSor.menu(ic, P.kapa, satir);   /* grup sorumlusu cihazı: kendi hatmi (sorumlu.js) */   /* yönetici cihazı: 🗂 Panolar (yonetici.js) */
     ic.appendChild(satir("🔔", "Bildirimler", null, bildirimPanel));
+    ic.appendChild(satir("📊", "Okuma geçmişi", null, gecmisPanel));
     K.forEach(function (e) {
       var et = K.length > 1 || e.h ? esc(e.etiket || cuzAd(e.c, e.h)) : C.length ? "Kur'an Hatmi" : "", n = takvimNo(e);
       if (n) ic.appendChild(satir("📅", "Takvime ekle", "Ekle", function () { window.open("https://ubeydpolat.github.io/Kuranhatmi1/t.html?" + n, "_blank", "noopener"); }, et));
@@ -937,6 +938,43 @@
     d.querySelector(".hy").onclick = function () { kapa(false); };
     }
   }
+  /* --- 📊 Okuma geçmişi: okuma sayfasının kendiliğinden yazdığı oturumlar (hp_gecmis) ---
+     Zaman aralığı ve kitap seçilir; Tablo (her okuma), Toplam (kitaba göre), Günlük (güne göre). */
+  function gecmisPanel() {
+    var P = pencere("📊 Okuma geçmişi", 1), ic = P.ic;
+    var L = []; try { L = JSON.parse(LSg("hp_gecmis") || "[]") || []; } catch (e) {}
+    var AY = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"], GN = ["Pz", "Pzt", "Sa", "Çr", "Pr", "Cu", "Ct"];
+    var sure = function (s) { s = Math.round(s); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + " sa " + m + " dk" : m ? m + " dk" : s + " sn"; };
+    var gun = function (t) { var d = new Date(t); return d.getDate() + " " + AY[d.getMonth()] + " " + GN[d.getDay()]; };
+    var saat = function (t) { var d = new Date(t); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); };
+    var K = []; L.forEach(function (g) { if (K.indexOf(g.k) < 0) K.push(g.k); });
+    ic.innerHTML = '<div class="gcU"><select data-a><option value="1">Bugün</option><option value="7">Son 7 gün</option><option value="30" selected>Son 30 gün</option><option value="365">Son 1 yıl</option><option value="0">Tümü</option></select>' +
+      '<select data-k><option value="">Bütün kitaplar</option>' + K.map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + "</option>"; }).join("") + "</select></div>" +
+      '<div class="gcS"><button type="button" data-t="t" aria-pressed="true">Tablo</button><button type="button" data-t="o" aria-pressed="false">Toplam</button><button type="button" data-t="g" aria-pressed="false">Günlük</button></div><div class="gcI"></div>';
+    var sek = "t", I = ic.querySelector(".gcI");
+    var ciz = function () {
+      var a = +ic.querySelector("[data-a]").value, k = ic.querySelector("[data-k]").value, T = new Date(); T.setHours(0, 0, 0, 0);
+      var bas = a ? T.getTime() - (a - 1) * 864e5 : 0;
+      var X = L.filter(function (g) { return g.t >= bas && (!k || g.k === k); }).sort(function (x, y) { return y.t - x.t; });
+      if (!X.length) { I.innerHTML = '<p class="not" style="text-align:center;margin:18px 0">Bu aralıkta kayıt yok. Okudukça burada kendiliğinden görünür.</p>'; return; }
+      var tn = 0, ts = 0; X.forEach(function (g) { tn += g.n || 0; ts += g.s || 0; });
+      var h = "";
+      if (sek === "t") h = "<table><tr><th>Tarih</th><th>Okuma</th><th>Sayfalar</th><th>Sh.</th><th>Süre</th></tr>" + X.map(function (g) {
+          return "<tr><td>" + gun(g.t) + "<small>" + saat(g.t) + "</small></td><td>" + esc(g.k) + (g.y && g.y !== g.k ? "<small>" + esc(g.y) + "</small>" : "") + "</td><td>" + (g.n ? (g.a === g.b ? g.a : g.a + "–" + g.b) : "–") + "</td><td>" + (g.n || 0) + "</td><td>" + sure(g.s) + "</td></tr>";
+        }).join("") + "</table>";
+      else {
+        var G = {}, S = [];
+        X.forEach(function (g) { var d = new Date(g.t); d.setHours(0, 0, 0, 0); var key = sek === "o" ? g.k : String(d.getTime()); if (!G[key]) { G[key] = { k: key, n: 0, s: 0, c: 0 }; S.push(G[key]); } G[key].n += g.n || 0; G[key].s += g.s || 0; G[key].c++; });
+        h = "<table><tr><th>" + (sek === "o" ? "Kitap" : "Gün") + "</th><th>Okuma</th><th>Sh.</th><th>Süre</th></tr>" + S.map(function (x) {
+          return "<tr><td>" + (sek === "o" ? esc(x.k) : gun(+x.k)) + "</td><td>" + x.c + "</td><td>" + x.n + "</td><td>" + sure(x.s) + "</td></tr>";
+        }).join("") + "</table>";
+      }
+      I.innerHTML = h + '<p class="gcT">Toplam: <b>' + tn + " sh.</b> · <b>" + sure(ts) + "</b></p>";
+    };
+    [].forEach.call(ic.querySelectorAll("select"), function (x) { x.onchange = ciz; });
+    [].forEach.call(ic.querySelectorAll("[data-t]"), function (b) { b.onclick = function () { sek = b.getAttribute("data-t"); [].forEach.call(ic.querySelectorAll("[data-t]"), function (y) { y.setAttribute("aria-pressed", String(y === b)); }); ciz(); }; });
+    ciz();
+  }
   /* --- 📘 Kullanma talimatı --- */
   function talimat() {
     var P = pencere("📘 Kullanma talimatı", 1);
@@ -1002,6 +1040,8 @@
     ".hpAyarK .bas .x{display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;background:transparent;color:var(--ink,#1d2a24);border:1.5px solid var(--cizgi,#e7cfa9)}" +
     ".hpAyarK .irtB{display:flex;gap:10px;padding:8px 4px 12px}.hpAyarK .irtB a{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:999px;font-weight:700;text-decoration:none;color:#fff;background:var(--yesil,#0f3d2e)}.hpAyarK .irtB a.wa{background:#1f9d55}.hpAyarK .irtB svg{width:20px;height:20px;fill:currentColor}" +
     ".hpAyarK hr.mAy{border:0;border-top:2px solid var(--cizgi,#e7cfa9);margin:6px 0}" +
+    ".gcU{display:flex;gap:8px}.gcU select{flex:1;min-width:0}.gcS{display:flex;gap:6px;margin:2px 0 10px}.gcS button{flex:1;min-height:42px;border-radius:10px;border:1px solid var(--cizgi,#e7cfa9);background:transparent;color:inherit;font:inherit;font-weight:700}.gcS button[aria-pressed=true]{background:var(--yesil,#0f3d2e);color:#fff;border-color:var(--yesil,#0f3d2e)}" +
+    ".gcI table{width:100%;border-collapse:collapse;font-size:.86rem}.gcI th{text-align:left;font-size:.78rem;color:var(--soft,#6b5b45);padding:4px;border-bottom:1px solid var(--cizgi,#e7cfa9)}.gcI td{padding:6px 4px;border-bottom:1px solid var(--cizgi,#e7cfa9);vertical-align:top}.gcI td small{display:block;color:var(--soft,#6b5b45);font-size:.76rem}.gcT{text-align:right;margin:10px 2px 0;font-size:.95rem}" +
     ".hpAyarK .sr{display:flex;align-items:center;gap:12px;width:100%;padding:12px 4px;border:0;border-bottom:1px solid var(--cizgi,#e7cfa9);border-radius:0;background:transparent;color:var(--ink,#1d2a24);font:inherit;text-align:left}" +
     ".hpAyarK .sr .si{font-size:1.3rem;width:28px;text-align:center}.hpAyarK .sr .sy{flex:1;font-weight:700}.hpAyarK .sr .sy small{display:block;font-weight:500;color:var(--soft,#6b5b45);font-size:.8rem}" +
     ".hpAyarK .sr .sd{display:inline-block;padding:8px 16px;font-size:.92rem}.hpAyarK .sr .ok{font-size:1.4rem;color:var(--altin,#b8892d)}" +

@@ -2510,6 +2510,39 @@ HPTon.uygula();
     if (!yereDon(document.querySelector(".sayfa"))) scrollTo(0, 0);
   }
   if (HKQ) yukleHK(); else if (HZ) yukleHizb(); else if (PQ) yukleCoklu(); else yukle(C);
+  /* ===== Okuma geçmişi (hp_gecmis): her okuma oturumu kendiliğinden kaydedilir — ne zaman, ne, hangi sayfalar, ne kadar süre.
+     Süre yalnız ekran açıkken ve son 5 dakikada dokunma/kaydırma olduysa sayılır; 20 sn'den kısa oturumlar yazılmaz.
+     Okuma uygulamasında ☰ Menü → 📊 Okuma geçmişi'nde gösterilir (bildirim.js). */
+  (function () {
+    var t0 = Date.now(), id = "g" + t0, sn = 0, son = t0, P = {};
+    var aktif = function () { son = Date.now(); };
+    ["scroll", "touchstart", "keydown", "wheel", "click"].forEach(function (e) { addEventListener(e, aktif, { passive: true, capture: true }); });
+    var kitap = function () {
+      if (SH) return "Şahsî Kur'an Hatmi";
+      var hb = String(q.get("hb") || "").split(" – ")[0].trim();
+      if (q.get("oad")) return String(q.get("oad")).slice(0, 60);
+      if (hb && OKUYUCU) return hb.slice(0, 60);
+      return HKQ ? "Hizbü'l-Kur'an" : HZ ? "Büyük Cevşen" : "Kur'an-ı Kerîm";
+    };
+    var yer = function () { var t = document.querySelector(".tkrMod .tkrUst b"); return String((t && t.firstChild && t.firstChild.textContent) || ($("#bas") && $("#bas").textContent) || "").trim().slice(0, 60); };
+    function kaydet() {
+      if (sn < 20) return;
+      var L = []; try { L = JSON.parse(LS.get("hp_gecmis") || "[]") || []; } catch (e) {}
+      var N = Object.keys(P).map(Number).filter(function (x) { return x > 0; }), en = Date.now() - 400 * 864e5;
+      var x = { i: id, t: t0, k: kitap(), y: yer(), a: N.length ? Math.min.apply(null, N) : 0, b: N.length ? Math.max.apply(null, N) : 0, n: N.length, s: sn };
+      L = L.filter(function (g) { return g && g.i !== id && g.t > en; }); L.push(x); if (L.length > 2000) L = L.slice(-2000);
+      LS.set("hp_gecmis", JSON.stringify(L));
+    }
+    setInterval(function () {
+      if (document.hidden || Date.now() - son > 300000) return;
+      sn += 5;
+      var el = document.elementFromPoint(innerWidth / 2, innerHeight / 2), sy = el && el.closest && el.closest(".sayfa");
+      if (sy && sy.dataset.p) P[sy.dataset.p] = 1;
+      if (sn % 30 === 0) kaydet();
+    }, 5000);
+    document.addEventListener("visibilitychange", function () { if (document.hidden) kaydet(); else aktif(); });
+    addEventListener("pagehide", kaydet);
+  })();
 })();
   /* ===== Fırlatınca bir ekranlık sayfa çevirme =====
      Parmakla yavaş sürükleyince metin parmağı izler. Hızlıca fırlatınca:
