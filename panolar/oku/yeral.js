@@ -280,9 +280,9 @@
     });
     if (window.HPYon) HPYon.yeral(ic);   /* yönetici cihazı: hatim sayfası, mübarek aç/kapat (yonetici.js) */
   }
-  /* Kayıt duyurusu: 28 Aralık 2026 Pazartesi akşamına kadar 30 Gün ve Haftalık hatimde "Yer al"a her dokunuşta gösterilir */
+  /* Kayıt duyurusu: 25 Aralık 2026 Cuma akşamına kadar 30 Gün ve Haftalık hatimde "Yer al"a her dokunuşta gösterilir */
   function duyuru(p, devam) {
-    var m = (p === "kuran30" || p === "kuranhf") && Date.now() < new Date(2026, 11, 29).getTime() ? T("duyuru_" + p) : "";
+    var m = (p === "kuran30" || p === "kuranhf") && Date.now() < new Date(2026, 11, 26).getTime() ? T("duyuru_" + p) : "";
     if (!m || m === "duyuru_" + p) return devam();
     soruAc("<h3>📌 " + esc(AD[p]) + "</h3><p>" + esc(m) + '</p><div class="d"><button type="button" class="ana" data-ok>Tamam</button></div>');
     soru.querySelector("[data-ok]").onclick = function () { soruKapa(); devam(); };
