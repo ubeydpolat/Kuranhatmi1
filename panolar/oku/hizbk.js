@@ -3,7 +3,8 @@
  * Dönerli: 30 kişilik grupta herkes bir sıra alır, her gün bir sonraki bölümü okur. Ayın 1'ine bağlıdır:
  * ayın 1'inde her sıra kendi numarasındaki bölümden başlar. Ay 28/29 günse metin o kadar bölüme ayrılır
  * (taksimat aşağıda), 31'inde okuma yoktur. Bölümler harf sayısına göre eşit, mümkün olduğunca sûre sonunda biter.
- * Kitap olarak konmadı: karta dokununca bugünkü bölümün sûre/âyet ve sayfa aralığı görünür, "✓ Okudum" işaretlenir. */
+ * Ana ekranda kitap olarak konmadı: karta dokununca bugünkü bölüm okuma sayfasında açılır (../kuran-oku/?hk=…);
+ * sonda "✓ Okudum", başlığa dokununca ayın listesi. Ayın 31'inde (okuma yok) bilgi penceresi açılır. */
 (function () {
   "use strict";
   /* [başlangıç sûre, âyet, bitiş sûre, âyet, ilk sayfa, son sayfa] — ayın gün sayısına göre */
@@ -65,7 +66,7 @@
   function isaretle(x, gn, v, no) {
     var O = LSj("hp_hk_ok", {}), k = anahtar(x), L = (O[k] || []).filter(function (d) { return d !== gn && d >= gn - 40; });
     if (v) L.push(gn); O[k] = L; LSs("hp_hk_ok", JSON.stringify(O));
-    var k = kimBu(), ad = k && k.ad; if (ad) cagir("okundu", { pano: "hizbk", ad: ad, id: "hk" + k + "_" + gn, yer: no + ". bölüm", s: gn, e: gn, v: v ? 1 : 0 }).catch(function () {});
+    var kb = kimBu(), ad = kb && kb.ad; if (ad) cagir("okundu", { pano: "hizbk", ad: ad, id: "hk" + k + "_" + gn, yer: no + ". bölüm", s: gn, e: gn, v: v ? 1 : 0 }).catch(function () {});
     if (window.HPBild && HPBild.durumYaz) try { HPBild.durumYaz(); } catch (e) {}
   }
 
@@ -110,6 +111,12 @@
     };
   }
 
+  /* bugünkü bölüm okuma sayfasında açılır */
+  function oku(x) {
+    var t = simdi(), b = bolum(x.s, t.y, t.m, t.g), kb = kimBu();
+    location.href = "../kuran-oku/?hk=" + b.no + "&hkp=" + b.P + "&hks=" + x.s + "&hkm=" + t.y + "-" + t.m + "&hkk=" + encodeURIComponent(anahtar(x)) +
+      (kb && kb.ad ? "&ad=" + encodeURIComponent(kb.ad) : "") + "&y=1&geri=" + encodeURIComponent(location.href.split("#")[0]);
+  }
   /* ---------- ana ekrandaki kart(lar) ---------- */
   function kartlar() {
     var t = simdi(), gn = gunNo(t);
@@ -117,7 +124,7 @@
       var b = bolum(x.s, t.y, t.m, t.g), sag = !b.no ? "Bugün ara" : b.no + ". bölüm" + (okundu(x, gn) ? ' <em class="dr tm">✓</em>' : "");
       var k = document.createElement("button"); k.type = "button"; k.className = "yer hs hkKart"; k.id = "hkKart" + i;
       k.innerHTML = '<span class="ik">📘</span><span class="ad"><b>' + esc(AD()) + "</b>" + (yerler().length > 1 ? '<span class="ek">' + esc(x.grup + ", " + (x.s + 1) + ". sıra") + "</span>" : "") + '</span><span class="sag">' + sag + '</span><span class="ok">›</span>';
-      k.onclick = function () { ac(x); };
+      k.onclick = function () { if (b.no) oku(x); else ac(x); };
       return k;
     });
   }

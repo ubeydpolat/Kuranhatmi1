@@ -130,6 +130,7 @@ HPTon.uygula();
   .parca small { display:block; font-weight:600; opacity:.85; margin-top:2px; }
   .ek { opacity:.5; }
   .plist { display:grid; gap:8px; }
+  .plist button.su { border-color:var(--altin); background:var(--card); }
   .plist button { text-align:left; min-height:50px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font-weight:700; cursor:pointer; padding:8px 12px; }
   .ay { cursor:pointer; border-radius:6px; }
   /* Elle konan işaret: içi satır şeridinin yeşili kalır, yalnız altın/kahve renkli çerçeve */
@@ -2329,7 +2330,103 @@ HPTon.uygula();
   }
   document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".tarifBtn")) tarifat(); });
   /* tam ekran tarif kendiliğinden açılmaz: kullanım bilgisi okuma uygulamasının küçük “Kullanım talimatı” sorusunda ve ☰ Menü’de */
-  if (HZ) yukleHizb(); else if (PQ) yukleCoklu(); else yukle(C);
+  /* ===== Hizbü'l-Kur'an Hatmi (?hk=bölüm&hkp=ayın bölüm sayısı) — okuma uygulamasındaki karttan açılır =====
+     Bölümler veri/hizbk.json'daki tertibe göre (tk: ayın gün sayısına göre taksimat); âyetler Diyanet mushafı verisinden.
+     Bugünün bölümü okunuyorsa (hks, hkm ile hesaplanır) sonda "✓ Okudum" (hp_hk_ok, kart ile aynı kayıt; hkk: yer anahtarı).
+     hks (sıra) ve hkm (yıl-ay) ile başlığa dokununca ayın listesi açılır. */
+  var HKQ = parseInt(q.get("hk") || "", 10), HKP = parseInt(q.get("hkp") || "30", 10); if (!(HKQ >= 1 && HKQ <= 30)) HKQ = 0; if (!(HKP >= 28 && HKP <= 30)) HKP = 30;
+  function yukleHK() {
+    var ad = "Hizbü'l-Kur'an"; $("#bas").textContent = HKQ + ". bölüm"; document.title = HKQ + ". bölüm · " + ad;
+    $("#icerik").innerHTML = '<div class="yuk">Yükleniyor…</div>';
+    var sp = SURE ? Promise.resolve(SURE) : fetch("veri/sureler.json").then(function (r) { return r.json(); }).then(function (j) { SURE = {}; j.forEach(function (x) { SURE[x[0]] = { tr: x[1], ar: x[2], b: x[3] }; }); return SURE; });
+    Promise.all([sp, fetch("veri/hizbk.json?v=1").then(function (r) { if (!r.ok) throw 0; return r.json(); })]).then(function (v) {
+      var V = v[1], r = (V.tk[HKP] || V.tk[30])[HKQ - 1], X = V.x;
+      var key = function (x) { return typeof x[1] === "number" ? x[1] + ":" + x[2] : x[1] === "F" ? x[3] + ":" + x[4] : ""; };
+      var i0 = -1, i1 = -1; X.forEach(function (x, i) { var k = key(x); if (i0 < 0 && k === r[0] + ":" + r[1]) i0 = i; if (k === r[2] + ":" + r[3]) i1 = i; });
+      while (i0 > 0 && (X[i0 - 1][1] === "S" || X[i0 - 1][1] === "B" || X[i0 - 1][1] === "F")) i0--;
+      var Y = X.slice(i0, i1 + 1), cz = [];
+      Y.forEach(function (x) { if (typeof x[1] === "number" && cz.indexOf(x[3]) < 0) cz.push(x[3]); });
+      return Promise.all(cz.map(function (c) { return fetch("veri/" + (c < 10 ? "0" : "") + c + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); }); }))
+        .then(function (L) { var D = {}; L.forEach(function (rows) { rows.forEach(function (a) { D[a[0] + ":" + a[1]] = a; }); }); cizHK(Y, D, V); });
+    }).catch(function () { $("#icerik").innerHTML = '<div class="yuk">⚠ Yüklenemedi. İnternet bağlantınızı kontrol edip <a href="" onclick="location.reload();return false">yeniden deneyin</a>.</div>'; });
+  }
+  function cizHK(Y, D, V) {
+    var gr = [], cur = null, s = 0;
+    Y.forEach(function (x) { if (!cur || cur.p !== x[0]) { cur = { p: x[0], x: [] }; gr.push(cur); } cur.x.push(x); });
+    var html = "";
+    gr.forEach(function (g) {
+      var parca = "", metin = "", ad = [];
+      var bitir = function () { if (metin) { parca += '<div class="metin"><span class="serit">' + metin + "</span></div>"; metin = ""; } };
+      g.x.forEach(function (x) {
+        if (x[1] === "S") { bitir(); s = x[2]; parca += '<div class="sure"><div class="ar">سُورَةُ ' + yeh(esc(SURE[s].ar)) + '</div><div class="tr">' + esc(SURE[s].tr) + " Sûresi</div></div>"; }
+        else if (x[1] === "B") { bitir(); parca += '<div class="besmele"><span class="serit"><span class="ay" data-v="' + (s * 1000 + 0.5) + '">بِسْمِ <span class="lafz">اللّٰهِ</span> الرَّحْمٰنِ الرَّحِيمِ</span></span></div>'; }
+        else if (x[1] === "F") metin += '<span class="ay" data-v="' + (x[3] * 1000 + x[4]) + '">' + vakf(lafz(hzFars(yeh(esc(x[2]))))) + "</span> ";
+        else { var a = D[x[1] + ":" + x[2]]; if (a) metin += ayHtml(a, false); s = x[1]; }
+        if (s && SURE[s] && ad.indexOf(SURE[s].tr) < 0) ad.push(SURE[s].tr);
+      });
+      bitir();
+      html += '<section class="sayfa" id="s' + g.p + '" data-p="' + g.p + '"><div class="sbas"><span>' + esc(ad.join(" · ")) + "</span><span>Sayfa " + g.p + "</span></div>" + parca + "</section>";
+    });
+    /* bugünün bölümü okunuyorsa sonda "✓ Okudum" */
+    var HKS = parseInt(q.get("hks"), 10), HKM = String(q.get("hkm") || "").split("-"), HKK = q.get("hkk") || "", HKG = 0;
+    (function () { var T = new Date(), y = +HKM[0], m = +HKM[1]; if (!(HKS >= 0) || T.getFullYear() !== y || T.getMonth() !== m || T.getDate() > 30) return;
+      var P = Math.min(30, new Date(Date.UTC(y, m + 1, 0)).getUTCDate()); if ((HKS + T.getDate() - 1) % P + 1 === HKQ) HKG = BUGUN; })();
+    var okK = function () { try { return JSON.parse(LS.get("hp_hk_ok") || "{}") || {}; } catch (e) { return {}; } };
+    var okMu = function () { return HKG && HKK && (okK()[HKK] || []).indexOf(HKG) >= 0; };
+    html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>' + HKQ + '. bölümün sonu</h3><p style="color:var(--soft);margin:0">Allah kabul etsin.</p>' +
+      (HKG && HKK ? '<div class="tkok" id="hkOk"></div>' : "") +
+      '<div style="margin-top:12px"><button class="d" id="basaDon" type="button" style="width:100%">⇧ Bölümün başına dön</button></div>' +
+      (OKUYUCU ? '<div id="digerYer"></div>' : "") + "</div>" +
+      '<p class="kaynak">Âyet metinleri: Diyanet İşleri Başkanlığı mushafı. Veri: <a href="https://github.com/alperenugus/Kuran" target="_blank" rel="noopener">alperenugus/Kuran</a> (CC BY 4.0)</p>';
+    $("#icerik").innerHTML = html;
+    var okC = function () {
+      var w = $("#hkOk"); if (!w) return;
+      if (okMu()) { w.innerHTML = '<p class="tkt">✓ Okundu olarak işaretlendi. Allah kabul etsin.</p><button class="kucuk" type="button">Okumadım, işareti kaldır</button>'; w.querySelector("button").onclick = function () { isaretle(0); }; }
+      else { w.innerHTML = '<button class="d okd" type="button">✓ Okudum</button>'; w.querySelector("button").onclick = function () { isaretle(1); kutlama(); if (GERI) setTimeout(function () { if (okMu()) geriAsil(); }, 3700); }; }
+    };
+    function isaretle(v) {
+      var O = okK(), L = (O[HKK] || []).filter(function (d) { return d !== HKG && d >= HKG - 40; }); if (v) L.push(HKG); O[HKK] = L; LS.set("hp_hk_ok", JSON.stringify(O));
+      var ad = q.get("ad") || LS.get("hp_oku_ad") || "";
+      if (ad) hpApi({ op: "okundu", pano: "hizbk", ad: ad, id: "hk" + HKK + "_" + HKG, yer: HKQ + ". bölüm", s: HKG, e: HKG, v: v ? 1 : 0 }, "ko_okundu_bekle");
+      okC();
+    }
+    okC(); digerCiz();
+    sayfalar = [].map.call(document.querySelectorAll(".sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });
+    var ilk = gr[0].p;
+    $("#sayfaBil").textContent = "Sayfa " + ilk;
+    ISK = "ko_hk_isaret"; YERK = "ko_hk_yer_" + HKQ; isaretCiz(); ayracCiz();
+    var t = 0;
+    window.onscroll = function () { if (t) return; t = setTimeout(function () { t = 0; var el = gorunen(); if (el) $("#sayfaBil").textContent = "Sayfa " + el.dataset.p; yerKaydet(); }, 200); };
+    $("#sayfaBil").onclick = function () {
+      var d = document.createElement("div"); d.className = "perde";
+      d.innerHTML = '<div class="kutu"><h3>Sayfa seçin</h3><div class="sgrid">' + sayfalar.map(function (x) { return '<button type="button" data-p="' + x.p + '">' + x.p + "</button>"; }).join("") + "</div></div>";
+      d.onclick = function (e) { var b = e.target.closest("button"); if (e.target === d) return d.remove(); if (!b) return; d.remove(); git(+b.dataset.p); };
+      document.body.appendChild(d);
+    };
+    /* başlık: ayın listesi (gün → bölüm); dokunulan bölüm açılır */
+    if (HKS >= 0 && +HKM[0] > 2000) {
+      $("#bas").classList.add("sec");
+      $("#bas").onclick = function () {
+        var y = +HKM[0], m = +HKM[1], gs = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), P = Math.min(30, gs), T = new Date(), bg = T.getFullYear() === y && T.getMonth() === m ? T.getDate() : 0;
+        var AY = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"], H = "";
+        for (var g = 1; g <= gs; g++) {
+          var no = g > 30 ? 0 : (HKS + g - 1) % P + 1, r = no ? V.tk[P][no - 1] : null;
+          H += '<button type="button"' + (no ? ' data-no="' + no + '"' : " disabled") + (g === bg ? ' class="su"' : "") + ">" + g + " " + AY[m] + " · " + (no ? no + ". bölüm · " + esc(SURE[r[0]].tr) + " " + r[1] : "Okuma yok") + "</button>";
+        }
+        var d = document.createElement("div"); d.className = "perde";
+        d.innerHTML = '<div class="kutu"><h3>Hizbü\'l-Kur\'an</h3><div class="plist">' + H + "</div></div>";
+        d.onclick = function (e) {
+          var b = e.target.closest("button"); if (e.target === d) return d.remove(); if (!b || !b.dataset.no) return; d.remove();
+          var u = new URLSearchParams(location.search); u.set("hk", b.dataset.no); u.set("hkp", P);
+          location.replace("?" + u.toString());
+        };
+        document.body.appendChild(d);
+        var su = d.querySelector(".su"); if (su) su.scrollIntoView({ block: "center" });
+      };
+    }
+    if (!yereDon(document.querySelector(".sayfa"))) scrollTo(0, 0);
+  }
+  if (HKQ) yukleHK(); else if (HZ) yukleHizb(); else if (PQ) yukleCoklu(); else yukle(C);
 })();
   /* ===== Fırlatınca bir ekranlık sayfa çevirme =====
      Parmakla yavaş sürükleyince metin parmağı izler. Hızlıca fırlatınca:
