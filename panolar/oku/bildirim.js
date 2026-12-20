@@ -961,6 +961,7 @@
       "<h4>🔑 Giriş</h4><p>Size gönderilen kişiye özel linkle girerseniz hiçbir şey sorulmaz. Genel linkle girerseniz telefon numaranızı (05xx xxx xx xx; nasıl yazarsanız yazın tanınır) ya da adınızı yazın. Bu telefon sizi hatırlar.</p>" +
       "<h4>📲 Uygulamayı yükleme</h4><p>Linki Chrome'da açıp “📲 Uygulamayı yükle”ye dokunun. iPhone'da Safari'de alttaki ⋯ (üç nokta) → Paylaş → Ana Ekrana Ekle → Ekle (eski iPhone'larda doğrudan Paylaş □↑). Uygulama ana ekrana gelir ve her açılışta isim sormadan yerlerinizi gösterir.</p>" +
       "<h4>🤝 Hatmi bırakma</h4><p>Her yerin sonundaki “Hatmi bırakmak isterseniz…” yazısına dokunursanız önce “Emin misiniz?” diye sorulur; Evet derseniz hatim sorumlusuna hazır bir WhatsApp mesajı açılır.</p>" +
+      "<h4>📚 Kaynaklar</h4><p style=\"font-size:.85rem\">Âyet metinleri: Diyanet İşleri Başkanlığı mushafı (sayfa numaraları basılı mushafla aynıdır). Veri: <a href=\"https://github.com/alperenugus/Kuran\" target=\"_blank\" rel=\"noopener\">alperenugus/Kuran</a> (CC BY 4.0). Yazı: KFGQPC Uthmanic Hafs (Osman Taha hattı, Kral Fahd Mushaf Matbaası).</p>" +
       "</div>";
   }
   var css = document.createElement("style");
