@@ -251,7 +251,7 @@
       Object.keys(AYD).forEach(function (g) {
         g = +g; var L = AYD[g], adlar = L.map(function (x) { return cuzAd(x.d.c, x.e.h); }).join(", ");
         ekle({ id: "a:" + g, tur: "c", g: g, t: anOf(g, ds), baslik: "📖 Bu ayki cüzünüz: " + adlar,
-          govde: "30 Gün Hatmi'nde bu ay " + adlar + " okunacak; son gün " + trTarih(L[0].d.son) + ". Allah kabul etsin." });
+          govde: "Aylık Kur'an Hatmi'nde bu ay " + adlar + " okunacak; son gün " + trTarih(L[0].d.son) + ". Allah kabul etsin." });
       });
       Object.keys(HFD).forEach(function (g) {
         g = +g; var L = HFD[g], adlar = L.map(function (x) { return cuzAd(x.d.c, x.e.h); }).join(", ");
@@ -450,7 +450,7 @@
     var nw = Math.min(g.measureText(ad).width, 360); g.fillText(ad, 14, HH / 2, 360);
     g.fillStyle = BLUE; if (ad) g.fillRect(14 + nw + 14, 10, 2, HH - 20);
     g.textAlign = "center";
-    g.fillText((e.ay ? "30 GÜN HATMİ" : e.hf ? "HAFTALIK KUR'AN HATMİ" : (y1 === y2 ? y1 : y1 + "-" + y2) + " KUR'AN HATMİ") + " – CÜZ TAKİP LİSTESİ" + (e.h ? " (" + (e.h === 1 ? "İLK" : "İKİNCİ") + " YARI)" : ""), (14 + (ad ? nw + 30 : 0) + W) / 2, HH / 2, W - (ad ? nw + 60 : 30));
+    g.fillText((e.ay ? "AYLIK KUR'AN HATMİ" : e.hf ? "HAFTALIK KUR'AN HATMİ" : (y1 === y2 ? y1 : y1 + "-" + y2) + " KUR'AN HATMİ") + " – CÜZ TAKİP LİSTESİ" + (e.h ? " (" + (e.h === 1 ? "İLK" : "İKİNCİ") + " YARI)" : ""), (14 + (ad ? nw + 30 : 0) + W) / 2, HH / 2, W - (ad ? nw + 60 : 30));
     var sect = function (list, y0, nb, bg, dc, side) {
       g.fillStyle = bg; g.fillRect(0, y0, W, nb * BH);
       g.fillStyle = BLUE; g.font = "800 15px " + F;
@@ -880,7 +880,7 @@
       "<h4>⛶ Tam ekran ve 🌙 gece modu</h4><p>Tam ekrandan çıkmak için ekrana iki kez dokunun. Gece modu 🌙 düğmesiyle açılıp kapanır.</p>" +
       "<h4>🕌 Namaz vakitleri</h4><p>Üstteki şeritte saat, sıradaki namaz vakti ve kalan süre görünür (Diyanet vakitleri). Vakte dokununca beş vakit gösterilir; yeri oradan değiştirebilirsiniz.</p>" +
       "<h4>📝 Giriş, Kayıt Ol, Kayıtsız Giriş</h4><p>Hatimde yeriniz varsa isminizle girin. Kaydınız yoksa “Kayıt Ol”a dokunup isminizi ve telefonunuzu yazın; hatim alma sayfası açılır, hatim alınca okuma sayfanız gelir. Yalnız Kur'an ve Cevşen okumak için “Kayıtsız Giriş”e dokunun.</p>" +
-      "<h4>➕ Hatim al, bırak</h4><p>☰ Menü → Hatim al: Dönerli Kur'an, 30 Gün, Haftalık Kur'an, Üç Aylar, Cevşen ve mübarek gün hatimlerinden yer alırsınız. Hatim bırak: aldığınız yerler sıralanır; bırakmak istediğinizin yanındaki “Bırak”a dokunup “Evet” derseniz kaydınız panodan silinir.</p>" +
+      "<h4>➕ Hatim al, bırak</h4><p>☰ Menü → Hatim al: Dönerli Kur'an, Aylık Kur'an, Haftalık Kur'an, Üç Aylar, Cevşen ve mübarek gün hatimlerinden yer alırsınız. Hatim bırak: aldığınız yerler sıralanır; bırakmak istediğinizin yanındaki “Bırak”a dokunup “Evet” derseniz kaydınız panodan silinir.</p>" +
       "<h4>👥 Ortak okumalar</h4><p>Ana ekranda açılan Sekine, Tefriciye ve Tahmidiye ortak okumalarına dokunarak okuyun; her okumanız ortak sayaca eklenir.</p>" +
       "<h4>📚 Hatim dışında okuma</h4><p>Ana ekrandaki Kur'an-ı Kerîm ve Büyük Cevşen kartlarından kaldığınız yere, işaretlerinize, sayfaya, cüze ya da sureye gidebilirsiniz.</p>" +
       "<h4>🔔 Bildirimler</h4><p>☰ Menü → Bildirimler'de “＋ Bildirim ekle” ile saate ya da namaz vaktine göre (ör. yatsıdan 30 dk sonra) hatırlatma kurulur. Yanındaki günlerden hepsini seçerseniz her gün, tek gün seçerseniz haftada bir gelir. “Yalnız okunmadıysa” işaretliyse o günün yeri okunduysa gelmez. ✎ ile düzenler, 🗑 ile silersiniz. Kaydet'e dokunduktan sonra bildirim izni sorulursa “İzin ver” deyin.</p>" +

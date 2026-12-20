@@ -104,7 +104,7 @@ const HatimYerAl = (function () {
   }
   const yeniId = () => 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const bos = v => { v = String(v == null ? '' : v).trim(); return !v || v === 'Boş' || v.charAt(0) === '~'; };
-  const PANO_AD = { kuran: "Dönerli Kur'an Hatmi", kuran30: '30 Gün Hatmi', kuranhf: "Haftalık Kur'an Hatmi", ucaylar: 'Üç Aylar Hatmi', cevsen: 'Cevşen Hatmi' };
+  const PANO_AD = { kuran: "Dönerli Kur'an Hatmi", kuran30: "Aylık Kur'an Hatmi", kuranhf: "Haftalık Kur'an Hatmi", ucaylar: 'Üç Aylar Hatmi', cevsen: 'Cevşen Hatmi' };
 
   // ===================== Kur'an (dönerli) =====================
   const kolAd = (d, c) => (d.basliklar || [])[c] || (c + 1) + '. Hatim';
@@ -150,8 +150,8 @@ const HatimYerAl = (function () {
   // ===================== 30 Gün Hatmi =====================
   /* Kur'an panosundaki "30 Gün Hatmi" sütunu: her ayın 1'inde bir sonraki cüze geçilir (Ramazan'da da).
      Aralık 2026'da n. sıradaki kişi n. cüzü okur (programdan önce okuyanlar Aralık'taki cüzleriyle girer); 1 Ocak'ta n+1'e geçer. */
-  const AY_AD = '30 Gün Hatmi', AY_Y0 = 2026, AY_M0 = 12;
-  function ayMi(d, c) { return /^\s*30\s*g[üu]n\b/i.test(kolAd(d, c)); }
+  const AY_AD = "Aylık Kur'an Hatmi", AY_Y0 = 2026, AY_M0 = 12;
+  function ayMi(d, c) { return /^\s*(30\s*g[üu]n|ayl[ıi]k)\b/i.test(kolAd(d, c)); }
   const ayKol = d => (d.hatimler || []).findIndex((_, c) => ayMi(d, c));
   const bugunStr_ = () => Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyy-MM-dd');
   function ayIdx_(tg) { const a = String(tg).split('-').map(Number); return (((a[0] - AY_Y0) * 12 + a[1] - AY_M0) % 30 + 30) % 30; }
@@ -530,7 +530,7 @@ const HatimYerAl = (function () {
   }
   /* Bilgi ekranı listesi: talepler + son 3 günün girişleri ve "Okudum" işaretleri, en yeni üstte */
   function bilgiListe_() {
-    const L = talepOku_().slice(), sinir = Date.now() - 3 * 864e5, PA = { kuran: "Kur'an", kuran30: '30 Gün', kuranhf: 'Haftalık', ucaylar: 'Üç Aylar', cevsen: 'Cevşen' };
+    const L = talepOku_().slice(), sinir = Date.now() - 3 * 864e5, PA = { kuran: "Kur'an", kuran30: 'Aylık', kuranhf: 'Haftalık', ucaylar: 'Üç Aylar', cevsen: 'Cevşen' };
     try {
       const M = girisOku_();
       Object.keys(M).forEach(k => { const x = M[k], t = Date.parse(x.son); if (!(t >= sinir)) return;
@@ -688,7 +688,7 @@ const HatimYerAl = (function () {
           if (c0 >= 0 && !bos(d.hatimler[c0][r])) return { dolu: true };
           o = { c: c0, r: r, baslik: AY_AD, yeni: false, cz: ayCuz_(r) };
         } else {
-          o = ayIlk(d); if (!o) return { error: '30 Gün Hatmi\'nde boş yer kalmadı.' };
+          o = ayIlk(d); if (!o) return { error: 'Aylık Kur\'an Hatmi\'nde boş yer kalmadı.' };
           if (+b.r !== o.r) return { degisti: true, teklif: Object.assign(o, { etiket: kuranEtiket(o) }) };
         }
         const c = ayKolonu_(d); o.c = c;
@@ -888,6 +888,17 @@ const HatimYerAl = (function () {
     const ben = benimMi_(b.kim), kad = adTemiz(b.kim && b.kim.ad), ka = adTemiz(b.kim && b.kim.a), tam = ka ? ka + ' (' + kad + ')' : kad;
     if (kad.length < 2) return { error: 'İsim bulunamadı' };
     if (!sinir_('birak_' + hsLow(tam).replace(/\s/g, ''))) return { error: 'Çok sayıda işlem yapıldı. Lütfen bir süre sonra tekrar deneyin.' };
+    /* Başkası isimle girip bu kişinin yerini bırakamasın (2026-12-20, kullanıcı istedi): kayıtlarında telefon varsa son 4 hanesi sorulur */
+    try {
+      const R = benimAdlar_(ic, { ad: kad, a: ka }), H = [];
+      Object.keys(R.st).forEach(p => { const T = telListe_(p, R.st[p]), ad = R.A[p].map(hsLow);
+        Object.keys(T).forEach(k => { const h = telHane(T[k]); if (h.length === 10 && ad.indexOf(hsLow(hsTemiz(k))) >= 0 && H.indexOf(h) < 0) H.push(h); }); });
+      if (H.length) {
+        const s4 = String(b.son4 || '').replace(/\D/g, '');
+        if (!s4) return { telSor: true };
+        if (!H.some(h => h.slice(-4) === s4)) return { error: 'Telefon numarasının son 4 hanesi tutmadı.' };
+      }
+    } catch (e) {}
     const zaman = Utilities.formatDate(new Date(), 'Europe/Istanbul', 'dd.MM.yyyy HH:mm');
     const sonuc = ic.kilitle_(() => {
       if (pano === 'kuran' || pano === 'kuran30' || pano === 'kuranhf') {
@@ -1244,7 +1255,7 @@ const HatimYerAl = (function () {
      "📖 30 Gün Hatmi: X. cüz". Herkese açık (abone linki t.html?aN). Takvimler ve etkinlikler 5 dakikada bir parça parça yazılır
      (6 dk sınırı ve Google'ın takvim açma sınırı yüzünden); bitince günde bir kez 24 ay ilerisi tamamlanır. Etkinlik kimliği
      takvim ve aydan üretilir, mükerrer yazılmaz. */
-  const AYTK = { AD: '30 GÜN HATMİ', UFUK: 24, AYLAR: ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'] };
+  const AYTK = { AD: "AYLIK KUR'AN HATMİ", UFUK: 24, AYLAR: ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'] };
   const ayTkIds_ = () => { try { return JSON.parse(props_().getProperty('ay_tk_ids') || '[]') || []; } catch (e) { return []; } };
   function ayTkTetik_(tur) {
     const P = props_(); if (P.getProperty('ay_tk_tetik') === tur) return;
@@ -1284,10 +1295,10 @@ const HatimYerAl = (function () {
         for (const [yy, mm] of H) {
           const key = yy * 100 + mm; if ((son[n] || 0) >= key) continue; if (sure()) break;
           const cz = ayCuz_(n - 1, yy + '-' + mm + '-1'), y2 = mm === 12 ? yy + 1 : yy, m2 = mm === 12 ? 1 : mm + 1;
-          const ev = { id: 'ai' + z(n) + key, summary: '📖 30 Gün Hatmi: ' + cz + '. cüz', transparency: 'transparent',
+          const ev = { id: 'ai' + z(n) + key, summary: "📖 Aylık Kur'an Hatmi: " + cz + '. cüz', transparency: 'transparent',
             description: AYTK.AYLAR[mm - 1] + ' ' + yy + ' boyunca ' + cz + '. cüz okunur. Her ayın 1\'inde bir sonraki cüze geçilir. Allah kabul etsin.',
             start: { date: yy + '-' + z(mm) + '-01' }, end: { date: y2 + '-' + z(m2) + '-01' } };
-          try { Calendar.Events.insert(ev, id); } catch (e) { if (!/already|409|duplicate|exists/i.test(String(e && e.message || e))) throw e; }
+          try { Calendar.Events.insert(ev, id); } catch (e) { if (!/already|409|duplicate|exists/i.test(String(e && e.message || e))) throw e; try { Calendar.Events.patch({ summary: ev.summary, description: ev.description }, id, ev.id); } catch (x) {} }
           son[n] = key; P.setProperty('ay2_tk_son', JSON.stringify(son));
         }
       }
@@ -1388,6 +1399,21 @@ const HatimYerAl = (function () {
         P.setProperty('tek_2026_12_20_ay', '1');
       }
       if (!P.getProperty('ay_tk_tetik')) ayTkTetik_('hizli');
+    } catch (e) {}
+    /* Ad değişikliği (2026-12-20, kullanıcı istedi): "30 Gün Hatmi" → "Aylık Kur'an Hatmi" — panodaki sütun adı, 30 takvimin adı
+       ve takvimlerdeki etkinlik başlıkları bir kez yenilenir (takvimler aynı kalır, abonelikler bozulmaz) */
+    try {
+      const P = PropertiesService.getScriptProperties();
+      if (!P.getProperty('tek_2026_12_20_aylik')) {
+        ic.kilitle_(() => { const t = ic.storeOku_('kuran'); if (!t) return; const d = JSON.parse(t); let ch = false;
+          (d.basliklar || []).forEach((b, i) => { if (/^\s*30\s*g[üu]n\b/i.test(b || '')) { d.basliklar[i] = AY_AD; ch = true; } });
+          if (!ch) return;
+          d.gecmis = [{ t: new Date().toISOString(), m: 'Hatim adı değişti: 30 Gün Hatmi → ' + AY_AD }].concat(d.gecmis || []).slice(0, 300);
+          ic.storeYaz_('kuran', JSON.stringify(d, null, 1)); ic.revArttir_('kuran'); });
+        ayTkIds_().forEach((id, i) => { if (id) try { CalendarApp.getCalendarById(id).setName(AYTK.AD + ' ' + (i + 1)); } catch (e) {} });
+        P.deleteProperty('ay2_tk_son'); P.deleteProperty('ay_tk_tetik'); ayTkTetik_('hizli');
+        P.setProperty('tek_2026_12_20_aylik', '1');
+      }
     } catch (e) {}
     try {
       const P = PropertiesService.getScriptProperties(); if (P.getProperty('tek_2026_12_19_kisisiz')) return;

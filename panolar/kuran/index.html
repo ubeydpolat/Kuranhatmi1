@@ -1540,6 +1540,7 @@ function fixEkCols() {
   const names = data.hatimler.map((_, i) => String((data.basliklar || [])[i] || "").trim());
   let ch = false;
   names.forEach((b, i) => { if (!b || /^ek\s*s[üu]tun/i.test(b)) { const o = b; names[i] = nextHatimName(names.filter((_, j) => j !== i && (j < i || !/^ek\s*s[üu]tun/i.test(names[j]) && names[j]))); if (o !== names[i]) { ch = true; if (o) logOp("Sütun adı değişti: " + o + " → " + names[i]); } } });
+  names.forEach((b, i) => { if (/^\s*30\s*g[üu]n\b/i.test(b)) { names[i] = AY_AD; ch = true; } });
   if (ch) data.basliklar = names;
   return ch;
 }
@@ -1973,7 +1974,7 @@ Yazım kuralları: boş cüz "Boş" yazılır. Başında "~" olan isim üstü ç
 Kayıt ekleme kuralı (kullanıcı bir kişiyi bir cüze eklemek istediğinde):
 1) O kişi o cüzde zaten bir sütunda yazılıysa (yazım farkı ufaksa da) dokunma, sadece bunu söyle.
 2) Değilse ve o cüz numarasında "Boş" bir hücre varsa oraya yaz (en soldaki boşu seç).
-"30 Gün Hatmi" sütunu ayrı bir hatimdir (cüzler her ayın 1'inde bir sonrakine geçer): kullanıcı açıkça "30 gün" demedikçe oraya yazma, boş yer ararken onu sayma.
+"Aylık Kur'an Hatmi" sütunu (eski adı 30 Gün Hatmi) ayrı bir hatimdir (cüzler her ayın 1'inde bir sonrakine geçer): kullanıcı açıkça "aylık" ya da "30 gün" demedikçe oraya yazma, boş yer ararken onu sayma.
 "Haftalık Kur'an Hatmi" sütunu da ayrı bir hatimdir (Ramazan dahil her Cuma bir sonraki cüze geçilir): kullanıcı açıkça "haftalık" demedikçe oraya yazma, boş yer ararken onu sayma.
 3) O cüzde hiç boş yoksa yeni bir hatim sütunu aç ve oraya yaz. Yeni sütunun başlığı hatim sırasına göre bir sonraki numaradır (son sütun "${colName(data.hatimler.length - 1)}" ise yeni sütun "${nextHatimName(data.hatimler.map((_, i) => colName(i)))}" olur); "Ek Sütun" adı kullanılmaz.
 Kullanıcı sesle yazdığı için isimlerde yazım hataları olabilir; tablodaki en yakın ismi düşün.
@@ -2273,8 +2274,8 @@ function _cclCalc() {
 // ---- 30 Gün Hatmi: her ayın 1'inde bir sonraki cüze geçilir (Ramazan'da da aynı düzen).
 // Aralık 2026'da n. sıradaki kişi n. cüzü okur (programdan önce okuyanlar Aralık'taki cüzleriyle girer); 1 Ocak'ta n+1'e geçer.
 // Bu sütun dönerli hatimlerle karışmaz: sağdan kaydırma, ilk boş yer ve yeni hatim hesabına girmez.
-const AY_AD = "30 Gün Hatmi", AY_Y0 = 2026, AY_M0 = 12;
-const AY_RE = /^\s*30\s*g[üu]n\b/i;
+const AY_AD = "Aylık Kur'an Hatmi", AY_Y0 = 2026, AY_M0 = 12;
+const AY_RE = /^\s*(30\s*g[üu]n|ayl[ıi]k)\b/i;
 function isAy(c) { return AY_RE.test(colName(c)); }
 function ayIdx(tg) { const a = String(tg).split("-").map(Number); return (((a[0] - AY_Y0) * 12 + a[1] - AY_M0) % 30 + 30) % 30; }
 function ayCuz(r, tg) { return (r + ayIdx(tg || todayStr())) % 30 + 1; }
@@ -2473,7 +2474,7 @@ function tkBox(n, ps) {
     const wb = el("button", "kkic wa", "💬"); wb.type = "button"; wb.title = "WhatsApp ile gönder"; wb.setAttribute("aria-label", "Takvim linkini WhatsApp ile gönder");
     wb.onclick = () => { const gb = g.box.querySelector(".hwgwbtn"); if (gb) gb.click(); };
     g.box.addEventListener("click", e => { if (e.target.closest && e.target.closest("a.hwwa")) gndMark(n, "takvim"); });
-    row.append(el("span", "kktx", (ps.length > 1 ? colName(p.c) + ": " : "") + `${ne} ${x.cuz}. cüz → ` + (x.ay ? `30 GÜN HATMİ ${p.r + 1}` : x.hf ? `HAFTALIK KUR'AN HATMİ ${p.r + 1}` : `KUR'AN HATİMİ ${x.cuz}`)), c, wb);
+    row.append(el("span", "kktx", (ps.length > 1 ? colName(p.c) + ": " : "") + `${ne} ${x.cuz}. cüz → ` + (x.ay ? `AYLIK KUR'AN HATMİ ${p.r + 1}` : x.hf ? `HAFTALIK KUR'AN HATMİ ${p.r + 1}` : `KUR'AN HATİMİ ${x.cuz}`)), c, wb);
     w.append(row, g.box);
   });
   w.append(el("small", "muted", "Link kişiye özeldir ve süresizdir: takvim " + (ps.every(p => p.ay) ? "her ay" : ps.some(p => p.ay) ? "her hafta / her ay" : "her hafta") + " okuyacağı cüzü gösterir."));
@@ -2969,7 +2970,7 @@ function ayTabloCiz(name, r, h) {
   g.font = `700 21px ${F}`; g.fillStyle = "#111"; g.textAlign = "left";
   const nw = Math.min(g.measureText(name).width, 360); g.fillText(name, 14, HH / 2, 360);
   g.fillStyle = BLUE; g.fillRect(14 + nw + 14, 10, 2, HH - 20);
-  g.textAlign = "center"; g.fillText("30 GÜN HATMİ – CÜZ TAKİP LİSTESİ" + (h ? " (" + (h === 1 ? "İLK" : "İKİNCİ") + " YARI)" : ""), (14 + nw + 30 + W) / 2, HH / 2, W - nw - 60);
+  g.textAlign = "center"; g.fillText("AYLIK KUR'AN HATMİ – CÜZ TAKİP LİSTESİ" + (h ? " (" + (h === 1 ? "İLK" : "İKİNCİ") + " YARI)" : ""), (14 + nw + 30 + W) / 2, HH / 2, W - nw - 60);
   g.fillStyle = "#dcefc8"; g.fillRect(0, HH, W, nb * BH);
   g.fillStyle = BLUE; g.font = `800 15px ${F}`; const L = "AYLIK".split(""), step = nb * BH / (L.length + 1); L.forEach((ch, k) => g.fillText(ch, SIDE / 2, HH + step * (k + 1)));
   g.strokeStyle = GR; g.lineWidth = 2;
@@ -3815,7 +3816,7 @@ function giveMsg(r, h, d, c) {
   const den = k => (h ? `${k}. cüzün ${yariAd(h)}ndan` : `${k}. cüzden`) + ayetBas(k, h), ye = k => (h ? `${k}. cüzün ${yariAd(h)}na` : `${k}. cüze`) + ayetBas(k, h);
   // 30 Gün Hatmi: bu ayın cüzü ve ayın 1'inde geçilecek cüz
   if (c != null && isAy(c)) { const now = ayCuz(r, tg), nx = ayGecis(r, tg, 1)[0];
-    return `30 Gün Hatmi'nde ${den(now)} başlayacaksınız.` + (nx ? ` 1 ${AYDAN[new Date(nx.t).getUTCMonth()]} itibaren ${den(nx.cuz)} devam edeceksiniz; her ayın 1'inde bir sonraki cüze geçilir.` : "") + son; }
+    return `Aylık Kur'an Hatmi'nde ${den(now)} başlayacaksınız.` + (nx ? ` 1 ${AYDAN[new Date(nx.t).getUTCMonth()]} itibaren ${den(nx.cuz)} devam edeceksiniz; her ayın 1'inde bir sonraki cüze geçilir.` : "") + son; }
   // Haftalık Kur'an Hatmi: bu haftanın cüzü ve bir sonraki okunan Cuma (bayram Cumasında ara verilir)
   if (c != null && isHf(c)) { const now = hfCuz(r, tg), nx = hfGecis(r, tg, 1)[0];
     return `Haftalık Kur'an Hatmi'nde ${den(now)} başlayacaksınız.` + (nx ? (nx.t - U(tg) <= 7 * DAYMS ? ` Önümüzdeki cuma ${den(nx.cuz)} devam edeceksiniz.` : ` Bayram nedeniyle ara verilir; ${fmtGun(nx.t)} günü ${den(nx.cuz)} devam edeceksiniz.`) : "") + son; }
@@ -4278,7 +4279,7 @@ if (window.HPYer) HPYer.acilis(() => !!data, n => openCard(n));
 /* Giriş sayfasındaki 30 Gün / Haftalık kartları (?sutun=ay|hf): pano açılınca o hatmin sütununa gidilir ve sütun kısa süre vurgulanır */
 (function () {
   const k = new URLSearchParams(location.search).get("sutun"); if (k !== "ay" && k !== "hf") return;
-  const re = k === "ay" ? /^\s*30\s*g[üu]n\b/i : /^\s*haftal[ıi]k\b/i;
+  const re = k === "ay" ? /^\s*(30\s*g[üu]n|ayl[ıi]k)\b/i : /^\s*haftal[ıi]k\b/i;
   let n = 0;
   const t = setInterval(function () {
     if (++n > 60) return clearInterval(t);

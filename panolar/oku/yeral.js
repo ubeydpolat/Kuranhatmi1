@@ -303,8 +303,8 @@
         if (j.kuranhf.dolu) return hata("Haftalık Kur'an Hatmi'nde şu an boş yer yok.");
         onay("kuranhf", AD.kuranhf, j.kuranhf.etiket, esc(T("kuranhf_teklif_not")), { r: j.kuranhf.r });
       } else if (p === "kuran30") {
-        if (!j.kuran30) return hata("30 Gün Hatmi bilgisi alınamadı.");
-        if (j.kuran30.dolu) return hata("30 Gün Hatmi'nde şu an boş yer yok.");
+        if (!j.kuran30) return hata("Aylık Kur'an Hatmi bilgisi alınamadı.");
+        if (j.kuran30.dolu) return hata("Aylık Kur'an Hatmi'nde şu an boş yer yok.");
         onay("kuran30", AD.kuran30, j.kuran30.etiket, esc(T("kuran30_teklif_not")), { r: j.kuran30.r });
       } else if (p === "kuran") {
         if (!j.kuran) return hata("Kur'an hatmi bilgisi alınamadı.");
@@ -579,7 +579,22 @@
     soru.querySelector("[data-ok]").onclick = function () {
       bekle("Kaydediliyor…");
       var g = Object.assign({ kim: benKim(), pano: y.pano }, KURANLI(y.pano) ? { c: y.c, r: y.r } : y.pano === "cevsen" ? { g: y.g, s: y.s } : { id: y.id });
+      gonder(g);
+    };
+    /* Kayıtlı telefonu olan kişiden numarasının son 4 hanesi istenir (başkası isimle girip yerini bırakamasın) */
+    function telSor(g) {
+      soruAc("<h3>📱 Telefon onayı</h3><p>Kayıtlı telefon numaranızın son 4 hanesini yazın.</p>" +
+        '<input type="tel" inputmode="numeric" maxlength="4" autocomplete="off" style="font:inherit;font-size:1.4rem;letter-spacing:.4em;text-align:center;width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid currentColor;margin:6px 0 4px">' +
+        '<div class="d"><button type="button" data-x>Vazgeç</button><button type="button" class="ana" data-ok>Onayla</button></div>');
+      var inp = soru.querySelector("input"); try { inp.focus(); } catch (e) {}
+      soru.querySelector("[data-ok]").onclick = function () {
+        var v = String(inp.value || "").replace(/\D/g, ""); if (v.length !== 4) { try { inp.focus(); } catch (e) {} return; }
+        bekle("Kaydediliyor…"); gonder(Object.assign({}, g, { son4: v }));
+      };
+    }
+    function gonder(g) {
       cagir("yerBirak", g).then(function (j) {
+        if (j && j.telSor) return telSor(g);
         if (j && j.ok) {
           d.remove(); if (!L.querySelector(".by")) L.innerHTML = "<p>" + esc(T("birak_yok")) + "</p>";
           soruAc("<h3>✓ " + esc(T("birak_tamam_baslik")) + '</h3><p class="yer">' + esc(AD[y.pano] || y.hatim) + ": " + esc(j.yer || y.etiket) + "</p><p>" + esc(T("birak_tamam")) + '</p><div class="d"><button type="button" class="ana" data-ok>Tamam</button></div>');
@@ -591,7 +606,7 @@
         if (j && j.yok) { yerlerim(L); return hata("Bu yer artık sizin adınıza görünmüyor; liste yenilendi."); }
         hata((j && j.error) || "Olmadı. Tekrar deneyin.");
       }, function (e) { hata(hataYaz(e)); });
-    };
+    }
   }
 
   /* ---------- Ana ekran: mübarek gün hatimleri ve ortak okumalar ----------
