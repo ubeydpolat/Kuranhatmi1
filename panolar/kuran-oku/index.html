@@ -3,6 +3,7 @@
 <head>
 <script src="../oku/oniz.js?v=20261219c"></script>
 <script src="../oku/hata.js?v=20261220a"></script>
+<script>/* İşaret simgesi: altın kurdele */var KRD='<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>';</script>
 <script>/* Varsayılan gündüz modu: gece modu yalnız seçilince (hp_tema=dark) */try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
 <script>/* Ekran kilidi kaldırıldı: ekran telefonun döndürme ayarına uyar; eski kayıt silinir */try{localStorage.removeItem("hp_yon")}catch(e){}</script>
 <script>/* Güncel sürüm denetimi: sayfa telefonun önbelleğinden açıldıysa sunucudaki hâli alınır; farklıysa bir kez yenilenir */
@@ -56,7 +57,7 @@ HPTon.uygula();
   .metin, .besmele, .sure .ar { position:relative; }
   .hk { position:absolute; inset:0; padding:inherit; margin:0; background:none; font-family:"NurHareke","KuranYazi","Scheherazade New",serif; pointer-events:none; -webkit-user-select:none; user-select:none; }
   .hk .alt, .hk .nk, .hk .no, .hk .osm, .hk .dz, .hk .fars, .hk .cno, .hk .cicek, .hk .alti::after { visibility:hidden; }
-  .hk .kay.isaret::before { content:"🔖"; font-family:system-ui,sans-serif; font-size:.6em; vertical-align:super; margin-left:2px; visibility:hidden; }
+  .hk .kay.isaret::before { content:""; display:inline-block; width:.42em; height:.5em; background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 22 26%22%3E%3Cpath d=%22M4 1h14v24l-7-6-7 6z%22 fill=%22%23d9ad3f%22 stroke=%22%238a6410%22 stroke-width=%221.4%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E") center/contain no-repeat; font-size:1em; vertical-align:super; margin-left:2px; visibility:hidden; }
   @font-face { font-family:"KuranYazi"; src:url("scheherazade.woff2") format("woff2"); font-display:swap; }
   :root { --bg:#FFF7EE; --ink:#1d2a24; --soft:#6b756f; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --ust2:#245e4a; --vurgu:#b8500e; --altin:#c9a24a; --sayfa:#FFF7EE; --cerceve:#E9CFA8; --ayet:#6b4708; --yazirenk:#1a1410; --lafz:#9e1b1b; --ustyazi:#fff; --cicek:#6b4708; --sad:#c4161c; }
   :root[data-theme=dark] { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --ayet:#f3d68a; --altin:#c9b06a; --vurgu:#e6c77e; --yazirenk:#e4eee0; --lafz:#f0b09a; --ust:#1f4a3d; --ust2:#2f6553; --ustyazi:#e4eee0; --cicek:#f3d68a; --sad:#ff8f80; color-scheme:dark; }
@@ -140,7 +141,7 @@ HPTon.uygula();
   .ay.ayrac { background:transparent; box-shadow:0 0 0 2px rgba(37,99,180,.30); -webkit-box-decoration-break:clone; box-decoration-break:clone; }
   .ay.ayrac { position:relative; }
   .ay.ayrac::before { content:""; position:absolute; right:-.12em; top:-.55em; width:.34em; height:1.1em; background:#2563b4; clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%); box-shadow:none; z-index:1; }
-  .ay.isaret::before { content:"🔖"; font-family:system-ui,sans-serif; font-size:.6em; vertical-align:super; margin-left:2px; }
+  .ay.isaret::before { content:""; display:inline-block; width:.42em; height:.5em; background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 22 26%22%3E%3Cpath d=%22M4 1h14v24l-7-6-7 6z%22 fill=%22%23d9ad3f%22 stroke=%22%238a6410%22 stroke-width=%221.4%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E") center/contain no-repeat; font-size:1em; vertical-align:super; margin-left:2px; }
   .ay.yan { animation:yan 2.2s ease-out; }
   @keyframes yan { 0% { background:rgba(184,80,14,.35); } 100% { background:transparent; } }
   .bilgi { display:flex; gap:8px; align-items:center; justify-content:space-between; background:var(--card); border:1.5px solid var(--altin); border-radius:14px; padding:8px 12px; margin-bottom:12px; font-size:.92rem; }
@@ -405,7 +406,7 @@ HPTon.uygula();
 <header><div class="ic">
   <button class="yuv" id="geri" aria-label="Geri">←</button>
   <div class="baslik"><button id="bas" type="button">Kur'an-ı Kerîm</button><button id="sayfaBil" type="button">Sayfa seç</button></div>
-  <button class="yuv" id="isaretBtn" aria-label="İşarete git">🔖</button>
+  <button class="yuv" id="isaretBtn" aria-label="İşarete git"><svg class="krd" viewBox="0 0 22 26" width="20" height="24" style="vertical-align:middle" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.4" stroke-linejoin="round"/></svg></button>
   <button class="yuv" id="tema" aria-label="Gece modu">🌙</button>
 </div></header>
 <div id="ustBant"><div id="ilerle"></div><div class="sat"><span class="yar"><span id="vakit" role="button">Namaz vakitleri…</span><span id="kalan" role="button"></span></span><span class="yar" id="sayfaB"></span></div></div>
@@ -1402,8 +1403,8 @@ HPTon.uygula();
     var eski = +LS.get(ISK) || 0;
     d.innerHTML = '<div class="kutu imenu"><h3>' + esc(ayAdi(v)) + (HZ || v % 1 || v % 1000 === 0 ? "" : ". ayet") + "</h3>" +
       (var_ ? '<button class="d" data-i="sil" type="button">İşareti kaldır</button>'
-        : eski ? '<p style="text-align:center;margin:0 0 4px;color:var(--soft)">Şu anki işaret: ' + esc(ayAdi(eski) || "başka bir yerde") + '</p><button class="d" data-i="koy" type="button">🔖 İşareti buraya taşı</button>'
-        : '<button class="d" data-i="koy" type="button">🔖 Buraya işaret koy</button>') +
+        : eski ? '<p style="text-align:center;margin:0 0 4px;color:var(--soft)">Şu anki işaret: ' + esc(ayAdi(eski) || "başka bir yerde") + '</p><button class="d" data-i="koy" type="button">' + KRD + ' İşareti buraya taşı</button>'
+        : '<button class="d" data-i="koy" type="button">' + KRD + ' Buraya işaret koy</button>') +
       (hzBolebilir(v) ? '<button class="d acik" data-i="bol" type="button">✂ ' + esc(HZB.ad2) + " buradan başlasın</button>" +
         (HZB.ozel ? '<button class="d acik" data-i="bol0" type="button">↺ Bölmeyi ilk hâline döndür</button>' : "") : "") +
       '<button class="d acik" data-i="x" type="button">Vazgeç</button></div>';
@@ -1420,9 +1421,9 @@ HPTon.uygula();
     var v = +a.dataset.v, L = isListe(), var_ = L.filter(function (x) { return x.c === C && x.v === v; })[0];
     var d = document.createElement("div"); d.className = "perde";
     d.innerHTML = '<div class="kutu imenu"><h3>' + esc(ayAdi(v)) + (v % 1 || v % 1000 === 0 ? "" : ". ayet") + "</h3>" +
-      (var_ ? '<p style="text-align:center;margin:0 0 4px">🔖 <b>' + esc(var_.ad) + '</b></p><button class="d" data-i="sil" type="button">Bu işareti kaldır</button>'
+      (var_ ? '<p style="text-align:center;margin:0 0 4px">' + KRD + ' <b>' + esc(var_.ad) + '</b></p><button class="d" data-i="sil" type="button">Bu işareti kaldır</button>'
         : '<input class="isAd" maxlength="30" placeholder="İşaret adı (ör. Cuma Kehf)" style="width:100%;font:inherit;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--sayfa);color:var(--ink);margin-bottom:6px">' +
-          '<button class="d" data-i="koy" type="button">🔖 İşaret ekle</button>' + (L.length >= 5 ? '<p style="text-align:center;margin:6px 0 0;color:var(--soft);font-size:.85rem">En çok 5 işaret: en eski işaret (' + esc(L[0].ad) + ") kalkar.</p>" : "")) +
+          '<button class="d" data-i="koy" type="button">' + KRD + ' İşaret ekle</button>' + (L.length >= 5 ? '<p style="text-align:center;margin:6px 0 0;color:var(--soft);font-size:.85rem">En çok 5 işaret: en eski işaret (' + esc(L[0].ad) + ") kalkar.</p>" : "")) +
       '<button class="d acik" data-i="x" type="button">Vazgeç</button></div>';
     d.onclick = function (e) {
       var b = e.target.closest("button"); if (e.target === d) return d.remove(); if (!b) return;
@@ -1464,7 +1465,7 @@ HPTon.uygula();
     if (SERB && !HZ && !PQ) {
       /* Kitap okumasında işaret listesi: dokununca gider; ✎ adını değiştirir; 🗑 iki dokunuşla siler */
       var o = document.createElement("div"); o.className = "perde";
-      o.innerHTML = '<div class="kutu imenu"><h3>🔖 İşaretlerim</h3><div class="isL"></div><button class="d acik" data-i="x" type="button">Kapat</button></div>';
+      o.innerHTML = '<div class="kutu imenu"><h3>' + KRD + ' İşaretlerim</h3><div class="isL"></div><button class="d acik" data-i="x" type="button">Kapat</button></div>';
       var isL = o.querySelector(".isL");
       var ciz = function () {
         var L = isListe(); isL.innerHTML = "";
@@ -1500,13 +1501,13 @@ HPTon.uygula();
     if (v && ayEl(v)) {
       /* yanlışlıkla dokununca okunan yerden ayrılmasın: önce sorulur */
       var o = document.createElement("div"); o.className = "perde";
-      o.innerHTML = '<div class="kutu imenu"><h3>🔖 İşaretli yere gidilsin mi?</h3><p style="text-align:center;margin:0 0 6px">' + esc(ayAdi(v)) + '</p>' +
+      o.innerHTML = '<div class="kutu imenu"><h3>' + KRD + ' İşaretli yere gidilsin mi?</h3><p style="text-align:center;margin:0 0 6px">' + esc(ayAdi(v)) + '</p>' +
         '<button class="d" data-i="git" type="button">İşarete git</button><button class="d acik" data-i="x" type="button">Vazgeç, burada kal</button></div>';
       o.onclick = function (e) { var b = e.target.closest("button"); if (e.target !== o && !b) return; o.remove(); if (b && b.dataset.i === "git") { oynadi = true; ayGit(v, true); } };
       document.body.appendChild(o); return;
     }
     var d = document.createElement("div"); d.className = "perde";
-    d.innerHTML = '<div class="kutu imenu"><h3>🔖 İşaret</h3><p style="text-align:center;margin:0 0 6px">' + (v ? "İşaretli " + (HZ ? "yer" : "ayet") + " (" + esc(ayAdi(v)) + ") bu okumada yok." : "Henüz işaret yok.") + "<br>" + (HZ ? "Okuduğunuz satırın" : "Bir ayetin") + " üzerine basılı tutup “Buraya işaret koy” deyin.</p>" +
+    d.innerHTML = '<div class="kutu imenu"><h3>' + KRD + ' İşaret</h3><p style="text-align:center;margin:0 0 6px">' + (v ? "İşaretli " + (HZ ? "yer" : "ayet") + " (" + esc(ayAdi(v)) + ") bu okumada yok." : "Henüz işaret yok.") + "<br>" + (HZ ? "Okuduğunuz satırın" : "Bir ayetin") + " üzerine basılı tutup “Buraya işaret koy” deyin.</p>" +
       '<button class="d acik" type="button">Tamam</button></div>';
     d.onclick = function () { d.remove(); };
     document.body.appendChild(d);
@@ -2383,7 +2384,7 @@ HPTon.uygula();
       ["↕", "Kaydırma", "Parmağınızla yukarı-aşağı kaydırın. Hızlıca fırlatırsanız bir ekranlık sayfa çevrilir: yukarı fırlatınca sonraki, aşağı fırlatınca önceki ekran. Satırlar yarım kesilmez."],
       ["⇅", "Hızlı gitme", "Kaydırınca sağ kenarda ⇅ düğmesi belirir. Onu sürükleyerek uzak yerlere hızla gidersiniz; yanındaki balonda sayfa numarası görünür."],
       ["⛶", "Tam ekran", "Yazının üzerine iki kez hızlıca dokunun. Çıkmak için yine iki kez dokunun ya da telefonun geri tuşuna basın. Tam ekranda en üstte saat, sıradaki namaz vakti ve pil görünür; vakte dokununca beş vakit büyük bir kartta açılır."],
-      ["🔖", "İşaret koyma", "Bir " + (HZ ? "satırın" : "ayetin") + " üzerine parmağınızı yarım saniye basılı tutun ve “Buraya işaret koy”a dokunun; işaretli yer altın çerçeveyle görünür. Üstteki 🔖 düğmesi sizi işaretli yere götürür. Aynı yere yine basılı tutup işareti kaldırabilirsiniz."],
+      [KRD, "İşaret koyma", "Bir " + (HZ ? "satırın" : "ayetin") + " üzerine parmağınızı yarım saniye basılı tutun ve “Buraya işaret koy”a dokunun; işaretli yer altın çerçeveyle görünür. Üstteki ' + KRD + ' düğmesi sizi işaretli yere götürür. Aynı yere yine basılı tutup işareti kaldırabilirsiniz."],
       ["🔵", "Kaldığınız yer", "Sayfadan çıkınca okuduğunuz yer kendiliğinden saklanır ve mavi çerçeveyle gösterilir; sayfayı tekrar açınca oradan devam edersiniz." + (gun ? " Bu okuma günlük olduğu için her yeni gün baştan başlar." : "")],
       ["📑", HZ ? "Bölümlere ulaşma" : PQ ? "Yerlerinize ulaşma" : "Cüz ve sayfalara ulaşma", bolum],
       ["▶", "Otomatik kaydırma", "Yazıya bir kez dokunun; altta bir şerit çıkar. “▶ Kaydır” ile yazı kendiliğinden kayar, “⏸ Dur” ile durur; ekrana parmağınız değince de durur. “〰 Akarak” yazı sürekli yavaşça akar, “⇣ Adım adım” yazı durur ve birkaç saniyede bir satır kayar; düğmeye dokunarak birinden ötekine geçersiniz. Kayarken − ve + ile hızı ayarlarsınız. Şeridin üstünde o yerde kaç sayfa kaldığı yazar."],

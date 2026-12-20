@@ -120,9 +120,9 @@
     var isK = document.createElement("div"); w.appendChild(isK);
     var isCiz = function () {
       var L = J("ko_iz_serbest_isaretler", []); isK.innerHTML = "";
-      if (L.length > 1) isK.appendChild(kk("🔖", "İşaretleriniz (" + L.length + ")", L.slice().reverse().map(function (x) { return x.ad; }).join(" · "), function () { isaretPanel(isCiz); }));
+      if (L.length > 1) isK.appendChild(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', "İşaretleriniz (" + L.length + ")", L.slice().reverse().map(function (x) { return x.ad; }).join(" · "), function () { isaretPanel(isCiz); }));
       else if (L.length === 1) isaretSatir(isK, L[0], isCiz);
-      else if (son) isK.appendChild(kk("🔖", "İşaretleriniz", "Henüz yok. Okurken bir ayete basılı tutup “İşaret ekle” deyin.", null, "sade"));
+      else if (son) isK.appendChild(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', "İşaretleriniz", "Henüz yok. Okurken bir ayete basılı tutup “İşaret ekle” deyin.", null, "sade"));
     };
     isCiz();
     w.appendChild(baslik("Git"));
@@ -134,7 +134,7 @@
   /* İşaret satırı: dokununca o yere gider; ✎ adını değiştirir, 🗑 siler */
   function isaretSatir(kap, x, yenile) {
     var r = document.createElement("div"); r.className = "kisr";
-    r.appendChild(kk("🔖", x.ad, x.yer + " · Sayfa " + x.p, function () { git(link("c=" + x.c + "&ay=" + x.v)); }));
+    r.appendChild(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', x.ad, x.yer + " · Sayfa " + x.p, function () { git(link("c=" + x.c + "&ay=" + x.v)); }));
     var du = document.createElement("button"); du.type = "button"; du.className = "ik"; du.textContent = "✎"; du.setAttribute("aria-label", "Adını değiştir");
     var si = document.createElement("button"); si.type = "button"; si.className = "ik sil"; si.textContent = "🗑"; si.setAttribute("aria-label", "Sil");
     r.append(du, si); kap.appendChild(r);
@@ -247,7 +247,7 @@
     var bl = function (hz) { return "hz=" + hz + "&tum=1"; };
     var son = J("hz_serbest_sonyer", null), is = J("hz_serbest_isaret", null);
     if (son && son.hz) w.appendChild(kk("📍", "Kaldığınız yer", son.ad + " · Sayfa " + son.p + " · " + zaman(son.t), function () { var s2 = J("hz_serbest_sonyer", null) || son; git(link("hz=" + s2.hz + (s2.tum ? "&tum=1" : ""))); }, "vurgu"));
-    if (is && is.hz) w.appendChild(kk("🔖", "İşaretiniz", is.ad + " · Sayfa " + is.p, function () { git(link("hz=" + is.hz + (is.tum ? "&tum=1" : "") + "&ay=" + is.v)); }));
+    if (is && is.hz) w.appendChild(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', "İşaretiniz", is.ad + " · Sayfa " + is.p, function () { git(link("hz=" + is.hz + (is.tum ? "&tum=1" : "") + "&ay=" + is.v)); }));
     w.appendChild(baslik("Bölümler"));
     BOLUM.forEach(function (b, i) { w.appendChild(kk(String(i + 1), b[1], "Sayfa " + b[2], function () { git(link(bl(b[0]) + "&bas=1")); })); });
     panel("Hizbü'l-Hakaik", w, yd === true);
