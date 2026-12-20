@@ -2415,6 +2415,8 @@ HPTon.uygula();
       var bas = bantBas(), ust = bas, H = innerHeight, P = 2;
       var ilkTam = Infinity, sonTam = -Infinity, ustYarim = null, altYarim = null, altYarimT = Infinity, ustYarimB = -Infinity;
       [].forEach.call(document.querySelectorAll("#icerik " + BIRIM.split(", ").join(", #icerik ")), function (e) {
+        /* sondaki kart (“✓ Okudum” düğmesi içinde) örtülmez: yarısı görünse de düğmesi görünür */
+        if (e.classList.contains("son")) return;
         var b = e.getBoundingClientRect(); if (b.bottom < bas - 2 || b.top > H + 2) return;
         var R = e.classList.contains("ay") || e.classList.contains("duaS") ? e.getClientRects() : [b];
         for (var i = 0; i < R.length; i++) {
