@@ -269,7 +269,7 @@
     ic.querySelectorAll(".hatim[data-p]").forEach(function (d) {
       var p = d.getAttribute("data-p"), bi = d.querySelector("[data-bilgi]"), bp = d.querySelector(".bilgi");
       bi.onclick = function () { bp.hidden = !bp.hidden; bi.setAttribute("aria-expanded", String(!bp.hidden)); };
-      d.querySelector("[data-al]").onclick = function () { kimHazir(function () { yerAl(p, d); }); };
+      d.querySelector("[data-al]").onclick = function () { duyuru(p, function () { kimHazir(function () { yerAl(p, d); }); }); };
     });
     ic.querySelectorAll("[data-mh]").forEach(function (b) {
       b.onclick = function () {
@@ -279,6 +279,13 @@
       };
     });
     if (window.HPYon) HPYon.yeral(ic);   /* yönetici cihazı: hatim sayfası, mübarek aç/kapat (yonetici.js) */
+  }
+  /* Kayıt duyurusu: 28 Aralık 2026 Pazartesi akşamına kadar 30 Gün ve Haftalık hatimde "Yer al"a her dokunuşta gösterilir */
+  function duyuru(p, devam) {
+    var m = (p === "kuran30" || p === "kuranhf") && Date.now() < new Date(2026, 11, 29).getTime() ? T("duyuru_" + p) : "";
+    if (!m || m === "duyuru_" + p) return devam();
+    soruAc("<h3>📌 " + esc(AD[p]) + "</h3><p>" + esc(m) + '</p><div class="d"><button type="button" class="ana" data-ok>Tamam</button></div>');
+    soru.querySelector("[data-ok]").onclick = function () { soruKapa(); devam(); };
   }
   function durumAl() { return cagir("yerDurum").then(function (j) { durum = j || {}; return durum; }); }
   function yerAlKuran() { yerAl("kuran"); }   /* "Herhangi bir cüzü al": ilk boş cüz teklif edilir */
