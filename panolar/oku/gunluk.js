@@ -100,6 +100,12 @@
     { id: "n:20261220-hatimduasi", g: [2026, 12, 20], s: "🤲", y: "Yenilik: Hatim Duası", alt: "Kur'an'ın sonunda, Nâs sûresinden sonra Hatim Duası okunabilir." },
   ];
   var ynGor = LSj("hp_yenilik", {});
+  /* Uygulamayı bu cihazda ilk kez açan (yeni kuran) kişiye eski yenilikler gösterilmez: hepsi görülmüş sayılır.
+     Önceden kullanmış sayılmak için: yenilik/günlük kart görmüş, isimle girmiş ya da bir şey okumuş olmak. */
+  if (!LSg("hp_yenilik") && !LSg("hp_gk_gor") && !LSg("hp_oku_ad") && !LSg("hp_son_sayfa")) {
+    YENILIK.forEach(function (x) { ynGor[x.id] = BUGUN; });
+    LSs("hp_yenilik", JSON.stringify(ynGor));
+  }
 
   /* ---------- Panodan gönderilen mesajlar (Mesajlar → 📲 Uygulamaya): her mesaj bu cihazda bir kez, Kapat'a basılana kadar ---------- */
   var msGor = LSj("hp_msj_gor", {});
