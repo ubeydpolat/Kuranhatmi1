@@ -16,9 +16,9 @@
   /* Yazılar yönetici panosundan (Okuma Uygulaması) değiştirilir: metin.js */
   var T = function (k, d) { return window.HPMetin ? HPMetin.T(k, d) : k; };
   var BILGI = {}, AD = {};
-  var adlar = function () { ["kuran", "kuran30", "kuranhf", "sahsi", "ucaylar", "cevsen"].forEach(function (p) { BILGI[p] = T("bilgi_" + p); AD[p] = T("hatim_" + p); }); };
+  var adlar = function () { ["kuran", "kuran30", "kuranhf", "sahsi", "ucaylar", "cevsen", "hizbk"].forEach(function (p) { BILGI[p] = T("bilgi_" + p); AD[p] = T("hatim_" + p); }); };
   adlar();
-  var IK = { kuran: "📖", kuran30: "🗓", kuranhf: "📅", sahsi: "📗", ucaylar: "🌙", cevsen: "📿", mubarek: "🕌" };
+  var IK = { kuran: "📖", kuran30: "🗓", kuranhf: "📅", sahsi: "📗", ucaylar: "🌙", cevsen: "📿", hizbk: "📘", mubarek: "🕌" };
   var KURANLI = function (p) { return p === "kuran" || p === "kuran30" || p === "kuranhf"; };
 
   /* ---------- sunucu: aynı projenin dağıtımlarından yeni işlemleri bilen ilk cevap verir ---------- */
@@ -218,9 +218,14 @@
       location.href = "https://wa.me/90" + d + "?text=" + encodeURIComponent(m);
     };
     var ok = soru.querySelector("[data-ok]");
+    /* Hizbü'l-Kur'an: kart bu telefonda hemen görünsün. Başka hatimde yeri yoksa okuyucu adı yazılmaz
+       (okuma yerleri listesi boş kalır); kayıtlı-yersiz ekranda kart görünür. */
+    var sadeceHk = pano === "hizbk" && !(Array.isArray(j.L) && j.L.length);
+    if (pano === "hizbk" && kendi && j.hk && window.HPHizbk) HPHizbk.ekle(j.hk, j.ad, j.a);
     var git = function () {
       /* kendisi için: okuyucu bu telefonda kayıtlı olur, normal okuma sayfası (okuma yerleri) güncel yerlerle açılır */
-      if (!kayitli()) { LSs("hp_oku_ad", j.ad); LSs("hp_oku_a", j.a || ""); if (j.t) LSs("hp_oku_t", j.t); }
+      if (!kayitli() && !sadeceHk) { LSs("hp_oku_ad", j.ad); LSs("hp_oku_a", j.a || ""); if (j.t) LSs("hp_oku_t", j.t); }
+      if (sadeceHk && !kayitli() && !LSg("hp_ya_kim") && k.tel) LSs("hp_ya_kim", JSON.stringify({ ad: k.ad, tel: k.tel }));
       LSs("hp_oku_kayitsiz", null);
       try { sessionStorage.removeItem("hp_ky_oturum"); } catch (e) {}
       /* sunucu kişinin yerlerini de verdiyse liste hemen açılır (okuma dizini gecikse de) */
@@ -248,7 +253,7 @@
     }
     h += '<p id="yaUyari" class="hata kutu" hidden style="color:#b3261e;font-weight:650"></p>';
     /* hatimlerin sırası ve görünürlüğü yönetici panosundan değişir */
-    var sira = window.HPMetin ? HPMetin.gorunen("yeral") : ["kuran", "kuran30", "kuranhf", "sahsi", "ucaylar", "cevsen", "mubarek"];
+    var sira = window.HPMetin ? HPMetin.gorunen("yeral") : ["kuran", "kuran30", "kuranhf", "sahsi", "ucaylar", "cevsen", "hizbk", "mubarek"];
     sira.forEach(function (p) {
       if (p === "sahsi") { h += sahsiSatir(); return; }
       if (p === "mubarek") {
@@ -331,6 +336,9 @@
       } else if (p === "kuran") {
         if (!j.kuran) return hata("Kur'an hatmi bilgisi alınamadı.");
         onay("kuran", AD.kuran, j.kuran.etiket, esc(T("kuran_teklif_not")) + (j.kuran.yeni ? " (Bütün hatimler dolu olduğu için yeni bir hatim açılır.)" : ""), { c: j.kuran.c, r: j.kuran.r });
+      } else if (p === "hizbk") {
+        if (!j.hizbk) return hata("Hizbü'l-Kur'an Hatmi bilgisi alınamadı.");
+        onay("hizbk", AD.hizbk, j.hizbk.etiket, esc(T("hizbk_teklif_not")) + (j.hizbk.yeni ? " (Bütün gruplar dolu olduğu için yeni bir grup açılır.)" : ""), { g: j.hizbk.g, s: j.hizbk.s });
       } else {
         if (!j.cevsen) return hata("Cevşen hatmi bilgisi alınamadı.");
         if (j.cevsen.dolu) return hata("Cevşen hatminde şu an boş yer yok.");
@@ -544,11 +552,13 @@
         /* gece: yeşil koyu laciverde karışmasın, altın renk */
         "[data-theme=dark] .sr.srAna{border-color:var(--altin)!important;background:rgba(216,178,90,.1)!important}[data-theme=dark] .sr.srAna .sy,[data-theme=dark] .sr.srAna .ok{color:var(--altin)}[data-theme=dark] .sr.srAna .si{background:var(--altin);color:#1d2a24}";
       document.head.appendChild(st); }
-    if (!kayitli()) return;
+    /* yalnız Hizbü'l-Kur'an'da yeri olan okuyucu da hatmini bırakabilir */
+    var hkVar = false; try { var hh = JSON.parse(LSg("hp_hk") || "null"); hkVar = !!(hh && hh.ad && hh.yerler && hh.yerler.length); } catch (e) {}
+    if (!kayitli() && !hkVar) return;
     var L = document.createElement("div"); L.className = "byL"; L.hidden = true;
     var r = satir("🚪", esc(T("ayar_hatim_birak")), null, function () { L.hidden = !L.hidden; if (!L.hidden) yerlerim(L); });
     kutu.appendChild(r); kutu.appendChild(L);
-    telSatir(kutu, satir);
+    if (kayitli()) telSatir(kutu, satir);
   }
   /* ☰ Menü → "Telefonumu ekle": panolarda telefonu kayıtlı olmayan okuyucuya görünür; yazılan numara panolara kaydedilir */
   function telSatir(kutu, satir) {
@@ -581,7 +591,12 @@
     soru.querySelector("[data-ok]").onclick = kaydet;
     t.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); kaydet(); } });
   }
-  var benKim = function () { return { ad: LSg("hp_oku_ad") || "", a: LSg("hp_oku_a") || "", t: LSg("hp_oku_t") || "" }; };
+  var benKim = function () {
+    if (LSg("hp_oku_ad")) return { ad: LSg("hp_oku_ad") || "", a: LSg("hp_oku_a") || "", t: LSg("hp_oku_t") || "" };
+    /* yalnız Hizbü'l-Kur'an'da yeri olan okuyucu: yer alırken saklanan ad */
+    try { var h = JSON.parse(LSg("hp_hk") || "null"); if (h && h.ad) return { ad: h.ad, a: h.a || "", t: "" }; } catch (e) {}
+    return { ad: "", a: "", t: "" };
+  };
   function yerlerim(L) {
     L.innerHTML = "<p>Yerleriniz yükleniyor…</p>";
     cagir("yerlerim", { kim: benKim() }).then(function (j) {
@@ -602,7 +617,7 @@
       '<div class="d"><button type="button" data-x>Hayır</button><button type="button" class="ana" data-ok>Evet, bırakıyorum</button></div>');
     soru.querySelector("[data-ok]").onclick = function () {
       bekle("Kaydediliyor…");
-      var g = Object.assign({ kim: benKim(), pano: y.pano }, KURANLI(y.pano) ? { c: y.c, r: y.r } : y.pano === "cevsen" ? { g: y.g, s: y.s } : { id: y.id });
+      var g = Object.assign({ kim: benKim(), pano: y.pano }, KURANLI(y.pano) ? { c: y.c, r: y.r } : y.pano === "cevsen" || y.pano === "hizbk" ? { g: y.g, s: y.s } : { id: y.id });
       gonder(g);
     };
     /* Kayıtlı telefonu olan kişiden numarasının son 4 hanesi istenir (başkası isimle girip yerini bırakamasın) */
@@ -620,6 +635,7 @@
       cagir("yerBirak", g).then(function (j) {
         if (j && j.telSor) return telSor(g);
         if (j && j.ok) {
+          if (y.pano === "hizbk" && window.HPHizbk) HPHizbk.cikar(y);
           d.remove(); if (!L.querySelector(".by")) L.innerHTML = "<p>" + esc(T("birak_yok")) + "</p>";
           soruAc("<h3>✓ " + esc(T("birak_tamam_baslik")) + '</h3><p class="yer">' + esc(AD[y.pano] || y.hatim) + ": " + esc(j.yer || y.etiket) + "</p><p>" + esc(T("birak_tamam")) + '</p><div class="d"><button type="button" class="ana" data-ok>Tamam</button></div>');
           /* okuma listesi güncel yerlerle yeniden açılır */

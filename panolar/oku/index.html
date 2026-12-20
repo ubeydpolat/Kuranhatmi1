@@ -22,7 +22,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Okuma">
 <title>Okuma yerleriniz</title>
-<script src="metin.js?v=20261220s4"></script>
+<script src="metin.js?v=20261220h1"></script>
 <script>try{var t=localStorage.getItem("hp_tema");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <script>/* Renk tonları (okuma sayfasıyla ortak: hp_ton_g / hp_ton_k). Ana ekranın ilk tonları (gündüz 1, gece 2) mevcut görünümdür; seçilmemişse görünüm değişmez */
 window.HPTonA={
@@ -929,13 +929,14 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   f.hidden = false;
 })();
 </script>
-<script src="bildirim.js?v=20261220s2"></script>
+<script src="bildirim.js?v=20261220h2"></script>
 <script src="kitap.js?v=20261220s1"></script>
-<script src="yeral.js?v=20261220s1"></script>
+<script src="yeral.js?v=20261220h1"></script>
 <script src="sahsi.js?v=20261220s5"></script>
-<script src="gunluk.js?v=20261220s3"></script>
+<script src="hizbk.js?v=20261220h1"></script>
+<script src="gunluk.js?v=20261220h1"></script>
 <script src="geri.js?v=20261220s1"></script>
 <script>/* Grup sorumlusu bölümü: sorumluya gönderilen linkle (?sor=ANAHTAR) bir kez etkinleşir; yalnız o cihazda yüklenir */try{var sm=/[?&]sor=([a-z0-9]{8,40})/i.exec(location.search),sa=!!sm;if(sm){localStorage.setItem("hp_sor_k",sm[1]);history.replaceState(history.state,"",location.pathname+location.search.replace(/([?&])sor=[^&]*&?/,"$1").replace(/[?&]$/,"")+location.hash)}if(localStorage.getItem("hp_sor_k")){var ss=document.createElement("script");ss.src="sorumlu.js?v=20261220s1";if(sa)ss.onload=function(){setTimeout(function(){if(window.HPSor)HPSor.ac()},1200)};document.body.appendChild(ss)}}catch(e){}</script>
-<script>/* Yönetici bölümü yalnız panoların şifresi kayıtlı cihazda yüklenir (okuyucuların uygulaması ağırlaşmaz) */try{if(localStorage.getItem("hp_key")){var ys=document.createElement("script");ys.src="yonetici.js?v=20261220y1";document.body.appendChild(ys)}}catch(e){}</script>
+<script>/* Yönetici bölümü yalnız panoların şifresi kayıtlı cihazda yüklenir (okuyucuların uygulaması ağırlaşmaz) */try{if(localStorage.getItem("hp_key")){var ys=document.createElement("script");ys.src="yonetici.js?v=20261220h1";document.body.appendChild(ys)}}catch(e){}</script>
 </body>
 </html>

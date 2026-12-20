@@ -128,7 +128,7 @@
     h += "<span>✓ " + okudu + "/" + kisi + " <i>bugün okudu</i></span></div>";
     if (j.ozet && j.ozet.bosCuz.length) h += '<div class="oz"><span><i>Boş cüzler:</i> ' + j.ozet.bosCuz.join(", ") + "</span></div>";
     h += '<input class="ara" type="search" placeholder="🔍 İsim ara" autocomplete="off"><div class="lsW"></div>' +
-      '<div class="dg"><button type="button" data-ok>📊 Okuma özeti</button><button type="button" class="ana" data-yv>➕ Yer ver</button></div>';
+      (PANO_URL[p] ? '<div class="dg"><button type="button" data-ok>📊 Okuma özeti</button><button type="button" class="ana" data-yv>➕ Yer ver</button></div>' : "");   /* Hizbü'l-Kur'an'ın ayrı panosu yok */
     ic.innerHTML = h;
     var W = ic.querySelector(".lsW"), A = ic.querySelector(".ara");
     var liste = function () {
@@ -150,9 +150,10 @@
     A.addEventListener("input", liste);
     W.onclick = function (e) {
       var b = e.target.closest(".ks"); if (!b) return;
-      if (b.hasAttribute("data-bos")) return cerceve(PANO_URL[p], j.ad);
+      if (b.hasAttribute("data-bos")) return PANO_URL[p] ? cerceve(PANO_URL[p], j.ad) : null;
       var y = G[+b.getAttribute("data-g")].yerler[+b.getAttribute("data-i")]; if (y) kisiKarti(y.ad);
     };
+    if (!PANO_URL[p]) return;
     ic.querySelector("[data-yv]").onclick = function () { cerceve(PANO_URL[p], j.ad); };
     ic.querySelector("[data-ok]").onclick = function () { cerceve(PANO_URL[p] + "?bolum=okuozet", "Okuma özeti"); };
   }

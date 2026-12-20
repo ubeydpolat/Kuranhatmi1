@@ -86,6 +86,7 @@
      k: konu. Aynı konudaki düzenlemelerden yalnız en sondaki (listede en altta olan) gösterilir; o görülünce konunun hepsi görülmüş sayılır.
      Bu yüzden aynı konuya yeni satır eklenince yazısı o özelliğin son hâlini bütün olarak anlatmalı. */
   var YENILIK = [
+    { id: "n:20261220-hizbk", g: [2026, 12, 20], s: "📘", y: "Yenilik: Hizbü'l-Kur'an Hatmi", alt: "Hatim al'dan Hizbü'l-Kur'an Hatmi'ne yer alabilirsiniz. Her gün bir sonraki bölümü okursunuz, ay içinde Hizbü'l-Kur'an bir defa tamamlanır. Bugünkü bölümünüz ana ekrandaki kartta görünür." },
     { id: "n:20261219-hatim", g: [2026, 12, 19], s: "📥", y: "Yenilik: Hatimden yer almak", alt: "Ana ekranın en altındaki “Hatim al” düğmesiyle yer alabilirsiniz. Cüz alırken istediğiniz cüzü seçebilirsiniz; doluysa en yakın boş cüzler önerilir." },
     { id: "n:20261219-tekrar", k: "sayac", g: [2026, 12, 19], s: "📿", y: "Yenilik: Tekrarlı okumalarda sayaç", alt: "Sekine, Tahmidiye, Tefriciye gibi tekrarlı okumalarda sağ kenardaki kırmızı şeride dokunarak sayarsınız. Okunan sayı üstte görünür; yanlış sayınca yanındaki −1 ile geri alırsınız." },
     { id: "n:20261219-sayfa", g: [2026, 12, 19], s: "📄", y: "Yenilik: Sayfa göstergesi", alt: "Okurken sayfa çevirdikçe altta kaçıncı sayfada olduğunuz ve okuduğunuz yerin toplam sayfası kısa süre görünür (ör. Tahmidiye · 3 / 22)." },
