@@ -768,7 +768,7 @@
     if (eski) return;
     var d = anaBlok(); if (!d) return;
     anaYerlesiyor = true;
-    var hedef = ana.querySelector(".son") || ana.querySelector(".kayitli");
+    var hedef = ana.querySelector(".hatimAlt") || ana.querySelector(".son") || ana.querySelector(".kayitli");   /* "Allah kabul etsin" daima en sonda kalır */
     if (hedef && hedef.parentNode === ana) ana.insertBefore(d, hedef); else ana.appendChild(d);
     anaYerlesiyor = false;
   }

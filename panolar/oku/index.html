@@ -897,9 +897,10 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     var p = x.ad.split(" – "), b = p.shift(), e = p.filter(function (t) { return !/^\s*\d+\s*\.?\s*hatim\s*$/i.test(t); }).join(" – "); /* "N. Hatim" ibaresi gösterilmez */
     /* tek satır: simge · hatim adı (ek bilgi) · sağda bugünkü yer ve okundu işareti */
     return '<a class="yer hs" href="' + esc(u) + '"><span class="ik">' + ik(b) + '</span><span class="ad"><b>' + esc(b) + "</b>" + (e ? '<span class="ek">' + esc(e) + "</span>" : "") + '</span><span class="sag">' + esc(bugunYer(x.q)) + durum(x) + '</span><span class="ok">›</span></a>';
-  }).join("") + '<p class="son">' + esc(T("liste_son")) + '</p>' +   /* "Başka isimle açın" ☰ Menü'de */
-    /* en altta "Hatim al" (kolay ulaşılsın diye; ☰ Menü'deki de durur) */
-    '<div class="secim hatimAlt"><button type="button">➕ ' + esc(T("ayar_hatim_al")) + '</button></div>';
+  }).join("") +   /* "Başka isimle açın" ☰ Menü'de */
+    /* altta "Hatim al" (kolay ulaşılsın diye; ☰ Menü'deki de durur); "Allah kabul etsin" daima en sonda */
+    '<div class="secim hatimAlt"><button type="button">➕ ' + esc(T("ayar_hatim_al")) + '</button></div>' +
+    '<p class="son">' + esc(T("liste_son")) + '</p>';
   ana.querySelector(".hatimAlt button").onclick = function () { if (window.HPMetin && HPMetin.KISITLI) return; if (window.HPYerAl) HPYerAl.hatimAl(); };
   /* İsimle giriş yapıldıysa (n=1) adres çubuğunda kişinin adı ve yerleri kalmasın: tarayıcıdan paylaşılan link de isimsiz grup linki olur.
      Sayfa yeniden açılınca bu telefonda saklı adla güncel yerler yeniden bulunur. */
@@ -928,7 +929,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
 </script>
 <script src="bildirim.js?v=20261220z2"></script>
 <script src="kitap.js?v=20261219b"></script>
-<script src="yeral.js?v=20261220z1"></script>
+<script src="yeral.js?v=20261220z2"></script>
 <script src="gunluk.js?v=20261220z2"></script>
 <script src="geri.js?v=20261219a"></script>
 <script>/* Yönetici bölümü yalnız panoların şifresi kayıtlı cihazda yüklenir (okuyucuların uygulaması ağırlaşmaz) */try{if(localStorage.getItem("hp_key")){var ys=document.createElement("script");ys.src="yonetici.js?v=20261220y1";document.body.appendChild(ys)}}catch(e){}</script>
