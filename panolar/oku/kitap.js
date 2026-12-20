@@ -69,7 +69,7 @@
     ".kuyari .kl a b{flex:1;min-width:0}.kuyari .kl a small{opacity:.75;font-weight:600}";
   document.head.appendChild(css);
   var font = document.createElement("style");
-  font.textContent = "@font-face{font-family:'NurYazi';src:url('" + OKU + "osman-taha-nur.woff2') format('woff2');font-display:swap}";
+  font.textContent = "@font-face{font-family:'NurYazi';src:url('" + OKU + "osman-taha-2.woff2') format('woff2');font-display:swap}";
   document.head.appendChild(font);
 
   /* ---------- paneller (telefonun geri tuşu paneli kapatır) ---------- */

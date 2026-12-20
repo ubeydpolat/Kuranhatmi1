@@ -42,14 +42,14 @@ window.HPTon = {
 };
 HPTon.uygula();
 </script>
-<link rel="preload" href="osman-taha-nur.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="osman-taha-2.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="scheherazade.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="osman-taha.woff2" as="font" type="font/woff2" crossorigin>
 <style>
   /* Metin yazısı: KFGQPC Uthmanic HAFS (Osman Taha hattı); Diyanet metni bu yazı tipine uyarlanır (uyarla()). Farsça harfli kelimeler Scheherazade */
   @font-face { font-family:"MushafYazi"; src:url("osman-taha.woff2") format("woff2"); font-display:swap; }
-  /* Metin hattı: Risale-i Nur Programı'ndaki Osman Taha (harf + hareke dosyaları birleştirildi; Türk usulü hareke doğru yerinde). Eski Osman Taha yalnız ayet/kısım numarası süsleri için */
-  @font-face { font-family:"NurYazi"; src:url("osman-taha-nur.woff2") format("woff2"); font-display:swap; }
+  /* Metin hattı: Osman Taha (Türk usulü hareke doğru yerinde). Eski Osman Taha yalnız ayet/kısım numarası süsleri için */
+  @font-face { font-family:"NurYazi"; src:url("osman-taha-2.woff2") format("woff2"); font-display:swap; }
   @font-face { font-family:"KuranYazi"; src:url("scheherazade.woff2") format("woff2"); font-display:swap; }
   :root { --bg:#FFF7EE; --ink:#1d2a24; --soft:#6b756f; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --ust2:#245e4a; --vurgu:#b8500e; --altin:#c9a24a; --sayfa:#FFF7EE; --cerceve:#E9CFA8; --ayet:#6b4708; --yazirenk:#1a1410; --lafz:#9e1b1b; --ustyazi:#fff; --cicek:#6b4708; --sad:#c4161c; }
   :root[data-theme=dark] { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --ayet:#f3d68a; --altin:#c9b06a; --vurgu:#e6c77e; --yazirenk:#e4eee0; --lafz:#f0b09a; --ust:#1f4a3d; --ust2:#2f6553; --ustyazi:#e4eee0; --cicek:#f3d68a; --sad:#ff8f80; color-scheme:dark; }
@@ -835,7 +835,7 @@ HPTon.uygula();
     /* NurYazi esre-i kasrı (ٖ) Diyanet'teki gibi çizer; dönüştürülmez.
        ࣑ ࣒ (okunmayan harfin altındaki yuvarlak) ve ࣙ (nun-ı kasra) yazı tipinde yok: işaretli harf ayrı bir kutuya alınır,
        işaret CSS ile o harfin altına küçük çizilir (kelime aynı yazı tipinde ve bitişik kalır) */
-    /* Harflerin altındaki yuvarlaklar (࣑ ࣒) yazılmaz: Risale-i Nur Programı (APK) metninde bu yerlerde işaret yok (اُولٰٓئِكَ, اٰمَنُوا) */
+    /* Harflerin altındaki yuvarlaklar (࣑ ࣒) yazılmaz: metinde bu yerlerde işaret yok (اُولٰٓئِكَ, اٰمَنُوا) */
     t = t.replace(/[\u08D1\u08D2]/g, "");
     /* Uzatma çizgisi üstündeki hemze (سَيِّـَٔاتِ, شَيْـًٔا, فَسْـَٔلُوا, الْـٰٔنَ): yazı tipi hemzeyi dişsiz, şedde gibi üst üste çiziyordu.
        Türk mushafındaki gibi hemzeli ye (ئ) ile yazılır: سَيِّئَاتِ, شَيْئًا, فَسْئَلُوا */
@@ -2166,8 +2166,7 @@ HPTon.uygula();
       '<div class="izg">' + (HZ > 1 ? '<button class="d acik" data-hz="' + (HZ - 1) + '"><span class="okis">❮</span><span>' + esc(B[HZ - 2].ad) + "</span></button>" : "<span></span>") +
       (HZ < B.length ? '<button class="d acik" data-hz="' + (HZ + 1) + '"><span>' + esc(B[HZ].ad) + '</span><span class="okis">❯</span></button>' : "<span></span>") + "</div>") +
       (GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" type="button" style="width:100%">' + (SERB ? "← Okuma ekranına dön" : "← Hatim listesine dön") + '</button></div>'
-        : '<div style="margin-top:12px"><a class="d" href="../evrad/hizb/?liste=1&ici=1" onclick="location.replace(this.href);return false" style="display:block;text-decoration:none;text-align:center">← Hatim listesine dön</a></div>') + "</div>" +
-      '<p class="kaynak">Metin: ' + esc(V.kaynak) + ". Kitaptaki sayfa numaraları bu baskıya göredir.</p>";
+        : '<div style="margin-top:12px"><a class="d" href="../evrad/hizb/?liste=1&ici=1" onclick="location.replace(this.href);return false" style="display:block;text-decoration:none;text-align:center">← Hatim listesine dön</a></div>') + "</div>";
     $("#icerik").innerHTML = html;
     [].forEach.call(document.querySelectorAll("[data-tkr]"), function (el) { el.onclick = function () { tkrAc(TKR[+el.dataset.tkr], S.x); }; });
     if ($("#hatmeDon")) $("#hatmeDon").onclick = $("#geri").onclick;
@@ -2549,6 +2548,6 @@ HPTon.uygula();
   } catch (e) {}
 })();
 </script>
-<script src="../oku/bildirim.js?v=20261220z2"></script>
+<script src="../oku/bildirim.js?v=20261220z3"></script>
 </body>
 </html>
