@@ -624,7 +624,7 @@
       var ah = document.createElement("hr"); ah.className = "mAy"; ic.appendChild(ah);   /* ara başlık yerine ince çizgi */
     }
     if (window.HPYon) HPYon.menu(ic, P.kapa, satir);
-    if (window.HPSor) HPSor.menu(ic, P.kapa, satir);   /* grup sorumlusu cihazı: kendi hatmi (sorumlu.js) */   /* yönetici cihazı: 👥 Kişiler, 💬 Mesajlar (yonetici.js) */
+    if (window.HPSor) HPSor.menu(ic, P.kapa, satir);   /* grup sorumlusu cihazı: kendi hatmi (sorumlu.js) */   /* yönetici cihazı: 🗂 Panolar (yonetici.js) */
     ic.appendChild(satir("🔔", "Bildirimler", null, bildirimPanel));
     K.forEach(function (e) {
       var et = K.length > 1 || e.h ? esc(e.etiket || cuzAd(e.c, e.h)) : C.length ? "Kur'an Hatmi" : "", n = takvimNo(e);

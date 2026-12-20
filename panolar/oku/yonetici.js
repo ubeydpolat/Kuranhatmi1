@@ -1,6 +1,6 @@
 /* Hatim Panoları – okuma uygulaması: YÖNETİCİ BÖLÜMÜ
  * Yalnız yönetici cihazında (panoların şifresi kayıtlı: hp_key) yüklenir; okuyucuların uygulaması ağırlaşmaz.
- *  - ☰ Menü: 👥 Kişiler ve 💬 Mesajlar (panodaki ortak sayfanın aynısı, uygulamanın içinde açılır)
+ *  - ☰ Menü: 🗂 Panolar (panoların ana ekranı, uygulamanın içinde açılır)
  *  - Hatim al listesi: hatmin adına dokununca o hatmin sayfası (doluluk, kişiler ve telefonları, son "Okudum",
  *    isme dokununca kişinin kartı, boş yere ya da "Yer ver"e dokununca pano)
  *  - Mübarek gün hatimleri: her birinin yanında aç/kapat düğmesi (kapalılar da listelenir); ana ekran kartında "Kapat"
@@ -86,7 +86,7 @@
     while (yigin.length > n) ustuKaldir();
     e.stopImmediatePropagation();
   }, true);
-  /* panonun sayfası uygulamanın içinde açılır (Kişiler, Mesajlar, kişi kartı, pano) */
+  /* panonun sayfası uygulamanın içinde açılır (panolar ana ekranı, kişi kartı, pano) */
   function cerceve(url, baslik) {
     var d = katman(baslik), f = document.createElement("iframe");
     f.src = url; f.title = baslik; f.setAttribute("allow", "clipboard-read; clipboard-write; web-share; geolocation; fullscreen");
@@ -99,10 +99,9 @@
     document.body.appendChild(s);
   }
 
-  /* ---------- ☰ Menü: Kişiler ve Mesajlar ---------- */
+  /* ---------- ☰ Menü: Panolar (panoların ana ekranı uygulamanın içinde açılır; ‹ ile uygulamaya dönülür) ---------- */
   function menu(ic, menuKapa, satir) {
-    ic.appendChild(satir("👥", "Kişiler", null, function () { menuKapa(); setTimeout(function () { cerceve("../ortak/#kisiler", "Kişiler"); }, 0); }));
-    ic.appendChild(satir("💬", "Mesajlar", null, function () { menuKapa(); setTimeout(function () { cerceve("../ortak/#mesajlar", "Mesajlar"); }, 0); }));
+    ic.appendChild(satir("🗂", "Panolar", null, function () { menuKapa(); setTimeout(function () { cerceve("../", "Hatim Panoları"); }, 0); }));
     var h = document.createElement("hr"); h.className = "mAy"; ic.appendChild(h);
   }
   function kisiKarti(ad) { cerceve("../ortak/#kisi=" + encodeURIComponent(ad), ad); }
