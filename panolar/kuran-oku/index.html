@@ -404,7 +404,7 @@ HPTon.uygula();
 </head>
 <body>
 <header><div class="ic">
-  <button class="yuv" id="geri" aria-label="Geri">←</button>
+  <button class="yuv" id="geri" aria-label="Geri"><svg viewBox="0 0 26 22" width="24" height="20" style="vertical-align:middle" aria-hidden="true"><path d="M1.5 11 11 2v5.5h13.5v7H11V20z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.4" stroke-linejoin="round"/></svg></button>
   <div class="baslik"><button id="bas" type="button">Kur'an-ı Kerîm</button><button id="sayfaBil" type="button">Sayfa seç</button></div>
   <button class="yuv" id="isaretBtn" aria-label="İşarete git"><svg class="krd" viewBox="0 0 22 26" width="20" height="24" style="vertical-align:middle" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.4" stroke-linejoin="round"/></svg></button>
   <button class="yuv" id="tema" aria-label="Gece modu">🌙</button>
@@ -2392,7 +2392,7 @@ HPTon.uygula();
       ["🔍", "Yazı boyu", "İki parmağınızı yazının üzerinde açıp kapatarak yazıyı büyütüp küçültün."],
       TK ? ["✓", "Okudum", "Okumanın sonundaki “✓ Okudum” düğmesine dokunun; yeriniz okundu olarak işaretlenir. Önceki bir yeriniz işaretlenmemişse sayfanın başında hatırlatılır: “Şimdi oku” ile o yeri açar, “Okumuştum” ile yalnız işaretlersiniz."] : null,
       ["🌙", "Gece modu", "Üstteki 🌙 düğmesiyle gece ve gündüz görünümü arasında geçersiniz."],
-      ["←", "Geri", "Sol üstteki ← düğmesiyle okumadan çıkarsınız."]
+      ['<svg viewBox="0 0 26 22" width="20" height="17" style="vertical-align:middle" aria-hidden="true"><path d="M1.5 11 11 2v5.5h13.5v7H11V20z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', "Geri", "Sol üstteki altın ok düğmesiyle okumadan çıkarsınız."]
     ];
     var d = document.createElement("div"); d.className = "perde tarifP";
     d.innerHTML = '<div class="kutu tarif"><h3>📖 Okuma sayfası nasıl kullanılır?</h3><ul>' +
