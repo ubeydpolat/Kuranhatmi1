@@ -3743,7 +3743,8 @@ function fillGaps() {
   const isE = v => { v = (v || "").trim(); return !v || v === "Boş"; }, isX = v => (v || "").trim().startsWith("~");
   const ch = [], L = [];
   // 30 Gün Hatmi sütunu kaydırmaya girmez: yalnız dönerli hatim sütunları arasında kaydırılır
-  const D = data.hatimler.map((_, c) => c).filter(c => !isOz(c));
+  // Grup hatimleri (ör. 10. Hatim: Ahmet Dedeoluk'un grubu) de kaydırmaya girmez: kişileri kendi hatimlerinde kalır
+  const D = data.hatimler.map((_, c) => c).filter(c => !isOz(c) && !/^\s*10\s*\.\s*Hatim\b/i.test(colName(c)));
   for (let r = 0; r < 30; r++) {
     const vals = D.map(c => (data.hatimler[c][r] || "").trim() || "Boş");
     const idx = vals.map((v, c) => c), keep = idx.filter(c => !isE(vals[c]) && !isX(vals[c])).concat(idx.filter(c => isX(vals[c])));
