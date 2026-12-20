@@ -2284,10 +2284,11 @@ HPTon.uygula();
     if (AYH) { q.delete("ay"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {} setTimeout(function () { var bl = document.querySelector(".bilgi"); if (bl) bl.remove(); oynadi = true; ayGit(AYH, true); }, 60); }
     var TQ = q.get("tkr");
     if (TQ) {
-      q.delete("tkr"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {}
-      var tr1 = TKR.filter(function (r) { return r.t.id === TQ; })[0];
       /* ?ortak=kimlik&oad=…: panodan açılan ortak okuma (Sekine, Tefriciye, Tahmidiye); her dokunuş o ortak sayaca eklenir */
       var OQ = String(q.get("ortak") || "").replace(/[^\w-]/g, "").slice(0, 30);
+      /* ortak okumada adres değişmez: telefon sayfayı yeniden yüklerse (başka uygulamaya geçip dönünce) yine ortak okuma açılır */
+      if (!OQ) { q.delete("tkr"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {} }
+      var tr1 = TKR.filter(function (r) { return r.t.id === TQ; })[0];
       if (tr1 && OQ) tr1 = { t: Object.assign({}, tr1.t, { ortak: 1, anaDon: 1, ortakId: OQ, ortakAd: String(q.get("oad") || "Ortak okuma").slice(0, 60) }), i0: tr1.i0, i1: tr1.i1 };
       if (tr1) setTimeout(function () { var k = document.querySelector('[data-tkr="' + TKR.indexOf(tr1) + '"]'); if (k) { k.closest(".tkrKart").scrollIntoView({ block: "center" }); } tkrAc(tr1, S.x); }, 150);
     }
