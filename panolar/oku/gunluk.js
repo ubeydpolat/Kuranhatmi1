@@ -99,7 +99,7 @@
     { id: "n:20261220-aksaklik", g: [2026, 12, 20], s: "⚠️", y: "Yenilik: Aksaklık bildir", alt: "Programda bir aksaklık görürseniz ☰ Menü → “Aksaklık bildir” ile kısaca yazıp gönderebilirsiniz. Hangi ekranda olduğunuz gibi bilgiler kendiliğinden eklenir." },
     { id: "n:20261220-30gun", g: [2026, 12, 20], s: "🗓", y: "Yenilik: Aylık Kur'an Hatmi", alt: "Aldığınız cüzü bir ay boyunca okursunuz; her ayın 1'inde bir sonraki cüze geçilir. Yer almak için ana ekranın altındaki “Hatim al” düğmesine dokunun." },
     { id: "n:20261220-sahsi", g: [2026, 12, 20], s: "📗", y: "Yeni özellik eklendi.", alt: "Hatim al'dan yalnız kendinizin takip edeceğiniz şahsî hatim oluşturabilirsiniz." },
-    { id: "n:20261220-hizbk-oku", k: "hizbk", g: [2026, 12, 20], s: "📘", y: "Yenilik: Hizbü'l-Kur'an Hatmi", alt: "Hatim al'dan Hizbü'l-Kur'an Hatmi'ne yer alabilirsiniz. Her gün bir sonraki bölümü okursunuz. Ana ekrandaki karta dokununca bugünkü bölüm açılır; sonunda “✓ Okudum” dersiniz. Başlığa dokununca ayın listesi açılır." },
+    { id: "n:20261220-hizbk-oku", k: "hizbk", g: [2026, 12, 20], s: "📘", y: "Yenilik: Hizbü\'l-Kur\'an Hatmi", alt: "Hizbü\'l-Kur\'an Hatmi konuldu. İsteyenler Hatim al\'dan yer alabilir." },
     { id: "n:20261220-digeryer", g: [2026, 12, 20], s: "📚", y: "Yenilik: Diğer okuma yerleriniz", alt: "Bir yeri okuyup sonuna geldiğinizde, diğer hatimlerde bugün okunacak yeriniz varsa altta sıralanır; dokununca o yer açılır." },
     { id: "n:20261220-hatimduasi", g: [2026, 12, 20], s: "🤲", y: "Yenilik: Hatim Duası", alt: "Kur'an'ın sonunda, Nâs sûresinden sonra Hatim Duası okunabilir." },
   ];
