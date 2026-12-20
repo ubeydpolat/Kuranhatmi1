@@ -5,7 +5,9 @@
 <script src="hata.js?v=20261220a"></script>
 <script>/* Varsayılan gündüz modu: gece modu yalnız seçilince (hp_tema=dark) */try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
 <script>/* Okumadan kitap menüsüne (Kur'an / Büyük Cevşen) dönülürken ana ekran bir an görünüp menü üstüne kaymasın: menü açılana kadar sayfa gizli */try{if(sessionStorage.getItem("hp_kitap_ac")||/[?&]kitap=(kuran|hizb)/.test(location.search)){document.documentElement.classList.add("kDon");setTimeout(function(){document.documentElement.classList.remove("kDon")},1500)}}catch(e){}</script>
-<style>html.kDon{background:var(--bg)}html.kDon body{visibility:hidden}html.kDon .kpanel{visibility:visible}</style>
+<style>html.kDon{background:var(--bg)}html.kDon body{visibility:hidden}html.kDon .kpanel{visibility:visible}  /* (2026-12-21) koyu düğmeler yerine çerçeve: açık altın zemin, altın çerçeve, koyu yeşil yazı */
+  :root { --dB:#fbf0d6; --dY:#245e4a; } :root[data-theme="dark"] { --dB:rgba(217,173,63,.16); --dY:#f3d68a; }
+</style>
 <script>/* Ekran kilidi kaldırıldı: ekran telefonun döndürme ayarına uyar; eski kayıt silinir */try{localStorage.removeItem("hp_yon")}catch(e){}</script>
 <script>/* Güncel sürüm denetimi: sayfa telefonun önbelleğinden açıldıysa sunucudaki hâli alınır; farklıysa bir kez yenilenir */
 (function(){try{var n=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];if(!n||n.transferSize>0||!window.fetch)return;
@@ -89,7 +91,7 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
   #kurtarif .sat { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
   #kurtarif .sat a, #kurtarif .sat button { border-radius:999px; padding:10px 16px; font:600 .95rem/1 system-ui,sans-serif; cursor:pointer; text-decoration:none;
     border:1px solid var(--yesil); background:transparent; color:var(--ink); }
-  #kurtarif .sat .ana { background:var(--yesil); color:#fff; }
+  #kurtarif .sat .ana { background:var(--dB,#fbf0d6); color:var(--dY,#245e4a);border:2px solid #d9ad3f}
   html.kurOn header, html.kurOn main { visibility:hidden; }
   /* Tam ekran yükleme ekranı: sayfanın tamamını kaplar, ortada yalnız yükleme düğmesi/tarifi */
   #kurtarif.tam { align-items:stretch; padding:0; background:var(--bg); z-index:90; }
@@ -104,7 +106,7 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
   #kurtarif.tam ol { text-align:left; font-size:1.05rem; margin:14px 0 0; padding-left:24px; width:100%; }
   #kurtarif.tam ol small { color:var(--soft); font-size:.85rem; }
   #kurtarif.tam .sat { flex-direction:column; align-items:stretch; width:100%; max-width:400px; margin-top:22px; }
-  #kurtarif.tam .ana { width:100%; border-radius:16px; padding:17px; font:700 1.15rem/1 system-ui,sans-serif; border:0; background:var(--yesil); color:#fff; cursor:pointer; }
+  #kurtarif.tam .ana { width:100%; border-radius:16px; padding:17px; font:700 1.15rem/1 system-ui,sans-serif; border:2px solid #d9ad3f; background:var(--dB,#fbf0d6); color:var(--dY,#245e4a); cursor:pointer; }
   #kurtarif .devam { border:0 !important; background:none !important; color:var(--soft) !important; font-weight:500 !important; font-size:.85rem !important; opacity:.7; text-decoration:underline; }
   #kurtarif .devam[hidden] { display:none; }
   #kurtarif .okIos { position:fixed; right:26px; bottom:calc(8px + env(safe-area-inset-bottom)); font-size:2.4rem; color:var(--altin); animation:okZipla 1s ease-in-out infinite; }
@@ -131,7 +133,7 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
   .giris label { display:block; font-weight:650; margin-bottom:8px; }
   .giris input { width:100%; font:inherit; font-size:1.1rem; padding:12px; border-radius:12px; border:1px solid var(--cizgi); background:var(--bg); color:var(--ink); }
   .giris input::placeholder { color:var(--soft); opacity:.55; }
-  .giris .gd { margin-top:12px; width:100%; font:inherit; font-weight:650; padding:13px; border:0; border-radius:12px; background:var(--yesil); color:#fff; }
+  .giris .gd { margin-top:12px; width:100%; font:inherit; font-weight:650; padding:13px; border:2px solid #d9ad3f; border-radius:12px; background:var(--dB,#fbf0d6); color:var(--dY,#245e4a); }
   .giris .gm { color:var(--soft); margin:12px 0 0; }
   .giris .gm:empty { display:none; }
   .veya { display:flex; align-items:center; gap:10px; color:var(--soft); margin:16px 4px; font-size:.92rem; }

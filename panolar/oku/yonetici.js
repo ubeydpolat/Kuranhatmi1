@@ -43,7 +43,7 @@
     ".yonK .ks .o{flex:none;font-size:.8rem;color:var(--soft);font-weight:700}.yonK .ks .o.bg{color:#2e7d32}[data-theme=dark] .yonK .ks .o.bg{color:#8fd694}" +
     ".yonK .dg{display:flex;gap:8px;margin-top:14px}" +
     ".yonK .dg button{flex:1;border-radius:999px;padding:12px;font:700 .95rem/1 system-ui,sans-serif;cursor:pointer;border:1px solid var(--yesil);background:transparent;color:var(--ink)}" +
-    ".yonK .dg button.ana{background:var(--yesil);color:#fff}" +
+    ".yonK .dg button.ana{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f}" +
     ".yonK .msj{text-align:center;color:var(--soft);margin:30px 8px}" +
     /* Hatim al listesinde hatim adı (yalnız yönetici) */
     "#yeral .satir .ad.yonA{cursor:pointer}#yeral .satir .ad.yonA:not(.yonM):after{content:'\\00a0›';color:var(--soft);font-weight:600}" +
@@ -56,7 +56,7 @@
     ".yonSoru{position:fixed;inset:0;z-index:96;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45);padding:12px}" +
     ".yonSoru>div{width:100%;max-width:480px;background:var(--kart);color:var(--ink);border-radius:18px;padding:18px;border:1px solid var(--cizgi);margin-bottom:env(safe-area-inset-bottom)}" +
     ".yonSoru p{margin:0 0 12px}.yonSoru .d{display:flex;gap:8px;justify-content:flex-end}" +
-    ".yonSoru .d button{border-radius:999px;padding:12px 16px;font:650 .98rem/1 system-ui,sans-serif;cursor:pointer;border:1px solid var(--yesil);background:transparent;color:var(--ink)}.yonSoru .d .ana{background:var(--yesil);color:#fff}";
+    ".yonSoru .d button{border-radius:999px;padding:12px 16px;font:650 .98rem/1 system-ui,sans-serif;cursor:pointer;border:1px solid var(--yesil);background:transparent;color:var(--ink)}.yonSoru .d .ana{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f}";
   document.head.appendChild(css);
 
   /* ---------- katmanlar (telefonun geri tuşu en üsttekini kapatır) ---------- */

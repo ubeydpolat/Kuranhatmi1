@@ -115,14 +115,14 @@
     "#shSoru input{width:74px;text-align:center}" +
     "#shSoru .sek{display:flex;gap:4px;background:var(--bg);border:1px solid var(--cizgi);border-radius:12px;padding:3px;margin:4px 0 2px}" +
     "#shSoru .sek button{flex:1;border:0;border-radius:9px;padding:9px;font:inherit;font-weight:700;background:transparent;color:var(--ink);cursor:pointer}" +
-    "#shSoru .sek button[aria-pressed=true]{background:var(--yesil);color:#fff}" +
+    "#shSoru .sek button[aria-pressed=true]{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f}" +
     "#shSoru .gn{display:flex;gap:4px}#shSoru .gn button{flex:1;min-width:0;padding:8px 0;border-radius:9px;border:1px solid var(--cizgi);background:transparent;color:var(--ink);font:700 .82rem/1 system-ui,sans-serif;cursor:pointer}" +
-    "#shSoru .gn button[aria-pressed=true]{background:var(--yesil);border-color:var(--yesil);color:#fff}" +
+    "#shSoru .gn button[aria-pressed=true]{background:var(--dB,#fbf0d6);border-color:#d9ad3f;color:var(--dY,#245e4a)}" +
     "#shSoru .oz{margin:12px 0 4px;padding:10px 12px;border-radius:12px;background:rgba(184,137,45,.14);font-weight:650}" +
     "#shSoru .hata{color:#b3261e;font-weight:650;min-height:1.2em;margin:6px 0 0}[data-theme=dark] #shSoru .hata{color:#ffb4ab}" +
     "#shSoru .d{display:flex;flex-direction:column;gap:8px;margin-top:10px}" +
     "#shSoru .d button{width:100%;border-radius:12px;padding:13px;font:700 1rem/1.1 system-ui,sans-serif;cursor:pointer;border:1px solid var(--yesil);background:transparent;color:var(--ink)}" +
-    "#shSoru .d .ana{background:var(--yesil);color:#fff}#shSoru .d .sil{border-color:#a3341f;color:#a3341f}[data-theme=dark] #shSoru .d .sil{border-color:#ffb4ab;color:#ffb4ab}" +
+    "#shSoru .d .ana{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f}#shSoru .d .sil{border-color:#a3341f;color:#a3341f}[data-theme=dark] #shSoru .d .sil{border-color:#ffb4ab;color:#ffb4ab}" +
     "#shKart .ek.gr{color:#a3341f}[data-theme=dark] #shKart .ek.gr{color:#ffb4ab}";
   document.head.appendChild(css);
   var soru = document.createElement("div"); soru.id = "shSoru"; soru.hidden = true; soru.innerHTML = "<div></div>"; document.body.appendChild(soru);

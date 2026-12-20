@@ -78,7 +78,7 @@ HPTon.uygula();
   #bas:not(.sec) { cursor:default; }
   main { max-width:760px; margin:0 auto; padding:14px 10px 40px; }
   .devam { display:flex; gap:10px; align-items:center; justify-content:space-between; background:var(--card); border:1.5px solid var(--altin); border-radius:16px; padding:10px 12px; margin-bottom:12px; }
-  .devam button, .d { border:0; border-radius:14px; background:var(--ust); color:var(--ustyazi); font-weight:800; padding:12px 14px; cursor:pointer; min-height:50px; }
+  .devam button, .d { border:2px solid #d9ad3f; border-radius:14px; background:var(--dB,#fbf0d6); color:var(--dY,#245e4a); font-weight:800; padding:12px 14px; cursor:pointer; min-height:50px; }
   .devam .kapat { background:transparent; color:var(--soft); padding:8px; min-height:0; }
   .sayfa { background:var(--sayfa); border:2px solid var(--cerceve); border-radius:10px; padding:14px 14px 8px; margin:0 0 16px; box-shadow:0 4px 14px rgba(120,90,30,.08); scroll-margin-top:118px; }
   .sayfa.akis { margin:0; border-top:0; border-bottom:0; border-radius:0; box-shadow:none; padding-top:0; padding-bottom:0; }
@@ -126,7 +126,7 @@ HPTon.uygula();
   .sgrid button.su { border-color:var(--altin); background:rgba(201,162,74,.18); }
   .cgrid { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin-top:6px; }
   .cgrid button { min-height:46px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font-weight:800; cursor:pointer; }
-  .cgrid button.su { border-color:var(--ust); background:var(--ust); color:var(--ustyazi); }
+  .cgrid button.su { border-color:#d9ad3f; background:var(--dB,#fbf0d6); color:var(--dY,#245e4a); }
   .parca { background:var(--ust); color:var(--ustyazi); border-radius:14px; padding:10px 14px; margin:18px 0 10px; font-weight:800; scroll-margin-top:118px; }
   .parca small { display:block; font-weight:600; opacity:.85; margin-top:2px; }
   .ek { opacity:.5; }
@@ -152,7 +152,7 @@ HPTon.uygula();
   .tkp.sade { border-color:var(--line); color:var(--soft); font-size:.88rem; padding:8px 12px; }
   .tkp .db, .tkl .db { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
   .tkp .db button, .tkl .db button { flex:1 1 auto; min-height:44px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font-weight:800; padding:8px 10px; cursor:pointer; }
-  .tkp .db button.ana, .tkl .db button.ana { background:var(--ust); color:var(--ustyazi); border-color:var(--ust); }
+  .tkp .db button.ana, .tkl .db button.ana { background:var(--dB,#fbf0d6); color:var(--dY,#245e4a); border-color:#d9ad3f; }
   .tkok .birak { margin-top:14px; text-align:center; line-height:1.4; }
   .kucuk { display:block; margin:8px auto 0; background:none; border:0; color:var(--soft); text-decoration:underline; font-size:.85rem; padding:4px 0; cursor:pointer; }
   .tks { border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-bottom:8px; }
@@ -288,7 +288,7 @@ HPTon.uygula();
   /* Tekrarlı okunan yerler */
   .tkrKart { display:flex; gap:10px; align-items:center; justify-content:space-between; margin:6px 0 10px; padding:8px 12px; border:1.5px dashed var(--altin); border-radius:14px; background:rgba(201,162,74,.10); font-size:.92rem; line-height:1.35; direction:ltr; }
   .tkrKart b { color:var(--vurgu); }
-  .tkrKart button { flex:none; border:0; border-radius:12px; background:var(--ust); color:var(--ustyazi); font-weight:800; padding:10px 14px; cursor:pointer; }
+  .tkrKart button { flex:none; border:2px solid #d9ad3f; border-radius:12px; background:var(--dB,#fbf0d6); color:var(--dY,#245e4a); font-weight:800; padding:10px 14px; cursor:pointer; }
   .tkrMod { position:fixed; inset:0; z-index:40; background:var(--sayfa); display:flex; flex-direction:column; }
   .tkrUst { display:flex; align-items:center; gap:8px; padding:calc(6px + env(safe-area-inset-top)) 10px 6px; background:var(--ust); color:var(--ustyazi); }
   .tkrUst b { flex:1; text-align:center; font-size:.92rem; line-height:1.2; }
@@ -358,7 +358,7 @@ HPTon.uygula();
   .tkrIpu .alt { display:flex; align-items:center; justify-content:space-between; gap:8px; }
   .tkrIpu label { display:flex; align-items:center; gap:6px; white-space:nowrap; font-size:.88rem; color:var(--soft); cursor:pointer; }
   .tkrIpu input { width:20px; height:20px; margin:0; accent-color:var(--ust); }
-  .tkrIpu button { border:0; border-radius:12px; padding:10px 18px; font:inherit; font-size:.95rem; font-weight:800; background:var(--ust); color:var(--ustyazi); cursor:pointer; }
+  .tkrIpu button { border:2px solid #d9ad3f; border-radius:12px; padding:10px 18px; font:inherit; font-size:.95rem; font-weight:800; background:var(--dB,#fbf0d6); color:var(--dY,#245e4a); cursor:pointer; }
   #hizipler { position:fixed; left:8px; right:8px; bottom:calc(14px + env(safe-area-inset-bottom)); z-index:18; display:grid; grid-template-columns:repeat(4,1fr); gap:6px; animation:hzGel .35s ease; transition:opacity .35s; }
   #hizipler.git { opacity:0; }
   .isL { display:flex; flex-direction:column; gap:8px; margin-bottom:6px; }
@@ -369,7 +369,7 @@ HPTon.uygula();
   .isSat .isIk.sil { color:#a3341f; } .isSat .isIk.sil.on { background:#a3341f; color:#fff; border-color:#a3341f; font-size:.85rem; font-weight:800; }
   .isAlt { display:flex; gap:6px; align-items:center; margin:-2px 0 4px; font-weight:700; font-size:.92rem; }
   .isAlt span { flex:1; } .isAlt input { flex:1; min-width:0; font:inherit; padding:9px 10px; border-radius:10px; border:2px solid var(--ust); background:var(--card); color:var(--ink); }
-  .isAlt button { border:0; border-radius:10px; padding:9px 12px; font:inherit; font-weight:800; cursor:pointer; background:var(--ust); color:var(--ustyazi); }
+  .isAlt button { border:2px solid #d9ad3f; border-radius:10px; padding:9px 12px; font:inherit; font-weight:800; cursor:pointer; background:var(--dB,#fbf0d6); color:var(--dY,#245e4a); }
   .isAlt button.v { background:transparent; color:var(--ink); border:1.5px solid var(--line); }
   #hizipler button { border:1.5px solid rgba(15,61,46,.45); background:rgba(252,232,207,.55); color:#0f3d2e; border-radius:12px; padding:6px 2px; font:inherit; cursor:pointer; -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
   #hizipler b { display:block; font-size:.88rem; } #hizipler small { font-size:.74rem; font-weight:700; opacity:.8; }
@@ -394,6 +394,8 @@ HPTon.uygula();
   @keyframes okParla { 0% { box-shadow:0 0 0 0 rgba(216,170,60,.75); } 35% { box-shadow:0 0 0 7px rgba(216,170,60,.45); } 100% { box-shadow:0 0 0 12px rgba(216,170,60,0); } }
   /* ana ekrandan açılan ortak okuma (Tefriciye, Tahmidiye, Sekine): girişte ve çıkışta alttaki kitap sayfası görünmez */
   html.ortakMod header, html.ortakMod #ustBant, html.ortakMod #vakitler, html.ortakMod #icerik, html.ortakMod #okKon, html.ortakMod #okKal { visibility:hidden; }
+  /* (2026-12-21) koyu düğmeler yerine çerçeve: açık altın zemin, altın çerçeve, koyu yeşil yazı */
+  :root { --dB:#fbf0d6; --dY:#245e4a; } :root[data-theme="dark"] { --dB:rgba(217,173,63,.16); --dY:#f3d68a; }
 </style>
 <script>
   if (/[?&]ortak=/.test(location.search) && /[?&]tkr=/.test(location.search)) {
@@ -1050,12 +1052,12 @@ HPTon.uygula();
       var BS = "width:100%;min-height:50px;border-radius:12px;font-weight:800;font-size:1rem;margin-bottom:8px;";
       p.innerHTML = '<div class="kutu"><h3>Namaz vakitleri · yer seçin</h3>' +
         '<p style="margin:0 0 10px;color:var(--soft);font-size:.9rem;text-align:center">Diyanet İşleri Başkanlığı vakitleri</p>' +
-        '<button id="dGps" style="' + BS + 'border:0;background:var(--ust);color:var(--ustyazi)">📍 Konumdan bul (GPS)</button>' +
+        '<button id="dGps" style="' + BS + 'border:2px solid #d9ad3f;background:var(--dB);color:var(--dY)">📍 Konumdan bul (GPS)</button>' +
         '<div id="dGpsDurum" style="display:none;margin:0 0 8px;color:var(--vurgu);font-size:.9rem;text-align:center"></div>' +
         '<button id="dElle" style="' + BS + 'background:var(--card);color:var(--ink);border:2px solid var(--line)">✍️ Elle seç (il / ilçe)</button>' +
         '<div id="dElleKutu" style="display:none"><select id="dIl" style="width:100%;min-height:48px;font-size:1rem;border-radius:12px;margin-bottom:10px"><option>İller yükleniyor…</option></select>' +
         '<select id="dIlce" style="width:100%;min-height:48px;font-size:1rem;border-radius:12px;margin-bottom:12px" disabled><option>Önce il seçin</option></select>' +
-        '<button class="d" id="dTamam" style="width:100%;min-height:48px;border-radius:12px;border:0;background:var(--ust);color:var(--ustyazi);font-weight:800;font-size:1rem" disabled>Kaydet</button></div>' +
+        '<button class="d" id="dTamam" style="width:100%;min-height:48px;border-radius:12px;border:2px solid #d9ad3f;background:var(--dB);color:var(--dY);font-weight:800;font-size:1rem" disabled>Kaydet</button></div>' +
         '<button class="d acik" id="dKapat" style="width:100%;min-height:44px;border-radius:12px;margin-top:8px;background:var(--card);color:var(--ink);border:2px solid var(--line);font-weight:700">Vazgeç</button></div>';
       document.body.appendChild(p);
       var il = p.querySelector("#dIl"), ilce = p.querySelector("#dIlce"), tamam = p.querySelector("#dTamam");

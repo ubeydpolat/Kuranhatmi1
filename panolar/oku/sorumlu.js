@@ -38,7 +38,7 @@
     ".sorK .ks .n{flex:1;min-width:0;font-weight:700}.sorK .ks .n small{display:block;font-weight:500;color:var(--soft);font-size:.8rem}" +
     ".sorK .ks.yb .n{font-weight:500;color:var(--soft);font-style:italic}" +
     ".sorK .ks .o{flex:none;font-size:.8rem;color:var(--soft);font-weight:700}.sorK .ks .o.bg{color:#2e7d32}[data-theme=dark] .sorK .ks .o.bg{color:#8fd694}" +
-    ".sorK .dg{display:flex;gap:8px;margin-top:14px}.sorK .dg button{flex:1;border-radius:999px;padding:12px;font:700 .95rem/1 system-ui,sans-serif;cursor:pointer;border:0;background:var(--yesil);color:#fff}" +
+    ".sorK .dg{display:flex;gap:8px;margin-top:14px}.sorK .dg button{flex:1;border-radius:999px;padding:12px;font:700 .95rem/1 system-ui,sans-serif;cursor:pointer;border:2px solid #d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}" +
     ".sorK .msj{text-align:center;color:var(--soft);margin:30px 8px}" +
     ".sorS{position:fixed;inset:0;z-index:96;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45);padding:12px}" +
     ".sorS>div{width:100%;max-width:480px;background:var(--kart);color:var(--ink);border-radius:18px;padding:18px;border:1px solid var(--cizgi);margin-bottom:env(safe-area-inset-bottom)}" +
@@ -47,7 +47,7 @@
     ".sorS input{width:100%;box-sizing:border-box;font:inherit;font-size:1rem;padding:11px 12px;border-radius:12px;border:1px solid var(--cizgi);background:var(--bg);color:var(--ink)}" +
     ".sorS .d{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px}" +
     ".sorS .d button,.sorS .d a{border-radius:999px;padding:12px 16px;font:650 .98rem/1 system-ui,sans-serif;cursor:pointer;border:1px solid var(--yesil);background:transparent;color:var(--ink);text-decoration:none}" +
-    ".sorS .d .ana{background:var(--yesil);color:#fff}.sorS .d .kr{border-color:#a3341f;color:#a3341f}[data-theme=dark] .sorS .d .kr{border-color:#ffb4ab;color:#ffb4ab}";
+    ".sorS .d .ana{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f}.sorS .d .kr{border-color:#a3341f;color:#a3341f}[data-theme=dark] .sorS .d .kr{border-color:#ffb4ab;color:#ffb4ab}";
   document.head.appendChild(css);
 
   /* ---------- sayfa (telefonun geri tuşu kapatır) ---------- */

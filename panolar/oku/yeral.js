@@ -51,7 +51,7 @@
     "#yeral .ic{max-width:520px;margin:0 auto;padding:16px 16px 60px}" +
     "#yeral .sekme{display:flex;gap:6px;background:var(--kart);border:1px solid var(--cizgi);border-radius:14px;padding:4px;margin-bottom:12px}" +
     "#yeral .sekme button{flex:1;border:0;border-radius:10px;padding:11px;font:inherit;font-weight:650;background:transparent;color:var(--ink);cursor:pointer}" +
-    "#yeral .sekme button[aria-pressed=true]{background:var(--yesil);color:#fff}" +
+    "#yeral .sekme button[aria-pressed=true]{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f}" +
     "#yeral .kutu{background:var(--kart);border:1px solid var(--cizgi);border-radius:16px;padding:14px;margin-bottom:12px}" +
     "#yeral label{display:block;font-weight:650;margin:2px 0 6px}" +
     "#yeral input{width:100%;font:inherit;font-size:1.05rem;padding:11px;border-radius:12px;border:1px solid var(--cizgi);background:var(--bg);color:var(--ink);margin-bottom:10px}" +
@@ -63,7 +63,7 @@
     "#yeral .satir .ad{flex:1;min-width:0;font-weight:800;font-size:1.05rem}" +
     "#yeral .satir .ad small{display:block;font-weight:600;font-size:.82rem;color:var(--soft)}" +
     "#yeral .dg{border-radius:999px;padding:9px 12px;font:650 .9rem/1 system-ui,sans-serif;cursor:pointer;white-space:nowrap;border:1px solid var(--yesil);background:transparent;color:var(--ink)}" +
-    "#yeral .dg.ana{background:var(--yesil);color:#fff}" +
+    "#yeral .dg.ana{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f}" +
     "#yeral .dg[aria-expanded=true]{background:rgba(15,61,46,.12)}" +
     "#yeral .bilgi{margin:10px 0 2px;padding:10px 12px;border-radius:12px;background:rgba(184,137,45,.14);font-size:.95rem}" +
     "#yeral .alt{margin-top:12px}" +
@@ -92,7 +92,7 @@
     "#yaSoru input{width:100%;font:inherit;font-size:1.05rem;padding:11px;border-radius:12px;border:1px solid var(--cizgi);background:var(--bg);color:var(--ink);margin-bottom:10px}" +
     "#yaSoru .d{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}" +
     "#yaSoru .d button{border-radius:999px;padding:12px 16px;font:650 .98rem/1 system-ui,sans-serif;cursor:pointer;border:1px solid var(--yesil);background:transparent;color:var(--ink)}" +
-    "#yaSoru .d .ana{background:var(--yesil);color:#fff}" +
+    "#yaSoru .d .ana{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f}" +
     "#yaSoru .hata{color:#b3261e;font-weight:650}" +
     "[data-theme=dark] #yaSoru .hata{color:#ffb4ab}" +
     /* ⚙ Ayarlar → Hatim al, bırak */
@@ -103,7 +103,7 @@
     ".hpAyarK .by button{flex:none;border-radius:999px;padding:8px 14px;font:700 .88rem/1 system-ui,sans-serif;cursor:pointer;border:1.5px solid #a3341f;background:transparent;color:#a3341f}" +
     "[data-theme=dark] .hpAyarK .by button{border-color:#ffb4ab;color:#ffb4ab}" +
     /* Kayıt ol sayfası */
-    "#yeral .kayit p.ac{margin:0 0 12px;color:var(--soft)}#yeral .kayit .tm{width:100%;margin-top:4px;padding:14px;border:0;border-radius:12px;background:var(--yesil);color:#fff;font:inherit;font-weight:700;cursor:pointer}" +
+    "#yeral .kayit p.ac{margin:0 0 12px;color:var(--soft)}#yeral .kayit .tm{width:100%;margin-top:4px;padding:14px;border:2px solid #d9ad3f;border-radius:12px;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);font:inherit;font-weight:700;cursor:pointer}" +
     "#yeral .kayit .vz{width:100%;margin-top:10px;padding:13px;border:1.5px solid var(--cizgi,#ccc);border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}" +
     "#yeral .kayit .hata{color:#b3261e;font-weight:650;min-height:1.2em;margin:4px 2px 8px}[data-theme=dark] #yeral .kayit .hata{color:#ffb4ab}" +
     /* Ana ekranda mübarek gün hatimleri ve ortak okumalar */
@@ -482,7 +482,7 @@
     soruAc("<h3>" + esc(AD.ucaylar) + "</h3><p>Ayrı yerlerde " + (tk.adet || r.length) + " adet sayfa var.</p>" +
       '<div style="display:flex;flex-direction:column;gap:8px">' +
       r.map(function (x, i) { return '<button type="button" data-i="' + i + '" style="' + st + 'font-weight:800;font-size:1.05rem;text-align:left;border:1px solid rgba(184,137,45,.5);background:rgba(184,137,45,.16);color:var(--ink)">' + esc(E[i] || "") + "</button>"; }).join("") +
-      '<button type="button" data-i="h" style="' + st + 'font-weight:800;border:0;background:var(--yesil);color:#fff">' + (r.length === 2 ? "İkisini de al" : "Hepsini al") + "</button>" +
+      '<button type="button" data-i="h" style="' + st + 'font-weight:800;border:2px solid #d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)">' + (r.length === 2 ? "İkisini de al" : "Hepsini al") + "</button>" +
       '<button type="button" data-x style="' + st + 'font-weight:650;border:1px solid var(--yesil);background:transparent;color:var(--ink)">Vazgeçtim</button></div>');
     soru.querySelectorAll("[data-i]").forEach(function (e) { e.onclick = function () { var i = e.getAttribute("data-i"); kaydet("ucaylar", { r: i === "h" ? r : [r[+i]] }); }; });
   }

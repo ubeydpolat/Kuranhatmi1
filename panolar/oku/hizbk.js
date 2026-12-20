@@ -80,7 +80,7 @@
     "#hkSoru .ls{margin:6px 0 4px;border-top:1px solid var(--cizgi)}#hkSoru .ls div{display:flex;gap:10px;padding:7px 2px;border-bottom:1px dashed var(--cizgi);font-size:.92rem}" +
     "#hkSoru .ls div.bu{font-weight:800;color:var(--yesil)}#hkSoru .ls i{font-style:normal;min-width:4.2em;color:var(--soft)}#hkSoru .ls span{flex:1}" +
     "#hkSoru .d{display:flex;flex-direction:column;gap:8px;margin-top:10px}" +
-    "#hkSoru .d button{width:100%;border-radius:12px;padding:13px;font:700 1rem/1.1 system-ui,sans-serif;cursor:pointer;border:1px solid var(--yesil);background:transparent;color:var(--ink)}#hkSoru .d .ana{background:var(--yesil);color:#fff}";
+    "#hkSoru .d button{width:100%;border-radius:12px;padding:13px;font:700 1rem/1.1 system-ui,sans-serif;cursor:pointer;border:1px solid var(--yesil);background:transparent;color:var(--ink)}#hkSoru .d .ana{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f}";
   document.head.appendChild(css);
   var soru = document.createElement("div"); soru.id = "hkSoru"; soru.hidden = true; soru.innerHTML = "<div></div>"; document.body.appendChild(soru);
   soru.addEventListener("click", function (e) { if (e.target === soru) kapa(); });
