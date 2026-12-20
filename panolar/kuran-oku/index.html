@@ -1032,15 +1032,19 @@ HPTon.uygula();
         return '<div' + (i === s.i ? ' class="sira"' : '') + '><b>' + AD[i][1] + (i === s.i ? '<small>' + sure(s.t - simdi) + ' kaldı</small>' : '') + '</b><span>' + ss(s.gun[i]) + '</span></div>';
       }).join("") + '</div><button class="yer" type="button">📍 ' + (y ? y.ad : "") + ' · değiştir</button><button class="kpt" type="button">Kapat</button></div>';
       vk.style.opacity = "1"; vk.classList.add("acik");
-      vk.querySelector(".yer").onclick = function (e) { e.stopPropagation(); vakitleriKapat(); sec(); };
+      /* şehir değiştirilirken süre işlemez; seçim bitince kart yeni vakitlerle yeniden açılır, 8 sn baştan sayılır */
+      vk.querySelector(".yer").onclick = function (e) { e.stopPropagation(); vakitleriKapat(); sec(yeniYerdenSonra); };
       vk.querySelector(".kpt").onclick = function (e) { e.stopPropagation(); vakitleriKapat(); };
       clearTimeout(vkZaman); vkZaman = setTimeout(vakitleriKapat, 8000);
+    }
+    function yeniYerdenSonra() {
+      var n = 0; (function bak() { var y = yer(); if (y && oku("ko_dvakitYer") === y.id && sira(new Date())) vakitleriGoster(); else if (++n < 40) setTimeout(bak, 300); })();
     }
     function vakitleriKapat() { clearTimeout(vkZaman); vk.style.opacity = "0"; setTimeout(function () { if (vk.style.opacity === "0") vk.classList.remove("acik"); }, 300); }
     /* kartın içine/dışına dokunmak sayfaya geçmesin; dışarı dokununca kapanmaz (Kapat ya da kendiliğinden) */
     ["click", "dblclick", "touchstart", "pointerdown"].forEach(function (t) { vk.addEventListener(t, function (e) { e.stopPropagation(); }); });
     /* İl / ilçe seçme paneli */
-    function sec() {
+    function sec(sonra) {
       var p = document.createElement("div"); p.className = "perde";
       var BS = "width:100%;min-height:50px;border-radius:12px;font-weight:800;font-size:1rem;margin-bottom:8px;";
       p.innerHTML = '<div class="kutu"><h3>Namaz vakitleri · yer seçin</h3>' +
@@ -1054,7 +1058,7 @@ HPTon.uygula();
         '<button class="d acik" id="dKapat" style="width:100%;min-height:44px;border-radius:12px;margin-top:8px;background:var(--card);color:var(--ink);border:2px solid var(--line);font-weight:700">Vazgeç</button></div>';
       document.body.appendChild(p);
       var il = p.querySelector("#dIl"), ilce = p.querySelector("#dIlce"), tamam = p.querySelector("#dTamam");
-      function kapat() { p.remove(); }
+      function kapat() { p.remove(); if (sonra) sonra(); }
       p.addEventListener("click", function (e) { if (e.target === p) kapat(); });
       p.querySelector("#dKapat").onclick = kapat;
       var durum = p.querySelector("#dGpsDurum");
