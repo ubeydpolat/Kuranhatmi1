@@ -139,7 +139,11 @@
     var basS = (S.pos || 0) + 1;
     var sec = function (ad, L, v) { return '<select data-s="' + ad + '">' + L.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === v ? " selected" : "") + ">" + x[1] + "</option>"; }).join("") + "</select>"; };
     var ciz = function () {
-      var h = "<h3>📗 " + esc(AD()) + (yeni ? "" : " · Ayarlar") + "</h3>" +
+      /* başlığın yanındaki ⓘ: dokununca örnek planlar açılır / kapanır */
+      var h = '<h3 style="display:flex;align-items:center;gap:8px">📗 ' + esc(AD()) + (yeni ? "" : " · Ayarlar") + '<button type="button" data-bil aria-label="Örnek plan" style="flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--yesil);background:transparent;color:var(--yesil);font:800 .95rem/1 system-ui,sans-serif;cursor:pointer">i</button></h3>' +
+        '<div data-bk hidden style="margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgba(184,137,45,.14);font-size:.92rem">' +
+        '<b>Süreye göre:</b> Bitiş süresine “30 günde” yazarsanız hatim 30 günde biter; her gün okuyacağınız sayfalar (yaklaşık 20 sayfa) kendiliğinden hesaplanır.<br><br>' +
+        '<b>Miktara göre:</b> “Haftada 1 cüz” seçerseniz her hafta bir cüz okursunuz; hatim yaklaşık 30 haftada biter.</div>' +
         '<div class="sr"><span>Başlangıç sayfası</span><input data-i="bas" type="number" inputmode="numeric" min="1" max="604" value="' + basS + '"><small data-c style="width:54px;color:var(--soft)"></small></div>' +
         '<div class="sek" role="group"><button type="button" data-m="sure" aria-pressed="' + (S.mod === "sure") + '">Süreye göre</button><button type="button" data-m="miktar" aria-pressed="' + (S.mod === "miktar") + '">Miktara göre</button></div>';
       if (S.mod === "sure") h += '<div class="sr"><span>Bitiş süresi</span>' + '<input data-i="n" type="number" inputmode="numeric" min="1" max="999" value="' + sureN + '">' + sec("br", [["gun", "günde"], ["hafta", "haftada"], ["ay", "ayda"]], sureBr) + "</div>";
@@ -153,6 +157,7 @@
       [].forEach.call(soru.querySelectorAll("[data-m]"), function (b) { b.onclick = function () { oku2(); S.mod = b.getAttribute("data-m"); ciz(); }; });
       [].forEach.call(soru.querySelectorAll("[data-g]"), function (b) { b.onclick = function () { var i = +b.getAttribute("data-g"); S.gun[i] = S.gun[i] ? 0 : 1; b.setAttribute("aria-pressed", String(!!S.gun[i])); ozet(); }; });
       [].forEach.call(soru.querySelectorAll("input,select"), function (x) { x.addEventListener("input", function () { oku2(); if (x.getAttribute("data-s") === "br" && S.mod === "miktar") { ciz(); return; } ozet(); }); });
+      q("[data-bil]").onclick = function () { var k = q("[data-bk]"); k.hidden = !k.hidden; };
       q("[data-ok]").onclick = kaydet;
       var sl = q("[data-sil]"); if (sl) sl.onclick = silSor;
       ozet();
