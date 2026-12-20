@@ -196,16 +196,21 @@ HPTon.uygula();
   #sayfaB .sbNo { flex:none; font-size:1.08rem; color:#ffe7a6; } #sayfaB .sbNo b { display:inline-block; color:#FFD877; } #sayfaB .sbNo i { font-style:normal; margin:0 3px; }
   #sayfaB .sbNo b.atla { animation:sbAtla .7s ease-out; }
   @keyframes sbAtla { 0% { transform:scale(1); } 30% { transform:scale(1.55); color:#fff; } 100% { transform:scale(1); } }
-  #vakitler { display:none; position:fixed; left:8px; right:8px; z-index:15; background:var(--ust); color:var(--ustyazi); border-radius:0 0 14px 14px;
-    box-shadow:0 4px 12px rgba(0,0,0,.3); padding:6px 6px 8px; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; transition:opacity .3s; }
-  #vakitler.acik { display:block; }
-  #vakitler .vs { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; text-align:center; }
-  #vakitler .vs div { border-radius:10px; padding:4px 0; font-variant-numeric:tabular-nums; }
-  #vakitler .vs b { display:block; font-size:.78rem; opacity:.85; font-weight:700; }
-  #vakitler .vs span { font-size:1rem; font-weight:800; color:#fff; }
-  #vakitler .vs .sira { background:rgba(243,227,181,.22); }
-  #vakitler .vs .sira span { color:#f3e3b5; }
-  #vakitler .yer { display:block; margin:6px auto 0; background:none; border:0; color:#f3e3b5; font-size:.8rem; text-decoration:underline; cursor:pointer; }
+  /* Vakte dokununca ekranı kaplayan namaz vakitleri kartı; kendiliğinden kapanır, Kapat düğmesi de var */
+  #vakitler { display:none; position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.55); align-items:center; justify-content:center; padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; transition:opacity .3s; }
+  #vakitler.acik { display:flex; }
+  #vakitler .vkK { width:100%; max-width:440px; max-height:100%; overflow:auto; background:var(--ust); color:var(--ustyazi); border:1.5px solid var(--altin); border-radius:20px; box-shadow:0 10px 30px rgba(0,0,0,.4); padding:16px 14px 14px; text-align:center; }
+  #vakitler h3 { margin:0; font-size:1.3rem; color:#f3e3b5; }
+  #vakitler .tr { font-size:.95rem; opacity:.85; margin:4px 0 12px; }
+  #vakitler .vs div { display:flex; justify-content:space-between; align-items:center; border-radius:12px; padding:10px 16px; margin-bottom:6px; font-variant-numeric:tabular-nums; background:rgba(255,255,255,.07); }
+  #vakitler .vs b { font-size:1.35rem; font-weight:800; }
+  #vakitler .vs span { font-size:1.7rem; font-weight:900; color:#fff; }
+  #vakitler .vs small { display:block; font-size:.85rem; font-weight:700; color:#f3e3b5; text-align:left; }
+  #vakitler .vs .sira { background:rgba(243,227,181,.24); outline:2px solid #f3e3b5; }
+  #vakitler .vs .sira b, #vakitler .vs .sira span { color:#f3e3b5; }
+  #vakitler .yer { display:block; margin:8px auto 10px; background:none; border:0; color:#f3e3b5; font-size:.95rem; text-decoration:underline; cursor:pointer; }
+  #vakitler .kpt { width:100%; min-height:50px; border-radius:14px; border:1.5px solid rgba(255,255,255,.35); background:rgba(255,255,255,.12); color:var(--ustyazi); font-weight:800; font-size:1.05rem; cursor:pointer; }
   /* Hızlı kaydırma çubuğu: dokununca sağda belirir, sürükleyerek hızla gidilir */
   #hizli { position:fixed; right:calc(2px + env(safe-area-inset-right)); width:46px; z-index:16; opacity:0; pointer-events:none; transition:opacity .25s; touch-action:none; }
   #hizli.acik { opacity:1; }
@@ -1016,21 +1021,24 @@ HPTon.uygula();
       var yarin = new Date(simdi); yarin.setDate(yarin.getDate() + 1); var yv = gunVakit(yarin);
       return yv ? { i: 0, t: yv[0], gun: yv } : null;
     }
-    /* Vakte dokununca beş vakit kısa süre görünür */
+    /* Vakte dokununca beş vakit ekranı kaplayan kartta görünür; 12 sn sonra kendiliğinden kapanır, Kapat ile de kapanır */
     var vk = document.getElementById("vakitler"), vkZaman = 0;
+    var AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"], GUNLER = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
     function vakitleriGoster() {
-      var s = sira(new Date()), y = yer();
+      var simdi = new Date(), s = sira(simdi), y = yer();
       if (!s) { sec(); return; }
-      vk.innerHTML = '<div class="vs">' + BES.map(function (i) {
-        return '<div' + (i === s.i ? ' class="sira"' : '') + '><b>' + AD[i][1] + '</b><span>' + ss(s.gun[i]) + '</span></div>';
-      }).join("") + '</div><button class="yer" type="button">📍 ' + (y ? y.ad : "") + ' · değiştir</button>';
-      vk.style.top = document.getElementById("ustBant").offsetHeight + "px";
+      var g = s.gun[0];
+      vk.innerHTML = '<div class="vkK"><h3>🕌 Namaz Vakitleri</h3><div class="tr">' + g.getDate() + ' ' + AYLAR[g.getMonth()] + ' ' + g.getFullYear() + ' ' + GUNLER[g.getDay()] + '</div><div class="vs">' + BES.map(function (i) {
+        return '<div' + (i === s.i ? ' class="sira"' : '') + '><b>' + AD[i][1] + (i === s.i ? '<small>' + sure(s.t - simdi) + ' kaldı</small>' : '') + '</b><span>' + ss(s.gun[i]) + '</span></div>';
+      }).join("") + '</div><button class="yer" type="button">📍 ' + (y ? y.ad : "") + ' · değiştir</button><button class="kpt" type="button">Kapat</button></div>';
       vk.style.opacity = "1"; vk.classList.add("acik");
       vk.querySelector(".yer").onclick = function (e) { e.stopPropagation(); vakitleriKapat(); sec(); };
-      clearTimeout(vkZaman); vkZaman = setTimeout(vakitleriKapat, 6000);
+      vk.querySelector(".kpt").onclick = function (e) { e.stopPropagation(); vakitleriKapat(); };
+      clearTimeout(vkZaman); vkZaman = setTimeout(vakitleriKapat, 12000);
     }
     function vakitleriKapat() { clearTimeout(vkZaman); vk.style.opacity = "0"; setTimeout(function () { if (vk.style.opacity === "0") vk.classList.remove("acik"); }, 300); }
-    vk.addEventListener("click", function (e) { e.stopPropagation(); vakitleriKapat(); });
+    /* kartın içine/dışına dokunmak sayfaya geçmesin; dışarı dokununca kapanmaz (Kapat ya da kendiliğinden) */
+    ["click", "dblclick", "touchstart", "pointerdown"].forEach(function (t) { vk.addEventListener(t, function (e) { e.stopPropagation(); }); });
     /* İl / ilçe seçme paneli */
     function sec() {
       var p = document.createElement("div"); p.className = "perde";
@@ -2370,7 +2378,7 @@ HPTon.uygula();
     var L = [
       ["↕", "Kaydırma", "Parmağınızla yukarı-aşağı kaydırın. Hızlıca fırlatırsanız bir ekranlık sayfa çevrilir: yukarı fırlatınca sonraki, aşağı fırlatınca önceki ekran. Satırlar yarım kesilmez."],
       ["⇅", "Hızlı gitme", "Kaydırınca sağ kenarda ⇅ düğmesi belirir. Onu sürükleyerek uzak yerlere hızla gidersiniz; yanındaki balonda sayfa numarası görünür."],
-      ["⛶", "Tam ekran", "Yazının üzerine iki kez hızlıca dokunun. Çıkmak için yine iki kez dokunun ya da telefonun geri tuşuna basın. Tam ekranda en üstte saat, sıradaki namaz vakti ve pil görünür; vakte dokununca beş vakit açılır."],
+      ["⛶", "Tam ekran", "Yazının üzerine iki kez hızlıca dokunun. Çıkmak için yine iki kez dokunun ya da telefonun geri tuşuna basın. Tam ekranda en üstte saat, sıradaki namaz vakti ve pil görünür; vakte dokununca beş vakit büyük bir kartta açılır."],
       ["🔖", "İşaret koyma", "Bir " + (HZ ? "satırın" : "ayetin") + " üzerine parmağınızı yarım saniye basılı tutun ve “Buraya işaret koy”a dokunun; işaretli yer altın çerçeveyle görünür. Üstteki 🔖 düğmesi sizi işaretli yere götürür. Aynı yere yine basılı tutup işareti kaldırabilirsiniz."],
       ["🔵", "Kaldığınız yer", "Sayfadan çıkınca okuduğunuz yer kendiliğinden saklanır ve mavi çerçeveyle gösterilir; sayfayı tekrar açınca oradan devam edersiniz." + (gun ? " Bu okuma günlük olduğu için her yeni gün baştan başlar." : "")],
       ["📑", HZ ? "Bölümlere ulaşma" : PQ ? "Yerlerinize ulaşma" : "Cüz ve sayfalara ulaşma", bolum],
