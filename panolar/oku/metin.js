@@ -70,7 +70,7 @@
     ["Bilgi metinleri", "bilgi_kuran", "Dönerli Kur'an Hatmi", "Ramazan'da günlük, Ramazan'dan sonra haftalık olarak Cuma'dan Cuma'ya, her seferinde bir sonraki cüz olarak dönerli okunur."],
     ["Bilgi metinleri", "bilgi_kuran30", "Aylık Kur'an Hatmi", "Aldığınız cüz bir ay boyunca okunur. Her ayın 1'inde bir sonraki cüze geçilir; Ramazan'da da aynı düzen devam eder."],
     ["Bilgi metinleri", "bilgi_kuranhf", "Haftalık Kur'an Hatmi", "Ramazan dahil bütün sene boyunca haftada bir cüz okunur; her Cuma bir sonraki cüze geçilir. Bayrama denk gelen Cuma haftasında ara verilir."],
-    ["Bilgi metinleri", "bilgi_sahsi", "Şahsî Kur'an Hatmi", "Yalnız kendiniz için takip ettiğiniz hatim; panoya yazılmaz. Süresini (ör. 30 günde) ya da miktarını (ör. günde 5 sayfa, haftada 1 cüz) ve okuma günlerinizi kendiniz ayarlarsınız; her gün okuyacağınız sayfalar ana ekranda görünür."],
+    ["Bilgi metinleri", "bilgi_sahsi", "Şahsî Kur'an Hatmi", "Kendi şahsî takip edebileceğiniz hatim oluşturabilirsiniz."],
     ["Bilgi metinleri", "bilgi_ucaylar", "Üç Aylar Hatmi", "Recep, Şaban ve Ramazan ayları boyunca aldığınız cüz, sure ya da sayfalar her gün okunur."],
     ["Bilgi metinleri", "bilgi_cevsen", "Cevşen Hatmi", "Hizbü'l-Hakaik'ın 14 parçasından her gün bir diğer parçası dönerli okunarak 14 günde bir tamamlanır."],
     ["Mesajlar", "onay_soru", "Yer teklifinde soru", "Almak istiyor musunuz?"],
