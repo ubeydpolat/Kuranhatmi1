@@ -2,6 +2,7 @@
 <html lang="tr">
 <head>
 <script src="oniz.js?v=20261219c"></script>
+<script src="hata.js?v=20261220a"></script>
 <script>/* Varsayılan gündüz modu: gece modu yalnız seçilince (hp_tema=dark) */try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
 <script>/* Okumadan kitap menüsüne (Kur'an / Büyük Cevşen) dönülürken ana ekran bir an görünüp menü üstüne kaymasın: menü açılana kadar sayfa gizli */try{if(sessionStorage.getItem("hp_kitap_ac")||/[?&]kitap=(kuran|hizb)/.test(location.search)){document.documentElement.classList.add("kDon");setTimeout(function(){document.documentElement.classList.remove("kDon")},1500)}}catch(e){}</script>
 <style>html.kDon{background:var(--bg)}html.kDon body{visibility:hidden}html.kDon .kpanel{visibility:visible}</style>
@@ -925,10 +926,10 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   f.hidden = false;
 })();
 </script>
-<script src="bildirim.js?v=20261220z1"></script>
+<script src="bildirim.js?v=20261220z2"></script>
 <script src="kitap.js?v=20261219b"></script>
 <script src="yeral.js?v=20261220z1"></script>
-<script src="gunluk.js?v=20261220z1"></script>
+<script src="gunluk.js?v=20261220z2"></script>
 <script src="geri.js?v=20261219a"></script>
 <script>/* Yönetici bölümü yalnız panoların şifresi kayıtlı cihazda yüklenir (okuyucuların uygulaması ağırlaşmaz) */try{if(localStorage.getItem("hp_key")){var ys=document.createElement("script");ys.src="yonetici.js?v=20261220y1";document.body.appendChild(ys)}}catch(e){}</script>
 </body>

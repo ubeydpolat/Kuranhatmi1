@@ -369,7 +369,7 @@
     if (!window.caches || !navigator.onLine) return Promise.resolve(false);
     var son = +LSg("hp_indir_t") || 0;
     if (!zorla && LSg("hp_indir_v") === INDIR_V && Date.now() - son < 7 * G) return Promise.resolve(true);
-    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/kitap.js", "oku/yeral.js", "oku/gunluk.js", "oku/geri.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kitap-kuran.jpg", "ikon/kitap-hizb.jpg", "kuran-oku/veri/sure-bilgi.json",
+    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/kitap.js", "oku/yeral.js", "oku/gunluk.js", "oku/hata.js", "oku/geri.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kitap-kuran.jpg", "ikon/kitap-hizb.jpg", "kuran-oku/veri/sure-bilgi.json",
       "kuran-oku/osman-taha-nur.woff2", "kuran-oku/osman-taha.woff2", "kuran-oku/scheherazade.woff2",
       "kuran-oku/veri/sureler.json", "evrad/hizb/metin.json?v=5"];
     for (var i = 1; i <= 30; i++) L.push("kuran-oku/veri/" + (i < 10 ? "0" : "") + i + ".json");
@@ -640,6 +640,7 @@
     ic.appendChild(satir("📘", "Kullanma talimatı", null, talimat));
     /* başka isimle açma (eskiden okuma yerleri listesinin sonundaydı) */
     if (LSg("hp_oku_ad") && window.okuIsimDegistir) ic.appendChild(satir("👤", "Başka isimle aç", null, function () { P.kapa(); window.okuIsimDegistir(); }));
+    ic.appendChild(satir("⚠️", "Aksaklık bildir", null, aksaklikPanel));
     /* Görüş ve istekler: arama + WhatsApp (numara ve yazı yönetici panosundan, İrtibat) */
     var M = window.HPMetin, tel = String(M ? M.T("irtibat_tel") : "05449268021").replace(/\D/g, "");
     if (tel.length >= 10) {
@@ -650,6 +651,52 @@
         '<a class="wa" href="https://wa.me/' + wa + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.2z"/></svg>WhatsApp</a>';
       ic.appendChild(ib);
     }
+  }
+  /* --- ⚠️ Aksaklık bildir: okuyucu kısaca yazar; ekran, son okunan yer, cihaz, sürüm ve son hatalar kendiliğinden eklenir.
+     Sunucuya (Hatimyeral: talepAksaklik) gider → e-posta + giriş sayfasındaki Hareketler. Gönderilemezse WhatsApp ile gönderme yolu çıkar. --- */
+  function aksaklikBilgi() {
+    var u = navigator.userAgent || "", L = [], z = function (t) { var d = new Date(t), p = function (x) { return String(x).padStart(2, "0"); }; return p(d.getDate()) + "." + p(d.getMonth() + 1) + " " + p(d.getHours()) + ":" + p(d.getMinutes()); };
+    var ek = document.getElementById("liste"), e = ek && ek.getAttribute("data-ekran");
+    var ekr = /kuran-oku/.test(location.pathname) ? "okuma sayfası" : e === "giris" ? "giriş ekranı" : e === "kayitsiz" ? "kayıtsız ekran" : "okuma ana ekranı";
+    L.push("Ekran: " + ekr);
+    try { var s = JSON.parse(LSg("hp_son_sayfa") || "null"); if (s && s.t) L.push("Son açılan okuma: " + (s.b || "") + (s.q ? " (" + s.q + ")" : "") + " · " + z(s.t)); } catch (x) {}
+    var os = (/Android [\d.]+/.exec(u) || /(iPhone|iPad)[^;)]*OS [\d_]+/.exec(u) || /Windows NT [\d.]+|Mac OS X [\d_]+/.exec(u) || [""])[0].replace(/_/g, ".");
+    var tr = (/SamsungBrowser\/[\d.]+|EdgA?\/[\d.]+|OPR\/[\d.]+|CriOS\/[\d.]+|Chrome\/[\d.]+|Version\/[\d.]+ (?:Mobile\/\S+ )?Safari|Firefox\/[\d.]+/.exec(u) || [""])[0];
+    var yk = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone ? "yüklü uygulama" : /; wv\)|WhatsApp|FBAN|Instagram/.test(u) ? "uygulama içi tarayıcı" : "tarayıcı";
+    L.push("Cihaz: " + [os, tr, yk, innerWidth + "×" + innerHeight, navigator.onLine === false ? "internet yok" : ""].filter(Boolean).join(" · "));
+    var sc = document.querySelector('script[src*="bildirim.js"]'), v = sc && /[?&]v=([^&]+)/.exec(sc.src);
+    if (v) L.push("Sürüm: " + v[1]);
+    try { var H = JSON.parse(LSg("hp_hata") || "[]").slice(0, 3); if (H.length) L.push("Son hatalar:\n" + H.map(function (h) { return "· " + z(h.t) + " " + h.s + ": " + h.m; }).join("\n")); } catch (x) {}
+    return { ekran: ekr, metin: L.join("\n") };
+  }
+  function aksaklikPanel() {
+    var P = pencere("⚠️ Aksaklık bildir", 1), d = P.d;
+    P.ic.innerHTML = '<textarea class="akM" rows="4" maxlength="600" placeholder="Ne oldu? Kısaca yazın" style="width:100%;box-sizing:border-box;font:inherit;font-size:1.02rem;padding:10px;border-radius:12px;border:1px solid var(--cizgi,#e7cfa9);background:var(--bg,#fff);color:var(--ink,#1d2a24);resize:vertical"></textarea>' +
+      '<p class="not akN" hidden></p><div class="dg"><button type="button" class="akG">Gönder</button><button type="button" class="ikinci akX">Vazgeç</button></div>';
+    var $ = function (q) { return d.querySelector(q); }, m = $(".akM"), n = $(".akN"), g = $(".akG");
+    $(".akX").onclick = P.kapa;
+    setTimeout(function () { try { m.focus(); } catch (x) {} }, 60);
+    g.onclick = function () {
+      var y = m.value.trim(); if (y.length < 2) { m.focus(); return; }
+      var B = aksaklikBilgi(), ad = LSg("hp_oku_ad") || "", ar = LSg("hp_oku_a") || "";
+      var govde = JSON.stringify({ op: "talepAksaklik", m: y, ad: ar && ar !== ad ? ar + " (" + ad + ")" : ad, c: LSg("hp_oku_t") || "", yer: B.ekran, ek: B.metin });
+      var A = (window.HP_APILER || []).slice(), i = 0; if (!A.length) A = ["https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec"];
+      g.disabled = true; g.textContent = "…"; n.hidden = true;
+      var dene = function () {
+        if (i >= A.length) return Promise.reject(0);
+        return fetch(A[i++], { method: "POST", body: govde, redirect: "follow" }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+          .then(function (j) { if (j && (j.error === "auth" || /Bilinmeyen/.test(j.error || ""))) return dene(); return j; }, function () { return dene(); });
+      };
+      dene().then(function (j) {
+        if (j && j.ok) { P.kapa(); tost("✓ Bildiriminiz iletildi, teşekkürler"); return; }
+        throw (j && j.error) || 0;
+      }).catch(function (h) {
+        g.disabled = false; g.textContent = "Tekrar dene"; n.hidden = false;
+        var M = window.HPMetin, t = String(M ? M.T("irtibat_tel") : "05449268021").replace(/\D/g, ""), wa = t.charAt(0) === "0" ? "9" + t : (t.length === 10 ? "90" + t : t);
+        n.innerHTML = esc(typeof h === "string" ? h : "Gönderilemedi. İnternetinizi kontrol edip tekrar deneyin.") +
+          (t.length >= 10 ? ' <a href="https://wa.me/' + wa + "?text=" + encodeURIComponent("Aksaklık bildirimi" + (ad ? " – " + ad : "") + ":\n" + y + "\n\n" + B.metin) + '" target="_blank" rel="noopener" style="color:var(--yesil,#1f5a43);font-weight:700">WhatsApp ile gönder</a>' : "");
+      });
+    };
   }
   /* --- 🔔 Bildirimler penceresi --- */
   function bildirimPanel() {

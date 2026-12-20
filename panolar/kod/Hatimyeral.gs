@@ -493,7 +493,7 @@ const HatimYerAl = (function () {
     const L = talepOku_();
     L.unshift({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: new Date().toISOString(), tur: tur,
       pano: kayit.pano || '', isim: String(kayit.isim || '').slice(0, 80), yer: String(kayit.yer || '').slice(0, 200),
-      konu: String(konu || '').slice(0, 160), metin: String(metin || '').slice(0, 900), gor: false, bitti: tur !== 'talep' });
+      konu: String(konu || '').slice(0, 160), metin: String(metin || '').slice(0, 1500), gor: false, bitti: !(tur === 'talep' || tur === 'aksaklik') });
     talepKaydet_(L);
   }
   /* Hareket: e-posta gitmeden yalnız bilgi ekranına yazılır (ortak okumada yer alma/bırakma, yeni kayıt) */
@@ -548,6 +548,7 @@ const HatimYerAl = (function () {
   }
   function talep_(b) {
     if (b.op === 'talepGiris') return giris_(b);   /* herkese açık: okuma uygulaması açılınca */
+    if (b.op === 'talepAksaklik') return aksaklik_(b);   /* herkese açık: okuma uygulaması ☰ Menü → Aksaklık bildir */
     if (!sifreDogru_(b.k)) return { error: 'auth' };
     if (b.op === 'talepListe') return { liste: bilgiListe_() };
     return IC.kilitle_(() => {
@@ -559,6 +560,19 @@ const HatimYerAl = (function () {
       else if (x && b.islem === 'sil') L = L.filter(t => t !== x);
       talepKaydet_(L);
       return { ok: true, liste: bilgiListe_() };
+    });
+  }
+  /* Aksaklık bildirimi: okuyucunun yazdığı kısa mesaj + uygulamanın kendiliğinden eklediği bilgiler (ekran, son okunan yer,
+     cihaz, sürüm, son hatalar). E-posta gider ve giriş sayfasındaki Hareketler'e "⚠️ Aksaklık" olarak (Halledildi'ye kadar açık) yazılır. */
+  function aksaklik_(b) {
+    const m = String(b.m || '').replace(/\s+$/, '').trim().slice(0, 600);
+    if (m.length < 2) return { error: 'Lütfen ne olduğunu kısaca yazın.' };
+    const ad = adTemiz(b.ad) || 'İsimsiz okuyucu';
+    if (!sinir_('ak_' + hsLow(ad).slice(0, 40) + '_' + String(b.c || '').replace(/[^a-z0-9]/gi, '').slice(0, 16))) return { error: 'Kısa sürede çok bildirim gönderildi. Biraz sonra tekrar deneyin.' };
+    const ek = String(b.ek || '').slice(0, 900), yer = String(b.yer || '').slice(0, 200);
+    return IC.kilitle_(() => {
+      bildir_('⚠️ Aksaklık – ' + ad, m + (ek ? '\n\n— Uygulamanın eklediği bilgiler —\n' + ek : ''), { tur: 'aksaklik', isim: ad, yer: yer });
+      return { ok: true };
     });
   }
   /* Kötüye kullanıma karşı: aynı kişi 6 saatte en çok 6, toplam saatte en çok 40 kayıt */
@@ -1374,7 +1388,7 @@ const HatimYerAl = (function () {
     return { ids: hfTkIds_(), tamam: !!d.tamam };
   }
 
-  const ISLEMLER = ['hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'okuOner', 'duyuruListe', 'duyuruGonder', 'hatimBilgi'];
+  const ISLEMLER = ['hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'talepAksaklik', 'okuOner', 'duyuruListe', 'duyuruGonder', 'hatimBilgi'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
