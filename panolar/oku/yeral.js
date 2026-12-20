@@ -26,7 +26,7 @@
     var L = (window.HP_APILER || []).slice(), i = 0, son = null; try { son = localStorage.getItem("hp_yeral_api"); } catch (e) {}
     /* bu işlemleri bilen son dağıtım önce denenir (eski dağıtımları sırayla beklemeden) */
     if (son && L.indexOf(son) > 0) { L.splice(L.indexOf(son), 1); L.unshift(son); }
-    /* yer alan kayıtlı kişinin kendi adı (bazı kişilerin kayıtları belirli bir hatme yazılır, ör. Ahmet Dedeoğluk → 10. Hatim) */
+    /* yer alan kayıtlı kişinin kendi adı (bazı kişilerin kayıtları belirli bir hatme yazılır, ör. Ahmet Dedeoluk → 10. Hatim) */
     var ben = /^yer(Durum|Teklif|Al)$/.test(op) && LSg("hp_oku_ad") && !LSg("hp_oku_kayitsiz") ? { ben: LSg("hp_oku_ad"), benA: LSg("hp_oku_a") || "" } : {};
     var body = JSON.stringify(Object.assign({ op: op }, ben, govde || {}));
     var dene = function () {

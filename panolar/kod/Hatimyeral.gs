@@ -117,7 +117,7 @@ const HatimYerAl = (function () {
   }
   /* Özel hedef: bazı kişilerin uygulamadan (kendisi ya da başkası için) aldığı Dönerli Kur'an yerleri belirli bir hatme yazılır.
      O hatim dolunca normal sıraya (ilk boş cüz) dönülür. */
-  const HEDEF = [{ kim: /^ahmet\s+dedeo[gğ]lu/, hatim: 10 }];
+  const HEDEF = [{ kim: /^ahmet\s+dedeo[gğ]?lu/, hatim: 10 }];
   const kucuk_ = s => String(s == null ? '' : s).toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim();
   function hedefNo_(b) {
     const k = (b && b.kim) || {};
