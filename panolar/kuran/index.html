@@ -4274,4 +4274,22 @@ const kMesaj = window.HPMesaj ? HPMesaj.kur({
 { const _r = render; render = function () { const v = _r.apply(this, arguments); try { if (data && window.HPYer) HPYer.kaydet(() => allPeople().map(n => [n, yerOf(placesOf(n))])); } catch (e) {} return v; }; }
 if (window.HPYer) HPYer.acilis(() => !!data, n => openCard(n));
 </script>
+<script>
+/* Giriş sayfasındaki 30 Gün / Haftalık kartları (?sutun=ay|hf): pano açılınca o hatmin sütununa gidilir ve sütun kısa süre vurgulanır */
+(function () {
+  const k = new URLSearchParams(location.search).get("sutun"); if (k !== "ay" && k !== "hf") return;
+  const re = k === "ay" ? /^\s*30\s*g[üu]n\b/i : /^\s*haftal[ıi]k\b/i;
+  let n = 0;
+  const t = setInterval(function () {
+    if (++n > 60) return clearInterval(t);
+    const ths = Array.from(document.querySelectorAll("#head th")), i = ths.findIndex(x => re.test(x.textContent));
+    if (i < 1) return;
+    clearInterval(t);
+    const tds = document.querySelectorAll('#body td[data-c="' + (i - 1) + '"]');
+    try { ths[i].scrollIntoView({ block: "start", inline: "center", behavior: "smooth" }); } catch (e) {}
+    [ths[i]].concat(Array.from(tds)).forEach(x => { x.style.transition = "box-shadow .4s"; x.style.boxShadow = "inset 0 0 0 2px #d4a72c"; });
+    setTimeout(function () { [ths[i]].concat(Array.from(tds)).forEach(x => { x.style.boxShadow = ""; }); }, 2500);
+  }, 250);
+})();
+</script>
 </body></html>
