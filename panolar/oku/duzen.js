@@ -12,7 +12,7 @@
   function bolumBul(k, el) {
     var B = {
       kitap_kuran: "kitap_kuran", kitap_kuran_alt: "kitap_kuran", kitap_hizb: "kitap_hizb", kitap_hizb_alt: "kitap_hizb",
-      hatim_kuran: "kuran", bilgi_kuran: "kuran", hatim_kuran30: "kuran30", bilgi_kuran30: "kuran30", hatim_ucaylar: "ucaylar", bilgi_ucaylar: "ucaylar", hatim_cevsen: "cevsen", bilgi_cevsen: "cevsen",
+      hatim_kuran: "kuran", bilgi_kuran: "kuran", hatim_kuran30: "kuran30", bilgi_kuran30: "kuran30", hatim_kuranhf: "kuranhf", bilgi_kuranhf: "kuranhf", hatim_ucaylar: "ucaylar", bilgi_ucaylar: "ucaylar", hatim_cevsen: "cevsen", bilgi_cevsen: "cevsen",
       kayit_soru: "kayit_ol", kayit_dugme: "kayit_ol", kayitsiz_kayit_soru: "kayit_ol",
       kayitsiz_soru: "kayitsiz_giris", kayitsiz_dugme: "kayitsiz_giris",
       ortak_baslik: "ortak_ana", gk_imza: "gunluk_imza"

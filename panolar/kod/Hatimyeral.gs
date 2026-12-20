@@ -104,15 +104,15 @@ const HatimYerAl = (function () {
   }
   const yeniId = () => 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const bos = v => { v = String(v == null ? '' : v).trim(); return !v || v === 'Boş' || v.charAt(0) === '~'; };
-  const PANO_AD = { kuran: "Dönerli Kur'an Hatmi", kuran30: '30 Gün Hatmi', ucaylar: 'Üç Aylar Hatmi', cevsen: 'Cevşen Hatmi' };
+  const PANO_AD = { kuran: "Dönerli Kur'an Hatmi", kuran30: '30 Gün Hatmi', kuranhf: "Haftalık Kur'an Hatmi", ucaylar: 'Üç Aylar Hatmi', cevsen: 'Cevşen Hatmi' };
 
   // ===================== Kur'an (dönerli) =====================
   const kolAd = (d, c) => (d.basliklar || [])[c] || (c + 1) + '. Hatim';
   function sonrakiHatimAdi(d) { let m = 0; (d.hatimler || []).forEach((_, i) => { const x = /^\s*(\d+)\s*\.\s*Hatim\b/i.exec(kolAd(d, i)); if (x) m = Math.max(m, +x[1]); }); return (m + 1) + '. Hatim'; }
   /* İlk boş cüz: hatimler soldan sağa, her hatimde 1. cüzden 30. cüze; boş yoksa yeni hatimin 1. cüzü
-     (30 Gün Hatmi sütunu dönerli hatimlere karışmaz) */
+     (30 Gün ve Haftalık Kur'an Hatmi sütunları dönerli hatimlere karışmaz) */
   function kuranIlk(d) {
-    for (let c = 0; c < d.hatimler.length; c++) if (!ayMi(d, c)) for (let r = 0; r < 30; r++) if (bos(d.hatimler[c][r])) return { c: c, r: r, baslik: kolAd(d, c), yeni: false };
+    for (let c = 0; c < d.hatimler.length; c++) if (!ozMi(d, c)) for (let r = 0; r < 30; r++) if (bos(d.hatimler[c][r])) return { c: c, r: r, baslik: kolAd(d, c), yeni: false };
     return { c: d.hatimler.length, r: 0, baslik: sonrakiHatimAdi(d), yeni: true };
   }
   const kuranEtiket = o => o.baslik + ', ' + (o.cz || o.r + 1) + '. cüz' + (o.yeni ? ' (yeni hatim)' : '');
@@ -138,7 +138,7 @@ const HatimYerAl = (function () {
   /* "İstediğim cüzü al": bugün N. cüzü okuyacak boş yer varsa o verilir; yoksa en yakın 3 boş cüz önerilir */
   function kuranIste_(ic, d, n) {
     const z = kuranSatirCz_(ic, d), r = z.indexOf(n);
-    const bosC = r2 => { for (let c = 0; c < d.hatimler.length; c++) if (!ayMi(d, c) && bos(d.hatimler[c][r2])) return c; return -1; };
+    const bosC = r2 => { for (let c = 0; c < d.hatimler.length; c++) if (!ozMi(d, c) && bos(d.hatimler[c][r2])) return c; return -1; };
     const yap = (c, r2, yeni) => { const o = { c: c, r: r2, baslik: yeni ? sonrakiHatimAdi(d) : kolAd(d, c), yeni: !!yeni, cz: z[r2] }; return Object.assign(o, { etiket: kuranEtiket(o) }); };
     if (kuranIlk(d).yeni) return { teklif: yap(d.hatimler.length, r >= 0 ? r : n - 1, true) };   /* bütün hatimler dolu: yeni hatim açılır */
     /* istenen cüz panodaki hatimlerin herhangi birinde boşsa o verilir (soldan ilk boş olan hatim) */
@@ -187,6 +187,69 @@ const HatimYerAl = (function () {
     const bosMu = r2 => c < 0 || bos(d.hatimler[c][r2]);
     if (bosMu(r)) { const o = { c: c, r: r, baslik: AY_AD, yeni: false, cz: n }; return { teklif: Object.assign(o, { etiket: kuranEtiket(o) }) }; }
     const L = []; for (let r2 = 0; r2 < 30; r2++) if (bosMu(r2)) L.push(ayCuz_(r2, tg));
+    return { dolu: true, oneri: L.sort((a, b) => Math.abs(a - n) - Math.abs(b - n) || a - b).slice(0, 3).sort((a, b) => a - b) };
+  }
+
+  // ===================== Haftalık Kur'an Hatmi =====================
+  /* Kur'an panosundaki "Haftalık Kur'an Hatmi" sütunu: her Cuma bir sonraki cüze geçilir; Ramazan'da da haftalık (günlüğe geçilmez).
+     Bayram Cuma kaideleri dönerli hatimle aynı (panodaki CAL ile aynı tarihler): Ramazan Bayramı'na denk gelen Cuma okunmaz;
+     Kurban kuralı olan yıllarda Kurban Bayramı'na denk gelen Cuma, bayram Cumaya denk gelmiyorsa bayramdan önceki son Cuma okunmaz (o hafta ara).
+     18 Aralık 2026 Cuma haftasında n. sıradaki kişi n. cüzü okur. */
+  const HF_AD = "Haftalık Kur'an Hatmi", HF0 = Date.UTC(2026, 11, 18), GUN = 864e5;
+  const HF_CAL = {
+    2026: { b1: '2026-03-20', k1: '2026-05-27', kk: false },
+    2027: { b1: '2027-03-09', k1: '2027-05-16', kk: true },
+    2028: { b1: '2028-02-26', k1: '2028-05-05', kk: true }
+  };
+  const hfU = s => { const a = String(s).split('-').map(Number); return Date.UTC(a[0], a[1] - 1, a[2]); };
+  const hfCuma = t => new Date(t).getUTCDay() === 5;
+  function hfMi(d, c) { return /^\s*haftal[ıi]k\b/i.test(kolAd(d, c)); }
+  function ozMi(d, c) { return ayMi(d, c) || hfMi(d, c); }
+  const hfKol = d => (d.hatimler || []).findIndex((_, c) => hfMi(d, c));
+  function hfOkunur_(t) {
+    if (!hfCuma(t)) return false;
+    const cfg = HF_CAL[new Date(t).getUTCFullYear()]; if (!cfg) return true;
+    const b1 = hfU(cfg.b1), k1 = hfU(cfg.k1);
+    if (t >= b1 && t <= b1 + 2 * GUN) return false;
+    const kd = [0, 1, 2, 3].map(i => k1 + i * GUN);
+    if (kd.indexOf(t) >= 0) return !cfg.kk;
+    if (cfg.kk && !kd.some(hfCuma)) { let f = k1 - GUN; while (!hfCuma(f)) f -= GUN; if (t === f) return false; }
+    return true;
+  }
+  function hfIdx_(tg) { const b = hfU(tg || bugunStr_()); let n = 0; for (let t = HF0 + 7 * GUN; t <= b; t += 7 * GUN) if (hfOkunur_(t)) n++; return n; }
+  function hfCuz_(r, tg) { return (r + hfIdx_(tg)) % 30 + 1; }
+  /* tg'den sonraki okunan Cumalar: [{ t, cuz }] */
+  function hfGecis_(r, tg, adet) {
+    const out = []; let n = hfIdx_(tg), t = hfU(tg) + GUN;
+    while (!hfCuma(t)) t += GUN;
+    for (; out.length < adet; t += 7 * GUN) if (hfOkunur_(t)) { n++; out.push({ t: t, cuz: (r + n) % 30 + 1 }); }
+    return out;
+  }
+  function hfKolonu_(d) {
+    let c = hfKol(d); if (c >= 0) return c;
+    d.hatimler.push(Array(30).fill('Boş')); c = d.hatimler.length - 1;
+    d.basliklar = d.hatimler.map((_, i) => kolAd(d, i)); d.basliklar[c] = HF_AD; return c;
+  }
+  /* Okuma uygulaması sorgusu (panodaki okuLinkHf ile aynı) */
+  function hfQ_(r, ad, h) {
+    const tg = bugunStr_(), g = []; let prev = hfU(tg);
+    hfGecis_(r, tg, 160).forEach(x => { const dd = Math.round((x.t - prev) / GUN); prev = x.t; const l = g[g.length - 1]; if (l && l[0] === dd) l[1]++; else g.push([dd, 1]); });
+    return 'c=' + hfCuz_(r, tg) + '&t=' + tg.replace(/-/g, '') + '&k=' + g.map(x => x[1] > 1 ? x[0] + '*' + x[1] : '' + x[0]).join('.') + (h ? '&h=' + h : '') + '&hf=1&ta=' + (r + 1) + '&ad=' + encodeURIComponent(okuyucu(ad));
+  }
+  /* İlk boş yer: bu hafta okunacak cüzü en küçük olan boş sıra */
+  function hfIlk(d) {
+    const c = hfKol(d), tg = bugunStr_(), L = [];
+    for (let r = 0; r < 30; r++) if (c < 0 || bos(d.hatimler[c][r])) L.push(r);
+    if (!L.length) return null;
+    L.sort((x, y) => hfCuz_(x, tg) - hfCuz_(y, tg));
+    return { c: c, r: L[0], baslik: HF_AD, yeni: false, cz: hfCuz_(L[0], tg) };
+  }
+  /* "İstediğim cüzü al": bu hafta N. cüzü okuyacak sıra boşsa verilir; değilse en yakın 3 boş cüz önerilir */
+  function hfIste_(d, n) {
+    const c = hfKol(d), tg = bugunStr_(), r = ((n - 1 - hfIdx_(tg)) % 30 + 30) % 30;
+    const bosMu = r2 => c < 0 || bos(d.hatimler[c][r2]);
+    if (bosMu(r)) { const o = { c: c, r: r, baslik: HF_AD, yeni: false, cz: n }; return { teklif: Object.assign(o, { etiket: kuranEtiket(o) }) }; }
+    const L = []; for (let r2 = 0; r2 < 30; r2++) if (bosMu(r2)) L.push(hfCuz_(r2, tg));
     return { dolu: true, oneri: L.sort((a, b) => Math.abs(a - n) - Math.abs(b - n) || a - b).slice(0, 3).sort((a, b) => a - b) };
   }
 
@@ -383,7 +446,7 @@ const HatimYerAl = (function () {
   function kuranQ_(dz, d, r, ad) {
     const m = (dz.kuran && dz.kuran.m) || {};
     for (let c = 0; c < d.hatimler.length; c++) {
-      if (ayMi(d, c)) continue;
+      if (ozMi(d, c)) continue;
       const v = String(d.hatimler[c][r] || '').trim(); if (bos(v)) continue;
       const e = m[hsLow(hsTemiz(v))]; if (!e || !Array.isArray(e.L)) continue;
       const x = e.L.filter(y => y && y.ek === kolAd(d, c) && /(^|&)c=\d+/.test(y.q) && !/(^|&)h=/.test(y.q))[0];
@@ -467,7 +530,7 @@ const HatimYerAl = (function () {
   }
   /* Bilgi ekranı listesi: talepler + son 3 günün girişleri ve "Okudum" işaretleri, en yeni üstte */
   function bilgiListe_() {
-    const L = talepOku_().slice(), sinir = Date.now() - 3 * 864e5, PA = { kuran: "Kur'an", kuran30: '30 Gün', ucaylar: 'Üç Aylar', cevsen: 'Cevşen' };
+    const L = talepOku_().slice(), sinir = Date.now() - 3 * 864e5, PA = { kuran: "Kur'an", kuran30: '30 Gün', kuranhf: 'Haftalık', ucaylar: 'Üç Aylar', cevsen: 'Cevşen' };
     try {
       const M = girisOku_();
       Object.keys(M).forEach(k => { const x = M[k], t = Date.parse(x.son); if (!(t >= sinir)) return;
@@ -555,12 +618,18 @@ const HatimYerAl = (function () {
   function durum_(ic) {
     const out = {};
     try { const t = ic.storeOku_('kuran'); if (t) { const d = JSON.parse(t); const o = kuranCz_(ic, d, kuranIlk(d)); out.kuran = Object.assign(o, { etiket: kuranEtiket(o) });
-      const a = ayIlk(d); out.kuran30 = a ? Object.assign(a, { etiket: kuranEtiket(a) }) : { dolu: true }; } } catch (e) {}
+      const a = ayIlk(d); out.kuran30 = a ? Object.assign(a, { etiket: kuranEtiket(a) }) : { dolu: true };
+      const hf = hfIlk(d); out.kuranhf = hf ? Object.assign(hf, { etiket: kuranEtiket(hf) }) : { dolu: true }; } } catch (e) {}
     try { const S = ic.storeOku_('ucaylar'); if (S) { const dl = ucDolu(S); out.ucaylar = { bosCuz: ucBosCuzler(dl), kismiCuz: J.filter(j => kesisir(dl, j.a, j.b) && !kapsar(dl, j.a, j.b)).map(j => j.n), sureler: SURE, boy: AC.map((_, i) => Math.round(ucSureBoyu(i + 1) * 10) / 10) }; } } catch (e) {}
     try { const S = ic.storeOku_('cevsen'); const L = S && S.docs['liste/aktif']; if (L) { const o = cevIlk(L); out.cevsen = o ? Object.assign(o, { etiket: cevEtiket(L, o) }) : { dolu: true }; } } catch (e) {}
     return out;
   }
   function teklif_(ic, b) {
+    if (b.pano === 'kuranhf') {
+      const n = Math.floor(+b.cuz); if (!isInt(n, 1, 30)) return { error: 'Geçersiz cüz' };
+      const t = ic.storeOku_('kuran'); if (!t) return { error: 'Kur\'an panosu bulunamadı' };
+      return hfIste_(JSON.parse(t), n);
+    }
     if (b.pano === 'kuran30') {
       const n = Math.floor(+b.cuz); if (!isInt(n, 1, 30)) return { error: 'Geçersiz cüz' };
       const t = ic.storeOku_('kuran'); if (!t) return { error: 'Kur\'an panosu bulunamadı' };
@@ -591,6 +660,26 @@ const HatimYerAl = (function () {
     let k; try { k = kisi_(b); } catch (e) { return { error: e.message }; }
     if (!sinir_(hsLow(k.ad).replace(/\s/g, '') + (k.tel || ''))) return { error: 'Çok sayıda kayıt yapıldı. Lütfen bir süre sonra tekrar deneyin.' };
     const sonuc = ic.kilitle_(() => {
+      if (pano === 'kuranhf') {
+        const t = ic.storeOku_('kuran'); if (!t) return { error: 'Kur\'an panosu bulunamadı' };
+        const d = JSON.parse(t), r = Math.floor(+b.r), c0 = hfKol(d); let o;
+        if (b.iste) {   /* "İstediğim cüzü al": istenen sıra hâlâ boşsa verilir */
+          if (!isInt(r, 0, 29)) return { error: 'Geçersiz yer' };
+          if (c0 >= 0 && !bos(d.hatimler[c0][r])) return { dolu: true };
+          o = { c: c0, r: r, baslik: HF_AD, yeni: false, cz: hfCuz_(r) };
+        } else {
+          o = hfIlk(d); if (!o) return { error: 'Haftalık Kur\'an Hatmi\'nde boş yer kalmadı.' };
+          if (+b.r !== o.r) return { degisti: true, teklif: Object.assign(o, { etiket: kuranEtiket(o) }) };
+        }
+        const c = hfKolonu_(d); o.c = c;
+        d.hatimler[c][o.r] = k.ad;
+        if (k.tel) { d.telefonlar = d.telefonlar || {}; if (!d.telefonlar[k.ad]) d.telefonlar[k.ad] = k.tel; }
+        const m = 'Uygulamadan yer alındı: ' + k.ad + ' → ' + HF_AD + ', ' + (o.r + 1) + '. cüz';
+        d.gecmis = [{ t: new Date().toISOString(), m: m }].concat(d.gecmis || []).slice(0, 300);
+        ic.storeYaz_('kuran', JSON.stringify(d, null, 1)); ic.revArttir_('kuran');
+        try { const q = hfQ_(o.r, k.ad); dizinGuncelle_(ic, 'kuran', k.ad, e => { e.L = e.L.filter(x => x.ek !== HF_AD).concat([{ ek: HF_AD, q: q }]); if (k.t) e.t = k.t; }); } catch (e) {}
+        return { ok: true, yer: kuranEtiket(o) };
+      }
       if (pano === 'kuran30') {
         const t = ic.storeOku_('kuran'); if (!t) return { error: 'Kur\'an panosu bulunamadı' };
         const d = JSON.parse(t), r = Math.floor(+b.r), c0 = ayKol(d); let o;
@@ -616,7 +705,7 @@ const HatimYerAl = (function () {
         const d = JSON.parse(t); let o;
         if (b.iste) {   /* "İstediğim cüzü al": istenen yer hâlâ boşsa verilir */
           const c = Math.floor(+b.c), r = Math.floor(+b.r); if (!isInt(r, 0, 29)) return { error: 'Geçersiz yer' };
-          if (c >= 0 && c < d.hatimler.length && !ayMi(d, c) && bos(d.hatimler[c][r])) o = { c: c, r: r, baslik: kolAd(d, c), yeni: false };
+          if (c >= 0 && c < d.hatimler.length && !ozMi(d, c) && bos(d.hatimler[c][r])) o = { c: c, r: r, baslik: kolAd(d, c), yeni: false };
           else if (c === d.hatimler.length && kuranIlk(d).yeni) o = { c: c, r: r, baslik: sonrakiHatimAdi(d), yeni: true };
           else return { dolu: true };
           o.cz = kuranSatirCz_(ic, d)[r];
@@ -743,9 +832,9 @@ const HatimYerAl = (function () {
   /* Bir hücrede iki kişi olabilir ("Ali / Veli", "Ali # Veli") */
   const parcalar = v => String(v == null ? '' : v).split(/\s*[\/#]\s*|\s+-\s+/).map(x => x.trim()).filter(Boolean);
   /* Kur'an satırında boşluklar sağdaki hatimlerden kaydırılarak doldurulur (panodaki "boşlukları doldur" ile aynı kural) */
-  function kuranKaydir_(d, r) {   /* 30 Gün Hatmi sütunu kaydırmaya girmez */
+  function kuranKaydir_(d, r) {   /* 30 Gün ve Haftalık Kur'an Hatmi sütunları kaydırmaya girmez */
     const isX = v => String(v || '').trim().charAt(0) === '~';
-    const D = d.hatimler.map((_, c) => c).filter(c => !ayMi(d, c));
+    const D = d.hatimler.map((_, c) => c).filter(c => !ozMi(d, c));
     const vals = D.map(c => String(d.hatimler[c][r] || '').trim() || 'Boş'), idx = vals.map((_, c) => c);
     const keep = idx.filter(c => !bos(vals[c]) && !isX(vals[c])).concat(idx.filter(c => isX(vals[c])));
     const tasindi = [];
@@ -781,7 +870,7 @@ const HatimYerAl = (function () {
     if (!hsLow(b.kim && b.kim.ad)) return { error: 'İsim bulunamadı' };
     try {
       const t = ic.storeOku_('kuran');
-      if (t) { const d = JSON.parse(t); d.hatimler.forEach((col, c) => col.forEach((v, r) => { const P = parcalar(v); if (P.some(ben)) out.push({ pano: ayMi(d, c) ? 'kuran30' : 'kuran', c: c, r: r, etiket: kolAd(d, c) + ', ' + (r + 1) + '. cüz' + (ayMi(d, c) && ayCuz_(r) !== r + 1 ? ' (bu ay ' + ayCuz_(r) + '. cüz)' : ''), ortak: P.length > 1 }); })); }
+      if (t) { const d = JSON.parse(t); d.hatimler.forEach((col, c) => col.forEach((v, r) => { const P = parcalar(v); if (P.some(ben)) out.push({ pano: ayMi(d, c) ? 'kuran30' : hfMi(d, c) ? 'kuranhf' : 'kuran', c: c, r: r, etiket: kolAd(d, c) + ', ' + (r + 1) + '. cüz' + (ayMi(d, c) && ayCuz_(r) !== r + 1 ? ' (bu ay ' + ayCuz_(r) + '. cüz)' : hfMi(d, c) && hfCuz_(r) !== r + 1 ? ' (bu hafta ' + hfCuz_(r) + '. cüz)' : ''), ortak: P.length > 1 }); })); }
     } catch (e) {}
     try {
       const S = ic.storeOku_('ucaylar');
@@ -801,7 +890,7 @@ const HatimYerAl = (function () {
     if (!sinir_('birak_' + hsLow(tam).replace(/\s/g, ''))) return { error: 'Çok sayıda işlem yapıldı. Lütfen bir süre sonra tekrar deneyin.' };
     const zaman = Utilities.formatDate(new Date(), 'Europe/Istanbul', 'dd.MM.yyyy HH:mm');
     const sonuc = ic.kilitle_(() => {
-      if (pano === 'kuran' || pano === 'kuran30') {
+      if (pano === 'kuran' || pano === 'kuran30' || pano === 'kuranhf') {
         const t = ic.storeOku_('kuran'); if (!t) return { error: 'Kur\'an panosu bulunamadı' };
         const d = JSON.parse(t), c = Math.floor(+b.c), r = Math.floor(+b.r);
         if (!d.hatimler[c] || !isInt(r, 0, 29)) return { error: 'Yer bulunamadı' };
@@ -814,7 +903,7 @@ const HatimYerAl = (function () {
         /* panodaki "Geri al" için önceki hâl (panonun geri kaydıyla aynı biçim) */
         const once = d.hatimler.map(x => x.slice()), basOnce = d.hatimler.map((_, i) => kolAd(d, i));
         d.hatimler[c][r] = 'Boş';
-        const tas = ayMi(d, c) ? [] : kuranKaydir_(d, r);
+        const tas = ozMi(d, c) ? [] : kuranKaydir_(d, r);
         const m = 'Uygulamadan hatim bırakıldı: ' + v + ' → ' + yer + ' boşaldı' + (tas.length ? ' (sağdan kaydırıldı: ' + tas.map(x => x.v + ' ' + kolAd(d, x.from) + ' → ' + kolAd(d, x.to)).join(', ') + ')' : '');
         d.gecmis = [{ t: new Date().toISOString(), m: m }].concat(d.gecmis || []).slice(0, 300);
         const cells = [];
@@ -1211,10 +1300,81 @@ const HatimYerAl = (function () {
     return { ids: ayTkIds_(), tamam: !!d.tamam };
   }
 
-  const ISLEMLER = ['ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'okuOner', 'duyuruListe', 'duyuruGonder'];
+  // ===================== Haftalık Kur'an Hatmi takvimleri =====================
+  /* 30 takvim: "HAFTALIK KUR'AN HATMİ N" = 18 Aralık 2026 haftasında N. cüzü okuyanlar (panodaki N. sıra). Her hafta için Cuma–Perşembe
+     etkinliği "📖 Haftalık Hatim: X. cüz"; bayram nedeniyle cüz okunmayan haftaya "📕 Bu hafta cüz okunmaz (bayram)". Herkese açık
+     (abone linki t.html?hN). 30 Gün Hatmi takvimleri gibi 5 dakikada bir parça parça yazılır; bitince günde bir kez 60 hafta ilerisi tamamlanır. */
+  const HFTK = { AD: 'HAFTALIK KUR\'AN HATMİ', UFUK: 60 };
+  const hfTkIds_ = () => { try { return JSON.parse(props_().getProperty('hf_tk_ids') || '[]') || []; } catch (e) { return []; } };
+  function hfTkTetik_(tur) {
+    const P = props_(); if (P.getProperty('hf_tk_tetik') === tur) return;
+    ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'hfTakvimDevam') ScriptApp.deleteTrigger(t); });
+    if (tur === 'hizli') ScriptApp.newTrigger('hfTakvimDevam').timeBased().everyMinutes(5).create();
+    else ScriptApp.newTrigger('hfTakvimDevam').timeBased().everyDays(1).atHour(4).create();
+    P.setProperty('hf_tk_tetik', tur);
+  }
+  function hfTakvimCalis(ms) {
+    ms = ms || 4.5 * 60 * 1000;
+    const P = props_(), bas = Date.now(), sure = () => Date.now() - bas > ms, ids = hfTkIds_();
+    let son = {}; try { son = JSON.parse(P.getProperty('hf_tk_son') || '{}') || {}; } catch (e) {}
+    const z = n => (n < 10 ? '0' : '') + n, iso = t => new Date(t).toISOString().slice(0, 10);
+    /* bu haftanın Cuması ve sonraki UFUK hafta */
+    let f = hfU(bugunStr_()); while (!hfCuma(f)) f -= GUN;
+    const H = []; for (let i = 0; i < HFTK.UFUK; i++) H.push(f + i * 7 * GUN);
+    const key = t => +iso(t).replace(/-/g, ''), sonKey = key(H[H.length - 1]);
+    const aciklama = n => '18 Aralık 2026 haftasında ' + n + '. cüzü okuyanlar. Her Cuma bir sonraki cüze geçilir; Ramazan\'da da haftalık devam eder. Bayram Cumasında ara verilir.';
+    let sahip = null, hata = '';
+    try {
+      for (let n = 1; n <= 30 && !sure(); n++) {
+        let id = ids[n - 1];
+        if (!id) {
+          if (!sahip) sahip = CalendarApp.getAllOwnedCalendars();
+          const ad = HFTK.AD + ' ' + n, var0 = sahip.filter(c => c.getName() === ad)[0];
+          const cal = var0 || CalendarApp.createCalendar(ad, { timeZone: 'Europe/Istanbul', summary: aciklama(n) });
+          id = cal.getId(); ids[n - 1] = id; P.setProperty('hf_tk_ids', JSON.stringify(ids));
+          try { Calendar.Acl.insert({ role: 'reader', scope: { type: 'default' } }, id); } catch (e) {}
+        }
+        for (const t of H) {
+          const k = key(t); if ((son[n] || 0) >= k) continue; if (sure()) break;
+          const okunur = t <= HF0 || hfOkunur_(t), cz = hfCuz_(n - 1, iso(t));
+          const ev = okunur
+            ? { id: 'hf' + z(n) + k, summary: '📖 Haftalık Hatim: ' + cz + '. cüz', transparency: 'transparent',
+                description: 'Bu hafta ' + cz + '. cüz okunur. Her Cuma bir sonraki cüze geçilir.' + (cz === 30 ? ' 30. cüzü okuyan, hatim duasını da okuyacaktır.' : '') + ' Allah kabul etsin.',
+                start: { date: iso(t) }, end: { date: iso(t + 7 * GUN) } }
+            : { id: 'hf' + z(n) + k, summary: '📕 Bu hafta cüz okunmaz (bayram)', transparency: 'transparent',
+                description: 'Bayram nedeniyle bu hafta cüz okunmaz, ara verilir. Gelecek Cuma bir sonraki cüzle devam edilir.',
+                start: { date: iso(t) }, end: { date: iso(t + 7 * GUN) } };
+          try { Calendar.Events.insert(ev, id); } catch (e) { if (!/already|409|duplicate|exists/i.test(String(e && e.message || e))) throw e; }
+          son[n] = k; P.setProperty('hf_tk_son', JSON.stringify(son));
+        }
+      }
+    } catch (e) { hata = String(e && e.message || e).slice(0, 300); }
+    const tamam = ids.filter(Boolean).length === 30 && Array.from({ length: 30 }, (_, i) => son[i + 1] || 0).every(k => k >= sonKey);
+    P.setProperty('hf_tk_durum', JSON.stringify({ t: new Date().toISOString(), tamam: tamam, hata: hata }));
+    try { hfTkTetik_(tamam ? 'gunluk' : 'hizli'); } catch (e) {}
+    return { tamam: tamam, hata: hata };
+  }
+  function hfTakvim_() {
+    if (!props_().getProperty('hf_tk_tetik')) { try { hfTkTetik_('hizli'); } catch (e) {} }
+    let d = {}; try { d = JSON.parse(props_().getProperty('hf_tk_durum') || '{}') || {}; } catch (e) {}
+    return { ids: hfTkIds_(), tamam: !!d.tamam };
+  }
+
+  const ISLEMLER = ['hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'okuOner', 'duyuruListe', 'duyuruGonder'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
+    /* Haftalık Kur'an Hatmi (2026-12-20, kullanıcı istedi): Kur'an panosuna "Haftalık Kur'an Hatmi" sütunu bir kez eklenir; takvimleri hazırlanmaya başlar */
+    try {
+      const P = PropertiesService.getScriptProperties();
+      if (!P.getProperty('tek_2026_12_20_hf')) {
+        ic.kilitle_(() => { const t = ic.storeOku_('kuran'); if (!t) return; const d = JSON.parse(t); if (hfKol(d) >= 0) return;
+          hfKolonu_(d); d.gecmis = [{ t: new Date().toISOString(), m: 'Yeni hatim eklendi: ' + HF_AD + ' (Ramazan dahil her Cuma bir sonraki cüz)' }].concat(d.gecmis || []).slice(0, 300);
+          ic.storeYaz_('kuran', JSON.stringify(d, null, 1)); ic.revArttir_('kuran'); });
+        P.setProperty('tek_2026_12_20_hf', '1');
+      }
+      if (!P.getProperty('hf_tk_tetik')) hfTkTetik_('hizli');
+    } catch (e) {}
     /* 30 Gün Hatmi (2026-12-20, kullanıcı istedi): Kur'an panosuna "30 Gün Hatmi" sütunu bir kez eklenir; takvimleri hazırlanmaya başlar */
     try {
       const P = PropertiesService.getScriptProperties();
@@ -1248,6 +1408,7 @@ const HatimYerAl = (function () {
     if (/^duyuru/.test(b.op)) return duyuru_(b);
     if (b.op === 'okuOner') return okuOner_(b);
     if (b.op === 'ayTakvim') return ayTakvim_();
+    if (b.op === 'hfTakvim') return hfTakvim_();
     if (b.op === 'yerDurum') return durum_(ic);
     if (b.op === 'yerTeklif') return teklif_(ic, b);
     if (b.op === 'yerAl') return al_(ic, b);
@@ -1257,7 +1418,9 @@ const HatimYerAl = (function () {
     if (b.op === 'telEkle') return telEkle_(ic, b);
     return { error: 'Bilinmeyen işlem' };
   }
-  return { ISLEMLER: ISLEMLER, islem: islem, ayTakvimCalis: ayTakvimCalis, _test: { kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_ } };
+  return { ISLEMLER: ISLEMLER, islem: islem, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_ } };
 })();
 /* 30 Gün Hatmi takvimlerini yazan zamanlayıcının çağırdığı fonksiyon (elle de çalıştırılabilir) */
 function ayTakvimDevam() { Logger.log(JSON.stringify(HatimYerAl.ayTakvimCalis())); }
+/* Haftalık Kur'an Hatmi takvimlerini yazan zamanlayıcının çağırdığı fonksiyon (elle de çalıştırılabilir) */
+function hfTakvimDevam() { Logger.log(JSON.stringify(HatimYerAl.hfTakvimCalis())); }

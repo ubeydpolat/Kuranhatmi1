@@ -16,10 +16,10 @@
   /* Yazılar yönetici panosundan (Okuma Uygulaması) değiştirilir: metin.js */
   var T = function (k, d) { return window.HPMetin ? HPMetin.T(k, d) : k; };
   var BILGI = {}, AD = {};
-  var adlar = function () { ["kuran", "kuran30", "ucaylar", "cevsen"].forEach(function (p) { BILGI[p] = T("bilgi_" + p); AD[p] = T("hatim_" + p); }); };
+  var adlar = function () { ["kuran", "kuran30", "kuranhf", "ucaylar", "cevsen"].forEach(function (p) { BILGI[p] = T("bilgi_" + p); AD[p] = T("hatim_" + p); }); };
   adlar();
-  var IK = { kuran: "📖", kuran30: "🗓", ucaylar: "🌙", cevsen: "📿", mubarek: "🕌" };
-  var KURANLI = function (p) { return p === "kuran" || p === "kuran30"; };
+  var IK = { kuran: "📖", kuran30: "🗓", kuranhf: "📅", ucaylar: "🌙", cevsen: "📿", mubarek: "🕌" };
+  var KURANLI = function (p) { return p === "kuran" || p === "kuran30" || p === "kuranhf"; };
 
   /* ---------- sunucu: aynı projenin dağıtımlarından yeni işlemleri bilen ilk cevap verir ---------- */
   function cagir(op, govde) {
@@ -246,7 +246,7 @@
     }
     h += '<p id="yaUyari" class="hata kutu" hidden style="color:#b3261e;font-weight:650"></p>';
     /* hatimlerin sırası ve görünürlüğü yönetici panosundan değişir */
-    var sira = window.HPMetin ? HPMetin.gorunen("yeral") : ["kuran", "kuran30", "ucaylar", "cevsen", "mubarek"];
+    var sira = window.HPMetin ? HPMetin.gorunen("yeral") : ["kuran", "kuran30", "kuranhf", "ucaylar", "cevsen", "mubarek"];
     sira.forEach(function (p) {
       if (p === "mubarek") {
         if (!(mubarek && mubarek.length)) return;
@@ -283,14 +283,18 @@
   function yerAlKuran() { yerAl("kuran"); }   /* "Herhangi bir cüzü al": ilk boş cüz teklif edilir */
   function yerAl(p, d) {
     if (p === "ucaylar") return ucAc(d);
-    if (KURANLI(p) && d) {   /* Dönerli Kur'an ve 30 Gün Hatmi: Herhangi bir cüzü al / İstediğim cüzü al */
+    if (KURANLI(p) && d) {   /* Dönerli Kur'an, 30 Gün ve Haftalık Kur'an Hatmi: Herhangi bir cüzü al / İstediğim cüzü al */
       var alt = d.querySelector(".alt");
       if (!alt.hidden) { alt.hidden = true; return; }
       alt.hidden = false; return ucCuz(alt, p);
     }
     bekle("Boş yer aranıyor…");
     durumAl().then(function (j) {
-      if (p === "kuran30") {
+      if (p === "kuranhf") {
+        if (!j.kuranhf) return hata("Haftalık Kur'an Hatmi bilgisi alınamadı.");
+        if (j.kuranhf.dolu) return hata("Haftalık Kur'an Hatmi'nde şu an boş yer yok.");
+        onay("kuranhf", AD.kuranhf, j.kuranhf.etiket, esc(T("kuranhf_teklif_not")), { r: j.kuranhf.r });
+      } else if (p === "kuran30") {
         if (!j.kuran30) return hata("30 Gün Hatmi bilgisi alınamadı.");
         if (j.kuran30.dolu) return hata("30 Gün Hatmi'nde şu an boş yer yok.");
         onay("kuran30", AD.kuran30, j.kuran30.etiket, esc(T("kuran30_teklif_not")), { r: j.kuran30.r });

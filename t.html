@@ -64,12 +64,14 @@
   const a = document.getElementById("add");
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const baglan = id => { a.href = ios ? "webcal://calendar.google.com/calendar/ical/" + encodeURIComponent(id) + "/public/basic.ics" : "https://calendar.google.com/calendar/u/0?cid=" + btoa(id).replace(/=+$/, ""); };
-  /* ?aN: 30 Gün Hatmi takvimi (30 GÜN HATMİ N); takvim kimlikleri Hatim Tanzimi'nden alınır */
-  if (/^\?a\d/.test(location.search) && n >= 1 && n <= 30) {
-    document.title = "30 Gün Hatmi Takvimi"; document.querySelector("h1").textContent = "30 Gün Hatmi Takvimi";
-    document.querySelector("small").textContent = "Takvim, okuyacağınız cüzü her ay kendiliğinden gösterir. Allah kabul etsin.";
+  /* ?aN: 30 Gün Hatmi takvimi (30 GÜN HATMİ N); ?hN: Haftalık Kur'an Hatmi takvimi (HAFTALIK KUR'AN HATMİ N); takvim kimlikleri Hatim Tanzimi'nden alınır */
+  const hf = /^\?h\d/.test(location.search);
+  if ((/^\?a\d/.test(location.search) || hf) && n >= 1 && n <= 30) {
+    const bas = hf ? "Haftalık Kur'an Hatmi Takvimi" : "30 Gün Hatmi Takvimi";
+    document.title = bas; document.querySelector("h1").textContent = bas;
+    document.querySelector("small").textContent = "Takvim, okuyacağınız cüzü her " + (hf ? "hafta" : "ay") + " kendiliğinden gösterir. Allah kabul etsin.";
     a.hidden = true; document.getElementById("msg").textContent = "Takvim hazırlanıyor…";
-    fetch("https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec", { method: "POST", body: JSON.stringify({ op: "ayTakvim" }), redirect: "follow" })
+    fetch("https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec", { method: "POST", body: JSON.stringify({ op: hf ? "hfTakvim" : "ayTakvim" }), redirect: "follow" })
       .then(r => r.json()).then(j => {
         const id = j && j.ids && j.ids[n - 1];
         if (!id) { document.getElementById("msg").textContent = "Takvim henüz hazırlanıyor. Lütfen biraz sonra bu linki yeniden açın."; return; }

@@ -136,8 +136,9 @@
       }
       var et = x.slice(0, j).split(" – "); et.shift();
       var ay = u.get("ay") === "1";   /* 30 Gün Hatmi: her ayın 1'inde bir sonraki cüz, ara yok */
+      var hf = u.get("hf") === "1";   /* Haftalık Kur'an Hatmi: Ramazan dahil her Cuma bir sonraki cüz (bayram Cumasında ara) */
       R.push({ etiket: et.join(" – "), ad: (u.get("ad") || ad0).slice(0, 60), h: +u.get("h") === 1 || +u.get("h") === 2 ? +u.get("h") : 0, tk: parseInt(u.get("tk") || "", 10) || 0,
-        ay: ay, ta: ay ? parseInt(u.get("ta") || "", 10) || 0 : 0, t: t, c: c, D: ay ? ayDonemler(P) : donemler(P) });
+        ay: ay, hf: hf, ta: ay || hf ? parseInt(u.get("ta") || "", 10) || 0 : 0, t: t, c: c, D: ay ? ayDonemler(P) : donemler(P) });
     });
     return R;
   }
@@ -176,7 +177,7 @@
   var cuzAd = function (c, h) { return c + ". cüz" + (h ? "ün " + (h === 1 ? "ilk" : "ikinci") + " yarısı" : ""); };
   /* Kur'an hatmi takvim numarası (KUR'AN HATİMİ N = N. cüzden başlayanlar; 27.11.2026 Cuma N. cüz okundu) */
   function takvimNo(e) {
-    if (e.ay) return 0;
+    if (e.ay || e.hf) return 0;
     if (e.tk >= 1 && e.tk <= 30) return e.tk;
     var A = isoGun("2026-11-27"), son = isoGun("2027-02-05");
     if (e.t >= A && e.t < son) return ((e.c - 1 - Math.floor((e.t - A) / 7)) % 30 + 30) % 30 + 1;
@@ -213,10 +214,15 @@
     /* Kur'an hatmi duyuruları (birden çok yeri olan tek bildirimde) */
     if (K.length) {
       var CU = {}, OK = {};
-      var AYD = {};
+      var AYD = {}, HFD = {}, HOK = {};
       K.forEach(function (e) {
         /* 30 Gün Hatmi: ayın 1'inde yeni cüz duyurusu (haftalık duyurulara karışmaz) */
         if (e.ay) { e.D.forEach(function (d) { if (d.s > e.t && d.s >= B - 1 && d.s <= bitis) (AYD[d.s] = AYD[d.s] || []).push({ d: d, e: e }); }); return; }
+        /* Haftalık Kur'an Hatmi: Cuma yeni cüz ve bayram Cumasında ara duyurusu (dönerli hatimin günlük/Ramazan duyurularına karışmaz) */
+        if (e.hf) { e.D.forEach(function (d, i) {
+          if (d.bos) { for (var f = d.a; f <= d.b; f++) if (cuma(f) && f >= B - 1 && f <= bitis) (HOK[f] = HOK[f] || []).push(d); return; }
+          if (d.s < B - 1 || d.s > bitis || !cuma(d.s)) return;
+          var onc = e.D[i - 1]; (HFD[d.s] = HFD[d.s] || []).push({ d: d, e: e, sonrasi: onc && onc.bos ? onc : null }); }); return; }
         e.D.forEach(function (d, i) {
           if (d.bos) {
             for (var f = d.a; f <= d.b; f++) if (cuma(f) && f >= B - 1 && f <= bitis) (OK[f] = OK[f] || []).push(d);
@@ -247,6 +253,16 @@
         ekle({ id: "a:" + g, tur: "c", g: g, t: anOf(g, ds), baslik: "📖 Bu ayki cüzünüz: " + adlar,
           govde: "30 Gün Hatmi'nde bu ay " + adlar + " okunacak; son gün " + trTarih(L[0].d.son) + ". Allah kabul etsin." });
       });
+      Object.keys(HFD).forEach(function (g) {
+        g = +g; var L = HFD[g], adlar = L.map(function (x) { return cuzAd(x.d.c, x.e.h); }).join(", ");
+        ekle({ id: "hf:" + g, tur: "c", g: g, t: anOf(g, ds), baslik: "📖 Haftalık hatim, bu haftaki cüzünüz: " + adlar,
+          govde: (L[0].sonrasi ? "Hatmimize bugün devam ediyoruz. " : "") + "Haftalık Kur'an Hatmi'nde bu hafta " + adlar + " okunacak; son gün " + trTarih(L[0].d.son) + ". Allah kabul etsin." });
+      });
+      Object.keys(HOK).forEach(function (g) {
+        g = +g; var d = HOK[g][0];
+        ekle({ id: "yh:" + g, tur: "y", g: g, t: anOf(g, ds), baslik: "📕 Haftalık hatim: bu Cuma cüz okunmayacak",
+          govde: "Bu hafta bayram nedeniyle cüz okunmayacak; " + trTarih(d.sonraki.s) + " günü devam edilecek." });
+      });
       Object.keys(OK).forEach(function (g) {
         g = +g; var d = OK[g][0], n = d.sonraki, b;
         if (n.g) {
@@ -257,7 +273,7 @@
         ekle({ id: "y:" + g, tur: "y", g: g, t: anOf(g, ds), baslik: "📕 Bu Cuma cüz okunmayacak", govde: b });
       });
       R.forEach(function (r) {
-        if (!r.r29) return; var b0 = r.ram - 1;
+        if (!r.r29 || !K.some(function (e) { return !e.ay && !e.hf; })) return; var b0 = r.ram - 1;
         var cz = K.map(function (e) { var d = e.D.filter(function (x) { return !x.bos && x.s === b0; })[0]; return d ? cuzAd(d.c, e.h) : ""; }).filter(Boolean).join(", ");
         [3, 1].forEach(function (once) {
           var g = b0 - once; if (g < B - 1 || g > bitis) return;
@@ -275,7 +291,7 @@
         t = "🎉 " + DINI_AD[x.kod] + "nız mübarek olsun";
         b = "Bayramınızı tebrik eder, hayırlara vesile olmasını dilerim.";
         if (K.length) {
-          var dv = K.map(function (e) { return e.ay ? null : e.D.filter(function (d) { return !d.bos && !d.g && d.s > x.g; })[0]; }).filter(Boolean)[0];
+          var dv = K.map(function (e) { return e.ay || e.hf ? null : e.D.filter(function (d) { return !d.bos && !d.g && d.s > x.g; })[0]; }).filter(Boolean)[0];
           if (dv && dv.s - x.g <= 10) b += " Hatmimize " + trTarih(dv.s) + " günü devam edeceğiz.";
         }
       } else if (x.kod === "muh" || x.kod === "asu") { t = "🌙 " + DINI_AD[x.kod] + (x.kod === "muh" ? "nız" : "nüz") + " mübarek olsun"; b = "Hayırlara vesile olmasını dilerim. Dualarınızı beklerim."; }
@@ -381,6 +397,15 @@
         ilk: W.length ? W[0].s : B, son: W.length ? W[W.length - 1].son : B, r29: false };
     }
     var fmt = function (g) { var x = new Date(g * G); return ("0" + x.getUTCDate()).slice(-2) + "/" + A3[x.getUTCMonth()]; };
+    if (e.hf) {   /* Haftalık Kur'an Hatmi: bu haftadan itibaren 50 hafta; bayram haftası * ile ara */
+      var HW = [], i0 = null, s0 = B;
+      e.D.forEach(function (d) {
+        if (HW.length >= 50) return; var gs = d.bos ? d.b : d.son; if (gs < B) return;
+        if (i0 == null) i0 = d.bos ? d.a : d.s; s0 = gs;
+        HW.push(d.bos ? { yok: 1, lbl: fmt(Math.max(d.a, B)) } : { lbl: fmt(gs), c: d.c });
+      });
+      return { S: { pre: [], ram: [], wk: HW }, ilk: i0 == null ? B : i0, son: s0, r29: false };
+    }
     var ara = function (a, b) { var x = new Date(a * G), y = new Date(b * G); return a === b ? fmt(a) : x.getUTCMonth() === y.getUTCMonth() ? ("0" + x.getUTCDate()).slice(-2) + "-" + ("0" + y.getUTCDate()).slice(-2) + "/" + A3[y.getUTCMonth()] : fmt(a) + "-" + fmt(b); };
     /* KURAL: önümüzdeki Ramazan'a 4 aydan az kaldıysa çizelge bir sonraki Ramazan'a kadar,
        daha fazla varsa önümüzdeki Ramazan'ın sonuna kadar gösterilir */
@@ -407,7 +432,8 @@
     var H0 = cizelgeHucreler(e), S = H0.S; if (!S.pre.length && !S.ram.length && !S.wk.length) return null;
     var K = 2, W = 980, F = '"DejaVu Sans", Roboto, Arial, sans-serif', HH = 48, BH = 56, SIDE = 34;
     var pb = Math.ceil(S.pre.length / 10), rb = Math.ceil(S.ram.length / 10), wb = Math.ceil(S.wk.length / 10), PS = pb ? 30 : 0, PH = PS + pb * BH;
-    var NOT = e.ay ? [["Her ayın 1'inde bir sonraki cüze geçilir; cüz o ayın sonuna kadar okunur. 30. cüzü okuyanlar hatim duasını da okusun.", "#d0302a", "700 16px " + F],
+    var NOT = e.hf ? [["Listedeki tarihler cüzün son okuma gününü gösterir. Her Cuma bir sonraki cüze geçilir. 30. cüzü okuyanlar hatim duasını da okusun.", "#d0302a", "700 16px " + F],
+      ["Ramazan'da da haftalık devam eder. *İşaretli haftalarda (bayram) cüz okunmaz, ara verilir.", "#333", "600 15px " + F]] : e.ay ? [["Her ayın 1'inde bir sonraki cüze geçilir; cüz o ayın sonuna kadar okunur. 30. cüzü okuyanlar hatim duasını da okusun.", "#d0302a", "700 16px " + F],
       ["Ramazan'da da aynı düzen devam eder.", "#333", "600 15px " + F]] :
       [["Listedeki tarihler cüzün son okuma gününü gösterir. 30. cüzü okuyanlar hatim duasını da okusun.", "#d0302a", "700 16px " + F],
       ["*İşaretli günlerde (Ramazan öncesi ve bayram) cüz okunmaz, ara verilir.", "#333", "600 15px " + F]];
@@ -424,7 +450,7 @@
     var nw = Math.min(g.measureText(ad).width, 360); g.fillText(ad, 14, HH / 2, 360);
     g.fillStyle = BLUE; if (ad) g.fillRect(14 + nw + 14, 10, 2, HH - 20);
     g.textAlign = "center";
-    g.fillText((e.ay ? "30 GÜN HATMİ" : (y1 === y2 ? y1 : y1 + "-" + y2) + " KUR'AN HATMİ") + " – CÜZ TAKİP LİSTESİ" + (e.h ? " (" + (e.h === 1 ? "İLK" : "İKİNCİ") + " YARI)" : ""), (14 + (ad ? nw + 30 : 0) + W) / 2, HH / 2, W - (ad ? nw + 60 : 30));
+    g.fillText((e.ay ? "30 GÜN HATMİ" : e.hf ? "HAFTALIK KUR'AN HATMİ" : (y1 === y2 ? y1 : y1 + "-" + y2) + " KUR'AN HATMİ") + " – CÜZ TAKİP LİSTESİ" + (e.h ? " (" + (e.h === 1 ? "İLK" : "İKİNCİ") + " YARI)" : ""), (14 + (ad ? nw + 30 : 0) + W) / 2, HH / 2, W - (ad ? nw + 60 : 30));
     var sect = function (list, y0, nb, bg, dc, side) {
       g.fillStyle = bg; g.fillRect(0, y0, W, nb * BH);
       g.fillStyle = BLUE; g.font = "800 15px " + F;
@@ -456,7 +482,7 @@
     if (rb && wb) { g.lineWidth = 3; line([0, yb, W, yb]); }
     g.textAlign = "left"; NL.forEach(function (n, k) { g.fillStyle = n[1]; g.font = n[2]; g.fillText(n[0], 10, H - NHH + 6 + 11 + k * 22, W - 20); });
     g.strokeStyle = BLUE; g.lineWidth = 4; g.strokeRect(0, 0, W, H);
-    return { cv: cv, ad: dosyaAd(ad) + (e.ay ? " 30 Gun Hatmi" : " Kuran Hatmi " + (y1 === y2 ? y1 : y1 + "-" + String(y2).slice(-2))) + (e.h ? " " + e.h + ". yari" : "") + ".png" };
+    return { cv: cv, ad: dosyaAd(ad) + (e.ay ? " 30 Gun Hatmi" : e.hf ? " Haftalik Kuran Hatmi" : " Kuran Hatmi " + (y1 === y2 ? y1 : y1 + "-" + String(y2).slice(-2))) + (e.h ? " " + e.h + ". yari" : "") + ".png" };
   }
   /* Tam ekran resim görüntüleyici: iki parmakla büyütme/küçültme, tek parmakla kaydırma, çift dokunuşla büyüt/sığdır */
   function buyutec(src) {
@@ -597,7 +623,7 @@
     K.forEach(function (e) {
       var et = K.length > 1 || e.h ? esc(e.etiket || cuzAd(e.c, e.h)) : C.length ? "Kur'an Hatmi" : "", n = takvimNo(e);
       if (n) ic.appendChild(satir("📅", "Takvime ekle", "Ekle", function () { window.open("https://ubeydpolat.github.io/Kuranhatmi1/t.html?" + n, "_blank", "noopener"); }, et));
-      else if (e.ay && e.ta >= 1 && e.ta <= 30) ic.appendChild(satir("📅", "Takvime ekle", "Ekle", function () { window.open("https://ubeydpolat.github.io/Kuranhatmi1/t.html?a" + e.ta, "_blank", "noopener"); }, et));
+      else if ((e.ay || e.hf) && e.ta >= 1 && e.ta <= 30) ic.appendChild(satir("📅", "Takvime ekle", "Ekle", function () { window.open("https://ubeydpolat.github.io/Kuranhatmi1/t.html?" + (e.hf ? "h" : "a") + e.ta, "_blank", "noopener"); }, et));
       ic.appendChild(satir("🗓", "Senelik hatim çizelgesi", "Göster", function () { cizelgeAc(e); }, et));
     });
     C.forEach(function (e) {
@@ -853,7 +879,7 @@
       "<h4>⛶ Tam ekran ve 🌙 gece modu</h4><p>Tam ekrandan çıkmak için ekrana iki kez dokunun. Gece modu 🌙 düğmesiyle açılıp kapanır.</p>" +
       "<h4>🕌 Namaz vakitleri</h4><p>Üstteki şeritte saat, sıradaki namaz vakti ve kalan süre görünür (Diyanet vakitleri). Vakte dokununca beş vakit gösterilir; yeri oradan değiştirebilirsiniz.</p>" +
       "<h4>📝 Giriş, Kayıt Ol, Kayıtsız Giriş</h4><p>Hatimde yeriniz varsa isminizle girin. Kaydınız yoksa “Kayıt Ol”a dokunup isminizi ve telefonunuzu yazın; hatim alma sayfası açılır, hatim alınca okuma sayfanız gelir. Yalnız Kur'an ve Cevşen okumak için “Kayıtsız Giriş”e dokunun.</p>" +
-      "<h4>➕ Hatim al, bırak</h4><p>☰ Menü → Hatim al: Dönerli Kur'an, 30 Gün, Üç Aylar, Cevşen ve mübarek gün hatimlerinden yer alırsınız. Hatim bırak: aldığınız yerler sıralanır; bırakmak istediğinizin yanındaki “Bırak”a dokunup “Evet” derseniz kaydınız panodan silinir.</p>" +
+      "<h4>➕ Hatim al, bırak</h4><p>☰ Menü → Hatim al: Dönerli Kur'an, 30 Gün, Haftalık Kur'an, Üç Aylar, Cevşen ve mübarek gün hatimlerinden yer alırsınız. Hatim bırak: aldığınız yerler sıralanır; bırakmak istediğinizin yanındaki “Bırak”a dokunup “Evet” derseniz kaydınız panodan silinir.</p>" +
       "<h4>👥 Ortak okumalar</h4><p>Ana ekranda açılan Sekine, Tefriciye ve Tahmidiye ortak okumalarına dokunarak okuyun; her okumanız ortak sayaca eklenir.</p>" +
       "<h4>📚 Hatim dışında okuma</h4><p>Ana ekrandaki Kur'an-ı Kerîm ve Büyük Cevşen kartlarından kaldığınız yere, işaretlerinize, sayfaya, cüze ya da sureye gidebilirsiniz.</p>" +
       "<h4>🔔 Bildirimler</h4><p>☰ Menü → Bildirimler'de “＋ Bildirim ekle” ile saate ya da namaz vaktine göre (ör. yatsıdan 30 dk sonra) hatırlatma kurulur. Yanındaki günlerden hepsini seçerseniz her gün, tek gün seçerseniz haftada bir gelir. “Yalnız okunmadıysa” işaretliyse o günün yeri okunduysa gelmez. ✎ ile düzenler, 🗑 ile silersiniz. Kaydet'e dokunduktan sonra bildirim izni sorulursa “İzin ver” deyin.</p>" +
