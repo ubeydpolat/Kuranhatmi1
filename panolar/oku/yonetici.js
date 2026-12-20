@@ -1,6 +1,6 @@
 /* Hatim Panoları – okuma uygulaması: YÖNETİCİ BÖLÜMÜ
  * Yalnız yönetici cihazında (panoların şifresi kayıtlı: hp_key) yüklenir; okuyucuların uygulaması ağırlaşmaz.
- *  - ☰ Menü: 🗂 Panolar (panoların ana ekranı, uygulamanın içinde açılır)
+ *  - Ana ekran üst şerit: Panolar düğmesi (panoların ana ekranı, uygulamanın içinde açılır)
  *  - Hatim al listesi: hatmin adına dokununca o hatmin sayfası (doluluk, kişiler ve telefonları, son "Okudum",
  *    isme dokununca kişinin kartı, boş yere ya da "Yer ver"e dokununca pano)
  *  - Mübarek gün hatimleri: her birinin yanında aç/kapat düğmesi (kapalılar da listelenir); ana ekran kartında "Kapat"
@@ -99,11 +99,8 @@
     document.body.appendChild(s);
   }
 
-  /* ---------- ☰ Menü: Panolar (panoların ana ekranı uygulamanın içinde açılır; ‹ ile uygulamaya dönülür) ---------- */
-  function menu(ic, menuKapa, satir) {
-    ic.appendChild(satir("🗂", "Panolar", null, function () { menuKapa(); setTimeout(function () { cerceve("../", "Hatim Panoları"); }, 0); }));
-    var h = document.createElement("hr"); h.className = "mAy"; ic.appendChild(h);
-  }
+  /* ---------- ☰ Menü: Panolar düğmesi menüden kaldırıldı (2026-12-21); ana ekranda paylaşmanın solunda (index.html #panoBtn) ---------- */
+  function menu() {}
   function kisiKarti(ad) { cerceve("../ortak/#kisi=" + encodeURIComponent(ad), ad); }
 
   /* ---------- Hatim sayfası ---------- */
