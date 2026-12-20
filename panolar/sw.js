@@ -6,7 +6,7 @@
 const KAP = "hp-v1";
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
-const SAKLA = /\.(json|woff2|png|js|webmanifest)$/;
+const SAKLA = /\.(json|woff2|ttf|png|js|webmanifest)$/;
 self.addEventListener("fetch", e => {
   const r = e.request;
   if (r.method !== "GET" || new URL(r.url).origin !== location.origin) return;

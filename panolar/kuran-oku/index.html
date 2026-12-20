@@ -42,14 +42,21 @@ window.HPTon = {
 };
 HPTon.uygula();
 </script>
-<link rel="preload" href="osman-taha-2.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="osman-taha-harfler.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="osman-taha-harekeler.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="scheherazade.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="osman-taha.woff2" as="font" type="font/woff2" crossorigin>
 <style>
   /* Metin yazısı: KFGQPC Uthmanic HAFS (Osman Taha hattı); Diyanet metni bu yazı tipine uyarlanır (uyarla()). Farsça harfli kelimeler Scheherazade */
   @font-face { font-family:"MushafYazi"; src:url("osman-taha.woff2") format("woff2"); font-display:swap; }
   /* Metin hattı: Osman Taha (Türk usulü hareke doğru yerinde). Eski Osman Taha yalnız ayet/kısım numarası süsleri için */
-  @font-face { font-family:"NurYazi"; src:url("osman-taha-2.woff2") format("woff2"); font-display:swap; }
+  @font-face { font-family:"NurYazi"; src:url("osman-taha-harfler.ttf") format("truetype"); font-display:swap; }
+  @font-face { font-family:"NurHareke"; src:url("osman-taha-harekeler.ttf") format("truetype"); font-display:swap; }
+  /* Osman Taha hattı iki dosya hâlinde, değiştirilmeden kullanılır: harfler alt katmanda (NurYazi), harekeler üstteki katmanda (.hk, NurHareke) */
+  .metin, .besmele, .sure .ar { position:relative; }
+  .hk { position:absolute; inset:0; padding:inherit; margin:0; background:none; font-family:"NurHareke","KuranYazi","Scheherazade New",serif; pointer-events:none; -webkit-user-select:none; user-select:none; }
+  .hk .alt, .hk .nk, .hk .no, .hk .osm, .hk .dz, .hk .fars, .hk .cno, .hk .cicek, .hk .alti::after { visibility:hidden; }
+  .hk .kay.isaret::before { content:"🔖"; font-family:system-ui,sans-serif; font-size:.6em; vertical-align:super; margin-left:2px; visibility:hidden; }
   @font-face { font-family:"KuranYazi"; src:url("scheherazade.woff2") format("woff2"); font-display:swap; }
   :root { --bg:#FFF7EE; --ink:#1d2a24; --soft:#6b756f; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --ust2:#245e4a; --vurgu:#b8500e; --altin:#c9a24a; --sayfa:#FFF7EE; --cerceve:#E9CFA8; --ayet:#6b4708; --yazirenk:#1a1410; --lafz:#9e1b1b; --ustyazi:#fff; --cicek:#6b4708; --sad:#c4161c; }
   :root[data-theme=dark] { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --ayet:#f3d68a; --altin:#c9b06a; --vurgu:#e6c77e; --yazirenk:#e4eee0; --lafz:#f0b09a; --ust:#1f4a3d; --ust2:#2f6553; --ustyazi:#e4eee0; --cicek:#f3d68a; --sad:#ff8f80; color-scheme:dark; }
@@ -2548,6 +2555,37 @@ HPTon.uygula();
   } catch (e) {}
 })();
 </script>
-<script src="../oku/bildirim.js?v=20261220z3"></script>
+<script>
+/* Harekeler katmanı: NurYazi ile yazılan her metnin aynısı üstte NurHareke ile tekrar yazılır (iki dosyanın harf genişlikleri aynıdır, satırlar birebir örtüşür) */
+(function () {
+  var SEC = ".metin:not([data-hk]), .besmele:not([data-hk]), .sure .ar:not([data-hk])";
+  function kopya(h) {
+    return h.replace(/ (id|data-v)="[^"]*"/g, function (m, a, i) { return a === "data-v" ? m.replace("data-v", "data-k") : ""; })
+      .replace(/class="([^"]*)"/g, function (m, c) { return 'class="' + c.split(/\s+/).map(function (k) { return k === "ay" ? "kay" : k === "serit" ? "kserit" : k; }).join(" ") + '"'; });
+  }
+  function katmanla() {
+    [].forEach.call(document.querySelectorAll(SEC), function (el) {
+      el.setAttribute("data-hk", "1");
+      if (el.closest(".hk") || !/^\s*["']?NurYazi/.test(getComputedStyle(el).fontFamily)) return;
+      var k = document.createElement("div"); k.className = "hk"; k.setAttribute("aria-hidden", "true");
+      k.innerHTML = kopya(el.innerHTML); el.appendChild(k);
+      [].forEach.call(el.querySelectorAll(".ay.isaret"), function (a) { aynala(a); });
+    });
+  }
+  function aynala(a) {   /* alttaki ayetin sınıfı değişince (ör. işaret) üstteki kopyası da aynı yer kaplasın */
+    var v = a.getAttribute("data-v"), u = a.closest("[data-hk]"), k = v && u && u.querySelector(':scope > .hk [data-k="' + v + '"]');
+    if (k) k.className = a.className.split(/\s+/).map(function (x) { return x === "ay" ? "kay" : x; }).join(" ");
+  }
+  var bek = 0;
+  new MutationObserver(function (L) {
+    for (var i = 0; i < L.length; i++) { var m = L[i];
+      if (m.type === "attributes") { if (m.target.classList.contains("ay") && !m.target.closest(".hk")) aynala(m.target); }
+      else if (!bek) bek = requestAnimationFrame(function () { bek = 0; katmanla(); });
+    }
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  katmanla();
+})();
+</script>
+<script src="../oku/bildirim.js?v=20261220z4"></script>
 </body>
 </html>

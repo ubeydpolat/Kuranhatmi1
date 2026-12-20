@@ -59,7 +59,7 @@
     ".ksira button.on{background:var(--yesil);color:#fff;border-color:var(--yesil)}" +
     ".ksure{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--cizgi);background:transparent;color:var(--ink);font:inherit;cursor:pointer}" +
     ".ksure .no{flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--altin);display:grid;place-items:center;font-size:.85rem;font-weight:800}" +
-    ".ksure .ad{flex:1;min-width:0}.ksure .ad b{display:block;font-size:1.08rem;font-weight:800}.ksure .ad small{color:var(--ink);opacity:.75;font-size:.88rem;font-weight:600}.ksure .ar{font-family:'NurYazi','Scheherazade New',serif;font-size:1.4rem;direction:rtl;color:var(--ink)}" +
+    ".ksure .ad{flex:1;min-width:0}.ksure .ad b{display:block;font-size:1.08rem;font-weight:800}.ksure .ad small{color:var(--ink);opacity:.75;font-size:.88rem;font-weight:600}.ksure .ar{position:relative;font-family:'NurYazi','Scheherazade New',serif;font-size:1.4rem;direction:rtl;color:var(--ink)}.ksure .ar::after{content:attr(data-t);position:absolute;inset:0;font-family:'NurHareke','Scheherazade New',serif;pointer-events:none}" +
     ".kuyari{display:flex;align-items:center;gap:8px;border-radius:12px;padding:7px 8px 7px 12px;margin:0 0 10px;border:1.5px solid #c9a24a;background:#fff4dc;color:#5c3d05;font-weight:700;font-size:.94rem}" +
     ".kuyari.gece{border-color:#6d7bb0;background:#eef0f8;color:#2a3564}.kuyari span{flex:1;min-width:0}" +
     ".kuyari .a{flex:none;background:#0f3d2e;color:#fff;border:0;border-radius:999px;padding:7px 16px;font:inherit;font-weight:800;cursor:pointer}" +
@@ -69,7 +69,8 @@
     ".kuyari .kl a b{flex:1;min-width:0}.kuyari .kl a small{opacity:.75;font-weight:600}";
   document.head.appendChild(css);
   var font = document.createElement("style");
-  font.textContent = "@font-face{font-family:'NurYazi';src:url('" + OKU + "osman-taha-2.woff2') format('woff2');font-display:swap}";
+  font.textContent = "@font-face{font-family:'NurYazi';src:url('" + OKU + "osman-taha-harfler.ttf') format('truetype');font-display:swap}" +
+    "@font-face{font-family:'NurHareke';src:url('" + OKU + "osman-taha-harekeler.ttf') format('truetype');font-display:swap}";   /* harfler + üstte harekeler katmanı */
   document.head.appendChild(font);
 
   /* ---------- paneller (telefonun geri tuşu paneli kapatır) ---------- */
@@ -208,7 +209,7 @@
     var inp = w.querySelector("#kSu"), L = w.querySelector("#kSuL"), sik = w.querySelector("#kSik");
     var satir = function (x) {
       var b = document.createElement("button"); b.type = "button"; b.className = "ksure";
-      b.innerHTML = '<span class="no">' + x[0] + '</span><span class="ad"><b>' + esc(x[1]) + "</b><small>" + x[3] + " ayet · Sayfa " + x[4] + " · " + x[5] + '. cüz</small></span><span class="ar">' + esc(x[2]) + "</span>";
+      b.innerHTML = '<span class="no">' + x[0] + '</span><span class="ad"><b>' + esc(x[1]) + "</b><small>" + x[3] + " ayet · Sayfa " + x[4] + " · " + x[5] + '. cüz</small></span><span class="ar" data-t="' + esc(x[2]) + '">' + esc(x[2]) + "</span>";
       b.onclick = function () { git(link("c=" + x[5] + "&ay=" + x[0] * 1000)); }; return b;
     };
     var ciz = function () {
