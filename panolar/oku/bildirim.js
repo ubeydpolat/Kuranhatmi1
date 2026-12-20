@@ -851,7 +851,11 @@
     };
     Object.keys(R).forEach(function (k) { L.appendChild(R[k]); });
     R.kon.querySelector(".elle").onclick = function (e) { e.stopPropagation(); yerSec(ciz); };
-    var tamam = function (r, yazi) { var b = r.querySelector(".sd"); b.hidden = true; var s = r.querySelector("small") || r.querySelector(".sy").appendChild(document.createElement("small")); s.textContent = yazi; r.classList.add("tm1"); };
+    var tamam = function (r, yazi) { var b = r.querySelector(".sd"); b.hidden = true; var s = r.querySelector("small") || r.querySelector(".sy").appendChild(document.createElement("small")); s.textContent = yazi; r.classList.add("tm1"); hepDurum(); };
+    /* bütün izinler verildiyse üstteki düğme "✓ İzinler alındı" olur */
+    var hepDurum = function () { var h = ic.querySelector(".hep"); if (!h || h.getAttribute("data-soruluyor")) return;
+      var tum = [R.bil, R.kon, R.dep].every(function (r) { return r.hidden || r.classList.contains("tm1"); });
+      h.textContent = tum ? "✓ İzinler alındı" : "✓ Hepsine izin ver"; h.disabled = tum; };
     /* reddedilmiş izin: düğme kalır, dokununca ayardan açma adımları gelir */
     var reddi = function (r, tur) { var b = r.querySelector(".sd"); b.hidden = false; b.textContent = "Nasıl açılır?"; b.onclick = function () { izinRehber(tur, ciz); };
       (r.querySelector("small") || r.querySelector(".sy").appendChild(document.createElement("small"))).textContent = "⚠ Daha önce reddedilmiş"; };
@@ -874,11 +878,11 @@
     };
     ciz();
     ic.querySelector(".hep").onclick = function () {
-      var b = this; b.disabled = true; b.textContent = "İzinler soruluyor…";
+      var b = this; b.disabled = true; b.textContent = "İzinler soruluyor…"; b.setAttribute("data-soruluyor", "1");
       var biz; izinIste().then(function (iz) { biz = iz; arkaPlanKaydet(); ciz(); return navigator.storage && navigator.storage.persist ? navigator.storage.persist() : null; })
         .then(function () { ciz(); return izinDurum("geolocation"); })
         .then(function (st) { if (st === "denied") return; var s = R.kon.querySelector("small"); if (s) s.textContent = "Konum alınıyor…"; return konumdanYer().then(function (r) { ciz(r.hata); }); })
-        .catch(function () {}).then(function () { b.disabled = false; b.textContent = "✓ Hepsine izin ver"; indir(false);
+        .catch(function () {}).then(function () { b.removeAttribute("data-soruluyor"); b.disabled = false; b.textContent = "✓ Hepsine izin ver"; hepDurum(); indir(false);
           izinDurum("geolocation").then(function (st) { if (biz === "denied") izinRehber("bil", ciz); else if (st === "denied" && !vYer()) yerSec(ciz); }); });
     };
     var don = function () { if (!document.hidden && P.d.isConnected) ciz(); else if (!P.d.isConnected) document.removeEventListener("visibilitychange", don); };
