@@ -324,10 +324,26 @@ HPTon.uygula();
   .tkrSy { display:inline-block; font-size:1.25rem; font-weight:900; color:#ffe08a; direction:ltr; }
   .tkrSy.vur { animation:tkrVur .55s cubic-bezier(.2,1.6,.4,1); }
   @keyframes tkrVur { 0% { transform:scale(1); } 35% { transform:scale(1.7); color:#fff; text-shadow:0 0 10px #ffd34d; } 100% { transform:scale(1); } }
+  /* tekrar sayacı (İstiğfar, Tefriciye, Delâil salavatı): altta yeşil şerit — ilerleme çubuğu, −1, büyük sayı, +1; yazıya dokununca da sayar */
+  .tkrAlt { flex:none; background:var(--ust); padding:10px 16px calc(14px + env(safe-area-inset-bottom)); direction:ltr; }
+  .tkrAlt .bar { height:8px; border-radius:4px; background:rgba(255,255,255,.18); overflow:hidden; }
+  .tkrAlt .bar b { display:block; height:100%; width:0; border-radius:4px; background:#D4B25A; transition:width .15s; }
+  .tkrAlt .sat { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; }
+  .tkrAlt button { width:88px; height:60px; border-radius:16px; font:800 1.4rem/1 system-ui,sans-serif; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .tkrAlt .tkrEksi { border:3px solid rgba(243,227,181,.6); background:transparent; color:#fff4d6; }
+  .tkrAlt .tkrArti { border:3px solid #F3E6B8; background:#D4B25A; color:#123526; box-shadow:0 4px 12px rgba(0,0,0,.35); }
+  .tkrAlt button:active { transform:scale(.94); }
+  .tkrAlt .say { color:#F3E6B8; font-weight:800; white-space:nowrap; }
+  .tkrAlt .tkrSy { font-size:2.6rem; line-height:1; color:#F3E6B8; }
+  .tkrAlt small { font-size:1.1rem; font-weight:600; color:#CFC6A8; }
+  .tkrAlt .tkrSy.vur { animation:tkrParla .45s ease-out; }
+  @keyframes tkrParla { 0% { transform:scale(1.45); color:#FFF6D0; text-shadow:0 0 22px #F3D56B, 0 0 8px #F3D56B; } 100% { transform:scale(1); text-shadow:none; } }
+  @media (prefers-reduced-motion: reduce) { .tkrAlt .tkrSy.vur { animation:none; } }
+  .tkrMod:has(.tkrAlt) .tkrIc { padding-bottom:40px; }
   /* tekrar modunda ilk girişte şerit bilgisi: kısa süre sonra kendiliğinden kapanır; "Bir daha gösterme" */
   .tkrIpu { position:absolute; left:14px; right:calc(52px + env(safe-area-inset-right)); top:38%; z-index:4; background:var(--card); border:2px solid var(--altin); border-radius:18px; padding:14px 14px 10px; text-align:center; box-shadow:0 8px 26px rgba(0,0,0,.28); direction:ltr; transition:opacity .35s; }
   .tkrIpu.git { opacity:0; }
-  .tkrSerit i.yan, .tkrSay.yan { animation:tkrYan .8s ease-in-out 3; }
+  .tkrSerit i.yan, .tkrSay.yan, .tkrAlt .tkrArti.yan { animation:tkrYan .8s ease-in-out 3; }
   @keyframes tkrYan { 0%,100% { box-shadow:none; } 50% { background:#E53935; box-shadow:0 0 0 4px rgba(229,57,53,.35), 0 0 18px 6px rgba(229,57,53,.7); } }
   .tkrIpu p { margin:0 0 10px; font-size:1rem; font-weight:700; line-height:1.35; }
   .tkrIpu p b { color:#C62828; font-size:1.3rem; vertical-align:-2px; }
@@ -1899,7 +1915,7 @@ HPTon.uygula();
     }
     if (metin.length) html += '<div class="metin"><span class="serit">' + metin.join(" ") + "</span></div>";
     var d = document.createElement("div"); d.className = "tkrMod"; d.setAttribute("role", "dialog");
-    d.innerHTML = '<div class="tkrUst"><button type="button" class="tkrX" aria-label="Kapat">✕ Çık</button><b>' + esc(t.ad) + (t.tekKisi ? " · ortak okuma" : ' · <span class="tkrSy">0</span> / <span class="tkrHd">' + t.n + '</span><button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>') + '</b>' + (t.tekKisi ? "<span></span>" : '<button type="button" class="tkrSif" aria-label="Sayacı sıfırla">↺ Sıfırla</button>') + '</div>' +
+    d.innerHTML = '<div class="tkrUst"><button type="button" class="tkrX" aria-label="Kapat">✕ Çık</button><b>' + esc(t.ad) + (t.tekKisi ? " · ortak okuma" : !t.sekine ? "" : ' · <span class="tkrSy">0</span> / <span class="tkrHd">' + t.n + '</span><button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>') + '</b>' + (t.tekKisi ? "<span></span>" : '<button type="button" class="tkrSif" aria-label="Sayacı sıfırla">↺ Sıfırla</button>') + '</div>' +
       (t.ortak ? '<div class="tkrOrtak">…</div>' : "") +
       '<div class="tkrIcK"><div class="tkrIc"><div class="tkrMetin">' + html + '</div>' +
       /* tekKisi (Tahmidiye): Okudum düğmesi yazının üstünde durmaz, metnin en sonunda yer alır */
@@ -1907,12 +1923,12 @@ HPTon.uygula();
       /* Sekine tek ekrana sığmaz: metnin sonunda yuvarlak sayaç düğmesi; basınca sayar ve başa döner */
       (t.sekine ? '<button type="button" class="tkrSay sonda" aria-label="Okuyunca dokunun"><span class="n">0</span><small>/ ' + t.n + '</small></button>' : "") + '</div><div class="tkrOrtu u"></div><div class="tkrOrtu a"></div>' +
       /* sağdaki sayaç çubuğu yalnız İstiğfar, Delâil salavatı ve Tefriciye'de; Sekine sondaki düğmeyle sayılır */
-      (t.tekKisi || t.sekine ? "" : '<button type="button" class="tkrSerit" aria-label="Okudukça dokunun"><i><b></b></i></button>') + '</div>' +
+      '</div>' + (t.tekKisi || t.sekine ? "" : '<div class="tkrAlt"><div class="bar"><b></b></div><div class="sat"><button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>' +
+        '<div class="say"><span class="tkrSy">0</span><small> / <span class="tkrHd">' + t.n + '</span></small></div><button type="button" class="tkrArti" aria-label="Bir say">+1</button></div></div>') +
 "";
     document.body.appendChild(d); tkrAcikEl = d; document.documentElement.style.overflow = "hidden"; d._anaDon = !!t.anaDon;
     try { if (!(history.state && history.state.tkr)) history.pushState({ tkr: 1, tam: history.state && history.state.tam }, ""); } catch (e) {}
-    var ic = d.querySelector(".tkrIc"), fEl = d.querySelector(".tkrSerit b"), noEl = d.querySelector(".tkrSy");
-    if (!t.tekKisi && !t.sekine) d.querySelector(".tkrIcK").classList.add("sr");
+    var ic = d.querySelector(".tkrIc"), fEl = d.querySelector(".tkrAlt .bar b"), noEl = d.querySelector(".tkrSy");
     /* Tefriciye gibi adet alınan ortak okumada başlıkta kişinin okuduğu / aldığı adet (alttaki "Aldığınız … Okunan" ile aynı) */
     var payMod = function () { return t.ortak && typeof oSon !== "undefined" && oSon && oSon.adet && oSon.benN > 0; };
     var yaz = function () { if (t.tekKisi) return; serYaz(); LS.set(K, String(say));
@@ -1924,19 +1940,19 @@ HPTon.uygula();
       if (!fEl) return;
       var p = t.ortak && typeof oSon !== "undefined" && oSon && oSon.adet && oSon.benN > 0;
       var r = p ? ((+oSon.benO || 0) + ortakBek(oid)) / oSon.benN : say / t.n;
-      fEl.style.height = Math.max(0, Math.min(1, r)) * 100 + "%";
+      fEl.style.width = Math.max(0, Math.min(1, r)) * 100 + "%";
     };
     var goster = function () { if (!noEl) return; noEl.classList.remove("vur"); void noEl.offsetWidth; noEl.classList.add("vur"); };
     yaz();
     /* ilk 5 girişte bilgi kartı: sağdaki şeride dokunarak sayılır; 6 sn sonra kapanır; sayaç 3 defa kırmızı yanıp söner */
-    var ipK = t.sekine ? "hp_tkr_ipucu_sek_yok" : "hp_tkr_ipucu_yok", ipS = ipK.replace("_yok", "_say"), ipN = +LS.get(ipS) || 0;
+    var ipK = t.sekine ? "hp_tkr_ipucu_sek_yok" : "hp_tkr_ipucu2_yok", ipS = ipK.replace("_yok", "_say"), ipN = +LS.get(ipS) || 0;
     if (!t.tekKisi && !LS.get(ipK) && ipN < 5) {
       LS.set(ipS, String(ipN + 1));
-      var yanEl = t.sekine ? d.querySelector(".tkrSay.sonda") : d.querySelector(".tkrSerit i");
+      var yanEl = t.sekine ? d.querySelector(".tkrSay.sonda") : d.querySelector(".tkrArti");
       if (yanEl) setTimeout(function () { yanEl.classList.add("yan"); setTimeout(function () { yanEl.classList.remove("yan"); }, 2500); }, 400);
       var ip = document.createElement("div"); ip.className = "tkrIpu"; ip.setAttribute("role", "status");
-      if (t.sekine) ip.style.right = "14px";
-      ip.innerHTML = '<p>' + (t.sekine ? "Sondaki yuvarlak sayaca basınca sayılır ve yazı başa döner <b>⬇</b>" : 'Sağdaki kırmızı çubuğa dokunarak sayabilirsiniz <b>➜</b>') + '</p><div class="alt"><label><input type="checkbox"> Bir daha gösterme</label><button type="button">Kapat</button></div>';
+      ip.style.right = "14px";
+      ip.innerHTML = '<p>' + (t.sekine ? "Sondaki yuvarlak sayaca basınca sayılır ve yazı başa döner <b>⬇</b>" : 'Yazıya ya da <b>+1</b> düğmesine dokunarak sayabilirsiniz') + '</p><div class="alt"><label><input type="checkbox"> Bir daha gösterme</label><button type="button">Kapat</button></div>';
       d.querySelector(".tkrIcK").appendChild(ip);
       var ipZ = 0, ipKapa = function () { clearTimeout(ipZ); if (ip.querySelector("input").checked) LS.set(ipK, "1"); ip.classList.add("git"); setTimeout(function () { ip.remove(); }, 350); };
       ipZ = setTimeout(ipKapa, 6000);
@@ -2143,7 +2159,7 @@ HPTon.uygula();
         if (!oSon || oSon.ben === 2) anaDonBekle(3300);
         return;
       }
-      say++; try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+      say++; try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
       /* ön alımlı ortak okuma (Tefriciye): her okuma sunucuya gider, sunucu kişinin aldığı adede kadar sayar.
          (Telefondaki bilgi eski kalmış olabilir: sonradan ilave adet alındıysa okumalar kaybolmasın.) */
       if (t.ortak) {
@@ -2164,8 +2180,15 @@ HPTon.uygula();
       }
       yaz(); basa(); goster();
     };
-    d.querySelectorAll(".tkrSay, .tkrSerit").forEach(function (b) { b.onclick = sayFn; });
-    if (!t.tekKisi) d.querySelector(".tkrEksi").onclick = function () { try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {} if (say > 0) { say--; yaz(); goster(); if (t.ortak && ortakBek(oid) > 0) { ortakEkle(-1, oid); ortakYaz(null); } } };
+    d.querySelectorAll(".tkrSay, .tkrSerit, .tkrArti").forEach(function (b) { b.onclick = sayFn; });
+    /* yazıya dokununca da sayar; kaydırma ya da iki parmakla büyütme sayılmaz */
+    if (d.querySelector(".tkrAlt")) {
+      var dkY = null, kayZ = 0;
+      ic.addEventListener("touchstart", function (e) { dkY = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; if (e.touches.length > 1) kayZ = Date.now(); }, { passive: true });
+      ic.addEventListener("touchmove", function (e) { var p = e.touches[0]; if (!dkY || e.touches.length > 1 || Math.abs(p.clientY - dkY.y) > 8 || Math.abs(p.clientX - dkY.x) > 8) kayZ = Date.now(); }, { passive: true });
+      ic.addEventListener("click", function (e) { if (Date.now() - kayZ < 450 || e.target.closest("button, a, summary, details, input, label")) return; sayFn(); });
+    }
+    if (!t.tekKisi) d.querySelector(".tkrEksi").onclick = function () { try { if (navigator.vibrate) navigator.vibrate([20, 50, 20]); } catch (e) {} if (say > 0) { say--; yaz(); goster(); if (t.ortak && ortakBek(oid) > 0) { ortakEkle(-1, oid); ortakYaz(null); } } };
     if (!t.tekKisi) d.querySelector(".tkrSif").onclick = function () {
       if (!say) return;
       var o = document.createElement("div"); o.className = "tkrOnay";
@@ -2602,7 +2625,7 @@ HPTon.uygula();
     document.body.appendChild(hz);
     var tut = hz.querySelector(".tut"), bal = hz.querySelector(".bal"), gizle = 0, surukle = false;
     /* Sayaçsız tekrar ekranında (Tahmidiye: bir defa okunur) çubuk o ekranın yazısını kaydırır; sayaçlı tekrar ekranında çubuk yok */
-    function kap() { var m = document.querySelector(".tkrMod"); if (m) return m.querySelector(".tkrSerit") ? null : m.querySelector(".tkrIc"); return document.querySelector("#icerik .sayfa") ? document.scrollingElement || document.documentElement : null; }
+    function kap() { var m = document.querySelector(".tkrMod"); if (m) return m.querySelector(".tkrSerit, .tkrAlt") ? null : m.querySelector(".tkrIc"); return document.querySelector("#icerik .sayfa") ? document.scrollingElement || document.documentElement : null; }
     function ust() { var tm = document.querySelector(".tkrMod .tkrOrtak") || document.querySelector(".tkrMod .tkrUst"); if (tm) return tm.getBoundingClientRect().bottom + 14; var h = document.querySelector("header"), bt = document.getElementById("ustBant"); return (document.documentElement.classList.contains("tam") || !h ? (bt ? bt.offsetHeight : 0) : h.getBoundingClientRect().bottom) + 14; }
     function enCok() { var k = kap(); return k ? Math.max(0, k.scrollHeight - k.clientHeight) : 0; }
     function konum() { var k = kap(); return k ? k.scrollTop : 0; }
