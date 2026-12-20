@@ -295,6 +295,11 @@
     var ana = document.getElementById("liste"); if (!ana) return;
     new MutationObserver(function () { setTimeout(yerlestir, 0); }).observe(ana, { childList: true });
     setTimeout(yerlestir, 0);
+    /* okuma sayfasındaki "Sonraki sayfaları oku": sıradaki yer hemen açılır (önceden okunan sayfalar ilerleme olarak sayılır) */
+    if (location.hash === "#shSonraki") {
+      try { history.replaceState(history.state, "", location.href.split("#")[0]); } catch (e) {}
+      var S0 = oku(); if (S0) { var d0 = durum(S0); if (!d0.bitti && d0.sira) okumaAc(d0.sira[0], d0.sira[1]); }
+    }
     /* okumadan geri dönülünce (sayfa hafızadan açılır) kart güncellenir */
     addEventListener("pageshow", function (e) { if (e.persisted) kartYenile(); });
     document.addEventListener("visibilitychange", function () { if (!document.hidden) kartYenile(); });
