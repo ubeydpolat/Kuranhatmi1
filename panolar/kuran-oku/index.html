@@ -704,6 +704,22 @@ HPTon.uygula();
   var AR = "٠١٢٣٤٥٦٧٨٩";
   var arSayi = function (n) { return String(n).replace(/\d/g, function (d) { return AR[d]; }); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  /* Okuyucu: yerin sonunda "Hatim listesine dön" yok (Okudum'dan sonra ana ekrana kendiliğinden dönülür);
+     kişinin diğer hatimlerde bugün okunmamış yeri varsa onlar alta sıralanır (liste okuma ana ekranından: hp_oku_liste) */
+  function digerCiz() {
+    var w = document.getElementById("digerYer"); if (!w) return;
+    var L = [], O = {}; try { L = JSON.parse(LS.get("hp_oku_liste") || "[]") || []; O = JSON.parse(LS.get("ko_tk_ozet") || "{}") || {}; } catch (e) {}
+    var u = new URLSearchParams(location.search); ["y", "geri", "kz", "s", "bas", "ad", "hb", "ay", "hzp"].forEach(function (x) { u.delete(x); });
+    var bu = (q.get("ad") || "").slice(0, 60).toLocaleLowerCase("tr").replace(/\s+/g, " ").trim() + "|" + u.toString();
+    var gun = (function () { var d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); })();
+    L = L.filter(function (x) { if (!x || !x.u || x.k === bu) return false; var o = O[x.k]; return !(o && o.ok && (o.e != null ? o.e >= gun : o.g === gun)); });
+    if (!L.length) return;
+    w.style.marginTop = "14px";
+    w.innerHTML = L.map(function (x, i) {
+      return '<button class="d acik" type="button" data-i="' + i + '" style="width:100%;margin-top:8px;display:flex;align-items:center;gap:8px;text-align:left"><span>' + esc(x.s || "📖") + '</span><span style="flex:1">' + esc(x.b) + (x.y ? " · <b>" + esc(x.y) + "</b>" : "") + '</span><span>›</span></button>';
+    }).join("");
+    [].forEach.call(w.querySelectorAll("button"), function (b) { b.onclick = function () { location.replace(L[+b.dataset.i].u); }; });
+  }
   var SURE = null, sayfalar = [], gozlem = null;
 
   /* --- tema --- */
@@ -1531,13 +1547,13 @@ HPTon.uygula();
     html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>' + C + '. cüzün sonu</h3><p class="soft" style="color:var(--soft);margin:0">Allah kabul etsin.' + (GERI && !OKUYUCU ? " Okuduysanız hatim sayfasına dönüp cüzünüze dokunarak “Okudum” deyin." : "") + "</p>" +
       '<div style="margin-top:12px"><button class="d" id="basaDon" type="button" style="width:100%">⇧ Cüzün başına dön</button></div>' +
       '<div class="izg">' + (C > 1 ? '<button class="d acik" id="onceki"><span class="okis">❮</span><span>' + (C - 1) + ". cüz</span></button>" : "<span></span>") + (C < 30 ? '<button class="d acik" id="sonraki"><span>' + (C + 1) + '. cüz</span><span class="okis">❯</span></button>' : "<span></span>") + "</div>" +
-      (GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" style="width:100%">' + (OKUYUCU ? "← Hatim listesine dön" : SERB ? "← Okuma ekranına dön" : "← Hatim sayfasına dön") + '</button></div>' : "") + "</div>" +
+      (OKUYUCU ? '<div id="digerYer"></div>' : GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" style="width:100%">' + (SERB ? "← Okuma ekranına dön" : "← Hatim sayfasına dön") + '</button></div>' : "") + "</div>" +
       '<p class="kaynak">Metin: Diyanet İşleri Başkanlığı mushafı (sayfa numaraları basılı mushafla aynıdır). Veri: <a href="https://github.com/alperenugus/Kuran" target="_blank" rel="noopener">alperenugus/Kuran</a> (CC BY 4.0) · Yazı: KFGQPC Uthmanic Hafs (Osman Taha hattı, Kral Fahd Mushaf Matbaası)</p>';
     $("#icerik").innerHTML = html;
     sayfalar = [].map.call(document.querySelectorAll(".sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });
     $("#sayfaBil").textContent = "Sayfa " + ilk;
     if ($("#devamBtn")) { $("#devamBtn").onclick = function () { if (!ayGit(+LS.get(YERK) || 0, true)) git(kayit); $("#devam").remove(); }; $("#devamKapat").onclick = function () { $("#devam").remove(); }; }
-    if ($("#hatmeDon")) $("#hatmeDon").onclick = $("#geri").onclick;
+    if ($("#hatmeDon")) $("#hatmeDon").onclick = $("#geri").onclick; digerCiz();
     if ($("#onceki")) $("#onceki").onclick = function () { cuzDegis(C - 1); };
     if ($("#sonraki")) $("#sonraki").onclick = function () { cuzDegis(C + 1); };
     ISK = KP + "isaret_c" + C; YERK = KP + "yer_c" + C; isaretCiz(); ayracCiz();
@@ -1692,7 +1708,7 @@ HPTon.uygula();
     if (parts[N - 1].e === 114006) html += duaHtml();
     html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>Yerlerinizin sonu</h3><p style="color:var(--soft);margin:0">' + (SH ? top + " sayfa" : "Toplam " + N + " parça, yaklaşık " + top + " sayfa") + '. Allah kabul etsin.</p>' +
       '<div style="margin-top:12px"><button class="d" id="basaDon" type="button" style="width:100%">⇧ Başa dön' + (SH ? "" : " (1. parça)") + '</button></div>' +
-      (GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" style="width:100%">' + (SH ? "← Ana ekrana dön" : OKUYUCU ? "← Hatim listesine dön" : "← Panoya dön") + '</button></div>' : "") + "</div>" +
+      (OKUYUCU && !SH ? '<div id="digerYer"></div>' : GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" style="width:100%">' + (SH ? "← Ana ekrana dön" : "← Panoya dön") + '</button></div>' : "") + "</div>" +
       '<p class="kaynak">Metin: Diyanet İşleri Başkanlığı mushafı (sayfa numaraları basılı mushafla aynıdır). Veri: <a href="https://github.com/alperenugus/Kuran" target="_blank" rel="noopener">alperenugus/Kuran</a> (CC BY 4.0) · Yazı: KFGQPC Uthmanic Hafs (Osman Taha hattı, Kral Fahd Mushaf Matbaası)</p>';
     $("#icerik").innerHTML = html;
     if (SH) shSon();
@@ -1702,7 +1718,7 @@ HPTon.uygula();
     var yaz = function () { var el = gorunen(), k = el ? +el.dataset.k : 0, no = el ? SB.indexOf(el.dataset.k + ":" + el.dataset.p) + 1 : 1; $("#sayfaBil").textContent = (no || 1) + "/" + SB.length + " · s. " + (el ? el.dataset.p : ""); return k; };
     yaz();
     var git2 = function (k) { var el = document.getElementById("parca" + k); if (el) el.scrollIntoView({ block: "start" }); };
-    if ($("#hatmeDon")) $("#hatmeDon").onclick = $("#geri").onclick;
+    if ($("#hatmeDon")) $("#hatmeDon").onclick = $("#geri").onclick; digerCiz();
     var t = 0;
     window.onscroll = function () { if (t) return; t = setTimeout(function () { t = 0; yaz(); yerKaydet(); }, 300); };
     $("#sayfaBil").onclick = function () {
@@ -2217,11 +2233,11 @@ HPTon.uygula();
           (n ? '<button class="d acik" data-hz="' + n + '"><span>' + esc(TUMAD[n]) + '</span><span class="okis">❯</span></button>' : "<span></span>") + "</div>"; })() :
       '<div class="izg">' + (HZ > 1 ? '<button class="d acik" data-hz="' + (HZ - 1) + '"><span class="okis">❮</span><span>' + esc(B[HZ - 2].ad) + "</span></button>" : "<span></span>") +
       (HZ < B.length ? '<button class="d acik" data-hz="' + (HZ + 1) + '"><span>' + esc(B[HZ].ad) + '</span><span class="okis">❯</span></button>' : "<span></span>") + "</div>") +
-      (GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" type="button" style="width:100%">' + (SERB ? "← Okuma ekranına dön" : "← Hatim listesine dön") + '</button></div>'
+      (OKUYUCU && !SERB ? '<div id="digerYer"></div>' : GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" type="button" style="width:100%">' + (SERB ? "← Okuma ekranına dön" : "← Hatim listesine dön") + '</button></div>'
         : '<div style="margin-top:12px"><a class="d" href="../evrad/hizb/?liste=1&ici=1" onclick="location.replace(this.href);return false" style="display:block;text-decoration:none;text-align:center">← Hatim listesine dön</a></div>') + "</div>";
     $("#icerik").innerHTML = html;
     [].forEach.call(document.querySelectorAll("[data-tkr]"), function (el) { el.onclick = function () { tkrAc(TKR[+el.dataset.tkr], S.x); }; });
-    if ($("#hatmeDon")) $("#hatmeDon").onclick = $("#geri").onclick;
+    if ($("#hatmeDon")) $("#hatmeDon").onclick = $("#geri").onclick; digerCiz();
     var hzEk = (TUM ? "&tum=1" : "") + (SERB ? "&iz=serbest" : "");
     [].forEach.call(document.querySelectorAll("[data-hz]"), function (el) { el.onclick = function () { location.replace("?hz=" + el.dataset.hz + "&bas=1" + hzEk + (GERI ? "&geri=" + encodeURIComponent(GERI) : "") + (OKUYUCU ? "&y=1" : "")); }; });
     sayfalar = [].map.call(document.querySelectorAll(".sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });

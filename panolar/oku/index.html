@@ -885,7 +885,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   /* Okuma sayfasının bu cihazda bıraktığı durum: işaretlenmemiş yer sayısı / bugün okundu */
   var OZ = {}; try { OZ = JSON.parse(localStorage.getItem("ko_tk_ozet") || "{}") || {}; } catch (e) {}
   var BUGUN = (function () { var d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); })();
-  var KEYS = [];
+  var KEYS = [], LIS = [];   /* LIS: okuma sayfasının sonunda "diğer okuma yerleriniz" için (hp_oku_liste) */
   var durum = function (x) {
     var u = new URLSearchParams(x.q), a = u.get("ad") || ad;
     ["ad", "s", "bas", "kz", "y", "geri"].forEach(function (k) { u.delete(k); });
@@ -897,6 +897,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   ana.innerHTML = L.map(function (x) {
     var u = "../kuran-oku/?" + x.q + (ad && !/(^|&)ad=/.test(x.q) ? "&ad=" + encodeURIComponent(ad) : "") + "&hb=" + encodeURIComponent(x.ad) + "&y=1&geri=" + encodeURIComponent(geri);
     var p = x.ad.split(" – "), b = p.shift(), e = p.filter(function (t) { return !/^\s*\d+\s*\.?\s*hatim\s*$/i.test(t); }).join(" – "); /* "N. Hatim" ibaresi gösterilmez */
+    LIS.push({ u: u, s: ik(b), b: b, e: e, y: bugunYer(x.q) });
     /* tek satır: simge · hatim adı (ek bilgi) · sağda bugünkü yer ve okundu işareti */
     return '<a class="yer hs" href="' + esc(u) + '"><span class="ik">' + ik(b) + '</span><span class="ad"><b>' + esc(b) + "</b>" + (e ? '<span class="ek">' + esc(e) + "</span>" : "") + '</span><span class="sag">' + esc(bugunYer(x.q)) + durum(x) + '</span><span class="ok">›</span></a>';
   }).join("") +   /* "Başka isimle açın" ☰ Menü'de */
@@ -907,6 +908,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   /* İsimle giriş yapıldıysa (n=1) adres çubuğunda kişinin adı ve yerleri kalmasın: tarayıcıdan paylaşılan link de isimsiz grup linki olur.
      Sayfa yeniden açılınca bu telefonda saklı adla güncel yerler yeniden bulunur. */
   /* bildirim ve özet için bu telefondaki yerlerin anahtarları */
+  LIS.forEach(function (x, i) { x.k = KEYS[i]; }); LSs("hp_oku_liste", JSON.stringify(LIS));
   LSs("hp_oku_yerler", JSON.stringify(KEYS)); if (window.HPBild) HPBild.durumYaz();
   if (q.get("n") === "1") try { history.replaceState(history.state, "", location.pathname); } catch (e) {}
   /* Kişiye özel linkle ilk açılışta tek yer varsa doğrudan okumaya geçilir (geri dönünce bu liste görünür) */
