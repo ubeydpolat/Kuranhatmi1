@@ -1891,7 +1891,7 @@ HPTon.uygula();
     }
     if (metin.length) html += '<div class="metin"><span class="serit">' + metin.join(" ") + "</span></div>";
     var d = document.createElement("div"); d.className = "tkrMod"; d.setAttribute("role", "dialog");
-    d.innerHTML = '<div class="tkrUst"><button type="button" class="tkrX" aria-label="Kapat">✕ Çık</button><b>' + esc(t.ad) + (t.tekKisi ? " · ortak okuma" : ' · <span class="tkrSy">0</span> / ' + t.n + '<button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>') + '</b>' + (t.tekKisi ? "<span></span>" : '<button type="button" class="tkrSif" aria-label="Sayacı sıfırla">↺ Sıfırla</button>') + '</div>' +
+    d.innerHTML = '<div class="tkrUst"><button type="button" class="tkrX" aria-label="Kapat">✕ Çık</button><b>' + esc(t.ad) + (t.tekKisi ? " · ortak okuma" : ' · <span class="tkrSy">0</span> / <span class="tkrHd">' + t.n + '</span><button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>') + '</b>' + (t.tekKisi ? "<span></span>" : '<button type="button" class="tkrSif" aria-label="Sayacı sıfırla">↺ Sıfırla</button>') + '</div>' +
       (t.ortak ? '<div class="tkrOrtak">…</div>' : "") +
       '<div class="tkrIcK"><div class="tkrIc"><div class="tkrMetin">' + html + '</div>' +
       /* tekKisi (Tahmidiye): Okudum düğmesi yazının üstünde durmaz, metnin en sonunda yer alır */
@@ -1905,7 +1905,12 @@ HPTon.uygula();
     try { if (!(history.state && history.state.tkr)) history.pushState({ tkr: 1, tam: history.state && history.state.tam }, ""); } catch (e) {}
     var ic = d.querySelector(".tkrIc"), fEl = d.querySelector(".tkrSerit b"), noEl = d.querySelector(".tkrSy");
     if (!t.tekKisi && !t.sekine) d.querySelector(".tkrIcK").classList.add("sr");
-    var yaz = function () { if (t.tekKisi) return; serYaz(); LS.set(K, String(say)); if (noEl) noEl.textContent = say; var sn = d.querySelector(".tkrSay.sonda .n"); if (sn && !t.tekKisi) sn.textContent = say; };
+    /* Tefriciye gibi adet alınan ortak okumada başlıkta kişinin okuduğu / aldığı adet (alttaki "Aldığınız … Okunan" ile aynı) */
+    var payMod = function () { return t.ortak && typeof oSon !== "undefined" && oSon && oSon.adet && oSon.benN > 0; };
+    var yaz = function () { if (t.tekKisi) return; serYaz(); LS.set(K, String(say));
+      var hdEl = d.querySelector(".tkrHd"), pm = payMod();
+      if (hdEl) hdEl.textContent = pm ? oSon.benN : t.n;
+      if (noEl) noEl.textContent = pm ? Math.min(oSon.benN, (+oSon.benO || 0) + ortakBek(oid)) : say; var sn = d.querySelector(".tkrSay.sonda .n"); if (sn && !t.tekKisi) sn.textContent = say; };
     /* kırmızı şerit: Tefriciye gibi pay alınan ortak okumada kişinin aldığı adede göre dolar (4444'e göre değil) */
     var serYaz = function () {
       if (!fEl) return;
@@ -2078,7 +2083,7 @@ HPTon.uygula();
        Dokunuşlar önce telefona yazılır (ortakBek); internet yoksa ya da gönderilemezse kaybolmaz, bağlantı gelince gönderilir. */
     var oZam = 0, oSon = null, oid = t.ortakId || "tefriciye";
     function ortakYaz(j) {
-      if (!t.ortak) return; if (j && j.say != null) oSon = j; serYaz();
+      if (!t.ortak) return; if (j && j.say != null) oSon = j; yaz();
       var e = d.querySelector(".tkrOrtak"), bk = ortakBek(oid);
       if (t.tekKisi) tekIsaret();
       var tl = function (x) { return (+x || 0).toLocaleString("tr"); }, hd = +(oSon && oSon.hedef || t.n), bo = oSon ? Math.min(oSon.benN || 0, (oSon.benO || 0) + bk) : 0;
@@ -2104,12 +2109,16 @@ HPTon.uygula();
         if (!j) return ortakYaz(null);
         if (t.tekKisi && j.bitti) j.ben = 2;   /* tur bu okumayla tamamlandı: bu kişi okudu sayılır */
         if (t.tekKisi && j.fazla) { var f = document.createElement("div"); f.className = "tkrBitti"; f.innerHTML = "<b>Yerler dolmuştu</b>Bütün yerler başkaları tarafından alındığı için okumanız sayılmadı. Allah kabul etsin"; d.appendChild(f); setTimeout(function () { f.remove(); }, 4000); LS.set(tekK, ""); }
+        if (!t.tekKisi && j.fazla && !d._payUyar) { d._payUyar = 1; var pu = document.createElement("div"); pu.className = "tkrBitti"; pu.innerHTML = "<b>Aldığınız adet tamamlandı</b>Bundan sonraki okumalar ortak sayaca eklenmez. İlave adet almak için ana ekrandaki ortak okumaya dokunun."; d.appendChild(pu); setTimeout(function () { pu.remove(); }, 4500); }
         if (j.bitti) { var b = document.createElement("div"); b.className = "tkrBitti"; b.innerHTML = "<b>👥 Ortak " + (+(j.hedef || t.n)).toLocaleString("tr") + " tamamlandı</b>Allah kabul etsin"; d.appendChild(b); setTimeout(function () { b.remove(); }, 2900); }
         ortakYaz(j);
       });
     }
     if (t.ortak) {
       hpApi(ortakIstek(oid, 0)).then(function (j) { ortakYaz(j); if (ortakBek(oid)) gonder(); });
+      /* sayfaya geri dönülünce (ör. ana ekrandan ilave adet alındıysa) güncel adet yeniden alınır */
+      var tazele = function () { if (document.hidden || tkrAcikEl !== d) return; hpApi(ortakIstek(oid, 0)).then(function (j) { if (j) ortakYaz(j); if (ortakBek(oid)) gonder(); }); };
+      document.addEventListener("visibilitychange", tazele); addEventListener("pageshow", function (e) { if (e.persisted) tazele(); });
       d._kapanis = gonder;
     }
     /* ana ekrandan açılan ortak okumada alınan adet tamamlanınca kutlama kartından sonra kendiliğinden ana ekrana dönülür */
@@ -2127,14 +2136,15 @@ HPTon.uygula();
         return;
       }
       say++; try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
-      /* ön alımlı ortak okuma (Tefriciye): okumalar yalnız alınan paya kadar ortak sayaca gider */
-      var payDolu = t.ortak && oSon && oSon.adet && oSon.benN > 0 && oSon.benO + ortakBek(oid) >= oSon.benN;
-      if (t.ortak && !payDolu) {
+      /* ön alımlı ortak okuma (Tefriciye): her okuma sunucuya gider, sunucu kişinin aldığı adede kadar sayar.
+         (Telefondaki bilgi eski kalmış olabilir: sonradan ilave adet alındıysa okumalar kaybolmasın.) */
+      if (t.ortak) {
+        var payDolu = oSon && oSon.adet && oSon.benN > 0 && oSon.benO + ortakBek(oid) >= oSon.benN;
         ortakEkle(1, oid); ortakYaz(null); clearTimeout(oZam);
-        var payBitti = oSon && oSon.adet && oSon.benN > 0 && oSon.benO + ortakBek(oid) >= oSon.benN;
-        oZam = setTimeout(gonder, payBitti || ortakBek(oid) >= 20 ? 0 : 4000);
+        var payBitti = !payDolu && oSon && oSon.adet && oSon.benN > 0 && oSon.benO + ortakBek(oid) >= oSon.benN;
+        oZam = setTimeout(gonder, payDolu || payBitti || ortakBek(oid) >= 20 ? 0 : 4000);
         if (payBitti) { var pb = document.createElement("div"); pb.className = "tkrBitti"; pb.innerHTML = "<b>✓ Aldığınız adet tamamlandı</b>" + (+oSon.benN).toLocaleString("tr") + " adet okundu · Allah kabul etsin"; d.appendChild(pb); setTimeout(function () { pb.remove(); }, 3200); anaDonBekle(3500); }
-      } else if (payDolu && !d._payUyar) { d._payUyar = 1; var pu = document.createElement("div"); pu.className = "tkrBitti"; pu.innerHTML = "<b>Aldığınız adet tamamlandı</b>Bundan sonraki okumalar ortak sayaca eklenmez. İlave adet almak için ana ekrandaki ortak okumaya dokunun."; d.appendChild(pu); setTimeout(function () { pu.remove(); }, 4500); }
+      }
       if (say >= t.n) {
         say = 0; yaz(); basa();
         var b = document.createElement("div"); b.className = "tkrBitti";
