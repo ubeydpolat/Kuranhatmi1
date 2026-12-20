@@ -391,6 +391,8 @@ HPTon.uygula();
   #okKal.acik { opacity:1; }
   #okKal b { color:#FFD877; font-weight:800; }
   #okKal.parla { animation:okParla 1.1s ease-out; }
+  /* (2026-12-21) sayfa rakamları 4 kat büyük (iki kez 2 katı); yer adı eski boyunda */
+  #okKal, .tkrKal { font-size:3.4rem; padding:2px 22px; } #okKal .ad, .tkrKal .ad { font-size:.85rem; vertical-align:middle; }
   @keyframes okParla { 0% { box-shadow:0 0 0 0 rgba(216,170,60,.75); } 35% { box-shadow:0 0 0 7px rgba(216,170,60,.45); } 100% { box-shadow:0 0 0 12px rgba(216,170,60,0); } }
   /* ana ekrandan açılan ortak okuma (Tefriciye, Tahmidiye, Sekine): girişte ve çıkışta alttaki kitap sayfası görünmez */
   html.ortakMod header, html.ortakMod #ustBant, html.ortakMod #vakitler, html.ortakMod #icerik, html.ortakMod #okKon, html.ortakMod #okKal { visibility:hidden; }
@@ -1327,7 +1329,7 @@ HPTon.uygula();
       var cur = S[i], k = cur.dataset.k, anh = function (x) { return (x.dataset.k || "") + ":" + (x.dataset.p || x.id); };
       var P = []; S.forEach(function (x) { var p = anh(x); if (P.indexOf(p) < 0) P.push(p); });
       var no = P.indexOf(anh(cur)) + 1, ad = k != null ? ((window.YERAD || [])[k] || "") : ($("#bas").textContent || "");
-      kal.innerHTML = (ad ? esc(ad) + " · " : "") + "<b>" + no + "</b> / " + P.length;
+      kal.innerHTML = (ad ? '<span class="ad">' + esc(ad) + " · </span>" : "") + "<b>" + no + "</b> / " + P.length;
       var anah = (k || "") + ":" + no;
       if (anah !== sonP) { var ilkSefer = !sonP; sonP = anah; if (!ilkSefer && kal.classList.contains("acik")) { kal.classList.remove("parla"); void kal.offsetWidth; kal.classList.add("parla"); }
         /* tam ekranda üst şeritte: değişen rakam büyüyüp küçülür */
@@ -2019,7 +2021,7 @@ HPTon.uygula();
         for (var j = 0; j < M.length; j++) { if (M[j].getBoundingClientRect().top <= orta) no = tP.indexOf(+M[j].dataset.p) + 1; else break; }
         if (ic.scrollTop >= enCok() - 2) no = tP.length;
         if (no === sonNo && !zorla) return; var ilk = !sonNo; sonNo = no;
-        kal.innerHTML = esc(t.ad) + " · <b>" + no + "</b> / " + tP.length;
+        kal.innerHTML = '<span class="ad">' + esc(t.ad) + " · </span><b>" + no + "</b> / " + tP.length;
         if (ilk && !zorla) return;
         kal.classList.add("acik"); kal.classList.remove("parla"); void kal.offsetWidth; kal.classList.add("parla");
         clearTimeout(kalZ); kalZ = setTimeout(function () { kal.classList.remove("acik"); }, 2500);
