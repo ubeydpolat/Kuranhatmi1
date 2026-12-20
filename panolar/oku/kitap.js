@@ -50,7 +50,7 @@
     ".kk.vurgu{border:1.5px solid var(--altin)}.kk.sade{cursor:default}.kh{color:var(--soft);font-size:.85rem;font-weight:700;margin:16px 4px 6px}" +
     ".kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}.kgrid button{aspect-ratio:1/1;min-height:70px;border-radius:16px;border:2px solid var(--cizgi);background:var(--kart);color:var(--ink);font:inherit;font-weight:900;font-size:1.6rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}" +
     ".kgrid button small{font-size:.72rem;font-weight:700;opacity:.7;margin-top:2px}" +
-    ".kgrid button.su{background:var(--yesil);color:#fff;border-color:var(--yesil)}" +
+    ".kgrid button.su{background:#fbf0d6;color:#245e4a;border:3px solid #d9ad3f}[data-theme=dark] .kgrid button.su{background:rgba(217,173,63,.16);color:#f3d68a}" +
     ".kinp{width:100%;box-sizing:border-box;font:inherit;font-size:1.3rem;padding:12px 14px;border-radius:14px;border:2px solid var(--yesil);background:var(--kart);color:var(--ink)}" +
     ".kbtn{width:100%;margin-top:10px;padding:13px;border:0;border-radius:14px;background:var(--yesil);color:#fff;font:inherit;font-weight:700;cursor:pointer}" +
     ".khata{color:#a3341f;font-size:.88rem;margin:6px 4px 0;min-height:1.2em}" +
