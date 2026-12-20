@@ -906,7 +906,18 @@
     var okumaEkrani = ek === "kayitsiz" || (ek !== "giris" && !!li.firstElementChild && !li.querySelector(":scope > p.bos:only-child") && !!(LSg("hp_oku_ad") || LSg("hp_oku_link") || LSg("hp_oku_t")));
     if (!okumaEkrani || li.offsetParent === null || [].some.call(document.querySelectorAll(".hpAyar,#yeral,#kayitBilgi"), function (e) { return !e.hidden && getComputedStyle(e).display !== "none"; }) || document.getElementById("f") || document.getElementById("gKart")) { setTimeout(ilkGiris, 2000); return; }
     var kur = document.getElementById("kurtarif"); if (kur && !kur.hidden) return;   /* tam ekran yükleme ekranı açıkken sorulmaz (uygulamada sorulur) */
-    SS("hp_talimat_soruldu", "1"); var izinSor = !LSg("hp_kurulum"); LSs("hp_kurulum", "1");
+    SS("hp_talimat_soruldu", "1"); var izinSor = !LSg("hp_kurulum");
+    /* uygulamaya ilk kez giren (kayıtlı okuma ekranında) bir defa "Hoş geldiniz" mesajını görür, sonra talimat sorusu gelir */
+    var hosgel = ek !== "kayitsiz" && izinSor && !LSg("hp_hosgeldin"); LSs("hp_kurulum", "1");
+    if (hosgel) {
+      var h = document.createElement("div"); h.className = "hpSoru";
+      h.innerHTML = '<div class="hpSoruK hosg" role="dialog" aria-modal="true"><p>Hoş geldiniz.</p>' +
+        '<div class="hm">Daha önce hatimden yer almışsanız mevcut hatimleriniz sayfada gözükür. Gözükmüyorsa iletişime geçin. Hatim al\'dan alacağınız yeni hatimleriniz de bu sayfada gözükecektir.</div>' +
+        '<button type="button" class="hy">Tamam</button></div>';
+      document.body.appendChild(h);
+      h.querySelector(".hy").onclick = function () { LSs("hp_hosgeldin", "1"); h.remove(); soru(); };
+    } else soru();
+    function soru() {
     var d = document.createElement("div"); d.className = "hpSoru";
     d.innerHTML = '<div class="hpSoruK" role="dialog" aria-modal="true"><p>📘 Kullanma talimatını okumak ister misiniz?</p>' +
       '<div class="dg"><button type="button" class="ev">Oku</button><button type="button" class="ikinci hy">Hayır</button></div>' +
@@ -919,6 +930,7 @@
     var kapa = function (oku) { if (d.querySelector(".gos input").checked) LSs("hp_talimat_gosterme", "1"); d.remove(); if (oku) talimat(); if (izinSor) izinler(); };
     d.querySelector(".ev").onclick = function () { kapa(true); };
     d.querySelector(".hy").onclick = function () { kapa(false); };
+    }
   }
   /* --- 📘 Kullanma talimatı --- */
   function talimat() {
@@ -994,6 +1006,7 @@
     ".hpSoruK p{margin:0 0 4px;font-weight:700;text-align:center}.hpSoruK .dg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}" +
     ".hpSoruK button{font:inherit;font-weight:700;padding:11px;border-radius:12px;border:0;background:var(--yesil,#0f3d2e);color:#fff;cursor:pointer}" +
     ".hpSoruK .gos{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;font-size:.9rem;color:var(--soft,#6b5b45);cursor:pointer}.hpSoruK .gos input{width:20px;height:20px;margin:0;accent-color:var(--yesil,#0f3d2e)}" +
+    ".hpSoruK.hosg .hm{margin:6px 0 14px;text-align:center}.hpSoruK.hosg button{width:100%}" +
     ".hpSoruK button.ikinci{background:transparent;color:var(--ink,#1d2a24);border:1.5px solid var(--cizgi,#e7cfa9)}" +
     ".hpTost{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(201,162,74,.95);color:#2a1d06;padding:8px 16px;border-radius:999px;font:700 .9rem system-ui,sans-serif;z-index:95;max-width:90vw;text-align:center}";
   document.head.appendChild(css);
