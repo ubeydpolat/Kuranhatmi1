@@ -278,6 +278,7 @@
         location.href = "../mubarek/?h=" + encodeURIComponent(b.getAttribute("data-mh"));
       };
     });
+    if (window.HPYon) HPYon.yeral(ic);   /* yönetici cihazı: hatim sayfası, mübarek aç/kapat (yonetici.js) */
   }
   function durumAl() { return cagir("yerDurum").then(function (j) { durum = j || {}; return durum; }); }
   function yerAlKuran() { yerAl("kuran"); }   /* "Herhangi bir cüzü al": ilk boş cüz teklif edilir */
@@ -494,7 +495,7 @@
   }
   function kapa() { soruKapa(); pen.hidden = true; document.documentElement.style.overflow = ""; }
   pen.querySelector(".ust button").onclick = function () { if (history.state && history.state.yeral) history.back(); else kapa(); };
-  window.addEventListener("popstate", function () { if (!soru.hidden) { soruKapa(); if (!pen.hidden) try { history.pushState({ yeral: 1 }, ""); } catch (e) {} return; } if (!pen.hidden) kapa(); });   /* ana ekrandaki soru (ortak okuma) geri tuşunu geri.js ile kapatır */
+  window.addEventListener("popstate", function () { if (!soru.hidden) { soruKapa(); if (!pen.hidden) try { history.pushState({ yeral: 1 }, ""); } catch (e) {} return; } if (!pen.hidden && !(history.state && history.state.yeral)) kapa(); });   /* üstünde açılan yönetici sayfası kapanınca (geri: yine bu sayfanın adımı) açık kalır; ana ekrandaki soru (ortak okuma) geri tuşunu geri.js ile kapatır */
 
   /* ---------- ⚙ Ayarlar → "Hatim al, bırak" ----------
      Hatim al: yer alma sayfası. Hatim bırak (kayıtlı okuyucu): panodaki yerleri sıralanır, her birinin yanında "Bırak";
@@ -737,7 +738,7 @@
     });
     return d;
   }
-  var anaYerlesiyor = false;
+  var anaYerlesiyor = false, anaTazele = function () {};
   function anaYerlestir() {
     var ana = document.getElementById("liste"); if (!ana || anaYerlesiyor) return;
     var eski = document.getElementById("anaBlok"), ekr = ana.getAttribute("data-ekran");
@@ -754,6 +755,7 @@
     new MutationObserver(function () { setTimeout(anaYerlestir, 0); }).observe(ana, { childList: true });
     setTimeout(anaYerlestir, 0);
     var tazele = function () { anaIstek = null; anaVeriAl().then(function () { var e = document.getElementById("anaBlok"); if (e) e.remove(); anaYerlestir(); }); };
+    anaTazele = tazele;
     if (!(window.HPMetin && HPMetin.KISITLI)) {
       setTimeout(tazele, 300);
       /* okumadan geri dönülünce (sayfa telefonun hafızasından açılır, yeniden yüklenmez) ortak okuma sayıları yenilenir */
@@ -773,7 +775,7 @@
       '<div class="d"><button type="button" data-x>Hayır</button><button type="button" class="ana" data-ok>Evet</button></div>');
     soru.querySelector("[data-ok]").onclick = function () { soruKapa(); if (tel) location.href = h; else { var w = window.open(h, "_blank"); if (w) w.opener = null; else location.href = h; } };
   }, true);
-  window.HPYerAl = { ac: ac, kayit: kayit, hatimAl: hatimAl, ayarBolum: ayarBolum };
+  window.HPYerAl = { ac: ac, kayit: kayit, hatimAl: hatimAl, ayarBolum: ayarBolum, anaTazele: function () { anaTazele(); } };
   /* günlük bildirim kartı (gunluk.js): ortak okumalar */
   window.HPOrtak = { veri: function () { return kisiKod() ? anaVeriAl().then(function (v) { return (v && v.o) || []; }) : Promise.resolve([]); },
     hazir: function () { return kisiKod() && anaVeri ? anaVeri.o || [] : null; }, ac: function (o) { if (o.kisi) ortakPencere(o); else ortakOkumaAc(o); } };

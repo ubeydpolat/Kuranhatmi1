@@ -1360,7 +1360,7 @@ const HatimYerAl = (function () {
     return { ids: hfTkIds_(), tamam: !!d.tamam };
   }
 
-  const ISLEMLER = ['hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'okuOner', 'duyuruListe', 'duyuruGonder'];
+  const ISLEMLER = ['hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'okuOner', 'duyuruListe', 'duyuruGonder', 'hatimBilgi'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
@@ -1399,6 +1399,59 @@ const HatimYerAl = (function () {
       P.setProperty('tek_2026_12_19_kisisiz', '1');
     } catch (e) {}
   }
+  /* ===================== Yönetici: bir hatmin bilgileri (okuma uygulamasında yalnız yönetici cihazı) =====================
+     Doluluk özeti, yerler ve kişiler (telefonuyla), her kişinin son "Okudum" zamanı. Şifre panolarınkiyle aynı. */
+  function hatimBilgi_(ic, b) {
+    if (!sifreDogru_(b.k)) return { error: 'auth' };
+    const pano = String(b.pano || ''); if (!PANO_AD[pano]) return { error: 'Geçersiz hatim' };
+    const aile = p => /^kuran/.test(p) ? 'kuran' : p;
+    /* son Okudum: okuyucu adına göre */
+    const SON = {};
+    try {
+      const f = dosya_('dosya_okukayit_h', 'okuma-kayit.json');
+      if (f) { const O = JSON.parse(f.getBlob().getDataAsString('UTF-8')) || {};
+        Object.keys(O).forEach(k => { const x = O[k]; if (!x || !x.ad || aile(String(x.pano || '')) !== aile(pano)) return; const n = hsLow(x.ad); if (!(SON[n] >= x.t)) SON[n] = +x.t || 0; }); }
+    } catch (e) {}
+    const son = ad => { const p = hsParca(ad); return SON[hsLow(okuyucu(ad))] || SON[hsLow(p.tam)] || 0; };
+    const telBul = (T, ad) => { T = T || {}; if (T[ad]) return T[ad]; const p = hsParca(ad); return T[p.tam] || (p.ic && hsIsimMi(p.ic) ? T[p.dis] || '' : ''); };
+    const out = { ad: PANO_AD[pano], gruplar: [] };
+    if (aile(pano) === 'kuran') {
+      const t = ic.storeOku_('kuran'); if (!t) return { error: 'Kur\'an panosu bulunamadı' };
+      const d = JSON.parse(t), T = d.telefonlar || {};
+      d.hatimler.forEach((col, c) => {
+        const tur = ayMi(d, c) ? 'kuran30' : hfMi(d, c) ? 'kuranhf' : 'kuran'; if (tur !== pano) return;
+        const G = { baslik: kolAd(d, c), dolu: 0, toplam: 30, yerler: [] };
+        for (let r = 0; r < 30; r++) {
+          const v = String(col[r] == null ? '' : col[r]).trim(), yer = (r + 1) + '. cüz' + (tur === 'kuran30' && ayCuz_(r) !== r + 1 ? ' (bu ay ' + ayCuz_(r) + ')' : tur === 'kuranhf' && hfCuz_(r) !== r + 1 ? ' (bu hafta ' + hfCuz_(r) + ')' : '');
+          if (bos(v)) { G.yerler.push({ yer: yer, ad: '' }); continue; }
+          G.dolu++; G.yerler.push({ yer: yer, ad: v, tel: telBul(T, v), son: son(v) });
+        }
+        out.gruplar.push(G);
+      });
+    } else if (pano === 'ucaylar') {
+      const S = ic.storeOku_('ucaylar'); if (!S) return { error: 'Üç Aylar panosu bulunamadı' };
+      const T = ((S.docs['rehber/telefonlar'] || {}).liste) || {}, hv = hsLow(ucHavuz(S)), dl = ucDolu(S);
+      const bc = ucBosCuzler(dl), kc = J.filter(j => kesisir(dl, j.a, j.b) && !kapsar(dl, j.a, j.b)).map(j => j.n);
+      out.ozet = { bosCuz: bc, kismiCuz: kc, tamCuz: 30 - bc.length - kc.length };
+      const G = { baslik: '', yerler: [] };
+      ucKayitlar(S).filter(r => String(r.kisi || '').trim() && (!hv || hsLow(r.kisi) !== hv || r.kendi === true))
+        .sort((x, y) => recSpan(x)[0] - recSpan(y)[0])
+        .forEach(r => G.yerler.push({ yer: etiket(r), ad: r.kisi, tel: telBul(T, r.kisi), son: son(r.kisi) }));
+      out.gruplar.push(G);
+    } else {
+      const S = ic.storeOku_('cevsen'), L = S && S.docs['liste/aktif']; if (!L) return { error: 'Cevşen panosu bulunamadı' };
+      const T = ((S.docs['rehber/telefonlar'] || {}).liste) || {}, R = L.satirlar || [];
+      const ng = Math.max((L.gruplar || []).length, ...R.map(x => (x.isimler || []).length), 0);
+      for (let g = 0; g < ng; g++) {
+        const G = { baslik: (L.gruplar || [])[g] || (g + 1) + '. Grup', dolu: 0, toplam: R.length, yerler: [] };
+        R.forEach((x, s) => { const v = String((x.isimler || [])[g] || '').trim(), yer = (s + 1) + '. sıra';
+          if (bos(v)) G.yerler.push({ yer: yer, ad: '' }); else { G.dolu++; G.yerler.push({ yer: yer, ad: v, tel: telBul(T, v), son: son(v) }); } });
+        out.gruplar.push(G);
+      }
+    }
+    out.bugun = bugunStr_();
+    return out;
+  }
   function islem(b, ic) {
     ic = ic || IC;
     tekSeferlik_(ic);
@@ -1416,6 +1469,7 @@ const HatimYerAl = (function () {
     if (b.op === 'yerBirak') return birak_(ic, b);
     if (b.op === 'telDurum') return telDurum_(ic, b);
     if (b.op === 'telEkle') return telEkle_(ic, b);
+    if (b.op === 'hatimBilgi') return hatimBilgi_(ic, b);
     return { error: 'Bilinmeyen işlem' };
   }
   return { ISLEMLER: ISLEMLER, islem: islem, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_ } };

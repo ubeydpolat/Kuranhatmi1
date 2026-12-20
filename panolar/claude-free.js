@@ -845,6 +845,8 @@
   var ANA_U = (function () { try { return new URL(".", (me && me.src) || location.href).href.split(/[?#]/)[0]; } catch (e) { return ""; } })();
   function anaMi(u) { try { var x = new URL(u, location.href); return (x.origin + x.pathname).replace(/index\.html$/, "") === ANA_U; } catch (e) { return false; } }
   function anayaDon() {
+    /* okuma uygulamasının yönetici bölümünde (çerçeve içinde) açıldıysa: çerçeve kapanır, uygulamaya dönülür */
+    try { if (window.parent !== window && window.parent.HPYon) { window.parent.HPYon.kapat(); return; } } catch (e) {}
     var st = history.state, n = st == null ? 0 : (typeof st.hw === "number" ? st.hw : -1);
     if (n >= 0 && document.referrer && anaMi(document.referrer) && history.length > n + 1) history.go(-(n + 1));
     else location.replace(ANA_U);
