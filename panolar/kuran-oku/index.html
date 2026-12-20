@@ -1904,7 +1904,14 @@ HPTon.uygula();
     try { if (!(history.state && history.state.tkr)) history.pushState({ tkr: 1, tam: history.state && history.state.tam }, ""); } catch (e) {}
     var ic = d.querySelector(".tkrIc"), fEl = d.querySelector(".tkrSerit b"), noEl = d.querySelector(".tkrSy");
     if (!t.tekKisi && !t.sekine) d.querySelector(".tkrIcK").classList.add("sr");
-    var yaz = function () { if (t.tekKisi) return; if (fEl) fEl.style.height = (say / t.n * 100) + "%"; LS.set(K, String(say)); if (noEl) noEl.textContent = say; var sn = d.querySelector(".tkrSay.sonda .n"); if (sn && !t.tekKisi) sn.textContent = say; };
+    var yaz = function () { if (t.tekKisi) return; serYaz(); LS.set(K, String(say)); if (noEl) noEl.textContent = say; var sn = d.querySelector(".tkrSay.sonda .n"); if (sn && !t.tekKisi) sn.textContent = say; };
+    /* kırmızı şerit: Tefriciye gibi pay alınan ortak okumada kişinin aldığı adede göre dolar (4444'e göre değil) */
+    var serYaz = function () {
+      if (!fEl) return;
+      var p = t.ortak && typeof oSon !== "undefined" && oSon && oSon.adet && oSon.benN > 0;
+      var r = p ? ((+oSon.benO || 0) + ortakBek(oid)) / oSon.benN : say / t.n;
+      fEl.style.height = Math.max(0, Math.min(1, r)) * 100 + "%";
+    };
     var goster = function () { if (!noEl) return; noEl.classList.remove("vur"); void noEl.offsetWidth; noEl.classList.add("vur"); };
     yaz();
     /* ilk 5 girişte bilgi kartı: sağdaki şeride dokunarak sayılır; 6 sn sonra kapanır; sayaç 3 defa kırmızı yanıp söner */
@@ -2070,7 +2077,7 @@ HPTon.uygula();
        Dokunuşlar önce telefona yazılır (ortakBek); internet yoksa ya da gönderilemezse kaybolmaz, bağlantı gelince gönderilir. */
     var oZam = 0, oSon = null, oid = t.ortakId || "tefriciye";
     function ortakYaz(j) {
-      if (!t.ortak) return; if (j && j.say != null) oSon = j;
+      if (!t.ortak) return; if (j && j.say != null) oSon = j; serYaz();
       var e = d.querySelector(".tkrOrtak"), bk = ortakBek(oid);
       if (t.tekKisi) tekIsaret();
       var tl = function (x) { return (+x || 0).toLocaleString("tr"); }, hd = +(oSon && oSon.hedef || t.n), bo = oSon ? Math.min(oSon.benN || 0, (oSon.benO || 0) + bk) : 0;
