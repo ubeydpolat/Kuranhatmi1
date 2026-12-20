@@ -100,7 +100,7 @@
     { id: "n:20261220-30gun", g: [2026, 12, 20], s: "🗓", y: "Yenilik: Aylık Kur'an Hatmi", alt: "Aldığınız cüzü bir ay boyunca okursunuz; her ayın 1'inde bir sonraki cüze geçilir. Yer almak için ana ekranın altındaki “Hatim al” düğmesine dokunun." },
     { id: "n:20261220-sahsi", g: [2026, 12, 20], s: "📗", y: "Yeni özellik eklendi.", alt: "Hatim al'dan yalnız kendinizin takip edeceğiniz şahsî hatim oluşturabilirsiniz." },
     { id: "n:20261220-hizbk-oku", k: "hizbk", g: [2026, 12, 20], s: "📘", y: "Yenilik: Hizbü\'l-Kur\'an Hatmi", alt: "Hizbü\'l-Kur\'an Hatmi konuldu. İsteyenler Hatim al\'dan yer alabilir." },
-    { id: "n:20261220-sayac2", k: "sayac", g: [2026, 12, 20], s: "📿", y: "Yenilik: Yeni sayaç", alt: "Tekrarlı okumalarda yazıya ya da alttaki +1 düğmesine dokunarak sayabilirsiniz." },
+    { id: "n:20261220-sayac2", k: "sayac", g: [2026, 12, 20], s: "📿", y: "Yenilik: Yeni sayaç", alt: "Tekrarlı okumalarda yazıya ya da alttaki +1 düğmesine dokunarak sayabilirsiniz. Sekine'de sayaç yazının sonundadır." },
     { id: "n:20261220-digeryer", g: [2026, 12, 20], s: "📚", y: "Yenilik: Diğer okuma yerleriniz", alt: "Bir yeri okuyup sonuna geldiğinizde, diğer hatimlerde bugün okunacak yeriniz varsa altta sıralanır; dokununca o yer açılır." },
     { id: "n:20261220-hatimduasi", g: [2026, 12, 20], s: "🤲", y: "Yenilik: Hatim Duası", alt: "Kur'an'ın sonunda, Nâs sûresinden sonra Hatim Duası okunabilir." },
   ];
