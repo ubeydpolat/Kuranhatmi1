@@ -2454,10 +2454,14 @@ HPTon.uygula();
       $("#bas").classList.add("sec");
       $("#bas").onclick = function () {
         var y = +HKM[0], m = +HKM[1], gs = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), P = Math.min(30, gs), T = new Date(), bg = T.getFullYear() === y && T.getMonth() === m ? T.getDate() : 0;
-        var AY = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"], H = "";
+        var AY = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"], H = "";
+        /* her bölümün başladığı ve bittiği sayfa */
+        var sKey = function (x) { return typeof x[1] === "number" ? x[1] + ":" + x[2] : x[1] === "F" ? x[3] + ":" + x[4] : ""; }, sP = {};
+        V.x.forEach(function (x) { var k = sKey(x); if (k && !(k in sP)) sP[k] = x[0]; });
+        var syf = function (r) { var a = sP[r[0] + ":" + r[1]], b = sP[r[2] + ":" + r[3]]; return a ? " · Sayfa " + a + (b && b !== a ? "–" + b : "") : ""; };
         for (var g = 1; g <= gs; g++) {
           var no = g > 30 ? 0 : (HKS + g - 1) % P + 1, r = no ? V.tk[P][no - 1] : null;
-          H += '<button type="button"' + (no ? ' data-no="' + no + '"' : " disabled") + (g === bg ? ' class="su"' : "") + ">" + g + " " + AY[m] + " · " + (no ? no + ". bölüm · " + esc(SURE[r[0]].tr) + " " + r[1] : "Okuma yok") + "</button>";
+          H += '<button type="button"' + (no ? ' data-no="' + no + '"' : " disabled") + (g === bg ? ' class="su"' : "") + ">" + g + " " + AY[m] + " · " + (no ? no + ". bölüm · " + esc(SURE[r[0]].tr) + " " + r[1] + syf(r) : "Okuma yok") + "</button>";
         }
         var d = document.createElement("div"); d.className = "perde";
         d.innerHTML = '<div class="kutu"><h3>Hizbü\'l-Kur\'an</h3><div class="plist">' + H + "</div></div>";
