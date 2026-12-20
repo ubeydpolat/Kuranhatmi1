@@ -703,12 +703,24 @@
     };
   }
   var anaVeri = null, anaIstek = null;
+  /* Okuma sayfasından telefonun geri tuşuyla çıkılınca gönderilemeyen ortak okuma sayıları (tkr_ortak_bekle_<kimlik>)
+     ana ekranda gönderilir; yoksa "Okudum" ve okunan sayı ancak okuma yeniden açılınca görünürdü. */
+  function ortakBekleyenGonder() {
+    var c = kisiKod(), K = []; if (!c) return Promise.resolve();
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("tkr_ortak_bekle_") === 0 && (+localStorage.getItem(k) || 0) > 0) K.push(k); } } catch (e) {}
+    return Promise.all(K.map(function (k) {
+      var id = k.slice(16), n = Math.min(1000, Math.floor(+LSg(k) || 0));
+      return cagir("ortakSay", { id: id, ekle: n, c: c, c2: LSg("hp_cihaz") || "", ad: (kimBilgi() || {}).ad || "" }).then(function (j) {
+        if (j && (j.say != null || j.yok)) LSs(k, String(Math.max(0, (Math.floor(+LSg(k) || 0)) - n)));
+      }, function () {});
+    }));
+  }
   function anaVeriAl() {
     if (anaIstek) return anaIstek;
-    anaIstek = Promise.all([
+    anaIstek = ortakBekleyenGonder().then(function () { return Promise.all([
       cagir("acikListe").then(function (j) { return (j && j.liste || []).filter(function (e) { return !e.kapali; }); }, function () { return []; }),
       cagir("ortakListe", { c: kisiKod(), c2: LSg("hp_cihaz") || "" }).then(function (j) { return (j && j.liste) || []; }, function () { return []; })
-    ]).then(function (R) { anaVeri = { m: R[0], o: R[1] }; try { sessionStorage.setItem("hp_ana_blok", JSON.stringify(anaVeri)); } catch (e) {} return anaVeri; });
+    ]); }).then(function (R) { anaVeri = { m: R[0], o: R[1] }; try { sessionStorage.setItem("hp_ana_blok", JSON.stringify(anaVeri)); } catch (e) {} return anaVeri; });
     return anaIstek;
   }
   try { anaVeri = JSON.parse(sessionStorage.getItem("hp_ana_blok") || "null"); } catch (e) {}

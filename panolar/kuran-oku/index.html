@@ -1166,6 +1166,8 @@ HPTon.uygula();
   addEventListener("popstate", function () {
     if (popYokSay) { popYokSay = false; return; }
     var tkEl = tkrAcikEl;
+    /* ana ekrandan açılan ortak okuma: telefonun geri tuşunda da okumalar önce sunucuya yazılır (✕ ile aynı) */
+    if (tkEl && tkEl._anaDon) { var bx = tkEl.querySelector(".tkrX"); if (bx && !bx.disabled) { bx.click(); return; } }
     if (tkrKapat()) { if (tkEl && tkEl._anaDon) geriGit(0); return; }   /* ana ekrandan açılan ortak okuma: geri → ana ekran */
     var de = document.documentElement; if (!de.classList.contains("tam")) return;
     var v = tamSon || ustAyet(), capa = tamSonCapa || tamCapa(); tamSonCapa = null; fsKullan = false; de.classList.remove("tam");
