@@ -103,6 +103,9 @@ HPTon.uygula();
   .sure .tr { font-size:.85rem; color:var(--soft); }
   .besmele { color:var(--yazirenk); font-family:"NurYazi","KuranYazi",serif; text-align:center; font-size:var(--yazi,30px); direction:rtl; line-height:1.9; font-weight:400; word-spacing:-.12em; }
   .salt { text-align:center; color:var(--soft); font-size:.9rem; padding-top:6px; border-top:1px solid var(--line); margin-top:6px; }
+  .dua { background:var(--sayfa); border:2px solid var(--cerceve); border-radius:10px; padding:14px 14px 8px; margin:0 0 16px; box-shadow:0 4px 14px rgba(120,90,30,.08); }
+  .dua .sure { margin-top:0; }
+  .dua .metin + .metin { margin-top:.6em; }
   .son { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; text-align:center; }
   .son h3 { margin:4px 0 8px; }
   .son .izg { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
@@ -675,7 +678,7 @@ HPTon.uygula();
     function anaDon() { if (!GERI) return; clearTimeout(anaDonZ); anaDonZ = setTimeout(function () { if (!document.querySelector(".tkrMod, .tkrOnay")) geriAsil(); }, 3700); }
     document.body.appendChild(yz);
     function yuzenBak() {
-      var ic = document.getElementById("icerik"), S = ic ? ic.querySelectorAll(".sayfa .serit, .sayfa") : [], sn = S[S.length - 1];
+      var ic = document.getElementById("icerik"), S = ic ? ic.querySelectorAll(".sayfa .serit, .sayfa, .dua .serit") : [], sn = S[S.length - 1];
       if (!sn || !ic.querySelector(".son") || isaretli(A)) { yz.hidden = true; return; }
       var R = sn.getClientRects(), alt = R.length ? R[R.length - 1].bottom : sn.getBoundingClientRect().bottom;
       var sonda = alt < innerHeight - 20; if (sonda) sonaGeldi = true;
@@ -1478,6 +1481,25 @@ HPTon.uygula();
       .catch(function () { $("#icerik").innerHTML = '<div class="yuk">⚠ Cüz yüklenemedi. İnternet bağlantınızı kontrol edip <a href="" onclick="location.reload();return false">yeniden deneyin</a>.</div>'; });
   }
 
+  /* ===== Hatim Duası: Kur'an'ın sonunda (Nâs sûresinden sonra) =====
+     Paragraflar; "*" yeşil süs (۝), "،" ve tire Kur'an yazı tipinde */
+  var DUA = [
+    "اَلْحَمْدُ لِلّٰهِ رَبِّ الْعَالَمِينَ * وَالْعَاقِبَةُ لِلْمُتَّقِينَ * وَلَا عُدْوَانَ اِلَّا عَلَى الظَّالِمِينَ * وَالصَّلَاةُ وَالسَّلَامُ عَلٰى رَسُولِنَا مُحَمَّدٍ وَاٰلِهٖ وَصَحْبِهٖٓ اَجْمَعِينَ * اَللّٰهُمَّ رَبَّنَا يَا رَبَّنَا تَقَبَّلْ مِنَّا اِنَّكَ اَنْتَ السَّمِيعُ الْعَلِيمُ * وَتُبْ عَلَيْنَا يَا مَوْلٰنَٓا اِنَّكَ اَنْتَ التَّوَّابُ الرَّحِيمُ * وَاهْدِنَا وَوَفِّقْنَٓا اِلَى الْحَقِّ وَاِلٰى طَرِيقٍ مُسْتَقِيمٍ * بِبَرَكَةِ الْقُرْاٰنِ الْعَظِيمِ * وَبِحُرْمَةِ مَنْ اَرْسَلْتَهُ رَحْمَةً لِلْعَالَمِينَ * وَاعْفُ عَنَّا يَا كَرِيمُ * وَاعْفُ عَنَّا يَا رَحِيمُ * وَاغْفِرْ لَنَا ذُنُوبَنَا بِفَضْلِكَ وَجُودِكَ وَكَرَمِكَ يَٓا اَكْرَمَ الْاَكْرَمِينَ *",
+    "اَللّٰهُمَّ زَيِّنَّا بِزِينَةِ الْقُرْاٰنِ * وَاَكْرِمْنَا بِكَرَامَةِ الْقُرْاٰنِ * وَشَرِّفْنَا بِشَرَافَةِ الْقُرْاٰنِ * وَاَلْبِسْنَا بِخِلْعَةِ الْقُرْاٰنِ * وَاَدْخِلْنَا الْجَنَّةَ بِشَفَاعَةِ الْقُرْاٰنِ * وَعَافِنَا مِنْ كُلِّ بَلَٓاءِ الدُّنْيَا وَعَذَابِ الْاٰخِرَةِ بِحُرْمَةِ الْقُرْاٰنِ * وَارْحَمْ جَمِيعَ اُمَّةِ مُحَمَّدٍ يَا رَحِيمُ يَا رَحْمٰنُ *",
+    "اَللّٰهُمَّ اجْعَلِ الْقُرْاٰنَ لَنَا فِى الدُّنْيَا قَرِينًا * وَفِى الْقَبْرِ مُونِسًا * وَفِى الْقِيَامَةِ شَفِيعًا * وَعَلَى الصِّرَاطِ نُورًا * وَفِى الْجَنَّةِ رَفِيقًا * وَمِنَ النَّارِ سِتْرًا وَحِجَابًا * وَاِلَى الْخَيْرَاتِ كُلِّهَا دَلِيلًا وَاِمَامًا * بِفَضْلِكَ وَجُودِكَ وَكَرَمِكَ يَٓا اَكْرَمَ الْاَكْرَمِينَ وَيَٓا اَرْحَمَ الرَّاحِمِينَ *",
+    "اَللّٰهُمَّ اهْدِنَا بِهِدَايَةِ الْقُرْاٰنِ * وَنَجِّنَا مِنَ النِّيرَانِ بِكَرَامَةِ الْقُرْاٰنِ * وَارْفَعْ دَرَجَاتِنَا بِفَضِيلَةِ الْقُرْاٰنِ * وَكَفِّرْ عَنَّا سَيِّئَاتِنَا بِتِلَاوَةِ الْقُرْاٰنِ * يَا ذَا الْفَضْلِ وَالْاِحْسَانِ *",
+    "اَللّٰهُمَّ طَهِّرْ قُلُوبَنَا * وَاَسْتُرْ عُيُوبَنَا * وَاَشْفِ مَرْضَانَا * وَاَقْضِ دُيُونَنَا * وَارْفَعْ دَرَجَاتِنَا * وَارْحَمْ اٰبَٓاءَنَا * وَاغْفِرْ اُمَّهَاتِنَا * وَاَصْلِحْ دِينَنَا وَدُنْيَانَا * وَشَتِّتْ شَمْلَ اَعْدَٓائِنَا * وَاحْفَظْ اَهْلَنَا وَاَمْوَالَنَا وَبِلَادَنَا مِنْ جَمِيعِ الْاٰفَاتِ وَالْاَمْرَاضِ وَالْبَلَايَا * وَثَبِّتْ اَقْدَامَنَا وَانْصُرْنَا عَلَى الْقَوْمِ الْكَافِرِينَ * بِحُرْمَةِ الْقُرْاٰنِ الْعَظِيمِ *",
+    "اَللّٰهُمَّ بَلِّغْ -اَوْصِلْ- ثَوَابَ مَا قَرَاْنَاهُ ، وَنُورَ مَا تَلَوْنَاهُ ، اِلٰى رُوحِ سَيِّدِنَا وَنَبِيِّنَا مُحَمَّدٍ صَلَّى اللّٰهُ تَعَالٰى عَلَيْهِ وَسَلَّمَ * وَاِلٰٓى اَرْوَاحِ جَمِيعِ الْاَنْبِيَٓاءِ وَالْمُرْسَلِينَ ، صَلَوَاتُ اللّٰهِ وَسَلَامُهُ عَلَيْهِمْ اَجْمَعِينَ *",
+    "وَاِلٰٓى اَرْوَاحِ اٰلِهٖ ، وَاَوْلَادِهٖ ، وَاَزْوَاجِهٖ ، وَاَصْحَابِهٖ ، اَتْبَاعِهٖ ، وَجَمِيعِ ذُرِّيَّاتِهٖ * رِضْوَانُ اللّٰهِ تَعَالٰى عَلَيْهِمْ اَجْمَعِينَ * وَاِلٰٓى اَرْوَاحِ اٰبَٓائِنَا ، وَاُمَّهَاتِنَا ، وَاِخْوَانِنَا وَاَخَوَاتِنَا ، وَاَوْلَادِنَا ، وَاَقْرِبَٓائِنَا ، وَاَحِبَّٓائِنَا ، وَاَصْدِقَٓائِنَا ، وَاَسَاتِيذِنَا ، وَمَشَايِخِنَا ، وَلِمَنْ كَانَ لَهُ حَقٌّ عَلَيْنَا * وَاِلٰٓى اَرْوَاحِ جَمِيعِ الْمُؤْمِنِينَ وَالْمُؤْمِنَاتِ ، وَالْمُسْلِمِينَ وَالْمُسْلِمَاتِ ، اَلْاَحْيَٓاءِ مِنْهُمْ وَالْاَمْوَاتِ * يَا قَاضِىَ الْحَاجَاتِ وَيَا مُجِيبَ الدَّعَوَاتِ * اَللّٰهُمَّ رَبَّنَٓا اٰتِنَا فِى الدُّنْيَا حَسَنَةً وَفِى الْاٰخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ * رَبَّنَا اغْفِرْ لِى وَلِوَالِدَىَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ الْحِسَابُ * اِسْتَجِبْ دُعَٓائَنَا بِرَحْمَتِكَ يَٓا اَرْحَمَ الرَّاحِمِينَ * وَسَلَامٌ عَلَى الْمُرْسَلِينَ * وَالْحَمْدُ لِلّٰهِ رَبِّ الْعَالَمِينَ * اَلْفَاتِحَةُ *"
+  ];
+  function duaHtml() {
+    return '<div class="dua"><div class="sure"><div class="ar">دُعَاءُ خَتْمِ الْقُرْاٰنِ</div><div class="tr">Hatim Duası</div></div>' +
+      DUA.map(function (p) {
+        var h = lafz(esc(p).replace(/(،|-)/g, '<span class="dz">$1</span>')).replace(/ \*/g, '\u00a0<span class="cicek">۝</span>');
+        return '<div class="metin"><span class="serit"><span class="duaS">' + h + "</span></span></div>";
+      }).join("") + "</div>";
+  }
+
   function ciz(rows) {
     /* sayfalara böl */
     var gr = [], cur = null;
@@ -1503,6 +1525,7 @@ HPTon.uygula();
       if (metin) parca += '<div class="metin"><span class="serit">' + metin + "</span></div>";
       html += '<section class="sayfa" id="s' + g.p + '" data-p="' + g.p + '"><div class="sbas"><span>' + esc(surelerBu.join(" · ")) + "</span><span>" + C + ". Cüz · Sayfa " + g.p + "</span></div>" + parca + "</section>";
     });
+    var sonA = rows[rows.length - 1]; if (sonA[0] === 114 && sonA[1] === 6) html += duaHtml();
     html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>' + C + '. cüzün sonu</h3><p class="soft" style="color:var(--soft);margin:0">Allah kabul etsin.' + (GERI && !OKUYUCU ? " Okuduysanız hatim sayfasına dönüp cüzünüze dokunarak “Okudum” deyin." : "") + "</p>" +
       '<div style="margin-top:12px"><button class="d" id="basaDon" type="button" style="width:100%">⇧ Cüzün başına dön</button></div>' +
       '<div class="izg">' + (C > 1 ? '<button class="d acik" id="onceki"><span class="okis">❮</span><span>' + (C - 1) + ". cüz</span></button>" : "<span></span>") + (C < 30 ? '<button class="d acik" id="sonraki"><span>' + (C + 1) + '. cüz</span><span class="okis">❯</span></button>' : "<span></span>") + "</div>" +
@@ -1646,6 +1669,7 @@ HPTon.uygula();
         html += '<section class="sayfa" data-p="' + g.p + '" data-k="' + k + '"><div class="sbas"><span>' + esc(surelerBu.join(" · ")) + "</span><span>Sayfa " + g.p + "</span></div>" + parca + "</section>";
       });
     });
+    if (parts[N - 1].e === 114006) html += duaHtml();
     html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>Yerlerinizin sonu</h3><p style="color:var(--soft);margin:0">Toplam ' + N + " parça, yaklaşık " + top + ' sayfa. Allah kabul etsin.</p>' +
       '<div style="margin-top:12px"><button class="d" id="basaDon" type="button" style="width:100%">⇧ Başa dön (1. parça)</button></div>' +
       (GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" style="width:100%">' + (OKUYUCU ? "← Hatim listesine dön" : "← Panoya dön") + '</button></div>' : "") + "</div>" +
@@ -2268,7 +2292,7 @@ HPTon.uygula();
      yukarı → ekranın altında yarım kalan satırdan başlayan sonraki ekran,
      aşağı → bir önceki ekran. Satırlar ortadan bölünmez. */
   (function () {
-    var BIRIM = ".ay, .sbas, .salt, .sure, .besmele, .parca, .son, .bilgi, .tkp, .devam, .kaynak, .ayir, .tkrKart";
+    var BIRIM = ".ay, .duaS, .sbas, .salt, .sure, .besmele, .parca, .son, .bilgi, .tkp, .devam, .kaynak, .ayir, .tkrKart";
     /* Sayfa çevrilince ilk satır ekranın en üstüne yapışmasın: tam ekranda telefonun durum çubuğu (saat, pil) üstüne binip
        harekeleri ve vakıf işaretlerini kesiyordu. Üstte durum çubuğu kadar + harekeler için pay bırakılır. */
     var prob = document.createElement("div"); prob.style.cssText = "position:fixed;top:0;height:env(safe-area-inset-top);width:0;visibility:hidden;pointer-events:none"; document.body.appendChild(prob);
@@ -2280,7 +2304,7 @@ HPTon.uygula();
     function satirlar() {
       var L = [], y0 = scrollY;
       [].forEach.call(document.querySelectorAll("#icerik " + BIRIM.split(", ").join(", #icerik ")), function (e) {
-        var R = e.classList.contains("ay") ? e.getClientRects() : [e.getBoundingClientRect()];
+        var R = e.classList.contains("ay") || e.classList.contains("duaS") ? e.getClientRects() : [e.getBoundingClientRect()];
         for (var i = 0; i < R.length; i++) if (R[i].height > 2) L.push({ t: R[i].top + y0, b: R[i].bottom + y0 });
       });
       return L;
@@ -2390,7 +2414,7 @@ HPTon.uygula();
       var ilkTam = Infinity, sonTam = -Infinity, ustYarim = null, altYarim = null, altYarimT = Infinity, ustYarimB = -Infinity;
       [].forEach.call(document.querySelectorAll("#icerik " + BIRIM.split(", ").join(", #icerik ")), function (e) {
         var b = e.getBoundingClientRect(); if (b.bottom < bas - 2 || b.top > H + 2) return;
-        var R = e.classList.contains("ay") ? e.getClientRects() : [b];
+        var R = e.classList.contains("ay") || e.classList.contains("duaS") ? e.getClientRects() : [b];
         for (var i = 0; i < R.length; i++) {
           var t = R[i].top, bo = R[i].bottom; if (R[i].height <= 2) continue;
           if (t >= ust - 1 && bo <= H + 1) { if (t < ilkTam) ilkTam = t; if (bo > sonTam) sonTam = bo; }
