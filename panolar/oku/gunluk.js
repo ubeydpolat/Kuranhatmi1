@@ -97,7 +97,7 @@
     { id: "n:20261220-haftalik", g: [2026, 12, 20], s: "📅", y: "Yenilik: Haftalık Kur'an Hatmi", alt: "Ramazan dahil bütün sene boyunca haftada bir cüz okunur; her Cuma bir sonraki cüze geçilir, bayram Cumasında ara verilir. Yer almak için ana ekranın altındaki “Hatim al” düğmesine dokunun." },
     { id: "n:20261220-aksaklik", g: [2026, 12, 20], s: "⚠️", y: "Yenilik: Aksaklık bildir", alt: "Programda bir aksaklık görürseniz ☰ Menü → “Aksaklık bildir” ile kısaca yazıp gönderebilirsiniz. Hangi ekranda olduğunuz gibi bilgiler kendiliğinden eklenir." },
     { id: "n:20261220-30gun", g: [2026, 12, 20], s: "🗓", y: "Yenilik: Aylık Kur'an Hatmi", alt: "Aldığınız cüzü bir ay boyunca okursunuz; her ayın 1'inde bir sonraki cüze geçilir. Yer almak için ana ekranın altındaki “Hatim al” düğmesine dokunun." },
-    { id: "n:20261220-sahsi", g: [2026, 12, 20], s: "📗", y: "Yeni özellik eklendi.", alt: "Hatim al'dan şahsî hatim oluşturabilirsiniz." },
+    { id: "n:20261220-sahsi", g: [2026, 12, 20], s: "📗", y: "Yeni özellik eklendi.", alt: "Hatim al'dan yalnız kendinizin takip edeceğiniz şahsî hatim oluşturabilirsiniz." },
     { id: "n:20261220-hatimduasi", g: [2026, 12, 20], s: "🤲", y: "Yenilik: Hatim Duası", alt: "Kur'an'ın sonunda, Nâs sûresinden sonra Hatim Duası okunabilir." },
   ];
   var ynGor = LSj("hp_yenilik", {});
