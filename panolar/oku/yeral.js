@@ -716,8 +716,8 @@
     var kalan = Math.max(0, (o.hedef || 0) - (o.alinan || 0)), tek = !o.adet, kal = Math.max(0, (o.benN || 0) - (o.benO || 0));
     var alabilir = kalan > 0 && !o.tamamlandi, birakabilir = o.ben === 1 && kal > 0 && !o.tamamlandi;
     var bilgi = o.tamamlandi ? "✓ Bu ortak okuma tamamlandı. Allah kabul etsin."
-      : (o.ben ? (tek ? (o.benN > 1 ? "Aldığınız: " + tl(o.benN) + " yer · Okunan: " + tl(o.benO) : (o.ben === 2 ? "✓ Okudunuz" : "✓ Yer aldınız"))
-          : "Aldığınız: " + tl(o.benN) + " adet · Okunan: " + tl(o.benO)) + " · " : "") + (kalan ? "Boş: " + tl(kalan) + (tek ? " yer" : " adet") : "Yerler doldu");
+      : (o.ben ? (tek ? (o.benN > 1 ? "Alınan: " + tl(o.benN) + " · Okunan: " + tl(o.benO) : (o.ben === 2 ? "✓ Okudunuz" : "✓ Yer aldınız"))
+          : "Alınan: " + tl(o.benN) + " · Okunan: " + tl(o.benO)) + " · " : "") + (kalan ? "Boş: " + tl(kalan) : "Yerler doldu");
     /* "Boş: 4.442 adet" gibi her parça bölünmeden aynı satırda kalır; sığmazsa parça bütün olarak alt satıra geçer */
     bilgi = bilgi.split(" · ").map(function (x) { return '<span style="white-space:nowrap">' + x + "</span>"; }).join(" · ");
     var h = "<h3>👥 " + esc(o.ad) + '</h3><p class="yer"><span style="flex:1;min-width:0">' + bilgi + "</span></p>";
