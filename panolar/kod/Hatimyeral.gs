@@ -496,6 +496,15 @@ const HatimYerAl = (function () {
     for (let g = 0; g < H.isim.length; g++) for (let s = 0; s < HK_N; s++) if (bos((H.isim[g] || [])[s])) return { g: g, s: s, grup: hkGrup(H, g), yeni: false };
     return { g: H.isim.length, s: 0, grup: (H.isim.length + 1) + '. Grup', yeni: true };
   }
+  /* "İstediğim bölümü al": bugün n. bölümü okuyacak sıra; boş olduğu ilk grup (yoksa yeni grup) */
+  function hkIste_(H, n) {
+    const a = bugunStr_().split('-').map(Number), P = Math.min(HK_N, new Date(Date.UTC(a[0], a[1], 0)).getUTCDate());
+    if (!isInt(n, 1, P)) return { error: 'Bölüm 1 ile ' + P + ' arasında olmalı.' };
+    const g0 = Math.min(a[2], HK_N), S = [];
+    for (let s = ((n - g0) % P + P) % P; s < HK_N; s += P) S.push(s);
+    for (let g = 0; g < H.isim.length; g++) for (const s of S) if (bos((H.isim[g] || [])[s])) return { teklif: { g: g, s: s, grup: hkGrup(H, g), yeni: false } };
+    return { teklif: { g: H.isim.length, s: S[0], grup: (H.isim.length + 1) + '. Grup', yeni: true } };
+  }
   function hkEtiket(o) { const b = hkBolum_(o.s); return o.grup + ', ' + (o.s + 1) + '. sıra' + (b ? ' (bugün ' + b + '. bölüm)' : ''); }
   /* bir sıra boşalınca aynı sıradaki sonraki gruplardan kaydırılır (Cevşen'deki gibi) */
   function hkKaydir_(H, s) {
@@ -714,6 +723,7 @@ const HatimYerAl = (function () {
     return out;
   }
   function teklif_(ic, b) {
+    if (b.pano === 'hizbk') { const t = hkIste_(hkOku_(), Math.floor(+b.bolum)); if (t.teklif) t.teklif.etiket = hkEtiket(t.teklif); return t; }
     if (b.pano === 'kuranhf') {
       const n = Math.floor(+b.cuz); if (!isInt(n, 1, 30)) return { error: 'Geçersiz cüz' };
       const t = ic.storeOku_('kuran'); if (!t) return { error: 'Kur\'an panosu bulunamadı' };
@@ -812,8 +822,16 @@ const HatimYerAl = (function () {
         return { ok: true, yer: kuranEtiket(o) };
       }
       if (pano === 'hizbk') {
-        const H = hkOku_(), o = hkIlk(H);
-        if (+b.g !== o.g || +b.s !== o.s) return { degisti: true, teklif: Object.assign(o, { etiket: hkEtiket(o) }) };
+        const H = hkOku_(); let o;
+        if (b.iste) {   /* "İstediğim bölümü al": teklif edilen sıra hâlâ boşsa verilir */
+          const g = Math.floor(+b.g), s = Math.floor(+b.s);
+          if (!isInt(s, 0, HK_N - 1) || !isInt(g, 0, H.isim.length)) return { error: 'Geçersiz yer' };
+          if (g < H.isim.length && !bos(H.isim[g][s])) return { dolu: true };
+          o = { g: g, s: s, grup: g < H.isim.length ? hkGrup(H, g) : (g + 1) + '. Grup', yeni: g === H.isim.length };
+        } else {
+          o = hkIlk(H);
+          if (+b.g !== o.g || +b.s !== o.s) return { degisti: true, teklif: Object.assign(o, { etiket: hkEtiket(o) }) };
+        }
         if (o.yeni) { H.isim.push(Array(HK_N).fill('')); H.gruplar[o.g] = o.grup; }
         H.isim[o.g][o.s] = k.ad;
         if (k.tel && !H.tel[k.ad]) H.tel[k.ad] = k.tel;

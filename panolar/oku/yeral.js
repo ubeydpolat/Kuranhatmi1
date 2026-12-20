@@ -269,7 +269,7 @@
       }
       h += '<div class="hatim" data-p="' + p + '"><div class="satir"><span class="ik">' + IK[p] + '</span><span class="ad">' + esc(AD[p]) + '</span>' +
         '<button type="button" class="dg" data-bilgi aria-expanded="false">' + esc(T("dugme_bilgi")) + '</button><button type="button" class="dg ana" data-al>' + esc(T("dugme_yeral")) + '</button></div>' +
-        '<p class="bilgi" hidden>' + esc(BILGI[p]) + "</p>" + (p === "ucaylar" || KURANLI(p) ? '<div class="alt" hidden></div>' : "") + "</div>";
+        '<p class="bilgi" hidden>' + esc(BILGI[p]) + "</p>" + (p === "ucaylar" || p === "hizbk" || KURANLI(p) ? '<div class="alt" hidden></div>' : "") + "</div>";
     });
     ic.innerHTML = h;
     var bt = ic.querySelector("#yaBTel"); if (bt) telBicim(bt);
@@ -318,6 +318,11 @@
   function yerAlKuran() { yerAl("kuran"); }   /* "Herhangi bir cüzü al": ilk boş cüz teklif edilir */
   function yerAl(p, d) {
     if (p === "ucaylar") return ucAc(d);
+    if (p === "hizbk" && d) {   /* Herhangi bir bölümü al / İstediğim bölümü al */
+      var ah = d.querySelector(".alt");
+      if (!ah.hidden) { ah.hidden = true; return; }
+      ah.hidden = false; return hkSec(ah);
+    }
     if (KURANLI(p) && d) {   /* Dönerli Kur'an, 30 Gün ve Haftalık Kur'an Hatmi: Herhangi bir cüzü al / İstediğim cüzü al */
       var alt = d.querySelector(".alt");
       if (!alt.hidden) { alt.hidden = true; return; }
@@ -375,6 +380,30 @@
         ic2.innerHTML = '<div class="sira"><input id="yaCuz" type="number" inputmode="numeric" min="1" max="30" placeholder="Kaçıncı cüz?"><button type="button" class="dg ana" data-b>Al</button></div><div class="oneri"></div>';
         var inp = ic2.querySelector("#yaCuz"), on = ic2.querySelector(".oneri"); setTimeout(function () { inp.focus(); }, 60);
         var al = function () { var c = Math.floor(+inp.value); if (!(c >= 1 && c <= 30)) { inp.focus(); return; } try { inp.blur(); } catch (e) {} cuzIste(c, on, pano); };
+        ic2.querySelector("[data-b]").onclick = al;
+        inp.addEventListener("keydown", function (e) { if (e.key === "Enter") al(); });
+      };
+    });
+  }
+  /* Hizbü'l-Kur'an: "Herhangi bir bölümü al" → ilk boş sıra; "İstediğim bölümü al" → bugün o bölümü okuyacak boş sıra */
+  function hkSec(ici) {
+    var t = new Date(), P = Math.min(30, new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate());
+    ici.innerHTML = '<div class="uc"><button type="button" class="dg" data-k="her">Herhangi bir bölümü al</button><button type="button" class="dg" data-k="iste">İstediğim bölümü al</button></div><div class="ici"></div>';
+    var ic2 = ici.querySelector(".ici");
+    ici.querySelectorAll("[data-k]").forEach(function (b) {
+      b.onclick = function () {
+        ici.querySelectorAll("[data-k]").forEach(function (x) { x.classList.toggle("ana", x === b); });
+        if (b.getAttribute("data-k") === "her") { ic2.innerHTML = ""; return yerAl("hizbk"); }
+        ic2.innerHTML = '<div class="sira"><input id="yaBol" type="number" inputmode="numeric" min="1" max="' + P + '" placeholder="Bugün kaçıncı bölüm?"><button type="button" class="dg ana" data-b>Al</button></div>';
+        var inp = ic2.querySelector("#yaBol"); setTimeout(function () { inp.focus(); }, 60);
+        var al = function () {
+          var n = Math.floor(+inp.value); if (!(n >= 1 && n <= P)) { inp.focus(); return; } try { inp.blur(); } catch (e) {}
+          bekle();
+          cagir("yerTeklif", { pano: "hizbk", bolum: n }).then(function (j) {
+            if (j && j.teklif) return onay("hizbk", AD.hizbk, j.teklif.etiket, esc(T("hizbk_teklif_not")) + (j.teklif.yeni ? " (Bu bölüm bütün gruplarda dolu olduğu için yeni bir grup açılır.)" : ""), { g: j.teklif.g, s: j.teklif.s, iste: 1 });
+            hata((j && j.error) || "Teklif alınamadı.");
+          }, function (e) { hata(hataYaz(e)); });
+        };
         ic2.querySelector("[data-b]").onclick = al;
         inp.addEventListener("keydown", function (e) { if (e.key === "Enter") al(); });
       };
