@@ -1007,18 +1007,6 @@ const HatimYerAl = (function () {
     const ben = benimMi_(b.kim), kad = adTemiz(b.kim && b.kim.ad), ka = adTemiz(b.kim && b.kim.a), tam = ka ? ka + ' (' + kad + ')' : kad;
     if (kad.length < 2) return { error: 'İsim bulunamadı' };
     if (!sinir_('birak_' + hsLow(tam).replace(/\s/g, ''))) return { error: 'Çok sayıda işlem yapıldı. Lütfen bir süre sonra tekrar deneyin.' };
-    /* Başkası isimle girip bu kişinin yerini bırakamasın (2026-12-20, kullanıcı istedi): kayıtlarında telefon varsa son 4 hanesi sorulur */
-    try {
-      const R = benimAdlar_(ic, { ad: kad, a: ka }), H = [];
-      Object.keys(R.st).forEach(p => { const T = telListe_(p, R.st[p]), ad = R.A[p].map(hsLow);
-        Object.keys(T).forEach(k => { const h = telHane(T[k]); if (h.length === 10 && ad.indexOf(hsLow(hsTemiz(k))) >= 0 && H.indexOf(h) < 0) H.push(h); }); });
-      try { const HT = hkOku_().tel || {}; Object.keys(HT).forEach(k => { const h = telHane(HT[k]); if (h.length === 10 && [hsLow(kad), hsLow(tam)].indexOf(hsLow(hsTemiz(k))) >= 0 && H.indexOf(h) < 0) H.push(h); }); } catch (e) {}
-      if (H.length) {
-        const s4 = String(b.son4 || '').replace(/\D/g, '');
-        if (!s4) return { telSor: true };
-        if (!H.some(h => h.slice(-4) === s4)) return { error: 'Telefon numarasının son 4 hanesi tutmadı.' };
-      }
-    } catch (e) {}
     const zaman = Utilities.formatDate(new Date(), 'Europe/Istanbul', 'dd.MM.yyyy HH:mm');
     const sonuc = ic.kilitle_(() => {
       if (pano === 'kuran' || pano === 'kuran30' || pano === 'kuranhf') {

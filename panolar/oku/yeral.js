@@ -649,20 +649,8 @@
       var g = Object.assign({ kim: benKim(), pano: y.pano }, KURANLI(y.pano) ? { c: y.c, r: y.r } : y.pano === "cevsen" || y.pano === "hizbk" ? { g: y.g, s: y.s } : { id: y.id });
       gonder(g);
     };
-    /* Kayıtlı telefonu olan kişiden numarasının son 4 hanesi istenir (başkası isimle girip yerini bırakamasın) */
-    function telSor(g) {
-      soruAc("<h3>📱 Telefon onayı</h3><p>Kayıtlı telefon numaranızın son 4 hanesini yazın.</p>" +
-        '<input type="tel" inputmode="numeric" maxlength="4" autocomplete="off" style="font:inherit;font-size:1.4rem;letter-spacing:.4em;text-align:center;width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid currentColor;margin:6px 0 4px">' +
-        '<div class="d"><button type="button" data-x>Vazgeç</button><button type="button" class="ana" data-ok>Onayla</button></div>');
-      var inp = soru.querySelector("input"); try { inp.focus(); } catch (e) {}
-      soru.querySelector("[data-ok]").onclick = function () {
-        var v = String(inp.value || "").replace(/\D/g, ""); if (v.length !== 4) { try { inp.focus(); } catch (e) {} return; }
-        bekle("Kaydediliyor…"); gonder(Object.assign({}, g, { son4: v }));
-      };
-    }
     function gonder(g) {
       cagir("yerBirak", g).then(function (j) {
-        if (j && j.telSor) return telSor(g);
         if (j && j.ok) {
           if (y.pano === "hizbk" && window.HPHizbk) HPHizbk.cikar(y);
           d.remove(); if (!L.querySelector(".by")) L.innerHTML = "<p>" + esc(T("birak_yok")) + "</p>";
