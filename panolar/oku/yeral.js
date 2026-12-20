@@ -653,11 +653,11 @@
   var blokYenile = function () { var e = document.getElementById("anaBlok"); if (e) e.remove(); anaYerlestir(); };
   /* "Yer al/bırak" penceresi (Tahmidiye ve Tefriciye aynı):
      yeşil "Yer al" / "İlave yer al" (boş yer varsa) · altında kırmızı "Yerimi bırak" (okunmamış yeri varsa) ·
-     "↻ Yeniden başlat" (yerler dolmuş ya da tamamlanmışsa, panodan açıksa) · Vazgeç */
+     Vazgeç. "↻ Yeniden başlat" pencerede değil, yerler dolunca kartın sağında (rozet) çıkar. */
   function ortakPencere(o) {
     if (!kisiKod()) return;
     var kalan = Math.max(0, (o.hedef || 0) - (o.alinan || 0)), tek = !o.adet, kal = Math.max(0, (o.benN || 0) - (o.benO || 0));
-    var alabilir = kalan > 0 && !o.tamamlandi, birakabilir = o.ben === 1 && kal > 0 && !o.tamamlandi, yb = o.yb && (o.tamamlandi || !kalan);
+    var alabilir = kalan > 0 && !o.tamamlandi, birakabilir = o.ben === 1 && kal > 0 && !o.tamamlandi;
     var bilgi = o.tamamlandi ? "✓ Bu ortak okuma tamamlandı. Allah kabul etsin."
       : (o.ben ? (tek ? (o.benN > 1 ? "Aldığınız: " + tl(o.benN) + " yer · Okunan: " + tl(o.benO) : (o.ben === 2 ? "✓ Okudunuz" : "✓ Yer aldınız"))
           : "Aldığınız: " + tl(o.benN) + " adet · Okunan: " + tl(o.benO)) + " · " : "") + (kalan ? "Boş: " + tl(kalan) + (tek ? " yer" : " adet") : "Yerler doldu");
@@ -668,7 +668,6 @@
     h += '<div class="opd">' +
       (alabilir ? '<button type="button" class="oAl" data-al>＋ ' + (o.ben ? "İlave yer al" : "Yer al") + "</button>" : "") +
       (birakabilir ? '<button type="button" class="oBr" data-br>✕ ' + (tek && kal === 1 ? "Yerimi bırak" : "Okunmamış " + tl(kal) + (tek ? " yeri" : " adedi") + " bırak") + "</button>" : "") +
-      (yb ? '<button type="button" class="oYb" data-yb>↻ Yeniden başlat</button>' : "") +
       '<button type="button" class="oVz" data-x>Vazgeç</button></div>';
     soruAc(h);
     var is = function (b, m, op, govde) {
@@ -692,10 +691,16 @@
         ortakDurumYaz(o, j); soruKapa(); blokYenile();
       }, function (e) { hata(hataYaz(e)); });
     };
-    var y = soru.querySelector("[data-yb]");
-    if (y) y.onclick = function () {
-      if (!y.classList.contains("on")) { y.classList.add("on"); y.textContent = "↻ Yerler boşalır · Emin misiniz?"; return; }   /* ikinci dokunuşta başlar */
-      is(y, "Başlatılıyor…", "ortakYeniden").then(function (j) {
+  }
+  /* Kartın sağındaki "↻ Yeniden başlat": onay penceresi → Evet → bütün yerler boşalır, yeni tur başlar */
+  function ortakYenidenSor(o) {
+    if (!kisiKod()) return;
+    soruAc("<h3>↻ " + esc(o.ad) + '</h3><p class="yer">Bütün yerler boşalır ve yeni tur başlar. Emin misiniz?</p>' +
+      '<div class="opd"><button type="button" class="oYb on" data-ev>↻ Evet, yeniden başlat</button><button type="button" class="oVz" data-x>Vazgeç</button></div>');
+    var y = soru.querySelector("[data-ev]");
+    y.onclick = function () {
+      y.disabled = true; y.textContent = "Başlatılıyor…";
+      cagir("ortakYeniden", { id: o.id, c: kisiKod(), c2: LSg("hp_cihaz") || "", ad: (kimBilgi() || {}).ad || "" }).then(function (j) {
         if (!j || !j.ok) return hata((j && j.error) || "Olmadı. Tekrar deneyin.");
         ["say", "alinan", "ben", "benN", "benO", "tamamlandi"].forEach(function (k) { if (j[k] != null) o[k] = j[k]; });
         ortakBenYaz(o, o.ben); soruKapa(); blokYenile();
@@ -735,7 +740,8 @@
         var rz = "", alt = "";
         if (o.kisi) {
           var tek = !o.adet, bosY = Math.max(0, (o.hedef || 0) - (o.alinan || 0));
-          rz = o.tamamlandi ? '<span class="rz rzT">✓ Tamamlandı</span>' : '<span class="rz">Yer al/bırak</span>';
+          rz = o.yb && (o.tamamlandi || !bosY) ? '<span class="rz rzT" data-ybr>↻ Yeniden başlat</span>'
+            : o.tamamlandi ? '<span class="rz rzT">✓ Tamamlandı</span>' : '<span class="rz">Yer al/bırak</span>';
           var durum = o.tamamlandi ? (o.ben ? "✓ Okudunuz" : "")
             : o.ben === 2 ? '<span class="rzY">✓ Okudunuz</span>'
             : o.ben === 1 ? '<span class="rzY">✓ Yer aldınız' + (tek ? (o.benN > 1 ? " (" + tl(o.benN) + ")" : "") : ": " + tl(o.benN) + " (" + tl(o.benO) + " okundu)") + "</span>"
@@ -761,6 +767,7 @@
         var o = Ob.filter(function (x) { return x.id === b.getAttribute("data-ortak"); })[0]; if (!o) return;
         if (!o.kisi) return ortakOkumaAc(o);
         var rozet = ev.target && ev.target.closest && ev.target.closest(".rz");
+        if (rozet && rozet.hasAttribute("data-ybr")) return ortakYenidenSor(o);
         /* kart: okunacak yeri varsa okumaya; rozet ya da yeri yoksa Yer al/bırak penceresi */
         if (!rozet && o.ben === 1 && !o.tamamlandi) return ortakOkumaAc(o);
         if (!rozet && o.tamamlandi && o.ben && !o.yb) return ortakOkumaAc(o);
