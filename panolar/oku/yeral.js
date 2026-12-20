@@ -16,9 +16,9 @@
   /* Yazılar yönetici panosundan (Okuma Uygulaması) değiştirilir: metin.js */
   var T = function (k, d) { return window.HPMetin ? HPMetin.T(k, d) : k; };
   var BILGI = {}, AD = {};
-  var adlar = function () { ["kuran", "kuran30", "kuranhf", "ucaylar", "cevsen"].forEach(function (p) { BILGI[p] = T("bilgi_" + p); AD[p] = T("hatim_" + p); }); };
+  var adlar = function () { ["kuran", "kuran30", "kuranhf", "sahsi", "ucaylar", "cevsen"].forEach(function (p) { BILGI[p] = T("bilgi_" + p); AD[p] = T("hatim_" + p); }); };
   adlar();
-  var IK = { kuran: "📖", kuran30: "🗓", kuranhf: "📅", ucaylar: "🌙", cevsen: "📿", mubarek: "🕌" };
+  var IK = { kuran: "📖", kuran30: "🗓", kuranhf: "📅", sahsi: "📗", ucaylar: "🌙", cevsen: "📿", mubarek: "🕌" };
   var KURANLI = function (p) { return p === "kuran" || p === "kuran30" || p === "kuranhf"; };
 
   /* ---------- sunucu: aynı projenin dağıtımlarından yeni işlemleri bilen ilk cevap verir ---------- */
@@ -248,8 +248,9 @@
     }
     h += '<p id="yaUyari" class="hata kutu" hidden style="color:#b3261e;font-weight:650"></p>';
     /* hatimlerin sırası ve görünürlüğü yönetici panosundan değişir */
-    var sira = window.HPMetin ? HPMetin.gorunen("yeral") : ["kuran", "kuran30", "kuranhf", "ucaylar", "cevsen", "mubarek"];
+    var sira = window.HPMetin ? HPMetin.gorunen("yeral") : ["kuran", "kuran30", "kuranhf", "sahsi", "ucaylar", "cevsen", "mubarek"];
     sira.forEach(function (p) {
+      if (p === "sahsi") { h += sahsiSatir(); return; }
       if (p === "mubarek") {
         if (!(mubarek && mubarek.length)) return;
         h += '<p style="color:var(--soft);font-weight:650;margin:18px 4px 8px">' + esc(T("mubarek_baslik")) + '</p>';
@@ -273,6 +274,7 @@
       bi.onclick = function () { bp.hidden = !bp.hidden; bi.setAttribute("aria-expanded", String(!bp.hidden)); };
       d.querySelector("[data-al]").onclick = function () { duyuru(p, function () { kimHazir(function () { yerAl(p, d); }); }); };
     });
+    sahsiBagla();
     ic.querySelectorAll("[data-mh]").forEach(function (b) {
       b.onclick = function () {
         /* Mübarek gün hatmi sayfası açılır; isim kutusu bu telefondaki isimle dolu gelir */
@@ -281,6 +283,24 @@
       };
     });
     if (window.HPYon) HPYon.yeral(ic);   /* yönetici cihazı: hatim sayfası, mübarek aç/kapat (yonetici.js) */
+  }
+  /* Şahsî Kur'an Hatmi (sahsi.js): panoya gitmez, isim/telefon istenmez; "Oluştur" ayar penceresini açar,
+     oluşturulunca bu sayfa kapanır ve kart ana ekranda görünür. Oluşturulmuşsa düğme "Ayarlar" olur. */
+  function sahsiSatir() {
+    if (!window.HPSahsi) return "";
+    return '<div class="hatim" data-sh><div class="satir"><span class="ik">' + IK.sahsi + '</span><span class="ad">' + esc(AD.sahsi) + '</span>' +
+      '<button type="button" class="dg" data-bilgi aria-expanded="false">' + esc(T("dugme_bilgi")) + '</button><button type="button" class="dg ana" data-sha>' + (HPSahsi.var() ? "Ayarlar" : "Oluştur") + '</button></div>' +
+      '<p class="bilgi" hidden>' + esc(BILGI.sahsi) + "</p></div>";
+  }
+  function sahsiBagla() {
+    var d = ic.querySelector("[data-sh]"); if (!d) return;
+    var bi = d.querySelector("[data-bilgi]"), bp = d.querySelector(".bilgi");
+    bi.onclick = function () { bp.hidden = !bp.hidden; bi.setAttribute("aria-expanded", String(!bp.hidden)); };
+    d.querySelector("[data-sha]").onclick = function () {
+      if (window.HPMetin && HPMetin.ONIZLEME) return hata("Önizlemede kayıt yapılmaz.");
+      /* oluşturulunca bu sayfa kapanır; geçmişteki adımı da (geri tuşu için) biraz sonra geri alınır */
+      HPSahsi.kur(function () { kapa(); setTimeout(function () { if (history.state && history.state.yeral) history.back(); }, 450); });
+    };
   }
   /* Kayıt duyurusu: 25 Aralık 2026 Cuma akşamına kadar 30 Gün ve Haftalık hatimde "Yer al"a her dokunuşta gösterilir */
   function duyuru(p, devam) {
@@ -477,7 +497,9 @@
       '<label for="kyAd">İsminiz ve soyadınız</label><input id="kyAd" autocomplete="name" autocapitalize="words" enterkeyhint="next" value="' + esc(kayitsizKim ? kayitsizKim.ad : "") + '">' +
       '<label for="kyTel">Telefon numaranız</label><input id="kyTel" type="tel" inputmode="numeric" autocomplete="tel" enterkeyhint="done" placeholder="05xx xxx xx xx" value="' + esc(kayitsizKim ? kayitsizKim.tel : "") + '">' +
       '<p class="hata" id="kyH"></p><button type="submit" class="tm">' + esc(T("kayit_ol_tamam")) + '</button>' +
-      '<button type="button" class="vz" data-vz>' + esc(T("kayit_ol_vazgec")) + '</button></form>';
+      '<button type="button" class="vz" data-vz>' + esc(T("kayit_ol_vazgec")) + '</button></form>' +
+      (window.HPSahsi && (!window.HPMetin || HPMetin.goster("sahsi")) ? '<p class="not" style="margin:16px 4px 8px">Kayıt gerektirmeyen:</p>' + sahsiSatir() : "");
+    sahsiBagla();
     ic.querySelector("[data-vz]").onclick = function () { if (history.state && history.state.yeral) history.back(); else kapa(); };   /* önceki ekrana döner */
     var a = ic.querySelector("#kyAd"), t = ic.querySelector("#kyTel"), h = ic.querySelector("#kyH");
     telBicim(t); setTimeout(function () { (a.value ? t : a).focus(); }, 80);

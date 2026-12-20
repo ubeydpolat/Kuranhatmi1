@@ -307,6 +307,8 @@
   function durum() {
     var K = LSj("hp_oku_yerler", []) || [], O = LSj("ko_tk_ozet", {}) || {}, g = bugun();
     var Y = K.map(function (k) { var o = O[k]; return { ok: o && o.ok ? 1 : 0, e: o ? (o.e != null ? o.e : o.g) : 0 }; });
+    /* Şahsî Kur'an Hatmi: bugün okuma günüyse onun yeri de sayılır (sahsi.js) */
+    try { var sy = window.HPSahsi && HPSahsi.bildirimY(); if (sy) Y.push(sy); } catch (e) {}
     var P = []; try { P = plan(); } catch (e) {}
     return { g: g, Y: Y, okunmadi: Y.filter(function (y) { return !(y.ok && y.e >= g); }).length, toplam: Y.length, plan: P, ad: LSg("hp_oku_ad") || "" };
   }
@@ -364,12 +366,12 @@
   }
 
   /* ===================== İnternetsiz okuma ===================== */
-  var INDIR_V = "3";
+  var INDIR_V = "4";
   function indir(zorla) {
     if (!window.caches || !navigator.onLine) return Promise.resolve(false);
     var son = +LSg("hp_indir_t") || 0;
     if (!zorla && LSg("hp_indir_v") === INDIR_V && Date.now() - son < 7 * G) return Promise.resolve(true);
-    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/kitap.js", "oku/yeral.js", "oku/gunluk.js", "oku/hata.js", "oku/geri.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kitap-kuran.jpg", "ikon/kitap-hizb.jpg", "kuran-oku/veri/sure-bilgi.json",
+    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/kitap.js", "oku/yeral.js", "oku/sahsi.js", "oku/gunluk.js", "oku/hata.js", "oku/geri.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kitap-kuran.jpg", "ikon/kitap-hizb.jpg", "kuran-oku/veri/sure-bilgi.json",
       "kuran-oku/osman-taha-harfler.ttf", "kuran-oku/osman-taha-harekeler.ttf", "kuran-oku/osman-taha.woff2", "kuran-oku/scheherazade.woff2",
       "kuran-oku/veri/sureler.json", "evrad/hizb/metin.json?v=5"];
     for (var i = 1; i <= 30; i++) L.push("kuran-oku/veri/" + (i < 10 ? "0" : "") + i + ".json");

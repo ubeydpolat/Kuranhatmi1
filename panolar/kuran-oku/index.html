@@ -1608,6 +1608,24 @@ HPTon.uygula();
 
   /* ===== Parçalı okuma: ?p=cüz_s.a_s.a_s.a,... (okumaya başlanan yer _ size ait yerin başı _ son ayet) — yerler Kur'an sırasıyla tek sayfada ===== */
   var PQ = q.get("p");
+  /* Şahsî Kur'an Hatmi (?sh=1&se=son sayfa): kişinin kendi hatminin o günkü sayfaları; sondaki "✓ Okudum" ilerlemeyi bu telefonda saklar (hp_sahsi) */
+  var SH = q.get("sh") === "1", SH_SE = Math.min(604, parseInt(q.get("se") || "0", 10) || 0);
+  function shSon() {
+    var sn = document.querySelector("#icerik .son"); if (!sn || !SH_SE) return;
+    var h = sn.querySelector("h3"); if (h) h.textContent = "Okumanızın sonu";
+    var w = document.createElement("div"); w.className = "tkok"; w.style.marginTop = "12px";
+    var S = function () { try { return JSON.parse(LS.get("hp_sahsi") || "null"); } catch (e) { return null; } };
+    var ciz = function () {
+      var x = S();
+      w.innerHTML = x && x.pos >= SH_SE ? '<p class="tkt">✓ Okundu olarak işaretlendi. Allah kabul etsin.</p>' : '<button class="d okd" type="button">✓ Okudum</button>';
+      var b = w.querySelector("button"); if (b) b.onclick = function () {
+        var y = S(); if (!y) return;
+        y.pos = Math.max(y.pos || 0, SH_SE); y.okG = BUGUN; LS.set("hp_sahsi", JSON.stringify(y)); ciz();
+        if (GERI) setTimeout(geriAsil, 1800);   /* biraz sonra okuma ana ekranına dönülür */
+      };
+    };
+    ciz(); var p = sn.querySelector("p"); if (p) p.insertAdjacentElement("afterend", w); else sn.appendChild(w);
+  }
   function sa(x) { var m = String(x).split("."); return (+m[0]) * 1000 + (+m[1]); }
   function yukleCoklu() {
     var parts = PQ.split(",").map(function (t) { var m = t.split("_"); return { c: +m[0], r: sa(m[1]), o: sa(m[2]), e: sa(m[3]), d: m[4] === "d" }; })
@@ -1616,7 +1634,7 @@ HPTon.uygula();
     parts.forEach(function (x) { if (x.o % 1000 === 1) x.r = x.o; });
     if (!parts.length) { yukle(C); return; }
     var AD = q.get("ad") || "";
-    $("#bas").textContent = "Yerlerim";
+    $("#bas").textContent = SH ? "Şahsî Hatim" : "Yerlerim";
     document.title = (AD ? AD + " – " : "") + "Okuma yerleri – Kur'an-ı Kerîm";
     $("#icerik").innerHTML = '<div class="yuk">Yerleriniz yükleniyor…</div>';
     var cs = []; parts.forEach(function (x) { if (cs.indexOf(x.c) < 0) cs.push(x.c); });
@@ -1646,7 +1664,7 @@ HPTon.uygula();
     });
     if (!N) { $("#icerik").innerHTML = '<div class="yuk">Gösterilecek yer yok.</div>'; return; }
     /* Kaldığı yer ve işaret kişi adına göre ayet olarak saklanır: yerler değişse (başkasına yer verilse) de kaybolmaz */
-    var kim = AD || "parcali";
+    var kim = SH ? "sahsi" : AD || "parcali";
     ISK = "ko_isaret_k_" + kim; YERK = "ko_yer_k_" + kim + KZEK();
     var ad = function (v) { return SURE[Math.floor(v / 1000)].tr + " " + (v % 1000); };
     parts.forEach(function (x, k) {
@@ -1672,11 +1690,12 @@ HPTon.uygula();
       });
     });
     if (parts[N - 1].e === 114006) html += duaHtml();
-    html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>Yerlerinizin sonu</h3><p style="color:var(--soft);margin:0">Toplam ' + N + " parça, yaklaşık " + top + ' sayfa. Allah kabul etsin.</p>' +
-      '<div style="margin-top:12px"><button class="d" id="basaDon" type="button" style="width:100%">⇧ Başa dön (1. parça)</button></div>' +
-      (GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" style="width:100%">' + (OKUYUCU ? "← Hatim listesine dön" : "← Panoya dön") + '</button></div>' : "") + "</div>" +
+    html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>Yerlerinizin sonu</h3><p style="color:var(--soft);margin:0">' + (SH ? top + " sayfa" : "Toplam " + N + " parça, yaklaşık " + top + " sayfa") + '. Allah kabul etsin.</p>' +
+      '<div style="margin-top:12px"><button class="d" id="basaDon" type="button" style="width:100%">⇧ Başa dön' + (SH ? "" : " (1. parça)") + '</button></div>' +
+      (GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" style="width:100%">' + (SH ? "← Ana ekrana dön" : OKUYUCU ? "← Hatim listesine dön" : "← Panoya dön") + '</button></div>' : "") + "</div>" +
       '<p class="kaynak">Metin: Diyanet İşleri Başkanlığı mushafı (sayfa numaraları basılı mushafla aynıdır). Veri: <a href="https://github.com/alperenugus/Kuran" target="_blank" rel="noopener">alperenugus/Kuran</a> (CC BY 4.0) · Yazı: KFGQPC Uthmanic Hafs (Osman Taha hattı, Kral Fahd Mushaf Matbaası)</p>';
     $("#icerik").innerHTML = html;
+    if (SH) shSon();
     sayfalar = [].map.call(document.querySelectorAll(".sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });
     /* Üstte: bütün yerlerin toplam sayfası üzerinden ilerleme (ör. "3/7 · s. 311") */
     var SB = [].map.call(document.querySelectorAll("#icerik .sayfa"), function (x) { return x.dataset.k + ":" + x.dataset.p; }).filter(function (a, i, A) { return A.indexOf(a) === i; });

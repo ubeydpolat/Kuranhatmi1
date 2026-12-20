@@ -6,7 +6,7 @@
    (Kitap menüleri kitap.js, Hatim al / Kayıt Ol sayfası yeral.js kendi geçmiş kayıtlarını tutar.) */
 (function () {
   "use strict";
-  var SEC = ".hpAyar,.hpSoru,.hpBuy,.tonP,#gKart,#yaSoru";
+  var SEC = ".hpAyar,.hpSoru,.hpBuy,.tonP,#gKart,#yaSoru,#shSoru";
   function gorunur(e) { return e.isConnected && !e.hidden && getComputedStyle(e).display !== "none"; }
   function aciklar() {
     var yeral = document.getElementById("yeral"), yeralAcik = yeral && gorunur(yeral);
@@ -22,7 +22,7 @@
   function kapat(e) {
     var b;
     if (e.id === "gKart") { b = e.querySelector(".k .kp") || e.querySelectorAll(".k .b")[1]; if (b) b.click(); else e.remove(); return; }
-    if (e.id === "yaSoru") { e.hidden = true; return; }
+    if (e.id === "yaSoru" || e.id === "shSoru") { e.hidden = true; return; }
     if (e.classList.contains("hpSoru")) { b = e.querySelector(".hy"); if (b) b.click(); else e.remove(); return; }
     b = e.querySelector(".bas .x") || e.querySelector(":scope > .x") || e.querySelector(".x");
     if (b) b.click(); else e.remove();
