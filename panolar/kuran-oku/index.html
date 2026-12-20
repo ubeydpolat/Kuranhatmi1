@@ -2461,7 +2461,7 @@ HPTon.uygula();
         var syf = function (r) { var a = sP[r[0] + ":" + r[1]], b = sP[r[2] + ":" + r[3]]; return a ? " · Sayfa " + a + (b && b !== a ? "–" + b : "") : ""; };
         for (var g = 1; g <= gs; g++) {
           var no = g > 30 ? 0 : (HKS + g - 1) % P + 1, r = no ? V.tk[P][no - 1] : null;
-          H += '<button type="button"' + (no ? ' data-no="' + no + '"' : " disabled") + (g === bg ? ' class="su"' : "") + ">" + g + " " + AY[m] + " · " + (no ? no + ". bölüm · " + esc(SURE[r[0]].tr) + " " + r[1] + syf(r) : "Okuma yok") + "</button>";
+          H += '<button type="button"' + (no ? ' data-no="' + no + '"' : " disabled") + (g === bg ? ' class="su"' : "") + ">" + g + " " + AY[m] + " · " + (no ? no + ". bölüm · " + esc(SURE[r[0]].tr) + syf(r) : "Okuma yok") + "</button>";
         }
         var d = document.createElement("div"); d.className = "perde";
         d.innerHTML = '<div class="kutu"><h3>Hizbü\'l-Kur\'an</h3><div class="plist">' + H + "</div></div>";
