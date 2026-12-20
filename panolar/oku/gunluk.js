@@ -1,7 +1,7 @@
 /* Hatim Panoları – okuma uygulaması: günlük bildirim kartı.
    Günün ilk açılışında sırayla gelen ayrı kartlar: Cuma / kandil / bayram tebriği (altında imza), önceki günlerden
    okunmamış yer, bugün okunacak yer, yeni başlayan ortak okuma. Kartlar deste gibi üst üste durur; her biri 6 sn sonra
-   (ya da ✕ / yana kaydırma ile) kapanıp sıradakine geçer. Dışarıya dokunmak hepsini kapatır.
+   (ya da Kapat / yana kaydırma ile) kapanıp sıradakine geçer. Dışarıya dokunmak kartı kapatmaz.
    Her satır o gün bir kez görünür (ortak okuma: her yeni turda bir kez). Gösterilecek bir şey yoksa kart açılmaz.
    Yazılar ve aç/kapa yönetici "Okuma Uygulaması" panosundan (Günlük bildirim kartı, Diğer bölümler). */
 (function () {
@@ -77,7 +77,7 @@
   }
   function ortaklar(O) {
     return (O || []).filter(function (o) { return !o.tamamlandi && !o.ben && (!o.kisi || (o.hedef || 0) > (o.alinan || 0)); }).map(function (o) {
-      return { id: "o:" + o.id + ":" + (o.tur_say || 0), s: "👥", y: T("gk_ortak", { hedef: (+o.hedef || 0).toLocaleString("tr"), ad: o.ad }), alt: T("gk_soru"), o: o };
+      return { id: "o:" + o.id + ":" + (o.tur_say || 0), s: "👥", y: T("gk_ortak", { hedef: (+o.hedef || 0).toLocaleString("tr"), ad: o.ad }), o: o };
     });
   }
 
@@ -147,20 +147,18 @@
         (x.s ? '<div class="s">' + x.s + "</div>" : "") +
         (x.y ? '<p class="y' + (x.tb ? " tb" : "") + '">' + esc(x.y) + "</p>" : "") +
         (x.alt ? '<p class="a' + (x.tb ? " im" : "") + (x.ms ? " ms" : "") + '">' + (x.ms ? linkli(x.alt) : esc(x.alt)) + "</p>" : "") +
-        (x.o ? '<div><button type="button" class="b">' + esc(T("gk_evet")) + '</button><button type="button" class="b">' + esc(T("gk_hayir")) + "</button></div>"
-          : '<div>' + (x.b && x.git ? '<button type="button" class="b">' + esc(x.b) + " ›</button>" : "") + '<button type="button" class="b kp">' + esc(T("gk_kapat")) + "</button></div>") +
+        ('<div>' + (x.b && x.git ? '<button type="button" class="b">' + esc(x.b) + " ›</button>" : "") + '<button type="button" class="b kp">' + esc(T("gk_kapat")) + "</button></div>") +
         (x.o || x.yn || x.ms ? "" : '<div class="sure"></div>') + "</div>";
       D.innerHTML = h;
       var k = D.querySelector(".k");
       var b = k.querySelectorAll(".b:not(.kp)"), kp = k.querySelector(".kp");
       if (kp) kp.onclick = function () { sonraki(); };            /* Kapat: bu kart kapanır, sıradaki gelir */
-      if (b[0]) b[0].onclick = function () { hepsi(); if (x.o && window.HPOrtak) HPOrtak.ac(x.o); else if (x.git) location.href = x.git; };
-      if (b[1]) b[1].onclick = function () { sonraki(); };   /* Hayır: bu kart kapanır */
+      if (b[0]) b[0].onclick = function () { hepsi(); if (x.git) location.href = x.git; };
       /* yana kaydırınca sıradakine */
       var x0 = null;
       k.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
       k.addEventListener("touchend", function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) sonraki(dx > 0); }, { passive: true });
-      if (!x.o && !x.yn && !x.ms) z = setTimeout(function () { sonraki(); }, SURE);   /* soru kartı cevap bekler; yenilik kartı okunana kadar durur */
+      if (!x.o && !x.yn && !x.ms) z = setTimeout(function () { sonraki(); }, SURE);   /* ortak okuma, yenilik ve mesaj kartı Kapat'a basılana kadar durur */
     }
     function sonraki(sag) {
       clearTimeout(z);
@@ -168,7 +166,6 @@
       k.className += sag ? " cikS" : " cik"; n++;
       setTimeout(ciz, 280);
     }
-    d.addEventListener("click", function (e) { if (e.target === d) hepsi(); });
     ciz();
     if (deneme) return;
     S.forEach(function (x) { if (x.o) ortGor[x.id] = BUGUN; else if (x.ms) msGor[x.id] = BUGUN; else if (x.yn) { ynGor[x.id] = BUGUN; if (x.k) YENILIK.forEach(function (y) { if (y.k === x.k) ynGor[y.id] = BUGUN; }); } else gor.i[x.id] = 1; });
