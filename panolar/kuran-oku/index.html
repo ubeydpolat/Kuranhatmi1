@@ -2343,6 +2343,13 @@ HPTon.uygula();
         var n = say, no = LS.get(K + "_is") || Date.now().toString(36) + Math.random().toString(36).slice(2, 8); LS.set(K + "_is", no);
         o._yolda = 1; ev.disabled = vz.disabled = true; ev.textContent = "Ekleniyor…";
         hpApi(Object.assign(ortakIstek(oid, n), { yeni: 1, is: no })).then(function (j) {
+          /* sunucu henüz güncellenmemişse payını bitirmiş kişinin okuması reddedilir: önce o kadar yer alınır, sonra yazılır */
+          if (!j || j.eklenen != null || !j.fazla || j.tamamlandi) return j;
+          return hpApi(Object.assign(ortakIstek(oid, 0), { op: "ortakAl", adet: n })).then(function (a) {
+            if (!a || !a.ok) return a && a.dolu ? j : null;
+            return hpApi(ortakIstek(oid, a.verilen)).then(function (k) { if (k) k.eklenen = a.verilen; return k; });
+          });
+        }).then(function (j) {
           o._yolda = 0;
           if (!j) { ev.disabled = vz.disabled = false; ev.textContent = "Tekrar dene"; vz.textContent = "Çık"; kalsin = true;
             o.querySelector("p").innerHTML = "Gönderilemedi.<br>Okuduğunuz " + n.toLocaleString("tr") + " adet telefonda duruyor."; return; }
