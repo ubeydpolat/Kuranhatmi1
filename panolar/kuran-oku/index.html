@@ -202,6 +202,8 @@ HPTon.uygula();
   .gecP { background:transparent; } .gecP .kutu { box-shadow:0 -4px 20px rgba(0,0,0,.35); } .gecP h3 { margin-top:0; }
   .gecS { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
   .gecS button { min-height:46px; padding:6px 8px; border:1.5px solid var(--line); border-radius:12px; background:transparent; color:var(--ink); font:600 .95rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; cursor:pointer; }
+  .gecH { display:flex; align-items:center; justify-content:center; gap:14px; margin-top:12px; font:600 1rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .gecH button { width:52px; height:44px; border:1.5px solid var(--altin); border-radius:12px; background:transparent; color:var(--ink); font-size:1.4rem; line-height:1; cursor:pointer; } .gecH b { min-width:1.2em; text-align:center; font-size:1.3rem; }
   .gecS button.su { border-color:var(--altin); box-shadow:0 0 0 1.5px var(--altin); }
   .syfK b { flex:none; display:inline-block; font-size:1.3rem; margin-right:5px; }
   .syfK.atla { animation:okParla 1.1s ease-out; position:relative; z-index:1; } .syfK.atla b { animation:sbAtla .8s ease-out; }
@@ -2552,7 +2554,7 @@ HPTon.uygula();
       : HZ ? "Soldaki bölüm adına dokununca bölüm listesi, sağdaki “Sayfa” yazısına dokununca o bölümün sayfaları açılır."
       : "Soldaki cüz adına dokununca cüz listesi (1–30), sağdaki “Sayfa” yazısına dokununca o cüzün sayfaları açılır.";
     var L = [
-      ["↕", "Kaydırma", "Parmağınızla yukarı-aşağı kaydırın. Hızlıca fırlatırsanız bir ekranlık sayfa çevrilir: yukarı fırlatınca sonraki, aşağı fırlatınca önceki ekran. Satırlar yarım kesilmez. En üstteki sayfa numarasına basılı tutunca sayfa geçiş efektini seçebilirsiniz."],
+      ["↕", "Kaydırma", "Parmağınızla yukarı-aşağı kaydırın. Hızlıca fırlatırsanız bir ekranlık sayfa çevrilir: yukarı fırlatınca sonraki, aşağı fırlatınca önceki ekran. Satırlar yarım kesilmez. En üstteki sayfa numarasına basılı tutunca sayfa geçiş efektini ve hızını seçebilirsiniz."],
       ["⇅", "Hızlı gitme", "Kaydırınca sağ kenarda ⇅ düğmesi belirir. Onu sürükleyerek uzak yerlere hızla gidersiniz; yanındaki balonda sayfa numarası görünür."],
       ["⛶", "Tam ekran", "Okurken üstteki başlık birkaç saniye sonra kendiliğinden gizlenir. Ekrana bir kez dokununca geri gelir. En üstteki namaz vaktine dokununca beş vakit büyük bir kartta açılır."],
       [KRD, "İşaret koyma", "Bir " + (HZ ? "satırın" : "ayetin") + " üzerine parmağınızı yarım saniye basılı tutun ve “Buraya işaret koy”a dokunun; işaretli yer altın çerçeveyle görünür. Üstteki ' + KRD + ' düğmesi sizi işaretli yere götürür. Aynı yere yine basılı tutup işareti kaldırabilirsiniz."],
@@ -2822,8 +2824,10 @@ HPTon.uygula();
     var GECIS = [["kart", "Üst üste kart"], ["kalkar", "Kalkar, gider"], ["takvim", "Takvim yaprağı"], ["kivrim", "Kıvrılan sayfa"], ["kitap", "Kitap yaprağı"], ["duz", "Efektsiz"]];
     function gecisNe() { var v = null; try { v = localStorage.getItem("hp_gecis"); } catch (e) {} return GECIS.some(function (g) { return g[0] === v; }) ? v : "kart"; }
     /* Kart dışındaki efektler. giden: ileride kalkan sayfa, gelen: altından/alttan çıkan sayfa; geride aynı hareket tersinden oynar */
-    /* süre (ms): okurken anlaşılacak kadar yavaş; seçim kutusundaki denemede daha da yavaş. Yeni dokunuş geçişi hemen bitirir */
-    function gecisSure(tur) { return (tur === "kalkar" ? 1500 : tur === "kart" ? 1000 : 1200) * (deneY != null ? 1.3 : 1); }
+    /* hız 1 (en yavaş) – 7 (en hızlı), seçim kutusundan ayarlanır (hp_gecis_hiz); süre (ms). Yeni dokunuş geçişi hemen bitirir */
+    var GHIZ = [2.2, 1.6, 1.25, 1, .75, .55, .4];
+    function gecisHiz() { var v = 0; try { v = +localStorage.getItem("hp_gecis_hiz"); } catch (e) {} return v >= 1 && v <= GHIZ.length ? Math.round(v) : 4; }
+    function gecisSure(tur) { return (tur === "kalkar" ? 1500 : tur === "kart" ? 1000 : 1200) * GHIZ[gecisHiz() - 1]; }
     function efektOyna(tur, K, giden, gelen, ileri) {
       var H = K.offsetHeight, sure = gecisSure(tur), golge = "0 12px 28px rgba(60,35,5,.4)", G, N, R = null;
       K.appendChild(gelen); K.appendChild(giden);
@@ -2884,12 +2888,17 @@ HPTon.uygula();
       if (document.querySelector(".gecP")) return;
       var p = document.createElement("div"), su = gecisNe(), hazir = false; p.className = "perde gecP";
       p.addEventListener("pointerdown", function () { hazir = true; });   /* kutuyu açan basılı tutmanın bırakılması kutuyu kapatmasın */
-      p.innerHTML = '<div class="kutu"><h3>Sayfa geçişi</h3><div class="gecS">' + GECIS.map(function (g) { return '<button type="button" data-g="' + g[0] + '" class="' + (g[0] === su ? "su" : "") + '" aria-pressed="' + (g[0] === su) + '">' + g[1] + "</button>"; }).join("") + "</div></div>";
+      p.innerHTML = '<div class="kutu"><h3>Sayfa geçişi</h3><div class="gecS">' + GECIS.map(function (g) { return '<button type="button" data-g="' + g[0] + '" class="' + (g[0] === su ? "su" : "") + '" aria-pressed="' + (g[0] === su) + '">' + g[1] + "</button>"; }).join("") + '</div><div class="gecH"><span>Hız</span><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite">' + gecisHiz() + '</b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div></div>';
+      var hizG = function () { p.querySelector(".gecH").style.visibility = gecisNe() === "duz" ? "hidden" : ""; }; hizG();   /* efektsizde hız yok */
       p.onclick = function (e) {
-        var b = e.target.closest("button[data-g]");
+        var b = e.target.closest("button[data-g]"), hb = e.target.closest("button[data-h]");
+        if (hb) {
+          var v = Math.max(1, Math.min(GHIZ.length, gecisHiz() + +hb.dataset.h)); try { localStorage.setItem("hp_gecis_hiz", v); } catch (x) {}
+          p.querySelector(".gecH b").textContent = v; dene(); return;
+        }
         if (!b) { if (hazir && e.target === p) { deneBitir(); p.remove(); } return; }
         try { localStorage.setItem("hp_gecis", b.dataset.g); } catch (x) {}
-        p.querySelectorAll("button").forEach(function (x) { x.classList.toggle("su", x === b); x.setAttribute("aria-pressed", x === b); });
+        p.querySelectorAll("button[data-g]").forEach(function (x) { x.classList.toggle("su", x === b); x.setAttribute("aria-pressed", x === b); }); hizG();
         dene();
       };
       document.body.appendChild(p);
