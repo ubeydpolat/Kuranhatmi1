@@ -248,7 +248,7 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
   }, function (e) { $("bBosY").textContent = neden(e); });
 
   /* ---------- Hareketler: uygulamaya girenler, Okudum diyenler, yer alanlar, bırakanlar, ortak okumalar ---------- */
-  var TL = [], tAcik = false, SUZ = "";
+  var TL = [], tAcik = false, SUZ = "", CZ = {};   /* CZ: oku/cozum.json, taleplere karşılık yapılan değişiklikler */
   var TUR = { kayit: "🆕", birak: "🚪", talep: "🙋", ortak: "👥", giris: "👋", okudum: "✓", aksaklik: "⚠️" };
   var SZ = [["", "Hepsi"], ["giris", "👋 Giren"], ["okudum", "✓ Okuyan"], ["kayit", "🆕 Yeni"], ["birak", "🚪 Bırakan"], ["ortak", "👥 Ortak"], ["aksaklik", "⚠️ Aksaklık"]];
   var turu = function (t) { return t.tur === "talep" ? "birak" : t.tur; };
@@ -279,6 +279,7 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
         var x = d.querySelector(".dt"); if (x) { x.remove(); return; }
         x = mk("div", null, "dt");
         x.append(mk("b", /^\p{Extended_Pictographic}/u.test(t.konu || "") ? t.konu : (TUR[t.tur] || "•") + " " + (t.konu || "")), mk("small", zaman(t.t) + (t.yer ? " · " + t.yer : "")));
+        if (CZ[t.id]) { var c = mk("div"); c.style.cssText = "padding:8px 12px;border:1px solid #d9ad3f;border-radius:10px;font-size:.88rem"; c.append(mk("b", "✅ Yapılan değişiklik" + (CZ[t.id].t ? " · " + CZ[t.id].t : "")), mk("div", CZ[t.id].y)); x.append(c); }
         if (t.metin) { var p = mk("pre", t.metin); p.style.cssText = "white-space:pre-wrap;margin:0;font:inherit;font-size:.88rem"; x.append(p); }
         var r = mk("div", null, "d");
         if (t.pano && P[t.pano] && t.isim) { var a = mk("a", "Panoda aç ›"); a.href = P[t.pano].yol + "?kisi=" + encodeURIComponent(t.isim); r.append(a); }
@@ -296,8 +297,9 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
     if (tAcik) { tCiz(); if (TL.some(function (t) { return !t.gor; })) { TL.forEach(function (t) { t.gor = true; }); cagir("talepIsle", { islem: "hepsiGor" }); setTimeout(tOzet, 1500); } }
   }
   $("bTlp").onclick = tAc; $("bTlp").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tAc(); } };
-  cagir("talepListe").then(function (j) {
-    if (j && j.liste) { TL = j.liste; tOzet(); return; }
+  Promise.all([cagir("talepListe"), fetch("oku/cozum.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })]).then(function (s) {
+    var j = s[0]; CZ = s[1] || {};
+    if (j && j.liste) { TL = j.liste; TL.forEach(function (t) { if (CZ[t.id] && !t.bitti) { t.bitti = true; cagir("talepIsle", { id: t.id, islem: "bitti" }).catch(function () {}); } }); tOzet(); if (tAcik) tCiz(); return; }
     $("bTlpY").textContent = j && (j.error || j.hata) ? "⚠ Sunucu: " + (j.error || j.hata) : "Apps Script'te Hatimyeral dosyasının güncellenmesi gerekiyor";
   }, function (e) { $("bTlpY").textContent = neden(e); });
 

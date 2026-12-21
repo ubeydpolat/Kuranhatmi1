@@ -60,7 +60,8 @@
   css.textContent += "#zilBtn{position:relative}#zilBtn i{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;box-sizing:border-box;padding:0 5px;border-radius:99px;background:#d32f2f;color:#fff;font:800 .72rem/19px system-ui,sans-serif;text-align:center}#zilBtn i[hidden]{display:none}" +
     ".yonK .bl .nk{flex:none;width:8px;height:8px;border-radius:50%}.yonK .bl.yeni .nk{background:#d9ad3f}.yonK .bl .sm{flex:none}" +
     ".yonK .blP{box-sizing:border-box;width:calc(100% - 28px);max-width:492px;display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--kart);border:1px solid var(--cizgi);border-radius:14px;font-weight:700}.yonK .blP span{flex:1}.yonK .blP small{display:block;font-weight:500;color:var(--soft)}.yonK .blP small:empty{display:none}" +
-    ".yonK .blA{padding:10px 14px;border-bottom:1px solid var(--cizgi);background:var(--bg);white-space:pre-wrap;font-size:.88rem;overflow-wrap:anywhere}";
+    ".yonK .blA{padding:10px 14px;border-bottom:1px solid var(--cizgi);background:var(--bg);white-space:pre-wrap;font-size:.88rem;overflow-wrap:anywhere}" +
+    ".yonK .blC{margin-bottom:10px;padding:8px 12px;border:1px solid #d9ad3f;border-radius:10px;background:var(--kart)}.yonK .blC b{display:block}";
   document.head.appendChild(css);
 
   /* ---------- katmanlar (telefonun geri tuşu en üsttekini kapatır) ---------- */
@@ -302,11 +303,15 @@
     };
     return r;
   }
+  /* cozum.json: { bildirim id: { t: "gün.ay.yıl", y: "yapılan değişiklik" } } – bir talep yapılınca buraya yazılır (isim yazılmaz, dosya herkese açık);
+     bildirimin içinde "✅ Yapılan değişiklik" olarak görünür ve talep kendiliğinden halledildi sayılır */
+  function cozumler() { return fetch("cozum.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); }
   function bildirimler() {
     var y = yigin[yigin.length - 1], d = y && y.classList.contains("blK") ? y : katman("Bildirimler"), gv = d.querySelector(".gv"); d.classList.add("blK");   /* açıksa yerinde yenilenir */
     gv.innerHTML = '<div class="ic"><p class="msj">Yükleniyor…</p></div>'; document.body.appendChild(d);
     var ic = gv.firstChild; if (pushVar) { var ps = pushSatir(); ps.style.margin = "14px auto 0"; gv.insertBefore(ps, ic); }
-    post({ op: "talepListe", k: LSg("hp_key") }).then(function (j) {
+    Promise.all([post({ op: "talepListe", k: LSg("hp_key") }), cozumler()]).then(function (s) {
+      var j = s[0], CZ = s[1] || {};
       if (!j || !j.liste) { ic.innerHTML = '<p class="msj">' + esc(j && j.error === "auth" ? "Panoların şifresi kabul edilmedi." : (j && j.error) || "Bilgi alınamadı.") + "</p>"; return; }
       var L = j.liste.filter(function (t) { return TUR[t.tur]; });
       if (!L.length) { ic.innerHTML = '<p class="msj">Henüz bildirim yok.</p>'; return; }
@@ -318,6 +323,12 @@
         var b = document.createElement("button"); b.type = "button"; b.className = "ks bl" + (t.gor ? "" : " yeni");
         b.innerHTML = '<span class="nk"></span><span class="sm">' + TUR[t.tur][0] + '</span><span class="n">' + esc(t.isim || t.konu) + "<small>" + esc((t.yer ? t.yer + " · " : "") + (t.tur === "kayit" && !t.yer ? "kayıt oldu" : TUR[t.tur][1])) + '</small></span><span class="o">' + iki(x.getHours()) + ":" + iki(x.getMinutes()) + "</span>";
         var a = document.createElement("div"); a.className = "blA"; a.hidden = true; a.textContent = t.metin || t.konu || "";
+        var cz = CZ[t.id];
+        if (cz) {
+          var c = document.createElement("div"); c.className = "blC"; c.innerHTML = "<b>✅ Yapılan değişiklik" + (cz.t ? " · " + esc(cz.t) : "") + "</b>" + esc(cz.y); a.insertBefore(c, a.firstChild);
+          b.querySelector("small").textContent += " · ✅ yapıldı";
+          if (!t.bitti) { t.bitti = true; post({ op: "talepIsle", id: t.id, islem: "bitti", k: LSg("hp_key") }).catch(function () {}); }
+        }
         if (!t.bitti) {
           var w = document.createElement("div"), k = document.createElement("button"); w.className = "dg"; k.type = "button"; k.className = "ana"; k.textContent = "✓ Halledildi"; w.appendChild(k); a.appendChild(w);
           k.onclick = function () { k.disabled = true; post({ op: "talepIsle", id: t.id, islem: "bitti", k: LSg("hp_key") }).then(function (r) { if (r && r.ok) w.remove(); else k.disabled = false; }, function () { k.disabled = false; }); };
