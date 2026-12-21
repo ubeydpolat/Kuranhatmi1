@@ -2032,7 +2032,7 @@ HPTon.uygula();
     function tkrAltH(c) { return '<div class="' + c + '"><div class="bar"><b></b></div><div class="sat"><button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>' +
       '<div class="say"><span class="tkrSy">0</span><small> / <span class="tkrHd">' + t.n + '</span></small></div><button type="button" class="tkrArti" aria-label="Bir say">+1</button></div></div>'; }
     var d = document.createElement("div"); d.className = "tkrMod"; d.setAttribute("role", "dialog");
-    d.innerHTML = '<div class="tkrUst"><button type="button" class="tkrX" aria-label="Kapat">✕ Çık</button><b>' + esc(t.ad) + (t.tekKisi ? " · ortak okuma" : "") + '</b>' + (t.tekKisi ? "<span></span>" : '<button type="button" class="tkrSif" aria-label="Sayacı sıfırla">↺ Sıfırla</button>') + '</div>' +
+    d.innerHTML = '<div class="tkrUst"><button type="button" class="tkrX" aria-label="Kapat">✕ Çık</button><b>' + esc(t.ad) + (t.tekKisi ? " · ortak okuma" : "") + '</b>' + (t.tekKisi || t.ortak ? "<span></span>" : '<button type="button" class="tkrSif" aria-label="Sayacı sıfırla">↺ Sıfırla</button>') + '</div>' +
       (t.ortak ? '<div class="tkrOrtak">…</div>' : "") +
       '<div class="tkrIcK"><div class="tkrIc"><div class="tkrMetin">' + html + '</div>' +
       /* tekKisi (Tahmidiye): Okudum düğmesi yazının üstünde durmaz, metnin en sonunda yer alır */
@@ -2305,7 +2305,8 @@ HPTon.uygula();
       ic.addEventListener("click", function (e) { if (Date.now() - kayZ < 450 || e.target.closest("button, a, summary, details, input, label")) return; sayFn(); });
     }
     if (!t.tekKisi) d.querySelector(".tkrEksi").onclick = function () { try { if (navigator.vibrate) navigator.vibrate([20, 50, 20]); } catch (e) {} if (say > 0) { say--; yaz(); goster(); if (t.ortak && ortakBek(oid) > 0) { ortakEkle(-1, oid); ortakYaz(null); } } };
-    if (!t.tekKisi) d.querySelector(".tkrSif").onclick = function () {
+    /* ortak okumada sıfırlama yok: ortak sayaca dokunmadığı hâlde okunanlar silinmiş sanılıyordu; −1 yeterli */
+    if (!t.tekKisi && !t.ortak) d.querySelector(".tkrSif").onclick = function () {
       if (!say) return;
       var o = document.createElement("div"); o.className = "tkrOnay";
       o.innerHTML = '<div><p>Sayaç sıfırlansın mı?</p><div class="bt"><button type="button" class="vz">Vazgeç</button><button type="button" class="ev">Sıfırla</button></div></div>';
