@@ -122,7 +122,6 @@
      Bu yüzden aynı konuya yeni satır eklenince yazısı o özelliğin son hâlini bütün olarak anlatmalı. */
   var YENILIK = [
     { id: "n:20261219-hatim", g: [2026, 12, 19], s: "📥", y: "Hatimden yer almak", alt: "Ana ekranın altındaki “Hatim al” ile yer alabilirsiniz." },
-    { id: "n:20261219-sayfa", g: [2026, 12, 19], s: "📄", y: "Sayfa göstergesi", alt: "Okurken kaçıncı sayfada olduğunuz altta kısaca görünür." },
     { id: "n:20261219-gece", k: "tema", g: [2026, 12, 19], s: "🌙", y: "Gece ve gündüz", alt: "🌙/☀️ düğmesiyle değişir; basılı tutunca renk tonu seçilir." },
     { id: "n:20261219-okunmayan", g: [2026, 12, 19], s: "🔔", y: "Okunmayan yerler", alt: "“Okunmadı” yazısına dokununca okunmayan yerler açılır." },
     { id: "n:20261219-tel", g: [2026, 12, 19], s: "📱", y: "Telefonumu ekle", alt: "Numaranızı ☰ Menü'den kaydedebilirsiniz." },
@@ -139,6 +138,7 @@
     { id: "n:20261221-yarim", g: [2026, 12, 21], s: "➗", y: "Yarım cüz", alt: "Hatim al'dan yarım cüz alınabilir." },
     { id: "n:20261221-songun", g: [2026, 12, 21], s: "⏳", y: "Son okuma günü", alt: "Haftalık ve aylık cüzlerin son günü kartta yazar; “okunmadı” uyarısı yalnız son gün gelir." },
     { id: "n:20261221-otogizle", g: [2026, 12, 21], s: "⛶", y: "Otomatik tam ekran", alt: "Okurken üst bölüm kendiliğinden gizlenir; ekrana dokununca geri gelir." },
+    { id: "n:20261221-ustcubuk", g: [2026, 12, 21], s: "📄", y: "Yeni üst çubuk", alt: "Okurken kaçıncı sayfada olduğunuz artık üstte görünür." },
     { id: "n:20261221-yatay", g: [2026, 12, 21], s: "📿", y: "Yatay sayaç", alt: "İstiğfar ve Tefriciye'de telefon yan dönünce sayaç sağa geçer." },
     { id: "n:20261221-tefriciye", g: [2026, 12, 21], s: "👥", y: "Salât-ı Tefriciye", alt: "Yer almadan da okunabilir; okuduğunuz sayı çıkarken sorulup eklenir." }
   ];

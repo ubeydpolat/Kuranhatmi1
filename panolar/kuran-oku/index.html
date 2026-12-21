@@ -179,27 +179,29 @@ HPTon.uygula();
   #ustBant { display:block; position:fixed; left:0; right:0; top:0; z-index:14; background:var(--ust); color:var(--ustyazi);
     padding-top:env(safe-area-inset-top); box-shadow:0 1px 6px rgba(0,0,0,.25); }
   /* Şerit tam ekranda da, tam ekran dışında da en üstte (kameranın olduğu yer); başlık onun altında durur */
-  body { padding-top:calc(34px + env(safe-area-inset-top)); }
-  header { top:calc(34px + env(safe-area-inset-top)); padding-top:8px; }
-  #ilerle { position:absolute; left:0; bottom:0; height:3px; width:0; background:linear-gradient(90deg,#b3261e,#e5483b); border-radius:0 2px 2px 0; transition:width .2s; }
+  body { padding-top:calc(40px + env(safe-area-inset-top)); }
+  header { top:calc(40px + env(safe-area-inset-top)); padding-top:8px; }
+  #ilerle { position:absolute; left:0; bottom:0; height:3px; width:0; background:#e3bb55; border-radius:0 2px 2px 0; transition:width .2s; }
+  #ustBant::after { content:""; position:absolute; left:0; right:0; bottom:0; height:3px; background:rgba(243,227,181,.2); pointer-events:none; }   /* ilerleme çizgisinin soluk yolu */
   /* Ortada ön kamera deliği var: orta boş bırakılır. Sol yarı: en solda saat, kameraya yakın sıradaki vaktin saati;
      sağ yarı: kameraya yakın kalan süre, en sağda pil */
   /* Telefonun kendi saat/pil çubuğu en üstte görünür; şeritte yalnız sıradaki namaz vakti ve kalan süre (ortada) */
-  #ustBant .sat { display:flex; justify-content:center; gap:18px; align-items:center; height:34px; padding:0 12px;
-    font:800 1.02rem/34px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; letter-spacing:.02em; }
+  /* (2026-12-21) altın çerçeveli üç kutu: solda vakit, ortada okunan sayfa / toplam (sayfa değişince parlayıp büyür), sağda kalan süre */
+  #ustBant .sat { display:grid; grid-template-columns:1fr auto 1fr; gap:6px; align-items:center; height:40px; padding:0 calc(8px + env(safe-area-inset-right)) 0 calc(8px + env(safe-area-inset-left)); direction:ltr;
+    font:800 .95rem/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
   #ustBant .sol, #ustBant .sag { display:flex; justify-content:space-between; align-items:center; gap:8px; color:#fff; overflow:hidden; min-width:0; }
   #ustBant .sag { grid-column:3; }
-  #ustBant #vakit, #ustBant #kalan { color:#ffe7a6; cursor:pointer; overflow:hidden; text-overflow:ellipsis; font-size:.98rem; font-weight:800; min-width:0; text-shadow:0 1px 1px rgba(0,0,0,.35); }
+  #ustBant #vakit, #ustBant #kalan { box-sizing:border-box; max-width:100%; height:28px; line-height:25px; padding:0 8px; border:1.5px solid rgba(217,173,63,.8); border-radius:10px; color:#ffe7a6; cursor:pointer; overflow:hidden; text-overflow:ellipsis; font-size:.92rem; font-weight:800; }
+  #ustBant #vakit { grid-column:1; justify-self:start; } #ustBant #kalan { grid-column:3; justify-self:end; } #ustBant #kalan:empty { display:none; }
   #ustBant #saat, #ustBant #pil { text-shadow:0 1px 1px rgba(0,0,0,.35); }
   #ustBant #saat, #ustBant #pil { flex:none; }
-  /* Tam ekranda şerit ikiye bölünür (ortada kamera): solda namaz vakti, sağda okunan yer · sayfa / toplam (alttaki gösterge kalkar) */
-  #ustBant .yar { display:flex; justify-content:center; align-items:center; gap:18px; min-width:0; }
-  #sayfaB { display:none !important; color:#ffe7a6; font-size:.98rem; font-weight:800; text-shadow:0 1px 1px rgba(0,0,0,.35); }
-  /* (2026-12-19) sayfa göstergesi tam ekranda da yine altta (eski yerinde); üst şeritte yalnız namaz vakti */
-  #sayfaB .ad { overflow:hidden; text-overflow:ellipsis; min-width:0; margin-right:5px; }
-  #sayfaB .sbNo { flex:none; font-size:1.08rem; color:#ffe7a6; } #sayfaB .sbNo b { display:inline-block; color:#FFD877; } #sayfaB .sbNo i { font-style:normal; margin:0 3px; }
-  #sayfaB .sbNo b.atla { animation:sbAtla .7s ease-out; }
-  @keyframes sbAtla { 0% { transform:scale(1); } 30% { transform:scale(1.55); color:#fff; } 100% { transform:scale(1); } }
+  /* sayfa kutusu: gündüz açık altın zemin + yeşil rakam, gece koyu zemin + altın rakam (--dB, --dY); tekrar modunun başlığında da aynısı */
+  .syfK { box-sizing:border-box; display:inline-flex; align-items:center; height:32px; padding:0 11px; border:2px solid #d9ad3f; border-radius:10px; background:var(--dB); color:var(--dY); font:800 .85rem/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; direction:ltr; }
+  #ustBant .syfK { grid-column:2; } .syfK:empty { display:none; }
+  .syfK b { flex:none; display:inline-block; font-size:1.3rem; margin-right:5px; }
+  .syfK.atla { animation:okParla 1.1s ease-out; position:relative; z-index:1; } .syfK.atla b { animation:sbAtla .8s ease-out; }
+  @media (max-width:385px) { #ustBant .sat { gap:4px; padding-left:5px; padding-right:5px; } #ustBant #vakit, #ustBant #kalan { padding:0 6px; font-size:.86rem; } #ustBant .syfK { padding:0 8px; } }
+  @keyframes sbAtla { 0% { transform:scale(1); } 30% { transform:scale(1.6); color:var(--dV); } 65% { transform:scale(.9); } 100% { transform:scale(1); } }
   /* Vakte dokununca ekranı kaplayan namaz vakitleri kartı; kendiliğinden kapanır, Kapat düğmesi de var */
   #vakitler { display:none; position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.55); align-items:center; justify-content:center; padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; transition:opacity .3s; }
@@ -366,7 +368,6 @@ HPTon.uygula();
     .tkrMod > .tkrAlt .tkrArti { height:84px; }
   }
   .tkrAlt.sonda { margin:22px 0 10px; border-radius:18px; padding-bottom:14px; }
-  .tkrMod:has(.tkrAlt.sonda) .tkrKal { bottom:calc(124px + env(safe-area-inset-bottom)); }   /* Sekine: sayfa göstergesi sondaki sayacın üstüne binmesin */
   /* tekrar modunda ilk girişte şerit bilgisi: kısa süre sonra kendiliğinden kapanır; "Bir daha gösterme" */
   .tkrIpu { position:absolute; left:14px; right:calc(52px + env(safe-area-inset-right)); top:38%; z-index:4; background:var(--card); border:2px solid var(--altin); border-radius:18px; padding:14px 14px 10px; text-align:center; box-shadow:0 8px 26px rgba(0,0,0,.28); direction:ltr; transition:opacity .35s; }
   .tkrIpu.git { opacity:0; }
@@ -404,19 +405,12 @@ HPTon.uygula();
   #okKon.akar .hz { display:flex; } #okKon .hz button { padding:11px 12px; }
   #okKon.akar .satB { display:none; }
   #okKon .hz b { min-width:22px; text-align:center; font-size:.95rem; }
-  #okKal { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(66px + env(safe-area-inset-bottom)); z-index:30; background:rgba(15,61,46,.85); color:#fff; border-radius:999px; padding:6px 12px; font:700 .85rem/1.2 system-ui,sans-serif; opacity:0; pointer-events:none; transition:opacity .25s; white-space:nowrap; }
-  .tkrKal { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(18px + env(safe-area-inset-bottom)); z-index:5; background:rgba(15,61,46,.85); color:#fff; border-radius:999px; padding:6px 12px; font:700 .85rem/1.2 system-ui,sans-serif; opacity:0; pointer-events:none; transition:opacity .25s; white-space:nowrap; }
-  .tkrKal.acik { opacity:1; } .tkrKal b { color:#FFD877; font-weight:800; } .tkrKal.parla { animation:okParla 1.1s ease-out; }
-  #okKal.acik { opacity:1; }
-  #okKal b { color:#FFD877; font-weight:800; }
-  #okKal.parla { animation:okParla 1.1s ease-out; }
-  /* (2026-12-21) sayfa rakamları büyük (4 kat → 1/3 küçültüldü); yer adı eski boyunda */
-  #okKal, .tkrKal { font-size:2.27rem; padding:3px 18px; } #okKal .ad, .tkrKal .ad { font-size:.85rem; vertical-align:middle; }
+  #okKal { display:none; }   /* sayfa göstergesi üst şeritte (#sayfaB) */
   @keyframes okParla { 0% { box-shadow:0 0 0 0 rgba(216,170,60,.75); } 35% { box-shadow:0 0 0 7px rgba(216,170,60,.45); } 100% { box-shadow:0 0 0 12px rgba(216,170,60,0); } }
   /* ana ekrandan açılan ortak okuma (Tefriciye, Tahmidiye, Sekine): girişte ve çıkışta alttaki kitap sayfası görünmez */
   html.ortakMod header, html.ortakMod #ustBant, html.ortakMod #vakitler, html.ortakMod #icerik, html.ortakMod #okKon, html.ortakMod #okKal { visibility:hidden; }
   /* (2026-12-21) koyu düğmeler yerine çerçeve: açık altın zemin, altın çerçeve, koyu yeşil yazı */
-  :root { --dB:#fbf0d6; --dY:#245e4a; } :root[data-theme="dark"] { --dB:rgba(217,173,63,.16); --dY:#f3d68a; }
+  :root { --dB:#fbf0d6; --dY:#245e4a; --dV:#c8860a; } :root[data-theme="dark"] { --dB:rgba(217,173,63,.16); --dY:#f3d68a; --dV:#fff; }
 </style>
 <script>
   if (/[?&]ortak=/.test(location.search) && /[?&]tkr=/.test(location.search)) {
@@ -432,7 +426,7 @@ HPTon.uygula();
   <button class="yuv" id="isaretBtn" aria-label="İşarete git"><svg class="krd" viewBox="0 0 22 26" width="20" height="24" style="vertical-align:middle" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.4" stroke-linejoin="round"/></svg></button>
   <button class="yuv" id="tema" aria-label="Gece modu">🌙</button>
 </div></header>
-<div id="ustBant"><div id="ilerle"></div><div class="sat"><span class="yar"><span id="vakit" role="button">Namaz vakitleri…</span><span id="kalan" role="button"></span></span><span class="yar" id="sayfaB"></span></div></div>
+<div id="ustBant"><div id="ilerle"></div><div class="sat"><span id="vakit" role="button">Namaz vakitleri…</span><span id="sayfaB" class="syfK"></span><span id="kalan" role="button"></span></div></div>
 <div id="vakitler"></div>
 <main id="icerik"><div class="yuk">Yükleniyor…</div></main>
 <script>
@@ -1415,7 +1409,7 @@ HPTon.uygula();
        Parçalı yerlerde (Yerlerim) her yer ayrı sayılır; yer tek sure ya da tam cüz değilse (birkaç sureye denk geliyorsa) yalnız sayılar görünür. */
     var sonP = "";
     function kalanYaz() {
-      var S = [].slice.call(document.querySelectorAll("#icerik .sayfa")); if (!S.length) { kal.textContent = ""; return ""; }
+      var S = [].slice.call(document.querySelectorAll("#icerik .sayfa")); if (!S.length) { kal.textContent = ""; sonP = ""; document.getElementById("sayfaB").textContent = ""; return ""; }
       var orta = innerHeight / 2, i = S.findIndex(function (x) { return x.getBoundingClientRect().bottom > orta; }); if (i < 0) i = S.length - 1;
       /* Parçalı yerlerde (Yerlerim) sayfalar bütün yerlerin toplamı üzerinden sayılır */
       var cur = S[i], k = cur.dataset.k, anh = function (x) { return (x.dataset.k || "") + ":" + (x.dataset.p || x.id); };
@@ -1424,10 +1418,8 @@ HPTon.uygula();
       kal.innerHTML = (ad ? '<span class="ad">' + esc(ad) + " · </span>" : "") + "<b>" + no + "</b> / " + P.length;
       var anah = (k || "") + ":" + no;
       if (anah !== sonP) { var ilkSefer = !sonP; sonP = anah; if (!ilkSefer && kal.classList.contains("acik")) { kal.classList.remove("parla"); void kal.offsetWidth; kal.classList.add("parla"); }
-        /* tam ekranda üst şeritte: değişen rakam büyüyüp küçülür */
-        var sb = document.getElementById("sayfaB");
-        if (sb) { sb.innerHTML = (ad ? '<span class="ad">' + esc(ad) + ' ·</span>' : "") + '<span class="sbNo"><b>' + no + "</b><i>/</i>" + P.length + "</span>";
-          if (!ilkSefer) { var bb = sb.querySelector("b"); void bb.offsetWidth; bb.classList.add("atla"); } } }
+        /* üst şeritteki kutu: değişen rakam parlar, büyür, küçülür */
+        syfYaz(document.getElementById("sayfaB"), no, P.length, !ilkSefer); }
       return kal.textContent;
     }
     function goster(sure) {
@@ -2022,6 +2014,7 @@ HPTon.uygula();
     return out;
   }
   var tkrAcikEl = null;
+  function syfYaz(el, no, top, parla) { if (!el) return; el.innerHTML = "<b>" + no + "</b>/ " + top; el.classList.remove("atla"); if (parla) { void el.offsetWidth; el.classList.add("atla"); } }
   function tkrKapat() { if (!tkrAcikEl) return false; var d = tkrAcikEl; tkrAcikEl = null; if (d._kapanis) try { d._kapanis(); } catch (e) {} d.remove(); document.documentElement.style.overflow = ""; return true; }
   document.addEventListener("visibilitychange", function () { if (document.hidden && tkrAcikEl && tkrAcikEl._kapanis) try { tkrAcikEl._kapanis(); } catch (e) {} });
   function tkrAc(r, X) {
@@ -2114,22 +2107,19 @@ HPTon.uygula();
     var basa = function () { ic.scrollTop = 0; ic.classList.remove("tazele"); void ic.offsetWidth; ic.classList.add("tazele"); ortu(); };
     /* Kaldığı yer: çıkıp tekrar girince okuduğu yerden devam eder (sayınca ya da "Okudum" deyince baştan) */
     var yK = "tkr_yer_" + t.id, yKay = +LS.get(yK) || 0, yZ = 0;
-    /* Altta: okunan yer · kaçıncı sayfa / toplam (ör. "Tahmidiye · 3 / 22"); sayfa değişince parlayıp söner */
+    /* Başlıkta: kaçıncı sayfa / toplam; sayfa değişince rakam parlar */
     if (tP.length > 1) {
-      var kal = document.createElement("div"); kal.className = "tkrKal"; d.querySelector(".tkrIcK").appendChild(kal);
-      var sonNo = 0, kalZ = 0, kalR = 0;
-      var kalYaz = function (zorla) {
+      var kal = document.createElement("div"); kal.className = "syfK"; d.querySelector(".tkrUst b").after(kal);
+      var sonNo = 0, kalR = 0;
+      var kalYaz = function () {
         var M = ic.querySelectorAll("i.tp"), orta = ic.getBoundingClientRect().top + ic.clientHeight / 2, no = 1;
         for (var j = 0; j < M.length; j++) { if (M[j].getBoundingClientRect().top <= orta) no = tP.indexOf(+M[j].dataset.p) + 1; else break; }
         if (ic.scrollTop >= enCok() - 2) no = tP.length;
-        if (no === sonNo && !zorla) return; var ilk = !sonNo; sonNo = no;
-        kal.innerHTML = '<span class="ad">' + esc(t.ad) + " · </span><b>" + no + "</b> / " + tP.length;
-        if (ilk && !zorla) return;
-        kal.classList.add("acik"); kal.classList.remove("parla"); void kal.offsetWidth; kal.classList.add("parla");
-        clearTimeout(kalZ); kalZ = setTimeout(function () { kal.classList.remove("acik"); }, 2500);
+        if (no === sonNo) return; var ilk = !sonNo; sonNo = no;
+        syfYaz(kal, no, tP.length, !ilk);
       };
       ic.addEventListener("scroll", function () { if (kalR) return; kalR = requestAnimationFrame(function () { kalR = 0; kalYaz(); }); }, { passive: true });
-      setTimeout(function () { kalYaz(); kalYaz(true); }, 400);
+      setTimeout(kalYaz, 400);
     }
     /* Kaldığı yer satır olarak saklanır: ekranın en üstündeki tam satırın sırası / toplam satır.
        (Eskiden kaydırma oranı saklanıyordu; sondaki boşluk ve geç yüklenen yazı tipi yüzünden başka satırlardan açılabiliyordu.)
