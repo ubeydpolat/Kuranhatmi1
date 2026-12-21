@@ -79,8 +79,7 @@
     d.querySelector(".ust button").onclick = kapat;
     yigin.push(d);
     var s = {}, o = history.state; if (o && typeof o === "object") for (var k in o) s[k] = o[k];
-    delete s.hpG;   /* geri.js koruma adımı kopyalanmaz (yoksa menü kapanınca katman da kapanırdı) */
-    s.yon = yigin.length; try { history.pushState(s, ""); } catch (e) {}
+    delete s.kor; s.yon = yigin.length; try { history.pushState(s, ""); } catch (e) {}
     document.documentElement.style.overflow = "hidden";
     return d;
   }
@@ -88,7 +87,7 @@
     var d = yigin.pop(); if (d) d.remove();
     if (!yigin.length && !(document.getElementById("yeral") && !document.getElementById("yeral").hidden)) document.documentElement.style.overflow = "";
   }
-  function kapat() { if (!yigin.length) return; if (history.state && history.state.yon === yigin.length && !history.state.hpG) history.back(); else ustuKaldir(); }   /* hpG: arkada günlük kart açıkken geri adımı kartındır */
+  function kapat() { if (!yigin.length) return; if (history.state && history.state.yon === yigin.length) history.back(); else ustuKaldir(); }
   /* önce çalışır (yakalama): katman açıksa yalnız o kapanır, Hatim al sayfası ve diğer pencereler yerinde kalır */
   addEventListener("popstate", function (e) {
     if (!yigin.length) return;

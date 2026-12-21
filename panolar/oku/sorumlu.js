@@ -66,7 +66,7 @@
     sayfa.querySelector(".ust button").onclick = kapat;
     document.body.appendChild(sayfa); document.documentElement.style.overflow = "hidden";
     var s = {}, o = history.state; if (o && typeof o === "object") for (var k in o) s[k] = o[k];
-    delete s.hpG; s.sor = 1; try { history.pushState(s, ""); } catch (e) {}
+    delete s.kor; s.sor = 1; try { history.pushState(s, ""); } catch (e) {}
     yukle();
   }
   var J = null;
@@ -147,7 +147,7 @@
 
   /* ---------- ☰ Menü satırı ---------- */
   function menu(ic, menuKapa, satir) {
-    ic.appendChild(satir("👥", esc(BASLIK), null, function () { menuKapa(); setTimeout(ac, 0); }, "Kişileri gör, ekle, çıkar"));
+    ic.appendChild(satir("👥", esc(BASLIK), null, function () { ac(); }, "Kişileri gör, ekle, çıkar"));
   }
   window.HPSor = { menu: menu, ac: ac };
 })();

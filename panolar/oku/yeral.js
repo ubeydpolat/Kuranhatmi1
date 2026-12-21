@@ -325,7 +325,7 @@
     d.querySelector("[data-sha]").onclick = function () {
       if (window.HPMetin && HPMetin.ONIZLEME) return hata("Önizlemede kayıt yapılmaz.");
       /* oluşturulunca bu sayfa kapanır; geçmişteki adımı da (geri tuşu için) biraz sonra geri alınır */
-      HPSahsi.kur(function () { kapa(); setTimeout(function () { if (history.state && history.state.yeral) history.back(); }, 450); });
+      HPSahsi.kur(function () { kapa(); menuKaldir(); setTimeout(function () { if (history.state && history.state.yeral) history.back(); }, 450); });
     };
   }
   /* Kayıt duyurusu: 25 Aralık 2026 Cuma akşamına kadar 30 Gün ve Haftalık hatimde "Yer al"a her dokunuşta gösterilir */
@@ -534,13 +534,16 @@
   }
 
   /* ---------- aç / kapa (telefonun geri tuşu sayfayı kapatır) ---------- */
+  /* hpG: altta açık kalan ☰ Menü'nün geri adımı (geri.js) */
+  function adim() { return { yeral: 1, hpG: (history.state && history.state.hpG) || 0 }; }
+  function menuKaldir() { [].forEach.call(document.querySelectorAll(".hpAyar"), function (e) { e.remove(); }); }
   function ac(sec) {
     adlar(); pen.querySelector(".ust b").textContent = T("yeral_baslik");
     mod = "kendi";
     if (!(sec && sec.kayit)) kimTamam = false;
     var acikti = !pen.hidden;
     pen.hidden = false; document.documentElement.style.overflow = "hidden"; ciz(); pen.scrollTop = 0;
-    if (!acikti) try { history.pushState({ yeral: 1 }, ""); } catch (e) {}
+    if (!acikti) try { history.pushState(adim(), ""); } catch (e) {}
     durumAl().then(function () { if (!pen.hidden) doluYaz(); }, function () {});
     cagir("acikListe").then(function (j) { if (j && Array.isArray(j.liste)) { mubarek = j.liste.filter(function (e) { return !e.kapali; }); if (!pen.hidden && mubarek.length && !pen.querySelector(".kayit")) ciz(); } }, function () {});
   }
@@ -557,7 +560,7 @@
     if (kayitli()) return ac();
     pen.querySelector(".ust b").textContent = T("kayit_ol_baslik");
     pen.hidden = false; document.documentElement.style.overflow = "hidden"; pen.scrollTop = 0;
-    try { history.pushState({ yeral: 1 }, ""); } catch (e) {}
+    try { history.pushState(adim(), ""); } catch (e) {}
     ic.innerHTML = '<form class="kutu kayit" novalidate>' + (T("kayit_ol_aciklama") ? '<p class="ac">' + esc(T("kayit_ol_aciklama")) + '</p>' : '') +
       '<label for="kyAd">İsminiz ve soyadınız</label><input id="kyAd" autocomplete="name" autocapitalize="words" enterkeyhint="next" value="' + esc(kayitsizKim ? kayitsizKim.ad : "") + '">' +
       '<label for="kyTel">Telefon numaranız</label><input id="kyTel" type="tel" inputmode="numeric" autocomplete="tel" enterkeyhint="done" placeholder="05xx xxx xx xx" value="' + esc(kayitsizKim ? kayitsizKim.tel : "") + '">' +
@@ -578,7 +581,7 @@
       var tel = t.value.trim(), btn = ic.querySelector(".tm"), yeni = function () {
         kayitsizKim = { ad: ad, tel: tel }; LSs("hp_ya_kim", JSON.stringify(kayitsizKim)); kimTamam = true;
         girisBildir(true, tel);
-        kapa(); kayitSonrasi();
+        kapa(); menuKaldir(); kayitSonrasi();
       };
       /* aynı isim ve telefonla kaydı olan kişi: yeni kayıt açılmaz, kendi sayfasına girer */
       if (!window.HPKayitliMi || (window.HPMetin && HPMetin.KISITLI)) return yeni();
@@ -591,7 +594,7 @@
   }
   function kapa() { soruKapa(); pen.hidden = true; document.documentElement.style.overflow = ""; }
   pen.querySelector(".ust button").onclick = function () { if (history.state && history.state.yeral) history.back(); else kapa(); };
-  window.addEventListener("popstate", function () { if (!soru.hidden) { soruKapa(); if (!pen.hidden) try { history.pushState({ yeral: 1 }, ""); } catch (e) {} return; } if (!pen.hidden && !(history.state && history.state.yeral)) kapa(); });   /* üstünde açılan yönetici sayfası kapanınca (geri: yine bu sayfanın adımı) açık kalır; ana ekrandaki soru (ortak okuma) geri tuşunu geri.js ile kapatır */
+  window.addEventListener("popstate", function () { if (!pen.hidden && !(history.state && history.state.yeral)) kapa(); });   /* üstünde açılan yönetici sayfası kapanınca (geri: yine bu sayfanın adımı) açık kalır; üstündeki soruları geri.js kapatır */
 
   /* ---------- ⚙ Ayarlar → "Hatim al, bırak" ----------
      Hatim al: yer alma sayfası. Hatim bırak (kayıtlı okuyucu): panodaki yerleri sıralanır, her birinin yanında "Bırak";
@@ -599,7 +602,7 @@
   function ayarBolum(kutu, ayarKapa, satir) {
     /* ara başlık yok: Hatim al satırı kendini anlatır */
     /* Hatim al: menünün en belirgin satırı (yeşil çerçeveli kart, altında hatim türleri) */
-    var ha = satir("➕", esc(T("ayar_hatim_al")), null, function () { ayarKapa(); if (kayitli()) ac(); else if (kayitsizKim && kayitsizKim.ad && kayitsizKim.tel) { kimTamam = true; ac({ kayit: 1 }); } else kayit(); }, esc(T("ayar_hatim_al_alt")));
+    var ha = satir("➕", esc(T("ayar_hatim_al")), null, function () { /* menü altta açık kalır: geri deyince menüye dönülür */ if (kayitli()) ac(); else if (kayitsizKim && kayitsizKim.ad && kayitsizKim.tel) { kimTamam = true; ac({ kayit: 1 }); } else kayit(); }, esc(T("ayar_hatim_al_alt")));
     ha.classList.add("srAna"); kutu.appendChild(ha);
     if (!document.getElementById("srAnaSt")) { var st = document.createElement("style"); st.id = "srAnaSt";
       /* başlık gibi değil, dokunulacak bir kart gibi: açık yeşil zemin + yeşil çerçeve, yeşil daire içinde ➕ */

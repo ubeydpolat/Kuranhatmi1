@@ -81,7 +81,10 @@
     if (yeniden) d.style.animation = "none";   /* okumadan dönüşte menü yeniden çizilirken kayarak gelmez (ekran sendelemesin) */
     var k = d.querySelector(".kpIc"); if (typeof ic === "string") k.innerHTML = ic; else if (ic) k.appendChild(ic);
     document.body.appendChild(d); yigin.push(d); document.documentElement.style.overflow = "hidden"; document.documentElement.classList.remove("kDon");
-    if (!yeniden) try { history.pushState({ kp: yigin.length }, ""); } catch (e) {}
+    if (!yeniden) {   /* alttaki ekranın bilgisi (ky: kayıtsız bölüm) korunur: okumadan dönünce ana ekran araya girmez */
+      var s = {}, o = history.state; if (o && typeof o === "object") for (var n in o) s[n] = o[n];
+      delete s.kor; s.kp = yigin.length; try { history.pushState(s, ""); } catch (e) {}
+    }
     d.querySelector(".kpBas button").onclick = function () { history.back(); };
     return k;
   }
@@ -91,6 +94,7 @@
   addEventListener("popstate", function () {
     var hedef = history.state && history.state.kp ? history.state.kp : 0;
     while (yigin.length > hedef) kapat();
+    if (!hedef) { try { sessionStorage.removeItem("hp_kitap_ac"); } catch (e) {} document.documentElement.classList.remove("kDon"); }   /* menü açılmadan yine geri basıldı: menü sonradan açılmasın */
     if (bekleyen) { var u = bekleyen; bekleyen = null; location.href = u; }
   });
   var aktif = "";
@@ -307,7 +311,7 @@
     if (!document.getElementById("kitaplar") && !kartYok) ana.insertBefore(kartlar(), ana.firstChild);
     if (!document.getElementById("kUyari") && ana.querySelector("a.yer")) { var u = uyari(); if (u) ana.insertBefore(u, ana.firstChild); }
     var ac = null; try { ac = sessionStorage.getItem("hp_kitap_ac"); } catch (e) {}
-    if (ac && !yigin.length) { try { sessionStorage.removeItem("hp_kitap_ac"); } catch (e) {} var yd = !!(history.state && history.state.kp); if (ac === "hizb") hizbMenu(yd); else kuranMenu(yd); }
+    if (ac && !yigin.length) { try { sessionStorage.removeItem("hp_kitap_ac"); } catch (e) {} var yd = !!(history.state && history.state.kp); var nv = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {}; if (!yd && nv.type === "back_forward") { document.documentElement.classList.remove("kDon"); return; }   /* geriyle ana ekrana inilmişse menü açılmaz */ if (ac === "hizb") hizbMenu(yd); else kuranMenu(yd); }
   }
   var ana = document.getElementById("liste");
   if (ana) { new MutationObserver(function () { setTimeout(yerlestir, 0); }).observe(ana, { childList: true }); setTimeout(yerlestir, 0); setTimeout(yerlestir, 3000); }
