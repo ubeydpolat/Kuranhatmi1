@@ -729,6 +729,8 @@
     return "k" + (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
   }
   function ortakOkumaAc(o, yersiz) {
+    /* sayfadan çıkarken "Kaydınız yapıldı" penceresi kapanır; okumadan dönünce (tarayıcı sayfayı olduğu gibi açar) altta açık kalmasın */
+    addEventListener("pagehide", soruKapa, { once: true });
     var hz = ORTAK_HZ[o.tur] || 8, geri = location.origin + location.pathname;
     location.href = "../kuran-oku/?hz=" + hz + "&tum=1&tkr=" + encodeURIComponent(o.tur) + "&ortak=" + encodeURIComponent(o.id) + "&oad=" + encodeURIComponent(o.ad) + (yersiz ? "&yersiz=1" : "") + "&iz=serbest&kk=" + kisiKod() + "&kad=" + encodeURIComponent((kimBilgi() || {}).ad || "") + "&geri=" + encodeURIComponent(geri);
   }

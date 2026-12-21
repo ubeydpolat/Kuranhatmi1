@@ -35,7 +35,7 @@
   /* sayfa başka bir adrese geçiyorsa (okuma sayfası, WhatsApp…) koruma adımı geri alınmaz: geçiş bozulmasın */
   var gidiyor = 0;
   try { if (window.navigation) navigation.addEventListener("navigate", function (e) { if (e.navigationType !== "traverse" && !(e.destination && e.destination.sameDocument)) gidiyor = Date.now(); }); } catch (e) {}
-  addEventListener("pageshow", function () { gidiyor = 0; });
+  addEventListener("pageshow", function (e) { gidiyor = 0; if (e.persisted) setTimeout(bak, 300); });   /* çıkarken kapanan pencerenin adımı geri alınır */
   var yoksay = 0, bekle = 0;
   function geriAl() {   /* kapanmış pencerenin koruma adımı */
     if (!(history.state && history.state.kor) || derinlik() <= aciklar().length || document.hidden || (gidiyor && Date.now() - gidiyor < 3000)) return;
