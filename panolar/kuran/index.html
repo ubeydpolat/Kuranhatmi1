@@ -6,7 +6,7 @@ var u=location.href.split("#")[0],k="hp_tazele_"+location.pathname,t=+sessionSto
 fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(eski){return fetch(u,{cache:"reload"}).then(function(r){return r.ok?r.text():null}).then(function(yeni){
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
 
-<script src="../claude-free.js?v=20261221k4" data-pano="kuran"></script>
+<script src="../claude-free.js?v=20261221k5" data-pano="kuran"></script>
 <script src="../ayet-bas.js?v=20261211a"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.ramsep{white-space:nowrap;font-weight:600}
@@ -3502,7 +3502,7 @@ function sugView() {
       row.append(b, k); return row; }));
 }
 // Diğer panolarda kayıtlı isimler: günlük eşitleme data.digerIsimler alanına yazar
-function otherNames() { return Array.isArray(data && data.digerIsimler) ? [...new Set(data.digerIsimler.map(x => String(x ?? "").trim().slice(0, 60)).filter(Boolean))] : []; }
+function otherNames() { const L = Array.isArray(data && data.digerIsimler) ? [...new Set(data.digerIsimler.map(x => String(x ?? "").trim().slice(0, 60)).filter(Boolean))] : []; return window.HPIsim && HPIsim.birlesik ? HPIsim.birlesik(L) : L; }
 function putName(n, f) {
   const ta = $("cmdInput"), pos = ta.selectionStart ?? ta.value.length, v = ta.value, i = trLow(v.slice(0, pos)).lastIndexOf(f);
   let a = i >= 0 ? v.slice(0, i) : v.slice(0, pos);

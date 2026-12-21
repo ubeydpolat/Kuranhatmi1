@@ -22,13 +22,24 @@
   var KURANLI = function (p) { return p === "kuran" || p === "kuran30" || p === "kuranhf"; };
 
   /* ---------- sunucu: aynı projenin dağıtımlarından yeni işlemleri bilen ilk cevap verir ---------- */
+  /* yönetici ya da yetkili yardımcı cihazı: "Başkası için"de kayıtlı isimler önerilir, seçilen isim kendi kaydına yazılır */
+  function YETKI() { var k = LSg("hp_key"), y = LSg("hp_yrd_k"); return k ? { k: k } : y ? { yk: y } : {}; }
+  function isimOner(a, tel) {
+    var Y = YETKI(); if (!a || !(Y.k || Y.yk)) return;
+    var N = [], nrm = function (s) { return String(s || "").toLocaleLowerCase("tr").replace(/â/g, "a").replace(/î/g, "i").replace(/û/g, "u").trim(); }, O = document.createElement("div"); O.className = "isO"; a.after(O);
+    try { N = JSON.parse(LSg("hp_isimler_tum") || "[]") || []; } catch (e) {}
+    var yaz = function () { var q = nrm(a.value), W = q.split(/\s+/), L = q.length < 2 || document.activeElement !== a ? [] : N.filter(function (n) { var P = nrm(n).split(/[\s()]+/); return nrm(n) !== q && W.every(function (w) { return P.some(function (p) { return p.indexOf(w) === 0; }); }); }).slice(0, 8); O.innerHTML = L.map(function (n) { return '<button type="button">' + esc(n) + "</button>"; }).join(""); };
+    a.addEventListener("input", yaz);
+    O.onclick = function (e) { var b = e.target.closest("button"); if (b) { a.value = b.textContent; O.innerHTML = ""; if (tel) tel.value = ""; } };
+    cagir("isimler", Y).then(function (j) { if (j && Array.isArray(j.liste)) { N = j.liste; LSs("hp_isimler_tum", JSON.stringify(N)); yaz(); } }, function () {});
+  }
   function cagir(op, govde) {
     var L = (window.HP_APILER || []).slice(), i = 0, son = null; try { son = localStorage.getItem("hp_yeral_api"); } catch (e) {}
     /* bu işlemleri bilen son dağıtım önce denenir (eski dağıtımları sırayla beklemeden) */
     if (son && L.indexOf(son) > 0) { L.splice(L.indexOf(son), 1); L.unshift(son); }
     /* yer alan kayıtlı kişinin kendi adı (bazı kişilerin kayıtları belirli bir hatme yazılır, ör. Ahmet Dedeoluk → 10. Hatim) */
     var ben = /^yer(Durum|Teklif|Al)$/.test(op) && LSg("hp_oku_ad") && !LSg("hp_oku_kayitsiz") ? { ben: LSg("hp_oku_ad"), benA: LSg("hp_oku_a") || "" } : {};
-    var body = JSON.stringify(Object.assign({ op: op }, ben, govde || {}));
+    var body = JSON.stringify(Object.assign({ op: op }, ben, op === "yerAl" ? YETKI() : {}, govde || {}));
     var dene = function () {
       if (i >= L.length) return Promise.reject(new Error("guncel"));
       var u = L[i++];
@@ -52,6 +63,7 @@
     "#yeral .sekme{display:flex;gap:6px;background:var(--kart);border:1px solid var(--cizgi);border-radius:14px;padding:4px;margin-bottom:12px}" +
     "#yeral .sekme button{flex:1;border:0;border-radius:10px;padding:11px;font:inherit;font-weight:650;background:transparent;color:var(--ink);cursor:pointer}" +
     "#yeral .sekme button[aria-pressed=true]{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f}" +
+    "#yeral .isO{display:flex;flex-direction:column;gap:6px;margin-top:6px}#yeral .isO:empty{display:none}#yeral .isO button{border:1px solid var(--cizgi);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;font:600 .95rem/1.2 system-ui,sans-serif;text-align:left;cursor:pointer}" +
     "#yeral .kutu{background:var(--kart);border:1px solid var(--cizgi);border-radius:16px;padding:14px;margin-bottom:12px}" +
     "#yeral label{display:block;font-weight:650;margin:2px 0 6px}" +
     "#yeral input{width:100%;font:inherit;font-size:1.05rem;padding:11px;border-radius:12px;border:1px solid var(--cizgi);background:var(--bg);color:var(--ink);margin-bottom:10px}" +
@@ -285,7 +297,7 @@
         '<p class="bilgi" hidden>' + esc(BILGI[p]) + "</p>" + (p === "ucaylar" || p === "hizbk" || KURANLI(p) ? '<div class="alt" hidden></div>' : "") + "</div>";
     });
     ic.innerHTML = h;
-    var bt = ic.querySelector("#yaBTel"); if (bt) telBicim(bt);
+    var bt = ic.querySelector("#yaBTel"); if (bt) { telBicim(bt); isimOner(ic.querySelector("#yaBAd"), bt); }
     ic.querySelectorAll("[data-m]").forEach(function (b) { b.onclick = function () { var a = ic.querySelector("#yaBAd"), t = ic.querySelector("#yaBTel"); if (a) { baskaAd = a.value; baskaTel = t.value; } mod = b.getAttribute("data-m"); ciz(); if (mod === "baska") ic.querySelector("#yaBAd").focus(); }; });
     ic.querySelectorAll(".hatim[data-p]").forEach(function (d) {
       var p = d.getAttribute("data-p"), bi = d.querySelector("[data-bilgi]"), bp = d.querySelector(".bilgi");

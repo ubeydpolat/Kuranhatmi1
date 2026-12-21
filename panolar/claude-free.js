@@ -465,6 +465,19 @@
       return a.length === 1 ? a[0] + " panosunda kayıtlı" : a.slice(0, -1).join(", ") + " ve " + a[a.length - 1] + " panolarında kayıtlı";
     }
   };
+  /* Bütün panolardaki isimler (10. Hatim, Aylık, Haftalık, Hizbü'l-Kur'an dahil): sayfa açılınca sunucudan alınır, bu cihazda saklanır.
+     birlesik(L): L'ye bunlardan eksik olanları ekler; hazir(f): liste gelince f çağrılır */
+  var isimTum = [], isimHazir = [];
+  try { isimTum = JSON.parse(LS.get("hp_isimler_tum") || "[]") || []; } catch (e) {}
+  HPIsim.birlesik = function (L) { var g = {}, o = []; (L || []).concat(isimTum).forEach(function (n) { n = String(n == null ? "" : n).trim().slice(0, 60); var k = isimNorm(n); if (k && !g[k]) { g[k] = 1; o.push(n); } }); return o; };
+  HPIsim.hazir = function (f) { isimHazir.push(f); if (isimTum.length) f(); };
+  setTimeout(function () {
+    var k = LS.get("hp_key"); if (!k || !(PANO || /\/mubarek\//.test(location.pathname))) return;
+    fetch(OKU_APILER[0], { method: "POST", body: JSON.stringify({ op: "isimler", k: k }), redirect: "follow" }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !Array.isArray(j.liste)) return; isimTum = j.liste; cacheSet("hp_isimler_tum", JSON.stringify(isimTum));
+      isimHazir.forEach(function (f) { try { f(); } catch (e) {} });
+    }).catch(function () {});
+  }, 2500);
   window.HPIsim = HPIsim;
 
 

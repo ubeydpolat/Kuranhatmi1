@@ -98,7 +98,7 @@
   }
   var YR = function (x) { return x.yr ? (x.yr === 1 ? " · ilk yarı" : " · ikinci yarı") : ""; };
   function hepsi() { var L = []; HTM.forEach(function (h) { var H = J.hatim[h[0]]; ((H && H.gruplar) || []).forEach(function (G) { L = L.concat(satirlar(h[0], G)); }); }); return L; }
-  function isimler() { var S = {}, L = []; hepsi().forEach(function (x) { if (x.ad && !S[fold(x.ad)]) { S[fold(x.ad)] = 1; L.push(x.ad); } }); return L.sort(function (a, b) { return a.localeCompare(b, "tr"); }); }
+  function isimler() { var S = {}, L = []; (J.adlar || []).concat(hepsi().map(function (x) { return x.ad; })).forEach(function (n) { if (n && !S[fold(n)]) { S[fold(n)] = 1; L.push(n); } }); return L.sort(function (a, b) { return a.localeCompare(b, "tr"); }); }
   var uyar = function (ad, q) { var P = fold(ad).split(/[^a-zçğıöşü0-9]+/); return fold(q).split(" ").every(function (w) { return P.some(function (z) { return z.indexOf(w) === 0; }); }); };
   var satirH = function (x, i, uzun) {
     var bg = x.son && gunu(x.son) === J.bugun, y = uzun ? "" : '<span class="y">' + esc(x.p === "ucaylar" ? "" : x.yaz) + "</span>";
@@ -213,10 +213,16 @@
       if (j && (j.degisti || j.dolu)) al().catch(function () {});
     }, function (e) { b.disabled = false; h.textContent = hataYaz(e); });
   }
+  /* isim yazılırken bütün kayıtlı isimlerden öneri; dokununca yalnız isim yazılır */
+  function oner(a, O, sec) {
+    var N = isimler();
+    a.addEventListener("input", function () { var q = a.value.trim(), L = fold(q).length < 2 ? [] : N.filter(function (n) { return uyar(n, q) && n !== q; }).slice(0, 8); O.innerHTML = L.map(function (n) { return '<button type="button">' + esc(n) + "</button>"; }).join(""); });
+    O.onclick = function (e) { var z = e.target.closest("button"); if (z) { a.value = z.textContent; O.innerHTML = ""; if (sec) sec(); } };
+  }
   function duzelt(x) {
-    var s = pencere('<h3>Kişi bilgisini düzelt</h3><p>Bütün hatimlerdeki kayıtlarında değişir.</p><label for="yrAd">İsim soyisim</label><input id="yrAd" autocomplete="off" autocapitalize="words">' +
+    var s = pencere('<h3>Kişi bilgisini düzelt</h3><p>Bütün hatimlerdeki kayıtlarında değişir.</p><label for="yrAd">İsim soyisim</label><input id="yrAd" autocomplete="off" autocapitalize="words"><div class="on" data-on></div>' +
       '<label for="yrTel">Telefon</label><input id="yrTel" type="tel" inputmode="numeric" placeholder="05xx xxx xx xx"><p class="h"></p><div class="d"><button type="button" data-x>Vazgeç</button><button type="button" class="ana" data-e>Kaydet</button></div>');
-    var a = s.querySelector("#yrAd"), t = s.querySelector("#yrTel"), b = s.querySelector("[data-e]"); a.value = x.ad; t.value = x.tel || "";
+    var a = s.querySelector("#yrAd"), t = s.querySelector("#yrTel"), b = s.querySelector("[data-e]"); a.value = x.ad; t.value = x.tel || ""; oner(a, s.querySelector("[data-on]"));
     /* numara değişmediyse gönderilmez: aracının numarası kişinin kendi numarası gibi yazılmasın */
     b.onclick = function () { yap(s, b, "yrdDegis", { ad: x.ad, yeni: a.value, tel: telHane(t.value) === telHane(x.tel) ? "" : t.value }, function () { geri(); }); };
   }
@@ -230,9 +236,8 @@
   function ekle(x) {
     var s = pencere("<h3>Kişi ekle</h3><p>" + esc(yerY(x)) + '</p><label for="yrAd">İsim soyisim</label><input id="yrAd" autocomplete="off" autocapitalize="words"><div class="on" data-on></div>' +
       '<label for="yrTel">Telefon</label><input id="yrTel" type="tel" inputmode="numeric" placeholder="05xx xxx xx xx"><p style="margin:6px 0 0;font-size:.85rem">Yeni kişinin telefonu yazılmazsa sizin hesabınıza kaydedilir: ' + esc(J.ben) + ' (İsim)</p><p class="h"></p><div class="d"><button type="button" data-x>Vazgeç</button><button type="button" class="ana" data-e>Ekle</button></div>');
-    var a = s.querySelector("#yrAd"), t = s.querySelector("#yrTel"), O = s.querySelector("[data-on]"), h = s.querySelector(".h"), b = s.querySelector("[data-e]"), N = isimler(); setTimeout(function () { a.focus(); }, 60);
-    a.addEventListener("input", function () { var q = a.value.trim(), L = fold(q).length < 2 ? [] : N.filter(function (n) { return uyar(n, q) && n !== q; }).slice(0, 5); O.innerHTML = L.map(function (n) { return '<button type="button">' + esc(n) + "</button>"; }).join(""); });
-    O.onclick = function (e) { var z = e.target.closest("button"); if (z) { a.value = z.textContent; O.innerHTML = ""; t.value = ""; } };
+    var a = s.querySelector("#yrAd"), t = s.querySelector("#yrTel"), O = s.querySelector("[data-on]"), h = s.querySelector(".h"), b = s.querySelector("[data-e]"); setTimeout(function () { a.focus(); }, 60);
+    oner(a, O, function () { t.value = ""; });
     b.onclick = function () {
       if (a.value.trim().length < 3) { h.textContent = "İsmi yazın."; a.focus(); return; }
       if (t.value.trim() && (telHane(t.value).length !== 10 || telHane(t.value).charAt(0) !== "5")) { h.textContent = "Telefon 05 ile başlayan 11 hane olmalı."; t.focus(); return; }

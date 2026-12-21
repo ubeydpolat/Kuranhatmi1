@@ -957,7 +957,7 @@ const HatimYerAl = (function () {
     if (!PANO_AD[pano]) return { error: 'Geçersiz hatim' };
     /* Kayıtlı okuyucunun aracısı bilinmiyorsa okuma dizininden bulunur ("Adnan Bozkaya (Fatma)" → Fatma'nın hesabı) */
     if (b.kim && b.kim.kendi && !b.kim.a) { try { const dz = dizinOku_(ic), n = hsLow(b.kim.ad), t = String(b.kim.t || ''); for (const p of ['kuran', 'ucaylar', 'cevsen']) { const m = (dz[p] && dz[p].m) || {}; const e = Object.keys(m).map(x => m[x]).filter(e => e && hsLow(e.ad) === n && e.a && (!t || !e.t || e.t === t))[0]; if (e) { b.kim.a = e.a; break; } } } catch (e) {} }
-    let k; try { k = YRD && b.hazirKisi ? b.hazirKisi : kisi_(b); } catch (e) { return { error: e.message }; }
+    let k; try { k = YRD && b.hazirKisi ? b.hazirKisi : kayitliKisi_(ic, b) || kisi_(b); } catch (e) { return { error: e.message }; }
     if (!sinir_(hsLow(k.ad).replace(/\s/g, '') + (k.tel || ''))) return { error: 'Çok sayıda kayıt yapıldı. Lütfen bir süre sonra tekrar deneyin.' };
     const sonuc = ic.kilitle_(() => {
       if (b.yarim && /^kuran(30|hf)?$/.test(pano)) return yarimAl_(ic, b, pano, k);
@@ -1771,7 +1771,7 @@ const HatimYerAl = (function () {
     return { ids: hfTkIds_(), tamam: !!d.tamam };
   }
 
-  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis'];
+  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
@@ -2026,7 +2026,7 @@ const HatimYerAl = (function () {
     /* boş yer kalmadıysa eklenecek kişi için açılacak yeni hatim / grup */
     try { const d = JSON.parse(ic2.storeOku_('kuran')), i = kuranIlk(d); if (i.yeni && !out.kuran.error) { const z = kuranSatirCz_(ic, d); out.kuran.yeni = { baslik: i.baslik, dolu: 0, toplam: 30, yerler: z.map((n, r) => ({ yer: (r + 1) + '. cüz', ad: '', k: { c: i.c, r: r }, cz: n })) }; } } catch (e) {}
     try { const i = hkIlk(hkOku_()); if (i.yeni && !out.hizbk.error) out.hizbk.yeni = { baslik: i.grup, dolu: 0, toplam: HK_N, yerler: Array.from({ length: HK_N }, (_, s) => ({ yer: (s + 1) + '. sıra', ad: '', k: { g: i.g, s: s }, cz: hkBolum_(s) || s + 1 })) }; } catch (e) {}
-    return { ok: true, ben: YRD, bugun: bugunStr_(), hatim: out };
+    return { ok: true, ben: YRD, bugun: bugunStr_(), hatim: out, adlar: isimListe_(ic2) };
   }
   /* Ekranda görülen yer hâlâ aynı kişide mi, dokunulabilir mi? → { v: hücre } | { degisti } | { error } */
   function yrdHucre_(ic, b) {
@@ -2054,6 +2054,16 @@ const HatimYerAl = (function () {
     H.isim.forEach(G => (G || []).forEach(n)); TL.push(H.tel);
     const tel = ad => { const k = hsLow(hsTemiz(ad)); for (const T of TL) for (const x of Object.keys(T)) if (hsLow(hsTemiz(x)) === k && telHane(T[x]).length === 10) return telHane(T[x]); return ''; };
     return { d: d, U: U, C: C, H: H, N: N, TL: TL, tel: tel };
+  }
+  /* İsim yazarken öneri: bütün panolardaki bütün isimler (10. Hatim dahil; yalnız isim) */
+  const isimListe_ = ic => { const N = yrdRehber_(ic).N; return Object.keys(N).map(k => N[k]).sort((a, b) => a.localeCompare(b, 'tr')); };
+  const yetkili_ = b => (!!b.k && sifreDogru_(b.k)) || (String(b.yk || '').length >= 16 && YARDIMCI.some(y => y.anahtar === ozetHex(String(b.yk))));
+  function isimler_(ic, b) { return yetkili_(b) ? { ok: true, liste: isimListe_(ic) } : { error: 'auth' }; }
+  /* Yönetici ya da yardımcı "Başkası için"de kayıtlı bir ismi telefonsuz yazarsa yer o kişinin kendi adına yazılır ("Hesap (İsim)" diye ikinci kayıt açılmaz) */
+  function kayitliKisi_(ic, b) {
+    const k = b.kim || {}; if (!k.hesap || k.tel || k.kendi || !yetkili_(b)) return null;
+    const R = yrdRehber_(ic), ad = R.N[hsLow(hsTemiz(adTemiz(k.ad)))]; if (!ad) return null;
+    const h = R.tel(ad); return { ad: ad, tel: h ? telYaz(h) : '', t: h ? telKod(h) : '' };
   }
   /* Kişisel link kodu: numara yalnız bu kişiye aitse (aracının ya da ailenin ortak numarasıysa kod verilmez, genel link gönderilir) */
   function yrdKod_(R, ad) {
@@ -2193,6 +2203,7 @@ const HatimYerAl = (function () {
     if (b.op === 'hatimBilgi') return hatimBilgi_(ic, b);
     if (/^sor(Bilgi|Cikar|Ekle)$/.test(b.op)) return sorumluIslem_(ic, b);
     if (/^yrd/.test(b.op)) return yrdIslem_(ic, b);
+    if (b.op === 'isimler') return isimler_(ic, b);
     if (b.op === 'hkBen') return hkBen_(b);
     return { error: 'Bilinmeyen işlem' };
   }
