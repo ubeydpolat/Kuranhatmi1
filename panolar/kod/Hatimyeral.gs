@@ -1914,7 +1914,8 @@ const HatimYerAl = (function () {
         for (let r = 0; r < 30; r++) {
           const v = String(col[r] == null ? '' : col[r]).trim(), yer = (r + 1) + '. cüz' + (tur === 'kuran30' && ayCuz_(r) !== r + 1 ? ' (bu ay ' + ayCuz_(r) + ')' : tur === 'kuranhf' && hfCuz_(r) !== r + 1 ? ' (bu hafta ' + hfCuz_(r) + ')' : '');
           if (bos(v)) { G.yerler.push({ yer: yer, ad: '' }); continue; }
-          G.dolu++; G.yerler.push({ yer: yer, ad: v, tel: telBul(T, v), son: son(v) });
+          const ps = parcalar(v).filter(p => p.charAt(0) !== '(');   /* "Ali / Veli": her kişinin kendi bilgisi (okuma uygulamasındaki Bugün sayfası) */
+          G.dolu++; G.yerler.push({ yer: yer, ad: v, tel: telBul(T, v), son: son(v), p: ps.length && ps[0] !== v ? ps.map(p => ({ ad: p, tel: telBul(T, p), son: son(p) })) : undefined });
         }
         out.gruplar.push(G);
       });
