@@ -303,22 +303,62 @@
   }
 
   /* ===================== Okuma durumu ===================== */
+  /* Kur'an hatmi yerinin (anahtar: "isim|c=..&t=..&k=..") bir günden uzun süren dönemleri; günlük okunanlar (Ramazan) girmez */
+  function uzunlar(anahtar, g) {
+    var u = new URLSearchParams(String(anahtar || "").split("|").slice(1).join("|")), c = parseInt(u.get("c") || "", 10), t = isoGun(u.get("t")), k = u.get("k"), h = +u.get("h");
+    if (!(c >= 1 && c <= 30) || isNaN(t) || !k) return [];
+    var P = [{ s: t, c: c }], ay = u.get("ay") === "1" || u.has("a"), U = [];   /* ana ekran linkten "y=1"i silerken "ay=1" → "a=" kalır */
+    k.split(".").forEach(function (x) { var m = x.split("*"), d = +m[0], n = +(m[1] || 1); for (var z = 0; d > 0 && z < n && t <= g + 60; z++) { t += d; c = c % 30 + 1; P.push({ s: t, c: c }); } });
+    for (var i = 0; i + 1 < P.length; i++) {
+      var p = P[i], e = P[i + 1].s - 1; if (e < g || p.s > g + 40) continue;
+      /* ilk nokta linkin oluşturulduğu gündür: tek günlük görünse de sonraki geçiş uzunsa haftanın/ayın son günüdür */
+      if (i ? e === p.s || p.s - P[i - 1].s === 1 : e === p.s && !(P[2] && P[2].s - P[1].s > 1)) continue;
+      U.push({ s: p.s, b: ay ? e : Math.min(e, p.s + 6), e: e, c: p.c, ad: cuzAd(p.c, h === 1 || h === 2 ? h : 0) });
+    }
+    return U;
+  }
+  /* Cüzden kalan sayfa: okuma sayfasının sakladığı kaldığı yerden (ko_son_CÜZ) */
+  function kalanSayfa(c, h) {
+    var n = c < 30 ? 20 : 24, a = 20 * (c - 1) + 1, b = a + n - 1, y = Math.floor(n / 2);
+    if (+h === 1) b = a + y - 1; else if (+h === 2) a += y;
+    var s = parseInt(LSg("ko_son_" + c) || "", 10); return b - (s >= a && s <= b ? s : a) + 1;
+  }
+  /* Haftalık/aylık okunan yer (Y.U: { s, b: son okuma günü, e, ad }) son gününe kadar "okunmadı" sayılmaz; kalan gün ve sayfa bildirilir.
+     → { okunmadi: uyarılacak yer sayısı, bilgi: ["11. cüz · 4 gün, 12 sayfa kaldı"], son: ["11. cüz"] (bugün son günü olanlar) } — sw.js'te de aynısı */
+  function ayir(Y, g) {
+    var R = { okunmadi: 0, bilgi: [], son: [] };
+    Y.forEach(function (y) {
+      if (y.ok && y.e >= g) return;
+      var u = (y.U || []).filter(function (x) { return x.s <= g && g <= x.e; })[0];
+      if (u && u.b > g) { R.bilgi.push(u.ad + " · " + (u.b - g + 1) + " gün" + (y.kl && y.ks === u.s ? ", " + y.kl + " sayfa" : "") + " kaldı"); return; }
+      R.okunmadi++; if (u && u.b === g) R.son.push(u.ad);
+    });
+    return R;
+  }
   /* ana ekrandaki yerlerin anahtarları (hp_oku_yerler) + okuma sayfasının bıraktığı özet (ko_tk_ozet) */
   function durum() {
     var K = LSj("hp_oku_yerler", []) || [], O = LSj("ko_tk_ozet", {}) || {}, g = bugun();
-    var Y = K.map(function (k) { var o = O[k]; return { ok: o && o.ok ? 1 : 0, e: o ? (o.e != null ? o.e : o.g) : 0 }; });
+    var Y = K.map(function (k) {
+      var o = O[k], y = { ok: o && o.ok ? 1 : 0, e: o ? (o.e != null ? o.e : o.g) : 0 }, U = [];
+      try { U = uzunlar(k, g); } catch (e) {}
+      if (U.length) { y.U = U; if (U[0].s <= g) { y.ks = U[0].s; y.kl = kalanSayfa(U[0].c, (/[|&]h=([12])/.exec(k) || [])[1]); } }
+      return y;
+    });
     /* Şahsî Kur'an Hatmi: bugün okuma günüyse onun yeri de sayılır (sahsi.js) */
     try { var sy = window.HPSahsi && HPSahsi.bildirimY(); if (sy) Y.push(sy); } catch (e) {}
     /* Hizbü'l-Kur'an Hatmi: bugünkü bölüm(ler) (hizbk.js) */
     try { if (window.HPHizbk) Y = Y.concat(HPHizbk.bildirimY()); } catch (e) {}
     var P = []; try { P = plan(); } catch (e) {}
-    return { g: g, Y: Y, okunmadi: Y.filter(function (y) { return !(y.ok && y.e >= g); }).length, toplam: Y.length, plan: P, ad: LSg("hp_oku_ad") || "" };
+    var A = ayir(Y, g);
+    return { g: g, Y: Y, okunmadi: A.okunmadi, bilgi: A.bilgi, son: A.son, toplam: Y.length, plan: P, ad: LSg("hp_oku_ad") || "" };
   }
   var durumC = function (ad, v) { try { if (window.caches) return caches.open("hp-durum").then(function (c) { return c.put(new Request(TABAN + ad), new Response(JSON.stringify(v), { headers: { "Content-Type": "application/json" } })); }).catch(function () {}); } catch (e) {} return Promise.resolve(); };
   function durumYaz() { var d = durum(); durumC("hp-durum.json", d); return d; }
 
   /* Okuma hatırlatmasının metni (gösterildiği anda okunmamış yer sayısına göre) */
-  function okumaMetni(x, n) {
+  function okumaMetni(x, n, m) {
+    if (x.k && !n && m && m.bilgi.length) return { baslik: "📖 Okumanız devam ediyor", govde: m.bilgi.join("\n") };
+    if (x.k && m && m.son.length && m.son.length === n) return { baslik: "⏳ Bugün son gün", govde: m.son.join(", ") + " henüz okundu olarak işaretlenmedi. Okuyunca “✓ Okudum” demeyi unutmayın." };
     if (x.k) return { baslik: new Date(x.t).getHours() >= 18 ? "🌙 Gün bitmeden okumanız bekliyor" : "📖 Bugünkü okumanız bekliyor",
       govde: (n > 1 ? n + " yeriniz" : "Yeriniz") + " henüz okundu olarak işaretlenmedi. Okuyunca “✓ Okudum” demeyi unutmayın." };
     return { baslik: "📖 Okuma vakti", govde: "Bugünkü okumanızı yapmayı unutmayın. Allah kabul etsin." };
@@ -330,7 +370,7 @@
     P.forEach(function (x) {
       if (x.g !== d.g || x.t > now || gitti[x.id]) return;
       isaret.push(x.id);
-      if (x.tur === "o") { if (!d.toplam || (x.k && !d.okunmadi)) return; if (!son || x.t > son.t) son = x; return; }
+      if (x.tur === "o") { if (!d.toplam || (x.k && !d.okunmadi && !(d.bilgi.length && new Date(x.t).getHours() < 18))) return; if (!son || x.t > son.t) son = x; return; }
       sec.push(x);
     });
     if (son) sec.push(son);
@@ -353,7 +393,7 @@
       var s = secim(d.plan, gitti, Date.now(), d); if (!s.isaret.length) return;
       s.isaret.forEach(function (id) { gitti[id] = d.g; });
       return durumC("hp-bild-son.json", gitti).then(function () {
-        s.sec.forEach(function (x) { var m = x.tur === "o" ? okumaMetni(x, d.okunmadi) : x; goster(m.baslik, m.govde, "hp-" + x.tur + (x.tur === "o" ? "" : ":" + x.g)); });
+        s.sec.forEach(function (x) { var m = x.tur === "o" ? okumaMetni(x, d.okunmadi, d) : x; goster(m.baslik, m.govde, "hp-" + x.tur + (x.tur === "o" ? "" : ":" + x.g)); });
       });
     }).catch(function () {}).then(function () { kontrolEdiliyor = false; });
   }
@@ -1059,7 +1099,7 @@
     ".hpTost{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(201,162,74,.95);color:#2a1d06;padding:8px 16px;border-radius:999px;font:700 .9rem system-ui,sans-serif;z-index:95;max-width:90vw;text-align:center}";
   document.head.appendChild(css);
 
-  window.HPBild = { izinPanel: izinPanel, durum: durum, durumYaz: durumYaz, kontrol: kontrol, indir: indir, ayarPanel: ayarPanel, arkaPlanKaydet: arkaPlanKaydet, plan: plan, kuranYerleri: kuranYerleri, diniGunler: diniGunler, cizelgeCiz: cizelgeCiz };
+  window.HPBild = { ayir: ayir, izinPanel: izinPanel, durum: durum, durumYaz: durumYaz, kontrol: kontrol, indir: indir, ayarPanel: ayarPanel, arkaPlanKaydet: arkaPlanKaydet, plan: plan, kuranYerleri: kuranYerleri, diniGunler: diniGunler, cizelgeCiz: cizelgeCiz };
   window.hpDurumYaz = durumYaz;
   /* Açılışta ve dakikada bir */
   setTimeout(function () { vakitYenile().then(function () { kontrol(); }); arkaPlanKaydet(); }, 2500);
