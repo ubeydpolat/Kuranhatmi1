@@ -284,20 +284,29 @@
     var tur = !bil && new Date(s.t).getHours() >= 18 ? "son" : "bas";
     var kp = J("hp_uyari_kapat", {}); if (kp[tur] === d.g) return null;
     var w = document.createElement("div"); w.className = "kuyari" + (tur === "son" ? " gece" : ""); w.id = "kUyari";
-    /* tek satır şerit: 🔔 N yeriniz okunmadı [Oku] ✕ (✕ = sonra) */
-    w.innerHTML = (bil ? "📖" : tur === "son" ? "🌙" : "🔔") + "<span>" + (bil ? esc(d.bilgi[0]) + (d.bilgi.length > 1 ? " (+" + (d.bilgi.length - 1) + ")" : "") : (d.son.length && d.son.length === d.okunmadi ? "Bugün son gün, " : "") + (d.okunmadi > 1 ? d.okunmadi + " yeriniz" : d.son.length ? "yeriniz" : "Yeriniz") + " okunmadı") + "</span>" +
-      '<button type="button" class="a">Oku</button><button type="button" class="x" aria-label="Sonra" title="Sonra">✕</button>';
+    /* tek satır şerit: 🔔 N yeriniz okunmadı ▾ ✕ (yazıya dokununca yerler sıralanır, ✕ = sonra) */
+    w.innerHTML = (bil ? "📖" : tur === "son" ? "🌙" : "🔔") + "<span>" + (bil ? esc(d.bilgi[0]) + (d.bilgi.length > 1 ? " (+" + (d.bilgi.length - 1) + ")" : "") : (d.son.length && d.son.length === d.okunmadi ? "Bugün son gün, " : "") + (d.okunmadi > 1 ? d.okunmadi + " yeriniz" : d.son.length ? "yeriniz" : "Yeriniz") + " okunmadı") + " ▾</span>" +
+      '<button type="button" class="x" aria-label="Sonra" title="Sonra">✕</button>';
     var sonra = function () { kp[tur] = d.g; LSs("hp_uyari_kapat", JSON.stringify(kp)); w.remove(); };
     w.querySelector(".x").onclick = sonra;
-    var okunmayan = function () { return [].filter.call(document.querySelectorAll("#liste a.yer"), function (a, i) { return !a.querySelector(".dr.tm") && (bil || !(d.Y[i] && HPBild.ayir([d.Y[i]], d.g).bilgi.length)); }); };
-    w.querySelector(".a").onclick = function () { var h = okunmayan()[0]; if (h) location.href = h.href; else { var s = document.getElementById("shKart"); if (s) s.click(); } };
+    /* sayıya giren her yer listede de olsun: hatim yerleri, Şahsî Kur'an Hatmi (#shKart), Hizbü'l-Kur'an (.hkKart) */
+    var okunmayan = function () {
+      var n = 0, sh = window.HPSahsi && HPSahsi.bildirimY && HPSahsi.bildirimY();
+      return [].filter.call(document.querySelectorAll("#liste a.yer.hs, #shKart, #liste .hkKart"), function (a) {
+        var i = a.tagName === "A" ? n++ : -1; if (a.querySelector(".dr.tm")) return false;
+        if (a.id === "shKart") return !!(sh && !sh.ok); if (i < 0) return !a.hasAttribute("data-ara");
+        return bil || !(d.Y[i] && HPBild.ayir([d.Y[i]], d.g).bilgi.length);
+      });
+    };
     /* bildirim yazısına dokununca okunmayan yerler altında açılır / kapanır; birine dokununca o yer açılır */
     var kl = document.createElement("div"); kl.className = "kl"; kl.hidden = true; w.appendChild(kl);
     w.querySelector("span").onclick = function () {
-      if (kl.hidden) kl.innerHTML = okunmayan().map(function (a) {
+      var L = kl.hidden ? okunmayan() : [];
+      if (kl.hidden) kl.innerHTML = L.map(function (a) {
         var b = a.querySelector(".ad b"), y = a.querySelector(".sag");
-        return '<a href="' + esc(a.getAttribute("href")) + '"><b>' + esc(b ? b.textContent : "") + '</b><small>' + esc(y ? y.textContent.replace(/[✓🕊]/g, "").trim() : "") + '</small></a>';
+        return '<a href="' + esc(a.getAttribute("href") || "#") + '"><b>' + esc(b ? b.textContent : "") + '</b><small>' + esc(y ? y.textContent.replace(/[✓🕊]/g, "").trim() : "") + '</small></a>';
       }).join("");
+      [].forEach.call(kl.children, function (x, i) { if (L[i] && L[i].tagName !== "A") x.onclick = function (e) { e.preventDefault(); L[i].click(); }; });
       kl.hidden = !kl.hidden;
     };
     return w;

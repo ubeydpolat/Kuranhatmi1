@@ -122,7 +122,7 @@
     var t = simdi(), gn = gunNo(t);
     return yerler().map(function (x, i) {
       var b = bolum(x.s, t.y, t.m, t.g), sag = !b.no ? "Bugün ara" : b.no + ". bölüm" + (okundu(x, gn) ? ' <em class="dr tm">✓</em>' : "");
-      var k = document.createElement("button"); k.type = "button"; k.className = "yer hs hkKart"; k.id = "hkKart" + i;
+      var k = document.createElement("button"); k.type = "button"; k.className = "yer hs hkKart"; k.id = "hkKart" + i; if (!b.no) k.setAttribute("data-ara", "1");
       k.innerHTML = '<span class="ik">📘</span><span class="ad"><b>' + esc(AD()) + "</b>" + (yerler().length > 1 ? '<span class="ek">' + esc(x.grup + ", " + (x.s + 1) + ". sıra") + "</span>" : "") + '</span><span class="sag">' + sag + '</span><span class="ok">›</span>';
       k.onclick = function () { if (b.no) oku(x); else ac(x); };
       return k;
@@ -141,7 +141,7 @@
     K.forEach(function (k) { if (hedefE && hedefE.parentNode === ana) ana.insertBefore(k, hedefE); else ana.appendChild(k); });
     yerlesiyor = false;
   }
-  function yenile() { [].forEach.call(document.querySelectorAll(".hkKart"), function (e) { e.remove(); }); yerlestir(); if (window.HPBild && HPBild.durumYaz) try { HPBild.durumYaz(); } catch (x) {} }
+  function yenile() { [].forEach.call(document.querySelectorAll(".hkKart, #kUyari"), function (e) { e.remove(); }); yerlestir(); if (window.HPBild && HPBild.durumYaz) try { HPBild.durumYaz(); } catch (x) {} }
   (function () {
     var ana = document.getElementById("liste"); if (!ana) return;
     new MutationObserver(function () { setTimeout(function () { yerlestir(); guncelle(); }, 0); }).observe(ana, { childList: true });
@@ -170,4 +170,6 @@
     },
     _bolum: bolum, _aralik: aralik
   };
+  /* üstteki "N yeriniz okunmadı" şeridi bu dosyadan önce çizildiyse sayıya bu hatim de girsin */
+  if (yerler().length) { var ku = document.getElementById("kUyari"); if (ku) ku.remove(); }
 })();
