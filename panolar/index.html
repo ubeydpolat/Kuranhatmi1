@@ -260,7 +260,12 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
     $("bTlpY").textContent = TL.length ? (acik ? acik + " bekleyen istek · " : "") + "Bugün: 👋 " + say("giris") + " · ✓ " + say("okudum") + " · 🆕 " + say("kayit") + " · 🚪 " + say("birak") : "Henüz hareket yok";
     $("bTlpS").replaceChildren(yeni ? mk("span", String(yeni), "yeni") : mk("span", tAcik ? "▴" : "▾"));
   }
-  function tIsle(t, islem) { cagir("talepIsle", { id: t ? t.id : "", islem: islem }).then(function (j) { if (j && j.liste) { TL = j.liste; tOzet(); tCiz(); } }); }
+  /* cevaplanan talep listede cevaplandığı saate (cozum.json: z) taşınır; ilk yazıldığı saat t.ilk'te kalır */
+  function one(L, CZ) {
+    L.forEach(function (t) { var z = CZ[t.id] && CZ[t.id].z; if (z && !t.ilk && !isNaN(Date.parse(z)) && Date.parse(z) > Date.parse(t.t)) { t.ilk = t.t; t.t = z; } });
+    return L.sort(function (a, b) { return Date.parse(b.t) - Date.parse(a.t); });
+  }
+  function tIsle(t, islem) { cagir("talepIsle", { id: t ? t.id : "", islem: islem }).then(function (j) { if (j && j.liste) { TL = one(j.liste, CZ); tOzet(); tCiz(); } }); }
   function tCiz() {
     var box = $("talepler"), nodes = [];
     var sz = mk("div", null, "suz");
@@ -278,7 +283,7 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
       s.onclick = function () {
         var x = d.querySelector(".dt"); if (x) { x.remove(); return; }
         x = mk("div", null, "dt");
-        x.append(mk("b", /^\p{Extended_Pictographic}/u.test(t.konu || "") ? t.konu : (TUR[t.tur] || "•") + " " + (t.konu || "")), mk("small", zaman(t.t) + (t.yer ? " · " + t.yer : "")));
+        x.append(mk("b", /^\p{Extended_Pictographic}/u.test(t.konu || "") ? t.konu : (TUR[t.tur] || "•") + " " + (t.konu || "")), mk("small", zaman(t.ilk || t.t) + (t.yer ? " · " + t.yer : "")));
         if (CZ[t.id]) { var c = mk("div"); c.style.cssText = "padding:8px 12px;border:1px solid #d9ad3f;border-radius:10px;font-size:.88rem"; c.append(mk("b", "✅ Yapılan değişiklik" + (CZ[t.id].t ? " · " + CZ[t.id].t : "")), mk("div", CZ[t.id].y)); x.append(c); }
         if (t.metin) { var p = mk("pre", t.metin); p.style.cssText = "white-space:pre-wrap;margin:0;font:inherit;font-size:.88rem"; x.append(p); }
         var r = mk("div", null, "d");
@@ -299,7 +304,7 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
   $("bTlp").onclick = tAc; $("bTlp").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tAc(); } };
   Promise.all([cagir("talepListe"), fetch("oku/cozum.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })]).then(function (s) {
     var j = s[0]; CZ = s[1] || {};
-    if (j && j.liste) { TL = j.liste; TL.forEach(function (t) { if (CZ[t.id] && !t.bitti) { t.bitti = true; cagir("talepIsle", { id: t.id, islem: "bitti" }).catch(function () {}); } }); tOzet(); if (tAcik) tCiz(); return; }
+    if (j && j.liste) { TL = one(j.liste, CZ); TL.forEach(function (t) { if (CZ[t.id] && !t.bitti) { t.bitti = true; cagir("talepIsle", { id: t.id, islem: "bitti" }).catch(function () {}); } }); tOzet(); if (tAcik) tCiz(); return; }
     $("bTlpY").textContent = j && (j.error || j.hata) ? "⚠ Sunucu: " + (j.error || j.hata) : "Apps Script'te Hatimyeral dosyasının güncellenmesi gerekiyor";
   }, function (e) { $("bTlpY").textContent = neden(e); });
 

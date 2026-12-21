@@ -315,9 +315,14 @@
     };
     return r;
   }
-  /* cozum.json: { bildirim id: { t: "gün.ay.yıl", y: "yapılan değişiklik" } } – bir talep yapılınca buraya yazılır (isim yazılmaz, dosya herkese açık);
+  /* cozum.json: { bildirim id: { t: "gün.ay.yıl", z: "yayınlandığı an", y: "yapılan değişiklik" } } – bir talep yapılınca buraya yazılır (isim yazılmaz, dosya herkese açık);
      bildirimin içinde "✅ Yapılan değişiklik", talebi yazan kişinin ekranında "Talebiniz değerlendirildi" kartı olarak görünür (gunluk.js) ve talep kendiliğinden halledildi sayılır */
   function cozumler() { return fetch("cozum.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); }
+  /* cevaplanan talep listede cevaplandığı saate (cozum.json: z) taşınır; ilk yazıldığı saat t.ilk'te kalır */
+  function one(L, CZ) {
+    L.forEach(function (t) { var z = CZ[t.id] && CZ[t.id].z; if (z && !t.ilk && !isNaN(Date.parse(z)) && Date.parse(z) > Date.parse(t.t)) { t.ilk = t.t; t.t = z; } });
+    return L.sort(function (a, b) { return Date.parse(b.t) - Date.parse(a.t); });
+  }
   function bildirimler() {
     var y = yigin[yigin.length - 1], d = y && y.classList.contains("blK") ? y : katman("Bildirimler"), gv = d.querySelector(".gv"); d.classList.add("blK");   /* açıksa yerinde yenilenir */
     gv.innerHTML = '<div class="ic"><p class="msj">Yükleniyor…</p></div>'; document.body.appendChild(d);
@@ -325,7 +330,7 @@
     Promise.all([post({ op: "talepListe", k: LSg("hp_key") }), cozumler()]).then(function (s) {
       var j = s[0], CZ = s[1] || {};
       if (!j || !j.liste) { ic.innerHTML = '<p class="msj">' + esc(j && j.error === "auth" ? "Panoların şifresi kabul edilmedi." : (j && j.error) || "Bilgi alınamadı.") + "</p>"; return; }
-      var L = j.liste.filter(function (t) { return TUR[t.tur]; });
+      var L = one(j.liste.filter(function (t) { return TUR[t.tur]; }), CZ);
       if (!L.length) { ic.innerHTML = '<p class="msj">Henüz bildirim yok.</p>'; return; }
       var iki = function (x) { return ("0" + x).slice(-2); }, bg = gunu(Date.now()), dn = gunu(Date.now() - 864e5), son = "", ls = null;
       ic.innerHTML = "";
@@ -338,6 +343,7 @@
         var cz = CZ[t.id];
         if (cz) {
           var c = document.createElement("div"); c.className = "blC"; c.innerHTML = "<b>✅ Yapılan değişiklik" + (cz.t ? " · " + esc(cz.t) : "") + "</b>" + esc(cz.y); a.insertBefore(c, a.firstChild);
+          if (t.ilk) { var it = new Date(t.ilk), sm = document.createElement("small"); sm.style.display = "block"; sm.textContent = "Talep: " + iki(it.getDate()) + "." + iki(it.getMonth() + 1) + " " + iki(it.getHours()) + ":" + iki(it.getMinutes()); a.insertBefore(sm, c.nextSibling); }
           b.querySelector("small").textContent += " · ✅ yapıldı";
           if (!t.bitti) { t.bitti = true; post({ op: "talepIsle", id: t.id, islem: "bitti", k: LSg("hp_key") }).catch(function () {}); }
         }
