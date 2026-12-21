@@ -2822,8 +2822,10 @@ HPTon.uygula();
     var GECIS = [["kart", "Üst üste kart"], ["kalkar", "Kalkar, gider"], ["takvim", "Takvim yaprağı"], ["kivrim", "Kıvrılan sayfa"], ["kitap", "Kitap yaprağı"], ["duz", "Efektsiz"]];
     function gecisNe() { var v = null; try { v = localStorage.getItem("hp_gecis"); } catch (e) {} return GECIS.some(function (g) { return g[0] === v; }) ? v : "kart"; }
     /* Kart dışındaki efektler. giden: ileride kalkan sayfa, gelen: altından/alttan çıkan sayfa; geride aynı hareket tersinden oynar */
+    /* süre (ms): okurken anlaşılacak kadar yavaş; seçim kutusundaki denemede daha da yavaş. Yeni dokunuş geçişi hemen bitirir */
+    function gecisSure(tur) { return (tur === "kalkar" ? 1500 : tur === "kart" ? 1000 : 1200) * (deneY != null ? 1.3 : 1); }
     function efektOyna(tur, K, giden, gelen, ileri) {
-      var H = K.offsetHeight, sure = tur === "kalkar" ? 640 : 480, golge = "0 12px 28px rgba(60,35,5,.4)", G, N, R = null;
+      var H = K.offsetHeight, sure = gecisSure(tur), golge = "0 12px 28px rgba(60,35,5,.4)", G, N, R = null;
       K.appendChild(gelen); K.appendChild(giden);
       if (tur === "kalkar") {
         G = [{ offset: 0, transform: "translateY(0) scale(1) rotate(0deg)", borderRadius: "0", boxShadow: "0 0 0 rgba(60,35,5,0)" }, { offset: .28, transform: "translateY(-14px) scale(.88) rotate(0deg)", borderRadius: "14px", boxShadow: golge },
@@ -2841,7 +2843,7 @@ HPTon.uygula();
         N = [{ offset: 0, filter: "brightness(.65)" }, { offset: 1, filter: "brightness(1)" }];
       }
       var yon = function (F) { return ileri ? F : F.slice().reverse().map(function (f) { return Object.assign({}, f, { offset: 1 - f.offset }); }); };
-      var o = { duration: sure, easing: "cubic-bezier(.3,.5,.4,1)", fill: "both" };
+      var o = { duration: sure, easing: "cubic-bezier(.4,.2,.4,1)", fill: "both" };
       gelen.animate(yon(N), o); if (R) ru.animate(yon(R), o);
       return giden.animate(yon(G), o);
     }
@@ -2856,15 +2858,15 @@ HPTon.uygula();
       if (tur !== "kart") {
         document.body.appendChild(K); kartK = K;
         efektOyna(tur, K, ileri ? eski : yeni, ileri ? yeni : eski, ileri).onfinish = function () { if (kartK === K) kartBitir(); };
-        kartZ = setTimeout(kartBitir, 1100); return;
+        kartZ = setTimeout(kartBitir, gecisSure(tur) + 500); return;
       }
       ust.style.boxShadow = "0 -8px 24px rgba(60,35,5,.35)";
       K.appendChild(alt); K.appendChild(ust); document.body.appendChild(K); kartK = K;
       var a = { transform: "none", borderRadius: "0", filter: "brightness(1)" }, b = { transform: "scale(.9)", borderRadius: "14px", filter: "brightness(.7)" };
-      var x = { transform: "translateY(103%)" }, y = { transform: "none" }, o = { duration: 420, easing: "cubic-bezier(.25,.6,.3,1)", fill: "both" };
+      var x = { transform: "translateY(103%)" }, y = { transform: "none" }, o = { duration: gecisSure(tur), easing: "cubic-bezier(.4,.2,.4,1)", fill: "both" };
       alt.animate(ileri ? [a, b] : [b, a], o);
       ust.animate(ileri ? [x, y] : [y, x], o).onfinish = function () { if (kartK === K) kartBitir(); };
-      kartZ = setTimeout(kartBitir, 900);   /* hareket yarıda kalırsa kart ekranda kalmasın */
+      kartZ = setTimeout(kartBitir, gecisSure(tur) + 500);   /* hareket yarıda kalırsa kart ekranda kalmasın */
     }
     /* Efekt seçimi: dokunulan efekt arkadaki sayfada bir ileri bir geri oynar, okunan yer değişmez */
     var deneY = null, deneZ = 0;
@@ -2875,7 +2877,8 @@ HPTon.uygula();
       var y = scrollY, h = Math.min(enCok(), y + innerHeight - ustBosluk()); if (h - y < 40) h = Math.max(0, y - innerHeight + ustBosluk());
       if (Math.abs(h - y) < 3) return;
       deneY = y; kartGec(h);
-      deneZ = setTimeout(function () { kartGec(y); deneZ = setTimeout(deneBitir, 1150); }, 1000);
+      var ms = gecisNe() === "duz" ? 300 : gecisSure(gecisNe());
+      deneZ = setTimeout(function () { kartGec(y); deneZ = setTimeout(deneBitir, ms + 150); }, ms + 500);
     }
     function gecisAc() {
       if (document.querySelector(".gecP")) return;
