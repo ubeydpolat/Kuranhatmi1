@@ -3,10 +3,23 @@
    Okuma için gereken dosyalar (okuma sayfası, yazı tipleri, cüz metinleri, Hizbü'l-Hakaik) okuma uygulaması
    tarafından önceden indirilir: internet yokken de okunur.
    Bildirimler: telefon izin verdikçe (arka plan eşitleme) okuma uygulamasının hazırladığı plana göre gösterilir. */
-const KAP = "hp-v1";  /* sürüm: 2026-12-20b */
+const KAP = "hp-v1";  /* sürüm: 2026-12-21a */
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 const SAKLA = /\.(json|woff2|ttf|png|js|webmanifest)$/;
+/* Okuma uygulaması bildirime dokununca beklemeden açılsın (yalnız oku/ ve kuran-oku/; panolar hep ağdan):
+   - sürümlü programlar (oku/*.js?v=…) telefondaki kopyadan hemen verilir, arkadan sunucudaki hâliyle tazelenir
+   - sayfa 1,2 saniyede ağdan gelmezse telefondaki son kopya açılır; ağdan gelen sonraki açılış için saklanır */
+const SAYFA_BEKLE = 1200;
+function hizli(e, r, ag, nav) {
+  const yol = new URL(r.url), alt = yol.pathname.slice(new URL(self.registration.scope).pathname.length);
+  if (nav ? !/^(oku|kuran-oku)\/(index\.html)?$/.test(alt) : !(/^oku\/[^/]+\.js$/.test(alt) && /[?&]v=/.test(yol.search))) return ag;
+  const zaman = y => Date.parse(y.headers.get("date")) || 0;   /* aynı sayfanın farklı linklerle saklanmış kopyalarından en yenisi */
+  const kopya = () => caches.open(KAP).then(c => nav ? c.matchAll(r, { ignoreSearch: true }).then(L => L.sort((a, b) => zaman(b) - zaman(a))[0]) : c.match(r)).catch(() => undefined);
+  e.waitUntil(ag.then(() => {}, () => {}));
+  if (!nav) return kopya().then(k => k || ag);
+  return Promise.race([ag, new Promise(t => setTimeout(t, SAYFA_BEKLE)).then(kopya).then(k => k || ag)]);
+}
 self.addEventListener("fetch", e => {
   const r = e.request;
   if (r.method !== "GET" || new URL(r.url).origin !== location.origin) return;
@@ -15,10 +28,11 @@ self.addEventListener("fetch", e => {
      yapılan düzeltmeler geç görünüyordu. Değişmemişse sunucu kısa "aynı" cevabı verir, yine hızlı açılır. */
   const nav = r.mode === "navigate", tazele = nav || /\.(js|webmanifest|html)$/.test(new URL(r.url).pathname);
   const istek = nav ? fetch(r.url, { cache: "no-cache", credentials: "same-origin" }).then(y => y.redirected ? Response.redirect(y.url, 302) : y) : fetch(r, tazele ? { cache: "no-cache" } : undefined);
-  e.respondWith(istek.then(y => {
-    if (y.ok && (r.mode === "navigate" || SAKLA.test(new URL(r.url).pathname))) { const k = y.clone(); caches.open(KAP).then(c => c.put(r, k)); }
+  const ag = istek.then(y => {
+    if (y.ok && (r.mode === "navigate" || SAKLA.test(new URL(r.url).pathname))) { const k = y.clone(); e.waitUntil(caches.open(KAP).then(c => c.put(r, k)).catch(() => {})); }
     return y;
-  }).catch(() => caches.match(r, { ignoreSearch: r.mode === "navigate" }).then(y => y || caches.match(r, { ignoreSearch: true })).then(y => y || Response.error())));
+  }).catch(() => caches.match(r, { ignoreSearch: r.mode === "navigate" }).then(y => y || caches.match(r, { ignoreSearch: true })).then(y => y || Response.error()));
+  e.respondWith(hizli(e, r, ag, nav));
 });
 
 /* ---- Bildirimler ----

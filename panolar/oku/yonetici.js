@@ -259,13 +259,20 @@
     var s = zil.querySelector("i"); s.hidden = !n; s.textContent = n > 99 ? "99+" : n;
     zil.setAttribute("aria-label", n ? "Bildirimler, " + n + " yeni" : "Bildirimler");
   }
+  /* Son liste telefonda saklanır: Bildirimler dokununca hemen açılır, arkadan yenilenir */
+  var onN = 0;
+  function sakla(L, gor) { LSs("hp_bild_liste", JSON.stringify(L.slice(0, 80).map(function (t) { var y = {}; for (var k in t) y[k] = t[k]; if (gor) y.gor = true; return y; }))); }
+  function saklanan() { try { var L = JSON.parse(LSg("hp_bild_liste") || "null"); return Array.isArray(L) && L.length ? L : null; } catch (e) { return null; } }
   function sayiAl() {
     if (!zil || document.hidden) return; sayT = Date.now();
     var pe = LSg("hp_push_ep");
     post({ op: "talepListe", say: 1, k: LSg("hp_key"), pe: pe || undefined }).then(function (j) {
       if (!j || j.error) return;
       if (pe && j.push === false && LSg("hp_push_ep") === pe) { LSs("hp_push_ep", null); pushKendi(); }   /* sunucuda kayıt düşmüşse yeniden kaydolur */
-      sayiYaz(typeof j.yeni === "number" ? j.yeni : (j.liste || []).filter(function (t) { return !t.gor; }).length);
+      var n = typeof j.yeni === "number" ? j.yeni : (j.liste || []).filter(function (t) { return !t.gor; }).length;
+      sayiYaz(n);
+      if (n && n !== onN && !document.querySelector(".blK")) { onN = n; post({ op: "talepListe", k: LSg("hp_key") }).then(function (j) { if (j && j.liste) sakla(j.liste); else onN = 0; }, function () { onN = 0; }); }   /* yeni bildirim varsa liste önceden alınır */
+      if (!n) onN = 0;
     }, function () {});
   }
   /* Uygulama kapalıyken de gelen sesli/titreşimli bildirim (sw.js: push) */
@@ -344,25 +351,26 @@
     var y = yigin[yigin.length - 1], d = y && y.classList.contains("blK") ? y : katman("Bildirimler"), gv = d.querySelector(".gv"); d.classList.add("blK");   /* açıksa yerinde yenilenir */
     gv.innerHTML = '<div class="ic"><p class="msj">Yükleniyor…</p></div>'; document.body.appendChild(d);
     var ic = gv.firstChild; if (pushVar) { var ps = pushSatir(); ps.style.margin = "14px auto 0"; gv.insertBefore(ps, ic); }
-    Promise.all([post({ op: "talepListe", k: LSg("hp_key") }), cozumler()]).then(function (s) {
-      var j = s[0], CZ = s[1] || {};
+    var goster = function (s, eskiKopya) {
+      var j = s[0], CZ = s[1] || {}, acik = [].map.call(ic.querySelectorAll(".blA:not([hidden])"), function (a) { return a.getAttribute("data-id"); }), ky = gv.scrollTop;
+      if (!eskiKopya && j && j.liste) sakla(j.liste, true);
       if (!j || !j.liste) { ic.innerHTML = '<p class="msj">' + esc(j && j.error === "auth" ? "Panoların şifresi kabul edilmedi." : (j && j.error) || "Bilgi alınamadı.") + "</p>"; return; }
       var L = one(j.liste.filter(function (t) { return TUR[t.tur]; }), CZ);
       if (!L.length) { ic.innerHTML = '<p class="msj">Henüz bildirim yok.</p>'; return; }
       var iki = function (x) { return ("0" + x).slice(-2); }, bg = gunu(Date.now()), dn = gunu(Date.now() - 864e5), son = "", ls = null;
-      ic.innerHTML = "";
+      ic.innerHTML = eskiKopya ? '<p class="msj" style="margin:10px 8px 0">Yenileniyor…</p>' : "";
       var ciz = function (L) { L.forEach(function (t) {
         var x = new Date(t.t), g = gunu(t.t);
         if (g !== son) { son = g; var h = document.createElement("h4"); h.textContent = g === bg ? "Bugün" : g === dn ? "Dün" : x.toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long" }); ls = document.createElement("div"); ls.className = "ls"; ic.appendChild(h); ic.appendChild(ls); }
         var b = document.createElement("button"); b.type = "button"; b.className = "ks bl" + (t.gor ? "" : " yeni");
         b.innerHTML = '<span class="nk"></span><span class="sm">' + TUR[t.tur][0] + '</span><span class="n">' + esc(t.isim || String(t.konu || "").replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "")) + "<small>" + esc(!t.isim && t.yer ? t.yer : (t.yer ? t.yer + " · " : "") + (t.tur === "kayit" && !t.yer ? "kayıt oldu" : TUR[t.tur][1])) + '</small></span><span class="o">' + iki(x.getHours()) + ":" + iki(x.getMinutes()) + "</span>";
-        var a = document.createElement("div"); a.className = "blA"; a.hidden = true; a.textContent = t.metin || t.konu || "";
+        var a = document.createElement("div"); a.className = "blA"; a.setAttribute("data-id", t.id); a.hidden = acik.indexOf(String(t.id)) < 0; a.textContent = t.metin || t.konu || "";
         var cz = CZ[t.id];
         if (cz) {
           var c = document.createElement("div"); c.className = "blC"; c.innerHTML = "<b>✅ Yapılan değişiklik" + (cz.t ? " · " + esc(cz.t) : "") + "</b>" + esc(cz.y); a.insertBefore(c, a.firstChild);
           if (t.ilk) { var it = new Date(t.ilk), sm = document.createElement("small"); sm.style.display = "block"; sm.textContent = "Talep: " + iki(it.getDate()) + "." + iki(it.getMonth() + 1) + " " + iki(it.getHours()) + ":" + iki(it.getMinutes()); a.insertBefore(sm, c.nextSibling); }
           b.querySelector("small").textContent += " · ✅ yapıldı";
-          if (!t.bitti) { t.bitti = true; post({ op: "talepIsle", id: t.id, islem: "bitti", k: LSg("hp_key") }).catch(function () {}); }
+          if (!t.bitti) { t.bitti = true; if (!eskiKopya) post({ op: "talepIsle", id: t.id, islem: "bitti", k: LSg("hp_key") }).catch(function () {}); }
         }
         if (!t.bitti) {
           var w = document.createElement("div"), k = document.createElement("button"); w.className = "dg"; k.type = "button"; k.className = "ana"; k.textContent = "✓ Halledildi"; w.appendChild(k); a.appendChild(w);
@@ -371,7 +379,8 @@
         b.onclick = function () { a.hidden = !a.hidden; };
         ls.appendChild(b); ls.appendChild(a);
       }); };
-      ciz(L);
+      ciz(L); gv.scrollTop = ky;
+      if (eskiKopya) return;
       /* arşivlenen eski bildirimler istenince 200'er gelir */
       var sira = 0, eskiD = function () {
         var w = document.createElement("div"), k = document.createElement("button"); w.className = "dg"; k.type = "button"; k.className = "ana"; k.textContent = "Daha eski"; w.appendChild(k); ic.appendChild(w);
@@ -379,7 +388,14 @@
       };
       if (j.eski) eskiD();
       if (L.some(function (t) { return !t.gor; })) post({ op: "talepIsle", islem: "hepsiGor", k: LSg("hp_key") }).then(function (r) { if (r && r.ok) sayiYaz(0); }, function () {});
-    }, function () { ic.innerHTML = '<p class="msj">Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin.</p>'; });
+    };
+    var bitti = false, sk = saklanan(), cz = cozumler();
+    if (sk) goster([{ liste: sk }, {}], true);
+    if (sk) cz.then(function (c) { if (!bitti) goster([{ liste: saklanan() || sk }, c], true); });
+    Promise.all([post({ op: "talepListe", k: LSg("hp_key") }), cz]).then(function (s) { bitti = true; goster(s); }, function () {
+      bitti = true; var m = sk && ic.querySelector(".msj"), y = "Bağlantı kurulamadı. ";
+      if (m) m.textContent = y + "Son kayıtlar gösteriliyor."; else ic.innerHTML = '<p class="msj">' + y + "İnternetinizi kontrol edip tekrar deneyin.</p>";
+    });
   }
   (function () {
     var p = document.getElementById("panoBtn"); if (!p) return;
