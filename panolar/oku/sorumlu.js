@@ -133,6 +133,7 @@
       '<label for="sorTel">Telefon (isteğe bağlı)</label><input id="sorTel" type="tel" inputmode="numeric" placeholder="05xx xxx xx xx">' +
       '<p class="h"></p><div class="d"><button type="button" data-x>Vazgeç</button><button type="button" class="ana" data-e>Ekle</button></div>');
     var a = s.querySelector("#sorAd"), t = s.querySelector("#sorTel"), h = s.querySelector(".h"); setTimeout(function () { a.focus(); }, 60);
+    if (window.HPIsimOner) HPIsimOner(a, t);   /* bütün hatimlerdeki kayıtlı isimlerden öneri (yeral.js) */
     s.querySelector("[data-e]").onclick = function () {
       var ad = a.value.replace(/\s+/g, " ").trim().split(" ").map(function (w) { return w ? w.charAt(0).toLocaleUpperCase("tr") + w.slice(1) : w; }).join(" ");
       if (ad.length < 3) { h.textContent = "İsmi yazın."; a.focus(); return; }

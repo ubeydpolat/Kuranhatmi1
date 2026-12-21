@@ -22,10 +22,10 @@
   var KURANLI = function (p) { return p === "kuran" || p === "kuran30" || p === "kuranhf"; };
 
   /* ---------- sunucu: aynı projenin dağıtımlarından yeni işlemleri bilen ilk cevap verir ---------- */
-  /* yönetici ya da yetkili yardımcı cihazı: "Başkası için"de kayıtlı isimler önerilir, seçilen isim kendi kaydına yazılır */
-  function YETKI() { var k = LSg("hp_key"), y = LSg("hp_yrd_k"); return k ? { k: k } : y ? { yk: y } : {}; }
+  /* yönetici, yetkili yardımcı ya da grup sorumlusu cihazı: "Başkası için"de kayıtlı isimler önerilir, seçilen isim kendi kaydına yazılır */
+  function YETKI() { var k = LSg("hp_key"), y = LSg("hp_yrd_k"), s = LSg("hp_sor_k"); return k ? { k: k } : y ? { yk: y } : s ? { sk: s } : {}; }
   function isimOner(a, tel) {
-    var Y = YETKI(); if (!a || !(Y.k || Y.yk)) return;
+    var Y = YETKI(); if (!a || !(Y.k || Y.yk || Y.sk)) return;
     var N = [], nrm = function (s) { return String(s || "").toLocaleLowerCase("tr").replace(/â/g, "a").replace(/î/g, "i").replace(/û/g, "u").trim(); }, O = document.createElement("div"); O.className = "isO"; a.after(O);
     try { N = JSON.parse(LSg("hp_isimler_tum") || "[]") || []; } catch (e) {}
     var yaz = function () { var q = nrm(a.value), W = q.split(/\s+/), L = q.length < 2 || document.activeElement !== a ? [] : N.filter(function (n) { var P = nrm(n).split(/[\s()]+/); return nrm(n) !== q && W.every(function (w) { return P.some(function (p) { return p.indexOf(w) === 0; }); }); }).slice(0, 8); O.innerHTML = L.map(function (n) { return '<button type="button">' + esc(n) + "</button>"; }).join(""); };
@@ -33,6 +33,7 @@
     O.onclick = function (e) { var b = e.target.closest("button"); if (b) { a.value = b.textContent; O.innerHTML = ""; if (tel) tel.value = ""; } };
     cagir("isimler", Y).then(function (j) { if (j && Array.isArray(j.liste)) { N = j.liste; LSs("hp_isimler_tum", JSON.stringify(N)); yaz(); } }, function () {});
   }
+  window.HPIsimOner = isimOner;   /* sorumlu.js "Kişi ekle" de kullanır */
   function cagir(op, govde) {
     var L = (window.HP_APILER || []).slice(), i = 0, son = null; try { son = localStorage.getItem("hp_yeral_api"); } catch (e) {}
     /* bu işlemleri bilen son dağıtım önce denenir (eski dağıtımları sırayla beklemeden) */
@@ -63,7 +64,7 @@
     "#yeral .sekme{display:flex;gap:6px;background:var(--kart);border:1px solid var(--cizgi);border-radius:14px;padding:4px;margin-bottom:12px}" +
     "#yeral .sekme button{flex:1;border:0;border-radius:10px;padding:11px;font:inherit;font-weight:650;background:transparent;color:var(--ink);cursor:pointer}" +
     "#yeral .sekme button[aria-pressed=true]{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f}" +
-    "#yeral .isO{display:flex;flex-direction:column;gap:6px;margin-top:6px}#yeral .isO:empty{display:none}#yeral .isO button{border:1px solid var(--cizgi);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;font:600 .95rem/1.2 system-ui,sans-serif;text-align:left;cursor:pointer}" +
+    "#yeral .isO,.sorS .isO{display:flex;flex-direction:column;gap:6px;margin-top:6px}#yeral .isO:empty,.sorS .isO:empty{display:none}#yeral .isO button,.sorS .isO button{border:1px solid var(--cizgi);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;font:600 .95rem/1.2 system-ui,sans-serif;text-align:left;cursor:pointer}" +
     "#yeral .kutu{background:var(--kart);border:1px solid var(--cizgi);border-radius:16px;padding:14px;margin-bottom:12px}" +
     "#yeral label{display:block;font-weight:650;margin:2px 0 6px}" +
     "#yeral input{width:100%;font:inherit;font-size:1.05rem;padding:11px;border-radius:12px;border:1px solid var(--cizgi);background:var(--bg);color:var(--ink);margin-bottom:10px}" +

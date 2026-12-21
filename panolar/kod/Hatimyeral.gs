@@ -1893,7 +1893,7 @@ const HatimYerAl = (function () {
       return sonuc;
     }
     if (b.op === 'sorEkle') {
-      let k; try { k = kisi_({ kim: { ad: b.ad, tel: b.tel || '', hesap: b.tel ? '' : h.sorumlu } }); } catch (e) { return { error: e.message }; }
+      let k; try { const g = { sk: b.sk, kim: { ad: b.ad, tel: b.tel || '', hesap: b.tel ? '' : h.sorumlu } }; k = kayitliKisi_(ic, g) || kisi_(g); } catch (e) { return { error: e.message }; }
       const sonuc = ic.kilitle_(() => {
         const t = ic.storeOku_('kuran'); if (!t) return { error: 'Kur\'an panosu bulunamadı' };
         const d = JSON.parse(t); let c = kol(d), yeni = false;
@@ -2057,7 +2057,7 @@ const HatimYerAl = (function () {
   }
   /* İsim yazarken öneri: bütün panolardaki bütün isimler (10. Hatim dahil; yalnız isim) */
   const isimListe_ = ic => { const N = yrdRehber_(ic).N; return Object.keys(N).map(k => N[k]).sort((a, b) => a.localeCompare(b, 'tr')); };
-  const yetkili_ = b => (!!b.k && sifreDogru_(b.k)) || (String(b.yk || '').length >= 16 && YARDIMCI.some(y => y.anahtar === ozetHex(String(b.yk))));
+  const yetkili_ = b => (!!b.k && sifreDogru_(b.k)) || (String(b.yk || '').length >= 16 && YARDIMCI.some(y => y.anahtar === ozetHex(String(b.yk)))) || !!sorumlu_(b);   /* yönetici, yardımcı ya da grup sorumlusu */
   function isimler_(ic, b) { return yetkili_(b) ? { ok: true, liste: isimListe_(ic) } : { error: 'auth' }; }
   /* Yönetici ya da yardımcı "Başkası için"de kayıtlı bir ismi telefonsuz yazarsa yer o kişinin kendi adına yazılır ("Hesap (İsim)" diye ikinci kayıt açılmaz) */
   function kayitliKisi_(ic, b) {
