@@ -387,7 +387,7 @@ const TPL=document.documentElement.cloneNode(true);
 const $=id=>document.getElementById(id);
 let S=JSON.parse($('state').textContent);
 const mig=s=>{for(const a of s.varliklar){if(a.alis==null){a.alis=a.satis=a.fiyat||0}if(!a.partiler){a.partiler=a.miktar>0?[{t:'',q:a.miktar,m:a.ref||a.satis}]:[]}}for(const a of s.varliklar){if(a.zkHafta==null)a.zkHafta=/altın/i.test(a.ad)?4:0;if(a.zkOran==null)a.zkOran=25}s.varliklar=s.varliklar.filter(a=>!a.kaynak);if(!s.pay4060){for(const a of s.varliklar){if(/gümüş/i.test(a.ad))a.maxPay=40;else if(/altın/i.test(a.ad))a.maxPay=60}s.pay4060=1}for(const a of s.varliklar)if(a.alAgirlik==null)a.alAgirlik=a.alTutar>0?+(a.alTutar/1000).toFixed(4):0;for(const g of s.gecmis||[])if(g.kz==null)g.kz=0;if(s.rev==null)s.rev=0;if(s.havuz===undefined)s.havuz=null;vidBagla(s);if(s.havuz&&!s.havuz.id){s.havuz.id='h'+s.havuz.t;for(const g of s.gecmis||[])if(g.tip==='al'&&g.kz>=s.havuz.t&&!g.hid)g.hid=s.havuz.id}return s};mig(S);
-let grR={},grAc=new Set(),acik=new Set(),undo=null,art=null,saveT=null,revKayit=null,gFiltre='hepsi',gVarF='hepsi',gMsj='',gBek=null,gsAc=false,sayfaOnce=false;
+let grR={},grAc=new Set(),acik=new Set(),undo=null,art=null,saveT=null,revKayit=null,gFiltre='hepsi',gVarF='hepsi',gMsj='',gBek=null,gsAc=false;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('tr-TR',{maximumFractionDigits:d}):'–';
 const tl=n=>'₺'+fmt(n,0);
@@ -637,9 +637,30 @@ ${partiGraf(a,L)}
 function sayfaDurum(){
  const acikS=!!document.querySelector('details.sayfa[open]');
  document.body.classList.toggle('page-open',acikS);
- try{if(acikS&&!sayfaOnce)history.pushState({maliyeSayfa:1},'');else if(!acikS&&sayfaOnce&&history.state&&history.state.maliyeSayfa)history.back()}catch(e){}
- sayfaOnce=acikS;
+ gtSync();
 }
+// ---- Geri tuşu: her açık sayfa/pencere için bir geçmiş kaydı; geri en üsttekini kapatır ----
+const GT={
+ ayar:{a:()=>document.querySelector('#kurKaynak>details').open,k:()=>{document.querySelector('#kurKaynak>details').open=false}},
+ info:{a:()=>document.querySelector('details.info').open,k:()=>{document.querySelector('details.info').open=false}},
+ gecmis:{a:()=>!$('gecmis').hidden,k:()=>gKap()},
+ katki:{a:()=>!$('katki').hidden,k:()=>kkKap()},
+ sayfa:{a:()=>!!document.querySelector('details.sayfa[open]'),k:()=>{for(const o of document.querySelectorAll('details.sayfa[open]'))o.open=false}},
+ sor:{a:()=>!$('sPan').hidden,k:()=>$('sKpt').click()}
+};
+let gtY=[],gtD=0,gtB=null;
+const gtK=()=>(history.state&&history.state.gt)||0;
+function gtSync(){
+ if(!$('uDet').open&&GT.sor.a())GT.sor.k();
+ gtY=gtY.filter(x=>GT[x].a());
+ for(const x in GT)if(GT[x].a()&&!gtY.includes(x))gtY.push(x);
+ if(gtB)return;
+ try{
+  while(gtD<gtY.length)history.pushState({gt:++gtD},'');
+  if(gtD>gtY.length){gtB=setTimeout(gtBitti,600);history.go(gtY.length-gtD)}
+ }catch(e){}
+}
+function gtBitti(){clearTimeout(gtB);gtB=null;gtD=gtK();gtSync()}
 
 const dn=a=>{const now=Date.now(),tp=tepe(a,now).tp;const t0=Math.floor(tp/6e4)*6e4,n=S.gecmis.filter(g=>gEs(g,a)&&g.tip==='al'&&tms(g.t)>=t0).length;return n<1?'YOK':n<4?'ACIK':'BEK'};
 const harc=a=>S.havuz?S.gecmis.filter(g=>gEs(g,a)&&g.tip==='al'&&g.hid===S.havuz.id).reduce((q,g)=>q+(g.tutar||0),0):0;
@@ -929,7 +950,10 @@ $('dkKaydet').addEventListener('click',dkKaydet);
 window.addEventListener('storage',e=>{if(e.key==='esikTakip'&&!art&&revCakisma(e.newValue,revKayit))$('durum').textContent='Başka sekmede değişiklik yapıldı; sayfayı yenile.'});
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches)return;if(d.matches('details.v')){d.open?acik.add(d.dataset.id):acik.delete(d.dataset.id)}if(d.matches('details.gsd'))gsAc=d.open;if(d.matches('details.gr')){d.open?grAc.add(d.dataset.gid):grAc.delete(d.dataset.gid)}
  if(d.matches('details.sayfa')){if(d.open){for(const o of document.querySelectorAll('details.sayfa[open]'))if(o!==d)o.open=false;}sayfaDurum()}},true);
-window.addEventListener('popstate',()=>{if(document.querySelector('details.sayfa[open]')){sayfaOnce=false;for(const o of document.querySelectorAll('details.sayfa[open]'))o.open=false}});
+window.addEventListener('popstate',()=>{if(gtB)return gtBitti();gtD=gtK();while(gtY.length>gtD)GT[gtY.pop()].k();gtSync()});
+document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.info,#kurKaynak>details'))gtSync()},true);
+{const o=new MutationObserver(gtSync);for(const i of ['gecmis','katki','sPan'])o.observe($(i),{attributes:true,attributeFilter:['hidden']})}
+gtD=gtK();
 const temaUygula=t=>{const r=document.documentElement;if(t){r.dataset.theme=t;r.dataset.tema=t}else{delete r.dataset.tema}};
 try{const t=localStorage.getItem('maliyeTema');if(t)temaUygula(t)}catch(e){}
 $('tBtn').addEventListener('click',()=>{const r=document.documentElement,koyu=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches,yeni=koyu?'light':'dark';temaUygula(yeni);try{localStorage.setItem('maliyeTema',yeni)}catch(e){}});
