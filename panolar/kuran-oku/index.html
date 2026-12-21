@@ -422,6 +422,8 @@ HPTon.uygula();
   var $ = function (s) { return document.querySelector(s); };
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   var q = new URLSearchParams(location.search);
+  /* Aylık hatim linkindeki ay=1, ayete gitme (ay=sûre·âyet) ile karışmasın: ayl=1 olur */
+  if (q.get("ay") === "1") { q.delete("ay"); q.set("ayl", "1"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {} }
   /* EVRAD: ?iz=umumi / ?iz=sahsi → kaldığı yer, işaret ve son cüz bu okumaya ayrı saklanır */
   var IZ = (q.get("iz") || "").replace(/[^a-z0-9]/gi, "").slice(0, 20);
   var KP = IZ ? "ko_iz_" + IZ + "_" : "ko_";
@@ -549,13 +551,13 @@ HPTon.uygula();
     var hm = String(q.get("hr") || "").split("."), ha = +hm[0], hd = +hm[1], hy = +hm[2] || 1;
     if (c0 >= 1 && c0 <= 30 && !isNaN(t0) && K) {
       tur = "k"; lk = "k" + YARI;
-      var P = [{ s: t0, c: c0 }], gun = t0, c = c0, ls = K.split("."), dur = false;
+      var P = [{ s: t0, c: c0 }], gun = t0, c = c0, ls = K.split("."), dur = false, sonB = 0;   /* sonB: sıradaki yerin de bitiş günü bilinsin */
       for (var i = 0; i < ls.length && !dur; i++) {
         var m = ls[i].split("*"), g = +m[0], n = +(m[1] || 1); if (!(g > 0) || !(n > 0)) break;
-        for (var j = 0; j < n; j++) { gun += g; c = c % 30 + 1; P.push({ s: gun, c: c }); if (gun > BUGUN) { dur = true; break; } }
+        for (var j = 0; j < n; j++) { gun += g; c = c % 30 + 1; if (sonB) { sonB = gun; dur = true; break; } P.push({ s: gun, c: c }); if (gun > BUGUN) sonB = 1; }
       }
       P.forEach(function (p, i) {
-        var e = P[i + 1] ? P[i + 1].s - 1 : p.s + 6;
+        var e = P[i + 1] ? P[i + 1].s - 1 : sonB > 1 ? sonB - 1 : p.s + 6;
         hepsi.push({ id: "k" + p.s + "." + p.c + (YARI ? "y" + YARI : ""), s: p.s, e: e, c: p.c,
           ad: p.c + ". cüz" + (YARI ? "ün " + (YARI === 1 ? "ilk" : "ikinci") + " yarısı" : "") });
       });
@@ -687,7 +689,7 @@ HPTon.uygula();
         db.append(dg("Sonra", "", function () { V.s[NS + lk] = BUGUN; sakla(); yenile(); }));
         if (L.length === 1) { w.appendChild(db); w.appendChild(dg(BIRAK_YAZI, "kucuk", function () { devret(L[0]); })); return w; }
       } else if (isaretli(bu)) {
-        w.className = "tkp sade"; w.innerHTML = "✓ " + (tur === "k" ? (q.get("ay") === "1" ? "Bu ayki cüzünüz" : "Bu haftaki cüzünüz") : "Bugünkü yeriniz") + " okundu olarak işaretli. Allah kabul etsin.";
+        w.className = "tkp sade"; w.innerHTML = "✓ " + (tur === "k" ? (q.get("ayl") === "1" ? "Bu ayki cüzünüz" : "Bu haftaki cüzünüz") : "Bugünkü yeriniz") + " okundu olarak işaretli. Allah kabul etsin.";
         if (bu.s === bu.e && tur === "k") w.innerHTML = "✓ Bugünkü cüzünüz okundu olarak işaretli. Allah kabul etsin.";
         return w;
       } else return null;
@@ -2891,6 +2893,6 @@ HPTon.uygula();
   katmanla();
 })();
 </script>
-<script src="../oku/bildirim.js?v=20261220z5"></script>
+<script src="../oku/bildirim.js?v=20261221k2"></script>
 </body>
 </html>

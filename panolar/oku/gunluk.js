@@ -58,6 +58,17 @@
     return L;
   }
   /* okuma yerleri ekranındaki kartlar + okuma sayfasının bıraktığı özet (ko_tk_ozet) */
+  /* Haftalık/aylık cüzde kalan gün ve (okumaya başlanmışsa) kalan sayfa: " (3 gün, 12 sayfa kaldı)" */
+  function kalanYaz(a) {
+    var s = +a.getAttribute("data-son"); if (!s) return "";
+    var L = [s > BUGUN ? s - BUGUN + " gün" : "bugün son gün"], m = /(\d+)\. cüz(?: \((\d)\. yarı\))?/.exec((a.querySelector(".sag") || {}).textContent || "");
+    if (m) {
+      var c = +m[1], b = 20 * (c - 1) + 1, n = c < 30 ? 20 : 24, son = b + n - 1; if (m[2] === "1") son = b + n / 2 - 1; else if (m[2] === "2") b += n / 2;
+      var p = +LSg("ko_son_" + c), t = +LSg("ko_yer_c" + c + "_t");
+      if (p > b && p <= son && t > Date.now() - 31 * 864e5) L.push(son - p + 1 + " sayfa");
+    }
+    return " (" + L.join(", ") + (s > BUGUN || L[1] ? " kaldı" : "") + ")";
+  }
   function yerler() {
     var ana = document.getElementById("liste"), A = ana ? ana.querySelectorAll("a.yer.hs") : [];
     if (!A.length) return [];
@@ -68,7 +79,7 @@
       var ad = (a.querySelector(".ad b") || {}).textContent || "";
       var kal = !o ? false : o.g === BUGUN ? o.n > 0 : kuran ? (!o.ok && o.e < BUGUN) : !(o.ok && o.e >= BUGUN - 1);
       if (kal) kalan.push({ a: a, y: yer || ad });
-      if (!(o && o.ok && o.e >= BUGUN)) bugun.push({ a: a, y: yer || ad });
+      if (!(o && o.ok && o.e >= BUGUN) && !a.getAttribute("data-ara")) bugun.push({ a: a, y: (yer || ad) + kalanYaz(a) });
     });
     var L = [];
     if (kalan.length) L.push({ id: "y:kalan", s: "⏳", y: T("gk_kalan"), alt: kalan.map(function (x) { return x.y; }).join(", "), git: kalan[0].a.href, b: T("gk_oku") });
@@ -82,30 +93,28 @@
   }
 
   /* ---------- Yenilikler: uygulamaya eklenen yeni özellikler (hata düzeltmeleri değil), her cihazda bir kez (eklendiği günden 30 gün boyunca) gösterilir ----------
+     Birden çok yenilik tek kartta alt alta yazılır (en yenisi üstte). Yazılar kısa ve sade olur.
      Yeni bir değişiklik eklenince listeye yeni kimlikle (id) bir satır eklenir. g: eklendiği gün (yıl, ay, gün).
      k: konu. Aynı konudaki düzenlemelerden yalnız en sondaki (listede en altta olan) gösterilir; o görülünce konunun hepsi görülmüş sayılır.
      Bu yüzden aynı konuya yeni satır eklenince yazısı o özelliğin son hâlini bütün olarak anlatmalı. */
   var YENILIK = [
-    { id: "n:20261220-hizbk", k: "hizbk", g: [2026, 12, 20], s: "📘", y: "Yenilik: Hizbü'l-Kur'an Hatmi", alt: "Hatim al'dan Hizbü'l-Kur'an Hatmi'ne yer alabilirsiniz. Her gün bir sonraki bölümü okursunuz, ay içinde Hizbü'l-Kur'an bir defa tamamlanır. Bugünkü bölümünüz ana ekrandaki kartta görünür." },
-    { id: "n:20261219-hatim", g: [2026, 12, 19], s: "📥", y: "Yenilik: Hatimden yer almak", alt: "Ana ekranın en altındaki “Hatim al” düğmesiyle yer alabilirsiniz. Cüz alırken istediğiniz cüzü seçebilirsiniz; doluysa en yakın boş cüzler önerilir." },
-    { id: "n:20261219-tekrar", k: "sayac", g: [2026, 12, 19], s: "📿", y: "Yenilik: Tekrarlı okumalarda sayaç", alt: "Sekine, Tahmidiye, Tefriciye gibi tekrarlı okumalarda sağ kenardaki kırmızı şeride dokunarak sayarsınız. Okunan sayı üstte görünür; yanlış sayınca yanındaki −1 ile geri alırsınız." },
-    { id: "n:20261219-sayfa", g: [2026, 12, 19], s: "📄", y: "Yenilik: Sayfa göstergesi", alt: "Okurken sayfa çevirdikçe altta kaçıncı sayfada olduğunuz ve okuduğunuz yerin toplam sayfası kısa süre görünür (ör. Tahmidiye · 3 / 22)." },
-    { id: "n:20261219-ton", k: "tema", g: [2026, 12, 19], s: "🎨", y: "Yenilik: Renk tonu seçimi", alt: "Okurken 🌙/☀️ düğmesine basılı tutun; gündüz ve gece için dörder renk tonundan istediğinizi seçebilirsiniz." },
-    { id: "n:20261219-sekine", k: "sayac", g: [2026, 12, 19], s: "📿", y: "Yenilik: Tekrarlı okumalarda sayaç", alt: "İstiğfar, Tefriciye ve Delâil salavatında sağ kenardaki kırmızı şeride dokunarak sayarsınız; okunan sayı üstte görünür, yanlış sayınca yanındaki −1 ile geri alırsınız. Sekine'de yazının sonundaki yuvarlak düğmeye basarsınız; bir sayılır ve yazı başa döner." },
-    { id: "n:20261219-gece", k: "tema", g: [2026, 12, 19], s: "🌙", y: "Yenilik: Gece / gündüz modu", alt: "Ana ekranda Menü'nün solundaki 🌙/☀️ düğmesiyle gece ve gündüz modu arasında geçebilirsiniz. Okurken bu düğmeye basılı tutarsanız gündüz ve gece için dörder renk tonundan istediğinizi seçebilirsiniz." },
-    { id: "n:20261219-okunmayan", g: [2026, 12, 19], s: "🔔", y: "Yenilik: Okunmayan yerler", alt: "Ana ekrandaki “yeriniz okunmadı” bildiriminin yazısına dokununca okunmayan yerleriniz altında sıralanır; birine dokununca o yer açılır." },
-    { id: "n:20261219-tel", g: [2026, 12, 19], s: "📱", y: "Yenilik: Telefonumu ekle", alt: "Telefon numaranız kayıtlı değilse ☰ Menü → “Telefonumu ekle” ile kaydedebilirsiniz." },
-    { id: "n:20261220-haftalik", g: [2026, 12, 20], s: "📅", y: "Yenilik: Haftalık Kur'an Hatmi", alt: "Ramazan dahil bütün sene boyunca haftada bir cüz okunur; her Cuma bir sonraki cüze geçilir, bayram Cumasında ara verilir. Yer almak için ana ekranın altındaki “Hatim al” düğmesine dokunun." },
-    { id: "n:20261220-aksaklik", g: [2026, 12, 20], s: "⚠️", y: "Yenilik: Aksaklık bildir", alt: "Programda bir aksaklık görürseniz ☰ Menü → “Aksaklık bildir” ile kısaca yazıp gönderebilirsiniz. Hangi ekranda olduğunuz gibi bilgiler kendiliğinden eklenir." },
-    { id: "n:20261220-30gun", g: [2026, 12, 20], s: "🗓", y: "Yenilik: Aylık Kur'an Hatmi", alt: "Aldığınız cüzü bir ay boyunca okursunuz; her ayın 1'inde bir sonraki cüze geçilir. Yer almak için ana ekranın altındaki “Hatim al” düğmesine dokunun." },
-    { id: "n:20261220-sahsi", g: [2026, 12, 20], s: "📗", y: "Yeni özellik eklendi.", alt: "Hatim al'dan yalnız kendinizin takip edeceğiniz şahsî hatim oluşturabilirsiniz." },
-    { id: "n:20261220-hizbk-oku", k: "hizbk", g: [2026, 12, 20], s: "📘", y: "Yenilik: Hizbü\'l-Kur\'an Hatmi", alt: "Hizbü\'l-Kur\'an Hatmi konuldu. İsteyenler Hatim al\'dan yer alabilir." },
-    { id: "n:20261221-gecmis", g: [2026, 12, 21], s: "📊", y: "Yenilik: Okuma geçmişi", alt: "☰ Menü → Okuma geçmişi'nde ne zaman, neyi, kaç sayfa ve ne kadar süre okuduğunuzu görebilirsiniz." },
-    { id: "n:20261220-sonraki", g: [2026, 12, 20], s: "⏭", y: "Yenilik: Önceden okuma", alt: "Bugünkü yerinizi okuyunca sondaki “Sonrakini oku” ile ertesi günün yerini okuyabilirsiniz. İşaretlerseniz o gün okunmuş sayılır." },
-    { id: "n:20261220-sayac2", k: "sayac", g: [2026, 12, 20], s: "📿", y: "Yenilik: Yeni sayaç", alt: "Tekrarlı okumalarda yazıya ya da alttaki +1 düğmesine dokunarak sayabilirsiniz. Sekine'de sayaç yazının sonundadır." },
-    { id: "n:20261220-digeryer", g: [2026, 12, 20], s: "📚", y: "Yenilik: Diğer okuma yerleriniz", alt: "Bir yeri okuyup sonuna geldiğinizde, diğer hatimlerde bugün okunacak yeriniz varsa altta sıralanır; dokununca o yer açılır." },
-    { id: "n:20261220-hatimduasi", g: [2026, 12, 20], s: "🤲", y: "Yenilik: Hatim Duası", alt: "Kur'an'ın sonunda, Nâs sûresinden sonra Hatim Duası okunabilir." },
-    { id: "n:20261221-yarim", g: [2026, 12, 21], s: "➗", y: "Yenilik: Yarım cüz", alt: "Hatim al'dan Kur'an hatimlerinde yarım cüz alınabilir." },
+    { id: "n:20261219-hatim", g: [2026, 12, 19], s: "📥", y: "Hatimden yer almak", alt: "Ana ekranın altındaki “Hatim al” ile yer alabilirsiniz." },
+    { id: "n:20261219-sayfa", g: [2026, 12, 19], s: "📄", y: "Sayfa göstergesi", alt: "Okurken kaçıncı sayfada olduğunuz altta kısaca görünür." },
+    { id: "n:20261219-gece", k: "tema", g: [2026, 12, 19], s: "🌙", y: "Gece ve gündüz", alt: "🌙/☀️ düğmesiyle değişir; basılı tutunca renk tonu seçilir." },
+    { id: "n:20261219-okunmayan", g: [2026, 12, 19], s: "🔔", y: "Okunmayan yerler", alt: "“Okunmadı” yazısına dokununca okunmayan yerler açılır." },
+    { id: "n:20261219-tel", g: [2026, 12, 19], s: "📱", y: "Telefonumu ekle", alt: "Numaranızı ☰ Menü'den kaydedebilirsiniz." },
+    { id: "n:20261220-haftalik", g: [2026, 12, 20], s: "📅", y: "Haftalık Kur'an Hatmi", alt: "Haftada bir cüz okunur. İsteyenler Hatim al'dan yer alabilir." },
+    { id: "n:20261220-30gun", g: [2026, 12, 20], s: "🗓", y: "Aylık Kur'an Hatmi", alt: "Ayda bir cüz okunur. İsteyenler Hatim al'dan yer alabilir." },
+    { id: "n:20261220-aksaklik", g: [2026, 12, 20], s: "⚠️", y: "Aksaklık bildir", alt: "Gördüğünüz aksaklığı ☰ Menü'den yazabilirsiniz." },
+    { id: "n:20261220-sahsi", g: [2026, 12, 20], s: "📗", y: "Şahsî Kur'an Hatmi", alt: "Hatim al'dan kendi hatminizi oluşturabilirsiniz." },
+    { id: "n:20261220-hizbk-oku", k: "hizbk", g: [2026, 12, 20], s: "📘", y: "Hizbü'l-Kur'an Hatmi", alt: "Hizbü'l-Kur'an Hatmi konuldu. İsteyenler Hatim al'dan yer alabilir." },
+    { id: "n:20261220-sonraki", g: [2026, 12, 20], s: "⏭", y: "Önceden okuma", alt: "“Sonrakini oku” ile ileriki yerinizi önceden okuyabilirsiniz." },
+    { id: "n:20261220-sayac2", k: "sayac", g: [2026, 12, 20], s: "📿", y: "Yeni sayaç", alt: "Tekrarlı okumalarda yazıya ya da +1'e dokununca sayar." },
+    { id: "n:20261220-digeryer", g: [2026, 12, 20], s: "📚", y: "Diğer yerleriniz", alt: "Okumanın sonunda diğer hatimlerdeki yerleriniz sıralanır." },
+    { id: "n:20261220-hatimduasi", g: [2026, 12, 20], s: "🤲", y: "Hatim Duası", alt: "Kur'an'ın sonuna Hatim Duası konuldu." },
+    { id: "n:20261221-gecmis", g: [2026, 12, 21], s: "📊", y: "Okuma geçmişi", alt: "Okuduklarınızı ☰ Menü → Okuma geçmişi'nde görebilirsiniz." },
+    { id: "n:20261221-yarim", g: [2026, 12, 21], s: "➗", y: "Yarım cüz", alt: "Hatim al'dan yarım cüz alınabilir." },
+    { id: "n:20261221-songun", g: [2026, 12, 21], s: "⏳", y: "Son okuma günü", alt: "Haftalık ve aylık cüzlerin son günü kartta yazar; “okunmadı” uyarısı yalnız son gün gelir." }
   ];
   var ynGor = LSj("hp_yenilik", {});
   /* Uygulamayı bu cihazda ilk kez açan (yeni kuran) kişiye eski yenilikler gösterilmez: hepsi görülmüş sayılır.
@@ -153,7 +162,9 @@
     var L = YENILIK.filter(function (x) { return !ynGor[x.id] && BUGUN - Math.round(Date.UTC(x.g[0], x.g[1] - 1, x.g[2]) / 864e5) <= 30; });
     /* aynı konudan yalnız en sondaki */
     L = L.filter(function (x, i) { return !x.k || !L.slice(i + 1).some(function (y) { return y.k === x.k; }); });
-    return L.map(function (x) { return { id: x.id, k: x.k, s: x.s, y: x.y, alt: x.alt, yn: 1 }; });
+    if (L.length < 2) return L.map(function (x) { return { id: x.id, k: x.k, s: x.s, y: "Yenilik: " + x.y, alt: x.alt, yn: 1 }; });
+    /* çoksa tek kart: en yeni 6'sı yazılır, hepsi görülmüş sayılır */
+    return [{ id: "n:toplu", L: L, s: "✨", y: "Yenilikler", alt: L.slice(-6).reverse().map(function (x) { return x.s + " " + x.alt; }).join("\n"), yn: 1, ms: 1 }];
   }
 
   /* ---------- kartlar: sırayla, deste gibi ---------- */
@@ -197,10 +208,10 @@
     }
     ciz();
     if (deneme) return;
-    S.forEach(function (x) { if (x.o) ortGor[x.id] = BUGUN; else if (x.ms) msGor[x.id] = BUGUN; else if (x.yn) { ynGor[x.id] = BUGUN; if (x.k) YENILIK.forEach(function (y) { if (y.k === x.k) ynGor[y.id] = BUGUN; }); } else gor.i[x.id] = 1; });
+    S.forEach(function (x) { if (x.o) ortGor[x.id] = BUGUN; else if (x.yn) (x.L || [x]).forEach(function (z) { ynGor[z.id] = BUGUN; }); else if (x.ms) msGor[x.id] = BUGUN; else gor.i[x.id] = 1; });
     LSs("hp_yenilik", JSON.stringify(ynGor)); LSs("hp_msj_gor", JSON.stringify(msGor)); LSs("hp_gk_gor", JSON.stringify(gor)); LSs("hp_gk_ortak", JSON.stringify(ortGor));
   }
-  var yeni = function (x) { return x.o ? !ortGor[x.id] : x.ms ? !msGor[x.id] : x.yn ? !ynGor[x.id] : !gor.i[x.id]; };
+  var yeni = function (x) { return x.o ? !ortGor[x.id] : x.yn ? !ynGor[x.id] : x.ms ? !msGor[x.id] : !gor.i[x.id]; };
 
   /* ekran hazır olunca (yükleme ekranı, izinler ya da başka pencere açık değilken) */
   var bitti = false;

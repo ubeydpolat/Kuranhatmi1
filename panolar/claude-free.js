@@ -634,6 +634,16 @@
     };
     return dene();
   }
+  /* İki kaydın yerleri: Üç Aylar tek kartta Kur'an sırasıyla birleşir, diğerlerinde yerler alt alta eklenir */
+  function okuBirlestir(E, L) {
+    if (!E) return L;
+    if (PANO !== "ucaylar") return E.concat(L);
+    var P = [], al = function (q) { var m = /(?:^|&)p=([^&]*)/.exec(q); if (m) m[1].split(",").forEach(function (x) { if (x && P.indexOf(x) < 0) P.push(x); }); };
+    E.concat(L).forEach(function (y) { al(y.q); });
+    var no = function (x) { var s = String(x.split("_")[2] || "0.0").split("."); return +s[0] * 1000 + +s[1]; };
+    P.sort(function (a, b) { return no(a) - no(b); });
+    return [{ ek: "", q: E[0].q.replace(/(^|&)p=[^&]*/, "$1p=" + P.join(",")) }];
+  }
   var OKU_PANO = { kuran: "Kur'an Hatmi", ucaylar: "Üç Aylar Hatmi", cevsen: "Cevşen Hatmi" }, okuZam = 0;
   var HPOKU = {
     taban: OKU_TABAN,
@@ -676,8 +686,12 @@
         (names || []).forEach(function (x) {
           var u = null; try { u = urlOf(x); } catch (e) {} if (!u) return; if (!Array.isArray(u)) u = [{ ek: "", u: u }];
           var L = u.filter(function (y) { return y && y.u; }).map(function (y) { return { ek: y.ek || "", q: HPOKU.sorgu(y.u) }; });
-          if (L.length) o[hsLow(hsTemiz(x))] = L;
-          if (L.length) { var pr = hsParca(x), tk = HPOKU.kod(x); dz[hsLow(hsTemiz(x))] = { ad: HPOKU.okuyucu(x), a: pr.ic && hsIsimMi(pr.ic) ? pr.dis : "", L: L }; if (tk) dz[hsLow(hsTemiz(x))].t = tk; }
+          if (!L.length) return;
+          /* sonundaki numara atılınca aynı isme düşen kayıtlar (Ahmet 1, Ahmet 2) tek kişide toplanır: hiçbir yer kaybolmaz */
+          var k = hsLow(hsTemiz(x)), pr = hsParca(x), tk = HPOKU.kod(x);
+          L = okuBirlestir(o[k], L); o[k] = L;
+          if (!dz[k]) dz[k] = { ad: HPOKU.okuyucu(x), a: pr.ic && hsIsimMi(pr.ic) ? pr.dis : "", L: L }; else dz[k].L = L;
+          if (tk && !dz[k].t) dz[k].t = tk;
         });
         LS.set("hp_oku_" + PANO, JSON.stringify({ t: Date.now(), m: o }));
         /* Tek grup linki için: okuma yerleri sunucudaki okuma dizinine de yazılır (yalnız değiştiyse) */

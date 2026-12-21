@@ -300,7 +300,15 @@
         location.href = "../mubarek/?h=" + encodeURIComponent(b.getAttribute("data-mh"));
       };
     });
+    doluYaz();
     if (window.HPYon) HPYon.yeral(ic);   /* yönetici cihazı: hatim sayfası, mübarek aç/kapat (yonetici.js) */
+  }
+  /* Hiç boş yeri kalmayan hatimde "Yer al" yerine "Dolu" yazar */
+  function doluYaz() {
+    var u = durum && durum.ucaylar, D = { ucaylar: u && u.bosCuz && u.kismiCuz && !u.bosCuz.length && !u.kismiCuz.length, cevsen: durum && durum.cevsen && durum.cevsen.dolu };
+    ["ucaylar", "cevsen"].forEach(function (p) {
+      var b = D[p] && ic.querySelector('.hatim[data-p="' + p + '"] [data-al]'); if (b) { b.textContent = "Dolu"; b.disabled = true; b.classList.remove("ana"); b.style.opacity = ".6"; }
+    });
   }
   /* Şahsî Kur'an Hatmi (sahsi.js): panoya gitmez, isim/telefon istenmez; "Oluştur" ayar penceresini açar,
      oluşturulunca bu sayfa kapanır ve kart ana ekranda görünür. Oluşturulmuşsa düğme "Ayarlar" olur. */
@@ -533,7 +541,7 @@
     var acikti = !pen.hidden;
     pen.hidden = false; document.documentElement.style.overflow = "hidden"; ciz(); pen.scrollTop = 0;
     if (!acikti) try { history.pushState({ yeral: 1 }, ""); } catch (e) {}
-    durumAl().catch(function () {});
+    durumAl().then(function () { if (!pen.hidden) doluYaz(); }, function () {});
     cagir("acikListe").then(function (j) { if (j && Array.isArray(j.liste)) { mubarek = j.liste.filter(function (e) { return !e.kapali; }); if (!pen.hidden && mubarek.length && !pen.querySelector(".kayit")) ciz(); } }, function () {});
   }
   /* "Kayıt Ol": isim ve telefon istenir; Tamam'a basınca doğrudan okuma ana ekranı açılır
@@ -692,13 +700,13 @@
   var ORTAK_HZ = { sekine: 8, tefriciye: 6, tahmidiye: 11 };
   (function () { var st = document.createElement("style"); st.textContent =
     ".anaBlok .obas{display:flex;align-items:center;justify-content:space-between;gap:8px}" +
-    ".anaBlok .rz{flex:none;font-size:.78rem;font-weight:800;padding:4px 10px;border-radius:999px;background:#1f6b4f;color:#fff;white-space:nowrap}" +
-    ".anaBlok .rz.rzD{background:#8a8a8a}.anaBlok .rz.rzT{background:#b8892b}" +
+    ".anaBlok .rz{flex:none;font-size:.78rem;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:1.5px solid #d9ad3f;white-space:nowrap}" +
+    ".anaBlok .rz.rzD{background:transparent;color:var(--soft);border-color:var(--cizgi)}" +
  ".anaBlok .ybB{display:inline-block;margin-top:6px;padding:7px 14px;border-radius:999px;border:1.5px solid #b8892b;color:#8a6516;font-weight:800;font-size:.85rem;background:transparent}" +
-    ".anaBlok .rz.rzT{background:#b8892b}.anaBlok .rzD2{color:#8a8a8a;font-weight:700}" +
+    ".anaBlok .rzD2{color:#8a8a8a;font-weight:700}" +
     ".anaBlok .yer{padding:10px 12px;margin-bottom:8px}.anaBlok .yer small{margin-top:1px}" +
     "#yaSoru .opd{display:flex;flex-direction:column;gap:8px;margin-top:4px}#yaSoru .opd button{width:100%;padding:13px;border-radius:12px;font:inherit;font-weight:800;cursor:pointer;border:0}" +
-    "#yaSoru .oAl{background:#1f6b4f;color:#fff}#yaSoru .oBr{background:#b3261e;color:#fff}#yaSoru .oYb{background:transparent;border:1.5px solid #b8892b!important;color:#8a6516}#yaSoru .oYb.on{background:#b8892b;color:#fff}" +
+    "#yaSoru .oAl{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f!important}#yaSoru .oBr{background:#b3261e;color:#fff}#yaSoru .oYb{background:transparent;border:1.5px solid #b8892b!important;color:#8a6516}#yaSoru .oYb.on{background:#b8892b;color:#fff}" +
     "#yaSoru .oVz{background:transparent;border:1.5px solid var(--cizgi,#ccc)!important;color:var(--ink)}" +
     ".anaBlok .rzY{font-weight:700;color:#1f6b4f}:root[data-theme=dark] .anaBlok .rzY{color:#7fd0a8}";
     document.head.appendChild(st); })();

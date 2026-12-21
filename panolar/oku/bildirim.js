@@ -306,13 +306,15 @@
   /* ana ekrandaki yerlerin anahtarları (hp_oku_yerler) + okuma sayfasının bıraktığı özet (ko_tk_ozet) */
   function durum() {
     var K = LSj("hp_oku_yerler", []) || [], O = LSj("ko_tk_ozet", {}) || {}, g = bugun();
-    var Y = K.map(function (k) { var o = O[k]; return { ok: o && o.ok ? 1 : 0, e: o ? (o.e != null ? o.e : o.g) : 0 }; });
+    var SL = {}; (LSj("hp_oku_liste", []) || []).forEach(function (x) { if (x && x.k && x.sl && x.sl.length) SL[x.k] = x.sl; });
+    /* sl: haftalık/aylık cüzün son günleri; bunlarda "okunmadı" hatırlatması yalnız son gün yapılır */
+    var Y = K.map(function (k) { var o = O[k], y = { ok: o && o.ok ? 1 : 0, e: o ? (o.e != null ? o.e : o.g) : 0 }; if (SL[k]) y.sl = SL[k]; return y; });
     /* Şahsî Kur'an Hatmi: bugün okuma günüyse onun yeri de sayılır (sahsi.js) */
     try { var sy = window.HPSahsi && HPSahsi.bildirimY(); if (sy) Y.push(sy); } catch (e) {}
     /* Hizbü'l-Kur'an Hatmi: bugünkü bölüm(ler) (hizbk.js) */
     try { if (window.HPHizbk) Y = Y.concat(HPHizbk.bildirimY()); } catch (e) {}
     var P = []; try { P = plan(); } catch (e) {}
-    return { g: g, Y: Y, okunmadi: Y.filter(function (y) { return !(y.ok && y.e >= g); }).length, toplam: Y.length, plan: P, ad: LSg("hp_oku_ad") || "" };
+    return { g: g, Y: Y, okunmadi: Y.filter(function (y) { return !(y.ok && y.e >= g) && !(y.sl && y.sl.indexOf(g) < 0 && g <= y.sl[y.sl.length - 1]); }).length, toplam: Y.length, plan: P, ad: LSg("hp_oku_ad") || "" };
   }
   var durumC = function (ad, v) { try { if (window.caches) return caches.open("hp-durum").then(function (c) { return c.put(new Request(TABAN + ad), new Response(JSON.stringify(v), { headers: { "Content-Type": "application/json" } })); }).catch(function () {}); } catch (e) {} return Promise.resolve(); };
   function durumYaz() { var d = durum(); durumC("hp-durum.json", d); return d; }
@@ -629,15 +631,22 @@
     if (window.HPSor) HPSor.menu(ic, P.kapa, satir);   /* grup sorumlusu cihazı: kendi hatmi (sorumlu.js) */   /* yönetici cihazı: 🗂 Panolar (yonetici.js) */
     ic.appendChild(satir("🔔", "Bildirimler", null, bildirimPanel));
     ic.appendChild(satir("📊", "Okuma geçmişi", null, gecmisPanel));
+    /* Takvim ve çizelge birer satır: tek hatim varsa doğrudan açılır, birden çoksa hatim seçtirilir */
+    var ac = function (u) { return function () { window.open("https://ubeydpolat.github.io/" + u, "_blank", "noopener"); }; }, TK = [], CZ = [];
+    var hAd = function (e) { var M = window.HPMetin, a = M ? M.T(e.ay ? "hatim_kuran30" : e.hf ? "hatim_kuranhf" : "hatim_kuran") : "Kur'an Hatmi"; return a + " · " + cuzAd(e.D.length ? (e.D.filter(function (d) { return !d.bos && d.son >= bugun(); })[0] || e).c : e.c, e.h); };
     K.forEach(function (e) {
-      var et = K.length > 1 || e.h ? esc(e.etiket || cuzAd(e.c, e.h)) : C.length ? "Kur'an Hatmi" : "", n = takvimNo(e);
-      if (n) ic.appendChild(satir("📅", "Takvime ekle", "Ekle", function () { window.open("https://ubeydpolat.github.io/Kuranhatmi1/t.html?" + n, "_blank", "noopener"); }, et));
-      else if ((e.ay || e.hf) && e.ta >= 1 && e.ta <= 30) ic.appendChild(satir("📅", "Takvime ekle", "Ekle", function () { window.open("https://ubeydpolat.github.io/Kuranhatmi1/t.html?" + (e.hf ? "h" : "a") + e.ta, "_blank", "noopener"); }, et));
-      ic.appendChild(satir("🗓", "Senelik hatim çizelgesi", "Göster", function () { cizelgeAc(e); }, et));
+      var n = takvimNo(e);
+      if (n) TK.push([hAd(e), ac("Kuranhatmi1/t.html?" + n)]);
+      else if ((e.ay || e.hf) && e.ta >= 1 && e.ta <= 30) TK.push([hAd(e), ac("Kuranhatmi1/t.html?" + (e.hf ? "h" : "a") + e.ta)]);
+      CZ.push([hAd(e), function () { cizelgeAc(e); }]);
     });
-    C.forEach(function (e) {
-      ic.appendChild(satir("📅", "Takvime ekle", "Ekle", function () { window.open("https://ubeydpolat.github.io/Cevsenhatmi/t.html?" + e.n, "_blank", "noopener"); }, K.length || C.length > 1 ? esc(e.etiket) : ""));
-    });
+    C.forEach(function (e) { TK.push([e.etiket, ac("Cevsenhatmi/t.html?" + e.n)]); });
+    var tekSatir = function (ikon, yazi, dugme, S) {
+      if (S.length) ic.appendChild(satir(ikon, yazi, dugme, S.length === 1 ? S[0][1] : function () {
+        var P2 = pencere(ikon + " " + yazi, 1); S.forEach(function (x) { P2.ic.appendChild(satir(ikon, esc(x[0]), null, function () { P2.kapa(); x[1](); })); });
+      }));
+    };
+    tekSatir("📅", "Takvime ekle", "Ekle", TK); tekSatir("🗓", "Senelik hatim çizelgesi", "Göster", CZ);
     /* düğme durumu gösterir: İndir → … → ✓ (indirilmişse ✓; dokununca yeniden indirir) */
     var iS = satir("📥", "İnternetsiz okuma", LSg("hp_indir_v") === INDIR_V ? "✓" : "İndir", function () {
       var b = iS.querySelector(".sd"); b.textContent = "…";
@@ -672,8 +681,9 @@
     var tr = (/SamsungBrowser\/[\d.]+|EdgA?\/[\d.]+|OPR\/[\d.]+|CriOS\/[\d.]+|Chrome\/[\d.]+|Version\/[\d.]+ (?:Mobile\/\S+ )?Safari|Firefox\/[\d.]+/.exec(u) || [""])[0];
     var yk = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone ? "yüklü uygulama" : /; wv\)|WhatsApp|FBAN|Instagram/.test(u) ? "uygulama içi tarayıcı" : "tarayıcı";
     L.push("Cihaz: " + [os, tr, yk, innerWidth + "×" + innerHeight, navigator.onLine === false ? "internet yok" : ""].filter(Boolean).join(" · "));
-    var sc = document.querySelector('script[src*="bildirim.js"]'), v = sc && /[?&]v=([^&]+)/.exec(sc.src);
-    if (v) L.push("Sürüm: " + v[1]);
+    /* sürüm: yüklü dosyaların en yenisi */
+    var v = [].map.call(document.querySelectorAll('script[src*="?v="]'), function (s) { return (/[?&]v=([^&]+)/.exec(s.src) || [])[1] || ""; }).sort().pop();
+    if (v) L.push("Sürüm: " + v);
     try { var H = JSON.parse(LSg("hp_hata") || "[]").slice(0, 3); if (H.length) L.push("Son hatalar:\n" + H.map(function (h) { return "· " + z(h.t) + " " + h.s + ": " + h.m; }).join("\n")); } catch (x) {}
     return { ekran: ekr, metin: L.join("\n") };
   }
@@ -1040,7 +1050,7 @@
     ".hpBuy .x{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#111;font:700 1.2rem system-ui;cursor:pointer}" +
     ".hpAyar.ust{z-index:82}.hpAyarK .bas{display:flex;align-items:center;gap:8px;margin-bottom:6px}.hpAyarK .bas h2{flex:1;margin:0;text-align:left}" +
     ".hpAyarK .bas .x{display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;background:transparent;color:var(--ink,#1d2a24);border:1.5px solid var(--cizgi,#e7cfa9)}" +
-    ".hpAyarK .irtB{display:flex;gap:10px;padding:8px 4px 12px}.hpAyarK .irtB a{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:999px;font-weight:700;text-decoration:none;color:#fff;background:var(--yesil,#0f3d2e)}.hpAyarK .irtB a.wa{background:#1f9d55}.hpAyarK .irtB svg{width:20px;height:20px;fill:currentColor}" +
+    ".hpAyarK .irtB{display:flex;gap:10px;padding:8px 4px 12px}.hpAyarK .irtB a{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:999px;font-weight:700;text-decoration:none;color:var(--dY,#245e4a);background:var(--dB,#fbf0d6);border:2px solid #d9ad3f}.hpAyarK .irtB a.wa{background:#1f9d55;color:#fff;border-color:#1f9d55}.hpAyarK .irtB svg{width:20px;height:20px;fill:currentColor}" +
     ".hpAyarK hr.mAy{border:0;border-top:2px solid var(--cizgi,#e7cfa9);margin:6px 0}" +
     ".gcU{display:flex;gap:8px}.gcU select{flex:1;min-width:0}.gcS{display:flex;gap:6px;margin:2px 0 10px}.gcS button{flex:1;min-height:42px;border-radius:10px;border:1px solid var(--cizgi,#e7cfa9);background:transparent;color:inherit;font:inherit;font-weight:700}.gcS button[aria-pressed=true]{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border-color:#d9ad3f}" +
     ".gcI table{width:100%;border-collapse:collapse;font-size:.86rem}.gcI th{text-align:left;font-size:.78rem;color:var(--soft,#6b5b45);padding:4px;border-bottom:1px solid var(--cizgi,#e7cfa9)}.gcI td{padding:6px 4px;border-bottom:1px solid var(--cizgi,#e7cfa9);vertical-align:top}.gcI td small{display:block;color:var(--soft,#6b5b45);font-size:.76rem}.gcT{text-align:right;margin:10px 2px 0;font-size:.95rem}" +

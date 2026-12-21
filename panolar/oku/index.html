@@ -155,7 +155,7 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
   #irtibat .ib { display:flex; gap:12px; justify-content:center; }
   #irtibat a { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-width:130px; padding:12px 16px; border-radius:999px; font-weight:700; text-decoration:none; color:#fff; }
   #irtibat a svg { width:22px; height:22px; fill:currentColor; flex:none; }
-  #irtibat .ara { background:var(--yesil); }
+  #irtibat .ara { background:var(--dB); color:var(--dY); border:2px solid #d9ad3f; }
   #irtibat .wa { background:#1f9d55; }
   html.girisEk #ust #ayarBtn { display:none; }
   /* kayıt olmuş (henüz hatim yeri olmayan) kişi okuma ekranında ☰ Menü'yü görür: hatim yeri oradan alınır */
@@ -172,7 +172,7 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
   #ust button { width:38px; height:38px; padding:0 !important; border-radius:50% !important; font-size:1.05rem !important; display:grid; place-items:center; line-height:1; }
   #ust #yukle { grid-column:auto; } #ust button[hidden] { display:none !important; }
   .yer.hs { padding:12px 14px; margin-bottom:8px; } .yer.hs .ad { flex:1; min-width:0; } .yer.hs b { font-size:1.05rem; display:inline; }
-  .yer.hs .ek { color:var(--soft); font-weight:600; font-size:.85rem; margin-left:6px; }
+  .yer.hs .ek { color:var(--soft); font-weight:600; font-size:.85rem; margin-left:6px; } .yer.hs .ek.sg { display:block; margin:2px 0 0; } .yer.hs[data-kur] { gap:10px; } .yer.hs[data-kur] b { font-size:.97rem; }
   .yer.hs .sag { flex:none; color:var(--soft); font-weight:700; font-size:.9rem; text-align:right; } .yer.hs .sag .tm { color:var(--yesil); margin-left:4px; }
   [data-theme="dark"] .yer.hs .sag .tm { color:var(--altin); }
   .yer.hs .dr { margin:0 0 0 6px; padding:1px 7px; }
@@ -880,7 +880,8 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   var ad = (q.get("ad") || "").slice(0, 60);
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   /* l = "Etiket|okuma sayfasının sorgusu" (yalnız okuma sayfasının kendi parametreleri geçirilir) */
-  var L = q.getAll("l").map(function (x) { var i = x.indexOf("|"); return i < 0 ? null : { ad: x.slice(0, i).slice(0, 80), q: x.slice(i + 1).replace(/&?(y|geri)=[^&]*/g, "") }; })
+  var temizQ = function (t) { return t.replace(/(^|&)ay=1(?=&|$)/, "$1ayl=1").replace(/(^|&)(y|geri)=[^&]*/g, "").replace(/^&/, ""); };   /* aylık işareti (ay=1), ayete gitme (ay=) ile karışmasın diye ayl=1 olur */
+  var L = q.getAll("l").map(function (x) { var i = x.indexOf("|"); return i < 0 ? null : { ad: x.slice(0, i).slice(0, 80), q: temizQ(x.slice(i + 1)) }; })
     .filter(function (x) { return x && /^[\w=&.*%,()!~'\-]+$/.test(x.q); });
   if (ad) { document.title = ad + " – Okuma yerleri"; document.getElementById("bas").textContent = T("liste_baslik", { ad: ad }); }
   document.getElementById("alt").textContent = T("liste_alt");
@@ -904,6 +905,20 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     } catch (e) {}
     return "";
   };
+  /* Kur'an hatmi yerinin adı ve dönemlerin son günleri: L (günlükte her gün), son: içinde bulunulan haftalık/aylık dönemin son günü
+     (günlükte 0), ara: cüz okunmayan bayram haftası. Linkteki t hafta ortası olabilir. */
+  var kurAd = function (qs) { var u = new URLSearchParams(qs); return T(u.get("ayl") === "1" ? "hatim_kuran30" : u.get("hf") === "1" ? "hatim_kuranhf" : "hatim_kuran"); };
+  var sonGunler = function (qs) {
+    var u = new URLSearchParams(qs), g = gunNo0(u.get("t")), K = u.get("k"), R = [], son = 0, ara = false, ilk = 0, ay = u.get("ayl") === "1"; if (!u.get("c") || isNaN(g) || !K) return { L: R };
+    K.split(".").some(function (x) {
+      var m = x.split("*"), d = +m[0], n = +(m[1] || 1); if (!(d > 0) || !(n > 0)) return true;
+      for (; n--; g += d) { var s = ay ? g + d - 1 : Math.min(g - (g % 7 + 6) % 7 + 6, g + d - 1), gl = d === 1 && !ay && !(!ilk && g % 7 === 0 && !n);   /* Perşembe açılan linkte ilk aralık 1 gündür, günlük değildir */
+        if (g <= BUGUN && g + d > BUGUN) { if (s < BUGUN) ara = true; else if (!gl) son = s; } ilk = 1;
+        if (s >= BUGUN) R.push(s); if (g > BUGUN + 60) return true; }
+    });
+    return { L: R, son: son, ara: ara };
+  };
+  var AYK = "Ocak'a,Şubat'a,Mart'a,Nisan'a,Mayıs'a,Haziran'a,Temmuz'a,Ağustos'a,Eylül'e,Ekim'e,Kasım'a,Aralık'a".split(",");
   var ana = document.getElementById("liste");
   if (!L.length) { ana.innerHTML = '<p class="bos">Bu linkte okuma yeri yok.<br>Size gönderilen okuma uygulaması linkini bir kez açın; sonra bu uygulama hep o yerleri gösterir.</p>'; return; }
   var geri = (function () { var g = new URLSearchParams(q.toString()); g.delete("k"); g.delete("t"); g.delete("tl"); return location.origin + location.pathname + "?" + g.toString(); })();
@@ -921,10 +936,14 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   };
   ana.innerHTML = L.map(function (x) {
     var u = "../kuran-oku/?" + x.q + (ad && !/(^|&)ad=/.test(x.q) ? "&ad=" + encodeURIComponent(ad) : "") + "&hb=" + encodeURIComponent(x.ad) + "&y=1&geri=" + encodeURIComponent(geri);
-    var p = x.ad.split(" – "), b = p.shift(), e = p.filter(function (t) { return !/^\s*\d+\s*\.?\s*hatim\s*$/i.test(t); }).join(" – "); /* "N. Hatim" ibaresi gösterilmez */
-    LIS.push({ u: u, s: ik(b), b: b, e: e, y: bugunYer(x.q) });
+    var p = x.ad.split(" – "), b = p.shift(), kur = /(^|&)c=\d/.test(x.q) && /(^|&)k=/.test(x.q);
+    /* "N. Hatim" ve hatmin tekrar yazılan adı gösterilmez; yarısı zaten sağdaki cüzde yazar */
+    var e = p.map(function (t) { return kur ? t.replace(/^\s*(\d+\s*\.?\s*hatim|(ayl[ıi]k|haftal[ıi]k|30\s*g[üu]n)[^(]*)/i, "").replace(/\((ilk|ikinci) yarı\)/, "").trim() : t; }).filter(Boolean).join(" – ");
+    if (kur) b = kurAd(x.q);
+    var S = kur ? sonGunler(x.q) : { L: [] }, sg = S.son ? new Date(S.son * 864e5) : null;
+    LIS.push({ u: u, s: ik(b), b: b, e: e, y: bugunYer(x.q), sl: S.L.slice(0, 9) });
     /* tek satır: simge · hatim adı (ek bilgi) · sağda bugünkü yer ve okundu işareti */
-    return '<a class="yer hs" href="' + esc(u) + '"><span class="ik">' + ik(b) + '</span><span class="ad"><b>' + esc(b) + "</b>" + (e ? '<span class="ek">' + esc(e) + "</span>" : "") + '</span><span class="sag">' + esc(bugunYer(x.q)) + durum(x) + '</span><span class="ok">›</span></a>';
+    return '<a class="yer hs"' + (kur ? ' data-kur' : "") + (S.son || S.ara ? ' data-son="' + (S.son || S.L[0] || 0) + '"' + (S.ara ? ' data-ara="1"' : "") : "") + ' href="' + esc(u) + '"><span class="ik">' + ik(b) + '</span><span class="ad"><b>' + esc(b) + "</b>" + (e ? '<span class="ek">' + esc(e) + "</span>" : "") + (sg ? '<span class="ek sg">' + (S.son === BUGUN ? "Bugün son gün" : sg.getUTCDate() + " " + AYK[sg.getUTCMonth()] + " kadar") + "</span>" : "") + '</span><span class="sag">' + esc(bugunYer(x.q)) + durum(x) + '</span><span class="ok">›</span></a>';
   }).join("") +   /* "Başka isimle açın" ☰ Menü'de */
     /* altta "Hatim al" (kolay ulaşılsın diye; ☰ Menü'deki de durur); "Allah kabul etsin" daima en sonda */
     '<div class="secim hatimAlt"><button type="button"><svg width="16" height="16" viewBox="0 0 22 22" style="vertical-align:-2px;margin-right:4px" aria-hidden="true"><path d="M8 2h6v6h6v6h-6v6H8v-6H2V8h6z" fill="#245e4a"/></svg>' + esc(T("ayar_hatim_al")) + '</button></div>' +
@@ -941,7 +960,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     var so = JSON.parse(sessionStorage.getItem("hp_simdi_oku") || "null");
     if (so && so.q) {
       sessionStorage.removeItem("hp_simdi_oku");
-      var sq = so.q.replace(/&?(y|geri)=[^&]*/g, ""), si = L.map(function (x) { return x.q; }).indexOf(sq);
+      var sq = temizQ(so.q), si = L.map(function (x) { return x.q; }).indexOf(sq);
       if (si >= 0) { window.hpGidiyor = true; location.href = LIS[si].u + (so.ya ? "&ya=" + so.ya : ""); return; }
     }
   } catch (e) {}
@@ -965,12 +984,12 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   f.hidden = false;
 })();
 </script>
-<script src="bildirim.js?v=20261220h2"></script>
-<script src="kitap.js?v=20261220s1"></script>
-<script src="yeral.js?v=20261221y4"></script>
+<script src="bildirim.js?v=20261221k2"></script>
+<script src="kitap.js?v=20261221k2"></script>
+<script src="yeral.js?v=20261221k2"></script>
 <script src="sahsi.js?v=20261220s5"></script>
 <script src="hizbk.js?v=20261221h1"></script>
-<script src="gunluk.js?v=20261221z1"></script>
+<script src="gunluk.js?v=20261221k2"></script>
 <script src="geri.js?v=20261220s1"></script>
 <script>/* Grup sorumlusu bölümü: sorumluya gönderilen linkle (?sor=ANAHTAR) bir kez etkinleşir; yalnız o cihazda yüklenir */try{var sm=/[?&]sor=([a-z0-9]{8,40})/i.exec(location.search),sa=!!sm;if(sm){localStorage.setItem("hp_sor_k",sm[1]);history.replaceState(history.state,"",location.pathname+location.search.replace(/([?&])sor=[^&]*&?/,"$1").replace(/[?&]$/,"")+location.hash)}if(localStorage.getItem("hp_sor_k")){var ss=document.createElement("script");ss.src="sorumlu.js?v=20261220s1";if(sa)ss.onload=function(){setTimeout(function(){if(window.HPSor)HPSor.ac()},1200)};document.body.appendChild(ss)}}catch(e){}</script>
 <script>/* Yönetici bölümü yalnız panoların şifresi kayıtlı cihazda yüklenir (okuyucuların uygulaması ağırlaşmaz) */try{if(localStorage.getItem("hp_key")){var ys=document.createElement("script");ys.src="yonetici.js?v=20261221t2";document.body.appendChild(ys)}}catch(e){}</script>

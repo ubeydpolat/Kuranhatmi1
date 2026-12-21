@@ -284,7 +284,7 @@
       '<button type="button" class="a">Oku</button><button type="button" class="x" aria-label="Sonra" title="Sonra">✕</button>';
     var sonra = function () { kp[tur] = d.g; LSs("hp_uyari_kapat", JSON.stringify(kp)); w.remove(); };
     w.querySelector(".x").onclick = sonra;
-    var okunmayan = function () { return [].filter.call(document.querySelectorAll("#liste a.yer"), function (a) { return !a.querySelector(".dr.tm"); }); };
+    var okunmayan = function () { return [].filter.call(document.querySelectorAll("#liste a.yer"), function (a) { return !a.querySelector(".dr.tm") && !(+a.getAttribute("data-son") > d.g); }); };
     w.querySelector(".a").onclick = function () { var h = okunmayan()[0]; if (h) location.href = h.href; else { var s = document.getElementById("shKart"); if (s) s.click(); } };
     /* bildirim yazısına dokununca okunmayan yerler altında açılır / kapanır; birine dokununca o yer açılır */
     var kl = document.createElement("div"); kl.className = "kl"; kl.hidden = true; w.appendChild(kl);

@@ -36,7 +36,7 @@ async function hatirlat() {
   const y = await c.match(TABAN + "hp-durum.json"); if (!y) return;
   const d = await y.json(); if (!Array.isArray(d.plan)) return;
   const n = new Date(), g = Math.round(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 864e5), now = n.getTime();
-  const okunmadi = (d.Y || []).filter(x => !(x.ok && x.e >= g)).length, toplam = (d.Y || []).length;
+  const okunmadi = (d.Y || []).filter(x => !(x.ok && x.e >= g) && !(x.sl && x.sl.indexOf(g) < 0 && g <= x.sl[x.sl.length - 1])).length, toplam = (d.Y || []).length;
   const gk = await c.match(TABAN + "hp-bild-son.json"); const gitti = (gk ? await gk.json().catch(() => ({})) : {}) || {};
   for (const k of Object.keys(gitti)) if (!(gitti[k] >= g - 3)) delete gitti[k];
   const sec = []; let son = null, yeni = 0;
