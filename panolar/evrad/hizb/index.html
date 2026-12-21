@@ -103,7 +103,7 @@
   function arSayi(n) { return String(n).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }); }
   /* Allah lafzı kırmızı (Kur'an okuma sayfasındaki gibi) */
   function lafz(t) { return t.replace(/(\S*لّٰه[ً-ْٰ]*(?:م[ً-ْ]*)?)/g, '<span class="lafz">$1</span>'); }
-  function vakf(t) { return t.replace(/ؕ/g, '<span class="vakf">ط</span>'); }
+  function vakf(t) { return t.replace(/\u08D9/g, "").replace(/ؕ/g, '<span class="vakf">ط</span>'); }
   /* Osman Taha yazı tipi rakamları ayet süsü olarak çizer: bab/ayet numarası ﴿n﴾ süslü yazılır,
      diğer rakamlar (ör. "١١-٣٣-١٠٠ دفعه") ve virgül (،) düz yazı tipiyle */
   function no(t) {
@@ -111,7 +111,7 @@
   }
   function harekesiz(s) { var h = (s.match(/[ً-ْٰ]/g) || []).length, l = (s.match(/[ء-يپچگ]/g) || []).length; return l > 8 && h / l < 0.15; }
 
-  fetch("metin.json?v=5").then(function (r) { return r.json(); }).then(basla).catch(function () {
+  fetch("metin.json?v=6").then(function (r) { return r.json(); }).then(basla).catch(function () {
     $("icerik").innerHTML = '<p class="yuk">⚠ Metin yüklenemedi. İnternet bağlantınızı kontrol edin.</p>';
   });
 

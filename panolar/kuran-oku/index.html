@@ -259,6 +259,7 @@ HPTon.uygula();
   .alti.a1::after, .alti.a2::after { content:""; bottom:.1em; width:.2em; height:.2em; border:.045em solid currentColor; border-radius:50%; box-sizing:border-box; }
   .alti.a2::after { background:radial-gradient(circle, currentColor 0 28%, transparent 32%); }
   .alti.a3::after { content:"نِ"; font-family:"KuranYazi",serif; font-size:.45em; line-height:1; bottom:.05em; }
+  .alti.a3.es::after { bottom:-.42em; } /* iki esrenin altında: esreye değmesin */
   .cno { font-family:"MushafYazi",serif; color:var(--ayet); white-space:nowrap; font-size:1em; }
   .cicek { font-family:"MushafYazi",serif; color:var(--cicek); white-space:nowrap; font-size:.9em; margin:0 .08em; font-weight:700; }
   /* Münâcât-ül Kur'an: her kısmın başındaki sure ismi kırmızı */
@@ -990,7 +991,7 @@ HPTon.uygula();
   var VK = { "\u0615": "ط", "\u0617": "ز", "\u08D5": "ص", "\u08D6": "ع", "\u08D7": "ق", "\u08DE": "قف" };
   function vakf(t) {
     return t.replace(/[\u0615\u0617\u08D5-\u08D7\u08DE]/g, function (c) { return '<span class="vakf">' + VK[c] + "</span>"; })
-      .replace(/\uE020([^\uE021-\uE023]*)([\uE021-\uE023])/g, function (m, h, k) { return '<span class="alti ' + (k === "\uE021" ? "a1" : k === "\uE022" ? "a2" : "a3") + '">' + h + "</span>"; })
+      .replace(/\uE020([^\uE021-\uE023]*)([\uE021-\uE023])/g, function (m, h, k) { return '<span class="alti ' + (k === "\uE021" ? "a1" : k === "\uE022" ? "a2" : /\u064D/.test(h) ? "a3 es" : "a3") + '">' + h + "</span>"; })
       .replace(/\uE011/g, '<span class="alt">○</span>').replace(/\uE012/g, '<span class="alt">◉</span>')
       .replace(/\u06E3/g, "\u06DC").replace(/\u06EB/g, "\u06EC");
   }
@@ -2384,7 +2385,7 @@ HPTon.uygula();
   function yukleHizb() {
     $("#bas").textContent = "Hizbü'l-Hakaik"; document.title = "Hizbü'l-Hakaik";
     $("#icerik").innerHTML = '<div class="yuk">Yükleniyor…</div>';
-    fetch("../evrad/hizb/metin.json?v=5").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (V) {
+    fetch("../evrad/hizb/metin.json?v=6").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (V) {
       /* Sureler (k satırları) Diyanet mushafı verisinden (Kur'an okumadaki metnin aynısı) yazılır */
       var cz = [];
       hzSatirlar(V.b, HZ).x.forEach(function (x) { if (x[1] === "k") x[2][3].forEach(function (c) { if (cz.indexOf(c) < 0) cz.push(c); }); });
@@ -3017,6 +3018,6 @@ HPTon.uygula();
   katmanla();
 })();
 </script>
-<script src="../oku/bildirim.js?v=20261221k5"></script>
+<script src="../oku/bildirim.js?v=20261221n1"></script>
 </body>
 </html>
