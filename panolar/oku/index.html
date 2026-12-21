@@ -933,7 +933,25 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     var i = String(k).indexOf("|"), u = new URLSearchParams(String(k).slice(i + 1)); if (!u.get("c") || !u.get("k")) return "";
     u.delete("t"); u.delete("k"); u.sort(); return String(k).slice(0, i + 1) + u.toString();
   };
+  /* Her gün okunan yerler (Cevşen hr=, Üç Aylar p=&g=1): durum doğrudan işaretlerden (ko_tk) hesaplanır. Linkteki gün (hr) ya da yer listesi değişince
+     özet bulunamıyor, dünkü okunmayan yer ana ekranda görünmüyordu (2026-12-21). ekle: yer bu telefonda ilk kez görülüyorsa günü yazılır */
+  window.hpGunluk = function (k, ekle) {
+    var i = String(k).indexOf("|"), u = new URLSearchParams(String(k).slice(i + 1)), ns = String(k).slice(0, i + 1), m = String(u.get("hr") || "").split("."), a = +m[0], h = +m[1], y = +m[2] || 1, V = {}, lk, id;
+    var md = function (x) { return (x % 14 + 14) % 14; };
+    if (a >= 1 && a <= 14 && h > 0) { lk = "c" + md(a - 1 - h * y) + "." + y; id = function (d) { return "c" + d + "." + (md(a - 1 + (d - h) * y) + 1); }; }
+    else if (u.get("p") && u.get("g") === "1") { lk = "u"; id = function (d) { return "u" + d; }; }
+    else return null;
+    var t = new Date(), g = Math.round(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 864e5);
+    try { V = JSON.parse(localStorage.getItem("ko_tk") || "{}") || {}; } catch (e) {}
+    V.m = V.m || {}; V.i = V.i || {};
+    if (!V.i[ns + lk]) { if (!ekle) return { g: g, n: 0, ok: 0, e: g }; V.i[ns + lk] = g; try { localStorage.setItem("ko_tk", JSON.stringify(V)); } catch (e) {} }
+    var ok = function (d) { return !!V.m[ns + id(d)]; }, n = 0, e = g;
+    for (var d = g - 1; d >= Math.max(V.i[ns + lk], g - 7); d--) if (!ok(d)) n++;
+    if (ok(g)) while (e < g + 40 && ok(e + 1)) e++;
+    return { g: g, n: n, ok: ok(g) ? 1 : 0, e: e };
+  };
   window.hpOzBul = function (O, k) {
+    var gl = hpGunluk(k); if (gl) return gl;
     var n = hpOzNorm(k), d = new Date(), g = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5), en = null; if (!n) return O[k];
     for (var x in O) { if (!O[x] || hpOzNorm(x) !== n) continue; if (O[x].ok && O[x].e >= g) return O[x]; if (!en || O[x].g > en.g) en = O[x]; }
     return en || undefined;
@@ -946,8 +964,9 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     var u = new URLSearchParams(x.q), a = u.get("ad") || ad;
     ["ad", "s", "bas", "kz", "y", "geri"].forEach(function (k) { u.delete(k); });
     var k = a.toLocaleLowerCase("tr").replace(/\s+/g, " ").trim() + "|" + u.toString(); KEYS.push(k);
+    if (!(window.HPMetin && HPMetin.KISITLI)) hpGunluk(k, 1);
     var o = hpOzBul(OZ, k); if (!o) return "";
-    if (o.g === BUGUN && o.n) return '<em class="dr bek" title="' + o.n + ' yer işaretlenmedi">🕊</em>';
+    if (o.g === BUGUN ? o.n : !o.ok && o.e < BUGUN) return '<em class="dr bek" title="' + (o.n || 1) + ' yer işaretlenmedi">🕊</em>';
     return o.ok && (o.e != null ? o.e >= BUGUN : o.g === BUGUN) ? '<em class="dr tm">✓</em>' : "";
   };
   ana.innerHTML = L.map(function (x) {
