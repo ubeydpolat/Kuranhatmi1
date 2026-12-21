@@ -317,7 +317,7 @@
       if (!L.length) { ic.innerHTML = '<p class="msj">Henüz bildirim yok.</p>'; return; }
       var iki = function (x) { return ("0" + x).slice(-2); }, bg = gunu(Date.now()), dn = gunu(Date.now() - 864e5), son = "", ls = null;
       ic.innerHTML = "";
-      L.forEach(function (t) {
+      var ciz = function (L) { L.forEach(function (t) {
         var x = new Date(t.t), g = gunu(t.t);
         if (g !== son) { son = g; var h = document.createElement("h4"); h.textContent = g === bg ? "Bugün" : g === dn ? "Dün" : x.toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long" }); ls = document.createElement("div"); ls.className = "ls"; ic.appendChild(h); ic.appendChild(ls); }
         var b = document.createElement("button"); b.type = "button"; b.className = "ks bl" + (t.gor ? "" : " yeni");
@@ -335,7 +335,14 @@
         }
         b.onclick = function () { a.hidden = !a.hidden; };
         ls.appendChild(b); ls.appendChild(a);
-      });
+      }); };
+      ciz(L);
+      /* arşivlenen eski bildirimler istenince 200'er gelir */
+      var sira = 0, eskiD = function () {
+        var w = document.createElement("div"), k = document.createElement("button"); w.className = "dg"; k.type = "button"; k.className = "ana"; k.textContent = "Daha eski"; w.appendChild(k); ic.appendChild(w);
+        k.onclick = function () { k.disabled = true; post({ op: "talepListe", arsiv: sira + 1, k: LSg("hp_key") }).then(function (r) { if (!r || !r.liste) { k.disabled = false; return; } sira++; w.remove(); ciz(r.liste.filter(function (t) { return TUR[t.tur]; })); if (r.eski) eskiD(); }, function () { k.disabled = false; }); };
+      };
+      if (j.eski) eskiD();
       if (L.some(function (t) { return !t.gor; })) post({ op: "talepIsle", islem: "hepsiGor", k: LSg("hp_key") }).then(function (r) { if (r && r.ok) sayiYaz(0); }, function () {});
     }, function () { ic.innerHTML = '<p class="msj">Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin.</p>'; });
   }

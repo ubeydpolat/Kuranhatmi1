@@ -4,11 +4,11 @@
  *
  * Bu dosya Apps Script projesinde ayrı bir dosyadır (Hatimyeral). İstekler Mubarekhatim dosyasındaki
  * mubarekDoPost üzerinden buraya gelir (yerDurum / yerTeklif / yerAl). Panoların verileri, Hatimpsnolari
- * dosyasının kullandığı "Hatim Panoları Veri" klasöründeki dosyalardan okunur. Her kayıtta size e-posta gider.
+ * dosyasının kullandığı "Hatim Panoları Veri" klasöründeki dosyalardan okunur. Her kayıt okuma uygulamasındaki 🔔 Bildirimler'e düşer.
  * Kişi yer alınca o panoya yazılır, telefonu panonun rehberine eklenir ve okuma dizinine yazılır
  * (yerleri okuma uygulamasında hemen açılır).
  * Hatim bırak (yerlerim / yerBirak): kayıtlı okuyucu ⚙ Ayarlar → Hatim al, bırak'tan kendi yerini bırakır; kayıt panodan
- * silinir, Kur'an ve Cevşen'de boşluk sağdaki hatimlerden/gruplardan kaydırılarak doldurulur, size e-posta gider.
+ * silinir, Kur'an ve Cevşen'de boşluk sağdaki hatimlerden/gruplardan kaydırılarak doldurulur, size bildirim gider.
  * Ortak okumalar (ortakListe / ortakAl / ortakSay / ortakYonet): Sekine, Salât-ı Tefriciye ve Tahmidiye için panodan açılan ortak sayaçlar.
  * Bilgi ekranı (talepListe / talepIsle / talepGiris): yer alma, bırakma, yeni kayıt, ortak okuma (talepler.json), uygulamaya girenler
  *   (okuma-giris.json) ve Okudum işaretleri (okuma-kayit.json) giriş sayfasındaki Hareketler kutusunda birlikte görünür.
@@ -689,16 +689,17 @@ const HatimYerAl = (function () {
     return { ok: true, tok: tok };
   }
 
-  // ===================== Bildirim (e-posta) =====================
+  // ===================== Bildirim (okuma uygulaması 🔔 + anlık bildirim; e-posta yalnız kayıt yazılamazsa) =====================
   function bildir_(konu, metin, kayit) {
-    try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), konu, metin); } catch (e) {}
-    try { talepYaz_(konu, metin, kayit); } catch (e) {}
+    try { IC.kilitle_(() => talepYaz_(konu, metin, kayit)); }
+    catch (h) { try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), konu, metin); } catch (e) {} }   /* kayıt kaybolmasın */
     try { pushGonder_(); } catch (e) {}
   }
 
   // ===================== Talepler (giriş sayfasındaki Talepler kutusu) =====================
-  /* talepler.json: e-postayla bildirilen her işlem (yeni kayıt, hatim bırakma, bırakma isteği, ortak okuma) burada da tutulur.
-     Giriş sayfası şifreyle okur (talepListe) ve işaretler (talepIsle: gor | bitti | sil | hepsiGor). En yeni 150 kayıt saklanır. */
+  /* talepler.json: yöneticiye bildirilen her işlem (yeni kayıt, hatim bırakma, bırakma isteği, ortak okuma) burada da tutulur.
+     Giriş sayfası şifreyle okur (talepListe) ve işaretler (talepIsle: gor | bitti | sil | hepsiGor). Hiçbir kayıt silinmez:
+     dosya 600'ü geçince en eski 200 kayıt (görülmüş ve halledilmiş olanlar) talepler-arsiv-N.json dosyasına taşınır. */
   const TALEP_DOSYA = 'talepler.json';
   function talepDosyasi_(olustur) {
     let f = dosya_('dosya_talepler', TALEP_DOSYA);
@@ -706,23 +707,36 @@ const HatimYerAl = (function () {
     if (f) props_().setProperty('dosya_talepler', f.getId());
     return f;
   }
-  function talepOku_() { const f = talepDosyasi_(false); if (!f) return []; try { const j = JSON.parse(f.getBlob().getDataAsString('UTF-8')); return Array.isArray(j) ? j : []; } catch (e) { return []; } }
-  function talepKaydet_(L) { talepDosyasi_(true).setContent(JSON.stringify(L.slice(0, 150))); }
+  /* kesin: yazmadan önceki okuma; dosya okunamazsa hata verir ki eski kayıtların üstüne boş liste yazılmasın */
+  function talepOku_(kesin) { const f = talepDosyasi_(false); if (!f) return []; try { const j = JSON.parse(f.getBlob().getDataAsString('UTF-8') || '[]'); if (!Array.isArray(j)) throw new Error('Bildirim dosyası bozuk'); return j; } catch (e) { if (kesin) throw e; return []; } }
+  const arsivSay_ = () => +(props_().getProperty('talep_arsiv') || 0);
+  const arsivAd_ = n => 'talepler-arsiv-' + n + '.json';
+  function talepKaydet_(L) {
+    if (L.length > 600) {
+      try {
+        const E = L.filter(t => t.gor && t.bitti).slice(-200);
+        if (E.length === 200) { const n = arsivSay_() + 1; klasor_().createFile(arsivAd_(n), JSON.stringify(E), 'application/json'); props_().setProperty('talep_arsiv', String(n)); L = L.filter(t => E.indexOf(t) < 0); }
+      } catch (e) {}   /* arşiv yazılamazsa kayıtlar yerinde kalır */
+    }
+    talepDosyasi_(true).setContent(JSON.stringify(L));
+  }
   function talepYaz_(konu, metin, kayit) {
     kayit = kayit || {};
     const tur = kayit.tur || (/^🙋/.test(konu) ? 'talep' : /^🚪/.test(konu) ? 'birak' : /^👥/.test(konu) ? 'ortak' : 'kayit');
-    const L = talepOku_();
+    const L = talepOku_(true);
     L.unshift({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: new Date().toISOString(), tur: tur,
       pano: kayit.pano || '', isim: String(kayit.isim || '').slice(0, 80), yer: String(kayit.yer || '').slice(0, 200),
       konu: String(konu || '').slice(0, 160), metin: String(metin || '').slice(0, 1500), gor: false, bitti: !(tur === 'talep' || tur === 'aksaklik') });
     talepKaydet_(L);
   }
-  /* Hareket: e-posta gitmeden yalnız bilgi ekranına yazılır (ortak okumada yer alma/bırakma, yeni kayıt) */
+  /* Hareket: yalnız bilgi ekranına yazılır (ortak okumada yer alma/bırakma, yeni kayıt) */
   function hareket_(konu, kayit, gor) {
     try {
-      talepYaz_(konu, (kayit && kayit.metin) || '', kayit);
-      if (gor) { const L = talepOku_(); if (L[0]) { L[0].gor = true; talepKaydet_(L); } }
-      else pushGonder_();
+      IC.kilitle_(() => {
+        talepYaz_(konu, (kayit && kayit.metin) || '', kayit);
+        if (gor) { const L = talepOku_(true); if (L[0]) { L[0].gor = true; talepKaydet_(L); } }
+      });
+      if (!gor) pushGonder_();
     } catch (e) {}
   }
   /* Girişler: okuma uygulamasını açan her kişi günde bir kez okuma-giris.json'a yazılır (ad → ilk, son, sayı) */
@@ -766,7 +780,7 @@ const HatimYerAl = (function () {
           L.push({ id: 'o' + k, t: new Date(x.t).toISOString(), tur: 'okudum', pano: x.pano || '', isim: x.ad || '', yer: (PA[x.pano] || '') + (x.yer ? ' · ' + x.yer : ''), konu: (x.ad || '') + ' okudu', metin: '', gor: true, bitti: true }); }); }
     } catch (e) {}
     L.sort((a, b) => String(b.t).localeCompare(String(a.t)));
-    return L.slice(0, 400);
+    return L.filter((t, i) => i < 700 || !t.bitti);
   }
   function talep_(b) {
     if (b.op === 'talepGiris') return giris_(b);   /* herkese açık: okuma uygulaması açılınca */
@@ -774,9 +788,14 @@ const HatimYerAl = (function () {
     if (/^talepPush/.test(b.op)) return b.op === 'talepPushDene' ? (sifreDogru_(b.k) ? { kod: pushGonder_(String(b.e || '-')) } : { error: 'auth' }) : push_(b);
     if (!sifreDogru_(b.k)) return { error: 'auth' };
     if (b.op === 'talepListe' && b.say) return { yeni: talepOku_().filter(t => !t.gor).length };   /* okuma uygulamasındaki 🔔 düğmesinin sayısı */
-    if (b.op === 'talepListe') return { liste: bilgiListe_() };
+    if (b.op === 'talepListe' && b.arsiv) {   /* Daha eski bildirimler: 1 = en yeni arşiv */
+      const n = arsivSay_() - Math.floor(+b.arsiv) + 1; if (!(n >= 1)) return { liste: [], eski: false };
+      const f = dosya_('dosya_talep_arsiv_' + n, arsivAd_(n));
+      return { liste: f ? JSON.parse(f.getBlob().getDataAsString('UTF-8')) : [], eski: n > 1 };
+    }
+    if (b.op === 'talepListe') return { liste: bilgiListe_(), eski: arsivSay_() > 0 };
     return IC.kilitle_(() => {
-      let L = talepOku_(); const id = String(b.id || ''), x = L.filter(t => t.id === id)[0];
+      let L = talepOku_(true); const id = String(b.id || ''), x = L.filter(t => t.id === id)[0];
       if (b.islem === 'hepsiGor') L.forEach(t => { t.gor = true; });
       else if (x && b.islem === 'gor') x.gor = true;
       else if (x && b.islem === 'bitti') { x.bitti = true; x.gor = true; }
@@ -787,7 +806,7 @@ const HatimYerAl = (function () {
     });
   }
   /* Aksaklık bildirimi: okuyucunun yazdığı kısa mesaj + uygulamanın kendiliğinden eklediği bilgiler (ekran, son okunan yer,
-     cihaz, sürüm, son hatalar). E-posta gider ve giriş sayfasındaki Hareketler'e "⚠️ Aksaklık" olarak (Halledildi'ye kadar açık) yazılır. */
+     cihaz, sürüm, son hatalar). Yöneticiye bildirim gider ve giriş sayfasındaki Hareketler'e "⚠️ Aksaklık" olarak (Halledildi'ye kadar açık) yazılır. */
   function aksaklik_(b) {
     const m = String(b.m || '').replace(/\s+$/, '').trim().slice(0, 600);
     if (m.length < 2) return { error: 'Lütfen ne olduğunu kısaca yazın.' };
@@ -844,11 +863,12 @@ const HatimYerAl = (function () {
     const it = klasor_().getFilesByName(ad); while (it.hasNext()) { const x = it.next(); if (!x.isTrashed()) return x; }
     return null;
   }
+  let kilitD = 0;   /* aynı çalışmada iç içe kilit: içteki, dıştakini erken bırakmasın */
   const IC = {
     storeOku_: pano => { const f = dosya_('dosya_' + pano, DOSYA[pano]); if (!f) return null; const t = f.getBlob().getDataAsString('UTF-8'); if (pano === 'kuran') return t && t.length > 2 ? t : null; try { const j = JSON.parse(t); if (!j.docs) j.docs = {}; return j; } catch (e) { return { docs: {} }; } },
     storeYaz_: (pano, v) => { const f = dosya_('dosya_' + pano, DOSYA[pano]); if (!f) throw new Error('Pano dosyası bulunamadı'); f.setContent(pano === 'kuran' ? v : JSON.stringify(v)); },
     revArttir_: pano => { const r = String(Date.now()); props_().setProperty('rev_' + pano, r); return r; },   /* panolar değişikliği bununla fark eder */
-    kilitle_: fn => { const l = LockService.getScriptLock(); l.waitLock(30000); try { return fn(); } finally { l.releaseLock(); } },
+    kilitle_: fn => { if (kilitD) return fn(); const l = LockService.getScriptLock(); l.waitLock(30000); kilitD++; try { return fn(); } finally { kilitD--; l.releaseLock(); } },
     dizinDosyasi_: () => dosya_('dosya_dizin', 'okuma-dizini.json')
   };
 
@@ -1906,7 +1926,9 @@ const HatimYerAl = (function () {
     if (b.op === 'hkBen') return hkBen_(b);
     return { error: 'Bilinmeyen işlem' };
   }
-  return { ISLEMLER: ISLEMLER, islem: islem, tekSeferlik: function () { tekSeferlik_(IC); }, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { pushAnahtar_, pushImza_, pushGonder_, push_, bildir_, al_, teklif_, sorumluIslem_, grupMi, hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_ } };
+  /* Mubarekhatim kendi kilidi içindeyken çağırır */
+  function bildirKilitli(konu, metin, kayit) { kilitD++; try { bildir_(konu, metin, kayit); } finally { kilitD--; } }
+  return { ISLEMLER: ISLEMLER, islem: islem, bildir: bildirKilitli, tekSeferlik: function () { tekSeferlik_(IC); }, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { pushAnahtar_, pushImza_, pushGonder_, push_, bildir_, al_, teklif_, sorumluIslem_, grupMi, hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_ } };
 })();
 /* 30 Gün Hatmi takvimlerini yazan zamanlayıcının çağırdığı fonksiyon (elle de çalıştırılabilir) */
 function ayTakvimDevam() { Logger.log(JSON.stringify(HatimYerAl.ayTakvimCalis())); }

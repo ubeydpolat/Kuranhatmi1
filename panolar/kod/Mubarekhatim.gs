@@ -47,10 +47,11 @@ function isle(q) {
     var tok = rid(10);
     e.hatimler[q.h].c[q.c - 1] = { ad: ad, t: Date.now(), ok: 0, tok: tok };
     otoHatim(e); yaz(e);
-    /* Yöneticiye e-posta bildirimi */
-    try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "📖 " + e.ad + ": " + q.c + ". cüz alındı – " + ad,
+    /* Yöneticiye bildirim: okuma uygulaması 🔔 */
+    try { HatimYerAl.bildir("📖 " + e.ad + ": " + q.c + ". cüz alındı – " + ad,
       "Mübarek gün hatminden cüz alındı.\n\nHatim: " + e.ad + "\nCüz: " + (e.hatimler.length > 1 ? (Number(q.h) + 1) + ". hatim, " : "") + q.c + ". cüz\nİsim: " + ad +
-      "\nZaman: " + Utilities.formatDate(new Date(), "Europe/Istanbul", "dd.MM.yyyy HH:mm")); } catch (x) {}
+      "\nZaman: " + Utilities.formatDate(new Date(), "Europe/Istanbul", "dd.MM.yyyy HH:mm"),
+      { tur: "kayit", pano: "", isim: ad, yer: e.ad + " · " + q.c + ". cüz" }); } catch (x) {}
     return { tok: tok, etkinlik: acik(e) };
   }
   if (op === "okudum" || op === "birak") {
