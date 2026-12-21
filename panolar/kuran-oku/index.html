@@ -2625,15 +2625,25 @@ HPTon.uygula();
       for (var g = g0 + 1; g <= Math.min(30, HKGS); g++) if (O.indexOf(hkGunNo(g)) < 0) return g; return 0; };
     var okK = function () { try { return JSON.parse(LS.get("hp_hk_ok") || "{}") || {}; } catch (e) { return {}; } };
     var okMu = function () { return HKG && HKK && (okK()[HKK] || []).indexOf(HKG) >= 0; };
+    /* başta önceki, sonda sonraki bölüm (dönerli: 1'den önce son bölüm, sondan sonra 1) */
+    var hkOn = (HKQ + HKP - 2) % HKP + 1, hkSn = HKQ % HKP + 1;
+    html = '<div class="izg" style="margin:0 0 12px"><button class="d acik" type="button" data-hkb="' + hkOn + '"><span class="okis">❮</span><span>' + hkOn + ". bölüm</span></button></div>" + html;
     html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>' + HKQ + '. bölümün sonu</h3><p style="color:var(--soft);margin:0">Allah kabul etsin.</p>' +
       (HKG && HKK ? '<div class="tkok" id="hkOk"></div>' : "") +
       '<div style="margin-top:12px"><button class="d" id="basaDon" type="button" style="width:100%">⇧ Bölümün başına dön</button></div>' +
+      '<div class="izg" id="hkSn"><span></span><button class="d acik" type="button" data-hkb="' + hkSn + '"><span>' + hkSn + '. bölüm</span><span class="okis">❯</span></button></div>' +
       (OKUYUCU ? '<div id="digerYer"></div>' : "") + "</div>" +
       "";
     $("#icerik").innerHTML = html;
     var hkZ = 0;
+    [].forEach.call(document.querySelectorAll("[data-hkb]"), function (b) { b.onclick = function () {
+      clearTimeout(hkZ); var no = +b.dataset.hkb, u = new URLSearchParams(location.search), T = new Date(); u.set("hk", no); u.delete("hkg");
+      /* bu ayın ileriki bir gününün bölümüyse o günün yeri olarak açılır (Okudum denirse o gün okunmuş sayılır) */
+      if (HKS >= 0 && HKPP === HKP && T.getFullYear() === HKY && T.getMonth() === HKA) for (var g = T.getDate() + 1; g <= HKPP; g++) if (hkBol(g) === no) u.set("hkg", g);
+      location.replace("?" + u.toString()); }; });
     var okC = function () {
       var w = $("#hkOk"); if (!w) return;
+      $("#hkSn").style.display = okMu() && hkSonraki() && hkBol(hkSonraki()) === hkSn ? "none" : "";   /* "Sonraki bölümü oku" zaten çıkıyorsa ikinci düğme olmasın */
       if (okMu()) {
         var sg = hkSonraki();
         w.innerHTML = '<p class="tkt">✓ Okundu olarak işaretlendi. Allah kabul etsin.</p>' + (sg ? '<button class="d sn" type="button">Sonraki bölümü oku: ' + hkBol(sg) + '. bölüm · ' + sg + " " + ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"][HKA] + ' ›</button>' : "") + '<button class="kucuk" type="button">Okumadım, işareti kaldır</button>';
