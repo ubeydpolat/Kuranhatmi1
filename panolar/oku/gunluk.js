@@ -255,14 +255,14 @@
     /* giriş ekranında isim yazılırken ne kadar beklenirse beklensin: okuma ekranına geçilince kart açılır */
     if (ekr === "giris" || (!liste && !kayitsiz) || mesgul) { setTimeout(bak, 1000); return; }
     bitti = true;
-    var yerel = tebrikler().concat(liste ? yerler() : []);
     var O = window.HPOrtak ? HPOrtak.hazir() : null, MS = [];
-    var bitir = function (O) { var S = MS.concat(yerel).concat(ortaklar(O)).concat(yenilikler()).filter(yeni); if (S.length && !acik) goster(S); };
+    var bitir = function (O) { var yerel = tebrikler().concat(liste ? yerler() : []), S = MS.concat(yerel).concat(ortaklar(O)).concat(yenilikler()).filter(yeni); if (S.length && !acik) goster(S); };
     /* mesajlar ve ortak okumalar sunucudan en çok 3 sn beklenir */
     var oldu = false, zz = setTimeout(function () { if (!oldu) { oldu = true; bitir(O); } }, 3000);
     var msP = liste ? mesajlar().then(function (L) { MS = L; }) : Promise.resolve();
     var orP = (O || !window.HPOrtak || kayitsiz) ? Promise.resolve(O) : HPOrtak.veri().then(function (L) { O = L; return L; }, function () { return O; });
-    Promise.all([msP, orP]).then(function () { if (oldu) return; oldu = true; clearTimeout(zz); bitir(O); });
+    Promise.all([msP, orP, liste ? window.hpEsit : 0]).then   /* hpEsit: sunucudaki "Okudum" işaretleri */
+      (function () { if (oldu) return; oldu = true; clearTimeout(zz); bitir(O); });
   }
   setTimeout(bak, 1200);
 

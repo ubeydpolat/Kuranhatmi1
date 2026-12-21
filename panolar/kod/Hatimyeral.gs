@@ -1514,6 +1514,22 @@ const HatimYerAl = (function () {
     return { liste: L.map(a => ({ ad: a.ad, a: a.a, L: a.L })) };
   }
 
+  /* Kişinin son 40 günlük "Okudum" işaretleri: başka telefondan / tarayıcıdan girince de bilinsin (iPhone'da uygulama, Safari ve
+     WhatsApp ayrı hafıza kullanır). Kayıtlarda aracı yazmaz: bir panoda aynı isimde iki ayrı kişi varsa (ör. iki Fatma) o pano gönderilmez.
+     → { L: { kuran: [[id, dönem sonu]], cevsen: [...], ucaylar: [...] } } */
+  function okumaIsaret_(ic, b) {
+    const kat = s => hsLow(s).replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/â/g, 'a').replace(/î/g, 'i').replace(/û/g, 'u');
+    const ad = kat(hsTemiz(b.ad)), L = {}; if (!ad) return { L: L };
+    const f = dosya_('dosya_okukayit_h', 'okuma-kayit.json'); if (!f) return { L: L };
+    const O = JSON.parse(f.getBlob().getDataAsString('UTF-8')) || {}, dz = dizinOku_(ic), sinir = Math.floor(Date.now() / 864e5) - 40;
+    ['kuran', 'cevsen', 'ucaylar'].forEach(p => {
+      const M = (dz[p] && dz[p].m) || {}, A = {}; Object.keys(M).forEach(k => { if (M[k] && kat(M[k].ad) === ad) A[kat(M[k].a)] = 1; });
+      if (Object.keys(A).length === 1) L[p] = [];
+    });
+    Object.keys(O).forEach(k => { const x = O[k], id = k.split('|')[2]; if (x && L[x.pano] && id && x.e >= sinir && kat(hsTemiz(x.ad)) === ad) L[x.pano].push([id, x.e]); });
+    return { L: L };
+  }
+
   // ===================== Uygulamaya mesaj (panodaki Mesajlar → 📲 Uygulamaya) =====================
   /* okuma-mesaj.json: [{ id, t, L: [{ n: panodaki isim, m: o kişinin mesajı }] }] — 30 gün tutulur.
      Okuma uygulaması açılınca kendi adıyla sorar (duyuruListe); mesaj günlük kartlarda bir kez gösterilir. */
@@ -1745,7 +1761,7 @@ const HatimYerAl = (function () {
     return { ids: hfTkIds_(), tamam: !!d.tamam };
   }
 
-  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'okuOner', 'duyuruListe', 'duyuruGonder', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle'];
+  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
@@ -1990,6 +2006,7 @@ const HatimYerAl = (function () {
     if (/^ortak/.test(b.op)) return ortak_(b);
     if (/^talep/.test(b.op)) return talep_(b);
     if (/^duyuru/.test(b.op)) return duyuru_(b);
+    if (b.op === 'okumaIsaret') return okumaIsaret_(ic, b);
     if (b.op === 'okuOner') return okuOner_(b);
     if (b.op === 'ayTakvim') return ayTakvim_();
     if (b.op === 'hfTakvim') return hfTakvim_();
@@ -2007,7 +2024,7 @@ const HatimYerAl = (function () {
   }
   /* Mubarekhatim kendi kilidi içindeyken çağırır */
   function bildirKilitli(konu, metin, kayit) { kilitD++; try { bildir_(konu, metin, kayit); } finally { kilitD--; } }
-  return { ISLEMLER: ISLEMLER, islem: islem, bildir: bildirKilitli, tekSeferlik: function () { tekSeferlik_(IC); try { kuyruk_(); } catch (e) {} try { denetim_(IC); } catch (e) {} }, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { kuyruk_, pushAnahtar_, pushImza_, pushGonder_, push_, bildir_, al_, teklif_, sorumluIslem_, grupMi, hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_, eksikYerler_, denetim_, yerNo_ } };
+  return { ISLEMLER: ISLEMLER, islem: islem, bildir: bildirKilitli, tekSeferlik: function () { tekSeferlik_(IC); try { kuyruk_(); } catch (e) {} try { denetim_(IC); } catch (e) {} }, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { okumaIsaret_, kuyruk_, pushAnahtar_, pushImza_, pushGonder_, push_, bildir_, al_, teklif_, sorumluIslem_, grupMi, hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_, eksikYerler_, denetim_, yerNo_ } };
 })();
 /* 30 Gün Hatmi takvimlerini yazan zamanlayıcının çağırdığı fonksiyon (elle de çalıştırılabilir) */
 function ayTakvimDevam() { Logger.log(JSON.stringify(HatimYerAl.ayTakvimCalis())); }

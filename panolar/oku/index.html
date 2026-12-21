@@ -992,6 +992,36 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   LIS.forEach(function (x, i) { x.k = KEYS[i]; }); LSs("hp_oku_liste", JSON.stringify(LIS));
   LSs("hp_oku_yerler", JSON.stringify(KEYS)); if (window.HPBild) HPBild.durumYaz();
   if (q.get("n") === "1") try { history.replaceState(history.state, "", location.pathname); } catch (e) {}
+  /* "Okudum" işaretleri sunucudan da alınır (iPhone'da uygulama, Safari ve WhatsApp ayrı hafıza kullanır; telefon da değişebilir).
+     Bu cihazda olmayan işaretler ko_tk'ye eklenir; her gün okunan yerde ilk okuma günü bilinir, sonrasındaki okunmayan günler hatırlatılır. */
+  var esitZ = 0, esitle = function () {
+    if (!ad || !navigator.onLine || Date.now() - esitZ < 60000 || (window.HPMetin && (HPMetin.KISITLI || HPMetin.ONIZLEME))) return Promise.resolve(); esitZ = Date.now();
+    return fetch((window.HP_APILER || [])[0], { method: "POST", body: JSON.stringify({ op: "okumaIsaret", ad: ad }), redirect: "follow" }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.L) return;
+      var V = {}, O = {}, Q = [], ns = ad.toLocaleLowerCase("tr").replace(/\s+/g, " ").trim() + "|", deg = false;
+      try { V = JSON.parse(LSg("ko_tk") || "{}") || {}; O = JSON.parse(LSg("ko_tk_ozet") || "{}") || {}; Q = JSON.parse(LSg("ko_okundu_bekle") || "[]") || []; } catch (e) {}
+      ["m", "i", "s", "e"].forEach(function (x) { V[x] = V[x] || {}; });
+      var ilk = function (lk, g) { if (!(V.i[ns + lk] <= g)) { V.i[ns + lk] = g; deg = true; } };
+      Object.keys(j.L).forEach(function (p) { j.L[p].forEach(function (x) {
+        var id = String(x[0]), m = /^([kcu])(\d+)(?:\.(\d+))?(y[12])?$/.exec(id), g = m && +m[2]; if (!m) return;
+        if (Q.some(function (b) { return b.id === id && b.ad === ad && !b.v; })) return;   /* burada kaldırılmış, daha gönderilmemiş işaret */
+        if (!V.m[ns + id]) { V.m[ns + id] = Math.min(g, BUGUN); if (m[1] === "k") V.e[ns + id] = x[1]; deg = true; }
+        if (g > BUGUN) return;
+        if (m[1] === "u") ilk("u", g); else if (m[1] === "c") ilk("c" + (((m[3] - 1 - g) % 14 + 14) % 14) + ".1", g);
+      }); });
+      /* haftalık / aylık cüz: bu dönemde okunduysa ana ekranda ✓ görünsün */
+      L.forEach(function (x, i) {
+        if (!/(^|&)c=\d/.test(x.q)) return; var c = parseInt(bugunYer(x.q), 10), h = /(?:^|&)h=([12])/.exec(x.q), ek = "." + c + (h ? "y" + h[1] : ""), ay = /(^|&)ayl=1/.test(x.q), o = hpOzBul(O, KEYS[i]);
+        if (o && o.ok && o.e >= BUGUN) return;
+        (j.L.kuran || []).some(function (y) { var e = y[1], ds = new Date((e + 1) * 864e5).getUTCDate() === 1, s = String(y[0]); if (e < BUGUN || (ay ? !ds : e > BUGUN + 6) || !V.m[ns + s] || +s.slice(1).split(".")[0] > BUGUN || s.slice(s.indexOf(".")) !== ek) return false; O[KEYS[i]] = { g: BUGUN, n: 0, ok: 1, e: e }; return deg = true; });
+      });
+      if (!deg) return;
+      LSs("ko_tk", JSON.stringify(V)); LSs("ko_tk_ozet", JSON.stringify(O)); OZ = O;
+      [].forEach.call(ana.querySelectorAll("a.yer.hs"), function (a, i) { var s = a.querySelector(".sag"), d = s && s.querySelector(".dr"); if (!s || !L[i]) return; if (d) d.remove(); s.insertAdjacentHTML("beforeend", durum(L[i])); KEYS.pop(); });
+      if (window.HPBild) HPBild.durumYaz(); var u = document.getElementById("kUyari"); if (u) u.remove();
+    }).catch(function () {});
+  };
+  window.hpEsit = esitle(); document.addEventListener("visibilitychange", function () { if (!document.hidden) esitle(); });
   /* Hatim al → "Şimdi oku": yeni alınan yer doğrudan açılır (geri dönünce bu liste görünür) */
   try {
     var so = JSON.parse(sessionStorage.getItem("hp_simdi_oku") || "null");
@@ -1026,7 +1056,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
 <script src="yeral.js?v=20261221z2o"></script>
 <script src="sahsi.js?v=20261220s5"></script>
 <script src="hizbk.js?v=20261221z5"></script>
-<script src="gunluk.js?v=20261221z2o"></script>
+<script src="gunluk.js?v=20261221z3e"></script>
 <script src="geri.js?v=20261221z1"></script>
 <script>/* Grup sorumlusu bölümü: sorumluya gönderilen linkle (?sor=ANAHTAR) bir kez etkinleşir; yalnız o cihazda yüklenir */try{var sm=/[?&]sor=([a-z0-9]{8,40})/i.exec(location.search),sa=!!sm;if(sm){localStorage.setItem("hp_sor_k",sm[1]);history.replaceState(history.state,"",location.pathname+location.search.replace(/([?&])sor=[^&]*&?/,"$1").replace(/[?&]$/,"")+location.hash)}if(localStorage.getItem("hp_sor_k")){var ss=document.createElement("script");ss.src="sorumlu.js?v=20261221z1";if(sa)ss.onload=function(){setTimeout(function(){if(window.HPSor)HPSor.ac()},1200)};document.body.appendChild(ss)}}catch(e){}</script>
 <script>/* Yönetici bölümü yalnız panoların şifresi kayıtlı cihazda yüklenir (okuyucuların uygulaması ağırlaşmaz) */try{if(localStorage.getItem("hp_key")){var ys=document.createElement("script");ys.src="yonetici.js?v=20261221z3";document.body.appendChild(ys)}}catch(e){}</script>
