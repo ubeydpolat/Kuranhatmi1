@@ -697,7 +697,7 @@ const HatimYerAl = (function () {
       const tok = String(b.tok || ''); if (tok.length < 20 || !pushListe_().some(x => x.tok === tok)) return { error: 'auth' };
       const L = talepOku_().filter(t => !t.gor), t = L[0], AD = { kayit: 'yer aldı', birak: 'hatim bıraktı', talep: 'yerini bırakmak istiyor', ortak: 'ortak okuma', aksaklik: 'aksaklık bildirdi' };
       if (!t) return { n: 0 };
-      return { n: L.length, id: t.id, baslik: t.isim ? t.isim + ' ' + (t.tur === 'kayit' && !t.yer ? 'kayıt oldu' : AD[t.tur] || '') : t.konu, govde: t.yer || (t.tur === 'aksaklik' || t.tur === 'gorev' ? t.metin.slice(0, 120) : '') };
+      return { n: L.length, id: t.id, baslik: t.isim ? t.isim + ' ' + (t.tur === 'kayit' && !t.yer ? 'kayıt oldu' : AD[t.tur] || '') : t.konu, govde: (t.yer && PANO_AD[t.pano] && t.yer.indexOf(PANO_AD[t.pano]) < 0 ? PANO_AD[t.pano].replace(/ Hatmi$/, '') + ' · ' : '') + t.yer || (t.tur === 'aksaklik' || t.tur === 'gorev' ? t.metin.slice(0, 120) : '') };
     }
     if (!sifreDogru_(b.k)) return { error: 'auth' };
     if (b.op === 'talepPushAnahtar') return { a: IC.kilitle_(pushAnahtar_).a };

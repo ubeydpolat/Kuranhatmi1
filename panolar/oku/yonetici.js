@@ -316,6 +316,9 @@
   /* ---------- Ana ekran üst şerit: 🔔 (Panolar düğmesinin yanında), üstünde görülmemiş bildirim sayısı ----------
      Dokununca bildirimler panoya gitmeden burada sayfa olarak açılır (panolardaki Hareketler ile aynı kayıtlar; orada da görülmüş sayılır). */
   var zil = null, sayT = 0, TUR = { kayit: ["🆕", "yer aldı"], birak: ["🚪", "hatim bıraktı"], talep: ["🙋", "bırakmak istiyor"], ortak: ["👥", "ortak okuma"], aksaklik: ["⚠️", "aksaklık bildirdi"], gorev: ["📌", "hatırlatma"] };
+  /* yerin önüne hatmin adı ("Hizbü'l-Kur'an · 1. Grup, 2. sıra"); yerde zaten geçiyorsa eklenmez */
+  var HATIM = { kuran: "Dönerli Kur'an", kuran30: "Aylık Kur'an", kuranhf: "Haftalık Kur'an", ucaylar: "Üç Aylar", cevsen: "Cevşen", hizbk: "Hizbü'l-Kur'an" };
+  function yeri(t) { var h = HATIM[t.pano]; return h && t.yer && t.yer.indexOf(h) < 0 ? h + " · " + t.yer : t.yer || ""; }
   function sayiYaz(n) {
     var s = zil.querySelector("i"); s.hidden = !n; s.textContent = n > 99 ? "99+" : n;
     zil.setAttribute("aria-label", n ? "Bildirimler, " + n + " yeni" : "Bildirimler");
@@ -452,7 +455,7 @@
     var ic = gv.firstChild, S = { a: "", g: "", t: "" }, HEP = null, CZ = {}, eskiKopya = false, eskiVar = false, sira = 0, yuk = false;
     gv.insertBefore(filtreCubugu(gv, S, function () { yaz(); }), ic);
     var iki = function (x) { return ("0" + x).slice(-2); };
-    function uyar(t) { return (!S.t || turu(t) === S.t) && (!S.g || gunu(t.t) === S.g) && (!S.a || KAT([t.isim, t.yer, t.konu, t.metin].join(" ")).indexOf(S.a) >= 0); }
+    function uyar(t) { return (!S.t || turu(t) === S.t) && (!S.g || gunu(t.t) === S.g) && (!S.a || KAT([t.isim, yeri(t), t.konu, t.metin].join(" ")).indexOf(S.a) >= 0); }
     function yaz() {
       if (!HEP) return;
       var acik = [].map.call(ic.querySelectorAll(".blA:not([hidden])"), function (a) { return a.getAttribute("data-id"); }), ky = gv.scrollTop, son = "", ls = null, L = HEP.filter(uyar);
@@ -464,7 +467,7 @@
           ls = document.createElement("div"); ls.className = "ls"; ic.appendChild(h); ic.appendChild(ls);
         }
         var b = document.createElement("button"); b.type = "button"; b.className = "ks bl" + (t.gor ? "" : " yeni");
-        b.innerHTML = '<span class="nk"></span><span class="sm">' + TUR[t.tur][0] + '</span><span class="n">' + esc(t.isim || String(t.konu || "").replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "")) + "<small>" + esc(!t.isim && t.yer ? t.yer : (t.yer ? t.yer + " · " : "") + (t.tur === "kayit" && !t.yer ? "kayıt oldu" : TUR[t.tur][1])) + '</small></span><span class="o">' + iki(x.getHours()) + ":" + iki(x.getMinutes()) + "</span>";
+        b.innerHTML = '<span class="nk"></span><span class="sm">' + TUR[t.tur][0] + '</span><span class="n">' + esc(t.isim || String(t.konu || "").replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "")) + "<small>" + esc(!t.isim && t.yer ? yeri(t) : (t.yer ? yeri(t) + " · " : "") + (t.tur === "kayit" && !t.yer ? "kayıt oldu" : TUR[t.tur][1])) + '</small></span><span class="o">' + iki(x.getHours()) + ":" + iki(x.getMinutes()) + "</span>";
         var a = document.createElement("div"); a.className = "blA"; a.setAttribute("data-id", t.id); a.hidden = acik.indexOf(String(t.id)) < 0; a.textContent = t.metin || t.konu || "";
         var cz = CZ[t.id];
         if (cz) {
