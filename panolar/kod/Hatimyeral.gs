@@ -635,10 +635,65 @@ const HatimYerAl = (function () {
     return '';
   }
 
+  // ===================== Yönetici cihazına anlık bildirim (Web Push) =====================
+  /* Yönetici okuma uygulamasında açar; uygulama kapalıyken de telefona sesli/titreşimli bildirim düşer.
+     Gönderimde içerik yoktur: telefon bildirimi alınca kendi anahtarıyla (tok) son bildirimi buradan sorar (talepPushSon).
+     İmza anahtarı ilk kullanımda üretilir, yalnız Script Properties'te durur. */
+  const PH = h => BigInt('0x' + h), EP = PH('ffffffff00000001000000000000000000000000ffffffffffffffffffffffff'), EN = PH('ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551');
+  const EG = [PH('6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), PH('4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')];
+  const emod = (a, m) => { a %= m; return a < 0n ? a + m : a; };
+  function eters(a, m) { let x = emod(a, m), y = m, u = 1n, v = 0n; while (x > 1n) { const q = y / x; [y, x] = [x, y - q * x]; [v, u] = [u, v - q * u]; } return emod(u, m); }
+  function eiki(P) { const X = P[0], Y = P[1], Z = P[2]; if (!Z) return P; const d = emod(Z * Z, EP), g = emod(Y * Y, EP), b = emod(X * g, EP), a = emod(3n * (X - d) * (X + d), EP), X3 = emod(a * a - 8n * b, EP); return [X3, emod(a * (4n * b - X3) - 8n * g * g, EP), emod((Y + Z) * (Y + Z) - g - d, EP)]; }
+  function etop(P, Q) { if (!P[2]) return Q; if (!Q[2]) return P; const a = emod(P[2] * P[2], EP), b = emod(Q[2] * Q[2], EP), u1 = emod(P[0] * b, EP), u2 = emod(Q[0] * a, EP), s1 = emod(P[1] * Q[2] * b, EP), s2 = emod(Q[1] * P[2] * a, EP);
+    if (u1 === u2) return s1 === s2 ? eiki(P) : [1n, 1n, 0n]; const h = emod(u2 - u1, EP), r = emod(s2 - s1, EP), h2 = emod(h * h, EP), h3 = emod(h * h2, EP), v = emod(u1 * h2, EP), X = emod(r * r - h3 - 2n * v, EP); return [X, emod(r * (v - X) - s1 * h3, EP), emod(h * P[2] * Q[2], EP)]; }
+  function ecarp(k) { let R = [1n, 1n, 0n], A = [EG[0], EG[1], 1n]; while (k) { if (k & 1n) R = etop(R, A); A = eiki(A); k >>= 1n; } const z = eters(R[2], EP), z2 = emod(z * z, EP); return [emod(R[0] * z2, EP), emod(R[1] * z2 * z, EP)]; }
+  const hex64 = n => n.toString(16).padStart(64, '0');
+  const ozetHex = s => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
+  const rasgele = ek => emod(PH(ozetHex([Utilities.getUuid(), Utilities.getUuid(), Utilities.getUuid(), ek || ''].join('|'))), EN - 1n) + 1n;
+  const b64u = h => Utilities.base64EncodeWebSafe(h.match(/../g).map(x => { const n = parseInt(x, 16); return n > 127 ? n - 256 : n; })).replace(/=+$/, '');
+  const b64s = s => Utilities.base64EncodeWebSafe(s, Utilities.Charset.UTF_8).replace(/=+$/, '');
+  function pushAnahtar_() {
+    let d = props_().getProperty('push_gizli'), a = props_().getProperty('push_acik');
+    if (!d || !a) { const k = rasgele(), Q = ecarp(k); d = hex64(k); a = b64u('04' + hex64(Q[0]) + hex64(Q[1])); props_().setProperty('push_gizli', d); props_().setProperty('push_acik', a); }
+    return { d: d, a: a };
+  }
+  function pushImza_(kok) {
+    const c = CacheService.getScriptCache(), ck = 'pushjwt_' + kok, x = c.get(ck); if (x) return x;
+    const K = pushAnahtar_(), m = b64s(JSON.stringify({ typ: 'JWT', alg: 'ES256' })) + '.' + b64s(JSON.stringify({ aud: kok, exp: Math.floor(Date.now() / 1000) + 43200, sub: 'https://ubeydpolat.github.io/Kuranhatmi1/panolar/oku/' }));
+    const z = PH(ozetHex(m)), k = rasgele(K.d + m), r = emod(ecarp(k)[0], EN), s = emod(eters(k, EN) * (z + r * PH(K.d)), EN);
+    const j = 'vapid t=' + m + '.' + b64u(hex64(r) + hex64(s)) + ', k=' + K.a; c.put(ck, j, 21600); return j;
+  }
+  const pushListe_ = () => { try { const L = JSON.parse(props_().getProperty('push_abone') || '[]'); return Array.isArray(L) ? L : []; } catch (e) { return []; } };
+  /* yalnız tarayıcıların bildirim sunucuları */
+  const PUSH_SUNUCU = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com)\/[^\s]{10,700}$/;
+  function pushGonder_(yalniz) {
+    const L = pushListe_(), T = yalniz ? L.filter(x => x.e === yalniz) : L; if (!T.length) return [];
+    const kod = T.map(x => { try { return UrlFetchApp.fetch(x.e, { method: 'post', payload: '', headers: { TTL: '86400', Urgency: 'high', Authorization: pushImza_(x.e.match(/^https:\/\/[^\/]+/)[0]) }, muteHttpExceptions: true }).getResponseCode(); } catch (e) { return 0; } });
+    const olu = T.filter((x, i) => kod[i] === 404 || kod[i] === 410).map(x => x.e);
+    if (olu.length) props_().setProperty('push_abone', JSON.stringify(pushListe_().filter(x => olu.indexOf(x.e) < 0)));
+    return kod;
+  }
+  function push_(b) {
+    if (b.op === 'talepPushSon') {   /* telefon, bildirim gelince kendi anahtarıyla sorar */
+      const tok = String(b.tok || ''); if (tok.length < 20 || !pushListe_().some(x => x.tok === tok)) return { error: 'auth' };
+      const L = talepOku_().filter(t => !t.gor), t = L[0], AD = { kayit: 'yer aldı', birak: 'hatim bıraktı', talep: 'yerini bırakmak istiyor', ortak: 'ortak okuma', aksaklik: 'aksaklık bildirdi' };
+      if (!t) return { n: 0 };
+      return { n: L.length, id: t.id, baslik: t.isim ? t.isim + ' ' + (t.tur === 'kayit' && !t.yer ? 'kayıt oldu' : AD[t.tur] || '') : t.konu, govde: t.yer || (t.tur === 'aksaklik' ? t.metin.slice(0, 120) : '') };
+    }
+    if (!sifreDogru_(b.k)) return { error: 'auth' };
+    if (b.op === 'talepPushAnahtar') return { a: IC.kilitle_(pushAnahtar_).a };
+    const e = String(b.e || ''); if (!PUSH_SUNUCU.test(e)) return { error: 'Geçersiz bildirim adresi' };
+    if (b.op === 'talepPushSil') { IC.kilitle_(() => props_().setProperty('push_abone', JSON.stringify(pushListe_().filter(x => x.e !== e)))); return { ok: true }; }
+    const tok = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+    IC.kilitle_(() => props_().setProperty('push_abone', JSON.stringify([{ e: e, tok: tok }].concat(pushListe_().filter(x => x.e !== e)).slice(0, 6))));
+    return { ok: true, tok: tok };
+  }
+
   // ===================== Bildirim (e-posta) =====================
   function bildir_(konu, metin, kayit) {
     try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), konu, metin); } catch (e) {}
     try { talepYaz_(konu, metin, kayit); } catch (e) {}
+    try { pushGonder_(); } catch (e) {}
   }
 
   // ===================== Talepler (giriş sayfasındaki Talepler kutusu) =====================
@@ -667,6 +722,7 @@ const HatimYerAl = (function () {
     try {
       talepYaz_(konu, (kayit && kayit.metin) || '', kayit);
       if (gor) { const L = talepOku_(); if (L[0]) { L[0].gor = true; talepKaydet_(L); } }
+      else pushGonder_();
     } catch (e) {}
   }
   /* Girişler: okuma uygulamasını açan her kişi günde bir kez okuma-giris.json'a yazılır (ad → ilk, son, sayı) */
@@ -715,7 +771,9 @@ const HatimYerAl = (function () {
   function talep_(b) {
     if (b.op === 'talepGiris') return giris_(b);   /* herkese açık: okuma uygulaması açılınca */
     if (b.op === 'talepAksaklik') return aksaklik_(b);   /* herkese açık: okuma uygulaması ☰ Menü → Aksaklık bildir */
+    if (/^talepPush/.test(b.op)) return b.op === 'talepPushDene' ? (sifreDogru_(b.k) ? { kod: pushGonder_(String(b.e || '-')) } : { error: 'auth' }) : push_(b);
     if (!sifreDogru_(b.k)) return { error: 'auth' };
+    if (b.op === 'talepListe' && b.say) return { yeni: talepOku_().filter(t => !t.gor).length };   /* okuma uygulamasındaki 🔔 düğmesinin sayısı */
     if (b.op === 'talepListe') return { liste: bilgiListe_() };
     return IC.kilitle_(() => {
       let L = talepOku_(); const id = String(b.id || ''), x = L.filter(t => t.id === id)[0];
@@ -1591,7 +1649,7 @@ const HatimYerAl = (function () {
     return { ids: hfTkIds_(), tamam: !!d.tamam };
   }
 
-  const ISLEMLER = ['hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'talepAksaklik', 'okuOner', 'duyuruListe', 'duyuruGonder', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle'];
+  const ISLEMLER = ['hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'okuOner', 'duyuruListe', 'duyuruGonder', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
@@ -1848,7 +1906,7 @@ const HatimYerAl = (function () {
     if (b.op === 'hkBen') return hkBen_(b);
     return { error: 'Bilinmeyen işlem' };
   }
-  return { ISLEMLER: ISLEMLER, islem: islem, tekSeferlik: function () { tekSeferlik_(IC); }, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { al_, teklif_, sorumluIslem_, grupMi, hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_ } };
+  return { ISLEMLER: ISLEMLER, islem: islem, tekSeferlik: function () { tekSeferlik_(IC); }, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { pushAnahtar_, pushImza_, pushGonder_, push_, bildir_, al_, teklif_, sorumluIslem_, grupMi, hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_ } };
 })();
 /* 30 Gün Hatmi takvimlerini yazan zamanlayıcının çağırdığı fonksiyon (elle de çalıştırılabilir) */
 function ayTakvimDevam() { Logger.log(JSON.stringify(HatimYerAl.ayTakvimCalis())); }

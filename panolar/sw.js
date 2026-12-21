@@ -59,8 +59,30 @@ async function hatirlat() {
   }
 }
 self.addEventListener("periodicsync", e => { if (e.tag === "hp-hatirlat") e.waitUntil(hatirlat().catch(() => {})); });
+/* Yöneticinin telefonuna anlık bildirim: sunucu yalnız haber verir, yazısı buradan sorulur (yonetici.js açar, Hatimyeral: talepPushSon) */
+self.addEventListener("push", e => e.waitUntil((async () => {
+  let j = null;
+  try {
+    const y = await (await caches.open("hp-durum")).match(TABAN + "hp-push.json"), a = y && await y.json();
+    if (a) j = await (await fetch(a.api, { method: "POST", body: JSON.stringify({ op: "talepPushSon", tok: a.tok }) })).json();
+  } catch (x) {}
+  const n = (j && j.n) || 0;
+  await self.registration.showNotification("🔔 " + (n ? j.baslik : j && j.n === 0 ? "Sesli bildirim açık" : "Yeni bildirim var"), {
+    body: n ? [j.govde, n > 1 ? "Toplam " + n + " yeni bildirim" : ""].filter(Boolean).join("\n") : "", tag: "hp-yonetici", renotify: true, silent: false, vibrate: [300, 120, 300],
+    icon: TABAN + "ikon/okuma-192.png", badge: TABAN + "ikon/okuma-192.png", data: { yon: 1 }
+  });
+  (await clients.matchAll({ type: "window" })).forEach(w => w.postMessage({ hpBildirim: "say" }));
+})()));
 self.addEventListener("notificationclick", e => {
   e.notification.close();
+  if (e.notification.data && e.notification.data.yon) {   /* yönetici bildirimi: uygulamada Bildirimler sayfası açılır */
+    e.waitUntil(clients.matchAll({ type: "window" }).then(L => {
+      const w = L.filter(x => x.url.split(/[?#]/)[0].replace(/index\.html$/, "") === TABAN + "oku/")[0];
+      if (w) { w.postMessage({ hpBildirim: "ac" }); return w.focus(); }
+      return clients.openWindow(TABAN + "oku/#bildirim");
+    }));
+    return;
+  }
   const url = (e.notification.data && e.notification.data.url) || TABAN + "oku/";
   e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(L => {
     for (const w of L) if (w.url.indexOf(TABAN) === 0 && "focus" in w) return w.focus();
