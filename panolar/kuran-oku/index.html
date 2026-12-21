@@ -574,6 +574,12 @@ HPTon.uygula();
         hepsi.push({ id: "k" + p.s + "." + p.c + (YARI ? "y" + YARI : ""), s: p.s, e: e, c: p.c,
           ad: p.c + ". cüz" + (YARI ? "ün " + (YARI === 1 ? "ilk" : "ikinci") + " yarısı" : "") });
       });
+      /* Link her gün yeni tarihle (t) geldiği için bir önceki dönem ayrıca eklenir: geçen haftaki / ayki / dünkü cüz sorulabilsin
+         (hesap oku/gunluk.js "kacan" ile aynıdır). Satırın bu telefonda ilk açıldığı günden önceki dönem sorulmaz. */
+      var m0 = ls[0].split("*"), g0 = +m0[0], ayl = q.get("ay") === "1" || q.get("ayl") === "1", x0 = new Date(t0 * 864e5), gl = g0 === 1 && !ayl && !(t0 % 7 === 0 && +(m0[1] || 1) === 1);
+      var bas0 = ayl ? Date.UTC(x0.getUTCFullYear(), x0.getUTCMonth(), 1) / 864e5 : gl ? t0 : t0 - (t0 % 7 + 6) % 7;
+      var onc = ayl ? Date.UTC(x0.getUTCFullYear(), x0.getUTCMonth() - 1, 1) / 864e5 : bas0 - (gl ? 1 : 7), oc = (c0 + 28) % 30 + 1;
+      if (t0 <= BUGUN) hepsi.unshift({ id: "k" + onc + "." + oc + (YARI ? "y" + YARI : ""), s: onc, e: bas0 - 1, c: oc, on: 1, ad: oc + ". cüz" + (YARI ? "ün " + (YARI === 1 ? "ilk" : "ikinci") + " yarısı" : "") });
     } else if (ha >= 1 && ha <= 14 && hd > 0) {
       tur = "c"; gunluk = true; lk = "c" + (((ha - 1 - hd * hy) % 14 + 14) % 14) + "." + hy;
       dk = function (d) { var b = ((ha - 1 + (d - hd) * hy) % 14 + 14) % 14 + 1; return { id: "c" + d + "." + b, s: d, e: d, b: b, ad: HZAD[b - 1] }; };
@@ -587,6 +593,8 @@ HPTon.uygula();
     Object.keys(V.m).forEach(function (x) { if (V.m[x] < BUGUN - 120) { delete V.m[x]; delete V.e[x]; } });
     if (!V.i[NS + lk]) V.i[NS + lk] = BUGUN;
     var ILK = V.i[NS + lk];
+    var SLK = NS + "kr" + (q.get("hf") === "1" ? "h" : q.get("ay") === "1" || q.get("ayl") === "1" ? "a" : "") + (q.get("tk") || q.get("ta") || "") + "y" + YARI;
+    if (tur === "k" && !V.i[SLK]) V.i[SLK] = BUGUN;
     var sakla = function () { LS.set(VK, JSON.stringify(V)); };
     sakla();
     var bu = gunluk ? dk(BUGUN) : (function () { var a = hepsi.filter(function (p) { return p.s <= BUGUN; }); return a.length ? a[a.length - 1] : hepsi[0]; })();
@@ -602,7 +610,7 @@ HPTon.uygula();
     function kazalar() {
       var L = [];
       if (gunluk) { for (var d = BUGUN - 1; d >= Math.max(ILK, BUGUN - 7); d--) L.push(dk(d)); }
-      else hepsi.forEach(function (p) { if (p.e < BUGUN && p.e >= ILK && p.e >= BUGUN - 21) L.unshift(p); });
+      else hepsi.forEach(function (p) { if (p.e < BUGUN && p.e >= (p.on ? V.i[SLK] : ILK) && p.e >= BUGUN - 21) L.unshift(p); });
       return L.filter(function (p) { return !isaretli(p); }).slice(0, 7);
     }
     /* p'den sonraki, henüz işaretlenmemiş ileriki yer (günlüklerde en çok 7 gün ileri; haftalık/aylık cüzde bir sonraki) */
