@@ -304,7 +304,7 @@
     return r;
   }
   /* cozum.json: { bildirim id: { t: "gün.ay.yıl", y: "yapılan değişiklik" } } – bir talep yapılınca buraya yazılır (isim yazılmaz, dosya herkese açık);
-     bildirimin içinde "✅ Yapılan değişiklik" olarak görünür ve talep kendiliğinden halledildi sayılır */
+     bildirimin içinde "✅ Yapılan değişiklik", talebi yazan kişinin ekranında "Talebiniz değerlendirildi" kartı olarak görünür (gunluk.js) ve talep kendiliğinden halledildi sayılır */
   function cozumler() { return fetch("cozum.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); }
   function bildirimler() {
     var y = yigin[yigin.length - 1], d = y && y.classList.contains("blK") ? y : katman("Bildirimler"), gv = d.querySelector(".gv"); d.classList.add("blK");   /* açıksa yerinde yenilenir */

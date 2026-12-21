@@ -1459,7 +1459,13 @@ const HatimYerAl = (function () {
       const L = [];
       duyuruOku_().forEach(d => { if (!(Date.parse(d.t) >= sinir)) return;
         (d.L || []).forEach(x => { if (hsLow(okuyucu(x.n)) === ad && hsLow(araci(x.n)) === a) L.push({ id: d.id, t: d.t, m: x.m }); }); });
-      return { liste: L.slice(-10) };
+      const C = { liste: L.slice(-10) };
+      /* Çözülen talepler (oku/cozum.json): sorulan bildirimlerden hangileri bu kişinin? Yalnız numaraları döner */
+      if (Array.isArray(b.cz) && b.cz.length) try {
+        const cz = b.cz.slice(0, 50).map(String);
+        C.cz = talepOku_(true).filter(t => (t.tur === 'aksaklik' || t.tur === 'talep') && cz.indexOf(t.id) > -1 && hsLow(okuyucu(t.isim)) === ad && hsLow(araci(t.isim)) === a).map(t => t.id);
+      } catch (e) {}
+      return C;
     }
     if (!sifreDogru_(b.k)) return { error: 'auth' };
     if (b.op === 'duyuruGonder') {

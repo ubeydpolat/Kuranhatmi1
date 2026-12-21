@@ -36,7 +36,7 @@
     "#gKart .s{font-size:2rem;line-height:1;margin-bottom:10px}" +
     "#gKart .y{margin:0;font-size:1.2rem;font-weight:750;line-height:1.45}" +
     "#gKart .tb{font-size:1.2rem;font-weight:800;color:var(--yesil,#1f6b4f)}:root[data-theme=dark] #gKart .tb{color:var(--altin,#d4a94a)}" +
-    "#gKart .a{margin:8px 0 0;color:var(--ink,#1d2a24);opacity:.85;font-size:1.08rem;line-height:1.5;font-weight:500}#gKart .im{font-style:italic}" +
+    "#gKart .a{margin:8px 0 0;color:var(--ink,#1d2a24);opacity:.85;font-size:1.08rem;line-height:1.5;font-weight:500}#gKart .im{font-style:italic}#gKart .y+.a.ms{margin-top:8px}" +
     "#gKart .a.ms{color:inherit;opacity:1;font-size:1.12rem;line-height:1.5;white-space:pre-line;max-height:55vh;overflow:auto;overflow-wrap:anywhere;margin:0}" +
     "#gKart .a.ms a{display:inline-block;margin:6px 0 2px;padding:7px 16px;border-radius:999px;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);font-weight:700;text-decoration:none;white-space:nowrap;border:2px solid #d9ad3f}" +
     ":root[data-theme=dark] #gKart .a.ms a{background:var(--altin,#d4a94a);color:#1d2a24}" +
@@ -131,9 +131,22 @@
   function mesajlar() {
     var ad = LSg("hp_oku_ad"), api = (window.HP_APILER || [])[0];
     if (!ad || !api) return Promise.resolve([]);
-    return fetch(api, { method: "POST", body: JSON.stringify({ op: "duyuruListe", ad: ad, a: LSg("hp_oku_a") || "" }), redirect: "follow" })
-      .then(function (r) { return r.json(); })
-      .then(function (j) { return ((j && j.liste) || []).map(function (x) { return { id: "m:" + x.id, s: "✉️", y: "", alt: x.m, ms: 1 }; }); })
+    /* cozum.json: yapılan talepler (isimsiz). Bu cihazda daha sorulmamış olanlar sunucuya sorulur; bu kişinin talebiyse kart olarak çıkar, değilse bir daha sorulmaz */
+    var a = LSg("hp_oku_a") || "", CZ = {}, zid = function (id) { return "z:" + id + ":" + a + ":" + ad; };
+    return fetch("cozum.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
+      .then(function (z) {
+        CZ = z || {};
+        var cz = Object.keys(CZ).filter(function (id) { var p = String(CZ[id].t || "").split("."); return !msGor[zid(id)] && BUGUN - Math.round(Date.UTC(+p[2], p[1] - 1, +p[0]) / 864e5) <= 30; });
+        var g = { op: "duyuruListe", ad: ad, a: a }; if (cz.length) g.cz = cz;
+        return fetch(api, { method: "POST", body: JSON.stringify(g), redirect: "follow" }).then(function (r) { return r.json(); }).then(function (j) {
+          var L = ((j && j.liste) || []).map(function (x) { return { id: "m:" + x.id, s: "✉️", y: "", alt: x.m, ms: 1 }; });
+          if (j && j.cz) {
+            cz.forEach(function (id) { if (j.cz.indexOf(id) > -1) L.unshift({ id: zid(id), s: "✅", y: "Talebiniz değerlendirildi", alt: CZ[id].y, ms: 1 }); else msGor[zid(id)] = BUGUN; });
+            LSs("hp_msj_gor", JSON.stringify(msGor));
+          }
+          return L;
+        });
+      })
       .catch(function () { return []; });
   }
   function yenilikler() {
