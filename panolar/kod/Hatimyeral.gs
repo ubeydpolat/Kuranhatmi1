@@ -668,11 +668,20 @@ const HatimYerAl = (function () {
   const pushListe_ = () => { try { const L = JSON.parse(props_().getProperty('push_abone') || '[]'); return Array.isArray(L) ? L : []; } catch (e) { return []; } };
   /* yalnız tarayıcıların bildirim sunucuları */
   const PUSH_SUNUCU = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com)\/[^\s]{10,700}$/;
+  /* push-durum.json: son 20 gönderimin sonucu (saat, kayıtlı telefon sayısı, cevap kodu; 201 = ulaştı). Adres/anahtar yazılmaz. */
+  function pushDurum_(n, kod, dene) {
+    try {
+      const f = dosya_('dosya_pushdurum', 'push-durum.json') || klasor_().createFile('push-durum.json', '[]', 'application/json'); props_().setProperty('dosya_pushdurum', f.getId());
+      let D = []; try { D = JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (e) {} if (!Array.isArray(D)) D = [];
+      D.unshift({ t: new Date().toISOString(), telefon: n, kod: kod, dene: !!dene }); f.setContent(JSON.stringify(D.slice(0, 20)));
+    } catch (e) {}
+  }
   function pushGonder_(yalniz) {
-    const L = pushListe_(), T = yalniz ? L.filter(x => x.e === yalniz) : L; if (!T.length) return [];
+    const L = pushListe_(), T = yalniz ? L.filter(x => x.e === yalniz) : L; if (!T.length) { pushDurum_(L.length, [], yalniz); return []; }
     const kod = T.map(x => { try { return UrlFetchApp.fetch(x.e, { method: 'post', payload: '', headers: { TTL: '86400', Urgency: 'high', Authorization: pushImza_(x.e.match(/^https:\/\/[^\/]+/)[0]) }, muteHttpExceptions: true }).getResponseCode(); } catch (e) { return 0; } });
     const olu = T.filter((x, i) => kod[i] === 404 || kod[i] === 410).map(x => x.e);
     if (olu.length) props_().setProperty('push_abone', JSON.stringify(pushListe_().filter(x => olu.indexOf(x.e) < 0)));
+    pushDurum_(L.length, kod, yalniz);
     return kod;
   }
   function push_(b) {
@@ -789,7 +798,7 @@ const HatimYerAl = (function () {
     if (b.op === 'talepAksaklik') return aksaklik_(b);   /* herkese açık: okuma uygulaması ☰ Menü → Aksaklık bildir */
     if (/^talepPush/.test(b.op)) return b.op === 'talepPushDene' ? (sifreDogru_(b.k) ? { kod: pushGonder_(String(b.e || '-')) } : { error: 'auth' }) : push_(b);
     if (!sifreDogru_(b.k)) return { error: 'auth' };
-    if (b.op === 'talepListe' && b.say) return { yeni: talepOku_().filter(t => !t.gor).length };   /* okuma uygulamasındaki 🔔 düğmesinin sayısı */
+    if (b.op === 'talepListe' && b.say) return { yeni: talepOku_().filter(t => !t.gor).length, push: b.pe ? pushListe_().some(x => x.e === String(b.pe)) : undefined };   /* okuma uygulamasındaki 🔔 düğmesinin sayısı */
     if (b.op === 'talepListe' && b.arsiv) {   /* Daha eski bildirimler: 1 = en yeni arşiv */
       const n = arsivSay_() - Math.floor(+b.arsiv) + 1; if (!(n >= 1)) return { liste: [], eski: false };
       const f = dosya_('dosya_talep_arsiv_' + n, arsivAd_(n));

@@ -261,8 +261,10 @@
   }
   function sayiAl() {
     if (!zil || document.hidden) return; sayT = Date.now();
-    post({ op: "talepListe", say: 1, k: LSg("hp_key") }).then(function (j) {
+    var pe = LSg("hp_push_ep");
+    post({ op: "talepListe", say: 1, k: LSg("hp_key"), pe: pe || undefined }).then(function (j) {
       if (!j || j.error) return;
+      if (pe && j.push === false && LSg("hp_push_ep") === pe) { LSs("hp_push_ep", null); pushKendi(); }   /* sunucuda kayıt düşmüşse yeniden kaydolur */
       sayiYaz(typeof j.yeni === "number" ? j.yeni : (j.liste || []).filter(function (t) { return !t.gor; }).length);
     }, function () {});
   }
@@ -284,6 +286,12 @@
       });
     });
   }
+  /* izin verilmişse ve elle kapatılmadıysa kendiliğinden açılır (açılışta ve uygulamaya her dönüşte) */
+  var pushSur = false;
+  function pushKendi() {
+    if (!pushVar || pushSur || Notification.permission !== "granted" || LSg("hp_push_kapali") || LSg("hp_push_ep")) return;
+    pushSur = true; var b = function () { pushSur = false; }; pushAc().then(b, b);
+  }
   function pushKapa() {
     LSs("hp_push_kapali", "1"); LSs("hp_push_ep", null);
     return navigator.serviceWorker.ready.then(function (r) { return r.pushManager.getSubscription(); }).then(function (s) { if (s) { post({ op: "talepPushSil", k: LSg("hp_key"), e: s.endpoint }).catch(function () {}); return s.unsubscribe(); } });
@@ -298,7 +306,11 @@
       LSs("hp_push_kapali", null);
       Promise.resolve(Notification.requestPermission()).then(function (iz) {
         if (iz !== "granted") return bit("Telefonun ayarlarından bu uygulamaya bildirim izni verin.");
-        return pushAc().then(function () { bit(); });
+        return pushAc().then(function (r) {
+          if (!r || !r.kod) return bit();
+          if (r.kod[0] === 201) return bit("Deneme bildirimi gönderildi.");
+          bit("Kayıt yapıldı ama deneme gönderilemedi. (" + (r.kod[0] || "kayıt yok") + ")");
+        });
       }).catch(function (e) { bit("Açılamadı, 10 dakika sonra tekrar deneyin. (" + String((e && (e.name && e.name !== "Error" ? e.name + ": " : "") + e.message) || e).slice(0, 90) + ")"); });
     };
     return r;
@@ -356,9 +368,8 @@
     if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", function (e) {
       var m = e.data && e.data.hpBildirim; if (m === "say") sayiAl(); else if (m === "ac") bildirimler();
     });
-    /* izin zaten verilmişse sesli bildirim kendiliğinden açılır (kapatılmadıysa) */
-    if (pushVar && Notification.permission === "granted" && !LSg("hp_push_kapali")) setTimeout(function () { pushAc().catch(function () {}); }, 2500);
-    document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - sayT > 30000) sayiAl(); });
+    setTimeout(pushKendi, 2500);
+    document.addEventListener("visibilitychange", function () { if (document.hidden) return; pushKendi(); if (Date.now() - sayT > 30000) sayiAl(); });
   })();
 
   window.HPYon = { menu: menu, yeral: yeral, cerceve: cerceve, kapat: kapat };
