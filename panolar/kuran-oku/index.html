@@ -14,6 +14,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 
 <meta charset="utf-8">
 <script src="../oku/metin.js?v=20261221d"></script>
+<script src="../oku/arka.js?v=20261221a"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000">
@@ -199,12 +200,18 @@ HPTon.uygula();
   .syfK { box-sizing:border-box; display:inline-flex; align-items:center; height:32px; padding:0 11px; border:2px solid #d9ad3f; border-radius:10px; background:var(--dB); color:var(--dY); font:800 .85rem/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; direction:ltr; }
   #ustBant .syfK { grid-column:2; } .syfK:empty { display:none; }
   #sayfaB { cursor:pointer; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }   /* basılı tutunca geçiş efekti seçimi */
+  .perde.tonP, .perde.gecP { z-index:45; }   /* alttaki kaydırma şeridi pencerenin üstüne binmesin */
   .gecP { background:transparent; } .gecP .kutu { box-shadow:0 -4px 20px rgba(0,0,0,.35); } .gecP h3 { margin-top:0; }
   .gecS { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
   .gecS button { min-height:46px; padding:6px 8px; border:1.5px solid var(--line); border-radius:12px; background:transparent; color:var(--ink); font:600 .95rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; cursor:pointer; }
   .gecH { display:flex; align-items:center; justify-content:center; gap:14px; margin-top:12px; font:600 1rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
   .gecH button { width:52px; height:44px; border:1.5px solid var(--altin); border-radius:12px; background:transparent; color:var(--ink); font-size:1.4rem; line-height:1; cursor:pointer; } .gecH b { min-width:1.2em; text-align:center; font-size:1.3rem; }
   .gecS button.su { border-color:var(--altin); box-shadow:0 0 0 1.5px var(--altin); }
+  /* kendi arka planı (oku/arka.js): sayfa kartı saydam, satırların ve yazıların altı dolu */
+  html.ark .sayfa, html.ark .dua { background:transparent; }
+  html.ark .serit { background:linear-gradient(var(--serit),var(--serit)), var(--sayfa); } html.ark .hk .serit { background:none; }
+  html.ark .sbas, html.ark .salt, html.ark .kaynak { background:var(--sayfa); border-radius:8px; padding:5px 8px; }
+  html.ark .sayfa .sure, html.ark .dua .sure { background:var(--sayfa); }
   .syfK b { flex:none; display:inline-block; font-size:1.3rem; margin-right:5px; }
   .syfK.atla { animation:okParla 1.1s ease-out; position:relative; z-index:1; } .syfK.atla b { animation:sbAtla .8s ease-out; }
   @media (max-width:385px) { #ustBant .sat { gap:4px; padding-left:5px; padding-right:5px; } #ustBant #vakit, #ustBant #kalan { padding:0 6px; font-size:.86rem; } #ustBant .syfK { padding:0 8px; } }
@@ -872,9 +879,11 @@ HPTon.uygula();
       }).join("") + '</div>';
     };
     p.innerHTML = '<div class="kutu"><h3>Renk tonu</h3>' + sira("g", "☀️") + sira("k", "🌙") + '</div>';
+    if (window.HPArk) HPArk.satir(p.querySelector(".kutu"), function () { p.remove(); });
+    var hazir = false; p.addEventListener("pointerdown", function () { hazir = true; });   /* açan basılı tutmanın bırakılması pencereyi kapatmasın */
     p.onclick = function (e) {
       var b = e.target.closest("button[data-tur]");
-      if (!b) { if (e.target === p) p.remove(); return; }
+      if (!b) { if (hazir && e.target === p) p.remove(); return; }
       var tur = b.getAttribute("data-tur");
       LS.set(tur === "k" ? "hp_ton_k" : "hp_ton_g", b.getAttribute("data-i"));
       p.querySelectorAll('button[data-tur="' + tur + '"]').forEach(function (x) { x.classList.toggle("su", x === b); });
@@ -2564,7 +2573,7 @@ HPTon.uygula();
       ["↕", "Satır arası", "Yazıya bir kez dokunun; alttaki şeritte “↕ Orta” düğmesine her dokunuşta satır arası Dar, Orta ve Geniş arasında değişir."],
       ["🔍", "Yazı boyu", "İki parmağınızı yazının üzerinde açıp kapatarak yazıyı büyütüp küçültün."],
       TK ? ["✓", "Okudum", "Okumanın sonundaki “✓ Okudum” düğmesine dokunun; yeriniz okundu olarak işaretlenir. Önceki bir yeriniz işaretlenmemişse sayfanın başında hatırlatılır: “Şimdi oku” ile o yeri açar, “Okumuştum” ile yalnız işaretlersiniz."] : null,
-      ["🌙", "Gece modu", "Üstteki 🌙 düğmesiyle gece ve gündüz görünümü arasında geçersiniz."],
+      ["🌙", "Gece modu", "Üstteki 🌙 düğmesiyle gece ve gündüz görünümü arasında geçersiniz. Düğmeye basılı tutunca renk tonunu seçer, “Kendi resmim” ile telefonunuzdaki bir resmi arka plan yapabilirsiniz."],
       ['<svg viewBox="0 0 26 22" width="20" height="17" style="vertical-align:middle" aria-hidden="true"><path d="M1.5 11 11 2v5.5h13.5v7H11V20z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', "Geri", "Sol üstteki altın ok düğmesiyle okumadan çıkarsınız."]
     ];
     var d = document.createElement("div"); d.className = "perde tarifP";
@@ -2811,7 +2820,7 @@ HPTon.uygula();
     /* Ekranda görünen bölümlerin ve yarım satır örtülerinin kopyası */
     function goruntu(bas) {
       ortuleriYerlestir();
-      var k = document.createElement("div"); k.style.cssText = "position:absolute;inset:0;overflow:hidden;background:var(--bg)";
+      var k = document.createElement("div"); k.style.cssText = "position:absolute;inset:0;overflow:hidden;background:var(--bg)"; if (window.HPArk) HPArk.parca(k, 0, bas);
       [].slice.call(document.querySelectorAll("#icerik > *")).concat(mUst, mAlt).forEach(function (e) {
         var b = e.getBoundingClientRect(); if (!b.height || b.bottom <= bas || b.top >= innerHeight) return;
         var c = e.cloneNode(true); c.removeAttribute("id"); [].forEach.call(c.querySelectorAll("[id]"), function (x) { x.removeAttribute("id"); });
@@ -2970,6 +2979,7 @@ HPTon.uygula();
       m.style.background = sf ? "var(--sayfa)" : "var(--bg)";
       m.style.left = (sf ? r.left + 2 : 0) + "px"; m.style.width = (sf ? r.width - 4 : innerWidth) + "px";
       m.style.top = ust + "px"; m.style.height = (alt - ust) + "px"; m.style.display = "block";
+      if (window.HPArk) { m.style.overflow = "hidden"; HPArk.parca(m, sf ? r.left + 2 : 0, ust); }
     }
     function ortuleriYerlestir() {
       var bas = bantBas(), ust = bas, H = innerHeight, P = 2;
