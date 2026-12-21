@@ -143,7 +143,7 @@
     { id: "n:20261221-otogizle", g: [2026, 12, 21], s: "⛶", y: "Otomatik tam ekran", alt: "Okurken üst bölüm kendiliğinden gizlenir; ekrana dokununca geri gelir." },
     { id: "n:20261221-ustcubuk", g: [2026, 12, 21], s: "📄", y: "Yeni üst çubuk", alt: "Okurken kaçıncı sayfada olduğunuz artık üstte görünür." },
     { id: "n:20261221-yatay", g: [2026, 12, 21], s: "📿", y: "Yatay sayaç", alt: "İstiğfar ve Tefriciye'de telefon yan dönünce sayaç sağa geçer." },
-    { id: "n:20261221-tefriciye", g: [2026, 12, 21], s: "👥", y: "Salât-ı Tefriciye", alt: "Yer almadan da okunabilir; okuduğunuz sayı çıkarken sorulup eklenir." }
+    { id: "n:20261221-tefriciye2", g: [2026, 12, 21], s: "👥", y: "Salât-ı Tefriciye", alt: "Artık yer alınmıyor. Okuyup “Kaydet”e dokunun; tesbihle okuyan adedi yazar." }
   ];
   var ynGor = LSj("hp_yenilik", {});
   /* Uygulamayı bu cihazda ilk kez açan (yeni kuran) kişiye eski yenilikler gösterilmez: hepsi görülmüş sayılır.

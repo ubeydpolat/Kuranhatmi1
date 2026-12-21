@@ -752,20 +752,18 @@
     (anaVeri.o || []).forEach(function (x) { if (x.id === o.id && x !== o) Object.assign(x, o); });   /* liste bu arada tazelenmişse */
     anaSakla();
   }
-  /* Ön alım: Tahmidiye'de herkes bir yer (bir okuma) alır; Tefriciye'de istediği kadar adet pay alır, sonra ilave pay da alabilir.
-     Alınan toplam hedefi geçemez; yer/pay yoksa okunmaz. */
-  var inpSt = "width:100%;box-sizing:border-box;font:inherit;padding:11px;border-radius:10px;border:1px solid var(--line,#ccc);margin:6px 0 10px";
+  /* Ön alım yalnız Tahmidiye'de: herkes bir yer (bir okuma) alır, alınan toplam hedefi geçemez.
+     Tefriciye'de yer alınmaz: karta dokunan okur, okuduğu adedi kaydeder. */
   function ortakDurumYaz(o, j) { ["alinan", "ben", "benN", "benO", "say"].forEach(function (k) { if (j[k] != null) o[k] = j[k]; }); ortakBenYaz(o, o.ben); }
   var tl = function (x) { return (+x || 0).toLocaleString("tr"); };
   var blokYenile = function () { var e = document.getElementById("anaBlok"); if (e) e.remove(); anaYerlestir(); };
   /* Yer alınınca: "✓ Kaydınız yapıldı" → Sonra (ana ekranda kalır) / Şimdi oku (o ortak okuma açılır) */
   function ortakAlindi(o, n, v) {
-    soruAc("<h3>" + esc(T("kayit_baslik")) + '</h3><p class="yer">' + esc(o.ad) + (o.adet ? ": " + tl(v) + " adet" : "") + "</p>" +
-      (o.adet && v < n ? "<p>Boşta " + tl(v) + " adet kalmıştı, hepsi size verildi.</p>" : "") + "<p>" + esc(T("kayit_ortak")) + "</p>" +
+    soruAc("<h3>" + esc(T("kayit_baslik")) + '</h3><p class="yer">' + esc(o.ad) + "</p><p>" + esc(T("kayit_ortak")) + "</p>" +
       '<div class="d"><button type="button" data-x>' + esc(T("kayit_sonra")) + '</button><button type="button" class="ana" data-ok>' + esc(T("kayit_oku")) + "</button></div>");
     soru.querySelector("[data-ok]").onclick = function () { ortakOkumaAc(o); };
   }
-  /* "Yer al/bırak" penceresi (Tahmidiye ve Tefriciye aynı):
+  /* "Yer al/bırak" penceresi (Tahmidiye; Tefriciye'de yalnız tamamlandı bilgisi):
      yeşil "Yer al" / "İlave yer al" (boş yer varsa) · altında kırmızı "Yerimi bırak" (okunmamış yeri varsa) ·
      Vazgeç. "↻ Yeniden başlat" pencerede değil, yerler dolunca kartın sağında (rozet) çıkar. */
   function ortakPencere(o) {
@@ -778,7 +776,6 @@
     /* "Boş: 4.442 adet" gibi her parça bölünmeden aynı satırda kalır; sığmazsa parça bütün olarak alt satıra geçer */
     bilgi = bilgi.split(" · ").map(function (x) { return '<span style="white-space:nowrap">' + x + "</span>"; }).join(" · ");
     var h = "<h3>👥 " + esc(o.ad) + '</h3><p class="yer"><span style="flex:1;min-width:0">' + bilgi + "</span></p>";
-    if (alabilir && o.adet) h += '<input id="oAlN" type="number" inputmode="numeric" min="1" max="' + kalan + '" placeholder="Kaç adet? (ör. ' + Math.min(100, kalan) + ')" style="' + inpSt + '">';
     h += '<div class="opd">' +
       (alabilir ? '<button type="button" class="oAl" data-al>＋ ' + (o.ben ? "İlave yer al" : "Yer al") + "</button>" : "") +
       (birakabilir ? '<button type="button" class="oBr" data-br>✕ ' + (tek && kal === 1 ? "Yerimi bırak" : "Okunmamış " + tl(kal) + (tek ? " yeri" : " adedi") + " bırak") + "</button>" : "") +
@@ -790,8 +787,7 @@
     };
     var al = soru.querySelector("[data-al]");
     if (al) al.onclick = function () {
-      var ni = soru.querySelector("#oAlN"), n = ni ? Math.floor(+ni.value || 0) : 1;
-      if (ni && n < 1) { ni.focus(); return; }
+      var n = 1;
       is(al, "Alınıyor…", "ortakAl", { adet: n }).then(function (j) {
         if (j && j.ok) { ortakDurumYaz(o, j); blokYenile(); return ortakAlindi(o, n, j.verilen || n); }
         if (j && j.dolu) { ortakDurumYaz(o, j); blokYenile(); return hata("Bu ortak okumanın bütün yerleri alındı. Allah kabul etsin."); }
@@ -864,14 +860,15 @@
       Ob.forEach(function (o) {
         var rz = "", alt = "";
         if (o.kisi) {
-          var tek = !o.adet, bosY = Math.max(0, (o.hedef || 0) - (o.alinan || 0));
+          var tek = !o.adet, bosY = Math.max(0, (o.hedef || 0) - ((tek ? o.alinan : o.say) || 0));
           rz = o.yb && (o.tamamlandi || !bosY) ? '<span class="rz rzT" data-ybr>↻ Yeniden başlat</span>'
-            : o.tamamlandi ? '<span class="rz rzT">✓ Tamamlandı</span>' : '<span class="rz">Yer al/bırak</span>';
+            : o.tamamlandi ? '<span class="rz rzT">✓ Tamamlandı</span>' : '<span class="rz">' + (tek ? "Yer al/bırak" : "Oku") + "</span>";
           var durum = o.tamamlandi ? (o.ben ? "✓ Okudunuz" : "")
             : o.ben === 2 ? '<span class="rzY">✓ Okudunuz</span>'
             : o.ben === 1 ? '<span class="rzY">✓ Yer aldınız' + (tek ? (o.benN > 1 ? " (" + tl(o.benN) + ")" : "") : ": " + tl(o.benN) + " (" + tl(o.benO) + " okundu)") + "</span>"
             : bosY ? '<span class="rzY">Yer var</span>' : '<span class="rzD2">Doldu</span>';
-          alt = tl(o.alinan) + "/" + tl(o.hedef) + (tek ? "" : " adet") + (durum ? " · " + durum : "");
+          alt = tek ? tl(o.alinan) + "/" + tl(o.hedef) + (durum ? " · " + durum : "")
+            : "Okunan: <i>" + tl(o.say) + "</i> · Kalan: " + tl(bosY) + (o.benO ? ' · <span class="rzY">Siz: ' + tl(o.benO) + "</span>" : "");
         } else alt = "<i>" + tl(o.say) + "</i> / " + tl(o.hedef) + (o.tur_say ? " · " + o.tur_say + ". tur" : "");
         if (o.not) alt += " · " + esc(o.not);
         h += '<button type="button" class="yer" data-ortak="' + esc(o.id) + '"><span class="ik">👥</span><span style="flex:1;min-width:0"><b class="obas"><span>' + esc(o.ad) + "</span>" + rz + "</b><small>" + alt + '</small></span><span class="ok">›</span></button>';
@@ -893,11 +890,11 @@
         if (!o.kisi) return ortakOkumaAc(o);
         var rozet = ev.target && ev.target.closest && ev.target.closest(".rz");
         if (rozet && rozet.hasAttribute("data-ybr")) return ortakYenidenSor(o);
+        /* Tefriciye: yer alınmaz; karta ya da "Oku"ya dokununca okunur, okunan adet "Kaydet" ile eklenir */
+        if (o.adet && !o.tamamlandi) return ortakOkumaAc(o, true);
         /* kart: okunacak yeri varsa okumaya; rozet ya da yeri yoksa Yer al/bırak penceresi */
         if (!rozet && o.ben === 1 && !o.tamamlandi) return ortakOkumaAc(o);
-        /* Tefriciye: yer almadan da okunur; okunan sayı çıkarken sorulup ortak sayıya eklenir */
-        if (!rozet && o.adet && !o.tamamlandi && (o.hedef || 0) > (o.alinan || 0)) return ortakOkumaAc(o, true);
-        if (!rozet && o.tamamlandi && o.ben && !o.yb) return ortakOkumaAc(o);
+        if (!rozet && !o.adet && o.tamamlandi && o.ben && !o.yb) return ortakOkumaAc(o);
         ortakPencere(o);
       };
     });
@@ -947,5 +944,5 @@
   window.HPYerAl = { ac: ac, kayit: kayit, hatimAl: hatimAl, ayarBolum: ayarBolum, anaTazele: function () { anaTazele(); } };
   /* günlük bildirim kartı (gunluk.js): ortak okumalar */
   window.HPOrtak = { veri: function () { return kisiKod() ? anaVeriAl().then(ortakVeri) : Promise.resolve([]); },
-    hazir: function () { return kisiKod() && anaTaze ? ortakVeri() : null; }, ac: function (o) { if (o.kisi) ortakPencere(o); else ortakOkumaAc(o); } };
+    hazir: function () { return kisiKod() && anaTaze ? ortakVeri() : null; }, ac: function (o) { if (o.kisi && !o.adet) ortakPencere(o); else ortakOkumaAc(o, !!o.adet); } };
 })();

@@ -1317,7 +1317,7 @@ const HatimYerAl = (function () {
        alanlar: [{ c: telefon kimliği, ad, t, n: aldığı adet, o: okuduğu adet }] (ön alımlı türlerde) }
      Ön alım: kişi okumadan önce yer alır; alınan toplam hedefi geçemez, böylece fazla okunmaz.
        tahmidiye: her yer bir okumadır (hedef = yer sayısı); bir telefon ilave yer de alabilir (ör. ailesi için)
-       tefriciye: herkes istediği kadar adet alır (ör. 100), okumaları kendi payına kadar sayılır
+       tefriciye: yer alınmaz (2026-12-21); okuyan okuduğu adedi kaydeder, alanlar yalnız okunanları tutar (n = o)
      Hedefe ulaşınca okuma "tamamlandı" olarak kalır (yer alınmaz); yeni tur panodan "Sayacı sıfırla" ile ya da
      okuma uygulamasındaki "Yeniden başlat" düğmesiyle (ortakYeniden) başlar; düğme yerler dolunca açılır (tamamlanmayı
      beklemez, çünkü bazıları "Okudum" demeyi unutabilir). Düğme panodan kaldırılabilir (yb: false). */
@@ -1331,7 +1331,13 @@ const HatimYerAl = (function () {
   /* Ortak okumalar Drive'daki ortak-okuma.json dosyasında durur (Apps Script ayarına en çok 9 KB sığar, ~70 kişide dolardı).
      Dosya yoksa eski ayardaki kayıtlar okunur ve ilk yazışta dosyaya taşınır. Dosya okunamazsa hata verilir: üstüne boş liste yazılmasın. */
   const ORTAK_DOSYA = 'ortak-okuma.json';
+  /* Tefriciye'de önden alınıp okunmamış adetler yok sayılır: yalnız okunan kadar yer tutulur */
   const ortakOku_ = () => {
+    const L = ortakHam_();
+    L.forEach(o => { if (KISI_TUR[o.tur] === 'adet') { o.alanlar = (o.alanlar || []).filter(a => aO(a) > 0); o.alanlar.forEach(a => { a.o = aO(a); a.n = a.o; delete a.ok; }); } });
+    return L;
+  };
+  const ortakHam_ = () => {
     const f = dosya_('dosya_ortak', ORTAK_DOSYA);
     if (f) { const j = JSON.parse(f.getBlob().getDataAsString('UTF-8') || '[]'); if (!Array.isArray(j)) throw new Error('Ortak okuma dosyası bozuk'); return j; }
     if (props_().getProperty('dosya_ortak')) throw new Error('Ortak okuma dosyası okunamadı');
@@ -1401,6 +1407,7 @@ const HatimYerAl = (function () {
         const L = ortakOku_(), o = L.filter(x => x.id === id)[0];
         if (!o || o.acik === false) return { error: 'Bu ortak okuma kapatılmış.', yok: true };
         const tip = KISI_TUR[o.tur]; if (!tip) return { error: 'Bu ortak okumada yer alınmaz.' };
+        if (tip === 'adet' && b.op === 'ortakAl') return { error: 'Artık yer alınmıyor. Karta dokunup okuyabilir, okuduğunuz adedi kaydedebilirsiniz.' };
         o.alanlar = o.alanlar || [];
         const a = alanBul(o, c);
         if (b.op === 'ortakBirak') {   /* okunmamış payı bırakır */
@@ -1430,12 +1437,12 @@ const HatimYerAl = (function () {
         const tip = KISI_TUR[o.tur];
         if (tip) {   /* ön alımlı: okumalar kişinin payına kadar sayılır */
           const c = cihazTemiz(b.c); o.alanlar = o.alanlar || [];
-          /* Yer almadan okuma (yeni): çıkarken "Evet" denilen sayı hem yer hem okundu olarak yazılır; boş adedi geçemez.
+          /* Yer almadan okuma (yeni): "Kaydet" denilen sayının hepsi yazılır; hedefi biraz aşabilir.
              is: aynı onay iki kez gelirse (cevap yolda kaybolduysa) ikinci kez sayılmaz */
           if (b.yeni && tip === 'adet' && n > 0) {
             let a = alanBul(o, c); const no = String(b.is || '').slice(0, 24);
             if (a && no && a.is === no) return Object.assign({}, kisiDurum(o, c), { bitti: false, eklenen: a.isN || 0 });
-            const v = c && o.acik !== false && !o.tamamlandi ? Math.max(0, Math.min(n, o.hedef - alinanTop(o))) : 0;
+            const v = c && o.acik !== false ? n : 0;
             if (!v) return Object.assign({}, kisiDurum(o, c), { bitti: false, eklenen: 0 });
             if (a) { const ok = aO(a); a.n = aN(a) + v; a.o = ok + v; delete a.ok; }
             else { a = { c: c, ad: adTemiz(b.ad) || 'İsimsiz', t: new Date().toISOString(), n: v, o: v }; o.alanlar.push(a); }
@@ -1463,6 +1470,7 @@ const HatimYerAl = (function () {
             a = { c: c, ad: adTemiz(b.ad) || 'İsimsiz', t: new Date().toISOString(), n: tip === 'tek' ? 1 : Math.min(n, kalan), o: 0 }; o.alanlar.push(a);
           }
           if (a.o == null) { a.o = aO(a); delete a.ok; }
+          if (tip === 'adet') a.n = a.o + n;   /* eski sürümde açık kalmış sayaçlar */
           const ekle = Math.max(0, Math.min(n, aN(a) - a.o));
           if (!ekle) return Object.assign({}, kisiDurum(o, c), { bitti: false, zaten: tip === 'tek', fazla: tip !== 'tek' });
           a.o += ekle; a.okT = new Date().toISOString();
