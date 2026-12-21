@@ -298,7 +298,7 @@
       Promise.resolve(Notification.requestPermission()).then(function (iz) {
         if (iz !== "granted") return bit("Telefonun ayarlarından bu uygulamaya bildirim izni verin.");
         return pushAc().then(function () { bit(); });
-      }).catch(function () { bit("Açılamadı, biraz sonra tekrar deneyin."); });
+      }).catch(function (e) { bit("Açılamadı, 10 dakika sonra tekrar deneyin. (" + String((e && (e.name && e.name !== "Error" ? e.name + ": " : "") + e.message) || e).slice(0, 90) + ")"); });
     };
     return r;
   }
