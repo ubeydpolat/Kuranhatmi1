@@ -148,6 +148,7 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
   .secim { margin-top:18px; text-align:center; }
   .secim p { color:var(--soft); margin:0 0 8px; font-size:.92rem; font-weight:650; }
   .secim button { width:100%; font:inherit; font-size:1.05rem; font-weight:700; padding:14px; border-radius:14px; border:0; background:var(--altin); color:#1d2a24; cursor:pointer; }
+  .secim.hatimAlt button, .secim button[data-hatim] { background:#f2cc62; border:2px solid #c9982b; color:#173f31; }   /* Hatim al: parlak altın (gündüz ve gece aynı) */
   .secim button.ikinci { background:transparent; border:1.5px solid var(--yesil); color:var(--ink); }
   [data-theme="dark"] .secim button.ikinci { border-color:var(--altin); }
   #liste[data-ekran="kayitsiz"] .secim { margin-top:22px; padding-top:16px; border-top:1px solid var(--cizgi); }
@@ -812,7 +813,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     ana0.setAttribute("data-ekran", "kayitsiz");
     /* kayıt olmuş (henüz yeri olmayan) kişiye "Kayıt Ol" yerine doğrudan "Hatim al" */
     var kayitliKim = false; try { var kk = JSON.parse(localStorage.getItem("hp_ya_kim") || "null"); kayitliKim = !!(kk && kk.ad && kk.tel); } catch (e) {}
-    ana0.innerHTML = kayitliKim ? '<div class="secim kayitli"><p>' + esc0(T("kayitsiz_hatim_soru")) + '</p><button type="button" class="kayitOl" data-hatim="1">➕ ' + esc0(T("ayar_hatim_al")) + "</button></div>"
+    ana0.innerHTML = kayitliKim ? '<div class="secim kayitli"><p>' + esc0(T("kayitsiz_hatim_soru")) + '</p><button type="button" class="kayitOl" data-hatim="1"><svg width="16" height="16" viewBox="0 0 22 22" style="vertical-align:-2px;margin-right:4px" aria-hidden="true"><path d="M8 2h6v6h6v6h-6v6H8v-6H2V8h6z" fill="#173f31"/></svg>' + esc0(T("ayar_hatim_al")) + "</button></div>"
       : HPMetin.goster("kayit_ol") ? kayitOlHtml(T("kayitsiz_kayit_soru")) : "";
     kayitOlBagla();
   };
@@ -989,7 +990,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     return '<a class="yer hs"' + (kur ? ' data-kur' : "") + (S.son || S.ara ? ' data-son="' + (S.son || S.L[0] || 0) + '"' + (S.ara ? ' data-ara="1"' : "") : "") + ' href="' + esc(u) + '"><span class="ik">' + ik(b) + '</span><span class="ad"><b>' + esc(b) + "</b>" + (e ? '<span class="ek">' + esc(e) + "</span>" : "") + (sg ? '<span class="ek sg">' + (S.son === BUGUN ? "Bugün son gün" : sg.getUTCDate() + " " + AYK[sg.getUTCMonth()] + " kadar") + "</span>" : "") + '</span><span class="sag">' + esc(bugunYer(x.q)) + durum(x) + '</span><span class="ok">›</span></a>';
   }).join("") +   /* "Başka isimle açın" ☰ Menü'de */
     /* altta "Hatim al" (kolay ulaşılsın diye; ☰ Menü'deki de durur); "Allah kabul etsin" daima en sonda */
-    '<div class="secim hatimAlt"><button type="button"><svg width="16" height="16" viewBox="0 0 22 22" style="vertical-align:-2px;margin-right:4px" aria-hidden="true"><path d="M8 2h6v6h6v6h-6v6H8v-6H2V8h6z" fill="#245e4a"/></svg>' + esc(T("ayar_hatim_al")) + '</button></div>' +
+    '<div class="secim hatimAlt"><button type="button"><svg width="16" height="16" viewBox="0 0 22 22" style="vertical-align:-2px;margin-right:4px" aria-hidden="true"><path d="M8 2h6v6h6v6h-6v6H8v-6H2V8h6z" fill="#173f31"/></svg>' + esc(T("ayar_hatim_al")) + '</button></div>' +
     '<p class="son">' + esc(T("liste_son")) + '</p>';
   ana.querySelector(".hatimAlt button").onclick = function () { if (window.HPMetin && HPMetin.KISITLI) return; if (window.HPYerAl) HPYerAl.hatimAl(); };
   /* İsimle giriş yapıldıysa (n=1) adres çubuğunda kişinin adı ve yerleri kalmasın: tarayıcıdan paylaşılan link de isimsiz grup linki olur.
