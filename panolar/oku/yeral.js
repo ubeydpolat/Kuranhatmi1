@@ -371,12 +371,16 @@
      "İstediğim cüzü al" → yazılan cüz boşsa verilir; boş değilse ona en yakın 3 boş cüz önerilir, seçilen verilir. */
   function ucCuz(ici, pano) {
     pano = pano || "ucaylar";
-    ici.innerHTML = '<div class="uc"' + (KURANLI(pano) ? "" : ' style="margin-top:10px"') + '><button type="button" class="dg" data-k="her">Herhangi bir cüzü al</button><button type="button" class="dg" data-k="iste">İstediğim cüzü al</button></div><div class="ici"></div>';
+    ici.innerHTML = '<div class="uc"' + (KURANLI(pano) ? "" : ' style="margin-top:10px"') + '><button type="button" class="dg" data-k="her">Herhangi bir cüzü al</button><button type="button" class="dg" data-k="iste">İstediğim cüzü al</button>' + (KURANLI(pano) ? '<button type="button" class="dg" data-k="yarim">Yarım cüz al</button>' : "") + '</div><div class="ici"></div>';
     var ic2 = ici.querySelector(".ici");
     ici.querySelectorAll("[data-k]").forEach(function (b) {
       b.onclick = function () {
         ici.querySelectorAll("[data-k]").forEach(function (x) { x.classList.toggle("ana", x === b); });
         if (b.getAttribute("data-k") === "her") { ic2.innerHTML = ""; return KURANLI(pano) ? yerAl(pano) : cuzHerhangi(ic2); }
+        if (b.getAttribute("data-k") === "yarim") {   /* yarısı boş kalan cüz; yoksa boş bir cüzün ilk yarısı */
+          ic2.innerHTML = ""; bekle("Boş yer aranıyor…");
+          return cagir("yerTeklif", { pano: pano, tur: "yarim" }).then(function (t) { if (t && t.teklif) yarimOnay(pano, t.teklif, "Cüzün bu yarısını siz, öteki yarısını başka biri okur."); else hata((t && t.error) || "Teklif alınamadı."); }, function (e) { hata(hataYaz(e)); });
+        }
         ic2.innerHTML = '<div class="sira"><input id="yaCuz" type="number" inputmode="numeric" min="1" max="30" placeholder="Kaçıncı cüz?"><button type="button" class="dg ana" data-b>Al</button></div><div class="oneri"></div>';
         var inp = ic2.querySelector("#yaCuz"), on = ic2.querySelector(".oneri"); setTimeout(function () { inp.focus(); }, 60);
         var al = function () { var c = Math.floor(+inp.value); if (!(c >= 1 && c <= 30)) { inp.focus(); return; } try { inp.blur(); } catch (e) {} cuzIste(c, on, pano); };
@@ -414,11 +418,14 @@
   function cuzTeklif(c, doluYaz, pano) {
     bekle(); pano = pano || "ucaylar";
     return cagir("yerTeklif", { pano: pano, tur: "cuz", cuz: c }).then(function (t) {
+      if (t && t.teklif && t.yarim) { yarimOnay(pano, t.yarim, "İstediğiniz cüzün bu yarısı boş. Tam cüz isterseniz yeni hatimden verilir.");
+        var hy = soru.querySelector("[data-x]"); hy.textContent = "Tam cüz al"; hy.onclick = function () { onay(pano, AD[pano], t.teklif.etiket, "", { c: t.teklif.c, r: t.teklif.r, iste: 1 }); }; return true; }
       if (t && t.teklif) { onay(pano, AD[pano], t.teklif.etiket, "", KURANLI(pano) ? { c: t.teklif.c, r: t.teklif.r, iste: 1 } : { r: t.teklif.r }); return true; }
       if (t && t.dolu && doluYaz) { soruKapa(); return t; }
       hata(t && t.dolu ? "Bu cüz az önce alındı. Başka bir cüz seçin." : (t && t.error) || "Teklif alınamadı.");
     }, function (e) { hata(hataYaz(e)); });
   }
+  function yarimOnay(pano, t, ek) { onay(pano, AD[pano], t.etiket, esc(ek), { c: t.c, r: t.r, yarim: t.yarim }); }
   function cuzHerhangi(ic2) {
     ic2.innerHTML = ""; bekle("Boş cüz aranıyor…");
     durumAl().then(function (j) {
@@ -431,6 +438,7 @@
     on.innerHTML = "";
     cuzTeklif(c, true, pano).then(function (t) {
       if (!t || t === true) return;
+      if (t.yarim) yarimOnay(pano, t.yarim, "İstediğiniz cüzün yalnız bu yarısı boş.");
       (t.oneri ? Promise.resolve({ ucaylar: { bosCuz: t.oneri } }) : durumAl()).then(function (j) {
         var L = bosCuzler(j).filter(function (n) { return n !== c; }).sort(function (a, b) { return Math.abs(a - c) - Math.abs(b - c) || a - b; }).slice(0, 3).sort(function (a, b) { return a - b; });
         if (!L.length) { on.innerHTML = '<p class="msj">İstediğiniz cüz (' + c + '. cüz) dolu. Şu an boş cüz yok' + (KURANLI(pano) ? "." : "; sure ya da sayfa alabilirsiniz.") + '</p>'; return; }

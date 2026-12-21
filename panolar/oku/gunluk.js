@@ -105,6 +105,7 @@
     { id: "n:20261220-sayac2", k: "sayac", g: [2026, 12, 20], s: "📿", y: "Yenilik: Yeni sayaç", alt: "Tekrarlı okumalarda yazıya ya da alttaki +1 düğmesine dokunarak sayabilirsiniz. Sekine'de sayaç yazının sonundadır." },
     { id: "n:20261220-digeryer", g: [2026, 12, 20], s: "📚", y: "Yenilik: Diğer okuma yerleriniz", alt: "Bir yeri okuyup sonuna geldiğinizde, diğer hatimlerde bugün okunacak yeriniz varsa altta sıralanır; dokununca o yer açılır." },
     { id: "n:20261220-hatimduasi", g: [2026, 12, 20], s: "🤲", y: "Yenilik: Hatim Duası", alt: "Kur'an'ın sonunda, Nâs sûresinden sonra Hatim Duası okunabilir." },
+    { id: "n:20261221-yarim", g: [2026, 12, 21], s: "➗", y: "Yenilik: Yarım cüz", alt: "Hatim al'dan Kur'an hatimlerinde yarım cüz alınabilir." },
   ];
   var ynGor = LSj("hp_yenilik", {});
   /* Uygulamayı bu cihazda ilk kez açan (yeni kuran) kişiye eski yenilikler gösterilmez: hepsi görülmüş sayılır.
