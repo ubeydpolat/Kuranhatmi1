@@ -350,6 +350,21 @@ HPTon.uygula();
   @keyframes tkrParla { 0% { transform:scale(1.45); color:#FFF6D0; text-shadow:0 0 22px #F3D56B, 0 0 8px #F3D56B; } 100% { transform:scale(1); text-shadow:none; } }
   @media (prefers-reduced-motion: reduce) { .tkrAlt .tkrSy.vur { animation:none; } }
   .tkrMod:has(.tkrAlt) .tkrIc { padding-bottom:40px; }
+  /* telefon yatayken: sayaç sağda dik durur; −1 yukarıda, sayı alt alta ortada, +1 altta; ilerleme çubuğu dik dolar */
+  @media (orientation: landscape) {
+    .tkrMod:has(> .tkrAlt) { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto auto minmax(0,1fr); }
+    .tkrMod > .tkrUst:has(~ .tkrAlt) { grid-area:1 / 1 / 2 / 3; padding-left:calc(10px + env(safe-area-inset-left)); padding-right:calc(10px + env(safe-area-inset-right)); }
+    .tkrMod > .tkrOrtak:has(~ .tkrAlt) { grid-area:2 / 1 / 3 / 2; }
+    .tkrMod > .tkrIcK:has(~ .tkrAlt) { grid-area:3 / 1 / 4 / 2; }
+    .tkrMod > .tkrIcK:has(~ .tkrAlt) .tkrIc { padding-left:calc(14px + env(safe-area-inset-left)); padding-top:6px; padding-bottom:6px; }
+    .tkrMod > .tkrAlt { grid-area:2 / 2 / 4 / 3; display:flex; gap:12px; padding:8px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 12px; }
+    .tkrMod > .tkrAlt .bar { position:relative; width:8px; height:auto; }
+    .tkrMod > .tkrAlt .bar b { position:absolute; left:0; bottom:0; width:100% !important; height:var(--dolu,0%); transition:height .15s; }
+    .tkrMod > .tkrAlt .sat { flex-direction:column; margin-top:0; }
+    .tkrMod > .tkrAlt .say { display:flex; flex-direction:column; align-items:center; gap:6px; min-width:88px; }
+    .tkrMod > .tkrAlt small { border-top:2px solid rgba(243,227,181,.45); padding-top:5px; font-size:0; } .tkrMod > .tkrAlt .tkrHd { font-size:1.1rem; }
+    .tkrMod > .tkrAlt .tkrArti { height:84px; }
+  }
   .tkrAlt.sonda { margin:22px 0 10px; border-radius:18px; padding-bottom:14px; }
   .tkrMod:has(.tkrAlt.sonda) .tkrKal { bottom:calc(124px + env(safe-area-inset-bottom)); }   /* Sekine: sayfa göstergesi sondaki sayacın üstüne binmesin */
   /* tekrar modunda ilk girişte şerit bilgisi: kısa süre sonra kendiliğinden kapanır; "Bir daha gösterme" */
@@ -2060,7 +2075,7 @@ HPTon.uygula();
       if (!fEl) return;
       var p = payMod();
       var r = p ? ((+oSon.benO || 0) + ortakBek(oid)) / oSon.benN : say / (t.yersiz && oSon ? Math.max(1, oSon.hedef - (oSon.alinan || 0)) : t.n);
-      fEl.style.width = Math.max(0, Math.min(1, r)) * 100 + "%";
+      fEl.style.width = Math.max(0, Math.min(1, r)) * 100 + "%"; fEl.style.setProperty("--dolu", fEl.style.width);
     };
     var goster = function () { if (!noEl) return; noEl.classList.remove("vur"); void noEl.offsetWidth; noEl.classList.add("vur"); };
     yaz();
@@ -2081,12 +2096,18 @@ HPTon.uygula();
     }
     /* Yazı ekranı dolduracak kadar büyütülür (kısa metinler); uzun metin (Sekine) normal boyda, kaydırılarak okunur */
     var f = boy, mt = d.querySelector(".tkrMetin"); ic.style.setProperty("--tkrYazi", f + "px");
-    var H = ic.clientHeight - 150, ust = Math.min(80, Math.round(boy * 2.6)), bK = "tkr_boy_" + t.id, bKay = +LS.get(bK) || 0;
-    if (bKay) { f = bKay; ic.style.setProperty("--tkrYazi", f + "px"); }
-    else {
-      while (f < ust && mt.offsetHeight < H * 0.82) { f += 2; ic.style.setProperty("--tkrYazi", f + "px"); }
-      while (f > boy && mt.offsetHeight > H) { f -= 2; ic.style.setProperty("--tkrYazi", f + "px"); }
-    }
+    /* yatayda sayaç sağda olduğundan yazı alanı farklıdır: yazı boyu dikey ve yatay için ayrı saklanır */
+    var yanli = !t.tekKisi && !t.sekine, yatay = function () { return yanli && matchMedia("(orientation: landscape)").matches; };
+    var H, ust = Math.min(80, Math.round(boy * 2.6)), bK, sonYat;
+    var boyla = function () {
+      sonYat = yatay(); bK = "tkr_boy_" + t.id + (sonYat ? "_yatay" : ""); H = ic.clientHeight - (sonYat ? 14 : 150);
+      f = +LS.get(bK) || 0; if (f) { ic.style.setProperty("--tkrYazi", f + "px"); return; }
+      f = boy; mt.style.marginTop = ""; ic.style.setProperty("--tkrYazi", f + "px");
+      var pay = sonYat ? 1 : 0.82;
+      while (f < ust && mt.offsetHeight < H * pay) { f += 2; ic.style.setProperty("--tkrYazi", f + "px"); }
+      while (f > (sonYat ? Math.min(boy, 22) : boy) && mt.offsetHeight > H) { f -= 2; ic.style.setProperty("--tkrYazi", f + "px"); }
+    };
+    boyla();
     /* kısa metin ekranın ortasına yakın dursun */
     var ortala = function () { mt.style.marginTop = ""; if (mt.offsetHeight < H) mt.style.marginTop = Math.round((H - mt.offsetHeight) * 0.35) + "px"; };
     ortala();
@@ -2114,6 +2135,11 @@ HPTon.uygula();
        (Eskiden kaydırma oranı saklanıyordu; sondaki boşluk ve geç yüklenen yazı tipi yüzünden başka satırlardan açılabiliyordu.)
        Dönüşte o satır en üste konur; yazı tipi yüklenince okuyucu dokunana kadar birkaç kez yeniden oturtulur. */
     var yDokundu = false;
+    /* telefon dönünce yazı yeni alana göre yeniden boylanır, okunan yer korunur */
+    var dondu = function () { if (!yanli || yatay() === sonYat) return;
+      cancelAnimationFrame(anim); kayHedef = null; var o = ic.scrollHeight ? ic.scrollTop / ic.scrollHeight : 0;
+      sonBos.style.height = "0"; boyla(); ortala(); ic.scrollTop = Math.round(o * ic.scrollHeight); oturt(); };
+    addEventListener("resize", dondu);
     /* Kaydırma bitmeden çıkılırsa (sayfa çevrilirken) gidilen yer kaydedilir; eski sayfa kalmasın */
     var kayHedef = null;
     var tkrKaydet = function () { if (!yDokundu || !d.isConnected) return; clearTimeout(yZ);
@@ -2122,7 +2148,7 @@ HPTon.uygula();
     ic.addEventListener("scroll", function () { if (!yDokundu) return; clearTimeout(yZ); yZ = setTimeout(tkrKaydet, 150); }, { passive: true });
     var tkrGizle = function () { if (document.hidden) tkrKaydet(); };
     document.addEventListener("visibilitychange", tkrGizle); addEventListener("pagehide", tkrKaydet);
-    d.remove = function () { tkrKaydet(); document.removeEventListener("visibilitychange", tkrGizle); removeEventListener("pagehide", tkrKaydet); Element.prototype.remove.call(d); };
+    d.remove = function () { tkrKaydet(); document.removeEventListener("visibilitychange", tkrGizle); removeEventListener("pagehide", tkrKaydet); removeEventListener("resize", dondu); Element.prototype.remove.call(d); };
     ["touchstart", "wheel", "keydown", "mousedown"].forEach(function (tt) { ic.addEventListener(tt, function () { yDokundu = true; }, { passive: true }); });
     var yS = String(LS.get(yK) || ""), yM = /^s(\d+)\/(\d+)$/.exec(yS), yBas = Date.now();
     var yDon = function () { if (yDokundu) return; var L = satirlar(); if (!L.length) return;

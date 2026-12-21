@@ -139,6 +139,7 @@
     { id: "n:20261221-yarim", g: [2026, 12, 21], s: "➗", y: "Yarım cüz", alt: "Hatim al'dan yarım cüz alınabilir." },
     { id: "n:20261221-songun", g: [2026, 12, 21], s: "⏳", y: "Son okuma günü", alt: "Haftalık ve aylık cüzlerin son günü kartta yazar; “okunmadı” uyarısı yalnız son gün gelir." },
     { id: "n:20261221-otogizle", g: [2026, 12, 21], s: "⛶", y: "Otomatik tam ekran", alt: "Okurken üst bölüm kendiliğinden gizlenir; ekrana dokununca geri gelir." },
+    { id: "n:20261221-yatay", g: [2026, 12, 21], s: "📿", y: "Yatay sayaç", alt: "İstiğfar ve Tefriciye'de telefon yan dönünce sayaç sağa geçer." },
     { id: "n:20261221-tefriciye", g: [2026, 12, 21], s: "👥", y: "Salât-ı Tefriciye", alt: "Yer almadan da okunabilir; okuduğunuz sayı çıkarken sorulup eklenir." }
   ];
   var ynGor = LSj("hp_yenilik", {});
