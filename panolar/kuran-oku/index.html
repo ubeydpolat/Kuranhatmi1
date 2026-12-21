@@ -2081,7 +2081,7 @@ HPTon.uygula();
       if (yanEl) setTimeout(function () { yanEl.classList.add("yan"); setTimeout(function () { yanEl.classList.remove("yan"); }, 2500); }, 400);
       var ip = document.createElement("div"); ip.className = "tkrIpu"; ip.setAttribute("role", "status");
       ip.style.right = "14px"; if (t.yersiz) ip.style.top = "22%";
-      ip.innerHTML = '<p>' + (t.sekine ? "Yazının sonundaki <b>+1</b> düğmesine basınca sayılır ve yazı başa döner" : 'Yazıya ya da <b>+1</b> düğmesine dokunarak sayabilirsiniz') + '</p>' + (t.yersiz ? '<p>Tesbihle okuduklarınızı <b>Sayı gir</b>’den ekleyip <b>Kaydet</b>’e dokunun</p>' : "") + '<div class="alt"><label><input type="checkbox"> Bir daha gösterme</label><button type="button">Kapat</button></div>';
+      ip.innerHTML = '<p>' + (t.sekine ? "Yazının sonundaki <b>+1</b> düğmesine basınca sayılır ve yazı başa döner" : t.id === "tefriciye" ? "<b>+1</b> düğmesine dokunarak sayabilirsiniz" : 'Yazıya ya da <b>+1</b> düğmesine dokunarak sayabilirsiniz') + '</p>' + (t.yersiz ? '<p>Tesbihle okuduklarınızı <b>Sayı gir</b>’den ekleyip <b>Kaydet</b>’e dokunun</p>' : "") + '<div class="alt"><label><input type="checkbox"> Bir daha gösterme</label><button type="button">Kapat</button></div>';
       d.querySelector(".tkrIcK").appendChild(ip);
       var ipZ = 0, ipKapa = function () { clearTimeout(ipZ); if (ip.querySelector("input").checked) LS.set(ipK, "1"); ip.classList.add("git"); setTimeout(function () { ip.remove(); }, 350); };
       ipZ = setTimeout(ipKapa, t.yersiz ? 12000 : 6000);
@@ -2321,8 +2321,8 @@ HPTon.uygula();
       yaz(); basa(); goster();
     };
     d.querySelectorAll(".tkrSay, .tkrSerit, .tkrArti").forEach(function (b) { b.onclick = sayFn; });
-    /* yazıya dokununca da sayar; kaydırma ya da iki parmakla büyütme sayılmaz */
-    if (!t.sekine && d.querySelector(".tkrAlt")) {
+    /* yazıya dokununca da sayar (Tefriciye hariç: orada yalnız +1 sayar); kaydırma ya da iki parmakla büyütme sayılmaz */
+    if (!t.sekine && t.id !== "tefriciye" && d.querySelector(".tkrAlt")) {
       var dkY = null, kayZ = 0;
       ic.addEventListener("touchstart", function (e) { dkY = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; if (e.touches.length > 1) kayZ = Date.now(); }, { passive: true });
       ic.addEventListener("touchmove", function (e) { var p = e.touches[0]; if (!dkY || e.touches.length > 1 || Math.abs(p.clientY - dkY.y) > 8 || Math.abs(p.clientX - dkY.x) > 8) kayZ = Date.now(); }, { passive: true });
