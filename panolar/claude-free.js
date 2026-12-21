@@ -425,11 +425,8 @@
 
   /* ---------------- Telefon güncellemeleri (panolar arası) ----------------
    * Bir panoda "İsim numara" yazılınca o numara bu cihazdaki diğer panolara da açılışta işlenir.
-   * TELG_SEED: herkeste (her cihazda) bir kez uygulanacak güncellemeler. */
-  var TELG_SEED = [
-    { n: "Hüseyin Çınar", v: "", t: 1765172400001 },
-    { n: "Nihat Özdemir", v: "", t: 1765172400002 }
-  ];
+   * TELG_SEED: herkeste bir kez uygulanacak güncellemeler. Depo herkese açık: buraya gerçek isim/telefon yazılmaz. */
+  var TELG_SEED = [];
   function telgRead(k) { try { var a = JSON.parse(LS.get(k) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   var TELG = Object.freeze({
     push: function (n, v) { var a = telgRead("hp_tel_guncel"), t = Date.now(); a.push({ n: n, v: v, t: t }); LS.set("hp_tel_guncel", JSON.stringify(a.slice(-200))); return t; },
