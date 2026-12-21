@@ -2073,18 +2073,18 @@ HPTon.uygula();
     };
     var goster = function () { if (!noEl) return; noEl.classList.remove("vur"); void noEl.offsetWidth; noEl.classList.add("vur"); };
     yaz();
-    /* ilk 5 girişte bilgi kartı: sağdaki şeride dokunarak sayılır; 6 sn sonra kapanır; sayaç 3 defa kırmızı yanıp söner */
-    var ipK = t.sekine ? "hp_tkr_ipucu_sek2_yok" : "hp_tkr_ipucu2_yok", ipS = ipK.replace("_yok", "_say"), ipN = +LS.get(ipS) || 0;
+    /* ilk 5 girişte bilgi kartı: sağdaki şeride dokunarak sayılır; 6 sn (Kaydet açıklamalı kart 12 sn) sonra kapanır; sayaç 3 defa kırmızı yanıp söner */
+    var ipK = t.yersiz ? "hp_tkr_ipucu_kyt_yok" : t.sekine ? "hp_tkr_ipucu_sek2_yok" : "hp_tkr_ipucu2_yok", ipS = ipK.replace("_yok", "_say"), ipN = +LS.get(ipS) || 0;
     if (!t.tekKisi && !LS.get(ipK) && ipN < 5) {
       LS.set(ipS, String(ipN + 1));
       var yanEl = d.querySelector(".tkrArti");
       if (yanEl) setTimeout(function () { yanEl.classList.add("yan"); setTimeout(function () { yanEl.classList.remove("yan"); }, 2500); }, 400);
       var ip = document.createElement("div"); ip.className = "tkrIpu"; ip.setAttribute("role", "status");
-      ip.style.right = "14px";
-      ip.innerHTML = '<p>' + (t.sekine ? "Yazının sonundaki <b>+1</b> düğmesine basınca sayılır ve yazı başa döner" : 'Yazıya ya da <b>+1</b> düğmesine dokunarak sayabilirsiniz') + '</p><div class="alt"><label><input type="checkbox"> Bir daha gösterme</label><button type="button">Kapat</button></div>';
+      ip.style.right = "14px"; if (t.yersiz) ip.style.top = "22%";
+      ip.innerHTML = '<p>' + (t.sekine ? "Yazının sonundaki <b>+1</b> düğmesine basınca sayılır ve yazı başa döner" : 'Yazıya ya da <b>+1</b> düğmesine dokunarak sayabilirsiniz') + '</p>' + (t.yersiz ? '<p>Tesbihle ya da uygulama dışında okuduklarınızı üstteki <b>Kaydet</b>’e dokunup çıkan kutuya yazarak ekleyebilirsiniz</p>' : "") + '<div class="alt"><label><input type="checkbox"> Bir daha gösterme</label><button type="button">Kapat</button></div>';
       d.querySelector(".tkrIcK").appendChild(ip);
       var ipZ = 0, ipKapa = function () { clearTimeout(ipZ); if (ip.querySelector("input").checked) LS.set(ipK, "1"); ip.classList.add("git"); setTimeout(function () { ip.remove(); }, 350); };
-      ipZ = setTimeout(ipKapa, 6000);
+      ipZ = setTimeout(ipKapa, t.yersiz ? 12000 : 6000);
       ip.querySelector("button").onclick = ipKapa;
       ip.querySelector("input").onchange = function () { if (this.checked) { clearTimeout(ipZ); ipZ = setTimeout(ipKapa, 700); } else LS.set(ipK, ""); };
     }
