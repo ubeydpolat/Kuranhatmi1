@@ -44,6 +44,7 @@
     ".yonK .dg{display:flex;gap:8px;margin-top:14px}" +
     ".yonK .dg button{flex:1;border-radius:999px;padding:12px;font:700 .95rem/1 system-ui,sans-serif;cursor:pointer;border:1px solid var(--yesil);background:transparent;color:var(--ink)}" +
     ".yonK .dg button.ana{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f}" +
+    ".yonK .ust .yen{margin-left:auto;margin-right:6px;flex:none;width:20px;height:20px;box-sizing:border-box;border:2.5px solid rgba(243,227,181,.3);border-top-color:#d9ad3f;border-radius:50%;animation:yonDon .9s linear infinite}@keyframes yonDon{to{transform:rotate(360deg)}}" +
     ".yonK .msj{text-align:center;color:var(--soft);margin:30px 8px}" +
     /* Hatim al listesinde hatim adı (yalnız yönetici) */
     "#yeral .satir .ad.yonA{cursor:pointer}#yeral .satir .ad.yonA:not(.yonM):after{content:'\\00a0›';color:var(--soft);font-weight:600}" +
@@ -358,7 +359,7 @@
       var L = one(j.liste.filter(function (t) { return TUR[t.tur]; }), CZ);
       if (!L.length) { ic.innerHTML = '<p class="msj">Henüz bildirim yok.</p>'; return; }
       var iki = function (x) { return ("0" + x).slice(-2); }, bg = gunu(Date.now()), dn = gunu(Date.now() - 864e5), son = "", ls = null;
-      ic.innerHTML = eskiKopya ? '<p class="msj" style="margin:10px 8px 0">Yenileniyor…</p>' : "";
+      ic.innerHTML = "";
       var ciz = function (L) { L.forEach(function (t) {
         var x = new Date(t.t), g = gunu(t.t);
         if (g !== son) { son = g; var h = document.createElement("h4"); h.textContent = g === bg ? "Bugün" : g === dn ? "Dün" : x.toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long" }); ls = document.createElement("div"); ls.className = "ls"; ic.appendChild(h); ic.appendChild(ls); }
@@ -389,12 +390,15 @@
       if (j.eski) eskiD();
       if (L.some(function (t) { return !t.gor; })) post({ op: "talepIsle", islem: "hepsiGor", k: LSg("hp_key") }).then(function (r) { if (r && r.ok) sayiYaz(0); }, function () {});
     };
-    var bitti = false, sk = saklanan(), cz = cozumler();
+    var bitti = false, sk = saklanan(), cz = cozumler(), us = d.querySelector(".ust"), yn = us.querySelector(".yen");
+    /* yenilenirken üst şeritte küçük dönen işaret (listede yer kaplamaz) */
+    if (yn) yn.remove(); yn = null;
+    if (sk) { yn = document.createElement("span"); yn.className = "yen"; yn.setAttribute("role", "status"); yn.setAttribute("aria-label", "Yenileniyor"); us.appendChild(yn); }
     if (sk) goster([{ liste: sk }, {}], true);
     if (sk) cz.then(function (c) { if (!bitti) goster([{ liste: saklanan() || sk }, c], true); });
-    Promise.all([post({ op: "talepListe", k: LSg("hp_key") }), cz]).then(function (s) { bitti = true; goster(s); }, function () {
-      bitti = true; var m = sk && ic.querySelector(".msj"), y = "Bağlantı kurulamadı. ";
-      if (m) m.textContent = y + "Son kayıtlar gösteriliyor."; else ic.innerHTML = '<p class="msj">' + y + "İnternetinizi kontrol edip tekrar deneyin.</p>";
+    Promise.all([post({ op: "talepListe", k: LSg("hp_key") }), cz]).then(function (s) { bitti = true; if (yn) yn.remove(); goster(s); }, function () {
+      bitti = true; if (yn) yn.remove(); var y = "Bağlantı kurulamadı. ";
+      if (sk) ic.insertAdjacentHTML("afterbegin", '<p class="msj" style="margin:10px 8px 0">' + y + "Son kayıtlar gösteriliyor.</p>"); else ic.innerHTML = '<p class="msj">' + y + "İnternetinizi kontrol edip tekrar deneyin.</p>";
     });
   }
   (function () {
