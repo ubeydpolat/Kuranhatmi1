@@ -1,7 +1,7 @@
 /* Hatim Panoları – okuma uygulaması: GRUP SORUMLUSU BÖLÜMÜ
  * Yalnız sorumluya gönderilen linkle (…/oku/?sor=ANAHTAR) açılmış cihazda yüklenir (anahtar: hp_sor_k).
  * Ör. Ahmet Dedeoluk → 10. Hatim. ☰ Menü'de "👥 10. Hatim" satırı; sayfada:
- *  - hatimdeki kişiler (cüz, isim, telefon, son "Okudum"), isim araması
+ *  - hatimdeki kişiler (cüz, güncel cüz, isim, telefon, son "Okudum"), isim araması
  *  - kişiye dokununca: Ara, WhatsApp, Hatimden çıkar (onaylı)
  *  - boş yere ya da "➕ Kişi ekle"ye dokununca: isim + telefon (isteğe bağlı) → ekle (onaylı)
  * Sunucu yalnız sorumlunun kendi hatmine dokunur; her işlem panonun Geçmiş'ine yazılır, size bildirim gider. */
@@ -34,7 +34,7 @@
     ".sorK .ara{width:100%;box-sizing:border-box;font:inherit;font-size:1rem;padding:10px 12px;border-radius:12px;border:1px solid var(--cizgi);background:var(--kart);color:var(--ink);margin:2px 0 10px}" +
     ".sorK .ls{background:var(--kart);border:1px solid var(--cizgi);border-radius:14px;overflow:hidden}" +
     ".sorK .ks{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid var(--cizgi);background:transparent;color:var(--ink);font:inherit;text-align:left;padding:10px 12px;cursor:pointer}.sorK .ks:last-child{border-bottom:0}" +
-    ".sorK .ks .y{flex:none;width:58px;font-size:.8rem;color:var(--soft);font-weight:600}" +
+    ".sorK .ks .y{flex:none;width:92px;font-size:.8rem;color:var(--soft);font-weight:600}.sorK .ks .y b{display:block;color:var(--ink);white-space:nowrap}" +
     ".sorK .ks .n{flex:1;min-width:0;font-weight:700}.sorK .ks .n small{display:block;font-weight:500;color:var(--soft);font-size:.8rem}" +
     ".sorK .ks.yb .n{font-weight:500;color:var(--soft);font-style:italic}" +
     ".sorK .ks .o{flex:none;font-size:.8rem;color:var(--soft);font-weight:700}.sorK .ks .o.bg{color:#2e7d32}[data-theme=dark] .sorK .ks .o.bg{color:#8fd694}" +
@@ -90,7 +90,7 @@
     var liste = function () {
       var q = fold(A.value), L = Y.filter(function (y) { return !q || (y.ad && fold(y.ad).indexOf(q) >= 0); });
       W.innerHTML = L.length ? '<div class="ls">' + L.map(function (y) {
-        var yer = (y.r + 1) + ". cüz";
+        var yer = (y.r + 1) + ". cüz" + (y.cz ? "<b>Güncel: " + y.cz + "</b>" : "");
         if (!y.ad) return '<button type="button" class="ks yb" data-r="' + y.r + '"><span class="y">' + yer + '</span><span class="n">Boş</span></button>';
         var bg = y.son && gunu(y.son) === bugun;
         return '<button type="button" class="ks" data-r="' + y.r + '"><span class="y">' + yer + '</span><span class="n">' + esc(y.ad) + (y.tel ? "<small>" + esc(y.tel) + "</small>" : "") +
@@ -108,9 +108,10 @@
     s.addEventListener("click", function (e) { if (e.target === s || (e.target.hasAttribute && e.target.hasAttribute("data-x"))) s.remove(); });
     document.body.appendChild(s); return s;
   }
+  var guncel = function (y) { return y && y.cz ? " · Güncel: " + y.cz + ". cüz" : ""; };   /* bugün okunan cüz (sunucudan) */
   function kisi(y) {
     var t = telHane(y.tel), wa = t.length === 10 ? "https://wa.me/90" + t : "";
-    var s = pencere("<h3>" + esc(y.ad) + "</h3><p>" + (y.r + 1) + ". cüz" + (y.tel ? " · " + esc(y.tel) : "") + "</p>" +
+    var s = pencere("<h3>" + esc(y.ad) + "</h3><p>" + (y.r + 1) + ". cüz" + guncel(y) + (y.tel ? " · " + esc(y.tel) : "") + "</p>" +
       '<div class="d">' + (t.length === 10 ? '<a href="tel:0' + t + '">📞 Ara</a><a href="' + wa + '" target="_blank" rel="noopener">💬 WhatsApp</a>' : "") +
       '<button type="button" class="kr" data-c>✕ Hatimden çıkar</button></div>');
     s.querySelector("[data-c]").onclick = function () {
@@ -127,7 +128,7 @@
     };
   }
   function ekle(r) {
-    var s = pencere("<h3>Kişi ekle</h3><p>" + esc(BASLIK) + ", " + (r + 1) + ". cüz</p>" +
+    var s = pencere("<h3>Kişi ekle</h3><p>" + esc(BASLIK) + ", " + (r + 1) + ". cüz" + guncel(((J && J.yerler) || [])[r]) + "</p>" +
       '<label for="sorAd">İsim soyisim</label><input id="sorAd" autocomplete="off" autocapitalize="words">' +
       '<label for="sorTel">Telefon (isteğe bağlı)</label><input id="sorTel" type="tel" inputmode="numeric" placeholder="05xx xxx xx xx">' +
       '<p class="h"></p><div class="d"><button type="button" data-x>Vazgeç</button><button type="button" class="ana" data-e>Ekle</button></div>');
