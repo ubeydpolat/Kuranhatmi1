@@ -89,6 +89,8 @@
     ["Mesajlar", "kayit_kendi", "Kayıttan sonra (kendisi için)", "Yeriniz okuma listenize eklendi. Allah kabul etsin."],
     ["Mesajlar", "kayit_baska", "Kayıttan sonra (başkası için; {ad} = kişi)", "{ad} için yer alındı. Allah kabul etsin."],
     ["Mesajlar", "kayit_oku", "Okumaya başla düğmesi", "📖 Okumaya başla"],
+    ["Mesajlar", "kayit_ortak", "Ortak okumadan yer aldıktan sonra", "Yeriniz ayrıldı. Allah kabul etsin."],
+    ["Mesajlar", "kayit_sonra", "Sonra düğmesi (ortak okuma)", "Sonra"],
     ["Mesajlar", "kayit_link_mesaj", "Başkasına giden WhatsApp mesajı ({hatim}, {yer}, {link})", "Selamün aleyküm.\n{hatim} – size verilen yer: {yer}\nYerlerinizi bu linkten açıp okuyabilirsiniz:\n{link}\nAllah kabul etsin."],
     ["Mesajlar", "birak_yazi", "Okuma sayfasında hatmi bırakma yazısı", "Hatmi bırakmak isterseniz buradan iletişime geçebilirsiniz"],
     ["İrtibat", "irtibat_yazi", "İrtibat yazısı (menüde ve giriş ekranının altında)", "Görüş ve istekleriniz için"],

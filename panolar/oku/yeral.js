@@ -716,6 +716,13 @@
   function ortakDurumYaz(o, j) { ["alinan", "ben", "benN", "benO", "say"].forEach(function (k) { if (j[k] != null) o[k] = j[k]; }); ortakBenYaz(o, o.ben); }
   var tl = function (x) { return (+x || 0).toLocaleString("tr"); };
   var blokYenile = function () { var e = document.getElementById("anaBlok"); if (e) e.remove(); anaYerlestir(); };
+  /* Yer alınınca: "✓ Kaydınız yapıldı" → Sonra (ana ekranda kalır) / Okumaya başla (o ortak okuma açılır) */
+  function ortakAlindi(o, n, v) {
+    soruAc("<h3>" + esc(T("kayit_baslik")) + '</h3><p class="yer">' + esc(o.ad) + (o.adet ? ": " + tl(v) + " adet" : "") + "</p>" +
+      (o.adet && v < n ? "<p>Boşta " + tl(v) + " adet kalmıştı, hepsi size verildi.</p>" : "") + "<p>" + esc(T("kayit_ortak")) + "</p>" +
+      '<div class="d"><button type="button" data-x>' + esc(T("kayit_sonra")) + '</button><button type="button" class="ana" data-ok>' + esc(T("kayit_oku")) + "</button></div>");
+    soru.querySelector("[data-ok]").onclick = function () { ortakOkumaAc(o); };
+  }
   /* "Yer al/bırak" penceresi (Tahmidiye ve Tefriciye aynı):
      yeşil "Yer al" / "İlave yer al" (boş yer varsa) · altında kırmızı "Yerimi bırak" (okunmamış yeri varsa) ·
      Vazgeç. "↻ Yeniden başlat" pencerede değil, yerler dolunca kartın sağında (rozet) çıkar. */
@@ -744,7 +751,7 @@
       var ni = soru.querySelector("#oAlN"), n = ni ? Math.floor(+ni.value || 0) : 1;
       if (ni && n < 1) { ni.focus(); return; }
       is(al, "Alınıyor…", "ortakAl", { adet: n }).then(function (j) {
-        if (j && j.ok) { ortakDurumYaz(o, j); soruKapa(); blokYenile(); if (o.adet && j.verilen && j.verilen < n) hata("Boşta " + tl(j.verilen) + " adet kalmıştı, hepsi size verildi."); else ortakOkumaAc(o); return; }
+        if (j && j.ok) { ortakDurumYaz(o, j); blokYenile(); return ortakAlindi(o, n, j.verilen || n); }
         if (j && j.dolu) { ortakDurumYaz(o, j); blokYenile(); return hata("Bu ortak okumanın bütün yerleri alındı. Allah kabul etsin."); }
         hata((j && j.error) || "Olmadı. Tekrar deneyin.");
       }, function (e) { hata(hataYaz(e)); });
