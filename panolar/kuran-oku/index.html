@@ -2045,7 +2045,7 @@ HPTon.uygula();
     function tkrAltH(c) { return '<div class="' + c + '"><div class="bar"><b></b></div><div class="sat"><button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>' +
       '<div class="say"><span class="tkrSy">0</span>' + (t.yersiz ? "" : '<small> / <span class="tkrHd">' + t.n + '</span></small>') + '</div><button type="button" class="tkrArti" aria-label="Bir say">+1</button></div></div>'; }
     var d = document.createElement("div"); d.className = "tkrMod"; d.setAttribute("role", "dialog");
-    d.innerHTML = '<div class="tkrUst"><button type="button" class="tkrX" aria-label="Kapat">✕ Çık</button><b>' + esc(t.ad) + (t.tekKisi ? " · ortak okuma" : "") + '</b>' + (t.yersiz ? '<button type="button" class="tkrKyt">✓ Kaydet</button>' : t.tekKisi || t.ortak ? "<span></span>" : '<button type="button" class="tkrSif" aria-label="Sayacı sıfırla">↺ Sıfırla</button>') + '</div>' +
+    d.innerHTML = '<div class="tkrUst"><button type="button" class="tkrX" aria-label="Kapat">✕ Çık</button><b>' + (t.yersiz ? '<button type="button" class="tkrGir">✎ Sayı gir</button>' : esc(t.ad) + (t.tekKisi ? " · ortak okuma" : "")) + '</b>' + (t.yersiz ? '<button type="button" class="tkrKyt">✓ Kaydet</button>' : t.tekKisi || t.ortak ? "<span></span>" : '<button type="button" class="tkrSif" aria-label="Sayacı sıfırla">↺ Sıfırla</button>') + '</div>' +
       (t.ortak ? '<div class="tkrOrtak">…</div>' : "") +
       '<div class="tkrIcK"><div class="tkrIc"><div class="tkrMetin">' + html + '</div>' +
       /* tekKisi (Tahmidiye): Okudum düğmesi yazının üstünde durmaz, metnin en sonunda yer alır */
@@ -2081,7 +2081,7 @@ HPTon.uygula();
       if (yanEl) setTimeout(function () { yanEl.classList.add("yan"); setTimeout(function () { yanEl.classList.remove("yan"); }, 2500); }, 400);
       var ip = document.createElement("div"); ip.className = "tkrIpu"; ip.setAttribute("role", "status");
       ip.style.right = "14px"; if (t.yersiz) ip.style.top = "22%";
-      ip.innerHTML = '<p>' + (t.sekine ? "Yazının sonundaki <b>+1</b> düğmesine basınca sayılır ve yazı başa döner" : 'Yazıya ya da <b>+1</b> düğmesine dokunarak sayabilirsiniz') + '</p>' + (t.yersiz ? '<p>Tesbihle ya da uygulama dışında okuduklarınızı üstteki <b>Kaydet</b>’e dokunup çıkan kutuya yazarak ekleyebilirsiniz</p>' : "") + '<div class="alt"><label><input type="checkbox"> Bir daha gösterme</label><button type="button">Kapat</button></div>';
+      ip.innerHTML = '<p>' + (t.sekine ? "Yazının sonundaki <b>+1</b> düğmesine basınca sayılır ve yazı başa döner" : 'Yazıya ya da <b>+1</b> düğmesine dokunarak sayabilirsiniz') + '</p>' + (t.yersiz ? '<p>Tesbihle okuduklarınızı <b>Sayı gir</b>’den ekleyip <b>Kaydet</b>’e dokunun</p>' : "") + '<div class="alt"><label><input type="checkbox"> Bir daha gösterme</label><button type="button">Kapat</button></div>';
       d.querySelector(".tkrIcK").appendChild(ip);
       var ipZ = 0, ipKapa = function () { clearTimeout(ipZ); if (ip.querySelector("input").checked) LS.set(ipK, "1"); ip.classList.add("git"); setTimeout(function () { ip.remove(); }, 350); };
       ipZ = setTimeout(ipKapa, t.yersiz ? 12000 : 6000);
@@ -2349,44 +2349,56 @@ HPTon.uygula();
       o.querySelector(".ev").onclick = function () { kapa(); say = 0; yaz(); basa(); goster(); };
       d.appendChild(o);
     };
-    /* Tefriciye: "Kaydet" (üstte) ya da kaydetmeden "Çık" → "Kaç adet okudunuz?". Telefonda sayılan hazır yazılı gelir; tesbihle okuyan
-       sayısını kendi yazar. Kaydedince ana ekrana dönülür; dışına dokununca okumaya devam */
-    function yersizSor(cik, cikis) {
-      var eskiO = d.querySelector(".tkrOnay"); if (eskiO) { if (!eskiO._yolda) eskiO.remove(); return; }
-      var o = document.createElement("div"); o.className = "tkrOnay";
-      o.innerHTML = '<div><p>Kaç adet okudunuz?</p><input type="number" class="adet" inputmode="numeric" min="1" max="10000" placeholder="Adet yazın" aria-label="Okunan adet"' + (say ? ' value="' + say + '"' : "") + '><div class="bt"><button type="button" class="vz">' + (cikis ? "Kaydetmeden çık" : "Vazgeç") + '</button><button type="button" class="ev">Kaydet</button></div></div>';
-      var ev = o.querySelector(".ev"), vz = o.querySelector(".vz"), inp = o.querySelector(".adet"), pE = o.querySelector("p"), kalsin = false, emin = 0;
+    /* Tefriciye: "Sayı gir" → tesbihle okunan adet sayaca eklenir; "Kaydet" sayaçtaki sayıyı doğrudan kaydeder ve ana ekrana döner;
+       kaydetmeden "Çık" denirse sorulur. Sayaç boşken "Kaydet" de sayı girme kutusunu açar */
+    function yKutu(h) {
+      var eskiO = d.querySelector(".tkrOnay"); if (eskiO) { if (!eskiO._yolda) eskiO.remove(); return null; }
+      var o = document.createElement("div"); o.className = "tkrOnay"; o.innerHTML = "<div>" + h + "</div>";
       o.onclick = function (e) { if (e.target === o && !o._yolda) o.remove(); };
-      inp.oninput = function () { emin = 0; ev.textContent = "Kaydet"; LS.set(K + "_is", ""); };
-      vz.onclick = function () { if (!cikis && !kalsin) { o.remove(); return; } if (!kalsin) { say = 0; LS.set(K + "_is", ""); yaz(); } o.remove(); cik(); };
-      ev.onclick = function () {
-        var n = Math.floor(+inp.value || 0);
-        if (n < 1) { inp.focus(); return; }
-        if (n > 10000) { pE.textContent = "En çok 10.000 yazılabilir"; inp.focus(); return; }
-        if (n >= 1000 && n !== say && emin !== n) { emin = n; ev.textContent = n.toLocaleString("tr") + " adet, emin misiniz?"; return; }   /* yanlış yazılan büyük sayı */
-        var no = LS.get(K + "_is") || Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-        say = n; yaz(); LS.set(K + "_is", no);   /* gönderilemezse sayı telefonda kalır */
-        o._yolda = 1; ev.disabled = vz.disabled = inp.disabled = true; ev.textContent = "Kaydediliyor…";
-        hpApi(Object.assign(ortakIstek(oid, n), { yeni: 1, is: no })).then(function (j) {
-          o._yolda = 0;
-          if (!j) { ev.disabled = vz.disabled = inp.disabled = false; ev.textContent = "Tekrar dene"; vz.textContent = "Çık"; kalsin = true;
-            pE.innerHTML = "Gönderilemedi.<br>" + n.toLocaleString("tr") + " adet telefonda duruyor."; return; }
-          var v = j.eklenen != null ? j.eklenen : n;
-          say = 0; LS.set(K + "_is", ""); o.remove(); ortakYaz(j);
-          var b = document.createElement("div"); b.className = "tkrBitti";
-          b.innerHTML = (v ? "<b>✓ " + v.toLocaleString("tr") + " adet kaydedildi</b>" : "<b>Bu ortak okuma tamamlanmıştı</b>") + "Allah kabul etsin";
-          d.appendChild(b); setTimeout(cik, 2500);
-        });
+      d.appendChild(o); return o;
+    }
+    function sayiGir() {
+      var o = yKutu('<p>Uygulama dışında kaç adet okudunuz?</p><input type="number" class="adet" inputmode="numeric" min="1" max="10000" placeholder="Adet yazın" aria-label="Okunan adet"><div class="bt"><button type="button" class="vz">Vazgeç</button><button type="button" class="ev">Ekle</button></div>');
+      if (!o) return;
+      var inp = o.querySelector(".adet"), ekle = function () {
+        var n = Math.floor(+inp.value || 0); if (n < 1) { inp.focus(); return; }
+        if (say + n > 10000) { o.querySelector("p").textContent = "Bir defada en çok 10.000 kaydedilebilir"; inp.focus(); return; }
+        say += n; LS.set(K + "_is", ""); yaz(); goster(); o.remove();
       };
-      d.appendChild(o); if (!say) inp.focus();
+      o.querySelector(".vz").onclick = function () { o.remove(); }; o.querySelector(".ev").onclick = ekle;
+      inp.onkeydown = function (e) { if (e.key === "Enter") ekle(); };
+      inp.focus();
+    }
+    function yersizKaydet(cik) {
+      var n = say, no = LS.get(K + "_is") || Date.now().toString(36) + Math.random().toString(36).slice(2, 8), o = yKutu("<p>Kaydediliyor…</p>");
+      if (!o) return; LS.set(K + "_is", no); o._yolda = 1;
+      hpApi(Object.assign(ortakIstek(oid, n), { yeni: 1, is: no })).then(function (j) {
+        o._yolda = 0; o.remove();
+        if (!j) {   /* sayı telefonda kalır */
+          var h = yKutu("<p>Gönderilemedi.<br>" + n.toLocaleString("tr") + ' adet telefonda duruyor.</p><div class="bt"><button type="button" class="vz">Çık</button><button type="button" class="ev">Tekrar dene</button></div>');
+          h.querySelector(".vz").onclick = function () { h.remove(); cik(); }; h.querySelector(".ev").onclick = function () { h.remove(); yersizKaydet(cik); };
+          return;
+        }
+        var v = j.eklenen != null ? j.eklenen : n;
+        say = 0; LS.set(K + "_is", ""); ortakYaz(j);
+        var b = document.createElement("div"); b.className = "tkrBitti";
+        b.innerHTML = (v ? "<b>✓ " + v.toLocaleString("tr") + " adet kaydedildi</b>" : "<b>Bu ortak okuma tamamlanmıştı</b>") + "Allah kabul etsin";
+        d.appendChild(b); setTimeout(cik, 2500);
+      });
+    }
+    function yersizSor(cik) {
+      var o = yKutu("<p>" + say.toLocaleString("tr") + ' adet kaydedilsin mi?</p><div class="bt"><button type="button" class="vz">Kaydetmeden çık</button><button type="button" class="ev">Kaydet</button></div>');
+      if (!o) return;
+      o.querySelector(".vz").onclick = function () { say = 0; LS.set(K + "_is", ""); yaz(); o.remove(); cik(); };
+      o.querySelector(".ev").onclick = function () { o.remove(); yersizKaydet(cik); };
     }
     var yersizCik = function () { if (tkrAcikEl !== d) return; var ek = history.state && history.state.tkr ? 1 : 0; tkrKapat(); geriGit(ek); };
-    if (t.yersiz) d.querySelector(".tkrKyt").onclick = function () { yersizSor(yersizCik); };
+    if (t.yersiz) { d.querySelector(".tkrKyt").onclick = function () { if (say > 0) yersizKaydet(yersizCik); else sayiGir(); }; d.querySelector(".tkrGir").onclick = sayiGir; }
     d.querySelector(".tkrX").onclick = function () {
       if (t.yersiz && say > 0) {
         /* telefonun geri tuşuyla gelindiyse adres kaydı geri konur: vazgeçilirse sonraki geri yine sorsun */
         try { if (!(history.state && history.state.tkr)) history.pushState({ tkr: 1, tam: history.state && history.state.tam }, ""); } catch (e) {}
-        yersizSor(yersizCik, true);
+        yersizSor(yersizCik);
         return;
       }
       if (d._anaDon) {   /* ortak okuma: çıkınca ana ekrana; okumalar önce sunucuya yazılır (yoksa ana ekran eski sayıyı gösterir) */
@@ -3037,6 +3049,6 @@ HPTon.uygula();
   katmanla();
 })();
 </script>
-<script src="../oku/bildirim.js?v=20261221n2"></script>
+<script src="../oku/bildirim.js?v=20261221n3"></script>
 </body>
 </html>
