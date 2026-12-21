@@ -238,7 +238,6 @@
       if (j && j.error === "auth") { LSs("mh_sifre", null); alert("Şifre kabul edilmedi."); return sonra(false); }
       if (!j || j.error) { alert((j && j.error) || "Kaydedilemedi."); return sonra(false); }
       if (MB) MB.forEach(function (e) { if (e.id === id) e.kapali = kapali; });
-      try { sessionStorage.removeItem("hp_ana_blok"); } catch (e) {}
       if (window.HPYerAl && HPYerAl.anaTazele) HPYerAl.anaTazele();
       sonra(true);
     }, function () { alert("Bağlantı kurulamadı."); sonra(false); });

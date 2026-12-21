@@ -553,7 +553,7 @@
     try { history.replaceState({ ky: 1 }, ""); } catch (e) {}
     if (window.HPKayitsizGir) HPKayitsizGir(true);
     /* kişi değişti: ortak okumalar bu kişinin yerleriyle yeniden alınır */
-    anaIstek = null; anaVeriAl().then(function () { var e = document.getElementById("anaBlok"); if (e) e.remove(); anaYerlestir(); });
+    anaIstek = null; blokYenile(); anaVeriAl();
   }
   /* (eski akış: Tamam'a basınca hatim alma sayfası açılırdı) */
   function kayit() {
@@ -732,7 +732,11 @@
     var hz = ORTAK_HZ[o.tur] || 8, geri = location.origin + location.pathname;
     location.href = "../kuran-oku/?hz=" + hz + "&tum=1&tkr=" + encodeURIComponent(o.tur) + "&ortak=" + encodeURIComponent(o.id) + "&oad=" + encodeURIComponent(o.ad) + (yersiz ? "&yersiz=1" : "") + "&iz=serbest&kk=" + kisiKod() + "&kad=" + encodeURIComponent((kimBilgi() || {}).ad || "") + "&geri=" + encodeURIComponent(geri);
   }
-  function ortakBenYaz(o, ben) { o.ben = ben; try { sessionStorage.setItem("hp_ana_blok", JSON.stringify(anaVeri)); } catch (e) {} }
+  function ortakBenYaz(o, ben) {
+    o.ben = ben; if (!anaVeri) return;
+    (anaVeri.o || []).forEach(function (x) { if (x.id === o.id && x !== o) Object.assign(x, o); });   /* liste bu arada tazelenmişse */
+    anaSakla();
+  }
   /* Ön alım: Tahmidiye'de herkes bir yer (bir okuma) alır; Tefriciye'de istediği kadar adet pay alır, sonra ilave pay da alabilir.
      Alınan toplam hedefi geçemez; yer/pay yoksa okunmaz. */
   var inpSt = "width:100%;box-sizing:border-box;font:inherit;padding:11px;border-radius:10px;border:1px solid var(--line,#ccc);margin:6px 0 10px";
@@ -815,20 +819,31 @@
       }, function () {});
     }));
   }
+  /* Son görülen liste telefonda saklanır (k: kimin için): açılışta kartlar hemen çizilir, sunucu cevabı gelince tazelenir.
+     Ortak okumalar ve mübarek gün hatimleri birbirini beklemez; bağlantı yoksa eski liste kalır. */
+  var anaK = null, anaSira = 0, anaTaze = false;
+  function anaSakla() { LSs("hp_ana_blok", JSON.stringify(Object.assign({ z: Date.now() }, anaVeri))); }
+  function anaParca(x) {
+    var y = Object.assign({ m: [], o: [], k: null }, anaVeri, x), ayni = anaVeri && JSON.stringify([y.m, y.o, y.k]) === JSON.stringify([anaVeri.m, anaVeri.o, anaVeri.k]);
+    anaVeri = y; anaSakla(); if (!ayni) blokYenile();
+  }
   function anaVeriAl() {
     if (anaIstek) return anaIstek;
-    anaIstek = ortakBekleyenGonder().then(function () { return Promise.all([
-      cagir("acikListe").then(function (j) { return (j && j.liste || []).filter(function (e) { return !e.kapali; }); }, function () { return []; }),
-      cagir("ortakListe", { c: kisiKod(), c2: LSg("hp_cihaz") || "" }).then(function (j) { return (j && j.liste) || []; }, function () { return []; })
-    ]); }).then(function (R) { anaVeri = { m: R[0], o: R[1] }; try { sessionStorage.setItem("hp_ana_blok", JSON.stringify(anaVeri)); } catch (e) {} return anaVeri; });
+    var k = anaK = kisiKod(), sira = ++anaSira, son = function () { return sira === anaSira; };
+    anaTaze = false;
+    anaIstek = Promise.all([
+      cagir("acikListe").then(function (j) { if (son() && j && j.liste) anaParca({ m: j.liste.filter(function (e) { return !e.kapali; }) }); }, function () {}),
+      !k ? 0 : ortakBekleyenGonder().then(function () { return cagir("ortakListe", { c: k, c2: LSg("hp_cihaz") || "" }); }).then(function (j) { if (son() && j && j.liste) { anaTaze = true; anaParca({ o: j.liste, k: k }); } }, function () {})
+    ]).then(function () { return anaVeri; });
     return anaIstek;
   }
-  try { anaVeri = JSON.parse(sessionStorage.getItem("hp_ana_blok") || "null"); } catch (e) {}
+  try { anaVeri = JSON.parse(LSg("hp_ana_blok") || "null"); if (anaVeri && !(Date.now() - anaVeri.z < 3 * 864e5)) anaVeri = null; } catch (e) {}
+  var ortakVeri = function () { return anaVeri && anaVeri.k && anaVeri.k === kisiKod() ? anaVeri.o || [] : []; };   /* yalnız bu kişinin listesi */
   /* ---------- Ana ekran: ortak okumalar ve mübarek gün hatimleri ----------
      Kart iki satır: başlık + sağda rozet; altında doluluk ve durum (Yer var / Doldu / ✓ Yer aldınız …). */
   function anaBlok() {
     var M = window.HPMetin, goster = function (k) { return !M || M.goster(k); }, h = "";
-    var Mb = goster("mubarek_ana") ? (anaVeri && anaVeri.m) || [] : [], Ob = goster("ortak_ana") && kisiKod() ? (anaVeri && anaVeri.o) || [] : [];   /* kayıtsız girişte ortak okumalar görünmez */
+    var Mb = goster("mubarek_ana") ? (anaVeri && anaVeri.m) || [] : [], Ob = goster("ortak_ana") ? ortakVeri() : [];   /* kayıtsız girişte ortak okumalar görünmez */
     if (Ob.length) {
       h += "<h3>" + esc(T("ortak_baslik")) + "</h3>";
       Ob.forEach(function (o) {
@@ -881,6 +896,7 @@
     var ana = document.getElementById("liste"); if (!ana || anaYerlesiyor) return;
     var eski = document.getElementById("anaBlok"), ekr = ana.getAttribute("data-ekran");
     if (ekr === "giris" || (ana.querySelector(".bos") && /açılıyor/.test(ana.textContent)) || (window.HPMetin && HPMetin.KISITLI && ekr !== "kayitsiz")) { if (eski) eski.remove(); return; }
+    if (kisiKod() && anaK !== null && anaK !== kisiKod()) setTimeout(anaTazele, 0);   /* başka isimle girildi: onun listesi alınır */
     if (eski) return;
     var d = anaBlok(); if (!d) return;
     anaYerlesiyor = true;
@@ -892,7 +908,7 @@
     var ana = document.getElementById("liste"); if (!ana) return;
     new MutationObserver(function () { setTimeout(anaYerlestir, 0); }).observe(ana, { childList: true });
     setTimeout(anaYerlestir, 0);
-    var tazele = function () { anaIstek = null; anaVeriAl().then(function () { var e = document.getElementById("anaBlok"); if (e) e.remove(); anaYerlestir(); }); };
+    var tazele = function () { anaIstek = null; anaVeriAl(); };
     anaTazele = tazele;
     if (!(window.HPMetin && HPMetin.KISITLI)) {
       setTimeout(tazele, 300);
@@ -915,6 +931,6 @@
   }, true);
   window.HPYerAl = { ac: ac, kayit: kayit, hatimAl: hatimAl, ayarBolum: ayarBolum, anaTazele: function () { anaTazele(); } };
   /* günlük bildirim kartı (gunluk.js): ortak okumalar */
-  window.HPOrtak = { veri: function () { return kisiKod() ? anaVeriAl().then(function (v) { return (v && v.o) || []; }) : Promise.resolve([]); },
-    hazir: function () { return kisiKod() && anaVeri ? anaVeri.o || [] : null; }, ac: function (o) { if (o.kisi) ortakPencere(o); else ortakOkumaAc(o); } };
+  window.HPOrtak = { veri: function () { return kisiKod() ? anaVeriAl().then(ortakVeri) : Promise.resolve([]); },
+    hazir: function () { return kisiKod() && anaTaze ? ortakVeri() : null; }, ac: function (o) { if (o.kisi) ortakPencere(o); else ortakOkumaAc(o); } };
 })();
