@@ -207,11 +207,10 @@ HPTon.uygula();
   .gecH { display:flex; align-items:center; justify-content:center; gap:14px; margin-top:12px; font:600 1rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
   .gecH button { width:52px; height:44px; border:1.5px solid var(--altin); border-radius:12px; background:transparent; color:var(--ink); font-size:1.4rem; line-height:1; cursor:pointer; } .gecH b { min-width:1.2em; text-align:center; font-size:1.3rem; }
   .gecS button.su { border-color:var(--altin); box-shadow:0 0 0 1.5px var(--altin); }
-  /* kendi arka planı (oku/arka.js): sayfa kartı saydam, satırların ve yazıların altı dolu */
-  html.ark .sayfa, html.ark .dua { background:transparent; }
-  html.ark .serit { background:linear-gradient(var(--serit),var(--serit)), var(--sayfa); } html.ark .hk .serit { background:none; }
-  html.ark .sbas, html.ark .salt, html.ark .kaynak { background:var(--sayfa); border-radius:8px; padding:5px 8px; }
-  html.ark .sayfa .sure, html.ark .dua .sure { background:var(--sayfa); }
+  /* kendi arka planı (oku/arka.js): sayfa kartı saydam, satır şeridi yok; perde ve harflerin çevresindeki hafif açıklık okunaklı tutar */
+  html.ark { --soft:#3a2e1c; --arkP:rgba(255,247,238,.6) !important; --arkG:#fff7ee; } html.ark[data-theme=dark] { --soft:#efe4cc; --arkP:rgba(10,16,22,.62) !important; --arkG:#0a1016; }
+  html.ark .sayfa, html.ark .dua, html.ark .serit { background:transparent; }
+  html.ark .metin, html.ark .besmele, html.ark .sure, html.ark .sbas, html.ark .salt, html.ark .kaynak { text-shadow:0 0 3px var(--arkG), 0 0 7px var(--arkG); } html.ark .hk { text-shadow:none; }
   .syfK b { flex:none; display:inline-block; font-size:1.3rem; margin-right:5px; }
   .syfK.atla { animation:okParla 1.1s ease-out; position:relative; z-index:1; } .syfK.atla b { animation:sbAtla .8s ease-out; }
   @media (max-width:385px) { #ustBant .sat { gap:4px; padding-left:5px; padding-right:5px; } #ustBant #vakit, #ustBant #kalan { padding:0 6px; font-size:.86rem; } #ustBant .syfK { padding:0 8px; } }
