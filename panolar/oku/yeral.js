@@ -728,9 +728,9 @@
     for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 ^ c, 2654435761); }
     return "k" + (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
   }
-  function ortakOkumaAc(o) {
+  function ortakOkumaAc(o, yersiz) {
     var hz = ORTAK_HZ[o.tur] || 8, geri = location.origin + location.pathname;
-    location.href = "../kuran-oku/?hz=" + hz + "&tum=1&tkr=" + encodeURIComponent(o.tur) + "&ortak=" + encodeURIComponent(o.id) + "&oad=" + encodeURIComponent(o.ad) + "&iz=serbest&kk=" + kisiKod() + "&kad=" + encodeURIComponent((kimBilgi() || {}).ad || "") + "&geri=" + encodeURIComponent(geri);
+    location.href = "../kuran-oku/?hz=" + hz + "&tum=1&tkr=" + encodeURIComponent(o.tur) + "&ortak=" + encodeURIComponent(o.id) + "&oad=" + encodeURIComponent(o.ad) + (yersiz ? "&yersiz=1" : "") + "&iz=serbest&kk=" + kisiKod() + "&kad=" + encodeURIComponent((kimBilgi() || {}).ad || "") + "&geri=" + encodeURIComponent(geri);
   }
   function ortakBenYaz(o, ben) { o.ben = ben; try { sessionStorage.setItem("hp_ana_blok", JSON.stringify(anaVeri)); } catch (e) {} }
   /* Ön alım: Tahmidiye'de herkes bir yer (bir okuma) alır; Tefriciye'de istediği kadar adet pay alır, sonra ilave pay da alabilir.
@@ -807,11 +807,11 @@
      ana ekranda gönderilir; yoksa "Okudum" ve okunan sayı ancak okuma yeniden açılınca görünürdü. */
   function ortakBekleyenGonder() {
     var c = kisiKod(), K = []; if (!c) return Promise.resolve();
-    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("tkr_ortak_bekle_") === 0 && (+localStorage.getItem(k) || 0) > 0) K.push(k); } } catch (e) {}
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("tkr_ortak_bekle_") === 0 && (+localStorage.getItem(k) || 0) !== 0) K.push(k); } } catch (e) {}
     return Promise.all(K.map(function (k) {
-      var id = k.slice(16), n = Math.min(1000, Math.floor(+LSg(k) || 0));
+      var id = k.slice(16), n = Math.max(-1000, Math.min(1000, Math.floor(+LSg(k) || 0)));
       return cagir("ortakSay", { id: id, ekle: n, c: c, c2: LSg("hp_cihaz") || "", ad: (kimBilgi() || {}).ad || "" }).then(function (j) {
-        if (j && (j.say != null || j.yok)) LSs(k, String(Math.max(0, (Math.floor(+LSg(k) || 0)) - n)));
+        if (j && (j.say != null || j.yok)) LSs(k, String(Math.floor(+LSg(k) || 0) - n));   /* eksi: −1 ile geri alınan okuma */
       }, function () {});
     }));
   }
@@ -865,6 +865,8 @@
         if (rozet && rozet.hasAttribute("data-ybr")) return ortakYenidenSor(o);
         /* kart: okunacak yeri varsa okumaya; rozet ya da yeri yoksa Yer al/bırak penceresi */
         if (!rozet && o.ben === 1 && !o.tamamlandi) return ortakOkumaAc(o);
+        /* Tefriciye: yer almadan da okunur; okunan sayı çıkarken sorulup ortak sayıya eklenir */
+        if (!rozet && o.adet && !o.tamamlandi && (o.hedef || 0) > (o.alinan || 0)) return ortakOkumaAc(o, true);
         if (!rozet && o.tamamlandi && o.ben && !o.yb) return ortakOkumaAc(o);
         ortakPencere(o);
       };

@@ -1413,15 +1413,40 @@ const HatimYerAl = (function () {
     }
     if (b.op === 'ortakSay') {
       const id = String(b.id || ''), n = Math.floor(+b.ekle || 0);
-      if (!isInt(n, 0, 1000)) return { error: 'Geçersiz sayı' };
+      if (!isInt(n, -1000, b.yeni ? 10000 : 1000)) return { error: 'Geçersiz sayı' };
       return IC.kilitle_(() => {
         const L = ortakOku_(), o = L.filter(x => x.id === id)[0];
         if (!o) return { error: 'Ortak okuma bulunamadı', yok: true };
         const tip = KISI_TUR[o.tur];
         if (tip) {   /* ön alımlı: okumalar kişinin payına kadar sayılır */
           const c = cihazTemiz(b.c); o.alanlar = o.alanlar || [];
+          /* Yer almadan okuma (yeni): çıkarken "Evet" denilen sayı hem yer hem okundu olarak yazılır; boş adedi geçemez.
+             is: aynı onay iki kez gelirse (cevap yolda kaybolduysa) ikinci kez sayılmaz */
+          if (b.yeni && tip === 'adet' && n > 0) {
+            let a = alanBul(o, c); const no = String(b.is || '').slice(0, 24);
+            if (a && no && a.is === no) return Object.assign({}, kisiDurum(o, c), { bitti: false, eklenen: a.isN || 0 });
+            const v = c && o.acik !== false && !o.tamamlandi ? Math.max(0, Math.min(n, o.hedef - alinanTop(o))) : 0;
+            if (!v) return Object.assign({}, kisiDurum(o, c), { bitti: false, eklenen: 0 });
+            if (a) { const ok = aO(a); a.n = aN(a) + v; a.o = ok + v; delete a.ok; }
+            else { a = { c: c, ad: adTemiz(b.ad) || 'İsimsiz', t: new Date().toISOString(), n: v, o: v }; o.alanlar.push(a); }
+            a.okT = new Date().toISOString(); if (no) { a.is = no; a.isN = v; }
+            const bitti = kisiTamam_(o); ortakYaz_(L);
+            hareket_('👥 ' + (a.ad || 'İsimsiz') + ' – ' + o.ad + ': ' + v + ' adet okudu', { tur: 'ortak', isim: a.ad || '', yer: o.ad }, true);
+            return Object.assign({}, kisiDurum(o, c), { bitti: bitti, eklenen: v });
+          }
+          /* −1: kişi yalnız kendi okuduğu kadarını geri alabilir; tur bu okumayla tamamlanmışsa yeniden açılır */
+          if (n < 0 && tip === 'adet' && o.acik !== false) {
+            const g = alanBul(o, c), geri = g ? Math.min(-n, aO(g)) : 0;
+            if (geri) {
+              g.o = aO(g) - geri; delete g.ok; o.say = okunanTop(o);
+              if (o.tamamlandi && o.say < o.hedef) { o.tamamlandi = false; o.tamam = Math.max(0, (o.tamam || 0) - 1); }
+              ortakYaz_(L);
+            }
+            return Object.assign({}, kisiDurum(o, c), { bitti: false });
+          }
           if (!n || o.acik === false || o.tamamlandi) return Object.assign({}, kisiDurum(o, c), { bitti: false });
           let a = alanBul(o, c);
+          if (n < 0) return Object.assign({}, kisiDurum(o, c), { bitti: false });
           if (!a) {   /* yer almadan okuduysa: boş yer varsa ona yazılır, yoksa sayılmaz */
             const kalan = o.hedef - alinanTop(o);
             if (!c || kalan <= 0) return Object.assign({}, kisiDurum(o, c), { bitti: false, fazla: true });
@@ -1435,7 +1460,7 @@ const HatimYerAl = (function () {
           return Object.assign({}, kisiDurum(o, c), { bitti: bitti, fazla: ekle < n && tip !== 'tek' });
         }
         let bitti = false;
-        if (n && o.acik !== false) { o.say = (o.say || 0) + n; while (o.hedef > 0 && o.say >= o.hedef) { o.say -= o.hedef; o.tamam = (o.tamam || 0) + 1; bitti = true; } ortakYaz_(L); }
+        if (n && o.acik !== false) { o.say = Math.max(0, (o.say || 0) + n); while (o.hedef > 0 && o.say >= o.hedef) { o.say -= o.hedef; o.tamam = (o.tamam || 0) + 1; bitti = true; } ortakYaz_(L); }
         if (bitti) bildir_('👥 Ortak okuma tamamlandı: ' + o.ad, o.ad + ' ortak okuması ' + o.hedef + ' sayısına ulaştı (' + o.tamam + '. tur).\nAllah kabul etsin.');
         return { say: o.say || 0, hedef: o.hedef, tur: o.tamam || 0, bitti: bitti, acik: o.acik !== false };
       });

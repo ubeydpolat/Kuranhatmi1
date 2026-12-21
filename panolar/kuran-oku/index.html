@@ -304,7 +304,7 @@ HPTon.uygula();
   .tkrOnay .bt { display:flex; gap:10px; }
   .tkrOnay button { flex:1; border:0; border-radius:12px; padding:11px 0; font-size:1rem; font-weight:800; cursor:pointer; }
   .tkrOnay .vz { background:rgba(0,0,0,.08); color:inherit; }
-  .tkrOnay .ev { background:var(--ust, #0f3d2e); color:var(--ustyazi, #fff); }
+  .tkrOnay .ev { background:#fbf0d6; color:#245e4a; box-shadow:inset 0 0 0 2px #d9ad3f; }
   .tkrOrtak { text-align:center; font-size:.85rem; font-weight:700; color:var(--soft); padding:6px 10px; border-bottom:1px solid var(--line); background:var(--card); }
   .tkrOrtak b { color:var(--vurgu); }
   .tkrOrtu { position:absolute; left:0; right:0; background:var(--sayfa); pointer-events:none; display:none; z-index:2; }
@@ -488,21 +488,23 @@ HPTon.uygula();
      "tefriciye": okuma listesindeki Tefriciye ortak sayacı (sayac). Diğerleri: panodan açılan ortak okumalar (ortakSay, ?ortak=kimlik). */
   var ORTAK_ID = "tefriciye";
   var ortakAnah = function (id) { id = id || ORTAK_ID; return "tkr_ortak_bekle" + (id === "tefriciye" ? "" : "_" + id); };
-  function ortakBek(id) { return Math.max(0, +LS.get(ortakAnah(id)) || 0); }
-  function ortakEkle(n, id) { LS.set(ortakAnah(id), String(Math.max(0, ortakBek(id) + n))); }
+  /* panodan açılan okumalarda bekleyen sayı eksi de olabilir: gönderilmiş okuma −1 ile geri alınır */
+  var ortakAlt = function (id) { return (id || ORTAK_ID) === "tefriciye" ? 0 : -1000; };
+  function ortakBek(id) { return Math.max(ortakAlt(id), +LS.get(ortakAnah(id)) || 0); }
+  function ortakEkle(n, id) { LS.set(ortakAnah(id), String(Math.max(ortakAlt(id), ortakBek(id) + n))); }
   /* telefon kimliği (yer alma için; okuma ana ekranıyla aynı) */
   var hpCihaz = function () { var c = LS.get("hp_cihaz"); if (!c || !/^[a-z0-9]{6,30}$/.test(c)) { c = (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).slice(0, 20); LS.set("hp_cihaz", c); } return c; };
   /* ortak okumada kişi kodu ana ekrandan gelir (?kk=…): yer kişiye göre tutulur */
   var ORT_KK = String(q.get("kk") || "").replace(/[^a-z0-9]/g, "").slice(0, 30), ORT_KAD = String(q.get("kad") || "").slice(0, 50);
   var ortakIstek = function (id, n) { id = id || ORTAK_ID; return id === "tefriciye" ? { op: "sayac", id: "tefriciye", ekle: n } : { op: "ortakSay", id: id, ekle: n, c: ORT_KK || hpCihaz(), c2: ORT_KK ? (LS.get("hp_cihaz") || "") : "", ad: ORT_KAD || LS.get("hp_oku_ad") || "" }; };
-  var ortakYolda = {};
+  var ortakYolda = {}, ortakDinle = null;   /* ortakDinle: açık okuma ekranı, arka planda gönderilen okumaların sonucunu da alır */
   function ortakGonder(id) {
     id = typeof id === "string" ? id : ORTAK_ID;
     if (ortakYolda[id]) return ortakYolda[id];
-    var n = ortakBek(id); if (!n) return Promise.resolve(null);
+    var n = Math.min(1000, ortakBek(id)); if (!n) return Promise.resolve(null);
     ortakYolda[id] = hpApi(ortakIstek(id, n)).then(function (j) {
       ortakYolda[id] = null;
-      if (j && j.say != null) { ortakEkle(-n, id); return j; }   /* gönderilen kadarı düşülür; bu arada yapılan dokunuşlar bekler */
+      if (j && j.say != null) { ortakEkle(-n, id); if (ortakDinle) ortakDinle(id, j); return j; }   /* gönderilen kadarı düşülür; bu arada yapılan dokunuşlar bekler */
       return null;
     }, function () { ortakYolda[id] = null; return null; });
     return ortakYolda[id];
@@ -2007,7 +2009,8 @@ HPTon.uygula();
   function tkrKapat() { if (!tkrAcikEl) return false; var d = tkrAcikEl; tkrAcikEl = null; if (d._kapanis) try { d._kapanis(); } catch (e) {} d.remove(); document.documentElement.style.overflow = ""; return true; }
   document.addEventListener("visibilitychange", function () { if (document.hidden && tkrAcikEl && tkrAcikEl._kapanis) try { tkrAcikEl._kapanis(); } catch (e) {} });
   function tkrAc(r, X) {
-    var t = r.t, K = "tkr_say_" + t.id, say = Math.max(0, Math.min(t.n, +LS.get(K) || 0));
+    /* yersiz: yer almadan okuma; sayı telefonda birikir, çıkarken "Evet" denirse ortak sayıya eklenir */
+    var t = r.t, K = t.yersiz ? "tkr_yersiz_" + t.ortakId + "_" + ORT_KK : "tkr_say_" + t.id, say = Math.max(0, Math.min(t.yersiz ? 10000 : t.n, +LS.get(K) || 0));
     var html = "", metin = [], tP = [], sonTp = null;
     for (var i = r.i0; i <= r.i1; i++) {
       var x = X[i], m = x[2];
@@ -2030,7 +2033,7 @@ HPTon.uygula();
     if (metin.length) html += '<div class="metin"><span class="serit">' + metin.join(" ") + "</span></div>";
     /* sayaç şeridi: ilerleme çubuğu, −1, büyük sayı, +1 (Sekine'de yazının sonunda, diğerlerinde ekranın altında) */
     function tkrAltH(c) { return '<div class="' + c + '"><div class="bar"><b></b></div><div class="sat"><button type="button" class="tkrEksi" aria-label="Bir eksilt">−1</button>' +
-      '<div class="say"><span class="tkrSy">0</span><small> / <span class="tkrHd">' + t.n + '</span></small></div><button type="button" class="tkrArti" aria-label="Bir say">+1</button></div></div>'; }
+      '<div class="say"><span class="tkrSy">0</span>' + (t.yersiz ? "" : '<small> / <span class="tkrHd">' + t.n + '</span></small>') + '</div><button type="button" class="tkrArti" aria-label="Bir say">+1</button></div></div>'; }
     var d = document.createElement("div"); d.className = "tkrMod"; d.setAttribute("role", "dialog");
     d.innerHTML = '<div class="tkrUst"><button type="button" class="tkrX" aria-label="Kapat">✕ Çık</button><b>' + esc(t.ad) + (t.tekKisi ? " · ortak okuma" : "") + '</b>' + (t.tekKisi || t.ortak ? "<span></span>" : '<button type="button" class="tkrSif" aria-label="Sayacı sıfırla">↺ Sıfırla</button>') + '</div>' +
       (t.ortak ? '<div class="tkrOrtak">…</div>' : "") +
@@ -2046,7 +2049,7 @@ HPTon.uygula();
     try { if (!(history.state && history.state.tkr)) history.pushState({ tkr: 1, tam: history.state && history.state.tam }, ""); } catch (e) {}
     var ic = d.querySelector(".tkrIc"), fEl = d.querySelector(".tkrAlt .bar b"), noEl = d.querySelector(".tkrSy");
     /* Tefriciye gibi adet alınan ortak okumada başlıkta kişinin okuduğu / aldığı adet (alttaki "Aldığınız … Okunan" ile aynı) */
-    var payMod = function () { return t.ortak && typeof oSon !== "undefined" && oSon && oSon.adet && oSon.benN > 0; };
+    var payMod = function () { return t.ortak && !t.yersiz && typeof oSon !== "undefined" && oSon && oSon.adet && oSon.benN > 0; };
     var yaz = function () { if (t.tekKisi) return; serYaz(); LS.set(K, String(say));
       var hdEl = d.querySelector(".tkrHd"), pm = payMod();
       if (hdEl) hdEl.textContent = pm ? oSon.benN : t.n;
@@ -2054,8 +2057,8 @@ HPTon.uygula();
     /* kırmızı şerit: Tefriciye gibi pay alınan ortak okumada kişinin aldığı adede göre dolar (4444'e göre değil) */
     var serYaz = function () {
       if (!fEl) return;
-      var p = t.ortak && typeof oSon !== "undefined" && oSon && oSon.adet && oSon.benN > 0;
-      var r = p ? ((+oSon.benO || 0) + ortakBek(oid)) / oSon.benN : say / t.n;
+      var p = payMod();
+      var r = p ? ((+oSon.benO || 0) + ortakBek(oid)) / oSon.benN : say / (t.yersiz && oSon ? Math.max(1, oSon.hedef - (oSon.alinan || 0)) : t.n);
       fEl.style.width = Math.max(0, Math.min(1, r)) * 100 + "%";
     };
     var goster = function () { if (!noEl) return; noEl.classList.remove("vur"); void noEl.offsetWidth; noEl.classList.add("vur"); };
@@ -2221,7 +2224,7 @@ HPTon.uygula();
     ic.addEventListener("touchcancel", tpBitir, { passive: true });
     /* ---- Ortak sayaç (Tefriciye): herkesin okuduğu sayılar sunucuda toplanır ----
        Dokunuşlar önce telefona yazılır (ortakBek); internet yoksa ya da gönderilemezse kaybolmaz, bağlantı gelince gönderilir. */
-    var oZam = 0, oSon = null, oid = t.ortakId || "tefriciye";
+    var oZam = 0, oSon = null, oBu = 0 /* bu açılışta okunan */, oid = t.ortakId || "tefriciye";
     function ortakYaz(j) {
       if (!t.ortak) return; if (j && j.say != null) oSon = j; yaz();
       var e = d.querySelector(".tkrOrtak"), bk = ortakBek(oid);
@@ -2230,8 +2233,8 @@ HPTon.uygula();
       e.innerHTML = oSon ? "👥 " + esc(t.ortakAd || "Ortak sayaç") + "<br>" +
           (t.tekKisi ? "Okuyan: <b>" + tl(oSon.say + bk) + "</b> · Hedef: " + tl(hd) + (oSon.benN > 1 ? "<br>Aldığınız: " + tl(oSon.benN) + " yer · Okunan: " + tl(Math.min(oSon.benN, oSon.benO)) : "")
             : (oSon.adet ? "Okunan: <b>" : "<b>") + tl(oSon.say + bk) + "</b>" + (oSon.adet ? " · Hedef: " : " / ") + tl(hd)) +
-          (!t.tekKisi && oSon.adet && oSon.benN ? "<br>Aldığınız: " + tl(oSon.benN) + " adet · Okunan: <b>" + tl(bo) + "</b> · Kalan: " + tl(oSon.benN - bo) : "") + (oSon.tamamlandi ? "<br><b>✓ Tamamlandı</b> · Allah kabul etsin" : !oSon.adet && !t.tekKisi && oSon.tur ? "<br>" + oSon.tur + ". tur tamamlandı" : "")
-        : "👥 Ortak sayaç: bağlantı yok" + (bk ? " · <b>" + bk + "</b> okuma telefonda bekliyor, internet gelince eklenecek" : "") +
+          (t.yersiz ? "<br>Okuduğunuz sayı çıkarken sorulup eklenir" : !t.tekKisi && oSon.adet && oSon.benN ? "<br>Aldığınız: " + tl(oSon.benN) + " adet · Okunan: <b>" + tl(bo) + "</b> · Kalan: " + tl(oSon.benN - bo) : "") + (oSon.tamamlandi ? "<br><b>✓ Tamamlandı</b> · Allah kabul etsin" : !oSon.adet && !t.tekKisi && oSon.tur ? "<br>" + oSon.tur + ". tur tamamlandı" : "")
+        : "👥 Ortak sayaç: bağlantı yok" + (bk > 0 ? " · <b>" + bk + "</b> okuma telefonda bekliyor, internet gelince eklenecek" : "") +
           (hpHata.length ? ' <a href="#" class="neden" style="color:inherit">neden?</a><span class="nedenY" hidden style="display:block;text-align:left;font-weight:500;font-size:.78rem;margin-top:4px">' + hpHata.map(esc).join("<br>") + "</span>" : "");
       var nd = e.querySelector(".neden"); if (nd) nd.onclick = function (ev) { ev.preventDefault(); e.querySelector(".nedenY").hidden = false; nd.remove(); };
     }
@@ -2252,9 +2255,11 @@ HPTon.uygula();
         if (!t.tekKisi && j.fazla && !d._payUyar) { d._payUyar = 1; var pu = document.createElement("div"); pu.className = "tkrBitti"; pu.innerHTML = "<b>Aldığınız adet tamamlandı</b>Bundan sonraki okumalar ortak sayaca eklenmez. İlave adet almak için ana ekrandaki ortak okumaya dokunun."; d.appendChild(pu); setTimeout(function () { pu.remove(); }, 4500); }
         if (j.bitti) { var b = document.createElement("div"); b.className = "tkrBitti"; b.innerHTML = "<b>👥 Ortak " + (+(j.hedef || t.n)).toLocaleString("tr") + " tamamlandı</b>Allah kabul etsin"; d.appendChild(b); setTimeout(function () { b.remove(); }, 2900); }
         ortakYaz(j);
+        if (!t.tekKisi && ortakBek(oid)) { clearTimeout(oZam); oZam = setTimeout(gonder, 4000); }   /* gönderilirken yapılan dokunuşlar */
       });
     }
     if (t.ortak) {
+      ortakDinle = function (i2, j2) { if (i2 === oid && tkrAcikEl === d) ortakYaz(j2); };
       hpApi(ortakIstek(oid, 0)).then(function (j) { ortakYaz(j); if (ortakBek(oid)) gonder(); });
       /* sayfaya geri dönülünce (ör. ana ekrandan ilave adet alındıysa) güncel adet yeniden alınır */
       var tazele = function () { if (document.hidden || tkrAcikEl !== d) return; hpApi(ortakIstek(oid, 0)).then(function (j) { if (j) ortakYaz(j); if (ortakBek(oid)) gonder(); }); };
@@ -2276,11 +2281,12 @@ HPTon.uygula();
         return;
       }
       say++; try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+      if (t.yersiz) { say = Math.min(10000, say); LS.set(K + "_is", ""); yaz(); basa(); goster(); return; }
       /* ön alımlı ortak okuma (Tefriciye): her okuma sunucuya gider, sunucu kişinin aldığı adede kadar sayar.
          (Telefondaki bilgi eski kalmış olabilir: sonradan ilave adet alındıysa okumalar kaybolmasın.) */
       if (t.ortak) {
         var payDolu = oSon && oSon.adet && oSon.benN > 0 && oSon.benO + ortakBek(oid) >= oSon.benN;
-        ortakEkle(1, oid); ortakYaz(null); clearTimeout(oZam);
+        oBu++; ortakEkle(1, oid); ortakYaz(null); clearTimeout(oZam);
         var payBitti = !payDolu && oSon && oSon.adet && oSon.benN > 0 && oSon.benO + ortakBek(oid) >= oSon.benN;
         oZam = setTimeout(gonder, payDolu || payBitti || ortakBek(oid) >= 20 ? 0 : 4000);
         if (payBitti) { var pb = document.createElement("div"); pb.className = "tkrBitti"; pb.innerHTML = "<b>✓ Aldığınız adet tamamlandı</b>" + (+oSon.benN).toLocaleString("tr") + " adet okundu · Allah kabul etsin"; d.appendChild(pb); setTimeout(function () { pb.remove(); }, 3200); anaDonBekle(3500); }
@@ -2304,7 +2310,16 @@ HPTon.uygula();
       ic.addEventListener("touchmove", function (e) { var p = e.touches[0]; if (!dkY || e.touches.length > 1 || Math.abs(p.clientY - dkY.y) > 8 || Math.abs(p.clientX - dkY.x) > 8) kayZ = Date.now(); }, { passive: true });
       ic.addEventListener("click", function (e) { if (Date.now() - kayZ < 450 || e.target.closest("button, a, summary, details, input, label")) return; sayFn(); });
     }
-    if (!t.tekKisi) d.querySelector(".tkrEksi").onclick = function () { try { if (navigator.vibrate) navigator.vibrate([20, 50, 20]); } catch (e) {} if (say > 0) { say--; yaz(); goster(); if (t.ortak && ortakBek(oid) > 0) { ortakEkle(-1, oid); ortakYaz(null); } } };
+    if (!t.tekKisi) d.querySelector(".tkrEksi").onclick = function () {
+      var tit = function () { try { if (navigator.vibrate) navigator.vibrate([20, 50, 20]); } catch (e) {} };
+      /* panodan açılan ortak okuma: gönderilmiş okuma da geri alınır; kişi yalnız kendi okuduğunu geri alabilir */
+      if (t.ortak && !t.yersiz && oid !== "tefriciye") {
+        var pm = payMod(), top = pm ? (+oSon.benO || 0) + ortakBek(oid) : oBu; if (top <= 0) return;
+        ortakEkle(-(pm && !ortakYolda[oid] ? Math.max(1, top - oSon.benN + 1) : 1), oid);   /* aldığı adedi aşan dokunuşlar da düşer */
+        if (oBu) oBu--; if (say) say--; tit(); clearTimeout(anaDonZ); ortakYaz(null); goster();
+        clearTimeout(oZam); oZam = setTimeout(gonder, 4000); return;
+      }
+      if (say > 0) { tit(); say--; if (t.yersiz) LS.set(K + "_is", ""); yaz(); goster(); if (t.ortak && !t.yersiz && ortakBek(oid) > 0) { ortakEkle(-1, oid); ortakYaz(null); } } };
     /* ortak okumada sıfırlama yok: ortak sayaca dokunmadığı hâlde okunanlar silinmiş sanılıyordu; −1 yeterli */
     if (!t.tekKisi && !t.ortak) d.querySelector(".tkrSif").onclick = function () {
       if (!say) return;
@@ -2316,7 +2331,37 @@ HPTon.uygula();
       o.querySelector(".ev").onclick = function () { kapa(); say = 0; yaz(); basa(); goster(); };
       d.appendChild(o);
     };
+    /* yer almadan okuma: çıkarken okunan sayı sorulur. Evet → ortak sayıya eklenir; Hayır → eklenmez; dışına dokununca okumaya devam */
+    function yersizSor(cik) {
+      var eskiO = d.querySelector(".tkrOnay"); if (eskiO) { if (!eskiO._yolda) eskiO.remove(); return; }
+      var o = document.createElement("div"); o.className = "tkrOnay";
+      o.innerHTML = "<div><p>" + say.toLocaleString("tr") + ' adet okudunuz.<br>Ortak sayıya eklensin mi?</p><div class="bt"><button type="button" class="vz">Hayır</button><button type="button" class="ev">Evet</button></div></div>';
+      var ev = o.querySelector(".ev"), vz = o.querySelector(".vz"), kalsin = false;
+      o.onclick = function (e) { if (e.target === o && !o._yolda) o.remove(); };
+      vz.onclick = function () { if (!kalsin) { say = 0; LS.set(K + "_is", ""); yaz(); } o.remove(); cik(); };
+      ev.onclick = function () {
+        var n = say, no = LS.get(K + "_is") || Date.now().toString(36) + Math.random().toString(36).slice(2, 8); LS.set(K + "_is", no);
+        o._yolda = 1; ev.disabled = vz.disabled = true; ev.textContent = "Ekleniyor…";
+        hpApi(Object.assign(ortakIstek(oid, n), { yeni: 1, is: no })).then(function (j) {
+          o._yolda = 0;
+          if (!j) { ev.disabled = vz.disabled = false; ev.textContent = "Tekrar dene"; vz.textContent = "Çık"; kalsin = true;
+            o.querySelector("p").innerHTML = "Gönderilemedi.<br>Okuduğunuz " + n.toLocaleString("tr") + " adet telefonda duruyor."; return; }
+          var v = j.eklenen != null ? j.eklenen : j.fazla || j.tamamlandi && !j.bitti ? 0 : n;
+          say = 0; LS.set(K + "_is", ""); o.remove(); ortakYaz(j);
+          var b = document.createElement("div"); b.className = "tkrBitti";
+          b.innerHTML = (v ? "<b>✓ " + v.toLocaleString("tr") + " adet eklendi</b>" : "<b>Adetler dolmuştu</b>") + (v < n ? (v ? "Boşta bu kadar kalmıştı · " : "Okumanız ortak sayıya eklenemedi · ") : "") + "Allah kabul etsin";
+          d.appendChild(b); setTimeout(cik, 2500);
+        });
+      };
+      d.appendChild(o);
+    }
     d.querySelector(".tkrX").onclick = function () {
+      if (t.yersiz && say > 0) {
+        /* telefonun geri tuşuyla gelindiyse adres kaydı geri konur: vazgeçilirse sonraki geri yine sorsun */
+        try { if (!(history.state && history.state.tkr)) history.pushState({ tkr: 1, tam: history.state && history.state.tam }, ""); } catch (e) {}
+        yersizSor(function () { if (tkrAcikEl !== d) return; var ek = history.state && history.state.tkr ? 1 : 0; tkrKapat(); geriGit(ek); });
+        return;
+      }
       if (d._anaDon) {   /* ortak okuma: çıkınca ana ekrana; okumalar önce sunucuya yazılır (yoksa ana ekran eski sayıyı gösterir) */
         var bx = this, git = function () { if (bx._git) return; bx._git = 1; var ek = history.state && history.state.tkr ? 1 : 0; tkrKapat(); geriGit(ek); };
         if (t.ortak && (ortakBek(oid) || ortakYolda[oid]) && navigator.onLine !== false) {
@@ -2437,7 +2482,7 @@ HPTon.uygula();
       /* ortak okumada adres değişmez: telefon sayfayı yeniden yüklerse (başka uygulamaya geçip dönünce) yine ortak okuma açılır */
       if (!OQ) { q.delete("tkr"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {} }
       var tr1 = TKR.filter(function (r) { return r.t.id === TQ; })[0];
-      if (tr1 && OQ) tr1 = { t: Object.assign({}, tr1.t, { ortak: 1, anaDon: 1, ortakId: OQ, ortakAd: String(q.get("oad") || "Ortak okuma").slice(0, 60) }), i0: tr1.i0, i1: tr1.i1 };
+      if (tr1 && OQ) tr1 = { t: Object.assign({}, tr1.t, { ortak: 1, anaDon: 1, ortakId: OQ, yersiz: q.get("yersiz") === "1" && !tr1.t.tekKisi, ortakAd: String(q.get("oad") || "Ortak okuma").slice(0, 60) }), i0: tr1.i0, i1: tr1.i1 };
       if (tr1) setTimeout(function () { var k = document.querySelector('[data-tkr="' + TKR.indexOf(tr1) + '"]'); if (k) { k.closest(".tkrKart").scrollIntoView({ block: "center" }); } tkrAc(tr1, S.x); }, 150);
     }
     /* Listeden bölüm adına dokunularak gelindiyse kaldığı yer değil, bölümün başlığı açılır */
