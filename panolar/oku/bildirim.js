@@ -122,8 +122,8 @@
 
   /* ===================== Kur'an hatmi programı (okuma uygulaması linkindeki c, t, k'dan) ===================== */
   /* l = "Etiket|okuma sayfası sorgusu"; Kur'an hatmi sorgusu: c=cüz&t=YYYYMMDD&k=gün aralıkları (cuma; Ramazan'da her gün) */
-  function kuranYerleri() {
-    var q; try { q = new URLSearchParams(LSg("hp_oku_link") || ""); } catch (e) { return []; }
+  function kuranYerleri(link) {   /* link: başka birinin yerleri (yardimci.js); yoksa bu telefondaki okuyucunun */
+    var q; try { q = new URLSearchParams(link || LSg("hp_oku_link") || ""); } catch (e) { return []; }
     var ad0 = q.get("ad") || LSg("hp_oku_ad") || "", R = [];
     q.getAll("l").forEach(function (x) {
       var j = x.indexOf("|"); if (j < 0) return;
@@ -667,6 +667,7 @@
       var ah = document.createElement("hr"); ah.className = "mAy"; ic.appendChild(ah);   /* ara başlık yerine ince çizgi */
     }
     if (window.HPYon) HPYon.menu(ic, P.kapa, satir);
+    if (window.HPYrd) HPYrd.menu(ic, P.kapa, satir);   /* yetkili yardımcı cihazı (yardimci.js) */
     if (window.HPSor) HPSor.menu(ic, P.kapa, satir);   /* grup sorumlusu cihazı: kendi hatmi (sorumlu.js) */   /* yönetici cihazı: 🗂 Panolar (yonetici.js) */
     ic.appendChild(satir("🔔", "Bildirimler", null, bildirimPanel));
     ic.appendChild(satir("📊", "Okuma geçmişi", null, gecmisPanel));
