@@ -26,7 +26,22 @@ self.addEventListener("fetch", e => {
    Ramazan 29 gün uyarısı, kandil, bayram tebriği) "hp-durum.json" olarak bırakır. Uygulama kapalıyken telefon izin
    verdikçe (arka plan eşitleme) zamanı gelmiş bugünkü bildirimler gösterilir; sayfayla aynı kural, aynı kayıt. */
 const TABAN = new URL("./", self.registration.scope).href;
-function okumaMetni(x, n) {
+/* Haftalık/aylık okunan yer (Y.U: { s, b: son okuma günü, e, ad }) son gününe kadar "okunmadı" sayılmaz; kalan gün ve sayfa bildirilir.
+   → { okunmadi: uyarılacak yer sayısı, bilgi: ["11. cüz · 4 gün, 12 sayfa kaldı"], son: ["11. cüz"] (bugün son günü olanlar) } — oku/bildirim.js'tekiyle aynı */
+function ayir(Y, g) {
+  var R = { okunmadi: 0, bilgi: [], son: [] };
+  Y.forEach(function (y) {
+    if (y.ok && y.e >= g) return;
+    var u = (y.U || []).filter(function (x) { return x.s <= g && g <= x.e; })[0];
+    if (u && u.b > g) { R.bilgi.push(u.ad + " · " + (u.b - g + 1) + " gün" + (y.kl && y.ks === u.s ? ", " + y.kl + " sayfa" : "") + " kaldı"); return; }
+    if (u && u.b < g) return;   /* bayram arası: okunacak cüz yok, "okunmadı" denmez */
+    R.okunmadi++; if (u && u.b === g) R.son.push(u.ad);
+  });
+  return R;
+}
+function okumaMetni(x, n, m) {
+  if (x.k && !n && m && m.bilgi.length) return { baslik: "📖 Okumanız devam ediyor", govde: m.bilgi.join("\n") };
+  if (x.k && m && m.son.length && m.son.length === n) return { baslik: "⏳ Bugün son gün", govde: m.son.join(", ") + " henüz okundu olarak işaretlenmedi. Okuyunca “✓ Okudum” demeyi unutmayın." };
   if (x.k) return { baslik: new Date(x.t).getHours() >= 18 ? "🌙 Gün bitmeden okumanız bekliyor" : "📖 Bugünkü okumanız bekliyor",
     govde: (n > 1 ? n + " yeriniz" : "Yeriniz") + " henüz okundu olarak işaretlenmedi. Okuyunca “✓ Okudum” demeyi unutmayın." };
   return { baslik: "📖 Okuma vakti", govde: "Bugünkü okumanızı yapmayı unutmayın. Allah kabul etsin." };
@@ -36,14 +51,14 @@ async function hatirlat() {
   const y = await c.match(TABAN + "hp-durum.json"); if (!y) return;
   const d = await y.json(); if (!Array.isArray(d.plan)) return;
   const n = new Date(), g = Math.round(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 864e5), now = n.getTime();
-  const okunmadi = (d.Y || []).filter(x => !(x.ok && x.e >= g) && !(x.sl && x.sl.indexOf(g) < 0 && g <= x.sl[x.sl.length - 1])).length, toplam = (d.Y || []).length;
+  const A = ayir(d.Y || [], g), okunmadi = A.okunmadi, toplam = (d.Y || []).length;
   const gk = await c.match(TABAN + "hp-bild-son.json"); const gitti = (gk ? await gk.json().catch(() => ({})) : {}) || {};
   for (const k of Object.keys(gitti)) if (!(gitti[k] >= g - 3)) delete gitti[k];
   const sec = []; let son = null, yeni = 0;
   for (const x of d.plan) {
     if (x.g !== g || x.t > now || gitti[x.id]) continue;
     gitti[x.id] = g; yeni++;
-    if (x.tur === "o") { if (!toplam || (x.k && !okunmadi)) continue; if (!son || x.t > son.t) son = x; continue; }
+    if (x.tur === "o") { if (!toplam || (x.k && !okunmadi && !(A.bilgi.length && new Date(x.t).getHours() < 18))) continue; if (!son || x.t > son.t) son = x; continue; }
     sec.push(x);
   }
   if (son) sec.push(son);
@@ -51,7 +66,7 @@ async function hatirlat() {
   /* sayfa açıkken bildirimi sayfa gösteriyor; ikisi birden çıkmasın diye aynı kayıt ve etiket kullanılır */
   await c.put(TABAN + "hp-bild-son.json", new Response(JSON.stringify(gitti), { headers: { "Content-Type": "application/json" } }));
   for (const x of sec) {
-    const m = x.tur === "o" ? okumaMetni(x, okunmadi) : x;
+    const m = x.tur === "o" ? okumaMetni(x, okunmadi, A) : x;
     await self.registration.showNotification(m.baslik, {
       renotify: true, vibrate: [200, 100, 200], body: m.govde, icon: TABAN + "ikon/okuma-192.png", badge: TABAN + "ikon/okuma-192.png",
       tag: "hp-" + x.tur + (x.tur === "o" ? "" : ":" + x.g), data: { url: TABAN + "oku/" }

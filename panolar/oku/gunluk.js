@@ -58,32 +58,26 @@
     return L;
   }
   /* okuma yerleri ekranındaki kartlar + okuma sayfasının bıraktığı özet (ko_tk_ozet) */
-  /* Haftalık/aylık cüzde kalan gün ve (okumaya başlanmışsa) kalan sayfa: " (3 gün, 12 sayfa kaldı)" */
-  function kalanYaz(a) {
-    var s = +a.getAttribute("data-son"); if (!s) return "";
-    var L = [s > BUGUN ? s - BUGUN + " gün" : "bugün son gün"], m = /(\d+)\. cüz(?: \((\d)\. yarı\))?/.exec((a.querySelector(".sag") || {}).textContent || "");
-    if (m) {
-      var c = +m[1], b = 20 * (c - 1) + 1, n = c < 30 ? 20 : 24, son = b + n - 1; if (m[2] === "1") son = b + n / 2 - 1; else if (m[2] === "2") b += n / 2;
-      var p = +LSg("ko_son_" + c), t = +LSg("ko_yer_c" + c + "_t");
-      if (p > b && p <= son && t > Date.now() - 31 * 864e5) L.push(son - p + 1 + " sayfa");
-    }
-    return " (" + L.join(", ") + (s > BUGUN || L[1] ? " kaldı" : "") + ")";
-  }
   function yerler() {
     var ana = document.getElementById("liste"), A = ana ? ana.querySelectorAll("a.yer.hs") : [];
     if (!A.length) return [];
-    var K = LSj("hp_oku_yerler", []) || [], OZ = LSj("ko_tk_ozet", {}) || {}, kalan = [], bugun = [];
+    var K = LSj("hp_oku_yerler", []) || [], OZ = LSj("ko_tk_ozet", {}) || {}, kalan = [], bugun = [], uzun = [], son = [], Y = [];
+    try { Y = HPBild.durum().Y; } catch (e) {}
     [].forEach.call(A, function (a, i) {
       var o = OZ[K[i]], kuran = /(^|[?&])c=\d/.test(a.getAttribute("href") || "");
       var sag = a.querySelector(".sag"), yer = sag && sag.firstChild && sag.firstChild.nodeType === 3 ? sag.firstChild.nodeValue.trim() : "";
       var ad = (a.querySelector(".ad b") || {}).textContent || "";
       var kal = !o ? false : o.g === BUGUN ? o.n > 0 : kuran ? (!o.ok && o.e < BUGUN) : !(o.ok && o.e >= BUGUN - 1);
       if (kal) kalan.push({ a: a, y: yer || ad });
-      if (!(o && o.ok && o.e >= BUGUN) && !a.getAttribute("data-ara")) bugun.push({ a: a, y: (yer || ad) + kalanYaz(a) });
+      var A = Y[i] ? HPBild.ayir([Y[i]], BUGUN) : { bilgi: [], son: [] };
+      if (A.bilgi.length) { uzun.push({ a: a, y: A.bilgi[0] }); return; }   /* haftalık/aylık yer: son güne kadar kalan gün ve sayfa */
+      son = son.concat(A.son);
+      if (!(o && o.ok && o.e >= BUGUN) && !a.getAttribute("data-ara")) bugun.push({ a: a, y: yer || ad });
     });
     var L = [];
     if (kalan.length) L.push({ id: "y:kalan", s: "⏳", y: T("gk_kalan"), alt: kalan.map(function (x) { return x.y; }).join(", "), git: kalan[0].a.href, b: T("gk_oku") });
-    if (bugun.length) L.push({ id: "y:bugun", s: "📖", y: T("gk_bugun", { yer: bugun.map(function (x) { return x.y; }).join(", ") }), git: bugun.length === 1 ? bugun[0].a.href : "", b: bugun.length === 1 ? T("gk_oku") : "" });
+    if (bugun.length) L.push({ id: "y:bugun", s: "📖", y: T("gk_bugun", { yer: bugun.map(function (x) { return x.y; }).join(", ") }), alt: son.length ? son.join(", ") + " için bugün son gün" : "", git: bugun.length === 1 ? bugun[0].a.href : "", b: bugun.length === 1 ? T("gk_oku") : "" });
+    if (uzun.length) L.push({ id: "y:uzun", s: "📖", y: uzun.map(function (x) { return x.y; }).join(", "), git: uzun.length === 1 ? uzun[0].a.href : "", b: uzun.length === 1 ? T("gk_oku") : "" });
     return L;
   }
   function ortaklar(O) {
@@ -150,7 +144,7 @@
         return fetch(api, { method: "POST", body: JSON.stringify(g), redirect: "follow" }).then(function (r) { return r.json(); }).then(function (j) {
           var L = ((j && j.liste) || []).map(function (x) { return { id: "m:" + x.id, s: "✉️", y: "", alt: x.m, ms: 1 }; });
           if (j && j.cz) {
-            cz.forEach(function (id) { if (j.cz.indexOf(id) > -1) L.unshift({ id: zid(id), s: "✅", y: "Talebiniz değerlendirildi", alt: CZ[id].y, ms: 1 }); else msGor[zid(id)] = BUGUN; });
+            cz.forEach(function (id) { if (j.cz.indexOf(id) > -1) L.unshift({ id: zid(id), s: "✅", y: "Talebiniz değerlendirildi", alt: CZ[id].y + "\n\nKatkınız için teşekkürler.", ms: 1 }); else msGor[zid(id)] = BUGUN; });
             LSs("hp_msj_gor", JSON.stringify(msGor));
           }
           return L;

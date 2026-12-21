@@ -941,7 +941,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     var e = p.map(function (t) { return kur ? t.replace(/^\s*(\d+\s*\.?\s*hatim|(ayl[ıi]k|haftal[ıi]k|30\s*g[üu]n)[^(]*)/i, "").replace(/\((ilk|ikinci) yarı\)/, "").trim() : t; }).filter(Boolean).join(" – ");
     if (kur) b = kurAd(x.q);
     var S = kur ? sonGunler(x.q) : { L: [] }, sg = S.son ? new Date(S.son * 864e5) : null;
-    LIS.push({ u: u, s: ik(b), b: b, e: e, y: bugunYer(x.q), sl: S.L.slice(0, 9) });
+    LIS.push({ u: u, s: ik(b), b: b, e: e, y: bugunYer(x.q) });
     /* tek satır: simge · hatim adı (ek bilgi) · sağda bugünkü yer ve okundu işareti */
     return '<a class="yer hs"' + (kur ? ' data-kur' : "") + (S.son || S.ara ? ' data-son="' + (S.son || S.L[0] || 0) + '"' + (S.ara ? ' data-ara="1"' : "") : "") + ' href="' + esc(u) + '"><span class="ik">' + ik(b) + '</span><span class="ad"><b>' + esc(b) + "</b>" + (e ? '<span class="ek">' + esc(e) + "</span>" : "") + (sg ? '<span class="ek sg">' + (S.son === BUGUN ? "Bugün son gün" : sg.getUTCDate() + " " + AYK[sg.getUTCMonth()] + " kadar") + "</span>" : "") + '</span><span class="sag">' + esc(bugunYer(x.q)) + durum(x) + '</span><span class="ok">›</span></a>';
   }).join("") +   /* "Başka isimle açın" ☰ Menü'de */
@@ -984,12 +984,12 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   f.hidden = false;
 })();
 </script>
-<script src="bildirim.js?v=20261221k2"></script>
-<script src="kitap.js?v=20261221k2"></script>
-<script src="yeral.js?v=20261221k2"></script>
+<script src="bildirim.js?v=20261221k3"></script>
+<script src="kitap.js?v=20261221k3"></script>
+<script src="yeral.js?v=20261221k3"></script>
 <script src="sahsi.js?v=20261220s5"></script>
 <script src="hizbk.js?v=20261221h1"></script>
-<script src="gunluk.js?v=20261221k2"></script>
+<script src="gunluk.js?v=20261221k3"></script>
 <script src="geri.js?v=20261220s1"></script>
 <script>/* Grup sorumlusu bölümü: sorumluya gönderilen linkle (?sor=ANAHTAR) bir kez etkinleşir; yalnız o cihazda yüklenir */try{var sm=/[?&]sor=([a-z0-9]{8,40})/i.exec(location.search),sa=!!sm;if(sm){localStorage.setItem("hp_sor_k",sm[1]);history.replaceState(history.state,"",location.pathname+location.search.replace(/([?&])sor=[^&]*&?/,"$1").replace(/[?&]$/,"")+location.hash)}if(localStorage.getItem("hp_sor_k")){var ss=document.createElement("script");ss.src="sorumlu.js?v=20261220s1";if(sa)ss.onload=function(){setTimeout(function(){if(window.HPSor)HPSor.ac()},1200)};document.body.appendChild(ss)}}catch(e){}</script>
 <script>/* Yönetici bölümü yalnız panoların şifresi kayıtlı cihazda yüklenir (okuyucuların uygulaması ağırlaşmaz) */try{if(localStorage.getItem("hp_key")){var ys=document.createElement("script");ys.src="yonetici.js?v=20261221t2";document.body.appendChild(ys)}}catch(e){}</script>

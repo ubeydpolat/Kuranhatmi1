@@ -273,18 +273,19 @@
   /* Sayfa içi uyarı: okuma hatırlatmasının saati geçmiş, o günün yeri işaretlenmemiş */
   function uyari() {
     if (!window.HPBild) return null;
-    var d = HPBild.durum(); if (!d.toplam || !d.okunmadi) return null;
+    var d = HPBild.durum(); if (!d.toplam || !(d.okunmadi || d.bilgi.length)) return null;
+    var bil = !d.okunmadi;   /* yalnız haftalık/aylık yer kaldıysa uyarı değil, kalan gün ve sayfa yazılır */
     /* bugünün saati geçmiş son okuma hatırlatması (⚙ Ayarlar → Bildirimler); akşam 18'den sonrakiler "gün sonu" */
     var s = (d.plan || []).filter(function (x) { return x.tur === "o" && x.g === d.g && x.t <= Date.now(); }).pop(); if (!s) return null;
-    var tur = new Date(s.t).getHours() >= 18 ? "son" : "bas";
+    var tur = !bil && new Date(s.t).getHours() >= 18 ? "son" : "bas";
     var kp = J("hp_uyari_kapat", {}); if (kp[tur] === d.g) return null;
     var w = document.createElement("div"); w.className = "kuyari" + (tur === "son" ? " gece" : ""); w.id = "kUyari";
     /* tek satır şerit: 🔔 N yeriniz okunmadı [Oku] ✕ (✕ = sonra) */
-    w.innerHTML = (tur === "son" ? "🌙" : "🔔") + "<span>" + (d.okunmadi > 1 ? d.okunmadi + " yeriniz" : "Yeriniz") + " okunmadı</span>" +
+    w.innerHTML = (bil ? "📖" : tur === "son" ? "🌙" : "🔔") + "<span>" + (bil ? esc(d.bilgi[0]) + (d.bilgi.length > 1 ? " (+" + (d.bilgi.length - 1) + ")" : "") : (d.son.length && d.son.length === d.okunmadi ? "Bugün son gün, " : "") + (d.okunmadi > 1 ? d.okunmadi + " yeriniz" : d.son.length ? "yeriniz" : "Yeriniz") + " okunmadı") + "</span>" +
       '<button type="button" class="a">Oku</button><button type="button" class="x" aria-label="Sonra" title="Sonra">✕</button>';
     var sonra = function () { kp[tur] = d.g; LSs("hp_uyari_kapat", JSON.stringify(kp)); w.remove(); };
     w.querySelector(".x").onclick = sonra;
-    var okunmayan = function () { return [].filter.call(document.querySelectorAll("#liste a.yer"), function (a) { return !a.querySelector(".dr.tm") && !(+a.getAttribute("data-son") > d.g); }); };
+    var okunmayan = function () { return [].filter.call(document.querySelectorAll("#liste a.yer"), function (a, i) { return !a.querySelector(".dr.tm") && (bil || !(d.Y[i] && HPBild.ayir([d.Y[i]], d.g).bilgi.length)); }); };
     w.querySelector(".a").onclick = function () { var h = okunmayan()[0]; if (h) location.href = h.href; else { var s = document.getElementById("shKart"); if (s) s.click(); } };
     /* bildirim yazısına dokununca okunmayan yerler altında açılır / kapanır; birine dokununca o yer açılır */
     var kl = document.createElement("div"); kl.className = "kl"; kl.hidden = true; w.appendChild(kl);
