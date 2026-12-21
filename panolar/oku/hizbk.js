@@ -146,6 +146,15 @@
     var ana = document.getElementById("liste"); if (!ana) return;
     new MutationObserver(function () { setTimeout(function () { yerlestir(); guncelle(); }, 0); }).observe(ana, { childList: true });
     setTimeout(function () { yerlestir(); guncelle(); }, 0);
+    /* Hatim al → "Şimdi oku": yeni alınan yerin bugünkü bölümü doğrudan açılır */
+    try {
+      var so = JSON.parse(sessionStorage.getItem("hp_simdi_oku") || "null");
+      if (so && so.pano === "hizbk") {
+        sessionStorage.removeItem("hp_simdi_oku");
+        var t0 = simdi(), sx = yerler().filter(function (y) { return y.g === so.g && y.s === so.s; })[0];
+        if (sx && bolum(sx.s, t0.y, t0.m, t0.g).no) { window.hpGidiyor = true; oku(sx); }
+      }
+    } catch (e) {}
     addEventListener("pageshow", function (e) { if (e.persisted) yenile(); });
     document.addEventListener("visibilitychange", function () { if (!document.hidden) { soruldu = false; yenile(); guncelle(); } });
   })();

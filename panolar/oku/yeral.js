@@ -182,8 +182,9 @@
   function uyar(m) { var u = ic.querySelector("#yaUyari"); if (!u) return; u.textContent = m; u.hidden = !m; clearTimeout(uyarZam); if (m) { u.scrollIntoView({ block: "center", behavior: "smooth" }); uyarZam = setTimeout(function () { u.hidden = true; }, 6000); } }
 
   /* ---------- alt pencere (onay / sonuç) ---------- */
-  function soruAc(html) { soru.firstElementChild.innerHTML = html; soru.hidden = false; var x = soru.querySelector("[data-x]"); if (x) x.onclick = soruKapa; }
-  function soruKapa() { soru.hidden = true; }
+  var soruSonra = null;   /* pencere kapanınca (Sonra, dışarı dokunma, geri tuşu) yapılacak iş */
+  function soruAc(html) { soruSonra = null; soru.firstElementChild.innerHTML = html; soru.hidden = false; var x = soru.querySelector("[data-x]"); if (x) x.onclick = soruKapa; }
+  function soruKapa() { soru.hidden = true; var f = soruSonra; soruSonra = null; if (f) f(); }
   function bekle(m) { soruAc('<p style="text-align:center;margin:18px 0">' + esc(m || "Lütfen bekleyin…") + "</p>"); }
   function hata(m) { soruAc('<p class="hata">' + esc(m) + '</p><div class="d"><button type="button" class="ana" data-x>Tamam</button></div>'); }
   var kimYazi = function () { var k = kim(); if (!k) return ""; if (k.kendi) return ""; return k.hesap ? " (" + k.ad + ", " + k.hesap + " hesabında)" : " – " + k.ad; };
@@ -199,19 +200,31 @@
     var k = kim(); if (!k) return kimHazir(function () { kaydet(pano, govde); });
     bekle("Kaydediliyor…");
     cagir("yerAl", Object.assign({ pano: pano, kim: k }, govde)).then(function (j) {
-      if (j && j.ok) return basarili(pano, j, k);
+      if (j && j.ok) return basarili(pano, j, k, govde);
       if (j && j.degisti && j.teklif) return onay(pano, AD[pano], j.teklif.etiket, "Az önce teklif edilen yer başkası tarafından alındı. Şu an boş olan ilk yer bu.", KURANLI(pano) ? { c: j.teklif.c, r: j.teklif.r } : { g: j.teklif.g, s: j.teklif.s });
       if (j && j.dolu) return hata("Bu yer az önce başkası tarafından alındı. Lütfen başka bir yer seçin.");
       hata((j && j.error) || "Kaydedilemedi.");
     }, function (e) { hata(hataYaz(e)); });
   }
-  function basarili(pano, j, k) {
+  /* Alınan yer okuma ana ekranında hangi karttır: { pano, q, ya } (ana ekran hp_simdi_oku ile onu açar; ya: Üç Aylar'da yeni yerin başı) */
+  function alinanYer(pano, j, govde) {
+    if (pano === "hizbk") return j.hk ? { pano: pano, g: j.hk.g, s: j.hk.s } : null;
+    var E = (Array.isArray(j.L) ? j.L : []).filter(function (e) {
+      if (e.pano !== (KURANLI(pano) ? "kuran" : pano)) return false;
+      if (!KURANLI(pano)) return true;
+      var tur = /(^|&)ay=1(&|$)/.test(e.q) ? "kuran30" : /(^|&)hf=1(&|$)/.test(e.q) ? "kuranhf" : "kuran";
+      return tur === pano && (pano !== "kuran" || [e.ek, e.ek.replace(/\s*\([^)]*\)$/, "")].some(function (x) { return x && j.yer.indexOf(x + ",") === 0; }));
+    }), e = E[E.length - 1], r = pano === "ucaylar" && govde && govde.r && govde.r[0];
+    if (!e) return null;
+    return { pano: pano, q: e.q, ya: !r ? "" : r.tur === "sure" ? "s" + r.sure : "p" + (20 * (r.cuz - 1) + (+r.bas || 1)) };
+  }
+  function basarili(pano, j, k, govde) {
     var kendi = !kayitli() || k.kendi, link = "";
     if (!kendi && j.t && k.tel) link = location.origin + location.pathname + "?t=" + j.t;
     soruAc("<h3>" + esc(T("kayit_baslik")) + '</h3><p class="yer">' + esc(AD[pano]) + ": " + esc(j.yer) + "</p>" +
       "<p>" + (kendi ? esc(T("kayit_kendi")) : esc(T("kayit_baska", { ad: j.a ? j.a + " (" + j.ad + ")" : j.ad }))) + "</p>" +
       '<div class="d">' + (link ? '<button type="button" data-wa>📤 Okuma uygulaması linkini gönder</button>' : "") +
-      (kendi ? '<button type="button" class="ana" data-ok>' + esc(T("kayit_oku")) + '</button>' : '<button type="button" class="ana" data-x>Tamam</button>') + "</div>");
+      (kendi ? '<button type="button" data-x>' + esc(T("kayit_sonra")) + '</button><button type="button" class="ana" data-ok>' + esc(T("kayit_oku")) + '</button>' : '<button type="button" class="ana" data-x>Tamam</button>') + "</div>");
     var w = soru.querySelector("[data-wa]");
     if (w) w.onclick = function () {
       var d = telHane(k.tel), m = T("kayit_link_mesaj", { hatim: AD[pano], yer: j.yer, link: link });
@@ -232,9 +245,9 @@
       LSs("hp_oku_link", Array.isArray(j.L) && j.L.length ? linkYap(j.ad, j.L) : null);
       location.replace(location.pathname);
     };
-    if (ok) ok.onclick = git;
-    /* Kayıt olup hatim alan kişi: kısa bir bekleyişten sonra okuma sayfası kendiliğinden açılır */
-    if (ok && kayitAkisi) setTimeout(function () { if (!soru.hidden) git(); }, 2200);
+    /* Sonra (ya da pencereyi kapatmak): ana ekran · Şimdi oku: ana ekran üzerinden alınan yer doğrudan açılır */
+    if (kendi) soruSonra = git;
+    if (ok) ok.onclick = function () { var y = alinanYer(pano, j, govde); if (y) try { sessionStorage.setItem("hp_simdi_oku", JSON.stringify(y)); } catch (e) {} soruKapa(); };
   }
   var OKU_PANO = { kuran: "Kur'an Hatmi", ucaylar: "Üç Aylar Hatmi", cevsen: "Cevşen Hatmi" };
   var linkYap = function (ad, L) {
@@ -513,11 +526,10 @@
   }
 
   /* ---------- aç / kapa (telefonun geri tuşu sayfayı kapatır) ---------- */
-  var kayitAkisi = false;
   function ac(sec) {
     adlar(); pen.querySelector(".ust b").textContent = T("yeral_baslik");
     mod = "kendi";
-    if (!(sec && sec.kayit)) { kimTamam = false; kayitAkisi = false; }
+    if (!(sec && sec.kayit)) kimTamam = false;
     var acikti = !pen.hidden;
     pen.hidden = false; document.documentElement.style.overflow = "hidden"; ciz(); pen.scrollTop = 0;
     if (!acikti) try { history.pushState({ yeral: 1 }, ""); } catch (e) {}
@@ -556,7 +568,7 @@
       if (telHane(t.value).length !== 10 || telHane(t.value).charAt(0) !== "5") { h.textContent = "Telefon numarası 05 ile başlayan 11 hane olmalı."; t.focus(); return; }
       try { document.activeElement.blur(); } catch (x) {}
       var tel = t.value.trim(), btn = ic.querySelector(".tm"), yeni = function () {
-        kayitsizKim = { ad: ad, tel: tel }; LSs("hp_ya_kim", JSON.stringify(kayitsizKim)); kimTamam = true; kayitAkisi = true;
+        kayitsizKim = { ad: ad, tel: tel }; LSs("hp_ya_kim", JSON.stringify(kayitsizKim)); kimTamam = true;
         girisBildir(true, tel);
         kapa(); kayitSonrasi();
       };
@@ -579,7 +591,7 @@
   function ayarBolum(kutu, ayarKapa, satir) {
     /* ara başlık yok: Hatim al satırı kendini anlatır */
     /* Hatim al: menünün en belirgin satırı (yeşil çerçeveli kart, altında hatim türleri) */
-    var ha = satir("➕", esc(T("ayar_hatim_al")), null, function () { ayarKapa(); if (kayitli()) ac(); else if (kayitsizKim && kayitsizKim.ad && kayitsizKim.tel) { kimTamam = true; kayitAkisi = true; ac({ kayit: 1 }); } else kayit(); }, esc(T("ayar_hatim_al_alt")));
+    var ha = satir("➕", esc(T("ayar_hatim_al")), null, function () { ayarKapa(); if (kayitli()) ac(); else if (kayitsizKim && kayitsizKim.ad && kayitsizKim.tel) { kimTamam = true; ac({ kayit: 1 }); } else kayit(); }, esc(T("ayar_hatim_al_alt")));
     ha.classList.add("srAna"); kutu.appendChild(ha);
     if (!document.getElementById("srAnaSt")) { var st = document.createElement("style"); st.id = "srAnaSt";
       /* başlık gibi değil, dokunulacak bir kart gibi: açık yeşil zemin + yeşil çerçeve, yeşil daire içinde ➕ */
@@ -716,7 +728,7 @@
   function ortakDurumYaz(o, j) { ["alinan", "ben", "benN", "benO", "say"].forEach(function (k) { if (j[k] != null) o[k] = j[k]; }); ortakBenYaz(o, o.ben); }
   var tl = function (x) { return (+x || 0).toLocaleString("tr"); };
   var blokYenile = function () { var e = document.getElementById("anaBlok"); if (e) e.remove(); anaYerlestir(); };
-  /* Yer alınınca: "✓ Kaydınız yapıldı" → Sonra (ana ekranda kalır) / Okumaya başla (o ortak okuma açılır) */
+  /* Yer alınınca: "✓ Kaydınız yapıldı" → Sonra (ana ekranda kalır) / Şimdi oku (o ortak okuma açılır) */
   function ortakAlindi(o, n, v) {
     soruAc("<h3>" + esc(T("kayit_baslik")) + '</h3><p class="yer">' + esc(o.ad) + (o.adet ? ": " + tl(v) + " adet" : "") + "</p>" +
       (o.adet && v < n ? "<p>Boşta " + tl(v) + " adet kalmıştı, hepsi size verildi.</p>" : "") + "<p>" + esc(T("kayit_ortak")) + "</p>" +
@@ -877,7 +889,7 @@
   })();
 
   /* kayıt olmuş (yeri olmayan) kişi: okuma ekranındaki "Hatim al" düğmesi doğrudan hatim alma sayfasını açar */
-  function hatimAl() { if (kayitli()) return ac(); if (kayitsizKim && kayitsizKim.ad && kayitsizKim.tel) { kimTamam = true; kayitAkisi = true; return ac({ kayit: 1 }); } kayit(); }
+  function hatimAl() { if (kayitli()) return ac(); if (kayitsizKim && kayitsizKim.ad && kayitsizKim.tel) { kimTamam = true; return ac({ kayit: 1 }); } kayit(); }
   /* İrtibat (giriş ekranının altı ve menü): Ara / WhatsApp'a dokununca önce onay sorulur */
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest("#irtibat a, .irtB a"); if (!a) return;
