@@ -14,6 +14,8 @@
 var u=location.href.split("#")[0],k="hp_tazele_"+location.pathname,t=+sessionStorage.getItem(k)||0;if(Date.now()-t<60000)return;
 fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(eski){return fetch(u,{cache:"reload"}).then(function(r){return r.ok?r.text():null}).then(function(yeni){
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
+<script>/* Uygulama arka planda açık kalıp ertesi gün dönülürse dünkü ekran kalmasın: gün değiştiyse sayfa yenilenir (yazı yazılıyorsa beklenir) */
+(function(){var g=new Date().toDateString();document.addEventListener("visibilitychange",function(){var a=document.activeElement;if(!document.hidden&&new Date().toDateString()!==g&&!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.value))location.reload()})})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
