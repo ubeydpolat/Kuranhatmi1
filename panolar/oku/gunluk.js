@@ -144,7 +144,8 @@
     { id: "n:20261221-ustcubuk", g: [2026, 12, 21], s: "📄", y: "Yeni üst çubuk", alt: "Okurken kaçıncı sayfada olduğunuz artık üstte görünür." },
     { id: "n:20261221-yatay", g: [2026, 12, 21], s: "📿", y: "Yatay sayaç", alt: "İstiğfar ve Tefriciye'de telefon yan dönünce sayaç sağa geçer." },
     { id: "n:20261221-tefriciye2", g: [2026, 12, 21], s: "👥", y: "Salât-ı Tefriciye", alt: "Artık yer alınmıyor. Okuyup “Kaydet”e dokunun; tesbihle okuyan önce “Sayı gir”den ekler." },
-    { id: "n:20261221-hizbkgecis", g: [2026, 12, 21], s: "📘", y: "Hizbü'l-Kur'an'da geçiş", alt: "Başta önceki, sonda sonraki bölüme geçiş düğmesi konuldu." }
+    { id: "n:20261221-hizbkgecis", g: [2026, 12, 21], s: "📘", y: "Hizbü'l-Kur'an'da geçiş", alt: "Başta önceki, sonda sonraki bölüme geçiş düğmesi konuldu." },
+    { id: "n:20261221-kartgecis", k: "gecis", g: [2026, 12, 21], s: "📖", y: "Yeni sayfa geçişi", alt: "Parmakla fırlatınca yeni sayfa eskisinin üzerine kart gibi gelir." }
   ];
   var ynGor = LSj("hp_yenilik", {});
   /* Uygulamayı bu cihazda ilk kez açan (yeni kuran) kişiye eski yenilikler gösterilmez: hepsi görülmüş sayılır.

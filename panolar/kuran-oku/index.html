@@ -2795,7 +2795,40 @@ HPTon.uygula();
       })(t0);
     }
     /* Sayfa çevrilirken çıkılırsa kayma hemen bitirilir: kaldığı yer gidilen sayfa olur, önceki sayfa değil */
-    window.koKayBitir = function () { if (kayH == null) return; cancelAnimationFrame(anim); scrollTo(0, kayH); kayH = null; };
+    /* ===== Üst üste kart geçişi (2026-12-21) =====
+       Fırlatınca iki ekranın o anki görüntüsü kart olarak alınır: ileride yeni sayfa eskisinin üzerine alttan gelir,
+       geride üstteki sayfa aşağı çekilir, altından önceki çıkar. Asıl sayfa hemen hedefe gider; kartlar üstte oynayıp kalkar.
+       Kartlar dokunuş almaz: yeni dokunuş geçişi hemen bitirir, okuma beklemez. */
+    var kartK = null, kartZ = 0;
+    function kartBitir() { clearTimeout(kartZ); if (kartK) { kartK.remove(); kartK = null; } }
+    /* Ekranda görünen bölümlerin ve yarım satır örtülerinin kopyası */
+    function goruntu(bas) {
+      ortuleriYerlestir();
+      var k = document.createElement("div"); k.style.cssText = "position:absolute;inset:0;overflow:hidden;background:var(--bg)";
+      [].slice.call(document.querySelectorAll("#icerik > *")).concat(mUst, mAlt).forEach(function (e) {
+        var b = e.getBoundingClientRect(); if (!b.height || b.bottom <= bas || b.top >= innerHeight) return;
+        var c = e.cloneNode(true); c.removeAttribute("id"); [].forEach.call(c.querySelectorAll("[id]"), function (x) { x.removeAttribute("id"); });
+        c.style.position = "absolute"; c.style.boxSizing = "border-box"; c.style.margin = "0"; c.style.left = b.left + "px"; c.style.top = (b.top - bas) + "px"; c.style.width = b.width + "px"; c.style.height = b.height + "px";
+        k.appendChild(c);
+      });
+      return k;
+    }
+    function kartGec(h) {
+      kartBitir();
+      if (!document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) { kay(h); return; }
+      var ileri = h > scrollY, bas = bantBas(), eski = goruntu(bas); scrollTo(0, h); var yeni = goruntu(bas);
+      var ust = ileri ? yeni : eski, alt = ileri ? eski : yeni, K = document.createElement("div");
+      K.setAttribute("aria-hidden", "true");
+      K.style.cssText = "position:fixed;left:0;right:0;bottom:0;top:" + bas + "px;z-index:6;overflow:hidden;pointer-events:none;background:var(--cerceve);-webkit-user-select:none;user-select:none";
+      ust.style.boxShadow = "0 -8px 24px rgba(60,35,5,.35)";
+      K.appendChild(alt); K.appendChild(ust); document.body.appendChild(K); kartK = K;
+      var a = { transform: "none", borderRadius: "0", filter: "brightness(1)" }, b = { transform: "scale(.9)", borderRadius: "14px", filter: "brightness(.7)" };
+      var x = { transform: "translateY(103%)" }, y = { transform: "none" }, o = { duration: 420, easing: "cubic-bezier(.25,.6,.3,1)", fill: "both" };
+      alt.animate(ileri ? [a, b] : [b, a], o);
+      ust.animate(ileri ? [x, y] : [y, x], o).onfinish = function () { if (kartK === K) kartBitir(); };
+      kartZ = setTimeout(kartBitir, 900);   /* hareket yarıda kalırsa kart ekranda kalmasın */
+    }
+    window.koKayBitir = function () { kartBitir(); if (kayH == null) return; cancelAnimationFrame(anim); scrollTo(0, kayH); kayH = null; };
     /* Parmak bırakılınca üstte yarım kalan satır varsa, ya tamamı görünecek ya da tamamen çıkacak kadar
        (hangisi daha yakınsa) kaydırılır; alttaki yarım satır örtüyle gizlenir. */
     /* Ekranın en üstündeki şerit: başlık varsa başlığın altı, tam ekranda ekranın en üstü (saat/pil çubuğu dahil) */
@@ -2814,7 +2847,7 @@ HPTon.uygula();
     var dk = null;   /* dokunuş bilgisi */
     function engelli(e) { return e.touches.length !== 1 || e.target.closest("#hizli, #isik, .tkrMod, .kutla, .perde, input, textarea, select") || !document.querySelector("#icerik .sayfa"); }
     addEventListener("touchstart", function (e) {
-      cancelAnimationFrame(anim); kayH = null; sonBosSifirla();
+      kartBitir(); cancelAnimationFrame(anim); kayH = null; sonBosSifirla();
       if (engelli(e)) { dk = null; return; }
       var p = e.touches[0];
       dk = { x: p.clientX, y: p.clientY, s: scrollY, yon: 0, iz: [{ y: p.clientY, t: e.timeStamp }] };
@@ -2839,10 +2872,11 @@ HPTon.uygula();
       var simdi = scrollY; scrollTo(0, d.s); var h = hedefBul(hiz < 0); scrollTo(0, simdi);
       /* sayfa çevrilirken çok hafif titreşim (telefon destekliyorsa) */
       if (Math.abs(h - d.s) > 2) try { if (navigator.vibrate) navigator.vibrate(8); } catch (x) {}
-      kay(h); if (Math.abs(h - d.s) > 2 && window.kalGoster) window.kalGoster();
+      if (Math.abs(h - d.s) > 2) kartGec(h); else kay(h);
+      if (Math.abs(h - d.s) > 2 && window.kalGoster) window.kalGoster();
     }, { passive: true });
     addEventListener("touchcancel", function () { dk = null; }, { passive: true });
-    window.koOturt = function () { cancelAnimationFrame(anim); kayH = null; oturt(); };
+    window.koOturt = function () { kartBitir(); cancelAnimationFrame(anim); kayH = null; oturt(); };
     /* ===== Yarım satırları gizle =====
        Kaydırırken ekranın üstünde ya da altında yarısı kesik görünen satır örtülür;
        satır ekrana tam girince görünür. */
@@ -2876,7 +2910,7 @@ HPTon.uygula();
     var ortuIs = 0;
     function ortuIste() { if (!ortuIs) ortuIs = requestAnimationFrame(function () { ortuIs = 0; ortuleriYerlestir(); }); }
     addEventListener("scroll", ortuIste, { passive: true });
-    addEventListener("resize", ortuIste);
+    addEventListener("resize", function () { kartBitir(); ortuIste(); });
     window.koOrtu = ortuIste;
     setInterval(ortuIste, 1500);   /* yazı boyu, tema, tam ekran değişince de yerini bulsun */
   })();
