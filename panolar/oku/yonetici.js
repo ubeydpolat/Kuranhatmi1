@@ -30,7 +30,8 @@
     ".yonK iframe{display:block;width:100%;height:100%;border:0}" +
     ".yonK .ic{max-width:520px;margin:0 auto;padding:14px 14px 60px}" +
     ".yonK .oz{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}" +
-    ".yonK .oz span{background:var(--kart);border:1px solid var(--cizgi);border-radius:999px;padding:6px 11px;font-weight:700;font-size:.88rem}" +
+    ".yonK .oz span,.yonK .oz button{background:var(--kart);border:1px solid var(--cizgi);border-radius:999px;padding:6px 11px;font-weight:700;font-size:.88rem}" +
+    ".yonK .oz button{font-family:inherit;line-height:inherit;color:inherit;cursor:pointer}.yonK .oz button[aria-pressed=true]{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border-color:#d9ad3f;box-shadow:0 0 0 1px #d9ad3f}" +
     ".yonK .oz span i{font-style:normal;color:var(--soft);font-weight:600}" +
     ".yonK .ara{width:100%;box-sizing:border-box;font:inherit;font-size:1rem;padding:10px 12px;border-radius:12px;border:1px solid var(--cizgi);background:var(--kart);color:var(--ink);margin:2px 0 10px}" +
     ".yonK h4{margin:14px 4px 6px;font-size:.9rem;color:var(--soft)}" +
@@ -130,16 +131,17 @@
     var G = j.gruplar || [], bugun = j.bugun || gunu(Date.now()), kisi = 0, okudu = 0, h = '<div class="oz">';
     G.forEach(function (g) { g.yerler.forEach(function (y) { if (y.ad) { kisi++; if (y.son && gunu(y.son) === bugun) okudu++; } }); });
     if (j.ozet) h += "<span>" + j.ozet.tamCuz + " <i>dolu cüz</i></span><span>" + j.ozet.kismiCuz.length + " <i>kısmen</i></span><span>" + j.ozet.bosCuz.length + " <i>boş</i></span>";
-    else G.forEach(function (g) { h += "<span>" + (G.length > 1 ? esc(g.baslik) + " " : "") + g.dolu + "/" + g.toplam + "</span>"; });
+    else G.forEach(function (g, gi) { h += G.length > 1 ? '<button type="button" aria-pressed="false" data-hs="' + gi + '">' + esc(g.baslik) + " " + g.dolu + "/" + g.toplam + "</button>" : "<span>" + g.dolu + "/" + g.toplam + "</span>"; });
     h += "<span>✓ " + okudu + "/" + kisi + " <i>bugün okudu</i></span></div>";
     if (j.ozet && j.ozet.bosCuz.length) h += '<div class="oz"><span><i>Boş cüzler:</i> ' + j.ozet.bosCuz.join(", ") + "</span></div>";
     h += '<input class="ara" type="search" placeholder="🔍 İsim ara" autocomplete="off"><div class="lsW"></div>' +
       (PANO_URL[p] ? '<div class="dg"><button type="button" data-ok>📊 Okuma özeti</button><button type="button" class="ana" data-yv>➕ Yer ver</button></div>' : "");   /* Hizbü'l-Kur'an'ın ayrı panosu yok */
     ic.innerHTML = h;
-    var W = ic.querySelector(".lsW"), A = ic.querySelector(".ara");
+    var W = ic.querySelector(".lsW"), A = ic.querySelector(".ara"), sec = -1;   /* sec: üstte dokunulan hatim (-1: hepsi); isim araması bütün hatimlerde yapılır */
     var liste = function () {
       var q = fold(A.value), o = "";
       G.forEach(function (g, gi) {
+        if (!q && sec >= 0 && gi !== sec) return;
         var L = g.yerler.map(function (y, i) { return { y: y, i: i }; }).filter(function (x) { return !q || (x.y.ad && fold(x.y.ad).indexOf(q) >= 0); });
         if (!L.length) return;
         if (g.baslik && (G.length > 1 || !q)) o += "<h4>" + esc(g.baslik) + "</h4>";
@@ -154,6 +156,13 @@
     };
     liste();
     A.addEventListener("input", liste);
+    ic.querySelectorAll("[data-hs]").forEach(function (b, i, B) {
+      b.onclick = function () {
+        sec = sec === i && !A.value ? -1 : i; A.value = "";
+        B.forEach(function (x, n) { x.setAttribute("aria-pressed", String(n === sec)); });
+        liste();
+      };
+    });
     W.onclick = function (e) {
       var b = e.target.closest(".ks"); if (!b) return;
       if (b.hasAttribute("data-bos")) return PANO_URL[p] ? cerceve(PANO_URL[p], j.ad) : null;
