@@ -675,20 +675,21 @@ const HatimYerAl = (function () {
   const pushListe_ = () => { try { const L = JSON.parse(props_().getProperty('push_abone') || '[]'); return Array.isArray(L) ? L : []; } catch (e) { return []; } };
   /* yalnız tarayıcıların bildirim sunucuları */
   const PUSH_SUNUCU = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com)\/[^\s]{10,700}$/;
-  /* push-durum.json: son 20 gönderimin sonucu (saat, kayıtlı telefon sayısı, cevap kodu; 201 = ulaştı). Adres/anahtar yazılmaz. */
-  function pushDurum_(n, kod, dene) {
+  /* push-durum.json: son 40 gönderimin sonucu (saat, kayıtlı telefon sayısı, cevap kodu; 201 = ulaştı). Adres/anahtar yazılmaz. */
+  function pushDurum_(n, kod, dene, cevap) {
     try {
       const f = dosya_('dosya_pushdurum', 'push-durum.json') || klasor_().createFile('push-durum.json', '[]', 'application/json'); props_().setProperty('dosya_pushdurum', f.getId());
       let D = []; try { D = JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (e) {} if (!Array.isArray(D)) D = [];
-      D.unshift({ t: new Date().toISOString(), telefon: n, kod: kod, dene: !!dene }); f.setContent(JSON.stringify(D.slice(0, 20)));
+      D.unshift({ t: new Date().toISOString(), telefon: n, kod: kod, dene: !!dene, cevap: cevap || undefined }); f.setContent(JSON.stringify(D.slice(0, 40)));
     } catch (e) {}
   }
   function pushGonder_(yalniz) {
     const L = pushListe_(), T = yalniz ? L.filter(x => x.e === yalniz) : L; if (!T.length) { pushDurum_(L.length, [], yalniz); return []; }
-    const kod = T.map(x => { try { return UrlFetchApp.fetch(x.e, { method: 'post', payload: '', headers: { TTL: '86400', Urgency: 'high', Authorization: pushImza_(x.e.match(/^https:\/\/[^\/]+/)[0]) }, muteHttpExceptions: true }).getResponseCode(); } catch (e) { return 0; } });
+    let cevap = '';
+    const kod = T.map(x => { try { const y = UrlFetchApp.fetch(x.e, { method: 'post', payload: '', headers: { TTL: '86400', Urgency: 'high', Authorization: pushImza_(x.e.match(/^https:\/\/[^\/]+/)[0]) }, muteHttpExceptions: true }), c = y.getResponseCode(); if (c !== 201) cevap = y.getContentText().replace(/https?:\S+/g, '').slice(0, 160); return c; } catch (e) { cevap = String(e && e.message || e).replace(/https?:\S+/g, '').slice(0, 160); return 0; } });
     const olu = T.filter((x, i) => kod[i] === 404 || kod[i] === 410).map(x => x.e);
-    if (olu.length) props_().setProperty('push_abone', JSON.stringify(pushListe_().filter(x => olu.indexOf(x.e) < 0)));
-    pushDurum_(L.length, kod, yalniz);
+    if (olu.length && !yalniz) props_().setProperty('push_abone', JSON.stringify(pushListe_().filter(x => olu.indexOf(x.e) < 0)));
+    pushDurum_(L.length, kod, yalniz, cevap);
     return kod;
   }
   function push_(b) {

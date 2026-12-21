@@ -271,25 +271,44 @@
   /* Uygulama kapalıyken de gelen sesli/titreşimli bildirim (sw.js: push) */
   var pushVar = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   function anahtarBayt(s) { s = atob(s.replace(/-/g, "+").replace(/_/g, "/")); var u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
-  function pushAc() {
-    var reg, k = LSg("hp_key");
-    return navigator.serviceWorker.ready.then(function (r) { reg = r; return r.pushManager.getSubscription(); }).then(function (s) {
-      if (s && LSg("hp_push_ep") === s.endpoint) return;
-      return post({ op: "talepPushAnahtar", k: k }).then(function (j) {
-        if (!j || !j.a) throw new Error((j && j.error) || "anahtar");
-        return (s ? s.unsubscribe() : Promise.resolve()).then(function () { return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: anahtarBayt(j.a) }); });
+  function bekle(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  /* Kaydolur ve deneme bildirimi gönderir. Telefonun verdiği kayıt bazen hemen geçersiz çıkar (404/410):
+     önce biraz bekleyip aynı kayıt, sonra temiz bir kayıt denenir (en çok 3 kayıt). yaz: ekrana kısa durum yazısı */
+  function pushAc(yaz) {
+    var reg, k = LSg("hp_key"), anahtar;
+    function dene(ep, n) {
+      return post({ op: "talepPushDene", k: k, e: ep }).then(function (j) {
+        var c = j && j.kod && j.kod[0]; if (c === 201) return 201;
+        if (n || (c !== 404 && c !== 410)) return c || 0;
+        return bekle(6000).then(function () { return dene(ep, 1); });
+      });
+    }
+    function tur(i) {
+      return reg.pushManager.getSubscription().then(function (s) { return s && s.unsubscribe().then(function () { return bekle(i ? 8000 : 2000); }); }).then(function () {
+        return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: anahtar });
       }).then(function (y) {
         return post({ op: "talepPushKayit", k: k, e: y.endpoint }).then(function (j) {
           if (!j || !j.tok) throw new Error((j && j.error) || "kayit");
           return caches.open("hp-durum").then(function (c) { return c.put(new URL("../hp-push.json", location.href).href, new Response(JSON.stringify({ api: API(), tok: j.tok }), { headers: { "Content-Type": "application/json" } })); });
-        }).then(function () { LSs("hp_push_ep", y.endpoint); return post({ op: "talepPushDene", k: k, e: y.endpoint }); });   /* ilk açılışta bir deneme bildirimi düşer */
+        }).then(function () { return dene(y.endpoint, 0); }).then(function (c) {
+          if (c === 201) { LSs("hp_push_ep", y.endpoint); LSs("hp_push_t", null); return 201; }
+          return post({ op: "talepPushSil", k: k, e: y.endpoint }).catch(function () {}).then(function () {
+            if (i < 2 && (c === 404 || c === 410)) { if (yaz) yaz("Yeniden deneniyor…"); return tur(i + 1); }
+            throw new Error("gönderim " + c);
+          });
+        });
       });
+    }
+    return navigator.serviceWorker.ready.then(function (r) { reg = r; return post({ op: "talepPushAnahtar", k: k }); }).then(function (j) {
+      if (!j || !j.a) throw new Error((j && j.error) || "anahtar");
+      anahtar = anahtarBayt(j.a); return tur(0);
     });
   }
   /* izin verilmişse ve elle kapatılmadıysa kendiliğinden açılır (açılışta ve uygulamaya her dönüşte) */
   var pushSur = false;
   function pushKendi() {
-    if (!pushVar || pushSur || Notification.permission !== "granted" || LSg("hp_push_kapali") || LSg("hp_push_ep")) return;
+    if (!pushVar || pushSur || Notification.permission !== "granted" || LSg("hp_push_kapali") || LSg("hp_push_ep") || Date.now() - (+LSg("hp_push_t") || 0) < 36e5) return;   /* başarısızsa saatte bir */
+    LSs("hp_push_t", String(Date.now()));
     pushSur = true; var b = function () { pushSur = false; }; pushAc().then(b, b);
   }
   function pushKapa() {
@@ -306,11 +325,9 @@
       LSs("hp_push_kapali", null);
       Promise.resolve(Notification.requestPermission()).then(function (iz) {
         if (iz !== "granted") return bit("Telefonun ayarlarından bu uygulamaya bildirim izni verin.");
-        return pushAc().then(function (r) {
-          if (!r || !r.kod) return bit();
-          if (r.kod[0] === 201) return bit("Deneme bildirimi gönderildi.");
-          bit("Kayıt yapıldı ama deneme gönderilemedi. (" + (r.kod[0] || "kayıt yok") + ")");
-        });
+        if (pushSur) return bit("Açılıyor, bir dakika bekleyin.");
+        pushSur = true; m.textContent = "Açılıyor…";
+        return pushAc(function (y) { m.textContent = y; }).then(function () { pushSur = false; bit("Deneme bildirimi gönderildi."); }, function (e) { pushSur = false; throw e; });
       }).catch(function (e) { bit("Açılamadı, 10 dakika sonra tekrar deneyin. (" + String((e && (e.name && e.name !== "Error" ? e.name + ": " : "") + e.message) || e).slice(0, 90) + ")"); });
     };
     return r;
