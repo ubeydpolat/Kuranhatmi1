@@ -67,7 +67,12 @@
     ".yonK .blA{padding:10px 14px;border-bottom:1px solid var(--cizgi);background:var(--bg);white-space:pre-wrap;font-size:.88rem;overflow-wrap:anywhere}" +
     ".yonK .blC{margin-bottom:10px;padding:8px 12px;border:1px solid #d9ad3f;border-radius:10px;background:var(--kart)}.yonK .blC b{display:block}" +
     ".yonK .isA{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-bottom:1px solid var(--cizgi);background:var(--bg)}.yonK .isA[hidden]{display:none}.yonK .isA button{border:1px solid var(--cizgi);border-radius:99px;background:var(--kart);color:var(--ink);font:600 .86rem/1.2 system-ui,sans-serif;padding:8px 11px;cursor:pointer}.yonK .isA button small{color:var(--soft)}" +
-    ".yonK .ks .sy{flex:none;font-weight:800;font-size:1.05rem}.yonK .ks[disabled]{cursor:default}.yonK .ks .cb{display:block;height:5px;margin-top:6px;border-radius:9px;background:var(--cizgi);overflow:hidden}.yonK .ks .cb i{display:block;height:100%;background:#d9ad3f}";
+    ".yonK .ks .sy{flex:none;font-weight:800;font-size:1.05rem}.yonK .ks[disabled]{cursor:default}.yonK .ks .cb{display:block;height:5px;margin-top:6px;border-radius:9px;background:var(--cizgi);overflow:hidden}.yonK .ks .cb i{display:block;height:100%;background:#d9ad3f}" +
+    /* açılan bölüm ve kişi ayrıntısı: altın çerçeveli kart */
+    ".yonK .ks.acik{position:relative;border:2px solid #d9ad3f;border-bottom:0;border-radius:14px 14px 0 0}.yonK .isA:not([hidden]){border:2px solid #d9ad3f;border-top:0;border-radius:0 0 14px 14px}.yonK .isA button[aria-expanded=true]{border-color:#d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}" +
+    ".yonK .isA button[data-k],.yonK .ks[data-g]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}" +
+    ".yonK .kD{box-sizing:border-box;flex:0 0 100%;border:1.5px solid #d9ad3f;border-radius:12px;background:var(--kart);padding:4px 12px 8px}.yonK .ls>.kD{margin:8px 12px;width:auto}.yonK .kD .ad,.yonK .isA .kD .ad{display:flex;width:100%;border:0;border-radius:0;background:transparent;color:var(--ink);font:800 1rem/1.3 system-ui,sans-serif;text-align:left;padding:8px 0;cursor:pointer}.yonK .kD .ad span{flex:1}.yonK .kD .ad i{font-style:normal;color:#b8892d}" +
+    ".yonK .kD p{display:flex;gap:10px;margin:0;padding:5px 0;border-top:1px solid var(--cizgi);font-size:.92rem;line-height:1.35}.yonK .kD p b{flex:none;min-width:44px;font-weight:700}.yonK .kD p span{flex:1;min-width:0;overflow-wrap:anywhere}.yonK .kD p small{flex:none;color:var(--soft);font-weight:700}";
   document.head.appendChild(css);
 
   /* ---------- katmanlar (telefonun geri tuşu en üsttekini kapatır) ---------- */
@@ -111,6 +116,43 @@
 
   /* ---------- ☰ Menü: Panolar düğmesi menüden kaldırıldı (2026-12-21); ana ekranda paylaşmanın solunda (index.html #panoBtn) ---------- */
   function menu() {}
+  /* ---------- Kişi ayrıntısı: isme dokununca altta açılır; içindeki isme dokununca ya da isme basılı tutunca kimlik kartı ---------- */
+  function yerleri(V, ad) {   /* kişinin bütün hatimlerdeki yerleri (V: hp_istat biçimi); aracının hesabındaki okuyucu parantez içinden bulunur */
+    var a = fold(ad), tam = [], ic = [];
+    HTM.forEach(function (x) { (V[x[0]] || []).forEach(function (g) { g.y.forEach(function (k) {
+      if (!k.yer) return; var m = /\(([^)]+)\)\s*$/.exec(k.ad), o = { h: x[1], yer: (g.b ? g.b + ", " : "") + k.yer, son: k.son, ad: k.ad };
+      if (fold(k.ad) === a) tam.push(o); else if (m && fold(m[1]) === a) ic.push(o);
+    }); }); });
+    return tam.length ? tam : ic;
+  }
+  function yerSatir(Y) {
+    return Y.map(function (y) { return "<p><span><b>" + esc(y.h) + "</b> · " + esc(y.yer) + '</span><small title="Son Okudum">' + (!y.son ? "–" : "✓ " + (gunu(y.son) === gunu(Date.now()) ? "bugün" : tarih(y.son))) + "</small></p>"; }).join("");
+  }
+  /* b: dokunulan düğme; kutu: içinde aynı anda tek ayrıntı açık kalan alan */
+  function detayAc(kutu, b, ad, h) {
+    var e = kutu.querySelector(".kD"), kapali = b.getAttribute("aria-expanded") === "true";
+    if (e) e.remove(); kutu.querySelectorAll("[data-k][aria-expanded],[data-g][aria-expanded]").forEach(function (x) { x.removeAttribute("aria-expanded"); });
+    if (kapali) return false;
+    b.setAttribute("aria-expanded", "true");
+    var son = b, ust = b.offsetTop, n; while ((n = son.nextElementSibling) && n.offsetTop === ust) son = n;   /* aynı sıradaki isimler bölünmesin */
+    e = document.createElement("div"); e.className = "kD";
+    e.innerHTML = '<button type="button" class="ad" data-kart="' + esc(ad) + '"><span>' + esc(ad) + "</span><i>›</i></button>" + (h || "<p><span>Kayıt yok</span></p>");
+    son.insertAdjacentElement("afterend", e);
+    e.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    return true;
+  }
+  /* basılı tutma: sec(öğe) isim döndürürse kart açılır, ardından gelen dokunma sayılmaz */
+  function basiliTut(kutu, sec) {
+    var z = 0, x0 = 0, y0 = 0, oldu = 0, birak = function () { clearTimeout(z); z = 0; };
+    kutu.addEventListener("pointerdown", function (e) {
+      birak(); oldu = 0; var ad = sec(e.target); if (!ad || e.button) return; x0 = e.clientX; y0 = e.clientY;
+      z = setTimeout(function () { z = 0; oldu = 1; try { navigator.vibrate && navigator.vibrate(15); } catch (x) {} kisiKarti(ad); }, 550);
+    });
+    kutu.addEventListener("pointermove", function (e) { if (z && Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) > 12) birak(); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (t) { kutu.addEventListener(t, birak); });
+    kutu.addEventListener("contextmenu", function (e) { if (sec(e.target)) e.preventDefault(); });
+    kutu.addEventListener("click", function (e) { if (oldu) { oldu = 0; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  }
   function kisiKarti(ad) { cerceve("../ortak/#kisi=" + encodeURIComponent(ad), ad); }
 
   /* ---------- Hatim sayfası ---------- */
@@ -162,10 +204,17 @@
         liste();
       };
     });
+    var yerAd = function (b) { var y = G[+b.getAttribute("data-g")].yerler[+b.getAttribute("data-i")]; return y && y.ad; };
+    basiliTut(W, function (t) { var b = t.closest(".ks[data-g]"); return b && yerAd(b); });
     W.onclick = function (e) {
+      var kr = e.target.closest("[data-kart]"); if (kr) return kisiKarti(kr.getAttribute("data-kart"));
       var b = e.target.closest(".ks"); if (!b) return;
       if (b.hasAttribute("data-bos")) return PANO_URL[p] ? cerceve(PANO_URL[p], j.ad) : null;
-      var y = G[+b.getAttribute("data-g")].yerler[+b.getAttribute("data-i")]; if (y) kisiKarti(y.ad);
+      var y = G[+b.getAttribute("data-g")].yerler[+b.getAttribute("data-i")]; if (!y) return;
+      /* kişinin bütün yerleri: bu hatim yeni bilgiden, ötekiler Bugün sayfasının son kayıtlarından */
+      var V = {}; try { V = JSON.parse(LSg("hp_istat") || "{}") || {}; } catch (x) {} V[p] = ozetle(j);
+      var Y = []; yerKisi(y).forEach(function (k, i, L) { yerleri(V, k.ad).forEach(function (o) { if (L.length > 1) o.h = k.ad + " · " + o.h; Y.push(o); }); });
+      detayAc(W, b, y.ad, yerSatir(Y));
     };
     if (!PANO_URL[p]) return;
     ic.querySelector("[data-yv]").onclick = function () { cerceve(PANO_URL[p], j.ad); };
@@ -501,18 +550,23 @@
     var L = String(y.ad).split(/\s*[\/#]\s*|\s+-\s+/).map(function (x) { return x.trim(); }).filter(function (x) { return x && x.charAt(0) !== "("; });
     return L.map(function (a) { return { ad: a, tel: y.tel, son: y.son }; });
   }
+  /* hatimBilgi → sayfanın kullandığı kısa biçim (telefon numarası değil, var/yok) */
+  function ozetle(j) {
+    return (j.gruplar || []).map(function (g) { var L = []; g.yerler.forEach(function (y) { yerKisi(y).forEach(function (k) { L.push({ ad: k.ad, tel: k.tel ? 1 : 0, son: k.son || 0, yer: y.yer }); }); });
+      return { t: g.toplam, d: g.dolu, b: g.baslik || "", y: L }; });
+  }
   function istatistik() {
-    var d = katman("Bugün"), gv = d.querySelector(".gv"), us = d.querySelector(".ust"), ic, V = {}, acik = {}, hata = 0, kal = HTM.length + 1;
+    var d = katman("Bugün"), gv = d.querySelector(".gv"), us = d.querySelector(".ust"), ic, V = {}, acik = "", acKisi = "", hata = 0, kal = HTM.length + 1;
     try { V = JSON.parse(LSg("hp_istat") || "{}") || {}; } catch (e) {}
     if (!V.L) V.L = saklanan();
     gv.innerHTML = '<div class="ic"></div>'; ic = gv.firstChild; document.body.appendChild(d);
     var yn = document.createElement("span"); yn.className = "yen"; yn.setAttribute("role", "status"); yn.setAttribute("aria-label", "Yenileniyor"); us.appendChild(yn);
     function yaz() {
       var bg = gunu(Date.now()), h = "", K = {}, ky = gv.scrollTop;
-      /* L: [isim, küçük ek]; dokununca isimler açılır, isme dokununca kişi kartı */
+      /* L: [isim, küçük ek]; dokununca bölüm kart gibi açılır (öteki kapanır), isme dokununca ayrıntısı altta görünür */
       function satir(id, im, ad, L, yazi) {
-        h += '<button type="button" class="ks" data-s="' + id + '"' + (L.length ? ' aria-expanded="' + !!acik[id] + '"' : " disabled") + '><span>' + im + '</span><span class="n">' + ad + (yazi ? "<small>" + yazi + "</small>" : "") + '</span><span class="sy">' + L.length + "</span></button>";
-        if (L.length) h += '<div class="isA"' + (acik[id] ? "" : " hidden") + ">" + L.map(function (x) { return '<button type="button" data-k="' + esc(x[0]) + '">' + esc(x[0]) + (x[1] ? " <small>" + esc(x[1]) + "</small>" : "") + "</button>"; }).join("") + "</div>";
+        h += '<button type="button" class="ks' + (acik === id && L.length ? " acik" : "") + '" data-s="' + id + '"' + (L.length ? ' aria-expanded="' + (acik === id) + '"' : " disabled") + '><span>' + im + '</span><span class="n">' + ad + (yazi ? "<small>" + yazi + "</small>" : "") + '</span><span class="sy">' + L.length + "</span></button>";
+        if (L.length) h += '<div class="isA"' + (acik === id ? "" : " hidden") + ">" + L.map(function (x) { return '<button type="button" data-k="' + esc(x[0]) + '">' + esc(x[0]) + (x[1] ? " <small>" + esc(x[1]) + "</small>" : "") + "</button>"; }).join("") + "</div>";
       }
       if (V.L) {
         var B = V.L.filter(function (t) { return gunu(t.t) === bg; }), gun = function (tur) {
@@ -548,15 +602,30 @@
         h += "</div>";
       }
       if (!kal && hata) h = '<p class="msj" style="margin:0 8px 12px">' + (hata === 2 ? "Panoların şifresi kabul edilmedi." : "Bazı bilgiler alınamadı." + (h ? " Son kayıtlar gösteriliyor." : " İnternetinizi kontrol edip tekrar deneyin.")) + "</p>" + h;
-      ic.innerHTML = h || '<p class="msj">Yükleniyor…</p>'; gv.scrollTop = ky;
+      ic.innerHTML = h || '<p class="msj">Yükleniyor…</p>'; 
+      if (acKisi) { var kb = [].filter.call(ic.querySelectorAll(".isA:not([hidden]) [data-k]"), function (b) { return b.getAttribute("data-k") === acKisi; })[0]; if (kb) detayAc(ic, kb, acKisi, ayrinti(acKisi)); else acKisi = ""; }
+      gv.scrollTop = ky;
     }
+    var saat = function (t) { var x = new Date(t); return ("0" + x.getHours()).slice(-2) + ":" + ("0" + x.getMinutes()).slice(-2); };
+    /* açık bölüme göre: bugünkü hareketler (saat · yer); girenlerde ve kişi listelerinde bütün yerleri */
+    function ayrinti(ad) {
+      var h = "", a = fold(ad), bg = gunu(Date.now());
+      if (/^(giris|okudum|kayit|birak)$/.test(acik)) (V.L || []).forEach(function (t) {
+        if (gunu(t.t) !== bg || turu(t) !== acik || !t.isim || fold(t.isim) !== a) return;
+        var P = HTM.filter(function (x) { return x[0] === t.pano; })[0], y = String(t.yer || "");
+        h += "<p><b>" + saat(t.t) + "</b><span>" + (acik === "giris" ? "Uygulamaya girdi" : esc(acik === "okudum" || !P ? y : P[1] + " · " + y)) + "</span></p>";
+      });
+      return /^(okudum|kayit|birak)$/.test(acik) ? h : h + yerSatir(yerleri(V, ad));
+    }
+    basiliTut(ic, function (t) { var b = t.closest("[data-k]"); return b && b.getAttribute("data-k"); });
     ic.onclick = function (e) {
       var b = e.target.closest("button"); if (!b) return;
-      if (b.hasAttribute("data-k")) return kisiKarti(b.getAttribute("data-k"));
+      if (b.hasAttribute("data-kart")) return kisiKarti(b.getAttribute("data-kart"));
+      if (b.hasAttribute("data-k")) { var ad = b.getAttribute("data-k"); acKisi = detayAc(ic, b, ad, ayrinti(ad)) ? ad : ""; return; }
       if (b.hasAttribute("data-bek")) return bildirimler();
       var p = b.getAttribute("data-h"), s = b.getAttribute("data-s");
       if (p) return hatimSayfa(p, HTM.filter(function (x) { return x[0] === p; })[0][1] + " Hatmi");
-      if (s && b.nextElementSibling) { acik[s] = !acik[s]; b.nextElementSibling.hidden = !acik[s]; b.setAttribute("aria-expanded", !!acik[s]); }
+      if (s && b.nextElementSibling) { acik = acik === s ? "" : s; acKisi = ""; yaz(); }
     };
     function bitti() { if (--kal === 0) { yn.remove(); var y = {}; HTM.forEach(function (x) { if (V[x[0]]) y[x[0]] = V[x[0]]; }); LSs("hp_istat", JSON.stringify(y)); } if (d.isConnected) yaz(); }
     function al(govde, f) {
@@ -566,9 +635,7 @@
     yaz();
     al({ op: "talepListe" }, function (j) { V.L = j.liste || []; });
     HTM.forEach(function (x) { al({ op: "hatimBilgi", pano: x[0] }, function (j) {
-      /* yalnız gereken bilgiler saklanır (telefon numarası değil, var/yok) */
-      V[x[0]] = (j.gruplar || []).map(function (g) { var L = []; g.yerler.forEach(function (y) { yerKisi(y).forEach(function (k) { L.push({ ad: k.ad, tel: k.tel ? 1 : 0, son: k.son || 0 }); }); });
-        return { t: g.toplam, d: g.dolu, y: L }; });
+      V[x[0]] = ozetle(j);
       if (j.ozet) V[x[0]][0].oz = j.ozet.tamCuz + " dolu · " + j.ozet.kismiCuz.length + " kısmen · " + j.ozet.bosCuz.length + " boş cüz";
     }); });
   }
