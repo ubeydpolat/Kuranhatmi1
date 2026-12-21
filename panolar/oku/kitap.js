@@ -277,15 +277,20 @@
   /* Sayfa içi uyarı: okuma hatırlatmasının saati geçmiş, o günün yeri işaretlenmemiş */
   function uyari() {
     if (!window.HPBild) return null;
-    var d = HPBild.durum(); if (!d.toplam || !(d.okunmadi || d.bilgi.length)) return null;
+    var d = HPBild.durum(), KL = []; try { KL = window.HPKalan ? HPKalan() : []; } catch (e) {}   /* KL: önceki günlerden okunmamış yerler */
+    if (!d.toplam || !(d.okunmadi || d.bilgi.length || KL.length)) return null;
     var bil = !d.okunmadi;   /* yalnız haftalık/aylık yer kaldıysa uyarı değil, kalan gün ve sayfa yazılır */
     /* bugünün saati geçmiş son okuma hatırlatması (⚙ Ayarlar → Bildirimler); akşam 18'den sonrakiler "gün sonu" */
     var s = (d.plan || []).filter(function (x) { return x.tur === "o" && x.g === d.g && x.t <= Date.now(); }).pop(); if (!s) return null;
     var tur = !bil && new Date(s.t).getHours() >= 18 ? "son" : "bas";
     var kp = J("hp_uyari_kapat", {}); if (kp[tur] === d.g) return null;
     var w = document.createElement("div"); w.className = "kuyari" + (tur === "son" ? " gece" : ""); w.id = "kUyari";
-    /* tek satır şerit: 🔔 N yeriniz okunmadı ▾ ✕ (yazıya dokununca yerler sıralanır, ✕ = sonra) */
-    w.innerHTML = (bil ? "📖" : tur === "son" ? "🌙" : "🔔") + "<span>" + (bil ? esc(d.bilgi[0]) + (d.bilgi.length > 1 ? " (+" + (d.bilgi.length - 1) + ")" : "") : (d.son.length && d.son.length === d.okunmadi ? "Bugün son gün, " : "") + (d.okunmadi > 1 ? d.okunmadi + " yeriniz" : d.son.length ? "yeriniz" : "Yeriniz") + " okunmadı") + " ▾</span>" +
+    /* şerit: 🔔 Bugün N okunacak yeriniz var ▾ ✕; önceki günlerden kalan varsa altında N okunmamış yeriniz var (yazıya dokununca yerler sıralanır, ✕ = sonra) */
+    var Z = [];
+    if (d.okunmadi) Z.push((d.son.length && d.son.length === d.okunmadi ? "Bugün son gün, " : "Bugün ") + d.okunmadi + " okunacak yeriniz var");
+    else if (d.bilgi.length) Z.push(esc(d.bilgi[0]) + (d.bilgi.length > 1 ? " (+" + (d.bilgi.length - 1) + ")" : ""));
+    if (KL.length) Z.push("Geçmişten " + KL.length + " okunmamış yeriniz var");
+    w.innerHTML = (bil && !KL.length ? "📖" : tur === "son" ? "🌙" : "🔔") + "<span>" + Z.join("<br>") + " ▾</span>" +
       '<button type="button" class="x" aria-label="Sonra" title="Sonra">✕</button>';
     var sonra = function () { kp[tur] = d.g; LSs("hp_uyari_kapat", JSON.stringify(kp)); w.remove(); };
     w.querySelector(".x").onclick = sonra;
@@ -301,11 +306,11 @@
     /* bildirim yazısına dokununca okunmayan yerler altında açılır / kapanır; birine dokununca o yer açılır */
     var kl = document.createElement("div"); kl.className = "kl"; kl.hidden = true; w.appendChild(kl);
     w.querySelector("span").onclick = function () {
-      var L = kl.hidden ? okunmayan() : [];
+      var L = kl.hidden && (d.okunmadi || d.bilgi.length) ? okunmayan() : [];
       if (kl.hidden) kl.innerHTML = L.map(function (a) {
         var b = a.querySelector(".ad b"), y = a.querySelector(".sag");
         return '<a href="' + esc(a.getAttribute("href") || "#") + '"><b>' + esc(b ? b.textContent : "") + '</b><small>' + esc(y ? y.textContent.replace(/[✓🕊]/g, "").trim() : "") + '</small></a>';
-      }).join("");
+      }).join("") + KL.map(function (y) { return '<a href="' + esc(y.u) + '"><b>' + esc(y.h ? y.h + " · " + y.ad : y.ad) + "</b><small>" + esc(y.t) + "</small></a>"; }).join("");
       [].forEach.call(kl.children, function (x, i) { if (L[i] && L[i].tagName !== "A") x.onclick = function (e) { e.preventDefault(); L[i].click(); }; });
       kl.hidden = !kl.hidden;
     };

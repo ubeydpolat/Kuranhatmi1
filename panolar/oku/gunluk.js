@@ -109,6 +109,9 @@
     if (uzun.length) L.push({ id: "y:uzun", s: "📖", y: uzun.map(function (x) { return x.y; }).join(", "), git: uzun.length === 1 ? uzun[0].a.href : "", b: uzun.length === 1 ? T("gk_oku") : "" });
     return L;
   }
+  /* üstteki şerit (kitap.js) için: önceki günlerin okunmamış yerleri, en yenisi üstte */
+  window.HPKalan = function () { var x = yerler().filter(function (y) { return y.id === "y:kalan"; })[0]; return x ? x.R : []; };
+  (function () { var ku = document.getElementById("kUyari"); if (ku) ku.remove(); })();   /* şerit bu dosyadan önce çizildiyse yenilenir */
   function ortaklar(O) {
     return (O || []).filter(function (o) { return !o.tamamlandi && !o.ben && (!o.kisi || (o.hedef || 0) > (o.alinan || 0)); }).map(function (o) {
       return { id: "o:" + o.id + ":" + (o.tur_say || 0), s: "👥", y: T("gk_ortak", { hedef: (+o.hedef || 0).toLocaleString("tr"), ad: o.ad }), o: o };
