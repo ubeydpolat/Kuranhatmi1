@@ -1461,14 +1461,17 @@ HPTon.uygula();
       scrollBy({ top: Math.round(satirBoy()), behavior: "smooth" });
       adimIs = setTimeout(adimAt, BEKLE[hiz] * 1000);
     }
-    function basla() { if (mod === "adim") { akar = true; kon.classList.add("akar"); oyna.textContent = "⏸ Dur"; hizYaz(); goster(); adimIs = setTimeout(adimAt, BEKLE[hiz] * 1000); return; }
-      akar = true; son = 0; kesir = 0; kon.classList.add("akar"); oyna.textContent = "⏸ Dur"; hizYaz(); goster(); requestAnimationFrame(adim); }
-    function dur() { if (!akar) return; akar = false; clearTimeout(adimIs); adimIs = 0; kon.classList.remove("akar"); oyna.textContent = "▶ Kaydır"; goster(); }
+    /* Akarak: Kaydır'a basınca 5 sn geri sayar, sonra akar (tür değiştirince beklemez) */
+    var AKBEKLE = 5, bekIs = 0;
+    function geriSay(n) { if (!akar) return; if (n < 1) { bekIs = 0; oyna.textContent = "⏸ Dur"; son = 0; requestAnimationFrame(adim); return; } oyna.textContent = "⏸ " + n + " sn"; bekIs = setTimeout(function () { geriSay(n - 1); }, 1000); }
+    function basla(hemen) { if (mod === "adim") { akar = true; kon.classList.add("akar"); oyna.textContent = "⏸ Dur"; hizYaz(); goster(); adimIs = setTimeout(adimAt, BEKLE[hiz] * 1000); return; }
+      akar = true; son = 0; kesir = 0; kon.classList.add("akar"); hizYaz(); goster(); clearTimeout(bekIs); geriSay(hemen ? 0 : AKBEKLE); }
+    function dur() { if (!akar) return; akar = false; clearTimeout(adimIs); adimIs = 0; clearTimeout(bekIs); bekIs = 0; kon.classList.remove("akar"); oyna.textContent = "▶ Kaydır"; goster(); }
     oyna.onclick = function (e) { e.stopPropagation(); akar ? dur() : basla(); };
     kon.querySelectorAll("[data-h]").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); hiz = Math.max(0, Math.min(HIZ.length - 1, hiz + +b.dataset.h)); LS.set("hp_kaydir_hiz_" + mod + "_" + yon(), hiz); hizYaz(); if (akar && mod === "adim") { clearTimeout(adimIs); adimIs = setTimeout(adimAt, BEKLE[hiz] * 1000); } }; });
     modB.onclick = function (e) {
       e.stopPropagation(); var calis = akar; if (calis) dur();
-      mod = mod === "adim" ? "akar" : "adim"; LS.set("hp_kaydir_mod", mod); modYaz(); hiz = hizAl(mod); hizYaz(); if (calis) basla(); else goster();
+      mod = mod === "adim" ? "akar" : "adim"; LS.set("hp_kaydir_mod", mod); modYaz(); hiz = hizAl(mod); hizYaz(); if (calis) basla(true); else goster();
     };
     satB.onclick = function (e) {
       e.stopPropagation(); var capa = tamCapa();
@@ -2568,7 +2571,7 @@ HPTon.uygula();
       [KRD, "İşaret koyma", "Bir " + (HZ ? "satırın" : "ayetin") + " üzerine parmağınızı yarım saniye basılı tutun ve “Buraya işaret koy”a dokunun; işaretli yer altın çerçeveyle görünür. Üstteki ' + KRD + ' düğmesi sizi işaretli yere götürür. Aynı yere yine basılı tutup işareti kaldırabilirsiniz."],
       ["🔵", "Kaldığınız yer", "Sayfadan çıkınca okuduğunuz yer kendiliğinden saklanır ve mavi çerçeveyle gösterilir; sayfayı tekrar açınca oradan devam edersiniz." + (gun ? " Bu okuma günlük olduğu için her yeni gün baştan başlar." : "")],
       ["📑", HZ ? "Bölümlere ulaşma" : PQ ? "Yerlerinize ulaşma" : "Cüz ve sayfalara ulaşma", bolum],
-      ["▶", "Otomatik kaydırma", "Yazıya bir kez dokunun; altta bir şerit çıkar. “▶ Kaydır” ile yazı kendiliğinden kayar, “⏸ Dur” ile durur; ekrana parmağınız değince de durur. “〰 Akarak” yazı sürekli yavaşça akar, “⇣ Adım adım” yazı durur ve birkaç saniyede bir satır kayar; düğmeye dokunarak birinden ötekine geçersiniz. Kayarken − ve + ile hızı ayarlarsınız. Şeridin üstünde o yerde kaç sayfa kaldığı yazar."],
+      ["▶", "Otomatik kaydırma", "Yazıya bir kez dokunun; altta bir şerit çıkar. “▶ Kaydır” ile yazı kendiliğinden kayar (“Akarak”ta 5 saniye sonra başlar), “⏸ Dur” ile durur; ekrana parmağınız değince de durur. “〰 Akarak” yazı sürekli yavaşça akar, “⇣ Adım adım” yazı durur ve birkaç saniyede bir satır kayar; düğmeye dokunarak birinden ötekine geçersiniz. Kayarken − ve + ile hızı ayarlarsınız. Şeridin üstünde o yerde kaç sayfa kaldığı yazar."],
       ["↕", "Satır arası", "Yazıya bir kez dokunun; alttaki şeritte “↕ Orta” düğmesine her dokunuşta satır arası Dar, Orta ve Geniş arasında değişir."],
       ["🔍", "Yazı boyu", "İki parmağınızı yazının üzerinde açıp kapatarak yazıyı büyütüp küçültün."],
       TK ? ["✓", "Okudum", "Okumanın sonundaki “✓ Okudum” düğmesine dokunun; yeriniz okundu olarak işaretlenir. Önceki bir yeriniz işaretlenmemişse sayfanın başında hatırlatılır: “Şimdi oku” ile o yeri açar, “Okumuştum” ile yalnız işaretlersiniz."] : null,
