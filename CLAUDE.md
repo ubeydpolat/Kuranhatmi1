@@ -9,3 +9,8 @@ Yalnız değişiklik gerçekten yayınlandıktan sonra ekle.
 Uygulamada ya da panolarda görünen her değişiklik yayınlanırken `panolar/oku/degisiklik.json` listesinin başına bir satır ekle:
 `{"t": "2026-12-21T09:46", "y": "Kısa, sade başlık"}` (İstanbul saati). Yöneticinin Bildirimler → Değişiklikler sayfasında çıkar.
 Aynı işin ara adımlarını tek satırda topla. Dosya herkese açık: isim, telefon yazma. Rebase'de çakışırsa iki tarafın satırlarını da tut.
+
+# Kullanıcıya haber ve hatırlatma
+Kullanıcı, kendisine verilecek haber ve hatırlatmaların okuma uygulamasındaki 🔔 Bildirimler'e düşmesini istiyor.
+Drive'daki "Hatim Panoları Veri" klasörüne `bildirim-kuyruk-<kısa-ad>-<tarih-saat>.json` adıyla (application/json, Google türüne dönüştürmeden) dosya bırak:
+`{"baslik": "Kısa başlık", "metin": "Kısa ayrıntı"}`. Sunucu (Hatimyeral.gs: kuyruk_) 10 dakikada bir alır, 📌 ile listeye yazar, telefona bildirim gönderir ve dosyayı çöpe atar.

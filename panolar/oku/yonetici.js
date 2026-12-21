@@ -257,7 +257,7 @@
 
   /* ---------- Ana ekran üst şerit: 🔔 (Panolar düğmesinin yanında), üstünde görülmemiş bildirim sayısı ----------
      Dokununca bildirimler panoya gitmeden burada sayfa olarak açılır (panolardaki Hareketler ile aynı kayıtlar; orada da görülmüş sayılır). */
-  var zil = null, sayT = 0, TUR = { kayit: ["🆕", "yer aldı"], birak: ["🚪", "hatim bıraktı"], talep: ["🙋", "bırakmak istiyor"], ortak: ["👥", "ortak okuma"], aksaklik: ["⚠️", "aksaklık bildirdi"] };
+  var zil = null, sayT = 0, TUR = { kayit: ["🆕", "yer aldı"], birak: ["🚪", "hatim bıraktı"], talep: ["🙋", "bırakmak istiyor"], ortak: ["👥", "ortak okuma"], aksaklik: ["⚠️", "aksaklık bildirdi"], gorev: ["📌", "hatırlatma"] };
   function sayiYaz(n) {
     var s = zil.querySelector("i"); s.hidden = !n; s.textContent = n > 99 ? "99+" : n;
     zil.setAttribute("aria-label", n ? "Bildirimler, " + n + " yeni" : "Bildirimler");
@@ -363,7 +363,7 @@
     tar.type = "date"; tar.max = gunu(Date.now()); tar.setAttribute("aria-label", "Gün seç");
     function cip(k, ad, v, alan) { var b = document.createElement("button"); b.type = "button"; b.textContent = ad; b.onclick = function () { S[alan] = v; ciz(); degis(); }; b._v = v; k.appendChild(b); }
     cip(gk, "Hepsi", "", "g"); cip(gk, "Bugün", gunu(Date.now()), "g"); cip(gk, "Dün", dun, "g"); gk.appendChild(tar);
-    [["Hepsi", ""], ["🆕 Yer aldı", "kayit"], ["🚪 Bıraktı", "birak"], ["🙋 Talep", "talep"], ["⚠️ Aksaklık", "aksaklik"], ["👥 Ortak okuma", "ortak"], ["🆕 Kayıt oldu", "uye"]].forEach(function (x) { cip(tk, x[0], x[1], "t"); });
+    [["Hepsi", ""], ["🆕 Yer aldı", "kayit"], ["🚪 Bıraktı", "birak"], ["🙋 Talep", "talep"], ["⚠️ Aksaklık", "aksaklik"], ["👥 Ortak okuma", "ortak"], ["🆕 Kayıt oldu", "uye"], ["📌 Hatırlatma", "gorev"]].forEach(function (x) { cip(tk, x[0], x[1], "t"); });
     function ciz() {
       [].forEach.call(gk.querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", b._v === S.g); });
       [].forEach.call(tk.querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", b._v === S.t); });
