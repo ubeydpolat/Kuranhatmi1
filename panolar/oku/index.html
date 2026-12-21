@@ -992,7 +992,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
 <script src="gunluk.js?v=20261221k4"></script>
 <script src="geri.js?v=20261220s1"></script>
 <script>/* Grup sorumlusu bölümü: sorumluya gönderilen linkle (?sor=ANAHTAR) bir kez etkinleşir; yalnız o cihazda yüklenir */try{var sm=/[?&]sor=([a-z0-9]{8,40})/i.exec(location.search),sa=!!sm;if(sm){localStorage.setItem("hp_sor_k",sm[1]);history.replaceState(history.state,"",location.pathname+location.search.replace(/([?&])sor=[^&]*&?/,"$1").replace(/[?&]$/,"")+location.hash)}if(localStorage.getItem("hp_sor_k")){var ss=document.createElement("script");ss.src="sorumlu.js?v=20261220s1";if(sa)ss.onload=function(){setTimeout(function(){if(window.HPSor)HPSor.ac()},1200)};document.body.appendChild(ss)}}catch(e){}</script>
-<script>/* Yönetici bölümü yalnız panoların şifresi kayıtlı cihazda yüklenir (okuyucuların uygulaması ağırlaşmaz) */try{if(localStorage.getItem("hp_key")){var ys=document.createElement("script");ys.src="yonetici.js?v=20261221t4";document.body.appendChild(ys)}}catch(e){}</script>
+<script>/* Yönetici bölümü yalnız panoların şifresi kayıtlı cihazda yüklenir (okuyucuların uygulaması ağırlaşmaz) */try{if(localStorage.getItem("hp_key")){var ys=document.createElement("script");ys.src="yonetici.js?v=20261221t5";document.body.appendChild(ys)}}catch(e){}</script>
 <script>
 /* (2026-12-21) Ana ekran kartlarındaki renkli resimler altın çizim simgeye çevrilir (hatim, ortak okuma, mübarek gün kartları) */
 (function () {

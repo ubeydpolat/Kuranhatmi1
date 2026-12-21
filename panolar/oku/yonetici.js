@@ -355,7 +355,7 @@
         var x = new Date(t.t), g = gunu(t.t);
         if (g !== son) { son = g; var h = document.createElement("h4"); h.textContent = g === bg ? "Bugün" : g === dn ? "Dün" : x.toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long" }); ls = document.createElement("div"); ls.className = "ls"; ic.appendChild(h); ic.appendChild(ls); }
         var b = document.createElement("button"); b.type = "button"; b.className = "ks bl" + (t.gor ? "" : " yeni");
-        b.innerHTML = '<span class="nk"></span><span class="sm">' + TUR[t.tur][0] + '</span><span class="n">' + esc(t.isim || t.konu) + "<small>" + esc((t.yer ? t.yer + " · " : "") + (t.tur === "kayit" && !t.yer ? "kayıt oldu" : TUR[t.tur][1])) + '</small></span><span class="o">' + iki(x.getHours()) + ":" + iki(x.getMinutes()) + "</span>";
+        b.innerHTML = '<span class="nk"></span><span class="sm">' + TUR[t.tur][0] + '</span><span class="n">' + esc(t.isim || String(t.konu || "").replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "")) + "<small>" + esc(!t.isim && t.yer ? t.yer : (t.yer ? t.yer + " · " : "") + (t.tur === "kayit" && !t.yer ? "kayıt oldu" : TUR[t.tur][1])) + '</small></span><span class="o">' + iki(x.getHours()) + ":" + iki(x.getMinutes()) + "</span>";
         var a = document.createElement("div"); a.className = "blA"; a.hidden = true; a.textContent = t.metin || t.konu || "";
         var cz = CZ[t.id];
         if (cz) {
