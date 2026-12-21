@@ -639,17 +639,19 @@ const HatimYerAl = (function () {
   /* Yönetici okuma uygulamasında açar; uygulama kapalıyken de telefona sesli/titreşimli bildirim düşer.
      Gönderimde içerik yoktur: telefon bildirimi alınca kendi anahtarıyla (tok) son bildirimi buradan sorar (talepPushSon).
      İmza anahtarı ilk kullanımda üretilir, yalnız Script Properties'te durur. */
+  /* Apps Script'e otomatik yükleme 0n, 1n yazımını kabul etmez (400 ParseError); bu sayılar adla durur */
+  const B0 = BigInt(0), B1 = BigInt(1), B2 = BigInt(2), B3 = BigInt(3), B4 = BigInt(4), B8 = BigInt(8);
   const PH = h => BigInt('0x' + h), EP = PH('ffffffff00000001000000000000000000000000ffffffffffffffffffffffff'), EN = PH('ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551');
   const EG = [PH('6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), PH('4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')];
-  const emod = (a, m) => { a %= m; return a < 0n ? a + m : a; };
-  function eters(a, m) { let x = emod(a, m), y = m, u = 1n, v = 0n; while (x > 1n) { const q = y / x; [y, x] = [x, y - q * x]; [v, u] = [u, v - q * u]; } return emod(u, m); }
-  function eiki(P) { const X = P[0], Y = P[1], Z = P[2]; if (!Z) return P; const d = emod(Z * Z, EP), g = emod(Y * Y, EP), b = emod(X * g, EP), a = emod(3n * (X - d) * (X + d), EP), X3 = emod(a * a - 8n * b, EP); return [X3, emod(a * (4n * b - X3) - 8n * g * g, EP), emod((Y + Z) * (Y + Z) - g - d, EP)]; }
+  const emod = (a, m) => { a %= m; return a < B0 ? a + m : a; };
+  function eters(a, m) { let x = emod(a, m), y = m, u = B1, v = B0; while (x > B1) { const q = y / x; [y, x] = [x, y - q * x]; [v, u] = [u, v - q * u]; } return emod(u, m); }
+  function eiki(P) { const X = P[0], Y = P[1], Z = P[2]; if (!Z) return P; const d = emod(Z * Z, EP), g = emod(Y * Y, EP), b = emod(X * g, EP), a = emod(B3 * (X - d) * (X + d), EP), X3 = emod(a * a - B8 * b, EP); return [X3, emod(a * (B4 * b - X3) - B8 * g * g, EP), emod((Y + Z) * (Y + Z) - g - d, EP)]; }
   function etop(P, Q) { if (!P[2]) return Q; if (!Q[2]) return P; const a = emod(P[2] * P[2], EP), b = emod(Q[2] * Q[2], EP), u1 = emod(P[0] * b, EP), u2 = emod(Q[0] * a, EP), s1 = emod(P[1] * Q[2] * b, EP), s2 = emod(Q[1] * P[2] * a, EP);
-    if (u1 === u2) return s1 === s2 ? eiki(P) : [1n, 1n, 0n]; const h = emod(u2 - u1, EP), r = emod(s2 - s1, EP), h2 = emod(h * h, EP), h3 = emod(h * h2, EP), v = emod(u1 * h2, EP), X = emod(r * r - h3 - 2n * v, EP); return [X, emod(r * (v - X) - s1 * h3, EP), emod(h * P[2] * Q[2], EP)]; }
-  function ecarp(k) { let R = [1n, 1n, 0n], A = [EG[0], EG[1], 1n]; while (k) { if (k & 1n) R = etop(R, A); A = eiki(A); k >>= 1n; } const z = eters(R[2], EP), z2 = emod(z * z, EP); return [emod(R[0] * z2, EP), emod(R[1] * z2 * z, EP)]; }
+    if (u1 === u2) return s1 === s2 ? eiki(P) : [B1, B1, B0]; const h = emod(u2 - u1, EP), r = emod(s2 - s1, EP), h2 = emod(h * h, EP), h3 = emod(h * h2, EP), v = emod(u1 * h2, EP), X = emod(r * r - h3 - B2 * v, EP); return [X, emod(r * (v - X) - s1 * h3, EP), emod(h * P[2] * Q[2], EP)]; }
+  function ecarp(k) { let R = [B1, B1, B0], A = [EG[0], EG[1], B1]; while (k) { if (k & B1) R = etop(R, A); A = eiki(A); k >>= B1; } const z = eters(R[2], EP), z2 = emod(z * z, EP); return [emod(R[0] * z2, EP), emod(R[1] * z2 * z, EP)]; }
   const hex64 = n => n.toString(16).padStart(64, '0');
   const ozetHex = s => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
-  const rasgele = ek => emod(PH(ozetHex([Utilities.getUuid(), Utilities.getUuid(), Utilities.getUuid(), ek || ''].join('|'))), EN - 1n) + 1n;
+  const rasgele = ek => emod(PH(ozetHex([Utilities.getUuid(), Utilities.getUuid(), Utilities.getUuid(), ek || ''].join('|'))), EN - B1) + B1;
   const b64u = h => Utilities.base64EncodeWebSafe(h.match(/../g).map(x => { const n = parseInt(x, 16); return n > 127 ? n - 256 : n; })).replace(/=+$/, '');
   const b64s = s => Utilities.base64EncodeWebSafe(s, Utilities.Charset.UTF_8).replace(/=+$/, '');
   function pushAnahtar_() {
