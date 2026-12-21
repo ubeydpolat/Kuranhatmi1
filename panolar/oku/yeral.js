@@ -253,7 +253,7 @@
     }
     h += '<p id="yaUyari" class="hata kutu" hidden style="color:#b3261e;font-weight:650"></p>';
     /* hatimlerin sırası ve görünürlüğü yönetici panosundan değişir */
-    var sira = window.HPMetin ? HPMetin.gorunen("yeral") : ["kuran", "kuran30", "kuranhf", "sahsi", "ucaylar", "cevsen", "hizbk", "mubarek"];
+    var sira = window.HPMetin ? HPMetin.gorunen("yeral") : ["kuran", "kuran30", "kuranhf", "ucaylar", "cevsen", "hizbk", "mubarek", "sahsi"];
     sira.forEach(function (p) {
       if (p === "sahsi") { h += sahsiSatir(); return; }
       if (p === "mubarek") {
