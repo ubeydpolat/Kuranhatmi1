@@ -171,6 +171,9 @@ HPTon.uygula();
   .imenu .d.acik { background:var(--card); color:var(--ink); border:2px solid var(--line); }
   main { touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   html.tam header { display:none; }
+  /* Okurken başlık kendiliğinden yukarı çekilir, ekrana dokununca geri gelir; yazı yerinden oynamaz */
+  header { transition:transform .3s ease, visibility 0s; }
+  html.oto header { transform:translateY(-100%); visibility:hidden; transition:transform .3s ease, visibility 0s .3s; }
   /* Tam ekranda üstte koyu şerit: telefonun saat/pil çubuğu koyu zemin üstünde kalır; altında saat ve sıradaki namaz vaktine kalan süre */
   /* Tam ekranda en üstte tek ince satır: solda saat, ortada sıradaki namaz vakti ve kalan süre, sağda pil */
   #ustBant { display:block; position:fixed; left:0; right:0; top:0; z-index:14; background:var(--ust); color:var(--ustyazi);
@@ -1273,11 +1276,25 @@ HPTon.uygula();
     if (pinch || Date.now() - pinchSon < 500) return;
     if (ev.target.closest("button, a")) return;
     var simdi = Date.now();
-    if (simdi - sonTik < 350) { sonTik = 0; tamEkran(); return; }
+    if (simdi - sonTik < 350) return;   /* çift dokunuş tek dokunuş sayılır */
     sonTik = simdi;
-    /* tek dokunuş (ikincisi gelmezse): kaydırma ve ışık düğmeleri birkaç saniye görünür */
-    setTimeout(function () { if (sonTik === simdi && window.cubukGoster) window.cubukGoster(); }, 380);
+    /* düğmeler açıkken dokununca hepsi hemen kapanır; değilse başlık, kaydırma ve ışık düğmeleri birkaç saniye görünür */
+    if (!otoGizli() && document.querySelector("#okKon.acik") && simdi - (window.koDurdu || 0) > 700) { otoGizle(); if (window.konGizle) window.konGizle(); return; }
+    otoGoster(); if (window.cubukGoster) window.cubukGoster();
   });
+  /* ===== Başlık kendiliğinden gizlenir (yalnız okuma sayfasında) =====
+     Sayfa açıldıktan ya da ekrana dokunulduktan 4 sn sonra yukarı çekilir. Liste, menü ya da kart açıkken beklenir. */
+  var OTO = 4000, otoIs = 0;
+  function otoGizli() { return document.documentElement.classList.contains("oto"); }
+  function otoGizle() {
+    clearTimeout(otoIs);
+    if (!document.querySelector("#icerik .sayfa") || document.querySelector(".perde, .tkrMod, .kutla, #vakitler.acik")) { otoIs = setTimeout(otoGizle, OTO); return; }
+    document.documentElement.classList.add("oto"); if (window.koOrtu) window.koOrtu();
+    if (!LS.get("ko_oto_ipucu")) { LS.set("ko_oto_ipucu", "1"); ipucu("Menü için ekrana dokunun"); }
+  }
+  function otoGoster() { document.documentElement.classList.remove("oto"); clearTimeout(otoIs); otoIs = setTimeout(otoGizle, OTO); setTimeout(function () { if (window.koOrtu) window.koOrtu(); }, 320); }
+  $("header").addEventListener("pointerdown", otoGoster);
+  otoGoster();
   function basBitir() { clearTimeout(basZaman); basZaman = 0; }
   $("#icerik").addEventListener("pointerdown", function (ev) {
     basBitir(); uzunOldu = false;
@@ -1381,10 +1398,11 @@ HPTon.uygula();
       [0, 60, 250].forEach(function (ms) { setTimeout(function () { tamCapaDon(capa); }, ms); }); goster();
     };
     /* parmak ekrana değince (şerit dışında) kaydırma durur */
-    addEventListener("touchstart", function (e) { if (akar && !e.target.closest("#okKon")) dur(); }, { passive: true });
+    addEventListener("touchstart", function (e) { if (akar && !e.target.closest("#okKon")) { window.koDurdu = Date.now(); dur(); } }, { passive: true });
     addEventListener("wheel", function () { if (akar) dur(); }, { passive: true });
     /* tek dokunuş: sayfanın sonundaki betik cubukGoster'i tanımladıktan sonra ona eklenir */
-    addEventListener("DOMContentLoaded", function () { var eski = window.cubukGoster; window.cubukGoster = function () { if (eski) eski(); goster(); }; });
+    addEventListener("DOMContentLoaded", function () { var eski = window.cubukGoster; window.cubukGoster = function () { if (eski) eski(); goster(4000); }; });
+    window.konGizle = function () { clearTimeout(gizle); kon.classList.remove("acik"); kal.classList.remove("acik"); };
     /* üst şeritteki sayfa bilgisi açılışta ve ekran değişince (tam ekran, döndürme) yazılır */
     addEventListener("resize", function () { kalanYaz(); }); addEventListener("DOMContentLoaded", function () { [600, 1500, 3000].forEach(function (ms) { setTimeout(kalanYaz, ms); }); });
     /* kaydırırken sayfa değişince gösterge kısa süre görünür (parlayıp söner) */
@@ -2394,7 +2412,7 @@ HPTon.uygula();
     var L = [
       ["↕", "Kaydırma", "Parmağınızla yukarı-aşağı kaydırın. Hızlıca fırlatırsanız bir ekranlık sayfa çevrilir: yukarı fırlatınca sonraki, aşağı fırlatınca önceki ekran. Satırlar yarım kesilmez."],
       ["⇅", "Hızlı gitme", "Kaydırınca sağ kenarda ⇅ düğmesi belirir. Onu sürükleyerek uzak yerlere hızla gidersiniz; yanındaki balonda sayfa numarası görünür."],
-      ["⛶", "Tam ekran", "Yazının üzerine iki kez hızlıca dokunun. Çıkmak için yine iki kez dokunun ya da telefonun geri tuşuna basın. Tam ekranda en üstte saat, sıradaki namaz vakti ve pil görünür; vakte dokununca beş vakit büyük bir kartta açılır."],
+      ["⛶", "Tam ekran", "Okurken üstteki başlık birkaç saniye sonra kendiliğinden gizlenir. Ekrana bir kez dokununca geri gelir. En üstteki namaz vaktine dokununca beş vakit büyük bir kartta açılır."],
       [KRD, "İşaret koyma", "Bir " + (HZ ? "satırın" : "ayetin") + " üzerine parmağınızı yarım saniye basılı tutun ve “Buraya işaret koy”a dokunun; işaretli yer altın çerçeveyle görünür. Üstteki ' + KRD + ' düğmesi sizi işaretli yere götürür. Aynı yere yine basılı tutup işareti kaldırabilirsiniz."],
       ["🔵", "Kaldığınız yer", "Sayfadan çıkınca okuduğunuz yer kendiliğinden saklanır ve mavi çerçeveyle gösterilir; sayfayı tekrar açınca oradan devam edersiniz." + (gun ? " Bu okuma günlük olduğu için her yeni gün baştan başlar." : "")],
       ["📑", HZ ? "Bölümlere ulaşma" : PQ ? "Yerlerinize ulaşma" : "Cüz ve sayfalara ulaşma", bolum],
@@ -2577,9 +2595,9 @@ HPTon.uygula();
     /* Sayfa çevrilince ilk satır ekranın en üstüne yapışmasın: tam ekranda telefonun durum çubuğu (saat, pil) üstüne binip
        harekeleri ve vakıf işaretlerini kesiyordu. Üstte durum çubuğu kadar + harekeler için pay bırakılır. */
     var prob = document.createElement("div"); prob.style.cssText = "position:fixed;top:0;height:env(safe-area-inset-top);width:0;visibility:hidden;pointer-events:none"; document.body.appendChild(prob);
-    function ustBosluk() { var h = document.querySelector("header"), tam = document.documentElement.classList.contains("tam") || !h;
+    function ustBosluk() { var h = document.querySelector("header"), tam = /\b(tam|oto)\b/.test(document.documentElement.className) || !h;
       var bt = document.getElementById("ustBant");
-      return tam ? (bt && bt.offsetHeight ? bt.offsetHeight : Math.max(prob.offsetHeight, 36)) + 8 : h.getBoundingClientRect().bottom + 8; }
+      return tam ? (bt && bt.offsetHeight ? bt.offsetHeight : Math.max(prob.offsetHeight, 36)) + 8 : (document.getElementById("ustBant").offsetHeight + h.offsetHeight) + 8; }
     window.koUst = ustBosluk;
     /* Ekrandaki satırların sayfa üzerindeki konumları (her satır ayrı) */
     function satirlar() {
@@ -2634,7 +2652,7 @@ HPTon.uygula();
     /* Parmak bırakılınca üstte yarım kalan satır varsa, ya tamamı görünecek ya da tamamen çıkacak kadar
        (hangisi daha yakınsa) kaydırılır; alttaki yarım satır örtüyle gizlenir. */
     /* Ekranın en üstündeki şerit: başlık varsa başlığın altı, tam ekranda ekranın en üstü (saat/pil çubuğu dahil) */
-    function bantBas() { var h = document.querySelector("header"), bt = document.getElementById("ustBant"); return document.documentElement.classList.contains("tam") || !h ? (bt ? bt.offsetHeight : 0) : h.getBoundingClientRect().bottom; }
+    function bantBas() { var h = document.querySelector("header"), bt = document.getElementById("ustBant"); return /\b(tam|oto)\b/.test(document.documentElement.className) || !h ? (bt ? bt.offsetHeight : 0) : (document.getElementById("ustBant").offsetHeight + h.offsetHeight); }
     function oturt() {
       var ust = ustBosluk(), y = scrollY + ust, b0 = scrollY + bantBas(), L = satirlar(), yarim = null, i;
       /* üst şeritte (saat çubuğu altı dahil) bir parçası görünen satırların en alttakisi */
@@ -2712,6 +2730,7 @@ HPTon.uygula();
     function ortuIste() { if (!ortuIs) ortuIs = requestAnimationFrame(function () { ortuIs = 0; ortuleriYerlestir(); }); }
     addEventListener("scroll", ortuIste, { passive: true });
     addEventListener("resize", ortuIste);
+    window.koOrtu = ortuIste;
     setInterval(ortuIste, 1500);   /* yazı boyu, tema, tam ekran değişince de yerini bulsun */
   })();
   /* ===== Hızlı kaydırma çubuğu =====
@@ -2724,7 +2743,7 @@ HPTon.uygula();
     var tut = hz.querySelector(".tut"), bal = hz.querySelector(".bal"), gizle = 0, surukle = false;
     /* Sayaçsız tekrar ekranında (Tahmidiye: bir defa okunur) çubuk o ekranın yazısını kaydırır; sayaçlı tekrar ekranında çubuk yok */
     function kap() { var m = document.querySelector(".tkrMod"); if (m) return m.querySelector(".tkrSerit, .tkrAlt:not(.sonda)") ? null : m.querySelector(".tkrIc"); return document.querySelector("#icerik .sayfa") ? document.scrollingElement || document.documentElement : null; }
-    function ust() { var tm = document.querySelector(".tkrMod .tkrOrtak") || document.querySelector(".tkrMod .tkrUst"); if (tm) return tm.getBoundingClientRect().bottom + 14; var h = document.querySelector("header"), bt = document.getElementById("ustBant"); return (document.documentElement.classList.contains("tam") || !h ? (bt ? bt.offsetHeight : 0) : h.getBoundingClientRect().bottom) + 14; }
+    function ust() { var tm = document.querySelector(".tkrMod .tkrOrtak") || document.querySelector(".tkrMod .tkrUst"); if (tm) return tm.getBoundingClientRect().bottom + 14; var h = document.querySelector("header"), bt = document.getElementById("ustBant"); return (/\b(tam|oto)\b/.test(document.documentElement.className) || !h ? (bt ? bt.offsetHeight : 0) : (document.getElementById("ustBant").offsetHeight + h.offsetHeight)) + 14; }
     function enCok() { var k = kap(); return k ? Math.max(0, k.scrollHeight - k.clientHeight) : 0; }
     function konum() { var k = kap(); return k ? k.scrollTop : 0; }
     function yerlestir() {
@@ -2792,7 +2811,7 @@ HPTon.uygula();
     w.innerHTML = '<div class="ray"></div><div class="bal"></div><div class="tut">☀</div>';
     document.body.appendChild(w);
     var tut = w.querySelector(".tut"), bal = w.querySelector(".bal"), gizle = 0, surukle = false;
-    function ust() { var tm = document.querySelector(".tkrMod .tkrOrtak") || document.querySelector(".tkrMod .tkrUst"); if (tm) return tm.getBoundingClientRect().bottom + 30; var h = document.querySelector("header"); return (document.documentElement.classList.contains("tam") || !h ? (document.getElementById("ustBant") || {}).offsetHeight || 0 : h.getBoundingClientRect().bottom) + 30; }
+    function ust() { var tm = document.querySelector(".tkrMod .tkrOrtak") || document.querySelector(".tkrMod .tkrUst"); if (tm) return tm.getBoundingClientRect().bottom + 30; var h = document.querySelector("header"); return (/\b(tam|oto)\b/.test(document.documentElement.className) || !h ? (document.getElementById("ustBant") || {}).offsetHeight || 0 : (document.getElementById("ustBant").offsetHeight + h.offsetHeight)) + 30; }
     function yerlestir() {
       var u = ust(), H0 = Math.max(160, Math.min(340, innerHeight * 0.45));
       w.style.top = u + "px"; w.style.height = H0 + "px";
@@ -2893,6 +2912,6 @@ HPTon.uygula();
   katmanla();
 })();
 </script>
-<script src="../oku/bildirim.js?v=20261221k3"></script>
+<script src="../oku/bildirim.js?v=20261221k4"></script>
 </body>
 </html>
