@@ -928,6 +928,16 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   var ana = document.getElementById("liste");
   if (!L.length) { ana.innerHTML = '<p class="bos">Bu linkte okuma yeri yok.<br>Size gönderilen okuma uygulaması linkini bir kez açın; sonra bu uygulama hep o yerleri gösterir.</p>'; return; }
   var geri = (function () { var g = new URLSearchParams(q.toString()); g.delete("k"); g.delete("t"); g.delete("tl"); return location.origin + location.pathname + "?" + g.toString(); })();
+  /* Haftalık/aylık Kur'an yerinin linki her gün yeni tarihle (t, k) gelir: okuma özeti bu ikisi sayılmadan aranır, yoksa dünkü "Okudum" bugün görünmezdi (2026-12-21) */
+  window.hpOzNorm = function (k) {
+    var i = String(k).indexOf("|"), u = new URLSearchParams(String(k).slice(i + 1)); if (!u.get("c") || !u.get("k")) return "";
+    u.delete("t"); u.delete("k"); u.sort(); return String(k).slice(0, i + 1) + u.toString();
+  };
+  window.hpOzBul = function (O, k) {
+    var n = hpOzNorm(k), d = new Date(), g = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5), en = null; if (!n) return O[k];
+    for (var x in O) { if (!O[x] || hpOzNorm(x) !== n) continue; if (O[x].ok && O[x].e >= g) return O[x]; if (!en || O[x].g > en.g) en = O[x]; }
+    return en || undefined;
+  };
   /* Okuma sayfasının bu cihazda bıraktığı durum: işaretlenmemiş yer sayısı / bugün okundu */
   var OZ = {}; try { OZ = JSON.parse(localStorage.getItem("ko_tk_ozet") || "{}") || {}; } catch (e) {}
   var BUGUN = (function () { var d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); })();
@@ -936,7 +946,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     var u = new URLSearchParams(x.q), a = u.get("ad") || ad;
     ["ad", "s", "bas", "kz", "y", "geri"].forEach(function (k) { u.delete(k); });
     var k = a.toLocaleLowerCase("tr").replace(/\s+/g, " ").trim() + "|" + u.toString(); KEYS.push(k);
-    var o = OZ[k]; if (!o) return "";
+    var o = hpOzBul(OZ, k); if (!o) return "";
     if (o.g === BUGUN && o.n) return '<em class="dr bek" title="' + o.n + ' yer işaretlenmedi">🕊</em>';
     return o.ok && (o.e != null ? o.e >= BUGUN : o.g === BUGUN) ? '<em class="dr tm">✓</em>' : "";
   };
@@ -990,12 +1000,12 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   f.hidden = false;
 })();
 </script>
-<script src="bildirim.js?v=20261221k4"></script>
+<script src="bildirim.js?v=20261221k5"></script>
 <script src="kitap.js?v=20261221k3"></script>
 <script src="yeral.js?v=20261221k3"></script>
 <script src="sahsi.js?v=20261220s5"></script>
 <script src="hizbk.js?v=20261221h1"></script>
-<script src="gunluk.js?v=20261221k4"></script>
+<script src="gunluk.js?v=20261221k5"></script>
 <script src="geri.js?v=20261220s1"></script>
 <script>/* Grup sorumlusu bölümü: sorumluya gönderilen linkle (?sor=ANAHTAR) bir kez etkinleşir; yalnız o cihazda yüklenir */try{var sm=/[?&]sor=([a-z0-9]{8,40})/i.exec(location.search),sa=!!sm;if(sm){localStorage.setItem("hp_sor_k",sm[1]);history.replaceState(history.state,"",location.pathname+location.search.replace(/([?&])sor=[^&]*&?/,"$1").replace(/[?&]$/,"")+location.hash)}if(localStorage.getItem("hp_sor_k")){var ss=document.createElement("script");ss.src="sorumlu.js?v=20261220s1";if(sa)ss.onload=function(){setTimeout(function(){if(window.HPSor)HPSor.ac()},1200)};document.body.appendChild(ss)}}catch(e){}</script>
 <script>/* Yönetici bölümü yalnız panoların şifresi kayıtlı cihazda yüklenir (okuyucuların uygulaması ağırlaşmaz) */try{if(localStorage.getItem("hp_key")){var ys=document.createElement("script");ys.src="yonetici.js?v=20261221y1";document.body.appendChild(ys)}}catch(e){}</script>

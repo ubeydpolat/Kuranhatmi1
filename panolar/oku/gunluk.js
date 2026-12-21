@@ -64,7 +64,7 @@
     var K = LSj("hp_oku_yerler", []) || [], OZ = LSj("ko_tk_ozet", {}) || {}, kalan = [], bugun = [], uzun = [], son = [], Y = [];
     try { Y = HPBild.durum().Y; } catch (e) {}
     [].forEach.call(A, function (a, i) {
-      var o = OZ[K[i]], kuran = /(^|[?&])c=\d/.test(a.getAttribute("href") || "");
+      var o = window.hpOzBul && K[i] ? hpOzBul(OZ, K[i]) : OZ[K[i]], kuran = /(^|[?&])c=\d/.test(a.getAttribute("href") || "");
       var sag = a.querySelector(".sag"), yer = sag && sag.firstChild && sag.firstChild.nodeType === 3 ? sag.firstChild.nodeValue.trim() : "";
       var ad = (a.querySelector(".ad b") || {}).textContent || "";
       var kal = !o ? false : o.g === BUGUN ? o.n > 0 : kuran ? (!o.ok && o.e < BUGUN) : !(o.ok && o.e >= BUGUN - 1);

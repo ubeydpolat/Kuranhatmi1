@@ -541,6 +541,16 @@ HPTon.uygula();
      Kur'an hatmi (?c&t&k): her cüz dönemi (cuma–perşembe; Ramazan'da her gün) · Cevşen (?hr): her gün o günün bölümü ·
      Üç Aylar (?p&g=1): her gün aynı yerler. İşaretler bu cihazda, okuyucunun adına göre saklanır.
      ?kz=dönem → işaretlenmemiş (kaza) bir yer okunuyor. Link ilk açıldığı günden önceki günler sorulmaz. */
+  /* Haftalık/aylık Kur'an yerinin linki her gün yeni tarihle (t, k) gelir: okuma özeti bu ikisi sayılmadan aranır, yoksa dünkü "Okudum" bugün görünmezdi (2026-12-21) */
+  window.hpOzNorm = function (k) {
+    var i = String(k).indexOf("|"), u = new URLSearchParams(String(k).slice(i + 1)); if (!u.get("c") || !u.get("k")) return "";
+    u.delete("t"); u.delete("k"); u.sort(); return String(k).slice(0, i + 1) + u.toString();
+  };
+  window.hpOzBul = function (O, k) {
+    var n = hpOzNorm(k), d = new Date(), g = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5), en = null; if (!n) return O[k];
+    for (var x in O) { if (!O[x] || hpOzNorm(x) !== n) continue; if (O[x].ok && O[x].e >= g) return O[x]; if (!en || O[x].g > en.g) en = O[x]; }
+    return en || undefined;
+  };
   var TK = (function () {
     if (!OKUYUCU) return null;
     var HZAD = ["İstiğfar ve Sureler", "Cevşen 1", "Cevşen 2", "E. Kudsiye 1", "E. Kudsiye 2", "D. Nur 1", "D. Nur 2", "Sekine", "M. Kur'an 1", "M. Kur'an 2", "Tahmidiye", "H. Hülasa 1", "H. Hülasa 2", "Son Dualar"];
@@ -573,14 +583,22 @@ HPTon.uygula();
     }
     if (!tur) return null;
     var VK = "ko_tk", V = (function () { try { return JSON.parse(LS.get(VK) || "{}") || {}; } catch (e) { return {}; } })();
-    V.m = V.m || {}; V.i = V.i || {}; V.s = V.s || {};
-    Object.keys(V.m).forEach(function (x) { if (V.m[x] < BUGUN - 120) delete V.m[x]; });
+    V.m = V.m || {}; V.i = V.i || {}; V.s = V.s || {}; V.e = V.e || {};   /* V.e: işaretin dönem sonu (Kur'an) */
+    Object.keys(V.m).forEach(function (x) { if (V.m[x] < BUGUN - 120) { delete V.m[x]; delete V.e[x]; } });
     if (!V.i[NS + lk]) V.i[NS + lk] = BUGUN;
     var ILK = V.i[NS + lk];
     var sakla = function () { LS.set(VK, JSON.stringify(V)); };
     sakla();
     var bu = gunluk ? dk(BUGUN) : (function () { var a = hepsi.filter(function (p) { return p.s <= BUGUN; }); return a.length ? a[a.length - 1] : hepsi[0]; })();
-    var isaretli = function (p) { return !!V.m[NS + p.id]; };
+    /* Kur'an yerinde linkin ilk günü her gün değiştiği için işaret, dönemin son gününe göre tanınır.
+       Dönem sonu yazılmamış eski işaretler: aynı cüz, dönemin sonundan geriye haftalıkta 13, aylıkta 30 gün içinde. */
+    var isaretler = function (p) {
+      if (tur !== "k") return V.m[NS + p.id] ? [p.id] : [];
+      var L = [], ek = "." + p.c + (YARI ? "y" + YARI : ""), geriye = p.e - p.s > 13 || q.get("ay") === "1" || q.get("ayl") === "1" ? 30 : 13;
+      for (var d = p.e - 30; d <= p.e; d++) { var id = "k" + d + ek, x = NS + id; if (V.m[x] && (V.e[x] ? V.e[x] === p.e : d >= p.e - geriye)) L.push(id); }
+      return L;
+    };
+    var isaretli = function (p) { return isaretler(p).length > 0; };
     function kazalar() {
       var L = [];
       if (gunluk) { for (var d = BUGUN - 1; d >= Math.max(ILK, BUGUN - 7); d--) L.push(dk(d)); }
@@ -592,7 +610,7 @@ HPTon.uygula();
       if (gunluk) { for (var d = Math.max(p.s + 1, BUGUN + 1); d <= BUGUN + 7; d++) { var x = dk(d); if (!isaretli(x)) return x; } return null; }
       return hepsi.filter(function (x) { return x.s > BUGUN && x.s > p.s && !isaretli(x); })[0] || null;
     }
-    var KZ = q.get("kz") || "", A = bu, kazada = false, ileride = false;
+    var bitti = false, KZ = q.get("kz") || "", A = bu, kazada = false, ileride = false;
     if (KZ) {
       var bul = gunluk ? (function () { var m = KZ.match(/^[cu](\d+)/); return m ? dk(+m[1]) : null; })() : hepsi.filter(function (p) { return p.id === KZ; })[0];
       if (bul && bul.id === KZ && bul.s < BUGUN) { A = bul; kazada = true; }
@@ -613,9 +631,15 @@ HPTon.uygula();
     }
     var PANO_TUR = { k: "kuran", c: "cevsen", u: "ucaylar" }[tur];
     function isaretle(p, v) {
-      if (v) V.m[NS + p.id] = BUGUN; else delete V.m[NS + p.id]; sakla();
+      var eski = v ? [] : isaretler(p).filter(function (id) { return id !== p.id; });
+      if (v) { V.m[NS + p.id] = BUGUN; if (tur === "k") V.e[NS + p.id] = p.e; }
+      else [p.id].concat(eski).forEach(function (id) { delete V.m[NS + id]; delete V.e[NS + id]; });
+      sakla();
+      /* Okunan cüzün kaldığı yeri silinir: yeniden açılınca yarım kalmış gibi ortadan değil, baştan açılır */
+      if (tur === "k" && p.id === A.id) { bitti = !!v; if (v && C === A.c) { [YERK, YERK + "_ad", YERK + "_t", YERK + "_o", KP + "son_" + C].forEach(function (x) { LS.set(x, ""); }); } }
       /* panolardaki "Okuma özeti" için sunucuya da bildirilir (internet yoksa sonra yeniden denenir) */
       if (AD0) hpApi({ op: "okundu", pano: PANO_TUR, ad: AD0, id: p.id, yer: p.ad, s: p.s, e: p.e, v: v ? 1 : 0 }, "ko_okundu_bekle");
+      if (AD0) eski.forEach(function (id) { hpApi({ op: "okundu", pano: PANO_TUR, ad: AD0, id: id, yer: p.ad, s: +id.slice(1).split(".")[0], e: p.e, v: 0 }, "ko_okundu_bekle"); });
     }
     /* Hatmi bırakma: WhatsApp'ta Ubeyd Polat'a isim, hatim ve yer bilgisiyle hazır mesaj açılır */
     var HB = (q.get("hb") || "").slice(0, 80) || (tur === "k" ? "Kur'an Hatmi" : tur === "c" ? "Cevşen Hatmi" : "Üç Aylar Hatmi");
@@ -645,7 +669,8 @@ HPTon.uygula();
       Object.keys(o).forEach(function (x) { if (!(o[x].g >= BUGUN - 30)) delete o[x]; });
       /* önceden okunup işaretlenen ileriki yerler: "okundu" o günlere kadar uzar (ana ekrandaki ✓ ertesi gün de görünür) */
       var e = bu.e, x = bu; if (isaretli(bu)) for (var i = 0; i < 40; i++) { var y = gunluk ? dk(x.s + 1) : hepsi.filter(function (h) { return h.s > x.s; })[0]; if (!y || !isaretli(y)) break; x = y; e = y.e; }
-      o[NS + u.toString()] = { g: BUGUN, n: kazalar().length, ok: isaretli(bu) ? 1 : 0, e: e };
+      var ok0 = NS + u.toString(), on = hpOzNorm(ok0); if (on) Object.keys(o).forEach(function (x) { if (hpOzNorm(x) === on) delete o[x]; });
+      o[ok0] = { g: BUGUN, n: kazalar().length, ok: isaretli(bu) ? 1 : 0, e: e };
       LS.set("ko_tk_ozet", JSON.stringify(o));
       if (window.hpDurumYaz) hpDurumYaz();
     }
@@ -758,7 +783,7 @@ HPTon.uygula();
       o.onclick = function (e) { if (e.target === o) o.remove(); };
       document.body.appendChild(o); return true;
     }
-    return { ciz: yenile, tur: tur, kazada: kazada || ileride, kgun: kazada || ileride ? A.s : 0, cikisSor: cikisSor };
+    return { ciz: yenile, bitti: function () { return bitti && C === A.c; }, okundu: function () { return tur === "k" && C === A.c && isaretli(A); }, tur: tur, kazada: kazada || ileride, kgun: kazada || ileride ? A.s : 0, cikisSor: cikisSor };
   })();
   var HZS = {};   /* yer no → kitap sayfası */
   var AR = "٠١٢٣٤٥٦٧٨٩";
@@ -772,7 +797,7 @@ HPTon.uygula();
     var u = new URLSearchParams(location.search); ["y", "geri", "kz", "s", "bas", "ad", "hb", "ay", "hzp"].forEach(function (x) { u.delete(x); });
     var bu = (q.get("ad") || "").slice(0, 60).toLocaleLowerCase("tr").replace(/\s+/g, " ").trim() + "|" + u.toString();
     var gun = (function () { var d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); })();
-    L = L.filter(function (x) { if (!x || !x.u || x.k === bu) return false; var o = O[x.k]; return !(o && o.ok && (o.e != null ? o.e >= gun : o.g === gun)); });
+    L = L.filter(function (x) { if (!x || !x.u || x.k === bu) return false; var o = hpOzBul(O, x.k); return !(o && o.ok && (o.e != null ? o.e >= gun : o.g === gun)); });
     if (!L.length) return;
     w.style.marginTop = "14px";
     w.innerHTML = L.map(function (x, i) {
@@ -963,7 +988,7 @@ HPTon.uygula();
     return L.length ? +L[L.length - 1].dataset.v : 0;
   }
   function yerKaydet() {
-    if (!oynadi) return; var v = ustAyet(); if (v && YERK) { LS.set(YERK, v); LS.set(YERK + "_ad", ayAdi(v));
+    if (!oynadi || (TK && TK.bitti())) return; var v = ustAyet(); if (v && YERK) { LS.set(YERK, v); LS.set(YERK + "_ad", ayAdi(v));
       /* ekranın nasıl bırakıldığı: ayetin başlığa göre konumu (dönüşte aynı görünüm) */
       LS.set(YERK + "_t", String(Date.now()));
       var ae = ayEl(v); LS.set(YERK + "_o", ae ? String(Math.round((window.koUst ? window.koUst() : 120) - ae.getBoundingClientRect().top)) : ""); }
@@ -1642,7 +1667,7 @@ HPTon.uygula();
     var AYQ = +q.get("ay") || 0;
     /* Hatim okumasında (serbest okuma değil) son 10 gün içinde bırakılan yer varsa doğrudan oradan açılır */
     var yT0 = LS.get(YERK + "_t"), yT = yT0 ? +yT0 || 0 : Date.now(), yV = +LS.get(YERK) || 0;
-    var hy = !SERB && !AYQ && yV && Date.now() - yT < 10 * 864e5 && (!(hedef >= ilk && hedef <= sonS) || yV >= +((document.querySelector("#s" + hedef + " .ay") || {}).dataset || {}).v);
+    var hy = !SERB && !AYQ && !(TK && TK.okundu()) && yV && Date.now() - yT < 10 * 864e5 && (!(hedef >= ilk && hedef <= sonS) || yV >= +((document.querySelector("#s" + hedef + " .ay") || {}).dataset || {}).v);
     if (hy && $("#devam")) $("#devam").remove();
     if (!(hy && yereDon(document.querySelector(".sayfa")))) { if (hedef >= ilk && hedef <= sonS) git(hedef); else scrollTo(0, 0); }
     if (AYQ) { if ($("#devam")) $("#devam").remove(); q.delete("ay"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {}
@@ -1676,7 +1701,7 @@ HPTon.uygula();
       if (t) return; t = setTimeout(function () { t = 0;
         var el = gorunen(); if (!el) return; var p = +el.dataset.p;
         $("#sayfaBil").textContent = "Sayfa " + p;
-        LS.set(KP + "son_" + C, p); yerKaydet();
+        if (!(TK && TK.bitti())) LS.set(KP + "son_" + C, p); yerKaydet();
       }, 200);
     };
   }
@@ -2912,6 +2937,6 @@ HPTon.uygula();
   katmanla();
 })();
 </script>
-<script src="../oku/bildirim.js?v=20261221k4"></script>
+<script src="../oku/bildirim.js?v=20261221k5"></script>
 </body>
 </html>
