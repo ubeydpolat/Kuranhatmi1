@@ -515,7 +515,7 @@ function gkHesap(a){
  const now=Date.now(),F=[4,7,10,14].map(x=>x/7),W=[20,25,25,20],b7=a.alEsik>0?a.alEsik:7;
  const info=x=>{const T=tepe(x,now),H=T.H,tp=T.tp;let peak=T.pk;if(!H.length&&x.ref>0)peak=Math.max(peak,x.ref);const al=S.gecmis.filter(g=>gEs(g,x)&&g.tip==='al'&&tms(g.t)>=Math.floor(tp/6e4)*6e4);return{peak,H,n:al.length,spent:al.reduce((q,g)=>q+(g.tutar||0),0)}};
  const I=info(a),h=hv(),base=h.ust[a.id]||0,share=h.H>0?base/h.H:0,sp=mk(a);
- const rows=F.map((f,i)=>{const d=Math.round(b7*f*2)/2,trig=I.peak*(1-d/100),reached=a.satis<=trig,amount=base*W[i]/90;return{i:i+1,d,trig,amount,reached,done:i<I.n,ok:d>=sp*3,q:amount/(reached?a.satis:trig)}});
+ const rows=F.map((f,i)=>{const d=Math.round(b7*f*2)/2,trig=I.peak*(1-d/100),reached=a.satis<=trig,amount=base*W[i]/90;return{i:i+1,d,trig,amount,reached,done:i<I.n,ok:d>=sp*3&&!mkGenis(a),q:amount/(reached?a.satis:trig)}});
  return{a,peak:I.peak,span:I.H.length?now-I.H[0].t:0,sp,rows,rez:h.R,share};
 }
 const gkU=a=>{if(!(S.nakit>0))return null;const G=gkHesap(a);if(!G)return null;
@@ -538,7 +538,7 @@ function uyarilar(){
   const n0=out.length,P=plan(a),b=dB(a),g=best(a);
   if(P.q>0){out.push({a,tip:'sat',d:g,P})}
   else if(plan(a,true).q>0&&!(a.ref>0&&b<=-alThr(a))){out.push({a,tip:'kad',g,hedef:kadSat(a)})}
-  else if(a.ref>0&&b<=-alThr(a)){const lm=lim(a),k=lm.L;if(k<=1){out.push({a,tip:'sinir',d:b,neden:lm.neden})}else{const t=Math.min(a.alTutar*(a.gorus==='dus'?0.5:1),S.nakit,k);out.push({a,tip:'al',d:b,q:t>0?t/a.satis:0,tutar:t,kisit:k<Math.min(a.alTutar,S.nakit),neden:lm.neden,hvK:lm.K})}}
+  else if(a.ref>0&&b<=-alThr(a)){const lm=lim(a),k=lm.L;if(k<=1){out.push({a,tip:'sinir',d:b,neden:lm.neden})}else{const t=Math.min(a.alTutar*(a.gorus==='dus'?0.5:1),S.nakit,k);out.push({a,tip:'al',d:b,q:t>0?t/a.satis:0,tutar:t,kisit:k<Math.min(a.alTutar*(a.gorus==='dus'?0.5:1),S.nakit),neden:lm.neden,hvK:lm.K})}}
   else if((g>0&&g>=a.satEsik-Math.min(5,a.satEsik/2))||(a.ref>0&&b<0&&b<=-alThr(a)+Math.min(5,alThr(a)/2)))out.push({a,tip:'yak',g,b});
   const z=zkU(a);if(z&&!out.slice(n0).some(x=>x.tip==='sat'||x.tip==='al'||x.tip==='sinir'))out.splice(n0,0,z);
   const gu=gkU(a);if(gu&&!out.slice(n0).some(x=>x.tip==='sat'||x.tip==='al'||x.tip==='sinir'||x.tip==='zk'))out.splice(n0,0,gu);
@@ -765,7 +765,7 @@ function birles(B,L,R){
  const M=m3(B,L,R,'');M.rev=Math.max(+L.rev||0,+R.rev||0);return M}
 let bTaban=null;try{bTaban=localStorage.getItem('esikTakip_taban')}catch(e){}
 const tabanYaz=x=>{bTaban=JS(x);try{localStorage.setItem('esikTakip_taban',bTaban)}catch(e){}};
-function bKoy(M,C){const u=S.kurUrl,a=S.kurAr;S=mig(M);if(!S.kurUrl){S.kurUrl=u;S.kurAr=a}revKayit=S.rev;tabanYaz(C);
+function bKoy(M,C){const u=S.kurUrl,a=S.kurAr;undo=null;S=mig(M);if(!S.kurUrl){S.kurUrl=u;S.kurAr=a}revKayit=S.rev;tabanYaz(C);
  try{localStorage.setItem('esikTakip',JS(S))}catch(e){}
  render();kUiYaz();kPlan()}
 // Drive'daki hâli alır; bu cihazda Drive'a gitmemiş değişiklik varsa birleştirir. Dönüş: bu cihazdaki hâlin Drive'a yazılması gerekiyorsa true.
