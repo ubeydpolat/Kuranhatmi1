@@ -352,7 +352,7 @@
     var KART = {
       kitap_kuran: '<button type="button" data-k="kuran"><img src="' + TABAN + 'ikon/kitap-kuran.jpg" alt=""><b>' + esc(T("kitap_kuran")) + '</b><small>' + esc(T("kitap_kuran_alt")) + '</small></button>',
       kitap_hizb: '<button type="button" data-k="hizb"><img src="' + TABAN + 'ikon/kitap-hizb.jpg" alt=""><b>' + esc(T("kitap_hizb")) + '</b><small>' + esc(T("kitap_hizb_alt")) + '</small></button>',
-      kitap_risale: '<button type="button" data-k="risale"><img class="rkana" src="' + TABAN + 'ikon/kitap-risale.png?v=5" alt=""><b>' + esc(T("kitap_risale")) + '</b><small>' + esc(T("kitap_risale_alt")) + '</small></button>'
+      kitap_risale: '<button type="button" data-k="risale"><img class="rkana" src="' + TABAN + 'ikon/kitap-risale.png?v=6" alt=""><b>' + esc(T("kitap_risale")) + '</b><small>' + esc(T("kitap_risale_alt")) + '</small></button>'
     };
     var sira = M ? M.gorunen("kitaplar") : ["kitap_kuran", "kitap_hizb", "kitap_risale"];
     var yon = false; try { yon = !!localStorage.getItem("hp_key"); } catch (e) {}   /* Risale-i Nur düzenlenirken yalnız yönetici cihazında görünür */
