@@ -2874,7 +2874,7 @@ HPTon.uygula();
     /* Kart dışındaki efektler. giden: ileride kalkan sayfa, gelen: altından/alttan çıkan sayfa; geride aynı hareket tersinden oynar */
     /* hız 1 (en yavaş) – 7 (en hızlı), seçim kutusundan ayarlanır (hp_gecis_hiz); süre (ms). Yeni dokunuş geçişi hemen bitirir */
     var GHIZ = [2.2, 1.6, 1.25, 1, .75, .55, .4];
-    function gecisHiz() { var v = 0; try { v = +localStorage.getItem("hp_gecis_hiz"); } catch (e) {} return v >= 1 && v <= GHIZ.length ? Math.round(v) : 4; }
+    function gecisHiz() { var v = 0; try { v = +localStorage.getItem("hp_gecis_hiz"); } catch (e) {} return v >= 1 && v <= GHIZ.length ? Math.round(v) : 5; }
     function gecisSure(tur) { return (tur === "kalkar" ? 1500 : tur === "kart" ? 1000 : 1200) * GHIZ[gecisHiz() - 1]; }
     function efektOyna(tur, K, giden, gelen, ileri) {
       var H = K.offsetHeight, sure = gecisSure(tur), golge = "0 12px 28px rgba(60,35,5,.4)", G, N, R = null;
