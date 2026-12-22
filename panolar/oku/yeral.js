@@ -380,7 +380,7 @@
         onay("hizbk", AD.hizbk, j.hizbk.etiket, esc(T("hizbk_teklif_not")) + (j.hizbk.yeni ? " (Bütün gruplar dolu olduğu için yeni bir grup açılır.)" : ""), { g: j.hizbk.g, s: j.hizbk.s });
       } else {
         if (!j.cevsen) return hata("Cevşen hatmi bilgisi alınamadı.");
-        onay("cevsen", AD.cevsen, j.cevsen.etiket, esc(T("cevsen_teklif_not")) + (j.cevsen.yeni ? " (Bütün gruplar dolu olduğu için yeni bir grup açılır.)" : ""), { g: j.cevsen.g, s: j.cevsen.s });
+        onay("cevsen", AD.cevsen, j.cevsen.etiket, j.cevsen.yeni ? "Bütün gruplar dolu olduğu için yeni bir grup açılır." : "", { g: j.cevsen.g, s: j.cevsen.s });
       }
     }, function (e) { hata(hataYaz(e)); });
   }

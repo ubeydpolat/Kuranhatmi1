@@ -86,7 +86,6 @@
     ["Mesajlar", "kuranhf_teklif_not", "Haftalık teklifindeki açıklama", "Bu hafta okuyacağınız cüz bu. Her Cuma bir sonraki cüze geçersiniz."],
     ["Mesajlar", "duyuru_kuran30", "Aylık Kur'an: Yer al duyurusu (25 Aralık'a kadar)", "25 Aralık Cuma'ya kadar, Şükrü abinin 30 günlük hatminde daha önce cüz alanlar bu ay hangi cüzü okuyorlarsa o cüzü alarak yerlerini kaydetsinler. Bu hatimden yeni yer almak isteyenler bu süre dolduktan sonra alsınlar."],
     ["Mesajlar", "duyuru_kuranhf", "Haftalık: Yer al duyurusu (25 Aralık'a kadar)", "25 Aralık Cuma'ya kadar, haftalık hatimde daha önce cüz alanlar bu hafta hangi cüzü okuyorlarsa o cüzü alarak yerlerini kaydetsinler. Bu hatimden yeni yer almak isteyenler bu süre dolduktan sonra alsınlar."],
-    ["Mesajlar", "cevsen_teklif_not", "Cevşen teklifindeki açıklama", "Her gün bir sonraki parçayı okursunuz; bugün okuyacağınız parça okuma listenizde görünür."],
     ["Mesajlar", "kayit_baslik", "Kayıttan sonra başlık", "✓ Kaydınız yapıldı"],
     ["Mesajlar", "kayit_kendi", "Kayıttan sonra (kendisi için)", "Yeriniz okuma listenize eklendi. Allah kabul etsin."],
     ["Mesajlar", "kayit_baska", "Kayıttan sonra (başkası için; {ad} = kişi)", "{ad} için yer alındı. Allah kabul etsin."],
