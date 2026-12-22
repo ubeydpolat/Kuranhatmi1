@@ -264,19 +264,19 @@
   /* ================= Risale-i Nur Külliyatı ================= */
   /* hazir: true olanların veri/<kod>.json'u var ve okunabilir; harf sırasına göre */
   var RISALE = [
-    { kod: "emirdag", ad: "Emirdağ Lâhikası" },
-    { kod: "icaz", ad: "İşârâtü'l-İ'câz" },
-    { kod: "kastamonu", ad: "Kastamonu Lâhikası" },
-    { kod: "lemalar", ad: "Lem'alar" },
-    { kod: "mektubat", ad: "Mektubat" },
-    { kod: "mesnevi", ad: "Mesnevî-i Nuriye" },
-    { kod: "muhakemat", ad: "Muhâkemat", hazir: true },
-    { kod: "sikke", ad: "Sikke-i Tasdik-i Gaybî" },
-    { kod: "sozler", ad: "Sözler" },
-    { kod: "sualar", ad: "Şualar" },
-    { kod: "tarihce", ad: "Tarihçe-i Hayat" },
     { kod: "asa", ad: "Asâ-yı Mûsâ" },
-    { kod: "imankufur", ad: "İman ve Küfür Müvazenesi" }
+    { kod: "emirdag", ad: "Emirdağ Lâhikası", hazir: true },
+    { kod: "imankufur", ad: "İman ve Küfür Müvazenesi" },
+    { kod: "icaz", ad: "İşârâtü'l-İ'câz", hazir: true },
+    { kod: "kastamonu", ad: "Kastamonu Lâhikası", hazir: true },
+    { kod: "lemalar", ad: "Lem'alar", hazir: true },
+    { kod: "mektubat", ad: "Mektubat", hazir: true },
+    { kod: "mesnevi", ad: "Mesnevî-i Nuriye", hazir: true },
+    { kod: "muhakemat", ad: "Muhâkemat", hazir: true },
+    { kod: "sikke", ad: "Sikke-i Tasdik-i Gaybî", hazir: true },
+    { kod: "sozler", ad: "Sözler", hazir: true },
+    { kod: "sualar", ad: "Şualar", hazir: true },
+    { kod: "tarihce", ad: "Tarihçe-i Hayat", hazir: true }
   ];
   var RK_IKON = '<svg width="34" height="34" viewBox="-17 -17 34 34" aria-hidden="true"><rect x="-11" y="-13" width="22" height="26" rx="2" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.2"/><path d="M-6 -7h12M-6 -2h12M-6 3h8" stroke="#1a4434" stroke-width="1.3" stroke-linecap="round"/></svg>';
   var rkLink = function (kod, s) { return TABAN + "risale-oku/?k=" + kod + (s ? "&s=" + s : "") + "&geri=" + encodeURIComponent(geri("risale")); };
