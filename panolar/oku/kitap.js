@@ -68,8 +68,8 @@
     ".kuyari .kl[hidden]{display:none}.kuyari .kl a{display:flex;gap:8px;align-items:baseline;text-decoration:none;color:inherit;font-weight:600;border-top:1px dashed currentColor;padding:6px 2px 1px}" +
     ".kuyari .kl a b{flex:1;min-width:0}.kuyari .kl a small{opacity:.75;font-weight:600}" +
     ".rkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}" +
-    ".rkkut{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:84px;padding:10px 6px;border-radius:14px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:center}" +
-    ".rkkut .i{display:flex}.rkkut img{height:56px;width:auto}.rkkut b{font-size:.82rem;font-weight:800;line-height:1.15}" +
+    ".rkkut{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:92px;padding:10px 6px;border-radius:14px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:center}" +
+    ".rkkut .i{display:flex}.rkkut img{height:68px;width:auto}.rkkut b{font-size:.82rem;font-weight:800;line-height:1.15}" +
     ".rkkut:active{transform:scale(.97)}.rkkut.sade{opacity:.5;cursor:default;border-style:dashed}";
   document.head.appendChild(css);
   var font = document.createElement("style");
