@@ -121,7 +121,10 @@ HPTon.uygula();
   .sayfa.isaretli .sbas .isim { display:inline; }
   .metinD { color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; text-align:justify; font-size:var(--yazi2,19px); line-height:var(--satir2,1.85); font-weight:600; }
   .metinD .ar { font-family:"KuranYazi","Scheherazade New",serif; direction:rtl; unicode-bidi:embed; font-weight:400; font-size:1.1em; word-spacing:-.12em; }
-  .metinD p { margin:0 0 .85em; text-indent:1.4em; }
+  .metinD p { margin:0 0 .85em; text-indent:1.4em; position:relative; }
+  /* İşaret konduğu paragrafın solunda, satırın kenarında duran altın ayraç ucu (metne bağlı konumlandığı için
+     büyüt/küçültte kaymaz, yeniden hesap gerekmez) */
+  .metinD p.im::before { content:""; position:absolute; left:-15px; top:-1px; width:9px; height:16px; background:var(--altin,#c9a24a); clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%); box-shadow:0 1px 3px rgba(0,0,0,.3); pointer-events:none; }
   .metinD p:first-child { text-indent:0; }
   .sayfa.kapak { text-align:center; padding-top:36px; padding-bottom:40px; }
   .sayfa.kapak .metinD p { text-indent:0; text-align:center; margin:0 0 .3em; }
@@ -669,7 +672,11 @@ HPTon.uygula();
     function paragrafBul(s, ix) { var sf = document.getElementById("s" + s); return sf ? sf.querySelector('.metinD p[data-ix="' + ix + '"]') : null; }
     function isaretGoster() {
       [].forEach.call(document.querySelectorAll(".sayfa.isaretli"), function (e) { e.classList.remove("isaretli"); });
-      buKitabinIsaretleri().forEach(function (x) { var e = document.getElementById("s" + x.s); if (e) e.classList.add("isaretli"); });
+      [].forEach.call(document.querySelectorAll(".metinD p.im"), function (e) { e.classList.remove("im"); });
+      buKitabinIsaretleri().forEach(function (x) {
+        var e = document.getElementById("s" + x.s); if (e) e.classList.add("isaretli");
+        var p = paragrafBul(x.s, x.ix); if (p) p.classList.add("im");
+      });
     }
     isaretGoster();
     function isaretGit(x) {
