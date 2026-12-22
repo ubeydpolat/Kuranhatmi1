@@ -513,7 +513,7 @@ const gkVar=()=>S.varliklar.filter(a=>!elde(a)&&a.alis>0&&a.satis>0);
 function gkHesap(a){
  const A=gkVar();if(!A.includes(a))return null;
  const now=Date.now(),F=[4,7,10,14].map(x=>x/7),W=[20,25,25,20],b7=a.alEsik>0?a.alEsik:7;
- const info=x=>{const T=tepe(x,now),H=T.H,tp=T.tp;let peak=T.pk;if(!H.length&&x.ref>0)peak=Math.max(peak,x.ref);const al=S.gecmis.filter(g=>gEs(g,x)&&g.tip==='al'&&tms(g.t)>=Math.floor(tp/6e4)*6e4);return{peak,H,n:al.length,spent:al.reduce((q,g)=>q+(g.tutar||0),0)}};
+ const info=x=>{const T=tepe(x,now),H=T.H,tp=T.tp;let peak=T.pk;if(!H.length&&x.ref>0)peak=Math.max(peak,x.ref);const al=S.gecmis.filter(g=>gEs(g,x)&&g.tip==='al'&&!g.elle&&tms(g.t)>=Math.floor(tp/6e4)*6e4);return{peak,H,n:al.length,spent:al.reduce((q,g)=>q+(g.tutar||0),0)}};
  const I=info(a),h=hv(),base=h.ust[a.id]||0,share=h.H>0?base/h.H:0,sp=mk(a);
  const rows=F.map((f,i)=>{const d=Math.round(b7*f*2)/2,trig=I.peak*(1-d/100),reached=a.satis<=trig,amount=base*W[i]/90;return{i:i+1,d,trig,amount,reached,done:i<I.n,ok:d>=sp*2&&!mkGenis(a),q:amount/(reached?a.satis:trig)}});
  return{a,peak:I.peak,span:I.H.length?now-I.H[0].t:0,sp,rows,rez:h.R,share};
@@ -662,8 +662,8 @@ function gtSync(){
 }
 function gtBitti(){clearTimeout(gtB);gtB=null;gtD=gtK();gtSync()}
 
-const dn=a=>{const now=Date.now(),tp=tepe(a,now).tp;const t0=Math.floor(tp/6e4)*6e4,n=S.gecmis.filter(g=>gEs(g,a)&&g.tip==='al'&&tms(g.t)>=t0).length;return n<1?'YOK':n<4?'ACIK':'BEK'};
-const harc=a=>S.havuz?S.gecmis.filter(g=>gEs(g,a)&&g.tip==='al'&&g.hid===S.havuz.id).reduce((q,g)=>q+(g.tutar||0),0):0;
+const dn=a=>{const now=Date.now(),tp=tepe(a,now).tp;const t0=Math.floor(tp/6e4)*6e4,n=S.gecmis.filter(g=>gEs(g,a)&&g.tip==='al'&&!g.elle&&tms(g.t)>=t0).length;return n<1?'YOK':n<4?'ACIK':'BEK'};
+const harc=a=>S.havuz?S.gecmis.filter(g=>gEs(g,a)&&g.tip==='al'&&!g.elle&&g.hid===S.havuz.id).reduce((q,g)=>q+(g.tutar||0),0):0;
 function adSay(ad){return S.varliklar.filter(x=>x.ad===ad).length}
 function vidBagla(s){for(const g of s.gecmis||[])if(!g.vid){const m=s.varliklar.filter(x=>x.ad===g.ad);if(m.length>1)g.bel=1;else if(m.length===1&&!g.bel)g.vid=m[0].id}}
 function gSahip(g){if(g.vid)return S.varliklar.find(x=>x.id===g.vid)||null;if(g.bel)return null;const m=S.varliklar.filter(x=>x.ad===g.ad);return m.length===1?m[0]:null}
@@ -704,7 +704,7 @@ function sinirHtml(u,a,n){const d=fmt(-u.d,1);let h,p,v='';
 function geriHak(a){if(!metal(a))return 0;try{return kHesap().filter(x=>x.a===a&&x.R>0.5).reduce((q,x)=>q+x.R,0)}catch(e){return 0}}
 function lim(a){const h=hv(),P=h.ust[a.id]||0,v=!!S.havuz,K=v?Math.max(0,P-harc(a)):P,D=v?S.varliklar.filter(x=>x!==a&&dn(x)==='ACIK').reduce((q,x)=>q+Math.max(0,(h.ust[x.id]||0)-harc(x)),0):0,nk=Math.max(0,S.nakit-h.R-D),mp0=kalan(a),gh=geriHak(a),mp=Math.max(mp0,gh),L=Math.min(K,nk,mp),neden=L===mp?(gh>mp0&&gh>1?'geri':'pay'):L===nk?(S.nakit<=0?'nakyok':D>0?'dgr':'rez'):'havuz';return{L,K,nk,mp,h,D,neden}}
 function hvSon(N0){const T=Date.now(),yeni=[];vidBagla(S);if(S.nakit>0)S.nakUyari=0;for(const a of S.varliklar)if(a.alAgirlik==null)a.alAgirlik=a.alTutar>0?+(a.alTutar/1000).toFixed(4):0;
- for(const g of S.gecmis)if(g.kz==null){g.kz=T;g.id=g.id||'i'+T+Math.random().toString(36).slice(2,7);if(g.tip==='al')yeni.push(g)}
+ for(const g of S.gecmis)if(g.kz==null){g.kz=T;g.id=g.id||'i'+T+Math.random().toString(36).slice(2,7);if(g.tip==='al'&&!g.elle)yeni.push(g)}
  if(S.nakit<0){S.nakit=0;S.nakUyari=1}
  if(!S.havuz&&yeni.some(g=>{const a=S.varliklar.find(x=>x.id===g.vid);return a&&dn(a)==='ACIK'})){const h=hvKilit(Math.max(0,N0),T);if(Object.keys(h.ust).length)S.havuz=h}
  if(S.havuz)for(const g of yeni)if(!g.hid)g.hid=S.havuz.id;
@@ -972,7 +972,7 @@ $('dkIptal').addEventListener('click',()=>{bekleyen=[];dkGoster();$('dkDosya').v
 function kHesap(){
  const bas=(S.katkiBas||'').replace(/-/g,''),B=bas?bas+'0000':'',out=[];
  for(const a of S.varliklar){
-  const R=S.gecmis.filter(g=>gEs(g,a)&&(g.tip==='sat'||g.tip==='al')).slice().sort((x,y)=>tKey(x.t).localeCompare(tKey(y.t)));
+  const R=S.gecmis.filter(g=>gEs(g,a)&&(g.tip==='sat'||g.tip==='al'&&!g.elle)).slice().sort((x,y)=>tKey(x.t).localeCompare(tKey(y.t)));
   const acik=[];
   for(const g of R){
    if(g.tip==='sat'){if(B&&tKey(g.t)<B)continue;const T=+g.tutar||((+g.q||0)*(+g.fiyat||0));if(!(g.q>0&&T>0))continue;const x={a,g,q:+g.q,T,R:T,bq:0,bT:0,n:0};acik.push(x);out.push(x);continue}
@@ -1142,7 +1142,7 @@ G.addEventListener('click',async()=>{
   await bYukle()}
  if(!S.kurUrl){S.kurUrl='https://wandering-sea-02f0.ubeydpolat.workers.dev/';S.kurAr=15}
  kUiYaz();kPlan();$('bUrl').value=S.bildUrl||'';bildGonder();if(S.kurUrl&&+S.kurAr>0)kurCek();
- try{if(!art&&JSON.stringify(hedefHesap())!==JSON.stringify(S.hedefler&&S.hedefler.h))save()}catch(e){}
+ try{if(!art){const o=JS([S.havuz,S.limUyari]);hvSon(S.nakit);const d=o!==JS([S.havuz,S.limUyari]);if(d)render();if(d||JS(hedefHesap())!==JS(S.hedefler&&S.hedefler.h))save()}}catch(e){}
 })();
 }
 </script>
