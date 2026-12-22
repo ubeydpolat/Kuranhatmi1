@@ -31,7 +31,7 @@
   var css = document.createElement("style");
   css.textContent =
     "#kitaplar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}" +
-    "#kitaplar button{display:flex;flex-direction:row;align-items:center;gap:12px;min-height:70px;padding:12px 12px;border-radius:16px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:left}" +
+    "#kitaplar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:70px;padding:12px 10px;border-radius:16px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:center}" +
     "#kitaplar img{height:44px;width:auto;border-radius:3px;box-shadow:0 2px 5px rgba(0,0,0,.25)}#kitaplar b{font-size:1.05rem;font-weight:800;line-height:1.15}#kitaplar small{display:none}" +
     "#kitaplar button:active{transform:scale(.98)}" +
     ".kpanel{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;animation:kpGel .2s ease}" +
@@ -282,7 +282,7 @@
       var alt = b.hazir ? (son && son.s ? ("Kaldığınız yer: Sayfa " + son.s) : "Okumaya başlayın") : "Yakında eklenecek";
       w.appendChild(kk(RK_IKON, b.ad, alt, b.hazir ? function () { git(TABAN + "risale-oku/?k=" + b.kod + "&geri=" + encodeURIComponent(geri("risale"))); } : null, b.hazir ? "" : "sade"));
     });
-    panel("Risale-i Nur Külliyatı", w, yd === true);
+    panel("Risale-i Nur", w, yd === true);
   }
 
   /* ================= ana ekrana yerleştirme ================= */

@@ -32,7 +32,7 @@
     ["Kitaplar", "kitap_kuran_alt", "Kur'an kartının alt yazısı", "Sayfa, cüz, sure"],
     ["Kitaplar", "kitap_hizb", "Cevşen kartının adı", "Büyük Cevşen"],
     ["Kitaplar", "kitap_hizb_alt", "Cevşen kartının alt yazısı", "Hizbü'l-Hakaik"],
-    ["Kitaplar", "kitap_risale", "Risale-i Nur kartının adı", "Risale-i Nur Külliyatı"],
+    ["Kitaplar", "kitap_risale", "Risale-i Nur kartının adı", "Risale-i Nur"],
     ["Kitaplar", "kitap_risale_alt", "Risale-i Nur kartının alt yazısı", "13 kitap"],
     ["Ayarlar: Hatim al, bırak", "ayar_hatim_baslik", "Başlık", "Hatim al, bırak"],
     ["Ayarlar: Hatim al, bırak", "ayar_hatim_al", "Hatim al satırı", "Hatim al"],
