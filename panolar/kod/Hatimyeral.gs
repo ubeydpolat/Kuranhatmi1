@@ -844,8 +844,8 @@ const HatimYerAl = (function () {
         const x = M[k], og = x.og || {}; let varOg = false;
         Object.keys(og).forEach(g => (og[g] || []).forEach((o, i) => {
           if (!(o.s >= sinir)) return; varOg = true;
-          const dk = Math.max(1, Math.round((o.s - o.b) / 60000));
-          L.push({ id: 'g' + k + '_' + g + '_' + i, t: new Date(o.b).toISOString(), tur: 'giris', pano: '', isim: x.ad, yer: '', konu: '👋 ' + x.ad + ' uygulamaya girdi', metin: '', gor: true, bitti: true, cikis: new Date(o.s).toISOString(), dk: dk });
+          const sn = Math.max(0, Math.round((o.s - o.b) / 1000));
+          L.push({ id: 'g' + k + '_' + g + '_' + i, t: new Date(o.b).toISOString(), tur: 'giris', pano: '', isim: x.ad, yer: '', konu: '👋 ' + x.ad + ' uygulamaya girdi', metin: '', gor: true, bitti: true, cikis: new Date(o.s).toISOString(), sn: sn });
         }));
         if (!varOg) { const t = Date.parse(x.son); if (t >= sinir) L.push({ id: 'g' + k, t: x.son, tur: 'giris', pano: '', isim: x.ad, yer: '', konu: '👋 ' + x.ad + (x.ks ? ' (henüz yeri yok)' : '') + ' uygulamaya girdi', metin: 'İlk giriş: ' + x.ilk.slice(0, 10) + ' · Toplam ' + x.n + ' gün', gor: true, bitti: true }); }
       });
