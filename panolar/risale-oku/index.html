@@ -828,12 +828,25 @@ HPTon.uygula();
     document.querySelectorAll(".metinD p").forEach(function (p) {
       var zt = null, basX = 0, basY = 0;
       var baslat = function (e) {
+        /* iki parmak (pinç/büyütme) değdiyse: bekleyen zamanlayıcıyı iptal et, yeniden başlatma */
+        if (e.touches && e.touches.length > 1) { clearTimeout(zt); zt = null; return; }
         if (window.rkPincte && window.rkPincte()) return;
         var t = e.touches ? e.touches[0] : e; basX = t.clientX; basY = t.clientY;
-        zt = setTimeout(function () { zt = null; try { if (navigator.vibrate) navigator.vibrate(20); } catch (x) {} paragrafMenu(p, noktadakiKelime(p, basX, basY)); }, 550);
+        clearTimeout(zt);
+        zt = setTimeout(function () {
+          zt = null;
+          /* zamanlayıcı dolduğunda da tekrar kontrol et: bu sırada pinç başlamış olabilir */
+          if (window.rkPincte && window.rkPincte()) return;
+          try { if (navigator.vibrate) navigator.vibrate(20); } catch (x) {}
+          paragrafMenu(p, noktadakiKelime(p, basX, basY));
+        }, 550);
       };
       var bitir = function () { clearTimeout(zt); zt = null; };
-      var hareket = function (e) { var t = e.touches ? e.touches[0] : e; if (Math.abs(t.clientX - basX) > 10 || Math.abs(t.clientY - basY) > 10) bitir(); };
+      var hareket = function (e) {
+        if (e.touches && e.touches.length > 1) { bitir(); return; }
+        var t = e.touches ? e.touches[0] : e;
+        if (Math.abs(t.clientX - basX) > 10 || Math.abs(t.clientY - basY) > 10) bitir();
+      };
       p.addEventListener("touchstart", baslat, { passive: true }); p.addEventListener("touchend", bitir); p.addEventListener("touchmove", hareket, { passive: true });
       p.addEventListener("mousedown", baslat); p.addEventListener("mouseup", bitir); p.addEventListener("mouseleave", bitir);
       p.addEventListener("contextmenu", function (e) { e.preventDefault(); });
