@@ -66,7 +66,11 @@
     ".kuyari .x{flex:none;background:none;border:0;font-size:1.05rem;color:inherit;opacity:.6;cursor:pointer;padding:4px 6px}" +
     ".kuyari{flex-wrap:wrap}.kuyari>span{cursor:pointer}.kuyari .kl{flex-basis:100%;display:flex;flex-direction:column;gap:4px;margin:2px 0 1px}" +
     ".kuyari .kl[hidden]{display:none}.kuyari .kl a{display:flex;gap:8px;align-items:baseline;text-decoration:none;color:inherit;font-weight:600;border-top:1px dashed currentColor;padding:6px 2px 1px}" +
-    ".kuyari .kl a b{flex:1;min-width:0}.kuyari .kl a small{opacity:.75;font-weight:600}";
+    ".kuyari .kl a b{flex:1;min-width:0}.kuyari .kl a small{opacity:.75;font-weight:600}" +
+    ".rkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}" +
+    ".rkkut{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:84px;padding:10px 6px;border-radius:14px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:center}" +
+    ".rkkut .i{display:flex}.rkkut b{font-size:.82rem;font-weight:800;line-height:1.15}" +
+    ".rkkut:active{transform:scale(.97)}.rkkut.sade{opacity:.5;cursor:default;border-style:dashed}";
   document.head.appendChild(css);
   var font = document.createElement("style");
   font.textContent = "@font-face{font-family:'NurYazi';src:url('" + OKU + "osman-taha-harfler.ttf') format('truetype');font-display:swap}" +
@@ -275,14 +279,69 @@
     { kod: "imankufur", ad: "İman ve Küfür Müvazenesi" }
   ];
   var RK_IKON = '<svg width="34" height="34" viewBox="-17 -17 34 34" aria-hidden="true"><rect x="-11" y="-13" width="22" height="26" rx="2" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.2"/><path d="M-6 -7h12M-6 -2h12M-6 3h8" stroke="#1a4434" stroke-width="1.3" stroke-linecap="round"/></svg>';
+  var rkLink = function (kod, s) { return TABAN + "risale-oku/?k=" + kod + (s ? "&s=" + s : "") + "&geri=" + encodeURIComponent(geri("risale")); };
   function risaleMenu(yd) { if (yd && yd.target) yd = false; aktif = "risale";
     var w = document.createElement("div");
+    var son = J("rk_serbest_sonyer", null);
+    if (son && son.kod) w.appendChild(kk('<svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 21s7-7.2 7-12.5A7 7 0 0 0 3 8.5C3 13.8 10 21 10 21z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2" stroke-linejoin="round"/><circle cx="10" cy="8.5" r="2.6" fill="#245e4a"/></svg>', "Kaldığınız yer", son.ad + " · Sayfa " + son.s + " · " + zaman(son.t), function () { var s2 = J("rk_serbest_sonyer", null) || son; git(rkLink(s2.kod, s2.s)); }, "vurgu"));
+    var isK = document.createElement("div"); w.appendChild(isK);
+    var isCiz = function () {
+      var L = J("rk_serbest_isaretler", []); isK.innerHTML = "";
+      if (L.length > 1) isK.appendChild(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', "İşaretleriniz (" + L.length + ")", L.slice().reverse().map(function (x) { return x.ad; }).join(" · "), function () { rkIsaretPanel(isCiz); }));
+      else if (L.length === 1) rkIsaretSatir(isK, L[0], isCiz);
+      else if (son) isK.appendChild(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', "İşaretleriniz", "Henüz yok. Okurken bir sayfaya basılı tutup bekleyin.", null, "sade"));
+    };
+    isCiz();
+    w.appendChild(baslik("Kitaplar"));
+    var g = document.createElement("div"); g.className = "rkgrid";
     RISALE.forEach(function (b) {
-      var son = b.hazir ? J("rk_" + b.kod + "_son", null) : null;
-      var alt = b.hazir ? (son && son.s ? ("Kaldığınız yer: Sayfa " + son.s) : "Okumaya başlayın") : "Yakında eklenecek";
-      w.appendChild(kk(RK_IKON, b.ad, alt, b.hazir ? function () { git(TABAN + "risale-oku/?k=" + b.kod + "&geri=" + encodeURIComponent(geri("risale"))); } : null, b.hazir ? "" : "sade"));
+      var btn = document.createElement("button"); btn.type = "button"; btn.className = "rkkut" + (b.hazir ? "" : " sade");
+      btn.innerHTML = '<span class="i">' + RK_IKON + "</span><b>" + esc(b.ad) + "</b>";
+      if (b.hazir) btn.onclick = function () { git(rkLink(b.kod)); };
+      g.appendChild(btn);
     });
+    w.appendChild(g);
     panel("Risale-i Nur", w, yd === true);
+  }
+  /* İşaret satırı: dokununca o kitabın o sayfasına gider; ✎ adını değiştirir, 🗑 siler (en çok 5, kitaplar arası ortak) */
+  function rkIsaretSatir(kap, x, yenile) {
+    var r = document.createElement("div"); r.className = "kisr";
+    r.appendChild(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', x.ad, "Sayfa " + x.s + " · " + zaman(x.t), function () { git(rkLink(x.kod, x.s)); }));
+    var du = document.createElement("button"); du.type = "button"; du.className = "ik"; du.textContent = "✎"; du.setAttribute("aria-label", "Adını değiştir");
+    var si = document.createElement("button"); si.type = "button"; si.className = "ik sil"; si.textContent = "🗑"; si.setAttribute("aria-label", "Sil");
+    r.append(du, si); kap.appendChild(r);
+    var bul = function (L) { for (var i = 0; i < L.length; i++) if (L[i].kod === x.kod && L[i].s === x.s && L[i].t === x.t) return i; return -1; };
+    var alt = function (html, f) {
+      var e = r.nextSibling && r.nextSibling.className === "kduz" ? r.nextSibling : null; if (e) e.remove();
+      var d = document.createElement("div"); d.className = "kduz"; d.innerHTML = html; r.parentNode.insertBefore(d, r.nextSibling); f(d);
+    };
+    du.onclick = function () {
+      alt('<input maxlength="30" value="' + esc(x.ad) + '"><button type="button">Kaydet</button><button type="button" class="v">Vazgeç</button>', function (d) {
+        var inp = d.querySelector("input"); inp.focus(); inp.select();
+        var kaydet = function () { var L = J("rk_serbest_isaretler", []), i = bul(L); if (i >= 0) { L[i].ad = inp.value.trim() || L[i].ad; LSs("rk_serbest_isaretler", JSON.stringify(L)); } yenile(); };
+        d.querySelector("button").onclick = kaydet; inp.addEventListener("keydown", function (e) { if (e.key === "Enter") kaydet(); });
+        d.querySelector(".v").onclick = function () { d.remove(); };
+      });
+    };
+    var siZ = 0;
+    var siGeri = function () { clearTimeout(siZ); si.classList.remove("on"); si.textContent = "🗑"; var e = r.nextSibling && r.nextSibling.className === "kduz" ? r.nextSibling : null; if (e) e.remove(); };
+    si.onclick = function () {
+      if (si.classList.contains("on")) { clearTimeout(siZ); var L = J("rk_serbest_isaretler", []), i = bul(L); if (i >= 0) { L.splice(i, 1); LSs("rk_serbest_isaretler", JSON.stringify(L)); } yenile(); return; }
+      si.classList.add("on"); si.textContent = "Sil?";
+      alt('<span style="flex:1;align-self:center;font-weight:700">Silmek için “Sil?” düğmesine yeniden dokunun.</span><button type="button" class="v">Vazgeç</button>', function (d) { d.querySelector(".v").onclick = siGeri; });
+      siZ = setTimeout(siGeri, 5000);
+    };
+  }
+  function rkIsaretPanel(ustYenile) {
+    var w = document.createElement("div");
+    var ciz = function () {
+      var L = J("rk_serbest_isaretler", []); w.innerHTML = "";
+      if (!L.length) { w.innerHTML = '<p style="text-align:center;opacity:.75">İşaret kalmadı.</p>'; }
+      L.slice().reverse().forEach(function (x) { rkIsaretSatir(w, x, ciz); });
+      var n = document.createElement("p"); n.style.cssText = "opacity:.75;font-size:.9rem;margin:10px 4px 0"; n.textContent = "En çok 5 işaret konabilir. Okurken bir sayfaya basılı tutun."; w.appendChild(n);
+      if (ustYenile) ustYenile();
+    };
+    ciz(); panel("İşaretleriniz", w);
   }
 
   /* ================= ana ekrana yerleştirme ================= */
