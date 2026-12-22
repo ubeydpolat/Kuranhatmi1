@@ -32,7 +32,7 @@
   css.textContent =
     "#kitaplar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}" +
     "#kitaplar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:70px;padding:12px 10px;border-radius:16px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:center}" +
-    "#kitaplar img{height:44px;width:auto;border-radius:3px;box-shadow:0 2px 5px rgba(0,0,0,.25)}#kitaplar b{font-size:1.05rem;font-weight:800;line-height:1.15}#kitaplar small{display:none}" +
+    "#kitaplar img{height:44px;width:auto;border-radius:3px;box-shadow:0 2px 5px rgba(0,0,0,.25)}#kitaplar img.rkana{border-radius:0;box-shadow:none}#kitaplar b{font-size:1.05rem;font-weight:800;line-height:1.15}#kitaplar small{display:none}" +
     "#kitaplar button:active{transform:scale(.98)}" +
     ".kpanel{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;animation:kpGel .2s ease}" +
     "@keyframes kpGel{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}" +
@@ -69,7 +69,7 @@
     ".kuyari .kl a b{flex:1;min-width:0}.kuyari .kl a small{opacity:.75;font-weight:600}" +
     ".rkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}" +
     ".rkkut{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:84px;padding:10px 6px;border-radius:14px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:center}" +
-    ".rkkut .i{display:flex}.rkkut img{height:56px;width:auto;border-radius:3px;box-shadow:0 2px 5px rgba(0,0,0,.25)}.rkkut b{font-size:.82rem;font-weight:800;line-height:1.15}" +
+    ".rkkut .i{display:flex}.rkkut img{height:56px;width:auto}.rkkut b{font-size:.82rem;font-weight:800;line-height:1.15}" +
     ".rkkut:active{transform:scale(.97)}.rkkut.sade{opacity:.5;cursor:default;border-style:dashed}";
   document.head.appendChild(css);
   var font = document.createElement("style");
@@ -278,7 +278,7 @@
     { kod: "sualar", ad: "Şualar", hazir: true },
     { kod: "tarihce", ad: "Tarihçe-i Hayat", hazir: true }
   ];
-  var rkKapak = function (kod) { return TABAN + "risale-oku/kapak/" + kod + ".jpg"; };
+  var rkKapak = function (kod) { return TABAN + "risale-oku/kapak/" + kod + ".png"; };
   var rkLink = function (kod, s) { return TABAN + "risale-oku/?k=" + kod + (s ? "&s=" + s : "") + "&geri=" + encodeURIComponent(geri("risale")); };
   function risaleMenu(yd) { if (yd && yd.target) yd = false; aktif = "risale";
     var w = document.createElement("div");
@@ -352,7 +352,7 @@
     var KART = {
       kitap_kuran: '<button type="button" data-k="kuran"><img src="' + TABAN + 'ikon/kitap-kuran.jpg" alt=""><b>' + esc(T("kitap_kuran")) + '</b><small>' + esc(T("kitap_kuran_alt")) + '</small></button>',
       kitap_hizb: '<button type="button" data-k="hizb"><img src="' + TABAN + 'ikon/kitap-hizb.jpg" alt=""><b>' + esc(T("kitap_hizb")) + '</b><small>' + esc(T("kitap_hizb_alt")) + '</small></button>',
-      kitap_risale: '<button type="button" data-k="risale"><img src="' + TABAN + 'ikon/kitap-risale.jpg?v=4" alt=""><b>' + esc(T("kitap_risale")) + '</b><small>' + esc(T("kitap_risale_alt")) + '</small></button>'
+      kitap_risale: '<button type="button" data-k="risale"><img class="rkana" src="' + TABAN + 'ikon/kitap-risale.png?v=5" alt=""><b>' + esc(T("kitap_risale")) + '</b><small>' + esc(T("kitap_risale_alt")) + '</small></button>'
     };
     var sira = M ? M.gorunen("kitaplar") : ["kitap_kuran", "kitap_hizb", "kitap_risale"];
     d.innerHTML = sira.map(function (k) { return KART[k] || ""; }).join("");
