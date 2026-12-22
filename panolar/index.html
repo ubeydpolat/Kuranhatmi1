@@ -299,6 +299,7 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
         var x = d.querySelector(".dt"); if (x) { x.remove(); return; }
         x = mk("div", null, "dt");
         x.append(mk("b", /^\p{Extended_Pictographic}/u.test(t.konu || "") ? t.konu : (TUR[t.tur] || "•") + " " + (t.konu || "")), mk("small", zaman(t.ilk || t.t) + (t.yer ? " · " + t.yer : "")));
+        if (turu(t) === "giris" && t.cikis) { var sa = function (v) { var dv = new Date(v); return ("0" + dv.getHours()).slice(-2) + ":" + ("0" + dv.getMinutes()).slice(-2); }; x.append(mk("small", "Giriş–çıkış: " + sa(t.t) + "–" + sa(t.cikis) + " · " + (t.dk || 1) + " dk")); }
         if (CZ[t.id]) { var c = mk("div"); c.style.cssText = "padding:8px 12px;border:1px solid #d9ad3f;border-radius:10px;font-size:.88rem"; c.append(mk("b", "✅ Yapılan değişiklik" + (CZ[t.id].t ? " · " + CZ[t.id].t : "")), mk("div", CZ[t.id].y)); x.append(c); }
         if (t.metin) { var p = mk("pre", t.metin); p.style.cssText = "white-space:pre-wrap;margin:0;font:inherit;font-size:.88rem"; x.append(p); }
         var r = mk("div", null, "d");
