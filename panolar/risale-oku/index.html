@@ -229,34 +229,68 @@ HPTon.uygula();
     document.body.appendChild(p);
   }
 
-  /* ---------- yazı büyüklüğü: iki parmakla büyüt/küçült (diğer okuma sayfalarındaki pinç ile aynı mantık).
-     Büyüt/küçült sırasında üstteki kelime ekranda aynı noktada kalsın diye: pinç başlarken üst kenara en
-     yakın kelime "ankor" olarak alınır, her boyut değişiminde (reflow'dan sonra) o kelimenin ekrandaki
-     yeni üst konumu ölçülüp fark kadar kaydırılarak eski konumuna geri getirilir. ---------- */
+  /* ---------- yazı büyüklüğü: iki parmakla büyüt/küçült — Kur'an/Cevşen okuma sayfalarındaki pinç ile
+     BİREBİR AYNI yöntem (yerTut/yerDon/harfKutu, transform ile akıcı önizleme): hareket sırasında metin
+     yeniden akıtılmaz (reflow olmaz), bunun yerine görüntü CSS transform:scale ile ölçeklenir — pürüzsüz
+     ve ekranın üstündeki harfin konduğu nokta transform-origin olduğu için o nokta zaten kıpırdamaz.
+     Parmaklar kalkınca gerçek yazı boyu bir kerede uygulanır ve kaydırma, tutulan harfin tam konumuna
+     (Range ile ölçülen karakter kutusu) geri getirilir. ---------- */
   (function () {
-    var kayitli = parseFloat(LS.get("rk_yazi")) || 19;
-    document.documentElement.style.setProperty("--yazi2", kayitli + "px");
-    var ic = $("#icerik"), basUzaklik = 0, basBuyukluk = kayitli, ankor = null, ankorY = 0;
-    function ankorBul() {
-      var ust = (window.koUst ? window.koUst() : 80) + 2;
-      var el = document.elementFromPoint(innerWidth / 2, ust);
-      return el ? (el.closest(".kel") || el.closest(".metinD p") || el.closest(".sayfa")) : null;
+    var boy = parseFloat(LS.get("rk_yazi")) || 19;
+    function harfKutu(n, o) {
+      try { var r = document.createRange(), L = n.length; if (!L) return null; if (o >= L) o = L - 1;
+        r.setStart(n, o); r.setEnd(n, o + 1); var R = r.getClientRects(); return R.length ? R[0] : r.getBoundingClientRect(); } catch (e) { return null; }
     }
-    ic.addEventListener("touchstart", function (e) {
-      if (e.touches.length === 2) {
-        basUzaklik = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-        basBuyukluk = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--yazi2")) || kayitli;
-        ankor = ankorBul(); ankorY = ankor ? ankor.getBoundingClientRect().top : 0;
-      }
+    function gorunen() {
+      var u = window.koUst ? window.koUst() : 80, en = null;
+      [].forEach.call(document.querySelectorAll("#icerik .sayfa"), function (el) { var r = el.getBoundingClientRect(); if (r.top < u && r.bottom > u) en = el; });
+      return en || document.querySelector("#icerik .sayfa");
+    }
+    function yerTut() {
+      var ust = window.koUst ? window.koUst() : 80, y = ust + Math.round(boy * 1.15), x = innerWidth / 2, n = null, o = 0, ic = $("#icerik");
+      try {
+        if (document.caretPositionFromPoint) { var c = document.caretPositionFromPoint(x, y); if (c) { n = c.offsetNode; o = c.offset; } }
+        else if (document.caretRangeFromPoint) { var g = document.caretRangeFromPoint(x, y); if (g) { n = g.startContainer; o = g.startOffset; } }
+      } catch (e) {}
+      if (n && n.nodeType === 3 && ic && ic.contains(n)) { var k = harfKutu(n, o); if (k) return { n: n, o: o, t: k.top }; }
+      var el = gorunen(); if (!el) return null;
+      var b = el.getBoundingClientRect(); return { el: el, oran: b.height ? (ust - b.top) / b.height : 0, ust: ust };
+    }
+    function yerDon(a) {
+      if (!a) return;
+      if (a.n) { var k = harfKutu(a.n, a.o); if (k) scrollTo(0, Math.max(0, scrollY + k.top - a.t)); }
+      else { var b = a.el.getBoundingClientRect(); scrollTo(0, Math.max(0, scrollY + b.top + a.oran * b.height - a.ust)); }
+    }
+    function boyUygula(yer) { document.documentElement.style.setProperty("--yazi2", boy.toFixed(1) + "px"); LS.set("rk_yazi", boy.toFixed(1)); if (yer) yerDon(yer); }
+    boyUygula();
+    var pinch = null, pinchSon = 0;
+    function pMesafe(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+    function pinchBitir() {
+      var p = pinch; pinch = null; if (!p) return;
+      var ic = $("#icerik"); ic.style.transform = ""; ic.style.transformOrigin = ""; ic.style.willChange = "";
+      pinchSon = Date.now();
+      var yeni = Math.max(15, Math.min(28, +(p.b0 * p.olcek).toFixed(1)));
+      if (yeni !== boy) { boy = yeni; boyUygula(p.yer); } else if (p.yer) yerDon(p.yer);
+    }
+    addEventListener("touchstart", function (e) {
+      if (e.touches.length !== 2 || e.target.closest(".perde, input, textarea, select")) return;
+      var ic = $("#icerik"); if (!ic || !ic.querySelector(".sayfa")) return;
+      var ust = window.koUst ? window.koUst() : 80, r = ic.getBoundingClientRect();
+      pinch = { d0: pMesafe(e.touches) || 1, b0: boy, olcek: 1, yer: yerTut() };
+      ic.style.transformOrigin = "50% " + Math.round(ust + boy * 1.15 - r.top) + "px"; ic.style.willChange = "transform";
     }, { passive: true });
-    ic.addEventListener("touchmove", function (e) {
-      if (e.touches.length !== 2 || !basUzaklik) return; e.preventDefault();
-      var u = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-      var yeni = Math.max(15, Math.min(28, basBuyukluk * (u / basUzaklik)));
-      document.documentElement.style.setProperty("--yazi2", yeni.toFixed(1) + "px");
-      if (ankor) { var fark = ankor.getBoundingClientRect().top - ankorY; if (fark) scrollBy(0, fark); }
+    addEventListener("touchmove", function (e) {
+      if (!pinch || e.touches.length !== 2) return; e.preventDefault();
+      var o = pMesafe(e.touches) / pinch.d0;
+      o = Math.max(15 / pinch.b0, Math.min(28 / pinch.b0, o));
+      pinch.olcek = o; $("#icerik").style.transform = "scale(" + o.toFixed(3) + ")";
     }, { passive: false });
-    ic.addEventListener("touchend", function (e) { if (e.touches.length < 2 && basUzaklik) { basUzaklik = 0; ankor = null; LS.set("rk_yazi", (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--yazi2")) || kayitli).toFixed(1)); } });
+    addEventListener("touchend", function (e) { if (pinch && e.touches.length < 2) pinchBitir(); }, { passive: true });
+    addEventListener("touchcancel", pinchBitir, { passive: true });
+    ["gesturestart", "gesturechange"].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false }); });
+    /* pinç sürerken veya bitiminden hemen sonra kelime basılı-tutma menüsü yanlışlıkla açılmasın */
+    window.rkPincte = function () { return pinch || Date.now() - pinchSon < 500; };
+    if (!LS.get("rk_pinch_ipucu")) { LS.set("rk_pinch_ipucu", "1"); setTimeout(function () { ipucu("Yazıyı iki parmakla büyütüp küçültebilirsiniz"); }, 1200); }
   })();
 
   function ipucu(t) { var e = $("#ipucu"); e.textContent = t; e.classList.add("gor"); clearTimeout(ipucu._z); ipucu._z = setTimeout(function () { e.classList.remove("gor"); }, 2200); }
@@ -746,6 +780,7 @@ HPTon.uygula();
     document.querySelectorAll(".metinD .kel").forEach(function (kel) {
       var zt = null, basX = 0, basY = 0;
       var baslat = function (e) {
+        if (window.rkPincte && window.rkPincte()) return;
         var t = e.touches ? e.touches[0] : e; basX = t.clientX; basY = t.clientY;
         zt = setTimeout(function () { zt = null; try { if (navigator.vibrate) navigator.vibrate(20); } catch (x) {} paragrafMenu(kel); }, 550);
       };
