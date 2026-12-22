@@ -148,6 +148,31 @@
   window.HPGirisBildir = function () { girisBildir(false); };
   setTimeout(function () { girisBildir(false); }, 2500);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) girisBildir(false); });
+  /* Oturum takibi: giriş-çıkış saatleri ve geçirilen süre (yönetici "Bugün" sayfasında isme dokununca görünür).
+     Uygulama görünür olduğu sürece arada bir (ve arka plana geçince/kapanınca) sunucuya bildirilir. */
+  var otB = 0, otAralik = null;
+  function otAdi() { return kayitli() ? LSg("hp_oku_ad") : (kayitsizKim && kayitsizKim.ad) || ""; }
+  function otGonder(kapanis) {
+    if (window.HPMetin && HPMetin.ONIZLEME) return;
+    var ad = otAdi(); if (!ad || !otB) return;
+    var veri = { op: "talepOturum", ad: ad, b: otB, s: Date.now() };
+    if (kapanis && navigator.sendBeacon) {
+      try {
+        var u = null; try { u = localStorage.getItem("hp_yeral_api"); } catch (e) {}
+        if (!u) u = (window.HP_APILER || [])[0];
+        if (u && navigator.sendBeacon(u, new Blob([JSON.stringify(veri)], { type: "text/plain;charset=UTF-8" }))) return;
+      } catch (e) {}
+    }
+    cagir("talepOturum", { ad: ad, b: otB, s: Date.now() }).then(function () {}, function () {});
+  }
+  function otBaslat() {
+    if (otB || (window.HPMetin && HPMetin.ONIZLEME) || !otAdi()) return;
+    otB = Date.now();
+    clearInterval(otAralik); otAralik = setInterval(function () { if (!document.hidden) otGonder(false); }, 60000);
+  }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) { otGonder(true); otB = 0; } else otBaslat(); });
+  addEventListener("pagehide", function () { otGonder(true); });
+  setTimeout(otBaslat, 2600);
   var telHane = function (s) { var d = String(s || "").replace(/\D/g, ""); if (d.indexOf("0090") === 0) d = d.slice(4); else if (d.indexOf("90") === 0 && d.length >= 12) d = d.slice(2); if (d.charAt(0) === "0") d = d.slice(1); return d; };
   var telBicim = function (inp) {
     inp.addEventListener("input", function () {

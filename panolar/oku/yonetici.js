@@ -615,7 +615,9 @@
       if (/^(giris|okudum|kayit|birak)$/.test(acik)) (V.L || []).forEach(function (t) {
         if (gunu(t.t) !== bg || turu(t) !== acik || !t.isim || fold(t.isim) !== a) return;
         var P = HTM.filter(function (x) { return x[0] === t.pano; })[0], y = String(t.yer || "");
-        h += "<p><b>" + saat(t.t) + "</b><span>" + (acik === "giris" ? "Uygulamaya girdi" : esc(acik === "okudum" || !P ? y : P[1] + " · " + y)) + "</span></p>";
+        var gy = acik === "giris" ? (t.cikis ? saat(t.t) + "–" + saat(t.cikis) : saat(t.t)) : saat(t.t);
+        var gs = acik === "giris" ? (t.cikis ? (t.dk || 1) + " dk okudu" : "Uygulamaya girdi") : esc(acik === "okudum" || !P ? y : P[1] + " · " + y);
+        h += "<p><b>" + gy + "</b><span>" + gs + "</span></p>";
       });
       return /^(okudum|kayit|birak)$/.test(acik) ? h : h + yerSatir(yerleri(V, ad));
     }

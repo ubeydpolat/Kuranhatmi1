@@ -816,13 +816,39 @@ const HatimYerAl = (function () {
       return { ok: true };
     });
   }
-  /* Bilgi ekranı listesi: talepler + son 3 günün girişleri ve "Okudum" işaretleri, en yeni üstte */
+  /* Oturumlar: okuma uygulaması açıkken (yeral.js) belli aralıklarla, ve uygulama arka plana geçince gönderilir;
+     her kişinin günlük og (oturumlar) dizisinde {b: başlangıç ms, s: son görülme ms} tutulur → giriş-çıkış saati ve geçirilen süre. */
+  function oturum_(b) {
+    const ad = adTemiz(b.ad); if (!ad || ad.length < 2) return { ok: true };
+    const bas = +b.b, simdi = +b.s || Date.now();
+    if (!(bas > 0) || !(simdi >= bas) || simdi - bas > 6 * 3600e3) return { ok: true };   /* saçma/çok uzun değer yok say */
+    const k = hsLow(ad), gun = Utilities.formatDate(new Date(bas), 'Europe/Istanbul', 'yyyyMMdd');
+    return IC.kilitle_(() => {
+      const M = girisOku_(), now = new Date(simdi).toISOString(), x = M[k] || { ad: ad, ilk: now, n: 0 };
+      x.ad = ad; x.son = now; M[k] = x;
+      x.og = x.og || {};
+      const G = x.og[gun] = x.og[gun] || [], onceki = G[G.length - 1];
+      if (onceki && onceki.b === bas) onceki.s = simdi;   /* aynı oturumun devamı (heartbeat ya da kapanış) */
+      else { G.push({ b: bas, s: simdi }); if (G.length > 40) G.splice(0, G.length - 40); }
+      const gunler = Object.keys(x.og).sort(); if (gunler.length > 10) gunler.slice(0, gunler.length - 10).forEach(g => delete x.og[g]);
+      girisDosyasi_(true).setContent(JSON.stringify(M));
+      return { ok: true };
+    });
+  }
+  /* Bilgi ekranı listesi: talepler + son 3 günün girişleri (oturum varsa giriş-çıkış saati ve süresiyle) ve "Okudum" işaretleri, en yeni üstte */
   function bilgiListe_() {
     const L = talepOku_().slice(), sinir = Date.now() - 3 * 864e5, PA = { kuran: "Kur'an", kuran30: 'Aylık', kuranhf: 'Haftalık', ucaylar: 'Üç Aylar', cevsen: 'Cevşen', hizbk: "Hizbü'l-Kur'an" };
     try {
       const M = girisOku_();
-      Object.keys(M).forEach(k => { const x = M[k], t = Date.parse(x.son); if (!(t >= sinir)) return;
-        L.push({ id: 'g' + k, t: x.son, tur: 'giris', pano: '', isim: x.ad, yer: '', konu: '👋 ' + x.ad + (x.ks ? ' (henüz yeri yok)' : '') + ' uygulamaya girdi', metin: 'İlk giriş: ' + x.ilk.slice(0, 10) + ' · Toplam ' + x.n + ' gün', gor: true, bitti: true }); });
+      Object.keys(M).forEach(k => {
+        const x = M[k], og = x.og || {}; let varOg = false;
+        Object.keys(og).forEach(g => (og[g] || []).forEach((o, i) => {
+          if (!(o.s >= sinir)) return; varOg = true;
+          const dk = Math.max(1, Math.round((o.s - o.b) / 60000));
+          L.push({ id: 'g' + k + '_' + g + '_' + i, t: new Date(o.b).toISOString(), tur: 'giris', pano: '', isim: x.ad, yer: '', konu: '👋 ' + x.ad + ' uygulamaya girdi', metin: '', gor: true, bitti: true, cikis: new Date(o.s).toISOString(), dk: dk });
+        }));
+        if (!varOg) { const t = Date.parse(x.son); if (t >= sinir) L.push({ id: 'g' + k, t: x.son, tur: 'giris', pano: '', isim: x.ad, yer: '', konu: '👋 ' + x.ad + (x.ks ? ' (henüz yeri yok)' : '') + ' uygulamaya girdi', metin: 'İlk giriş: ' + x.ilk.slice(0, 10) + ' · Toplam ' + x.n + ' gün', gor: true, bitti: true }); }
+      });
     } catch (e) {}
     try {
       const f = dosya_('dosya_okukayit_h', 'okuma-kayit.json');
@@ -836,6 +862,7 @@ const HatimYerAl = (function () {
   }
   function talep_(b) {
     if (b.op === 'talepGiris') return giris_(b);   /* herkese açık: okuma uygulaması açılınca */
+    if (b.op === 'talepOturum') return oturum_(b);   /* herkese açık: okuma uygulaması açıkken aralıklarla ve kapanınca */
     if (b.op === 'talepAksaklik') return aksaklik_(b);   /* herkese açık: okuma uygulaması ☰ Menü → Aksaklık bildir */
     if (/^talepPush/.test(b.op)) return b.op === 'talepPushDene' ? (sifreDogru_(b.k) ? { kod: pushGonder_(String(b.e || '-')) } : { error: 'auth' }) : push_(b);
     if (!sifreDogru_(b.k)) return { error: 'auth' };
@@ -1799,7 +1826,7 @@ const HatimYerAl = (function () {
     return { ids: hfTkIds_(), tamam: !!d.tamam };
   }
 
-  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler'];
+  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
