@@ -100,7 +100,7 @@
   var aktif = "";
   addEventListener("pageshow", function (e) { if (e.persisted) { try { sessionStorage.removeItem("hp_kitap_ac"); } catch (x) {}
     /* okumadan geri gelince kitabın menüsü yeni kaldığı yerle yeniden çizilir (eski yer görünmesin) */
-    if (yigin.length === 1 && (aktif === "kuran" || aktif === "hizb")) { var a = aktif, eski = yigin.pop(); if (a === "kuran") kuranMenu(true); else hizbMenu(true); if (eski) eski.remove(); } } });   /* yenisi eskisinin üstüne konup sonra eskisi kaldırılır: arada ana ekran görünmez */
+    if (yigin.length === 1 && (aktif === "kuran" || aktif === "hizb" || aktif === "risale")) { var a = aktif, eski = yigin.pop(); if (a === "kuran") kuranMenu(true); else if (a === "hizb") hizbMenu(true); else risaleMenu(true); if (eski) eski.remove(); } } });   /* yenisi eskisinin üstüne konup sonra eskisi kaldırılır: arada ana ekran görünmez */
   function git(u) {
     /* sayfa önbellekten değil yeniden açılırsa da kitabın menüsü açılsın */
     if (aktif) try { sessionStorage.setItem("hp_kitap_ac", aktif); } catch (e) {}
@@ -257,6 +257,34 @@
     panel("Hizbü'l-Hakaik", w, yd === true);
   }
 
+  /* ================= Risale-i Nur Külliyatı ================= */
+  /* hazir: true olanların veri/<kod>.json'u var ve okunabilir; harf sırasına göre */
+  var RISALE = [
+    { kod: "emirdag", ad: "Emirdağ Lâhikası" },
+    { kod: "icaz", ad: "İşârâtü'l-İ'câz" },
+    { kod: "kastamonu", ad: "Kastamonu Lâhikası" },
+    { kod: "lemalar", ad: "Lem'alar" },
+    { kod: "mektubat", ad: "Mektubat" },
+    { kod: "mesnevi", ad: "Mesnevî-i Nuriye" },
+    { kod: "muhakemat", ad: "Muhâkemat", hazir: true },
+    { kod: "sikke", ad: "Sikke-i Tasdik-i Gaybî" },
+    { kod: "sozler", ad: "Sözler" },
+    { kod: "sualar", ad: "Şualar" },
+    { kod: "tarihce", ad: "Tarihçe-i Hayat" },
+    { kod: "asa", ad: "Asâ-yı Mûsâ" },
+    { kod: "imankufur", ad: "İman ve Küfür Müvazenesi" }
+  ];
+  var RK_IKON = '<svg width="34" height="34" viewBox="-17 -17 34 34" aria-hidden="true"><rect x="-11" y="-13" width="22" height="26" rx="2" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.2"/><path d="M-6 -7h12M-6 -2h12M-6 3h8" stroke="#1a4434" stroke-width="1.3" stroke-linecap="round"/></svg>';
+  function risaleMenu(yd) { if (yd && yd.target) yd = false; aktif = "risale";
+    var w = document.createElement("div");
+    RISALE.forEach(function (b) {
+      var son = b.hazir ? J("rk_" + b.kod + "_son", null) : null;
+      var alt = b.hazir ? (son && son.s ? ("Kaldığınız yer: Sayfa " + son.s) : "Okumaya başlayın") : "Yakında eklenecek";
+      w.appendChild(kk(RK_IKON, b.ad, alt, b.hazir ? function () { git(TABAN + "risale-oku/?k=" + b.kod + "&geri=" + encodeURIComponent(geri("risale"))); } : null, b.hazir ? "" : "sade"));
+    });
+    panel("Risale-i Nur Külliyatı", w, yd === true);
+  }
+
   /* ================= ana ekrana yerleştirme ================= */
   function kartlar() {
     var d = document.createElement("div"); d.id = "kitaplar";
@@ -264,14 +292,16 @@
     var M = window.HPMetin, T = function (k) { return M ? M.T(k) : k; };
     var KART = {
       kitap_kuran: '<button type="button" data-k="kuran"><img src="' + TABAN + 'ikon/kitap-kuran.jpg" alt=""><b>' + esc(T("kitap_kuran")) + '</b><small>' + esc(T("kitap_kuran_alt")) + '</small></button>',
-      kitap_hizb: '<button type="button" data-k="hizb"><img src="' + TABAN + 'ikon/kitap-hizb.jpg" alt=""><b>' + esc(T("kitap_hizb")) + '</b><small>' + esc(T("kitap_hizb_alt")) + '</small></button>'
+      kitap_hizb: '<button type="button" data-k="hizb"><img src="' + TABAN + 'ikon/kitap-hizb.jpg" alt=""><b>' + esc(T("kitap_hizb")) + '</b><small>' + esc(T("kitap_hizb_alt")) + '</small></button>',
+      kitap_risale: '<button type="button" data-k="risale"><img src="' + TABAN + 'ikon/kitap-risale.jpg" alt=""><b>' + esc(T("kitap_risale")) + '</b><small>' + esc(T("kitap_risale_alt")) + '</small></button>'
     };
-    var sira = M ? M.gorunen("kitaplar") : ["kitap_kuran", "kitap_hizb"];
+    var sira = M ? M.gorunen("kitaplar") : ["kitap_kuran", "kitap_hizb", "kitap_risale"];
     d.innerHTML = sira.map(function (k) { return KART[k] || ""; }).join("");
-    if (sira.length === 1) d.style.gridTemplateColumns = "1fr";
-    var a = d.querySelector('[data-k="kuran"]'), b = d.querySelector('[data-k="hizb"]');
+    d.style.gridTemplateColumns = "repeat(" + Math.max(1, sira.length) + ",1fr)";
+    var a = d.querySelector('[data-k="kuran"]'), b = d.querySelector('[data-k="hizb"]'), c = d.querySelector('[data-k="risale"]');
     if (a) a.onclick = function () { kuranMenu(); };
     if (b) b.onclick = function () { hizbMenu(); };
+    if (c) c.onclick = function () { risaleMenu(); };
     return d;
   }
   /* Sayfa içi uyarı: okuma hatırlatmasının saati geçmiş, o günün yeri işaretlenmemiş */
@@ -325,7 +355,7 @@
     if (!document.getElementById("kitaplar") && !kartYok) ana.insertBefore(kartlar(), ana.firstChild);
     if (!document.getElementById("kUyari") && ana.querySelector("a.yer")) { var u = uyari(); if (u) ana.insertBefore(u, ana.firstChild); }
     var ac = null; try { ac = sessionStorage.getItem("hp_kitap_ac"); } catch (e) {}
-    if (ac && !yigin.length) { try { sessionStorage.removeItem("hp_kitap_ac"); } catch (e) {} var yd = !!(history.state && history.state.kp); var nv = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {}; if (!yd && nv.type === "back_forward") { document.documentElement.classList.remove("kDon"); return; }   /* geriyle ana ekrana inilmişse menü açılmaz */ if (ac === "hizb") hizbMenu(yd); else kuranMenu(yd); }
+    if (ac && !yigin.length) { try { sessionStorage.removeItem("hp_kitap_ac"); } catch (e) {} var yd = !!(history.state && history.state.kp); var nv = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {}; if (!yd && nv.type === "back_forward") { document.documentElement.classList.remove("kDon"); return; }   /* geriyle ana ekrana inilmişse menü açılmaz */ if (ac === "hizb") hizbMenu(yd); else if (ac === "risale") risaleMenu(yd); else kuranMenu(yd); }
   }
   var ana = document.getElementById("liste");
   if (ana) { new MutationObserver(function () { setTimeout(yerlestir, 0); }).observe(ana, { childList: true }); setTimeout(yerlestir, 0); setTimeout(yerlestir, 3000); }

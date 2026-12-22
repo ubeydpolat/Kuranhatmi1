@@ -32,6 +32,8 @@
     ["Kitaplar", "kitap_kuran_alt", "Kur'an kartının alt yazısı", "Sayfa, cüz, sure"],
     ["Kitaplar", "kitap_hizb", "Cevşen kartının adı", "Büyük Cevşen"],
     ["Kitaplar", "kitap_hizb_alt", "Cevşen kartının alt yazısı", "Hizbü'l-Hakaik"],
+    ["Kitaplar", "kitap_risale", "Risale-i Nur kartının adı", "Risale-i Nur Külliyatı"],
+    ["Kitaplar", "kitap_risale_alt", "Risale-i Nur kartının alt yazısı", "13 kitap"],
     ["Ayarlar: Hatim al, bırak", "ayar_hatim_baslik", "Başlık", "Hatim al, bırak"],
     ["Ayarlar: Hatim al, bırak", "ayar_hatim_al", "Hatim al satırı", "Hatim al"],
     ["Ayarlar: Hatim al, bırak", "ayar_hatim_al_alt", "Hatim al satırının alt yazısı", "Kur'an · Üç Aylar · Cevşen · Mübarek gün"],
@@ -102,6 +104,7 @@
   var B = [
     ["kitaplar", "kitap_kuran", "Kur'an-ı Kerîm kartı"],
     ["kitaplar", "kitap_hizb", "Büyük Cevşen kartı"],
+    ["kitaplar", "kitap_risale", "Risale-i Nur Külliyatı kartı"],
     ["yeral", "kuran", "Dönerli Kur'an Hatmi"],
     ["yeral", "kuran30", "Aylık Kur'an Hatmi"],
     ["yeral", "kuranhf", "Haftalık Kur'an Hatmi"],
