@@ -1443,7 +1443,10 @@ HPTon.uygula();
     var sonP = "";
     function kalanYaz() {
       var S = [].slice.call(document.querySelectorAll("#icerik .sayfa")); if (!S.length) { kal.textContent = ""; sonP = ""; document.getElementById("sayfaB").textContent = ""; return ""; }
-      var orta = innerHeight / 2, i = S.findIndex(function (x) { return x.getBoundingClientRect().bottom > orta; }); if (i < 0) i = S.length - 1;
+      /* Sayfa, ekranın ortasına değil başlığın hemen altına (koUst) göre belirlenir: ekran dönünce
+         okunan yer orada tutulduğundan (bkz. "capa" mekanizması), sayfa numarası da oraya göre sayılmalı;
+         yoksa dikeyde/yatayda ekran ortası çok farklı bir yere denk geldiğinden sayfa numarası yersiz değişir. */
+      var orta = (window.koUst ? window.koUst() : 80) + 2, i = S.findIndex(function (x) { return x.getBoundingClientRect().bottom > orta; }); if (i < 0) i = S.length - 1;
       /* Parçalı yerlerde (Yerlerim) sayfalar bütün yerlerin toplamı üzerinden sayılır */
       var cur = S[i], k = cur.dataset.k, anh = function (x) { return (x.dataset.k || "") + ":" + (x.dataset.p || x.id); };
       var P = []; S.forEach(function (x) { var p = anh(x); if (P.indexOf(p) < 0) P.push(p); });
@@ -2152,7 +2155,9 @@ HPTon.uygula();
       var kal = document.createElement("div"); kal.className = "syfK"; d.querySelector(".tkrUst b").after(kal);
       var sonNo = 0, kalR = 0;
       var kalYaz = function () {
-        var M = ic.querySelectorAll("i.tp"), orta = ic.getBoundingClientRect().top + ic.clientHeight / 2, no = 1;
+        /* Burada da ekranın ortası değil, en üstteki satırın tutulduğu yer (PAY) esas alınır: yoksa
+           ekran dönünce (tcDon üstteki satırı korurken) sayfa numarası yersiz değişir. */
+        var M = ic.querySelectorAll("i.tp"), orta = ic.getBoundingClientRect().top + (typeof PAY === "number" ? PAY : 6) + 2, no = 1;
         for (var j = 0; j < M.length; j++) { if (M[j].getBoundingClientRect().top <= orta) no = tP.indexOf(+M[j].dataset.p) + 1; else break; }
         if (ic.scrollTop >= enCok() - 2) no = tP.length;
         if (no === sonNo) return; var ilk = !sonNo; sonNo = no;
