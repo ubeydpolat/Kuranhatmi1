@@ -32,7 +32,7 @@
   css.textContent =
     "#kitaplar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}" +
     "#kitaplar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:70px;padding:12px 10px;border-radius:16px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:center}" +
-    "#kitaplar img{height:44px;width:auto;border-radius:3px;box-shadow:0 2px 5px rgba(0,0,0,.25)}#kitaplar img.rkana{border-radius:0;box-shadow:none}#kitaplar b{font-size:1.05rem;font-weight:800;line-height:1.15}#kitaplar small{display:none}" +
+    "#kitaplar img{height:44px;width:auto;border-radius:3px;box-shadow:0 2px 5px rgba(0,0,0,.25)}#kitaplar img.rkana{height:50px;border-radius:0;box-shadow:none}#kitaplar b{font-size:1.05rem;font-weight:800;line-height:1.15}#kitaplar small{display:none}" +
     "#kitaplar button:active{transform:scale(.98)}" +
     ".kpanel{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;animation:kpGel .2s ease}" +
     "@keyframes kpGel{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}" +
@@ -68,8 +68,8 @@
     ".kuyari .kl[hidden]{display:none}.kuyari .kl a{display:flex;gap:8px;align-items:baseline;text-decoration:none;color:inherit;font-weight:600;border-top:1px dashed currentColor;padding:6px 2px 1px}" +
     ".kuyari .kl a b{flex:1;min-width:0}.kuyari .kl a small{opacity:.75;font-weight:600}" +
     ".rkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}" +
-    ".rkkut{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:92px;padding:10px 6px;border-radius:14px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:center}" +
-    ".rkkut .i{display:flex}.rkkut img{height:68px;width:auto}.rkkut b{font-size:.82rem;font-weight:800;line-height:1.15}" +
+    ".rkkut{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:100px;padding:10px 6px;border-radius:14px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:center}" +
+    ".rkkut .i{display:flex}.rkkut img{height:76px;width:auto}.rkkut b{font-size:.82rem;font-weight:800;line-height:1.15}" +
     ".rkkut:active{transform:scale(.97)}.rkkut.sade{opacity:.5;cursor:default;border-style:dashed}";
   document.head.appendChild(css);
   var font = document.createElement("style");
