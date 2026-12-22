@@ -48,8 +48,14 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   .iki { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
   .iki a { display:flex; align-items:center; justify-content:center; gap:8px; min-height:56px; border-radius:14px; background:var(--acc); color:#fff; text-decoration:none; font-weight:700; font-size:1.05rem; }
   :root[data-theme=dark] .iki a { color:#0d1a16; }
-  .bugun { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:6px 14px; margin-bottom:16px; }
-  details.bugun { margin-top:0; } .bugun > summary { font-size:1rem; font-weight:700; padding:8px 0; }
+  .bugun { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:6px 14px; margin-bottom:16px; cursor:pointer; }
+  .bugun .ac { font-size:1rem; font-weight:700; padding:8px 0; }
+  .bugunOrtu { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:50; display:flex; align-items:flex-end; }
+  .bugunOrtu[hidden] { display:none; }
+  .bugunPen { background:var(--bg); width:100%; max-height:88vh; border-radius:16px 16px 0 0; display:flex; flex-direction:column; overflow:hidden; }
+  .bugunUst { position:sticky; top:0; display:flex; align-items:center; justify-content:space-between; padding:14px 16px; font-weight:700; font-size:1.05rem; background:var(--card); border-bottom:1px solid var(--line); }
+  .bugunUst button { margin:0; min-width:40px; min-height:40px; padding:0; border-radius:10px; font-size:1.1rem; line-height:1; }
+  .bugunIc { overflow-y:auto; padding:0 14px 14px; }
   .bsat { display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--line); text-decoration:none; color:inherit; min-height:48px; }
   .bsat:first-of-type { border-top:0; } .bsat>span.b { flex:0 0 1.6rem; text-align:center; font-size:1.15rem; }
   .bsat>span.y { flex:1 1 auto; } .bsat small { display:block; color:var(--soft); }
@@ -83,15 +89,24 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   <input type="search" id="ara" placeholder="🔍 İsim ara (bütün panolarda)" aria-label="İsim ara" autocomplete="off" spellcheck="false" autocapitalize="words">
   <div id="oneri" hidden></div>
   <div class="iki"><a href="ortak/#kisiler">👥 Kişiler</a><a href="ortak/#mesajlar">💬 Mesajlar</a></div>
-  <details class="bugun" id="bugunK">
-    <summary>📅 Bugün</summary>
-    <div class="bsat" id="bOku"><span class="b">⏰</span><span class="y">Okumayanlar<small id="bOkuY">Yükleniyor…</small></span></div>
-    <div id="okList" hidden></div>
-    <div class="bsat" id="bBos"><span class="b">📭</span><span class="y">Boş yerler<small id="bBosY">Yükleniyor…</small></span></div>
-    <div class="bsat" id="bTlp" role="button" tabindex="0" style="cursor:pointer"><span class="b">🔔</span><span class="y">Hareketler<small id="bTlpY">Yükleniyor…</small></span><span id="bTlpS"></span></div>
-    <div id="talepler" hidden></div>
-  </details>
-  <script>(function(){var d=document.getElementById("bugunK");try{d.open=localStorage.getItem("hp_bugun_acik")==="1";}catch(e){}d.addEventListener("toggle",function(){try{localStorage.setItem("hp_bugun_acik",d.open?"1":"0");}catch(e){}});})();</script>
+  <div class="bugun" id="bugunAc" role="button" tabindex="0"><div class="ac">📅 Bugün</div></div>
+  <div class="bugunOrtu" id="bugunOrtu" hidden>
+    <div class="bugunPen" role="dialog" aria-modal="true" aria-label="Bugün">
+      <div class="bugunUst"><span>📅 Bugün</span><button type="button" id="bugunKapat" aria-label="Kapat">✕</button></div>
+      <div class="bugunIc">
+        <div class="bsat" id="bOku"><span class="b">⏰</span><span class="y">Okumayanlar<small id="bOkuY">Yükleniyor…</small></span></div>
+        <div id="okList" hidden></div>
+        <div class="bsat" id="bBos"><span class="b">📭</span><span class="y">Boş yerler<small id="bBosY">Yükleniyor…</small></span></div>
+        <div class="bsat" id="bTlp" role="button" tabindex="0" style="cursor:pointer"><span class="b">🔔</span><span class="y">Hareketler<small id="bTlpY">Yükleniyor…</small></span><span id="bTlpS"></span></div>
+        <div id="talepler" hidden></div>
+      </div>
+    </div>
+  </div>
+  <script>(function(){var ac=document.getElementById("bugunAc"),o=document.getElementById("bugunOrtu"),k=document.getElementById("bugunKapat");
+    function ac1(){o.hidden=false;}function kp(){o.hidden=true;}
+    ac.onclick=ac1;ac.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();ac1();}};
+    k.onclick=kp;
+  })();</script>
   <a class="pano" href="kuran/"><span class="i">📖</span><span>Kur'an Hatimi<small>30 cüz, haftalık / Ramazan'da günlük</small></span></a>
   <a class="pano" href="kuran/?sutun=ay"><span class="i">🗓️</span><span>Aylık Kur'an Hatmi<small>Her ayın 1'inde bir sonraki cüz</small></span></a>
   <a class="pano" href="kuran/?sutun=hf"><span class="i">📆</span><span>Haftalık Kur'an Hatmi<small>Her Cuma bir sonraki cüz, Ramazan dahil</small></span></a>
