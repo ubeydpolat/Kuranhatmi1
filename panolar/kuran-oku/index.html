@@ -1046,7 +1046,8 @@ HPTon.uygula();
     if (!oynadi || (TK && TK.bitti())) return; var v = ustAyet(); if (v && YERK) { LS.set(YERK, v); LS.set(YERK + "_ad", ayAdi(v));
       /* ekranın nasıl bırakıldığı: ayetin başlığa göre konumu (dönüşte aynı görünüm) */
       LS.set(YERK + "_t", String(Date.now()));
-      var ae = ayEl(v); LS.set(YERK + "_o", ae ? String(Math.round((window.koUst ? window.koUst() : 120) - ae.getBoundingClientRect().top)) : ""); }
+      var ae = ayEl(v); LS.set(YERK + "_o", ae ? String(Math.round((window.koUst ? window.koUst() : 120) - ae.getBoundingClientRect().top)) : "");
+      LS.set(YERK + "_b", ae ? innerWidth + "x" + Math.round(ae.getBoundingClientRect().height) : ""); }
     if (v && SERB) {
       var sf = gorunen(), p = sf ? +sf.dataset.p : 0;
       if (HZ) LS.set("hz_serbest_sonyer", JSON.stringify({ hz: HZ, tum: TUM ? 1 : 0, ad: HZ_SIMDI, p: p, t: Date.now() }));
@@ -1266,7 +1267,9 @@ HPTon.uygula();
   /* Ekran yatay/dikey çevrilince okunan yer kaymasın: en üstteki satırın ilk harfi sürekli tutulur,
      ekran dönünce aynı satır yine en üste (başlığın / şeridin hemen altına) getirilir. */
   (function () {
-    var capa = null, yonY = innerWidth > innerHeight, donuyor = 0, tutIs = 0;
+    /* Dönüşten sonra tutulan harf değiştirilmez (kilit): yoksa her çevirişte yeni satırın başı tutulur, yer geriye kayar.
+       Okuyucu dokununca (ya da sayfa kendiliğinden ilerleyince) kilit kalkar, yeni yer tutulur. */
+    var capa = null, enY = innerWidth, donuyor = 0, tutIs = 0, kilit = false, geri = [];
     /* satırın başı (sağ uç) tutulur; yatayda satır uzadığından ortadaki harf başka satıra düşebilir */
     function basTut() {
       var a = tamCapa(); if (!a || !a.n) return a;
@@ -1277,14 +1280,24 @@ HPTon.uygula();
       }
       return a;
     }
-    function tut() { if (!donuyor) { try { capa = basTut() || capa; } catch (e) {} } }
+    function yerinde() {
+      var k = capa && capa.n && capa.n.isConnected && harfKutu(capa.n, capa.o); if (!k) return false;
+      return Math.abs(k.top - (window.koUst ? window.koUst() : 80)) < boy * 2.5 || scrollY >= document.documentElement.scrollHeight - innerHeight - 2;
+    }
+    function tut() {
+      if (donuyor || document.querySelector(".tkrMod")) return;
+      if (kilit && yerinde()) return;
+      kilit = false; try { capa = basTut() || capa; } catch (e) {}
+    }
+    ["touchstart", "wheel", "keydown", "mousedown"].forEach(function (t) { addEventListener(t, function () { kilit = false; clearTimeout(donuyor); donuyor = 0; geri.forEach(clearTimeout); geri = []; }, { passive: true }); });
     addEventListener("scroll", function () { clearTimeout(tutIs); tutIs = setTimeout(tut, 180); }, { passive: true });
     [800, 2000].forEach(function (ms) { setTimeout(tut, ms); });
     function dondu() {
-      var y = innerWidth > innerHeight; if (y === yonY) return; yonY = y;
+      if (innerWidth === enY) return; enY = innerWidth;
       var c = capa; if (!c) return;
+      kilit = true; clearTimeout(tutIs); geri.forEach(clearTimeout);
       clearTimeout(donuyor); donuyor = setTimeout(function () { donuyor = 0; tut(); }, 1100);
-      [40, 200, 450, 800].forEach(function (ms) { setTimeout(function () { try { if (tamCapaDon(c) && ms === 800 && window.koOturt) window.koOturt(); } catch (e) {} }, ms); });
+      geri = [0, 40, 200, 450, 800].map(function (ms) { return setTimeout(function () { try { if (tamCapaDon(c) && ms === 800 && window.koOturt) window.koOturt(); } catch (e) {} }, ms); });
     }
     addEventListener("resize", dondu); addEventListener("orientationchange", function () { setTimeout(dondu, 60); });
   })();
@@ -1644,7 +1657,11 @@ HPTon.uygula();
     /* Yazı tipi geç yüklenince satırlar yer değiştirir: okuyucu dokunana kadar birkaç kez yeniden oturtulur */
     var dokundu = false, bas = Date.now(), dk = function () { dokundu = true; };
     ["touchstart", "wheel", "keydown", "mousedown"].forEach(function (t) { addEventListener(t, dk, { passive: true, once: true }); });
-    var don = function (ilk) { if (dokundu && !ilk) return; ayGit(v, ilk && !o, o); if (!ilk && window.koOturt) window.koOturt(); };
+    /* öbür yönde (yatay/dikey) açılırsa ayetin boyu değişir: konum orantılanır; açılırken ekran dönerse dönüş koruması yeri tutar */
+    var o0 = o, eb = /^(\d+)x(\d+)$/.exec(LS.get(YERK + "_b") || ""), en0 = innerWidth;
+    var don = function (ilk) { if ((dokundu || innerWidth !== en0) && !ilk) return;
+      if (eb && +eb[1] !== innerWidth && +eb[2] > 0) o = Math.round(o0 * (o0 > 0 ? ayEl(v).getBoundingClientRect().height / +eb[2] : 1));
+      ayGit(v, ilk && !o, o); if (!ilk && window.koOturt) window.koOturt(); };
     setTimeout(function () { don(true); }, 30);
     [250, 600, 1200, 2000].forEach(function (ms) { setTimeout(function () { don(false); }, ms); });
     try { document.fonts.ready.then(function () { if (Date.now() - bas < 4000) setTimeout(function () { don(false); }, 30); }); } catch (e) {}
@@ -2145,9 +2162,29 @@ HPTon.uygula();
        Dönüşte o satır en üste konur; yazı tipi yüklenince okuyucu dokunana kadar birkaç kez yeniden oturtulur. */
     var yDokundu = false;
     /* telefon dönünce yazı yeni alana göre yeniden boylanır, okunan yer korunur */
-    var dondu = function () { if (!yanli || yatay() === sonYat) return;
-      cancelAnimationFrame(anim); kayHedef = null; var o = ic.scrollHeight ? ic.scrollTop / ic.scrollHeight : 0;
-      sonBos.style.height = "0"; boyla(); ortala(); ic.scrollTop = Math.round(o * ic.scrollHeight); oturt(); };
+    /* en üstteki tam satırın ilk harfi tutulur; dönüşte o harfin satırı yine en üste gelir. Okuyucu dokunana kadar harf değişmez */
+    var tC = null, tcZ = 0, tKilit = false, tGeri = [], tEn = innerWidth;
+    var tcTut = function () {
+      if (tKilit) return; tC = null; if (ic.scrollTop < 4) return;
+      var y = ic.getBoundingClientRect().top + PAY - 3, w = document.createTreeWalker(mt, NodeFilter.SHOW_TEXT), n, a = document.createRange();
+      while ((n = w.nextNode())) {
+        a.selectNodeContents(n); var b = a.getBoundingClientRect(); if (!b.height || b.bottom < y + 8) continue;
+        for (var i = 0; i < n.length; i++) { var k = harfKutu(n, i); if (k && k.height && k.width && k.top >= y) { tC = { n: n, o: i }; return; } }
+      }
+    };
+    var tcDon = function () {
+      sonBos.style.height = "0"; var k = tC && tC.n.isConnected && harfKutu(tC.n, tC.o); if (!k) { ic.scrollTop = 0; ortu(); return; }
+      var y = k.top + ic.scrollTop - ic.getBoundingClientRect().top, L = satirlar(), h = y, f = Infinity;
+      L.forEach(function (x) { if (Math.abs(x.t - y) < f) { f = Math.abs(x.t - y); h = x.t; } });
+      h = Math.max(0, h - PAY); if (h > enCok()) sonBos.style.height = Math.ceil(h - enCok()) + "px";
+      ic.scrollTop = h; ortu();
+    };
+    ic.addEventListener("scroll", function () { clearTimeout(tcZ); tcZ = setTimeout(tcTut, 180); }, { passive: true });
+    ["touchstart", "wheel", "keydown", "mousedown"].forEach(function (tt) { d.addEventListener(tt, function () { tKilit = false; tGeri.forEach(clearTimeout); tGeri = []; }, { passive: true }); });
+    var dondu = function () { if (innerWidth === tEn) return; tEn = innerWidth;
+      cancelAnimationFrame(anim); kayHedef = null; clearTimeout(tcZ); tKilit = true; tGeri.forEach(clearTimeout);
+      if (yanli && yatay() !== sonYat) boyla(); ortala(); tcDon();
+      tGeri = [200, 500, 800].map(function (ms) { return setTimeout(tcDon, ms); }); };
     addEventListener("resize", dondu);
     /* Kaydırma bitmeden çıkılırsa (sayfa çevrilirken) gidilen yer kaydedilir; eski sayfa kalmasın */
     var kayHedef = null;
@@ -2160,7 +2197,7 @@ HPTon.uygula();
     d.remove = function () { tkrKaydet(); document.removeEventListener("visibilitychange", tkrGizle); removeEventListener("pagehide", tkrKaydet); removeEventListener("resize", dondu); Element.prototype.remove.call(d); };
     ["touchstart", "wheel", "keydown", "mousedown"].forEach(function (tt) { ic.addEventListener(tt, function () { yDokundu = true; }, { passive: true }); });
     var yS = String(LS.get(yK) || ""), yM = /^s(\d+)\/(\d+)$/.exec(yS), yBas = Date.now();
-    var yDon = function () { if (yDokundu) return; var L = satirlar(); if (!L.length) return;
+    var yDon = function () { if (yDokundu || tKilit) return; var L = satirlar(); if (!L.length) return;
       var i = yM ? (+yM[2] === L.length ? +yM[1] : Math.round(+yM[1] / +yM[2] * L.length)) : -1;
       if (i >= 0) { i = Math.min(i, L.length - 1); var h = L[i].t - PAY; if (h > enCok()) sonBos.style.height = (sonBos.offsetHeight + Math.ceil(h - enCok())) + "px"; ic.scrollTop = Math.max(0, h); }
       else if (yKay > 0) { ic.scrollTop = Math.round(yKay * ic.scrollHeight); try { oturt(); } catch (e) {} }
