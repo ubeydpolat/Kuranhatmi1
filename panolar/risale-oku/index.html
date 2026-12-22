@@ -822,7 +822,7 @@ HPTon.uygula();
       var simdi = new Date(), s = sira(simdi), y = yer();
       if (!s) { sec(); return; }
       var g = s.gun[0];
-      vk.innerHTML = '<div class="vkK"><h3>🕌 Namaz Vakitleri</h3><div class="tr">' + g.getDate() + " " + AYLAR[g.getMonth()] + " " + g.getFullYear() + " " + GUNLER[g.getDay()] + '</div><div class="vs">' + BES.map(function (i) {
+      vk.innerHTML = '<div class="vkK"><h3>🕌 Namaz Vakitleri</h3><div class="tr">' + g.getDate() + " " + AYLAR[g.getMonth()] + " " + g.getFullYear() + " " + GUNLER[g.getDay()] + '</div><div class="vs">' + AD.map(function (_, i) {
         return "<div" + (i === s.i ? ' class="sira"' : "") + "><b>" + AD[i][1] + (i === s.i ? "<small>" + sure(s.t - simdi) + " kaldı</small>" : "") + "</b><span>" + ss(s.gun[i]) + "</span></div>";
       }).join("") + '</div><button class="yer" type="button">📍 ' + (y ? y.ad : "") + ' · değiştir</button><button class="kpt" type="button">Kapat</button></div>';
       vk.style.opacity = "1"; vk.classList.add("acik");
