@@ -118,6 +118,12 @@ HPTon.uygula();
   .metinD { color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; text-align:justify; font-size:var(--yazi2,19px); line-height:var(--satir2,1.85); font-weight:600; }
   .metinD p { margin:0 0 .85em; text-indent:1.4em; }
   .metinD p:first-child { text-indent:0; }
+  .sayfa.kapak { text-align:center; padding-top:36px; padding-bottom:40px; }
+  .sayfa.kapak .metinD p { text-indent:0; text-align:center; margin:0 0 .3em; }
+  .sayfa.kapak .metinD p.k0 { font-size:.92em; letter-spacing:.02em; opacity:.8; margin-bottom:.6em; }
+  .sayfa.kapak .metinD p.k1 { font-size:1.55em; font-weight:800; color:#8a6410; margin:.1em 0 1.3em; }
+  .sayfa.kapak .metinD p.k2 { font-size:.92em; letter-spacing:.02em; opacity:.8; margin-bottom:.3em; }
+  .sayfa.kapak .metinD p.k3 { font-size:1.08em; font-weight:800; }
   .yuk, .bitti { text-align:center; color:var(--soft); padding:40px 10px; font-weight:700; }
   .ipucu { position:fixed; left:50%; width:max-content; max-width:86vw; text-align:center; bottom:calc(70px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:rgba(201,162,74,.92); color:#2a1d06; padding:8px 16px; border-radius:999px; font-size:.88rem; font-weight:700; z-index:30; pointer-events:none; transition:opacity .4s; box-shadow:0 2px 8px rgba(0,0,0,.18); opacity:0; }
   .ipucu.gor { opacity:1; }
@@ -630,8 +636,8 @@ HPTon.uygula();
     var SAY = kitap.sayfalar || [], TOPLAM = SAY.length ? SAY[SAY.length - 1].s : 0;
     var ic = $("#icerik"); ic.innerHTML = "";
     SAY.forEach(function (sf) {
-      var d = document.createElement("div"); d.className = "sayfa"; d.id = "s" + sf.s; d.setAttribute("data-s", sf.s);
-      d.innerHTML = '<div class="sbas"><span>Sayfa ' + sf.s + '</span><span class="isim">🔖 işaretli</span></div><div class="metinD">' + sf.m.map(function (p, ix) { return '<p data-ix="' + ix + '">' + esc(p) + "</p>"; }).join("") + "</div>";
+      var d = document.createElement("div"); d.className = "sayfa" + (sf.kapak ? " kapak" : ""); d.id = "s" + sf.s; d.setAttribute("data-s", sf.s);
+      d.innerHTML = '<div class="sbas"><span>' + (sf.kapak ? "Kapak" : "Sayfa " + sf.s) + '</span><span class="isim">🔖 işaretli</span></div><div class="metinD">' + sf.m.map(function (p, ix) { return '<p data-ix="' + ix + '"' + (sf.kapak ? ' class="k' + ix + '"' : "") + ">" + esc(p) + "</p>"; }).join("") + "</div>";
       ic.appendChild(d);
     });
     if (!SAY.length) { ic.innerHTML = '<div class="yuk">Bu kitabın metni henüz eklenmedi.</div>'; return; }
