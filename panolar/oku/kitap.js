@@ -293,7 +293,7 @@
     var KART = {
       kitap_kuran: '<button type="button" data-k="kuran"><img src="' + TABAN + 'ikon/kitap-kuran.jpg" alt=""><b>' + esc(T("kitap_kuran")) + '</b><small>' + esc(T("kitap_kuran_alt")) + '</small></button>',
       kitap_hizb: '<button type="button" data-k="hizb"><img src="' + TABAN + 'ikon/kitap-hizb.jpg" alt=""><b>' + esc(T("kitap_hizb")) + '</b><small>' + esc(T("kitap_hizb_alt")) + '</small></button>',
-      kitap_risale: '<button type="button" data-k="risale"><img src="' + TABAN + 'ikon/kitap-risale.jpg" alt=""><b>' + esc(T("kitap_risale")) + '</b><small>' + esc(T("kitap_risale_alt")) + '</small></button>'
+      kitap_risale: '<button type="button" data-k="risale"><img src="' + TABAN + 'ikon/kitap-risale.jpg?v=2" alt=""><b>' + esc(T("kitap_risale")) + '</b><small>' + esc(T("kitap_risale_alt")) + '</small></button>'
     };
     var sira = M ? M.gorunen("kitaplar") : ["kitap_kuran", "kitap_hizb", "kitap_risale"];
     d.innerHTML = sira.map(function (k) { return KART[k] || ""; }).join("");
