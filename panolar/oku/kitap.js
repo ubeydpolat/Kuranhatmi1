@@ -300,7 +300,7 @@
       return [].filter.call(document.querySelectorAll("#liste a.yer.hs, #shKart, #liste .hkKart"), function (a) {
         var i = a.tagName === "A" ? n++ : -1; if (a.querySelector(".dr.tm")) return false;
         if (a.id === "shKart") return !!(sh && !sh.ok); if (i < 0) return !a.hasAttribute("data-ara");
-        return bil || !(d.Y[i] && HPBild.ayir([d.Y[i]], d.g).bilgi.length);
+        return bil || !!(d.Y[i] && HPBild.ayir([d.Y[i]], d.g).okunmadi);
       });
     };
     /* bildirim yazısına dokununca okunmayan yerler altında açılır / kapanır; birine dokununca o yer açılır */
