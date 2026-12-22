@@ -69,7 +69,7 @@
     ".kuyari .kl a b{flex:1;min-width:0}.kuyari .kl a small{opacity:.75;font-weight:600}" +
     ".rkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}" +
     ".rkkut{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:84px;padding:10px 6px;border-radius:14px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:center}" +
-    ".rkkut .i{display:flex}.rkkut b{font-size:.82rem;font-weight:800;line-height:1.15}" +
+    ".rkkut .i{display:flex}.rkkut img{height:56px;width:auto;border-radius:3px;box-shadow:0 2px 5px rgba(0,0,0,.25)}.rkkut b{font-size:.82rem;font-weight:800;line-height:1.15}" +
     ".rkkut:active{transform:scale(.97)}.rkkut.sade{opacity:.5;cursor:default;border-style:dashed}";
   document.head.appendChild(css);
   var font = document.createElement("style");
@@ -278,7 +278,7 @@
     { kod: "sualar", ad: "Şualar", hazir: true },
     { kod: "tarihce", ad: "Tarihçe-i Hayat", hazir: true }
   ];
-  var RK_IKON = '<svg width="34" height="34" viewBox="-17 -17 34 34" aria-hidden="true"><rect x="-11" y="-13" width="22" height="26" rx="2" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.2"/><path d="M-6 -7h12M-6 -2h12M-6 3h8" stroke="#1a4434" stroke-width="1.3" stroke-linecap="round"/></svg>';
+  var rkKapak = function (kod) { return TABAN + "risale-oku/kapak/" + kod + ".jpg"; };
   var rkLink = function (kod, s) { return TABAN + "risale-oku/?k=" + kod + (s ? "&s=" + s : "") + "&geri=" + encodeURIComponent(geri("risale")); };
   function risaleMenu(yd) { if (yd && yd.target) yd = false; aktif = "risale";
     var w = document.createElement("div");
@@ -296,7 +296,7 @@
     var g = document.createElement("div"); g.className = "rkgrid";
     RISALE.forEach(function (b) {
       var btn = document.createElement("button"); btn.type = "button"; btn.className = "rkkut" + (b.hazir ? "" : " sade");
-      btn.innerHTML = '<span class="i">' + RK_IKON + "</span><b>" + esc(b.ad) + "</b>";
+      btn.innerHTML = '<span class="i"><img src="' + rkKapak(b.kod) + '" alt=""></span><b>' + esc(b.ad) + "</b>";
       if (b.hazir) btn.onclick = function () { git(rkLink(b.kod)); };
       g.appendChild(btn);
     });
@@ -352,7 +352,7 @@
     var KART = {
       kitap_kuran: '<button type="button" data-k="kuran"><img src="' + TABAN + 'ikon/kitap-kuran.jpg" alt=""><b>' + esc(T("kitap_kuran")) + '</b><small>' + esc(T("kitap_kuran_alt")) + '</small></button>',
       kitap_hizb: '<button type="button" data-k="hizb"><img src="' + TABAN + 'ikon/kitap-hizb.jpg" alt=""><b>' + esc(T("kitap_hizb")) + '</b><small>' + esc(T("kitap_hizb_alt")) + '</small></button>',
-      kitap_risale: '<button type="button" data-k="risale"><img src="' + TABAN + 'ikon/kitap-risale.jpg?v=3" alt=""><b>' + esc(T("kitap_risale")) + '</b><small>' + esc(T("kitap_risale_alt")) + '</small></button>'
+      kitap_risale: '<button type="button" data-k="risale"><img src="' + TABAN + 'ikon/kitap-risale.jpg?v=4" alt=""><b>' + esc(T("kitap_risale")) + '</b><small>' + esc(T("kitap_risale_alt")) + '</small></button>'
     };
     var sira = M ? M.gorunen("kitaplar") : ["kitap_kuran", "kitap_hizb", "kitap_risale"];
     d.innerHTML = sira.map(function (k) { return KART[k] || ""; }).join("");
