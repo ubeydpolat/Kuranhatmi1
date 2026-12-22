@@ -26,8 +26,9 @@ window.HPTon = {
 HPTon.uygula();
 </script>
 <style>
-  /* Arapça yazılar Kur'an/Cevşen'deki hatla aynı: iki dosya da kuran-oku klasöründeki ortak fontlardan okunur, burada kopyalanmaz */
-  @font-face { font-family:"NurYazi"; src:url("../kuran-oku/osman-taha-harfler.ttf") format("truetype"); font-display:swap; }
+  /* Arapça yazı hattı Kur'an/Cevşen'deki ile aynı: kuran-oku klasöründeki ortak fonttan okunur, burada kopyalanmaz.
+     (NurYazi/Osman Taha hattında harekeler ayrı bir katman — NurHareke — ile üst üste çizilir; burada tek satırlık
+     serbest metin içinde o katman kurulamadığından harekeli tam fontu veren KuranYazi kullanılır, yoksa harekeler görünmez.) */
   @font-face { font-family:"KuranYazi"; src:url("../kuran-oku/scheherazade.woff2") format("woff2"); font-display:swap; }
   :root { --bg:#FFF7EE; --ink:#1d2a24; --soft:#6b756f; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --ust2:#245e4a; --altin:#c9a24a; --sayfa:#FFF7EE; --cerceve:#E9CFA8; --ustyazi:#fff; --dB:#fbf0d6; --dY:#245e4a; --dV:#c8860a; }
   :root[data-theme=dark] { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --altin:#c9b06a; --ust:#1f4a3d; --ust2:#2f6553; --ustyazi:#e4eee0; --dB:rgba(217,173,63,.16); --dY:#f3d68a; --dV:#fff; color-scheme:dark; }
@@ -119,7 +120,7 @@ HPTon.uygula();
   .sbas .isim { display:none; color:#b8860b; font-weight:800; }
   .sayfa.isaretli .sbas .isim { display:inline; }
   .metinD { color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; text-align:justify; font-size:var(--yazi2,19px); line-height:var(--satir2,1.85); font-weight:600; }
-  .metinD .ar { font-family:"NurYazi","KuranYazi","Scheherazade New",serif; direction:rtl; unicode-bidi:embed; font-weight:400; font-size:1.1em; word-spacing:-.12em; }
+  .metinD .ar { font-family:"KuranYazi","Scheherazade New",serif; direction:rtl; unicode-bidi:embed; font-weight:400; font-size:1.1em; word-spacing:-.12em; }
   .metinD p { margin:0 0 .85em; text-indent:1.4em; }
   .metinD p:first-child { text-indent:0; }
   .sayfa.kapak { text-align:center; padding-top:36px; padding-bottom:40px; }
@@ -164,7 +165,7 @@ HPTon.uygula();
   var J = function (k, d) { try { var v = JSON.parse(LS.get(k) || "null"); return v == null ? d : v; } catch (e) { return d; } };
   var Jset = function (k, v) { LS.set(k, JSON.stringify(v)); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  /* Metin içindeki Arapça yazı parçalarını Kur'an/Cevşen hattıyla (NurYazi/KuranYazi) göstermek için ayrı span'a sar */
+  /* Metin içindeki Arapça yazı parçalarını Kur'an/Cevşen hattıyla (KuranYazi) göstermek için ayrı span'a sar */
   var ARAP_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:[ \u00A0][\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*/g;
   var arapSar = function (t) {
     t = String(t == null ? "" : t);
