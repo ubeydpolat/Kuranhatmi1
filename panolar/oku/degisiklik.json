@@ -1,4 +1,5 @@
 [
+{"t": "2026-12-22T17:01", "y": "Ortak okuma kartlarında (Tefriciye vb.) \"Siz: N\" bilgisi, satır ortasında bölünmesin diye kendi satırına alındı"},
 {"t": "2026-12-22T16:56", "y": "Ana ekrandaki Risale-i Nur kartına ve Risale menüsündeki her kitap kutusuna, kitapların kendi kapak görselleri eklendi"},
 {"t": "2026-12-22T16:32", "y": "Risale-i Nur kitaplarının başlangıcındaki Diyanet İşleri onay yazısı kaldırıldı; yerine kitap adı ve müellif bilgisini gösteren bir kapak sayfası eklendi (bütün kitaplarda)"},
 {"t": "2026-12-22T16:31", "y": "Namaz vakti kartında artık Güneş de ayrı gösteriliyor; İmsak, Güneş, Öğle, İkindi, Akşam, Yatsı olmak üzere altı vakit görünüyor (önceden Güneş gösterilmiyordu)"},

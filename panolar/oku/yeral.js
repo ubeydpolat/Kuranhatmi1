@@ -867,7 +867,7 @@
             : o.ben === 1 ? '<span class="rzY">✓ Yer aldınız' + (tek ? (o.benN > 1 ? " (" + tl(o.benN) + ")" : "") : ": " + tl(o.benN) + " (" + tl(o.benO) + " okundu)") + "</span>"
             : bosY ? '<span class="rzY">Yer var</span>' : '<span class="rzD2">Doldu</span>';
           alt = tek ? tl(o.alinan) + "/" + tl(o.hedef) + (durum ? " · " + durum : "")
-            : "Okunan: <i>" + tl(o.say) + "</i> · Kalan: " + tl(bosY) + (o.benO ? ' · <span class="rzY">Siz: ' + tl(o.benO) + "</span>" : "");
+            : "Okunan: <i>" + tl(o.say) + "</i> · Kalan: " + tl(bosY) + (o.benO ? '<br><span class="rzY">Siz: ' + tl(o.benO) + "</span>" : "");
         } else alt = "<i>" + tl(o.say) + "</i> / " + tl(o.hedef) + (o.tur_say ? " · " + o.tur_say + ". tur" : "");
         if (o.not) alt += " · " + esc(o.not);
         h += '<button type="button" class="yer" data-ortak="' + esc(o.id) + '"><span class="ik">👥</span><span style="flex:1;min-width:0"><b class="obas"><span>' + esc(o.ad) + "</span>" + rz + "</b><small>" + alt + '</small></span><span class="ok">›</span></button>';
