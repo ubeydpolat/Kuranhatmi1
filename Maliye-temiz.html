@@ -398,7 +398,7 @@ const mik=a=>a.partiler.reduce((s,p)=>s+p.q,0);
 const mal=a=>a.partiler.reduce((s,p)=>s+p.q*p.m,0);
 const ort=a=>mik(a)>0?mal(a)/mik(a):0;
 const mk=a=>a.alis>0?(a.satis/a.alis-1)*100:0;
-const mkVar=a=>/altın/i.test(a.ad)?4:/gümüş/i.test(a.ad)?7:1.5;
+const mkVar=a=>/altın/i.test(a.ad)?4:/gümüş/i.test(a.ad)?7:2.5;
 const mkGoz=a=>{const h=(a.hist||[]).filter(q=>q.a>0&&q.s>=q.a).slice().sort((x,y)=>x.t-y.t),o=[];h.forEach((q,i)=>{const n=h[i+1];if(!n||n.t-q.t>12e4)o.push((q.s/q.a-1)*100)});return o.slice(-400)};
 const mkOgr=a=>{const g=mkGoz(a);if(g.length<8)return null;g.sort((x,y)=>x-y);return Math.min(mkVar(a),g[Math.floor((g.length-1)*.25)]*1.25)};
 const mkEsik=a=>a.makasEsik??mkOgr(a)??mkVar(a);
@@ -406,7 +406,7 @@ const mkKaynak=a=>a.makasEsik!=null?'elle girilen':mkOgr(a)!=null?'öğrenilen':
 const mkGenis=a=>a.alis>0&&mk(a)>mkEsik(a);
 const mkNormal=(a,q)=>q.a>0&&q.s>0&&(q.s/q.a-1)*100<=mkEsik(a);
 const tepe=(a,now)=>{const H=(a.hist||[]).filter(q=>q.t>=now-30*864e5&&mkNormal(a,q));let pk=mkGenis(a)?0:a.satis,tp=now;for(const q of H)if(q.s>=pk){pk=q.s;tp=q.t}if(!(pk>0))pk=a.ref>0?a.ref:a.satis;return{pk,tp,H}};
-const MKORAN=.25;
+const MKORAN=.5;
 const bekleNeden=(a,u)=>mkGenis(a)?'mk':(u&&u.tip==='al'&&a.alis>0&&mk(a)>-u.d*MKORAN?'or':'');
 const best=a=>{const L=lots(a);return L.length&&a.alis>0?(a.alis/L[0].m-1)*100:0};
 const dB=a=>a.ref>0?(a.satis/a.ref-1)*100:0;
@@ -515,7 +515,7 @@ function gkHesap(a){
  const now=Date.now(),F=[4,7,10,14].map(x=>x/7),W=[20,25,25,20],b7=a.alEsik>0?a.alEsik:7;
  const info=x=>{const T=tepe(x,now),H=T.H,tp=T.tp;let peak=T.pk;if(!H.length&&x.ref>0)peak=Math.max(peak,x.ref);const al=S.gecmis.filter(g=>gEs(g,x)&&g.tip==='al'&&tms(g.t)>=Math.floor(tp/6e4)*6e4);return{peak,H,n:al.length,spent:al.reduce((q,g)=>q+(g.tutar||0),0)}};
  const I=info(a),h=hv(),base=h.ust[a.id]||0,share=h.H>0?base/h.H:0,sp=mk(a);
- const rows=F.map((f,i)=>{const d=Math.round(b7*f*2)/2,trig=I.peak*(1-d/100),reached=a.satis<=trig,amount=base*W[i]/90;return{i:i+1,d,trig,amount,reached,done:i<I.n,ok:d>=sp*3&&!mkGenis(a),q:amount/(reached?a.satis:trig)}});
+ const rows=F.map((f,i)=>{const d=Math.round(b7*f*2)/2,trig=I.peak*(1-d/100),reached=a.satis<=trig,amount=base*W[i]/90;return{i:i+1,d,trig,amount,reached,done:i<I.n,ok:d>=sp*2&&!mkGenis(a),q:amount/(reached?a.satis:trig)}});
  return{a,peak:I.peak,span:I.H.length?now-I.H[0].t:0,sp,rows,rez:h.R,share};
 }
 const gkU=a=>{if(!(S.nakit>0))return null;const G=gkHesap(a);if(!G)return null;
@@ -527,7 +527,7 @@ function gsHtml(){
  const L=gkVar().map(gkHesap).filter(Boolean);if(!L.length)return '';
  const st=r=>r.done?'Alındı':r.reached?(r.ok?'Al':'Makas bekle'):'Bekleniyor',hz=L.filter(G=>G.rows.some(r=>!r.done&&r.reached&&r.ok)).length;
  const sec=G=>{const nx=G.rows.find(x=>!x.done),b=esc(G.a.birim);return `<p style="margin:14px 0 6px;font-weight:600">${esc(G.a.ad)} <span class="vs" style="font-weight:400">· ${nx?`sıradaki: −%${fmt(nx.d,1)}, ${fmt(nx.trig)} ₺`:'tüm kademeler kullanıldı'}</span></p><div class="scroll"><table class="lt"><thead><tr><th>Kademe</th><th>Tetik</th><th>Ayrılan nakit</th><th>~Miktar</th><th>Durum</th></tr></thead><tbody>${G.rows.map(r=>`<tr><td>${r.i} · −%${fmt(r.d,1)}</td><td class="num">${fmt(r.trig)} ₺</td><td class="num">${tl(r.amount)}</td><td class="num">${fmt(r.q,3)} ${b}</td><td${r.reached&&!r.done&&r.ok?' style="font-weight:700"':''}>${st(r)}</td></tr>`).join('')}<tr><td colspan="2">Ortak rezerv (%10)</td><td class="num">${tl(G.rez)}</td><td>—</td><td>Korunur</td></tr></tbody></table></div><p class="vs">Tepe (30 gün, makasın normal olduğu alış fiyatı): ${fmt(G.peak)} ₺${G.span<5*864e5?' (geçmiş kısa, kayıt biriktikçe doğrulaşır)':''}. Şu an ${fmt(G.a.satis)} ₺, makas %${fmt(G.sp,1)}. Nakit payı %${fmt(G.share*100,0)}.</p>`};
- return `<details class="gsd sayfa"${gsAc?' open':''}><summary><span>Kademeli alım stratejisi <span class="vs" style="font-weight:400">· ${hz?`${hz} varlıkta kademe geldi`:'şu an kademe yok'}</span></span><button type="button" class="kapat" aria-label="Kapat">✕</button></summary><div class="sic">${hvOzet()}${L.map(sec).join('')}<p class="vs" style="margin-top:12px">Her şey otomatik hesaplanır. Kademe düşüşleri varlığın kendi alım eşiğine (Ayarlar'daki “Alım: son işlemden % düşüş”) göre ölçeklenir. Üst sınırlar sabit havuzdan alım ağırlıklarıyla paylaştırılır, havuz kapanana kadar değişmez; kullanılmayan pay başka varlığa aktarılmaz. Kademenin düşüşü makasın en az 3 katı olmalı. Kademe gelince Uyarılar'da çıkar, “Aldım, kaydet” ile işlenir.</p></div></details>`;
+ return `<details class="gsd sayfa"${gsAc?' open':''}><summary><span>Kademeli alım stratejisi <span class="vs" style="font-weight:400">· ${hz?`${hz} varlıkta kademe geldi`:'şu an kademe yok'}</span></span><button type="button" class="kapat" aria-label="Kapat">✕</button></summary><div class="sic">${hvOzet()}${L.map(sec).join('')}<p class="vs" style="margin-top:12px">Her şey otomatik hesaplanır. Kademe düşüşleri varlığın kendi alım eşiğine (Ayarlar'daki “Alım: son işlemden % düşüş”) göre ölçeklenir. Üst sınırlar sabit havuzdan alım ağırlıklarıyla paylaştırılır, havuz kapanana kadar değişmez; kullanılmayan pay başka varlığa aktarılmaz. Kademenin düşüşü makasın en az 2 katı olmalı. Kademe gelince Uyarılar'da çıkar, “Aldım, kaydet” ile işlenir.</p></div></details>`;
 }
 function tarihNorm(v){const s=String(v||'').trim();let m=s.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})(?:\s+(\d{1,2})[:.](\d{2}))?$/),d,o,y,h='12',n='00';if(m){[,d,o,y]=m;if(m[4]){h=m[4];n=m[5]}}else{m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(!m)return '';[,y,o,d]=m}const p=x=>String(x).padStart(2,'0'),D=new Date(+y,o-1,+d);if(D.getMonth()!==o-1||+h>23||+n>59)return '';return `${p(d)}.${p(o)}.${y} ${p(h)}:${n}`}
 function today(){const d=new Date(),p=n=>String(n).padStart(2,'0');return p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())}
@@ -573,7 +573,7 @@ function render(){
   if(u.tip==='zk'){const hf=Math.floor(u.hf);
    if(u.karar)return `<div class="a yak"><h3>${n}: satıştan ${hf} hafta geçti, geri alım kararı</h3><p>Zaman kademeleri kullanıldı. Kalan nakit <b class="num">${tl(S.nakit)}</b>. Düşüş kademeleri geçerli kalır; kalan nakitle geri almak ya da başka amaca ayırmak sana kalmış.</p>${gorHtml(a)}<div class="r"><button data-zkkapat="${esc(a.id)}">Karar verdim, kapat</button></div></div>`;
    return `<div class="a al2"><h3>${n}: satıştan ${hf} hafta geçti, zaman kademesi ${u.asama}</h3><p>Fiyat düşüş kademelerine inmedi. Satış tutarının %${fmt(a.zkOran??25,0)}'i olan <b class="num">${tl(u.tutar)}</b> ile yaklaşık <b class="num">${fmt(u.q)} ${b}</b> geri alabilirsin. Yeni parti maliyeti ${fmt(a.satis)} ₺ olur.</p><p class="vs">Düşüş alımlarını bozmaz: aynı nakitten kullanılır, alımdan sonra düşüş eşiği bu fiyata göre yeniden hesaplanır.</p>${gorHtml(a)}${warn(a)}<div class="r"><button class="p" data-yap="${esc(a.id)}">Aldım, kaydet</button></div></div>`}
-  if(u.tip==='hs'){const T=u.o.tip==='sat'?'satış':u.o.tip==='zk'?'zaman kademesi':'alım';return `<div class="a yak"><h3>${n}: ${T} eşiği geçildi, makas daralınca değerlendirilecek</h3><p>${u.n==='or'?`Makas %${fmt(mk(a),1)}, düşüşün (%${fmt(-u.o.d,1)}) dörtte birinden (%${fmt(-u.o.d*MKORAN,1)}) fazla; bu fiyattan alım pahalıya gelir. Makas daralınca veya düşüş büyüyünce yeniden hesaplanacak.`:`Banka makası şu an %${fmt(mk(a),1)}; bu varlık için normal sınır %${fmt(mkEsik(a),1)} (${mkKaynak(a)}). Makas daralınca yeniden hesaplanacak.`}</p></div>`}   if(u.tip==='kad')return `<div class="a yak"><h3>${n}: kârdaki partiler var, sonraki satış kademesi bekleniyor</h3><p>Son satışın ${fmt(a.ref)} ₺'den yapıldı. Bir sonraki satış, bozdurma fiyatı <b class="num">${fmt(u.hedef)} ₺</b>'ye (+%${fmt(a.satKademe??8,0)}) çıkınca önerilecek. Şu an ${fmt(a.alis)} ₺.</p></div>`;
+  if(u.tip==='hs'){const T=u.o.tip==='sat'?'satış':u.o.tip==='zk'?'zaman kademesi':'alım';return `<div class="a yak"><h3>${n}: ${T} eşiği geçildi, makas daralınca değerlendirilecek</h3><p>${u.n==='or'?`Makas %${fmt(mk(a),1)}, düşüşün (%${fmt(-u.o.d,1)}) yarısından (%${fmt(-u.o.d*MKORAN,1)}) fazla; bu fiyattan alım pahalıya gelir. Makas daralınca veya düşüş büyüyünce yeniden hesaplanacak.`:`Banka makası şu an %${fmt(mk(a),1)}; bu varlık için normal sınır %${fmt(mkEsik(a),1)} (${mkKaynak(a)}). Makas daralınca yeniden hesaplanacak.`}</p></div>`}   if(u.tip==='kad')return `<div class="a yak"><h3>${n}: kârdaki partiler var, sonraki satış kademesi bekleniyor</h3><p>Son satışın ${fmt(a.ref)} ₺'den yapıldı. Bir sonraki satış, bozdurma fiyatı <b class="num">${fmt(u.hedef)} ₺</b>'ye (+%${fmt(a.satKademe??8,0)}) çıkınca önerilecek. Şu an ${fmt(a.alis)} ₺.</p></div>`;
   if(u.tip==='sinir')return sinirHtml(u,a,n);
   return `<div class="a yak"><h3>${n}: eşiğe yaklaşıyor</h3><p>En ucuz parti ${u.g>=0?'+':''}%${fmt(u.g,1)} (satış eşiği %${fmt(a.satEsik,1)}) · son işleme göre ${u.b>0?'+':''}%${fmt(u.b,1)} (alım eşiği −%${fmt(alThr(a),1)}).</p></div>`;
  }).join(''):'<div class="bos">Şu an hiçbir parti eşiğe ulaşmadı.</div>';
@@ -784,9 +784,15 @@ async function bCek(zorla){
  tabanYaz(C);return true}
 async function bYukle(zorla){
  if(!zorla)bDurum('Drive\'a bağlanılıyor…');
- try{if(await bCek(zorla))bYaz()}
+ try{if(await bCek(zorla))bYaz();await sFiyat()}
  catch(e){bDurum(e&&e.code==='sifre'?'Şifre girilmedi; veriler yalnız bu cihazda saklanıyor.':'Drive\'a bağlanılamadı ('+((e&&e.message)||'bilinmeyen hata')+'); bu cihazdaki son kayıt gösteriliyor.')}
 }
+// Sunucunun pano kapalıyken 10 dakikada bir kaydettiği banka fiyatları (hafta içi 08-20) fiyat geçmişine eklenir
+async function sFiyat(){try{const j=await bCagir('maliyeFiyat'),L=j&&j.L;if(!Array.isArray(L))return;let n=0;
+ for(const a of S.varliklar){const k=kEsle(a);if(!k||!(a.alis>0))continue;const h=a.hist=a.hist||[],var_=new Set(h.map(q=>Math.round(q.t/6e4)));
+  for(const x of L){const f=x.f&&x.f[k];if(!f||!(f[0]>0&&f[1]>=f[0])||var_.has(Math.round(x.t/6e4))||Math.abs(f[0]/a.alis-1)>.3)continue;h.push({t:x.t,a:f[0],s:f[1]});var_.add(Math.round(x.t/6e4));n++}
+  if(n){h.sort((x,y)=>x.t-y.t);if(h.length>3000)h.splice(0,h.length-3000)}}
+ if(n){render();save()}}catch(e){}}
 function bYaz(){
  if(!bHazir)return;
  clearTimeout(bT);bBekliyor=true;

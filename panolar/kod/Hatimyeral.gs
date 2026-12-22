@@ -719,6 +719,24 @@ const HatimYerAl = (function () {
 
   /* Claude'un haber ve hatırlatmaları: zamanlanmış görevler veri klasörüne "bildirim-kuyruk-….json" ({ "baslik": "…", "metin": "…" }) bırakır;
      10 dakikada bir buradan 🔔 listesine alınır ve telefona bildirim gider. Dosya önce çöpe atılır ki aynı haber iki kez düşmesin. */
+  /* MALİYE fiyat kaydı: pano kapalıyken de Kuveyt Türk fiyatları hafta içi 08-20 arası 10 dakikada bir kaydedilir
+     (maliye-fiyat.json, son 35 gün). Pano açılınca maliyeFiyat ile alır, kendi fiyat geçmişine ekler. Yalnız banka fiyatı tutulur. */
+  const MF_URL = 'https://wandering-sea-02f0.ubeydpolat.workers.dev/', MF_AD = 'maliye-fiyat.json', MF_K = ['gram_altin', 'gram_gumus', 'dolar', 'euro'];
+  function maliyeFiyatOku_() { const f = dosya_('dosya_maliyefiyat', MF_AD); if (!f) return { L: [] }; try { const j = JSON.parse(f.getBlob().getDataAsString('UTF-8')); return { L: Array.isArray(j.L) ? j.L : [] }; } catch (e) { return { L: [] }; } }
+  function maliyeFiyat_() {
+    const z = new Date(), g = Number(Utilities.formatDate(z, 'Europe/Istanbul', 'u')), s = Number(Utilities.formatDate(z, 'Europe/Istanbul', 'H'));
+    if (g > 5 || s < 8 || s >= 20) return;
+    const P = props_(), son = Number(P.getProperty('mf_son') || 0); if (z.getTime() - son < 9 * 6e4) return;
+    P.setProperty('mf_son', String(z.getTime()));
+    const y = UrlFetchApp.fetch(MF_URL, { muteHttpExceptions: true }); if (y.getResponseCode() !== 200) return;
+    const F = (JSON.parse(y.getContentText()) || {}).fiyatlar; if (!F) return;
+    const f = {}; for (const k of MF_K) { const q = F[k]; if (q && q.a > 0 && q.s >= q.a) f[k] = [q.a, q.s]; }
+    if (!Object.keys(f).length) return;
+    let dos = dosya_('dosya_maliyefiyat', MF_AD); const L = maliyeFiyatOku_().L, o = L.length ? L[L.length - 1] : null;
+    if (o && JSON.stringify(o.f) === JSON.stringify(f)) return;   /* değişmemiş fiyat yazılmaz */
+    L.push({ t: z.getTime(), f: f }); const L2 = L.filter(x => x.t >= z.getTime() - 35 * 864e5), m = JSON.stringify({ L: L2 });
+    if (dos) dos.setContent(m); else { dos = klasor_().createFile(MF_AD, m, 'application/json'); P.setProperty('dosya_maliyefiyat', dos.getId()); }
+  }
   function kuyruk_() {
     const it = klasor_().searchFiles('title contains "bildirim-kuyruk" and trashed = false'); let n = 0;
     while (it.hasNext() && n < 10) {
@@ -1779,7 +1797,7 @@ const HatimYerAl = (function () {
     return { ids: hfTkIds_(), tamam: !!d.tamam };
   }
 
-  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler'];
+  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
@@ -2213,11 +2231,12 @@ const HatimYerAl = (function () {
     if (/^yrd/.test(b.op)) return yrdIslem_(ic, b);
     if (b.op === 'isimler') return isimler_(ic, b);
     if (b.op === 'hkBen') return hkBen_(b);
+    if (b.op === 'maliyeFiyat') return maliyeFiyatOku_();
     return { error: 'Bilinmeyen işlem' };
   }
   /* Mubarekhatim kendi kilidi içindeyken çağırır */
   function bildirKilitli(konu, metin, kayit) { kilitD++; try { bildir_(konu, metin, kayit); } finally { kilitD--; } }
-  return { ISLEMLER: ISLEMLER, islem: islem, bildir: bildirKilitli, tekSeferlik: function () { tekSeferlik_(IC); try { kuyruk_(); } catch (e) {} try { denetim_(IC); } catch (e) {} }, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { okumaIsaret_, kuyruk_, pushAnahtar_, pushImza_, pushGonder_, push_, bildir_, al_, teklif_, sorumluIslem_, grupMi, hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_, eksikYerler_, denetim_, yerNo_ } };
+  return { ISLEMLER: ISLEMLER, islem: islem, bildir: bildirKilitli, tekSeferlik: function () { tekSeferlik_(IC); try { kuyruk_(); } catch (e) {} try { maliyeFiyat_(); } catch (e) {} try { denetim_(IC); } catch (e) {} }, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { okumaIsaret_, kuyruk_, pushAnahtar_, pushImza_, pushGonder_, push_, bildir_, al_, teklif_, sorumluIslem_, grupMi, hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_, eksikYerler_, denetim_, yerNo_ } };
 })();
 /* 30 Gün Hatmi takvimlerini yazan zamanlayıcının çağırdığı fonksiyon (elle de çalıştırılabilir) */
 function ayTakvimDevam() { Logger.log(JSON.stringify(HatimYerAl.ayTakvimCalis())); }
