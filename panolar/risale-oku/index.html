@@ -123,10 +123,12 @@ HPTon.uygula();
   .metinD .ar { font-family:"KuranYazi","Scheherazade New",serif; direction:rtl; unicode-bidi:embed; font-weight:400; font-size:1.1em; word-spacing:-.12em; }
   .metinD p { margin:0 0 .85em; text-indent:1.4em; }
   .metinD p:first-child { text-indent:0; }
-  /* İşaret: basılı tutulan KELİME çerçeveye alınır, üstünde büyükçe altın bir ayraç ucu asılı durur
-     (kelimenin kendi span'ına bağlı olduğu için büyüt/küçültte ve satır kırılmasında yeniden hesap gerekmez) */
-  .metinD .kel.im { position:relative; border:2px solid var(--altin,#c9a24a); border-radius:5px; padding:0 .14em; margin:0 -.14em; background:rgba(217,173,63,.14); box-decoration-break:clone; -webkit-box-decoration-break:clone; }
-  .metinD .kel.im::before { content:""; position:absolute; left:-2px; top:-17px; width:16px; height:22px; background:var(--altin,#c9a24a); clip-path:polygon(0 0,100% 0,100% 76%,50% 100%,0 76%); box-shadow:0 2px 5px rgba(0,0,0,.35); pointer-events:none; }
+  /* İşaret: basılı tutulan KELİME çerçeveye alınır, üstünde büyükçe altın bir ayraç ucu asılı durur.
+     Bu, metne hiç dokunmadan (DOM'a yeni span eklemeden) ekranın üstünde duran ince bir katmanla (#kelKat)
+     çizilir; Range API ile ölçülür, büyüt/küçült ve ekran döndürmede yeniden hesaplanır. */
+  #kelKat { position:absolute; left:0; top:0; width:0; height:0; pointer-events:none; z-index:3; }
+  #kelKat .cerceve { position:absolute; border:2px solid var(--altin,#c9a24a); border-radius:5px; background:rgba(217,173,63,.14); }
+  #kelKat .ayrac { position:absolute; width:16px; height:22px; background:var(--altin,#c9a24a); clip-path:polygon(0 0,100% 0,100% 76%,50% 100%,0 76%); box-shadow:0 2px 5px rgba(0,0,0,.35); }
   .sayfa.kapak { text-align:center; padding-top:36px; padding-bottom:40px; }
   .sayfa.kapak .metinD p { text-indent:0; text-align:center; margin:0 0 .3em; }
   .sayfa.kapak .metinD p.k0 { font-size:.92em; letter-spacing:.02em; opacity:.8; margin-bottom:.6em; }
@@ -169,32 +171,21 @@ HPTon.uygula();
   var J = function (k, d) { try { var v = JSON.parse(LS.get(k) || "null"); return v == null ? d : v; } catch (e) { return d; } };
   var Jset = function (k, v) { LS.set(k, JSON.stringify(v)); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  /* Metin içindeki Arapça yazı parçalarını Kur'an/Cevşen hattıyla (KuranYazi) göstermek için ayrı span'a sar */
+  /* Metin içindeki Arapça yazı parçalarını Kur'an/Cevşen hattıyla (KuranYazi) göstermek için ayrı span'a sar.
+     (Her kelimeyi ayrı span'a sarmak denendi, ama koca bir kitabın tamamı tek seferde DOM'a yüklendiği için
+     on binlerce ekstra elemana çıkıp cihazı yorduğu görüldü — Kur'an sayfası cüz cüz yüklediği için bunu
+     yapabiliyor. Risale'de basılı tutulan kelime, DOM'a dokunmadan Range API ile bulunur; aşağıdaki
+     işaret bölümüne bakın.) */
   var ARAP_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:[ \u00A0][\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*/g;
-  /* paragrafHTML: Arapça parçaları önceki gibi ayrı (ve bölünmez, tek parça) "ar" span'ına sarar; geri kalan
-     Türkçe kelimeler de her biri kendi span'ına (data-wi = paragraf içindeki sıra no) sarılır, böylece basılı
-     tutulan kelime doğrudan dokunulan elemandan (e.target) bulunur; aralarındaki boşluklar düz metin kalır
-     (text-align:justify boşluk payını onlar üzerinden ayarlamaya devam eder) */
-  var paragrafHTML = function (t) {
+  var arapSar = function (t) {
     t = String(t == null ? "" : t);
-    var wi = 0, out = "";
-    var latinEkle = function (parca) {
-      var i = 0, j;
-      while (i < parca.length) {
-        while (i < parca.length && /\s/.test(parca[i])) { out += esc(parca[i]); i++; }
-        j = i; while (j < parca.length && !/\s/.test(parca[j])) j++;
-        if (j > i) { out += '<span class="kel" data-wi="' + (wi++) + '">' + esc(parca.slice(i, j)) + "</span>"; i = j; }
-      }
-    };
-    var son = 0, m;
+    var son = 0, out = "", m;
     ARAP_RE.lastIndex = 0;
     while ((m = ARAP_RE.exec(t))) {
-      latinEkle(t.slice(son, m.index));
-      out += '<span class="ar kel" dir="rtl" data-wi="' + (wi++) + '">' + esc(m[0]) + "</span>";
+      out += esc(t.slice(son, m.index)) + '<span class="ar" dir="rtl">' + esc(m[0]) + "</span>";
       son = ARAP_RE.lastIndex;
     }
-    latinEkle(t.slice(son));
-    return out;
+    return out + esc(t.slice(son));
   };
   $("#geri").onclick = function () { if (GERI) location.href = GERI; else if (history.length > 1) history.back(); else location.href = TABAN + "oku/"; };
 
@@ -261,7 +252,7 @@ HPTon.uygula();
       if (a.n) { var k = harfKutu(a.n, a.o); if (k) scrollTo(0, Math.max(0, scrollY + k.top - a.t)); }
       else { var b = a.el.getBoundingClientRect(); scrollTo(0, Math.max(0, scrollY + b.top + a.oran * b.height - a.ust)); }
     }
-    function boyUygula(yer) { document.documentElement.style.setProperty("--yazi2", boy.toFixed(1) + "px"); LS.set("rk_yazi", boy.toFixed(1)); if (yer) yerDon(yer); }
+    function boyUygula(yer) { document.documentElement.style.setProperty("--yazi2", boy.toFixed(1) + "px"); LS.set("rk_yazi", boy.toFixed(1)); if (yer) yerDon(yer); if (window.rkIsaretGoster) window.rkIsaretGoster(); }
     boyUygula();
     var pinch = null, pinchSon = 0;
     function pMesafe(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
@@ -722,7 +713,7 @@ HPTon.uygula();
     var ic = $("#icerik"); ic.innerHTML = "";
     SAY.forEach(function (sf) {
       var d = document.createElement("div"); d.className = "sayfa" + (sf.kapak ? " kapak" : ""); d.id = "s" + sf.s; d.setAttribute("data-s", sf.s);
-      d.innerHTML = '<div class="sbas"><span>' + (sf.kapak ? "Kapak" : "Sayfa " + sf.s) + '</span><span class="isim">🔖 işaretli</span></div><div class="metinD">' + sf.m.map(function (p, ix) { return '<p data-ix="' + ix + '"' + (sf.kapak ? ' class="k' + ix + '"' : "") + ">" + paragrafHTML(p) + "</p>"; }).join("") + "</div>";
+      d.innerHTML = '<div class="sbas"><span>' + (sf.kapak ? "Kapak" : "Sayfa " + sf.s) + '</span><span class="isim">🔖 işaretli</span></div><div class="metinD">' + sf.m.map(function (p, ix) { return '<p data-ix="' + ix + '"' + (sf.kapak ? ' class="k' + ix + '"' : "") + ">" + arapSar(p) + "</p>"; }).join("") + "</div>";
       ic.appendChild(d);
     });
     if (!SAY.length) { ic.innerHTML = '<div class="yuk">Bu kitabın metni henüz eklenmedi.</div>'; return; }
@@ -730,32 +721,89 @@ HPTon.uygula();
 
     /* ---------- işaret (bir KELİMEYE basılı tutunca eklenir/kaldırılır; adlandırılır, en çok 5,
        kitaplar arası ortak liste; diğer okuma sayfalarındaki "İşaretlerim" ile aynı davranış).
-       Konum, paragraf içindeki kelime sırasıyla (wi) tutulur: kelimenin kendi span'ı bulunup
-       çerçeveye alınır, bu yüzden büyüt/küçült ve satır kırılmasında yeniden hesaba gerek kalmaz. ---------- */
+       Kelime, DOM'a önceden span sarmadan, Kur'an/Cevşen'deki harf-ölçüm tekniğiyle (Range API) dokunulan
+       noktadan bulunur; konum paragraf içindeki karakter ofseti+uzunluğu (off/len) olarak saklanır.
+       Çerçeve ve ayraç, metne dokunmayan ince bir katmanla (#kelKat) çizilir; büyüt/küçült veya ekran
+       döndürmede kelimenin yeni konumu yeniden ölçülüp katman güncellenir. ---------- */
     var ISK = "rk_serbest_isaretler";
     function tumIsaretler() { return J(ISK, []); }
     function isaretYaz(L) { Jset(ISK, L.slice(-5)); }
     function buKitabinIsaretleri() { return tumIsaretler().filter(function (x) { return x.kod === KOD; }); }
     function paragrafBul(s, ix) { var sf = document.getElementById("s" + s); return sf ? sf.querySelector('.metinD p[data-ix="' + ix + '"]') : null; }
-    function kelimeBul(s, ix, wi) { var p = paragrafBul(s, ix); return p ? p.querySelector('.kel[data-wi="' + wi + '"]') : null; }
+    function metinDugumleri(p) {
+      var w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), L = [], ofs = 0, n;
+      while ((n = w.nextNode())) { L.push({ n: n, a: ofs, b: ofs + n.nodeValue.length }); ofs += n.nodeValue.length; }
+      return L;
+    }
+    function kelimeAraligi(p, off, len) {
+      var L = metinDugumleri(p);
+      for (var i = 0; i < L.length; i++) {
+        if (off >= L[i].a && off < L[i].b) {
+          var s0 = off - L[i].a, e0 = Math.min(L[i].n.nodeValue.length, s0 + len);
+          var r = document.createRange(); r.setStart(L[i].n, s0); r.setEnd(L[i].n, e0); return r;
+        }
+      }
+      return null;
+    }
+    function noktadakiKelime(p, x, y) {
+      var n = null, o = 0;
+      try {
+        if (document.caretPositionFromPoint) { var c = document.caretPositionFromPoint(x, y); if (c) { n = c.offsetNode; o = c.offset; } }
+        else if (document.caretRangeFromPoint) { var g = document.caretRangeFromPoint(x, y); if (g) { n = g.startContainer; o = g.startOffset; } }
+      } catch (e) {}
+      if (!n || n.nodeType !== 3 || !p.contains(n)) return null;
+      var t = n.nodeValue, bos = function (c) { return c === " " || c === "\u00A0" || c === "\n" || c === "\t"; };
+      var i = o, j = o;
+      while (i > 0 && !bos(t[i - 1])) i--;
+      while (j < t.length && !bos(t[j])) j++;
+      if (i === j) {   /* tam boşluğa denk geldiyse bitişikteki kelimeye kay */
+        var k = j; while (k < t.length && bos(t[k])) k++;
+        var k2 = k; while (k2 < t.length && !bos(t[k2])) k2++;
+        if (k2 > k) { i = k; j = k2; } else { var k3 = i; while (k3 > 0 && bos(t[k3 - 1])) k3--; var k4 = k3; while (k4 > 0 && !bos(t[k4 - 1])) k4--; i = k4; j = k3; }
+      }
+      if (i >= j) return null;
+      var L = metinDugumleri(p), ofs = 0;
+      for (var m = 0; m < L.length; m++) if (L[m].n === n) { ofs = L[m].a; break; }
+      return { off: ofs + i, len: j - i, metin: t.slice(i, j) };
+    }
+    var kelKat = document.getElementById("kelKat");
+    if (!kelKat) { kelKat = document.createElement("div"); kelKat.id = "kelKat"; document.body.appendChild(kelKat); }
+    function kelCiz(s, ix, off, len) {
+      var p = paragrafBul(s, ix); if (!p) return;
+      var r = kelimeAraligi(p, off, len); if (!r) return;
+      var R = r.getClientRects(); if (!R.length) return;
+      var rc = R[0];
+      var cer = document.createElement("div"); cer.className = "cerceve";
+      cer.style.left = (rc.left + scrollX - 4) + "px"; cer.style.top = (rc.top + scrollY - 2) + "px";
+      cer.style.width = (rc.width + 8) + "px"; cer.style.height = (rc.height + 4) + "px";
+      kelKat.appendChild(cer);
+      var ayr = document.createElement("div"); ayr.className = "ayrac";
+      ayr.style.left = (rc.left + scrollX - 6) + "px"; ayr.style.top = (rc.top + scrollY - 19) + "px";
+      kelKat.appendChild(ayr);
+    }
     function isaretGoster() {
       [].forEach.call(document.querySelectorAll(".sayfa.isaretli"), function (e) { e.classList.remove("isaretli"); });
-      [].forEach.call(document.querySelectorAll(".metinD .kel.im"), function (e) { e.classList.remove("im"); });
+      kelKat.innerHTML = "";
       buKitabinIsaretleri().forEach(function (x) {
         var e = document.getElementById("s" + x.s); if (e) e.classList.add("isaretli");
-        var k = kelimeBul(x.s, x.ix, x.wi); if (k) k.classList.add("im");
+        kelCiz(x.s, x.ix, x.off, x.len);
       });
     }
     isaretGoster();
+    window.rkIsaretGoster = isaretGoster;   /* büyüt/küçült ve ekran döndürmede katmanı tazelemek için */
+    addEventListener("resize", isaretGoster); addEventListener("orientationchange", function () { setTimeout(isaretGoster, 60); });
     function isaretGit(x) {
-      var el = kelimeBul(x.s, x.ix, x.wi) || paragrafBul(x.s, x.ix) || document.getElementById("s" + x.s); if (!el) return;
-      var y = el.getBoundingClientRect().top + scrollY - (window.koUst ? window.koUst() : 100);
-      scrollTo(0, Math.max(0, y));
+      var p = paragrafBul(x.s, x.ix), top = null;
+      var r = p && kelimeAraligi(p, x.off, x.len), R = r && r.getClientRects();
+      if (R && R.length) top = R[0].top; else if (p) top = p.getBoundingClientRect().top;
+      if (top == null) { var sf = document.getElementById("s" + x.s); if (!sf) return; top = sf.getBoundingClientRect().top; }
+      scrollTo(0, Math.max(0, top + scrollY - (window.koUst ? window.koUst() : 100)));
     }
-    function paragrafMenu(kel) {
-      var p = kel.closest(".metinD p"), s = +kel.closest(".sayfa").dataset.s, ix = +p.dataset.ix, wi = +kel.dataset.wi;
-      var var_ = tumIsaretler().filter(function (x) { return x.kod === KOD && x.s === s && x.ix === ix && x.wi === wi; })[0];
-      var ozet = (kel.textContent || "").trim().slice(0, 30) || ("Sayfa " + s);
+    function paragrafMenu(p, kelime) {
+      var s = +p.closest(".sayfa").dataset.s, ix = +p.dataset.ix;
+      var off = kelime ? kelime.off : 0, len = kelime ? kelime.len : ((p.textContent || "").trim().slice(0, 20).length);
+      var var_ = tumIsaretler().filter(function (x) { return x.kod === KOD && x.s === s && x.ix === ix && x.off === off && x.len === len; })[0];
+      var ozet = kelime ? kelime.metin : ((p.textContent || "").trim().slice(0, 30) || ("Sayfa " + s));
       var d = document.createElement("div"); d.className = "perde";
       d.innerHTML = '<div class="kutu"><h3>Sayfa ' + s + '</h3>' +
         (var_
@@ -770,25 +818,25 @@ HPTon.uygula();
         var b = e.target.closest("button"); if (!b) { if (hazir && e.target === d) d.remove(); return; }
         if (b.dataset.i === "koy") {
           var ad = (d.querySelector(".isAd") || {}).value, L2 = tumIsaretler();
-          L2.push({ kod: KOD, s: s, ix: ix, wi: wi, ad: (ad || "").trim() || ozet, t: Date.now() });
+          L2.push({ kod: KOD, s: s, ix: ix, off: off, len: len, ad: (ad || "").trim() || ozet, t: Date.now() });
           isaretYaz(L2); isaretGoster(); ipucu("🔖 İşaret eklendi");
-        } else if (b.dataset.i === "sil") { isaretYaz(tumIsaretler().filter(function (x) { return !(x.kod === KOD && x.s === s && x.ix === ix && x.wi === wi); })); isaretGoster(); }
+        } else if (b.dataset.i === "sil") { isaretYaz(tumIsaretler().filter(function (x) { return !(x.kod === KOD && x.s === s && x.ix === ix && x.off === off && x.len === len); })); isaretGoster(); }
         d.remove();
       });
       document.body.appendChild(d);
     }
-    document.querySelectorAll(".metinD .kel").forEach(function (kel) {
+    document.querySelectorAll(".metinD p").forEach(function (p) {
       var zt = null, basX = 0, basY = 0;
       var baslat = function (e) {
         if (window.rkPincte && window.rkPincte()) return;
         var t = e.touches ? e.touches[0] : e; basX = t.clientX; basY = t.clientY;
-        zt = setTimeout(function () { zt = null; try { if (navigator.vibrate) navigator.vibrate(20); } catch (x) {} paragrafMenu(kel); }, 550);
+        zt = setTimeout(function () { zt = null; try { if (navigator.vibrate) navigator.vibrate(20); } catch (x) {} paragrafMenu(p, noktadakiKelime(p, basX, basY)); }, 550);
       };
       var bitir = function () { clearTimeout(zt); zt = null; };
       var hareket = function (e) { var t = e.touches ? e.touches[0] : e; if (Math.abs(t.clientX - basX) > 10 || Math.abs(t.clientY - basY) > 10) bitir(); };
-      kel.addEventListener("touchstart", baslat, { passive: true }); kel.addEventListener("touchend", bitir); kel.addEventListener("touchmove", hareket, { passive: true });
-      kel.addEventListener("mousedown", baslat); kel.addEventListener("mouseup", bitir); kel.addEventListener("mouseleave", bitir);
-      kel.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      p.addEventListener("touchstart", baslat, { passive: true }); p.addEventListener("touchend", bitir); p.addEventListener("touchmove", hareket, { passive: true });
+      p.addEventListener("mousedown", baslat); p.addEventListener("mouseup", bitir); p.addEventListener("mouseleave", bitir);
+      p.addEventListener("contextmenu", function (e) { e.preventDefault(); });
     });
     $("#isaretBtn").onclick = function () {
       var o = document.createElement("div"); o.className = "perde";
