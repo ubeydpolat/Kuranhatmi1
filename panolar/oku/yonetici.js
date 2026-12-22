@@ -60,6 +60,7 @@
     ".yonSoru p{margin:0 0 12px}.yonSoru .d{display:flex;gap:8px;justify-content:flex-end}" +
     ".yonSoru .d button{border-radius:999px;padding:12px 16px;font:650 .98rem/1 system-ui,sans-serif;cursor:pointer;border:1px solid var(--yesil);background:transparent;color:var(--ink)}.yonSoru .d .ana{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f}";
   css.textContent += "#zilBtn{position:relative}#zilBtn i{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;box-sizing:border-box;padding:0 5px;border-radius:99px;background:#d32f2f;color:#fff;font:800 .72rem/19px system-ui,sans-serif;text-align:center}#zilBtn i[hidden]{display:none}" +
+    "#zilBtn b.dk{position:absolute;bottom:-1px;right:-1px;width:10px;height:10px;border-radius:50%;background:#d9ad3f;border:2px solid var(--kart,#fff)}#zilBtn b.dk[hidden]{display:none}" +
     ".yonK .bl .nk{flex:none;width:8px;height:8px;border-radius:50%}.yonK .bl.yeni .nk{background:#d9ad3f}.yonK .bl .sm{flex:none}" +
     ".yonK .blU{box-sizing:border-box;max-width:520px;margin:12px auto 0;padding:0 14px}.yonK .blU .s{display:flex;gap:8px}.yonK .blU .ses,.yonK .blU .s>button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;box-sizing:border-box;padding:0 10px;border-radius:12px;border:1px solid var(--cizgi);background:var(--kart);color:var(--ink);font:700 .92rem/1 system-ui,sans-serif;white-space:nowrap;cursor:pointer}" +
     ".yonK .blU .s>button{border-color:#d9ad3f}.yonK .blU .s button[aria-pressed=true],.yonK .blU .c.c button[aria-pressed=true]{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f}.yonK .blU .m{display:block;color:var(--soft);margin:6px 4px 0}.yonK .blU .m:empty{display:none}.yonK .blU .p{margin-top:10px}.yonK .blU .p[hidden]{display:none}" +
@@ -437,11 +438,22 @@
     ciz(); return r;
   }
   function gunBasligi(g) { return g === gunu(Date.now()) ? "Bugün" : g === gunu(Date.now() - 864e5) ? "Dün" : new Date(g + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long" }); }
+  /* Yeni yayınlanan bir değişiklik varsa 🔔 üzerinde küçük altın bir nokta görünür (sayıyla karışmasın diye reader-bildirim
+     kırmızı rakamından ayrı); Değişiklikler açılınca en yeni kaydın saati görüldü sayılır ve nokta kalkar. */
+  function degisNokta() {
+    var d = zil && zil.querySelector("b.dk"); if (!d) return;
+    fetch("degisiklik.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : []; }).then(function (L) {
+      var en = L.reduce(function (a, x) { return !a || x.t > a ? x.t : a; }, null);
+      d.hidden = !en || en <= (LSg("hp_degis_son") || "");
+    }).catch(function () {});
+  }
   /* Uygulamada yapılan değişiklikler (degisiklik.json: [{ t: "2026-12-21T09:46", y: "kısa başlık" }], en yenisi üstte; dosya herkese açık, isim yazılmaz) */
   function degisiklikler() {
     var d = katman("Değişiklikler"), gv = d.querySelector(".gv"); gv.innerHTML = '<div class="ic"><p class="msj">Yükleniyor…</p></div>'; document.body.appendChild(d);
     fetch("degisiklik.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (L) {
       var ic = gv.firstChild, son = "", ls; ic.innerHTML = "";
+      var en = L.reduce(function (a, x) { return !a || x.t > a ? x.t : a; }, null);
+      if (en) { LSs("hp_degis_son", en); var d2 = zil && zil.querySelector("b.dk"); if (d2) d2.hidden = true; }
       L.slice().sort(function (a, b) { return a.t < b.t ? 1 : a.t > b.t ? -1 : 0; }).forEach(function (x) {
         var g = x.t.slice(0, 10);
         if (g !== son) { son = g; var h = document.createElement("h4"); h.textContent = gunBasligi(g); ls = document.createElement("div"); ls.className = "ls"; ic.appendChild(h); ic.appendChild(ls); }
@@ -521,15 +533,16 @@
   (function () {
     var p = document.getElementById("panoBtn"); if (!p) return;
     zil = document.createElement("button"); zil.id = "zilBtn"; zil.type = "button"; zil.title = "Bildirimler";
-    zil.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.1" stroke-linejoin="round"><path d="M12 2.8c-3.6 0-6 2.7-6 6.2v4.2L4.2 16.6c-.3.6.1 1.2.7 1.2h14.2c.6 0 1-.6.7-1.2L18 13.2V9c0-3.5-2.4-6.2-6-6.2z"/><path d="M9.6 19.4a2.4 2.4 0 0 0 4.8 0z"/></g></svg><i hidden></i>';
+    zil.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.1" stroke-linejoin="round"><path d="M12 2.8c-3.6 0-6 2.7-6 6.2v4.2L4.2 16.6c-.3.6.1 1.2.7 1.2h14.2c.6 0 1-.6.7-1.2L18 13.2V9c0-3.5-2.4-6.2-6-6.2z"/><path d="M9.6 19.4a2.4 2.4 0 0 0 4.8 0z"/></g></svg><i hidden></i><b class="dk" hidden title="Yeni değişiklik var"></b>';
     sayiYaz(0); zil.onclick = bildirimler; p.parentNode.insertBefore(zil, p);
     sayiAl(); setInterval(sayiAl, 180000);
+    degisNokta(); setInterval(degisNokta, 180000);
     if (location.hash === "#bildirim") { try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {} bildirimler(); }
     if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", function (e) {
       var m = e.data && e.data.hpBildirim; if (m === "say") sayiAl(); else if (m === "ac") bildirimler();
     });
     setTimeout(pushKendi, 2500);
-    document.addEventListener("visibilitychange", function () { if (document.hidden) return; pushKendi(); if (Date.now() - sayT > 30000) sayiAl(); });
+    document.addEventListener("visibilitychange", function () { if (document.hidden) return; pushKendi(); if (Date.now() - sayT > 30000) { sayiAl(); degisNokta(); } });
   })();
 
   /* ---------- Panolar düğmesine dokununca "Bugün": günün hareketleri, hatimlerin durumu, kişiler ----------
