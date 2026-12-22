@@ -355,6 +355,8 @@
       kitap_risale: '<button type="button" data-k="risale"><img class="rkana" src="' + TABAN + 'ikon/kitap-risale.png?v=5" alt=""><b>' + esc(T("kitap_risale")) + '</b><small>' + esc(T("kitap_risale_alt")) + '</small></button>'
     };
     var sira = M ? M.gorunen("kitaplar") : ["kitap_kuran", "kitap_hizb", "kitap_risale"];
+    var yon = false; try { yon = !!localStorage.getItem("hp_key"); } catch (e) {}   /* Risale-i Nur düzenlenirken yalnız yönetici cihazında görünür */
+    if (!yon) sira = sira.filter(function (k) { return k !== "kitap_risale"; });
     d.innerHTML = sira.map(function (k) { return KART[k] || ""; }).join("");
     d.style.gridTemplateColumns = "repeat(" + Math.max(1, sira.length) + ",1fr)";
     var a = d.querySelector('[data-k="kuran"]'), b = d.querySelector('[data-k="hizb"]'), c = d.querySelector('[data-k="risale"]');
