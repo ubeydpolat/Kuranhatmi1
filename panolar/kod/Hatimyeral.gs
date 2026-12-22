@@ -532,10 +532,11 @@ const HatimYerAl = (function () {
   }
 
   // ===================== Cevşen =====================
+  /* İlk boş yer: gruplar soldan sağa, her grupta 1. sıradan sona; boş yoksa yeni bir grup açılır (Hizbü'l-Kur'an'daki gibi) */
   function cevIlk(L) {
     const G = L.gruplar || [], S = L.satirlar || [];
-    for (let g = 0; g < G.length; g++) for (let s = 0; s < S.length; s++) if (!String((S[s].isimler || [])[g] || '').trim()) return { g: g, s: s, grup: G[g] || (g + 1) + '. Grup' };
-    return null;
+    for (let g = 0; g < G.length; g++) for (let s = 0; s < S.length; s++) if (!String((S[s].isimler || [])[g] || '').trim()) return { g: g, s: s, grup: G[g] || (g + 1) + '. Grup', yeni: false };
+    return { g: G.length, s: 0, grup: (G.length + 1) + '. Grup', yeni: true };
   }
   /* Yer bilgisi: grup + bugün okunacak bölüm (liste her gün kaydığı için kayıt satırının bugünkü bölümü) */
   function cevEtiket(L, o) {
@@ -1061,17 +1062,18 @@ const HatimYerAl = (function () {
       }
       if (pano === 'cevsen') {
         const S = ic.storeOku_('cevsen'); const L = S && S.docs['liste/aktif']; if (!L) return { error: 'Cevşen panosu bulunamadı' };
-        let o = cevIlk(L); if (!o) return { error: 'Cevşen hatminde boş yer kalmadı.' };
+        let o = cevIlk(L);
         if (YRD && b.iste) {   /* yetkili yardımcı istediği boş yere kaydedebilir */
           const g = Math.floor(+b.g), s = Math.floor(+b.s), R = (L.satirlar || [])[s]; if (!R || !isInt(g, 0, Math.max((L.gruplar || []).length, 1) - 1)) return { error: 'Geçersiz yer' };
           if (String((R.isimler || [])[g] || '').trim()) return { dolu: true };
-          o = { g: g, s: s, grup: (L.gruplar || [])[g] || (g + 1) + '. Grup' };
+          o = { g: g, s: s, grup: (L.gruplar || [])[g] || (g + 1) + '. Grup', yeni: false };
         }
         if (+b.g !== o.g || +b.s !== o.s) return { degisti: true, teklif: Object.assign(o, { etiket: cevEtiket(L, o) }) };
         const onceki = JSON.parse(JSON.stringify(L));
+        if (o.yeni) { L.gruplar = L.gruplar || []; L.gruplar[o.g] = o.grup; (L.satirlar || []).forEach(R => { R.isimler = R.isimler || []; while (R.isimler.length <= o.g) R.isimler.push(''); }); }
         L.satirlar[o.s].isimler = L.satirlar[o.s].isimler || []; L.satirlar[o.s].isimler[o.g] = k.ad;
         if (k.tel) { const R = S.docs['rehber/telefonlar'] = S.docs['rehber/telefonlar'] || { liste: {} }; R.liste = R.liste || {}; if (!R.liste[k.ad]) R.liste[k.ad] = k.tel; }
-        S.docs['gecmis/' + Date.now()] = { t: new Date().toISOString(), baslik: (YRD || 'Uygulamadan') + ': ' + o.grup + ': boş → ' + k.ad, onceki: onceki };
+        S.docs['gecmis/' + Date.now()] = { t: new Date().toISOString(), baslik: (YRD || 'Uygulamadan') + ': ' + o.grup + ': boş → ' + k.ad + (o.yeni ? ' (yeni grup açıldı)' : ''), onceki: onceki };
         ic.storeYaz_('cevsen', S); ic.revArttir_('cevsen');
         try { const q = cevsenQ_(dizinOku_(ic), L, o.s); if (q) dizinGuncelle_(ic, 'cevsen', k.ad, e => { yerEkle_(e, e.L.some(x => yerNo_(x.q) !== yerNo_(q)) ? o.grup : '', q); if (k.t) e.t = k.t; }); } catch (e) {}
         return { ok: true, yer: cevEtiket(L, o) };

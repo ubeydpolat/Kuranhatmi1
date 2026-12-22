@@ -318,8 +318,8 @@
   }
   /* Hiç boş yeri kalmayan hatimde "Yer al" yerine "Dolu" yazar */
   function doluYaz() {
-    var u = durum && durum.ucaylar, D = { ucaylar: u && u.bosCuz && u.kismiCuz && !u.bosCuz.length && !u.kismiCuz.length, cevsen: durum && durum.cevsen && durum.cevsen.dolu };
-    ["ucaylar", "cevsen"].forEach(function (p) {
+    var u = durum && durum.ucaylar, D = { ucaylar: u && u.bosCuz && u.kismiCuz && !u.bosCuz.length && !u.kismiCuz.length };
+    ["ucaylar"].forEach(function (p) {
       var b = D[p] && ic.querySelector('.hatim[data-p="' + p + '"] [data-al]'); if (b) { b.textContent = "Dolu"; b.disabled = true; b.classList.remove("ana"); b.style.opacity = ".6"; }
     });
   }
@@ -380,8 +380,7 @@
         onay("hizbk", AD.hizbk, j.hizbk.etiket, esc(T("hizbk_teklif_not")) + (j.hizbk.yeni ? " (Bütün gruplar dolu olduğu için yeni bir grup açılır.)" : ""), { g: j.hizbk.g, s: j.hizbk.s });
       } else {
         if (!j.cevsen) return hata("Cevşen hatmi bilgisi alınamadı.");
-        if (j.cevsen.dolu) return hata("Cevşen hatminde şu an boş yer yok.");
-        onay("cevsen", AD.cevsen, j.cevsen.etiket, esc(T("cevsen_teklif_not")), { g: j.cevsen.g, s: j.cevsen.s });
+        onay("cevsen", AD.cevsen, j.cevsen.etiket, esc(T("cevsen_teklif_not")) + (j.cevsen.yeni ? " (Bütün gruplar dolu olduğu için yeni bir grup açılır.)" : ""), { g: j.cevsen.g, s: j.cevsen.s });
       }
     }, function (e) { hata(hataYaz(e)); });
   }
