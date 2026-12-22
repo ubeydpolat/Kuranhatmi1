@@ -229,19 +229,34 @@ HPTon.uygula();
     document.body.appendChild(p);
   }
 
-  /* ---------- yazı büyüklüğü: iki parmakla büyüt/küçült (diğer okuma sayfalarındaki pinç ile aynı mantık) ---------- */
+  /* ---------- yazı büyüklüğü: iki parmakla büyüt/küçült (diğer okuma sayfalarındaki pinç ile aynı mantık).
+     Büyüt/küçült sırasında üstteki kelime ekranda aynı noktada kalsın diye: pinç başlarken üst kenara en
+     yakın kelime "ankor" olarak alınır, her boyut değişiminde (reflow'dan sonra) o kelimenin ekrandaki
+     yeni üst konumu ölçülüp fark kadar kaydırılarak eski konumuna geri getirilir. ---------- */
   (function () {
     var kayitli = parseFloat(LS.get("rk_yazi")) || 19;
     document.documentElement.style.setProperty("--yazi2", kayitli + "px");
-    var ic = $("#icerik"), basUzaklik = 0, basBuyukluk = kayitli;
-    ic.addEventListener("touchstart", function (e) { if (e.touches.length === 2) { basUzaklik = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); basBuyukluk = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--yazi2")) || kayitli; } }, { passive: true });
+    var ic = $("#icerik"), basUzaklik = 0, basBuyukluk = kayitli, ankor = null, ankorY = 0;
+    function ankorBul() {
+      var ust = (window.koUst ? window.koUst() : 80) + 2;
+      var el = document.elementFromPoint(innerWidth / 2, ust);
+      return el ? (el.closest(".kel") || el.closest(".metinD p") || el.closest(".sayfa")) : null;
+    }
+    ic.addEventListener("touchstart", function (e) {
+      if (e.touches.length === 2) {
+        basUzaklik = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        basBuyukluk = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--yazi2")) || kayitli;
+        ankor = ankorBul(); ankorY = ankor ? ankor.getBoundingClientRect().top : 0;
+      }
+    }, { passive: true });
     ic.addEventListener("touchmove", function (e) {
       if (e.touches.length !== 2 || !basUzaklik) return; e.preventDefault();
       var u = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
       var yeni = Math.max(15, Math.min(28, basBuyukluk * (u / basUzaklik)));
       document.documentElement.style.setProperty("--yazi2", yeni.toFixed(1) + "px");
+      if (ankor) { var fark = ankor.getBoundingClientRect().top - ankorY; if (fark) scrollBy(0, fark); }
     }, { passive: false });
-    ic.addEventListener("touchend", function (e) { if (e.touches.length < 2 && basUzaklik) { basUzaklik = 0; LS.set("rk_yazi", (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--yazi2")) || kayitli).toFixed(1)); } });
+    ic.addEventListener("touchend", function (e) { if (e.touches.length < 2 && basUzaklik) { basUzaklik = 0; ankor = null; LS.set("rk_yazi", (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--yazi2")) || kayitli).toFixed(1)); } });
   })();
 
   function ipucu(t) { var e = $("#ipucu"); e.textContent = t; e.classList.add("gor"); clearTimeout(ipucu._z); ipucu._z = setTimeout(function () { e.classList.remove("gor"); }, 2200); }
