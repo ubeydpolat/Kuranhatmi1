@@ -1078,7 +1078,7 @@ HPTon.uygula();
     var KONUM_URL = "";
     function konumGonder(id, ad) { if (!KONUM_URL) return; try { fetch(KONUM_URL, { method: "POST", body: JSON.stringify({ id: id, ad: ad }) }).catch(function () {}); } catch (e) {} }
     var AD = [["Imsak", "İmsak"], ["Gunes", "Güneş"], ["Ogle", "Öğle"], ["Ikindi", "İkindi"], ["Aksam", "Akşam"], ["Yatsi", "Yatsı"]];
-    var BES = [0, 2, 3, 4, 5];   /* beş vakit (Güneş namaz vakti değil) */
+    var BES = [0, 2, 3, 4, 5];   /* sıradaki vakit hesabı için beş vakit (Güneş namaz vakti değil, sırada hedef olmaz); kart altı vakti de gösterir */
     function ss(t) { return ("0" + t.getHours()).slice(-2) + ":" + ("0" + t.getMinutes()).slice(-2); }
     var el = document.getElementById("vakit"), kl = document.getElementById("kalan"), getiriliyor = false, hata = 0;
     function oku(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
@@ -1118,14 +1118,14 @@ HPTon.uygula();
       var yarin = new Date(simdi); yarin.setDate(yarin.getDate() + 1); var yv = gunVakit(yarin);
       return yv ? { i: 0, t: yv[0], gun: yv } : null;
     }
-    /* Vakte dokununca beş vakit ekranı kaplayan kartta görünür; 8 sn sonra kendiliğinden kapanır, Kapat ile de kapanır */
+    /* Vakte dokununca altı vakit ekranı kaplayan kartta görünür; 8 sn sonra kendiliğinden kapanır, Kapat ile de kapanır */
     var vk = document.getElementById("vakitler"), vkZaman = 0;
     var AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"], GUNLER = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
     function vakitleriGoster() {
       var simdi = new Date(), s = sira(simdi), y = yer();
       if (!s) { sec(); return; }
       var g = s.gun[0];
-      vk.innerHTML = '<div class="vkK"><h3>🕌 Namaz Vakitleri</h3><div class="tr">' + g.getDate() + ' ' + AYLAR[g.getMonth()] + ' ' + g.getFullYear() + ' ' + GUNLER[g.getDay()] + '</div><div class="vs">' + BES.map(function (i) {
+      vk.innerHTML = '<div class="vkK"><h3>🕌 Namaz Vakitleri</h3><div class="tr">' + g.getDate() + ' ' + AYLAR[g.getMonth()] + ' ' + g.getFullYear() + ' ' + GUNLER[g.getDay()] + '</div><div class="vs">' + AD.map(function (_, i) {
         return '<div' + (i === s.i ? ' class="sira"' : '') + '><b>' + AD[i][1] + (i === s.i ? '<small>' + sure(s.t - simdi) + ' kaldı</small>' : '') + '</b><span>' + ss(s.gun[i]) + '</span></div>';
       }).join("") + '</div><button class="yer" type="button">📍 ' + (y ? y.ad : "") + ' · değiştir</button><button class="kpt" type="button">Kapat</button></div>';
       vk.style.opacity = "1"; vk.classList.add("acik");
@@ -2608,7 +2608,7 @@ HPTon.uygula();
     var L = [
       ["↕", "Kaydırma", "Parmağınızla yukarı-aşağı kaydırın. Hızlıca fırlatırsanız bir ekranlık sayfa çevrilir: yukarı fırlatınca sonraki, aşağı fırlatınca önceki ekran. Satırlar yarım kesilmez. En üstteki sayfa numarasına basılı tutunca sayfa geçiş efektini ve hızını seçebilirsiniz."],
       ["⇅", "Hızlı gitme", "Kaydırınca sağ kenarda ⇅ düğmesi belirir. Onu sürükleyerek uzak yerlere hızla gidersiniz; yanındaki balonda sayfa numarası görünür."],
-      ["⛶", "Tam ekran", "Okurken üstteki başlık birkaç saniye sonra kendiliğinden gizlenir. Ekrana bir kez dokununca geri gelir. En üstteki namaz vaktine dokununca beş vakit büyük bir kartta açılır."],
+      ["⛶", "Tam ekran", "Okurken üstteki başlık birkaç saniye sonra kendiliğinden gizlenir. Ekrana bir kez dokununca geri gelir. En üstteki namaz vaktine dokununca altı vakit büyük bir kartta açılır."],
       [KRD, "İşaret koyma", "Bir " + (HZ ? "satırın" : "ayetin") + " üzerine parmağınızı yarım saniye basılı tutun ve “Buraya işaret koy”a dokunun; işaretli yer altın çerçeveyle görünür. Üstteki ' + KRD + ' düğmesi sizi işaretli yere götürür. Aynı yere yine basılı tutup işareti kaldırabilirsiniz."],
       ["🔵", "Kaldığınız yer", "Sayfadan çıkınca okuduğunuz yer kendiliğinden saklanır ve mavi çerçeveyle gösterilir; sayfayı tekrar açınca oradan devam edersiniz." + (gun ? " Bu okuma günlük olduğu için her yeni gün baştan başlar." : "")],
       ["📑", HZ ? "Bölümlere ulaşma" : PQ ? "Yerlerinize ulaşma" : "Cüz ve sayfalara ulaşma", bolum],

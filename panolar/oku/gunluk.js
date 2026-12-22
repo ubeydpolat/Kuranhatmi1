@@ -147,7 +147,8 @@
     { id: "n:20261221-hizbkgecis", g: [2026, 12, 21], s: "📘", y: "Hizbü'l-Kur'an'da geçiş", alt: "Başta önceki, sonda sonraki bölüme geçiş düğmesi konuldu." },
     { id: "n:20261221-kartgecis", k: "gecis", g: [2026, 12, 21], s: "📖", y: "Yeni sayfa geçişi", alt: "Parmakla fırlatınca yeni sayfa eskisinin üzerine kart gibi gelir." },
     { id: "n:20261221-gecissec", k: "gecis", g: [2026, 12, 21], s: "📖", y: "Sayfa geçiş efekti", alt: "Okurken üstteki sayfa numarasına basılı tutunca sayfa geçiş efekti ve hızı seçilir." },
-    { id: "n:20261221-arka", k: "tema", g: [2026, 12, 21], s: "🖼", y: "Kendi arka planınız", alt: "🌙/☀️ düğmesine basılı tutunca renk tonu seçilir, kendi resminiz de konabilir." }
+    { id: "n:20261221-arka", k: "tema", g: [2026, 12, 21], s: "🖼", y: "Kendi arka planınız", alt: "🌙/☀️ düğmesine basılı tutunca renk tonu seçilir, kendi resminiz de konabilir." },
+    { id: "n:20261222-gunes", g: [2026, 12, 22], s: "🕌", y: "Güneş vakti de kartta", alt: "Vakte dokununca açılan kartta artık Güneş de ayrı gösteriliyor (İmsak, Güneş, Öğle, İkindi, Akşam, Yatsı)." }
   ];
   var ynGor = LSj("hp_yenilik", {});
   /* Uygulamayı bu cihazda ilk kez açan (yeni kuran) kişiye eski yenilikler gösterilmez: hepsi görülmüş sayılır.
