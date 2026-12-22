@@ -14,3 +14,8 @@ Aynı işin ara adımlarını tek satırda topla. Dosya herkese açık: isim, te
 Kullanıcı, kendisine verilecek haber ve hatırlatmaların okuma uygulamasındaki 🔔 Bildirimler'e düşmesini istiyor.
 Drive'daki "Hatim Panoları Veri" klasörüne `bildirim-kuyruk-<kısa-ad>-<tarih-saat>.json` adıyla (application/json, Google türüne dönüştürmeden) dosya bırak:
 `{"baslik": "Kısa başlık", "metin": "Kısa ayrıntı"}`. Sunucu (Hatimyeral.gs: kuyruk_) 10 dakikada bir alır, 📌 ile listeye yazar, telefona bildirim gönderir ve dosyayı çöpe atar.
+
+# Depo geçmişi yeniden yazıldı (22.12.2026)
+Kişi telefonlarını silmek için geçmiş 22.12.2026 gecesi yeniden yazıldı; dosyaların son hâli değişmedi.
+Bu tarihten önce alınmış bir kopyadan merge, rebase ya da push YAPMA (silinen geçmiş geri gelir). Depoyu yeniden klonla, yalnız kendi değişikliğini yeni kopyaya taşı.
+Koda, commit mesajına ya da herkese açık dosyalara gerçek telefon numarası yazma.
