@@ -1074,6 +1074,9 @@ HPTon.uygula();
      yaklaşık bir aylık vakit telefona kaydedilir, bitmeye yakın kendisi yeniler. Şeritteki yazıya dokununca yer değiştirilir. */
   (function () {
     var API = "https://ezanvakti.emushaf.net/";
+    /* Namaz Vakti ev ekranı widget'ının aynı yeri kullanabilmesi için seçilen il/ilçe buraya da kaydedilir (fire-and-forget) */
+    var KONUM_URL = "";
+    function konumGonder(id, ad) { if (!KONUM_URL) return; try { fetch(KONUM_URL, { method: "POST", body: JSON.stringify({ id: id, ad: ad }) }).catch(function () {}); } catch (e) {} }
     var AD = [["Imsak", "İmsak"], ["Gunes", "Güneş"], ["Ogle", "Öğle"], ["Ikindi", "İkindi"], ["Aksam", "Akşam"], ["Yatsi", "Yatsı"]];
     var BES = [0, 2, 3, 4, 5];   /* beş vakit (Güneş namaz vakti değil) */
     function ss(t) { return ("0" + t.getHours()).slice(-2) + ":" + ("0" + t.getMinutes()).slice(-2); }
@@ -1180,7 +1183,8 @@ HPTon.uygula();
       ilce.onchange = function () { tamam.disabled = !ilce.value; };
       tamam.onclick = function () {
         var ad = ilce.options[ilce.selectedIndex].text, ilAd = il.options[il.selectedIndex].text;
-        kaydet("ko_dyer", { id: ilce.value, ad: ad === ilAd ? ad : ilAd + " / " + ad, kaynak: "elle" }); hata = 0; kapat(); yaz();
+        var tamAd = ad === ilAd ? ad : ilAd + " / " + ad;
+        kaydet("ko_dyer", { id: ilce.value, ad: tamAd, kaynak: "elle" }); konumGonder(ilce.value, tamAd); hata = 0; kapat(); yaz();
       };
     }
     function vakteDokun(e) { e.stopPropagation(); if (!yer()) sec(); else if (vk.classList.contains("acik")) vakitleriKapat(); else vakitleriGoster(); }
@@ -1222,7 +1226,7 @@ HPTon.uygula();
                                        : "Konum alınamadı. Telefonun konumunu (GPS) açıp tekrar dokunun ya da elle seçin.", e && e.code === 1);
       }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 30 * 60000 });
     }
-    function yerKoy(id, ad) { var y = yer(); kaydet("ko_dyer", { id: id, ad: ad, kaynak: "gps" }); if (!y || y.id !== id) hata = 0; yaz(); }
+    function yerKoy(id, ad) { var y = yer(); kaydet("ko_dyer", { id: id, ad: ad, kaynak: "gps" }); konumGonder(id, ad); if (!y || y.id !== id) hata = 0; yaz(); }
     /* Her girişte: konum izni zaten verilmişse yer sessizce güncellenir (GPS kapalıysa eski yer kalır) */
     function izin(f) { try { navigator.permissions.query({ name: "geolocation" }).then(function (s) { f(s.state); }, function () { f("?"); }); } catch (e) { f("?"); } }
     izin(function (st) { if (st === "granted") konumdanBul(null, true); });
