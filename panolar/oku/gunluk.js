@@ -192,6 +192,22 @@
       })
       .catch(function () { return []; });
   }
+  /* ---------- Claude'un haber/hatırlatmaları (📌, bkz. CLAUDE.md "Kullanıcıya haber ve hatırlatma"): yalnız yönetici
+     cihazında (hp_key saklıysa) görülür; dokununcaya kadar kartta kalır, kapatılınca sunucuda görülmüş işaretlenir. */
+  function gorevler() {
+    var k = LSg("hp_key"), api = (window.HP_APILER || [])[0];
+    if (!k || !api) return Promise.resolve([]);
+    return fetch(api, { method: "POST", body: JSON.stringify({ op: "talepListe", k: k }), redirect: "follow" }).then(function (r) { return r.json(); })
+      .then(function (j) {
+        return ((j && j.liste) || []).filter(function (t) { return t.tur === "gorev" && !t.gor; })
+          .map(function (t) { return { id: "g:" + t.id, s: "📌", y: String(t.konu || "").replace(/^📌\s*/, ""), alt: t.metin, ms: 1, gv: t.id }; });
+      })
+      .catch(function () { return []; });
+  }
+  function gorevGor(id) {
+    var k = LSg("hp_key"), api = (window.HP_APILER || [])[0]; if (!k || !api) return;
+    fetch(api, { method: "POST", body: JSON.stringify({ op: "talepIsle", islem: "gor", id: id, k: k }), redirect: "follow" }).catch(function () {});
+  }
   function yenilikler() {
     var L = YENILIK.filter(function (x) { return !ynGor[x.id] && BUGUN - Math.round(Date.UTC(x.g[0], x.g[1] - 1, x.g[2]) / 864e5) <= 30; });
     /* aynı konudan yalnız en sondaki */
@@ -247,7 +263,7 @@
     }
     ciz();
     if (deneme) return;
-    S.forEach(function (x) { if (x.o) ortGor[x.id] = BUGUN; else if (x.yn) (x.L || [x]).forEach(function (z) { ynGor[z.id] = BUGUN; }); else if (x.ms) msGor[x.id] = BUGUN; else gor.i[x.id] = 1; });
+    S.forEach(function (x) { if (x.gv) gorevGor(x.gv); if (x.o) ortGor[x.id] = BUGUN; else if (x.yn) (x.L || [x]).forEach(function (z) { ynGor[z.id] = BUGUN; }); else if (x.ms) msGor[x.id] = BUGUN; else gor.i[x.id] = 1; });
     LSs("hp_yenilik", JSON.stringify(ynGor)); LSs("hp_msj_gor", JSON.stringify(msGor)); LSs("hp_gk_gor", JSON.stringify(gor)); LSs("hp_gk_ortak", JSON.stringify(ortGor));
   }
   var yeni = function (x) { return x.o ? !ortGor[x.id] : x.yn ? !ynGor[x.id] : x.ms ? !msGor[x.id] : !gor.i[x.id]; };
@@ -268,7 +284,7 @@
     var bitir = function (O) { var yerel = tebrikler().concat(liste ? yerler() : []), S = MS.concat(yerel).concat(ortaklar(O)).concat(yenilikler()).filter(yeni); if (S.length && !acik) goster(S); };
     /* mesajlar ve ortak okumalar sunucudan en çok 3 sn beklenir */
     var oldu = false, zz = setTimeout(function () { if (!oldu) { oldu = true; bitir(O); } }, 3000);
-    var msP = liste ? mesajlar().then(function (L) { MS = L; }) : Promise.resolve();
+    var msP = liste ? Promise.all([mesajlar(), gorevler()]).then(function (R) { MS = R[0].concat(R[1]); }) : Promise.resolve();
     var orP = (O || !window.HPOrtak || kayitsiz) ? Promise.resolve(O) : HPOrtak.veri().then(function (L) { O = L; return L; }, function () { return O; });
     Promise.all([msP, orP, liste ? window.hpEsit : 0]).then   /* hpEsit: sunucudaki "Okudum" işaretleri */
       (function () { if (oldu) return; oldu = true; clearTimeout(zz); bitir(O); });
