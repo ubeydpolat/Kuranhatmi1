@@ -203,11 +203,12 @@ HPTon.uygula();
     t = String(t == null ? "" : t);
     var yer = [], m;
     HAS_RE.lastIndex = 0;
-    while ((m = HAS_RE.exec(t))) yer.push(m.index);
+    while ((m = HAS_RE.exec(t))) yer.push({ a: m.index, b: HAS_RE.lastIndex });
     if (!yer.length) return [{ h: 0, t: t }];
     var out = [];
-    if (yer[0] > 0) out.push({ h: 0, t: t.slice(0, yer[0]) });
-    for (var i = 0; i < yer.length; i++) out.push({ h: 1, t: t.slice(yer[i], i + 1 < yer.length ? yer[i + 1] : t.length) });
+    if (yer[0].a > 0) out.push({ h: 0, t: t.slice(0, yer[0].a) });
+    /* dipnotun kendi başlığı ("------- (Haşiye):" gibi) gösterilmez; düğme zaten "haşiye" yazar */
+    for (var i = 0; i < yer.length; i++) out.push({ h: 1, t: t.slice(yer[i].b, i + 1 < yer.length ? yer[i + 1].a : t.length) });
     return out;
   }
   var hParcaNo = 0;
