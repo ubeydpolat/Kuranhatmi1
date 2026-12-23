@@ -123,6 +123,7 @@ HPTon.uygula();
   .metinD .ar { font-family:"KuranYazi","Scheherazade New",serif; direction:rtl; unicode-bidi:embed; font-weight:400; font-size:1.1em; word-spacing:-.12em; }
   .metinD p { margin:0 0 .85em; text-indent:1.4em; }
   .metinD p:first-child { text-indent:0; }
+  .metinD p.yz { text-align:center; text-indent:0; }
   /* Haşiye: metindeki "(Haşiye...):" ile başlayan dipnotlar varsayılan kapalı, dokununca açılan bir
      düğme+metin olarak gösterilir; açıkken metin diğer satırlar gibi normal görünür (ekstra stil yok). */
   .metinD .hBtn { border:0; background:none; padding:0; margin:0 .1em; cursor:pointer; vertical-align:.05em; }
@@ -755,7 +756,7 @@ HPTon.uygula();
     var ic = $("#icerik"); ic.innerHTML = "";
     SAY.forEach(function (sf) {
       var d = document.createElement("div"); d.className = "sayfa" + (sf.kapak ? " kapak" : ""); d.id = "s" + sf.s; d.setAttribute("data-s", sf.s);
-      d.innerHTML = '<div class="sbas"><span>' + (sf.kapak ? "Kapak" : "Sayfa " + sf.s) + '</span><span class="isim">🔖 işaretli</span></div><div class="metinD">' + sf.m.map(function (p, ix) { return '<p data-ix="' + ix + '"' + (sf.kapak ? ' class="k' + ix + '"' : "") + ">" + (sf.kapak ? arapSar(p) : parcaYaz(p)) + "</p>"; }).join("") + "</div>";
+      d.innerHTML = '<div class="sbas"><span>' + (sf.kapak ? "Kapak" : "Sayfa " + sf.s) + '</span><span class="isim">🔖 işaretli</span></div><div class="metinD">' + sf.m.map(function (p, ix) { return '<p data-ix="' + ix + '"' + (sf.kapak ? ' class="k' + ix + '"' : p === "***" ? ' class="yz"' : "") + ">" + (sf.kapak ? arapSar(p) : parcaYaz(p)) + "</p>"; }).join("") + "</div>";
       ic.appendChild(d);
     });
     if (!SAY.length) { ic.innerHTML = '<div class="yuk">Bu kitabın metni henüz eklenmedi.</div>'; return; }
