@@ -560,6 +560,8 @@ HPTon.uygula();
   if (YARI === 2 && !q.get("s") && !LS.get(KP + "son_" + C)) q.set("s", String(20 * (C - 1) + 1 + Math.floor((C < 30 ? 20 : 24) / 2)));
   /* Hizbü'l-Hakaik: ?hz=1..14 → Cevşen hatmindeki bölüm; kaldığı yer ve işaret her bölüme ayrı */
   var HZ = parseInt(q.get("hz") || "", 10); if (!(HZ >= 1 && HZ <= 14)) HZ = 0;
+  /* Bölme ayarı (✂) yalnız Cevşen panosunun "Bölme ayarı" menüsünden açılan linkte (?bolme=1) etkin; normal okumada çıkmaz */
+  var BOLME = q.get("bolme") === "1";
   /* Cevşen hatmi okuyucu linki: ?hr=bölüm.gün.yön → o gün okunan bölümden her gün bir sonrakine geçilir */
   (function () {
     var m = String(q.get("hr") || "").split("."), a = +m[0], d = +m[1], y = +m[2] || 1; if (!(a >= 1 && a <= 14) || !(d > 0)) return;
@@ -1564,8 +1566,8 @@ HPTon.uygula();
     };
     document.body.appendChild(d);
   }
-  /* Bölme ayarı yalnız panoların sahibinin cihazında (pano şifresi kayıtlı) yapılır */
-  function hzBolebilir(v) { return !!(HZ && !TUM && HZB && HZB.a && LS.get("hp_key") && HZX[v]); }
+  /* Bölme ayarı yalnız panoların sahibinin cihazında (pano şifresi kayıtlı) ve Cevşen panosunun "Bölme ayarı" menüsünden açılan linkte (?bolme=1) yapılır; normal okumada çıkmaz */
+  function hzBolebilir(v) { return !!(HZ && !TUM && BOLME && HZB && HZB.a && LS.get("hp_key") && HZX[v]); }
   function hzBolSor(v) {
     var S = HZB, i = S.def, c = 0;
     if (v) {

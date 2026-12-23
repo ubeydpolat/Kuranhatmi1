@@ -1604,6 +1604,17 @@ rbRestore("cevsen",n=>B&&places(n).length,n=>{telEditOnce=n;pick(n)});
 /* Okuma uygulaması linki: kişinin bugünkü bölümünü açar, her gün kendiliğinden bir sonraki bölüme geçer (?hr=bölüm.gün.yön) */
 function okuLinkleriC(x){if(!window.HPOku||!B||N()!=14)return null;const ps=places(x);if(!ps.length)return null;const sh=shift(TODAY);
  return ps.map(p=>({ek:ps.length>1?p.grup:"",u:HPOku.url("hr="+(mod(p.j+sh,14)+1)+"."+TODAY+"."+(B.yon||1)+"&g=1"+bkParam())}))}
+/* "✂ Bölme ayarı" menüsü: okuma sayfasındaki ✂ yalnız buradan açılan linkte (?bolme=1) çalışır, normal okumada çıkmaz */
+async function bolmeAyarAc(){
+ say("✂ Bölme ayarı: bir bölüm seçin, yeni sekmede açılan okuma sayfasında istediğiniz ayetin üzerine basılı tutup “buradan başlasın” deyin.");
+ let V;try{V=(await (await fetch("../evrad/hizb/metin.json?v=6")).json()).b}catch(e){say("Bölüm adları yüklenemedi; internet bağlantınızı kontrol edip tekrar deneyin.");return}
+ const r=document.createElement("div");r.className="cf";
+ [[2,3],[4,5],[6,7],[9,10],[12,13]].forEach(([a])=>{
+  const ad=((V[a-1]||{}).ad||"Bölüm "+a).replace(/\s*\d$/,"");
+  const btn=document.createElement("button");btn.type="button";btn.textContent="✂ "+ad;
+  btn.onclick=()=>window.open("../kuran-oku/?hz="+a+"&bolme=1","_blank");
+  r.append(btn)});
+ $("log").append(r);$("log").scrollTop=1e9}
 /* İkili bölümlerin bölme ayarı (okuma sayfasında ✂ ile yapılır) okuma uygulaması linkleriyle okuyuculara gider */
 function bkParam(){const o=B&&B.bolme||{},L=Object.keys(o).sort((a,b)=>a-b).map(a=>a+"-"+o[a][0]+"-"+o[a][1]);return L.length?"&bk="+L.join("."):""}
 const bolmeKey=o=>Object.keys(o||{}).sort((a,b)=>a-b).map(a=>a+":"+o[a]).join("|");
@@ -2401,6 +2412,7 @@ HW.drawer([
  {id:"notlar",icon:"📝",label:"Notlar",el:$("notesCard"),count:()=>notes.length},
  {id:"gecmis",icon:"📜",label:"Geçmiş",el:$("histCard"),onOpen:exp("hToggle"),count:()=>hist.length},
  {id:"okuozet",icon:"📊",label:"Okuma özeti (okudum diyenler)",act:()=>{if(window.HPOzet)HPOzet.ac()}},
+ {id:"bolme",icon:"✂",label:"Bölme ayarı",act:()=>bolmeAyarAc()},
  
  
  
