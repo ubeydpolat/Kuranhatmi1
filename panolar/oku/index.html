@@ -867,6 +867,15 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
         .catch(function () { form("Bağlantı kurulamadı. İnternetinizi kontrol edin."); });
       return;
     }
+    /* Maiyetindeki (hesap sahibinin başkalarına verdiği) yerler sunucunun "okuBul" cevabında olmayabilir:
+       bu nedenle her yenilemede, önceden kayıtlı linkte "d=1" etiketli var olan girdiler, sunucudan gelen
+       güncel listeye eklenerek korunur; böylece araya giren bir yenileme bu kayıtları silmez. */
+    var maiyetGirdileri = function (sp) {
+      return sp.getAll("l").filter(function (v) {
+        var i = v.indexOf("|"), qs = i >= 0 ? v.slice(i + 1) : v;
+        return /(^|&)d=1(&|$)/.test(qs);
+      });
+    };
     /* Hızlı açılış: bu telefonda son açılan yerler hemen gösterilir; güncel yerler arkada sorulur,
        değişmişse liste kendiliğinden yenilenir. */
     if (kayitliAd && sk) {
@@ -875,6 +884,11 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
         if (window.hpGidiyor || !(j && j.L)) return;
         if (j.a != null) LSs("hp_oku_a", j.a || "");
         var yeni = linkYap(j.ad, j.L);
+        var eskiMaiyet = maiyetGirdileri(q);
+        if (eskiMaiyet.length) {
+          var varOlan = new URLSearchParams(yeni).getAll("l");
+          eskiMaiyet.forEach(function (v) { if (varOlan.indexOf(v) === -1) { yeni += "&l=" + encodeURIComponent(v); varOlan.push(v); } });
+        }
         if (new URLSearchParams(yeni).getAll("l").join("\n") !== q.getAll("l").join("\n")) { LSs("hp_oku_link", yeni); yonlen(location.pathname + yeni); }
       }).catch(function () {});
     } else if (kayitliAd) {
