@@ -2910,10 +2910,13 @@ HPTon.uygula();
       gelen.animate(yon(N), o); if (R) ru.animate(yon(R), o);
       return giden.animate(yon(G), o);
     }
-    function kartGec(h) {
+    function kartGec(h, eskiY) {
       kartBitir();
       var tur = gecisNe();
       if (tur === "duz" || !document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) { kay(h); return; }
+      /* eskiY: fırlatma sırasında parmakla canlı kaydırılmış (ara/yarım) görüntü değil, geçiş başlamadan
+         önceki temiz sayfa görüntüsü alınsın diye; verilmezse mevcut scrollY kullanılır (dene() çağrılarında olduğu gibi) */
+      if (eskiY != null && eskiY !== scrollY) scrollTo(0, eskiY);
       var ileri = h > scrollY, bas = bantBas(), eski = goruntu(bas), K = document.createElement("div");
       K.setAttribute("aria-hidden", "true");
       K.style.cssText = "position:fixed;left:0;right:0;bottom:0;top:" + bas + "px;z-index:6;overflow:hidden;pointer-events:none;background:var(--cerceve);-webkit-user-select:none;user-select:none";
@@ -3016,7 +3019,7 @@ HPTon.uygula();
       var simdi = scrollY; scrollTo(0, d.s); var h = hedefBul(hiz < 0); scrollTo(0, simdi);
       /* sayfa çevrilirken çok hafif titreşim (telefon destekliyorsa) */
       if (Math.abs(h - d.s) > 2) try { if (navigator.vibrate) navigator.vibrate(8); } catch (x) {}
-      if (Math.abs(h - d.s) > 2) kartGec(h); else kay(h);
+      if (Math.abs(h - d.s) > 2) kartGec(h, d.s); else kay(h);
       if (Math.abs(h - d.s) > 2 && window.kalGoster) window.kalGoster();
     }, { passive: true });
     addEventListener("touchcancel", function () { dk = null; }, { passive: true });
