@@ -411,7 +411,9 @@
       var s = secim(d.plan, gitti, Date.now(), d); if (!s.isaret.length) return;
       s.isaret.forEach(function (id) { gitti[id] = d.g; });
       return durumC("hp-bild-son.json", gitti).then(function () {
-        s.sec.forEach(function (x) { var m = x.tur === "o" ? okumaMetni(x, d.okunmadi, d) : x; goster(m.baslik, m.govde, "hp-" + x.tur + (x.tur === "o" ? "" : ":" + x.g + (x.tur === "nv" ? ":" + x.vk + (x.on ? ":on" : "") : ""))); });
+        /* nv (namaz vakti) etiketi sw.js'teki gibi yalnız gün numarasına göre: aynı günün yeni vakit bildirimi,
+           o günün önceki (artık geçmiş) vakit bildirimini otomatik kaldırır; yeni bildirim engellenmez */
+        s.sec.forEach(function (x) { var m = x.tur === "o" ? okumaMetni(x, d.okunmadi, d) : x; goster(m.baslik, m.govde, "hp-" + x.tur + (x.tur === "o" ? "" : ":" + x.g)); });
       });
     }).catch(function () {}).then(function () { kontrolEdiliyor = false; });
   }
