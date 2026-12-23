@@ -37,6 +37,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   --shade: rgba(10, 20, 16, 0.45);
   --oz: #96650a;
   --oz-soft: #f3e6c8;
+  --hf: #1a5f8a;
+  --hf-soft: #d9eaf5;
   --grp: #6b3fa0;
   --grp-soft: #ece2f7;
   --font-display: "Space Grotesk", system-ui, sans-serif;
@@ -48,6 +50,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     --line: #2b3633; --accent: #6cc4a6; --accent-fg: #0f1a16; --accent-soft: #1f3530;
     --empty: #5c6a65; --danger: #e8806e; --shade: rgba(0, 0, 0, 0.6);
     --oz: #e8b84b; --oz-soft: #3a2f14;
+    --hf: #6cc1e8; --hf-soft: #16303d;
     --grp: #c9a6ea; --grp-soft: #2c2140;
     color-scheme: dark;
   }
@@ -57,6 +60,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   --line: #2b3633; --accent: #6cc4a6; --accent-fg: #0f1a16; --accent-soft: #1f3530;
   --empty: #5c6a65; --danger: #e8806e; --shade: rgba(0, 0, 0, 0.6);
   --oz: #e8b84b; --oz-soft: #3a2f14;
+  --hf: #6cc1e8; --hf-soft: #16303d;
   --grp: #c9a6ea; --grp-soft: #2c2140;
   color-scheme: dark;
 }
@@ -105,6 +109,9 @@ tbody tr:nth-child(even) td, tbody tr:nth-child(even) .cuz { background: var(--s
 th.oz { background: var(--oz-soft); color: var(--oz); }
 td.oz { background: var(--oz-soft); }
 tbody tr:nth-child(even) td.oz { background: color-mix(in srgb, var(--oz-soft) 65%, var(--stripe)); }
+th.hf { background: var(--hf-soft); color: var(--hf); }
+td.hf { background: var(--hf-soft); }
+tbody tr:nth-child(even) td.hf { background: color-mix(in srgb, var(--hf-soft) 65%, var(--stripe)); }
 th.grp { background: var(--grp-soft); color: var(--grp); }
 td.grp { background: var(--grp-soft); }
 tbody tr:nth-child(even) td.grp { background: color-mix(in srgb, var(--grp-soft) 65%, var(--stripe)); }
@@ -1564,7 +1571,7 @@ function render() {
   if (window.HW && HW.btns) HW.btns.load(data.dugmeler);
   const head = $("head"), body = $("body");
   head.innerHTML = '<th class="cuz">Cüz</th>';
-  data.hatimler.forEach((_, i) => { const th = document.createElement("th"); th.textContent = colName(i); if (isOz(i)) th.classList.add("oz"); else if (isGrp(i)) th.classList.add("grp"); head.appendChild(th); });
+  data.hatimler.forEach((_, i) => { const th = document.createElement("th"); th.textContent = colName(i); if (isAy(i)) th.classList.add("oz"); else if (isHf(i)) th.classList.add("hf"); else if (isGrp(i)) th.classList.add("grp"); head.appendChild(th); });
   renderNotes(); renderRules(); if (typeof trashView === "function") trashView();
   body.textContent = "";
   const cur = currentCuzList().out;
@@ -1574,7 +1581,7 @@ function render() {
     const th = document.createElement("th"); th.className = "cuz"; th.scope = "row"; th.textContent = r + 1; tr.appendChild(th);
     data.hatimler.forEach((col, c) => {
       const td = document.createElement("td"); td.className = "cell"; td.tabIndex = 0;
-      if (isOz(c)) td.classList.add("oz"); else if (isGrp(c)) td.classList.add("grp");
+      if (isAy(c)) td.classList.add("oz"); else if (isHf(c)) td.classList.add("hf"); else if (isGrp(c)) td.classList.add("grp");
       td.dataset.c = c; td.dataset.r = r;
       let v = (col[r] || "").trim();
       if (!v || v === "Boş") { td.classList.add("bos"); v = "Boş"; bos++; }
@@ -3722,6 +3729,24 @@ function localCmd(t) {
   if (/^#+\s*(yer\S*|cüz\S*|liste\S*|göster|nerede|nereler)?\s*(göster|listele|sırala|nerede)?$/.test(lt) || /^ramazan(da)? (kısmı|kısımları|ayrı|okuyan\S*)(?=\s|$)/.test(lt) && !/\d/.test(lt)) return halfList(true);
   if (HALF_RE.test(lt) && !/(?<=^|\s)(ver|verin|verelim|ayır\S*|bul\S*|yaz|yazın|sil|çıkar|boşalt)(?=\s|$)/.test(lt) && !/\d/.test(lt) && lt.split(/\s+/).length <= 6 && !findNames(t).length) return halfList();
   if (FILLGAP_RE.test(lt)) return fillGaps();
+  // Sütun adı değiştirme: "11. Hatim sütununun adını Ahmet Dedeoluk yap" (yerel, AI'ye gitmeden).
+  // Sütunu başlık metninden bulur, dizideki sırasına (konumuna) bakmaz: başlıktaki numara yanlış/eksik sıradaysa da çalışır.
+  {
+    const rn = t.match(/(.+?)\s+sütun\S*\s+(?:ad[ıi]n[ıi]|ismini|başlığını)\s+(.+?)\s*(?:olarak\s+)?(?:değiştir|yap|olsun)\.?\s*$/i);
+    if (rn) {
+      const ref = trLow(rn[1]).trim();
+      let col = -1;
+      const nm = ref.match(HATIM_RE);
+      if (nm) { const re = new RegExp("^\\s*" + nm[1] + "\\s*\\.?\\s*hatim\\b", "i"); col = data.hatimler.findIndex((_, i) => re.test(colName(i))); }
+      if (col < 0 && ref) col = data.hatimler.findIndex((_, i) => trLow(colName(i)) === ref);
+      if (col < 0 && ref) col = data.hatimler.findIndex((_, i) => trLow(colName(i)).includes(ref));
+      if (col >= 0) {
+        const nn = cleanName(rn[2]);
+        if (nn && nn !== colName(col)) return { msg: `${colName(col)} sütununun adı: ${nn}`, ch: [{ tur: "sutun_ad", sutun: col, baslik: nn }], label: `Sütun adı değişti: ${colName(col)} → ${nn}` };
+        if (nn) return { msg: `${colName(col)} sütununun adı zaten ${nn}.` };
+      }
+    }
+  }
   const hm = lt.match(HATIM_RE); let g = -1;
   if (hm) { g = +hm[1] - 1; if (g < 0 || g >= data.hatimler.length) return { msg: `Listede ${data.hatimler.length} sütun var.` }; }
   const cm = lt.match(CUZ_RE), cz = cm ? +cm[1] : null;
