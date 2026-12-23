@@ -27,8 +27,10 @@ self.addEventListener("fetch", e => {
   if (r.method !== "GET" || new URL(r.url).origin !== location.origin) return;
   /* Programlar (.js) her açılışta sunucuya sorulur (telefonun tarayıcı önbelleğindeki eski kopya kullanılmaz) */
   /* Sayfalar da her açılışta sunucuya sorulur: GitHub Pages telefona "10 dakika eski kopyayı kullan" dediği için
-     yapılan düzeltmeler geç görünüyordu. Değişmemişse sunucu kısa "aynı" cevabı verir, yine hızlı açılır. */
-  const nav = r.mode === "navigate", tazele = nav || /\.(js|webmanifest|html)$/.test(new URL(r.url).pathname);
+     yapılan düzeltmeler geç görünüyordu. Değişmemişse sunucu kısa "aynı" cevabı verir, yine hızlı açılır.
+     (2026-12-23) .json da aynı kurala eklendi: degisiklik.json, cozum.json gibi dosyalar bu kurala girmediği için
+     güncellemeler (ör. 🔔 üzerindeki değişiklik noktası) GitHub Pages'in eski kopyasıyla geç görünüyordu. */
+  const nav = r.mode === "navigate", tazele = nav || /\.(js|webmanifest|html|json)$/.test(new URL(r.url).pathname);
   const istek = nav ? fetch(r.url, { cache: "no-cache", credentials: "same-origin" }).then(y => y.redirected ? Response.redirect(y.url, 302) : y) : fetch(r, tazele ? { cache: "no-cache" } : undefined);
   const ag = istek.then(y => {
     if (y.ok && (r.mode === "navigate" || SAKLA.test(new URL(r.url).pathname))) { const k = y.clone(); e.waitUntil(caches.open(KAP).then(c => c.put(r, k)).catch(() => {})); }
