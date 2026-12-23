@@ -1584,6 +1584,31 @@ const HatimYerAl = (function () {
     return { liste: L.map(a => ({ ad: a.ad, a: a.a, L: a.L })) };
   }
 
+  /* Okuma sayfasındaki "✓ Okudum" (kuran-oku) her işaretlemede buraya bildirir, okuma-kayit.json'a yazar:
+     { "<pano>|<katılmış ad>|<id>": { ad, pano, yer, e (dönem/gün sonu), t (ms) } }. v:0 ise (eskiyen/iptal
+     edilen işaret) kayıt silinir; v:1/yoksa yazılır ya da güncellenir. Bu kayıt olmadan okumaIsaret_ (yukarı
+     bkz.) hep boş döner ve "başka telefondan/tarayıcıdan" okunan yerler hiç görünmez. 45 günden eski kayıtlar
+     elenir (okumaIsaret_ zaten yalnız son 40 güne bakıyor). */
+  function okundu_(b) {
+    const ad = adTemiz(b.ad); if (!ad || ad.length < 2) return { ok: true };
+    const pano = String(b.pano || '').slice(0, 20), id = String(b.id || '').slice(0, 60);
+    if (!pano || !id) return { ok: true };
+    const kat = s => hsLow(s).replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/â/g, 'a').replace(/î/g, 'i').replace(/û/g, 'u');
+    const k = pano + '|' + kat(ad) + '|' + id;
+    return IC.kilitle_(() => {
+      let f = dosya_('dosya_okukayit_h', 'okuma-kayit.json');
+      if (!f) f = klasor_().createFile('okuma-kayit.json', '{}', 'application/json');
+      props_().setProperty('dosya_okukayit_h', f.getId());
+      let O = {}; try { O = JSON.parse(f.getBlob().getDataAsString('UTF-8')) || {}; } catch (e) {}
+      if (+b.v === 0) delete O[k];
+      else O[k] = { ad: ad, pano: pano, yer: String(b.yer || '').slice(0, 200), e: +b.e || 0, t: Date.now() };
+      const sinir = Math.floor(Date.now() / 864e5) - 45;
+      Object.keys(O).forEach(kk => { if (!(O[kk] && O[kk].e >= sinir)) delete O[kk]; });
+      f.setContent(JSON.stringify(O));
+      return { ok: true };
+    });
+  }
+
   /* Kişinin son 40 günlük "Okudum" işaretleri: başka telefondan / tarayıcıdan girince de bilinsin (iPhone'da uygulama, Safari ve
      WhatsApp ayrı hafıza kullanır). Kayıtlarda aracı yazmaz: bir panoda aynı isimde iki ayrı kişi varsa (ör. iki Fatma) o pano gönderilmez.
      → { L: { kuran: [[id, dönem sonu]], cevsen: [...], ucaylar: [...] } } */
@@ -2263,6 +2288,7 @@ const HatimYerAl = (function () {
     if (/^ortak/.test(b.op)) return ortak_(b);
     if (/^talep/.test(b.op)) return talep_(b);
     if (/^duyuru/.test(b.op)) return duyuru_(b);
+    if (b.op === 'okundu') return okundu_(b);
     if (b.op === 'okumaIsaret') return okumaIsaret_(ic, b);
     if (b.op === 'okuOner') return okuOner_(b);
     if (b.op === 'ayTakvim') return ayTakvim_();
