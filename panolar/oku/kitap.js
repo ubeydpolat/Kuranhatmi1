@@ -280,6 +280,9 @@
   ];
   var rkKapak = function (kod) { return TABAN + "risale-oku/kapak/" + kod + ".png"; };
   var rkLink = function (kod, s) { return TABAN + "risale-oku/?k=" + kod + (s ? "&s=" + s : "") + "&geri=" + encodeURIComponent(geri("risale")); };
+  /* Kitap menüsü açılmadan önce kapak resimlerini tarayıcı önbelleğine alır: menü açılınca simgeler hemen görünür, sonradan yüklenmez */
+  var rkOnYuklendi = false;
+  var rkKapakOnYukle = function () { if (rkOnYuklendi) return; rkOnYuklendi = true; RISALE.forEach(function (b) { var im = new Image(); im.src = rkKapak(b.kod); }); };
   function risaleMenu(yd) { if (yd && yd.target) yd = false; aktif = "risale";
     var w = document.createElement("div");
     var son = J("rk_serbest_sonyer", null);
@@ -356,7 +359,7 @@
     };
     var sira = M ? M.gorunen("kitaplar") : ["kitap_kuran", "kitap_hizb", "kitap_risale"];
     var yon = false; try { yon = !!localStorage.getItem("hp_key"); } catch (e) {}   /* Risale-i Nur düzenlenirken yalnız yönetici cihazında görünür */
-    if (!yon) sira = sira.filter(function (k) { return k !== "kitap_risale"; });
+    if (!yon) sira = sira.filter(function (k) { return k !== "kitap_risale"; }); else rkKapakOnYukle();
     d.innerHTML = sira.map(function (k) { return KART[k] || ""; }).join("");
     d.style.gridTemplateColumns = "repeat(" + Math.max(1, sira.length) + ",1fr)";
     var a = d.querySelector('[data-k="kuran"]'), b = d.querySelector('[data-k="hizb"]'), c = d.querySelector('[data-k="risale"]');
