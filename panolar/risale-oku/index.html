@@ -123,6 +123,12 @@ HPTon.uygula();
   .metinD .ar { font-family:"KuranYazi","Scheherazade New",serif; direction:rtl; unicode-bidi:embed; font-weight:400; font-size:1.1em; word-spacing:-.12em; }
   .metinD p { margin:0 0 .85em; text-indent:1.4em; }
   .metinD p:first-child { text-indent:0; }
+  /* Haşiye: metindeki "(Haşiye...):" ile başlayan dipnotlar varsayılan kapalı, dokununca açılan bir
+     düğme+metin olarak gösterilir; açıkken metin diğer satırlar gibi normal görünür (ekstra stil yok). */
+  .metinD .hBtn { border:0; background:none; padding:0; margin:0 .1em; cursor:pointer; vertical-align:.05em; }
+  .metinD .hBtn::before { content:"▸ haşiye"; display:inline-block; padding:1px 8px; font-size:.74em; font-weight:800; letter-spacing:.01em; color:var(--ust2); background:var(--card); border:1px solid var(--altin); border-radius:999px; white-space:nowrap; }
+  .metinD .hBtn[aria-expanded="true"]::before { content:"▾ haşiye"; background:var(--altin); color:var(--ustyazi,#fff); border-color:var(--altin); }
+  .metinD .hTxt[hidden] { display:none; }
   /* İşaret: basılı tutulan KELİME çerçeveye alınır, üstünde büyükçe altın bir ayraç ucu asılı durur.
      Bu, metne hiç dokunmadan (DOM'a yeni span eklemeden) ekranın üstünde duran ince bir katmanla (#kelKat)
      çizilir; Range API ile ölçülür, büyüt/küçült ve ekran döndürmede yeniden hesaplanır. */
@@ -187,6 +193,36 @@ HPTon.uygula();
     }
     return out + esc(t.slice(son));
   };
+
+  /* ---------- haşiyeler: "(Haşiye...):" ile başlayan dipnot parçaları, metin içinde (bazen başında
+     süsleme tireleri/yıldızlarla) nerede geçerse geçsin bulunup, o noktadan bir sonraki haşiye başına
+     ya da parçanın sonuna kadar olan kısım dipnot sayılır; öncesindeki metin normal kalır. ---------- */
+  var HAS_RE = /[\-*\u2014\u2013\s]*\(h[aâ][sş][iı]ye[^)]{0,24}\)\s*[:.]\s*/gi;
+  function hasiyeParcala(t) {
+    t = String(t == null ? "" : t);
+    var yer = [], m;
+    HAS_RE.lastIndex = 0;
+    while ((m = HAS_RE.exec(t))) yer.push(m.index);
+    if (!yer.length) return [{ h: 0, t: t }];
+    var out = [];
+    if (yer[0] > 0) out.push({ h: 0, t: t.slice(0, yer[0]) });
+    for (var i = 0; i < yer.length; i++) out.push({ h: 1, t: t.slice(yer[i], i + 1 < yer.length ? yer[i + 1] : t.length) });
+    return out;
+  }
+  var hParcaNo = 0;
+  function parcaYaz(t) {
+    return hasiyeParcala(t).map(function (prc) {
+      if (!prc.h) return arapSar(prc.t);
+      hParcaNo++;
+      return '<button type="button" class="hBtn" aria-expanded="false" aria-label="Haşiyeyi aç/kapat" data-hid="h' + hParcaNo + '"></button><span class="hTxt" id="h' + hParcaNo + '" hidden>' + arapSar(prc.t) + "</span>";
+    }).join("");
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".hBtn"); if (!b) return;
+    var s = document.getElementById(b.dataset.hid); if (!s) return;
+    var ac = s.hasAttribute("hidden");
+    s.toggleAttribute("hidden", !ac); b.setAttribute("aria-expanded", ac ? "true" : "false");
+  });
   $("#geri").onclick = function () { if (GERI) location.href = GERI; else if (history.length > 1) history.back(); else location.href = TABAN + "oku/"; };
 
   /* ---------- gece/gündüz + renk tonu (diğer okuma sayfalarıyla aynı hp_tema/hp_ton_g/hp_ton_k anahtarları) ---------- */
@@ -719,7 +755,7 @@ HPTon.uygula();
     var ic = $("#icerik"); ic.innerHTML = "";
     SAY.forEach(function (sf) {
       var d = document.createElement("div"); d.className = "sayfa" + (sf.kapak ? " kapak" : ""); d.id = "s" + sf.s; d.setAttribute("data-s", sf.s);
-      d.innerHTML = '<div class="sbas"><span>' + (sf.kapak ? "Kapak" : "Sayfa " + sf.s) + '</span><span class="isim">🔖 işaretli</span></div><div class="metinD">' + sf.m.map(function (p, ix) { return '<p data-ix="' + ix + '"' + (sf.kapak ? ' class="k' + ix + '"' : "") + ">" + arapSar(p) + "</p>"; }).join("") + "</div>";
+      d.innerHTML = '<div class="sbas"><span>' + (sf.kapak ? "Kapak" : "Sayfa " + sf.s) + '</span><span class="isim">🔖 işaretli</span></div><div class="metinD">' + sf.m.map(function (p, ix) { return '<p data-ix="' + ix + '"' + (sf.kapak ? ' class="k' + ix + '"' : "") + ">" + (sf.kapak ? arapSar(p) : parcaYaz(p)) + "</p>"; }).join("") + "</div>";
       ic.appendChild(d);
     });
     if (!SAY.length) { ic.innerHTML = '<div class="yuk">Bu kitabın metni henüz eklenmedi.</div>'; return; }
