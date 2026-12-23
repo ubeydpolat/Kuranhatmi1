@@ -38,18 +38,23 @@
   var FARK = [[-30, "30 dk önce"], [-15, "15 dk önce"], [0, "vaktinde"], [15, "15 dk sonra"], [30, "30 dk sonra"], [45, "45 dk sonra"], [60, "1 saat sonra"], [90, "1,5 saat sonra"], [120, "2 saat sonra"]];
   var HEPSI = [1, 1, 1, 1, 1, 1, 1];
   var yeniId = function () { return "b" + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36); };
+  var NVONCE = [[0, "Önce yok"], [5, "5 dk önce"], [10, "10 dk önce"], [15, "15 dk önce"], [20, "20 dk önce"], [30, "30 dk önce"], [45, "45 dk önce"], [60, "60 dk önce"]];
+  function namazVarsayilan() { var o = {}; VAKIT.forEach(function (v) { o[v[0]] = { ac: false, once: 0 }; }); return o; }
   function varsayilan() {
     var e = LSj("hp_bild", {}) || {};                               /* eski ayar (gün başı / gün sonu) taşınır */
     return {
       okuma: [
         { id: "bas", acik: e.basA !== false, tip: "saat", saat: e.bas || "11:00", vakit: "ogle", fark: 0, gun: HEPSI.slice(), kosul: 1 },
         { id: "son", acik: e.sonA !== false, tip: "saat", saat: e.son || "23:00", vakit: "yatsi", fark: 30, gun: HEPSI.slice(), kosul: 1 }
-      ]
+      ],
+      namaz: namazVarsayilan()
     };
   }
   function ayar() {
     var a = LSj("hp_bild2", null); if (!a || !Array.isArray(a.okuma)) a = varsayilan();
     a.okuma.forEach(function (o) { if (!Array.isArray(o.gun) || o.gun.length !== 7) o.gun = HEPSI.slice(); if (!o.id) o.id = yeniId(); });
+    if (!a.namaz || typeof a.namaz !== "object") a.namaz = namazVarsayilan();
+    else VAKIT.forEach(function (v) { var n = a.namaz[v[0]]; a.namaz[v[0]] = n && typeof n === "object" ? { ac: !!n.ac, once: +n.once || 0 } : { ac: false, once: 0 }; });
     return a;
   }
   function ayarKaydet(a) { LSs("hp_bild2", JSON.stringify(a)); }
@@ -207,6 +212,17 @@
         var m = o.tip === "vakit" ? (function () { var i = VAKIT.map(function (x) { return x[0]; }).indexOf(o.vakit), v = vakitDk(g, i < 0 ? 2 : i); return v < 0 ? -1 : v + (+o.fark || 0); })() : dk(o.saat);
         if (m < 0) continue;
         ekle({ id: "o:" + o.id + ":" + g + ":" + m, tur: "o", g: g, t: anOf(g, m), k: o.kosul ? 1 : 0 });
+      }
+    });
+    /* Namaz vakti bildirimleri (vaktinde ve/ya da kaç dakika önce; kullanıcının kendi ayarı) */
+    VAKIT.forEach(function (v, i) {
+      var n = a.namaz && a.namaz[v[0]]; if (!n || (!n.ac && !(n.once > 0))) return;
+      for (var g = B - 1; g <= B + UFUK; g++) {
+        var m = vakitDk(g, i); if (m < 0) continue;
+        if (n.ac) ekle({ id: "nv:" + v[0] + ":" + g, tur: "nv", g: g, t: anOf(g, m), vk: v[0],
+          baslik: "🕌 " + v[1] + " vakti girdi", govde: "Diyanet vakitlerine göre " + v[1] + " vakti girdi." });
+        if (n.once > 0) ekle({ id: "nv:" + v[0] + ":on:" + g, tur: "nv", g: g, t: anOf(g, m - n.once), vk: v[0], on: 1,
+          baslik: "🕌 " + v[1] + " vaktine " + n.once + " dakika kaldı", govde: v[1] + " vakti " + n.once + " dakika sonra giriyor (Diyanet)." });
       }
     });
     var K = kuranYerleri(), R = ramazanlar(B - 2, B + UFUK + 2), bitis = B + UFUK;
@@ -394,7 +410,7 @@
       var s = secim(d.plan, gitti, Date.now(), d); if (!s.isaret.length) return;
       s.isaret.forEach(function (id) { gitti[id] = d.g; });
       return durumC("hp-bild-son.json", gitti).then(function () {
-        s.sec.forEach(function (x) { var m = x.tur === "o" ? okumaMetni(x, d.okunmadi, d) : x; goster(m.baslik, m.govde, "hp-" + x.tur + (x.tur === "o" ? "" : ":" + x.g)); });
+        s.sec.forEach(function (x) { var m = x.tur === "o" ? okumaMetni(x, d.okunmadi, d) : x; goster(m.baslik, m.govde, "hp-" + x.tur + (x.tur === "o" ? "" : ":" + x.g + (x.tur === "nv" ? ":" + x.vk + (x.on ? ":on" : "") : ""))); });
       });
     }).catch(function () {}).then(function () { kontrolEdiliyor = false; });
   }
@@ -409,7 +425,7 @@
   }
 
   /* ===================== İnternetsiz okuma ===================== */
-  var INDIR_V = "6";
+  var INDIR_V = "7";
   function indir(zorla) {
     if (!window.caches || !navigator.onLine) return Promise.resolve(false);
     var son = +LSg("hp_indir_t") || 0;
@@ -759,7 +775,10 @@
   /* --- 🔔 Bildirimler penceresi --- */
   function bildirimPanel() {
     var A = ayar(), duzen = null, P = pencere("🔔 Bildirimler", 1), d = P.d;
-    P.ic.innerHTML = '<div class="bL"></div><div class="bF"></div><button type="button" class="ikinci bEkle">＋ Bildirim ekle</button><p class="not bIzin"></p>' +
+    P.ic.innerHTML = '<h4>🕌 Namaz vakti bildirimleri</h4><p class="not">Vaktinde ya da kaç dakika önce; Diyanet vakitlerine göre, sesli/titreşimli gelir.</p>' +
+      '<p class="not nvY"></p><div class="nvL"></div>' +
+      '<h4>🔔 Okuma hatırlatmaları</h4>' +
+      '<div class="bL"></div><div class="bF"></div><button type="button" class="ikinci bEkle">＋ Bildirim ekle</button><p class="not bIzin"></p>' +
       (YONETICI() ? '<div class="sir yon"><select class="dTur"><option value="o">Okuma hatırlatması</option><option value="c">Cuma: yeni cüz</option><option value="y">Cüz okunmayacak Cuma</option><option value="r">Ramazan 29 gün</option><option value="d">Kandil</option><option value="b">Bayram tebriği</option><option value="g">Günlük kart</option><option value="s">Sayaç notu (yeniden göster)</option></select><button type="button" class="dGon">🛠 Dene</button></div>' : "") +
       '<div class="dg alt"><button type="button" class="bKaydet">Kaydet</button><button type="button" class="ikinci bKapat">Kapat</button></div>';
     var $ = function (s) { return d.querySelector(s); };
@@ -770,6 +789,22 @@
       if (iz === "denied") $(".bIzin button").onclick = function () { izinRehber("bil", izinYaz); };
     };
     izinYaz();
+    var nvCiz = function () {
+      var vy = $(".nvY"), y = vYer();
+      vy.innerHTML = (y ? "📍 " + esc(y.ad) : "⚠ Önce yer seçin") + ' <button type="button" class="ince nvYS">' + (y ? "Değiştir" : "📍 Yer seç") + "</button>";
+      vy.querySelector(".nvYS").onclick = function () { yerSec(nvCiz); };
+      var L = $(".nvL"); L.innerHTML = "";
+      VAKIT.forEach(function (v) {
+        var n = A.namaz[v[0]], r = document.createElement("div"); r.className = "bR nvR";
+        r.innerHTML = '<input type="checkbox" aria-label="' + v[1] + '"' + (n.ac ? " checked" : "") + '><span class="bT">' + v[1] + '</span><select aria-label="' + v[1] + ' öncesi">' +
+          NVONCE.map(function (o) { return '<option value="' + o[0] + '"' + (n.once === o[0] ? " selected" : "") + '>' + o[1] + "</option>"; }).join("") + "</select>";
+        var c = r.querySelector("input"), s = r.querySelector("select");
+        c.onchange = function () { if (c.checked && !vYer()) { c.checked = false; tost("Önce yer seçin"); yerSec(nvCiz); return; } n.ac = c.checked; };
+        s.onchange = function () { if (+s.value && !vYer()) { s.value = "0"; tost("Önce yer seçin"); yerSec(nvCiz); return; } n.once = +s.value || 0; };
+        L.appendChild(r);
+      });
+    };
+    nvCiz();
     var liste = function () {
       var L = $(".bL"); L.innerHTML = "";
       A.okuma.forEach(function (o, i) {
@@ -1036,7 +1071,7 @@
       "<h4>" + '<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>' + " İşaret ve kaldığınız yer</h4><p>Bir ayete parmağınızı basılı tutarak işaret koyarsınız. Uygulama kaldığınız yeri kendisi hatırlar; yeniden açınca oradan devam edersiniz.</p>" +
       "<h4>🔍 Yazı büyüklüğü</h4><p>İki parmakla ekranı açıp kapatarak yazıyı büyütüp küçültün.</p>" +
       "<h4>⛶ Tam ekran ve 🌙 gece modu</h4><p>Okurken üstteki başlık kendiliğinden gizlenir; ekrana dokununca geri gelir. Gece modu 🌙 düğmesiyle açılıp kapanır; düğmeye basılı tutunca renk tonu seçilir ya da “Kendi resmim” ile arka plana resim konur.</p>" +
-      "<h4>🕌 Namaz vakitleri</h4><p>Üstteki şeritte saat, sıradaki namaz vakti ve kalan süre görünür (Diyanet vakitleri). Vakte dokununca altı vakit gösterilir; yeri oradan değiştirebilirsiniz.</p>" +
+      "<h4>🕌 Namaz vakitleri</h4><p>Üstteki şeritte saat, sıradaki namaz vakti ve kalan süre görünür (Diyanet vakitleri). Vakte dokununca altı vakit gösterilir; yeri oradan değiştirebilirsiniz. ⚙ Ayarlar → 🔔 Bildirimler'de her vakit ayrı ayrı açılıp kapatılabilir; isterseniz vaktinden birkaç dakika önce de haber verilir.</p>" +
       "<h4>📝 Giriş, Kayıt Ol, Kayıtsız Giriş</h4><p>Hatimde yeriniz varsa isminizle girin. Kaydınız yoksa “Kayıt Ol”a dokunup isminizi ve telefonunuzu yazın; hatim alma sayfası açılır, hatim alınca okuma sayfanız gelir. Yalnız Kur'an ve Cevşen okumak için “Kayıtsız Giriş”e dokunun.</p>" +
       "<h4>➕ Hatim al, bırak</h4><p>☰ Menü → Hatim al: Dönerli Kur'an, Aylık Kur'an, Haftalık Kur'an, Üç Aylar, Cevşen ve mübarek gün hatimlerinden yer alırsınız. Hatim bırak: aldığınız yerler sıralanır; bırakmak istediğinizin yanındaki “Bırak”a dokunup “Evet” derseniz kaydınız panodan silinir.</p>" +
       "<h4>👥 Ortak okumalar</h4><p>Ana ekranda açılan Sekine, Tefriciye ve Tahmidiye ortak okumalarına dokunarak okuyun; her okumanız ortak sayaca eklenir. Tefriciye'de yer alınmaz: okuyup üstteki “Kaydet”e dokunun. Tesbihle okuduklarınızı önce “Sayı gir”den ekleyin.</p>" +
@@ -1070,6 +1105,7 @@
     ".hpAyarK .bIndirB,.hpAyarK .bEkle{width:100%;margin-top:6px}.hpAyarK .dg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}" +
     ".hpAyarK .dg.alt{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));background:var(--kart,#fff8ee);padding:10px 0 calc(6px + env(safe-area-inset-bottom));margin-bottom:calc(-16px - env(safe-area-inset-bottom))}" +
     ".hpAyarK .bR{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--cizgi,#e7cfa9)}.hpAyarK .bR.kapali .bT{opacity:.5}" +
+    ".hpAyarK .nvR select{width:auto;flex:none;min-height:36px;margin:0;font-size:.82rem;padding:4px 6px}.hpAyarK .nvY{display:flex;align-items:center;gap:8px;flex-wrap:wrap}" +
     ".hpAyarK .bT{flex:1;font-size:.95rem}.hpAyarK .bT small{display:block;color:var(--soft,#6b5b45);font-size:.78rem}" +
     ".hpAyarK .bR .ic{display:inline-grid;place-items:center;width:38px;height:38px;padding:0;background:transparent;color:var(--ink,#1d2a24);border:1.5px solid var(--cizgi,#e7cfa9);font-size:1rem}" +
     ".hpAyarK .bForm{margin:8px 0;padding:12px;border:1.5px solid var(--altin,#b8892d);border-radius:14px;background:var(--bg,#FCE8CF)}" +
