@@ -33,7 +33,7 @@ function kurGuncelleyici() {
   Logger.log('Kuruldu: 10 dakikada bir GitHub kontrol edilecek. ' + s);
 }
 function simdiGuncelle() { Logger.log(gnCalistir_(true)); }
-function otomatikGuncelle() { gnCalistir_(false); try { if (typeof HatimYerAl !== 'undefined' && HatimYerAl.tekSeferlik) HatimYerAl.tekSeferlik(); } catch (e) {} }
+function otomatikGuncelle() { gnCalistir_(false); try { if (typeof HatimYerAl !== 'undefined' && HatimYerAl.tekSeferlik) HatimYerAl.tekSeferlik(); } catch (e) {} try { if (typeof mubarekOtoKontrol === 'function') mubarekOtoKontrol(); } catch (e) {} }
 /* Elle: bekleyen tek seferlik düzeltmeleri hemen çalıştırır */
 function tekSeferlikCalistir() { HatimYerAl.tekSeferlik(); Logger.log('Tamam'); }
 function guncellemeDurumu() { Logger.log(PropertiesService.getScriptProperties().getProperty('gn_durum') || 'Henüz çalışmadı.'); }

@@ -168,6 +168,60 @@ function sifreKontrol(s) {
 /* Şifreyi unutursanız: bu fonksiyonu editörde bir kez çalıştırın, yönetim sayfasında girdiğiniz ilk şifre yeni şifre olur. */
 function sifreyiSifirla() { P.deleteProperty("sifre"); }
 
+/* ---- Mübarek geceler: otomatik aç / kapat (2026-12-23) ----
+ * Guncelleyici.gs (otomatikGuncelle) 10 dakikada bir mubarekOtoKontrol()'ü çağırır; kendisi yalnız
+ * kandilin GÜNÜNDE (aşağıdaki tarih; Diyanet'in yayımladığı, gecenin akşamı) bir kerelik iş yapar.
+ * O gün: aynı adı taşıyan eski hatim varsa (dolmamış olsa bile) silinir, yerine 30 boş cüzlü yeni bir
+ * hatim aynı adla açılır. Eskisinde alınmamış (boş) cüz kalmışsa yöneticiye bildirim gider
+ * ("okunan yerler yeni hatme aktarılsın mı?" diye sorar; aktarım istenirse elle/Claude'a söylenerek yapılır).
+ * Açılan kandil hatimleri: 30/30 dolunca ya da açıldıktan 5 gün geçince kendiliğinden kapanır.
+ * TARİHLER her yıl eklenmeli (bildirim.js / Claudehatimoto.gs'teki DINI_T ile aynı kaynak: Diyanet). */
+var KANDIL_TARIH_ = {
+  1448: { reg: "2026-12-10", mir: "2027-01-04", ber: "2027-01-22", kad: "2027-03-05" },
+  1449: { mev: "2027-08-13", reg: "2027-12-02", mir: "2027-12-24" }
+};
+var KANDIL_AD_ = { reg: "Regaip Kandili", mir: "Miraç Kandili", ber: "Berat Kandili", kad: "Kadir Gecesi", mev: "Mevlid Kandili" };
+var KANDIL_KAPANMA_GUN_ = 5;
+
+function mubarekOtoKontrol() {
+  try { mubarekKandilAc_(); } catch (x) { try { HatimYerAl.bildir("⚠️ Mübarek gün hatmi açılamadı", String(x && x.message || x), { tur: "aksaklik", isim: "Sistem" }); } catch (e) {} }
+  try { mubarekKandilKapat_(); } catch (x) {}
+}
+function mubarekKandilAc_() {
+  var bugun = Utilities.formatDate(new Date(), "Europe/Istanbul", "yyyy-MM-dd"), bk = null;
+  Object.keys(KANDIL_TARIH_).forEach(function (yil) {
+    var T = KANDIL_TARIH_[yil];
+    Object.keys(T).forEach(function (kod) { if (T[kod] === bugun) bk = { kod: kod, yil: yil }; });
+  });
+  if (!bk || P.getProperty("mhOto_" + bk.kod + "_" + bk.yil) === "1") return;
+  var ad = KANDIL_AD_[bk.kod], ids = liste(), eskiId = null;
+  ids.forEach(function (id) { try { if (oku(id).ad === ad) eskiId = id; } catch (x) {} });
+  if (eskiId) {
+    var eski = oku(eskiId), oz = ozet(eski);
+    if (oz.alinan < oz.toplam) {
+      try { HatimYerAl.bildir("📌 " + ad, "Geçen " + ad + "'nde " + (oz.toplam - oz.alinan) + " boş cüz kalmıştı; yeni hatim açılırken eski kayıt silindi. Okunan yerleri yeni hatme aktarmamı isterseniz buradan söyleyin.", { tur: "gorev", isim: "" }); } catch (x) {}
+    }
+    mhSil(eski);
+    ids = ids.filter(function (id) { return id !== eskiId; });
+  }
+  var e = { id: rid(10), ad: ad, not: "", son: "", olus: Date.now(), oto: false, kapali: false, hatimler: [{ c: bos() }] };
+  ids.unshift(e.id); P.setProperty("liste", JSON.stringify(ids));
+  yaz(e);
+  P.setProperty("mhOto_" + bk.kod + "_" + bk.yil, "1");
+  try { HatimYerAl.bildir("🕌 " + ad + " hatmi açıldı", ad + " hatmi okuma uygulamasında açıldı. Kandiliniz mübarek olsun.", { tur: "gorev", isim: "", yer: ad }); } catch (x) {}
+}
+function mubarekKandilKapat_() {
+  var simdi = Date.now(), sinir = KANDIL_KAPANMA_GUN_ * 864e5, adlar = {};
+  Object.keys(KANDIL_AD_).forEach(function (k) { adlar[KANDIL_AD_[k]] = 1; });
+  liste().forEach(function (id) {
+    try {
+      var e = oku(id); if (e.kapali || !adlar[e.ad]) return;
+      var oz = ozet(e), dolu = oz.toplam > 0 && oz.alinan >= oz.toplam;
+      if (dolu || simdi - (e.olus || 0) >= sinir) { e.kapali = true; yaz(e); }
+    } catch (x) {}
+  });
+}
+
 /* ---- Hızlı açılış: sunucuyu uyanık tut ----
  * Google, bir süre kullanılmayan web uygulamasını uyutur; ilk açılış 3-8 sn sürer.
  * "mubarekKur" bir kez çalıştırılınca "uyandir" 5 dakikada bir sayfayı yoklar.
