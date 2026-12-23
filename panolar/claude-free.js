@@ -731,6 +731,17 @@
         var E = [], u = null; try { u = urlOf(x); } catch (e) {}
         if (u) { if (!Array.isArray(u)) u = [{ ek: "", u: u }]; u.forEach(function (y) { if (y && y.u) E.push({ pano: PANO, ek: y.ek || "", q: HPOKU.sorgu(y.u) }); }); }
         E = E.concat(HPOKU.digerleri(x));
+        // Hesap sahibiyse: kendi hesabından yer verdiği kişilerin (maiyetindekilerin) yerleri de "d=1" etiketiyle
+        // aynı linke eklenir; okuma uygulamasında yalnız Ayarlar'daki Takvime ekle / Senelik çizelge listesinde
+        // isimleriyle gösterilip paylaşılır, kendi okuma/"Okudum" akışına karışmaz.
+        HESAP.uyeler(x, names).forEach(function (m) {
+          if (hsLow(m) === hsLow(x)) return;
+          var Em = [], um = null; try { um = urlOf(m); } catch (e) {}
+          if (um) { if (!Array.isArray(um)) um = [{ ek: "", u: um }]; um.forEach(function (y) { if (y && y.u) Em.push({ pano: PANO, ek: y.ek || "", q: HPOKU.sorgu(y.u) }); }); }
+          Em = Em.concat(HPOKU.digerleri(m));
+          var mad = HPOKU.okuyucu(m);
+          Em.forEach(function (e) { E.push({ pano: e.pano, ek: e.ek, q: e.q + "&d=1&ad=" + encodeURIComponent(mad) }); });
+        });
         if (!E.length) return;
         var ad = HPOKU.okuyucu(x);
         L.push({ ad: ad, ic: hsIsimMi(hsParca(x).ic), u: HPOKU.toplu(ad, E, HPOKU.kod(x)) });

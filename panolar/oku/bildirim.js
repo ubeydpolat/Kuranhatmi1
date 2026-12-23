@@ -143,7 +143,8 @@
       var ay = u.get("ay") === "1";   /* 30 Gün Hatmi: her ayın 1'inde bir sonraki cüz, ara yok */
       var hf = u.get("hf") === "1";   /* Haftalık Kur'an Hatmi: Ramazan dahil her Cuma bir sonraki cüz (bayram Cumasında ara) */
       R.push({ etiket: et.join(" – "), ad: (u.get("ad") || ad0).slice(0, 60), h: +u.get("h") === 1 || +u.get("h") === 2 ? +u.get("h") : 0, tk: parseInt(u.get("tk") || "", 10) || 0,
-        ay: ay, hf: hf, ta: ay || hf ? parseInt(u.get("ta") || "", 10) || 0 : 0, t: t, c: c, D: ay ? ayDonemler(P) : donemler(P) });
+        ay: ay, hf: hf, ta: ay || hf ? parseInt(u.get("ta") || "", 10) || 0 : 0, t: t, c: c, D: ay ? ayDonemler(P) : donemler(P),
+        d: u.get("d") === "1" /* hesap sahibinin kendi yeri değil, maiyetindeki birinin yeri: yalnız Ayarlar'daki Takvime ekle/Senelik çizelge listesinde isimle gösterilir */ });
     });
     return R;
   }
@@ -225,7 +226,7 @@
           baslik: "🕌 " + v[1] + " vaktine " + n.once + " dakika kaldı", govde: v[1] + " vakti " + n.once + " dakika sonra giriyor (Diyanet)." });
       }
     });
-    var K = kuranYerleri(), R = ramazanlar(B - 2, B + UFUK + 2), bitis = B + UFUK;
+    var K = kuranYerleri().filter(function (e) { return !e.d; }), R = ramazanlar(B - 2, B + UFUK + 2), bitis = B + UFUK;
     var r29Of = function (g) { var r = R.filter(function (x) { return x.r29 && x.ram - 1 === g; })[0]; return r || null; };
     /* Kur'an hatmi duyuruları (birden çok yeri olan tek bildirimde) */
     if (K.length) {
@@ -619,6 +620,28 @@
 
   /* ===================== Ortak arayüz parçaları ===================== */
   function tost(m) { var t = document.createElement("div"); t.className = "hpTost"; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2400); }
+  /* Maiyetindeki birinin takvim linki: açma + WhatsApp/SMS ile paylaşma + linki kopyalama (isimle, kime ait olduğu belli) */
+  function linkKopyala(metin) {
+    (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(metin) : Promise.reject()).then(function () { tost("✓ Link kopyalandı"); }, function () {
+      try {
+        var ta = document.createElement("textarea"); ta.value = metin; ta.style.cssText = "position:fixed;opacity:0";
+        document.body.appendChild(ta); ta.focus(); ta.select(); document.execCommand("copy"); ta.remove(); tost("✓ Link kopyalandı");
+      } catch (e) { tost("Kopyalanamadı"); }
+    });
+  }
+  function linkPaylas(baslik, ad, url) {
+    var P = pencere(baslik, 1), metin = ad + " için takvim linki:\n" + url;
+    P.ic.innerHTML = '<p class="not" style="text-align:center">' + esc(ad) + "</p>" +
+      '<div class="dg" style="flex-direction:column;gap:8px">' +
+      '<button type="button" class="lpA" style="width:100%">🔗 Aç</button>' +
+      '<button type="button" class="lpW" style="width:100%">💬 WhatsApp ile paylaş</button>' +
+      '<button type="button" class="lpS" style="width:100%">✉️ SMS ile paylaş</button>' +
+      '<button type="button" class="ikinci lpK" style="width:100%">📋 Linki kopyala</button></div>';
+    P.ic.querySelector(".lpA").onclick = function () { window.open(url, "_blank", "noopener"); };
+    P.ic.querySelector(".lpW").onclick = function () { window.open("https://wa.me/?text=" + encodeURIComponent(metin), "_blank", "noopener"); };
+    P.ic.querySelector(".lpS").onclick = function () { window.open("sms:?body=" + encodeURIComponent(metin)); };
+    P.ic.querySelector(".lpK").onclick = function () { linkKopyala(url); };
+  }
   function izinIste() {
     if (!("Notification" in window)) return Promise.resolve("yok");
     if (Notification.permission !== "default") return Promise.resolve(Notification.permission);
@@ -687,14 +710,17 @@
     if (window.HPSor) HPSor.menu(ic, P.kapa, satir);   /* grup sorumlusu cihazı: kendi hatmi (sorumlu.js) */   /* yönetici cihazı: 🗂 Panolar (yonetici.js) */
     ic.appendChild(satir("🔔", "Bildirimler", null, bildirimPanel));
     ic.appendChild(satir("📊", "Okuma geçmişi", null, gecmisPanel));
-    /* Takvim ve çizelge birer satır: tek hatim varsa doğrudan açılır, birden çoksa hatim seçtirilir */
-    var ac = function (u) { return function () { window.open("https://ubeydpolat.github.io/" + u, "_blank", "noopener"); }; }, TK = [], CZ = [];
+    /* Takvim ve çizelge birer satır: tek hatim varsa doğrudan açılır, birden çoksa hatim seçtirilir.
+       Hesaplarından başkalarına (maiyetindekilere) yer verenlerde, o kişilerin çizelge/takvimi de aynı listelerde
+       kendi isimleriyle, kendi yerlerinin altında gösterilir; dokununca açma/WhatsApp/SMS/kopyalama ile paylaşılabilir. */
+    var tabanU = function (u) { return "https://ubeydpolat.github.io/" + u; };
+    var ac = function (u) { return function () { window.open(tabanU(u), "_blank", "noopener"); }; }, TK = [], CZ = [];
     var hAd = function (e) { var M = window.HPMetin, a = M ? M.T(e.ay ? "hatim_kuran30" : e.hf ? "hatim_kuranhf" : "hatim_kuran") : "Kur'an Hatmi"; return a + " · " + cuzAd(e.D.length ? (e.D.filter(function (d) { return !d.bos && d.son >= bugun(); })[0] || e).c : e.c, e.h); };
-    K.forEach(function (e) {
-      var n = takvimNo(e);
-      if (n) TK.push([hAd(e), ac("Kuranhatmi1/t.html?" + n)]);
-      else if ((e.ay || e.hf) && e.ta >= 1 && e.ta <= 30) TK.push([hAd(e), ac("Kuranhatmi1/t.html?" + (e.hf ? "h" : "a") + e.ta)]);
-      CZ.push([hAd(e), function () { cizelgeAc(e); }]);
+    K.filter(function (e) { return !e.d; }).concat(K.filter(function (e) { return e.d; })).forEach(function (e) {
+      var lbl = e.d ? e.ad + " – " + hAd(e) : hAd(e);
+      var n = takvimNo(e), u = n ? "Kuranhatmi1/t.html?" + n : (e.ay || e.hf) && e.ta >= 1 && e.ta <= 30 ? "Kuranhatmi1/t.html?" + (e.hf ? "h" : "a") + e.ta : "";
+      if (u) TK.push([lbl, e.d ? function () { linkPaylas("📅 Takvime ekle", e.ad, tabanU(u)); } : ac(u)]);
+      CZ.push([lbl, function () { cizelgeAc(e); }]);
     });
     C.forEach(function (e) { TK.push([e.etiket, ac("Cevsenhatmi/t.html?" + e.n)]); });
     var tekSatir = function (ikon, yazi, dugme, S) {
