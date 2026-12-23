@@ -221,7 +221,7 @@
       for (var g = B - 1; g <= B + UFUK; g++) {
         var m = vakitDk(g, i); if (m < 0) continue;
         if (n.ac) ekle({ id: "nv:" + v[0] + ":" + g, tur: "nv", g: g, t: anOf(g, m), vk: v[0],
-          baslik: "🕌 " + v[1] + " vakti girdi", govde: "Diyanet vakitlerine göre " + v[1] + " vakti girdi." });
+          baslik: "🕌 " + v[1] + " vakti girdi", govde: "" });
         if (n.once > 0) ekle({ id: "nv:" + v[0] + ":on:" + g, tur: "nv", g: g, t: anOf(g, m - n.once), vk: v[0], on: 1,
           baslik: "🕌 " + v[1] + " vaktine " + n.once + " dakika kaldı", govde: v[1] + " vakti " + n.once + " dakika sonra giriyor (Diyanet)." });
       }
