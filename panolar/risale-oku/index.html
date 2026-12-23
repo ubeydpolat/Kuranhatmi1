@@ -123,11 +123,12 @@ HPTon.uygula();
   .metinD .ar { font-family:"KuranYazi","Scheherazade New",serif; direction:rtl; unicode-bidi:embed; font-weight:400; font-size:1.1em; word-spacing:-.12em; vertical-align:middle; }
   .metinD p { margin:0 0 .85em; }
   /* Haşiye: metindeki "(Haşiye...):" ile başlayan dipnotlar varsayılan kapalı, dokununca açılan bir
-     düğme+metin olarak gösterilir; açıkken metin diğer satırlar gibi normal görünür (ekstra stil yok). */
+     düğme+metin olarak gösterilir; açıkken metin, asıl metinle karışmasın diye italik ve farklı renkte görünür. */
   .metinD .hBtn { border:0; background:none; padding:0; margin:0 .1em; cursor:pointer; vertical-align:.05em; }
   .metinD .hBtn::before { content:"Haşiye"; display:inline-block; padding:1px 8px; font-size:.74em; font-weight:800; letter-spacing:.01em; color:var(--ust2); background:var(--card); border:1px solid var(--altin); border-radius:999px; white-space:nowrap; }
   .metinD .hBtn[aria-expanded="true"]::before { content:"Haşiye:"; background:var(--altin); color:var(--ustyazi,#fff); border-color:var(--altin); }
   .metinD .hTxt[hidden] { display:none; }
+  .metinD .hTxt { font-style:italic; color:var(--ust2); }
   /* İşaret: basılı tutulan KELİME çerçeveye alınır, üstünde büyükçe altın bir ayraç ucu asılı durur.
      Bu, metne hiç dokunmadan (DOM'a yeni span eklemeden) ekranın üstünde duran ince bir katmanla (#kelKat)
      çizilir; Range API ile ölçülür, büyüt/küçült ve ekran döndürmede yeniden hesaplanır. */
