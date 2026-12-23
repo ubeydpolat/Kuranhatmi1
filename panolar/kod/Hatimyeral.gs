@@ -1969,7 +1969,9 @@ const HatimYerAl = (function () {
     }
     return { error: 'Geçersiz istek' };
   }
-  /* Günde bir (07'den sonra): panolardaki her yer okuma uygulamasının listesinde (okuma dizini) var mı? Eksik varsa yöneticiye bir kez bildirilir */
+  /* Her tekSeferlik çağrısında (yaklaşık 10 dakikada bir): panolardaki her yer okuma uygulamasının listesinde
+     (okuma dizini) var mı? Eksik olan, komşu bir kayıttan ("q") otomatik onarılır (pano açılması beklenmez).
+     Onarılamayan (ör. o sıradaki hiçbir kayıt dizinde yoksa) olursa günde bir kez yöneticiye bildirilir. */
   function eksikYerler_(ic) {
     const dz = dizinOku_(ic), out = [], M = p => (dz[p] && dz[p].m) || {}, L = (p, v) => { const e = M(p)[hsLow(hsTemiz(v))]; return e && Array.isArray(e.L) ? e.L : []; };
     if (!Object.keys(dz).length) return out;
@@ -1978,23 +1980,35 @@ const HatimYerAl = (function () {
       d.hatimler.forEach((col, c) => col.forEach((v, r) => { if (bos(v)) return;
         const n = ayMi(d, c) ? ayCuz_(r) : hfMi(d, c) ? hfCuz_(r) : z[r], ram = String(v).indexOf('#') >= 0;
         parcalar(v).forEach(p => { if (p.charAt(0) === '(') return; const ad = kolAd(d, c);
-          if (!L('kuran', p).some(x => (x.ek === ad || String(x.ek).indexOf(ad + ' (') === 0) && (ram || yerNo_(x.q) === n))) out.push("Kur'an · " + p + ' · ' + ad + ', ' + n + '. cüz'); }); })); }
+          if (L('kuran', p).some(x => (x.ek === ad || String(x.ek).indexOf(ad + ' (') === 0) && (ram || yerNo_(x.q) === n))) return;
+          let tamam = false;
+          try { const q = kuranQ_(dz, d, r, p); if (q) { dizinGuncelle_(ic, 'kuran', p, e => { yerEkle_(e, ad, q); }); tamam = true; } } catch (e) {}
+          if (!tamam) out.push("Kur'an · " + p + ' · ' + ad + ', ' + n + '. cüz'); }); })); }
     const C = ic.storeOku_('cevsen'), A = C && C.docs['liste/aktif'];
-    if (A && dz.cevsen) (A.satirlar || []).forEach((R, s) => { const n = yerNo_(cevsenQ_(dz, A, s)); (R.isimler || []).forEach((v, g) => { v = String(v || '').trim(); if (v && !L('cevsen', v).some(x => yerNo_(x.q) === n)) out.push('Cevşen · ' + v + ' · ' + ((A.gruplar || [])[g] || (g + 1) + '. Grup') + ', ' + (s + 1) + '. sıra'); }); });
+    if (A && dz.cevsen) (A.satirlar || []).forEach((R, s) => { const q0 = cevsenQ_(dz, A, s), n = yerNo_(q0);
+      (R.isimler || []).forEach((v, g) => { v = String(v || '').trim(); if (!v || L('cevsen', v).some(x => yerNo_(x.q) === n)) return;
+        const grup = (A.gruplar || [])[g] || (g + 1) + '. Grup'; let tamam = false;
+        try { if (q0) { dizinGuncelle_(ic, 'cevsen', v, e => { yerEkle_(e, e.L.some(x => yerNo_(x.q) !== yerNo_(q0)) ? grup : '', q0); }); tamam = true; } } catch (e) {}
+        if (!tamam) out.push('Cevşen · ' + v + ' · ' + grup + ', ' + (s + 1) + '. sıra'); }); });
     const U = ic.storeOku_('ucaylar');
     if (U && dz.ucaylar) { const hv = hsLow(ucHavuz(U)), S = {};
       ucKayitlar(U).filter(r => String(r.kisi || '').trim() && (!hv || hsLow(r.kisi) !== hv || r.kendi === true)).forEach(r => { const k = hsLow(hsTemiz(r.kisi)); (S[k] = S[k] || []).push(r); });
       Object.keys(S).forEach(k => { const v = S[k][0].kisi, q = L('ucaylar', v).map(x => (/(?:^|&)p=([^&]*)/.exec(x.q) || [])[1] || '').join(',').split(',').filter(Boolean);
         const bas = q.map(x => (x.split('_')[2] || '').split('.').map(Number)).map(x => gi(x[0], x[1])), son = q.map(x => (x.split('_')[3] || '').split('.').map(Number)).map(x => gi(x[0], x[1]));
-        S[k].forEach(r => { const a = recSpan(r), iv = merge(bas.map((b, i) => [b, son[i]]).filter(x => x[0] <= x[1])); if (!kapsar(iv, a[0], a[1])) out.push('Üç Aylar · ' + r.kisi + ' · ' + etiket(r)); }); }); }
+        const eksik = S[k].some(r => { const a = recSpan(r), iv = merge(bas.map((b, i) => [b, son[i]]).filter(x => x[0] <= x[1])); return !kapsar(iv, a[0], a[1]); });
+        if (!eksik) return;
+        let tamam = false;
+        try { const qq = ucOkumaQ(v, S[k]); if (qq) { dizinGuncelle_(ic, 'ucaylar', v, e => { e.L = [{ ek: '', q: qq }]; }); tamam = true; } } catch (e) {}
+        if (!tamam) S[k].forEach(r => { const a = recSpan(r), iv = merge(bas.map((b, i) => [b, son[i]]).filter(x => x[0] <= x[1])); if (!kapsar(iv, a[0], a[1])) out.push('Üç Aylar · ' + r.kisi + ' · ' + etiket(r)); }); }); }
     return out;
   }
   function denetim_(ic) {
+    const E = eksikYerler_(ic);   /* onarım her çağrıda (≈10 dakikada bir) dener; bildirim günde bir kez */
     const P = props_(), g = bugunStr_(); if (P.getProperty('denetim_gun') === g || +Utilities.formatDate(new Date(), 'Europe/Istanbul', 'HH') < 7) return;
     P.setProperty('denetim_gun', g);
-    const E = eksikYerler_(ic), im = String(E.length ? hx_(E.join('|')) : ''); if (im === (P.getProperty('denetim_son') || '')) return;   /* aynı eksikler yeniden bildirilmez */
+    const im = String(E.length ? hx_(E.join('|')) : ''); if (im === (P.getProperty('denetim_son') || '')) return;   /* aynı eksikler yeniden bildirilmez */
     P.setProperty('denetim_son', im); if (!E.length) return;
-    bildir_('⚠️ ' + E.length + ' yer okuma uygulamasında görünmüyor', 'Panoda kayıtlı, okuma uygulamasında eksik yerler:\n' + E.slice(0, 20).join('\n') + (E.length > 20 ? '\n… ve ' + (E.length - 20) + ' yer daha' : '') + '\n\nİlgili panoyu bir kez açınca liste yenilenir.', { tur: 'aksaklik', isim: '', yer: 'Okuma listesi' });
+    bildir_('⚠️ ' + E.length + ' yer okuma uygulamasında görünmüyor', 'Panoda kayıtlı, okuma uygulamasında eksik yerler (otomatik onarım denendi, düzelmedi):\n' + E.slice(0, 20).join('\n') + (E.length > 20 ? '\n… ve ' + (E.length - 20) + ' yer daha' : ''), { tur: 'aksaklik', isim: '', yer: 'Okuma listesi' });
   }
   const hx_ = s => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8).slice(0, 8).map(x => ('0' + (x & 255).toString(16)).slice(-2)).join('');
   /* y (yetkili yardımcı, yrdHepsi_): grup hatimleri hariç; her yerin panodaki konumu (k) ve bugünkü cüzü/bölümü (cz, bl) de verilir */
