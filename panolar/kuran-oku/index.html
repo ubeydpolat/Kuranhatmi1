@@ -470,7 +470,7 @@ HPTon.uygula();
   if (!(C >= 1 && C <= 30)) C = parseInt(LS.get(KP + "cuz") || "1", 10) || 1;
   var GERI = q.get("geri") || "";
   /* Okuyucu linki (?y=1): yer verilen kişiye gönderilen link; panoya dönüş yoktur */
-  var OKUYUCU = q.get("y") === "1"; if (OKUYUCU && !/\/panolar\/oku\//.test(GERI)) GERI = "";  /* yalnız okuma yerleri seçim sayfasına dönülebilir */
+  var OKUYUCU = q.get("y") === "1"; if (OKUYUCU && !/\/panolar\/oku(\/|\?|$)/.test(GERI)) GERI = "";  /* yalnız okuma yerleri seçim sayfasına dönülebilir; sondaki / olmadan paylaşılan link de kabul edilir */
   /* Okuyucu linki ana ekrana eklenebilsin (manifest + servis çalışanı). "🔗 Linki kopyala" yalnız okuma yerleri ana sayfasında (oku/) durur. */
   if (OKUYUCU) (function () {
     try {
@@ -845,6 +845,7 @@ HPTon.uygula();
   /* Okuyucu: yerin sonunda "Hatim listesine dön" yok (Okudum'dan sonra ana ekrana kendiliğinden dönülür);
      kişinin diğer hatimlerde bugün okunmamış yeri varsa onlar alta sıralanır (liste okuma ana ekranından: hp_oku_liste) */
   function digerCiz() {
+    return;   /* kapatıldı: Okudum'dan sonra diğer hatimlerdeki yerlere geçiş düğmesi artık gösterilmiyor, yalnız "Sonrakini oku" kalıyor */
     var w = document.getElementById("digerYer"); if (!w) return;
     var L = [], O = {}; try { L = JSON.parse(LS.get("hp_oku_liste") || "[]") || []; O = JSON.parse(LS.get("ko_tk_ozet") || "{}") || {}; } catch (e) {}
     var u = new URLSearchParams(location.search); ["y", "geri", "kz", "s", "bas", "ad", "hb", "ay", "hzp"].forEach(function (x) { u.delete(x); });
