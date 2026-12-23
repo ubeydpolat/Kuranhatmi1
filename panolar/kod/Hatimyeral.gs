@@ -118,8 +118,13 @@ const HatimYerAl = (function () {
   /* Özel hedef: bazı kişilerin uygulamadan (kendisi ya da başkası için) aldığı Dönerli Kur'an yerleri belirli bir hatme yazılır.
      O hatim dolunca normal sıraya (ilk boş cüz) dönülür. */
   const HEDEF = [{ kim: /^ahmet\s+dedeo[gğ]?lu/, hatim: 10, sorumlu: 'Ahmet Dedeoluk', anahtar: '79e287263dfb9357304ddcde3256f29ce343f6055829833ad13f4e45dee32b3a' }];
-  /* Grup hatimleri (ör. 10. Hatim = Ahmet Dedeoluk'un grubu): başkalarına ilk boş yer olarak verilmez, sıra kaydırmaya girmez */
-  const grupNo_ = (d, c) => { const m = /^\s*(\d+)\s*\.\s*Hatim\b/i.exec(kolAd(d, c)); return m && HEDEF.some(h => h.hatim === +m[1]) ? +m[1] : 0; };
+  /* Grup hatimleri (ör. Ahmet Dedeoluk'un grubu): başkalarına ilk boş yer olarak verilmez, sıra kaydırmaya girmez.
+     Sütun adı değiştirilmiş olabilir (ör. "Ahmet Dedeoluk"); önce sorumlunun adına, yoksa eski "N. Hatim" biçimine bakılır. */
+  const grupNo_ = (d, c) => {
+    const ad = String(kolAd(d, c) || '').trim();
+    const byName = HEDEF.filter(h => h.sorumlu === ad)[0]; if (byName) return byName.hatim;
+    const m = /^\s*(\d+)\s*\.\s*Hatim\b/i.exec(ad); return m && HEDEF.some(h => h.hatim === +m[1]) ? +m[1] : 0;
+  };
   const grupMi = (d, c) => !!grupNo_(d, c);
   const kucuk_ = s => String(s == null ? '' : s).toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim();
   function hedefNo_(b) {
@@ -1918,7 +1923,7 @@ const HatimYerAl = (function () {
   }
   function sorumluIslem_(ic, b) {
     const h = sorumlu_(b); if (!h) return { error: 'auth' };
-    const baslik = h.hatim + '. Hatim';
+    const baslik = h.sorumlu;   /* sütun artık sorumlunun adıyla anılıyor (eskiden "N. Hatim") */
     const kol = d => { for (let c = 0; c < d.hatimler.length; c++) if (grupNo_(d, c) === h.hatim) return c; return -1; };
     if (b.op === 'sorBilgi') {
       const t = ic.storeOku_('kuran'); if (!t) return { error: 'Kur\'an panosu bulunamadı' };
@@ -1952,7 +1957,7 @@ const HatimYerAl = (function () {
       const sonuc = ic.kilitle_(() => {
         const t = ic.storeOku_('kuran'); if (!t) return { error: 'Kur\'an panosu bulunamadı' };
         const d = JSON.parse(t); let c = kol(d), yeni = false;
-        if (c < 0) { if (sonrakiHatimAdi(d) !== baslik) return { error: baslik + ' bulunamadı' }; c = d.hatimler.length; yeni = true; }
+        if (c < 0) { c = d.hatimler.length; yeni = true; }   /* sütun hiç yoksa sorumlunun adıyla doğrudan açılır */
         if (!yeni && !bos(d.hatimler[c][r])) return { dolu: true };
         const dz = dizinOku_(ic);
         if (yeni) { d.hatimler.push(Array(30).fill('Boş')); d.basliklar = d.hatimler.map((_, i) => kolAd(d, i)); d.basliklar[c] = baslik; }

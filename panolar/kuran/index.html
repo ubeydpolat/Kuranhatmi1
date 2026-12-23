@@ -37,6 +37,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   --shade: rgba(10, 20, 16, 0.45);
   --oz: #96650a;
   --oz-soft: #f3e6c8;
+  --grp: #6b3fa0;
+  --grp-soft: #ece2f7;
   --font-display: "Space Grotesk", system-ui, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -46,6 +48,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     --line: #2b3633; --accent: #6cc4a6; --accent-fg: #0f1a16; --accent-soft: #1f3530;
     --empty: #5c6a65; --danger: #e8806e; --shade: rgba(0, 0, 0, 0.6);
     --oz: #e8b84b; --oz-soft: #3a2f14;
+    --grp: #c9a6ea; --grp-soft: #2c2140;
     color-scheme: dark;
   }
 }
@@ -54,6 +57,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   --line: #2b3633; --accent: #6cc4a6; --accent-fg: #0f1a16; --accent-soft: #1f3530;
   --empty: #5c6a65; --danger: #e8806e; --shade: rgba(0, 0, 0, 0.6);
   --oz: #e8b84b; --oz-soft: #3a2f14;
+  --grp: #c9a6ea; --grp-soft: #2c2140;
   color-scheme: dark;
 }
 [hidden] { display: none !important; }
@@ -101,6 +105,9 @@ tbody tr:nth-child(even) td, tbody tr:nth-child(even) .cuz { background: var(--s
 th.oz { background: var(--oz-soft); color: var(--oz); }
 td.oz { background: var(--oz-soft); }
 tbody tr:nth-child(even) td.oz { background: color-mix(in srgb, var(--oz-soft) 65%, var(--stripe)); }
+th.grp { background: var(--grp-soft); color: var(--grp); }
+td.grp { background: var(--grp-soft); }
+tbody tr:nth-child(even) td.grp { background: color-mix(in srgb, var(--grp-soft) 65%, var(--stripe)); }
 td.cell { cursor: pointer; }
 td.cell:hover, td.cell:focus-visible { background: var(--accent-soft); outline: none; }
 td.cell:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
@@ -1557,7 +1564,7 @@ function render() {
   if (window.HW && HW.btns) HW.btns.load(data.dugmeler);
   const head = $("head"), body = $("body");
   head.innerHTML = '<th class="cuz">Cüz</th>';
-  data.hatimler.forEach((_, i) => { const th = document.createElement("th"); th.textContent = colName(i); if (isOz(i)) th.classList.add("oz"); head.appendChild(th); });
+  data.hatimler.forEach((_, i) => { const th = document.createElement("th"); th.textContent = colName(i); if (isOz(i)) th.classList.add("oz"); else if (isGrp(i)) th.classList.add("grp"); head.appendChild(th); });
   renderNotes(); renderRules(); if (typeof trashView === "function") trashView();
   body.textContent = "";
   const cur = currentCuzList().out;
@@ -1567,7 +1574,7 @@ function render() {
     const th = document.createElement("th"); th.className = "cuz"; th.scope = "row"; th.textContent = r + 1; tr.appendChild(th);
     data.hatimler.forEach((col, c) => {
       const td = document.createElement("td"); td.className = "cell"; td.tabIndex = 0;
-      if (isOz(c)) td.classList.add("oz");
+      if (isOz(c)) td.classList.add("oz"); else if (isGrp(c)) td.classList.add("grp");
       td.dataset.c = c; td.dataset.r = r;
       let v = (col[r] || "").trim();
       if (!v || v === "Boş") { td.classList.add("bos"); v = "Boş"; bos++; }
@@ -1984,7 +1991,9 @@ Kayıt ekleme kuralı (kullanıcı bir kişiyi bir cüze eklemek istediğinde):
 2) Değilse ve o cüz numarasında "Boş" bir hücre varsa oraya yaz (en soldaki boşu seç).
 "Aylık Kur'an Hatmi" sütunu (eski adı 30 Gün Hatmi) ayrı bir hatimdir (cüzler her ayın 1'inde bir sonrakine geçer): kullanıcı açıkça "aylık" ya da "30 gün" demedikçe oraya yazma, boş yer ararken onu sayma.
 "Haftalık Kur'an Hatmi" sütunu da ayrı bir hatimdir (Ramazan dahil her Cuma bir sonraki cüze geçilir): kullanıcı açıkça "haftalık" demedikçe oraya yazma, boş yer ararken onu sayma.
+${GRUP_SORUMLULARI.map(n => `"${n}" sütunu bir sorumlunun kendi grubudur: yalnız "${n}" kendi okuma uygulamasından kişi ekleyip çıkarır; başkasına boş yer ararken bu sütunu sayma, kullanıcı açıkça bu sütunu belirtmedikçe oraya yazma.`).join("\n")}
 3) O cüzde hiç boş yoksa yeni bir hatim sütunu aç ve oraya yaz. Yeni sütunun başlığı hatim sırasına göre bir sonraki numaradır (son sütun "${colName(data.hatimler.length - 1)}" ise yeni sütun "${nextHatimName(data.hatimler.map((_, i) => colName(i)))}" olur); "Ek Sütun" adı kullanılmaz.
+Kullanıcı bir sütunun adını değiştirmek isterse (ör. "11. Hatim sütununun adını Ahmet Dedeoluk yap") "sutun_ad" ile öner; sütunu bulmak için adıyla veya içindeki bir isimle eşleştir.
 Kullanıcı sesle yazdığı için isimlerde yazım hataları olabilir; tablodaki en yakın ismi düşün.
 Kullanıcı soru soruyorsa (kim nerede, hangi cüzler boş vb.) tabloya bakıp kısa ve net cevap ver, değişiklik önerme.
 Emin olamadığın bir şey varsa değişiklik önerme, cevapta soruyu sor.
@@ -2009,6 +2018,7 @@ Yalnızca şu biçimde JSON döndür, başka hiçbir şey yazma:
  "degisiklikler": [
    {"tur": "hucre", "sutun": <sütun numarası, 0'dan başlar>, "cuz": <1-30>, "yeni": "yeni değer (boşaltmak için \\"Boş\\", üstünü çizmek için başına ~)"},
    {"tur": "sutun_ekle", "baslik": "N. Hatim"},
+   {"tur": "sutun_ad", "sutun": <sütun numarası, 0'dan başlar>, "baslik": "yeni sütun adı"},
    {"tur": "not_ekle", "metin": "..."},
    {"tur": "not_sil", "sira": <hatırlatma numarası>},
    {"tur": "not_duzenle", "sira": <hatırlatma numarası>, "metin": "..."},
@@ -2033,6 +2043,7 @@ function describe(ch, cols, notes, rules) {
   if (ch.tur === "kural_ekle") return ["Kural ekle: ", ch.metin];
   if (ch.tur === "kural_sil") return ["Kural sil: ", rules[ch.sira] || ""];
   if (ch.tur === "kural_duzenle") return ["Kural değiştir: ", ch.metin];
+  if (ch.tur === "sutun_ad") return [`${cols[ch.sutun] || ""} sütununun adı: `, ch.baslik];
   return null;
 }
 function validate(list) {
@@ -2059,6 +2070,11 @@ function validate(list) {
     }
     else if ((ch.tur === "not_sil" || ch.tur === "not_duzenle") && Number.isInteger(Number(ch.sira)) && notes[Number(ch.sira)] !== undefined) {
       out.push(ch.tur === "not_sil" ? { tur: "not_sil", sira: Number(ch.sira) } : { tur: "not_duzenle", sira: Number(ch.sira), metin: String(ch.metin || "").slice(0, 400) });
+    }
+    else if (ch.tur === "sutun_ad") {
+      const s = Number(ch.sutun); if (!Number.isInteger(s) || s < 0 || s >= ncols) continue;
+      const baslik = String(ch.baslik || "").trim().slice(0, 60); if (!baslik || baslik === cols[s]) continue;
+      cols[s] = baslik; out.push({ tur: "sutun_ad", sutun: s, baslik });
     }
   }
   return { out, cols, notes, rules };
@@ -2122,6 +2138,12 @@ function applyChanges(list, label) {
     else if (ch.tur === "kural_duzenle") { if (data.kurallar[ch.sira]) toTrash("kural", { metin: data.kurallar[ch.sira] }, "duzenleme"); logOp("Kural değiştirildi (komutla): " + ch.metin); data.kurallar[ch.sira] = ch.metin; }
     else if (ch.tur === "kural_sil") { if (data.kurallar[ch.sira]) toTrash("kural", { metin: data.kurallar[ch.sira] }, "silme"); rDelete.push(ch.sira); logOp("Kural silindi (komutla): " + (data.kurallar[ch.sira] || "")); }
     else if (ch.tur === "not_sil") { toDelete.push(ch.sira); logOp("Hatırlatma silindi (komutla): " + (data.hatirlatmalar[ch.sira] || "")); }
+    else if (ch.tur === "sutun_ad" && data.hatimler[ch.sutun]) {
+      const eski = colName(ch.sutun);
+      if (!data.basliklar) data.basliklar = data.hatimler.map((_, i) => colName(i));
+      data.basliklar[ch.sutun] = ch.baslik;
+      logOp(`Sütun adı değişti: ${eski} → ${ch.baslik} (komutla)`);
+    }
   }
   toDelete.sort((a, b) => b - a).forEach(i => data.hatirlatmalar.splice(i, 1));
   noticeGiven(given);
@@ -2303,6 +2325,13 @@ const HF_AD = "Haftalık Kur'an Hatmi", HF0 = "2026-12-18";
 const HF_RE = /^\s*haftal[ıi]k\b/i;
 function isHf(c) { return HF_RE.test(colName(c)); }
 function isOz(c) { return isAy(c) || isHf(c); }
+// ---- Grup/sorumlu hatimleri (ör. Ahmet Dedeoluk'un kendi okuma uygulamasından yönettiği hatim) ----
+// Bu sütunlar da dönerli hatimlerle karışmaz: sağdan kaydırma, ilk boş yer, yeni hatim ve "cüz ver" komutuna girmez.
+// Ad eşleşmesi önce bakılır (sütun adı sorumlunun adıysa); eski "N. Hatim" biçimi geriye uyumluluk için ayrıca tutulur.
+const GRUP_SORUMLULARI = ["Ahmet Dedeoluk"];
+const GRP_NO_RE = /^\s*(\d+)\s*\.\s*Hatim\b/i;
+const GRP_NO = { 10: "Ahmet Dedeoluk" };
+function isGrp(c) { const n = colName(c).trim(); if (GRUP_SORUMLULARI.includes(n)) return true; const m = GRP_NO_RE.exec(n); return !!(m && GRP_NO[+m[1]]); }
 function hfReadsOn(t) {
   if (!isFri(t)) return false;
   const cfg = CAL[new Date(t).getUTCFullYear()]; if (!cfg) return true;
@@ -3751,8 +3780,8 @@ function fillGaps() {
   const isE = v => { v = (v || "").trim(); return !v || v === "Boş"; }, isX = v => (v || "").trim().startsWith("~");
   const ch = [], L = [];
   // 30 Gün Hatmi sütunu kaydırmaya girmez: yalnız dönerli hatim sütunları arasında kaydırılır
-  // Grup hatimleri (ör. 10. Hatim: Ahmet Dedeoluk'un grubu) de kaydırmaya girmez: kişileri kendi hatimlerinde kalır
-  const D = data.hatimler.map((_, c) => c).filter(c => !isOz(c) && !/^\s*10\s*\.\s*Hatim\b/i.test(colName(c)));
+  // Grup hatimleri (ör. Ahmet Dedeoluk'un grubu) de kaydırmaya girmez: kişileri kendi hatimlerinde kalır
+  const D = data.hatimler.map((_, c) => c).filter(c => !isOz(c) && !isGrp(c));
   for (let r = 0; r < 30; r++) {
     const vals = D.map(c => (data.hatimler[c][r] || "").trim() || "Boş");
     const idx = vals.map((v, c) => c), keep = idx.filter(c => !isE(vals[c]) && !isX(vals[c])).concat(idx.filter(c => isX(vals[c])));
@@ -3863,7 +3892,7 @@ HW.giveWaRestore("kuran", () => !!data, r => givePanel(r.n, 0, r.msg));
 // ---- Cüz ver: boş yerleri listeleyip tek dokunuşla yazar ----
 function emptyCells() {
   const out = [];
-  data.hatimler.forEach((col, c) => { if (isOz(c)) return; col.forEach((v, r) => { v = (v || "").trim(); if (!v || v === "Boş") out.push({ c, r, ip: null }); else if (v.startsWith("~")) out.push({ c, r, ip: v.slice(1) }); }); });
+  data.hatimler.forEach((col, c) => { if (isOz(c) || isGrp(c)) return; col.forEach((v, r) => { v = (v || "").trim(); if (!v || v === "Boş") out.push({ c, r, ip: null }); else if (v.startsWith("~")) out.push({ c, r, ip: v.slice(1) }); }); });
   return out;
 }
 function showGive(n, cz) {
