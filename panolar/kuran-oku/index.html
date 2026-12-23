@@ -1733,7 +1733,6 @@ HPTon.uygula();
     });
     var sonA = rows[rows.length - 1]; if (sonA[0] === 114 && sonA[1] === 6) html += duaHtml();
     html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>' + C + '. cüzün sonu</h3><p class="soft" style="color:var(--soft);margin:0">Allah kabul etsin.' + (GERI && !OKUYUCU ? " Okuduysanız hatim sayfasına dönüp cüzünüze dokunarak “Okudum” deyin." : "") + "</p>" +
-      '<div style="margin-top:12px"><button class="d" id="basaDon" type="button" style="width:100%">⇧ Cüzün başına dön</button></div>' +
       '<div class="izg">' + (C > 1 ? '<button class="d acik" id="onceki"><span class="okis">❮</span><span>' + (C - 1) + ". cüz</span></button>" : "<span></span>") + (C < 30 ? '<button class="d acik" id="sonraki"><span>' + (C + 1) + '. cüz</span><span class="okis">❯</span></button>' : "<span></span>") + "</div>" +
       (OKUYUCU ? '<div id="digerYer"></div>' : GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" style="width:100%">' + (SERB ? "← Okuma ekranına dön" : "← Hatim sayfasına dön") + '</button></div>' : "") + "</div>" +
       "";
@@ -1898,7 +1897,6 @@ HPTon.uygula();
     });
     if (parts[N - 1].e === 114006) html += duaHtml();
     html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>Yerlerinizin sonu</h3><p style="color:var(--soft);margin:0">' + (SH ? top + " sayfa" : "Toplam " + N + " parça, yaklaşık " + top + " sayfa") + '. Allah kabul etsin.</p>' +
-      '<div style="margin-top:12px"><button class="d" id="basaDon" type="button" style="width:100%">⇧ Başa dön' + (SH ? "" : " (1. parça)") + '</button></div>' +
       (OKUYUCU && !SH ? '<div id="digerYer"></div>' : GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" style="width:100%">' + (SH ? "← Ana ekrana dön" : "← Panoya dön") + '</button></div>' : "") + "</div>" +
       "";
     $("#icerik").innerHTML = html;
@@ -2542,7 +2540,6 @@ HPTon.uygula();
       html += '<section class="sayfa' + (akis ? " akis" + (gi === 0 ? " ilk" : "") + (gi === gr.length - 1 ? " sonk" : "") : "") + '" id="s' + g.p + '" data-p="' + g.p + '">' + (akis ? "" : '<div class="sbas"><span>' + esc(b.ad) + "</span><span>" + (TUM ? "" : HZ + ". bölüm · ") + "Sayfa " + g.p + "</span></div>") + parca + "</section>";
     });
     html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>' + esc(b.ad) + ' bölümünün sonu</h3><p style="color:var(--soft);margin:0">Allah kabul etsin.</p>' +
-      '<div style="margin-top:12px"><button class="d" id="basaDon" type="button" style="width:100%">⇧ Bölümün başına dön</button></div>' +
       (TUM ? (function () { var i = TUML.indexOf(HZ), o = TUML[i - 1], n = TUML[i + 1];
         return '<div class="izg">' + (o ? '<button class="d acik" data-hz="' + o + '"><span class="okis">❮</span><span>' + esc(TUMAD[o]) + "</span></button>" : "<span></span>") +
           (n ? '<button class="d acik" data-hz="' + n + '"><span>' + esc(TUMAD[n]) + '</span><span class="okis">❯</span></button>' : "<span></span>") + "</div>"; })() :
@@ -2695,7 +2692,6 @@ HPTon.uygula();
     html = '<div class="izg" style="margin:0 0 12px"><button class="d acik" type="button" data-hkb="' + hkOn + '"><span class="okis">❮</span><span>' + hkOn + ". bölüm</span></button></div>" + html;
     html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>' + HKQ + '. bölümün sonu</h3><p style="color:var(--soft);margin:0">Allah kabul etsin.</p>' +
       (HKG && HKK ? '<div class="tkok" id="hkOk"></div>' : "") +
-      '<div style="margin-top:12px"><button class="d" id="basaDon" type="button" style="width:100%">⇧ Bölümün başına dön</button></div>' +
       '<div class="izg" id="hkSn"><span></span><button class="d acik" type="button" data-hkb="' + hkSn + '"><span>' + hkSn + '. bölüm</span><span class="okis">❯</span></button></div>' +
       (OKUYUCU ? '<div id="digerYer"></div>' : "") + "</div>" +
       "";
