@@ -336,7 +336,7 @@
     ]).then(function (s) {
       var j = s[0]; if (!j || j.error) return;
       if (pe && j.push === false && LSg("hp_push_ep") === pe) { LSs("hp_push_ep", null); pushKendi(); }   /* sunucuda kayıt düşmüşse yeniden kaydolur */
-      var son = LSg("hp_degis_son") || "", dn = (s[1] || []).filter(function (x) { return x.t > son; }).length;
+      var son = LSg("hp_degis_son") || "", dn = (s[1] || []).some(function (x) { return x.t > son; }) ? 1 : 0;
       var n = (typeof j.yeni === "number" ? j.yeni : (j.liste || []).filter(function (t) { return !t.gor; }).length) + dn;
       sayiYaz(n);
       if (n && n !== onN && !document.querySelector(".blK")) { onN = n; post({ op: "talepListe", k: LSg("hp_key") }).then(function (j) { if (j && j.liste) sakla(j.liste); else onN = 0; }, function () { onN = 0; }); }   /* yeni bildirim varsa liste önceden alınır */
@@ -448,11 +448,13 @@
     var en = (L || []).reduce(function (a, x) { return !a || x.t > a ? x.t : a; }, null);
     if (en) LSs("hp_degis_son", en);
   }
+  /* Görülmemiş değişiklikler ana listede tek satıra toplanır (sık, art arda yayınlanan küçük düzeltmeler listeyi
+     boğmasın diye); hepsi ayrı ayrı yalnız "Değişiklikler" sekmesinde durur. */
   function degisMerge(L) {
-    var son = LSg("hp_degis_son") || "";
-    return (L || []).filter(function (x) { return x.t > son; }).map(function (x) {
-      return { id: "dg:" + x.t, tur: "degisiklik", konu: x.y, t: x.t, gor: false, bitti: true };
-    });
+    var son = LSg("hp_degis_son") || "", Y = (L || []).filter(function (x) { return x.t > son; });
+    if (!Y.length) return [];
+    var en = Y.reduce(function (a, x) { return !a || x.t > a ? x.t : a; }, null);
+    return [{ id: "dg:" + en, tur: "degisiklik", konu: Y.length > 1 ? Y.length + " değişiklik yayınlandı" : Y[0].y, t: en, gor: false, bitti: true }];
   }
   /* Uygulamada yapılan değişiklikler (degisiklik.json: [{ t: "2026-12-21T09:46", y: "kısa başlık" }], en yenisi üstte; dosya herkese açık, isim yazılmaz) */
   function degisiklikler() {
