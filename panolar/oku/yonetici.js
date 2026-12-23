@@ -498,6 +498,9 @@
           var w = document.createElement("div"), k = document.createElement("button"); w.className = "dg"; k.type = "button"; k.className = "ana"; k.textContent = "✓ Halledildi"; w.appendChild(k); a.appendChild(w);
           k.onclick = function () { k.disabled = true; post({ op: "talepIsle", id: t.id, islem: "bitti", k: LSg("hp_key") }).then(function (r) { if (r && r.ok) { t.bitti = true; w.remove(); } else k.disabled = false; }, function () { k.disabled = false; }); };
         }
+        if ((t.tur === "talep" || t.tur === "aksaklik") && t.isim && t.isim !== "İsimsiz okuyucu") {
+          var mw = document.createElement("div"), mb = document.createElement("button"); mw.className = "dg"; mb.type = "button"; mb.className = "ana"; mb.textContent = "💬 Mesaj"; mb.onclick = function () { kisiKarti(t.isim); }; mw.appendChild(mb); a.appendChild(mw);
+        }
         b.onclick = function () { a.hidden = !a.hidden; };
         ls.appendChild(b); ls.appendChild(a);
       });
