@@ -357,7 +357,7 @@
       kitap_hizb: '<button type="button" data-k="hizb"><img src="' + TABAN + 'ikon/kitap-hizb.jpg" alt=""><b>' + esc(T("kitap_hizb")) + '</b><small>' + esc(T("kitap_hizb_alt")) + '</small></button>',
       kitap_risale: '<button type="button" data-k="risale"><img class="rkana" src="' + TABAN + 'ikon/kitap-risale.png?v=6" alt=""><b>' + esc(T("kitap_risale")) + '</b><small>' + esc(T("kitap_risale_alt")) + '</small></button>'
     };
-    var sira = (M ? M.gorunen("kitaplar") : ["kitap_kuran", "kitap_hizb", "kitap_risale"]).filter(function (k) { return k !== "kitap_risale"; });   /* GEÇİCİ: Risale-i Nur kartı şimdilik kapalı */
+    var sira = M ? M.gorunen("kitaplar") : ["kitap_kuran", "kitap_hizb", "kitap_risale"];
     rkKapakOnYukle();
     d.innerHTML = sira.map(function (k) { return KART[k] || ""; }).join("");
     d.style.gridTemplateColumns = "repeat(" + Math.max(1, sira.length) + ",1fr)";

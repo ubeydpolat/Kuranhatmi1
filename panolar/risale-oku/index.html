@@ -195,19 +195,33 @@ HPTon.uygula();
   };
 
   /* ---------- haşiyeler: "(Haşiye...):" ile başlayan dipnot parçaları, metin içinde (bazen başında
-     süsleme tireleri/yıldızlarla) nerede geçerse geçsin bulunup, o noktadan bir sonraki haşiye başına
-     ya da parçanın sonuna kadar olan kısım dipnot sayılır; öncesindeki metin normal kalır. ---------- */
+     süsleme tireleri/yıldızlarla) nerede geçerse geçsin bulunup dipnot sayılır; öncesindeki metin
+     normal kalır. Dipnotun gerçek bittiği yer, verideki görünmez HBTS işaretiyle belirtilmişse (asıl
+     metnin haşiyeden sonra aynı paragrafta devam ettiği durumlar için), dipnot tam o noktada kesilir
+     ve işaretten sonraki kısım tekrar normal (görünür) metin olarak devam eder; işaret yoksa eski
+     davranış sürer: dipnot bir sonraki haşiye başına ya da parçanın sonuna kadar sayılır. ---------- */
   var HAS_RE = /[\-*\u2014\u2013\s]*\(h[aâ][sş][iı]ye[^)]{0,24}\)\s*[:.]\s*/gi;
+  var HBTS = "\u2063HBTS\u2063";
   function hasiyeParcala(t) {
     t = String(t == null ? "" : t);
     var yer = [], m;
     HAS_RE.lastIndex = 0;
     while ((m = HAS_RE.exec(t))) yer.push({ a: m.index, b: HAS_RE.lastIndex });
-    if (!yer.length) return [{ h: 0, t: t }];
+    if (!yer.length) return [{ h: 0, t: t.split(HBTS).join("") }];
     var out = [];
     if (yer[0].a > 0) out.push({ h: 0, t: t.slice(0, yer[0].a) });
     /* dipnotun kendi başlığı ("------- (Haşiye):" gibi) gösterilmez; düğme zaten "haşiye" yazar */
-    for (var i = 0; i < yer.length; i++) out.push({ h: 1, t: t.slice(yer[i].b, i + 1 < yer.length ? yer[i + 1].a : t.length) });
+    for (var i = 0; i < yer.length; i++) {
+      var start = yer[i].b;
+      var limit = i + 1 < yer.length ? yer[i + 1].a : t.length;
+      var bts = t.indexOf(HBTS, start);
+      if (bts !== -1 && bts < limit) {
+        out.push({ h: 1, t: t.slice(start, bts) });
+        out.push({ h: 0, t: t.slice(bts + HBTS.length, limit) });
+      } else {
+        out.push({ h: 1, t: t.slice(start, limit) });
+      }
+    }
     return out;
   }
   var hParcaNo = 0;
