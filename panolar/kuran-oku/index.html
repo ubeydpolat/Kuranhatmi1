@@ -2928,15 +2928,15 @@ HPTon.uygula();
         efektOyna(tur, K, ileri ? eski : yeni, ileri ? yeni : eski, ileri).onfinish = function () { if (kartK === K) kartBitir(); };
         kartZ = setTimeout(kartBitir, gecisSure(tur) + 500); return;
       }
-      /* Parmakla sürüklerken zaten "eski" sayfa hareket ediyormuş gibi algılanıyor (gerçek kaydırma da öyle);
-         fırlatınca bu algı bozulmasın diye eski sayfa üstte kalıp (sanki az önce sürüklenen oymuş gibi) fırlatılıp
-         gider, yeni sayfa ise hep sabit durup altından ortaya çıkar (sayfayı kaldırıp altındakini açmak gibi).
-         Hiçbiri küçülüp kenarlarda boşluk bırakmaz. */
-      eski.style.boxShadow = "0 8px 24px rgba(60,35,5,.35)";
-      K.appendChild(yeni); K.appendChild(eski);
-      var x = { transform: "none" }, y = { transform: ileri ? "translateY(-103%)" : "translateY(103%)" };
+      /* Yeni sayfa altından tutulup eskinin üzerine kaydırılır, eski olduğu yerde sabit kalır:
+         okuyucu yeni sayfanın başını (üstten) hemen, eski tamamen çekilmeden görsün diye. Eski beklemeden
+         görünür kalır; hiçbiri küçülüp kenarlarda boşluk bırakmaz. */
+      var ust = ileri ? yeni : eski, alt = ileri ? eski : yeni;
+      ust.style.boxShadow = "0 -8px 24px rgba(60,35,5,.35)";
+      K.appendChild(alt); K.appendChild(ust);
+      var x = { transform: "translateY(103%)" }, y = { transform: "none" };
       var o = { duration: gecisSure(tur), easing: "cubic-bezier(.4,.2,.4,1)", fill: "both" };
-      eski.animate([x, y], o).onfinish = function () { if (kartK === K) kartBitir(); };
+      ust.animate(ileri ? [x, y] : [y, x], o).onfinish = function () { if (kartK === K) kartBitir(); };
       kartZ = setTimeout(kartBitir, gecisSure(tur) + 500);   /* hareket yarıda kalırsa kart ekranda kalmasın */
     }
     /* Efekt seçimi: dokunulan efekt arkadaki sayfada bir ileri bir geri oynar, okunan yer değişmez */
