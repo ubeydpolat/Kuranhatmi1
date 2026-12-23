@@ -546,7 +546,7 @@
     zil = document.createElement("button"); zil.id = "zilBtn"; zil.type = "button"; zil.title = "Bildirimler";
     zil.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.1" stroke-linejoin="round"><path d="M12 2.8c-3.6 0-6 2.7-6 6.2v4.2L4.2 16.6c-.3.6.1 1.2.7 1.2h14.2c.6 0 1-.6.7-1.2L18 13.2V9c0-3.5-2.4-6.2-6-6.2z"/><path d="M9.6 19.4a2.4 2.4 0 0 0 4.8 0z"/></g></svg><i hidden></i>';
     sayiYaz(0);
-    zil.onclick = bildirimler;
+    zil.onclick = function () { bildirimler(); };
     p.parentNode.insertBefore(zil, p);
     sayiAl(); setInterval(sayiAl, 180000);
     if (location.hash === "#bildirim") { try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {} bildirimler(); }
