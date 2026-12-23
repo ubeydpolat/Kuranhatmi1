@@ -3855,7 +3855,7 @@ HW.giveWaRestore("kuran", () => !!data, r => givePanel(r.n, 0, r.msg));
 // ---- Cüz ver: boş yerleri listeleyip tek dokunuşla yazar ----
 function emptyCells() {
   const out = [];
-  data.hatimler.forEach((col, c) => col.forEach((v, r) => { v = (v || "").trim(); if (!v || v === "Boş") out.push({ c, r, ip: null }); else if (v.startsWith("~")) out.push({ c, r, ip: v.slice(1) }); }));
+  data.hatimler.forEach((col, c) => { if (isOz(c)) return; col.forEach((v, r) => { v = (v || "").trim(); if (!v || v === "Boş") out.push({ c, r, ip: null }); else if (v.startsWith("~")) out.push({ c, r, ip: v.slice(1) }); }); });
   return out;
 }
 function showGive(n, cz) {
