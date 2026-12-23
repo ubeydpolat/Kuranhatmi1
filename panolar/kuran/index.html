@@ -35,6 +35,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   --empty: #a7b3ae;
   --danger: #b3412f;
   --shade: rgba(10, 20, 16, 0.45);
+  --oz: #96650a;
+  --oz-soft: #f3e6c8;
   --font-display: "Space Grotesk", system-ui, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -43,6 +45,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
     --bg: #121816; --surface: #1a2220; --fg: #e3ebe8; --muted: #93a39d; --stripe: #222c29;
     --line: #2b3633; --accent: #6cc4a6; --accent-fg: #0f1a16; --accent-soft: #1f3530;
     --empty: #5c6a65; --danger: #e8806e; --shade: rgba(0, 0, 0, 0.6);
+    --oz: #e8b84b; --oz-soft: #3a2f14;
     color-scheme: dark;
   }
 }
@@ -50,6 +53,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   --bg: #121816; --surface: #1a2220; --fg: #e3ebe8; --muted: #93a39d; --stripe: #222c29;
   --line: #2b3633; --accent: #6cc4a6; --accent-fg: #0f1a16; --accent-soft: #1f3530;
   --empty: #5c6a65; --danger: #e8806e; --shade: rgba(0, 0, 0, 0.6);
+  --oz: #e8b84b; --oz-soft: #3a2f14;
   color-scheme: dark;
 }
 [hidden] { display: none !important; }
@@ -94,6 +98,9 @@ thead th {
 thead .cuz { background: var(--accent-soft); color: var(--accent); }
 td + td, th + td { border-left: 1px solid var(--line); }
 tbody tr:nth-child(even) td, tbody tr:nth-child(even) .cuz { background: var(--stripe); }
+th.oz { background: var(--oz-soft); color: var(--oz); }
+td.oz { background: var(--oz-soft); }
+tbody tr:nth-child(even) td.oz { background: color-mix(in srgb, var(--oz-soft) 65%, var(--stripe)); }
 td.cell { cursor: pointer; }
 td.cell:hover, td.cell:focus-visible { background: var(--accent-soft); outline: none; }
 td.cell:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
@@ -1550,7 +1557,7 @@ function render() {
   if (window.HW && HW.btns) HW.btns.load(data.dugmeler);
   const head = $("head"), body = $("body");
   head.innerHTML = '<th class="cuz">Cüz</th>';
-  data.hatimler.forEach((_, i) => { const th = document.createElement("th"); th.textContent = colName(i); head.appendChild(th); });
+  data.hatimler.forEach((_, i) => { const th = document.createElement("th"); th.textContent = colName(i); if (isOz(i)) th.classList.add("oz"); head.appendChild(th); });
   renderNotes(); renderRules(); if (typeof trashView === "function") trashView();
   body.textContent = "";
   const cur = currentCuzList().out;
@@ -1560,6 +1567,7 @@ function render() {
     const th = document.createElement("th"); th.className = "cuz"; th.scope = "row"; th.textContent = r + 1; tr.appendChild(th);
     data.hatimler.forEach((col, c) => {
       const td = document.createElement("td"); td.className = "cell"; td.tabIndex = 0;
+      if (isOz(c)) td.classList.add("oz");
       td.dataset.c = c; td.dataset.r = r;
       let v = (col[r] || "").trim();
       if (!v || v === "Boş") { td.classList.add("bos"); v = "Boş"; bos++; }
