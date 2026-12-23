@@ -467,13 +467,13 @@
       });
     }).catch(function () { gv.firstChild.innerHTML = '<p class="msj">Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin.</p>'; });
   }
-  function bildirimler() {
-    var y = yigin[yigin.length - 1], d = y && y.classList.contains("blK") ? y : katman("Bildirimler"), gv = d.querySelector(".gv"); d.classList.add("blK");   /* açıksa yerinde yenilenir */
+  function bildirimler(sadeceBek) {
+    var y = yigin[yigin.length - 1], d = y && y.classList.contains("blK") ? y : katman(sadeceBek ? "Bekleyen talepler" : "Bildirimler"), gv = d.querySelector(".gv"); d.classList.add("blK");   /* açıksa yerinde yenilenir */
     gv.innerHTML = '<div class="ic"><p class="msj">Yükleniyor…</p></div>'; document.body.appendChild(d);
     var ic = gv.firstChild, S = { a: "", g: "", t: "" }, HEP = null, CZ = {}, eskiKopya = false, eskiVar = false, sira = 0, yuk = false;
     gv.insertBefore(filtreCubugu(gv, S, function () { yaz(); }), ic);
     var iki = function (x) { return ("0" + x).slice(-2); };
-    function uyar(t) { return (!S.t || turu(t) === S.t) && (!S.g || gunu(t.t) === S.g) && (!S.a || KAT([t.isim, yeri(t), t.konu, t.metin].join(" ")).indexOf(S.a) >= 0); }
+    function uyar(t) { return (!sadeceBek || !t.bitti) && (!S.t || turu(t) === S.t) && (!S.g || gunu(t.t) === S.g) && (!S.a || KAT([t.isim, yeri(t), t.konu, t.metin].join(" ")).indexOf(S.a) >= 0); }
     function yaz() {
       if (!HEP) return;
       var acik = [].map.call(ic.querySelectorAll(".blA:not([hidden])"), function (a) { return a.getAttribute("data-id"); }), ky = gv.scrollTop, son = "", ls = null, L = HEP.filter(uyar);
@@ -652,7 +652,7 @@
       var b = e.target.closest("button"); if (!b) return;
       if (b.hasAttribute("data-kart")) return kisiKarti(b.getAttribute("data-kart"));
       if (b.hasAttribute("data-k")) { var ad = b.getAttribute("data-k"); acKisi = detayAc(ic, b, ad, ayrinti(ad)) ? ad : ""; return; }
-      if (b.hasAttribute("data-bek")) return bildirimler();
+      if (b.hasAttribute("data-bek")) return bildirimler(true);
       var p = b.getAttribute("data-h"), s = b.getAttribute("data-s");
       if (p) return hatimSayfa(p, HTM.filter(function (x) { return x[0] === p; })[0][1] + " Hatmi");
       if (s && b.nextElementSibling) { acik = acik === s ? "" : s; acKisi = ""; yaz(); }
