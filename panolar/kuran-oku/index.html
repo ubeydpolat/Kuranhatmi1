@@ -2924,17 +2924,19 @@ HPTon.uygula();
          yalnız geçiş efekti görünür (önce düz bir kaymanın belirip sonra efektin üstüne binmesi buradan kaynaklanıyordu) */
       K.appendChild(eski); document.body.appendChild(K); kartK = K;
       scrollTo(0, h); var yeni = goruntu(bas); eski.remove();
-      var ust = ileri ? yeni : eski, alt = ileri ? eski : yeni;
       if (tur !== "kart") {
         efektOyna(tur, K, ileri ? eski : yeni, ileri ? yeni : eski, ileri).onfinish = function () { if (kartK === K) kartBitir(); };
         kartZ = setTimeout(kartBitir, gecisSure(tur) + 500); return;
       }
-      /* alt (eski sayfa) olduğu yerde sabit kalır, hiç oynamaz/küçülmez: böylece kenarlarda K'nın
-         arka plan rengi (boşluk) hiç görünmez; yalnız ust (yeni sayfa) altından üstüne doğru kayar */
-      ust.style.boxShadow = "0 -8px 24px rgba(60,35,5,.35)";
-      K.appendChild(alt); K.appendChild(ust);
-      var x = { transform: "translateY(103%)" }, y = { transform: "none" }, o = { duration: gecisSure(tur), easing: "cubic-bezier(.4,.2,.4,1)", fill: "both" };
-      ust.animate(ileri ? [x, y] : [y, x], o).onfinish = function () { if (kartK === K) kartBitir(); };
+      /* Parmakla sürüklerken zaten "eski" sayfa hareket ediyormuş gibi algılanıyor (gerçek kaydırma da öyle);
+         fırlatınca bu algı bozulmasın diye eski sayfa üstte kalıp (sanki az önce sürüklenen oymuş gibi) fırlatılıp
+         gider, yeni sayfa ise hep sabit durup altından ortaya çıkar (sayfayı kaldırıp altındakini açmak gibi).
+         Hiçbiri küçülüp kenarlarda boşluk bırakmaz. */
+      eski.style.boxShadow = "0 8px 24px rgba(60,35,5,.35)";
+      K.appendChild(yeni); K.appendChild(eski);
+      var x = { transform: "none" }, y = { transform: ileri ? "translateY(-103%)" : "translateY(103%)" };
+      var o = { duration: gecisSure(tur), easing: "cubic-bezier(.4,.2,.4,1)", fill: "both" };
+      eski.animate([x, y], o).onfinish = function () { if (kartK === K) kartBitir(); };
       kartZ = setTimeout(kartBitir, gecisSure(tur) + 500);   /* hareket yarıda kalırsa kart ekranda kalmasın */
     }
     /* Efekt seçimi: dokunulan efekt arkadaki sayfada bir ileri bir geri oynar, okunan yer değişmez */
