@@ -2929,11 +2929,11 @@ HPTon.uygula();
         efektOyna(tur, K, ileri ? eski : yeni, ileri ? yeni : eski, ileri).onfinish = function () { if (kartK === K) kartBitir(); };
         kartZ = setTimeout(kartBitir, gecisSure(tur) + 500); return;
       }
+      /* alt (eski sayfa) olduğu yerde sabit kalır, hiç oynamaz/küçülmez: böylece kenarlarda K'nın
+         arka plan rengi (boşluk) hiç görünmez; yalnız ust (yeni sayfa) altından üstüne doğru kayar */
       ust.style.boxShadow = "0 -8px 24px rgba(60,35,5,.35)";
       K.appendChild(alt); K.appendChild(ust);
-      var a = { transform: "none", borderRadius: "0", filter: "brightness(1)" }, b = { transform: "scale(.9)", borderRadius: "14px", filter: "brightness(.7)" };
       var x = { transform: "translateY(103%)" }, y = { transform: "none" }, o = { duration: gecisSure(tur), easing: "cubic-bezier(.4,.2,.4,1)", fill: "both" };
-      alt.animate(ileri ? [a, b] : [b, a], o);
       ust.animate(ileri ? [x, y] : [y, x], o).onfinish = function () { if (kartK === K) kartBitir(); };
       kartZ = setTimeout(kartBitir, gecisSure(tur) + 500);   /* hareket yarıda kalırsa kart ekranda kalmasın */
     }
