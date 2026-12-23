@@ -279,6 +279,8 @@ HPTon.uygula();
   .cicek { font-family:"MushafYazi",serif; color:var(--cicek); white-space:nowrap; font-size:.9em; margin:0 .08em; font-weight:700; }
   /* Münâcât-ül Kur'an: her kısmın başındaki sure ismi kırmızı */
   .sad { color:var(--sad); border:.06em solid var(--sad); border-radius:.3em; padding:0 .22em; margin:0 .05em; white-space:nowrap; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+  /* Cevşen 1 ve 2: her babın sonundaki (100 kez tekrar eden) nakarat satırı kırmızı */
+  .nkr { color:var(--sad); }
   .alt-yazi { color:var(--soft); font-size:.9rem; margin:14px 0 6px; text-align:center; }
   /* Kullanım tarifi (okuma uygulaması linkiyle açılınca) */
   .tarif ul { list-style:none; margin:0 0 12px; padding:0; display:flex; flex-direction:column; gap:10px; }
@@ -2530,7 +2532,8 @@ HPTon.uygula();
           }
           parca += '<div class="metin"><span class="serit">' + m + "</span></div>"; return;
         }
-        var bes = hzBes(s), cls = bes ? "besmele" : "metin" + (hzHarekesiz(s) || izS ? " osm" : "");
+        var bes = hzBes(s), nkr = !bes && (HZ === 2 || HZ === 3) && /^سُبْحَانَكَ/.test(s);
+        var cls = bes ? "besmele" : "metin" + (hzHarekesiz(s) || izS ? " osm" : "") + (nkr ? " nkr" : "");
         parca += '<div class="' + cls + '"><span class="serit">' + hzParca(s).map(function (u, j) {
           v++; HZS[v] = g.p; HZX[v] = { i: x.gi, c: x.c0 + j };
           return '<span class="ay" data-v="' + v + '">' + hzNo(vakf(lafz(hzFars(yeh(esc(u)))))) + "</span>";
