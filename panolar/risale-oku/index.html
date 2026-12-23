@@ -233,8 +233,14 @@ HPTon.uygula();
         r.setStart(n, o); r.setEnd(n, o + 1); var R = r.getClientRects(); return R.length ? R[0] : r.getBoundingClientRect(); } catch (e) { return null; }
     }
     function gorunen() {
-      var u = window.koUst ? window.koUst() : 80, en = null;
-      [].forEach.call(document.querySelectorAll("#icerik .sayfa"), function (el) { var r = el.getBoundingClientRect(); if (r.top < u && r.bottom > u) en = el; });
+      /* nokta tam iki sayfa arasındaki boşluğa denk gelirse (düşen sayfa yok), kitabın İLK sayfasına değil,
+         o noktaya en yakın sayfaya dönülür — yoksa büyüt/küçültte kaydırma yanlışlıkla kitabın başına sıçrar */
+      var u = window.koUst ? window.koUst() : 80, en = null, enD = Infinity;
+      [].forEach.call(document.querySelectorAll("#icerik .sayfa"), function (el) {
+        var r = el.getBoundingClientRect();
+        if (r.top < u && r.bottom > u) { en = el; enD = 0; return; }
+        if (enD) { var d = r.top > u ? r.top - u : u - r.bottom; if (d < enD) { enD = d; en = el; } }
+      });
       return en || document.querySelector("#icerik .sayfa");
     }
     function yerTut() {
