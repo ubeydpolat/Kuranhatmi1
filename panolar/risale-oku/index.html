@@ -164,8 +164,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   @media (prefers-color-scheme:dark) { :root:not([data-theme=light]) { --arap:#ff9d92; } }
   .metinD .ar { color:var(--arap); font-size:1.4em; word-spacing:0; }
   /* Türkçe cümlenin içindeki Arapça ibare bölünmez: satırın kalanına sığmıyorsa bütünüyle alt satıra iner.
-     Yalnız bir satıra sığacak kısa ibarelere verilir (arapSar: AR_KISA); uzunlar eskisi gibi satırdan satıra akar. */
+     Yalnız bir satıra sığacak kısa ibarelere verilir (arapSar: AR_KISA); uzunlar kendi satırlarında durur (.arM). */
   .metinD .arB { display:inline-block; max-width:100%; }
+  .metinD .arM { display:block; margin:.15em 0; }   /* uzun ibare müstakil: kendi satırında başlar, Türkçe devamı alt satırdan gelir */
   .metinD .arBos { font-size:0; }   /* ibare ile noktalama arasındaki fazla boşluk: metinde durur (işaretlerin yeri kaymasın), görünmez */
   .metinD p { margin:0 0 .85em; }
   .metinD .sb { display:block; height:0; margin-top:.85em; }
@@ -317,8 +318,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     return arYeh(s).replace(/[^ \u00A0]+/g, function (w) { w = esc(w); return /[\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]/.test(w) ? '<span class="hw" data-t="' + w + '">' + w + "</span>" : w; });
   };
   var AR_KISA = 30;   /* harekesiz harf sayısı */
-  /* Birden çok kelimeli kısa ibare, bitişiğindeki tırnak/parantez ve noktalamayla birlikte .arB kutusuna alınır (satır sonunda
-     bölünmez). Tamamı sağdan sola olan paragrafta (sagdan) gerekmez. Karakter sayısı değişmez: işaretler harf sırasıyla kayıtlı. */
+  /* Türkçe metnin içindeki çok kelimeli ibare, bitişiğindeki tırnak/parantez ve noktalamayla birlikte kutuya alınır: kısa ise .arB
+     (satır içinde, bölünmez), uzun ise .arM (müstakil satırlarda). Tamamı sağdan sola olan paragrafta (sagdan) gerekmez.
+     Karakter sayısı değişmez: işaretler harf sırasıyla kayıtlı. */
   var arapSar = function (t, sagdan) {
     t = String(t == null ? "" : t);
     var son = 0, out = "", m;
@@ -327,15 +329,15 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var once = t.slice(son, m.index), ar = '<span class="ar" dir="rtl">' + esc(arYeh(m[0])) + "</span>";
       son = ARAP_RE.lastIndex;
       if (!sagdan) {
-        var kutu = /[ \u00A0]/.test(m[0]) && m[0].replace(/[^\u0621-\u064A\u0671-\u06D3]/g, "").length <= AR_KISA, bas = kutu ? /["'“‘«(\[]*$/.exec(once)[0] : "";
-        var ek = /^( *)([.,;:!?…]+["'”’»)\]]*)|^()(["'”’»)\]]+[.,;:!?…]*)/.exec(t.slice(son, son + 12)), kuyruk = "";
+        var kutu = /[ \u00A0]/.test(m[0]), uzun = kutu && m[0].replace(/[^\u0621-\u064A\u0671-\u06D3]/g, "").length > AR_KISA, bas = kutu ? /["'“‘«(\[]*$/.exec(once)[0] : "";
+        var ek = /^( *)([.,;:!?…]+["'”’»)\]]*)|^()(["'”’»)\]\u202A-\u202E]+[.,;:!?…]*)/.exec(t.slice(son, son + 12)), kuyruk = "";
         if (ek) {
           var bos = ek[1] || "";
           kuyruk = (bos ? '<span class="arBos">' + bos + "</span>" : "") + esc(ek[2] || ek[4]);
           son += ek[0].length;
         }
         once = once.slice(0, once.length - bas.length);
-        ar = kutu ? '<span class="arB">' + esc(bas) + ar + kuyruk + "</span>" : ar + kuyruk;
+        ar = kutu ? (uzun ? '<span class="arM" dir="rtl">' : '<span class="arB">') + esc(bas) + ar + kuyruk + "</span>" : ar + kuyruk;
         ARAP_RE.lastIndex = son;
       }
       out += esc(once) + ar;
