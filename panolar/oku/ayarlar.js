@@ -7,7 +7,7 @@ window.HPAyarlar = (function () {
   var al = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var GECIS = [["kart", "Üst üste kart"], ["kalkar", "Kalkar, gider"], ["takvim", "Takvim yaprağı"], ["kivrim", "Kıvrılan sayfa"], ["kitap", "Kitap yaprağı"], ["duz", "Efektsiz"]];
-  var ILK_GECIS = "kart", ILK_YAN = false;   /* hiç seçilmemişse okuma sayfalarındaki başlangıç ayarı */
+  var ILK_GECIS = "kivrim", ILK_YAN = true;   /* hiç seçilmemişse okuma sayfalarındaki başlangıç ayarı */
   var SATIR = ["Dar", "Orta", "Geniş"], HIZ_EN = 7;
   var gecis = function () { var v = al("hp_gecis"); return GECIS.some(function (g) { return g[0] === v; }) ? v : ILK_GECIS; };
   var hiz = function () { var v = Math.round(+al("hp_gecis_hiz")); return v >= 1 && v <= HIZ_EN ? v : 5; };
@@ -25,10 +25,11 @@ window.HPAyarlar = (function () {
       '<div class="ayHiz"><span>Hız</span><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite"></b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div>' +
       '<div class="aySec"><button type="button" data-y="0">↕ Yukarı-aşağı çevir</button><button type="button" data-y="1">↔ Sağa-sola çevir</button></div>' +
       '<div class="aySec tek"><button type="button" data-t="1">Kur\'an\'da tam mushaf sayfası: <span></span></button></div>' +
-      bilgi("5 / 20", "Okurken en üstteki sayfa numarasına basılı tutun.");
+      bilgi("5 / 20", '<span class="ayT"></span>');
     var yaz = function () {
       sec(ic, "g", gecis()); sec(ic, "y", yan() ? 1 : 0); sec(ic, "t", tam() ? 1 : 0);
       ic.querySelector("[data-t] span").textContent = tam() ? "Açık" : "Kapalı";
+      ic.querySelector(".ayT").textContent = tam() ? "Kur'an'da ekrana dokunun, en üstte çıkan sayfa numarasına basılı tutun." : "Okurken en üstteki sayfa numarasına basılı tutun.";
       ic.querySelector(".ayHiz b").textContent = hiz(); ic.querySelector(".ayHiz").style.visibility = gecis() === "duz" ? "hidden" : "";
       bitti();
     };
