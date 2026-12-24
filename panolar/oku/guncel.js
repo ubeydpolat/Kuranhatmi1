@@ -1,6 +1,6 @@
 /* Hatim Panoları – yayınlanan yenilik telefona çabuk gelsin.
    Uygulama arka planda açık kalınca sayfa yeniden açılmaz, eski sürüm günlerce ekranda durabilirdi. Uygulamaya dönülünce
-   (yöneticide ekran açıkken 3 dakikada bir de) sunucudaki sayfaya bakılır; değişmemişse sunucu kısa "aynı" cevabı verir.
+   (yöneticide ekran açıkken dakikada bir de) sunucudaki sayfaya bakılır; değişmemişse sunucu kısa "aynı" cevabı verir.
    - Ana ekran (data-sayfa="ana"): açık pencere ve yazılan yazı yoksa kendiliğinden yenilenir.
    - Okuma sayfaları: okurken kendiliğinden YENİLENMEZ. Okuyucu yeni sürümü sonraki açılışta alır; yöneticiye
      (hp_key) dokununca yenileyen küçük bir düğme çıkar.
@@ -12,7 +12,7 @@
   if (!window.fetch || !window.DOMParser || window.HP_PANO_ONIZ) return;
   var YON = false; try { YON = !!localStorage.getItem("hp_key"); } catch (e) {}
   var SAYFA = location.href.split(/[?#]/)[0], K = "hp_guncel_" + location.pathname;
-  var temel = null, ekTemel = null, ekSaat = 0, sayfaSaat = Date.parse(document.lastModified) || 0, sonBak = 0, suruyor = false, dokundu = false, hazir = false;
+  var temel = null, ekTemel = null, ekSaat = 0, sayfaSaat = Date.parse(document.lastModified) || 0, sonBak = 0, suruyor = false, sonraki = 0, dokundu = false, hazir = false;
   ["touchstart", "pointerdown", "keydown", "wheel"].forEach(function (o) { addEventListener(o, function () { dokundu = true; }, { passive: true, capture: true }); });
 
   function ozet(s) { for (var h = 5381, i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return s.length + ":" + h; }
@@ -62,7 +62,8 @@
     y.textContent = "🔄 Yenilik geldi, yenile"; x.textContent = "✕"; x.setAttribute("aria-label", "Kapat");
     y.onclick = function () { yerSakla(); yenile(iz); }; x.onclick = function () { d.remove(); };
     d.appendChild(y); d.appendChild(x);
-    var uy = function () { d.style.display = mesgul() ? "none" : "flex"; };   /* açık pencerenin düğmelerini örtmesin */
+    /* küçük pencerelerin düğmelerini örtmesin; tam sayfa açılan Bildirimler, kitap menüsü gibi yerlerde görünür */
+    var uy = function () { d.style.display = mesgul() && !document.querySelector(".yonK,.kpanel") || document.querySelector(".yonSoru,.hpSoru") ? "none" : "flex"; };
     uy(); document.body.appendChild(d);
     var z = setInterval(function () { if (d.isConnected) uy(); else clearInterval(z); }, 700);
   }
@@ -73,7 +74,9 @@
     if (denendi !== iz) dugme(iz);
   }
   function bak(neden) {
-    if (suruyor || document.hidden || navigator.onLine === false || Date.now() - sonBak < 20000) return;
+    if (suruyor || document.hidden || navigator.onLine === false) return;
+    var kalan = sonBak + 20000 - Date.now();
+    if (kalan > 0) { if (YON) { clearTimeout(sonraki); sonraki = setTimeout(function () { bak("sure"); }, kalan + 50); } return; }   /* yönetici az önce baktıysa: süre dolunca yine bakılır */
     suruyor = true; sonBak = Date.now();
     var kopya;
     al(SAYFA).then(function (r) { if (saat(r) < sayfaSaat) throw 0; kopya = r.clone(); return r.text(); }).then(function (t) {
@@ -90,5 +93,5 @@
   addEventListener("load", function () { setTimeout(function () { hazir = true; bak("acilis"); }, 4000); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden && hazir) bak("donus"); });
   addEventListener("pageshow", function (e) { if (e.persisted) bak("donus"); });
-  if (YON) setInterval(function () { bak("sure"); }, 180000);
+  if (YON) setInterval(function () { bak("sure"); }, 60000);
 })();
