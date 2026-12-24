@@ -3,19 +3,20 @@
    Okuma için gereken dosyalar (okuma sayfası, yazı tipleri, cüz metinleri, Hizbü'l-Hakaik) okuma uygulaması
    tarafından önceden indirilir: internet yokken de okunur.
    Bildirimler: telefon izin verdikçe (arka plan eşitleme) okuma uygulamasının hazırladığı plana göre gösterilir. */
-const KAP = "hp-v1";  /* sürüm: 2026-12-22b */
+const KAP = "hp-v1";  /* sürüm: 2026-12-24a */
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
-const SAKLA = /\.(json|woff2|ttf|png|js|webmanifest)$/;
+const SAKLA = /\.(json|woff2|ttf|png|jpg|webp|js|webmanifest)$/;
 /* Okuma uygulaması bildirime dokununca beklemeden açılsın (yalnız oku/ ve kuran-oku/; panolar hep ağdan):
    - sürümlü programlar (oku/*.js?v=…) telefondaki kopyadan hemen verilir, arkadan sunucudaki hâliyle tazelenir
+   - kitap kapakları da telefondaki kopyadan hemen verilir (ağ beklenmez), arkadan tazelenir
    - sayfa ağdan gelmezse (bkz. SAYFA_BEKLE) telefondaki son kopya açılır; ağdan gelen sonraki açılış için saklanır
    (2026-12-22) SAYFA_BEKLE 1,2 saniyeden 3,5 saniyeye çıkarıldı: zayıf bağlantıda sayfa süre dolmadan ağdan gelemeyip
    eski sürüm açılıyor, bu da yayınlanan düzeltmelerin telefona geç yansıması gibi görünüyordu */
 const SAYFA_BEKLE = 3500;
 function hizli(e, r, ag, nav) {
   const yol = new URL(r.url), alt = yol.pathname.slice(new URL(self.registration.scope).pathname.length);
-  if (nav ? !/^(oku|kuran-oku|risale-oku)\/(index\.html)?$/.test(alt) : !(/^oku\/[^/]+\.js$/.test(alt) && /[?&]v=/.test(yol.search))) return ag;
+  if (nav ? !/^(oku|kuran-oku|risale-oku)\/(index\.html)?$/.test(alt) : !(/^oku\/[^/]+\.js$/.test(alt) && /[?&]v=/.test(yol.search)) && !/^(ikon\/kitap-|risale-oku\/kapak\/)[^/]+$/.test(alt)) return ag;
   const zaman = y => Date.parse(y.headers.get("date")) || 0;   /* aynı sayfanın farklı linklerle saklanmış kopyalarından en yenisi */
   const kopya = () => caches.open(KAP).then(c => nav ? c.matchAll(r, { ignoreSearch: true }).then(L => L.sort((a, b) => zaman(b) - zaman(a))[0]) : c.match(r)).catch(() => undefined);
   e.waitUntil(ag.then(() => {}, () => {}));
