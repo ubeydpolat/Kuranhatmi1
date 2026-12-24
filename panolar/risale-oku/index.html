@@ -1109,9 +1109,13 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         var q = turkceKucuk(inp.value.trim());
         if (q.length < 2) { son.innerHTML = '<p style="text-align:center;color:var(--soft)">En az 2 harf yazın</p>'; durum.textContent = ""; return; }
         son.innerHTML = "";
+        var hicbiri = true;
         var buKitap = kitapTara(KOD, SAY, q, 60);
-        buKitap.forEach(function (n) { son.appendChild(n); });
-        var hicbiri = !buKitap.length;
+        if (buKitap.length) {
+          hicbiri = false;
+          son.appendChild(kitapButon(kitap.ad, KOD, buKitap.length, !!acikKitap[KOD]));
+          if (acikKitap[KOD]) buKitap.forEach(function (n) { son.appendChild(n); });
+        }
         RISALE_KODLAR.forEach(function (kod) {
           if (kod === KOD) return;
           var k = TUM_KITAP[kod]; if (!k) return;
