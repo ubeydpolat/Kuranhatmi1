@@ -955,6 +955,10 @@ HPTon.uygula();
       clearTimeout(sayfaYaz._z); sayfaYaz._z = setTimeout(function () { Jset(SONK, { s: s, t: Date.now() }); Jset(SONG, { kod: KOD, ad: kitap.ad, s: s, t: Date.now() }); }, 600);
     }
     var gozlemci = new IntersectionObserver(function (L) {
+      /* büyütme/küçültme (iki parmak) sırasında #icerik geçici bir transform:scale ile ölçeklendiğinden,
+         kaydırma olmasa da kutuların ekrandaki konumu değişir; bu da gözlemciyi yanlışlıkla tetikleyip
+         yeşil kuşaktaki sayfa göstergesinin (yerinin) oynamasına yol açar — hareket sürerken yok say */
+      if (window.rkPincte && window.rkPincte()) return;
       var en = null; L.forEach(function (x) { if (x.isIntersecting && (!en || x.boundingClientRect.top < en.boundingClientRect.top)) en = x; });
       if (en) sayfaYaz(+en.target.dataset.s);
     }, { rootMargin: "-90px 0px -60% 0px", threshold: 0 });
