@@ -140,7 +140,9 @@
   };
   yukle();
   var doldur = function (t, d) { return String(t).replace(/\{(\w+)\}/g, function (m, k) { return d && d[k] != null ? d[k] : m; }); };
+  var geldi, ayarGeldi = new Promise(function (r) { geldi = r; });   /* sunucudaki ayar alınınca (ya da alınamayınca) */
   var H = {
+    ayarGeldi: ayarGeldi,
     T: function (k, d) { var v = A.m[k]; if (typeof v === "string" && !v.trim()) return DUZ ? sar(k, d, "(boş)") : ""; if (typeof v !== "string") v = V[k]; return sar(k, d, doldur(v == null ? k : v, d)); },
     ham: function (k) { var v = A.m[k]; return typeof v === "string" ? (v.trim() ? v : "") : V[k]; },
     doldur: doldur, REG: REG, DUZENLE: DUZ, TAM: TAM, KISITLI: ONIZ && !TAM,
@@ -162,9 +164,10 @@
       if (ONIZ) return;
       var L = (window.HP_APILER || []).slice(), i = 0, body = JSON.stringify({ op: "okuAyar" });
       var dene = function () {
-        if (i >= L.length) return;
+        if (i >= L.length) return geldi();
         fetch(L[i++], { method: "POST", body: body, redirect: "follow" }).then(function (r) { return r.json(); }).then(function (j) {
           if (!j || j.error) return dene();
+          LSs("hp_yn_acik", JSON.stringify(j.yn || {})); geldi();   /* yöneticinin gösterdiği yenilikler (gunluk.js) */
           var yeni = JSON.stringify(j.ayar || {}), eski = LSg("hp_oku_ayar") || "{}";
           if (yeni === eski) return;
           LSs("hp_oku_ayar", yeni); yukle();
