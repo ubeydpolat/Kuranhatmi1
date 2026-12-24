@@ -1078,8 +1078,21 @@ HPTon.uygula();
     /* ---------- seçim araç çubuğu: kelimeye basılı tutunca sözcüğün üstünde beliren küçük
        işlem çubuğu (Kopyala/İşaretle/Ara/Tarih). Aynı paragrafta başka kelimeye (kısa) dokununca
        seçim, iki kelime arasını kapsayacak şekilde genişler. ---------- */
-    var aracKat = null, aktifP = null, aktifSec = null;
-    function aracKapat() { if (aracKat) { aracKat.remove(); aracKat = null; } aktifP = null; aktifSec = null; }
+    var aracKat = null, aktifP = null, aktifSec = null, vurguKat = null;
+    function vurguTemizle() { if (vurguKat) { vurguKat.remove(); vurguKat = null; } }
+    function vurguCiz(r) {
+      vurguTemizle();
+      var kat = document.createElement("div"); kat.style.cssText = "position:absolute;left:0;top:0;pointer-events:none;z-index:35";
+      var R = r.getClientRects();
+      for (var i = 0; i < R.length; i++) {
+        var rc = R[i]; if (!rc.width || !rc.height) continue;
+        var d = document.createElement("div");
+        d.style.cssText = "position:absolute;left:" + (rc.left + scrollX) + "px;top:" + (rc.top + scrollY) + "px;width:" + rc.width + "px;height:" + rc.height + "px;background:rgba(201,162,74,.4);border-radius:3px";
+        kat.appendChild(d);
+      }
+      document.body.appendChild(kat); vurguKat = kat;
+    }
+    function aracKapat() { if (aracKat) { aracKat.remove(); aracKat = null; } vurguTemizle(); aktifP = null; aktifSec = null; }
     function kopyala(t) {
       function yedek() { try { var ta = document.createElement("textarea"); ta.value = t; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.focus(); ta.select(); document.execCommand("copy"); ta.remove(); ipucu("Kopyalandı"); } catch (e) { ipucu("Kopyalanamadı"); } }
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { ipucu("Kopyalandı"); }).catch(yedek); else yedek();
@@ -1089,6 +1102,7 @@ HPTon.uygula();
       if (aracKat) { aracKat.remove(); aracKat = null; }
       var r = kelimeAraligi(aktifP, aktifSec.off, aktifSec.len); if (!r) { aracKapat(); return; }
       var R = r.getClientRects(); if (!R.length) { aracKapat(); return; }
+      vurguCiz(r);
       var rc = R[0];
       var kutu = document.createElement("div"); kutu.className = "aracKutu";
       kutu.style.cssText += "position:absolute;z-index:40;left:" + (rc.left + scrollX + rc.width / 2) + "px;top:" + Math.max(8, rc.top + scrollY - 8) + "px;transform:translate(-50%,-100%)";
