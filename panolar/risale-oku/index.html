@@ -1605,7 +1605,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { ipucu("Kopyalandı"); }).catch(yedek); else yedek();
     }
     function paylas(sec) {
-      var metin = sec.metin + "\n\n— Risale-i Nur, " + kitap.ad + ", Sayfa " + sec.s;
+      var metin = sec.metin.replace(/ {2,}/g, " ") + "\n\n— Risale-i Nur, " + kitap.ad + ", Sayfa " + sec.s;
       if (navigator.share) navigator.share({ text: metin }).catch(function () {});
       else kopyala(metin);
     }
@@ -1637,7 +1637,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var kutu = document.createElement("div"); kutu.className = "aracKutu";
       kutu.style.cssText += "position:absolute;z-index:40;left:0px;top:0px;visibility:hidden";
       var dugmeler = [
-        ['<svg viewBox="0 0 24 24" width="19" height="19"><rect x="8" y="8" width="13" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 16H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 3h10A1.5 1.5 0 0 1 15.5 4.5V6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>', "Kopyala", function () { kopyala(aktifSec.metin); aracKapat(); }],
+        ['<svg viewBox="0 0 24 24" width="19" height="19"><rect x="8" y="8" width="13" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 16H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 3h10A1.5 1.5 0 0 1 15.5 4.5V6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>', "Kopyala", function () { kopyala(aktifSec.metin.replace(/ {2,}/g, " ")); aracKapat(); }],
         ['<svg viewBox="0 0 24 24" width="19" height="19"><circle cx="18" cy="5.5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="18.5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="6" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="8.3" y1="10.8" x2="15.7" y2="6.7" stroke="currentColor" stroke-width="1.8"/><line x1="8.3" y1="13.2" x2="15.7" y2="17.3" stroke="currentColor" stroke-width="1.8"/></svg>', "Paylaş", function () { var s2 = aktifSec; aracKapat(); paylas(s2); }],
         ['<svg viewBox="0 0 22 26" width="16" height="19"><path d="M4 1h14v24l-7-6-7 6z" fill="currentColor"/></svg>', "İşaretle", function () { var pp = aktifP, s2 = aktifSec; aracKapat(); paragrafMenu(pp, { off: s2.off, len: s2.len, metin: s2.metin }); }],
         ['<svg viewBox="0 0 24 24" width="19" height="19"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><line x1="15.5" y1="15.5" x2="21" y2="21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>', "Ara", function () { var m = aktifSec.metin; aracKapat(); kitapIcindeAra(m); }]
