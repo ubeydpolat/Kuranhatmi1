@@ -319,7 +319,7 @@
 
   /* ---------- Ana ekran üst şerit: 🔔 (Panolar düğmesinin yanında), üstünde görülmemiş bildirim sayısı ----------
      Dokununca bildirimler panoya gitmeden burada sayfa olarak açılır (panolardaki Hareketler ile aynı kayıtlar; orada da görülmüş sayılır). */
-  var zil = null, sayT = 0, TUR = { kayit: ["🆕", "yer aldı"], birak: ["🚪", "hatim bıraktı"], talep: ["🙋", "bırakmak istiyor"], ortak: ["👥", "ortak okuma"], aksaklik: ["⚠️", "aksaklık bildirdi"], gorev: ["📌", "hatırlatma"], degisiklik: ["🛠️", "güncelleme"] };
+  var zil = null, sayT = 0, TUR = { kayit: ["🆕", "yer aldı"], birak: ["🚪", "hatim bıraktı"], talep: ["🙋", "bırakmak istiyor"], ortak: ["👥", "ortak okuma"], aksaklik: ["⚠️", "aksaklık bildirdi"], gorev: ["📌", "hatırlatma"], degisiklik: ["🛠️", "güncelleme"], yenilik: ["✨", "yenilik · kullanıcılara gösterilsin mi?"] };
   /* yerin önüne hatmin adı ("Hizbü'l-Kur'an · 1. Grup, 2. sıra"); yerde zaten geçiyorsa eklenmez */
   var HATIM = { kuran: "Dönerli Kur'an", kuran30: "Aylık Kur'an", kuranhf: "Haftalık Kur'an", ucaylar: "Üç Aylar", cevsen: "Cevşen", hizbk: "Hizbü'l-Kur'an" };
   function yeri(t) { var h = HATIM[t.pano]; return h && t.yer && t.yer.indexOf(h) < 0 ? h + " · " + t.yer : t.yer || ""; }
@@ -336,12 +336,13 @@
     var pe = LSg("hp_push_ep");
     Promise.all([
       post({ op: "talepListe", say: 1, k: LSg("hp_key"), pe: pe || undefined }),
-      fetch("degisiklik.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
+      fetch("degisiklik.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
+      fetch("yenilik.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
     ]).then(function (s) {
       var j = s[0]; if (!j || j.error) return;
       if (pe && j.push === false && LSg("hp_push_ep") === pe) { LSs("hp_push_ep", null); pushKendi(); }   /* sunucuda kayıt düşmüşse yeniden kaydolur */
       var son = LSg("hp_degis_son") || "", dn = (s[1] || []).some(function (x) { return x.t > son; }) ? 1 : 0;
-      var n = (typeof j.yeni === "number" ? j.yeni : (j.liste || []).filter(function (t) { return !t.gor; }).length) + dn;
+      var n = (typeof j.yeni === "number" ? j.yeni : (j.liste || []).filter(function (t) { return !t.gor; }).length) + dn + ynBekleyen(s[2], ynKarar()).filter(function (x) { return x.t > (LSg("hp_yn_son") || ""); }).length;
       sayiYaz(n);
       if (n && n !== onN && !document.querySelector(".blK")) { onN = n; post({ op: "talepListe", k: LSg("hp_key") }).then(function (j) { if (j && j.liste) sakla(j.liste); else onN = 0; }, function () { onN = 0; }); }   /* yeni bildirim varsa liste önceden alınır */
       if (!n) onN = 0;
@@ -460,13 +461,79 @@
     var en = Y.reduce(function (a, x) { return !a || x.t > a ? x.t : a; }, null);
     return [{ id: "dg:" + en, tur: "degisiklik", konu: Y.length > 1 ? Y.length + " değişiklik yayınlandı" : Y[0].y, t: en, gor: false, bitti: true }];
   }
+  /* ---------- Yenilikler: okuyuculara bilgi kartı olarak çıkacak yeni özellikler (yenilik.json) ----------
+     Yönetici "Göster" demeden hiçbiri okuyucuya çıkmaz (gunluk.js). Karar bekleyenler Bildirimler'de "Bekleyenler" başlığında sorulur;
+     hepsi Bildirimler → Değişiklikler → Yenilikler sayfasında açılıp kapatılır. eski: 1 olanlar sorulmaz, yalnız sayfada durur.
+     Kararlar sunucudan okuAyar ile gelir ve hp_yn_acik'te saklanır (metin.js): { id: [1|0, karar anı] } */
+  function ynKarar() { try { return JSON.parse(LSg("hp_yn_acik") || "{}") || {}; } catch (e) { return {}; } }
+  function ynBekleyen(L, K) { return (L || []).filter(function (x) { return !x.eski && !K[x.id]; }); }
+  function ynListe() {
+    return Promise.all([
+      fetch("yenilik.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }),
+      post({ op: "okuAyar" }).then(function (j) { if (j && j.yn) LSs("hp_yn_acik", JSON.stringify(j.yn)); }).catch(function () {})
+    ]).then(function (s) { return s[0]; });
+  }
+  /* sonra(hata yazısı ya da boş) */
+  function ynYaz(id, ac, sonra) {
+    post({ op: "okuAyarYenilik", id: id, ac: ac ? 1 : 0, k: LSg("hp_key") }).then(function (j) {
+      if (j && j.ok) { LSs("hp_yn_acik", JSON.stringify(j.yn)); dispatchEvent(new Event("hp-yenilik")); return sonra(""); }
+      sonra(j && j.error === "auth" ? "Panoların şifresi kabul edilmedi." : j && /işlem/i.test(j.error || "") ? "Sunucu henüz güncellenmedi; 10–15 dakika sonra tekrar deneyin." : "Kaydedilemedi, tekrar deneyin.");
+    }, function () { sonra("Bağlantı kurulamadı, tekrar deneyin."); });
+  }
+  function ynOnizle(x) { var k = window.HPGunluk && HPGunluk.yenilik && HPGunluk.yenilik(x); if (k) k.style.zIndex = 97; }   /* yönetici sayfalarının üstünde */
+  /* Göster · Gösterme · Önizle düğmeleri; bitti: karar kaydedilince */
+  function ynDugmeler(x, bitti) {
+    var w = document.createElement("div"), m = document.createElement("p"), D = [["Göster", 1, "ana"], ["Gösterme", 0, ""], ["Önizle", 2, ""]].map(function (y) {
+      var b = document.createElement("button"); b.type = "button"; b.className = y[2]; b.textContent = y[0];
+      b.onclick = function () {
+        if (y[1] === 2) return ynOnizle(x);
+        D.forEach(function (z) { z.disabled = true; }); m.textContent = "Kaydediliyor…";
+        ynYaz(x.id, y[1], function (h) { if (!h) return bitti(); m.textContent = h; D.forEach(function (z) { z.disabled = false; }); });
+      };
+      return b;
+    });
+    w.innerHTML = '<div class="dg"></div>'; D.forEach(function (b) { w.firstChild.appendChild(b); });
+    m.setAttribute("role", "status"); m.style.margin = "6px 0 0"; w.appendChild(m); return w;
+  }
+  function yenilikler(degisti) {
+    var d = katman("Yenilikler"), gv = d.querySelector(".gv"), ic; gv.innerHTML = '<div class="ic"><p class="msj">Yükleniyor…</p></div>'; ic = gv.firstChild; document.body.appendChild(d);
+    ynListe().then(function (L) {
+      function yaz() {
+        var K = ynKarar(), ky = gv.scrollTop, B = ynBekleyen(L, K), ters = L.slice().reverse(); ic.innerHTML = '<p class="msj" style="margin:4px 8px 0" role="status">Açtığınız yenilik, okuyuculara uygulamayı açınca bir kez bilgi kartı olarak çıkar.</p>';
+        function bolum(ad, S, f) {
+          if (!S.length) return; var h = document.createElement("h4"), ls = document.createElement("div"); h.textContent = ad; ls.className = "ls"; ic.appendChild(h); ic.appendChild(ls);
+          S.forEach(function (x) {
+            var s = document.createElement("div"), n = document.createElement("button"); s.className = "ks"; s.style.cursor = "default"; s.innerHTML = "<span>" + esc(x.s) + "</span>";
+            n.type = "button"; n.className = "n"; n.style.cssText = "border:0;padding:0;background:transparent;color:inherit;font:inherit;font-weight:700;text-align:left;cursor:pointer"; n.setAttribute("aria-label", x.y + ", önizle"); n.innerHTML = esc(x.y) + "<small>" + esc(x.alt) + "</small>"; n.onclick = function () { ynOnizle(x); };
+            s.appendChild(n); ls.appendChild(s); f(x, s, ls);
+          });
+        }
+        function anahtarli(x, s) {
+          var b = document.createElement("button"), a = !!(K[x.id] && K[x.id][0]); b.type = "button"; b.className = "yonSw"; b.setAttribute("role", "switch"); b.setAttribute("aria-checked", String(a)); b.setAttribute("aria-label", x.y + ": kullanıcılara göster");
+          b.onclick = function () { b.disabled = true; b.setAttribute("aria-checked", String(!a)); ynYaz(x.id, !a, function (h) { if (!h) { yaz(); return degisti && degisti(L); } b.disabled = false; b.setAttribute("aria-checked", String(a)); ic.firstChild.textContent = h; gv.scrollTop = 0; }); };
+          s.appendChild(b);
+        }
+        bolum("Onayınızı bekleyenler", B.slice().reverse(), function (x, s, ls) { var a = document.createElement("div"); a.className = "blA"; a.appendChild(ynDugmeler(x, function () { yaz(); if (degisti) degisti(L); })); ls.appendChild(a); });
+        bolum("Gösterilenler", ters.filter(function (x) { return K[x.id] && K[x.id][0]; }), anahtarli);
+        bolum("Gösterilmeyenler", ters.filter(function (x) { return B.indexOf(x) < 0 && !(K[x.id] && K[x.id][0]); }), anahtarli);
+        gv.scrollTop = ky;
+      }
+      yaz();
+    }).catch(function () { ic.innerHTML = '<p class="msj">Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin.</p>'; });
+  }
   /* Uygulamada yapılan değişiklikler (degisiklik.json: [{ t: "2026-12-21T09:46", y: "kısa başlık" }], en yenisi üstte; dosya herkese açık, isim yazılmaz) */
   function degisiklikler() {
     var d = katman("Değişiklikler"), gv = d.querySelector(".gv"); gv.innerHTML = '<div class="ic"><p class="msj">Yükleniyor…</p></div>'; document.body.appendChild(d);
     fetch("degisiklik.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (L) {
-      var ic = gv.firstChild, son = "", ls, sv = document.createElement("div"); ic.innerHTML = ""; sv.className = "ls"; ic.appendChild(sv);
-      function surum(g) { sv.innerHTML = '<div class="ks" style="cursor:default">' + simge(g == null ? "🔄" : g ? "✓" : "⏳") + '<span class="n">Uygulama sürümü<small>' + (g === undefined ? "Kontrol ediliyor…" : g == null ? "Kontrol edilemedi" : g ? "Güncel" : "Yeni bir değişiklik yayınlandı, birkaç dakika içinde yansıyacak") + "</small></span></div>"; }
+      var ic = gv.firstChild, son = "", ls, sv = document.createElement("div"); ic.innerHTML = ""; sv.className = "ls"; ic.appendChild(sv); var su = document.createElement("div"); su.style.borderBottom = "1px solid var(--cizgi)"; sv.appendChild(su);
+      function surum(g) { su.innerHTML = '<div class="ks" style="cursor:default">' + simge(g == null ? "🔄" : g ? "✓" : "⏳") + '<span class="n">Uygulama sürümü<small>' + (g === undefined ? "Kontrol ediliyor…" : g == null ? "Kontrol edilemedi" : g ? "Güncel" : "Yeni bir değişiklik yayınlandı, birkaç dakika içinde yansıyacak") + "</small></span></div>"; }
       surum(); surumDenetle(surum);
+      var yb = document.createElement("button"), ynOzet = function (Y) {
+        var K = ynKarar(), a = Y ? Y.filter(function (x) { return K[x.id] && K[x.id][0]; }).length : 0, b = ynBekleyen(Y, K).length;
+        yb.innerHTML = simge("✨") + '<span class="n">Yenilikler<small>' + (Y ? (b ? b + " tanesi onayınızı bekliyor · " : "") + (a ? a + " tanesi gösteriliyor" : "gösterilen yok") : "Kullanıcılara çıkan bilgi kartları") + '</small></span><span class="o">›</span>';
+      };
+      yb.type = "button"; yb.className = "ks"; yb.onclick = function () { yenilikler(ynOzet); }; ynOzet(); sv.appendChild(yb);
+      ynListe().then(ynOzet, function () {});
       degisGorundu(L);
       L.slice().sort(function (a, b) { return a.t < b.t ? 1 : a.t > b.t ? -1 : 0; }).forEach(function (x) {
         var g = x.t.slice(0, 10);
@@ -505,7 +572,9 @@
           if (t.ilk) { var it = new Date(t.ilk), sm = document.createElement("small"); sm.style.display = "block"; sm.textContent = "Talep: " + iki(it.getDate()) + "." + iki(it.getMonth() + 1) + " " + iki(it.getHours()) + ":" + iki(it.getMinutes()); a.insertBefore(sm, c.nextSibling); }
           b.querySelector("small").textContent += " · ✅ yapıldı";
         }
-        if (!t.bitti) {
+        if (t.yn) {   /* yenilik sorusu: açık durur, karar verilince listeden kalkar */
+          a.hidden = false; a.appendChild(ynDugmeler(t.yn, function () {}));   /* liste hp-yenilik ile yenilenir */
+        } else if (!t.bitti) {
           var w = document.createElement("div"), k = document.createElement("button"); w.className = "dg"; k.type = "button"; k.className = "ana"; k.textContent = "✓ Halledildi"; w.appendChild(k); a.appendChild(w);
           k.onclick = function () { k.disabled = true; post({ op: "talepIsle", id: t.id, islem: "bitti", k: LSg("hp_key") }).then(function (r) { if (r && r.ok) { t.bitti = true; yaz(); } else k.disabled = false; }, function () { k.disabled = false; }); };
         }
@@ -524,6 +593,11 @@
       }
       gv.scrollTop = ky;
     }
+    /* yenilik sorusuna burada ya da Yenilikler sayfasında cevap verilince soru listeden kalkar */
+    addEventListener("hp-yenilik", function f() {
+      if (!d.isConnected) return removeEventListener("hp-yenilik", f);
+      var K = ynKarar(); if (HEP) { HEP = HEP.filter(function (t) { return !t.yn || !K[t.id]; }); yaz(); }
+    });
     function eskiAl() {
       if (yuk) return; yuk = true;
       var dg = ic.querySelector(":scope > .dg button"); if (dg) dg.disabled = true;
@@ -537,9 +611,13 @@
       if (!kopya && j && j.liste) sakla(j.liste, true);
       if (!j || !j.liste) { HEP = null; ic.innerHTML = '<p class="msj">' + esc(j && j.error === "auth" ? "Panoların şifresi kabul edilmedi." : (j && j.error) || "Bilgi alınamadı.") + "</p>"; return; }
       var DG = degisMerge(s[2]);
-      HEP = one(j.liste.filter(function (t) { return TUR[t.tur]; }).concat(DG), CZ); eskiVar = !kopya && !!j.eski; yaz();
-      if (!kopya && HEP.some(function (t) { return !t.gor && t.tur !== "degisiklik"; })) post({ op: "talepIsle", islem: "hepsiGor", k: LSg("hp_key") }).then(function (r) { if (r && r.ok) sayiYaz(0); }, function () {});
+      var YB = ynBekleyen(s[3], ynKarar()), ys = LSg("hp_yn_son") || "";
+      YB = YB.map(function (x) { return { id: x.id, tur: "yenilik", konu: x.y, metin: x.alt, t: x.t, gor: x.t <= ys, bitti: false, yn: x }; });
+      HEP = one(j.liste.filter(function (t) { return TUR[t.tur]; }).concat(DG, YB), CZ); eskiVar = !kopya && !!j.eski; yaz();
+      if (!kopya && HEP.some(function (t) { return !t.gor && t.tur !== "degisiklik" && !t.yn; })) post({ op: "talepIsle", islem: "hepsiGor", k: LSg("hp_key") }).then(function (r) { if (r && r.ok) sayiYaz(0); }, function () {});
       if (!kopya && DG.length) degisGorundu(s[2]);
+      if (!kopya && YB.length) LSs("hp_yn_son", YB.reduce(function (a, t) { return t.t > a ? t.t : a; }, ys));
+      if (!kopya && (DG.length || YB.length) && !HEP.some(function (t) { return !t.gor && t.tur !== "degisiklik" && !t.yn; })) sayiYaz(0);
     };
     var bitti = false, sk = saklanan(), cz = cozumler(), dg = fetch("degisiklik.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }), us = d.querySelector(".ust"), yn = us.querySelector(".yen");
     /* yenilenirken üst şeritte küçük dönen işaret (listede yer kaplamaz) */
@@ -547,7 +625,7 @@
     if (sk) { yn = document.createElement("span"); yn.className = "yen"; yn.setAttribute("role", "status"); yn.setAttribute("aria-label", "Yenileniyor"); us.appendChild(yn); }
     if (sk) goster([{ liste: sk }, {}], true);
     if (sk) cz.then(function (c) { if (!bitti) goster([{ liste: saklanan() || sk }, c], true); });
-    Promise.all([post({ op: "talepListe", k: LSg("hp_key") }), cz, dg]).then(function (s) { bitti = true; if (yn) yn.remove(); goster(s); }, function () {
+    Promise.all([post({ op: "talepListe", k: LSg("hp_key") }), cz, dg, ynListe().catch(function () { return []; })]).then(function (s) { bitti = true; if (yn) yn.remove(); goster(s); }, function () {
       bitti = true; if (yn) yn.remove(); var y = "Bağlantı kurulamadı. ";
       if (sk) ic.insertAdjacentHTML("afterbegin", '<p class="msj" style="margin:10px 8px 0">' + y + "Son kayıtlar gösteriliyor.</p>"); else ic.innerHTML = '<p class="msj">' + y + "İnternetinizi kontrol edip tekrar deneyin.</p>";
     });

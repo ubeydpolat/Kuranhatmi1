@@ -1174,14 +1174,26 @@ const HatimYerAl = (function () {
     Object.keys(a.sira || {}).slice(0, 30).forEach(g => { if (/^[a-z0-9_]{1,40}$/.test(g) && Array.isArray(a.sira[g])) o.sira[g] = a.sira[g].filter(k => typeof k === 'string' && /^[a-z0-9_]{1,40}$/.test(k)).slice(0, 50); });
     return o;
   }
+  /* Yönetici kararları: { yenilik kimliği (oku/yenilik.json): [1 göster | 0 gösterme, karar anı ms] } */
+  function yenilikOku_() { try { return JSON.parse(props_().getProperty('oku_yenilik') || '{}') || {}; } catch (e) { return {}; } }
   function okuAyar_(b) {
     if (b.op === 'okuAyar') {   /* herkese açık: uygulama açılırken */
       const c = CacheService.getScriptCache(), x = c.get('okuAyar');
-      if (x) { try { return { ayar: JSON.parse(x) }; } catch (e) {} }
+      if (x) { try { return { ayar: JSON.parse(x), yn: yenilikOku_() }; } catch (e) {} }
       const a = ayarOku_().ayar; try { c.put('okuAyar', JSON.stringify(a), 21600); } catch (e) {}
-      return { ayar: a };
+      return { ayar: a, yn: yenilikOku_() };
     }
     if (!sifreDogru_(b.k)) return { error: 'auth' };
+    if (b.op === 'okuAyarYenilik') {   /* yönetici: yenilik okuyuculara gösterilsin (ac: 1) / gösterilmesin (0) */
+      const id = String(b.id || ''); if (!/^n:[a-z0-9-]{3,60}$/.test(id)) return { error: 'Geçersiz yenilik' };
+      return IC.kilitle_(() => {
+        const Y = yenilikOku_(); Y[id] = [b.ac ? 1 : 0, Date.now()];
+        /* özellik en çok 9 KB tutar: taşarsa en eski kararlar düşer */
+        Object.keys(Y).sort((x, y) => Y[y][1] - Y[x][1]).slice(120).forEach(k => { delete Y[k]; });
+        props_().setProperty('oku_yenilik', JSON.stringify(Y));
+        return { ok: true, yn: Y };
+      });
+    }
     if (b.op === 'okuAyarYonet') { const d = ayarOku_(); return { ayar: d.ayar, gecmis: d.gecmis.map(g => ({ t: g.t, s: g.s })) }; }
     if (b.op === 'okuAyarYaz') {
       return IC.kilitle_(() => {
@@ -1908,7 +1920,7 @@ const HatimYerAl = (function () {
     return { ids: hfTkIds_(), tamam: !!d.tamam };
   }
 
-  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler'];
+  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {

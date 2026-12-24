@@ -10,6 +10,12 @@ Uygulamada ya da panolarda görünen her değişiklik yayınlanırken `panolar/o
 `{"t": "2026-12-21T09:46", "y": "Kısa, sade başlık"}` (İstanbul saati). Yöneticinin Bildirimler → Değişiklikler sayfasında çıkar.
 Aynı işin ara adımlarını tek satırda topla. Dosya herkese açık: isim, telefon yazma. Rebase'de çakışırsa iki tarafın satırlarını da tut.
 
+# Yenilik kartları (okuyuculara)
+Okuyucunun işine yarayan yeni bir özellik yayınlanınca (hata düzeltmesi, yönetici işi ya da ara adım değilse) `panolar/oku/yenilik.json` listesinin SONUNA bir satır ekle:
+`{"id": "n:20261221-kisa-ad", "t": "2026-12-21T09:46", "s": "📖", "y": "Kısa başlık", "alt": "Bir cümlelik sade açıklama"}`
+Okuyuculara kendiliğinden çıkmaz: yöneticinin Bildirimler → Bekleyenler listesinde "gösterilsin mi?" diye sorulur, "Göster" derse kart olur. `id` küçük harf, rakam ve tire; sonradan değiştirme.
+Aynı konunun yenilenmesinde iki satıra da aynı `"k": "konu"` yaz (açık olanlardan yalnız en alttaki çıkar). `"eski": 1` olan sorulmaz, yalnız Yenilikler sayfasında durur.
+
 # Kullanıcıya haber ve hatırlatma
 Kullanıcı, kendisine verilecek haber ve hatırlatmaların okuma uygulamasındaki 🔔 Bildirimler'e düşmesini istiyor.
 Drive'daki "Hatim Panoları Veri" klasörüne `bildirim-kuyruk-<kısa-ad>-<tarih-saat>.json` adıyla (application/json, Google türüne dönüştürmeden) dosya bırak:
