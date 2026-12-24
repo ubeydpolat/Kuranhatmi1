@@ -1501,5 +1501,28 @@ HPTon.uygula();
   btn.onclick = ac;
 })();
 </script>
+<script>
+/* Geri tuşu: açık bir panel (.perde — Menü, Kitap içinde ara, Tarih çevir, İşaretler, Sayfaya git vb.)
+   varken telefonun/tarayıcının geri tuşu kitaptan çıkarmasın, önce paneli kapatsın. */
+(function () {
+  var derinlik = 0, geriyeDonuyor = false;
+  new MutationObserver(function (muts) {
+    muts.forEach(function (mu) {
+      mu.addedNodes.forEach(function (n) {
+        if (n.nodeType === 1 && n.classList && n.classList.contains("perde")) {
+          if (!geriyeDonuyor) { try { history.pushState({ rkPerde: ++derinlik }, ""); } catch (e) {} }
+        }
+      });
+      mu.removedNodes.forEach(function (n) {
+        if (n.nodeType === 1 && n.classList && n.classList.contains("perde") && derinlik > 0) derinlik--;
+      });
+    });
+  }).observe(document.body, { childList: true });
+  addEventListener("popstate", function () {
+    var lar = document.querySelectorAll(".perde"), son = lar[lar.length - 1];
+    if (son) { geriyeDonuyor = true; son.remove(); setTimeout(function () { geriyeDonuyor = false; }, 0); }
+  });
+})();
+</script>
 </body>
 </html>
