@@ -1052,6 +1052,22 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       document.body.appendChild(bar);
       var ic = document.getElementById("icerik"); if (ic) ic.style.paddingTop = (bar.offsetHeight + 12) + "px";
     }
+    function tumKonular() {
+      var L = tumAtiflar(), gor = {}, out = [];
+      for (var i = L.length - 1; i >= 0; i--) { var k = (L[i].konu || "").trim(); if (k && !gor[k]) { gor[k] = 1; out.push(k); } }
+      return out;
+    }
+    function konuSor(mevcut, geriCagir) {
+      var p = document.createElement("div"); p.className = "perde";
+      var secenekler = tumKonular().map(function (k) { return "<option value=\"" + esc(k) + "\">"; }).join("");
+      var kutu = document.createElement("div"); kutu.className = "kutu";
+      kutu.innerHTML = '<h3>Konu</h3><input id="rkKonu" list="rkKonuListesi" maxlength="40" placeholder="Konu adı (isteğe bağlı)" value="' + esc(mevcut || "") + '" style="width:100%;font:inherit;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:10px"><datalist id="rkKonuListesi">' + secenekler + '</datalist><button class="d" id="rkKonuKaydet" type="button" style="width:100%">Kaydet</button><button type="button" id="rkKonuVazgec" style="width:100%;min-height:44px;margin-top:8px;border-radius:14px;background:var(--card);color:var(--ink);border:2px solid var(--line);font-weight:800">Vazgeç</button>';
+      p.appendChild(kutu); document.body.appendChild(p);
+      var inp = kutu.querySelector("#rkKonu"); inp.focus();
+      kutu.querySelector("#rkKonuKaydet").onclick = function () { var v = inp.value.trim(); p.remove(); geriCagir(v); };
+      kutu.querySelector("#rkKonuVazgec").onclick = function () { p.remove(); };
+      p.addEventListener("click", function (e) { if (e.target === p) p.remove(); });
+    }
     function atifGit(x) {
       if (x.kod !== KOD) { location.href = "?k=" + x.kod + "&s=" + x.s + "&ix=" + x.ix + "&off=" + x.off + "&len=" + x.len + (GERI ? "&geri=" + encodeURIComponent(GERI) : ""); return; }
       isaretGit(x, true);
@@ -1059,24 +1075,54 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function atifPaneliAc(sNoFiltre) {
       var p = document.createElement("div"); p.className = "perde";
       var kutu = document.createElement("div"); kutu.className = "kutu"; kutu.style.cssText += "max-height:82vh;overflow:auto";
-      var L = tumAtiflar().filter(function (x) { return (x.k.kod === KOD && (!sNoFiltre || x.k.s === sNoFiltre)) || (x.h.kod === KOD && (!sNoFiltre || x.h.s === sNoFiltre)); });
-      var ic = '<h3>🔗 ' + (sNoFiltre ? "Sayfa " + sNoFiltre + " — Atıflar" : "Atıflarım") + '</h3>';
-      if (!L.length) ic += '<p style="text-align:center;color:var(--soft)">Burada atıf yok. Metin seçip araç çubuğundaki 🔗 Atıf\'a dokunarak başlayabilirsiniz.</p>';
-      kutu.innerHTML = ic; p.appendChild(kutu); document.body.appendChild(p);
-      L.forEach(function (x) {
-        var buTarafBen = (x.k.kod === KOD && (!sNoFiltre || x.k.s === sNoFiltre)) ? x.k : x.h;
-        var karsi = buTarafBen === x.k ? x.h : x.k;
-        var yon = buTarafBen === x.k ? "→" : "←";
-        var kAd = karsi.kod === KOD ? kitap.ad : (RISALE_ADLARI[karsi.kod] || karsi.kod);
-        var sira = document.createElement("div"); sira.style.cssText = "display:flex;align-items:stretch;gap:4px;margin-bottom:6px";
-        var git = document.createElement("button"); git.type = "button"; git.className = "menuI"; git.style.cssText = "flex:1;display:block;text-align:left;white-space:normal;line-height:1.35";
-        git.innerHTML = '<b style="display:block;color:var(--altin);font-size:.82rem;margin-bottom:2px">' + yon + " " + esc(kAd) + " · Sayfa " + karsi.s + "</b><span>" + esc((karsi.metin || "").slice(0, 70)) + "</span>";
-        git.onclick = function () { p.remove(); atifGit(karsi); };
-        var sil = document.createElement("button"); sil.type = "button"; sil.setAttribute("aria-label", "Atfı sil"); sil.style.cssText = "border:0;background:transparent;color:var(--soft);font-size:1.1rem;padding:0 10px";
-        sil.textContent = "✕";
-        sil.onclick = function () { atifYaz(tumAtiflar().filter(function (y) { return y.id !== x.id; })); atifGoster(); sira.remove(); if (!kutu.querySelector(".menuI")) { p.remove(); } };
-        sira.appendChild(git); sira.appendChild(sil); kutu.appendChild(sira);
-      });
+      kutu.innerHTML = '<h3>🔗 ' + (sNoFiltre ? "Sayfa " + sNoFiltre + " — Atıflar" : "Atıflarım") + '</h3>';
+      var govde = document.createElement("div"); kutu.appendChild(govde);
+      p.appendChild(kutu); document.body.appendChild(p);
+      var acikKonu = {};
+      function cizPanel() {
+        govde.innerHTML = "";
+        var L = tumAtiflar().filter(function (x) { return (x.k.kod === KOD && (!sNoFiltre || x.k.s === sNoFiltre)) || (x.h.kod === KOD && (!sNoFiltre || x.h.s === sNoFiltre)); });
+        if (!L.length) { govde.innerHTML = '<p style="text-align:center;color:var(--soft)">Burada atıf yok. Metin seçip araç çubuğundaki 🔗 Atıf\'a dokunarak başlayabilirsiniz.</p>'; return; }
+        var gruplar = {}, sira = [];
+        L.forEach(function (x) {
+          var kAdi = (x.konu || "").trim();
+          if (!gruplar[kAdi]) { gruplar[kAdi] = []; sira.push(kAdi); }
+          gruplar[kAdi].push(x);
+        });
+        sira.sort(function (a, b) { if (!a) return 1; if (!b) return -1; return a.localeCompare(b, "tr"); });
+        sira.forEach(function (kAdi) {
+          var grup = gruplar[kAdi], acik = !!acikKonu[kAdi];
+          var bas = document.createElement("button"); bas.type = "button"; bas.className = "menuI";
+          bas.style.cssText = "width:100%;display:flex;justify-content:space-between;align-items:center;font-weight:800;margin-bottom:4px";
+          bas.innerHTML = "<span>" + esc(kAdi || "Konusuz") + "</span><span style=\"color:var(--soft);font-weight:600\">" + grup.length + " " + (acik ? "▲" : "▼") + "</span>";
+          bas.onclick = function () { acikKonu[kAdi] = !acik; cizPanel(); };
+          govde.appendChild(bas);
+          if (!acik) return;
+          grup.forEach(function (x) {
+            var buTarafBen = (x.k.kod === KOD && (!sNoFiltre || x.k.s === sNoFiltre)) ? x.k : x.h;
+            var karsi = buTarafBen === x.k ? x.h : x.k;
+            var yon = buTarafBen === x.k ? "→" : "←";
+            var kAd = karsi.kod === KOD ? kitap.ad : (RISALE_ADLARI[karsi.kod] || karsi.kod);
+            var satir = document.createElement("div"); satir.style.cssText = "display:flex;align-items:stretch;gap:2px;margin:0 0 6px 10px";
+            var git = document.createElement("button"); git.type = "button"; git.className = "menuI"; git.style.cssText = "flex:1;display:block;text-align:left;white-space:normal;line-height:1.35";
+            git.innerHTML = '<b style="display:block;color:var(--altin);font-size:.82rem;margin-bottom:2px">' + yon + " " + esc(kAd) + " · Sayfa " + karsi.s + "</b><span>" + esc((karsi.metin || "").slice(0, 70)) + "</span>";
+            git.onclick = function () { p.remove(); atifGit(karsi); };
+            var etiket = document.createElement("button"); etiket.type = "button"; etiket.setAttribute("aria-label", "Konu değiştir"); etiket.style.cssText = "border:0;background:transparent;color:var(--soft);font-size:1rem;padding:0 6px";
+            etiket.textContent = "🏷️";
+            etiket.onclick = function () {
+              konuSor(x.konu, function (konu) {
+                var L2 = tumAtiflar(); for (var i = 0; i < L2.length; i++) if (L2[i].id === x.id) L2[i].konu = konu;
+                atifYaz(L2); acikKonu[konu.trim()] = true; cizPanel();
+              });
+            };
+            var sil = document.createElement("button"); sil.type = "button"; sil.setAttribute("aria-label", "Atfı sil"); sil.style.cssText = "border:0;background:transparent;color:var(--soft);font-size:1.1rem;padding:0 10px";
+            sil.textContent = "✕";
+            sil.onclick = function () { atifYaz(tumAtiflar().filter(function (y) { return y.id !== x.id; })); atifGoster(); cizPanel(); };
+            satir.appendChild(git); satir.appendChild(etiket); satir.appendChild(sil); govde.appendChild(satir);
+          });
+        });
+      }
+      cizPanel();
       p.addEventListener("click", function (e) { if (e.target === p) p.remove(); });
     }
     [].forEach.call(document.querySelectorAll(".isim2"), function (b) { b.onclick = function (e) { e.stopPropagation(); atifPaneliAc(+b.dataset.s); }; });
@@ -1256,8 +1302,11 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var atifBek = atifBekleyenGetir(), buSec = { kod: KOD, s: aktifSec.s, ix: aktifSec.ix, off: aktifSec.off, len: aktifSec.len, metin: aktifSec.metin };
       if (atifBek && !ayniYer(atifBek, buSec)) {
         dugmeler.push([atifSvg, "Buraya bağla", function () {
-          var L = tumAtiflar(); L.push({ id: Date.now() + "_" + Math.random().toString(36).slice(2), k: atifBek, h: buSec, t: Date.now() });
-          atifYaz(L); atifBekleyenYaz(null); aracKapat(); atifGoster(); atifBanteGuncelle(); ipucu("🔗 Atıf oluşturuldu");
+          aracKapat();
+          konuSor("", function (konu) {
+            var L = tumAtiflar(); L.push({ id: Date.now() + "_" + Math.random().toString(36).slice(2), k: atifBek, h: buSec, t: Date.now(), konu: konu });
+            atifYaz(L); atifBekleyenYaz(null); atifGoster(); atifBanteGuncelle(); ipucu("🔗 Atıf oluşturuldu");
+          });
         }]);
       } else {
         dugmeler.push([atifSvg, "Atıf", function () {
