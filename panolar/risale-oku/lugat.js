@@ -95,28 +95,22 @@
   }
 
   /* Paragraf metninde [off, off+len) aralığına denk gelen terkip ve kelimeler */
+  /* Yalnız basılan kelimenin manası; kelime bir terkibin parçasıysa o terkibin manası.
+     Seçim bir kelimeyi ya da terkibi aşıp genişletildiyse mana verilmez. */
   function turkce(metin, off, len) {
     var L = parcala(metin), i, sec = [], son = off + len;
     for (i = 0; i < L.length; i++) if (L[i].b > off && L[i].a < son) sec.push(i);
     if (!sec.length) return [];
-    var bas = sec[0], bit = sec[sec.length - 1], out = [], gor = {}, kaps = [];
-    for (i = Math.max(0, bas - 9); i <= bit; i++) {
+    var bas = sec[0], bit = sec[sec.length - 1], enIyi = null;
+    for (i = Math.max(0, bas - 9); i <= bas; i++) {
       var t = terkipBul(L, i);
-      if (!t || t.j < bas) continue;
-      if (kaps.some(function (y) { return y.i <= t.i && y.j >= t.j; })) continue;
-      kaps.push(t);
+      if (t && t.j >= bit && (!enIyi || t.j - t.i > enIyi.j - enIyi.i)) enIyi = t;
     }
-    /* izafetle bağlı komşular da seçime katılır (kemal-i | sühulet) */
-    while (bas > 0 && (L[bas].baglac || L[bas - 1].baglac)) bas--;
-    while (bit < L.length - 1 && (L[bit].baglac || L[bit + 1].baglac)) bit++;
-    kaps.forEach(function (t) { bas = Math.min(bas, t.i); bit = Math.max(bit, t.j); });
-    kaps.forEach(function (t) { if (!gor["t" + t.kayit[0]]) { gor["t" + t.kayit[0]] = 1; out.push({ tur: "terkip", ad: t.kayit[0], mana: t.kayit[1] }); } });
-    for (i = bas; i <= bit; i++) {
-      if (L[i].baglac) continue;
-      var k = kelime(L[i].ham);
-      if (k && !gor[k[0]]) { gor[k[0]] = 1; out.push({ tur: "kelime", ad: k[0], mana: k[1] }); }
-    }
-    return out;
+    if (enIyi) return [{ tur: "terkip", ad: enIyi.kayit[0], mana: enIyi.kayit[1] }];
+    sec = sec.filter(function (n) { return !L[n].baglac; });
+    if (sec.length !== 1) return [];
+    var k = kelime(L[sec[0]].ham);
+    return k ? [{ tur: "kelime", ad: k[0], mana: k[1] }] : [];
   }
 
   /* ---------- Arapça ---------- */
@@ -171,7 +165,9 @@
     MEAL = m.map(function (x) { return { s: iskelet(x[0], 0, x[0].length).s, k: x }; });
   }
   function bul(metin, off, len) {
-    return /[\u0621-\u064A]/.test(metin.substr(off, len)) ? arapca(metin, off, len) : turkce(metin, off, len);
+    var sec = metin.substr(off, len);
+    if (!/[\u0621-\u064A]/.test(sec)) return turkce(metin, off, len);
+    return /[A-Za-zÀ-ɏ]/.test(sec) ? [] : arapca(metin, off, len);
   }
   function ara(soru, tur) {
     if (tur === "meal") {
