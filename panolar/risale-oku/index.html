@@ -1877,6 +1877,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
           aracCiz(); return;
         }
       }
+      /* bilgi penceresi açıkken dışarıya ilk dokunuş yalnız pencereyi kapatır; seçim ve düğmeler kalır */
+      if (aracKat.querySelector(".aracIp")) { aktifSec.bilgiKapandi = true; aracCiz(); return; }
       aracKapat();
     }, true);
     addEventListener("resize", function () { if (aracKat) aracCiz(); });
