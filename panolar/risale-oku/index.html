@@ -30,7 +30,7 @@ HPTon.uygula();
      (NurYazi/Osman Taha hattında harekeler ayrı bir katman — NurHareke — ile üst üste çizilir; burada tek satırlık
      serbest metin içinde o katman kurulamadığından harekeli tam fontu veren KuranYazi kullanılır, yoksa harekeler görünmez.) */
   @font-face { font-family:"KuranYazi"; src:url("../kuran-oku/scheherazade.woff2") format("woff2"); font-display:swap; }
-  :root { --bg:#FFF7EE; --ink:#1d2a24; --soft:#6b756f; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --ust2:#245e4a; --altin:#c9a24a; --sayfa:#FFF7EE; --cerceve:#E9CFA8; --ustyazi:#fff; --dB:#fbf0d6; --dY:#245e4a; --dV:#c8860a; }
+  :root { --bg:#FFF7EE; --ink:#1d2a24; --soft:#6b756f; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --ust2:#245e4a; --altin:#c9a24a; --sayfa:#FFF7EE; --cerceve:#E9CFA8; --ustyazi:#fff; --dB:#fbf0d6; --dY:#245e4a; --dV:#c8860a; --kb:0px; }
   :root[data-theme=dark] { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --altin:#c9b06a; --ust:#1f4a3d; --ust2:#2f6553; --ustyazi:#e4eee0; --dB:rgba(217,173,63,.16); --dY:#f3d68a; --dV:#fff; color-scheme:dark; }
   @media (prefers-color-scheme:dark) { :root:not([data-theme=light]) { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --altin:#c9b06a; --ust:#1f4a3d; --ust2:#2f6553; --ustyazi:#e4eee0; --dB:rgba(217,173,63,.16); --dY:#f3d68a; --dV:#fff; color-scheme:dark; } }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -70,7 +70,7 @@ HPTon.uygula();
   #vakitler .vs .sira { background:rgba(243,227,181,.24); outline:2px solid #f3e3b5; } #vakitler .vs .sira b, #vakitler .vs .sira span { color:#f3e3b5; }
   #vakitler .yer { display:block; margin:8px auto 10px; background:none; border:0; color:#f3e3b5; font-size:.95rem; text-decoration:underline; cursor:pointer; }
   #vakitler .kpt { width:100%; min-height:50px; border-radius:14px; border:1.5px solid rgba(255,255,255,.35); background:rgba(255,255,255,.12); color:var(--ustyazi); font-weight:800; font-size:1.05rem; cursor:pointer; }
-  .perde { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:20; display:flex; align-items:flex-end; justify-content:center; }
+  .perde { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:20; display:flex; align-items:flex-end; justify-content:center; padding-bottom:var(--kb,0px); }
   .perde.tonP, .perde.gecP { z-index:45; }
   .perde .kutu { background:var(--card); color:var(--ink); width:100%; max-width:520px; border-radius:22px 22px 0 0; padding:16px 14px calc(16px + env(safe-area-inset-bottom)); max-height:80vh; overflow:auto; }
   .perde h3 { margin:2px 0 12px; text-align:center; }
@@ -179,6 +179,13 @@ HPTon.uygula();
   var J = function (k, d) { try { var v = JSON.parse(LS.get(k) || "null"); return v == null ? d : v; } catch (e) { return d; } };
   var Jset = function (k, v) { LS.set(k, JSON.stringify(v)); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  /* "Sayfaya git" gibi alttan açılan kutular (.perde), klavye açıkken klavyenin altında kalıp görünmez
+     olmasın: visualViewport'un klavye yüzünden küçülen kısmı kadar --kb değişkenine yazılır, kutu o kadar yukarı kayar. */
+  (function () {
+    var vv = window.visualViewport; if (!vv) return;
+    var kb = function () { document.documentElement.style.setProperty("--kb", Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + "px"); };
+    vv.addEventListener("resize", kb); vv.addEventListener("scroll", kb); kb();
+  })();
   /* Metin içindeki Arapça yazı parçalarını Kur'an/Cevşen hattıyla (KuranYazi) göstermek için ayrı span'a sar.
      (Her kelimeyi ayrı span'a sarmak denendi, ama koca bir kitabın tamamı tek seferde DOM'a yüklendiği için
      on binlerce ekstra elemana çıkıp cihazı yorduğu görüldü — Kur'an sayfası cüz cüz yüklediği için bunu
