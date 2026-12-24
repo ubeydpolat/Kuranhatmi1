@@ -34,5 +34,5 @@
 {"id": "n:20261224-lugat", "t": "2026-12-24T14:18", "s": "🔎", "y": "Risale-i Nur lügati", "alt": "Kelimeye basılı tutunca manası, Arapça ibarede meali çıkar."},
 {"id": "n:20261224-mehaz", "k": "atif", "t": "2026-12-24T15:42", "s": "🔗", "y": "Atıf ve me'haz", "alt": "Risale-i Nur'da seçtiğiniz yeri atıf ya da me'haz olarak bir konu altına ekleyebilirsiniz."},
 {"id": "n:20261224-tam-sayfa", "t": "2026-12-24T15:45", "s": "📖", "y": "Tam mushaf sayfası", "alt": "Kur'an'da üstteki sayfa numarasına basılı tutup açın; her çevirişte bir sayfa baştan sona gelir."},
-{"id": "n:20261224-saga-sola", "t": "2026-12-24T18:35", "s": "↔", "y": "Sayfayı sağa-sola çevirme", "alt": "Okurken üstteki sayfa numarasına basılı tutup seçin; sayfa yana çekince çevrilir, yukarı-aşağı satır kayar."}
+{"id": "n:20261224-saga-sola", "t": "2026-12-24T18:35", "s": "↔", "y": "Sayfayı sağa-sola çevirme", "alt": "Sayfa yana çekince çevrilir, yukarı-aşağı satır kayar. Üstteki sayfa numarasına basılı tutunca değişir.", "eski": 1}
 ]
