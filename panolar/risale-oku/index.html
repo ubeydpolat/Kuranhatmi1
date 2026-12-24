@@ -131,7 +131,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .sbas .isim { display:none; color:#b8860b; font-weight:800; }
   .sayfa.isaretli .sbas .isim { display:inline; }
   .metinD { color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; text-align:center; font-size:var(--yazi2,19px); line-height:var(--satir2,1.85); font-weight:600; }
-  .atifSatirB { display:inline-block; border:0; background:none; color:var(--dY); font-size:.8em; font-weight:800; cursor:pointer; padding:0 3px 0 0; vertical-align:baseline; }
+  /* metindeki işaretler: atıf açık altın zeminde zincir, me'haz yeşil zeminde kitap */
+  .atifSatirB { display:inline-flex; align-items:center; justify-content:center; width:1.55em; height:1.55em; padding:0; margin:0 .3em 0 0; box-sizing:border-box; border:1.5px solid #d9ad3f; border-radius:.45em; background:#fbe7b2; color:#174534; font-size:.95em; line-height:1; vertical-align:middle; cursor:pointer; }
+  .atifSatirB.mehaz { background:#245e4a; color:#fff3cf; }
+  .atifSatirB svg { width:1.15em; height:1.15em; stroke-width:2.4; }
   .atSec { display:flex; gap:6px; position:sticky; top:0; z-index:1; background:var(--card); padding:2px 0 10px; }
   .atSec button { flex:1; display:flex; align-items:center; justify-content:center; gap:7px; min-height:46px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font:700 1rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; cursor:pointer; }
   .atSec button.on { background:var(--dY); border-color:var(--dY); color:var(--card); }
@@ -1242,7 +1245,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         if (x.yer.kod !== KOD) return;
         var tur = atTur(x), anahtar = x.yer.s + "|" + x.yer.ix + "|" + tur; if (gor[anahtar]) return; gor[anahtar] = 1;
         var p = paragrafBul(x.yer.s, x.yer.ix); if (!p) return;
-        var b = document.createElement("button"); b.type = "button"; b.className = "atifSatirB"; b.setAttribute("aria-label", tur === "mehaz" ? "Me'haz" : "Atıf"); b.innerHTML = atSim(tur, 1);
+        var b = document.createElement("button"); b.type = "button"; b.className = "atifSatirB" + (tur === "mehaz" ? " mehaz" : ""); b.setAttribute("aria-label", tur === "mehaz" ? "Me'haz" : "Atıf"); b.innerHTML = atSim(tur, 1);
         b.onclick = function (e) { e.stopPropagation(); atifPaneliAc(x.yer.s, tur); };
         /* aynı paragrafta ikisi de varsa önce zincir, sonra kitap */
         var ilk = p.firstChild; if (tur === "mehaz" && ilk && ilk.className === "atifSatirB") ilk = ilk.nextSibling;
