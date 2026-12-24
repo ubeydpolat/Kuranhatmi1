@@ -24,7 +24,7 @@
     "fazla fazlasıyla fazlaca fazlalığından fazlalaşmakta fazladır fazlalaştı fazlacadır fazlalıkta fazlalaştırılması fazlasına fazlasını fazlalığı fazlalaşacağını fazlası fazlalaşır fazlaya fazlalık fazlasiyle fazlalaşmış").split(" ").forEach(function (x) { HARIC[x] = 1; });
   /* şapkasız yazılışı başka bir kelime olanlar (hâlî = boş, "hali" = durumu): yalnız şapkalı yazılınca eşleşir */
   var SAPKALI = {};
-  "hâlî elîm âlî azîm âdi alîm âdil hazîn îfa îma âl hafîz âmm kavî câh âtıl âdât vâhî pâk maâlî vâkıf dâll şâfî halâs hafî cûd hâme dâî sâdır nakî ferdâ âzad âhirîn evvelîn".split(" ").forEach(function (x) { SAPKALI[x] = 1; });
+  "hâlî elîm âlî azîm âdi alîm âdil hazîn îfa îma âl hafîz âmm kavî câh âtıl âdât vâhî pâk maâlî vâkıf dâll şâfî halâs hafî cûd hâme dâî sâdır nakî ferdâ âzad âhirîn evvelîn zîr râh çâr pây".split(" ").forEach(function (x) { SAPKALI[x] = 1; });
   function bak(t) { return KEL[t] || KELF[sade(t)] || null; }
   function yumusak(t) {   /* çift ünsüz (hakk → hak) ve yumuşama (muhtac → muhtaç) */
     var n = t.length, son = t[n - 1], r;
@@ -52,7 +52,7 @@
     return null;
   }
   /* kesmesiz yazılışı başka kelimelere benzeyenler (sa'y / sayı, va'd / vâdi): yalnız kesmeyle yazılınca eşleşir */
-  var KESMELI = { "sa'y": 1, "va'd": 1, "şe'n": 1, "a'mal": 1, "tab'": 1, "tab'an": 1, "bu'd": 1, "ye's": 1, "fer'î": 1, "iş'ar": 1, "bede'": 1, "sun'": 1, "a'lâ": 1, "memnu'": 1, "ihtira'": 1, "a'dâ": 1, "me'va": 1, "a'raz": 1, "a'mâ": 1 };
+  var KESMELI = { "sa'y": 1, "va'd": 1, "şe'n": 1, "a'mal": 1, "tab'": 1, "tab'an": 1, "bu'd": 1, "ye's": 1, "fer'î": 1, "iş'ar": 1, "bede'": 1, "sun'": 1, "a'lâ": 1, "memnu'": 1, "ihtira'": 1, "a'dâ": 1, "me'va": 1, "a'raz": 1, "a'mâ": 1, "na'y": 1 };
   function kelime(tok) { var r = kelimeAra(tok); return r && KESMELI[r[0]] && !/['’‘`´]/.test(tok) ? null : r; }
   function kelimeAra(tok) {
     var t = kucuk(tok).replace(/^'+|'+$/g, ""); if (t.length < 2 || HARIC[t]) return null;
