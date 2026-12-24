@@ -16,7 +16,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <title>Kişiler ve Mesajlar</title>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#000000">
-<script src="../claude-free.js?v=20261221k5"></script>
+<script src="../claude-free.js?v=20261224a"></script>
 <script src="../mesajlar.js?v=20261219r2"></script>
 <style>
 /* Hatim panolarının ortak Kişiler ve Mesajlar sayfası: üç panonun kişileri tek listede */
@@ -1420,6 +1420,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     LSs("hp_ortak_kayit", JSON.stringify(KY)); kyBekle(true); kyYaz();
     ISLEM = false; notYaz(); topla(); GIZ = {}; temizCiz();
   }
+  window.HPSayfaKayit = function () { return !!(ISLEM || KUYRUK.length); };   /* guncel.js */
   addEventListener("beforeunload", function (e) { if (ISLEM || KUYRUK.length) { e.preventDefault(); e.returnValue = ""; } });
   function temizCiz() {
     var el = $("temiz"), nodes = [mk("h2", "🧹 Kişi temizliği")];
@@ -1648,5 +1649,6 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
   ciz(); yukle();
 })();
 </script>
+<script src="../oku/guncel.js?v=20261224c" data-sayfa="pano"></script>
 </body>
 </html>
