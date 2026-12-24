@@ -993,6 +993,44 @@ HPTon.uygula();
       };
     }
     $("#sayfaBil").onclick = sayfayaGit;
+
+    /* ---------- içindekiler (fihrist) paneli: kitap başlığına dokununca açılır ---------- */
+    function sayfayaZipla(n) {
+      var e = document.getElementById("s" + n);
+      while (!e && n < TOPLAM) { n++; e = document.getElementById("s" + n); }
+      if (e) e.scrollIntoView({ block: "start" });
+    }
+    function icindekilerAc() {
+      var ic = kitap.icindekiler; if (!ic || !ic.length) return;
+      var p = document.createElement("div"); p.className = "perde";
+      var kutu = document.createElement("div"); kutu.className = "kutu"; kutu.style.maxHeight = "78vh";
+      var h = document.createElement("h3"); h.textContent = "İçindekiler"; kutu.appendChild(h);
+      var liste = document.createElement("div");
+      var satirEkle = function (ust, node, derinlik) {
+        var satir = document.createElement("div");
+        satir.style.cssText = "display:flex;align-items:center;gap:6px;padding-left:" + (derinlik * 18) + "px";
+        var b = document.createElement("button"); b.className = "d"; b.type = "button"; b.textContent = esc(node.ad);
+        b.style.cssText = "flex:1;text-align:left;background:none;border:0;padding:10px 4px;font-size:" + (derinlik ? ".95rem" : "1.05rem") + ";color:var(--ink)" + (derinlik ? ";color:var(--soft)" : ";font-weight:600");
+        b.onclick = function () { sayfayaZipla(node.s); p.remove(); };
+        satir.appendChild(b);
+        if (node.alt && node.alt.length) {
+          var ok = document.createElement("button"); ok.type = "button"; ok.setAttribute("aria-label", "Aç/kapat");
+          ok.style.cssText = "background:none;border:0;color:var(--altin);font-size:1.1rem;padding:6px 10px;line-height:1"; ok.textContent = "▸";
+          var altKutu = document.createElement("div"); altKutu.style.display = "none";
+          node.alt.forEach(function (c) { satirEkle(altKutu, c, derinlik + 1); });
+          ok.onclick = function () { var ac = altKutu.style.display !== "none"; altKutu.style.display = ac ? "none" : "block"; ok.textContent = ac ? "▸" : "▾"; };
+          satir.appendChild(ok);
+          ust.appendChild(satir); ust.appendChild(altKutu);
+        } else {
+          ust.appendChild(satir);
+        }
+      };
+      ic.forEach(function (n) { satirEkle(liste, n, 0); });
+      kutu.appendChild(liste); p.appendChild(kutu);
+      document.body.appendChild(p);
+      p.addEventListener("click", function (e) { if (e.target === p) p.remove(); });
+    }
+    $("#bas").onclick = icindekilerAc;
     /* ---------- #sayfaB: kısa dokunuş sayfaya git, basılı tutunca sayfa geçiş efekti seçimi (diğer okuma sayfalarıyla aynı) ---------- */
     (function () {
       var b = $("#sayfaB"), uzun = false, z = 0, x0 = 0, y0 = 0;
