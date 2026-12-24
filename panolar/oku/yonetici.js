@@ -898,7 +898,10 @@
       mesajKutusu(g.ad, [["Hatırlatma", M.h], ["Teşvik", M.t]], B.length || !D.length ? 0 : 1, { tel: TEL[fold(g.ad)], kimin: (/^(.+?)\s*\([^)]+\)\s*$/.exec(g.ad) || [])[1] });
     }
     function ayrinti(g) {
-      var tel = TEL[fold(g.ad)], ust = '<div class="gH gA">' + (tel ? '<a href="tel:+90' + tel + '">📞 Ara</a>' : '<button type="button" disabled>📞 Telefonu yok</button>') + '<button type="button" data-mesaj>💬 Mesaj</button></div>';
+      var tel = TEL[fold(g.ad)], ust = '<div class="gH gA">' + (tel ? '<a href="tel:+90' + tel + '">📞 Ara</a>' : '<button type="button" disabled>📞 Telefonu yok</button>') + '<button type="button" data-mesaj>💬 Mesaj</button></div>', vk = g.vk || [], uc = V.ucaylar && yerleri({ ucaylar: V.ucaylar }, g.ad).length;
+      /* Üç Aylar yeri yöneticinin yerlerine de eklenir (gençte de kalır); eski sunucu vk göndermez */
+      if (vk.length) ust += '<div class="gH" style="margin-bottom:8px"><button type="button" data-vb>↩ Kendi yerlerimden çıkar</button></div><p><span>📖 Üç Aylar yeri sizde de görünüyor: ' + vk.map(function (y) { return esc(y.y); }).join(", ") + "</span></p>";
+      else if (g.vk && uc) ust += '<div class="gH" style="margin-bottom:8px"><button type="button" data-vk>📖 Yerini ben de okuyayım</button></div>';
       var h = ust + gencDurum(g, V).map(satirY).join(""), P = {}; HTM.forEach(function (x) { P[x[0]] = x[1] + " · "; });
       var R = g.K.slice().sort(function (a, b) { return b.b - a.b; }).slice(0, 12);
       h += "<h4>Son okumalar</h4>" + (R.length ? R.map(function (r) { var o = gencOlc([r], g.hiz), z = dokum(o);
@@ -907,13 +910,13 @@
       return h + '<div class="gH"><button type="button" data-cikar>Listeden çıkar</button></div>';
     }
     function yaz() {
-      var ky = gv.scrollTop, h = hata ? '<p class="msj" style="margin:0 8px 12px">' + (hata === 2 ? "Panoların şifresi kabul edilmedi." : hata === 3 ? "Sunucu henüz güncellenmedi; 10–15 dakika sonra tekrar deneyin." : "Bilgiler alınamadı. İnternetinizi kontrol edip tekrar deneyin.") + "</p>" : "";
+      var ky = gv.scrollTop, h = hata ? '<p class="msj" style="margin:0 8px 12px">' + (typeof hata === "string" ? esc(hata) : hata === 2 ? "Panoların şifresi kabul edilmedi." : hata === 3 ? "Sunucu henüz güncellenmedi; 10–15 dakika sonra tekrar deneyin." : "Bilgiler alınamadı. İnternetinizi kontrol edip tekrar deneyin.") + "</p>" : "";
       if (!G) { ic.innerHTML = h || '<p class="msj">Yükleniyor…</p>'; return; }
       h += '<div class="dg" style="margin:0 0 12px"><button type="button" class="ana" data-ekle>＋ Kişi ekle</button></div>';
       if (!G.length) h += '<p class="msj">Takip etmek istediğiniz kişileri ekleyin.<br>Yalnız eklediğiniz kişilerin okuması ölçülür.</p>';
       else h += '<div class="ls">' + G.map(function (g) { var D = gencDurum(g, V), k = D.length ? GSIRA.filter(function (x) { return D.some(function (o) { return o.k === x; }); })[0] : "yok";
         return { g: g, D: D, k: k }; }).sort(function (a, b) { return GSIRA.indexOf(a.k) - GSIRA.indexOf(b.k) || a.g.ad.localeCompare(b.g.ad, "tr"); }).map(function (x) {
-        return '<button type="button" class="ks" data-g="' + esc(x.g.ad) + '"><span>' + GD[x.k][0] + '</span><span class="n">' + esc(x.g.ad) + "<small>" + (x.D.length > 1 ? x.D.map(function (o) { return GD[o.k][0] + " " + esc(o.h_); }).join(" · ") : GD[x.k][1]) + (x.D.some(function (o) { return o.dagin; }) ? " · 👀 dikkati dağılmış" : "") + '</small></span><span class="o">›</span></button>'; }).join("") + "</div>";
+        return '<button type="button" class="ks" data-g="' + esc(x.g.ad) + '"><span>' + GD[x.k][0] + '</span><span class="n">' + esc(x.g.ad) + "<small>" + (x.D.length > 1 ? x.D.map(function (o) { return GD[o.k][0] + " " + esc(o.h_); }).join(" · ") : GD[x.k][1]) + (x.D.some(function (o) { return o.dagin; }) ? " · 👀 dikkati dağılmış" : "") + ((x.g.vk || []).length ? " · 📖 sizde de" : "") + '</small></span><span class="o">›</span></button>'; }).join("") + "</div>";
       if (G.length && UY != null) h += '<h4>Okunmama uyarısı (🔔 Bildirimler)</h4><div class="gH">' + [[0, "Kapalı"], [2, "2 gün"], [3, "3 gün"], [5, "5 gün"], [7, "7 gün"]].map(function (x) { return '<button type="button" data-uy="' + x[0] + '" aria-pressed="' + (UY === x[0]) + '">' + x[1] + "</button>"; }).join("") + '</div>' + (UY ? '<p style="margin:8px 4px 0;font-size:.84rem;color:var(--soft)">Günlük yer ' + UY + ' gün üst üste okunmazsa, haftalık ya da aylık cüz son ' + UY + ' güne okunmadan girerse haber verilir.</p>' : "");
       if (G.length) h += '<p class="msj" style="margin:14px 8px;font-size:.84rem">Tahminîdir. Mushaftan okuyan okumamış görünebilir; ❗ kesin hüküm değildir.</p>';
       ic.innerHTML = h;
@@ -921,7 +924,9 @@
       gv.scrollTop = ky;
     }
     function bul(ad) { return G.filter(function (g) { return g.ad === ad; })[0]; }
-    function gelen(j) { if (!j || !j.liste) { hata = j && j.error === "auth" ? 2 : j && /işlem/i.test(j.error || "") ? 3 : 1; return false; } hata = 0; G = j.liste; UY = j.uy == null ? null : j.uy; return true; }
+    function gelen(j) { if (!j || !j.liste) { hata = j && j.error === "auth" ? 2 : j && /işlem/i.test(j.error || "") ? 3 : j && j.error ? String(j.error) : 1; return false; } hata = 0; G = j.liste;
+      try { localStorage.setItem("hp_vekil", JSON.stringify(G.filter(function (g) { return (g.vk || []).length; }).map(function (g) { return { ad: g.oku, Y: g.vk }; }))); } catch (e) {}   /* okuma sayfasındaki not */
+      UY = j.uy == null ? null : j.uy; return true; }
     function gonder(govde) {
       govde.op = "gencYaz"; govde.k = LSg("hp_key"); us.appendChild(yn);
       post(govde).then(gelen, function () { hata = 1; }).then(function () { yn.remove(); if (d.isConnected) yaz(); });
@@ -940,9 +945,14 @@
       if (b.hasAttribute("data-kart")) return kisiKarti(b.getAttribute("data-kart"));
       if (b.hasAttribute("data-g")) { var ad = b.getAttribute("data-g"); acKisi = detayAc(ic, b, ad, ayrinti(bul(ad))) ? ad : ""; return; }
       if (b.hasAttribute("data-mesaj")) return mesaj(bul(acKisi));
+      if (b.hasAttribute("data-vk")) {
+        var kk = acKisi, bn = { ad: LSg("hp_oku_ad") || "", a: LSg("hp_oku_a") || "" }; if (!bn.ad) { hata = "Önce okuma uygulamasında kendi adınızla giriş yapın."; return yaz(); }
+        return soru("“" + kk + "” kişisinin Üç Aylar yeri, “" + bn.ad + "” adıyla sizin Üç Aylar yerlerinize de eklensin mi? Yer onda da kalır, uygulamasında değişiklik görmez. Siz geri alana kadar sürer.", "Ekle", function () { gonder({ islem: "vekil", ad: kk, kim: bn }); });
+      }
+      if (b.hasAttribute("data-vb")) return gonder({ islem: "vekilBirak", ad: acKisi });
       if (b.hasAttribute("data-uy")) return gonder({ islem: "uyari", gun: +b.getAttribute("data-uy") });
       if (b.hasAttribute("data-hiz")) return gonder({ islem: "hiz", ad: acKisi, hiz: +b.getAttribute("data-hiz") });
-      if (b.hasAttribute("data-cikar")) { var kim = acKisi; soru("“" + kim + "” takip listesinden çıkarılsın mı? Okuma ölçümleri silinir; hatimdeki yeri değişmez.", "Çıkar", function () { acKisi = ""; gonder({ islem: "cikar", ad: kim }); }); }
+      if (b.hasAttribute("data-cikar")) { var kim = acKisi; soru("“" + kim + "” takip listesinden çıkarılsın mı? Okuma ölçümleri silinir; hatimdeki yeri değişmez." + ((bul(kim).vk || []).length ? " Sizin yerlerinize eklenen Üç Aylar yeri sizden çıkar." : ""), "Çıkar", function () { acKisi = ""; gonder({ islem: "cikar", ad: kim }); }); }
     };
     function bitti() { if (--kal === 0) yn.remove(); if (d.isConnected) yaz(); }
     yaz();
