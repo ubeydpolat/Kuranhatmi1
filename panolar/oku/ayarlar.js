@@ -1,0 +1,75 @@
+/* Hatim Panoları – okuma uygulaması: ☰ Menü → ⚙️ Ayarlar.
+   Yalnız kısayolla (basılı tutarak) açılan okuma ayarları burada da durur; kısayollar yerinde kalır. Seçimler okuma sayfalarıyla aynı kayıttır.
+   Her ayarın kendi penceresinde yalnız o ayarın kısayolunu söyleyen tek cümlelik bilgi vardır (toplu kısayol listesi yok).
+   Sayfa geçişi seçenekleri kuran-oku ve risale-oku'daki kutuyla (gecisAc) aynıdır; orada değişirse burada da değiştirilir. */
+window.HPAyarlar = (function () {
+  "use strict";
+  var al = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
+  var GECIS = [["kart", "Üst üste kart"], ["kalkar", "Kalkar, gider"], ["takvim", "Takvim yaprağı"], ["kivrim", "Kıvrılan sayfa"], ["kitap", "Kitap yaprağı"], ["duz", "Efektsiz"]];
+  var ILK_GECIS = "kivrim", ILK_YAN = true;   /* hiç seçilmemişse okuma sayfalarındaki başlangıç ayarı */
+  var SATIR = ["Dar", "Orta", "Geniş"], HIZ_EN = 7;
+  var gecis = function () { var v = al("hp_gecis"); return GECIS.some(function (g) { return g[0] === v; }) ? v : ILK_GECIS; };
+  var hiz = function () { var v = Math.round(+al("hp_gecis_hiz")); return v >= 1 && v <= HIZ_EN ? v : 5; };
+  var yan = function () { var v = al("hp_cevir_yan"); return v === "1" || (v !== "0" && ILK_YAN); };
+  var tam = function () { return al("hp_tam_sayfa") === "1"; };
+  var satirNe = function () { var v = al("hp_satir"); return v === "0" || v === "2" ? +v : 1; };
+
+  /* tek ayarın kısayol bilgisi: solda dokunulacak yerin küçük resmi, sağda tek cümle */
+  function bilgi(resim, yazi) { return '<div class="ayKis"><span class="ayR">' + resim + '</span><span><b>Kısayolu</b>' + yazi + "</span></div>"; }
+  function sec(kutu, ad, v) { [].forEach.call(kutu.querySelectorAll("button[data-" + ad + "]"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-" + ad) === String(v)); }); }
+
+  function gecisPanel(A, bitti) {
+    var P = A.pencere("Sayfa geçişi", 1), ic = P.ic;
+    ic.innerHTML = '<div class="aySec">' + GECIS.map(function (g) { return '<button type="button" data-g="' + g[0] + '">' + g[1] + "</button>"; }).join("") + "</div>" +
+      '<div class="ayHiz"><span>Hız</span><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite"></b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div>' +
+      '<div class="aySec"><button type="button" data-y="0">↕ Yukarı-aşağı çevir</button><button type="button" data-y="1">↔ Sağa-sola çevir</button></div>' +
+      '<div class="aySec tek"><button type="button" data-t="1">Kur\'an\'da tam mushaf sayfası: <span></span></button></div>' +
+      bilgi("5 / 20", '<span class="ayT"></span>');
+    var yaz = function () {
+      sec(ic, "g", gecis()); sec(ic, "y", yan() ? 1 : 0); sec(ic, "t", tam() ? 1 : 0);
+      ic.querySelector("[data-t] span").textContent = tam() ? "Açık" : "Kapalı";
+      ic.querySelector(".ayT").textContent = tam() ? "Kur'an'da ekrana dokunun, en üstte çıkan sayfa numarasına basılı tutun." : "Okurken en üstteki sayfa numarasına basılı tutun.";
+      ic.querySelector(".ayHiz b").textContent = hiz(); ic.querySelector(".ayHiz").style.visibility = gecis() === "duz" ? "hidden" : "";
+      bitti();
+    };
+    ic.onclick = function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.g) koy("hp_gecis", b.dataset.g);
+      else if (b.dataset.h) koy("hp_gecis_hiz", Math.max(1, Math.min(HIZ_EN, hiz() + +b.dataset.h)));
+      else if (b.dataset.y) koy("hp_cevir_yan", b.dataset.y);
+      else if (b.dataset.t) koy("hp_tam_sayfa", tam() ? "0" : "1");
+      yaz();
+    };
+    yaz();
+  }
+  function satirPanel(A, bitti) {
+    var P = A.pencere("Satır arası", 1), ic = P.ic;
+    ic.innerHTML = '<div class="aySec uc">' + SATIR.map(function (s, i) { return '<button type="button" data-s="' + i + '">' + s + "</button>"; }).join("") + "</div>" +
+      bilgi("↕ Orta", "Okurken yazıya bir kez dokunun, alttaki şeritte bu düğme çıkar.");
+    var yaz = function () { sec(ic, "s", satirNe()); bitti(); };
+    ic.onclick = function (e) { var b = e.target.closest("button[data-s]"); if (b) { koy("hp_satir", b.dataset.s); yaz(); } };
+    yaz();
+  }
+
+  /* A: bildirim.js'in pencere ve satir yardımcıları; ek: aynı pencerenin altına gelen öbür satırlar (internetsiz okuma, izinler) */
+  function ac(A, ek) {
+    var P = A.pencere("⚙️ Ayarlar", 1), alt = function (r, f) { var s = r.querySelector("small"); return function () { s.textContent = f(); }; };
+    P.ic.appendChild(A.satir("🎨", "Renk tonu ve arka plan", null, function () { if (window.HPTonPencere) HPTonPencere(bilgi("🌙", "Üstteki gece/gündüz düğmesine basılı tutun.")); }, "Gündüz ve gece rengi, kendi resminiz"));
+    var g = A.satir("📖", "Sayfa geçişi", null, function () { gecisPanel(A, gYaz); }, "-"), gYaz = alt(g, function () {
+      return GECIS.filter(function (x) { return x[0] === gecis(); })[0][1] + " · " + (yan() ? "sağa-sola" : "yukarı-aşağı"); });
+    var s = A.satir("↕", "Satır arası", null, function () { satirPanel(A, sYaz); }, "-"), sYaz = alt(s, function () { return SATIR[satirNe()]; });
+    gYaz(); sYaz(); P.ic.appendChild(g); P.ic.appendChild(s);
+    ek.forEach(function (r) { P.ic.appendChild(r); });
+  }
+
+  var st = document.createElement("style");
+  st.textContent = ".aySec{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.aySec.uc{grid-template-columns:repeat(3,1fr)}.aySec.tek{grid-template-columns:1fr}" +
+    ".hpAyarK .aySec button{min-height:48px;padding:6px 8px;font-size:.95rem;font-weight:600;background:transparent;color:var(--ink,#1d2a24);border:1.5px solid var(--cizgi,#e7cfa9)}" +
+    ".hpAyarK .aySec button[aria-pressed=true]{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border-color:#d9ad3f;box-shadow:0 0 0 1px #d9ad3f;font-weight:700}" +
+    ".ayHiz{display:flex;align-items:center;justify-content:center;gap:14px;font-weight:600}.hpAyarK .ayHiz button{width:52px;height:44px;padding:0;font-size:1.4rem;line-height:1}.ayHiz b{min-width:1.2em;text-align:center;font-size:1.3rem}" +
+    ".ayKis{display:flex;align-items:center;gap:12px;margin:14px 0 6px;padding:10px 12px;border:1.5px dashed #d9ad3f;border-radius:12px;font:.93rem/1.4 system-ui,sans-serif;text-align:left}.ayKis b{display:block;font-size:.82rem;color:var(--soft,#6b5b45)}" +
+    ".ayKis .ayR{flex:none;min-width:44px;box-sizing:border-box;padding:7px 9px;border:1.5px solid #d9ad3f;border-radius:10px;text-align:center;font-weight:700;white-space:nowrap}";
+  document.head.appendChild(st);
+  return { ac: ac };
+})();
