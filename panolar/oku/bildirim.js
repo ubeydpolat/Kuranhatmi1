@@ -215,15 +215,19 @@
         ekle({ id: "o:" + o.id + ":" + g + ":" + m, tur: "o", g: g, t: anOf(g, m), k: o.kosul ? 1 : 0 });
       }
     });
-    /* Namaz vakti bildirimleri (vaktinde ve/ya da kaç dakika önce; kullanıcının kendi ayarı) */
+    /* Namaz vakti bildirimleri (vaktinde ve/ya da kaç dakika önce; kullanıcının kendi ayarı).
+       Güneş namaz vakti değil (namaz kılınmaz): "vaktinde" bildirimi hiç üretilmez; "X dakika önce" seçilirse
+       bu, Sabah namazının vaktinin çıkmasına kalan süre uyarısı olarak gönderilir (metni ona göre). */
     VAKIT.forEach(function (v, i) {
       var n = a.namaz && a.namaz[v[0]]; if (!n || (!n.ac && !(n.once > 0))) return;
+      var gunes = v[0] === "gunes";
       for (var g = B - 1; g <= B + UFUK; g++) {
         var m = vakitDk(g, i); if (m < 0) continue;
-        if (n.ac) ekle({ id: "nv:" + v[0] + ":" + g, tur: "nv", g: g, t: anOf(g, m), vk: v[0],
+        if (n.ac && !gunes) ekle({ id: "nv:" + v[0] + ":" + g, tur: "nv", g: g, t: anOf(g, m), vk: v[0],
           baslik: "🕌 " + v[1] + " vakti girdi", govde: "" });
         if (n.once > 0) ekle({ id: "nv:" + v[0] + ":on:" + g, tur: "nv", g: g, t: anOf(g, m - n.once), vk: v[0], on: 1,
-          baslik: "🕌 " + v[1] + " vaktine " + n.once + " dakika kaldı", govde: v[1] + " vakti " + n.once + " dakika sonra giriyor (Diyanet)." });
+          baslik: gunes ? "🕌 Sabah namazı vaktinin çıkmasına " + n.once + " dakika kaldı" : "🕌 " + v[1] + " vaktine " + n.once + " dakika kaldı",
+          govde: gunes ? "Sabah namazı vakti " + n.once + " dakika sonra çıkıyor (Diyanet)." : v[1] + " vakti " + n.once + " dakika sonra giriyor (Diyanet)." });
       }
     });
     var K = kuranYerleri().filter(function (e) { return !e.d; }), R = ramazanlar(B - 2, B + UFUK + 2), bitis = B + UFUK;
@@ -825,11 +829,12 @@
       vy.querySelector(".nvYS").onclick = function () { yerSec(nvCiz); };
       var L = $(".nvL"); L.innerHTML = "";
       VAKIT.forEach(function (v) {
-        var n = A.namaz[v[0]], r = document.createElement("div"); r.className = "bR nvR";
-        r.innerHTML = '<input type="checkbox" aria-label="' + v[1] + '"' + (n.ac ? " checked" : "") + '><span class="bT">' + v[1] + '</span><select aria-label="' + v[1] + ' öncesi">' +
+        var n = A.namaz[v[0]], r = document.createElement("div"); r.className = "bR nvR"; var gunes = v[0] === "gunes";
+        /* Güneş namaz vakti değil: "vaktinde" kutusu gösterilmez (yeri boş bırakılır, diğer satırlarla hizalı kalsın diye görünmez tutulur), yalnız "X dakika önce" kalır */
+        r.innerHTML = '<input type="checkbox" aria-label="' + v[1] + '"' + (n.ac && !gunes ? " checked" : "") + (gunes ? ' style="visibility:hidden" tabindex="-1"' : "") + '><span class="bT">' + v[1] + '</span><select aria-label="' + v[1] + ' öncesi">' +
           NVONCE.map(function (o) { return '<option value="' + o[0] + '"' + (n.once === o[0] ? " selected" : "") + '>' + o[1] + "</option>"; }).join("") + "</select>";
         var c = r.querySelector("input"), s = r.querySelector("select");
-        c.onchange = function () { if (c.checked && !vYer()) { c.checked = false; tost("Önce yer seçin"); yerSec(nvCiz); return; } n.ac = c.checked; };
+        if (gunes) { n.ac = false; c.disabled = true; } else c.onchange = function () { if (c.checked && !vYer()) { c.checked = false; tost("Önce yer seçin"); yerSec(nvCiz); return; } n.ac = c.checked; };
         s.onchange = function () { if (+s.value && !vYer()) { s.value = "0"; tost("Önce yer seçin"); yerSec(nvCiz); return; } n.once = +s.value || 0; };
         L.appendChild(r);
       });

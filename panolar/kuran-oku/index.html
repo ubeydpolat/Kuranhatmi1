@@ -1113,13 +1113,20 @@ HPTon.uygula();
       if ((oku("ko_dvakitYer") !== y.id || !gunVakit(ileri)) && Date.now() - hata > 600000) vakitGetir();
       if (oku("ko_dvakitYer") !== y.id) { el.textContent = hata ? "Vakitler alınamadı · dokunun" : "Vakitler alınıyor…"; return; }
       var s = sira(simdi);
-      el.textContent = s ? AD[s.i][1] + " " + ss(s.t) : (hata ? "Vakitler alınamadı · dokunun" : "Vakitler alınıyor…");
+      el.textContent = s ? (s.sabah ? "Sabah namazı çıkıyor" : AD[s.i][1]) + " " + ss(s.t) : (hata ? "Vakitler alınamadı · dokunun" : "Vakitler alınıyor…");
       kl.textContent = s ? sure(s.t - simdi) : "";
     }
-    /* sıradaki namaz vakti: { i, t } (bugün kalmadıysa yarının imsakı) */
+    /* sıradaki namaz vakti: { i, t } (bugün kalmadıysa yarının imsakı).
+       İmsak ile Güneş arasında (Sabah namazı vakti içinde) Öğle'ye atlamak yerine Güneş'in vaktini hedef alır
+       ve "sabah" işaretiyle döner, çünkü bu süre Sabah namazının vaktinin çıkmasına kalan süredir (Güneş'in
+       kendisi namaz vakti değildir). */
     function sira(simdi) {
       var bugun = gunVakit(simdi), k;
-      if (bugun) for (k = 0; k < BES.length; k++) if (bugun[BES[k]] > simdi) return { i: BES[k], t: bugun[BES[k]], gun: bugun };
+      if (bugun) {
+        if (bugun[0] > simdi) return { i: 0, t: bugun[0], gun: bugun };
+        if (bugun[1] > simdi) return { i: 1, t: bugun[1], gun: bugun, sabah: true };
+        for (k = 1; k < BES.length; k++) if (bugun[BES[k]] > simdi) return { i: BES[k], t: bugun[BES[k]], gun: bugun };
+      }
       var yarin = new Date(simdi); yarin.setDate(yarin.getDate() + 1); var yv = gunVakit(yarin);
       return yv ? { i: 0, t: yv[0], gun: yv } : null;
     }
@@ -1131,7 +1138,7 @@ HPTon.uygula();
       if (!s) { sec(); return; }
       var g = s.gun[0];
       vk.innerHTML = '<div class="vkK"><h3>🕌 Namaz Vakitleri</h3><div class="tr">' + g.getDate() + ' ' + AYLAR[g.getMonth()] + ' ' + g.getFullYear() + ' ' + GUNLER[g.getDay()] + '</div><div class="vs">' + AD.map(function (_, i) {
-        return '<div' + (i === s.i ? ' class="sira"' : '') + '><b>' + AD[i][1] + (i === s.i ? '<small>' + sure(s.t - simdi) + ' kaldı</small>' : '') + '</b><span>' + ss(s.gun[i]) + '</span></div>';
+        return '<div' + (i === s.i ? ' class="sira"' : '') + '><b>' + AD[i][1] + (i === s.i ? '<small>' + (s.sabah ? "Sabah namazı çıkıyor · " : "") + sure(s.t - simdi) + ' kaldı</small>' : '') + '</b><span>' + ss(s.gun[i]) + '</span></div>';
       }).join("") + '</div><button class="yer" type="button">📍 ' + (y ? y.ad : "") + ' · değiştir</button><button class="kpt" type="button">Kapat</button></div>';
       vk.style.opacity = "1"; vk.classList.add("acik");
       /* şehir değiştirilirken süre işlemez; seçim bitince kart yeni vakitlerle yeniden açılır, 8 sn baştan sayılır */
