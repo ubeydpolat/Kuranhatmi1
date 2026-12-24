@@ -77,7 +77,7 @@
     ".yonK .isA button[data-k],.yonK .ks[data-g]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}" +
     ".yonK .kD{box-sizing:border-box;flex:0 0 100%;border:1.5px solid #d9ad3f;border-radius:12px;background:var(--kart);padding:4px 12px 8px}.yonK .ls>.kD{margin:8px 12px;width:auto}.yonK .kD .ad,.yonK .isA .kD .ad{display:flex;width:100%;border:0;border-radius:0;background:transparent;color:var(--ink);font:800 1rem/1.3 system-ui,sans-serif;text-align:left;padding:8px 0;cursor:pointer}.yonK .kD .ad span{flex:1}.yonK .kD .ad i{font-style:normal;color:#b8892d}" +
     ".yonK .kD p{display:flex;gap:10px;margin:0;padding:5px 0;border-top:1px solid var(--cizgi);font-size:.92rem;line-height:1.35}.yonK .kD p b{flex:none;min-width:44px;font-weight:700}.yonK .kD p span{flex:1;min-width:0;overflow-wrap:anywhere}.yonK .kD p small{flex:none;color:var(--soft);font-weight:700}";
-  css.textContent += ".yonK .kD h4{margin:12px 0 4px}.yonK .kD p b{min-width:0}.yonK .gH{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.yonK .gH button{border:1px solid var(--cizgi);border-radius:99px;background:var(--kart);color:var(--ink);font:600 .86rem/1.2 system-ui,sans-serif;padding:9px 13px;cursor:pointer}.yonSoru .gH{display:flex;gap:6px;margin-bottom:8px}.yonK .gH a,.yonSoru .gH button{border:1px solid var(--cizgi);border-radius:99px;background:var(--kart);color:var(--ink);font:600 .86rem/1.2 system-ui,sans-serif;padding:9px 13px;cursor:pointer;text-decoration:none}.yonK .gA{margin:2px 0 10px}.yonK .gA a,.yonK .gA button{flex:1;text-align:center;padding:11px 13px}.yonK .gA button[disabled]{opacity:.55;cursor:default}.yonSoru .gM{width:100%;box-sizing:border-box;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--cizgi);background:var(--bg);color:var(--ink);margin:0 0 12px;resize:vertical}.yonSoru p small{color:var(--soft)}.yonSoru .d a{border-radius:999px;padding:12px 16px;font:650 .98rem/1 system-ui,sans-serif;border:1px solid var(--yesil);color:var(--ink);text-decoration:none}.yonSoru .gH button[aria-pressed=true],.yonK .gH button[aria-pressed=true]{border-color:#d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}";
+  css.textContent += ".yonK .kD h4{margin:12px 0 4px}.yonK .kD p b{min-width:0}.yonK .gH{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.yonK .gH button{border:1px solid var(--cizgi);border-radius:99px;background:var(--kart);color:var(--ink);font:600 .86rem/1.2 system-ui,sans-serif;padding:9px 13px;cursor:pointer}.yonSoru .gH{display:flex;gap:6px;margin-bottom:8px}.yonK .gH a,.yonSoru .gH button{border:1px solid var(--cizgi);border-radius:99px;background:var(--kart);color:var(--ink);font:600 .86rem/1.2 system-ui,sans-serif;padding:9px 13px;cursor:pointer;text-decoration:none}.yonK .gA{margin:2px 0 10px}.yonK .blA .gA{margin:14px 0 0}.yonK .gA a,.yonK .gA button{flex:1;text-align:center;padding:11px 13px}.yonK .gA button[disabled]{opacity:.55;cursor:default}.yonSoru .gM{width:100%;box-sizing:border-box;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--cizgi);background:var(--bg);color:var(--ink);margin:0 0 12px;resize:vertical}.yonSoru p small{color:var(--soft)}.yonSoru .d a{border-radius:999px;padding:12px 16px;font:650 .98rem/1 system-ui,sans-serif;border:1px solid var(--yesil);color:var(--ink);text-decoration:none}.yonSoru .gH button[aria-pressed=true],.yonK .gH button[aria-pressed=true]{border-color:#d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}";
   document.head.appendChild(css);
 
   /* ---------- katmanlar (telefonun geri tuşu en üsttekini kapatır) ---------- */
@@ -580,7 +580,7 @@
       L.forEach(function (t) { if (CZ[t.id] && !t.bitti) { t.bitti = true; if (!eskiKopya) post({ op: "talepIsle", id: t.id, islem: "bitti", k: LSg("hp_key") }).catch(function () {}); } });
       L = L.filter(function (t) { return !t.bitti; }).concat(L.filter(function (t) { return t.bitti; }));
       L.forEach(function (t) {
-        var x = new Date(t.t), g = t.bitti ? gunu(t.t) : "bek";
+        var x = new Date(t.t), g = t.bitti ? gunu(t.t) : "bek", kd = null;
         if (g !== son) {
           son = g; var h = document.createElement("h4"); h.textContent = t.bitti ? gunBasligi(g) : "Bekleyenler"; h.setAttribute("role", "button"); h.style.cursor = "pointer"; h.onclick = function () { S.ac(); };
           ls = document.createElement("div"); ls.className = "ls"; ic.appendChild(h); ic.appendChild(ls);
@@ -606,9 +606,9 @@
           } else k.onclick = function () { k.disabled = true; kapat().catch(function () { k.disabled = false; }); };
         }
         if ((t.tur === "talep" || t.tur === "aksaklik" || t.tur === "genc") && t.isim && t.isim !== "İsimsiz okuyucu") {
-          var mw = document.createElement("div"), mb = document.createElement("button"); mw.className = "dg"; mb.type = "button"; mb.className = "ana"; mb.textContent = "💬 Mesaj"; mb.onclick = function () { kisiKarti(t.isim); }; mw.appendChild(mb); a.appendChild(mw);
+          kd = kisiDugmeleri(t); a.appendChild(kd); if (!a.hidden) kd.bul();
         }
-        b.onclick = t.tur === "degisiklik" ? degisiklikler : function () { a.hidden = !a.hidden; };
+        b.onclick = t.tur === "degisiklik" ? degisiklikler : function () { a.hidden = !a.hidden; if (kd && !a.hidden) kd.bul(); };
         ls.appendChild(b); ls.appendChild(a);
       });
       /* arşivlenen eski bildirimler istenince 200'er gelir; seçilen gün eldekilerden eskiyse kendiliğinden */
@@ -798,6 +798,51 @@
     }); });
   }
 
+  /* ---------- Kişiye mesaj ve arama (Gençler ve Bildirimler) ---------- */
+  function telNo(t) { var x = String(t || "").replace(/\D/g, ""); if (x.indexOf("0090") === 0) x = x.slice(4); else if (x.indexOf("90") === 0 && x.length >= 12) x = x.slice(2); if (x.charAt(0) === "0") x = x.slice(1); return x.length === 10 ? x : ""; }
+  /* Yazı kutusu: yalnız yazılır, göndermeyi yönetici WhatsApp'ta ya da SMS'te kendisi yapar. H: [[düğme adı, hazır yazı]], tel: numara ya da numarayı veren Promise */
+  function mesajKutusu(ad, H, n, tel) {
+    var t = "", s = document.createElement("div"), ar = /^(.+?)\s*\([^)]+\)\s*$/.exec(ad);
+    s.className = "yonSoru"; s.innerHTML = '<div role="dialog" aria-label="Mesaj"><p><b>' + esc(ad) + "</b><br><small></small></p>" + (H.length > 1 ? '<div class="gH">' + H.map(function (x, i) { return '<button type="button" data-m="' + i + '">' + esc(x[0]) + "</button>"; }).join("") + "</div>" : "") + '<textarea class="ara gM" rows="7" aria-label="Mesaj"></textarea><div class="d"><button type="button" data-h>Vazgeç</button><a data-s>SMS</a><a class="ana" data-w target="_blank" rel="noopener">WhatsApp</a></div></div>';
+    var ta = s.querySelector("textarea"), w = s.querySelector("[data-w]"), k = s.querySelector("[data-s]"), b = s.querySelector("p small");
+    var baglan = function () { var m = encodeURIComponent(ta.value); w.href = "https://wa.me/" + (t ? "90" + t : "") + "?text=" + m; k.href = "sms:" + (t ? "+90" + t : "") + "?&body=" + m; };
+    var sec = function (i) { ta.value = H[i][1]; s.querySelectorAll("[data-m]").forEach(function (x) { x.setAttribute("aria-pressed", +x.getAttribute("data-m") === i); }); baglan(); };
+    var geldi = function (x) { t = x || ""; b.textContent = t ? (ar ? "Telefon " + ar[1] + " adına kayıtlı olabilir." : "") : "Telefonu bulunamadı; kişiyi WhatsApp'ta ya da SMS'te kendiniz seçersiniz."; baglan(); };
+    ta.oninput = baglan; sec(n || 0);
+    if (tel && tel.then) { b.textContent = "Telefonu aranıyor…"; tel.then(geldi); } else geldi(tel);
+    s.onclick = function (e) { var x = e.target.closest("button,a"); if (e.target === s || (x && x.hasAttribute("data-h"))) return s.remove(); if (!x) return; if (x.hasAttribute("data-m")) sec(+x.getAttribute("data-m")); else setTimeout(function () { s.remove(); }, 300); };
+    document.body.appendChild(s);
+  }
+  /* Kişinin telefonu hatimlerdeki kayıtlardan bulunur; numaralar yalnız bellekte durur, saklanmaz. Bir hatim alınamadıysa sonraki istekte yeniden sorulur */
+  var REHBER = null;
+  function telefonu(ad) {
+    if (!REHBER) {
+      var T = {}, N = {}, eksik = false;   /* N: "Ali Can 2" gibi numaralı kayıtların numarasız adı; numaralar farklıysa kullanılmaz */
+      var is = Promise.all(HTM.map(function (x) { return post({ op: "hatimBilgi", pano: x[0], k: LSg("hp_key") }).then(function (j) { if (!j || j.error) throw 0;
+        (j.gruplar || []).forEach(function (g) { g.yerler.forEach(function (y) { yerKisi(y).forEach(function (k) { var t = telNo(k.tel), a = fold(k.ad), s = a.replace(/\s+\d{1,2}$/, ""); if (!t) return; T[a] = t; if (s !== a) N[s] = N[s] == null || N[s] === t ? t : ""; }); }); }); }).catch(function () { eksik = true; }); }))
+        .then(function () { if (eksik && REHBER === is) REHBER = null; return function (a) { a = fold(a); return T[a] || N[a] || ""; }; });
+      REHBER = is; setTimeout(function () { if (REHBER === is) REHBER = null; }, 6e5);
+    }
+    return REHBER.then(function (f) { return f(ad); });
+  }
+  /* Bildirimdeki kişi için 📞 Ara ve 💬 Mesaj düğmeleri; bul(): telefon aranmaya başlar (kayıt açılınca) */
+  function kisiDugmeleri(t) {
+    var d = document.createElement("div"), tel = null; d.className = "gH gA"; d.innerHTML = '<button type="button" disabled>📞 Ara</button><button type="button">💬 Mesaj</button>';
+    d.bul = function () {
+      if (tel) return tel;
+      d.firstChild.textContent = "📞 Aranıyor…";
+      return tel = telefonu(t.isim).then(function (x) {
+        if (!x) { d.firstChild.textContent = "📞 Telefonu yok"; tel = null; return ""; }
+        var a = document.createElement("a"); a.href = "tel:+90" + x; a.textContent = "📞 Ara"; d.replaceChild(a, d.firstChild); return x;
+      });
+    };
+    d.lastChild.onclick = function () {
+      var S = "Selamünaleyküm.\n";
+      mesajKutusu(t.isim, [["", S + (t.tur === "genc" ? "Okumanızı hatırlatmak isterim. Müsait olduğunuzda okuyabilirsiniz.\nAllah kabul etsin." : t.tur === "talep" ? "Okuma uygulamasından gönderdiğiniz taleple ilgili yazıyorum.\n" : "Okuma uygulamasından bildirdiğiniz konuyla ilgili yazıyorum.\n")]], 0, d.bul());
+    };
+    return d;
+  }
+
   /* ---------- Gençler: tahminî okuma takibi (ölçüm: oku/takip.js, kayıt: Hatimyeral genc_) ----------
      Listeyi yönetici tutar. Bir yerin beklenen süresi yazının uzunluğundan gelir (ortalama mushaf sayfası = kişinin "sayfa başına" süresi);
      bunun 2/3'ü yeterli sayılır. Bir sayfada beklenenin 3 katından fazlası süreye eklenmez (tek sayfada oyalanma okuma sayılmasın). */
@@ -848,21 +893,14 @@
       if (o.bos) return "<p><b>" + GD[o.k][0] + "</b><span><b>" + esc(o.h_) + "</b> · " + (o.dedi ? "Okudum dedi, yerini uygulamada açmadı" : GD[o.k][1]) + (o.kalan > 1 ? " (" + o.kalan + " yer)" : "") + "</span><small>" + o.sure + "</small></p>";
       return "<p><b>" + GD[o.k][0] + (o.dagin ? "👀" : "") + "</b><span><b>" + esc(o.h_) + "</b> · " + esc(o.yer) + "<br>" + dk(o.e) + " okudu, beklenen en az " + dk(o.gerek) + " · " + o.gor + "/" + o.n + " sayfa" + (o.son ? ", sona vardı" : "") + (o.ok ? " · Okudum dedi" : "") + (dokum(o) ? "<br>" + dokum(o) : "") + "</span><small>" + o.sure + "</small></p>";
     }
-    function telNo(t) { var x = String(t || "").replace(/\D/g, ""); if (x.indexOf("0090") === 0) x = x.slice(4); else if (x.indexOf("90") === 0 && x.length >= 12) x = x.slice(2); if (x.charAt(0) === "0") x = x.slice(1); return x.length === 10 ? x : ""; }
-    /* Hazır mesaj: yalnız yazılır, göndermeyi yönetici WhatsApp'ta ya da SMS'te kendisi yapar. Takip bilgisi (süre, çıkış) mesaja konmaz */
+    /* Hazır mesaj (mesajKutusu). Takip bilgisi (süre, çıkış) mesaja konmaz */
     function mesaj(g) {
       var D = gencDurum(g, V), B = D.filter(function (o) { return o.k !== "ok" && o.k !== "sus"; }), Y = []; (B.length ? B : D).forEach(function (o) { var a = o.h_ + " Hatmi"; if (Y.indexOf(a) < 0) Y.push(a); });
       var M = {
         h: "Selamünaleyküm.\n" + (Y.length ? "Okuma yerinizi hatırlatmak isterim:\n" + Y.map(function (y) { return "• " + y; }).join("\n") + "\nMüsait olduğunuzda okuyabilirsiniz." : "Okumanızı hatırlatmak isterim.") + "\nAllah kabul etsin.",
         t: "Selamünaleyküm.\nOkumalarınız için teşekkür ederim. Az da olsa devam etmeniz çok kıymetli. Allah devamını nasip etsin.\nAllah kabul etsin."
-      }, t = TEL[fold(g.ad)] || "", s = document.createElement("div"), ar = /^(.+?)\s*\([^)]+\)\s*$/.exec(g.ad);
-      s.className = "yonSoru"; s.innerHTML = '<div role="dialog" aria-label="Mesaj"><p><b>' + esc(g.ad) + "</b>" + (t ? (ar ? "<br><small>Telefon " + esc(ar[1]) + " adına kayıtlı olabilir.</small>" : "") : "<br><small>Telefonu kayıtlı değil; WhatsApp'ta kişiyi kendiniz seçersiniz.</small>") + '</p><div class="gH"><button type="button" data-m="h">Hatırlatma</button><button type="button" data-m="t">Teşvik</button></div><textarea class="ara gM" rows="7" aria-label="Mesaj"></textarea><div class="d"><button type="button" data-h>Vazgeç</button><a data-s>SMS</a><a class="ana" data-w target="_blank" rel="noopener">WhatsApp</a></div></div>';
-      var ta = s.querySelector("textarea"), w = s.querySelector("[data-w]"), k = s.querySelector("[data-s]");
-      var baglan = function () { var m = encodeURIComponent(ta.value); w.href = "https://wa.me/" + (t ? "90" + t : "") + "?text=" + m; k.href = "sms:" + (t ? "+90" + t : "") + "?&body=" + m; };
-      var sec = function (x) { ta.value = M[x]; s.querySelectorAll("[data-m]").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-m") === x); }); baglan(); };
-      ta.oninput = baglan; sec(B.length || !D.length ? "h" : "t");
-      s.onclick = function (e) { var b = e.target.closest("button,a"); if (e.target === s || (b && b.hasAttribute("data-h"))) return s.remove(); if (!b) return; if (b.hasAttribute("data-m")) sec(b.getAttribute("data-m")); else setTimeout(function () { s.remove(); }, 300); };
-      document.body.appendChild(s);
+      };
+      mesajKutusu(g.ad, [["Hatırlatma", M.h], ["Teşvik", M.t]], B.length || !D.length ? 0 : 1, TEL[fold(g.ad)] || "");
     }
     function ayrinti(g) {
       var tel = TEL[fold(g.ad)], ust = '<div class="gH gA">' + (tel ? '<a href="tel:+90' + tel + '">📞 Ara</a>' : '<button type="button" disabled>📞 Telefonu yok</button>') + '<button type="button" data-mesaj>💬 Mesaj</button></div>';
