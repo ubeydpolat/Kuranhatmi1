@@ -279,11 +279,11 @@
     { kod: "sualar", ad: "Şualar", hazir: true },
     { kod: "tarihce", ad: "Tarihçe-i Hayat", hazir: true }
   ];
-  var rkKapak = function (kod) { return TABAN + "risale-oku/kapak/" + kod + ".png"; };
+  var rkKapak = function (kod) { return TABAN + "risale-oku/kapak/" + kod + ".webp"; };
   var rkLink = function (kod, s) { return TABAN + "risale-oku/?k=" + kod + (s ? "&s=" + s : "") + "&geri=" + encodeURIComponent(geri("risale")); };
   /* Kitap menüsü açılmadan önce kapak resimlerini tarayıcı önbelleğine alır: menü açılınca simgeler hemen görünür, sonradan yüklenmez */
-  var rkOnYuklendi = false;
-  var rkKapakOnYukle = function () { if (rkOnYuklendi) return; rkOnYuklendi = true; RISALE.forEach(function (b) { var im = new Image(); im.src = rkKapak(b.kod); }); };
+  var rkOnYuklendi = null;   /* resimler elde tutulur: menü açılınca bellekten gelir */
+  var rkKapakOnYukle = function () { if (rkOnYuklendi) return; rkOnYuklendi = RISALE.map(function (b) { var im = new Image(); im.src = rkKapak(b.kod); return im; }); };
   function risaleMenu(yd) { if (yd && yd.target) yd = false; aktif = "risale";
     var w = document.createElement("div");
     var son = J("rk_serbest_sonyer", null);
@@ -300,7 +300,7 @@
     var g = document.createElement("div"); g.className = "rkgrid";
     RISALE.forEach(function (b) {
       var btn = document.createElement("button"); btn.type = "button"; btn.className = "rkkut" + (b.hazir ? "" : " sade");
-      btn.innerHTML = '<span class="i"><img src="' + rkKapak(b.kod) + '" alt=""></span><b>' + esc(b.ad) + "</b>";
+      btn.innerHTML = '<span class="i"><img src="' + rkKapak(b.kod) + '" alt="" decoding="sync"></span><b>' + esc(b.ad) + "</b>";
       if (b.hazir) btn.onclick = function () { git(rkLink(b.kod)); };
       g.appendChild(btn);
     });
@@ -354,9 +354,9 @@
     /* adları, sırası ve görünürlüğü yönetici panosundan (Okuma Uygulaması) değiştirilir */
     var M = window.HPMetin, T = function (k) { return M ? M.T(k) : k; };
     var KART = {
-      kitap_kuran: '<button type="button" data-k="kuran"><img src="' + TABAN + 'ikon/kitap-kuran.jpg" alt=""><b>' + esc(T("kitap_kuran")) + '</b><small>' + esc(T("kitap_kuran_alt")) + '</small></button>',
-      kitap_hizb: '<button type="button" data-k="hizb"><img src="' + TABAN + 'ikon/kitap-hizb.jpg" alt=""><b>' + esc(T("kitap_hizb")) + '</b><small>' + esc(T("kitap_hizb_alt")) + '</small></button>',
-      kitap_risale: '<button type="button" data-k="risale"><img class="rkana" src="' + TABAN + 'ikon/kitap-risale.png?v=6" alt=""><b>' + esc(T("kitap_risale")) + '</b><small>' + esc(T("kitap_risale_alt")) + '</small></button>'
+      kitap_kuran: '<button type="button" data-k="kuran"><img src="' + TABAN + 'ikon/kitap-kuran.jpg" alt="" decoding="sync"><b>' + esc(T("kitap_kuran")) + '</b><small>' + esc(T("kitap_kuran_alt")) + '</small></button>',
+      kitap_hizb: '<button type="button" data-k="hizb"><img src="' + TABAN + 'ikon/kitap-hizb.jpg" alt="" decoding="sync"><b>' + esc(T("kitap_hizb")) + '</b><small>' + esc(T("kitap_hizb_alt")) + '</small></button>',
+      kitap_risale: '<button type="button" data-k="risale"><img class="rkana" src="' + TABAN + 'ikon/kitap-risale.webp" alt="" decoding="sync"><b>' + esc(T("kitap_risale")) + '</b><small>' + esc(T("kitap_risale_alt")) + '</small></button>'
     };
     var sira = M ? M.gorunen("kitaplar") : ["kitap_kuran", "kitap_hizb", "kitap_risale"];
     rkKapakOnYukle();
