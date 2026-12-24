@@ -511,6 +511,16 @@ HPTon.uygula();
     };
     return dene().catch(function () { return null; });
   }
+  /* Okuma özeti ve Okuma geçmişi için bu telefonda okunan Tahmidiye, Tefriciye ve istiğfar adetleri (ortak ya da şahsî):
+     hp_zikir = { gün numarası: { tahmidiye, tefriciye, istigfar } }. Diğer tekrarlar yazılmaz; sunucuya gönderilmez. */
+  function zikirYaz(id, n, gun) {
+    if (["tahmidiye", "tefriciye", "istigfar"].indexOf(id) < 0 || !n) return;
+    var d = new Date(), g = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5), O = {}; if (gun == null) gun = g;
+    try { O = JSON.parse(LS.get("hp_zikir") || "{}") || {}; } catch (e) {}
+    Object.keys(O).forEach(function (x) { if (x < g - 400) delete O[x]; });
+    var G = O[gun] || (O[gun] = {}); G[id] = Math.max(0, (+G[id] || 0) + n);
+    LS.set("hp_zikir", JSON.stringify(O));
+  }
   /* Ortak sayaçlar: gönderilmeyi bekleyen dokunuşlar telefonda saklanır.
      "tefriciye": okuma listesindeki Tefriciye ortak sayacı (sayac). Diğerleri: panodan açılan ortak okumalar (ortakSay, ?ortak=kimlik). */
   var ORTAK_ID = "tefriciye";
@@ -690,6 +700,7 @@ HPTon.uygula();
     var PANO_TUR = { k: "kuran", c: "cevsen", u: "ucaylar" }[tur];
     function isaretle(p, v) {
       var eski = v ? [] : isaretler(p).filter(function (id) { return id !== p.id; });
+      if (tur === "c" && /\.11$/.test(p.id)) { if (v && !isaretli(p)) zikirYaz("tahmidiye", 1); else if (!v && V.m[NS + p.id]) zikirYaz("tahmidiye", -1, V.m[NS + p.id]); }   /* Cevşen hatmindeki Tahmidiye yeri */
       if (v) { V.m[NS + p.id] = BUGUN; if (tur === "k") V.e[NS + p.id] = p.e; }
       else [p.id].concat(eski).forEach(function (id) { delete V.m[NS + id]; delete V.e[NS + id]; });
       sakla();
@@ -2374,13 +2385,14 @@ HPTon.uygula();
         var b = document.createElement("div"); b.className = "tkrBitti";
         if (tekOkundu()) { b.innerHTML = "<b>✓ Okumanız eklenmişti</b>Bu turda okuduğunuz işaretli · Allah kabul etsin"; d.appendChild(b); setTimeout(function () { b.remove(); }, 2600); return; }
         try { if (navigator.vibrate) navigator.vibrate([30, 80, 60]); } catch (e) {}
-        LS.set(tekK, tekTur()); if (oSon) { oSon.benO = (+oSon.benO || 0) + 1; oSon.ben = oSon.benN > oSon.benO ? 1 : 2; } ortakEkle(1, oid); ortakYaz(null); gonder();
+        LS.set(tekK, tekTur()); if (oSon) { oSon.benO = (+oSon.benO || 0) + 1; oSon.ben = oSon.benN > oSon.benO ? 1 : 2; } ortakEkle(1, oid); zikirYaz(t.id, 1); ortakYaz(null); gonder();
         LS.set(yK, ""); b.innerHTML = "<b>✓ Okumanız eklendi</b>Allah kabul etsin"; d.appendChild(b); setTimeout(function () { b.remove(); }, 2900);
         if (!oSon || oSon.ben === 2) anaDonBekle(3300);
         return;
       }
       say++; try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
-      if (t.yersiz) { say = Math.min(10000, say); LS.set(K + "_is", ""); yaz(); basa(); goster(); return; }
+      if (t.yersiz) { say = Math.min(10000, say); LS.set(K + "_is", ""); yaz(); basa(); goster(); return; }   /* yersiz: adet "Kaydet"te yazılır */
+      zikirYaz(t.id, 1);
       /* ön alımlı ortak okuma (Tefriciye): her okuma sunucuya gider, sunucu kişinin aldığı adede kadar sayar.
          (Telefondaki bilgi eski kalmış olabilir: sonradan ilave adet alındıysa okumalar kaybolmasın.) */
       if (t.ortak) {
@@ -2415,10 +2427,10 @@ HPTon.uygula();
       if (t.ortak && !t.yersiz && oid !== "tefriciye") {
         var pm = payMod(), top = pm ? (+oSon.benO || 0) + ortakBek(oid) : oBu; if (top <= 0) return;
         ortakEkle(-(pm && !ortakYolda[oid] ? Math.max(1, top - oSon.benN + 1) : 1), oid);   /* aldığı adedi aşan dokunuşlar da düşer */
-        if (oBu) oBu--; if (say) say--; tit(); clearTimeout(anaDonZ); ortakYaz(null); goster();
+        zikirYaz(t.id, -1); if (oBu) oBu--; if (say) say--; tit(); clearTimeout(anaDonZ); ortakYaz(null); goster();
         clearTimeout(oZam); oZam = setTimeout(gonder, 4000); return;
       }
-      if (say > 0) { tit(); say--; if (t.yersiz) LS.set(K + "_is", ""); yaz(); goster(); if (t.ortak && !t.yersiz && ortakBek(oid) > 0) { ortakEkle(-1, oid); ortakYaz(null); } } };
+      if (say > 0) { tit(); say--; if (t.yersiz) LS.set(K + "_is", ""); else zikirYaz(t.id, -1); yaz(); goster(); if (t.ortak && !t.yersiz && ortakBek(oid) > 0) { ortakEkle(-1, oid); ortakYaz(null); } } };
     /* ortak okumada sıfırlama yok: ortak sayaca dokunmadığı hâlde okunanlar silinmiş sanılıyordu; −1 yeterli */
     if (!t.tekKisi && !t.ortak) d.querySelector(".tkrSif").onclick = function () {
       if (!say) return;
@@ -2461,7 +2473,7 @@ HPTon.uygula();
           return;
         }
         var v = j.eklenen != null ? j.eklenen : n;
-        say = 0; LS.set(K + "_is", ""); ortakYaz(j);
+        zikirYaz(t.id, n); say = 0; LS.set(K + "_is", ""); ortakYaz(j);
         var b = document.createElement("div"); b.className = "tkrBitti";
         b.innerHTML = (v ? "<b>✓ " + v.toLocaleString("tr") + " adet kaydedildi</b>" : "<b>Bu ortak okuma tamamlanmıştı</b>") + "Allah kabul etsin";
         d.appendChild(b); setTimeout(cik, 2500);
@@ -3269,6 +3281,6 @@ HPTon.uygula();
 })();
 </script>
 <script src="../oku/takip.js?v=20261224a"></script>
-<script src="../oku/bildirim.js?v=20261224y1"></script>
+<script src="../oku/bildirim.js?v=20261224z2"></script>
 </body>
 </html>
