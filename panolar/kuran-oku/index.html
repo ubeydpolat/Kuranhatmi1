@@ -13,7 +13,7 @@ fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
 
 <meta charset="utf-8">
-<script src="../oku/metin.js?v=20261221d"></script>
+<script src="../oku/metin.js?v=20261224t1"></script>
 <script src="../oku/arka.js?v=20261221a"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
@@ -36,7 +36,7 @@ window.HPTon = {
        { bg:"#1b2a40", sayfa:"#22324a", card:"#2b3d58", serit:"rgba(160,190,235,.10)", cerceve:"#7a6a3a", line:"#3c5272", ust:"#16344f", ust2:"#22466a" },
        { bg:"#121212", sayfa:"#1a1a1a", card:"#242424", serit:"rgba(255,255,255,.06)", cerceve:"#5a5040", line:"#3a3a3a", ust:"#1c1c1c", ust2:"#2a2a2a" },
        { bg:"#2a2118", sayfa:"#31271c", card:"#3a2e22", serit:"rgba(240,200,140,.09)", cerceve:"#7a6a3a", line:"#574634", ust:"#3a2c1e", ust2:"#4a3826" } ],
-  sec: function (tur) { try { var i = +localStorage.getItem(tur === "k" ? "hp_ton_k" : "hp_ton_g") || 0; return this[tur][i] ? i : 0; } catch (e) { return 0; } },
+  sec: function (tur) { var v = tur === "k" ? 1 : 0; /* seçilmemişse gece lacivert (ana ekranla aynı) */ try { var x = localStorage.getItem(tur === "k" ? "hp_ton_k" : "hp_ton_g"); return x && this[tur][+x] ? +x : v; } catch (e) { return v; } },
   uygula: function () {
     var r = document.documentElement, t = r.getAttribute("data-theme"), tur = t === "dark" ? "k" : "g", o = this[tur][this.sec(tur)];
     ["bg","sayfa","card","serit","cerceve","line","ust","ust2"].forEach(function (k) { if (o[k]) r.style.setProperty("--" + k, o[k]); else r.style.removeProperty("--" + k); });
@@ -409,11 +409,12 @@ HPTon.uygula();
   .isAlt button.v { background:transparent; color:var(--ink); border:1.5px solid var(--line); }
   #hizipler button { border:1.5px solid rgba(15,61,46,.45); background:rgba(252,232,207,.55); color:#0f3d2e; border-radius:12px; padding:6px 2px; font:inherit; cursor:pointer; -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
   #hizipler b { display:block; font-size:.88rem; } #hizipler small { font-size:.74rem; font-weight:700; opacity:.8; }
-  :root[data-theme=dark] #hizipler button { background:rgba(23,58,49,.55); color:#f3e3b5; border-color:rgba(243,227,181,.5); }
+  :root[data-theme=dark] #hizipler button { background:var(--card); color:#f3e3b5; border-color:rgba(243,227,181,.5); }
   @keyframes hzGel { from { transform:translateY(20px); opacity:0; } to { transform:none; opacity:1; } }
   @keyframes tazele { from { opacity:.35; } to { opacity:1; } }
   /* Otomatik kaydırma, satır arası, kalan sayfa — tek dokunuşta alttaki şerit */
   #okKon { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(12px + env(safe-area-inset-bottom)); z-index:30; display:flex; flex-wrap:nowrap; gap:4px; padding:5px; width:max-content; max-width:calc(100vw - 12px); border-radius:999px; background:rgba(15,61,46,.94); color:#fff; box-shadow:0 4px 16px rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:opacity .25s; font-family:system-ui,sans-serif; }
+  :root[data-theme=dark] #okKon { background:var(--ust); }
   #okKon.acik { opacity:1; pointer-events:auto; }
   #okKon button { border:0; border-radius:999px; background:rgba(255,255,255,.14); color:#fff; font:700 .86rem/1 system-ui,sans-serif; padding:11px 9px; cursor:pointer; white-space:nowrap; }
   #okKon button.oyna { background:#c9a24a; color:#1d2a24; }
@@ -3268,6 +3269,6 @@ HPTon.uygula();
 })();
 </script>
 <script src="../oku/takip.js?v=20261224a"></script>
-<script src="../oku/bildirim.js?v=20261223nv1"></script>
+<script src="../oku/bildirim.js?v=20261224t1"></script>
 </body>
 </html>

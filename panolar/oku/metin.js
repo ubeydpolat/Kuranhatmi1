@@ -175,5 +175,5 @@
     }
   };
   window.HPMetin = H;
-  if (DUZ) { var sc = document.createElement("script"); sc.src = String((document.currentScript || {}).src || "metin.js").replace(/metin\.js.*$/, "duzen.js?v=20261219d"); document.head.appendChild(sc); }
+  if (DUZ) { var sc = document.createElement("script"); sc.src = String((document.currentScript || {}).src || "metin.js").replace(/metin\.js.*$/, "duzen.js?v=20261224t1"); document.head.appendChild(sc); }
 })();

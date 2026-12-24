@@ -14,13 +14,13 @@
 (function () { try { var t = localStorage.getItem("hp_tema"); if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();
 </script>
 <link rel="preload" href="../../kuran-oku/osman-taha.woff2" as="font" type="font/woff2" crossorigin>
+<script src="../../oku/ton.js?v=20261224t1"></script>
 <style>
   /* Kur'an okuma sayfasıyla aynı hat: Osman Taha (KFGQPC); eksik işaretler Scheherazade'den */
   @font-face { font-family:"MushafYazi"; src:url("../../kuran-oku/osman-taha.woff2") format("woff2"); font-display:swap; }
   @font-face { font-family:"KuranYazi"; src:url("../../kuran-oku/scheherazade.woff2") format("woff2"); font-display:swap; }
-  :root { --bg:#faf6ee; --ink:#1d2a24; --soft:#6b756f; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --altin:#c9a24a; --sayfa:#fffcf4; --cerceve:#d9c79c; --ayet:#a8812f; --yazirenk:#1a1410; --lafz:#9e1b1b; --ustyazi:#fff; --serit:rgba(31,138,76,.13); }
-  :root[data-theme=dark] { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --ayet:#d2bc78; --altin:#c9b06a; --yazirenk:#e4eee0; --lafz:#f0b09a; --ust:#1f4a3d; --ustyazi:#e4eee0; --serit:rgba(150,210,170,.10); color-scheme:dark; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --ayet:#d2bc78; --altin:#c9b06a; --yazirenk:#e4eee0; --lafz:#f0b09a; --ust:#1f4a3d; --ustyazi:#e4eee0; --serit:rgba(150,210,170,.10); color-scheme:dark; } }
+  :root { --bg:#FFF7EE; --ink:#1d2a24; --soft:#6b5b45; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --altin:#c9a24a; --sayfa:#FFF7EE; --cerceve:#E9CFA8; --ayet:#6b4708; --yazirenk:#1a1410; --lafz:#9e1b1b; --ustyazi:#fff; --serit:#FCE8CF; --dB:#fbf0d6; --dY:#245e4a; }
+  :root[data-theme=dark] { --bg:#1b2a40; --ink:#f3ead8; --soft:#c9bba0; --card:#2b3d58; --line:#3c5272; --sayfa:#22324a; --cerceve:#7a6a3a; --ayet:#f3d68a; --altin:#d8b25a; --yazirenk:#f3ead8; --lafz:#f0b09a; --ust:#16344f; --ustyazi:#f3ead8; --serit:rgba(160,190,235,.10); --dB:rgba(217,173,63,.16); --dY:#f3d68a; color-scheme:dark; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html { -webkit-text-size-adjust:100%; }
   body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:17px; font-weight:600; }
@@ -49,11 +49,11 @@
   .liste { list-style:none; margin:0; padding:0; }
   .liste li a { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:14px; margin-bottom:8px; background:var(--card); border:1px solid var(--line); border-radius:12px; color:inherit; text-decoration:none; font-weight:700; min-height:52px; }
   .liste li a small { color:var(--soft); font-weight:500; }
-  .liste li a.son { border-color:var(--ust); box-shadow:inset 4px 0 0 var(--altin); }
-  .devam { display:block; width:100%; margin:6px 0 14px; padding:14px; border:0; border-radius:12px; background:var(--ust); color:var(--ustyazi); font-weight:800; min-height:52px; cursor:pointer; }
+  .liste li a.son { border-color:#d9ad3f; box-shadow:inset 4px 0 0 var(--altin); }
+  .devam { display:block; width:100%; margin:6px 0 14px; padding:14px; border:2px solid #d9ad3f; border-radius:12px; background:var(--dB); color:var(--dY); font-weight:800; min-height:52px; cursor:pointer; }
   .alt { display:flex; gap:8px; margin:14px 0; }
   .alt a { flex:1; text-align:center; padding:13px 8px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:inherit; font-weight:700; text-decoration:none; min-height:50px; }
-  .alt .ana { background:var(--ust); color:var(--ustyazi); border-color:var(--ust); }
+  .alt .ana { background:var(--dB); color:var(--dY); border:2px solid #d9ad3f; }
   .not { color:var(--soft); font-size:.8rem; text-align:center; margin:18px 6px 0; line-height:1.5; font-weight:500; }
   h2 { font-size:1.05rem; margin:6px 4px 10px; color:var(--soft); }
   .yuk { text-align:center; color:var(--soft); padding:40px 0; }

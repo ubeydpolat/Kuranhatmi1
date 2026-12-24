@@ -14,36 +14,37 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <meta name="robots" content="noindex">
 <title>EVRAD</title>
 <link rel="manifest" href="../manifest.webmanifest">
+<script src="../oku/ton.js?v=20261224t1"></script>
 <style>
-  :root { --bg:#f6f3ec; --ink:#1f2a24; --soft:#5d6a62; --card:#fff; --acc:#1f6b4f; --line:#e2ddd0; --sec:#eef4ef; }
-  :root[data-theme=dark] { --bg:#121816; --ink:#e3ebe8; --soft:#93a39d; --card:#1a2220; --acc:#6cc4a6; --line:#2b3633; --sec:#22302b; color-scheme:dark; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg:#121816; --ink:#e3ebe8; --soft:#93a39d; --card:#1a2220; --acc:#6cc4a6; --line:#2b3633; --sec:#22302b; color-scheme:dark; } }
+  :root { --bg:#FFF7EE; --ink:#1d2a24; --soft:#6b5b45; --card:#fffdf8; --line:#e8dcc2; --altin:#b8892d; --sec:rgba(184,137,45,.14); --kotu:#a3341f; --dB:#fbf0d6; --dY:#245e4a; }
+  :root[data-theme=dark] { --bg:#1b2a40; --ink:#f3ead8; --soft:#c9bba0; --card:#2b3d58; --line:#3c5272; --altin:#d8b25a; --sec:rgba(217,173,63,.12); --kotu:#ffb4ab; --dB:rgba(217,173,63,.16); --dY:#f3d68a; color-scheme:dark; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
   main { max-width:520px; margin:0 auto; padding:20px 18px 40px; }
   .ust { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:4px; }
   h1 { font-size:1.7rem; margin:0; letter-spacing:.08em; }
   p.lead { color:var(--soft); margin:2px 0 18px; }
-  button, .btn { font:inherit; padding:10px 14px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); min-height:44px; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
-  .kart { background:var(--card); border:1px solid var(--line); border-radius:14px; margin-bottom:12px; overflow:hidden; }
+  button, .btn { font:inherit; padding:10px 14px; border-radius:10px; border:1.5px solid var(--altin); background:var(--card); color:var(--ink); min-height:44px; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  .kart { background:var(--card); border:1.5px solid var(--altin); border-radius:14px; margin-bottom:12px; overflow:hidden; }
   a.ana { display:flex; align-items:center; gap:14px; text-decoration:none; color:inherit; padding:16px; font-size:1.12rem; font-weight:600; }
   a.ana:active { background:var(--sec); }
-  a.ana .i { font-size:1.7rem; width:2.2rem; text-align:center; flex:0 0 auto; }
+  a.ana .i { flex:0 0 auto; display:grid; place-items:center; width:42px; height:42px; border-radius:11px; border:1.5px solid #d9ad3f; background:var(--dB); color:var(--dY); }
+  .i [fill='#d9ad3f'] { fill:currentColor; } .i [stroke='#f3e3b5'], .i [stroke='#d9ad3f'] { stroke:currentColor; } .i [fill='#245e4a'] { fill:var(--card); } .i [stroke='#245e4a'] { stroke:var(--card); }
   a.ana small { display:block; font-weight:400; color:var(--soft); font-size:.88rem; margin-top:3px; }
   .alt { display:flex; flex-wrap:wrap; gap:8px; padding:0 16px 14px; }
   .alt button, .alt .btn { font-size:.9rem; padding:8px 12px; min-height:40px; }
   .sec { display:flex; margin:0 16px 10px; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
   .sec button { flex:1; border:0; border-radius:0; background:transparent; font-size:.92rem; }
-  .sec button[aria-pressed=true] { background:var(--acc); color:#fff; font-weight:700; }
+  .sec button[aria-pressed=true] { background:var(--dB); color:var(--dY); box-shadow:inset 0 0 0 2px #d9ad3f; border-radius:9px; font-weight:700; }
   .yer { padding:0 16px 14px; }
   .yer label { font-size:.9rem; color:var(--soft); }
   .yer .sat { display:flex; align-items:center; gap:8px; margin:6px 0; }
   .yer input { width:6.5em; font:inherit; padding:9px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
   .yer .not { font-size:.88rem; color:var(--soft); min-height:1.2em; margin:4px 0 0; }
-  .yer .not.hata { color:#b3402f; }
-  a.kucuk { display:block; text-align:right; color:var(--acc); font-weight:600; font-size:.92rem; text-decoration:none; margin:2px 4px 14px; }
+  .yer .not.hata { color:var(--kotu); }
+  a.kucuk { display:block; text-align:right; color:var(--dY); font-weight:600; font-size:.92rem; text-decoration:none; margin:2px 4px 14px; }
   a.ana small.hedef { font-weight:600; margin-top:5px; }
-  .hedef.iyi { color:var(--acc); } .hedef.geri { color:#b3402f; } .hedef.bugun { color:#a8812f; }
+  .hedef.iyi { color:var(--dY); } .hedef.geri { color:var(--kotu); } .hedef.bugun { color:var(--altin); }
   .tarih { display:inline-flex; align-items:center; gap:6px; font-size:.88rem; color:var(--soft); }
   .tarih input { font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:9px; padding:6px 8px; min-height:40px; }
   [hidden] { display:none !important; }
@@ -56,18 +57,18 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 
   <!-- 1. Umumî Kur'an Hatmi -->
   <div class="kart">
-    <a class="ana" href="../kuran/?oku=1"><span class="i">📖</span><span>Umumî Kur'an Hatmi<small id="umBilgi">Dokunun, takip edeceğiniz ismi seçin</small></span></a>
+    <a class="ana" href="../kuran/?oku=1"><span class="i"><svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true"><path d="M12 4C9 1.6 5 1.4 1.5 2.4v15c3.5-1 7.5-.8 10.5 1.6 3-2.4 7-2.6 10.5-1.6v-15C19 1.4 15 1.6 12 4z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 4v15" stroke="#245e4a" stroke-width="1.3"/></svg></span><span>Umumî Kur'an Hatmi<small id="umBilgi">Dokunun, takip edeceğiniz ismi seçin</small></span></a>
   </div>
 
   <!-- 2. Şahsi Kur'an Hatmi -->
   <div class="kart">
-    <a class="ana" id="saLink" href="../kuran-oku/?c=1&amp;iz=sahsi"><span class="i">📗</span><span>Şahsi Kur'an Hatmi<small id="saBilgi">1. cüzden başlayın</small><small id="saHedef" class="hedef"></small><small id="saGecmis" hidden></small></span></a>
+    <a class="ana" id="saLink" href="../kuran-oku/?c=1&amp;iz=sahsi"><span class="i"><svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true"><path d="M12 4C9 1.6 5 1.4 1.5 2.4v15c3.5-1 7.5-.8 10.5 1.6 3-2.4 7-2.6 10.5-1.6v-15C19 1.4 15 1.6 12 4z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 4v15" stroke="#245e4a" stroke-width="1.3"/></svg></span><span>Şahsi Kur'an Hatmi<small id="saBilgi">1. cüzden başlayın</small><small id="saHedef" class="hedef"></small><small id="saGecmis" hidden></small></span></a>
     <div class="alt" id="saAlt" hidden><button type="button" id="saYeni">Bu ayın hatmine geç (1. cüzden)</button></div>
   </div>
 
   <!-- 3. Üç Aylar Hatmi -->
   <div class="kart">
-    <a class="ana" id="ucLink" href="../ucaylar/?oku=1"><span class="i">🌙</span><span>Üç Aylar Hatmi<small id="ucBilgi">Boş yerler, kaldığınız yerden</small></span></a>
+    <a class="ana" id="ucLink" href="../ucaylar/?oku=1"><span class="i"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M14 2a9 9 0 1 0 6 15.5A7.5 7.5 0 1 1 14 2z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2" stroke-linejoin="round"/></svg></span><span>Üç Aylar Hatmi<small id="ucBilgi">Boş yerler, kaldığınız yerden</small></span></a>
     <div class="sec" role="group" aria-label="Üç Aylar'da okunacak yer">
       <button type="button" id="ucBos" aria-pressed="true">Boş yerler</button>
       <button type="button" id="ucKendi" aria-pressed="false">Kendi belirlediğim yer</button>
@@ -81,7 +82,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 
   <!-- 4. Hizbü'l-Hakaik (Büyük Cevşen dahil kitabın tamamı, Cevşen hatmindeki 14 bölüm; metin, Kur'an hattıyla) -->
   <div class="kart">
-    <a class="ana" id="hzLink" href="hizb/"><span class="i">📿</span><span>Hizbü'l-Hakaik · Büyük Cevşen<small id="hzBilgi">Kitabın tamamı, 14 bölüm (Cevşen hatmi)</small></span></a>
+    <a class="ana" id="hzLink" href="hizb/"><span class="i"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><g fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2" stroke-linejoin="round"><circle cx="19.5" cy="10.0" r="2.3"/><circle cx="17.3" cy="15.3" r="2.3"/><circle cx="12.0" cy="17.5" r="2.3"/><circle cx="6.7" cy="15.3" r="2.3"/><circle cx="4.5" cy="10.0" r="2.3"/><circle cx="6.7" cy="4.7" r="2.3"/><circle cx="12.0" cy="2.5" r="2.3"/><circle cx="17.3" cy="4.7" r="2.3"/></g><path d="M12 17.5v4.8" stroke="#d9ad3f" stroke-width="2.2" stroke-linecap="round"/></svg></span><span>Hizbü'l-Hakaik · Büyük Cevşen<small id="hzBilgi">Kitabın tamamı, 14 bölüm (Cevşen hatmi)</small></span></a>
   </div>
 
   <a class="kucuk" id="baskaCuz" href="../kuran-oku/">Başka bir cüz oku ›</a>
