@@ -704,6 +704,7 @@
     "🌱": '<path d="M12 21v-9"/><path d="M12 13c0-4.5-3-7-8.5-7 0 5 3 7.5 8.5 7zM12 11c0-4 2.8-6.5 8.5-6.5 0 5-3 7-8.5 6.5z"/>', "🆕": '<path d="M12 4v16M4 12h16"/>',
     "📚": '<path d="M4 4h4v16H4zM10 4h4v16h-4zM16.5 5l3.5-.8 2 15-3.5.8z"/>', "💤": '<path d="M5 5h9L5 15h9M15 12h5l-5 7h5"/>', "📵": '<path d="M7 2.500h10v19H7zM3 3l18 18"/>',
     "🙋": '<path d="M3 4h18v12h-9l-5 4.500V16H3z"/>', "📌": '<path d="M8 3h8M9.5 3v7L6 14h12l-3.5-4V3M12 14v7"/>', "🛠️": '<path d="M4 20 14 10M20 7a5 5 0 0 1-6.5 4A5 5 0 0 1 17 4l-1 3.5 1.5 1z"/>',
+    "✨": '<path d="M12 3l2.200 6.800L21 12l-6.800 2.200L12 21l-2.200-6.800L3 12l6.800-2.200z"/>',
     "🔄": '<path d="M20 11a8 8 0 1 0-2 6.500M20 4v7h-7"/>', "⏳": '<path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/>' };
   window.HPSimge = function (im) {
     var s = MSIM[im] || (CIZ[im] && '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + CIZ[im] + "</svg>");
