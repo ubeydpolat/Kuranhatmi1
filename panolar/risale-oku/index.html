@@ -1013,12 +1013,13 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     isaretGoster();
     window.rkIsaretGoster = isaretGoster;   /* büyüt/küçült ve ekran döndürmede katmanı tazelemek için */
     addEventListener("resize", isaretGoster); addEventListener("orientationchange", function () { setTimeout(isaretGoster, 60); });
-    function isaretGit(x) {
+    function isaretGit(x, vurgula) {
       var p = paragrafBul(x.s, x.ix), top = null;
       var r = p && kelimeAraligi(p, x.off, x.len), R = r && r.getClientRects();
       if (R && R.length) top = R[0].top; else if (p) top = p.getBoundingClientRect().top;
       if (top == null) { var sf = document.getElementById("s" + x.s); if (!sf) return; top = sf.getBoundingClientRect().top; }
       scrollTo(0, Math.max(0, top + scrollY - (window.koUst ? window.koUst() : 100)));
+      if (vurgula && r) { vurguCiz(r); setTimeout(vurguTemizle, 2200); }
     }
 
     /* ---------- atıf (kişisel, çok-noktadan-çok-noktaya bağlantı; kitaplar arası ortak liste) ----------
@@ -1039,19 +1040,21 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         if (x.h.kod === KOD) { var e2 = document.getElementById("s" + x.h.s); if (e2) e2.classList.add("atifli"); }
       });
     }
+    function atifBantKaldir() { var eski = document.getElementById("atifBant"); if (eski) eski.remove(); var ic = document.getElementById("icerik"); if (ic) ic.style.paddingTop = ""; }
     function atifBanteGuncelle() {
-      var eski = document.getElementById("atifBant"); if (eski) eski.remove();
+      atifBantKaldir();
       var b = atifBekleyenGetir(); if (!b) return;
       var bar = document.createElement("div"); bar.id = "atifBant";
       var ust = (window.koUst ? window.koUst() : 80) + 6;
       bar.style.cssText = "position:fixed;left:8px;right:8px;top:" + ust + "px;z-index:25;background:var(--card);border:2px solid #d9ad3f;border-radius:14px;padding:9px 10px;box-shadow:0 6px 20px rgba(0,0,0,.3);display:flex;align-items:center;gap:8px;font-size:.84rem;color:var(--ink)";
       bar.innerHTML = '<span style="flex:1">🔗 Atıf kaynağı seçili: "' + esc((b.metin || "").slice(0, 40)) + '" — bağlanacak yere gidip bir kelime seçin, sonra "Buraya bağla" deyin.</span><button type="button" style="border:0;background:transparent;color:var(--soft);font-size:1.1rem;padding:4px;flex-shrink:0" aria-label="İptal">✕</button>';
-      bar.querySelector("button").onclick = function () { atifBekleyenYaz(null); bar.remove(); };
+      bar.querySelector("button").onclick = function () { atifBekleyenYaz(null); atifBantKaldir(); };
       document.body.appendChild(bar);
+      var ic = document.getElementById("icerik"); if (ic) ic.style.paddingTop = (bar.offsetHeight + 12) + "px";
     }
     function atifGit(x) {
-      if (x.kod !== KOD) { location.href = "?k=" + x.kod + "&s=" + x.s + (GERI ? "&geri=" + encodeURIComponent(GERI) : ""); return; }
-      isaretGit(x);
+      if (x.kod !== KOD) { location.href = "?k=" + x.kod + "&s=" + x.s + "&ix=" + x.ix + "&off=" + x.off + "&len=" + x.len + (GERI ? "&geri=" + encodeURIComponent(GERI) : ""); return; }
+      isaretGit(x, true);
     }
     function atifPaneliAc(sNoFiltre) {
       var p = document.createElement("div"); p.className = "perde";
@@ -1393,10 +1396,11 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     document.querySelectorAll(".sayfa").forEach(function (d) { gozlemci.observe(d); });
 
     /* ---------- açılışta kaldığı yere / işarete / istenen sayfaya git ---------- */
-    var hedefS = +q.get("s") || 0, hedefIsaret = null;
+    var hedefS = +q.get("s") || 0, hedefIsaret = null, hedefVurgu = false;
     if (q.get("ay") === "1") { var is0 = buKitabinIsaretleri(); if (is0.length) hedefIsaret = is0[is0.length - 1]; }
+    else if (hedefS && q.get("off") != null) { hedefIsaret = { s: hedefS, ix: +q.get("ix") || 0, off: +q.get("off") || 0, len: +q.get("len") || 0 }; hedefVurgu = true; }
     if (!hedefS && !hedefIsaret) { var son0 = J(SONK, null); if (son0 && son0.s) hedefS = son0.s; }
-    if (hedefIsaret) setTimeout(function () { isaretGit(hedefIsaret); }, 30);
+    if (hedefIsaret) setTimeout(function () { isaretGit(hedefIsaret, hedefVurgu); }, 30);
     else if (hedefS) { var e0 = document.getElementById("s" + hedefS); if (e0) setTimeout(function () { e0.scrollIntoView({ block: "start" }); }, 30); }
 
     /* ---------- sayfaya git paneli ---------- */
