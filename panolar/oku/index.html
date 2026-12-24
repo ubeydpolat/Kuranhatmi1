@@ -269,7 +269,9 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   b.addEventListener("pointerdown", function () { uzun = false; clearTimeout(z); z = setTimeout(function () { uzun = true; try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {} ac(); }, 500); });
   ["pointerup", "pointerleave", "pointercancel"].forEach(function (e) { b.addEventListener(e, function () { clearTimeout(z); }); });
   b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-  function ac() {
+  /* bilgi: ☰ Menü → Ayarlar'dan açılınca altta görünen kısayol bilgisi (ayarlar.js); kısayolla açılınca yok */
+  window.HPTonPencere = ac;
+  function ac(bilgi) {
     if (document.querySelector(".tonP")) return;
     if (!document.getElementById("tonCss")) { var st = document.createElement("style"); st.id = "tonCss";
       st.textContent = ".tonP{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px}" +
@@ -286,6 +288,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     };
     p.innerHTML = '<div class="kt"><h3>Renk tonu</h3>' + sira("g", "☀️") + sira("k", "🌙") + '</div>';
     if (window.HPArk) HPArk.satir(p.querySelector(".kt"), function () { p.remove(); });
+    if (bilgi) p.querySelector(".kt").insertAdjacentHTML("beforeend", bilgi);
     var hazir = false; p.addEventListener("pointerdown", function () { hazir = true; });   /* açan basılı tutmanın bırakılması pencereyi kapatmasın */
     p.onclick = function (e) {
       var x = e.target.closest("button[data-tur]");
@@ -1072,7 +1075,8 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   f.hidden = false;
 })();
 </script>
-<script src="bildirim.js?v=20261224z4"></script>
+<script src="ayarlar.js?v=20261224a"></script>
+<script src="bildirim.js?v=20261224z5"></script>
 <script src="bolum.js?v=20261224a"></script>
 <script src="kitap.js?v=20261224t4"></script>
 <script src="yeral.js?v=20261224t1"></script>
