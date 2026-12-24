@@ -18,10 +18,13 @@
   /* ek ayırınca yanlış köke düşen kelimeler: lügatte karşılık aranmaz */
   var HARIC = {};
   ("âdem âdem'in âdem'e ali hakkında hakkındaki hatta hattâ asla aşağı nasıl acaba ayrı bazı arası altı olmaz haydi kafiye tabi " +
-    "asamm tahta tahtası lütfi lütfü ref'etmek ref'etmeye âzade azade hasan hasan'ın hasan'a hasan'ı sırtıma sırtına sırtında sırtımda").split(" ").forEach(function (x) { HARIC[x] = 1; });
+    "asamm tahta tahtası lütfi lütfü ref'etmek ref'etmeye âzade azade hasan hasan'ın hasan'a hasan'ı sırtıma sırtına sırtında sırtımda " +
+    "ziraatı ziraati bâride bâridi bârideye galiba nehru havlusu bastı bastılar cariyeyi melekiyedir melekiyeden racîmden bîdâd sa'deddin sâdeddin kibritiyle kibritine kibritini hazeratının hazeratına tarhana tarhanası sezai settare settareli itfaiye îmalı akdam mihri mihri'nin azada necati tevessümü " +
+    "rüşdü rüşdü'nün rüşdü'sü rüşdünün zühdü zühdü'nün zühdü'yü zühdü'nündür zühdü'dür zühdü'ye " +
+    "fazla fazlasıyla fazlaca fazlalığından fazlalaşmakta fazladır fazlalaştı fazlacadır fazlalıkta fazlalaştırılması fazlasına fazlasını fazlalığı fazlalaşacağını fazlası fazlalaşır fazlaya fazlalık fazlasiyle fazlalaşmış").split(" ").forEach(function (x) { HARIC[x] = 1; });
   /* şapkasız yazılışı başka bir kelime olanlar (hâlî = boş, "hali" = durumu): yalnız şapkalı yazılınca eşleşir */
   var SAPKALI = {};
-  "hâlî elîm âlî azîm âdi alîm âdil hazîn îfa îma âl hafîz".split(" ").forEach(function (x) { SAPKALI[x] = 1; });
+  "hâlî elîm âlî azîm âdi alîm âdil hazîn îfa îma âl hafîz âmm kavî câh âtıl âdât vâhî pâk maâlî vâkıf dâll şâfî halâs hafî cûd hâme dâî sâdır nakî ferdâ âzad âhirîn evvelîn zîr râh çâr pây".split(" ").forEach(function (x) { SAPKALI[x] = 1; });
   function bak(t) { return KEL[t] || KELF[sade(t)] || null; }
   function yumusak(t) {   /* çift ünsüz (hakk → hak) ve yumuşama (muhtac → muhtaç) */
     var n = t.length, son = t[n - 1], r;
@@ -49,7 +52,7 @@
     return null;
   }
   /* kesmesiz yazılışı başka kelimelere benzeyenler (sa'y / sayı, va'd / vâdi): yalnız kesmeyle yazılınca eşleşir */
-  var KESMELI = { "sa'y": 1, "va'd": 1, "şe'n": 1 };
+  var KESMELI = { "sa'y": 1, "va'd": 1, "şe'n": 1, "a'mal": 1, "tab'": 1, "tab'an": 1, "bu'd": 1, "ye's": 1, "fer'î": 1, "iş'ar": 1, "bede'": 1, "sun'": 1, "a'lâ": 1, "memnu'": 1, "ihtira'": 1, "a'dâ": 1, "me'va": 1, "a'raz": 1, "a'mâ": 1, "na'y": 1 };
   function kelime(tok) { var r = kelimeAra(tok); return r && KESMELI[r[0]] && !/['’‘`´]/.test(tok) ? null : r; }
   function kelimeAra(tok) {
     var t = kucuk(tok).replace(/^'+|'+$/g, ""); if (t.length < 2 || HARIC[t]) return null;
@@ -160,6 +163,10 @@
   }
   function kur(k, t, m) {
     HAM = { kelime: k, terkip: t, meal: m };
+    /* "kalbî" gibi sıfatlar şapkasız "kalbi"yi (kalb + i) kapmasın: kökü lügatte varsa yalnız şapkalı yazılınca eşleşir */
+    var kokler = {};
+    k.forEach(function (x) { kokler[tirnaksiz(kucuk(x[0]))] = 1; if (x[2]) kokler[x[2]] = 1; });
+    k.forEach(function (x) { var a = tirnaksiz(kucuk(x[0])); if (/î$/.test(a) && kokler[a.slice(0, -1)]) SAPKALI[a] = 1; });
     k.forEach(function (x) { var a = tirnaksiz(kucuk(x[0])); [a].concat(x[2] ? [x[2]] : []).forEach(function (b) { KEL[b] = x; if (!SAPKALI[a] && !KELF[sade(b)]) KELF[sade(b)] = x; }); });
     t.forEach(function (x) { TER[parcala(x[0]).map(anahtar).join(" ")] = x; });
     MEAL = m.map(function (x) { return { s: iskelet(x[0], 0, x[0].length).s, k: x }; });
