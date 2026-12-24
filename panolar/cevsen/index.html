@@ -1368,7 +1368,9 @@ const gunAdi=dn=>GUN[new Date(dn*864e5).getUTCDay()];
 
 let histAsk=null,B=null,db=null,ai=null,dict=null,dl=null,busy=false,tab=0,cur=TODAY,hl=new Set(),chg=new Set(),hist=[],edit=null,bks=[],pend=null,local=false;
 const turns=[];
-function warn(t){$("warn").textContent=t||"";$("warn").hidden=!t}
+/* Uyarı sayfanın başındaki satıra yazılır; o satır görünmüyorsa (üstte pencere açık ya da sayfa kaymış) ekranda bildirim olarak da çıkar */
+function warn(t){const w=$("warn");w.textContent=t||"";w.hidden=!t;if(!t||!window.saveToast)return;
+ const r=w.getBoundingClientRect();if(document.querySelector(".hwwin:not([hidden])")||r.bottom<=0||r.top>=innerHeight)saveToast("⚠ "+t,"err")}
 function say(t,me){const m=document.createElement("div");m.className="msg"+(me?" me":"");m.textContent=t;$("log").append(m);$("log").scrollTop=1e9;return m}
 
 function clean(o){

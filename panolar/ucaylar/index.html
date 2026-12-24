@@ -1402,7 +1402,9 @@ const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textCont
 const btn=(txt,fn,cls)=>{const b=el("button",txt,cls);b.type="button";b.onclick=fn;return b};
 /* İki dokunuşlu onay: ilk dokunuş uyarır, 4 sn içinde ikinci dokunuş uygular */
 function sureBtn(txt,fn,cls,arm){const b=btn(txt,()=>{if(b.dataset.arm){clearTimeout(b._t);delete b.dataset.arm;fn();return}b.dataset.arm=1;b.textContent=arm||"Emin misiniz? Tekrar dokunun";b._t=setTimeout(()=>{delete b.dataset.arm;b.textContent=txt},4000)},cls);return b}
-function warn(t){$("warn").textContent=t;$("warn").hidden=!t}
+/* Uyarı sayfanın başındaki satıra yazılır; o satır görünmüyorsa (üstte pencere açık ya da sayfa kaymış) ekranda bildirim olarak da çıkar */
+function warn(t){const w=$("warn");w.textContent=t||"";w.hidden=!t;if(!t||!window.saveToast)return;
+ const r=w.getBoundingClientRect();if(document.querySelector(".hwwin:not([hidden])")||r.bottom<=0||r.top>=innerHeight)saveToast("⚠ "+t,"err")}
 const newId=()=>"k"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const key=r=>JSON.stringify([r.tur,r.cuz,r.sure,r.bas,r.son,r.kisi||"",r.kendi?1:0]);
 const stamp=()=>new Date().toLocaleString("tr-TR",{dateStyle:"medium",timeStyle:"short"});
@@ -1504,12 +1506,12 @@ function askGive(a){return new Promise(res=>{
  box.append(el("p",`${kim} →\n`+a.map(label).join("\n")+"\nverilsin mi?"));
  if(who.length)box.append(el("p","⚠ Bu yerin bir kısmı ya da tamamı zaten verilmiş: "+who.join(", "),"warnline"));
  const r=el("div",null,"row"),done=v=>{box.remove();res(v)};
- r.append(btn("Uygula",()=>done(true),"main"),btn("Vazgeç",()=>done(false)));box.append(r);document.body.append(box)})}
+ r.append(btn(who.length?"Yine de ver":"Uygula",()=>done(true),"main"),btn("Vazgeç",()=>done(false)));box.append(r);document.body.append(box)})}
 if(!document.getElementById("giveaskcss")){const st=document.createElement("style");st.id="giveaskcss";st.textContent=".giveask{position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:var(--card,#fff);color:inherit;border:2px solid var(--accent,#2f6f4f);border-radius:12px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:560px;margin:0 auto;display:grid;gap:8px}.giveask p{margin:0;white-space:pre-line;font-weight:600}.giveask .warnline{color:#b3412f;font-weight:600}.giveask .row{display:flex;gap:8px}";document.head.append(st)}
-async function manual(a,d,meta){if(busy)return;const ver=a.length&&!d.length;
+async function manual(a,d,meta){if(busy)return warn("Önceki işlem kaydediliyor, birkaç saniye sonra yeniden deneyin.");const ver=a.length&&!d.length;
  /* İsimsiz yer verilmez: "Kime?" boşsa uyarılır, kutuya gidilir */
  if(ver&&a.every(r=>!String(r.kisi||"").trim())){warn("Önce “Kime?” kutusuna isim yazın.");const k=$("altKime")||$("who")||$("gwho");if(k){k.focus();k.scrollIntoView?.({block:"center",behavior:"smooth"})}return}
- if(ver&&!(await askGive(a)))return;busy=true;render();try{const n=await apply(a,d,ver?{...meta,waYok:true}:meta);if(!n.bekliyor)warn("");
+ if(ver&&!(await askGive(a)))return;busy=true;render();try{const n=await apply(a,d,ver?{...meta,waYok:true}:meta);if(ver&&!n.eklenen&&!n.silinen)warn("Bu yer zaten aynı kişiye yazılı; yeni kayıt eklenmedi.");else if(!n.bekliyor)warn("");
  /* Panodan yer/sure verilince WhatsApp bildirimi hemen alttan açılır (yalnız toast'a kalmaz) */
  if(ver&&n.wa)setTimeout(()=>{try{givePanelU(n.wa.n,n.wa.wm)}catch(e){}},0)}catch(e){warn("Kaydedilemedi. Bağlantınızı ve düzenleme izninizi kontrol edip yeniden deneyin.")}busy=false;render()}
 
@@ -1675,7 +1677,10 @@ function detail(st){
  const p1=field("input","p1","İlk s."),p2=field("input","p2","Son s.");[p1,p2].forEach(i=>{i.type="number";i.min=1;i.max=j.pages});
  const add=(r,t)=>manual([{...r,kisi:who.value}],[],{baslik:t});
  const r1=el("div",null,"row");r1.append(who,btn("Cüzün tamamını ver",()=>add({tur:"cuz",cuz:sel},"Cüz verildi"),"main"));
- const r2=el("div",null,"row tek1");r2.append(el("span","Sayfa","tlb"),p1,p2,btn("↵",()=>{const r={tur:"sayfa",cuz:sel,bas:+p1.value,son:+p2.value};if(!clean(r))return warn(`Cüz içi sayfa 1 ile ${j.pages} arasında olmalı ve ilk sayfa son sayfadan büyük olmamalı.`);add(r,"Sayfa verildi")},"main ent"));r2.lastChild.title="Sayfaları ver";r2.lastChild.setAttribute("aria-label","Cüz içi sayfaları ver");
+ const r2=el("div",null,"row tek1");r2.append(el("span","Sayfa","tlb"),p1,p2,btn("↵",()=>{const f=+p1.value,t=+(p2.value||p1.value),r={tur:"sayfa",cuz:sel,bas:f,son:t};if(clean(r))return add(r,"Sayfa verildi");
+  /* Cüz içi numara yerine bu cüzün mushaf sayfası yazılmışsa (ör. 6. cüzde 116–120) o sayfalar verilir */
+  if(isInt(f,Math.max(j.p1,1),j.p2)&&isInt(t,f,j.p2))return giveMushaf(f,t,who.value);
+  warn(p1.value?`Bu cüz için 1–${j.pages} (cüz içi) ya da ${Math.max(j.p1,1)}–${j.p2} (mushaf) arası sayfa yazın; ilk sayfa sondan büyük olmasın.`:"Önce ilk sayfayı yazın.")},"main ent"));r2.lastChild.title="Sayfaları ver";r2.lastChild.setAttribute("aria-label","Cüz içi sayfaları ver");
  const m1=field("input","dm1","İlk s."),m2=field("input","dm2","Son s.");[m1,m2].forEach(i=>{i.type="number";i.min=1;i.max=604});
  const r4=el("div",null,"row tek1");r4.append(el("span","Mushaf","tlb"),m1,m2,btn("↵",()=>giveMushaf(+m1.value,+(m2.value||m1.value),who.value),"main ent"));r4.lastChild.title="Mushaf sayfalarını ver";r4.lastChild.setAttribute("aria-label","Mushaf sayfalarını ver");
  /* Sure verme, verilen yerler ve boş yerler ayrı sayfalarda açılır */
