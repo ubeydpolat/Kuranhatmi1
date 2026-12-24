@@ -6,6 +6,7 @@
 <title>Risale-i Nur Külliyatı</title>
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
 <script src="../oku/arka.js?v=20261222a"></script>
+<script src="../oku/bolum.js?v=20261224a"></script>
 <script src="lugat.js?v=20261224g"></script>
 <script>
 /* Renk tonları: 🌙/☀️ düğmesine basılı tutunca gündüz ve gece için ayrı ton seçilir (hp_ton_g / hp_ton_k); diğer okuma sayfalarıyla ortak */
@@ -1178,6 +1179,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         kelCiz(x.s, x.ix, x.off, x.len);
       });
     }
+    /* önceden konmuş, isim verilmemiş işaretler bölüm ismini alır (bir kez) */
+    (function () { var L = tumIsaretler(), d = 0; L.forEach(function (x) { if (x.kod === KOD && !x.bl) { HPBolum.duzelt(kitap, x); d = 1; } }); if (d) isaretYaz(L); })();
     isaretGoster();
     window.rkIsaretGoster = isaretGoster;   /* büyüt/küçült ve ekran döndürmede katmanı tazelemek için */
     addEventListener("resize", isaretGoster); addEventListener("orientationchange", function () { setTimeout(isaretGoster, 60); });
@@ -1423,7 +1426,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var s = +p.closest(".sayfa").dataset.s, ix = +p.dataset.ix;
       var off = kelime ? kelime.off : 0, len = kelime ? kelime.len : ((p.textContent || "").trim().slice(0, 20).length);
       var var_ = tumIsaretler().filter(function (x) { return x.kod === KOD && x.s === s && x.ix === ix && x.off === off && x.len === len; })[0];
-      var ozet = kelime ? kelime.metin : ((p.textContent || "").trim().slice(0, 30) || ("Sayfa " + s));
+      var ozet = HPBolum.ad(kitap, KOD, s, ix);   /* isim yazılmazsa: bölüm, yoksa kitap ismi */
       var d = document.createElement("div"); d.className = "perde";
       d.innerHTML = '<div class="kutu"><h3>Sayfa ' + s + '</h3>' +
         (var_
@@ -1438,7 +1441,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         var b = e.target.closest("button"); if (!b) { if (hazir && e.target === d) d.remove(); return; }
         if (b.dataset.i === "koy") {
           var ad = (d.querySelector(".isAd") || {}).value, L2 = tumIsaretler();
-          L2.push({ kod: KOD, s: s, ix: ix, off: off, len: len, ad: (ad || "").trim() || ozet, t: Date.now() });
+          L2.push({ kod: KOD, s: s, ix: ix, off: off, len: len, ad: (ad || "").trim() || ozet, bl: ozet, t: Date.now() });
           isaretYaz(L2); isaretGoster(); ipucu("🔖 İşaret eklendi");
         } else if (b.dataset.i === "sil") { isaretYaz(tumIsaretler().filter(function (x) { return !(x.kod === KOD && x.s === s && x.ix === ix && x.off === off && x.len === len); })); isaretGoster(); }
         d.remove();
@@ -1750,7 +1753,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
           r.querySelectorAll(".isIk")[0].onclick = function () {
             var dd = alt('<input maxlength="30" value="' + esc(x.ad) + '"><button type="button" class="ok">Kaydet</button><button type="button" class="v">Vazgeç</button>'), inp = dd.querySelector("input");
             inp.focus(); inp.select();
-            var kaydet = function () { var L2 = tumIsaretler(), y = L2.filter(function (z) { return z.t === x.t && z.kod === x.kod; })[0]; if (y) { y.ad = inp.value.trim() || y.ad; x.ad = y.ad; } isaretYaz(L2); ciz(); };
+            var kaydet = function () { var L2 = tumIsaretler(), y = L2.filter(function (z) { return z.t === x.t && z.kod === x.kod; })[0]; if (y) { y.ad = inp.value.trim() || y.bl || y.ad; x.ad = y.ad; } isaretYaz(L2); ciz(); };
             dd.querySelector(".ok").onclick = kaydet; inp.addEventListener("keydown", function (e) { if (e.key === "Enter") kaydet(); });
             dd.querySelector(".v").onclick = function () { dd.remove(); };
           };
