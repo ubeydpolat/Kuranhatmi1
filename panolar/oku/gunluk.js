@@ -116,44 +116,30 @@
     });
   }
 
-  /* ---------- Yenilikler: uygulamaya eklenen yeni özellikler (hata düzeltmeleri değil), her cihazda bir kez (eklendiği günden 30 gün boyunca) gösterilir ----------
-     Birden çok yenilik tek kartta alt alta yazılır (en yenisi üstte). Yazılar kısa ve sade olur.
-     Yeni bir değişiklik eklenince listeye yeni kimlikle (id) bir satır eklenir. g: eklendiği gün (yıl, ay, gün).
-     k: konu. Aynı konudaki düzenlemelerden yalnız en sondaki (listede en altta olan) gösterilir; o görülünce konunun hepsi görülmüş sayılır.
-     Bu yüzden aynı konuya yeni satır eklenince yazısı o özelliğin son hâlini bütün olarak anlatmalı. */
-  var YENILIK = [
-    { id: "n:20261219-hatim", g: [2026, 12, 19], s: "📥", y: "Hatimden yer almak", alt: "Ana ekranın altındaki “Hatim al” ile yer alabilirsiniz." },
-    { id: "n:20261219-gece", k: "tema", g: [2026, 12, 19], s: "🌙", y: "Gece ve gündüz", alt: "🌙/☀️ düğmesiyle değişir; basılı tutunca renk tonu seçilir." },
-    { id: "n:20261219-okunmayan", g: [2026, 12, 19], s: "🔔", y: "Okunmayan yerler", alt: "“Okunmadı” yazısına dokununca okunmayan yerler açılır." },
-    { id: "n:20261219-tel", g: [2026, 12, 19], s: "📱", y: "Telefonumu ekle", alt: "Numaranızı ☰ Menü'den kaydedebilirsiniz." },
-    { id: "n:20261220-haftalik", g: [2026, 12, 20], s: "📅", y: "Haftalık Kur'an Hatmi", alt: "Haftada bir cüz okunur. İsteyenler Hatim al'dan yer alabilir." },
-    { id: "n:20261220-30gun", g: [2026, 12, 20], s: "🗓", y: "Aylık Kur'an Hatmi", alt: "Ayda bir cüz okunur. İsteyenler Hatim al'dan yer alabilir." },
-    { id: "n:20261220-aksaklik", g: [2026, 12, 20], s: "⚠️", y: "Aksaklık bildir", alt: "Gördüğünüz aksaklığı ☰ Menü'den yazabilirsiniz." },
-    { id: "n:20261220-sahsi", g: [2026, 12, 20], s: "📗", y: "Şahsî Kur'an Hatmi", alt: "Hatim al'dan kendi hatminizi oluşturabilirsiniz." },
-    { id: "n:20261220-hizbk-oku", k: "hizbk", g: [2026, 12, 20], s: "📘", y: "Hizbü'l-Kur'an Hatmi", alt: "Hizbü'l-Kur'an Hatmi konuldu. İsteyenler Hatim al'dan yer alabilir." },
-    { id: "n:20261220-sonraki", g: [2026, 12, 20], s: "⏭", y: "Önceden okuma", alt: "“Sonrakini oku” ile ileriki yerinizi önceden okuyabilirsiniz." },
-    { id: "n:20261220-sayac2", k: "sayac", g: [2026, 12, 20], s: "📿", y: "Yeni sayaç", alt: "Tekrarlı okumalarda yazıya ya da +1'e dokununca sayar." },
-    { id: "n:20261220-digeryer", g: [2026, 12, 20], s: "📚", y: "Diğer yerleriniz", alt: "Okumanın sonunda diğer hatimlerdeki yerleriniz sıralanır." },
-    { id: "n:20261220-hatimduasi", g: [2026, 12, 20], s: "🤲", y: "Hatim Duası", alt: "Kur'an'ın sonuna Hatim Duası konuldu." },
-    { id: "n:20261221-gecmis", g: [2026, 12, 21], s: "📊", y: "Okuma geçmişi", alt: "Okuduklarınızı ☰ Menü → Okuma geçmişi'nde görebilirsiniz." },
-    { id: "n:20261221-yarim", g: [2026, 12, 21], s: "➗", y: "Yarım cüz", alt: "Hatim al'dan yarım cüz alınabilir." },
-    { id: "n:20261221-songun", g: [2026, 12, 21], s: "⏳", y: "Son okuma günü", alt: "Haftalık ve aylık cüzlerin son günü kartta yazar; “okunmadı” uyarısı yalnız son gün gelir." },
-    { id: "n:20261221-otogizle", g: [2026, 12, 21], s: "⛶", y: "Otomatik tam ekran", alt: "Okurken üst bölüm kendiliğinden gizlenir; ekrana dokununca geri gelir." },
-    { id: "n:20261221-ustcubuk", g: [2026, 12, 21], s: "📄", y: "Yeni üst çubuk", alt: "Okurken kaçıncı sayfada olduğunuz artık üstte görünür." },
-    { id: "n:20261221-yatay", g: [2026, 12, 21], s: "📿", y: "Yatay sayaç", alt: "İstiğfar ve Tefriciye'de telefon yan dönünce sayaç sağa geçer." },
-    { id: "n:20261221-tefriciye2", g: [2026, 12, 21], s: "👥", y: "Salât-ı Tefriciye", alt: "Artık yer alınmıyor. Okuyup “Kaydet”e dokunun; tesbihle okuyan önce “Sayı gir”den ekler." },
-    { id: "n:20261221-hizbkgecis", g: [2026, 12, 21], s: "📘", y: "Hizbü'l-Kur'an'da geçiş", alt: "Başta önceki, sonda sonraki bölüme geçiş düğmesi konuldu." },
-    { id: "n:20261221-kartgecis", k: "gecis", g: [2026, 12, 21], s: "📖", y: "Yeni sayfa geçişi", alt: "Parmakla fırlatınca yeni sayfa eskisinin üzerine kart gibi gelir." },
-    { id: "n:20261221-gecissec", k: "gecis", g: [2026, 12, 21], s: "📖", y: "Sayfa geçiş efekti", alt: "Okurken üstteki sayfa numarasına basılı tutunca sayfa geçiş efekti ve hızı seçilir." },
-    { id: "n:20261221-arka", k: "tema", g: [2026, 12, 21], s: "🖼", y: "Kendi arka planınız", alt: "🌙/☀️ düğmesine basılı tutunca renk tonu seçilir, kendi resminiz de konabilir." },
-    { id: "n:20261222-gunes", g: [2026, 12, 22], s: "🕌", y: "Güneş vakti de kartta", alt: "Vakte dokununca açılan kartta artık Güneş de ayrı gösteriliyor (İmsak, Güneş, Öğle, İkindi, Akşam, Yatsı)." }
-  ];
-  var ynGor = LSj("hp_yenilik", {});
-  /* Uygulamayı bu cihazda ilk kez açan (yeni kuran) kişiye eski yenilikler gösterilmez: hepsi görülmüş sayılır.
+  /* ---------- Yenilikler: uygulamaya eklenen yeni özellikler (hata düzeltmeleri değil) ----------
+     Liste yenilik.json'dadır (açıklaması CLAUDE.md'de). Bir yenilik ancak yönetici "Göster" dedikten sonra okuyuculara çıkar
+     (yonetici.js → Bildirimler → Değişiklikler → Yenilikler; açık olanlar sunucudan okuAyar ile gelir: hp_yn_acik = { id: [1|0, karar anı ms] }).
+     Her cihazda bir kez, açıldığı günden 30 gün boyunca gösterilir. Aynı konudan (k) açık olanların yalnız listede en altta olanı gösterilir. */
+  var ynGor = LSj("hp_yenilik", {}), YN = [];
+  /* Uygulamayı bu cihazda ilk kez açan (yeni kuran) kişiye o âna kadar açılmış yenilikler gösterilmez.
      Önceden kullanmış sayılmak için: yenilik/günlük kart görmüş, isimle girmiş ya da bir şey okumuş olmak. */
   if (!LSg("hp_yenilik") && !LSg("hp_gk_gor") && !LSg("hp_oku_ad") && !LSg("hp_son_sayfa")) {
-    YENILIK.forEach(function (x) { ynGor[x.id] = BUGUN; });
-    LSs("hp_yenilik", JSON.stringify(ynGor));
+    LSs("hp_yenilik", "{}"); LSs("hp_yn_ilk", String(Date.now()));
+  }
+  function ynAcik() {   /* gösterilecek kimlikler */
+    var A = LSj("hp_yn_acik", {}) || {}, ilk = +LSg("hp_yn_ilk") || 0;
+    return Object.keys(A).filter(function (id) { var x = A[id]; return x && x[0] === 1 && !ynGor[id] && x[1] > ilk && Date.now() - x[1] < 30 * 864e5; });
+  }
+  /* açık yeniliklerin sunucudan gelmesi beklenir; gösterilecek yoksa liste hiç indirilmez */
+  function ynAl() {
+    return Promise.resolve(M.ayarGeldi).then(function () {
+      var H = ynAcik(); if (!H.length) return;
+      return fetch("yenilik.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : []; }).then(function (L) {
+        var A = LSj("hp_yn_acik", {}) || {};
+        L = L.filter(function (x) { return A[x.id] && A[x.id][0] === 1; });
+        YN = L.filter(function (x, i) { return H.indexOf(x.id) >= 0 && (!x.k || !L.slice(i + 1).some(function (y) { return y.k === x.k; })); });
+      });
+    }).catch(function () {});
   }
 
   /* ---------- Panodan gönderilen mesajlar (Mesajlar → 📲 Uygulamaya): her mesaj bu cihazda bir kez, Kapat'a basılana kadar ---------- */
@@ -206,13 +192,12 @@
     var k = LSg("hp_key"), api = (window.HP_APILER || [])[0]; if (!k || !api) return;
     fetch(api, { method: "POST", body: JSON.stringify({ op: "talepIsle", islem: "gor", id: id, k: k }), redirect: "follow" }).catch(function () {});
   }
+  function ynKart(x) { return { id: x.id, s: x.s, y: "Yenilik: " + x.y, alt: x.alt, yn: 1 }; }
   function yenilikler() {
-    var L = YENILIK.filter(function (x) { return !ynGor[x.id] && BUGUN - Math.round(Date.UTC(x.g[0], x.g[1] - 1, x.g[2]) / 864e5) <= 30; });
-    /* aynı konudan yalnız en sondaki */
-    L = L.filter(function (x, i) { return !x.k || !L.slice(i + 1).some(function (y) { return y.k === x.k; }); });
-    if (L.length < 2) return L.map(function (x) { return { id: x.id, k: x.k, s: x.s, y: "Yenilik: " + x.y, alt: x.alt, yn: 1 }; });
-    /* çoksa tek kart: en yeni 6'sı yazılır, hepsi görülmüş sayılır */
-    return [{ id: "n:toplu", L: L, s: "✨", y: "Yenilikler", alt: L.slice(-6).reverse().map(function (x) { return x.s + " " + x.alt; }).join("\n"), yn: 1, ms: 1 }];
+    if (YN.length < 2) return YN.map(ynKart);
+    /* çoksa tek kart: en yeni 6'sı; kalanlar uygulamanın sonraki açılışında */
+    var L = YN.slice(-6);
+    return [{ id: "n:toplu", L: L, s: "✨", y: "Yenilikler", alt: L.slice().reverse().map(function (x) { return x.s + " " + x.alt; }).join("\n"), yn: 1, ms: 1 }];
   }
 
   /* ---------- kartlar: sırayla, deste gibi ---------- */
@@ -260,7 +245,7 @@
       setTimeout(ciz, 280);
     }
     ciz();
-    if (deneme) return;
+    if (deneme) return d;
     S.forEach(function (x) { if (x.gv) gorevGor(x.gv); if (x.o) ortGor[x.id] = BUGUN; else if (x.yn) (x.L || [x]).forEach(function (z) { ynGor[z.id] = BUGUN; }); else if (x.ms) msGor[x.id] = BUGUN; else gor.i[x.id] = 1; });
     LSs("hp_yenilik", JSON.stringify(ynGor)); LSs("hp_msj_gor", JSON.stringify(msGor)); LSs("hp_gk_gor", JSON.stringify(gor)); LSs("hp_gk_ortak", JSON.stringify(ortGor));
   }
@@ -280,17 +265,17 @@
     bitti = true;
     var O = window.HPOrtak ? HPOrtak.hazir() : null, MS = [];
     var bitir = function (O) { var yerel = tebrikler().concat(liste ? yerler() : []), S = MS.concat(yerel).concat(ortaklar(O)).concat(yenilikler()).filter(yeni); if (S.length && !acik) goster(S); };
-    /* mesajlar ve ortak okumalar sunucudan en çok 3 sn beklenir */
+    /* mesajlar, ortak okumalar ve açık yenilikler sunucudan en çok 3 sn beklenir */
     var oldu = false, zz = setTimeout(function () { if (!oldu) { oldu = true; bitir(O); } }, 3000);
     var msP = liste ? Promise.all([mesajlar(), gorevler()]).then(function (R) { MS = R[0].concat(R[1]); }) : Promise.resolve();
     var orP = (O || !window.HPOrtak || kayitsiz) ? Promise.resolve(O) : HPOrtak.veri().then(function (L) { O = L; return L; }, function () { return O; });
-    Promise.all([msP, orP, liste ? window.hpEsit : 0]).then   /* hpEsit: sunucudaki "Okudum" işaretleri */
+    Promise.all([msP, orP, liste ? window.hpEsit : 0, ynAl()]).then   /* hpEsit: sunucudaki "Okudum" işaretleri */
       (function () { if (oldu) return; oldu = true; clearTimeout(zz); bitir(O); });
   }
   setTimeout(bak, 1200);
 
   /* yönetici denemesi: o günün satırlarıyla (görülmüş olsa da), yoksa örnekle */
-  window.HPGunluk = { dene: function () {
+  window.HPGunluk = { yenilik: function (x) { return goster([ynKart(x)], true); }, dene: function () {
     var S = tebrikler().concat(yerler()).concat(ortaklar(window.HPOrtak && HPOrtak.hazir()));
     if (!S.filter(function (x) { return !x.s; }).length) S.unshift({ id: "t:ornek", y: T("gk_tebrik", { ad: TEBRIK.reg }) });
     if (!S.filter(function (x) { return x.s; }).length) S.push({ id: "y:ornek", s: "📖", y: T("gk_bugun", { yer: "12. cüz" }) });
