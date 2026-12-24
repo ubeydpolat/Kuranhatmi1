@@ -13,11 +13,11 @@ fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
 
 <meta charset="utf-8">
-<script src="../claude-free.js?v=20261221k5"></script>
+<script src="../claude-free.js?v=20261224a"></script>
 <script src="../ayet-bas.js?v=20261211a"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#000000"><style>/* Telefonun saat çubuğunun arkası her sayfada siyah; sayfa çubuğun altına uzanan telefonda da */html::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#000;z-index:2147483647;pointer-events:none}</style>
 <title>Mübarek Gün Hatimleri</title>
 <meta property="og:title" content="Hatim – Cüz Al">
 <meta property="og:description" content="Boş bir cüze dokunup adınızı yazarak hatme katılın.">
@@ -865,5 +865,6 @@ if (MOD === "katil") katilim(); else yonetim();
   window.titresim = v => { on = !!v; try { localStorage.setItem("titresim", on ? "1" : "0"); } catch (e) {} };
 }
 </script>
+<script src="../oku/guncel.js?v=20261224c" data-sayfa="pano"></script>
 </body>
 </html>

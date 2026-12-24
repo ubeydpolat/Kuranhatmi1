@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000"><style>/* Telefonun saat çubuğunun arkası her sayfada siyah; sayfa çubuğun altına uzanan telefonda da */html::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#000;z-index:2147483647;pointer-events:none}</style>
 <title>Risale-i Nur Külliyatı</title>
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
 <script src="../oku/arka.js?v=20261222a"></script>
@@ -164,8 +165,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   @media (prefers-color-scheme:dark) { :root:not([data-theme=light]) { --arap:#ff9d92; } }
   .metinD .ar { color:var(--arap); font-size:1.4em; word-spacing:0; }
   /* Türkçe cümlenin içindeki Arapça ibare bölünmez: satırın kalanına sığmıyorsa bütünüyle alt satıra iner.
-     Yalnız bir satıra sığacak kısa ibarelere verilir (arapSar: AR_KISA); uzunlar eskisi gibi satırdan satıra akar. */
+     Yalnız bir satıra sığacak kısa ibarelere verilir (arapSar: AR_KISA); uzunlar kendi satırlarında durur (.arM). */
   .metinD .arB { display:inline-block; max-width:100%; }
+  .metinD .arM { display:block; margin:.15em 0; }   /* uzun ibare müstakil: kendi satırında başlar, Türkçe devamı alt satırdan gelir */
   .metinD .arBos { font-size:0; }   /* ibare ile noktalama arasındaki fazla boşluk: metinde durur (işaretlerin yeri kaymasın), görünmez */
   .metinD p { margin:0 0 .85em; }
   .metinD .sb { display:block; height:0; margin-top:.85em; }
@@ -317,8 +319,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     return arYeh(s).replace(/[^ \u00A0]+/g, function (w) { w = esc(w); return /[\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]/.test(w) ? '<span class="hw" data-t="' + w + '">' + w + "</span>" : w; });
   };
   var AR_KISA = 30;   /* harekesiz harf sayısı */
-  /* Birden çok kelimeli kısa ibare, bitişiğindeki tırnak/parantez ve noktalamayla birlikte .arB kutusuna alınır (satır sonunda
-     bölünmez). Tamamı sağdan sola olan paragrafta (sagdan) gerekmez. Karakter sayısı değişmez: işaretler harf sırasıyla kayıtlı. */
+  /* Türkçe metnin içindeki çok kelimeli ibare, bitişiğindeki tırnak/parantez ve noktalamayla birlikte kutuya alınır: kısa ise .arB
+     (satır içinde, bölünmez), uzun ise .arM (müstakil satırlarda). Tamamı sağdan sola olan paragrafta (sagdan) gerekmez.
+     Karakter sayısı değişmez: işaretler harf sırasıyla kayıtlı. */
   var arapSar = function (t, sagdan) {
     t = String(t == null ? "" : t);
     var son = 0, out = "", m;
@@ -327,15 +330,15 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var once = t.slice(son, m.index), ar = '<span class="ar" dir="rtl">' + esc(arYeh(m[0])) + "</span>";
       son = ARAP_RE.lastIndex;
       if (!sagdan) {
-        var kutu = /[ \u00A0]/.test(m[0]) && m[0].replace(/[^\u0621-\u064A\u0671-\u06D3]/g, "").length <= AR_KISA, bas = kutu ? /["'“‘«(\[]*$/.exec(once)[0] : "";
-        var ek = /^( *)([.,;:!?…]+["'”’»)\]]*)|^()(["'”’»)\]]+[.,;:!?…]*)/.exec(t.slice(son, son + 12)), kuyruk = "";
+        var kutu = /[ \u00A0]/.test(m[0]), uzun = kutu && m[0].replace(/[^\u0621-\u064A\u0671-\u06D3]/g, "").length > AR_KISA, bas = kutu ? /["'“‘«(\[]*$/.exec(once)[0] : "";
+        var ek = /^( *)([.,;:!?…]+["'”’»)\]]*)|^()(["'”’»)\]\u202A-\u202E]+[.,;:!?…]*)/.exec(t.slice(son, son + 12)), kuyruk = "";
         if (ek) {
           var bos = ek[1] || "";
           kuyruk = (bos ? '<span class="arBos">' + bos + "</span>" : "") + esc(ek[2] || ek[4]);
           son += ek[0].length;
         }
         once = once.slice(0, once.length - bas.length);
-        ar = kutu ? '<span class="arB">' + esc(bas) + ar + kuyruk + "</span>" : ar + kuyruk;
+        ar = kutu ? (uzun ? '<span class="arM" dir="rtl">' : '<span class="arB">') + esc(bas) + ar + kuyruk + "</span>" : ar + kuyruk;
         ARAP_RE.lastIndex = son;
       }
       out += esc(once) + ar;
@@ -526,7 +529,12 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     var ac = s.hasAttribute("hidden");
     s.toggleAttribute("hidden", !ac); b.setAttribute("aria-expanded", ac ? "true" : "false");
   });
-  $("#geri").onclick = function () { if (GERI) location.href = GERI; else if (history.length > 1) history.back(); else location.href = TABAN + "oku/"; };
+  /* Geldiği sayfaya geçmişte geri gidilir, yeni kayıt eklenmez: yoksa ana ekranda telefonun geri tuşu kitabı yeniden açar */
+  $("#geri").onclick = function () {
+    var adim = 1 + (+(history.state && history.state.rkPerde) || 0), ayni = false;
+    try { var x = new URL(document.referrer), y = new URL(GERI, location.href); ayni = x.origin === y.origin && x.pathname.replace(/index\.html$/, "") === y.pathname.replace(/index\.html$/, ""); } catch (e) {}
+    if (history.length > adim && (ayni || !GERI)) history.go(-adim); else location.replace(GERI || TABAN + "oku/");
+  };
 
   /* ---------- gece/gündüz + renk tonu (diğer okuma sayfalarıyla aynı hp_tema/hp_ton_g/hp_ton_k anahtarları) ---------- */
   function temaYaz() { $("#tema").textContent = document.documentElement.getAttribute("data-theme") === "dark" ? "☀️" : "🌙"; }
@@ -1242,6 +1250,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
 
   /* ---------- kitap verisini yükle ---------- */
   if (!KOD) { $("#icerik").innerHTML = '<div class="yuk">Kitap belirtilmedi.</div>'; return; }
+  window.HPGuncelEk = "veri/" + KOD + ".json";   /* guncel.js: yönetici, açık kitabın düzeltilen metnini de görsün */
   fetch("veri/" + KOD + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(basla).catch(function () {
     $("#icerik").innerHTML = '<div class="yuk">Bu kitap henüz yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.</div>';
   });
@@ -1434,7 +1443,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       p.addEventListener("click", function (e) { if (e.target === p) p.remove(); });
     }
     function atifGit(x) {
-      if (x.kod !== KOD) { location.href = "?k=" + x.kod + "&s=" + x.s + "&ix=" + x.ix + "&off=" + x.off + "&len=" + x.len + (GERI ? "&geri=" + encodeURIComponent(GERI) : ""); return; }
+      if (x.kod !== KOD) { window.rkGidiyor = 1; location.href = "?k=" + x.kod + "&s=" + x.s + "&ix=" + x.ix + "&off=" + x.off + "&len=" + x.len + (GERI ? "&geri=" + encodeURIComponent(GERI) : ""); return; }
       isaretGit(x, true);
     }
     function atifKonuyaEkle(yer, konu, tur) {
@@ -1631,7 +1640,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       function git(kod, sNo) {
         p.remove();
         if (kod === KOD) { var e = document.getElementById("s" + sNo); if (e) e.scrollIntoView({ block: "start" }); return; }
-        location.href = "?k=" + kod + "&s=" + sNo + (GERI ? "&geri=" + encodeURIComponent(GERI) : "");
+        window.rkGidiyor = 1; location.href = "?k=" + kod + "&s=" + sNo + (GERI ? "&geri=" + encodeURIComponent(GERI) : "");
       }
       function kelimeSiniriIleri(ham, i) { while (i < ham.length && ham[i] !== " ") i++; return i; }
       function onizleKes(ham, yer, qUzun) {
@@ -1875,6 +1884,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
           aracCiz(); return;
         }
       }
+      /* bilgi penceresi açıkken dışarıya ilk dokunuş yalnız pencereyi kapatır; seçim ve düğmeler kalır */
+      if (aracKat.querySelector(".aracIp")) { aktifSec.bilgiKapandi = true; aracCiz(); return; }
       aracKapat();
     }, true);
     addEventListener("resize", function () { if (aracKat) aracCiz(); });
@@ -2257,30 +2268,37 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
 <script>
 /* Geri tuşu: açık bir panel (.perde — Menü, Kitap içinde ara, Tarih çevir, İşaretler, Sayfaya git vb.)
    ya da açık bir seçim araç çubuğu (.aracSar) varken telefonun/tarayıcının geri tuşu kitaptan
-   çıkarmasın, önce onu kapatsın. */
+   çıkarmasın, önce onu kapatsın.
+   Geçmişteki adım sayısı (rkPerde) hep açık pencere sayısı kadardır: pencere dokunarak kapanınca adımı da
+   geri alınır; yoksa adımlar birikir ve geri tuşu defalarca basılsa da kitaptan çıkmaz. */
 (function () {
-  var derinlik = 0, geriyeDonuyor = false;
-  var acikMi = function (n) { return n.nodeType === 1 && n.classList && (n.classList.contains("perde") || n.classList.contains("aracSar")); };
-  new MutationObserver(function (muts) {
-    muts.forEach(function (mu) {
-      mu.addedNodes.forEach(function (n) {
-        if (acikMi(n)) {
-          if (!geriyeDonuyor) { try { history.pushState({ rkPerde: ++derinlik }, ""); } catch (e) {} }
-        }
-      });
-      mu.removedNodes.forEach(function (n) {
-        if (acikMi(n) && derinlik > 0) derinlik--;
-      });
-    });
-  }).observe(document.body, { childList: true });
+  var bekle = 0, bizden = 0;   /* bizden: geri tuşu değil, kapanan pencerenin adımını biz geri alıyoruz */
+  var aciklar = function () { return document.querySelectorAll("body > .perde, body > .aracSar"); };
+  var derinlik = function () { return +(history.state && history.state.rkPerde) || 0; };
+  /* pencere açıkken/kapanırken geçmişte gezinmek okunan yeri kaydırmasın */
+  var kaydirma = function (v) { try { history.scrollRestoration = v; } catch (e) {} };
+  function geriAl() {
+    var fazla = derinlik() - aciklar().length;
+    if (fazla <= 0 || window.rkGidiyor) return;   /* başka kitaba geçilirken geçiş bozulmasın */
+    bizden = Date.now(); history.go(-fazla);
+  }
+  function esitle() {
+    var n = aciklar().length, d = derinlik(); clearTimeout(bekle);
+    if (n > d) { kaydirma("manual"); while (d < n) { try { history.pushState({ rkPerde: ++d }, ""); } catch (e) { break; } } }
+    else if (n < d) bekle = setTimeout(geriAl, 100);   /* çubuk yeniden çizilirken ya da pencereden pencereye geçerken adım aynı kalır */
+    else if (!d) kaydirma("auto");
+  }
+  new MutationObserver(esitle).observe(document.body, { childList: true });
   addEventListener("popstate", function () {
-    if (window.rkAracAcikMi && window.rkAracAcikMi()) {
-      geriyeDonuyor = true; window.rkAracKapat(); setTimeout(function () { geriyeDonuyor = false; }, 0);
-      return;
+    if (bizden && Date.now() - bizden < 1000) bizden = 0;
+    else for (var n = aciklar().length - derinlik(); n > 0; n--) {
+      if (window.rkAracAcikMi && window.rkAracAcikMi()) window.rkAracKapat();
+      else { var L = document.querySelectorAll("body > .perde"); if (L.length) L[L.length - 1].remove(); }
     }
-    var lar = document.querySelectorAll(".perde"), son = lar[lar.length - 1];
-    if (son) { geriyeDonuyor = true; son.remove(); setTimeout(function () { geriyeDonuyor = false; }, 0); }
+    esitle();
   });
+  /* başka kitaptan geri dönülünce ya da sayfa yeniden yüklenince kalan adım geri alınır */
+  addEventListener("pageshow", function () { window.rkGidiyor = 0; setTimeout(esitle, 300); });
 })();
 </script>
 <script>
@@ -2315,5 +2333,6 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
 if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
   HPTakip(function () { return { pano: "baska", serbest: 1, y: "r", yer: document.title.slice(0, 60), gs: g, ge: g, ok: 0 }; }); })();
 </script>
+<script src="../oku/guncel.js?v=20261224c"></script>
 </body>
 </html>

@@ -9,11 +9,12 @@ var u=location.href.split("#")[0],k="hp_tazele_"+location.pathname,t=+sessionSto
 fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(eski){return fetch(u,{cache:"reload"}).then(function(r){return r.ok?r.text():null}).then(function(yeni){
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
 <meta charset="utf-8">
-<script src="../claude-free.js?v=20261221k5"></script>
+<script src="../claude-free.js?v=20261224a"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>EVRAD</title>
 <link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#000000">
 <script src="../oku/ton.js?v=20261224p1"></script>
 <style>
   :root { --bg:#FFF7EE; --ink:#1d2a24; --soft:#6b5b45; --card:#fffdf8; --line:#e8dcc2; --altin:#b8892d; --sec:rgba(184,137,45,.14); --kotu:#a3341f; --dB:#fbf0d6; --dY:#245e4a; }
@@ -227,5 +228,6 @@ function g(){var d=HPTema.now()==="dark";b.textContent=d?"☀️":"🌙";b.setAt
 b.onclick=function(){HPTema.toggle();g();};document.addEventListener("hp-tema",g);
 try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}catch(e){}g();})();
 </script>
+<script src="../oku/guncel.js?v=20261224c" data-sayfa="pano"></script>
 </body>
 </html>
