@@ -58,7 +58,7 @@
     ["Günlük bildirim kartı", "gk_ozet_hergun", "Okuma özeti: haftanın her günü okuyana", "Haftanın her günü okudunuz, maşallah."],
     ["Günlük bildirim kartı", "gk_ozet_artis", "Okuma özeti: öncekinden çok okuyana ({once} = Önceki haftadan, {fark} = sayfa sayısı)", "{once} {fark} sayfa fazla, maşallah."],
     ["Günlük bildirim kartı", "gk_ozet_soz", "Okuma özetinin altındaki söz (boşsa gösterilmez)", "“Amellerin Allah'a en sevimli olanı, az da olsa devamlı olanıdır.”"],
-    ["Günlük bildirim kartı", "gk_ozet_kaynak", "Sözün kaynağı", "Buhârî, Rikāk 18"],
+    ["Günlük bildirim kartı", "gk_ozet_kaynak", "Sözün kaynağı", "Buhârî"],
     ["Günlük bildirim kartı", "gk_oku", "Okuma düğmesi", "Oku"],
     ["Günlük bildirim kartı", "gk_kapat", "Kapat düğmesi", "Kapat"],
     ["Hatimden yer al", "yeral_baslik", "Sayfa başlığı", "Hatimden yer al"],
