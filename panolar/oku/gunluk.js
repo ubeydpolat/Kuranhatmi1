@@ -43,6 +43,7 @@
     "#gKart .b+.b{margin-left:10px}#gKart .b+.b,#gKart .b.kp{background:transparent;color:inherit;border:1.5px solid var(--altin,#b8892d)}" +
     "#gKart .kl{width:100%;max-height:46vh;overflow:auto;margin-top:12px}#gKart .kl[hidden]{display:none}#gKart .kl a{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-top:6px;border:1.5px solid #d9ad3f;border-radius:12px;color:inherit;text-decoration:none;text-align:left}#gKart .kl span{flex:1;min-width:0}#gKart .kl small{display:block;opacity:.75}#gKart .kl i{flex:none;font-style:normal;font-weight:650;font-size:.92rem}" +
     "#gKart .oz{display:flex;justify-content:center;gap:8px;width:100%;margin-top:14px}#gKart .oz span{flex:1 1 auto;min-width:0;padding:10px 6px 9px;border:1.5px solid #d9ad3f;border-radius:12px;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);font-size:.92rem;line-height:1.25}#gKart .oz b{display:block;font-size:1.4rem;line-height:1.2;white-space:nowrap}#gKart .oz b i{font-style:normal;font-size:.9rem;font-weight:650}" +
+    "@media(max-width:350px){#gKart .oz{gap:5px}#gKart .oz span{padding:9px 3px 8px;font-size:.82rem}#gKart .oz b{font-size:1.15rem}#gKart .oz b i{font-size:.8rem}}" +
     "#gKart .og{display:flex;justify-content:center;gap:8px;margin-top:14px;font-size:.8rem}#gKart .og span{width:30px;opacity:.75}#gKart .og i{display:flex;align-items:center;justify-content:center;width:26px;height:26px;margin:0 auto 3px;border-radius:50%;border:1.5px solid var(--cizgi,#e7cfa9);font-style:normal;font-weight:800}#gKart .og .v{opacity:1;font-weight:700}#gKart .og .v i{border-color:#d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}" +
     "#gKart .os{margin:14px 0 0;font-weight:700;line-height:1.4}#gKart .oh{margin:12px 0 0;font-size:1rem;line-height:1.45;font-style:italic}#gKart .oh small{display:block;font-style:normal;opacity:.75;margin-top:2px}" +
     "#gKart .sure{position:absolute;left:0;bottom:0;height:3px;background:var(--altin,#b8892b);animation:gkS " + SURE / 1000 + "s linear forwards}" +
@@ -122,12 +123,15 @@
   /* ---------- Okuma özeti: uygulamadan okuyana geçen haftanın (Pazartesi – Pazar), ay başında geçen ayın özeti ----------
      Okuma sayfalarının telefona yazdığı okuma geçmişinden (hp_gecmis) hesaplanır; hiçbir yere gönderilmez.
      Kitaptan okuyup uygulamayı yalnız yer takibi için kullanana az ya da boş sayı gösterilmez: haftada 10, ayda 30 dakikanın altında kart çıkmaz.
+     Tahmidiye, Tefriciye ve istiğfar adetleri (hp_zikir, ortak ya da şahsî) da yazılır; okuma süresi az olup bunlardan çok okuyana (OZ_ZIKIR) kart yalnız bu adetlerle çıkar.
      Az okunan gün ve önceki haftadan düşüş yazılmaz. Her dönem bir kez, günde en çok bir özet (hp_oz_gor: { h, a, g }). */
-  var OZ_HAFTA = 600, OZ_AY = 1800;
+  var OZ_HAFTA = 600, OZ_AY = 1800, OZ_ZIKIR = { tahmidiye: 3, tefriciye: 100, istigfar: 100 };
+  var ZIKIR = [["tahmidiye", "Tahmidiye"], ["tefriciye", "Tefriciye"], ["istigfar", "İstiğfar"]];
   var AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
   var ozGor = LSj("hp_oz_gor", {}) || {};
   function ozHesap(bas, son) {   /* gün numaraları, ikisi de dahil */
-    var R = { n: 0, s: 0, G: {}, gun: 0 }, L = LSj("hp_gecmis", []);
+    var R = { n: 0, s: 0, G: {}, gun: 0, Z: {}, z: 0 }, L = LSj("hp_gecmis", []), K = LSj("hp_zikir", {}) || {};
+    ZIKIR.forEach(function (x) { for (var g = bas, t = 0; g <= son; g++) t += K[g] && +K[g][x[0]] || 0; R.Z[x[0]] = t; if (t >= OZ_ZIKIR[x[0]]) R.z = 1; });
     (Array.isArray(L) ? L : []).forEach(function (x) {
       if (!x || !x.t) return; var d = new Date(x.t), g = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
       if (g < bas || g > son) return;
@@ -137,10 +141,12 @@
   }
   function ozKart(id, baslik, R, bas, once) {
     var dk = Math.round(R.s / 60), sa = Math.floor(dk / 60), kutu = function (b, y) { return "<span><b>" + b + "</b>" + y + "</span>"; };
-    var h = '<div class="oz">' + (R.gun > 2 ? kutu(R.gun, "gün") : "") + (R.n ? kutu(R.n.toLocaleString("tr"), "sayfa") : "") +
+    var az = R.s < (bas != null ? OZ_HAFTA : OZ_AY), zk = ZIKIR.filter(function (x) { return R.Z[x[0]] > 0; }).map(function (x) { return kutu(R.Z[x[0]].toLocaleString("tr"), x[1]); }).join("");
+    var h = az ? "" : '<div class="oz">' + (R.gun > 2 ? kutu(R.gun, "gün") : "") + (R.n ? kutu(R.n.toLocaleString("tr"), "sayfa") : "") +
       kutu(sa ? sa + " <i>sa</i>" + (dk % 60 ? " " + dk % 60 + " <i>dk</i>" : "") : dk + " <i>dk</i>", "okuma") + "</div>";
-    if (bas != null && R.gun > 2) h += '<div class="og">' + ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"].map(function (a, i) { var v = R.G[bas + i]; return "<span" + (v ? ' class="v"' : "") + "><i>" + (v ? "✓" : "") + "</i>" + a + "</span>"; }).join("") + "</div>";
-    var iyi = bas != null && R.gun === 7 ? T("gk_ozet_hergun") : once && once.n && R.n > once.n ? T("gk_ozet_artis", { fark: (R.n - once.n).toLocaleString("tr"), once: bas != null ? "Önceki haftadan" : "Önceki aydan" }) : "";
+    if (!az && bas != null && R.gun > 2) h += '<div class="og">' + ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"].map(function (a, i) { var v = R.G[bas + i]; return "<span" + (v ? ' class="v"' : "") + "><i>" + (v ? "✓" : "") + "</i>" + a + "</span>"; }).join("") + "</div>";
+    if (zk) h += '<div class="oz">' + zk + "</div>";
+    var iyi = az ? "" : bas != null && R.gun === 7 ? T("gk_ozet_hergun") : once && once.n && R.n > once.n ? T("gk_ozet_artis", { fark: (R.n - once.n).toLocaleString("tr"), once: bas != null ? "Önceki haftadan" : "Önceki aydan" }) : "";
     if (iyi) h += '<p class="os">' + esc(iyi) + "</p>";
     var soz = T("gk_ozet_soz"), kay = T("gk_ozet_kaynak");
     if (soz) h += '<p class="oh">' + esc(soz) + (kay ? "<small>" + esc(kay) + "</small>" : "") + "</p>";
@@ -152,11 +158,11 @@
     var ab = gunNo(y, a - 1), as = gunNo(y, a) - 1;
     if (d.getUTCDate() <= 10 && ozGor.a !== ab) {   /* geçen ay: ayın ilk 10 gününde */
       R = ozHesap(ab, as);
-      if (R.s >= OZ_AY) { O = ozHesap(gunNo(y, a - 2), ab - 1); return [ozKart("oz:a:" + ab, T("gk_ozet_ay", { ay: AYLAR[(a + 11) % 12] }), R, null, O.s >= OZ_AY ? O : null)]; }
+      if (R.s >= OZ_AY || R.z) { O = ozHesap(gunNo(y, a - 2), ab - 1); return [ozKart("oz:a:" + ab, T("gk_ozet_ay", { ay: AYLAR[(a + 11) % 12] }), R, null, O.s >= OZ_AY ? O : null)]; }
     }
     var hb = BUGUN - (BUGUN + 3) % 7 - 7;   /* geçen haftanın Pazartesi'si */
     if (ozGor.h === hb) return [];
-    R = ozHesap(hb, hb + 6); if (R.s < OZ_HAFTA) return [];
+    R = ozHesap(hb, hb + 6); if (R.s < OZ_HAFTA && !R.z) return [];
     O = ozHesap(hb - 7, hb - 1);
     return [ozKart("oz:h:" + hb, T("gk_ozet_hafta"), R, hb, O.s >= OZ_HAFTA ? O : null)];
   }
@@ -325,7 +331,7 @@
     var S = tebrikler().concat(yerler()).concat(ortaklar(window.HPOrtak && HPOrtak.hazir()));
     if (!S.filter(function (x) { return !x.s; }).length) S.unshift({ id: "t:ornek", y: T("gk_tebrik", { ad: TEBRIK.reg }) });
     if (!S.filter(function (x) { return x.s; }).length) S.push({ id: "y:ornek", s: "📖", y: T("gk_bugun", { yer: "12. cüz" }) });
-    if (M.goster("ozet_kart")) S.push(ozKart("oz:ornek", T("gk_ozet_hafta"), { n: 46, s: 5520, gun: 5, G: { 0: 1, 1: 1, 3: 1, 4: 1, 6: 1 } }, 0, { n: 34 }));   /* örnek sayılar */
+    if (M.goster("ozet_kart")) S.push(ozKart("oz:ornek", T("gk_ozet_hafta"), { n: 46, s: 5520, gun: 5, G: { 0: 1, 1: 1, 3: 1, 4: 1, 6: 1 }, Z: { tahmidiye: 2, tefriciye: 450, istigfar: 700 } }, 0, { n: 34 }));   /* örnek sayılar */
     goster(S, true);
   } };
 })();
