@@ -161,6 +161,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .metinD .arB { display:inline-block; max-width:100%; }
   .metinD .arBos { font-size:0; }   /* ibare ile noktalama arasındaki fazla boşluk: metinde durur (işaretlerin yeri kaymasın), görünmez */
   .metinD p { margin:0 0 .85em; }
+  .metinD .sb { display:block; height:0; margin-top:.85em; }
   /* Mektup başlığı: besmele/selâm/hitab satırları ayrı paragrafa alınıp kalın ve vurgulu renkte gösterilir. */
   .metinD p.klb { font-weight:800; color:var(--baslik); }
   /* Haşiye: metindeki "(Haşiye...):" ile başlayan dipnotlar varsayılan kapalı, dokununca açılan bir
@@ -504,7 +505,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (!prc.h) return arapSar(prc.t, sagdan);
       hParcaNo++;
       return '<button type="button" class="hBtn" aria-expanded="false" aria-label="Haşiyeyi aç/kapat" data-hid="h' + hParcaNo + '"></button><span class="hTxt" id="h' + hParcaNo + '" hidden>' + arapSar(prc.t, sagdan) + "</span>";
-    }).join("");
+    }).join("").replace(/[ \u00A0]*\n\s*(?=\S)/g, '<span class="sb">$&</span>');   /* metindeki satır sonu: mektup imzası ve *** ayrı paragraf gibi durur, harf sırası değişmez */
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest(".hBtn"); if (!b) return;
@@ -1502,7 +1503,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         for (var si = 0; si < sayfalar.length && bulundu < sinir; si++) {
           var sf = sayfalar[si];
           for (var ix = 0; ix < sf.m.length && bulundu < sinir; ix++) {
-            var ham = sf.m[ix], dk = turkceKucuk(ham), yer = dk.indexOf(q);
+            var ham = sf.m[ix].replace(/\n/g, " "), dk = turkceKucuk(ham), yer = dk.indexOf(q);
             if (yer < 0) continue;
             bulundu++; L.push(satirYap(kod, sf.s, ham, yer, q));
           }
