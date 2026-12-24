@@ -156,8 +156,8 @@ HPTon.uygula();
   #okKon .hz b { min-width:22px; text-align:center; font-size:.95rem; }
   /* Seçim araç çubuğu: kelimeye basılı tutunca sözcüğün üstünde beliren küçük işlem çubuğu
      (Kopyala/İşaretle/Ara/Tarih); aynı paragrafta başka kelimeye dokununca seçim genişler. */
-  .aracKutu { display:flex; gap:3px; padding:4px; border-radius:14px; background:var(--dB,#fbf0d6); border:1.5px solid #d9ad3f; box-shadow:0 4px 14px rgba(0,0,0,.25); }
-  .aracKutu button { border:0; border-radius:10px; background:transparent; color:var(--dY,#245e4a); min-width:40px; min-height:40px; padding:0; cursor:pointer; display:grid; place-items:center; }
+  .aracKutu { display:flex; gap:3px; padding:5px; border-radius:16px; background:var(--card,#fffdf8); border:2px solid #d9ad3f; box-shadow:0 6px 22px rgba(0,0,0,.4); }
+  .aracKutu button { border:0; border-radius:10px; background:transparent; color:var(--dY,#245e4a); min-width:42px; min-height:42px; padding:0; cursor:pointer; display:grid; place-items:center; }
   .aracKutu button:active { background:rgba(36,94,74,.14); }
   :root[data-theme=dark] .aracKutu button:active { background:rgba(255,255,255,.14); }
   .d.su { box-shadow:0 0 0 2px var(--ust2,#0f3d2e) inset; }
@@ -1134,10 +1134,10 @@ HPTon.uygula();
     }
     document.addEventListener("click", function (e) {
       if (!aracKat) return;
+      if (aracKat.contains(e.target)) return; /* araç çubuğunun kendi düğmeleri normal tıklamasını yapsın */
       /* araç çubuğu açıkken içerik üzerindeki bu dokunuş, alttaki okuma çubuğunu
          (kaydırma menüsünü) tetiklemesin — sadece seçimi genişletsin ya da kapatsın */
       e.stopPropagation();
-      if (aracKat.contains(e.target)) return;
       if (aktifP && aktifP.contains(e.target)) {
         var y2 = noktadakiKelime(aktifP, e.clientX, e.clientY);
         if (y2) {
