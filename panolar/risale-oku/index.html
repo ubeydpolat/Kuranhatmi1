@@ -200,7 +200,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   #okKon .hz b { min-width:22px; text-align:center; font-size:.95rem; }
   /* Seçim araç çubuğu: kelimeye basılı tutunca sözcüğün üstünde beliren küçük işlem çubuğu
      (Kopyala/İşaretle/Ara/Tarih); aynı paragrafta başka kelimeye dokununca seçim genişler. */
-  .aracKutu { display:flex; flex-wrap:nowrap; gap:4px; padding:5px; border-radius:16px; background:var(--card,#fffdf8); border:2px solid #d9ad3f; box-shadow:0 6px 22px rgba(0,0,0,.4); }
+  .aracKutu { padding:5px; border-radius:16px; background:var(--card,#fffdf8); border:2px solid #d9ad3f; box-shadow:0 6px 22px rgba(0,0,0,.4); }
+  .aracS { display:flex; flex-wrap:nowrap; gap:4px; }
+  .aracIp { width:0; min-width:100%; box-sizing:border-box; padding:2px 4px 6px; text-align:center; color:var(--soft); font:700 .82rem/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
   .aracKutu button { border:1.5px solid #d9ad3f; border-radius:10px; background:var(--dB,#fbf0d6); color:var(--dY,#245e4a); min-width:42px; min-height:42px; padding:0; cursor:pointer; display:grid; place-items:center; }
   .aracKutu button:active { background:rgba(36,94,74,.22); }
   :root[data-theme=dark] .aracKutu button:active { background:rgba(255,255,255,.22); }
@@ -1782,10 +1784,16 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var buSec = { kod: KOD, s: aktifSec.s, ix: aktifSec.ix, off: aktifSec.off, len: aktifSec.len, metin: aktifSec.metin };
       dugmeler.push([atifSvg, "Atıf ve me'haz", function () { aracKapat(); atifKonuSec(buSec); }]);
       dugmeler.push(['<svg viewBox="0 0 24 24" width="19" height="19"><line x1="5" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><line x1="19" y1="5" x2="5" y2="19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>', "Kapat", function () { aracKapat(); }]);
+      /* seçim henüz tek kelimeyken nasıl genişletileceği yazar; genişletilince yazı kalkar */
+      if (!aktifSec.genis) {
+        var ip = document.createElement("div"); ip.className = "aracIp"; ip.textContent = "Genişletmek için son kelimeye dokunun";
+        kutu.appendChild(ip);
+      }
+      var sira = document.createElement("div"); sira.className = "aracS"; kutu.appendChild(sira);
       dugmeler.forEach(function (d) {
         var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", d[1]); b.innerHTML = d[0];
         b.onclick = function (e) { e.stopPropagation(); d[2](); };
-        kutu.appendChild(b);
+        sira.appendChild(b);
       });
       document.body.appendChild(kutu); aracKat = kutu;
       var olcu = kutu.getBoundingClientRect(), marj = 6, genislik = olcu.width, yukseklik = olcu.height;
@@ -1812,6 +1820,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         var y2 = noktadakiKelime(aktifP, e.clientX, e.clientY);
         if (y2) {
           var yeniOff = Math.min(aktifSec.off, y2.off), yeniBit = Math.max(aktifSec.off + aktifSec.len, y2.off + y2.len);
+          if (yeniBit - yeniOff > aktifSec.len) aktifSec.genis = true;
           aktifSec.off = yeniOff; aktifSec.len = yeniBit - yeniOff;
           var r2 = kelimeAraligi(aktifP, aktifSec.off, aktifSec.len); if (r2) aktifSec.metin = r2.toString();
           aracCiz(); return;
