@@ -28,9 +28,16 @@ HPTon.uygula();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(function () {});
 </script>
 <style>
-  /* Arapça yazı hattı Kur'an/Cevşen'deki ile aynı: kuran-oku klasöründeki ortak fonttan okunur, burada kopyalanmaz.
-     (NurYazi/Osman Taha hattında harekeler ayrı bir katman — NurHareke — ile üst üste çizilir; burada tek satırlık
-     serbest metin içinde o katman kurulamadığından harekeli tam fontu veren KuranYazi kullanılır, yoksa harekeler görünmez.) */
+  /* Arapça yazı hattı Kur'an/Cevşen'deki ile aynı Osman Taha hattı: kuran-oku klasöründeki ortak fontlardan okunur, burada kopyalanmaz.
+     Font iki dosya hâlinde, değiştirilmeden kullanılır: harfler NurYazi, harekeler NurHareke (genişlikleri aynı). Her kelime .hw
+     içindedir; harekeleri aynı kelimenin üstüne ::after ile çizilir (data-t). Böylece ibare satırdan satıra geçse de hareke harfinden
+     ayrılmaz ve metnin harf sırası (işaretler) değişmez. Kitabın tamamı tek seferde yüklendiğinden hareke katmanı yalnız ekrana yakın
+     sayfalarda çizilir (.yakin; sayfa geçişindeki id'siz kopyalarda hep açık). Fontta olmayan işaretler (۞ gibi) KuranYazi'den gelir. */
+  @font-face { font-family:"NurYazi"; src:url("../kuran-oku/osman-taha-harfler.ttf") format("truetype"); font-display:swap; }
+  @font-face { font-family:"NurHareke"; src:url("../kuran-oku/osman-taha-harekeler.ttf") format("truetype"); font-display:swap; }
+  .ar .hw { white-space:nowrap; }
+  .sayfa.yakin .hw, .sayfa:not([id]) .hw, .mnS .hw { position:relative; }
+  .sayfa.yakin .hw::after, .sayfa:not([id]) .hw::after, .mnS .hw::after { content:attr(data-t); position:absolute; left:0; right:0; top:0; line-height:normal; font-family:"NurHareke","KuranYazi","Scheherazade New",serif; pointer-events:none; }
   @font-face { font-family:"KuranYazi"; src:url("../kuran-oku/scheherazade.woff2") format("woff2"); font-display:swap; }
   :root { --bg:#FFF7EE; --ink:#1d2a24; --soft:#6b756f; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --ust2:#245e4a; --altin:#c9a24a; --sayfa:#FFF7EE; --cerceve:#E9CFA8; --ustyazi:#fff; --dB:#fbf0d6; --dY:#245e4a; --dV:#c8860a; --kb:0px; }
   :root[data-theme=dark] { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --altin:#c9b06a; --ust:#1f4a3d; --ust2:#2f6553; --ustyazi:#e4eee0; --dB:rgba(217,173,63,.16); --dY:#f3d68a; --dV:#fff; color-scheme:dark; }
@@ -125,11 +132,11 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .sayfa.isaretli .sbas .isim { display:inline; }
   .metinD { color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; text-align:center; font-size:var(--yazi2,19px); line-height:var(--satir2,1.85); font-weight:600; }
   .atifSatirB { display:inline-block; border:0; background:none; color:var(--dY); font-size:.8em; font-weight:800; cursor:pointer; padding:0 3px 0 0; vertical-align:baseline; }
-  .metinD .ar { font-family:"KuranYazi","Scheherazade New",serif; direction:rtl; unicode-bidi:embed; font-weight:400; font-size:1.1em; word-spacing:-.12em; vertical-align:middle; }
+  .metinD .ar { font-family:"NurYazi","KuranYazi","Scheherazade New",serif; direction:rtl; unicode-bidi:embed; font-weight:400; font-size:1.1em; word-spacing:-.12em; vertical-align:middle; }
   /* Arapça ibareler Türkçe metinden bir tık büyük ve kırmızı; gece koyu zeminde açık kırmızı */
   :root { --arap:#b3261e; } :root[data-theme=dark] { --arap:#ff9d92; }
   @media (prefers-color-scheme:dark) { :root:not([data-theme=light]) { --arap:#ff9d92; } }
-  .metinD .ar { color:var(--arap); font-size:1.25em; }
+  .metinD .ar { color:var(--arap); font-size:1.4em; word-spacing:0; }
   /* Türkçe cümlenin içindeki Arapça ibare bölünmez: satırın kalanına sığmıyorsa bütünüyle alt satıra iner.
      Yalnız bir satıra sığacak kısa ibarelere verilir (arapSar: AR_KISA); uzunlar eskisi gibi satırdan satıra akar. */
   .metinD .arB { display:inline-block; max-width:100%; }
@@ -178,7 +185,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .manaKutu { position:absolute; z-index:40; box-sizing:border-box; overflow:auto; overscroll-behavior:contain; padding:12px 14px; border-radius:16px; background:var(--card,#fffdf8); color:var(--ink); border:2px solid #d9ad3f; box-shadow:0 6px 22px rgba(0,0,0,.4); }
   .mnS + .mnS { margin-top:9px; padding-top:9px; border-top:1px solid var(--line); }
   .mnS b { display:block; color:var(--dY,#245e4a); font-size:1.02rem; font-weight:800; }
-  .mnS b.ar { font-family:"KuranYazi","Scheherazade New",serif; font-weight:400; font-size:1.35rem; line-height:1.8; direction:rtl; text-align:center; }
+  .mnS b.ar { font-family:"NurYazi","KuranYazi","Scheherazade New",serif; font-weight:400; font-size:1.5rem; line-height:1.8; direction:rtl; text-align:center; }
+  .mnS .ar .hw { display:inline; font-size:inherit; font-weight:inherit; line-height:inherit; margin:0; color:inherit; }
   .mnS span { display:block; margin-top:2px; font-size:1.02rem; font-weight:600; line-height:1.45; }
   .mnS small { display:block; margin-top:4px; color:var(--soft); font-size:.85rem; font-weight:700; }
   .lgAra { width:100%; font:inherit; padding:11px 12px; margin-bottom:10px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); }
@@ -265,6 +273,15 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
      yapabiliyor. Risale'de basılı tutulan kelime, DOM'a dokunmadan Range API ile bulunur; aşağıdaki
      işaret bölümüne bakın.) */
   var ARAP_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:[ \u00A0][\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*/g;
+  /* Osman Taha yazı tipi Farsça ye'yi (ی) birleştirmez: kelime içinde ي, sonda ى yazılır (harf sayısı aynı kalır). */
+  var arYeh = function (s) {
+    return String(s).replace(/\u06CC(?=[\u064B-\u065F\u0670\u06D6-\u06ED]*[\u0620-\u064A\u0671-\u06D3])/g, "\u064A").replace(/\u06CC/g, "\u0649");
+  };
+  /* İbareyi kelime kelime yazar; harekeli kelimeye üst katman için data-t konur. Kitap açılışı ağırlaşmasın diye metinde
+     ibareler düz yazılır, sayfa ekrana yaklaşınca kelimelere ayrılır (harekeG); satır düzeni değişmez. */
+  var arKelime = function (s) {
+    return arYeh(s).replace(/[^ \u00A0]+/g, function (w) { w = esc(w); return /[\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]/.test(w) ? '<span class="hw" data-t="' + w + '">' + w + "</span>" : w; });
+  };
   var AR_KISA = 30;   /* harekesiz harf sayısı */
   /* Birden çok kelimeli kısa ibare, bitişiğindeki tırnak/parantez ve noktalamayla birlikte .arB kutusuna alınır (satır sonunda
      bölünmez). Tamamı sağdan sola olan paragrafta (sagdan) gerekmez. Karakter sayısı değişmez: işaretler harf sırasıyla kayıtlı. */
@@ -273,7 +290,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     var son = 0, out = "", m;
     ARAP_RE.lastIndex = 0;
     while ((m = ARAP_RE.exec(t))) {
-      var once = t.slice(son, m.index), ar = '<span class="ar" dir="rtl">' + esc(m[0]) + "</span>";
+      var once = t.slice(son, m.index), ar = '<span class="ar" dir="rtl">' + esc(arYeh(m[0])) + "</span>";
       son = ARAP_RE.lastIndex;
       if (!sagdan) {
         var kutu = /[ \u00A0]/.test(m[0]) && m[0].replace(/[^\u0621-\u064A\u0671-\u06D3]/g, "").length <= AR_KISA, bas = kutu ? /["'“‘«(\[]*$/.exec(once)[0] : "";
@@ -1011,6 +1028,15 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       ic.appendChild(d);
     });
     if (!SAY.length) { ic.innerHTML = '<div class="yuk">Bu kitabın metni henüz eklenmedi.</div>'; return; }
+    /* hareke katmanı: ekrana üç ekran boyundan yakın sayfalar */
+    var harekele = function (d, yakin) {
+      if (yakin && !d._hk) { d._hk = 1; [].forEach.call(d.querySelectorAll(".ar"), function (a) { a.innerHTML = arKelime(a.textContent); }); }
+      d.classList.toggle("yakin", yakin);
+    };
+    var harekeG = window.IntersectionObserver && new IntersectionObserver(function (L) {
+      L.forEach(function (x) { harekele(x.target, x.isIntersecting); });
+    }, { rootMargin: "300% 0px 300% 0px" });
+    [].forEach.call(ic.querySelectorAll(".sayfa"), function (d) { if (harekeG) harekeG.observe(d); else harekele(d, true); });
     var sonDiv = document.createElement("div"); sonDiv.className = "bitti"; sonDiv.textContent = "— Kitabın sonu —"; ic.appendChild(sonDiv);
 
     /* ---------- işaret (bir KELİMEYE basılı tutunca eklenir/kaldırılır; adlandırılır, en çok 5,
@@ -1435,7 +1461,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function manaHtml(L) {
       return L.map(function (x) {
         var ar = x.tur === "meal";
-        return '<div class="mnS"><b' + (ar ? ' class="ar" dir="rtl"' : "") + ">" + esc(x.ad) + "</b><span>" + esc(x.mana) + "</span>" + (x.kaynak ? "<small>" + esc(x.kaynak) + "</small>" : "") + "</div>";
+        return '<div class="mnS"><b' + (ar ? ' class="ar" dir="rtl"' : "") + ">" + (ar ? arKelime(x.ad) : esc(x.ad)) + "</b><span>" + esc(x.mana) + "</span>" + (x.kaynak ? "<small>" + esc(x.kaynak) + "</small>" : "") + "</div>";
       }).join("");
     }
     if (window.RKLugat) RKLugat.yukle().catch(function () {});
