@@ -124,6 +124,14 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .metinD { color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; text-align:center; font-size:var(--yazi2,19px); line-height:var(--satir2,1.85); font-weight:600; }
   .atifSatirB { display:inline-block; border:0; background:none; color:var(--ust2); font-size:.8em; font-weight:800; cursor:pointer; padding:0 3px 0 0; vertical-align:baseline; }
   .metinD .ar { font-family:"KuranYazi","Scheherazade New",serif; direction:rtl; unicode-bidi:embed; font-weight:400; font-size:1.1em; word-spacing:-.12em; vertical-align:middle; }
+  /* Arapça ibareler Türkçe metinden bir tık büyük ve kırmızı; gece koyu zeminde açık kırmızı */
+  :root { --arap:#b3261e; } :root[data-theme=dark] { --arap:#ff9d92; }
+  @media (prefers-color-scheme:dark) { :root:not([data-theme=light]) { --arap:#ff9d92; } }
+  .metinD .ar { color:var(--arap); font-size:1.25em; }
+  /* Türkçe cümlenin içindeki Arapça ibare bölünmez: satırın kalanına sığmıyorsa bütünüyle alt satıra iner.
+     Yalnız bir satıra sığacak kısa ibarelere verilir (arapSar: AR_KISA); uzunlar eskisi gibi satırdan satıra akar. */
+  .metinD .arB { display:inline-block; max-width:100%; }
+  .metinD .arBos { font-size:0; }   /* ibare ile noktalama arasındaki fazla boşluk: metinde durur (işaretlerin yeri kaymasın), görünmez */
   .metinD p { margin:0 0 .85em; }
   /* Mektup başlığı: besmele/selâm/hitab satırları ayrı paragrafa alınıp kalın ve vurgulu renkte gösterilir. */
   .metinD p.klb { font-weight:800; color:#8a6410; }
@@ -222,13 +230,29 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
      yapabiliyor. Risale'de basılı tutulan kelime, DOM'a dokunmadan Range API ile bulunur; aşağıdaki
      işaret bölümüne bakın.) */
   var ARAP_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:[ \u00A0][\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*/g;
-  var arapSar = function (t) {
+  var AR_KISA = 30;   /* harekesiz harf sayısı */
+  /* Birden çok kelimeli kısa ibare, bitişiğindeki tırnak/parantez ve noktalamayla birlikte .arB kutusuna alınır (satır sonunda
+     bölünmez). Tamamı sağdan sola olan paragrafta (sagdan) gerekmez. Karakter sayısı değişmez: işaretler harf sırasıyla kayıtlı. */
+  var arapSar = function (t, sagdan) {
     t = String(t == null ? "" : t);
     var son = 0, out = "", m;
     ARAP_RE.lastIndex = 0;
     while ((m = ARAP_RE.exec(t))) {
-      out += esc(t.slice(son, m.index)) + '<span class="ar" dir="rtl">' + esc(m[0]) + "</span>";
+      var once = t.slice(son, m.index), ar = '<span class="ar" dir="rtl">' + esc(m[0]) + "</span>";
       son = ARAP_RE.lastIndex;
+      if (!sagdan) {
+        var kutu = /[ \u00A0]/.test(m[0]) && m[0].replace(/[^\u0621-\u064A\u0671-\u06D3]/g, "").length <= AR_KISA, bas = kutu ? /["'“‘«(\[]*$/.exec(once)[0] : "";
+        var ek = /^( *)([.,;:!?…]+["'”’»)\]]*)|^()(["'”’»)\]]+[.,;:!?…]*)/.exec(t.slice(son, son + 12)), kuyruk = "";
+        if (ek) {
+          var bos = ek[1] || "";
+          kuyruk = (bos ? '<span class="arBos">' + bos + "</span>" : "") + esc(ek[2] || ek[4]);
+          son += ek[0].length;
+        }
+        once = once.slice(0, once.length - bas.length);
+        ar = kutu ? '<span class="arB">' + esc(bas) + ar + kuyruk + "</span>" : ar + kuyruk;
+        ARAP_RE.lastIndex = son;
+      }
+      out += esc(once) + ar;
     }
     return out + esc(t.slice(son));
   };
@@ -403,11 +427,11 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     return out;
   }
   var hParcaNo = 0;
-  function parcaYaz(t) {
+  function parcaYaz(t, sagdan) {
     return hasiyeParcala(t).map(function (prc) {
-      if (!prc.h) return arapSar(prc.t);
+      if (!prc.h) return arapSar(prc.t, sagdan);
       hParcaNo++;
-      return '<button type="button" class="hBtn" aria-expanded="false" aria-label="Haşiyeyi aç/kapat" data-hid="h' + hParcaNo + '"></button><span class="hTxt" id="h' + hParcaNo + '" hidden>' + arapSar(prc.t) + "</span>";
+      return '<button type="button" class="hBtn" aria-expanded="false" aria-label="Haşiyeyi aç/kapat" data-hid="h' + hParcaNo + '"></button><span class="hTxt" id="h' + hParcaNo + '" hidden>' + arapSar(prc.t, sagdan) + "</span>";
     }).join("");
   }
   document.addEventListener("click", function (e) {
@@ -948,7 +972,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     var ic = $("#icerik"); ic.innerHTML = "";
     SAY.forEach(function (sf) {
       var d = document.createElement("div"); d.className = "sayfa" + (sf.kapak ? " kapak" : ""); d.id = "s" + sf.s; d.setAttribute("data-s", sf.s);
-      d.innerHTML = '<div class="sbas"><span>' + (sf.kapak ? "Kapak" : "Sayfa " + sf.s) + '</span><span style="display:flex;gap:10px"><span class="isim">🔖 işaretli</span></span></div><div class="metinD">' + sf.m.map(function (p, ix) { return '<p data-ix="' + ix + '"' + (sagdanMi(p) ? ' dir="rtl"' : "") + (sf.kapak ? ' class="k' + ix + '"' : (sf.klb && sf.klb.indexOf(ix) >= 0 ? ' class="klb"' : "")) + ">" + (sf.kapak ? arapSar(p) : parcaYaz(p)) + "</p>"; }).join("") + "</div>";
+      d.innerHTML = '<div class="sbas"><span>' + (sf.kapak ? "Kapak" : "Sayfa " + sf.s) + '</span><span style="display:flex;gap:10px"><span class="isim">🔖 işaretli</span></span></div><div class="metinD">' + sf.m.map(function (p, ix) { return '<p data-ix="' + ix + '"' + (sagdanMi(p) ? ' dir="rtl"' : "") + (sf.kapak ? ' class="k' + ix + '"' : (sf.klb && sf.klb.indexOf(ix) >= 0 ? ' class="klb"' : "")) + ">" + (sf.kapak ? arapSar(p, sagdanMi(p)) : parcaYaz(p, sagdanMi(p))) + "</p>"; }).join("") + "</div>";
       ic.appendChild(d);
     });
     if (!SAY.length) { ic.innerHTML = '<div class="yuk">Bu kitabın metni henüz eklenmedi.</div>'; return; }
