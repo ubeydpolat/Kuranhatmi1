@@ -120,9 +120,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .sbas { display:flex; justify-content:space-between; align-items:center; color:var(--soft); font-size:.85rem; border-bottom:1px solid var(--line); padding-bottom:6px; margin-bottom:8px; gap:8px; }
   .sbas .isim { display:none; color:#b8860b; font-weight:800; }
   .sayfa.isaretli .sbas .isim { display:inline; }
-  .sbas .isim2 { display:none; color:var(--ust2); font-weight:800; background:none; border:0; font:inherit; cursor:pointer; padding:0; }
-  .sayfa.atifli .sbas .isim2 { display:inline; }
   .metinD { color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; text-align:center; font-size:var(--yazi2,19px); line-height:var(--satir2,1.85); font-weight:600; }
+  .atifSatirB { display:inline-block; border:0; background:none; color:var(--ust2); font-size:.8em; font-weight:800; cursor:pointer; padding:0 3px 0 0; vertical-align:baseline; }
   .metinD .ar { font-family:"KuranYazi","Scheherazade New",serif; direction:rtl; unicode-bidi:embed; font-weight:400; font-size:1.1em; word-spacing:-.12em; vertical-align:middle; }
   .metinD p { margin:0 0 .85em; }
   /* Mektup başlığı: besmele/selâm/hitab satırları ayrı paragrafa alınıp kalın ve vurgulu renkte gösterilir. */
@@ -934,7 +933,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     var ic = $("#icerik"); ic.innerHTML = "";
     SAY.forEach(function (sf) {
       var d = document.createElement("div"); d.className = "sayfa" + (sf.kapak ? " kapak" : ""); d.id = "s" + sf.s; d.setAttribute("data-s", sf.s);
-      d.innerHTML = '<div class="sbas"><span>' + (sf.kapak ? "Kapak" : "Sayfa " + sf.s) + '</span><span style="display:flex;gap:10px"><span class="isim">🔖 işaretli</span><button type="button" class="isim2" data-s="' + sf.s + '">🔗 atıflı</button></span></div><div class="metinD">' + sf.m.map(function (p, ix) { return '<p data-ix="' + ix + '"' + (sf.kapak ? ' class="k' + ix + '"' : (sf.klb && sf.klb.indexOf(ix) >= 0 ? ' class="klb"' : "")) + ">" + (sf.kapak ? arapSar(p) : parcaYaz(p)) + "</p>"; }).join("") + "</div>";
+      d.innerHTML = '<div class="sbas"><span>' + (sf.kapak ? "Kapak" : "Sayfa " + sf.s) + '</span><span style="display:flex;gap:10px"><span class="isim">🔖 işaretli</span></span></div><div class="metinD">' + sf.m.map(function (p, ix) { return '<p data-ix="' + ix + '"' + (sf.kapak ? ' class="k' + ix + '"' : (sf.klb && sf.klb.indexOf(ix) >= 0 ? ' class="klb"' : "")) + ">" + (sf.kapak ? arapSar(p) : parcaYaz(p)) + "</p>"; }).join("") + "</div>";
       ic.appendChild(d);
     });
     if (!SAY.length) { ic.innerHTML = '<div class="yuk">Bu kitabın metni henüz eklenmedi.</div>'; return; }
@@ -1056,8 +1055,17 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     }
     function atifYaz(L) { Jset(ATK, L.slice(-500)); }
     function atifGoster() {
-      [].forEach.call(document.querySelectorAll(".sayfa.atifli"), function (e) { e.classList.remove("atifli"); });
-      tumAtiflar().forEach(function (x) { if (x.yer.kod === KOD) { var e1 = document.getElementById("s" + x.yer.s); if (e1) e1.classList.add("atifli"); } });
+      [].forEach.call(document.querySelectorAll(".atifSatirB"), function (b) { b.remove(); });
+      var gor = {};
+      tumAtiflar().forEach(function (x) {
+        if (x.yer.kod !== KOD) return;
+        var anahtar = x.yer.s + "|" + x.yer.ix; if (gor[anahtar]) return; gor[anahtar] = 1;
+        var e1 = document.getElementById("s" + x.yer.s); if (!e1) return;
+        var p = e1.querySelector('.metinD p[data-ix="' + x.yer.ix + '"]'); if (!p || p.querySelector(".atifSatirB")) return;
+        var b = document.createElement("button"); b.type = "button"; b.className = "atifSatirB"; b.setAttribute("aria-label", "Atıf"); b.textContent = "🔗";
+        b.onclick = function (e) { e.stopPropagation(); atifPaneliAc(x.yer.s); };
+        p.insertBefore(b, p.firstChild);
+      });
     }
     function tumKonular() {
       var L = tumAtiflar(), gor = {}, out = [];
@@ -1131,7 +1139,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       p.appendChild(kutu); document.body.appendChild(p);
       var aramaInp = kutu.querySelector("#atifPanelArama");
       var acikKonu = {}, silOnay = {};
-      function cizPanel() {
+      function cizPanel(silinceKapat) {
         govde.innerHTML = "";
         var sorgu = turkceKucuk(aramaInp ? (aramaInp.value || "").trim() : "");
         var tumL = tumAtiflar(), siraKonular, gor = {};
@@ -1141,7 +1149,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
           tumL.forEach(function (x) { gor[(x.konu || "").trim()] = 1; });
         }
         siraKonular = konuSirala(Object.keys(gor), sorgu);
-        if (!siraKonular.length) { govde.innerHTML = '<p style="text-align:center;color:var(--soft)">' + (sorgu ? "Eşleşen konu yok." : "Burada atıf yok. Metin seçip araç çubuğundaki 🔗 Atıf\'a dokunarak başlayabilirsiniz.") + '</p>'; return; }
+        if (!siraKonular.length) {
+          if (silinceKapat && !sorgu) { p.remove(); return; }
+          govde.innerHTML = '<p style="text-align:center;color:var(--soft)">' + (sorgu ? "Eşleşen konu yok." : "Burada atıf yok. Metin seçip araç çubuğundaki 🔗 Atıf\'a dokunarak başlayabilirsiniz.") + '</p>'; return;
+        }
         siraKonular.forEach(function (kAdi) {
           var grup = tumL.filter(function (x) { return (x.konu || "").trim() === kAdi; });
           var acik = !!acikKonu[kAdi], onayda = !!silOnay[kAdi];
@@ -1166,7 +1177,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
               setTimeout(function () { if (silOnay[kAdi]) { delete silOnay[kAdi]; cizPanel(); } }, 4000);
               return;
             }
-            atifYaz(tumAtiflar().filter(function (y) { return (y.konu || "").trim() !== kAdi; })); atifGoster(); delete silOnay[kAdi]; cizPanel();
+            atifYaz(tumAtiflar().filter(function (y) { return (y.konu || "").trim() !== kAdi; })); atifGoster(); delete silOnay[kAdi]; cizPanel(true);
           };
           satirBas.appendChild(bas); satirBas.appendChild(duzelt); satirBas.appendChild(silB); govde.appendChild(satirBas);
           if (!acik) return;
@@ -1193,7 +1204,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
             };
             var sil = document.createElement("button"); sil.type = "button"; sil.setAttribute("aria-label", "Atfı sil"); sil.style.cssText = "flex:0 0 auto;border:0;background:transparent;color:var(--soft);font-size:1.1rem;padding:0 10px";
             sil.textContent = "✕";
-            sil.onclick = function () { atifYaz(tumAtiflar().filter(function (y) { return y.id !== x.id; })); atifGoster(); cizPanel(); };
+            sil.onclick = function () { atifYaz(tumAtiflar().filter(function (y) { return y.id !== x.id; })); atifGoster(); cizPanel(true); };
             satir.appendChild(git); satir.appendChild(etiket); satir.appendChild(sil); govde.appendChild(satir);
           });
         });
@@ -1202,7 +1213,6 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       cizPanel();
       p.addEventListener("click", function (e) { if (e.target === p) p.remove(); });
     }
-    [].forEach.call(document.querySelectorAll(".isim2"), function (b) { b.onclick = function (e) { e.stopPropagation(); atifPaneliAc(+b.dataset.s); }; });
     atifGoster();
     window.rkAtifPaneliAc = atifPaneliAc;
 
