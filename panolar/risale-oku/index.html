@@ -120,7 +120,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .sbas { display:flex; justify-content:space-between; align-items:center; color:var(--soft); font-size:.85rem; border-bottom:1px solid var(--line); padding-bottom:6px; margin-bottom:8px; gap:8px; }
   .sbas .isim { display:none; color:#b8860b; font-weight:800; }
   .sayfa.isaretli .sbas .isim { display:inline; }
-  .sbas .isim2 { display:none; color:#2a7a9c; font-weight:800; background:none; border:0; font:inherit; cursor:pointer; padding:0; }
+  .sbas .isim2 { display:none; color:var(--ust2); font-weight:800; background:none; border:0; font:inherit; cursor:pointer; padding:0; }
   .sayfa.atifli .sbas .isim2 { display:inline; }
   .metinD { color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; text-align:center; font-size:var(--yazi2,19px); line-height:var(--satir2,1.85); font-weight:600; }
   .metinD .ar { font-family:"KuranYazi","Scheherazade New",serif; direction:rtl; unicode-bidi:embed; font-weight:400; font-size:1.1em; word-spacing:-.12em; vertical-align:middle; }
@@ -1158,7 +1158,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
             });
           };
           var silB = document.createElement("button"); silB.type = "button"; silB.setAttribute("aria-label", onayda ? "Silmeyi onayla" : "Konuyu sil");
-          silB.style.cssText = "border:0;background:transparent;color:" + (onayda ? "#c0392b" : "var(--soft)") + ";font-size:" + (onayda ? ".8rem" : "1.1rem") + ";font-weight:800;padding:0 10px;white-space:nowrap";
+          silB.style.cssText = "border:0;background:transparent;color:" + (onayda ? "#a3341f" : "var(--soft)") + ";font-size:" + (onayda ? ".8rem" : "1.1rem") + ";font-weight:800;padding:0 10px;white-space:nowrap";
           silB.textContent = onayda ? "Emin misiniz?" : "🗑️";
           silB.onclick = function () {
             if (!onayda) {
