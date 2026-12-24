@@ -1335,7 +1335,22 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var govde = document.createElement("div"); kutu.appendChild(govde);
       p.appendChild(kutu); document.body.appendChild(p);
       var aramaInp = kutu.querySelector("#atifPanelArama");
-      var acikKonu = {}, silOnay = {};
+      var acikKonu = {}, onayda = null;
+      /* çöp kutusu: ilk basışta "Tekrar basın" olur, ikinci basışta siler; başka yere dokununca ya da 4 saniye sonra eski hâline döner */
+      function onayBirak() { if (!onayda) return; var o = onayda; onayda = null; clearTimeout(o.z); o.b.className = "atB sil"; o.b.innerHTML = rkSim("cop", 1); o.b.setAttribute("aria-label", o.ad); }
+      function ikiBasis(b, ad, sil) {
+        b.type = "button"; b.className = "atB sil"; b.setAttribute("aria-label", ad); b.innerHTML = rkSim("cop", 1);
+        b.onclick = function () {
+          if (onayda && onayda.b === b) {
+            if (Date.now() - onayda.t < 350) return; /* yanlışlıkla çift dokunma silmesin */
+            onayBirak(); sil(); return;
+          }
+          onayBirak();
+          onayda = { b: b, ad: ad, t: Date.now(), z: setTimeout(onayBirak, 4000) };
+          b.className = "atB onay"; b.textContent = "Tekrar basın"; b.setAttribute("aria-label", "Silmek için tekrar basın");
+        };
+      }
+      kutu.addEventListener("click", function (e) { if (onayda && !onayda.b.contains(e.target)) onayBirak(); }, true);
       function cizPanel(silinceKapat) {
         govde.innerHTML = "";
         var sorgu = turkceKucuk(aramaInp ? (aramaInp.value || "").trim() : "");
@@ -1348,7 +1363,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         var sayi = atSay(tumL);
         if (!tur) tur = !sayi.atif && sayi.mehaz ? "mehaz" : "atif";
         if (silinceKapat && !tumL.length) { p.remove(); return; }
-        atSecCiz(kutu.querySelector(".atSec"), tur, sayi, function (t) { tur = t; silOnay = {}; cizPanel(); });
+        atSecCiz(kutu.querySelector(".atSec"), tur, sayi, function (t) { tur = t; cizPanel(); });
         tumL = tumL.filter(function (x) { return atTur(x) === tur; });
         tumL.forEach(function (x) { gor[atKonu(x)] = 1; });
         siraKonular = konuSirala(Object.keys(gor), sorgu);
@@ -1357,7 +1372,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         }
         siraKonular.forEach(function (kAdi) {
           var grup = tumL.filter(function (x) { return (x.konu || "").trim() === kAdi; });
-          var acik = !!acikKonu[kAdi], onayda = !!silOnay[kAdi];
+          var acik = !!acikKonu[kAdi];
           var satirBas = document.createElement("div"); satirBas.className = "atSat";
           var bas = document.createElement("button"); bas.type = "button"; bas.className = "menuI"; bas.setAttribute("aria-expanded", acik ? "true" : "false");
           bas.innerHTML = "<b>" + esc(kAdi || "Konusuz") + "</b><small>" + grup.length + "</small>";
@@ -1370,17 +1385,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
               atifYaz(L2); acikKonu[(yeniAd || "").trim()] = true; cizPanel();
             });
           };
-          var silB = document.createElement("button"); silB.type = "button"; silB.setAttribute("aria-label", onayda ? "Silmeyi onayla" : "Konuyu sil");
-          silB.className = "atB " + (onayda ? "onay" : "sil");
-          silB.innerHTML = onayda ? "Emin misiniz?" : rkSim("cop", 1);
-          silB.onclick = function () {
-            if (!onayda) {
-              silOnay[kAdi] = true; cizPanel();
-              setTimeout(function () { if (silOnay[kAdi]) { delete silOnay[kAdi]; cizPanel(); } }, 4000);
-              return;
-            }
-            atifYaz(tumAtiflar().filter(function (y) { return atTur(y) !== tur || atKonu(y) !== kAdi; })); atifGoster(); delete silOnay[kAdi]; cizPanel(true);
-          };
+          var silB = document.createElement("button");
+          ikiBasis(silB, "Konuyu sil", function () { atifYaz(tumAtiflar().filter(function (y) { return atTur(y) !== tur || atKonu(y) !== kAdi; })); atifGoster(); cizPanel(true); });
           satirBas.appendChild(bas); satirBas.appendChild(duzelt); satirBas.appendChild(silB); govde.appendChild(satirBas);
           if (!acik) return;
           grup.forEach(function (x) {
@@ -1399,9 +1405,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
                 acikKonu[(konu || "").trim()] = true; cizPanel();
               }, atTur(x));
             };
-            var sil = document.createElement("button"); sil.type = "button"; sil.setAttribute("aria-label", tur === "mehaz" ? "Me'hazı sil" : "Atfı sil"); sil.className = "atB sil";
-            sil.innerHTML = rkSim("cop", 1);
-            sil.onclick = function () { atifYaz(tumAtiflar().filter(function (y) { return y.id !== x.id; })); atifGoster(); cizPanel(true); };
+            var sil = document.createElement("button");
+            ikiBasis(sil, tur === "mehaz" ? "Me'hazı sil" : "Atfı sil", function () { atifYaz(tumAtiflar().filter(function (y) { return y.id !== x.id; })); atifGoster(); cizPanel(true); });
             satir.appendChild(git); satir.appendChild(etiket); satir.appendChild(sil); govde.appendChild(satir);
           });
         });
