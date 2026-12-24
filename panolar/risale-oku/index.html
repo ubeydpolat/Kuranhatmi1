@@ -1259,9 +1259,27 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         if (kod === KOD) { var e = document.getElementById("s" + sNo); if (e) e.scrollIntoView({ block: "start" }); return; }
         location.href = "?k=" + kod + "&s=" + sNo + (GERI ? "&geri=" + encodeURIComponent(GERI) : "");
       }
+      function kelimeSiniriIleri(ham, i) { while (i < ham.length && ham[i] !== " ") i++; return i; }
+      function onizleKes(ham, yer, qUzun) {
+        var LOOKBACK = 150, ILERI = 55, altSinir = Math.max(0, yer - LOOKBACK), ob = -1, temizBas = false;
+        for (var i = yer - 1; i >= altSinir; i--) {
+          var c = ham[i];
+          if (c === "." || c === "!" || c === "?") {
+            var j = i + 1; while (j < yer && ham[j] === " ") j++;
+            if (j < yer) { ob = j; temizBas = true; }
+            break;
+          }
+        }
+        if (ob < 0) {
+          if (altSinir === 0) { ob = 0; temizBas = true; }
+          else { ob = kelimeSiniriIleri(ham, altSinir); if (ob >= yer) ob = altSinir; else { if (ham[ob] === " ") ob++; } }
+        }
+        var obit = kelimeSiniriIleri(ham, Math.min(ham.length, yer + qUzun + ILERI));
+        return { ob: ob, obit: obit, temizBas: temizBas };
+      }
       function satirYap(kod, sf, ham, yer, q) {
-        var ob = Math.max(0, yer - 28), obit = Math.min(ham.length, yer + q.length + 28);
-        var onizle = (ob > 0 ? "…" : "") + esc(ham.slice(ob, yer)) + "<mark>" + esc(ham.slice(yer, yer + q.length)) + "</mark>" + esc(ham.slice(yer + q.length, obit)) + (obit < ham.length ? "…" : "");
+        var k = onizleKes(ham, yer, q.length), ob = k.ob, obit = k.obit;
+        var onizle = (!k.temizBas && ob > 0 ? "…" : "") + esc(ham.slice(ob, yer)) + "<mark>" + esc(ham.slice(yer, yer + q.length)) + "</mark>" + esc(ham.slice(yer + q.length, obit)) + (obit < ham.length ? "…" : "");
         var sat = document.createElement("button"); sat.type = "button"; sat.className = "menuI"; sat.style.cssText = "display:block;text-align:left;white-space:normal;line-height:1.35";
         sat.innerHTML = '<b style="display:block;color:var(--altin);font-size:.82rem;margin-bottom:2px">Sayfa ' + sf + "</b><span>" + onizle + "</span>";
         sat.onclick = function () { git(kod, sf); };
