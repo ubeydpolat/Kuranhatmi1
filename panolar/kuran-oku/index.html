@@ -85,7 +85,6 @@ HPTon.uygula();
   /* Tam mushaf sayfası: sayfa çerçevesiz, ekranın tamamında; ince şerit de başlıkla birlikte gizlenir, dokununca sayfanın üstüne gelir */
   html.tamS main { max-width:none; }
   html.tamS .sayfa.mus { box-sizing:border-box; height:var(--tamB); overflow:hidden; margin:0 -10px; border:0; border-radius:0; box-shadow:none; padding:calc(4px + env(safe-area-inset-top)) calc(5px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(5px + env(safe-area-inset-left)); } html.tamS .sayfa.mus.uzun { height:auto; overflow:visible; padding-bottom:8px; }
-  html.tamS.tamFs .sayfa.mus { padding-top:max(4px, calc(env(safe-area-inset-top) - 26px)); }   /* telefonun saati gizliyken başlık onun yerine çıkar; saat görünürken altında durur, üst üste binmez */
   /* harfler şeridin kenarına yapışmasın: yazı içeri alınır, şerit gölgeyle iki yana uzar. Satır içi yan boşluk (.serit padding) KULLANMA: Chrome harekeleri kaydırıyor */
   html.tamS .sayfa.mus .metin { padding:0 8px; } html.tamS .sayfa.mus .serit { box-shadow:8px 0 0 var(--serit), -8px 0 0 var(--serit); }
   html.tamS .sayfa.mus .sbas { margin-bottom:2px; padding:0 14px 3px; }   /* sure adı ile sayfa no, ortadaki kamera deliğinin iki yanında durur */
@@ -2894,7 +2893,7 @@ HPTon.uygula();
       r.style.setProperty("--tamB", innerHeight + "px");
       var cok = Math.round(1.6 * Math.max(28, parseFloat(r.style.getPropertyValue("--yazi")) || 28)), sat = tamSat();
       /* ekran, yazı tipi ve seçimler değişmediyse sayfalar yeniden ölçülmez */
-      var A = [innerWidth, innerHeight, cok, sat, prob.offsetHeight, r.classList.contains("tamFs"), tamYT].join();
+      var A = [innerWidth, innerHeight, cok, sat, prob.offsetHeight, tamYT].join();
       var T = L.filter(function (e) { return e.tamA !== A; }).map(function (e) { return { e: e, az: TAMK - .5, cok: cok + .5, o: Math.min(cok, tamIlk) }; });
       if (!T.length) return;
       var H = T.map(function (t) { return t.e; }), K = T.slice();
@@ -2929,25 +2928,9 @@ HPTon.uygula();
       O.map(function (o) { return o.e.scrollHeight > o.e.clientHeight + 1; }).forEach(function (t, i) { if (t) O[i].e.style.setProperty("--satir", sat); });
     }
     window.koTamBoy = tamBoy;
-    /* Telefonun saat/pil şeridi: tam sayfada siyah değil sayfanın renginde (tam ekrana geçilemeyen telefonda da böyle kalır) */
+    /* Telefonun saat/pil şeridi: yerinde durur, tam sayfada siyah değil sayfanın renginde olur. Tarayıcı tam ekranı (requestFullscreen) KULLANMA:
+       Chrome her geçişte altta "Tam ekrandan çıkmak için…" yazısı çıkarıyor, kullanıcı istemedi (24.12.2026) */
     window.koTamRenk = function () { return tamMi() ? getComputedStyle(musL()[0]).backgroundColor : ""; };
-    /* Tam sayfada telefonun saat/pil şeridi de gizlenir. Tarayıcı bunu ancak bir dokunuştan sonra kabul eder: ilk dokunuşta ya da
-       ilk sayfa çevirmede, çevirme bittikten sonra geçilir. Her geçişte Chrome kendi "Tam ekrandan çıkmak için…" yazısını gösterir
-       (sayfadan kapatılamaz); bu yüzden sayfa açıkken yalnız bir kez geçilir: geri hareketiyle ya da başka uygulamaya geçince çıkılırsa yeniden denenmez. */
-    var fsIs = 0, fsBirak = false, fsBiz = false;
-    function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement; }
-    function fsGir() {
-      var de = document.documentElement, f = de.requestFullscreen || de.webkitRequestFullscreen;
-      if (!f || fsBirak || !tamMi() || fsEl() || document.querySelector(".perde, .tkrMod, .kutla")) return;
-      if (kartK || dk) { fsIs = setTimeout(fsGir, 300); return; }
-      if (navigator.userActivation && !navigator.userActivation.isActive) return;
-      try { var s = f.call(de, { navigationUI: "hide" }); fsBiz = true; if (s && s.catch) s.catch(function () { fsBiz = false; }); } catch (e) { fsBiz = false; }
-    }
-    function fsCik() { clearTimeout(fsIs); if (!fsEl() || !fsBiz) return; fsBiz = false; var x = document.exitFullscreen || document.webkitExitFullscreen; try { var s = x.call(document); if (s && s.catch) s.catch(function () {}); } catch (e) {} }
-    addEventListener("click", function () { if (tamAcik) { clearTimeout(fsIs); fsIs = setTimeout(fsGir, 500); } }, true);
-    addEventListener("touchend", function () { if (tamAcik) { clearTimeout(fsIs); fsIs = setTimeout(fsGir, 500); } }, { passive: true });
-    ["fullscreenchange", "webkitfullscreenchange"].forEach(function (t) { document.addEventListener(t, function () { if (!fsEl() && fsBiz) { fsBiz = false; fsBirak = true; }
-      document.documentElement.classList.toggle("tamFs", !!fsEl()); if (tamAcik) { tamBoy(); tamOturt(); } }); });
     /* Ekranın ortasındaki mushaf sayfası */
     function tamOrta() { var o = innerHeight / 2, L = musL(); for (var i = 0; i < L.length; i++) { var b = L[i].getBoundingClientRect(); if (b.top <= o && b.bottom >= o) return L[i]; } return null; }
     function tamOturt() { var e = tamMi() && tamOrta(); if (!e || e.classList.contains("uzun")) return false; scrollTo(0, tamYer(e)); return true; }
@@ -2966,7 +2949,7 @@ HPTon.uygula();
     function tamKoy(ac) {
       var e = tamOrta();
       tamAcik = ac; try { if (ac) localStorage.setItem("hp_tam_sayfa", "1"); else localStorage.removeItem("hp_tam_sayfa"); } catch (x) {}
-      kartBitir(); tamBoy(); if (ac) fsBirak = false; else fsCik();
+      kartBitir(); tamBoy();
       if (e) scrollTo(0, tamYer(e));   /* açarken de kapatırken de aynı sayfanın başı */
       ortuIste();
     }
