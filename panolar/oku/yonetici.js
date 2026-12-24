@@ -841,8 +841,8 @@
   /* ---------- Gençler: tahminî okuma takibi (ölçüm: oku/takip.js, kayıt: Hatimyeral genc_) ----------
      Listeyi yönetici tutar. Bir yerin beklenen süresi yazının uzunluğundan gelir (ortalama mushaf sayfası = kişinin "sayfa başına" süresi);
      bunun 2/3'ü yeterli sayılır. Bir sayfada beklenenin 3 katından fazlası süreye eklenmez (tek sayfada oyalanma okuma sayılmasın). */
-  var GD = { sus: ["❗", "Okudum dedi, süre çok kısa"], girmedi: ["⚪", "Uygulamaya girmedi"], acmadi: ["🟠", "Girdi, yerini açmadı"], az: ["🟡", "Açtı, henüz yeterli değil"], yeni: ["⏳", "Takip yeni başladı"], ok: ["🟢", "Büyük ihtimalle okudu"], yok: ["➖", "Şu an yeri yok"] };
-  var GSIRA = ["sus", "girmedi", "acmadi", "az", "yeni", "ok", "yok"];
+  var GD = { sus: ["❗", "Okudum dedi, süre çok kısa"], girmedi: ["⚪", "Uygulamaya girmedi"], acmadi: ["🟠", "Girdi, yerini açtığı görülmedi"], az: ["🟡", "Açtı, henüz yeterli değil"], yeni: ["⏳", "Takip yeni başladı"], onc: ["⏩", "Günü gelmeden “Okudum” demiş"], olc: ["☑️", "Okudum dedi, okuma süresi ölçülemedi"], ok: ["🟢", "Büyük ihtimalle okudu"], yok: ["➖", "Şu an yeri yok"] };
+  var GSIRA = ["sus", "girmedi", "acmadi", "az", "yeni", "onc", "olc", "ok", "yok"];
   /* aynı yerin ölçümleri birleştirilir */
   function gencOlc(R, hiz) {
     var f = hiz / 90, o = { e: 0, h: 0, c: 0, d: 0, son: 0, ok: 0, n: 0, gor: 0, hizli: 0, gerek: 0, say: 0 }, P = [];
@@ -864,11 +864,19 @@
       var p = x[0], L = Y[p]; if (!L) return;
       var s = sure(p), M = {}, S = [], R = g.K.filter(function (r) { return r.pano === p && r.gs <= bugun && r.ge >= bugun; });
       R.forEach(function (r) { (M[r.y] = M[r.y] || []).push(r); });
-      Object.keys(M).forEach(function (y) { var o = gencOlc(M[y], g.hiz); o.yer = M[y][0].yer; S.push(o); });
+      /* bu döneme ait "Okudum" işaretleri (bugün basılsa da geçmiş günlere ait olanlar gelmez); ölçümün yeri aynı mı */
+      var OKD = (g.okd || []).filter(function (z) { return z.pano === (/^kuran/.test(p) ? "kuran" : p); });
+      var ayni = function (y, z) { return y === z.id || (y.charAt(0) === "k" && z.pano === "kuran" && y.slice(y.indexOf(".")) === z.id.slice(z.id.indexOf(".")) && +y.slice(1).split(".")[0] === z.e); };
+      Object.keys(M).forEach(function (y) { var o = gencOlc(M[y], g.hiz); o.yer = M[y][0].yer;
+        /* "Okudum"a ölçülen okumada değil başka bir açılışta basılmış: süre eksik ölçülmüş olabilir, "çok kısa" denmez */
+        if (!o.ok && OKD.some(function (z) { return ayni(y, z); })) { o.dedi = 1; o.k = o.yeter ? "ok" : "olc"; }
+        S.push(o); });
       var adet = p === "ucaylar" ? 1 : L.length;   /* Üç Aylar yerleri tek sayfada birlikte açılır */
       /* sunucudaki "Okudum" Kur'an hatimlerini ayırmaz: birden çok Kur'an hatmi varsa buna bakılmaz */
-      var dedi = (!/^kuran/.test(p) || kurN < 2) && L.some(function (y) { return y.son >= Math.max(s[0], g.t); });
-      if (S.length < adet) S.push({ k: g.t > s[0] && !dedi && !S.length ? "yeni" : dedi && !S.length ? "sus" : g.giris >= s[0] || S.length ? "acmadi" : "girmedi", bos: 1, dedi: dedi && !S.length, kalan: adet - S.length });
+      var BK = !/^kuran/.test(p) || kurN < 2 ? OKD.filter(function (z) { return !Object.keys(M).some(function (y) { return ayni(y, z); }); }) : [], dedi = BK.length > 0;
+      /* işaret sunucuya dönem başlamadan ulaşmışsa önceden basılmıştır */
+      var onc = BK.map(function (z) { return z.t || 0; }).filter(function (t) { return t && t < s[0]; })[0] || 0;
+      if (S.length < adet) S.push({ k: g.t > s[0] && !dedi && !S.length ? "yeni" : dedi ? (onc ? "onc" : "olc") : g.giris >= s[0] || S.length ? "acmadi" : "girmedi", bos: 1, onc: onc, kalan: adet - S.length });
       S.forEach(function (o) { o.h_ = x[1]; o.sure = s[1]; out.push(o); });
     });
     return out;
@@ -885,12 +893,12 @@
       return L.join(" · ");
     }
     function satirY(o) {
-      if (o.bos) return "<p><b>" + GD[o.k][0] + "</b><span><b>" + esc(o.h_) + "</b> · " + (o.dedi ? "Okudum dedi, yerini uygulamada açmadı" : GD[o.k][1]) + (o.kalan > 1 ? " (" + o.kalan + " yer)" : "") + "</span><small>" + o.sure + "</small></p>";
-      return "<p><b>" + GD[o.k][0] + (o.dagin ? "👀" : "") + "</b><span><b>" + esc(o.h_) + "</b> · " + esc(o.yer) + "<br>" + dk(o.e) + " okudu, beklenen en az " + dk(o.gerek) + " · " + o.gor + "/" + o.n + " sayfa" + (o.son ? ", sona vardı" : "") + (o.ok ? " · Okudum dedi" : "") + (dokum(o) ? "<br>" + dokum(o) : "") + "</span><small>" + o.sure + "</small></p>";
+      if (o.bos) return "<p><b>" + GD[o.k][0] + "</b><span><b>" + esc(o.h_) + "</b> · " + GD[o.k][1] + (o.k === "onc" ? " (" + tarih(o.onc) + ")" : "") + (o.kalan > 1 ? " (" + o.kalan + " yer)" : "") + "</span><small>" + o.sure + "</small></p>";
+      return "<p><b>" + GD[o.k][0] + (o.dagin ? "👀" : "") + "</b><span><b>" + esc(o.h_) + "</b> · " + esc(o.yer) + "<br>" + dk(o.e) + " okudu, beklenen en az " + dk(o.gerek) + " · " + o.gor + "/" + o.n + " sayfa" + (o.son ? ", sona vardı" : "") + (o.ok || o.dedi ? " · Okudum dedi" : "") + (o.k === "olc" ? " (süre eksik ölçülmüş olabilir)" : "") + (dokum(o) ? "<br>" + dokum(o) : "") + "</span><small>" + o.sure + "</small></p>";
     }
     /* Hazır mesaj (mesajKutusu). Takip bilgisi (süre, çıkış) mesaja konmaz */
     function mesaj(g) {
-      var D = gencDurum(g, V), B = D.filter(function (o) { return o.k !== "ok" && o.k !== "sus"; }), Y = []; (B.length ? B : D).forEach(function (o) { var a = o.h_ + " Hatmi"; if (Y.indexOf(a) < 0) Y.push(a); });
+      var D = gencDurum(g, V), B = D.filter(function (o) { return o.k !== "ok" && o.k !== "sus" && o.k !== "olc"; }), Y = []; (B.length ? B : D).forEach(function (o) { var a = o.h_ + " Hatmi"; if (Y.indexOf(a) < 0) Y.push(a); });
       var M = {
         h: "Selamünaleyküm.\n" + (Y.length ? "Okuma yerinizi hatırlatmak isterim:\n" + Y.map(function (y) { return "• " + y; }).join("\n") + "\nMüsait olduğunuzda okuyabilirsiniz." : "Okumanızı hatırlatmak isterim.") + "\nAllah kabul etsin.",
         t: "Selamünaleyküm.\nOkumalarınız için teşekkür ederim. Az da olsa devam etmeniz çok kıymetli. Allah devamını nasip etsin.\nAllah kabul etsin."

@@ -45,7 +45,7 @@
       kuyruk().forEach(function (b) { gonder(b); });
       var O = null, son = Date.now(), tik = Date.now(), gizli = document.hidden ? Date.now() : 0, gon = Date.now(), H = new Map();
       function ac(x) {
-        O = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), x: x, b: Date.now(), a: 0, h: 0, c: 0, d: 0, pg: {}, son: 0 };
+        O = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), x: x, b: Date.now(), a: 0, h: 0, c: 0, d: 0, pg: {}, son: 0, ok0: x.ok ? 1 : 0 };   /* ok0: açıldığında zaten işaretliydi */
         son = tik = Date.now();
       }
       function oku(el) { if (!H.has(el)) H.set(el, Math.max(3, Math.round(harf(el) / HARF_SN))); return H.get(el); }
@@ -53,10 +53,10 @@
       /* okunan sayfa: ekranın üst üçte birinden geçen; iki sayfanın arasına denk gelirse yukarıdaki */
       function okunan(S) { var u = innerHeight / 3, n = 0; for (var i = 0; i < S.length; i++) if (S[i].getBoundingClientRect().top < u) n = i; return n; }
       function yolla() {
-        if (!O || O.a + O.h < 5) return;
+        if (!O || (O.a + O.h < 5 && (O.ok0 || !O.x.ok))) return;   /* 5 saniyeden kısa açılış, orada "Okudum" denmediyse yazılmaz */
         var S = sayfa(O.x), pg = S.slice(0, 120).map(function (el, i) { return [Math.round(O.pg[i] || 0), oku(el)]; }), x = O.x;
         gon = Date.now();
-        return gonder({ op: "gencOlcum", ad: ad0, a: a0, id: O.id, pano: x.pano, y: x.y, yer: x.yer, gs: x.gs, ge: x.ge, b: O.b, s: Date.now(), e: Math.round(O.a), h: Math.round(O.h), c: O.c, d: Math.round(O.d), pg: pg, son: O.son, ok: x.ok ? 1 : 0 });
+        return gonder({ op: "gencOlcum", ad: ad0, a: a0, id: O.id, pano: x.pano, y: x.y, yer: x.yer, gs: x.gs, ge: x.ge, b: O.b, s: Date.now(), e: Math.round(O.a), h: Math.round(O.h), c: O.c, d: Math.round(O.d), pg: pg, son: O.son, ok: x.ok && !O.ok0 ? 1 : 0 });
       }
       function say() {
         var simdi = Date.now(), dt = (simdi - tik) / 1000; tik = simdi;
