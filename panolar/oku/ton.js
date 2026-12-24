@@ -1,6 +1,7 @@
 /* Okuma sayfalarının ortak renkleri (Evrad ve Hizbü'l-Hakaik listesi). kuran-oku ve risale-oku aynı tabloyu kendi içinde taşır; renk değişirse üçü birlikte değiştirilir */
 /* Renk tonları: 🌙/☀️ düğmesine basılı tutunca gündüz ve gece için ayrı ton seçilir (hp_ton_g / hp_ton_k) */
 window.HPTon = {
+  on: (document.currentScript && document.currentScript.getAttribute("data-on")) || "", /* değişken adının öneki: panolar kendi --bg, --ust adlarını kullandığı için data-on="t-" ile yükler */
   g: [ { bg:"#FFF7EE", sayfa:"#FFF7EE", card:"#fffdf8", serit:"#FCE8CF", cerceve:"#E9CFA8", line:"#e8dcc2" },
        { bg:"#FFFFFF", sayfa:"#FFFFFF", card:"#FFFFFF", serit:"#F0F2EE", cerceve:"#D9DDD5", line:"#e3e6df" },
        { bg:"#EEF5EC", sayfa:"#EEF5EC", card:"#F7FBF5", serit:"#DBEAD4", cerceve:"#B7D2AE", line:"#cfe0c8" },
@@ -11,8 +12,8 @@ window.HPTon = {
        { bg:"#2a2118", sayfa:"#31271c", card:"#3a2e22", serit:"rgba(240,200,140,.09)", cerceve:"#7a6a3a", line:"#574634", ust:"#3a2c1e", ust2:"#4a3826" } ],
   sec: function (tur) { var v = tur === "k" ? 1 : 0; /* seçilmemişse gece lacivert (ana ekranla aynı) */ try { var x = localStorage.getItem(tur === "k" ? "hp_ton_k" : "hp_ton_g"); return x && this[tur][+x] ? +x : v; } catch (e) { return v; } },
   uygula: function () {
-    var r = document.documentElement, t = r.getAttribute("data-theme"), tur = t === "dark" ? "k" : "g", o = this[tur][this.sec(tur)];
-    ["bg","sayfa","card","serit","cerceve","line","ust","ust2"].forEach(function (k) { if (o[k]) r.style.setProperty("--" + k, o[k]); else r.style.removeProperty("--" + k); });
+    var on = this.on, r = document.documentElement, t = r.getAttribute("data-theme"), tur = t === "dark" ? "k" : "g", o = this[tur][this.sec(tur)];
+    ["bg","sayfa","card","serit","cerceve","line","ust","ust2"].forEach(function (k) { if (o[k]) r.style.setProperty("--" + on + k, o[k]); else r.style.removeProperty("--" + on + k); });
   }
 };
 HPTon.uygula();

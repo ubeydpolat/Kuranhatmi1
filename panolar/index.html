@@ -2,6 +2,9 @@
 <html lang="tr">
 <head>
 <script>/* Varsayılan gündüz modu: gece modu yalnız seçilince (hp_tema=dark) */try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
+<script src="oku/ton.js?v=20261224p1" data-on="t-"></script>
+<link rel="stylesheet" href="pano-tema.css?v=20261224p1">
+<script src="pano-tema.js?v=20261224p1"></script>
 <script>/* Güncel sürüm denetimi: sayfa telefonun önbelleğinden açıldıysa sunucudaki hâli alınır; farklıysa bir kez yenilenir */
 (function(){try{var n=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];if(!n||n.transferSize>0||!window.fetch)return;
 var u=location.href.split("#")[0],k="hp_tazele_"+location.pathname,t=+sessionStorage.getItem(k)||0;if(Date.now()-t<60000)return;
@@ -264,8 +267,8 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
 
   /* ---------- Hareketler: uygulamaya girenler, Okudum diyenler, yer alanlar, bırakanlar, ortak okumalar ---------- */
   var TL = [], tAcik = false, SUZ = "", CZ = {};   /* CZ: oku/cozum.json, taleplere karşılık yapılan değişiklikler */
-  var TUR = { kayit: "🆕", birak: "🚪", talep: "🙋", ortak: "👥", giris: "👋", okudum: "✓", aksaklik: "⚠️", gorev: "📌" };
-  var SZ = [["", "Hepsi"], ["giris", "👋 Giren"], ["okudum", "✓ Okuyan"], ["kayit", "🆕 Yeni"], ["birak", "🚪 Bırakan"], ["ortak", "👥 Ortak"], ["aksaklik", "⚠️ Aksaklık"], ["gorev", "📌 Hatırlatma"]];
+  var TUR = { kayit: "🆕", birak: "🚪", talep: "🙋", ortak: "👥", giris: "👋", okudum: "✓", aksaklik: "⚠️", gorev: "📌", genc: "🌱" };
+  var SZ = [["", "Hepsi"], ["giris", "👋 Giren"], ["okudum", "✓ Okuyan"], ["kayit", "🆕 Yeni"], ["birak", "🚪 Bırakan"], ["ortak", "👥 Ortak"], ["aksaklik", "⚠️ Aksaklık"], ["gorev", "📌 Hatırlatma"], ["genc", "🌱 Gençler"]];
   var turu = function (t) { return t.tur === "talep" ? "birak" : t.tur; };
   var bugun = function (t) { var d = new Date(t.t), n = new Date(); return d.toDateString() === n.toDateString(); };
   function zaman(t) { var d = new Date(t), z = function (x) { return String(x).padStart(2, "0"); }; return isNaN(d) ? "" : z(d.getDate()) + "." + z(d.getMonth() + 1) + " " + z(d.getHours()) + ":" + z(d.getMinutes()); }
