@@ -222,6 +222,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     return out + esc(t.slice(son));
   };
 
+  /* Tamamı Arapça/Farsça olan paragraf (Latin harfi yok) sağdan sola dizilir; yoksa "mısra * mısra" biçimindeki
+     beyitlerde ve parantezli ibarelerde parçaların yeri ters görünür. */
+  var sagdanMi = function (t) { t = String(t == null ? "" : t).split("\u2063HBTS\u2063").join(""); return /[\u0600-\u06FF]/.test(t) && !/[A-Za-z\u00C0-\u024F]/.test(t); };
+
   /* ---------- Tarih çevirici: Hicrî / Rûmî / Milâdî (saf takvim hesabı; hilal gözlemine değil
      matematiksel tablo takvime dayanır, resmî/dinî ilan edilen tarihle 1-2 gün farkı olabilir).
      Rûmî: Jülyen takvimiyle aynı gün/ay, yıl Mart-Aralık için Miladi-584, Ocak/Şubat için Miladi-585
@@ -933,7 +937,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     var ic = $("#icerik"); ic.innerHTML = "";
     SAY.forEach(function (sf) {
       var d = document.createElement("div"); d.className = "sayfa" + (sf.kapak ? " kapak" : ""); d.id = "s" + sf.s; d.setAttribute("data-s", sf.s);
-      d.innerHTML = '<div class="sbas"><span>' + (sf.kapak ? "Kapak" : "Sayfa " + sf.s) + '</span><span style="display:flex;gap:10px"><span class="isim">🔖 işaretli</span></span></div><div class="metinD">' + sf.m.map(function (p, ix) { return '<p data-ix="' + ix + '"' + (sf.kapak ? ' class="k' + ix + '"' : (sf.klb && sf.klb.indexOf(ix) >= 0 ? ' class="klb"' : "")) + ">" + (sf.kapak ? arapSar(p) : parcaYaz(p)) + "</p>"; }).join("") + "</div>";
+      d.innerHTML = '<div class="sbas"><span>' + (sf.kapak ? "Kapak" : "Sayfa " + sf.s) + '</span><span style="display:flex;gap:10px"><span class="isim">🔖 işaretli</span></span></div><div class="metinD">' + sf.m.map(function (p, ix) { return '<p data-ix="' + ix + '"' + (sagdanMi(p) ? ' dir="rtl"' : "") + (sf.kapak ? ' class="k' + ix + '"' : (sf.klb && sf.klb.indexOf(ix) >= 0 ? ' class="klb"' : "")) + ">" + (sf.kapak ? arapSar(p) : parcaYaz(p)) + "</p>"; }).join("") + "</div>";
       ic.appendChild(d);
     });
     if (!SAY.length) { ic.innerHTML = '<div class="yuk">Bu kitabın metni henüz eklenmedi.</div>'; return; }
