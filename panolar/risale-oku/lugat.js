@@ -1,0 +1,187 @@
+/* Risale-i Nur lügati ve Arapça ibarelerin meali.
+   Veri: lugat/kelime.json [kelime, mana, (varsa) ek alınca değişen kökü], lugat/terkip.json [terkip, mana], lugat/meal.json [Arapça, meal, kaynak].
+   Kelimeler sözlükte yalın hâliyle durur; metindeki ekli hâli ("mevcudatın", "Rahmetten") burada ekleri
+   ayrılarak bulunur. Arapça ibareler harekesiz ve elifsiz iskeletiyle karşılaştırılır; böylece aynı ayetin
+   farklı imlâları (السَّمَاوَات / السَّمٰوَات) tek kayıtla eşleşir. */
+(function () {
+  "use strict";
+  var KEL = {}, KELF = {}, TER = {}, MEAL = [], HAM = { kelime: [], terkip: [], meal: [] }, hazir = null;
+
+  function kucuk(s) { return String(s == null ? "" : s).replace(/İ/g, "i").replace(/I/g, "ı").toLowerCase().replace(/[’‘`´]/g, "'"); }
+  function sade(s) { return s.replace(/â/g, "a").replace(/î/g, "i").replace(/û/g, "u"); }
+  function tirnaksiz(s) { return s.replace(/'/g, ""); }
+
+  /* ---------- kelime kökü ---------- */
+  var EK = ("lar ler ı i u ü sı si su sü yı yi yu yü nı ni nu nü a e ya ye na ne da de ta te nda nde dan den tan ten ndan nden " +
+    "ın in un ün nın nin nun nün la le yla yle dır dir dur dür tır tir tur tür ım im um üm m ımız imiz umuz ümüz mız miz muz müz " +
+    "ınız iniz unuz ünüz ki ca ce ça çe nca nce lı li lu lü lık lik luk lük lığ liğ luğ lüğ sız siz suz süz dı di du dü tı ti tu tü ydı ydi ydu ydü").split(" ");
+  /* ek ayırınca yanlış köke düşen kelimeler: lügatte karşılık aranmaz */
+  var HARIC = {};
+  ("âdem âdem'in âdem'e ali hakkında hakkındaki hatta hattâ asla aşağı nasıl acaba ayrı bazı arası altı olmaz haydi kafiye tabi " +
+    "asamm tahta tahtası lütfi lütfü ref'etmek ref'etmeye âzade azade hasan hasan'ın hasan'a hasan'ı sırtıma sırtına sırtında sırtımda").split(" ").forEach(function (x) { HARIC[x] = 1; });
+  /* şapkasız yazılışı başka bir kelime olanlar (hâlî = boş, "hali" = durumu): yalnız şapkalı yazılınca eşleşir */
+  var SAPKALI = {};
+  "hâlî elîm âlî azîm âdi alîm âdil".split(" ").forEach(function (x) { SAPKALI[x] = 1; });
+  function bak(t) { return KEL[t] || KELF[sade(t)] || null; }
+  function yumusak(t) {   /* çift ünsüz (hakk → hak) ve yumuşama (muhtac → muhtaç) */
+    var n = t.length, son = t[n - 1], r;
+    if (n < 4) return null;
+    if (son === t[n - 2] && (r = bak(t.slice(0, -1)))) return r;
+    var sert = { "ğ": "k", b: "p", d: "t", c: "ç" }[son];
+    return sert ? bak(t.slice(0, -1) + sert) : null;
+  }
+  function kokAra(t) {
+    var r = bak(t); if (r) return r;
+    var hepsi = [t], kat = [t], gor = {};
+    for (var d = 0; d < 4 && kat.length; d++) {
+      var yeni = [];
+      kat.forEach(function (x) {
+        EK.forEach(function (e) {
+          if (x.length - e.length < 3 || x.slice(-e.length) !== e) return;
+          var y = x.slice(0, -e.length); if (!gor[y]) { gor[y] = 1; yeni.push(y); }
+        });
+      });
+      yeni.sort(function (a, b) { return b.length - a.length; });
+      for (var i = 0; i < yeni.length; i++) { r = bak(yeni[i]); if (r) return r; }
+      hepsi = hepsi.concat(yeni); kat = yeni;
+    }
+    for (var j = 0; j < hepsi.length; j++) { r = yumusak(hepsi[j]); if (r) return r; }
+    return null;
+  }
+  function kelime(tok) {
+    var t = kucuk(tok).replace(/^'+|'+$/g, ""); if (t.length < 2 || HARIC[t]) return null;
+    var bas = t.lastIndexOf("'");
+    return kokAra(tirnaksiz(t)) || (bas > 2 ? kokAra(tirnaksiz(t.slice(0, bas))) : null);
+  }
+
+  /* ---------- metni parçalara ayırma: tire ve boşluk ayırır, izafet eki (-i, -ı, -ü, -yı…) "i" sayılır ---------- */
+  var PARCA = /[A-Za-zÀ-ɏ]+(?:['’‘`´][A-Za-zÀ-ɏ]+)*/g;
+  function parcala(m) {
+    var L = [], x; PARCA.lastIndex = 0;
+    while ((x = PARCA.exec(m))) {
+      var k = kucuk(x[0]), once = L[L.length - 1], ara = once ? m.slice(once.b, x.index) : "";
+      L.push({ a: x.index, b: x.index + x[0].length, t: k, ham: x[0], baglac: /^y?[iıuü]$/.test(k) && /-/.test(ara), kesik: /[.!?:;,()"“”]/.test(ara) });
+    }
+    return L;
+  }
+  function duz(s) { return sade(tirnaksiz(s)).replace(/ı/g, "i"); }   /* terkiplerde ı/i imlâ farkı da önemsenmez */
+  function anahtar(p) { return p.baglac ? "i" : duz(p.t); }
+  function terkipSon(p) {   /* terkibin son kelimesi ek almış olabilir: olası yalın hâlleri */
+    var t = p.t, bas = t.lastIndexOf("'"), S = [duz(t)];
+    if (bas > 0) S.push(duz(t.slice(0, bas)));
+    var kat = S.slice();
+    for (var d = 0; d < 3; d++) {
+      var yeni = [];
+      kat.forEach(function (x) { EK.forEach(function (e) { if (x.length - e.length >= 2 && x.slice(-e.length) === e) { var y = x.slice(0, -e.length); if (S.indexOf(y) < 0) { S.push(y); yeni.push(y); } } }); });
+      kat = yeni;
+    }
+    S.slice().forEach(function (x) { var n = x.length; if (n > 2 && x[n - 1] === x[n - 2]) S.push(x.slice(0, -1)); });
+    return S;
+  }
+  function terkipBul(L, i, enUzun) {   /* i. parçadan başlayan en uzun terkip */
+    var on = "", bul = null;
+    for (var j = i; j < L.length && j < i + (enUzun || 10); j++) {
+      if (j > i && L[j].kesik) break;
+      if (j > i && !L[j].baglac) {
+        var S = terkipSon(L[j]);
+        for (var k = 0; k < S.length; k++) if (TER[on + S[k]]) { bul = { i: i, j: j, kayit: TER[on + S[k]] }; break; }
+      }
+      on += anahtar(L[j]) + " ";
+    }
+    return bul;
+  }
+
+  /* Paragraf metninde [off, off+len) aralığına denk gelen terkip ve kelimeler */
+  function turkce(metin, off, len) {
+    var L = parcala(metin), i, sec = [], son = off + len;
+    for (i = 0; i < L.length; i++) if (L[i].b > off && L[i].a < son) sec.push(i);
+    if (!sec.length) return [];
+    var bas = sec[0], bit = sec[sec.length - 1], out = [], gor = {}, kaps = [];
+    for (i = Math.max(0, bas - 9); i <= bit; i++) {
+      var t = terkipBul(L, i);
+      if (!t || t.j < bas) continue;
+      if (kaps.some(function (y) { return y.i <= t.i && y.j >= t.j; })) continue;
+      kaps.push(t);
+    }
+    /* izafetle bağlı komşular da seçime katılır (kemal-i | sühulet) */
+    while (bas > 0 && (L[bas].baglac || L[bas - 1].baglac)) bas--;
+    while (bit < L.length - 1 && (L[bit].baglac || L[bit + 1].baglac)) bit++;
+    kaps.forEach(function (t) { bas = Math.min(bas, t.i); bit = Math.max(bit, t.j); });
+    kaps.forEach(function (t) { if (!gor["t" + t.kayit[0]]) { gor["t" + t.kayit[0]] = 1; out.push({ tur: "terkip", ad: t.kayit[0], mana: t.kayit[1] }); } });
+    for (i = bas; i <= bit; i++) {
+      if (L[i].baglac) continue;
+      var k = kelime(L[i].ham);
+      if (k && !gor[k[0]]) { gor[k[0]] = 1; out.push({ tur: "kelime", ad: k[0], mana: k[1] }); }
+    }
+    return out;
+  }
+
+  /* ---------- Arapça ---------- */
+  var ARH = /[\u0621-\u064A\u0671-\u06D3\uFB50-\uFDFF\uFE70-\uFEFC]/;
+  function iskelet(m, a, b) {   /* harekesiz, elifsiz, boşluksuz harf dizisi + her harfin metindeki yeri */
+    var s = "", yer = [], kb = [], yeni = true;
+    for (var i = a; i < b; i++) {
+      var c = m[i];
+      if (/\s/.test(c)) { yeni = true; continue; }
+      if (!ARH.test(c)) continue;
+      if (/[اأإآٱء\u0672\u0673]/.test(c)) { if (yeni) { yeni = false; kb.push(s.length); } continue; }
+      c = c === "ؤ" ? "و" : /[ئىیې]/.test(c) ? "ي" : c === "ک" ? "ك" : /[ہھە]/.test(c) ? "ه" : c;
+      if (yeni) { yeni = false; kb.push(s.length); }
+      s += c; yer.push(i);
+    }
+    return { s: s, yer: yer, kb: kb };
+  }
+  function arapca(metin, off, len) {
+    var a = off, b = off + len, dur = /[A-Za-zÀ-ɏ0-9\u2063]/;
+    while (a > 0 && !dur.test(metin[a - 1])) a--;
+    while (b < metin.length && !dur.test(metin[b])) b++;
+    var I = iskelet(metin, a, b), x0 = -1, x1 = -1, i;
+    for (i = 0; i < I.yer.length; i++) if (I.yer[i] >= off && I.yer[i] < off + len) { if (x0 < 0) x0 = i; x1 = i; }
+    if (x0 < 0) return [];
+    var basMi = function (n) { return I.kb.indexOf(n) >= 0 || ((I.s[n - 1] === "و" || I.s[n - 1] === "ف") && I.kb.indexOf(n - 1) >= 0); };
+    var sonMu = function (n) { return n === I.s.length || I.kb.indexOf(n) >= 0; };
+    var iyi = null, kismi = null;
+    MEAL.forEach(function (m) {
+      var p = -1;
+      while ((p = I.s.indexOf(m.s, p + 1)) >= 0) {
+        var q = p + m.s.length;
+        if (p <= x1 && q > x0 && basMi(p) && sonMu(q) && (m.s.length > 5 || (p === 0 && q === I.s.length)) && (!iyi || m.s.length > iyi.s.length)) iyi = m;
+      }
+      if (I.s.length >= 7 && m.s.length > I.s.length && m.s.indexOf(I.s) >= 0 && (!kismi || m.s.length < kismi.s.length)) kismi = m;
+    });
+    var r = iyi || kismi; if (!r) return [];
+    return [{ tur: "meal", ad: r.k[0], mana: r.k[1], kaynak: r.k[2], kismi: !iyi }];
+  }
+
+  function al(ad) { return fetch("lugat/" + ad + ".json").then(function (r) { if (!r.ok) throw new Error(ad); return r.json(); }); }
+  function yukle() {
+    if (hazir) return hazir;
+    hazir = Promise.all([al("kelime"), al("terkip"), al("meal")]).then(function (v) {
+      kur(v[0], v[1], v[2]);
+    }).catch(function (e) { hazir = null; throw e; });
+    return hazir;
+  }
+  function kur(k, t, m) {
+    HAM = { kelime: k, terkip: t, meal: m };
+    k.forEach(function (x) { var a = tirnaksiz(kucuk(x[0])); [a].concat(x[2] ? [x[2]] : []).forEach(function (b) { KEL[b] = x; if (!SAPKALI[a] && !KELF[sade(b)]) KELF[sade(b)] = x; }); });
+    t.forEach(function (x) { TER[parcala(x[0]).map(anahtar).join(" ")] = x; });
+    MEAL = m.map(function (x) { return { s: iskelet(x[0], 0, x[0].length).s, k: x }; });
+  }
+  function bul(metin, off, len) {
+    return /[\u0621-\u064A]/.test(metin.substr(off, len)) ? arapca(metin, off, len) : turkce(metin, off, len);
+  }
+  function ara(soru, tur) {
+    if (tur === "meal") {
+      var ar = iskelet(soru, 0, soru.length).s, q2 = sade(kucuk(soru.trim()));
+      return HAM.meal.filter(function (x, i) { return !q2 || (ar ? MEAL[i].s.indexOf(ar) >= 0 : sade(kucuk(x[1] + " " + x[2])).indexOf(q2) >= 0); })
+        .map(function (x) { return { tur: "meal", ad: x[0], mana: x[1], kaynak: x[2] }; });
+    }
+    var q = sade(tirnaksiz(kucuk(soru.trim()))).replace(/-/g, " "); if (q.length < 2) return [];
+    var L = [], ekle = function (x, tr) { var a = sade(tirnaksiz(kucuk(x[0]))).replace(/-/g, " "), p = a.indexOf(q); if (p >= 0) L.push({ tur: tr, ad: x[0], mana: x[1], p: a === q ? -1 : p }); };
+    HAM.kelime.forEach(function (x) { ekle(x, "kelime"); }); HAM.terkip.forEach(function (x) { ekle(x, "terkip"); });
+    if (!L.length) { var k = kelime(soru.trim()); if (k) L.push({ tur: "kelime", ad: k[0], mana: k[1], p: 0 }); }
+    return L.sort(function (a, b) { return a.p - b.p || a.ad.length - b.ad.length; }).slice(0, 80);
+  }
+  var api = { yukle: yukle, kur: kur, bul: bul, ara: ara, kelime: kelime };
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else window.RKLugat = api;
+})();
