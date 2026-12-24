@@ -2,12 +2,12 @@
 <html lang="tr"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#000000"><style>/* Telefonun saat çubuğunun arkası her sayfada siyah; sayfa çubuğun altına uzanan telefonda da */html::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#000;z-index:2147483647;pointer-events:none}</style>
 <title>Hatim Panoları</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="../panolar/ikon/oku-192.png">
 <link rel="apple-touch-icon" href="../panolar/ikon/apple-touch-icon.png">
-<style>html,body{margin:0;height:100%;background:#f6f3ec}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style>
+<style>html,body{margin:0;height:100%;background:#f6f3ec}iframe{position:fixed;left:0;top:env(safe-area-inset-top,0px);width:100%;height:calc(100% - env(safe-area-inset-top,0px));border:0}</style>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});</script>
 </head><body>
 <!-- Pano, okuma uygulamasının kapsamı dışında kendi uygulaması olarak yüklenebilsin diye panolar/ sayfası buradan açılır -->

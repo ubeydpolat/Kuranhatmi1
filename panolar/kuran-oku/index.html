@@ -17,7 +17,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <script src="../oku/arka.js?v=20261221a"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#000000"><style>/* Telefonun saat çubuğunun arkası her sayfada siyah; sayfa çubuğun altına uzanan telefonda da */html::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#000;z-index:2147483647;pointer-events:none}</style>
 <title>Kur'an-ı Kerîm – Cüz Oku</title>
 <link rel="icon" href="../ikon/okuma-192.png">
 <link rel="apple-touch-icon" href="../ikon/okuma-apple.png">
@@ -84,7 +84,6 @@ HPTon.uygula();
   .sayfa { background:var(--sayfa); border:2px solid var(--cerceve); border-radius:10px; padding:14px 14px 8px; margin:0 0 16px; box-shadow:0 4px 14px rgba(120,90,30,.08); scroll-margin-top:118px; }
   /* Tam mushaf sayfası: sayfa çerçevesiz, ekranın tamamında; ince şerit de başlıkla birlikte gizlenir, dokununca sayfanın üstüne gelir */
   html.tamS main { max-width:none; }
-  html.tamS body::before { content:""; position:fixed; left:0; right:0; top:0; height:env(safe-area-inset-top); background:#000; z-index:13; }   /* sayfa saat çubuğunun altına uzanan telefonda çubuğun arkası da siyah */
   html.tamS .sayfa.mus { box-sizing:border-box; height:var(--tamB); overflow:hidden; margin:0 -10px; border:0; border-radius:0; box-shadow:none; padding:calc(4px + env(safe-area-inset-top)) calc(5px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(5px + env(safe-area-inset-left)); } html.tamS .sayfa.mus.uzun { height:auto; overflow:visible; padding-bottom:8px; }
   /* harfler şeridin kenarına yapışmasın: yazı içeri alınır, şerit gölgeyle iki yana uzar. Satır içi yan boşluk (.serit padding) KULLANMA: Chrome harekeleri kaydırıyor */
   html.tamS .sayfa.mus .metin { padding:0 8px; } html.tamS .sayfa.mus .serit { box-shadow:8px 0 0 var(--serit), -8px 0 0 var(--serit); }
@@ -3593,6 +3592,6 @@ HPTon.uygula();
 </script>
 <script src="../oku/takip.js?v=20261224a"></script>
 <script src="../oku/bildirim.js?v=20261224z5"></script>
-<script src="../oku/guncel.js?v=20261224a"></script>
+<script src="../oku/guncel.js?v=20261224b"></script>
 </body>
 </html>
