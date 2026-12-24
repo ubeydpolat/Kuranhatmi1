@@ -200,9 +200,13 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   #okKon .hz b { min-width:22px; text-align:center; font-size:.95rem; }
   /* Seçim araç çubuğu: kelimeye basılı tutunca sözcüğün üstünde beliren küçük işlem çubuğu
      (Kopyala/İşaretle/Ara/Tarih); aynı paragrafta başka kelimeye dokununca seçim genişler. */
-  .aracKutu { padding:5px; border-radius:16px; background:var(--card,#fffdf8); border:2px solid #d9ad3f; box-shadow:0 6px 22px rgba(0,0,0,.4); }
-  .aracS { display:flex; flex-wrap:nowrap; gap:4px; }
-  .aracIp { width:0; min-width:100%; box-sizing:border-box; padding:2px 4px 6px; text-align:center; color:var(--soft); font:700 .82rem/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .aracKutu { display:flex; flex-wrap:nowrap; gap:4px; padding:5px; border-radius:16px; background:var(--card,#fffdf8); border:2px solid #d9ad3f; box-shadow:0 6px 22px rgba(0,0,0,.4); }
+  /* Çubuğun üstünde ayrı açılan "kopyalama nasıl genişletilir" bilgisi */
+  .aracSar { display:flex; flex-direction:column; align-items:center; gap:7px; pointer-events:none; }
+  .aracSar > * { pointer-events:auto; }
+  .aracIp { box-sizing:border-box; width:290px; max-width:100%; padding:10px 14px 4px; border-radius:16px; background:var(--card,#fffdf8); color:var(--ink); border:2px solid #d9ad3f; box-shadow:0 6px 22px rgba(0,0,0,.4); font:600 .95rem/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .aracIp label { display:flex; align-items:center; gap:8px; min-height:40px; margin-top:4px; color:var(--soft); font-size:.88rem; font-weight:700; cursor:pointer; }
+  .aracIp input { width:20px; height:20px; margin:0; accent-color:#c9a24a; }
   .aracKutu button { border:1.5px solid #d9ad3f; border-radius:10px; background:var(--dB,#fbf0d6); color:var(--dY,#245e4a); min-width:42px; min-height:42px; padding:0; cursor:pointer; display:grid; place-items:center; }
   .aracKutu button:active { background:rgba(36,94,74,.22); }
   :root[data-theme=dark] .aracKutu button:active { background:rgba(255,255,255,.22); }
@@ -1754,7 +1758,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var L = RKLugat.bul(aktifP.textContent, aktifSec.off, aktifSec.len); if (!L.length) return;
       var k = document.createElement("div"); k.className = "manaKutu"; k.innerHTML = manaHtml(L);
       var gen = Math.min(innerWidth - 20, 420), ustSinir = (window.koUst ? window.koUst() : 100);
-      var altYer = innerHeight - son.bottom - 20, cub = aracKat.getBoundingClientRect(), ustYer = cub.top - ustSinir - 8;
+      var cub = aracKat.getBoundingClientRect(), altYer = innerHeight - Math.max(son.bottom, cub.bottom) - 20, ustYer = cub.top - ustSinir - 8;
       k.style.width = gen + "px"; k.style.left = (scrollX + (innerWidth - gen) / 2) + "px"; k.style.visibility = "hidden";
       document.body.appendChild(k); manaKat = k;
       var boy = k.offsetHeight, alta = altYer >= Math.min(boy, 220) || altYer >= ustYer;
@@ -1762,6 +1766,19 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       k.style.maxHeight = yer + "px";
       k.style.top = (scrollY + (alta ? Math.max(son.bottom, cub.bottom) + 8 : cub.top - 8 - boy)) + "px";
       k.style.visibility = "visible";
+    }
+    /* Kelimeye basılı tutunca çubuğun üstünde ayrı açılan bilgi: herhangi bir yere dokununca kalkar, "Tekrar gösterme" seçilince bir daha çıkmaz */
+    var GENIS_BILGI = "rk_genis_bilgi";
+    function genisBilgiKapali() { try { return localStorage.getItem(GENIS_BILGI) === "0"; } catch (e) { return false; } }
+    function genisBilgi() {
+      var d = document.createElement("div"); d.className = "aracIp";
+      d.innerHTML = 'Kopyalamayı genişletmek için kopyalamak istediğiniz en son kelimeye tıklayınız.<label><input type="checkbox">Tekrar gösterme</label>';
+      d.onclick = function (e) { e.stopPropagation(); if (!e.target.closest("label")) { aktifSec.bilgiKapandi = true; aracCiz(); } };
+      d.querySelector("input").onchange = function () {
+        try { localStorage.setItem(GENIS_BILGI, "0"); } catch (e) {}
+        aracCiz();
+      };
+      return d;
     }
     function aracCiz() {
       if (!aktifP || !aktifSec) return;
@@ -1771,7 +1788,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       vurguCiz(r);
       var rc = R[0];
       var kutu = document.createElement("div"); kutu.className = "aracKutu";
-      kutu.style.cssText += "position:absolute;z-index:40;left:0px;top:0px;visibility:hidden";
+      var sar = document.createElement("div"); sar.className = "aracSar";
+      sar.style.cssText = "position:absolute;z-index:40;left:0px;top:0px;visibility:hidden";
       var dugmeler = [
         ['<svg viewBox="0 0 24 24" width="19" height="19"><rect x="8" y="8" width="13" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 16H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 3h10A1.5 1.5 0 0 1 15.5 4.5V6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>', "Kopyala", function () { kopyala(aktifSec.metin.replace(/ {2,}/g, " ")); aracKapat(); }],
         ['<svg viewBox="0 0 24 24" width="19" height="19"><circle cx="18" cy="5.5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="18.5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="6" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="8.3" y1="10.8" x2="15.7" y2="6.7" stroke="currentColor" stroke-width="1.8"/><line x1="8.3" y1="13.2" x2="15.7" y2="17.3" stroke="currentColor" stroke-width="1.8"/></svg>', "Paylaş", function () { var s2 = aktifSec; aracKapat(); paylas(s2); }],
@@ -1784,35 +1802,39 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var buSec = { kod: KOD, s: aktifSec.s, ix: aktifSec.ix, off: aktifSec.off, len: aktifSec.len, metin: aktifSec.metin };
       dugmeler.push([atifSvg, "Atıf ve me'haz", function () { aracKapat(); atifKonuSec(buSec); }]);
       dugmeler.push(['<svg viewBox="0 0 24 24" width="19" height="19"><line x1="5" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><line x1="19" y1="5" x2="5" y2="19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>', "Kapat", function () { aracKapat(); }]);
-      /* seçim henüz tek kelimeyken nasıl genişletileceği yazar; genişletilince yazı kalkar */
-      if (!aktifSec.genis) {
-        var ip = document.createElement("div"); ip.className = "aracIp"; ip.textContent = "Genişletmek için son kelimeye dokunun";
-        kutu.appendChild(ip);
-      }
-      var sira = document.createElement("div"); sira.className = "aracS"; kutu.appendChild(sira);
       dugmeler.forEach(function (d) {
         var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", d[1]); b.innerHTML = d[0];
         b.onclick = function (e) { e.stopPropagation(); d[2](); };
-        sira.appendChild(b);
+        kutu.appendChild(b);
       });
-      document.body.appendChild(kutu); aracKat = kutu;
-      var olcu = kutu.getBoundingClientRect(), marj = 6, genislik = olcu.width, yukseklik = olcu.height;
+      if (!aktifSec.bilgiKapandi && !genisBilgiKapali()) sar.appendChild(genisBilgi());
+      sar.appendChild(kutu); document.body.appendChild(sar); aracKat = sar;
+      var olcu = sar.getBoundingClientRect(), marj = 6, genislik = olcu.width, yukseklik = olcu.height;
       var merkezX = rc.left + scrollX + rc.width / 2;
       var sol = merkezX - genislik / 2;
       sol = Math.max(scrollX + marj, Math.min(sol, scrollX + innerWidth - marj - genislik));
       var ustY = Math.max(scrollY + 8, rc.top + scrollY - 8 - yukseklik);
-      kutu.style.left = sol + "px"; kutu.style.top = ustY + "px"; kutu.style.visibility = "visible";
+      /* bilgi açıkken üstte yer yoksa ikisi birlikte kelimenin altına iner, kelimeyi örtmez */
+      if (sar.querySelector(".aracIp") && rc.top - 8 - yukseklik < (window.koUst ? window.koUst() : 8)) ustY = R[R.length - 1].bottom + scrollY + 8;
+      sar.style.left = sol + "px"; sar.style.top = ustY + "px"; sar.style.visibility = "visible";
       manaCiz(rc, R[R.length - 1]);
     }
     function kelimeArac(p, kelime) {
       if (!kelime) { paragrafMenu(p, null); return; }
       var s = +p.closest(".sayfa").dataset.s, ix = +p.dataset.ix;
       aktifP = p; aktifSec = { s: s, ix: ix, off: kelime.off, len: kelime.len, metin: kelime.metin };
-      aracCiz();
+      basisSuruyor = true; aracCiz();
     }
+    /* çubuğu açan basılı tutma bırakılınca da "click" gelebilir; o, yeni bir dokunuş sayılmaz */
+    var basisSuruyor = false;
+    document.addEventListener("pointerdown", function () { basisSuruyor = false; }, true);
     document.addEventListener("click", function (e) {
       if (!aracKat) return;
-      if (aracKat.contains(e.target) || (manaKat && manaKat.contains(e.target))) return; /* araç çubuğunun kendi düğmeleri normal tıklamasını yapsın */
+      if (basisSuruyor && e.detail) { basisSuruyor = false; e.stopPropagation(); return; }
+      if (aracKat.contains(e.target) || (manaKat && manaKat.contains(e.target))) {
+        if (!aracKat.contains(e.target) && aracKat.querySelector(".aracIp")) { aktifSec.bilgiKapandi = true; aracCiz(); }
+        return;
+      } /* araç çubuğunun kendi düğmeleri normal tıklamasını yapsın */
       /* araç çubuğu açıkken içerik üzerindeki bu dokunuş, alttaki okuma çubuğunu
          (kaydırma menüsünü) tetiklemesin — sadece seçimi genişletsin ya da kapatsın */
       e.stopPropagation();
@@ -1820,7 +1842,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         var y2 = noktadakiKelime(aktifP, e.clientX, e.clientY);
         if (y2) {
           var yeniOff = Math.min(aktifSec.off, y2.off), yeniBit = Math.max(aktifSec.off + aktifSec.len, y2.off + y2.len);
-          if (yeniBit - yeniOff > aktifSec.len) aktifSec.genis = true;
+          aktifSec.bilgiKapandi = true;
           aktifSec.off = yeniOff; aktifSec.len = yeniBit - yeniOff;
           var r2 = kelimeAraligi(aktifP, aktifSec.off, aktifSec.len); if (r2) aktifSec.metin = r2.toString();
           aracCiz(); return;
@@ -2207,11 +2229,11 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
 </script>
 <script>
 /* Geri tuşu: açık bir panel (.perde — Menü, Kitap içinde ara, Tarih çevir, İşaretler, Sayfaya git vb.)
-   ya da açık bir seçim araç çubuğu (.aracKutu) varken telefonun/tarayıcının geri tuşu kitaptan
+   ya da açık bir seçim araç çubuğu (.aracSar) varken telefonun/tarayıcının geri tuşu kitaptan
    çıkarmasın, önce onu kapatsın. */
 (function () {
   var derinlik = 0, geriyeDonuyor = false;
-  var acikMi = function (n) { return n.nodeType === 1 && n.classList && (n.classList.contains("perde") || n.classList.contains("aracKutu")); };
+  var acikMi = function (n) { return n.nodeType === 1 && n.classList && (n.classList.contains("perde") || n.classList.contains("aracSar")); };
   new MutationObserver(function (muts) {
     muts.forEach(function (mu) {
       mu.addedNodes.forEach(function (n) {
