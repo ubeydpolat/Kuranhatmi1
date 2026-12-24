@@ -700,9 +700,18 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
        Gerçek görsel satırları almak için paragrafın içeriği üstünde bir Range açılır (Range.getClientRects satır satır döner). */
     var _r = document.createRange();
     function parcaSatirlari(e) { _r.selectNodeContents(e); var R = _r.getClientRects(); return R.length ? R : [e.getBoundingClientRect()]; }
+    /* Yalnız ekrana yakın (üç ekran boyu) sayfaların satır kapları: bütün kitabı ölçmek geçişin başında takılma yapıyordu */
+    function yakinlar() {
+      var L = [], P = 3 * innerHeight;
+      [].forEach.call(document.querySelectorAll("#icerik > *"), function (k) {
+        var r = k.getBoundingClientRect(); if (r.bottom < -P || r.top > innerHeight + P) return;
+        if (k.matches(BIRIM)) L.push(k); L.push.apply(L, k.querySelectorAll(BIRIM));
+      });
+      return L;
+    }
     function satirlar() {
       var L = [], y0 = scrollY;
-      [].forEach.call(document.querySelectorAll("#icerik " + BIRIM.split(", ").join(", #icerik ")), function (e) {
+      yakinlar().forEach(function (e) {
         var R = e.tagName === "P" ? parcaSatirlari(e) : [e.getBoundingClientRect()];
         for (var i = 0; i < R.length; i++) if (R[i].height > 2) L.push({ t: R[i].top + y0, b: R[i].bottom + y0 });
       });
@@ -746,7 +755,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function kartBitir() { clearTimeout(kartZ); if (kartK) { kartK.remove(); kartK = null; } }
     function goruntu(bas) {
       ortuleriYerlestir();
-      var k = document.createElement("div"); k.style.cssText = "position:absolute;inset:0;overflow:hidden;background:var(--bg)"; if (window.HPArk) HPArk.parca(k, 0, bas);
+      var k = document.createElement("div"); k.style.cssText = "position:absolute;inset:0;z-index:0;overflow:hidden;background:var(--bg)"; if (window.HPArk) HPArk.parca(k, 0, bas);   /* z-index:0: yarım satır örtüleri öbür kartın üstüne taşmaz */
       [].slice.call(document.querySelectorAll("#icerik > *")).concat(mUst, mAlt).forEach(function (e) {
         var b = e.getBoundingClientRect(); if (!b.height || b.bottom <= bas || b.top >= innerHeight) return;
         var c = e.cloneNode(true); c.removeAttribute("id"); [].forEach.call(c.querySelectorAll("[id]"), function (x) { x.removeAttribute("id"); });
@@ -760,18 +769,45 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     var GHIZ = [2.2, 1.6, 1.25, 1, .75, .55, .4];
     function gecisHiz() { var v = 0; try { v = +localStorage.getItem("hp_gecis_hiz"); } catch (e) {} return v >= 1 && v <= GHIZ.length ? Math.round(v) : 5; }
     function gecisSure(tur) { return (tur === "kalkar" ? 1500 : tur === "kart" ? 1000 : 1200) * GHIZ[gecisHiz() - 1]; }
+    /* Kıvrılan sayfa: sayfa aşağıdan yukarı kâğıt gibi kıvrılır. Kıvrılan kısım kat çizgisine göre aynalanır (arkasında yazı silik görünür),
+       altından öbür sayfa çıkar; geride aynı hareket tersinden oynar. p 0 = sayfa düz duruyor, 1 = tamamen çevrildi */
+    function kivrimOyna(K, giden, gelen, ileri, sure) {
+      var W = K.offsetWidth, H = K.offsetHeight, UZ = 200, bitis = { onfinish: null }, t0 = performance.now(), arka = giden.cloneNode(true);
+      var parca = function (css) { var e = document.createElement("div"); e.style.cssText = "position:absolute;pointer-events:none;" + css; return e; };
+      arka.appendChild(parca("inset:0;z-index:6;background:var(--sayfa);opacity:.86"));
+      var en = "left:" + -UZ + "px;width:" + (W + 2 * UZ) + "px;";
+      var golge = parca(en + "top:0;height:46px;transform-origin:50% 0;background:linear-gradient(rgba(40,25,5,.42),rgba(40,25,5,.14) 40%,transparent)");
+      var kat = parca(en + "top:-64px;height:64px;transform-origin:50% 100%;background:linear-gradient(0deg,rgba(60,40,10,.34),rgba(60,40,10,.06) 22%,rgba(255,255,255,.16) 45%,rgba(60,40,10,.07) 75%,transparent)");
+      var kenar = parca("left:0;top:0;height:16px;width:" + W + "px;transform-origin:0 0;background:linear-gradient(rgba(40,25,5,.3),transparent)");
+      giden.style.transformOrigin = arka.style.transformOrigin = "0 0"; arka.style.willChange = "transform";
+      [gelen, golge, giden, kenar, arka, kat].forEach(function (e) { e.style.zIndex = 0; K.appendChild(e); });
+      function ciz(p) {
+        var a = -.13 * Math.sin(Math.PI * p), g = H * (1 - p), s = Math.sin(a), c = Math.cos(a), t = W / 2 * Math.tan(a), ys = g - t, yg = g + t;
+        giden.style.clipPath = "polygon(0 " + -2 * H + "px," + W + "px " + -2 * H + "px," + W + "px " + yg + "px,0 " + ys + "px)";
+        arka.style.clipPath = "polygon(0 " + ys + "px," + W + "px " + yg + "px," + W + "px " + 3 * H + "px,0 " + 3 * H + "px)";
+        var A = 2 * c * c - 1, B = 2 * s * c, D = 2 * s * s - 1, ex = W / 2 - (A * W / 2 + B * g), ey = g - (B * W / 2 + D * g);
+        arka.style.transform = "matrix(" + [A, B, B, D, ex, ey].join(",") + ")";
+        kenar.style.transform = "matrix(" + [A, B, B, D, ex + B * H, ey + D * H].join(",") + ")";
+        var don = "translateY(" + g + "px) rotate(" + a + "rad)";
+        golge.style.transform = don; kat.style.transform = don + " scaleY(" + Math.min(1, (H - g) / 64) + ")";
+        golge.style.opacity = kat.style.opacity = kenar.style.opacity = Math.min(1, p * 8);
+      }
+      (function adim(t) {
+        if (!K.isConnected) return;   /* yeni dokunuş geçişi bitirdi */
+        var k = Math.max(0, Math.min(1, (t - t0) / sure)), y = k * k * (3 - 2 * k);
+        ciz(ileri ? y : 1 - y);
+        if (k < 1) requestAnimationFrame(adim); else if (bitis.onfinish) bitis.onfinish();
+      })(t0);
+      return bitis;
+    }
     function efektOyna(tur, K, giden, gelen, ileri) {
-      var H = K.offsetHeight, sure = gecisSure(tur), golge = "0 12px 28px rgba(60,35,5,.4)", G, N, R = null, ru = null;
+      var H = K.offsetHeight, sure = gecisSure(tur), golge = "0 12px 28px rgba(60,35,5,.4)", G, N;
+      if (tur === "kivrim") return kivrimOyna(K, giden, gelen, ileri, sure);
       K.appendChild(gelen); K.appendChild(giden);
       if (tur === "kalkar") {
         G = [{ offset: 0, transform: "translateY(0) scale(1) rotate(0deg)", borderRadius: "0", boxShadow: "0 0 0 rgba(60,35,5,0)" }, { offset: .28, transform: "translateY(-14px) scale(.88) rotate(0deg)", borderRadius: "14px", boxShadow: golge },
           { offset: .7, transform: "translateY(-115%) scale(.88) rotate(-4deg)", borderRadius: "14px", boxShadow: golge }, { offset: 1, transform: "translateY(-115%) scale(.88) rotate(-4deg)", borderRadius: "14px", boxShadow: golge }];
         N = [{ offset: 0, transform: "translateY(110%) scale(.86)", borderRadius: "14px" }, { offset: .35, transform: "translateY(110%) scale(.86)", borderRadius: "14px" }, { offset: .8, transform: "translateY(0) scale(.86)", borderRadius: "14px" }, { offset: 1, transform: "translateY(0) scale(1)", borderRadius: "0" }];
-      } else if (tur === "kivrim") {
-        G = [{ offset: 0, clipPath: "inset(0 0 -27px 0)" }, { offset: 1, clipPath: "inset(0 0 " + (H + 27) + "px 0)" }];
-        N = [{ offset: 0, filter: "brightness(.78)" }, { offset: 1, filter: "brightness(1)" }];
-        ru = document.createElement("div"); ru.style.cssText = "position:absolute;left:0;right:0;top:0;height:54px;background:linear-gradient(var(--cerceve),var(--sayfa) 38%,var(--sayfa) 55%,var(--cerceve));box-shadow:0 6px 14px rgba(60,35,5,.35)";
-        K.appendChild(ru); R = [{ offset: 0, transform: "translateY(" + H + "px)" }, { offset: 1, transform: "translateY(-70px)" }];
       } else {
         var kit = tur === "kitap", d = kit ? "rotateY(" : "rotateX(";
         K.style.perspective = "1100px"; giden.style.transformOrigin = kit ? "100% 50%" : "50% 0"; giden.style.backfaceVisibility = giden.style.webkitBackfaceVisibility = "hidden";
@@ -780,29 +816,41 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       }
       var yon = function (F) { return ileri ? F : F.slice().reverse().map(function (f) { return Object.assign({}, f, { offset: 1 - f.offset }); }); };
       var o = { duration: sure, easing: "cubic-bezier(.4,.2,.4,1)", fill: "both" };
-      gelen.animate(yon(N), o); if (ru) ru.animate(yon(R), o);
+      gelen.animate(yon(N), o);
       return giden.animate(yon(G), o);
     }
-    function kartGec(h) {
+    /* eskiY: parmak değmeden önceki yer; hiz: parmağın bırakıldığı andaki hızı (px/ms) */
+    function kartGec(h, eskiY, hiz) {
       kartBitir();
       var tur = gecisNe();
       if (tur === "duz" || !document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) { kay(h); return; }
-      var ileri = h > scrollY, bas = bantBas(), eski = goruntu(bas); scrollTo(0, h); var yeni = goruntu(bas);
-      var ust = ileri ? yeni : eski, alt = ileri ? eski : yeni, K = document.createElement("div");
+      /* eskiY: parmakla kaydırılmış (yarım satırlı) ara görüntü değil, dokunmadan önceki temiz sayfa alınsın */
+      var simdi = scrollY; if (eskiY != null && eskiY !== simdi) scrollTo(0, eskiY);
+      var kayik = simdi - scrollY;   /* parmağın o ana kadar kaydırdığı miktar */
+      var ileri = h > scrollY, bas = bantBas(), eski = goruntu(bas), K = document.createElement("div");
       K.setAttribute("aria-hidden", "true");
       K.style.cssText = "position:fixed;left:0;right:0;bottom:0;top:" + bas + "px;z-index:6;overflow:hidden;pointer-events:none;background:var(--cerceve);-webkit-user-select:none;user-select:none";
+      /* asıl sayfa, perde ekranı eski görüntüyle kapladıktan sonra hedefe atlar; ara kayma görünmez */
+      K.appendChild(eski); document.body.appendChild(K); kartK = K;
+      scrollTo(0, h); var yeni = goruntu(bas); eski.remove();
       if (tur !== "kart") {
-        document.body.appendChild(K); kartK = K;
+        /* parmakla kaymış eski sayfa birden değil, yumuşakça yerine oturur */
+        if (kayik) [].forEach.call(eski.children, function (c) { if (c.className !== "arkK") c.animate([{ transform: "translateY(" + -kayik + "px)" }, { transform: "none" }], { duration: 180, easing: "ease-out" }); });
         efektOyna(tur, K, ileri ? eski : yeni, ileri ? yeni : eski, ileri).onfinish = function () { if (kartK === K) kartBitir(); };
         kartZ = setTimeout(kartBitir, gecisSure(tur) + 500); return;
       }
-      ust.style.boxShadow = "0 -8px 24px rgba(60,35,5,.35)";
-      K.appendChild(alt); K.appendChild(ust); document.body.appendChild(K); kartK = K;
-      var a = { transform: "none", borderRadius: "0", filter: "brightness(1)" }, b = { transform: "scale(.9)", borderRadius: "14px", filter: "brightness(.7)" };
-      var x = { transform: "translateY(103%)" }, y = { transform: "none" }, o = { duration: gecisSure(tur), easing: "cubic-bezier(.4,.2,.4,1)", fill: "both" };
-      alt.animate(ileri ? [a, b] : [b, a], o);
-      ust.animate(ileri ? [x, y] : [y, x], o).onfinish = function () { if (kartK === K) kartBitir(); };
-      kartZ = setTimeout(kartBitir, gecisSure(tur) + 500);
+      /* Yeni sayfa, parmak bırakıldığı anda satırları nerede duruyorsa oradan başlar ve eskinin üzerine kayarak yerine oturur;
+         eski sayfa olduğu yerde durur. Hiçbir şey sıçramaz; hareket parmağın hızından devralınıp yavaşlayarak biter. */
+      var yol = h - simdi, sure = gecisSure(tur) * Math.max(.5, Math.min(1, Math.sqrt(Math.abs(yol) / K.offsetHeight)));
+      var egri = hiz ? "cubic-bezier(.25," + Math.max(.25, Math.min(.95, .25 * Math.abs(hiz) * sure / Math.max(1, Math.abs(yol)))).toFixed(2) + ",.3,1)" : "cubic-bezier(.4,.1,.25,1)";
+      var o = { duration: sure, easing: egri, fill: "both" }, los = document.createElement("div");
+      los.style.cssText = "position:absolute;inset:0;background:#281905;opacity:0";
+      eski.style.transform = "translateY(" + -kayik + "px)";
+      yeni.style.boxShadow = "0 " + (yol > 0 ? -6 : 6) + "px 22px rgba(60,35,5,.28)"; yeni.style.willChange = "transform";
+      [eski, los, yeni].forEach(function (e) { K.appendChild(e); });
+      los.animate([{ opacity: 0 }, { opacity: .1 }], o);
+      yeni.animate([{ transform: "translateY(" + yol + "px)" }, { transform: "none" }], o).onfinish = function () { if (kartK === K) kartBitir(); };
+      kartZ = setTimeout(kartBitir, sure + 500);   /* hareket yarıda kalırsa kart ekranda kalmasın */
     }
     var deneY = null, deneZ = 0;
     function deneBitir() { clearTimeout(deneZ); if (deneY == null) return; var y = deneY; deneY = null; kartBitir(); cancelAnimationFrame(anim); kayH = null; scrollTo(0, y); }
@@ -868,7 +916,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (e.timeStamp - son.t > 120 || Math.abs(hiz) < 0.35) { oturt(); return; }
       var simdi = scrollY; scrollTo(0, d.s); var h = hedefBul(hiz < 0); scrollTo(0, simdi);
       if (Math.abs(h - d.s) > 2) try { if (navigator.vibrate) navigator.vibrate(8); } catch (x) {}
-      if (Math.abs(h - d.s) > 2) kartGec(h); else kay(h);
+      if (Math.abs(h - d.s) > 2) kartGec(h, d.s, hiz); else kay(h);
     }, { passive: true });
     addEventListener("touchcancel", function () { dk = null; }, { passive: true });
     window.koKayBitir = function () { deneBitir(); kartBitir(); if (kayH == null) return; cancelAnimationFrame(anim); scrollTo(0, kayH); kayH = null; };
@@ -887,7 +935,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function ortuleriYerlestir() {
       var bas = bantBas(), ust = bas, H = innerHeight, P = 2;
       var ilkTam = Infinity, sonTam = -Infinity, ustYarim = null, altYarim = null, altYarimT = Infinity, ustYarimB = -Infinity;
-      [].forEach.call(document.querySelectorAll("#icerik " + BIRIM.split(", ").join(", #icerik ")), function (e) {
+      yakinlar().forEach(function (e) {
         var b = e.getBoundingClientRect(); if (!b.height || b.bottom < bas - 2 || b.top > H + 2) return;
         var R = e.tagName === "P" ? parcaSatirlari(e) : [b];
         for (var i = 0; i < R.length; i++) {
