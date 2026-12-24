@@ -53,6 +53,12 @@
     ["Günlük bildirim kartı", "gk_kalan", "Önceki günlerden okunmamış yer", "Önceki günlerden okunmamış yeriniz var"],
     ["Günlük bildirim kartı", "gk_bugun", "Bugün okunacak yer ({yer})", "Bugün: {yer}"],
     ["Günlük bildirim kartı", "gk_ortak", "Yeni ortak okuma ({hedef} = sayı, {ad} = okuma)", "{hedef} {ad} okuması başladı"],
+    ["Günlük bildirim kartı", "gk_ozet_hafta", "Haftalık okuma özeti: başlık", "Geçen haftaki okumanız"],
+    ["Günlük bildirim kartı", "gk_ozet_ay", "Aylık okuma özeti: başlık ({ay} = Aralık …)", "{ay} ayındaki okumanız"],
+    ["Günlük bildirim kartı", "gk_ozet_hergun", "Okuma özeti: haftanın her günü okuyana", "Haftanın her günü okudunuz, maşallah."],
+    ["Günlük bildirim kartı", "gk_ozet_artis", "Okuma özeti: öncekinden çok okuyana ({once} = Önceki haftadan, {fark} = sayfa sayısı)", "{once} {fark} sayfa fazla, maşallah."],
+    ["Günlük bildirim kartı", "gk_ozet_soz", "Okuma özetinin altındaki söz (boşsa gösterilmez)", "“Amellerin Allah'a en sevimli olanı, az da olsa devamlı olanıdır.”"],
+    ["Günlük bildirim kartı", "gk_ozet_kaynak", "Sözün kaynağı", "Buhârî, Rikāk 18"],
     ["Günlük bildirim kartı", "gk_oku", "Okuma düğmesi", "Oku"],
     ["Günlük bildirim kartı", "gk_kapat", "Kapat düğmesi", "Kapat"],
     ["Hatimden yer al", "yeral_baslik", "Sayfa başlığı", "Hatimden yer al"],
@@ -117,6 +123,7 @@
     ["ekran", "mubarek_ana", "Ana ekranda mübarek gün hatimleri"],
     ["ekran", "ortak_ana", "Ana ekranda ortak okumalar"],
     ["ekran", "gunluk_kart", "Günün ilk açılışında bildirim kartı"],
+    ["ekran", "ozet_kart", "Uygulamadan okuyana haftalık ve aylık okuma özeti"],
     ["ekran", "gunluk_imza", "Bildirim kartında imza"],
     ["ekran", "kitaplar_liste", "Okuma yerleri ekranında kitap kartları"]
   ];

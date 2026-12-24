@@ -1,6 +1,6 @@
 /* Hatim Panoları – okuma uygulaması: günlük bildirim kartı.
    Günün ilk açılışında sırayla gelen ayrı kartlar: Cuma / kandil / bayram tebriği (altında imza), önceki günlerden
-   okunmamış yer, bugün okunacak yer, yeni başlayan ortak okuma. Kartlar deste gibi üst üste durur; her biri 6 sn sonra
+   okunmamış yer, bugün okunacak yer, geçen haftanın (ayın) okuma özeti, yeni başlayan ortak okuma. Kartlar deste gibi üst üste durur; her biri 6 sn sonra
    (ya da Kapat / yana kaydırma ile) kapanıp sıradakine geçer. Dışarıya dokunmak kartı kapatmaz.
    Her satır o gün bir kez görünür (ortak okuma: her yeni turda bir kez). Gösterilecek bir şey yoksa kart açılmaz.
    Yazılar ve aç/kapa yönetici "Okuma Uygulaması" panosundan (Günlük bildirim kartı, Diğer bölümler). */
@@ -42,6 +42,9 @@
     "#gKart .b{margin-top:14px;font:inherit;font-weight:700;border:2px solid #d9ad3f;border-radius:999px;padding:9px 22px;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);cursor:pointer}" +
     "#gKart .b+.b{margin-left:10px}#gKart .b+.b,#gKart .b.kp{background:transparent;color:inherit;border:1.5px solid var(--altin,#b8892d)}" +
     "#gKart .kl{width:100%;max-height:46vh;overflow:auto;margin-top:12px}#gKart .kl[hidden]{display:none}#gKart .kl a{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-top:6px;border:1.5px solid #d9ad3f;border-radius:12px;color:inherit;text-decoration:none;text-align:left}#gKart .kl span{flex:1;min-width:0}#gKart .kl small{display:block;opacity:.75}#gKart .kl i{flex:none;font-style:normal;font-weight:650;font-size:.92rem}" +
+    "#gKart .oz{display:flex;justify-content:center;gap:8px;width:100%;margin-top:14px}#gKart .oz span{flex:1 1 auto;min-width:0;padding:10px 6px 9px;border:1.5px solid #d9ad3f;border-radius:12px;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);font-size:.92rem;line-height:1.25}#gKart .oz b{display:block;font-size:1.4rem;line-height:1.2;white-space:nowrap}#gKart .oz b i{font-style:normal;font-size:.9rem;font-weight:650}" +
+    "#gKart .og{display:flex;justify-content:center;gap:8px;margin-top:14px;font-size:.8rem}#gKart .og span{width:30px;opacity:.75}#gKart .og i{display:flex;align-items:center;justify-content:center;width:26px;height:26px;margin:0 auto 3px;border-radius:50%;border:1.5px solid var(--cizgi,#e7cfa9);font-style:normal;font-weight:800}#gKart .og .v{opacity:1;font-weight:700}#gKart .og .v i{border-color:#d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}" +
+    "#gKart .os{margin:14px 0 0;font-weight:700;line-height:1.4}#gKart .oh{margin:12px 0 0;font-size:1rem;line-height:1.45;font-style:italic}#gKart .oh small{display:block;font-style:normal;opacity:.75;margin-top:2px}" +
     "#gKart .sure{position:absolute;left:0;bottom:0;height:3px;background:var(--altin,#b8892b);animation:gkS " + SURE / 1000 + "s linear forwards}" +
     "@keyframes gkA{from{opacity:0}to{opacity:1}}@keyframes gkS{from{width:100%}to{width:0}}" +
     "@keyframes gkG{from{transform:translateY(12px) scale(.95);opacity:.6}to{transform:none;opacity:1}}";
@@ -114,6 +117,48 @@
     return (O || []).filter(function (o) { return !o.tamamlandi && !o.ben && (!o.kisi || (o.hedef || 0) > (o.alinan || 0)); }).map(function (o) {
       return { id: "o:" + o.id + ":" + (o.tur_say || 0), s: "👥", y: T("gk_ortak", { hedef: (+o.hedef || 0).toLocaleString("tr"), ad: o.ad }), o: o };
     });
+  }
+
+  /* ---------- Okuma özeti: uygulamadan okuyana geçen haftanın (Pazartesi – Pazar), ay başında geçen ayın özeti ----------
+     Okuma sayfalarının telefona yazdığı okuma geçmişinden (hp_gecmis) hesaplanır; hiçbir yere gönderilmez.
+     Kitaptan okuyup uygulamayı yalnız yer takibi için kullanana az ya da boş sayı gösterilmez: haftada 10, ayda 30 dakikanın altında kart çıkmaz.
+     Az okunan gün ve önceki haftadan düşüş yazılmaz. Her dönem bir kez, günde en çok bir özet (hp_oz_gor: { h, a, g }). */
+  var OZ_HAFTA = 600, OZ_AY = 1800;
+  var AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+  var ozGor = LSj("hp_oz_gor", {}) || {};
+  function ozHesap(bas, son) {   /* gün numaraları, ikisi de dahil */
+    var R = { n: 0, s: 0, G: {}, gun: 0 }, L = LSj("hp_gecmis", []);
+    (Array.isArray(L) ? L : []).forEach(function (x) {
+      if (!x || !x.t) return; var d = new Date(x.t), g = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+      if (g < bas || g > son) return;
+      R.n += x.n || 0; R.s += x.s || 0; if (!R.G[g]) { R.G[g] = 1; R.gun++; }
+    });
+    return R;
+  }
+  function ozKart(id, baslik, R, bas, once) {
+    var dk = Math.round(R.s / 60), sa = Math.floor(dk / 60), kutu = function (b, y) { return "<span><b>" + b + "</b>" + y + "</span>"; };
+    var h = '<div class="oz">' + (R.gun > 2 ? kutu(R.gun, "gün") : "") + (R.n ? kutu(R.n.toLocaleString("tr"), "sayfa") : "") +
+      kutu(sa ? sa + " <i>sa</i>" + (dk % 60 ? " " + dk % 60 + " <i>dk</i>" : "") : dk + " <i>dk</i>", "okuma") + "</div>";
+    if (bas != null && R.gun > 2) h += '<div class="og">' + ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"].map(function (a, i) { var v = R.G[bas + i]; return "<span" + (v ? ' class="v"' : "") + "><i>" + (v ? "✓" : "") + "</i>" + a + "</span>"; }).join("") + "</div>";
+    var iyi = bas != null && R.gun === 7 ? T("gk_ozet_hergun") : once && once.n && R.n > once.n ? T("gk_ozet_artis", { fark: (R.n - once.n).toLocaleString("tr"), once: bas != null ? "Önceki haftadan" : "Önceki aydan" }) : "";
+    if (iyi) h += '<p class="os">' + esc(iyi) + "</p>";
+    var soz = T("gk_ozet_soz"), kay = T("gk_ozet_kaynak");
+    if (soz) h += '<p class="oh">' + esc(soz) + (kay ? "<small>" + esc(kay) + "</small>" : "") + "</p>";
+    return { id: id, s: "📖", y: baslik, h: h, oz: 1 };
+  }
+  function ozet() {
+    if (!M.goster("ozet_kart") || ozGor.g === BUGUN) return [];
+    var d = new Date(BUGUN * 864e5), y = d.getUTCFullYear(), a = d.getUTCMonth(), gunNo = function (yy, aa) { return Date.UTC(yy, aa, 1) / 864e5; }, R, O;
+    var ab = gunNo(y, a - 1), as = gunNo(y, a) - 1;
+    if (d.getUTCDate() <= 10 && ozGor.a !== ab) {   /* geçen ay: ayın ilk 10 gününde */
+      R = ozHesap(ab, as);
+      if (R.s >= OZ_AY) { O = ozHesap(gunNo(y, a - 2), ab - 1); return [ozKart("oz:a:" + ab, T("gk_ozet_ay", { ay: AYLAR[(a + 11) % 12] }), R, null, O.s >= OZ_AY ? O : null)]; }
+    }
+    var hb = BUGUN - (BUGUN + 3) % 7 - 7;   /* geçen haftanın Pazartesi'si */
+    if (ozGor.h === hb) return [];
+    R = ozHesap(hb, hb + 6); if (R.s < OZ_HAFTA) return [];
+    O = ozHesap(hb - 7, hb - 1);
+    return [ozKart("oz:h:" + hb, T("gk_ozet_hafta"), R, hb, O.s >= OZ_HAFTA ? O : null)];
   }
 
   /* ---------- Yenilikler: uygulamaya eklenen yeni özellikler (hata düzeltmeleri değil), her cihazda bir kez (eklendiği günden 30 gün boyunca) gösterilir ----------
@@ -235,8 +280,9 @@
         (x.s ? '<div class="s">' + x.s + "</div>" : "") +
         (x.y ? '<p class="y' + (x.tb ? " tb" : "") + '">' + esc(x.y) + "</p>" : "") +
         (x.alt ? '<p class="a' + (x.tb ? " im" : "") + (x.ms ? " ms" : "") + '">' + (x.ms ? linkli(x.alt) : esc(x.alt)) + "</p>" : "") +
+        (x.h || "") +
         ('<div>' + (x.b && x.git ? '<button type="button" class="b">' + esc(x.b) + " ›</button>" : "") + '<button type="button" class="b kp">' + esc(T("gk_kapat")) + "</button></div>") +
-        (x.o || x.yn || x.ms ? "" : '<div class="sure"></div>') + "</div>";
+        (x.o || x.yn || x.ms || x.oz ? "" : '<div class="sure"></div>') + "</div>";
       D.innerHTML = h;
       var k = D.querySelector(".k");
       var b = k.querySelectorAll(".b:not(.kp)"), kp = k.querySelector(".kp");
@@ -251,7 +297,7 @@
       var x0 = null;
       k.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
       k.addEventListener("touchend", function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) sonraki(dx > 0); }, { passive: true });
-      if (!x.o && !x.yn && !x.ms) z = setTimeout(function () { sonraki(); }, SURE);   /* ortak okuma, yenilik ve mesaj kartı Kapat'a basılana kadar durur */
+      if (!x.o && !x.yn && !x.ms && !x.oz) z = setTimeout(function () { sonraki(); }, SURE);   /* ortak okuma, özet, yenilik ve mesaj kartı Kapat'a basılana kadar durur */
     }
     function sonraki(sag) {
       clearTimeout(z);
@@ -261,10 +307,10 @@
     }
     ciz();
     if (deneme) return;
-    S.forEach(function (x) { if (x.gv) gorevGor(x.gv); if (x.o) ortGor[x.id] = BUGUN; else if (x.yn) (x.L || [x]).forEach(function (z) { ynGor[z.id] = BUGUN; }); else if (x.ms) msGor[x.id] = BUGUN; else gor.i[x.id] = 1; });
+    S.forEach(function (x) { if (x.gv) gorevGor(x.gv); if (x.o) ortGor[x.id] = BUGUN; else if (x.oz) { var p = x.id.split(":"); ozGor[p[1]] = +p[2]; ozGor.g = BUGUN; LSs("hp_oz_gor", JSON.stringify(ozGor)); } else if (x.yn) (x.L || [x]).forEach(function (z) { ynGor[z.id] = BUGUN; }); else if (x.ms) msGor[x.id] = BUGUN; else gor.i[x.id] = 1; });
     LSs("hp_yenilik", JSON.stringify(ynGor)); LSs("hp_msj_gor", JSON.stringify(msGor)); LSs("hp_gk_gor", JSON.stringify(gor)); LSs("hp_gk_ortak", JSON.stringify(ortGor));
   }
-  var yeni = function (x) { return x.o ? !ortGor[x.id] : x.yn ? !ynGor[x.id] : x.ms ? !msGor[x.id] : !gor.i[x.id]; };
+  var yeni = function (x) { return x.oz ? true : x.o ? !ortGor[x.id] : x.yn ? !ynGor[x.id] : x.ms ? !msGor[x.id] : !gor.i[x.id]; };
 
   /* ekran hazır olunca (yükleme ekranı, izinler ya da başka pencere açık değilken) */
   var bitti = false;
@@ -279,7 +325,7 @@
     if (ekr === "giris" || (!liste && !kayitsiz) || mesgul) { setTimeout(bak, 1000); return; }
     bitti = true;
     var O = window.HPOrtak ? HPOrtak.hazir() : null, MS = [];
-    var bitir = function (O) { var yerel = tebrikler().concat(liste ? yerler() : []), S = MS.concat(yerel).concat(ortaklar(O)).concat(yenilikler()).filter(yeni); if (S.length && !acik) goster(S); };
+    var bitir = function (O) { var yerel = tebrikler().concat(liste ? yerler() : []), S = MS.concat(yerel).concat(ozet()).concat(ortaklar(O)).concat(yenilikler()).filter(yeni); if (S.length && !acik) goster(S); };
     /* mesajlar ve ortak okumalar sunucudan en çok 3 sn beklenir */
     var oldu = false, zz = setTimeout(function () { if (!oldu) { oldu = true; bitir(O); } }, 3000);
     var msP = liste ? Promise.all([mesajlar(), gorevler()]).then(function (R) { MS = R[0].concat(R[1]); }) : Promise.resolve();
@@ -294,6 +340,7 @@
     var S = tebrikler().concat(yerler()).concat(ortaklar(window.HPOrtak && HPOrtak.hazir()));
     if (!S.filter(function (x) { return !x.s; }).length) S.unshift({ id: "t:ornek", y: T("gk_tebrik", { ad: TEBRIK.reg }) });
     if (!S.filter(function (x) { return x.s; }).length) S.push({ id: "y:ornek", s: "📖", y: T("gk_bugun", { yer: "12. cüz" }) });
+    if (M.goster("ozet_kart")) S.push(ozKart("oz:ornek", T("gk_ozet_hafta"), { n: 46, s: 5520, gun: 5, G: { 0: 1, 1: 1, 3: 1, 4: 1, 6: 1 } }, 0, { n: 34 }));   /* örnek sayılar */
     goster(S, true);
   } };
 })();
