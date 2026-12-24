@@ -1625,6 +1625,58 @@ const HatimYerAl = (function () {
     return { L: L };
   }
 
+  // ===================== Gençler: okuma ölçümü (yönetici bölümü → Bugün → Gençler) =====================
+  /* okuma-genc.json: { L: { <katlanmış okuyucu adı|aracı>: { ad, t (eklenme, ms), hiz (sayfa başına sn) } }, K: { <aynı anahtar>: [ölçüm] } }
+     gencMi / gencOlcum herkese açık: okuma sayfası (oku/takip.js) sorar ve gönderir; listede olmayanın ölçümü YAZILMAZ.
+     gencListe / gencYaz yalnız yönetici şifresiyle. Kişi listeden çıkarılınca ölçümleri de silinir; ölçümler 40 gün tutulur. */
+  const GENC_DOSYA = 'okuma-genc.json';
+  function gencOku_() { const f = dosya_('dosya_okugenc', GENC_DOSYA); let d = null; if (f) { props_().setProperty('dosya_okugenc', f.getId()); d = JSON.parse(f.getBlob().getDataAsString('UTF-8')); } d = d && typeof d === 'object' ? d : {}; d.L = d.L || {}; d.K = d.K || {}; return d; }
+  function gencSakla_(d) { const f = dosya_('dosya_okugenc', GENC_DOSYA) || klasor_().createFile(GENC_DOSYA, '{}', 'application/json'); props_().setProperty('dosya_okugenc', f.getId()); f.setContent(JSON.stringify(d)); }
+  const gencKat_ = s => hsLow(hsTemiz(s)).replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/â/g, 'a').replace(/î/g, 'i').replace(/û/g, 'u');
+  /* okuyan kişi listede mi → anahtarı. Aynı isimde iki ayrı kişi (ör. iki Fatma) karışmasın: aracı bilinmiyorsa ve ad tek değilse yok sayılır */
+  function gencBul_(ic, d, b) {
+    const ad = gencKat_(b.ad), a = gencKat_(b.a); if (!ad) return '';
+    if (d.L[ad + '|' + a]) return a || !gencCok_(ic, ad) ? ad + '|' + a : '';
+    if (a) return '';
+    const ks = Object.keys(d.L).filter(k => k.split('|')[0] === ad); return ks.length === 1 && !gencCok_(ic, ad) ? ks[0] : '';
+  }
+  function gencCok_(ic, ad) {
+    const dz = dizinOku_(ic), A = {};
+    ['kuran', 'cevsen', 'ucaylar'].forEach(p => { const M = (dz[p] && dz[p].m) || {}; Object.keys(M).forEach(k => { if (M[k] && gencKat_(M[k].ad) === ad) A[gencKat_(M[k].a)] = 1; }); });
+    return Object.keys(A).length > 1;
+  }
+  function genc_(ic, b) {
+    if (b.op === 'gencMi') return { t: gencBul_(ic, gencOku_(), b) ? 1 : 0 };
+    if (b.op === 'gencOlcum') {
+      const say = (x, enCok) => Math.max(0, Math.min(enCok, Math.round(+x) || 0)), id = String(b.id || '').replace(/[^a-z0-9]/g, '').slice(0, 20), simdi = Date.now();
+      if (!id || !(+b.b > simdi - 40 * 864e5) || !(+b.s >= +b.b) || !(+b.s < simdi + 864e5)) return { ok: true };
+      return IC.kilitle_(() => {
+        const d = gencOku_(), k = gencBul_(ic, d, b); if (!k) return { ok: true };
+        const o = { id: id, pano: String(b.pano || '').replace(/[^a-z0-9]/g, '').slice(0, 12), y: String(b.y || '').slice(0, 60), yer: String(b.yer || '').replace(/[<>]/g, '').slice(0, 80), gs: say(b.gs, 99999), ge: say(b.ge, 99999), b: +b.b, s: +b.s,
+          e: say(b.e, 43200), h: say(b.h, 43200), c: say(b.c, 999), d: say(b.d, 86400), son: b.son ? 1 : 0, ok: b.ok ? 1 : 0, pg: (Array.isArray(b.pg) ? b.pg : []).slice(0, 120).map(x => [say(x && x[0], 43200), say(x && x[1], 3600)]) };
+        const eski = (d.K[k] || []).filter(x => x.id === id)[0]; if (eski && eski.s > o.s) return { ok: true };
+        d.K[k] = (d.K[k] || []).filter(x => x.id !== id && x.s > simdi - 40 * 864e5).concat([o]).sort((x, y) => x.b - y.b).slice(-150);
+        gencSakla_(d); return { ok: true };
+      });
+    }
+    if (!sifreDogru_(b.k)) return { error: 'auth' };
+    if (b.op === 'gencYaz') {
+      const r = IC.kilitle_(() => {
+        const d = gencOku_(), ad = hsTemiz(b.ad).replace(/[<>]/g, '').slice(0, 80); if (!ad) return { error: 'İsim yok' };
+        const k = gencKat_(okuyucu(ad)) + '|' + gencKat_(araci(ad));
+        if (b.islem === 'ekle') { if (!d.L[k]) d.L[k] = { ad: ad, t: Date.now(), hiz: 90 }; }
+        else if (b.islem === 'cikar') { delete d.L[k]; delete d.K[k]; }
+        else if (b.islem === 'hiz' && d.L[k]) d.L[k].hiz = Math.max(20, Math.min(600, Math.round(+b.hiz) || 90));
+        else return { error: 'Geçersiz işlem' };
+        gencSakla_(d); return null;
+      });
+      if (r) return r;
+    } else if (b.op !== 'gencListe') return { error: 'Geçersiz işlem' };
+    const d = gencOku_(), G = girisOku_(), GK = {};
+    Object.keys(G).forEach(k => { const n = gencKat_(G[k].ad); if (!GK[n] || GK[n].son < G[k].son) GK[n] = G[k]; });
+    return { ok: true, liste: Object.keys(d.L).map(k => { const g = GK[k.split('|')[0]]; return { ad: d.L[k].ad, t: d.L[k].t, hiz: d.L[k].hiz || 90, giris: g ? Date.parse(g.son) || 0 : 0, K: d.K[k] || [] }; }) };
+  }
+
   // ===================== Uygulamaya mesaj (panodaki Mesajlar → 📲 Uygulamaya) =====================
   /* okuma-mesaj.json: [{ id, t, L: [{ n: panodaki isim, m: o kişinin mesajı }] }] — 30 gün tutulur.
      Okuma uygulaması açılınca kendi adıyla sorar (duyuruListe); mesaj günlük kartlarda bir kez gösterilir. */
@@ -1856,7 +1908,7 @@ const HatimYerAl = (function () {
     return { ids: hfTkIds_(), tamam: !!d.tamam };
   }
 
-  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler'];
+  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
@@ -2288,6 +2340,7 @@ const HatimYerAl = (function () {
     if (/^ortak/.test(b.op)) return ortak_(b);
     if (/^talep/.test(b.op)) return talep_(b);
     if (/^duyuru/.test(b.op)) return duyuru_(b);
+    if (/^genc/.test(b.op)) return genc_(ic, b);
     if (b.op === 'okundu') return okundu_(b);
     if (b.op === 'okumaIsaret') return okumaIsaret_(ic, b);
     if (b.op === 'okuOner') return okuOner_(b);
@@ -2310,7 +2363,7 @@ const HatimYerAl = (function () {
   }
   /* Mubarekhatim kendi kilidi içindeyken çağırır */
   function bildirKilitli(konu, metin, kayit) { kilitD++; try { bildir_(konu, metin, kayit); } finally { kilitD--; } }
-  return { ISLEMLER: ISLEMLER, islem: islem, bildir: bildirKilitli, tekSeferlik: function () { tekSeferlik_(IC); try { kuyruk_(); } catch (e) {} try { maliyeFiyat_(); } catch (e) {} try { denetim_(IC); } catch (e) {} }, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { okumaIsaret_, kuyruk_, pushAnahtar_, pushImza_, pushGonder_, push_, bildir_, al_, teklif_, sorumluIslem_, grupMi, hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_, eksikYerler_, denetim_, yerNo_ } };
+  return { ISLEMLER: ISLEMLER, islem: islem, bildir: bildirKilitli, tekSeferlik: function () { tekSeferlik_(IC); try { kuyruk_(); } catch (e) {} try { maliyeFiyat_(); } catch (e) {} try { denetim_(IC); } catch (e) {} }, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { genc_, okumaIsaret_, kuyruk_, pushAnahtar_, pushImza_, pushGonder_, push_, bildir_, al_, teklif_, sorumluIslem_, grupMi, hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_, eksikYerler_, denetim_, yerNo_ } };
 })();
 /* 30 Gün Hatmi takvimlerini yazan zamanlayıcının çağırdığı fonksiyon (elle de çalıştırılabilir) */
 function ayTakvimDevam() { Logger.log(JSON.stringify(HatimYerAl.ayTakvimCalis())); }

@@ -840,7 +840,13 @@ HPTon.uygula();
       o.onclick = function (e) { if (e.target === o) o.remove(); };
       document.body.appendChild(o); return true;
     }
-    return { ciz: yenile, bitti: function () { return bitti && C === A.c; }, okundu: function () { return tur === "k" && C === A.c && isaretli(A); }, tur: tur, kazada: kazada || ileride, kgun: kazada || ileride ? A.s : 0, cikisSor: cikisSor };
+    /* okuma ölçümü (oku/takip.js): okunan yer; başka cüze geçildiyse null */
+    function olcum() {
+      if (tur === "k" ? C !== A.c : tur === "c" && HZ !== A.b) return null;
+      return { pano: tur !== "k" ? PANO_TUR : q.get("hf") === "1" ? "kuranhf" : q.get("ay") === "1" || q.get("ayl") === "1" ? "kuran30" : "kuran",
+        y: tur === "k" ? "k" + A.e + "." + A.c + (YARI ? "y" + YARI : "") : A.id, yer: A.ad, gs: A.s, ge: A.e, ok: isaretli(A) };
+    }
+    return { olcum: olcum, ciz: yenile, bitti: function () { return bitti && C === A.c; }, okundu: function () { return tur === "k" && C === A.c && isaretli(A); }, tur: tur, kazada: kazada || ileride, kgun: kazada || ileride ? A.s : 0, cikisSor: cikisSor };
   })();
   var HZS = {};   /* yer no → kitap sayfası */
   var AR = "٠١٢٣٤٥٦٧٨٩";
@@ -2652,6 +2658,7 @@ HPTon.uygula();
      Bugünün bölümü okunuyorsa (hks, hkm ile hesaplanır) sonda "✓ Okudum" (hp_hk_ok, kart ile aynı kayıt; hkk: yer anahtarı).
      hks (sıra) ve hkm (yıl-ay) ile başlığa dokununca ayın listesi açılır. */
   var HKQ = parseInt(q.get("hk") || "", 10), HKP = parseInt(q.get("hkp") || "30", 10); if (!(HKQ >= 1 && HKQ <= 30)) HKQ = 0; if (!(HKP >= 28 && HKP <= 30)) HKP = 30;
+  var hkOlc = null;   /* okuma ölçümü: okunan Hizbü'l-Kur'an yeri */
   function yukleHK() {
     var ad = "Hizbü'l-Kur'an"; $("#bas").textContent = HKQ + ". bölüm"; document.title = HKQ + ". bölüm · " + ad;
     $("#icerik").innerHTML = '<div class="yuk">Yükleniyor…</div>';
@@ -2698,6 +2705,7 @@ HPTon.uygula();
     var hkSonraki = function () { if (!HKG || !HKK) return 0; var O = okK()[HKK] || [], g0 = HKG - hkGunNo(1) + 1;
       for (var g = g0 + 1; g <= Math.min(30, HKGS); g++) if (O.indexOf(hkGunNo(g)) < 0) return g; return 0; };
     var okK = function () { try { return JSON.parse(LS.get("hp_hk_ok") || "{}") || {}; } catch (e) { return {}; } };
+    if (HKG && HKK) hkOlc = function () { return { pano: "hizbk", y: "hk" + HKK + "_" + HKG, yer: HKQ + ". bölüm", gs: HKG, ge: HKG, ok: okMu() }; };
     var okMu = function () { return HKG && HKK && (okK()[HKK] || []).indexOf(HKG) >= 0; };
     /* başta önceki, sonda sonraki bölüm (dönerli: 1'den önce son bölüm, sondan sonra 1) */
     var hkOn = (HKQ + HKP - 2) % HKP + 1, hkSn = HKQ % HKP + 1;
@@ -2771,6 +2779,15 @@ HPTon.uygula();
     }
     if (!yereDon(document.querySelector(".sayfa"))) scrollTo(0, 0);
   }
+  /* Okuma ölçümü (oku/takip.js): yalnız yöneticinin Gençler listesindeki kişide çalışır */
+  function olcumBilgi() {
+    var x = HKQ ? hkOlc && hkOlc() : TK && TK.olcum();
+    if (x) { if (YARI && x.pano.indexOf("kuran") === 0) { var o = 20 * (C - 1) + 1 + Math.floor((C < 30 ? 20 : 24) / 2); x.dahil = function (s) { return YARI === 1 ? s.p < o : s.p >= o; }; } return x; }
+    if (!sayfalar.length) return null;
+    if (PQ && OKUYUCU && !TK && q.get("sh") !== "1") return { pano: "ucaylar", y: "u" + BUGUN, yer: "Üç Aylar yerleriniz", gs: BUGUN, ge: BUGUN, ok: 0 };
+    return { pano: "baska", serbest: 1, y: "b", yer: q.get("ortak") ? "Ortak okuma" : HKQ ? "Hizbü'l-Kur'an" : HZ ? "Hizbü'l-Hakaik" : q.get("sh") === "1" ? "Şahsî hatim" : "Kur'an-ı Kerîm", gs: BUGUN, ge: BUGUN, ok: 0 };
+  }
+  addEventListener("load", function () { if (window.HPTakip) HPTakip(olcumBilgi, function () { return sayfalar; }, (q.get("ad") || "").slice(0, 60)); });
   if (HKQ) yukleHK(); else if (HZ) yukleHizb(); else if (PQ) yukleCoklu(); else yukle(C);
   /* ===== Okuma geçmişi (hp_gecmis): her okuma oturumu kendiliğinden kaydedilir — ne zaman, ne, hangi sayfalar, ne kadar süre.
      Süre yalnız ekran açıkken ve son 5 dakikada dokunma/kaydırma olduysa sayılır; 20 sn'den kısa oturumlar yazılmaz.
@@ -3250,6 +3267,7 @@ HPTon.uygula();
   katmanla();
 })();
 </script>
+<script src="../oku/takip.js?v=20261224a"></script>
 <script src="../oku/bildirim.js?v=20261223nv1"></script>
 </body>
 </html>
