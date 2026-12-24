@@ -1045,33 +1045,85 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       document.body.appendChild(d);
     }
 
-    /* ---------- kitap içinde ara ---------- */
+    /* ---------- kitap içinde / tüm kitaplarda ara ---------- */
+    var RISALE_KODLAR = ["asa", "emirdag", "icaz", "imankufur", "kastamonu", "lemalar", "mektubat", "mesnevi", "muhakemat", "sikke", "sozler", "sualar", "tarihce"];
+    var TUM_KITAP = {}, TUM_KITAP_SOZ = {}; /* kod -> {ad, sayfalar} / kod -> Promise — bir kez çekilince kalıcı */
+    function kitapGetir(kod) {
+      if (TUM_KITAP[kod]) return Promise.resolve(TUM_KITAP[kod]);
+      if (TUM_KITAP_SOZ[kod]) return TUM_KITAP_SOZ[kod];
+      var s = fetch("veri/" + kod + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+        var v = { ad: j.ad, sayfalar: j.sayfalar || [] }; TUM_KITAP[kod] = v; return v;
+      }).catch(function () { return null; });
+      TUM_KITAP_SOZ[kod] = s; return s;
+    }
     function kitapIcindeAra(ilkMetin) {
       var p = document.createElement("div"); p.className = "perde";
       var kutu = document.createElement("div"); kutu.className = "kutu"; kutu.style.cssText += "max-height:82vh;display:flex;flex-direction:column";
-      kutu.innerHTML = '<h3>🔎 Kitap içinde ara</h3><input id="araKut" type="search" placeholder="Aranacak kelime" style="width:100%;min-height:48px;font-size:1.05rem;border-radius:12px;border:2px solid #d9ad3f;background:var(--card);color:var(--ink);padding:0 12px;margin-bottom:10px"><div id="araSon" style="overflow:auto"></div>';
+      kutu.innerHTML = '<h3>🔎 Ara</h3>' +
+        '<div style="display:flex;gap:6px;margin-bottom:8px"><button type="button" id="arKI" class="d su" style="flex:1;padding:8px 4px;font-size:.92rem">Kitap içinde</button><button type="button" id="arKT" class="d" style="flex:1;padding:8px 4px;font-size:.92rem">Tüm kitaplarda</button></div>' +
+        '<input id="araKut" type="search" placeholder="Aranacak kelime" style="width:100%;min-height:48px;font-size:1.05rem;border-radius:12px;border:2px solid #d9ad3f;background:var(--card);color:var(--ink);padding:0 12px;margin-bottom:6px">' +
+        '<div id="araDurum" style="text-align:center;color:var(--soft);font-size:.85rem;margin-bottom:4px"></div>' +
+        '<div id="araSon" style="overflow:auto"></div>';
       p.appendChild(kutu); document.body.appendChild(p);
-      var inp = kutu.querySelector("#araKut"), son = kutu.querySelector("#araSon");
-      function calistir() {
-        var q = turkceKucuk(inp.value.trim()); son.innerHTML = "";
-        if (q.length < 2) { son.innerHTML = '<p style="text-align:center;color:var(--soft)">En az 2 harf yazın</p>'; return; }
-        var bulundu = 0;
-        for (var si = 0; si < SAY.length && bulundu < 60; si++) {
-          var sf = SAY[si];
-          for (var ix = 0; ix < sf.m.length; ix++) {
+      var inp = kutu.querySelector("#araKut"), son = kutu.querySelector("#araSon"), durum = kutu.querySelector("#araDurum");
+      var btI = kutu.querySelector("#arKI"), btT = kutu.querySelector("#arKT");
+      var kapsam = "kitap";
+      function git(kod, sNo) {
+        p.remove();
+        if (kod === KOD) { var e = document.getElementById("s" + sNo); if (e) e.scrollIntoView({ block: "start" }); return; }
+        location.href = "?k=" + kod + "&s=" + sNo + (GERI ? "&geri=" + encodeURIComponent(GERI) : "");
+      }
+      function satirYap(ad, kod, sf, ham, yer, q) {
+        var ob = Math.max(0, yer - 28), obit = Math.min(ham.length, yer + q.length + 28);
+        var onizle = (ob > 0 ? "…" : "") + esc(ham.slice(ob, yer)) + "<mark>" + esc(ham.slice(yer, yer + q.length)) + "</mark>" + esc(ham.slice(yer + q.length, obit)) + (obit < ham.length ? "…" : "");
+        var sat = document.createElement("button"); sat.type = "button"; sat.className = "menuI"; sat.style.cssText = "display:block;text-align:left;white-space:normal;line-height:1.35";
+        sat.innerHTML = '<b style="display:block;color:var(--altin);font-size:.82rem;margin-bottom:2px">' + (kapsam === "tum" ? esc(ad) + " · " : "") + "Sayfa " + sf + "</b><span>" + onizle + "</span>";
+        sat.onclick = function () { git(kod, sf); };
+        return sat;
+      }
+      function kitapTara(ad, kod, sayfalar, q, sinir) {
+        var L = [], bulundu = 0;
+        for (var si = 0; si < sayfalar.length && bulundu < sinir; si++) {
+          var sf = sayfalar[si];
+          for (var ix = 0; ix < sf.m.length && bulundu < sinir; ix++) {
             var ham = sf.m[ix], dk = turkceKucuk(ham), yer = dk.indexOf(q);
             if (yer < 0) continue;
-            bulundu++;
-            var ob = Math.max(0, yer - 28), obit = Math.min(ham.length, yer + q.length + 28);
-            var onizle = (ob > 0 ? "…" : "") + esc(ham.slice(ob, yer)) + "<mark>" + esc(ham.slice(yer, yer + q.length)) + "</mark>" + esc(ham.slice(yer + q.length, obit)) + (obit < ham.length ? "…" : "");
-            var sat = document.createElement("button"); sat.type = "button"; sat.className = "menuI"; sat.style.cssText = "display:block;text-align:left;white-space:normal;line-height:1.35";
-            sat.innerHTML = '<b style="display:block;color:var(--altin);font-size:.82rem;margin-bottom:2px">Sayfa ' + sf.s + "</b><span>" + onizle + "</span>";
-            sat.onclick = (function (sNo) { return function () { p.remove(); var e = document.getElementById("s" + sNo); if (e) e.scrollIntoView({ block: "start" }); }; })(sf.s);
-            son.appendChild(sat);
+            bulundu++; L.push(satirYap(ad, kod, sf.s, ham, yer, q));
           }
         }
-        if (!bulundu) son.innerHTML = '<p style="text-align:center;color:var(--soft)">Sonuç bulunamadı</p>';
+        return L;
       }
+      function calistir() {
+        var q = turkceKucuk(inp.value.trim());
+        if (q.length < 2) { son.innerHTML = '<p style="text-align:center;color:var(--soft)">En az 2 harf yazın</p>'; return; }
+        if (kapsam === "kitap") {
+          var L = kitapTara(kitap.ad, KOD, SAY, q, 60);
+          son.innerHTML = ""; if (!L.length) son.innerHTML = '<p style="text-align:center;color:var(--soft)">Sonuç bulunamadı</p>'; else L.forEach(function (n) { son.appendChild(n); });
+          return;
+        }
+        /* kapsam === "tum" */
+        var cizTum = function () {
+          var hepsi = kitapTara(kitap.ad, KOD, SAY, q, 8);
+          RISALE_KODLAR.forEach(function (kod) {
+            if (kod === KOD) return;
+            var k = TUM_KITAP[kod]; if (k) hepsi = hepsi.concat(kitapTara(k.ad, kod, k.sayfalar, q, 8));
+          });
+          son.innerHTML = ""; if (!hepsi.length) son.innerHTML = '<p style="text-align:center;color:var(--soft)">Sonuç bulunamadı</p>'; else hepsi.forEach(function (n) { son.appendChild(n); });
+        };
+        cizTum();
+        var kalan = RISALE_KODLAR.filter(function (kod) { return kod !== KOD && !TUM_KITAP[kod]; });
+        if (kalan.length) {
+          var tamam = 0; durum.textContent = "Taranıyor… (0/" + kalan.length + ")";
+          kalan.forEach(function (kod) {
+            kitapGetir(kod).then(function () {
+              tamam++; durum.textContent = tamam < kalan.length ? "Taranıyor… (" + tamam + "/" + kalan.length + ")" : "";
+              if (kapsam === "tum") cizTum();
+            });
+          });
+        } else durum.textContent = "";
+      }
+      btI.onclick = function () { if (kapsam === "kitap") return; kapsam = "kitap"; btI.classList.add("su"); btT.classList.remove("su"); durum.textContent = ""; calistir(); };
+      btT.onclick = function () { if (kapsam === "tum") return; kapsam = "tum"; btT.classList.add("su"); btI.classList.remove("su"); calistir(); };
       inp.addEventListener("input", function () { clearTimeout(calistir._z); calistir._z = setTimeout(calistir, 220); });
       p.addEventListener("click", function (e) { if (e.target === p) p.remove(); });
       inp.value = ilkMetin || ""; if (!ilkMetin) inp.focus(); else calistir();
