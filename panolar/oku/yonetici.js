@@ -618,10 +618,8 @@
           var G = {}, S = []; B.forEach(function (t) { if (turu(t) !== tur || !t.isim) return; var k = fold(t.isim); if (G[k]) { if (tur !== "giris") G[k].n++; } else S.push(G[k] = { ad: t.isim, n: 1 }); });
           return S.map(function (x) { return [x.ad, x.n > 1 ? x.n + " yer" : ""]; });
         }, say = function (tur) { return B.filter(function (t) { return turu(t) === tur; }).length; }, alan = say("kayit"), birakan = say("birak");
-        h += '<div class="ls">';
         satir("giris", "👋", "Uygulamaya giren", gun("giris")); satir("okudum", "✓", "Okudum diyen", gun("okudum"));
         h += '<button type="button" class="ks" data-yer' + (alan + birakan ? "" : " disabled") + '><span>🆕</span><span class="n">Yer alan ve bırakan' + (alan + birakan ? "<small>" + [alan ? alan + " yer alındı" : "", birakan ? birakan + " yer bırakıldı" : ""].filter(Boolean).join(", ") + "</small>" : "") + '</span><span class="sy">' + (alan + birakan ? alan + birakan + " ›" : 0) + "</span></button>";
-        h += "</div>";
       }
       var HH = "";
       HTM.forEach(function (x) {
@@ -635,15 +633,14 @@
         var yz = j[0] && j[0].oz ? j[0].oz : dolu + "/" + top + " dolu" + (top > dolu ? " · " + (top - dolu) + " boş" : "");
         HH += '<button type="button" class="ks" data-h="' + x[0] + '"><span class="n">' + esc(x[1]) + "<small>" + yz + " · " + n + ' kişi</small><span class="cb"><i style="width:' + (n ? Math.round(o / n * 100) : 0) + '%"></i></span></span><span class="o">✓ ' + o + "/" + n + "<br>" + s[1] + "</span></button>";
       });
-      if (HH) h += '<h4>Hatimler</h4><div class="ls">' + HH + "</div>";
+      if (HH) HH = '<h4>Hatimler</h4><div class="ls">' + HH + "</div>";
       var A = Object.keys(K).map(function (a) { return K[a]; }).sort(function (a, b) { return a.ad.localeCompare(b.ad, "tr"); });
       var genc = '<button type="button" class="ks" data-genc><span>🌱</span><span class="n">Gençler<small>Tahminî okuma takibi</small></span><span class="sy">›</span></button>';
-      if (!A.length) h = '<div class="ls">' + genc + "</div>" + h;
-      else {
-        /* takip isteyen bilgi en üstte durur */
-        var alt = h; h = '<div class="ls">';
-        satir("bekle", "⏰", "Henüz Okudum demeyen", A.filter(function (e) { return e.bek.length; }).map(function (e) { return [e.ad, e.bek.join(", ")]; }), "Günlük, haftalık ya da aylık süresi içinde");
-        h += genc + '</div><h4>Günün özeti</h4>' + alt;
+      /* üst kart: günün satırları tek listede; takip isteyen bilgi başta durur */
+      var gunluk = h; h = '<div class="ls">';
+      if (A.length) satir("bekle", "⏰", "Henüz Okudum demeyen", A.filter(function (e) { return e.bek.length; }).map(function (e) { return [e.ad, e.bek.join(", ")]; }), "Günlük, haftalık ya da aylık süresi içinde");
+      h += gunluk + genc + "</div>" + HH;
+      if (A.length) {
         h += '<h4>Kişiler</h4><div class="ls">';
         satir("hepsi", "👥", "Yeri olan kişi", A.map(function (e) { return [e.ad]; }));
         satir("cok", "📚", "Birden çok yeri olan", A.filter(function (e) { return e.n > 1; }).sort(function (a, b) { return b.n - a.n; }).map(function (e) { return [e.ad, e.n + " yer"]; }));
