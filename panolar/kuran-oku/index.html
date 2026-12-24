@@ -84,6 +84,7 @@ HPTon.uygula();
   .sayfa { background:var(--sayfa); border:2px solid var(--cerceve); border-radius:10px; padding:14px 14px 8px; margin:0 0 16px; box-shadow:0 4px 14px rgba(120,90,30,.08); scroll-margin-top:118px; }
   /* Tam mushaf sayfası: sayfa çerçevesiz, ekranın tamamında; ince şerit de başlıkla birlikte gizlenir, dokununca sayfanın üstüne gelir */
   html.tamS main { max-width:none; }
+  html.tamS body::before { content:""; position:fixed; left:0; right:0; top:0; height:env(safe-area-inset-top); background:#000; z-index:13; }   /* sayfa saat çubuğunun altına uzanan telefonda çubuğun arkası da siyah */
   html.tamS .sayfa.mus { box-sizing:border-box; height:var(--tamB); overflow:hidden; margin:0 -10px; border:0; border-radius:0; box-shadow:none; padding:calc(4px + env(safe-area-inset-top)) calc(5px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(5px + env(safe-area-inset-left)); } html.tamS .sayfa.mus.uzun { height:auto; overflow:visible; padding-bottom:8px; }
   /* harfler şeridin kenarına yapışmasın: yazı içeri alınır, şerit gölgeyle iki yana uzar. Satır içi yan boşluk (.serit padding) KULLANMA: Chrome harekeleri kaydırıyor */
   html.tamS .sayfa.mus .metin { padding:0 8px; } html.tamS .sayfa.mus .serit { box-shadow:8px 0 0 var(--serit), -8px 0 0 var(--serit); }
@@ -901,8 +902,7 @@ HPTon.uygula();
 
   /* --- tema --- */
   function temaNe() { var t = document.documentElement.getAttribute("data-theme"); if (t) return t; try { return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; } catch (e) { return "light"; } }
-  function temaYaz() { var d = temaNe() === "dark"; $("#tema").textContent = d ? "☀️" : "🌙"; var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", (window.koTamRenk && koTamRenk()) || "#000000"); }
-  window.koTemaYaz = temaYaz;
+  function temaYaz() { var d = temaNe() === "dark"; $("#tema").textContent = d ? "☀️" : "🌙"; var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", "#000000"); }
   function temaKoy(t) { document.documentElement.setAttribute("data-theme", t); LS.set("hp_tema", t); HPTon.uygula(); temaYaz(); }
   var temaUzun = false, temaZ = null;
   $("#tema").onclick = function () { if (temaUzun) { temaUzun = false; return; } temaKoy(temaNe() === "dark" ? "light" : "dark"); };
@@ -2916,7 +2916,6 @@ HPTon.uygula();
     function tamYer(e) { return Math.max(0, Math.min(enCok(), Math.round(e.getBoundingClientRect().top + scrollY))); }
     function tamBoy() {
       var L = musL(), r = document.documentElement, acik = tamAcik && L.length > 0; r.classList.toggle("tamS", acik);
-      if (window.koTemaYaz) koTemaYaz();
       if (!acik) { L.forEach(function (e) { e.classList.remove("uzun"); e.style.removeProperty("--yazi"); e.style.removeProperty("--satir"); e.tamA = ""; }); return; }
       r.style.setProperty("--tamB", innerHeight + "px");
       var cok = Math.round(1.6 * Math.max(28, parseFloat(r.style.getPropertyValue("--yazi")) || 28)), sat = tamSat();
@@ -2956,9 +2955,8 @@ HPTon.uygula();
       O.map(function (o) { return o.e.scrollHeight > o.e.clientHeight + 1; }).forEach(function (t, i) { if (t) O[i].e.style.setProperty("--satir", sat); });
     }
     window.koTamBoy = tamBoy;
-    /* Telefonun saat/pil şeridi: yerinde durur, tam sayfada siyah değil sayfanın renginde olur. Tarayıcı tam ekranı (requestFullscreen) KULLANMA:
+    /* Telefonun saat/pil şeridi: tam sayfada da yerinde ve siyah durur (theme-color). Tarayıcı tam ekranı (requestFullscreen) KULLANMA:
        Chrome her geçişte altta "Tam ekrandan çıkmak için…" yazısı çıkarıyor, kullanıcı istemedi (24.12.2026) */
-    window.koTamRenk = function () { return tamMi() ? getComputedStyle(musL()[0]).backgroundColor : ""; };
     /* Ekranın ortasındaki mushaf sayfası */
     function tamOrta() { var o = innerHeight / 2, L = musL(); for (var i = 0; i < L.length; i++) { var b = L[i].getBoundingClientRect(); if (b.top <= o && b.bottom >= o) return L[i]; } return null; }
     function tamOturt() { var e = tamMi() && tamOrta(); if (!e || e.classList.contains("uzun")) return false; scrollTo(0, tamYer(e)); return true; }
