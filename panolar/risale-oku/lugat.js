@@ -21,7 +21,7 @@
     "asamm tahta tahtası lütfi lütfü ref'etmek ref'etmeye âzade azade hasan hasan'ın hasan'a hasan'ı sırtıma sırtına sırtında sırtımda").split(" ").forEach(function (x) { HARIC[x] = 1; });
   /* şapkasız yazılışı başka bir kelime olanlar (hâlî = boş, "hali" = durumu): yalnız şapkalı yazılınca eşleşir */
   var SAPKALI = {};
-  "hâlî elîm âlî azîm âdi alîm âdil".split(" ").forEach(function (x) { SAPKALI[x] = 1; });
+  "hâlî elîm âlî azîm âdi alîm âdil hazîn îfa îma âl hafîz".split(" ").forEach(function (x) { SAPKALI[x] = 1; });
   function bak(t) { return KEL[t] || KELF[sade(t)] || null; }
   function yumusak(t) {   /* çift ünsüz (hakk → hak) ve yumuşama (muhtac → muhtaç) */
     var n = t.length, son = t[n - 1], r;
@@ -48,7 +48,10 @@
     for (var j = 0; j < hepsi.length; j++) { r = yumusak(hepsi[j]); if (r) return r; }
     return null;
   }
-  function kelime(tok) {
+  /* kesmesiz yazılışı başka kelimelere benzeyenler (sa'y / sayı, va'd / vâdi): yalnız kesmeyle yazılınca eşleşir */
+  var KESMELI = { "sa'y": 1, "va'd": 1, "şe'n": 1 };
+  function kelime(tok) { var r = kelimeAra(tok); return r && KESMELI[r[0]] && !/['’‘`´]/.test(tok) ? null : r; }
+  function kelimeAra(tok) {
     var t = kucuk(tok).replace(/^'+|'+$/g, ""); if (t.length < 2 || HARIC[t]) return null;
     var bas = t.lastIndexOf("'");
     return kokAra(tirnaksiz(t)) || (bas > 2 ? kokAra(tirnaksiz(t.slice(0, bas))) : null);
@@ -145,7 +148,7 @@
       var p = -1;
       while ((p = I.s.indexOf(m.s, p + 1)) >= 0) {
         var q = p + m.s.length;
-        if (p <= x1 && q > x0 && basMi(p) && sonMu(q) && (m.s.length > 5 || (p === 0 && q === I.s.length)) && (!iyi || m.s.length > iyi.s.length)) iyi = m;
+        if (p <= x1 && q > x0 && basMi(p) && sonMu(q) && (m.s.length > 3 || (p === 0 && q === I.s.length)) && (!iyi || m.s.length > iyi.s.length)) iyi = m;
       }
       if (I.s.length >= 7 && m.s.length > I.s.length && m.s.indexOf(I.s) >= 0 && (!kismi || m.s.length < kismi.s.length)) kismi = m;
     });
