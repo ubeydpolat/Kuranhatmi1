@@ -1249,6 +1249,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
 
   /* ---------- kitap verisini yükle ---------- */
   if (!KOD) { $("#icerik").innerHTML = '<div class="yuk">Kitap belirtilmedi.</div>'; return; }
+  window.HPGuncelEk = "veri/" + KOD + ".json";   /* guncel.js: yönetici, açık kitabın düzeltilen metnini de görsün */
   fetch("veri/" + KOD + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(basla).catch(function () {
     $("#icerik").innerHTML = '<div class="yuk">Bu kitap henüz yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.</div>';
   });
@@ -2331,5 +2332,6 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
 if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
   HPTakip(function () { return { pano: "baska", serbest: 1, y: "r", yer: document.title.slice(0, 60), gs: g, ge: g, ok: 0 }; }); })();
 </script>
+<script src="../oku/guncel.js?v=20261224a"></script>
 </body>
 </html>
