@@ -800,30 +800,25 @@
 
   /* ---------- Kişiye mesaj ve arama (Gençler ve Bildirimler) ---------- */
   function telNo(t) { var x = String(t || "").replace(/\D/g, ""); if (x.indexOf("0090") === 0) x = x.slice(4); else if (x.indexOf("90") === 0 && x.length >= 12) x = x.slice(2); if (x.charAt(0) === "0") x = x.slice(1); return x.length === 10 ? x : ""; }
-  /* Yazı kutusu: yalnız yazılır, göndermeyi yönetici WhatsApp'ta ya da SMS'te kendisi yapar. H: [[düğme adı, hazır yazı]], tel: numara ya da numarayı veren Promise */
+  /* Yazı kutusu: yalnız yazılır, göndermeyi yönetici WhatsApp'ta ya da SMS'te kendisi yapar. H: [[düğme adı, hazır yazı]], tel: { tel, kimin } ya da bunu veren Promise */
   function mesajKutusu(ad, H, n, tel) {
-    var t = "", s = document.createElement("div"), ar = /^(.+?)\s*\([^)]+\)\s*$/.exec(ad);
+    var t = "", s = document.createElement("div");
     s.className = "yonSoru"; s.innerHTML = '<div role="dialog" aria-label="Mesaj"><p><b>' + esc(ad) + "</b><br><small></small></p>" + (H.length > 1 ? '<div class="gH">' + H.map(function (x, i) { return '<button type="button" data-m="' + i + '">' + esc(x[0]) + "</button>"; }).join("") + "</div>" : "") + '<textarea class="ara gM" rows="7" aria-label="Mesaj"></textarea><div class="d"><button type="button" data-h>Vazgeç</button><a data-s>SMS</a><a class="ana" data-w target="_blank" rel="noopener">WhatsApp</a></div></div>';
     var ta = s.querySelector("textarea"), w = s.querySelector("[data-w]"), k = s.querySelector("[data-s]"), b = s.querySelector("p small");
     var baglan = function () { var m = encodeURIComponent(ta.value); w.href = "https://wa.me/" + (t ? "90" + t : "") + "?text=" + m; k.href = "sms:" + (t ? "+90" + t : "") + "?&body=" + m; };
     var sec = function (i) { ta.value = H[i][1]; s.querySelectorAll("[data-m]").forEach(function (x) { x.setAttribute("aria-pressed", +x.getAttribute("data-m") === i); }); baglan(); };
-    var geldi = function (x) { t = x || ""; b.textContent = t ? (ar ? "Telefon " + ar[1] + " adına kayıtlı olabilir." : "") : "Telefonu bulunamadı; kişiyi WhatsApp'ta ya da SMS'te kendiniz seçersiniz."; baglan(); };
+    /* x: { tel, kimin: numara aracıya aitse adı, hata } */
+    var geldi = function (x) { t = x.tel || ""; b.textContent = t ? (x.kimin ? "Telefon " + x.kimin + " adına kayıtlı olabilir." : "") : (x.hata ? "Telefonu alınamadı" : "Telefonu kayıtlı değil") + "; kişiyi WhatsApp'ta ya da SMS'te kendiniz seçersiniz."; baglan(); };
     ta.oninput = baglan; sec(n || 0);
     if (tel && tel.then) { b.textContent = "Telefonu aranıyor…"; tel.then(geldi); } else geldi(tel);
     s.onclick = function (e) { var x = e.target.closest("button,a"); if (e.target === s || (x && x.hasAttribute("data-h"))) return s.remove(); if (!x) return; if (x.hasAttribute("data-m")) sec(+x.getAttribute("data-m")); else setTimeout(function () { s.remove(); }, 300); };
     document.body.appendChild(s);
   }
-  /* Kişinin telefonu hatimlerdeki kayıtlardan bulunur; numaralar yalnız bellekte durur, saklanmaz. Bir hatim alınamadıysa sonraki istekte yeniden sorulur */
-  var REHBER = null;
+  /* Kişinin telefonu panoların rehberinden sorulur (Hatimyeral: kisiTel); numaralar yalnız bellekte durur, saklanmaz → { tel, kimin, hata } */
+  var REHBER = {};
   function telefonu(ad) {
-    if (!REHBER) {
-      var T = {}, N = {}, eksik = false;   /* N: "Ali Can 2" gibi numaralı kayıtların numarasız adı; numaralar farklıysa kullanılmaz */
-      var is = Promise.all(HTM.map(function (x) { return post({ op: "hatimBilgi", pano: x[0], k: LSg("hp_key") }).then(function (j) { if (!j || j.error) throw 0;
-        (j.gruplar || []).forEach(function (g) { g.yerler.forEach(function (y) { yerKisi(y).forEach(function (k) { var t = telNo(k.tel), a = fold(k.ad), s = a.replace(/\s+\d{1,2}$/, ""); if (!t) return; T[a] = t; if (s !== a) N[s] = N[s] == null || N[s] === t ? t : ""; }); }); }); }).catch(function () { eksik = true; }); }))
-        .then(function () { if (eksik && REHBER === is) REHBER = null; return function (a) { a = fold(a); return T[a] || N[a] || ""; }; });
-      REHBER = is; setTimeout(function () { if (REHBER === is) REHBER = null; }, 6e5);
-    }
-    return REHBER.then(function (f) { return f(ad); });
+    var a = fold(ad);
+    return REHBER[a] || (REHBER[a] = post({ op: "kisiTel", ad: ad, k: LSg("hp_key") }).then(function (j) { if (!j || !j.ok) throw 0; if (!j.tel) delete REHBER[a]; return { tel: telNo(j.tel), kimin: j.kimin }; }).catch(function () { delete REHBER[a]; return { tel: "", hata: 1 }; }));
   }
   /* Bildirimdeki kişi için 📞 Ara ve 💬 Mesaj düğmeleri; bul(): telefon aranmaya başlar (kayıt açılınca) */
   function kisiDugmeleri(t) {
@@ -832,8 +827,8 @@
       if (tel) return tel;
       d.firstChild.textContent = "📞 Aranıyor…";
       return tel = telefonu(t.isim).then(function (x) {
-        if (!x) { d.firstChild.textContent = "📞 Telefonu yok"; tel = null; return ""; }
-        var a = document.createElement("a"); a.href = "tel:+90" + x; a.textContent = "📞 Ara"; d.replaceChild(a, d.firstChild); return x;
+        if (!x.tel) { d.firstChild.textContent = x.hata ? "📞 Alınamadı" : "📞 Telefonu yok"; tel = null; return x; }
+        var a = document.createElement("a"); a.href = "tel:+90" + x.tel; a.textContent = "📞 Ara"; d.replaceChild(a, d.firstChild); return x;
       });
     };
     d.lastChild.onclick = function () {
@@ -900,7 +895,7 @@
         h: "Selamünaleyküm.\n" + (Y.length ? "Okuma yerinizi hatırlatmak isterim:\n" + Y.map(function (y) { return "• " + y; }).join("\n") + "\nMüsait olduğunuzda okuyabilirsiniz." : "Okumanızı hatırlatmak isterim.") + "\nAllah kabul etsin.",
         t: "Selamünaleyküm.\nOkumalarınız için teşekkür ederim. Az da olsa devam etmeniz çok kıymetli. Allah devamını nasip etsin.\nAllah kabul etsin."
       };
-      mesajKutusu(g.ad, [["Hatırlatma", M.h], ["Teşvik", M.t]], B.length || !D.length ? 0 : 1, TEL[fold(g.ad)] || "");
+      mesajKutusu(g.ad, [["Hatırlatma", M.h], ["Teşvik", M.t]], B.length || !D.length ? 0 : 1, { tel: TEL[fold(g.ad)], kimin: (/^(.+?)\s*\([^)]+\)\s*$/.exec(g.ad) || [])[1] });
     }
     function ayrinti(g) {
       var tel = TEL[fold(g.ad)], ust = '<div class="gH gA">' + (tel ? '<a href="tel:+90' + tel + '">📞 Ara</a>' : '<button type="button" disabled>📞 Telefonu yok</button>') + '<button type="button" data-mesaj>💬 Mesaj</button></div>';

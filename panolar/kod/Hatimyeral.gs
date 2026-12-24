@@ -1988,7 +1988,7 @@ const HatimYerAl = (function () {
     return { ids: hfTkIds_(), tamam: !!d.tamam };
   }
 
-  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler'];
+  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
@@ -2304,6 +2304,13 @@ const HatimYerAl = (function () {
   const isimListe_ = ic => { const N = yrdRehber_(ic).N; return Object.keys(N).map(k => N[k]).sort((a, b) => a.localeCompare(b, 'tr')); };
   const yetkili_ = b => (!!b.k && sifreDogru_(b.k)) || (String(b.yk || '').length >= 16 && YARDIMCI.some(y => y.anahtar === ozetHex(String(b.yk)))) || !!sorumlu_(b);   /* yönetici, yardımcı ya da grup sorumlusu */
   function isimler_(ic, b) { return yetkili_(b) ? { ok: true, liste: isimListe_(ic) } : { error: 'auth' }; }
+  /* Bildirimlerdeki 📞 Ara / 💬 Mesaj: kişinin telefonu bütün panoların rehberinden (hatimde yeri olmasa da). Yalnız yönetici şifresiyle.
+     Kendi numarası yoksa aracısınınki verilir (kimin: aracının adı) */
+  function kisiTel_(ic, b) {
+    if (!sifreDogru_(b.k)) return { error: 'auth' };
+    const R = yrdRehber_(ic), h = R.tel(b.ad), a = h ? '' : araci(b.ad), h2 = a ? R.tel(a) : '';
+    return { ok: true, tel: h || h2, kimin: h2 ? a : '' };
+  }
   /* Yönetici ya da yardımcı "Başkası için"de kayıtlı bir ismi telefonsuz yazarsa yer o kişinin kendi adına yazılır ("Hesap (İsim)" diye ikinci kayıt açılmaz) */
   function kayitliKisi_(ic, b) {
     const k = b.kim || {}; if (!k.hesap || k.tel || k.kendi || !yetkili_(b)) return null;
@@ -2451,6 +2458,7 @@ const HatimYerAl = (function () {
     if (/^sor(Bilgi|Cikar|Ekle)$/.test(b.op)) return sorumluIslem_(ic, b);
     if (/^yrd/.test(b.op)) return yrdIslem_(ic, b);
     if (b.op === 'isimler') return isimler_(ic, b);
+    if (b.op === 'kisiTel') return kisiTel_(ic, b);
     if (b.op === 'hkBen') return hkBen_(b);
     if (b.op === 'maliyeFiyat') return maliyeFiyatOku_();
     return { error: 'Bilinmeyen işlem' };
