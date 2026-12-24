@@ -1002,32 +1002,42 @@ HPTon.uygula();
     }
     function icindekilerAc() {
       var ic = kitap.icindekiler; if (!ic || !ic.length) return;
+      /* şu an okunan yerin hangi madde(ler) içinde olduğunu bulmak için düz, baskı-sırasına göre liste çıkar */
+      var duz = []; (function gez(liste, yol) { liste.forEach(function (n) { var y2 = yol.concat([n]); duz.push({ n: n, yol: y2 }); if (n.alt) gez(n.alt, y2); }); })(ic, []);
+      var mevcut = gosterilen || +q.get("s") || 0, aktifYol = [];
+      for (var k = 0; k < duz.length; k++) { if (duz[k].n.s <= mevcut) aktifYol = duz[k].yol; else break; }
+      var aktifNode = aktifYol.length ? aktifYol[aktifYol.length - 1] : null;
+
       var p = document.createElement("div"); p.className = "perde";
-      var kutu = document.createElement("div"); kutu.className = "kutu"; kutu.style.maxHeight = "78vh";
-      var h = document.createElement("h3"); h.textContent = "İçindekiler"; kutu.appendChild(h);
-      var liste = document.createElement("div");
+      var kutu = document.createElement("div"); kutu.className = "kutu"; kutu.style.cssText += "max-height:78vh;padding:14px 0 10px";
+      var h = document.createElement("h3"); h.textContent = "İçindekiler"; h.style.padding = "0 14px"; kutu.appendChild(h);
+      var liste = document.createElement("div"); liste.style.cssText = "overflow:auto;max-height:calc(78vh - 50px)";
+      var aktifEl = null;
       var satirEkle = function (ust, node, derinlik) {
+        var dal = aktifYol.indexOf(node) > -1;
         var satir = document.createElement("div");
-        satir.style.cssText = "display:flex;align-items:center;gap:6px;padding-left:" + (derinlik * 18) + "px";
-        var b = document.createElement("button"); b.className = "d"; b.type = "button"; b.textContent = esc(node.ad);
-        b.style.cssText = "flex:1;text-align:left;background:none;border:0;padding:10px 4px;font-size:" + (derinlik ? ".95rem" : "1.05rem") + ";color:var(--ink)" + (derinlik ? ";color:var(--soft)" : ";font-weight:600");
+        satir.style.cssText = "display:flex;align-items:stretch;border-bottom:1px solid var(--line)";
+        var ok = document.createElement("button"); ok.type = "button"; ok.setAttribute("aria-label", "Aç/kapat");
+        var varAlt = node.alt && node.alt.length;
+        ok.style.cssText = "flex:0 0 " + (26 + derinlik * 18) + "px;background:none;border:0;color:var(--altin);font-size:.85rem;padding-left:" + (derinlik * 18) + "px;visibility:" + (varAlt ? "visible" : "hidden");
+        ok.textContent = dal ? "▾" : "▸";
+        var b = document.createElement("button"); b.type = "button"; b.textContent = node.ad;
+        b.style.cssText = "flex:1;text-align:left;background:none;border:0;padding:11px 10px 11px 2px;font-size:" + (derinlik ? ".92rem" : "1rem") + ";color:" + (node === aktifNode ? "var(--dV,#c8860a)" : "var(--ink)") + ";font-weight:" + (derinlik ? "400" : "600") + (node === aktifNode ? ";font-weight:700" : "");
         b.onclick = function () { sayfayaZipla(node.s); p.remove(); };
-        satir.appendChild(b);
-        if (node.alt && node.alt.length) {
-          var ok = document.createElement("button"); ok.type = "button"; ok.setAttribute("aria-label", "Aç/kapat");
-          ok.style.cssText = "background:none;border:0;color:var(--altin);font-size:1.1rem;padding:6px 10px;line-height:1"; ok.textContent = "▸";
-          var altKutu = document.createElement("div"); altKutu.style.display = "none";
+        satir.appendChild(ok); satir.appendChild(b);
+        ust.appendChild(satir);
+        if (node === aktifNode) aktifEl = satir;
+        if (varAlt) {
+          var altKutu = document.createElement("div"); altKutu.style.display = dal ? "block" : "none";
           node.alt.forEach(function (c) { satirEkle(altKutu, c, derinlik + 1); });
           ok.onclick = function () { var ac = altKutu.style.display !== "none"; altKutu.style.display = ac ? "none" : "block"; ok.textContent = ac ? "▸" : "▾"; };
-          satir.appendChild(ok);
-          ust.appendChild(satir); ust.appendChild(altKutu);
-        } else {
-          ust.appendChild(satir);
+          ust.appendChild(altKutu);
         }
       };
       ic.forEach(function (n) { satirEkle(liste, n, 0); });
       kutu.appendChild(liste); p.appendChild(kutu);
       document.body.appendChild(p);
+      if (aktifEl) setTimeout(function () { aktifEl.scrollIntoView({ block: "center" }); }, 0);
       p.addEventListener("click", function (e) { if (e.target === p) p.remove(); });
     }
     $("#bas").onclick = icindekilerAc;
