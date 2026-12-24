@@ -84,8 +84,8 @@ HPTon.uygula();
   .sayfa { background:var(--sayfa); border:2px solid var(--cerceve); border-radius:10px; padding:14px 14px 8px; margin:0 0 16px; box-shadow:0 4px 14px rgba(120,90,30,.08); scroll-margin-top:118px; }
   /* Tam mushaf sayfası: sayfa çerçevesiz, ekranın tamamında; ince şerit de başlıkla birlikte gizlenir, dokununca sayfanın üstüne gelir */
   html.tamS main { max-width:none; }
-  html.tamS .sayfa.mus { box-sizing:border-box; height:var(--tamB); overflow:hidden; margin:0 -10px; border:0; border-radius:0; box-shadow:none; padding:calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(10px + env(safe-area-inset-left)); } html.tamS .sayfa.mus.uzun { height:auto; overflow:visible; padding-bottom:8px; }
-  html.tamS .sayfa.mus .sbas { margin-bottom:6px; padding:0 8px 4px; }
+  html.tamS .sayfa.mus { box-sizing:border-box; height:var(--tamB); overflow:hidden; margin:0 -10px; border:0; border-radius:0; box-shadow:none; padding:max(4px, calc(env(safe-area-inset-top) - 26px)) calc(5px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(5px + env(safe-area-inset-left)); } html.tamS .sayfa.mus.uzun { height:auto; overflow:visible; padding-bottom:8px; }
+  html.tamS .sayfa.mus .sbas { margin-bottom:2px; padding:0 14px 3px; }   /* sure adı ile sayfa no, ortadaki kamera deliğinin iki yanında durur */
   html.tamS #ustBant { transition:transform .3s ease, visibility 0s; } html.tamS.oto #ustBant { transform:translateY(-100%); visibility:hidden; transition:transform .3s ease, visibility 0s .3s; }
   .sayfa.akis { margin:0; border-top:0; border-bottom:0; border-radius:0; box-shadow:none; padding-top:0; padding-bottom:0; }
   .sayfa.akis.ilk { border-top:2px solid var(--cerceve); border-radius:10px 10px 0 0; padding-top:14px; }
@@ -964,7 +964,7 @@ HPTon.uygula();
     var ic = document.getElementById("icerik"); ic.style.transform = ""; ic.style.transformOrigin = ""; ic.style.willChange = "";
     pinchSon = Date.now();
     var yeni = Math.max(20, Math.min(48, Math.round(p.b0 * p.olcek)));
-    if (yeni > boy && document.documentElement.classList.contains("tamS")) ipucu("Tam mushaf sayfası açık: yazı en çok sayfa sığacak kadar büyür");
+    if (yeni !== boy && document.documentElement.classList.contains("tamS")) ipucu("Tam mushaf sayfası açık: yazı boyu ekrana göre ayarlanır");
     if (yeni !== boy) { boy = yeni; boyUygula(p.yer); } else if (p.yer) yerDon(p.yer);
   }
   addEventListener("touchstart", function (e) {
@@ -2877,40 +2877,53 @@ HPTon.uygula();
     var sonBos = document.createElement("div"); sonBos.style.cssText = "height:0;pointer-events:none"; document.body.appendChild(sonBos);
     function sonBosSifirla() { if (sonBos.offsetHeight && sonBos.getBoundingClientRect().top > innerHeight) sonBos.style.height = "0"; }
     /* ===== Tam mushaf sayfası (isteğe bağlı, hp_tam_sayfa) =====
-       Her mushaf sayfası ekran boyunda durur; sığmayan sayfanın yazısı sığıncaya kadar küçülür (okuyucunun seçtiği boyu geçmez).
+       Her mushaf sayfası ekran boyunda durur; yazı sayfa ekranı dolduracak kadar büyür ya da küçülür
+       (büyüme seçilen boyun en çok 1,6 katı). Satır arası da biraz daraltılır ki yazıya yer kalsın.
        En küçük boyda da sığmayan sayfa ("uzun") eskisi gibi ekran ekran çevrilir. */
     var TAMK = 15, tamAcik = false; try { tamAcik = localStorage.getItem("hp_tam_sayfa") === "1"; } catch (e) {}
     function musL() { return [].slice.call(document.querySelectorAll("#icerik .sayfa.mus")); }
     function tamMi() { return tamAcik && !!document.querySelector("#icerik .sayfa.mus"); }
     function tamYer(e) { return Math.max(0, Math.min(enCok(), Math.round(e.getBoundingClientRect().top + scrollY))); }
     function tamBoy() {
-      var L = musL(), r = document.documentElement; r.classList.toggle("tamS", tamAcik && L.length > 0);
-      L.forEach(function (e) { e.classList.remove("uzun"); e.style.removeProperty("--yazi"); e.style.removeProperty("--satir"); });
+      var L = musL(), r = document.documentElement, acik = tamAcik && L.length > 0; r.classList.toggle("tamS", acik);
       if (window.koTemaYaz) koTemaYaz();
-      if (!tamMi()) return;
+      if (!acik) { L.forEach(function (e) { e.classList.remove("uzun"); e.style.removeProperty("--yazi"); e.style.removeProperty("--satir"); e.tamA = ""; }); return; }
       r.style.setProperty("--tamB", innerHeight + "px");
-      var boy = parseFloat(r.style.getPropertyValue("--yazi")) || 28;
-      /* bütün sayfalar birlikte ölçülür: her adımda tek yerleşim hesabı yapılır */
-      var sigar = function () { return L.map(function (e) { return e.scrollHeight <= e.clientHeight + 1; }); };
-      var S = sigar(), T = L.map(function (e, i) { return { e: e, tam: S[i], az: TAMK, cok: boy }; }).filter(function (t) { return !t.tam; });
-      if (!T.length) { tamYay(L); return; }
-      for (var n = 0; n < 7; n++) {
-        T.forEach(function (t) { t.o = Math.round((t.az + t.cok)) / 2; t.e.style.setProperty("--yazi", t.o + "px"); });
-        T.map(function (t) { return t.e.scrollHeight <= t.e.clientHeight + 1; }).forEach(function (ok, i) { if (ok) { T[i].az = T[i].o; T[i].oldu = true; } else T[i].cok = T[i].o; });
+      var cok = Math.round(1.6 * Math.max(28, parseFloat(r.style.getPropertyValue("--yazi")) || 28)), sat = tamSat();
+      /* ekran, yazı tipi ve seçimler değişmediyse sayfalar yeniden ölçülmez */
+      var A = [innerWidth, innerHeight, cok, sat, prob.offsetHeight, tamYT].join();
+      var T = L.filter(function (e) { return e.tamA !== A; }).map(function (e) { return { e: e, az: TAMK - .5, cok: cok + .5, o: Math.min(cok, tamIlk) }; });
+      if (!T.length) return;
+      var H = T.map(function (t) { return t.e; }), K = T.slice();
+      T.forEach(function (t) { t.e.tamA = A; t.e.classList.remove("uzun"); t.e.style.setProperty("--satir", sat); });
+      /* Bütün sayfalar birlikte ölçülür (her adımda tek yerleşim hesabı). Yazının tuttuğu yer boyun karesiyle arttığından
+         sonraki boy ölçüden tahmin edilir; çoğu sayfa 3-4 adımda yerini bulur. */
+      for (var n = 0; n < 12 && K.length; n++) {
+        K.forEach(function (t) { t.e.style.setProperty("--yazi", t.o + "px"); });
+        K.map(function (t) { var b = t.e.getBoundingClientRect(), s = t.e.firstElementChild.getBoundingClientRect().bottom; return [t.e.scrollHeight <= t.e.clientHeight + 1, (b.bottom - s) / Math.max(1, t.e.lastElementChild.getBoundingClientRect().bottom - s)]; }).forEach(function (m, i) {
+          var t = K[i]; if (m[0]) t.az = t.o; else t.cok = t.o;
+          t.o = Math.max(t.az + .5, Math.min(t.cok - .5, Math.floor(2 * t.o * Math.sqrt(m[1])) / 2));
+        });
+        K = K.filter(function (t) { return t.cok - t.az > .5; });
       }
-      T.forEach(function (t) { t.e.style.setProperty("--yazi", t.az + "px"); });
-      T.filter(function (t) { return !t.oldu && t.e.scrollHeight > t.e.clientHeight + 1; }).forEach(function (t) { t.e.style.removeProperty("--yazi"); t.e.classList.add("uzun"); });
-      tamYay(L);
+      T.forEach(function (t) {
+        if (t.az >= TAMK) { t.e.style.setProperty("--yazi", t.az + "px"); tamIlk = t.az; return; }
+        t.e.style.removeProperty("--yazi"); t.e.style.removeProperty("--satir"); t.e.classList.add("uzun");
+      });
+      tamYay(H);
     }
+    var tamIlk = 24, tamYT = 0;
     /* Yazı sığdıktan sonra altta kalan boşluk satır aralarına dağıtılır (en çok üçte bir artar): sayfa ekranın altına kadar dolar */
+    function satSec() { return parseFloat(document.documentElement.style.getPropertyValue("--satir")) || 2.3; }
+    function tamSat() { return Math.max(1.9, satSec() * .87); }
     function tamYay(L) {
-      var sat = parseFloat(document.documentElement.style.getPropertyValue("--satir")) || 2.3;
+      var sat = tamSat(), cok = satSec() * 1.33 / sat;
       var O = L.filter(function (e) { return !e.classList.contains("uzun"); }).map(function (e) {
         var M = [].slice.call(e.querySelectorAll(".metin")), m = M.reduce(function (t, x) { return t + x.offsetHeight; }, 0), bos = e.getBoundingClientRect().bottom - parseFloat(getComputedStyle(e).paddingBottom) - e.lastElementChild.getBoundingClientRect().bottom - 4;
-        return { e: e, k: m && bos > 0 ? Math.min(1 + bos / m, 1.33) : 1 };
+        return { e: e, k: m && bos > 0 ? Math.min(1 + bos / m, cok) : 1 };
       }).filter(function (o) { return o.k > 1.002; });
       O.forEach(function (o) { o.e.style.setProperty("--satir", (sat * o.k).toFixed(3)); });
-      O.map(function (o) { return o.e.scrollHeight > o.e.clientHeight + 1; }).forEach(function (t, i) { if (t) O[i].e.style.removeProperty("--satir"); });
+      O.map(function (o) { return o.e.scrollHeight > o.e.clientHeight + 1; }).forEach(function (t, i) { if (t) O[i].e.style.setProperty("--satir", sat); });
     }
     window.koTamBoy = tamBoy;
     /* Telefonun saat/pil şeridi: tam sayfada siyah değil sayfanın renginde (tam ekrana geçilemeyen telefonda da böyle kalır) */
@@ -2958,7 +2971,7 @@ HPTon.uygula();
       var yenile = function () { if (!tamAcik) return; var e = tamOrta(); tamBoy(); if (e && e.isConnected && !e.classList.contains("uzun")) scrollTo(0, tamYer(e)); };
       /* metin gelince (cüz değişince) ölçülür; açılışta kaldığı yer bulunduktan sonra o ayetin sayfası oturtulur */
       new MutationObserver(function () { if (!tamAcik) return; dokundu = false; yenile(); [60, 400, 1200].forEach(function (ms) { setTimeout(function () { if (!dokundu) tamOturt(); }, ms); }); }).observe(ic, { childList: true });
-      if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", yenile);
+      if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", function () { tamYT++; yenile(); });
       addEventListener("resize", function () { if (!tamAcik || (innerWidth === eg && innerHeight === ey)) return; clearTimeout(bek); bek = setTimeout(function () { eg = innerWidth; ey = innerHeight; dokundu = false; yenile(); [500, 900, 1300].forEach(function (ms) { setTimeout(function () { if (!dokundu) tamOturt(); }, ms); }); }, 150); });
       if (tamAcik) yenile();
     })();
