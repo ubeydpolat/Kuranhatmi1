@@ -44,10 +44,10 @@
     ".kk span.m{flex:1;min-width:0}.kk b{display:block;font-size:1.12rem;font-weight:800;color:var(--ink)}.kk small{display:block;color:var(--ink);opacity:.78;font-size:.95rem;font-weight:600;margin-top:2px}.kk .ok{color:#b8860b;font-size:1.6rem;font-weight:800}.kk .i{color:#f3d68a}.kk .i svg.krd{width:20px;height:24px}.kk .i .krd path{stroke:#f3e3b5}" +
     ".kpIc{font-size:17px}.kh{color:var(--ink)!important;opacity:.75;font-size:.95rem!important;font-weight:800}" +
     ".kisr{display:flex;align-items:stretch;gap:6px;margin:0 0 10px}.kisr .kk{margin:0;flex:1}" +
-    ".kisr .ik{flex:none;align-self:center;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:12px;border:1.5px solid #d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);cursor:pointer}" +
+    ".kisr .ikS{flex:none;display:flex;flex-direction:column;gap:4px;width:48px}.kisr .ik{flex:1;display:grid;place-items:center;width:100%;height:auto;min-height:27px;padding:0;border-radius:9px;border:1.5px solid #d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);cursor:pointer}" +
     ".kisB small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kisB .ok{transform:rotate(90deg);transition:transform .2s}.kisB[aria-expanded=true] .ok{transform:rotate(-90deg)}.kisB[aria-expanded=true] small{display:none}" +
-    ".kisL{margin:0 0 14px;padding-left:12px;border-left:2px solid #d9ad3f}.kisL[hidden]{display:none}.kisL .kk{padding:10px 12px}" +
-    ".kisr .ik.sil{color:#a3341f}[data-theme=dark] .kisr .ik.sil:not(.on){color:#f0a08f}.kisr .ik.sil.on{background:#a3341f;color:#fff;border-color:#a3341f;font-size:.85rem;font-weight:800}.kduz{display:flex;gap:6px;margin:-4px 0 12px}.kduz input{flex:1;min-width:0;font:inherit;font-size:1.05rem;padding:10px 12px;border-radius:12px;border:2px solid #d9ad3f;background:var(--kart);color:var(--ink)}" +
+    ".kisL{margin:0 0 14px;padding-left:12px;border-left:2px solid #d9ad3f}.kisL[hidden]{display:none}.kisr{margin-bottom:7px}.kisr .kk{min-width:0;padding:6px 12px;gap:10px}.kisr .kk .i,.kisB .i{width:34px;height:34px}.kk.kisB{padding:8px 14px;margin-bottom:8px}.kisr .kk b,.kisr .kk small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kisr .kk b{font-size:1.05rem;line-height:1.25}.kisr .kk small{font-size:.88rem;margin-top:0;line-height:1.3}" +
+    ".kisr .ik.sil{color:#a3341f}[data-theme=dark] .kisr .ik.sil:not(.on){color:#f0a08f}.kisr .ik.sil.on{background:#a3341f;color:#fff;border-color:#a3341f;font-size:.8rem;font-weight:800}.kduz{display:flex;gap:6px;margin:-4px 0 12px}.kduz input{flex:1;min-width:0;font:inherit;font-size:1.05rem;padding:10px 12px;border-radius:12px;border:2px solid #d9ad3f;background:var(--kart);color:var(--ink)}" +
     ".kduz button{border:2px solid #d9ad3f;border-radius:12px;padding:0 14px;font:inherit;font-weight:800;cursor:pointer;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}.kduz button.v{background:transparent;color:var(--ink);border:1.5px solid var(--cizgi)}" +
     ".kk.vurgu{border:1.5px solid var(--altin)}.kk.sade{cursor:default}.kh{color:var(--soft);font-size:.85rem;font-weight:700;margin:16px 4px 6px}" +
     ".kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}.kgrid button{aspect-ratio:1/1;min-height:70px;border-radius:16px;border:2px solid var(--cizgi);background:var(--kart);color:var(--ink);font:inherit;font-weight:900;font-size:1.6rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}" +
@@ -152,7 +152,7 @@
     L.slice().reverse().forEach(function (x) { satir(l, x, yenile); });
     kap.append(b, l);
   }
-  var KALEM = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg>';
+  var KALEM = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg>';
   var COP = KALEM.replace(/<path.*\/>/, '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>');
   /* İşaret satırı: dokununca o yere gider; kalem adını değiştirir, çöp kutusu siler */
   function isaretSatir(kap, x, yenile) {
@@ -160,7 +160,7 @@
     r.appendChild(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', x.ad, x.yer + " · Sayfa " + x.p, function () { git(link("c=" + x.c + "&ay=" + x.v)); }));
     var du = document.createElement("button"); du.type = "button"; du.className = "ik"; du.innerHTML = KALEM; du.setAttribute("aria-label", "Adını değiştir");
     var si = document.createElement("button"); si.type = "button"; si.className = "ik sil"; si.innerHTML = COP; si.setAttribute("aria-label", "Sil");
-    r.append(du, si); kap.appendChild(r);
+    var ds = document.createElement("div"); ds.className = "ikS"; ds.append(du, si); r.append(ds); kap.appendChild(r);   /* kalem ve çöp alt alta: satır ince kalır */
     var bul = function (L) { for (var i = 0; i < L.length; i++) if (L[i].c === x.c && L[i].v === x.v && L[i].t === x.t) return i; return -1; };
     var alt = function (html, f) {
       var e = r.nextSibling && r.nextSibling.className === "kduz" ? r.nextSibling : null; if (e) e.remove();
@@ -330,7 +330,7 @@
     r.appendChild(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', x.ad, "Sayfa " + x.s + " · " + zaman(x.t), function () { git(rkLink(x.kod, x.s)); }));
     var du = document.createElement("button"); du.type = "button"; du.className = "ik"; du.innerHTML = KALEM; du.setAttribute("aria-label", "Adını değiştir");
     var si = document.createElement("button"); si.type = "button"; si.className = "ik sil"; si.innerHTML = COP; si.setAttribute("aria-label", "Sil");
-    r.append(du, si); kap.appendChild(r);
+    var ds = document.createElement("div"); ds.className = "ikS"; ds.append(du, si); r.append(ds); kap.appendChild(r);   /* kalem ve çöp alt alta: satır ince kalır */
     var bul = function (L) { for (var i = 0; i < L.length; i++) if (L[i].kod === x.kod && L[i].s === x.s && L[i].t === x.t) return i; return -1; };
     var alt = function (html, f) {
       var e = r.nextSibling && r.nextSibling.className === "kduz" ? r.nextSibling : null; if (e) e.remove();
