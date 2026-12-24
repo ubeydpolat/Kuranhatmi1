@@ -78,9 +78,9 @@
     "#hkSoru h3{margin:0 0 10px;font-size:1.08rem}#hkSoru p{margin:0 0 8px}" +
     "#hkSoru .bb{margin:4px 0 12px;padding:12px 14px;border-radius:12px;background:rgba(184,137,45,.14)}#hkSoru .bb b{display:block;font-size:1.05rem;margin-bottom:4px}#hkSoru .bb span{color:var(--soft);font-weight:650}" +
     "#hkSoru .ls{margin:6px 0 4px;border-top:1px solid var(--cizgi)}#hkSoru .ls div{display:flex;gap:10px;padding:7px 2px;border-bottom:1px dashed var(--cizgi);font-size:.92rem}" +
-    "#hkSoru .ls div.bu{font-weight:800;color:var(--yesil)}#hkSoru .ls i{font-style:normal;min-width:4.2em;color:var(--soft)}#hkSoru .ls span{flex:1}" +
+    "#hkSoru .ls div.bu{font-weight:800;color:var(--dY,#245e4a)}#hkSoru .ls i{font-style:normal;min-width:4.2em;color:var(--soft)}#hkSoru .ls span{flex:1}" +
     "#hkSoru .d{display:flex;flex-direction:column;gap:8px;margin-top:10px}" +
-    "#hkSoru .d button{width:100%;border-radius:12px;padding:13px;font:700 1rem/1.1 system-ui,sans-serif;cursor:pointer;border:1px solid var(--yesil);background:transparent;color:var(--ink)}#hkSoru .d .ana{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f}";
+    "#hkSoru .d button{width:100%;border-radius:12px;padding:13px;font:700 1rem/1.1 system-ui,sans-serif;cursor:pointer;border:1px solid var(--altin);background:transparent;color:var(--ink)}#hkSoru .d .ana{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f}";
   document.head.appendChild(css);
   var soru = document.createElement("div"); soru.id = "hkSoru"; soru.hidden = true; soru.innerHTML = "<div></div>"; document.body.appendChild(soru);
   soru.addEventListener("click", function (e) { if (e.target === soru) kapa(); });
@@ -88,7 +88,7 @@
 
   function ac(x) {
     var t = simdi(), gn = gunNo(t), b = bolum(x.s, t.y, t.m, t.g), r = b.no ? aralik(b.no, b.P) : null, ok = b.no && okundu(x, gn);
-    var h = "<h3>📘 " + esc(AD()) + "</h3>" +
+    var h = '<h3 style="display:flex;align-items:center;gap:8px">' + (window.HPSimge ? HPSimge("📘") : "📘") + " " + esc(AD()) + "</h3>" +
       (r ? '<div class="bb"><b>Bugün: ' + b.no + ". bölüm</b>" + esc(r.y) + "<br><span>" + esc(r.s) + "</span></div>"
          : '<div class="bb"><b>Bugün okuma yok</b><span>Ayın 31\'inde ara verilir; yarın 1. günün bölümüyle devam edilir.</span></div>') +
       '<div class="d">' + (b.no ? '<button type="button" class="ana" data-ok>' + (ok ? "✓ Okundu (geri al)" : "✓ Okudum") + "</button>" : "") +

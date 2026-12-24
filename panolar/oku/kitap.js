@@ -45,7 +45,7 @@
     ".kpIc{font-size:17px}.kh{color:var(--ink)!important;opacity:.75;font-size:.95rem!important;font-weight:800}" +
     ".kisr{display:flex;align-items:stretch;gap:6px;margin:0 0 10px}.kisr .kk{margin:0;flex:1}" +
     ".kisr .ik{flex:none;width:56px;border-radius:14px;border:1.5px solid var(--cizgi);background:var(--kart);color:var(--ink);font-size:1.2rem;cursor:pointer}" +
-    ".kisr .ik.sil{color:#a3341f}.kisr .ik.sil.on{background:#a3341f;color:#fff;border-color:#a3341f;font-size:.85rem;font-weight:800}.kduz{display:flex;gap:6px;margin:-4px 0 12px}.kduz input{flex:1;min-width:0;font:inherit;font-size:1.05rem;padding:10px 12px;border-radius:12px;border:2px solid var(--yesil);background:var(--kart);color:var(--ink)}" +
+    ".kisr .ik.sil{color:#a3341f}.kisr .ik.sil.on{background:#a3341f;color:#fff;border-color:#a3341f;font-size:.85rem;font-weight:800}.kduz{display:flex;gap:6px;margin:-4px 0 12px}.kduz input{flex:1;min-width:0;font:inherit;font-size:1.05rem;padding:10px 12px;border-radius:12px;border:2px solid #d9ad3f;background:var(--kart);color:var(--ink)}" +
     ".kduz button{border:2px solid #d9ad3f;border-radius:12px;padding:0 14px;font:inherit;font-weight:800;cursor:pointer;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}.kduz button.v{background:transparent;color:var(--ink);border:1.5px solid var(--cizgi)}" +
     ".kk.vurgu{border:1.5px solid var(--altin)}.kk.sade{cursor:default}.kh{color:var(--soft);font-size:.85rem;font-weight:700;margin:16px 4px 6px}" +
     ".kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}.kgrid button{aspect-ratio:1/1;min-height:70px;border-radius:16px;border:2px solid var(--cizgi);background:var(--kart);color:var(--ink);font:inherit;font-weight:900;font-size:1.6rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}" +
@@ -60,8 +60,8 @@
     ".ksure{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--cizgi);background:transparent;color:var(--ink);font:inherit;cursor:pointer}" +
     ".ksure .no{flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--altin);display:grid;place-items:center;font-size:.85rem;font-weight:800}" +
     ".ksure .ad{flex:1;min-width:0}.ksure .ad b{display:block;font-size:1.08rem;font-weight:800}.ksure .ad small{color:var(--ink);opacity:.75;font-size:.88rem;font-weight:600}.ksure .ar{position:relative;font-family:'NurYazi','Scheherazade New',serif;font-size:1.4rem;direction:rtl;color:var(--ink)}.ksure .ar::after{content:attr(data-t);position:absolute;inset:0;font-family:'NurHareke','Scheherazade New',serif;pointer-events:none}" +
-    ".kuyari{display:flex;align-items:center;gap:8px;border-radius:12px;padding:7px 8px 7px 12px;margin:0 0 10px;border:1.5px solid #c9a24a;background:#fff4dc;color:#5c3d05;font-weight:700;font-size:.94rem}" +
-    ".kuyari.gece{border-color:#6d7bb0;background:#eef0f8;color:#2a3564}.kuyari span{flex:1;min-width:0}" +
+    ".kuyari{display:flex;align-items:center;gap:8px;border-radius:12px;padding:7px 8px 7px 12px;margin:0 0 10px;border:1.5px solid #d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);font-weight:700;font-size:.94rem}" +
+    ".kuyari span{flex:1;min-width:0}" +
     ".kuyari .a{flex:none;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f;border-radius:999px;padding:7px 16px;font:inherit;font-weight:800;cursor:pointer}" +
     ".kuyari .x{flex:none;background:none;border:0;font-size:1.05rem;color:inherit;opacity:.6;cursor:pointer;padding:4px 6px}" +
     ".kuyari{flex-wrap:wrap}.kuyari>span{cursor:pointer}.kuyari .kl{flex-basis:100%;display:flex;flex-direction:column;gap:4px;margin:2px 0 1px}" +
@@ -378,7 +378,7 @@
     var s = (d.plan || []).filter(function (x) { return x.tur === "o" && x.g === d.g && x.t <= Date.now(); }).pop(); if (!s) return null;
     var tur = !bil && new Date(s.t).getHours() >= 18 ? "son" : "bas";
     var kp = J("hp_uyari_kapat", {}); if (kp[tur] === d.g) return null;
-    var w = document.createElement("div"); w.className = "kuyari" + (tur === "son" ? " gece" : ""); w.id = "kUyari";
+    var w = document.createElement("div"); w.className = "kuyari"; w.id = "kUyari";
     /* şerit: 🔔 Bugün N okunacak yeriniz var ▾ ✕; önceki günlerden kalan varsa altında N okunmamış yeriniz var (yazıya dokununca yerler sıralanır, ✕ = sonra) */
     var Z = [];
     if (d.okunmadi) Z.push((d.son.length && d.son.length === d.okunmadi ? "Bugün son gün, " : "Bugün ") + d.okunmadi + " okunacak yeriniz var");

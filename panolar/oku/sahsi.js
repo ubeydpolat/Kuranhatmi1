@@ -121,7 +121,7 @@
     "#shSoru .oz{margin:12px 0 4px;padding:10px 12px;border-radius:12px;background:rgba(184,137,45,.14);font-weight:650}" +
     "#shSoru .hata{color:#b3261e;font-weight:650;min-height:1.2em;margin:6px 0 0}[data-theme=dark] #shSoru .hata{color:#ffb4ab}" +
     "#shSoru .d{display:flex;flex-direction:column;gap:8px;margin-top:10px}" +
-    "#shSoru .d button{width:100%;border-radius:12px;padding:13px;font:700 1rem/1.1 system-ui,sans-serif;cursor:pointer;border:1px solid var(--yesil);background:transparent;color:var(--ink)}" +
+    "#shSoru .d button{width:100%;border-radius:12px;padding:13px;font:700 1rem/1.1 system-ui,sans-serif;cursor:pointer;border:1px solid var(--altin);background:transparent;color:var(--ink)}" +
     "#shSoru .d .ana{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f}#shSoru .d .sil{border-color:#a3341f;color:#a3341f}[data-theme=dark] #shSoru .d .sil{border-color:#ffb4ab;color:#ffb4ab}" +
     "#shKart .ek.gr{color:#a3341f}[data-theme=dark] #shKart .ek.gr{color:#ffb4ab}";
   document.head.appendChild(css);
@@ -140,7 +140,7 @@
     var sec = function (ad, L, v) { return '<select data-s="' + ad + '">' + L.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === v ? " selected" : "") + ">" + x[1] + "</option>"; }).join("") + "</select>"; };
     var ciz = function () {
       /* başlığın yanındaki ⓘ: dokununca örnek planlar açılır / kapanır */
-      var h = '<h3 style="display:flex;align-items:center;gap:8px">📗 ' + esc(AD()) + (yeni ? "" : " · Ayarlar") + '<button type="button" data-bil aria-label="Örnek plan" style="flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--yesil);background:transparent;color:var(--yesil);font:800 .95rem/1 system-ui,sans-serif;cursor:pointer">i</button></h3>' +
+      var h = '<h3 style="display:flex;align-items:center;gap:8px">' + (window.HPSimge ? HPSimge("📘") : "📘") + ' ' + esc(AD()) + (yeni ? "" : " · Ayarlar") + '<button type="button" data-bil aria-label="Örnek plan" style="flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid #d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);font:800 .95rem/1 system-ui,sans-serif;cursor:pointer">i</button></h3>' +
         '<div data-bk hidden style="margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgba(184,137,45,.14);font-size:.92rem">' +
         '<b>Süreye göre:</b> Bitiş süresine “30 günde” yazarsanız hatim 30 günde biter; her gün okuyacağınız sayfalar (yaklaşık 20 sayfa) kendiliğinden hesaplanır.<br><br>' +
         '<b>Miktara göre:</b> “Haftada 1 cüz” seçerseniz her hafta bir cüz okursunuz; hatim yaklaşık 30 haftada biter.</div>' +
@@ -232,7 +232,7 @@
     if (d.bitti) return bittiSor(S);
     if (d.geride) {
       var don = donemAd(S);
-      ac("<h3>📗 " + esc(AD()) + "</h3><p>" + d.geride + " " + don + " geridesiniz. Sıradaki yeriniz: <b>" + aralik(d.sira) + "</b></p>" +
+      ac('<h3 style="display:flex;align-items:center;gap:8px">' + (window.HPSimge ? HPSimge("📘") : "📘") + " " + esc(AD()) + "</h3><p>" + d.geride + " " + don + " geridesiniz. Sıradaki yeriniz: <b>" + aralik(d.sira) + "</b></p>" +
         '<div class="d"><button type="button" class="ana" data-o>📖 Okumaya devam</button>' +
         (S.mod === "sure" && S.son >= bugun() ? '<button type="button" data-y>Kalan günlere yay</button>' : "") +
         '<button type="button" data-e>Bitişi ertele</button><button type="button" data-a>⚙ Ayarlar</button><button type="button" data-x>Kapat</button></div>');

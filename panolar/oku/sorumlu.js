@@ -42,11 +42,11 @@
     ".sorK .msj{text-align:center;color:var(--soft);margin:30px 8px}" +
     ".sorS{position:fixed;inset:0;z-index:96;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45);padding:12px}" +
     ".sorS>div{width:100%;max-width:480px;background:var(--kart);color:var(--ink);border-radius:18px;padding:18px;border:1px solid var(--cizgi);margin-bottom:env(safe-area-inset-bottom)}" +
-    ".sorS h3{margin:0 0 4px;font-size:1.08rem}.sorS p{margin:0 0 12px;color:var(--soft)}.sorS .h{color:#a3341f;min-height:1em}" +
+    ".sorS h3{margin:0 0 4px;font-size:1.08rem}.sorS p{margin:0 0 12px;color:var(--soft)}.sorS .h{color:#a3341f;min-height:1em}[data-theme=dark] .sorS .h{color:#ffb4ab}" +
     ".sorS label{display:block;font-size:.85rem;color:var(--soft);font-weight:650;margin:8px 0 4px}" +
     ".sorS input{width:100%;box-sizing:border-box;font:inherit;font-size:1rem;padding:11px 12px;border-radius:12px;border:1px solid var(--cizgi);background:var(--bg);color:var(--ink)}" +
     ".sorS .d{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px}" +
-    ".sorS .d button,.sorS .d a{border-radius:999px;padding:12px 16px;font:650 .98rem/1 system-ui,sans-serif;cursor:pointer;border:1px solid var(--yesil);background:transparent;color:var(--ink);text-decoration:none}" +
+    ".sorS .d button,.sorS .d a{border-radius:999px;padding:12px 16px;font:650 .98rem/1 system-ui,sans-serif;cursor:pointer;border:1px solid var(--altin);background:transparent;color:var(--ink);text-decoration:none}" +
     ".sorS .d .ana{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f}.sorS .d .kr{border-color:#a3341f;color:#a3341f}[data-theme=dark] .sorS .d .kr{border-color:#ffb4ab;color:#ffb4ab}";
   document.head.appendChild(css);
 
@@ -116,7 +116,7 @@
       '<button type="button" class="kr" data-c>✕ Hatimden çıkar</button></div>');
     s.querySelector("[data-c]").onclick = function () {
       s.firstChild.innerHTML = "<h3>Hatimden çıkarılsın mı?</h3><p><b>" + esc(y.ad) + "</b>, " + esc(BASLIK) + " " + (y.r + 1) + ". cüzden çıkarılacak; yeri boş kalır.</p>" +
-        '<p class="h"></p><div class="d"><button type="button" data-x>Vazgeç</button><button type="button" class="ana kr" data-e style="background:#a3341f;border-color:#a3341f;color:#fff">Çıkar</button></div>';
+        '<p class="h"></p><div class="d"><button type="button" data-x>Vazgeç</button><button type="button" class="kr" data-e>Çıkar</button></div>';
       s.querySelector("[data-e]").onclick = function () {
         var h = s.querySelector(".h"), b = this; b.disabled = true; h.textContent = "Kaydediliyor…";
         post("sorCikar", { r: y.r, ad: y.ad }).then(function (j) {

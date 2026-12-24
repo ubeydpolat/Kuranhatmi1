@@ -12,10 +12,10 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <meta name="robots" content="noindex">
 <title>Okuma Uygulaması – Hatim Panoları</title>
 <link rel="apple-touch-icon" href="../ikon/apple-touch-icon.png">
-<script src="../oku/metin.js?v=20261221d"></script>
+<script src="../oku/metin.js?v=20261224t1"></script>
 <style>
-  :root { --bg:#f6f3ec; --ink:#1f2a24; --soft:#5d6a62; --card:#fff; --acc:#1f6b4f; --line:#e2ddd0; }
-  :root[data-theme=dark] { --bg:#121816; --ink:#e3ebe8; --soft:#93a39d; --card:#1a2220; --acc:#6cc4a6; --line:#2b3633; color-scheme:dark; }
+  :root { --bg:#FCE8CF; --ink:#1d2a24; --soft:#6b5b45; --card:#fff8ee; --acc:#b8892d; --line:#e7cfa9; --dB:#fbf0d6; --dY:#245e4a; }
+  :root[data-theme=dark] { --bg:#22324a; --ink:#f3ead8; --soft:#c9bba0; --card:#2b3d58; --acc:#d8b25a; --line:#3c5272; --dB:rgba(217,173,63,.16); --dY:#f3d68a; color-scheme:dark; }
   * { box-sizing:border-box; }
   html, body { margin:0; height:100%; overflow:hidden; background:#000; }
   body { font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); }
@@ -41,7 +41,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
   /* ortak okumalar */
   .osat { display:flex; gap:8px; margin-bottom:8px; } .osat select, .osat input, .oin { flex:1; min-width:0; font:inherit; padding:10px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
   .oin { width:100%; margin-bottom:8px; } #ortakG textarea { width:100%; font:inherit; padding:9px 10px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); margin-bottom:8px; }
-  .oana { width:100%; font:inherit; font-weight:700; padding:12px; border-radius:12px; border:0; background:var(--acc); color:#fff; cursor:pointer; }
+  .oana { width:100%; font:inherit; font-weight:700; padding:12px; border-radius:12px; border:2px solid #d9ad3f; background:var(--dB); color:var(--dY); cursor:pointer; }
   .ook { padding:10px 14px; border-top:1px solid var(--line); } .ook.kapali > b, .ook.kapali .os { opacity:.5; }
   .ook b { display:block; } .ook .os { font-size:.88rem; color:var(--soft); }
   .ook .od { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; } .ook .od button { font:inherit; font-size:.85rem; padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:var(--bg); color:var(--ink); cursor:pointer; }
