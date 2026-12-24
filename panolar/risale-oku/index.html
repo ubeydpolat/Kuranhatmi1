@@ -46,7 +46,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .baslik button { background:none; border:0; color:var(--ustyazi); padding:6px 0; cursor:pointer; font:inherit; min-height:40px; }
   #bas { flex:1; min-width:0; text-align:left; font-size:1.08rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:default; }
   #sayfaBil { flex:0 0 auto; color:#f3e3b5; font-size:.92rem; font-weight:700; white-space:nowrap; text-decoration:underline; text-underline-offset:3px; }
-  main { max-width:620px; margin:0 auto; padding:14px 12px 50px; touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  main { max-width:620px; margin:0 auto; padding:14px 12px 50px; touch-action:pan-y pinch-zoom; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   #ustBant { display:block; position:fixed; left:0; right:0; top:0; z-index:14; background:var(--ust); color:var(--ustyazi); padding-top:env(safe-area-inset-top); box-shadow:0 1px 6px rgba(0,0,0,.25); }
   #ilerle { position:absolute; left:0; bottom:0; height:3px; width:0; background:#d64545; border-radius:0 2px 2px 0; transition:width .2s; }
   #ustBant::after { content:""; position:absolute; left:0; right:0; bottom:0; height:3px; background:rgba(243,227,181,.2); pointer-events:none; }
