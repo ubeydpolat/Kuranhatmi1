@@ -1002,7 +1002,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         p.innerHTML = '<div class="kutu" role="dialog" aria-modal="true" aria-label="Sayfa nasıl çevrilir"><h3>Sayfa nasıl çevrilir?</h3>' +
           '<div class="yonR"><i class="yonD">↕</i><div><b>Satır satır</b>Yukarı-aşağı kaydırın.</div></div>' +
           '<div class="yonR"><i class="yonY">' + (SAGA ? "→" : "←") + "</i><div><b>Sayfa sayfa</b>Sonraki sayfa için " + son + ", önceki sayfa için " + on + " çekin.</div></div>" +
-          '<div class="yonR"><i class="yonS">' + ((sb && sb.textContent.trim()) || "1 / 20") + '</i><div><b>Değiştirmek isterseniz</b>En üstteki sayfa numarasına basılı tutun. Çevirme yönünü, efekti ve hızı oradan seçersiniz.</div></div>' +
+          '<div class="yonR"><i class="yonS">' + ((sb && sb.textContent.trim()) || "1 / 20") + '</i><div><b>Değiştirmek isterseniz</b>En üstteki sayfa numarasına basılı tutun. Çevirme yönünü, efekti ve hızı oradan ya da ☰ Menü → Ayarlar\'dan seçersiniz.</div></div>' +
           '<div class="yonA"><button type="button" data-a="ayar">Ayarı aç</button><button type="button" class="su" data-a="tamam">Tamam</button><button type="button" class="yonT" data-a="bitti">Tekrar gösterme</button></div></div>';
         p.addEventListener("click", function (e) {
           e.stopPropagation(); var b = e.target.closest("button[data-a]"); if (!b) return;
