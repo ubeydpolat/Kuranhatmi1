@@ -24,6 +24,7 @@ window.HPTon = {
   }
 };
 HPTon.uygula();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(function () {});
 </script>
 <style>
   /* Arapça yazı hattı Kur'an/Cevşen'deki ile aynı: kuran-oku klasöründeki ortak fonttan okunur, burada kopyalanmaz.
