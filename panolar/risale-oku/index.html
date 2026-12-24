@@ -1150,6 +1150,20 @@ HPTon.uygula();
       aracKapat();
     }, true);
     addEventListener("resize", function () { if (aracKat) aracCiz(); });
+    var aracSKayb = false, aracSZ;
+    document.addEventListener("scroll", function () {
+      if (!aracKat && !vurguKat) return;
+      if (!aracSKayb) {
+        aracSKayb = true;
+        if (aracKat) aracKat.style.visibility = "hidden";
+        if (vurguKat) vurguKat.style.visibility = "hidden";
+      }
+      clearTimeout(aracSZ);
+      aracSZ = setTimeout(function () {
+        aracSKayb = false;
+        if (aktifP && aktifSec && document.body.contains(aktifP)) aracCiz(); else aracKapat();
+      }, 150);
+    }, { passive: true, capture: true });
 
     document.querySelectorAll(".metinD p").forEach(function (p) {
       var zt = null, basX = 0, basY = 0;
