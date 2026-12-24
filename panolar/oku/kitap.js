@@ -265,6 +265,7 @@
   /* hazir: true olanların veri/<kod>.json'u var ve okunabilir; harf sırasına göre */
   var RISALE = [
     { kod: "asa", ad: "Asâ-yı Mûsâ", hazir: true },
+    { kod: "barla", ad: "Barla Lâhikası", hazir: true },
     { kod: "emirdag", ad: "Emirdağ Lâhikası", hazir: true },
     { kod: "imankufur", ad: "İman ve Küfür Müvazenesi", hazir: true },
     { kod: "icaz", ad: "İşârâtü'l-İ'câz", hazir: true },
