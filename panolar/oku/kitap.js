@@ -259,7 +259,7 @@
     var bl = function (hz) { return "hz=" + hz + "&tum=1"; };
     var son = J("hz_serbest_sonyer", null), is = J("hz_serbest_isaret", null);
     if (son && son.hz) w.appendChild(kk('<svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 21s7-7.2 7-12.5A7 7 0 0 0 3 8.5C3 13.8 10 21 10 21z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2" stroke-linejoin="round"/><circle cx="10" cy="8.5" r="2.6" fill="#245e4a"/></svg>', "Kaldığınız yer", son.ad + " · Sayfa " + son.p + " · " + zaman(son.t), function () { var s2 = J("hz_serbest_sonyer", null) || son; git(link("hz=" + s2.hz + (s2.tum ? "&tum=1" : ""))); }, "vurgu"));
-    if (is && is.hz) w.appendChild(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', "İşaretiniz", is.ad + " · Sayfa " + is.p, function () { git(link("hz=" + is.hz + (is.tum ? "&tum=1" : "") + "&ay=" + is.v)); }));
+    if (is && is.hz) w.appendChild(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', is.ad || "İşaretiniz", "Sayfa " + is.p, function () { git(link("hz=" + is.hz + (is.tum ? "&tum=1" : "") + "&ay=" + is.v)); }));
     w.appendChild(baslik("Bölümler"));
     BOLUM.forEach(function (b, i) { w.appendChild(kk('<svg width="36" height="36" viewBox="-18 -18 36 36" aria-hidden="true"><g fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2"><rect x="-11" y="-11" width="22" height="22"/><rect x="-11" y="-11" width="22" height="22" transform="rotate(45)"/></g><circle r="9" fill="#d9ad3f"/><text y="6" text-anchor="middle" font-size="16.5" font-weight="900" fill="#1a4434" font-family="system-ui,sans-serif">' + (i + 1) + '</text></svg>', b[1], "Sayfa " + b[2], function () { git(link(bl(b[0]) + "&bas=1")); })); });
     panel("Hizbü'l-Hakaik", w, yd === true);
@@ -299,7 +299,7 @@
       else if (L.length === 1) rkIsaretSatir(isK, L[0], isCiz);
       else if (son) isK.appendChild(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', "İşaretleriniz", "Henüz yok. Okurken bir sayfaya basılı tutup bekleyin.", null, "sade"));
     };
-    isCiz();
+    isCiz(); rkIsaretAdla(isCiz);
     w.appendChild(baslik("Kitaplar"));
     var g = document.createElement("div"); g.className = "rkgrid";
     RISALE.forEach(function (b) {
@@ -310,6 +310,19 @@
     });
     w.appendChild(g);
     panel("Risale-i Nur", w, yd === true);
+  }
+  /* Önceden konmuş, isim verilmemiş işaretlere bölüm (yoksa kitap) ismi verilir: bolum.js, her işaret için bir kez */
+  function rkIsaretAdla(yenile) {
+    var K = {}; J("rk_serbest_isaretler", []).forEach(function (x) { if (!x.bl) K[x.kod] = 1; });
+    if (!window.HPBolum) return;
+    Object.keys(K).forEach(function (kod) {
+      fetch(TABAN + "risale-oku/veri/" + encodeURIComponent(kod) + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (kitap) {
+        var L = J("rk_serbest_isaretler", []);
+        L.forEach(function (x) { if (x.kod === kod && !x.bl) HPBolum.duzelt(kitap, x); });
+        LSs("rk_serbest_isaretler", JSON.stringify(L));
+        if (!document.querySelector(".kisr + .kduz")) yenile();   /* o sırada ad yazılıyorsa bozulmaz */
+      }).catch(function () {});
+    });
   }
   /* İşaret satırı: dokununca o kitabın o sayfasına gider; kalem adını değiştirir, çöp kutusu siler (en çok 5, kitaplar arası ortak) */
   function rkIsaretSatir(kap, x, yenile) {
@@ -326,7 +339,7 @@
     du.onclick = function () {
       alt('<input maxlength="30" value="' + esc(x.ad) + '"><button type="button">Kaydet</button><button type="button" class="v">Vazgeç</button>', function (d) {
         var inp = d.querySelector("input"); inp.focus(); inp.select();
-        var kaydet = function () { var L = J("rk_serbest_isaretler", []), i = bul(L); if (i >= 0) { L[i].ad = inp.value.trim() || L[i].ad; LSs("rk_serbest_isaretler", JSON.stringify(L)); } yenile(); };
+        var kaydet = function () { var L = J("rk_serbest_isaretler", []), i = bul(L); if (i >= 0) { L[i].ad = inp.value.trim() || L[i].bl || L[i].ad; LSs("rk_serbest_isaretler", JSON.stringify(L)); } yenile(); };
         d.querySelector("button").onclick = kaydet; inp.addEventListener("keydown", function (e) { if (e.key === "Enter") kaydet(); });
         d.querySelector(".v").onclick = function () { d.remove(); };
       });
