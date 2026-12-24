@@ -154,6 +154,12 @@ HPTon.uygula();
   #okKon.akar .hz { display:flex; } #okKon .hz button { padding:11px 12px; }
   #okKon.akar .satB { display:none; }
   #okKon .hz b { min-width:22px; text-align:center; font-size:.95rem; }
+  /* Seçim araç çubuğu: kelimeye basılı tutunca sözcüğün üstünde beliren küçük işlem çubuğu
+     (Kopyala/İşaretle/Ara/Tarih); aynı paragrafta başka kelimeye dokununca seçim genişler. */
+  .aracKutu { display:flex; gap:2px; padding:4px; border-radius:999px; background:rgba(15,61,46,.96); box-shadow:0 4px 14px rgba(0,0,0,.3); }
+  .aracKutu button { border:0; border-radius:999px; background:rgba(255,255,255,.14); color:#fff; font-size:1.05rem; min-width:42px; min-height:42px; padding:0 8px; cursor:pointer; }
+  .d.su { box-shadow:0 0 0 2px var(--ust2,#0f3d2e) inset; }
+  mark { background:var(--altin,#c9a24a); color:#1d2a24; border-radius:3px; padding:0 1px; }
   /* Menü paneli: gruplar + madde satırları (perde/kutu kalıbı ortak) */
   .menuK { max-height:82vh; }
   .menuG + .menuG { margin-top:16px; }
@@ -211,6 +217,141 @@ HPTon.uygula();
     }
     return out + esc(t.slice(son));
   };
+
+  /* ---------- Tarih çevirici: Hicrî / Rûmî / Milâdî (saf takvim hesabı; hilal gözlemine değil
+     matematiksel tablo takvime dayanır, resmî/dinî ilan edilen tarihle 1-2 gün farkı olabilir).
+     Rûmî: Jülyen takvimiyle aynı gün/ay, yıl Mart-Aralık için Miladi-584, Ocak/Şubat için Miladi-585
+     (1341 Rûmî → 1926 Milâdî geçişiyle doğrulanmıştır). ---------- */
+  var AY_MIL = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+  var AY_HIC = ["Muharrem", "Safer", "Rebiülevvel", "Rebiülâhir", "Cemaziyelevvel", "Cemaziyelâhir", "Receb", "Şaban", "Ramazan", "Şevval", "Zilkade", "Zilhicce"];
+  var AY_RUM = ["Kânunusâni", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Teşrinievvel", "Teşrinisâni", "Kânunuevvel"];
+  var AY_MIL_TEK = { "ocak": 1, "ekim": 10, "kasım": 11, "aralık": 12 };
+  var AY_RUM_TEK = { "kânunusâni": 1, "kanunusani": 1, "teşrinievvel": 10, "tesrinievvel": 10, "teşrinisâni": 11, "tesrinisani": 11, "kânunuevvel": 12, "kanunuevvel": 12 };
+  var AY_ORTAK = { "şubat": 2, "subat": 2, "mart": 3, "nisan": 4, "mayıs": 5, "mayis": 5, "haziran": 6, "temmuz": 7, "ağustos": 8, "agustos": 8, "eylül": 9, "eylul": 9 };
+  function turkceKucuk(s) { return String(s == null ? "" : s).replace(/İ/g, "i").replace(/I/g, "ı").toLocaleLowerCase("tr"); }
+  function gregJD(y, m, d) { var leap = (y % 4 === 0) && (y % 100 !== 0 || y % 400 === 0); return 1721424.5 + 365 * (y - 1) + Math.floor((y - 1) / 4) - Math.floor((y - 1) / 100) + Math.floor((y - 1) / 400) + Math.floor((((367 * m) - 362) / 12) + (m <= 2 ? 0 : (leap ? -1 : -2)) + d); }
+  function jdGreg(jd) {
+    var wjd = Math.floor(jd - 0.5) + 0.5, depoch = wjd - 1721425.5;
+    var quadricent = Math.floor(depoch / 146097), dqc = depoch - quadricent * 146097;
+    var cent = Math.floor(dqc / 36524), dcent = dqc - cent * 36524;
+    var quad = Math.floor(dcent / 1461), dquad = dcent - quad * 1461;
+    var yindex = Math.floor(dquad / 365);
+    var year = quadricent * 400 + cent * 100 + quad * 4 + yindex;
+    if (!(cent === 4 || yindex === 4)) year += 1;
+    var yearday = wjd - gregJD(year, 1, 1);
+    var leapG = (year % 4 === 0) && (year % 100 !== 0 || year % 400 === 0);
+    var leapadj = wjd < gregJD(year, 3, 1) ? 0 : (leapG ? 1 : 2);
+    var month = Math.floor((((yearday + leapadj) * 12) + 373) / 367);
+    var day = wjd - gregJD(year, month, 1) + 1;
+    return [year, month, Math.round(day)];
+  }
+  var ISLAMIC_EPOCH = 1948439.5;
+  function islJD(y, m, d) { return d + Math.ceil(29.5 * (m - 1)) + (y - 1) * 354 + Math.floor((3 + 11 * y) / 30) + ISLAMIC_EPOCH - 1; }
+  function jdIsl(jd) {
+    jd = Math.floor(jd) + 0.5;
+    var year = Math.floor(((30 * (jd - ISLAMIC_EPOCH)) + 10646) / 10631);
+    var month = Math.min(12, Math.ceil((jd - (29 + islJD(year, 1, 1))) / 29.5) + 1);
+    var day = Math.round(jd - islJD(year, month, 1)) + 1;
+    return [year, month, day];
+  }
+  function julJD(y, m, d) { if (m <= 2) { y -= 1; m += 12; } return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d - 1524.5; }
+  function jdJul(td) {
+    td += 0.5;
+    var z = Math.floor(td), b = z + 1524;
+    var c = Math.floor((b - 122.1) / 365.25);
+    var d = Math.floor(365.25 * c);
+    var e = Math.floor((b - d) / 30.6001);
+    var month = e < 14 ? Math.floor(e - 1) : Math.floor(e - 13);
+    var year = month > 2 ? Math.floor(c - 4716) : Math.floor(c - 4715);
+    var day = b - d - Math.floor(30.6001 * e);
+    return [year, month, day];
+  }
+  function hicriToMiladi(y, m, d) { return jdGreg(islJD(y, m, d)); }
+  function miladiToHicri(y, m, d) { return jdIsl(gregJD(y, m, d)); }
+  function rumiToMiladi(y, m, d) { var jy = m >= 3 ? y + 584 : y + 585; return jdGreg(julJD(jy, m, d)); }
+  function miladiToRumi(y, m, d) { var j = jdJul(gregJD(y, m, d)); var ry = j[1] >= 3 ? j[0] - 584 : j[0] - 585; return [ry, j[1], j[2]]; }
+  function hicriToRumi(y, m, d) { var g = hicriToMiladi(y, m, d); return miladiToRumi(g[0], g[1], g[2]); }
+  function rumiToHicri(y, m, d) { var g = rumiToMiladi(y, m, d); return miladiToHicri(g[0], g[1], g[2]); }
+  function tarihYaz(tur, y, m, d) { var ay = tur === "hicri" ? AY_HIC[m - 1] : tur === "rumi" ? AY_RUM[m - 1] : AY_MIL[m - 1]; return d + " " + ay + " " + y; }
+  function sadelestir(s) { return turkceKucuk(s).replace(/[âÂ]/g, "a").replace(/[ûÛ]/g, "u").replace(/[îÎ]/g, "i").replace(/[^a-zçğıöşü]/g, ""); }
+  function ayBul(kelime) {
+    var k = sadelestir(kelime);
+    if (!k) return null;
+    for (var i = 0; i < AY_HIC.length; i++) if (sadelestir(AY_HIC[i]) === k) return { tur: "hicri", ay: i + 1 };
+    if (AY_RUM_TEK[k] != null) return { tur: "rumi", ay: AY_RUM_TEK[k] };
+    if (AY_MIL_TEK[k] != null) return { tur: "miladi", ay: AY_MIL_TEK[k] };
+    if (AY_ORTAK[k] != null) return { tur: "ortak", ay: AY_ORTAK[k] };
+    return null;
+  }
+  function tarihTespitEt(metin) {
+    var t = String(metin == null ? "" : metin).trim();
+    var m = t.match(/(\d{1,2})\s+([A-Za-zÇĞİÖŞÜçğıöşüâÂûÛîÎ]+)\s+(\d{2,4})/);
+    if (m) {
+      var ay = ayBul(m[2]);
+      if (ay) {
+        var gun = +m[1], yil = +m[3];
+        if (gun >= 1 && gun <= 31 && ay.ay >= 1 && ay.ay <= 12) {
+          var tur = ay.tur === "ortak" ? (yil < 1800 ? "rumi" : "miladi") : ay.tur;
+          return { tur: tur, g: gun, a: ay.ay, y: yil };
+        }
+      }
+    }
+    var m2 = t.match(/^(\d{2,4})$/);
+    if (m2) return { tur: "yil", y: +m2[1] };
+    return null;
+  }
+  function tarihSonucSatirlari(b) {
+    var S = [];
+    if (b.tur === "yil") {
+      var y = b.y, h = hicriToMiladi(y, 1, 1), r = rumiToMiladi(y, 3, 1), hm = miladiToHicri(y, 1, 1), rm = miladiToRumi(y, 1, 1);
+      S.push("Hicrî " + y + " yılbaşı (1 Muharrem) ≈ " + tarihYaz("miladi", h[0], h[1], h[2]) + " (Milâdî)");
+      S.push("Rûmî " + y + " yılbaşı (1 Mart) ≈ " + tarihYaz("miladi", r[0], r[1], r[2]) + " (Milâdî)");
+      S.push("Milâdî " + y + " yılı, Hicrî " + tarihYaz("hicri", hm[0], hm[1], hm[2]) + " ile başlar");
+      S.push("Milâdî " + y + " yılı, Rûmî " + tarihYaz("rumi", rm[0], rm[1], rm[2]) + " karşılığındadır (1 Ocak itibarıyla)");
+    } else {
+      var g = b.g, a = b.a, yy = b.y, tur = b.tur, M, R, H;
+      if (tur === "hicri") { M = hicriToMiladi(yy, a, g); R = miladiToRumi(M[0], M[1], M[2]); H = [yy, a, g]; }
+      else if (tur === "rumi") { M = rumiToMiladi(yy, a, g); H = miladiToHicri(M[0], M[1], M[2]); R = [yy, a, g]; }
+      else { H = miladiToHicri(yy, a, g); R = miladiToRumi(yy, a, g); M = [yy, a, g]; }
+      S.push((tur === "hicri" ? "Hicrî: " : tur === "rumi" ? "Rûmî: " : "Milâdî: ") + tarihYaz(tur, yy, a, g));
+      if (tur !== "miladi") S.push("Milâdî: " + tarihYaz("miladi", M[0], M[1], M[2]));
+      if (tur !== "hicri") S.push("Hicrî: " + tarihYaz("hicri", H[0], H[1], H[2]));
+      if (tur !== "rumi") S.push("Rûmî: " + tarihYaz("rumi", R[0], R[1], R[2]));
+    }
+    return S;
+  }
+  function tarihPaneliAc(bilgi, orijinalMetin) {
+    var p = document.createElement("div"); p.className = "perde"; var kutu = document.createElement("div"); kutu.className = "kutu"; p.appendChild(kutu);
+    var ELLE = '<div id="tarEl"><div style="display:flex;gap:6px;margin-bottom:8px"><input id="tarG" type="number" min="1" max="31" placeholder="Gün" style="width:28%;min-height:46px;text-align:center;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit"><select id="tarA" style="flex:1;min-height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit"></select><input id="tarY" type="number" placeholder="Yıl" style="width:30%;min-height:46px;text-align:center;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit"></div>' +
+      '<div style="display:flex;gap:6px;margin-bottom:10px" id="tarT"><button type="button" data-t="hicri" class="d" style="flex:1;padding:8px 4px">Hicrî</button><button type="button" data-t="rumi" class="d" style="flex:1;padding:8px 4px">Rûmî</button><button type="button" data-t="miladi" class="d" style="flex:1;padding:8px 4px">Milâdî</button></div>' +
+      '<button type="button" id="tarGit" class="d" style="width:100%">Çevir</button></div>';
+    function ayDoldur(tur) {
+      var L = tur === "hicri" ? AY_HIC : tur === "rumi" ? AY_RUM : AY_MIL, sel = kutu.querySelector("#tarA"); if (!sel) return;
+      sel.innerHTML = L.map(function (a, i) { return '<option value="' + (i + 1) + '">' + a + "</option>"; }).join("");
+    }
+    function sonucYaz(satirlar) {
+      kutu.innerHTML = '<h3>📅 Tarih</h3><div style="margin-bottom:12px">' + satirlar.map(function (s) { return '<p style="margin:0 0 8px;text-align:center">' + esc(s) + "</p>"; }).join("") +
+        '</div><p style="text-align:center;color:var(--soft);font-size:.82rem;margin:0 0 12px">Hesap, hilâl gözlemine değil matematiksel takvime dayanır; resmî/dinî ilan edilen tarihle 1-2 gün farkı olabilir.</p>' +
+        '<button type="button" id="tarBaska" class="d" style="width:100%;margin-bottom:8px">Başka tarih çevir</button>' +
+        '<button type="button" data-i="x" style="width:100%;min-height:44px;border-radius:14px;background:var(--card);color:var(--ink);border:2px solid var(--line);font-weight:800">Kapat</button>';
+      kutu.querySelector("#tarBaska").onclick = function () { elleYaz(null, true); };
+    }
+    function elleYaz(tur, genel) {
+      kutu.innerHTML = (orijinalMetin && !genel ? '<h3>📅 “' + esc(orijinalMetin.slice(0, 40)) + '” tanınamadı</h3><p style="text-align:center;color:var(--soft);margin:0 0 10px">Aşağıdan elle girin.</p>' : '<h3>📅 Tarih çevir</h3>') + ELLE;
+      var secili = tur || (bilgi && bilgi.y && bilgi.y < 1800 ? "rumi" : "miladi");
+      ayDoldur(secili);
+      kutu.querySelectorAll("#tarT button").forEach(function (b) { b.classList.toggle("su", b.dataset.t === secili); b.onclick = function () { secili = b.dataset.t; ayDoldur(secili); kutu.querySelectorAll("#tarT button").forEach(function (x) { x.classList.toggle("su", x === b); }); }; });
+      kutu.querySelector("#tarGit").onclick = function () {
+        var y = +kutu.querySelector("#tarY").value; if (!y) { kutu.querySelector("#tarY").focus(); return; }
+        var a = +kutu.querySelector("#tarA").value || 1, g = +kutu.querySelector("#tarG").value || 1;
+        sonucYaz(tarihSonucSatirlari({ tur: secili, y: y, a: a, g: g }));
+      };
+    }
+    if (bilgi) sonucYaz(tarihSonucSatirlari(bilgi)); else elleYaz();
+    document.body.appendChild(p);
+    p.addEventListener("click", function (e) { if (e.target === p || (e.target.closest("button") && e.target.closest("button").dataset.i === "x")) p.remove(); });
+  }
+  window.rkTarihAc = tarihPaneliAc;
 
   /* ---------- haşiyeler: "(Haşiye...):" ile başlayan dipnot parçaları, metin içinde (bazen başında
      süsleme tireleri/yıldızlarla) nerede geçerse geçsin bulunup dipnot sayılır; öncesindeki metin
@@ -900,6 +1041,91 @@ HPTon.uygula();
       });
       document.body.appendChild(d);
     }
+
+    /* ---------- kitap içinde ara ---------- */
+    function kitapIcindeAra(ilkMetin) {
+      var p = document.createElement("div"); p.className = "perde";
+      var kutu = document.createElement("div"); kutu.className = "kutu"; kutu.style.cssText += "max-height:82vh;display:flex;flex-direction:column";
+      kutu.innerHTML = '<h3>🔎 Kitap içinde ara</h3><input id="araKut" type="search" placeholder="Aranacak kelime" style="width:100%;min-height:48px;font-size:1.05rem;border-radius:12px;border:2px solid #d9ad3f;background:var(--card);color:var(--ink);padding:0 12px;margin-bottom:10px"><div id="araSon" style="overflow:auto"></div>';
+      p.appendChild(kutu); document.body.appendChild(p);
+      var inp = kutu.querySelector("#araKut"), son = kutu.querySelector("#araSon");
+      function calistir() {
+        var q = turkceKucuk(inp.value.trim()); son.innerHTML = "";
+        if (q.length < 2) { son.innerHTML = '<p style="text-align:center;color:var(--soft)">En az 2 harf yazın</p>'; return; }
+        var bulundu = 0;
+        for (var si = 0; si < SAY.length && bulundu < 60; si++) {
+          var sf = SAY[si];
+          for (var ix = 0; ix < sf.m.length; ix++) {
+            var ham = sf.m[ix], dk = turkceKucuk(ham), yer = dk.indexOf(q);
+            if (yer < 0) continue;
+            bulundu++;
+            var ob = Math.max(0, yer - 28), obit = Math.min(ham.length, yer + q.length + 28);
+            var onizle = (ob > 0 ? "…" : "") + esc(ham.slice(ob, yer)) + "<mark>" + esc(ham.slice(yer, yer + q.length)) + "</mark>" + esc(ham.slice(yer + q.length, obit)) + (obit < ham.length ? "…" : "");
+            var sat = document.createElement("button"); sat.type = "button"; sat.className = "menuI"; sat.style.cssText = "display:block;text-align:left;white-space:normal;line-height:1.35";
+            sat.innerHTML = '<b style="display:block;color:var(--altin);font-size:.82rem;margin-bottom:2px">Sayfa ' + sf.s + "</b><span>" + onizle + "</span>";
+            sat.onclick = (function (sNo) { return function () { p.remove(); var e = document.getElementById("s" + sNo); if (e) e.scrollIntoView({ block: "start" }); }; })(sf.s);
+            son.appendChild(sat);
+          }
+        }
+        if (!bulundu) son.innerHTML = '<p style="text-align:center;color:var(--soft)">Sonuç bulunamadı</p>';
+      }
+      inp.addEventListener("input", function () { clearTimeout(calistir._z); calistir._z = setTimeout(calistir, 220); });
+      p.addEventListener("click", function (e) { if (e.target === p) p.remove(); });
+      inp.value = ilkMetin || ""; if (!ilkMetin) inp.focus(); else calistir();
+    }
+    window.rkKitapAra = kitapIcindeAra;
+
+    /* ---------- seçim araç çubuğu: kelimeye basılı tutunca sözcüğün üstünde beliren küçük
+       işlem çubuğu (Kopyala/İşaretle/Ara/Tarih). Aynı paragrafta başka kelimeye (kısa) dokununca
+       seçim, iki kelime arasını kapsayacak şekilde genişler. ---------- */
+    var aracKat = null, aktifP = null, aktifSec = null;
+    function aracKapat() { if (aracKat) { aracKat.remove(); aracKat = null; } aktifP = null; aktifSec = null; }
+    function kopyala(t) {
+      function yedek() { try { var ta = document.createElement("textarea"); ta.value = t; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.focus(); ta.select(); document.execCommand("copy"); ta.remove(); ipucu("Kopyalandı"); } catch (e) { ipucu("Kopyalanamadı"); } }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { ipucu("Kopyalandı"); }).catch(yedek); else yedek();
+    }
+    function aracCiz() {
+      if (!aktifP || !aktifSec) return;
+      if (aracKat) { aracKat.remove(); aracKat = null; }
+      var r = kelimeAraligi(aktifP, aktifSec.off, aktifSec.len); if (!r) { aracKapat(); return; }
+      var R = r.getClientRects(); if (!R.length) { aracKapat(); return; }
+      var rc = R[0];
+      var kutu = document.createElement("div"); kutu.className = "aracKutu";
+      kutu.style.cssText += "position:absolute;z-index:40;left:" + (rc.left + scrollX + rc.width / 2) + "px;top:" + Math.max(8, rc.top + scrollY - 8) + "px;transform:translate(-50%,-100%)";
+      [
+        ["📋", "Kopyala", function () { kopyala(aktifSec.metin); aracKapat(); }],
+        ["🔖", "İşaretle", function () { var pp = aktifP, s2 = aktifSec; aracKapat(); paragrafMenu(pp, { off: s2.off, len: s2.len, metin: s2.metin }); }],
+        ["🔎", "Ara", function () { var m = aktifSec.metin; aracKapat(); kitapIcindeAra(m); }],
+        ["📅", "Tarih", function () { var m = aktifSec.metin, b = tarihTespitEt(m); aracKapat(); tarihPaneliAc(b, m); }]
+      ].forEach(function (d) {
+        var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", d[1]); b.textContent = d[0];
+        b.onclick = function (e) { e.stopPropagation(); d[2](); };
+        kutu.appendChild(b);
+      });
+      document.body.appendChild(kutu); aracKat = kutu;
+    }
+    function kelimeArac(p, kelime) {
+      if (!kelime) { paragrafMenu(p, null); return; }
+      var s = +p.closest(".sayfa").dataset.s, ix = +p.dataset.ix;
+      aktifP = p; aktifSec = { s: s, ix: ix, off: kelime.off, len: kelime.len, metin: kelime.metin };
+      aracCiz();
+    }
+    document.addEventListener("click", function (e) {
+      if (!aracKat) return;
+      if (aracKat.contains(e.target)) return;
+      if (aktifP && aktifP.contains(e.target)) {
+        var y2 = noktadakiKelime(aktifP, e.clientX, e.clientY);
+        if (y2) {
+          var yeniOff = Math.min(aktifSec.off, y2.off), yeniBit = Math.max(aktifSec.off + aktifSec.len, y2.off + y2.len);
+          aktifSec.off = yeniOff; aktifSec.len = yeniBit - yeniOff;
+          var r2 = kelimeAraligi(aktifP, aktifSec.off, aktifSec.len); if (r2) aktifSec.metin = r2.toString();
+          aracCiz(); return;
+        }
+      }
+      aracKapat();
+    }, true);
+    addEventListener("resize", function () { if (aracKat) aracCiz(); });
+
     document.querySelectorAll(".metinD p").forEach(function (p) {
       var zt = null, basX = 0, basY = 0;
       var baslat = function (e) {
@@ -913,7 +1139,7 @@ HPTon.uygula();
           /* zamanlayıcı dolduğunda da tekrar kontrol et: bu sırada pinç başlamış olabilir */
           if (window.rkPincte && window.rkPincte()) return;
           try { if (navigator.vibrate) navigator.vibrate(20); } catch (x) {}
-          paragrafMenu(p, noktadakiKelime(p, basX, basY));
+          kelimeArac(p, noktadakiKelime(p, basX, basY));
         }, 550);
       };
       var bitir = function () { clearTimeout(zt); zt = null; };
@@ -1209,11 +1435,11 @@ HPTon.uygula();
     ["Git", [
       ["📄", "Sayfaya git", function () { var b = document.getElementById("sayfaBil"); if (b) b.click(); }],
       ["🔖", "İşarete git", function () { var b = document.getElementById("isaretBtn"); if (b) b.click(); }],
-      ["📑", "Bölüme git", null],
+      ["📑", "Bölüme git", function () { var b = document.getElementById("bas"); if (b) b.click(); else ipucuG("Bu kitapta bölüm listesi yok"); }],
       ["📚", "Açık kitaplar arası geçiş", null]
     ]],
     ["Ara", [
-      ["🔎", "Kitap içinde ara", null],
+      ["🔎", "Kitap içinde ara", function () { if (window.rkKitapAra) rkKitapAra(""); else ipucuG("Kitap henüz yüklenmedi"); }],
       ["🔎", "Tüm kütüphanede ara (mehaz)", null]
     ]],
     ["İşaretle / Not", [
@@ -1231,7 +1457,7 @@ HPTon.uygula();
       ["📖", "Kelime manası (lügat)", null],
       ["🕋", "Arapça cümle manası", null],
       ["🔊", "Sesli okuma", null],
-      ["📅", "Tarih çevirici", null],
+      ["📅", "Tarih çevirici", function () { if (window.rkTarihAc) rkTarihAc(null, ""); else ipucuG("Kitap henüz yüklenmedi"); }],
       ["🗓️", "Okuma programı oluştur", null]
     ]],
     ["Paylaş", [
