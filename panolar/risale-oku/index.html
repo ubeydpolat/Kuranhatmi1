@@ -134,7 +134,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   /* metindeki işaretler: atıf açık altın zeminde zincir, me'haz yeşil zeminde kitap */
   .atifSatirB { display:inline-flex; align-items:center; justify-content:center; width:1.55em; height:1.55em; padding:0; margin:0 .3em 0 0; box-sizing:border-box; border:1.5px solid #d9ad3f; border-radius:.45em; background:#fbe7b2; color:#174534; font-size:.95em; line-height:1; vertical-align:middle; cursor:pointer; }
   .atifSatirB.mehaz { background:#245e4a; color:#fff3cf; }
-  .atifSatirB svg { width:1.15em; height:1.15em; stroke-width:2.4; }
+  .atifSatirB svg { width:1.25em; height:1.25em; stroke-width:2.2; }
   .atSec { display:flex; gap:6px; position:sticky; top:0; z-index:1; background:var(--card); padding:2px 0 10px; }
   .atSec button { flex:1; display:flex; align-items:center; justify-content:center; gap:7px; min-height:46px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font:700 1rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; cursor:pointer; }
   .atSec button.on { background:var(--dY); border-color:var(--dY); color:var(--card); }
@@ -242,7 +242,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     "📚":"<path d=\"M4 4h4v16H4zM10 4h4v16h-4zM16.5 5l3.5-.8 2 15-3.5.8z\"/>",
     "🔎":"<circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"M15.5 15.5 21 21\"/>",
     "📝":"<path d=\"M4 20l1-4L16 5l3 3L8 19zM13 20h7\"/>",
-    "❝":"<path d=\"M10 14l4-4M8.5 11 6 13.5a3.2 3.2 0 0 0 4.5 4.5L13 15.5M15.5 13 18 10.5A3.2 3.2 0 0 0 13.5 6L11 8.5\"/>",
+    "❝":"<path stroke-linecap=\"butt\" d=\"M13.49 16.26A4.10 4.10 0 0 1 13.13 16.67L9.17 20.63A4.10 4.10 0 0 1 3.37 14.83L7.33 10.87A4.10 4.10 0 0 1 14.02 12.19M10.51 7.74A4.10 4.10 0 0 1 10.87 7.33L14.83 3.37A4.10 4.10 0 0 1 20.63 9.17L16.67 13.13A4.10 4.10 0 0 1 9.98 11.81\"/>",
     "🎨":"<path d=\"M4 5h10v14H4zM17 7l4 1-3 12-4-1\"/>",
     "↕":"<path d=\"M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4\"/>",
     "⇔":"<path d=\"M4 6h16M7 12h10M4 18h16\"/>",
@@ -256,7 +256,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     "kalem":"<path d=\"M4 20l1-4L16 5l3 3L8 19z\"/>",
     "cop":"<path d=\"M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14\"/>",
     "📅":"<path d=\"M4 6h16v14H4zM4 10.5h16M8 3v5M16 3v5\"/>",
-    "🔗":"<path d=\"M10 14l4-4M8.5 11 6 13.5a3.2 3.2 0 0 0 4.5 4.5L13 15.5M15.5 13 18 10.5A3.2 3.2 0 0 0 13.5 6L11 8.5\"/>"};
+    "🔗":"<path stroke-linecap=\"butt\" d=\"M13.49 16.26A4.10 4.10 0 0 1 13.13 16.67L9.17 20.63A4.10 4.10 0 0 1 3.37 14.83L7.33 10.87A4.10 4.10 0 0 1 14.02 12.19M10.51 7.74A4.10 4.10 0 0 1 10.87 7.33L14.83 3.37A4.10 4.10 0 0 1 20.63 9.17L16.67 13.13A4.10 4.10 0 0 1 9.98 11.81\"/>"};
   window.rkSim = function (k, sade) {
     if (!C[k]) return k;
     var g = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + C[k] + "</svg>";
@@ -1649,7 +1649,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       ];
       var tarihBilgi = tarihTespitEt(aktifSec.metin);
       if (tarihBilgi) dugmeler.push(['<svg viewBox="0 0 24 24" width="19" height="19"><rect x="3" y="5" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="3" y1="10" x2="21" y2="10" stroke="currentColor" stroke-width="1.8"/><line x1="7.5" y1="2.5" x2="7.5" y2="6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="16.5" y1="2.5" x2="16.5" y2="6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>', "Tarih", function () { var m = aktifSec.metin, b = tarihTespitEt(m); aracKapat(); tarihPaneliAc(b, m); }]);
-      var atifSvg = '<svg viewBox="0 0 24 24" width="19" height="19"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9.5 14.5l5-5"/><path d="M8 10.2 5.6 12.6a3 3 0 0 0 4.24 4.24L12.3 14.4"/><path d="M15.7 9.8l2.4-2.4a3 3 0 0 0-4.24-4.24L11.4 5.6"/></g></svg>';
+      var atifSvg = rkSim("🔗", 1).replace('width="18" height="18"', 'width="22" height="22"');
       var buSec = { kod: KOD, s: aktifSec.s, ix: aktifSec.ix, off: aktifSec.off, len: aktifSec.len, metin: aktifSec.metin };
       dugmeler.push([atifSvg, "Atıf ve me'haz", function () { aracKapat(); atifKonuSec(buSec); }]);
       dugmeler.push(['<svg viewBox="0 0 24 24" width="19" height="19"><line x1="5" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><line x1="19" y1="5" x2="5" y2="19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>', "Kapat", function () { aracKapat(); }]);
