@@ -1092,32 +1092,68 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         sira.sort(function (a, b) { if (!a) return 1; if (!b) return -1; return a.localeCompare(b, "tr"); });
         sira.forEach(function (kAdi) {
           var grup = gruplar[kAdi], acik = !!acikKonu[kAdi];
-          var bas = document.createElement("button"); bas.type = "button"; bas.className = "menuI";
-          bas.style.cssText = "width:100%;display:flex;justify-content:space-between;align-items:center;font-weight:800;margin-bottom:4px";
-          bas.innerHTML = "<span>" + esc(kAdi || "Konusuz") + "</span><span style=\"color:var(--soft);font-weight:600\">" + grup.length + " " + (acik ? "▲" : "▼") + "</span>";
-          bas.onclick = function () { acikKonu[kAdi] = !acik; cizPanel(); };
-          govde.appendChild(bas);
+          var basSatir = document.createElement("div"); basSatir.style.cssText = "display:flex;align-items:stretch;gap:2px;margin-bottom:4px";
+          var ad = document.createElement("button"); ad.type = "button"; ad.className = "menuI"; ad.setAttribute("aria-label", "Konu adını değiştir");
+          ad.style.cssText = "flex:1;text-align:left;font-weight:800";
+          ad.textContent = kAdi || "Konusuz";
+          ad.onclick = function () {
+            konuSor(kAdi, function (yeni) {
+              var L2 = tumAtiflar(); for (var i = 0; i < L2.length; i++) if ((L2[i].konu || "").trim() === kAdi) L2[i].konu = yeni;
+              atifYaz(L2); acikKonu[yeni.trim()] = true; cizPanel();
+            });
+          };
+          var ack = document.createElement("button"); ack.type = "button"; ack.className = "menuI"; ack.setAttribute("aria-label", acik ? "Daralt" : "Genişlet");
+          ack.style.cssText = "flex:0 0 auto;color:var(--soft);font-weight:600";
+          ack.textContent = grup.length + " " + (acik ? "▲" : "▼");
+          ack.onclick = function () { acikKonu[kAdi] = !acik; cizPanel(); };
+          var gSil = document.createElement("button"); gSil.type = "button"; gSil.className = "menuI"; gSil.setAttribute("aria-label", "Konudaki tüm atıfları sil");
+          gSil.style.cssText = "flex:0 0 auto;color:var(--soft);font-weight:600";
+          gSil.textContent = "Sil";
+          var gZ = 0, gGeri = function () { clearTimeout(gZ); gSil.textContent = "Sil"; };
+          gSil.onclick = function () {
+            if (gSil.textContent === "Sil?") {
+              clearTimeout(gZ);
+              atifYaz(tumAtiflar().filter(function (y) { return (y.konu || "").trim() !== kAdi; }));
+              atifGoster(); cizPanel(); return;
+            }
+            gSil.textContent = "Sil?"; gZ = setTimeout(gGeri, 5000);
+          };
+          basSatir.appendChild(ad); basSatir.appendChild(ack); basSatir.appendChild(gSil);
+          govde.appendChild(basSatir);
           if (!acik) return;
           grup.forEach(function (x) {
             var buTarafBen = (x.k.kod === KOD && (!sNoFiltre || x.k.s === sNoFiltre)) ? x.k : x.h;
             var karsi = buTarafBen === x.k ? x.h : x.k;
             var yon = buTarafBen === x.k ? "→" : "←";
             var kAd = karsi.kod === KOD ? kitap.ad : (RISALE_ADLARI[karsi.kod] || karsi.kod);
-            var satir = document.createElement("div"); satir.style.cssText = "display:flex;align-items:stretch;gap:2px;margin:0 0 6px 10px";
-            var git = document.createElement("button"); git.type = "button"; git.className = "menuI"; git.style.cssText = "flex:1;display:block;text-align:left;white-space:normal;line-height:1.35";
-            git.innerHTML = '<b style="display:block;color:var(--altin);font-size:.82rem;margin-bottom:2px">' + yon + " " + esc(kAd) + " · Sayfa " + karsi.s + "</b><span>" + esc((karsi.metin || "").slice(0, 70)) + "</span>";
+            var satir = document.createElement("div"); satir.style.cssText = "display:flex;align-items:stretch;gap:2px;margin:0 0 6px 10px;flex-wrap:wrap";
+            var git = document.createElement("button"); git.type = "button"; git.className = "menuI"; git.style.cssText = "flex:1 1 auto;display:block;text-align:left;white-space:normal;line-height:1.35;min-width:0";
+            var tamMetin = karsi.metin || "", kesikMi = tamMetin.length > 70, genis = false;
+            var metinSpan = document.createElement("span");
+            var devam = document.createElement("button"); devam.type = "button"; devam.setAttribute("aria-label", "Devamını gör"); devam.style.cssText = "border:0;background:transparent;color:var(--altin);font-size:.8rem;font-weight:700;padding:0;margin-left:4px";
+            function metniCiz() { metinSpan.textContent = genis ? tamMetin : tamMetin.slice(0, 70); devam.textContent = kesikMi ? (genis ? "▴ daralt" : "▾ devamını gör") : ""; devam.style.display = kesikMi ? "" : "none"; }
+            metniCiz();
+            devam.onclick = function (e) { e.stopPropagation(); genis = !genis; metniCiz(); };
+            git.innerHTML = '<b style="display:block;color:var(--altin);font-size:.82rem;margin-bottom:2px">' + yon + " " + esc(kAd) + " · Sayfa " + karsi.s + "</b>";
+            git.appendChild(metinSpan); if (kesikMi) git.appendChild(devam);
             git.onclick = function () { p.remove(); atifGit(karsi); };
-            var etiket = document.createElement("button"); etiket.type = "button"; etiket.setAttribute("aria-label", "Konu değiştir"); etiket.style.cssText = "border:0;background:transparent;color:var(--soft);font-size:1rem;padding:0 6px";
-            etiket.textContent = "🏷️";
+            var etiket = document.createElement("button"); etiket.type = "button"; etiket.className = "menuI"; etiket.setAttribute("aria-label", "Konu değiştir");
+            etiket.style.cssText = "flex:0 0 auto;color:var(--soft);font-weight:600;padding:0 8px";
+            etiket.textContent = "Konu";
             etiket.onclick = function () {
               konuSor(x.konu, function (konu) {
                 var L2 = tumAtiflar(); for (var i = 0; i < L2.length; i++) if (L2[i].id === x.id) L2[i].konu = konu;
                 atifYaz(L2); acikKonu[konu.trim()] = true; cizPanel();
               });
             };
-            var sil = document.createElement("button"); sil.type = "button"; sil.setAttribute("aria-label", "Atfı sil"); sil.style.cssText = "border:0;background:transparent;color:var(--soft);font-size:1.1rem;padding:0 10px";
-            sil.textContent = "✕";
-            sil.onclick = function () { atifYaz(tumAtiflar().filter(function (y) { return y.id !== x.id; })); atifGoster(); cizPanel(); };
+            var sil = document.createElement("button"); sil.type = "button"; sil.className = "menuI"; sil.setAttribute("aria-label", "Atfı sil");
+            sil.style.cssText = "flex:0 0 auto;color:var(--soft);font-weight:600;padding:0 8px";
+            sil.textContent = "Sil";
+            var z = 0, geri = function () { clearTimeout(z); sil.textContent = "Sil"; };
+            sil.onclick = function () {
+              if (sil.textContent === "Sil?") { clearTimeout(z); atifYaz(tumAtiflar().filter(function (y) { return y.id !== x.id; })); atifGoster(); cizPanel(); return; }
+              sil.textContent = "Sil?"; z = setTimeout(geri, 5000);
+            };
             satir.appendChild(git); satir.appendChild(etiket); satir.appendChild(sil); govde.appendChild(satir);
           });
         });
