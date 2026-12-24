@@ -1968,6 +1968,33 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   });
 })();
 </script>
+<script>
+/* Okuma geçmişi (hp_gecmis): kuran-oku'daki ile aynı kayıt ve kurallar. Süre yalnız ekran açıkken ve son 5 dakikada dokunma/kaydırma
+   olduysa sayılır; 20 sn'den kısa okuma yazılmaz. Yalnız bu telefonda durur (☰ Menü → 📊 Okuma geçmişi, haftalık/aylık özet kartı). */
+(function () {
+  var t0 = Date.now(), id = "g" + t0, sn = 0, son = t0, P = {};
+  var aktif = function () { son = Date.now(); };
+  ["scroll", "touchstart", "keydown", "wheel", "click"].forEach(function (e) { addEventListener(e, aktif, { passive: true, capture: true }); });
+  function kaydet() {
+    var N = Object.keys(P).map(Number); if (sn < 20 || !N.length) return;
+    try {
+      var L = JSON.parse(localStorage.getItem("hp_gecmis") || "[]") || [], en = Date.now() - 400 * 864e5;
+      L = L.filter(function (g) { return g && g.i !== id && g.t > en; });
+      L.push({ i: id, t: t0, k: "Risale-i Nur", y: document.title.slice(0, 60), a: Math.min.apply(null, N), b: Math.max.apply(null, N), n: N.length, s: sn });
+      localStorage.setItem("hp_gecmis", JSON.stringify(L.slice(-2000)));
+    } catch (e) {}
+  }
+  setInterval(function () {
+    if (document.hidden || Date.now() - son > 300000) return;
+    var el = document.elementFromPoint(innerWidth / 2, innerHeight / 2), sy = el && el.closest && el.closest(".sayfa:not(.kapak)");
+    if (!sy) return;   /* kitap listesi, kapak ve açık pencereler okuma sayılmaz */
+    sn += 5; P[sy.dataset.s] = 1;
+    if (sn % 30 === 0) kaydet();
+  }, 5000);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) kaydet(); else aktif(); });
+  addEventListener("pagehide", kaydet);
+})();
+</script>
 <script src="../oku/takip.js?v=20261224a"></script>
 <script>/* Okuma ölçümü: yalnız yöneticinin Gençler listesindeki kişide çalışır */
 if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
