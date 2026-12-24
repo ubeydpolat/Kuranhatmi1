@@ -134,6 +134,8 @@ HPTon.uygula();
   .cgrid button { min-height:46px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font-weight:800; cursor:pointer; }
   .cgrid button.su { border-color:#d9ad3f; background:var(--dB,#fbf0d6); color:var(--dY,#245e4a); }
   .parca { background:var(--ust); color:var(--ustyazi); border-radius:14px; padding:10px 14px; margin:18px 0 10px; font-weight:800; scroll-margin-top:118px; }
+  .vkl { background:var(--card); color:var(--ink); border:1.5px solid var(--altin); border-radius:12px; padding:8px 14px; margin:0 0 10px; font-weight:800; }
+  .vkl small { display:block; color:var(--soft); font-weight:600; margin-top:2px; }
   .parca small { display:block; font-weight:600; opacity:.85; margin-top:2px; }
   .ek { opacity:.5; }
   .plist { display:grid; gap:8px; }
@@ -1967,6 +1969,32 @@ HPTon.uygula();
     if (yb) { scrollTo(0, 0); [40, 600, 1500].forEach(function (ms) { setTimeout(function () { if (ms < 100 || !oynadi) ayGit(+yb.dataset.v); }, ms); }); }
     else if (!yereDon(document.getElementById("parca0"))) scrollTo(0, 0);
     if (TK) TK.ciz();
+    if (!SH && LS.get("hp_key")) vekilNot();
+  }
+  /* Yöneticinin, bir gencin yerini de kendi yerlerine eklediği kısımların başında "… hatim yeri" notu (Gençler sayfası).
+     Yalnız panoların şifresi kayıtlı cihazda çalışır; son bilgi telefonda saklanır, arkada sunucudan yenilenir. */
+  function vekilNot() {
+    var tamlayan = function (ad) { var h = ad.toLocaleLowerCase("tr"), u = (h.match(/[aeıioöuüâîû]/g) || ["i"]).pop(); return ad + "'" + (/[aeıioöuüâîû]$/.test(h) ? "n" : "") + (/[aıâ]/.test(u) ? "ı" : /[ouû]/.test(u) ? "u" : /[öü]/.test(u) ? "ü" : "i") + "n"; };
+    var ciz = function () {
+      var L = []; try { L = JSON.parse(LS.get("hp_vekil") || "[]") || []; } catch (e) {}
+      var sf = gorunen(), y0 = sf && sf.getBoundingClientRect().top;
+      [].forEach.call(document.querySelectorAll("#icerik .vkl"), function (x) { x.remove(); });
+      sayfalar.forEach(function (x) { x.el.vkl = null; });
+      L.forEach(function (g) { (g.Y || []).forEach(function (y) {
+        var a = ayEl(y.o), s = a && a.closest(".sayfa"); if (!s) return;
+        var d = document.createElement("div"); d.className = "vkl"; d.innerHTML = "🌱 " + esc(tamlayan(String(g.ad))) + " hatim yeri<small>" + esc(y.y) + "</small>"; s.parentNode.insertBefore(d, s); s.vkl = d;
+      }); });
+      if (sf && scrollY > 0) scrollBy(0, sf.getBoundingClientRect().top - y0);   /* okunan yer kaymasın */
+    };
+    ciz();
+    /* sayfa sayfa çevirirken not iki sayfanın arasında kalıp görünmez: o sayfaya gelince bir kez kısa bildirim olarak çıkar */
+    var z = 0, son = null; addEventListener("scroll", function () { clearTimeout(z); z = setTimeout(function () {
+      var e = gorunen(); if (!e || e === son) return; son = e;
+      if (e.vkl && e.vkl.getBoundingClientRect().bottom < (window.koUst ? koUst() : 120) + 8) ipucu(e.vkl.firstChild.textContent);
+    }, 350); }, { passive: true });
+    fetch(LS.get("hp_yeral_api") || HP_APILER[0], { method: "POST", body: JSON.stringify({ op: "gencVekil", k: LS.get("hp_key") }), redirect: "follow" }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.vekil) return; var v = JSON.stringify(j.vekil); if (v === LS.get("hp_vekil")) return; LS.set("hp_vekil", v); ciz();
+    }).catch(function () {});
   }
 
   /* ===== Hizbü'l-Hakaik (Büyük Cevşen kitabı) — ?hz=1..14 =====
