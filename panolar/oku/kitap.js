@@ -47,7 +47,7 @@
     ".kisr .ikS{flex:none;display:flex;flex-direction:column;gap:4px;width:48px}.kisr .ik{flex:1;display:grid;place-items:center;width:100%;height:auto;min-height:27px;padding:0;border-radius:9px;border:1.5px solid #d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);cursor:pointer}" +
     ".kisB small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kisB .ok{transform:rotate(90deg);transition:transform .2s}.kisB[aria-expanded=true] .ok{transform:rotate(-90deg)}.kisB[aria-expanded=true] small{display:none}" +
     ".kisL{margin:0 0 14px;padding-left:12px;border-left:2px solid #d9ad3f}.kisL[hidden]{display:none}.kisr{margin-bottom:7px}.kisr .kk{min-width:0;padding:6px 12px;gap:10px}.kisr .kk .i,.kisB .i{width:34px;height:34px}.kk.kisB{padding:8px 14px;margin-bottom:8px}.kisr .kk b,.kisr .kk small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kisr .kk b{font-size:1.05rem;line-height:1.25}.kisr .kk small{font-size:.88rem;margin-top:0;line-height:1.3}" +
-    ".kisr .ik.sil{color:#a3341f}[data-theme=dark] .kisr .ik.sil:not(.on){color:#f0a08f}.kisr .ik.sil.on{background:#a3341f;color:#fff;border-color:#a3341f;font-size:.8rem;font-weight:800}.kduz{display:flex;gap:6px;margin:-4px 0 12px}.kduz input{flex:1;min-width:0;font:inherit;font-size:1.05rem;padding:10px 12px;border-radius:12px;border:2px solid #d9ad3f;background:var(--kart);color:var(--ink)}" +
+    ".kisr .ik.sil{color:#a3341f}[data-theme=dark] .kisr .ik.sil{color:#f0a08f}.kduz{display:flex;gap:6px;margin:-4px 0 12px}.kduz input{flex:1;min-width:0;font:inherit;font-size:1.05rem;padding:10px 12px;border-radius:12px;border:2px solid #d9ad3f;background:var(--kart);color:var(--ink)}" +
     ".kduz button{border:2px solid #d9ad3f;border-radius:12px;padding:0 14px;font:inherit;font-weight:800;cursor:pointer;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}.kduz button.v{background:transparent;color:var(--ink);border:1.5px solid var(--cizgi)}" +
     ".kk.vurgu{border:1.5px solid var(--altin)}.kk.sade{cursor:default}.kh{color:var(--soft);font-size:.85rem;font-weight:700;margin:16px 4px 6px}" +
     ".kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}.kgrid button{aspect-ratio:1/1;min-height:70px;border-radius:16px;border:2px solid var(--cizgi);background:var(--kart);color:var(--ink);font:inherit;font-weight:900;font-size:1.6rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}" +
@@ -174,14 +174,8 @@
         d.querySelector(".v").onclick = function () { d.remove(); };
       });
     };
-    /* Silme iki dokunuşla: ilk dokunuşta düğme "Sil?" olur, ikinci dokunuşta silinir; altta Vazgeç */
-    var siZ = 0;
-    var siGeri = function () { clearTimeout(siZ); si.classList.remove("on"); si.innerHTML = COP; var e = r.nextSibling && r.nextSibling.className === "kduz" ? r.nextSibling : null; if (e) e.remove(); };
-    si.onclick = function () {
-      if (si.classList.contains("on")) { clearTimeout(siZ); var L = J("ko_iz_serbest_isaretler", []), i = bul(L); if (i >= 0) { L.splice(i, 1); LSs("ko_iz_serbest_isaretler", JSON.stringify(L)); } yenile(); return; }
-      si.classList.add("on"); si.textContent = "Sil?";
-      alt('<span style="flex:1;align-self:center;font-weight:700">Silmek için “Sil?” düğmesine yeniden dokunun.</span><button type="button" class="v">Vazgeç</button>', function (d) { d.querySelector(".v").onclick = siGeri; });
-      siZ = setTimeout(siGeri, 5000);
+    si.onclick = function () {   /* ufak onay penceresi: silsor.js */
+      HPSilSor(x.ad, function () { var L = J("ko_iz_serbest_isaretler", []), i = bul(L); if (i >= 0) { L.splice(i, 1); LSs("ko_iz_serbest_isaretler", JSON.stringify(L)); } yenile(); }, r.closest(".kpanel"));
     };
   }
   function sayfaPanel() {
@@ -344,13 +338,8 @@
         d.querySelector(".v").onclick = function () { d.remove(); };
       });
     };
-    var siZ = 0;
-    var siGeri = function () { clearTimeout(siZ); si.classList.remove("on"); si.innerHTML = COP; var e = r.nextSibling && r.nextSibling.className === "kduz" ? r.nextSibling : null; if (e) e.remove(); };
-    si.onclick = function () {
-      if (si.classList.contains("on")) { clearTimeout(siZ); var L = J("rk_serbest_isaretler", []), i = bul(L); if (i >= 0) { L.splice(i, 1); LSs("rk_serbest_isaretler", JSON.stringify(L)); } yenile(); return; }
-      si.classList.add("on"); si.textContent = "Sil?";
-      alt('<span style="flex:1;align-self:center;font-weight:700">Silmek için “Sil?” düğmesine yeniden dokunun.</span><button type="button" class="v">Vazgeç</button>', function (d) { d.querySelector(".v").onclick = siGeri; });
-      siZ = setTimeout(siGeri, 5000);
+    si.onclick = function () {   /* ufak onay penceresi: silsor.js */
+      HPSilSor(x.ad, function () { var L = J("rk_serbest_isaretler", []), i = bul(L); if (i >= 0) { L.splice(i, 1); LSs("rk_serbest_isaretler", JSON.stringify(L)); } yenile(); }, r.closest(".kpanel"));
     };
   }
 

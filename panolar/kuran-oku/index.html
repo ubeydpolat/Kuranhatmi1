@@ -1621,7 +1621,7 @@ HPTon.uygula();
   }
   $("#isaretBtn").onclick = function () {
     if (SERB && !HZ && !PQ) {
-      /* Kitap okumasında işaret listesi: dokununca gider; ✎ adını değiştirir; 🗑 iki dokunuşla siler */
+      /* Kitap okumasında işaret listesi: dokununca gider; ✎ adını değiştirir; 🗑 onay sorup siler */
       var o = document.createElement("div"); o.className = "perde";
       o.innerHTML = '<div class="kutu imenu"><h3>' + KRD + ' İşaretlerim</h3><div class="isL"></div><button class="d acik" data-i="x" type="button">Kapat</button></div>';
       var isL = o.querySelector(".isL");
@@ -1640,14 +1640,7 @@ HPTon.uygula();
             d.querySelector(".ok").onclick = kaydet; inp.addEventListener("keydown", function (e) { if (e.key === "Enter") kaydet(); });
             d.querySelector(".v").onclick = function () { d.remove(); };
           };
-          var si = r.querySelectorAll(".isIk")[1], z = 0;
-          var geri = function () { clearTimeout(z); si.classList.remove("on"); si.textContent = "🗑"; var e = r.nextSibling && r.nextSibling.className === "isAlt" ? r.nextSibling : null; if (e) e.remove(); };
-          si.onclick = function () {
-            if (si.classList.contains("on")) { clearTimeout(z); var L2 = isListe(); L2.splice(i, 1); isYaz(L2); isaretCiz(); ciz(); return; }
-            si.classList.add("on"); si.textContent = "Sil?";
-            alt('<span>Silmek için “Sil?” düğmesine yeniden dokunun.</span><button type="button" class="v">Vazgeç</button>').querySelector(".v").onclick = geri;
-            z = setTimeout(geri, 5000);
-          };
+          r.querySelectorAll(".isIk")[1].onclick = function () { HPSilSor(x.ad, function () { var L2 = isListe(); L2.splice(i, 1); isYaz(L2); isaretCiz(); ciz(); }); };
           isL.appendChild(r);
         });
       };
@@ -3314,6 +3307,7 @@ HPTon.uygula();
 })();
 </script>
 <script src="../oku/takip.js?v=20261224a"></script>
-<script src="../oku/bildirim.js?v=20261224z4"></script>
+<script src="../oku/silsor.js?v=20261224a"></script>
+<script src="../oku/bildirim.js?v=20261224z5"></script>
 </body>
 </html>

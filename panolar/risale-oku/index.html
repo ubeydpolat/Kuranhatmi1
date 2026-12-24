@@ -6,6 +6,7 @@
 <title>Risale-i Nur Külliyatı</title>
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
 <script src="../oku/arka.js?v=20261222a"></script>
+<script src="../oku/silsor.js?v=20261224a"></script>
 <script src="../oku/bolum.js?v=20261224a"></script>
 <script src="lugat.js?v=20261224g"></script>
 <script>
@@ -1757,14 +1758,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
             dd.querySelector(".ok").onclick = kaydet; inp.addEventListener("keydown", function (e) { if (e.key === "Enter") kaydet(); });
             dd.querySelector(".v").onclick = function () { dd.remove(); };
           };
-          var si = r.querySelectorAll(".isIk")[1], z = 0;
-          var geri = function () { clearTimeout(z); si.classList.remove("on"); si.textContent = "🗑"; var e2 = r.nextSibling && r.nextSibling.className === "isAlt" ? r.nextSibling : null; if (e2) e2.remove(); };
-          si.onclick = function () {
-            if (si.classList.contains("on")) { clearTimeout(z); isaretYaz(tumIsaretler().filter(function (y) { return !(y.t === x.t && y.kod === x.kod); })); isaretGoster(); ciz(); return; }
-            si.classList.add("on"); si.textContent = "Sil?";
-            alt('<span>Silmek için "Sil?" düğmesine yeniden dokunun.</span><button type="button" class="v">Vazgeç</button>').querySelector(".v").onclick = geri;
-            z = setTimeout(geri, 5000);
-          };
+          r.querySelectorAll(".isIk")[1].onclick = function () { HPSilSor(x.ad, function () { isaretYaz(tumIsaretler().filter(function (y) { return !(y.t === x.t && y.kod === x.kod); })); isaretGoster(); ciz(); }); };
           isL.appendChild(r);
         });
       };
