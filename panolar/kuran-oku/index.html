@@ -2974,13 +2974,15 @@ HPTon.uygula();
       gelen.animate(yon(N), o);
       return giden.animate(yon(G), o);
     }
-    function kartGec(h, eskiY) {
+    /* eskiY: parmak değmeden önceki yer; hiz: parmağın bırakıldığı andaki hızı (px/ms) */
+    function kartGec(h, eskiY, hiz) {
       kartBitir();
       var tur = gecisNe();
       if (tur === "duz" || !document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) { kay(h); return; }
       /* eskiY: fırlatma sırasında parmakla canlı kaydırılmış (ara/yarım) görüntü değil, geçiş başlamadan
          önceki temiz sayfa görüntüsü alınsın diye; verilmezse mevcut scrollY kullanılır (dene() çağrılarında olduğu gibi) */
-      if (eskiY != null && eskiY !== scrollY) scrollTo(0, eskiY);
+      var simdi = scrollY; if (eskiY != null && eskiY !== simdi) scrollTo(0, eskiY);
+      var kayik = simdi - scrollY;   /* parmağın o ana kadar kaydırdığı miktar */
       var ileri = h > scrollY, bas = bantBas(), eski = goruntu(bas), K = document.createElement("div");
       K.setAttribute("aria-hidden", "true");
       K.style.cssText = "position:fixed;left:0;right:0;bottom:0;top:" + bas + "px;z-index:6;overflow:hidden;pointer-events:none;background:var(--cerceve);-webkit-user-select:none;user-select:none";
@@ -2989,19 +2991,23 @@ HPTon.uygula();
       K.appendChild(eski); document.body.appendChild(K); kartK = K;
       scrollTo(0, h); var yeni = goruntu(bas); eski.remove();
       if (tur !== "kart") {
+        /* parmakla kaymış eski sayfa birden değil, yumuşakça yerine oturur */
+        if (kayik) [].forEach.call(eski.children, function (c) { if (c.className !== "arkK") c.animate([{ transform: "translateY(" + -kayik + "px)" }, { transform: "none" }], { duration: 180, easing: "ease-out" }); });
         efektOyna(tur, K, ileri ? eski : yeni, ileri ? yeni : eski, ileri).onfinish = function () { if (kartK === K) kartBitir(); };
         kartZ = setTimeout(kartBitir, gecisSure(tur) + 500); return;
       }
-      /* Yeni sayfa altından tutulup eskinin üzerine kaydırılır, eski olduğu yerde sabit kalır:
-         okuyucu yeni sayfanın başını (üstten) hemen, eski tamamen çekilmeden görsün diye. Eski beklemeden
-         görünür kalır; hiçbiri küçülüp kenarlarda boşluk bırakmaz. */
-      var ust = ileri ? yeni : eski, alt = ileri ? eski : yeni;
-      ust.style.boxShadow = "0 -8px 24px rgba(60,35,5,.35)";
-      K.appendChild(alt); K.appendChild(ust);
-      var x = { transform: "translateY(103%)" }, y = { transform: "none" };
-      var o = { duration: gecisSure(tur), easing: "cubic-bezier(.4,.2,.4,1)", fill: "both" };
-      ust.animate(ileri ? [x, y] : [y, x], o).onfinish = function () { if (kartK === K) kartBitir(); };
-      kartZ = setTimeout(kartBitir, gecisSure(tur) + 500);   /* hareket yarıda kalırsa kart ekranda kalmasın */
+      /* Yeni sayfa, parmak bırakıldığı anda satırları nerede duruyorsa oradan başlar ve eskinin üzerine kayarak yerine oturur;
+         eski sayfa olduğu yerde durur. Hiçbir şey sıçramaz; hareket parmağın hızından devralınıp yavaşlayarak biter. */
+      var yol = h - simdi, sure = gecisSure(tur) * Math.max(.5, Math.min(1, Math.sqrt(Math.abs(yol) / K.offsetHeight)));
+      var egri = hiz ? "cubic-bezier(.25," + Math.max(.25, Math.min(.95, .25 * Math.abs(hiz) * sure / Math.max(1, Math.abs(yol)))).toFixed(2) + ",.3,1)" : "cubic-bezier(.4,.1,.25,1)";
+      var o = { duration: sure, easing: egri, fill: "both" }, los = document.createElement("div");
+      los.style.cssText = "position:absolute;inset:0;background:#281905;opacity:0";
+      eski.style.transform = "translateY(" + -kayik + "px)";
+      yeni.style.boxShadow = "0 " + (yol > 0 ? -6 : 6) + "px 22px rgba(60,35,5,.28)"; yeni.style.willChange = "transform";
+      [eski, los, yeni].forEach(function (e) { K.appendChild(e); });
+      los.animate([{ opacity: 0 }, { opacity: .1 }], o);
+      yeni.animate([{ transform: "translateY(" + yol + "px)" }, { transform: "none" }], o).onfinish = function () { if (kartK === K) kartBitir(); };
+      kartZ = setTimeout(kartBitir, sure + 500);   /* hareket yarıda kalırsa kart ekranda kalmasın */
     }
     /* Efekt seçimi: dokunulan efekt arkadaki sayfada bir ileri bir geri oynar, okunan yer değişmez */
     var deneY = null, deneZ = 0;
@@ -3085,7 +3091,7 @@ HPTon.uygula();
       var simdi = scrollY; scrollTo(0, d.s); var h = hedefBul(hiz < 0); scrollTo(0, simdi);
       /* sayfa çevrilirken çok hafif titreşim (telefon destekliyorsa) */
       if (Math.abs(h - d.s) > 2) try { if (navigator.vibrate) navigator.vibrate(8); } catch (x) {}
-      if (Math.abs(h - d.s) > 2) kartGec(h, d.s); else kay(h);
+      if (Math.abs(h - d.s) > 2) kartGec(h, d.s, hiz); else kay(h);
       if (Math.abs(h - d.s) > 2 && window.kalGoster) window.kalGoster();
     }, { passive: true });
     addEventListener("touchcancel", function () { dk = null; }, { passive: true });
