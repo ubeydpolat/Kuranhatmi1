@@ -6,6 +6,7 @@
 <title>Risale-i Nur Külliyatı</title>
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
 <script src="../oku/arka.js?v=20261222a"></script>
+<script src="lugat.js?v=20261224a"></script>
 <script>
 /* Renk tonları: 🌙/☀️ düğmesine basılı tutunca gündüz ve gece için ayrı ton seçilir (hp_ton_g / hp_ton_k); diğer okuma sayfalarıyla ortak */
 window.HPTon = {
@@ -162,6 +163,15 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .aracKutu button { border:1.5px solid #d9ad3f; border-radius:10px; background:var(--dB,#fbf0d6); color:var(--dY,#245e4a); min-width:42px; min-height:42px; padding:0; cursor:pointer; display:grid; place-items:center; }
   .aracKutu button:active { background:rgba(36,94,74,.22); }
   :root[data-theme=dark] .aracKutu button:active { background:rgba(255,255,255,.22); }
+  /* Mana kutusu: basılı tutulan kelimenin/terkibin lügat manası, Arapça ibarenin meali */
+  .manaKutu { position:absolute; z-index:40; box-sizing:border-box; overflow:auto; overscroll-behavior:contain; padding:12px 14px; border-radius:16px; background:var(--card,#fffdf8); color:var(--ink); border:2px solid #d9ad3f; box-shadow:0 6px 22px rgba(0,0,0,.4); }
+  .mnS + .mnS { margin-top:9px; padding-top:9px; border-top:1px solid var(--line); }
+  .mnS b { display:block; color:var(--dY,#245e4a); font-size:1.02rem; font-weight:800; }
+  .mnS b.ar { font-family:"KuranYazi","Scheherazade New",serif; font-weight:400; font-size:1.35rem; line-height:1.8; direction:rtl; text-align:center; }
+  .mnS span { display:block; margin-top:2px; font-size:1.02rem; font-weight:600; line-height:1.45; }
+  .mnS small { display:block; margin-top:4px; color:var(--soft); font-size:.85rem; font-weight:700; }
+  .lgAra { width:100%; font:inherit; padding:11px 12px; margin-bottom:10px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); }
+  .lgSon { min-height:34vh; }
   .d.su { box-shadow:0 0 0 2px var(--ust2,#0f3d2e) inset; }
   mark { background:var(--altin,#c9a24a); color:#1d2a24; border-radius:3px; padding:0 1px; }
   /* Menü paneli: gruplar + madde satırları (perde/kutu kalıbı ortak) */
@@ -1361,10 +1371,36 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     }
     window.rkKitapAra = kitapIcindeAra;
 
+    /* ---------- lügat ve meal ---------- */
+    function manaHtml(L) {
+      return L.map(function (x) {
+        var ar = x.tur === "meal";
+        return '<div class="mnS"><b' + (ar ? ' class="ar" dir="rtl"' : "") + ">" + esc(x.ad) + "</b><span>" + esc(x.mana) + "</span>" + (x.kaynak ? "<small>" + esc(x.kaynak) + "</small>" : "") + "</div>";
+      }).join("");
+    }
+    if (window.RKLugat) RKLugat.yukle().catch(function () {});
+    window.rkLugatAc = function (tur) {
+      if (!window.RKLugat) { ipucu("Lügat yüklenemedi"); return; }
+      var meal = tur === "meal", p = document.createElement("div"); p.className = "perde";
+      p.innerHTML = '<div class="kutu"><h3>' + (meal ? "🕋 Arapça ibareler" : "📖 Lügat") + '</h3><input class="lgAra" type="search" autocomplete="off" placeholder="' + (meal ? "Mealde ara…" : "Kelime yazın…") + '"><div class="lgSon"></div></div>';
+      var inp = p.querySelector("input"), son = p.querySelector(".lgSon"), hazir = false;
+      var bilgi = function (t) { son.innerHTML = '<p style="text-align:center;color:var(--soft)">' + esc(t) + "</p>"; };
+      var calis = function () {
+        var q = inp.value.trim();
+        if (!meal && q.length < 2) { bilgi("Kitapta bir kelimeye basılı tutunca manası orada da çıkar."); return; }
+        var L = RKLugat.ara(q, tur); if (L.length) son.innerHTML = manaHtml(L); else bilgi("Bulunamadı");
+      };
+      if (window.HPArk) HPArk.satir(p.querySelector(".kutu"), function () { p.remove(); });
+      p.addEventListener("pointerdown", function () { hazir = true; });
+      p.addEventListener("click", function (e) { if (hazir && e.target === p) p.remove(); });
+      document.body.appendChild(p); bilgi("Yükleniyor…");
+      RKLugat.yukle().then(function () { inp.addEventListener("input", calis); calis(); }).catch(function () { bilgi("Yüklenemedi. İnternet bağlantınızı denetleyin."); });
+    };
+
     /* ---------- seçim araç çubuğu: kelimeye basılı tutunca sözcüğün üstünde beliren küçük
        işlem çubuğu (Kopyala/İşaretle/Ara/Tarih). Aynı paragrafta başka kelimeye (kısa) dokununca
        seçim, iki kelime arasını kapsayacak şekilde genişler. ---------- */
-    var aracKat = null, aktifP = null, aktifSec = null, vurguKat = null;
+    var aracKat = null, manaKat = null, aktifP = null, aktifSec = null, vurguKat = null;
     function vurguTemizle() { if (vurguKat) { vurguKat.remove(); vurguKat = null; } }
     function vurguCiz(r) {
       vurguTemizle();
@@ -1378,7 +1414,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       }
       document.body.appendChild(kat); vurguKat = kat;
     }
-    function aracKapat() { if (aracKat) { aracKat.remove(); aracKat = null; } vurguTemizle(); aktifP = null; aktifSec = null; }
+    function aracKapat() { if (aracKat) { aracKat.remove(); aracKat = null; } manaSil(); vurguTemizle(); aktifP = null; aktifSec = null; }
     window.rkAracKapat = aracKapat;
     window.rkAracAcikMi = function () { return !!aracKat; };
     function kopyala(t) {
@@ -1389,6 +1425,24 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var metin = sec.metin + "\n\n— Risale-i Nur, " + kitap.ad + ", Sayfa " + sec.s;
       if (navigator.share) navigator.share({ text: metin }).catch(function () {});
       else kopyala(metin);
+    }
+    /* Mana kutusu: seçimin lügatte ya da mealde karşılığı varsa araç çubuğuyla birlikte, kelimenin altında
+       (altta yer yoksa çubuğun üstünde) görünür; karşılığı yoksa hiç görünmez. */
+    function manaSil() { if (manaKat) { manaKat.remove(); manaKat = null; } }
+    function manaCiz(ilk, son) {
+      manaSil();
+      if (!window.RKLugat || !aktifP) return;
+      var L = RKLugat.bul(aktifP.textContent, aktifSec.off, aktifSec.len); if (!L.length) return;
+      var k = document.createElement("div"); k.className = "manaKutu"; k.innerHTML = manaHtml(L);
+      var gen = Math.min(innerWidth - 20, 420), ustSinir = (window.koUst ? window.koUst() : 100);
+      var altYer = innerHeight - son.bottom - 20, cub = aracKat.getBoundingClientRect(), ustYer = cub.top - ustSinir - 8;
+      k.style.width = gen + "px"; k.style.left = (scrollX + (innerWidth - gen) / 2) + "px"; k.style.visibility = "hidden";
+      document.body.appendChild(k); manaKat = k;
+      var boy = k.offsetHeight, alta = altYer >= Math.min(boy, 220) || altYer >= ustYer;
+      var yer = Math.max(90, alta ? altYer : ustYer); boy = Math.min(boy, yer);
+      k.style.maxHeight = yer + "px";
+      k.style.top = (scrollY + (alta ? Math.max(son.bottom, cub.bottom) + 8 : cub.top - 8 - boy)) + "px";
+      k.style.visibility = "visible";
     }
     function aracCiz() {
       if (!aktifP || !aktifSec) return;
@@ -1423,6 +1477,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       sol = Math.max(scrollX + marj, Math.min(sol, scrollX + innerWidth - marj - genislik));
       var ustY = Math.max(scrollY + 8, rc.top + scrollY - 8 - yukseklik);
       kutu.style.left = sol + "px"; kutu.style.top = ustY + "px"; kutu.style.visibility = "visible";
+      manaCiz(rc, R[R.length - 1]);
     }
     function kelimeArac(p, kelime) {
       if (!kelime) { paragrafMenu(p, null); return; }
@@ -1432,7 +1487,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     }
     document.addEventListener("click", function (e) {
       if (!aracKat) return;
-      if (aracKat.contains(e.target)) return; /* araç çubuğunun kendi düğmeleri normal tıklamasını yapsın */
+      if (aracKat.contains(e.target) || (manaKat && manaKat.contains(e.target))) return; /* araç çubuğunun kendi düğmeleri normal tıklamasını yapsın */
       /* araç çubuğu açıkken içerik üzerindeki bu dokunuş, alttaki okuma çubuğunu
          (kaydırma menüsünü) tetiklemesin — sadece seçimi genişletsin ya da kapatsın */
       e.stopPropagation();
@@ -1449,11 +1504,13 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     }, true);
     addEventListener("resize", function () { if (aracKat) aracCiz(); });
     var aracSKayb = false, aracSZ;
-    document.addEventListener("scroll", function () {
+    document.addEventListener("scroll", function (e) {
       if (!aracKat && !vurguKat) return;
+      if (manaKat && e.target === manaKat) return;   /* mana kutusunun kendi içindeki kaydırma */
       if (!aracSKayb) {
         aracSKayb = true;
         if (aracKat) aracKat.style.visibility = "hidden";
+        if (manaKat) manaKat.style.visibility = "hidden";
         if (vurguKat) vurguKat.style.visibility = "hidden";
       }
       clearTimeout(aracSZ);
@@ -1791,8 +1848,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       ["Aa", "Font seçimi", null]
     ]],
     ["Okuma Yardımcıları", [
-      ["📖", "Kelime manası (lügat)", null],
-      ["🕋", "Arapça cümle manası", null],
+      ["📖", "Kelime manası (lügat)", function () { if (window.rkLugatAc) rkLugatAc("kelime"); else ipucuG("Kitap henüz yüklenmedi"); }],
+      ["🕋", "Arapça cümle manası", function () { if (window.rkLugatAc) rkLugatAc("meal"); else ipucuG("Kitap henüz yüklenmedi"); }],
       ["🔊", "Sesli okuma", null],
       ["🗓️", "Okuma programı oluştur", null]
     ]],
