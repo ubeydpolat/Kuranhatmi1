@@ -137,6 +137,16 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .atSec button.on { background:var(--dY); border-color:var(--dY); color:var(--card); }
   .atSec small { font-size:.85rem; font-weight:700; opacity:.8; }
   .menuI .ar { font-family:"KuranYazi","Scheherazade New",serif; font-weight:400; font-size:1.25em; line-height:1.7; unicode-bidi:embed; color:var(--arap); }
+  /* altın çerçeveli küçük düğmeler: öbür tarafa geçir, düzenle, sil */
+  .atB { flex:none; align-self:center; display:inline-flex; align-items:center; justify-content:center; min-width:36px; height:36px; padding:0; box-sizing:border-box; border:1.5px solid #d9ad3f; border-radius:10px; background:var(--dB); color:var(--dY); cursor:pointer; }
+  .atB.sil { color:var(--kotu); }
+  .atB.onay { padding:0 10px; background:#a3341f; border-color:#a3341f; color:#fff; font:800 .82rem/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; white-space:nowrap; }
+  .atSat { display:flex; align-items:center; gap:6px; margin-bottom:6px; }
+  .atSat .menuI { flex:1 1 0; min-width:0; margin:0; }
+  .atSat.yer { margin-left:10px; }
+  .atSat.yer .menuI { display:block; line-height:1.35; }
+  .atSat.yer .menuI b { display:block; color:var(--altin); font-size:.82rem; margin-bottom:2px; }
+  .atMetin { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .atAra { margin:10px 2px 6px; color:var(--soft); font-size:.82rem; font-weight:700; }
   .metinD .ar { font-family:"NurYazi","KuranYazi","Scheherazade New",serif; direction:rtl; unicode-bidi:embed; font-weight:400; font-size:1.1em; word-spacing:-.12em; vertical-align:middle; }
   /* Arapça ibareler Türkçe metinden bir tık büyük ve kırmızı; gece koyu zeminde açık kırmızı */
@@ -1315,7 +1325,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var p = document.createElement("div"); p.className = "perde";
       var kutu = document.createElement("div"); kutu.className = "kutu"; kutu.style.cssText += "max-height:82vh;overflow:auto";
       var buAz = tumKonular().length > 6;
-      kutu.innerHTML = '<h3>' + rkSim("🔗") + (sNoFiltre ? "Sayfa " + sNoFiltre + " — Atıf ve me'haz" : "Atıf ve me'haz") + '</h3><div class="atSec"></div>' + (buAz ? '<input id="atifPanelArama" type="text" placeholder="Konu ara…" style="width:100%;font:inherit;padding:9px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--sayfa);color:var(--ink);margin-bottom:8px">' : "");
+      kutu.innerHTML = '<div class="atSec"></div>' + (buAz ? '<input id="atifPanelArama" type="text" placeholder="Konu ara…" style="width:100%;font:inherit;padding:9px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--sayfa);color:var(--ink);margin-bottom:8px">' : "");
       var govde = document.createElement("div"); kutu.appendChild(govde);
       p.appendChild(kutu); document.body.appendChild(p);
       var aramaInp = kutu.querySelector("#atifPanelArama");
@@ -1342,11 +1352,11 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         siraKonular.forEach(function (kAdi) {
           var grup = tumL.filter(function (x) { return (x.konu || "").trim() === kAdi; });
           var acik = !!acikKonu[kAdi], onayda = !!silOnay[kAdi];
-          var satirBas = document.createElement("div"); satirBas.style.cssText = "display:flex;align-items:stretch;gap:2px;margin-bottom:4px";
-          var bas = document.createElement("button"); bas.type = "button"; bas.className = "menuI"; bas.style.cssText = "flex:1";
-          bas.innerHTML = "<b>" + esc(kAdi || "Konusuz") + "</b><small>" + grup.length + " " + (acik ? "▲" : "▼") + "</small>";
+          var satirBas = document.createElement("div"); satirBas.className = "atSat";
+          var bas = document.createElement("button"); bas.type = "button"; bas.className = "menuI"; bas.setAttribute("aria-expanded", acik ? "true" : "false");
+          bas.innerHTML = "<b>" + esc(kAdi || "Konusuz") + "</b><small>" + grup.length + "</small>";
           bas.onclick = function () { acikKonu[kAdi] = !acik; cizPanel(); };
-          var duzelt = document.createElement("button"); duzelt.type = "button"; duzelt.setAttribute("aria-label", "Konu adını değiştir"); duzelt.style.cssText = "border:0;background:transparent;color:var(--soft);font-size:1rem;padding:0 6px";
+          var duzelt = document.createElement("button"); duzelt.type = "button"; duzelt.setAttribute("aria-label", "Konu adını değiştir"); duzelt.className = "atB";
           duzelt.innerHTML = rkSim("kalem", 1);
           duzelt.onclick = function () {
             konuSor(kAdi, function (yeniAd) {
@@ -1355,7 +1365,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
             });
           };
           var silB = document.createElement("button"); silB.type = "button"; silB.setAttribute("aria-label", onayda ? "Silmeyi onayla" : "Konuyu sil");
-          silB.style.cssText = "border:0;background:transparent;color:" + (onayda ? "var(--kotu)" : "var(--soft)") + ";font-size:" + (onayda ? ".8rem" : "1.1rem") + ";font-weight:800;padding:0 10px;white-space:nowrap";
+          silB.className = "atB " + (onayda ? "onay" : "sil");
           silB.innerHTML = onayda ? "Emin misiniz?" : rkSim("cop", 1);
           silB.onclick = function () {
             if (!onayda) {
@@ -1369,18 +1379,12 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
           if (!acik) return;
           grup.forEach(function (x) {
             var kAd = x.yer.kod === KOD ? kitap.ad : (RISALE_ADLARI[x.yer.kod] || x.yer.kod);
-            var satir = document.createElement("div"); satir.style.cssText = "display:flex;align-items:stretch;gap:2px;margin:0 0 6px 10px";
-            var git = document.createElement("button"); git.type = "button"; git.className = "menuI"; git.style.cssText = "flex:1 1 auto;display:block;text-align:left;white-space:normal;line-height:1.35;min-width:0";
-            var tamMetin = x.yer.metin || "", kesikMi = tamMetin.length > 70, genis = false;
-            var metinSpan = document.createElement("span");
-            var devam = document.createElement("button"); devam.type = "button"; devam.setAttribute("aria-label", "Devamını gör"); devam.style.cssText = "border:0;background:transparent;color:var(--altin);font-size:.8rem;font-weight:700;padding:0;margin-left:4px";
-            function metniCiz() { metinSpan.innerHTML = arapSar(genis ? tamMetin : tamMetin.slice(0, 70)); devam.textContent = kesikMi ? (genis ? "▴ daralt" : "▾ devamını gör") : ""; devam.style.display = kesikMi ? "" : "none"; }
-            metniCiz();
-            devam.onclick = function (e) { e.stopPropagation(); genis = !genis; metniCiz(); };
-            git.innerHTML = '<b style="display:block;color:var(--altin);font-size:.82rem;margin-bottom:2px">' + esc(kAd) + " · Sayfa " + x.yer.s + "</b>";
-            git.appendChild(metinSpan); if (kesikMi) git.appendChild(devam);
+            var satir = document.createElement("div"); satir.className = "atSat yer";
+            var git = document.createElement("button"); git.type = "button"; git.className = "menuI";
+            var metin = (x.yer.metin || "").slice(0, 160), sagdan = sagdanMi(metin);
+            git.innerHTML = "<b>" + esc(kAd) + " · Sayfa " + x.yer.s + '</b><span class="atMetin"' + (sagdan ? ' dir="rtl"' : "") + ">" + arapSar(metin, sagdan) + "</span>";
             git.onclick = function () { p.remove(); atifGit(x.yer); };
-            var etiket = document.createElement("button"); etiket.type = "button"; etiket.setAttribute("aria-label", "Konu değiştir"); etiket.style.cssText = "flex:0 0 auto;border:0;background:transparent;color:var(--soft);font-size:1rem;padding:0 6px";
+            var etiket = document.createElement("button"); etiket.type = "button"; etiket.setAttribute("aria-label", "Konu değiştir"); etiket.className = "atB";
             etiket.innerHTML = rkSim("kalem", 1);
             etiket.onclick = function () {
               konuSor(x.konu, function (konu) {
@@ -1388,10 +1392,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
                 atifYaz(L2); acikKonu[(konu || "").trim()] = true; cizPanel();
               });
             };
-            var sil = document.createElement("button"); sil.type = "button"; sil.setAttribute("aria-label", tur === "mehaz" ? "Me'hazı sil" : "Atfı sil"); sil.style.cssText = "flex:0 0 auto;border:0;background:transparent;color:var(--soft);font-size:1.1rem;padding:0 10px";
-            sil.textContent = "✕";
+            var sil = document.createElement("button"); sil.type = "button"; sil.setAttribute("aria-label", tur === "mehaz" ? "Me'hazı sil" : "Atfı sil"); sil.className = "atB sil";
+            sil.innerHTML = rkSim("cop", 1);
             sil.onclick = function () { atifYaz(tumAtiflar().filter(function (y) { return y.id !== x.id; })); atifGoster(); cizPanel(true); };
-            var cevir = document.createElement("button"); cevir.type = "button"; cevir.setAttribute("aria-label", tur === "mehaz" ? "Atfa çevir" : "Me'haza çevir"); cevir.style.cssText = etiket.style.cssText;
+            var cevir = document.createElement("button"); cevir.type = "button"; cevir.setAttribute("aria-label", tur === "mehaz" ? "Atfa çevir" : "Me'haza çevir"); cevir.className = "atB";
             cevir.innerHTML = atSim(tur === "mehaz" ? "atif" : "mehaz", 1);
             cevir.onclick = function () {
               var L2 = tumAtiflar(); L2.forEach(function (y) { if (y.id === x.id) { if (tur === "mehaz") delete y.tur; else y.tur = "mehaz"; } });
