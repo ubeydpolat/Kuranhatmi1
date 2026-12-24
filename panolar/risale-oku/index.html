@@ -1095,6 +1095,8 @@ HPTon.uygula();
       document.body.appendChild(kat); vurguKat = kat;
     }
     function aracKapat() { if (aracKat) { aracKat.remove(); aracKat = null; } vurguTemizle(); aktifP = null; aktifSec = null; }
+    window.rkAracKapat = aracKapat;
+    window.rkAracAcikMi = function () { return !!aracKat; };
     function kopyala(t) {
       function yedek() { try { var ta = document.createElement("textarea"); ta.value = t; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.focus(); ta.select(); document.execCommand("copy"); ta.remove(); ipucu("Kopyalandı"); } catch (e) { ipucu("Kopyalanamadı"); } }
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { ipucu("Kopyalandı"); }).catch(yedek); else yedek();
@@ -1121,6 +1123,7 @@ HPTon.uygula();
       ];
       var tarihBilgi = tarihTespitEt(aktifSec.metin);
       if (tarihBilgi) dugmeler.push(['<svg viewBox="0 0 24 24" width="19" height="19"><rect x="3" y="5" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="3" y1="10" x2="21" y2="10" stroke="currentColor" stroke-width="1.8"/><line x1="7.5" y1="2.5" x2="7.5" y2="6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="16.5" y1="2.5" x2="16.5" y2="6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>', "Tarih", function () { var m = aktifSec.metin, b = tarihTespitEt(m); aracKapat(); tarihPaneliAc(b, m); }]);
+      dugmeler.push(['<svg viewBox="0 0 24 24" width="19" height="19"><line x1="5" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><line x1="19" y1="5" x2="5" y2="19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>', "Kapat", function () { aracKapat(); }]);
       dugmeler.forEach(function (d) {
         var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", d[1]); b.innerHTML = d[0];
         b.onclick = function (e) { e.stopPropagation(); d[2](); };
@@ -1530,22 +1533,28 @@ HPTon.uygula();
 </script>
 <script>
 /* Geri tuşu: açık bir panel (.perde — Menü, Kitap içinde ara, Tarih çevir, İşaretler, Sayfaya git vb.)
-   varken telefonun/tarayıcının geri tuşu kitaptan çıkarmasın, önce paneli kapatsın. */
+   ya da açık bir seçim araç çubuğu (.aracKutu) varken telefonun/tarayıcının geri tuşu kitaptan
+   çıkarmasın, önce onu kapatsın. */
 (function () {
   var derinlik = 0, geriyeDonuyor = false;
+  var acikMi = function (n) { return n.nodeType === 1 && n.classList && (n.classList.contains("perde") || n.classList.contains("aracKutu")); };
   new MutationObserver(function (muts) {
     muts.forEach(function (mu) {
       mu.addedNodes.forEach(function (n) {
-        if (n.nodeType === 1 && n.classList && n.classList.contains("perde")) {
+        if (acikMi(n)) {
           if (!geriyeDonuyor) { try { history.pushState({ rkPerde: ++derinlik }, ""); } catch (e) {} }
         }
       });
       mu.removedNodes.forEach(function (n) {
-        if (n.nodeType === 1 && n.classList && n.classList.contains("perde") && derinlik > 0) derinlik--;
+        if (acikMi(n) && derinlik > 0) derinlik--;
       });
     });
   }).observe(document.body, { childList: true });
   addEventListener("popstate", function () {
+    if (window.rkAracAcikMi && window.rkAracAcikMi()) {
+      geriyeDonuyor = true; window.rkAracKapat(); setTimeout(function () { geriyeDonuyor = false; }, 0);
+      return;
+    }
     var lar = document.querySelectorAll(".perde"), son = lar[lar.length - 1];
     if (son) { geriyeDonuyor = true; son.remove(); setTimeout(function () { geriyeDonuyor = false; }, 0); }
   });
