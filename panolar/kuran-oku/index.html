@@ -511,6 +511,16 @@ HPTon.uygula();
     };
     return dene().catch(function () { return null; });
   }
+  /* Okuma özeti ve Okuma geçmişi için bu telefonda okunan Tahmidiye, Tefriciye ve istiğfar adetleri (ortak ya da şahsî):
+     hp_zikir = { gün numarası: { tahmidiye, tefriciye, istigfar } }. Diğer tekrarlar yazılmaz; sunucuya gönderilmez. */
+  function zikirYaz(id, n, gun) {
+    if (["tahmidiye", "tefriciye", "istigfar"].indexOf(id) < 0 || !n) return;
+    var d = new Date(), g = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5), O = {}; if (gun == null) gun = g;
+    try { O = JSON.parse(LS.get("hp_zikir") || "{}") || {}; } catch (e) {}
+    Object.keys(O).forEach(function (x) { if (x < g - 400) delete O[x]; });
+    var G = O[gun] || (O[gun] = {}); G[id] = Math.max(0, (+G[id] || 0) + n);
+    LS.set("hp_zikir", JSON.stringify(O));
+  }
   /* Ortak sayaçlar: gönderilmeyi bekleyen dokunuşlar telefonda saklanır.
      "tefriciye": okuma listesindeki Tefriciye ortak sayacı (sayac). Diğerleri: panodan açılan ortak okumalar (ortakSay, ?ortak=kimlik). */
   var ORTAK_ID = "tefriciye";
@@ -690,6 +700,7 @@ HPTon.uygula();
     var PANO_TUR = { k: "kuran", c: "cevsen", u: "ucaylar" }[tur];
     function isaretle(p, v) {
       var eski = v ? [] : isaretler(p).filter(function (id) { return id !== p.id; });
+      if (tur === "c" && /\.11$/.test(p.id)) { if (v && !isaretli(p)) zikirYaz("tahmidiye", 1); else if (!v && V.m[NS + p.id]) zikirYaz("tahmidiye", -1, V.m[NS + p.id]); }   /* Cevşen hatmindeki Tahmidiye yeri */
       if (v) { V.m[NS + p.id] = BUGUN; if (tur === "k") V.e[NS + p.id] = p.e; }
       else [p.id].concat(eski).forEach(function (id) { delete V.m[NS + id]; delete V.e[NS + id]; });
       sakla();
@@ -2374,13 +2385,14 @@ HPTon.uygula();
         var b = document.createElement("div"); b.className = "tkrBitti";
         if (tekOkundu()) { b.innerHTML = "<b>✓ Okumanız eklenmişti</b>Bu turda okuduğunuz işaretli · Allah kabul etsin"; d.appendChild(b); setTimeout(function () { b.remove(); }, 2600); return; }
         try { if (navigator.vibrate) navigator.vibrate([30, 80, 60]); } catch (e) {}
-        LS.set(tekK, tekTur()); if (oSon) { oSon.benO = (+oSon.benO || 0) + 1; oSon.ben = oSon.benN > oSon.benO ? 1 : 2; } ortakEkle(1, oid); ortakYaz(null); gonder();
+        LS.set(tekK, tekTur()); if (oSon) { oSon.benO = (+oSon.benO || 0) + 1; oSon.ben = oSon.benN > oSon.benO ? 1 : 2; } ortakEkle(1, oid); zikirYaz(t.id, 1); ortakYaz(null); gonder();
         LS.set(yK, ""); b.innerHTML = "<b>✓ Okumanız eklendi</b>Allah kabul etsin"; d.appendChild(b); setTimeout(function () { b.remove(); }, 2900);
         if (!oSon || oSon.ben === 2) anaDonBekle(3300);
         return;
       }
       say++; try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
-      if (t.yersiz) { say = Math.min(10000, say); LS.set(K + "_is", ""); yaz(); basa(); goster(); return; }
+      if (t.yersiz) { say = Math.min(10000, say); LS.set(K + "_is", ""); yaz(); basa(); goster(); return; }   /* yersiz: adet "Kaydet"te yazılır */
+      zikirYaz(t.id, 1);
       /* ön alımlı ortak okuma (Tefriciye): her okuma sunucuya gider, sunucu kişinin aldığı adede kadar sayar.
          (Telefondaki bilgi eski kalmış olabilir: sonradan ilave adet alındıysa okumalar kaybolmasın.) */
       if (t.ortak) {
@@ -2415,10 +2427,10 @@ HPTon.uygula();
       if (t.ortak && !t.yersiz && oid !== "tefriciye") {
         var pm = payMod(), top = pm ? (+oSon.benO || 0) + ortakBek(oid) : oBu; if (top <= 0) return;
         ortakEkle(-(pm && !ortakYolda[oid] ? Math.max(1, top - oSon.benN + 1) : 1), oid);   /* aldığı adedi aşan dokunuşlar da düşer */
-        if (oBu) oBu--; if (say) say--; tit(); clearTimeout(anaDonZ); ortakYaz(null); goster();
+        zikirYaz(t.id, -1); if (oBu) oBu--; if (say) say--; tit(); clearTimeout(anaDonZ); ortakYaz(null); goster();
         clearTimeout(oZam); oZam = setTimeout(gonder, 4000); return;
       }
-      if (say > 0) { tit(); say--; if (t.yersiz) LS.set(K + "_is", ""); yaz(); goster(); if (t.ortak && !t.yersiz && ortakBek(oid) > 0) { ortakEkle(-1, oid); ortakYaz(null); } } };
+      if (say > 0) { tit(); say--; if (t.yersiz) LS.set(K + "_is", ""); else zikirYaz(t.id, -1); yaz(); goster(); if (t.ortak && !t.yersiz && ortakBek(oid) > 0) { ortakEkle(-1, oid); ortakYaz(null); } } };
     /* ortak okumada sıfırlama yok: ortak sayaca dokunmadığı hâlde okunanlar silinmiş sanılıyordu; −1 yeterli */
     if (!t.tekKisi && !t.ortak) d.querySelector(".tkrSif").onclick = function () {
       if (!say) return;
@@ -2461,7 +2473,7 @@ HPTon.uygula();
           return;
         }
         var v = j.eklenen != null ? j.eklenen : n;
-        say = 0; LS.set(K + "_is", ""); ortakYaz(j);
+        zikirYaz(t.id, n); say = 0; LS.set(K + "_is", ""); ortakYaz(j);
         var b = document.createElement("div"); b.className = "tkrBitti";
         b.innerHTML = (v ? "<b>✓ " + v.toLocaleString("tr") + " adet kaydedildi</b>" : "<b>Bu ortak okuma tamamlanmıştı</b>") + "Allah kabul etsin";
         d.appendChild(b); setTimeout(cik, 2500);
@@ -2895,7 +2907,7 @@ HPTon.uygula();
     /* Ekranda görünen bölümlerin ve yarım satır örtülerinin kopyası */
     function goruntu(bas) {
       ortuleriYerlestir();
-      var k = document.createElement("div"); k.style.cssText = "position:absolute;inset:0;overflow:hidden;background:var(--bg)"; if (window.HPArk) HPArk.parca(k, 0, bas);
+      var k = document.createElement("div"); k.style.cssText = "position:absolute;inset:0;z-index:0;overflow:hidden;background:var(--bg)"; if (window.HPArk) HPArk.parca(k, 0, bas);   /* z-index:0: yarım satır örtüleri öbür kartın üstüne taşmaz */
       [].slice.call(document.querySelectorAll("#icerik > *")).concat(mUst, mAlt).forEach(function (e) {
         var b = e.getBoundingClientRect(); if (!b.height || b.bottom <= bas || b.top >= innerHeight) return;
         var c = e.cloneNode(true); c.removeAttribute("id"); [].forEach.call(c.querySelectorAll("[id]"), function (x) { x.removeAttribute("id"); });
@@ -2912,18 +2924,45 @@ HPTon.uygula();
     var GHIZ = [2.2, 1.6, 1.25, 1, .75, .55, .4];
     function gecisHiz() { var v = 0; try { v = +localStorage.getItem("hp_gecis_hiz"); } catch (e) {} return v >= 1 && v <= GHIZ.length ? Math.round(v) : 5; }
     function gecisSure(tur) { return (tur === "kalkar" ? 1500 : tur === "kart" ? 1000 : 1200) * GHIZ[gecisHiz() - 1]; }
+    /* Kıvrılan sayfa: sayfa aşağıdan yukarı kâğıt gibi kıvrılır. Kıvrılan kısım kat çizgisine göre aynalanır (arkasında yazı silik görünür),
+       altından öbür sayfa çıkar; geride aynı hareket tersinden oynar. p 0 = sayfa düz duruyor, 1 = tamamen çevrildi */
+    function kivrimOyna(K, giden, gelen, ileri, sure) {
+      var W = K.offsetWidth, H = K.offsetHeight, UZ = 200, bitis = { onfinish: null }, t0 = performance.now(), arka = giden.cloneNode(true);
+      var parca = function (css) { var e = document.createElement("div"); e.style.cssText = "position:absolute;pointer-events:none;" + css; return e; };
+      arka.appendChild(parca("inset:0;z-index:6;background:var(--sayfa);opacity:.86"));
+      var en = "left:" + -UZ + "px;width:" + (W + 2 * UZ) + "px;";
+      var golge = parca(en + "top:0;height:46px;transform-origin:50% 0;background:linear-gradient(rgba(40,25,5,.42),rgba(40,25,5,.14) 40%,transparent)");
+      var kat = parca(en + "top:-64px;height:64px;transform-origin:50% 100%;background:linear-gradient(0deg,rgba(60,40,10,.34),rgba(60,40,10,.06) 22%,rgba(255,255,255,.16) 45%,rgba(60,40,10,.07) 75%,transparent)");
+      var kenar = parca("left:0;top:0;height:16px;width:" + W + "px;transform-origin:0 0;background:linear-gradient(rgba(40,25,5,.3),transparent)");
+      giden.style.transformOrigin = arka.style.transformOrigin = "0 0"; arka.style.willChange = "transform";
+      [gelen, golge, giden, kenar, arka, kat].forEach(function (e) { e.style.zIndex = 0; K.appendChild(e); });
+      function ciz(p) {
+        var a = -.13 * Math.sin(Math.PI * p), g = H * (1 - p), s = Math.sin(a), c = Math.cos(a), t = W / 2 * Math.tan(a), ys = g - t, yg = g + t;
+        giden.style.clipPath = "polygon(0 " + -2 * H + "px," + W + "px " + -2 * H + "px," + W + "px " + yg + "px,0 " + ys + "px)";
+        arka.style.clipPath = "polygon(0 " + ys + "px," + W + "px " + yg + "px," + W + "px " + 3 * H + "px,0 " + 3 * H + "px)";
+        var A = 2 * c * c - 1, B = 2 * s * c, D = 2 * s * s - 1, ex = W / 2 - (A * W / 2 + B * g), ey = g - (B * W / 2 + D * g);
+        arka.style.transform = "matrix(" + [A, B, B, D, ex, ey].join(",") + ")";
+        kenar.style.transform = "matrix(" + [A, B, B, D, ex + B * H, ey + D * H].join(",") + ")";
+        var don = "translateY(" + g + "px) rotate(" + a + "rad)";
+        golge.style.transform = don; kat.style.transform = don + " scaleY(" + Math.min(1, (H - g) / 64) + ")";
+        golge.style.opacity = kat.style.opacity = kenar.style.opacity = Math.min(1, p * 8);
+      }
+      (function adim(t) {
+        if (!K.isConnected) return;   /* yeni dokunuş geçişi bitirdi */
+        var k = Math.max(0, Math.min(1, (t - t0) / sure)), y = k * k * (3 - 2 * k);
+        ciz(ileri ? y : 1 - y);
+        if (k < 1) requestAnimationFrame(adim); else if (bitis.onfinish) bitis.onfinish();
+      })(t0);
+      return bitis;
+    }
     function efektOyna(tur, K, giden, gelen, ileri) {
-      var H = K.offsetHeight, sure = gecisSure(tur), golge = "0 12px 28px rgba(60,35,5,.4)", G, N, R = null;
+      var H = K.offsetHeight, sure = gecisSure(tur), golge = "0 12px 28px rgba(60,35,5,.4)", G, N;
+      if (tur === "kivrim") return kivrimOyna(K, giden, gelen, ileri, sure);
       K.appendChild(gelen); K.appendChild(giden);
       if (tur === "kalkar") {
         G = [{ offset: 0, transform: "translateY(0) scale(1) rotate(0deg)", borderRadius: "0", boxShadow: "0 0 0 rgba(60,35,5,0)" }, { offset: .28, transform: "translateY(-14px) scale(.88) rotate(0deg)", borderRadius: "14px", boxShadow: golge },
           { offset: .7, transform: "translateY(-115%) scale(.88) rotate(-4deg)", borderRadius: "14px", boxShadow: golge }, { offset: 1, transform: "translateY(-115%) scale(.88) rotate(-4deg)", borderRadius: "14px", boxShadow: golge }];
         N = [{ offset: 0, transform: "translateY(110%) scale(.86)", borderRadius: "14px" }, { offset: .35, transform: "translateY(110%) scale(.86)", borderRadius: "14px" }, { offset: .8, transform: "translateY(0) scale(.86)", borderRadius: "14px" }, { offset: 1, transform: "translateY(0) scale(1)", borderRadius: "0" }];
-      } else if (tur === "kivrim") {
-        G = [{ offset: 0, clipPath: "inset(0 0 -27px 0)" }, { offset: 1, clipPath: "inset(0 0 " + (H + 27) + "px 0)" }];
-        N = [{ offset: 0, filter: "brightness(.78)" }, { offset: 1, filter: "brightness(1)" }];
-        var ru = document.createElement("div"); ru.style.cssText = "position:absolute;left:0;right:0;top:0;height:54px;background:linear-gradient(var(--cerceve),var(--sayfa) 38%,var(--sayfa) 55%,var(--cerceve));box-shadow:0 6px 14px rgba(60,35,5,.35)";
-        K.appendChild(ru); R = [{ offset: 0, transform: "translateY(" + H + "px)" }, { offset: 1, transform: "translateY(-70px)" }];
       } else {
         var kit = tur === "kitap", d = kit ? "rotateY(" : "rotateX(";
         K.style.perspective = "1100px"; giden.style.transformOrigin = kit ? "100% 50%" : "50% 0"; giden.style.backfaceVisibility = giden.style.webkitBackfaceVisibility = "hidden";
@@ -2932,7 +2971,7 @@ HPTon.uygula();
       }
       var yon = function (F) { return ileri ? F : F.slice().reverse().map(function (f) { return Object.assign({}, f, { offset: 1 - f.offset }); }); };
       var o = { duration: sure, easing: "cubic-bezier(.4,.2,.4,1)", fill: "both" };
-      gelen.animate(yon(N), o); if (R) ru.animate(yon(R), o);
+      gelen.animate(yon(N), o);
       return giden.animate(yon(G), o);
     }
     function kartGec(h, eskiY) {
@@ -3269,6 +3308,6 @@ HPTon.uygula();
 })();
 </script>
 <script src="../oku/takip.js?v=20261224a"></script>
-<script src="../oku/bildirim.js?v=20261224y1"></script>
+<script src="../oku/bildirim.js?v=20261224z2"></script>
 </body>
 </html>

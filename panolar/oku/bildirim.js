@@ -1090,6 +1090,12 @@
       var a = +ic.querySelector("[data-a]").value, k = ic.querySelector("[data-k]").value, T = new Date(); T.setHours(0, 0, 0, 0);
       var bas = a ? T.getTime() - (a - 1) * 864e5 : 0;
       var X = L.filter(function (g) { return g.t >= bas && (!k || g.k === k); }).sort(function (x, y) { return y.t - x.t; });
+      /* Tahmidiye, Tefriciye ve istiğfar adetleri (hp_zikir, okuma sayfası yazar); kitap seçilince gösterilmez */
+      var ZK = {}, zk = "", g0 = a ? bugun() - a + 1 : 0; try { ZK = JSON.parse(LSg("hp_zikir") || "{}") || {}; } catch (e) {}
+      if (!k) zk = [["tahmidiye", "Tahmidiye"], ["tefriciye", "Tefriciye"], ["istigfar", "İstiğfar"]].map(function (x) {
+        var t = 0; Object.keys(ZK).forEach(function (g) { if (+g >= g0) t += +ZK[g][x[0]] || 0; }); return t ? x[1] + ": <b>" + t.toLocaleString("tr") + "</b>" : ""; }).filter(Boolean).join(" · ");
+      if (zk) zk = '<p class="gcT">' + zk + "</p>";
+      if (!X.length && zk) { I.innerHTML = zk; return; }
       if (!X.length) { I.innerHTML = '<p class="not" style="text-align:center;margin:18px 0">Bu aralıkta kayıt yok. Okudukça burada kendiliğinden görünür.</p>'; return; }
       var tn = 0, ts = 0; X.forEach(function (g) { tn += g.n || 0; ts += g.s || 0; });
       var h = "";
@@ -1103,7 +1109,7 @@
           return "<tr><td>" + (sek === "o" ? esc(x.k) : gun(+x.k)) + "</td><td>" + x.c + "</td><td>" + x.n + "</td><td>" + sure(x.s) + "</td></tr>";
         }).join("") + "</table>";
       }
-      I.innerHTML = h + '<p class="gcT">Toplam: <b>' + tn + " sh.</b> · <b>" + sure(ts) + "</b></p>";
+      I.innerHTML = h + '<p class="gcT">Toplam: <b>' + tn + " sh.</b> · <b>" + sure(ts) + "</b></p>" + zk;
     };
     [].forEach.call(ic.querySelectorAll("select"), function (x) { x.onchange = ciz; });
     [].forEach.call(ic.querySelectorAll("[data-t]"), function (b) { b.onclick = function () { sek = b.getAttribute("data-t"); [].forEach.call(ic.querySelectorAll("[data-t]"), function (y) { y.setAttribute("aria-pressed", String(y === b)); }); ciz(); }; });

@@ -581,7 +581,7 @@
         if ((t.tur === "talep" || t.tur === "aksaklik" || t.tur === "genc") && t.isim && t.isim !== "İsimsiz okuyucu") {
           var mw = document.createElement("div"), mb = document.createElement("button"); mw.className = "dg"; mb.type = "button"; mb.className = "ana"; mb.textContent = "💬 Mesaj"; mb.onclick = function () { kisiKarti(t.isim); }; mw.appendChild(mb); a.appendChild(mw);
         }
-        b.onclick = function () { a.hidden = !a.hidden; };
+        b.onclick = t.tur === "degisiklik" ? degisiklikler : function () { a.hidden = !a.hidden; };
         ls.appendChild(b); ls.appendChild(a);
       });
       /* arşivlenen eski bildirimler istenince 200'er gelir; seçilen gün eldekilerden eskiyse kendiliğinden */
