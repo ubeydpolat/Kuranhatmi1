@@ -67,6 +67,7 @@
     ".yonK .blU{box-sizing:border-box;max-width:520px;margin:12px auto 0;padding:0 14px}.yonK .blU .s{display:flex;gap:8px}.yonK .blU .ses,.yonK .blU .s>button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;box-sizing:border-box;padding:0 10px;border-radius:12px;border:1px solid var(--cizgi);background:var(--kart);color:var(--ink);font:700 .92rem/1 system-ui,sans-serif;white-space:nowrap;cursor:pointer}" +
     ".yonK .blU .s>button{border-color:#d9ad3f}.yonK .blU .s button[aria-pressed=true],.yonK .blU .c.c button[aria-pressed=true]{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f}.yonK .blU .m{display:block;color:var(--soft);margin:6px 4px 0}.yonK .blU .m:empty{display:none}.yonK .blU .p{margin-top:10px}.yonK .blU .p[hidden]{display:none}" +
     ".yonK .blU .c{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.yonK .blU .c button,.yonK .blU .c input{box-sizing:border-box;height:38px;padding:0 11px;border-radius:99px;border:1px solid var(--cizgi);background:var(--kart);color:var(--ink);font:600 .86rem/1 system-ui,sans-serif;cursor:pointer}" +
+    ".yonK .nt{margin-top:14px;white-space:normal}.yonK .nt b,.yonK .nt small{display:block}.yonK .nt textarea{display:block;box-sizing:border-box;width:100%;margin:8px 0 4px;padding:10px 12px;border:1px solid var(--altin);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:1rem;resize:vertical}" +
     ".yonK .blA{padding:10px 14px;border-bottom:1px solid var(--cizgi);background:var(--bg);white-space:pre-wrap;font-size:.88rem;overflow-wrap:anywhere}" +
     ".yonK .blC{margin-bottom:10px;padding:8px 12px;border:1px solid #d9ad3f;border-radius:10px;background:var(--kart)}.yonK .blC b{display:block}" +
     ".yonK .isA{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-bottom:1px solid var(--cizgi);background:var(--bg)}.yonK .isA[hidden]{display:none}.yonK .isA button{border:1px solid var(--cizgi);border-radius:99px;background:var(--kart);color:var(--ink);font:600 .86rem/1.2 system-ui,sans-serif;padding:8px 11px;cursor:pointer}.yonK .isA button small{color:var(--soft)}" +
@@ -542,12 +543,33 @@
       });
     }).catch(function () { gv.firstChild.innerHTML = '<p class="msj">Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin.</p>'; });
   }
+  /* "✓ Halledildi" denince: kişiye kısa not gönderilsin mi? Not gittikten sonra kapatma aksarsa yeniden denemede not ikinci kez gitmez */
+  function notKutusu(t, N, kapat, vazgec) {
+    var d = document.createElement("div"); d.className = "nt";
+    d.innerHTML = "<b>" + esc(t.isim) + ' için not</b><textarea rows="3" maxlength="600" aria-label="Kişiye not"></textarea><small>Uygulamayı açınca kart olarak görür.</small><small class="h" role="status"></small><div class="dg"><button type="button" class="ana">Gönder ve kapat</button><button type="button">Notsuz kapat</button></div><div class="dg"><button type="button">Vazgeç</button></div>';
+    var a = d.querySelector("textarea"), B = d.querySelectorAll("button"), h = d.querySelector(".h");
+    a.value = N.m; a.oninput = function () { N.m = a.value; };
+    function kilit(x) { [].forEach.call(B, function (b) { b.disabled = x; }); a.disabled = x || !!N.gitti; if (N.gitti) B[1].hidden = B[2].hidden = true; }
+    function kapa() { return kapat().catch(function () { kilit(false); h.textContent = (N.gitti ? "Not gönderildi ama kayıt" : "Kayıt") + " kapatılamadı. Tekrar deneyin."; }); }
+    B[0].onclick = function () {
+      var m = a.value.trim(); h.textContent = "";
+      if (N.gitti) { kilit(true); return kapa(); }
+      if (!m) { h.textContent = "Not boş. Yazın ya da “Notsuz kapat”a dokunun."; return; }
+      kilit(true);
+      post({ op: "duyuruGonder", k: LSg("hp_key"), L: [{ n: t.isim, m: m }] }).then(function (r) { if (!r || !r.ok) throw 0; N.gitti = 1; return kapa(); })
+        .catch(function () { kilit(false); h.textContent = "Not gönderilemedi, kayıt açık duruyor. Tekrar deneyin."; });
+    };
+    B[1].onclick = function () { h.textContent = ""; kilit(true); kapa(); };
+    B[2].onclick = vazgec;
+    kilit(false);
+    return d;
+  }
   /* Halledilmemiş talep ve aksaklıklar en üstte "Bekleyenler" başlığında durur, halledilince kendi gününe iner.
      sec: açılışta seçili süzgeç ({ t: tür, g: gün }; Bugün sayfasındaki "Yer alan ve bırakan" satırından) */
   function bildirimler(sec) {
     var y = yigin[yigin.length - 1], d = y && y.classList.contains("blK") ? y : katman("Bildirimler"), gv = d.querySelector(".gv"); d.classList.add("blK");   /* açıksa yerinde yenilenir */
     gv.innerHTML = '<div class="ic"><p class="msj">Yükleniyor…</p></div>'; document.body.appendChild(d);
-    var ic = gv.firstChild, S = { a: "", g: (sec && sec.g) || "", t: (sec && sec.t) || "" }, HEP = null, CZ = {}, eskiKopya = false, eskiVar = false, sira = 0, yuk = false;
+    var ic = gv.firstChild, S = { a: "", g: (sec && sec.g) || "", t: (sec && sec.t) || "" }, HEP = null, CZ = {}, eskiKopya = false, eskiVar = false, sira = 0, yuk = false, NOT = {};   /* NOT: açık "kişiye not" kutuları { bildirim id: { m: yazı, gitti: 1 } }; liste yenilenince yazılan kaybolmaz */
     gv.insertBefore(filtreCubugu(gv, S, function () { yaz(); }), ic);
     var iki = function (x) { return ("0" + x).slice(-2); };
     function uyar(t) { var u = turu(t); return (!S.t || u === S.t || (S.t === "yer" && (u === "kayit" || u === "birak"))) && (!S.g || gunu(t.t) === S.g) && (!S.a || KAT([t.isim, yeri(t), t.konu, t.metin].join(" ")).indexOf(S.a) >= 0); }
@@ -576,7 +598,12 @@
           a.hidden = false; a.appendChild(ynDugmeler(t.yn, function () {}));   /* liste hp-yenilik ile yenilenir */
         } else if (!t.bitti) {
           var w = document.createElement("div"), k = document.createElement("button"); w.className = "dg"; k.type = "button"; k.className = "ana"; k.textContent = "✓ Halledildi"; w.appendChild(k); a.appendChild(w);
-          k.onclick = function () { k.disabled = true; post({ op: "talepIsle", id: t.id, islem: "bitti", k: LSg("hp_key") }).then(function (r) { if (r && r.ok) { t.bitti = true; yaz(); } else k.disabled = false; }, function () { k.disabled = false; }); };
+          var kapat = function () { return post({ op: "talepIsle", id: t.id, islem: "bitti", k: LSg("hp_key") }).then(function (r) { if (!r || !r.ok) throw 0; delete NOT[t.id]; HEP.forEach(function (y) { if (y.id === t.id) y.bitti = true; }); yaz(); }); };
+          /* talep ya da aksaklık yazan kişiye haber: not okuma uygulamasında ✉️ kart olarak çıkar (duyuruGonder) */
+          if ((t.tur === "talep" || t.tur === "aksaklik") && t.isim && t.isim !== "İsimsiz okuyucu") {
+            k.onclick = function () { NOT[t.id] = { m: t.tur === "talep" ? "Talebiniz yerine getirildi. Allah kabul etsin." : "Bildirdiğiniz konu halledildi. Haber verdiğiniz için teşekkürler." }; w.replaceWith(notKutusu(t, NOT[t.id], kapat, function () { delete NOT[t.id]; yaz(); })); };
+            if (NOT[t.id]) { w.replaceWith(notKutusu(t, NOT[t.id], kapat, function () { delete NOT[t.id]; yaz(); })); }
+          } else k.onclick = function () { k.disabled = true; kapat().catch(function () { k.disabled = false; }); };
         }
         if ((t.tur === "talep" || t.tur === "aksaklik" || t.tur === "genc") && t.isim && t.isim !== "İsimsiz okuyucu") {
           var mw = document.createElement("div"), mb = document.createElement("button"); mw.className = "dg"; mb.type = "button"; mb.className = "ana"; mb.textContent = "💬 Mesaj"; mb.onclick = function () { kisiKarti(t.isim); }; mw.appendChild(mb); a.appendChild(mw);

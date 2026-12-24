@@ -2164,12 +2164,26 @@ const HatimYerAl = (function () {
         if (!tamam) S[k].forEach(r => { const a = recSpan(r), iv = merge(bas.map((b, i) => [b, son[i]]).filter(x => x[0] <= x[1])); if (!kapsar(iv, a[0], a[1])) out.push('Üç Aylar · ' + r.kisi + ' · ' + etiket(r)); }); }); }
     return out;
   }
+  /* Açık "yer görünmüyor" bildirimlerini halledildi yapar (kisi bildirimlerine dokunmaz); kapanan sayısını döner */
+  function eksikKapat_(not) {
+    const acik = t => !t.bitti && t.tur === 'aksaklik' && !t.isim && t.yer === 'Okuma listesi';
+    if (!talepOku_().some(acik)) return 0;
+    return IC.kilitle_(() => {
+      const L = talepOku_(true), A = L.filter(acik); if (!A.length) return 0;
+      A.forEach(t => { t.bitti = true; t.gor = true; t.metin = '✅ ' + not + ' (' + Utilities.formatDate(new Date(), 'Europe/Istanbul', 'dd.MM.yyyy HH:mm') + ')\n\n' + (t.metin || ''); });
+      talepKaydet_(L); return A.length;
+    });
+  }
+  /* Üç panonun kaydı ve okuma dizini gerçekten okunabildi mi (okunamayınca eksik listesi de boş görünür, düzeldi sayılmasın) */
+  function denetimTam_(ic) { const dz = dizinOku_(ic); return ['kuran', 'cevsen', 'ucaylar'].every(p => dz[p] && dz[p].m && ic.storeOku_(p)); }
   function denetim_(ic) {
     const E = eksikYerler_(ic);   /* onarım her çağrıda (≈10 dakikada bir) dener; bildirim günde bir kez */
+    if (!E.length && denetimTam_(ic) && eksikKapat_('Düzeldi: bütün yerler okuma uygulamasında görünüyor')) props_().setProperty('denetim_son', '');   /* aynı eksik yine çıkarsa yeniden bildirilsin */
     const P = props_(), g = bugunStr_(); if (P.getProperty('denetim_gun') === g || +Utilities.formatDate(new Date(), 'Europe/Istanbul', 'HH') < 7) return;
     P.setProperty('denetim_gun', g);
     const im = String(E.length ? hx_(E.join('|')) : ''); if (im === (P.getProperty('denetim_son') || '')) return;   /* aynı eksikler yeniden bildirilmez */
     P.setProperty('denetim_son', im); if (!E.length) return;
+    eksikKapat_('Güncel liste yeni bildirimde');   /* eskisi açık kalıp birikmesin */
     bildir_('⚠️ ' + E.length + ' yer okuma uygulamasında görünmüyor', 'Panoda kayıtlı, okuma uygulamasında eksik yerler (otomatik onarım denendi, düzelmedi):\n' + E.slice(0, 20).join('\n') + (E.length > 20 ? '\n… ve ' + (E.length - 20) + ' yer daha' : ''), { tur: 'aksaklik', isim: '', yer: 'Okuma listesi' });
   }
   const hx_ = s => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8).slice(0, 8).map(x => ('0' + (x & 255).toString(16)).slice(-2)).join('');
