@@ -227,6 +227,8 @@
       return new Promise(function (res, rej) { waiters.push({ res: res, rej: rej }); scheduleFlush(250); });
     });
   }
+  /* guncel.js: sunucuya gitmemiş değişiklik varken sayfa yenilenmesin */
+  window.HPKayitBekliyor = function () { return !!(queue.length || flushing || window.__hpKuranBusy); };
   function scheduleFlush(ms) { clearTimeout(flushT); flushT = setTimeout(flush, ms); }
   var failCount = 0;
   function flush() {

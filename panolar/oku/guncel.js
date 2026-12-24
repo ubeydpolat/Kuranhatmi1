@@ -5,12 +5,15 @@
    - Okuma sayfaları: okurken kendiliğinden YENİLENMEZ. Okuyucu yeni sürümü sonraki açılışta alır; yöneticiye
      (hp_key) dokununca yenileyen küçük bir düğme çıkar.
    - Zayıf bağlantıda telefondaki eski kopya açıldıysa ve henüz ekrana dokunulmadıysa bir kez yenilenir.
+   - Panolar (data-sayfa="pano"): hiç kendiliğinden yenilenmez; yöneticiye yalnız düğme çıkar. Kayıt sürerken, bir yere
+     yazı yazılmışken ya da kişi kartı açıkken düğme gizlidir.
    HPGuncelEk: yöneticide ayrıca bakılan dosyanın adresi (Risale'de açık kitabın metni). */
 (function () {
   "use strict";
-  var ben = document.currentScript, ANA = !!ben && ben.getAttribute("data-sayfa") === "ana";
+  var ben = document.currentScript, TUR = (ben && ben.getAttribute("data-sayfa")) || "", ANA = TUR === "ana", PANO = TUR === "pano";
   if (!window.fetch || !window.DOMParser || window.HP_PANO_ONIZ) return;
   var YON = false; try { YON = !!localStorage.getItem("hp_key"); } catch (e) {}
+  if (PANO && !YON) return;
   var SAYFA = location.href.split(/[?#]/)[0], K = "hp_guncel_" + location.pathname;
   var temel = null, ekTemel = null, ekSaat = 0, sayfaSaat = Date.parse(document.lastModified) || 0, sonBak = 0, suruyor = false, sonraki = 0, dokundu = false, hazir = false;
   ["touchstart", "pointerdown", "keydown", "wheel"].forEach(function (o) { addEventListener(o, function () { dokundu = true; }, { passive: true, capture: true }); });
@@ -28,7 +31,25 @@
   /* Yeni sayfa telefondaki kopyaya da yazılır: yenilenirken bağlantı zayıflarsa yine yenisi açılır */
   function sakla(r) { return window.caches ? caches.open("hp-v1").then(function (c) { return c.put(SAYFA, r); }).catch(function () {}) : Promise.resolve(); }
 
+  /* Panolarda: süren kayıtlar ve elle yazılıp henüz kaydedilmemiş kutular */
+  var suren = 0, yazilan = [];
+  if (PANO) {
+    var asil = window.fetch;
+    window.fetch = function (u, o) {
+      var p = asil.apply(window, arguments);
+      if (o && /^post$/i.test(o.method || "")) { suren++; var b = function () { suren--; }; p.then(b, b); }
+      return p;
+    };
+    addEventListener("input", function (e) { var t = e.target; if (t && yazilan.indexOf(t) < 0) yazilan.push(t); }, true);
+  }
+  function kayitVar() {
+    if (!PANO) return false;
+    yazilan = yazilan.filter(function (t) { return t.isConnected; });
+    return suren > 0 || !!(window.HPKayitBekliyor && window.HPKayitBekliyor()) || !!(window.HPSayfaKayit && window.HPSayfaKayit()) ||
+      yazilan.some(function (t) { return t.getClientRects().length && (t.isContentEditable || String(t.value || "").trim()); });
+  }
   function mesgul() {
+    if (kayitVar()) return true;
     var a = document.activeElement;
     if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return true;
     for (var e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); e && e !== document.documentElement; e = e.parentElement)
@@ -38,7 +59,7 @@
   function yenile(iz) { try { sessionStorage.setItem(K, iz); } catch (e) { return; } location.reload(); }
   /* Okuma sayfasında yenilenince aynı yerden devam: ekranın ortasındaki mushaf/kitap sayfası ve o sayfadaki oran */
   function yerSakla() {
-    if (ANA) return;
+    if (ANA || PANO) return;
     var L = document.querySelectorAll(".sayfa"), orta = innerHeight / 2;
     for (var i = 0; i < L.length; i++) { var b = L[i].getBoundingClientRect(); if (b.top <= orta && b.bottom > orta) { try { sessionStorage.setItem(K + "_yer", JSON.stringify([location.search, i, (orta - b.top) / b.height])); } catch (e) {} return; } }
   }
@@ -60,7 +81,7 @@
     y.style.cssText = x.style.cssText = "border:0;background:transparent;color:#fff;font:600 15px/1.2 system-ui,sans-serif;padding:12px 6px 12px 16px;cursor:pointer";
     x.style.padding = "12px 16px 12px 10px";
     y.textContent = "🔄 Yenilik geldi, yenile"; x.textContent = "✕"; x.setAttribute("aria-label", "Kapat");
-    y.onclick = function () { yerSakla(); yenile(iz); }; x.onclick = function () { d.remove(); };
+    y.onclick = function () { if (kayitVar()) return uy(); yerSakla(); yenile(iz); }; x.onclick = function () { d.remove(); };
     d.appendChild(y); d.appendChild(x);
     /* küçük pencerelerin düğmelerini örtmesin; tam sayfa açılan Bildirimler, kitap menüsü gibi yerlerde görünür */
     var uy = function () { d.style.display = mesgul() && !document.querySelector(".yonK,.kpanel") || document.querySelector(".yonSoru,.hpSoru") ? "none" : "flex"; };
@@ -70,7 +91,7 @@
   /* neden: "acilis" | "donus" | "sure" */
   function yeniVar(iz, neden) {
     var denendi = null; try { denendi = sessionStorage.getItem(K); } catch (e) {}
-    if (denendi !== iz && !document.hidden && ((neden === "acilis" && !dokundu) || (ANA && neden === "donus")) && !mesgul()) return yenile(iz);
+    if (denendi !== iz && !document.hidden && !PANO && ((neden === "acilis" && !dokundu) || (ANA && neden === "donus")) && !mesgul()) return yenile(iz);
     if (denendi !== iz) dugme(iz);
   }
   function bak(neden) {
