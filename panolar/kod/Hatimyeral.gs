@@ -1727,7 +1727,7 @@ const HatimYerAl = (function () {
     } else if (b.op !== 'gencListe') return { error: 'Geçersiz işlem' };
     const d = gencOku_(), G = girisOku_(), GK = {}, VK = vekilListe_(ic), OK = {}, bg = hfU(bugunStr_()) / GUN, O = okumaKayit_();
     /* "Okudum" işaretleri: basıldığı an değil ait olduğu gün esastır (geçmiş günler sonradan işaretlenebilir, işaret internetsizken geç ulaşabilir) */
-    Object.keys(O).forEach(k => { const x = O[k], id = k.split('|')[2] || '', m = /^(?:[kcu]|hk.*_)(\d+)/.exec(id); if (!x || !m || +m[1] > bg || !(x.e >= bg)) return; const n = gencKat_(x.ad); (OK[n] = OK[n] || []).push({ pano: x.pano, id: id, e: +x.e }); });
+    Object.keys(O).forEach(k => { const x = O[k], id = k.split('|')[2] || '', m = /^(?:[kcu]|hk.*_)(\d+)/.exec(id); if (!x || !m || +m[1] > bg || !(x.e >= bg)) return; const n = gencKat_(x.ad); (OK[n] = OK[n] || []).push({ pano: x.pano, id: id, e: +x.e, t: +x.t || 0 }); });
     Object.keys(G).forEach(k => { const n = gencKat_(G[k].ad); if (!GK[n] || GK[n].son < G[k].son) GK[n] = G[k]; });
     return { ok: true, uy: d.uy == null ? 3 : d.uy, liste: Object.keys(d.L).map(k => { const g = GK[k.split('|')[0]]; return { ad: d.L[k].ad, t: d.L[k].t, hiz: d.L[k].hiz || 90, giris: g ? Date.parse(g.son) || 0 : 0, K: d.K[k] || [], vk: VK[k] || [], okd: OK[k.split('|')[0]] || [], oku: okuyucu(d.L[k].ad) }; }) };
   }

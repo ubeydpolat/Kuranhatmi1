@@ -841,8 +841,8 @@
   /* ---------- Gençler: tahminî okuma takibi (ölçüm: oku/takip.js, kayıt: Hatimyeral genc_) ----------
      Listeyi yönetici tutar. Bir yerin beklenen süresi yazının uzunluğundan gelir (ortalama mushaf sayfası = kişinin "sayfa başına" süresi);
      bunun 2/3'ü yeterli sayılır. Bir sayfada beklenenin 3 katından fazlası süreye eklenmez (tek sayfada oyalanma okuma sayılmasın). */
-  var GD = { sus: ["❗", "Okudum dedi, süre çok kısa"], girmedi: ["⚪", "Uygulamaya girmedi"], acmadi: ["🟠", "Girdi, yerini açtığı görülmedi"], az: ["🟡", "Açtı, henüz yeterli değil"], yeni: ["⏳", "Takip yeni başladı"], olc: ["☑️", "Okudum dedi, okuma süresi ölçülemedi"], ok: ["🟢", "Büyük ihtimalle okudu"], yok: ["➖", "Şu an yeri yok"] };
-  var GSIRA = ["sus", "girmedi", "acmadi", "az", "yeni", "olc", "ok", "yok"];
+  var GD = { sus: ["❗", "Okudum dedi, süre çok kısa"], girmedi: ["⚪", "Uygulamaya girmedi"], acmadi: ["🟠", "Girdi, yerini açtığı görülmedi"], az: ["🟡", "Açtı, henüz yeterli değil"], yeni: ["⏳", "Takip yeni başladı"], onc: ["⏩", "Günü gelmeden “Okudum” demiş"], olc: ["☑️", "Okudum dedi, okuma süresi ölçülemedi"], ok: ["🟢", "Büyük ihtimalle okudu"], yok: ["➖", "Şu an yeri yok"] };
+  var GSIRA = ["sus", "girmedi", "acmadi", "az", "yeni", "onc", "olc", "ok", "yok"];
   /* aynı yerin ölçümleri birleştirilir */
   function gencOlc(R, hiz) {
     var f = hiz / 90, o = { e: 0, h: 0, c: 0, d: 0, son: 0, ok: 0, n: 0, gor: 0, hizli: 0, gerek: 0, say: 0 }, P = [];
@@ -873,8 +873,10 @@
         S.push(o); });
       var adet = p === "ucaylar" ? 1 : L.length;   /* Üç Aylar yerleri tek sayfada birlikte açılır */
       /* sunucudaki "Okudum" Kur'an hatimlerini ayırmaz: birden çok Kur'an hatmi varsa buna bakılmaz */
-      var dedi = (!/^kuran/.test(p) || kurN < 2) && OKD.some(function (z) { return !Object.keys(M).some(function (y) { return ayni(y, z); }); });
-      if (S.length < adet) S.push({ k: g.t > s[0] && !dedi && !S.length ? "yeni" : dedi ? "olc" : g.giris >= s[0] || S.length ? "acmadi" : "girmedi", bos: 1, kalan: adet - S.length });
+      var BK = !/^kuran/.test(p) || kurN < 2 ? OKD.filter(function (z) { return !Object.keys(M).some(function (y) { return ayni(y, z); }); }) : [], dedi = BK.length > 0;
+      /* işaret sunucuya dönem başlamadan ulaşmışsa önceden basılmıştır */
+      var onc = BK.map(function (z) { return z.t || 0; }).filter(function (t) { return t && t < s[0]; })[0] || 0;
+      if (S.length < adet) S.push({ k: g.t > s[0] && !dedi && !S.length ? "yeni" : dedi ? (onc ? "onc" : "olc") : g.giris >= s[0] || S.length ? "acmadi" : "girmedi", bos: 1, onc: onc, kalan: adet - S.length });
       S.forEach(function (o) { o.h_ = x[1]; o.sure = s[1]; out.push(o); });
     });
     return out;
@@ -891,7 +893,7 @@
       return L.join(" · ");
     }
     function satirY(o) {
-      if (o.bos) return "<p><b>" + GD[o.k][0] + "</b><span><b>" + esc(o.h_) + "</b> · " + GD[o.k][1] + (o.kalan > 1 ? " (" + o.kalan + " yer)" : "") + "</span><small>" + o.sure + "</small></p>";
+      if (o.bos) return "<p><b>" + GD[o.k][0] + "</b><span><b>" + esc(o.h_) + "</b> · " + GD[o.k][1] + (o.k === "onc" ? " (" + tarih(o.onc) + ")" : "") + (o.kalan > 1 ? " (" + o.kalan + " yer)" : "") + "</span><small>" + o.sure + "</small></p>";
       return "<p><b>" + GD[o.k][0] + (o.dagin ? "👀" : "") + "</b><span><b>" + esc(o.h_) + "</b> · " + esc(o.yer) + "<br>" + dk(o.e) + " okudu, beklenen en az " + dk(o.gerek) + " · " + o.gor + "/" + o.n + " sayfa" + (o.son ? ", sona vardı" : "") + (o.ok || o.dedi ? " · Okudum dedi" : "") + (o.k === "olc" ? " (süre eksik ölçülmüş olabilir)" : "") + (dokum(o) ? "<br>" + dokum(o) : "") + "</span><small>" + o.sure + "</small></p>";
     }
     /* Hazır mesaj (mesajKutusu). Takip bilgisi (süre, çıkış) mesaja konmaz */
