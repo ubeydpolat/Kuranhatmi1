@@ -147,6 +147,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   /* Haşiye: metindeki "(Haşiye...):" ile başlayan dipnotlar varsayılan kapalı, dokununca açılan bir
      düğme+metin olarak gösterilir; açıkken metin, asıl metinle karışmasın diye italik ve farklı renkte görünür. */
   .metinD .hBtn { border:0; background:none; padding:0; margin:0 .1em; cursor:pointer; vertical-align:.05em; }
+  .metinD p { overflow-wrap:break-word; }   /* fihristteki uzun nokta dizileri sayfayı genişletmesin */
   .metinD .hBtn::before { content:"Haşiye"; display:inline-block; padding:1px 8px; font-size:.74em; font-weight:800; letter-spacing:.01em; color:var(--dY); background:var(--card); border:1px solid var(--altin); border-radius:999px; white-space:nowrap; }
   .metinD .hBtn[aria-expanded="true"]::before { content:"Haşiye:"; background:var(--dB); color:var(--dY); border-color:#d9ad3f; }
   .metinD .hTxt[hidden] { display:none; }
@@ -1508,8 +1509,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     /* ---------- lügat ve meal ---------- */
     function manaHtml(L) {
       return L.map(function (x) {
-        var ar = x.tur === "meal";
-        return '<div class="mnS"><b' + (ar ? ' class="ar" dir="rtl"' : "") + ">" + (ar ? arKelime(x.ad) : esc(x.ad)) + "</b><span>" + esc(x.mana) + "</span>" + (x.kaynak ? "<small>" + esc(x.kaynak) + "</small>" : "") + "</div>";
+        var ar = x.tur === "meal", w = ar ? x.ad.split(" ") : [], ad = w.length > 16 ? w.slice(0, 10).join(" ") + " …" : x.ad;   /* uzun ibarede mana aşağıda kalmasın */
+        return '<div class="mnS"><b' + (ar ? ' class="ar" dir="rtl"' : "") + ">" + (ar ? arKelime(ad) : esc(x.ad)) + "</b><span>" + esc(x.mana) + "</span>" + (x.kaynak ? "<small>" + esc(x.kaynak) + "</small>" : "") + "</div>";
       }).join("");
     }
     if (window.RKLugat) RKLugat.yukle().catch(function () {});
