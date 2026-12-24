@@ -1172,7 +1172,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
           if (!acik) return;
           grup.forEach(function (x) {
             var kAd = x.yer.kod === KOD ? kitap.ad : (RISALE_ADLARI[x.yer.kod] || x.yer.kod);
-            var satir = document.createElement("div"); satir.style.cssText = "display:flex;align-items:stretch;gap:2px;margin:0 0 6px 10px;flex-wrap:wrap";
+            var satir = document.createElement("div"); satir.style.cssText = "display:flex;align-items:stretch;gap:2px;margin:0 0 6px 10px";
             var git = document.createElement("button"); git.type = "button"; git.className = "menuI"; git.style.cssText = "flex:1 1 auto;display:block;text-align:left;white-space:normal;line-height:1.35;min-width:0";
             var tamMetin = x.yer.metin || "", kesikMi = tamMetin.length > 70, genis = false;
             var metinSpan = document.createElement("span");
@@ -1183,7 +1183,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
             git.innerHTML = '<b style="display:block;color:var(--altin);font-size:.82rem;margin-bottom:2px">' + esc(kAd) + " · Sayfa " + x.yer.s + "</b>";
             git.appendChild(metinSpan); if (kesikMi) git.appendChild(devam);
             git.onclick = function () { p.remove(); atifGit(x.yer); };
-            var etiket = document.createElement("button"); etiket.type = "button"; etiket.setAttribute("aria-label", "Konu değiştir"); etiket.style.cssText = "border:0;background:transparent;color:var(--soft);font-size:1rem;padding:0 6px";
+            var etiket = document.createElement("button"); etiket.type = "button"; etiket.setAttribute("aria-label", "Konu değiştir"); etiket.style.cssText = "flex:0 0 auto;border:0;background:transparent;color:var(--soft);font-size:1rem;padding:0 6px";
             etiket.textContent = "✏️";
             etiket.onclick = function () {
               konuSor(x.konu, function (konu) {
@@ -1191,7 +1191,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
                 atifYaz(L2); acikKonu[(konu || "").trim()] = true; cizPanel();
               });
             };
-            var sil = document.createElement("button"); sil.type = "button"; sil.setAttribute("aria-label", "Atfı sil"); sil.style.cssText = "border:0;background:transparent;color:var(--soft);font-size:1.1rem;padding:0 10px";
+            var sil = document.createElement("button"); sil.type = "button"; sil.setAttribute("aria-label", "Atfı sil"); sil.style.cssText = "flex:0 0 auto;border:0;background:transparent;color:var(--soft);font-size:1.1rem;padding:0 10px";
             sil.textContent = "✕";
             sil.onclick = function () { atifYaz(tumAtiflar().filter(function (y) { return y.id !== x.id; })); atifGoster(); cizPanel(); };
             satir.appendChild(git); satir.appendChild(etiket); satir.appendChild(sil); govde.appendChild(satir);
