@@ -402,7 +402,7 @@ HPTon.uygula();
   .isSat .isGit { flex:1; text-align:left; min-height:54px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font-weight:800; font-size:1.02rem; padding:8px 12px; cursor:pointer; }
   .isSat .isGit small { font-weight:600; color:var(--ink); opacity:.75; }
   .isSat .isIk { flex:none; width:54px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font-size:1.15rem; cursor:pointer; }
-  .isSat .isIk.sil { color:#a3341f; } .isSat .isIk.sil.on { background:#a3341f; color:#fff; border-color:#a3341f; font-size:.85rem; font-weight:800; }
+  .isSat .isIk.sil { color:#a3341f; } :root[data-theme=dark] .isSat .isIk.sil:not(.on) { color:#ffb4ab; } .isSat .isIk.sil.on { background:#a3341f; color:#fff; border-color:#a3341f; font-size:.85rem; font-weight:800; }
   .isAlt { display:flex; gap:6px; align-items:center; margin:-2px 0 4px; font-weight:700; font-size:.92rem; }
   .isAlt span { flex:1; } .isAlt input { flex:1; min-width:0; font:inherit; padding:9px 10px; border-radius:10px; border:2px solid var(--ust); background:var(--card); color:var(--ink); }
   .isAlt button { border:2px solid #d9ad3f; border-radius:10px; padding:9px 12px; font:inherit; font-weight:800; cursor:pointer; background:var(--dB,#fbf0d6); color:var(--dY,#245e4a); }
@@ -2579,8 +2579,8 @@ HPTon.uygula();
       var d = document.createElement("div"); d.className = "perde";
       d.innerHTML = '<div class="kutu">' + (bolum
         ? '<h3>Bölüm seçin</h3><div class="plist">' +
-          (TUM ? TUML.map(function (n) { return '<button type="button" data-b="' + n + '"' + (n === HZ ? ' style="border-color:var(--ust)"' : "") + ">" + esc(TUMAD[n]) + "</button>"; }).join("") :
-          B.map(function (x, i) { return '<button type="button" data-b="' + (i + 1) + '"' + (i + 1 === HZ ? ' style="border-color:var(--ust)"' : "") + ">" + esc(x.ad) + (x.d ? '<br><small style="font-weight:600;color:var(--soft)">' + esc(x.d) + "</small>" : "") + "</button>"; }).join("")) + "</div>"
+          (TUM ? TUML.map(function (n) { return '<button type="button" data-b="' + n + '"' + (n === HZ ? ' style="border-color:#d9ad3f"' : "") + ">" + esc(TUMAD[n]) + "</button>"; }).join("") :
+          B.map(function (x, i) { return '<button type="button" data-b="' + (i + 1) + '"' + (i + 1 === HZ ? ' style="border-color:#d9ad3f"' : "") + ">" + esc(x.ad) + (x.d ? '<br><small style="font-weight:600;color:var(--soft)">' + esc(x.d) + "</small>" : "") + "</button>"; }).join("")) + "</div>"
         : '<h3>' + esc(b.ad) + ' – sayfa seçin</h3><div class="sgrid">' +
           sayfalar.map(function (s) { return '<button type="button" data-p="' + s.p + '"' + (s.p === sp ? ' class="su"' : "") + ">" + s.p + "</button>"; }).join("") + "</div>") + "</div>";
       d.onclick = function (ev) {
