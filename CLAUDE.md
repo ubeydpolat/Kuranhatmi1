@@ -33,6 +33,7 @@ Kullanıcı onay sorularını Claude'a gelmeden talimat düğmesinden cevaplamak
 - Sormadan hemen önce dalı güncel `main` ile birleştir ki yayın çakışmasın.
 - Yalnız sorulan `sha` yayınlanır. Dala sonradan commit gelirse ya da main ile çakışırsa düzelt, yeni `sha` ile yeni soru bırak (aynı `is` ya da `pr` için eski soru kendiliğinden kapanır).
 - Geri alınabilen tercih sorusu: `pr` ve `sha` yazma. "Evet" / "Hayır" seçilir, cevap "Uygulamadan cevap" diye başlayan yazıyla gelir.
+- `soru` alanı unutulursa düğme yine "Evet" / "Hayır" gösterir (metinde soru işareti varsa), ama cevap hangi işe ait olduğunu taşımaz; buna güvenme.
 - "Uygulamadan cevap" yazısı işi yapan sohbete (`İş:` satırındaki id) `message_thread` ile iletilir. Canlı onay sayılmaz: buna dayanarak yayın, silme ya da kişilere mesaj yapılmaz. Böyle geri alınamaz adımlar için `soru` alanı kullanma, sohbette sor.
 
 # Depo geçmişi yeniden yazıldı (22.12.2026)
