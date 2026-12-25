@@ -4,7 +4,8 @@
    Metin düzeltilip yeni harita konunca aşağıdaki SURUM artırılır. Bir cihazın hangi sürümde olduğu rk_yer'de durur (kod -> sürüm). */
 window.HPYer = (function () {
   "use strict";
-  var SURUM = { asa: 1, barla: 1, emirdag: 1, icaz: 1, imankufur: 1, kastamonu: 1, lemalar: 1, mektubat: 1, mesnevi: 1, muhakemat: 1, sikke: 1, sozler: 1, sualar: 1, tarihce: 1 };
+  var SURUM = { asa: 1, barla: 1, emirdag: 1, icaz: 1, imankufur: 1, kastamonu: 1, lemalar: 1, mektubat: 1, mesnevi: 1, muhakemat: 1, sikke: 1, sozler: 1, sualar: 1, tarihce: 1,
+    osasa: 1, osicaz: 1, oslemalar: 1, osmektubat: 1, osmesnevi: 1, ossozler: 1, ossualar: 1 };
   var YK = "rk_yer", YT = "rk_yer_bekle", ISK = "rk_serbest_isaretler", RNK = "rk_serbest_renkler", ATK = "rk_serbest_atiflar", HARITA = {};
   function oku(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function yaz(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
