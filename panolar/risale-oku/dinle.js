@@ -41,7 +41,7 @@
     var c = takip() === "cumle", L = c ? K.filter(function (x) { return x[5] === K[i][5]; }) : [K[i]], P = {}, R = [];
     L.forEach(function (x) { var y = P[x[0]] || (P[x[0]] = [x[1], 0]); y[1] = x[1] + x[2]; });
     Object.keys(P).forEach(function (ix) { var p = M.paragraf(s, ix); if (p) R = R.concat(M.kutular(p, P[ix][0], P[ix][1] - P[ix][0])); });
-    return R;
+    return M.satirlar(R);   /* satırların zemini üst üste binmez */
   }
   function ciz(kaydir) {
     cizT = Date.now();
@@ -180,7 +180,7 @@
   window.rkDinle = {
     /* ekrandaki sayfa değişince çağrılır */
     sayfa: function (n) { bakilan = n; dugYaz(); },
-    /* kitap yazılınca çağrılır. metin: {paragraf(s, ix), kutular(p, off, len)} */
+    /* kitap yazılınca çağrılır. metin: {paragraf(s, ix), kutular(p, off, len), satirlar(kutular)} */
     kur: function (k, kt, metin) {
       kod = k; kitap = kt; M = metin;
       fetch(KOK + "liste.json").then(function (r) { return r.ok ? r.json() : {}; }).then(function (L) {
