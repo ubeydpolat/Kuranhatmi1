@@ -50,6 +50,5 @@
 {"id": "n:20261225-aile-gunluk-ozet", "t": "2026-12-25T12:39", "s": "👨‍👩‍👧", "y": "Aile takibinde günlük özet", "alt": "Çocuğunuzun o gün okudukları, uygulamayı açtığınızda küçük bir bildirim olarak çıkabilir. ☰ Menü → Aile takibi'nden açabilirsiniz."},
 {"id": "n:20261225-cift-tik", "t": "2026-12-25T15:56", "s": "✓", "y": "Önceden okuduğunuz yere çift tik", "alt": "Sonraki yerinizi de önceden okuyup Okudum derseniz ana ekranda tek tik yerine çift tik (✓✓) görünür."},
 {"id": "n:20261225-cift-dokunma", "t": "2026-12-25T17:17", "s": "📖", "y": "İki kez dokununca tam sayfa", "alt": "Kur'an ya da Risale okurken yazıya iki kez dokununca tam sayfa açılır, yine iki kez dokununca kapanır."},
-{"id": "n:20261225-osmanlica-sozler", "t": "2026-12-25T17:29", "s": "📖", "y": "Osmanlıca Sözler", "alt": "Risale-i Nur'da üstteki yeşil şeritten Osmanlıca'ya basınca Sözler'in ilk dokuz Söz'ü Osmanlıca açılır; bir kelimeye basılı tutunca okunuşu ve manası çıkar."},
-{"id": "n:20261225-rika-yazi", "t": "2026-12-25T19:15", "s": "✍️", "y": "Osmanlıca kitaplarda rika yazı", "alt": "Osmanlıca bir kitap açıkken ☰ Menü'den Yazı tipi'ne dokununca nesih yerine rika hattıyla okuyabilirsiniz."}
+{"id": "n:20261225-osmanlica-sozler", "t": "2026-12-25T17:29", "s": "📖", "y": "Osmanlıca Sözler", "alt": "Risale-i Nur'da üstteki yeşil şeritten Osmanlıca'ya basınca Sözler'in ilk dokuz Söz'ü Osmanlıca açılır; bir kelimeye basılı tutunca okunuşu ve manası çıkar."}
 ]
