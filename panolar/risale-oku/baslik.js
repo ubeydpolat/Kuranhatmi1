@@ -17,7 +17,7 @@ window.HPBaslik = (function () {
   function acik(ad) { return ad.replace(/^(\d+)\s*\.\s*/, function (t, n) { return +n > 0 && +n < 50 ? sira(+n) + " " : t; }); }
 
   var SIRA = "(?:(?:on|yirmi|otuz|kırk)?(?:birinci|ikinci|üçüncü|dördüncü|beşinci|altıncı|yedinci|sekizinci|dokuzuncu)|onuncu|yirminci|otuzuncu|kırkıncı)";
-  var ANA = "(?:söz|mektub|lem['’‘]?a|şu['’‘]?a)";
+  var ANA = "(?:söz|mektub|lem['’‘]?a|şu['’‘]?[aâ])";
   var TUR = "(?:" + ANA + "|nükte|nokta|işaret|remi?z|mes['’‘]?ele|kelime|pencere|reşha|şu['’‘]?le|şavk|ziya|katre|nota|rica|deva|sebeb|sır|suret|hakikat|makam|mevkıf|maksad|mebhas|mertebe|meyve|bürhan|hüccet(?:-i imaniye)?|vecih|dal|esas|menba['’‘]?|basamak|kısım|bab|âyet|su[aâ]l|hikmet|fıkra|mis[aâ]l|hasaret|şart|ışık|şehadet|kelâm|nevi|mahmil|hâtıra|madde|müşkül|temsil|levha|mukaddime|mukaddeme|makale|mes['’‘]?ele-i mühimme|zeyl|desise|hatve|telvih|cilve|şube|düstur|kaide|asıl|unsur|fasıl|risale|tenbih|delil|alâmet|derece|hâssa|hassa|ihtar|kapı|kuvvet|nev['’‘]i|parça|hâşiye|sahife|gaye|vazife|netice|fark|nur|hâdise|numune|nümune|emare|tabaka|medar|meziyet|cihet)";
   var TEK = "(?:tenbih|ihtar|mukaddi?me|mukaddeme|hâtime|hatime|zeyl|lâhika|münacat|münâcât|önsöz|takdim|giriş|fihrist|itizar|i['’‘]tizar|ifade-i meram|bir ihtar|mühim bir ihtar|takriz)";
   var R_SIRA = new RegExp("^\\s*" + SIRA + "\\s+(" + TUR + ")(?![a-zçğıöşüâîû'’‘-])\\s*(:?)");
@@ -32,7 +32,7 @@ window.HPBaslik = (function () {
     return L.length > 7 && p.length <= 170 && L === L.toLocaleUpperCase("tr") && /\S\s+\S/.test(p.trim()) && !/^["“]/.test(p) && !/…|—\s*\d|\d\s*-\s*\d|— —/.test(p);
   }
   /* mektup ve müdafaa başlıkları: "(Sabri'nin fıkrasıdır)", "[Hüsrev'in Müdafaasıdır]" */
-  var R_FIKRA = /^\s*[(\[](?!mahkeme|aleyhimizde).*(?:fıkra(?!lar(?!ıdır))|mektub(?:dur|undandır|dan)(?=\))|zeyildir|hakkındadır|âhiridir|tevafuktur|haşiyesidir|lâhikasıdır|makalesinin tercümesi|yazının suretidir|kerametidir|lâyihasından bir parçadır|müdafaas|mektubudur|hitabd|doktorundur|husrev'in\)|su[aâ]line .*ceva[bp][dt]ır|suale ceva[bp](?=\))|'n[ıiuü]n(?:d[ıiuü]r)?[)\]]).*[)\]]\.?\s*$/;
+  var R_FIKRA = /^\s*[(\[](?!mahkeme|aleyhimizde).*(?:fıkra(?!lar(?!ıdır))|mektub(?:dur|undandır|dan)(?=\))|zeyi?ldir|hakkındadır|âhiridir|tevafuktur|haşiyesidir|lâhikasıdır|makalesinin tercümesi|yazının suretidir|kerametidir|lâyihasından bir parçadır|müdafaas|mektubudur|hitabd|doktorundur|husrev'in\)|su[aâ]line .*ceva[bp][dt]ır|suale ceva[bp](?=\))|'n[ıiuü]n(?:d[ıiuü]r)?[)\]]).*[)\]]\.?\s*$/;
   var R_AD = /^\s*[^.,;:!?]{0,40}(?:risalesi|zeyli|zeyl|hâtimesi|dördüncü parçası|bir meyvesi|manzumesi|manzumesidir|bir mektubu|çiçeği|telvihat-ı tis'a|unsur-ul belâgat|ifade-i meram)\s*$/;
   var R_HAYAT = /^\s*(?:ilk|barla|eskişehir|kastamonu|denizli|emirdağ|afyon|isparta) hayatı(?![a-zçğıöşü])/;
   /* cümle gibi yazılmış başlık; devamı aynı paragraftaysa yalnız bu kısmı kendi satırına alınır (satir) */
@@ -41,6 +41,32 @@ window.HPBaslik = (function () {
   var R_BAG = new RegExp("^\\s*(?:(?:" + SIRA + "\\s+[a-zçğıöşüâîû'’‘-]+['’‘]?n[ıiuü]n\\s+(?:" + SIRA + "\\s+)?(?:hâtimesi|tetimmesi|zeyli|makamı|kısmı|parçası)(?:d[ıi]r)?|" + TEK + ")(?=\\s*(?:[\\[(]|$))|" + SIRA + "\\s+[a-zçğıöşüâîû'’‘-]+['’‘]?n[ıiuü]n\\s+(?:hâtimesi|tetimmesi)dir(?![a-zçğıöşüâîû])|" + SIRA + "\\s+meslek(?=\\s+yani:))");
   /* paragrafın başında, devamıyla aynı satırda duran başlıklar; kuralla ayırt edilemedikleri için tek tek yazılı */
   var BASI = [
+    "Ankara'da Nurları neşretmek nimet-i uzmasına nâil olmuş büyük bir âlim ve ehl-i kalb bir zâtın Üstad'a yazdığı bir mektubdur",
+    "Mirkatü's-Sünneti ve Tiryaku Marazı'l-Bid'a",
+    "Tarafgirane ve Risale–i Nur'a rakibane söylenen sözlere mukabildir",
+    "Ondördüncüsü:",
+    "Hüccetü'l-Kur'an Aleşşeytan ve Hizbihî",
+    "Tabiat, bir san'at-ı İlahiyedir",
+    "Bazen zıd, zıddını tazammun eder",
+    "Bazen hayır, şerre vasıta olur",
+    "Acz ve cez' bîçarelerin kârıdır",
+    "Bazen küçük bir şey, büyük bir iş yapar",
+    "Zaaf, hasmı teşci' eder. Allah abdini tecrübe eder. Abd Allah'ını tecrübe edemez",
+    "Allah'ın rahmet ve gazabından fazla tahassüs hatadır",
+    "Böyle zamanda tereffühte izn-i Şer'î bizi muhtar bırakmaz",
+    "bizzât, hem âkıbet muraddır",
+    "Onbir Hüccet-i İmaniyedir",
+    "Altı İsm-i A'zamın Altı Nüktelerinin \"Allahü Ehad\"e Dair Yedinci Nükte-i A'zamıdır",
+    "Ey Vâcibü'l-Vücud! Ey Vâhid-i Ehad",
+    "Ey Rabbü'l-Berri Ve'l-Bahr",
+    "Ey Rabbü'l-Enbiya Ve's-Sıddıkîn",
+    "Emin ile Feyzi'nin üstadlarının garib vaziyetine ve Risale-i Nur'un acib ehemmiyetine delalet eden bir sualleri ve üstadlarının onlara ve emsallerine verdiği bir cevabdır",
+    "MUKADDİME: Vaktâ",
+    "Kendi kendime hasbihal namındaki parçaya lâhika olarak",
+    "Maddî ve manevî bir sual münasebetiyle hatıra gelen bir cevabdır",
+    "Risale-i Nur'dan Gençlik Rehberi'nin İstanbul Mahkemesinde beraeti münasebetiyle Bağdad'dan gelen tebrik telgrafı",
+    "Bağdad'da çıkan \"Eddifa\" gazetesinin muharriri İsa Abdülkadir'in Arabî makalesinin tercümesi",
+    "Mesleğimizin bir medar-ı şevki ve zevki olan tevafuk letaifinden üç-dört numune",
     "Hâtime Tabiat fikr-i küfrîsini terkeden ve imana gelen zât diyor ki",
     "Kur'ân'a büyük hizmet edecek olan Küçük Hâfız Zühdü'nün mektubudur",
     "Nur Risalelerine çok müştak ve onların mütalâasından intibaha gelen bir doktora yazılan mektubdur",
