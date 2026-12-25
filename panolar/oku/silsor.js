@@ -54,7 +54,7 @@
     return L.map(function (x, i) { return '<button type="button" class="r" role="radio" aria-checked="false" data-r="' + i + '"><i></i><u></u><small></small></button>'; }).join("");
   }
   window.HPIsaretSor = function (o) {
-    var L = o.liste || [], sek = L.length ? (o.dolu ? "tasi" : "yeni") : "yeni", sec = { yeni: -1, tasi: L.length === 1 ? 0 : -1 };
+    var L = o.liste || [], sek = "yeni", sec = { yeni: -1, tasi: L.length === 1 ? 0 : -1 };
     var d = ac("<b>" + ISARET + "<em></em></b>" +
       (L.length ? '<span class="sek" role="tablist"><button type="button" role="tab" data-sek="yeni">Yeni işaret</button><button type="button" role="tab" data-sek="tasi">Mevcudu taşı</button></span>' : "") +
       '<input maxlength="30" enterkeyhint="done" aria-label="İşaret adı"><small class="acik"></small>' +
@@ -74,8 +74,8 @@
         [].forEach.call(kutu.children, function (r, i) { r.classList.toggle("on", i === secili); r.setAttribute("aria-checked", i === secili); });
         [].forEach.call(d.querySelectorAll("[data-sek]"), function (b) { b.classList.toggle("on", b.dataset.sek === sek); b.setAttribute("aria-selected", b.dataset.sek === sek); });
       }
-      not.textContent = tasi ? (o.dolu ? "5 işaretin hepsi dolu. Hangisi buraya taşınsın?" : L.length > 1 ? "Hangisi buraya taşınsın?" : "Bu işaret buraya taşınır.")
-        : o.dolu ? "5 işaretin hepsi dolu. Hangisinin yerine konsun? Seçilen silinir." : "";
+      not.textContent = tasi ? (L.length > 1 ? "Seçtiğiniz işaret" : "Bu işaret") + " eski yerinden kalkar, buraya konur."
+        : o.dolu ? "En çok 5 işaret konabilir. Yenisi için silinecek olanı seçin." : "";
       not.hidden = !not.textContent;
       kay.textContent = tasi ? "Taşı" : o.dolu ? "Sil ve kaydet" : "Kaydet";
       kay.disabled = (tasi || !!o.dolu) && secili < 0;
