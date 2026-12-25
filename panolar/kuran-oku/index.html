@@ -251,6 +251,7 @@ HPTon.uygula();
   #vakitler .vs .sira { background:rgba(243,227,181,.24); outline:2px solid #f3e3b5; }
   #vakitler .vs .sira b, #vakitler .vs .sira span { color:#f3e3b5; }
   #vakitler .yer { display:block; margin:8px auto 10px; background:none; border:0; color:#f3e3b5; font-size:.95rem; text-decoration:underline; cursor:pointer; }
+  #vakitler .vs { cursor:pointer; } #vakitler .byk { margin-bottom:8px; }
   #vakitler .kpt { width:100%; min-height:50px; border-radius:14px; border:1.5px solid rgba(255,255,255,.35); background:rgba(255,255,255,.12); color:var(--ustyazi); font-weight:800; font-size:1.05rem; cursor:pointer; }
   /* Hızlı kaydırma çubuğu: dokununca sağda belirir, sürükleyerek hızla gidilir */
   #hizli { position:fixed; right:calc(2px + env(safe-area-inset-right)); width:46px; z-index:16; opacity:0; pointer-events:none; transition:opacity .25s; touch-action:none; }
@@ -1214,11 +1215,12 @@ HPTon.uygula();
       var g = s.gun[0];
       vk.innerHTML = '<div class="vkK"><h3>🕌 Namaz Vakitleri</h3><div class="tr">' + g.getDate() + ' ' + AYLAR[g.getMonth()] + ' ' + g.getFullYear() + ' ' + GUNLER[g.getDay()] + '</div><div class="vs">' + AD.map(function (_, i) {
         return '<div' + (i === s.i ? ' class="sira"' : '') + '><b>' + AD[i][1] + (i === s.i ? '<small>' + (s.sabah ? "Sabah namazı çıkıyor · " : "") + sure(s.t - simdi) + ' kaldı</small>' : '') + '</b><span>' + ss(s.gun[i]) + '</span></div>';
-      }).join("") + '</div><button class="yer" type="button">📍 ' + (y ? y.ad : "") + ' · değiştir</button><button class="kpt" type="button">Kapat</button></div>';
+      }).join("") + '</div><button class="yer" type="button">📍 ' + (y ? y.ad : "") + ' · değiştir</button><button class="byk kpt" type="button">🔍 Büyük yazıyla göster</button><button class="kpt son" type="button">Kapat</button></div>';
       vk.style.opacity = "1"; vk.classList.add("acik");
       /* şehir değiştirilirken süre işlemez; seçim bitince kart yeni vakitlerle yeniden açılır, 8 sn baştan sayılır */
       vk.querySelector(".yer").onclick = function (e) { e.stopPropagation(); vakitleriKapat(); sec(yeniYerdenSonra); };
-      vk.querySelector(".kpt").onclick = function (e) { e.stopPropagation(); vakitleriKapat(); };
+      HPBuyukVakit.bagla(vk, vakitleriKapat);
+      vk.querySelector(".son").onclick = function (e) { e.stopPropagation(); vakitleriKapat(); };
       clearTimeout(vkZaman); vkZaman = setTimeout(vakitleriKapat, 8000);
     }
     function yeniYerdenSonra() {
@@ -3717,6 +3719,7 @@ HPTon.uygula();
   katmanla();
 })();
 </script>
+<script src="../oku/buyukvakit.js?v=20261225a"></script>
 <script src="../oku/sure.js?v=20261225s2"></script>
 <script src="../oku/takip.js?v=20261225a"></script>
 <script src="../oku/aile.js?v=20261225c"></script>
