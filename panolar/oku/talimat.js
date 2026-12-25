@@ -57,7 +57,7 @@
   function yazi(L) {
     return "Uygulamadan talimat:\n\n" + L.map(function (x, i) {
       return (L.length > 1 ? i + 1 + ". " : "") + x.t + (x.y ? "\n[Yer: " + x.y + "]" : "") + (x.m ? "\n[Seçili metin: “" + x.m + "”]" : "");
-    }).join("\n\n");
+    }).join("\n\n") + "\n\nBitince ya da bana bir soru olunca sonucu uygulamadaki 🔔 Bildirimler'e de yaz.";   /* yolu: CLAUDE.md "Kullanıcıya haber ve hatırlatma" */
   }
   function kopyala(t, d) {
     var eski = function () {
