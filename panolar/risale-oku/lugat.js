@@ -183,7 +183,13 @@
     k.forEach(function (x) { kokler[tirnaksiz(kucuk(x[0]))] = 1; if (x[2]) kokler[x[2]] = 1; });
     k.forEach(function (x) { var a = tirnaksiz(kucuk(x[0])); var y = a.slice(0, -1); if (/î$/.test(a) && kokler[y] && !YALIN[y]) SAPKALI[a] = 1; });
     k.forEach(function (x) { var a = tirnaksiz(kucuk(x[0])); [a].concat(x[2] ? [x[2]] : []).forEach(function (b) { KEL[b] = x; if (!SAPKALI[a] && !KELF[sade(b)]) KELF[sade(b)] = x; }); });
-    t.forEach(function (x) { TER[parcala(x[0]).map(anahtar).join(" ")] = x; });
+    t.forEach(function (x) {
+      var an = parcala(x[0]).map(anahtar).join(" "), bi;
+      TER[an] = x;
+      /* aynı terkibin öbür yazılışı: Vâcib-ül Vücud / Vâcibü'l-Vücud */
+      bi = an.replace(/ ([uüi][lnrsşztd]) (?=\S)/g, "$1 ");
+      if (bi !== an) [bi, bi.replace(/ü([lnrsşztd]) /g, "u$1 "), bi.replace(/u([lnrsşztd]) /g, "ü$1 ")].forEach(function (b) { if (!TER[b]) TER[b] = x; });
+    });
     MEAL = m.map(function (x) { return { s: iskelet(x[0], 0, x[0].length).s, k: x }; });
   }
   function bul(metin, off, len) {
