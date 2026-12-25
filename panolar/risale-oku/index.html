@@ -246,6 +246,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .metinD .hBtn[aria-expanded="true"]::before { content:"Haşiye:"; background:var(--dB); color:var(--dY); border-color:#d9ad3f; }
   .metinD .hTxt[hidden] { display:none; }
   .metinD .hTxt { font-style:italic; color:var(--dY); }
+  html.osm .metinD .hTxt { font-style:normal; }
+  html.osm .metinD .hBtn { font-family:inherit; margin:0 .15em; }
+  html.osm .metinD .hBtn::before { content:"حاشیه"; padding:0 9px; line-height:1.7; font-weight:700; }
+  html.osm .metinD .hBtn[aria-expanded="true"]::before { content:"حاشیه:"; }
   /* İşaret: basılı tutulan KELİME çerçeveye alınır, üstünde büyükçe altın bir ayraç ucu asılı durur.
      Bu, metne hiç dokunmadan (DOM'a yeni span eklemeden) ekranın üstünde duran ince bir katmanla (#kelKat)
      çizilir; Range API ile ölçülür, büyüt/küçült ve ekran döndürmede yeniden hesaplanır. */
@@ -614,11 +618,14 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     return out;
   }
   var hParcaNo = 0;
+  function hasiyeYaz(ic) {
+    hParcaNo++;
+    return '<button type="button" class="hBtn" aria-expanded="false" aria-label="Haşiyeyi aç/kapat" data-hid="h' + hParcaNo + '"></button><span class="hTxt" id="h' + hParcaNo + '" hidden>' + ic + "</span>";
+  }
   function parcaYaz(t, sagdan) {
     return hasiyeParcala(t).map(function (prc) {
       if (!prc.h) return arapSar(prc.t, sagdan);
-      hParcaNo++;
-      return '<button type="button" class="hBtn" aria-expanded="false" aria-label="Haşiyeyi aç/kapat" data-hid="h' + hParcaNo + '"></button><span class="hTxt" id="h' + hParcaNo + '" hidden>' + arapSar(prc.t, sagdan) + "</span>";
+      return hasiyeYaz(arapSar(prc.t, sagdan));
     }).join("").replace(/[ \u00A0]*\n\s*(?=\S)/g, '<span class="sb">$&</span>');   /* metindeki satır sonu: mektup imzası ve *** ayrı paragraf gibi durur, harf sırası değişmez */
   }
   document.addEventListener("click", function (e) {
@@ -1548,17 +1555,21 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (b.tam) return { sinif: sinif, ic: parcaYaz(p, false) };
       return { sinif: "", ic: '<span class="' + (b.ic && p.slice(0, b.n) !== p.slice(0, b.n).toLocaleUpperCase("tr") ? "bsI" : sinif + " bsT") + '">' + esc(p.slice(0, b.n)) + "</span>" + icBaslik(parcaYaz(p.slice(b.n), false)) };
     }
-    /* Osmanlıca kitap: başlıkların (b, i) ve Arapça ibarelerin (a) yerleri veride hazır durur; l: aynı paragrafın Latin harfli metni */
+    /* Osmanlıca kitap: başlıkların (b, i), haşiyelerin (h) ve Arapça ibarelerin (a) yerleri veride hazır durur; l: aynı paragrafın Latin harfli metni */
     function osmYerler(k) {
       var M = new Map();
       (function gez(L) { (L || []).forEach(function (n) { var sf = k.sayfalar.filter(function (x) { return x.s === n.s; })[0], b = sf && sf.b[n.ix]; M.set(n, { s: n.s, ix: n.ix, off: 0, son: b ? b.n : 1 }); gez(n.alt); }); })(k.icindekiler);
       return M;
     }
     function osmParagraf(sf, ix) {
-      var p = sf.m[ix], b = sf.b[ix], ic = sf.i && sf.i[ix], sinif = "", yaz = function (x, y) {
+      var p = sf.m[ix], b = sf.b[ix], ic = sf.i && sf.i[ix], sinif = "", duz = function (x, y) {
         var o = "", j = x;
         sf.a[ix].forEach(function (r) { if (r[0] < x || r[1] > y) return; o += esc(p.slice(j, r[0])) + arapSar(p.slice(r[0], r[1]), true); j = r[1]; });
         return o + esc(p.slice(j, y));
+      }, yaz = function (x, y) {
+        var o = "", j = x;
+        (sf.h && sf.h[ix] || []).forEach(function (r) { if (r[0] < x || r[1] > y) return; o += duz(j, r[0]) + hasiyeYaz(duz(r[0], r[1])); j = r[1]; });
+        return o + duz(j, y);
       }, bas = 0, h = "";
       if (b) {
         sinif = b.buyuk ? "bs1" : "bs2";
