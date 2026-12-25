@@ -1128,9 +1128,9 @@ HPTon.uygula();
       else if (!PQ) LS.set(KP + "sonyer", JSON.stringify({ c: C, v: v, ad: ayAdi(v), p: p, t: Date.now() }));
     }
   }
-  /* Kitap okumasında Kur'an işaretleri: adlı, en çok 5 */
+  /* Kitap okumasında Kur'an işaretleri: adlı, en çok HPIsaretSon (silsor.js) */
   function isListe() { try { var L = JSON.parse(LS.get(KP + "isaretler") || "[]"); return Array.isArray(L) ? L : []; } catch (e) { return []; } }
-  function isYaz(L) { LS.set(KP + "isaretler", JSON.stringify(L.slice(-5))); }
+  function isYaz(L) { LS.set(KP + "isaretler", JSON.stringify(L.slice(-HPIsaretSon))); }
   function ayracCiz() { gunlukSifirla(); [].forEach.call(document.querySelectorAll(".ay.ayrac"), function (e) { e.classList.remove("ayrac"); }); /* (2026-12-16) mavi ayraç artık gösterilmiyor: kalınan yer yalnız kaydedilir, sayfa oradan açılır */ }
   /* Sayfadan ayrılırken: kalınan yer kaydedilir (işaretlenmez) */
   function ayrilirken() { if (window.koKayBitir) window.koKayBitir(); yerKaydet(); ayracCiz(); }
@@ -1667,7 +1667,7 @@ HPTon.uygula();
       var sf = a.closest(".sayfa"), L2 = isListe(); if (cikan) L2 = L2.filter(function (x) { return !(x.t === cikan.t && x.v === cikan.v); });
       L2.push({ v: v, c: (sf && +sf.dataset.c) || C, ad: ad || yer, yer: yer, p: sf ? +sf.dataset.p : 0, t: Date.now() }); isYaz(L2); isaretCiz(); ipucu(soz);
     };
-    HPIsaretSor({ baslik: yer + (v % 1 || v % 1000 === 0 ? "" : ". ayet"), ornek: "İşaret adı (ör. Cuma Kehf)", dolu: L.length >= 5,
+    HPIsaretSor({ baslik: yer + (v % 1 || v % 1000 === 0 ? "" : ". ayet"), ornek: "İşaret adı (ör. Cuma Kehf)", dolu: L.length >= HPIsaretSon,
       liste: L.slice().reverse().map(function (x) { return { x: x, ad: x.ad, alt: x.ad !== x.yer ? x.yer : "Sayfa " + x.p }; }),
       kaydet: function (ad, yerine) { yaz(yerine, ad, "İşaret eklendi"); },
       /* kullanıcının verdiği isim kalır; sure ismi yeni yere göre değişir */
@@ -3709,7 +3709,7 @@ HPTon.uygula();
 })();
 </script>
 <script src="../oku/takip.js?v=20261224b"></script>
-<script src="../oku/silsor.js?v=20261225c"></script>
+<script src="../oku/silsor.js?v=20261225d"></script>
 <script src="../oku/bildirim.js?v=20261225a2"></script>
 <script src="../oku/guncel.js?v=20261224c"></script>
 </body>

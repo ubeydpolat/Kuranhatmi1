@@ -7,7 +7,7 @@
 <title>Risale-i Nur Külliyatı</title>
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
 <script src="../oku/arka.js?v=20261222a"></script>
-<script src="../oku/silsor.js?v=20261225c"></script>
+<script src="../oku/silsor.js?v=20261225d"></script>
 <script src="../oku/bolum.js?v=20261224a"></script>
 <script src="lugat.js?v=20261225a"></script>
 <script>
@@ -1472,7 +1472,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     [].forEach.call(ic.querySelectorAll(".sayfa"), function (d) { if (harekeG) harekeG.observe(d); else harekele(d, true); });
     var sonDiv = document.createElement("div"); sonDiv.className = "bitti"; sonDiv.textContent = "— Kitabın sonu —"; ic.appendChild(sonDiv);
 
-    /* ---------- işaret (bir KELİMEYE basılı tutunca eklenir/kaldırılır; adlandırılır, en çok 5,
+    /* ---------- işaret (bir KELİMEYE basılı tutunca eklenir/kaldırılır; adlandırılır, en çok HPIsaretSon (silsor.js),
        kitaplar arası ortak liste; diğer okuma sayfalarındaki "İşaretlerim" ile aynı davranış).
        Kelime, DOM'a önceden span sarmadan, Kur'an/Cevşen'deki harf-ölçüm tekniğiyle (Range API) dokunulan
        noktadan bulunur; konum paragraf içindeki karakter ofseti+uzunluğu (off/len) olarak saklanır.
@@ -1480,7 +1480,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
        döndürmede kelimenin yeni konumu yeniden ölçülüp katman güncellenir. ---------- */
     var ISK = "rk_serbest_isaretler";
     function tumIsaretler() { return J(ISK, []); }
-    function isaretYaz(L) { Jset(ISK, L.slice(-5)); }
+    function isaretYaz(L) { Jset(ISK, L.slice(-HPIsaretSon)); }
     function buKitabinIsaretleri() { return tumIsaretler().filter(function (x) { return x.kod === KOD; }); }
     function paragrafBul(s, ix) { var sf = document.getElementById("s" + s); return sf ? sf.querySelector('.metinD p[data-ix="' + ix + '"]') : null; }
     function metinDugumleri(p) {
@@ -1890,8 +1890,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var ozet = HPBolum.ad(kitap, KOD, s, ix);   /* isim yazılmazsa: bölüm, yoksa kitap ismi */
       /* ufak pencereler: silsor.js */
       if (var_) return HPSilSor(var_.ad, function () { isaretYaz(tumIsaretler().filter(function (x) { return !(x.kod === KOD && x.s === s && x.ix === ix && x.off === off && x.len === len); })); isaretGoster(); });
-      /* taşınabilecekler: bu kitabınkiler; 5 işaret doluysa öbür kitaplarınkiler de */
-      var L = tumIsaretler(), dolu = L.length >= 5, bu = L.filter(function (x) { return x.kod === KOD; }).reverse();
+      /* taşınabilecekler: bu kitabınkiler; sınır doluysa öbür kitaplarınkiler de */
+      var L = tumIsaretler(), dolu = L.length >= HPIsaretSon, bu = L.filter(function (x) { return x.kod === KOD; }).reverse();
       var liste = bu.concat(dolu ? L.filter(function (x) { return x.kod !== KOD; }).reverse() : []);
       var yaz = function (cikan, ad, soz) {   /* çıkan işaretin yerine buradaki yazılır */
         var L2 = tumIsaretler(); if (cikan) L2 = L2.filter(function (y) { return !(y.t === cikan.t && y.kod === cikan.kod); });

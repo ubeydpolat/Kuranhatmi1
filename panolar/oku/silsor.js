@@ -23,6 +23,7 @@
     ".silS .r i{flex:none;width:14px;height:14px;box-sizing:border-box;border-radius:50%;border:1.5px solid #d9ad3f}.silS .r.on i{border-width:4.5px}.silS .r.on{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}" +
     ".silS .r u{flex:1;min-width:0;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.silS .r small{flex:none;max-width:50%;margin:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}";
   document.head.appendChild(s);
+  var SON = window.HPIsaretSon = 20;   /* en çok işaret; Risale-i Nur ve Kur'an ayrı ayrı sayılır */
   var ISARET = '<svg viewBox="4.500 1.500 15 21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-5-6 5z"/></svg>';
   function ac(ic, etiket, tamam, yer) {
     var d = document.createElement("div"), vv = window.visualViewport, basildi = false;
@@ -75,7 +76,7 @@
         [].forEach.call(d.querySelectorAll("[data-sek]"), function (b) { b.classList.toggle("on", b.dataset.sek === sek); b.setAttribute("aria-selected", b.dataset.sek === sek); });
       }
       not.textContent = tasi ? (L.length > 1 ? "Seçtiğiniz işaret" : "Bu işaret") + " eski yerinden kalkar, buraya konur."
-        : o.dolu ? "En çok 5 işaret konabilir. Yenisi için silinecek olanı seçin." : "";
+        : o.dolu ? "En çok " + SON + " işaret konabilir. Yenisi için silinecek olanı seçin." : "";
       not.hidden = !not.textContent;
       kay.textContent = tasi ? "Taşı" : o.dolu ? "Sil ve kaydet" : "Kaydet";
       kay.disabled = (tasi || !!o.dolu) && secili < 0;
