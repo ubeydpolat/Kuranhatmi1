@@ -1,0 +1,90 @@
+/* Yer işareti ekranlarının ufak pencereleri (kitap menüsü, Kur'an ve Risale-i Nur okuma sayfaları ortak).
+   HPSilSor(ad, sil, yer): silme onayı. yer: pencerenin konacağı eleman (yoksa sayfa); o kapanınca pencere de gider.
+   HPIsaretSor({ baslik, ad, ornek, liste, dolu, kaydet, tasi }): yeni işaret mi, mevcut işaret mi taşınsın.
+     liste: taşınabilecek işaretler [{ x: işaret, ad, alt, uzun: alt yazı ismin altına insin }]; boşsa yalnız ad sorulur. dolu: sınıra gelindi, yeni işaret birinin yerine geçer.
+     kaydet(yazılan ad, yerine geçilecek işaret ya da null) · tasi(işaret)
+   Vazgeç, pencerenin dışı ya da Esc kapatır. */
+(function () {
+  "use strict";
+  var s = document.createElement("style");
+  s.textContent = ".silS{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.4)}" +
+    ".silS>div{width:100%;max-width:290px;box-sizing:border-box;padding:14px;border-radius:16px;border:1.5px solid #d9ad3f;background:var(--kart,var(--card,#fffdf6));color:var(--ink);text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.35)}" +
+    ".silS b{display:block;font-size:1.05rem;font-weight:800;overflow-wrap:anywhere}.silS p{margin:3px 0 12px;font-size:.98rem}" +
+    ".silS b svg{width:15px;height:18px;margin-right:8px;vertical-align:-3px;color:var(--dY,#245e4a)}" +
+    ".silS input{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:8px 12px;border-radius:11px;border:1.5px solid var(--line,var(--cizgi,#e2d3ae));background:var(--sayfa,transparent);color:var(--ink);font:inherit}.silS input:focus{outline:none;border-color:#d9ad3f}" +
+    ".silS small{display:block;margin:-2px 0 10px;font-size:.85rem;opacity:.8}" +
+    ".silS span{display:flex;gap:8px}.silS button{flex:1;min-height:40px;padding:0 8px;border-radius:11px;border:1.5px solid var(--line,var(--cizgi,#e2d3ae));background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}" +
+    ".silS button.k{border-color:#d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);font-weight:800}.silS button.s{background:#a3341f;border-color:#a3341f;color:#fff;font-weight:800}" +
+    ".silS [hidden]{display:none!important}.silS em{font-style:normal}.silS button:disabled{opacity:.45;cursor:default}" +
+    ".silS .sek{gap:0;margin:10px 0;border:1.5px solid var(--line,var(--cizgi,#e2d3ae));border-radius:11px;overflow:hidden}.silS .sek button{min-height:34px;padding:0 4px;border:0;border-radius:0;font-size:.92rem}" +
+    ".silS .sek .on{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);font-weight:800}" +
+    ".silS .liste{max-height:min(220px,34vh);overflow-y:auto;margin:0 0 10px;border:1.5px solid var(--line,var(--cizgi,#e2d3ae));border-radius:11px}" +
+    ".silS .r{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:4px 10px;border:0;border-radius:0;text-align:left}.silS .r+.r{border-top:1px solid var(--line,var(--cizgi,#e2d3ae))}" +
+    ".silS .r i{flex:none;width:14px;height:14px;box-sizing:border-box;border-radius:50%;border:1.5px solid #d9ad3f}.silS .r.on i{border-width:4.5px}.silS .r.on{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}" +
+    ".silS .r u{flex:1;min-width:0;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.silS .r small{flex:none;max-width:50%;margin:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".silS .r.iki{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px}.silS .r.iki i{grid-row:1/3}.silS .r.iki u,.silS .r.iki small{grid-column:2;max-width:none;line-height:1.25}";
+  document.head.appendChild(s);
+  var SON = window.HPIsaretSon = 20;   /* en çok işaret; Risale-i Nur ve Kur'an ayrı ayrı sayılır */
+  var ISARET = '<svg viewBox="4.500 1.500 15 21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-5-6 5z"/></svg>';
+  function ac(ic, etiket, tamam, yer) {
+    var d = document.createElement("div"), vv = window.visualViewport, basildi = false;
+    d.className = "silS"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", etiket);
+    d.innerHTML = "<div>" + ic + "</div>";
+    var klavye = function () { d.style.paddingBottom = 20 + Math.max(0, innerHeight - vv.height - vv.offsetTop) + "px"; };   /* klavye açılınca pencere üstünde kalır */
+    var tus = function (e) { if (e.key === "Escape") kapa(); };
+    var kapa = function () { d.remove(); document.removeEventListener("keydown", tus); if (vv) vv.removeEventListener("resize", klavye); };
+    var bitir = function () { kapa(); tamam(d); };
+    /* uzun basıştan parmak kalkınca tarayıcının ürettiği tık sayılmaz: dokunuş pencerede başlamış olmalı (klavyeyle basışta detail 0) */
+    d.addEventListener("pointerdown", function () { basildi = true; });
+    d.addEventListener("mousedown", function (e) { if (!basildi) e.preventDefault(); });   /* aynı tık ad kutusuna düşüp klavyeyi açmasın */
+    d.onclick = function (e) {
+      e.stopPropagation(); if (!basildi && e.detail) return;
+      var b = e.target.closest("button"); if (b && (b.dataset.sek || b.dataset.r)) return d.sec(b);
+      if (b && b.disabled) return;
+      if (b && b.dataset.t) bitir(); else if (b || e.target === d) kapa();
+    };
+    d.onkeydown = function (e) { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); if (!d.querySelector("[data-t]").disabled) bitir(); } };
+    document.addEventListener("keydown", tus); if (vv) vv.addEventListener("resize", klavye);
+    (yer || document.body).appendChild(d); return d;
+  }
+  window.HPSilSor = function (ad, sil, yer) {
+    var d = ac('<b></b><p>İşaret silinsin mi?</p><span><button type="button">Vazgeç</button><button type="button" class="s" data-t="1">Sil</button></span>', "İşaret silinsin mi?", sil, yer);
+    d.querySelector("b").textContent = ad; d.querySelector("button").focus({ preventScroll: true });
+  };
+  /* satırdaki işaretler; dokunulan seçilir */
+  function satirlar(L) {
+    return L.map(function (x, i) { return '<button type="button" class="r" role="radio" aria-checked="false" data-r="' + i + '"><i></i><u></u><small></small></button>'; }).join("");
+  }
+  window.HPIsaretSor = function (o) {
+    var L = o.liste || [], sek = "yeni", sec = { yeni: -1, tasi: L.length === 1 ? 0 : -1 };
+    var d = ac("<b>" + ISARET + "<em></em></b>" +
+      (L.length ? '<span class="sek" role="tablist"><button type="button" role="tab" data-sek="yeni">Yeni işaret</button><button type="button" role="tab" data-sek="tasi">Mevcudu taşı</button></span>' : "") +
+      '<input maxlength="30" enterkeyhint="done" aria-label="İşaret adı"><small class="acik"></small>' +
+      (L.length ? '<div class="liste" role="radiogroup">' + satirlar(L) + "</div>" : "") +
+      '<span><button type="button">Vazgeç</button><button type="button" class="k" data-t="1"></button></span>', "İşaret ekle", function () {
+        var x = L[sec[sek]];
+        if (sek === "tasi") o.tasi(x.x); else o.kaydet(inp.value.trim(), o.dolu ? x.x : null);
+      });
+    var inp = d.querySelector("input"), not = d.querySelector(".acik"), kay = d.querySelector(".k"), kutu = d.querySelector(".liste");
+    inp.value = o.ad || ""; inp.placeholder = o.ornek || "İşaret adı"; d.querySelector("em").textContent = o.baslik;
+    L.forEach(function (x, i) { var r = kutu.children[i]; r.querySelector("u").textContent = x.ad; if (x.uzun) r.classList.add("iki"); r.querySelector("small").textContent = x.alt; });
+    function ciz() {
+      var tasi = sek === "tasi", secili = sec[sek];
+      inp.hidden = tasi;
+      if (kutu) {
+        kutu.hidden = !tasi && !o.dolu;
+        [].forEach.call(kutu.children, function (r, i) { r.classList.toggle("on", i === secili); r.setAttribute("aria-checked", i === secili); });
+        [].forEach.call(d.querySelectorAll("[data-sek]"), function (b) { b.classList.toggle("on", b.dataset.sek === sek); b.setAttribute("aria-selected", b.dataset.sek === sek); });
+      }
+      not.textContent = tasi ? (L.length > 1 ? "Seçtiğiniz işaret" : "Bu işaret") + " eski yerinden kalkar, buraya konur."
+        : o.dolu ? "En çok " + SON + " işaret konabilir. Yenisi için silinecek olanı seçin." : "";
+      not.hidden = !not.textContent;
+      kay.textContent = tasi ? "Taşı" : o.dolu ? "Sil ve kaydet" : "Kaydet";
+      kay.disabled = (tasi || !!o.dolu) && secili < 0;
+    }
+    d.sec = function (b) { if (b.dataset.sek) sek = b.dataset.sek; else sec[sek] = +b.dataset.r; ciz(); };
+    ciz();
+  };
+  /* sayfa başındaki "işaretli" yazısı gibi yerler için aynı çizim */
+  window.HPIsaretSim = ISARET;
+})();
