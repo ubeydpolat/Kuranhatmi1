@@ -933,7 +933,7 @@ const HatimYerAl = (function () {
     if (j.pr === undefined && j.sha === undefined) return { s: s, is: is };
     const pr = Math.floor(+j.pr), sha = String(j.sha || '');
     if (!(pr > 0) || !/^[0-9a-f]{40}$/.test(sha)) return null;   /* eksik yayın sorusu düğmesiz, düz haber olarak kalır */
-    const o = { s: s, is: is, pr: pr, sha: sha }, a = props_().getProperty('github_yayin');
+    const o = { s: s, is: is, pr: pr, sha: sha, dg: String(j.degisiklik || '').replace(/\s+/g, ' ').trim().slice(0, 300) }, a = props_().getProperty('github_yayin');
     if (a) try { const g = gh_('/pulls/' + pr, a); if (g.kod === 200) o.ad = String(g.j.title || '').slice(0, 160); } catch (e) {}
     return o;
   }
@@ -945,6 +945,18 @@ const HatimYerAl = (function () {
     const kod = gh_('/git/blobs', a, 'post', { content: 'anahtar denemesi', encoding: 'utf-8' }).kod;
     if (kod !== 201) return { hata: kod === 401 ? 'GitHub bu anahtarı tanımadı. Tamamını kopyaladığınızdan emin olun.' : kod === 403 || kod === 404 ? 'Anahtarın bu depoya yazma izni yok. Depo olarak Kuranhatmi1, izin olarak Contents: Read and write seçilmeli.' : 'GitHub şu an cevap vermedi (' + kod + '), biraz sonra yeniden deneyin.' };
     P.setProperty('github_yayin', a); return { yayin: 1 };
+  }
+  /* Değişiklik listesinin satırı yayından sonra buradan yazılır: dalda dursaydı her yayında listenin başı çakışır, iş yayınlanamazdı */
+  function degisiklikYaz_(y, a) {
+    const yol = '/contents/panolar/oku/degisiklik.json';
+    for (let i = 0; i < 3; i++) try {
+      const g = gh_(yol + '?ref=main', a); if (g.kod !== 200) continue;
+      const eski = Utilities.newBlob(Utilities.base64Decode(String(g.j.content).replace(/\s/g, ''))).getDataAsString('UTF-8');
+      const yeni = eski.replace(/^\s*\[\s*/, () => '[' + JSON.stringify({ t: Utilities.formatDate(new Date(), 'Europe/Istanbul', "yyyy-MM-dd'T'HH:mm"), y: y }) + ',\n');
+      if (JSON.parse(yeni).length !== JSON.parse(eski).length + 1) return false;
+      if (gh_(yol, a, 'put', { message: 'Değişiklik listesi: ' + y.slice(0, 80), content: Utilities.base64Encode(yeni, Utilities.Charset.UTF_8), sha: g.j.sha, branch: 'main' }).kod === 200) return true;
+    } catch (e) {}
+    return false;
   }
   function onayla_(b) {
     const c = b.c === 'evet' ? 'evet' : b.c === 'hayir' ? 'hayir' : '', id = String(b.id || '');
@@ -975,7 +987,7 @@ const HatimYerAl = (function () {
         m = gh_('/pulls/' + o.pr + '/merge', a, 'put', { merge_method: 'squash', sha: o.sha });
         if (m.kod !== 405 && m.kod !== 409) break;
       }
-      if (m.kod === 200) { kapat('evet'); return { ok: 1, c: 'evet', not: '✓ Yayınlandı. Bir iki dakika içinde uygulamaya gelir.' }; }
+      if (m.kod === 200) { kapat('evet'); if (o.dg) degisiklikYaz_(o.dg, a); return { ok: 1, c: 'evet', not: '✓ Yayınlandı. Bir iki dakika içinde uygulamaya gelir.' }; }
       if (m.kod === 405 || m.kod === 409) return olmadi('Bu arada yayınlanan başka bir işle çakışıyor.');
       if (m.kod === 401 || m.kod === 403 || m.kod === 404) return { kur: 1, hata: 'Anahtarın yayınlama izni yok, yeniden girilmesi gerekiyor.' };
       return { hata: 'GitHub şu an yayınlayamadı (' + m.kod + '), biraz sonra yeniden deneyin.' };

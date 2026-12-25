@@ -178,7 +178,7 @@
     var g = gunNo(), O = LSj("hp_aile_eb", {}), D = ONIZ ? [] : LSj("hp_aile_ben", []), h = "";
     D.forEach(function (e) { (e.L || []).forEach(function (y) {
       if (!(e.Y || {})[y[0]]) return; var k = e.t.slice(0, 16), ok = (O[k + "|" + y[0]] || []).some(function (z) { return z[1] <= g && g <= z[2]; }), b = bugunku(y[1]);
-      h += '<div class="yer hs" role="link" tabindex="0" data-u="' + esc("../kuran-oku/?" + y[1] + "&hb=" + encodeURIComponent(y[0]) + "&aile=" + k + "&y=1&geri=" + encodeURIComponent(location.origin + location.pathname)) + '"><span class="ik">' + (/Cevşen/i.test(y[0]) ? "📿" : /Üç Aylar/i.test(y[0]) ? "🌙" : "📖") + '</span><span class="ad"><b>' + esc(hatimAd(y[0], y[1])) + '</b><span class="ek sg">' + esc(tamlayan(e.ad)) + ' hatim yeri</span></span><span class="sag">' + esc(b) + (ok ? '<em class="dr tm">✓</em>' : "") + '</span><span class="ok">›</span></div>';
+      h += '<div class="yer hs" role="link" tabindex="0" data-u="' + esc("../kuran-oku/?" + y[1] + "&hb=" + encodeURIComponent(y[0]) + "&aile=" + k + "&y=1&geri=" + encodeURIComponent(location.origin + location.pathname)) + '"><span class="ik">' + (/Cevşen/i.test(y[0]) ? "📿" : /Üç Aylar/i.test(y[0]) ? "🌙" : "📖") + '</span><span class="ad"><b>' + esc(hatimAd(y[0], y[1])) + '</b><span class="ek sg">' + esc(tamlayan(e.ad)) + ' hatim yeri</span></span><span class="sag">' + esc(b) + (ok ? hpTik((O[k + "|" + y[0]] || []).some(function (z) { return z[1] > g; })) : "") + '</span><span class="ok">›</span></div>';
     }); });
     var d = yerlestir("aileYer", h); if (!d) return;
     var git = function (e) { var r = e.target.closest("[data-u]"); if (r) location.href = r.getAttribute("data-u"); };
