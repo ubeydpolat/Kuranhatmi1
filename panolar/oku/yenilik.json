@@ -36,5 +36,6 @@
 {"id": "n:20261224-tam-sayfa", "t": "2026-12-24T15:45", "s": "📖", "y": "Tam mushaf sayfası", "alt": "Kur'an'da üstteki sayfa numarasına basılı tutup açın; her çevirişte bir sayfa baştan sona gelir."},
 {"id": "n:20261224-saga-sola", "t": "2026-12-24T18:35", "s": "↔", "y": "Sayfayı sağa-sola çevirme", "alt": "Sayfa yana çekince çevrilir, yukarı-aşağı satır kayar. Üstteki sayfa numarasına basılı tutunca değişir.", "eski": 1},
 {"id": "n:20261224-ayarlar", "t": "2026-12-24T23:28", "s": "⚙️", "y": "Ayarlar", "alt": "Renk tonu, sayfa geçişi ve satır arası artık ☰ Menü → Ayarlar'da; kısayolları da orada yazar."},
-{"id": "n:20261225-risale-tam-ekran", "t": "2026-12-25T07:45", "s": "📖", "y": "Risale'de tam ekran sayfa", "alt": "Risale-i Nur'da üstteki sayfa numarasına basılı tutup açın; sayfa bütün ekranı kaplar."}
+{"id": "n:20261225-risale-tam-ekran", "t": "2026-12-25T07:45", "s": "📖", "y": "Risale'de tam ekran sayfa", "alt": "Risale-i Nur'da üstteki sayfa numarasına basılı tutup açın; sayfa bütün ekranı kaplar."},
+{"id": "n:20261225-hizb-secde", "t": "2026-12-25T07:46", "s": "۩", "y": "Hizb ve secde haberi", "alt": "Kur'an okurken yeni hizbe geçince ve secde ayeti gelince kısa bir haber çıkar; secde ayetleri yeşil yazılır."}
 ]
