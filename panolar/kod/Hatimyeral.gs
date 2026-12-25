@@ -750,7 +750,11 @@ const HatimYerAl = (function () {
       const f = it.next(); if (!/^bildirim-kuyruk.*\.json$/.test(f.getName())) continue; n++;
       let j = null; try { j = JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (e) {}
       try { f.setTrashed(true); } catch (e) { continue; }
-      const konu = String(j && j.baslik || '').trim(); if (konu) bildir_('📌 ' + konu, String(j.metin || ''), { tur: 'gorev' });
+      const konu = String(j && j.baslik || '').trim(); if (!konu) continue;
+      const o = onayAl_(j);
+      /* aynı işin yeni sorusu gelince eskisi kapanır: eski kartla yeni iş onaylanamaz */
+      if (o) try { IC.kilitle_(() => { const L = talepOku_(true); L.forEach(t => { if (t.onay && !t.onay.c && (t.onay.is === o.is || (o.pr && t.onay.pr === o.pr))) { t.onay.c = 'eski'; t.gor = true; } }); talepKaydet_(L); }); } catch (e) {}
+      bildir_('📌 ' + konu, String(j.metin || ''), { tur: 'gorev', onay: o });
     }
   }
 
@@ -805,6 +809,7 @@ const HatimYerAl = (function () {
     L.unshift({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: new Date().toISOString(), tur: tur,
       pano: kayit.pano || '', isim: String(kayit.isim || '').slice(0, 80), yer: String(kayit.yer || '').slice(0, 200),
       konu: String(konu || '').slice(0, 160), metin: String(metin || '').slice(0, 1500), gor: false, bitti: !(tur === 'talep' || tur === 'aksaklik' || tur === 'genc') });
+    if (kayit.onay) L[0].onay = kayit.onay;
     talepKaydet_(L);
   }
   /* Hareket: yalnız bilgi ekranına yazılır (ortak okumada yer alma/bırakma, yeni kayıt) */
@@ -900,7 +905,7 @@ const HatimYerAl = (function () {
       P.setProperty('claude_talimat', a); return { kurulu: 1 };
     }
     const a = P.getProperty('claude_talimat'), m = String(b.m || '').trim().slice(0, 20000);
-    if (!m || !a) return { kurulu: a ? 1 : 0 };
+    if (!m || !a) return { kurulu: a ? 1 : 0, yayin: P.getProperty('github_yayin') ? 1 : 0 };
     /* cevap telefona ulaşmayıp yeniden gönderilirse aynı talimat ikinci kez başlatılmaz */
     const c = CacheService.getScriptCache(), ck = 'cltl_' + String(b.i || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
     return IC.kilitle_(() => {
@@ -911,6 +916,71 @@ const HatimYerAl = (function () {
       return { kurulu: 1, hata: kod === 401 ? 'Anahtar geçersiz, yeniden girilmesi gerekiyor.' : kod === 429 ? 'Claude kullanım sınırı doldu, biraz sonra yeniden deneyin.' : 'Claude şu an almadı (' + kod + '), biraz sonra yeniden deneyin.' };
     });
   }
+  /* Claude'un onay soruları (CLAUDE.md "Uygulamadan onay"): kuyruk dosyasındaki soru, ait olduğu işle (is) birlikte 📌 kaydına yazılır.
+     Yayın sorusunda pr + sha da vardır: "Yayınla"ya basınca birleştirmeyi Claude değil, yöneticinin kendi GitHub anahtarıyla bu sunucu yapar;
+     yalnız sorulan sürüm (sha) birleşir, iş sonradan değiştiyse yayınlanmaz. Yayın dışındaki cevap Claude'a yazı olarak iletilir.
+     Anahtar yalnız Script Properties'te durur, hiçbir cevapta geri verilmez. Bir soru yalnız bir kez cevaplanır (onay.c: evet | hayir | eski). */
+  const GH_DEPO = 'https://api.github.com/repos/ubeydpolat/kuranhatmi1';
+  function gh_(yol, a, method, veri) {
+    const o = { method: method || 'get', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + a, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } };
+    if (veri) { o.contentType = 'application/json'; o.payload = JSON.stringify(veri); }
+    const y = UrlFetchApp.fetch(GH_DEPO + yol, o); let j = {}; try { j = JSON.parse(y.getContentText()) || {}; } catch (e) {}
+    return { kod: y.getResponseCode(), j: j };
+  }
+  function onayAl_(j) {
+    const s = String(j.soru || '').trim().slice(0, 300), is = String(j.is || '');
+    if (!s || !/^cmsg_[A-Za-z0-9]{10,90}$/.test(is)) return null;
+    if (j.pr === undefined && j.sha === undefined) return { s: s, is: is };
+    const pr = Math.floor(+j.pr), sha = String(j.sha || '');
+    if (!(pr > 0) || !/^[0-9a-f]{40}$/.test(sha)) return null;   /* eksik yayın sorusu düğmesiz, düz haber olarak kalır */
+    const o = { s: s, is: is, pr: pr, sha: sha }, a = props_().getProperty('github_yayin');
+    if (a) try { const g = gh_('/pulls/' + pr, a); if (g.kod === 200) o.ad = String(g.j.title || '').slice(0, 160); } catch (e) {}
+    return o;
+  }
+  function githubKur_(b) {
+    const P = props_(), a = String(b.a || '').replace(/\s+/g, '');
+    if (!a) { P.deleteProperty('github_yayin'); return { yayin: 0 }; }
+    if (!/^github_pat_[A-Za-z0-9_]{40,300}$/.test(a)) return { hata: 'Bu yazı anahtara benzemiyor. Anahtar “github_pat_” ile başlar.' };
+    /* yazma izni, hiçbir dosyaya bağlanmayan boş bir parça yazılarak denenir (uygulamada bir şey değişmez) */
+    const kod = gh_('/git/blobs', a, 'post', { content: 'anahtar denemesi', encoding: 'utf-8' }).kod;
+    if (kod !== 201) return { hata: kod === 401 ? 'GitHub bu anahtarı tanımadı. Tamamını kopyaladığınızdan emin olun.' : kod === 403 || kod === 404 ? 'Anahtarın bu depoya yazma izni yok. Depo olarak Kuranhatmi1, izin olarak Contents: Read and write seçilmeli.' : 'GitHub şu an cevap vermedi (' + kod + '), biraz sonra yeniden deneyin.' };
+    P.setProperty('github_yayin', a); return { yayin: 1 };
+  }
+  function onayla_(b) {
+    const c = b.c === 'evet' ? 'evet' : b.c === 'hayir' ? 'hayir' : '', id = String(b.id || '');
+    if (!c) return { hata: 'Cevap anlaşılamadı.' };
+    return IC.kilitle_(() => {
+      const L = talepOku_(true), x = L.filter(t => t.id === id)[0], o = x && x.onay;
+      if (!o) return { hata: 'Bu soru bulunamadı.' };
+      if (o.c === 'eski') return { bitti: 1, hata: 'Bu soru artık geçerli değil, yerine yenisi gelir.' };
+      if (o.c) return { ok: 1, c: o.c, not: 'Bu soru daha önce cevaplanmış: ' + (o.c === 'evet' ? 'Evet' : 'Hayır') + '.' };
+      const kapat = d => { o.c = d; o.ct = new Date().toISOString(); x.gor = true; talepKaydet_(L); };
+      const ilet = m => claude_({ op: 'talepClaude', i: 'onay' + id + c, m: 'Uygulamadan cevap\n\nİş: ' + o.is + (o.pr ? '\nPR: ' + o.pr : '') + '\nSoru: ' + o.s + '\n' + m });
+      if (!o.pr || c === 'hayir') {
+        const y = ilet('Cevap: ' + (c === 'evet' ? 'Evet' : 'Hayır')); if (!y.gitti) return { hata: y.hata || 'Claude\'a gönderme kurulu değil.' };
+        kapat(c); return { ok: 1, c: c, not: '✓ Cevabınız Claude\'a iletildi.' };
+      }
+      const a = props_().getProperty('github_yayin'); if (!a) return { kur: 1 };
+      const g = gh_('/pulls/' + o.pr, a);
+      if (g.kod === 401) return { kur: 1, hata: 'GitHub anahtarının süresi dolmuş ya da iptal edilmiş, yeniden girilmesi gerekiyor.' };
+      if (g.kod !== 200) return { hata: 'GitHub şu an cevap vermedi (' + g.kod + '), biraz sonra yeniden deneyin.' };
+      if (g.j.merged) { kapat('evet'); return { ok: 1, c: 'evet', not: '✓ Bu iş zaten yayınlanmış.' }; }
+      if (g.j.state !== 'open') { kapat('eski'); return { bitti: 1, hata: 'Bu iş kapatılmış, yayınlanacak bir şey kalmamış.' }; }
+      const olmadi = n => { kapat('eski'); let y = {}; try { y = ilet('Kullanıcı "Yayınla"ya bastı ama yayınlanmadı: ' + n + ' Dalı güncelleyip denedikten sonra yeni onay sorusu bırakın.'); } catch (e) {}
+        return { bitti: 1, hata: 'Yayınlanmadı: ' + n + (y.gitti ? ' Claude\'a haber verildi, düzeltip yeniden soracak.' : ' Claude\'a yazmanız gerekiyor.') }; };
+      if (!g.j.head || g.j.head.sha !== o.sha || !g.j.base || g.j.base.ref !== 'main') return olmadi('İş bu sorudan sonra değişmiş.');
+      let m = null;
+      for (let i = 0; i < 2; i++) {
+        if (i) Utilities.sleep(2500);
+        m = gh_('/pulls/' + o.pr + '/merge', a, 'put', { merge_method: 'squash', sha: o.sha });
+        if (m.kod !== 405 && m.kod !== 409) break;
+      }
+      if (m.kod === 200) { kapat('evet'); return { ok: 1, c: 'evet', not: '✓ Yayınlandı. Bir iki dakika içinde uygulamaya gelir.' }; }
+      if (m.kod === 405 || m.kod === 409) return olmadi('Bu arada yayınlanan başka bir işle çakışıyor.');
+      if (m.kod === 401 || m.kod === 403 || m.kod === 404) return { kur: 1, hata: 'Anahtarın yayınlama izni yok, yeniden girilmesi gerekiyor.' };
+      return { hata: 'GitHub şu an yayınlayamadı (' + m.kod + '), biraz sonra yeniden deneyin.' };
+    });
+  }
   function talep_(b) {
     if (b.op === 'talepGiris') return giris_(b);   /* herkese açık: okuma uygulaması açılınca */
     if (b.op === 'talepOturum') return oturum_(b);   /* herkese açık: okuma uygulaması açıkken aralıklarla ve kapanınca */
@@ -918,6 +988,8 @@ const HatimYerAl = (function () {
     if (/^talepPush/.test(b.op)) return b.op === 'talepPushDene' ? (sifreDogru_(b.k) ? { kod: pushGonder_(String(b.e || '-')) } : { error: 'auth' }) : push_(b);
     if (!sifreDogru_(b.k)) return { error: 'auth' };
     if (b.op === 'talepClaude' || b.op === 'talepClaudeKur') return claude_(b);
+    if (b.op === 'talepGithubKur') return githubKur_(b);
+    if (b.op === 'talepOnay') return onayla_(b);
     if (b.op === 'talepListe' && b.say) { const Y = talepOku_().filter(t => !t.gor), g = Y.filter(t => t.tur === 'gorev').length; return { yeni: Y.length, gorev: g, kisi: Y.length - g, push: b.pe ? pushListe_().some(x => x.e === String(b.pe)) : undefined }; }   /* kisi: 🔔 düğmesinin sayısı · gorev: talimat düğmesinin sayısı (Claude'dan gelen 📌) */
     if (b.op === 'talepListe' && b.arsiv) {   /* Daha eski bildirimler: 1 = en yeni arşiv */
       const n = arsivSay_() - Math.floor(+b.arsiv) + 1; if (!(n >= 1)) return { liste: [], eski: false };
@@ -2179,7 +2251,7 @@ const HatimYerAl = (function () {
     return { ids: hfTkIds_(), tamam: !!d.tamam };
   }
 
-  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
+  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
