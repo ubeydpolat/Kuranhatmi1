@@ -12,6 +12,9 @@
      kendi GitHub anahtarıyla yapar (Hatimyeral.gs: onayla_). Anahtar telefonda saklanmaz.
    - Yenilik sorusu (yenilik.json, "Okuyuculara duyurulsun mu?": Hayır / Duyur): cevaplanana dek pencerede durur; düğmedeki sayıda yalnız görülene dek yer alır.
    - Değişiklikler (degisiklik.json): pencerede bağlantı; sayıya katılmaz. Ana ekranda ayrıntılı sayfası açılır (yonetici.js: HPYon).
+   Ses ve titreşim: uygulama açıkken yeni haber gelince kısa bir zil sesi ve titreşim (HPHaberSes; 🔔 sayısı artınca yonetici.js de çağırır).
+   Aynı haber sayfa değişince yeniden çalmaz (hp_tl_ses). Pencerenin altından kapatılır (hp_ses_kapali): web sayfası telefonun sessizde
+   olduğunu bilemez. Uygulama kapalıyken gelen telefon bildiriminin sesi ayrıdır (sw.js: push), bundan etkilenmez.
    HPSecili (risale-oku): araç çubuğuyla seçilmiş metin { s: sayfa, m: metin }. */
 (function () {
   "use strict";
@@ -84,6 +87,29 @@
   function el(ad, sinif, y) { var e = document.createElement(ad); if (sinif) e.className = sinif; if (y != null) e.textContent = y; return e; }
   function dugmeYap(sinif, y, f) { var b = el("button", sinif, y); b.type = "button"; b.onclick = f; return b; }
 
+  /* ---- haber sesi ve titreşim ---- */
+  var sesSon = 0;
+  function sesCal() {
+    if (LSg("hp_ses_kapali") || document.hidden || Date.now() - sesSon < 4000) return; sesSon = Date.now();   /* aynı anda gelen birkaç haber bir kez çalar */
+    try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+    try {
+      var A = window.AudioContext || window.webkitAudioContext, c = new A(), kapat = function () { if (c.state !== "closed") c.close(); };
+      [[880, 0], [1318.5, 0.16]].forEach(function (n) {
+        var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + 0.05 + n[1];
+        o.frequency.value = n[0]; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+        o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.75);
+      });
+      setTimeout(kapat, 1500);   /* tarayıcı ekrana hiç dokunulmadan ses çalmaya izin vermezse sessizce kapanır */
+    } catch (e) {}
+  }
+  function sesYeni(ids) {
+    if (document.hidden) return;
+    var E = []; try { E = JSON.parse(LSg("hp_tl_ses")) || []; } catch (e) {}
+    var Y = ids.filter(function (i) { return E.indexOf(i) < 0; }); if (!Y.length) return;
+    LSs("hp_tl_ses", JSON.stringify(E.concat(Y).slice(-60))); sesCal();
+  }
+  window.HPHaberSes = sesCal;
+
   /* ---- cevaplar: sunucudan yalnız yönetici şifresiyle okunur. Önce kısa sayı sorulur (say), değiştiyse liste alınır ---- */
   var CV = [], sonSayi = null, sonBak = 0, suruyor = false;
   function sor(o) {
@@ -104,6 +130,7 @@
           .map(function (t) { return { id: t.id, y: String(t.konu || "").replace(/^📌\s*/, ""), a: String(t.metin || ""), o: t.onay && !t.onay.c ? t.onay : null }; });
         sonSayi = n; say();
         if (CV.some(function (x) { return eski.indexOf(x.id) < 0; })) haber();
+        sesYeni(CV.map(function (x) { return x.id; }));
         var P = document.getElementById("hpTlP"); if (P && P.cevapCiz) P.cevapCiz();
       });
     }).catch(function () {}).then(function () { suruyor = false; });
@@ -125,7 +152,7 @@
       /* karar sohbetten verilmiş olabilir: sormadan önce sunucudaki kararlar alınır */
       return sor({ op: "okuAyar" }).then(function (j) { if (j.yn) LSs("hp_yn_acik", JSON.stringify(j.yn)); return L; });
     }).then(function (L) {
-      var once = ynYeni(); YN = ynAyikla(L); say(); if (ynYeni() > once && !CV.length && !gidiyor) haber("Yenilik sorusu var"); pencereCiz();
+      var once = ynYeni(); YN = ynAyikla(L); say(); if (ynYeni() > once && !CV.length && !gidiyor) haber("Yenilik sorusu var"); if (ynYeni()) sesYeni(YN.filter(function (x) { return x.t > LSg("hp_yn_son"); }).map(function (x) { return x.id; })); pencereCiz();
     }).catch(function () { ynSon = 0; });
   }
   addEventListener("hp-yenilik", function () { YN = ynAyikla(YN); say(); pencereCiz(); });   /* Yenilikler sayfasında karar verilince */
@@ -239,7 +266,10 @@
       var t = yazi(L); LSs("hp_tl_son", t); LSs("hp_tl_saat", String(Date.now()));
       gonder(t, function () { LSs("hp_tl_liste", ""); ciz(); });
     }));
-    d.appendChild(dg); d.appendChild(not); d.appendChild(ol); d.appendChild(alt); d.appendChild(lk); d.appendChild(kp);
+    d.appendChild(dg); d.appendChild(not); d.appendChild(ol); d.appendChild(alt); d.appendChild(lk);
+    var sesB = dugmeYap("link", "", function () { var ac = !!LSg("hp_ses_kapali"); LSs("hp_ses_kapali", ac ? "" : "1"); sesYaz(); if (ac) { sesSon = 0; sesCal(); } });
+    function sesYaz() { sesB.textContent = LSg("hp_ses_kapali") ? "Haber sesi ve titreşim kapalı · Aç" : "Haber sesi ve titreşim açık · Kapat"; }
+    sesYaz(); d.appendChild(sesB); d.appendChild(kp);
     var acZ = 0;
     function projeAc(is) { clearTimeout(acZ); var a = el("a"); a.href = PROJE + (is && typeof is === "string" ? "?thread=" + is : ""); a.target = "_blank"; a.rel = "noopener"; d.appendChild(a); a.click(); a.remove(); }
     function ekle() {
@@ -380,7 +410,7 @@
   /* cevabın telefon bildirimine dokununca (sw.js) pencere açılır, cevap gelince içine yazılır */
   function cevapAc() { sonBak = 0; cevapBak(); ac(); }
   if (location.hash === "#cevap") { try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {} cevapAc(); }
-  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.hpBildirim === "cevap") cevapAc(); });
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", function (e) { var m = e.data && e.data.hpBildirim; if (m === "cevap") cevapAc(); else if (m === "say") { sonBak = 0; cevapBak(); } });   /* say: telefona bildirim düştü, uygulama açıksa beklemeden bakılır */
   /* sayfa kaydırma tutamağı düğmenin üstüne gelince düğme çekilir, tutamak kullanılır */
   var hz = document.getElementById("hizli"), tk = hz && hz.querySelector(".tut");
   if (tk) new MutationObserver(function () {
