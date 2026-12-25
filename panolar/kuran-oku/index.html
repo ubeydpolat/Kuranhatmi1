@@ -58,6 +58,7 @@ HPTon.uygula();
   @font-face { font-family:"NurHareke"; src:url("osman-taha-harekeler.ttf") format("truetype"); font-display:swap; }
   /* Osman Taha hattı iki dosya hâlinde, değiştirilmeden kullanılır: harfler alt katmanda (NurYazi), harekeler üstteki katmanda (.hk, NurHareke) */
   .metin, .besmele, .sure .ar { position:relative; }
+  .sayfa .metin .hk { text-wrap:wrap; }   /* satırlar alttaki katmanla aynı yerden bölünsün: "pretty" yalnız bu katmanda etkili olup son satırlarda harekeleri kaydırıyordu */
   .hk { position:absolute; inset:0; padding:inherit; margin:0; background:none; font-family:"NurHareke","KuranYazi","Scheherazade New",serif; pointer-events:none; -webkit-user-select:none; user-select:none; }
   .hk .alt, .hk .nk, .hk .no, .hk .osm, .hk .dz, .hk .fars, .hk .cno, .hk .cicek, .hk .alti::after { visibility:hidden; }
   .hk .kay.isaret::before { content:""; display:inline-block; width:.42em; height:.5em; background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 22 26%22%3E%3Cpath d=%22M4 1h14v24l-7-6-7 6z%22 fill=%22%23d9ad3f%22 stroke=%22%238a6410%22 stroke-width=%221.4%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E") center/contain no-repeat; font-size:1em; vertical-align:super; margin-left:2px; visibility:hidden; }
@@ -127,6 +128,14 @@ HPTon.uygula();
   .alt { display:inline-block; width:0; direction:ltr; position:relative; left:.3em; font-family:system-ui,sans-serif; font-size:.34em; line-height:1; vertical-align:-1em; }
   .nk { display:inline-block; font-family:"KuranYazi",serif; font-size:.5em; line-height:1; vertical-align:-.45em; margin:0 .02em; }
   .vakf { display:inline-block; font-size:.5em; line-height:1; vertical-align:1.05em; margin:0 .02em 0 -.05em; }
+  /* Durak (secavend) işaretleri kırmızı. Harfe bitişik yazılan işaret (لا ج ۛ م س) harfle birlikte boyanır, ayrı renk almaz:
+     bu yüzden .drk içinde yer kaplamayan ayrı bir kutudadır (i), satırlar değişmez */
+  .vakf, .drk { color:var(--sad); }
+  .drk { position:relative; }
+  .drk i { position:absolute; top:0; right:0; line-height:normal !important; font-style:normal; margin:-.17em 0 0; }   /* satır yüksekliği ne olursa olsun yazıyla aynı taban çizgisinde */
+  .drk.mm i { margin:-.24em -.1em 0 0; }   /* م ayet gülüne değmesin */
+  .drk.iki i { margin-right:.2em; }   /* yan yana iki işaret (ۚۛ): ikincisi sola */
+  .drk.sk i { margin:-.5em -.48em 0 0; } .drk.sk + .drk.mm i { margin:-.12em .06em 0 0; }   /* sekte ile durak yan yana: س üstte, elifin üzerinde */
   .no { font-family:"MushafYazi",serif; color:var(--ayet); white-space:nowrap; font-size:1em; font-weight:700; }
   .secde { color:var(--vurgu); }
   /* Secde ayeti: yazısı yeşil (Allah lafzı kırmızı, ayet numarası kendi renginde kalır) */
@@ -1094,7 +1103,7 @@ HPTon.uygula();
     var v = a[0] * 1000 + a[1];
     return '<span class="ay' + (ek ? " ek" : "") + secdeS(a) + '" data-v="' + v + '">' + vakf(lafz(hzFars(yeh(esc(a[4]))))) + (a[3] ? '\u00a0<span class="secde">۩</span>' : "") + '\u00a0<span class="no">' + arSayi(a[1]) + "</span></span> ";
   }
-  /* "Allah" lafzı (bi'llâhi, li'llâhi, va'llâhu, allâhumme...) kırmızı; sonundaki vakf işareti siyah kalır */
+  /* "Allah" lafzı (bi'llâhi, li'llâhi, va'llâhu, allâhumme...) kırmızı; sonundaki vakf işareti kendi (durak) kırmızısında kalır */
   /* Osman Taha yazı tipi Farsça ye'yi (ی) birleştirmez: kelime içinde noktalı ي, sonda noktasız ى */
   /* Diyanet metni Osman Taha yazı tipine uyarlanır (yazı tipi değiştirilmez, yalnız metindeki işaretler):
      esre-i kasr (ٖ) ye'den önce esre; ye'siz (sıla, بِهٖ) esre + küçük ye (ۦ);
@@ -1115,13 +1124,18 @@ HPTon.uygula();
   function yeh(t) { t = uyarla(t); return t.replace(/\u06CC(?=[\u064B-\u065F\u0670\u06D6-\u06ED\u08D0-\u08FF]*[\u0620-\u064A\u066E-\u06D3\u06FA-\u06FC])/g, "\u064A").replace(/\u06CC/g, "\u0649"); }
   /* Yazı tipinde düzgün çıkmayan Türk mushafı vakf işaretleri küçük harf olarak, kelimeden AYRI kutuda yazılır
      (aynı kelimede kalınca harf gibi bağlanıp önceki harfi orta şekline sokuyordu: لَاَقْتُلَنَّكَ’deki kef gibi).
-     ؕ ط · ؗ ز · ࣕ ص · ࣖ ع · ࣗ ق · ࣞ قف ; nadir ۣ ۫ benzerine çevrilir */
+     ؕ ط · ؗ ز · ࣕ ص · ࣖ ع · ࣗ ق · ࣞ قف · ۘ م · ۜ س (yazı tipi son ikisini ز ve ط diye çiziyordu); nadir ۫ benzerine çevrilir */
   var VK = { "\u0615": "ط", "\u0617": "ز", "\u08D5": "ص", "\u08D6": "ع", "\u08D7": "ق", "\u08DE": "قف" };
   function vakf(t) {
-    return t.replace(/[\u0615\u0617\u08D5-\u08D7\u08DE]/g, function (c) { return '<span class="vakf">' + VK[c] + "</span>"; })
+    /* sekte (ۜ) kelimenin içindeyse son elifin arkasına alınır: kutu harflerin bağını koparmasın (مَرْقَدِنَا) */
+    return t.replace(/\u06DC([\u064B-\u0652]*\u0627)/g, "$1\u06DC").replace(/[\u0615\u0617\u08D5-\u08D7\u08DE]/g, function (c) { return '<span class="vakf">' + VK[c] + "</span>"; })
       .replace(/\uE020([^\uE021-\uE023]*)([\uE021-\uE023])/g, function (m, h, k) { return '<span class="alti ' + (k === "\uE021" ? "a1" : k === "\uE022" ? "a2" : /\u064D/.test(h) ? "a3 es" : "a3") + '">' + h + "</span>"; })
       .replace(/\uE011/g, '<span class="alt">○</span>').replace(/\uE012/g, '<span class="alt">◉</span>')
-      .replace(/\u06E3/g, "\u06DC").replace(/\u06EB/g, "\u06EC");
+      .replace(/([\u06D9\u06DA](?=[\u06D9\u06DB]))?([\u06D8-\u06DC])(?=(<span class="vakf"|\u06D8)?)/g, function (m, o, c, s) {
+        var K = function (k, x) { return '<span class="drk' + k + '"><i>' + x + "</i></span>"; };
+        return (o ? K("", o) : "") + (c === "\u06D8" ? K(" mm", '<span class="vakf">م</span>') : c === "\u06DC" ? K(s ? " sk" : "", '<span class="vakf">س</span>') : K(o ? " iki" : "", c));
+      })
+      .replace(/\u06EB/g, "\u06EC");
   }
   function lafz(t) { return t.replace(/(\S*لّٰه[\u064B-\u0652\u0670]*(?:م[\u064B-\u0652]*)?)/g, '<span class="lafz">$1</span>'); }
   function ayAdi(v) {
