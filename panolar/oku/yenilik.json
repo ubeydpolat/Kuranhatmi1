@@ -40,6 +40,7 @@
 {"id": "n:20261225-hizb-secde", "t": "2026-12-25T07:46", "s": "۩", "y": "Hizb ve secde haberi", "alt": "Kur'an okurken yeni hizbe geçince ve secde ayeti gelince kısa bir haber çıkar; secde ayetleri yeşil yazılır."},
 {"id": "n:20261225-risale-not", "t": "2026-12-25T08:26", "s": "📝", "y": "Risale'de not alma", "alt": "Risale-i Nur'da bir yeri seçip zincire dokunun, Not'u seçip yazın; notlarınız ☰ Menü → Notlarım'da durur."},
 {"id": "n:20261225-osmanlica-lugat", "t": "2026-12-25T08:53", "s": "📖", "y": "Lügatte Osmanlıca yazılış", "alt": "Risale-i Nur'da bir kelimeye basılı tutunca manasıyla birlikte Osmanlıca yazılışı da çıkar; lügatte Osmanlıca yazıp da arayabilirsiniz."},
-{"id": "n:20261225-okuma-suresi", "t": "2026-12-25T09:35", "s": "⏱", "y": "Günlük okuma süreniz", "alt": "Uygulamadan 5 dakika ve üzeri okuyunca ana ekranda o günkü süreniz görünür; dokunup günlük hedef de seçebilirsiniz."},
-{"id": "n:20261225-aile-takibi", "t": "2026-12-25T10:15", "s": "👨‍👩‍👧", "y": "Çocuğunuzun okumasını görün", "alt": "☰ Menü → Aile takibi: çocuğunuzun telefonundan kod alıp kendi telefonunuza yazın; ne okuduğu, süresi ve yerini okumuş görünüp görünmediği çıkar."}
+{"id": "n:20261225-okuma-suresi", "k": "okuma-suresi", "t": "2026-12-25T09:35", "s": "⏱", "y": "Günlük okuma süreniz", "alt": "Uygulamadan 5 dakika ve üzeri okuyunca ana ekranda o günkü süreniz görünür; dokunup günlük hedef de seçebilirsiniz."},
+{"id": "n:20261225-aile-takibi", "t": "2026-12-25T10:15", "s": "👨‍👩‍👧", "y": "Çocuğunuzun okumasını görün", "alt": "☰ Menü → Aile takibi: çocuğunuzun telefonundan kod alıp kendi telefonunuza yazın; ne okuduğu, süresi ve yerini okumuş görünüp görünmediği çıkar."},
+{"id": "n:20261225-okurken-sure", "k": "okuma-suresi", "t": "2026-12-25T10:17", "s": "⏱", "y": "Okurken süreniz üstte", "alt": "Uygulamadan okurken bugün kaç dakika okuduğunuz sayfanın üstünde görünür; dokunup günlük hedef seçebilir ya da kapatabilirsiniz."}
 ]
