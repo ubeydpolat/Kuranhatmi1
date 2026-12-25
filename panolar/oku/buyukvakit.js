@@ -22,11 +22,12 @@ window.HPBuyukVakit = (function () {
     var s = {}, o = history.state; if (o && typeof o === "object") for (var k in o) s[k] = o[k];
     s.vkB = 1; try { history.pushState(s, ""); adim = true; } catch (e) {}
   }
-  /* Sayfanın kendi geri tuşu işleri (tam ekrandan çıkma gibi) bu pencere kapanırken çalışmasın */
+  /* Sayfanın kendi geri tuşu işleri (tam ekrandan çıkma gibi) bu pencere kapanırken çalışmasın.
+     Dinleyiciler eklenme sırasıyla çalışır: bu dosya sayfanın kendi betiğinden önce yüklenmelidir */
   addEventListener("popstate", function (e) {
     if (yoksay) { yoksay = false; e.stopImmediatePropagation(); return; }
     if (p && adim) { adim = false; kaldir(); e.stopImmediatePropagation(); }
-  }, true);
+  });
   /* Karttaki vakitler ve düğme */
   function bagla(kart, once, sayfaYonetir) {
     [].forEach.call(kart.querySelectorAll(".vs, .byk"), function (x) { x.onclick = function (e) { e.stopPropagation(); once(); ac(sayfaYonetir); }; });
