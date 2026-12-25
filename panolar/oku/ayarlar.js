@@ -27,8 +27,9 @@ window.HPAyarlar = (function () {
   var RENK_TUR = SATIR_TUR.slice(1), renkNe = function (tur) { return al("hp_renk_satir_" + tur) === "1" ? 1 : 0; };
   var renkOzet = function () { return RENK_TUR.map(function (t) { return t[1].split(" ")[0] + " " + (renkNe(t[0]) ? "Açık" : "Kapalı"); }).join(" · "); };
 
-  /* Osmanlıca kitapların yazısı: nesih ya da rika (risale-oku, rkRika) */
-  var osmYazi = function () { return al("hp_osm_yazi") === "rika" ? "rika" : "nesih"; };
+  /* Osmanlıca kitapların yazısı (risale-oku, rkOsmYazi; liste orada da aynıdır) */
+  var OSM = [["nesih", "Nesih"], ["acik", "Açık nesih"], ["rika", "Rika"]];
+  var osmYazi = function () { var v = al("hp_osm_yazi"); return OSM.filter(function (y) { return y[0] === v; })[0] || OSM[0]; };
 
   /* Latin harfli kitapların yazı tipi (risale-oku, rkYazi; liste orada da aynıdır) */
   var LATIN = [["", "Şimdiki yazı"], ["literata", "Literata"], ["notoserif", "Noto Serif"], ["bitter", "Bitter"], ["atkinson", "Atkinson"]];
@@ -90,9 +91,9 @@ window.HPAyarlar = (function () {
   function yaziPanel(A, bitti) {
     var P = A.pencere("Yazı tipi", 1), ic = P.ic;
     ic.innerHTML = '<div class="ayAlt">Latince kitaplar</div><div class="aySec tek" role="group" aria-label="Latince kitaplar">' + LATIN.map(function (y) { return '<button type="button" data-l="' + y[0] + '"' + (y[0] ? ' style="font-family:L' + y[0] + ',system-ui;font-size:1.1rem;font-weight:500"' : "") + ">" + y[1] + "</button>"; }).join("") + "</div>" +
-      '<div class="ayAlt">Osmanlıca kitaplar</div><div class="aySec" role="group" aria-label="Osmanlıca kitaplar"><button type="button" data-w="nesih">Nesih</button><button type="button" data-w="rika">Rika</button></div>' +
+      '<div class="ayAlt">Osmanlıca kitaplar</div><div class="aySec uc" role="group" aria-label="Osmanlıca kitaplar">' + OSM.map(function (y) { return '<button type="button" data-w="' + y[0] + '">' + y[1] + "</button>"; }).join("") + "</div>" +
       bilgi("☰", "Kitap açıkken ☰ Menü'den “Yazı tipi”ne dokunun; yalnız açık olan kitabın türünü değiştirir. Ayetler ve Arapça ibareler değişmez.");
-    var yaz = function () { sec(ic, "w", osmYazi()); sec(ic, "l", latinYazi()[0]); bitti(); };
+    var yaz = function () { sec(ic, "w", osmYazi()[0]); sec(ic, "l", latinYazi()[0]); bitti(); };
     ic.onclick = function (e) { var b = e.target.closest("button[data-w],button[data-l]"); if (!b) return; if (b.dataset.w) koy("hp_osm_yazi", b.dataset.w); else koy("hp_latin_yazi", b.dataset.l); yaz(); };
     yaz();
   }
@@ -105,7 +106,7 @@ window.HPAyarlar = (function () {
       return GECIS.filter(function (x) { return x[0] === gecis(); })[0][1] + " · " + (yan() ? "sağa-sola" : "yukarı-aşağı"); });
     var s = A.satir("↕", "Satır arası", null, function () { satirPanel(A, sYaz); }, "-"), sYaz = alt(s, function () { return satirOzet(); });
     var n = A.satir("▤", "Renkli satır", null, function () { renkPanel(A, nYaz); }, "-"), nYaz = alt(n, renkOzet);
-    var o = A.satir("Aa", "Yazı tipi", null, function () { yaziPanel(A, oYaz); }, "-"), oYaz = alt(o, function () { return "Latince " + latinYazi()[1].replace(" yazı", "") + " · Osmanlıca " + (osmYazi() === "rika" ? "Rika" : "Nesih"); });
+    var o = A.satir("Aa", "Yazı tipi", null, function () { yaziPanel(A, oYaz); }, "-"), oYaz = alt(o, function () { return "Latince " + latinYazi()[1].replace(" yazı", "") + " · Osmanlıca " + osmYazi()[1]; });
     gYaz(); sYaz(); nYaz(); oYaz(); P.ic.appendChild(g); P.ic.appendChild(s); P.ic.appendChild(n); P.ic.appendChild(o);
     if (window.HPSure) P.ic.appendChild(A.satir("⏱", "Okuma süresi", null, HPSure.panel, "Günlük hedef, okurken gösterme"));
     ek.forEach(function (r) { P.ic.appendChild(r); });
