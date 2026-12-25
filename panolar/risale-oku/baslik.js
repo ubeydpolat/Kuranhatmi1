@@ -32,9 +32,11 @@ window.HPBaslik = (function () {
     return L.length > 7 && p.length <= 170 && L === L.toLocaleUpperCase("tr") && /\S\s+\S/.test(p.trim()) && !/^["“]/.test(p) && !/…|—\s*\d|\d\s*-\s*\d|— —/.test(p);
   }
   /* mektup ve müdafaa başlıkları: "(Sabri'nin fıkrasıdır)", "[Hüsrev'in Müdafaasıdır]" */
-  var R_FIKRA = /^\s*[(\[](?!mahkeme|aleyhimizde).*(?:fıkra(?!lar)|müdafaas|mektubudur|hitabd|doktorundur|husrev'in\)|'n[ıiuü]n(?:d[ıiuü]r)?[)\]]).*[)\]]\.?\s*$/;
+  var R_FIKRA = /^\s*[(\[](?!mahkeme|aleyhimizde).*(?:fıkra(?!lar)|müdafaas|mektubudur|hitabd|doktorundur|husrev'in\)|su[aâ]line .*ceva[bp][dt]ır|suale ceva[bp](?=\))|'n[ıiuü]n(?:d[ıiuü]r)?[)\]]).*[)\]]\.?\s*$/;
   var R_AD = /^\s*[^.,;:!?]{0,40}(?:risalesi|zeyli|zeyl|hâtimesi|dördüncü parçası|bir meyvesi|manzumesi|manzumesidir|bir mektubu|çiçeği|telvihat-ı tis'a|unsur-ul belâgat|ifade-i meram)\s*$/;
   var R_HAYAT = /^\s*(?:ilk|barla|eskişehir|kastamonu|denizli|emirdağ|afyon|isparta) hayatı(?![a-zçğıöşü])/;
+  /* cümle gibi yazılmış başlık; devamı aynı paragraftaysa yalnız bu kısmı kendi satırına alınır (satir) */
+  var R_SUAL = /^\s*(?:mahrem bir su[aâ]le ceva[bp][dt]ır\.?(?=\s|$)|emin'le feyzi'nin sordukları bir su[aâ]le üstad'dan aldıkları ceva[bp]\s*$)/;
   /* Lemeat'taki gibi her kelimesi büyük harfle başlayan başlık */
   function adGibi(p) {
     var K = p.trim().split(/\s+/); if (K.filter(function (k) { return k.length > 2; }).length < 4 || p.length > 110 || /[.,;—"”\d]/.test(p) || /Nurs|Hâf|Talebe|Şakird|Şâkird|Kardeş|Çavuş|Bediüzzaman|Terzi|Bayram|Rahmet|Evet|Hâdimi|Mustafa|Avukat|Fakülte|^\s*İşte/.test(p)) return false;
@@ -52,6 +54,7 @@ window.HPBaslik = (function () {
       if (R_ANA.test(k)) return { n: p.length, tam: true, buyuk: true };
       if (R_TAM.test(k) || (/^\s*[A-ZÇĞİÖŞÜ]/.test(p) && ((R_TAMU.test(k) && !/ edilen /.test(k)) || R_AD.test(k) || R_HAYAT.test(k)))) return { n: p.length, tam: true, buyuk: false };
     }
+    if ((m = R_SUAL.exec(k))) return { n: m[0].length, tam: !p.slice(m[0].length).trim(), buyuk: false, satir: true };
     if (p.length <= 170 && !ARAP.test(p) && (buyukHarfli(p) || adGibi(p) || (p.length <= 120 && R_FIKRA.test(kucuk(p))))) return { n: p.length, tam: true, buyuk: false };
     if ((m = R_SIRA.exec(k)) && m[2] && /^\s*[A-ZÇĞİÖŞÜ]/.test(p)) return { n: m[0].length, tam: !p.slice(m[0].length).trim(), buyuk: false };
     return null;
