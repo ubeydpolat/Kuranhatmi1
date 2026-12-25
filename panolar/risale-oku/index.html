@@ -13,7 +13,7 @@
 <script src="../oku/tamsor.js?v=20261225b"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
 <script src="lugat.js?v=20261225b"></script>
-<script src="baslik.js?v=20261225f"></script>
+<script src="baslik.js?v=20261226a"></script>
 <script src="resim.js?v=20261225a"></script>
 <script src="dinle.js?v=20261225i"></script>
 <script src="yer.js?v=20261226a"></script>
@@ -1805,6 +1805,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       (function gez(L) { (L || []).forEach(function (n) { var sf = k.sayfalar.filter(function (x) { return x.s === n.s; })[0], b = sf && sf.b[n.ix]; M.set(n, { s: n.s, ix: n.ix, off: 0, son: b ? b.n : 1 }); gez(n.alt); }); })(k.icindekiler);
       return M;
     }
+    /* besmele, selâm, hitab satırı: veride işaretli (klb) ya da yazılışından tanınan */
+    function hitabMi(sf, ix) { return !!(sf.klb && sf.klb.indexOf(ix) >= 0) || !!(HPB.hitab && HPB.hitab((sf.l || sf.m)[ix])); }
     function osmParagraf(sf, ix) {
       var p = sf.m[ix], b = sf.b[ix], ic = sf.i && sf.i[ix], sinif = "", duz = function (x, y) {
         var o = "", j = x;
@@ -1818,7 +1820,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (b) {
         sinif = b.buyuk ? "bs1" : "bs2";
         if (!b.tam) { h = '<span class="' + (b.ic ? "bsI" : sinif + " bsT") + '">' + esc(p.slice(0, b.n)) + "</span>"; bas = b.n; sinif = ""; }
-      } else if (sf.klb && sf.klb.indexOf(ix) >= 0) sinif = "klb";
+      } else if (hitabMi(sf, ix)) sinif = "klb";
       if (ic) { h += yaz(bas, ic[0]) + '<span class="bs2 bsT">' + esc(p.slice(ic[0], ic[1])) + "</span>"; bas = ic[1]; }
       return '<p dir="rtl" lang="ota" data-ix="' + ix + '"' + (sinif ? ' class="' + sinif + '"' : "") + ">" + h + yaz(bas, p.length) + "</p>";
     }
@@ -1836,7 +1838,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var d = document.createElement("div"); d.className = "sayfa" + (sf.kapak ? " kapak" : ""); d.id = "s" + sf.s; d.setAttribute("data-s", sf.s);
       d.innerHTML = '<div class="sbas"><span>' + (sf.kapak ? "Kapak" : "Sayfa " + sf.s) + '</span><span style="display:flex;gap:10px"><span class="isim">' + HPIsaretSim + ' işaretli</span></span></div><div class="metinD">' + sf.m.map(function (p, ix) {
         if (OSM) return osmParagraf(sf, ix);
-        var b = sf.kapak ? null : baslikYaz(p, sf.s, ix), sinif = sf.kapak ? "k" + ix : b && b.sinif || (sf.klb && sf.klb.indexOf(ix) >= 0 ? "klb" : "");
+        var b = sf.kapak ? null : baslikYaz(p, sf.s, ix), sinif = sf.kapak ? "k" + ix : b && b.sinif || (hitabMi(sf, ix) ? "klb" : "");
         return '<p data-ix="' + ix + '"' + (sagdanMi(p) ? ' dir="rtl"' : "") + (sinif ? ' class="' + sinif + '"' : "") + ">" + (sf.kapak ? arapSar(p, sagdanMi(p)) : b ? b.ic : icBaslik(parcaYaz(p, sagdanMi(p)))) + "</p>";
       }).join("") + "</div>";
       if (window.HPResim) HPResim.koy(KOD, sf.s, d, sf.l || sf.m);
