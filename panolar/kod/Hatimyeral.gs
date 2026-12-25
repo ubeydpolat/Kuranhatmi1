@@ -886,12 +886,38 @@ const HatimYerAl = (function () {
     L.sort((a, b) => String(b.t).localeCompare(String(a.t)));
     return L.filter((t, i) => i < 700 || !t.bitti);
   }
+  /* Yöneticinin uygulamadan yazdığı talimat (oku/talimat.js) Claude projesindeki "Uygulamadan talimat" görevine iletilir; görev hemen
+     yeni bir sohbette başlar. Göreve özel anahtarı yönetici uygulamadan bir kez girer: yalnız Script Properties'te durur, hiçbir cevapta
+     geri verilmez. Buraya yalnız yönetici şifresi doğrulandıktan sonra gelinir (talep_).
+     talepClaudeKur { a: anahtar } kaydeder ("" siler) · talepClaude { m: yazı, i: kimlik } gönderir; m yoksa yalnız { kurulu } döner. */
+  const CLAUDE_GOREV = 'https://api.anthropic.com/v1/claude_code/routines/trig_01VTs5HbjXTPrJXTrUTG4ySq/fire';
+  function claude_(b) {
+    const P = props_();
+    if (b.op === 'talepClaudeKur') {
+      const a = String(b.a || '').replace(/\s+/g, '');
+      if (!a) { P.deleteProperty('claude_talimat'); return { kurulu: 0 }; }
+      if (!/^sk-ant-[A-Za-z0-9_-]{20,400}$/.test(a)) return { hata: 'Bu yazı anahtara benzemiyor. Anahtar “sk-ant-” ile başlar.' };
+      P.setProperty('claude_talimat', a); return { kurulu: 1 };
+    }
+    const a = P.getProperty('claude_talimat'), m = String(b.m || '').trim().slice(0, 20000);
+    if (!m || !a) return { kurulu: a ? 1 : 0 };
+    /* cevap telefona ulaşmayıp yeniden gönderilirse aynı talimat ikinci kez başlatılmaz */
+    const c = CacheService.getScriptCache(), ck = 'cltl_' + String(b.i || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
+    return IC.kilitle_(() => {
+      if (c.get(ck)) return { kurulu: 1, gitti: 1 };
+      const y = UrlFetchApp.fetch(CLAUDE_GOREV, { method: 'post', contentType: 'application/json', payload: JSON.stringify({ text: m }), muteHttpExceptions: true,
+        headers: { Authorization: 'Bearer ' + a, 'anthropic-version': '2023-06-01', 'anthropic-beta': 'experimental-cc-routine-2026-04-01' } }), kod = y.getResponseCode();
+      if (kod === 200) { c.put(ck, '1', 21600); return { kurulu: 1, gitti: 1 }; }
+      return { kurulu: 1, hata: kod === 401 ? 'Anahtar geçersiz, yeniden girilmesi gerekiyor.' : kod === 429 ? 'Claude kullanım sınırı doldu, biraz sonra yeniden deneyin.' : 'Claude şu an almadı (' + kod + '), biraz sonra yeniden deneyin.' };
+    });
+  }
   function talep_(b) {
     if (b.op === 'talepGiris') return giris_(b);   /* herkese açık: okuma uygulaması açılınca */
     if (b.op === 'talepOturum') return oturum_(b);   /* herkese açık: okuma uygulaması açıkken aralıklarla ve kapanınca */
     if (b.op === 'talepAksaklik') return aksaklik_(b);   /* herkese açık: okuma uygulaması ☰ Menü → Aksaklık bildir */
     if (/^talepPush/.test(b.op)) return b.op === 'talepPushDene' ? (sifreDogru_(b.k) ? { kod: pushGonder_(String(b.e || '-')) } : { error: 'auth' }) : push_(b);
     if (!sifreDogru_(b.k)) return { error: 'auth' };
+    if (b.op === 'talepClaude' || b.op === 'talepClaudeKur') return claude_(b);
     if (b.op === 'talepListe' && b.say) return { yeni: talepOku_().filter(t => !t.gor).length, push: b.pe ? pushListe_().some(x => x.e === String(b.pe)) : undefined };   /* okuma uygulamasındaki 🔔 düğmesinin sayısı */
     if (b.op === 'talepListe' && b.arsiv) {   /* Daha eski bildirimler: 1 = en yeni arşiv */
       const n = arsivSay_() - Math.floor(+b.arsiv) + 1; if (!(n >= 1)) return { liste: [], eski: false };
@@ -2153,7 +2179,7 @@ const HatimYerAl = (function () {
     return { ids: hfTkIds_(), tamam: !!d.tamam };
   }
 
-  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
+  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
