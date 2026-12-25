@@ -1570,7 +1570,7 @@ HPTon.uygula();
   function otoGizle() {
     clearTimeout(otoIs);
     if (!document.querySelector("#icerik .sayfa") || document.querySelector(".perde, .tkrMod, .kutla, #vakitler.acik")) { otoIs = setTimeout(otoGizle, OTO); return; }
-    document.documentElement.classList.add("oto"); if (window.koOrtu) window.koOrtu();
+    var yeni = !otoGizli(); document.documentElement.classList.add("oto"); if (window.koOrtu) window.koOrtu(); if (yeni && window.koGizOtur) window.koGizOtur();
     if (!LS.get("ko_oto_ipucu")) { LS.set("ko_oto_ipucu", "1"); ipucu("Menü için ekrana dokunun"); }
     else if (document.documentElement.classList.contains("tamS") && !LS.get("ko_tam_ipucu")) { LS.set("ko_tam_ipucu", "1"); ipucu("Menü ve sayfa numarası için ekrana dokunun"); }
   }
@@ -3575,7 +3575,7 @@ HPTon.uygula();
        (hangisi daha yakınsa) kaydırılır; alttaki yarım satır örtüyle gizlenir. */
     /* Ekranın en üstündeki şerit: başlık varsa başlığın altı, tam ekranda ekranın en üstü (saat/pil çubuğu dahil) */
     function bantBas() { if (tamAcik && tamMi()) return prob.offsetHeight; var h = document.querySelector("header"), bt = document.getElementById("ustBant"); return /\b(tam|oto)\b/.test(document.documentElement.className) || !h ? (bt ? bt.offsetHeight : 0) : (document.getElementById("ustBant").offsetHeight + h.offsetHeight); }
-    function oturt() {
+    function oturt(enFazla) {   /* enFazla: bundan uzağa kaydırılmaz */
       /* tam mushaf sayfasında: ekranda çoğu görünen sayfa yerine oturur */
       var tamE = tamMi() && tamOrta(); if (tamE && !tamE.classList.contains("uzun")) { kay(tamYer(tamE)); return; }
       var ust = ustBosluk(), y = scrollY + ust, b0 = scrollY + bantBas(), L = satirlar(), yarim = null, i;
@@ -3586,8 +3586,20 @@ HPTon.uygula();
       for (i = 0; i < L.length; i++) if (L[i].t > yarim.b - 1 && L[i].t < sonraki) sonraki = L[i].t;
       var yukari = yarim.t - y, asagi = sonraki < Infinity ? sonraki - y : Infinity;
       var fark = Math.abs(yukari) <= Math.abs(asagi) ? yukari : asagi;
+      if (enFazla && Math.abs(fark) > enFazla) return;
       kay(Math.max(0, Math.min(enCok(), Math.round(scrollY + fark))));
     }
+    /* Başlık gizlenince açılan yerde yarım satır kalırsa (örtülünce boşluk gibi duruyordu) yazı birkaç piksel kayıp yerine oturur.
+       Parmak ekrandayken, sayfa kayarken, otomatik kaydırmada ve sayfanın en başında dokunulmaz. */
+    var gizZ = 0, gizY = 0;
+    window.koGizOtur = function () {
+      clearTimeout(gizZ); gizY = scrollY;
+      gizZ = setTimeout(function () {
+        var h = document.querySelector("header");
+        if (!document.documentElement.classList.contains("oto") || !h || tamMi() || !koBos() || scrollY < 2 || Math.abs(scrollY - gizY) > 1 || document.querySelector("#okKon.akar, .perde, .tkrMod") || !(getSelection() || {}).isCollapsed) return;
+        oturt(h.offsetHeight + 24);
+      }, 320);
+    };
     /* Tam sayfada satır satır kaydırma yoktur: yukarı-aşağı hareket yazıyı oynatmaz, kısa bir uyarı çıkar.
        Ekrana sığmayan (uzun) sayfa, ondan uzun bilgi kartı ve metnin sonundaki kart serbesttir; kendi içinde kayan kutular da. */
     function tamKilit(t) {
