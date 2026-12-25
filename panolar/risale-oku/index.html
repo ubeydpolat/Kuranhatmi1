@@ -1431,10 +1431,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       p.innerHTML = '<div class="kutu"><h3>Sayfa geçişi</h3><div class="gecS">' + GECIS.map(function (g) { return '<button type="button" data-g="' + g[0] + '" class="' + (g[0] === su ? "su" : "") + '" aria-pressed="' + (g[0] === su) + '">' + g[1] + "</button>"; }).join("") + '</div><div class="gecH"><span>Hız</span><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite">' + gecisHiz() + '</b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div><div class="gecS gecY"><button type="button" data-yon="0">↕ Yukarı-aşağı çevir</button><button type="button" data-yon="1">↔ Sağa-sola çevir</button></div><p class="gecN"></p><div class="gecS gecT"><button type="button" data-tam aria-pressed="' + tamAcik + '" class="' + (tamAcik ? "su" : "") + '">Tam ekran sayfa: <b>' + (tamAcik ? "Açık" : "Kapalı") + "</b><small>Sayfa bütün ekranı kaplar; uzun sayfa 2-3 çevirişte okunur. Yazıya iki kez dokununca da açılıp kapanır</small></button></div></div>";
       var hizG = function () { p.querySelector(".gecH").style.visibility = gecisNe() === "duz" ? "hidden" : ""; }; hizG();
       var yonG = function () { var y = yanMi(); p.querySelectorAll("button[data-yon]").forEach(function (x) { var su = (x.dataset.yon === "1") === y; x.classList.toggle("su", su); x.setAttribute("aria-pressed", su); });
-        p.querySelector(".gecN").textContent = y ? "Yukarı-aşağı yalnız satır kayar. Sonraki sayfa " + (SAGA ? "sağa" : "sola") + " çekince gelir." : "Hızlı kaydırınca sayfa çevrilir, yavaş kaydırınca satır kayar."; }; yonG();
+        p.querySelector(".gecN").textContent = y ? "Yukarı-aşağı yalnız satır kayar. Sonraki sayfa " + (SAGA ? "sağa" : "sola") + " çekince gelir." : "Hızlı kaydırınca sayfa çevrilir, yavaş kaydırınca satır kayar."; if (tamAcik) p.querySelector(".gecN").textContent = y ? "Sonraki sayfa " + (SAGA ? "sağa" : "sola") + " çekince gelir. Tam sayfada satır kaymaz." : "Hızlı kaydırınca sayfa çevrilir. Tam sayfada satır kaymaz."; }; yonG();
       p.onclick = function (e) {
         var b = e.target.closest("button[data-g]"), hb = e.target.closest("button[data-h]"), tb = e.target.closest("button[data-tam]");
-        if (tb) { deneBitir(); tamKoy(!tamAcik); tb.classList.toggle("su", tamAcik); tb.setAttribute("aria-pressed", tamAcik); tb.querySelector("b").textContent = tamAcik ? "Açık" : "Kapalı"; return; }
+        if (tb) { deneBitir(); tamKoy(!tamAcik); tb.classList.toggle("su", tamAcik); tb.setAttribute("aria-pressed", tamAcik); tb.querySelector("b").textContent = tamAcik ? "Açık" : "Kapalı"; yonG(); return; }
         if (hb) {
           var v = Math.max(1, Math.min(GHIZ.length, gecisHiz() + +hb.dataset.h)); try { localStorage.setItem("hp_gecis_hiz", v); } catch (x) {}
           p.querySelector(".gecH b").textContent = v; dene(); return;
@@ -1457,6 +1457,14 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (!yarim) { ortuIste(); return; }
       kay(Math.max(0, scrollY + (yarim.b - y)));
     }
+    /* Tam sayfada satır satır kaydırma yoktur: yukarı-aşağı hareket yazıyı oynatmaz, kısa bir uyarı çıkar.
+       Kendi içinde kayan kutular serbesttir. */
+    function tamKilit(t) {
+      if (!tamAcik || !t.closest("#icerik")) return false;
+      for (t = t.closest("#icerik *"); t && t.id !== "icerik"; t = t.parentElement) if (t.scrollHeight > t.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(t).overflowY)) return false;
+      return true;
+    }
+    function tamUyar() { ipucu(yanMi() ? "Tam sayfa modundasınız. Sayfa sağa-sola çekince çevrilir." : "Tam sayfa modundasınız. Sayfa hızlı kaydırınca çevrilir."); }
     var dk = null;
     function engelli(e) { return e.touches.length !== 1 || e.target.closest("#hizli, #isik, .perde, input, textarea, select") || !document.querySelector("#icerik .sayfa"); }
     addEventListener("touchstart", function (e) {
@@ -1471,7 +1479,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (e.touches.length !== 1) { if (dk.yan) kartBitir(); dk = null; return; }
       var p = e.touches[0], dx = p.clientX - dk.x, dy = p.clientY - dk.y, yanAcik = yanMi();
       if (!dk.yon) {
-        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return; dk.yon = Math.abs(dy) >= Math.abs(dx) ? 1 : -1;
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return; dk.yon = Math.abs(dy) >= Math.abs(dx) ? 1 : -1; dk.kilit = dk.yon > 0 && tamKilit(e.target);
         /* ekran kenarından başlayan (telefonun geri hareketi) ve basılı tutulduktan sonraki yana hareket sayfayı çevirmez */
         if (dk.yon < 0 && yanAcik && dk.x > 24 && dk.x < innerWidth - 24 && e.timeStamp - dk.t < 500 && !e.target.closest(".manaKutu")) {
           var il = SAGA ? dx > 0 : dx < 0, h = yanHedef(il);
@@ -1485,13 +1493,15 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         return;
       }
       if (dk.yon < 0) return;                 /* yatay hareket: karışma */
+      if (dk.kilit && yanAcik) { if (e.cancelable) e.preventDefault(); if (!dk.uyari && Math.abs(dy) > 24) { dk.uyari = true; tamUyar(); } return; }
       if (yanAcik) { yanKaydi = true; return; }   /* dikey hareket yalnız satır kaydırır: tarayıcıya bırakılır */
       e.preventDefault();
-      scrollTo(0, dk.s - dy);
+      if (!dk.kilit) scrollTo(0, dk.s - dy);
       dk.iz.push({ x: p.clientX, y: p.clientY, t: e.timeStamp }); if (dk.iz.length > 6) dk.iz.shift();
     }, { passive: false });
     addEventListener("touchend", function (e) {
-      var d = dk; dk = null; if (!d || (!d.yan && (d.yon !== 1 || yanMi()))) return;
+      var d = dk; dk = null; if (d && d.kilit && yanMi()) { oturt(); return; }
+      if (!d || (!d.yan && (d.yon !== 1 || yanMi()))) return;
       var son = d.iz[d.iz.length - 1], ilk = d.iz[0];
       for (var i = d.iz.length - 1; i >= 0; i--) if (e.timeStamp - d.iz[i].t <= 100) ilk = d.iz[i];
       var dt = Math.max(1, son.t - ilk.t), hiz = (son.y - ilk.y) / dt;
@@ -1502,6 +1512,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         if (d.yan.K) yanBirak(tamam, d.yan.h); else if (tamam) { yanYaz(d.s, d.yan.h); scrollTo(0, d.yan.h); }
         if (tamam && window.kalGoster) window.kalGoster();
         return;
+      }
+      if (d.kilit && (e.timeStamp - son.t > 120 || Math.abs(hiz) < 0.35)) {   /* yavaş hareket: uzunsa sayfa çevrilir, kısaysa uyarı çıkar */
+        var yol = son.y - d.y; if (Math.abs(yol) < innerHeight * .35) { if (Math.abs(yol) > 24) tamUyar(); oturt(); return; }
+        hiz = yol < 0 ? -.35 : .35; son.t = e.timeStamp;
       }
       if (e.timeStamp - son.t > 120 || Math.abs(hiz) < 0.35) { oturt(); return; }
       var simdi = scrollY; scrollTo(0, d.s); var h = hedefBul(hiz < 0); scrollTo(0, simdi);
