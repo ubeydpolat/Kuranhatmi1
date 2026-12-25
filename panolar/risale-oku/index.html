@@ -9,6 +9,7 @@
 <script src="../oku/arka.js?v=20261222a"></script>
 <script src="../oku/silsor.js?v=20261225e"></script>
 <script src="../oku/bolum.js?v=20261224a"></script>
+<script src="../oku/tamsor.js?v=20261225a"></script>
 <script src="lugat.js?v=20261225a"></script>
 <script src="baslik.js?v=20261225a"></script>
 <script src="dinle.js?v=20261225d"></script>
@@ -757,9 +758,11 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var t = tik; tik = null;
       if (!t || !window.rkTam || Date.now() - t.z > 350 || Math.abs(ev.clientX - t.x) > 40 || Math.abs(ev.clientY - t.y) > 40) return;
       ev.stopPropagation(); ev.preventDefault();
-      var ac = !rkTam.acik(); if (ac && t.oto) otoGizle(); else otoGoster();   /* okunan yer, ilk dokunuştan önceki görünüme göre bulunur */
-      rkTam.koy(ac); if (ac) otoGizle();
-      ipucu(ac ? "Tam sayfa · çıkmak için iki kez dokunun" : "Tam sayfadan çıkıldı");
+      if (rkTam.acik()) { otoGoster(); rkTam.koy(false); ipucu("Tam sayfadan çıkıldı"); return; }
+      HPTamSor(function () {   /* önce sorulur (oku/tamsor.js) */
+        if (t.oto) otoGizle(); else otoGoster();   /* okunan yer, ilk dokunuştan önceki görünüme göre bulunur */
+        rkTam.koy(true); otoGizle(); ipucu("Tam sayfa · çıkmak için iki kez dokunun");
+      });
     }, true);
     $("#icerik").addEventListener("click", function (ev) {
       if (ev.target.closest("button, a") || (window.rkPincte && rkPincte())) return;

@@ -14,6 +14,7 @@ window.HPAyarlar = (function () {
   var yan = function () { var v = al("hp_cevir_yan"); return v === "1" || (v !== "0" && ILK_YAN); };
   var tam = function () { return al("hp_tam_sayfa") === "1"; };
   var tamR = function () { return al("hp_tam_sayfa_r") === "1"; };   /* Risale: tam ekran sayfa */
+  var tamSor = function () { var v = al("hp_tam_sor"); return v === "ac" || v === "yok" ? v : "sor"; };   /* yazıya iki kez dokununca (tamsor.js) */
   var satirNe = function () { var v = al("hp_satir"); return v === "0" || v === "2" ? +v : 1; };
 
   /* tek ayarın kısayol bilgisi: solda dokunulacak yerin küçük resmi, sağda tek cümle */
@@ -26,13 +27,14 @@ window.HPAyarlar = (function () {
       '<div class="ayHiz"><span>Hız</span><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite"></b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div>' +
       '<div class="aySec"><button type="button" data-y="0">↕ Yukarı-aşağı çevir</button><button type="button" data-y="1">↔ Sağa-sola çevir</button></div>' +
       '<div class="aySec tek"><button type="button" data-t="1">Kur\'an\'da tam mushaf sayfası: <span></span></button><button type="button" data-r="1">Risale\'de tam ekran sayfa: <span></span></button></div>' +
+      '<div class="ayAlt">Yazıya iki kez dokununca tam sayfa</div><div class="aySec uc"><button type="button" data-q="sor">Sorsun</button><button type="button" data-q="ac">Hemen açılsın</button><button type="button" data-q="yok">Açılmasın</button></div>' +
       bilgi("5 / 20", '<span class="ayT"></span>');
     var yaz = function () {
-      sec(ic, "g", gecis()); sec(ic, "y", yan() ? 1 : 0); sec(ic, "t", tam() ? 1 : 0); sec(ic, "r", tamR() ? 1 : 0);
+      sec(ic, "g", gecis()); sec(ic, "y", yan() ? 1 : 0); sec(ic, "t", tam() ? 1 : 0); sec(ic, "r", tamR() ? 1 : 0); sec(ic, "q", tamSor());
       ic.querySelector("[data-t] span").textContent = tam() ? "Açık" : "Kapalı";
       ic.querySelector("[data-r] span").textContent = tamR() ? "Açık" : "Kapalı";
       ic.querySelector(".ayT").textContent = tam() || tamR() ? "Okurken ekrana dokunun, en üstte çıkan sayfa numarasına basılı tutun." : "Okurken en üstteki sayfa numarasına basılı tutun.";
-      ic.querySelector(".ayT").textContent += " Yazıya iki kez dokununca tam sayfa açılır, yine iki kez dokununca kapanır.";
+      ic.querySelector(".ayT").textContent += " Tam sayfa açıkken yazıya iki kez dokununca kapanır.";
       ic.querySelector(".ayHiz b").textContent = hiz(); ic.querySelector(".ayHiz").style.visibility = gecis() === "duz" ? "hidden" : "";
       bitti();
     };
@@ -43,6 +45,7 @@ window.HPAyarlar = (function () {
       else if (b.dataset.y) koy("hp_cevir_yan", b.dataset.y);
       else if (b.dataset.t) koy("hp_tam_sayfa", tam() ? "0" : "1");
       else if (b.dataset.r) koy("hp_tam_sayfa_r", tamR() ? "0" : "1");
+      else if (b.dataset.q) koy("hp_tam_sor", b.dataset.q);
       yaz();
     };
     yaz();
@@ -72,7 +75,7 @@ window.HPAyarlar = (function () {
   st.textContent = ".aySec{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.aySec.uc{grid-template-columns:repeat(3,1fr)}.aySec.tek{grid-template-columns:1fr}" +
     ".hpAyarK .aySec button{min-height:48px;padding:6px 8px;font-size:.95rem;font-weight:600;background:transparent;color:var(--ink,#1d2a24);border:1.5px solid var(--cizgi,#e7cfa9)}" +
     ".hpAyarK .aySec button[aria-pressed=true]{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border-color:#d9ad3f;box-shadow:0 0 0 1px #d9ad3f;font-weight:700}" +
-    ".ayHiz{display:flex;align-items:center;justify-content:center;gap:14px;font-weight:600}.hpAyarK .ayHiz button{width:52px;height:44px;padding:0;font-size:1.4rem;line-height:1}.ayHiz b{min-width:1.2em;text-align:center;font-size:1.3rem}" +
+    ".ayAlt{margin:14px 0 -4px;text-align:center;font-weight:600;font-size:.95rem}.ayHiz{display:flex;align-items:center;justify-content:center;gap:14px;font-weight:600}.hpAyarK .ayHiz button{width:52px;height:44px;padding:0;font-size:1.4rem;line-height:1}.ayHiz b{min-width:1.2em;text-align:center;font-size:1.3rem}" +
     ".ayKis{display:flex;align-items:center;gap:12px;margin:14px 0 6px;padding:10px 12px;border:1.5px dashed #d9ad3f;border-radius:12px;font:.93rem/1.4 system-ui,sans-serif;text-align:left}.ayKis b{display:block;font-size:.82rem;color:var(--soft,#6b5b45)}" +
     ".ayKis .ayR{flex:none;min-width:44px;box-sizing:border-box;padding:7px 9px;border:1.5px solid #d9ad3f;border-radius:10px;text-align:center;font-weight:700;white-space:nowrap}";
   document.head.appendChild(st);
