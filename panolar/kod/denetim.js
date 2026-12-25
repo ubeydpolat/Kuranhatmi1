@@ -1,0 +1,86 @@
+#!/usr/bin/env node
+/* Gece hata kontrolü: depodaki sayfaları telefon ölçüsünde açar, düğmelere basar, çıkan hataları yazar.
+ *   node panolar/kod/denetim.js            (depo kökünde; Playwright ve Chromium kurulu olmalı)
+ * Hiçbir istek dışarı çıkmaz: yalnız bu bilgisayardaki kopya denenir, sunucuya ve kayıtlara dokunulmaz.
+ * Sunucu cevap vermediği için "internet yok" hâli denenir; sunucudan gelen veriyle çizilen ekranlar denenmez.
+ * Çıktının son satırı "SONUÇ: TEMİZ" ya da "SONUÇ: n sorun". Sorun varsa çıkış kodu 1. */
+"use strict";
+const fs = require("fs"), path = require("path"), http = require("http"), { execFileSync } = require("child_process");
+const KOK = path.resolve(__dirname, "../.."), PAN = path.join(KOK, "panolar"), SORUN = [];
+const sorun = (yer, m) => { const s = yer + " | " + m; if (SORUN.indexOf(s) < 0) SORUN.push(s); };
+
+/* 1. Dosyalar: bozuk JSON, yazım hatası olan program, karışmış birleştirme işareti */
+const dosyalar = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(x => x.name === "node_modules" ? [] : x.isDirectory() ? dosyalar(path.join(d, x.name)) : [path.join(d, x.name)]);
+function dosyaBak() {
+  const gecici = fs.mkdtempSync(path.join(require("os").tmpdir(), "denetim-"));
+  dosyalar(PAN).forEach(f => {
+    const ad = path.relative(KOK, f); if (!/\.(json|webmanifest|js|gs|html|css)$/.test(f)) return;
+    const s = fs.readFileSync(f, "utf8");
+    if (/^(<{7} |>{7} )/m.test(s)) sorun(ad, "birleştirme işareti kalmış (<<<<<<<)");
+    if (/\.(json|webmanifest)$/.test(f)) { try { JSON.parse(s); } catch (e) { sorun(ad, "bozuk JSON: " + e.message.slice(0, 120)); } }
+    if (/\.(js|gs)$/.test(f)) {
+      let y = f; if (/\.gs$/.test(f)) { y = path.join(gecici, path.basename(f) + ".js"); fs.writeFileSync(y, s); }
+      try { execFileSync(process.execPath, ["--check", y], { stdio: "pipe" }); } catch (e) { sorun(ad, "yazım hatası: " + String(e.stderr).split("\n").filter(l => /Error/.test(l))[0]); }
+    }
+  });
+  fs.rmSync(gecici, { recursive: true, force: true });
+}
+
+/* 2. Sayfalar */
+const TUR = { html: "text/html; charset=utf-8", js: "text/javascript", json: "application/json", css: "text/css", png: "image/png", jpg: "image/jpeg", webp: "image/webp", woff2: "font/woff2", ttf: "font/ttf", webmanifest: "application/manifest+json", mp3: "audio/mpeg", svg: "image/svg+xml" };
+const sunucu = http.createServer((q, r) => {
+  let p = path.join(KOK, decodeURIComponent(q.url.split("?")[0]).replace(/^\/Kuranhatmi1/, "")); if (!p.startsWith(KOK)) { r.writeHead(403); return r.end(); }
+  if (fs.existsSync(p) && fs.statSync(p).isDirectory()) p = path.join(p, "index.html");
+  if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { "content-type": TUR[path.extname(p).slice(1)] || "application/octet-stream" }); fs.createReadStream(p).pipe(r);
+});
+const kitaplar = fs.readdirSync(path.join(PAN, "risale-oku/veri")).filter(f => /^[a-z]+\.json$/.test(f)).map(f => "risale-oku/?k=" + f.slice(0, -5));
+const AC = ["", "oku/", "vakit/", "uygulama/", "gizlilik/", "hesaplar/", "evrad/", "evrad/hizb/", "evrad/cevsen/", "risale-oku/"].concat(kitaplar, Array.from({ length: 30 }, (_, i) => "kuran-oku/?c=" + (i + 1)));
+const PANO = ["", "kuran/", "ucaylar/", "cevsen/", "ortak/", "mubarek/"];   /* yönetici panoları: anahtar varmış gibi açılır, veri gelmez */
+const BAS = ["oku/", "risale-oku/?k=sozler", "kuran-oku/?c=1", "evrad/", "evrad/hizb/", "evrad/cevsen/"];
+const AGDAN = /Failed to fetch|Load failed|NetworkError|ERR_FAILED|ServiceWorker/i;
+
+async function sayfa(b, dev, adres, o) {
+  o = o || {};
+  const c = await b.newContext(Object.assign({}, dev, { serviceWorkers: "block", locale: "tr-TR", timezoneId: "Europe/Istanbul" })), yer = (o.pano ? "pano:" : "") + (adres || "(giriş)");
+  if (o.pano) await c.addInitScript(() => { try { localStorage.setItem("hp_key", "denetim"); } catch (e) {} });
+  await c.route("**/*", r => /^(http:\/\/127\.0\.0\.1|data:|blob:)/.test(r.request().url()) ? r.continue() : r.abort());
+  const g = await c.newPage(); let son = "";
+  g.on("dialog", d => d.dismiss().catch(() => {}));
+  g.on("pageerror", e => { if (!AGDAN.test(e.message)) sorun(yer + (son ? " → “" + son + "” düğmesi" : ""), "program hatası: " + e.message.slice(0, 160) + " " + ((/\/([^/\s]*:\d+):\d+/.exec(e.stack || "") || [])[1] || "")); });
+  g.on("response", r => { if (r.status() >= 400 && !/favicon/.test(r.url())) sorun(yer, "bulunamayan dosya: " + r.url().replace(/^.*Kuranhatmi1\//, "")); });
+  try {
+    await g.goto(TABAN + adres, { waitUntil: "load", timeout: 40000 }); await g.waitForTimeout(o.bekle || 1500);
+    const d = await g.evaluate(() => ({ n: document.body.innerText.trim().length, w: document.documentElement.scrollWidth - innerWidth }));
+    if (d.n < 10) sorun(yer, "sayfa boş açıldı"); if (d.w > 4) sorun(yer, "sayfa yana taşıyor (" + d.w + " piksel)");
+    if (/risale-oku\/\?k=|kuran-oku/.test(adres) && d.n < 3000) sorun(yer, "kitabın yazısı gelmedi (" + d.n + " harf)");
+    if (o.bas) {
+      const url = g.url(), gor = {}; let n = 0; const bitis = Date.now() + 45000;
+      while (n < 40 && Date.now() < bitis) {
+        const h = await g.evaluateHandle(gor => {
+          const ad = e => (e.id || "") + "|" + (e.textContent || e.title || "").trim().slice(0, 30);
+          return [...document.querySelectorAll("button,[role=button],summary")].slice(0, 1500).find(e => { if (gor[ad(e)] || e.disabled) return false; const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || r.top < 0 || r.left < 0 || r.bottom > innerHeight || r.right > innerWidth) return false; const u = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return u && e.contains(u); }) || null;
+        }, gor);
+        const e = h.asElement();
+        if (!e) { if (o.yenile) break; o.yenile = 1; await g.goto(url, { waitUntil: "load" }); await g.waitForTimeout(1000); continue; }
+        const ad = await e.evaluate(e => (e.id || "") + "|" + (e.textContent || e.title || "").trim().slice(0, 30));
+        gor[ad] = 1; n++; o.yenile = 0; son = ad.replace(/^\|/, "").replace("|", " ");
+        await e.click({ timeout: 1500 }).catch(() => {}); await g.waitForTimeout(200);
+        if (g.url().split("?")[0] !== url.split("?")[0]) { await g.goto(url, { waitUntil: "load" }); await g.waitForTimeout(1000); }
+      }
+      console.log("  " + yer + ": " + n + " düğmeye basıldı");
+    }
+  } catch (e) { sorun(yer, "açılamadı: " + e.message.split("\n")[0].slice(0, 160)); }
+  await c.close();
+}
+let TABAN = "";
+(async () => {
+  dosyaBak();
+  await new Promise(r => sunucu.listen(0, "127.0.0.1", r)); TABAN = "http://127.0.0.1:" + sunucu.address().port + "/Kuranhatmi1/panolar/";
+  const { chromium, devices } = require("playwright"), b = await chromium.launch(), dev = devices["Pixel 7"];
+  const IS = BAS.map(a => [a, { bas: 1 }]).concat(AC.map(a => [a, {}]), PANO.map(a => [a, { pano: 1 }])), top = IS.length;
+  await Promise.all([1, 2, 3].map(async () => { while (IS.length) { const x = IS.shift(); await sayfa(b, dev, x[0], x[1]); } }));
+  await b.close(); sunucu.close();
+  SORUN.forEach(s => console.log("SORUN " + s));
+  console.log(top + " açılış denendi.\nSONUÇ: " + (SORUN.length ? SORUN.length + " sorun" : "TEMİZ")); process.exit(SORUN.length ? 1 : 0);
+})();
