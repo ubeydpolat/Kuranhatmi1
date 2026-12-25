@@ -262,6 +262,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   /* Renk seçimi: aynı çubukta düğmelerin yerine gelir */
   .aracKutu button.cum { flex:none; width:auto; padding:0 11px; font:800 .92rem/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
   .aracKutu button.cum[aria-pressed=true] { background:var(--dY,#245e4a); color:var(--card,#fffdf8); }
+  .aracKutu button.sonuk { opacity:.35; }
   .aracKutu.iki { flex-direction:column; } .aracKutu .sat { display:flex; gap:4px; justify-content:center; }
   .aracKutu .rnkS span, .aracKutu .rnkT span { font:800 1.15rem/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding:0 6px; }
   .aracKutu .rnkT span { color:inherit; }
@@ -1479,7 +1480,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     });
     if (!SAY.length) { ic.innerHTML = '<div class="yuk">Bu kitabın metni henüz eklenmedi.</div>'; return; }
     var RNK = "rk_serbest_renkler", RENKLER = [["sari", "Altın sarısı"], ["yesil", "Yeşil"], ["mavi", "Mavi"], ["pembe", "Pembe"]];
-    var RENK_TUR = [["fosfor", "Fosforlu"], ["cerceve", "Çerçeve"], ["harf", "Harf rengi"], ["cizgi", "Altı çizili"]], RNK_TUR = "rk_renk_tur";
+    var RENK_TUR = [["fosfor", "Fosforlu"], ["cerceve", "Çerçeve"], ["harf", "Harf rengi"], ["cizgi", "Altı çizili"]], RNK_TUR = "rk_renk_tur", RNK_SON = "rk_renk_son";
     function renkTuru(x) { return x.tur || "fosfor"; }
     /* hareke katmanı: ekrana üç ekran boyundan yakın sayfalar */
     var harekele = function (d, yakin) {
@@ -2246,7 +2247,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (!aktifP || !aktifSec) return;
       if (aracKat) { aracKat.remove(); aracKat = null; }
       var R = gorunenKutular(aktifP, aktifSec.off, aktifSec.len); if (!R.length) { aracKapat(); return; }
-      vurguCiz(R);
+      if (aktifSec.boya) vurguTemizle(); else vurguCiz(R);   /* renk verilince seçim gölgesi kalkar, renk olduğu gibi görünür */
       var rc = R[0];
       var kutu = document.createElement("div"); kutu.className = "aracKutu";
       var sar = document.createElement("div"); sar.className = "aracSar";
@@ -2267,7 +2268,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       /* soldan sağa: Kopyala, Paylaş, bağlantı (ve varsa Tarih), Ara, İşaretle, Renklendir, Kapat */
       var SIRA = { "Kopyala": 1, "Paylaş": 2, "Tarih": 4, "Ara": 5, "İşaretle": 6, "Renklendir": 7, "Kapat": 8 }, siraNo = function (d) { return d[1] in SIRA ? SIRA[d[1]] : 3; };
       dugmeler.sort(function (a, b) { return siraNo(a) - siraNo(b); });
-      var satirlar = aktifSec.renkli ? renkDugmeleri(dugmeler[dugmeler.length - 1]) : [dugmeler];
+      var satirlar = aktifSec.renkli ? renkDugmeleri() : [dugmeler];
       if (satirlar[1]) kutu.classList.add("iki");
       satirlar.forEach(function (S) { var yer = kutu; if (satirlar[1]) { yer = document.createElement("div"); yer.className = "sat"; kutu.appendChild(yer); } S.forEach(function (d) {
         var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", d[1]); b.innerHTML = d[0]; if (d[3]) b.className = d[3]; if (d[4] != null) b.setAttribute("aria-pressed", d[4]);
@@ -2301,21 +2302,31 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       }
       aktifSec.renkli = true; aracCiz();
     }
-    /* iki satır: üstte tarz (son seçilen hatırlanır), altta o tarzda renkler */
-    function renkDugmeleri(kapat) {
+    /* iki satır: üstte tarz, altta renk. Hangisine dokunulursa metinde hemen uygulanıp kaydedilir (öbürü son kullanılandır);
+       çubuk açık kalır, başkası denenebilir. "Tamam", metne dokunma ve geri tuşu yalnız kapatır. */
+    function renkUygula(renk, tur) {
+      LS.set(RNK_TUR, tur); LS.set(RNK_SON, renk); aktifSec.boya = [renk, tur];
+      renkVer(aktifP, aktifSec, renk, tur); aracCiz();
+    }
+    function renkCumle(c) {
+      var once = aktifSec.once, boya = aktifSec.boya;
+      if (boya && once) renkVer(aktifP, aktifSec, "");   /* cümleden vazgeçildi: renk yalnız ilk seçimde kalır */
+      if (once) { secimYap(once[0], once[1]); aktifSec.once = null; } else { aktifSec.once = [aktifSec.off, aktifSec.len]; secimYap(c.off, c.len); }
+      if (boya) renkVer(aktifP, aktifSec, boya[0], boya[1]);
+      aracCiz();
+    }
+    function renkDugmeleri() {
       var L = secimRenkleri(), ayni = L.length && L.every(function (x) { return x.renk === L[0].renk && renkTuru(x) === renkTuru(L[0]); }) ? L[0] : null;
-      var c = cumleBul(aktifP, aktifSec.off, aktifSec.len), once = aktifSec.once, ust = [], alt = [];
-      var tur = aktifSec.tur || (ayni ? renkTuru(ayni) : LS.get(RNK_TUR)); if (!RENK_TUR.some(function (x) { return x[0] === tur; })) tur = "fosfor";
-      var ver = function (r) { return function () { var p = aktifP, s = aktifSec; aracKapat(); if (r) LS.set(RNK_TUR, tur); renkVer(p, s, r, tur); }; };
-      if (once || c.off !== aktifSec.off || c.len !== aktifSec.len) ust.push(["Cümle", "Bütün cümleyi seç", function () {
-        if (once) { secimYap(once[0], once[1]); aktifSec.once = null; } else { aktifSec.once = [aktifSec.off, aktifSec.len]; secimYap(c.off, c.len); }
-        aracCiz();
-      }, "cum", !!once]);
+      var gecerli = function (D, v) { return D.some(function (x) { return x[0] === v; }) ? v : D[0][0]; };
+      var tur = ayni ? renkTuru(ayni) : gecerli(RENK_TUR, LS.get(RNK_TUR)), renk = ayni ? ayni.renk : gecerli(RENKLER, LS.get(RNK_SON));
+      var c = cumleBul(aktifP, aktifSec.off, aktifSec.len), ust = [], alt = [];
+      if (aktifSec.once || c.off !== aktifSec.off || c.len !== aktifSec.len) ust.push(["Cümle", "Bütün cümleyi seç", function () { renkCumle(c); }, "cum", !!aktifSec.once]);
       var ornek = function (tr, r) { return '<span class="rnk t-' + tr + " r-" + r + '">A</span>'; };
-      RENK_TUR.forEach(function (x) { ust.push([ornek(x[0], "sari"), x[1], function () { aktifSec.tur = x[0]; aracCiz(); }, "rnkT", tur === x[0]]); });
-      RENKLER.forEach(function (r) { alt.push([ornek(tur, r[0]), r[1], ver(r[0]), "rnkS", !!ayni && renkTuru(ayni) === tur && ayni.renk === r[0]]); });
-      if (L.length) alt.push([rkSim("cop", 1), "Rengi sil", ver("")]);
-      alt.push(kapat); return [ust, alt];
+      RENK_TUR.forEach(function (x) { ust.push([ornek(x[0], renk), x[1], function () { renkUygula(renk, x[0]); }, "rnkT", !!ayni && tur === x[0]]); });
+      RENKLER.forEach(function (r) { alt.push([ornek(tur, r[0]), r[1], function () { renkUygula(r[0], tur); }, "rnkS", !!ayni && renk === r[0]]); });
+      alt.push([rkSim("cop", 1), "Rengi kaldır", function () { if (!L.length) return; var p = aktifP, s = aktifSec; aracKapat(); renkVer(p, s, ""); }, L.length ? "" : "sonuk"]);   /* yeri hep durur, düğmeler kaymasın */
+      alt.push(["Tamam", "Tamam", function () { aracKapat(); }, "cum"]);
+      return [ust, alt];
     }
     function kelimeArac(p, kelime) {
       if (!kelime) { paragrafMenu(p, null); return; }
@@ -2336,6 +2347,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       /* araç çubuğu açıkken içerik üzerindeki bu dokunuş, alttaki okuma çubuğunu
          (kaydırma menüsünü) tetiklemesin — sadece seçimi genişletsin ya da kapatsın */
       e.stopPropagation();
+      if (aktifSec.renkli) { aracKapat(); return; }   /* renk seçerken metne dokunmak seçimi uzatmaz, kapatır; verilen renk kalır */
       if (aktifP && aktifP.contains(e.target)) {
         var y2 = noktadakiKelime(aktifP, e.clientX, e.clientY);
         if (y2) {
