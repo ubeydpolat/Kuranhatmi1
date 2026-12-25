@@ -13,6 +13,7 @@
 <script src="../oku/tamsor.js?v=20261225a"></script>
 <script src="lugat.js?v=20261225a"></script>
 <script src="baslik.js?v=20261225e"></script>
+<script src="resim.js?v=20261225a"></script>
 <script src="dinle.js?v=20261225f"></script>
 <script>
 /* Renk tonları: 🌙/☀️ düğmesine basılı tutunca gündüz ve gece için ayrı ton seçilir (hp_ton_g / hp_ton_k); diğer okuma sayfalarıyla ortak */
@@ -285,6 +286,11 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .sayfa.kapak .metinD p.k1 { font-size:1.55em; font-weight:800; color:var(--baslik); margin:.1em 0 1.3em; }
   .sayfa.kapak .metinD p.k2 { font-size:.92em; letter-spacing:.02em; opacity:.8; margin-bottom:.3em; }
   .sayfa.kapak .metinD p.k3 { font-size:1.08em; font-weight:800; }
+  /* kitaptaki resimler (resim.js): dosya inmeden yeri belli olsun diye boyu en/oran ile verilir; aslından en çok 1,5 kat büyür */
+  .metinD .resim { margin:.2em 0 .7em; line-height:0; text-indent:0; }
+  .metinD .resim img { width:min(100%, calc(var(--en)*1.5px), calc(var(--rb,64vh)*var(--oran))); height:auto; aspect-ratio:var(--oran); border-radius:6px; pointer-events:none; -webkit-user-select:none; user-select:none; }
+  .metinD p.resimYer { height:0; margin:0; overflow:hidden; visibility:hidden; }
+  html.tamS .metinD .resim { --rb:56vh; }
   /* Tam ekran sayfa (isteğe bağlı): kitap sayfası çerçevesiz, ekranın tamamında. Tek ekrana okunaklı sığmayan sayfa (.tamH) tam ekran boyunda
      2-3 parçaya ayrılır: .tamF (boş float'lar) satırları parçanın altına gelmeden sonraki parçaya geçirir, metne dokunulmaz; .tamN parçanın başlığıdır */
   html.tamS { overflow-anchor:none; } html.tamS main { max-width:none; padding-left:0; padding-right:0; }
@@ -1734,6 +1740,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         var b = sf.kapak ? null : baslikYaz(p, sf.s, ix), sinif = sf.kapak ? "k" + ix : b && b.sinif || (sf.klb && sf.klb.indexOf(ix) >= 0 ? "klb" : "");
         return '<p data-ix="' + ix + '"' + (sagdanMi(p) ? ' dir="rtl"' : "") + (sinif ? ' class="' + sinif + '"' : "") + ">" + (sf.kapak ? arapSar(p, sagdanMi(p)) : b ? b.ic : icBaslik(parcaYaz(p, sagdanMi(p)))) + "</p>";
       }).join("") + "</div>";
+      if (window.HPResim) HPResim.koy(KOD, sf.s, d, sf.l || sf.m);
       ic.appendChild(d);
     });
     if (!SAY.length) { ic.innerHTML = '<div class="yuk">Bu kitabın metni henüz eklenmedi.</div>'; return; }
