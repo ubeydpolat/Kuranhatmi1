@@ -44,7 +44,7 @@ window.HPAyarlar = (function () {
     ic.innerHTML = '<div class="aySec">' + GECIS.map(function (g) { return '<button type="button" data-g="' + g[0] + '">' + g[1] + "</button>"; }).join("") + "</div>" +
       '<div class="ayHiz"><span>Hız</span><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite"></b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div>' +
       '<div class="aySec"><button type="button" data-y="0">↕ Yukarı-aşağı çevir</button><button type="button" data-y="1">↔ Sağa-sola çevir</button></div>' +
-      '<div class="aySec tek"><button type="button" data-t="1">Kur\'an\'da tam mushaf sayfası: <span></span></button><button type="button" data-r="1">Risale\'de tam ekran sayfa: <span></span></button></div>' +
+      '<div class="aySec tek"><button type="button" data-t="1">Kur\'an\'da tam mushaf sayfası: <span></span></button><button type="button" data-r="1">Risale\'de tam sayfa: <span></span></button></div>' +
       '<div class="ayAlt">Yazıya iki kez dokununca tam sayfa</div><div class="aySec uc"><button type="button" data-q="sor">Sorsun</button><button type="button" data-q="ac">Hemen açılsın</button><button type="button" data-q="yok">Açılmasın</button></div>' +
       bilgi("5 / 20", '<span class="ayT"></span>');
     var yaz = function () {

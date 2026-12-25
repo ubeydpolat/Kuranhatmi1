@@ -10,7 +10,7 @@
 <script src="../oku/arka.js?v=20261222a"></script>
 <script src="../oku/silsor.js?v=20261225e"></script>
 <script src="../oku/bolum.js?v=20261225o"></script>
-<script src="../oku/tamsor.js?v=20261225a"></script>
+<script src="../oku/tamsor.js?v=20261225b"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
 <script src="lugat.js?v=20261225b"></script>
 <script src="baslik.js?v=20261225f"></script>
@@ -297,12 +297,12 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .metinD .resim { margin:.2em 0 .7em; line-height:0; text-indent:0; }
   .metinD .resim img { width:min(100%, calc(var(--en)*1.5px), calc(var(--rb,64vh)*var(--oran))); height:auto; aspect-ratio:var(--oran); border-radius:6px; pointer-events:none; -webkit-user-select:none; user-select:none; }
   .metinD p.resimYer { height:0; margin:0; overflow:hidden; visibility:hidden; }
-  html.tamS .metinD .resim { --rb:56vh; }
-  /* Tam ekran sayfa (isteğe bağlı): kitap sayfası çerçevesiz, ekranın tamamında. Tek ekrana okunaklı sığmayan sayfa (.tamH) tam ekran boyunda
-     2-3 parçaya ayrılır: .tamF (boş float'lar) satırları parçanın altına gelmeden sonraki parçaya geçirir, metne dokunulmaz; .tamN parçanın başlığıdır */
+  html.tamS .metinD .resim { --rb:var(--rbT,56vh); }
+  /* Tam sayfa (isteğe bağlı): kitap sayfasının tamamı tek ekranda, çerçevesiz (.tamH). Yalnız telefon yan tutulunca ya da en küçük boyda da
+     sığmayınca ekran boyunda parçalara ayrılır: .tamF (boş float'lar) satırları parçanın altına gelmeden sonraki parçaya geçirir, metne dokunulmaz; .tamN parçanın başlığıdır */
   html.tamS { overflow-anchor:none; } html.tamS main { max-width:none; padding-left:0; padding-right:0; }
-  html.tamS .sayfa { position:relative; margin:0; border:0; border-radius:0; box-shadow:none; scroll-margin-top:0; padding:14px calc(16px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left)); }
-  html.tamS .sayfa .metinD { max-width:44em; margin:0 auto; } html.tamS .sayfa .metinD p { margin-bottom:.6em; }
+  html.tamS .sayfa { position:relative; margin:0; border:0; border-radius:0; box-shadow:none; scroll-margin-top:0; padding:14px calc(10px + env(safe-area-inset-right)) 10px calc(10px + env(safe-area-inset-left)); }
+  html.tamS .sayfa .metinD { max-width:44em; margin:0 auto; } html.tamS .sayfa .metinD p { margin-bottom:.35em; }
   html.tamS .sayfa.tamH { padding-top:var(--tamU); padding-bottom:0; } html.tamS .sayfa.tamH .sbas { display:none; }
   html.tamS .sayfa.kapak.tamH { display:flex; flex-direction:column; justify-content:center; padding-top:0; }
   .tamF { float:left; clear:left; width:0; } .tamF.ara { width:100%; }
@@ -840,6 +840,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function pinchBitir() {
       var p = pinch; pinch = null; if (!p) return;
       pinchSon = Date.now();
+      if (!p.k) { if (Math.abs(p.olcek - 1) > .08) ipucu("Tam sayfada yazı ekrana göre ayarlanır. Büyütmek için iki kez dokunup çıkın."); return; }
       var yeni = Math.max(15, Math.min(28, +(p.b0 * p.olcek).toFixed(1)));
       if (yeni !== boy) { boy = yeni; boyUygula(p.yer); }
       var s = p.sayfa.style;   /* tam sayfada yazı ekrana sığacak boya kendisi ayarlanır */
@@ -850,6 +851,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var ic = $("#icerik"); if (!ic || !ic.querySelector(".sayfa")) return;
       if (window.koKayBitir) koKayBitir();
       var yer = yerTut(), sf = yer && (yer.n ? yer.n.parentNode : yer.el).closest("#icerik > .sayfa"); if (!sf) return;
+      if (sf.tamP === 1 && window.rkTam && rkTam.acik()) { pinch = { d0: pMesafe(e.touches) || 1, olcek: 1 }; return; }   /* tam sayfada boyu ekran belirler */
       var tam = window.rkTam && rkTam.acik(), s = sf.style, ust = s.getPropertyValue("--tamU"), b1 = parseFloat(s.getPropertyValue("--yazi2")) || boy, serit = null;
       if (tam && !sf.classList.contains("kapak")) {   /* parçanın üstündeki başlık yerinde durur, önceki parçanın yazısı arkasına girer */
         var N = sf.querySelectorAll(".tamN"), no = N[Math.max(0, Math.min(N.length - 1, Math.round(-sf.getBoundingClientRect().top / innerHeight)))];
@@ -874,7 +876,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     }, { passive: true });
     addEventListener("touchmove", function (e) {
       if (!pinch || e.touches.length !== 2) return; e.preventDefault();
-      var o = pMesafe(e.touches) / pinch.d0;
+      var o = pMesafe(e.touches) / pinch.d0; if (!pinch.k) { pinch.olcek = o; return; }
       o = Math.max(15 / pinch.b0, Math.min(28 / pinch.b0, o));
       pinch.olcek = o; pinch.k.boy(pinch.b1 * o);
     }, { passive: false });
@@ -1068,12 +1070,13 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function enCok() { return Math.max(0, document.documentElement.scrollHeight - innerHeight); }
     var sonBos = document.createElement("div"); sonBos.style.cssText = "height:0;pointer-events:none"; document.body.appendChild(sonBos);
     function sonBosSifirla() { if (sonBos.offsetHeight && sonBos.getBoundingClientRect().top > innerHeight) sonBos.style.height = "0"; }
-    /* ===== Tam ekran sayfa (isteğe bağlı, hp_tam_sayfa_r) =====
-       Her kitap sayfası ekran boyunun tam katı yer tutar. Yazı, seçilen boydan en çok %14 küçülerek sığabildiği en az ekrana
-       (parçaya) bölünür, sonra o parçaları dolduracak kadar büyür; kalan boşluk satır aralarına dağılır.
+    /* ===== Tam sayfa (isteğe bağlı, hp_tam_sayfa_r) =====
+       Kitap sayfasının tamamı tek ekrana sığar: yazı, sayfa sığana kadar küçülür (kullanıcının isteği, 25.12.2026), yer varsa büyür;
+       kalan boşluk satır aralarına dağılır. TAMK boyunda da sığmayan sayfa ve yan tutulan telefon için sayfa, okunaklı boyda
+       (seçilenden en çok %14 küçük) ekran boyunda parçalara bölünür.
        Kitabın tamamı bir arada durduğundan yalnız okunan sayfa ile komşuları ölçülür (tamHaz); üstteki sayfanın boyu değişince
        kaydırma aynı miktarda düzeltilir. Ölçü #icerik dışındaki bir kopyada yapılır ki kitap her denemede yeniden dizilmesin. */
-    var tamAcik = false, tamL = [], tamYT = 0, tamSon = null, tamZ = 0, tamY0 = 0, tamOlc = null, tamW = innerWidth, tamH = innerHeight; try { tamAcik = localStorage.getItem("hp_tam_sayfa_r") === "1"; } catch (e) {}
+    var TAMK = 8.5, tamAcik = false, tamL = [], tamYT = 0, tamSon = null, tamZ = 0, tamY0 = 0, tamOlc = null, tamW = innerWidth, tamH = innerHeight; try { tamAcik = localStorage.getItem("hp_tam_sayfa_r") === "1"; } catch (e) {}
     function sayfalar() { return document.querySelectorAll("#icerik > .sayfa"); }
     /* Ekranda y hizasındaki sayfa (yoksa en yakını) */
     function sayfaAt(y) {
@@ -1086,7 +1089,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function tamAnahtar() { return [innerWidth, innerHeight, kokDeg("--yazi2", 19), kokDeg("--satir2", 1.85), prob.offsetHeight, prob.offsetWidth, tamYT].join(); }
     function tamTemizle(e) {
       [].forEach.call(e.querySelectorAll(".tamF, .tamN"), function (x) { x.remove(); });
-      ["height", "--yazi2", "--satir2", "--tamU"].forEach(function (k) { e.style.removeProperty(k); }); e.classList.remove("tamH"); e.tamA = "";
+      ["height", "--yazi2", "--satir2", "--tamU", "--rbT"].forEach(function (k) { e.style.removeProperty(k); }); e.classList.remove("tamH"); e.tamA = "";
     }
     /* satırların, parçaların altına/başlığına denk gelmeden sonraki parçaya geçmesini sağlayan boşluklar */
     function tamBol(m, n, dolu, ara) {
@@ -1098,22 +1101,28 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function tamHaz(e) {
       var A = tamAnahtar(); if (!e || e.tamA === A) return false;
       tamTemizle(e);
-      var H = innerHeight, ust = prob.offsetHeight + 28, alt = prob.offsetWidth + 6, dolu = H - ust - alt, taban = kokDeg("--yazi2", 19), sat = Math.max(1.5, kokDeg("--satir2", 1.85) * .85), n = 1;
+      var H = innerHeight, ust = prob.offsetHeight + 28, alt = prob.offsetWidth + 6, dolu = H - ust - alt, taban = kokDeg("--yazi2", 19), sat = Math.max(1.35, kokDeg("--satir2", 1.85) * .85), n = 1;
       if (!e.classList.contains("kapak")) {
         if (!tamOlc) { tamOlc = document.createElement("div"); tamOlc.setAttribute("aria-hidden", "true"); tamOlc.style.cssText = "position:fixed;left:0;top:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none;contain:strict"; document.body.appendChild(tamOlc); }
         tamOlc.style.width = document.documentElement.clientWidth + "px";
         var c = e.cloneNode(true), m = c.querySelector(".metinD"), sonP = m.lastElementChild; c.removeAttribute("id"); c.classList.add("tamH"); c.style.setProperty("--tamU", ust + "px"); tamOlc.appendChild(c);
         var son = function () { return sonP.getBoundingClientRect().bottom - c.getBoundingClientRect().top; };
         var sigar = function (f, s) { c.style.setProperty("--yazi2", f + "px"); c.style.setProperty("--satir2", s); return son() <= n * H - alt; };
-        var az = Math.max(15, Math.round(taban * .86 * 2) / 2), f = az, s = sat;
-        for (tamBol(m, n, dolu, ust + alt); !sigar(az, sat) && n < 40; ) { n = Math.max(n + 1, Math.ceil((son() - ust) / H)); tamBol(m, n, dolu, ust + alt); }
+        var az = innerWidth > innerHeight ? 12 : TAMK, resim = "";
+        tamBol(m, 1, dolu, ust + alt);
+        if (m.querySelector(".resim") && !sigar(12, sat)) c.style.setProperty("--rbT", resim = "36vh");   /* resim yazıya yer bıraksın */
+        if (!sigar(az, sat) && (innerWidth > innerHeight || !sigar(az, sat = 1.35))) {   /* tek ekrana sığmıyor: parçalara bölünür */
+          az = Math.max(15, Math.round(taban * .86 * 2) / 2); sat = Math.max(1.5, kokDeg("--satir2", 1.85) * .85); c.style.removeProperty("--rbT"); resim = "";
+        }
+        var f = az, s = sat;
+        while (!sigar(az, sat) && n < 40) { n = Math.max(n + 1, Math.ceil((son() - ust) / H)); tamBol(m, n, dolu, ust + alt); }
         var cok = Math.round(taban * (n === 1 && innerWidth >= 600 ? 1.6 : 1.25) * 2) / 2;
-        while (cok - f >= .5) { var o = Math.round(f + cok + .01) / 2; if (o <= f) o = f + .5; if (sigar(o, sat)) f = o; else cok = o - .5; }
+        while (cok - f >= .25) { var o = Math.ceil((f + cok) * 2) / 4; if (sigar(o, sat)) f = o; else cok = o - .25; }
         sigar(f, sat);
         /* kalan boşluk satır aralarına (en çok beşte bir) */
         for (var k = Math.min(1.2, (n * H - alt - ust) / Math.max(1, son() - ust)); k > 1.01; k = 1 + (k - 1) * .6) if (sigar(f, +(sat * k).toFixed(3))) { s = +(sat * k).toFixed(3); break; }
         c.remove();
-        tamBol(e.querySelector(".metinD"), n, dolu, ust + alt); e.style.setProperty("--yazi2", f + "px"); e.style.setProperty("--satir2", s);
+        tamBol(e.querySelector(".metinD"), n, dolu, ust + alt); e.style.setProperty("--yazi2", f + "px"); e.style.setProperty("--satir2", s); if (resim) e.style.setProperty("--rbT", resim);
         for (var i = 0; i < n; i++) {
           var b = document.createElement("div"); b.className = "tamN"; b.style.top = i * H + prob.offsetHeight + 5 + "px";
           b.innerHTML = '<span></span><span><span class="isim">' + HPIsaretSim + ' işaretli</span>Sayfa ' + e.dataset.s + (n > 1 ? " · " + (i + 1) + "/" + n : "") + "</span>"; b.firstChild.textContent = document.title; e.appendChild(b);
@@ -1183,7 +1192,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (ac) tamYenile(c);
       else {
         tamL.forEach(tamTemizle); tamL = []; if (window.rkYay) rkYay.surdur(); if (window.rkIsaretGoster) rkIsaretGoster();
-        if (c) { var y = tamHarf(c); scrollTo(0, Math.max(0, scrollY + (y != null ? y - 20 : c.el.getBoundingClientRect().top) - ustBosluk())); }
+        if (c) { var y = tamHarf(c); var sf = c.n && y != null ? c.n.parentNode.closest(".sayfa") : c.el, bas = sf.getBoundingClientRect().top;
+          /* sayfanın başındaysa sayfa başa oturur: sayfa numarası ve kalınan yer bir önceki sayfaya dönmesin */
+          scrollTo(0, Math.max(0, Math.ceil(scrollY + (y != null && y - 20 - bas > 120 ? y - 20 - ustBosluk() : bas - ustBosluk() + 10)))); }
       }
       ortuIste();
     }
@@ -1483,7 +1494,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (document.querySelector(".gecP")) return;
       var p = document.createElement("div"), su = gecisNe(), hazir = false; p.className = "perde gecP";
       p.addEventListener("pointerdown", function () { hazir = true; });
-      p.innerHTML = '<div class="kutu"><h3>Sayfa geçişi</h3><div class="gecS">' + GECIS.map(function (g) { return '<button type="button" data-g="' + g[0] + '" class="' + (g[0] === su ? "su" : "") + '" aria-pressed="' + (g[0] === su) + '">' + g[1] + "</button>"; }).join("") + '</div><div class="gecH"><span>Hız</span><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite">' + gecisHiz() + '</b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div><div class="gecS gecY"><button type="button" data-yon="0">↕ Yukarı-aşağı çevir</button><button type="button" data-yon="1">↔ Sağa-sola çevir</button></div><p class="gecN"></p><div class="gecS gecT"><button type="button" data-tam aria-pressed="' + tamAcik + '" class="' + (tamAcik ? "su" : "") + '">Tam ekran sayfa: <b>' + (tamAcik ? "Açık" : "Kapalı") + "</b><small>Sayfa bütün ekranı kaplar; uzun sayfa 2-3 çevirişte okunur. Yazıya iki kez dokununca da açılıp kapanır</small></button></div></div>";
+      p.innerHTML = '<div class="kutu"><h3>Sayfa geçişi</h3><div class="gecS">' + GECIS.map(function (g) { return '<button type="button" data-g="' + g[0] + '" class="' + (g[0] === su ? "su" : "") + '" aria-pressed="' + (g[0] === su) + '">' + g[1] + "</button>"; }).join("") + '</div><div class="gecH"><span>Hız</span><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite">' + gecisHiz() + '</b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div><div class="gecS gecY"><button type="button" data-yon="0">↕ Yukarı-aşağı çevir</button><button type="button" data-yon="1">↔ Sağa-sola çevir</button></div><p class="gecN"></p><div class="gecS gecT"><button type="button" data-tam aria-pressed="' + tamAcik + '" class="' + (tamAcik ? "su" : "") + '">Tam sayfa: <b>' + (tamAcik ? "Açık" : "Kapalı") + "</b><small>Kitaptaki sayfanın tamamı ekrana sığar, yazı ona göre küçülür. Yazıya iki kez dokununca da açılıp kapanır</small></button></div></div>";
       var hizG = function () { p.querySelector(".gecH").style.visibility = gecisNe() === "duz" ? "hidden" : ""; }; hizG();
       var yonG = function () { var y = yanMi(); p.querySelectorAll("button[data-yon]").forEach(function (x) { var su = (x.dataset.yon === "1") === y; x.classList.toggle("su", su); x.setAttribute("aria-pressed", su); });
         p.querySelector(".gecN").textContent = y ? "Yukarı-aşağı yalnız satır kayar. Sonraki sayfa " + (SAGA ? "sağa" : "sola") + " çekince gelir." : "Hızlı kaydırınca sayfa çevrilir, yavaş kaydırınca satır kayar."; if (tamAcik) p.querySelector(".gecN").textContent = y ? "Sonraki sayfa " + (SAGA ? "sağa" : "sola") + " çekince gelir. Tam sayfada satır kaymaz." : "Hızlı kaydırınca sayfa çevrilir. Tam sayfada satır kaymaz."; }; yonG();
