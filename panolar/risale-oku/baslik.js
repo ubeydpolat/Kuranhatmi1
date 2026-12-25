@@ -43,6 +43,7 @@ window.HPBaslik = (function () {
   var BASI = [
     "Hâtime Tabiat fikr-i küfrîsini terkeden ve imana gelen zât diyor ki",
     "Kur'ân'a büyük hizmet edecek olan Küçük Hâfız Zühdü'nün mektubudur",
+    "Nur Risalelerine çok müştak ve onların mütalâasından intibaha gelen bir doktora yazılan mektubdur",
     "Eğirdir Müftüsüne son ihtar",
     "Üçüncü Mektub'un baş kısmı",
     "İKRAMI İZHAR MEKTUBUNUN TETİMMESİ",
