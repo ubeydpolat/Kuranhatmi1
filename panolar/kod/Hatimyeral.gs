@@ -1801,7 +1801,12 @@ const HatimYerAl = (function () {
 
   // ===================== Aile takibi: ebeveyn, çocuğunun okumasını görür (oku/aile.js) =====================
   /* okuma-aile.json: { B: { <bağlantı no>: { s: çocuğun telefonundaki anahtarın özeti, t: kuruluş (ms), son: son gönderim (ms),
-       v: [{ h: ebeveynin anahtarının özeti, g: son baktığı gün }], G: { <gün no>: { o: [[kitap, bölüm, sn]], i: [[pano, yer, ilk gün, son gün]] } } } } }
+       v: [{ h: ebeveynin anahtarının özeti, g: son baktığı gün }], G: { <gün no>: { o: [[kitap, bölüm, sn]], i: [[pano, yer, ilk gün, son gün, işaretli mi, beklenen sn, okunan sn (sayfa başına sınırlı), geçen sn, sayfa, bakılan sayfa, kaçıncı sn'de işaretlendi (-1: bilinmiyor)]] } } } } }
+     L: [[hatim adı, okuma sayfasının sorgusu (isimsiz)]]: çocuğun yerleri; ebeveyn isterse kendi uygulamasında da açıp okur ("Ben okuyayım").
+     v[].y: { hatim adı: 1 (çocukta da kalsın) | 2 (çocuktan kalksın) }. Panoya DOKUNULMAZ: 2'de yer yalnız çocuğun ekranından kalkar, panoda çocuğun adına durur;
+       iade edilince ya da bağlantı herhangi bir sebeple silinince çocuğa kendiliğinden döner, sahipsiz kalmaz.
+     M: 2'deki yerlerde ebeveynin "Okudum" işaretleri [[hatim adı, pano, id, yer, ilk gün, son gün, 1|0]]; çocuğun telefonu bunları çocuğun adıyla panoya bildirir (en çok 30 gün durur).
+       1'deki yerlerde ebeveynin işareti hiçbir yere gitmez: yer iki kez okunmuş sayılmaz.
      Çocukların bilgisi olduğu için en azı tutulur: isim, telefon, cihaz bilgisi YAZILMAZ (çocuğun adını ebeveyn kendi telefonuna yazar);
      yalnız son AILE_GUN gün durur. Yetki isme değil, iki telefonda duran tahmin edilemez anahtarlara bağlıdır; burada yalnız özetleri vardır.
      Kod: çocuğun telefonunda çıkar, 15 dakika geçerlidir, bir kez kullanılır ve yalnız önbellekte durur; ebeveyn onaylayıp girmeden dosyaya hiçbir şey yazılmaz.
@@ -1820,7 +1825,7 @@ const HatimYerAl = (function () {
     const O = {}, yz = (x, n) => String(x == null ? '' : x).replace(/[<>]/g, '').slice(0, n), sy = (x, n) => Math.max(0, Math.min(n, Math.round(+x) || 0));
     Object.keys(G && typeof G === 'object' ? G : {}).slice(0, 20).forEach(g => { if (!/^\d{5}$/.test(g)) return;
       const x = G[g] || {}, o = (Array.isArray(x.o) ? x.o : []).slice(0, 12).filter(Array.isArray).map(y => [yz(y[0], 40), yz(y[1], 60), sy(y[2], 86400)]).filter(y => y[2] > 0);
-      const i = (Array.isArray(x.i) ? x.i : []).slice(0, 12).filter(Array.isArray).map(y => [String(y[0]).replace(/[^a-z0-9]/g, '').slice(0, 12), yz(y[1], 60), sy(y[2], 99999), sy(y[3], 99999)]);
+      const i = (Array.isArray(x.i) ? x.i : []).slice(0, 12).filter(Array.isArray).map(y => [String(y[0]).replace(/[^a-z0-9]/g, '').slice(0, 12), yz(y[1], 60), sy(y[2], 99999), sy(y[3], 99999), y[4] ? 1 : 0].concat([5, 6, 7].map(n => sy(y[n], 999999)), sy(y[8], 999), sy(y[9], 999), y[10] >= 0 ? sy(y[10], 999999) : -1));
       if (o.length || i.length) O[g] = { o: o, i: i }; });
     aileEski_(O, bugun); return O;
   }
@@ -1852,25 +1857,42 @@ const HatimYerAl = (function () {
     }
     if (b.op === 'aileOku') {   /* T: ebeveynin telefonundaki anahtarlar; yalnız kendi bağlantıları döner */
       const T = (Array.isArray(b.T) ? b.T : []).slice(0, 8), d = varMi() ? aileOku_() : { B: {} }; let bak = false;
-      const L = T.map(t => { const e = ebeveyn(d, t); if (!e) return { yok: 1 }; if (e.v.g !== bugun) bak = true; const G = Object.assign({}, e.x.G); aileEski_(G, bugun); return { t: e.x.t, son: e.x.son, n: e.x.v.length, G: G }; });
+      const L = T.map(t => { const e = ebeveyn(d, t); if (!e) return { yok: 1 }; if (e.v.g !== bugun) bak = true; const G = Object.assign({}, e.x.G); aileEski_(G, bugun); return { t: e.x.t, son: e.x.son, n: e.x.v.length, G: G, L: e.x.L || [], Y: e.v.y || {} }; });
       if (bak) try { IC.kilitle_(() => { const y = aileOku_(); T.forEach(t => { const e = ebeveyn(y, t); if (e) e.v.g = bugun; }); aileSakla_(y); }); } catch (e) {}
       return { ok: true, bugun: bugun, L: L };
     }
-    if (b.op !== 'aileGonder' && b.op !== 'aileSil' && b.op !== 'aileKapat') return { error: 'Geçersiz işlem' };
+    if (['aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret'].indexOf(b.op) < 0) return { error: 'Geçersiz işlem' };
     return IC.kilitle_(() => {
       if (!varMi()) return { yok: 1 };
       const d = aileOku_();
       if (b.op === 'aileSil') { const e = ebeveyn(d, b.t); if (!e) return { ok: true }; e.x.v = e.x.v.filter(v => v !== e.v); if (!e.x.v.length) delete d.B[e.k]; aileSakla_(d); return { ok: true }; }
+      if (b.op === 'aileYer' || b.op === 'aileIsaret') {   /* ebeveyn: yalnız kendi bağlantısındaki çocuğun yerleri */
+        const e = ebeveyn(d, b.t), y = String(b.y || ''); if (!e) return { yok: 1 };
+        const V = e.v.y || (e.v.y = {});
+        if (b.op === 'aileYer') {
+          if (b.mod !== 0 && b.mod !== 1 && b.mod !== 2) return { error: 'Geçersiz işlem' };
+          if (!b.mod) delete V[y]; else { if (!(e.x.L || []).some(z => z[0] === y)) return { error: 'Bu yer artık çocuğunuzda görünmüyor.' }; V[y] = b.mod; }
+        } else {
+          const p = Array.isArray(b.p) ? b.p : [], id = String(p[1] || ''), pano = String(p[0] || ''); if (V[y] !== 2) return { ok: true };
+          if (!/^(kuran|cevsen|ucaylar)$/.test(pano) || !/^[kcu][0-9.y]{1,20}$/.test(id) || !(+p[3] <= +p[4]) || !(Math.abs(+p[4] - bugun) < 40)) return { ok: true };
+          e.x.M = (e.x.M || []).filter(z => !(z[1] === pano && z[2] === id)).concat([[y, pano, id, String(p[2] || '').replace(/[<>]/g, '').slice(0, 60), +p[3], +p[4], b.v ? 1 : 0]]).slice(-60);
+        }
+        aileSakla_(d); return { ok: true };
+      }
       const x = cocuk(d); if (!x) return { yok: 1 };
       if (b.op === 'aileKapat') { delete d.B[b.c]; aileSakla_(d); return { ok: true }; }
-      x.G = aileGunler_(b.G, bugun); x.son = Date.now(); aileSakla_(d); return { ok: true, n: x.v.length };
+      if (+b.z < x.z) return { ok: true, n: x.v.length, eski: 1 };   /* geç ulaşan eski bilgi yenisini ezmesin */
+      x.z = Math.min(+b.z || 0, Date.now() + 6e4); x.G = aileGunler_(b.G, bugun); x.son = Date.now();
+      if (Array.isArray(b.L)) x.L = b.L.slice(0, 10).filter(z => Array.isArray(z) && z[0] && /^[\w=&.*%,\-]{3,4000}$/.test(String(z[1]))).map(z => [String(z[0]).replace(/[<>]/g, '').slice(0, 80), String(z[1]).replace(/(^|&)(ad|geri|hb|y|aile)=[^&]*/g, '')]);
+      aileSakla_(d); const AL = {}; x.v.forEach(v => Object.keys(v.y || {}).forEach(y => { if (v.y[y] === 2) AL[y] = 1; }));
+      return { ok: true, n: x.v.length, al: Object.keys(AL), M: x.M || [] };
     });
   }
   /* günde bir: süresi geçen günler ve ebeveyni uzun süredir bakmayan bağlantılar silinir */
   function aileTemizle_() {
     const P = props_(), g = bugunStr_(); if (P.getProperty('aile_temizlik') === g) return;
     if (dosya_('dosya_okuaile', AILE_DOSYA)) IC.kilitle_(() => { const d = aileOku_(), bugun = hfU(g) / GUN; let n = 0;
-      Object.keys(d.B).forEach(k => { const x = d.B[k], v = x.v.filter(y => y.g > bugun - AILE_BOS); if (v.length !== x.v.length) { x.v = v; n++; } if (!v.length) delete d.B[k]; else n += aileEski_(x.G, bugun); });
+      Object.keys(d.B).forEach(k => { const x = d.B[k], v = x.v.filter(y => y.g > bugun - AILE_BOS); if (v.length !== x.v.length) { x.v = v; n++; } if (!v.length) delete d.B[k]; else { n += aileEski_(x.G, bugun); const M = (x.M || []).filter(m => m[5] > bugun - 30); if (M.length !== (x.M || []).length) { x.M = M; n++; } } });
       if (n) aileSakla_(d); });
     P.setProperty('aile_temizlik', g);
   }
@@ -2106,7 +2128,7 @@ const HatimYerAl = (function () {
     return { ids: hfTkIds_(), tamam: !!d.tamam };
   }
 
-  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
+  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
