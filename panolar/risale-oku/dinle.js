@@ -12,8 +12,7 @@
   var HIZ = [0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5];
   var kod, kitap, M, SES = [], a = null, cub = null, kat = null, s = 0, K = [], simdi = -1, cizT = 0, kare = 0, elle = 0, istek = 0, dug = null, bakilan = 0;
   var takip = function () { var v = al("rk_ses_takip", "kelime"); return v === "cumle" || v === "yok" ? v : "kelime"; };
-  /* uygulamadan çıkınca ses durur; yalnız "Çalmaya devam et" seçilirse sürer. Eski rk_ses_arka'nın varsayılanı açıktı, okunmaz */
-  var arka = function () { return al("rk_ses_arka2", "0") === "1"; };
+  var arka = function () { return al("rk_ses_arka", "1") !== "0"; };
   var hiz = function () { var v = +al("rk_ses_hiz", 1); return HIZ.indexOf(v) >= 0 ? v : 1; };
   var ipucu = function (t) { if (window.rkIpucu) rkIpucu(t); };
   var dk = function (t) { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ":" + ("0" + t % 60).slice(-2); };
@@ -151,7 +150,7 @@
   function ayar() {
     var p = document.createElement("div"); p.className = "perde";
     p.innerHTML = '<div class="kutu dnP"><h3>Sesli okuma</h3><h4>Okunan yeri göster</h4><div class="se"><button type="button" data-t="kelime">Kelime kelime</button><button type="button" data-t="cumle">Cümle cümle</button><button type="button" data-t="yok">Gösterme</button></div>' +
-      '<h4>Ekran kapanınca ya da başka uygulamaya geçince</h4><div class="se"><button type="button" data-a="0">Dursun</button><button type="button" data-a="1">Çalmaya devam et</button></div>' +
+      '<h4>Ekran kapanınca ya da başka uygulamaya geçince</h4><div class="se"><button type="button" data-a="1">Çalmaya devam et</button><button type="button" data-a="0">Dursun</button></div>' +
       '<h4>Okuma hızı</h4><div class="se hz"><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite"></b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div>' +
       "<p>Bu kayıt insan sesi değildir, yapay zekâ ile seslendirilmiştir. Telaffuz hatası olabilir.</p></div>";
     var boya = function () {
@@ -163,7 +162,7 @@
     p.onclick = function (e) {
       if (e.target === p) { if (hazir) p.remove(); return; }
       var b = e.target.closest("button"); if (!b) return;
-      if (b.dataset.t) koy("rk_ses_takip", b.dataset.t); else if (b.dataset.a) koy("rk_ses_arka2", b.dataset.a);
+      if (b.dataset.t) koy("rk_ses_takip", b.dataset.t); else if (b.dataset.a) koy("rk_ses_arka", b.dataset.a);
       else { koy("rk_ses_hiz", HIZ[Math.max(0, Math.min(HIZ.length - 1, HIZ.indexOf(hiz()) + +b.dataset.h))]); if (a) a.playbackRate = hiz(); }
       boya(); ciz(false);
     };

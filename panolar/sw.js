@@ -103,17 +103,18 @@ self.addEventListener("push", e => e.waitUntil((async () => {
   const n = (j && j.n) || 0;
   await self.registration.showNotification("🔔 " + (n ? j.baslik : j && j.n === 0 ? "Sesli bildirim açık" : "Yeni bildirim var"), {
     body: n ? [j.govde, n > 1 ? "Toplam " + n + " yeni bildirim" : ""].filter(Boolean).join("\n") : "", tag: "hp-yonetici", renotify: true, silent: false, vibrate: [300, 120, 300],
-    icon: TABAN + "ikon/okuma-192.png", badge: TABAN + "ikon/okuma-192.png", data: { yon: 1 }
+    icon: TABAN + "ikon/okuma-192.png", badge: TABAN + "ikon/okuma-192.png", data: { yon: 1, cevap: n && j.tur === "gorev" ? 1 : 0 }
   });
   (await clients.matchAll({ type: "window" })).forEach(w => w.postMessage({ hpBildirim: "say" }));
 })()));
 self.addEventListener("notificationclick", e => {
   e.notification.close();
-  if (e.notification.data && e.notification.data.yon) {   /* yönetici bildirimi: uygulamada Bildirimler sayfası açılır */
+  if (e.notification.data && e.notification.data.yon) {   /* yönetici bildirimi: uygulamada Bildirimler sayfası, Claude'dan gelen cevapsa talimat penceresi açılır */
+    const cv = e.notification.data.cevap;
     e.waitUntil(clients.matchAll({ type: "window" }).then(L => {
       const w = L.filter(x => x.url.split(/[?#]/)[0].replace(/index\.html$/, "") === TABAN + "oku/")[0];
-      if (w) { w.postMessage({ hpBildirim: "ac" }); return w.focus(); }
-      return clients.openWindow(TABAN + "oku/#bildirim");
+      if (w) { w.postMessage({ hpBildirim: cv ? "cevap" : "ac" }); return w.focus(); }
+      return clients.openWindow(TABAN + (cv ? "oku/#cevap" : "oku/#bildirim"));
     }));
     return;
   }

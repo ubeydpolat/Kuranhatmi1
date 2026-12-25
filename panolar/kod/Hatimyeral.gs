@@ -704,7 +704,7 @@ const HatimYerAl = (function () {
       const tok = String(b.tok || ''); if (tok.length < 20 || !pushListe_().some(x => x.tok === tok)) return { error: 'auth' };
       const L = talepOku_().filter(t => !t.gor), t = L[0], AD = { kayit: 'yer aldı', birak: 'hatim bıraktı', talep: 'yerini bırakmak istiyor', ortak: 'ortak okuma', aksaklik: 'aksaklık bildirdi', genc: 'bir süredir okumuyor' };
       if (!t) return { n: 0 };
-      return { n: L.length, id: t.id, baslik: t.isim ? t.isim + ' ' + (t.tur === 'kayit' && !t.yer ? 'kayıt oldu' : AD[t.tur] || '') : t.konu, govde: (t.yer && PANO_AD[t.pano] && t.yer.indexOf(PANO_AD[t.pano]) < 0 ? PANO_AD[t.pano].replace(/ Hatmi$/, '') + ' · ' : '') + t.yer || (t.tur === 'aksaklik' || t.tur === 'gorev' ? t.metin.slice(0, 120) : '') };
+      return { n: L.length, id: t.id, tur: t.tur, baslik: t.isim ? t.isim + ' ' + (t.tur === 'kayit' && !t.yer ? 'kayıt oldu' : AD[t.tur] || '') : t.konu, govde: (t.yer && PANO_AD[t.pano] && t.yer.indexOf(PANO_AD[t.pano]) < 0 ? PANO_AD[t.pano].replace(/ Hatmi$/, '') + ' · ' : '') + t.yer || (t.tur === 'aksaklik' || t.tur === 'gorev' ? t.metin.slice(0, 120) : '') };
     }
     if (!sifreDogru_(b.k)) return { error: 'auth' };
     if (b.op === 'talepPushAnahtar') return { a: IC.kilitle_(pushAnahtar_).a };
@@ -725,7 +725,7 @@ const HatimYerAl = (function () {
   }
 
   /* Claude'un haber ve hatırlatmaları: zamanlanmış görevler veri klasörüne "bildirim-kuyruk-….json" ({ "baslik": "…", "metin": "…" }) bırakır;
-     10 dakikada bir buradan 🔔 listesine alınır ve telefona bildirim gider. Dosya önce çöpe atılır ki aynı haber iki kez düşmesin. */
+     10 dakikada bir buradan alınır, okuma uygulamasında talimat düğmesinde çıkar ve telefona bildirim gider. Dosya önce çöpe atılır ki aynı haber iki kez düşmesin. */
   /* MALİYE fiyat kaydı: pano kapalıyken de Kuveyt Türk fiyatları hafta içi 08-20 arası 10 dakikada bir kaydedilir
      (maliye-fiyat.json, son 35 gün). Pano açılınca maliyeFiyat ile alır, kendi fiyat geçmişine ekler. Yalnız banka fiyatı tutulur. */
   const MF_URL = 'https://wandering-sea-02f0.ubeydpolat.workers.dev/', MF_AD = 'maliye-fiyat.json', MF_K = ['gram_altin', 'gram_gumus', 'dolar', 'euro'];
@@ -918,7 +918,7 @@ const HatimYerAl = (function () {
     if (/^talepPush/.test(b.op)) return b.op === 'talepPushDene' ? (sifreDogru_(b.k) ? { kod: pushGonder_(String(b.e || '-')) } : { error: 'auth' }) : push_(b);
     if (!sifreDogru_(b.k)) return { error: 'auth' };
     if (b.op === 'talepClaude' || b.op === 'talepClaudeKur') return claude_(b);
-    if (b.op === 'talepListe' && b.say) return { yeni: talepOku_().filter(t => !t.gor).length, push: b.pe ? pushListe_().some(x => x.e === String(b.pe)) : undefined };   /* okuma uygulamasındaki 🔔 düğmesinin sayısı */
+    if (b.op === 'talepListe' && b.say) { const Y = talepOku_().filter(t => !t.gor), g = Y.filter(t => t.tur === 'gorev').length; return { yeni: Y.length, gorev: g, kisi: Y.length - g, push: b.pe ? pushListe_().some(x => x.e === String(b.pe)) : undefined }; }   /* kisi: 🔔 düğmesinin sayısı · gorev: talimat düğmesinin sayısı (Claude'dan gelen 📌) */
     if (b.op === 'talepListe' && b.arsiv) {   /* Daha eski bildirimler: 1 = en yeni arşiv */
       const n = arsivSay_() - Math.floor(+b.arsiv) + 1; if (!(n >= 1)) return { liste: [], eski: false };
       const f = dosya_('dosya_talep_arsiv_' + n, arsivAd_(n));
@@ -927,7 +927,7 @@ const HatimYerAl = (function () {
     if (b.op === 'talepListe') return { liste: bilgiListe_(), eski: arsivSay_() > 0 };
     return IC.kilitle_(() => {
       let L = talepOku_(true); const id = String(b.id || ''), x = L.filter(t => t.id === id)[0];
-      if (b.islem === 'hepsiGor') L.forEach(t => { t.gor = true; });
+      if (b.islem === 'hepsiGor') L.forEach(t => { if (!b.gorevsiz || t.tur !== 'gorev') t.gor = true; });   /* gorevsiz: 🔔 açılınca Claude'dan gelen 📌 okunmamış kalır */
       else if (x && b.islem === 'gor') x.gor = true;
       else if (x && b.islem === 'bitti') { x.bitti = true; x.gor = true; }
       else if (x && b.islem === 'geri') x.bitti = false;
