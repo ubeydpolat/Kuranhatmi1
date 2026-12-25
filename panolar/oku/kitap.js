@@ -322,9 +322,9 @@
     var yaziSec = function (osm) { ciz(osm); [].forEach.call(sec.children, function (d, i) { var v = i === (osm ? 1 : 0); d.className = v ? "on" : ""; d.setAttribute("aria-pressed", v ? "true" : "false"); }); };
     ["Latince", "Osmanlıca"].forEach(function (ad, i) {
       var d = document.createElement("button"); d.type = "button"; d.textContent = ad; sec.appendChild(d);
-      d.onclick = function () { LSs("rk_yazi", i ? "osm" : "latin"); yaziSec(i === 1); };
+      d.onclick = function () { LSs("rk_liste_yazi", i ? "osm" : "latin"); yaziSec(i === 1); };
     });
-    yaziSec(LSg("rk_yazi") === "osm");
+    yaziSec((LSg("rk_liste_yazi") || LSg("rk_yazi")) === "osm");   /* rk_yazi: Risale okuma sayfasının yazı boyu; seçim eskiden yanlışlıkla oraya yazılıyordu */
     panel("Risale-i Nur", w, yd === true).parentNode.querySelector(".kpBas").appendChild(sec);
   }
   /* Önceden konmuş, isim verilmemiş işaretlere bölüm (yoksa kitap) ismi verilir: bolum.js, her işaret için bir kez */
