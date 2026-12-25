@@ -1736,6 +1736,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     }, { rootMargin: "300% 0px 300% 0px" });
     [].forEach.call(ic.querySelectorAll(".sayfa"), function (d) { if (harekeG) harekeG.observe(d); else harekele(d, true); });
     if (window.rkRenkSatir) rkRenkSatir.kur();
+    if (kitap.kaynak) { var kayDiv = document.createElement("div"); kayDiv.className = "bitti"; kayDiv.textContent = kitap.kaynak; ic.insertBefore(kayDiv, ic.firstChild); }
     var sonDiv = document.createElement("div"); sonDiv.className = "bitti"; sonDiv.textContent = kitap.devam ? "— Devamı hazırlandıkça eklenecek —" : "— Kitabın sonu —"; ic.appendChild(sonDiv);
 
     /* ---------- işaret (bir KELİMEYE basılı tutunca eklenir/kaldırılır; adlandırılır, en çok HPIsaretSon (silsor.js),
