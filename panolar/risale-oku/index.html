@@ -341,14 +341,14 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .aracKutu .rnkS span, .aracKutu .rnkT span { font:800 1.15rem/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding:0 6px; }
   .aracKutu .rnkT span { color:inherit; }
   .aracKutu .rnkS[aria-pressed=true], .aracKutu .rnkT[aria-pressed=true] { box-shadow:0 0 0 2px var(--dY,#245e4a); }
-  /* Renkle işaretlenen kelime ve cümleler. --rn fosfor zemini, --rc çerçeve ve alt çizgi, --rh harf rengi.
+  /* Renkle işaretlenen kelime ve cümleler. --rn fosfor zemini, --rc çerçeve ve alt çizgi, --rh harf rengi, --rg harfin gölgesi.
      Kalınlık ve kenar boşluğu verilmez (çerçeve gölgeyle çizilir), satır düzeni değişmesin. */
-  .r-sari { --rn:#ffe36e; --rc:#cf9d1f; --rh:#a36c00; } .r-yesil { --rn:#b9e6a4; --rc:#459a45; --rh:#1c7a36; }
-  .r-mavi { --rn:#aedaf8; --rc:#3b8bd0; --rh:#1460ab; } .r-pembe { --rn:#fbc0d3; --rc:#d9588b; --rh:#b92b6b; }
-  :root[data-theme=dark] .r-sari { --rn:#7d6a10; --rc:#e3b73c; --rh:#ffd45c; } :root[data-theme=dark] .r-yesil { --rn:#3f7d35; --rc:#7fca6d; --rh:#9fe88c; }
-  :root[data-theme=dark] .r-mavi { --rn:#2c6796; --rc:#6db6ee; --rh:#93cfff; } :root[data-theme=dark] .r-pembe { --rn:#8a4263; --rc:#ee8bb1; --rh:#ffa8c8; }
+  .r-sari { --rn:#ffe36e; --rc:#cf9d1f; --rh:#a36c00; --rg:rgba(163,108,0,.5); } .r-yesil { --rn:#b9e6a4; --rc:#459a45; --rh:#1c7a36; --rg:rgba(28,122,54,.5); }
+  .r-mavi { --rn:#aedaf8; --rc:#3b8bd0; --rh:#1460ab; --rg:rgba(20,96,171,.5); } .r-pembe { --rn:#fbc0d3; --rc:#d9588b; --rh:#b92b6b; --rg:rgba(185,43,107,.5); }
+  :root[data-theme=dark] .r-sari { --rn:#7d6a10; --rc:#e3b73c; --rh:#ffd45c; --rg:rgba(255,212,92,.5); } :root[data-theme=dark] .r-yesil { --rn:#3f7d35; --rc:#7fca6d; --rh:#9fe88c; --rg:rgba(159,232,140,.5); }
+  :root[data-theme=dark] .r-mavi { --rn:#2c6796; --rc:#6db6ee; --rh:#93cfff; --rg:rgba(147,207,255,.5); } :root[data-theme=dark] .r-pembe { --rn:#8a4263; --rc:#ee8bb1; --rh:#ffa8c8; --rg:rgba(255,168,200,.5); }
   .rnk.t-fosfor { background:var(--rn); border-radius:3px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
-  .rnk.t-harf { color:var(--rh) !important; }
+  .rnk.t-harf { color:var(--rh) !important; text-shadow:.045em .065em .09em var(--rg); }
   .rnk.t-cizgi { text-decoration:underline 2.5px var(--rc); text-underline-offset:.26em; text-decoration-skip-ink:none; }
   .rnk.t-cerceve { box-shadow:0 0 0 2px var(--rc); border-radius:3px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
   /* Yazının kutusu satır aralığından yüksekse (Osmanlıca) alt alta satırların zemini ve çerçevesi üst üste biner: ikisi de satır boyunu (1lh)
@@ -359,6 +359,12 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       background:linear-gradient(var(--rc),var(--rc)) 0 max(0%,50% - var(--cy) + 1px)/100% 2px no-repeat, linear-gradient(var(--rc),var(--rc)) 0 min(100%,50% + var(--cy) - 1px)/100% 2px no-repeat;
       border-image:linear-gradient(transparent max(0%,50% - var(--cy)),var(--rc) 0,var(--rc) min(100%,50% + var(--cy)),transparent 0) 0 2/0 2px/0 2px; }
   }
+  /* Harfleri saran zemin: --rn harflerin dış çizgisini --iz kalınlığında izler. Gölge (text-shadow) değil filter: işaretin bütün satırları birlikte
+     çizilir, renk ne alt satırın ne de Osman Taha hareke katmanının altındaki harfi örter; hafif bulanıklık (--yu) kenarı pürüzsüz yapar. z-index:-1 işaretsiz komşu harfleri de üstte tutar
+     (p.izV kendi katmanını kurar, zemin sayfanın altına düşmez). */
+  .rnk.t-iz { --iz:.058em; --yu:.022em; filter:drop-shadow(var(--iz) 0 var(--yu) var(--rn)) drop-shadow(calc(var(--iz)*-1) 0 var(--yu) var(--rn)) drop-shadow(0 var(--iz) var(--yu) var(--rn))
+    drop-shadow(0 calc(var(--iz)*-1) var(--yu) var(--rn)) drop-shadow(0 0 var(--yu) var(--rn)) drop-shadow(0 0 var(--yu) var(--rn)); }
+  .metinD p.izV { isolation:isolate; } .metinD .rnk.t-iz { position:relative; z-index:-1; }
   .aracKutu button:active { background:rgba(36,94,74,.22); }
   :root[data-theme=dark] .aracKutu button:active { background:rgba(255,255,255,.22); }
   /* Mana kutusu (düğmelerin üstünde): basılı tutulan kelimenin/terkibin lügat manası, Arapça ibarenin meali */
@@ -1802,7 +1808,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     });
     if (!SAY.length) { ic.innerHTML = '<div class="yuk">Bu kitabın metni henüz eklenmedi.</div>'; return; }
     var RNK = "rk_serbest_renkler", RENKLER = [["sari", "Altın sarısı"], ["yesil", "Yeşil"], ["mavi", "Mavi"], ["pembe", "Pembe"]];
-    var RENK_TUR = [["fosfor", "Fosforlu"], ["cerceve", "Çerçeve"], ["harf", "Harf rengi"], ["cizgi", "Altı çizili"]], RNK_TUR = "rk_renk_tur", RNK_SON = "rk_renk_son";
+    var RENK_TUR = [["fosfor", "Fosforlu"], ["iz", "Harfleri saran"], ["cerceve", "Çerçeve"], ["harf", "Harf rengi"], ["cizgi", "Altı çizili"]], RNK_TUR = "rk_renk_tur", RNK_SON = "rk_renk_son";
     function renkTuru(x) { return x.tur || "fosfor"; }
     /* hareke katmanı: ekrana üç ekran boyundan yakın sayfalar */
     /* Osman Taha seçiliyken Osmanlıca metnin şeddeli, medli, harekeli kelimeleri de üst katman alır (harf sırası değişmez) */
@@ -1889,6 +1895,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function renkParagraf(p, L) {
       var es = p.querySelectorAll(".rnk");
       if (es.length) { [].forEach.call(es, function (e) { while (e.firstChild) e.parentNode.insertBefore(e.firstChild, e); e.remove(); }); p.normalize(); }
+      p.classList.toggle("izV", L.some(function (x) { return renkTuru(x) === "iz"; }));
       L.forEach(function (x) {
         var son = null;
         sarilacaklar(p, x.yer.off, x.yer.len).forEach(function (y) {
