@@ -754,6 +754,26 @@ const HatimYerAl = (function () {
     }
   }
 
+  /* Yenilik kartı kararı sohbetten: kullanıcı Claude'daki karar kartında "Göster" ya da "Gösterme" deyince veri klasörüne
+     "yenilik-karar-….json" ({ "id": "n:…", "karar": "göster" | "gösterme" }) bırakılır; 10 dakikada bir buradan alınıp Bekleyenler'deki
+     kararla aynı kayda (oku_yenilik) yazılır. Yalnız GitHub'daki yenilik.json'da olan ve daha karar verilmemiş kimlik kabul edilir:
+     önce hangi taraftan karar verildiyse o geçerlidir. Başka her içerik yazılmadan çöpe atılır. */
+  const YN_ADRES = 'https://raw.githubusercontent.com/ubeydpolat/Kuranhatmi1/main/panolar/oku/yenilik.json';
+  function yenilikKuyruk_() {
+    const it = klasor_().searchFiles('title contains "yenilik-karar" and trashed = false'), D = [];
+    while (it.hasNext() && D.length < 20) { const f = it.next(); if (/^yenilik-karar-[a-z0-9-]{1,80}\.json$/.test(f.getName())) D.push(f); }
+    if (!D.length) return;
+    const r = UrlFetchApp.fetch(YN_ADRES + '?t=' + Date.now(), { muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) return;   /* liste alınamadı: dosyalar kalır, 10 dakika sonra yeniden bakılır */
+    const bilinen = {}; JSON.parse(r.getContentText()).forEach(x => { if (!x.eski) bilinen[x.id] = 1; });
+    D.forEach(f => {
+      let j = null; try { if (f.getSize() < 1000) j = JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (e) {}
+      const id = j && typeof j.id === 'string' ? j.id : '', ac = j && { 'göster': 1, 'gösterme': 0 }[j.karar];
+      if (/^n:[a-z0-9-]{3,60}$/.test(id) && bilinen[id] === 1 && (ac === 1 || ac === 0)) yenilikKarar_(id, ac, true);
+      f.setTrashed(true);
+    });
+  }
+
   // ===================== Talepler (giriş sayfasındaki Talepler kutusu) =====================
   /* talepler.json: yöneticiye bildirilen her işlem (yeni kayıt, hatim bırakma, bırakma isteği, ortak okuma) burada da tutulur.
      Giriş sayfası şifreyle okur (talepListe) ve işaretler (talepIsle: gor | bitti | sil | hepsiGor). Hiçbir kayıt silinmez:
@@ -1177,6 +1197,17 @@ const HatimYerAl = (function () {
   }
   /* Yönetici kararları: { yenilik kimliği (oku/yenilik.json): [1 göster | 0 gösterme, karar anı ms] } */
   function yenilikOku_() { try { return JSON.parse(props_().getProperty('oku_yenilik') || '{}') || {}; } catch (e) { return {}; } }
+  /* ilk: yalnız daha karar verilmemişse yazılır */
+  function yenilikKarar_(id, ac, ilk) {
+    return IC.kilitle_(() => {
+      const Y = yenilikOku_(); if (ilk && Y[id]) return Y;
+      Y[id] = [ac, Date.now()];
+      /* özellik en çok 9 KB tutar: taşarsa en eski kararlar düşer */
+      Object.keys(Y).sort((x, y) => Y[y][1] - Y[x][1]).slice(120).forEach(k => { delete Y[k]; });
+      props_().setProperty('oku_yenilik', JSON.stringify(Y));
+      return Y;
+    });
+  }
   function okuAyar_(b) {
     if (b.op === 'okuAyar') {   /* herkese açık: uygulama açılırken */
       const c = CacheService.getScriptCache(), x = c.get('okuAyar');
@@ -1187,13 +1218,7 @@ const HatimYerAl = (function () {
     if (!sifreDogru_(b.k)) return { error: 'auth' };
     if (b.op === 'okuAyarYenilik') {   /* yönetici: yenilik okuyuculara gösterilsin (ac: 1) / gösterilmesin (0) */
       const id = String(b.id || ''); if (!/^n:[a-z0-9-]{3,60}$/.test(id)) return { error: 'Geçersiz yenilik' };
-      return IC.kilitle_(() => {
-        const Y = yenilikOku_(); Y[id] = [b.ac ? 1 : 0, Date.now()];
-        /* özellik en çok 9 KB tutar: taşarsa en eski kararlar düşer */
-        Object.keys(Y).sort((x, y) => Y[y][1] - Y[x][1]).slice(120).forEach(k => { delete Y[k]; });
-        props_().setProperty('oku_yenilik', JSON.stringify(Y));
-        return { ok: true, yn: Y };
-      });
+      return { ok: true, yn: yenilikKarar_(id, b.ac ? 1 : 0, false) };
     }
     if (b.op === 'okuAyarYonet') { const d = ayarOku_(); return { ayar: d.ayar, gecmis: d.gecmis.map(g => ({ t: g.t, s: g.s })) }; }
     if (b.op === 'okuAyarYaz') {
@@ -2606,7 +2631,7 @@ const HatimYerAl = (function () {
   }
   /* Mubarekhatim kendi kilidi içindeyken çağırır */
   function bildirKilitli(konu, metin, kayit) { kilitD++; try { bildir_(konu, metin, kayit); } finally { kilitD--; } }
-  return { ISLEMLER: ISLEMLER, islem: islem, bildir: bildirKilitli, tekSeferlik: function () { tekSeferlik_(IC); try { kuyruk_(); } catch (e) {} try { maliyeFiyat_(); } catch (e) {} try { denetim_(IC); } catch (e) {} try { gencUyari_(IC); } catch (e) {} try { aileTemizle_(); } catch (e) {} }, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { aile_, aileTemizle_, genc_, gencEksik_, gencUyari_, okumaIsaret_, kuyruk_, pushAnahtar_, pushImza_, pushGonder_, push_, bildir_, al_, teklif_, sorumluIslem_, grupMi, hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_, eksikYerler_, denetim_, yerNo_ } };
+  return { ISLEMLER: ISLEMLER, islem: islem, bildir: bildirKilitli, tekSeferlik: function () { tekSeferlik_(IC); try { kuyruk_(); } catch (e) {} try { yenilikKuyruk_(); } catch (e) {} try { maliyeFiyat_(); } catch (e) {} try { denetim_(IC); } catch (e) {} try { gencUyari_(IC); } catch (e) {} try { aileTemizle_(); } catch (e) {} }, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { aile_, aileTemizle_, genc_, gencEksik_, gencUyari_, okumaIsaret_, kuyruk_, yenilikKuyruk_, okuAyar_, pushAnahtar_, pushImza_, pushGonder_, push_, bildir_, al_, teklif_, sorumluIslem_, grupMi, hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_, eksikYerler_, denetim_, yerNo_ } };
 })();
 /* 30 Gün Hatmi takvimlerini yazan zamanlayıcının çağırdığı fonksiyon (elle de çalıştırılabilir) */
 function ayTakvimDevam() { Logger.log(JSON.stringify(HatimYerAl.ayTakvimCalis())); }
