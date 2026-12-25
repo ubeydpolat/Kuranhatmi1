@@ -11,6 +11,7 @@
 <script src="../oku/bolum.js?v=20261224a"></script>
 <script src="lugat.js?v=20261225a"></script>
 <script src="baslik.js?v=20261225a"></script>
+<script src="dinle.js?v=20261225b"></script>
 <script>
 /* Renk tonları: 🌙/☀️ düğmesine basılı tutunca gündüz ve gece için ayrı ton seçilir (hp_ton_g / hp_ton_k); diğer okuma sayfalarıyla ortak */
 window.HPTon = {
@@ -2503,7 +2504,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     /* ---------- kaldığınız yer (kitaplar arası ortak) + sayfa/toplam göstergesi ---------- */
     var SONK = "rk_" + KOD + "_son", SONG = "rk_serbest_sonyer", gosterilen = 0;
     function sayfaYaz(s, atla) {
-      if (s === gosterilen) return; gosterilen = s;
+      if (s === gosterilen) return; gosterilen = s; if (window.rkDinle) rkDinle.sayfa(s);
       var e = $("#sayfaB"); e.innerHTML = "<b>" + s + "</b> / " + TOPLAM; if (atla) { e.classList.remove("atla"); void e.offsetWidth; e.classList.add("atla"); }
       var i = SAY.findIndex(function (x) { return x.s === s; }); if (i < 0) i = 0;
       $("#ilerle").style.width = (100 * (i + 1) / SAY.length) + "%";
@@ -2526,6 +2527,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     if (!hedefS && !hedefIsaret) { var son0 = J(SONK, null); if (son0 && son0.s) hedefS = son0.s; }
     if (hedefIsaret) setTimeout(function () { isaretGit(hedefIsaret, hedefVurgu); }, 30);
     else if (hedefS) { var e0 = document.getElementById("s" + hedefS); if (e0) setTimeout(function () { e0.scrollIntoView({ block: "start" }); }, 30); }
+
+    /* sesli okuma (dinle.js) */
+    if (window.rkDinle) { window.rkIpucu = ipucu; rkDinle.kur(KOD, kitap, { paragraf: paragrafBul, kutular: gorunenKutular }); window.rkDinleMenu = function () { rkDinle.menu(gosterilen); }; }
 
     /* ---------- sayfaya git paneli ---------- */
     function sayfayaGit() {
@@ -2807,7 +2811,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     ["Okuma Yardımcıları", [
       ["📖", "Kelime manası (lügat)", function () { if (window.rkLugatAc) rkLugatAc("kelime"); else ipucuG("Kitap henüz yüklenmedi"); }],
       ["🕋", "Arapça cümle manası", function () { if (window.rkLugatAc) rkLugatAc("meal"); else ipucuG("Kitap henüz yüklenmedi"); }],
-      ["🔊", "Sesli okuma", null],
+      ["🔊", "Sesli okuma", function () { if (window.rkDinleMenu) rkDinleMenu(); else ipucuG("Kitap henüz yüklenmedi"); }],
       ["🗓️", "Okuma programı oluştur", null]
     ]],
     ["Paylaş", [
