@@ -30,6 +30,10 @@ window.HPAyarlar = (function () {
   /* Osmanlıca kitapların yazısı: nesih ya da rika (risale-oku, rkRika) */
   var osmYazi = function () { return al("hp_osm_yazi") === "rika" ? "rika" : "nesih"; };
 
+  /* Latin harfli kitapların yazı tipi (risale-oku, rkYazi; liste orada da aynıdır) */
+  var LATIN = [["", "Şimdiki yazı"], ["literata", "Literata"], ["notoserif", "Noto Serif"], ["bitter", "Bitter"], ["atkinson", "Atkinson"]];
+  var latinYazi = function () { var v = al("hp_latin_yazi"); return LATIN.filter(function (y) { return y[0] === v; })[0] || LATIN[0]; };
+
   /* tek ayarın kısayol bilgisi: solda dokunulacak yerin küçük resmi, sağda tek cümle */
   function bilgi(resim, yazi) { return '<div class="ayKis"><span class="ayR">' + resim + '</span><span><b>Kısayolu</b>' + yazi + "</span></div>"; }
   function sec(kutu, ad, v) { [].forEach.call(kutu.querySelectorAll("button[data-" + ad + "]"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-" + ad) === String(v)); }); }
@@ -84,11 +88,12 @@ window.HPAyarlar = (function () {
   }
 
   function yaziPanel(A, bitti) {
-    var P = A.pencere("Osmanlıca yazı", 1), ic = P.ic;
-    ic.innerHTML = '<div class="aySec"><button type="button" data-w="nesih">Nesih</button><button type="button" data-w="rika">Rika</button></div>' +
-      bilgi("☰", "Osmanlıca kitap açıkken ☰ Menü'den “Osmanlıca yazı”ya dokunun. Ayetler ve Arapça ibareler değişmez.");
-    var yaz = function () { sec(ic, "w", osmYazi()); bitti(); };
-    ic.onclick = function (e) { var b = e.target.closest("button[data-w]"); if (b) { koy("hp_osm_yazi", b.dataset.w); yaz(); } };
+    var P = A.pencere("Yazı tipi", 1), ic = P.ic;
+    ic.innerHTML = '<div class="ayAlt">Latince kitaplar</div><div class="aySec tek" role="group" aria-label="Latince kitaplar">' + LATIN.map(function (y) { return '<button type="button" data-l="' + y[0] + '"' + (y[0] ? ' style="font-family:L' + y[0] + ',system-ui;font-size:1.1rem;font-weight:500"' : "") + ">" + y[1] + "</button>"; }).join("") + "</div>" +
+      '<div class="ayAlt">Osmanlıca kitaplar</div><div class="aySec" role="group" aria-label="Osmanlıca kitaplar"><button type="button" data-w="nesih">Nesih</button><button type="button" data-w="rika">Rika</button></div>' +
+      bilgi("☰", "Kitap açıkken ☰ Menü'den “Yazı tipi”ne dokunun; yalnız açık olan kitabın türünü değiştirir. Ayetler ve Arapça ibareler değişmez.");
+    var yaz = function () { sec(ic, "w", osmYazi()); sec(ic, "l", latinYazi()[0]); bitti(); };
+    ic.onclick = function (e) { var b = e.target.closest("button[data-w],button[data-l]"); if (!b) return; if (b.dataset.w) koy("hp_osm_yazi", b.dataset.w); else koy("hp_latin_yazi", b.dataset.l); yaz(); };
     yaz();
   }
 
@@ -100,14 +105,15 @@ window.HPAyarlar = (function () {
       return GECIS.filter(function (x) { return x[0] === gecis(); })[0][1] + " · " + (yan() ? "sağa-sola" : "yukarı-aşağı"); });
     var s = A.satir("↕", "Satır arası", null, function () { satirPanel(A, sYaz); }, "-"), sYaz = alt(s, function () { return satirOzet(); });
     var n = A.satir("▤", "Renkli satır", null, function () { renkPanel(A, nYaz); }, "-"), nYaz = alt(n, renkOzet);
-    var o = A.satir("Aa", "Osmanlıca yazı", null, function () { yaziPanel(A, oYaz); }, "-"), oYaz = alt(o, function () { return osmYazi() === "rika" ? "Rika" : "Nesih"; });
+    var o = A.satir("Aa", "Yazı tipi", null, function () { yaziPanel(A, oYaz); }, "-"), oYaz = alt(o, function () { return "Latince " + latinYazi()[1].replace(" yazı", "") + " · Osmanlıca " + (osmYazi() === "rika" ? "Rika" : "Nesih"); });
     gYaz(); sYaz(); nYaz(); oYaz(); P.ic.appendChild(g); P.ic.appendChild(s); P.ic.appendChild(n); P.ic.appendChild(o);
     if (window.HPSure) P.ic.appendChild(A.satir("⏱", "Okuma süresi", null, HPSure.panel, "Günlük hedef, okurken gösterme"));
     ek.forEach(function (r) { P.ic.appendChild(r); });
   }
 
   var st = document.createElement("style");
-  st.textContent = ".aySec{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.aySec.uc{grid-template-columns:repeat(3,1fr)}.aySec.tek{grid-template-columns:1fr}" +
+  st.textContent = LATIN.slice(1).map(function (y) { return "@font-face{font-family:L" + y[0] + ";src:url(../risale-oku/yazi/" + y[0] + ".woff2) format('woff2');font-weight:400 800;font-display:swap}"; }).join("") +
+    ".aySec{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.aySec.uc{grid-template-columns:repeat(3,1fr)}.aySec.tek{grid-template-columns:1fr}" +
     ".hpAyarK .aySec button{min-height:48px;padding:6px 8px;font-size:.95rem;font-weight:600;background:transparent;color:var(--ink,#1d2a24);border:1.5px solid var(--cizgi,#e7cfa9)}" +
     ".hpAyarK .aySec button[aria-pressed=true]{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border-color:#d9ad3f;box-shadow:0 0 0 1px #d9ad3f;font-weight:700}" +
     ".ayAlt{margin:14px 0 -4px;text-align:center;font-weight:600;font-size:.95rem}.ayHiz{display:flex;align-items:center;justify-content:center;gap:14px;font-weight:600}.hpAyarK .ayHiz button{width:52px;height:44px;padding:0;font-size:1.4rem;line-height:1}.ayHiz b{min-width:1.2em;text-align:center;font-size:1.3rem}" +

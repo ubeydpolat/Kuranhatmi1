@@ -48,6 +48,12 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   /* Rika (isteğe bağlı, yalnız Osmanlıca kitaplar): Aref Ruqaa, OFL (rika-lisans.txt); içinde olmayan ڭ eklendi, gereksiz harfler çıkarıldı */
   @font-face { font-family:"Rika"; src:url("rika.woff2") format("woff2"); font-weight:400; font-display:swap; }
   @font-face { font-family:"Rika"; src:url("rika-kalin.woff2") format("woff2"); font-weight:700; font-display:swap; }
+  /* Latin harfli kitapların yazı tipi (isteğe bağlı, rkYazi): serbest lisanslı (yazi/lisans.txt), yalnız Latin harfleri; size-adjust hepsini aynı boyda gösterir.
+     Aynı liste oku/ayarlar.js'te de vardır */
+  @font-face { font-family:"Lliterata"; src:url("yazi/literata.woff2") format("woff2"); font-weight:400 800; size-adjust:100%; font-display:swap; }
+  @font-face { font-family:"Lnotoserif"; src:url("yazi/notoserif.woff2") format("woff2"); font-weight:400 800; size-adjust:96%; font-display:swap; }
+  @font-face { font-family:"Lbitter"; src:url("yazi/bitter.woff2") format("woff2"); font-weight:400 800; size-adjust:98%; font-display:swap; }
+  @font-face { font-family:"Latkinson"; src:url("yazi/atkinson.woff2") format("woff2"); font-weight:400 800; size-adjust:103%; font-display:swap; }
   :root { --bg:#FFF7EE; --ink:#1d2a24; --soft:#6b756f; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --ust2:#245e4a; --altin:#c9a24a; --sayfa:#FFF7EE; --cerceve:#E9CFA8; --ustyazi:#fff; --dB:#fbf0d6; --dY:#245e4a; --dV:#c8860a; --kb:0px; }
   :root[data-theme=dark] { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --altin:#c9b06a; --ust:#1f4a3d; --ust2:#2f6553; --ustyazi:#e4eee0; --dB:rgba(217,173,63,.16); --dY:#f3d68a; --dV:#fff; color-scheme:dark; }
   @media (prefers-color-scheme:dark) { :root:not([data-theme=light]) { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --altin:#c9b06a; --ust:#1f4a3d; --ust2:#2f6553; --ustyazi:#e4eee0; --dB:rgba(217,173,63,.16); --dY:#f3d68a; --dV:#fff; color-scheme:dark; } }
@@ -247,6 +253,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   /* rika: harfler yukarı doğru yığılır, başlık üstteki sayfa şeridine değmesin; Arapça ibareler kendi hattında kalır */
   html.osm.rika .metinD { font-family:"Rika","KuranYazi","Scheherazade New",serif; font-size:calc(var(--yazi2,19px)*1.3); word-spacing:.14em; }
   html.osm.rika .metinD .bs1, html.osm.rika .metinD .bs2 { line-height:1.75; padding-top:.3em; }
+  html:not(.osm)[data-yazi] .metinD { font-family:var(--ytip),system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-weight:500; }
+  .yaziS { grid-template-columns:1fr; } .yaziS button { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:52px; padding:8px 14px; text-align:left; font-size:1.12rem; font-weight:500; } .yaziS button small { font:600 .8rem/1.2 system-ui,sans-serif; color:var(--soft); }
   /* Haşiye: metindeki "(Haşiye...):" ile başlayan dipnotlar varsayılan kapalı, dokununca açılan bir
      düğme+metin olarak gösterilir; açıkken metin, asıl metinle karışmasın diye italik ve farklı renkte görünür. */
   .metinD .hBtn { border:0; background:none; padding:0; margin:0 .1em; cursor:pointer; vertical-align:.05em; }
@@ -734,6 +742,34 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       }
       addEventListener("pageshow", function (e) { if (e.persisted) kur(); });   /* Ayarlar'da değiştirilip kitaba geri dönülünce */
       return { kur: kur, acik: iste, cevir: function () { LS.set("hp_osm_yazi", iste() ? "nesih" : "rika"); kur(); return iste(); } };
+    })();
+    /* Latin harfli kitapların yazı tipi (hp_latin_yazi; yoksa telefonun kendi yazısı). Yazı tipi inince değişir, okunan yer ekranda kalır */
+    window.rkYazi = (function () {
+      var kok = document.documentElement, son = 0;
+      var YAZI = [["", "Şimdiki yazı", "sade"], ["literata", "Literata", "kitap yazısı"], ["notoserif", "Noto Serif", "klasik"], ["bitter", "Bitter", "dolgun çizgili"], ["atkinson", "Atkinson", "harfleri belirgin"]];
+      function ne() { var v = LS.get("hp_latin_yazi"); return YAZI.some(function (y) { return y[0] === v; }) ? v : ""; }
+      function aile(k) { return k ? "\"L" + k + "\"" : "system-ui"; }
+      function kur() {
+        var v = ne(), no = ++son; if (kok.classList.contains("osm") || v === (kok.dataset.yazi || "")) return;
+        var uygula = function () {
+          if (no !== son) return;   /* beklerken başka yazı seçildi */
+          var y = document.querySelector("#icerik .sayfa") ? yerTut() : null;
+          if (v) { kok.dataset.yazi = v; kok.style.setProperty("--ytip", aile(v)); } else { delete kok.dataset.yazi; kok.style.removeProperty("--ytip"); }
+          boyUygula(y);
+        };
+        if (v && document.fonts && document.fonts.load) document.fonts.load("500 20px " + aile(v), "ağ").then(uygula, uygula); else uygula();
+      }
+      function pencere() {
+        if (document.querySelector(".yaziP")) return;
+        var p = document.createElement("div"), hazir = false; p.className = "perde gecP yaziP";
+        p.innerHTML = '<div class="kutu" role="dialog" aria-modal="true" aria-label="Yazı tipi"><h3>Yazı tipi</h3><div class="gecS yaziS">' + YAZI.map(function (y) { return '<button type="button" data-w="' + y[0] + '" style=\'font-family:' + aile(y[0]) + (y[0] ? "" : ";font-weight:600") + '\'><span>' + y[1] + "</span><small>" + y[2] + "</small></button>"; }).join("") + "</div></div>";
+        var goster = function () { p.querySelectorAll("button[data-w]").forEach(function (b) { var su = b.dataset.w === ne(); b.classList.toggle("su", su); b.setAttribute("aria-pressed", su); }); };
+        p.addEventListener("pointerdown", function () { hazir = true; });
+        p.onclick = function (e) { var b = e.target.closest("button[data-w]"); if (b) { LS.set("hp_latin_yazi", b.dataset.w); goster(); kur(); } else if (hazir && e.target === p) p.remove(); };
+        goster(); document.body.appendChild(p);
+      }
+      addEventListener("pageshow", function (e) { if (e.persisted) kur(); });   /* Ayarlar'da değiştirilip kitaba geri dönülünce */
+      return { kur: kur, pencere: pencere, ad: function () { var v = ne(); return YAZI.filter(function (y) { return y[0] === v; })[0][1].replace(" yazı", ""); } };
     })();
     var pinch = null, pinchSon = 0;
     function pMesafe(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
@@ -1595,7 +1631,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     var ic = $("#icerik"); ic.innerHTML = "";
     /* bölüm başlıkları: içindekilerde olanların yeri (bolumYeri) ve metinden tanınanlar */
     var HPB = window.HPBaslik || { bul: function () { return null; }, yerler: function () { return new Map(); } };   /* baslik.js inemediyse (internet yok) kitap yine açılır */
-    var OSM = kitap.osm; if (OSM) { document.documentElement.classList.add("osm"); rkSatOsm(); rkRika.kur(); }
+    var OSM = kitap.osm; if (OSM) { document.documentElement.classList.add("osm"); rkSatOsm(); rkRika.kur(); } else rkYazi.kur();
     var bolumYeri = OSM ? osmYerler(kitap) : HPB.yerler(kitap), basYer = {}, enUst = kitap.icindekiler || [];
     bolumYeri.forEach(function (y, n) { var a = y.s + "/" + y.ix; if (y.off < 4 && !(basYer[a] && basYer[a].son >= y.son)) basYer[a] = { son: y.son, buyuk: enUst.indexOf(n) >= 0 }; });
     /* paragrafın içinde kalmış büyük harfli başlık ("… tekrar değildir. DÖRDÜNCÜ KATRE: Kur'anın…") */
@@ -2945,8 +2981,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       ["↕", "Satır aralığı", function () { var b = document.querySelector("#okKon .satB"); if (b) b.click(); else ipucuG("Önce aşağıdaki okuma çubuğunu açın"); }],
       ["▤", "Renkli satır", function () { if (!window.rkRenkSatir || !document.querySelector("#icerik .sayfa")) ipucuG("Kitap henüz yüklenmedi"); else ipucuG(rkRenkSatir.cevir() ? "Renkli satır açıldı" : "Renkli satır kapandı"); }, function () { return window.rkRenkSatir && rkRenkSatir.acik() ? "Açık" : "Kapalı"; }],
       ["⇔", "Satır hizalama", null],
-      ["Aa", "Osmanlıca yazı", function () { if (!document.querySelector("#icerik .sayfa")) ipucuG("Kitap henüz yüklenmedi"); else ipucuG(rkRika.cevir() ? "Rika yazıya geçildi" : "Nesih yazıya geçildi"); }, function () { return rkRika.acik() ? "Rika" : "Nesih"; }, function () { return osmMu(); }],
-      ["Aa", "Font seçimi", null, null, function () { return !osmMu(); }]
+      ["Aa", "Yazı tipi", function () { if (!document.querySelector("#icerik .sayfa")) ipucuG("Kitap henüz yüklenmedi"); else ipucuG(rkRika.cevir() ? "Rika yazıya geçildi" : "Nesih yazıya geçildi"); }, function () { return rkRika.acik() ? "Rika" : "Nesih"; }, function () { return osmMu(); }],
+      ["Aa", "Yazı tipi", function () { if (!document.querySelector("#icerik .sayfa")) ipucuG("Kitap henüz yüklenmedi"); else rkYazi.pencere(); }, function () { return rkYazi.ad(); }, function () { return !osmMu(); }]
     ]],
     ["Okuma Yardımcıları", [
       ["📖", "Kelime manası (lügat)", function () { if (window.rkLugatAc) rkLugatAc("kelime"); else ipucuG("Kitap henüz yüklenmedi"); }],
