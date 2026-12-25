@@ -2602,22 +2602,26 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       localStorage.setItem("hp_gecmis", JSON.stringify(L.slice(-2000)));
     } catch (e) {}
   }
+  /* sayfa açıkken gün değiştiyse yeni kayıt başlar: bugünkü okuma düne yazılmasın */
+  function gunDon() { if (new Date(t0).toDateString() === new Date().toDateString()) return; kaydet(); t0 = Date.now(); id = "g" + t0; sn = 0; P = {}; }
   setInterval(function () {
     if (document.hidden || Date.now() - son > 300000) return;
     var el = document.elementFromPoint(innerWidth / 2, innerHeight / 2), sy = el && el.closest && el.closest(".sayfa:not(.kapak)");
     if (!sy) return;   /* kitap listesi, kapak ve açık pencereler okuma sayılmaz */
-    sn += 5; P[sy.dataset.s] = 1;
+    gunDon(); sn += 5; P[sy.dataset.s] = 1;
     if (sn % 30 === 0) kaydet();
   }, 5000);
   document.addEventListener("visibilitychange", function () { if (document.hidden) kaydet(); else aktif(); });
   addEventListener("pagehide", kaydet);
 })();
 </script>
-<script src="../oku/takip.js?v=20261224b"></script>
+<script src="../oku/sure.js?v=20261225s2"></script>
+<script src="../oku/takip.js?v=20261225a"></script>
 <script>/* Okuma ölçümü: yalnız yöneticinin Gençler listesindeki kişide çalışır */
 if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
   HPTakip(function () { return { pano: "baska", serbest: 1, y: "r", yer: document.title.slice(0, 60), gs: g, ge: g, ok: 0 }; }); })();
 </script>
+<script src="../oku/aile.js?v=20261225c"></script>
 <script src="../oku/guncel.js?v=20261224c"></script>
 </body>
 </html>
