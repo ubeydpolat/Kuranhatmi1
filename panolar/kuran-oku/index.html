@@ -2980,9 +2980,11 @@ HPTon.uygula();
       L = L.filter(function (g) { return g && g.i !== id && g.t > en; }); L.push(x); if (L.length > 2000) L = L.slice(-2000);
       LS.set("hp_gecmis", JSON.stringify(L));
     }
+    /* sayfa açıkken gün değiştiyse yeni kayıt başlar: bugünkü okuma düne yazılmasın */
+    function gunDon() { if (new Date(t0).toDateString() === new Date().toDateString()) return; kaydet(); t0 = Date.now(); id = "g" + t0; sn = 0; P = {}; }
     setInterval(function () {
       if (document.hidden || Date.now() - son > 300000) return;
-      sn += 5;
+      gunDon(); sn += 5;
       var el = document.elementFromPoint(innerWidth / 2, innerHeight / 2), sy = el && el.closest && el.closest(".sayfa");
       if (sy && sy.dataset.p) P[sy.dataset.p] = 1;
       if (sn % 30 === 0) kaydet();
@@ -3702,6 +3704,7 @@ HPTon.uygula();
   katmanla();
 })();
 </script>
+<script src="../oku/sure.js?v=20261225s2"></script>
 <script src="../oku/takip.js?v=20261224b"></script>
 <script src="../oku/silsor.js?v=20261225a"></script>
 <script src="../oku/bildirim.js?v=20261225s1"></script>
