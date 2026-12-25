@@ -1124,7 +1124,7 @@
     var P = pencere("📘 Kullanma talimatı", 1);
     P.ic.innerHTML = '<div class="tal">' +
       "<h4>📖 Okuma yerleriniz</h4><p>Ana ekranda size verilen yerler (Kur'an, Üç Aylar, Cevşen hatmi) listelenir. Okumak istediğiniz yere dokunun; o gün okunacak cüz ya da bölüm açılır. Okunduğu işaretlenen yerin yanında “✓ Okundu” görünür.</p>" +
-      "<h4>✓ Okudum</h4><p>Okumayı bitirince sayfanın sonundaki “✓ Okudum” düğmesine dokunun. Önceki günlerden işaretlenmemiş yer varsa sayfanın üstünde hatırlatılır; oradan açıp okuyabilirsiniz.</p>" +
+      "<h4>✓ Okudum</h4><p>Okumayı bitirince sayfanın sonundaki “✓ Okudum” düğmesine dokunun. Önceki günlerden işaretlenmemiş yer varsa sayfanın üstünde hatırlatılır; oradan açıp okuyabilirsiniz. Ana ekranda tek tik (✓) bugünkü yerinizin, çift tik (✓✓) sonraki yerinizin de okunduğunu gösterir.</p>" +
       "<h4>" + '<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>' + " İşaret ve kaldığınız yer</h4><p>Bir ayete parmağınızı basılı tutarak işaret koyarsınız. Uygulama kaldığınız yeri kendisi hatırlar; yeniden açınca oradan devam edersiniz.</p>" +
       "<h4>🔍 Yazı büyüklüğü</h4><p>İki parmakla ekranı açıp kapatarak yazıyı büyütüp küçültün.</p>" +
       "<h4>⛶ Tam ekran ve 🌙 gece modu</h4><p>Okurken üstteki başlık kendiliğinden gizlenir; ekrana dokununca geri gelir. Gece modu 🌙 düğmesiyle açılıp kapanır; düğmeye basılı tutunca renk tonu seçilir ya da “Kendi resmim” ile arka plana resim konur. Aynı ayarlar ☰ Menü → Ayarlar'da da vardır.</p>" +
