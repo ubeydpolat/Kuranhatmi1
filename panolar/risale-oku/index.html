@@ -1357,9 +1357,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     }
     /* ===== Çevirme yönü (hp_cevir_yan; başlangıçta sağa-sola, "0" ise yukarı-aşağı) =====
        Sağa-sola iken yana çekince sayfa parmakla birlikte çevrilir, yukarı-aşağı hareket yalnız satır kaydırır (tarayıcının kendi kaydırması).
-       SAGA: kitap sağdan sola okunur, sonraki sayfa sağa çekince gelir. Sahne o zaman aynalanır, sayfaların kendisi düz kalır.
+       SAGA: Osmanlıca kitap sağdan sola okunur, sonraki sayfa Kur'an'daki gibi sağa çekince gelir. Sahne o zaman aynalanır, sayfaların kendisi düz kalır.
        Çevirme bitmeden vazgeçilirse yanDon'daki yere dönülür. */
     var SAGA = false, yanA = 0, yanDon = null, yanCiz = null, yanQ = 0, yanCift = [], yanBoy = "";
+    window.rkSaga = function () { SAGA = true; };   /* kitap inince, Osmanlıcaysa */
     function yanMi() { try { return localStorage.getItem("hp_cevir_yan") !== "0"; } catch (e) { return true; } }
     function azHareket() { return gecisNe() === "duz" || !document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches; }
     /* Çevrilen iki ekran eşlenir: geri dönünce aynı sayfa aynı satırla başlar. Yazı boyu ya da ekran değişince eşler silinir */
@@ -1454,12 +1455,13 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function yanDur() { clearTimeout(yanKay); if (yanKaydi && !yanElde) yanKay = setTimeout(function () { yanKaydi = false; if (yanMi() && !kartK && kayH == null) oturt(); }, 160); }
     addEventListener("scroll", yanDur, { passive: true });
     /* Okuma sayfası açılınca: satırlar yukarı-aşağı, sayfalar yana; ayar nereden değişir.
-       "Tekrar gösterme"ye basılınca bu cihazda bir daha çıkmaz (yönler farklı olduğundan Kur'an ve Risale için ayrı). Yukarı-aşağıyı kendi seçene çıkmaz. */
+       "Tekrar gösterme"ye basılınca bu cihazda bir daha çıkmaz (yönler farklı olduğundan Kur'an, Latince ve Osmanlıca Risale için ayrı). Yukarı-aşağıyı kendi seçene çıkmaz. */
     (function () {
-      var AN = "hp_yon_bilgi_r", n = 0;
-      try { if (localStorage.getItem(AN) || localStorage.getItem("hp_cevir_yan") === "0" || self !== top) return; } catch (e) { return; }
+      var n = 0, AN = function () { return SAGA ? "hp_yon_bilgi_o" : "hp_yon_bilgi_r"; };
+      try { if (localStorage.getItem("hp_cevir_yan") === "0" || self !== top) return; } catch (e) { return; }
       var bak = function () {
         if (!document.querySelector("#icerik .sayfa") || document.querySelector(".perde, .tkrMod, .kutla")) { if (++n < 60) setTimeout(bak, 1000); return; }
+        try { if (localStorage.getItem(AN())) return; } catch (e) { return; }   /* kitabın türü ancak metin inince belli olur */
         var p = document.createElement("div"), son = SAGA ? "sağa" : "sola", on = SAGA ? "sola" : "sağa", sb = document.getElementById("sayfaB"); p.className = "perde yonP";
         p.innerHTML = '<div class="kutu" role="dialog" aria-modal="true" aria-label="Sayfa nasıl çevrilir"><h3>Sayfa nasıl çevrilir?</h3>' +
           '<div class="yonR"><i class="yonD">↕</i><div><b>Satır satır</b>Yukarı-aşağı kaydırın.</div></div>' +
@@ -1468,7 +1470,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
           '<div class="yonA"><button type="button" data-a="ayar">Ayarı aç</button><button type="button" class="su" data-a="tamam">Tamam</button><button type="button" class="yonT" data-a="bitti">Tekrar gösterme</button></div></div>';
         p.addEventListener("click", function (e) {
           e.stopPropagation(); var b = e.target.closest("button[data-a]"); if (!b) return;
-          if (b.dataset.a === "bitti") try { localStorage.setItem(AN, "1"); } catch (x) {}
+          if (b.dataset.a === "bitti") try { localStorage.setItem(AN(), "1"); } catch (x) {}
           p.remove(); if (b.dataset.a === "ayar") gecisAc();
         });
         document.body.appendChild(p);
@@ -1764,7 +1766,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     var ic = $("#icerik"); ic.innerHTML = "";
     /* bölüm başlıkları: içindekilerde olanların yeri (bolumYeri) ve metinden tanınanlar */
     var HPB = window.HPBaslik || { bul: function () { return null; }, yerler: function () { return new Map(); } };   /* baslik.js inemediyse (internet yok) kitap yine açılır */
-    var OSM = kitap.osm; if (OSM) { document.documentElement.classList.add("osm"); rkSatOsm(); rkOsmYazi.kur(); } else rkYazi.kur();
+    var OSM = kitap.osm; if (OSM) { document.documentElement.classList.add("osm"); rkSatOsm(); rkSaga(); rkOsmYazi.kur(); } else rkYazi.kur();
     var bolumYeri = OSM ? osmYerler(kitap) : HPB.yerler(kitap), basYer = {}, enUst = kitap.icindekiler || [];
     bolumYeri.forEach(function (y, n) { var a = y.s + "/" + y.ix; if (y.off < 4 && !(basYer[a] && basYer[a].son >= y.son)) basYer[a] = { son: y.son, buyuk: enUst.indexOf(n) >= 0 }; });
     /* paragrafın içinde kalmış büyük harfli başlık ("… tekrar değildir. DÖRDÜNCÜ KATRE: Kur'anın…") */
