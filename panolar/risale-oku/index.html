@@ -15,7 +15,7 @@
 <script src="baslik.js?v=20261225e"></script>
 <script src="resim.js?v=20261225a"></script>
 <script src="dinle.js?v=20261225g"></script>
-<script src="yer.js?v=20261225a"></script>
+<script src="yer.js?v=20261225b"></script>
 <script>
 /* Renk tonları: 🌙/☀️ düğmesine basılı tutunca gündüz ve gece için ayrı ton seçilir (hp_ton_g / hp_ton_k); diğer okuma sayfalarıyla ortak */
 window.HPTon = {
@@ -1980,7 +1980,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
        Her kayıt bağımsız bir {k: kaynak, h: hedef} çifti olduğundan aynı yer hem birçok bağlantının
        kaynağı hem birçoğunun hedefi olabilir (çok-çok). Bekleyen kaynak, kitap değişse/sayfa yenilense
        de kaybolmasın diye localStorage'da tutulur; üstte sabit bir bant bunu hatırlatır. */
-    var RISALE_ADLARI = { asa: "Asâ-yı Mûsâ", barla: "Barla Lâhikası", emirdag: "Emirdağ Lâhikası", icaz: "İşârâtü'l-İ'câz", imankufur: "İman ve Küfür Müvazenesi", kastamonu: "Kastamonu Lâhikası", lemalar: "Lem'alar", mektubat: "Mektubat", mesnevi: "Mesnevî-i Nuriye", muhakemat: "Muhâkemat", sikke: "Sikke-i Tasdik-i Gaybî", sozler: "Sözler", osmektubat: "Mektubat (Osmanlıca)", ostarihce: "Tarihçe-i Hayat (Osmanlıca)", osasa: "Asâ-yı Mûsâ (Osmanlıca)", osicaz: "İşârâtü'l-İ'câz (Osmanlıca)", osmesnevi: "Mesnevî-i Nuriye (Osmanlıca)", ossualar: "Şualar (Osmanlıca)", oslemalar: "Lem'alar (Osmanlıca)", ossozler: "Sözler (Osmanlıca)", sualar: "Şualar", tarihce: "Tarihçe-i Hayat" };
+    var RISALE_ADLARI = { asa: "Asâ-yı Mûsâ", barla: "Barla Lâhikası", emirdag: "Emirdağ Lâhikası", icaz: "İşârâtü'l-İ'câz", imankufur: "İman ve Küfür Müvazenesi", kastamonu: "Kastamonu Lâhikası", lemalar: "Lem'alar", mektubat: "Mektubat", mesnevi: "Mesnevî-i Nuriye", muhakemat: "Muhâkemat", sikke: "Sikke-i Tasdik-i Gaybî", sozler: "Sözler", osmektubat: "Mektubat (Osmanlıca)", osemirdag: "Emirdağ Lâhikası (Osmanlıca)", oskastamonu: "Kastamonu Lâhikası (Osmanlıca)", osbarla: "Barla Lâhikası (Osmanlıca)", ostarihce: "Tarihçe-i Hayat (Osmanlıca)", osasa: "Asâ-yı Mûsâ (Osmanlıca)", osicaz: "İşârâtü'l-İ'câz (Osmanlıca)", osmesnevi: "Mesnevî-i Nuriye (Osmanlıca)", ossualar: "Şualar (Osmanlıca)", oslemalar: "Lem'alar (Osmanlıca)", ossozler: "Sözler (Osmanlıca)", sualar: "Şualar", tarihce: "Tarihçe-i Hayat" };
     var ATK = "rk_serbest_atiflar";
     var _atifGocOldu = false;
     /* üç tür kayıt aynı listede durur: atıf (tur yok), me'haz (tur:"mehaz") ve not (tur:"not", yazısı "not" alanında).

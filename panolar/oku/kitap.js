@@ -295,7 +295,10 @@
     { kod: "osmesnevi", ad: "Mesnevî-i Nuriye (Osmanlıca)", kisa: "Mesnevî (Osm.)", liste: "Mesnevî", hazir: true },
     { kod: "osicaz", ad: "İşârâtü'l-İ'câz (Osmanlıca)", kisa: "İşârât (Osm.)", liste: "İşârât", hazir: true },
     { kod: "osasa", ad: "Asâ-yı Mûsâ (Osmanlıca)", kisa: "Asâ-yı Mûsâ (Osm.)", liste: "Asâ-yı Mûsâ", hazir: true },
-    { kod: "ostarihce", ad: "Tarihçe-i Hayat (Osmanlıca)", kisa: "Tarihçe (Osm.)", liste: "Tarihçe", hazir: true }
+    { kod: "ostarihce", ad: "Tarihçe-i Hayat (Osmanlıca)", kisa: "Tarihçe (Osm.)", liste: "Tarihçe", hazir: true },
+    { kod: "osbarla", ad: "Barla Lâhikası (Osmanlıca)", kisa: "Barla (Osm.)", liste: "Barla", hazir: true },
+    { kod: "oskastamonu", ad: "Kastamonu Lâhikası (Osmanlıca)", kisa: "Kastamonu (Osm.)", liste: "Kastamonu", hazir: true },
+    { kod: "osemirdag", ad: "Emirdağ Lâhikası (Osmanlıca)", kisa: "Emirdağ (Osm.)", liste: "Emirdağ", hazir: true }
   ];
   var rkKisa = function (x) { var b = RISALE.concat(RISALE_OSM).filter(function (r) { return r.kod === x.kod; })[0]; return b ? b.kisa || b.ad : x.ad; };
   var rkKapak = function (kod) { return TABAN + "risale-oku/kapak/" + kod + ".webp?v=2"; };
