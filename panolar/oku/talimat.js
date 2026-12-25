@@ -311,11 +311,11 @@
         sor({ op: "talepGithubKur", a: a }).then(function (j) { if (!j.yayin) throw j.hata; g.value = ""; LSs("hp_tl_gh", "1"); kap.textContent = ""; bitti(); })
           .catch(function (h) { s.disabled = false; n.textContent = typeof h === "string" ? h : "Kaydedilemedi. İnternetinizi kontrol edip yeniden deneyin."; });
       }), ad = el("ol", "adim");
-      ["Aşağıdaki “GitHub'da anahtar oluştur”a dokunun.", "“Repository access” altında “Only select repositories”i, sonra Kuranhatmi1'i seçin.", "En alttaki “Generate token”a basıp çıkan yazıyı kopyalayın.", "Buraya yapıştırıp Kaydet deyin."].forEach(function (t, i) { ad.appendChild(el("li", "", i + 1 + ". " + t)); });
+      ["Aşağıdaki “GitHub'da anahtar oluştur”a dokunun.", "“Repository access” (Depo erişimi) altında “Only select repositories”i (Yalnızca seçili depolar), sonra Kuranhatmi1'i seçin. “Tüm depolar” seçili kalmasın.", "En alttaki “Generate token”a (Belirteç oluştur) basıp çıkan yazıyı kopyalayın.", "Buraya yapıştırıp Kaydet deyin."].forEach(function (t, i) { ad.appendChild(el("li", "", i + 1 + ". " + t)); });
       g.type = "password"; g.autocomplete = "off"; g.placeholder = "github_pat_…"; g.setAttribute("aria-label", "GitHub anahtarı"); n.setAttribute("role", "status");
       kap.appendChild(el("p", "tlN", "Yayınlamak için bir kereye mahsus GitHub anahtarı gerekiyor. Yalnız sunucunuzda gizli durur."));
       kap.appendChild(ad); kap.appendChild(dugmeYap("link", "GitHub'da anahtar oluştur", function () {
-        var a = el("a"); a.href = "https://github.com/settings/personal-access-tokens/new?name=Okuma+uygulamasi+yayin&expires_in=366&contents=write&pull_requests=read"; a.target = "_blank"; a.rel = "noopener"; d.appendChild(a); a.click(); a.remove(); }));
+        var a = el("a"); a.href = "https://github.com/settings/personal-access-tokens/new?name=Okuma+uygulamasi+yayin&expires_in=365&contents=write&pull_requests=read"; a.target = "_blank"; a.rel = "noopener"; d.appendChild(a); a.click(); a.remove(); }));
       kap.appendChild(g); k.appendChild(dugmeYap("", "Vazgeç", function () { kap.textContent = ""; ciz(); })); k.appendChild(s); kap.appendChild(k); kap.appendChild(n); kap.scrollIntoView({ block: "nearest" });
     }
     /* anahtar kutusu: yazılan yalnız sunucuya gider, telefonda saklanmaz */
