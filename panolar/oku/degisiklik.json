@@ -1,4 +1,5 @@
-[{"t":"2026-12-25T12:01","y":"Kitap okurken üstteki \"Sayfa seç\" yazısı, kitap adıyla işaret düğmesinin tam ortasında duruyor"},
+[{"t":"2026-12-25T12:10","y":"Risale: İçindekiler'den seçilen bölüm kendi başlığından açılıyor; bütün kitaplarda bölüm başlıkları belirginleşti"},
+{"t":"2026-12-25T12:01","y":"Kitap okurken üstteki \"Sayfa seç\" yazısı, kitap adıyla işaret düğmesinin tam ortasında duruyor"},
 {"t":"2026-12-25T11:44","y":"Risale renklendirme kolaylaştı: tarza ya da renge dokununca hemen uygulanıyor, \"Tamam\" deyince ya da metne dokununca renk kalıyor"},
 {"t":"2026-12-25T11:42","y":"Risale-i Nur: kelime manası düğmelerin üstünde çıkıyor, alttaki satırlar açık kalıyor. Önce kopyalama tarifi görünüp birkaç saniyede kayboluyor"},{"t":"2026-12-25T11:34","y":"Risale: kelime ya da cümle renkle işaretlenebiliyor (fosforlu, çerçeve, harf rengi, altı çizili; dört renk). Arapça ibareyi de içine alan seçim artık eksiksiz kopyalanıyor"},
 {"t":"2026-12-25T11:33","y":"Kitap menülerinde “Kaldığınız yer” ve “İşaretleriniz” inceldi, aynı boya geldi; yazıları kısa ve tek satırda"},
