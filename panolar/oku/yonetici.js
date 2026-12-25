@@ -340,6 +340,7 @@
       if (pe && j.push === false && LSg("hp_push_ep") === pe) { LSs("hp_push_ep", null); pushKendi(); }   /* sunucuda kayıt düşmüşse yeniden kaydolur */
       var n = typeof j.kisi === "number" ? j.kisi : j.yeni || 0;
       sayiYaz(n);
+      var ss = LSg("hp_zil_ses"); if (ss !== String(n)) { LSs("hp_zil_ses", String(n)); if (ss != null && n > +ss && window.HPHaberSes) HPHaberSes(); }   /* sayı artınca ses ve titreşim (talimat.js) */
       if (n && n !== onN && !document.querySelector(".blK")) { onN = n; post({ op: "talepListe", k: LSg("hp_key") }).then(function (j) { if (j && j.liste) sakla(j.liste); else onN = 0; }, function () { onN = 0; }); }   /* yeni bildirim varsa liste önceden alınır */
       if (!n) onN = 0;
     }, function () {});
