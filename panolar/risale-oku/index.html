@@ -776,8 +776,13 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     var hiz = hizAl(mod), sonYon = yon();
     function yonDegisti() { var y = yon(); if (y === sonYon) return; sonYon = y; hiz = hizAl(mod); hizYaz(); if (akar && mod === "adim") { clearTimeout(adimIs); adimIs = setTimeout(adimAt, BEKLE[hiz] * 1000); } }
     addEventListener("resize", yonDegisti); addEventListener("orientationchange", function () { setTimeout(yonDegisti, 300); });
-    var SAT = [["Dar", 1.6], ["Orta", 1.85], ["Geniş", 2.15]], sat = +(LS.get("hp_satir") || 1); if (!(sat >= 0 && sat < SAT.length)) sat = 1;
-    function satUygula() { document.documentElement.style.setProperty("--satir2", SAT[sat][1]); satB.textContent = "↕ " + SAT[sat][0]; if (window.rkTam && rkTam.acik()) rkTam.yenile(); }
+    var SAT = [["Dar", 1.6], ["Orta", 1.85], ["Geniş", 2.15]];
+    /* Tam sayfada satır arası ayrı tutulur (hp_satir_tam) ve başlangıçta dardır; düğme hangi görünümde basılırsa onun kaydını değiştirir */
+    var satTam = LS.get("hp_tam_sayfa_r") === "1"; function satAl() { var v = LS.get(satTam ? "hp_satir_tam" : "hp_satir"); v = v === null || v === "" ? (satTam ? 0 : 1) : +v; return v >= 0 && v < SAT.length ? v : satTam ? 0 : 1; }
+    var sat = satAl();
+    function satYaz() { document.documentElement.style.setProperty("--satir2", SAT[sat][1]); satB.textContent = "↕ " + SAT[sat][0]; }
+    window.rkSatTam = function (t) { if (t === satTam) return; satTam = t; sat = satAl(); satYaz(); };
+    function satUygula() { satYaz(); if (window.rkTam && rkTam.acik()) rkTam.yenile(); }
     satUygula();
     var akar = false, son = 0, kesir = 0, gizle = 0;
     function goster(sure) {
@@ -816,7 +821,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       e.stopPropagation(); var calis = akar; if (calis) dur();
       mod = mod === "adim" ? "akar" : "adim"; LS.set("hp_kaydir_mod", mod); modYaz(); hiz = hizAl(mod); hizYaz(); if (calis) basla(true); else goster();
     };
-    satB.onclick = function (e) { e.stopPropagation(); sat = (sat + 1) % SAT.length; LS.set("hp_satir", sat); satUygula(); goster(); };
+    satB.onclick = function (e) { e.stopPropagation(); sat = (sat + 1) % SAT.length; LS.set(satTam ? "hp_satir_tam" : "hp_satir", sat); satUygula(); goster(); };
     addEventListener("touchstart", function (e) { if (akar && !e.target.closest("#okKon")) dur(); }, { passive: true });
     addEventListener("wheel", function () { if (akar) dur(); }, { passive: true });
     window.rkAkar = function () { return akar; };
@@ -968,7 +973,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function tamKoy(ac) {
       kartBitir(); cancelAnimationFrame(anim); kayH = null; var c = tamCapa();
       tamAcik = ac; try { if (ac) localStorage.setItem("hp_tam_sayfa_r", "1"); else localStorage.removeItem("hp_tam_sayfa_r"); } catch (x) {}
-      document.documentElement.classList.toggle("tamS", ac);
+      document.documentElement.classList.toggle("tamS", ac); if (window.rkSatTam) rkSatTam(ac);
       if (ac) tamYenile(c);
       else {
         tamL.forEach(tamTemizle); tamL = []; if (window.rkIsaretGoster) rkIsaretGoster();

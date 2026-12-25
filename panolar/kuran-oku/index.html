@@ -1603,9 +1603,14 @@ HPTon.uygula();
     /* ekran dönünce o yönün hızına geçilir */
     function yonDegisti() { var y = yon(); if (y === sonYon) return; sonYon = y; hiz = hizAl(mod); hizYaz(); if (akar && mod === "adim") { clearTimeout(adimIs); adimIs = setTimeout(adimAt, BEKLE[hiz] * 1000); } }
     addEventListener("resize", yonDegisti); addEventListener("orientationchange", function () { setTimeout(yonDegisti, 300); });
-    var SAT = [["Dar", 2.0], ["Orta", 2.3], ["Geniş", 2.7]], sat = +(LS.get("hp_satir") || 1); if (!(sat >= 0 && sat < SAT.length)) sat = 1;
+    var SAT = [["Dar", 2.0], ["Orta", 2.3], ["Geniş", 2.7]];
+    /* Tam sayfada satır arası ayrı tutulur (hp_satir_tam) ve başlangıçta dardır; düğme hangi görünümde basılırsa onun kaydını değiştirir */
+    var satTam = false; function satAl() { var v = LS.get(satTam ? "hp_satir_tam" : "hp_satir"); v = v === null || v === "" ? (satTam ? 0 : 1) : +v; return v >= 0 && v < SAT.length ? v : satTam ? 0 : 1; }
+    var sat = satAl();
     var akar = false, son = 0, kesir = 0, gizle = 0;
-    function satUygula() { document.documentElement.style.setProperty("--satir", SAT[sat][1]); satB.textContent = "↕ " + SAT[sat][0]; if (window.koTamBoy) koTamBoy(); }
+    function satYaz() { document.documentElement.style.setProperty("--satir", SAT[sat][1]); satB.textContent = "↕ " + SAT[sat][0]; }
+    function satUygula() { satYaz(); if (window.koTamBoy) koTamBoy(); }
+    window.koSatTam = function (t) { if (t === satTam) return; satTam = t; sat = satAl(); satYaz(); };
     satUygula();
     /* Altta: okunan yerin adı · kaçıncı sayfa / toplam sayfa (ör. "Tahmidiye · 3 / 22"); sayfa değişince parlayıp söner.
        Parçalı yerlerde (Yerlerim) her yer ayrı sayılır; yer tek sure ya da tam cüz değilse (birkaç sureye denk geliyorsa) yalnız sayılar görünür. */
@@ -1664,7 +1669,7 @@ HPTon.uygula();
     };
     satB.onclick = function (e) {
       e.stopPropagation(); var capa = tamCapa();
-      sat = (sat + 1) % SAT.length; LS.set("hp_satir", sat); satUygula();
+      sat = (sat + 1) % SAT.length; LS.set(satTam ? "hp_satir_tam" : "hp_satir", sat); satUygula();
       [0, 60, 250].forEach(function (ms) { setTimeout(function () { tamCapaDon(capa); }, ms); }); goster();
     };
     /* parmak ekrana değince (şerit dışında) kaydırma durur */
@@ -3092,7 +3097,7 @@ HPTon.uygula();
     function tamMi() { return tamAcik && !!document.querySelector("#icerik .sayfa.mus"); }
     function tamYer(e) { return Math.max(0, Math.min(enCok(), Math.round(e.getBoundingClientRect().top + scrollY))); }
     function tamBoy() {
-      var L = musL(), r = document.documentElement, acik = tamAcik && L.length > 0; r.classList.toggle("tamS", acik);
+      var L = musL(), r = document.documentElement, acik = tamAcik && L.length > 0; r.classList.toggle("tamS", acik); if (window.koSatTam) koSatTam(acik);
       if (!acik) { L.forEach(function (e) { e.classList.remove("uzun"); e.style.removeProperty("--yazi"); e.style.removeProperty("--satir"); e.style.removeProperty("--ara"); e.style.removeProperty("--kutu"); [].forEach.call(e.querySelectorAll(".metin"), function (m) { m.style.removeProperty("--ara"); }); e.classList.remove("izg"); e.tamA = ""; }); return; }
       r.style.setProperty("--tamB", innerHeight + "px");
       var cok = Math.round(1.6 * Math.max(28, parseFloat(r.style.getPropertyValue("--yazi")) || 28)), sat = tamSat();
@@ -3111,7 +3116,7 @@ HPTon.uygula();
       var e0 = Y[0], cs = getComputedStyle(e0), sb = e0.firstElementChild, ms = e0.querySelector(".metin"), kalan = [];
       if (!ms) return Y;
       var H = e0.getBoundingClientRect().top + innerHeight - parseFloat(cs.paddingBottom) - sb.getBoundingClientRect().bottom - parseFloat(getComputedStyle(sb).marginBottom) - 1;
-      var W = (ms.clientWidth - 16) * .97, r = Math.max(1.86, satSec() * .82);
+      var W = (ms.clientWidth - 16) * .97, r = Math.max(1.7, satSec() * .82);
       var N = Math.max(3, Math.min(Math.round(Math.sqrt(H * 220 / (r * W))), Math.ceil(229 * cok / W)));
       var P = Math.floor(4 * Math.min(H / N, cok * r * 1.5)) / 4, enB = Math.min(cok, Math.floor(4 * P / r) / 4), ara = Math.max(3, Math.round(P * .07));
       document.documentElement.style.setProperty("--cetvel", 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg"><rect y="' + ara / 2 + '" width="100%" height="' + (P - ara) + '" rx="4"/></svg>') + '")');
