@@ -43,5 +43,6 @@
 {"id": "n:20261225-okuma-suresi", "k": "okuma-suresi", "t": "2026-12-25T09:35", "s": "⏱", "y": "Günlük okuma süreniz", "alt": "Uygulamadan 5 dakika ve üzeri okuyunca ana ekranda o günkü süreniz görünür; dokunup günlük hedef de seçebilirsiniz."},
 {"id": "n:20261225-aile-takibi", "t": "2026-12-25T10:15", "s": "👨‍👩‍👧", "y": "Çocuğunuzun okumasını görün", "alt": "☰ Menü → Aile takibi: çocuğunuzun telefonundan kod alıp kendi telefonunuza yazın; ne okuduğu, süresi ve yerini okumuş görünüp görünmediği çıkar."},
 {"id": "n:20261225-okurken-sure", "k": "okuma-suresi", "t": "2026-12-25T10:17", "s": "⏱", "y": "Okurken süreniz üstte", "alt": "Uygulamadan okurken bugün kaç dakika okuduğunuz sayfanın üstünde görünür; dokunup günlük hedef seçebilir ya da kapatabilirsiniz."},
-{"id": "n:20261225-isaret-tasi", "t": "2026-12-25T10:22", "s": "🔖", "y": "Yer işaretini taşıyabilirsiniz", "alt": "İşaret koyarken yeni işaret ekleyebilir ya da mevcut işaretinizi, başka kitapta bile olsa, yeni yere taşıyabilirsiniz; artık 20 işarete kadar konabiliyor."}
+{"id": "n:20261225-isaret-tasi", "t": "2026-12-25T10:22", "s": "🔖", "y": "Yer işaretini taşıyabilirsiniz", "alt": "İşaret koyarken yeni işaret ekleyebilir ya da mevcut işaretinizi, başka kitapta bile olsa, yeni yere taşıyabilirsiniz; artık 20 işarete kadar konabiliyor."},
+{"id": "n:20261225-buyuk-vakit", "t": "2026-12-25T10:55", "s": "🔍", "y": "Namaz vakitleri büyük yazıyla", "alt": "Okurken üstteki vakte, sonra \"Büyük yazıyla göster\"e dokununca vakitler bütün ekranda iri yazıyla açılıyor."}
 ]
