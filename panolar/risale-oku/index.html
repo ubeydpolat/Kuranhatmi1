@@ -47,9 +47,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .sayfa.yakin .hw, .sayfa:not([id]) .hw, .mnS .hw { position:relative; }
   .sayfa.yakin .hw::after, .sayfa:not([id]) .hw::after, .mnS .hw::after { content:attr(data-t); position:absolute; left:0; right:0; top:0; line-height:normal; font-family:"NurHareke","KuranYazi","Scheherazade New",serif; pointer-events:none; }
   @font-face { font-family:"KuranYazi"; src:url("../kuran-oku/scheherazade.woff2") format("woff2"); font-display:swap; }
-  /* Rika (isteğe bağlı, yalnız Osmanlıca kitaplar): Aref Ruqaa, OFL (rika-lisans.txt); içinde olmayan ڭ eklendi, gereksiz harfler çıkarıldı */
-  @font-face { font-family:"Rika"; src:url("rika.woff2") format("woff2"); font-weight:400; font-display:swap; }
-  @font-face { font-family:"Rika"; src:url("rika-kalin.woff2") format("woff2"); font-weight:700; font-display:swap; }
+  /* Rika (isteğe bağlı, yalnız Osmanlıca kitaplar): Aref Ruqaa, OFL (rika-lisans.txt); içinde olmayan ڭ eklendi, harfler inceltildi, dik yükselen kelimeler yatırıldı, ayrık ه satıra indirildi, gereksiz harfler çıkarıldı */
+  @font-face { font-family:"Rika"; src:url("rika.woff2?v=2") format("woff2"); font-weight:400; font-display:swap; }
+  @font-face { font-family:"Rika"; src:url("rika-kalin.woff2?v=2") format("woff2"); font-weight:700; font-display:swap; }
   /* Açık nesih (isteğe bağlı, yalnız Osmanlıca kitaplar): Noto Naskh Arabic, OFL (yazi/lisans.txt) */
   @font-face { font-family:"AcikNesih"; src:url("yazi/acik-nesih.woff2") format("woff2"); font-weight:400 700; font-display:swap; }
   /* Latin harfli kitapların yazı tipi (isteğe bağlı, rkYazi): serbest lisanslı (yazi/lisans.txt), yalnız Latin harfleri; size-adjust hepsini aynı boyda gösterir.
@@ -257,7 +257,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   /* rika: harfler yukarı doğru yığılır, başlık üstteki sayfa şeridine değmesin; Arapça ibareler kendi hattında kalır */
   html.osm.acikN .metinD { font-family:"AcikNesih","KuranYazi","Scheherazade New",serif; font-weight:500; font-size:calc(var(--yazi2,19px)*1.16); line-height:calc(var(--satir2,1.85)*1.02); }
   html.osm.acikN .metinD .ar { font-size:1.2em; }
-  html.osm.rika .metinD { font-family:"Rika","KuranYazi","Scheherazade New",serif; font-size:calc(var(--yazi2,19px)*1.3); word-spacing:.14em; }
+  html.osm.rika .metinD { font-family:"Rika","KuranYazi","Scheherazade New",serif; font-size:calc(var(--yazi2,19px)*1.3); word-spacing:.04em; }
   html.osm.rika .metinD .bs1, html.osm.rika .metinD .bs2 { line-height:1.75; padding-top:.3em; }
   html:not(.osm)[data-yazi] .metinD { font-family:var(--ytip),system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-weight:500; }
   .yaziS .yzO { flex:1; text-align:center; font-weight:400; font-size:1.45rem; line-height:1.5; }
