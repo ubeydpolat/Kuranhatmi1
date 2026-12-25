@@ -1620,7 +1620,9 @@ HPTon.uygula();
     addEventListener("resize", yonDegisti); addEventListener("orientationchange", function () { setTimeout(yonDegisti, 300); });
     var SAT = [["Dar", 2.0], ["Orta", 2.3], ["Geniş", 2.7]];
     /* Tam sayfada satır arası ayrı tutulur (hp_satir_tam) ve başlangıçta dardır; düğme hangi görünümde basılırsa onun kaydını değiştirir */
-    var satTam = false; function satAl() { var v = LS.get(satTam ? "hp_satir_tam" : "hp_satir"); v = v === null || v === "" ? (satTam ? 0 : 1) : +v; return v >= 0 && v < SAT.length ? v : satTam ? 0 : 1; }
+    /* Kur'an, Latince ve Osmanlıca kitapların satır arası ayrı kayıttadır (…_kuran, …_latin, …_osm); o tür hiç seçilmemişse eski ortak kayıt geçerlidir */
+    function satAd() { return (satTam ? "hp_satir_tam" : "hp_satir") + "_kuran"; }
+    var satTam = false; function satAl() { var v = LS.get(satAd()); if (v === null || v === "") v = LS.get(satTam ? "hp_satir_tam" : "hp_satir"); v = v === null || v === "" ? (satTam ? 0 : 1) : +v; return v >= 0 && v < SAT.length ? v : satTam ? 0 : 1; }
     var sat = satAl();
     var akar = false, son = 0, kesir = 0, gizle = 0;
     function satYaz() { document.documentElement.style.setProperty("--satir", SAT[sat][1]); satB.textContent = "↕ " + SAT[sat][0]; }
@@ -1684,7 +1686,7 @@ HPTon.uygula();
     };
     satB.onclick = function (e) {
       e.stopPropagation(); var capa = tamCapa();
-      sat = (sat + 1) % SAT.length; LS.set(satTam ? "hp_satir_tam" : "hp_satir", sat); satUygula();
+      sat = (sat + 1) % SAT.length; LS.set(satAd(), sat); satUygula();
       [0, 60, 250].forEach(function (ms) { setTimeout(function () { tamCapaDon(capa); }, ms); }); goster();
     };
     /* parmak ekrana değince (şerit dışında) kaydırma durur */
