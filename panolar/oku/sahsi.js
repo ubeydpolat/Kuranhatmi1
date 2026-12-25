@@ -95,7 +95,7 @@
     var g = bugun(), kb = donem(S, g), pos = S.pos || 0;
     var kOnce = gunluk(S) ? kb - (okGunu(S, g) ? 1 : 0) : kb - 1;
     var geride = 0; for (var j = kOnce; j >= 1 && hedef(S, j) > pos; j--) geride++;
-    return { bitti: pos >= SON_SAYFA, bugunTamam: pos >= hedef(S, kb), bugunOkuma: okGunu(S, g), geride: geride, sira: siradaki(S) };
+    return { bitti: pos >= SON_SAYFA, bugunTamam: pos >= hedef(S, kb), ileri: hedef(S, kb + 1) > hedef(S, kb) && pos >= hedef(S, kb + 1), bugunOkuma: okGunu(S, g), geride: geride, sira: siradaki(S) };
   }
   /* süreye göre: bitiş günü */
   var sureSon = function (bas, n, br) { return br === "gun" ? bas + n - 1 : br === "hafta" ? bas + 7 * n - 1 : ayEkle(bas, n) - 1; };
@@ -269,7 +269,7 @@
     var S = oku(); if (!S) return null;
     var d = durum(S), sag, ek = "";
     if (d.bitti) sag = '🌹 ' + (S.no || 1) + ". hatim tamam";
-    else if (d.bugunTamam) sag = (d.bugunOkuma ? "" : "Bugün ara ") + '<em class="dr tm">✓</em>';
+    else if (d.bugunTamam) sag = (d.bugunOkuma ? "" : "Bugün ara ") + hpTik(d.ileri);
     else sag = esc(aralik(d.sira));
     if (!d.bitti && d.geride) ek = '<span class="ek gr">' + d.geride + " " + donemAd(S) + " geride</span>";
     var b = document.createElement("button"); b.type = "button"; b.className = "yer hs"; b.id = "shKart";

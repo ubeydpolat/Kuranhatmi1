@@ -30,6 +30,8 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <title>Okuma yerleriniz</title>
 <script src="metin.js?v=20261225t1"></script>
 <script src="arka.js?v=20261221a"></script>
+<script>/* Yer kartındaki okundu işareti; ileri: sonraki yer de önceden okunmuşsa çift tik */
+window.hpTik=function(ileri){return ileri?'<em class="dr tm cift" role="img" title="Sonraki yeriniz de okundu" aria-label="Okundu, sonraki yeriniz de okundu">✓✓</em>':'<em class="dr tm">✓</em>'};</script>
 <script>try{var t=localStorage.getItem("hp_tema");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <script>/* Renk tonları (okuma sayfasıyla ortak: hp_ton_g / hp_ton_k). Ana ekranın ilk tonları (gündüz 1, gece 2) mevcut görünümdür; seçilmemişse görünüm değişmez */
 window.HPTonA={
@@ -197,6 +199,7 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
   .yer.hs .sag:not(:empty) { color:#6b4708; background:#fbf0d6; border:1px solid #d9ad3f; border-radius:999px; padding:3px 10px; white-space:nowrap; }
   [data-theme="dark"] .yer.hs .sag:not(:empty) { color:#f3d68a; background:rgba(217,173,63,.14); }
   .yer.hs .sag .dr { margin:0 0 0 4px; padding:0 4px; }
+  .yer.hs .sag .dr.cift { letter-spacing:-.42em; padding-right:calc(4px + .42em); }   /* tikler iç içe */
   .yer .ok { color:#b8860b; font-weight:800; }
 </style>
 </head>
@@ -946,14 +949,14 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
      (günlükte 0), ara: cüz okunmayan bayram haftası. Linkteki t hafta ortası olabilir. */
   var kurAd = function (qs) { var u = new URLSearchParams(qs); return T(u.get("ayl") === "1" ? "hatim_kuran30" : u.get("hf") === "1" ? "hatim_kuranhf" : "hatim_kuran"); };
   var sonGunler = function (qs) {
-    var u = new URLSearchParams(qs), g = gunNo0(u.get("t")), K = u.get("k"), R = [], son = 0, ara = false, ilk = 0, ay = u.get("ayl") === "1"; if (!u.get("c") || isNaN(g) || !K) return { L: R };
+    var u = new URLSearchParams(qs), g = gunNo0(u.get("t")), K = u.get("k"), R = [], son = 0, bit = 0, ara = false, ilk = 0, ay = u.get("ayl") === "1"; if (!u.get("c") || isNaN(g) || !K) return { L: R };
     K.split(".").some(function (x) {
       var m = x.split("*"), d = +m[0], n = +(m[1] || 1); if (!(d > 0) || !(n > 0)) return true;
       for (; n--; g += d) { var s = ay ? g + d - 1 : Math.min(g - (g % 7 + 6) % 7 + 6, g + d - 1), gl = d === 1 && !ay && !(!ilk && g % 7 === 0 && !n);   /* Perşembe açılan linkte ilk aralık 1 gündür, günlük değildir */
-        if (g <= BUGUN && g + d > BUGUN) { if (s < BUGUN) ara = true; else if (!gl) son = s; } ilk = 1;
+        if (g <= BUGUN && g + d > BUGUN) { bit = g + d - 1; if (s < BUGUN) ara = true; else if (!gl) son = s; } ilk = 1;
         if (s >= BUGUN) R.push(s); if (g > BUGUN + 60) return true; }
     });
-    return { L: R, son: son, ara: ara };
+    return { L: R, son: son, bit: bit, ara: ara };   /* bit: dönemin, varsa ardındaki ara haftayla birlikte bittiği gün */
   };
   var AYK = "Ocak'a,Şubat'a,Mart'a,Nisan'a,Mayıs'a,Haziran'a,Temmuz'a,Ağustos'a,Eylül'e,Ekim'e,Kasım'a,Aralık'a".split(",");
   var ana = document.getElementById("liste");
@@ -997,7 +1000,9 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     if (!(window.HPMetin && HPMetin.KISITLI)) hpGunluk(k, 1);
     var o = hpOzBul(OZ, k); if (!o) return "";
     if (o.g === BUGUN ? o.n : !o.ok && o.e < BUGUN) return '<em class="dr bek" title="' + (o.n || 1) + ' yer işaretlenmedi">🕊</em>';
-    return o.ok && (o.e != null ? o.e >= BUGUN : o.g === BUGUN) ? '<em class="dr tm">✓</em>' : "";
+    if (!(o.ok && (o.e != null ? o.e >= BUGUN : o.g === BUGUN))) return "";
+    /* o.e: ara vermeden okunan son yerin son günü; içinde bulunulan dönemin sonunu geçiyorsa sonraki yer de okunmuştur */
+    return hpTik(o.e > (/(^|&)c=\d/.test(x.q) && sonGunler(x.q).bit || BUGUN));
   };
   ana.innerHTML = L.map(function (x) {
     var u = "../kuran-oku/?" + x.q + (ad && !/(^|&)ad=/.test(x.q) ? "&ad=" + encodeURIComponent(ad) : "") + "&hb=" + encodeURIComponent(x.ad) + "&y=1&geri=" + encodeURIComponent(geri);
@@ -1080,16 +1085,16 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
 })();
 </script>
 <script src="ayarlar.js?v=20261225s3"></script>
-<script src="bildirim.js?v=20261225t2"></script>
+<script src="bildirim.js?v=20261225t3"></script>
 <script src="silsor.js?v=20261225e"></script>
 <script src="bolum.js?v=20261224a"></script>
 <script src="kitap.js?v=20261225k2"></script>
 <script src="sure.js?v=20261225s3"></script>
-<script src="aile.js?v=20261225d"></script>
+<script src="aile.js?v=20261225e"></script>
 <script src="gunoz.js?v=20261225a"></script>
 <script src="yeral.js?v=20261224t1"></script>
-<script src="sahsi.js?v=20261224t1"></script>
-<script src="hizbk.js?v=20261224t1"></script>
+<script src="sahsi.js?v=20261225c"></script>
+<script src="hizbk.js?v=20261225c"></script>
 <script src="gunluk.js?v=20261224z2"></script>
 <script src="geri.js?v=20261221z6a"></script>
 <script src="guncel.js?v=20261225b" data-sayfa="ana"></script>
