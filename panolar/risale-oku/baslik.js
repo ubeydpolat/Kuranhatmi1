@@ -42,8 +42,11 @@ window.HPBaslik = (function () {
   }
   /* baskıdaki sayfa üstü yazısı ("ONUNCU SÖZ – ZEYL 113"): başlık değildir */
   function sayfaUstu(p) { p = p.replace(/[\u200e\u200f\u202a-\u202e]/g, ""); return p.length < 90 && /(^\W*[ıi]?\s*\.?\d{1,3}\s+\S.*|\D\s*\d{1,3}\s*)$/.test(p) && !/[a-zçğıöşü]{3}/.test(p.replace(/ŞUÂ?/g, "")); }
+  /* yazılışından anlaşılmayan başlıklar (sade hâlleriyle) */
+  var BELLI = /^(?:cennetsözüneküçükbirzeylcehennemedairdir|hayatbirçeşittecelliivahdettir|hadisderayetesanayetişmekmuhal|icazilebeyanicazıkuran|fatihanınahirindeişaretolunanüçyolunbeyanı|onyedincimektubyirmibeşincilemanınzeyli|kuranımucizülbeyandalafzaicelalintevafukatılatifesindendir|birihtarbudokuzbasamaklarınhakikatlarınınesasıvemadeni|mahkemeninreisveazalarındanehemmiyetlibirhakkımıtalebederim|adliyevekiliyleverisaleinurlaalakadarmahkemelerinhakimleriylebirhasbihaldir|umumdostlarımahususanziyaretçilerebirözrümübeyanetmeyemecburoldum)$/;
   function bul(p) {
     if (!p || p.length < 4 || (p.length < 90 && (sayfaUstu(p) || IMZA.test(sade(p).h)))) return null;
+    if (p.length <= 170 && !ARAP.test(p) && BELLI.test(sade(p).h)) return { n: p.length, tam: true, buyuk: false };
     var k = kucuk(p.slice(0, 120)), m;
     if (p.length <= 90 && !ARAP.test(p)) {
       if (R_ANA.test(k)) return { n: p.length, tam: true, buyuk: true };
@@ -55,7 +58,7 @@ window.HPBaslik = (function () {
   }
 
   /* içindekilerdeki adı metindekinden farklı olanlar */
-  var ESAD = { "Mu'cize-İ Kübradan Ondördüncü Reşha": "Mu'cize-i Kübradan" };
+  var ESAD = { "Mu'cize-i Kübradan Ondördüncü Reşha": "Mu'cize-i Kübradan" };
   function yerler(kitap) {
     var say = {}, sad = {}, M = new Map(), son = { s: 0, ix: 0, off: -1 };
     (kitap.sayfalar || []).forEach(function (f) { if (!f.kapak) say[f.s] = f.m; });
