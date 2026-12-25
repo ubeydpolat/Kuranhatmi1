@@ -438,7 +438,7 @@
     if (!window.caches || !navigator.onLine) return Promise.resolve(false);
     var son = +LSg("hp_indir_t") || 0;
     if (!zorla && LSg("hp_indir_v") === INDIR_V && Date.now() - son < 7 * G) return Promise.resolve(true);
-    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/ayarlar.js", "oku/silsor.js", "oku/bolum.js", "oku/kitap.js", "oku/yeral.js", "oku/sahsi.js", "oku/hizbk.js", "oku/gunluk.js", "oku/hata.js", "oku/geri.js", "oku/guncel.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kitap-kuran.jpg", "ikon/kitap-hizb.jpg", "ikon/kitap-risale.webp?v=2", "kuran-oku/veri/sure-bilgi.json",
+    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/ayarlar.js", "oku/silsor.js", "oku/bolum.js", "oku/kitap.js", "oku/sure.js", "oku/yeral.js", "oku/sahsi.js", "oku/hizbk.js", "oku/gunluk.js", "oku/hata.js", "oku/geri.js", "oku/guncel.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kitap-kuran.jpg", "ikon/kitap-hizb.jpg", "ikon/kitap-risale.webp?v=2", "kuran-oku/veri/sure-bilgi.json",
       "kuran-oku/osman-taha-harfler.ttf", "kuran-oku/osman-taha-harekeler.ttf", "kuran-oku/osman-taha.woff2", "kuran-oku/scheherazade.woff2",
       "kuran-oku/veri/sureler.json", "kuran-oku/veri/hizbk.json?v=1", "evrad/hizb/metin.json?v=6", "risale-oku/"];
     for (var i = 1; i <= 30; i++) L.push("kuran-oku/veri/" + (i < 10 ? "0" : "") + i + ".json");
@@ -1085,7 +1085,9 @@
     var K = []; L.forEach(function (g) { if (K.indexOf(g.k) < 0) K.push(g.k); });
     ic.innerHTML = '<div class="gcU"><select data-a><option value="1">Bugün</option><option value="7">Son 7 gün</option><option value="30" selected>Son 30 gün</option><option value="365">Son 1 yıl</option><option value="0">Tümü</option></select>' +
       '<select data-k><option value="">Bütün kitaplar</option>' + K.map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + "</option>"; }).join("") + "</select></div>" +
-      '<div class="gcS"><button type="button" data-t="t" aria-pressed="true">Tablo</button><button type="button" data-t="o" aria-pressed="false">Toplam</button><button type="button" data-t="g" aria-pressed="false">Günlük</button></div><div class="gcI"></div>';
+      '<div class="gcS"><button type="button" data-t="t" aria-pressed="true">Tablo</button><button type="button" data-t="o" aria-pressed="false">Toplam</button><button type="button" data-t="g" aria-pressed="false">Günlük</button></div><div class="gcI"></div>' +
+      (window.HPSure ? '<button type="button" class="sr gcSu"><span class="si">⏱</span><span class="sy">Günlük süre ve hedef</span><span class="ok">›</span></button>' : "");
+    if (window.HPSure) ic.querySelector(".gcSu").onclick = HPSure.panel;
     var sek = "t", I = ic.querySelector(".gcI");
     var ciz = function () {
       var a = +ic.querySelector("[data-a]").value, k = ic.querySelector("[data-k]").value, T = new Date(); T.setHours(0, 0, 0, 0);
@@ -1200,7 +1202,7 @@
   css.textContent += ".hpSg{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;box-sizing:border-box;border:1.5px solid #d9ad3f;border-radius:10px;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}.hpSg [fill='#d9ad3f']{fill:currentColor}.hpSg [stroke='#f3e3b5'],.hpSg [stroke='#d9ad3f']{stroke:currentColor}.hpSg [fill='#245e4a']{fill:var(--kart,#fbf0d6)}.hpSg [stroke='#245e4a']{stroke:var(--kart,#fbf0d6)}";
   document.head.appendChild(css);
 
-  window.HPBild = { ayir: ayir, izinPanel: izinPanel, durum: durum, durumYaz: durumYaz, kontrol: kontrol, indir: indir, ayarPanel: ayarPanel, arkaPlanKaydet: arkaPlanKaydet, plan: plan, kuranYerleri: kuranYerleri, diniGunler: diniGunler, cizelgeCiz: cizelgeCiz };
+  window.HPBild = { pencere: pencere, ayir: ayir, izinPanel: izinPanel, durum: durum, durumYaz: durumYaz, kontrol: kontrol, indir: indir, ayarPanel: ayarPanel, arkaPlanKaydet: arkaPlanKaydet, plan: plan, kuranYerleri: kuranYerleri, diniGunler: diniGunler, cizelgeCiz: cizelgeCiz };
   window.hpDurumYaz = durumYaz;
   /* Açılışta ve dakikada bir */
   setTimeout(function () { vakitYenile().then(function () { kontrol(); }); arkaPlanKaydet(); }, 2500);
