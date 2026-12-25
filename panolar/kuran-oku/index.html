@@ -1660,19 +1660,12 @@ HPTon.uygula();
   }
   function ayMenuKitap(a) {
     var v = +a.dataset.v, L = isListe(), var_ = L.filter(function (x) { return x.v === v; })[0];
-    var d = document.createElement("div"); d.className = "perde";
-    d.innerHTML = '<div class="kutu imenu"><h3>' + esc(ayAdi(v)) + (v % 1 || v % 1000 === 0 ? "" : ". ayet") + "</h3>" +
-      (var_ ? '<p style="text-align:center;margin:0 0 4px">' + KRD + ' <b>' + esc(var_.ad) + '</b></p><button class="d" data-i="sil" type="button">Bu işareti kaldır</button>'
-        : '<input class="isAd" maxlength="30" placeholder="İşaret adı (ör. Cuma Kehf)" style="width:100%;font:inherit;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--sayfa);color:var(--ink);margin-bottom:6px">' +
-          '<button class="d" data-i="koy" type="button">' + KRD + ' İşaret ekle</button>' + (L.length >= 5 ? '<p style="text-align:center;margin:6px 0 0;color:var(--soft);font-size:.85rem">En çok 5 işaret: en eski işaret (' + esc(L[0].ad) + ") kalkar.</p>" : "")) +
-      '<button class="d acik" data-i="x" type="button">Vazgeç</button></div>';
-    d.onclick = function (e) {
-      var b = e.target.closest("button"); if (e.target === d) return d.remove(); if (!b) return;
-      var ad = (d.querySelector(".isAd") || {}).value; d.remove();
-      if (b.dataset.i === "koy") { var sf = a.closest(".sayfa"); L.push({ v: v, c: (sf && +sf.dataset.c) || C, ad: (ad || "").trim() || ayAdi(v), yer: ayAdi(v), p: sf ? +sf.dataset.p : 0, t: Date.now() }); isYaz(L); isaretCiz(); ipucu("İşaret eklendi"); }
-      else if (b.dataset.i === "sil") { isYaz(L.filter(function (x) { return x !== var_; })); isaretCiz(); }
-    };
-    document.body.appendChild(d);
+    /* ufak pencereler: silsor.js */
+    if (var_) return HPSilSor(var_.ad, function () { isYaz(L.filter(function (x) { return x !== var_; })); isaretCiz(); });
+    var yer = ayAdi(v);
+    HPIsaretSor(yer + (v % 1 || v % 1000 === 0 ? "" : ". ayet"), "", function (ad) {
+      var sf = a.closest(".sayfa"); L.push({ v: v, c: (sf && +sf.dataset.c) || C, ad: ad || yer, yer: yer, p: sf ? +sf.dataset.p : 0, t: Date.now() }); isYaz(L); isaretCiz(); ipucu("İşaret eklendi");
+    }, "İşaret adı (ör. Cuma Kehf)", L.length >= 5 ? "En çok 5 işaret: en eski işaret (" + L[0].ad + ") kalkar." : "");
   }
   /* Bölme ayarı yalnız panoların sahibinin cihazında (pano şifresi kayıtlı) ve Cevşen panosunun "Bölme ayarı" menüsünden açılan linkte (?bolme=1) yapılır; normal okumada çıkmaz */
   function hzBolebilir(v) { return !!(HZ && !TUM && BOLME && HZB && HZB.a && LS.get("hp_key") && HZX[v]); }
@@ -1704,7 +1697,7 @@ HPTon.uygula();
   }
   $("#isaretBtn").onclick = function () {
     if (SERB && !HZ && !PQ) {
-      /* Kitap okumasında işaret listesi: dokununca gider; ✎ adını değiştirir; 🗑 iki dokunuşla siler */
+      /* Kitap okumasında işaret listesi: dokununca gider; ✎ adını değiştirir; 🗑 onay sorup siler */
       var o = document.createElement("div"); o.className = "perde";
       o.innerHTML = '<div class="kutu imenu"><h3>' + KRD + ' İşaretlerim</h3><div class="isL"></div><button class="d acik" data-i="x" type="button">Kapat</button></div>';
       var isL = o.querySelector(".isL");
@@ -1723,14 +1716,7 @@ HPTon.uygula();
             d.querySelector(".ok").onclick = kaydet; inp.addEventListener("keydown", function (e) { if (e.key === "Enter") kaydet(); });
             d.querySelector(".v").onclick = function () { d.remove(); };
           };
-          var si = r.querySelectorAll(".isIk")[1], z = 0;
-          var geri = function () { clearTimeout(z); si.classList.remove("on"); si.textContent = "🗑"; var e = r.nextSibling && r.nextSibling.className === "isAlt" ? r.nextSibling : null; if (e) e.remove(); };
-          si.onclick = function () {
-            if (si.classList.contains("on")) { clearTimeout(z); var L2 = isListe(); L2.splice(i, 1); isYaz(L2); isaretCiz(); ciz(); return; }
-            si.classList.add("on"); si.textContent = "Sil?";
-            alt('<span>Silmek için “Sil?” düğmesine yeniden dokunun.</span><button type="button" class="v">Vazgeç</button>').querySelector(".v").onclick = geri;
-            z = setTimeout(geri, 5000);
-          };
+          r.querySelectorAll(".isIk")[1].onclick = function () { HPSilSor(x.ad, function () { var L2 = isListe(); L2.splice(i, 1); isYaz(L2); isaretCiz(); ciz(); }); };
           isL.appendChild(r);
         });
       };
@@ -3717,7 +3703,8 @@ HPTon.uygula();
 })();
 </script>
 <script src="../oku/takip.js?v=20261224b"></script>
-<script src="../oku/bildirim.js?v=20261224z6"></script>
+<script src="../oku/silsor.js?v=20261225a"></script>
+<script src="../oku/bildirim.js?v=20261225a2"></script>
 <script src="../oku/guncel.js?v=20261224c"></script>
 </body>
 </html>
