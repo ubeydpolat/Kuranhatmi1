@@ -10,9 +10,10 @@ var u=location.href.split("#")[0],k="hp_tazele_"+location.pathname,t=+sessionSto
 fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(eski){return fetch(u,{cache:"reload"}).then(function(r){return r.ok?r.text():null}).then(function(yeni){
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
 
-<script src="../claude-free.js?v=20261221k5" data-pano="cevsen"></script>
+<script src="../claude-free.js?v=20261224a" data-pano="cevsen"></script>
 <script src="../mesajlar.js?v=20261219r2"></script>
 <link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#000000">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CEVŞEN HATİMİ PANOSU</title>
@@ -2487,4 +2488,5 @@ if(window.HPYer)HPYer.acilis(()=>!!B,n=>pick(n));
  const up=()=>{B.hidden=!L.childElementCount};new MutationObserver(up).observe(L,{childList:true});up();
  document.getElementById("logClose").onclick=()=>{L.replaceChildren();const s=document.getElementById("sug");if(s)s.replaceChildren();up()}})();
 </script>
+<script src="../oku/guncel.js?v=20261224c" data-sayfa="pano"></script>
 </body></html>

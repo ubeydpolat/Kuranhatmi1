@@ -524,8 +524,9 @@ const HatimYerAl = (function () {
     return null;
   }
   /* Kişinin bütün Üç Aylar yerlerinin okuma sorgusu (panodaki readUrl ile aynı) */
-  function ucOkumaQ(ad, kayitlar) {
-    const iv = merge(kayitlar.map(recSpan)); if (!iv.length) return '';
+  function ucOkumaQ(ad, kayitlar) { return ucAralikQ(ad, kayitlar.map(recSpan)); }
+  function ucAralikQ(ad, araliklar) {
+    const iv = merge(araliklar); if (!iv.length) return '';
     const sa = i => { const s = surahAt(i); return s + '.' + (i - OFF[s - 1] + 1); }, parts = []; let prevEnd = -1;
     iv.forEach(v => J.forEach(j => {
       const x = Math.max(v[0], j.a), y = Math.min(v[1], j.b); if (x > y) return;
@@ -1354,7 +1355,7 @@ const HatimYerAl = (function () {
       const yer = etiket(r), hv = ucHavuz(S), eski = Object.assign({}, r), kisi = r.kisi;
       delete S.docs['verilen/' + id];
       const ekle = [];
-      if (hv && (hsLow(hv) !== hsLow(kisi) || eski.kendi === true)) { const y = Object.assign({}, eski, { kisi: hv }); delete y.kendi; S.docs['verilen/' + yeniId()] = y; ekle.push(y); }
+      if (hv && !eski.vekil && (hsLow(hv) !== hsLow(kisi) || eski.kendi === true)) {   /* vekil: yer hâlâ gençte, boşalmaz */ const y = Object.assign({}, eski, { kisi: hv }); delete y.kendi; S.docs['verilen/' + yeniId()] = y; ekle.push(y); }
       S.docs['gecmis/' + yeniId()] = { t: new Date().toISOString(), kaynak: 'uygulama', baslik: (birakildi_() + kisi + ' → ' + yer + (hv ? ' (boş yer hesabına geçti)' : '')).slice(0, 120), ekle: ekle, sil: [eski] };
       ic.storeYaz_('ucaylar', S); ic.revArttir_('ucaylar');
       try {
@@ -1657,6 +1658,41 @@ const HatimYerAl = (function () {
     ['kuran', 'cevsen', 'ucaylar'].forEach(p => { const M = (dz[p] && dz[p].m) || {}; Object.keys(M).forEach(k => { if (M[k] && gencKat_(M[k].ad) === ad) A[gencKat_(M[k].a)] = 1; }); });
     return Object.keys(A).length > 1;
   }
+  /* "Ben okuyayım": gencin Üç Aylar yeri, geri alınana kadar yöneticinin yerlerine de yazılır; gencin kaydına dokunulmaz.
+     Eklenen kayıtlar panoda "vekil: <gencin anahtarı>" işaretiyle durur; durum da geri alma da yalnız bu işaretten bulunur. */
+  const vekilKay_ = (S, k) => ucKayitlar(S).filter(r => r.vekil && (!k || r.vekil === k)).sort((x, y) => recSpan(x)[0] - recSpan(y)[0]);
+  function vekilListe_(ic) {   /* → { anahtar: [{ y: yer adı, o, e: ilk ve son ayet (sure * 1000 + ayet) }] } */
+    const V = {}, no = i => { const s = surahAt(i); return s * 1000 + i - OFF[s - 1] + 1; };
+    try { const S = ic.storeOku_('ucaylar'); if (S) vekilKay_(S).forEach(r => { const a = recSpan(r); (V[r.vekil] = V[r.vekil] || []).push({ y: etiket(r), o: no(a[0]), e: no(a[1]) }); }); } catch (e) {}
+    return V;
+  }
+  function vekilYaz_(ic, k, ad, kim) {   /* kim: yönetici { ad, a }; verilmezse geri alınır */
+    const S = ic.storeOku_('ucaylar'); if (!S) return kim ? { error: 'Üç Aylar panosu bulunamadı.' } : null;
+    const hv = ucHavuz(S), eski = vekilKay_(S, k), sil = eski.map(r => { const x = Object.assign({}, r); delete x.id; return x; }), ekle = [];
+    if (kim) {
+      const kad = adTemiz(kim.ad), ka = adTemiz(kim.a), ben = benimMi_({ ad: kad, a: ka }); if (kad.length < 2) return { error: 'Önce okuma uygulamasında kendi adınızla giriş yapın.' };
+      if (gencKat_(kad) + '|' + gencKat_(ka) === k) return { error: 'Bu cihazda okuma uygulaması bu kişinin adıyla açık. Kendi adınızla açıp tekrar deneyin.' };
+      const Y = ucKayitlar(S).filter(r => !r.vekil && r.kisi && gencKat_(okuyucu(r.kisi)) + '|' + gencKat_(araci(r.kisi)) === k && (!hv || hsLow(r.kisi) !== hsLow(hv) || r.kendi === true));
+      if (!Y.length) return { error: 'Bu kişinin Üç Aylar hatminde yeri yok.' };
+      const kendi = hv && ben(hv), var_ = ucKayitlar(S).filter(r => !r.vekil && ben(r.kisi))[0], isim = kendi ? hv : var_ ? var_.kisi : ka ? ka + ' (' + kad + ')' : kad;
+      Y.forEach(r => { const x = Object.assign({}, r, { kisi: isim, vekil: k }); delete x.id; delete x.kendi; if (kendi) x.kendi = true; ekle.push(x); });
+    }
+    if (!eski.length && !ekle.length) return null;
+    eski.forEach(r => { delete S.docs['verilen/' + r.id]; }); ekle.forEach(r => { S.docs['verilen/' + yeniId()] = r; });
+    S.docs['gecmis/' + yeniId()] = { t: new Date().toISOString(), kaynak: 'uygulama', baslik: ('Gençler: ' + ad + (kim ? ' yeri size de eklendi → ' : ' yeri sizden çıkarıldı → ') + (kim ? ekle : eski).map(etiket).join(', ')).slice(0, 120), ekle: ekle, sil: sil };
+    ic.storeYaz_('ucaylar', S); ic.revArttir_('ucaylar');
+    /* okuma dizini: eldeki yerler korunur, yalnız bu yerler eklenir ya da düşülür */
+    const kisi = (ekle[0] || eski[0]).kisi;
+    try {
+      const m = (dizinOku_(ic).ucaylar || {}).m || {}, d = m[hsLow(hsTemiz(kisi))], sn = t => { const x = String(t).split('.').map(Number); return gi(x[0], x[1]); };
+      const benim = ucKayitlar(S).filter(r => hsLow(r.kisi) === hsLow(kisi) && (!hv || hsLow(r.kisi) !== hsLow(hv) || r.kendi === true)).map(recSpan);
+      let iv = []; if (d) (d.L || []).forEach(x => ((/(?:^|&)p=([^&]*)/.exec(x.q) || [])[1] || '').split(',').filter(Boolean).forEach(p => { const y = p.split('_'); iv.push([sn(y[2]), sn(y[3])]); }));
+      merge(eski.map(recSpan)).forEach(z => { const N = []; iv.forEach(v => { if (v[1] < z[0] || v[0] > z[1]) return N.push(v); if (v[0] < z[0]) N.push([v[0], z[0] - 1]); if (v[1] > z[1]) N.push([z[1] + 1, v[1]]); }); iv = N; });
+      const q = ucAralikQ(okuyucu(kisi), iv.concat(benim));
+      if (q) dizinGuncelle_(ic, 'ucaylar', kisi, e => { e.L = [{ ek: '', q: q }]; }); else dizinDuzenle_(ic, 'ucaylar', M => { delete M[hsLow(hsTemiz(kisi))]; });
+    } catch (e) {}
+    return null;
+  }
   function genc_(ic, b) {
     if (b.op === 'gencMi') return { t: gencBul_(ic, gencOku_(), b) ? 1 : 0 };
     if (b.op === 'gencOlcum') {
@@ -1678,16 +1714,22 @@ const HatimYerAl = (function () {
         const d = gencOku_(), ad = hsTemiz(b.ad).replace(/[<>]/g, '').slice(0, 80); if (!ad) return { error: 'İsim yok' };
         const k = gencKat_(okuyucu(ad)) + '|' + gencKat_(araci(ad));
         if (b.islem === 'ekle') { if (!d.L[k]) d.L[k] = { ad: ad, t: Date.now(), hiz: 90 }; }
-        else if (b.islem === 'cikar') { delete d.L[k]; delete d.K[k]; }
+        else if (b.islem === 'cikar') { const h = vekilYaz_(ic, k, ad); if (h) return h; delete d.L[k]; delete d.K[k]; }
+        else if (b.islem === 'vekil' && d.L[k]) return vekilYaz_(ic, k, d.L[k].ad, b.kim || {});
+        else if (b.islem === 'vekilBirak') return vekilYaz_(ic, k, ad);
         else if (b.islem === 'hiz' && d.L[k]) d.L[k].hiz = Math.max(20, Math.min(600, Math.round(+b.hiz) || 90));
         else return { error: 'Geçersiz işlem' };
         gencSakla_(d); return null;
       });
       if (r) return r;
+    } else if (b.op === 'gencVekil') {   /* okuma sayfasındaki "… hatim yeri" notu: yalnız yöneticinin cihazı sorar */
+      const V = vekilListe_(ic), L = gencOku_().L; return { ok: true, vekil: Object.keys(V).filter(k => L[k]).map(k => ({ ad: okuyucu(L[k].ad), Y: V[k] })) };
     } else if (b.op !== 'gencListe') return { error: 'Geçersiz işlem' };
-    const d = gencOku_(), G = girisOku_(), GK = {};
+    const d = gencOku_(), G = girisOku_(), GK = {}, VK = vekilListe_(ic), OK = {}, bg = hfU(bugunStr_()) / GUN, O = okumaKayit_();
+    /* "Okudum" işaretleri: basıldığı an değil ait olduğu gün esastır (geçmiş günler sonradan işaretlenebilir, işaret internetsizken geç ulaşabilir) */
+    Object.keys(O).forEach(k => { const x = O[k], id = k.split('|')[2] || '', m = /^(?:[kcu]|hk.*_)(\d+)/.exec(id); if (!x || !m || +m[1] > bg || !(x.e >= bg)) return; const n = gencKat_(x.ad); (OK[n] = OK[n] || []).push({ pano: x.pano, id: id, e: +x.e, t: +x.t || 0 }); });
     Object.keys(G).forEach(k => { const n = gencKat_(G[k].ad); if (!GK[n] || GK[n].son < G[k].son) GK[n] = G[k]; });
-    return { ok: true, uy: d.uy == null ? 3 : d.uy, liste: Object.keys(d.L).map(k => { const g = GK[k.split('|')[0]]; return { ad: d.L[k].ad, t: d.L[k].t, hiz: d.L[k].hiz || 90, giris: g ? Date.parse(g.son) || 0 : 0, K: d.K[k] || [] }; }) };
+    return { ok: true, uy: d.uy == null ? 3 : d.uy, liste: Object.keys(d.L).map(k => { const g = GK[k.split('|')[0]]; return { ad: d.L[k].ad, t: d.L[k].t, hiz: d.L[k].hiz || 90, giris: g ? Date.parse(g.son) || 0 : 0, K: d.K[k] || [], vk: VK[k] || [], okd: OK[k.split('|')[0]] || [], oku: okuyucu(d.L[k].ad) }; }) };
   }
 
   /* Okunmama uyarısı: günde bir kez (saat 9'dan sonra) bakılır, 🔔 "Bekleyenler"e 'genc' türünde düşer. d.uy = gün (varsayılan 3, 0: kapalı).
@@ -1988,7 +2030,7 @@ const HatimYerAl = (function () {
     return { ids: hfTkIds_(), tamam: !!d.tamam };
   }
 
-  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
+  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {

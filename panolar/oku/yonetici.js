@@ -841,8 +841,8 @@
   /* ---------- Gençler: tahminî okuma takibi (ölçüm: oku/takip.js, kayıt: Hatimyeral genc_) ----------
      Listeyi yönetici tutar. Bir yerin beklenen süresi yazının uzunluğundan gelir (ortalama mushaf sayfası = kişinin "sayfa başına" süresi);
      bunun 2/3'ü yeterli sayılır. Bir sayfada beklenenin 3 katından fazlası süreye eklenmez (tek sayfada oyalanma okuma sayılmasın). */
-  var GD = { sus: ["❗", "Okudum dedi, süre çok kısa"], girmedi: ["⚪", "Uygulamaya girmedi"], acmadi: ["🟠", "Girdi, yerini açmadı"], az: ["🟡", "Açtı, henüz yeterli değil"], yeni: ["⏳", "Takip yeni başladı"], ok: ["🟢", "Büyük ihtimalle okudu"], yok: ["➖", "Şu an yeri yok"] };
-  var GSIRA = ["sus", "girmedi", "acmadi", "az", "yeni", "ok", "yok"];
+  var GD = { sus: ["❗", "Okudum dedi, süre çok kısa"], girmedi: ["⚪", "Uygulamaya girmedi"], acmadi: ["🟠", "Girdi, yerini açtığı görülmedi"], az: ["🟡", "Açtı, henüz yeterli değil"], yeni: ["⏳", "Takip yeni başladı"], onc: ["⏩", "Günü gelmeden “Okudum” demiş"], olc: ["☑️", "Okudum dedi, okuma süresi ölçülemedi"], ok: ["🟢", "Büyük ihtimalle okudu"], yok: ["➖", "Şu an yeri yok"] };
+  var GSIRA = ["sus", "girmedi", "acmadi", "az", "yeni", "onc", "olc", "ok", "yok"];
   /* aynı yerin ölçümleri birleştirilir */
   function gencOlc(R, hiz) {
     var f = hiz / 90, o = { e: 0, h: 0, c: 0, d: 0, son: 0, ok: 0, n: 0, gor: 0, hizli: 0, gerek: 0, say: 0 }, P = [];
@@ -864,11 +864,19 @@
       var p = x[0], L = Y[p]; if (!L) return;
       var s = sure(p), M = {}, S = [], R = g.K.filter(function (r) { return r.pano === p && r.gs <= bugun && r.ge >= bugun; });
       R.forEach(function (r) { (M[r.y] = M[r.y] || []).push(r); });
-      Object.keys(M).forEach(function (y) { var o = gencOlc(M[y], g.hiz); o.yer = M[y][0].yer; S.push(o); });
+      /* bu döneme ait "Okudum" işaretleri (bugün basılsa da geçmiş günlere ait olanlar gelmez); ölçümün yeri aynı mı */
+      var OKD = (g.okd || []).filter(function (z) { return z.pano === (/^kuran/.test(p) ? "kuran" : p); });
+      var ayni = function (y, z) { return y === z.id || (y.charAt(0) === "k" && z.pano === "kuran" && y.slice(y.indexOf(".")) === z.id.slice(z.id.indexOf(".")) && +y.slice(1).split(".")[0] === z.e); };
+      Object.keys(M).forEach(function (y) { var o = gencOlc(M[y], g.hiz); o.yer = M[y][0].yer;
+        /* "Okudum"a ölçülen okumada değil başka bir açılışta basılmış: süre eksik ölçülmüş olabilir, "çok kısa" denmez */
+        if (!o.ok && OKD.some(function (z) { return ayni(y, z); })) { o.dedi = 1; o.k = o.yeter ? "ok" : "olc"; }
+        S.push(o); });
       var adet = p === "ucaylar" ? 1 : L.length;   /* Üç Aylar yerleri tek sayfada birlikte açılır */
       /* sunucudaki "Okudum" Kur'an hatimlerini ayırmaz: birden çok Kur'an hatmi varsa buna bakılmaz */
-      var dedi = (!/^kuran/.test(p) || kurN < 2) && L.some(function (y) { return y.son >= Math.max(s[0], g.t); });
-      if (S.length < adet) S.push({ k: g.t > s[0] && !dedi && !S.length ? "yeni" : dedi && !S.length ? "sus" : g.giris >= s[0] || S.length ? "acmadi" : "girmedi", bos: 1, dedi: dedi && !S.length, kalan: adet - S.length });
+      var BK = !/^kuran/.test(p) || kurN < 2 ? OKD.filter(function (z) { return !Object.keys(M).some(function (y) { return ayni(y, z); }); }) : [], dedi = BK.length > 0;
+      /* işaret sunucuya dönem başlamadan ulaşmışsa önceden basılmıştır */
+      var onc = BK.map(function (z) { return z.t || 0; }).filter(function (t) { return t && t < s[0]; })[0] || 0;
+      if (S.length < adet) S.push({ k: g.t > s[0] && !dedi && !S.length ? "yeni" : dedi ? (onc ? "onc" : "olc") : g.giris >= s[0] || S.length ? "acmadi" : "girmedi", bos: 1, onc: onc, kalan: adet - S.length });
       S.forEach(function (o) { o.h_ = x[1]; o.sure = s[1]; out.push(o); });
     });
     return out;
@@ -885,12 +893,12 @@
       return L.join(" · ");
     }
     function satirY(o) {
-      if (o.bos) return "<p><b>" + GD[o.k][0] + "</b><span><b>" + esc(o.h_) + "</b> · " + (o.dedi ? "Okudum dedi, yerini uygulamada açmadı" : GD[o.k][1]) + (o.kalan > 1 ? " (" + o.kalan + " yer)" : "") + "</span><small>" + o.sure + "</small></p>";
-      return "<p><b>" + GD[o.k][0] + (o.dagin ? "👀" : "") + "</b><span><b>" + esc(o.h_) + "</b> · " + esc(o.yer) + "<br>" + dk(o.e) + " okudu, beklenen en az " + dk(o.gerek) + " · " + o.gor + "/" + o.n + " sayfa" + (o.son ? ", sona vardı" : "") + (o.ok ? " · Okudum dedi" : "") + (dokum(o) ? "<br>" + dokum(o) : "") + "</span><small>" + o.sure + "</small></p>";
+      if (o.bos) return "<p><b>" + GD[o.k][0] + "</b><span><b>" + esc(o.h_) + "</b> · " + GD[o.k][1] + (o.k === "onc" ? " (" + tarih(o.onc) + ")" : "") + (o.kalan > 1 ? " (" + o.kalan + " yer)" : "") + "</span><small>" + o.sure + "</small></p>";
+      return "<p><b>" + GD[o.k][0] + (o.dagin ? "👀" : "") + "</b><span><b>" + esc(o.h_) + "</b> · " + esc(o.yer) + "<br>" + dk(o.e) + " okudu, beklenen en az " + dk(o.gerek) + " · " + o.gor + "/" + o.n + " sayfa" + (o.son ? ", sona vardı" : "") + (o.ok || o.dedi ? " · Okudum dedi" : "") + (o.k === "olc" ? " (süre eksik ölçülmüş olabilir)" : "") + (dokum(o) ? "<br>" + dokum(o) : "") + "</span><small>" + o.sure + "</small></p>";
     }
     /* Hazır mesaj (mesajKutusu). Takip bilgisi (süre, çıkış) mesaja konmaz */
     function mesaj(g) {
-      var D = gencDurum(g, V), B = D.filter(function (o) { return o.k !== "ok" && o.k !== "sus"; }), Y = []; (B.length ? B : D).forEach(function (o) { var a = o.h_ + " Hatmi"; if (Y.indexOf(a) < 0) Y.push(a); });
+      var D = gencDurum(g, V), B = D.filter(function (o) { return o.k !== "ok" && o.k !== "sus" && o.k !== "olc"; }), Y = []; (B.length ? B : D).forEach(function (o) { var a = o.h_ + " Hatmi"; if (Y.indexOf(a) < 0) Y.push(a); });
       var M = {
         h: "Selamünaleyküm.\n" + (Y.length ? "Okuma yerinizi hatırlatmak isterim:\n" + Y.map(function (y) { return "• " + y; }).join("\n") + "\nMüsait olduğunuzda okuyabilirsiniz." : "Okumanızı hatırlatmak isterim.") + "\nAllah kabul etsin.",
         t: "Selamünaleyküm.\nOkumalarınız için teşekkür ederim. Az da olsa devam etmeniz çok kıymetli. Allah devamını nasip etsin.\nAllah kabul etsin."
@@ -898,7 +906,10 @@
       mesajKutusu(g.ad, [["Hatırlatma", M.h], ["Teşvik", M.t]], B.length || !D.length ? 0 : 1, { tel: TEL[fold(g.ad)], kimin: (/^(.+?)\s*\([^)]+\)\s*$/.exec(g.ad) || [])[1] });
     }
     function ayrinti(g) {
-      var tel = TEL[fold(g.ad)], ust = '<div class="gH gA">' + (tel ? '<a href="tel:+90' + tel + '">📞 Ara</a>' : '<button type="button" disabled>📞 Telefonu yok</button>') + '<button type="button" data-mesaj>💬 Mesaj</button></div>';
+      var tel = TEL[fold(g.ad)], ust = '<div class="gH gA">' + (tel ? '<a href="tel:+90' + tel + '">📞 Ara</a>' : '<button type="button" disabled>📞 Telefonu yok</button>') + '<button type="button" data-mesaj>💬 Mesaj</button></div>', vk = g.vk || [], uc = V.ucaylar && yerleri({ ucaylar: V.ucaylar }, g.ad).length;
+      /* Üç Aylar yeri yöneticinin yerlerine de eklenir (gençte de kalır); eski sunucu vk göndermez */
+      if (vk.length) ust += '<div class="gH" style="margin-bottom:8px"><button type="button" data-vb>↩ Kendi yerlerimden çıkar</button></div><p><span>📖 Üç Aylar yeri sizde de görünüyor: ' + vk.map(function (y) { return esc(y.y); }).join(", ") + "</span></p>";
+      else if (g.vk && uc) ust += '<div class="gH" style="margin-bottom:8px"><button type="button" data-vk>📖 Yerini ben de okuyayım</button></div>';
       var h = ust + gencDurum(g, V).map(satirY).join(""), P = {}; HTM.forEach(function (x) { P[x[0]] = x[1] + " · "; });
       var R = g.K.slice().sort(function (a, b) { return b.b - a.b; }).slice(0, 12);
       h += "<h4>Son okumalar</h4>" + (R.length ? R.map(function (r) { var o = gencOlc([r], g.hiz), z = dokum(o);
@@ -907,13 +918,13 @@
       return h + '<div class="gH"><button type="button" data-cikar>Listeden çıkar</button></div>';
     }
     function yaz() {
-      var ky = gv.scrollTop, h = hata ? '<p class="msj" style="margin:0 8px 12px">' + (hata === 2 ? "Panoların şifresi kabul edilmedi." : hata === 3 ? "Sunucu henüz güncellenmedi; 10–15 dakika sonra tekrar deneyin." : "Bilgiler alınamadı. İnternetinizi kontrol edip tekrar deneyin.") + "</p>" : "";
+      var ky = gv.scrollTop, h = hata ? '<p class="msj" style="margin:0 8px 12px">' + (typeof hata === "string" ? esc(hata) : hata === 2 ? "Panoların şifresi kabul edilmedi." : hata === 3 ? "Sunucu henüz güncellenmedi; 10–15 dakika sonra tekrar deneyin." : "Bilgiler alınamadı. İnternetinizi kontrol edip tekrar deneyin.") + "</p>" : "";
       if (!G) { ic.innerHTML = h || '<p class="msj">Yükleniyor…</p>'; return; }
       h += '<div class="dg" style="margin:0 0 12px"><button type="button" class="ana" data-ekle>＋ Kişi ekle</button></div>';
       if (!G.length) h += '<p class="msj">Takip etmek istediğiniz kişileri ekleyin.<br>Yalnız eklediğiniz kişilerin okuması ölçülür.</p>';
       else h += '<div class="ls">' + G.map(function (g) { var D = gencDurum(g, V), k = D.length ? GSIRA.filter(function (x) { return D.some(function (o) { return o.k === x; }); })[0] : "yok";
         return { g: g, D: D, k: k }; }).sort(function (a, b) { return GSIRA.indexOf(a.k) - GSIRA.indexOf(b.k) || a.g.ad.localeCompare(b.g.ad, "tr"); }).map(function (x) {
-        return '<button type="button" class="ks" data-g="' + esc(x.g.ad) + '"><span>' + GD[x.k][0] + '</span><span class="n">' + esc(x.g.ad) + "<small>" + (x.D.length > 1 ? x.D.map(function (o) { return GD[o.k][0] + " " + esc(o.h_); }).join(" · ") : GD[x.k][1]) + (x.D.some(function (o) { return o.dagin; }) ? " · 👀 dikkati dağılmış" : "") + '</small></span><span class="o">›</span></button>'; }).join("") + "</div>";
+        return '<button type="button" class="ks" data-g="' + esc(x.g.ad) + '"><span>' + GD[x.k][0] + '</span><span class="n">' + esc(x.g.ad) + "<small>" + (x.D.length > 1 ? x.D.map(function (o) { return GD[o.k][0] + " " + esc(o.h_); }).join(" · ") : GD[x.k][1]) + (x.D.some(function (o) { return o.dagin; }) ? " · 👀 dikkati dağılmış" : "") + ((x.g.vk || []).length ? " · 📖 sizde de" : "") + '</small></span><span class="o">›</span></button>'; }).join("") + "</div>";
       if (G.length && UY != null) h += '<h4>Okunmama uyarısı (🔔 Bildirimler)</h4><div class="gH">' + [[0, "Kapalı"], [2, "2 gün"], [3, "3 gün"], [5, "5 gün"], [7, "7 gün"]].map(function (x) { return '<button type="button" data-uy="' + x[0] + '" aria-pressed="' + (UY === x[0]) + '">' + x[1] + "</button>"; }).join("") + '</div>' + (UY ? '<p style="margin:8px 4px 0;font-size:.84rem;color:var(--soft)">Günlük yer ' + UY + ' gün üst üste okunmazsa, haftalık ya da aylık cüz son ' + UY + ' güne okunmadan girerse haber verilir.</p>' : "");
       if (G.length) h += '<p class="msj" style="margin:14px 8px;font-size:.84rem">Tahminîdir. Mushaftan okuyan okumamış görünebilir; ❗ kesin hüküm değildir.</p>';
       ic.innerHTML = h;
@@ -921,7 +932,9 @@
       gv.scrollTop = ky;
     }
     function bul(ad) { return G.filter(function (g) { return g.ad === ad; })[0]; }
-    function gelen(j) { if (!j || !j.liste) { hata = j && j.error === "auth" ? 2 : j && /işlem/i.test(j.error || "") ? 3 : 1; return false; } hata = 0; G = j.liste; UY = j.uy == null ? null : j.uy; return true; }
+    function gelen(j) { if (!j || !j.liste) { hata = j && j.error === "auth" ? 2 : j && /işlem/i.test(j.error || "") ? 3 : j && j.error ? String(j.error) : 1; return false; } hata = 0; G = j.liste;
+      try { localStorage.setItem("hp_vekil", JSON.stringify(G.filter(function (g) { return (g.vk || []).length; }).map(function (g) { return { ad: g.oku, Y: g.vk }; }))); } catch (e) {}   /* okuma sayfasındaki not */
+      UY = j.uy == null ? null : j.uy; return true; }
     function gonder(govde) {
       govde.op = "gencYaz"; govde.k = LSg("hp_key"); us.appendChild(yn);
       post(govde).then(gelen, function () { hata = 1; }).then(function () { yn.remove(); if (d.isConnected) yaz(); });
@@ -940,9 +953,14 @@
       if (b.hasAttribute("data-kart")) return kisiKarti(b.getAttribute("data-kart"));
       if (b.hasAttribute("data-g")) { var ad = b.getAttribute("data-g"); acKisi = detayAc(ic, b, ad, ayrinti(bul(ad))) ? ad : ""; return; }
       if (b.hasAttribute("data-mesaj")) return mesaj(bul(acKisi));
+      if (b.hasAttribute("data-vk")) {
+        var kk = acKisi, bn = { ad: LSg("hp_oku_ad") || "", a: LSg("hp_oku_a") || "" }; if (!bn.ad) { hata = "Önce okuma uygulamasında kendi adınızla giriş yapın."; return yaz(); }
+        return soru("“" + kk + "” kişisinin Üç Aylar yeri, “" + bn.ad + "” adıyla sizin Üç Aylar yerlerinize de eklensin mi? Yer onda da kalır, uygulamasında değişiklik görmez. Siz geri alana kadar sürer.", "Ekle", function () { gonder({ islem: "vekil", ad: kk, kim: bn }); });
+      }
+      if (b.hasAttribute("data-vb")) return gonder({ islem: "vekilBirak", ad: acKisi });
       if (b.hasAttribute("data-uy")) return gonder({ islem: "uyari", gun: +b.getAttribute("data-uy") });
       if (b.hasAttribute("data-hiz")) return gonder({ islem: "hiz", ad: acKisi, hiz: +b.getAttribute("data-hiz") });
-      if (b.hasAttribute("data-cikar")) { var kim = acKisi; soru("“" + kim + "” takip listesinden çıkarılsın mı? Okuma ölçümleri silinir; hatimdeki yeri değişmez.", "Çıkar", function () { acKisi = ""; gonder({ islem: "cikar", ad: kim }); }); }
+      if (b.hasAttribute("data-cikar")) { var kim = acKisi; soru("“" + kim + "” takip listesinden çıkarılsın mı? Okuma ölçümleri silinir; hatimdeki yeri değişmez." + ((bul(kim).vk || []).length ? " Sizin yerlerinize eklenen Üç Aylar yeri sizden çıkar." : ""), "Çıkar", function () { acKisi = ""; gonder({ islem: "cikar", ad: kim }); }); }
     };
     function bitti() { if (--kal === 0) yn.remove(); if (d.isConnected) yaz(); }
     yaz();
