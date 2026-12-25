@@ -8,6 +8,8 @@
    Claude'dan gelen her şey yalnız buradadır (🔔 Bildirimler kişilerden gelenlere ayrıldı, 2026-12-25):
    - Cevap ve hatırlatma (📌, CLAUDE.md "Kullanıcıya haber ve hatırlatma"): görülmemiş varsa hangi sayfada olunursa olsun düğme altın
      renge döner, yanında kısa süre "Cevap geldi" yazar; dokununca pencerede okunur. Okunanlar "Eski cevaplar"da durur.
+   - Onay sorusu (CLAUDE.md "Uygulamadan onay"): altında Hayır ve Yayınla / Evet. Cevap ait olduğu işle gider; yayını sunucu, yöneticinin
+     kendi GitHub anahtarıyla yapar (Hatimyeral.gs: onayla_). Anahtar telefonda saklanmaz.
    - Yenilik sorusu (yenilik.json, "Göster / Gösterme"): cevaplanana dek pencerede durur; düğmedeki sayıda yalnız görülene dek yer alır.
    - Değişiklikler (degisiklik.json): pencerede bağlantı; sayıya katılmaz. Ana ekranda ayrıntılı sayfası açılır (yonetici.js: HPYon).
    HPSecili (risale-oku): araç çubuğuyla seçilmiş metin { s: sayfa, m: metin }. */
@@ -30,7 +32,7 @@
     "#hpTl.cvp,#hpTl:has(span){opacity:1}#hpTl.cvp i{background:#d9ad3f;color:#1d1408}#hpTl.cvp b{background:#b3261e;color:#fff}" +
     "#hpTl span{position:absolute;right:26px;top:50%;transform:translateY(-50%);white-space:nowrap;padding:9px 13px;border-radius:14px;background:#d9ad3f;color:#1d1408;font:700 14px/1.2 system-ui,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.3)}" +
     "#hpTlP .lk{display:flex;gap:8px;margin-top:12px;border-top:1px solid var(--c);padding-top:10px}#hpTlP .lk button{flex:1;font-size:14px}#hpTlP .lk button[hidden]{display:none}#hpTlP li b{display:block}#hpTlP li p{margin:3px 0 0;white-space:pre-wrap}#hpTlP h4{margin:14px 0 0;font:700 14px/1.3 system-ui,sans-serif;color:var(--y)}" +
-    "#hpTlP .cv{margin:8px 0 0;padding:10px 12px;border-radius:12px;border:1.5px solid #d9ad3f}#hpTlP .cv strong{display:block}#hpTlP .cv p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}" +
+    "#hpTlP .cv{margin:8px 0 0;padding:10px 12px;border-radius:12px;border:1.5px solid #d9ad3f}#hpTlP .cv strong{display:block}#hpTlP .cv p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}#hpTlP .cv .soru{margin-top:8px;font-weight:700}#hpTlP ol.adim li{display:block;border:0;padding:3px 0}#hpTlP button:disabled{opacity:.5}" +
     "#hpTl.cekil{opacity:0;pointer-events:none}" +
     "@media(max-height:500px){#hpTl{bottom:12px!important}}" +
     "#hpTlP{position:fixed;inset:0;margin:calc(env(safe-area-inset-top,0px) + 5vh) auto auto;box-sizing:border-box;width:min(430px,calc(100vw - 24px));max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px 16px;border-radius:18px;border:1px solid #d9ad3f;box-shadow:0 8px 32px rgba(0,0,0,.35);background:#fffdf8;color:#1f2a26;font:400 15px/1.4 system-ui,sans-serif;text-align:left;direction:ltr;--c:#e0d3b8;--s:#6a6a5c;--y:#245e4a}" +
@@ -98,7 +100,7 @@
       return sor({ op: "talepListe" }).then(function (h) {
         var G = gorulen(), eski = CV.map(function (x) { return x.id; });
         CV = (h.liste || []).filter(function (t) { return t.tur === "gorev" && !t.gor && G.indexOf(t.id) < 0; })
-          .map(function (t) { return { id: t.id, y: String(t.konu || "").replace(/^📌\s*/, ""), a: String(t.metin || "") }; });
+          .map(function (t) { return { id: t.id, y: String(t.konu || "").replace(/^📌\s*/, ""), a: String(t.metin || ""), o: t.onay && !t.onay.c ? t.onay : null }; });
         sonSayi = n; say();
         if (CV.some(function (x) { return eski.indexOf(x.id) < 0; })) haber();
         var P = document.getElementById("hpTlP"); if (P && P.cevapCiz) P.cevapCiz();
@@ -134,7 +136,7 @@
   /* ---- doğrudan gönderme ---- */
   var gidiyor = false;
   function kimlik(t) { for (var h = 5381, i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + t.length.toString(36); }
-  function kurBak() { return sor({ op: "talepClaude" }).then(function (j) { LSs("hp_tl_kur", j.kurulu ? "1" : ""); return !!j.kurulu; }); }
+  function kurBak() { return sor({ op: "talepClaude" }).then(function (j) { LSs("hp_tl_kur", j.kurulu ? "1" : ""); LSs("hp_tl_gh", j.yayin === undefined ? "" : String(j.yayin)); return !!j.kurulu; }); }
   function dogrudan() {
     var L = liste(); if (gidiyor || !L.length) return;
     gidiyor = true; haber("Gönderiliyor…", 60000);
@@ -158,15 +160,17 @@
   /* ---- pencere (dialog: telefonun geri tuşu da kapatır) ---- */
   function ac() {
     if (document.getElementById("hpTlP")) return;
-    var Y = yer(), d = el("dialog"); d.id = "hpTlP"; d.setAttribute("aria-label", "Claude'a talimat");
+    var Y = yer(), onaySuruyor = false, d = el("dialog"); d.id = "hpTlP"; d.setAttribute("aria-label", "Claude'a talimat");
     var tb = el("div", "tb"), x = dugmeYap("x", "✕", function () { d.close(); }); x.setAttribute("aria-label", "Kapat");
     tb.appendChild(el("h3", "", "Claude'a talimat")); tb.appendChild(x); d.appendChild(tb);
     var cv = el("div"); d.appendChild(cv);
     d.cevapCiz = function () {
+      if (cv.querySelector("input") || onaySuruyor) return;   /* anahtar yazılırken ya da yayın sürerken kart yerinde kalır */
       cv.textContent = "";
       CV.forEach(function (x) {
         var k = el("div", "cv"), g = el("div", "dg"); k.appendChild(el("strong", "", x.y)); if (x.a) k.appendChild(el("p", "", x.a));
-        g.appendChild(dugmeYap("", "Claude'u aç", projeAc)); g.appendChild(dugmeYap("ana", "Okudum", function () { cevapGor(x.id); d.cevapCiz(); }));
+        if (x.o) { onayCiz(x, k, g); cv.appendChild(k); return; }
+        g.appendChild(dugmeYap("", "Claude'u aç", function () { projeAc(); })); g.appendChild(dugmeYap("ana", "Okudum", function () { cevapGor(x.id); d.cevapCiz(); }));
         k.appendChild(g); cv.appendChild(k);
       });
       YN.forEach(function (x) {
@@ -234,7 +238,7 @@
     }));
     d.appendChild(dg); d.appendChild(not); d.appendChild(ol); d.appendChild(alt); d.appendChild(lk);
     var acZ = 0;
-    function projeAc() { clearTimeout(acZ); var a = el("a"); a.href = PROJE; a.target = "_blank"; a.rel = "noopener"; d.appendChild(a); a.click(); a.remove(); }
+    function projeAc(is) { clearTimeout(acZ); var a = el("a"); a.href = PROJE + (is && typeof is === "string" ? "?thread=" + is : ""); a.target = "_blank"; a.rel = "noopener"; d.appendChild(a); a.click(); a.remove(); }
     function ekle() {
       var L = liste(); L.push({ t: ta.value.trim(), y: Y.y, m: Y.m, z: Date.now() });
       if (!LSs("hp_tl_liste", JSON.stringify(L))) { not.textContent = "Telefonun hafızası dolu, kaydedilemedi."; return false; }
@@ -263,7 +267,40 @@
       if (LSg("hp_tl_kur")) { if (L.length && LSg("hp_tl_hata")) alt.appendChild(dugmeYap("link", "Kopyalayıp Claude'u açarak gönder", function () { var t = yazi(liste()); LSs("hp_tl_son", t); gonder(t, function () { LSs("hp_tl_liste", ""); LSs("hp_tl_hata", ""); ciz(); }); })); }
       else alt.appendChild(dugmeYap("link", "Claude açılmadan göndermeyi kur", kur));
       if (LSg("hp_tl_hata").indexOf("Anahtar") === 0 && LSg("hp_tl_kur")) alt.appendChild(dugmeYap("link", "Anahtarı yeniden gir", kur));
+      if (LSg("hp_tl_kur") && LSg("hp_tl_gh") === "0") alt.appendChild(dugmeYap("link", "Uygulamadan yayınlamayı kur", function () { ghKur(alt, function () { ciz(); not.className = "tlN"; not.textContent = "✓ Kuruldu. Yayın sorularını artık buradan onaylayabilirsiniz."; }); }));
       say();
+    }
+    /* onay sorusu: cevap ait olduğu işle gider. Yayın sorusunda (o.pr) işi sunucu, yöneticinin kendi GitHub anahtarıyla yayınlar */
+    function onayCiz(x, k, g) {
+      var o = x.o, n = el("p", "tlN"), B = [], kutu = el("div"); n.setAttribute("role", "status");
+      k.appendChild(el("p", "soru", o.s)); if (o.pr && o.ad) k.appendChild(el("p", "tlY", "Yayınlanacak iş: " + o.ad));
+      function ver(c) {
+        B.forEach(function (e) { e.disabled = true; }); n.textContent = c === "evet" && o.pr ? "Yayınlanıyor…" : "Gönderiliyor…"; kutu.textContent = ""; onaySuruyor = true;
+        sor({ op: "talepOnay", id: x.id, c: c }).then(function (j) {
+          if (j.ok || j.bitti) { k.textContent = ""; k.appendChild(el("strong", "", x.y)); k.appendChild(el("p", "", j.not || j.hata)); CV = CV.filter(function (y) { return y.id !== x.id; }); cevapGor(x.id); LSs("hp_tl_saat", String(Date.now())); return; }
+          B.forEach(function (e) { e.disabled = false; }); n.textContent = j.hata || "";
+          if (j.kur) { LSs("hp_tl_gh", "0"); ghKur(kutu, function () { ver("evet"); }); }
+        }).catch(function () { B.forEach(function (e) { e.disabled = false; }); n.textContent = "Bağlantı kurulamadı. Tekrar deneyin; iş iki kez yayınlanmaz."; }).then(function () { onaySuruyor = false; });
+      }
+      B = [dugmeYap("", "Hayır", function () { ver("hayir"); }), dugmeYap("ana", o.pr ? "Yayınla" : "Evet", function () { ver("evet"); })];
+      B.forEach(function (e) { g.appendChild(e); }); k.appendChild(g); k.appendChild(n); k.appendChild(kutu);
+      k.appendChild(dugmeYap("link", "Claude'da bu işi aç", function () { projeAc(o.is); }));
+    }
+    /* GitHub anahtarı kutusu: yazılan yalnız sunucuya gider, telefonda saklanmaz */
+    function ghKur(kap, bitti) {
+      kap.textContent = "";
+      var g = el("input"), n = el("p", "tlN"), k = el("div", "dg"), s = dugmeYap("ana", "Kaydet", function () {
+        var a = g.value.trim(); if (!a) { g.focus(); return; }
+        s.disabled = true; n.textContent = "Deneniyor…";
+        sor({ op: "talepGithubKur", a: a }).then(function (j) { if (!j.yayin) throw j.hata; g.value = ""; LSs("hp_tl_gh", "1"); kap.textContent = ""; bitti(); })
+          .catch(function (h) { s.disabled = false; n.textContent = typeof h === "string" ? h : "Kaydedilemedi. İnternetinizi kontrol edip yeniden deneyin."; });
+      }), ad = el("ol", "adim");
+      ["Aşağıdaki “GitHub'da anahtar oluştur”a dokunun.", "“Repository access” altında “Only select repositories”i, sonra Kuranhatmi1'i seçin.", "En alttaki “Generate token”a basıp çıkan yazıyı kopyalayın.", "Buraya yapıştırıp Kaydet deyin."].forEach(function (t, i) { ad.appendChild(el("li", "", i + 1 + ". " + t)); });
+      g.type = "password"; g.autocomplete = "off"; g.placeholder = "github_pat_…"; g.setAttribute("aria-label", "GitHub anahtarı"); n.setAttribute("role", "status");
+      kap.appendChild(el("p", "tlN", "Yayınlamak için bir kereye mahsus GitHub anahtarı gerekiyor. Yalnız sunucunuzda gizli durur."));
+      kap.appendChild(ad); kap.appendChild(dugmeYap("link", "GitHub'da anahtar oluştur", function () {
+        var a = el("a"); a.href = "https://github.com/settings/personal-access-tokens/new?name=Okuma+uygulamasi+yayin&expires_in=366&contents=write&pull_requests=read"; a.target = "_blank"; a.rel = "noopener"; d.appendChild(a); a.click(); a.remove(); }));
+      kap.appendChild(g); k.appendChild(dugmeYap("", "Vazgeç", function () { kap.textContent = ""; ciz(); })); k.appendChild(s); kap.appendChild(k); kap.appendChild(n); kap.scrollIntoView({ block: "nearest" });
     }
     /* anahtar kutusu: yazılan yalnız sunucuya gider, telefonda saklanmaz */
     function kur() {
@@ -279,7 +316,7 @@
       k.appendChild(dugmeYap("", "Vazgeç", ciz)); k.appendChild(s); alt.appendChild(n); alt.appendChild(g); alt.appendChild(k); g.focus();
     }
     ciz();
-    if (!LSg("hp_tl_kur")) kurBak().then(function (v) { if (v && d.isConnected && !alt.querySelector("input")) { NOT = "Gönder'e basınca doğrudan Claude'a gider, okumaya devam edebilirsiniz."; if (!not.classList.contains("tam")) not.textContent = NOT; ciz(); } }).catch(function () {});
+    if (!LSg("hp_tl_kur") || LSg("hp_tl_gh") !== "1") kurBak().then(function (v) { if (v && d.isConnected && !alt.querySelector("input")) { NOT = "Gönder'e basınca doğrudan Claude'a gider, okumaya devam edebilirsiniz."; if (!not.classList.contains("tam")) not.textContent = NOT; ciz(); } }).catch(function () {});
     /* alttaki kitap sayfası çevrilmesin, seçim kapanmasın */
     ["touchstart", "touchmove", "touchend", "pointerdown", "pointermove", "pointerup", "mousedown", "wheel", "keydown"].forEach(function (o) { d.addEventListener(o, function (e) { e.stopPropagation(); }, { passive: true }); });
     d.addEventListener("close", function () { d.remove(); });

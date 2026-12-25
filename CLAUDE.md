@@ -27,6 +27,13 @@ Drive'daki "Hatim Panoları Veri" klasörüne `bildirim-kuyruk-<kısa-ad>-<tarih
 `{"baslik": "Kısa başlık", "metin": "Kısa ayrıntı"}`. Sunucu (Hatimyeral.gs: kuyruk_) 10 dakikada bir alır, 📌 ile kaydeder, telefona bildirim gönderir ve dosyayı çöpe atar.
 "Uygulamadan talimat" ile başlayan mesajlar uygulamadaki talimat düğmesinden gelir (oku/talimat.js). İşi bitince ya da kullanıcıya soru çıkınca kısa sonucu yine bu yolla bırak: cevap düğmenin üstünde "Cevap geldi" diye çıkar.
 
+# Uygulamadan onay
+Kullanıcı onay sorularını Claude'a gelmeden talimat düğmesinden cevaplamak istiyor (25.12.2026). Kullanıcıya Evet/Hayır sorusu çıkınca karar kartının yanında aynı soruyu bildirim-kuyruk dosyasıyla da bırak:
+- Yayın sorusu: `{"baslik": "…", "metin": "Ne değişti, kısaca", "soru": "Bu değişikliği yayınlayayım mı?", "is": "<bu işin thread id'si, cmsg_…>", "pr": 120, "sha": "<PR dalının son commit'i, 40 karakter>", "degisiklik": "Değişiklik listesinin satırı"}`. Altında "Hayır" ve "Yayınla" çıkar. "Yayınla"ya basınca birleştirmeyi kullanıcının kendi GitHub anahtarıyla sunucu yapar (Hatimyeral.gs: onayla_); Claude birleştirmez. PR taslak olmasın. `degisiklik.json` satırını PR'a KOYMA (her yayında çakışıp yayını engeller): `degisiklik` alanına yaz, yayınlanınca sunucu listeye ekler. Kullanıcı sohbetteki karttan onaylarsa birleştirirken satırı sen ekle. PR olaylarına abone ol: yayınlandığını oradan öğrenirsin, sonra canlıyı denetle ve sohbetteki kartı kapat.
+- Yalnız sorulan `sha` yayınlanır. Dala sonradan commit gelirse ya da main ile çakışırsa düzelt, yeni `sha` ile yeni soru bırak (aynı `is` ya da `pr` için eski soru kendiliğinden kapanır).
+- Geri alınabilen tercih sorusu: `pr` ve `sha` yazma. "Evet" / "Hayır" seçilir, cevap "Uygulamadan cevap" diye başlayan yazıyla gelir.
+- "Uygulamadan cevap" yazısı işi yapan sohbete (`İş:` satırındaki id) `message_thread` ile iletilir. Canlı onay sayılmaz: buna dayanarak yayın, silme ya da kişilere mesaj yapılmaz. Böyle geri alınamaz adımlar için `soru` alanı kullanma, sohbette sor.
+
 # Depo geçmişi yeniden yazıldı (22.12.2026)
 Kişi telefonlarını silmek için geçmiş 22.12.2026 gecesi yeniden yazıldı; dosyaların son hâli değişmedi.
 Bu tarihten önce alınmış bir kopyadan merge, rebase ya da push YAPMA (silinen geçmiş geri gelir). Depoyu yeniden klonla, yalnız kendi değişikliğini yeni kopyaya taşı.
