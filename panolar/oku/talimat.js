@@ -8,9 +8,9 @@
    Claude'dan gelen her şey yalnız buradadır (🔔 Bildirimler kişilerden gelenlere ayrıldı, 2026-12-25):
    - Cevap ve hatırlatma (📌, CLAUDE.md "Kullanıcıya haber ve hatırlatma"): görülmemiş varsa hangi sayfada olunursa olsun düğme altın
      renge döner, yanında kısa süre "Cevap geldi" yazar; dokununca pencerede okunur. Okunanlar "Eski cevaplar"da durur.
-   - Onay sorusu (CLAUDE.md "Uygulamadan onay"): altında Hayır ve Yayınla / Evet. Cevap ait olduğu işle gider; yayını sunucu, yöneticinin
+   - Onay sorusu (CLAUDE.md "Uygulamadan onay"): altında Hayır ve "Uygulamada aç" / Evet. Cevap ait olduğu işle gider; yayını sunucu, yöneticinin
      kendi GitHub anahtarıyla yapar (Hatimyeral.gs: onayla_). Anahtar telefonda saklanmaz.
-   - Yenilik sorusu (yenilik.json, "Göster / Gösterme"): cevaplanana dek pencerede durur; düğmedeki sayıda yalnız görülene dek yer alır.
+   - Yenilik sorusu (yenilik.json, "Okuyuculara duyurulsun mu?": Hayır / Duyur): cevaplanana dek pencerede durur; düğmedeki sayıda yalnız görülene dek yer alır.
    - Değişiklikler (degisiklik.json): pencerede bağlantı; sayıya katılmaz. Ana ekranda ayrıntılı sayfası açılır (yonetici.js: HPYon).
    Ses ve titreşim: uygulama açıkken yeni haber gelince kısa bir zil sesi ve titreşim (HPHaberSes; 🔔 sayısı artınca yonetici.js de çağırır).
    Aynı haber sayfa değişince yeniden çalmaz (hp_tl_ses). Pencerenin altından kapatılır (hp_ses_kapali): web sayfası telefonun sessizde
@@ -204,8 +204,8 @@
       });
       YN.forEach(function (x) {
         var k = el("div", "cv"), g = el("div", "dg"), h = el("p", "tlN"); h.setAttribute("role", "status");
-        k.appendChild(el("strong", "", "Bu yenilik kullanıcılara gösterilsin mi?")); k.appendChild(el("p", "", (x.s ? x.s + " " : "") + x.y + "\n" + x.alt));
-        [["Gösterme", 0], ["Göster", 1]].forEach(function (y) {
+        k.appendChild(el("strong", "", "Okuyuculara duyurulsun mu?")); k.appendChild(el("p", "", (x.s ? x.s + " " : "") + x.y + "\n" + x.alt)); k.appendChild(el("p", "tlY", "Bu özellik uygulamada zaten açık. “Duyur” derseniz okuyuculara bir kez bilgi kartı çıkar."));
+        [["Hayır", 0], ["Duyur", 1]].forEach(function (y) {
           g.appendChild(dugmeYap(y[1] ? "ana" : "", y[0], function () {
             var B = g.querySelectorAll("button"); B[0].disabled = B[1].disabled = true; h.textContent = "Kaydediliyor…";
             sor({ op: "okuAyarYenilik", id: x.id, ac: y[1] }).then(function (j) { if (!j.ok) throw 0; LSs("hp_yn_acik", JSON.stringify(j.yn)); dispatchEvent(new Event("hp-yenilik")); })
@@ -299,7 +299,7 @@
       if (LSg("hp_tl_kur")) { if (L.length && LSg("hp_tl_hata")) alt.appendChild(dugmeYap("link", "Kopyalayıp Claude'u açarak gönder", function () { var t = yazi(liste()); LSs("hp_tl_son", t); gonder(t, function () { LSs("hp_tl_liste", ""); LSs("hp_tl_hata", ""); ciz(); }); })); }
       else alt.appendChild(dugmeYap("link", "Claude açılmadan göndermeyi kur", kur));
       if (LSg("hp_tl_hata").indexOf("Anahtar") === 0 && LSg("hp_tl_kur")) alt.appendChild(dugmeYap("link", "Anahtarı yeniden gir", kur));
-      if (LSg("hp_tl_kur") && LSg("hp_tl_gh") === "0") alt.appendChild(dugmeYap("link", "Uygulamadan yayınlamayı kur", function () { ghKur(alt, function () { ciz(); not.className = "tlN"; not.textContent = "✓ Kuruldu. Yayın sorularını artık buradan onaylayabilirsiniz."; }); }));
+      if (LSg("hp_tl_kur") && LSg("hp_tl_gh") === "0") alt.appendChild(dugmeYap("link", "“Uygulamada aç” düğmesini kur", function () { ghKur(alt, function () { ciz(); not.className = "tlN"; not.textContent = "✓ Kuruldu. Değişiklikleri artık buradan uygulamada açabilirsiniz."; }); }));
       say();
     }
     /* düz yazılmış soru (işin kimliği yok): yine kendi Evet / Hayır'ı olur, cevap sorunun kendisiyle birlikte Claude'a gider */
@@ -319,16 +319,18 @@
     /* onay sorusu: cevap ait olduğu işle gider. Yayın sorusunda (o.pr) işi sunucu, yöneticinin kendi GitHub anahtarıyla yayınlar */
     function onayCiz(x, k, g) {
       var o = x.o, n = el("p", "tlN"), B = [], kutu = el("div"); n.setAttribute("role", "status");
-      k.appendChild(el("p", "soru", o.s)); if (o.pr && o.ad) k.appendChild(el("p", "tlY", "Yayınlanacak iş: " + o.ad));
+      /* sözler sabittir: soruyu hangi iş bırakırsa bıraksın "uygulamada açmak" ile "okuyuculara duyurmak" karışmasın */
+      k.appendChild(el("p", "soru", o.pr ? "Bu değişiklik uygulamada açılsın mı?" : o.s));
+      if (o.pr) k.appendChild(el("p", "tlY", (o.ad ? "Değişiklik: " + o.ad + ". " : "") + "Okuyuculara duyuru gitmez; gerekirse o ayrıca sorulur."));
       function ver(c) {
-        B.forEach(function (e) { e.disabled = true; }); n.textContent = c === "evet" && o.pr ? "Yayınlanıyor…" : "Gönderiliyor…"; kutu.textContent = ""; onaySuruyor = true;
+        B.forEach(function (e) { e.disabled = true; }); n.textContent = c === "evet" && o.pr ? "Uygulamada açılıyor…" : "Gönderiliyor…"; kutu.textContent = ""; onaySuruyor = true;
         sor({ op: "talepOnay", id: x.id, c: c }).then(function (j) {
           if (j.ok || j.bitti) { k.textContent = ""; k.appendChild(el("strong", "", x.y)); k.appendChild(el("p", "", j.not || j.hata)); CV = CV.filter(function (y) { return y.id !== x.id; }); cevapGor(x.id); LSs("hp_tl_saat", String(Date.now())); return; }
           B.forEach(function (e) { e.disabled = false; }); n.textContent = j.hata || "";
           if (j.kur) { LSs("hp_tl_gh", "0"); ghKur(kutu, function () { ver("evet"); }); }
-        }).catch(function () { B.forEach(function (e) { e.disabled = false; }); n.textContent = "Bağlantı kurulamadı. Tekrar deneyin; iş iki kez yayınlanmaz."; }).then(function () { onaySuruyor = false; });
+        }).catch(function () { B.forEach(function (e) { e.disabled = false; }); n.textContent = "Bağlantı kurulamadı. Tekrar deneyin; iki kez açılmaz."; }).then(function () { onaySuruyor = false; });
       }
-      B = [dugmeYap("", "Hayır", function () { ver("hayir"); }), dugmeYap("ana", o.pr ? "Yayınla" : "Evet", function () { ver("evet"); })];
+      B = [dugmeYap("", "Hayır", function () { ver("hayir"); }), dugmeYap("ana", o.pr ? "Uygulamada aç" : "Evet", function () { ver("evet"); })];
       B.forEach(function (e) { g.appendChild(e); }); k.appendChild(g); k.appendChild(n); k.appendChild(kutu);
       k.appendChild(dugmeYap("link", "Claude'da bu işi aç", function () { projeAc(o.is); }));
     }
@@ -343,7 +345,7 @@
       }), ad = el("ol", "adim");
       ["Aşağıdaki “GitHub'da anahtar oluştur”a dokunun.", "“Repository access” (Depo erişimi) altında “Only select repositories”i (Yalnızca seçili depolar), sonra Kuranhatmi1'i seçin. “Tüm depolar” seçili kalmasın.", "En alttaki “Generate token”a (Belirteç oluştur) basıp çıkan yazıyı kopyalayın.", "Buraya yapıştırıp Kaydet deyin."].forEach(function (t, i) { ad.appendChild(el("li", "", i + 1 + ". " + t)); });
       g.type = "password"; g.autocomplete = "off"; g.placeholder = "github_pat_…"; g.setAttribute("aria-label", "GitHub anahtarı"); n.setAttribute("role", "status");
-      kap.appendChild(el("p", "tlN", "Yayınlamak için bir kereye mahsus GitHub anahtarı gerekiyor. Yalnız sunucunuzda gizli durur."));
+      kap.appendChild(el("p", "tlN", "Değişikliği uygulamada açmak için bir kereye mahsus GitHub anahtarı gerekiyor. Yalnız sunucunuzda gizli durur."));
       kap.appendChild(ad); kap.appendChild(dugmeYap("link", "GitHub'da anahtar oluştur", function () {
         var a = el("a"); a.href = "https://github.com/settings/personal-access-tokens/new?name=Okuma+uygulamasi+yayin&expires_in=365&contents=write&pull_requests=read"; a.target = "_blank"; a.rel = "noopener"; d.appendChild(a); a.click(); a.remove(); }));
       kap.appendChild(g); k.appendChild(dugmeYap("", "Vazgeç", function () { kap.textContent = ""; ciz(); })); k.appendChild(s); kap.appendChild(k); kap.appendChild(n); kap.scrollIntoView({ block: "nearest" });

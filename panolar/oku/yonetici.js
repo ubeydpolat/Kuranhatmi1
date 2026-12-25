@@ -449,7 +449,7 @@
     if (en) LSs("hp_degis_son", en);
   }
   /* ---------- Yenilikler: okuyuculara bilgi kartı olarak çıkacak yeni özellikler (yenilik.json) ----------
-     Yönetici "Göster" demeden hiçbiri okuyucuya çıkmaz (gunluk.js). Karar bekleyenler talimat düğmesinin penceresinde sorulur (talimat.js);
+     Yönetici "Duyur" demeden hiçbiri okuyucuya çıkmaz (gunluk.js). Karar bekleyenler talimat düğmesinin penceresinde sorulur (talimat.js);
      hepsi talimat düğmesi → Değişiklikler → Yenilikler sayfasında açılıp kapatılır. eski: 1 olanlar sorulmaz, yalnız sayfada durur.
      Kararlar sunucudan okuAyar ile gelir ve hp_yn_acik'te saklanır (metin.js): { id: [1|0, karar anı] } */
   function ynKarar() { try { return JSON.parse(LSg("hp_yn_acik") || "{}") || {}; } catch (e) { return {}; } }
@@ -468,9 +468,9 @@
     }, function () { sonra("Bağlantı kurulamadı, tekrar deneyin."); });
   }
   function ynOnizle(x) { var k = window.HPGunluk && HPGunluk.yenilik && HPGunluk.yenilik(x); if (k) k.style.zIndex = 97; }   /* yönetici sayfalarının üstünde */
-  /* Göster · Gösterme · Önizle düğmeleri; bitti: karar kaydedilince */
+  /* Duyur · Hayır · Önizle düğmeleri; bitti: karar kaydedilince */
   function ynDugmeler(x, bitti) {
-    var w = document.createElement("div"), m = document.createElement("p"), D = [["Göster", 1, "ana"], ["Gösterme", 0, ""], ["Önizle", 2, ""]].map(function (y) {
+    var w = document.createElement("div"), m = document.createElement("p"), D = [["Duyur", 1, "ana"], ["Hayır", 0, ""], ["Önizle", 2, ""]].map(function (y) {
       var b = document.createElement("button"); b.type = "button"; b.className = y[2]; b.textContent = y[0];
       b.onclick = function () {
         if (y[1] === 2) return ynOnizle(x);
@@ -486,7 +486,7 @@
     var d = katman("Yenilikler"), gv = d.querySelector(".gv"), ic; gv.innerHTML = '<div class="ic"><p class="msj">Yükleniyor…</p></div>'; ic = gv.firstChild; document.body.appendChild(d);
     ynListe().then(function (L) {
       function yaz() {
-        var K = ynKarar(), ky = gv.scrollTop, B = ynBekleyen(L, K), ters = L.slice().reverse(); ic.innerHTML = '<p class="msj" style="margin:4px 8px 0" role="status">Açtığınız yenilik, okuyuculara uygulamayı açınca bir kez bilgi kartı olarak çıkar.</p>';
+        var K = ynKarar(), ky = gv.scrollTop, B = ynBekleyen(L, K), ters = L.slice().reverse(); ic.innerHTML = '<p class="msj" style="margin:4px 8px 0" role="status">Bu özellikler uygulamada zaten açık. Duyurduğunuz, okuyuculara uygulamayı açınca bir kez bilgi kartı olarak çıkar.</p>';
         function bolum(ad, S, f) {
           if (!S.length) return; var h = document.createElement("h4"), ls = document.createElement("div"); h.textContent = ad; ls.className = "ls"; ic.appendChild(h); ic.appendChild(ls);
           S.forEach(function (x) {
@@ -496,7 +496,7 @@
           });
         }
         function anahtarli(x, s) {
-          var b = document.createElement("button"), a = !!(K[x.id] && K[x.id][0]); b.type = "button"; b.className = "yonSw"; b.setAttribute("role", "switch"); b.setAttribute("aria-checked", String(a)); b.setAttribute("aria-label", x.y + ": kullanıcılara göster");
+          var b = document.createElement("button"), a = !!(K[x.id] && K[x.id][0]); b.type = "button"; b.className = "yonSw"; b.setAttribute("role", "switch"); b.setAttribute("aria-checked", String(a)); b.setAttribute("aria-label", x.y + ": okuyuculara duyur");
           b.onclick = function () { b.disabled = true; b.setAttribute("aria-checked", String(!a)); ynYaz(x.id, !a, function (h) { if (!h) { yaz(); return degisti && degisti(L); } b.disabled = false; b.setAttribute("aria-checked", String(a)); ic.firstChild.textContent = h; gv.scrollTop = 0; }); };
           s.appendChild(b);
         }

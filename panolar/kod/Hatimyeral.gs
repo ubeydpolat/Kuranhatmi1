@@ -932,7 +932,7 @@ const HatimYerAl = (function () {
     });
   }
   /* Claude'un onay soruları (CLAUDE.md "Uygulamadan onay"): kuyruk dosyasındaki soru, ait olduğu işle (is) birlikte 📌 kaydına yazılır.
-     Yayın sorusunda pr + sha da vardır: "Yayınla"ya basınca birleştirmeyi Claude değil, yöneticinin kendi GitHub anahtarıyla bu sunucu yapar;
+     Yayın sorusunda pr + sha da vardır: "Uygulamada aç"a basınca birleştirmeyi Claude değil, yöneticinin kendi GitHub anahtarıyla bu sunucu yapar;
      yalnız sorulan sürüm (sha) birleşir, iş sonradan değiştiyse yayınlanmaz. Yayın dışındaki cevap Claude'a yazı olarak iletilir.
      Anahtar yalnız Script Properties'te durur, hiçbir cevapta geri verilmez. Bir soru yalnız bir kez cevaplanır (onay.c: evet | hayir | eski). */
   const GH_DEPO = 'https://api.github.com/repos/ubeydpolat/kuranhatmi1';
@@ -991,10 +991,10 @@ const HatimYerAl = (function () {
       const g = gh_('/pulls/' + o.pr, a);
       if (g.kod === 401) return { kur: 1, hata: 'GitHub anahtarının süresi dolmuş ya da iptal edilmiş, yeniden girilmesi gerekiyor.' };
       if (g.kod !== 200) return { hata: 'GitHub şu an cevap vermedi (' + g.kod + '), biraz sonra yeniden deneyin.' };
-      if (g.j.merged) { kapat('evet'); return { ok: 1, c: 'evet', not: '✓ Bu iş zaten yayınlanmış.' }; }
-      if (g.j.state !== 'open') { kapat('eski'); return { bitti: 1, hata: 'Bu iş kapatılmış, yayınlanacak bir şey kalmamış.' }; }
-      const olmadi = n => { kapat('eski'); let y = {}; try { y = ilet('Kullanıcı "Yayınla"ya bastı ama yayınlanmadı: ' + n + ' Dalı güncelleyip denedikten sonra yeni onay sorusu bırakın.'); } catch (e) {}
-        return { bitti: 1, hata: 'Yayınlanmadı: ' + n + (y.gitti ? ' Claude\'a haber verildi, düzeltip yeniden soracak.' : ' Claude\'a yazmanız gerekiyor.') }; };
+      if (g.j.merged) { kapat('evet'); return { ok: 1, c: 'evet', not: '✓ Bu değişiklik uygulamada zaten açılmış.' }; }
+      if (g.j.state !== 'open') { kapat('eski'); return { bitti: 1, hata: 'Bu iş kapatılmış, açılacak bir şey kalmamış.' }; }
+      const olmadi = n => { kapat('eski'); let y = {}; try { y = ilet('Kullanıcı "Uygulamada aç"a bastı ama yayınlanmadı: ' + n + ' Dalı güncelleyip denedikten sonra yeni onay sorusu bırakın.'); } catch (e) {}
+        return { bitti: 1, hata: 'Uygulamada açılmadı: ' + n + (y.gitti ? ' Claude\'a haber verildi, düzeltip yeniden soracak.' : ' Claude\'a yazmanız gerekiyor.') }; };
       if (!g.j.head || g.j.head.sha !== o.sha || !g.j.base || g.j.base.ref !== 'main') return olmadi('İş bu sorudan sonra değişmiş.');
       let m = null;
       for (let i = 0; i < 2; i++) {
@@ -1002,10 +1002,10 @@ const HatimYerAl = (function () {
         m = gh_('/pulls/' + o.pr + '/merge', a, 'put', { merge_method: 'squash', sha: o.sha });
         if (m.kod !== 405 && m.kod !== 409) break;
       }
-      if (m.kod === 200) { kapat('evet'); if (o.dg) degisiklikYaz_(o.dg, a); return { ok: 1, c: 'evet', not: '✓ Yayınlandı. Bir iki dakika içinde uygulamaya gelir.' }; }
-      if (m.kod === 405 || m.kod === 409) return olmadi('Bu arada yayınlanan başka bir işle çakışıyor.');
-      if (m.kod === 401 || m.kod === 403 || m.kod === 404) return { kur: 1, hata: 'Anahtarın yayınlama izni yok, yeniden girilmesi gerekiyor.' };
-      return { hata: 'GitHub şu an yayınlayamadı (' + m.kod + '), biraz sonra yeniden deneyin.' };
+      if (m.kod === 200) { kapat('evet'); if (o.dg) degisiklikYaz_(o.dg, a); return { ok: 1, c: 'evet', not: '✓ Uygulamada açıldı. Bir iki dakika içinde telefonunuza gelir.' }; }
+      if (m.kod === 405 || m.kod === 409) return olmadi('Bu arada açılan başka bir değişiklikle çakışıyor.');
+      if (m.kod === 401 || m.kod === 403 || m.kod === 404) return { kur: 1, hata: 'Anahtarın yazma izni yok, yeniden girilmesi gerekiyor.' };
+      return { hata: 'GitHub şu an açamadı (' + m.kod + '), biraz sonra yeniden deneyin.' };
     });
   }
   function talep_(b) {
