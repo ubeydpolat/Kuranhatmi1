@@ -7,6 +7,7 @@
 (function () {
   "use strict";
   var KOK = (function () { try { return new URL("ses/", document.currentScript.src).href; } catch (e) { return "ses/"; } })();
+  var SUR = "?v=2";   /* bir sayfanın kaydı yenilenince artır: ses ile kelime zamanları aynı anda yenilensin */
   var al = function (k, y) { try { var v = localStorage.getItem(k); return v === null ? y : v; } catch (e) { return y; } };
   var koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var HIZ = [0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5];
@@ -136,8 +137,8 @@
     }
     if (window.rkAkar && rkAkar()) { var o = document.querySelector("#okKon .oyna"); if (o) o.click(); }   /* kendiliğinden kaydırma ile birlikte çalışmaz */
     s = sayfa; K = []; simdi = -1; sil(); elle = 0; var no = ++istek;
-    a.src = KOK + kod + "/" + s + ".mp3"; cubuk(); cal(); kilitEkrani();   /* dokunuşla aynı anda başlatılmalı, yoksa telefon sesi engeller */
-    fetch(KOK + kod + "/" + s + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { if (no === istek) { K = d.k || []; donBasla(); } })
+    a.src = KOK + kod + "/" + s + ".mp3" + SUR; cubuk(); cal(); kilitEkrani();   /* dokunuşla aynı anda başlatılmalı, yoksa telefon sesi engeller */
+    fetch(KOK + kod + "/" + s + ".json" + SUR).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { if (no === istek) { K = d.k || []; donBasla(); } })
       .catch(function () { if (no === istek && cub) ipucu("Okunan yer gösterilemiyor, ses devam ediyor"); });
   }
   function kapat() {
