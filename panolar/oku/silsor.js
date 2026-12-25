@@ -1,7 +1,7 @@
 /* Yer işareti ekranlarının ufak pencereleri (kitap menüsü, Kur'an ve Risale-i Nur okuma sayfaları ortak).
    HPSilSor(ad, sil, yer): silme onayı. yer: pencerenin konacağı eleman (yoksa sayfa); o kapanınca pencere de gider.
    HPIsaretSor({ baslik, ad, ornek, liste, dolu, kaydet, tasi }): yeni işaret mi, mevcut işaret mi taşınsın.
-     liste: taşınabilecek işaretler [{ x: işaret, ad, alt }]; boşsa yalnız ad sorulur. dolu: sınıra gelindi, yeni işaret birinin yerine geçer.
+     liste: taşınabilecek işaretler [{ x: işaret, ad, alt, uzun: alt yazı ismin altına insin }]; boşsa yalnız ad sorulur. dolu: sınıra gelindi, yeni işaret birinin yerine geçer.
      kaydet(yazılan ad, yerine geçilecek işaret ya da null) · tasi(işaret)
    Vazgeç, pencerenin dışı ya da Esc kapatır. */
 (function () {
@@ -21,7 +21,8 @@
     ".silS .liste{max-height:min(220px,34vh);overflow-y:auto;margin:0 0 10px;border:1.5px solid var(--line,var(--cizgi,#e2d3ae));border-radius:11px}" +
     ".silS .r{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:4px 10px;border:0;border-radius:0;text-align:left}.silS .r+.r{border-top:1px solid var(--line,var(--cizgi,#e2d3ae))}" +
     ".silS .r i{flex:none;width:14px;height:14px;box-sizing:border-box;border-radius:50%;border:1.5px solid #d9ad3f}.silS .r.on i{border-width:4.5px}.silS .r.on{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}" +
-    ".silS .r u{flex:1;min-width:0;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.silS .r small{flex:none;max-width:50%;margin:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}";
+    ".silS .r u{flex:1;min-width:0;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.silS .r small{flex:none;max-width:50%;margin:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".silS .r.iki{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px}.silS .r.iki i{grid-row:1/3}.silS .r.iki u,.silS .r.iki small{grid-column:2;max-width:none;line-height:1.25}";
   document.head.appendChild(s);
   var SON = window.HPIsaretSon = 20;   /* en çok işaret; Risale-i Nur ve Kur'an ayrı ayrı sayılır */
   var ISARET = '<svg viewBox="4.500 1.500 15 21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-5-6 5z"/></svg>';
@@ -66,7 +67,7 @@
       });
     var inp = d.querySelector("input"), not = d.querySelector(".acik"), kay = d.querySelector(".k"), kutu = d.querySelector(".liste");
     inp.value = o.ad || ""; inp.placeholder = o.ornek || "İşaret adı"; d.querySelector("em").textContent = o.baslik;
-    L.forEach(function (x, i) { var r = kutu.children[i]; r.querySelector("u").textContent = x.ad; r.querySelector("small").textContent = x.alt; });
+    L.forEach(function (x, i) { var r = kutu.children[i]; r.querySelector("u").textContent = x.ad; if (x.uzun) r.classList.add("iki"); r.querySelector("small").textContent = x.alt; });
     function ciz() {
       var tasi = sek === "tasi", secili = sec[sek];
       inp.hidden = tasi;

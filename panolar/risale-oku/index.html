@@ -7,7 +7,7 @@
 <title>Risale-i Nur Külliyatı</title>
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
 <script src="../oku/arka.js?v=20261222a"></script>
-<script src="../oku/silsor.js?v=20261225d"></script>
+<script src="../oku/silsor.js?v=20261225e"></script>
 <script src="../oku/bolum.js?v=20261224a"></script>
 <script src="lugat.js?v=20261225a"></script>
 <script>
@@ -1890,16 +1890,16 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var ozet = HPBolum.ad(kitap, KOD, s, ix);   /* isim yazılmazsa: bölüm, yoksa kitap ismi */
       /* ufak pencereler: silsor.js */
       if (var_) return HPSilSor(var_.ad, function () { isaretYaz(tumIsaretler().filter(function (x) { return !(x.kod === KOD && x.s === s && x.ix === ix && x.off === off && x.len === len); })); isaretGoster(); });
-      /* taşınabilecekler: bu kitabınkiler; sınır doluysa öbür kitaplarınkiler de */
-      var L = tumIsaretler(), dolu = L.length >= HPIsaretSon, bu = L.filter(function (x) { return x.kod === KOD; }).reverse();
-      var liste = bu.concat(dolu ? L.filter(function (x) { return x.kod !== KOD; }).reverse() : []);
+      /* taşınabilecekler: önce bu kitabınkiler, altında öbür kitaplarınkiler (bitirilen kitaptaki işaret yeni kitaba taşınabilsin) */
+      var L = tumIsaretler().reverse(), bu = L.filter(function (x) { return x.kod === KOD; });
+      var liste = bu.concat(L.filter(function (x) { return x.kod !== KOD; }));
       var yaz = function (cikan, ad, soz) {   /* çıkan işaretin yerine buradaki yazılır */
         var L2 = tumIsaretler(); if (cikan) L2 = L2.filter(function (y) { return !(y.t === cikan.t && y.kod === cikan.kod); });
         L2.push({ kod: KOD, s: s, ix: ix, off: off, len: len, ad: ad || ozet, bl: ozet, t: Date.now() });
         isaretYaz(L2); isaretGoster(); ipucu(soz);
       };
-      HPIsaretSor({ baslik: "Sayfa " + s, ad: ozet, dolu: dolu,
-        liste: liste.map(function (x) { return { x: x, ad: x.ad, alt: x.kod === KOD ? "Sayfa " + x.s : atKitap(x.kod) + " " + x.s }; }),
+      HPIsaretSor({ baslik: "Sayfa " + s, ad: ozet, dolu: L.length >= HPIsaretSon,
+        liste: liste.map(function (x) { return { x: x, ad: x.ad, alt: x.kod === KOD ? "Sayfa " + x.s : "Sayfa " + x.s + " · " + atKitap(x.kod), uzun: x.kod !== KOD }; }),
         kaydet: function (ad, yerine) { yaz(yerine, ad, "İşaret eklendi"); },
         /* kullanıcının verdiği isim kalır; kendiliğinden verilmiş bölüm ismi yeni yere göre değişir */
         tasi: function (x) { yaz(x, x.ad !== x.bl ? x.ad : "", "İşaret buraya taşındı"); } });
