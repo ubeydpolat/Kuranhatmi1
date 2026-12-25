@@ -9,7 +9,7 @@
 <script src="../oku/arka.js?v=20261222a"></script>
 <script src="../oku/silsor.js?v=20261225a"></script>
 <script src="../oku/bolum.js?v=20261224a"></script>
-<script src="lugat.js?v=20261224g"></script>
+<script src="lugat.js?v=20261225a"></script>
 <script>
 /* Renk tonları: 🌙/☀️ düğmesine basılı tutunca gündüz ve gece için ayrı ton seçilir (hp_ton_g / hp_ton_k); diğer okuma sayfalarıyla ortak */
 window.HPTon = {
@@ -246,6 +246,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .mnS + .mnS { margin-top:9px; padding-top:9px; border-top:1px solid var(--line); }
   .mnS b { display:block; color:var(--dY,#245e4a); font-size:1.02rem; font-weight:800; }
   .mnS b.ar { font-family:"NurYazi","KuranYazi","Scheherazade New",serif; font-weight:400; font-size:1.5rem; line-height:1.8; direction:rtl; text-align:center; }
+  .mnS b .osm { float:right; margin-left:14px; font:400 1.5rem/1.35 "KuranYazi","Scheherazade New",serif; }
+  .mnS b::after { content:""; display:block; clear:both; }
   .mnS .ar .hw { display:inline; font-size:inherit; font-weight:inherit; line-height:inherit; margin:0; color:inherit; }
   .mnS span { display:block; margin-top:2px; font-size:1.02rem; font-weight:600; line-height:1.45; }
   .mnS small { display:block; margin-top:4px; color:var(--soft); font-size:.85rem; font-weight:700; }
@@ -1990,14 +1992,14 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function manaHtml(L) {
       return L.map(function (x) {
         var ar = x.tur === "meal", w = ar ? x.ad.split(" ") : [], ad = w.length > 16 ? w.slice(0, 10).join(" ") + " …" : x.ad;   /* uzun ibarede mana aşağıda kalmasın */
-        return '<div class="mnS"><b' + (ar ? ' class="ar" dir="rtl"' : "") + ">" + (ar ? arKelime(ad) : esc(x.ad)) + "</b><span>" + esc(x.mana) + "</span>" + (x.kaynak ? "<small>" + esc(x.kaynak) + "</small>" : "") + "</div>";
+        return '<div class="mnS"><b' + (ar ? ' class="ar" dir="rtl"' : "") + ">" + (ar ? arKelime(ad) : esc(x.ad) + (x.osm ? '<i class="osm" lang="ota" dir="rtl">' + esc(x.osm) + "</i>" : "")) + "</b><span>" + esc(x.mana) + "</span>" + (x.kaynak ? "<small>" + esc(x.kaynak) + "</small>" : "") + "</div>";
       }).join("");
     }
     if (window.RKLugat) RKLugat.yukle().catch(function () {});
     window.rkLugatAc = function (tur) {
       if (!window.RKLugat) { ipucu("Lügat yüklenemedi"); return; }
       var meal = tur === "meal", p = document.createElement("div"); p.className = "perde";
-      p.innerHTML = '<div class="kutu"><h3>' + (meal ? rkSim("🕋") + "Arapça ibareler" : rkSim("📖") + "Lügat") + '</h3><input class="lgAra" type="search" autocomplete="off" placeholder="' + (meal ? "Mealde ara…" : "Kelime yazın…") + '"><div class="lgSon"></div></div>';
+      p.innerHTML = '<div class="kutu"><h3>' + (meal ? rkSim("🕋") + "Arapça ibareler" : rkSim("📖") + "Lügat") + '</h3><input class="lgAra" type="search" autocomplete="off" placeholder="' + (meal ? "Mealde ara…" : "Kelime yazın… (Latin ya da Osmanlıca)") + '"><div class="lgSon"></div></div>';
       var inp = p.querySelector("input"), son = p.querySelector(".lgSon"), hazir = false;
       var bilgi = function (t) { son.innerHTML = '<p style="text-align:center;color:var(--soft)">' + esc(t) + "</p>"; };
       var calis = function () {
