@@ -23,6 +23,10 @@ window.HPAyarlar = (function () {
     return L[0] === L[1] && L[1] === L[2] ? L[0] : "Kur'an " + L[0] + " · Latince " + L[1] + " · Osmanlıca " + L[2];
   };
 
+  /* renkli satır: Risale'de satırların arkasındaki renkli şerit (risale-oku, rkRenkSatir); Kur'an'da hep vardır */
+  var RENK_TUR = SATIR_TUR.slice(1), renkNe = function (tur) { return al("hp_renk_satir_" + tur) === "1" ? 1 : 0; };
+  var renkOzet = function () { return RENK_TUR.map(function (t) { return t[1].split(" ")[0] + " " + (renkNe(t[0]) ? "Açık" : "Kapalı"); }).join(" · "); };
+
   /* tek ayarın kısayol bilgisi: solda dokunulacak yerin küçük resmi, sağda tek cümle */
   function bilgi(resim, yazi) { return '<div class="ayKis"><span class="ayR">' + resim + '</span><span><b>Kısayolu</b>' + yazi + "</span></div>"; }
   function sec(kutu, ad, v) { [].forEach.call(kutu.querySelectorAll("button[data-" + ad + "]"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-" + ad) === String(v)); }); }
@@ -66,6 +70,16 @@ window.HPAyarlar = (function () {
     yaz();
   }
 
+  function renkPanel(A, bitti) {
+    var P = A.pencere("Renkli satır", 1), ic = P.ic;
+    ic.innerHTML = RENK_TUR.map(function (t) {
+      return '<div class="ayAlt">' + t[1] + '</div><div class="aySec" role="group" aria-label="' + t[1] + '" data-tur="' + t[0] + '"><button type="button" data-s="1">Açık</button><button type="button" data-s="0">Kapalı</button></div>'; }).join("") +
+      bilgi("☰", "Kitap açıkken ☰ Menü'den “Renkli satır”a dokunun; yalnız açık olan kitabın türünü değiştirir.");
+    var yaz = function () { [].forEach.call(ic.querySelectorAll("[data-tur]"), function (k) { sec(k, "s", renkNe(k.dataset.tur)); }); bitti(); };
+    ic.onclick = function (e) { var b = e.target.closest("button[data-s]"); if (b) { koy("hp_renk_satir_" + b.parentNode.dataset.tur, b.dataset.s); yaz(); } };
+    yaz();
+  }
+
   /* A: bildirim.js'in pencere ve satir yardımcıları; ek: aynı pencerenin altına gelen öbür satırlar (internetsiz okuma, izinler) */
   function ac(A, ek) {
     var P = A.pencere("⚙️ Ayarlar", 1), alt = function (r, f) { var s = r.querySelector("small"); return function () { s.textContent = f(); }; };
@@ -73,7 +87,8 @@ window.HPAyarlar = (function () {
     var g = A.satir("📖", "Sayfa geçişi", null, function () { gecisPanel(A, gYaz); }, "-"), gYaz = alt(g, function () {
       return GECIS.filter(function (x) { return x[0] === gecis(); })[0][1] + " · " + (yan() ? "sağa-sola" : "yukarı-aşağı"); });
     var s = A.satir("↕", "Satır arası", null, function () { satirPanel(A, sYaz); }, "-"), sYaz = alt(s, function () { return satirOzet(); });
-    gYaz(); sYaz(); P.ic.appendChild(g); P.ic.appendChild(s);
+    var n = A.satir("▤", "Renkli satır", null, function () { renkPanel(A, nYaz); }, "-"), nYaz = alt(n, renkOzet);
+    gYaz(); sYaz(); nYaz(); P.ic.appendChild(g); P.ic.appendChild(s); P.ic.appendChild(n);
     if (window.HPSure) P.ic.appendChild(A.satir("⏱", "Okuma süresi", null, HPSure.panel, "Günlük hedef, okurken gösterme"));
     ek.forEach(function (r) { P.ic.appendChild(r); });
   }
