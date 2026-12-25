@@ -25,6 +25,7 @@ Satır yayınlandıktan sonra kullanıcıya sohbette de sor (Bekleyenler'deki so
 Kullanıcı, kendisine verilecek haber ve hatırlatmaların okuma uygulamasındaki 🔔 Bildirimler'e düşmesini istiyor.
 Drive'daki "Hatim Panoları Veri" klasörüne `bildirim-kuyruk-<kısa-ad>-<tarih-saat>.json` adıyla (application/json, Google türüne dönüştürmeden) dosya bırak:
 `{"baslik": "Kısa başlık", "metin": "Kısa ayrıntı"}`. Sunucu (Hatimyeral.gs: kuyruk_) 10 dakikada bir alır, 📌 ile listeye yazar, telefona bildirim gönderir ve dosyayı çöpe atar.
+"Uygulamadan talimat" ile başlayan mesajlar uygulamadaki talimat düğmesinden gelir (oku/talimat.js). İşi bitince ya da kullanıcıya soru çıkınca kısa sonucu yine bu yolla bırak: cevap düğmenin üstünde "Cevap geldi" diye çıkar.
 
 # Depo geçmişi yeniden yazıldı (22.12.2026)
 Kişi telefonlarını silmek için geçmiş 22.12.2026 gecesi yeniden yazıldı; dosyaların son hâli değişmedi.
