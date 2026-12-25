@@ -92,6 +92,12 @@ HPTon.uygula();
   html.tamS .sayfa.mus { box-sizing:border-box; height:var(--tamB); overflow:hidden; margin:0 -10px; border:0; border-radius:0; box-shadow:none; padding:calc(4px + env(safe-area-inset-top)) calc(5px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(5px + env(safe-area-inset-left)); } html.tamS .sayfa.mus.uzun { height:auto; overflow:visible; padding-bottom:8px; }
   /* harfler şeridin kenarına yapışmasın: yazı içeri alınır, şerit gölgeyle iki yana uzar. Satır içi yan boşluk (.serit padding) KULLANMA: Chrome harekeleri kaydırıyor */
   html.tamS .sayfa.mus .metin { padding:0 8px; } html.tamS .sayfa.mus .serit { box-shadow:8px 0 0 var(--serit), -8px 0 0 var(--serit); }
+  /* satır cetveli (.izg): bütün sayfalarda satır yüksekliği (--satir, px) ve satır kutuları arasındaki boşluk aynıdır; sure başlığı ve besmele de birer satır tutar */
+  html.tamS .sayfa.mus.izg .metin { word-spacing:var(--ara,-.12em); } html.tamS .sayfa.mus.izg .besmele { line-height:var(--satir); height:var(--satir); }
+  html.olc .hk { display:none; }   /* ölçerken hareke katmanı hesaba katılmaz: iki kat hızlı */
+  html.tamS .sayfa.mus.izg .serit { padding:var(--kutu,.1em) 0; }
+  html.tamS .sayfa.mus.izg .metin .serit *, html.tamS .sayfa.mus.izg .hk * { line-height:0; }   /* vakıf işareti ve ayet numarası satırı yükseltmesin */
+  html.tamS .sayfa.mus.izg .sure { box-sizing:border-box; height:calc(var(--satir) - 4px); margin:2px 0; padding:0 12px; display:flex; align-items:center; justify-content:center; gap:14px; overflow:hidden; } html.tamS .sayfa.mus.izg .sure .ar { line-height:1.6; }
   html.tamS .sayfa.mus .sbas { margin-bottom:2px; padding:0 14px 3px; }   /* sure adı ile sayfa no, ortadaki kamera deliğinin iki yanında durur */
   html.tamS #ustBant { transition:transform .3s ease, visibility 0s; } html.tamS.oto #ustBant { transform:translateY(-100%); visibility:hidden; transition:transform .3s ease, visibility 0s .3s; }
   .sayfa.akis { margin:0; border-top:0; border-bottom:0; border-radius:0; box-shadow:none; padding-top:0; padding-bottom:0; }
@@ -105,7 +111,18 @@ HPTon.uygula();
   :root { --serit:#FCE8CF; }
   :root[data-theme=dark] { --serit:rgba(150,210,170,.10); }
   @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --serit:rgba(150,210,170,.10); } }
+  /* gece rengi saydam değil: son satırda iki kat binmesin */
+  @supports (color:color-mix(in srgb, red 10%, blue)) {
+    :root[data-theme=dark] { --serit:color-mix(in srgb, rgb(150,210,170) 10%, var(--sayfa)); }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --serit:color-mix(in srgb, rgb(150,210,170) 10%, var(--sayfa)); } }
+  }
   .serit { background:var(--serit); padding:.1em 0; border-radius:4px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+  /* Son satırın renkli kutusu da öbür satırlar gibi tam genişlikte: satır kısa kalınca yanları beyaz görünmesin */
+  .sayfa.mus .metin { isolation:isolate; text-wrap:pretty; }
+  .sayfa.mus .metin::before { content:""; position:absolute; z-index:-1; left:0; right:0; height:1.88em; bottom:calc((var(--satir,2.3) * 1em - 1.88em) / 2); border-radius:4px; background:var(--serit); }
+  html.tamS .sayfa.mus.izg .metin { text-wrap:wrap; } html.tamS .sayfa.mus.izg .metin .serit { background:none; box-shadow:none; }
+  html.tamS .sayfa.mus.izg .metin::before { top:0; bottom:0; height:auto; border-radius:0; -webkit-mask:var(--cetvel) 0 0 / 100% var(--satir); mask:var(--cetvel) 0 0 / 100% var(--satir); }   /* satır kutularını tek parça çizer: hepsi aynı yükseklik ve genişlikte */
+  html.ark .sayfa.mus .metin::before { background:transparent; }
   /* Vakf işareti ayrı kutu (inline-block): kelimeye harf gibi bağlanmaz, önceki harf kelime sonu şekliyle yazılır */
   .alt { display:inline-block; width:0; direction:ltr; position:relative; left:.3em; font-family:system-ui,sans-serif; font-size:.34em; line-height:1; vertical-align:-1em; }
   .nk { display:inline-block; font-family:"KuranYazi",serif; font-size:.5em; line-height:1; vertical-align:-.45em; margin:0 .02em; }
@@ -3050,15 +3067,77 @@ HPTon.uygula();
     function tamYer(e) { return Math.max(0, Math.min(enCok(), Math.round(e.getBoundingClientRect().top + scrollY))); }
     function tamBoy() {
       var L = musL(), r = document.documentElement, acik = tamAcik && L.length > 0; r.classList.toggle("tamS", acik);
-      if (!acik) { L.forEach(function (e) { e.classList.remove("uzun"); e.style.removeProperty("--yazi"); e.style.removeProperty("--satir"); e.tamA = ""; }); return; }
+      if (!acik) { L.forEach(function (e) { e.classList.remove("uzun"); e.style.removeProperty("--yazi"); e.style.removeProperty("--satir"); e.style.removeProperty("--ara"); e.style.removeProperty("--kutu"); [].forEach.call(e.querySelectorAll(".metin"), function (m) { m.style.removeProperty("--ara"); }); e.classList.remove("izg"); e.tamA = ""; }); return; }
       r.style.setProperty("--tamB", innerHeight + "px");
       var cok = Math.round(1.6 * Math.max(28, parseFloat(r.style.getPropertyValue("--yazi")) || 28)), sat = tamSat();
       /* ekran, yazı tipi ve seçimler değişmediyse sayfalar yeniden ölçülmez */
       var A = [innerWidth, innerHeight, cok, sat, prob.offsetHeight, tamYT].join();
-      var T = L.filter(function (e) { return e.tamA !== A; }).map(function (e) { return { e: e, az: TAMK - .5, cok: cok + .5, o: Math.min(cok, tamIlk) }; });
+      var Y = L.filter(function (e) { return e.tamA !== A; }); if (!Y.length) return;
+      Y.forEach(function (e) { e.tamA = A; e.classList.remove("uzun"); });
+      r.classList.add("olc"); tamSerbest(tamCetvel(Y, cok), cok, sat); r.classList.remove("olc");
+    }
+    /* ===== Satır cetveli =====
+       Ekran eşit satırlara bölünür; satır sayısı ve yüksekliği yalnız ekrana ve seçilen satır aralığına bağlıdır, sayfaya göre değişmez.
+       Harf boyu, sayfanın yazısı bu satırları dolduracak kadar seçilir (en büyük boyda dolmuyorsa kelime araları biraz açılır).
+       L: olağan bir mushaf sayfasının harf boyu cinsinden toplam satır uzunluğu (604 sayfada ölçüldü: ortanca 229, onda dokuzu 207-250).
+       Cetvele uymayan sayfalar (yazısı çok az olan Fâtiha ve Bakara'nın başı; en küçük boyda sığmayanlar) geri verilir. */
+    function tamCetvel(Y, cok) {
+      var e0 = Y[0], cs = getComputedStyle(e0), sb = e0.firstElementChild, ms = e0.querySelector(".metin"), kalan = [];
+      if (!ms) return Y;
+      var H = e0.getBoundingClientRect().top + innerHeight - parseFloat(cs.paddingBottom) - sb.getBoundingClientRect().bottom - parseFloat(getComputedStyle(sb).marginBottom) - 1;
+      var W = (ms.clientWidth - 16) * .97, r = Math.max(1.86, satSec() * .82);
+      var N = Math.max(3, Math.min(Math.round(Math.sqrt(H * 220 / (r * W))), Math.ceil(229 * cok / W)));
+      var P = Math.floor(4 * Math.min(H / N, cok * r * 1.5)) / 4, enB = Math.min(cok, Math.floor(4 * P / r) / 4), ara = Math.max(3, Math.round(P * .07));
+      document.documentElement.style.setProperty("--cetvel", 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg"><rect y="' + ara / 2 + '" width="100%" height="' + (P - ara) + '" rx="4"/></svg>') + '")');
+      Y.forEach(function (e) { e.classList.add("izg"); e.style.setProperty("--satir", P + "px"); e.style.removeProperty("--ara"); });
+      function sigar(e) { return (e.lastElementChild.getBoundingClientRect().bottom - e.children[1].getBoundingClientRect().top) / P; }
+      var T = Y.map(function (e) { return { e: e, az: 0, cok: enB + .25, o: enB, h: e.querySelectorAll(".sure, .besmele").length }; }), K = T;
+      for (var n = 0; n < 12 && K.length; n++) {
+        K.forEach(function (t) { t.e.style.setProperty("--yazi", t.o + "px"); });
+        K.map(function (t) { return sigar(t.e); }).forEach(function (m, i) {
+          var t = K[i]; if (m <= N + .15) { t.az = t.o; t.n = m; } else t.cok = t.o;
+          t.o = Math.max(t.az + .25, Math.min(t.cok - .25, n < 3 ? Math.round(4 * t.o * (N - t.h) / Math.max(1, m - t.h - .4)) / 4 : Math.round(2 * (t.az + t.cok)) / 4));
+          if (t.cok <= TAMK) t.az = t.cok = 0;
+        });
+        K = K.filter(function (t) { return t.cok - t.az > .25; });
+      }
+      T = T.filter(function (t) {
+        if (t.az >= TAMK && t.n / N > .7) { t.e.style.setProperty("--yazi", t.az + "px"); return true; }
+        ["--yazi", "--satir"].forEach(function (x) { t.e.style.removeProperty(x); }); t.e.classList.remove("izg"); kalan.push(t.e); return false;
+      });
+      /* en büyük boyda bile son satırlar boş kalıyorsa kelime araları açılır */
+      K = T.filter(function (t) { return t.n < N - .5; }); K.forEach(function (t) { t.a = -.12; t.b = .1; });
+      for (n = 0; n < 5 && K.length; n++) {
+        K.forEach(function (t) { t.o = n ? (t.a + t.b) / 2 : t.b; t.e.style.setProperty("--ara", t.o.toFixed(3) + "em"); });
+        K.map(function (t) { return sigar(t.e); }).forEach(function (m, i) { if (m <= N + .15) K[i].a = K[i].o; else K[i].b = K[i].o; });
+      }
+      K.forEach(function (t) { t.e.style.setProperty("--ara", t.a.toFixed(3) + "em"); });
+      /* satır kutusu: harf boyu ne olursa olsun aynı yükseklikte */
+      T.map(function (t) { var x = t.e.querySelector(".metin .serit"); return x ? x.getClientRects()[0].height - 2 * parseFloat(getComputedStyle(x).paddingTop) : P; }).forEach(function (h, i) { T[i].e.style.setProperty("--kutu", Math.max(0, (P - ara - h) / 2).toFixed(2) + "px"); });
+      tamDenge(T.map(function (t) { return t.e; }));
+      return kalan;
+    }
+    /* Son satırda bir iki kelime kalmasın: satır sayısı değişmeden kelime araları azar azar açılır, kelimeler son satıra doğru dağılır */
+    function tamDenge(Y) {
+      var K = []; Y.forEach(function (e) {
+        var a0 = parseFloat(e.style.getPropertyValue("--ara")) || -.12;
+        [].forEach.call(e.querySelectorAll(".metin"), function (m) { m.style.removeProperty("--ara"); var s = m.querySelector(".serit"); if (s) K.push({ m: m, s: s, a: a0, b: Math.max(a0, .14) }); });
+      });
+      function son(k) { var R = k.s.getClientRects(), r = R[R.length - 1], sol = 1e9, sag = -1e9; for (var i = R.length - 1; i >= 0 && Math.abs(R[i].top - r.top) < r.height / 2; i--) { sol = Math.min(sol, R[i].left); sag = Math.max(sag, R[i].right); } return (sag - sol) / k.m.clientWidth; }
+      K.map(function (k) { return [k.m.offsetHeight, son(k), k.s.getClientRects().length]; }).forEach(function (o, i) { K[i].h = o[0]; K[i].son = o[1]; K[i].cok = o[2] > 1; });
+      K = K.filter(function (k) { return k.cok && k.son < .7 && k.b > k.a; });
+      for (var n = 0; n < 5 && K.length; n++) {
+        K.forEach(function (k) { k.o = n ? (k.a + k.b) / 2 : k.b; k.m.style.setProperty("--ara", k.o.toFixed(3) + "em"); });
+        K.map(function (k) { return k.m.offsetHeight; }).forEach(function (h, i) { if (h <= K[i].h + 1) K[i].a = K[i].o; else K[i].b = K[i].o; });
+      }
+      K.forEach(function (k) { k.m.style.setProperty("--ara", k.a.toFixed(3) + "em"); });
+    }
+    /* Cetvele uymayan sayfa: harf boyu ve satır arası o sayfaya göre seçilir */
+    function tamSerbest(Y, cok, sat) {
+      var T = Y.map(function (e) { return { e: e, az: TAMK - .5, cok: cok + .5, o: Math.min(cok, tamIlk) }; });
       if (!T.length) return;
       var H = T.map(function (t) { return t.e; }), K = T.slice();
-      T.forEach(function (t) { t.e.tamA = A; t.e.classList.remove("uzun"); t.e.style.setProperty("--satir", sat); });
+      T.forEach(function (t) { t.e.style.setProperty("--satir", sat); });
       /* Bütün sayfalar birlikte ölçülür (her adımda tek yerleşim hesabı). Yazının tuttuğu yer boyun karesiyle arttığından
          sonraki boy ölçüden tahmin edilir; çoğu sayfa 3-4 adımda yerini bulur. */
       for (var n = 0; n < 12 && K.length; n++) {
@@ -3733,6 +3812,6 @@ HPTon.uygula();
 <script src="../oku/aile.js?v=20261225c"></script>
 <script src="../oku/silsor.js?v=20261225e"></script>
 <script src="../oku/bildirim.js?v=20261225t2"></script>
-<script src="../oku/guncel.js?v=20261225a"></script>
+<script src="../oku/guncel.js?v=20261225b"></script>
 </body>
 </html>

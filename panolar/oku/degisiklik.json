@@ -1,5 +1,6 @@
 [{"t":"2026-12-25T12:28","y":"Risale'de sesli okuma denemesi: Sözler 5. sayfa \"Dinle\" düğmesiyle dinleniyor, okunan yer sayfada görünüyor"},
-{"t":"2026-12-25T12:18","y":"Risale-i Nur: İçindekiler penceresi yenilendi. Alt bölümler sağdaki geniş düğmeyle açılıyor, bölüm ve sayfa numaraları görünüyor"},
+{"t":"2026-12-25T12:30","y":"Yönetici: \"Yenilik var\" bildirimi yenilendi. İçeriği ayrı pencerede açılıyor, ✕ ile kapatılan yenilik bir daha bildirilmiyor"},
+{"t":"2026-12-25T12:21","y":"Tam mushaf sayfası: satır araları bütün sayfalarda aynı, son satırda tek kelime kalmıyor, satır rengi tam genişlikte"},{"t":"2026-12-25T12:18","y":"Risale-i Nur: İçindekiler penceresi yenilendi. Alt bölümler sağdaki geniş düğmeyle açılıyor, bölüm ve sayfa numaraları görünüyor"},
 {"t":"2026-12-25T12:10","y":"Risale: İçindekiler'den seçilen bölüm kendi başlığından açılıyor; bütün kitaplarda bölüm başlıkları belirginleşti"},
 {"t":"2026-12-25T12:01","y":"Kitap okurken üstteki \"Sayfa seç\" yazısı, kitap adıyla işaret düğmesinin tam ortasında duruyor"},
 {"t":"2026-12-25T11:44","y":"Risale renklendirme kolaylaştı: tarza ya da renge dokununca hemen uygulanıyor, \"Tamam\" deyince ya da metne dokununca renk kalıyor"},
