@@ -1389,9 +1389,10 @@ HPTon.uygula();
   }
   /* ===== Yeni hizb ve secde ayeti haberi =====
      Hizb: cüzün dörtte biri, 5 mushaf sayfası (son cüzde 4. hizb kitabın sonuna kadar). Okunan sayfanın hizbi değişince haber çıkar;
-     sayfa ilk açıldığında çıkmaz. Secde: ayetin yazısı ekrana girince çıkar, ekrandan çıkıp yeniden gelirse 1 dakikadan önce yinelenmez. */
+     sayfa ilk açıldığında çıkmaz. Secde: ayetin yazısı ekrana girince çıkar. Başka sayfaya geçip dönünce ve
+     uygulamaya geri gelince yeniden çıkar; aynı sayfada satır oynatınca yinelenmez. */
   (function () {
-    var sonHz = 0, gorulen = {}, z = 0;
+    var sonHz = 0, gorulen = {}, z = 0, gizT = 0;   /* gorulen: haberi verilen secde ayeti → o sırada okunan sayfa */
     function haber(sim, t, sinif) {
       var k = document.getElementById("okuHaber"); if (!k) { k = document.createElement("div"); k.id = "okuHaber"; k.setAttribute("role", "status"); document.body.appendChild(k); }
       var e = document.createElement("div"); e.className = sinif; e.innerHTML = "<i>" + sim + "</i>" + esc(t); k.appendChild(e);
@@ -1411,12 +1412,19 @@ HPTon.uygula();
       [].forEach.call(document.querySelectorAll("#icerik .scd:not(.ek)"), function (e) {
         if ([].some.call(e.getClientRects(), function (r) { return r.bottom > ust + 8 && r.top < innerHeight - 24; })) gorunur[/scd(\d+)/.exec(e.className)[1]] = 1;
       });
-      var t = Date.now();
-      Object.keys(gorunur).forEach(function (v) { if (!(t - gorulen[v] < 60000)) haber("۩", "Secde ayeti" + (SURE && SURE[Math.floor(v / 1000)] ? " · " + SURE[Math.floor(v / 1000)].tr + " " + (SECDE_ON[v - 1] ? v % 1000 - 1 + "-" : "") + v % 1000 : ""), "s"); gorulen[v] = t; });
+      Object.keys(gorulen).forEach(function (v) { if (!gorunur[v] && s && gorulen[v] !== s) delete gorulen[v]; });
+      Object.keys(gorunur).forEach(function (v) { if (!gorulen[v]) haber("۩", "Secde ayeti" + (SURE && SURE[Math.floor(v / 1000)] ? " · " + SURE[Math.floor(v / 1000)].tr + " " + (SECDE_ON[v - 1] ? v % 1000 - 1 + "-" : "") + v % 1000 : ""), "s"); gorulen[v] = s || gorulen[v] || 1; });
     }
-    function sor(ms) { clearTimeout(z); z = setTimeout(bak, ms); }
+    function sor(ms) { clearTimeout(z); z = setTimeout(function () { z = 0; bak(); }, ms); }
     addEventListener("scroll", function () { sor(350); }, { passive: true });
-    new MutationObserver(function () { sor(1500); }).observe(document.getElementById("icerik"), { childList: true });
+    /* sayfa arkadayken (hazırlanırken, ekran kapalıyken) haber verilmez: öne gelince bakılır */
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) { gizT = Date.now(); return; }
+      if (Date.now() - gizT > 10000) gorulen = {};
+      sor(700);
+    });
+    /* bekleyen bakış ertelenmez: sonraki cüz eklenirken haber gecikmesin */
+    new MutationObserver(function () { if (!z) sor(1500); }).observe(document.getElementById("icerik"), { childList: true });
   })();
   /* Tam ekrana girip çıkarken satırlar kaymasın: ekranın en üstündeki satırın ilk harfi tutulur,
      yeni düzende aynı satır yine en üste (başlığın / saat şeridinin hemen altına) getirilir. */
@@ -1945,7 +1953,7 @@ HPTon.uygula();
     window.koEkleme = true;   /* sayfa oturtma (tam mushaf sayfası) yalnız yeni sayfaları ölçsün, ekranı kaydırmasın */
     sn.insertAdjacentHTML("beforebegin", h); sn.hidden = !bitti;
     if (bitti) { sn.querySelector("h3").textContent = "30. cüzün sonu"; var iz = sn.querySelector(".izg"); if (iz) iz.remove(); }
-    sayfalar = [].map.call(document.querySelectorAll(".sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });
+    sayfalar = [].map.call(document.querySelectorAll("#icerik .sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });   /* yalnız asıl sayfalar: çevrilirken ekrandaki geçici kopyalar sayılmaz */
     isaretCiz(); if (window.koOrtu) window.koOrtu();
   }
   /* Okuyucu eklenen cüze geçti (ya da öncekine döndü) */
