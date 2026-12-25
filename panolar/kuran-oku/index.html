@@ -17,6 +17,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <script src="../oku/arka.js?v=20261221a"></script>
 <!-- sayfanın kendi geri tuşu dinleyicisinden önce yüklenmeli -->
 <script src="../oku/buyukvakit.js?v=20261225a"></script>
+<script src="../oku/tamsor.js?v=20261225a"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000"><style>/* Telefonun saat çubuğunun arkası her sayfada siyah; sayfa çubuğun altına uzanan telefonda da */html::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#000;z-index:2147483647;pointer-events:none}</style>
@@ -1544,8 +1545,11 @@ HPTon.uygula();
     var t = tik; tik = null;
     if (!t || uzunOldu || !window.koTamCevir || Date.now() - t.z > 350 || Math.abs(ev.clientX - t.x) > 40 || Math.abs(ev.clientY - t.y) > 40) return;
     ev.stopPropagation(); ev.preventDefault();
-    otoGoster(); var ac = koTamCevir(); if (ac) { otoGizle(); if (window.konGizle) window.konGizle(); }
-    ipucu(ac ? "Tam sayfa · çıkmak için iki kez dokunun" : "Tam sayfadan çıkıldı");
+    if (document.documentElement.classList.contains("tamS")) { otoGoster(); koTamCevir(); ipucu("Tam sayfadan çıkıldı"); return; }
+    HPTamSor(function () {   /* önce sorulur (oku/tamsor.js) */
+      otoGoster(); koTamCevir(); otoGizle(); if (window.konGizle) window.konGizle();
+      ipucu("Tam sayfa · çıkmak için iki kez dokunun");
+    });
   }, true);
   $("#icerik").addEventListener("click", function (ev) {
     if (uzunOldu) { uzunOldu = false; ev.preventDefault(); return; }
@@ -3857,7 +3861,7 @@ HPTon.uygula();
 <script src="../oku/takip.js?v=20261225a"></script>
 <script src="../oku/aile.js?v=20261225e"></script>
 <script src="../oku/silsor.js?v=20261225e"></script>
-<script src="../oku/bildirim.js?v=20261225u"></script>
+<script src="../oku/bildirim.js?v=20261225v"></script>
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261225h";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/guncel.js?v=20261225b"></script>
 </body>
