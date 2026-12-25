@@ -775,8 +775,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     otoGoster();
   })();
 
-  /* ---------- otomatik kaydırma · satır arası (diğer okuma sayfalarıyla aynı davranış ve hız/satır tercihi;
-     hp_kaydir_hiz_akar_* ve hp_satir anahtarları Kur'an/Hizb sayfalarıyla ortak) ---------- */
+  /* ---------- otomatik kaydırma · satır arası (diğer okuma sayfalarıyla aynı davranış ve hız tercihi;
+     hp_kaydir_hiz_akar_* anahtarları Kur'an/Hizb sayfalarıyla ortak) ---------- */
   (function () {
     var kon = document.createElement("div"); kon.id = "okKon";
     kon.innerHTML = '<button type="button" class="oyna">▶ Kaydır</button><button type="button" class="modB"></button><span class="hz"><button type="button" data-h="-1" aria-label="Yavaş">−</button><b></b><button type="button" data-h="1" aria-label="Hızlı">＋</button></span><button type="button" class="satB"></button>';
@@ -794,7 +794,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     addEventListener("resize", yonDegisti); addEventListener("orientationchange", function () { setTimeout(yonDegisti, 300); });
     var SAT = [["Dar", 1.6], ["Orta", 1.85], ["Geniş", 2.15]];
     /* Tam sayfada satır arası ayrı tutulur (hp_satir_tam) ve başlangıçta dardır; düğme hangi görünümde basılırsa onun kaydını değiştirir */
-    var satTam = LS.get("hp_tam_sayfa_r") === "1"; function satAl() { var v = LS.get(satTam ? "hp_satir_tam" : "hp_satir"); v = v === null || v === "" ? (satTam ? 0 : 1) : +v; return v >= 0 && v < SAT.length ? v : satTam ? 0 : 1; }
+    /* Kur'an, Latince ve Osmanlıca kitapların satır arası ayrı kayıttadır (…_kuran, …_latin, …_osm); o tür hiç seçilmemişse eski ortak kayıt geçerlidir */
+    var satTur = "latin"; function satAd() { return (satTam ? "hp_satir_tam" : "hp_satir") + "_" + satTur; }
+    window.rkSatOsm = function () { satTur = "osm"; sat = satAl(); satYaz(); };   /* kitap inince, Osmanlıcaysa */
+    var satTam = LS.get("hp_tam_sayfa_r") === "1"; function satAl() { var v = LS.get(satAd()); if (v === null || v === "") v = LS.get(satTam ? "hp_satir_tam" : "hp_satir"); v = v === null || v === "" ? (satTam ? 0 : 1) : +v; return v >= 0 && v < SAT.length ? v : satTam ? 0 : 1; }
     var sat = satAl();
     function satYaz() { document.documentElement.style.setProperty("--satir2", SAT[sat][1]); satB.textContent = "↕ " + SAT[sat][0]; }
     window.rkSatTam = function (t) { if (t === satTam) return; satTam = t; sat = satAl(); satYaz(); };
@@ -837,7 +840,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       e.stopPropagation(); var calis = akar; if (calis) dur();
       mod = mod === "adim" ? "akar" : "adim"; LS.set("hp_kaydir_mod", mod); modYaz(); hiz = hizAl(mod); hizYaz(); if (calis) basla(true); else goster();
     };
-    satB.onclick = function (e) { e.stopPropagation(); sat = (sat + 1) % SAT.length; LS.set(satTam ? "hp_satir_tam" : "hp_satir", sat); satUygula(); goster(); };
+    satB.onclick = function (e) { e.stopPropagation(); sat = (sat + 1) % SAT.length; LS.set(satAd(), sat); satUygula(); goster(); };
     addEventListener("touchstart", function (e) { if (akar && !e.target.closest("#okKon")) dur(); }, { passive: true });
     addEventListener("wheel", function () { if (akar) dur(); }, { passive: true });
     window.rkAkar = function () { return akar; };
@@ -1529,7 +1532,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     var ic = $("#icerik"); ic.innerHTML = "";
     /* bölüm başlıkları: içindekilerde olanların yeri (bolumYeri) ve metinden tanınanlar */
     var HPB = window.HPBaslik || { bul: function () { return null; }, yerler: function () { return new Map(); } };   /* baslik.js inemediyse (internet yok) kitap yine açılır */
-    var OSM = kitap.osm; if (OSM) document.documentElement.classList.add("osm");
+    var OSM = kitap.osm; if (OSM) { document.documentElement.classList.add("osm"); rkSatOsm(); }
     var bolumYeri = OSM ? osmYerler(kitap) : HPB.yerler(kitap), basYer = {}, enUst = kitap.icindekiler || [];
     bolumYeri.forEach(function (y, n) { var a = y.s + "/" + y.ix; if (y.off < 4 && !(basYer[a] && basYer[a].son >= y.son)) basYer[a] = { son: y.son, buyuk: enUst.indexOf(n) >= 0 }; });
     /* paragrafın içinde kalmış büyük harfli başlık ("… tekrar değildir. DÖRDÜNCÜ KATRE: Kur'anın…") */
