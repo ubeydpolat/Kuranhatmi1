@@ -14,7 +14,7 @@
 <script src="lugat.js?v=20261225a"></script>
 <script src="baslik.js?v=20261225e"></script>
 <script src="resim.js?v=20261225a"></script>
-<script src="dinle.js?v=20261225g"></script>
+<script src="dinle.js?v=20261225h"></script>
 <script src="yer.js?v=20261225c"></script>
 <script>
 /* Renk tonları: 🌙/☀️ düğmesine basılı tutunca gündüz ve gece için ayrı ton seçilir (hp_ton_g / hp_ton_k); diğer okuma sayfalarıyla ortak */
@@ -350,6 +350,14 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .rnk.t-harf { color:var(--rh) !important; }
   .rnk.t-cizgi { text-decoration:underline 2.5px var(--rc); text-underline-offset:.26em; text-decoration-skip-ink:none; }
   .rnk.t-cerceve { box-shadow:0 0 0 2px var(--rc); border-radius:3px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+  /* Yazının kutusu satır aralığından yüksekse (Osmanlıca) alt alta satırların zemini ve çerçevesi üst üste biner: ikisi de satır boyunu (1lh)
+     geçmeyecek biçimde çizilir. Çerçevenin üst ve alt çizgisi background, yan çizgileri kutunun 2px dışına taşan border-image'dir. */
+  @supports (height:1lh) {
+    html.osm .rnk.t-fosfor { background:linear-gradient(var(--rn),var(--rn)) center/100% min(100%,1lh - 1px) no-repeat; }
+    html.osm .rnk.t-cerceve { --cy:calc(.5lh - 2px); box-shadow:none; border:0 solid transparent; border-radius:0;
+      background:linear-gradient(var(--rc),var(--rc)) 0 max(0%,50% - var(--cy) + 1px)/100% 2px no-repeat, linear-gradient(var(--rc),var(--rc)) 0 min(100%,50% + var(--cy) - 1px)/100% 2px no-repeat;
+      border-image:linear-gradient(transparent max(0%,50% - var(--cy)),var(--rc) 0,var(--rc) min(100%,50% + var(--cy)),transparent 0) 0 2/0 2px/0 2px; }
+  }
   .aracKutu button:active { background:rgba(36,94,74,.22); }
   :root[data-theme=dark] .aracKutu button:active { background:rgba(255,255,255,.22); }
   /* Mana kutusu (düğmelerin üstünde): basılı tutulan kelimenin/terkibin lügat manası, Arapça ibarenin meali */
@@ -2519,13 +2527,40 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
        seçim sonraki paragraflara da uzar: aktifP / aktifSec ilk paragraftaki kısım, aktifSec.ek öbür paragraflardakiler. ---------- */
     var aracKat = null, manaKat = null, aktifP = null, aktifSec = null, vurguKat = null;
     function vurguTemizle() { if (vurguKat) { vurguKat.remove(); vurguKat = null; } }
+    /* Satır kutuları: aynı satırın bitişik parçaları birleşir, alt alta satırların binen payı ortadan bölünür (yarı saydam zemin iki kat koyulaşmasın).
+       Yazının kutusu satır aralığından yüksek olabilir; ilk satırın üstü ve son satırın altı da aynı pay kadar kısalır. */
+    function satirKutulari(R) {
+      var S = [];
+      [].forEach.call(R, function (k) {
+        var s = S[S.length - 1], o = (k.top + k.bottom) / 2;
+        if (!s || Math.abs(o - (s.t + s.b) / 2) > Math.min(k.height, s.b - s.t) * .4) S.push(s = { t: k.top, b: k.bottom, K: [] });
+        s.t = Math.min(s.t, k.top); s.b = Math.max(s.b, k.bottom); s.K.push([k.left, k.right]);
+      });
+      var pay = 0;
+      for (var i = 1; i < S.length; i++) {
+        var u = S[i - 1], a = S[i], bin = u.b - a.t;
+        if (bin > 0 && a.t > u.t) { if (i === 1) u.t += bin / 2; pay = bin / 2; u.b = a.t = u.b - bin / 2; } else pay = 0;
+      }
+      if (S.length > 1) S[S.length - 1].b -= pay;
+      var out = [];
+      S.forEach(function (s) {
+        var y = null, bos = (s.b - s.t) * .5;
+        s.K.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (k) {
+          if (y && k[0] - y.right < bos) y.right = Math.max(y.right, k[1]); else out.push(y = { left: k[0], right: k[1], top: s.t, bottom: s.b });
+        });
+      });
+      out.forEach(function (k) { k.width = k.right - k.left; k.height = k.bottom - k.top; });
+      return out;
+    }
     function vurguCiz(R) {
-      vurguTemizle();
+      vurguTemizle(); R = satirKutulari(R);
+      var dp = window.devicePixelRatio || 1, yuv = function (v) { return Math.round(v * dp) / dp; };   /* tam piksele otursun, satır arasında çizgi kalmasın */
       var kat = document.createElement("div"); kat.style.cssText = "position:absolute;left:0;top:0;pointer-events:none;z-index:35";
       for (var i = 0; i < R.length; i++) {
         var rc = R[i];
         var d = document.createElement("div");
-        d.style.cssText = "position:absolute;left:" + (rc.left + scrollX) + "px;top:" + (rc.top + scrollY) + "px;width:" + rc.width + "px;height:" + rc.height + "px;background:rgba(201,162,74,.4);border-radius:3px";
+        var ust = yuv(rc.top + scrollY);
+        d.style.cssText = "position:absolute;left:" + (rc.left + scrollX) + "px;top:" + ust + "px;width:" + rc.width + "px;height:" + (yuv(rc.bottom + scrollY) - ust) + "px;background:rgba(201,162,74,.4);border-radius:3px";
         kat.appendChild(d);
       }
       document.body.appendChild(kat); vurguKat = kat;
@@ -2894,7 +2929,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     };
 
     /* sesli okuma (dinle.js) */
-    if (window.rkDinle) { window.rkIpucu = ipucu; rkDinle.kur(KOD, kitap, { paragraf: paragrafBul, kutular: gorunenKutular }); window.rkDinleMenu = function () { rkDinle.menu(gosterilen); }; }
+    if (window.rkDinle) { window.rkIpucu = ipucu; rkDinle.kur(KOD, kitap, { paragraf: paragrafBul, kutular: gorunenKutular, satirlar: satirKutulari }); window.rkDinleMenu = function () { rkDinle.menu(gosterilen); }; }
 
     /* ---------- sayfaya git paneli ---------- */
     function sayfayaGit() {
