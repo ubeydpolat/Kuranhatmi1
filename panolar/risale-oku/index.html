@@ -2238,7 +2238,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       pencereKoy(k, ilk);
     }
     /* Kopyalama tarifi: birkaç saniyede kendiliğinden ya da bir yere dokununca kalkar; "Tekrar gösterme" seçilince bir daha çıkmaz */
-    var GENIS_BILGI = "rk_genis_bilgi", BILGI_SURE = 6000, bilgiZ = 0;
+    var GENIS_BILGI = "rk_genis_bilgi", BILGI_SURE = 3000, bilgiZ = 0;
     function genisBilgiKapali() { try { return localStorage.getItem(GENIS_BILGI) === "0"; } catch (e) { return false; } }
     function bilgiAcik() { return !!(manaKat && manaKat.classList.contains("aracIp")); }
     function bilgiBekle(ms) {
