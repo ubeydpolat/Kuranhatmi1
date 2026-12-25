@@ -745,13 +745,28 @@ const HatimYerAl = (function () {
     if (dos) dos.setContent(m); else { dos = klasor_().createFile(MF_AD, m, 'application/json'); P.setProperty('dosya_maliyefiyat', dos.getId()); }
   }
   function kuyruk_() {
-    const it = klasor_().searchFiles('title contains "bildirim-kuyruk" and trashed = false'); let n = 0;
+    const ara = () => klasor_().searchFiles('title contains "bildirim-kuyruk" and trashed = false');
+    if (ara().hasNext()) IC.kilitle_(() => kuyrukAl_(ara()));   /* kilit: 10 dakikalık çalışma ile uygulamanın sorusu aynı dosyayı iki kez almasın */
+  }
+  /* Uygulama açıkken dakikada bir sorar (talepListe say): bekleyen haber 10 dakikalık sırayı beklemeden alınır */
+  function kuyrukHemen_() {
+    const c = CacheService.getScriptCache(); if (c.get('kuyruk_an')) return; c.put('kuyruk_an', '1', 40);
+    try { kuyruk_(); } catch (e) {}
+  }
+  /* Sohbetten yayınlanan ya da kapatılan işin uygulamada açık kalan sorusu kapanır (10 dakikada bir) */
+  function onayTemizle_() {
+    const a = props_().getProperty('github_yayin'), acik = t => t.onay && !t.onay.c && t.onay.pr; if (!a) return;
+    const B = {}; talepOku_().filter(acik).slice(0, 10).forEach(t => { try { const g = gh_('/pulls/' + t.onay.pr, a); if (g.kod === 200 && g.j.state !== 'open') B[t.id] = 1; } catch (e) {} });
+    if (Object.keys(B).length) IC.kilitle_(() => { const L = talepOku_(true); L.forEach(t => { if (B[t.id] && acik(t)) { t.onay.c = 'eski'; t.gor = true; } }); talepKaydet_(L); });
+  }
+  function kuyrukAl_(it) {
+    let n = 0;
     while (it.hasNext() && n < 10) {
-      const f = it.next(); if (!/^bildirim-kuyruk.*\.json$/.test(f.getName())) continue; n++;
+      const f = it.next(); if (!/^bildirim-kuyruk.*\.json$/.test(f.getName()) || f.isTrashed()) continue; n++;
       let j = null; try { j = JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (e) {}
       try { f.setTrashed(true); } catch (e) { continue; }
       const konu = String(j && j.baslik || '').trim(); if (!konu) continue;
-      const o = onayAl_(j);
+      const o = onayAl_(j); if (o && o.bitmis) continue;   /* sıra gelene dek sohbetten yayınlanmış: artık sorulmaz */
       /* aynı işin yeni sorusu gelince eskisi kapanır: eski kartla yeni iş onaylanamaz */
       if (o) try { IC.kilitle_(() => { const L = talepOku_(true); L.forEach(t => { if (t.onay && !t.onay.c && (t.onay.is === o.is || (o.pr && t.onay.pr === o.pr))) { t.onay.c = 'eski'; t.gor = true; } }); talepKaydet_(L); }); } catch (e) {}
       bildir_('📌 ' + konu, String(j.metin || ''), { tur: 'gorev', onay: o });
@@ -934,7 +949,7 @@ const HatimYerAl = (function () {
     const pr = Math.floor(+j.pr), sha = String(j.sha || '');
     if (!(pr > 0) || !/^[0-9a-f]{40}$/.test(sha)) return null;   /* eksik yayın sorusu düğmesiz, düz haber olarak kalır */
     const o = { s: s, is: is, pr: pr, sha: sha, dg: String(j.degisiklik || '').replace(/\s+/g, ' ').trim().slice(0, 300) }, a = props_().getProperty('github_yayin');
-    if (a) try { const g = gh_('/pulls/' + pr, a); if (g.kod === 200) o.ad = String(g.j.title || '').slice(0, 160); } catch (e) {}
+    if (a) try { const g = gh_('/pulls/' + pr, a); if (g.kod === 200) { o.ad = String(g.j.title || '').slice(0, 160); if (g.j.state !== 'open') o.bitmis = 1; } } catch (e) {}
     return o;
   }
   function githubKur_(b) {
@@ -1002,7 +1017,7 @@ const HatimYerAl = (function () {
     if (b.op === 'talepClaude' || b.op === 'talepClaudeKur') return claude_(b);
     if (b.op === 'talepGithubKur') return githubKur_(b);
     if (b.op === 'talepOnay') return onayla_(b);
-    if (b.op === 'talepListe' && b.say) { const Y = talepOku_().filter(t => !t.gor), g = Y.filter(t => t.tur === 'gorev').length; return { yeni: Y.length, gorev: g, kisi: Y.length - g, push: b.pe ? pushListe_().some(x => x.e === String(b.pe)) : undefined }; }   /* kisi: 🔔 düğmesinin sayısı · gorev: talimat düğmesinin sayısı (Claude'dan gelen 📌) */
+    if (b.op === 'talepListe' && b.say) { kuyrukHemen_(); const Y = talepOku_().filter(t => !t.gor), g = Y.filter(t => t.tur === 'gorev').length; return { yeni: Y.length, gorev: g, kisi: Y.length - g, push: b.pe ? pushListe_().some(x => x.e === String(b.pe)) : undefined }; }   /* kisi: 🔔 düğmesinin sayısı · gorev: talimat düğmesinin sayısı (Claude'dan gelen 📌) */
     if (b.op === 'talepListe' && b.arsiv) {   /* Daha eski bildirimler: 1 = en yeni arşiv */
       const n = arsivSay_() - Math.floor(+b.arsiv) + 1; if (!(n >= 1)) return { liste: [], eski: false };
       const f = dosya_('dosya_talep_arsiv_' + n, arsivAd_(n));
@@ -2741,7 +2756,7 @@ const HatimYerAl = (function () {
   }
   /* Mubarekhatim kendi kilidi içindeyken çağırır */
   function bildirKilitli(konu, metin, kayit) { kilitD++; try { bildir_(konu, metin, kayit); } finally { kilitD--; } }
-  return { ISLEMLER: ISLEMLER, islem: islem, bildir: bildirKilitli, tekSeferlik: function () { tekSeferlik_(IC); try { kuyruk_(); } catch (e) {} try { yenilikKuyruk_(); } catch (e) {} try { maliyeFiyat_(); } catch (e) {} try { denetim_(IC); } catch (e) {} try { gencUyari_(IC); } catch (e) {} try { aileTemizle_(); } catch (e) {} }, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { aile_, aileTemizle_, genc_, gencEksik_, gencUyari_, okumaIsaret_, kuyruk_, yenilikKuyruk_, okuAyar_, pushAnahtar_, pushImza_, pushGonder_, push_, bildir_, al_, teklif_, sorumluIslem_, grupMi, hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_, eksikYerler_, denetim_, yerNo_ } };
+  return { ISLEMLER: ISLEMLER, islem: islem, bildir: bildirKilitli, tekSeferlik: function () { tekSeferlik_(IC); try { kuyruk_(); } catch (e) {} try { onayTemizle_(); } catch (e) {} try { yenilikKuyruk_(); } catch (e) {} try { maliyeFiyat_(); } catch (e) {} try { denetim_(IC); } catch (e) {} try { gencUyari_(IC); } catch (e) {} try { aileTemizle_(); } catch (e) {} }, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { aile_, aileTemizle_, genc_, gencEksik_, gencUyari_, okumaIsaret_, kuyruk_, yenilikKuyruk_, okuAyar_, pushAnahtar_, pushImza_, pushGonder_, push_, bildir_, al_, teklif_, sorumluIslem_, grupMi, hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_, eksikYerler_, denetim_, yerNo_ } };
 })();
 /* 30 Gün Hatmi takvimlerini yazan zamanlayıcının çağırdığı fonksiyon (elle de çalıştırılabilir) */
 function ayTakvimDevam() { Logger.log(JSON.stringify(HatimYerAl.ayTakvimCalis())); }
