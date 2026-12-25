@@ -1,5 +1,6 @@
-[{"t":"2026-12-25T12:37","y":"Yönetici: sağ kenarda Claude'a talimat düğmesi. Bulunulan sayfa ve seçili kelime kendiliğinden eklenir"},
-{"t":"2026-12-25T12:36","y":"Risale'de sesli okuma denemesi: Sözler 5. sayfa \"Dinle\" düğmesiyle dinleniyor, okunan yer sayfada görünüyor"},
+[{"t":"2026-12-25T12:37","y":"Yönetici: sağ kenarda Claude'a talimat düğmesi. Bulunulan sayfa ve seçili kelime kendiliğinden eklenir; cevap gelince düğme haber verir"},
+{"t":"2026-12-25T12:39","y":"Gençler ve Aile takibi: isteğe bağlı günlük özet bildirimi. Dokununca kim ne okumuş açılıyor, ✕ ile açmadan kapatılıyor"},
+{"t":"2026-12-25T12:36","y":"Risale'de sesli okuma denemesi: Sözler 5. sayfada ekrana dokununca alttaki çubukta çıkan \"Dinle\" ile dinleniyor, okunan yer sayfada görünüyor"},
 {"t":"2026-12-25T12:35","y":"Kur'an ve Cevşen'deki surelerde durak işaretleri kırmızı. Lâzım durağı (م) ve sekte (س) doğru harfle çıkıyor; bazı sayfaların son satırlarında harekelerin kayması düzeldi"},
 {"t":"2026-12-25T12:30","y":"Yönetici: \"Yenilik var\" bildirimi yenilendi. İçeriği ayrı pencerede açılıyor, ✕ ile kapatılan yenilik bir daha bildirilmiyor"},
 {"t":"2026-12-25T12:21","y":"Tam mushaf sayfası: satır araları bütün sayfalarda aynı, son satırda tek kelime kalmıyor, satır rengi tam genişlikte"},{"t":"2026-12-25T12:18","y":"Risale-i Nur: İçindekiler penceresi yenilendi. Alt bölümler sağdaki geniş düğmeyle açılıyor, bölüm ve sayfa numaraları görünüyor"},

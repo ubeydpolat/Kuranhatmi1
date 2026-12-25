@@ -10,7 +10,7 @@
   var al = function (k, y) { try { var v = localStorage.getItem(k); return v === null ? y : v; } catch (e) { return y; } };
   var koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var HIZ = [0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5];
-  var kod, kitap, M, SES = [], a = null, cub = null, kat = null, s = 0, K = [], simdi = -1, cizT = 0, kare = 0, elle = 0, istek = 0;
+  var kod, kitap, M, SES = [], a = null, cub = null, kat = null, s = 0, K = [], simdi = -1, cizT = 0, kare = 0, elle = 0, istek = 0, dug = null, bakilan = 0;
   var takip = function () { var v = al("rk_ses_takip", "kelime"); return v === "cumle" || v === "yok" ? v : "kelime"; };
   var arka = function () { return al("rk_ses_arka", "1") !== "0"; };
   var hiz = function () { var v = +al("rk_ses_hiz", 1); return HIZ.indexOf(v) >= 0 ? v : 1; };
@@ -20,7 +20,7 @@
   var OYNAT = S('<path d="M7 4.5v15l12.5-7.5z"/>', 1), DUR = S('<path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/>', 1);
 
   var st = document.createElement("style");
-  st.textContent = ".sbas .dnB{display:inline-flex;align-items:center;gap:5px;margin:-3px -6px -3px 0;padding:4px 11px 4px 8px;border:1.5px solid #d9ad3f;border-radius:999px;background:var(--card);color:var(--dY);font:800 .88rem/1.2 system-ui,sans-serif;cursor:pointer}.sbas .dnB svg{width:17px;height:17px}" +
+  st.textContent = "#okKon .dnB{display:inline-flex;align-items:center;gap:4px;padding:8px 11px 8px 9px;background:#c9a24a;color:#1d2a24}#okKon .dnB svg{width:18px;height:18px}#okKon .dnB[hidden],#okKon.akar .dnB{display:none}@media (max-width:359px){#okKon .dnB span{display:none}#okKon .dnB{padding:8px 10px}}" +
     "#dnKat{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:3;mix-blend-mode:multiply}:root[data-theme=dark] #dnKat{mix-blend-mode:normal}#dnKat div{position:absolute;border-radius:5px;background:rgba(217,173,63,.38)}#dnKat.cumle div{background:rgba(217,173,63,.24);border-radius:3px}" +
     ":root[data-theme=dark] #dnKat div{background:rgba(233,190,84,.36)}:root[data-theme=dark] #dnKat.cumle div{background:rgba(233,190,84,.24)}" +
     "#dinle{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:18;box-sizing:border-box;width:min(400px,calc(100vw - 20px));overflow:hidden;border-radius:18px;background:var(--ust,#245e4a);color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.35);touch-action:none;-webkit-user-select:none;user-select:none}" +
@@ -173,16 +173,20 @@
   ["touchmove", "wheel"].forEach(function (t) { addEventListener(t, function () { elle = Date.now(); }, { passive: true }); });
   addEventListener("resize", function () { if (cub) ciz(false); });
 
+  /* "Dinle", ekrana dokununca alttan çıkan kaydırma çubuğundadır; yalnız sesi olan sayfada görünür */
+  function dugYaz() { if (dug) dug.hidden = SES.indexOf(bakilan) < 0; }
+
   window.rkDinle = {
+    /* ekrandaki sayfa değişince çağrılır */
+    sayfa: function (n) { bakilan = n; dugYaz(); },
     /* kitap yazılınca çağrılır. metin: {paragraf(s, ix), kutular(p, off, len)} */
     kur: function (k, kt, metin) {
       kod = k; kitap = kt; M = metin;
       fetch(KOK + "liste.json").then(function (r) { return r.ok ? r.json() : {}; }).then(function (L) {
         SES = L[kod] || [];
-        SES.forEach(function (n) {
-          var y = document.querySelector("#s" + n + " .sbas > span:last-child"); if (!y) return;
-          var b = document.createElement("button"); b.type = "button"; b.className = "dnB"; b.innerHTML = (window.rkSim ? rkSim("🔊", 1) : "") + "Dinle"; b.onclick = function (e) { e.stopPropagation(); ac(n); }; y.appendChild(b);
-        });
+        var kon = document.getElementById("okKon"); if (!SES.length || !kon) return;
+        dug = document.createElement("button"); dug.type = "button"; dug.className = "dnB"; dug.setAttribute("aria-label", "Dinle"); dug.innerHTML = (window.rkSim ? rkSim("🔊", 1) : "") + "<span>Dinle</span>";
+        dug.onclick = function (e) { e.stopPropagation(); ac(bakilan); }; kon.insertBefore(dug, kon.firstChild); dugYaz();
       }).catch(function () {});
     },
     /* menüden: ekrandaki sayfa; sesi yoksa hangi sayfaların dinlenebildiği söylenir */

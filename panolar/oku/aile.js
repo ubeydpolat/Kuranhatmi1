@@ -127,7 +127,7 @@
   function ebGonder() {
     LSj("hp_aile_eb_bekle", []).forEach(function (b) { post(b).then(function (j) { if (!j || !(j.ok || j.yok)) return; var m = JSON.stringify(b); LSs("hp_aile_eb_bekle", LSj("hp_aile_eb_bekle", []).filter(function (z) { return JSON.stringify(z) !== m; })); }).catch(function () {}); });
   }
-  window.HPAile = { ebIsaret: ebIsaret, acik: function () { return !!LSg("hp_aile") && !ONIZ; }, olcum: olcum, isaret: isaret, menu: menu, panel: panel };
+  window.HPAile = { gunOzet: function (g) { return gunOzet(g); }, ebIsaret: ebIsaret, acik: function () { return !!LSg("hp_aile") && !ONIZ; }, olcum: olcum, isaret: isaret, menu: menu, panel: panel };
   document.addEventListener("visibilitychange", function () { if (document.hidden) setTimeout(gonder, 0); });
   addEventListener("pagehide", gonder);
   setTimeout(function () { if (LSg("hp_aile_kod") && !ONIZ) kodBak().catch(function () {}); gonder(!!ana && Date.now() - (LSj("hp_aile", {}).z || 0) > 60000); ebGonder(); if (ana) tazele(); }, 3000);
@@ -223,6 +223,10 @@
     }
     if (E.length) {
       var k = document.createElement("div"); ic.appendChild(k); cocuklar(k, E);
+      if (window.HPGunOz) {
+        var gz = document.createElement("label"); gz.className = "aiR"; gz.innerHTML = '<input type="checkbox"><span><b>Günlük özet bildirimi</b><br>' + HPGunOz.TARIF + "</span>";
+        gz.firstChild.checked = HPGunOz.acik("aile"); gz.firstChild.onchange = function () { HPGunOz.sec("aile", this.checked); }; ic.appendChild(gz);
+      }
       ic.appendChild(dugme("＋ Çocuk ekle", yeni(baglaPanel), 1)); return;
     }
     ic.innerHTML = "<p>Anne ya da baba, çocuğunun ne kadar okuduğunu kendi telefonundan görebilir. Önce çocuğun telefonundan kod alınır, sonra bu kod ebeveynin telefonuna yazılır.</p>";
@@ -320,6 +324,42 @@
       : ["🟡", "Süre kısa; kalanını kitaptan okumuş olabilir"];
     return y.concat(L.join(" · "));
   }
+  function sonBilgi(x) {
+    var z = x.son ? new Date(x.son) : null, bg = gunNo(), iki = function (n) { return ("0" + n).slice(-2); };
+    return z ? "Çocuğun telefonundan son bilgi: " + (gunNo(x.son) === bg ? "bugün" : gunNo(x.son) === bg - 1 ? "dün" : iki(z.getDate()) + "." + iki(z.getMonth() + 1)) + " " + iki(z.getHours()) + "." + iki(z.getMinutes()) : "Çocuğun telefonundan henüz bilgi gelmedi";
+  }
+  /* o günün satırları: hatim yerleri ve onların dışında okunanlar */
+  function gunSatir(e, G, g, ilk) {
+    var O = G.o.map(function (o) { return [o[0], o[1], Math.floor(o[2] / 60)]; }).filter(function (o) { return o[2] > 0; });
+    return G.i.map(function (z) {   /* işaret, basıldığı güne yazılır; yer başka günün ise söylenir */
+      var n = z[3] && z[3] < g ? "önceki günlerin yeri" : z[2] > g ? "ileriki günün yeri" : "";
+      var h = hukum(z, e.hiz || 90, ilk);
+      return '<li class="yr"><b>' + h[0] + "</b><span>" + esc(z[1]) + (z[4] ? " · Okudum dedi" : "") + "<small>" + esc(PANO[z[0]] || "Hatim") + (n ? " · " + n : "") + "</small><strong>" + h[1] + "</strong>" + (h[2] ? "<small>" + h[2] + "</small>" : "") + "</span></li>"; })
+      .concat(O.filter(function (o) { return !G.i.some(function (z) { return z[8] && z[1] === o[1]; }); }).map(function (o) { return "<li><span>" + esc(o[1] && o[1] !== o[0] ? o[1] : o[0]) + (o[1] && o[1] !== o[0] ? "<small>" + esc(o[0]) + "</small>" : "") + "</span><em>" + sure(o[2]) + "</em></li>"; }));
+  }
+  /* günlük özet (bildirim ve zaman: gunoz.js): o gün ne okundu, hangi hatim yerinden kayıt yok → { alt, h, git } */
+  function gunOzet(gun) {
+    var E = LSj("hp_aile_ben", []); if (!E.length) return Promise.resolve(null);
+    return post({ op: "aileOku", T: E.map(function (e) { return e.t; }) }).then(function (j) {
+      if (!j || !j.ok) throw 0; isle(E, j);
+      var K = [], alt = [];
+      E.forEach(function (e, i) {
+        var x = j.L[i]; if (!x || x.yok || gunNo(x.t) > gun) return;
+        var G = (x.G || {})[gun] || { o: [], i: [] }, dk = Math.floor(G.o.reduce(function (a, o) { return a + o[2]; }, 0) / 60), ok = G.i.filter(function (z) { return z[4]; }).length, L = gunSatir(e, G, gun, gunNo(x.t)), bilgi = x.son && gunNo(x.son) >= gun;
+        if (bilgi) (x.L || []).forEach(function (y) { if (!(x.Y || {})[y[0]]) L = L.concat(kayitsiz(x, y, gun)); });
+        alt.push(e.ad + ": " + ([dk ? sure(dk) + " okudu" : "", ok ? ok + " yere “Okudum” dedi" : ""].filter(Boolean).join(", ") || (bilgi ? "kayıt yok" : "bilgi gelmedi")));
+        K.push('<div class="aiC"><div class="us"><b>' + esc(e.ad) + "</b>" + (dk ? "<span>" + sure(dk) + "</span>" : "") + "</div><ul>" + (L.join("") || "<li><span>" + (bilgi ? "Kayıt yok" : "Çocuğun telefonundan o güne ait bilgi gelmedi") + "</span></li>") + '</ul><p class="not" style="text-align:center">' + sonBilgi(x) + "</p></div>");
+      });
+      return K.length ? { alt: alt.join(" · "), h: K.join("") + '<p class="not">Sonuçlar tahminîdir. Kitaptan okuyunca süre ölçülemez; kayıt olmaması okumadığı anlamına gelmez.</p>', dugme: "Aile takibini aç", git: panel } : null;
+    });
+  }
+  /* y: [hatim adı, sorgu]. Dönemi o günü içine alan bir kayıt varsa boş döner */
+  function kayitsiz(x, y, gun) {
+    var u = new URLSearchParams(y[1]), kr = u.get("c") || u.get("cuz"), p = kr ? "kuran" : u.get("hr") || u.get("hz") ? "cevsen" : u.get("p") ? "ucaylar" : ""; if (!p) return [];
+    var ay = u.get("ayl") === "1", d = new Date(gun * 864e5), son = !kr ? gun : ay ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0) / 864e5 : gun + (7 - gun % 7) % 7;   /* haftalık cüz Perşembe biter */
+    var var_ = Object.keys(x.G || {}).some(function (g) { return x.G[g].i.some(function (z) { return (kr ? /^kuran/.test(z[0]) && (z[3] - z[2] > 20) === ay : z[0] === p) && z[2] <= gun && z[3] >= gun; }); });
+    return var_ ? [] : ['<li class="yr"><b>' + (son > gun ? "⏳" : "⚪") + "</b><span>" + esc(hatimAd(y[0], y[1])) + "<strong>" + (son > gun ? "Henüz kayıt yok, süresi var" : "Kayıt yok; kitaptan okumuş olabilir") + "</strong></span></li>"];
+  }
   var HIZ = [[150, "Yavaş", "2,5 dk"], [90, "Normal", "1,5 dk"], [60, "Hızlı", "1 dk"]];
   function kart(e, x) {
     var d = document.createElement("div"); d.className = "aiC";
@@ -330,17 +370,13 @@
       return post({ op: "aileSil", t: e.t }).then(function (j) { if (!j || !j.ok) throw 0; unut(e); d.remove(); }); }); };
     var bg = gunNo(), ilk = gunNo(x.t), top = 0, en = 1, D = [];
     for (var i = 0; i < GUN && bg - i >= ilk; i++) {
-      var g = (x.G || {})[bg - i] || { o: [], i: [] }, O = g.o.map(function (o) { return [o[0], o[1], Math.floor(o[2] / 60)]; }).filter(function (o) { return o[2] > 0; }), dk = Math.floor(g.o.reduce(function (a, o) { return a + o[2]; }, 0) / 60);
-      top += dk; en = Math.max(en, dk); D.push({ g: bg - i, dk: dk, o: O, i: g.i, ok: g.i.filter(function (z) { return z[4]; }).length });
+      var g = (x.G || {})[bg - i] || { o: [], i: [] }, dk = Math.floor(g.o.reduce(function (a, o) { return a + o[2]; }, 0) / 60);
+      top += dk; en = Math.max(en, dk); D.push({ g: bg - i, dk: dk, G: g, i: g.i, ok: g.i.filter(function (z) { return z[4]; }).length });
     }
     D.forEach(function (g, i) {
       var y = [g.dk ? sure(g.dk) : "", g.ok ? "✓" + (g.ok > 1 ? " " + g.ok : "") : ""].filter(Boolean).join(" · ");
       var s = "<summary><span>" + (i ? i === 1 ? "Dün" : GN[(g.g + 4) % 7] : "Bugün") + '</span><span class="cb' + (g.dk ? "" : " y") + '"><i style="width:' + Math.round(100 * g.dk / en) + '%"></i></span><em>' + (y || "–") + "</em></summary>";
-      var L = g.i.map(function (z) {   /* işaret, basıldığı güne yazılır; yer başka günün ise söylenir */
-        var n = z[3] && z[3] < g.g ? "önceki günlerin yeri" : z[2] > g.g ? "ileriki günün yeri" : "";
-        var h = hukum(z, e.hiz || 90, ilk);
-        return '<li class="yr"><b>' + h[0] + "</b><span>" + esc(z[1]) + (z[4] ? " · Okudum dedi" : "") + "<small>" + esc(PANO[z[0]] || "Hatim") + (n ? " · " + n : "") + "</small><strong>" + h[1] + "</strong>" + (h[2] ? "<small>" + h[2] + "</small>" : "") + "</span></li>"; })
-        .concat(g.o.filter(function (o) { return !g.i.some(function (z) { return z[8] && z[1] === o[1]; }); }).map(function (o) { return "<li><span>" + esc(o[1] && o[1] !== o[0] ? o[1] : o[0]) + (o[1] && o[1] !== o[0] ? "<small>" + esc(o[0]) + "</small>" : "") + "</span><em>" + sure(o[2]) + "</em></li>"; }));
+      var L = gunSatir(e, g.G, g.g, ilk);
       d.insertAdjacentHTML("beforeend", "<details" + (i ? "" : " open") + ">" + s + "<ul>" + (L.join("") || "<li><span>" + (i ? "Kayıt yok" : "Bugün henüz kayıt yok") + "</span></li>") + "</ul></details>");
     });
     if ((e.L || []).length) {   /* çocuğun hatim yerleri: ebeveyn alıp okuyabilir, iade edebilir */
@@ -351,9 +387,8 @@
         r.querySelector("button").onclick = function () { if (m) iade(e, y[0], m, yeniden); else yerAl(e, y[0], hatimAd(y[0], y[1]) + (b ? " · " + b : ""), yeniden); }; yk.appendChild(r);
       });
     }
-    var z = x.son ? new Date(x.son) : null, iki = function (n) { return ("0" + n).slice(-2); };
     d.insertAdjacentHTML("beforeend", (top ? '<p class="aiT">Son 7 gün: <b>' + sure(top) + "</b></p>" : "") + '<p class="not" style="text-align:center">' +
-      (z ? "Çocuğun telefonundan son bilgi: " + (gunNo(x.son) === bg ? "bugün" : gunNo(x.son) === bg - 1 ? "dün" : iki(z.getDate()) + "." + iki(z.getMonth() + 1)) + " " + iki(z.getHours()) + "." + iki(z.getMinutes()) : "Çocuğun telefonundan henüz bilgi gelmedi") + "</p>");
+      sonBilgi(x) + "</p>");
     if (D.some(function (g) { return g.i.length; })) {   /* çocuğun okuma hızı: yalnız bu telefonda durur */
       d.insertAdjacentHTML("beforeend", '<p class="aiHz">Okuma hızı (bir sayfa)</p><div class="aiH3">' + HIZ.map(function (h) { return '<button type="button" data-hz="' + h[0] + '" aria-pressed="' + ((e.hiz || 90) === h[0]) + '">' + h[1] + "<small>" + h[2] + "</small></button>"; }).join("") + "</div>");
       [].forEach.call(d.querySelectorAll("[data-hz]"), function (b) { b.onclick = function () {

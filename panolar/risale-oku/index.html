@@ -11,7 +11,7 @@
 <script src="../oku/bolum.js?v=20261224a"></script>
 <script src="lugat.js?v=20261225a"></script>
 <script src="baslik.js?v=20261225a"></script>
-<script src="dinle.js?v=20261225a"></script>
+<script src="dinle.js?v=20261225b"></script>
 <script>
 /* Renk tonları: 🌙/☀️ düğmesine basılı tutunca gündüz ve gece için ayrı ton seçilir (hp_ton_g / hp_ton_k); diğer okuma sayfalarıyla ortak */
 window.HPTon = {
@@ -2505,7 +2505,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     /* ---------- kaldığınız yer (kitaplar arası ortak) + sayfa/toplam göstergesi ---------- */
     var SONK = "rk_" + KOD + "_son", SONG = "rk_serbest_sonyer", gosterilen = 0;
     function sayfaYaz(s, atla) {
-      if (s === gosterilen) return; gosterilen = s;
+      if (s === gosterilen) return; gosterilen = s; if (window.rkDinle) rkDinle.sayfa(s);
       var e = $("#sayfaB"); e.innerHTML = "<b>" + s + "</b> / " + TOPLAM; if (atla) { e.classList.remove("atla"); void e.offsetWidth; e.classList.add("atla"); }
       var i = SAY.findIndex(function (x) { return x.s === s; }); if (i < 0) i = 0;
       $("#ilerle").style.width = (100 * (i + 1) / SAY.length) + "%";
@@ -2913,7 +2913,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
 if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
   HPTakip(function () { return { pano: "baska", serbest: 1, y: "r", yer: document.title.slice(0, 60), gs: g, ge: g, ok: 0 }; }); })();
 </script>
-<script src="../oku/aile.js?v=20261225c"></script>
+<script src="../oku/aile.js?v=20261225d"></script>
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261225a";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/guncel.js?v=20261225b"></script>
 </body>
