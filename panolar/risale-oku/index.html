@@ -165,6 +165,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .isim svg { width:.72em; height:1em; vertical-align:-.12em; }
   .sayfa.isaretli .sbas .isim { display:inline; }
   .metinD { color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; text-align:center; font-size:var(--yazi2,19px); line-height:var(--satir2,1.85); font-weight:600; }
+  /* Renkli satır (isteğe bağlı): satırların arkasına Kur'an'daki gibi tam genişlikte renkli şerit. Şeritlerin yeri ölçülüp --rs'e yazılır (renkli satır betiği) */
+  html.renkS .sayfa:not(.kapak) .metinD { position:relative; isolation:isolate; }
+  html.renkS .sayfa:not(.kapak) .metinD::before { content:""; position:absolute; z-index:-1; inset:0 -6px; background:var(--serit); clip-path:var(--rs,inset(50%)); pointer-events:none; }
   /* metindeki işaretler: atıf açık altın zeminde zincir, me'haz yeşil zeminde kitap */
   .atifSatirB { display:inline-flex; align-items:center; justify-content:center; width:1.55em; height:1.55em; padding:0; margin:0 .3em 0 0; box-sizing:border-box; border:1.5px solid #d9ad3f; border-radius:.45em; background:#fbe7b2; color:#174534; font-size:.95em; line-height:1; vertical-align:middle; cursor:pointer; }
   .atifSatirB.mehaz { background:#245e4a; color:#fff3cf; }
@@ -363,6 +366,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     "❝":"<path stroke-linecap=\"butt\" d=\"M13.49 16.26A4.10 4.10 0 0 1 13.13 16.67L9.17 20.63A4.10 4.10 0 0 1 3.37 14.83L7.33 10.87A4.10 4.10 0 0 1 14.02 12.19M10.51 7.74A4.10 4.10 0 0 1 10.87 7.33L14.83 3.37A4.10 4.10 0 0 1 20.63 9.17L16.67 13.13A4.10 4.10 0 0 1 9.98 11.81\"/>",
     "🎨":"<path d=\"M4 5h10v14H4zM17 7l4 1-3 12-4-1\"/>",
     "↕":"<path d=\"M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4\"/>",
+    "▤":"<path d=\"M4 5h16M4 12h16M4 19h16\" stroke-width=\"4\"/>",
     "⇔":"<path d=\"M4 6h16M7 12h10M4 18h16\"/>",
     "Aa":"<path d=\"M5 19 12 4l7 15M7.5 14h9\"/>",
     "📖":"<path d=\"M12 6C9 4 6 4 3 4.5v14c3-.5 6-.5 9 1.5 3-2 6-2 9-1.5v-14C18 4 15 4 12 6zM12 6v14\"/>",
@@ -850,6 +854,40 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     satB.onclick = function (e) { e.stopPropagation(); sat = (sat + 1) % SAT.length; LS.set(satAd(), sat); satUygula(); goster(); };
     addEventListener("touchstart", function (e) { if (akar && !e.target.closest("#okKon")) dur(); }, { passive: true });
     addEventListener("wheel", function () { if (akar) dur(); }, { passive: true });
+    /* ---- Renkli satır: Latince ve Osmanlıca kitapların ayrı kaydı (hp_renk_satir_latin / _osm; başlangıçta kapalı).
+       Satır boyları aynı değildir (Arapça ibare, başlık), onun için her satırın yeri ölçülür. Yalnız ekrana yakın sayfalar ölçülür;
+       yazı boyu, satır arası, ekran ya da haşiye değişince metnin boyu da değişir ve yeniden ölçülür. ---- */
+    var renkA = false, renkG = null, renkO = null;
+    function renkOlc(m) {
+      var k = m.getBoundingClientRect(), o = m.offsetWidth ? k.width / m.offsetWidth : 0; if (!o) return;   /* o: iki parmakla büyütürken geçici ölçek */
+      var g = document.createTreeWalker(m, NodeFilter.SHOW_TEXT), r = document.createRange(), boy = new Map(), L = [], S = [], n, i;
+      while ((n = g.nextNode())) {
+        if (!n.data.trim()) continue;
+        var e = n.parentNode, lh = boy.get(e); if (lh === undefined) { var c = getComputedStyle(e); lh = parseFloat(c.lineHeight) || parseFloat(c.fontSize) * 1.2; boy.set(e, lh); }
+        r.selectNodeContents(n); var R = r.getClientRects();
+        for (i = 0; i < R.length; i++) if (R[i].height > 2 && R[i].width > 0) { var y = ((R[i].top + R[i].bottom) / 2 - k.top) / o; L.push({ y: y, a: y - lh / 2, b: y + lh / 2 }); }
+      }
+      L.sort(function (x, y) { return x.y - y.y; });
+      L.forEach(function (x) { var s = S[S.length - 1]; if (s && x.y < s.b) { s.a = Math.min(s.a, x.a); s.b = Math.max(s.b, x.b); } else S.push({ a: x.a, b: x.b }); });
+      var W = m.offsetWidth + 12, d = "";
+      S.forEach(function (s, j) {
+        var a = j ? Math.max(s.a, S[j - 1].b) : s.a, pay = Math.min(3, (s.b - a) * .07), t = Math.round((a + pay) * 2) / 2, h = Math.round((s.b - pay) * 2) / 2 - t; if (h < 8) return;
+        d += "M4 " + t + "H" + (W - 4) + "a4 4 0 0 1 4 4v" + (h - 8) + "a4 4 0 0 1 -4 4H4a4 4 0 0 1 -4 -4v" + (8 - h) + "a4 4 0 0 1 4 -4z";
+      });
+      if (d) m.style.setProperty("--rs", 'path("' + d + '")'); else m.style.removeProperty("--rs");
+    }
+    function renkKur() {
+      var ac = LS.get("hp_renk_satir_" + satTur) === "1" && !!window.ResizeObserver && !!window.IntersectionObserver; if (ac === renkA) return;
+      renkA = ac; document.documentElement.classList.toggle("renkS", ac);
+      if (!ac) { renkG.disconnect(); renkO.disconnect(); renkG = renkO = null; return; }
+      renkO = new ResizeObserver(function (L) { L.forEach(function (x) { renkOlc(x.target); }); });
+      renkG = new IntersectionObserver(function (L) { L.forEach(function (x) { var m = x.target.querySelector(".metinD"); if (!m || !renkO) return; if (x.isIntersecting) renkO.observe(m); else renkO.unobserve(m); }); }, { rootMargin: "200% 0px 200% 0px" });
+      [].forEach.call(document.querySelectorAll("#icerik > .sayfa:not(.kapak)"), function (e) { renkG.observe(e); });
+    }
+    function renkYeni() { if (renkA) [].forEach.call(document.querySelectorAll("#icerik > .sayfa.yakin:not(.kapak) .metinD"), renkOlc); }
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", renkYeni);
+    addEventListener("pageshow", function (e) { if (e.persisted) renkKur(); });   /* Ayarlar'da değiştirilip kitaba geri dönülünce */
+    window.rkRenkSatir = { kur: renkKur, acik: function () { return renkA; }, cevir: function () { LS.set("hp_renk_satir_" + satTur, renkA ? "0" : "1"); renkKur(); return renkA; } };
     window.rkAkar = function () { return akar; };
     window.cubukGoster = function () { goster(4000); };
     window.konGizle = function () { clearTimeout(gizle); if (!akar) kon.classList.remove("acik"); };
@@ -1610,6 +1648,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       L.forEach(function (x) { harekele(x.target, x.isIntersecting); });
     }, { rootMargin: "300% 0px 300% 0px" });
     [].forEach.call(ic.querySelectorAll(".sayfa"), function (d) { if (harekeG) harekeG.observe(d); else harekele(d, true); });
+    if (window.rkRenkSatir) rkRenkSatir.kur();
     var sonDiv = document.createElement("div"); sonDiv.className = "bitti"; sonDiv.textContent = kitap.devam ? "— Devamı hazırlandıkça eklenecek —" : "— Kitabın sonu —"; ic.appendChild(sonDiv);
 
     /* ---------- işaret (bir KELİMEYE basılı tutunca eklenir/kaldırılır; adlandırılır, en çok HPIsaretSon (silsor.js),
@@ -2886,6 +2925,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     ["Görünüm", [
       ["🎨", "Sayfa geçişi", function () { if (window.rkGecisAc) rkGecisAc(); }],
       ["↕", "Satır aralığı", function () { var b = document.querySelector("#okKon .satB"); if (b) b.click(); else ipucuG("Önce aşağıdaki okuma çubuğunu açın"); }],
+      ["▤", "Renkli satır", function () { if (!window.rkRenkSatir || !document.querySelector("#icerik .sayfa")) ipucuG("Kitap henüz yüklenmedi"); else ipucuG(rkRenkSatir.cevir() ? "Renkli satır açıldı" : "Renkli satır kapandı"); }, function () { return window.rkRenkSatir && rkRenkSatir.acik() ? "Açık" : "Kapalı"; }],
       ["⇔", "Satır hizalama", null],
       ["Aa", "Font seçimi", null]
     ]],
@@ -2905,7 +2945,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     GRUP.forEach(function (g) {
       html += '<div class="menuG"><h4>' + g[0] + "</h4>";
       g[1].forEach(function (m) {
-        html += '<button type="button" class="menuI">' + rkSim(m[0]) + "<b>" + m[1] + "</b>" + (m[2] ? "" : "<small>Yakında</small>") + "</button>";
+        html += '<button type="button" class="menuI">' + rkSim(m[0]) + "<b>" + m[1] + "</b>" + (m[3] ? "<small>" + m[3]() + "</small>" : m[2] ? "" : "<small>Yakında</small>") + "</button>";
       });
       html += "</div>";
     });
