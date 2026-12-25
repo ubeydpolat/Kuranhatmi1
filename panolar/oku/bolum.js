@@ -31,7 +31,7 @@
   function maddeler(kitap, kod) {
     if (EK[kod]) return EK[kod].map(function (x) { return { s: x[0], ad: x[1], ix: x[2] || 0 }; });
     var L = [];
-    (function gez(A, d) { (A || []).forEach(function (n) { L.push({ s: n.s, ad: n.ad }); if (d) gez(n.alt, d - 1); }); })(kitap.icindekiler, DERIN[kod] || 0);
+    (function gez(A, d) { (A || []).forEach(function (n) { L.push({ s: n.s, ad: n.ad, ix: n.ix }); if (d) gez(n.alt, d - 1); }); })(kitap.icindekiler, DERIN[kod] || 0);
     return L;
   }
   function ad(kitap, kod, s, ix) {
@@ -46,7 +46,7 @@
       }
       bul = n;
     });
-    return (bul && bul.ad && sayili(bul.ad)) || kitap.ad;
+    return (bul && bul.ad && sayili(bul.ad) + (kitap.osm ? " (Osm.)" : "")) || kitap.ad;
   }
   /* Eskiden ad kutusu dokunulan kelimeyle (kelime yoksa paragrafın başıyla) doluydu: adı hâlâ öyleyse isim verilmemiştir */
   function isimsiz(kitap, x) {
