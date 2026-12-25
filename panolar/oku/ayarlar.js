@@ -13,6 +13,7 @@ window.HPAyarlar = (function () {
   var hiz = function () { var v = Math.round(+al("hp_gecis_hiz")); return v >= 1 && v <= HIZ_EN ? v : 5; };
   var yan = function () { var v = al("hp_cevir_yan"); return v === "1" || (v !== "0" && ILK_YAN); };
   var tam = function () { return al("hp_tam_sayfa") === "1"; };
+  var tamR = function () { return al("hp_tam_sayfa_r") === "1"; };   /* Risale: tam ekran sayfa */
   var satirNe = function () { var v = al("hp_satir"); return v === "0" || v === "2" ? +v : 1; };
 
   /* tek ayarın kısayol bilgisi: solda dokunulacak yerin küçük resmi, sağda tek cümle */
@@ -24,12 +25,13 @@ window.HPAyarlar = (function () {
     ic.innerHTML = '<div class="aySec">' + GECIS.map(function (g) { return '<button type="button" data-g="' + g[0] + '">' + g[1] + "</button>"; }).join("") + "</div>" +
       '<div class="ayHiz"><span>Hız</span><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite"></b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div>' +
       '<div class="aySec"><button type="button" data-y="0">↕ Yukarı-aşağı çevir</button><button type="button" data-y="1">↔ Sağa-sola çevir</button></div>' +
-      '<div class="aySec tek"><button type="button" data-t="1">Kur\'an\'da tam mushaf sayfası: <span></span></button></div>' +
+      '<div class="aySec tek"><button type="button" data-t="1">Kur\'an\'da tam mushaf sayfası: <span></span></button><button type="button" data-r="1">Risale\'de tam ekran sayfa: <span></span></button></div>' +
       bilgi("5 / 20", '<span class="ayT"></span>');
     var yaz = function () {
-      sec(ic, "g", gecis()); sec(ic, "y", yan() ? 1 : 0); sec(ic, "t", tam() ? 1 : 0);
+      sec(ic, "g", gecis()); sec(ic, "y", yan() ? 1 : 0); sec(ic, "t", tam() ? 1 : 0); sec(ic, "r", tamR() ? 1 : 0);
       ic.querySelector("[data-t] span").textContent = tam() ? "Açık" : "Kapalı";
-      ic.querySelector(".ayT").textContent = tam() ? "Kur'an'da ekrana dokunun, en üstte çıkan sayfa numarasına basılı tutun." : "Okurken en üstteki sayfa numarasına basılı tutun.";
+      ic.querySelector("[data-r] span").textContent = tamR() ? "Açık" : "Kapalı";
+      ic.querySelector(".ayT").textContent = tam() || tamR() ? "Okurken ekrana dokunun, en üstte çıkan sayfa numarasına basılı tutun." : "Okurken en üstteki sayfa numarasına basılı tutun.";
       ic.querySelector(".ayHiz b").textContent = hiz(); ic.querySelector(".ayHiz").style.visibility = gecis() === "duz" ? "hidden" : "";
       bitti();
     };
@@ -39,6 +41,7 @@ window.HPAyarlar = (function () {
       else if (b.dataset.h) koy("hp_gecis_hiz", Math.max(1, Math.min(HIZ_EN, hiz() + +b.dataset.h)));
       else if (b.dataset.y) koy("hp_cevir_yan", b.dataset.y);
       else if (b.dataset.t) koy("hp_tam_sayfa", tam() ? "0" : "1");
+      else if (b.dataset.r) koy("hp_tam_sayfa_r", tamR() ? "0" : "1");
       yaz();
     };
     yaz();
