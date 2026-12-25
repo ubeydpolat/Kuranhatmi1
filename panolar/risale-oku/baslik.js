@@ -32,11 +32,156 @@ window.HPBaslik = (function () {
     return L.length > 7 && p.length <= 170 && L === L.toLocaleUpperCase("tr") && /\S\s+\S/.test(p.trim()) && !/^["“]/.test(p) && !/…|—\s*\d|\d\s*-\s*\d|— —/.test(p);
   }
   /* mektup ve müdafaa başlıkları: "(Sabri'nin fıkrasıdır)", "[Hüsrev'in Müdafaasıdır]" */
-  var R_FIKRA = /^\s*[(\[](?!mahkeme|aleyhimizde).*(?:fıkra(?!lar)|müdafaas|mektubudur|hitabd|doktorundur|husrev'in\)|su[aâ]line .*ceva[bp][dt]ır|suale ceva[bp](?=\))|'n[ıiuü]n(?:d[ıiuü]r)?[)\]]).*[)\]]\.?\s*$/;
+  var R_FIKRA = /^\s*[(\[](?!mahkeme|aleyhimizde).*(?:fıkra(?!lar(?!ıdır))|mektub(?:dur|undandır|dan)(?=\))|zeyildir|hakkındadır|âhiridir|tevafuktur|haşiyesidir|lâhikasıdır|makalesinin tercümesi|yazının suretidir|kerametidir|lâyihasından bir parçadır|müdafaas|mektubudur|hitabd|doktorundur|husrev'in\)|su[aâ]line .*ceva[bp][dt]ır|suale ceva[bp](?=\))|'n[ıiuü]n(?:d[ıiuü]r)?[)\]]).*[)\]]\.?\s*$/;
   var R_AD = /^\s*[^.,;:!?]{0,40}(?:risalesi|zeyli|zeyl|hâtimesi|dördüncü parçası|bir meyvesi|manzumesi|manzumesidir|bir mektubu|çiçeği|telvihat-ı tis'a|unsur-ul belâgat|ifade-i meram)\s*$/;
   var R_HAYAT = /^\s*(?:ilk|barla|eskişehir|kastamonu|denizli|emirdağ|afyon|isparta) hayatı(?![a-zçğıöşü])/;
   /* cümle gibi yazılmış başlık; devamı aynı paragraftaysa yalnız bu kısmı kendi satırına alınır (satir) */
   var R_SUAL = /^\s*(?:mahrem bir su[aâ]le ceva[bp][dt]ır\.?(?=\s|$)|emin'le feyzi'nin sordukları bir su[aâ]le üstad'dan aldıkları ceva[bp]\s*$)/;
+  /* "Yedinci Mes'elenin Hâtimesidir", "Hâtime [...]", "İkinci Meslek Yani: ..." */
+  var R_BAG = new RegExp("^\\s*(?:(?:" + SIRA + "\\s+[a-zçğıöşüâîû'’‘-]+['’‘]?n[ıiuü]n\\s+(?:" + SIRA + "\\s+)?(?:hâtimesi|tetimmesi|zeyli|makamı|kısmı|parçası)(?:d[ıi]r)?|" + TEK + ")(?=\\s*(?:[\\[(]|$))|" + SIRA + "\\s+[a-zçğıöşüâîû'’‘-]+['’‘]?n[ıiuü]n\\s+(?:hâtimesi|tetimmesi)dir(?![a-zçğıöşüâîû])|" + SIRA + "\\s+meslek(?=\\s+yani:))");
+  /* paragrafın başında, devamıyla aynı satırda duran başlıklar; kuralla ayırt edilemedikleri için tek tek yazılı */
+  var BASI = [
+    "Hâtime Tabiat fikr-i küfrîsini terkeden ve imana gelen zât diyor ki",
+    "Kur'ân'a büyük hizmet edecek olan Küçük Hâfız Zühdü'nün mektubudur",
+    "Eğirdir Müftüsüne son ihtar",
+    "Üçüncü Mektub'un baş kısmı",
+    "İKRAMI İZHAR MEKTUBUNUN TETİMMESİ",
+    "Kısa bir tercümesidir",
+    "Mesleğimizin bir medar-ı şevki ve zevki olan tevafuk letaifinden üç-dört nümune",
+    "Doğu Üniversitesi hakkında, tahrifçi bir gazeteye cevabdır",
+    "Demokratlara büyük bir hakikatı ihtar",
+    "Hüseyin Avni ve Tahsin Tola ile bir hasbihaldir",
+    "Tetimme Mezkûr âyetteki cümlelerin arasındaki irtibatın hülâsasına bir zeyildir",
+    "En Temiz ve En Doğru Din Müslümanlıktır",
+    "Kur'an serapa samimiyet ve hakkaniyetle doludur",
+    "Kur'an Bütün Dinî Kitablara Faiktir",
+    "Küçük Hüsrev Feyzi'nin bir istihracıdır",
+    "Küçük Husrev Feyzi'nin bir istihracıdır",
+    "Dört sualin muhtasar cevabıdır",
+    "Ramazan-ı Şerife dairdir",
+    "Altıncı Risale olan Altıncı Kısım",
+    "Altıncı Risale olan Altıncı Mes'ele",
+    "Lâsiyyemalar",
+    "Risale-i Nur'dan parlak fıkralar ve bir kısım güzel mektublar",
+    "Zeylin Üçüncü Parçası",
+    "\"Şakk-ı Kamer\" mu'cizesine dairdir",
+    "Arabî fıkranın tercümesi",
+    "ALTI İSM-İ A'ZAMIN ALTI NÜKTELERİNİN e DAİR",
+    "Güzel ve tam yerinde bir ta'ziyename",
+    "Üçüncü Medrese-i Yusufiye'nin tek bir dersinin Üçüncü Kısmı",
+    "EL-HUTBET-ÜŞ ŞÂMİYE namındaki Arabî dersin tercümesinin mukaddimesidir",
+    "İki Mekteb-i Musibet Şehadetnamesi yahut Divan-ı Harb-i Örfî ve Said Nursî adlı eserden parçalar",
+    "MUKADDEME: Vaktâ",
+    "Ankara'daki hayatına dair Risale-i Nur'dan bir parça",
+    "İddianâmeye karşı itiraznamenin tetimmesidir",
+    "Meyve Risalesinden Yedinci Mes'ele (Denizli Hapsinde bir Cuma gününün mahsulüdür)",
+    "Üstadın, Emirdağ'daki ikameti sırasında onun ve talebelerinin yazdığı mektublardan bir kısmı",
+    "Kendi kendime hasb-ı Hal nâmındaki parçaya lâhika olarak",
+    "Maddî ve mânevî bir sual münasebetiyle hâtıra gelen bir cevabtır",
+    "Ankarada Nurları neşretmek nimet-i uzmasına nail olmuş büyük bir âlim ve ehl-i kalb bir zatın Üstada yazdığı bir mektubtur",
+    "Üstadın müdafaası",
+    "Bediüzzamanın İstanbul'a teşrifi münasebetiyle üniversiteli bir Nur talebesinin arkadaşına yazdığı mektub",
+    "Konuşan Yalnız Hakikattır",
+    "Sind Üniversitesinin kıymetli Dekanı Ali Ekber Şah'ın Ankara'daki bir Nur talebesine yazdığı mektub",
+    "Pakistan İslâm Talebe Cemiyeti tarafından gönderilen mektub",
+    "Pâkistan İslâm Talebe Cemiyeti Reisinden Üstad Bediüzzaman Hazretlerine gelen bir mektub",
+    "M. Sabir'in Türkiyede İslâmi inkişaf münasebetiyle memnuniyetini izhar eden bir mektubu",
+    "Medine-i Münevvere'de bulunan ve Nur'un hakikatını tam anlayan ve İslâmiyete hizmet eden bir zatın mektubudur",
+    "Risale-i Nurdan Gençlik Rehberi'nin İstanbul Mahkemesinde beraeti münasebetiyle Bağdat'tan gelen tebrik telgrafı",
+    "Bağdat'ta çıkan \"Eddifa\" gazetesinin muharriri İsa Abdülkadir'in Arabî makalesinin tercümesi",
+    "İranlı bir Nur talebesinin Üstad Bediüzzaman Hazretlerine bir mektubu",
+    "Suriyeli küçük bir Nur talebesinin, Üstad Bediüzzaman Hazretlerine gönderdiği mektub",
+    "Sebeb sırf zahirîdir",
+    "Vücud, âlem-i cismanîde münhasır değil",
+    "Kalem-i kudrette ittihad, tevhidi ilân eder",
+    "Bir şey, her şeysiz olmaz",
+    "Güneşin hareketi cazibe içindir, cazibe istikrar-ı manzumesi içindir",
+    "Küçük şeyler büyük şeylerle merbuttur",
+    "Kâinatın nazmında büyük bir i'caz var",
+    "Kudrete nisbet her şey müsavidir",
+    "Kâinatı elinde tutamayan, zerreyi halkedemez",
+    "İhya-yı nev', ihya-yı ferd gibidir",
+    "Tabiat, bir san'at-ı İlâhiyyedir",
+    "Vicdan, cezbesi ile Allah'ı tanır",
+    "Fıtratın şehadeti sadıkadır",
+    "Nübüvvet beşerde zaruriyedir",
+    "Meleklerde Mi'rac, insanlarda Şakk-ı Kamer gibidir",
+    "Kelime-i şehadetin bürhanı içindedir",
+    "Ruh, vücud-u haricî giydirilmiş bir kanundur",
+    "Hayatsız vücud, adem gibidir",
+    "Hayat sebebiyle karınca küreden büyük olur",
+    "Nasraniyet İslâmiyete teslim olacak",
+    "Tebaî nazar, muhali mümkün görür",
+    "Kur'an âyine ister, vekil istemez",
+    "Mübtıl, bâtılı hak nazarıyla alır",
+    "Kudretin âyineleri çoktur",
+    "Temessülün aksamı muhtelifedir",
+    "Müstaid, müçtehid olabilir; müşerri' olamaz",
+    "Nur-u akıl, kalbden gelir",
+    "Dimağda meratib-i ilim muhtelifedir, mültebise",
+    "Hazmolmayan ilim telkin edilmemeli",
+    "Tahrib esheldir; zaîf, tahribci olur",
+    "Kuvvet hakka hizmetkâr olmalı",
+    "Bazan zıd, zıddını tazammun eder",
+    "Menfaatı esas tutan siyaset canavardır",
+    "Kuva-yı insaniye tahdid edilmediğinden cinayeti büyük olur",
+    "Bazan hayır, şerre vasıta olur",
+    "Gaye-i hayal olmazsa, enaniyet kuvvetleşir",
+    "Hayat-ı ihtilal; mevt-i zekat, hayat-ı ribadan çıkmış",
+    "Beşer hayatını isterse, enva'-ı ribayı öldürmeli",
+    "Beşer esirliği parçaladığı gibi, ecîrliği de parçalayacaktır",
+    "Gayr-ı meşru tarîk, zıdd-ı maksuda gider",
+    "Cebr ve İtizalde birer dane-i hakikat bulunur",
+    "Acz ve ceza' bîçarelerin kârıdır",
+    "Bazan küçük bir şey, büyük bir iş yapar",
+    "Bazılara bir an, bir senedir",
+    "Yalan, bir lafz-ı kâfirdir",
+    "Bir meclis-i misâlîde Şeriatla medeniyet-i hazıra, deha-i fennî ile hüda-yı şer'î müvazeneleri",
+    "Cehil, mecazı eline alsa hakikat yapar",
+    "Mübalağa zemm-i zımnîdir",
+    "Şöhret zalimedir",
+    "Din ile hayat kabil-i tefrik olduğunu zannedenler felâkete sebebdirler",
+    "Mevt, tevehhüm edildiği gibi dehşetli değil",
+    "Siyaset, efkârın âleminde bir şeytandır; istiaze edilmeli",
+    "Za'f, hasmı teşci' eder. Allah abdini tecrübe eder. Abd Allah'ını tecrübe edemez",
+    "Beğendiğin şeyde ifrat etme",
+    "İnadın gözü, meleği şeytan görür",
+    "Hakkı bulduktan sonra ehak için ihtilafı çıkarma",
+    "İslâmiyet, selm ve müsalemettir; dâhilde niza ve husumet istemez",
+    "İcad ve cem'-i ezdadda büyük bir hikmet var. Kudret elinde şems ve zerre birdir",
+    "Meziyetin varsa hafa türabında kalsın; tâ neşvünema bulsun",
+    "Allah'ın rahmet ve gadabından fazla tahassüs hatadır",
+    "İsraf sefahetin, sefahet sefaletin kapısıdır",
+    "Zaika telgrafçıdır, telziz ile baştan çıkarma",
+    "Niyet gibi, tarz-ı nazar dahi âdeti ibadete çevirir",
+    "Böyle zamanda tereffühde izn-i Şer'î bizi muhtar bırakmaz",
+    "Zaman olur ki, adem-i nimet nimettir",
+    "Her musibette, bir cihet-i nimet var",
+    "Büyük görünme küçülürsün",
+    "Hasletlerin yerleri değişse, mahiyetleri değişir",
+    "bizzât, hem akibet muraddır",
+    "Bir kısım desatir-i içtimaiye",
+    "Kadınlar yuvalarından çıkıp beşeri yoldan çıkarmış, yuvalarına dönmeli",
+    "Tasarruf-u kudretin vüs'ati, vesait ve muinleri reddeder",
+    "Melaike bir ümmettir; şeriat-ı fıtriye ile memurdur",
+    "Madde rikkat peyda ettikçe, hayat şiddet peyda eder",
+    "Maddiyyunluk, bir taun-u manevîdir",
+    "Vücudda atalet yok. İşsiz adam, vücudda adem hesabına işler",
+    "Riba, İslâm'a zarar-ı mutlaktır",
+    "Kur'an, kendi kendini himaye edip hâkimiyetini idame eder",
+    "Talim-i nazariyattan ziyade, tezkir-i müsellemata ihtiyaç var",
+    "Dallar semeratı rahmet namına takdim ediyor",
+    "Hakikî bütün elem dalalette, bütün lezzet imandadır. Hayal libasını giymiş muazzam bir hakikat"
+  ].map(function (b) { return sade(b).h; });
+  function basi(p) {
+    var x = sade(p.slice(0, 260)), n = 0;
+    BASI.forEach(function (b) {
+      if (x.h.indexOf(b) !== 0) return;
+      var son = x.yer[b.length - 1] + 1;
+      if (son > n && !/^['’‘-]?[a-zçğıöşüâîû]/i.test(p.slice(son))) n = son;
+    });
+    return n && n + /^[.:!)\]"”]*/.exec(p.slice(n))[0].length;
+  }
   /* Lemeat'taki gibi her kelimesi büyük harfle başlayan başlık */
   function adGibi(p) {
     var K = p.trim().split(/\s+/); if (K.filter(function (k) { return k.length > 2; }).length < 4 || p.length > 110 || /[.,;—"”\d]/.test(p) || /Nurs|Hâf|Talebe|Şakird|Şâkird|Kardeş|Çavuş|Bediüzzaman|Terzi|Bayram|Rahmet|Evet|Hâdimi|Mustafa|Avukat|Fakülte|^\s*İşte/.test(p)) return false;
@@ -45,7 +190,7 @@ window.HPBaslik = (function () {
   /* baskıdaki sayfa üstü yazısı ("ONUNCU SÖZ – ZEYL 113"): başlık değildir */
   function sayfaUstu(p) { p = p.replace(/[\u200e\u200f\u202a-\u202e]/g, ""); return p.length < 90 && /(^\W*[ıi]?\s*\.?\d{1,3}\s+\S.*|\D\s*\d{1,3}\s*)$/.test(p) && !/[a-zçğıöşü]{3}/.test(p.replace(/ŞUÂ?/g, "")); }
   /* yazılışından anlaşılmayan başlıklar (sade hâlleriyle) */
-  var BELLI = /^(?:cennetsözüneküçükbirzeylcehennemedairdir|hayatbirçeşittecelliivahdettir|hadisderayetesanayetişmekmuhal|icazilebeyanicazıkuran|fatihanınahirindeişaretolunanüçyolunbeyanı|onyedincimektubyirmibeşincilemanınzeyli|kuranımucizülbeyandalafzaicelalintevafukatılatifesindendir|birihtarbudokuzbasamaklarınhakikatlarınınesasıvemadeni|mahkemeninreisveazalarındanehemmiyetlibirhakkımıtalebederim|adliyevekiliyleverisaleinurlaalakadarmahkemelerinhakimleriylebirhasbihaldir|umumdostlarımahususanziyaretçilerebirözrümübeyanetmeyemecburoldum)$/;
+  var BELLI = /^(?:cennetsözüneküçükbirzeylcehennemedairdir|hayatbirçeşittecelliivahdettir|hadisderayetesanayetişmekmuhal|icazilebeyanicazıkuran|fatihanınahirindeişaretolunanüçyolunbeyanı|onyedincimektubyirmibeşincilemanınzeyli|kuranımucizülbeyandalafzaicelalintevafukatılatifesindendir|birihtarbudokuzbasamaklarınhakikatlarınınesasıvemadeni|mahkemeninreisveazalarındanehemmiyetlibirhakkımıtalebederim|adliyevekiliyleverisaleinurlaalakadarmahkemelerinhakimleriylebirhasbihaldir|umumdostlarımahususanziyaretçilerebirözrümübeyanetmeyemecburoldum|nükte|makamı|makamınınhaşiyesidir|ücüncümebhasınsonu|meseleimühimme|birmünacat|zeylulhubab)$/;
   function bul(p) {
     if (!p || p.length < 4 || (p.length < 90 && (sayfaUstu(p) || IMZA.test(sade(p).h)))) return null;
     if (p.length <= 170 && !ARAP.test(p) && BELLI.test(sade(p).h)) return { n: p.length, tam: true, buyuk: false };
@@ -55,7 +200,9 @@ window.HPBaslik = (function () {
       if (R_TAM.test(k) || (/^\s*[A-ZÇĞİÖŞÜ]/.test(p) && ((R_TAMU.test(k) && !/ edilen /.test(k)) || R_AD.test(k) || R_HAYAT.test(k)))) return { n: p.length, tam: true, buyuk: false };
     }
     if ((m = R_SUAL.exec(k))) return { n: m[0].length, tam: !p.slice(m[0].length).trim(), buyuk: false, satir: true };
-    if (p.length <= 170 && !ARAP.test(p) && (buyukHarfli(p) || adGibi(p) || (p.length <= 120 && R_FIKRA.test(kucuk(p))))) return { n: p.length, tam: true, buyuk: false };
+    if (/^\s*[A-ZÇĞİÖŞÜ]/.test(p) && (m = R_BAG.exec(k))) return { n: m[0].length, tam: !p.slice(m[0].length).trim(), buyuk: false, satir: true };
+    if (!/—\s*\d/.test(p.slice(0, 120)) && (m = basi(p))) return { n: m, tam: !p.slice(m).trim(), buyuk: false, satir: true };
+    if (p.length <= 170 && !ARAP.test(p) && (buyukHarfli(p) || adGibi(p) || (p.length <= 130 && R_FIKRA.test(kucuk(p))))) return { n: p.length, tam: true, buyuk: false };
     if ((m = R_SIRA.exec(k)) && m[2] && /^\s*[A-ZÇĞİÖŞÜ]/.test(p)) return { n: m[0].length, tam: !p.slice(m[0].length).trim(), buyuk: false };
     return null;
   }
