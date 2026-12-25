@@ -83,6 +83,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   #vakitler .vs small { display:block; font-size:.85rem; font-weight:700; color:#f3e3b5; text-align:left; }
   #vakitler .vs .sira { background:rgba(243,227,181,.24); outline:2px solid #f3e3b5; } #vakitler .vs .sira b, #vakitler .vs .sira span { color:#f3e3b5; }
   #vakitler .yer { display:block; margin:8px auto 10px; background:none; border:0; color:#f3e3b5; font-size:.95rem; text-decoration:underline; cursor:pointer; }
+  #vakitler .vs { cursor:pointer; } #vakitler .byk { margin-bottom:8px; }
   #vakitler .kpt { width:100%; min-height:50px; border-radius:14px; border:1.5px solid rgba(255,255,255,.35); background:rgba(255,255,255,.12); color:var(--ustyazi); font-weight:800; font-size:1.05rem; cursor:pointer; }
   .perde { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:20; display:flex; align-items:flex-end; justify-content:center; padding-bottom:var(--kb,0px); }
   .perde.tonP, .perde.gecP { z-index:45; }
@@ -2406,10 +2407,11 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var g = s.gun[0];
       vk.innerHTML = '<div class="vkK"><h3>🕌 Namaz Vakitleri</h3><div class="tr">' + g.getDate() + " " + AYLAR[g.getMonth()] + " " + g.getFullYear() + " " + GUNLER[g.getDay()] + '</div><div class="vs">' + AD.map(function (_, i) {
         return "<div" + (i === s.i ? ' class="sira"' : "") + "><b>" + AD[i][1] + (i === s.i ? "<small>" + sure(s.t - simdi) + " kaldı</small>" : "") + "</b><span>" + ss(s.gun[i]) + "</span></div>";
-      }).join("") + '</div><button class="yer" type="button">📍 ' + (y ? y.ad : "") + ' · değiştir</button><button class="kpt" type="button">Kapat</button></div>';
+      }).join("") + '</div><button class="yer" type="button">📍 ' + (y ? y.ad : "") + ' · değiştir</button><button class="byk kpt" type="button">🔍 Büyük yazıyla göster</button><button class="kpt son" type="button">Kapat</button></div>';
       vk.style.opacity = "1"; vk.classList.add("acik");
       vk.querySelector(".yer").onclick = function (e) { e.stopPropagation(); vakitleriKapat(); sec(yeniYerdenSonra); };
-      vk.querySelector(".kpt").onclick = function (e) { e.stopPropagation(); vakitleriKapat(); };
+      HPBuyukVakit.bagla(vk, vakitleriKapat, true);
+      vk.querySelector(".son").onclick = function (e) { e.stopPropagation(); vakitleriKapat(); };
       clearTimeout(vkZaman); vkZaman = setTimeout(vakitleriKapat, 8000);
     }
     function yeniYerdenSonra() { var n = 0; (function bak() { var y = yer(); if (y && oku("ko_dvakitYer") === y.id && sira(new Date())) vakitleriGoster(); else if (++n < 40) setTimeout(bak, 300); })(); }
@@ -2615,6 +2617,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   addEventListener("pagehide", kaydet);
 })();
 </script>
+<script src="../oku/buyukvakit.js?v=20261225a"></script>
 <script src="../oku/sure.js?v=20261225s2"></script>
 <script src="../oku/takip.js?v=20261225a"></script>
 <script>/* Okuma ölçümü: yalnız yöneticinin Gençler listesindeki kişide çalışır */

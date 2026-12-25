@@ -83,7 +83,9 @@ button{font:inherit;font-size:calc(var(--b)*8);min-height:calc(var(--b)*15);bord
     cizili = yeni; m.className = "var"; m.style.setProperty("--sira", B.map(function (x, i) { return i === s ? "1.55fr" : "1fr"; }).join(" ")); m.innerHTML = yeni;
   }
   /* Widget'ten açılan sayfa kapanır, ana ekrana dönülür; tarayıcı kapatmaya izin vermezse okuma uygulaması açılır */
-  $("kapat").onclick = function () { window.close(); setTimeout(function () { if (history.length > 1) history.back(); setTimeout(function () { location.replace("../oku/"); }, 400); }, 250); };
+  $("kapat").onclick = function () {
+    try { if (parent !== window && parent.HPBuyukVakit) { parent.HPBuyukVakit.kapat(); return; } } catch (e) {}   /* okuma sayfasının üstünde açıldıysa */
+    window.close(); setTimeout(function () { if (history.length > 1) history.back(); setTimeout(function () { location.replace("../oku/"); }, 400); }, 250); };
   ciz(); setInterval(ciz, 1000);
   var tazele = function () { if (!L[anahtar(Math.floor((Date.now() + TR) / G) + 3)]) getir(); };
   tazele(); addEventListener("online", tazele);
