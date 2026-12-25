@@ -255,7 +255,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   /* Çubuğun üstünde ayrı açılan "kopyalama nasıl genişletilir" bilgisi */
   .aracSar { display:flex; flex-direction:column; align-items:center; gap:7px; pointer-events:none; }
   .aracSar > * { pointer-events:auto; }
-  .aracIp { box-sizing:border-box; width:290px; max-width:100%; padding:10px 14px 4px; border-radius:16px; background:var(--card,#fffdf8); color:var(--ink); border:2px solid #d9ad3f; box-shadow:0 6px 22px rgba(0,0,0,.4); font:600 .95rem/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .aracIp { position:absolute; z-index:40; box-sizing:border-box; overflow:auto; width:290px; max-width:calc(100vw - 12px); padding:10px 14px 4px; border-radius:16px; background:var(--card,#fffdf8); color:var(--ink); border:2px solid #d9ad3f; box-shadow:0 6px 22px rgba(0,0,0,.4); font:600 .95rem/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
   .aracIp label { display:flex; align-items:center; gap:8px; min-height:40px; margin-top:4px; color:var(--soft); font-size:.88rem; font-weight:700; cursor:pointer; }
   .aracIp input { width:20px; height:20px; margin:0; accent-color:#c9a24a; }
   .aracKutu button { flex:0 1 auto; width:42px; border:1.5px solid #d9ad3f; border-radius:10px; background:var(--dB,#fbf0d6); color:var(--dY,#245e4a); min-width:0; min-height:42px; padding:0; cursor:pointer; display:grid; place-items:center; }
@@ -278,7 +278,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .rnk.t-cerceve { box-shadow:0 0 0 2px var(--rc); border-radius:3px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
   .aracKutu button:active { background:rgba(36,94,74,.22); }
   :root[data-theme=dark] .aracKutu button:active { background:rgba(255,255,255,.22); }
-  /* Mana kutusu: basılı tutulan kelimenin/terkibin lügat manası, Arapça ibarenin meali */
+  /* Mana kutusu (düğmelerin üstünde): basılı tutulan kelimenin/terkibin lügat manası, Arapça ibarenin meali */
   .manaKutu { position:absolute; z-index:40; box-sizing:border-box; overflow:auto; overscroll-behavior:contain; padding:12px 14px; border-radius:16px; background:var(--card,#fffdf8); color:var(--ink); border:2px solid #d9ad3f; box-shadow:0 6px 22px rgba(0,0,0,.4); }
   .mnS + .mnS { margin-top:9px; padding-top:9px; border-top:1px solid var(--line); }
   .mnS b { display:block; color:var(--dY,#245e4a); font-size:1.02rem; font-weight:800; }
@@ -2211,34 +2211,51 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (navigator.share) navigator.share({ text: metin }).catch(function () {});
       else kopyala(metin);
     }
-    /* Mana kutusu: seçimin lügatte ya da mealde karşılığı varsa araç çubuğuyla birlikte, kelimenin altında
-       (altta yer yoksa çubuğun üstünde) görünür; karşılığı yoksa hiç görünmez. */
+    /* Çubuğun üstündeki pencere (manaKat): önce kopyalama tarifi, o kalkınca kelimenin manası / ibarenin meali.
+       İkisi aynı anda görünmez; manası olmayan kelimede yalnız tarif çıkar. Seçimin altındaki metin hep açık kalır. */
     function manaSil() { if (manaKat) { manaKat.remove(); manaKat = null; } }
-    function manaCiz(ilk, son) {
-      manaSil();
+    function ustSinirVer() { return window.koUst ? window.koUst() : 100; }
+    /* Yeri çubuğun üstü. Orada yer yoksa (sayfa başı) ekranın en altına, seçilen yerden uzağa iner. */
+    function pencereKoy(k, ilk) {
+      var cub = aracKat.getBoundingClientRect(), cubAltta = cub.top > ilk.bottom;
+      k.style.visibility = "hidden"; document.body.appendChild(k); manaKat = k;
+      var gen = k.offsetWidth, boy = k.offsetHeight, orta = k.classList.contains("aracIp") ? cub.left + cub.width / 2 : innerWidth / 2;
+      var altSinir = cubAltta ? cub.top - 8 : innerHeight - 12;
+      var ustYer = cubAltta ? 0 : cub.top - 8 - ustSinirVer(), altYer = Math.max(130, altSinir - ilk.bottom - 3.5 * ilk.height);   /* altta kalırsa seçimden sonraki üç satır kadar yer açık */
+      var uste = !cubAltta && (ustYer >= (k.classList.contains("aracIp") ? boy : Math.min(boy, 110)) || ustYer >= altYer);
+      var yer = uste ? Math.max(90, ustYer) : altYer; boy = Math.min(boy, yer);
+      k.style.maxHeight = yer + "px";
+      k.style.left = (scrollX + Math.max(6, Math.min(orta - gen / 2, innerWidth - 6 - gen))) + "px";
+      k.style.top = (scrollY + (uste ? cub.top - 8 : altSinir) - boy) + "px";
+      k.style.visibility = "visible";
+    }
+    function manaCiz(ilk) {
       if (!window.RKLugat || !aktifP) return;
       var L = RKLugat.bul(aktifP.textContent, aktifSec.off, aktifSec.len); if (!L.length) return;
       var k = document.createElement("div"); k.className = "manaKutu"; k.innerHTML = manaHtml(L);
-      var gen = Math.min(innerWidth - 20, 420), ustSinir = (window.koUst ? window.koUst() : 100);
-      var cub = aracKat.getBoundingClientRect(), altYer = innerHeight - Math.max(son.bottom, cub.bottom) - 20, ustYer = cub.top - ustSinir - 8;
-      k.style.width = gen + "px"; k.style.left = (scrollX + (innerWidth - gen) / 2) + "px"; k.style.visibility = "hidden";
-      document.body.appendChild(k); manaKat = k;
-      var boy = k.offsetHeight, alta = altYer >= Math.min(boy, 220) || altYer >= ustYer;
-      var yer = Math.max(90, alta ? altYer : ustYer); boy = Math.min(boy, yer);
-      k.style.maxHeight = yer + "px";
-      k.style.top = (scrollY + (alta ? Math.max(son.bottom, cub.bottom) + 8 : cub.top - 8 - boy)) + "px";
-      k.style.visibility = "visible";
+      k.style.width = Math.min(innerWidth - 20, 420) + "px";
+      pencereKoy(k, ilk);
     }
-    /* Kelimeye basılı tutunca çubuğun üstünde ayrı açılan bilgi: herhangi bir yere dokununca kalkar, "Tekrar gösterme" seçilince bir daha çıkmaz */
-    var GENIS_BILGI = "rk_genis_bilgi";
+    /* Kopyalama tarifi: birkaç saniyede kendiliğinden ya da bir yere dokununca kalkar; "Tekrar gösterme" seçilince bir daha çıkmaz */
+    var GENIS_BILGI = "rk_genis_bilgi", BILGI_SURE = 6000, bilgiZ = 0;
     function genisBilgiKapali() { try { return localStorage.getItem(GENIS_BILGI) === "0"; } catch (e) { return false; } }
+    function bilgiAcik() { return !!(manaKat && manaKat.classList.contains("aracIp")); }
+    function bilgiBekle(ms) {
+      var sec = aktifSec; clearTimeout(bilgiZ);
+      if (ms) sec.bilgiSon = Date.now() + ms;
+      bilgiZ = setTimeout(function () {
+        if (aktifSec !== sec || sec.bilgiKapandi) return;
+        sec.bilgiKapandi = true; sec.bilgiBitti = Date.now();
+        if (!aracSKayb && !sec.renkli) aracCiz();   /* kaydırma sürüyorsa durunca zaten yeniden çizilir */
+      }, Math.max(0, sec.bilgiSon - Date.now()));
+    }
     function genisBilgi() {
       var d = document.createElement("div"); d.className = "aracIp";
       d.innerHTML = 'Kopyalamayı genişletmek için kopyalamak istediğiniz en son kelimeye tıklayınız.<label><input type="checkbox">Tekrar gösterme</label>';
       d.onclick = function (e) { e.stopPropagation(); if (!e.target.closest("label")) { aktifSec.bilgiKapandi = true; aracCiz(); } };
       d.querySelector("input").onchange = function () {
-        try { localStorage.setItem(GENIS_BILGI, "0"); } catch (e) {}
-        aracCiz();
+        try { if (this.checked) localStorage.setItem(GENIS_BILGI, "0"); else localStorage.removeItem(GENIS_BILGI); } catch (e) {}
+        bilgiBekle(this.checked ? 1500 : BILGI_SURE);   /* işaret görünsün, sonra kalksın */
       };
       return d;
     }
@@ -2274,17 +2291,19 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         b.onclick = function (e) { e.stopPropagation(); d[2](); };
         yer.appendChild(b);
       }); });
-      if (!aktifSec.renkli && !aktifSec.bilgiKapandi && !genisBilgiKapali()) sar.appendChild(genisBilgi());
       sar.appendChild(kutu); document.body.appendChild(sar); aracKat = sar;
       var olcu = sar.getBoundingClientRect(), marj = 6, genislik = olcu.width, yukseklik = olcu.height;
       var merkezX = rc.left + scrollX + rc.width / 2;
       var sol = merkezX - genislik / 2;
       sol = Math.max(scrollX + marj, Math.min(sol, scrollX + innerWidth - marj - genislik));
-      var ustY = Math.max(scrollY + 8, rc.top + scrollY - 8 - yukseklik);
-      /* bilgi açıkken üstte yer yoksa ikisi birlikte kelimenin altına iner, kelimeyi örtmez */
-      if (sar.querySelector(".aracIp") && rc.top - 8 - yukseklik < (window.koUst ? window.koUst() : 8)) ustY = R[R.length - 1].bottom + scrollY + 8;
-      sar.style.left = sol + "px"; sar.style.top = ustY + "px"; sar.style.visibility = "visible";
-      if (aktifSec.renkli) manaSil(); else manaCiz(rc, R[R.length - 1]);
+      /* çubuk seçimin üstünde; üstte yer yoksa (sayfa başı) ekranın altında durur, alttaki satırları örtmez */
+      var enUst = Math.min.apply(null, R.map(function (x) { return x.top; })), ustY = enUst - 8 - yukseklik;
+      if (ustY < ustSinirVer() - 6) ustY = innerHeight - 12 - yukseklik;
+      sar.style.left = sol + "px"; sar.style.top = (ustY + scrollY) + "px"; sar.style.visibility = "visible";
+      manaSil();
+      if (aktifSec.renkli) return;
+      if (!aktifSec.bilgiKapandi && !genisBilgiKapali()) { pencereKoy(genisBilgi(), rc); bilgiBekle(aktifSec.bilgiSon ? 0 : BILGI_SURE); }
+      else manaCiz(rc);
     }
     function secimYap(off, len) { aktifSec.off = off; aktifSec.len = len; aktifSec.metin = gorunenMetin(aktifP, off, len); }
     function secimRenkleri() {
@@ -2329,10 +2348,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     document.addEventListener("click", function (e) {
       if (!aracKat) return;
       if (basisSuruyor && e.detail) { basisSuruyor = false; e.stopPropagation(); return; }
-      if (aracKat.contains(e.target) || (manaKat && manaKat.contains(e.target))) {
-        if (!aracKat.contains(e.target) && aracKat.querySelector(".aracIp")) { aktifSec.bilgiKapandi = true; aracCiz(); }
-        return;
-      } /* araç çubuğunun kendi düğmeleri normal tıklamasını yapsın */
+      if (aracKat.contains(e.target) || (manaKat && manaKat.contains(e.target))) return; /* araç çubuğunun kendi düğmeleri normal tıklamasını yapsın */
       /* araç çubuğu açıkken içerik üzerindeki bu dokunuş, alttaki okuma çubuğunu
          (kaydırma menüsünü) tetiklemesin — sadece seçimi genişletsin ya da kapatsın */
       e.stopPropagation();
@@ -2347,7 +2363,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         }
       }
       /* bilgi penceresi açıkken dışarıya ilk dokunuş yalnız pencereyi kapatır; seçim ve düğmeler kalır */
-      if (aracKat.querySelector(".aracIp")) { aktifSec.bilgiKapandi = true; aracCiz(); return; }
+      if (bilgiAcik()) { aktifSec.bilgiKapandi = true; aracCiz(); return; }
+      if (aktifSec.bilgiBitti && Date.now() - aktifSec.bilgiBitti < 800) return;   /* tarif tam o anda kendiliğinden kalktı */
       aracKapat();
     }, true);
     addEventListener("resize", function () { if (aracKat) aracCiz(); });
