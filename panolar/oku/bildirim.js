@@ -433,7 +433,7 @@
 
   /* ===================== İnternetsiz okuma ===================== */
   var INDIR_V = "10";
-  var RISALE_KOD = ["asa", "barla", "emirdag", "icaz", "imankufur", "kastamonu", "lemalar", "mektubat", "mesnevi", "muhakemat", "sikke", "sozler", "sualar", "tarihce"];
+  var RISALE_KOD = ["asa", "barla", "emirdag", "icaz", "imankufur", "kastamonu", "lemalar", "mektubat", "mesnevi", "muhakemat", "ossozler", "sikke", "sozler", "sualar", "tarihce"];
   function indir(zorla) {
     if (!window.caches || !navigator.onLine) return Promise.resolve(false);
     var son = +LSg("hp_indir_t") || 0;
