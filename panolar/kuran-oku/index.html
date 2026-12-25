@@ -3106,7 +3106,7 @@ HPTon.uygula();
       var L = [], y0 = scrollY;
       [].forEach.call(document.querySelectorAll("#icerik " + BIRIM.split(", ").join(", #icerik ")), function (e) {
         var R = e.classList.contains("ay") || e.classList.contains("duaS") ? e.getClientRects() : [e.getBoundingClientRect()];
-        for (var i = 0; i < R.length; i++) if (R[i].height > 2) L.push({ t: R[i].top + y0, b: R[i].bottom + y0 });
+        for (var i = 0; i < R.length; i++) if (R[i].height > 2) L.push({ t: R[i].top + y0, b: R[i].bottom + y0, e: e });
       });
       return L;
     }
@@ -3583,6 +3583,12 @@ HPTon.uygula();
        (hangisi daha yakınsa) kaydırılır; alttaki yarım satır örtüyle gizlenir. */
     /* Ekranın en üstündeki şerit: başlık varsa başlığın altı, tam ekranda ekranın en üstü (saat/pil çubuğu dahil) */
     function bantBas() { if (tamAcik && tamMi()) return prob.offsetHeight; var h = document.querySelector("header"), bt = document.getElementById("ustBant"); return /\b(tam|oto)\b/.test(document.documentElement.className) || !h ? (bt ? bt.offsetHeight : 0) : (document.getElementById("ustBant").offsetHeight + h.offsetHeight); }
+    /* Yarım satır önceki sayfanın son satırıysa (altındaki satır yeni sayfadaysa) yazı geri alınmaz, yoksa sayfa numarası ve kalınan yer
+       bir önceki sayfaya dönerdi: yeni sayfanın başı üste oturur. Sayfa sınırı yoksa null, varsa kaydırılacak mesafe döner. */
+    function sayfaBasi(L, yarim, ust) {
+      var s = null; L.forEach(function (x) { if (x.t > yarim.b - 1 && (!s || x.t < s.t)) s = x; });
+      var sf = s && s.e.closest(".sayfa"); return sf && sf !== yarim.e.closest(".sayfa") ? sf.getBoundingClientRect().top - ust : null;
+    }
     function oturt(enFazla) {   /* enFazla: bundan uzağa kaydırılmaz */
       /* tam mushaf sayfasında: ekranda çoğu görünen sayfa yerine oturur */
       var tamE = tamMi() && tamOrta(); if (tamE && !tamE.classList.contains("uzun")) { kay(tamYer(tamE)); return; }
@@ -3594,7 +3600,7 @@ HPTon.uygula();
       for (i = 0; i < L.length; i++) if (L[i].t > yarim.b - 1 && L[i].t < sonraki) sonraki = L[i].t;
       var yukari = yarim.t - y, asagi = sonraki < Infinity ? sonraki - y : Infinity;
       var fark = Math.abs(yukari) <= Math.abs(asagi) ? yukari : asagi;
-      if (enFazla && Math.abs(fark) > enFazla) return;
+      if (enFazla) { var sb = sayfaBasi(L, yarim, ust); if (sb != null) fark = sb; if (Math.abs(fark) > enFazla) return; }
       kay(Math.max(0, Math.min(enCok(), Math.round(scrollY + fark))));
     }
     /* Başlık gizlenince açılan yerde yarım satır kalırsa (örtülünce boşluk gibi duruyordu) yazı birkaç piksel kayıp yerine oturur.
