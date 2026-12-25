@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<!-- Namaz vakitleri, iri yazıyla tam ekran. Ana ekrandaki Namaz Vakti widget'inin vakit kutularına dokununca açılır:
+     vakit/?yer=<Diyanet ilçe no>&ad=<yer adı>. Yer verilmezse okuma uygulamasında seçili yer (ko_dyer), o da yoksa Konya. -->
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../ikon/okuma-192.png">
+<title>Namaz vakitleri</title>
+<script src="../oku/ton.js?v=20261225a"></script>
+<style>
+:root{--ink:#10241c;--soft:#3f4f46;--dB:#fbe7b4;--dY:#17483a;--altin:#c8952a}
+:root[data-theme=dark]{--ink:#fffaf0;--soft:#e2d8c2;--dB:#4a4a3a;--dY:#ffe08a;--altin:#e6bb4f}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg)}
+html::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#000}
+body{--b:min(1vw,.56vh);display:flex;flex-direction:column;gap:calc(var(--b)*2);height:100dvh;color:var(--ink);font-family:system-ui,Roboto,"Segoe UI",sans-serif;font-weight:700;line-height:1.1;
+ padding:calc(env(safe-area-inset-top,0px) + var(--b)*2.5) calc(var(--b)*3) calc(env(safe-area-inset-bottom,0px) + var(--b)*2.5);-webkit-text-size-adjust:none;text-size-adjust:none;overflow:hidden}
+header{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--b)*3);padding:0 calc(var(--b)*2)}
+#saat{font-size:calc(var(--b)*17);font-variant-numeric:tabular-nums}
+#gun{text-align:right;font-size:calc(var(--b)*5.4);color:var(--soft)}
+#gun b{display:block;color:var(--ink)}
+main{flex:1;min-height:0;display:grid;grid-template-rows:repeat(6,1fr);gap:calc(var(--b)*1.6)}
+.v{display:flex;flex-direction:column;justify-content:center;min-height:0;padding:0 calc(var(--b)*4);border:2px solid var(--cerceve);border-radius:16px;background:var(--card)}
+.v div{display:flex;align-items:baseline;justify-content:space-between;font-size:calc(var(--b)*11.4)}
+.v div span:last-child{font-size:calc(var(--b)*14);font-variant-numeric:tabular-nums}
+.v p{font-size:calc(var(--b)*7);text-align:center;white-space:nowrap}
+.v.s{border:4px solid var(--altin);background:var(--dB);color:var(--dY)}
+main.var{grid-template-rows:var(--sira)}
+#ileti{align-self:center;text-align:center;font-size:calc(var(--b)*8);grid-row:1/-1;line-height:1.35}
+button{font:inherit;font-size:calc(var(--b)*8);min-height:calc(var(--b)*15);border:2px solid var(--altin);border-radius:16px;background:var(--dB);color:var(--dY)}
+/* Yan çevrilmiş telefon: vakitler iki sıra, üçer kutu */
+@media (orientation:landscape){
+ body{--b:min(.52vw,1vh)}
+ main,main.var{grid-template-rows:1fr 1fr;grid-template-columns:repeat(3,1fr)}
+ #saat{font-size:calc(var(--b)*14)}#gun b{display:inline}
+ .v div{flex-direction:column;align-items:center;font-size:calc(var(--b)*8.6)}.v div span:last-child{font-size:calc(var(--b)*12)}.v p{font-size:calc(var(--b)*5.2)}
+ button{min-height:calc(var(--b)*13)}
+ #ileti{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<header><div id="saat"></div><div id="gun"></div></header>
+<main id="liste"><p id="ileti">Vakitler alınıyor…</p></main>
+<button type="button" id="kapat">Kapat</button>
+<script>
+(function () {
+  var AD = ["İmsak", "Güneş", "Öğle", "İkindi", "Akşam", "Yatsı"], ALAN = ["Imsak", "Gunes", "Ogle", "Ikindi", "Aksam", "Yatsi"], G = 864e5, TR = 3 * 36e5;
+  var $ = function (i) { return document.getElementById(i); }, oku = function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  var q = new URLSearchParams(location.search), app = oku("ko_dyer"), no = q.get("yer");
+  var yer = /^\d{1,6}$/.test(no || "") ? { id: no, ad: (q.get("ad") || "").slice(0, 40) } : app && app.id ? app : { id: "9676", ad: "Konya" };
+  var KAYIT = "hp_vakit_" + yer.id, L = oku(KAYIT) || (String(oku("ko_dvakitYer")) === String(yer.id) && oku("ko_dvakit")) || {}, hata = false, cizili = "";
+  var iki = function (n) { return ("0" + n).slice(-2); };
+  /* Saatler telefonun saat diliminden bağımsız, Türkiye saatiyle (UTC+3) */
+  var anahtar = function (g) { var x = new Date(g * G); return iki(x.getUTCDate()) + "." + iki(x.getUTCMonth() + 1) + "." + x.getUTCFullYear(); };
+  var ani = function (g, s) { var p = s.split(":"); return g * G - TR + (+p[0] * 60 + +p[1]) * 6e4; };
+  function getir() {
+    return fetch("https://ezanvakti.emushaf.net/vakitler/" + yer.id).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+      var M = {}; j.forEach(function (x) { M[x.MiladiTarihKisa] = ALAN.map(function (k) { return String(x[k]).slice(0, 5); }); });
+      if (!Object.keys(M).length) throw 0;
+      L = M; hata = false; try { localStorage.setItem(KAYIT, JSON.stringify(M)); } catch (e) {}
+    }).catch(function () { hata = true; }).then(ciz);
+  }
+  function kalan(ms) { var d = Math.max(1, Math.ceil(ms / 6e4)), s = Math.floor(d / 60); return (s ? s + " saat " : "") + (d % 60 || !s ? d % 60 + " dakika " : "") + "kaldı"; }
+  function ciz() {
+    var n = Date.now(), t = new Date(n + TR), bugun = Math.floor((n + TR) / G), g = bugun, B = L[anahtar(g)];
+    $("saat").textContent = iki(t.getUTCHours()) + ":" + iki(t.getUTCMinutes());
+    /* Yatsıdan sonra yarının vakitleri gösterilir */
+    if (B && ani(g, B[5]) <= n && L[anahtar(g + 1)]) B = L[anahtar(++g)];
+    var tarih = new Date(g * G).toLocaleDateString("tr-TR", { timeZone: "UTC", day: "numeric", month: "long", weekday: "long" }).split(" ");
+    $("gun").innerHTML = "<b></b> <span></span>"; $("gun").firstChild.textContent = yer.ad || "";
+    $("gun").lastChild.textContent = tarih.slice(0, 2).join(" ") + (g > bugun ? ", yarın" : " " + (tarih[2] || ""));
+    var m = $("liste");
+    if (!B) { m.className = ""; cizili = ""; m.innerHTML = '<p id="ileti"></p>'; m.firstChild.textContent = hata ? "Vakitler alınamadı. İnternet bağlantınızı kontrol edin." : "Vakitler alınıyor…"; return; }
+    var s = B.findIndex(function (x) { return ani(g, x) > n; }), yeni = B.map(function (x, i) {
+      return '<div class="v' + (i === s ? " s" : "") + '"><div><span>' + AD[i] + "</span><span>" + x.replace(/[^\d:]/g, "") + "</span></div>" + (i === s ? "<p>" + kalan(ani(g, x) - n) + "</p>" : "") + "</div>";
+    }).join("");
+    if (yeni === cizili) return;
+    cizili = yeni; m.className = "var"; m.style.setProperty("--sira", B.map(function (x, i) { return i === s ? "1.55fr" : "1fr"; }).join(" ")); m.innerHTML = yeni;
+  }
+  /* Widget'ten açılan sayfa kapanır, ana ekrana dönülür; tarayıcı kapatmaya izin vermezse okuma uygulaması açılır */
+  $("kapat").onclick = function () { window.close(); setTimeout(function () { if (history.length > 1) history.back(); setTimeout(function () { location.replace("../oku/"); }, 400); }, 250); };
+  ciz(); setInterval(ciz, 1000);
+  var tazele = function () { if (!L[anahtar(Math.floor((Date.now() + TR) / G) + 3)]) getir(); };
+  tazele(); addEventListener("online", tazele);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { ciz(); tazele(); } });
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(function () {});
+})();
+</script>
+</body>
+</html>

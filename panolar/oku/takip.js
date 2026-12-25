@@ -3,6 +3,7 @@
  * listede değilse hiçbir şey ölçülmez ve gönderilmez. Listedekiler için bir yer okunurken yalnız şunlar tutulur:
  *   etkin süre, hareketsiz süre (HAREKET sn dokunulmazsa gerisi), sayfadan çıkıp dönme sayısı ve dışarıda geçen süre,
  *   her sayfada kalınan süre, sona varıldı mı, "Okudum" işareti. Çıkınca hangi uygulamaya geçildiği bilinemez.
+ * Aynı ölçüm aile takibi açık olan telefonda da çalışır (oku/aile.js: HPAile.olcum); o kişi Gençler listesinde değilse gencOlcum gönderilmez.
  * Kullanım: HPTakip(function () { return { pano, y (yer kimliği), yer (adı), gs, ge (dönemin ilk ve son günü), ok } | null }, sayfaOgeleri, linkteki ad) */
 (function () {
   "use strict";
@@ -37,12 +38,13 @@
   }
   window.HPTakip = function (bilgi, sayfaOgeleri, linkAd) {
     try { if (window.HP_PANO_ONIZ || LSg("hp_key")) return; } catch (e) { return; }   /* yöneticinin telefonu ve pano denemesi ölçülmez */
-    var ad0 = linkAd || (LSg("hp_oku_kayitsiz") ? "" : LSg("hp_oku_ad")) || "", a0 = LSg("hp_oku_a") || ""; if (!ad0) return;
+    var ad0 = linkAd || (LSg("hp_oku_kayitsiz") ? "" : LSg("hp_oku_ad")) || "", a0 = LSg("hp_oku_a") || "", genc = false, basladi = false, aile = function () { return window.HPAile && HPAile.acik(); };
     /* gelen linkteki ad telefondaki adla aynı değilse aracı bilgisi ona ait değildir */
     if (LSg("hp_oku_ad") && LSg("hp_oku_ad") !== ad0) a0 = "";
-    listedeMi(ad0, a0).then(function (evet) { if (evet) basla(); });
+    if (aile()) basla();
+    if (ad0) listedeMi(ad0, a0).then(function (evet) { if (!evet) return; genc = true; kuyruk().forEach(function (b) { gonder(b); }); basla(); });
     function basla() {
-      kuyruk().forEach(function (b) { gonder(b); });
+      if (basladi) return; basladi = true;
       var O = null, son = Date.now(), tik = Date.now(), gizli = document.hidden ? Date.now() : 0, gon = Date.now(), H = new Map();
       function ac(x) {
         O = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), x: x, b: Date.now(), a: 0, h: 0, c: 0, d: 0, pg: {}, son: 0, ok0: x.ok ? 1 : 0 };   /* ok0: açıldığında zaten işaretliydi */
@@ -56,6 +58,8 @@
         if (!O || (O.a + O.h < 5 && (O.ok0 || !O.x.ok))) return;   /* 5 saniyeden kısa açılış, orada "Okudum" denmediyse yazılmaz */
         var S = sayfa(O.x), pg = S.slice(0, 120).map(function (el, i) { return [Math.round(O.pg[i] || 0), oku(el)]; }), x = O.x;
         gon = Date.now();
+        if (aile()) HPAile.olcum({ id: O.id, pano: x.pano, y: x.y, yer: x.yer, gs: x.gs, ge: x.ge, e: Math.round(O.a), pg: pg, ok: x.ok && !O.ok0 ? 1 : 0 });
+        if (!genc) return;
         return gonder({ op: "gencOlcum", ad: ad0, a: a0, id: O.id, pano: x.pano, y: x.y, yer: x.yer, gs: x.gs, ge: x.ge, b: O.b, s: Date.now(), e: Math.round(O.a), h: Math.round(O.h), c: O.c, d: Math.round(O.d), pg: pg, son: O.son, ok: x.ok && !O.ok0 ? 1 : 0 });
       }
       function say() {

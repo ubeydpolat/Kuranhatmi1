@@ -1,11 +1,13 @@
 /* Risale-i Nur lügati ve Arapça ibarelerin meali.
    Veri: lugat/kelime.json [kelime, mana, (varsa) ek alınca değişen kökü], lugat/terkip.json [terkip, mana], lugat/meal.json [Arapça, meal, kaynak].
+   lugat/osmanlica.json {kelime:{kelime: yazılış}, terkip:{terkip: yazılış}}: Osmanlıca yazılışlar; iki manası ayrı yazılan
+   kelimede yazılış dizidir. Yalnız teyit edilenler durur; olmayan kelimede yazılış gösterilmez.
    Kelimeler sözlükte yalın hâliyle durur; metindeki ekli hâli ("mevcudatın", "Rahmetten") burada ekleri
    ayrılarak bulunur. Arapça ibareler harekesiz ve elifsiz iskeletiyle karşılaştırılır; böylece aynı ayetin
    farklı imlâları (السَّمَاوَات / السَّمٰوَات) tek kayıtla eşleşir. */
 (function () {
   "use strict";
-  var KEL = {}, KELF = {}, TER = {}, MEAL = [], HAM = { kelime: [], terkip: [], meal: [] }, hazir = null;
+  var KEL = {}, KELF = {}, TER = {}, MEAL = [], HAM = { kelime: [], terkip: [], meal: [] }, hazir = null, OSM = { kelime: {}, terkip: {} };
 
   function kucuk(s) { return String(s == null ? "" : s).replace(/İ/g, "i").replace(/I/g, "ı").toLowerCase().replace(/[’‘`´]/g, "'"); }
   function sade(s) { return s.replace(/â/g, "a").replace(/î/g, "i").replace(/û/g, "u"); }
@@ -101,6 +103,14 @@
     return bul;
   }
 
+  function osmanlica(tur, ad) { var y = (OSM[tur] || {})[ad]; return y ? [].concat(y) : []; }
+  function kayit(tur, x) { return { tur: tur, ad: x[0], mana: x[1], osm: osmanlica(tur, x[0]).join(" / ") }; }
+  /* Osmanlıca yazıyla arama: hareke, hemze ve harf çeşidi farkları (ڭ گ ك, ە ة ه) önemsenmez */
+  function osmDuz(s) {
+    return s.replace(/[\u064B-\u065F\u0670\u0640\u200C\u200D]/g, "").replace(/[آأإٱ]/g, "ا").replace(/ؤ/g, "و").replace(/[ئىیې]/g, "ي").replace(/[ڭگک]/g, "ك")
+      .replace(/[ەةۀھہ]/g, "ه").replace(/ء/g, "").replace(/\s+/g, " ").trim();
+  }
+
   /* Paragraf metninde [off, off+len) aralığına denk gelen terkip ve kelimeler */
   /* Yalnız basılan kelimenin manası; kelime bir terkibin parçasıysa o terkibin manası.
      Seçim bir kelimeyi ya da terkibi aşıp genişletildiyse mana verilmez. */
@@ -113,11 +123,11 @@
       var t = terkipBul(L, i);
       if (t && t.j >= bit && (!enIyi || t.j - t.i > enIyi.j - enIyi.i)) enIyi = t;
     }
-    if (enIyi) return [{ tur: "terkip", ad: enIyi.kayit[0], mana: enIyi.kayit[1] }];
+    if (enIyi) return [kayit("terkip", enIyi.kayit)];
     sec = sec.filter(function (n) { return !L[n].baglac; });
     if (sec.length !== 1) return [];
     var k = kelime(L[sec[0]].ham);
-    return k ? [{ tur: "kelime", ad: k[0], mana: k[1] }] : [];
+    return k ? [kayit("kelime", k)] : [];
   }
 
   /* ---------- Arapça ---------- */
@@ -160,12 +170,13 @@
   function al(ad) { return fetch("lugat/" + ad + ".json").then(function (r) { if (!r.ok) throw new Error(ad); return r.json(); }); }
   function yukle() {
     if (hazir) return hazir;
-    hazir = Promise.all([al("kelime"), al("terkip"), al("meal")]).then(function (v) {
-      kur(v[0], v[1], v[2]);
+    hazir = Promise.all([al("kelime"), al("terkip"), al("meal"), al("osmanlica").catch(function () { return null; })]).then(function (v) {
+      kur(v[0], v[1], v[2], v[3]);
     }).catch(function (e) { hazir = null; throw e; });
     return hazir;
   }
-  function kur(k, t, m) {
+  function kur(k, t, m, o) {
+    if (o) OSM = o;
     HAM = { kelime: k, terkip: t, meal: m };
     /* "kalbî" gibi sıfatlar şapkasız "kalbi"yi (kalb + i) kapmasın: kökü lügatte varsa yalnız şapkalı yazılınca eşleşir */
     var kokler = {};
@@ -186,10 +197,22 @@
       return HAM.meal.filter(function (x, i) { return !q2 || (ar ? MEAL[i].s.indexOf(ar) >= 0 : sade(kucuk(x[1] + " " + x[2])).indexOf(q2) >= 0); })
         .map(function (x) { return { tur: "meal", ad: x[0], mana: x[1], kaynak: x[2] }; });
     }
+    var os = osmDuz(soru);
+    if (/[\u0621-\u064A]/.test(os)) {
+      var O = [];
+      if (os.length > 1) ["kelime", "terkip"].forEach(function (tr) {
+        HAM[tr].forEach(function (x) {
+          var p = -1, boy = 0;
+          osmanlica(tr, x[0]).forEach(function (y) { var d = osmDuz(y), n = d === os ? 0 : d.indexOf(os) + 1; if ((d === os || n > 0) && (p < 0 || n < p)) { p = n; boy = d.length; } });
+          if (p >= 0) { var r = kayit(tr, x); r.p = p; r.boy = boy; O.push(r); }
+        });
+      });
+      return O.sort(function (a, b) { return a.p - b.p || a.boy - b.boy; }).slice(0, 80);
+    }
     var q = sade(tirnaksiz(kucuk(soru.trim()))).replace(/-/g, " "); if (q.length < 2) return [];
-    var L = [], ekle = function (x, tr) { var a = sade(tirnaksiz(kucuk(x[0]))).replace(/-/g, " "), p = a.indexOf(q); if (p >= 0) L.push({ tur: tr, ad: x[0], mana: x[1], p: a === q ? -1 : p }); };
+    var L = [], ekle = function (x, tr) { var a = sade(tirnaksiz(kucuk(x[0]))).replace(/-/g, " "), p = a.indexOf(q); if (p >= 0) { var r = kayit(tr, x); r.p = a === q ? -1 : p; L.push(r); } };
     HAM.kelime.forEach(function (x) { ekle(x, "kelime"); }); HAM.terkip.forEach(function (x) { ekle(x, "terkip"); });
-    if (!L.length) { var k = kelime(soru.trim()); if (k) L.push({ tur: "kelime", ad: k[0], mana: k[1], p: 0 }); }
+    if (!L.length) { var k = kelime(soru.trim()); if (k) L.push(kayit("kelime", k)); }
     return L.sort(function (a, b) { return a.p - b.p || a.ad.length - b.ad.length; }).slice(0, 80);
   }
   var api = { yukle: yukle, kur: kur, bul: bul, ara: ara, kelime: kelime };
