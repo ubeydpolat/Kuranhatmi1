@@ -27,6 +27,9 @@ window.HPAyarlar = (function () {
   var RENK_TUR = SATIR_TUR.slice(1), renkNe = function (tur) { return al("hp_renk_satir_" + tur) === "1" ? 1 : 0; };
   var renkOzet = function () { return RENK_TUR.map(function (t) { return t[1].split(" ")[0] + " " + (renkNe(t[0]) ? "Açık" : "Kapalı"); }).join(" · "); };
 
+  /* Osmanlıca kitapların yazısı: nesih ya da rika (risale-oku, rkRika) */
+  var osmYazi = function () { return al("hp_osm_yazi") === "rika" ? "rika" : "nesih"; };
+
   /* tek ayarın kısayol bilgisi: solda dokunulacak yerin küçük resmi, sağda tek cümle */
   function bilgi(resim, yazi) { return '<div class="ayKis"><span class="ayR">' + resim + '</span><span><b>Kısayolu</b>' + yazi + "</span></div>"; }
   function sec(kutu, ad, v) { [].forEach.call(kutu.querySelectorAll("button[data-" + ad + "]"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-" + ad) === String(v)); }); }
@@ -80,6 +83,15 @@ window.HPAyarlar = (function () {
     yaz();
   }
 
+  function yaziPanel(A, bitti) {
+    var P = A.pencere("Osmanlıca yazı", 1), ic = P.ic;
+    ic.innerHTML = '<div class="aySec"><button type="button" data-w="nesih">Nesih</button><button type="button" data-w="rika">Rika</button></div>' +
+      bilgi("☰", "Osmanlıca kitap açıkken ☰ Menü'den “Osmanlıca yazı”ya dokunun. Ayetler ve Arapça ibareler değişmez.");
+    var yaz = function () { sec(ic, "w", osmYazi()); bitti(); };
+    ic.onclick = function (e) { var b = e.target.closest("button[data-w]"); if (b) { koy("hp_osm_yazi", b.dataset.w); yaz(); } };
+    yaz();
+  }
+
   /* A: bildirim.js'in pencere ve satir yardımcıları; ek: aynı pencerenin altına gelen öbür satırlar (internetsiz okuma, izinler) */
   function ac(A, ek) {
     var P = A.pencere("⚙️ Ayarlar", 1), alt = function (r, f) { var s = r.querySelector("small"); return function () { s.textContent = f(); }; };
@@ -88,7 +100,8 @@ window.HPAyarlar = (function () {
       return GECIS.filter(function (x) { return x[0] === gecis(); })[0][1] + " · " + (yan() ? "sağa-sola" : "yukarı-aşağı"); });
     var s = A.satir("↕", "Satır arası", null, function () { satirPanel(A, sYaz); }, "-"), sYaz = alt(s, function () { return satirOzet(); });
     var n = A.satir("▤", "Renkli satır", null, function () { renkPanel(A, nYaz); }, "-"), nYaz = alt(n, renkOzet);
-    gYaz(); sYaz(); nYaz(); P.ic.appendChild(g); P.ic.appendChild(s); P.ic.appendChild(n);
+    var o = A.satir("Aa", "Osmanlıca yazı", null, function () { yaziPanel(A, oYaz); }, "-"), oYaz = alt(o, function () { return osmYazi() === "rika" ? "Rika" : "Nesih"; });
+    gYaz(); sYaz(); nYaz(); oYaz(); P.ic.appendChild(g); P.ic.appendChild(s); P.ic.appendChild(n); P.ic.appendChild(o);
     if (window.HPSure) P.ic.appendChild(A.satir("⏱", "Okuma süresi", null, HPSure.panel, "Günlük hedef, okurken gösterme"));
     ek.forEach(function (r) { P.ic.appendChild(r); });
   }
