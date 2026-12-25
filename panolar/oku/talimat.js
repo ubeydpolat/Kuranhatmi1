@@ -157,6 +157,7 @@
     e = el("span", "", yazi || "Cevap geldi"); b.appendChild(e); setTimeout(function () { e.remove(); }, sure || 8000);
   }
 
+  var SORU = /\?(\s|["”’')]|$)|["“]?evet["”]?\s+(deyin|yazın|derseniz|deyiniz|yazmanız)/i;   /* cevap bekleyen haber */
   /* ---- pencere (dialog: telefonun geri tuşu da kapatır) ---- */
   function ac() {
     if (document.getElementById("hpTlP")) return;
@@ -170,6 +171,7 @@
       CV.forEach(function (x) {
         var k = el("div", "cv"), g = el("div", "dg"); k.appendChild(el("strong", "", x.y)); if (x.a) k.appendChild(el("p", "", x.a));
         if (x.o) { onayCiz(x, k, g); cv.appendChild(k); return; }
+        if (SORU.test(x.y + "\n" + x.a)) { soruCiz(x, k, g); cv.appendChild(k); return; }
         g.appendChild(dugmeYap("", "Claude'u aç", function () { projeAc(); })); g.appendChild(dugmeYap("ana", "Okudum", function () { cevapGor(x.id); d.cevapCiz(); }));
         k.appendChild(g); cv.appendChild(k);
       });
@@ -269,6 +271,20 @@
       if (LSg("hp_tl_hata").indexOf("Anahtar") === 0 && LSg("hp_tl_kur")) alt.appendChild(dugmeYap("link", "Anahtarı yeniden gir", kur));
       if (LSg("hp_tl_kur") && LSg("hp_tl_gh") === "0") alt.appendChild(dugmeYap("link", "Uygulamadan yayınlamayı kur", function () { ghKur(alt, function () { ciz(); not.className = "tlN"; not.textContent = "✓ Kuruldu. Yayın sorularını artık buradan onaylayabilirsiniz."; }); }));
       say();
+    }
+    /* düz yazılmış soru (işin kimliği yok): yine kendi Evet / Hayır'ı olur, cevap sorunun kendisiyle birlikte Claude'a gider */
+    function soruCiz(x, k, g) {
+      var n = el("p", "tlN"), B = []; n.setAttribute("role", "status");
+      function ver(c) {
+        B.forEach(function (e) { e.disabled = true; }); n.textContent = "Gönderiliyor…"; onaySuruyor = true;
+        sor({ op: "talepClaude", i: "soru" + x.id + (c === "Evet" ? "e" : "h"), m: "Uygulamadan cevap\n\nİş: yazılmamış, aşağıdaki bildirimi bırakan iş\nBildirim: " + x.y + "\n" + x.a + "\n\nCevap: " + c }).then(function (j) {
+          if (!j.gitti) throw j.hata || "Doğrudan gönderme kurulu değil.";
+          k.textContent = ""; k.appendChild(el("strong", "", x.y)); k.appendChild(el("p", "", "✓ “" + c + "” cevabınız Claude'a iletildi.")); cevapGor(x.id); LSs("hp_tl_saat", String(Date.now()));
+        }).catch(function (h) { B.forEach(function (e) { e.disabled = false; }); n.textContent = typeof h === "string" ? h : "Bağlantı kurulamadı. Tekrar deneyin."; }).then(function () { onaySuruyor = false; });
+      }
+      B = [dugmeYap("", "Hayır", function () { ver("Hayır"); }), dugmeYap("ana", "Evet", function () { ver("Evet"); })];
+      B.forEach(function (e) { g.appendChild(e); }); k.appendChild(g); k.appendChild(n);
+      k.appendChild(dugmeYap("link", "Cevap vermeden kapat", function () { cevapGor(x.id); d.cevapCiz(); }));
     }
     /* onay sorusu: cevap ait olduğu işle gider. Yayın sorusunda (o.pr) işi sunucu, yöneticinin kendi GitHub anahtarıyla yayınlar */
     function onayCiz(x, k, g) {
