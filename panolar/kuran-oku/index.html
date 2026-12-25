@@ -13,7 +13,7 @@ fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
 
 <meta charset="utf-8">
-<script src="../oku/metin.js?v=20261225s1"></script>
+<script src="../oku/metin.js?v=20261225t1"></script>
 <script src="../oku/arka.js?v=20261221a"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
@@ -749,6 +749,7 @@ HPTon.uygula();
       sakla();
       /* Okunan cüzün kaldığı yeri silinir: yeniden açılınca yarım kalmış gibi ortadan değil, baştan açılır */
       if (tur === "k" && p.id === A.id) { bitti = !!v; if (v && C === A.c) { [YERK, YERK + "_ad", YERK + "_t", YERK + "_o", KP + "son_" + C].forEach(function (x) { LS.set(x, ""); }); } }
+      if (window.HPAile) { eski.forEach(function (id) { HPAile.isaret(PANO_TUR, id, "", 0, 0, 0); }); HPAile.isaret(PANO_TUR, p.id, p.ad, p.s, p.e, v); }   /* aile takibi açıksa (oku/aile.js) */
       /* panolardaki "Okuma özeti" için sunucuya da bildirilir (internet yoksa sonra yeniden denenir) */
       if (AD0) hpApi({ op: "okundu", pano: PANO_TUR, ad: AD0, id: p.id, yer: p.ad, s: p.s, e: p.e, v: v ? 1 : 0 }, "ko_okundu_bekle");
       if (AD0) eski.forEach(function (id) { hpApi({ op: "okundu", pano: PANO_TUR, ad: AD0, id: id, yer: p.ad, s: +id.slice(1).split(".")[0], e: p.e, v: 0 }, "ko_okundu_bekle"); });
@@ -2902,6 +2903,7 @@ HPTon.uygula();
     };
     function isaretle(v) {
       var O = okK(), L = (O[HKK] || []).filter(function (d) { return d !== HKG && d >= HKG - 40; }); if (v) L.push(HKG); O[HKK] = L; LS.set("hp_hk_ok", JSON.stringify(O));
+      if (window.HPAile) HPAile.isaret("hizbk", "hk" + HKK + "_" + HKG, HKQ + ". bölüm", HKG, HKG, v);
       var ad = q.get("ad") || LS.get("hp_oku_ad") || "";
       if (ad) hpApi({ op: "okundu", pano: "hizbk", ad: ad, id: "hk" + HKK + "_" + HKG, yer: HKQ + ". bölüm", s: HKG, e: HKG, v: v ? 1 : 0 }, "ko_okundu_bekle");
       okC();
@@ -3703,8 +3705,9 @@ HPTon.uygula();
 })();
 </script>
 <script src="../oku/takip.js?v=20261224b"></script>
+<script src="../oku/aile.js?v=20261225a"></script>
 <script src="../oku/silsor.js?v=20261225a"></script>
-<script src="../oku/bildirim.js?v=20261225s1"></script>
+<script src="../oku/bildirim.js?v=20261225t1"></script>
 <script src="../oku/guncel.js?v=20261224c"></script>
 </body>
 </html>

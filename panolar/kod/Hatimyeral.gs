@@ -1799,6 +1799,82 @@ const HatimYerAl = (function () {
     YENI.forEach(y => bildir_('🌱 ' + y.ad + ' bir süredir okumuyor', y.X.map(x => x.m).join('\n') + '\n\nKitaptan okuyup “Okudum” dememiş olabilir. Ayrıntı: Bugün → Gençler.', { tur: 'genc', pano: y.X.length === 1 ? y.X[0].pano : '', isim: y.ad, yer: y.X.length === 1 ? '' : y.X.length + ' hatim' }));
   }
 
+  // ===================== Aile takibi: ebeveyn, çocuğunun okumasını görür (oku/aile.js) =====================
+  /* okuma-aile.json: { B: { <bağlantı no>: { s: çocuğun telefonundaki anahtarın özeti, t: kuruluş (ms), son: son gönderim (ms),
+       v: [{ h: ebeveynin anahtarının özeti, g: son baktığı gün }], G: { <gün no>: { o: [[kitap, bölüm, sn]], i: [[pano, yer, ilk gün, son gün]] } } } } }
+     Çocukların bilgisi olduğu için en azı tutulur: isim, telefon, cihaz bilgisi YAZILMAZ (çocuğun adını ebeveyn kendi telefonuna yazar);
+     yalnız son AILE_GUN gün durur. Yetki isme değil, iki telefonda duran tahmin edilemez anahtarlara bağlıdır; burada yalnız özetleri vardır.
+     Kod: çocuğun telefonunda çıkar, 15 dakika geçerlidir, bir kez kullanılır ve yalnız önbellekte durur; ebeveyn onaylayıp girmeden dosyaya hiçbir şey yazılmaz.
+     Son ebeveyn bağlantısını silince, çocuğun telefonunda kapatılınca ya da ebeveyn AILE_BOS gün hiç bakmayınca kayıt bütünüyle silinir. */
+  const AILE_DOSYA = 'okuma-aile.json', AILE_GUN = 7, AILE_BOS = 60, AILE_KOD_SN = 900, AILE_HARF = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+  function aileOku_() { const f = dosya_('dosya_okuaile', AILE_DOSYA); let d = null; if (f) { props_().setProperty('dosya_okuaile', f.getId()); d = JSON.parse(f.getBlob().getDataAsString('UTF-8')); } d = d && typeof d === 'object' ? d : {}; d.B = d.B || {}; return d; }
+  function aileSakla_(d) { const f = dosya_('dosya_okuaile', AILE_DOSYA) || klasor_().createFile(AILE_DOSYA, '{}', 'application/json'); props_().setProperty('dosya_okuaile', f.getId()); f.setContent(JSON.stringify(d)); }
+  const aileBayt_ = t => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t).map(x => (x + 256) % 256);
+  const aileOzet_ = t => aileBayt_('aile|' + t).map(x => ('0' + x.toString(16)).slice(-2)).join('');
+  const aileAnahtar_ = () => (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  const aileAnah_ = x => { const s = String(x || ''); return /^[0-9a-f]{64}$/.test(s) ? s : ''; };
+  function aileKodUret_() { let k = ''; while (k.length < 8) aileBayt_(aileAnahtar_()).forEach(x => { if (k.length < 8 && x < 248) k += AILE_HARF.charAt(x % 31); }); return k; }   /* 248 = 31 × 8: her harf eşit ihtimalli */
+  const aileKodTemiz_ = x => { const s = String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return s.length === 8 ? s : ''; };
+  const aileEski_ = (G, bugun) => { let n = 0; Object.keys(G).forEach(g => { if (!(+g > bugun - AILE_GUN && +g <= bugun + 1)) { delete G[g]; n++; } }); return n; };
+  function aileGunler_(G, bugun) {   /* telefondan gelen günler: yalnız beklenen alanlar, sınırlı uzunlukta */
+    const O = {}, yz = (x, n) => String(x == null ? '' : x).replace(/[<>]/g, '').slice(0, n), sy = (x, n) => Math.max(0, Math.min(n, Math.round(+x) || 0));
+    Object.keys(G && typeof G === 'object' ? G : {}).slice(0, 20).forEach(g => { if (!/^\d{5}$/.test(g)) return;
+      const x = G[g] || {}, o = (Array.isArray(x.o) ? x.o : []).slice(0, 12).filter(Array.isArray).map(y => [yz(y[0], 40), yz(y[1], 60), sy(y[2], 86400)]).filter(y => y[2] > 0);
+      const i = (Array.isArray(x.i) ? x.i : []).slice(0, 12).filter(Array.isArray).map(y => [String(y[0]).replace(/[^a-z0-9]/g, '').slice(0, 12), yz(y[1], 60), sy(y[2], 99999), sy(y[3], 99999)]);
+      if (o.length || i.length) O[g] = { o: o, i: i }; });
+    aileEski_(O, bugun); return O;
+  }
+  function aile_(b) {
+    const C = CacheService.getScriptCache(), bugun = hfU(bugunStr_()) / GUN, varMi = () => !!dosya_('dosya_okuaile', AILE_DOSYA);
+    /* çocuğun telefonu: bağlantı no + anahtar */
+    const cocuk = d => { const c = aileAnah_(b.c), s = aileAnah_(b.s), x = c && s && d.B[c]; return x && x.s === aileOzet_(s) ? x : null; };
+    const ebeveyn = (d, t) => { t = aileAnah_(t); if (!t) return null; const h = aileOzet_(t); for (const k in d.B) { const v = d.B[k].v.filter(y => y.h === h)[0]; if (v) return { k: k, x: d.B[k], v: v }; } return null; };
+    if (b.op === 'aileKod') {   /* c, s verilirse var olan bağlantıya ikinci ebeveyn; eski: yenilenen kod geçersiz olur */
+      let c = '', s = '';
+      if (b.c) { const x = varMi() && cocuk(aileOku_()); if (!x) return { yok: 1 }; if (x.v.length >= 4) return { error: 'En çok 4 kişi bağlanabilir.' }; c = b.c; s = b.s; }
+      else { c = aileAnahtar_(); s = aileAnahtar_(); }
+      const e = aileKodTemiz_(b.eski); if (e) C.remove('aile_' + e);
+      const k = aileKodUret_(); C.put('aile_' + k, JSON.stringify({ c: c, s: aileOzet_(s) }), AILE_KOD_SN);
+      return { ok: true, kod: k, sn: AILE_KOD_SN, c: c, s: s };
+    }
+    if (b.op === 'aileDurum') { const x = varMi() && cocuk(aileOku_()); return x ? { ok: true, n: x.v.length, t: x.t } : { yok: 1 }; }
+    if (b.op === 'aileBagla') {
+      const k = aileKodTemiz_(b.kod), YOK = { error: 'Kod yanlış ya da süresi dolmuş. Çocuğun telefonundan yeni kod alın.' };
+      if (b.onay !== 1) return { error: 'Önce onay kutusunu işaretleyin.' };
+      if (!k || !C.get('aile_' + k)) return YOK;
+      return IC.kilitle_(() => {
+        const z = JSON.parse(C.get('aile_' + k) || 'null'); if (!z) return YOK;
+        const d = aileOku_(), t = aileAnahtar_(), x = d.B[z.c] || (d.B[z.c] = { s: z.s, t: Date.now(), son: 0, v: [], G: {} });
+        if (x.s !== z.s) return YOK; if (x.v.length >= 4) return { error: 'En çok 4 kişi bağlanabilir.' };
+        x.v.push({ h: aileOzet_(t), g: bugun }); aileSakla_(d); C.remove('aile_' + k);
+        return { ok: true, t: t };
+      });
+    }
+    if (b.op === 'aileOku') {   /* T: ebeveynin telefonundaki anahtarlar; yalnız kendi bağlantıları döner */
+      const T = (Array.isArray(b.T) ? b.T : []).slice(0, 8), d = varMi() ? aileOku_() : { B: {} }; let bak = false;
+      const L = T.map(t => { const e = ebeveyn(d, t); if (!e) return { yok: 1 }; if (e.v.g !== bugun) bak = true; const G = Object.assign({}, e.x.G); aileEski_(G, bugun); return { t: e.x.t, son: e.x.son, n: e.x.v.length, G: G }; });
+      if (bak) try { IC.kilitle_(() => { const y = aileOku_(); T.forEach(t => { const e = ebeveyn(y, t); if (e) e.v.g = bugun; }); aileSakla_(y); }); } catch (e) {}
+      return { ok: true, bugun: bugun, L: L };
+    }
+    if (b.op !== 'aileGonder' && b.op !== 'aileSil' && b.op !== 'aileKapat') return { error: 'Geçersiz işlem' };
+    return IC.kilitle_(() => {
+      if (!varMi()) return { yok: 1 };
+      const d = aileOku_();
+      if (b.op === 'aileSil') { const e = ebeveyn(d, b.t); if (!e) return { ok: true }; e.x.v = e.x.v.filter(v => v !== e.v); if (!e.x.v.length) delete d.B[e.k]; aileSakla_(d); return { ok: true }; }
+      const x = cocuk(d); if (!x) return { yok: 1 };
+      if (b.op === 'aileKapat') { delete d.B[b.c]; aileSakla_(d); return { ok: true }; }
+      x.G = aileGunler_(b.G, bugun); x.son = Date.now(); aileSakla_(d); return { ok: true, n: x.v.length };
+    });
+  }
+  /* günde bir: süresi geçen günler ve ebeveyni uzun süredir bakmayan bağlantılar silinir */
+  function aileTemizle_() {
+    const P = props_(), g = bugunStr_(); if (P.getProperty('aile_temizlik') === g) return;
+    if (dosya_('dosya_okuaile', AILE_DOSYA)) IC.kilitle_(() => { const d = aileOku_(), bugun = hfU(g) / GUN; let n = 0;
+      Object.keys(d.B).forEach(k => { const x = d.B[k], v = x.v.filter(y => y.g > bugun - AILE_BOS); if (v.length !== x.v.length) { x.v = v; n++; } if (!v.length) delete d.B[k]; else n += aileEski_(x.G, bugun); });
+      if (n) aileSakla_(d); });
+    P.setProperty('aile_temizlik', g);
+  }
+
   // ===================== Uygulamaya mesaj (panodaki Mesajlar → 📲 Uygulamaya) =====================
   /* okuma-mesaj.json: [{ id, t, L: [{ n: panodaki isim, m: o kişinin mesajı }] }] — 30 gün tutulur.
      Okuma uygulaması açılınca kendi adıyla sorar (duyuruListe); mesaj günlük kartlarda bir kez gösterilir. */
@@ -2030,7 +2106,7 @@ const HatimYerAl = (function () {
     return { ids: hfTkIds_(), tamam: !!d.tamam };
   }
 
-  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
+  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
@@ -2484,6 +2560,7 @@ const HatimYerAl = (function () {
     if (/^talep/.test(b.op)) return talep_(b);
     if (/^duyuru/.test(b.op)) return duyuru_(b);
     if (/^genc/.test(b.op)) return genc_(ic, b);
+    if (/^aile/.test(b.op)) return aile_(b);
     if (b.op === 'okundu') return okundu_(b);
     if (b.op === 'okumaIsaret') return okumaIsaret_(ic, b);
     if (b.op === 'okuOner') return okuOner_(b);
@@ -2507,7 +2584,7 @@ const HatimYerAl = (function () {
   }
   /* Mubarekhatim kendi kilidi içindeyken çağırır */
   function bildirKilitli(konu, metin, kayit) { kilitD++; try { bildir_(konu, metin, kayit); } finally { kilitD--; } }
-  return { ISLEMLER: ISLEMLER, islem: islem, bildir: bildirKilitli, tekSeferlik: function () { tekSeferlik_(IC); try { kuyruk_(); } catch (e) {} try { maliyeFiyat_(); } catch (e) {} try { denetim_(IC); } catch (e) {} try { gencUyari_(IC); } catch (e) {} }, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { genc_, gencEksik_, gencUyari_, okumaIsaret_, kuyruk_, pushAnahtar_, pushImza_, pushGonder_, push_, bildir_, al_, teklif_, sorumluIslem_, grupMi, hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_, eksikYerler_, denetim_, yerNo_ } };
+  return { ISLEMLER: ISLEMLER, islem: islem, bildir: bildirKilitli, tekSeferlik: function () { tekSeferlik_(IC); try { kuyruk_(); } catch (e) {} try { maliyeFiyat_(); } catch (e) {} try { denetim_(IC); } catch (e) {} try { gencUyari_(IC); } catch (e) {} try { aileTemizle_(); } catch (e) {} }, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { aile_, aileTemizle_, genc_, gencEksik_, gencUyari_, okumaIsaret_, kuyruk_, pushAnahtar_, pushImza_, pushGonder_, push_, bildir_, al_, teklif_, sorumluIslem_, grupMi, hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_, eksikYerler_, denetim_, yerNo_ } };
 })();
 /* 30 Gün Hatmi takvimlerini yazan zamanlayıcının çağırdığı fonksiyon (elle de çalıştırılabilir) */
 function ayTakvimDevam() { Logger.log(JSON.stringify(HatimYerAl.ayTakvimCalis())); }
