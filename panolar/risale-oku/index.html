@@ -142,6 +142,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   /* metindeki işaretler: atıf açık altın zeminde zincir, me'haz yeşil zeminde kitap */
   .atifSatirB { display:inline-flex; align-items:center; justify-content:center; width:1.55em; height:1.55em; padding:0; margin:0 .3em 0 0; box-sizing:border-box; border:1.5px solid #d9ad3f; border-radius:.45em; background:#fbe7b2; color:#174534; font-size:.95em; line-height:1; vertical-align:middle; cursor:pointer; }
   .atifSatirB.mehaz { background:#245e4a; color:#fff3cf; }
+  .atifSatirB.not { background:#8a3b2a; color:#fff3e4; }
   .atifSatirB svg { width:1.25em; height:1.25em; stroke-width:2.2; }
   .atSec { display:flex; gap:6px; position:sticky; top:0; z-index:1; background:var(--card); padding:2px 0 10px; }
   .atSec button { flex:1; display:flex; align-items:center; justify-content:center; gap:7px; min-height:46px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font:700 1rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; cursor:pointer; }
@@ -158,6 +159,13 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .atSat.yer .menuI { display:block; line-height:1.35; }
   .atSat.yer .menuI b { display:block; color:var(--altin); font-size:.82rem; margin-bottom:2px; }
   .atMetin { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .atSat.yer.not { margin-left:0; }
+  .atSat.tam .atMetin { white-space:pre-wrap; overflow-wrap:anywhere; }
+  .atYer { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--soft); font-size:.82rem; font-weight:600; }
+  .atNot { width:100%; box-sizing:border-box; min-height:7.5em; max-height:40vh; resize:vertical; font:inherit; line-height:1.45; padding:10px 12px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); margin:6px 0 10px; }
+  .atAlt { display:flex; gap:8px; margin-top:8px; }
+  .atAlt button { flex:1; min-height:44px; border-radius:14px; background:var(--card); color:var(--ink); border:2px solid var(--line); font:800 .95rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; cursor:pointer; }
+  @media (max-width:350px) { .atSec button { font-size:.88rem; gap:4px; } }
   .atAra { margin:10px 2px 6px; color:var(--soft); font-size:.82rem; font-weight:700; }
   .metinD .ar { font-family:"NurYazi","KuranYazi","Scheherazade New",serif; direction:rtl; unicode-bidi:embed; font-weight:400; font-size:1.1em; word-spacing:-.12em; vertical-align:middle; }
   /* Arapça ibareler Türkçe metinden bir tık büyük ve kırmızı; gece koyu zeminde açık kırmızı */
@@ -1530,22 +1538,33 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     var RISALE_ADLARI = { asa: "Asâ-yı Mûsâ", barla: "Barla Lâhikası", emirdag: "Emirdağ Lâhikası", icaz: "İşârâtü'l-İ'câz", imankufur: "İman ve Küfür Müvazenesi", kastamonu: "Kastamonu Lâhikası", lemalar: "Lem'alar", mektubat: "Mektubat", mesnevi: "Mesnevî-i Nuriye", muhakemat: "Muhâkemat", sikke: "Sikke-i Tasdik-i Gaybî", sozler: "Sözler", sualar: "Şualar", tarihce: "Tarihçe-i Hayat" };
     var ATK = "rk_serbest_atiflar";
     var _atifGocOldu = false;
-    /* iki tür kayıt aynı listede durur: atıf (tur yok) ve me'haz (tur:"mehaz"). İki tarafın yerleri ayrıdır, bağ yalnız konu adıyladır. */
-    var AT_SINIR = 1000;
-    function atTur(x) { return x.tur === "mehaz" ? "mehaz" : "atif"; }
-    function atSim(tur, sade) { return rkSim(tur === "mehaz" ? "📖" : "🔗", sade); }
+    /* üç tür kayıt aynı listede durur: atıf (tur yok), me'haz (tur:"mehaz") ve not (tur:"not", yazısı "not" alanında).
+       Atıf ile me'hazın bağı yalnız konu adıyladır; notun konusu yoktur. Kayıtlar yalnız bu cihazda durur. */
+    var AT_TUR = [["atif", "Atıf", "🔗"], ["mehaz", "Me'haz", "📖"], ["not", "Not", "📝"]];
+    function atTur(x) { return x.tur === "mehaz" || x.tur === "not" ? x.tur : "atif"; }
+    function atBilgi(tur) { return AT_TUR.filter(function (d) { return d[0] === tur; })[0]; }
+    function atSim(tur, sade) { return rkSim(atBilgi(tur)[2], sade); }
     function atKonu(x) { return (x.konu || "").trim(); }
-    /* panonun üstündeki iki düğme: solda Atıf, sağda Me'haz; yalnız seçilen tarafın kayıtları görünür */
+    function atKitap(kod) { return kod === KOD ? kitap.ad : (RISALE_ADLARI[kod] || kod); }
+    /* panonun üstündeki düğmeler: Atıf, Me'haz, Not; yalnız seçilen tarafın kayıtları görünür */
     function atSecCiz(kap, tur, sayi, sec) {
       kap.innerHTML = "";
-      [["atif", "Atıf"], ["mehaz", "Me'haz"]].forEach(function (d) {
+      AT_TUR.forEach(function (d) {
         var b = document.createElement("button"); b.type = "button"; b.className = tur === d[0] ? "on" : ""; b.setAttribute("aria-pressed", tur === d[0] ? "true" : "false");
         b.innerHTML = atSim(d[0], 1) + "<span>" + d[1] + "</span>" + (sayi ? "<small>" + sayi[d[0]] + "</small>" : "");
         b.onclick = function () { if (tur !== d[0]) sec(d[0]); };
         kap.appendChild(b);
       });
     }
-    function atSay(L) { var n = { atif: 0, mehaz: 0 }; L.forEach(function (x) { n[atTur(x)]++; }); return n; }
+    function atSay(L) { var n = { atif: 0, mehaz: 0, not: 0 }; L.forEach(function (x) { n[atTur(x)]++; }); return n; }
+    function atAlinti(yer, sinif) {
+      var metin = (yer.metin || "").slice(0, 160), sagdan = sagdanMi(metin);
+      return '<span class="' + sinif + '"' + (sagdan ? ' dir="rtl"' : "") + ">" + arapSar(metin, sagdan) + "</span>";
+    }
+    function notPaylas(yer, not) {
+      var t = not + "\n\n“" + (yer.metin || "").replace(/ {2,}/g, " ").slice(0, 300) + "”\n— Risale-i Nur, " + atKitap(yer.kod) + ", Sayfa " + yer.s;
+      if (navigator.share) navigator.share({ text: t }).catch(function () {}); else kopyala(t);
+    }
     /* kayıt: {id, yer:{kod,s,ix,off,len,metin}, konu, t, tur?} — "konu"ya göre gruplanır; eski (kaynak→hedef) kayıtlar ilk okumada otomatik taşınır */
     function tumAtiflar() {
       var L = J(ATK, []);
@@ -1565,13 +1584,15 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
               if (!gor[anahtar2]) { gor[anahtar2] = 1; yeni.push(x); }
             }
           });
-          L = yeni.slice(-AT_SINIR); Jset(ATK, L);
+          L = yeni; atifYaz(L);
         }
         _atifGocOldu = true;
       }
       return L;
     }
-    function atifYaz(L) { Jset(ATK, L.slice(-AT_SINIR)); }
+    function atifYaz(L) {
+      try { localStorage.setItem(ATK, JSON.stringify(L)); return true; } catch (e) { ipucu("Kaydedilemedi: telefonda yer kalmadı"); return false; }
+    }
     function atifGoster() {
       [].forEach.call(document.querySelectorAll(".atifSatirB"), function (b) { b.remove(); });
       var gor = {};
@@ -1579,41 +1600,54 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         if (x.yer.kod !== KOD) return;
         var tur = atTur(x), anahtar = x.yer.s + "|" + x.yer.ix + "|" + tur; if (gor[anahtar]) return; gor[anahtar] = 1;
         var p = paragrafBul(x.yer.s, x.yer.ix); if (!p) return;
-        var b = document.createElement("button"); b.type = "button"; b.className = "atifSatirB" + (tur === "mehaz" ? " mehaz" : ""); b.setAttribute("aria-label", tur === "mehaz" ? "Me'haz" : "Atıf"); b.innerHTML = atSim(tur, 1);
+        var b = document.createElement("button"); b.type = "button"; b.className = "atifSatirB " + tur; b.setAttribute("aria-label", atBilgi(tur)[1]); b.innerHTML = atSim(tur, 1);
         b.onclick = function (e) { e.stopPropagation(); atifPaneliAc(x.yer.s, tur); };
-        /* aynı paragrafta ikisi de varsa önce zincir, sonra kitap */
-        var ilk = p.firstChild; if (tur === "mehaz" && ilk && ilk.className === "atifSatirB") ilk = ilk.nextSibling;
+        /* aynı paragrafta sıra: zincir, kitap, not */
+        var sira = { atif: 0, mehaz: 1, not: 2 }, ilk = p.firstChild;
+        while (ilk && ilk.classList && ilk.classList.contains("atifSatirB") && sira[ilk.className.split(" ")[1]] < sira[tur]) ilk = ilk.nextSibling;
         p.insertBefore(b, ilk);
       });
     }
     function tumKonular() {
-      var L = tumAtiflar(), gor = {}, out = [];
+      var L = tumAtiflar().filter(function (x) { return atTur(x) !== "not"; }), gor = {}, out = [];
       for (var i = L.length - 1; i >= 0; i--) { var k = (L[i].konu || "").trim(); if (k && !gor[k]) { gor[k] = 1; out.push(k); } }
       return out;
     }
-    /* tur verilirse (bir yerin kalemi) pencerede Atıf / Me'haz seçimi de çıkar */
-    function konuSor(mevcut, geriCagir, tur) {
+    /* kayit verilirse (bir yerin kalemi) pencerede Atıf / Me'haz / Not seçimi de çıkar; geriCagir false dönerse pencere kapanmaz */
+    function konuSor(mevcut, geriCagir, kayit) {
       var p = document.createElement("div"); p.className = "perde";
       var secenekler = tumKonular().map(function (k) { return "<option value=\"" + esc(k) + "\">"; }).join("");
-      var kutu = document.createElement("div"); kutu.className = "kutu";
-      kutu.innerHTML = '<h3>Konu</h3>' + (tur ? '<div class="atSec"></div>' : "") + '<input id="rkKonu" list="rkKonuListesi" maxlength="40" placeholder="Konu adı (isteğe bağlı)" value="' + esc(mevcut || "") + '" style="width:100%;font:inherit;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:10px"><datalist id="rkKonuListesi">' + secenekler + '</datalist><button class="d" id="rkKonuKaydet" type="button" style="width:100%">Kaydet</button><button type="button" id="rkKonuVazgec" style="width:100%;min-height:44px;margin-top:8px;border-radius:14px;background:var(--card);color:var(--ink);border:2px solid var(--line);font-weight:800">Vazgeç</button>';
+      var kutu = document.createElement("div"); kutu.className = "kutu"; var tur = kayit ? atTur(kayit) : null;
+      kutu.innerHTML = (kayit ? '<div class="atSec"></div>' : "<h3>Konu</h3>") + '<input id="rkKonu" list="rkKonuListesi" maxlength="40" placeholder="Konu adı (isteğe bağlı)" value="' + esc(mevcut || "") + '" style="width:100%;font:inherit;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:10px"><datalist id="rkKonuListesi">' + secenekler + '</datalist><textarea class="atNot" placeholder="Notunuz…" hidden></textarea><button class="d" id="rkKonuKaydet" type="button" style="width:100%">Kaydet</button><div class="atAlt"><button type="button" id="rkNotPaylas" hidden>Paylaş</button><button type="button" id="rkKonuVazgec">Vazgeç</button></div>';
       p.appendChild(kutu); document.body.appendChild(p);
-      var inp = kutu.querySelector("#rkKonu"); if (!tur) inp.focus();
-      function turCiz() { atSecCiz(kutu.querySelector(".atSec"), tur, null, function (t) { tur = t; turCiz(); }); }
-      if (tur) turCiz();
-      kutu.querySelector("#rkKonuKaydet").onclick = function () { var v = inp.value.trim(); p.remove(); geriCagir(v, tur); };
+      var inp = kutu.querySelector("#rkKonu"), alan = kutu.querySelector(".atNot"), pay = kutu.querySelector("#rkNotPaylas"), ilkNot = (kayit && kayit.not) || "";
+      alan.value = ilkNot; if (!kayit) inp.focus();
+      function turCiz() {
+        atSecCiz(kutu.querySelector(".atSec"), tur, null, function (t) { tur = t; turCiz(); });
+        inp.hidden = tur === "not"; alan.hidden = pay.hidden = tur !== "not";
+      }
+      if (kayit) turCiz();
+      pay.onclick = function () { if (alan.value.trim()) notPaylas(kayit.yer, alan.value.trim()); };
+      kutu.querySelector("#rkKonuKaydet").onclick = function () {
+        var n = alan.value.trim();
+        if (tur === "not" && !n) { ipucu("Önce notunuzu yazın"); alan.focus(); return; }
+        if (geriCagir(inp.value.trim(), tur, n) !== false) p.remove();
+      };
       kutu.querySelector("#rkKonuVazgec").onclick = function () { p.remove(); };
-      p.addEventListener("click", function (e) { if (e.target === p) p.remove(); });
+      p.addEventListener("click", function (e) { if (e.target === p && alan.value === ilkNot) p.remove(); }); /* yazılmış not dışarı dokununca kaybolmasın */
     }
     function atifGit(x) {
       if (x.kod !== KOD) { window.rkGidiyor = 1; location.href = "?k=" + x.kod + "&s=" + x.s + "&ix=" + x.ix + "&off=" + x.off + "&len=" + x.len + (GERI ? "&geri=" + encodeURIComponent(GERI) : ""); return; }
       isaretGit(x, true);
     }
-    function atifKonuyaEkle(yer, konu, tur) {
+    function atifKonuyaEkle(yer, konu, tur, not) {
       var L = tumAtiflar(), x = { id: Date.now() + "_" + Math.random().toString(36).slice(2), yer: yer, konu: (konu || "").trim(), t: Date.now() };
-      if (tur === "mehaz") x.tur = "mehaz";
-      L.push(x); atifYaz(L); atifGoster(); ipucu(tur === "mehaz" ? "📖 Me'haz eklendi" : "🔗 Atıf eklendi");
+      if (tur !== "atif") x.tur = tur;
+      if (tur === "not") x.not = not;
+      L.push(x); if (!atifYaz(L)) return false;
+      atifGoster(); ipucu(tur === "not" ? "📝 Not eklendi" : tur === "mehaz" ? "📖 Me'haz eklendi" : "🔗 Atıf eklendi"); return true;
     }
+    var notTaslak = { yer: "", metin: "" }; /* geri tuşuyla kapanan pencerede yazılan not, aynı yere dönünce durur */
     /* "Atıf" düğmesine basınca: mevcut konulardan birine dokununca direkt eklensin, ya da yeni konu açılsın — iki yer arasında gidip gelmeye gerek yok */
     function konuSirala(liste, sorgu) {
       if (sorgu) liste = liste.filter(function (k) { return turkceKucuk(k || "Konusuz").indexOf(sorgu) >= 0; });
@@ -1628,7 +1662,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var p = document.createElement("div"); p.className = "perde";
       var kutu = document.createElement("div"); kutu.className = "kutu"; kutu.style.cssText += "max-height:78vh;overflow:auto";
       var buAz = tumKonular().length > 6;
-      kutu.innerHTML = "<h3>" + rkSim("🔗") + "Konu seç</h3><div class=\"atSec\"></div>" + (buAz ? '<input id="atifKonuArama" type="text" placeholder="Konu ara…" style="width:100%;font:inherit;padding:9px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--sayfa);color:var(--ink);margin-bottom:8px">' : "");
+      kutu.innerHTML = "<div class=\"atSec\"></div>" + (buAz ? '<input id="atifKonuArama" type="text" placeholder="Konu ara…" style="width:100%;font:inherit;padding:9px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--sayfa);color:var(--ink);margin-bottom:8px">' : "");
       var govde = document.createElement("div"); kutu.appendChild(govde);
       p.appendChild(kutu); document.body.appendChild(p);
       var aramaInp = kutu.querySelector("#atifKonuArama"), tur = "atif";
@@ -1637,6 +1671,19 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         var sorgu = turkceKucuk(aramaInp ? (aramaInp.value || "").trim() : "");
         var tumL = tumAtiflar(), konular = konuSirala(tumKonular(), sorgu), sayi = {};
         atSecCiz(kutu.querySelector(".atSec"), tur, atSay(tumL), function (t) { tur = t; ciz(); });
+        if (aramaInp) aramaInp.hidden = tur === "not";
+        if (tur === "not") {
+          var nerede = [yer.kod, yer.s, yer.ix, yer.off, yer.len].join("|");
+          govde.innerHTML = atAlinti(yer, "atYer") + '<textarea class="atNot" placeholder="Notunuz…"></textarea><button class="d" type="button" style="width:100%">Kaydet</button>';
+          var alan = govde.querySelector("textarea");
+          if (notTaslak.yer === nerede) alan.value = notTaslak.metin;
+          alan.oninput = function () { notTaslak = { yer: nerede, metin: alan.value }; };
+          govde.querySelector(".d").onclick = function () {
+            var n = alan.value.trim(); if (!n) { ipucu("Önce notunuzu yazın"); alan.focus(); return; }
+            if (atifKonuyaEkle(yer, "", "not", n)) { notTaslak = { yer: "", metin: "" }; p.remove(); }
+          };
+          alan.focus(); return;
+        }
         tumL.forEach(function (y) { if (atTur(y) === tur) sayi[atKonu(y)] = (sayi[atKonu(y)] || 0) + 1; });
         if (!konular.length) govde.innerHTML = '<p style="text-align:center;color:var(--soft);margin:0 0 8px">' + (sorgu ? "Eşleşen konu yok." : "Henüz konu yok — ilkini oluşturun.") + '</p>';
         function satir(k) {
@@ -1659,13 +1706,50 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       }
       if (aramaInp) aramaInp.oninput = ciz;
       ciz();
-      p.addEventListener("click", function (e) { if (e.target === p) p.remove(); });
+      p.addEventListener("click", function (e) { var a = govde.querySelector("textarea"); if (e.target === p && !(a && a.value.trim())) p.remove(); });
+    }
+    /* yedek: atıf, me'haz ve notların tamamı tek dosyada; yüklerken var olan kayıtlar silinmez, yalnız eksikler eklenir */
+    function yedekAl() {
+      var L = tumAtiflar(); if (!L.length) { ipucu("Yedeklenecek kayıt yok"); return; }
+      var g = new Date(), iki = function (n) { return (n < 10 ? "0" : "") + n; };
+      var ad = "risale-notlarim-" + g.getFullYear() + "-" + iki(g.getMonth() + 1) + "-" + iki(g.getDate()) + ".txt", ic = JSON.stringify({ yedek: "risale", kayitlar: L });
+      var indir = function () {
+        var a = document.createElement("a"), u = URL.createObjectURL(new Blob([ic], { type: "text/plain" }));
+        a.href = u; a.download = ad; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 10000);
+        ipucu("Yedek indirildi");
+      };
+      try {
+        var d = new File([ic], ad, { type: "text/plain" });
+        if (navigator.canShare && navigator.canShare({ files: [d] })) { navigator.share({ files: [d] }).catch(function (e) { if (!e || e.name !== "AbortError") indir(); }); return; }
+      } catch (e) {}
+      indir();
+    }
+    function yedekGecerli(x) {
+      var y = x && x.yer, tam = function (n) { return typeof n === "number" && n >= 0 && n % 1 === 0; }, yazi = function (t) { return t == null || typeof t === "string"; };
+      return !!y && typeof x.id === "string" && /^[a-z0-9]{1,20}$/.test(y.kod) && tam(y.s) && tam(y.ix) && tam(y.off) && tam(y.len) && yazi(y.metin) && yazi(x.konu) && yazi(x.not) && (x.tur == null || x.tur === "mehaz" || x.tur === "not");
+    }
+    function yedekYukle(bitince) {
+      var sec = document.createElement("input"); sec.type = "file"; sec.accept = ".txt,.json,text/plain,application/json"; sec.style.display = "none"; document.body.appendChild(sec);
+      sec.onchange = function () {
+        var d = sec.files && sec.files[0], o = new FileReader(); sec.remove(); if (!d) return;
+        o.onerror = function () { ipucu("Dosya okunamadı"); };
+        o.onload = function () {
+          var v = null; try { v = JSON.parse(o.result); } catch (e) {}
+          if (!v || v.yedek !== "risale" || !Array.isArray(v.kayitlar)) { ipucu("Bu dosya bir yedek değil"); return; }
+          var L = tumAtiflar(), var_ = {}; L.forEach(function (x) { var_[x.id] = 1; });
+          var ek = v.kayitlar.filter(function (x) { if (!yedekGecerli(x) || var_[x.id]) return false; var_[x.id] = 1; return true; });
+          if (!ek.length) { ipucu("Yedekteki kayıtlar zaten burada"); return; }
+          if (!atifYaz(L.concat(ek).sort(function (a, b) { return (a.t || 0) - (b.t || 0); }))) return;
+          atifGoster(); ipucu(ek.length + " kayıt geri geldi"); bitince();
+        };
+        o.readAsText(d);
+      };
+      sec.click();
     }
     function atifPaneliAc(sNoFiltre, tur) {
       var p = document.createElement("div"); p.className = "perde";
       var kutu = document.createElement("div"); kutu.className = "kutu"; kutu.style.cssText += "max-height:82vh;overflow:auto";
-      var buAz = tumKonular().length > 6;
-      kutu.innerHTML = '<div class="atSec"></div>' + (buAz ? '<input id="atifPanelArama" type="text" placeholder="Konu ara…" style="width:100%;font:inherit;padding:9px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--sayfa);color:var(--ink);margin-bottom:8px">' : "");
+      kutu.innerHTML = '<div class="atSec"></div><input id="atifPanelArama" type="text" hidden style="width:100%;font:inherit;padding:9px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--sayfa);color:var(--ink);margin-bottom:8px">';
       var govde = document.createElement("div"); kutu.appendChild(govde);
       p.appendChild(kutu); document.body.appendChild(p);
       var aramaInp = kutu.querySelector("#atifPanelArama");
@@ -1685,25 +1769,62 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         };
       }
       kutu.addEventListener("click", function (e) { if (onayda && !onayda.b.contains(e.target)) onayBirak(); }, true);
+      var EKLE = " Metin seçip çıkan çubukta zincire dokunarak ekleyebilirsiniz.";
+      function bosYaz(t) { var e = document.createElement("p"); e.style.cssText = "text-align:center;color:var(--soft)"; e.textContent = t; govde.appendChild(e); }
+      /* bir yerin satırı: yazıya dokununca yer açılır; kalem ve çöp kutusu */
+      function yerSatiri(x, sinif, icerik) {
+        var satir = document.createElement("div"); satir.className = "atSat " + sinif;
+        var git = document.createElement("button"); git.type = "button"; git.className = "menuI";
+        git.innerHTML = "<b>" + esc(atKitap(x.yer.kod)) + " · Sayfa " + x.yer.s + "</b>" + icerik;
+        git.onclick = function () { p.remove(); atifGit(x.yer); };
+        var kalem = document.createElement("button"); kalem.type = "button"; kalem.setAttribute("aria-label", "Düzenle"); kalem.className = "atB"; kalem.innerHTML = rkSim("kalem", 1);
+        kalem.onclick = function () {
+          konuSor(x.konu, function (konu, yTur, not) {
+            var L2 = tumAtiflar();
+            L2.forEach(function (y) { if (y.id === x.id) { y.konu = konu; if (not) y.not = not; if (yTur === "atif") delete y.tur; else y.tur = yTur; } });
+            if (!atifYaz(L2)) return false;
+            atifGoster(); if (yTur !== tur) ipucu(atBilgi(yTur)[1] + " tarafına geçti");
+            acikKonu[konu] = true; cizPanel();
+          }, x);
+        };
+        var sil = document.createElement("button");
+        ikiBasis(sil, tur === "not" ? "Notu sil" : tur === "mehaz" ? "Me'hazı sil" : "Atfı sil", function () { atifYaz(tumAtiflar().filter(function (y) { return y.id !== x.id; })); atifGoster(); cizPanel(true); });
+        satir.appendChild(git); satir.appendChild(kalem); satir.appendChild(sil); govde.appendChild(satir);
+      }
+      /* notlar konusuz, en yenisi üstte; sayfadaki işaretten açılınca yazının tamamı görünür */
+      function notlariCiz(L, sorgu) {
+        if (sorgu) L = L.filter(function (x) { return turkceKucuk((x.not || "") + " " + atKitap(x.yer.kod) + " " + (x.yer.metin || "")).indexOf(sorgu) >= 0; });
+        if (!L.length) bosYaz(sorgu ? "Eşleşen not yok." : "Burada not yok." + EKLE);
+        L.slice().reverse().forEach(function (x) {
+          yerSatiri(x, sNoFiltre ? "yer not tam" : "yer not", (sNoFiltre ? atAlinti(x.yer, "atYer") : "") + '<span class="atMetin">' + esc(x.not || "") + "</span>");
+        });
+        if (sNoFiltre) return;
+        var alt = document.createElement("div"); alt.className = "atAlt";
+        alt.innerHTML = '<button type="button">Yedek al</button><button type="button">Yedekten yükle</button>';
+        alt.firstChild.onclick = yedekAl; alt.lastChild.onclick = function () { yedekYukle(cizPanel); };
+        govde.appendChild(alt);
+      }
       function cizPanel(silinceKapat) {
         govde.innerHTML = "";
-        var sorgu = turkceKucuk(aramaInp ? (aramaInp.value || "").trim() : "");
-        /* sayfadan açılınca: o sayfada yeri olan konular (hangi taraftan olursa olsun); öbür düğme aynı konuların o taraftaki yerlerini getirir */
+        /* sayfadan açılınca: o sayfadaki notlar ve o sayfada yeri olan konular; öbür düğme aynı konuların o taraftaki yerlerini getirir */
         var tumL = tumAtiflar(), siraKonular, gor = {}, sayfadaki = {};
         if (sNoFiltre) {
-          tumL.forEach(function (x) { if (x.yer.kod === KOD && x.yer.s === sNoFiltre) sayfadaki[atKonu(x)] = 1; });
-          tumL = tumL.filter(function (x) { return sayfadaki[atKonu(x)]; });
+          var burada = function (x) { return x.yer.kod === KOD && x.yer.s === sNoFiltre; };
+          tumL.forEach(function (x) { if (atTur(x) !== "not" && burada(x)) sayfadaki[atKonu(x)] = 1; });
+          tumL = tumL.filter(function (x) { return atTur(x) === "not" ? burada(x) : sayfadaki[atKonu(x)]; });
         }
         var sayi = atSay(tumL);
-        if (!tur) tur = !sayi.atif && sayi.mehaz ? "mehaz" : "atif";
-        if (silinceKapat && !tumL.length) { p.remove(); return; }
-        atSecCiz(kutu.querySelector(".atSec"), tur, sayi, function (t) { tur = t; cizPanel(); });
+        if (!tur) tur = sayi.atif ? "atif" : sayi.mehaz ? "mehaz" : sayi.not ? "not" : "atif";
+        if (silinceKapat && sNoFiltre && !tumL.length) { p.remove(); return; }
+        atSecCiz(kutu.querySelector(".atSec"), tur, sayi, function (t) { tur = t; aramaInp.value = ""; cizPanel(); });
         tumL = tumL.filter(function (x) { return atTur(x) === tur; });
         tumL.forEach(function (x) { gor[atKonu(x)] = 1; });
+        aramaInp.hidden = (tur === "not" ? tumL.length : Object.keys(gor).length) <= 6;
+        aramaInp.placeholder = tur === "not" ? "Notlarda ara…" : "Konu ara…";
+        var sorgu = turkceKucuk(aramaInp.hidden ? "" : aramaInp.value.trim());
+        if (tur === "not") { notlariCiz(tumL, sorgu); return; }
         siraKonular = konuSirala(Object.keys(gor), sorgu);
-        if (!siraKonular.length) {
-          govde.innerHTML = '<p style="text-align:center;color:var(--soft)">' + (sorgu ? "Eşleşen konu yok." : (tur === "mehaz" ? "Burada me'haz yok." : "Burada atıf yok.") + " Metin seçip çıkan çubukta zincire dokunarak ekleyebilirsiniz.") + '</p>'; return;
-        }
+        if (!siraKonular.length) { bosYaz(sorgu ? "Eşleşen konu yok." : (tur === "mehaz" ? "Burada me'haz yok." : "Burada atıf yok.") + EKLE); return; }
         siraKonular.forEach(function (kAdi) {
           var grup = tumL.filter(function (x) { return (x.konu || "").trim() === kAdi; });
           var acik = !!acikKonu[kAdi];
@@ -1715,7 +1836,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
           duzelt.innerHTML = rkSim("kalem", 1);
           duzelt.onclick = function () {
             konuSor(kAdi, function (yeniAd) {
-              var L2 = tumAtiflar(); L2.forEach(function (y) { if ((y.konu || "").trim() === kAdi) y.konu = yeniAd; });
+              var L2 = tumAtiflar(); L2.forEach(function (y) { if (atTur(y) !== "not" && atKonu(y) === kAdi) y.konu = yeniAd; });
               atifYaz(L2); acikKonu[(yeniAd || "").trim()] = true; cizPanel();
             });
           };
@@ -1724,28 +1845,11 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
           satirBas.appendChild(bas); satirBas.appendChild(duzelt); satirBas.appendChild(silB); govde.appendChild(satirBas);
           if (!acik) return;
           grup.forEach(function (x) {
-            var kAd = x.yer.kod === KOD ? kitap.ad : (RISALE_ADLARI[x.yer.kod] || x.yer.kod);
-            var satir = document.createElement("div"); satir.className = "atSat yer";
-            var git = document.createElement("button"); git.type = "button"; git.className = "menuI";
-            var metin = (x.yer.metin || "").slice(0, 160), sagdan = sagdanMi(metin);
-            git.innerHTML = "<b>" + esc(kAd) + " · Sayfa " + x.yer.s + '</b><span class="atMetin"' + (sagdan ? ' dir="rtl"' : "") + ">" + arapSar(metin, sagdan) + "</span>";
-            git.onclick = function () { p.remove(); atifGit(x.yer); };
-            var etiket = document.createElement("button"); etiket.type = "button"; etiket.setAttribute("aria-label", "Düzenle"); etiket.className = "atB";
-            etiket.innerHTML = rkSim("kalem", 1);
-            etiket.onclick = function () {
-              konuSor(x.konu, function (konu, yTur) {
-                var L2 = tumAtiflar(); L2.forEach(function (y) { if (y.id === x.id) { y.konu = konu; if (yTur === "mehaz") y.tur = "mehaz"; else delete y.tur; } });
-                atifYaz(L2); atifGoster(); if (yTur !== tur) ipucu(yTur === "mehaz" ? "Me'haz tarafına geçti" : "Atıf tarafına geçti");
-                acikKonu[(konu || "").trim()] = true; cizPanel();
-              }, atTur(x));
-            };
-            var sil = document.createElement("button");
-            ikiBasis(sil, tur === "mehaz" ? "Me'hazı sil" : "Atfı sil", function () { atifYaz(tumAtiflar().filter(function (y) { return y.id !== x.id; })); atifGoster(); cizPanel(true); });
-            satir.appendChild(git); satir.appendChild(etiket); satir.appendChild(sil); govde.appendChild(satir);
+            yerSatiri(x, "yer", atAlinti(x.yer, "atMetin"));
           });
         });
       }
-      if (aramaInp) aramaInp.oninput = function () { cizPanel(); };
+      aramaInp.oninput = function () { cizPanel(); };
       cizPanel();
       p.addEventListener("click", function (e) { if (e.target === p) p.remove(); });
     }
@@ -1999,7 +2103,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (tarihBilgi) dugmeler.push(['<svg viewBox="0 0 24 24" width="19" height="19"><rect x="3" y="5" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="3" y1="10" x2="21" y2="10" stroke="currentColor" stroke-width="1.8"/><line x1="7.5" y1="2.5" x2="7.5" y2="6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="16.5" y1="2.5" x2="16.5" y2="6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>', "Tarih", function () { var m = aktifSec.metin, b = tarihTespitEt(m); aracKapat(); tarihPaneliAc(b, m); }]);
       var atifSvg = rkSim("🔗", 1).replace('width="18" height="18"', 'width="22" height="22"');
       var buSec = { kod: KOD, s: aktifSec.s, ix: aktifSec.ix, off: aktifSec.off, len: aktifSec.len, metin: aktifSec.metin };
-      dugmeler.push([atifSvg, "Atıf ve me'haz", function () { aracKapat(); atifKonuSec(buSec); }]);
+      dugmeler.push([atifSvg, "Atıf, me'haz ve not", function () { aracKapat(); atifKonuSec(buSec); }]);
       dugmeler.push(['<svg viewBox="0 0 24 24" width="19" height="19"><line x1="5" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><line x1="19" y1="5" x2="5" y2="19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>', "Kapat", function () { aracKapat(); }]);
       dugmeler.forEach(function (d) {
         var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", d[1]); b.innerHTML = d[0];
@@ -2387,7 +2491,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       ["🔎", "Tüm kütüphanede ara (mehaz)", null]
     ]],
     ["İşaretle / Not", [
-      ["📝", "Not ekle", null],
+      ["📝", "Notlarım", function () { if (window.rkAtifPaneliAc) rkAtifPaneliAc(null, "not"); else ipucuG("Kitap henüz yüklenmedi"); }],
       ["❝", "Atıf ve me'haz", function () { if (window.rkAtifPaneliAc) rkAtifPaneliAc(null); else ipucuG("Kitap henüz yüklenmedi"); }]
     ]],
     ["Görünüm", [
