@@ -122,6 +122,7 @@
     ["ekran", "kayitsiz_giris", "Giriş ekranında \"Kayıtsız Giriş\""],
     ["ekran", "mubarek_ana", "Ana ekranda mübarek gün hatimleri"],
     ["ekran", "ortak_ana", "Ana ekranda ortak okumalar"],
+    ["ekran", "sure_satir", "Ana ekranda bugünkü okuma süresi"],
     ["ekran", "gunluk_kart", "Günün ilk açılışında bildirim kartı"],
     ["ekran", "ozet_kart", "Uygulamadan okuyana haftalık ve aylık okuma özeti"],
     ["ekran", "gunluk_imza", "Bildirim kartında imza"],
