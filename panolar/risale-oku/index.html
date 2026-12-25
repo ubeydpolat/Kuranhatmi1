@@ -230,6 +230,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .aracIp label { display:flex; align-items:center; gap:8px; min-height:40px; margin-top:4px; color:var(--soft); font-size:.88rem; font-weight:700; cursor:pointer; }
   .aracIp input { width:20px; height:20px; margin:0; accent-color:#c9a24a; }
   .aracKutu button { border:1.5px solid #d9ad3f; border-radius:10px; background:var(--dB,#fbf0d6); color:var(--dY,#245e4a); min-width:42px; min-height:42px; padding:0; cursor:pointer; display:grid; place-items:center; }
+  @media (max-width:345px) { .aracKutu button { min-width:38px; } }   /* dar ekranda Tarih düğmesi de çıkınca sığsın */
   .aracKutu button:active { background:rgba(36,94,74,.22); }
   :root[data-theme=dark] .aracKutu button:active { background:rgba(255,255,255,.22); }
   /* Mana kutusu: basılı tutulan kelimenin/terkibin lügat manası, Arapça ibarenin meali */
@@ -1989,6 +1990,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var buSec = { kod: KOD, s: aktifSec.s, ix: aktifSec.ix, off: aktifSec.off, len: aktifSec.len, metin: aktifSec.metin };
       dugmeler.push([atifSvg, "Atıf ve me'haz", function () { aracKapat(); atifKonuSec(buSec); }]);
       dugmeler.push(['<svg viewBox="0 0 24 24" width="19" height="19"><line x1="5" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><line x1="19" y1="5" x2="5" y2="19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>', "Kapat", function () { aracKapat(); }]);
+      /* soldan sağa: Kopyala, Paylaş, bağlantı (ve varsa Tarih), Ara, İşaretle, Kapat */
+      var SIRA = { "Kopyala": 1, "Paylaş": 2, "Tarih": 4, "Ara": 5, "İşaretle": 6, "Kapat": 7 }, siraNo = function (d) { return d[1] in SIRA ? SIRA[d[1]] : 3; };
+      dugmeler.sort(function (a, b) { return siraNo(a) - siraNo(b); });
       dugmeler.forEach(function (d) {
         var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", d[1]); b.innerHTML = d[0];
         b.onclick = function (e) { e.stopPropagation(); d[2](); };
