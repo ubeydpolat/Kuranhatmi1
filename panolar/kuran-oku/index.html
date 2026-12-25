@@ -106,6 +106,7 @@ HPTon.uygula();
   .sayfa.akis.sonk { border-bottom:2px solid var(--cerceve); border-radius:0 0 10px 10px; padding-bottom:8px; margin-bottom:16px; }
   .sayfa.akis.ilk.sonk { border-radius:10px; }
   .sbas { display:flex; justify-content:space-between; align-items:center; font-size:.9rem; font-weight:800; color:var(--dY); background:var(--dB); border:1.5px solid #d9ad3f; border-radius:10px; padding:7px 12px; margin:0 0 10px; gap:8px; }
+  .sbas.sade { justify-content:flex-end; background:none; border:0; padding:0 4px; margin:0 0 6px; font-size:.82rem; }
   .metin { color:var(--yazirenk); font-family:"NurYazi","KuranYazi","Scheherazade New",serif; direction:rtl; text-align:justify; text-align-last:center; font-size:var(--yazi,30px); line-height:var(--satir,2.3); font-weight:400; word-spacing:-.12em; }
   .lafz { color:var(--lafz); }
   /* Satır şeritleri: yalnız yazının bulunduğu satırların arkası açık yeşil (sayfa zemini krem kalır) */
@@ -2789,7 +2790,8 @@ HPTon.uygula();
         }).join(" ") + "</span></div>";
       });
       izKapa();
-      html += '<section class="sayfa' + (akis ? " akis" + (gi === 0 ? " ilk" : "") + (gi === gr.length - 1 ? " sonk" : "") : "") + '" id="s' + g.p + '" data-p="' + g.p + '">' + (akis ? "" : '<div class="sbas"><span>' + esc(b.ad) + "</span><span>" + (TUM ? "" : HZ + ". bölüm · ") + "Sayfa " + g.p + "</span></div>") + parca + "</section>";
+      html += '<section class="sayfa' + (akis ? " akis" + (gi === 0 ? " ilk" : "") + (gi === gr.length - 1 ? " sonk" : "") : "") + '" id="s' + g.p + '" data-p="' + g.p + '">' + (akis ? "" : gi ? '<div class="sbas sade"><span>Sayfa ' + g.p + "</span></div>"   /* bölüm adı yalnız ilk sayfada yazar */
+        : '<div class="sbas"><span>' + esc(b.ad) + "</span><span>" + (TUM ? "" : HZ + ". bölüm · ") + "Sayfa " + g.p + "</span></div>") + parca + "</section>";
     });
     html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>' + esc(b.ad) + ' bölümünün sonu</h3><p style="color:var(--soft);margin:0">Allah kabul etsin.</p>' +
       (TUM ? (function () { var i = TUML.indexOf(HZ), o = TUML[i - 1], n = TUML[i + 1];
