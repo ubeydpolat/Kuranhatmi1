@@ -362,6 +362,15 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   h3 .rkSg { margin-right:8px; }
   .menuI b { flex:1; min-width:0; font-weight:700; }
   .menuI small { flex:none; color:var(--soft); font-size:.8rem; font-weight:700; }
+  /* Açık kitaplar penceresi: kapak, ad ve kaldığı yer; okunan kitap altın çerçeveli */
+  .akS { display:flex; align-items:center; gap:6px; margin-bottom:7px; }
+  .akS .menuI { flex:1; min-width:0; margin:0; padding:5px 10px; gap:12px; }
+  .akS img { flex:none; width:31px; height:48px; object-fit:contain; }
+  .akS b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .akS b small { display:block; margin-top:2px; font-size:.85rem; font-weight:600; overflow:hidden; text-overflow:ellipsis; }
+  .akS.simdi .menuI { border-color:#d9ad3f; box-shadow:0 0 0 1px #d9ad3f; cursor:default; }
+  .akS .atB { width:40px; height:40px; border-color:var(--line); background:transparent; color:var(--soft); }
+  .akN { margin:8px 4px 12px; text-align:center; font-size:.88rem; font-weight:600; color:var(--soft); }
 </style>
 </head>
 <body>
@@ -659,9 +668,12 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     if (window.rkTam) rkTam.degisti(b);
   });
   /* Geldiği sayfaya geçmişte geri gidilir, yeni kayıt eklenmez: yoksa ana ekranda telefonun geri tuşu kitabı yeniden açar */
+  function geridekiAyni() {   /* geçmişte bir önceki adım geldiği sayfa mı (d=1: açık kitaplar arasında geçilirken öyleydi) */
+    if (q.get("d") === "1") return true;
+    try { var x = new URL(document.referrer), y = new URL(GERI, location.href); return x.origin === y.origin && x.pathname.replace(/index\.html$/, "") === y.pathname.replace(/index\.html$/, ""); } catch (e) { return false; }
+  }
   $("#geri").onclick = function () {
-    var adim = 1 + (+(history.state && history.state.rkPerde) || 0), ayni = false;
-    try { var x = new URL(document.referrer), y = new URL(GERI, location.href); ayni = x.origin === y.origin && x.pathname.replace(/index\.html$/, "") === y.pathname.replace(/index\.html$/, ""); } catch (e) {}
+    var adim = 1 + (+(history.state && history.state.rkPerde) || 0), ayni = geridekiAyni();
     if (history.length > adim && (ayni || !GERI)) history.go(-adim); else location.replace(GERI || TABAN + "oku/");
   };
 
@@ -1124,7 +1136,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     }
     if (tamAcik) document.documentElement.classList.add("tamS");
     window.rkTam = {
-      acik: function () { return tamAcik; }, koy: tamKoy, yenile: tamYenile, hazirla: tamKomsu,
+      acik: function () { return tamAcik; }, capa: tamCapa, koy: tamKoy, yenile: tamYenile, hazirla: tamKomsu,
       ekran: function (y) { var e = sayfaAt(y + 4); return e.tamP ? tamYer(e, Math.floor((y + 4 - e.getBoundingClientRect().top) / innerHeight)) : scrollY + y; },
       /* haşiye açılıp kapanınca sayfa yeniden bölünür, dokunulan düğmenin olduğu parça ekranda kalır */
       degisti: function (b) { var e = b.closest("#icerik > .sayfa"); if (!tamAcik || !e) return; e.tamA = ""; tamKomsu(e); scrollTo(0, tamYer(e, Math.floor((b.getBoundingClientRect().top + 8 - e.getBoundingClientRect().top) / innerHeight))); tamY0 = scrollY; }
@@ -2715,12 +2727,70 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     document.querySelectorAll(".sayfa").forEach(function (d) { gozlemci.observe(d); });
 
     /* ---------- açılışta kaldığı yere / işarete / istenen sayfaya git ---------- */
-    var hedefS = +q.get("s") || 0, hedefIsaret = null, hedefVurgu = false;
+    var hedefS = +q.get("s") || 0, hedefIsaret = null, hedefVurgu = false, hedefSatir = false;
     if (q.get("ay") === "1") { var is0 = buKitabinIsaretleri(); if (is0.length) hedefIsaret = is0[is0.length - 1]; }
     else if (hedefS && q.get("off") != null) { hedefIsaret = { s: hedefS, ix: +q.get("ix") || 0, off: +q.get("off") || 0, len: +q.get("len") || 0 }; hedefVurgu = true; }
-    if (!hedefS && !hedefIsaret) { var son0 = J(SONK, null); if (son0 && son0.s) hedefS = son0.s; }
-    if (hedefIsaret) setTimeout(function () { isaretGit(hedefIsaret, hedefVurgu); }, 30);
+    if (!hedefS && !hedefIsaret) { var son0 = J(SONK, null); if (son0 && son0.s) { hedefS = son0.s; if (son0.ix != null) { hedefIsaret = { s: son0.s, ix: son0.ix, off: son0.off, len: 1 }; hedefSatir = true; } } }
+    if (hedefIsaret) setTimeout(function () { isaretGit(hedefIsaret, hedefVurgu); if (hedefSatir) satiraOtur(hedefIsaret); }, 30);
     else if (hedefS) { var e0 = document.getElementById("s" + hedefS); if (e0) setTimeout(function () { e0.scrollIntoView({ block: "start" }); }, 30); }
+
+    /* yazı tipi ve harekeler sonradan dizilince satır kayar: okuyucu dokunmadıysa bir kez daha oturtulur */
+    function satiraOtur(x) {
+      var dur = false, kes = function () { dur = true; };
+      ["touchstart", "wheel", "keydown", "mousedown"].forEach(function (t) { addEventListener(t, kes, { once: true, passive: true }); });
+      setTimeout(function () { if (!dur) isaretGit(x); }, 350);
+    }
+
+    /* ---------- açık kitaplar arası geçiş: bu telefonda açılmış kitaplar, son okunan üstte ----------
+       Çarpıyla kapatılan kitap (rk_kapali: kod -> kapatıldığı an) yeniden açılıncaya kadar listede çıkmaz, kaldığı yer durur.
+       Kitaptan kitaba geçince okunan satır da saklanır (rk_<kod>_son: ix, off); dönünce aynı satır açılır. */
+    var KAPK = "rk_kapali";
+    function acikKitaplar() {
+      var kapali = J(KAPK, {});
+      return Object.keys(RISALE_ADLARI).map(function (kod) { var x = J("rk_" + kod + "_son", null) || {}; return { kod: kod, s: x.s || 0, t: x.t || 0 }; })
+        .filter(function (x) { return x.kod === KOD || x.s && x.t > (kapali[x.kod] || 0); })
+        .sort(function (a, b) { return (b.kod === KOD) - (a.kod === KOD) || b.t - a.t; });
+    }
+    function neZaman(t) {
+      var d = new Date(t), n = new Date(), iki = function (x) { return ("0" + x).slice(-2); }, g = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+      return (g === 0 ? "bugün " : g === 1 ? "dün " : iki(d.getDate()) + "." + iki(d.getMonth() + 1) + (d.getFullYear() === n.getFullYear() ? "" : "." + d.getFullYear()) + " ") + iki(d.getHours()) + ":" + iki(d.getMinutes());
+    }
+    /* ekranın başındaki satırın yeri */
+    function okunanSatir() {
+      var c = window.rkTam && rkTam.capa(), r = { s: gosterilen || SAY[0].s, t: Date.now() }; if (!c) return r;
+      r.s = +c.el.dataset.s;
+      var p = c.n && c.n.parentNode.closest("p[data-ix]"), d = p && metinDugumleri(p).filter(function (x) { return x.n === c.n; })[0];
+      if (d) { r.ix = +p.dataset.ix; r.off = d.a + Math.min(c.o, c.n.length - 1); }
+      return r;
+    }
+    function kitabaGec(kod, yer) {
+      clearTimeout(sayfaYaz._z); yer.t = Date.now(); Jset(SONK, yer);
+      /* yeni kitap geçmişte bunun yerini alır: kaç kitap gezilirse gezilsin bir geri, kitap listesine döner */
+      var gitti = false, git = function () { if (gitti) return; gitti = true; window.rkGidiyor = 1; location.replace("?k=" + kod + (GERI ? "&geri=" + encodeURIComponent(GERI) : "") + (geridekiAyni() ? "&d=1" : "")); };
+      var adim = +(history.state && history.state.rkPerde) || 0; if (!adim) { git(); return; }
+      addEventListener("popstate", function () { setTimeout(git, 0); }, { once: true });
+      setTimeout(git, 600); history.go(-adim);
+    }
+    window.rkAcikKitapSay = function () { return acikKitaplar().length; };
+    window.rkAcikKitaplar = function () {
+      var yer = okunanSatir(), p = document.createElement("div"); p.className = "perde";   /* okunan satır, pencere önüne gelmeden bulunur */
+      p.innerHTML = '<div class="kutu"><h3>' + rkSim("📚") + 'Açık kitaplar</h3><div class="akL"></div><p class="akN"></p><button type="button" class="d" style="width:100%">Başka kitap aç</button></div>';
+      var ciz = function () {
+        var L = acikKitaplar(), kap = p.querySelector(".akL"); kap.innerHTML = "";
+        L.forEach(function (x) {
+          var bu = x.kod === KOD, r = document.createElement("div"); r.className = "akS" + (bu ? " simdi" : "");
+          r.innerHTML = '<button type="button" class="menuI"' + (bu ? ' aria-current="true"' : "") + '><img src="kapak/' + x.kod + '.webp?v=2" alt=""><b>' + esc(RISALE_ADLARI[x.kod]) + "<small>s. " + (bu ? yer.s + " · şu an okuduğunuz" : x.s + " · " + neZaman(x.t)) + "</small></b></button>" + (bu ? "" : '<button type="button" class="atB" aria-label="' + esc(RISALE_ADLARI[x.kod]) + ' kitabını listeden çıkar">✕</button>');
+          r.querySelector(".menuI").onclick = function () { if (bu) p.remove(); else kitabaGec(x.kod, yer); };
+          if (!bu) r.querySelector(".atB").onclick = function () { var k = J(KAPK, {}); k[x.kod] = Date.now(); Jset(KAPK, k); ciz(); };
+          kap.appendChild(r);
+        });
+        p.querySelector(".akN").textContent = L.length > 1 ? "Çarpı yalnız listeden çıkarır, kaldığınız yer silinmez." : "Şu an yalnız bu kitap açık. Başka bir kitap açınca burada görünür.";
+      };
+      ciz();
+      p.querySelector(".d").onclick = function () { clearTimeout(sayfaYaz._z); yer.t = Date.now(); Jset(SONK, yer); window.rkGidiyor = 1; $("#geri").click(); };
+      p.addEventListener("click", function (e) { if (e.target === p) p.remove(); });
+      document.body.appendChild(p);
+    };
 
     /* sesli okuma (dinle.js) */
     if (window.rkDinle) { window.rkIpucu = ipucu; rkDinle.kur(KOD, kitap, { paragraf: paragrafBul, kutular: gorunenKutular }); window.rkDinleMenu = function () { rkDinle.menu(gosterilen); }; }
@@ -2986,7 +3056,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       ["📄", "Sayfaya git", function () { var b = document.getElementById("sayfaBil"); if (b) b.click(); }],
       ["🔖", "İşarete git", function () { var b = document.getElementById("isaretBtn"); if (b) b.click(); }],
       ["📑", "Bölüme git", function () { var b = document.getElementById("bas"); if (b) b.click(); else ipucuG("Bu kitapta bölüm listesi yok"); }],
-      ["📚", "Açık kitaplar arası geçiş", null]
+      ["📚", "Açık kitaplar arası geçiş", function () { if (window.rkAcikKitaplar) rkAcikKitaplar(); else ipucuG("Kitap henüz yüklenmedi"); }, function () { return window.rkAcikKitapSay ? rkAcikKitapSay() + " kitap" : ""; }]
     ]],
     ["Ara", [
       ["🔎", "Kitap içinde ara", function () { if (window.rkKitapAra) rkKitapAra(""); else ipucuG("Kitap henüz yüklenmedi"); }],
