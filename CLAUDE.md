@@ -7,24 +7,24 @@ Yalnız değişiklik gerçekten yayınlandıktan sonra ekle.
 
 # Değişiklik listesi
 Uygulamada ya da panolarda görünen her değişiklik yayınlanırken `panolar/oku/degisiklik.json` listesinin başına bir satır ekle:
-`{"t": "2026-12-21T09:46", "y": "Kısa, sade başlık"}` (İstanbul saati). Yöneticinin Bildirimler → Değişiklikler sayfasında çıkar.
+`{"t": "2026-12-21T09:46", "y": "Kısa, sade başlık"}` (İstanbul saati). Yöneticinin talimat düğmesi → Değişiklikler sayfasında çıkar.
 Aynı işin ara adımlarını tek satırda topla. Dosya herkese açık: isim, telefon yazma. Rebase'de çakışırsa iki tarafın satırlarını da tut.
 
 # Yenilik kartları (okuyuculara)
 Okuyucunun işine yarayan yeni bir özellik yayınlanınca (hata düzeltmesi, yönetici işi ya da ara adım değilse) `panolar/oku/yenilik.json` listesinin SONUNA bir satır ekle:
 `{"id": "n:20261221-kisa-ad", "t": "2026-12-21T09:46", "s": "📖", "y": "Kısa başlık", "alt": "Bir cümlelik sade açıklama"}`
-Okuyuculara kendiliğinden çıkmaz: yöneticinin Bildirimler → Bekleyenler listesinde "gösterilsin mi?" diye sorulur, "Göster" derse kart olur. `id` küçük harf, rakam ve tire; sonradan değiştirme.
+Okuyuculara kendiliğinden çıkmaz: yöneticinin talimat düğmesinin penceresinde "gösterilsin mi?" diye sorulur, "Göster" derse kart olur. `id` küçük harf, rakam ve tire; sonradan değiştirme.
 Aynı konunun yenilenmesinde iki satıra da aynı `"k": "konu"` yaz (açık olanlardan yalnız en alttaki çıkar). `"eski": 1` olan sorulmaz, yalnız Yenilikler sayfasında durur.
 
-Satır yayınlandıktan sonra kullanıcıya sohbette de sor (Bekleyenler'deki soru aynen durur, önce verilen karar geçerlidir):
+Satır yayınlandıktan sonra kullanıcıya sohbette de sor (uygulamadaki soru aynen durur, önce verilen karar geçerlidir):
 - "Göster" / "Gösterme" seçenekli bir karar kartı aç; soruda kartın başlığı (`y`), "Göster" seçeneğinin açıklamasında okuyucunun göreceği metin (`alt`) aynen yazsın. Özellik canlıda denenmeden sorma.
 - Seçince Drive'daki "Hatim Panoları Veri" klasörüne `yenilik-karar-<kısa-ad>.json` adıyla (application/json, Google türüne dönüştürmeden; adda yalnız küçük harf, rakam, tire) dosya bırak: `{"id": "n:20261221-kisa-ad", "karar": "göster"}` ya da `"gösterme"`. Kullanıcı seçmeden dosya bırakma.
 - Sunucu (Hatimyeral.gs: yenilikKuyruk_) 10 dakikada bir alır. Geçtiğini şifresiz `{"op": "okuAyar"}` cevabındaki `yn` listesinden kontrol et.
 
 # Kullanıcıya haber ve hatırlatma
-Kullanıcı, kendisine verilecek haber ve hatırlatmaların okuma uygulamasındaki 🔔 Bildirimler'e düşmesini istiyor.
+Kullanıcı, kendisine verilecek haber ve hatırlatmaların okuma uygulamasına düşmesini istiyor. Bunlar sağ kenardaki talimat düğmesinde çıkar; 🔔 Bildirimler yalnız kişilerden gelenlere ayrıldı (25.12.2026).
 Drive'daki "Hatim Panoları Veri" klasörüne `bildirim-kuyruk-<kısa-ad>-<tarih-saat>.json` adıyla (application/json, Google türüne dönüştürmeden) dosya bırak:
-`{"baslik": "Kısa başlık", "metin": "Kısa ayrıntı"}`. Sunucu (Hatimyeral.gs: kuyruk_) 10 dakikada bir alır, 📌 ile listeye yazar, telefona bildirim gönderir ve dosyayı çöpe atar.
+`{"baslik": "Kısa başlık", "metin": "Kısa ayrıntı"}`. Sunucu (Hatimyeral.gs: kuyruk_) 10 dakikada bir alır, 📌 ile kaydeder, telefona bildirim gönderir ve dosyayı çöpe atar.
 "Uygulamadan talimat" ile başlayan mesajlar uygulamadaki talimat düğmesinden gelir (oku/talimat.js). İşi bitince ya da kullanıcıya soru çıkınca kısa sonucu yine bu yolla bırak: cevap düğmenin üstünde "Cevap geldi" diye çıkar.
 
 # Depo geçmişi yeniden yazıldı (22.12.2026)
