@@ -641,7 +641,7 @@
       var YB = ynBekleyen(s[3], ynKarar()), ys = LSg("hp_yn_son") || "";
       YB = YB.map(function (x) { return { id: x.id, tur: "yenilik", konu: x.y, metin: x.alt, t: x.t, gor: x.t <= ys, bitti: false, yn: x }; });
       HEP = one(j.liste.filter(function (t) { return TUR[t.tur]; }).concat(DG, YB), CZ); eskiVar = !kopya && !!j.eski; yaz();
-      if (!kopya && HEP.some(function (t) { return !t.gor && t.tur !== "degisiklik" && !t.yn; })) post({ op: "talepIsle", islem: "hepsiGor", k: LSg("hp_key") }).then(function (r) { if (r && r.ok) sayiYaz(0); }, function () {});
+      if (!kopya && HEP.some(function (t) { return !t.gor && t.tur !== "degisiklik" && !t.yn; })) post({ op: "talepIsle", islem: "hepsiGor", k: LSg("hp_key") }).then(function (r) { if (r && r.ok) { sayiYaz(0); if (window.HPTalimatGor) window.HPTalimatGor(); } }, function () {});
       if (!kopya && DG.length) degisGorundu(s[2]);
       if (!kopya && YB.length) LSs("hp_yn_son", YB.reduce(function (a, t) { return t.t > a ? t.t : a; }, ys));
       if (!kopya && (DG.length || YB.length) && !HEP.some(function (t) { return !t.gor && t.tur !== "degisiklik" && !t.yn; })) sayiYaz(0);

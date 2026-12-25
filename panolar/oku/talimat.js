@@ -88,7 +88,7 @@
     if (document.hidden || suruyor || navigator.onLine === false) return;
     suruyor = true; sonBak = Date.now();
     sor({ op: "talepListe", say: 1 }).then(function (j) {
-      if (j.yeni === sonSayi) return;
+      if (j.yeni === sonSayi && !CV.length) return;   /* bekleyen cevap varken liste hep alınır: başka yerde okunmuş olabilir */
       return sor({ op: "talepListe" }).then(function (h) {
         var G = gorulen(), eski = CV.map(function (x) { return x.id; });
         CV = (h.liste || []).filter(function (t) { return t.tur === "gorev" && !t.gor && G.indexOf(t.id) < 0; })
@@ -99,6 +99,8 @@
       });
     }).catch(function () {}).then(function () { suruyor = false; });
   }
+  /* 🔔 Bildirimler açılınca (yonetici.js) cevaplar da görülmüş olur: düğmedeki işaret hemen kalkar */
+  window.HPTalimatGor = function () { CV = []; sonSayi = null; say(); var e = b.querySelector("span"); if (e && !gidiyor) e.remove(); };
   function cevapGor(id) {
     CV = CV.filter(function (x) { return x.id !== id; }); LSs("hp_tl_gor", JSON.stringify(gorulen().concat(id).slice(-40))); say();
     var e = b.querySelector("span"); if (e && !gidiyor) e.remove();
@@ -154,7 +156,7 @@
     dg.appendChild(dugmeYap("", "Listeye ekle", function () {
       if (!ta.value.trim()) { ta.focus(); return; }
       if (!ekle()) return;
-      d.close();
+      d.close(); haber("✓ Listeye eklendi", 3000);
     }));
     dg.appendChild(dugmeYap("ana", "Gönder", function () {
       if (ta.value.trim() && !ekle()) return;
@@ -185,6 +187,7 @@
     }
     function ciz() {
       var L = liste(), son = LSg("hp_tl_son"); ol.textContent = ""; alt.textContent = "";
+      if (L.length) ol.appendChild(el("li", "", "Gönderilmeyi bekleyen: " + L.length));
       L.forEach(function (s, i) {
         var li = el("li"), k = el("div", "", s.t), sil = dugmeYap("x", "✕", function () { var M = liste(); M.splice(i, 1); LSs("hp_tl_liste", M.length ? JSON.stringify(M) : ""); ciz(); });
         k.appendChild(el("small", "", s.y)); sil.setAttribute("aria-label", "Listeden çıkar"); li.appendChild(k); li.appendChild(sil); ol.appendChild(li);
@@ -220,8 +223,8 @@
   var b = el("button"); b.id = "hpTl"; b.type = "button"; b.setAttribute("aria-label", "Claude'a talimat yaz"); b.innerHTML = "<i>" + KALEM + "</i>";
   var oran = parseFloat(LSg("hp_tl_yer")); if (oran >= 0 && oran <= 88) b.style.bottom = oran + "%";
   function say() {
-    var c = CV.length, n = c || liste().length, i = b.firstChild, r = i.querySelector("b"); if (r) r.remove(); if (n) i.appendChild(el("b", "", n));
-    b.classList.toggle("dolu", n > 0); b.classList.toggle("cvp", c > 0); b.setAttribute("aria-label", c ? "Claude'dan cevap geldi, oku" : "Claude'a talimat yaz");
+    var c = CV.length, i = b.firstChild, r = i.querySelector("b"); if (r) r.remove(); if (c) i.appendChild(el("b", "", c));   /* sayı yalnız gelen cevaptır; gönderilmeyi bekleyenler pencerede yazar */
+    b.classList.toggle("dolu", c > 0 || liste().length > 0); b.classList.toggle("cvp", c > 0); b.setAttribute("aria-label", c ? "Claude'dan cevap geldi, oku" : "Claude'a talimat yaz");
   }
   var bas = null, tasindi = false;
   b.addEventListener("pointerdown", function (e) { bas = { y: e.clientY, b: innerHeight - b.getBoundingClientRect().bottom }; tasindi = false; b.classList.add("tut"); try { b.setPointerCapture(e.pointerId); } catch (x) {} });
