@@ -260,6 +260,11 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   html.osm.acikN .metinD .ar { font-size:1.2em; }
   html.osm.rika .metinD { font-family:"Rika","KuranYazi","Scheherazade New",serif; font-size:calc(var(--yazi2,19px)*1.3); word-spacing:.14em; }
   html.osm.rika .metinD .bs1, html.osm.rika .metinD .bs2 { line-height:1.75; padding-top:.3em; }
+  /* Osman Taha (Arapça ibarelerin iki katmanlı hattı): şedde, med ve harekeler harfler dosyasında yok; onları taşıyan kelime .hwO olur (hareO) */
+  html.osm.taha .metinD { font-family:"NurYazi","KuranYazi","Scheherazade New",serif; }
+  html.osm.taha .metinD .ar { font-size:1em; }
+  html.osm.taha .sayfa.yakin .hwO, html.osm.taha .sayfa:not([id]) .hwO { position:relative; white-space:nowrap; }
+  html.osm.taha .sayfa.yakin .hwO::after, html.osm.taha .sayfa:not([id]) .hwO::after { content:attr(data-t); position:absolute; left:0; right:0; top:0; line-height:normal; font-family:"NurHareke","KuranYazi","Scheherazade New",serif; pointer-events:none; }
   html:not(.osm)[data-yazi] .metinD { font-family:var(--ytip),system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-weight:500; }
   .yaziS .yzO { flex:1; text-align:center; font-weight:400; font-size:1.45rem; line-height:1.5; }
   .yaziS { grid-template-columns:1fr; } .yaziS button { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:52px; padding:8px 14px; text-align:left; font-size:1.12rem; font-weight:500; } .yaziS button small { font:600 .8rem/1.2 system-ui,sans-serif; color:var(--soft); }
@@ -780,21 +785,22 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     /* Osmanlıca kitapların yazısı (hp_osm_yazi; başlangıçta nesih). Yazı tipi inince değişir, okunan yer ekranda kalır */
     window.rkOsmYazi = (function () {
       var kok = document.documentElement, son = 0;
-      var YAZI = [["nesih", "Nesih", "başlangıç", '"KuranYazi"', "سوزلر"], ["acik", "Açık nesih", "okuması kolay", '"AcikNesih"', "سوزلر"], ["rika", "Rika", "el yazısı", '"Rika"', "سوزلر"]];
-      var SINIF = { acik: "acikN", rika: "rika" };
+      var YAZI = [["nesih", "Nesih", "başlangıç", '"KuranYazi"', "سوزلر"], ["acik", "Açık nesih", "okuması kolay", '"AcikNesih"', "سوزلر"], ["rika", "Rika", "el yazısı", '"Rika"', "سوزلر"], ["taha", "Osman Taha", "mushaf hattı", '"NurYazi"', "سوزلر"]];
+      var SINIF = { acik: "acikN", rika: "rika", taha: "taha" };
       function ne() { var v = LS.get("hp_osm_yazi"); return SINIF[v] ? v : "nesih"; }
-      function simdi() { return kok.classList.contains("rika") ? "rika" : kok.classList.contains("acikN") ? "acik" : "nesih"; }
+      function simdi() { for (var k in SINIF) if (kok.classList.contains(SINIF[k])) return k; return "nesih"; }
       function kur() {
         var v = ne(), no = ++son; if (!kok.classList.contains("osm") || v === simdi()) return;
         var uygula = function () {
           if (no !== son) return;   /* beklerken başka yazı seçildi */
           var y = document.querySelector("#icerik .sayfa") ? yerTut() : null;
           for (var k in SINIF) kok.classList.toggle(SINIF[k], k === v);
+          if (v === "taha" && window.rkHareO) rkHareO();
           if (y) boyUygula(y);
         };
         if (!document.querySelector("#icerik .sayfa") || v === "nesih" || !(document.fonts && document.fonts.load)) return uygula();
         var a = YAZI.filter(function (y) { return y[0] === v; })[0][3];
-        Promise.all([document.fonts.load("400 20px " + a, "نڭ"), document.fonts.load("700 20px " + a, "نڭ")]).then(uygula, uygula);
+        Promise.all([document.fonts.load("400 20px " + a, "نڭ"), document.fonts.load("700 20px " + a, "نڭ"), v === "taha" && document.fonts.load('400 20px "NurHareke"', "نّ")]).then(uygula, uygula);
       }
       addEventListener("pageshow", function (e) { if (e.persisted) kur(); });   /* Ayarlar'da değiştirilip kitaba geri dönülünce */
       return { kur: kur, pencere: function () { yaziPencere(YAZI, ne, function (v) { LS.set("hp_osm_yazi", v); kur(); }); }, ad: function () { var v = ne(); return YAZI.filter(function (y) { return y[0] === v; })[0][1]; } };
@@ -1773,8 +1779,28 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     var RENK_TUR = [["fosfor", "Fosforlu"], ["cerceve", "Çerçeve"], ["harf", "Harf rengi"], ["cizgi", "Altı çizili"]], RNK_TUR = "rk_renk_tur", RNK_SON = "rk_renk_son";
     function renkTuru(x) { return x.tur || "fosfor"; }
     /* hareke katmanı: ekrana üç ekran boyundan yakın sayfalar */
+    /* Osman Taha seçiliyken Osmanlıca metnin şeddeli, medli, harekeli kelimeleri de üst katman alır (harf sırası değişmez) */
+    var ISARETLI = /[^\s\u00A0.,;:!?()«»"'،؛؟\[\]]*[\u0622\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED][^\s\u00A0.,;:!?()«»"'،؛؟\[\]]*/g;
+    var hareO = function (d) {
+      if (d._hkO || !document.documentElement.classList.contains("taha")) return;
+      d._hkO = 1;
+      [].forEach.call(d.querySelectorAll(".metinD p"), function (p) {
+        renkParagraf(p, []);
+        var g = document.createTreeWalker(p, 4), L = [], n;
+        while ((n = g.nextNode())) if (n.data.search(ISARETLI) >= 0 && !n.parentNode.closest(".ar, .hw, .hwO")) L.push(n);
+        L.forEach(function (n) {
+          var k = document.createElement("span");
+          k.innerHTML = esc(n.data).replace(ISARETLI, function (w) { return '<span class="hwO" data-t="' + w + '">' + w + "</span>"; });
+          while (k.firstChild) n.parentNode.insertBefore(k.firstChild, n);
+          n.remove();
+        });
+      });
+      renkSayfa(d);
+    };
+    window.rkHareO = function () { [].forEach.call(ic.querySelectorAll(".sayfa.yakin"), hareO); };
     var harekele = function (d, yakin) {
       if (yakin && !d._hk) { d._hk = 1; [].forEach.call(d.querySelectorAll(".ar"), function (a) { a.innerHTML = arKelime(a.textContent); }); renkSayfa(d); }
+      if (yakin) hareO(d);
       d.classList.toggle("yakin", yakin);
     };
     var harekeG = window.IntersectionObserver && new IntersectionObserver(function (L) {
@@ -1842,7 +1868,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         sarilacaklar(p, x.yer.off, x.yer.len).forEach(function (y) {
           var n = y.n, tam = !y.i && y.j === n.length, ust = n.parentNode;
           if (y.j < n.length) n.splitText(y.j); if (y.i) n = n.splitText(y.i);
-          if (tam && ust.classList.contains("hw")) n = ust;   /* Arapça kelime harekesiyle birlikte sarılır */
+          if (tam && /^hwO?$/.test(ust.className)) n = ust;   /* Arapça kelime harekesiyle birlikte sarılır */
           if (son && son.nextSibling === n) { son.appendChild(n); return; }   /* yan yana parçalar tek kutu olur */
           son = document.createElement("span"); son.className = "rnk t-" + renkTuru(x) + " r-" + x.renk;
           n.parentNode.insertBefore(son, n); son.appendChild(n);
