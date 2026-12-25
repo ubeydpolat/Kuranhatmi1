@@ -70,8 +70,8 @@
     ".kuyari .kl[hidden]{display:none}.kuyari .kl a{display:flex;gap:8px;align-items:baseline;text-decoration:none;color:inherit;font-weight:600;border-top:1px dashed currentColor;padding:6px 2px 1px}" +
     ".kuyari .kl a b{flex:1;min-width:0}.kuyari .kl a small{opacity:.75;font-weight:600}" +
     ".rkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}" +
-    ".rkkut{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:100px;padding:10px 6px;border-radius:14px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:center}" +
-    ".rkkut .i{display:flex}.rkkut img{height:76px;width:auto}.rkkut b{font-size:.82rem;font-weight:800;line-height:1.15}" +
+    ".rkkut{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:100px;padding:8px 4px;border-radius:14px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:center}" +
+    ".rkkut .i{display:flex;justify-content:center;width:100%}.rkkut img{width:92%;max-width:120px;height:auto;aspect-ratio:240/368}.rkkut b{font-size:.92rem;font-weight:800;line-height:1.15}" +
     ".rkkut:active{transform:scale(.97)}.rkkut.sade{opacity:.5;cursor:default;border-style:dashed}";
   document.head.appendChild(css);
   var font = document.createElement("style");
@@ -266,24 +266,24 @@
   }
 
   /* ================= Risale-i Nur Külliyatı ================= */
-  /* hazir: true olanların veri/<kod>.json'u var ve okunabilir; harf sırasına göre */
+  /* hazir: true olanların veri/<kod>.json'u var ve okunabilir; harf sırasına göre. kisa: yalnız kapak listesinde yazılan kısa ad */
   var RISALE = [
-    { kod: "asa", ad: "Asâ-yı Mûsâ", hazir: true },
-    { kod: "barla", ad: "Barla Lâhikası", hazir: true },
-    { kod: "emirdag", ad: "Emirdağ Lâhikası", hazir: true },
-    { kod: "imankufur", ad: "İman ve Küfür Müvazenesi", hazir: true },
-    { kod: "icaz", ad: "İşârâtü'l-İ'câz", hazir: true },
-    { kod: "kastamonu", ad: "Kastamonu Lâhikası", hazir: true },
+    { kod: "asa", ad: "Asâ-yı Mûsâ", kisa: "A.Musa", hazir: true },
+    { kod: "barla", ad: "Barla Lâhikası", kisa: "Barla", hazir: true },
+    { kod: "emirdag", ad: "Emirdağ Lâhikası", kisa: "Emirdağ", hazir: true },
+    { kod: "imankufur", ad: "İman ve Küfür Müvazenesi", kisa: "İman Küfür", hazir: true },
+    { kod: "icaz", ad: "İşârâtü'l-İ'câz", kisa: "İ.İcaz", hazir: true },
+    { kod: "kastamonu", ad: "Kastamonu Lâhikası", kisa: "Kastamonu", hazir: true },
     { kod: "lemalar", ad: "Lem'alar", hazir: true },
     { kod: "mektubat", ad: "Mektubat", hazir: true },
-    { kod: "mesnevi", ad: "Mesnevî-i Nuriye", hazir: true },
+    { kod: "mesnevi", ad: "Mesnevî-i Nuriye", kisa: "M.Nuriye", hazir: true },
     { kod: "muhakemat", ad: "Muhâkemat", hazir: true },
-    { kod: "sikke", ad: "Sikke-i Tasdik-i Gaybî", hazir: true },
+    { kod: "sikke", ad: "Sikke-i Tasdik-i Gaybî", kisa: "S.T.Gaybi", hazir: true },
     { kod: "sozler", ad: "Sözler", hazir: true },
     { kod: "sualar", ad: "Şualar", hazir: true },
-    { kod: "tarihce", ad: "Tarihçe-i Hayat", hazir: true }
+    { kod: "tarihce", ad: "Tarihçe-i Hayat", kisa: "T.Hayat", hazir: true }
   ];
-  var rkKapak = function (kod) { return TABAN + "risale-oku/kapak/" + kod + ".webp"; };
+  var rkKapak = function (kod) { return TABAN + "risale-oku/kapak/" + kod + ".webp?v=2"; };
   var rkLink = function (kod, s) { return TABAN + "risale-oku/?k=" + kod + (s ? "&s=" + s : "") + "&geri=" + encodeURIComponent(geri("risale")); };
   /* Kitap menüsü açılmadan önce kapak resimlerini tarayıcı önbelleğine alır: menü açılınca simgeler hemen görünür, sonradan yüklenmez */
   var rkOnYuklendi = null;   /* resimler elde tutulur: menü açılınca bellekten gelir */
@@ -304,7 +304,7 @@
     var g = document.createElement("div"); g.className = "rkgrid";
     RISALE.forEach(function (b) {
       var btn = document.createElement("button"); btn.type = "button"; btn.className = "rkkut" + (b.hazir ? "" : " sade");
-      btn.innerHTML = '<span class="i"><img src="' + rkKapak(b.kod) + '" alt="" decoding="sync"></span><b>' + esc(b.ad) + "</b>";
+      btn.innerHTML = '<span class="i"><img src="' + rkKapak(b.kod) + '" alt="" decoding="sync"></span><b>' + esc(b.kisa || b.ad) + "</b>"; btn.setAttribute("aria-label", b.ad);
       if (b.hazir) btn.onclick = function () { git(rkLink(b.kod)); };
       g.appendChild(btn);
     });
@@ -362,7 +362,7 @@
     var KART = {
       kitap_kuran: '<button type="button" data-k="kuran"><img src="' + TABAN + 'ikon/kitap-kuran.jpg" alt="" decoding="sync"><b>' + esc(T("kitap_kuran")) + '</b><small>' + esc(T("kitap_kuran_alt")) + '</small></button>',
       kitap_hizb: '<button type="button" data-k="hizb"><img src="' + TABAN + 'ikon/kitap-hizb.jpg" alt="" decoding="sync"><b>' + esc(T("kitap_hizb")) + '</b><small>' + esc(T("kitap_hizb_alt")) + '</small></button>',
-      kitap_risale: '<button type="button" data-k="risale"><img class="rkana" src="' + TABAN + 'ikon/kitap-risale.webp" alt="" decoding="sync"><b>' + esc(T("kitap_risale")) + '</b><small>' + esc(T("kitap_risale_alt")) + '</small></button>'
+      kitap_risale: '<button type="button" data-k="risale"><img class="rkana" src="' + TABAN + 'ikon/kitap-risale.webp?v=2" alt="" decoding="sync"><b>' + esc(T("kitap_risale")) + '</b><small>' + esc(T("kitap_risale_alt")) + '</small></button>'
     };
     var sira = M ? M.gorunen("kitaplar") : ["kitap_kuran", "kitap_hizb", "kitap_risale"];
     rkKapakOnYukle();
