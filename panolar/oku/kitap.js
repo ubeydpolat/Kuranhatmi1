@@ -288,7 +288,7 @@
   ];
   /* Osmanlıca nüshalar: hazır oldukça eklenir. alt: ne kadarının hazır olduğu */
   var RISALE_OSM = [
-    { kod: "ossozler", ad: "Sözler (Osmanlıca)", kisa: "Sözler (Osm.)", liste: "Sözler", alt: "İlk 9 Söz", hazir: true }
+    { kod: "ossozler", ad: "Sözler (Osmanlıca)", kisa: "Sözler (Osm.)", liste: "Sözler", alt: "İlk 10 Söz", hazir: true }
   ];
   var rkKisa = function (x) { var b = RISALE.concat(RISALE_OSM).filter(function (r) { return r.kod === x.kod; })[0]; return b ? b.kisa || b.ad : x.ad; };
   var rkKapak = function (kod) { return TABAN + "risale-oku/kapak/" + kod + ".webp?v=2"; };
