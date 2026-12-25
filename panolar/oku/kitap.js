@@ -73,7 +73,10 @@
     ".rkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}" +
     ".rkkut{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:100px;padding:8px 4px;border-radius:14px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:center}" +
     ".rkkut .i{display:flex;justify-content:center;width:100%}.rkkut img{width:92%;max-width:120px;height:auto;aspect-ratio:240/368}.rkkut b{font-size:.92rem;font-weight:800;line-height:1.15}" +
-    ".rkkut:active{transform:scale(.97)}.rkkut.sade{opacity:.5;cursor:default;border-style:dashed}";
+    ".rkkut:active{transform:scale(.97)}.rkkut.sade{opacity:.5;cursor:default;border-style:dashed}.rkkut small{margin-top:-4px;font-size:.8rem;font-weight:700;opacity:.75}" +
+    ".rkNot{margin:0 4px 14px;font-size:.92rem;font-weight:600;opacity:.8;text-align:center}.rkNot[hidden]{display:none}" +
+    ".kpBas:has(.rkYazi) b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpBas .rkYazi{margin-left:auto;display:flex;flex:none;padding:3px;border-radius:999px;border:1.5px solid #d9ad3f;background:rgba(0,0,0,.18)}" +
+    ".kpBas .rkYazi button{width:auto;white-space:nowrap;height:34px;padding:0 11px;border:0;border-radius:999px;background:none;color:#f3e3b5;font:700 .9rem system-ui}.kpBas .rkYazi button.on{background:#f3d68a;color:#174534;font-weight:800}";
   document.head.appendChild(css);
   var font = document.createElement("style");
   font.textContent = "@font-face{font-family:'NurYazi';src:url('" + OKU + "osman-taha-harfler.ttf') format('truetype');font-display:swap}" +
@@ -283,12 +286,16 @@
     { kod: "sualar", ad: "Şualar", hazir: true },
     { kod: "tarihce", ad: "Tarihçe-i Hayat", kisa: "T.Hayat", hazir: true }
   ];
-  var rkKisa = function (x) { var b = RISALE.filter(function (r) { return r.kod === x.kod; })[0]; return b ? b.kisa || b.ad : x.ad; };
+  /* Osmanlıca nüshalar: hazır oldukça eklenir. alt: ne kadarının hazır olduğu */
+  var RISALE_OSM = [
+    { kod: "ossozler", ad: "Sözler (Osmanlıca)", kisa: "Sözler (Osm.)", liste: "Sözler", alt: "İlk 9 Söz", hazir: true }
+  ];
+  var rkKisa = function (x) { var b = RISALE.concat(RISALE_OSM).filter(function (r) { return r.kod === x.kod; })[0]; return b ? b.kisa || b.ad : x.ad; };
   var rkKapak = function (kod) { return TABAN + "risale-oku/kapak/" + kod + ".webp?v=2"; };
   var rkLink = function (kod, s) { return TABAN + "risale-oku/?k=" + kod + (s ? "&s=" + s : "") + "&geri=" + encodeURIComponent(geri("risale")); };
   /* Kitap menüsü açılmadan önce kapak resimlerini tarayıcı önbelleğine alır: menü açılınca simgeler hemen görünür, sonradan yüklenmez */
   var rkOnYuklendi = null;   /* resimler elde tutulur: menü açılınca bellekten gelir */
-  var rkKapakOnYukle = function () { if (rkOnYuklendi) return; rkOnYuklendi = RISALE.map(function (b) { var im = new Image(); im.src = rkKapak(b.kod); return im; }); };
+  var rkKapakOnYukle = function () { if (rkOnYuklendi) return; rkOnYuklendi = RISALE.concat(RISALE_OSM).map(function (b) { var im = new Image(); im.src = rkKapak(b.kod); return im; }); };
   function risaleMenu(yd) { if (yd && yd.target) yd = false; aktif = "risale";
     var w = document.createElement("div");
     var son = J("rk_serbest_sonyer", null);
@@ -302,15 +309,23 @@
     };
     isCiz(); rkIsaretAdla(isCiz);
     w.appendChild(baslik("Kitaplar"));
-    var g = document.createElement("div"); g.className = "rkgrid";
-    RISALE.forEach(function (b) {
+    var g = document.createElement("div"), not = document.createElement("p"); g.className = "rkgrid"; not.className = "rkNot"; not.textContent = "Diğer Osmanlıca kitaplar hazır oldukça buraya eklenecek.";
+    var ciz = function (osm) { g.innerHTML = ""; not.hidden = !osm; (osm ? RISALE_OSM : RISALE).forEach(function (b) {
       var btn = document.createElement("button"); btn.type = "button"; btn.className = "rkkut" + (b.hazir ? "" : " sade");
-      btn.innerHTML = '<span class="i"><img src="' + rkKapak(b.kod) + '" alt="" decoding="sync"></span><b>' + esc(b.kisa || b.ad) + "</b>"; btn.setAttribute("aria-label", b.ad);
+      btn.innerHTML = '<span class="i"><img src="' + rkKapak(b.kod) + '" alt="" decoding="sync"></span><b>' + esc(b.liste || b.kisa || b.ad) + "</b>" + (b.alt ? "<small>" + esc(b.alt) + "</small>" : ""); btn.setAttribute("aria-label", b.ad);
       if (b.hazir) btn.onclick = function () { git(rkLink(b.kod)); };
       g.appendChild(btn);
+    }); };
+    w.appendChild(g); w.appendChild(not);
+    /* yeşil şeritte Latince / Osmanlıca: aşağıdaki kitap listesini değiştirir, seçim hatırlanır */
+    var sec = document.createElement("div"); sec.className = "rkYazi"; sec.setAttribute("role", "group"); sec.setAttribute("aria-label", "Kitapların yazısı");
+    var yaziSec = function (osm) { ciz(osm); [].forEach.call(sec.children, function (d, i) { var v = i === (osm ? 1 : 0); d.className = v ? "on" : ""; d.setAttribute("aria-pressed", v ? "true" : "false"); }); };
+    ["Latince", "Osmanlıca"].forEach(function (ad, i) {
+      var d = document.createElement("button"); d.type = "button"; d.textContent = ad; sec.appendChild(d);
+      d.onclick = function () { LSs("rk_yazi", i ? "osm" : "latin"); yaziSec(i === 1); };
     });
-    w.appendChild(g);
-    panel("Risale-i Nur", w, yd === true);
+    yaziSec(LSg("rk_yazi") === "osm");
+    panel("Risale-i Nur", w, yd === true).parentNode.querySelector(".kpBas").appendChild(sec);
   }
   /* Önceden konmuş, isim verilmemiş işaretlere bölüm (yoksa kitap) ismi verilir: bolum.js, her işaret için bir kez */
   function rkIsaretAdla(yenile) {
