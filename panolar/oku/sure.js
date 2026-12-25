@@ -31,7 +31,8 @@
     ".sureC{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}.sureC input{width:22px;height:22px;margin:0;accent-color:#b8892d}.kutu .not{font-size:.88rem;opacity:.8;margin:8px 0 0}" +
     /* okuma sayfası: vakit · süre · sayfa · kalan */
     "#ustBant.sureV .sat{display:flex;justify-content:space-between}#ustBant.sureV .sat>*{flex:0 0 auto}#ustBant.sureV #vakit{flex:0 1 auto;min-width:0}" +
-    "#sureB{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0;border:0;background:none;color:#ffe7a6;font:inherit;font-size:.88rem;font-weight:800;cursor:pointer}#sureB[hidden]{display:none}#sureB.dar svg{display:none}#sureB i{font-style:normal;opacity:.75}" +
+    /* görünüşü sayfa kutusuyla (.syfK) aynı; yer darsa .dar simgesiz, .dar2 ayrıca küçük rakam ve dar kenar */
+    "#sureB{margin:0;min-height:0;gap:4px;cursor:pointer}#sureB[hidden]{display:none}#sureB svg{flex:none}#sureB b{margin-right:0}#sureB i{font-style:normal;opacity:.75}#sureB.dar svg,#sureB.dar2 svg{display:none}#ustBant #sureB.dar2{padding:0 5px;gap:2px}#sureB.dar2 b{font-size:inherit}" +
     "html.tamS.sureY .sayfa .sbas>span:first-child{white-space:nowrap}html.tamS.sureY .sayfa .sbas>span:first-child::after{content:' · ' var(--sureM)}html.tamS.sureY .tamN>span:last-child::before{content:var(--sureM) ' · '}" +
     ".sureT{margin:0 0 12px;text-align:center}.sureP{margin:12px 0 0;font-weight:700}";
   document.head.appendChild(st);
@@ -51,17 +52,17 @@
     var k = document.getElementById("kitaplar"); if (k && k.parentNode === ana) ana.insertBefore(b, k.nextSibling); else ana.insertBefore(b, ana.querySelector("a.yer") || ana.firstChild);
   }
 
-  /* okuma sayfasının üst şeridindeki süre; sığmazsa önce simge, sonra hedef bırakılır */
+  /* okuma sayfasının üst şeridindeki süre; sığmazsa önce simge, sonra büyük rakam, en son hedef bırakılır */
   function serit() {
     var bant = document.getElementById("ustBant"), sy = document.getElementById("sayfaB"), r = document.documentElement; if (!bant || !sy) return;
     var M = window.HPMetin, h = hedef(), dk = gunler(1)[0].dk, gor = dk > 0 && !LSg("hp_sure_oku_yok") && (!M || M.goster("sure_satir")), b = document.getElementById("sureB");
-    if (!b) { b = document.createElement("button"); b.id = "sureB"; b.type = "button"; b.setAttribute("aria-label", "Bugünkü okuma süreniz"); b.onclick = function (e) { e.stopPropagation(); panel(); }; sy.parentNode.insertBefore(b, sy); }
+    if (!b) { b = document.createElement("button"); b.id = "sureB"; b.className = "syfK"; b.type = "button"; b.setAttribute("aria-label", "Bugünkü okuma süreniz"); b.onclick = function (e) { e.stopPropagation(); panel(); }; sy.parentNode.insertBefore(b, sy); }
     b.hidden = !gor; bant.classList.toggle("sureV", gor); r.classList.toggle("sureY", gor); if (!gor) return;
-    var kisa = dk + " dk" + (h && dk >= h ? " ✓" : ""), uzun = h && dk < h ? dk + '<i>/' + h + "</i> dk" : kisa;
-    var koy = function (x) { b.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span>' + x + "</span>"; };
+    var kisa = "<b>" + dk + "</b> dk" + (h && dk >= h ? " ✓" : ""), uzun = h && dk < h ? "<b>" + dk + "</b><i>/"  + h + "</i> dk" : kisa;
+    var koy = function (x) { b.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>' + x; };
     var sat = b.parentNode, v = document.getElementById("vakit"), dolu = function () { return sat.scrollWidth > sat.clientWidth || (v && v.scrollWidth > v.clientWidth); };
-    [[uzun, 0], [uzun, 1], [kisa, 0], [kisa, 1]].some(function (x) { b.classList.toggle("dar", !!x[1]); koy(x[0]); return !dolu(); });
-    r.style.setProperty("--sureM", '"' + kisa + '"');
+[[uzun, ""], [uzun, "dar"], [uzun, "dar2"], [kisa, "dar"], [kisa, "dar2"], [kisa.replace(" ✓", ""), "dar2"]].some(function (x) { b.className = "syfK " + x[1]; koy(x[0]); return !dolu(); });
+    r.style.setProperty("--sureM", '"' + kisa.replace(/<[^>]*>/g, "") + '"');
   }
 
   function pencere(baslik) {
