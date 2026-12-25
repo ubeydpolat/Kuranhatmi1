@@ -49,7 +49,7 @@ window.HPAyarlar = (function () {
   function satirPanel(A, bitti) {
     var P = A.pencere("Satır arası", 1), ic = P.ic;
     ic.innerHTML = '<div class="aySec uc">' + SATIR.map(function (s, i) { return '<button type="button" data-s="' + i + '">' + s + "</button>"; }).join("") + "</div>" +
-      bilgi("↕ Orta", "Okurken yazıya bir kez dokunun, alttaki şeritte bu düğme çıkar.");
+      bilgi("↕ Orta", "Okurken yazıya bir kez dokunun, alttaki şeritte bu düğme çıkar." + (tam() || tamR() ? " Tam sayfada satır arası dar başlar, yalnız bu düğmeyle değişir." : ""));
     var yaz = function () { sec(ic, "s", satirNe()); bitti(); };
     ic.onclick = function (e) { var b = e.target.closest("button[data-s]"); if (b) { koy("hp_satir", b.dataset.s); yaz(); } };
     yaz();
