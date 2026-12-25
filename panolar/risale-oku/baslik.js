@@ -1,5 +1,6 @@
 /* Risale-i Nur kitaplarında bölüm başlıkları. Kitap verisi başlıkları ayrıca işaretlemez; burada metinden tanınır, metin değişmez.
    HPBaslik.bul(paragraf)    → başlık değilse null; başlıksa { n: başlığın harf sayısı (paragrafın başından), tam: paragrafın tamamı mı, buyuk: "Birinci Söz" gibi ana bölüm mü }
+   HPBaslik.hitab(paragraf)  → mektup başındaki hitab satırı mı (başlık renginde, kalın gösterilir)
    HPBaslik.yerler(kitap)    → içindekiler maddelerinin yerleri, Map: madde → { s: sayfa, ix: paragraf, off: harf } (metinde bulunamayan yok) */
 window.HPBaslik = (function () {
   "use strict";
@@ -265,5 +266,8 @@ window.HPBaslik = (function () {
     })(kitap.icindekiler);
     return M;
   }
-  return { bul: bul, yerler: yerler };
+  /* mektup başındaki hitab satırı ("Kardeşlerim!", "Aziz, sıddık kardeşlerim!"): paragrafın tamamı hitabsa */
+  var R_HITAB = /^\s*(?:Kardeş|[A-ZÇĞİÖŞÜ][a-zçğıöşüâîû]*,? (?:[a-zçğıöşüâîû]+,? ){0,12}[Kk]ardeş)(?:im|imiz|lerim|lerimiz)\s?[!,]\s*$/;
+  function hitab(p) { return !!p && p.length < 120 && R_HITAB.test(p); }
+  return { bul: bul, yerler: yerler, hitab: hitab };
 })();
