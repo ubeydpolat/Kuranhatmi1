@@ -119,17 +119,19 @@ HPTon.uygula();
   }
   .serit { background:var(--serit); padding:.1em 0; border-radius:4px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
   /* Son satırın renkli kutusu da öbür satırlar gibi tam genişlikte: satır kısa kalınca yanları beyaz görünmesin */
-  .sayfa.mus .metin { isolation:isolate; text-wrap:pretty; }
-  .sayfa.mus .metin::before { content:""; position:absolute; z-index:-1; left:0; right:0; height:1.88em; bottom:calc((var(--satir,2.3) * 1em - 1.88em) / 2); border-radius:4px; background:var(--serit); }
-  html.tamS .sayfa.mus.izg .metin { text-wrap:wrap; } html.tamS .sayfa.mus.izg .metin .serit { background:none; box-shadow:none; }
-  html.tamS .sayfa.mus.izg .metin::before { top:0; bottom:0; height:auto; border-radius:0; -webkit-mask:var(--cetvel) 0 0 / 100% var(--satir); mask:var(--cetvel) 0 0 / 100% var(--satir); }   /* satır kutularını tek parça çizer: hepsi aynı yükseklik ve genişlikte */
-  html.ark .sayfa.mus .metin::before { background:transparent; }
+  .sayfa.mus .metin, .sayfa.mus .besmele { isolation:isolate; } .sayfa.mus .metin { text-wrap:pretty; }
+  .sayfa.mus .metin::before, .sayfa.mus .besmele::before { content:""; position:absolute; z-index:-1; left:0; right:0; height:1.88em; bottom:calc((var(--satir,2.3) * 1em - 1.88em) / 2); border-radius:4px; background:var(--serit); }
+  .sayfa.mus .besmele::before { bottom:.01em; }
+  html.tamS .sayfa.mus.izg .metin { text-wrap:wrap; } html.tamS .sayfa.mus.izg .serit { background:none; box-shadow:none; }
+  html.tamS .sayfa.mus.izg .metin::before, html.tamS .sayfa.mus.izg .besmele::before { top:0; bottom:0; height:auto; border-radius:0; -webkit-mask:var(--cetvel) 0 0 / 100% var(--satir); mask:var(--cetvel) 0 0 / 100% var(--satir); }   /* satır kutularını tek parça çizer: hepsi aynı yükseklik ve genişlikte */
+  html.ark .sayfa.mus .metin::before, html.ark .sayfa.mus .besmele::before { background:transparent; }
   /* Vakf işareti ayrı kutu (inline-block): kelimeye harf gibi bağlanmaz, önceki harf kelime sonu şekliyle yazılır */
   .alt { display:inline-block; width:0; direction:ltr; position:relative; left:.3em; font-family:system-ui,sans-serif; font-size:.34em; line-height:1; vertical-align:-1em; }
   .nk { display:inline-block; font-family:"KuranYazi",serif; font-size:.5em; line-height:1; vertical-align:-.45em; margin:0 .02em; }
   .vakf { display:inline-block; font-size:.5em; line-height:1; vertical-align:1.05em; margin:0 .02em 0 -.05em; }
   /* Durak (secavend) işaretleri kırmızı. Harfe bitişik yazılan işaret (لا ج ۛ م س) harfle birlikte boyanır, ayrı renk almaz:
      bu yüzden .drk içinde yer kaplamayan ayrı bir kutudadır (i), satırlar değişmez */
+  .bag { white-space:nowrap; }   /* durak işareti ve ayet gülü kelimesinden ayrılıp satır başına düşmez */
   .vakf, .drk { color:var(--sad); }
   .drk { position:relative; }
   .drk i { position:absolute; top:0; right:0; line-height:normal !important; font-style:normal; margin:-.17em 0 0; }   /* satır yüksekliği ne olursa olsun yazıyla aynı taban çizgisinde */
@@ -1099,9 +1101,11 @@ HPTon.uygula();
      geçer ve kaynaklarda ikisi birlikte sayılır: iki ayet de renklenir */
   var SECDE_ON = { 16049: 1, 27025: 1, 41037: 1 };
   function secdeS(a) { var v = a[0] * 1000 + a[1]; return a[3] || SECDE_ON[v] ? " scd scd" + (a[3] ? v : v + 1) : ""; }
+  /* Durak işareti ayrı kutu olduğundan tarayıcı satırı işaretin iki yanından da bölebiliyordu: işaretli kelime, işareti ve ayet gülüyle birlikte tutulur */
+  function bagla(h) { return h.replace(/(?:<[^>]*>|[^ <])+/g, function (k) { return /class="(vakf|drk|alt)[ "\d]/.test(k) && k.split("<span").length === k.split("</span").length ? '<span class="bag">' + k + "</span>" : k; }); }
   function ayHtml(a, ek) {
     var v = a[0] * 1000 + a[1];
-    return '<span class="ay' + (ek ? " ek" : "") + secdeS(a) + '" data-v="' + v + '">' + vakf(lafz(hzFars(yeh(esc(a[4]))))) + (a[3] ? '\u00a0<span class="secde">۩</span>' : "") + '\u00a0<span class="no">' + arSayi(a[1]) + "</span></span> ";
+    return '<span class="ay' + (ek ? " ek" : "") + secdeS(a) + '" data-v="' + v + '">' + bagla(vakf(lafz(hzFars(yeh(esc(a[4]))))) + (a[3] ? '\u00a0<span class="secde">۩</span>' : "") + '\u00a0<span class="no">' + arSayi(a[1]) + "</span>") + "</span> ";
   }
   /* "Allah" lafzı (bi'llâhi, li'llâhi, va'llâhu, allâhumme...) kırmızı; sonundaki vakf işareti kendi (durak) kırmızısında kalır */
   /* Osman Taha yazı tipi Farsça ye'yi (ی) birleştirmez: kelime içinde noktalı ي, sonda noktasız ى */
@@ -2760,7 +2764,7 @@ HPTon.uygula();
           for (var n = s[1]; n <= s[2]; n++) {
             var a = HZQ[s[0] + ":" + n]; if (!a) continue;
             v++; HZS[v] = g.p;
-            m += '<span class="ay' + secdeS(a) + '" data-v="' + v + '">' + vakf(lafz(hzFars(yeh(esc(a[4]))))) + (a[3] ? '\u00a0<span class="secde">۩</span>' : "") + '\u00a0<span class="no">' + arSayi(a[1]) + "</span></span> ";
+            m += '<span class="ay' + secdeS(a) + '" data-v="' + v + '">' + bagla(vakf(lafz(hzFars(yeh(esc(a[4]))))) + (a[3] ? '\u00a0<span class="secde">۩</span>' : "") + '\u00a0<span class="no">' + arSayi(a[1]) + "</span>") + "</span> ";
           }
           parca += '<div class="metin"><span class="serit">' + m + "</span></div>"; return;
         }
