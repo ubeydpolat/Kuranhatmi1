@@ -10,6 +10,7 @@
 <script src="../oku/silsor.js?v=20261225e"></script>
 <script src="../oku/bolum.js?v=20261224a"></script>
 <script src="lugat.js?v=20261225a"></script>
+<script src="baslik.js?v=20261225a"></script>
 <script>
 /* Renk tonları: 🌙/☀️ düğmesine basılı tutunca gündüz ve gece için ayrı ton seçilir (hp_ton_g / hp_ton_k); diğer okuma sayfalarıyla ortak */
 window.HPTon = {
@@ -103,7 +104,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .icS svg { flex:0 0 34px; width:34px; height:34px; } .icS svg path { fill:var(--dB); stroke:#d9ad3f; stroke-width:1.3; stroke-linejoin:round; } .icS svg text { fill:var(--dY); font:800 12px system-ui,sans-serif; text-anchor:middle; } .icS svg circle { fill:#d9ad3f; }
   .icS .ac { flex:0 0 78px; padding:5px 10px 5px 4px; } .icS .ac b { display:flex; align-items:center; justify-content:center; gap:7px; height:100%; min-height:34px; border:1.5px solid #d9ad3f; border-radius:10px; background:var(--dB); color:var(--dY); font-size:.88rem; font-weight:800; }
   .icS .ac b::after { content:""; width:7px; height:7px; margin-top:-4px; border:solid currentColor; border-width:0 2.2px 2.2px 0; transform:rotate(45deg); transition:transform .2s; } .icS .ac[aria-expanded=true] b::after { transform:rotate(225deg); margin-top:4px; }
-  .icA { background:var(--dB); border-bottom:1.5px solid var(--cerceve); padding:3px 0 5px 12px; } .icA[hidden] { display:none; } :root[data-theme=dark] .icA { background:var(--serit); }
+  .icA { background:var(--dB); border-bottom:1.5px solid var(--cerceve); padding:3px 0 5px 12px; } :root[data-theme=dark] .icA { background:var(--serit); } .icA[hidden] { display:none; }
   .icA .icA { background:none; border-left:2px solid #d9ad3f; border-bottom:0; margin-left:12px; padding-left:4px; } .icA .icS { min-height:43px; } .icA .icS:last-child { border-bottom:0; } .icA .icS .git { font-weight:600; font-size:.95rem; } .icA .ac b { background:var(--card); }
   .icG { display:grid; gap:7px; padding:6px 10px 6px 0; }
   .icG button { display:flex; align-items:center; justify-content:space-between; gap:5px; min-height:42px; padding:4px 9px; border:1px solid var(--cerceve); border-radius:10px; background:var(--card); font-size:.88rem; font-weight:700; line-height:1.15; text-align:left; } .icG i { font-size:.72rem; }
@@ -224,6 +225,14 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .metinD .sb { display:block; height:0; margin-top:.85em; }
   /* Mektup başlığı: besmele/selâm/hitab satırları ayrı paragrafa alınıp kalın ve vurgulu renkte gösterilir. */
   .metinD p.klb { font-weight:800; color:var(--baslik); }
+  /* Bölüm başlıkları (baslik.js tanır): ana bölüm (Birinci Söz) büyük ve altı çizgili, alt bölüm (İkinci Pencere) kalın ve renkli.
+     Başlığın devamı aynı paragraftaysa yalnız başlık kısmı (.bsT) kendi satırında durur; ":" ile süren başlık (.bsI) satır içinde kalır. */
+  .metinD .bs1, .metinD .bs2 { font-weight:800; color:var(--baslik); line-height:1.45; text-wrap:balance; }
+  .metinD .bs1 { font-size:1.36em; } .metinD .bs2 { font-size:1.14em; } .metinD .bs2.bsU { font-size:1em; }
+  .metinD p.bs1, .metinD p.bs2 { margin:1.15em 0 .6em; } .metinD p:first-child.bs1, .metinD p:first-child.bs2 { margin-top:.25em; }
+  .metinD .bsT { display:block; margin:.9em 0 .5em; } .metinD .bsT:first-child { margin-top:.2em; }
+  .metinD p.bs1::after, .metinD .bs1.bsT::after { content:""; display:block; width:4.2em; height:2px; margin:.32em auto 0; border-radius:2px; background:linear-gradient(90deg,transparent,var(--altin,#c9a24a),transparent); }
+  .metinD .bsI { font-weight:800; color:var(--baslik); }
   /* Haşiye: metindeki "(Haşiye...):" ile başlayan dipnotlar varsayılan kapalı, dokununca açılan bir
      düğme+metin olarak gösterilir; açıkken metin, asıl metinle karışmasın diye italik ve farklı renkte görünür. */
   .metinD .hBtn { border:0; background:none; padding:0; margin:0 .1em; cursor:pointer; vertical-align:.05em; }
@@ -1493,9 +1502,29 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     document.title = kitap.ad; $("#bas").textContent = kitap.ad;
     var SAY = kitap.sayfalar || [], TOPLAM = SAY.length ? SAY[SAY.length - 1].s : 0;
     var ic = $("#icerik"); ic.innerHTML = "";
+    /* bölüm başlıkları: içindekilerde olanların yeri (bolumYeri) ve metinden tanınanlar */
+    var HPB = window.HPBaslik || { bul: function () { return null; }, yerler: function () { return new Map(); } };   /* baslik.js inemediyse (internet yok) kitap yine açılır */
+    var bolumYeri = HPB.yerler(kitap), basYer = {}, enUst = kitap.icindekiler || [];
+    bolumYeri.forEach(function (y, n) { var a = y.s + "/" + y.ix; if (y.off < 4 && !(basYer[a] && basYer[a].son >= y.son)) basYer[a] = { son: y.son, buyuk: enUst.indexOf(n) >= 0 }; });
+    /* paragrafın içinde kalmış büyük harfli başlık ("… tekrar değildir. DÖRDÜNCÜ KATRE: Kur'anın…") */
+    function icBaslik(h) { return h.replace(/([.!?…"”»)>]\s*|[a-zçğıöşüâîû]\s+)([A-ZÇĞİÖŞÜ]*(?:[Iİ]NC[Iİ]|UNCU|ÜNCÜ)\s+[A-ZÇĞİÖŞÜÂÎÛ'’]{3,}\s*:)/g, '$1<span class="bs2 bsT">$2</span>'); }
+    function baslikYaz(p, s, ix) {
+      var y = basYer[s + "/" + ix], b = HPB.bul(p);
+      if (y && (!b || !b.tam)) {
+        var m = /^['’‘)\]]*\s*[:.]?/.exec(p.slice(y.son)), n = y.son + m[0].length;
+        b = { n: n, tam: !p.slice(n).trim(), buyuk: y.buyuk, ic: /:$/.test(m[0]) };
+      } else if (!b) return null;
+      else b = { n: b.n, tam: b.tam, buyuk: b.buyuk || !!(y && y.buyuk), ic: !b.tam };
+      var sinif = b.buyuk ? "bs1" : "bs2" + (p.length > 60 && b.tam ? " bsU" : "");
+      if (b.tam) return { sinif: sinif, ic: parcaYaz(p, false) };
+      return { sinif: "", ic: '<span class="' + (b.ic && p.slice(0, b.n) !== p.slice(0, b.n).toLocaleUpperCase("tr") ? "bsI" : sinif + " bsT") + '">' + esc(p.slice(0, b.n)) + "</span>" + icBaslik(parcaYaz(p.slice(b.n), false)) };
+    }
     SAY.forEach(function (sf) {
       var d = document.createElement("div"); d.className = "sayfa" + (sf.kapak ? " kapak" : ""); d.id = "s" + sf.s; d.setAttribute("data-s", sf.s);
-      d.innerHTML = '<div class="sbas"><span>' + (sf.kapak ? "Kapak" : "Sayfa " + sf.s) + '</span><span style="display:flex;gap:10px"><span class="isim">' + HPIsaretSim + ' işaretli</span></span></div><div class="metinD">' + sf.m.map(function (p, ix) { return '<p data-ix="' + ix + '"' + (sagdanMi(p) ? ' dir="rtl"' : "") + (sf.kapak ? ' class="k' + ix + '"' : (sf.klb && sf.klb.indexOf(ix) >= 0 ? ' class="klb"' : "")) + ">" + (sf.kapak ? arapSar(p, sagdanMi(p)) : parcaYaz(p, sagdanMi(p))) + "</p>"; }).join("") + "</div>";
+      d.innerHTML = '<div class="sbas"><span>' + (sf.kapak ? "Kapak" : "Sayfa " + sf.s) + '</span><span style="display:flex;gap:10px"><span class="isim">' + HPIsaretSim + ' işaretli</span></span></div><div class="metinD">' + sf.m.map(function (p, ix) {
+        var b = sf.kapak ? null : baslikYaz(p, sf.s, ix), sinif = sf.kapak ? "k" + ix : b && b.sinif || (sf.klb && sf.klb.indexOf(ix) >= 0 ? "klb" : "");
+        return '<p data-ix="' + ix + '"' + (sagdanMi(p) ? ' dir="rtl"' : "") + (sinif ? ' class="' + sinif + '"' : "") + ">" + (sf.kapak ? arapSar(p, sagdanMi(p)) : b ? b.ic : icBaslik(parcaYaz(p, sagdanMi(p)))) + "</p>";
+      }).join("") + "</div>";
       ic.appendChild(d);
     });
     if (!SAY.length) { ic.innerHTML = '<div class="yuk">Bu kitabın metni henüz eklenmedi.</div>'; return; }
@@ -2520,11 +2549,32 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       while (!e && n < TOPLAM) { n++; e = document.getElementById("s" + n); }
       if (e) e.scrollIntoView({ block: "start" });
     }
+    var sonBolum = null;   /* içindekilerden en son gidilen madde; okuyucu oradan ayrılmadıkça listede o vurgulu durur */
+    /* içindekiler maddesine git: bölüm sayfanın ortasında başlasa da kendi başlığı ekranın başına gelir */
+    function bolumeGit(n) {
+      var y = bolumYeri.get(n); sonBolum = null; if (!y) { sayfayaZipla(n.s); return; }
+      var git = function () { isaretGit({ s: y.s, ix: y.ix, off: y.off, len: y.son - y.off }); sonBolum = { n: n, y: scrollY }; }, dur = false, kes = function () { dur = true; };
+      git();
+      /* çevredeki sayfaların harekeleri yeni diziliyorsa başlık yerinden kayar: okuyucu dokunmadıysa bir kez daha oturtulur */
+      ["touchstart", "wheel", "keydown", "mousedown"].forEach(function (t) { addEventListener(t, kes, { once: true, passive: true }); });
+      if (window.rkTam && rkTam.acik()) return;
+      var yine = function () { if (!dur && sonBolum && sonBolum.n === n) git(); };
+      setTimeout(yine, 250);
+      /* üst çubuk kendiliğinden gizlenince de başlık en üstte kalsın */
+      var g = new MutationObserver(yine); g.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+      setTimeout(function () { g.disconnect(); }, 6000);
+    }
+    /* madde okunan yerden önce mi başlıyor (aynı sayfadaki sonraki bölüm okunuyor sayılmaz) */
+    function bolumGecti(n, s) {
+      var y = bolumYeri.get(n), p; if (!y) return n.s <= s;
+      if (y.s !== s) return y.s < s;
+      p = paragrafBul(y.s, y.ix); return !p || !y.ix || p.getBoundingClientRect().top < (window.koUst ? koUst() : 100) + 60;
+    }
     function icindekilerAc() {
       var ic = kitap.icindekiler; if (!ic || !ic.length) return;
       /* şu an okunan yerin içinde olduğu madde: başlangıcı bu sayfayı geçmeyenlerin en sonuncusu (liste her kitapta sayfa sırasında değil) */
-      var mevcut = gosterilen || +q.get("s") || 0, aktifYol = [];
-      (function gez(liste, yol) { liste.forEach(function (n) { var y2 = yol.concat([n]), en = aktifYol[aktifYol.length - 1]; if (n.s <= mevcut && (!en || n.s >= en.s)) aktifYol = y2; if (n.alt) gez(n.alt, y2); }); })(ic, []);
+      var mevcut = gosterilen || +q.get("s") || 0, aktifYol = [], sec = sonBolum && Math.abs(sonBolum.y - scrollY) < 60 ? sonBolum.n : null;   /* az önce buradan gidilen madde */
+      (function gez(liste, yol) { liste.forEach(function (n) { var y2 = yol.concat([n]), en = aktifYol[aktifYol.length - 1]; if ((!sec || en !== sec) && (n === sec || (!en || n.s >= en.s) && bolumGecti(n, mevcut))) aktifYol = y2; if (n.alt) gez(n.alt, y2); }); })(ic, []);
       var aktifNode = aktifYol[aktifYol.length - 1], aktifEl = null;
 
       var yap = function (et, sinif, yazi) { var e = document.createElement(et); if (sinif) e.className = sinif; if (yazi != null) e.textContent = yazi; if (et === "button") e.type = "button"; return e; };
@@ -2533,7 +2583,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var adi = function (n) { return n.ad.replace(/^(\d+)\.(?=\S)/, "$1. "); };
       var gitDugme = function (n, sinif) {
         var b = yap("button", sinif); b.appendChild(yap("span", "", adi(n))); b.appendChild(yap("i", "", n.s));
-        b.onclick = function () { sayfayaZipla(n.s); p.remove(); };
+        b.onclick = function () { p.remove(); bolumeGit(n); };
         return b;
       };
       /* sekiz köşeli gül: "Yirmibeşinci Söz" gibi iki kelimelik sıralı adlarda içinde numarası yazar */
