@@ -28,7 +28,7 @@ window.HPAyarlar = (function () {
   var renkOzet = function () { return RENK_TUR.map(function (t) { return t[1].split(" ")[0] + " " + (renkNe(t[0]) ? "Açık" : "Kapalı"); }).join(" · "); };
 
   /* Osmanlıca kitapların yazısı (risale-oku, rkOsmYazi; liste orada da aynıdır) */
-  var OSM = [["nesih", "Nesih"], ["acik", "Açık nesih"], ["rika", "Rika"]];
+  var OSM = [["nesih", "Nesih"], ["acik", "Açık nesih"], ["rika", "Rika"], ["taha", "Osman Taha"]];
   var osmYazi = function () { var v = al("hp_osm_yazi"); return OSM.filter(function (y) { return y[0] === v; })[0] || OSM[0]; };
 
   /* Latin harfli kitapların yazı tipi (risale-oku, rkYazi; liste orada da aynıdır) */
@@ -91,7 +91,7 @@ window.HPAyarlar = (function () {
   function yaziPanel(A, bitti) {
     var P = A.pencere("Yazı tipi", 1), ic = P.ic;
     ic.innerHTML = '<div class="ayAlt">Latince kitaplar</div><div class="aySec tek" role="group" aria-label="Latince kitaplar">' + LATIN.map(function (y) { return '<button type="button" data-l="' + y[0] + '"' + (y[0] ? ' style="font-family:L' + y[0] + ',system-ui;font-size:1.1rem;font-weight:500"' : "") + ">" + y[1] + "</button>"; }).join("") + "</div>" +
-      '<div class="ayAlt">Osmanlıca kitaplar</div><div class="aySec uc" role="group" aria-label="Osmanlıca kitaplar">' + OSM.map(function (y) { return '<button type="button" data-w="' + y[0] + '">' + y[1] + "</button>"; }).join("") + "</div>" +
+      '<div class="ayAlt">Osmanlıca kitaplar</div><div class="aySec" role="group" aria-label="Osmanlıca kitaplar">' + OSM.map(function (y) { return '<button type="button" data-w="' + y[0] + '">' + y[1] + "</button>"; }).join("") + "</div>" +
       bilgi("☰", "Kitap açıkken ☰ Menü'den “Yazı tipi”ne dokunun; yalnız açık olan kitabın türünü değiştirir. Ayetler ve Arapça ibareler değişmez.");
     var yaz = function () { sec(ic, "w", osmYazi()[0]); sec(ic, "l", latinYazi()[0]); bitti(); };
     ic.onclick = function (e) { var b = e.target.closest("button[data-w],button[data-l]"); if (!b) return; if (b.dataset.w) koy("hp_osm_yazi", b.dataset.w); else koy("hp_latin_yazi", b.dataset.l); yaz(); };
