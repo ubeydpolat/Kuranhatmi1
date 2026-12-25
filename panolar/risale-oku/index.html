@@ -11,6 +11,7 @@
 <script src="../oku/bolum.js?v=20261224a"></script>
 <script src="lugat.js?v=20261225a"></script>
 <script src="baslik.js?v=20261225a"></script>
+<script src="dinle.js?v=20261225a"></script>
 <script>
 /* Renk tonları: 🌙/☀️ düğmesine basılı tutunca gündüz ve gece için ayrı ton seçilir (hp_ton_g / hp_ton_k); diğer okuma sayfalarıyla ortak */
 window.HPTon = {
@@ -2527,6 +2528,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     if (hedefIsaret) setTimeout(function () { isaretGit(hedefIsaret, hedefVurgu); }, 30);
     else if (hedefS) { var e0 = document.getElementById("s" + hedefS); if (e0) setTimeout(function () { e0.scrollIntoView({ block: "start" }); }, 30); }
 
+    /* sesli okuma (dinle.js) */
+    if (window.rkDinle) { window.rkIpucu = ipucu; rkDinle.kur(KOD, kitap, { paragraf: paragrafBul, kutular: gorunenKutular }); window.rkDinleMenu = function () { rkDinle.menu(gosterilen); }; }
+
     /* ---------- sayfaya git paneli ---------- */
     function sayfayaGit() {
       var p = document.createElement("div"); p.className = "perde";
@@ -2807,7 +2811,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     ["Okuma Yardımcıları", [
       ["📖", "Kelime manası (lügat)", function () { if (window.rkLugatAc) rkLugatAc("kelime"); else ipucuG("Kitap henüz yüklenmedi"); }],
       ["🕋", "Arapça cümle manası", function () { if (window.rkLugatAc) rkLugatAc("meal"); else ipucuG("Kitap henüz yüklenmedi"); }],
-      ["🔊", "Sesli okuma", null],
+      ["🔊", "Sesli okuma", function () { if (window.rkDinleMenu) rkDinleMenu(); else ipucuG("Kitap henüz yüklenmedi"); }],
       ["🗓️", "Okuma programı oluştur", null]
     ]],
     ["Paylaş", [
