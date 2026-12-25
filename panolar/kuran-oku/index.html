@@ -86,6 +86,9 @@ HPTon.uygula();
   .sayfa { background:var(--sayfa); border:2px solid var(--cerceve); border-radius:10px; padding:14px 14px 8px; margin:0 0 16px; box-shadow:0 4px 14px rgba(120,90,30,.08); scroll-margin-top:118px; }
   /* Tam mushaf sayfası: sayfa çerçevesiz, ekranın tamamında; ince şerit de başlıkla birlikte gizlenir, dokununca sayfanın üstüne gelir */
   html.tamS main { max-width:none; }
+  /* üstte başlık payı bırakılmaz: ilk sayfa doğrudan ekranın üstünden başlar. İlk sayfadan önceki bilgi kartı kendi başına bir ekrandır */
+  html.tamS body, html.tamS #icerik { padding-top:0; }
+  html.tamS #icerik > .tkp, html.tamS #icerik > .devam { box-sizing:border-box; min-height:var(--tamB); margin:0; align-content:center; padding-top:calc(12px + env(safe-area-inset-top)); }
   html.tamS .sayfa.mus { box-sizing:border-box; height:var(--tamB); overflow:hidden; margin:0 -10px; border:0; border-radius:0; box-shadow:none; padding:calc(4px + env(safe-area-inset-top)) calc(5px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(5px + env(safe-area-inset-left)); } html.tamS .sayfa.mus.uzun { height:auto; overflow:visible; padding-bottom:8px; }
   /* harfler şeridin kenarına yapışmasın: yazı içeri alınır, şerit gölgeyle iki yana uzar. Satır içi yan boşluk (.serit padding) KULLANMA: Chrome harekeleri kaydırıyor */
   html.tamS .sayfa.mus .metin { padding:0 8px; } html.tamS .sayfa.mus .serit { box-shadow:8px 0 0 var(--serit), -8px 0 0 var(--serit); }
@@ -3041,6 +3044,8 @@ HPTon.uygula();
        En küçük boyda da sığmayan sayfa ("uzun") eskisi gibi ekran ekran çevrilir. */
     var TAMK = 15, tamAcik = false; try { tamAcik = localStorage.getItem("hp_tam_sayfa") === "1"; } catch (e) {}
     function musL() { return [].slice.call(document.querySelectorAll("#icerik .sayfa.mus")); }
+    /* çevrilen ekranlar: mushaf sayfaları ve ilk sayfadan önceki bilgi kartı ("Kaldığınız yer", kalan yer vb.) */
+    function ekranL() { return [].slice.call(document.querySelectorAll("#icerik > .tkp, #icerik > .devam, #icerik .sayfa.mus")); }
     function tamMi() { return tamAcik && !!document.querySelector("#icerik .sayfa.mus"); }
     function tamYer(e) { return Math.max(0, Math.min(enCok(), Math.round(e.getBoundingClientRect().top + scrollY))); }
     function tamBoy() {
@@ -3088,19 +3093,21 @@ HPTon.uygula();
     /* Telefonun saat/pil şeridi: tam sayfada da yerinde ve siyah durur (theme-color). Tarayıcı tam ekranı (requestFullscreen) KULLANMA:
        Chrome her geçişte altta "Tam ekrandan çıkmak için…" yazısı çıkarıyor, kullanıcı istemedi (24.12.2026) */
     /* Ekranın ortasındaki mushaf sayfası */
-    function tamOrta() { var o = innerHeight / 2, L = musL(); for (var i = 0; i < L.length; i++) { var b = L[i].getBoundingClientRect(); if (b.top <= o && b.bottom >= o) return L[i]; } return null; }
-    function tamOturt() { var e = tamMi() && tamOrta(); if (!e || e.classList.contains("uzun")) return false; scrollTo(0, tamYer(e)); return true; }
+    function tamOrta() { var o = innerHeight / 2, L = ekranL(); for (var i = 0; i < L.length; i++) { var b = L[i].getBoundingClientRect(); if (b.top <= o && b.bottom >= o) return L[i]; } return null; }
+    /* açılışta: ekranda sayfa yoksa (en baştaki bilgi kartı) ilk sayfa */
+    function tamAc() { var e = tamOrta(); return e && !e.classList.contains("mus") ? musL()[0] : e; }
+    function tamOturt() { var e = tamMi() && tamAc(); if (!e || e.classList.contains("uzun")) return false; scrollTo(0, tamYer(e)); return true; }
     /* Sayfaya göre çevirme hedefi; sayfaya göre çevrilemeyecek yerde (uzun sayfa içi, metnin sonu) null */
     function tamHedef(ileri) {
       if (!tamMi()) return null;
-      var L = musL(), y = scrollY, i, Y;
+      var L = ekranL(), y = scrollY, i, Y;
       if (ileri) {
         for (i = 0; i < L.length; i++) { var b = L[i].getBoundingClientRect(); if (L[i].classList.contains("uzun") && b.top < innerHeight / 2 && b.bottom > innerHeight + 2) return null; }
         for (i = 0; i < L.length; i++) { Y = tamYer(L[i]); if (Y > y + 2) return Y; }
         return null;
       }
       for (i = L.length - 1; i >= 0; i--) { Y = tamYer(L[i]); if (Y < y - 2) return L[i].classList.contains("uzun") ? null : Y; }
-      return null;
+      return y;   /* ilk sayfadan geriye gidilmez: üstündeki boşluk ayrı sayfa gibi açılıp aynı sayfayı iki kez gösteriyordu */
     }
     function tamKoy(ac) {
       var e = tamOrta();
@@ -3112,7 +3119,7 @@ HPTon.uygula();
     (function () {
       var ic = document.getElementById("icerik"), dokundu = false, bek = 0, eg = innerWidth, ey = innerHeight;
       ["touchstart", "wheel", "keydown"].forEach(function (t) { addEventListener(t, function () { dokundu = true; }, { passive: true }); });
-      var yenile = function () { if (!tamAcik) return; var e = tamOrta(); tamBoy(); if (e && e.isConnected && !e.classList.contains("uzun")) scrollTo(0, tamYer(e)); };
+      var yenile = function () { if (!tamAcik) return; var e = tamAc(); tamBoy(); if (e && e.isConnected && !e.classList.contains("uzun")) scrollTo(0, tamYer(e)); };
       /* metin gelince (cüz değişince) ölçülür; açılışta kaldığı yer bulunduktan sonra o ayetin sayfası oturtulur */
       new MutationObserver(function () { var ek = window.koEkleme; window.koEkleme = false; if (!tamAcik) return; if (ek) { tamBoy(); return; } dokundu = false; yenile(); [60, 400, 1200].forEach(function (ms) { setTimeout(function () { if (!dokundu) tamOturt(); }, ms); }); }).observe(ic, { childList: true });
       if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", function () { tamYT++; yenile(); });
