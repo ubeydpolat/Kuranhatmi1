@@ -90,16 +90,16 @@ HPTon.uygula();
   /* üstte başlık payı bırakılmaz: ilk sayfa doğrudan ekranın üstünden başlar. İlk sayfadan önceki bilgi kartı kendi başına bir ekrandır */
   html.tamS body, html.tamS #icerik { padding-top:0; }
   html.tamS #icerik > .tkp, html.tamS #icerik > .devam { box-sizing:border-box; min-height:var(--tamB); margin:0; align-content:center; padding-top:calc(12px + env(safe-area-inset-top)); }
-  html.tamS .sayfa.mus { box-sizing:border-box; height:var(--tamB); overflow:hidden; margin:0 -10px; border:0; border-radius:0; box-shadow:none; padding:calc(4px + env(safe-area-inset-top)) calc(5px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(5px + env(safe-area-inset-left)); } html.tamS .sayfa.mus.uzun { height:auto; overflow:visible; padding-bottom:8px; }
+  html.tamS .sayfa:is(.mus,.hzS) { box-sizing:border-box; height:var(--tamB); overflow:hidden; margin:0 -10px; border:0; border-radius:0; box-shadow:none; padding:calc(4px + env(safe-area-inset-top)) calc(5px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(5px + env(safe-area-inset-left)); } html.tamS .sayfa:is(.mus,.hzS).uzun { height:auto; overflow:visible; padding-bottom:8px; }
   /* harfler şeridin kenarına yapışmasın: yazı içeri alınır, şerit gölgeyle iki yana uzar. Satır içi yan boşluk (.serit padding) KULLANMA: Chrome harekeleri kaydırıyor */
-  html.tamS .sayfa.mus .metin { padding:0 8px; } html.tamS .sayfa.mus .serit { box-shadow:8px 0 0 var(--serit), -8px 0 0 var(--serit); }
+  html.tamS .sayfa:is(.mus,.hzS) .metin { padding:0 8px; } html.tamS .sayfa:is(.mus,.hzS) .serit { box-shadow:8px 0 0 var(--serit), -8px 0 0 var(--serit); }
   /* satır cetveli (.izg): bütün sayfalarda satır yüksekliği (--satir, px) ve satır kutuları arasındaki boşluk aynıdır; sure başlığı ve besmele de birer satır tutar */
   html.tamS .sayfa.mus.izg .metin { word-spacing:var(--ara,-.12em); } html.tamS .sayfa.mus.izg .besmele { line-height:var(--satir); height:var(--satir); }
   html.olc .hk { display:none; }   /* ölçerken hareke katmanı hesaba katılmaz: iki kat hızlı */
   html.tamS .sayfa.mus.izg .serit { padding:var(--kutu,.1em) 0; }
   html.tamS .sayfa.mus.izg .metin .serit *, html.tamS .sayfa.mus.izg .hk * { line-height:0; }   /* vakıf işareti ve ayet numarası satırı yükseltmesin */
   html.tamS .sayfa.mus.izg .sure { box-sizing:border-box; height:calc(var(--satir) - 4px); margin:2px 0; padding:0 12px; display:flex; align-items:center; justify-content:center; gap:14px; overflow:hidden; } html.tamS .sayfa.mus.izg .sure .ar { line-height:1.6; }
-  html.tamS .sayfa.mus .sbas { margin-bottom:2px; padding:0 14px 3px; }   /* sure adı ile sayfa no, ortadaki kamera deliğinin iki yanında durur */
+  html.tamS .sayfa:is(.mus,.hzS) .sbas { margin-bottom:2px; padding:0 14px 3px; }   /* sure adı ile sayfa no, ortadaki kamera deliğinin iki yanında durur */
   html.tamS #ustBant { transition:transform .3s ease, visibility 0s; } html.tamS.oto #ustBant { transform:translateY(-100%); visibility:hidden; transition:transform .3s ease, visibility 0s .3s; }
   .sayfa.akis { margin:0; border-top:0; border-bottom:0; border-radius:0; box-shadow:none; padding-top:0; padding-bottom:0; }
   .sayfa.akis.ilk { border-top:2px solid var(--cerceve); border-radius:10px 10px 0 0; padding-top:14px; }
@@ -643,6 +643,7 @@ HPTon.uygula();
     var m = String(q.get("hr") || "").split("."), a = +m[0], d = +m[1], y = +m[2] || 1; if (!(a >= 1 && a <= 14) || !(d > 0)) return;
     HZ = ((a - 1 + (BUGUN - d) * y) % 14 + 14) % 14 + 1;
   })();
+  window.koTamK = HZ ? "hp_tam_sayfa_c" : "hp_tam_sayfa";   /* tam sayfa seçimi Büyük Cevşen'de ayrı tutulur */
   /* ===== Okuma takibi (okuyucu linki, ?y=1): sonda “Okudum ✓”; işaretlenmemiş önceki yerler üstte nazikçe hatırlatılır =====
      Kur'an hatmi (?c&t&k): her cüz dönemi (cuma–perşembe; Ramazan'da her gün) · Cevşen (?hr): her gün o günün bölümü ·
      Üç Aylar (?p&g=1): her gün aynı yerler. İşaretler bu cihazda, okuyucunun adına göre saklanır.
@@ -1037,7 +1038,7 @@ HPTon.uygula();
     var ic = document.getElementById("icerik"); ic.style.transform = ""; ic.style.transformOrigin = ""; ic.style.willChange = "";
     pinchSon = Date.now();
     var yeni = Math.max(20, Math.min(48, Math.round(p.b0 * p.olcek)));
-    if (yeni !== boy && document.documentElement.classList.contains("tamS")) ipucu("Tam mushaf sayfası açık: yazı boyu ekrana göre ayarlanır");
+    if (yeni !== boy && document.documentElement.classList.contains("tamS")) ipucu("Tam sayfa açık: yazı boyu ekrana göre ayarlanır");
     if (yeni !== boy) { boy = yeni; boyUygula(p.yer); } else if (p.yer) yerDon(p.yer);
   }
   addEventListener("touchstart", function (e) {
@@ -1552,7 +1553,7 @@ HPTon.uygula();
     if (ev.target.closest("button, a")) return;
     var simdi = Date.now();
     if (simdi - sonTik < 350) return;   /* çift dokunuş tek dokunuş sayılır */
-    sonTik = simdi; if (document.querySelector("#icerik .sayfa.mus")) tik = { z: simdi, x: ev.clientX, y: ev.clientY };
+    sonTik = simdi; if (document.querySelector("#icerik .sayfa:is(.mus,.hzS)") && !ev.target.closest("summary")) tik = { z: simdi, x: ev.clientX, y: ev.clientY };
     /* düğmeler açıkken dokununca hepsi hemen kapanır; değilse başlık, kaydırma ve ışık düğmeleri birkaç saniye görünür */
     if (!otoGizli() && document.querySelector("#okKon.acik") && simdi - (window.koDurdu || 0) > 700) { otoGizle(); if (window.konGizle) window.konGizle(); return; }
     otoGoster(); if (window.cubukGoster) window.cubukGoster();
@@ -2799,7 +2800,7 @@ HPTon.uygula();
         }).join(" ") + "</span></div>";
       });
       izKapa();
-      html += '<section class="sayfa' + (akis ? " akis" + (gi === 0 ? " ilk" : "") + (gi === gr.length - 1 ? " sonk" : "") : "") + '" id="s' + g.p + '" data-p="' + g.p + '">' + (akis ? "" : gi ? '<div class="sbas sade"><span>Sayfa ' + g.p + "</span></div>"   /* bölüm adı yalnız ilk sayfada yazar */
+      html += '<section class="sayfa hzS' + (akis ? " akis" + (gi === 0 ? " ilk" : "") + (gi === gr.length - 1 ? " sonk" : "") : "") + '" id="s' + g.p + '" data-p="' + g.p + '">' + (akis ? "" : gi ? '<div class="sbas sade"><span>Sayfa ' + g.p + "</span></div>"   /* bölüm adı yalnız ilk sayfada yazar */
         : '<div class="sbas"><span>' + esc(b.ad) + "</span><span>" + (TUM ? "" : HZ + ". bölüm · ") + "Sayfa " + g.p + "</span></div>") + parca + "</section>";
     });
     html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>' + esc(b.ad) + ' bölümünün sonu</h3><p style="color:var(--soft);margin:0">Allah kabul etsin.</p>' +
@@ -2872,7 +2873,7 @@ HPTon.uygula();
       : HZ ? "Soldaki bölüm adına dokununca bölüm listesi, sağdaki “Sayfa” yazısına dokununca o bölümün sayfaları açılır."
       : "Soldaki cüz adına dokununca cüz listesi (1–30), sağdaki “Sayfa” yazısına dokununca o cüzün sayfaları açılır.";
     var L = [
-      ["↕", "Kaydırma", "Yukarı-aşağı kaydırınca satırlar kayar. Sayfa çevirmek için yana çekin: sağa çekince sonraki, sola çekince önceki sayfa gelir. Satırlar yarım kesilmez. En üstteki sayfa numarasına basılı tutunca sayfa geçiş efektini, hızını ve çevirme yönünü (yukarı-aşağı ya da sağa-sola) seçebilirsiniz." + (HZ ? "" : " Yazıya iki kez dokununca (ya da aynı kutudan) “Tam mushaf sayfası” açılır, yine iki kez dokununca kapanır: her çevirişte bir mushaf sayfası baştan sona gelir; sığmazsa yazı küçülür.")],
+      ["↕", "Kaydırma", "Yukarı-aşağı kaydırınca satırlar kayar. Sayfa çevirmek için yana çekin: sağa çekince sonraki, sola çekince önceki sayfa gelir. Satırlar yarım kesilmez. En üstteki sayfa numarasına basılı tutunca sayfa geçiş efektini, hızını ve çevirme yönünü (yukarı-aşağı ya da sağa-sola) seçebilirsiniz." + " Yazıya iki kez dokununca (ya da aynı kutudan) “" + (HZ ? "Tam ekran sayfa" : "Tam mushaf sayfası") + "” açılır, yine iki kez dokununca kapanır: her çevirişte bir " + (HZ ? "" : "mushaf ") + "sayfa" + (HZ ? "" : "sı") + " baştan sona gelir; sığmazsa yazı küçülür."],
       ["⇅", "Hızlı gitme", "Kaydırınca sağ kenarda ⇅ düğmesi belirir. Onu sürükleyerek uzak yerlere hızla gidersiniz; yanındaki balonda sayfa numarası görünür."],
       ["⛶", "Tam ekran", "Okurken üstteki başlık birkaç saniye sonra kendiliğinden gizlenir. Ekrana bir kez dokununca geri gelir. En üstteki namaz vaktine dokununca altı vakit büyük bir kartta açılır."],
       [KRD, "İşaret koyma", "Bir " + (HZ ? "satırın" : "ayetin") + " üzerine parmağınızı yarım saniye basılı tutun ve “Buraya işaret koy”a dokunun; işaretli yer altın çerçeveyle görünür. Üstteki ' + KRD + ' düğmesi sizi işaretli yere götürür. Aynı yere yine basılı tutup işareti kaldırabilirsiniz."],
@@ -3101,11 +3102,11 @@ HPTon.uygula();
        Her mushaf sayfası ekran boyunda durur; yazı sayfa ekranı dolduracak kadar büyür ya da küçülür
        (büyüme seçilen boyun en çok 1,6 katı). Satır arası da biraz daraltılır ki yazıya yer kalsın.
        En küçük boyda da sığmayan sayfa ("uzun") eskisi gibi ekran ekran çevrilir. */
-    var TAMK = 15, tamAcik = false; try { tamAcik = localStorage.getItem("hp_tam_sayfa") === "1"; } catch (e) {}
-    function musL() { return [].slice.call(document.querySelectorAll("#icerik .sayfa.mus")); }
+    var TAMK = 15, TAMS = "#icerik .sayfa:is(.mus,.hzS)", TAMAD = window.koTamK || "hp_tam_sayfa", tamAcik = false; try { tamAcik = localStorage.getItem(TAMAD) === "1"; } catch (e) {}
+    function musL() { return [].slice.call(document.querySelectorAll(TAMS)); }
     /* çevrilen ekranlar: mushaf sayfaları ve ilk sayfadan önceki bilgi kartı ("Kaldığınız yer", kalan yer vb.) */
-    function ekranL() { return [].slice.call(document.querySelectorAll("#icerik > .tkp, #icerik > .devam, #icerik .sayfa.mus")); }
-    function tamMi() { return tamAcik && !!document.querySelector("#icerik .sayfa.mus"); }
+    function ekranL() { return [].slice.call(document.querySelectorAll("#icerik > .tkp, #icerik > .devam, " + TAMS)); }
+    function tamMi() { return tamAcik && !!document.querySelector(TAMS); }
     function tamYer(e) { return Math.max(0, Math.min(enCok(), Math.round(e.getBoundingClientRect().top + scrollY))); }
     function tamBoy() {
       var L = musL(), r = document.documentElement, acik = tamAcik && L.length > 0; r.classList.toggle("tamS", acik); if (window.koSatTam) koSatTam(acik);
@@ -3116,7 +3117,8 @@ HPTon.uygula();
       var A = [innerWidth, innerHeight, cok, sat, prob.offsetHeight, tamYT].join();
       var Y = L.filter(function (e) { return e.tamA !== A; }); if (!Y.length) return;
       Y.forEach(function (e) { e.tamA = A; e.classList.remove("uzun"); });
-      r.classList.add("olc"); tamSerbest(tamCetvel(Y, cok), cok, sat); r.classList.remove("olc");
+      r.classList.add("olc"); tamSerbest(Y[0].classList.contains("hzS") ? Y : tamCetvel(Y, cok), cok, sat);   /* Büyük Cevşen sayfalarında başlık ve dua karışık olduğundan satır cetveli kullanılmaz */
+      r.classList.remove("olc");
     }
     /* ===== Satır cetveli =====
        Ekran eşit satırlara bölünür; satır sayısı ve yüksekliği yalnız ekrana ve seçilen satır aralığına bağlıdır, sayfaya göre değişmez.
@@ -3184,7 +3186,7 @@ HPTon.uygula();
          sonraki boy ölçüden tahmin edilir; çoğu sayfa 3-4 adımda yerini bulur. */
       for (var n = 0; n < 12 && K.length; n++) {
         K.forEach(function (t) { t.e.style.setProperty("--yazi", t.o + "px"); });
-        K.map(function (t) { var b = t.e.getBoundingClientRect(), s = t.e.firstElementChild.getBoundingClientRect().bottom; return [t.e.scrollHeight <= t.e.clientHeight + 1, (b.bottom - s) / Math.max(1, t.e.lastElementChild.getBoundingClientRect().bottom - s)]; }).forEach(function (m, i) {
+        K.map(function (t) { var b = t.e.getBoundingClientRect(), i0 = t.e.firstElementChild, s = i0 === t.e.lastElementChild ? b.top : i0.getBoundingClientRect().bottom; return [t.e.scrollHeight <= t.e.clientHeight + 1, (b.bottom - s) / Math.max(1, t.e.lastElementChild.getBoundingClientRect().bottom - s)]; }).forEach(function (m, i) {
           var t = K[i]; if (m[0]) t.az = t.o; else t.cok = t.o;
           t.o = Math.max(t.az + .5, Math.min(t.cok - .5, Math.floor(2 * t.o * Math.sqrt(m[1])) / 2));
         });
@@ -3216,7 +3218,7 @@ HPTon.uygula();
     /* Ekranın ortasındaki mushaf sayfası */
     function tamOrta() { var o = innerHeight / 2, L = ekranL(); for (var i = 0; i < L.length; i++) { var b = L[i].getBoundingClientRect(); if (b.top <= o && b.bottom >= o) return L[i]; } return null; }
     /* açılışta: ekranda sayfa yoksa (en baştaki bilgi kartı) ilk sayfa */
-    function tamAc() { var e = tamOrta(); return e && !e.classList.contains("mus") ? musL()[0] : e; }
+    function tamAc() { var e = tamOrta(); return e && !e.matches(TAMS) ? musL()[0] : e; }
     function tamOturt() { var e = tamMi() && tamAc(); if (!e || e.classList.contains("uzun")) return false; scrollTo(0, tamYer(e)); return true; }
     /* Sayfaya göre çevirme hedefi; sayfaya göre çevrilemeyecek yerde (uzun sayfa içi, metnin sonu) null */
     function tamHedef(ileri) {
@@ -3232,7 +3234,7 @@ HPTon.uygula();
     }
     function tamKoy(ac) {
       var e = tamOrta();
-      tamAcik = ac; try { if (ac) localStorage.setItem("hp_tam_sayfa", "1"); else localStorage.removeItem("hp_tam_sayfa"); } catch (x) {}
+      tamAcik = ac; try { if (ac) localStorage.setItem(TAMAD, "1"); else localStorage.removeItem(TAMAD); } catch (x) {}
       kartBitir(); tamBoy();
       if (e) scrollTo(0, Math.max(0, tamYer(e) - (ac ? 0 : ustBosluk())));   /* açarken de kapatırken de aynı sayfanın başı; kapanınca başlığın altında kalmasın */
       ortuIste();
@@ -3244,6 +3246,8 @@ HPTon.uygula();
       /* metin gelince (cüz değişince) ölçülür; açılışta kaldığı yer bulunduktan sonra o ayetin sayfası oturtulur */
       new MutationObserver(function () { var ek = window.koEkleme; window.koEkleme = false; if (!tamAcik) return; if (ek) { tamBoy(); return; } dokundu = false; yenile(); [60, 400, 1200].forEach(function (ms) { setTimeout(function () { if (!dokundu) tamOturt(); }, ms); }); }).observe(ic, { childList: true });
       if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", function () { tamYT++; yenile(); });
+      /* Osmanlıca izahat açılıp kapanınca o sayfa yeniden ölçülür */
+      ic.addEventListener("toggle", function (ev) { var e = tamAcik && ev.target.closest(TAMS); if (e) { e.tamA = ""; tamBoy(); } }, true);
       addEventListener("resize", function () { if (!tamAcik || (innerWidth === eg && innerHeight === ey)) return; clearTimeout(bek); bek = setTimeout(function () { eg = innerWidth; ey = innerHeight; dokundu = false; yenile(); [500, 900, 1300].forEach(function (ms) { setTimeout(function () { if (!dokundu) tamOturt(); }, ms); }); }, 150); });
       if (tamAcik) yenile();
     })();
@@ -3532,7 +3536,7 @@ HPTon.uygula();
       if (document.querySelector(".gecP")) return;
       var p = document.createElement("div"), su = gecisNe(), hazir = false; p.className = "perde gecP";
       p.addEventListener("pointerdown", function () { hazir = true; });   /* kutuyu açan basılı tutmanın bırakılması kutuyu kapatmasın */
-      p.innerHTML = '<div class="kutu"><h3>Sayfa geçişi</h3><div class="gecS">' + GECIS.map(function (g) { return '<button type="button" data-g="' + g[0] + '" class="' + (g[0] === su ? "su" : "") + '" aria-pressed="' + (g[0] === su) + '">' + g[1] + "</button>"; }).join("") + '</div><div class="gecH"><span>Hız</span><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite">' + gecisHiz() + '</b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div><div class="gecS gecY"><button type="button" data-yon="0">↕ Yukarı-aşağı çevir</button><button type="button" data-yon="1">↔ Sağa-sola çevir</button></div><p class="gecN"></p>' + (document.querySelector("#icerik .sayfa.mus") ? '<div class="gecS gecT"><button type="button" data-tam aria-pressed="' + tamAcik + '" class="' + (tamAcik ? "su" : "") + '">Tam mushaf sayfası: <b>' + (tamAcik ? "Açık" : "Kapalı") + "</b><small>Her çevirişte bir sayfa gelir, yazı ekranı doldurur. Yazıya iki kez dokununca da açılıp kapanır</small></button></div>" : "") + "</div>";
+      p.innerHTML = '<div class="kutu"><h3>Sayfa geçişi</h3><div class="gecS">' + GECIS.map(function (g) { return '<button type="button" data-g="' + g[0] + '" class="' + (g[0] === su ? "su" : "") + '" aria-pressed="' + (g[0] === su) + '">' + g[1] + "</button>"; }).join("") + '</div><div class="gecH"><span>Hız</span><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite">' + gecisHiz() + '</b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div><div class="gecS gecY"><button type="button" data-yon="0">↕ Yukarı-aşağı çevir</button><button type="button" data-yon="1">↔ Sağa-sola çevir</button></div><p class="gecN"></p>' + (document.querySelector(TAMS) ? '<div class="gecS gecT"><button type="button" data-tam aria-pressed="' + tamAcik + '" class="' + (tamAcik ? "su" : "") + '">' + (document.querySelector("#icerik .sayfa.mus") ? "Tam mushaf sayfası" : "Tam ekran sayfa") + ': <b>' + (tamAcik ? "Açık" : "Kapalı") + "</b><small>Her çevirişte bir sayfa gelir, yazı ekranı doldurur. Yazıya iki kez dokununca da açılıp kapanır</small></button></div>" : "") + "</div>";
       var hizG = function () { p.querySelector(".gecH").style.visibility = gecisNe() === "duz" ? "hidden" : ""; }; hizG();   /* efektsizde hız yok */
       var yonG = function () { var y = yanMi(); p.querySelectorAll("button[data-yon]").forEach(function (x) { var su = (x.dataset.yon === "1") === y; x.classList.toggle("su", su); x.setAttribute("aria-pressed", su); });
         p.querySelector(".gecN").textContent = y ? "Yukarı-aşağı yalnız satır kayar. Sonraki sayfa " + (SAGA ? "sağa" : "sola") + " çekince gelir." : "Hızlı kaydırınca sayfa çevrilir, yavaş kaydırınca satır kayar."; }; yonG();
