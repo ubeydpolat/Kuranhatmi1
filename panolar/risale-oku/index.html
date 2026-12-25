@@ -1887,7 +1887,17 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         var k2 = k; while (k2 < t.length && !bos(t[k2])) k2++;
         if (k2 > k) { i = k; j = k2; } else { var k3 = i; while (k3 > 0 && bos(t[k3 - 1])) k3--; var k4 = k3; while (k4 > 0 && !bos(t[k4 - 1])) k4--; i = k4; j = k3; }
       }
-      if (i >= j) return null;
+      if (i >= j) {   /* Arapça ibarede kelimeler ayrı düğümdür, aralarındaki boşluk tek başına kalır: dokunulan yere yakın komşu kelime alınır */
+        var komsu = function (k, yon) {
+          while (L[k] && (gizliMi(L[k].n) || !/\S/.test(L[k].n.nodeValue))) k += yon;
+          if (!L[k]) return null;
+          var v = L[k].n.nodeValue, w = (yon > 0 ? /\S+/ : /\S+(?=\s*$)/).exec(v), r = document.createRange();
+          r.setStart(L[k].n, w.index); r.setEnd(L[k].n, w.index + w[0].length);
+          var u = Math.min.apply(null, [].map.call(r.getClientRects(), function (q) { return Math.max(q.left - x, x - q.right, 0) + Math.max(q.top - y, y - q.bottom, 0); }));
+          return { uzak: u, kel: { off: L[k].a + w.index, len: w[0].length, metin: w[0] } };
+        }, sonraki = komsu(m2 + 1, 1), onceki = komsu(m1 - 1, -1), yakin = !sonraki || onceki && onceki.uzak < sonraki.uzak ? onceki : sonraki;
+        return yakin && yakin.kel;
+      }
       return { off: L[m1].a + i, len: j - i, metin: t.slice(i, j) };
     }
     var kelKat = document.getElementById("kelKat");
@@ -2432,8 +2442,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     };
 
     /* ---------- seçim araç çubuğu: kelimeye basılı tutunca sözcüğün üstünde beliren küçük
-       işlem çubuğu (Kopyala/İşaretle/Ara/Tarih). Aynı paragrafta başka kelimeye (kısa) dokununca
-       seçim, iki kelime arasını kapsayacak şekilde genişler. ---------- */
+       işlem çubuğu (Kopyala/İşaretle/Ara/Tarih). Başka kelimeye (kısa) dokununca seçim, iki kelime arasını
+       kapsayacak şekilde genişler. Kitap verisinde cümle bazen Arapça ibareden sonra ayrı paragrafa düşer; bu yüzden
+       seçim sonraki paragraflara da uzar: aktifP / aktifSec ilk paragraftaki kısım, aktifSec.ek öbür paragraflardakiler. ---------- */
     var aracKat = null, manaKat = null, aktifP = null, aktifSec = null, vurguKat = null;
     function vurguTemizle() { if (vurguKat) { vurguKat.remove(); vurguKat = null; } }
     function vurguCiz(R) {
@@ -2521,7 +2532,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function aracCiz() {
       if (!aktifP || !aktifSec) return;
       if (aracKat) { aracKat.remove(); aracKat = null; }
-      var R = gorunenKutular(aktifP, aktifSec.off, aktifSec.len); if (!R.length) { aracKapat(); return; }
+      var R = [].concat.apply([], secimParcalari().map(function (x) { return gorunenKutular(x.p, x.off, x.len); })); if (!R.length) { aracKapat(); return; }
       if (aktifSec.boya) vurguTemizle(); else vurguCiz(R);   /* renk verilince seçim gölgesi kalkar, renk olduğu gibi görünür */
       var rc = R[0];
       var kutu = document.createElement("div"); kutu.className = "aracKutu";
@@ -2564,10 +2575,27 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (!aktifSec.bilgiKapandi && !genisBilgiKapali()) { pencereKoy(genisBilgi(), rc); bilgiBekle(aktifSec.bilgiSon ? 0 : BILGI_SURE); }
       else manaCiz(rc);
     }
+    /* seçimin paragraf paragraf parçaları: [{ p, s, ix, off, len }] */
+    function secimParcalari() { return [{ p: aktifP, s: aktifSec.s, ix: aktifSec.ix, off: aktifSec.off, len: aktifSec.len }].concat(aktifSec.ek || []); }
+    /* seçimi p paragrafındaki kelimeye kadar uzatır (ileri ya da geri; daraltmaz) */
+    function secimUzat(p, kel) {
+      var P = [].slice.call(ic.querySelectorAll(".sayfa .metinD p")), S = secimParcalari(), son = S[S.length - 1], no = P.indexOf(p);
+      var a = P.indexOf(aktifP), aOff = aktifSec.off, b = P.indexOf(son.p), bOff = son.off + son.len;
+      if (no < a) { a = no; aOff = kel.off; } else if (no === a) aOff = Math.min(aOff, kel.off);
+      if (no > b) { b = no; bOff = kel.off + kel.len; } else if (no === b) bOff = Math.max(bOff, kel.off + kel.len);
+      S = P.slice(a, b + 1).map(function (q, i) {
+        var bas = i ? 0 : aOff, bit = a + i === b ? bOff : q.textContent.length;
+        return { p: q, s: +q.closest(".sayfa").dataset.s, ix: +q.dataset.ix, off: bas, len: bit - bas };
+      });
+      aktifP = S[0].p; aktifSec.s = S[0].s; aktifSec.ix = S[0].ix; aktifSec.off = S[0].off; aktifSec.len = S[0].len; aktifSec.ek = S.slice(1);
+      /* cümle ortasında ayrılan paragraf boşlukla, biten cümleden sonraki satır başıyla eklenir */
+      aktifSec.metin = S.length < 2 ? gorunenMetin(aktifP, aktifSec.off, aktifSec.len) : S.map(function (x) { return gorunenMetin(x.p, x.off, x.len).trim(); }).filter(Boolean).reduce(function (t, m) { return t + (/[.!?:…؟]["'”’»)\]]*$/.test(t) ? "\n" : " ") + m; });
+    }
+    function secimBoya(S, renk, tur) { S.forEach(function (x) { renkVer(x.p, x, renk, tur); }); }
     function secimYap(off, len) { aktifSec.off = off; aktifSec.len = len; aktifSec.metin = gorunenMetin(aktifP, off, len); }
     function secimRenkleri() {
-      var a = aktifSec.off, b = a + aktifSec.len;
-      return tumRenkler().filter(function (x) { return renkBurada(x, aktifSec.s, aktifSec.ix) && x.yer.off < b && x.yer.off + x.yer.len > a; });
+      var S = secimParcalari();
+      return tumRenkler().filter(function (x) { return S.some(function (y) { return renkBurada(x, y.s, y.ix) && x.yer.off < y.off + y.len && x.yer.off + x.yer.len > y.off; }); });
     }
     /* renk düğmesi: çubuk renklere döner. Basılan kelime zaten renkliyse işaretli yerin tamamı seçilir. */
     function renkAc() {
@@ -2583,7 +2611,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
        çubuk açık kalır, başkası denenebilir. "Tamam", metne dokunma ve geri tuşu yalnız kapatır. */
     function renkUygula(renk, tur) {
       LS.set(RNK_TUR, tur); LS.set(RNK_SON, renk); aktifSec.boya = [renk, tur];
-      renkVer(aktifP, aktifSec, renk, tur); aracCiz();
+      secimBoya(secimParcalari(), renk, tur); aracCiz();
     }
     function renkCumle(c) {
       var once = aktifSec.once, boya = aktifSec.boya;
@@ -2597,11 +2625,11 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var gecerli = function (D, v) { return D.some(function (x) { return x[0] === v; }) ? v : D[0][0]; };
       var tur = ayni ? renkTuru(ayni) : gecerli(RENK_TUR, LS.get(RNK_TUR)), renk = ayni ? ayni.renk : gecerli(RENKLER, LS.get(RNK_SON));
       var c = cumleBul(aktifP, aktifSec.off, aktifSec.len), ust = [], alt = [];
-      if (aktifSec.once || c.off !== aktifSec.off || c.len !== aktifSec.len) ust.push(["Cümle", "Bütün cümleyi seç", function () { renkCumle(c); }, "cum", !!aktifSec.once]);
+      if (!(aktifSec.ek && aktifSec.ek.length) && (aktifSec.once || c.off !== aktifSec.off || c.len !== aktifSec.len)) ust.push(["Cümle", "Bütün cümleyi seç", function () { renkCumle(c); }, "cum", !!aktifSec.once]);
       var ornek = function (tr, r) { return '<span class="rnk t-' + tr + " r-" + r + '">A</span>'; };
       RENK_TUR.forEach(function (x) { ust.push([ornek(x[0], renk), x[1], function () { renkUygula(renk, x[0]); }, "rnkT", !!ayni && tur === x[0]]); });
       RENKLER.forEach(function (r) { alt.push([ornek(tur, r[0]), r[1], function () { renkUygula(r[0], tur); }, "rnkS", !!ayni && renk === r[0]]); });
-      alt.push([rkSim("cop", 1), "Rengi kaldır", function () { if (!L.length) return; var p = aktifP, s = aktifSec; aracKapat(); renkVer(p, s, ""); }, L.length ? "" : "sonuk"]);   /* yeri hep durur, düğmeler kaymasın */
+      alt.push([rkSim("cop", 1), "Rengi kaldır", function () { if (!L.length) return; var S = secimParcalari(); aracKapat(); secimBoya(S, ""); }, L.length ? "" : "sonuk"]);   /* yeri hep durur, düğmeler kaymasın */
       alt.push(["Tamam", "Tamam", function () { aracKapat(); }, "cum"]);
       return [ust, alt];
     }
@@ -2622,13 +2650,12 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
          (kaydırma menüsünü) tetiklemesin — sadece seçimi genişletsin ya da kapatsın */
       e.stopPropagation();
       if (aktifSec.renkli) { aracKapat(); return; }   /* renk seçerken metne dokunmak seçimi uzatmaz, kapatır; verilen renk kalır */
-      if (aktifP && aktifP.contains(e.target)) {
-        var y2 = noktadakiKelime(aktifP, e.clientX, e.clientY);
+      var hedefP = e.target.closest && e.target.closest(".sayfa .metinD p");
+      if (aktifP && hedefP && ic.contains(hedefP)) {
+        var y2 = noktadakiKelime(hedefP, e.clientX, e.clientY);
         if (y2) {
-          var yeniOff = Math.min(aktifSec.off, y2.off), yeniBit = Math.max(aktifSec.off + aktifSec.len, y2.off + y2.len);
           aktifSec.bilgiKapandi = true;
-          aktifSec.off = yeniOff; aktifSec.len = yeniBit - yeniOff;
-          aktifSec.metin = gorunenMetin(aktifP, aktifSec.off, aktifSec.len); aktifSec.genis = true; aktifSec.once = null;
+          secimUzat(hedefP, y2); aktifSec.genis = true; aktifSec.once = null;
           aracCiz(); return;
         }
       }
