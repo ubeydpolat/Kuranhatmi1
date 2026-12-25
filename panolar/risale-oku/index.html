@@ -7,6 +7,7 @@
 <title>Risale-i Nur Külliyatı</title>
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
 <script src="../oku/arka.js?v=20261222a"></script>
+<script src="../oku/silsor.js?v=20261225a"></script>
 <script src="../oku/bolum.js?v=20261224a"></script>
 <script src="lugat.js?v=20261225a"></script>
 <script>
@@ -137,6 +138,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .sayfa { background:var(--sayfa); border:2px solid var(--cerceve); border-radius:10px; padding:14px 14px 10px; margin:0 0 16px; box-shadow:0 4px 14px rgba(120,90,30,.08); scroll-margin-top:100px; }
   .sbas { display:flex; justify-content:space-between; align-items:center; color:var(--soft); font-size:.85rem; border-bottom:1px solid var(--line); padding-bottom:6px; margin-bottom:8px; gap:8px; }
   .sbas .isim { display:none; color:#b8860b; font-weight:800; }
+  .isim svg { width:.72em; height:1em; vertical-align:-.12em; }
   .sayfa.isaretli .sbas .isim { display:inline; }
   .metinD { color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; text-align:center; font-size:var(--yazi2,19px); line-height:var(--satir2,1.85); font-weight:600; }
   /* metindeki işaretler: atıf açık altın zeminde zincir, me'haz yeşil zeminde kitap */
@@ -228,6 +230,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .aracIp label { display:flex; align-items:center; gap:8px; min-height:40px; margin-top:4px; color:var(--soft); font-size:.88rem; font-weight:700; cursor:pointer; }
   .aracIp input { width:20px; height:20px; margin:0; accent-color:#c9a24a; }
   .aracKutu button { border:1.5px solid #d9ad3f; border-radius:10px; background:var(--dB,#fbf0d6); color:var(--dY,#245e4a); min-width:42px; min-height:42px; padding:0; cursor:pointer; display:grid; place-items:center; }
+  @media (max-width:345px) { .aracKutu button { min-width:38px; } }   /* dar ekranda Tarih düğmesi de çıkınca sığsın */
   .aracKutu button:active { background:rgba(36,94,74,.22); }
   :root[data-theme=dark] .aracKutu button:active { background:rgba(255,255,255,.22); }
   /* Mana kutusu: basılı tutulan kelimenin/terkibin lügat manası, Arapça ibarenin meali */
@@ -829,7 +832,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         tamBol(e.querySelector(".metinD"), n, dolu, ust + alt); e.style.setProperty("--yazi2", f + "px"); e.style.setProperty("--satir2", s);
         for (var i = 0; i < n; i++) {
           var b = document.createElement("div"); b.className = "tamN"; b.style.top = i * H + prob.offsetHeight + 5 + "px";
-          b.innerHTML = '<span></span><span><span class="isim">🔖 işaretli</span>Sayfa ' + e.dataset.s + (n > 1 ? " · " + (i + 1) + "/" + n : "") + "</span>"; b.firstChild.textContent = document.title; e.appendChild(b);
+          b.innerHTML = '<span></span><span><span class="isim">' + HPIsaretSim + ' işaretli</span>Sayfa ' + e.dataset.s + (n > 1 ? " · " + (i + 1) + "/" + n : "") + "</span>"; b.firstChild.textContent = document.title; e.appendChild(b);
         }
       }
       e.style.setProperty("--tamU", ust + "px"); e.style.height = n * H + "px"; e.classList.add("tamH"); e.tamA = A; e.tamP = n; if (tamL.indexOf(e) < 0) tamL.push(e);
@@ -1426,7 +1429,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     var ic = $("#icerik"); ic.innerHTML = "";
     SAY.forEach(function (sf) {
       var d = document.createElement("div"); d.className = "sayfa" + (sf.kapak ? " kapak" : ""); d.id = "s" + sf.s; d.setAttribute("data-s", sf.s);
-      d.innerHTML = '<div class="sbas"><span>' + (sf.kapak ? "Kapak" : "Sayfa " + sf.s) + '</span><span style="display:flex;gap:10px"><span class="isim">🔖 işaretli</span></span></div><div class="metinD">' + sf.m.map(function (p, ix) { return '<p data-ix="' + ix + '"' + (sagdanMi(p) ? ' dir="rtl"' : "") + (sf.kapak ? ' class="k' + ix + '"' : (sf.klb && sf.klb.indexOf(ix) >= 0 ? ' class="klb"' : "")) + ">" + (sf.kapak ? arapSar(p, sagdanMi(p)) : parcaYaz(p, sagdanMi(p))) + "</p>"; }).join("") + "</div>";
+      d.innerHTML = '<div class="sbas"><span>' + (sf.kapak ? "Kapak" : "Sayfa " + sf.s) + '</span><span style="display:flex;gap:10px"><span class="isim">' + HPIsaretSim + ' işaretli</span></span></div><div class="metinD">' + sf.m.map(function (p, ix) { return '<p data-ix="' + ix + '"' + (sagdanMi(p) ? ' dir="rtl"' : "") + (sf.kapak ? ' class="k' + ix + '"' : (sf.klb && sf.klb.indexOf(ix) >= 0 ? ' class="klb"' : "")) + ">" + (sf.kapak ? arapSar(p, sagdanMi(p)) : parcaYaz(p, sagdanMi(p))) + "</p>"; }).join("") + "</div>";
       ic.appendChild(d);
     });
     if (!SAY.length) { ic.innerHTML = '<div class="yuk">Bu kitabın metni henüz eklenmedi.</div>'; return; }
@@ -1759,26 +1762,12 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var off = kelime ? kelime.off : 0, len = kelime ? kelime.len : ((p.textContent || "").trim().slice(0, 20).length);
       var var_ = tumIsaretler().filter(function (x) { return x.kod === KOD && x.s === s && x.ix === ix && x.off === off && x.len === len; })[0];
       var ozet = HPBolum.ad(kitap, KOD, s, ix);   /* isim yazılmazsa: bölüm, yoksa kitap ismi */
-      var d = document.createElement("div"); d.className = "perde";
-      d.innerHTML = '<div class="kutu"><h3>Sayfa ' + s + '</h3>' +
-        (var_
-          ? '<p style="text-align:center;margin:0 0 10px">🔖 <b>' + esc(var_.ad) + '</b></p><button class="d" data-i="sil" type="button" style="width:100%">Bu işareti kaldır</button>'
-          : '<input class="isAd" maxlength="30" placeholder="İşaret adı" value="' + esc(ozet) + '" style="width:100%;font:inherit;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:10px">' +
-            '<button class="d" data-i="koy" type="button" style="width:100%">🔖 İşaret ekle</button>') +
-        '<button data-i="x" type="button" style="width:100%;min-height:44px;margin-top:8px;border-radius:14px;background:var(--card);color:var(--ink);border:2px solid var(--line);font-weight:800">Vazgeç</button></div>';
-      /* dokunuş bırakılınca tarayıcının ürettiği "hayalet tık" panelin arkasına (perdeye) düşüp onu hemen
-         kapatmasın diye: perde yalnız üzerinde gerçekten bir dokunuş BAŞLAMIŞSA (pointerdown) tıkla kapanır */
-      var hazir = false; d.addEventListener("pointerdown", function () { hazir = true; });
-      d.addEventListener("click", function (e) {
-        var b = e.target.closest("button"); if (!b) { if (hazir && e.target === d) d.remove(); return; }
-        if (b.dataset.i === "koy") {
-          var ad = (d.querySelector(".isAd") || {}).value, L2 = tumIsaretler();
-          L2.push({ kod: KOD, s: s, ix: ix, off: off, len: len, ad: (ad || "").trim() || ozet, bl: ozet, t: Date.now() });
-          isaretYaz(L2); isaretGoster(); ipucu("🔖 İşaret eklendi");
-        } else if (b.dataset.i === "sil") { isaretYaz(tumIsaretler().filter(function (x) { return !(x.kod === KOD && x.s === s && x.ix === ix && x.off === off && x.len === len); })); isaretGoster(); }
-        d.remove();
+      /* ufak pencereler: silsor.js */
+      if (var_) return HPSilSor(var_.ad, function () { isaretYaz(tumIsaretler().filter(function (x) { return !(x.kod === KOD && x.s === s && x.ix === ix && x.off === off && x.len === len); })); isaretGoster(); });
+      HPIsaretSor("Sayfa " + s, ozet, function (ad) {
+        var L2 = tumIsaretler(); L2.push({ kod: KOD, s: s, ix: ix, off: off, len: len, ad: ad || ozet, bl: ozet, t: Date.now() });
+        isaretYaz(L2); isaretGoster(); ipucu("İşaret eklendi");
       });
-      document.body.appendChild(d);
     }
 
     /* ---------- kitap içinde / tüm kitaplarda ara ---------- */
@@ -2003,6 +1992,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var buSec = { kod: KOD, s: aktifSec.s, ix: aktifSec.ix, off: aktifSec.off, len: aktifSec.len, metin: aktifSec.metin };
       dugmeler.push([atifSvg, "Atıf ve me'haz", function () { aracKapat(); atifKonuSec(buSec); }]);
       dugmeler.push(['<svg viewBox="0 0 24 24" width="19" height="19"><line x1="5" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><line x1="19" y1="5" x2="5" y2="19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>', "Kapat", function () { aracKapat(); }]);
+      /* soldan sağa: Kopyala, Paylaş, bağlantı (ve varsa Tarih), Ara, İşaretle, Kapat */
+      var SIRA = { "Kopyala": 1, "Paylaş": 2, "Tarih": 4, "Ara": 5, "İşaretle": 6, "Kapat": 7 }, siraNo = function (d) { return d[1] in SIRA ? SIRA[d[1]] : 3; };
+      dugmeler.sort(function (a, b) { return siraNo(a) - siraNo(b); });
       dugmeler.forEach(function (d) {
         var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", d[1]); b.innerHTML = d[0];
         b.onclick = function (e) { e.stopPropagation(); d[2](); };
@@ -2116,14 +2108,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
             dd.querySelector(".ok").onclick = kaydet; inp.addEventListener("keydown", function (e) { if (e.key === "Enter") kaydet(); });
             dd.querySelector(".v").onclick = function () { dd.remove(); };
           };
-          var si = r.querySelectorAll(".isIk")[1], z = 0;
-          var geri = function () { clearTimeout(z); si.classList.remove("on"); si.textContent = "🗑"; var e2 = r.nextSibling && r.nextSibling.className === "isAlt" ? r.nextSibling : null; if (e2) e2.remove(); };
-          si.onclick = function () {
-            if (si.classList.contains("on")) { clearTimeout(z); isaretYaz(tumIsaretler().filter(function (y) { return !(y.t === x.t && y.kod === x.kod); })); isaretGoster(); ciz(); return; }
-            si.classList.add("on"); si.textContent = "Sil?";
-            alt('<span>Silmek için "Sil?" düğmesine yeniden dokunun.</span><button type="button" class="v">Vazgeç</button>').querySelector(".v").onclick = geri;
-            z = setTimeout(geri, 5000);
-          };
+          r.querySelectorAll(".isIk")[1].onclick = function () { HPSilSor(x.ad, function () { isaretYaz(tumIsaretler().filter(function (y) { return !(y.t === x.t && y.kod === x.kod); })); isaretGoster(); ciz(); }); };
           isL.appendChild(r);
         });
       };

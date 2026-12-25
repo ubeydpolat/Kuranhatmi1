@@ -438,11 +438,11 @@
     if (!window.caches || !navigator.onLine) return Promise.resolve(false);
     var son = +LSg("hp_indir_t") || 0;
     if (!zorla && LSg("hp_indir_v") === INDIR_V && Date.now() - son < 7 * G) return Promise.resolve(true);
-    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/ayarlar.js", "oku/bolum.js", "oku/kitap.js", "oku/yeral.js", "oku/sahsi.js", "oku/hizbk.js", "oku/gunluk.js", "oku/hata.js", "oku/geri.js", "oku/guncel.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kitap-kuran.jpg", "ikon/kitap-hizb.jpg", "ikon/kitap-risale.webp", "kuran-oku/veri/sure-bilgi.json",
+    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/ayarlar.js", "oku/silsor.js", "oku/bolum.js", "oku/kitap.js", "oku/yeral.js", "oku/sahsi.js", "oku/hizbk.js", "oku/gunluk.js", "oku/hata.js", "oku/geri.js", "oku/guncel.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kitap-kuran.jpg", "ikon/kitap-hizb.jpg", "ikon/kitap-risale.webp?v=2", "kuran-oku/veri/sure-bilgi.json",
       "kuran-oku/osman-taha-harfler.ttf", "kuran-oku/osman-taha-harekeler.ttf", "kuran-oku/osman-taha.woff2", "kuran-oku/scheherazade.woff2",
       "kuran-oku/veri/sureler.json", "kuran-oku/veri/hizbk.json?v=1", "evrad/hizb/metin.json?v=6", "risale-oku/"];
     for (var i = 1; i <= 30; i++) L.push("kuran-oku/veri/" + (i < 10 ? "0" : "") + i + ".json");
-    RISALE_KOD.forEach(function (kod) { L.push("risale-oku/veri/" + kod + ".json", "risale-oku/kapak/" + kod + ".webp"); });
+    RISALE_KOD.forEach(function (kod) { L.push("risale-oku/veri/" + kod + ".json", "risale-oku/kapak/" + kod + ".webp?v=2"); });
     return caches.open("hp-v1").then(function (c) {
       var hata = 0;
       return L.reduce(function (p, u) {

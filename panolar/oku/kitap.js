@@ -47,7 +47,7 @@
     ".kisr .ikS{flex:none;display:flex;flex-direction:column;gap:4px;width:48px}.kisr .ik{flex:1;display:grid;place-items:center;width:100%;height:auto;min-height:27px;padding:0;border-radius:9px;border:1.5px solid #d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);cursor:pointer}" +
     ".kisB small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kisB .ok{transform:rotate(90deg);transition:transform .2s}.kisB[aria-expanded=true] .ok{transform:rotate(-90deg)}.kisB[aria-expanded=true] small{display:none}" +
     ".kisL{margin:0 0 14px;padding-left:12px;border-left:2px solid #d9ad3f}.kisL[hidden]{display:none}.kisr{margin-bottom:7px}.kisr .kk{min-width:0;padding:6px 12px;gap:10px}.kisr .kk .i,.kisB .i{width:34px;height:34px}.kk.kisB{padding:8px 14px;margin-bottom:8px}.kisr .kk b,.kisr .kk small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kisr .kk b{font-size:1.05rem;line-height:1.25}.kisr .kk small{font-size:.88rem;margin-top:0;line-height:1.3}" +
-    ".kisr .ik.sil{color:#a3341f}[data-theme=dark] .kisr .ik.sil:not(.on){color:#f0a08f}.kisr .ik.sil.on{background:#a3341f;color:#fff;border-color:#a3341f;font-size:.8rem;font-weight:800}.kduz{display:flex;gap:6px;margin:-4px 0 12px}.kduz input{flex:1;min-width:0;font:inherit;font-size:1.05rem;padding:10px 12px;border-radius:12px;border:2px solid #d9ad3f;background:var(--kart);color:var(--ink)}" +
+    ".kisr .ik.sil{color:#a3341f}[data-theme=dark] .kisr .ik.sil{color:#f0a08f}.kduz{display:flex;gap:6px;margin:-4px 0 12px}.kduz input{flex:1;min-width:0;font:inherit;font-size:1.05rem;padding:10px 12px;border-radius:12px;border:2px solid #d9ad3f;background:var(--kart);color:var(--ink)}" +
     ".kduz button{border:2px solid #d9ad3f;border-radius:12px;padding:0 14px;font:inherit;font-weight:800;cursor:pointer;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}.kduz button.v{background:transparent;color:var(--ink);border:1.5px solid var(--cizgi)}" +
     ".kk.vurgu{border:1.5px solid var(--altin)}.kk.sade{cursor:default}.kh{color:var(--soft);font-size:.85rem;font-weight:700;margin:16px 4px 6px}" +
     ".kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}.kgrid button{aspect-ratio:1/1;min-height:70px;border-radius:16px;border:2px solid var(--cizgi);background:var(--kart);color:var(--ink);font:inherit;font-weight:900;font-size:1.6rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}" +
@@ -70,8 +70,8 @@
     ".kuyari .kl[hidden]{display:none}.kuyari .kl a{display:flex;gap:8px;align-items:baseline;text-decoration:none;color:inherit;font-weight:600;border-top:1px dashed currentColor;padding:6px 2px 1px}" +
     ".kuyari .kl a b{flex:1;min-width:0}.kuyari .kl a small{opacity:.75;font-weight:600}" +
     ".rkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}" +
-    ".rkkut{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:100px;padding:10px 6px;border-radius:14px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:center}" +
-    ".rkkut .i{display:flex}.rkkut img{height:76px;width:auto}.rkkut b{font-size:.82rem;font-weight:800;line-height:1.15}" +
+    ".rkkut{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:100px;padding:8px 4px;border-radius:14px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:center}" +
+    ".rkkut .i{display:flex;justify-content:center;width:100%}.rkkut img{width:92%;max-width:120px;height:auto;aspect-ratio:240/368}.rkkut b{font-size:.92rem;font-weight:800;line-height:1.15}" +
     ".rkkut:active{transform:scale(.97)}.rkkut.sade{opacity:.5;cursor:default;border-style:dashed}";
   document.head.appendChild(css);
   var font = document.createElement("style");
@@ -174,14 +174,8 @@
         d.querySelector(".v").onclick = function () { d.remove(); };
       });
     };
-    /* Silme iki dokunuşla: ilk dokunuşta düğme "Sil?" olur, ikinci dokunuşta silinir; altta Vazgeç */
-    var siZ = 0;
-    var siGeri = function () { clearTimeout(siZ); si.classList.remove("on"); si.innerHTML = COP; var e = r.nextSibling && r.nextSibling.className === "kduz" ? r.nextSibling : null; if (e) e.remove(); };
-    si.onclick = function () {
-      if (si.classList.contains("on")) { clearTimeout(siZ); var L = J("ko_iz_serbest_isaretler", []), i = bul(L); if (i >= 0) { L.splice(i, 1); LSs("ko_iz_serbest_isaretler", JSON.stringify(L)); } yenile(); return; }
-      si.classList.add("on"); si.textContent = "Sil?";
-      alt('<span style="flex:1;align-self:center;font-weight:700">Silmek için “Sil?” düğmesine yeniden dokunun.</span><button type="button" class="v">Vazgeç</button>', function (d) { d.querySelector(".v").onclick = siGeri; });
-      siZ = setTimeout(siGeri, 5000);
+    si.onclick = function () {   /* ufak onay penceresi: silsor.js */
+      HPSilSor(x.ad, function () { var L = J("ko_iz_serbest_isaretler", []), i = bul(L); if (i >= 0) { L.splice(i, 1); LSs("ko_iz_serbest_isaretler", JSON.stringify(L)); } yenile(); }, r.closest(".kpanel"));
     };
   }
   function sayfaPanel() {
@@ -266,24 +260,24 @@
   }
 
   /* ================= Risale-i Nur Külliyatı ================= */
-  /* hazir: true olanların veri/<kod>.json'u var ve okunabilir; harf sırasına göre */
+  /* hazir: true olanların veri/<kod>.json'u var ve okunabilir; harf sırasına göre. kisa: yalnız kapak listesinde yazılan kısa ad */
   var RISALE = [
-    { kod: "asa", ad: "Asâ-yı Mûsâ", hazir: true },
-    { kod: "barla", ad: "Barla Lâhikası", hazir: true },
-    { kod: "emirdag", ad: "Emirdağ Lâhikası", hazir: true },
-    { kod: "imankufur", ad: "İman ve Küfür Müvazenesi", hazir: true },
-    { kod: "icaz", ad: "İşârâtü'l-İ'câz", hazir: true },
-    { kod: "kastamonu", ad: "Kastamonu Lâhikası", hazir: true },
+    { kod: "asa", ad: "Asâ-yı Mûsâ", kisa: "A.Musa", hazir: true },
+    { kod: "barla", ad: "Barla Lâhikası", kisa: "Barla", hazir: true },
+    { kod: "emirdag", ad: "Emirdağ Lâhikası", kisa: "Emirdağ", hazir: true },
+    { kod: "imankufur", ad: "İman ve Küfür Müvazenesi", kisa: "İman Küfür", hazir: true },
+    { kod: "icaz", ad: "İşârâtü'l-İ'câz", kisa: "İ.İcaz", hazir: true },
+    { kod: "kastamonu", ad: "Kastamonu Lâhikası", kisa: "Kastamonu", hazir: true },
     { kod: "lemalar", ad: "Lem'alar", hazir: true },
     { kod: "mektubat", ad: "Mektubat", hazir: true },
-    { kod: "mesnevi", ad: "Mesnevî-i Nuriye", hazir: true },
+    { kod: "mesnevi", ad: "Mesnevî-i Nuriye", kisa: "M.Nuriye", hazir: true },
     { kod: "muhakemat", ad: "Muhâkemat", hazir: true },
-    { kod: "sikke", ad: "Sikke-i Tasdik-i Gaybî", hazir: true },
+    { kod: "sikke", ad: "Sikke-i Tasdik-i Gaybî", kisa: "S.T.Gaybi", hazir: true },
     { kod: "sozler", ad: "Sözler", hazir: true },
     { kod: "sualar", ad: "Şualar", hazir: true },
-    { kod: "tarihce", ad: "Tarihçe-i Hayat", hazir: true }
+    { kod: "tarihce", ad: "Tarihçe-i Hayat", kisa: "T.Hayat", hazir: true }
   ];
-  var rkKapak = function (kod) { return TABAN + "risale-oku/kapak/" + kod + ".webp"; };
+  var rkKapak = function (kod) { return TABAN + "risale-oku/kapak/" + kod + ".webp?v=2"; };
   var rkLink = function (kod, s) { return TABAN + "risale-oku/?k=" + kod + (s ? "&s=" + s : "") + "&geri=" + encodeURIComponent(geri("risale")); };
   /* Kitap menüsü açılmadan önce kapak resimlerini tarayıcı önbelleğine alır: menü açılınca simgeler hemen görünür, sonradan yüklenmez */
   var rkOnYuklendi = null;   /* resimler elde tutulur: menü açılınca bellekten gelir */
@@ -304,7 +298,7 @@
     var g = document.createElement("div"); g.className = "rkgrid";
     RISALE.forEach(function (b) {
       var btn = document.createElement("button"); btn.type = "button"; btn.className = "rkkut" + (b.hazir ? "" : " sade");
-      btn.innerHTML = '<span class="i"><img src="' + rkKapak(b.kod) + '" alt="" decoding="sync"></span><b>' + esc(b.ad) + "</b>";
+      btn.innerHTML = '<span class="i"><img src="' + rkKapak(b.kod) + '" alt="" decoding="sync"></span><b>' + esc(b.kisa || b.ad) + "</b>"; btn.setAttribute("aria-label", b.ad);
       if (b.hazir) btn.onclick = function () { git(rkLink(b.kod)); };
       g.appendChild(btn);
     });
@@ -344,13 +338,8 @@
         d.querySelector(".v").onclick = function () { d.remove(); };
       });
     };
-    var siZ = 0;
-    var siGeri = function () { clearTimeout(siZ); si.classList.remove("on"); si.innerHTML = COP; var e = r.nextSibling && r.nextSibling.className === "kduz" ? r.nextSibling : null; if (e) e.remove(); };
-    si.onclick = function () {
-      if (si.classList.contains("on")) { clearTimeout(siZ); var L = J("rk_serbest_isaretler", []), i = bul(L); if (i >= 0) { L.splice(i, 1); LSs("rk_serbest_isaretler", JSON.stringify(L)); } yenile(); return; }
-      si.classList.add("on"); si.textContent = "Sil?";
-      alt('<span style="flex:1;align-self:center;font-weight:700">Silmek için “Sil?” düğmesine yeniden dokunun.</span><button type="button" class="v">Vazgeç</button>', function (d) { d.querySelector(".v").onclick = siGeri; });
-      siZ = setTimeout(siGeri, 5000);
+    si.onclick = function () {   /* ufak onay penceresi: silsor.js */
+      HPSilSor(x.ad, function () { var L = J("rk_serbest_isaretler", []), i = bul(L); if (i >= 0) { L.splice(i, 1); LSs("rk_serbest_isaretler", JSON.stringify(L)); } yenile(); }, r.closest(".kpanel"));
     };
   }
 
@@ -362,7 +351,7 @@
     var KART = {
       kitap_kuran: '<button type="button" data-k="kuran"><img src="' + TABAN + 'ikon/kitap-kuran.jpg" alt="" decoding="sync"><b>' + esc(T("kitap_kuran")) + '</b><small>' + esc(T("kitap_kuran_alt")) + '</small></button>',
       kitap_hizb: '<button type="button" data-k="hizb"><img src="' + TABAN + 'ikon/kitap-hizb.jpg" alt="" decoding="sync"><b>' + esc(T("kitap_hizb")) + '</b><small>' + esc(T("kitap_hizb_alt")) + '</small></button>',
-      kitap_risale: '<button type="button" data-k="risale"><img class="rkana" src="' + TABAN + 'ikon/kitap-risale.webp" alt="" decoding="sync"><b>' + esc(T("kitap_risale")) + '</b><small>' + esc(T("kitap_risale_alt")) + '</small></button>'
+      kitap_risale: '<button type="button" data-k="risale"><img class="rkana" src="' + TABAN + 'ikon/kitap-risale.webp?v=2" alt="" decoding="sync"><b>' + esc(T("kitap_risale")) + '</b><small>' + esc(T("kitap_risale_alt")) + '</small></button>'
     };
     var sira = M ? M.gorunen("kitaplar") : ["kitap_kuran", "kitap_hizb", "kitap_risale"];
     rkKapakOnYukle();
