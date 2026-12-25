@@ -28,7 +28,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Okuma">
 <title>Okuma yerleriniz</title>
-<script src="metin.js?v=20261225s1"></script>
+<script src="metin.js?v=20261225t1"></script>
 <script src="arka.js?v=20261221a"></script>
 <script>try{var t=localStorage.getItem("hp_tema");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <script>/* Renk tonları (okuma sayfasıyla ortak: hp_ton_g / hp_ton_k). Ana ekranın ilk tonları (gündüz 1, gece 2) mevcut görünümdür; seçilmemişse görünüm değişmez */
@@ -550,6 +550,27 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   var esc0 = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   /* Panodan değiştirilebilen yazılar (metin.js) */
   var T = function (k, d) { return window.HPMetin ? HPMetin.T(k, d) : k; };
+  var BUGUN = (function () { var d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); })();
+  /* Kartın sağında bugünkü yer: Kur'an → o günün cüzü, Cevşen → o günün bölümü, Üç Aylar → ilk sure (birden çoksa "+") */
+  var HZAD = ["İstiğfar ve Sureler", "Cevşen 1", "Cevşen 2", "E. Kudsiye 1", "E. Kudsiye 2", "D. Nur 1", "D. Nur 2", "Sekine", "M. Kur'an 1", "M. Kur'an 2", "Tahmidiye", "H. Hülasa 1", "H. Hülasa 2", "Son Dualar"];
+  var SNA = "Fâtiha,Bakara,Âl-i İmrân,Nisâ,Mâide,En'âm,A'râf,Enfâl,Tevbe,Yûnus,Hûd,Yûsuf,Ra'd,İbrâhim,Hicr,Nahl,İsrâ,Kehf,Meryem,Tâhâ,Enbiyâ,Hac,Mü'minûn,Nûr,Furkân,Şuarâ,Neml,Kasas,Ankebût,Rûm,Lokmân,Secde,Ahzâb,Sebe',Fâtır,Yâsîn,Sâffât,Sâd,Zümer,Mü'min,Fussilet,Şûrâ,Zuhruf,Duhân,Câsiye,Ahkâf,Muhammed,Fetih,Hucurât,Kâf,Zâriyât,Tûr,Necm,Kamer,Rahmân,Vâkıa,Hadîd,Mücâdele,Haşr,Mümtehine,Saf,Cum'a,Münâfikûn,Teğâbün,Talâk,Tahrîm,Mülk,Kalem,Hâkka,Meâric,Nûh,Cin,Müzzemmil,Müddessir,Kıyâme,İnsan,Mürselât,Nebe',Nâziât,Abese,Tekvîr,İnfitâr,Mutaffifîn,İnşikâk,Bürûc,Târık,A'lâ,Gâşiye,Fecr,Beled,Şems,Leyl,Duhâ,İnşirâh,Tîn,Alak,Kadr,Beyyine,Zilzâl,Âdiyât,Kâria,Tekâsür,Asr,Hümeze,Fîl,Kureyş,Mâûn,Kevser,Kâfirûn,Nasr,Tebbet,İhlâs,Felak,Nâs".split(",");
+  var gunNo0 = function (s) { var m = String(s || "").match(/^(\d{4})(\d{2})(\d{2})$/); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5) : NaN; };
+  var bugunYer = function (qs) {
+    try {
+      var u = new URLSearchParams(qs), c = parseInt(u.get("c") || u.get("cuz") || "", 10), t0 = gunNo0(u.get("t")), K = u.get("k");
+      if (c >= 1 && c <= 30) {
+        if (!isNaN(t0) && K) { var gun = t0, ls = K.split("."); for (var i = 0; i < ls.length; i++) { var m = ls[i].split("*"), g = +m[0], n = +(m[1] || 1); if (!(g > 0) || !(n > 0)) break; for (var j = 0; j < n; j++) { if (gun + g > BUGUN) { i = ls.length; break; } gun += g; c = c % 30 + 1; } } }
+        var h = +u.get("h"); return c + ". cüz" + (h === 1 || h === 2 ? " (" + h + ". yarı)" : "");
+      }
+      var hm = String(u.get("hr") || "").split("."), a = +hm[0], d = +hm[1], y = +hm[2] || 1;
+      if (a >= 1 && a <= 14 && d > 0) return HZAD[((a - 1 + (BUGUN - d) * y) % 14 + 14) % 14];
+      var hz = parseInt(u.get("hz") || "", 10); if (hz >= 1 && hz <= 14) return HZAD[hz - 1];
+      var P = String(u.get("p") || "").split(",").filter(Boolean);
+      if (P.length) { var x = P[0].split("_")[2] || P[0].split("_")[1] || "", s = parseInt(x, 10); return (SNA[s - 1] || "") + (P.length > 1 ? " +" : ""); }
+    } catch (e) {}
+    return "";
+  };
+  window.hpBugunYer = bugunYer;   /* aile.js: çocuğun yerleri */
   var linkYap = function (ad, L) {
     return "?ad=" + encodeURIComponent(ad) + L.map(function (e) {
       return "&l=" + encodeURIComponent((PANO_AD[e.pano] || "Okuma") + (e.ek ? " – " + e.ek : "") + "|" + e.q);
@@ -915,28 +936,12 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   var temizQ = function (t) { return t.replace(/(^|&)ay=1(?=&|$)/, "$1ayl=1").replace(/(^|&)(y|geri)=[^&]*/g, "").replace(/^&/, ""); };   /* aylık işareti (ay=1), ayete gitme (ay=) ile karışmasın diye ayl=1 olur */
   var L = q.getAll("l").map(function (x) { var i = x.indexOf("|"); return i < 0 ? null : { ad: x.slice(0, i).slice(0, 80), q: temizQ(x.slice(i + 1)) }; })
     .filter(function (x) { return x && /^[\w=&.*%,()!~'\-]+$/.test(x.q); });
+  /* Aile takibi: ebeveynin "Çocuktan kalksın" diyerek üstlendiği yerler burada gösterilmez (yerine aile.js kısa bilgi yazar); iade edilince geri gelir */
+  var LN = L.length, AL = []; try { AL = LSg("hp_aile") && JSON.parse(LSg("hp_aile_al") || "[]") || []; } catch (e) {}
+  if (AL.length) (function () { var S = {}; L = L.filter(function (x) { if (/(^|&)d=1(&|$)/.test(x.q)) return true; var n = S[x.ad] = (S[x.ad] || 0) + 1; return AL.indexOf(x.ad + (n > 1 ? " #" + n : "")) < 0; }); })();
   if (ad) { document.title = ad + " – Okuma yerleri"; document.getElementById("bas").textContent = T("liste_baslik", { ad: ad }); }
   document.getElementById("alt").textContent = T("liste_alt");
   var ik = function (s) { return /Cevşen/i.test(s) ? "📿" : /Üç Aylar/i.test(s) ? "🌙" : "📖"; };
-  /* Kartın sağında bugünkü yer: Kur'an → o günün cüzü, Cevşen → o günün bölümü, Üç Aylar → ilk sure (birden çoksa "+") */
-  var HZAD = ["İstiğfar ve Sureler", "Cevşen 1", "Cevşen 2", "E. Kudsiye 1", "E. Kudsiye 2", "D. Nur 1", "D. Nur 2", "Sekine", "M. Kur'an 1", "M. Kur'an 2", "Tahmidiye", "H. Hülasa 1", "H. Hülasa 2", "Son Dualar"];
-  var SNA = "Fâtiha,Bakara,Âl-i İmrân,Nisâ,Mâide,En'âm,A'râf,Enfâl,Tevbe,Yûnus,Hûd,Yûsuf,Ra'd,İbrâhim,Hicr,Nahl,İsrâ,Kehf,Meryem,Tâhâ,Enbiyâ,Hac,Mü'minûn,Nûr,Furkân,Şuarâ,Neml,Kasas,Ankebût,Rûm,Lokmân,Secde,Ahzâb,Sebe',Fâtır,Yâsîn,Sâffât,Sâd,Zümer,Mü'min,Fussilet,Şûrâ,Zuhruf,Duhân,Câsiye,Ahkâf,Muhammed,Fetih,Hucurât,Kâf,Zâriyât,Tûr,Necm,Kamer,Rahmân,Vâkıa,Hadîd,Mücâdele,Haşr,Mümtehine,Saf,Cum'a,Münâfikûn,Teğâbün,Talâk,Tahrîm,Mülk,Kalem,Hâkka,Meâric,Nûh,Cin,Müzzemmil,Müddessir,Kıyâme,İnsan,Mürselât,Nebe',Nâziât,Abese,Tekvîr,İnfitâr,Mutaffifîn,İnşikâk,Bürûc,Târık,A'lâ,Gâşiye,Fecr,Beled,Şems,Leyl,Duhâ,İnşirâh,Tîn,Alak,Kadr,Beyyine,Zilzâl,Âdiyât,Kâria,Tekâsür,Asr,Hümeze,Fîl,Kureyş,Mâûn,Kevser,Kâfirûn,Nasr,Tebbet,İhlâs,Felak,Nâs".split(",");
-  var gunNo0 = function (s) { var m = String(s || "").match(/^(\d{4})(\d{2})(\d{2})$/); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5) : NaN; };
-  var bugunYer = function (qs) {
-    try {
-      var u = new URLSearchParams(qs), c = parseInt(u.get("c") || u.get("cuz") || "", 10), t0 = gunNo0(u.get("t")), K = u.get("k");
-      if (c >= 1 && c <= 30) {
-        if (!isNaN(t0) && K) { var gun = t0, ls = K.split("."); for (var i = 0; i < ls.length; i++) { var m = ls[i].split("*"), g = +m[0], n = +(m[1] || 1); if (!(g > 0) || !(n > 0)) break; for (var j = 0; j < n; j++) { if (gun + g > BUGUN) { i = ls.length; break; } gun += g; c = c % 30 + 1; } } }
-        var h = +u.get("h"); return c + ". cüz" + (h === 1 || h === 2 ? " (" + h + ". yarı)" : "");
-      }
-      var hm = String(u.get("hr") || "").split("."), a = +hm[0], d = +hm[1], y = +hm[2] || 1;
-      if (a >= 1 && a <= 14 && d > 0) return HZAD[((a - 1 + (BUGUN - d) * y) % 14 + 14) % 14];
-      var hz = parseInt(u.get("hz") || "", 10); if (hz >= 1 && hz <= 14) return HZAD[hz - 1];
-      var P = String(u.get("p") || "").split(",").filter(Boolean);
-      if (P.length) { var x = P[0].split("_")[2] || P[0].split("_")[1] || "", s = parseInt(x, 10); return (SNA[s - 1] || "") + (P.length > 1 ? " +" : ""); }
-    } catch (e) {}
-    return "";
-  };
   /* Kur'an hatmi yerinin adı ve dönemlerin son günleri: L (günlükte her gün), son: içinde bulunulan haftalık/aylık dönemin son günü
      (günlükte 0), ara: cüz okunmayan bayram haftası. Linkteki t hafta ortası olabilir. */
   var kurAd = function (qs) { var u = new URLSearchParams(qs); return T(u.get("ayl") === "1" ? "hatim_kuran30" : u.get("hf") === "1" ? "hatim_kuranhf" : "hatim_kuran"); };
@@ -952,7 +957,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   };
   var AYK = "Ocak'a,Şubat'a,Mart'a,Nisan'a,Mayıs'a,Haziran'a,Temmuz'a,Ağustos'a,Eylül'e,Ekim'e,Kasım'a,Aralık'a".split(",");
   var ana = document.getElementById("liste");
-  if (!L.length) { ana.innerHTML = '<p class="bos">Bu linkte okuma yeri yok.<br>Size gönderilen okuma uygulaması linkini bir kez açın; sonra bu uygulama hep o yerleri gösterir.</p>'; return; }
+  if (!LN) { ana.innerHTML = '<p class="bos">Bu linkte okuma yeri yok.<br>Size gönderilen okuma uygulaması linkini bir kez açın; sonra bu uygulama hep o yerleri gösterir.</p>'; return; }
   var geri = (function () { var g = new URLSearchParams(q.toString()); g.delete("k"); g.delete("t"); g.delete("tl"); return location.origin + location.pathname + "?" + g.toString(); })();
   /* Haftalık/aylık Kur'an yerinin linki her gün yeni tarihle (t, k) gelir: okuma özeti bu ikisi sayılmadan aranır, yoksa dünkü "Okudum" bugün görünmezdi (2026-12-21) */
   window.hpOzNorm = function (k) {
@@ -984,7 +989,6 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   };
   /* Okuma sayfasının bu cihazda bıraktığı durum: işaretlenmemiş yer sayısı / bugün okundu */
   var OZ = {}; try { OZ = JSON.parse(localStorage.getItem("ko_tk_ozet") || "{}") || {}; } catch (e) {}
-  var BUGUN = (function () { var d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); })();
   var KEYS = [], LIS = [];   /* LIS: okuma sayfasının sonunda "diğer okuma yerleriniz" için (hp_oku_liste) */
   var durum = function (x) {
     var u = new URLSearchParams(x.q), a = u.get("ad") || ad;
@@ -1076,11 +1080,12 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
 })();
 </script>
 <script src="ayarlar.js?v=20261225a"></script>
-<script src="bildirim.js?v=20261225s1"></script>
+<script src="bildirim.js?v=20261225t1"></script>
 <script src="silsor.js?v=20261225a"></script>
 <script src="bolum.js?v=20261224a"></script>
 <script src="kitap.js?v=20261225a2"></script>
 <script src="sure.js?v=20261225s1"></script>
+<script src="aile.js?v=20261225c"></script>
 <script src="yeral.js?v=20261224t1"></script>
 <script src="sahsi.js?v=20261224t1"></script>
 <script src="hizbk.js?v=20261224t1"></script>
