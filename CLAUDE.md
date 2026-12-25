@@ -1,3 +1,9 @@
+# Kullanıcıyla konuşurken: "yayınlamak" deme
+Kullanıcı "yayınlama" sözünü iki ayrı iş için duyup karıştırıyor (25.12.2026). Sohbette, kartlarda ve uygulamaya bırakılan sorularda şu iki adı kullan:
+- Değişikliği uygulamaya koymak (main'e birleştirme): "Uygulamada açılsın mı?", düğmesi "Uygulamada aç", bitince "uygulamada açıldı".
+- Okuyuculara bilgi kartı (yenilik.json): "Okuyuculara duyurulsun mu?", düğmesi "Duyur". Yalnız özellik uygulamada açıldıktan sonra, ayrı bir soru olarak sorulur.
+Sohbet kartında uygulamada açma sorusunun seçenekleri "Evet" / "Hayır", duyurununki "Duyur" / "Duyurma" olsun. Aşağıdaki "yayın" sözleri yalnız sana tariftir.
+
 # Okuyucu talepleri
 Bir okuyucunun talebi / aksaklık bildirimi yapılınca `panolar/oku/cozum.json` dosyasına yaz:
 `{ "<talepler.json'daki id>": { "t": "21.12.2026", "z": "2026-12-21T09:12:00+03:00", "y": "Kısa, sade açıklama" } }`
@@ -13,12 +19,12 @@ Aynı işin ara adımlarını tek satırda topla. Dosya herkese açık: isim, te
 # Yenilik kartları (okuyuculara)
 Okuyucunun işine yarayan yeni bir özellik yayınlanınca (hata düzeltmesi, yönetici işi ya da ara adım değilse) `panolar/oku/yenilik.json` listesinin SONUNA bir satır ekle:
 `{"id": "n:20261221-kisa-ad", "t": "2026-12-21T09:46", "s": "📖", "y": "Kısa başlık", "alt": "Bir cümlelik sade açıklama"}`
-Okuyuculara kendiliğinden çıkmaz: yöneticinin talimat düğmesinin penceresinde "gösterilsin mi?" diye sorulur, "Göster" derse kart olur. `id` küçük harf, rakam ve tire; sonradan değiştirme.
+Okuyuculara kendiliğinden çıkmaz: yöneticinin talimat düğmesinin penceresinde "Okuyuculara duyurulsun mu?" diye sorulur, "Duyur" derse kart olur. `id` küçük harf, rakam ve tire; sonradan değiştirme.
 Aynı konunun yenilenmesinde iki satıra da aynı `"k": "konu"` yaz (açık olanlardan yalnız en alttaki çıkar). `"eski": 1` olan sorulmaz, yalnız Yenilikler sayfasında durur.
 
 Satır yayınlandıktan sonra kullanıcıya sohbette de sor (uygulamadaki soru aynen durur, önce verilen karar geçerlidir):
-- "Göster" / "Gösterme" seçenekli bir karar kartı aç; soruda kartın başlığı (`y`), "Göster" seçeneğinin açıklamasında okuyucunun göreceği metin (`alt`) aynen yazsın. Özellik canlıda denenmeden sorma.
-- Seçince Drive'daki "Hatim Panoları Veri" klasörüne `yenilik-karar-<kısa-ad>.json` adıyla (application/json, Google türüne dönüştürmeden; adda yalnız küçük harf, rakam, tire) dosya bırak: `{"id": "n:20261221-kisa-ad", "karar": "göster"}` ya da `"gösterme"`. Kullanıcı seçmeden dosya bırakma.
+- "Duyur" / "Duyurma" seçenekli bir karar kartı aç ("Okuyuculara duyurulsun mu: …"); soruda kartın başlığı (`y`), "Duyur" seçeneğinin açıklamasında okuyucunun göreceği metin (`alt`) aynen yazsın. Özellik canlıda denenmeden sorma.
+- Seçince Drive'daki "Hatim Panoları Veri" klasörüne `yenilik-karar-<kısa-ad>.json` adıyla (application/json, Google türüne dönüştürmeden; adda yalnız küçük harf, rakam, tire) dosya bırak: `{"id": "n:20261221-kisa-ad", "karar": "göster"}` (Duyur) ya da `"gösterme"` (Duyurma). Kullanıcı seçmeden dosya bırakma.
 - Sunucu (Hatimyeral.gs: yenilikKuyruk_) 10 dakikada bir alır. Geçtiğini şifresiz `{"op": "okuAyar"}` cevabındaki `yn` listesinden kontrol et.
 
 # Kullanıcıya haber ve hatırlatma
@@ -29,7 +35,7 @@ Drive'daki "Hatim Panoları Veri" klasörüne `bildirim-kuyruk-<kısa-ad>-<tarih
 
 # Uygulamadan onay
 Kullanıcı onay sorularını Claude'a gelmeden talimat düğmesinden cevaplamak istiyor (25.12.2026). Kullanıcıya Evet/Hayır sorusu çıkınca karar kartının yanında aynı soruyu bildirim-kuyruk dosyasıyla da bırak; dosyayı karttan ÖNCE bırak (kart telefona hemen düşüyor, uygulama geride kalıyordu). Her soru ayrı dosya olsun ve `soru` alanı taşısın ki kendi düğmeleriyle çıksın; metne "Evet deyin", "Evet yazın" yazma (kullanıcı hangi soruya yazacağını karıştırıyor):
-- Yayın sorusu: `{"baslik": "…", "metin": "Ne değişti, kısaca", "soru": "Bu değişikliği yayınlayayım mı?", "is": "<bu işin thread id'si, cmsg_…>", "pr": 120, "sha": "<PR dalının son commit'i, 40 karakter>", "degisiklik": "Değişiklik listesinin satırı"}`. Altında "Hayır" ve "Yayınla" çıkar. "Yayınla"ya basınca birleştirmeyi kullanıcının kendi GitHub anahtarıyla sunucu yapar (Hatimyeral.gs: onayla_); Claude birleştirmez. PR taslak olmasın. `degisiklik.json` satırını PR'a KOYMA (her yayında çakışıp yayını engeller): `degisiklik` alanına yaz, yayınlanınca sunucu listeye ekler. Kullanıcı sohbetteki karttan onaylarsa birleştirirken satırı sen ekle. PR olaylarına abone ol: yayınlandığını oradan öğrenirsin, sonra canlıyı denetle ve sohbetteki kartı kapat.
+- Yayın sorusu: `{"baslik": "…", "metin": "Ne değişti, kısaca", "soru": "Bu değişiklik uygulamada açılsın mı?", "is": "<bu işin thread id'si, cmsg_…>", "pr": 120, "sha": "<PR dalının son commit'i, 40 karakter>", "degisiklik": "Değişiklik listesinin satırı"}`. Altında "Hayır" ve "Uygulamada aç" çıkar. Buna basınca birleştirmeyi kullanıcının kendi GitHub anahtarıyla sunucu yapar (Hatimyeral.gs: onayla_); Claude birleştirmez. PR taslak olmasın. `degisiklik.json` satırını PR'a KOYMA (her yayında çakışıp yayını engeller): `degisiklik` alanına yaz, yayınlanınca sunucu listeye ekler. Kullanıcı sohbetteki karttan onaylarsa birleştirirken satırı sen ekle. PR olaylarına abone ol: yayınlandığını oradan öğrenirsin, sonra canlıyı denetle ve sohbetteki kartı kapat.
 - Sormadan hemen önce dalı güncel `main` ile birleştir ki yayın çakışmasın.
 - Yalnız sorulan `sha` yayınlanır. Dala sonradan commit gelirse ya da main ile çakışırsa düzelt, yeni `sha` ile yeni soru bırak (aynı `is` ya da `pr` için eski soru kendiliğinden kapanır).
 - Geri alınabilen tercih sorusu: `pr` ve `sha` yazma. "Evet" / "Hayır" seçilir, cevap "Uygulamadan cevap" diye başlayan yazıyla gelir.
