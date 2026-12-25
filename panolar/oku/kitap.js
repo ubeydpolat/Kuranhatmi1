@@ -289,7 +289,8 @@
   /* Osmanlıca nüshalar: hazır oldukça eklenir. alt: ne kadarının hazır olduğu */
   var RISALE_OSM = [
     { kod: "ossozler", ad: "Sözler (Osmanlıca)", kisa: "Sözler (Osm.)", liste: "Sözler", hazir: true },
-    { kod: "osmektubat", ad: "Mektubat (Osmanlıca)", kisa: "Mektubat (Osm.)", liste: "Mektubat", hazir: true }
+    { kod: "osmektubat", ad: "Mektubat (Osmanlıca)", kisa: "Mektubat (Osm.)", liste: "Mektubat", hazir: true },
+    { kod: "oslemalar", ad: "Lem'alar (Osmanlıca)", kisa: "Lem'alar (Osm.)", liste: "Lem'alar", hazir: true }
   ];
   var rkKisa = function (x) { var b = RISALE.concat(RISALE_OSM).filter(function (r) { return r.kod === x.kod; })[0]; return b ? b.kisa || b.ad : x.ad; };
   var rkKapak = function (kod) { return TABAN + "risale-oku/kapak/" + kod + ".webp?v=2"; };
