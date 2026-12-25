@@ -169,7 +169,7 @@
 
   /* ---------- Yenilikler: uygulamaya eklenen yeni özellikler (hata düzeltmeleri değil) ----------
      Liste yenilik.json'dadır (açıklaması CLAUDE.md'de). Bir yenilik ancak yönetici "Göster" dedikten sonra okuyuculara çıkar
-     (yonetici.js → Bildirimler → Değişiklikler → Yenilikler; açık olanlar sunucudan okuAyar ile gelir: hp_yn_acik = { id: [1|0, karar anı ms] }).
+     (yonetici.js: talimat düğmesi → Değişiklikler → Yenilikler; açık olanlar sunucudan okuAyar ile gelir: hp_yn_acik = { id: [1|0, karar anı ms] }).
      Her cihazda bir kez, açıldığı günden 30 gün boyunca gösterilir. Aynı konudan (k) açık olanların yalnız listede en altta olanı gösterilir. */
   var ynGor = LSj("hp_yenilik", {}), YN = [];
   /* Uygulamayı bu cihazda ilk kez açan (yeni kuran) kişiye o âna kadar açılmış yenilikler gösterilmez.

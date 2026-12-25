@@ -1,4 +1,5 @@
-[{"t":"2026-12-25T15:20","y":"Talimat düğmesi: üstündeki sayı artık yalnız cevap gelince çıkıyor; Bildirimler'de okununca hemen kalkıyor"},
+[{"t":"2026-12-25T16:06","y":"Bildirimler yalnız kişilerden gelenlere ayrıldı; Claude'un cevapları, değişiklikler ve yenilik soruları talimat düğmesinde toplandı"},
+{"t":"2026-12-25T15:20","y":"Talimat düğmesi: üstündeki sayı artık yalnız cevap gelince çıkıyor; Bildirimler'de okununca hemen kalkıyor"},
 {"t":"2026-12-25T15:17","y":"Tam sayfa görünümünde satır arası dar başlıyor (Kur'an ve Risale); yazı biraz irileşti"},
 {"t":"2026-12-25T12:57","y":"Talimat düğmesi: kurulunca talimat Claude açılmadan doğrudan gidiyor, okuma bölünmüyor"},
 {"t":"2026-12-25T12:55","y":"Kur'an: secde ayeti haberi, sayfaya geri dönünce ve uygulamaya yeniden gelince de çıkıyor; sayfa hızlı çevrilirken hizb haberi kaçmıyor"},{"t":"2026-12-25T12:49","y":"Kur'an: besmele satırı da öbür satırlar gibi tam genişlikte renkli; ayet gülü ve durak işareti satır başına düşmüyor"},{"t":"2026-12-25T12:49","y":"Yönetici: sağ kenarda Claude'a talimat düğmesi. Bulunulan sayfa ve seçili kelime kendiliğinden eklenir; cevap gelince düğme haber verir"},
