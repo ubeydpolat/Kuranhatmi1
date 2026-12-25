@@ -1533,16 +1533,25 @@ HPTon.uygula();
   document.addEventListener("fullscreenchange", fsDegisti); document.addEventListener("webkitfullscreenchange", fsDegisti);
   /* Sondaki “Başa dön” düğmesi */
   document.addEventListener("click", function (ev) { if (ev.target.closest && ev.target.closest("#basaDon")) { oynadi = true; scrollTo({ top: 0, behavior: "smooth" }); } });
-  /* Çift dokunuş: tam ekran. Ayet üzerinde basılı tutunca (yaklaşık yarım saniye): işaret menüsü.
+  /* Çift dokunuş: tam mushaf sayfası. Ayet üzerinde basılı tutunca (yaklaşık yarım saniye): işaret menüsü.
      Tek dokunuş ve kaydırma işaret menüsünü açmaz. */
-  var sonTik = 0, basZaman = 0, basX = 0, basY = 0, uzunOldu = false;
+  var sonTik = 0, tik = null, basZaman = 0, basX = 0, basY = 0, uzunOldu = false;
+  /* Yazıya iki kez dokununca tam sayfa görünümü açılır / kapanır. İlk dokunuş hemen işini görür (beklenmez); ikincisi, o arada
+     parmağın altında açılan başlık ya da alt şerit düğmesine gitmesin diye en önde yakalanır. */
+  document.addEventListener("click", function (ev) {
+    var t = tik; tik = null;
+    if (!t || uzunOldu || !window.koTamCevir || Date.now() - t.z > 350 || Math.abs(ev.clientX - t.x) > 40 || Math.abs(ev.clientY - t.y) > 40) return;
+    ev.stopPropagation(); ev.preventDefault();
+    otoGoster(); var ac = koTamCevir(); if (ac) { otoGizle(); if (window.konGizle) window.konGizle(); }
+    ipucu(ac ? "Tam sayfa · çıkmak için iki kez dokunun" : "Tam sayfadan çıkıldı");
+  }, true);
   $("#icerik").addEventListener("click", function (ev) {
     if (uzunOldu) { uzunOldu = false; ev.preventDefault(); return; }
     if (pinch || Date.now() - pinchSon < 500) return;
     if (ev.target.closest("button, a")) return;
     var simdi = Date.now();
     if (simdi - sonTik < 350) return;   /* çift dokunuş tek dokunuş sayılır */
-    sonTik = simdi;
+    sonTik = simdi; if (document.querySelector("#icerik .sayfa.mus")) tik = { z: simdi, x: ev.clientX, y: ev.clientY };
     /* düğmeler açıkken dokununca hepsi hemen kapanır; değilse başlık, kaydırma ve ışık düğmeleri birkaç saniye görünür */
     if (!otoGizli() && document.querySelector("#okKon.acik") && simdi - (window.koDurdu || 0) > 700) { otoGizle(); if (window.konGizle) window.konGizle(); return; }
     otoGoster(); if (window.cubukGoster) window.cubukGoster();
@@ -2861,7 +2870,7 @@ HPTon.uygula();
       : HZ ? "Soldaki bölüm adına dokununca bölüm listesi, sağdaki “Sayfa” yazısına dokununca o bölümün sayfaları açılır."
       : "Soldaki cüz adına dokununca cüz listesi (1–30), sağdaki “Sayfa” yazısına dokununca o cüzün sayfaları açılır.";
     var L = [
-      ["↕", "Kaydırma", "Yukarı-aşağı kaydırınca satırlar kayar. Sayfa çevirmek için yana çekin: sağa çekince sonraki, sola çekince önceki sayfa gelir. Satırlar yarım kesilmez. En üstteki sayfa numarasına basılı tutunca sayfa geçiş efektini, hızını ve çevirme yönünü (yukarı-aşağı ya da sağa-sola) seçebilirsiniz." + (HZ ? "" : " Aynı kutuda “Tam mushaf sayfası”nı açarsanız her çevirişte bir mushaf sayfası baştan sona gelir; sığmazsa yazı küçülür.")],
+      ["↕", "Kaydırma", "Yukarı-aşağı kaydırınca satırlar kayar. Sayfa çevirmek için yana çekin: sağa çekince sonraki, sola çekince önceki sayfa gelir. Satırlar yarım kesilmez. En üstteki sayfa numarasına basılı tutunca sayfa geçiş efektini, hızını ve çevirme yönünü (yukarı-aşağı ya da sağa-sola) seçebilirsiniz." + (HZ ? "" : " Yazıya iki kez dokununca (ya da aynı kutudan) “Tam mushaf sayfası” açılır, yine iki kez dokununca kapanır: her çevirişte bir mushaf sayfası baştan sona gelir; sığmazsa yazı küçülür.")],
       ["⇅", "Hızlı gitme", "Kaydırınca sağ kenarda ⇅ düğmesi belirir. Onu sürükleyerek uzak yerlere hızla gidersiniz; yanındaki balonda sayfa numarası görünür."],
       ["⛶", "Tam ekran", "Okurken üstteki başlık birkaç saniye sonra kendiliğinden gizlenir. Ekrana bir kez dokununca geri gelir. En üstteki namaz vaktine dokununca altı vakit büyük bir kartta açılır."],
       [KRD, "İşaret koyma", "Bir " + (HZ ? "satırın" : "ayetin") + " üzerine parmağınızı yarım saniye basılı tutun ve “Buraya işaret koy”a dokunun; işaretli yer altın çerçeveyle görünür. Üstteki ' + KRD + ' düğmesi sizi işaretli yere götürür. Aynı yere yine basılı tutup işareti kaldırabilirsiniz."],
@@ -3198,7 +3207,7 @@ HPTon.uygula();
       O.forEach(function (o) { o.e.style.setProperty("--satir", (sat * o.k).toFixed(3)); });
       O.map(function (o) { return o.e.scrollHeight > o.e.clientHeight + 1; }).forEach(function (t, i) { if (t) O[i].e.style.setProperty("--satir", sat); });
     }
-    window.koTamBoy = tamBoy;
+    window.koTamBoy = tamBoy; window.koTamCevir = function () { tamKoy(!tamAcik); return tamAcik; };
     window.koBos = function () { return !kartK && !dk && kayH == null; };   /* parmak ekranda ya da sayfa dönüyor değil */
     /* Telefonun saat/pil şeridi: tam sayfada da yerinde ve siyah durur (theme-color). Tarayıcı tam ekranı (requestFullscreen) KULLANMA:
        Chrome her geçişte altta "Tam ekrandan çıkmak için…" yazısı çıkarıyor, kullanıcı istemedi (24.12.2026) */
@@ -3223,7 +3232,7 @@ HPTon.uygula();
       var e = tamOrta();
       tamAcik = ac; try { if (ac) localStorage.setItem("hp_tam_sayfa", "1"); else localStorage.removeItem("hp_tam_sayfa"); } catch (x) {}
       kartBitir(); tamBoy();
-      if (e) scrollTo(0, tamYer(e));   /* açarken de kapatırken de aynı sayfanın başı */
+      if (e) scrollTo(0, Math.max(0, tamYer(e) - (ac ? 0 : ustBosluk())));   /* açarken de kapatırken de aynı sayfanın başı; kapanınca başlığın altında kalmasın */
       ortuIste();
     }
     (function () {
@@ -3521,7 +3530,7 @@ HPTon.uygula();
       if (document.querySelector(".gecP")) return;
       var p = document.createElement("div"), su = gecisNe(), hazir = false; p.className = "perde gecP";
       p.addEventListener("pointerdown", function () { hazir = true; });   /* kutuyu açan basılı tutmanın bırakılması kutuyu kapatmasın */
-      p.innerHTML = '<div class="kutu"><h3>Sayfa geçişi</h3><div class="gecS">' + GECIS.map(function (g) { return '<button type="button" data-g="' + g[0] + '" class="' + (g[0] === su ? "su" : "") + '" aria-pressed="' + (g[0] === su) + '">' + g[1] + "</button>"; }).join("") + '</div><div class="gecH"><span>Hız</span><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite">' + gecisHiz() + '</b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div><div class="gecS gecY"><button type="button" data-yon="0">↕ Yukarı-aşağı çevir</button><button type="button" data-yon="1">↔ Sağa-sola çevir</button></div><p class="gecN"></p>' + (document.querySelector("#icerik .sayfa.mus") ? '<div class="gecS gecT"><button type="button" data-tam aria-pressed="' + tamAcik + '" class="' + (tamAcik ? "su" : "") + '">Tam mushaf sayfası: <b>' + (tamAcik ? "Açık" : "Kapalı") + "</b><small>Her çevirişte bir sayfa gelir, yazı ekranı doldurur</small></button></div>" : "") + "</div>";
+      p.innerHTML = '<div class="kutu"><h3>Sayfa geçişi</h3><div class="gecS">' + GECIS.map(function (g) { return '<button type="button" data-g="' + g[0] + '" class="' + (g[0] === su ? "su" : "") + '" aria-pressed="' + (g[0] === su) + '">' + g[1] + "</button>"; }).join("") + '</div><div class="gecH"><span>Hız</span><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite">' + gecisHiz() + '</b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div><div class="gecS gecY"><button type="button" data-yon="0">↕ Yukarı-aşağı çevir</button><button type="button" data-yon="1">↔ Sağa-sola çevir</button></div><p class="gecN"></p>' + (document.querySelector("#icerik .sayfa.mus") ? '<div class="gecS gecT"><button type="button" data-tam aria-pressed="' + tamAcik + '" class="' + (tamAcik ? "su" : "") + '">Tam mushaf sayfası: <b>' + (tamAcik ? "Açık" : "Kapalı") + "</b><small>Her çevirişte bir sayfa gelir, yazı ekranı doldurur. Yazıya iki kez dokununca da açılıp kapanır</small></button></div>" : "") + "</div>";
       var hizG = function () { p.querySelector(".gecH").style.visibility = gecisNe() === "duz" ? "hidden" : ""; }; hizG();   /* efektsizde hız yok */
       var yonG = function () { var y = yanMi(); p.querySelectorAll("button[data-yon]").forEach(function (x) { var su = (x.dataset.yon === "1") === y; x.classList.toggle("su", su); x.setAttribute("aria-pressed", su); });
         p.querySelector(".gecN").textContent = y ? "Yukarı-aşağı yalnız satır kayar. Sonraki sayfa " + (SAGA ? "sağa" : "sola") + " çekince gelir." : "Hızlı kaydırınca sayfa çevrilir, yavaş kaydırınca satır kayar."; }; yonG();

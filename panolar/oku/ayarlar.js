@@ -32,6 +32,7 @@ window.HPAyarlar = (function () {
       ic.querySelector("[data-t] span").textContent = tam() ? "Açık" : "Kapalı";
       ic.querySelector("[data-r] span").textContent = tamR() ? "Açık" : "Kapalı";
       ic.querySelector(".ayT").textContent = tam() || tamR() ? "Okurken ekrana dokunun, en üstte çıkan sayfa numarasına basılı tutun." : "Okurken en üstteki sayfa numarasına basılı tutun.";
+      ic.querySelector(".ayT").textContent += " Yazıya iki kez dokununca tam sayfa açılır, yine iki kez dokununca kapanır.";
       ic.querySelector(".ayHiz b").textContent = hiz(); ic.querySelector(".ayHiz").style.visibility = gecis() === "duz" ? "hidden" : "";
       bitti();
     };
