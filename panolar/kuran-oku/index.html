@@ -1134,9 +1134,9 @@ HPTon.uygula();
       else if (!PQ) LS.set(KP + "sonyer", JSON.stringify({ c: C, v: v, ad: ayAdi(v), p: p, t: Date.now() }));
     }
   }
-  /* Kitap okumasında Kur'an işaretleri: adlı, en çok 5 */
+  /* Kitap okumasında Kur'an işaretleri: adlı, en çok HPIsaretSon (silsor.js) */
   function isListe() { try { var L = JSON.parse(LS.get(KP + "isaretler") || "[]"); return Array.isArray(L) ? L : []; } catch (e) { return []; } }
-  function isYaz(L) { LS.set(KP + "isaretler", JSON.stringify(L.slice(-5))); }
+  function isYaz(L) { LS.set(KP + "isaretler", JSON.stringify(L.slice(-HPIsaretSon))); }
   function ayracCiz() { gunlukSifirla(); [].forEach.call(document.querySelectorAll(".ay.ayrac"), function (e) { e.classList.remove("ayrac"); }); /* (2026-12-16) mavi ayraç artık gösterilmiyor: kalınan yer yalnız kaydedilir, sayfa oradan açılır */ }
   /* Sayfadan ayrılırken: kalınan yer kaydedilir (işaretlenmez) */
   function ayrilirken() { if (window.koKayBitir) window.koKayBitir(); yerKaydet(); ayracCiz(); }
@@ -1669,9 +1669,15 @@ HPTon.uygula();
     /* ufak pencereler: silsor.js */
     if (var_) return HPSilSor(var_.ad, function () { isYaz(L.filter(function (x) { return x !== var_; })); isaretCiz(); });
     var yer = ayAdi(v);
-    HPIsaretSor(yer + (v % 1 || v % 1000 === 0 ? "" : ". ayet"), "", function (ad) {
-      var sf = a.closest(".sayfa"); L.push({ v: v, c: (sf && +sf.dataset.c) || C, ad: ad || yer, yer: yer, p: sf ? +sf.dataset.p : 0, t: Date.now() }); isYaz(L); isaretCiz(); ipucu("İşaret eklendi");
-    }, "İşaret adı (ör. Cuma Kehf)", L.length >= 5 ? "En çok 5 işaret: en eski işaret (" + L[0].ad + ") kalkar." : "");
+    var yaz = function (cikan, ad, soz) {   /* çıkan işaretin yerine buradaki yazılır */
+      var sf = a.closest(".sayfa"), L2 = isListe(); if (cikan) L2 = L2.filter(function (x) { return !(x.t === cikan.t && x.v === cikan.v); });
+      L2.push({ v: v, c: (sf && +sf.dataset.c) || C, ad: ad || yer, yer: yer, p: sf ? +sf.dataset.p : 0, t: Date.now() }); isYaz(L2); isaretCiz(); ipucu(soz);
+    };
+    HPIsaretSor({ baslik: yer + (v % 1 || v % 1000 === 0 ? "" : ". ayet"), ornek: "İşaret adı (ör. Cuma Kehf)", dolu: L.length >= HPIsaretSon,
+      liste: L.slice().reverse().map(function (x) { return { x: x, ad: x.ad, alt: x.ad !== x.yer ? x.yer : "Sayfa " + x.p }; }),
+      kaydet: function (ad, yerine) { yaz(yerine, ad, "İşaret eklendi"); },
+      /* kullanıcının verdiği isim kalır; sure ismi yeni yere göre değişir */
+      tasi: function (x) { yaz(x, x.ad !== x.yer ? x.ad : "", "İşaret buraya taşındı"); } });
   }
   /* Bölme ayarı yalnız panoların sahibinin cihazında (pano şifresi kayıtlı) ve Cevşen panosunun "Bölme ayarı" menüsünden açılan linkte (?bolme=1) yapılır; normal okumada çıkmaz */
   function hzBolebilir(v) { return !!(HZ && !TUM && BOLME && HZB && HZB.a && LS.get("hp_key") && HZX[v]); }
@@ -3714,7 +3720,7 @@ HPTon.uygula();
 <script src="../oku/sure.js?v=20261225s2"></script>
 <script src="../oku/takip.js?v=20261225a"></script>
 <script src="../oku/aile.js?v=20261225c"></script>
-<script src="../oku/silsor.js?v=20261225a"></script>
+<script src="../oku/silsor.js?v=20261225e"></script>
 <script src="../oku/bildirim.js?v=20261225t1"></script>
 <script src="../oku/guncel.js?v=20261224c"></script>
 </body>
