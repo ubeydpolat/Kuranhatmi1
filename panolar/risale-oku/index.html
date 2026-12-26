@@ -316,8 +316,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   html.tamS .sayfa.tamH { padding-top:var(--tamU); padding-bottom:0; } html.tamS .sayfa.tamH .sbas { display:none; }
   html.tamS .sayfa.kapak.tamH { display:flex; flex-direction:column; justify-content:center; padding-top:0; }
   .tamF { float:left; clear:left; width:0; } .tamF.ara { width:100%; }
-  .tamN { position:absolute; box-sizing:border-box; height:28px; left:calc(6px + env(safe-area-inset-left)); right:calc(6px + env(safe-area-inset-right)); padding:0 11px; display:flex; justify-content:space-between; gap:10px; color:var(--dY); background:var(--dB); border:1.5px solid #d9ad3f; border-radius:10px; font-size:.8rem; font-weight:700; line-height:25px; white-space:nowrap; pointer-events:none; }
-  .tamN span:first-child { overflow:hidden; text-overflow:ellipsis; } .tamN .isim { display:none; color:#b8860b; margin-right:8px; } .sayfa.isaretli .tamN .isim { display:inline; }
+  .tamN { position:absolute; box-sizing:border-box; height:28px; left:calc(6px + env(safe-area-inset-left)); right:calc(6px + env(safe-area-inset-right)); padding:0 11px; display:flex; justify-content:space-between; gap:10px; color:#fdf3d8; background:#245e4a; border:2px solid #d9ad3f; border-radius:10px; font-size:.8rem; font-weight:700; line-height:24px; white-space:nowrap; pointer-events:none; }
+  .tamN span:first-child { overflow:hidden; text-overflow:ellipsis; } .tamN .isim { display:none; color:#f3d68a; margin-right:8px; } .sayfa.isaretli .tamN .isim { display:inline; }
   html.tamS #ustBant { transition:transform .3s ease, visibility 0s; } html.tamS.oto #ustBant { transform:translateY(-100%); visibility:hidden; transition:transform .3s ease, visibility 0s .3s; }
   html.tamS.oto #hizli:not(.surukle), html.tamS.oto #isik:not(.surukle) { opacity:0; } html.tamS.oto #hizli:not(.surukle) .tut, html.tamS.oto #isik:not(.surukle) .tut { pointer-events:none; }   /* yan çubuklar yazının üstüne yalnız ekrana dokununca gelir */
   .gecT { grid-template-columns:1fr; margin-top:14px; } .gecT small { display:block; margin-top:3px; font-weight:500; font-size:.82rem; opacity:.8; }
