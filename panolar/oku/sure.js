@@ -49,7 +49,7 @@
     if (b._ic !== ic) { b.innerHTML = ic; b._ic = ic; }
     if (eski) return;
     b.id = "sureSat"; b.type = "button"; b.onclick = panel;
-    var k = document.getElementById("kitaplar"); if (k && k.parentNode === ana) ana.insertBefore(b, k.nextSibling); else ana.insertBefore(b, ana.querySelector("a.yer") || ana.firstChild);
+    var k = document.getElementById("kitaplar"); if (k && k.parentNode === ana) ana.insertBefore(b, k.nextSibling); else ana.insertBefore(b, ana.querySelector("a.yer,.hkKart,#shKart") || ana.firstChild);
   }
 
   /* okuma sayfasının üst şeridindeki süre; sığmazsa önce simge, sonra büyük rakam, en son hedef bırakılır */
