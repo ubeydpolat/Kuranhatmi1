@@ -1,6 +1,7 @@
 /* Yer işaretinin kendiliğinden verilen adı: bölüm ismi ("3. Söz", "Katre"), bölüm yoksa kitap ismi.
    Risale-i Nur okuma sayfası ile kitap menüsü (kitap.js) ortak kullanır.
    HPBolum.ad(kitap, kod, s, ix) → ad · HPBolum.duzelt(kitap, isaret) → eski, isim verilmemiş işareti yeniler.
+   HPBolum.sayfa(kod, s) → ekranda görünen sayfa adı ("Sayfa 45", iki ciltli kitapta "Emirdağ 2 · Sayfa 45").
    İşaretteki "bl": o yerin kendiliğinden adı (varsa işaret bir kez bakılmış demektir). */
 (function () {
   "use strict";
@@ -59,5 +60,11 @@
     return false;
   }
   function duzelt(kitap, x) { x.bl = ad(kitap, x.kod, x.s, x.ix); if (isimsiz(kitap, x)) x.ad = x.bl; return x; }
-  window.HPBolum = { ad: ad, duzelt: duzelt, sayili: sayili };
+  /* İki cildi tek kitapta duran kitaplar: her cilt kendi sayfa numarasını gösterir. Kayıtlarda ikinci cildin numarası 2000 fazladır (2045: Emirdağ 2, sayfa 45) */
+  var CILT = { osemirdag: ["Emirdağ 1", "Emirdağ 2"] }, FARK = 2000;
+  function cilt(kod, s) { return CILT[kod] ? +(+s > FARK) : -1; }
+  function no(kod, s) { return cilt(kod, s) > 0 ? +(s - FARK).toFixed(3) : s; }
+  /* on: "s. " dar yerler içindir ("2 · s. 45") */
+  function sayfa(kod, s, on) { var c = cilt(kod, s); return (c < 0 ? "" : (on === "s. " ? c + 1 : CILT[kod][c]) + " · ") + (on || "Sayfa ") + no(kod, s); }
+  window.HPBolum = { ad: ad, duzelt: duzelt, sayili: sayili, ciltler: CILT, FARK: FARK, cilt: cilt, no: no, sayfa: sayfa };
 })();

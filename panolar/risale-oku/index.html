@@ -10,14 +10,14 @@
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
 <script src="../oku/arka.js?v=20261226a"></script>
 <script src="../oku/silsor.js?v=20261226f"></script>
-<script src="../oku/bolum.js?v=20261225o"></script>
+<script src="../oku/bolum.js?v=20261226a"></script>
 <script src="../oku/tamsor.js?v=20261225b"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
 <script src="lugat.js?v=20261225b"></script>
 <script src="baslik.js?v=20261226b"></script>
 <script src="resim.js?v=20261226b"></script>
 <script src="dinle.js?v=20261226i"></script>
-<script src="yer.js?v=20261226m"></script>
+<script src="yer.js?v=20261226n"></script>
 <script>/* kitabın metni, sayfanın kalanı beklenmeden istenir */
 (function () { var k = (new URLSearchParams(location.search).get("k") || "").replace(/[^a-z]/g, ""); if (k) { window.rkVeri = fetch("veri/" + k + ".json?v=" + (window.HPYer ? HPYer.metin(k) : 0)); rkVeri.then(function (r) { window.HPGuncelEkSaat = Date.parse(r.headers.get("last-modified")) || 0; }).catch(function () {}); } })();</script>
 <script>
@@ -1160,7 +1160,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         tamBol(e.querySelector(".metinD"), n, dolu, ust + alt); e.style.setProperty("--yazi2", f + "px"); e.style.setProperty("--satir2", s); if (resim) e.style.setProperty("--rbT", resim);
         for (var i = 0; i < n; i++) {
           var b = document.createElement("div"); b.className = "tamN"; b.style.top = i * H + prob.offsetHeight + 4 + "px";
-          b.innerHTML = '<span></span><span><span class="isim">' + HPIsaretSim + ' işaretli</span>Sayfa ' + e.dataset.s + (n > 1 ? " · " + (i + 1) + "/" + n : "") + "</span>"; b.firstChild.textContent = document.title; e.appendChild(b);
+          b.innerHTML = '<span></span><span><span class="isim">' + HPIsaretSim + ' işaretli</span>' + HPBolum.sayfa(new URLSearchParams(location.search).get("k"), e.dataset.s) + (n > 1 ? " · " + (i + 1) + "/" + n : "") + "</span>"; b.firstChild.textContent = document.title; e.appendChild(b);
         }
       }
       e.style.setProperty("--tamU", ust + "px"); e.style.height = n * H + "px"; e.classList.add("tamH"); e.tamA = A; e.tamP = n; if (tamL.indexOf(e) < 0) tamL.push(e);
@@ -1714,7 +1714,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function git(clientY) {
       var r = hz.getBoundingClientRect(), H = r.height - 54, k = Math.max(0, Math.min(1, (clientY - r.top - 27) / H));
       var kp = kap(); if (kp) kp.scrollTop = Math.round(k * enCok()); yerlestir();
-      var n = sayfaNo(); bal.textContent = n ? "Sayfa " + n : Math.round(k * 100) + "%";
+      var n = sayfaNo(); bal.textContent = n ? HPBolum.sayfa(new URLSearchParams(location.search).get("k"), n) : Math.round(k * 100) + "%";
     }
     var elle = 0;
     ["touchmove", "wheel"].forEach(function (t) { addEventListener(t, function () { elle = Date.now(); }, { passive: true }); });
@@ -1861,7 +1861,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     var hepsi = document.createDocumentFragment();
     SAY.forEach(function (sf) {
       var d = document.createElement("div"); d.className = "sayfa bekler" + (sf.kapak ? " kapak" : ""); d.id = "s" + sf.s; d.setAttribute("data-s", sf.s);
-      d.innerHTML = '<div class="sbas"><span>' + (sf.kapak ? "Kapak" : "Sayfa " + sf.s) + '</span><span style="display:flex;gap:10px"><span class="isim">' + HPIsaretSim + ' işaretli</span>' + (sf.kapak || !HARF_ES ? "" : '<button type="button" class="hrfG">⇄ ' + (OSM ? "Latince" : "Osmanlıca") + "</button>") + '</span></div><div class="metinD">' + sf.m.map(function (p, ix) {
+      d.innerHTML = '<div class="sbas"><span>' + (sf.kapak ? "Kapak" : HPBolum.sayfa(KOD, sf.s)) + '</span><span style="display:flex;gap:10px"><span class="isim">' + HPIsaretSim + ' işaretli</span>' + (sf.kapak || !HARF_ES ? "" : '<button type="button" class="hrfG">⇄ ' + (OSM ? "Latince" : "Osmanlıca") + "</button>") + '</span></div><div class="metinD">' + sf.m.map(function (p, ix) {
         if (OSM) return osmParagraf(sf, ix);
         var b = sf.kapak ? null : baslikYaz(p, sf.s, ix), sinif = sf.kapak ? "k" + ix : b && b.sinif || (hitabMi(sf, ix) ? "klb" : "");
         return '<p data-ix="' + ix + '"' + (sagdanMi(p) ? ' dir="rtl"' : "") + (sinif ? ' class="' + sinif + '"' : "") + ">" + (sf.kapak ? arapSar(p, sagdanMi(p)) : b ? b.ic : icBaslik(parcaYaz(p, sagdanMi(p)))) + "</p>";
@@ -2176,7 +2176,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       return '<span class="' + sinif + '"' + (sagdan ? ' dir="rtl"' : "") + ">" + arapSar(metin, sagdan) + "</span>";
     }
     function notPaylas(yer, not) {
-      var t = not + "\n\n“" + (yer.metin || "").replace(/ {2,}/g, " ").slice(0, 300) + "”\n— Risale-i Nur, " + atKitap(yer.kod) + ", Sayfa " + yer.s;
+      var t = not + "\n\n“" + (yer.metin || "").replace(/ {2,}/g, " ").slice(0, 300) + "”\n— Risale-i Nur, " + atKitap(yer.kod) + ", " + HPBolum.sayfa(yer.kod, yer.s);
       if (navigator.share) navigator.share({ text: t }).catch(function () {}); else kopyala(t);
     }
     /* kayıt: {id, yer:{kod,s,ix,off,len,metin}, konu, t, tur?} — "konu"ya göre gruplanır; eski (kaynak→hedef) kayıtlar ilk okumada otomatik taşınır */
@@ -2412,7 +2412,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       function yerSatiri(x, sinif, icerik) {
         var satir = document.createElement("div"); satir.className = "atSat " + sinif;
         var git = document.createElement("button"); git.type = "button"; git.className = "menuI";
-        git.innerHTML = "<b>" + esc(atKitap(x.yer.kod)) + " · Sayfa " + x.yer.s + "</b>" + icerik;
+        git.innerHTML = "<b>" + esc(atKitap(x.yer.kod)) + " · " + HPBolum.sayfa(x.yer.kod, x.yer.s) + "</b>" + icerik;
         git.onclick = function () { p.remove(); atifGit(x.yer); };
         var kalem = document.createElement("button"); kalem.type = "button"; kalem.setAttribute("aria-label", "Düzenle"); kalem.className = "atB"; kalem.innerHTML = rkSim("kalem", 1);
         kalem.onclick = function () {
@@ -2508,8 +2508,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         var y = { kod: KOD, s: s, ix: ix, off: off, len: len, ad: ad || ozet, bl: ozet, t: Date.now() }; if (ana) y.an = 1;   /* taşınan işaret ana ekrandaysa orada kalır */
         L2.push(y); isaretYaz(L2); isaretGoster(); ipucu(soz);
       };
-      HPIsaretSor({ baslik: "Sayfa " + s, ad: ozet, dolu: L.length >= HPIsaretSon,
-        liste: liste.map(function (x) { return { x: x, ad: x.ad, alt: x.kod === KOD ? "Sayfa " + x.s : "Sayfa " + x.s + " · " + atKitap(x.kod), uzun: x.kod !== KOD }; }),
+      HPIsaretSor({ baslik: HPBolum.sayfa(KOD, s), ad: ozet, dolu: L.length >= HPIsaretSon,
+        liste: liste.map(function (x) { return { x: x, ad: x.ad, alt: HPBolum.sayfa(x.kod, x.s) + (x.kod === KOD ? "" : " · " + atKitap(x.kod)), uzun: x.kod !== KOD }; }),
         kaydet: function (ad, yerine) { yaz(yerine, ad, "İşaret eklendi"); },
         /* kullanıcının verdiği isim kalır; kendiliğinden verilmiş bölüm ismi yeni yere göre değişir */
         tasi: function (x) { yaz(x, x.ad !== x.bl ? x.ad : "", "İşaret buraya taşındı", x.an); } });
@@ -2563,7 +2563,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         var k = onizleKes(ham, yer, q.length), ob = k.ob, obit = k.obit;
         var onizle = (!k.temizBas && ob > 0 ? "…" : "") + esc(ham.slice(ob, yer)) + "<mark>" + esc(ham.slice(yer, yer + q.length)) + "</mark>" + esc(ham.slice(yer + q.length, obit)) + (obit < ham.length ? "…" : "");
         var sat = document.createElement("button"); sat.type = "button"; sat.className = "menuI"; sat.style.cssText = "display:block;text-align:left;white-space:normal;line-height:1.35";
-        sat.innerHTML = '<b style="display:block;color:var(--altin);font-size:.82rem;margin-bottom:2px">Sayfa ' + sf + "</b><span>" + onizle + "</span>";
+        sat.innerHTML = '<b style="display:block;color:var(--altin);font-size:.82rem;margin-bottom:2px">' + HPBolum.sayfa(kod, sf) + "</b><span>" + onizle + "</span>";
         sat.onclick = function () { git(kod, sf); };
         return sat;
       }
@@ -2709,7 +2709,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { ipucu("Kopyalandı"); }).catch(yedek); else yedek();
     }
     function paylas(sec) {
-      var metin = sec.metin.replace(/ {2,}/g, " ") + "\n\n— Risale-i Nur, " + kitap.ad + ", Sayfa " + sec.s;
+      var metin = sec.metin.replace(/ {2,}/g, " ") + "\n\n— Risale-i Nur, " + kitap.ad + ", " + HPBolum.sayfa(KOD, sec.s);
       if (navigator.share) navigator.share({ text: metin }).catch(function () {});
       else kopyala(metin);
     }
@@ -2959,7 +2959,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         if (!L.length) { isL.innerHTML = '<p style="text-align:center;margin:0 0 6px">Henüz işaret yok. Bir kelimeye basılı tutup "İşaret ekle" deyin.</p>'; return; }
         L.slice().reverse().forEach(function (x) {
           var r = document.createElement("div"); r.className = "isSat";
-          r.innerHTML = '<button type="button" class="isGit">' + esc(x.ad) + '<br><small>Sayfa ' + x.s + '</small></button><button type="button" class="isIk isEv' + (x.an ? " on" : "") + '" aria-pressed="' + !!x.an + '" aria-label="' + (x.an ? "Ana ekrandan kaldır" : "Ana ekrana koy") + '">' + HPEvSim + '<span>Ana ekran</span></button><button type="button" class="isIk" aria-label="Adını değiştir">✎</button><button type="button" class="isIk sil" aria-label="Sil">🗑</button>';
+          r.innerHTML = '<button type="button" class="isGit">' + esc(x.ad) + '<br><small>' + HPBolum.sayfa(KOD, x.s) + '</small></button><button type="button" class="isIk isEv' + (x.an ? " on" : "") + '" aria-pressed="' + !!x.an + '" aria-label="' + (x.an ? "Ana ekrandan kaldır" : "Ana ekrana koy") + '">' + HPEvSim + '<span>Ana ekran</span></button><button type="button" class="isIk" aria-label="Adını değiştir">✎</button><button type="button" class="isIk sil" aria-label="Sil">🗑</button>';
           var alt = function (html) { var e2 = r.nextSibling && r.nextSibling.className === "isAlt" ? r.nextSibling : null; if (e2) e2.remove(); var dd = document.createElement("div"); dd.className = "isAlt"; dd.innerHTML = html; isL.insertBefore(dd, r.nextSibling); return dd; };
           r.querySelector(".isGit").onclick = function () { o.remove(); isaretGit(x); };
           r.querySelector(".isEv").onclick = function () {
@@ -2983,9 +2983,14 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
 
     /* ---------- kaldığınız yer (kitaplar arası ortak) + sayfa/toplam göstergesi ---------- */
     var SONK = "rk_" + KOD + "_son", SONG = "rk_serbest_sonyer", gosterilen = 0;
+    /* iki ciltli kitapta o cildin sayfası: "2 · 45 / 362" */
+    function sayfaYazi(s) {
+      var c = HPBolum.cilt(KOD, s), son = c === 0 ? SAY.reduce(function (o, x) { return x.s < HPBolum.FARK ? x.s : o; }, 0) : TOPLAM;
+      return (c < 0 ? "" : c + 1 + "\u00a0·\u00a0") + "<b>" + HPBolum.no(KOD, s) + "</b> / " + HPBolum.no(KOD, son);
+    }
     function sayfaYaz(s, atla) {
       if (s === gosterilen) return; gosterilen = s; if (window.rkDinle) rkDinle.sayfa(s);
-      var e = $("#sayfaB"); e.innerHTML = "<b>" + s + "</b> / " + TOPLAM; if (atla) { e.classList.remove("atla"); void e.offsetWidth; e.classList.add("atla"); }
+      var e = $("#sayfaB"); e.innerHTML = sayfaYazi(s); if (atla) { e.classList.remove("atla"); void e.offsetWidth; e.classList.add("atla"); }
       var i = SAY.findIndex(function (x) { return x.s === s; }); if (i < 0) i = 0;
       $("#ilerle").style.width = (100 * (i + 1) / SAY.length) + "%";
       clearTimeout(sayfaYaz._z); sayfaYaz._z = setTimeout(function () { Jset(SONK, { s: s, t: Date.now() }); Jset(SONG, { kod: KOD, ad: kitap.ad, s: s, t: Date.now() }); }, 600);
@@ -3107,12 +3112,20 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     /* ---------- sayfaya git paneli ---------- */
     function sayfayaGit() {
       var p = document.createElement("div"); p.className = "perde";
-      p.innerHTML = '<div class="kutu"><h3>Sayfaya git</h3><input id="rkSyf" type="number" min="' + SAY[0].s + '" max="' + TOPLAM + '" placeholder="' + SAY[0].s + '–' + TOPLAM + '" style="width:100%;min-height:50px;font-size:1.2rem;text-align:center;border-radius:12px;border:2px solid #d9ad3f;background:var(--card);color:var(--ink);margin-bottom:10px"><button class="d" id="rkGit" style="width:100%">Git</button></div>';
+      var C = HPBolum.ciltler[KOD], cilt = Math.max(0, HPBolum.cilt(KOD, gosterilen));
+      p.innerHTML = '<div class="kutu"><h3>Sayfaya git</h3>' + (C ? '<div class="rkCilt" style="display:flex;gap:8px;margin-bottom:10px">' + C.map(function (a) { return '<button class="d" type="button" style="flex:1">' + a + "</button>"; }).join("") + "</div>" : "") + '<input id="rkSyf" type="number" style="width:100%;min-height:50px;font-size:1.2rem;text-align:center;border-radius:12px;border:2px solid #d9ad3f;background:var(--card);color:var(--ink);margin-bottom:10px"><button class="d" id="rkGit" style="width:100%">Git</button></div>';
       document.body.appendChild(p);
       p.addEventListener("click", function (e) { if (e.target === p) p.remove(); });
-      var inp = p.querySelector("#rkSyf"); inp.focus();
+      var inp = p.querySelector("#rkSyf"), L = [];
+      var ciltSec = function (c) {   /* iki ciltli kitapta önce cilt seçilir, sayı o cildin sayfasıdır */
+        cilt = c; L = SAY.filter(function (x) { return !C || HPBolum.cilt(KOD, x.s) === c; }); var a = HPBolum.no(KOD, L[0].s), b = HPBolum.no(KOD, L[L.length - 1].s);
+        inp.min = a; inp.max = b; inp.placeholder = a + "–" + b;
+        [].forEach.call(p.querySelectorAll(".rkCilt button"), function (x, i) { x.style.opacity = i === c ? 1 : .5; x.setAttribute("aria-pressed", i === c); });
+      };
+      ciltSec(cilt); [].forEach.call(p.querySelectorAll(".rkCilt button"), function (x, i) { x.onclick = function () { ciltSec(i); inp.focus(); }; });
+      inp.focus();
       p.querySelector("#rkGit").onclick = function () {
-        var n = +inp.value; if (!n) return;
+        var n = +inp.value; if (!n) return; if (C) n = Math.min(n, +inp.max) + (cilt ? HPBolum.FARK : 0);
         var e = document.getElementById("s" + n);
         while (!e && n < TOPLAM) { n++; e = document.getElementById("s" + n); }
         if (e) { rkSayfaAc(e); e.scrollIntoView({ block: "start" }); } p.remove();
@@ -3159,7 +3172,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       kutu.appendChild(yap("h3", "", "İçindekiler")); kutu.appendChild(liste); p.appendChild(kutu);
       var adi = function (n) { return n.ad.replace(/^(\d+)\.(?=\S)/, "$1. "); };
       var gitDugme = function (n, sinif) {
-        var b = yap("button", sinif); b.appendChild(yap("span", "", adi(n))); b.appendChild(yap("i", "", n.s));
+        var b = yap("button", sinif); b.appendChild(yap("span", "", adi(n))); b.appendChild(yap("i", "", HPBolum.no(KOD, n.s)));
         b.onclick = function () { p.remove(); bolumeGit(n); };
         return b;
       };
@@ -3492,7 +3505,7 @@ if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d
   HPTakip(function () { return { pano: "baska", serbest: 1, y: "r", yer: document.title.slice(0, 60), gs: g, ge: g, ok: 0 }; }); })();
 </script>
 <script src="../oku/aile.js?v=20261226b"></script>
-<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261226b";document.body.appendChild(tls)}}catch(e){}</script>
+<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261226c";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/guncel.js?v=20261226h"></script>
 </body>
 </html>
