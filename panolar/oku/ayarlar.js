@@ -109,6 +109,7 @@ window.HPAyarlar = (function () {
     var o = A.satir("Aa", "Yazı tipi", null, function () { yaziPanel(A, oYaz); }, "-"), oYaz = alt(o, function () { return "Latince " + latinYazi()[1].replace(" yazı", "") + " · Osmanlıca " + osmYazi()[1]; });
     gYaz(); sYaz(); nYaz(); oYaz(); P.ic.appendChild(g); P.ic.appendChild(s); P.ic.appendChild(n); P.ic.appendChild(o);
     if (window.HPSure) P.ic.appendChild(A.satir("⏱", "Okuma süresi", null, HPSure.panel, "Günlük hedef, okurken gösterme"));
+    if (window.HPYedek) { var y = A.satir("☁️", "Yedekleme", null, function () { HPYedek.panel(A, yYaz); }, "-"), yYaz = alt(y, HPYedek.durum); yYaz(); P.ic.appendChild(y); }   /* yedek.js */
     ek.forEach(function (r) { P.ic.appendChild(r); });
   }
 

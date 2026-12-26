@@ -4,6 +4,7 @@
    Metin düzeltilip yeni harita konunca aşağıdaki SURUM artırılır. Bir cihazın hangi sürümde olduğu rk_yer'de durur (kod -> sürüm). */
 window.HPYer = (function () {
   "use strict";
+  var KOK = (document.currentScript && document.currentScript.src || "").replace(/yer\.js.*$/, "");   /* ana ekrandan da yüklenir (oku/yedek.js) */
   var SURUM = { asa: 2, barla: 2, emirdag: 2, icaz: 2, imankufur: 2, kastamonu: 2, lemalar: 2, mektubat: 2, mesnevi: 2, muhakemat: 2, sikke: 2, sozler: 2, sualar: 2, tarihce: 2,
     osasa: 2, osbarla: 1, osemirdag: 1, osicaz: 2, osimankufur: 1, oskastamonu: 1, oslemalar: 2, osmektubat: 2, osmesnevi: 2, osmuhakemat: 1, ossikke: 1, ossozler: 2, ossualar: 3, ostarihce: 1 };
   var YK = "rk_yer", YT = "rk_yer_bekle", ISK = "rk_serbest_isaretler", RNK = "rk_serbest_renkler", ATK = "rk_serbest_atiflar", HARITA = {};
@@ -11,7 +12,7 @@ window.HPYer = (function () {
   function yaz(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   function indir(kod, n) {
     var a = kod + "-" + n;
-    return HARITA[a] || (HARITA[a] = fetch("veri/yer/" + a + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function (e) { delete HARITA[a]; throw e; }));
+    return HARITA[a] || (HARITA[a] = fetch(KOK + "veri/yer/" + a + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function (e) { delete HARITA[a]; throw e; }));
   }
   function haritalar(kod, bas) {
     var L = []; for (var n = bas + 1; n <= SURUM[kod]; n++) L.push(indir(kod, n));
@@ -74,13 +75,15 @@ window.HPYer = (function () {
         return function (y) { return H.length ? tasi(H, y)[0] : y; };
       });
     },
+    /* bu telefondaki kayıtların tamamı şimdiki metne taşınır; dönen: hepsi taşındı mı */
+    hepsi: function () { var A = Object.keys(SURUM); return Promise.all(A.map(function (k) { return kitap(k); })).then(function () { return A.every(function (k) { return surum(k) >= SURUM[k]; }); }); },
     surumler: function () { return oku(YK, {}); },
     /* yedekten gelen kayıtlar: yedeğin alındığı sürümden bugüne taşınır */
-    yedek: function (L, S, renk) {
-      var kod = {}; L.forEach(function (x) { if (x && x.yer && SURUM[x.yer.kod]) kod[x.yer.kod] = 1; });
+    yedek: function (L, S, renk) {   /* renk: 1 renkli yerler, "isaret" yer işaretleri (yer, kaydın kendisidir) */
+      var kod = {}, tur = renk === "isaret" ? ISK : renk ? RNK : ATK; L.forEach(function (x) { var y = tur === ISK ? x : x && x.yer; if (y && SURUM[y.kod]) kod[y.kod] = 1; });
       return Object.keys(kod).reduce(function (z, k) {
         var v = (S && +S[k]) || 0; if (v >= SURUM[k]) return z;
-        return z.then(function (L2) { return haritalar(k, v).then(function (H) { return listeTasi(L2, H, k, 0, renk ? RNK : ATK); }); });
+        return z.then(function (L2) { return haritalar(k, v).then(function (H) { return listeTasi(L2, H, k, 0, tur); }); });
       }, Promise.resolve(L));
     }
   };
