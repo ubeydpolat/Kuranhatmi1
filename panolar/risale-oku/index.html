@@ -2925,13 +2925,18 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       $("#ilerle").style.width = (100 * (i + 1) / SAY.length) + "%";
       clearTimeout(sayfaYaz._z); sayfaYaz._z = setTimeout(function () { Jset(SONK, { s: s, t: Date.now() }); Jset(SONG, { kod: KOD, ad: kitap.ad, s: s, t: Date.now() }); }, 600);
     }
+    var gorunen = [];
     var gozlemci = new IntersectionObserver(function (L) {
       /* büyütme/küçültme (iki parmak) sırasında #icerik geçici bir transform:scale ile ölçeklendiğinden,
          kaydırma olmasa da kutuların ekrandaki konumu değişir; bu da gözlemciyi yanlışlıkla tetikleyip
          yeşil kuşaktaki sayfa göstergesinin (yerinin) oynamasına yol açar — hareket sürerken yok say */
       if (window.rkPincte && window.rkPincte()) return;
-      var en = null; L.forEach(function (x) { if (x.isIntersecting && (!en || x.boundingClientRect.top < en.boundingClientRect.top)) en = x; });
-      if (en) sayfaYaz(+en.target.dataset.s);
+      /* gözlemci yalnız değişeni bildirir: önceki sayfa ekrandan çıkınca altındaki sayılsın diye görünenler akılda tutulur;
+         üst boşluğa yalnız son bir iki pikseli değen önceki sayfa sayılmaz */
+      L.forEach(function (x) { var i = gorunen.indexOf(x.target); if (x.isIntersecting) { if (i < 0) gorunen.push(x.target); } else if (i >= 0) gorunen.splice(i, 1); });
+      var ust = window.koUst ? koUst() + 4 : 94, en = null, enU = 0;
+      gorunen.forEach(function (e) { var r = e.getBoundingClientRect(); if (r.bottom > ust && (!en || r.top < enU)) { en = e; enU = r.top; } });
+      if (en) sayfaYaz(+en.dataset.s);
     }, { rootMargin: "-90px 0px -60% 0px", threshold: 0 });
     document.querySelectorAll(".sayfa").forEach(function (d) { gozlemci.observe(d); });
 
