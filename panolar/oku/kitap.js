@@ -291,17 +291,17 @@
   }
 
   /* ================= Kur'an ve Evrad (ana ekrandaki soldaki düğme) ================= */
-  /* sırası, adları ve görünürlüğü yönetici panosundan değiştirilir (metin.js, "evrad" grubu). ac olmayan kitap soluk durur, açılmaz */
-  var EVRAD = { kitap_kuran: { im: "kitap-kuran.webp", ac: "kuran" }, kitap_hizb: { im: "kitap-hizb.webp", ac: "hizb" }, kitap_hizbk: { im: "kitap-hizbk.webp", ac: "hizbk" }, kitap_tesbihat: { im: "kitap-tesbihat.webp" } };
-  var EV_AD = { kitap_kuran: "Kur'an-ı Kerîm", kitap_hizb: "Hizbü'l-Hakaik", kitap_hizb_alt: "Büyük Cevşen", kitap_hizbk: "Hizbü'l-Kur'an", kitap_tesbihat: "Namaz Tesbihatı", kitap_tesbihat_alt: "Hazırlanıyor", kitap_evrad: "Kur'an ve Evrad", kitap_risale: "Risale-i Nur" };
+  /* sırası, adları ve görünürlüğü yönetici panosundan değiştirilir (metin.js, "evrad" grubu). ac kitabın menüsünü, sayfa kendi sayfasını açar; ikisi de olmayan kitap soluk durur, açılmaz */
+  var EVRAD = { kitap_kuran: { im: "kitap-kuran.webp", ac: "kuran" }, kitap_hizb: { im: "kitap-hizb.webp", ac: "hizb" }, kitap_hizbk: { im: "kitap-hizbk.webp", ac: "hizbk" }, kitap_tesbihat: { im: "kitap-tesbihat.webp", sayfa: "evrad/tesbihat/" } };
+  var EV_AD = { kitap_kuran: "Kur'an-ı Kerîm", kitap_hizb: "Hizbü'l-Hakaik", kitap_hizb_alt: "Büyük Cevşen", kitap_hizbk: "Hizbü'l-Kur'an", kitap_tesbihat: "Namaz Tesbihatı", kitap_tesbihat_alt: "Beş vakit", kitap_evrad: "Kur'an ve Evrad", kitap_risale: "Risale-i Nur" };
   var evT = function (k) { return window.HPMetin ? HPMetin.T(k) : EV_AD[k] || ""; };
   var evSira = function () { return (window.HPMetin ? HPMetin.gorunen("evrad") : Object.keys(EVRAD)).filter(function (k) { return EVRAD[k]; }); };
   function evradMenu(yd) { if (yd && yd.target) yd = false; aktif = "evrad";
     var g = document.createElement("div"); g.className = "evgrid";
     evSira().forEach(function (k) {
-      var x = EVRAD[k], b = document.createElement("button"), alt = k === "kitap_hizb" || k === "kitap_tesbihat" ? evT(k + "_alt") : ""; b.type = "button"; b.className = "rkkut" + (x.ac ? "" : " sade"); b.dataset.k = k;
+      var x = EVRAD[k], b = document.createElement("button"), alt = k === "kitap_hizb" || k === "kitap_tesbihat" ? evT(k + "_alt") : ""; b.type = "button"; b.className = "rkkut" + (x.ac || x.sayfa ? "" : " sade"); b.dataset.k = k;
       b.innerHTML = '<span class="i"><img src="' + TABAN + "ikon/" + x.im + '" alt="" decoding="sync"></span><b>' + esc(evT(k)) + "</b>" + (alt ? "<small>" + esc(alt) + "</small>" : "");
-      if (x.ac) b.onclick = function () { MENU[x.ac](); }; else b.setAttribute("aria-disabled", "true");
+      if (x.ac) b.onclick = function () { MENU[x.ac](); }; else if (x.sayfa) b.onclick = function () { git(TABAN + x.sayfa); }; else b.setAttribute("aria-disabled", "true");
       g.appendChild(b);
     });
     panel(window.HPMetin ? HPMetin.ham("kitap_evrad") || EV_AD.kitap_evrad : EV_AD.kitap_evrad, g, yd === true); taban = yigin.length;
