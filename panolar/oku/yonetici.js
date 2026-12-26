@@ -78,6 +78,7 @@
     ".yonK .kD{box-sizing:border-box;flex:0 0 100%;border:1.5px solid #d9ad3f;border-radius:12px;background:var(--kart);padding:4px 12px 8px}.yonK .ls>.kD{margin:8px 12px;width:auto}.yonK .kD .ad,.yonK .isA .kD .ad{display:flex;width:100%;border:0;border-radius:0;background:transparent;color:var(--ink);font:800 1rem/1.3 system-ui,sans-serif;text-align:left;padding:8px 0;cursor:pointer}.yonK .kD .ad span{flex:1}.yonK .kD .ad i{font-style:normal;color:#b8892d}" +
     ".yonK .kD p{display:flex;gap:10px;margin:0;padding:5px 0;border-top:1px solid var(--cizgi);font-size:.92rem;line-height:1.35}.yonK .kD p b{flex:none;min-width:44px;font-weight:700}.yonK .kD p span{flex:1;min-width:0;overflow-wrap:anywhere}.yonK .kD p small{flex:none;color:var(--soft);font-weight:700}";
   css.textContent += ".yonK .kD h4{margin:12px 0 4px}.yonK .kD p b{min-width:0}.yonK .gH{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.yonK .gH button{border:1px solid var(--cizgi);border-radius:99px;background:var(--kart);color:var(--ink);font:600 .86rem/1.2 system-ui,sans-serif;padding:9px 13px;cursor:pointer}.yonSoru .gH{display:flex;gap:6px;margin-bottom:8px}.yonK .gH a,.yonSoru .gH button{border:1px solid var(--cizgi);border-radius:99px;background:var(--kart);color:var(--ink);font:600 .86rem/1.2 system-ui,sans-serif;padding:9px 13px;cursor:pointer;text-decoration:none}.yonK .gA{margin:2px 0 10px}.yonK .blA .gA{margin:14px 0 0}.yonK .gA a,.yonK .gA button{flex:1;text-align:center;padding:11px 13px}.yonK .gA button[disabled]{opacity:.55;cursor:default}.yonSoru .gM{width:100%;box-sizing:border-box;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--cizgi);background:var(--bg);color:var(--ink);margin:0 0 12px;resize:vertical}.yonSoru p small{color:var(--soft)}.yonSoru .d a{border-radius:999px;padding:12px 16px;font:650 .98rem/1 system-ui,sans-serif;border:1px solid var(--yesil);color:var(--ink);text-decoration:none}.yonSoru .gH button[aria-pressed=true],.yonK .gH button[aria-pressed=true]{border-color:#d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}";
+  css.textContent += ".yonK .tsN{margin:6px 4px 0;font-size:.84rem;color:var(--soft)}.yonK .tsN:empty{display:none}.yonK .tsN a{color:inherit}.yonK .tsK{flex:none;width:24px;height:24px;box-sizing:border-box;border:2px solid #d9ad3f;border-radius:7px;font:800 .95rem/20px system-ui,sans-serif;text-align:center}.yonK .ks[disabled] .tsK{opacity:.35}.yonK .dg button[disabled]{opacity:.5;cursor:default}.yonK textarea.gM{width:100%;box-sizing:border-box;resize:vertical}";
   document.head.appendChild(css);
 
   /* ---------- katmanlar (telefonun geri tuşu en üsttekini kapatır) ---------- */
@@ -811,6 +812,100 @@
     return d;
   }
 
+  /* ---------- Gençler: hepsine birden SMS ----------
+     Her kişiye ayrı SMS, yöneticinin telefonundaki SMS Gateway (SMSGate) uygulamasından gider; istek kendi "SMS Aktarım" adresinden geçer (kod/Smsaktarim.gs).
+     Ayar panolardakiyle ortaktır (mesajlar.js: hpm_smsgate) ve yalnız bu cihazda durur. */
+  var SGK = "hpm_smsgate";
+  function sgAyar() { try { var a = JSON.parse(LSg(SGK) || "null"); return a && a.url && a.u && a.p ? a : null; } catch (e) { return null; } }
+  function sgIstek(a, g) { return fetch(a.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ u: a.u, p: a.p }, g)) }).then(function (r) { return r.json(); }); }
+  /* metnin kaç SMS tutacağı: Türkçeye özgü harf (ş, ğ, ı, İ, ç…) varsa 70, yoksa 160 harf */
+  function smsSay(m) { var u = /[^\x00-\x7fÇÖÜöüéèùìòÅåÄäÑñàßÆæØøÉ]/.test(m), n = m.length; return !n ? 0 : u ? (n <= 70 ? 1 : Math.ceil(n / 67)) : (n <= 160 ? 1 : Math.ceil(n / 153)); }
+  /* K: [{ ad, tel, kimin, eks: okuması eksik mi }], H: [[düğme adı, hazır yazı]] */
+  function topluSms(K, H) {
+    var d = katman("Hepsine SMS"), gv = d.querySelector(".gv"), ic, sec = {}, D = {}, metin = H[0][1], hz = 0, not = "", mesgul = false, bas = 0, ayar = !sgAyar(), form = null, zam = 0;
+    var VAR = K.filter(function (k) { return k.tel; });
+    VAR.forEach(function (k) { sec[k.ad] = 1; });   /* D: { numara: { s, e } } gönderilenlerin durumu */
+    gv.innerHTML = '<div class="ic"></div>'; ic = gv.firstChild; document.body.appendChild(d);
+    var DY = { sira: "⏳ telefonda sırada", git: "✓ gitti", yok: "⚠ gitmedi", bil: "❔ sonucu belli değil" };
+    /* aynı numara iki kişide kayıtlıysa o numaraya tek SMS gider */
+    function secili() { var T = {}; return VAR.filter(function (k) { if (!sec[k.ad] || T[k.tel]) return false; return T[k.tel] = 1; }); }
+    function yaz() {
+      var ky = gv.scrollTop, L = secili(), a = sgAyar(), h = "", eks = VAR.filter(function (k) { return k.eks; });
+      h += '<h4>Mesaj</h4><div class="gH" style="margin:0 0 8px">' + H.map(function (x, i) { return '<button type="button" data-m="' + i + '" aria-pressed="' + (hz === i) + '">' + esc(x[0]) + "</button>"; }).join("") + '</div><textarea class="ara gM" rows="6" aria-label="Mesaj"></textarea><p class="tsN" data-boy></p>';
+      h += '<h4>Kimlere</h4><div class="gH" style="margin:0 0 8px"><button type="button" data-hep="1">Hepsi</button>' + (eks.length && eks.length < VAR.length ? '<button type="button" data-hep="2">Okuması eksik olanlar</button>' : "") + '<button type="button" data-hep="0">Hiçbiri</button></div><div class="ls">' + K.map(function (k) {
+        var alt = !k.tel ? "📵 Telefonu kayıtlı değil" : D[k.tel] ? DY[D[k.tel].s] + (D[k.tel].e ? ": " + D[k.tel].e : "") : k.kimin ? "Telefon " + k.kimin + " adına kayıtlı olabilir" : "";
+        return '<button type="button" class="ks" role="checkbox" aria-checked="' + !!(k.tel && sec[k.ad]) + '"' + (k.tel ? ' data-k="' + esc(k.ad) + '"' : " disabled") + '><span class="tsK">' + (k.tel && sec[k.ad] ? "✓" : "") + '</span><span class="n">' + esc(k.ad) + (alt ? "<small>" + esc(alt) + "</small>" : "") + "</span></button>"; }).join("") + "</div>";
+      h += '<p class="tsN" role="status">' + esc(not) + '</p><div class="dg"><button type="button" class="ana" data-git' + (mesgul || !L.length || !a ? " disabled" : "") + ">✉️ " + L.length + " kişiye SMS gönder</button></div>";
+      if (Object.keys(D).length) h += '<div class="gH" style="justify-content:center"><button type="button" data-bak' + (mesgul ? " disabled" : "") + ">↻ Gitti mi, bak</button></div>";
+      h += '<div data-ayar></div>';
+      ic.innerHTML = h;
+      var ta = ic.querySelector("textarea"); ta.value = metin; ta.oninput = function () { metin = ta.value; boy(); }; boy();
+      ic.querySelector("[data-ayar]").appendChild(ayar ? form || (form = ayarKutu()) : dugme());
+      gv.scrollTop = ky;
+    }
+    function boy() { var n = smsSay(metin); ic.querySelector("[data-boy]").textContent = n ? "Kişi başına " + n + " SMS sayılır; hattınızın SMS hakkından düşer." : "Mesaj boş."; }
+    function dugme() { var w = document.createElement("div"); w.className = "gH"; w.style.justifyContent = "center"; w.innerHTML = '<button type="button" data-ayarac>⚙ SMS ayarı</button>'; return w; }
+    function ayarKutu() {
+      var a = {}, w = document.createElement("div"); try { a = JSON.parse(LSg(SGK) || "{}") || {}; } catch (e) {}
+      w.innerHTML = '<h4>⚙ SMS ayarı</h4><p class="tsN">SMS\'leri telefonunuzdaki <a href="https://sms-gate.app" target="_blank" rel="noopener">SMS Gateway</a> uygulaması gönderir. Uygulamada Cloud server\'ı açıp başlatın; orada yazan kullanıcı adı ve şifreyi buraya girin. Bilgiler yalnız bu cihazda durur.</p>' +
+        [["url", "Aktarım adresi (https://script.google.com/…/exec)", "url"], ["u", "Kullanıcı adı", "text"], ["p", "Şifre", "password"]].map(function (x) { return '<input class="ara" style="margin:0 0 8px" data-f="' + x[0] + '" type="' + x[2] + '" placeholder="' + x[1] + '" aria-label="' + x[1] + '" autocomplete="off" autocapitalize="off" spellcheck="false">'; }).join("") +
+        '<p class="tsN" role="status"></p><div class="gH"><button type="button" data-kay>Dene ve kaydet</button></div>';
+      w.querySelectorAll("[data-f]").forEach(function (i) { i.value = a[i.getAttribute("data-f")] || ""; });
+      w.querySelector("[data-kay]").onclick = function (e) {
+        e.stopPropagation(); var v = {}, b = this, n = w.querySelector("[role=status]"); w.querySelectorAll("[data-f]").forEach(function (i) { v[i.getAttribute("data-f")] = i.value.trim(); });
+        if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(v.url) || !v.u || !v.p) { n.textContent = "Üç kutuyu da doldurun."; return; }
+        b.disabled = true; n.textContent = "Bağlanıyor…";
+        sgIstek(v, { op: "dene" }).then(function (j) {
+          b.disabled = false; if (!j || !j.ok) { n.textContent = "⚠ " + ((j && j.hata) || "Bağlanamadı."); return; }
+          try { localStorage.setItem(SGK, JSON.stringify(v)); } catch (x) {}
+          ayar = false; form = null; not = "✓ Bağlandı" + (j.cihaz ? " (" + j.cihaz + ")" : ""); yaz();
+        }, function () { b.disabled = false; n.textContent = "⚠ Aktarım adresine ulaşılamadı."; });
+      };
+      return w;
+    }
+    function gonder(L) {
+      var a = sgAyar(), i = 0, m = metin.trim(), hata = ""; if (!a || !m || mesgul) return;
+      mesgul = true; if (!bas) bas = Date.now() - 6e4;
+      (function adim() {
+        if (i >= L.length || hata) {
+          mesgul = false; var s = L.filter(function (k) { return D[k.tel] && D[k.tel].s === "sira"; }).length;
+          L.forEach(function (k) { if (!D[k.tel] || D[k.tel].s === "yok") return; VAR.forEach(function (x) { if (x.tel === k.tel) delete sec[x.ad]; }); });   /* aynı kişiye yanlışlıkla ikinci kez gitmesin */
+          not = (s ? s + " SMS telefonunuza verildi. " : "") + (hata ? "⚠ " + hata : ""); if (d.isConnected) yaz(); if (s) bakSonra(1); return;
+        }
+        var P = L.slice(i, i + 10); i += P.length; not = "Gönderiliyor… " + i + " / " + L.length; if (d.isConnected) yaz();
+        sgIstek(a, { op: "gonder", m: P.map(function (k) { return { tel: "90" + k.tel, t: m }; }) }).then(function (j) {
+          if (!j || !j.ok) { hata = (j && j.hata) || "SMS'ler verilemedi."; P.forEach(function (k) { D[k.tel] = { s: "bil" }; }); }
+          else P.forEach(function (k, n) { D[k.tel] = { s: j.sonuc && j.sonuc[n] && j.sonuc[n].ok ? "sira" : "yok" }; });
+        }, function () { hata = "Bağlantı koptu; bir kısmı gitmiş olabilir. Yeniden göndermeden önce “Gitti mi, bak”a dokunun."; P.forEach(function (k) { D[k.tel] = { s: "bil" }; }); }).then(adim);
+      })();
+    }
+    function bakSonra(n) { clearTimeout(zam); if (n <= 6) zam = setTimeout(function () { if (d.isConnected && !mesgul) bak(n); }, n * 10000); }
+    function bak(n) {
+      var a = sgAyar(), T = Object.keys(D); if (!a || !T.length) return;
+      sgIstek(a, { op: "durum", since: new Date(bas).toISOString(), tels: T.map(function (t) { return "90" + t; }) }).then(function (j) {
+        if (!j || !j.ok) { not = "⚠ " + ((j && j.hata) || "Bakılamadı."); return; }
+        var say = { git: 0, yok: 0, sira: 0, bil: 0 };
+        T.forEach(function (t) { var x = (j.d || {})["90" + t], s = x && x.s; if (s) D[t] = s === "Failed" ? { s: "yok", e: String(x.e || "").slice(0, 80) } : s === "Sent" || s === "Delivered" ? { s: "git" } : /^Cancel/.test(s) ? { s: "yok", e: "iptal edildi" } : { s: "sira" }; say[D[t].s]++; });
+        not = [say.git ? "✓ " + say.git + " gitti" : "", say.sira ? "⏳ " + say.sira + " sırada" : "", say.yok ? "⚠ " + say.yok + " gitmedi" : "", say.bil ? "❔ " + say.bil + " belli değil" : ""].filter(Boolean).join(" · ");
+        if (say.sira && n) bakSonra(n + 1);
+      }, function () { not = "⚠ Aktarım adresine ulaşılamadı."; }).then(function () { if (d.isConnected && !mesgul) yaz(); });
+    }
+    ic.onclick = function (e) {
+      var b = e.target.closest("button"), x; if (!b) return;
+      if (b.hasAttribute("data-m")) { hz = +b.getAttribute("data-m"); metin = H[hz][1]; return yaz(); }
+      if (b.hasAttribute("data-hep")) { x = b.getAttribute("data-hep"); sec = {}; if (x !== "0") VAR.forEach(function (k) { if (x === "1" || k.eks) sec[k.ad] = 1; }); return yaz(); }
+      if (b.hasAttribute("data-k")) { x = b.getAttribute("data-k"); if (sec[x]) delete sec[x]; else sec[x] = 1; return yaz(); }
+      if (b.hasAttribute("data-ayarac")) { ayar = true; return yaz(); }
+      if (b.hasAttribute("data-bak")) { b.disabled = true; return bak(0); }
+      if (b.hasAttribute("data-git")) {
+        if (!metin.trim()) { not = "Önce mesajı yazın."; return yaz(); }
+        var L = secili(), tk = L.filter(function (k) { return D[k.tel] && D[k.tel].s !== "yok"; }).length;
+        soru(L.length + " kişiye ayrı ayrı SMS gönderilsin mi? " + (L.length <= 8 ? L.map(function (k) { return k.ad; }).join(", ") + "." : "") + (tk ? " " + tk + " kişiye az önce de gönderilmişti." : ""), "Gönder", function () { gonder(L); });
+      }
+    };
+    yaz();
+  }
+
   /* ---------- Gençler: tahminî okuma takibi (ölçüm: oku/takip.js, kayıt: Hatimyeral genc_) ----------
      Listeyi yönetici tutar. Bir yerin beklenen süresi yazının uzunluğundan gelir (ortalama mushaf sayfası = kişinin "sayfa başına" süresi);
      bunun 2/3'ü yeterli sayılır. Bir sayfada beklenenin 3 katından fazlası süreye eklenmez (tek sayfada oyalanma okuma sayılmasın). */
@@ -879,6 +974,13 @@
       };
       mesajKutusu(g.ad, [["Hatırlatma", M.h], ["Teşvik", M.t]], B.length || !D.length ? 0 : 1, { tel: TEL[fold(g.ad)], kimin: (/^(.+?)\s*\([^)]+\)\s*$/.exec(g.ad) || [])[1] });
     }
+    /* Hepsine birden SMS: yazı herkese aynıdır, kişinin yeri ve takip bilgisi konmaz */
+    function toplu() {
+      var K = G.map(function (g) {
+        var D = gencDurum(g, V); return { ad: g.ad, tel: TEL[fold(g.ad)] || "", kimin: (/^(.+?)\s*\([^)]+\)\s*$/.exec(g.ad) || [])[1], eks: D.some(function (o) { return o.k !== "ok" && o.k !== "sus" && o.k !== "olc"; }) };
+      }).sort(function (a, b) { return a.ad.localeCompare(b.ad, "tr"); });
+      topluSms(K, [["Hatırlatma", "Selamünaleyküm.\nOkuma yerinizi hatırlatmak isterim. Müsait olduğunuzda okuyabilirsiniz.\nAllah kabul etsin."], ["Teşvik", "Selamünaleyküm.\nOkumalarınız için teşekkür ederim. Allah devamını nasip etsin.\nAllah kabul etsin."], ["Boş", ""]]);
+    }
     function ayrinti(g) {
       var tel = TEL[fold(g.ad)], ust = '<div class="gH gA">' + (tel ? '<a href="tel:+90' + tel + '">📞 Ara</a>' : '<button type="button" disabled>📞 Telefonu yok</button>') + '<button type="button" data-mesaj>💬 Mesaj</button></div>', vk = g.vk || [], uc = V.ucaylar && yerleri({ ucaylar: V.ucaylar }, g.ad).length;
       /* Üç Aylar yeri yöneticinin yerlerine de eklenir (gençte de kalır); eski sunucu vk göndermez */
@@ -894,7 +996,7 @@
     function yaz() {
       var ky = gv.scrollTop, h = hata ? '<p class="msj" style="margin:0 8px 12px">' + (typeof hata === "string" ? esc(hata) : hata === 2 ? "Panoların şifresi kabul edilmedi." : hata === 3 ? "Sunucu henüz güncellenmedi; 10–15 dakika sonra tekrar deneyin." : "Bilgiler alınamadı. İnternetinizi kontrol edip tekrar deneyin.") + "</p>" : "";
       if (!G) { ic.innerHTML = h || '<p class="msj">Yükleniyor…</p>'; return; }
-      h += '<div class="dg" style="margin:0 0 12px"><button type="button" class="ana" data-ekle>＋ Kişi ekle</button></div>';
+      h += '<div class="dg" style="margin:0 0 12px"><button type="button" class="ana" data-ekle>＋ Kişi ekle</button>' + (G.length ? '<button type="button" data-toplu' + (kal > 0 ? " disabled" : "") + ">✉️ Hepsine SMS</button>" : "") + '</div>';
       if (!G.length) h += '<p class="msj">Takip etmek istediğiniz kişileri ekleyin.<br>Yalnız eklediğiniz kişilerin okuması ölçülür.</p>';
       else h += '<div class="ls">' + G.map(function (g) { var D = gencDurum(g, V), k = D.length ? GSIRA.filter(function (x) { return D.some(function (o) { return o.k === x; }); })[0] : "yok";
         return { g: g, D: D, k: k }; }).sort(function (a, b) { return GSIRA.indexOf(a.k) - GSIRA.indexOf(b.k) || a.g.ad.localeCompare(b.g.ad, "tr"); }).map(function (x) {
@@ -925,6 +1027,7 @@
     ic.onclick = function (e) {
       var b = e.target.closest("button"); if (!b) return;
       if (b.hasAttribute("data-ekle")) return ekle();
+      if (b.hasAttribute("data-toplu")) return toplu();
       if (b.hasAttribute("data-kart")) return kisiKarti(b.getAttribute("data-kart"));
       if (b.hasAttribute("data-g")) { var ad = b.getAttribute("data-g"); acKisi = detayAc(ic, b, ad, ayrinti(bul(ad))) ? ad : ""; return; }
       if (b.hasAttribute("data-mesaj")) return mesaj(bul(acKisi));
