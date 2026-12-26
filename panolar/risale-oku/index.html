@@ -9,7 +9,7 @@
 <title>Risale-i Nur Külliyatı</title>
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
 <script src="../oku/arka.js?v=20261226a"></script>
-<script src="../oku/silsor.js?v=20261225e"></script>
+<script src="../oku/silsor.js?v=20261226f"></script>
 <script src="../oku/bolum.js?v=20261225o"></script>
 <script src="../oku/tamsor.js?v=20261225b"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
@@ -150,6 +150,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .isSat .isGit { flex:1; text-align:left; min-height:54px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font-weight:800; font-size:1.02rem; padding:8px 12px; cursor:pointer; }
   .isSat .isGit small { font-weight:600; color:var(--ink); opacity:.75; }
   .isSat .isIk { flex:none; width:54px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font-size:1.15rem; cursor:pointer; }
+  .isSat .isIk { width:46px; } .isSat .isEv { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; width:54px; padding:0; font:700 .68rem/1.1 system-ui; } .isSat .isEv.on { background:var(--dY,#245e4a); color:var(--dB,#fbf0d6); }
   .isSat .isIk.sil { color:var(--kotu); } .isSat .isIk.sil.on { background:#a3341f; color:#fff; border-color:#a3341f; font-size:.85rem; font-weight:800; }
   .isAlt { display:flex; gap:6px; align-items:center; margin:-2px 0 4px; font-weight:700; font-size:.92rem; }
   .isAlt span { flex:1; } .isAlt input { flex:1; min-width:0; font:inherit; padding:9px 10px; border-radius:10px; border:2px solid var(--ust); background:var(--card); color:var(--ink); }
@@ -2441,16 +2442,16 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       /* taşınabilecekler: önce bu kitabınkiler, altında öbür kitaplarınkiler (bitirilen kitaptaki işaret yeni kitaba taşınabilsin) */
       var L = tumIsaretler().reverse(), bu = L.filter(function (x) { return x.kod === KOD; });
       var liste = bu.concat(L.filter(function (x) { return x.kod !== KOD; }));
-      var yaz = function (cikan, ad, soz) {   /* çıkan işaretin yerine buradaki yazılır */
+      var yaz = function (cikan, ad, soz, ana) {   /* çıkan işaretin yerine buradaki yazılır */
         var L2 = tumIsaretler(); if (cikan) L2 = L2.filter(function (y) { return !(y.t === cikan.t && y.kod === cikan.kod); });
-        L2.push({ kod: KOD, s: s, ix: ix, off: off, len: len, ad: ad || ozet, bl: ozet, t: Date.now() });
-        isaretYaz(L2); isaretGoster(); ipucu(soz);
+        var y = { kod: KOD, s: s, ix: ix, off: off, len: len, ad: ad || ozet, bl: ozet, t: Date.now() }; if (ana) y.an = 1;   /* taşınan işaret ana ekrandaysa orada kalır */
+        L2.push(y); isaretYaz(L2); isaretGoster(); ipucu(soz);
       };
       HPIsaretSor({ baslik: "Sayfa " + s, ad: ozet, dolu: L.length >= HPIsaretSon,
         liste: liste.map(function (x) { return { x: x, ad: x.ad, alt: x.kod === KOD ? "Sayfa " + x.s : "Sayfa " + x.s + " · " + atKitap(x.kod), uzun: x.kod !== KOD }; }),
         kaydet: function (ad, yerine) { yaz(yerine, ad, "İşaret eklendi"); },
         /* kullanıcının verdiği isim kalır; kendiliğinden verilmiş bölüm ismi yeni yere göre değişir */
-        tasi: function (x) { yaz(x, x.ad !== x.bl ? x.ad : "", "İşaret buraya taşındı"); } });
+        tasi: function (x) { yaz(x, x.ad !== x.bl ? x.ad : "", "İşaret buraya taşındı", x.an); } });
     }
 
     /* ---------- kitap içinde / tüm kitaplarda ara ---------- */
@@ -2897,17 +2898,20 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         if (!L.length) { isL.innerHTML = '<p style="text-align:center;margin:0 0 6px">Henüz işaret yok. Bir kelimeye basılı tutup "İşaret ekle" deyin.</p>'; return; }
         L.slice().reverse().forEach(function (x) {
           var r = document.createElement("div"); r.className = "isSat";
-          r.innerHTML = '<button type="button" class="isGit">' + esc(x.ad) + '<br><small>Sayfa ' + x.s + '</small></button><button type="button" class="isIk" aria-label="Adını değiştir">✎</button><button type="button" class="isIk sil" aria-label="Sil">🗑</button>';
+          r.innerHTML = '<button type="button" class="isGit">' + esc(x.ad) + '<br><small>Sayfa ' + x.s + '</small></button><button type="button" class="isIk isEv' + (x.an ? " on" : "") + '" aria-pressed="' + !!x.an + '" aria-label="' + (x.an ? "Ana ekrandan kaldır" : "Ana ekrana koy") + '">' + HPEvSim + '<span>Ana ekran</span></button><button type="button" class="isIk" aria-label="Adını değiştir">✎</button><button type="button" class="isIk sil" aria-label="Sil">🗑</button>';
           var alt = function (html) { var e2 = r.nextSibling && r.nextSibling.className === "isAlt" ? r.nextSibling : null; if (e2) e2.remove(); var dd = document.createElement("div"); dd.className = "isAlt"; dd.innerHTML = html; isL.insertBefore(dd, r.nextSibling); return dd; };
           r.querySelector(".isGit").onclick = function () { o.remove(); isaretGit(x); };
-          r.querySelectorAll(".isIk")[0].onclick = function () {
+          r.querySelector(".isEv").onclick = function () {
+            var c = HPIsaretAna(x); ciz(); ipucu(c === "kondu" ? "Uygulamanın ana ekranına kondu" : "Ana ekrandan kaldırıldı");
+          };
+          r.querySelectorAll(".isIk")[1].onclick = function () {
             var dd = alt('<input maxlength="30" value="' + esc(x.ad) + '"><button type="button" class="ok">Kaydet</button><button type="button" class="v">Vazgeç</button>'), inp = dd.querySelector("input");
             inp.focus(); inp.select();
             var kaydet = function () { var L2 = tumIsaretler(), y = L2.filter(function (z) { return z.t === x.t && z.kod === x.kod; })[0]; if (y) { y.ad = inp.value.trim() || y.bl || y.ad; x.ad = y.ad; } isaretYaz(L2); ciz(); };
             dd.querySelector(".ok").onclick = kaydet; inp.addEventListener("keydown", function (e) { if (e.key === "Enter") kaydet(); });
             dd.querySelector(".v").onclick = function () { dd.remove(); };
           };
-          r.querySelectorAll(".isIk")[1].onclick = function () { HPSilSor(x.ad, function () { isaretYaz(tumIsaretler().filter(function (y) { return !(y.t === x.t && y.kod === x.kod); })); isaretGoster(); ciz(); }); };
+          r.querySelectorAll(".isIk")[2].onclick = function () { HPSilSor(x.ad, function () { isaretYaz(tumIsaretler().filter(function (y) { return !(y.t === x.t && y.kod === x.kod); })); isaretGoster(); ciz(); }); };
           isL.appendChild(r);
         });
       };
@@ -2945,7 +2949,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     if (q.get("ay") === "1") { var is0 = buKitabinIsaretleri(); if (is0.length) hedefIsaret = is0[is0.length - 1]; }
     else if (hedefS && q.get("off") != null) { hedefIsaret = { s: hedefS, ix: +q.get("ix") || 0, off: +q.get("off") || 0, len: +q.get("len") || 0 }; if (yerTasi) hedefIsaret = yerTasi(hedefIsaret); hedefVurgu = true; }
     if (!hedefS && !hedefIsaret) { var son0 = J(SONK, null); if (son0 && son0.s) { hedefS = son0.s; if (son0.ix != null) { hedefIsaret = { s: son0.s, ix: son0.ix, off: son0.off, len: 1 }; hedefSatir = true; } } }
-    if (hedefIsaret) setTimeout(function () { isaretGit(hedefIsaret, hedefVurgu); if (hedefSatir) satiraOtur(hedefIsaret); }, 30);
+    if (hedefIsaret) setTimeout(function () { isaretGit(hedefIsaret, hedefVurgu); isaretGoster(); if (hedefSatir) satiraOtur(hedefIsaret); }, 30);
     else if (hedefS) { var e0 = document.getElementById("s" + hedefS); if (e0) setTimeout(function () { e0.scrollIntoView({ block: "start" }); }, 30); }
 
     /* yazı tipi ve harekeler sonradan dizilince satır kayar: okuyucu dokunmadıysa bir kez daha oturtulur */

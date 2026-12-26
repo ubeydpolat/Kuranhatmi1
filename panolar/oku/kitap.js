@@ -50,6 +50,8 @@
     ".kisr .ikS{flex:none;display:flex;flex-direction:column;gap:4px;width:48px}.kisr .ik{flex:1;display:grid;place-items:center;width:100%;height:auto;min-height:27px;padding:0;border-radius:9px;border:1.5px solid #d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);cursor:pointer}" +
     ".kisB small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kisB .ok{transform:rotate(90deg);transition:transform .2s}.kisB[aria-expanded=true] .ok{transform:rotate(-90deg)}.kisB[aria-expanded=true] small{display:none}" +
     ".kisL{margin:0 0 14px;padding-left:12px;border-left:2px solid #d9ad3f}.kisL[hidden]{display:none}.kisr{margin-bottom:7px}.kisr .kk{min-width:0;padding:6px 12px;gap:10px}.kisr .kk .i{width:34px;height:34px}.kisr .kk b,.kisr .kk small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kisr .kk b{font-size:1.05rem;line-height:1.25}.kisr .kk small{font-size:.88rem;margin-top:0;line-height:1.3}" +
+    ".kisr .ikA{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:52px;padding:0;border-radius:9px;border:1.5px solid #d9ad3f;background:transparent;color:var(--ink);font:inherit;font-size:.68rem;font-weight:700;line-height:1.1;cursor:pointer}.kisr .ikA.on{background:var(--dY,#245e4a);color:var(--dB,#fbf0d6)}" +
+    "#anaIsaret .kls .ok{transform:rotate(90deg);transition:transform .2s}#anaIsaret .kls[aria-expanded=true] .ok{transform:rotate(-90deg)}#anaIsaret .kls[aria-expanded=true] .ek{display:none}#anaIsaret .kls .ad{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kls+div{margin:0 0 10px;padding-left:12px;border-left:2px solid #d9ad3f}.kls+div[hidden]{display:none}.kls+div .yer.hs{padding:8px 12px;margin-bottom:6px}" +
     ".kisr .ik.sil{color:#a3341f}[data-theme=dark] .kisr .ik.sil{color:#f0a08f}.kduz{display:flex;gap:6px;margin:-4px 0 12px}.kduz input{flex:1;min-width:0;font:inherit;font-size:1.05rem;padding:10px 12px;border-radius:12px;border:2px solid #d9ad3f;background:var(--kart);color:var(--ink)}" +
     ".kduz button{border:2px solid #d9ad3f;border-radius:12px;padding:0 14px;font:inherit;font-weight:800;cursor:pointer;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}.kduz button.v{background:transparent;color:var(--ink);border:1.5px solid var(--cizgi)}" +
     /* "Kaldığınız yer" ve "İşaretleriniz" aynı boyda (işaretler açılıp alt yazı gizlenince de); "Kaldığınız yer"de yazı tek satırdır (kk içinde sığdırılır) */
@@ -383,7 +385,7 @@
     if (son && son.kod) w.appendChild(kk('<svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 21s7-7.2 7-12.5A7 7 0 0 0 3 8.5C3 13.8 10 21 10 21z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2" stroke-linejoin="round"/><circle cx="10" cy="8.5" r="2.6" fill="#245e4a"/></svg>', "Kaldığınız yer", [rkKisa(son), "s. " + son.s, zaman(son.t)], function () { var s2 = J("rk_serbest_sonyer", null) || son; git(rkLink(s2.kod, s2.s)); }, "vurgu"));
     var isK = document.createElement("div"); w.appendChild(isK);
     var isCiz = function () {
-      var L = J("rk_serbest_isaretler", []); isK.innerHTML = "";
+      var L = J("rk_serbest_isaretler", []); isK.innerHTML = ""; anaIsaretYenile();
       if (L.length > 1) isaretAcilir(isK, L, rkIsaretSatir, isCiz);
       else if (L.length === 1) rkIsaretSatir(isK, L[0], isCiz);
       else if (son) isK.appendChild(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', "İşaretleriniz", "Henüz yok. Okurken bir sayfaya basılı tutup bekleyin.", null, "sade"));
@@ -427,7 +429,9 @@
     r.appendChild(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', x.ad, "Sayfa " + x.s + " · " + zaman(x.t), function () { git(rkLink(x.kod, x.s)); }));
     var du = document.createElement("button"); du.type = "button"; du.className = "ik"; du.innerHTML = KALEM; du.setAttribute("aria-label", "Adını değiştir");
     var si = document.createElement("button"); si.type = "button"; si.className = "ik sil"; si.innerHTML = COP; si.setAttribute("aria-label", "Sil");
-    var ds = document.createElement("div"); ds.className = "ikS"; ds.append(du, si); r.append(ds); kap.appendChild(r);   /* kalem ve çöp alt alta: satır ince kalır */
+    var ds = document.createElement("div"); ds.className = "ikS"; ds.append(du, si);
+    var ev = document.createElement("button"); ev.type = "button"; ev.className = "ikA" + (x.an ? " on" : ""); ev.innerHTML = HPEvSim + "<span>Ana ekran</span>"; ev.setAttribute("aria-pressed", x.an ? "true" : "false"); ev.setAttribute("aria-label", x.an ? "Ana ekrandan kaldır" : "Ana ekrana koy");
+    r.append(ev, ds); kap.appendChild(r);   /* kalem ve çöp alt alta: satır ince kalır */
     var bul = function (L) { for (var i = 0; i < L.length; i++) if (L[i].kod === x.kod && L[i].s === x.s && L[i].t === x.t) return i; return -1; };
     var alt = function (html, f) {
       var e = r.nextSibling && r.nextSibling.className === "kduz" ? r.nextSibling : null; if (e) e.remove();
@@ -441,12 +445,51 @@
         d.querySelector(".v").onclick = function () { d.remove(); };
       });
     };
+    ev.onclick = function () { HPIsaretAna(x); yenile(); };
     si.onclick = function () {   /* ufak onay penceresi: silsor.js */
       HPSilSor(x.ad, function () { var L = J("rk_serbest_isaretler", []), i = bul(L); if (i >= 0) { L.splice(i, 1); LSs("rk_serbest_isaretler", JSON.stringify(L)); } yenile(); }, r.closest(".kpanel"));
     };
   }
 
   /* ================= ana ekrana yerleştirme ================= */
+  /* Ana ekrana konan Risale işaretleri (an: 1, silsor.js), hatim yerlerinin altında: bir taneyse doğrudan satır, çoksa "İşaretlerim" klasörü
+     (dokununca açılır kapanır, açık kaldığı hatırlanır). Satıra dokununca işaretli kelime açılır; geri tuşu ana ekrana döner.
+     İşaret taşınınca, adı değişince ya da silinince satır da değişir. */
+  var anaKitap = function (x) { var k = RISALE.concat(RISALE_OSM).filter(function (r) { return r.kod === x.kod; })[0]; return k ? (k.liste ? k.kisa : k.ad) : x.kod; };
+  function anaSatir(ad, ek, sag, f, simge) {
+    var b = document.createElement("button"); b.type = "button"; b.className = "yer hs"; b.onclick = f;
+    b.innerHTML = '<span class="ik ikG">' + simge + '</span><span class="ad"><b>' + esc(ad) + "</b>" + (ek ? '<span class="ek">' + esc(ek) + "</span>" : "") + '</span><span class="sag">' + esc(sag) + '</span><span class="ok">›</span>';
+    return b;
+  }
+  function anaIsaretler() {
+    var L = J("rk_serbest_isaretler", []).filter(function (x) { return x && x.an; }).reverse(); if (!L.length) return null;
+    var d = document.createElement("div"), kap = d; d.id = "anaIsaret";
+    if (L.length > 1) {
+      var acik = LSg("rk_ana_klasor") === "1"; kap = document.createElement("div"); kap.hidden = !acik;
+      var kl = anaSatir("İşaretlerim", L.map(function (x) { return x.ad; }).join(" · "), L.length, function () {
+        acik = !acik; LSs("rk_ana_klasor", acik ? "1" : null); kap.hidden = !acik; kl.setAttribute("aria-expanded", acik);
+      }, '<svg viewBox="0 0 26 22" width="24" height="20" aria-hidden="true"><path d="M2 4a2 2 0 0 1 2-2h6l3 3h9a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 8.5h6v8l-3-2.5-3 2.5z" fill="#245e4a"/></svg>');
+      kl.classList.add("kls"); kl.setAttribute("aria-expanded", acik); d.append(kl, kap);
+    }
+    L.forEach(function (x) {
+      var kitap = anaKitap(x), ayni = RISALE.concat(RISALE_OSM).some(function (r) { return r.kod === x.kod && (x.ad === r.ad || x.ad === r.kisa); });   /* bölümü olmayan işaretin adı zaten kitabın adıdır */
+      kap.appendChild(anaSatir(kitap, ayni ? "" : x.ad, "s. " + x.s, function () {
+        location.href = TABAN + "risale-oku/?k=" + x.kod + "&s=" + x.s + (x.off != null ? "&ix=" + x.ix + "&off=" + x.off + "&len=" + x.len : "") + "&geri=" + encodeURIComponent(location.origin + location.pathname);
+      }, '<svg viewBox="0 0 22 26" width="19" height="23" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.4" stroke-linejoin="round"/></svg>'));
+    });
+    return d;
+  }
+  function anaIsaretYerlestir() {
+    var ana = document.getElementById("liste"), d = document.getElementById("anaIsaret"); if (!ana) return;
+    if (ana.getAttribute("data-ekran") === "giris" || (window.HPMetin && (HPMetin.KISITLI || HPMetin.gorunen("kitaplar").indexOf("kitap_risale") < 0))) { if (d) d.remove(); return; }
+    if (!d) { d = anaIsaretler(); if (!d) return; }
+    /* hatim yerleri sonradan eklenince (şahsî hatim, Hizbü'l-Kur'an) yine onların altında kalır */
+    var h = ana.querySelector("#anaBlok") || ana.querySelector(".hatimAlt") || ana.querySelector(".secim") || ana.querySelector(".son");
+    if (h && h.parentNode !== ana) h = null;
+    if (d.parentNode !== ana || d.nextSibling !== h) ana.insertBefore(d, h);
+  }
+  function anaIsaretYenile() { var d = document.getElementById("anaIsaret"); if (d) d.remove(); yerlestir(); }
+  addEventListener("pageshow", function (e) { if (e.persisted) anaIsaretYenile(); });   /* okurken taşınmış ya da silinmiş olabilir */
   function kartlar() {
     var d = document.createElement("div"); d.id = "kitaplar";
     /* adları, sırası ve görünürlüğü yönetici panosundan (Okuma Uygulaması) değiştirilir */
@@ -510,6 +553,7 @@
     if (ana.getAttribute("data-ekran") === "giris") { var eski = document.getElementById("kitaplar"); if (eski) eski.remove(); return; }
     var M = window.HPMetin, kartYok = M && (!M.gorunen("kitaplar").length || (ana.querySelector("a.yer") && !M.goster("kitaplar_liste")));
     if (!document.getElementById("kitaplar") && !kartYok) ana.insertBefore(kartlar(), ana.firstChild);
+    anaIsaretYerlestir();
     if (!document.getElementById("kUyari") && ana.querySelector("a.yer")) { var u = uyari(); if (u) ana.insertBefore(u, ana.firstChild); }
     var ac = null; try { ac = sessionStorage.getItem("hp_kitap_ac"); } catch (e) {}
     if (ac && !yigin.length) { try { sessionStorage.removeItem("hp_kitap_ac"); } catch (e) {} var yd = !!(history.state && history.state.kp); var nv = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {}; if (!yd && nv.type === "back_forward") { document.documentElement.classList.remove("kDon"); return; }   /* geriyle ana ekrana inilmişse menü açılmaz */ if (ac === "risale") risaleMenu(yd); else { var kp = yd ? +history.state.kp : 0; evradMenu(kp > 0); yigin[0].style.animation = "none"; if (MENU[ac]) { MENU[ac](kp > 1); yigin[1].style.animation = "none"; } } }   /* kitabın menüsü, Kur'an ve Evrad sayfasının üstünde açılır */

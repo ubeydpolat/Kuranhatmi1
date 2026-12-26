@@ -3,6 +3,8 @@
    HPIsaretSor({ baslik, ad, ornek, liste, dolu, kaydet, tasi }): yeni işaret mi, mevcut işaret mi taşınsın.
      liste: taşınabilecek işaretler [{ x: işaret, ad, alt, uzun: alt yazı ismin altına insin }]; boşsa yalnız ad sorulur. dolu: sınıra gelindi, yeni işaret birinin yerine geçer.
      kaydet(yazılan ad, yerine geçilecek işaret ya da null) · tasi(işaret)
+   HPIsaretAna(işaret): Risale-i Nur işaretini uygulamanın ana ekranına koyar / kaldırır (an: 1, işaretin kendi kaydında durur; yedeğe onunla girer).
+     Dönen: "kondu" ya da "kalkti".
    Vazgeç, pencerenin dışı ya da Esc kapatır. */
 (function () {
   "use strict";
@@ -85,6 +87,15 @@
     d.sec = function (b) { if (b.dataset.sek) sek = b.dataset.sek; else sec[sek] = +b.dataset.r; ciz(); };
     ciz();
   };
+  var RISK = "rk_serbest_isaretler";
+  window.HPIsaretAna = function (x) {
+    var L = []; try { L = JSON.parse(localStorage.getItem(RISK)) || []; } catch (e) {}
+    var y = L.filter(function (z) { return z.kod === x.kod && z.t === x.t; })[0]; if (!y) return "";
+    if (y.an) delete y.an; else y.an = 1;
+    try { localStorage.setItem(RISK, JSON.stringify(L)); } catch (e) { return ""; }
+    return y.an ? "kondu" : "kalkti";
+  };
+  window.HPEvSim = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11.5 12 4l8.5 7.5M6 9.5V20h12V9.5M10 20v-5.5h4V20"/></svg>';
   /* sayfa başındaki "işaretli" yazısı gibi yerler için aynı çizim */
   window.HPIsaretSim = ISARET;
 })();
