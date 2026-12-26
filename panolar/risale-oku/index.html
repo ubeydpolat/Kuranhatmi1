@@ -1082,7 +1082,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function sonBosSifirla() { if (sonBos.offsetHeight && sonBos.getBoundingClientRect().top > innerHeight) sonBos.style.height = "0"; }
     /* ===== Tam sayfa (isteğe bağlı, hp_tam_sayfa_r) =====
        Kitap sayfasının tamamı tek ekrana sığar: yazı, sayfa sığana kadar küçülür (kullanıcının isteği, 25.12.2026). Yazısı
-       az olan sayfa büyütülmez: basılı kitaptaki gibi öbür sayfaların boyunda durur, altı boş kalır (tamOlagan). TAMK boyunda da sığmayan sayfa ve yan tutulan telefon için sayfa, okunaklı boyda
+       az olan sayfanın harfi öbür sayfaların boyunda durur (tamOlagan), kalan yer satır aralarına dağıtılır. TAMK boyunda da sığmayan sayfa ve yan tutulan telefon için sayfa, okunaklı boyda
        (seçilenden en çok %14 küçük) ekran boyunda parçalara bölünür.
        Kitabın tamamı bir arada durduğundan yalnız okunan sayfa ile komşuları ölçülür (tamHaz); üstteki sayfanın boyu değişince
        kaydırma aynı miktarda düzeltilir. Ölçü #icerik dışındaki bir kopyada yapılır ki kitap her denemede yeniden dizilmesin. */
@@ -1145,9 +1145,12 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         while (cok - f >= .25) { var o = Math.ceil((f + cok) * 2) / 4; if (sigar(o, sat)) f = o; else cok = o - .25; }
         if (olc) { c.remove(); return n === 1 ? f : 0; }
         sigar(f, sat);
-        /* kalan boşluk satır aralarına (en çok beşte bir) */
-        var bos = (n * H - alt - ust) / Math.max(1, son() - ust);
-        for (var k = ola && bos > 1.2 ? 1 : Math.min(1.2, bos); k > 1.01; k = 1 + (k - 1) * .6) if (sigar(f, +(sat * k).toFixed(3))) { s = +(sat * k).toFixed(3); break; }
+        /* Kalan boşluk satır aralarına dağıtılır ki yazı ekranın altına kadar insin (kullanıcının isteği, 26.12.2026). Yalnız bu yetmiyorsa harf de
+           biraz büyür (en çok %12). Yazısı ekranın yarısını bulmayan sayfa (bölüm sonu gibi) olağan hâlinde kalır, altı boş durur */
+        var ara = function (k) { return +(sat * k).toFixed(3); }, enk = n === 1 ? 1.6 : 1.2, f0 = f;
+        if (n === 1) while (f + .25 <= f0 * 1.12 && sigar(f, ara(1.35)) && sigar(f + .25, sat)) f += .25;
+        if (n === 1 && sigar(f, ara(enk)) && son() < H - alt - 24) f = f0;
+        else { var k0 = 1, k1 = enk; if (sigar(f, ara(k1))) k0 = k1; while (k1 - k0 > .004) { var ko = (k0 + k1) / 2; if (sigar(f, ara(ko))) k0 = ko; else k1 = ko; } s = ara(k0); }
         c.remove();
         tamBol(e.querySelector(".metinD"), n, dolu, ust + alt); e.style.setProperty("--yazi2", f + "px"); e.style.setProperty("--satir2", s); if (resim) e.style.setProperty("--rbT", resim);
         for (var i = 0; i < n; i++) {
@@ -3438,7 +3441,7 @@ if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d
   HPTakip(function () { return { pano: "baska", serbest: 1, y: "r", yer: document.title.slice(0, 60), gs: g, ge: g, ok: 0 }; }); })();
 </script>
 <script src="../oku/aile.js?v=20261226b"></script>
-<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261226a";document.body.appendChild(tls)}}catch(e){}</script>
+<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261226b";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/guncel.js?v=20261225b"></script>
 </body>
 </html>
