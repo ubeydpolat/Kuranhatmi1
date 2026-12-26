@@ -312,7 +312,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   html.tamS .sayfa.tamH { padding-top:var(--tamU); padding-bottom:0; } html.tamS .sayfa.tamH .sbas { display:none; }
   html.tamS .sayfa.kapak.tamH { display:flex; flex-direction:column; justify-content:center; padding-top:0; }
   .tamF { float:left; clear:left; width:0; } .tamF.ara { width:100%; }
-  .tamN { position:absolute; left:calc(18px + env(safe-area-inset-left)); right:calc(18px + env(safe-area-inset-right)); display:flex; justify-content:space-between; gap:10px; color:var(--soft); font-size:.8rem; line-height:20px; white-space:nowrap; pointer-events:none; }
+  .tamN { position:absolute; box-sizing:border-box; height:28px; left:calc(6px + env(safe-area-inset-left)); right:calc(6px + env(safe-area-inset-right)); padding:0 11px; display:flex; justify-content:space-between; gap:10px; color:var(--dY); background:var(--dB); border:1.5px solid #d9ad3f; border-radius:10px; font-size:.8rem; font-weight:700; line-height:25px; white-space:nowrap; pointer-events:none; }
   .tamN span:first-child { overflow:hidden; text-overflow:ellipsis; } .tamN .isim { display:none; color:#b8860b; margin-right:8px; } .sayfa.isaretli .tamN .isim { display:inline; }
   html.tamS #ustBant { transition:transform .3s ease, visibility 0s; } html.tamS.oto #ustBant { transform:translateY(-100%); visibility:hidden; transition:transform .3s ease, visibility 0s .3s; }
   html.tamS.oto #hizli:not(.surukle), html.tamS.oto #isik:not(.surukle) { opacity:0; } html.tamS.oto #hizli:not(.surukle) .tut, html.tamS.oto #isik:not(.surukle) .tut { pointer-events:none; }   /* yan çubuklar yazının üstüne yalnız ekrana dokununca gelir */
@@ -867,7 +867,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         var N = sf.querySelectorAll(".tamN"), no = N[Math.max(0, Math.min(N.length - 1, Math.round(-sf.getBoundingClientRect().top / innerHeight)))];
         serit = document.createElement("div"); serit.className = "sayfa"; serit.style.cssText = "position:absolute;left:0;right:0;top:0;padding:0;overflow:hidden;height:calc(" + (ust || "28px") + " - 2px)";
         if (window.HPArk) HPArk.parca(serit, 0, 0);
-        if (no) { no = no.cloneNode(true); no.style.top = parseFloat(ust) - 23 + "px"; serit.appendChild(no); }
+        if (no) { no = no.cloneNode(true); no.style.top = parseFloat(ust) - 38 + "px"; serit.appendChild(no); }
       }
       pinch = { d0: pMesafe(e.touches) || 1, b0: boy, b1: b1, olcek: 1, yer: yer, sayfa: sf, k: HPPinc.ac({
         kap: ic, sayfa: sf, yer: yer, ad: "--yazi2", boy: b1, serit: serit,
@@ -1124,7 +1124,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       tamTemizle(e); return tamKur(e, A);
     }
     function tamKur(e, A, olc) {
-      var H = innerHeight, ust = prob.offsetHeight + 28, alt = prob.offsetWidth + 6, dolu = H - ust - alt, taban = kokDeg("--yazi2", 19), sat = Math.max(1.35, kokDeg("--satir2", 1.85) * .85), n = 1;
+      var H = innerHeight, ust = prob.offsetHeight + 42, alt = prob.offsetWidth + 6, dolu = H - ust - alt, taban = kokDeg("--yazi2", 19), sat = Math.max(1.35, kokDeg("--satir2", 1.85) * .85), n = 1;
       if (!e.classList.contains("kapak")) {
         if (!tamOlc) { tamOlc = document.createElement("div"); tamOlc.setAttribute("aria-hidden", "true"); tamOlc.style.cssText = "position:fixed;left:0;top:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none;contain:strict"; document.body.appendChild(tamOlc); }
         tamOlc.style.width = document.documentElement.clientWidth + "px";
@@ -1154,7 +1154,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         c.remove();
         tamBol(e.querySelector(".metinD"), n, dolu, ust + alt); e.style.setProperty("--yazi2", f + "px"); e.style.setProperty("--satir2", s); if (resim) e.style.setProperty("--rbT", resim);
         for (var i = 0; i < n; i++) {
-          var b = document.createElement("div"); b.className = "tamN"; b.style.top = i * H + prob.offsetHeight + 5 + "px";
+          var b = document.createElement("div"); b.className = "tamN"; b.style.top = i * H + prob.offsetHeight + 4 + "px";
           b.innerHTML = '<span></span><span><span class="isim">' + HPIsaretSim + ' işaretli</span>Sayfa ' + e.dataset.s + (n > 1 ? " · " + (i + 1) + "/" + n : "") + "</span>"; b.firstChild.textContent = document.title; e.appendChild(b);
         }
       }
@@ -2071,7 +2071,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       cer.style.width = (rc.width + 8) + "px"; cer.style.height = (rc.height + 4) + "px";
       kelKat.appendChild(cer);
       var ayr = document.createElement("div"); ayr.className = "ayrac";
-      ayr.style.left = (rc.left + scrollX - 6) + "px"; ayr.style.top = (rc.top + scrollY - 19) + "px";
+      var ust = rc.top - 19, alt = ust + 22, sf = p.closest(".sayfa");   /* tam sayfada ilk satırdaki kurdele üst bilgi çerçevesine binmesin, kısalsın */
+      if (sf) [].forEach.call(sf.querySelectorAll(".tamN"), function (n) { var b = n.getBoundingClientRect(); if (b.top < alt && b.bottom + 1 > ust) ust = Math.min(alt - 10, b.bottom + 1); });
+      ayr.style.left = (rc.left + scrollX - 6) + "px"; ayr.style.top = (ust + scrollY) + "px"; ayr.style.height = (alt - ust) + "px";
       kelKat.appendChild(ayr);
     }
     function isaretGoster() {
