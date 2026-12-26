@@ -2,6 +2,7 @@
    ses/liste.json        {"kitap kodu":[sesi olan sayfalar]}
    DEPO/<kod>/<s>.mp3    sayfanın kaydı (yapay zekâ sesi); Cloudflare'deki depoda
    ses/<kod>/<s>.json    {k:[[paragraf, harf sırası, uzunluk, başlangıç sn, bitiş sn, cümle no], …]}
+   Osmanlıca kitap (kod başında "os") aynı kitabın Latince kaydını çalar; yalnız json'u ayrıdır.
    Yer, kitap metnindeki harf sırasıyla kayıtlıdır: sesi olan sayfanın metni değişirse json da yenilenmeli.
    Okunan yer metne dokunmadan, üstteki ince bir katmanla (#dnKat) gösterilir. */
 (function () {
@@ -138,7 +139,7 @@
     }
     if (window.rkAkar && rkAkar()) { var o = document.querySelector("#okKon .oyna"); if (o) o.click(); }   /* kendiliğinden kaydırma ile birlikte çalışmaz */
     s = sayfa; K = []; simdi = -1; sil(); elle = 0; var no = ++istek;
-    a.src = DEPO + kod + "/" + s + ".mp3" + SUR; cubuk(); cal(); kilitEkrani();   /* dokunuşla aynı anda başlatılmalı, yoksa telefon sesi engeller */
+    a.src = DEPO + kod.replace(/^os/, "") + "/" + s + ".mp3" + SUR; cubuk(); cal(); kilitEkrani();   /* dokunuşla aynı anda başlatılmalı, yoksa telefon sesi engeller */
     fetch(KOK + kod + "/" + s + ".json" + SUR).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { if (no === istek) { K = d.k || []; donBasla(); } })
       .catch(function () { if (no === istek && cub) ipucu("Okunan yer gösterilemiyor, ses devam ediyor"); });
   }
