@@ -1,7 +1,9 @@
-/* Hatim Panoları – okuma yerleri ana ekranı: Kur'an-ı Kerîm ve Hizbü'l-Hakaik (Büyük Cevşen) kitapları.
-   Hatim dışında okumak isteyenler için ekranın üstünde iki kitap kartı durur (isim yazmadan da açılır).
+/* Hatim Panoları – okuma yerleri ana ekranı: kitaplar.
+   Hatim dışında okumak isteyenler için ekranın üstünde iki büyük düğme durur (isim yazmadan da açılır):
+   solda Kur'an ve Evrad (içinde Kur'an-ı Kerîm, Hizbü'l-Hakaik, Hizbü'l-Kur'an, Tesbihat), sağda Risale-i Nur.
    – Kur'an-ı Kerîm: kaldığınız yer, işaretleriniz, sayfaya git, cüze git, sureye git.
    – Hizbü'l-Hakaik: kaldığınız yer, işaretiniz, 9 bölüm (ikiye bölünen yerler tek parça), tekrarlı okumalar.
+   – Hizbü'l-Kur'an: kaldığınız yer, işaretiniz, 30 bölüm.
    Kitap okumaları hatim takibine girmez; kaldığı yer ve işaretler hatim okumalarından ayrı saklanır (?iz=serbest).
    Ayrıca: gün başı / gün sonu saati geçmiş ve o günün yeri "Okudum" ile işaretlenmemişse üstte uyarı kartı. */
 (function () {
@@ -14,7 +16,7 @@
   var OKU = TABAN + "kuran-oku/";
   /* Okumadan geri dönülünce o kitabın ana menüsü açılır */
   var geri = function (k) { return location.origin + location.pathname + "?kitap=" + (k || "kuran"); };
-  var link = function (q) { return OKU + "?" + q + "&iz=serbest&geri=" + encodeURIComponent(geri(/(^|&)hz=/.test(q) ? "hizb" : "kuran")); };
+  var link = function (q) { return OKU + "?" + q + "&iz=serbest&geri=" + encodeURIComponent(geri(/(^|&)hz=/.test(q) ? "hizb" : /(^|&)hk=/.test(q) ? "hizbk" : "kuran")); };
   var cuzOf = function (p) { return p <= 20 ? 1 : Math.min(30, Math.floor((p - 1) / 20) + 1); };
   var cuzBas = function (c) { return c === 1 ? 1 : 20 * (c - 1) + 1; };
   var zaman = function (t) {
@@ -31,8 +33,8 @@
   var css = document.createElement("style");
   css.textContent =
     "#kitaplar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}" +
-    "#kitaplar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:70px;padding:12px 10px;border-radius:16px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:center}" +
-    "#kitaplar img{height:44px;width:auto;border-radius:3px;box-shadow:0 2px 5px rgba(0,0,0,.25)}#kitaplar img.rkana{height:50px;border-radius:0;box-shadow:none}#kitaplar b{font-size:1.05rem;font-weight:800;line-height:1.15}#kitaplar small{display:none}" +
+    "#kitaplar button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:104px;padding:10px 8px;border-radius:16px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:left}" +
+    "#kitaplar img{flex:none;height:82px;width:auto}#kitaplar b{min-width:0;font-size:1.12rem;font-weight:800;line-height:1.15}#kitaplar small{display:none}" +
     "#kitaplar button:active{transform:scale(.98)}" +
     ".kpanel{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;animation:kpGel .2s ease}" +
     "@keyframes kpGel{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}" +
@@ -74,6 +76,7 @@
     ".rkkut{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:100px;padding:8px 4px;border-radius:14px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:center}" +
     ".rkkut .i{display:flex;justify-content:center;width:100%}.rkkut img{width:92%;max-width:120px;height:auto;aspect-ratio:240/368}.rkkut b{font-size:.92rem;font-weight:800;line-height:1.15}" +
     ".rkkut:active{transform:scale(.97)}.rkkut.sade{opacity:.5;cursor:default;border-style:dashed}.rkkut small{margin-top:-4px;font-size:.8rem;font-weight:700;opacity:.75}" +
+    ".evgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.evgrid .rkkut{justify-content:flex-start;gap:8px;min-height:0;padding:14px 8px 12px;border-radius:16px}.evgrid .rkkut img{width:auto;max-width:92%;height:172px;aspect-ratio:auto;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.28)}.evgrid .rkkut b{font-size:1.12rem}.evgrid .rkkut small{margin-top:-2px;font-size:.88rem}" +
     ".rkNot{margin:0 4px 14px;font-size:.92rem;font-weight:600;opacity:.8;text-align:center}.rkNot[hidden]{display:none}" +
     ".kpBas:has(.rkYazi) b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpBas .rkYazi{margin-left:auto;display:flex;flex:none;padding:3px;border-radius:999px;border:1.5px solid #d9ad3f;background:rgba(0,0,0,.18)}" +
     ".kpBas .rkYazi button{width:auto;white-space:nowrap;height:34px;padding:0 11px;border:0;border-radius:999px;background:none;color:#f3e3b5;font:700 .9rem system-ui}.kpBas .rkYazi button.on{background:#f3d68a;color:#174534;font-weight:800}";
@@ -98,7 +101,7 @@
     d.querySelector(".kpBas button").onclick = function () { history.back(); };
     return k;
   }
-  function kapat() { var d = yigin.pop(); if (d) d.remove(); if (!yigin.length) { document.documentElement.style.overflow = ""; aktif = ""; } }
+  function kapat() { var d = yigin.pop(); if (d) d.remove(); if (yigin.length < taban) { taban = yigin.length; aktif = taban ? "evrad" : ""; } if (!yigin.length) document.documentElement.style.overflow = ""; }
   /* Okumaya geçerken alt paneller (cüz, sure, sayfa, işaretler) kapatılır: okumadan geri gelince kitabın ana menüsü görünür */
   var bekleyen = null;
   addEventListener("popstate", function () {
@@ -107,14 +110,15 @@
     if (!hedef) { try { sessionStorage.removeItem("hp_kitap_ac"); } catch (e) {} document.documentElement.classList.remove("kDon"); }   /* menü açılmadan yine geri basıldı: menü sonradan açılmasın */
     if (bekleyen) { var u = bekleyen; bekleyen = null; location.href = u; }
   });
-  var aktif = "";
+  var aktif = "", taban = 0;   /* taban: açık kitabın ana menüsü kaçıncı panel (Kur'an ve Evrad içindekilerde 2, Risale-i Nur'da 1) */
+  var MENU = { kuran: function (yd) { kuranMenu(yd); }, hizb: function (yd) { hizbMenu(yd); }, hizbk: function (yd) { hizbkMenu(yd); }, risale: function (yd) { risaleMenu(yd); } };
   addEventListener("pageshow", function (e) { if (e.persisted) { try { sessionStorage.removeItem("hp_kitap_ac"); } catch (x) {}
     /* okumadan geri gelince kitabın menüsü yeni kaldığı yerle yeniden çizilir (eski yer görünmesin) */
-    if (yigin.length === 1 && (aktif === "kuran" || aktif === "hizb" || aktif === "risale")) { var a = aktif, eski = yigin.pop(); if (a === "kuran") kuranMenu(true); else if (a === "hizb") hizbMenu(true); else risaleMenu(true); if (eski) eski.remove(); } } });   /* yenisi eskisinin üstüne konup sonra eskisi kaldırılır: arada ana ekran görünmez */
+    if (yigin.length && yigin.length === taban && MENU[aktif]) { var eski = yigin.pop(); MENU[aktif](true); if (eski) eski.remove(); } } });   /* yenisi eskisinin üstüne konup sonra eskisi kaldırılır: arada ana ekran görünmez */
   function git(u) {
     /* sayfa önbellekten değil yeniden açılırsa da kitabın menüsü açılsın */
     if (aktif) try { sessionStorage.setItem("hp_kitap_ac", aktif); } catch (e) {}
-    if (yigin.length > 1) { bekleyen = u; history.go(-(yigin.length - 1)); setTimeout(function () { if (bekleyen) { var x = bekleyen; bekleyen = null; while (yigin.length > 1) kapat(); location.href = x; } }, 600); return; }
+    if (yigin.length > taban) { bekleyen = u; history.go(-(yigin.length - taban)); setTimeout(function () { if (bekleyen) { var x = bekleyen; bekleyen = null; while (yigin.length > taban) kapat(); location.href = x; } }, 600); return; }
     location.href = u;
   }
   function kk(ikon, bas, alt, f, cls) {
@@ -148,7 +152,7 @@
     w.appendChild(kk('<svg width="18" height="22" viewBox="0 0 18 22" aria-hidden="true"><path d="M2 1h10l4 4v16H2z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2" stroke-linejoin="round"/><path d="M5 9h8M5 12.5h8M5 16h6" stroke="#245e4a" stroke-width="1.4"/></svg>', "Sayfaya git", "1–604 arası sayfa numarası", sayfaPanel));
     w.appendChild(kk('<svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><g fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2" stroke-linejoin="round"><rect x="1.5" y="3" width="5" height="16" rx="1"/><rect x="8.5" y="1" width="5" height="18" rx="1"/><rect x="15.5" y="4" width="5" height="15" rx="1"/></g></svg>', "Cüze git", "30 cüz", cuzPanel));
     w.appendChild(kk('<svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true"><path d="M12 4C9 1.6 5 1.4 1.5 2.4v15c3.5-1 7.5-.8 10.5 1.6 3-2.4 7-2.6 10.5-1.6v-15C19 1.4 15 1.6 12 4z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 4v15" stroke="#245e4a" stroke-width="1.3"/></svg>', "Sureye git", "114 sure · adla ya da numarayla arayın", surePanel));
-    panel("Kur'an-ı Kerîm", w, yd === true);
+    panel("Kur'an-ı Kerîm", w, yd === true); taban = yigin.length;
   }
   /* Birden çok işaret: tek düğme; dokununca işaretler altında açılır, yeniden dokununca kapanır (Kur'an ve Risale-i Nur ortak) */
   function isaretAcilir(kap, L, satir, yenile) {
@@ -265,7 +269,42 @@
     if (is && is.hz) w.appendChild(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', is.ad || "İşaretiniz", "Sayfa " + is.p, function () { git(link("hz=" + is.hz + (is.tum ? "&tum=1" : "") + "&ay=" + is.v)); }));
     w.appendChild(baslik("Bölümler"));
     BOLUM.forEach(function (b, i) { w.appendChild(kk('<svg width="36" height="36" viewBox="-18 -18 36 36" aria-hidden="true"><g fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2"><rect x="-11" y="-11" width="22" height="22"/><rect x="-11" y="-11" width="22" height="22" transform="rotate(45)"/></g><circle r="9" fill="#d9ad3f"/><text y="6" text-anchor="middle" font-size="16.5" font-weight="900" fill="#1a4434" font-family="system-ui,sans-serif">' + (i + 1) + '</text></svg>', b[1], "Sayfa " + b[2], function () { git(link(bl(b[0]) + "&bas=1")); })); });
-    panel("Hizbü'l-Hakaik", w, yd === true);
+    panel("Hizbü'l-Hakaik", w, yd === true); taban = yigin.length;
+  }
+
+  /* ================= Hizbü'l-Kur'an ================= */
+  /* Hatimdeki 30 bölüm (veri/hizbk.json, tk 30): başladığı sure ve sayfa. Okuma ?hk=…&iz=serbest ile açılır; hatim takibine girmez. */
+  var HKB = [["Fâtiha", 1], ["Âl-i İmrân", 6], ["Nisâ", 11], ["En'âm", 15], ["A'râf", 20], ["Yûnus", 25], ["Ra'd", 29], ["Nahl", 35], ["İsrâ", 40], ["Tâhâ", 45], ["Hac", 50], ["Nûr", 55], ["Neml", 60], ["Ankebût", 65], ["Lokmân", 70],
+    ["Ahzâb", 75], ["Yâsîn", 80], ["Zümer", 85], ["Mü'min", 90], ["Şûrâ", 95], ["Câsiye", 99], ["Fetih", 104], ["Tûr", 108], ["Kamer", 113], ["Hadîd", 118], ["Teğâbün", 123], ["Meâric", 127], ["İnsan", 132], ["Abese", 136], ["A'lâ", 141]];
+  function hizbkMenu(yd) { if (yd && yd.target) yd = false; aktif = "hizbk";
+    var w = document.createElement("div"), son = J("hk_serbest_sonyer", null), is = J("hk_serbest_isaret", null), bl = function (n) { return "hk=" + n + "&hkp=30"; };
+    if (son && son.hk) w.appendChild(kk('<svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 21s7-7.2 7-12.5A7 7 0 0 0 3 8.5C3 13.8 10 21 10 21z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2" stroke-linejoin="round"/><circle cx="10" cy="8.5" r="2.6" fill="#245e4a"/></svg>', "Kaldığınız yer", [son.ad, "s. " + son.p, zaman(son.t)], function () { var s2 = J("hk_serbest_sonyer", null) || son; git(link(bl(s2.hk))); }, "vurgu"));
+    if (is && is.hk) w.appendChild(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', is.ad || "İşaretiniz", "Sayfa " + is.p, function () { git(link(bl(is.hk) + "&ay=" + is.v)); }));
+    w.appendChild(baslik("Bölümler"));
+    var g = document.createElement("div"); g.className = "kgrid"; g.style.gridTemplateColumns = "repeat(3,1fr)"; w.appendChild(g);
+    HKB.forEach(function (b, i) {
+      var d = document.createElement("button"); d.type = "button"; d.style.aspectRatio = "auto"; if (son && son.hk === i + 1) d.className = "su";
+      d.innerHTML = (i + 1) + '<small style="font-size:.88rem;opacity:.9">' + esc(b[0]) + "</small><small>s. " + b[1] + "</small>"; d.setAttribute("aria-label", (i + 1) + ". bölüm, " + b[0] + ", sayfa " + b[1]);
+      d.onclick = function () { git(link(bl(i + 1) + "&bas=1")); }; g.appendChild(d);
+    });
+    panel("Hizbü'l-Kur'an", w, yd === true); taban = yigin.length;
+  }
+
+  /* ================= Kur'an ve Evrad (ana ekrandaki soldaki düğme) ================= */
+  /* sırası, adları ve görünürlüğü yönetici panosundan değiştirilir (metin.js, "evrad" grubu). ac olmayan kitap soluk durur, açılmaz */
+  var EVRAD = { kitap_kuran: { im: "kitap-kuran.webp", ac: "kuran" }, kitap_hizb: { im: "kitap-hizb.webp", ac: "hizb" }, kitap_hizbk: { im: "kitap-hizbk.webp", ac: "hizbk" }, kitap_tesbihat: { im: "kitap-tesbihat.webp" } };
+  var EV_AD = { kitap_kuran: "Kur'an-ı Kerîm", kitap_hizb: "Hizbü'l-Hakaik", kitap_hizb_alt: "Büyük Cevşen", kitap_hizbk: "Hizbü'l-Kur'an", kitap_tesbihat: "Namaz Tesbihatı", kitap_tesbihat_alt: "Hazırlanıyor", kitap_evrad: "Kur'an ve Evrad", kitap_risale: "Risale-i Nur" };
+  var evT = function (k) { return window.HPMetin ? HPMetin.T(k) : EV_AD[k] || ""; };
+  var evSira = function () { return (window.HPMetin ? HPMetin.gorunen("evrad") : Object.keys(EVRAD)).filter(function (k) { return EVRAD[k]; }); };
+  function evradMenu(yd) { if (yd && yd.target) yd = false; aktif = "evrad";
+    var g = document.createElement("div"); g.className = "evgrid";
+    evSira().forEach(function (k) {
+      var x = EVRAD[k], b = document.createElement("button"), alt = k === "kitap_hizb" || k === "kitap_tesbihat" ? evT(k + "_alt") : ""; b.type = "button"; b.className = "rkkut" + (x.ac ? "" : " sade"); b.dataset.k = k;
+      b.innerHTML = '<span class="i"><img src="' + TABAN + "ikon/" + x.im + '" alt="" decoding="sync"></span><b>' + esc(evT(k)) + "</b>" + (alt ? "<small>" + esc(alt) + "</small>" : "");
+      if (x.ac) b.onclick = function () { MENU[x.ac](); }; else b.setAttribute("aria-disabled", "true");
+      g.appendChild(b);
+    });
+    panel(window.HPMetin ? HPMetin.ham("kitap_evrad") || EV_AD.kitap_evrad : EV_AD.kitap_evrad, g, yd === true); taban = yigin.length;
   }
 
   /* ================= Risale-i Nur Külliyatı ================= */
@@ -338,7 +377,7 @@
       d.onclick = function () { LSs("rk_liste_yazi", i ? "osm" : "latin"); yaziSec(i === 1); };
     });
     yaziSec((LSg("rk_liste_yazi") || LSg("rk_yazi")) === "osm");   /* rk_yazi: Risale okuma sayfasının yazı boyu; seçim eskiden yanlışlıkla oraya yazılıyordu */
-    panel("Risale-i Nur", w, yd === true).parentNode.querySelector(".kpBas").appendChild(sec);
+    panel("Risale-i Nur", w, yd === true).parentNode.querySelector(".kpBas").appendChild(sec); taban = yigin.length;
   }
   /* Önceden konmuş, isim verilmemiş işaretlere bölüm (yoksa kitap) ismi verilir: bolum.js, her işaret için bir kez */
   function rkIsaretAdla(yenile) {
@@ -382,19 +421,14 @@
   function kartlar() {
     var d = document.createElement("div"); d.id = "kitaplar";
     /* adları, sırası ve görünürlüğü yönetici panosundan (Okuma Uygulaması) değiştirilir */
-    var M = window.HPMetin, T = function (k) { return M ? M.T(k) : k; };
-    var KART = {
-      kitap_kuran: '<button type="button" data-k="kuran"><img src="' + TABAN + 'ikon/kitap-kuran.jpg" alt="" decoding="sync"><b>' + esc(T("kitap_kuran")) + '</b><small>' + esc(T("kitap_kuran_alt")) + '</small></button>',
-      kitap_hizb: '<button type="button" data-k="hizb"><img src="' + TABAN + 'ikon/kitap-hizb.jpg" alt="" decoding="sync"><b>' + esc(T("kitap_hizb")) + '</b><small>' + esc(T("kitap_hizb_alt")) + '</small></button>',
-      kitap_risale: '<button type="button" data-k="risale"><img class="rkana" src="' + TABAN + 'ikon/kitap-risale.webp?v=2" alt="" decoding="sync"><b>' + esc(T("kitap_risale")) + '</b><small>' + esc(T("kitap_risale_alt")) + '</small></button>'
-    };
-    var sira = M ? M.gorunen("kitaplar") : ["kitap_kuran", "kitap_hizb", "kitap_risale"];
-    rkKapakOnYukle();
-    d.innerHTML = sira.map(function (k) { return KART[k] || ""; }).join("");
-    d.style.gridTemplateColumns = "repeat(" + Math.max(1, sira.length) + ",1fr)";
-    var a = d.querySelector('[data-k="kuran"]'), b = d.querySelector('[data-k="hizb"]'), c = d.querySelector('[data-k="risale"]');
-    if (a) a.onclick = function () { kuranMenu(); };
-    if (b) b.onclick = function () { hizbMenu(); };
+    var kart = function (k, ac, im) { return '<button type="button" data-k="' + ac + '"><img src="' + TABAN + "ikon/" + im + '" alt="" decoding="sync"><b>' + esc(evT(k)).replace(/-/g, "\u2011") + "</b></button>"; };   /* "Risale-i" satır sonunda bölünmesin */
+    var KART = { kitap_evrad: evSira().length ? kart("kitap_evrad", "evrad", "kitap-evrad.webp") : "", kitap_risale: kart("kitap_risale", "risale", "kitap-risale-ana.webp") };
+    var sira = (window.HPMetin ? HPMetin.gorunen("kitaplar") : ["kitap_evrad", "kitap_risale"]).filter(function (k) { return KART[k]; });
+    rkKapakOnYukle(); evSira().forEach(function (k) { new Image().src = TABAN + "ikon/" + EVRAD[k].im; });
+    d.innerHTML = sira.map(function (k) { return KART[k]; }).join("");
+    d.style.gridTemplateColumns = "repeat(" + Math.max(1, sira.length) + ",minmax(0,1fr))";
+    var a = d.querySelector('[data-k="evrad"]'), c = d.querySelector('[data-k="risale"]');
+    if (a) a.onclick = function () { evradMenu(); };
     if (c) c.onclick = function () { risaleMenu(); };
     return d;
   }
@@ -449,9 +483,9 @@
     if (!document.getElementById("kitaplar") && !kartYok) ana.insertBefore(kartlar(), ana.firstChild);
     if (!document.getElementById("kUyari") && ana.querySelector("a.yer")) { var u = uyari(); if (u) ana.insertBefore(u, ana.firstChild); }
     var ac = null; try { ac = sessionStorage.getItem("hp_kitap_ac"); } catch (e) {}
-    if (ac && !yigin.length) { try { sessionStorage.removeItem("hp_kitap_ac"); } catch (e) {} var yd = !!(history.state && history.state.kp); var nv = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {}; if (!yd && nv.type === "back_forward") { document.documentElement.classList.remove("kDon"); return; }   /* geriyle ana ekrana inilmişse menü açılmaz */ if (ac === "hizb") hizbMenu(yd); else if (ac === "risale") risaleMenu(yd); else kuranMenu(yd); }
+    if (ac && !yigin.length) { try { sessionStorage.removeItem("hp_kitap_ac"); } catch (e) {} var yd = !!(history.state && history.state.kp); var nv = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {}; if (!yd && nv.type === "back_forward") { document.documentElement.classList.remove("kDon"); return; }   /* geriyle ana ekrana inilmişse menü açılmaz */ if (ac === "risale") risaleMenu(yd); else { var kp = yd ? +history.state.kp : 0; evradMenu(kp > 0); yigin[0].style.animation = "none"; if (MENU[ac]) { MENU[ac](kp > 1); yigin[1].style.animation = "none"; } } }   /* kitabın menüsü, Kur'an ve Evrad sayfasının üstünde açılır */
   }
   var ana = document.getElementById("liste");
   if (ana) { new MutationObserver(function () { setTimeout(yerlestir, 0); }).observe(ana, { childList: true }); setTimeout(yerlestir, 0); setTimeout(yerlestir, 3000); }
-  window.HPKitap = { kuran: kuranMenu, hizb: hizbMenu };
+  window.HPKitap = { kuran: kuranMenu, hizb: hizbMenu, hizbk: hizbkMenu, evrad: evradMenu };
 })();

@@ -28,12 +28,14 @@
     ["Okuma yerleri ekranı", "liste_baslik", "Başlık ({ad} = okuyucunun adı)", "📖 {ad}"],
     ["Okuma yerleri ekranı", "liste_alt", "Alt başlık (boşsa gösterilmez)", ""],
     ["Okuma yerleri ekranı", "liste_son", "Listenin sonundaki dua", "Allah kabul etsin. 🌹"],
-    ["Kitaplar", "kitap_kuran", "Kur'an kartının adı", "Kur'an-ı Kerîm"],
-    ["Kitaplar", "kitap_kuran_alt", "Kur'an kartının alt yazısı", "Sayfa, cüz, sure"],
-    ["Kitaplar", "kitap_hizb", "Cevşen kartının adı", "Büyük Cevşen"],
-    ["Kitaplar", "kitap_hizb_alt", "Cevşen kartının alt yazısı", "Hizbü'l-Hakaik"],
-    ["Kitaplar", "kitap_risale", "Risale-i Nur kartının adı", "Risale-i Nur"],
-    ["Kitaplar", "kitap_risale_alt", "Risale-i Nur kartının alt yazısı", "13 kitap"],
+    ["Kitaplar", "kitap_evrad", "Kur'an ve Evrad düğmesinin adı", "Kur'an ve Evrad"],
+    ["Kitaplar", "kitap_risale", "Risale-i Nur düğmesinin adı", "Risale-i Nur"],
+    ["Kitaplar", "kitap_kuran", "Kur'an'ın adı", "Kur'an-ı Kerîm"],
+    ["Kitaplar", "kitap_hizb", "Hizbü'l-Hakaik'ın adı", "Hizbü'l-Hakaik"],
+    ["Kitaplar", "kitap_hizb_alt", "Hizbü'l-Hakaik'ın alt yazısı", "Büyük Cevşen"],
+    ["Kitaplar", "kitap_hizbk", "Hizbü'l-Kur'an'ın adı", "Hizbü'l-Kur'an"],
+    ["Kitaplar", "kitap_tesbihat", "Tesbihat'ın adı", "Namaz Tesbihatı"],
+    ["Kitaplar", "kitap_tesbihat_alt", "Tesbihat'ın alt yazısı", "Hazırlanıyor"],
     ["Ayarlar: Hatim al, bırak", "ayar_hatim_baslik", "Başlık", "Hatim al, bırak"],
     ["Ayarlar: Hatim al, bırak", "ayar_hatim_al", "Hatim al satırı", "Hatim al"],
     ["Ayarlar: Hatim al, bırak", "ayar_hatim_al_alt", "Hatim al satırının alt yazısı", "Kur'an · Üç Aylar · Cevşen · Mübarek gün"],
@@ -107,9 +109,12 @@
   ];
   /* Bölümler: g = sıra grubu, gizlenebilir; aynı gruptakilerin sırası panodan değiştirilir */
   var B = [
-    ["kitaplar", "kitap_kuran", "Kur'an-ı Kerîm kartı"],
-    ["kitaplar", "kitap_hizb", "Büyük Cevşen kartı"],
-    ["kitaplar", "kitap_risale", "Risale-i Nur Külliyatı kartı"],
+    ["kitaplar", "kitap_evrad", "Kur'an ve Evrad düğmesi"],
+    ["kitaplar", "kitap_risale", "Risale-i Nur Külliyatı düğmesi"],
+    ["evrad", "kitap_kuran", "Kur'an-ı Kerîm"],
+    ["evrad", "kitap_hizb", "Hizbü'l-Hakaik (Büyük Cevşen)"],
+    ["evrad", "kitap_hizbk", "Hizbü'l-Kur'an"],
+    ["evrad", "kitap_tesbihat", "Namaz Tesbihatı"],
     ["yeral", "kuran", "Dönerli Kur'an Hatmi"],
     ["yeral", "kuran30", "Aylık Kur'an Hatmi"],
     ["yeral", "kuranhf", "Haftalık Kur'an Hatmi"],
@@ -129,7 +134,7 @@
     ["ekran", "gunluk_imza", "Bildirim kartında imza"],
     ["ekran", "kitaplar_liste", "Okuma yerleri ekranında kitap kartları"]
   ];
-  var GRUP_AD = { kitaplar: "Kitap kartları", yeral: "Hatimden yer al sayfasındaki hatimler", ekran: "Diğer bölümler" };
+  var GRUP_AD = { kitaplar: "Kitap düğmeleri", evrad: "Kur'an ve Evrad içindeki kitaplar", yeral: "Hatimden yer al sayfasındaki hatimler", ekran: "Diğer bölümler" };
   var V = {}; M.forEach(function (x) { V[x[1]] = x[3]; });
 
   var LSg = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -187,5 +192,5 @@
     }
   };
   window.HPMetin = H;
-  if (DUZ) { var sc = document.createElement("script"); sc.src = String((document.currentScript || {}).src || "metin.js").replace(/metin\.js.*$/, "duzen.js?v=20261224t1"); document.head.appendChild(sc); }
+  if (DUZ) { var sc = document.createElement("script"); sc.src = String((document.currentScript || {}).src || "metin.js").replace(/metin\.js.*$/, "duzen.js?v=20261226ev1"); document.head.appendChild(sc); }
 })();

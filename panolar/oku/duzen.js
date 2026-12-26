@@ -11,7 +11,7 @@
   /* yazı → bulunduğu bölüm (gizlenebilen / sırası değişen) */
   function bolumBul(k, el) {
     var B = {
-      kitap_kuran: "kitap_kuran", kitap_kuran_alt: "kitap_kuran", kitap_hizb: "kitap_hizb", kitap_hizb_alt: "kitap_hizb",
+      kitap_evrad: "kitap_evrad", kitap_risale: "kitap_risale", kitap_kuran: "kitap_kuran", kitap_hizb: "kitap_hizb", kitap_hizb_alt: "kitap_hizb", kitap_hizbk: "kitap_hizbk", kitap_tesbihat: "kitap_tesbihat", kitap_tesbihat_alt: "kitap_tesbihat",
       hatim_kuran: "kuran", bilgi_kuran: "kuran", hatim_kuran30: "kuran30", bilgi_kuran30: "kuran30", hatim_kuranhf: "kuranhf", bilgi_kuranhf: "kuranhf", hatim_ucaylar: "ucaylar", bilgi_ucaylar: "ucaylar", hatim_cevsen: "cevsen", bilgi_cevsen: "cevsen",
       kayit_soru: "kayit_ol", kayit_dugme: "kayit_ol", kayitsiz_kayit_soru: "kayit_ol",
       kayitsiz_soru: "kayitsiz_giris", kayitsiz_dugme: "kayitsiz_giris",
@@ -25,7 +25,7 @@
   var bolumGrup = function (b) { var x = M.BOLUMLER.filter(function (y) { return y[1] === b; })[0]; return x ? x[0] : null; };
   var bolumAd = function (b) { var x = M.BOLUMLER.filter(function (y) { return y[1] === b; })[0]; return x ? x[2] : b; };
   var etiket = function (k) { var x = M.METINLER.filter(function (y) { return y[1] === k; })[0]; return x ? x[0] + " · " + x[2] : k; };
-  var kap = function (el) { return el.closest(".hatim, #kitaplar > button, .secim") || el; };
+  var kap = function (el) { return el.closest(".hatim, #kitaplar > button, .evgrid > button, .secim") || el; };
 
   /* ---------- işaretli yazıları parçalara çevir ---------- */
   function temizle(t) { return String(t).replace(ISARET, ""); }
@@ -172,7 +172,7 @@
   function menu(s) {
     kapat(); secili = s; s.classList.add("hpd-sec");
     var k = s.getAttribute("data-hk"), t = taslakAl(), deger = M.ham(k), vs = M.varsayilan(k), degisik = deger !== vs;
-    var b = bolumBul(k, s), g = b && bolumGrup(b), gz = b && !!t.gizli[b], sira = g ? M.sira(g) : [], yer = b ? sira.indexOf(b) : -1, siraliMi = g === "kitaplar" || g === "yeral";
+    var b = bolumBul(k, s), g = b && bolumGrup(b), gz = b && !!t.gizli[b], sira = g ? M.sira(g) : [], yer = b ? sira.indexOf(b) : -1, siraliMi = g === "kitaplar" || g === "evrad" || g === "yeral";
     var d = document.createElement("div"); d.id = "hpdM";
     d.innerHTML = '<p class="e">' + esc(etiket(k)) + "</p>" +
       '<textarea rows="' + Math.min(6, Math.max(2, Math.ceil(deger.length / 34) + deger.split("\n").length - 1)) + '">' + esc(deger) + "</textarea>" +
