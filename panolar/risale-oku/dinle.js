@@ -105,7 +105,7 @@
   /* okunan sayfaya git ve oradan takip et */
   function yereGit() {
     takipte = true; elle = 0; var e = document.getElementById("s" + s);
-    if (e && bakilan !== s) { if (window.rkSayfaAc) rkSayfaAc(e, 3); e.scrollIntoView({ block: "start" }); }
+    if (e && bakilan !== s) { if (window.rkSayfaAc) rkSayfaAc(e); e.scrollIntoView({ block: "start" }); }
     if (simdi < 0 && K.length) simdi = bul(a.currentTime);
     ciz(true);
   }
