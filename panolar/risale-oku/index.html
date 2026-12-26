@@ -15,9 +15,9 @@
 <script src="../oku/pinc.js?v=20261226a"></script>
 <script src="lugat.js?v=20261225b"></script>
 <script src="baslik.js?v=20261226b"></script>
-<script src="resim.js?v=20261225a"></script>
+<script src="resim.js?v=20261226b"></script>
 <script src="dinle.js?v=20261226i"></script>
-<script src="yer.js?v=20261226k"></script>
+<script src="yer.js?v=20261226m"></script>
 <script>/* kitabın metni, sayfanın kalanı beklenmeden istenir */
 (function () { var k = (new URLSearchParams(location.search).get("k") || "").replace(/[^a-z]/g, ""); if (k) { window.rkVeri = fetch("veri/" + k + ".json?v=" + (window.HPYer ? HPYer.metin(k) : 0)); rkVeri.then(function (r) { window.HPGuncelEkSaat = Date.parse(r.headers.get("last-modified")) || 0; }).catch(function () {}); } })();</script>
 <script>
@@ -1866,7 +1866,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         var b = sf.kapak ? null : baslikYaz(p, sf.s, ix), sinif = sf.kapak ? "k" + ix : b && b.sinif || (hitabMi(sf, ix) ? "klb" : "");
         return '<p data-ix="' + ix + '"' + (sagdanMi(p) ? ' dir="rtl"' : "") + (sinif ? ' class="' + sinif + '"' : "") + ">" + (sf.kapak ? arapSar(p, sagdanMi(p)) : b ? b.ic : icBaslik(parcaYaz(p, sagdanMi(p)))) + "</p>";
       }).join("") + "</div>";
-      if (window.HPResim) HPResim.koy(KOD, sf.s, d, sf.l || sf.m);
+      if (window.HPResim) HPResim.koy(KOD, sf.s, d, sf.l || sf.m, kitap.sur ? sf.rs || {} : null);
       hepsi.appendChild(d);
     });
     ic.appendChild(hepsi);

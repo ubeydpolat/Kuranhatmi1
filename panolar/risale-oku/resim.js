@@ -1,6 +1,7 @@
 /* Kitaplardaki resimler. Kitap verisine (veri/*.json) dokunmaz: işaretlerin ve renklerin yeri harf sırasına bağlıdır.
    Satır: [sayfa, dosya eki, en, boy, resim altı yazısından bir parça]. Resim, o parçanın geçtiği paragrafın üstüne konur;
-   parça yazılmamışsa sayfanın ilk paragrafının üstüne. Dosya: resim/<kitap>-<ek>.webp. Osmanlıca nüsha (os<kitap>) aynı resimleri kullanır. */
+   parça yazılmamışsa sayfanın ilk paragrafının üstüne. Dosya: resim/<kitap>-<ek>.webp. Osmanlıca nüsha (os<kitap>) aynı resimleri kullanır;
+   onun sayfaları ayrı olduğu için yeri kitap verisinde durur (rs: { dosya eki: üstüne geleceği paragraf }). */
 window.HPResim = (function () {
   "use strict";
   var RESIM = { tarihce: [
@@ -38,13 +39,13 @@ window.HPResim = (function () {
     [724, "724", 462, 461],
     [739, "739", 630, 279]
   ] };
-  /* sayfa: .sayfa öğesi; metin: paragrafların Latin harfli yazısı */
-  function koy(kod, no, sayfa, metin) {
-    var kitap = kod.replace(/^os/, ""), L = (RESIM[kitap] || []).filter(function (r) { return r[0] === no; }); if (!L.length) return;
+  /* sayfa: .sayfa öğesi; metin: paragrafların Latin harfli yazısı; rs: Osmanlıca sayfadaki resimlerin yeri (ayrı sayfalı kitapta, resimsiz sayfada {}) */
+  function koy(kod, no, sayfa, metin, rs) {
+    var kitap = kod.replace(/^os/, ""), L = (RESIM[kitap] || []).filter(function (r) { return rs ? rs[r[1]] != null : r[0] === no; }); if (!L.length) return;
     var m = sayfa.querySelector(".metinD"), P = m.querySelectorAll("p[data-ix]");
     metin.forEach(function (t, i) { if (t.trim() === "@" && P[i]) P[i].classList.add("resimYer"); });   /* programdan kalan resim yeri işareti: yazıda durur, görünmez */
     L.forEach(function (r) {
-      var i = r[4] ? metin.findIndex(function (t) { return t.indexOf(r[4]) >= 0; }) : 0, d = document.createElement("div"), g = new Image();
+      var i = rs ? rs[r[1]] : r[4] ? metin.findIndex(function (t) { return t.indexOf(r[4]) >= 0; }) : 0, d = document.createElement("div"), g = new Image();
       d.className = "resim"; g.alt = ""; g.loading = "lazy"; g.decoding = "async"; g.draggable = false; g.width = r[2]; g.height = r[3];
       g.style.setProperty("--en", r[2]); g.style.setProperty("--oran", r[2] / r[3]);
       g.src = "resim/" + kitap + "-" + r[1] + ".webp"; d.appendChild(g); m.insertBefore(d, i < 0 ? null : P[i]);
