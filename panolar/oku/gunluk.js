@@ -92,7 +92,8 @@
   /* okuma yerleri ekranındaki kartlar + okuma sayfasının bıraktığı özet (ko_tk_ozet) */
   function yerler() {
     var A = hpYerler();   /* sunucudaki sırayla (sira.js) */
-    if (!A.length) return [];
+    var SHK = []; try { SHK = HPSahsi.kalan(); } catch (e) {}   /* Şahsî Kur'an Hatmi'nin önceki günleri (sahsi.js) */
+    if (!A.length && !SHK.length) return [];
     var K = LSj("hp_oku_yerler", []) || [], OZ = LSj("ko_tk_ozet", {}) || {}, kalan = [], bugun = [], uzun = [], son = [], Y = [];
     try { Y = HPBild.durum().Y; } catch (e) {}
     [].forEach.call(A, function (a, i) {
@@ -105,6 +106,7 @@
       son = son.concat(A.son);
       if (!(o && o.ok && o.e >= BUGUN) && !a.getAttribute("data-ara")) bugun.push({ a: a, y: yer || ad });
     });
+    kalan = kalan.concat(SHK);
     var L = [];
     if (kalan.length) L.push({ id: "y:kalan", s: "⏳", y: T("gk_kalan"), alt: kalan.length + " yer ▾", R: kalan.sort(function (a, b) { return b.s - a.s; }) });   /* karta dokununca yerler sıralanır */
     if (bugun.length) L.push({ id: "y:bugun", s: "📖", y: T("gk_bugun", { yer: bugun.map(function (x) { return x.y; }).join(", ") }), alt: son.length ? son.join(", ") + " için bugün son gün" : "", git: bugun.length === 1 ? bugun[0].a.href : "", b: bugun.length === 1 ? T("gk_oku") : "" });

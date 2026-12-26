@@ -508,7 +508,7 @@
   function uyari() {
     if (!window.HPBild) return null;
     var d = HPBild.durum(), KL = []; try { KL = window.HPKalan ? HPKalan() : []; } catch (e) {}   /* KL: önceki günlerden okunmamış yerler */
-    if (!d.toplam || !(d.okunmadi || d.bilgi.length || KL.length)) return null;
+    if (!(d.okunmadi || d.bilgi.length || KL.length)) return null;
     var bil = !d.okunmadi;   /* yalnız haftalık/aylık yer kaldıysa uyarı değil, kalan gün ve sayfa yazılır */
     /* bugünün saati geçmiş son okuma hatırlatması (⚙ Ayarlar → Bildirimler); akşam 18'den sonrakiler "gün sonu" */
     var s = (d.plan || []).filter(function (x) { return x.tur === "o" && x.g === d.g && x.t <= Date.now(); }).pop(); if (!s) return null;
@@ -529,7 +529,7 @@
       var sh = window.HPSahsi && HPSahsi.bildirimY && HPSahsi.bildirimY();
       return [].filter.call(document.querySelectorAll("#liste a.yer.hs, #shKart, #liste .hkKart"), function (a) {
         var i = a.tagName === "A" ? +a.getAttribute("data-i") : -1; if (a.querySelector(".dr.tm")) return false;
-        if (a.id === "shKart") return !!(sh && !sh.ok); if (i < 0) return !a.hasAttribute("data-ara");
+        if (a.id === "shKart") { var A = sh && HPBild.ayir([sh], d.g); return !!(A && (A.okunmadi || (bil && A.bilgi.length))); } if (i < 0) return !a.hasAttribute("data-ara");
         return bil || !!(d.Y[i] && HPBild.ayir([d.Y[i]], d.g).okunmadi);
       });
     };
@@ -554,7 +554,7 @@
     var M = window.HPMetin, kartYok = M && (!M.gorunen("kitaplar").length || (ana.querySelector("a.yer") && !M.goster("kitaplar_liste")));
     if (!document.getElementById("kitaplar") && !kartYok) ana.insertBefore(kartlar(), ana.firstChild);
     anaIsaretYerlestir();
-    if (!document.getElementById("kUyari") && ana.querySelector("a.yer")) { var u = uyari(); if (u) ana.insertBefore(u, ana.firstChild); }
+    if (!document.getElementById("kUyari") && ana.querySelector("a.yer,#shKart,.hkKart")) { var u = uyari(); if (u) ana.insertBefore(u, ana.firstChild); }
     var ac = null; try { ac = sessionStorage.getItem("hp_kitap_ac"); } catch (e) {}
     if (ac && !yigin.length) { try { sessionStorage.removeItem("hp_kitap_ac"); } catch (e) {} var yd = !!(history.state && history.state.kp); var nv = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {}; if (!yd && nv.type === "back_forward") { document.documentElement.classList.remove("kDon"); return; }   /* geriyle ana ekrana inilmişse menü açılmaz */ if (ac === "risale") risaleMenu(yd); else { var kp = yd ? +history.state.kp : 0; evradMenu(kp > 0); yigin[0].style.animation = "none"; if (MENU[ac]) { MENU[ac](kp > 1); yigin[1].style.animation = "none"; } } }   /* kitabın menüsü, Kur'an ve Evrad sayfasının üstünde açılır */
   }
