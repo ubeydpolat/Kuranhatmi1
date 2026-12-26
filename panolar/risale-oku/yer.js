@@ -113,6 +113,8 @@ window.HPYer = (function () {
       if (y.bas && !o.ix && !o.kel) { delete o.ix; delete o.off; delete o.kel; o.bas = 1; }
       return o;
     },
+    /* kitabın metin sürümü: metin bu sayıyla istenir (sw.js) */
+    metin: function (kod) { return SURUM[kod] || 0; },
     surumler: function () { return oku(YK, {}); },
     /* yedekten gelen kayıtlar: yedeğin alındığı sürümden bugüne taşınır */
     yedek: function (L, S, renk) {   /* renk: 1 renkli yerler, "isaret" yer işaretleri (yer, kaydın kendisidir) */
