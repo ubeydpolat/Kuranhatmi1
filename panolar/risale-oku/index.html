@@ -17,7 +17,7 @@
 <script src="baslik.js?v=20261226a"></script>
 <script src="resim.js?v=20261225a"></script>
 <script src="dinle.js?v=20261226f"></script>
-<script src="yer.js?v=20261226b"></script>
+<script src="yer.js?v=20261226c"></script>
 <script>
 /* Renk tonları: 🌙/☀️ düğmesine basılı tutunca gündüz ve gece için ayrı ton seçilir (hp_ton_g / hp_ton_k); diğer okuma sayfalarıyla ortak */
 window.HPTon = {
@@ -1777,7 +1777,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   window.HPGuncelEk = "veri/" + KOD + ".json";   /* guncel.js: yönetici, açık kitabın düzeltilen metnini de görsün */
   fetch("veri/" + KOD + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (k) {
     /* metin düzeltilmişse işaretler önce yeni yerlerine taşınır (yer.js) */
-    return (window.HPYer ? HPYer.hazirla(KOD, q.get("off") != null) : Promise.resolve(null)).then(function (f) { yerTasi = f; basla(k); });
+    return (window.HPYer ? HPYer.hazirla(KOD, q.get("off") != null, k.sur) : Promise.resolve(null)).then(function (f) { yerTasi = f; basla(k); });
   }).catch(function () {
     $("#icerik").innerHTML = '<div class="yuk">Bu kitap henüz yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.</div>';
   });
@@ -2953,6 +2953,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     var hedefS = +q.get("s") || 0, hedefIsaret = null, hedefVurgu = false, hedefSatir = false;
     if (q.get("ay") === "1") { var is0 = buKitabinIsaretleri(); if (is0.length) hedefIsaret = is0[is0.length - 1]; }
     else if (hedefS && q.get("off") != null) { hedefIsaret = { s: hedefS, ix: +q.get("ix") || 0, off: +q.get("off") || 0, len: +q.get("len") || 0 }; if (yerTasi) hedefIsaret = yerTasi(hedefIsaret); hedefVurgu = true; }
+    else if (hedefS && yerTasi) hedefS = yerTasi({ s: hedefS }).s;
     if (!hedefS && !hedefIsaret) { var son0 = J(SONK, null); if (son0 && son0.s) { hedefS = son0.s; if (son0.ix != null) { hedefIsaret = { s: son0.s, ix: son0.ix, off: son0.off, len: 1 }; hedefSatir = true; } } }
     if (hedefIsaret) setTimeout(function () { isaretGit(hedefIsaret, hedefVurgu); isaretGoster(); if (hedefSatir) satiraOtur(hedefIsaret); }, 30);
     else if (hedefS) { var e0 = document.getElementById("s" + hedefS); if (e0) setTimeout(function () { e0.scrollIntoView({ block: "start" }); }, 30); }
