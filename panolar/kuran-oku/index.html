@@ -799,8 +799,8 @@ HPTon.uygula();
       if (v) { V.m[NS + p.id] = BUGUN; if (tur === "k") V.e[NS + p.id] = p.e; }
       else [p.id].concat(eski).forEach(function (id) { delete V.m[NS + id]; delete V.e[NS + id]; });
       sakla();
-      /* Okunan yerin kaldığı yeri silinir: yeniden açılınca yarım kalmış gibi ortadan ya da sondan değil, baştan açılır */
-      if (p.id === A.id) { bitti = !!v; if (v && (gunluk || C === A.c)) { [YERK, YERK + "_ad", YERK + "_t", YERK + "_o", KP + "son_" + C].forEach(function (x) { LS.set(x, ""); }); } }
+      /* Okunan cüzün kaldığı yeri silinir: yeniden açılınca yarım kalmış gibi ortadan değil, baştan açılır */
+      if (tur === "k" && p.id === A.id) { bitti = !!v; if (v && C === A.c) { [YERK, YERK + "_ad", YERK + "_t", YERK + "_o", KP + "son_" + C].forEach(function (x) { LS.set(x, ""); }); } }
       if (AILE) { if (window.HPAile) HPAile.ebIsaret(AILE.k, AILE.y, [PANO_TUR, p.id, p.ad, p.s, p.e], v); }
       else if (window.HPAile) { eski.forEach(function (id) { HPAile.isaret(PANO_TUR, id, "", 0, 0, 0); }); var oy = olcY(p); HPAile.isaret(PANO_TUR, p.id, p.ad, p.s, p.e, v, oy.pano + "|" + oy.y); }   /* aile takibi açıksa (oku/aile.js) */
       /* panolardaki "Okuma özeti" için sunucuya da bildirilir (internet yoksa sonra yeniden denenir) */
@@ -959,7 +959,7 @@ HPTon.uygula();
       if (tur === "k" ? C !== A.c : tur === "c" && HZ !== A.b) return null;
       var o = olcY(A); return { pano: o.pano, y: o.y, yer: A.ad, gs: A.s, ge: A.e, ok: isaretli(A) };
     }
-    return { olcum: olcum, ciz: yenile, bitti: function () { return bitti && (gunluk || C === A.c); }, okunmus: function () { return isaretli(A); }, okundu: function () { return tur === "k" && C === A.c && isaretli(A); }, tur: tur, kazada: kazada || ileride, kgun: kazada || ileride ? A.s : 0, cikisSor: cikisSor };
+    return { olcum: olcum, ciz: yenile, bitti: function () { return bitti && C === A.c; }, okundu: function () { return tur === "k" && C === A.c && isaretli(A); }, tur: tur, kazada: kazada || ileride, kgun: kazada || ileride ? A.s : 0, cikisSor: cikisSor };
   })();
   var HZS = {};   /* yer no → kitap sayfası */
   var AR = "٠١٢٣٤٥٦٧٨٩";
@@ -1862,8 +1862,6 @@ HPTon.uygula();
   function yereDon(bilgiYeri) {
     var v = +LS.get(YERK) || 0;
     if (!v || !ayEl(v)) return false;
-    /* okunup işaretlenmiş yerin son sayfasında kalınmışsa okuma bitmiştir: baştan açılır */
-    if (bilgiYeri && TK && TK.okunmus()) { var sy = document.querySelectorAll("#icerik .sayfa"); if (sy.length && ayEl(v).closest(".sayfa") === sy[sy.length - 1]) return false; }
     var ilk = document.querySelector(".ay"); if (ilk && +ilk.dataset.v === v && bilgiYeri) return false;
     /* bilgiYeri yoksa (kitap okumasında "Kaldığınız yer") bilgi şeridi konmaz, yalnız aynı görünüme dönülür */
     if (bilgiYeri) { var b = document.createElement("div"); b.className = "bilgi";
