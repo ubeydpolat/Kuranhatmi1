@@ -329,6 +329,14 @@ HPTon.uygula();
   details.izah > summary::after { content:" ›"; }
   details.izah[open] > summary::after { content:" ⌄"; }
   details.izah > div { padding:0 8px 6px; }
+  /* Tesbihat (?ts=…): ne zaman okunacağını söyleyen satırlar ve dokundukça sayan zikir kutuları */
+  .tsN { margin:10px 2px 2px; color:var(--soft); font-size:.95rem; line-height:1.4; }
+  .zikir { display:block; width:100%; margin:6px 0 10px; padding:4px 10px 10px; text-align:center; color:inherit; background:var(--card); border:1.5px solid var(--altin); border-radius:14px; cursor:pointer; touch-action:pan-y; }
+  .zikir:active { background:var(--serit); }
+  .zikir .metin { line-height:2.1; text-align:center; } .zikir .serit { background:none !important; box-shadow:none !important; }
+  .zikir .say { display:inline-block; min-width:92px; padding:4px 14px; border-radius:99px; background:var(--dB,#fbf0d6); color:var(--dY,#245e4a); border:1px solid var(--altin); font-size:1.05rem; font-weight:800; font-variant-numeric:tabular-nums; }
+  .zikir.bitti .say { background:var(--ust); color:var(--ustyazi); }
+  html.tamS .tsN { margin:4px 10px 0; font-size:.85rem; line-height:1.3; } html.tamS .zikir { margin:3px 0 5px; padding:0 8px 5px; } html.tamS .zikir .metin { line-height:1.9; } html.tamS .zikir .say { padding:1px 12px; font-size:.95rem; }
   .osm { font-family:"KuranYazi","MushafYazi",serif; font-size:calc(var(--yazi,30px) * .68); line-height:2.4; color:var(--soft); word-spacing:-.12em; }
   .dz { font-family:"KuranYazi",serif; }
   /* Cevşen babı içindeki kısım numaraları (yuvarlak içinde Arapça rakam) ve diğer bölümlerde kısımlar arası süs (surelerdeki ayet süsü gibi) */
@@ -638,6 +646,8 @@ HPTon.uygula();
   if (YARI === 2 && !q.get("s") && !LS.get(KP + "son_" + C)) q.set("s", String(20 * (C - 1) + 1 + Math.floor((C < 30 ? 20 : 24) / 2)));
   /* Hizbü'l-Hakaik: ?hz=1..14 → Cevşen hatmindeki bölüm; kaldığı yer ve işaret her bölüme ayrı */
   var HZ = parseInt(q.get("hz") || "", 10); if (!(HZ >= 1 && HZ <= 14)) HZ = 0;
+  /* Tesbihat: ?ts=sabah|ogle|ikindi|aksam|yatsi|dualar|yasin (../evrad/tesbihat/metin.json) */
+  var TS = (/^[a-z]{3,10}$/.exec(q.get("ts") || "") || [""])[0];
   /* Bölme ayarı (✂) yalnız Cevşen panosunun "Bölme ayarı" menüsünden açılan linkte (?bolme=1) etkin; normal okumada çıkmaz */
   var BOLME = q.get("bolme") === "1";
   /* Cevşen hatmi okuyucu linki: ?hr=bölüm.gün.yön → o gün okunan bölümden her gün bir sonrakine geçilir */
@@ -645,7 +655,7 @@ HPTon.uygula();
     var m = String(q.get("hr") || "").split("."), a = +m[0], d = +m[1], y = +m[2] || 1; if (!(a >= 1 && a <= 14) || !(d > 0)) return;
     HZ = ((a - 1 + (BUGUN - d) * y) % 14 + 14) % 14 + 1;
   })();
-  window.koTamK = HZ ? "hp_tam_sayfa_c" : "hp_tam_sayfa";   /* tam sayfa seçimi Büyük Cevşen'de ayrı tutulur */
+  window.koTamK = HZ || TS ? "hp_tam_sayfa_c" : "hp_tam_sayfa";   /* tam sayfa seçimi Büyük Cevşen ve Tesbihat'ta ayrı tutulur */
   /* ===== Okuma takibi (okuyucu linki, ?y=1): sonda “Okudum ✓”; işaretlenmemiş önceki yerler üstte nazikçe hatırlatılır =====
      Kur'an hatmi (?c&t&k): her cüz dönemi (cuma–perşembe; Ramazan'da her gün) · Cevşen (?hr): her gün o günün bölümü ·
      Üç Aylar (?p&g=1): her gün aynı yerler. İşaretler bu cihazda, okuyucunun adına göre saklanır.
@@ -1154,7 +1164,7 @@ HPTon.uygula();
   }
   function lafz(t) { return t.replace(/(\S*لّٰه[\u064B-\u0652\u0670]*(?:م[\u064B-\u0652]*)?)/g, '<span class="lafz">$1</span>'); }
   function ayAdi(v) {
-    if (HZ) return HZS[v] ? "Sayfa " + HZS[v] + (v % 1 ? " · başlık" : "") : "";
+    if (HZ || TS) return HZS[v] ? "Sayfa " + HZS[v] + (v % 1 ? " · başlık" : "") : "";
     var su = SURE && SURE[Math.floor(v / 1000)], n = v % 1000; if (!su) return "";
     return n === 0 ? su.tr + " Sûresi adı" : n === 0.5 ? su.tr + " Sûresi besmelesi" : su.tr + " " + n;
   }
@@ -1165,7 +1175,7 @@ HPTon.uygula();
   function ayGit(v, yan, o) { var el = ayEl(v); if (!el) return false; oynadi = false; var y = el.getBoundingClientRect().top + scrollY - (window.koUst ? window.koUst() : 120) + (+o || 0); scrollTo(0, Math.max(0, y)); if (yan) { el.classList.remove("yan"); void el.offsetWidth; el.classList.add("yan"); } return true; }
   function isaretCiz() {
     [].forEach.call(document.querySelectorAll(".ay.isaret"), function (e) { e.classList.remove("isaret"); });
-    if (SERB && !HZ && !PQ && !HKQ) { isListe().forEach(function (x) { var el = ayEl(x.v); if (el) el.classList.add("isaret"); }); return; }
+    if (SERB && !HZ && !TS && !PQ && !HKQ) { isListe().forEach(function (x) { var el = ayEl(x.v); if (el) el.classList.add("isaret"); }); return; }
     var v = +LS.get(ISK) || 0, el = v && ayEl(v); if (el) el.classList.add("isaret");
   }
   /* Ekranın üstünde görünen ilk ayet */
@@ -1183,6 +1193,7 @@ HPTon.uygula();
     if (v && SERB) {
       var sf = gorunen(), p = sf ? +sf.dataset.p : 0;
       if (HZ) LS.set("hz_serbest_sonyer", JSON.stringify({ hz: HZ, tum: TUM ? 1 : 0, ad: HZ_SIMDI, p: p, t: Date.now() }));
+      else if (TS) LS.set("ts_serbest_sonyer", JSON.stringify({ ts: TS, ad: TS_AD, p: p, t: Date.now() }));
       else if (HKQ) LS.set("hk_serbest_sonyer", JSON.stringify({ hk: HKQ, ad: ayAdi(v), p: p, t: Date.now() }));
       else if (!PQ) LS.set(KP + "sonyer", JSON.stringify({ c: C, v: v, ad: ayAdi(v), p: p, t: Date.now() }));
     }
@@ -1726,11 +1737,11 @@ HPTon.uygula();
   /* uzun basışta telefonun kendi menüsü (kopyala/ara) çıkmasın */
   $("#icerik").addEventListener("contextmenu", function (ev) { if (ev.target.closest(".ay")) ev.preventDefault(); });
   function ayMenu(a) {
-    if (SERB && !HZ && !PQ && !HKQ) return ayMenuKitap(a);
+    if (SERB && !HZ && !TS && !PQ && !HKQ) return ayMenuKitap(a);
     var v = +a.dataset.v, var_ = +LS.get(ISK) === v;
     var d = document.createElement("div"); d.className = "perde";
     var eski = +LS.get(ISK) || 0;
-    d.innerHTML = '<div class="kutu imenu"><h3>' + esc(ayAdi(v)) + (HZ || v % 1 || v % 1000 === 0 ? "" : ". ayet") + "</h3>" +
+    d.innerHTML = '<div class="kutu imenu"><h3>' + esc(ayAdi(v)) + (HZ || TS || v % 1 || v % 1000 === 0 ? "" : ". ayet") + "</h3>" +
       (var_ ? '<button class="d" data-i="sil" type="button">İşareti kaldır</button>'
         : eski ? '<p style="text-align:center;margin:0 0 4px;color:var(--soft)">Şu anki işaret: ' + esc(ayAdi(eski) || "başka bir yerde") + '</p><button class="d" data-i="koy" type="button">' + KRD + ' İşareti buraya taşı</button>'
         : '<button class="d" data-i="koy" type="button">' + KRD + ' Buraya işaret koy</button>') +
@@ -1740,8 +1751,9 @@ HPTon.uygula();
     d.onclick = function (e) {
       var b = e.target.closest("button"); if (e.target === d) return d.remove(); if (!b) return; d.remove();
       if (b.dataset.i === "koy") { LS.set(ISK, v); isaretCiz(); if (SERB && HZ) { var sf = a.closest(".sayfa"); LS.set("hz_serbest_isaret", JSON.stringify({ hz: HZ, tum: TUM ? 1 : 0, v: v, ad: HZ_SIMDI, p: sf ? +sf.dataset.p : 0, t: Date.now() })); }
+        if (TS) { var st = a.closest(".sayfa"); LS.set("ts_serbest_isaret", JSON.stringify({ ts: TS, v: v, ad: TS_AD, p: st ? +st.dataset.p : 0, t: Date.now() })); }
         if (SERB && HKQ) { var sk = a.closest(".sayfa"); LS.set("hk_serbest_isaret", JSON.stringify({ hk: HKQ, v: v, ad: ayAdi(v), p: sk ? +sk.dataset.p : 0, t: Date.now() })); } }
-      else if (b.dataset.i === "sil") { LS.set(ISK, ""); isaretCiz(); if (SERB && HZ) LS.set("hz_serbest_isaret", ""); if (SERB && HKQ) LS.set("hk_serbest_isaret", ""); }
+      else if (b.dataset.i === "sil") { LS.set(ISK, ""); isaretCiz(); if (SERB && HZ) LS.set("hz_serbest_isaret", ""); if (SERB && HKQ) LS.set("hk_serbest_isaret", ""); if (TS) { var ti = {}; try { ti = JSON.parse(LS.get("ts_serbest_isaret") || "{}") || {}; } catch (x) {} if (ti.ts === TS) LS.set("ts_serbest_isaret", ""); } }
       else if (b.dataset.i === "bol") hzBolSor(v);
       else if (b.dataset.i === "bol0") hzBolSor(0);
     };
@@ -1791,7 +1803,7 @@ HPTon.uygula();
     document.body.appendChild(d);
   }
   $("#isaretBtn").onclick = function () {
-    if (SERB && !HZ && !PQ && !HKQ) {
+    if (SERB && !HZ && !TS && !PQ && !HKQ) {
       /* Kitap okumasında işaret listesi: dokununca gider; ✎ adını değiştirir; 🗑 onay sorup siler */
       var o = document.createElement("div"); o.className = "perde";
       o.innerHTML = '<div class="kutu imenu"><h3>' + KRD + ' İşaretlerim</h3><div class="isL"></div><button class="d acik" data-i="x" type="button">Kapat</button></div>';
@@ -1829,7 +1841,7 @@ HPTon.uygula();
       document.body.appendChild(o); return;
     }
     var d = document.createElement("div"); d.className = "perde";
-    d.innerHTML = '<div class="kutu imenu"><h3>' + KRD + ' İşaret</h3><p style="text-align:center;margin:0 0 6px">' + (v ? "İşaretli " + (HZ ? "yer" : "ayet") + " (" + esc(ayAdi(v)) + ") bu okumada yok." : "Henüz işaret yok.") + "<br>" + (HZ ? "Okuduğunuz satırın" : "Bir ayetin") + " üzerine basılı tutup “Buraya işaret koy” deyin.</p>" +
+    d.innerHTML = '<div class="kutu imenu"><h3>' + KRD + ' İşaret</h3><p style="text-align:center;margin:0 0 6px">' + (v ? "İşaretli " + (HZ || TS ? "yer" : "ayet") + " (" + esc(ayAdi(v)) + ") bu okumada yok." : "Henüz işaret yok.") + "<br>" + (HZ || TS ? "Okuduğunuz satırın" : "Bir ayetin") + " üzerine basılı tutup “Buraya işaret koy” deyin.</p>" +
       '<button class="d acik" type="button">Tamam</button></div>';
     d.onclick = function () { d.remove(); };
     document.body.appendChild(d);
@@ -2058,8 +2070,8 @@ HPTon.uygula();
     document.body.appendChild(d);
   }
   $("#sayfaBil").onclick = function () { kuranSec(false); };
-  $("#bas").onclick = function () { if (!HZ && !PQ) kuranSec(true); };
-  if (!HZ && !PQ) $("#bas").classList.add("sec");
+  $("#bas").onclick = function () { if (!HZ && !TS && !PQ) kuranSec(true); };
+  if (!HZ && !TS && !PQ) $("#bas").classList.add("sec");
 
   /* ===== Parçalı okuma: ?p=cüz_s.a_s.a_s.a,... (okumaya başlanan yer _ size ait yerin başı _ son ayet) — yerler Kur'an sırasıyla tek sayfada ===== */
   var PQ = q.get("p");
@@ -2880,6 +2892,97 @@ HPTon.uygula();
     };
   }
 
+  /* ===== Tesbihat (?ts=…): beş vaktin tesbihatı, diğer dualar, Yâsîn Sûresi =====
+     Metin: ../evrad/tesbihat/metin.json; satırlar [tür, …] — l: başlık, n: tarif, b: besmele, a: dua, z: sayılan zikir [yazı, adet, etiket], k: âyetler [[no, yazı], …]. Burada eklenen s: sûre adı, y: mushaf verisindeki âyetler.
+     Kitapta sayfa numarası olmadığından dualar mushaf sayfası büyüklüğünde sayfalara bölünür; Yâsîn mushaftaki sayfalarıyla (439–444) açılır. */
+  var TS_AD = "", TS_VAKIT = ["sabah", "ogle", "ikindi", "aksam", "yatsi"];
+  function yukleTs() {
+    $("#bas").textContent = "Tesbihat"; document.title = "Tesbihat";
+    $("#icerik").innerHTML = '<div class="yuk">Yükleniyor…</div>';
+    var al = function (u) { return fetch(u).then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
+    Promise.all([al("../evrad/tesbihat/metin.json?v=1")].concat(TS === "yasin" ? [al("veri/22.json"), al("veri/23.json")] : [])).then(function (v) {
+      var B = v[0].b, b = B.filter(function (x) { return x.id === TS; })[0]; if (!b) { TS = B[0].id; b = B[0]; }
+      cizTs(B, b, (v[1] || []).concat(v[2] || []).filter(function (a) { return a[0] === 36; }));
+    }).catch(function () { $("#icerik").innerHTML = '<div class="yuk">⚠ Yüklenemedi. İnternet bağlantınızı kontrol edip <a href="" onclick="location.reload();return false">yeniden deneyin</a>.</div>'; });
+  }
+  /* Bölümü sayfalara böler: [{p, x: satırlar}]. Uzun dua yalnız ۝ işaretinden, âyetler âyet sonundan bölünür; başlık ve tarif arkasındaki yazıdan ayrılmaz */
+  function tsSayfala(X) {
+    var DOLU = 19, P = [], H = [], cur = [], top = 0;
+    var boyu = function (t) { return t.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u08D0-\u08FF{}*]/g, "").length / 30; };
+    var bitir = function () {
+      var tasi = []; while (cur.length && /^[lnb]$/.test(cur[cur.length - 1][0])) tasi.unshift(cur.pop());
+      if (cur.length) { P.push(cur); H.push(top - tasi.length); } cur = tasi; top = tasi.length;
+    };
+    var koy = function (x, h) { if (cur.length && (top + h > DOLU || x[0] === "l" && top > DOLU * .75)) bitir(); cur.push(x); top += h; };
+    var bol = function (tur, L, h) {   /* parçalar sığdığı kadar aynı yazıda kalır */
+      var g = [], gh = 0, yaz = function () { if (g.length) koy([tur, g], Math.ceil(gh)); g = []; gh = 0; };
+      L.forEach(function (u) { var y = h(u); if (g.length && top + gh + y > DOLU) { yaz(); bitir(); } g.push(u); gh += y; }); yaz();
+    };
+    X.forEach(function (x) {
+      if (x[0] === "a") bol("a", x[1].split(/(?<= \*) /), boyu);
+      else if (x[0] === "k") bol("k", x[1], function (a) { return boyu(a[1]) + .1; });
+      else koy(x, x[0] === "z" ? Math.ceil(boyu(x[1])) + 1.5 : x[0] === "l" ? 1.6 : x[0] === "n" ? .6 : 1);
+    });
+    bitir(); if (cur.length) { if (P.length) P[P.length - 1] = P[P.length - 1].concat(cur); else P.push(cur); }
+    /* birlikte bir sayfaya sığan kısa komşu sayfalar birleşir */
+    for (var i = P.length - 1; i > 0; i--) if (H[i] + H[i - 1] <= DOLU * 1.1) { P[i - 1] = P[i - 1].concat(P[i]); H[i - 1] += H[i]; P.splice(i, 1); H.splice(i, 1); }
+    return P.map(function (x, i) { return { p: i + 1, x: x }; });
+  }
+  /* Zikir kutusuna dokundukça sayar; istenen sayıya gelince titrer. Bitince dokunulursa saymaya devam eder (isteyen 100) */
+  function tsSay(z) {
+    var n = +z.dataset.n, s = (+z.dataset.s || 0) + 1; z.dataset.s = s;
+    z.querySelector(".say").textContent = (s >= n ? "✓ " : "") + s + (s <= n ? " / " + n : ""); z.classList.toggle("bitti", s >= n);
+    if (s === n || s === 100) try { navigator.vibrate && navigator.vibrate(120); } catch (e) {}
+  }
+  function cizTs(B, b, Y) {
+    var v = 0, ad = TS_AD = TS_VAKIT.indexOf(b.id) >= 0 ? b.ad + " tesbihatı" : b.ad, yas = Y.length > 0, gr, html = "";
+    var bAd = function (x) { return TS_VAKIT.indexOf(x.id) >= 0 ? x.ad + " tesbihatı" : x.ad; };
+    HZS = {}; $("#bas").textContent = ad; document.title = ad + " · Tesbihat";
+    if (yas) { gr = []; Y.forEach(function (a) { var g = gr[gr.length - 1]; if (!g || g.p !== a[2]) gr.push(g = { p: a[2], x: [["y", []]] }); g.x[0][1].push(a); }); gr[0].x.unshift(["s"], ["b"]); }
+    else gr = tsSayfala(b.x);
+    gr.forEach(function (g, gi) {
+      var ay = function (h, v1) { HZS[v1] = g.p; return '<span class="ay" data-v="' + v1 + '">' + h + "</span>"; };
+      var yaz = function (t) { return hzNo(vakf(lafz(hzFars(yeh(esc(t.replace(/ \*/g, "\uE003\uE002"))))))).replace(/\{/g, '<span class="lafz">').replace(/\}/g, "</span>"); };
+      var parca = g.x.map(function (x) {
+        var k = x[0];
+        if (k === "s") return '<div class="sure ay" data-v="' + (HZS[.5] = g.p, .5) + '"><div class="ar">سُورَةُ يٰسٓ</div><div class="tr">Yâsîn Sûresi</div></div>';
+        if (k === "l") { HZS[v + .5] = g.p; return '<div class="sure ay" data-v="' + (v + .5) + '"><div class="tr" style="font-size:1rem;font-weight:800">' + esc(x[1]) + "</div></div>"; }
+        if (k === "n") return '<p class="tsN">' + esc(x[1]) + "</p>";
+        if (k === "b") return '<div class="besmele"><span class="serit">' + ay('بِسْمِ <span class="lafz">اللّٰهِ</span> الرَّحْمٰنِ الرَّحِيمِ', ++v) + "</span></div>";
+        if (k === "y") return '<div class="metin"><span class="serit">' + x[1].map(function (a) { HZS[++v] = g.p; return ayHtml(a, false).replace(/data-v="[^"]*"/, 'data-v="' + v + '"'); }).join("") + "</span></div>";
+        if (k === "k") return '<div class="metin"><span class="serit">' + x[1].map(function (a) { return ay(bagla(vakf(lafz(hzFars(yeh(esc(a[1]))))) + '\u00a0<span class="no">' + arSayi(a[0]) + "</span>"), ++v); }).join(" ") + "</span></div>";
+        if (k === "z") return '<button type="button" class="zikir" data-n="' + x[2] + '"><div class="metin"><span class="serit">' + ay(yaz(x[1]), ++v) + '</span></div><span class="say" aria-live="polite">' + esc(x[3] || x[2] + " defa") + "</span></button>";
+        return '<div class="metin"><span class="serit">' + x[1].map(function (u) { return ay(yaz(u), ++v); }).join(" ") + "</span></div>";
+      }).join("");
+      html += '<section class="sayfa hzS" id="s' + g.p + '" data-p="' + g.p + '">' + (gi ? '<div class="sbas sade"><span>Sayfa ' + g.p + "</span></div>" : '<div class="sbas"><span>' + esc(ad) + "</span><span>Sayfa " + g.p + "</span></div>") + parca + "</section>";
+    });
+    var ek = function (id) { return "?ts=" + id + "&bas=1&iz=serbest" + (GERI ? "&geri=" + encodeURIComponent(GERI) : "") + (OKUYUCU ? "&y=1" : ""); };
+    html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>' + esc(ad) + ' tamamlandı</h3><p style="color:var(--soft);margin:0">Allah kabul etsin.</p>' +
+      '<div style="margin-top:12px"><button class="d" id="hatmeDon" type="button" style="width:100%">← Okuma ekranına dön</button></div></div>';
+    $("#icerik").innerHTML = html; $("#hatmeDon").onclick = $("#geri").onclick;
+    [].forEach.call(document.querySelectorAll("#icerik .zikir"), function (z) { z.onclick = function () { if (!pinch && Date.now() - pinchSon > 500) tsSay(z); }; });
+    sayfalar = [].map.call(document.querySelectorAll("#icerik > .sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });
+    $("#sayfaBil").textContent = "Sayfa " + gr[0].p;
+    var sec = function (h, L, sinif, f) {
+      var d = document.createElement("div"); d.className = "perde";
+      d.innerHTML = '<div class="kutu"><h3>' + esc(h) + '</h3><div class="' + sinif + '">' + L.map(function (x) { return '<button type="button" data-d="' + x[0] + '"' + (x[2] ? ' class="su"' : "") + ">" + esc(x[1]) + "</button>"; }).join("") + "</div></div>";
+      d.onclick = function (e) { var t = e.target.closest("button"); if (e.target === d) return d.remove(); if (!t) return; d.remove(); f(t.dataset.d); };
+      document.body.appendChild(d);
+    };
+    $("#bas").classList.add("sec");
+    $("#bas").onclick = function () { sec("Bölüm seçin", tsSirala(B).map(function (x) { return [x.id, bAd(x), x.id === TS]; }), "plist", function (id) { if (id !== TS) location.replace(ek(id)); }); };
+    $("#sayfaBil").onclick = function () { var su = gorunen(); sec(ad + " – sayfa seçin", sayfalar.map(function (s) { return [s.p, s.p, s.el === su]; }), "sgrid", function (p) { git(+p); }); };
+    ISK = "ts_isaret_" + TS; YERK = "ts_yer_" + TS; isaretCiz(); ayracCiz();
+    var AYT = +q.get("ay") || 0, bas = q.get("bas") === "1";
+    if (AYT || bas) { q.delete("ay"); q.delete("bas"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {} }   /* sayfa yenilenirse kaldığı yer açılsın */
+    if (AYT && ayEl(AYT)) setTimeout(function () { oynadi = true; ayGit(AYT, true); yerKaydet(); }, 40);
+    else if (bas) { scrollTo(0, 0); oynadi = true; setTimeout(yerKaydet, 300); }
+    else if (!yereDon(null)) scrollTo(0, 0);
+    var t = 0;
+    window.onscroll = function () { if (t) return; t = setTimeout(function () { t = 0; var el = gorunen(); if (el) $("#sayfaBil").textContent = "Sayfa " + el.dataset.p; yerKaydet(); }, 200); };
+  }
+  /* Yâsîn Sûresi listenin en üstünde */
+  function tsSirala(B) { return B.filter(function (x) { return x.id === "yasin"; }).concat(B.filter(function (x) { return x.id !== "yasin"; })); }
   /* ===== Kullanım tarifi: okuma uygulaması linkiyle açılınca bir kez gösterilir; altta "Bir daha gösterme" ===== */
   var TARIFK = "ko_tarif_gizle";
   function tarifat() {
@@ -2887,15 +2990,15 @@ HPTon.uygula();
     var gun = q.get("g") === "1" || q.get("hr");
     var bolum = PQ
       ? "Üstteki başlığa (ya da sağdaki sayfa yazısına) dokununca size verilen yerlerin listesi açılır; birine dokunarak oraya gidersiniz."
-      : HZ ? "Soldaki bölüm adına dokununca bölüm listesi, sağdaki “Sayfa” yazısına dokununca o bölümün sayfaları açılır."
+      : HZ || TS ? "Soldaki bölüm adına dokununca bölüm listesi, sağdaki “Sayfa” yazısına dokununca o bölümün sayfaları açılır."
       : "Soldaki cüz adına dokununca cüz listesi (1–30), sağdaki “Sayfa” yazısına dokununca o cüzün sayfaları açılır.";
     var L = [
-      ["↕", "Kaydırma", "Yukarı-aşağı kaydırınca satırlar kayar. Sayfa çevirmek için yana çekin: sağa çekince sonraki, sola çekince önceki sayfa gelir. Satırlar yarım kesilmez. En üstteki sayfa numarasına basılı tutunca sayfa geçiş efektini, hızını ve çevirme yönünü (yukarı-aşağı ya da sağa-sola) seçebilirsiniz." + " Yazıya iki kez dokununca (ya da aynı kutudan) “" + (HZ ? "Tam ekran sayfa" : "Tam mushaf sayfası") + "” açılır, yine iki kez dokununca kapanır: her çevirişte bir " + (HZ ? "" : "mushaf ") + "sayfa" + (HZ ? "" : "sı") + " baştan sona gelir; sığmazsa yazı küçülür."],
+      ["↕", "Kaydırma", "Yukarı-aşağı kaydırınca satırlar kayar. Sayfa çevirmek için yana çekin: sağa çekince sonraki, sola çekince önceki sayfa gelir. Satırlar yarım kesilmez. En üstteki sayfa numarasına basılı tutunca sayfa geçiş efektini, hızını ve çevirme yönünü (yukarı-aşağı ya da sağa-sola) seçebilirsiniz." + " Yazıya iki kez dokununca (ya da aynı kutudan) “" + (HZ || TS ? "Tam ekran sayfa" : "Tam mushaf sayfası") + "” açılır, yine iki kez dokununca kapanır: her çevirişte bir " + (HZ ? "" : "mushaf ") + "sayfa" + (HZ ? "" : "sı") + " baştan sona gelir; sığmazsa yazı küçülür."],
       ["⇅", "Hızlı gitme", "Kaydırınca sağ kenarda ⇅ düğmesi belirir. Onu sürükleyerek uzak yerlere hızla gidersiniz; yanındaki balonda sayfa numarası görünür."],
       ["⛶", "Tam ekran", "Okurken üstteki başlık birkaç saniye sonra kendiliğinden gizlenir. Ekrana bir kez dokununca geri gelir. En üstteki namaz vaktine dokununca altı vakit büyük bir kartta açılır."],
-      [KRD, "İşaret koyma", "Bir " + (HZ ? "satırın" : "ayetin") + " üzerine parmağınızı yarım saniye basılı tutun ve “Buraya işaret koy”a dokunun; işaretli yer altın çerçeveyle görünür. Üstteki ' + KRD + ' düğmesi sizi işaretli yere götürür. Aynı yere yine basılı tutup işareti kaldırabilirsiniz."],
+      [KRD, "İşaret koyma", "Bir " + (HZ || TS ? "satırın" : "ayetin") + " üzerine parmağınızı yarım saniye basılı tutun ve “Buraya işaret koy”a dokunun; işaretli yer altın çerçeveyle görünür. Üstteki ' + KRD + ' düğmesi sizi işaretli yere götürür. Aynı yere yine basılı tutup işareti kaldırabilirsiniz."],
       ["🔵", "Kaldığınız yer", "Sayfadan çıkınca okuduğunuz yer kendiliğinden saklanır ve mavi çerçeveyle gösterilir; sayfayı tekrar açınca oradan devam edersiniz." + (gun ? " Bu okuma günlük olduğu için her yeni gün baştan başlar." : "")],
-      ["📑", HZ ? "Bölümlere ulaşma" : PQ ? "Yerlerinize ulaşma" : "Cüz ve sayfalara ulaşma", bolum],
+      ["📑", HZ || TS ? "Bölümlere ulaşma" : PQ ? "Yerlerinize ulaşma" : "Cüz ve sayfalara ulaşma", bolum],
       ["▶", "Otomatik kaydırma", "Yazıya bir kez dokunun; altta bir şerit çıkar. “▶ Kaydır” ile yazı kendiliğinden kayar (“Akarak”ta 5 saniye sonra başlar), “⏸ Dur” ile durur; ekrana parmağınız değince de durur. “〰 Akarak” yazı sürekli yavaşça akar, “⇣ Adım adım” yazı durur ve birkaç saniyede bir satır kayar; düğmeye dokunarak birinden ötekine geçersiniz. Kayarken − ve + ile hızı ayarlarsınız. Şeridin üstünde o yerde kaç sayfa kaldığı yazar."],
       ["↕", "Satır arası", "Yazıya bir kez dokunun; alttaki şeritte “↕ Orta” düğmesine her dokunuşta satır arası Dar, Orta ve Geniş arasında değişir."],
       ["🔍", "Yazı boyu", "İki parmağınızı yazının üzerinde açıp kapatarak yazıyı büyütüp küçültün."],
@@ -3067,10 +3170,10 @@ HPTon.uygula();
     if (x) { if (YARI && x.pano.indexOf("kuran") === 0) { var o = 20 * (C - 1) + 1 + Math.floor((C < 30 ? 20 : 24) / 2); x.dahil = function (s) { return YARI === 1 ? s.p < o : s.p >= o; }; } return x; }
     if (!sayfalar.length) return null;
     if (PQ && OKUYUCU && !TK && q.get("sh") !== "1") return { pano: "ucaylar", y: "u" + BUGUN, yer: "Üç Aylar yerleriniz", gs: BUGUN, ge: BUGUN, ok: 0 };
-    return { pano: "baska", serbest: 1, y: "b", yer: q.get("ortak") ? "Ortak okuma" : HKQ ? "Hizbü'l-Kur'an" : HZ ? "Hizbü'l-Hakaik" : q.get("sh") === "1" ? "Şahsî hatim" : "Kur'an-ı Kerîm", gs: BUGUN, ge: BUGUN, ok: 0 };
+    return { pano: "baska", serbest: 1, y: "b", yer: q.get("ortak") ? "Ortak okuma" : HKQ ? "Hizbü'l-Kur'an" : HZ ? "Hizbü'l-Hakaik" : TS ? "Tesbihat" : q.get("sh") === "1" ? "Şahsî hatim" : "Kur'an-ı Kerîm", gs: BUGUN, ge: BUGUN, ok: 0 };
   }
   addEventListener("load", function () { if (window.HPTakip && !AILE) HPTakip(olcumBilgi, function () { return sayfalar; }, (q.get("ad") || "").slice(0, 60)); });
-  if (HKQ) yukleHK(); else if (HZ) yukleHizb(); else if (PQ) yukleCoklu(); else yukle(C);
+  if (HKQ) yukleHK(); else if (HZ) yukleHizb(); else if (TS) yukleTs(); else if (PQ) yukleCoklu(); else yukle(C);
   /* ===== Okuma geçmişi (hp_gecmis): her okuma oturumu kendiliğinden kaydedilir — ne zaman, ne, hangi sayfalar, ne kadar süre.
      Süre yalnız ekran açıkken ve son 5 dakikada dokunma/kaydırma olduysa sayılır; 20 sn'den kısa oturumlar yazılmaz.
      Okuma uygulamasında ☰ Menü → 📊 Okuma geçmişi'nde gösterilir (bildirim.js). */
@@ -3083,7 +3186,7 @@ HPTon.uygula();
       var hb = String(q.get("hb") || "").split(" – ")[0].trim();
       if (q.get("oad")) return String(q.get("oad")).slice(0, 60);
       if (hb && OKUYUCU) return hb.slice(0, 60);
-      return HKQ ? "Hizbü'l-Kur'an" : HZ ? "Büyük Cevşen" : "Kur'an-ı Kerîm";
+      return HKQ ? "Hizbü'l-Kur'an" : HZ ? "Büyük Cevşen" : TS ? "Tesbihat" : "Kur'an-ı Kerîm";
     };
     var yer = function () { var t = document.querySelector(".tkrMod .tkrUst b"); return String((t && t.firstChild && t.firstChild.textContent) || ($("#bas") && $("#bas").textContent) || "").trim().slice(0, 60); };
     function kaydet() {
