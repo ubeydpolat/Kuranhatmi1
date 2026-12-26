@@ -2312,7 +2312,113 @@ const HatimYerAl = (function () {
     return { ids: hfTkIds_(), tamam: !!d.tamam };
   }
 
-  const ISLEMLER = ['hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
+  // ===================== SMS: panolardan ve Gençler sayfasından telefondaki SMS Gateway (SMSGate) uygulamasına =====================
+  /* smsGecit yalnız yönetici şifresiyle çalışır; SMSGate kullanıcı adı ve şifresi her istekte gelir, burada saklanmaz.
+     b: { is: dene | gonder | durum | iptal, u, p, m, since, tels }. Eskiden ayrı "SMS Aktarım" projesindeydi (Smsaktarim.gs). */
+  const SMSGATE = 'https://api.sms-gate.app/3rdparty/v1';
+  function smsGecit_(b) {
+    if (!sifreDogru_(b.k)) return { ok: false, hata: 'Panoların şifresi kabul edilmedi.' };
+    try {
+      if (!b.u || !b.p) throw new Error('Kullanıcı adı ve şifre eksik.');
+      const yetki = 'Basic ' + Utilities.base64Encode(String(b.u) + ':' + String(b.p), Utilities.Charset.UTF_8);
+      if (b.is === 'dene') return smsDene_(yetki);
+      if (b.is === 'gonder') return smsGonder_(yetki, b.m || []);
+      if (b.is === 'durum') return smsDurum_(yetki, b.since, b.tels || []);
+      if (b.is === 'iptal') return smsIptal_(yetki);
+      throw new Error('Bilinmeyen istek.');
+    } catch (e) { return { ok: false, hata: String((e && e.message) || e) }; }
+  }
+  /* SMSGate'in cevabından anlaşılır hata (kodu ve kısa açıklamasıyla) */
+  function smsHata_(r) {
+    var kod = r.getResponseCode(), ic = String(r.getContentText() || '').replace(/\s+/g, ' ').slice(0, 120);
+    if (kod === 401) return 'Kullanıcı adı ya da şifre yanlış (401). Programdaki Cloud Server bilgilerini harfi harfine girin.';
+    if (kod === 403) return 'SMSGate isteği reddetti (403): ' + ic;
+    return 'SMSGate cevap vermedi (' + kod + '): ' + ic;
+  }
+
+  /* Kullanıcı adı/şifre doğru mu, telefon bağlı mı */
+  function smsDene_(yetki) {
+    var r = UrlFetchApp.fetch(SMSGATE + '/devices', { headers: { Authorization: yetki }, muteHttpExceptions: true });
+    var kod = r.getResponseCode();
+    if (kod >= 300) return { ok: false, hata: smsHata_(r) };
+    var L = []; try { L = JSON.parse(r.getContentText()) || []; } catch (x) {}
+    if (!L.length) return { ok: false, hata: 'Hesaba bağlı telefon yok. Programda Cloud Server açık olmalı, Start Service’e dokunulmuş olmalı.' };
+    return { ok: true, cihaz: L[0].name || '' };
+  }
+
+  /* Son gönderilen SMS'lerin durumu: numara → son durum (Sent/Delivered = gitti, Failed = gitmedi, Pending/Processed = sırada).
+   * SMSGate, iletilen mesajlarda numarayı gizler (SHA-256 özetinin ilk 16 harfi). Bu yüzden panonun gönderdiği
+   * numaraların özetleri de hesaplanır ve gizli numaralar bunlarla eşleştirilir. */
+  function smsOzet_(t) {
+    return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t, Utilities.Charset.UTF_8)
+      .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('').slice(0, 16);
+  }
+  function smsDurum_(yetki, since, tels) {
+    var bas = since ? new Date(since) : new Date(Date.now() - 2 * 864e5);
+    if (isNaN(bas)) bas = new Date(Date.now() - 2 * 864e5);
+    var esle = {};
+    (tels || []).forEach(function (t) {
+      t = String(t || '').replace(/\D/g, ''); if (!t) return;
+      var yerel = /^90\d{10}$/.test(t) ? '0' + t.slice(2) : t;
+      ['+' + t, t, yerel].forEach(function (v) { esle[smsOzet_(v)] = t; esle[smsOzet_(v).toUpperCase()] = t; });
+    });
+    var d = {};
+    for (var ofs = 0; ofs < 1000; ofs += 100) {
+      var r = UrlFetchApp.fetch(SMSGATE + '/messages?limit=100&offset=' + ofs + '&sort=created_at&from=' + encodeURIComponent(bas.toISOString()),
+        { headers: { Authorization: yetki }, muteHttpExceptions: true });
+      if (r.getResponseCode() >= 300) { if (ofs) break; return { ok: false, hata: smsHata_(r) }; }
+      var L = []; try { L = JSON.parse(r.getContentText()) || []; } catch (x) {}
+      L.forEach(function (m) {
+        (m.recipients || []).forEach(function (k) {
+          var ham = String(k.phoneNumber || ''), tel = esle[ham] || ham.replace(/\D/g, '');
+          if (tel) d[tel] = { s: k.state || m.state, e: k.error || '' };
+        });
+      });
+      if (L.length < 100) break;
+    }
+    return { ok: true, d: d };
+  }
+
+  /* Henüz telefona geçmemiş (Pending) SMS'leri iptal eder. Telefonun sırasına almış olduğu mesajlar burada iptal edilemez. */
+  function smsIptal_(yetki) {
+    var bas = new Date(Date.now() - 2 * 864e5), idler = [];
+    for (var ofs = 0; ofs < 2000; ofs += 100) {
+      var r = UrlFetchApp.fetch(SMSGATE + '/messages?state=Pending&limit=100&offset=' + ofs + '&from=' + encodeURIComponent(bas.toISOString()),
+        { headers: { Authorization: yetki }, muteHttpExceptions: true });
+      if (r.getResponseCode() >= 300) { if (ofs) break; return { ok: false, hata: smsHata_(r) }; }
+      var L = []; try { L = JSON.parse(r.getContentText()) || []; } catch (x) {}
+      L.forEach(function (m) { if (m.id) idler.push(m.id); });
+      if (L.length < 100) break;
+    }
+    var iptal = 0, olmadi = 0;
+    idler.forEach(function (id) {
+      var r = UrlFetchApp.fetch(SMSGATE + '/messages/' + encodeURIComponent(id), { method: 'delete', headers: { Authorization: yetki }, muteHttpExceptions: true });
+      if (r.getResponseCode() < 300) iptal++; else olmadi++;
+    });
+    return { ok: true, iptal: iptal, olmadi: olmadi };
+  }
+
+  /* Her kişiye ayrı SMS: m = [{ tel: "905xxxxxxxxx", t: "metin" }] (en çok 50) */
+  function smsGonder_(yetki, m) {
+    if (!Array.isArray(m) || !m.length) throw new Error('Gönderilecek mesaj yok.');
+    var sonuc = [];
+    m.slice(0, 50).forEach(function (x, i) {
+      var tel = String(x && x.tel || '').replace(/\D/g, '');
+      if (tel.length < 10 || !x.t) { sonuc.push({ ok: false }); return; }
+      if (i) Utilities.sleep(300);
+      var r = UrlFetchApp.fetch(SMSGATE + '/messages', {
+        method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        headers: { Authorization: yetki },
+        payload: JSON.stringify({ textMessage: { text: String(x.t) }, phoneNumbers: ['+' + tel] })
+      });
+      var kod = r.getResponseCode();
+      if (kod === 401 || kod === 403) throw new Error(smsHata_(r));
+      sonuc.push({ ok: kod >= 200 && kod < 300, kod: kod });
+    });
+    return { ok: true, sonuc: sonuc };
+  }
+
+  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
@@ -2766,6 +2872,7 @@ const HatimYerAl = (function () {
     if (/^talep/.test(b.op)) return talep_(b);
     if (/^duyuru/.test(b.op)) return duyuru_(b);
     if (/^genc/.test(b.op)) return genc_(ic, b);
+    if (b.op === 'smsGecit') return smsGecit_(b);
     if (/^aile/.test(b.op)) return aile_(b);
     if (b.op === 'okundu') return okundu_(b);
     if (b.op === 'okumaIsaret') return okumaIsaret_(ic, b);

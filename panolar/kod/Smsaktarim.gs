@@ -1,4 +1,6 @@
 /**
+ * 26.12.2026'dan beri KULLANILMIYOR: bu iş Hatimyeral.gs içindeki smsGecit_'e taşındı, ayrı kurulum gerekmez.
+ *
  * SMS AKTARIM – Hatim panolarından SMS Gateway for Android (SMSGate) uygulamasına SMS iletir.
  * Panolar SMSGate'e doğrudan bağlanamaz (tarayıcı izin vermez); istek bu küçük web uygulaması üzerinden gider.
  * Kullanıcı adı ve şifre burada saklanmaz: panodaki "⚙ Otomatik SMS ayarı"ndan her istekle gelir.
