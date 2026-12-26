@@ -526,9 +526,9 @@
     w.querySelector(".x").onclick = sonra;
     /* sayıya giren her yer listede de olsun: hatim yerleri, Şahsî Kur'an Hatmi (#shKart), Hizbü'l-Kur'an (.hkKart) */
     var okunmayan = function () {
-      var n = 0, sh = window.HPSahsi && HPSahsi.bildirimY && HPSahsi.bildirimY();
+      var sh = window.HPSahsi && HPSahsi.bildirimY && HPSahsi.bildirimY();
       return [].filter.call(document.querySelectorAll("#liste a.yer.hs, #shKart, #liste .hkKart"), function (a) {
-        var i = a.tagName === "A" ? n++ : -1; if (a.querySelector(".dr.tm")) return false;
+        var i = a.tagName === "A" ? +a.getAttribute("data-i") : -1; if (a.querySelector(".dr.tm")) return false;
         if (a.id === "shKart") return !!(sh && !sh.ok); if (i < 0) return !a.hasAttribute("data-ara");
         return bil || !!(d.Y[i] && HPBild.ayir([d.Y[i]], d.g).okunmadi);
       });

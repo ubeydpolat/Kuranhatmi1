@@ -9,7 +9,7 @@
 window.HPYedek = (function () {
   "use strict";
   var K = "hp_yedek", ISK = "rk_serbest_isaretler", RNK = "rk_serbest_renkler", ATK = "rk_serbest_atiflar", KIS = "ko_iz_serbest_isaretler", YER = "rk_yer";
-  var AL = /^(rk_(?!yer$|yer_bekle$)|hz_(?!metin_v$|bolme)|hk_|ts_|evrad_|ko_(boy$|isik$|cuz$|son_|yer_k_|isaret_k_|hk_|iz_|tk$|tk_ozet$|serbest_)|hp_(tema|ton_g|ton_k|gecis|gecis_hiz|cevir_yan|tam_sor|osm_yazi|latin_yazi|sure_hedef|sure_oku_yok|gecmis|zikir|sahsi|hk_ok|bild2|ses_yer|talimat_gosterme)$|hp_(tam_sayfa|satir|renk_satir|kaydir|tkr_ipucu|yon_bilgi))/;
+  var AL = /^(rk_(?!yer$|yer_bekle$)|hz_(?!metin_v$|bolme)|hk_|ts_|evrad_|ko_(boy$|isik$|cuz$|son_|yer_k_|isaret_k_|hk_|iz_|tk$|tk_ozet$|serbest_)|hp_(tema|ton_g|ton_k|gecis|gecis_hiz|cevir_yan|tam_sor|osm_yazi|latin_yazi|sure_hedef|sure_oku_yok|gecmis|zikir|sahsi|hk_ok|bild2|ses_yer|yer_sira|talimat_gosterme)$|hp_(tam_sayfa|satir|renk_satir|kaydir|tkr_ipucu|yon_bilgi))/;
   var SIK = /^(hp_gecmis|hp_zikir|ko_tk|ko_tk_ozet|hz_son|ko_cuz)$|_son$|sonyer$|_son_|_yer_/;   /* okudukça değişenler: bunlar için sık yedek alınmaz */
   var EN_AZ = 3 * 36e5, ISLIK = 12e4, GUN = 864e5;
   var LSg = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
