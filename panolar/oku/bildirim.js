@@ -432,13 +432,13 @@
   }
 
   /* ===================== İnternetsiz okuma ===================== */
-  var INDIR_V = "10";
+  var INDIR_V = "11";
   var RISALE_KOD = ["asa", "barla", "emirdag", "icaz", "imankufur", "kastamonu", "lemalar", "mektubat", "mesnevi", "muhakemat", "oslemalar", "ossualar", "osmesnevi", "osicaz", "osasa", "ostarihce", "osbarla", "oskastamonu", "osemirdag", "ossikke", "osimankufur", "osmuhakemat", "osmektubat", "ossozler", "sikke", "sozler", "sualar", "tarihce"];
   function indir(zorla) {
     if (!window.caches || !navigator.onLine) return Promise.resolve(false);
     var son = +LSg("hp_indir_t") || 0;
     if (!zorla && LSg("hp_indir_v") === INDIR_V && Date.now() - son < 7 * G) return Promise.resolve(true);
-    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/ayarlar.js", "oku/silsor.js", "oku/bolum.js", "oku/tamsor.js", "oku/pinc.js", "oku/kitap.js", "oku/sure.js", "oku/yeral.js", "oku/sahsi.js", "oku/hizbk.js", "oku/gunluk.js", "oku/hata.js", "oku/geri.js", "oku/guncel.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kitap-kuran.jpg", "ikon/kitap-hizb.jpg", "ikon/kitap-risale.webp?v=2", "kuran-oku/veri/sure-bilgi.json",
+    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/ayarlar.js", "oku/silsor.js", "oku/bolum.js", "oku/tamsor.js", "oku/pinc.js", "oku/kitap.js", "oku/sure.js", "oku/yeral.js", "oku/sahsi.js", "oku/hizbk.js", "oku/gunluk.js", "oku/hata.js", "oku/geri.js", "oku/guncel.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kitap-evrad.webp", "ikon/kitap-risale-ana.webp", "ikon/kitap-kuran.webp", "ikon/kitap-hizb.webp", "ikon/kitap-hizbk.webp", "ikon/kitap-tesbihat.webp", "kuran-oku/veri/sure-bilgi.json",
       "kuran-oku/osman-taha-harfler.ttf", "kuran-oku/osman-taha-harekeler.ttf", "kuran-oku/osman-taha.woff2", "kuran-oku/scheherazade.woff2",
       "kuran-oku/veri/sureler.json", "kuran-oku/veri/hizbk.json?v=1", "evrad/hizb/metin.json?v=6", "risale-oku/", "risale-oku/baslik.js"];
     for (var i = 1; i <= 30; i++) L.push("kuran-oku/veri/" + (i < 10 ? "0" : "") + i + ".json");
@@ -1132,7 +1132,7 @@
       "<h4>📝 Giriş, Kayıt Ol, Kayıtsız Giriş</h4><p>Hatimde yeriniz varsa isminizle girin. Kaydınız yoksa “Kayıt Ol”a dokunup isminizi ve telefonunuzu yazın; hatim alma sayfası açılır, hatim alınca okuma sayfanız gelir. Yalnız Kur'an ve Cevşen okumak için “Kayıtsız Giriş”e dokunun.</p>" +
       "<h4>➕ Hatim al, bırak</h4><p>☰ Menü → Hatim al: Dönerli Kur'an, Aylık Kur'an, Haftalık Kur'an, Üç Aylar, Cevşen ve mübarek gün hatimlerinden yer alırsınız. Hatim bırak: aldığınız yerler sıralanır; bırakmak istediğinizin yanındaki “Bırak”a dokunup “Evet” derseniz kaydınız panodan silinir.</p>" +
       "<h4>👥 Ortak okumalar</h4><p>Ana ekranda açılan Sekine, Tefriciye ve Tahmidiye ortak okumalarına dokunarak okuyun; her okumanız ortak sayaca eklenir. Tefriciye'de yer alınmaz: okuyup üstteki “Kaydet”e dokunun. Tesbihle okuduklarınızı önce “Sayı gir”den ekleyin.</p>" +
-      "<h4>📚 Hatim dışında okuma</h4><p>Ana ekrandaki Kur'an-ı Kerîm ve Büyük Cevşen kartlarından kaldığınız yere, işaretlerinize, sayfaya, cüze ya da sureye gidebilirsiniz.</p>" +
+      "<h4>📚 Hatim dışında okuma</h4><p>Ana ekrandaki Kur'an ve Evrad düğmesinde Kur'an-ı Kerîm, Hizbü'l-Hakaik (Büyük Cevşen) ve Hizbü'l-Kur'an, yanındaki düğmede Risale-i Nur vardır. Kaldığınız yerden ya da istediğiniz bölümden okuyabilirsiniz.</p>" +
       "<h4>🔔 Bildirimler</h4><p>☰ Menü → Bildirimler'de “＋ Bildirim ekle” ile saate ya da namaz vaktine göre (ör. yatsıdan 30 dk sonra) hatırlatma kurulur. Yanındaki günlerden hepsini seçerseniz her gün, tek gün seçerseniz haftada bir gelir. “Yalnız okunmadıysa” işaretliyse o günün yeri okunduysa gelmez. ✎ ile düzenler, 🗑 ile silersiniz. Kaydet'e dokunduktan sonra bildirim izni sorulursa “İzin ver” deyin.</p>" +
       "<p>Hatim duyuruları kendiliğinden gelir: Cuma yeni cüzünüz, cüz okunmayacak Cumalar, Ramazan 29 gün çekince bir gün erken başlama uyarısı, kandil ve mübarek geceler, bayram tebriği.</p>" +
       "<p>Bildirimin ekranın üstünde açılır pencere olarak çıkması ve sesli gelmesi için: telefonun Ayarlar → Uygulamalar → Okuma (ya da Chrome) → Bildirimler bölümünde bu sitenin bildirimlerini “Varsayılan / Sesli” ve “Açılır pencere” olarak açın. Uygulama kapalıyken bildirimler telefonun uygun gördüğü anda, birkaç dakika gecikmeyle gelebilir.</p>" +
