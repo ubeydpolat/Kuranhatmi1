@@ -267,7 +267,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   html.osm.taha .metinD { font-family:"NurYazi","KuranYazi","Scheherazade New",serif; }
   html.osm.taha .metinD .ar { font-size:1em; }
   html.osm.taha .sayfa.yakin .hwO, html.osm.taha .sayfa:not([id]) .hwO { position:relative; white-space:nowrap; }
-  html.osm.taha .sayfa.yakin .hwO::after, html.osm.taha .sayfa:not([id]) .hwO::after { content:attr(data-t); position:absolute; left:0; right:0; top:0; line-height:normal; font-family:"NurHareke","KuranYazi","Scheherazade New",serif; pointer-events:none; }
+  html.osm.taha .sayfa.yakin .hwO::after, html.osm.taha .sayfa:not([id]) .hwO::after { content:attr(data-t); position:absolute; left:0; right:0; top:0; text-align:start; line-height:normal; font-family:"NurHareke","KuranYazi","Scheherazade New",serif; pointer-events:none; }
   html:not(.osm)[data-yazi] .metinD { font-family:var(--ytip),system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-weight:500; }
   .yaziS .yzO { flex:1; text-align:center; font-weight:400; font-size:1.45rem; line-height:1.5; }
   .yaziS { grid-template-columns:1fr; } .yaziS button { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:52px; padding:8px 14px; text-align:left; font-size:1.12rem; font-weight:500; } .yaziS button small { font:600 .8rem/1.2 system-ui,sans-serif; color:var(--soft); }
@@ -477,10 +477,13 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   var arYeh = function (s) {
     return String(s).replace(/\u06CC(?=[\u064B-\u065F\u0670\u06D6-\u06ED]*[\u0620-\u064A\u0671-\u06D3])/g, "\u064A").replace(/\u06CC/g, "\u0649");
   };
+  /* Hareke katmanına yazılan kelime. Osman Taha'da olmayan ۀ ve ە iki katmanda da yedek yazıdan (KuranYazi) çizilip üst üste biniyordu:
+     alt katman onları işaretiyle birlikte zaten çizer, üst katmanda yerlerini harekesiz ه tutar */
+  var hareKat = function (w) { return w.replace(/[\u06C0\u06D5][\u064B-\u065F\u0670]*/g, "\u0647"); };
   /* İbareyi kelime kelime yazar; harekeli kelimeye üst katman için data-t konur. Kitap açılışı ağırlaşmasın diye metinde
      ibareler düz yazılır, sayfa ekrana yaklaşınca kelimelere ayrılır (harekeG); satır düzeni değişmez. */
   var arKelime = function (s) {
-    return arYeh(s).replace(/[^ \u00A0]+/g, function (w) { w = esc(w); return /[\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]/.test(w) ? '<span class="hw" data-t="' + w + '">' + w + "</span>" : w; });
+    return arYeh(s).replace(/[^ \u00A0]+/g, function (w) { w = esc(w); return /[\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]/.test(w) ? '<span class="hw" data-t="' + hareKat(w) + '">' + w + "</span>" : w; });
   };
   var AR_KISA = 30;   /* harekesiz harf sayısı */
   /* Türkçe metnin içindeki çok kelimeli ibare, bitişiğindeki tırnak/parantez ve noktalamayla birlikte kutuya alınır: kısa ise .arB
@@ -1862,7 +1865,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         while ((n = g.nextNode())) if (n.data.search(ISARETLI) >= 0 && !n.parentNode.closest(".ar, .hw, .hwO")) L.push(n);
         L.forEach(function (n) {
           var k = document.createElement("span");
-          k.innerHTML = esc(n.data).replace(ISARETLI, function (w) { return '<span class="hwO" data-t="' + w + '">' + w + "</span>"; });
+          k.innerHTML = esc(n.data).replace(ISARETLI, function (w) { return '<span class="hwO" data-t="' + hareKat(w) + '">' + w + "</span>"; });
           while (k.firstChild) n.parentNode.insertBefore(k.firstChild, n);
           n.remove();
         });
