@@ -17,6 +17,7 @@
 <link rel="preload" href="../../kuran-oku/osman-taha-harfler.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="../../kuran-oku/osman-taha-harekeler.ttf" as="font" type="font/ttf" crossorigin>
 <script src="../../oku/ton.js?v=20261224p1"></script>
+<script src="../../oku/pinc.js?v=20261226a"></script>
 <style>
   /* Kur'an okuma sayfasıyla aynı hat: Osman Taha (KFGQPC); eksik işaretler Scheherazade'den */
   @font-face { font-family:"MushafYazi"; src:url("../../kuran-oku/osman-taha.woff2") format("woff2"); font-display:swap; }
@@ -81,6 +82,9 @@
   .zikir .metin { line-height:2.1; margin:0; }
   .zikir .say { display:inline-block; min-width:92px; padding:4px 14px; border-radius:99px; background:var(--dB); color:var(--dY); border:1px solid var(--altin); font-size:1.05rem; font-weight:800; font-variant-numeric:tabular-nums; }
   .zikir.bitti .say { background:var(--ust); color:var(--ustyazi); }
+  /* Bölüm açıkken iki parmak ekranı değil yazıyı büyütür: satırlar ekrana göre yeniden bölünür (oku/pinc.js) */
+  html.bolum:not(.yakin) body { touch-action:pan-y; }
+  .pincK > div { background:var(--sayfa); box-shadow:0 0 0 12px var(--sayfa), 0 0 0 14px var(--cerceve); }
   .boy { display:flex; justify-content:flex-end; gap:8px; margin:0 0 8px; }
   .boy button { min-width:52px; min-height:44px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:inherit; font-weight:800; cursor:pointer; }
 </style>
@@ -98,7 +102,7 @@
   "use strict";
   var $ = function (i) { return document.getElementById(i); };
   var LS = { get: function (k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-  var B = null, ANA = "../../oku/", simdi = null;
+  var VAKIT = ["sabah", "ogle", "ikindi", "aksam", "yatsi"], B = null, ANA = "../../oku/", simdi = null;
 
   /* tema (panolarla ortak) */
   function temaNe() { return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light"; }
@@ -109,8 +113,55 @@
   /* yazı boyu: Kur'an okuma sayfasıyla ortak (ko_boy) */
   var boy = parseInt(LS.get("ko_boy"), 10) || (innerWidth < 420 ? 28 : 32);
   function boyUygula() { document.documentElement.style.setProperty("--yazi", boy + "px"); }
-  function boyDegis(d) { boy = Math.max(18, Math.min(64, boy + d)); boyUygula(); LS.set("ko_boy", String(boy)); }
+  function boyKoy(b) { boy = Math.max(EN_AZ, Math.min(EN_COK, b)); boyUygula(); LS.set("ko_boy", String(boy)); }
+  function boyDegis(d) { boyKoy(boy + d); }
+  var EN_AZ = 18, EN_COK = 64;
   boyUygula();
+
+  /* İki parmakla yazı büyütme/küçültme: Kur'an okuma sayfasıyla aynı yöntem (oku/pinc.js). Parmakların arasındaki harf yerinde kalır. */
+  var pinch = null;
+  function pMesafe(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+  function harfUst(y) { var r = document.createRange(); r.setStart(y.n, y.o); r.setEnd(y.n, y.o + 1); return r.getBoundingClientRect().top; }
+  function yerTut(x, y) {
+    var c = null, n = null, o = 0;
+    if (document.caretPositionFromPoint) { c = document.caretPositionFromPoint(x, y); if (c) { n = c.offsetNode; o = c.offset; } }
+    else if (document.caretRangeFromPoint) { c = document.caretRangeFromPoint(x, y); if (c) { n = c.startContainer; o = c.startOffset; } }
+    var el = n && (n.nodeType === 3 ? n.parentNode : n), par = el && el.closest && el.closest(".sayfa > *");
+    if (!par) {   /* parmaklar yazının dışında: ekranda o yüksekliğe en yakın parça */
+      var en = 1e9; document.querySelectorAll(".sayfa > *").forEach(function (e) { var b = e.getBoundingClientRect(), f = Math.max(b.top - y, y - b.bottom, 0); if (f < en) { en = f; par = e; } }); n = null;
+    }
+    if (!par) return null;
+    if (n && n.nodeType === 3 && n.length) { var a = { n: n, o: Math.min(o, n.length - 1), par: par }; a.t = harfUst(a); return a; }
+    var k = par.getBoundingClientRect(); return { el: par, par: par, ust: y, oran: k.height ? (y - k.top) / k.height : 0 };
+  }
+  function yerDon(a) {
+    var b = a.n ? 0 : a.el.getBoundingClientRect();
+    scrollTo(0, Math.max(0, scrollY + (a.n ? harfUst(a) - a.t : b.top + a.oran * b.height - a.ust)));
+  }
+  function pinchBitir() {
+    var p = pinch; pinch = null; if (!p) return;
+    boyKoy(Math.round(p.b0 * p.olcek)); yerDon(p.yer); p.k.bitir({ boy: boy });
+  }
+  addEventListener("touchstart", function (e) {
+    if (pinch && e.touches.length > 2) return pinchBitir();
+    var t = e.touches, kap = document.querySelector(".sayfa");
+    if (t.length !== 2 || !kap || !$("icerik").contains(t[0].target) || !$("icerik").contains(t[1].target) || yakinMi()) return;
+    var yer = yerTut((t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); if (!yer) return;
+    pinch = { d0: pMesafe(t) || 1, b0: boy, olcek: 1, yer: yer, k: HPPinc.ac({ kap: kap, sayfa: yer.par, yer: yer, ad: "--yazi", boy: boy, temiz: function () {} }) };
+  }, { passive: true });
+  addEventListener("touchmove", function (e) {
+    if (!pinch || e.touches.length !== 2) return;
+    if (e.cancelable) e.preventDefault();
+    pinch.olcek = Math.max(EN_AZ / pinch.b0, Math.min(EN_COK / pinch.b0, pMesafe(e.touches) / pinch.d0)); pinch.k.boy(pinch.b0 * pinch.olcek);
+  }, { passive: false });
+  addEventListener("touchend", function (e) { if (pinch && e.touches.length < 2) pinchBitir(); }, { passive: true });
+  addEventListener("touchcancel", pinchBitir, { passive: true });
+  /* iPhone Safari'nin kendi yakınlaştırması */
+  ["gesturestart", "gesturechange"].forEach(function (t) { document.addEventListener(t, function (e) { if (simdi && !yakinMi()) e.preventDefault(); }, { passive: false }); });
+  /* Ekran bölüme girmeden (listede) yakınlaştırılmışsa kaydırma ve küçültme telefona bırakılır */
+  function yakinMi() { return !!(window.visualViewport && visualViewport.scale > 1.02); }
+  function yakinYaz() { document.documentElement.classList.toggle("yakin", yakinMi()); }
+  if (window.visualViewport) visualViewport.addEventListener("resize", yakinYaz); yakinYaz();
 
   /* ===== Arapça yazı: kuran-oku/index.html'deki yeh, vakf, lafz ile aynı kurallar ===== */
   function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -153,13 +204,13 @@
   function ciz() {
     if (!B) return;
     var id = location.hash.slice(1), i = bul(id), b = B[i];
-    if (simdi === (b ? id : "")) return; simdi = b ? id : "";
+    if (simdi === (b ? id : "")) return; simdi = b ? id : ""; document.documentElement.classList.toggle("bolum", !!b);
     $("liste").style.visibility = b ? "" : "hidden";
     if (!b) {
       document.title = "Tesbihat"; $("baslik").textContent = "Tesbihat"; $("alt").textContent = ""; $("alt").hidden = true;
       $("icerik").innerHTML = '<ul class="liste">' + B.map(function (b) { return '<li><a href="#' + b.id + '"><span>' + esc(b.ad) + "<br><small>" + esc(b.d) + "</small></span><small>›</small></a></li>"; }).join("") + "</ul>";
     } else {
-      document.title = b.ad + " · Tesbihat"; $("baslik").textContent = i < 5 ? b.ad + " tesbihatı" : b.ad; $("alt").textContent = ""; $("alt").hidden = true;
+      document.title = b.ad + " · Tesbihat"; $("baslik").textContent = VAKIT.indexOf(id) >= 0 ? b.ad + " tesbihatı" : b.ad; $("alt").textContent = ""; $("alt").hidden = true;
       $("icerik").innerHTML = '<div class="boy"><button type="button" data-b="-2" aria-label="Yazıyı küçült">A−</button><button type="button" data-b="2" aria-label="Yazıyı büyüt">A+</button></div><div class="sayfa">' + b.x.map(satir).join("") + '</div><p class="not">Allah kabul etsin.</p>';
     }
     scrollTo(0, 0);
@@ -175,7 +226,10 @@
   $("liste").onclick = listeye;
   addEventListener("popstate", ciz); addEventListener("hashchange", ciz);
 
-  fetch("metin.json?v=1").then(function (r) { return r.json(); }).then(function (V) { B = V.b; ciz(); }).catch(function () {
+  fetch("metin.json?v=1").then(function (r) { return r.json(); }).then(function (V) {
+    /* Yâsîn Sûresi listenin en üstünde */
+    B = V.b.filter(function (b) { return b.id === "yasin"; }).concat(V.b.filter(function (b) { return b.id !== "yasin"; })); ciz();
+  }).catch(function () {
     $("icerik").innerHTML = '<p class="yuk">⚠ Metin yüklenemedi. İnternet bağlantınızı kontrol edin.</p>';
   });
 })();
