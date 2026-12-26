@@ -50,7 +50,7 @@
     "#hpTlP button.link{border:0;color:var(--y);text-decoration:underline;text-underline-offset:3px;padding:4px 0;font-weight:600;font-size:14px}" +
     "#hpTlP input{display:block;width:100%;box-sizing:border-box;min-height:44px;margin:8px 0 0;padding:8px 10px;border-radius:12px;border:1px solid var(--c);background:transparent;color:inherit;font:400 16px/1.3 system-ui,sans-serif}" +
     "#hpTlP textarea{display:block;width:100%;box-sizing:border-box;margin:8px 0 0;padding:10px;border-radius:12px;border:1px solid var(--c);background:transparent;color:inherit;font:400 16px/1.4 system-ui,sans-serif;resize:vertical}" +
-    "#hpTlP .tlY,#hpTlP .tlN{color:var(--s);font-size:13.5px;margin:7px 0 0;overflow-wrap:anywhere}" +
+    "#hpTlP .tlY,#hpTlP .tlN{color:var(--s);font-size:13.5px;margin:7px 0 0;overflow-wrap:anywhere}#hpTlP .tlN:empty{margin:0}" +
     "#hpTlP .tlN.tam{color:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:2px solid #d9ad3f}#hpTlP .tlN.tam strong{display:block;font-size:18px;margin-bottom:4px}" +
     "#hpTlP .dg{display:flex;gap:8px;margin-top:10px}#hpTlP .dg button{flex:1}" +
     "#hpTlP ol{list-style:none;margin:12px 0 0;padding:0}#hpTlP li{display:flex;align-items:center;gap:6px;border-top:1px solid var(--c);padding:6px 0}#hpTlP li div{flex:1;min-width:0;overflow-wrap:anywhere}#hpTlP li small{display:block;color:var(--s);font-size:12.5px}";
@@ -250,7 +250,7 @@
     d.appendChild(el("p", "tlY", "📍 " + Y.y + (Y.m ? " · “" + kisalt(Y.m, 90) + "”" : "")));
     var ta = el("textarea"); ta.rows = 4; ta.maxLength = 3000; ta.placeholder = "Ne değişsin?"; ta.setAttribute("aria-label", "Talimat"); ta.value = LSg("hp_tl_taslak");
     ta.oninput = function () { LSs("hp_tl_taslak", ta.value); not.className = "tlN"; not.textContent = NOT; }; d.appendChild(ta);
-    var NOT = LSg("hp_tl_kur") ? LSg("hp_tl_hata") && liste().length ? "Son gönderme olmadı: " + LSg("hp_tl_hata") : "Gönder'e basınca doğrudan Claude'a gider, okumaya devam edebilirsiniz."
+    var NOT = LSg("hp_tl_kur") ? LSg("hp_tl_hata") && liste().length ? "Son gönderme olmadı: " + LSg("hp_tl_hata") : ""
       : "Gönder'e basınca yazı kopyalanır ve Claude açılır. Mesaj kutusuna yapıştırıp gönderin.";
     var dg = el("div", "dg"), not = el("p", "tlN", NOT), ol = el("ol"), alt = el("div");
     not.setAttribute("role", "status");
@@ -296,7 +296,7 @@
         var li = el("li"), k = el("div", "", s.t), sil = dugmeYap("x", "✕", function () { var M = liste(); M.splice(i, 1); LSs("hp_tl_liste", M.length ? JSON.stringify(M) : ""); ciz(); });
         k.appendChild(el("small", "", s.y)); sil.setAttribute("aria-label", "Listeden çıkar"); li.appendChild(k); li.appendChild(sil); ol.appendChild(li);
       });
-      if (son && !L.length) alt.appendChild(dugmeYap("link", "Son gönderileni yeniden kopyala ve aç", function () { gonder(son); }));
+      if (son && !L.length && !LSg("hp_tl_kur")) alt.appendChild(dugmeYap("link", "Son gönderileni yeniden kopyala ve aç", function () { gonder(son); }));
       if (LSg("hp_tl_kur")) { if (L.length && LSg("hp_tl_hata")) alt.appendChild(dugmeYap("link", "Kopyalayıp Claude'u açarak gönder", function () { var t = yazi(liste()); LSs("hp_tl_son", t); gonder(t, function () { LSs("hp_tl_liste", ""); LSs("hp_tl_hata", ""); ciz(); }); })); }
       else alt.appendChild(dugmeYap("link", "Claude açılmadan göndermeyi kur", kur));
       if (LSg("hp_tl_hata").indexOf("Anahtar") === 0 && LSg("hp_tl_kur")) alt.appendChild(dugmeYap("link", "Anahtarı yeniden gir", kur));
@@ -365,7 +365,7 @@
       k.appendChild(dugmeYap("", "Vazgeç", ciz)); k.appendChild(s); alt.appendChild(n); alt.appendChild(g); alt.appendChild(k); g.focus();
     }
     ciz();
-    if (!LSg("hp_tl_kur") || LSg("hp_tl_gh") !== "1") kurBak().then(function (v) { if (v && d.isConnected && !alt.querySelector("input")) { NOT = "Gönder'e basınca doğrudan Claude'a gider, okumaya devam edebilirsiniz."; if (!not.classList.contains("tam")) not.textContent = NOT; ciz(); } }).catch(function () {});
+    if (!LSg("hp_tl_kur") || LSg("hp_tl_gh") !== "1") kurBak().then(function (v) { if (v && d.isConnected && !alt.querySelector("input")) { NOT = ""; if (!not.classList.contains("tam")) not.textContent = NOT; ciz(); } }).catch(function () {});
     /* alttaki kitap sayfası çevrilmesin, seçim kapanmasın */
     ["touchstart", "touchmove", "touchend", "pointerdown", "pointermove", "pointerup", "mousedown", "wheel", "keydown"].forEach(function (o) { d.addEventListener(o, function (e) { e.stopPropagation(); }, { passive: true }); });
     d.addEventListener("close", function () { d.remove(); });
