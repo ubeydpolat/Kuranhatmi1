@@ -329,10 +329,23 @@
     return z ? "Çocuğun telefonundan son bilgi: " + (gunNo(x.son) === bg ? "bugün" : gunNo(x.son) === bg - 1 ? "dün" : iki(z.getDate()) + "." + iki(z.getMonth() + 1)) + " " + iki(z.getHours()) + "." + iki(z.getMinutes()) : "Çocuğun telefonundan henüz bilgi gelmedi";
   }
   /* o günün satırları: hatim yerleri ve onların dışında okunanlar */
+  var gunAd = function (g) { var b = gunNo(); return g === b ? "bugün" : g === b - 1 ? "dün" : GN[(g + 4) % 7] + " günü"; };
+  /* geçmiş bir yerin adı; s, e: yerin ilk ve son günü, g: okunduğu gün */
+  function gecmisYer(s, e, g) {
+    var u = e - s; if (u > 20) return "geçen ayın yeri"; if (u > 0) return g - e <= 7 ? "geçen haftanın yeri" : "önceki haftaların yeri";
+    if (g - e === 1) return "bir önceki günün yeri";
+    return new Date(e * 864e5).toLocaleDateString("tr-TR", { day: "numeric", month: "long", timeZone: "UTC" }) + " yeri";
+  }
+  /* g gününün, sonraki günlerde okunan ya da işaretlenen günlük yerleri: o gün boş görünmesin */
+  function sonradan(e, x, g, ilk) {
+    var R = []; Object.keys(x.G || {}).forEach(function (d) { if (+d > g) x.G[d].i.forEach(function (z) { if (z[2] === g && z[3] === g) R.push({ d: +d, z: z, h: hukum(z, e.hiz || 90, ilk) }); }); });
+    return R;
+  }
+  var sonraSatir = function (y) { return '<li class="yr"><b>↩️</b><span>' + esc(y.z[1]) + "<small>" + esc(PANO[y.z[0]] || "Hatim") + "</small><strong>Sonradan " + (y.z[4] ? "“Okudum” dedi" : y.h[0] === "🟢" ? "okudu" : "okumaya başladı") + ": " + gunAd(y.d) + "</strong></span></li>"; };
   function gunSatir(e, G, g, ilk) {
     var O = G.o.map(function (o) { return [o[0], o[1], Math.floor(o[2] / 60)]; }).filter(function (o) { return o[2] > 0; });
     return G.i.map(function (z) {   /* işaret, basıldığı güne yazılır; yer başka günün ise söylenir */
-      var n = z[3] && z[3] < g ? "önceki günlerin yeri" : z[2] > g ? "ileriki günün yeri" : "";
+      var n = z[3] && z[3] < g ? gecmisYer(z[2], z[3], g) : z[2] > g ? "ileriki günün yeri" : "";
       var h = hukum(z, e.hiz || 90, ilk);
       return '<li class="yr"><b>' + h[0] + "</b><span>" + esc(z[1]) + (z[4] ? " · Okudum dedi" : "") + "<small>" + esc(PANO[z[0]] || "Hatim") + (n ? " · " + n : "") + "</small><strong>" + h[1] + "</strong>" + (h[2] ? "<small>" + h[2] + "</small>" : "") + "</span></li>"; })
       .concat(O.filter(function (o) { return !G.i.some(function (z) { return z[8] && z[1] === o[1]; }); }).map(function (o) { return "<li><span>" + esc(o[1] && o[1] !== o[0] ? o[1] : o[0]) + (o[1] && o[1] !== o[0] ? "<small>" + esc(o[0]) + "</small>" : "") + "</span><em>" + sure(o[2]) + "</em></li>"; }));
@@ -345,9 +358,9 @@
       var K = [], alt = [];
       E.forEach(function (e, i) {
         var x = j.L[i]; if (!x || x.yok || gunNo(x.t) > gun) return;
-        var G = (x.G || {})[gun] || { o: [], i: [] }, dk = Math.floor(G.o.reduce(function (a, o) { return a + o[2]; }, 0) / 60), ok = G.i.filter(function (z) { return z[4]; }).length, L = gunSatir(e, G, gun, gunNo(x.t)), bilgi = x.son && gunNo(x.son) >= gun;
+        var G = (x.G || {})[gun] || { o: [], i: [] }, dk = Math.floor(G.o.reduce(function (a, o) { return a + o[2]; }, 0) / 60), ok = G.i.filter(function (z) { return z[4]; }).length, L = gunSatir(e, G, gun, gunNo(x.t)), bilgi = x.son && gunNo(x.son) >= gun, SN = sonradan(e, x, gun, gunNo(x.t)); L = L.concat(SN.map(sonraSatir));
         if (bilgi) (x.L || []).forEach(function (y) { if (!(x.Y || {})[y[0]]) L = L.concat(kayitsiz(x, y, gun)); });
-        alt.push(e.ad + ": " + ([dk ? sure(dk) + " okudu" : "", ok ? ok + " yere “Okudum” dedi" : ""].filter(Boolean).join(", ") || (bilgi ? "kayıt yok" : "bilgi gelmedi")));
+        alt.push(e.ad + ": " + ([dk ? sure(dk) + " okudu" : "", ok ? ok + " yere “Okudum” dedi" : "", SN.length ? SN.length + " yeri sonradan" : ""].filter(Boolean).join(", ") || (bilgi ? "kayıt yok" : "bilgi gelmedi")));
         K.push('<div class="aiC"><div class="us"><b>' + esc(e.ad) + "</b>" + (dk ? "<span>" + sure(dk) + "</span>" : "") + "</div><ul>" + (L.join("") || "<li><span>" + (bilgi ? "Kayıt yok" : "Çocuğun telefonundan o güne ait bilgi gelmedi") + "</span></li>") + '</ul><p class="not" style="text-align:center">' + sonBilgi(x) + "</p></div>");
       });
       return K.length ? { alt: alt.join(" · "), h: K.join("") + '<p class="not">Sonuçlar tahminîdir. Kitaptan okuyunca süre ölçülemez; kayıt olmaması okumadığı anlamına gelmez.</p>', dugme: "Aile takibini aç", git: panel } : null;
@@ -374,9 +387,9 @@
       top += dk; en = Math.max(en, dk); D.push({ g: bg - i, dk: dk, G: g, i: g.i, ok: g.i.filter(function (z) { return z[4]; }).length });
     }
     D.forEach(function (g, i) {
-      var y = [g.dk ? sure(g.dk) : "", g.ok ? "✓" + (g.ok > 1 ? " " + g.ok : "") : ""].filter(Boolean).join(" · ");
+      var SN = sonradan(e, x, g.g, ilk), y = [g.dk ? sure(g.dk) : "", g.ok ? "✓" + (g.ok > 1 ? " " + g.ok : "") : "", SN.length ? "↩" : ""].filter(Boolean).join(" · ");
       var s = "<summary><span>" + (i ? i === 1 ? "Dün" : GN[(g.g + 4) % 7] : "Bugün") + '</span><span class="cb' + (g.dk ? "" : " y") + '"><i style="width:' + Math.round(100 * g.dk / en) + '%"></i></span><em>' + (y || "–") + "</em></summary>";
-      var L = gunSatir(e, g.G, g.g, ilk);
+      var L = gunSatir(e, g.G, g.g, ilk).concat(SN.map(sonraSatir));
       d.insertAdjacentHTML("beforeend", "<details" + (i ? "" : " open") + ">" + s + "<ul>" + (L.join("") || "<li><span>" + (i ? "Kayıt yok" : "Bugün henüz kayıt yok") + "</span></li>") + "</ul></details>");
     });
     if ((e.L || []).length) {   /* çocuğun hatim yerleri: ebeveyn alıp okuyabilir, iade edebilir */
