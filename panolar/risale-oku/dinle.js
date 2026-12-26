@@ -10,7 +10,7 @@
   "use strict";
   var KOK = (function () { try { return new URL("ses/", document.currentScript.src).href; } catch (e) { return "ses/"; } })();
   var DEPO = "https://okuma-ses.ubeydpolat.workers.dev/";   /* mp3'ler GitHub'a sığmıyor (1 GB sınırı); Cloudflare R2'de durur */
-  var SUR = "?v=9";   /* bir sayfanın kaydı yenilenince artır: ses ile kelime zamanları aynı anda yenilensin */
+  var SUR = "?v=10";   /* bir sayfanın kaydı yenilenince artır: ses ile kelime zamanları aynı anda yenilensin */
   var al = function (k, y) { try { var v = localStorage.getItem(k); return v === null ? y : v; } catch (e) { return y; } };
   var koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var HIZ = [0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5];
