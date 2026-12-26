@@ -5,15 +5,23 @@
    Kendiliğinden geri gelme yalnız boş sayılan telefonda olur (bos); dolu telefonda Yedekleme penceresinden "Getir" denir, buradakiler silinmez.
    Alınmayanlar: kendi arka plan resmi (hp_ark), konum ve vakit yeri (ko_d*), telefon numarası, şifre, yetki, bildirim ve aile takibi anahtarları.
    Yeni bir ayar eklenince adı aşağıdaki AL'a uymuyorsa yedeğe girmez.
-   hp_yedek: { d: bu telefonun numarası, k: bağlı isim, z: son yedek (ms), h: son gönderilenin özeti, i: işaretlerin özeti, y: isim değişince ilk görüldüğü an, kapali } */
+   Kayıtlar kişiye aittir: aynı telefonda başka isimle girilince öncekinin kayıtları kaldırılıp bu telefonda saklanır, yeni ismin kayıtları gelir;
+   eski isme dönülünce onunkiler aynen geri konur (ayir). Başka isimle bakılırken ilk bir gün o isme yedek yazılmaz.
+   hp_yedek: { d: bu telefonun numarası, s: telefondaki kayıtların sahibi, k: bağlı isim, z: son yedek (ms), h: son gönderilenin özeti, i: işaretlerin özeti,
+     m: sonradan girilen isimse giriş anı, e: ondan önceki isim, kapali }
+   hp_yedek_kisi: { <isim>: { L: kayıtlar, yer, bekle: rk_yer ve rk_yer_bekle, k, z, h, i, m } } */
 window.HPYedek = (function () {
   "use strict";
   var K = "hp_yedek", ISK = "rk_serbest_isaretler", RNK = "rk_serbest_renkler", ATK = "rk_serbest_atiflar", KIS = "ko_iz_serbest_isaretler", YER = "rk_yer";
   var AL = /^(rk_(?!yer$|yer_bekle$)|hz_(?!metin_v$|bolme)|hk_|ts_|evrad_|ko_(boy$|isik$|cuz$|son_|yer_k_|isaret_k_|hk_|iz_|tk$|tk_ozet$|serbest_)|hp_(tema|ton_g|ton_k|gecis|gecis_hiz|cevir_yan|tam_sor|osm_yazi|latin_yazi|sure_hedef|sure_oku_yok|gecmis|zikir|sahsi|hk_ok|bild2|ses_yer|yer_sira|talimat_gosterme)$|hp_(tam_sayfa|satir|renk_satir|kaydir|tkr_ipucu|yon_bilgi))/;
+  /* görünüm ayarları: yeni ismin yedeği yoksa telefondaki ayar kalır; bunların dışındakiler kişinin kaydıdır */
+  var AYAR = /^(rk_(yazi|liste_yazi|renk_son|renk_tur|ses_.*|genis_bilgi|\w*ipucu)$|ko_(boy|isik)$|hp_(?!(gecmis|zikir|sahsi|hk_ok|ses_yer|yer_sira)$))/;
+  var KISI = "hp_yedek_kisi", BEK = "rk_yer_bekle";
   var SIK = /^(hp_gecmis|hp_zikir|ko_tk|ko_tk_ozet|hz_son|ko_cuz)$|_son$|sonyer$|_son_|_yer_/;   /* okudukça değişenler: bunlar için sık yedek alınmaz */
   var EN_AZ = 3 * 36e5, ISLIK = 12e4, GUN = 864e5;
   var LSg = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var LSs = function (k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
+  var LSx = function (k) { try { localStorage.removeItem(k); } catch (e) {} };
   var J = function (s, d) { try { var v = JSON.parse(s); return v == null ? d : v; } catch (e) { return d; } };
   var liste = function (s) { var v = J(s, []); return Array.isArray(v) ? v : []; };
   var nesne = function (s) { var v = J(s, {}); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; };
@@ -27,6 +35,8 @@ window.HPYedek = (function () {
     if (!ad && y.ad && y.tel) { ad = y.ad; a = ""; }   /* kayıt olmuş, henüz yeri olmayan okuyucu */
     return ad && kucuk(ad).length > 1 ? { ad: ad, a: a, k: kucuk(ad) + "|" + kucuk(a) } : null;
   }
+  /* yedeğin sahibi: aracı ve sondaki sıra numarası (Ali Veli 2) kişiyi değiştirmez (sunucudaki hsTemiz gibi) */
+  var sahip = function (k) { return String(k || "").split("|")[0].replace(/\s*\(\d{1,2}\)$/, "").replace(/\s+\d{1,2}$/, "").trim(); };
   function numara() {
     var d = kayit().d; if (d) return d;
     var b = new Uint8Array(16); crypto.getRandomValues(b); d = [].map.call(b, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
@@ -56,11 +66,39 @@ window.HPYedek = (function () {
     return !s.isaret && !s.renk && !s.not && !V.hp_sahsi && sn < 1800;
   }
 
+  /* ---------- telefondaki kayıtları kişiye göre ayırma ---------- */
+  var kisiler = function () { return nesne(LSg(KISI)); };
+  var kayitVar = function (L) { return Object.keys(L || {}).some(function (k) { return !AYAR.test(k); }); };
+  function koy(k, v) { if (v == null) LSx(k); else LSs(k, v); }
+  function ayir() {
+    var b = kim(); if (!b || deneme()) return;
+    var o = kayit(), ad = sahip(b.k), s = o.s || sahip(o.k) || ad; if (s === ad) { if (o.s !== ad) kaydet({ s: ad }); return; }
+    var D = kisiler(), G = D[ad], V = topla(), benim = sahip(o.k) === s;
+    delete D[ad]; if (kayitVar(V)) D[s] = { L: V, yer: LSg(YER), bekle: LSg(BEK), k: benim ? o.k : "", z: benim ? o.z : 0, h: benim ? o.h : "", i: benim ? o.i : "", m: o.m || 0 };
+    /* telefonda yer yoksa hiçbir şeye dokunulmaz: kayıtlar eski sahibinde kalır, yeni isme yedeklenmez */
+    if (!LSs(KISI, JSON.stringify(D))) return;
+    Object.keys(V).forEach(function (k) { if (G || !AYAR.test(k)) LSx(k); });
+    LSx(BEK);
+    if (G) { Object.keys(G.L || {}).forEach(function (k) { if (AL.test(k)) LSs(k, G.L[k]); }); koy(YER, G.yer); koy(BEK, G.bekle); }
+    kaydet({ s: ad, e: s, k: G ? G.k : "", z: G ? G.z : 0, h: G ? G.h : "", i: G ? G.i : "", m: G ? G.m : Date.now() });
+  }
+  /* aynı kişi ismini başka türlü yazdıysa: öbür isimde duran kayıtlar bu isme alınır */
+  function kisidenAl(ad) {
+    var G = kisiler()[ad]; if (!G) return Promise.reject(0);
+    return getir(JSON.stringify({ v: 1, yer: nesne(G.yer), L: G.L }), true).then(function (n) { var D = kisiler(); delete D[ad]; LSs(KISI, JSON.stringify(D)); kaydet({ m: 0, e: "" }); return n; });
+  }
+  var buyuk = function (s) { return s.replace(/(^|\s)(\S)/g, function (x, a, h) { return a + h.toLocaleUpperCase("tr"); }); };
+  var benzer = function (a, b) { a = a.split(" "); return b.split(" ").some(function (x) { return x.length > 2 && a.indexOf(x) >= 0; }); };
+  function kimSor(ad, yeni) {
+    pencere("Bu kayıtlar sizin mi?", "Bu telefonda “" + buyuk(ad) + "” adıyla duran işaretler ve kayıtlar var. Siz aynı kişiyseniz “" + yeni + "” adına alınabilir.",
+      [["Benim değil", function (d) { d.remove(); }], ["Benim, al", function (d) { d.remove(); kisidenAl(ad).then(haber, function () { pencere("Şimdi alınamadı", "İnternet varken ☰ Menü → Ayarlar → Yedekleme'den alabilirsiniz.", [["Tamam", function (x) { x.remove(); }]]); }); }]]);
+  }
+
   /* ---------- yedek alma ---------- */
   var suren = null;
   function yedekle(zorla) {
     var o = kayit(), b = kim(); if (suren) return suren;
-    if (!b || o.kapali || o.k !== b.k || deneme() || navigator.onLine === false) return Promise.resolve(false);
+    if (!b || o.kapali || o.k !== b.k || o.s !== sahip(b.k) || (o.m && Date.now() - o.m < GUN) || deneme() || navigator.onLine === false) return Promise.resolve(false);
     var V = topla(), s = say(V), h = ozet(JSON.stringify(V)), i = ozet(JSON.stringify(Object.keys(V).filter(function (k) { return !SIK.test(k); }).map(function (k) { return [k, V[k]]; })));
     if (h === o.h || (!zorla && i === o.i && Date.now() - (o.z || 0) < EN_AZ)) return Promise.resolve(false);
     var v = JSON.stringify({ v: 1, yer: nesne(LSg(YER)), L: V });
@@ -123,37 +161,38 @@ window.HPYedek = (function () {
     var L = []; if (n.isaret) L.push(n.isaret + " yer işareti"); if (n.renk) L.push(n.renk + " renkli yer"); if (n.not) L.push(n.not + " not");
     return L.join(", ");
   }
-  function haber(n) {   /* Tamam'a basınca sayfa yeni ayarlarla açılır; başka pencere açıksa kapanması beklenir */
-    if (document.querySelector(".hpAyar,.hpSoru,#gKart,.yonSoru") || (window.HPKurAcik && HPKurAcik())) { setTimeout(function () { haber(n); }, 500); return; }
-    var d = document.createElement("div"), s = soz(n); d.className = "hpAyar"; d.id = "ydHaber";
-    d.innerHTML = '<div class="hpAyarK" role="dialog" aria-modal="true" aria-label="Kayıtlarınız geri geldi"><div class="bas"><h2>Kayıtlarınız geri geldi</h2></div><div class="ic"><p style="margin:4px 0 14px;text-align:center;line-height:1.5"></p><div class="dg"><button type="button" style="grid-column:1/-1;flex:1">Tamam</button></div></div></div>';
-    d.querySelector("p").textContent = (s ? s + ", " : "") + (s ? "kaldığınız yerler ve ayarlarınız bu telefona yüklendi." : "Kaldığınız yerler ve ayarlarınız bu telefona yüklendi.");
-    d.querySelector("button").onclick = function () { location.reload(); };
+  function pencere(bas, yazi, D) {   /* başka pencere açıksa kapanması beklenir */
+    if (document.querySelector(".hpAyar,.hpSoru,#gKart,.yonSoru") || (window.HPKurAcik && HPKurAcik())) { setTimeout(function () { pencere(bas, yazi, D); }, 500); return; }
+    var d = document.createElement("div"); d.className = "hpAyar"; d.id = "ydHaber";
+    d.innerHTML = '<div class="hpAyarK" role="dialog" aria-modal="true"><div class="bas"><h2></h2></div><div class="ic"><p style="margin:4px 0 14px;text-align:center;line-height:1.5"></p><div class="dg"></div></div></div>';
+    d.querySelector("h2").textContent = bas; d.firstChild.setAttribute("aria-label", bas); d.querySelector("p").textContent = yazi;
+    D.forEach(function (x) { var g = document.createElement("button"); g.type = "button"; g.textContent = x[0]; if (D.length < 2) g.style.cssText = "grid-column:1/-1;flex:1"; g.onclick = function () { x[1](d); }; d.querySelector(".dg").appendChild(g); });
     document.body.appendChild(d); d.querySelector("button").focus({ preventScroll: true });
+  }
+  function haber(n) {   /* Tamam'a basınca sayfa yeni ayarlarla açılır */
+    var s = soz(n);
+    pencere("Kayıtlarınız geri geldi", (s ? s + ", " : "") + (s ? "kaldığınız yerler ve ayarlarınız bu telefona yüklendi." : "Kaldığınız yerler ve ayarlarınız bu telefona yüklendi."), [["Tamam", function () { location.reload(); }]]);
   }
 
   /* ---------- ana akış ---------- */
   var calisan = false;
   function bak() {
     var o = kayit(), b = kim(); if (calisan || !b || o.kapali || deneme() || navigator.onLine === false) return;
-    if (o.k === b.k) { if (o.y) kaydet({ y: 0 }); yedekle().catch(function () {}); return; }
-    /* dolu telefonda başka isim açıldıysa (link denemesi, ailede ortak telefon) bir gün beklenir: kayıtlar yanlış isme yazılmasın */
+    if (!o.s) { ayir(); o = kayit(); }
+    if (o.s !== sahip(b.k)) return;   /* isim bu sayfada değişti: kayıtlar sonraki açılışta ayrılır */
+    if (o.k === b.k) { yedekle().catch(function () {}); return; }
     var bosTel = bos();
-    if (o.k && !bosTel && o.k.split("|")[0] !== b.k.split("|")[0]) {
-      if (o.yk !== b.k) { kaydet({ yk: b.k, y: Date.now() }); return; }
-      if (Date.now() - o.y < GUN) return;
-    }
     var bagla = function () {
       var e = (o.k || "").split("|");   /* aynı ismin aracısı sonradan öğrenildiyse eski adla duran yedek artık kalmaz */
       if (o.k && e[0] === b.k.split("|")[0]) post({ op: "yedekSil", ad: e[0], a: e[1] || "", d: numara() }).catch(function () {});
-      kaydet({ k: b.k, y: 0, yk: "", h: "", i: "", z: 0 });
+      kaydet({ k: b.k, h: "", i: "", z: 0 });
     };
     if (!bosTel) { bagla(); yedekle().catch(function () {}); return; }
     calisan = true;
     post({ op: "yedekOku", ad: b.ad, a: b.a, d: numara() }).then(function (j) {
       if (!Array.isArray(j.L)) throw 0; var b2 = kim(); if (!b2 || b2.k !== b.k) throw 0;
-      if (!j.v) { bagla(); return null; }
-      return getir(j.v, true).then(function (n) { bagla(); haber(n); });
+      if (!j.v) { bagla(); if (o.m && o.e && kisiler()[o.e] && benzer(o.e, o.s)) kimSor(o.e, b.ad); return null; }
+      return getir(j.v, true).then(function (n) { bagla(); if (o.m) kaydet({ h: ozet(JSON.stringify(topla())) }); haber(n); });   /* bakılan ismin yedeği, değişiklik olmadıkça yeniden yazılmaz */
     }).then(function () { calisan = false; return yedekle(); }).catch(function () { calisan = false; });   /* sorulamadıysa bağlanmaz: sonraki açılışta yeniden denenir */
   }
 
@@ -192,10 +231,19 @@ window.HPYedek = (function () {
       var son = suren || Promise.resolve();   /* o an giden yedek varsa bitince silinir */
       son.catch(function () {}).then(function () { return b ? post({ op: "yedekSil", ad: b.ad, a: b.a, d: numara() }) : 0; }).then(function () { kaydet({ sil: 0 }); if (kapaliMi()) yaz("Kapalı, bu telefonun yedeği silindi."); }, function () { kaydet({ sil: 1 }); yaz("Kapalı. İnternet gelince bu telefonun yedeği silinecek."); });
     };
+    if (b) Object.keys(kisiler()).forEach(function (ad, i) {   /* bu telefonda başka isimle duran kayıtlar */
+      if (!i) ic.querySelector(".not").insertAdjacentHTML("beforebegin", '<div class="ydK"><div class="ayAlt" style="margin-bottom:6px">Bu telefonda başka isimle duranlar</div></div>');
+      var r = A.satir("👤", "", "Bu isme al", function () {
+        var g = r.querySelector(".sd"); g.disabled = true;
+        kisidenAl(ad).then(function (n) { [].forEach.call(document.querySelectorAll(".hpAyar"), function (x) { x.remove(); }); haber(n); }, function (e) { g.disabled = false; yaz(typeof e === "string" && e ? e : "Şimdi alınamadı, internet varken yeniden deneyin."); });
+      });
+      r.querySelector(".sy").textContent = buyuk(ad); ic.querySelector(".ydK").appendChild(r);
+    });
     yaz(); obur();
   }
 
   if (!deneme()) {
+    ayir();   /* öbür programlar kayıtları okumadan önce */
     setTimeout(function () {
       var o = kayit(), b = kim();
       if (o.kapali && o.sil && b) { post({ op: "yedekSil", ad: b.ad, a: b.a, d: numara() }).then(function () { kaydet({ sil: 0 }); }, function () {}); return; }
