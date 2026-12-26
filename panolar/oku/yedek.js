@@ -74,7 +74,7 @@ window.HPYedek = (function () {
   /* ---------- geri getirme ---------- */
   function yerProgrami() {   /* kitap metni düzeltildikçe kayıtların yerini taşıyan program (risale-oku/yer.js) */
     if (window.HPYer) return Promise.resolve(HPYer);
-    return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = "../risale-oku/yer.js?v=20261226b"; s.onload = function () { window.HPYer ? ok(HPYer) : no(0); }; s.onerror = function () { s.remove(); no(0); }; document.head.appendChild(s); });
+    return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = "../risale-oku/yer.js?v=20261226d"; s.onload = function () { window.HPYer ? ok(HPYer) : no(0); }; s.onerror = function () { s.remove(); no(0); }; document.head.appendChild(s); });
   }
   var cakisir = function (x, y) { x = x.yer; y = y.yer; return x.kod === y.kod && x.s === y.s && x.ix === y.ix && y.off < x.off + x.len && y.off + y.len > x.off; };
   function ekle(k, L, ayni) {   /* buradakiler durur, yedekte olup burada olmayanlar eklenir */
@@ -90,21 +90,28 @@ window.HPYedek = (function () {
     Object.keys(L).forEach(function (k) { if (!AL.test(k) || typeof L[k] !== "string") delete L[k]; });
     return yerProgrami().then(function (P) {
       return P.hepsi().then(function (tamam) {
-        if (!tamam) throw 0; var yerli = function (x) { return x && x.yer && x.yer.kod; };
+        if (!tamam) throw 0;
+        /* okunan yerler: yedekten sonra kitabın metni ya da sayfa numaraları değişmişse bugünküne taşınır */
+        return Promise.all(Object.keys(L).map(function (k) {
+          var m = /^rk_([a-z]+)_son$/.exec(k), x = (m || k === "rk_serbest_sonyer") && nesne(L[k]), kod = m ? m[1] : x && x.kod;
+          return kod && x.s ? P.sonYer(kod, x, (Y.yer || {})[kod]).then(function (z) { L[k] = JSON.stringify(z); }) : 0;
+        }));
+      }).then(function () {
+        var yerli = function (x) { return x && x.yer && x.yer.kod; };
         return Promise.all([P.yedek(liste(L[ISK]).filter(function (x) { return x && x.kod; }), Y.yer, "isaret"), P.yedek(liste(L[RNK]).filter(yerli), Y.yer, 1), P.yedek(liste(L[ATK]).filter(yerli), Y.yer)]);
       }).then(function (R) {
-        var S = P.surumler(), yer = Y.yer || {}, n = { isaret: 0, renk: 0, not: 0 };
+        var n = { isaret: 0, renk: 0, not: 0 };
         n.isaret = ekle(ISK, R[0], function (x, y) { return x.kod === y.kod && x.s === y.s && x.ix === y.ix && x.off === y.off; }) + ekle(KIS, liste(L[KIS]), function (x, y) { return x.v === y.v; });
         n.renk = ekle(RNK, R[1], function (x, y) { return y.yer && cakisir(x, y); });
         n.not = ekle(ATK, R[2], function (x, y) { return x.id === y.id; });
         ekle("hp_gecmis", liste(L.hp_gecmis), function (x, y) { return x.i === y.i; });
         [ISK, KIS, RNK, ATK, "hp_gecmis"].forEach(function (k) { delete L[k]; });
         Object.keys(L).forEach(function (k) {
-          var v = L[k], b = LSg(k), m = /^rk_([a-z]+)_son$/.exec(k), x, z;
+          var v = L[k], b = LSg(k), x, z;
           if (k === "hp_zikir") { x = nesne(v); z = nesne(b); Object.keys(x).forEach(function (g) { z[g] = z[g] || {}; Object.keys(x[g] || {}).forEach(function (t) { z[g][t] = Math.max(+z[g][t] || 0, +x[g][t] || 0); }); }); LSs(k, JSON.stringify(z)); return; }
           if (k === "ko_tk") { x = nesne(v); z = nesne(b); Object.keys(x).forEach(function (g) { z[g] = Object.assign({}, x[g], z[g]); }); LSs(k, JSON.stringify(z)); return; }
           if (k === "ko_tk_ozet" || k === "hp_hk_ok") { LSs(k, JSON.stringify(Object.assign(nesne(v), nesne(b)))); return; }
-          x = v.charAt(0) === "{" ? nesne(v) : null; if (m && x && (yer[m[1]] || 0) !== S[m[1]]) { delete x.ix; delete x.off; v = JSON.stringify(x); }   /* metin değişmiş: sayfanın başından açılır */
+          x = v.charAt(0) === "{" ? nesne(v) : null;
           if (b != null && x && x.t) { if (x.t > (nesne(b).t || 0)) LSs(k, v); return; }
           if (b == null || b === "" || ustun) LSs(k, v);
         });
