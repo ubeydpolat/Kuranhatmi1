@@ -66,7 +66,7 @@
       var r = e.getBoundingClientRect(), o = innerHeight / 2; if (!(r.height && r.top <= o && r.bottom > o && r.left < innerWidth / 2 && r.right > innerWidth / 2)) return false;
       s = e.getAttribute("data-s") || e.getAttribute("data-p"); return true;
     });
-    if (s) P.push("sayfa " + s);
+    if (s) P.push(window.HPBolum && /\/risale-oku\//.test(location.pathname) ? HPBolum.sayfa(new URLSearchParams(location.search).get("k"), s, "sayfa ") : "sayfa " + s);
     var K = [].filter.call(document.querySelectorAll(".kpanel,.yonK,.hpAyar,.perde,.tonP"), gorunur).pop();
     var b = K && [].filter.call(K.querySelectorAll("h1,h2,h3,.bas b,.bas"), gorunur)[0], bt = b && kisalt(b.textContent.replace(/[‹›✕×←]/g, ""), 60);
     if (bt) P.push("açık pencere: " + bt);
