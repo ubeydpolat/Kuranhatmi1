@@ -29,13 +29,13 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <meta name="apple-mobile-web-app-title" content="Okuma">
 <title>Okuma yerleriniz</title>
 <script src="metin.js?v=20261226t3"></script>
-<script src="arka.js?v=20261221a"></script>
+<script src="arka.js?v=20261226a"></script>
 <script>/* Yer kartındaki okundu işareti; ileri: sonraki yer de önceden okunmuşsa çift tik */
 window.hpTik=function(ileri){return ileri?'<em class="dr tm cift" role="img" title="Sonraki yeriniz de okundu" aria-label="Okundu, sonraki yeriniz de okundu">✓✓</em>':'<em class="dr tm">✓</em>'};</script>
 <script>try{var t=localStorage.getItem("hp_tema");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <script>/* Renk tonları (okuma sayfasıyla ortak: hp_ton_g / hp_ton_k). Ana ekranın ilk tonları (gündüz 1, gece 2) mevcut görünümdür; seçilmemişse görünüm değişmez */
 window.HPTonA={
-g:[{bg:"#FCE8CF",kart:"#fff8ee",cizgi:"#e7cfa9",v:0},{bg:"#F0F2EE",kart:"#FFFFFF",cizgi:"#D9DDD5"},{bg:"#DBEAD4",kart:"#F7FBF5",cizgi:"#B7D2AE"},{bg:"#E8D5B0",kart:"#FAF2E3",cizgi:"#D3B784"}],
+g:[{bg:"#FCE8CF",kart:"#fff8ee",cizgi:"#e7cfa9",v:0},{bg:"#F0F2EE",kart:"#FFFFFF",cizgi:"#D9DDD5"},{bg:"#DBEAD4",kart:"#F7FBF5",cizgi:"#B7D2AE"},{bg:"#E8D5B0",kart:"#FAF2E3",cizgi:"#D3B784"},{bg:"#DFCAA3",kart:"#F2E5CA",cizgi:"#B08C54",kagit:1}],
 k:[{bg:"#1d4538",kart:"#22503f",cizgi:"#3a6b59",yesil:"#1f4a3d"},{bg:"#22324a",kart:"#2b3d58",cizgi:"#3c5272",yesil:"#16344f",v:0},{bg:"#1a1a1a",kart:"#242424",cizgi:"#3a3a3a",yesil:"#1c1c1c"},{bg:"#31271c",kart:"#3a2e22",cizgi:"#574634",yesil:"#3a2c1e"}],
 sec:function(t){try{var x=localStorage.getItem(t==="k"?"hp_ton_k":"hp_ton_g");if(x===null||x==="")return -1;x=+x;return this[t][x]?x:-1}catch(e){return -1}},
 uygula:function(){var r=document.documentElement,t=r.getAttribute("data-theme")==="dark"?"k":"g",i=this.sec(t),o=i<0?null:this[t][i];
@@ -279,14 +279,14 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     if (!document.getElementById("tonCss")) { var st = document.createElement("style"); st.id = "tonCss";
       st.textContent = ".tonP{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px}" +
         ".tonP .kt{background:var(--kart);color:var(--ink);border:1px solid var(--cizgi);border-radius:18px;padding:16px 18px 6px;max-width:360px;width:100%}" +
-        ".tonP h3{margin:0 0 14px;text-align:center;font-size:1.05rem}.tonS{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 14px}" +
-        ".tonS span{font-size:1.4rem;width:34px;text-align:center}.tonS button{width:52px;height:52px;border-radius:50%;border:2px solid;padding:0;cursor:pointer}" +
+        ".tonP h3{margin:0 0 14px;text-align:center;font-size:1.05rem}.tonS{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 14px}" +
+        ".tonS span{font-size:1.4rem;width:34px;text-align:center}.tonS button{flex:0 1 52px;min-width:0;aspect-ratio:1;border-radius:50%;border:2px solid;padding:0;cursor:pointer}" +
         ".tonS button.su{box-shadow:0 0 0 3px var(--kart),0 0 0 5px var(--altin)}";
       document.head.appendChild(st); }
     var p = document.createElement("div"); p.className = "tonP";
     var sira = function (t, sem) {
       return '<div class="tonS"><span>' + sem + '</span>' + HPTonA[t].map(function (o, i) {
-        return '<button type="button" data-tur="' + t + '" data-i="' + i + '" class="' + (HPTonA.sec(t) === i ? "su" : "") + '" style="background:linear-gradient(' + o.bg + ' 0 34%,' + o.kart + ' 34% 66%,' + o.bg + ' 66%);border-color:' + o.cizgi + '" aria-label="Ton ' + (i + 1) + '"></button>';
+        return '<button type="button" data-tur="' + t + '" data-i="' + i + '" class="' + (HPTonA.sec(t) === i ? "su" : "") + '" style="background:' + (o.kagit ? 'url(../ikon/kagit-eskitme.webp) center/cover' : 'linear-gradient(' + o.bg + ' 0 34%,' + o.kart + ' 34% 66%,' + o.bg + ' 66%)') + ';border-color:' + o.cizgi + '" aria-label="' + (o.kagit ? 'Eskitme kâğıt' : 'Ton ' + (i + 1)) + '"></button>';
       }).join("") + '</div>';
     };
     p.innerHTML = '<div class="kt"><h3>Renk tonu</h3>' + sira("g", "☀️") + sira("k", "🌙") + '</div>';
@@ -1084,8 +1084,8 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   f.hidden = false;
 })();
 </script>
-<script src="ayarlar.js?v=20261225s13"></script>
-<script src="bildirim.js?v=20261226t4"></script>
+<script src="ayarlar.js?v=20261226a"></script>
+<script src="bildirim.js?v=20261226t5"></script>
 <script src="silsor.js?v=20261225e"></script>
 <script src="bolum.js?v=20261225o"></script>
 <script src="kitap.js?v=20261226t7"></script>

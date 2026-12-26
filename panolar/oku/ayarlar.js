@@ -101,7 +101,7 @@ window.HPAyarlar = (function () {
   /* A: bildirim.js'in pencere ve satir yardımcıları; ek: aynı pencerenin altına gelen öbür satırlar (internetsiz okuma, izinler) */
   function ac(A, ek) {
     var P = A.pencere("⚙️ Ayarlar", 1), alt = function (r, f) { var s = r.querySelector("small"); return function () { s.textContent = f(); }; };
-    P.ic.appendChild(A.satir("🎨", "Renk tonu ve arka plan", null, function () { if (window.HPTonPencere) HPTonPencere(bilgi("🌙", "Üstteki gece/gündüz düğmesine basılı tutun.")); }, "Gündüz ve gece rengi, kendi resminiz"));
+    P.ic.appendChild(A.satir("🎨", "Renk tonu ve arka plan", null, function () { if (window.HPTonPencere) HPTonPencere(bilgi("🌙", "Üstteki gece/gündüz düğmesine basılı tutun.")); }, "Gündüz ve gece rengi, eskitme kâğıt, kendi resminiz"));
     var g = A.satir("📖", "Sayfa geçişi", null, function () { gecisPanel(A, gYaz); }, "-"), gYaz = alt(g, function () {
       return GECIS.filter(function (x) { return x[0] === gecis(); })[0][1] + " · " + (yan() ? "sağa-sola" : "yukarı-aşağı"); });
     var s = A.satir("↕", "Satır arası", null, function () { satirPanel(A, sYaz); }, "-"), sYaz = alt(s, function () { return satirOzet(); });

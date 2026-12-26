@@ -16,7 +16,7 @@ const SAKLA = /\.(json|woff2|ttf|png|jpg|webp|js|webmanifest)$/;
 const SAYFA_BEKLE = 3500;
 function hizli(e, r, ag, nav) {
   const yol = new URL(r.url), alt = yol.pathname.slice(new URL(self.registration.scope).pathname.length);
-  if (nav ? !/^(oku|kuran-oku|risale-oku)\/(index\.html)?$/.test(alt) : !(/^oku\/[^/]+\.js$/.test(alt) && /[?&]v=/.test(yol.search)) && !/^(ikon\/kitap-|risale-oku\/kapak\/)[^/]+$/.test(alt)) return ag;
+  if (nav ? !/^(oku|kuran-oku|risale-oku)\/(index\.html)?$/.test(alt) : !(/^oku\/[^/]+\.js$/.test(alt) && /[?&]v=/.test(yol.search)) && !/^(ikon\/(?:kitap|kagit)-|risale-oku\/kapak\/)[^/]+$/.test(alt)) return ag;
   const zaman = y => Date.parse(y.headers.get("date")) || 0;   /* aynı sayfanın farklı linklerle saklanmış kopyalarından en yenisi */
   const kopya = () => caches.open(KAP).then(c => nav ? c.matchAll(r, { ignoreSearch: true }).then(L => L.sort((a, b) => zaman(b) - zaman(a))[0]) : c.match(r)).catch(() => undefined);
   e.waitUntil(ag.then(() => {}, () => {}));
