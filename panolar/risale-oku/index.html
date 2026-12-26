@@ -3480,7 +3480,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     try {
       var L = JSON.parse(localStorage.getItem("hp_gecmis") || "[]") || [], en = Date.now() - 400 * 864e5;
       L = L.filter(function (g) { return g && g.i !== id && g.t > en; });
-      L.push({ i: id, t: t0, k: "Risale-i Nur", y: document.title.slice(0, 60), a: Math.min.apply(null, N), b: Math.max.apply(null, N), n: N.length, s: sn });
+      L.push({ i: id, t: t0, k: "Risale-i Nur", g: "r", y: document.title.slice(0, 60), a: Math.min.apply(null, N), b: Math.max.apply(null, N), n: N.length, s: sn });
       localStorage.setItem("hp_gecmis", JSON.stringify(L.slice(-2000)));
     } catch (e) {}
   }
@@ -3498,7 +3498,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
 })();
 </script>
 <script src="../oku/buyukvakit.js?v=20261225a"></script>
-<script src="../oku/sure.js?v=20261226s"></script>
+<script src="../oku/sure.js?v=20261226u"></script>
 <script src="../oku/takip.js?v=20261226a"></script>
 <script>/* Okuma ölçümü: yalnız yöneticinin Gençler listesindeki kişide çalışır */
 if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);

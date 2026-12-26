@@ -1084,8 +1084,10 @@
     var gun = function (t) { var d = new Date(t); return d.getDate() + " " + AY[d.getMonth()] + " " + GN[d.getDay()]; };
     var saat = function (t) { var d = new Date(t); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); };
     var K = []; L.forEach(function (g) { if (K.indexOf(g.k) < 0) K.push(g.k); });
+    /* Risale, Kur'an, Cevşen, Hizbü'l-Kur'an, tesbihat ayrımı (sure.js) */
+    var tur = window.HPSure ? HPSure.tur : function () { return ""; }, TR = (window.HPSure ? HPSure.TUR : []).filter(function (x) { return L.some(function (g) { return tur(g) === x[0]; }); });
     ic.innerHTML = '<div class="gcU"><select data-a><option value="1">Bugün</option><option value="7">Son 7 gün</option><option value="30" selected>Son 30 gün</option><option value="365">Son 1 yıl</option><option value="0">Tümü</option></select>' +
-      '<select data-k><option value="">Bütün kitaplar</option>' + K.map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + "</option>"; }).join("") + "</select></div>" +
+      '<select data-k><option value="">Hepsi</option>' + TR.map(function (x) { return '<option value="tur:' + x[0] + '">' + esc(x[1]) + "</option>"; }).join("") + K.filter(function (k) { return !TR.some(function (x) { return x[1] === k; }); }).map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + "</option>"; }).join("") + "</select></div>" +
       '<div class="gcS"><button type="button" data-t="t" aria-pressed="true">Tablo</button><button type="button" data-t="o" aria-pressed="false">Toplam</button><button type="button" data-t="g" aria-pressed="false">Günlük</button></div><div class="gcI"></div>' +
       (window.HPSure ? '<button type="button" class="sr gcSu"><span class="si">⏱</span><span class="sy">Günlük süre ve hedef</span><span class="ok">›</span></button>' : "");
     if (window.HPSure) ic.querySelector(".gcSu").onclick = HPSure.panel;
@@ -1093,7 +1095,7 @@
     var ciz = function () {
       var a = +ic.querySelector("[data-a]").value, k = ic.querySelector("[data-k]").value, T = new Date(); T.setHours(0, 0, 0, 0);
       var bas = a ? T.getTime() - (a - 1) * 864e5 : 0;
-      var X = L.filter(function (g) { return g.t >= bas && (!k || g.k === k); }).sort(function (x, y) { return y.t - x.t; });
+      var X = L.filter(function (g) { return g.t >= bas && (!k || (k.indexOf("tur:") ? g.k === k : tur(g) === k.slice(4))); }).sort(function (x, y) { return y.t - x.t; });
       /* Tahmidiye, Tefriciye ve istiğfar adetleri (hp_zikir, okuma sayfası yazar); kitap seçilince gösterilmez */
       var ZK = {}, zk = "", g0 = a ? bugun() - a + 1 : 0; try { ZK = JSON.parse(LSg("hp_zikir") || "{}") || {}; } catch (e) {}
       if (!k) zk = [["tahmidiye", "Tahmidiye"], ["tefriciye", "Tefriciye"], ["istigfar", "İstiğfar"]].map(function (x) {
