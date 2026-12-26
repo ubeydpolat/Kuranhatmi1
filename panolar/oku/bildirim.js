@@ -366,7 +366,7 @@
       if (U.length) { y.U = U; if (U[0].s <= g) { y.ks = U[0].s; y.kl = kalanSayfa(U[0].c, (/[|&]h=([12])/.exec(k) || [])[1]); } }
       return y;
     });
-    /* Şahsî Kur'an Hatmi: bugün okuma günüyse onun yeri de sayılır (sahsi.js) */
+    /* Şahsî Kur'an Hatmi: onun yeri de sayılır; okuma günü değilse U ile sessiz geçilir (sahsi.js) */
     try { var sy = window.HPSahsi && HPSahsi.bildirimY(); if (sy) Y.push(sy); } catch (e) {}
     /* Hizbü'l-Kur'an Hatmi: bugünkü bölüm(ler) (hizbk.js) */
     try { if (window.HPHizbk) Y = Y.concat(HPHizbk.bildirimY()); } catch (e) {}
@@ -438,7 +438,7 @@
     if (!window.caches || !navigator.onLine) return Promise.resolve(false);
     var son = +LSg("hp_indir_t") || 0;
     if (!zorla && LSg("hp_indir_v") === INDIR_V && Date.now() - son < 7 * G) return Promise.resolve(true);
-    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/ayarlar.js", "oku/silsor.js", "oku/sira.js", "oku/bolum.js", "oku/tamsor.js", "oku/pinc.js", "oku/kitap.js", "oku/sure.js", "oku/yeral.js", "oku/sahsi.js", "oku/hizbk.js", "oku/gunluk.js", "oku/hata.js", "oku/ses.js", "oku/geri.js", "oku/guncel.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kagit-eskitme.webp", "ikon/kitap-evrad.webp", "ikon/kitap-risale-ana.webp", "ikon/kitap-kuran.webp", "ikon/kitap-hizb.webp", "ikon/kitap-hizbk.webp?v=2", "ikon/kitap-tesbihat.webp?v=3", "kuran-oku/veri/sure-bilgi.json",
+    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/ayarlar.js", "oku/silsor.js", "oku/sira.js", "oku/bolum.js", "oku/tamsor.js", "oku/pinc.js", "oku/kitap.js", "oku/sure.js", "oku/yeral.js", "oku/gunyaz.js", "oku/sahsi.js", "oku/hizbk.js", "oku/gunluk.js", "oku/hata.js", "oku/ses.js", "oku/geri.js", "oku/guncel.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kagit-eskitme.webp", "ikon/kitap-evrad.webp", "ikon/kitap-risale-ana.webp", "ikon/kitap-kuran.webp", "ikon/kitap-hizb.webp", "ikon/kitap-hizbk.webp?v=2", "ikon/kitap-tesbihat.webp?v=3", "kuran-oku/veri/sure-bilgi.json",
       "kuran-oku/osman-taha-harfler.ttf", "kuran-oku/osman-taha-harekeler.ttf", "kuran-oku/osman-taha.woff2", "kuran-oku/scheherazade.woff2",
       "kuran-oku/veri/sureler.json", "kuran-oku/veri/hizbk.json?v=1", "evrad/hizb/metin.json?v=6", "evrad/tesbihat/", "evrad/tesbihat/metin.json?v=1", "risale-oku/", "risale-oku/baslik.js"];
     for (var i = 1; i <= 30; i++) L.push("kuran-oku/veri/" + (i < 10 ? "0" : "") + i + ".json");
