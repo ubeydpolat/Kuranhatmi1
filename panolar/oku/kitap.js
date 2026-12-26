@@ -58,6 +58,7 @@
     ".kgrid button.su{background:#fbf0d6;color:#245e4a;border:3px solid #d9ad3f}[data-theme=dark] .kgrid button.su{background:rgba(217,173,63,.16);color:#f3d68a}" +
     ".kinp{width:100%;box-sizing:border-box;font:inherit;font-size:1.3rem;padding:12px 14px;border-radius:14px;border:2px solid #d9ad3f;background:var(--kart);color:var(--ink)}" +
     ".kbtn{width:100%;margin-top:10px;padding:13px;border:2px solid #d9ad3f;border-radius:14px;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);font:inherit;font-weight:700;cursor:pointer}" +
+    ".ksg{margin-bottom:8px;padding:8px 8px 8px 12px;gap:8px}.ksg label{flex:1;min-width:0;cursor:pointer}.ksg b{white-space:nowrap;font-size:1.08rem}.ksg input{flex:none;width:84px;box-sizing:border-box;font:inherit;font-size:1.25rem;font-weight:800;text-align:center;padding:8px 4px;border-radius:12px;border:2px solid #d9ad3f;background:var(--bg);color:var(--ink)}.ksg input::placeholder{color:var(--soft);opacity:.8;font-weight:600;font-size:1.05rem}.ksg button{flex:none;min-height:46px;padding:0 14px;border-radius:12px;border:2px solid #d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);font:inherit;font-weight:800;cursor:pointer}.ksgH:empty{display:none}.ksgH{margin:0 4px 8px}" +
     ".khata{color:#a3341f;font-size:.88rem;margin:6px 4px 0;min-height:1.2em}" +
     ".kcips{display:flex;flex-wrap:wrap;gap:6px}.kcips button{border:1px solid var(--cizgi);background:var(--kart);color:var(--ink);border-radius:999px;padding:7px 12px;font:inherit;font-size:.9rem;cursor:pointer}" +
     ".ksira{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.ksira button{padding:9px;border-radius:12px;border:1.5px solid var(--cizgi);background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}" +
@@ -191,19 +192,17 @@
       HPSilSor(x.ad, function () { var L = J("ko_iz_serbest_isaretler", []), i = bul(L); if (i >= 0) { L.splice(i, 1); LSs("ko_iz_serbest_isaretler", JSON.stringify(L)); } yenile(); }, r.closest(".kpanel"));
     };
   }
-  /* o: { son: son sayfa, k: son açılanların kaydı, git: sayfayı açan } — verilmezse Kur'an-ı Kerîm */
-  function sayfaPanel(o) {
-    if (!o || !o.son) o = { son: 604, k: "ko_serbest_sayfalar", git: function (p) { git(link("c=" + cuzOf(p) + "&s=" + p)); } };
+  function sayfaPanel() {
     var w = document.createElement("div");
-    w.innerHTML = '<input class="kinp" id="kSf" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="' + o.son + '" placeholder="Sayfa numarası (1–' + o.son + ')" enterkeyhint="go">' +
+    w.innerHTML = '<input class="kinp" id="kSf" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="604" placeholder="Sayfa numarası (1–604)" enterkeyhint="go">' +
       '<p class="khata" id="kSfH"></p><button type="button" class="kbtn" id="kSfG">Sayfayı aç</button>';
-    var son = J(o.k, []);
+    var son = J("ko_serbest_sayfalar", []);
     if (son.length) { var h = baslik("Son açılan sayfalar"); w.appendChild(h); var c = document.createElement("div"); c.className = "kcips"; son.forEach(function (p) { var b = document.createElement("button"); b.type = "button"; b.textContent = "Sayfa " + p; b.onclick = function () { ac(p); }; c.appendChild(b); }); w.appendChild(c); }
     var inp = w.querySelector("#kSf"), hata = w.querySelector("#kSfH");
     function ac(p) {
-      p = Math.floor(+p); if (!(p >= 1 && p <= o.son)) { hata.textContent = "1 ile " + o.son + " arasında bir sayfa yazın."; inp.focus(); return; }
-      LSs(o.k, JSON.stringify([p].concat(son.filter(function (x) { return x !== p; })).slice(0, 3)));
-      o.git(p);
+      p = Math.floor(+p); if (!(p >= 1 && p <= 604)) { hata.textContent = "1 ile 604 arasında bir sayfa yazın."; inp.focus(); return; }
+      LSs("ko_serbest_sayfalar", JSON.stringify([p].concat(son.filter(function (x) { return x !== p; })).slice(0, 3)));
+      git(link("c=" + cuzOf(p) + "&s=" + p));
     }
     w.querySelector("#kSfG").onclick = function () { ac(inp.value); };
     inp.addEventListener("keydown", function (e) { if (e.key === "Enter") ac(inp.value); });
@@ -281,9 +280,19 @@
   function hizbkMenu(yd) { if (yd && yd.target) yd = false; aktif = "hizbk";
     var w = document.createElement("div"), son = J("hk_serbest_sonyer", null), is = J("hk_serbest_isaret", null), bl = function (n) { return "hk=" + n + "&hkp=30"; };
     /* bir sayfa iki bölüme bölünmüşse sayfanın başının olduğu bölüm açılır */
-    w.appendChild(kk('<svg width="18" height="22" viewBox="0 0 18 22" aria-hidden="true"><path d="M2 1h10l4 4v16H2z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2" stroke-linejoin="round"/><path d="M5 9h8M5 12.5h8M5 16h6" stroke="#245e4a" stroke-width="1.4"/></svg>', "Sayfaya git", "1–146 arası sayfa numarası", function () {
-      sayfaPanel({ son: 146, k: "hk_serbest_sayfalar", git: function (p) { for (var i = 0; HKB[i][2] < p;) i++; git(link(bl(i + 1) + "&s=" + p)); } });
-    }));
+    /* sayfa numarası doğrudan buraya yazılır: satırın neresine dokunulsa klavye açılır */
+    var sg = document.createElement("form"); sg.className = "kk ksg"; sg.noValidate = true;
+    sg.innerHTML = '<span class="i"><svg width="18" height="22" viewBox="0 0 18 22" aria-hidden="true"><path d="M2 1h10l4 4v16H2z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2" stroke-linejoin="round"/><path d="M5 9h8M5 12.5h8M5 16h6" stroke="#245e4a" stroke-width="1.4"/></svg></span><label class="m" for="hkSf"><b>Sayfaya git</b></label><input id="hkSf" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="1–146" autocomplete="off" enterkeyhint="go" aria-label="Sayfa numarası, 1–146"><button type="submit" aria-label="Sayfayı aç">Aç</button>';
+    var sgI = sg.querySelector("input"), sgH = document.createElement("p"); sgH.className = "khata ksgH"; sgH.setAttribute("role", "alert");
+    sg.onclick = function (e) { if (!e.target.closest("button")) sgI.focus(); };
+    sgI.oninput = function () { sgI.value = sgI.value.replace(/\D/g, ""); sgH.textContent = ""; };
+    sg.onsubmit = function (e) {
+      e.preventDefault(); var p = +sgI.value, i = 0;
+      if (!(p >= 1 && p <= 146)) { sgH.textContent = "1 ile 146 arasında bir sayfa yazın."; sgI.focus(); return; }
+      while (HKB[i][2] < p) i++;
+      sgI.blur(); git(link(bl(i + 1) + "&s=" + p));
+    };
+    w.append(sg, sgH);
     if (son && son.hk) w.appendChild(kk('<svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 21s7-7.2 7-12.5A7 7 0 0 0 3 8.5C3 13.8 10 21 10 21z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2" stroke-linejoin="round"/><circle cx="10" cy="8.5" r="2.6" fill="#245e4a"/></svg>', "Kaldığınız yer", [son.ad, "s. " + son.p, zaman(son.t)], function () { var s2 = J("hk_serbest_sonyer", null) || son; git(link(bl(s2.hk))); }, "vurgu"));
     if (is && is.hk) w.appendChild(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', is.ad || "İşaretiniz", "Sayfa " + is.p, function () { git(link(bl(is.hk) + "&ay=" + is.v)); }));
     w.appendChild(baslik("Bölümler"));
