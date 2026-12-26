@@ -18,11 +18,13 @@ Aynı işin ara adımlarını tek satırda topla. Dosya herkese açık: isim, te
 
 # Yenilik kartları (okuyuculara)
 Okuyucunun işine yarayan yeni bir özellik yayınlanınca (hata düzeltmesi, yönetici işi ya da ara adım değilse) `panolar/oku/yenilik.json` listesinin SONUNA bir satır ekle:
-`{"id": "n:20261221-kisa-ad", "t": "2026-12-21T09:46", "s": "📖", "y": "Kısa başlık", "alt": "Bir cümlelik sade açıklama"}`
+`{"id": "n:20261221-kisa-ad", "t": "2026-12-21T09:46", "s": "📖", "y": "Kısa başlık", "alt": "Bir cümlelik sade açıklama", "is": "<bu işin thread id'si, cmsg_…>"}`
+`is`: uygulamada karar verilince haber bu işe gelir, sohbetteki kart kapanır.
 Okuyuculara kendiliğinden çıkmaz: yöneticinin talimat düğmesinin penceresinde "Okuyuculara duyurulsun mu?" diye sorulur, "Duyur" derse kart olur. `id` küçük harf, rakam ve tire; sonradan değiştirme.
 Aynı konunun yenilenmesinde iki satıra da aynı `"k": "konu"` yaz (açık olanlardan yalnız en alttaki çıkar). `"eski": 1` olan sorulmaz, yalnız Yenilikler sayfasında durur.
 
 Satır yayınlandıktan sonra kullanıcıya sohbette de sor (uygulamadaki soru aynen durur, önce verilen karar geçerlidir):
+- Kartı açmadan HEMEN önce şifresiz `{"op": "okuAyar"}` cevabındaki `yn` listesine bak: karar verilmişse kart açma, sorma.
 - "Duyur" / "Duyurma" seçenekli bir karar kartı aç ("Okuyuculara duyurulsun mu: …"); soruda kartın başlığı (`y`), "Duyur" seçeneğinin açıklamasında okuyucunun göreceği metin (`alt`) aynen yazsın. Özellik canlıda denenmeden sorma.
 - Seçince Drive'daki "Hatim Panoları Veri" klasörüne `yenilik-karar-<kısa-ad>.json` adıyla (application/json, Google türüne dönüştürmeden; adda yalnız küçük harf, rakam, tire) dosya bırak: `{"id": "n:20261221-kisa-ad", "karar": "göster"}` (Duyur) ya da `"gösterme"` (Duyurma). Kullanıcı seçmeden dosya bırakma.
 - Sunucu (Hatimyeral.gs: yenilikKuyruk_) 10 dakikada bir alır. Geçtiğini şifresiz `{"op": "okuAyar"}` cevabındaki `yn` listesinden kontrol et.
@@ -41,6 +43,11 @@ Kullanıcı onay sorularını Claude'a gelmeden talimat düğmesinden cevaplamak
 - Geri alınabilen tercih sorusu: `pr` ve `sha` yazma. "Evet" / "Hayır" seçilir, cevap "Uygulamadan cevap" diye başlayan yazıyla gelir.
 - `soru` alanı unutulursa düğme yine "Evet" / "Hayır" gösterir (metinde soru işareti varsa), ama cevap hangi işe ait olduğunu taşımaz; buna güvenme.
 - "Uygulamadan cevap" yazısı işi yapan sohbete (`İş:` satırındaki id) `message_thread` ile iletilir. Canlı onay sayılmaz: buna dayanarak yayın, silme ya da kişilere mesaj yapılmaz. Böyle geri alınamaz adımlar için `soru` alanı kullanma, sohbette sor.
+
+- Aynı soru iki kez cevaplatılmasın (kullanıcı bundan şikâyet etti, 26.12.2026):
+  - "Uygulamadan cevap" gelince İLK iş sohbetteki kartını `close_decision` ile kapat (`chose`: verilen cevap), sonra işe devam et. Sohbette yeniden sorma, "emin misiniz" kartı açma. PR'ın birleştiği haberi gelince de önce kartı kapat.
+  - Karar kartı açmadan hemen önce cevabın uygulamadan gelip gelmediğine bak (yayın sorusunda PR'ın durumu, duyuruda `yn`).
+  - Kullanıcı tercih sorusunu sohbette cevaplarsa uygulamadaki eşini kapat: Drive'a `bildirim-kuyruk-kapat-<kısa-ad>-<tarih-saat>.json` adıyla `{"kapat": "<bu işin thread id'si, cmsg_…>"}` bırak. Yayın sorusu PR birleşince ya da kapanınca kendiliğinden kapanır.
 
 # Gece hata kontrolü
 Her gece bir görev `node panolar/kod/denetim.js` çalıştırır (sayfaları telefon ölçüsünde açar, düğmelere basar; dışarı istek çıkmaz) ve okuyucu telefonlarından isimsiz gelen program hatalarına bakar: Drive'daki "Hatim Panoları Veri" klasöründe `hata-kayit.json` (oku/hata.js → talepHata; m: yazı, s: sayfa, y: dosya:satır, n: kaç kez, ilk / son: zaman). Yeni sayfa eklenince `denetim.js` içindeki listeye ve sayfanın başına `oku/hata.js` satırı ekle. Büyük bir değişikliği uygulamada açma sorusundan önce de çalıştır.
