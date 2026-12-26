@@ -3346,12 +3346,14 @@ HPTon.uygula();
       if (hb && OKUYUCU) return hb.slice(0, 60);
       return HKQ ? "Hizbü'l-Kur'an" : HZ ? "Büyük Cevşen" : TS ? "Tesbihat" : "Kur'an-ı Kerîm";
     };
+    /* süre okunana göre ayrılır (oku/sure.js TUR): h Hizbü'l-Kur'an, c Cevşen, t tesbihat ve ortak okunan dualar, k Kur'an */
+    var tur = function () { return HKQ ? "h" : TS || q.get("ortak") ? "t" : HZ ? "c" : "k"; };
     var yer = function () { var t = document.querySelector(".tkrMod .tkrUst b"); return String((t && t.firstChild && t.firstChild.textContent) || ($("#bas") && $("#bas").textContent) || "").trim().slice(0, 60); };
     function kaydet() {
       if (sn < 20) return;
       var L = []; try { L = JSON.parse(LS.get("hp_gecmis") || "[]") || []; } catch (e) {}
       var N = Object.keys(P).map(Number).filter(function (x) { return x > 0; }), en = Date.now() - 400 * 864e5;
-      var x = { i: id, t: t0, k: kitap(), y: yer(), a: N.length ? Math.min.apply(null, N) : 0, b: N.length ? Math.max.apply(null, N) : 0, n: N.length, s: sn };
+      var x = { i: id, t: t0, k: kitap(), g: tur(), y: yer(), a: N.length ? Math.min.apply(null, N) : 0, b: N.length ? Math.max.apply(null, N) : 0, n: N.length, s: sn };
       L = L.filter(function (g) { return g && g.i !== id && g.t > en; }); L.push(x); if (L.length > 2000) L = L.slice(-2000);
       LS.set("hp_gecmis", JSON.stringify(L));
     }
@@ -4181,11 +4183,11 @@ HPTon.uygula();
   katmanla();
 })();
 </script>
-<script src="../oku/sure.js?v=20261226s"></script>
+<script src="../oku/sure.js?v=20261226y"></script>
 <script src="../oku/takip.js?v=20261226a"></script>
 <script src="../oku/aile.js?v=20261226b"></script>
 <script src="../oku/silsor.js?v=20261226f"></script>
-<script src="../oku/bildirim.js?v=20261226v6"></script>
+<script src="../oku/bildirim.js?v=20261226v7"></script>
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261226c";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/guncel.js?v=20261225b"></script>
 </body>
