@@ -13,7 +13,7 @@ fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
 
 <meta charset="utf-8">
-<script src="../oku/metin.js?v=20261225t1"></script>
+<script src="../oku/metin.js?v=20261226ev1"></script>
 <script src="../oku/arka.js?v=20261221a"></script>
 <!-- sayfanın kendi geri tuşu dinleyicisinden önce yüklenmeli -->
 <script src="../oku/buyukvakit.js?v=20261225a"></script>
@@ -1165,7 +1165,7 @@ HPTon.uygula();
   function ayGit(v, yan, o) { var el = ayEl(v); if (!el) return false; oynadi = false; var y = el.getBoundingClientRect().top + scrollY - (window.koUst ? window.koUst() : 120) + (+o || 0); scrollTo(0, Math.max(0, y)); if (yan) { el.classList.remove("yan"); void el.offsetWidth; el.classList.add("yan"); } return true; }
   function isaretCiz() {
     [].forEach.call(document.querySelectorAll(".ay.isaret"), function (e) { e.classList.remove("isaret"); });
-    if (SERB && !HZ && !PQ) { isListe().forEach(function (x) { var el = ayEl(x.v); if (el) el.classList.add("isaret"); }); return; }
+    if (SERB && !HZ && !PQ && !HKQ) { isListe().forEach(function (x) { var el = ayEl(x.v); if (el) el.classList.add("isaret"); }); return; }
     var v = +LS.get(ISK) || 0, el = v && ayEl(v); if (el) el.classList.add("isaret");
   }
   /* Ekranın üstünde görünen ilk ayet */
@@ -1183,6 +1183,7 @@ HPTon.uygula();
     if (v && SERB) {
       var sf = gorunen(), p = sf ? +sf.dataset.p : 0;
       if (HZ) LS.set("hz_serbest_sonyer", JSON.stringify({ hz: HZ, tum: TUM ? 1 : 0, ad: HZ_SIMDI, p: p, t: Date.now() }));
+      else if (HKQ) LS.set("hk_serbest_sonyer", JSON.stringify({ hk: HKQ, ad: ayAdi(v), p: p, t: Date.now() }));
       else if (!PQ) LS.set(KP + "sonyer", JSON.stringify({ c: C, v: v, ad: ayAdi(v), p: p, t: Date.now() }));
     }
   }
@@ -1725,7 +1726,7 @@ HPTon.uygula();
   /* uzun basışta telefonun kendi menüsü (kopyala/ara) çıkmasın */
   $("#icerik").addEventListener("contextmenu", function (ev) { if (ev.target.closest(".ay")) ev.preventDefault(); });
   function ayMenu(a) {
-    if (SERB && !HZ && !PQ) return ayMenuKitap(a);
+    if (SERB && !HZ && !PQ && !HKQ) return ayMenuKitap(a);
     var v = +a.dataset.v, var_ = +LS.get(ISK) === v;
     var d = document.createElement("div"); d.className = "perde";
     var eski = +LS.get(ISK) || 0;
@@ -1738,8 +1739,9 @@ HPTon.uygula();
       '<button class="d acik" data-i="x" type="button">Vazgeç</button></div>';
     d.onclick = function (e) {
       var b = e.target.closest("button"); if (e.target === d) return d.remove(); if (!b) return; d.remove();
-      if (b.dataset.i === "koy") { LS.set(ISK, v); isaretCiz(); if (SERB && HZ) { var sf = a.closest(".sayfa"); LS.set("hz_serbest_isaret", JSON.stringify({ hz: HZ, tum: TUM ? 1 : 0, v: v, ad: HZ_SIMDI, p: sf ? +sf.dataset.p : 0, t: Date.now() })); } }
-      else if (b.dataset.i === "sil") { LS.set(ISK, ""); isaretCiz(); if (SERB && HZ) LS.set("hz_serbest_isaret", ""); }
+      if (b.dataset.i === "koy") { LS.set(ISK, v); isaretCiz(); if (SERB && HZ) { var sf = a.closest(".sayfa"); LS.set("hz_serbest_isaret", JSON.stringify({ hz: HZ, tum: TUM ? 1 : 0, v: v, ad: HZ_SIMDI, p: sf ? +sf.dataset.p : 0, t: Date.now() })); }
+        if (SERB && HKQ) { var sk = a.closest(".sayfa"); LS.set("hk_serbest_isaret", JSON.stringify({ hk: HKQ, v: v, ad: ayAdi(v), p: sk ? +sk.dataset.p : 0, t: Date.now() })); } }
+      else if (b.dataset.i === "sil") { LS.set(ISK, ""); isaretCiz(); if (SERB && HZ) LS.set("hz_serbest_isaret", ""); if (SERB && HKQ) LS.set("hk_serbest_isaret", ""); }
       else if (b.dataset.i === "bol") hzBolSor(v);
       else if (b.dataset.i === "bol0") hzBolSor(0);
     };
@@ -1789,7 +1791,7 @@ HPTon.uygula();
     document.body.appendChild(d);
   }
   $("#isaretBtn").onclick = function () {
-    if (SERB && !HZ && !PQ) {
+    if (SERB && !HZ && !PQ && !HKQ) {
       /* Kitap okumasında işaret listesi: dokununca gider; ✎ adını değiştirir; 🗑 onay sorup siler */
       var o = document.createElement("div"); o.className = "perde";
       o.innerHTML = '<div class="kutu imenu"><h3>' + KRD + ' İşaretlerim</h3><div class="isL"></div><button class="d acik" data-i="x" type="button">Kapat</button></div>';
@@ -2970,16 +2972,18 @@ HPTon.uygula();
     var okMu = function () { return HKG && HKK && (okK()[HKK] || []).indexOf(HKG) >= 0; };
     /* başta önceki, sonda sonraki bölüm (dönerli: 1'den önce son bölüm, sondan sonra 1) */
     var hkOn = (HKQ + HKP - 2) % HKP + 1, hkSn = HKQ % HKP + 1;
-    html = '<div class="izg" style="margin:0 0 12px"><button class="d acik" type="button" data-hkb="' + hkOn + '"><span class="okis">❮</span><span>' + hkOn + ". bölüm</span></button></div>" + html;
+    /* kitap olarak okunurken (?iz=serbest) baştan sona gidilir: 1. bölümün öncesi, sonuncunun sonrası yoktur */
+    if (!(SERB && HKQ === 1)) html = '<div class="izg" style="margin:0 0 12px"><button class="d acik" type="button" data-hkb="' + hkOn + '"><span class="okis">❮</span><span>' + hkOn + ". bölüm</span></button></div>" + html;
     html += '<div class="son"><div style="font-size:1.8rem">🌹</div><h3>' + HKQ + '. bölümün sonu</h3><p style="color:var(--soft);margin:0">Allah kabul etsin.</p>' +
       (HKG && HKK ? '<div class="tkok" id="hkOk"></div>' : "") +
-      '<div class="izg" id="hkSn"><span></span><button class="d acik" type="button" data-hkb="' + hkSn + '"><span>' + hkSn + '. bölüm</span><span class="okis">❯</span></button></div>' +
-      (OKUYUCU ? '<div id="digerYer"></div>' : "") + "</div>" +
+      '<div class="izg" id="hkSn"' + (SERB && HKQ === HKP ? ' style="display:none"' : "") + '><span></span><button class="d acik" type="button" data-hkb="' + hkSn + '"><span>' + hkSn + '. bölüm</span><span class="okis">❯</span></button></div>' +
+      (SERB && GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" type="button" style="width:100%">← Okuma ekranına dön</button></div>' : OKUYUCU ? '<div id="digerYer"></div>' : "") + "</div>" +
       "";
     $("#icerik").innerHTML = html;
+    if ($("#hatmeDon")) $("#hatmeDon").onclick = $("#geri").onclick;
     var hkZ = 0;
     [].forEach.call(document.querySelectorAll("[data-hkb]"), function (b) { b.onclick = function () {
-      clearTimeout(hkZ); var no = +b.dataset.hkb, u = new URLSearchParams(location.search), T = new Date(); u.set("hk", no); u.delete("hkg");
+      clearTimeout(hkZ); var no = +b.dataset.hkb, u = new URLSearchParams(location.search), T = new Date(); u.set("hk", no); u.delete("hkg"); u.delete("ay"); if (SERB) u.set("bas", "1");
       /* bu ayın ileriki bir gününün bölümüyse o günün yeri olarak açılır (Okudum denirse o gün okunmuş sayılır) */
       if (HKS >= 0 && HKPP === HKP && T.getFullYear() === HKY && T.getMonth() === HKA) for (var g = T.getDate() + 1; g <= HKPP; g++) if (hkBol(g) === no) u.set("hkg", g);
       location.replace("?" + u.toString()); }; });
@@ -3006,7 +3010,7 @@ HPTon.uygula();
     sayfalar = [].map.call(document.querySelectorAll(".sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });
     var ilk = gr[0].p;
     $("#sayfaBil").textContent = "Sayfa " + ilk;
-    ISK = "ko_hk_isaret"; YERK = "ko_hk_yer_" + HKQ; isaretCiz(); ayracCiz();
+    ISK = SERB ? "hk_serbest_isaret_v" : "ko_hk_isaret"; YERK = (SERB ? "hk_serbest_yer_" : "ko_hk_yer_") + HKQ; isaretCiz(); ayracCiz();
     var t = 0;
     window.onscroll = function () { if (t) return; t = setTimeout(function () { t = 0; var el = gorunen(); if (el) $("#sayfaBil").textContent = "Sayfa " + el.dataset.p; yerKaydet(); }, 200); };
     $("#sayfaBil").onclick = function () {
@@ -3039,6 +3043,21 @@ HPTon.uygula();
         document.body.appendChild(d);
         var su = d.querySelector(".su"); if (su) su.scrollIntoView({ block: "center" });
       };
+    }
+    /* kitap olarak: başlıktan bölüm seçilir; menüden seçilen bölüm baştan (bas=1), işaret kendi yerinden (ay) açılır */
+    if (SERB) {
+      $("#bas").classList.add("sec");
+      $("#bas").onclick = function () {
+        var d = document.createElement("div"); d.className = "perde";
+        d.innerHTML = '<div class="kutu"><h3>Hizbü\'l-Kur\'an – bölüm seçin</h3><div class="plist">' + V.tk[HKP].map(function (r, i) { return '<button type="button" data-no="' + (i + 1) + '"' + (i + 1 === HKQ ? ' class="su"' : "") + ">" + (i + 1) + ". bölüm · " + esc(SURE[r[0]].tr) + " " + r[1] + " · Sayfa " + r[4] + "</button>"; }).join("") + "</div></div>";
+        d.onclick = function (e) { var b = e.target.closest("button"); if (e.target === d) return d.remove(); if (!b) return; d.remove(); if (+b.dataset.no === HKQ) return; var u = new URLSearchParams(location.search); u.set("hk", b.dataset.no); u.set("bas", "1"); u.delete("ay"); location.replace("?" + u.toString()); };
+        document.body.appendChild(d); var su = d.querySelector(".su"); if (su) su.scrollIntoView({ block: "center" });
+      };
+      var hkAy = +q.get("ay") || 0, hkBas = q.get("bas") === "1";
+      if (hkAy || hkBas) { q.delete("ay"); q.delete("bas"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {} }   /* sayfa yenilenirse kaldığı yer açılsın */
+      if (hkAy && ayEl(hkAy)) { setTimeout(function () { oynadi = true; ayGit(hkAy, true); yerKaydet(); }, 40); return; }
+      if (hkBas) { scrollTo(0, 0); oynadi = true; setTimeout(yerKaydet, 300); return; }
+      if (!yereDon(null)) scrollTo(0, 0); return;
     }
     if (!yereDon(document.querySelector(".sayfa"))) scrollTo(0, 0);
   }
@@ -3904,7 +3923,7 @@ HPTon.uygula();
 <script src="../oku/takip.js?v=20261225a"></script>
 <script src="../oku/aile.js?v=20261225e"></script>
 <script src="../oku/silsor.js?v=20261225e"></script>
-<script src="../oku/bildirim.js?v=20261226a"></script>
+<script src="../oku/bildirim.js?v=20261226ev1"></script>
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261226a";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/guncel.js?v=20261225b"></script>
 </body>

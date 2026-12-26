@@ -5,7 +5,7 @@
 <script>/* Yetki linki (?yrd= yardımcı, ?sor= grup sorumlusu): sayfa kişinin yerlerine yönlenmeden, en başta kaydedilir; yönetim sayfası bu açılışta kendiliğinden gelir (hp_yetki_ac) */try{["yrd","sor"].forEach(function(k){var m=new RegExp("[?&]"+k+"=([a-z0-9]{8,40})","i").exec(location.search);if(!m)return;localStorage.setItem("hp_"+k+"_k",m[1]);sessionStorage.setItem("hp_yetki_ac",k);history.replaceState(history.state,"",location.pathname+location.search.replace(new RegExp("([?&])"+k+"=[^&]*&?"),"$1").replace(/[?&]$/,"")+location.hash)})}catch(e){}</script>
 <script src="hata.js?v=20261225a"></script>
 <script>/* Varsayılan gündüz modu: gece modu yalnız seçilince (hp_tema=dark) */try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
-<script>/* Okumadan kitap menüsüne (Kur'an / Büyük Cevşen) dönülürken ana ekran bir an görünüp menü üstüne kaymasın: menü açılana kadar sayfa gizli */try{if(sessionStorage.getItem("hp_kitap_ac")||/[?&]kitap=(kuran|hizb)/.test(location.search)){document.documentElement.classList.add("kDon");setTimeout(function(){document.documentElement.classList.remove("kDon")},1500)}}catch(e){}</script>
+<script>/* Okumadan kitap menüsüne (Kur'an / Büyük Cevşen) dönülürken ana ekran bir an görünüp menü üstüne kaymasın: menü açılana kadar sayfa gizli */try{if(sessionStorage.getItem("hp_kitap_ac")||/[?&]kitap=(kuran|hizbk?)/.test(location.search)){document.documentElement.classList.add("kDon");setTimeout(function(){document.documentElement.classList.remove("kDon")},1500)}}catch(e){}</script>
 <style>html.kDon{background:var(--bg)}html.kDon body{visibility:hidden}html.kDon .kpanel{visibility:visible}  /* (2026-12-21) koyu düğmeler yerine çerçeve: açık altın zemin, altın çerçeve, koyu yeşil yazı */
   :root { --dB:#fbf0d6; --dY:#245e4a; } :root[data-theme="dark"] { --dB:rgba(217,173,63,.16); --dY:#f3d68a; }
 </style>
@@ -23,12 +23,12 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest?v=3">
 <link rel="icon" href="../ikon/okuma-192.png">
-<link rel="preload" as="image" href="../ikon/kitap-kuran.jpg"><link rel="preload" as="image" href="../ikon/kitap-hizb.jpg"><link rel="preload" as="image" href="../ikon/kitap-risale.webp?v=2">
+<link rel="preload" as="image" href="../ikon/kitap-evrad.webp"><link rel="preload" as="image" href="../ikon/kitap-risale-ana.webp">
 <link rel="apple-touch-icon" href="../ikon/okuma-apple.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Okuma">
 <title>Okuma yerleriniz</title>
-<script src="metin.js?v=20261225t1"></script>
+<script src="metin.js?v=20261226ev1"></script>
 <script src="arka.js?v=20261221a"></script>
 <script>/* Yer kartındaki okundu işareti; ileri: sonraki yer de önceden okunmuşsa çift tik */
 window.hpTik=function(ileri){return ileri?'<em class="dr tm cift" role="img" title="Sonraki yeriniz de okundu" aria-label="Okundu, sonraki yeriniz de okundu">✓✓</em>':'<em class="dr tm">✓</em>'};</script>
@@ -539,8 +539,8 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   var API = "https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec";
   var PANO_AD = { kuran: "Kur'an Hatmi", ucaylar: "Üç Aylar Hatmi", cevsen: "Cevşen Hatmi" };
   var q = new URLSearchParams(location.search);
-  /* Kitap okumasından geri dönülünce (?kitap=kuran|hizb) o kitabın menüsü açılır (sayfa yönlendirilse de unutulmasın) */
-  try { if (/^(kuran|hizb)$/.test(q.get("kitap") || "")) { sessionStorage.setItem("hp_kitap_ac", q.get("kitap")); q.delete("kitap"); history.replaceState(history.state, "", location.pathname + (q.toString() ? "?" + q.toString() : "")); } } catch (e) {}
+  /* Kitap okumasından geri dönülünce (?kitap=kuran|hizb|hizbk) o kitabın menüsü açılır (sayfa yönlendirilse de unutulmasın) */
+  try { if (/^(kuran|hizbk?)$/.test(q.get("kitap") || "")) { sessionStorage.setItem("hp_kitap_ac", q.get("kitap")); q.delete("kitap"); history.replaceState(history.state, "", location.pathname + (q.toString() ? "?" + q.toString() : "")); } } catch (e) {}
   /* Kişiye özel link (?t=kod): panodan kişinin kayıtlı telefonuna WhatsApp/SMS ile gönderilen linkte, o telefon
      numarasından üretilmiş kod bulunur (numaranın kendisi linkte yoktur). Link açılınca isim sorulmaz: yerler bu kodla
      sunucudan bulunur. Kod bu telefonda saklanır; uygulama her açılışta isim sormadan güncel yerleri açar.
@@ -1085,10 +1085,10 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
 })();
 </script>
 <script src="ayarlar.js?v=20261225s13"></script>
-<script src="bildirim.js?v=20261226a"></script>
+<script src="bildirim.js?v=20261226ev1"></script>
 <script src="silsor.js?v=20261225e"></script>
 <script src="bolum.js?v=20261225o"></script>
-<script src="kitap.js?v=20261225os42"></script>
+<script src="kitap.js?v=20261226ev1"></script>
 <script src="sure.js?v=20261225s3"></script>
 <script src="aile.js?v=20261225e"></script>
 <script src="gunoz.js?v=20261225a"></script>
