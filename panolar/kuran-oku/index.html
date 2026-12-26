@@ -333,6 +333,7 @@ HPTon.uygula();
   #okuHaber .s, :root[data-theme=dark] #okuHaber .s { border-color:var(--secde); }
   #okuHaber i { font:400 1.25rem/1 "KuranYazi",serif; margin-right:6px; }
   .ipucu { position:fixed; left:50%; width:max-content; max-width:86vw; text-align:center; bottom:calc(70px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:rgba(201,162,74,.88); color:#2a1d06; padding:7px 14px; border-radius:999px; font-size:.86rem; font-weight:700; z-index:30; pointer-events:none; transition:opacity .4s; box-shadow:0 2px 8px rgba(0,0,0,.18); }
+  body:has(.okp) > .ipucu { z-index:19; }   /* yer açılınca çıkan pencerenin düğmelerini örtmesin */
   /* Hizbü'l-Hakaik okuması (?hz=1..14) */
   .ayir { text-align:center; color:var(--altin); font-size:1rem; margin:2px 0 8px; letter-spacing:.6em; }
   details.izah { margin:6px 0 10px; border:1px solid var(--line,#d8c9a8); border-radius:10px; }
