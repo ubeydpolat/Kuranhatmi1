@@ -1216,7 +1216,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (k >= 0 && k < e.tamP) return tamYer(e, k);
       return s ? tamYer(s, ileri ? 0 : s.tamP - 1) : tamYer(e, k);
     }
-    function tamYenile(c) { c = c || tamSon; tamL.forEach(tamTemizle); tamL = []; tamGit(c || tamCapa()); }
+    function tamYenile(c) { cancelAnimationFrame(anim); kayH = null; c = c || tamSon;   /* süren kayma eski yere gidiyordur, bırakılır */
+      tamL.forEach(tamTemizle); tamL = []; tamGit(c || tamCapa()); }
     function tamKoy(ac) {
       kartBitir(); cancelAnimationFrame(anim); kayH = null; var c = tamCapa();
       tamAcik = ac; try { if (ac) localStorage.setItem("hp_tam_sayfa_r", "1"); else localStorage.removeItem("hp_tam_sayfa_r"); } catch (x) {}
