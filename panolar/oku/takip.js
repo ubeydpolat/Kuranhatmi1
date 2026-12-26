@@ -36,6 +36,7 @@
     if (!n) { var k = el.cloneNode(true); k.querySelectorAll(".hk").forEach(function (x) { x.remove(); }); n = (k.textContent.match(/[\u0621-\u064a\u0671\u06cc\u06a9]/g) || []).length; }
     return n;
   }
+  function sayfaSn(el) { return Math.max(3, Math.round(harf(el) / HARF_SN)); }
   window.HPTakip = function (bilgi, sayfaOgeleri, linkAd) {
     try { if (window.HP_PANO_ONIZ || LSg("hp_key")) return; } catch (e) { return; }   /* yöneticinin telefonu ve pano denemesi ölçülmez */
     var ad0 = linkAd || (LSg("hp_oku_kayitsiz") ? "" : LSg("hp_oku_ad")) || "", a0 = LSg("hp_oku_a") || "", genc = false, basladi = false, aile = function () { return window.HPAile && HPAile.acik(); };
@@ -50,7 +51,7 @@
         O = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), x: x, b: Date.now(), a: 0, h: 0, c: 0, d: 0, pg: {}, son: 0, ok0: x.ok ? 1 : 0 };   /* ok0: açıldığında zaten işaretliydi */
         son = tik = Date.now();
       }
-      function oku(el) { if (!H.has(el)) H.set(el, Math.max(3, Math.round(harf(el) / HARF_SN))); return H.get(el); }
+      function oku(el) { if (!H.has(el)) H.set(el, sayfaSn(el)); return H.get(el); }
       function sayfa(x) { return x.serbest ? [] : sayfaOgeleri().filter(function (s) { return !x.dahil || x.dahil(s); }).map(function (s) { return s.el; }); }
       /* okunan sayfa: ekranın üst üçte birinden geçen; iki sayfanın arasına denk gelirse yukarıdaki */
       function okunan(S) { var u = innerHeight / 3, n = 0; for (var i = 0; i < S.length; i++) if (S[i].getBoundingClientRect().top < u) n = i; return n; }
@@ -91,4 +92,5 @@
       if (!document.hidden) say();
     }
   };
+  HPTakip.sayfaSn = sayfaSn;   /* sayfanın okunma süresi (sn): çıkarken sorulan “Okumanızı bitirdiniz mi?” de bununla ölçer (kuran-oku: okudumKur) */
 })();
