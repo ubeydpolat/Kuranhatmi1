@@ -756,6 +756,7 @@ const HatimYerAl = (function () {
   function kuyrukHemen_() {
     const c = CacheService.getScriptCache(); if (c.get('kuyruk_an')) return; c.put('kuyruk_an', '1', 40);
     try { kuyruk_(); } catch (e) {}
+    try { yenilikKuyruk_(); } catch (e) {}
   }
   /* Sohbetten yayınlanan ya da kapatılan işin uygulamada açık kalan sorusu kapanır (10 dakikada bir) */
   function onayTemizle_() {
@@ -769,6 +770,9 @@ const HatimYerAl = (function () {
       const f = it.next(); if (!/^bildirim-kuyruk.*\.json$/.test(f.getName()) || f.isTrashed()) continue; n++;
       let j = null; try { j = JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (e) {}
       try { f.setTrashed(true); } catch (e) { continue; }
+      /* { "kapat": "<iş>" }: soru sohbette cevaplandı, uygulamadaki eşi kapanır ki aynı şey iki kez sorulmasın */
+      const kp = String(j && j.kapat || '');
+      if (/^cmsg_[A-Za-z0-9]{10,90}$/.test(kp)) try { IC.kilitle_(() => { const L = talepOku_(true); L.forEach(t => { if (t.onay && !t.onay.c && t.onay.is === kp) { t.onay.c = 'eski'; t.gor = true; } }); talepKaydet_(L); }); } catch (e) {}
       const konu = String(j && j.baslik || '').trim(); if (!konu) continue;
       const o = onayAl_(j); if (o && o.bitmis) continue;   /* sıra gelene dek sohbetten yayınlanmış: artık sorulmaz */
       /* aynı işin yeni sorusu gelince eskisi kapanır: eski kartla yeni iş onaylanamaz */
@@ -1381,7 +1385,15 @@ const HatimYerAl = (function () {
     if (!sifreDogru_(b.k)) return { error: 'auth' };
     if (b.op === 'okuAyarYenilik') {   /* yönetici: yenilik okuyuculara gösterilsin (ac: 1) / gösterilmesin (0) */
       const id = String(b.id || ''); if (!/^n:[a-z0-9-]{3,60}$/.test(id)) return { error: 'Geçersiz yenilik' };
-      return { ok: true, yn: yenilikKarar_(id, b.ac ? 1 : 0, false) };
+      /* ilk: talimat düğmesindeki soru. Sohbette verilip sırada bekleyen karar önce alınır; varsa o geçerlidir, üstüne yazılmaz */
+      if (b.ilk) try { yenilikKuyruk_(); } catch (e) {}
+      const once = yenilikOku_()[id], yn = yenilikKarar_(id, b.ac ? 1 : 0, !!b.ilk), is = String(b.is || '');
+      /* ilk karar uygulamadan verildi: soruyu sohbette de açan işe haber gider ki oradaki kart kapansın. Gidemezse karar yine geçerlidir */
+      if (!once && /^cmsg_[A-Za-z0-9]{10,90}$/.test(is)) try {
+        claude_({ op: 'talepClaude', i: 'yn' + id, m: 'Uygulamadan cevap\n\nİş: ' + is + '\nSoru: Okuyuculara duyurulsun mu? (' + id + ')\nCevap: ' + (yn[id][0] ? 'Duyur' : 'Duyurma') +
+          '\nKarar kaydedildi, başka yapılacak yok. Sohbette aynı sorunun kartı açıksa close_decision ile kapatın, yeniden sormayın.' });
+      } catch (e) {}
+      return { ok: true, yn: yn };
     }
     if (b.op === 'okuAyarYonet') { const d = ayarOku_(); return { ayar: d.ayar, gecmis: d.gecmis.map(g => ({ t: g.t, s: g.s })) }; }
     if (b.op === 'okuAyarYaz') {

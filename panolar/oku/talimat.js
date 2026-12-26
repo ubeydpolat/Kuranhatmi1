@@ -208,9 +208,14 @@
         k.appendChild(el("strong", "", "Okuyuculara duyurulsun mu?")); k.appendChild(el("p", "", (x.s ? x.s + " " : "") + x.y + "\n" + x.alt)); k.appendChild(el("p", "tlY", "Bu özellik uygulamada zaten açık. “Duyur” derseniz okuyuculara bir kez bilgi kartı çıkar."));
         [["Hayır", 0], ["Duyur", 1]].forEach(function (y) {
           g.appendChild(dugmeYap(y[1] ? "ana" : "", y[0], function () {
-            var B = g.querySelectorAll("button"); B[0].disabled = B[1].disabled = true; h.textContent = "Kaydediliyor…";
-            sor({ op: "okuAyarYenilik", id: x.id, ac: y[1] }).then(function (j) { if (!j.ok) throw 0; LSs("hp_yn_acik", JSON.stringify(j.yn)); dispatchEvent(new Event("hp-yenilik")); })
-              .catch(function () { B[0].disabled = B[1].disabled = false; h.textContent = "Kaydedilemedi, tekrar deneyin."; });
+            var B = g.querySelectorAll("button"); B[0].disabled = B[1].disabled = true; h.textContent = "Kaydediliyor…"; onaySuruyor = true;
+            /* ilk: sohbette daha önce karar verildiyse o geçerlidir; is: sohbetteki aynı soru kapansın diye */
+            sor({ op: "okuAyarYenilik", id: x.id, ac: y[1], ilk: 1, is: x.is }).then(function (j) {
+              if (!j.ok) throw 0; LSs("hp_yn_acik", JSON.stringify(j.yn)); onaySuruyor = false;
+              var v = j.yn[x.id]; if (!v || v[0] === y[1]) { dispatchEvent(new Event("hp-yenilik")); return; }
+              YN = ynAyikla(YN); say(); k.textContent = ""; k.appendChild(el("strong", "", x.y));
+              k.appendChild(el("p", "", "Bu soruya daha önce “" + (v[0] ? "Duyur" : "Duyurma") + "” demiştiniz, o karar geçerli. Değiştirmek için: Değişiklikler → Yenilikler."));
+            }).catch(function () { onaySuruyor = false; B[0].disabled = B[1].disabled = false; h.textContent = "Kaydedilemedi, tekrar deneyin."; });
           }));
         });
         k.appendChild(g); k.appendChild(h);
@@ -369,6 +374,7 @@
     /* alttaki kitap sayfası çevrilmesin, seçim kapanmasın */
     ["touchstart", "touchmove", "touchend", "pointerdown", "pointermove", "pointerup", "mousedown", "wheel", "keydown"].forEach(function (o) { d.addEventListener(o, function (e) { e.stopPropagation(); }, { passive: true }); });
     d.addEventListener("close", function () { d.remove(); });
+    if (YN.length) { ynSon = 0; ynBak(); }   /* soru sohbette cevaplanmış olabilir: pencere açılınca yeniden bakılır */
     document.body.appendChild(d); d.showModal(); if (CV.length || YN.length) d.focus(); else ta.focus();   /* cevap varken klavye açılıp cevabı örtmesin */
   }
 
