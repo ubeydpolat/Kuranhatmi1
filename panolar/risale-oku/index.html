@@ -16,7 +16,7 @@
 <script src="lugat.js?v=20261225b"></script>
 <script src="baslik.js?v=20261226b"></script>
 <script src="resim.js?v=20261225a"></script>
-<script src="dinle.js?v=20261226h"></script>
+<script src="dinle.js?v=20261226i"></script>
 <script src="yer.js?v=20261226k"></script>
 <script>/* kitabın metni, sayfanın kalanı beklenmeden istenir */
 (function () { var k = (new URLSearchParams(location.search).get("k") || "").replace(/[^a-z]/g, ""); if (k) { window.rkVeri = fetch("veri/" + k + ".json?v=" + (window.HPYer ? HPYer.metin(k) : 0)); rkVeri.then(function (r) { window.HPGuncelEkSaat = Date.parse(r.headers.get("last-modified")) || 0; }).catch(function () {}); } })();</script>
