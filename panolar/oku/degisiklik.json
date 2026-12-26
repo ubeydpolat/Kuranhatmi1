@@ -1,4 +1,5 @@
-[{"t":"2026-12-26T18:34","y":"Risale işaretleri ana ekrana konabiliyor; birden fazlası \"İşaretlerim\" klasöründe toplanıyor"},
+[{"t": "2026-12-26T18:40", "y": "Risale'de yer işaretinin çerçevesi bazen yanlış satırda duruyordu, düzeldi"},
+{"t":"2026-12-26T18:34","y":"Risale işaretleri ana ekrana konabiliyor; birden fazlası \"İşaretlerim\" klasöründe toplanıyor"},
 {"t": "2026-12-26T18:34", "y": "Osmanlıca kitaplarda Osman Taha yazısıyla \"mucize-i\" gibi kelimelerin sonundaki he harfi üst üste çıkıyordu, düzeldi"},
 {"t": "2026-12-26T18:23", "y": "Okuma yerine girince yazı birkaç kez kıpırdıyordu, artık açıldığı yerde sabit duruyor"},
 {"t": "2026-12-26T17:45", "y": "Otuzikinci Söz'ün ilk yarısı sesli dinlenebiliyor (Latince ve Osmanlıca Sözler, 5-620)"},
