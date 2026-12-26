@@ -1059,12 +1059,16 @@
   /* ---------- Gençler: günlük özet (bildirim ve zaman: gunoz.js) → { alt: tek satır, h: içerik, git } ----------
      Kitaptan okuyan olabileceği için "okumadı" denmez. Haftalık / aylık yerin süresi bitmemişse ayrıca söylenir. */
   function gencOzet(gun) {
-    var V = {}, C = {}, dun = gun < gunSay(), k = LSg("hp_key"); try { C = JSON.parse(LSg("hp_istat") || "{}") || {}; } catch (e) {}
-    var P = HTM.map(function (x) { return post({ op: "hatimBilgi", pano: x[0], k: k }).then(function (j) { if (!j || j.error) throw 0; V[x[0]] = ozetle(j); }).catch(function () { if (!C[x[0]]) throw 0; V[x[0]] = C[x[0]]; }); });
+    var YOK = [], V = {}, C = {}, dun = gun < gunSay(), k = LSg("hp_key"); try { C = JSON.parse(LSg("hp_istat") || "{}") || {}; } catch (e) {}
+    var P = HTM.map(function (x) { return post({ op: "hatimBilgi", pano: x[0], k: k }).then(function (j) { if (!j || j.error) throw 0; V[x[0]] = ozetle(j); }).catch(function () { if (C[x[0]]) V[x[0]] = C[x[0]]; else YOK.push(x[1]); }); });
     return post({ op: "gencListe", k: k, dun: dun ? 1 : 0 }).then(function (j) {
       if (!j || !j.liste || (dun && !j.dun)) throw 0;   /* eski sunucu dünün işaretlerini vermez */
-      var G = j.liste.filter(function (g) { return gunSay(g.t) <= gun; }); if (!G.length) { P.forEach(function (p) { p.catch(function () {}); }); return null; }
-      return Promise.all(P).then(function () { return gencOzetYaz(G, V, gun); });
+      var G = j.liste.filter(function (g) { return gunSay(g.t) <= gun; }); if (!G.length) return null;
+      return Promise.all(P).then(function () {
+        if (YOK.length === HTM.length) throw 0;
+        var o = gencOzetYaz(G, V, gun); if (YOK.length) o.h += '<p class="not">Şu hatimlerin bilgisi alınamadı: ' + YOK.join(", ") + "</p>";   /* biri alınamadı diye özet büsbütün kaybolmasın */
+        return o;
+      });
     });
   }
   function gencOzetYaz(G, V, gun) {
