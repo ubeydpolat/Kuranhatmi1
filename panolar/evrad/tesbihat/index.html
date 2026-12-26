@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<script src="../../oku/hata.js?v=20261225a"></script>
+<script src="../../oku/oniz.js?v=20261219c"></script>
+<script>/* Varsayılan gündüz modu: gece modu yalnız seçilince (hp_tema=dark) */try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000"><style>/* Telefonun saat çubuğunun arkası her sayfada siyah; sayfa çubuğun altına uzanan telefonda da */html::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#000;z-index:2147483647;pointer-events:none}</style>
+<title>Tesbihat</title>
+<link rel="manifest" href="../../manifest.webmanifest">
+<script>
+/* gündüz/gece seçimi panolarla ortak (hp_tema) */
+(function () { try { var t = localStorage.getItem("hp_tema"); if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();
+</script>
+<link rel="preload" href="../../kuran-oku/osman-taha-harfler.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="../../kuran-oku/osman-taha-harekeler.ttf" as="font" type="font/ttf" crossorigin>
+<script src="../../oku/ton.js?v=20261224p1"></script>
+<style>
+  /* Kur'an okuma sayfasıyla aynı hat: Osman Taha (KFGQPC); eksik işaretler Scheherazade'den */
+  @font-face { font-family:"MushafYazi"; src:url("../../kuran-oku/osman-taha.woff2") format("woff2"); font-display:swap; }
+  @font-face { font-family:"KuranYazi"; src:url("../../kuran-oku/scheherazade.woff2") format("woff2"); font-display:swap; }
+  :root { --bg:#FFF7EE; --ink:#1d2a24; --soft:#6b5b45; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --altin:#c9a24a; --sayfa:#FFF7EE; --cerceve:#E9CFA8; --ayet:#6b4708; --yazirenk:#1a1410; --lafz:#9e1b1b; --ustyazi:#fff; --serit:#FCE8CF; --dB:#fbf0d6; --dY:#245e4a; }
+  :root[data-theme=dark] { --bg:#1b2a40; --ink:#f3ead8; --soft:#c9bba0; --card:#2b3d58; --line:#3c5272; --sayfa:#22324a; --cerceve:#7a6a3a; --ayet:#f3d68a; --altin:#d8b25a; --yazirenk:#f3ead8; --lafz:#f0b09a; --ust:#16344f; --ustyazi:#f3ead8; --serit:rgba(160,190,235,.10); --dB:rgba(217,173,63,.16); --dY:#f3d68a; color-scheme:dark; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:17px; font-weight:600; }
+  button { font:inherit; }
+  header { position:sticky; top:0; z-index:10; background:var(--ust); color:var(--ustyazi); padding:calc(6px + env(safe-area-inset-top)) 8px 6px; box-shadow:0 2px 10px rgba(0,0,0,.2); }
+  header .ic { max-width:760px; margin:0 auto; display:flex; align-items:center; gap:6px; }
+  .yuv { width:42px; height:42px; border-radius:50%; border:1.5px solid rgba(255,255,255,.3); background:rgba(255,255,255,.08); color:var(--ustyazi); display:grid; place-items:center; font-size:1rem; cursor:pointer; padding:0; flex:0 0 auto; font-weight:800; }
+  .baslik { flex:1; min-width:0; text-align:center; }
+  .baslik b { display:block; font-size:1.05rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .baslik small { display:block; color:#f3e3b5; font-size:.8rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  main { max-width:760px; margin:0 auto; padding:12px 10px 40px; }
+  .sayfa { background:var(--sayfa); border:2px solid var(--cerceve); border-radius:10px; padding:12px 12px 10px; margin:0 0 14px; box-shadow:0 4px 14px rgba(120,90,30,.08); }
+  .metin { color:var(--yazirenk); font-family:"MushafYazi","KuranYazi","Scheherazade New",serif; direction:rtl; text-align:justify; text-align-last:center; font-size:var(--yazi,30px); line-height:2.3; font-weight:400; word-spacing:-.12em; margin:0 0 .35em; }
+  .serit { background:var(--serit); padding:.1em 0; border-radius:4px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+  .lafz { color:var(--lafz); }
+  .vakf { display:inline-block; font-size:.5em; line-height:1; vertical-align:1.05em; margin:0 .02em 0 -.05em; }
+  .no { color:var(--ayet); white-space:nowrap; }
+  .dz { font-family:"KuranYazi",serif; }
+  .besmele { text-align:center; text-align-last:center; word-spacing:-.12em; }
+  .osm { font-family:"KuranYazi","MushafYazi",serif; font-size:calc(var(--yazi,30px) * .68); line-height:2.4; color:var(--soft); text-align:justify; word-spacing:-.12em; }
+  .bolumbas { margin:6px 0 10px; text-align:center; border:2px solid var(--altin); border-radius:12px; padding:6px 10px; background:linear-gradient(180deg, rgba(201,162,74,.16), rgba(201,162,74,.05)); }
+  .bolumbas .tr { font-size:.9rem; color:var(--soft); font-weight:800; }
+  .bolumbas .ar { font-family:"MushafYazi","KuranYazi",serif; font-size:calc(var(--yazi,30px) * .95); direction:rtl; line-height:2; font-weight:400; color:var(--yazirenk); word-spacing:-.12em; }
+  .ayir { text-align:center; color:var(--altin); font-size:1rem; margin:2px 0 8px; letter-spacing:.6em; }
+  .sno { text-align:left; direction:ltr; color:var(--soft); font-size:.72rem; font-weight:700; margin:-4px 0 2px; opacity:.8; }
+  .liste { list-style:none; margin:0; padding:0; }
+  .liste li a { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:14px; margin-bottom:8px; background:var(--card); border:1px solid var(--line); border-radius:12px; color:inherit; text-decoration:none; font-weight:700; min-height:52px; }
+  .liste li a small { color:var(--soft); font-weight:500; }
+  .liste li a.son { border-color:#d9ad3f; box-shadow:inset 4px 0 0 var(--altin); }
+  .devam { display:block; width:100%; margin:6px 0 14px; padding:14px; border:2px solid #d9ad3f; border-radius:12px; background:var(--dB); color:var(--dY); font-weight:800; min-height:52px; cursor:pointer; }
+  .alt { display:flex; gap:8px; margin:14px 0; }
+  .alt a { flex:1; text-align:center; padding:13px 8px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:inherit; font-weight:700; text-decoration:none; min-height:50px; }
+  .alt .ana { background:var(--dB); color:var(--dY); border:2px solid #d9ad3f; }
+  .not { color:var(--soft); font-size:.8rem; text-align:center; margin:18px 6px 0; line-height:1.5; font-weight:500; }
+  h2 { font-size:1.05rem; margin:6px 4px 10px; color:var(--soft); }
+  .yuk { text-align:center; color:var(--soft); padding:40px 0; }
+
+  /* Kur'an okuma sayfasıyla aynı hat: harfler altta (NurYazi), harekeler üstteki katmanda (.hk, NurHareke) */
+  @font-face { font-family:"NurYazi"; src:url("../../kuran-oku/osman-taha-harfler.ttf") format("truetype"); font-display:swap; }
+  @font-face { font-family:"NurHareke"; src:url("../../kuran-oku/osman-taha-harekeler.ttf") format("truetype"); font-display:swap; }
+  :root { --sad:#c4161c; } :root[data-theme=dark] { --sad:#ff8f80; }
+  .baslik { min-height:42px; display:flex; flex-direction:column; justify-content:center; }
+  .metin { position:relative; font-family:"NurYazi","KuranYazi","Scheherazade New",serif; margin:0 0 .3em; }
+  .hk { position:absolute; inset:0; padding:inherit; font-family:"NurHareke","KuranYazi","Scheherazade New",serif; pointer-events:none; -webkit-user-select:none; user-select:none; }
+  .hk .no, .hk .cicek { visibility:hidden; }
+  .metin.kisa { text-align:center; }
+  .no, .cicek { font-family:"MushafYazi",serif; font-weight:700; color:var(--ayet); white-space:nowrap; } .cicek { font-size:.9em; }
+  .bag { white-space:nowrap; } .vakf, .drk { color:var(--sad); } .drk { position:relative; }
+  .drk i { position:absolute; top:0; right:0; line-height:normal; font-style:normal; margin:-.17em 0 0; }
+  .drk.mm i { margin:-.24em -.1em 0 0; }
+  .ara { margin:18px 0 8px; padding:8px 10px; text-align:center; font-size:1rem; font-weight:800; border:2px solid var(--altin); border-radius:12px; background:linear-gradient(180deg, rgba(201,162,74,.16), rgba(201,162,74,.05)); }
+  .ara:first-child { margin-top:4px; }
+  .tarif { margin:12px 2px 2px; color:var(--soft); font-size:.95rem; line-height:1.4; }
+  .zikir { display:block; width:100%; margin:6px 0 10px; padding:4px 10px 10px; text-align:center; color:inherit; background:var(--card); border:1.5px solid var(--altin); border-radius:14px; cursor:pointer; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
+  .zikir:active { background:var(--serit); }
+  .zikir .metin { line-height:2.1; margin:0; }
+  .zikir .say { display:inline-block; min-width:92px; padding:4px 14px; border-radius:99px; background:var(--dB); color:var(--dY); border:1px solid var(--altin); font-size:1.05rem; font-weight:800; font-variant-numeric:tabular-nums; }
+  .zikir.bitti .say { background:var(--ust); color:var(--ustyazi); }
+  .boy { display:flex; justify-content:flex-end; gap:8px; margin:0 0 8px; }
+  .boy button { min-width:52px; min-height:44px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:inherit; font-weight:800; cursor:pointer; }
+</style>
+</head>
+<body>
+<header><div class="ic">
+  <button type="button" class="yuv" id="geri" aria-label="Geri">‹</button>
+  <div class="baslik"><b id="baslik">Tesbihat</b><small id="alt"></small></div>
+  <button type="button" class="yuv" id="liste" aria-label="Bölümler">☰</button>
+  <button type="button" class="yuv" id="tema" aria-label="Tema"></button>
+</div></header>
+<main id="icerik"><p class="yuk">Yükleniyor…</p></main>
+<script>
+(function () {
+  "use strict";
+  var $ = function (i) { return document.getElementById(i); };
+  var LS = { get: function (k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  var B = null, ANA = "../../oku/", simdi = null;
+
+  /* tema (panolarla ortak) */
+  function temaNe() { return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light"; }
+  function temaYaz() { $("tema").textContent = temaNe() === "dark" ? "☀️" : "🌙"; }
+  $("tema").onclick = function () { var t = temaNe() === "dark" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", t); LS.set("hp_tema", t); temaYaz(); };
+  temaYaz();
+
+  /* yazı boyu: Kur'an okuma sayfasıyla ortak (ko_boy) */
+  var boy = parseInt(LS.get("ko_boy"), 10) || (innerWidth < 420 ? 28 : 32);
+  function boyUygula() { document.documentElement.style.setProperty("--yazi", boy + "px"); }
+  function boyDegis(d) { boy = Math.max(18, Math.min(64, boy + d)); boyUygula(); LS.set("ko_boy", String(boy)); }
+  boyUygula();
+
+  /* ===== Arapça yazı: kuran-oku/index.html'deki yeh, vakf, lafz ile aynı kurallar ===== */
+  function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function arSayi(n) { return String(n).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }); }
+  function yeh(t) {
+    return t.replace(/[\u08D1\u08D2]/g, "").replace(/\u0640\u0654/g, "\u0626")
+      .replace(/\u06CC(?=[\u064B-\u065F\u0670\u06D6-\u06ED\u08D0-\u08FF]*[\u0620-\u064A\u066E-\u06D3\u06FA-\u06FC])/g, "\u064A").replace(/\u06CC/g, "\u0649");
+  }
+  var VK = { "\u0615": "ط", "\u0617": "ز", "\u08D5": "ص", "\u08D6": "ع", "\u08D7": "ق", "\u08DE": "قف" };
+  function vakf(t) {
+    return t.replace(/[\u0615\u0617\u08D5-\u08D7\u08DE]/g, function (c) { return '<span class="vakf">' + VK[c] + "</span>"; })
+      .replace(/[\u06D8-\u06DC]/g, function (c) {
+        return c === "\u06D8" ? '<span class="drk mm"><i><span class="vakf">م</span></i></span>' : c === "\u06DC" ? '<span class="drk"><i><span class="vakf">س</span></i></span>' : '<span class="drk"><i>' + c + "</i></span>";
+      });
+  }
+  function lafz(t) { return t.replace(/(\S*لّٰه[\u064B-\u0652\u0670]*(?:م[\u064B-\u0652]*)?)/g, '<span class="lafz">$1</span>'); }
+  function bagla(h) { return h.replace(/(?:<[^>]*>|[^ <])+/g, function (k) { return /class="(vakf|drk|no)[ "]/.test(k) && k.split("<span").length === k.split("</span").length ? '<span class="bag">' + k + "</span>" : k; }); }
+  function yaz(t) { return vakf(lafz(yeh(esc(t)))).replace(/\{/g, '<span class="lafz">').replace(/\}/g, "</span>").replace(/ \*/g, '\u00a0<span class="cicek">۝</span>'); }
+  function metin(h, sinif) { return '<div class="metin' + (sinif || "") + '">' + h + '<div class="hk" aria-hidden="true">' + h + "</div></div>"; }
+  var BESMELE = "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ";
+
+  function satir(x) {
+    var k = x[0];
+    if (k === "l") return '<h2 class="ara">' + esc(x[1]) + "</h2>";
+    if (k === "n") return '<p class="tarif">' + esc(x[1]) + "</p>";
+    if (k === "b") return metin(yaz(BESMELE), " besmele");
+    if (k === "k") return metin(x[1].map(function (a) { return bagla(yaz(a[1]) + '\u00a0<span class="no">' + arSayi(a[0]) + "</span>"); }).join(" "));
+    if (k === "z") return '<div class="zikir" role="button" tabindex="0" data-n="' + x[2] + '" data-s="0">' + metin(yaz(x[1]), " kisa") + '<span class="say" aria-live="polite">' + (x[3] || x[2] + " defa") + "</span></div>";
+    return metin(yaz(x[1]), x[1].length < 90 ? " kisa" : "");
+  }
+
+  /* Zikir kutusuna dokundukça sayar; istenen sayıya gelince titrer. Bitince dokunulursa saymaya devam eder (isteyen 100) */
+  function say(z) {
+    var n = +z.getAttribute("data-n"), s = +z.getAttribute("data-s") + 1;
+    z.setAttribute("data-s", s); z.querySelector(".say").textContent = (s >= n ? "✓ " : "") + s + (s <= n ? " / " + n : ""); z.classList.toggle("bitti", s >= n);
+    if (s === n || s === 100) try { navigator.vibrate && navigator.vibrate(120); } catch (e) {}
+  }
+
+  function bul(id) { for (var i = 0; i < B.length; i++) if (B[i].id === id) return i; return -1; }
+  function ciz() {
+    if (!B) return;
+    var id = location.hash.slice(1), i = bul(id), b = B[i];
+    if (simdi === (b ? id : "")) return; simdi = b ? id : "";
+    $("liste").style.visibility = b ? "" : "hidden";
+    if (!b) {
+      document.title = "Tesbihat"; $("baslik").textContent = "Tesbihat"; $("alt").textContent = ""; $("alt").hidden = true;
+      $("icerik").innerHTML = '<ul class="liste">' + B.map(function (b) { return '<li><a href="#' + b.id + '"><span>' + esc(b.ad) + "<br><small>" + esc(b.d) + "</small></span><small>›</small></a></li>"; }).join("") + "</ul>";
+    } else {
+      document.title = b.ad + " · Tesbihat"; $("baslik").textContent = i < 5 ? b.ad + " tesbihatı" : b.ad; $("alt").textContent = ""; $("alt").hidden = true;
+      $("icerik").innerHTML = '<div class="boy"><button type="button" data-b="-2" aria-label="Yazıyı küçült">A−</button><button type="button" data-b="2" aria-label="Yazıyı büyüt">A+</button></div><div class="sayfa">' + b.x.map(satir).join("") + '</div><p class="not">Allah kabul etsin.</p>';
+    }
+    scrollTo(0, 0);
+  }
+  function listeye() { if (history.state && history.state.l) history.back(); else { history.replaceState(null, "", location.pathname + location.search); ciz(); } }
+  $("icerik").addEventListener("click", function (e) {
+    var a = e.target.closest(".liste a"), z = e.target.closest(".zikir"), y = e.target.closest("[data-b]");
+    if (a) { e.preventDefault(); history.pushState({ l: 1 }, "", a.getAttribute("href")); ciz(); }
+    else if (z) say(z); else if (y) boyDegis(+y.getAttribute("data-b"));
+  });
+  $("icerik").addEventListener("keydown", function (e) { var z = e.target.closest(".zikir"); if (z && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); say(z); } });
+  $("geri").onclick = function () { if (simdi) listeye(); else if (/\/panolar\/oku\//.test(document.referrer) && history.length > 1) history.back(); else location.href = ANA; };
+  $("liste").onclick = listeye;
+  addEventListener("popstate", ciz); addEventListener("hashchange", ciz);
+
+  fetch("metin.json?v=1").then(function (r) { return r.json(); }).then(function (V) { B = V.b; ciz(); }).catch(function () {
+    $("icerik").innerHTML = '<p class="yuk">⚠ Metin yüklenemedi. İnternet bağlantınızı kontrol edin.</p>';
+  });
+})();
+</script>
+<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../../oku/talimat.js?v=20261226a";document.body.appendChild(tls)}}catch(e){}</script>
+<script src="../../oku/guncel.js?v=20261225b"></script>
+</body>
+</html>

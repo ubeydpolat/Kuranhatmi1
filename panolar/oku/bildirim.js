@@ -432,15 +432,15 @@
   }
 
   /* ===================== İnternetsiz okuma ===================== */
-  var INDIR_V = "11";
+  var INDIR_V = "12";
   var RISALE_KOD = ["asa", "barla", "emirdag", "icaz", "imankufur", "kastamonu", "lemalar", "mektubat", "mesnevi", "muhakemat", "oslemalar", "ossualar", "osmesnevi", "osicaz", "osasa", "ostarihce", "osbarla", "oskastamonu", "osemirdag", "ossikke", "osimankufur", "osmuhakemat", "osmektubat", "ossozler", "sikke", "sozler", "sualar", "tarihce"];
   function indir(zorla) {
     if (!window.caches || !navigator.onLine) return Promise.resolve(false);
     var son = +LSg("hp_indir_t") || 0;
     if (!zorla && LSg("hp_indir_v") === INDIR_V && Date.now() - son < 7 * G) return Promise.resolve(true);
-    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/ayarlar.js", "oku/silsor.js", "oku/bolum.js", "oku/tamsor.js", "oku/pinc.js", "oku/kitap.js", "oku/sure.js", "oku/yeral.js", "oku/sahsi.js", "oku/hizbk.js", "oku/gunluk.js", "oku/hata.js", "oku/geri.js", "oku/guncel.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kitap-evrad.webp", "ikon/kitap-risale-ana.webp", "ikon/kitap-kuran.webp", "ikon/kitap-hizb.webp", "ikon/kitap-hizbk.webp", "ikon/kitap-tesbihat.webp", "kuran-oku/veri/sure-bilgi.json",
+    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/ayarlar.js", "oku/silsor.js", "oku/bolum.js", "oku/tamsor.js", "oku/pinc.js", "oku/kitap.js", "oku/sure.js", "oku/yeral.js", "oku/sahsi.js", "oku/hizbk.js", "oku/gunluk.js", "oku/hata.js", "oku/geri.js", "oku/guncel.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kitap-evrad.webp", "ikon/kitap-risale-ana.webp", "ikon/kitap-kuran.webp", "ikon/kitap-hizb.webp", "ikon/kitap-hizbk.webp", "ikon/kitap-tesbihat.webp?v=2", "kuran-oku/veri/sure-bilgi.json",
       "kuran-oku/osman-taha-harfler.ttf", "kuran-oku/osman-taha-harekeler.ttf", "kuran-oku/osman-taha.woff2", "kuran-oku/scheherazade.woff2",
-      "kuran-oku/veri/sureler.json", "kuran-oku/veri/hizbk.json?v=1", "evrad/hizb/metin.json?v=6", "risale-oku/", "risale-oku/baslik.js"];
+      "kuran-oku/veri/sureler.json", "kuran-oku/veri/hizbk.json?v=1", "evrad/hizb/metin.json?v=6", "evrad/tesbihat/", "evrad/tesbihat/metin.json?v=1", "risale-oku/", "risale-oku/baslik.js"];
     for (var i = 1; i <= 30; i++) L.push("kuran-oku/veri/" + (i < 10 ? "0" : "") + i + ".json");
     RISALE_KOD.forEach(function (kod) { L.push("risale-oku/veri/" + kod + ".json", "risale-oku/kapak/" + kod + ".webp?v=2"); });
     return caches.open("hp-v1").then(function (c) {
