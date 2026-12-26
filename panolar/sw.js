@@ -3,7 +3,7 @@
    Okuma için gereken dosyalar (okuma sayfası, yazı tipleri, cüz metinleri, Hizbü'l-Hakaik) okuma uygulaması
    tarafından önceden indirilir: internet yokken de okunur.
    Bildirimler: telefon izin verdikçe (arka plan eşitleme) okuma uygulamasının hazırladığı plana göre gösterilir. */
-const KAP = "hp-v1";  /* sürüm: 2026-12-24a */
+const KAP = "hp-v1";  /* sürüm: 2026-12-26a */
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 const SAKLA = /\.(json|woff2|ttf|png|jpg|webp|js|webmanifest)$/;
@@ -15,14 +15,28 @@ const SAKLA = /\.(json|woff2|ttf|png|jpg|webp|js|webmanifest)$/;
    eski sürüm açılıyor, bu da yayınlanan düzeltmelerin telefona geç yansıması gibi görünüyordu */
 /* Vakit sayfası (ana ekrandaki widget'ten açılır) hiç beklemeden telefondaki kopyadan açılır, arkadan tazelenir:
    vakitler zaten telefonda kayıtlı, ağ beklenince her açılışta boş ekran kalıyordu (2026-12-26) */
+/* Risale kitapları beklemeden açılsın (2026-12-26):
+   - kitabın metni (risale-oku/veri/<kod>.json?v=<yer.js sürümü>) telefonda varsa hemen oradan verilir, arkadan tazelenir; küçük düzeltme
+     sonraki açılışta görünür. İşaret yerlerini değiştiren düzeltmede v artar, o zaman ağdan beklenir. v'siz istek hep ağdandır (oku/guncel.js)
+   - risale-oku sayfası son 5 dakikada ağdan alınmışsa (kitaptan kitaba, Latinceden Osmanlıcaya geçiş) telefondaki kopya hemen açılır */
+const METIN = /^risale-oku\/veri\/[a-z]+\.json$/, TAZE = 300000;
+const metinMi = u => { const y = new URL(u); return METIN.test(y.pathname.slice(new URL(self.registration.scope).pathname.length)) && /[?&]v=/.test(y.search); };
+/* kitabın metni değişmediyse yeniden yazılmaz; değiştiyse eski sürümün kopyaları silinir */
+async function metinSakla(r, y) {
+  const c = await caches.open(KAP), k = await c.match(r), iz = x => x.headers.get("last-modified") || x.headers.get("etag");
+  if (k && iz(k) && iz(k) === iz(y)) return;
+  await c.put(r, y);
+  for (const q of await c.keys(r, { ignoreSearch: true })) if (q.url !== r.url) await c.delete(q);
+}
 const SAYFA_BEKLE = 3500, HEMEN = /^vakit\/(index\.html)?$/;
 function hizli(e, r, ag, nav) {
   const yol = new URL(r.url), alt = yol.pathname.slice(new URL(self.registration.scope).pathname.length);
-  if (nav ? !HEMEN.test(alt) && !/^(oku|kuran-oku|risale-oku)\/(index\.html)?$/.test(alt) : !(/^oku\/[^/]+\.js$/.test(alt) && /[?&]v=/.test(yol.search)) && !/^(ikon\/(?:kitap|kagit)-|risale-oku\/kapak\/)[^/]+$/.test(alt)) return ag;
+  if (nav ? !HEMEN.test(alt) && !/^(oku|kuran-oku|risale-oku)\/(index\.html)?$/.test(alt) : !metinMi(r.url) && !(/^(oku|risale-oku)\/[^/]+\.js$/.test(alt) && /[?&]v=/.test(yol.search)) && !/^(ikon\/(?:kitap|kagit)-|risale-oku\/kapak\/)[^/]+$/.test(alt)) return ag;
   const zaman = y => Date.parse(y.headers.get("date")) || 0;   /* aynı sayfanın farklı linklerle saklanmış kopyalarından en yenisi */
   const kopya = () => caches.open(KAP).then(c => nav ? c.matchAll(r, { ignoreSearch: true }).then(L => L.sort((a, b) => zaman(b) - zaman(a))[0]) : c.match(r)).catch(() => undefined);
   e.waitUntil(ag.then(() => {}, () => {}));
   if (!nav || HEMEN.test(alt)) return kopya().then(k => k || ag);
+  if (/^risale-oku\//.test(alt)) return kopya().then(k => k && Math.abs(Date.now() - zaman(k)) < TAZE ? k : Promise.race([ag, new Promise(t => setTimeout(t, SAYFA_BEKLE)).then(() => k || ag)]));
   return Promise.race([ag, new Promise(t => setTimeout(t, SAYFA_BEKLE)).then(kopya).then(k => k || ag)]);
 }
 self.addEventListener("fetch", e => {
@@ -36,7 +50,7 @@ self.addEventListener("fetch", e => {
   const nav = r.mode === "navigate", tazele = nav || /\.(js|webmanifest|html|json)$/.test(new URL(r.url).pathname);
   const istek = nav ? fetch(r.url, { cache: "no-cache", credentials: "same-origin" }).then(y => y.redirected ? Response.redirect(y.url, 302) : y) : fetch(r, tazele ? { cache: "no-cache" } : undefined);
   const ag = istek.then(y => {
-    if (y.ok && (r.mode === "navigate" || SAKLA.test(new URL(r.url).pathname))) { const k = y.clone(); e.waitUntil(caches.open(KAP).then(c => c.put(r, k)).catch(() => {})); }
+    if (y.ok && (r.mode === "navigate" || SAKLA.test(new URL(r.url).pathname))) { const k = y.clone(); e.waitUntil((metinMi(r.url) ? metinSakla(r, k) : caches.open(KAP).then(c => c.put(r, k))).catch(() => {})); }
     return y;
   }).catch(() => caches.match(r, { ignoreSearch: r.mode === "navigate" }).then(y => y || caches.match(r, { ignoreSearch: true })).then(y => y || Response.error()));
   e.respondWith(hizli(e, r, ag, nav));

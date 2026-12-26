@@ -9,9 +9,11 @@ window.HPBaslik = (function () {
   var kucuk = function (t) { return t.replace(/İ/g, "i").replace(/I/g, "ı").toLocaleLowerCase("tr"); };
   var DUZ = { "â": "a", "î": "i", "û": "u", "ê": "e", "ô": "o" };
   /* Yalnız harf ve rakam kalır (şapka, kesme, boşluk düşer); yer[i]: i. harfin asıl metindeki sırası */
+  var HARF = {};   /* harf → sade hâli; bütün kitap harf harf dolaşıldığından bir kez hesaplanır */
+  function harf(x) { var c = kucuk(x); c = DUZ[c] || c; return HARF[x] = /^[a-zçğıöşü0-9]$/.test(c) ? c : ""; }
   function sade(t) {
     var h = "", yer = [];
-    for (var i = 0; i < t.length; i++) { var c = kucuk(t[i]); c = DUZ[c] || c; if (/^[a-zçğıöşü0-9]$/.test(c)) { h += c; yer.push(i); } }
+    for (var i = 0; i < t.length; i++) { var c = HARF[t[i]]; if (c === undefined) c = harf(t[i]); if (c) { h += c; yer.push(i); } }
     return { h: h, yer: yer };
   }
   /* "3.Pencere" → "üçüncü pencere" */
