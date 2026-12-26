@@ -465,8 +465,8 @@
     ]).then(function (s) { return s[0]; });
   }
   /* sonra(hata yazısı ya da boş) */
-  function ynYaz(id, ac, sonra) {
-    post({ op: "okuAyarYenilik", id: id, ac: ac ? 1 : 0, k: LSg("hp_key") }).then(function (j) {
+  function ynYaz(id, ac, sonra, is) {   /* is: soruyu sohbette de açan iş; ilk karar verilince oradaki kart kapanır */
+    post({ op: "okuAyarYenilik", id: id, ac: ac ? 1 : 0, is: is, k: LSg("hp_key") }).then(function (j) {
       if (j && j.ok) { LSs("hp_yn_acik", JSON.stringify(j.yn)); dispatchEvent(new Event("hp-yenilik")); return sonra(""); }
       sonra(j && j.error === "auth" ? "Panoların şifresi kabul edilmedi." : j && /işlem/i.test(j.error || "") ? "Sunucu henüz güncellenmedi; 10–15 dakika sonra tekrar deneyin." : "Kaydedilemedi, tekrar deneyin.");
     }, function () { sonra("Bağlantı kurulamadı, tekrar deneyin."); });
@@ -479,7 +479,7 @@
       b.onclick = function () {
         if (y[1] === 2) return ynOnizle(x);
         D.forEach(function (z) { z.disabled = true; }); m.textContent = "Kaydediliyor…";
-        ynYaz(x.id, y[1], function (h) { if (!h) return bitti(); m.textContent = h; D.forEach(function (z) { z.disabled = false; }); });
+        ynYaz(x.id, y[1], function (h) { if (!h) return bitti(); m.textContent = h; D.forEach(function (z) { z.disabled = false; }); }, x.is);
       };
       return b;
     });

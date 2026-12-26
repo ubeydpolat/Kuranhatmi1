@@ -17,7 +17,7 @@
 <script src="baslik.js?v=20261226a"></script>
 <script src="resim.js?v=20261225a"></script>
 <script src="dinle.js?v=20261226f"></script>
-<script src="yer.js?v=20261226b"></script>
+<script src="yer.js?v=20261226d"></script>
 <script>
 /* Renk tonları: 🌙/☀️ düğmesine basılı tutunca gündüz ve gece için ayrı ton seçilir (hp_ton_g / hp_ton_k); diğer okuma sayfalarıyla ortak */
 window.HPTon = {
@@ -1082,7 +1082,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function sonBosSifirla() { if (sonBos.offsetHeight && sonBos.getBoundingClientRect().top > innerHeight) sonBos.style.height = "0"; }
     /* ===== Tam sayfa (isteğe bağlı, hp_tam_sayfa_r) =====
        Kitap sayfasının tamamı tek ekrana sığar: yazı, sayfa sığana kadar küçülür (kullanıcının isteği, 25.12.2026). Yazısı
-       az olan sayfa büyütülmez: basılı kitaptaki gibi öbür sayfaların boyunda durur, altı boş kalır (tamOlagan). TAMK boyunda da sığmayan sayfa ve yan tutulan telefon için sayfa, okunaklı boyda
+       az olan sayfanın harfi öbür sayfaların boyunda durur (tamOlagan), kalan yer satır aralarına dağıtılır. TAMK boyunda da sığmayan sayfa ve yan tutulan telefon için sayfa, okunaklı boyda
        (seçilenden en çok %14 küçük) ekran boyunda parçalara bölünür.
        Kitabın tamamı bir arada durduğundan yalnız okunan sayfa ile komşuları ölçülür (tamHaz); üstteki sayfanın boyu değişince
        kaydırma aynı miktarda düzeltilir. Ölçü #icerik dışındaki bir kopyada yapılır ki kitap her denemede yeniden dizilmesin. */
@@ -1145,9 +1145,12 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         while (cok - f >= .25) { var o = Math.ceil((f + cok) * 2) / 4; if (sigar(o, sat)) f = o; else cok = o - .25; }
         if (olc) { c.remove(); return n === 1 ? f : 0; }
         sigar(f, sat);
-        /* kalan boşluk satır aralarına (en çok beşte bir) */
-        var bos = (n * H - alt - ust) / Math.max(1, son() - ust);
-        for (var k = ola && bos > 1.2 ? 1 : Math.min(1.2, bos); k > 1.01; k = 1 + (k - 1) * .6) if (sigar(f, +(sat * k).toFixed(3))) { s = +(sat * k).toFixed(3); break; }
+        /* Kalan boşluk satır aralarına dağıtılır ki yazı ekranın altına kadar insin (kullanıcının isteği, 26.12.2026). Yalnız bu yetmiyorsa harf de
+           biraz büyür (en çok %12). Yazısı ekranın yarısını bulmayan sayfa (bölüm sonu gibi) olağan hâlinde kalır, altı boş durur */
+        var ara = function (k) { return +(sat * k).toFixed(3); }, enk = n === 1 ? 1.6 : 1.2, f0 = f;
+        if (n === 1) while (f + .25 <= f0 * 1.12 && sigar(f, ara(1.35)) && sigar(f + .25, sat)) f += .25;
+        if (n === 1 && sigar(f, ara(enk)) && son() < H - alt - 24) f = f0;
+        else { var k0 = 1, k1 = enk; if (sigar(f, ara(k1))) k0 = k1; while (k1 - k0 > .004) { var ko = (k0 + k1) / 2; if (sigar(f, ara(ko))) k0 = ko; else k1 = ko; } s = ara(k0); }
         c.remove();
         tamBol(e.querySelector(".metinD"), n, dolu, ust + alt); e.style.setProperty("--yazi2", f + "px"); e.style.setProperty("--satir2", s); if (resim) e.style.setProperty("--rbT", resim);
         for (var i = 0; i < n; i++) {
@@ -1781,7 +1784,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   window.HPGuncelEk = "veri/" + KOD + ".json";   /* guncel.js: yönetici, açık kitabın düzeltilen metnini de görsün */
   fetch("veri/" + KOD + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (k) {
     /* metin düzeltilmişse işaretler önce yeni yerlerine taşınır (yer.js) */
-    return (window.HPYer ? HPYer.hazirla(KOD, q.get("off") != null) : Promise.resolve(null)).then(function (f) { yerTasi = f; basla(k); });
+    return (window.HPYer ? HPYer.hazirla(KOD, q.get("off") != null, k.sur) : Promise.resolve(null)).then(function (f) { yerTasi = f; basla(k); });
   }).catch(function () {
     $("#icerik").innerHTML = '<div class="yuk">Bu kitap henüz yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.</div>';
   });
@@ -2959,6 +2962,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     var hedefS = +q.get("s") || 0, hedefIsaret = null, hedefVurgu = false, hedefSatir = false, harfGelen = null;
     if (q.get("ay") === "1") { var is0 = buKitabinIsaretleri(); if (is0.length) hedefIsaret = is0[is0.length - 1]; }
     else if (hedefS && q.get("off") != null) { hedefIsaret = { s: hedefS, ix: +q.get("ix") || 0, off: +q.get("off") || 0, len: +q.get("len") || 0 }; if (yerTasi) hedefIsaret = yerTasi(hedefIsaret); hedefVurgu = true; }
+    else if (hedefS && yerTasi) hedefS = yerTasi({ s: hedefS }).s;
     if (!hedefS && !hedefIsaret) { var son0 = J(SONK, null); if (son0 && son0.s) { hedefS = son0.s; if (son0.kel != null) son0.off = kelimeBasi(son0); if (son0.ix != null) { hedefIsaret = { s: son0.s, ix: son0.ix, off: son0.off, len: 1 }; hedefSatir = true; } else if (son0.bas) { hedefIsaret = { s: son0.s }; hedefSatir = true; } if (son0.kel != null) harfGelen = hedefIsaret; } }
     if (hedefIsaret) setTimeout(function () { isaretGit(hedefIsaret, hedefVurgu); isaretGoster(); if (hedefSatir) satiraOtur(hedefIsaret); }, 30);
     else if (hedefS) { var e0 = document.getElementById("s" + hedefS); if (e0) setTimeout(function () { e0.scrollIntoView({ block: "start" }); }, 30); }
@@ -3013,15 +3017,16 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var a = g && kutu(g), b = a && y.ix != null && kutu(y);
       return a && (window.rkTam && rkTam.acik() ? a.top >= 0 && a.bottom <= innerHeight : b && Math.abs(a.top - b.top) < a.height) ? { s: g.s, ix: g.ix, off: g.off } : y;
     }
-    /* yerin öbür kitaptaki karşılığı. İki kitabın sayfa ve paragrafları bugün aynıdır; biri başka sayfalara ayrılırsa eşlemesi yalnız buraya konur */
-    function karsiYer(kod, y) { return y; }
+    /* yerin öbür kitaptaki karşılığı. Çoğu kitapta sayfa ve paragraflar aynıdır; Envâr tertibine ayrılmış olanlarda (Mektubat) karşılık listesinden bulunur (yer.js), liste inmediyse null */
+    function karsiYer(kod, y) { return window.HPYer && HPYer.karsi ? HPYer.karsi(kod, y) : y; }
     window.rkHarfAd = function () { return HARF_ES ? (OSM ? "Latince" : "Osmanlıca") : ""; };
     window.rkHarfGec = function (s) {   /* s: sayfa başlığındaki düğmeden; o sayfanın başı açılır */
       if (!HARF_ES || window.rkGidiyor) return;
       var y = s ? { s: s, t: Date.now() } : harfYeri(), h = { s: y.s, t: Date.now() }, sf = sayfaVeri(y.s);
       if (s) h.bas = 1;   /* yazı tipi inince kayan sayfa başı yeniden oturtulsun */
       else if (y.ix != null && sf) { h.ix = y.ix; h.off = 0; h.kel = sf.m[y.ix].slice(0, y.off).split(" ").length - 1; }
-      Jset("rk_" + HARF_ES + "_son", karsiYer(HARF_ES, h)); kitabaGec(HARF_ES, y);
+      h = karsiYer(HARF_ES, h); if (!h) { ipucu("Şimdi açılamadı, birazdan tekrar deneyin"); return; }
+      Jset("rk_" + HARF_ES + "_son", h); kitabaGec(HARF_ES, y);
     };
     ic.addEventListener("click", function (e) { var b = e.target.closest(".hrfG"); if (b) { e.stopPropagation(); rkHarfGec(+b.closest(".sayfa").dataset.s); } });
     window.rkAcikKitapSay = function () { return acikKitaplar().length; };
@@ -3436,7 +3441,7 @@ if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d
   HPTakip(function () { return { pano: "baska", serbest: 1, y: "r", yer: document.title.slice(0, 60), gs: g, ge: g, ok: 0 }; }); })();
 </script>
 <script src="../oku/aile.js?v=20261226b"></script>
-<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261226a";document.body.appendChild(tls)}}catch(e){}</script>
+<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261226b";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/guncel.js?v=20261225b"></script>
 </body>
 </html>

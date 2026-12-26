@@ -432,7 +432,7 @@
   }
 
   /* ===================== İnternetsiz okuma ===================== */
-  var INDIR_V = "13";
+  var INDIR_V = "14";
   var RISALE_KOD = ["asa", "barla", "emirdag", "icaz", "imankufur", "kastamonu", "lemalar", "mektubat", "mesnevi", "muhakemat", "oslemalar", "ossualar", "osmesnevi", "osicaz", "osasa", "ostarihce", "osbarla", "oskastamonu", "osemirdag", "ossikke", "osimankufur", "osmuhakemat", "osmektubat", "ossozler", "sikke", "sozler", "sualar", "tarihce"];
   function indir(zorla) {
     if (!window.caches || !navigator.onLine) return Promise.resolve(false);

@@ -756,6 +756,7 @@ const HatimYerAl = (function () {
   function kuyrukHemen_() {
     const c = CacheService.getScriptCache(); if (c.get('kuyruk_an')) return; c.put('kuyruk_an', '1', 40);
     try { kuyruk_(); } catch (e) {}
+    try { yenilikKuyruk_(); } catch (e) {}
   }
   /* Sohbetten yayınlanan ya da kapatılan işin uygulamada açık kalan sorusu kapanır (10 dakikada bir) */
   function onayTemizle_() {
@@ -769,6 +770,9 @@ const HatimYerAl = (function () {
       const f = it.next(); if (!/^bildirim-kuyruk.*\.json$/.test(f.getName()) || f.isTrashed()) continue; n++;
       let j = null; try { j = JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (e) {}
       try { f.setTrashed(true); } catch (e) { continue; }
+      /* { "kapat": "<iş>" }: soru sohbette cevaplandı, uygulamadaki eşi kapanır ki aynı şey iki kez sorulmasın */
+      const kp = String(j && j.kapat || '');
+      if (/^cmsg_[A-Za-z0-9]{10,90}$/.test(kp)) try { IC.kilitle_(() => { const L = talepOku_(true); L.forEach(t => { if (t.onay && !t.onay.c && t.onay.is === kp) { t.onay.c = 'eski'; t.gor = true; } }); talepKaydet_(L); }); } catch (e) {}
       const konu = String(j && j.baslik || '').trim(); if (!konu) continue;
       const o = onayAl_(j); if (o && o.bitmis) continue;   /* sıra gelene dek sohbetten yayınlanmış: artık sorulmaz */
       /* aynı işin yeni sorusu gelince eskisi kapanır: eski kartla yeni iş onaylanamaz */
@@ -1381,7 +1385,15 @@ const HatimYerAl = (function () {
     if (!sifreDogru_(b.k)) return { error: 'auth' };
     if (b.op === 'okuAyarYenilik') {   /* yönetici: yenilik okuyuculara gösterilsin (ac: 1) / gösterilmesin (0) */
       const id = String(b.id || ''); if (!/^n:[a-z0-9-]{3,60}$/.test(id)) return { error: 'Geçersiz yenilik' };
-      return { ok: true, yn: yenilikKarar_(id, b.ac ? 1 : 0, false) };
+      /* ilk: talimat düğmesindeki soru. Sohbette verilip sırada bekleyen karar önce alınır; varsa o geçerlidir, üstüne yazılmaz */
+      if (b.ilk) try { yenilikKuyruk_(); } catch (e) {}
+      const once = yenilikOku_()[id], yn = yenilikKarar_(id, b.ac ? 1 : 0, !!b.ilk), is = String(b.is || '');
+      /* ilk karar uygulamadan verildi: soruyu sohbette de açan işe haber gider ki oradaki kart kapansın. Gidemezse karar yine geçerlidir */
+      if (!once && /^cmsg_[A-Za-z0-9]{10,90}$/.test(is)) try {
+        claude_({ op: 'talepClaude', i: 'yn' + id, m: 'Uygulamadan cevap\n\nİş: ' + is + '\nSoru: Okuyuculara duyurulsun mu? (' + id + ')\nCevap: ' + (yn[id][0] ? 'Duyur' : 'Duyurma') +
+          '\nKarar kaydedildi, başka yapılacak yok. Sohbette aynı sorunun kartı açıksa close_decision ile kapatın, yeniden sormayın.' });
+      } catch (e) {}
+      return { ok: true, yn: yn };
     }
     if (b.op === 'okuAyarYonet') { const d = ayarOku_(); return { ayar: d.ayar, gecmis: d.gecmis.map(g => ({ t: g.t, s: g.s })) }; }
     if (b.op === 'okuAyarYaz') {
@@ -2005,13 +2017,35 @@ const HatimYerAl = (function () {
     if (f) P.setProperty('yedek_klasoru', f.getId()); return f;
   }
   const yedekOzet_ = t => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'yedek|' + t, Utilities.Charset.UTF_8).map(x => ('0' + ((x + 256) % 256).toString(16)).slice(-2)).join('');
+  /* { ad, a } → dosya adlarının başındaki özet; isim yoksa '' */
+  const yedekKisi_ = b => { const ad = hsLow(hsTemiz(String(b.ad || '').slice(0, 80))); return ad.length < 2 ? '' : yedekOzet_(ad + '|' + hsLow(hsTemiz(String(b.a || '').slice(0, 80)))).slice(0, 32); };
+  const yedekDosyalar_ = ara => { const L = []; for (const it = ara; it.hasNext();) { const f = it.next(); if (!f.isTrashed()) L.push(f); } return L.sort((x, y) => y.getLastUpdated() - x.getLastUpdated()); };
+  const yedekHepsi_ = (K, kisi) => yedekDosyalar_(K.searchFiles("title contains '" + kisi + "' and trashed = false")).filter(f => f.getName().indexOf(kisi + '-') === 0);
+  /* Android'deki Okuma Yerim widget'i telefonun kayıtlarını göremez: ana ekrana konan Risale işaretlerini (an: 1, oku/kitap.js) yedekten alır.
+     En son yedeklenen dolu telefon esastır; yedeğin geri kalanı verilmez. Sıra ana ekrandaki gibidir. */
+  const RISALE_AD = { asa: ['Asâ-yı Mûsâ'], barla: ['Barla Lâhikası', 'Barla'], emirdag: ['Emirdağ Lâhikası', 'Emirdağ'], imankufur: ['İman ve Küfür Müvazenesi', 'İman ve Küfür'], icaz: ["İşârâtü'l-İ'câz"],
+    kastamonu: ['Kastamonu Lâhikası', 'Kastamonu'], lemalar: ["Lem'alar"], mektubat: ['Mektubat'], mesnevi: ['Mesnevî-i Nuriye'], muhakemat: ['Muhâkemat'], sikke: ['Sikke-i Tasdik-i Gaybî', 'Sikke-i Tasdik'], sozler: ['Sözler'], sualar: ['Şualar'], tarihce: ['Tarihçe-i Hayat'],
+    ossozler: ['Sözler (Osm.)'], osmektubat: ['Mektubat (Osm.)'], oslemalar: ["Lem'alar (Osm.)"], ossualar: ['Şualar (Osm.)'], osmesnevi: ['Mesnevî (Osm.)'], osicaz: ['İşârât (Osm.)'], osasa: ['Asâ-yı Mûsâ (Osm.)'], ostarihce: ['Tarihçe (Osm.)'],
+    osbarla: ['Barla (Osm.)'], oskastamonu: ['Kastamonu (Osm.)'], osemirdag: ['Emirdağ (Osm.)'], ossikke: ['Sikke (Osm.)'], osimankufur: ['İman ve Küfür (Osm.)'], osmuhakemat: ['Muhâkemat (Osm.)'] };
+  function anaIsaret_(b) {
+    const kisi = yedekKisi_(b), K = kisi && yedekKlasor_(false); if (!kisi) return { error: 'Geçersiz işlem' }; if (!K) return { L: [] };
+    let v = null;
+    yedekHepsi_(K, kisi).slice(0, YEDEK_EN).some(f => { try { const j = JSON.parse(f.getBlob().getDataAsString('UTF-8')); if (j && j.v && j.n > 0) v = JSON.parse(j.v); } catch (e) {} return !!v; });
+    let L = []; try { L = JSON.parse(v.L.rk_serbest_isaretler); } catch (e) {}
+    const sayi = x => typeof x === 'number' && x >= 0 && x < 1e6 ? Math.floor(x) : null;
+    return { L: (Array.isArray(L) ? L : []).filter(x => x && x.an && /^[a-z]{2,20}$/.test(x.kod) && sayi(x.s) != null).reverse().slice(0, 20).map(x => {
+      const k = RISALE_AD[x.kod] || [String(x.kod)], ad = String(x.ad || '').slice(0, 60), o = { kod: x.kod, kitap: k[0], ad: ad === k[0] || ad === k[1] ? '' : ad, s: sayi(x.s) };
+      if (k[1]) o.kisa = k[1];
+      if (sayi(x.ix) != null && sayi(x.off) != null && sayi(x.len) != null) { o.ix = sayi(x.ix); o.off = sayi(x.off); o.len = sayi(x.len); }
+      return o;
+    }) };
+  }
   function yedek_(b) {
-    const ad = hsLow(hsTemiz(String(b.ad || '').slice(0, 80))), d = String(b.d || '');
-    if (ad.length < 2 || !/^[0-9a-f]{32}$/.test(d)) return { error: 'Geçersiz işlem' };
-    const kisi = yedekOzet_(ad + '|' + hsLow(hsTemiz(String(b.a || '').slice(0, 80)))).slice(0, 32), benim = kisi + '-' + yedekOzet_(d).slice(0, 16) + '.json';
+    const kisi = yedekKisi_(b), d = String(b.d || '');
+    if (!kisi || !/^[0-9a-f]{32}$/.test(d)) return { error: 'Geçersiz işlem' };
+    const benim = kisi + '-' + yedekOzet_(d).slice(0, 16) + '.json';
     const K = yedekKlasor_(b.op === 'yedekYaz'); if (!K) return b.op === 'yedekOku' ? { L: [] } : { ok: true };
-    const dosyalar = ara => { const L = []; for (const it = ara; it.hasNext();) { const f = it.next(); if (!f.isTrashed()) L.push(f); } return L.sort((x, y) => y.getLastUpdated() - x.getLastUpdated()); };
-    const hepsi = () => dosyalar(K.searchFiles("title contains '" + kisi + "' and trashed = false")).filter(f => f.getName().indexOf(kisi + '-') === 0);
+    const dosyalar = yedekDosyalar_, hepsi = () => yedekHepsi_(K, kisi);
     if (b.op === 'yedekYaz') {
       const v = String(b.v || ''); if (!/^\{"v":1,/.test(v) || v.length > YEDEK_BOY) return { error: 'Geçersiz yedek' };
       const m = JSON.stringify({ z: Date.now(), n: Math.max(0, Math.min(99999, Math.round(+b.n) || 0)), c: String(b.c || '').replace(/[<>]/g, '').slice(0, 40), v: v });
@@ -2465,7 +2499,7 @@ const HatimYerAl = (function () {
     return { ok: true, sonuc: sonuc };
   }
 
-  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'yedekYaz', 'yedekOku', 'yedekSil', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
+  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'yedekYaz', 'yedekOku', 'yedekSil', 'anaIsaret', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
@@ -2929,6 +2963,7 @@ const HatimYerAl = (function () {
     if (b.op === 'smsGecit') return smsGecit_(b);
     if (/^aile/.test(b.op)) return aile_(b);
     if (/^yedek/.test(b.op)) return yedek_(b);
+    if (b.op === 'anaIsaret') return anaIsaret_(b);
     if (b.op === 'okundu') return okundu_(b);
     if (b.op === 'okumaIsaret') return okumaIsaret_(ic, b);
     if (b.op === 'okuOner') return okuOner_(b);
