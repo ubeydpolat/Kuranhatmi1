@@ -1876,7 +1876,7 @@ HPTon.uygula();
     var o0 = o, eb = /^(\d+)x(\d+)$/.exec(LS.get(YERK + "_b") || ""), en0 = innerWidth;
     var don = function (ilk) { if ((dokundu || innerWidth !== en0) && !ilk) return;
       if (eb && +eb[1] !== innerWidth && +eb[2] > 0) o = Math.round(o0 * (o0 > 0 ? ayEl(v).getBoundingClientRect().height / +eb[2] : 1));
-      ayGit(v, ilk && !o, o); if (!ilk && window.koOturt) window.koOturt(); };
+      ayGit(v, ilk && !o, o); if (window.koOturt) window.koOturt(true); };   /* true: kaydırarak değil hemen oturur; yoksa sayfa açılırken yazı birkaç kez kıpırdıyordu */
     setTimeout(function () { don(true); }, 30);
     [250, 600, 1200, 2000].forEach(function (ms) { setTimeout(function () { don(false); }, ms); });
     try { document.fonts.ready.then(function () { if (Date.now() - bas < 4000) setTimeout(function () { don(false); }, 30); }); } catch (e) {}
@@ -3719,9 +3719,10 @@ HPTon.uygula();
       var s = null; L.forEach(function (x) { if (x.t > yarim.b - 1 && (!s || x.t < s.t)) s = x; });
       var sf = s && s.e.closest(".sayfa"); return sf && sf !== yarim.e.closest(".sayfa") ? sf.getBoundingClientRect().top - ust : null;
     }
-    function oturt(enFazla) {   /* enFazla: bundan uzağa kaydırılmaz */
+    function oturt(enFazla, hemen) {   /* enFazla: bundan uzağa kaydırılmaz; hemen: kaydırma hareketi gösterilmez */
+      var git = hemen ? function (h) { if (Math.abs(h - scrollY) >= 1) scrollTo(0, h); } : kay;
       /* tam mushaf sayfasında: ekranda çoğu görünen sayfa yerine oturur */
-      var tamE = tamMi() && tamOrta(); if (tamE && !tamE.classList.contains("uzun")) { kay(tamYer(tamE)); return; }
+      var tamE = tamMi() && tamOrta(); if (tamE && !tamE.classList.contains("uzun")) { git(tamYer(tamE)); return; }
       var ust = ustBosluk(), y = scrollY + ust, b0 = scrollY + bantBas(), L = satirlar(), yarim = null, i;
       /* üst şeritte (saat çubuğu altı dahil) bir parçası görünen satırların en alttakisi */
       for (i = 0; i < L.length; i++) if (L[i].t < y - 1 && L[i].b > b0 + 1 && (!yarim || L[i].t > yarim.t)) yarim = L[i];
@@ -3731,7 +3732,7 @@ HPTon.uygula();
       var yukari = yarim.t - y, asagi = sonraki < Infinity ? sonraki - y : Infinity;
       var fark = Math.abs(yukari) <= Math.abs(asagi) ? yukari : asagi;
       if (enFazla) { var sb = sayfaBasi(L, yarim, ust); if (sb != null) fark = sb; if (Math.abs(fark) > enFazla) return; }
-      kay(Math.max(0, Math.min(enCok(), Math.round(scrollY + fark))));
+      git(Math.max(0, Math.min(enCok(), Math.round(scrollY + fark))));
     }
     /* Başlık gizlenince açılan yerde yarım satır kalırsa (örtülünce boşluk gibi duruyordu) yazı birkaç piksel kayıp yerine oturur.
        Parmak ekrandayken, sayfa kayarken, otomatik kaydırmada ve sayfanın en başında dokunulmaz. */
@@ -3812,7 +3813,7 @@ HPTon.uygula();
       if (Math.abs(h - d.s) > 2 && window.kalGoster) window.kalGoster();
     }, { passive: true });
     addEventListener("touchcancel", function () { if (dk && dk.yan) kartBitir(); dk = null; }, { passive: true });
-    window.koOturt = function () { kartBitir(); cancelAnimationFrame(anim); kayH = null; oturt(); };
+    window.koOturt = function (hemen) { kartBitir(); cancelAnimationFrame(anim); kayH = null; oturt(0, hemen); };
     /* ===== Yarım satırları gizle =====
        Kaydırırken ekranın üstünde ya da altında yarısı kesik görünen satır örtülür;
        satır ekrana tam girince görünür. */
