@@ -817,7 +817,8 @@
     return d;
   }
 
-  /* ---------- Gençler: hepsine birden SMS ----------
+  /* ---------- Gençler: hepsine mesaj (SMS birden, WhatsApp sırayla) ----------
+     WhatsApp toplu göndermeye izin vermez: sıradaki kişinin sohbeti yazı hazır açılır, Gönder'e yönetici basar. Kime açıldığı 6 saat hatırlanır.
      Her kişiye ayrı SMS, yöneticinin telefonundaki SMS Gateway (SMSGate) uygulamasından gider; istek panoların sunucusundan geçer (Hatimyeral: smsGecit_).
      Ayar panolardakiyle ortaktır (mesajlar.js: hpm_smsgate) ve yalnız bu cihazda durur. */
   var SGK = "hpm_smsgate";
@@ -830,8 +831,10 @@
   function smsSay(m) { var u = /[^\x00-\x7fÇÖÜöüéèùìòÅåÄäÑñàßÆæØøÉ]/.test(m), n = m.length; return !n ? 0 : u ? (n <= 70 ? 1 : Math.ceil(n / 67)) : (n <= 160 ? 1 : Math.ceil(n / 153)); }
   /* K: [{ ad, tel, kimin, eks: okuması eksik mi }], H: [[düğme adı, hazır yazı]] */
   function topluSms(K, H) {
-    var d = katman("Hepsine SMS"), gv = d.querySelector(".gv"), ic, sec = {}, D = {}, metin = H[0][1], hz = 0, not = "", mesgul = false, bas = 0, ayar = !sgAyar(), form = null, zam = 0;
+    var d = katman("Hepsine mesaj"), gv = d.querySelector(".gv"), ic, sec = {}, D = {}, metin = H[0][1], hz = 0, not = "", mesgul = false, bas = 0, ayar = !sgAyar(), form = null, zam = 0;
     var VAR = K.filter(function (k) { return k.tel; });
+    var WAK = "hp_genc_wa", W = null, wa = null;   /* W: { z, a: { ad: 1 } }, wa: WhatsApp sırasındaki isimler */
+    try { W = JSON.parse(LSg(WAK) || "null"); } catch (e) {} if (!W || !W.a || !(Date.now() - W.z < 216e5)) W = { z: Date.now(), a: {} };
     VAR.forEach(function (k) { sec[k.ad] = 1; });   /* D: { numara: { s, e } } gönderilenlerin durumu */
     gv.innerHTML = '<div class="ic"></div>'; ic = gv.firstChild; document.body.appendChild(d);
     var DY = { sira: "⏳ telefonda sırada", git: "✓ gitti", yok: "⚠ gitmedi", bil: "❔ sonucu belli değil" };
@@ -841,21 +844,27 @@
       var ky = gv.scrollTop, L = secili(), a = sgAyar(), h = "", eks = VAR.filter(function (k) { return k.eks; });
       h += '<h4>Mesaj</h4><div class="gH" style="margin:0 0 8px">' + H.map(function (x, i) { return '<button type="button" data-m="' + i + '" aria-pressed="' + (hz === i) + '">' + esc(x[0]) + "</button>"; }).join("") + '</div><textarea class="ara gM" rows="6" aria-label="Mesaj"></textarea><p class="tsN" data-boy></p>';
       h += '<h4>Kimlere</h4><div class="gH" style="margin:0 0 8px"><button type="button" data-hep="1">Hepsi</button>' + (eks.length && eks.length < VAR.length ? '<button type="button" data-hep="2">Okuması eksik olanlar</button>' : "") + '<button type="button" data-hep="0">Hiçbiri</button></div><div class="ls">' + K.map(function (k) {
-        var alt = !k.tel ? "📵 Telefonu kayıtlı değil" : D[k.tel] ? DY[D[k.tel].s] + (D[k.tel].e ? ": " + D[k.tel].e : "") : k.kimin ? "Telefon " + k.kimin + " adına kayıtlı olabilir" : "";
+        var alt = !k.tel ? "📵 Telefonu kayıtlı değil" : (W.a[k.ad] ? "💬 WhatsApp'ta açıldı · " : "") + (D[k.tel] ? DY[D[k.tel].s] + (D[k.tel].e ? ": " + D[k.tel].e : "") : k.kimin ? "Telefon " + k.kimin + " adına kayıtlı olabilir" : ""); alt = alt.replace(/ · $/, "");
         return '<button type="button" class="ks" role="checkbox" aria-checked="' + !!(k.tel && sec[k.ad]) + '"' + (k.tel ? ' data-k="' + esc(k.ad) + '"' : " disabled") + '><span class="tsK">' + (k.tel && sec[k.ad] ? "✓" : "") + '</span><span class="n">' + esc(k.ad) + (alt ? "<small>" + esc(alt) + "</small>" : "") + "</span></button>"; }).join("") + "</div>";
-      h += '<p class="tsN" role="status">' + esc(not) + '</p><div class="dg"><button type="button" class="ana" data-git' + (mesgul || !L.length || !a ? " disabled" : "") + ">✉️ " + L.length + " kişiye SMS gönder</button></div>";
+      h += '<p class="tsN" role="status">' + esc(not) + '</p><div class="dg"><button type="button" class="ana" data-git' + (mesgul || !L.length || !a ? " disabled" : "") + ">✉️ SMS (" + L.length + ")</button><button type=\"button\" class=\"ana\" data-wa" + (mesgul || !L.length ? " disabled" : "") + ">💬 WhatsApp (" + L.length + ")</button></div>" + waKutu();
       if (Object.keys(D).length) h += '<div class="gH" style="justify-content:center"><button type="button" data-bak' + (mesgul ? " disabled" : "") + ">↻ Gitti mi, bak</button></div>";
       h += '<div data-ayar></div>';
       ic.innerHTML = h;
-      var ta = ic.querySelector("textarea"); ta.value = metin; ta.oninput = function () { metin = ta.value; boy(); }; boy();
+      var ta = ic.querySelector("textarea"); ta.value = metin; ta.oninput = function () { metin = ta.value; boy(); var w = ic.querySelector("[data-waac]"); if (w && wa) w.href = "https://wa.me/90" + kisi(wa[0]).tel + "?text=" + encodeURIComponent(metin); }; boy();
       ic.querySelector("[data-ayar]").appendChild(ayar ? form || (form = ayarKutu()) : dugme());
       gv.scrollTop = ky;
     }
-    function boy() { var n = smsSay(metin); ic.querySelector("[data-boy]").textContent = n ? "Kişi başına " + n + " SMS sayılır; hattınızın SMS hakkından düşer." : "Mesaj boş."; }
+    function kisi(ad) { return VAR.filter(function (k) { return k.ad === ad; })[0]; }
+    function waKutu() {
+      if (!wa) return "";
+      var k = kisi(wa[0]); if (!k) return '<p class="tsN">✓ WhatsApp sırası bitti.</p>';
+      return '<div class="blA" style="white-space:normal;margin-top:12px;border:1px solid #d9ad3f;border-radius:14px"><b>Sıradaki: ' + esc(k.ad) + "</b>" + (wa.length > 1 ? " <small>(" + (wa.length - 1) + " kişi daha)</small>" : "") + '<br><small>Yazı hazır açılır; WhatsApp\'ta Gönder\'e basıp buraya dönün.</small><div class="gH gA"><a data-waac style="background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f" target="_blank" rel="noopener" href="' + esc("https://wa.me/90" + k.tel + "?text=" + encodeURIComponent(metin)) + '">💬 Aç</a><button type="button" data-waatla>Atla</button><button type="button" data-wason>Bitir</button></div></div>';
+    }
+    function boy() { var n = smsSay(metin); ic.querySelector("[data-boy]").textContent = n ? "SMS ile giderse kişi başına " + n + " SMS sayılır, hattınızın hakkından düşer." : "Mesaj boş."; }
     function dugme() { var w = document.createElement("div"); w.className = "gH"; w.style.justifyContent = "center"; w.innerHTML = '<button type="button" data-ayarac>⚙ SMS ayarı</button>'; return w; }
     function ayarKutu() {
       var a = {}, w = document.createElement("div"); try { a = JSON.parse(LSg(SGK) || "{}") || {}; } catch (e) {}
-      w.innerHTML = '<h4>⚙ SMS ayarı</h4><p class="tsN">SMS\'leri telefonunuzdaki <a href="https://sms-gate.app" target="_blank" rel="noopener">SMS Gateway</a> uygulaması gönderir. Programda Cloud Server\'ı açıp Start Service\'e dokunun; orada yazan kullanıcı adı ve şifreyi buraya girin. Bilgiler yalnız bu cihazda durur.</p>' +
+      w.innerHTML = '<h4>⚙ SMS ayarı</h4><p class="tsN">WhatsApp için gerekmez. SMS\'leri telefonunuzdaki <a href="https://sms-gate.app" target="_blank" rel="noopener">SMS Gateway</a> uygulaması gönderir. Programda Cloud Server\'ı açıp Start Service\'e dokunun; orada yazan kullanıcı adı ve şifreyi buraya girin. Bilgiler yalnız bu cihazda durur.</p>' +
         [["u", "Kullanıcı adı", "text"], ["p", "Şifre", "password"]].map(function (x) { return '<input class="ara" style="margin:0 0 8px" data-f="' + x[0] + '" type="' + x[2] + '" placeholder="' + x[1] + '" aria-label="' + x[1] + '" autocomplete="off" autocapitalize="off" spellcheck="false">'; }).join("") +
         '<p class="tsN" role="status"></p><div class="gH"><button type="button" data-kay>Dene ve kaydet</button></div>';
       w.querySelectorAll("[data-f]").forEach(function (i) { i.value = a[i.getAttribute("data-f")] || ""; });
@@ -899,7 +908,13 @@
       }, function () { not = "⚠ Sunucuya ulaşılamadı. İnternetinizi kontrol edin."; }).then(function () { if (d.isConnected && !mesgul) yaz(); });
     }
     ic.onclick = function (e) {
-      var b = e.target.closest("button"), x; if (!b) return;
+      var b = e.target.closest("button,a[data-waac]"), x; if (!b) return;
+      if (b.hasAttribute("data-waac")) {   /* bağlantı açıldıktan sonra sıradakine geçilir */
+        x = wa[0]; return setTimeout(function () { if (!wa || wa[0] !== x) return; W.a[x] = 1; W.z = Date.now(); try { localStorage.setItem(WAK, JSON.stringify(W)); } catch (z) {} var tl = kisi(x).tel; VAR.forEach(function (k) { if (k.tel === tl) delete sec[k.ad]; }); wa.shift(); if (d.isConnected) yaz(); }, 400);
+      }
+      if (b.hasAttribute("data-waatla")) { wa.shift(); return yaz(); }
+      if (b.hasAttribute("data-wason")) { wa = null; return yaz(); }
+      if (b.hasAttribute("data-wa")) { if (!metin.trim()) { not = "Önce mesajı yazın."; return yaz(); } not = ""; wa = secili().map(function (k) { return k.ad; }); yaz(); x = ic.querySelector("[data-waac]"); if (x) x.scrollIntoView({ block: "center" }); return; }
       if (b.hasAttribute("data-m")) { hz = +b.getAttribute("data-m"); metin = H[hz][1]; return yaz(); }
       if (b.hasAttribute("data-hep")) { x = b.getAttribute("data-hep"); sec = {}; if (x !== "0") VAR.forEach(function (k) { if (x === "1" || k.eks) sec[k.ad] = 1; }); return yaz(); }
       if (b.hasAttribute("data-k")) { x = b.getAttribute("data-k"); if (sec[x]) delete sec[x]; else sec[x] = 1; return yaz(); }
@@ -1004,7 +1019,7 @@
     function yaz() {
       var ky = gv.scrollTop, h = hata ? '<p class="msj" style="margin:0 8px 12px">' + (typeof hata === "string" ? esc(hata) : hata === 2 ? "Panoların şifresi kabul edilmedi." : hata === 3 ? "Sunucu henüz güncellenmedi; 10–15 dakika sonra tekrar deneyin." : "Bilgiler alınamadı. İnternetinizi kontrol edip tekrar deneyin.") + "</p>" : "";
       if (!G) { ic.innerHTML = h || '<p class="msj">Yükleniyor…</p>'; return; }
-      h += '<div class="dg" style="margin:0 0 12px"><button type="button" class="ana" data-ekle>＋ Kişi ekle</button>' + (G.length ? '<button type="button" data-toplu' + (kal > 0 ? " disabled" : "") + ">✉️ Hepsine SMS</button>" : "") + '</div>';
+      h += '<div class="dg" style="margin:0 0 12px"><button type="button" class="ana" data-ekle>＋ Kişi ekle</button>' + (G.length ? '<button type="button" data-toplu' + (kal > 0 ? " disabled" : "") + ">✉️ Hepsine mesaj</button>" : "") + '</div>';
       if (!G.length) h += '<p class="msj">Takip etmek istediğiniz kişileri ekleyin.<br>Yalnız eklediğiniz kişilerin okuması ölçülür.</p>';
       else h += '<div class="ls">' + G.map(function (g) { var D = gencDurum(g, V), k = D.length ? GSIRA.filter(function (x) { return D.some(function (o) { return o.k === x; }); })[0] : "yok";
         return { g: g, D: D, k: k }; }).sort(function (a, b) { return GSIRA.indexOf(a.k) - GSIRA.indexOf(b.k) || a.g.ad.localeCompare(b.g.ad, "tr"); }).map(function (x) {
