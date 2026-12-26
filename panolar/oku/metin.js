@@ -35,7 +35,7 @@
     ["Kitaplar", "kitap_hizb_alt", "Hizbü'l-Hakaik'ın alt yazısı", "Büyük Cevşen"],
     ["Kitaplar", "kitap_hizbk", "Hizbü'l-Kur'an'ın adı", "Hizbü'l-Kur'an"],
     ["Kitaplar", "kitap_tesbihat", "Tesbihat'ın adı", "Namaz Tesbihatı"],
-    ["Kitaplar", "kitap_tesbihat_alt", "Tesbihat'ın alt yazısı", "Beş vakit"],
+    ["Kitaplar", "kitap_tesbihat_alt", "Tesbihat'ın alt yazısı (boşsa gösterilmez)", ""],
     ["Ayarlar: Hatim al, bırak", "ayar_hatim_baslik", "Başlık", "Hatim al, bırak"],
     ["Ayarlar: Hatim al, bırak", "ayar_hatim_al", "Hatim al satırı", "Hatim al"],
     ["Ayarlar: Hatim al, bırak", "ayar_hatim_al_alt", "Hatim al satırının alt yazısı", "Kur'an · Üç Aylar · Cevşen · Mübarek gün"],

@@ -293,7 +293,7 @@
   /* ================= Kur'an ve Evrad (ana ekrandaki soldaki düğme) ================= */
   /* sırası, adları ve görünürlüğü yönetici panosundan değiştirilir (metin.js, "evrad" grubu). ac kitabın menüsünü, sayfa kendi sayfasını açar; ikisi de olmayan kitap soluk durur, açılmaz */
   var EVRAD = { kitap_kuran: { im: "kitap-kuran.webp", ac: "kuran" }, kitap_hizb: { im: "kitap-hizb.webp", ac: "hizb" }, kitap_hizbk: { im: "kitap-hizbk.webp", ac: "hizbk" }, kitap_tesbihat: { im: "kitap-tesbihat.webp", sayfa: "evrad/tesbihat/" } };
-  var EV_AD = { kitap_kuran: "Kur'an-ı Kerîm", kitap_hizb: "Hizbü'l-Hakaik", kitap_hizb_alt: "Büyük Cevşen", kitap_hizbk: "Hizbü'l-Kur'an", kitap_tesbihat: "Namaz Tesbihatı", kitap_tesbihat_alt: "Beş vakit", kitap_evrad: "Kur'an ve Evrad", kitap_risale: "Risale-i Nur" };
+  var EV_AD = { kitap_kuran: "Kur'an-ı Kerîm", kitap_hizb: "Hizbü'l-Hakaik", kitap_hizb_alt: "Büyük Cevşen", kitap_hizbk: "Hizbü'l-Kur'an", kitap_tesbihat: "Namaz Tesbihatı", kitap_tesbihat_alt: "", kitap_evrad: "Kur'an ve Evrad", kitap_risale: "Risale-i Nur" };
   var evT = function (k) { return window.HPMetin ? HPMetin.T(k) : EV_AD[k] || ""; };
   var evSira = function () { return (window.HPMetin ? HPMetin.gorunen("evrad") : Object.keys(EVRAD)).filter(function (k) { return EVRAD[k]; }); };
   function evradMenu(yd) { if (yd && yd.target) yd = false; aktif = "evrad";
