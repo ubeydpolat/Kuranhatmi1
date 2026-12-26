@@ -191,17 +191,19 @@
       HPSilSor(x.ad, function () { var L = J("ko_iz_serbest_isaretler", []), i = bul(L); if (i >= 0) { L.splice(i, 1); LSs("ko_iz_serbest_isaretler", JSON.stringify(L)); } yenile(); }, r.closest(".kpanel"));
     };
   }
-  function sayfaPanel() {
+  /* o: { son: son sayfa, k: son açılanların kaydı, git: sayfayı açan } — verilmezse Kur'an-ı Kerîm */
+  function sayfaPanel(o) {
+    if (!o || !o.son) o = { son: 604, k: "ko_serbest_sayfalar", git: function (p) { git(link("c=" + cuzOf(p) + "&s=" + p)); } };
     var w = document.createElement("div");
-    w.innerHTML = '<input class="kinp" id="kSf" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="604" placeholder="Sayfa numarası (1–604)" enterkeyhint="go">' +
+    w.innerHTML = '<input class="kinp" id="kSf" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="' + o.son + '" placeholder="Sayfa numarası (1–' + o.son + ')" enterkeyhint="go">' +
       '<p class="khata" id="kSfH"></p><button type="button" class="kbtn" id="kSfG">Sayfayı aç</button>';
-    var son = J("ko_serbest_sayfalar", []);
+    var son = J(o.k, []);
     if (son.length) { var h = baslik("Son açılan sayfalar"); w.appendChild(h); var c = document.createElement("div"); c.className = "kcips"; son.forEach(function (p) { var b = document.createElement("button"); b.type = "button"; b.textContent = "Sayfa " + p; b.onclick = function () { ac(p); }; c.appendChild(b); }); w.appendChild(c); }
     var inp = w.querySelector("#kSf"), hata = w.querySelector("#kSfH");
     function ac(p) {
-      p = Math.floor(+p); if (!(p >= 1 && p <= 604)) { hata.textContent = "1 ile 604 arasında bir sayfa yazın."; inp.focus(); return; }
-      LSs("ko_serbest_sayfalar", JSON.stringify([p].concat(son.filter(function (x) { return x !== p; })).slice(0, 3)));
-      git(link("c=" + cuzOf(p) + "&s=" + p));
+      p = Math.floor(+p); if (!(p >= 1 && p <= o.son)) { hata.textContent = "1 ile " + o.son + " arasında bir sayfa yazın."; inp.focus(); return; }
+      LSs(o.k, JSON.stringify([p].concat(son.filter(function (x) { return x !== p; })).slice(0, 3)));
+      o.git(p);
     }
     w.querySelector("#kSfG").onclick = function () { ac(inp.value); };
     inp.addEventListener("keydown", function (e) { if (e.key === "Enter") ac(inp.value); });
@@ -273,11 +275,15 @@
   }
 
   /* ================= Hizbü'l-Kur'an ================= */
-  /* Hatimdeki 30 bölüm (veri/hizbk.json, tk 30): başladığı sure ve sayfa. Okuma ?hk=…&iz=serbest ile açılır; hatim takibine girmez. */
-  var HKB = [["Fâtiha", 1], ["Âl-i İmrân", 6], ["Nisâ", 11], ["En'âm", 15], ["A'râf", 20], ["Yûnus", 25], ["Ra'd", 29], ["Nahl", 35], ["İsrâ", 40], ["Tâhâ", 45], ["Hac", 50], ["Nûr", 55], ["Neml", 60], ["Ankebût", 65], ["Lokmân", 70],
-    ["Ahzâb", 75], ["Yâsîn", 80], ["Zümer", 85], ["Mü'min", 90], ["Şûrâ", 95], ["Câsiye", 99], ["Fetih", 104], ["Tûr", 108], ["Kamer", 113], ["Hadîd", 118], ["Teğâbün", 123], ["Meâric", 127], ["İnsan", 132], ["Abese", 136], ["A'lâ", 141]];
+  /* Hatimdeki 30 bölüm (veri/hizbk.json, tk 30): başladığı sure, ilk ve son sayfa. Okuma ?hk=…&iz=serbest ile açılır; hatim takibine girmez. */
+  var HKB = [["Fâtiha", 1, 6], ["Âl-i İmrân", 6, 11], ["Nisâ", 11, 15], ["En'âm", 15, 19], ["A'râf", 20, 24], ["Yûnus", 25, 29], ["Ra'd", 29, 34], ["Nahl", 35, 39], ["İsrâ", 40, 44], ["Tâhâ", 45, 50], ["Hac", 50, 55], ["Nûr", 55, 60], ["Neml", 60, 65], ["Ankebût", 65, 69], ["Lokmân", 70, 75],
+    ["Ahzâb", 75, 80], ["Yâsîn", 80, 85], ["Zümer", 85, 90], ["Mü'min", 90, 95], ["Şûrâ", 95, 99], ["Câsiye", 99, 103], ["Fetih", 104, 108], ["Tûr", 108, 113], ["Kamer", 113, 118], ["Hadîd", 118, 122], ["Teğâbün", 123, 127], ["Meâric", 127, 132], ["İnsan", 132, 136], ["Abese", 136, 141], ["A'lâ", 141, 146]];
   function hizbkMenu(yd) { if (yd && yd.target) yd = false; aktif = "hizbk";
     var w = document.createElement("div"), son = J("hk_serbest_sonyer", null), is = J("hk_serbest_isaret", null), bl = function (n) { return "hk=" + n + "&hkp=30"; };
+    /* bir sayfa iki bölüme bölünmüşse sayfanın başının olduğu bölüm açılır */
+    w.appendChild(kk('<svg width="18" height="22" viewBox="0 0 18 22" aria-hidden="true"><path d="M2 1h10l4 4v16H2z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2" stroke-linejoin="round"/><path d="M5 9h8M5 12.5h8M5 16h6" stroke="#245e4a" stroke-width="1.4"/></svg>', "Sayfaya git", "1–146 arası sayfa numarası", function () {
+      sayfaPanel({ son: 146, k: "hk_serbest_sayfalar", git: function (p) { for (var i = 0; HKB[i][2] < p;) i++; git(link(bl(i + 1) + "&s=" + p)); } });
+    }));
     if (son && son.hk) w.appendChild(kk('<svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 21s7-7.2 7-12.5A7 7 0 0 0 3 8.5C3 13.8 10 21 10 21z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.2" stroke-linejoin="round"/><circle cx="10" cy="8.5" r="2.6" fill="#245e4a"/></svg>', "Kaldığınız yer", [son.ad, "s. " + son.p, zaman(son.t)], function () { var s2 = J("hk_serbest_sonyer", null) || son; git(link(bl(s2.hk))); }, "vurgu"));
     if (is && is.hk) w.appendChild(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', is.ad || "İşaretiniz", "Sayfa " + is.p, function () { git(link(bl(is.hk) + "&ay=" + is.v)); }));
     w.appendChild(baslik("Bölümler"));
