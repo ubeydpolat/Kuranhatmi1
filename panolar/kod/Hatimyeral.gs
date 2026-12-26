@@ -1909,15 +1909,16 @@ const HatimYerAl = (function () {
     } else if (b.op === 'gencVekil') {   /* okuma sayfasındaki "… hatim yeri" notu: yalnız yöneticinin cihazı sorar */
       const V = vekilListe_(ic), L = gencOku_().L; return { ok: true, vekil: Object.keys(V).filter(k => L[k]).map(k => ({ ad: okuyucu(L[k].ad), Y: V[k] })) };
     } else if (b.op !== 'gencListe') return { error: 'Geçersiz işlem' };
-    const d = gencOku_(), G = girisOku_(), GK = {}, VK = vekilListe_(ic), OK = {}, bg = hfU(bugunStr_()) / GUN, enAz = b.dun ? bg - 1 : bg, O = okumaKayit_();   /* dun: günlük özet dünü de sorar (oku/gunoz.js) */
+    const d = gencOku_(), G = girisOku_(), GK = {}, VK = vekilListe_(ic), OK = {}, bg = hfU(bugunStr_()) / GUN, enAz = bg - 31, O = okumaKayit_();   /* geçmiş yerler de gider: geri kalan gününü sonradan okuyan görülsün (yonetici.js gencTelafi) */
     /* "Okudum" işaretleri: basıldığı an değil ait olduğu gün esastır (geçmiş günler sonradan işaretlenebilir, işaret internetsizken geç ulaşabilir) */
-    Object.keys(O).forEach(k => { const x = O[k], id = k.split('|')[2] || '', m = /^(?:[kcu]|hk.*_)(\d+)/.exec(id); if (!x || !m || +m[1] > bg || !(x.e >= enAz)) return; const n = gencKat_(x.ad); (OK[n] = OK[n] || []).push({ pano: x.pano, id: id, e: +x.e, t: +x.t || 0 }); });
+    Object.keys(O).forEach(k => { const x = O[k], id = k.split('|')[2] || '', m = /^(?:[kcu]|hk.*_)(\d+)/.exec(id); if (!x || !m || +m[1] > bg || !(x.e >= enAz)) return; const n = gencKat_(x.ad); (OK[n] = OK[n] || []).push({ pano: x.pano, id: id, e: +x.e, t: +x.t || 0, yer: String(x.yer || '').slice(0, 60) }); });
     Object.keys(G).forEach(k => { const n = gencKat_(G[k].ad); if (!GK[n] || GK[n].son < G[k].son) GK[n] = G[k]; });
     return { ok: true, dun: b.dun ? 1 : 0, uy: d.uy == null ? 3 : d.uy, liste: Object.keys(d.L).map(k => { const g = GK[k.split('|')[0]]; return { ad: d.L[k].ad, t: d.L[k].t, hiz: d.L[k].hiz || 90, giris: g ? Date.parse(g.son) || 0 : 0, K: d.K[k] || [], vk: VK[k] || [], okd: OK[k.split('|')[0]] || [], oku: okuyucu(d.L[k].ad) }; }) };
   }
 
   /* Okunmama uyarısı: günde bir kez (saat 9'dan sonra) bakılır, 🔔 "Bekleyenler"e 'genc' türünde düşer. d.uy = gün (varsayılan 3, 0: kapalı).
      Her gün okunan yer (Cevşen, Üç Aylar, Hizbü'l-Kur'an, Ramazan'da dönerli Kur'an): dün dahil üst üste d.uy gün okunmadıysa.
+     Son d.uy gün içinde geri kalan bir gününü okuyan ya da işaretleyen, sırasını sonradan tamamlıyordur: uyarı verilmez.
      Haftalık / aylık cüz: sürenin bitmesine d.uy gün ya da daha az kaldı ve hâlâ okunmadıysa.
      Okundu sayılan: "Okudum" işareti ya da yeterli süre ölçümü. Takipten ve yerin verilmesinden önceki günler sayılmaz.
      Kişinin açık uyarısı varken yenisi yazılmaz; sonradan okursa uyarı kendiliğinden kapanır. */
@@ -1951,7 +1952,11 @@ const HatimYerAl = (function () {
             if (p === 'hizbk' && new Date(g * GUN).getUTCDate() > HK_N) continue;   /* ayın 31'inde okunacak bölüm yok */
             if (benim.some(x => x.e === g) || olcum(p, g, g)) break; n++;
           }
-          if (n >= uy) (out[k] = out[k] || []).push({ pano: p, m: ad + ': ' + n + ' gündür okunmadı görünüyor' });
+          const telafi = benim.some(x => x.t && x.e < gunNo(x.t) && gunNo(x.t) > bugun - uy) || (() => {
+            const M = {}; (d.K[k] || []).forEach(r => { if (r.pano === p) (M[r.y] = M[r.y] || []).push(r); });
+            return Object.keys(M).some(y => M[y].some(r => r.ge < gunNo(r.b) && gunNo(r.b) > bugun - uy) && gencYeter_(M[y], L.hiz || 90));
+          })();
+          if (n >= uy && !telafi) (out[k] = out[k] || []).push({ pano: p, m: ad + ': ' + n + ' gündür okunmadı görünüyor' });
           return;
         }
         if (p === 'kuran' && ramMi(bugun)) return;
