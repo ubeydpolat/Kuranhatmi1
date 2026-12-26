@@ -122,7 +122,7 @@
     var t = simdi(), gn = gunNo(t);
     return yerler().map(function (x, i) {
       var b = bolum(x.s, t.y, t.m, t.g), sag = !b.no ? "Bugün ara" : b.no + ". bölüm" + (okundu(x, gn) ? " " + hpTik(okundu(x, gn + 1)) : "");
-      var k = document.createElement("button"); k.type = "button"; k.className = "yer hs hkKart"; k.id = "hkKart" + i; if (!b.no) k.setAttribute("data-ara", "1");
+      var k = document.createElement("button"); k.type = "button"; k.className = "yer hs hkKart"; k.id = "hkKart" + i; k.setAttribute("data-y", "hk:" + x.g + ":" + x.s); if (!b.no) k.setAttribute("data-ara", "1");
       k.innerHTML = '<span class="ik">📘</span><span class="ad"><b>' + esc(AD()) + "</b>" + (yerler().length > 1 ? '<span class="ek">' + esc(x.grup + ", " + (x.s + 1) + ". sıra") + "</span>" : "") + '</span><span class="sag">' + sag + '</span><span class="ok">›</span>';
       k.onclick = function () { if (b.no) oku(x); else ac(x); };
       return k;
