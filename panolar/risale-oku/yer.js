@@ -8,8 +8,8 @@ window.HPYer = (function () {
   "use strict";
   var KOK = (document.currentScript && document.currentScript.src || "").replace(/yer\.js.*$/, "");   /* ana ekrandan da yüklenir (oku/yedek.js) */
   var SURUM = { asa: 2, barla: 2, emirdag: 2, icaz: 2, imankufur: 2, kastamonu: 2, lemalar: 2, mektubat: 2, mesnevi: 2, muhakemat: 2, sikke: 2, sozler: 2, sualar: 2, tarihce: 2,
-    osasa: 2, osbarla: 1, osemirdag: 1, osicaz: 2, osimankufur: 1, oskastamonu: 1, oslemalar: 2, osmektubat: 3, osmesnevi: 2, osmuhakemat: 1, ossikke: 1, ossozler: 2, ossualar: 3, ostarihce: 1 };
-  var SAYFA = { osmektubat: 3 };
+    osasa: 2, osbarla: 2, osemirdag: 1, osicaz: 2, osimankufur: 1, oskastamonu: 1, oslemalar: 2, osmektubat: 3, osmesnevi: 3, osmuhakemat: 1, ossikke: 1, ossozler: 2, ossualar: 3, ostarihce: 1 };
+  var SAYFA = { osmektubat: 3, osmesnevi: 3, osbarla: 2 };
   var SONG = "rk_serbest_sonyer", ACILAN = {}, KARSI = {};
   var YK = "rk_yer", YT = "rk_yer_bekle", ISK = "rk_serbest_isaretler", RNK = "rk_serbest_renkler", ATK = "rk_serbest_atiflar", HARITA = {};
   function oku(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
