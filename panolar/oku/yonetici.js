@@ -713,7 +713,7 @@
         Object.keys(M).forEach(function (a) { n++; if (M[a] >= s[0]) o++; else K[a].bek.push(x[1]); });
         if (!n && !top) return;
         var yz = j[0] && j[0].oz ? j[0].oz : dolu + "/" + top + " dolu" + (top > dolu ? " · " + (top - dolu) + " boş" : "");
-        HH += '<button type="button" class="ks" data-h="' + x[0] + '"><span class="n">' + esc(x[1]) + "<small>" + yz + " · " + n + ' kişi</small><span class="cb"><i style="width:' + (n ? Math.round(o / n * 100) : 0) + '%"></i></span></span><span class="o">✓ ' + o + "/" + n + "<br>" + s[1] + "</span></button>";
+        HH += '<button type="button" class="ks" data-h="' + x[0] + '"><span class="n">' + esc(x[1]) + "<small>" + yz + " · " + n + ' kişi</small><span class="cb"><i style="width:' + (n ? Math.round(o / n * 100) : 0) + '%"></i></span></span><span class="o">✓ ' + o + "/" + n + "<br>" + s[1] + '</span><span class="sy">›</span></button>';
       });
       if (HH) HH = '<h4>Hatimler</h4><div class="ls">' + HH + "</div>";
       var A = Object.keys(K).map(function (a) { return K[a]; }).sort(function (a, b) { return a.ad.localeCompare(b.ad, "tr"); });
@@ -759,7 +759,12 @@
       if (p) return hatimSayfa(p, HTM.filter(function (x) { return x[0] === p; })[0][1] + " Hatmi");
       if (s && b.nextElementSibling) { acik = acik === s ? "" : s; acKisi = ""; yaz(); }
     };
-    function bitti() { if (--kal === 0) { yn.remove(); var y = {}; HTM.forEach(function (x) { if (V[x[0]]) y[x[0]] = V[x[0]]; }); LSs("hp_istat", JSON.stringify(y)); } if (d.isConnected) yaz(); }
+    function bitti() { if (--kal === 0) { yn.remove(); var y = {}; HTM.forEach(function (x) { if (V[x[0]]) y[x[0]] = V[x[0]]; }); LSs("hp_istat", JSON.stringify(y)); } tazele(); }
+    /* parmak ekrandayken liste yeniden çizilmez (dokunulan satır silinip dokunma kaybolmasın); parmak kalkınca çizilir */
+    var basili = false, bekleyen = false;
+    function tazele() { if (basili) { bekleyen = true; return; } bekleyen = false; if (d.isConnected) yaz(); }
+    ic.addEventListener("pointerdown", function () { basili = true; });
+    ["pointerup", "pointercancel"].forEach(function (t) { d.addEventListener(t, function () { setTimeout(function () { basili = false; if (bekleyen) tazele(); }, 60); }); });
     function al(govde, f) {
       govde.k = LSg("hp_key");
       post(govde).then(function (j) { if (!j || j.error) { hata = j && j.error === "auth" ? 2 : hata || 1; return; } f(j); }, function () { hata = hata || 1; }).then(bitti);
