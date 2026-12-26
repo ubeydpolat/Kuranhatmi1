@@ -47,7 +47,7 @@
     document.head.appendChild(st);
     cub = document.createElement("div"); cub.id = "hfz";
     cub.innerHTML = "<button type='button'></button><span></span>";
-    cub.querySelector("span").innerHTML = "<small></small>"; cub.querySelector("span").prepend(h.ad); cub.querySelector("small").textContent = "Kaynak: Quran Foundation (quran.com)";
+    cub.querySelector("span").innerHTML = "<small></small>"; cub.querySelector("span").prepend(h.ad); cub.querySelector("small").textContent = "Kaynak: " + (h.kaynak || "Quran Foundation (quran.com)");
     cub.querySelector("button").onclick = function () { if (i >= 0) { a.paused ? a.play() : a.pause(); return; } L = topla(); if (L.length) cal(0); };
     document.body.appendChild(cub); yaz();
   });
