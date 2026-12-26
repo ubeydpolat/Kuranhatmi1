@@ -1,18 +1,23 @@
 /* Kendi arka planı: 🌙/☀️ düğmesine basılı tutunca açılan pencereden telefondaki bir resim arka plan yapılır.
    Resim yalnız bu cihazda durur (hp_ark, küçültülmüş jpeg); hiçbir yere gönderilmez. Ana ekran ve okuma sayfası ortak kullanır.
    Yazı okunaklı kalsın diye resmin üstüne hafif perde gelir (gündüz açık, gece koyu); okuma sayfasında satır şeritleri doludur. */
+/* Eskitme kâğıt: gündüzün 5. tonu (hp_ton_g = 4) seçiliyken arka plana kâğıt dokusu gelir; kendi resmi varsa silinmez, başka tona geçince yine görünür */
 window.HPArk = (function () {
   var K = "hp_ark", r = document.documentElement, st = null;
   var al = function () { try { return localStorage.getItem(K) || ""; } catch (e) { return ""; } };
-  var son = null;
+  var son = null, KAGIT = "../ikon/kagit-eskitme.webp";
+  var kagitMi = function () { try { return r.getAttribute("data-theme") !== "dark" && localStorage.getItem("hp_ton_g") === "4"; } catch (e) { return false; } };
+  /* kâğıt sakin olduğu için perde ve harf çevresi açıklığı yok; soluk yazılar biraz koyulaşır */
+  var KCSS = 'html.ark.kagit{--arkP:transparent !important;--soft:#4a3b24;--baslik:#6b4708;--sad:#a81018}html.ark.kagit .sayfa{background:transparent}' +
+    'html.ark.kagit :is(.metin,.besmele,.sure,.sbas,.salt,.kaynak){text-shadow:none}';
   function ciz() {
-    var v = al(); if (!/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v)) v = "";
+    var kg = kagitMi(), v = kg ? KAGIT : al(); if (!kg && !/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v)) v = "";
     if (v === son) return; son = v;
     if (!st) { st = document.createElement("style"); document.head.appendChild(st); }
-    r.classList.toggle("ark", !!v);
+    r.classList.toggle("ark", !!v); r.classList.toggle("kagit", kg);
     st.textContent = v ? ':root{--arkP:rgba(255,247,238,.38)}:root[data-theme="dark"]{--arkP:rgba(10,16,22,.5)}' +
       'html.ark body::before,.arkK{content:"";left:0;top:0;width:100vw;height:100vh;height:100lvh;pointer-events:none;background:linear-gradient(var(--arkP),var(--arkP)),url("' + v + '") center/cover no-repeat}' +
-      'html.ark body::before{position:fixed;z-index:-1}.arkK{position:absolute}' : "";
+      'html.ark body::before{position:fixed;z-index:-1}.arkK{position:absolute}' + (kg ? KCSS : "") : "";
   }
   /* resmi ekran boyuna küçültür; sığmazsa biraz daha küçültüp yeniden dener */
   function koy(dosya, bitti) {
@@ -26,7 +31,7 @@ window.HPArk = (function () {
         c.width = Math.max(1, Math.round(im.naturalWidth * o)); c.height = Math.max(1, Math.round(im.naturalHeight * o));
         var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
         var v = c.toDataURL("image/jpeg", kal); if (v.length > 700000) continue;
-        try { localStorage.setItem(K, v); ciz(); bitti(""); return; } catch (e) {}
+        try { localStorage.setItem(K, v); if (kagitMi()) { localStorage.setItem("hp_ton_g", "0"); r.setAttribute("data-theme", "light"); if (window.HPTon) HPTon.uygula(); if (window.HPTonA) HPTonA.uygula(); } ciz(); bitti(""); return; } catch (e) {}
       }
       try { if (eski) localStorage.setItem(K, eski); } catch (e) {}
       bitti("Resim kaydedilemedi, telefonda yer kalmamış olabilir.");
@@ -51,6 +56,8 @@ window.HPArk = (function () {
     if (!a) { a = document.createElement("div"); a.className = "arkK"; kap.insertBefore(a, kap.firstChild); }
     a.style.left = -sol + "px"; a.style.top = -ust + "px";
   }
+  /* ton ya da gece/gündüz değişince (ikisi de data-theme'i yeniden yazar) */
+  new MutationObserver(function () { var o = son; ciz(); if (o !== son) bak(); }).observe(r, { attributes: true, attributeFilter: ["data-theme"] });
   ciz(); addEventListener("pageshow", function () { ciz(); bak(); });
   return { satir: satir, parca: parca };
 })();

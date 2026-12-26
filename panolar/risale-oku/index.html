@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#000000"><style>/* Telefonun saat çubuğunun arkası her sayfada siyah; sayfa çubuğun altına uzanan telefonda da */html::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#000;z-index:2147483647;pointer-events:none}</style>
 <title>Risale-i Nur Külliyatı</title>
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
-<script src="../oku/arka.js?v=20261222a"></script>
+<script src="../oku/arka.js?v=20261226a"></script>
 <script src="../oku/silsor.js?v=20261225e"></script>
 <script src="../oku/bolum.js?v=20261225o"></script>
 <script src="../oku/tamsor.js?v=20261225b"></script>
@@ -23,7 +23,8 @@ window.HPTon = {
   g: [ { bg:"#FFF7EE", sayfa:"#FFF7EE", card:"#fffdf8", serit:"#FCE8CF", cerceve:"#E9CFA8", line:"#e8dcc2" },
        { bg:"#FFFFFF", sayfa:"#FFFFFF", card:"#FFFFFF", serit:"#F0F2EE", cerceve:"#D9DDD5", line:"#e3e6df" },
        { bg:"#EEF5EC", sayfa:"#EEF5EC", card:"#F7FBF5", serit:"#DBEAD4", cerceve:"#B7D2AE", line:"#cfe0c8" },
-       { bg:"#F3E7CF", sayfa:"#F3E7CF", card:"#FAF2E3", serit:"#E8D5B0", cerceve:"#D3B784", line:"#e0cda6" } ],
+       { bg:"#F3E7CF", sayfa:"#F3E7CF", card:"#FAF2E3", serit:"#E8D5B0", cerceve:"#D3B784", line:"#e0cda6" },
+       { bg:"#DFCAA3", sayfa:"#DFCAA3", card:"#F2E5CA", serit:"rgba(122,82,30,.13)", cerceve:"#B08C54", line:"#CBB388", kagit:1 } ],   /* eskitme kâğıt: dokusu ikon/kagit-eskitme.webp (oku/arka.js çizer) */
   k: [ { bg:"#173a31", sayfa:"#1d4538", card:"#22503f", serit:"rgba(150,210,170,.10)", cerceve:"#7a6a3a", line:"#3a6b59", ust:"#1f4a3d", ust2:"#2f6553" },
        { bg:"#1b2a40", sayfa:"#22324a", card:"#2b3d58", serit:"rgba(160,190,235,.10)", cerceve:"#7a6a3a", line:"#3c5272", ust:"#16344f", ust2:"#22466a" },
        { bg:"#121212", sayfa:"#1a1a1a", card:"#242424", serit:"rgba(255,255,255,.06)", cerceve:"#5a5040", line:"#3a3a3a", ust:"#1c1c1c", ust2:"#2a2a2a" },
@@ -127,9 +128,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .icG button { display:flex; align-items:center; justify-content:space-between; gap:5px; min-height:42px; padding:4px 9px; border:1px solid var(--cerceve); border-radius:10px; background:var(--card); font-size:.88rem; font-weight:700; line-height:1.15; text-align:left; } .icG i { font-size:.72rem; }
   .icS.simdi .git span { color:var(--baslik); } .icS.simdi { box-shadow:inset 4px 0 0 #d9ad3f; } .icG button.simdi { border:2px solid #d9ad3f; color:var(--baslik); }
   .icK button:active { opacity:.6; }
-  .tonS { display:flex; align-items:center; justify-content:center; gap:12px; margin:0 0 14px; }
+  .tonS { display:flex; align-items:center; justify-content:center; gap:10px; margin:0 0 14px; }
   .tonS span { font-size:1.4rem; width:34px; text-align:center; }
-  .tonS button { width:52px; height:52px; border-radius:50%; border:2px solid; padding:0; cursor:pointer; position:relative; }
+  .tonS button { flex:0 1 52px; min-width:0; aspect-ratio:1; border-radius:50%; border:2px solid; padding:0; cursor:pointer; position:relative; }
   .tonS button.su { box-shadow:0 0 0 3px var(--card), 0 0 0 5px var(--altin); }
   .gecS { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
   .gecS button { min-height:46px; padding:6px 8px; border:1.5px solid var(--line); border-radius:12px; background:transparent; color:var(--ink); font:600 .95rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; cursor:pointer; }
@@ -719,7 +720,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     var p = document.createElement("div"); p.className = "perde tonP";
     var sira = function (tur, sem) {
       return '<div class="tonS"><span>' + sem + '</span>' + HPTon[tur].map(function (o, i) {
-        return '<button type="button" data-tur="' + tur + '" data-i="' + i + '" class="' + (HPTon.sec(tur) === i ? "su" : "") + '" style="background:linear-gradient(' + o.sayfa + ' 0 34%,' + (tur === "k" ? o.card : o.serit) + ' 34% 66%,' + o.sayfa + ' 66%);border-color:' + o.cerceve + '" aria-label="Ton ' + (i + 1) + '"></button>';
+        return '<button type="button" data-tur="' + tur + '" data-i="' + i + '" class="' + (HPTon.sec(tur) === i ? "su" : "") + '" style="background:' + (o.kagit ? 'url(../ikon/kagit-eskitme.webp) center/cover' : 'linear-gradient(' + o.sayfa + ' 0 34%,' + (tur === "k" ? o.card : o.serit) + ' 34% 66%,' + o.sayfa + ' 66%)') + ';border-color:' + o.cerceve + '" aria-label="' + (o.kagit ? 'Eskitme kâğıt' : 'Ton ' + (i + 1)) + '"></button>';
       }).join("") + '</div>';
     };
     p.innerHTML = '<div class="kutu"><h3>Renk tonu</h3>' + sira("g", "☀️") + sira("k", "🌙") + '</div>';
