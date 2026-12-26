@@ -2084,6 +2084,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     renkGoster();
     isaretGoster();
     window.rkIsaretGoster = isaretGoster;   /* büyüt/küçült ve ekran döndürmede katmanı tazelemek için */
+    /* yazı tipi sonradan gelince satırlar kayar, kitabın boyu değişir: çerçeve kelimesinin üstüne yeniden konur */
+    if (window.ResizeObserver) { var isZ = 0; new ResizeObserver(function () { clearTimeout(isZ); isZ = setTimeout(isaretGoster, 80); }).observe(document.getElementById("icerik")); }
     addEventListener("resize", isaretGoster); addEventListener("orientationchange", function () { setTimeout(isaretGoster, 60); });
     function isaretGit(x, vurgula) {
       var p = paragrafBul(x.s, x.ix), top = null, tam = window.rkTam && rkTam.acik(); if (tam && p) rkTam.hazirla(p.closest(".sayfa"));
