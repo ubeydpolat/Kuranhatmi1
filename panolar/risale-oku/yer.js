@@ -10,7 +10,7 @@ window.HPYer = (function () {
   var SURUM = { asa: 2, barla: 2, emirdag: 2, icaz: 2, imankufur: 2, kastamonu: 2, lemalar: 2, mektubat: 2, mesnevi: 2, muhakemat: 2, sikke: 2, sozler: 2, sualar: 2, tarihce: 2,
     osasa: 2, osbarla: 1, osemirdag: 1, osicaz: 2, osimankufur: 1, oskastamonu: 1, oslemalar: 2, osmektubat: 3, osmesnevi: 2, osmuhakemat: 1, ossikke: 1, ossozler: 2, ossualar: 3, ostarihce: 1 };
   var SAYFA = { osmektubat: 3 };
-  var SONG = "rk_serbest_sonyer", ACILAN = {};
+  var SONG = "rk_serbest_sonyer", ACILAN = {}, KARSI = {};
   var YK = "rk_yer", YT = "rk_yer_bekle", ISK = "rk_serbest_isaretler", RNK = "rk_serbest_renkler", ATK = "rk_serbest_atiflar", HARITA = {};
   function oku(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function yaz(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
@@ -85,6 +85,8 @@ window.HPYer = (function () {
        Dönen: adreste gelen eski yeri taşıyan işlev; harf yeri yoksa sayfa ancak "Kaldığınız yer"den gelmişse eskidir */
     hazirla: function (kod, adres, sur) {
       if ((SAYFA[kod] || 0) > (sur || 0)) return Promise.resolve(null);
+      var os = kod.replace(/^(os)?/, "os");
+      if (SAYFA[os] && !KARSI[os]) fetch(KOK + "veri/yer/" + os + "-karsi.json?v=" + SAYFA[os]).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (H) { KARSI[os] = H; }).catch(function () {});
       return kitap(kod, adres).then(function (H) {
         Object.keys(SURUM).forEach(function (k) { if (k !== kod && surum(k) < SURUM[k]) { if (varMi(k) || oku("rk_" + k + "_son", null)) kitap(k); else islendi(k); } });
         return function (y) { return !H.length ? y : y.off != null ? tasi(H, y)[0] : y.s === ACILAN[kod] ? tasi(H, { s: y.s, ix: 0, off: 0, len: 1 })[0] : y; };
@@ -96,6 +98,20 @@ window.HPYer = (function () {
     sonYer: function (kod, x, v) {
       v = +v || 0; if (!x || !x.s || !SURUM[kod] || v >= SURUM[kod]) return Promise.resolve(x);
       return haritalar(kod, v).then(function (H) { return sonTasi(H, x); });
+    },
+    /* Latince ↔ Osmanlıca: açık kitaptaki yerin (y: {s, bas} ya da {s, ix, kel: kelime sırası}) hedef kitaptaki karşılığı.
+       Sayfaları ayrı olan kitapta <kod>-karsi.json kullanılır: { Latince sayfa: [ix, kelime, Osmanlıca sayfa, ix, kelime, …] }; liste inmediyse null döner */
+    karsi: function (hedef, y) {
+      var os = hedef.replace(/^(os)?/, "os"), H = KARSI[os], ix = y.ix || 0, kel = y.kel || 0, e = null, h, i, o = {};
+      if (!SAYFA[os]) return y; if (!H) return null;
+      var geride = function (a, b) { return a < ix || a === ix && b <= kel; };
+      if (hedef === os) { h = H[y.s] || []; for (i = 0; i < h.length; i += 5) if (geride(h[i], h[i + 1])) e = [h[i], h[i + 1], h[i + 2], h[i + 3], h[i + 4]]; }
+      else Object.keys(H).forEach(function (s) { h = H[s]; for (var i = 0; i < h.length; i += 5) if (h[i + 2] === y.s && geride(h[i + 3], h[i + 4]) && (!e || h[i + 3] > e[0] || h[i + 3] === e[0] && h[i + 4] >= e[1])) e = [h[i + 3], h[i + 4], +s, h[i], h[i + 1]]; });
+      if (!e) return null;
+      Object.keys(y).forEach(function (k) { o[k] = y[k]; }); delete o.bas;
+      o.s = e[2]; o.ix = e[3]; o.off = 0; o.kel = e[4] + (e[0] === ix ? kel - e[1] : 0);
+      if (y.bas && !o.ix && !o.kel) { delete o.ix; delete o.off; delete o.kel; o.bas = 1; }
+      return o;
     },
     surumler: function () { return oku(YK, {}); },
     /* yedekten gelen kayıtlar: yedeğin alındığı sürümden bugüne taşınır */

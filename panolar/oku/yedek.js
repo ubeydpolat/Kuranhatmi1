@@ -9,7 +9,7 @@
 window.HPYedek = (function () {
   "use strict";
   var K = "hp_yedek", ISK = "rk_serbest_isaretler", RNK = "rk_serbest_renkler", ATK = "rk_serbest_atiflar", KIS = "ko_iz_serbest_isaretler", YER = "rk_yer";
-  var AL = /^(rk_(?!yer$|yer_bekle$)|hz_(?!metin_v$|bolme)|hk_|ts_|evrad_|ko_(boy$|isik$|cuz$|son_|yer_k_|isaret_k_|hk_|iz_|tk$|tk_ozet$|serbest_)|hp_(tema|ton_g|ton_k|gecis|gecis_hiz|cevir_yan|tam_sor|osm_yazi|latin_yazi|sure_hedef|sure_oku_yok|gecmis|zikir|sahsi|hk_ok|bild2|ses_yer|talimat_gosterme)$|hp_(tam_sayfa|satir|renk_satir|kaydir|tkr_ipucu|yon_bilgi))/;
+  var AL = /^(rk_(?!yer$|yer_bekle$)|hz_(?!metin_v$|bolme)|hk_|ts_|evrad_|ko_(boy$|isik$|cuz$|son_|yer_k_|isaret_k_|hk_|iz_|tk$|tk_ozet$|serbest_)|hp_(tema|ton_g|ton_k|gecis|gecis_hiz|cevir_yan|tam_sor|osm_yazi|latin_yazi|sure_hedef|sure_oku_yok|gecmis|zikir|sahsi|hk_ok|bild2|ses_yer|yer_sira|talimat_gosterme)$|hp_(tam_sayfa|satir|renk_satir|kaydir|tkr_ipucu|yon_bilgi))/;
   var SIK = /^(hp_gecmis|hp_zikir|ko_tk|ko_tk_ozet|hz_son|ko_cuz)$|_son$|sonyer$|_son_|_yer_/;   /* okudukça değişenler: bunlar için sık yedek alınmaz */
   var EN_AZ = 3 * 36e5, ISLIK = 12e4, GUN = 864e5;
   var LSg = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -74,7 +74,7 @@ window.HPYedek = (function () {
   /* ---------- geri getirme ---------- */
   function yerProgrami() {   /* kitap metni düzeltildikçe kayıtların yerini taşıyan program (risale-oku/yer.js) */
     if (window.HPYer) return Promise.resolve(HPYer);
-    return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = "../risale-oku/yer.js?v=20261226c"; s.onload = function () { window.HPYer ? ok(HPYer) : no(0); }; s.onerror = function () { s.remove(); no(0); }; document.head.appendChild(s); });
+    return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = "../risale-oku/yer.js?v=20261226d"; s.onload = function () { window.HPYer ? ok(HPYer) : no(0); }; s.onerror = function () { s.remove(); no(0); }; document.head.appendChild(s); });
   }
   var cakisir = function (x, y) { x = x.yer; y = y.yer; return x.kod === y.kod && x.s === y.s && x.ix === y.ix && y.off < x.off + x.len && y.off + y.len > x.off; };
   function ekle(k, L, ayni) {   /* buradakiler durur, yedekte olup burada olmayanlar eklenir */

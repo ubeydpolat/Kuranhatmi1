@@ -209,6 +209,7 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
 <div id="kurtarif" hidden role="dialog" aria-modal="true" aria-labelledby="kurbas"><div><h2 id="kurbas">Uygulamayı yükleyin</h2><div id="kuric"></div>
 <div class="sat" id="kursat"><button type="button" id="kurkapa">Kapat</button></div></div></div>
 <main id="liste"></main>
+<script src="sira.js?v=20261226a"></script>
 
 <script>/* İlk giriş sayfasında ve kayıtsız bölümde ⚙ ayar düğmesi gösterilmez */
 (function(){var m=document.getElementById("liste");if(!m||!window.MutationObserver)return;var f=function(){var e=m.getAttribute("data-ekran")||"",k=false;try{k=!!localStorage.getItem("hp_ya_kim")}catch(x){}document.documentElement.classList.toggle("girisEk",/^(giris|kayitsiz)$/.test(e));document.documentElement.classList.toggle("menuVar",e==="kayitsiz"&&k)};new MutationObserver(f).observe(m,{attributes:true,attributeFilter:["data-ekran"]});f()})();</script>
@@ -1005,7 +1006,9 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     /* o.e: ara vermeden okunan son yerin son günü; içinde bulunulan dönemin sonunu geçiyorsa sonraki yer de okunmuştur */
     return hpTik(o.e > (/(^|&)c=\d/.test(x.q) && sonGunler(x.q).bit || BUGUN));
   };
-  ana.innerHTML = L.map(function (x) {
+  var ayniAd = {};
+  ana.innerHTML = L.map(function (x, i) {
+    var no = ayniAd[x.ad] = (ayniAd[x.ad] || 0) + 1, yAd = x.ad + (no > 1 ? " #" + no : "");   /* sira.js: kartın sırası bu adla saklanır */
     var u = "../kuran-oku/?" + x.q + (ad && !/(^|&)ad=/.test(x.q) ? "&ad=" + encodeURIComponent(ad) : "") + "&hb=" + encodeURIComponent(x.ad) + "&y=1&geri=" + encodeURIComponent(geri);
     var p = x.ad.split(" – "), b = p.shift(), kur = /(^|&)c=\d/.test(x.q) && /(^|&)k=/.test(x.q);
     /* "N. Hatim" ve hatmin tekrar yazılan adı gösterilmez; yarısı zaten sağdaki cüzde yazar */
@@ -1014,7 +1017,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     var S = kur ? sonGunler(x.q) : { L: [] }, sg = S.son ? new Date(S.son * 864e5) : null;
     LIS.push({ u: u, s: ik(b), b: b, e: e, y: bugunYer(x.q) });
     /* tek satır: simge · hatim adı (ek bilgi) · sağda bugünkü yer ve okundu işareti */
-    return '<a class="yer hs"' + (kur ? ' data-kur' : "") + (S.son || S.ara ? ' data-son="' + (S.son || S.L[0] || 0) + '"' + (S.ara ? ' data-ara="1"' : "") : "") + ' href="' + esc(u) + '"><span class="ik">' + ik(b) + '</span><span class="ad"><b>' + esc(b) + "</b>" + (e ? '<span class="ek">' + esc(e) + "</span>" : "") + (sg ? '<span class="ek sg">' + (S.son === BUGUN ? "Bugün son gün" : sg.getUTCDate() + " " + AYK[sg.getUTCMonth()] + " kadar") + "</span>" : "") + '</span><span class="sag">' + esc(bugunYer(x.q)) + durum(x) + '</span><span class="ok">›</span></a>';
+    return '<a class="yer hs" data-i="' + i + '" data-y="' + esc(yAd) + '"' + (kur ? ' data-kur' : "") + (S.son || S.ara ? ' data-son="' + (S.son || S.L[0] || 0) + '"' + (S.ara ? ' data-ara="1"' : "") : "") + ' href="' + esc(u) + '"><span class="ik">' + ik(b) + '</span><span class="ad"><b>' + esc(b) + "</b>" + (e ? '<span class="ek">' + esc(e) + "</span>" : "") + (sg ? '<span class="ek sg">' + (S.son === BUGUN ? "Bugün son gün" : sg.getUTCDate() + " " + AYK[sg.getUTCMonth()] + " kadar") + "</span>" : "") + '</span><span class="sag">' + esc(bugunYer(x.q)) + durum(x) + '</span><span class="ok">›</span></a>';
   }).join("") +   /* "Başka isimle açın" ☰ Menü'de */
     /* altta "Hatim al" (kolay ulaşılsın diye; ☰ Menü'deki de durur); "Allah kabul etsin" daima en sonda */
     '<div class="secim hatimAlt"><button type="button"><svg width="16" height="16" viewBox="0 0 22 22" style="vertical-align:-2px;margin-right:4px" aria-hidden="true"><path d="M8 2h6v6h6v6h-6v6H8v-6H2V8h6z" fill="#173f31"/></svg>' + esc(T("ayar_hatim_al")) + '</button></div>' +
@@ -1051,7 +1054,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       });
       if (!deg) return;
       LSs("ko_tk", JSON.stringify(V)); LSs("ko_tk_ozet", JSON.stringify(O)); OZ = O;
-      [].forEach.call(ana.querySelectorAll("a.yer.hs"), function (a, i) { var s = a.querySelector(".sag"), d = s && s.querySelector(".dr"); if (!s || !L[i]) return; if (d) d.remove(); s.insertAdjacentHTML("beforeend", durum(L[i])); KEYS.pop(); });
+      hpYerler().forEach(function (a, i) { var s = a.querySelector(".sag"), d = s && s.querySelector(".dr"); if (!s || !L[i]) return; if (d) d.remove(); s.insertAdjacentHTML("beforeend", durum(L[i])); KEYS.pop(); });
       if (window.HPBild) HPBild.durumYaz(); var u = document.getElementById("kUyari"); if (u) u.remove();
     }).catch(function () {});
   };
@@ -1085,19 +1088,19 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   f.hidden = false;
 })();
 </script>
-<script src="yedek.js?v=20261226b"></script>
+<script src="yedek.js?v=20261226v1"></script>
 <script src="ayarlar.js?v=20261226b"></script>
-<script src="bildirim.js?v=20261226t7"></script>
+<script src="bildirim.js?v=20261226v1"></script>
 <script src="silsor.js?v=20261226f"></script>
 <script src="bolum.js?v=20261225o"></script>
-<script src="kitap.js?v=20261226u1"></script>
-<script src="sure.js?v=20261225s3"></script>
+<script src="kitap.js?v=20261226s"></script>
+<script src="sure.js?v=20261226s"></script>
 <script src="aile.js?v=20261226b"></script>
 <script src="gunoz.js?v=20261226a"></script>
 <script src="yeral.js?v=20261224t1"></script>
 <script src="sahsi.js?v=20261225c"></script>
-<script src="hizbk.js?v=20261225c"></script>
-<script src="gunluk.js?v=20261224z2"></script>
+<script src="hizbk.js?v=20261226s"></script>
+<script src="gunluk.js?v=20261226s"></script>
 <script src="geri.js?v=20261221z6a"></script>
 <script src="guncel.js?v=20261225b" data-sayfa="ana"></script>
 <script>/* Grup sorumlusu bölümü: sorumluya gönderilen linkle (?sor=ANAHTAR) bir kez etkinleşir; yalnız o cihazda yüklenir */try{if(localStorage.getItem("hp_sor_k")){var ss=document.createElement("script");ss.src="sorumlu.js?v=20261224t1";if(sessionStorage.getItem("hp_yetki_ac")==="sor")ss.onload=function(){setTimeout(function(){if(window.HPSor&&sessionStorage.getItem("hp_yetki_ac")==="sor"){sessionStorage.removeItem("hp_yetki_ac");HPSor.ac()}},1200)};document.body.appendChild(ss)}}catch(e){}</script>

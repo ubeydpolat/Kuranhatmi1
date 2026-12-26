@@ -438,7 +438,7 @@
     if (!window.caches || !navigator.onLine) return Promise.resolve(false);
     var son = +LSg("hp_indir_t") || 0;
     if (!zorla && LSg("hp_indir_v") === INDIR_V && Date.now() - son < 7 * G) return Promise.resolve(true);
-    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/ayarlar.js", "oku/silsor.js", "oku/bolum.js", "oku/tamsor.js", "oku/pinc.js", "oku/kitap.js", "oku/sure.js", "oku/yeral.js", "oku/sahsi.js", "oku/hizbk.js", "oku/gunluk.js", "oku/hata.js", "oku/ses.js", "oku/geri.js", "oku/guncel.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kagit-eskitme.webp", "ikon/kitap-evrad.webp", "ikon/kitap-risale-ana.webp", "ikon/kitap-kuran.webp", "ikon/kitap-hizb.webp", "ikon/kitap-hizbk.webp?v=2", "ikon/kitap-tesbihat.webp?v=3", "kuran-oku/veri/sure-bilgi.json",
+    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/ayarlar.js", "oku/silsor.js", "oku/sira.js", "oku/bolum.js", "oku/tamsor.js", "oku/pinc.js", "oku/kitap.js", "oku/sure.js", "oku/yeral.js", "oku/sahsi.js", "oku/hizbk.js", "oku/gunluk.js", "oku/hata.js", "oku/ses.js", "oku/geri.js", "oku/guncel.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kagit-eskitme.webp", "ikon/kitap-evrad.webp", "ikon/kitap-risale-ana.webp", "ikon/kitap-kuran.webp", "ikon/kitap-hizb.webp", "ikon/kitap-hizbk.webp?v=2", "ikon/kitap-tesbihat.webp?v=3", "kuran-oku/veri/sure-bilgi.json",
       "kuran-oku/osman-taha-harfler.ttf", "kuran-oku/osman-taha-harekeler.ttf", "kuran-oku/osman-taha.woff2", "kuran-oku/scheherazade.woff2",
       "kuran-oku/veri/sureler.json", "kuran-oku/veri/hizbk.json?v=1", "evrad/hizb/metin.json?v=6", "evrad/tesbihat/", "evrad/tesbihat/metin.json?v=1", "risale-oku/", "risale-oku/baslik.js"];
     for (var i = 1; i <= 30; i++) L.push("kuran-oku/veri/" + (i < 10 ? "0" : "") + i + ".json");
@@ -1123,7 +1123,7 @@
   function talimat() {
     var P = pencere("📘 Kullanma talimatı", 1);
     P.ic.innerHTML = '<div class="tal">' +
-      "<h4>📖 Okuma yerleriniz</h4><p>Ana ekranda size verilen yerler (Kur'an, Üç Aylar, Cevşen hatmi) listelenir. Okumak istediğiniz yere dokunun; o gün okunacak cüz ya da bölüm açılır. Okunduğu işaretlenen yerin yanında “✓ Okundu” görünür.</p>" +
+      "<h4>📖 Okuma yerleriniz</h4><p>Ana ekranda size verilen yerler (Kur'an, Üç Aylar, Cevşen hatmi) listelenir. Okumak istediğiniz yere dokunun; o gün okunacak cüz ya da bölüm açılır. Okunduğu işaretlenen yerin yanında “✓ Okundu” görünür. Sırasını değiştirmek için yere basılı tutun, kart kalkınca parmağınızı kaldırmadan yukarı ya da aşağı sürükleyin.</p>" +
       "<h4>✓ Okudum</h4><p>Okumayı bitirince sayfanın sonundaki “✓ Okudum” düğmesine dokunun. Önceki günlerden işaretlenmemiş yer varsa sayfanın üstünde hatırlatılır; oradan açıp okuyabilirsiniz. Ana ekranda tek tik (✓) bugünkü yerinizin, çift tik (✓✓) sonraki yerinizin de okunduğunu gösterir.</p>" +
       "<h4>" + '<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>' + " İşaret ve kaldığınız yer</h4><p>Bir ayete parmağınızı basılı tutarak işaret koyarsınız. Uygulama kaldığınız yeri kendisi hatırlar; yeniden açınca oradan devam edersiniz.</p>" +
       "<h4>🔍 Yazı büyüklüğü</h4><p>İki parmakla ekranı açıp kapatarak yazıyı büyütüp küçültün.</p>" +

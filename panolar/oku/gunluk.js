@@ -91,7 +91,7 @@
   var trh = function (d) { var x = new Date(d * 864e5); return x.getUTCDate() + "." + ("0" + (x.getUTCMonth() + 1)).slice(-2); };
   /* okuma yerleri ekranındaki kartlar + okuma sayfasının bıraktığı özet (ko_tk_ozet) */
   function yerler() {
-    var ana = document.getElementById("liste"), A = ana ? ana.querySelectorAll("a.yer.hs") : [];
+    var A = hpYerler();   /* sunucudaki sırayla (sira.js) */
     if (!A.length) return [];
     var K = LSj("hp_oku_yerler", []) || [], OZ = LSj("ko_tk_ozet", {}) || {}, kalan = [], bugun = [], uzun = [], son = [], Y = [];
     try { Y = HPBild.durum().Y; } catch (e) {}
