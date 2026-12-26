@@ -176,8 +176,10 @@
     }, function () { ic.innerHTML = '<p class="msj">Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin.</p>'; });
   }
   function ciz(ic, p, j) {
-    var G = j.gruplar || [], bugun = j.bugun || gunu(Date.now()), kisi = 0, okudu = 0, h = '<div class="oz">';
-    G.forEach(function (g) { g.yerler.forEach(function (y) { if (y.ad) { kisi++; if (y.son && gunu(y.son) === bugun) okudu++; } }); });
+    var G = j.gruplar || [], bugun = j.bugun || gunu(Date.now()), kisi = 0, okudu = 0, gunluk = sure(p)[1] === "bugün", h = '<div class="oz">';
+    /* günlük yerlerde işaretin ait olduğu güne, haftalık ve aylıkta basıldığı güne bakılır */
+    var okuduMu = function (y) { return gunluk && y.bu != null ? y.bu > 0 : !!y.son && gunu(y.son) === bugun; };
+    G.forEach(function (g) { g.yerler.forEach(function (y) { if (y.ad) { kisi++; if (okuduMu(y)) okudu++; } }); });
     if (j.ozet) h += "<span>" + j.ozet.tamCuz + " <i>dolu cüz</i></span><span>" + j.ozet.kismiCuz.length + " <i>kısmen</i></span><span>" + j.ozet.bosCuz.length + " <i>boş</i></span>";
     else G.forEach(function (g, gi) { h += G.length > 1 ? '<button type="button" aria-pressed="false" data-hs="' + gi + '">' + esc(g.baslik) + " " + g.dolu + "/" + g.toplam + "</button>" : "<span>" + g.dolu + "/" + g.toplam + "</span>"; });
     h += "<span>✓ " + okudu + "/" + kisi + " <i>bugün okudu</i></span></div>";
@@ -195,7 +197,7 @@
         if (g.baslik && (G.length > 1 || !q)) o += "<h4>" + esc(g.baslik) + "</h4>";
         o += '<div class="ls">' + L.map(function (x) {
           var y = x.y; if (!y.ad) return '<button type="button" class="ks yb" data-bos><span class="y">' + esc(y.yer) + '</span><span class="n">Boş</span></button>';
-          var bg = y.son && gunu(y.son) === bugun, ok = bg ? "✓ bugün" : y.son ? tarih(y.son) : "–";
+          var bg = okuduMu(y), ok = bg ? (gunluk && y.bu > 1 && gunu(y.bu) !== bugun ? "✓ önceden" : "✓ bugün") : y.son ? tarih(y.son) : "–";
           return '<button type="button" class="ks" data-g="' + gi + '" data-i="' + x.i + '"><span class="y">' + esc(y.yer) + '</span><span class="n">' + esc(y.ad) + (y.tel ? "<small>" + esc(y.tel) + "</small>" : "") +
             '</span><span class="o' + (bg ? " bg" : "") + '" title="Son Okudum">' + ok + "</span></button>";
         }).join("") + "</div>";
@@ -676,12 +678,12 @@
     if (!y.ad) return [];
     if (y.p) return y.p;
     var L = String(y.ad).split(/\s*[\/#]\s*|\s+-\s+/).map(function (x) { return x.trim(); }).filter(function (x) { return x && x.charAt(0) !== "("; });
-    return L.map(function (a) { return { ad: a, tel: y.tel, son: y.son }; });
+    return L.map(function (a) { return { ad: a, tel: y.tel, son: y.son, bu: y.bu }; });
   }
   /* hatimBilgi → sayfanın kullandığı kısa biçim (telefon numarası değil, var/yok) */
   function ozetle(j) {
-    return (j.gruplar || []).map(function (g) { var L = []; g.yerler.forEach(function (y) { yerKisi(y).forEach(function (k) { L.push({ ad: k.ad, tel: k.tel ? 1 : 0, son: k.son || 0, yer: y.yer }); }); });
-      return { t: g.toplam, d: g.dolu, b: g.baslik || "", y: L }; });
+    return (j.gruplar || []).map(function (g) { var L = []; g.yerler.forEach(function (y) { yerKisi(y).forEach(function (k) { L.push({ ad: k.ad, tel: k.tel ? 1 : 0, son: k.son || 0, bu: k.bu, yer: y.yer }); }); });
+      return { t: g.toplam, d: g.dolu, b: g.baslik || "", y: L, g: j.bugun }; });
   }
   function istatistik() {
     var d = katman("Bugün"), gv = d.querySelector(".gv"), us = d.querySelector(".ust"), ic, V = {}, acik = "", acKisi = "", hata = 0, kal = HTM.length + 1;
@@ -698,8 +700,8 @@
       }
       if (V.L) {
         var B = V.L.filter(function (t) { return gunu(t.t) === bg; }), gun = function (tur) {
-          var G = {}, S = []; B.forEach(function (t) { if (turu(t) !== tur || !t.isim) return; var k = fold(t.isim); if (G[k]) { if (tur !== "giris") G[k].n++; } else S.push(G[k] = { ad: t.isim, n: 1 }); });
-          return S.map(function (x) { return [x.ad, x.n > 1 ? x.n + " yer" : ""]; });
+          var G = {}, S = []; B.forEach(function (t) { if (turu(t) !== tur || !t.isim) return; var k = fold(t.isim); if (G[k]) { if (tur !== "giris") G[k].n++; } else S.push(G[k] = { ad: t.isim, n: 1, ne: baskaGun(t) }); });
+          return S.map(function (x) { return [x.ad, x.n > 1 ? x.n + " yer" : x.ne]; });
         }, say = function (tur) { return B.filter(function (t) { return turu(t) === tur; }).length; }, alan = say("kayit"), birakan = say("birak");
         satir("giris", "👋", "Uygulamaya giren", gun("giris")); satir("okudum", "✓", "Okudum diyen", gun("okudum"));
         h += '<button type="button" class="ks" data-yer' + (alan + birakan ? "" : " disabled") + '>' + simge("🆕") + '<span class="n">Yer alan ve bırakan' + (alan + birakan ? "<small>" + [alan ? alan + " yer alındı" : "", birakan ? birakan + " yer bırakıldı" : ""].filter(Boolean).join(", ") + "</small>" : "") + '</span><span class="sy">' + (alan + birakan ? alan + birakan + " ›" : 0) + "</span></button>";
@@ -709,9 +711,11 @@
         var j = V[x[0]]; if (!j) return;
         var s = sure(x[0]), top = 0, dolu = 0, M = {}, n = 0, o = 0;
         j.forEach(function (g) { top += g.t || 0; dolu += g.d || 0; g.y.forEach(function (k) {
-          var a = fold(k.ad); if (!a) return; M[a] = Math.max(M[a] || 0, k.son || 0);
+          var a = fold(k.ad); if (!a) return; 
+          /* bu: işaretin ait olduğu güne göre (günü gelmeden basılan da sayılır); eski sunucuda ya da saklanan eski bilgide basıldığı ana bakılır */
+          M[a] = M[a] || (k.bu != null && g.g === gunu(Date.now()) ? k.bu > 0 : (k.son || 0) >= s[0]);
           var e = K[a] = K[a] || { ad: k.ad, n: 0, son: 0, bek: [] }; e.n++; if (k.tel) e.tel = 1; e.son = Math.max(e.son, k.son || 0); }); });
-        Object.keys(M).forEach(function (a) { n++; if (M[a] >= s[0]) o++; else K[a].bek.push(x[1]); });
+        Object.keys(M).forEach(function (a) { n++; if (M[a]) o++; else K[a].bek.push(x[1]); });
         if (!n && !top) return;
         var yz = j[0] && j[0].oz ? j[0].oz : dolu + "/" + top + " dolu" + (top > dolu ? " · " + (top - dolu) + " boş" : "");
         HH += '<button type="button" class="ks" data-h="' + x[0] + '"><span class="n">' + esc(x[1]) + "<small>" + yz + " · " + n + ' kişi</small><span class="cb"><i style="width:' + (n ? Math.round(o / n * 100) : 0) + '%"></i></span></span><span class="o">✓ ' + o + "/" + n + "<br>" + s[1] + '</span><span class="sy">›</span></button>';
@@ -744,7 +748,7 @@
         if (gunu(t.t) !== bg || turu(t) !== acik || !t.isim || fold(t.isim) !== a) return;
         var gy = acik === "giris" ? (t.cikis ? saat(t.t) + "–" + saat(t.cikis) : saat(t.t)) : saat(t.t);
         var sn = t.sn || 0, sure = sn >= 60 ? Math.round(sn / 60) + " dk" : (sn || 1) + " sn";
-        var gs = acik === "giris" ? (t.cikis ? "Ana ekranda " + sure : "Uygulamaya girdi") : esc(t.yer || "");
+        var gs = acik === "giris" ? (t.cikis ? "Ana ekranda " + sure : "Uygulamaya girdi") : esc(t.yer || "") + (baskaGun(t) ? " · " + baskaGun(t) : "");
         h += "<p><b>" + gy + "</b><span>" + gs + "</span></p>";
       });
       return acik === "okudum" ? h : h + yerSatir(yerleri(V, ad));
@@ -1004,6 +1008,7 @@
     if (u > 20) return gun - e <= 31 ? "geçen ayın yeri" : "önceki ayların yeri"; if (u > 0) return gun - e <= 7 ? "geçen haftanın yeri" : "önceki haftaların yeri";
     return e === gun - 1 ? (bg ? "dünün yeri" : "bir önceki günün yeri") : new Date(e * 864e5).toLocaleDateString("tr-TR", { day: "numeric", month: "long", timeZone: "UTC" }) + " yeri";
   }
+  var baskaGun = function (t) { var b = gunSay(); return t.ge && (t.ge < b || t.gs > b) ? gecmisYer(t.gs, t.ge, b) : ""; };   /* "Okudum" hareketi başka günün yerineyse adı */
   /* o gün okunan ya da işaretlenen başka günün yerleri: süresi daha önce bitmiş (sonradan okuyan) ya da henüz başlamamış (ileri: önceden okuyan) → [{ p, h_, yer, ne, k, e, ileri }] */
   function gencTelafi(g, gun) {
     var AD = {}, M = {}, out = []; HTM.forEach(function (x) { AD[x[0]] = x[1]; });
