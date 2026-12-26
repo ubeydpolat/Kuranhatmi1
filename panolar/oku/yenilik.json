@@ -54,5 +54,6 @@
 {"id": "n:20261225-yazi-tipi", "t": "2026-12-25T19:54", "s": "✍️", "y": "Kitapların yazısını seçin", "alt": "Risale-i Nur'da kitap açıkken ☰ Menü → Yazı tipi'ne dokunun: Latince kitaplarda dört okunaklı yazı, Osmanlıca kitaplarda Açık nesih ve Rika var."},
 {"id": "n:20261225-tarihce-resim", "t": "2026-12-25T22:35", "s": "🖼️", "y": "Tarihçe-i Hayat'ın resimleri", "alt": "Tarihçe-i Hayat'ta kitaptaki 33 resim artık kendi sayfasında, yazısının üstünde görünür."},
 {"id": "n:20261226-harfleri-saran", "t": "2026-12-26T00:22", "s": "🖍️", "y": "Harfleri saran renk", "alt": "Risale'de kelimeye basılı tutup kaleme dokununca, rengi harflerin şeklini izleyen yeni bir biçim de seçilebiliyor."},
-{"id": "n:20261226-sesli-okuma", "t": "2026-12-26T07:45", "s": "🎧", "y": "Sözler'i dinleyin", "alt": "Sözler kitabında ekrana dokunup alttaki Dinle'ye basınca sayfa sesli okunur, okunan yer işaretlenir. Ses yapay zekâ sesidir; Yirmiüçüncü Söz'ün sonuna kadar hazır, devamı ekleniyor."}
+{"id": "n:20261226-sesli-okuma", "t": "2026-12-26T07:45", "s": "🎧", "y": "Sözler'i dinleyin", "alt": "Sözler kitabında ekrana dokunup alttaki Dinle'ye basınca sayfa sesli okunur, okunan yer işaretlenir. Ses yapay zekâ sesidir; Yirmiüçüncü Söz'ün sonuna kadar hazır, devamı ekleniyor."},
+{"id": "n:20261226-tesbihat", "t": "2026-12-26T09:05", "s": "📿", "y": "Kur'an ve Evrad bölümü, Tesbihat", "alt": "Ana ekrandaki Kur'an ve Evrad düğmesinde Kur'an-ı Kerîm, Hizbü'l-Hakaik, Hizbü'l-Kur'an ve beş vaktin tesbihatı bir arada. Tesbihleri dokunarak sayabilirsiniz."}
 ]
