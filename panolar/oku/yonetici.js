@@ -932,8 +932,8 @@
   /* ---------- Gençler: tahminî okuma takibi (ölçüm: oku/takip.js, kayıt: Hatimyeral genc_) ----------
      Listeyi yönetici tutar. Bir yerin beklenen süresi yazının uzunluğundan gelir (ortalama mushaf sayfası = kişinin "sayfa başına" süresi);
      bunun 2/3'ü yeterli sayılır. Bir sayfada beklenenin 3 katından fazlası süreye eklenmez (tek sayfada oyalanma okuma sayılmasın). */
-  var GD = { sus: ["❗", "Okudum dedi, süre çok kısa"], girmedi: ["⚪", "Uygulamaya girmedi"], acmadi: ["🟠", "Girdi, yerini açtığı görülmedi"], tlf: ["↩️", "Önceki yerini okudu, sıradaki henüz görülmedi"], az: ["🟡", "Açtı, henüz yeterli değil"], yeni: ["⏳", "Takip yeni başladı"], onc: ["⏩", "Günü gelmeden “Okudum” demiş"], olc: ["☑️", "Okudum dedi, okuma süresi ölçülemedi"], ok: ["🟢", "Büyük ihtimalle okudu"], yok: ["➖", "Şu an yeri yok"] };
-  var GSIRA = ["sus", "girmedi", "acmadi", "tlf", "az", "yeni", "onc", "olc", "ok", "yok"];
+  var GD = { sus: ["❗", "Okudum dedi, süre çok kısa"], girmedi: ["⚪", "Uygulamaya girmedi"], acmadi: ["🟠", "Girdi, yerini açtığı görülmedi"], tlf: ["↩️", "Önceki yerini okudu, sıradaki henüz görülmedi"], ilr: ["⏭️", "Sonraki yerini okudu, bugünkü henüz görülmedi"], az: ["🟡", "Açtı, henüz yeterli değil"], yeni: ["⏳", "Takip yeni başladı"], onc: ["⏩", "Günü gelmeden “Okudum” demiş"], olc: ["☑️", "Okudum dedi, okuma süresi ölçülemedi"], ok: ["🟢", "Büyük ihtimalle okudu"], yok: ["➖", "Şu an yeri yok"] };
+  var GSIRA = ["sus", "girmedi", "acmadi", "tlf", "ilr", "az", "yeni", "onc", "olc", "ok", "yok"];
   /* aynı yerin ölçümleri birleştirilir */
   function gencOlc(R, hiz) {
     var f = hiz / 90, o = { e: 0, h: 0, c: 0, d: 0, son: 0, ok: 0, n: 0, gor: 0, hizli: 0, gerek: 0, say: 0 }, P = [];
@@ -948,30 +948,31 @@
     return o;
   }
   var gunSay = function (t) { var d = t ? new Date(t) : new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
-  /* geçmiş bir yerin adı: "dünün yeri", "geçen haftanın yeri", "22 Aralık yeri"; s, e: yerin ilk ve son günü */
+  /* başka günün yerinin adı: "dünün yeri", "yarının yeri", "geçen haftanın yeri", "22 Aralık yeri"; s, e: yerin ilk ve son günü, gun: okunduğu gün */
   function gecmisYer(s, e, gun) {
-    var u = e - s; if (u > 20) return gun - e <= 31 ? "geçen ayın yeri" : "önceki ayların yeri"; if (u > 0) return gun - e <= 7 ? "geçen haftanın yeri" : "önceki haftaların yeri";
-    return e === gun - 1 ? "dünün yeri" : new Date(e * 864e5).toLocaleDateString("tr-TR", { day: "numeric", month: "long", timeZone: "UTC" }) + " yeri";
+    var u = e - s, bg = gun === gunSay(); if (s > gun && u > 0) return u > 20 ? "gelecek ayın yeri" : s - gun <= 7 ? "gelecek haftanın yeri" : "ileriki haftaların yeri"; if (s === gun + 1) return bg ? "yarının yeri" : "bir sonraki günün yeri";
+    if (u > 20) return gun - e <= 31 ? "geçen ayın yeri" : "önceki ayların yeri"; if (u > 0) return gun - e <= 7 ? "geçen haftanın yeri" : "önceki haftaların yeri";
+    return e === gun - 1 ? (bg ? "dünün yeri" : "bir önceki günün yeri") : new Date(e * 864e5).toLocaleDateString("tr-TR", { day: "numeric", month: "long", timeZone: "UTC" }) + " yeri";
   }
-  /* o gün okunan ya da işaretlenen, süresi daha önce bitmiş yerler (geri kalan gününü sonradan okuyan) → [{ p, h_, yer, ne, k, e }] */
+  /* o gün okunan ya da işaretlenen başka günün yerleri: süresi daha önce bitmiş (sonradan okuyan) ya da henüz başlamamış (ileri: önceden okuyan) → [{ p, h_, yer, ne, k, e, ileri }] */
   function gencTelafi(g, gun) {
     var AD = {}, M = {}, out = []; HTM.forEach(function (x) { AD[x[0]] = x[1]; });
     var anah = function (p, y) { return (/^kuran/.test(p) ? "kuran" : p) + "|" + (y.charAt(0) === "k" && /^kuran/.test(p) ? y.slice(1).split(".")[0] + y.slice(y.indexOf(".")) : y); };
-    g.K.forEach(function (r) { if (r.pano !== "baska" && r.ge < gun && gunSay(r.b) <= gun) { var k = r.pano + "|" + r.y; (M[k] = M[k] || []).push(r); } });
-    var OKD = (g.okd || []).map(function (z) { var m = /^(?:[kcu]|hk.*_)(\d+)/.exec(z.id); return { z: z, s: m ? Math.min(+m[1], z.e) : z.e, a: anah(z.pano, /^k\d/.test(z.id) ? "k" + z.e + z.id.slice(z.id.indexOf(".")) : z.id) }; }).filter(function (x) { return x.z.e < gun && x.z.t; }), gor = {};
+    g.K.forEach(function (r) { if (r.pano !== "baska" && (r.ge < gun || r.gs > gun) && gunSay(r.b) <= gun) { var k = r.pano + "|" + r.y; (M[k] = M[k] || []).push(r); } });
+    var OKD = (g.okd || []).map(function (z) { var m = /^(?:[kcu]|hk.*_)(\d+)/.exec(z.id); return { z: z, s: m ? Math.min(+m[1], z.e) : z.e, a: anah(z.pano, /^k\d/.test(z.id) ? "k" + z.e + z.id.slice(z.id.indexOf(".")) : z.id) }; }).filter(function (x) { return (x.z.e < gun || x.s > gun) && x.z.t; }), gor = {};
     Object.keys(M).forEach(function (k) {
       var R = M[k], B = R.filter(function (r) { return gunSay(r.b) === gun; }), sn = B.reduce(function (a, r) { return a + r.e; }, 0), r = R[0], a = anah(r.pano, r.y); if (!B.length) return;
       var is = OKD.some(function (x) { return x.a === a; }), o = gencOlc(R, g.hiz), dedi = o.ok || is; if (sn < 30 && !dedi) return;
-      gor[a] = 1; out.push({ p: r.pano, h_: AD[r.pano] || "Hatim", yer: r.yer, ne: gecmisYer(r.gs, r.ge, gun), k: o.yeter && (o.son || dedi) ? "ok" : dedi ? "olc" : "az", e: sn, dedi: dedi });
+      gor[a] = 1; out.push({ p: r.pano, h_: AD[r.pano] || "Hatim", yer: r.yer, ne: gecmisYer(r.gs, r.ge, gun), k: o.yeter && (o.son || dedi) ? "ok" : dedi ? "olc" : "az", e: sn, dedi: dedi, ileri: r.gs > gun });
     });
     OKD.forEach(function (x) {
       if (gor[x.a] || gunSay(x.z.t) !== gun) return; gor[x.a] = 1;
       var kr = x.z.pano === "kuran", ay = x.z.e - x.s > 20;
-      out.push({ p: kr && ay ? "kuran30" : x.z.pano, kr: kr && !ay, h_: kr ? (ay ? AD.kuran30 : "Kur'an") : AD[x.z.pano] || "Hatim", yer: x.z.yer || "", ne: gecmisYer(x.s, x.z.e, gun), k: "olc", e: 0, dedi: true });
+      out.push({ p: kr && ay ? "kuran30" : x.z.pano, kr: kr && !ay, h_: kr ? (ay ? AD.kuran30 : "Kur'an") : AD[x.z.pano] || "Hatim", yer: x.z.yer || "", ne: gecmisYer(x.s, x.z.e, gun), k: "olc", e: 0, dedi: true, ileri: x.s > gun });
     });
     return out;
   }
-  var telafiY = function (o) { return "Önceki yerini " + (o.k === "ok" ? "okudu" : o.k === "az" ? "açtı, henüz yeterli değil" : "“Okudum” diye işaretledi") + " (" + o.ne + ")"; };
+  var telafiY = function (o) { return (o.ileri ? "Sonraki" : "Önceki") + " yerini " + (o.k === "ok" ? "okudu" : o.k === "az" ? "açtı, henüz yeterli değil" : "“Okudum” diye işaretledi") + " (" + o.ne + ")"; };
   function gencDurum(g, V, gun) {   /* gun: günlük özette sorulan gün; verilmezse bugün */
     var bugun = gun || gunSay(), gunT = Date.now() - (gunSay() - bugun) * 864e5, Y = {}, out = [], TLF = gencTelafi(g, bugun).filter(function (o) { return o.k !== "az"; });
     HTM.forEach(function (x) { var o = {}; o[x[0]] = V[x[0]]; var L = yerleri(o, g.ad); if (L.length) Y[x[0]] = L; });
@@ -983,7 +984,7 @@
       /* bu döneme ait "Okudum" işaretleri (bugün basılsa da geçmiş günlere ait olanlar gelmez); ölçümün yeri aynı mı */
       var OKD = (g.okd || []).filter(function (z) { if (z.pano !== (/^kuran/.test(p) ? "kuran" : p)) return false; var m = /^(?:[kcu]|hk.*_)(\d+)/.exec(z.id); return z.e >= bugun && (!m || +m[1] <= bugun); });
       var ayni = function (y, z) { return y === z.id || (y.charAt(0) === "k" && z.pano === "kuran" && y.slice(y.indexOf(".")) === z.id.slice(z.id.indexOf(".")) && +y.slice(1).split(".")[0] === z.e); };
-      Object.keys(M).forEach(function (y) { var o = gencOlc(M[y], g.hiz); o.yer = M[y][0].yer; o.sonra = M[y].every(function (r) { return gunSay(r.b) > bugun; }) ? Math.min.apply(null, M[y].map(function (r) { return r.b; })) : 0;
+      Object.keys(M).forEach(function (y) { var o = gencOlc(M[y], g.hiz); o.yer = M[y][0].yer; o.sonra = M[y].every(function (r) { return gunSay(r.b) > bugun; }) ? Math.min.apply(null, M[y].map(function (r) { return r.b; })) : 0; o.once = M[y].every(function (r) { return gunSay(r.b) < r.gs; }) ? Math.max.apply(null, M[y].map(function (r) { return r.b; })) : 0;
         /* "Okudum"a ölçülen okumada değil başka bir açılışta basılmış: süre eksik ölçülmüş olabilir, "çok kısa" denmez */
         if (!o.ok && OKD.some(function (z) { return ayni(y, z); })) { o.dedi = 1; o.k = o.yeter ? "ok" : "olc"; }
         S.push(o); });
@@ -993,8 +994,9 @@
       /* işaret sunucuya dönem başlamadan ulaşmışsa önceden basılmıştır */
       var onc = BK.map(function (z) { return z.t || 0; }).filter(function (t) { return t && t < s[0]; })[0] || 0;
       if (S.length < adet) S.push({ k: g.t > s[0] && !dedi && !S.length ? "yeni" : dedi ? (onc ? "onc" : "olc") : g.giris >= s[0] || S.length ? "acmadi" : "girmedi", bos: 1, onc: onc, kalan: adet - S.length });
-      /* sıradaki yerini açmamış ama bugün geri kalan yerini okumuş: "girmedi / açmadı" denmez */
-      S.forEach(function (o) { if ((o.k === "acmadi" || o.k === "girmedi") && TLF.some(function (z) { return z.p === p || (z.kr && (p === "kuran" || p === "kuranhf")); })) o.k = "tlf"; });
+      /* sıradaki yerini açmamış ama bugün başka günün yerini okumuş: "girmedi / açmadı" denmez */
+      var BG = TLF.filter(function (z) { return z.p === p || (z.kr && (p === "kuran" || p === "kuranhf")); });
+      if (BG.length) S.forEach(function (o) { if (o.k === "acmadi" || o.k === "girmedi") o.k = BG.some(function (z) { return !z.ileri; }) ? "tlf" : "ilr"; });
       S.forEach(function (o) { o.p = p; o.bas = s[0]; o.h_ = x[1]; o.sure = s[1]; out.push(o); });
     });
     return out;
@@ -1011,12 +1013,12 @@
       return L.join(" · ");
     }
     function satirY(o) {
-      if (o.bos) return "<p><b>" + (o.k === "tlf" ? "⏳" : GD[o.k][0]) + "</b><span><b>" + esc(o.h_) + "</b> · " + (o.k === "tlf" ? "Sıradaki yeri henüz görülmedi" : GD[o.k][1]) + (o.k === "onc" ? " (" + tarih(o.onc) + ")" : "") + (o.kalan > 1 ? " (" + o.kalan + " yer)" : "") + "</span><small>" + o.sure + "</small></p>";
-      return "<p><b>" + GD[o.k][0] + (o.dagin ? "👀" : "") + "</b><span><b>" + esc(o.h_) + "</b> · " + esc(o.yer) + "<br>" + dk(o.e) + " okudu, beklenen en az " + dk(o.gerek) + " · " + o.gor + "/" + o.n + " sayfa" + (o.son ? ", sona vardı" : "") + (o.ok || o.dedi ? " · Okudum dedi" : "") + (o.k === "olc" ? " (süre eksik ölçülmüş olabilir)" : "") + (dokum(o) ? "<br>" + dokum(o) : "") + "</span><small>" + o.sure + "</small></p>";
+      if (o.bos) return "<p><b>" + (o.k === "tlf" || o.k === "ilr" ? "⏳" : GD[o.k][0]) + "</b><span><b>" + esc(o.h_) + "</b> · " + (o.k === "tlf" || o.k === "ilr" ? "Sıradaki yeri henüz görülmedi" : GD[o.k][1]) + (o.k === "onc" ? " (" + tarih(o.onc) + ")" : "") + (o.kalan > 1 ? " (" + o.kalan + " yer)" : "") + "</span><small>" + o.sure + "</small></p>";
+      return "<p><b>" + GD[o.k][0] + (o.dagin ? "👀" : "") + "</b><span><b>" + esc(o.h_) + "</b> · " + esc(o.yer) + "<br>" + dk(o.e) + " okudu, beklenen en az " + dk(o.gerek) + " · " + o.gor + "/" + o.n + " sayfa" + (o.son ? ", sona vardı" : "") + (o.ok || o.dedi ? " · Okudum dedi" : "") + (o.k === "olc" ? " (süre eksik ölçülmüş olabilir)" : "") + (o.once ? "<br>Günü gelmeden okudu: " + tarih(o.once) : "") + (dokum(o) ? "<br>" + dokum(o) : "") + "</span><small>" + o.sure + "</small></p>";
     }
     /* Hazır mesaj (mesajKutusu). Takip bilgisi (süre, çıkış) mesaja konmaz */
     function mesaj(g) {
-      var D = gencDurum(g, V), B = D.filter(function (o) { return o.k !== "ok" && o.k !== "sus" && o.k !== "olc"; }), Y = []; (B.length ? B : D).forEach(function (o) { var a = o.h_ + " Hatmi"; if (Y.indexOf(a) < 0) Y.push(a); });
+      var D = gencDurum(g, V), B = D.filter(function (o) { return o.k !== "ok" && o.k !== "sus" && o.k !== "olc" && o.k !== "onc"; }), Y = []; (B.length ? B : D).forEach(function (o) { var a = o.h_ + " Hatmi"; if (Y.indexOf(a) < 0) Y.push(a); });
       var M = {
         h: "Selamünaleyküm.\n" + (Y.length ? "Okuma yerinizi hatırlatmak isterim:\n" + Y.map(function (y) { return "• " + y; }).join("\n") + "\nMüsait olduğunuzda okuyabilirsiniz." : "Okumanızı hatırlatmak isterim.") + "\nAllah kabul etsin.",
         t: "Selamünaleyküm.\nOkumalarınız için teşekkür ederim. Az da olsa devam etmeniz çok kıymetli. Allah devamını nasip etsin.\nAllah kabul etsin."
@@ -1026,7 +1028,7 @@
     /* Hepsine birden SMS: yazı herkese aynıdır, kişinin yeri ve takip bilgisi konmaz */
     function toplu() {
       var K = G.map(function (g) {
-        var D = gencDurum(g, V); return { ad: g.ad, tel: TEL[fold(g.ad)] || "", kimin: (/^(.+?)\s*\([^)]+\)\s*$/.exec(g.ad) || [])[1], eks: D.some(function (o) { return o.k !== "ok" && o.k !== "sus" && o.k !== "olc"; }) };
+        var D = gencDurum(g, V); return { ad: g.ad, tel: TEL[fold(g.ad)] || "", kimin: (/^(.+?)\s*\([^)]+\)\s*$/.exec(g.ad) || [])[1], eks: D.some(function (o) { return o.k !== "ok" && o.k !== "sus" && o.k !== "olc" && o.k !== "onc"; }) };
       }).sort(function (a, b) { return a.ad.localeCompare(b.ad, "tr"); });
       topluSms(K, [["Hatırlatma", "Selamünaleyküm.\nOkuma yerinizi hatırlatmak isterim. Müsait olduğunuzda okuyabilirsiniz.\nAllah kabul etsin."], ["Teşvik", "Selamünaleyküm.\nOkumalarınız için teşekkür ederim. Allah devamını nasip etsin.\nAllah kabul etsin."], ["Boş", ""]]);
     }
@@ -1035,10 +1037,10 @@
       /* Üç Aylar yeri yöneticinin yerlerine de eklenir (gençte de kalır); eski sunucu vk göndermez */
       if (vk.length) ust += '<div class="gH" style="margin-bottom:8px"><button type="button" data-vb>↩ Kendi yerlerimden çıkar</button></div><p><span>📖 Üç Aylar yeri sizde de görünüyor: ' + vk.map(function (y) { return esc(y.y); }).join(", ") + "</span></p>";
       else if (g.vk && uc) ust += '<div class="gH" style="margin-bottom:8px"><button type="button" data-vk>📖 Yerini ben de okuyayım</button></div>';
-      var h = ust + gencDurum(g, V).map(satirY).join("") + gencTelafi(g, gunSay()).map(function (o) { return "<p><b>↩️</b><span><b>" + esc(o.h_) + "</b>" + (o.yer ? " · " + esc(o.yer) : "") + "<br>" + telafiY(o) + (o.e >= 30 ? " · " + dk(o.e) : "") + "</span><small>bugün</small></p>"; }).join(""), P = {}; HTM.forEach(function (x) { P[x[0]] = x[1] + " · "; });
+      var h = ust + gencDurum(g, V).map(satirY).join("") + gencTelafi(g, gunSay()).map(function (o) { return "<p><b>" + (o.ileri ? "⏭️" : "↩️") + "</b><span><b>" + esc(o.h_) + "</b>" + (o.yer ? " · " + esc(o.yer) : "") + "<br>" + telafiY(o) + (o.e >= 30 ? " · " + dk(o.e) : "") + "</span><small>bugün</small></p>"; }).join(""), P = {}; HTM.forEach(function (x) { P[x[0]] = x[1] + " · "; });
       var R = g.K.slice().sort(function (a, b) { return b.b - a.b; }).slice(0, 12);
       h += "<h4>Son okumalar</h4>" + (R.length ? R.map(function (r) { var o = gencOlc([r], g.hiz), z = dokum(o);
-        return "<p><b>" + tarih(r.b) + "</b><span>" + saat(r.b) + "–" + saat(r.s) + " · " + (r.pano === "baska" ? "Kendi yeri dışında: " + esc(r.yer) : esc((P[r.pano] || "") + r.yer) + (r.ge < gunSay(r.b) ? " · " + gecmisYer(r.gs, r.ge, gunSay(r.b)) : "")) + "<br>" + dk(r.e) + " okudu" + (z ? " · " + z : "") + "</span></p>"; }).join("") : "<p><span>Henüz ölçüm yok. Takip " + tarih(g.t) + " günü başladı.</span></p>");
+        return "<p><b>" + tarih(r.b) + "</b><span>" + saat(r.b) + "–" + saat(r.s) + " · " + (r.pano === "baska" ? "Kendi yeri dışında: " + esc(r.yer) : esc((P[r.pano] || "") + r.yer) + (r.ge < gunSay(r.b) || r.gs > gunSay(r.b) ? " · " + gecmisYer(r.gs, r.ge, gunSay(r.b)) : "")) + "<br>" + dk(r.e) + " okudu" + (z ? " · " + z : "") + "</span></p>"; }).join("") : "<p><span>Henüz ölçüm yok. Takip " + tarih(g.t) + " günü başladı.</span></p>");
       h += '<h4>Okuma hızı (sayfa başına)</h4><div class="gH">' + [[60, "1 dk"], [90, "1,5 dk"], [120, "2 dk"], [180, "3 dk"]].map(function (x) { return '<button type="button" data-hiz="' + x[0] + '" aria-pressed="' + (g.hiz === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>";
       return h + '<div class="gH"><button type="button" data-cikar>Listeden çıkar</button></div>';
     }
@@ -1120,11 +1122,12 @@
         var gunluk = o.sure === "bugün", b = new Date(o.bas), son = gunluk ? gun : o.p === "kuran30" ? gunSay(+new Date(b.getFullYear(), b.getMonth() + 1, 0)) : gunSay(o.bas) + 6, im = GD[o.k][0], y = GD[o.k][1];
         if (/^(ok|olc|onc|sus)$/.test(o.k) && gunluk) oku = true;
         if (o.k === "az") y = son > gun ? "Okumaya başladı, süresi var" : "Okudu, süre kısa";
-        else if (o.k === "acmadi" || o.k === "girmedi" || o.k === "tlf") { im = son > gun ? "⏳" : "⚪"; y = son > gun ? "Henüz okuduğu görülmedi, süresi var" : o.k === "tlf" ? "O günün yerini okuduğu görülmedi" : "Uygulamada okuduğu görülmedi"; }
+        else if (o.k === "acmadi" || o.k === "girmedi" || o.k === "tlf" || o.k === "ilr") { im = son > gun ? "⏳" : "⚪"; y = son > gun ? "Henüz okuduğu görülmedi, süresi var" : o.k === "tlf" || o.k === "ilr" ? "O günün yerini okuduğu görülmedi" : "Uygulamada okuduğu görülmedi"; }
         if (gunluk && o.sonra) y += " · sonradan, " + tarih(o.sonra);   /* günü geçtikten sonra okunmuş */
+        if (o.once) y += " · önceden, " + tarih(o.once);
         return "<li><b>" + im + "</b><span><b>" + esc(o.h_) + "</b>" + (o.yer ? " · " + esc(o.yer) : "") + "<br>" + y + (o.kalan > 1 ? " (" + o.kalan + " yer)" : "") + "</span></li>";
       });
-      gencTelafi(g, gun).forEach(function (o) { if (o.k !== "az") oku = true; h.push("<li><b>↩️</b><span><b>" + esc(o.h_) + "</b>" + (o.yer ? " · " + esc(o.yer) : "") + "<br>" + telafiY(o) + "</span></li>"); });
+      gencTelafi(g, gun).forEach(function (o) { if (o.k !== "az") oku = true; h.push("<li><b>" + (o.ileri ? "⏭️" : "↩️") + "</b><span><b>" + esc(o.h_) + "</b>" + (o.yer ? " · " + esc(o.yer) : "") + "<br>" + telafiY(o) + "</span></li>"); });
       var S = {}; R.forEach(function (r) { if (r.pano === "baska") S[r.yer] = (S[r.yer] || 0) + r.e; });
       Object.keys(S).forEach(function (y) { if (S[y] >= 60) h.push("<li><b>📚</b><span><b>" + esc(y) + "</b><br>Hatim yeri dışında " + dk(S[y]) + "</span></li>"); });
       /* haftalık yerini o gün işaretlemiş olabilir */
