@@ -15,9 +15,9 @@
 <script src="../oku/pinc.js?v=20261226a"></script>
 <script src="lugat.js?v=20261225b"></script>
 <script src="baslik.js?v=20261226b"></script>
-<script src="resim.js?v=20261225a"></script>
+<script src="resim.js?v=20261226b"></script>
 <script src="dinle.js?v=20261226i"></script>
-<script src="yer.js?v=20261226k"></script>
+<script src="yer.js?v=20261226m"></script>
 <script>/* kitabın metni, sayfanın kalanı beklenmeden istenir */
 (function () { var k = (new URLSearchParams(location.search).get("k") || "").replace(/[^a-z]/g, ""); if (k) { window.rkVeri = fetch("veri/" + k + ".json?v=" + (window.HPYer ? HPYer.metin(k) : 0)); rkVeri.then(function (r) { window.HPGuncelEkSaat = Date.parse(r.headers.get("last-modified")) || 0; }).catch(function () {}); } })();</script>
 <script>
@@ -1090,7 +1090,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
        (seçilenden en çok %14 küçük) ekran boyunda parçalara bölünür.
        Kitabın tamamı bir arada durduğundan yalnız okunan sayfa ile komşuları ölçülür (tamHaz); üstteki sayfanın boyu değişince
        kaydırma aynı miktarda düzeltilir. Ölçü #icerik dışındaki bir kopyada yapılır ki kitap her denemede yeniden dizilmesin. */
-    var TAMK = 8.5, tamAcik = false, tamL = [], tamYT = 0, tamSon = null, tamZ = 0, tamY0 = 0, tamOlc = null, tamW = innerWidth, tamH = innerHeight; try { tamAcik = localStorage.getItem("hp_tam_sayfa_r") === "1"; } catch (e) {}
+    var TAMK = 8.5, tamAcik = false, tamL = [], tamYT = 0, tamSon = null, tamSY = 0, tamZ = 0, tamY0 = 0, tamOlc = null, tamW = innerWidth, tamH = innerHeight; try { tamAcik = localStorage.getItem("hp_tam_sayfa_r") === "1"; } catch (e) {}
     function sayfalar() { return document.querySelectorAll("#icerik > .sayfa"); }
     /* Ekranda y hizasındaki sayfa (yoksa en yakını) */
     function sayfaAt(y) {
@@ -1198,7 +1198,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (!c) return; var e = c.n && c.n.isConnected && c.n.parentNode.closest("#icerik > .sayfa") || c.el; if (!e || !e.isConnected) return;
       tamKomsu(e);
       var y = tamHarf(c), k = y != null ? Math.floor((y - e.getBoundingClientRect().top) / innerHeight) : Math.floor((c.oran || 0) * e.tamP + .01);
-      scrollTo(0, tamYer(e, k)); tamY0 = scrollY; tamSon = c;
+      scrollTo(0, tamYer(e, k)); tamY0 = tamSY = scrollY; tamSon = c;
     }
     /* Kaydırma durunca: sayfa ve komşuları hazırlanır, ekran en yakın parçanın başına oturur */
     function tamDur() {
@@ -1207,10 +1207,12 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (kartK || kayH != null || (window.rkPincte && rkPincte())) { tamZ = setTimeout(tamDur, 200); return; }
       if (yanElde || (window.rkAkar && rkAkar())) return;
       var e = sayfaAt(40), A = tamAnahtar();
+      /* ekran kaymadığı hâlde başka sayfaya gelindiyse yazı tipi geç inip kitabın boyunu değiştirmiştir: okunan sayfaya dönülür */
+      if (tamSon && Math.abs(scrollY - tamSY) < 1 && tamSon.el.isConnected && (tamSon.n && tamSon.n.isConnected && tamSon.n.parentNode.closest("#icerik > .sayfa") || tamSon.el) !== e) { tamGit(tamSon); return; }
       if (e.tamA !== A) { tamGit(tamCapa()); return; }
       e = sayfaAt(innerHeight / 2); tamKomsu(e);
       var y = tamYer(e, Math.round(-e.getBoundingClientRect().top / innerHeight)); tamY0 = scrollY;
-      if (Math.abs(y - scrollY) > 1) kay(y); else tamSon = tamCapa();
+      if (Math.abs(y - scrollY) > 1) kay(y); else { tamSon = tamCapa(); tamSY = scrollY; }
     }
     function tamHedef(ileri) {
       var e = sayfaAt(innerHeight / 2); if (!e) return scrollY;
@@ -1219,7 +1221,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (k >= 0 && k < e.tamP) return tamYer(e, k);
       return s ? tamYer(s, ileri ? 0 : s.tamP - 1) : tamYer(e, k);
     }
-    function tamYenile(c) { c = c || tamSon; tamL.forEach(tamTemizle); tamL = []; tamGit(c || tamCapa()); }
+    function tamYenile(c) { cancelAnimationFrame(anim); kayH = null; c = c || tamSon;   /* süren kayma eski yere gidiyordur, bırakılır */
+      tamL.forEach(tamTemizle); tamL = []; tamGit(c || tamCapa()); }
     function tamKoy(ac) {
       kartBitir(); cancelAnimationFrame(anim); kayH = null; var c = tamCapa();
       tamAcik = ac; try { if (ac) localStorage.setItem("hp_tam_sayfa_r", "1"); else localStorage.removeItem("hp_tam_sayfa_r"); } catch (x) {}
@@ -1863,7 +1866,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         var b = sf.kapak ? null : baslikYaz(p, sf.s, ix), sinif = sf.kapak ? "k" + ix : b && b.sinif || (hitabMi(sf, ix) ? "klb" : "");
         return '<p data-ix="' + ix + '"' + (sagdanMi(p) ? ' dir="rtl"' : "") + (sinif ? ' class="' + sinif + '"' : "") + ">" + (sf.kapak ? arapSar(p, sagdanMi(p)) : b ? b.ic : icBaslik(parcaYaz(p, sagdanMi(p)))) + "</p>";
       }).join("") + "</div>";
-      if (window.HPResim) HPResim.koy(KOD, sf.s, d, sf.l || sf.m);
+      if (window.HPResim) HPResim.koy(KOD, sf.s, d, sf.l || sf.m, kitap.sur ? sf.rs || {} : null);
       hepsi.appendChild(d);
     });
     ic.appendChild(hepsi);
