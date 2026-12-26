@@ -3,13 +3,14 @@
    Harita: veri/yer/<kod>-<sürüm>.json  { sayfa: [eski ix, eski off, yeni ix, yeni off, …] }; bir nokta, sonrakine kadar olan harfleri aynı miktarda kaydırır.
    Sayfa numaraları değişince (Osmanlıca kitaplar, Envâr tertibi) harita beşlidir: { _s: 1, sayfa: [eski ix, eski off, yeni sayfa, yeni ix, yeni off, …] };
    o sürüm SAYFA'ya da yazılır ve kitabın json'unda "sur" olarak durur: telefonda eski metin açılırsa (internet yok) yerler taşınmaz.
+   Envâr baskısında bulunmayan uzun bölüm ara sayfadır (67.01, 67.02 …): sayfa numarası her zaman sayıdır, tam sayı olmayabilir.
    Metin düzeltilip yeni harita konunca aşağıdaki SURUM artırılır. Bir cihazın hangi sürümde olduğu rk_yer'de durur (kod -> sürüm). */
 window.HPYer = (function () {
   "use strict";
   var KOK = (document.currentScript && document.currentScript.src || "").replace(/yer\.js.*$/, "");   /* ana ekrandan da yüklenir (oku/yedek.js) */
   var SURUM = { asa: 2, barla: 2, emirdag: 2, icaz: 2, imankufur: 2, kastamonu: 2, lemalar: 2, mektubat: 2, mesnevi: 2, muhakemat: 2, sikke: 2, sozler: 2, sualar: 2, tarihce: 2,
-    osasa: 2, osbarla: 2, osemirdag: 1, osicaz: 2, osimankufur: 1, oskastamonu: 1, oslemalar: 2, osmektubat: 3, osmesnevi: 3, osmuhakemat: 1, ossikke: 1, ossozler: 2, ossualar: 3, ostarihce: 1 };
-  var SAYFA = { osmektubat: 3, osmesnevi: 3, osbarla: 2 };
+    osasa: 3, osbarla: 2, osemirdag: 1, osicaz: 3, osimankufur: 1, oskastamonu: 2, oslemalar: 3, osmektubat: 3, osmesnevi: 3, osmuhakemat: 1, ossikke: 2, ossozler: 2, ossualar: 4, ostarihce: 2 };
+  var SAYFA = { osmektubat: 3, osmesnevi: 3, osbarla: 2, osasa: 3, oskastamonu: 2, ostarihce: 2, ossikke: 2, osicaz: 3, oslemalar: 3, ossualar: 4 };
   var SONG = "rk_serbest_sonyer", ACILAN = {}, KARSI = {};
   var YK = "rk_yer", YT = "rk_yer_bekle", ISK = "rk_serbest_isaretler", RNK = "rk_serbest_renkler", ATK = "rk_serbest_atiflar", HARITA = {};
   function oku(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }

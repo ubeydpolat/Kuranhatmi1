@@ -74,7 +74,7 @@ window.HPYedek = (function () {
   /* ---------- geri getirme ---------- */
   function yerProgrami() {   /* kitap metni düzeltildikçe kayıtların yerini taşıyan program (risale-oku/yer.js) */
     if (window.HPYer) return Promise.resolve(HPYer);
-    return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = "../risale-oku/yer.js?v=20261226e"; s.onload = function () { window.HPYer ? ok(HPYer) : no(0); }; s.onerror = function () { s.remove(); no(0); }; document.head.appendChild(s); });
+    return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = "../risale-oku/yer.js?v=20261226f"; s.onload = function () { window.HPYer ? ok(HPYer) : no(0); }; s.onerror = function () { s.remove(); no(0); }; document.head.appendChild(s); });
   }
   var cakisir = function (x, y) { x = x.yer; y = y.yer; return x.kod === y.kod && x.s === y.s && x.ix === y.ix && y.off < x.off + x.len && y.off + y.len > x.off; };
   function ekle(k, L, ayni) {   /* buradakiler durur, yedekte olup burada olmayanlar eklenir */

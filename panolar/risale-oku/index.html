@@ -15,9 +15,9 @@
 <script src="../oku/pinc.js?v=20261226a"></script>
 <script src="lugat.js?v=20261225b"></script>
 <script src="baslik.js?v=20261226a"></script>
-<script src="resim.js?v=20261225a"></script>
+<script src="resim.js?v=20261226a"></script>
 <script src="dinle.js?v=20261226f"></script>
-<script src="yer.js?v=20261226e"></script>
+<script src="yer.js?v=20261226f"></script>
 <script>
 /* Renk tonları: 🌙/☀️ düğmesine basılı tutunca gündüz ve gece için ayrı ton seçilir (hp_ton_g / hp_ton_k); diğer okuma sayfalarıyla ortak */
 window.HPTon = {
@@ -1857,7 +1857,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         var b = sf.kapak ? null : baslikYaz(p, sf.s, ix), sinif = sf.kapak ? "k" + ix : b && b.sinif || (hitabMi(sf, ix) ? "klb" : "");
         return '<p data-ix="' + ix + '"' + (sagdanMi(p) ? ' dir="rtl"' : "") + (sinif ? ' class="' + sinif + '"' : "") + ">" + (sf.kapak ? arapSar(p, sagdanMi(p)) : b ? b.ic : icBaslik(parcaYaz(p, sagdanMi(p)))) + "</p>";
       }).join("") + "</div>";
-      if (window.HPResim) HPResim.koy(KOD, sf.s, d, sf.l || sf.m);
+      if (window.HPResim) HPResim.koy(KOD, sf.s, d, sf.l || sf.m, kitap.sur ? sf.rs || {} : null);
       ic.appendChild(d);
     });
     if (!SAY.length) { ic.innerHTML = '<div class="yuk">Bu kitabın metni henüz eklenmedi.</div>'; return; }
