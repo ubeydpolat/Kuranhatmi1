@@ -546,12 +546,16 @@ const HatimYerAl = (function () {
   }
   /* Yer bilgisi: grup + bugün okunacak bölüm (liste her gün kaydığı için kayıt satırının bugünkü bölümü) */
   function cevEtiket(L, o) {
-    const S = L.satirlar || [], N = S.length; if (!N) return o.grup;
-    const m = String(L.baslangic || '').match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})$/); if (!m) return o.grup;
+    const i = cevSira_(L, o.s), b = i ? ((L.satirlar || [])[i - 1] || {}).bolum : '';
+    return b ? o.grup + ', bugün: ' + b : o.grup;
+  }
+  /* s. satırın bugünkü bölümünün sırası (1…); 0: bilinmiyor */
+  function cevSira_(L, s) {
+    const N = (L.satirlar || []).length, m = N && String(L.baslangic || '').match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})$/); if (!m) return 0;
     const y = +m[3] < 100 ? +m[3] + 2000 : +m[3], bas = Date.UTC(y, +m[2] - 1, +m[1]) / 864e5;
     const bg = Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyy-MM-dd').split('-'), bugun = Date.UTC(+bg[0], +bg[1] - 1, +bg[2]) / 864e5;
-    const sh = (bugun - bas) * (+L.yon === -1 ? -1 : 1), b = (S[(((o.s + sh) % N) + N) % N] || {}).bolum;
-    return b ? o.grup + ', bugün: ' + b : o.grup;
+    const sh = (bugun - bas) * (+L.yon === -1 ? -1 : 1);
+    return (((s + sh) % N) + N) % N + 1;
   }
 
 
@@ -2634,12 +2638,13 @@ const HatimYerAl = (function () {
     const pano = String(b.pano || ''); if (!PANO_AD[pano]) return { error: 'Geçersiz hatim' };
     const aile = p => /^kuran/.test(p) ? 'kuran' : p;
     const son = sonOkumalar_(pano, y && y.kayit);   /* son Okudum: okuyucu adına göre */
-    const ekle = (G, o, k) => { if (y) Object.assign(o, k); G.yerler.push(o); };
+    /* b.sy: yerin sayfa sayısı için bugün okunan cüz / bölüm (cz), yarım cüz (yr) ve Üç Aylar yerinin boyu (sy) da gider (oku/yonetici.js yerSay) */
+    const ekle = (G, o, k, s) => { if (y) Object.assign(o, k); else if (b.sy && o.ad) Object.assign(o, { cz: k.cz }, s); G.yerler.push(o); };
     const telBul = (T, ad) => { T = T || {}; if (T[ad]) return T[ad]; const p = hsParca(ad); return T[p.tam] || (p.ic && hsIsimMi(p.ic) ? T[p.dis] || '' : ''); };
     const out = { ad: PANO_AD[pano], gruplar: [] };
     if (aile(pano) === 'kuran') {
       const t = ic.storeOku_('kuran'); if (!t) return { error: 'Kur\'an panosu bulunamadı' };
-      const d = JSON.parse(t), T = d.telefonlar || {}, z = y && pano === 'kuran' ? kuranSatirCz_(ic, d) : null;
+      const d = JSON.parse(t), T = d.telefonlar || {}, z = (y || b.sy) && pano === 'kuran' ? kuranSatirCz_(ic, d) : null;
       d.hatimler.forEach((col, c) => {
         const tur = ayMi(d, c) ? 'kuran30' : hfMi(d, c) ? 'kuranhf' : 'kuran'; if (tur !== pano || (y && !y.hepsi && grupMi(d, c))) return;
         const G = { baslik: kolAd(d, c), dolu: 0, toplam: 30, yerler: [] };
@@ -2648,7 +2653,7 @@ const HatimYerAl = (function () {
           const K = { k: { c: c, r: r }, cz: tur === 'kuran30' ? ayCuz_(r) : tur === 'kuranhf' ? hfCuz_(r) : z ? z[r] : r + 1 };
           if (bos(v)) { ekle(G, { yer: yer, ad: '' }, K); continue; }
           const ps = parcalar(v).filter(p => p.charAt(0) !== '(');   /* "Ali / Veli": her kişinin kendi bilgisi (okuma uygulamasındaki Bugün sayfası) */
-          G.dolu++; ekle(G, { yer: yer, ad: v, tel: telBul(T, v), son: son(v), bu: son.bu(v), p: ps.length && ps[0] !== v ? ps.map(p => ({ ad: p, tel: telBul(T, p), son: son(p), bu: son.bu(p) })) : undefined }, Object.assign(K, { yb: bosYari_(v) || undefined }));
+          G.dolu++; ekle(G, { yer: yer, ad: v, tel: telBul(T, v), son: son(v), bu: son.bu(v), p: ps.length && ps[0] !== v ? ps.map(p => ({ ad: p, tel: telBul(T, p), son: son(p), bu: son.bu(p) })) : undefined }, Object.assign(K, { yb: bosYari_(v) || undefined }), { yr: yariParca_(v) ? 1 : undefined });
         }
         out.gruplar.push(G);
       });
@@ -2660,7 +2665,7 @@ const HatimYerAl = (function () {
       const G = { baslik: '', yerler: [] };
       ucKayitlar(S).filter(r => String(r.kisi || '').trim() && (!hv || hsLow(r.kisi) !== hv || r.kendi === true))
         .sort((x, y) => recSpan(x)[0] - recSpan(y)[0])
-        .forEach(r => ekle(G, { yer: etiket(r), ad: r.kisi, tel: telBul(T, r.kisi), son: son(r.kisi), bu: son.bu(r.kisi) }, { k: { id: r.id } }));
+        .forEach(r => ekle(G, { yer: etiket(r), ad: r.kisi, tel: telBul(T, r.kisi), son: son(r.kisi), bu: son.bu(r.kisi) }, { k: { id: r.id } }, b.sy ? { sy: r.tur === 'cuz' ? J[r.cuz - 1].pages : Math.round(sayfaBoyu(recSpan(r)[0], recSpan(r)[1]) * 10) / 10 } : null));
       out.gruplar.push(G);
     } else if (pano === 'hizbk') {
       const H = hkOku_();
@@ -2677,7 +2682,7 @@ const HatimYerAl = (function () {
       for (let g = 0; g < ng; g++) {
         const G = { baslik: (L.gruplar || [])[g] || (g + 1) + '. Grup', dolu: 0, toplam: R.length, yerler: [] };
         R.forEach((x, s) => { const v = String((x.isimler || [])[g] || '').trim(), yer = (s + 1) + '. sıra';
-          const K = { k: { g: g, s: s }, bl: y ? (cevEtiket(L, { grup: '', s: s }).split(', bugün: ')[1] || x.bolum || '') : undefined }; if (bos(v)) ekle(G, { yer: yer, ad: '' }, K); else { G.dolu++; ekle(G, { yer: yer, ad: v, tel: telBul(T, v), son: son(v), bu: son.bu(v) }, K); } });
+          const K = { k: { g: g, s: s }, bl: y ? (cevEtiket(L, { grup: '', s: s }).split(', bugün: ')[1] || x.bolum || '') : undefined }; if (bos(v)) ekle(G, { yer: yer, ad: '' }, K); else { G.dolu++; ekle(G, { yer: yer, ad: v, tel: telBul(T, v), son: son(v), bu: son.bu(v) }, K, b.sy ? { cz: cevSira_(L, s) || undefined } : null); } });
         out.gruplar.push(G);
       }
     }
