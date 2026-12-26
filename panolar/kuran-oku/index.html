@@ -3153,12 +3153,17 @@ HPTon.uygula();
       $("#bas").onclick = function () {
         var d = document.createElement("div"); d.className = "perde";
         d.innerHTML = '<div class="kutu"><h3>Hizbü\'l-Kur\'an – bölüm seçin</h3><div class="plist">' + V.tk[HKP].map(function (r, i) { return '<button type="button" data-no="' + (i + 1) + '"' + (i + 1 === HKQ ? ' class="su"' : "") + ">" + (i + 1) + ". bölüm · " + esc(SURE[r[0]].tr) + " " + r[1] + " · Sayfa " + r[4] + "</button>"; }).join("") + "</div></div>";
-        d.onclick = function (e) { var b = e.target.closest("button"); if (e.target === d) return d.remove(); if (!b) return; d.remove(); if (+b.dataset.no === HKQ) return; var u = new URLSearchParams(location.search); u.set("hk", b.dataset.no); u.set("bas", "1"); u.delete("ay"); location.replace("?" + u.toString()); };
+        d.onclick = function (e) { var b = e.target.closest("button"); if (e.target === d) return d.remove(); if (!b) return; d.remove(); if (+b.dataset.no === HKQ) return; var u = new URLSearchParams(location.search); u.set("hk", b.dataset.no); u.set("bas", "1"); u.delete("ay"); u.delete("s"); location.replace("?" + u.toString()); };
         document.body.appendChild(d); var su = d.querySelector(".su"); if (su) su.scrollIntoView({ block: "center" });
       };
-      var hkAy = +q.get("ay") || 0, hkBas = q.get("bas") === "1";
-      if (hkAy || hkBas) { q.delete("ay"); q.delete("bas"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {} }   /* sayfa yenilenirse kaldığı yer açılsın */
+      var hkAy = +q.get("ay") || 0, hkBas = q.get("bas") === "1", hkS = +q.get("s") || 0;
+      if (hkAy || hkBas || hkS) { q.delete("s"); q.delete("ay"); q.delete("bas"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {} }   /* sayfa yenilenirse kaldığı yer açılsın */
       if (hkAy && ayEl(hkAy)) { setTimeout(function () { oynadi = true; ayGit(hkAy, true); yerKaydet(); }, 40); return; }
+      if (hkS && document.getElementById("s" + hkS)) {   /* "Sayfaya git": yazı tipi geç gelince de o sayfanın başında kalsın */
+        var hkD = false; ["touchstart", "wheel", "keydown", "mousedown"].forEach(function (t) { addEventListener(t, function () { hkD = true; }, { passive: true, once: true }); });
+        [40, 600, 1500].forEach(function (ms) { setTimeout(function () { if (!hkD) git(hkS); }, ms); });
+        oynadi = true; setTimeout(yerKaydet, 1700); return;
+      }
       if (hkBas) { scrollTo(0, 0); oynadi = true; setTimeout(yerKaydet, 300); return; }
       if (!yereDon(null)) scrollTo(0, 0); return;
     }
