@@ -1,7 +1,7 @@
 /* Hatim Panoları – sesli okuma sayfadan sayfaya sürer (kitaptan çıkınca, başka bölüm açılınca durmaz).
    Her bölüm ayrı sayfa olduğu için ses sayfa değişirken kesilir; kaldığı yer yazılır, açılan sayfa oradan çalmaya devam eder.
    Kayıt sekmeye aittir (sessionStorage: hp_ses), uygulama kapanınca silinir:
-     { k: kitap kodu, ad, s: sayfa, b: kayıt klasörü, v: sürüm eki, g: kitabın geri adresi, t: saniye, c: çalıyor mu, z: yazıldığı an }
+     { k: kitap kodu, ad, s: sayfa, y: 1 ise s kitabın değil kaydın sayfasıdır (gösterilmez), b: kayıt klasörü, v: sürüm eki, g: kitabın geri adresi, t: saniye, c: çalıyor mu, z: yazıldığı an }
    Kitabın kendi sayfasında sesi risale-oku/dinle.js yönetir (sahip); öbür sayfalarda sol kenarda yarı şeffaf küçük düğme çıkar:
    dokununca durdur / devam et, kitaba dön, kapat. Yukarı aşağı sürüklenir (hp_ses_yer).
    Telefon sesi dokunmadan başlatmazsa (iPhone) ilk dokunuşta devam eder. */
@@ -43,7 +43,7 @@
   function kilitEkrani() {
     if (!navigator.mediaSession || !window.MediaMetadata) return;
     try {
-      var m = navigator.mediaSession; m.metadata = new MediaMetadata({ title: d.ad + " · Sayfa " + d.s, artist: "Sesli okuma (yapay ses)" });
+      var m = navigator.mediaSession; m.metadata = new MediaMetadata({ title: d.ad + (d.y ? "" : " · Sayfa " + d.s), artist: "Sesli okuma (yapay ses)" });
       m.setActionHandler("play", cal); m.setActionHandler("pause", function () { a.pause(); });
       m.setActionHandler("previoustrack", null); m.setActionHandler("nexttrack", null);
     } catch (e) {}
@@ -87,7 +87,7 @@
       var b = e.target.closest("button"); ac(true); if (!b || !d) return;
       if (b.className === "oy") { if (a.paused) cal(); else a.pause(); }
       else if (b.className === "kp") bitir();
-      else if (b.className === "kt") { window.rkGidiyor = window.hpGidiyor = true; location.href = KOK + "risale-oku/?k=" + encodeURIComponent(d.k) + "&s=" + d.s + "&geri=" + encodeURIComponent(d.g || KOK + "oku/"); }
+      else if (b.className === "kt") { window.rkGidiyor = window.hpGidiyor = true; location.href = KOK + "risale-oku/?k=" + encodeURIComponent(d.k) + (d.y ? "" : "&s=" + d.s) + "&geri=" + encodeURIComponent(d.g || KOK + "oku/"); }
     });
     /* düğmeye dokunmak sayfayı çevirmesin, kaydırmasın */
     ["touchstart", "touchmove", "touchend", "pointerdown", "mousedown"].forEach(function (o) { dug.addEventListener(o, function (e) { e.stopPropagation(); }, { passive: true }); });
@@ -101,7 +101,7 @@
     if (dug.hidden) { if (!d || sahip) dug.classList.remove("acik"); return; }
     var c = !a.paused, o = dug.querySelector(".oy"); dug.classList.toggle("cal", c);
     if (dug._c !== c) { dug._c = c; o.innerHTML = c ? DUR : OYNAT; o.setAttribute("aria-label", c ? "Durdur" : "Devam et"); }
-    dug.querySelector(".yz span").textContent = d.ad + " · s. " + d.s;
+    dug.querySelector(".yz span").textContent = d.ad + (d.y ? "" : " · s. " + d.s);
     dug.querySelector(".yz small").textContent = dk(a.currentTime) + (a.duration ? " / " + dk(a.duration) : "");
   }
 
