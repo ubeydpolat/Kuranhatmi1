@@ -818,11 +818,14 @@
   }
 
   /* ---------- Gençler: hepsine birden SMS ----------
-     Her kişiye ayrı SMS, yöneticinin telefonundaki SMS Gateway (SMSGate) uygulamasından gider; istek kendi "SMS Aktarım" adresinden geçer (kod/Smsaktarim.gs).
+     Her kişiye ayrı SMS, yöneticinin telefonundaki SMS Gateway (SMSGate) uygulamasından gider; istek panoların sunucusundan geçer (Hatimyeral: smsGecit_).
      Ayar panolardakiyle ortaktır (mesajlar.js: hpm_smsgate) ve yalnız bu cihazda durur. */
   var SGK = "hpm_smsgate";
-  function sgAyar() { try { var a = JSON.parse(LSg(SGK) || "null"); return a && a.url && a.u && a.p ? a : null; } catch (e) { return null; } }
-  function sgIstek(a, g) { return fetch(a.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ u: a.u, p: a.p }, g)) }).then(function (r) { return r.json(); }); }
+  function sgAyar() { try { var a = JSON.parse(LSg(SGK) || "null"); return a && a.u && a.p ? a : null; } catch (e) { return null; } }
+  function sgIstek(a, g) {
+    return post(Object.assign({}, g, { op: "smsGecit", is: g.op, u: a.u, p: a.p, k: LSg("hp_key") })).then(function (j) {
+      return j && j.error ? { ok: false, hata: j.error === "auth" ? "Sunucu henüz yenilenmedi; 10 dakika sonra tekrar deneyin." : String(j.error) } : j; });
+  }
   /* metnin kaç SMS tutacağı: Türkçeye özgü harf (ş, ğ, ı, İ, ç…) varsa 70, yoksa 160 harf */
   function smsSay(m) { var u = /[^\x00-\x7fÇÖÜöüéèùìòÅåÄäÑñàßÆæØøÉ]/.test(m), n = m.length; return !n ? 0 : u ? (n <= 70 ? 1 : Math.ceil(n / 67)) : (n <= 160 ? 1 : Math.ceil(n / 153)); }
   /* K: [{ ad, tel, kimin, eks: okuması eksik mi }], H: [[düğme adı, hazır yazı]] */
@@ -852,19 +855,19 @@
     function dugme() { var w = document.createElement("div"); w.className = "gH"; w.style.justifyContent = "center"; w.innerHTML = '<button type="button" data-ayarac>⚙ SMS ayarı</button>'; return w; }
     function ayarKutu() {
       var a = {}, w = document.createElement("div"); try { a = JSON.parse(LSg(SGK) || "{}") || {}; } catch (e) {}
-      w.innerHTML = '<h4>⚙ SMS ayarı</h4><p class="tsN">SMS\'leri telefonunuzdaki <a href="https://sms-gate.app" target="_blank" rel="noopener">SMS Gateway</a> uygulaması gönderir. Uygulamada Cloud server\'ı açıp başlatın; orada yazan kullanıcı adı ve şifreyi buraya girin. Bilgiler yalnız bu cihazda durur.</p>' +
-        [["url", "Aktarım adresi (https://script.google.com/…/exec)", "url"], ["u", "Kullanıcı adı", "text"], ["p", "Şifre", "password"]].map(function (x) { return '<input class="ara" style="margin:0 0 8px" data-f="' + x[0] + '" type="' + x[2] + '" placeholder="' + x[1] + '" aria-label="' + x[1] + '" autocomplete="off" autocapitalize="off" spellcheck="false">'; }).join("") +
+      w.innerHTML = '<h4>⚙ SMS ayarı</h4><p class="tsN">SMS\'leri telefonunuzdaki <a href="https://sms-gate.app" target="_blank" rel="noopener">SMS Gateway</a> uygulaması gönderir. Programda Cloud Server\'ı açıp Start Service\'e dokunun; orada yazan kullanıcı adı ve şifreyi buraya girin. Bilgiler yalnız bu cihazda durur.</p>' +
+        [["u", "Kullanıcı adı", "text"], ["p", "Şifre", "password"]].map(function (x) { return '<input class="ara" style="margin:0 0 8px" data-f="' + x[0] + '" type="' + x[2] + '" placeholder="' + x[1] + '" aria-label="' + x[1] + '" autocomplete="off" autocapitalize="off" spellcheck="false">'; }).join("") +
         '<p class="tsN" role="status"></p><div class="gH"><button type="button" data-kay>Dene ve kaydet</button></div>';
       w.querySelectorAll("[data-f]").forEach(function (i) { i.value = a[i.getAttribute("data-f")] || ""; });
       w.querySelector("[data-kay]").onclick = function (e) {
         e.stopPropagation(); var v = {}, b = this, n = w.querySelector("[role=status]"); w.querySelectorAll("[data-f]").forEach(function (i) { v[i.getAttribute("data-f")] = i.value.trim(); });
-        if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(v.url) || !v.u || !v.p) { n.textContent = "Üç kutuyu da doldurun."; return; }
+        if (!v.u || !v.p) { n.textContent = "İki kutuyu da doldurun."; return; }
         b.disabled = true; n.textContent = "Bağlanıyor…";
         sgIstek(v, { op: "dene" }).then(function (j) {
           b.disabled = false; if (!j || !j.ok) { n.textContent = "⚠ " + ((j && j.hata) || "Bağlanamadı."); return; }
           try { localStorage.setItem(SGK, JSON.stringify(v)); } catch (x) {}
           ayar = false; form = null; not = "✓ Bağlandı" + (j.cihaz ? " (" + j.cihaz + ")" : ""); yaz();
-        }, function () { b.disabled = false; n.textContent = "⚠ Aktarım adresine ulaşılamadı."; });
+        }, function () { b.disabled = false; n.textContent = "⚠ Sunucuya ulaşılamadı. İnternetinizi kontrol edin."; });
       };
       return w;
     }
@@ -893,7 +896,7 @@
         T.forEach(function (t) { var x = (j.d || {})["90" + t], s = x && x.s; if (s) D[t] = s === "Failed" ? { s: "yok", e: String(x.e || "").slice(0, 80) } : s === "Sent" || s === "Delivered" ? { s: "git" } : /^Cancel/.test(s) ? { s: "yok", e: "iptal edildi" } : { s: "sira" }; say[D[t].s]++; });
         not = [say.git ? "✓ " + say.git + " gitti" : "", say.sira ? "⏳ " + say.sira + " sırada" : "", say.yok ? "⚠ " + say.yok + " gitmedi" : "", say.bil ? "❔ " + say.bil + " belli değil" : ""].filter(Boolean).join(" · ");
         if (say.sira && n) bakSonra(n + 1);
-      }, function () { not = "⚠ Aktarım adresine ulaşılamadı."; }).then(function () { if (d.isConnected && !mesgul) yaz(); });
+      }, function () { not = "⚠ Sunucuya ulaşılamadı. İnternetinizi kontrol edin."; }).then(function () { if (d.isConnected && !mesgul) yaz(); });
     }
     ic.onclick = function (e) {
       var b = e.target.closest("button"), x; if (!b) return;

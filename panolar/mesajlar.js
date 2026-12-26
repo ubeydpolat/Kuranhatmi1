@@ -711,31 +711,32 @@
      Mesajlar → gönderim bölümü kendiliğinden açılır ve "Sıradaki" kişi ekranın üstüne gelir. 6 saat sonra ya da hepsine gidince unutulur. */
   var DK = "hpm_gonderim:" + location.pathname, donus = false;
   /* ⚡ Otomatik SMS (SMSGate): her kişiye kendi metni, sizin Android telefonunuzdaki SMS Gateway uygulamasından ayrı SMS olarak gider.
-     Panodan SMSGate'e doğrudan erişilemediği için istek, kendi Apps Script "SMS aktarım" adresiniz üzerinden gider.
-     Ayar (aktarım adresi, kullanıcı adı, şifre) yalnız bu telefonda saklanır; bütün panolar ortak kullanır. */
+     Panodan SMSGate'e doğrudan erişilemediği için istek panoların sunucusundan geçer (Hatimyeral: smsGecit_).
+     Ayar (kullanıcı adı, şifre) yalnız bu telefonda saklanır; bütün panolar ortak kullanır. */
   var SGK = "hpm_smsgate";
   /* Otomatik SMS'te telefona sıraya verilenler: telefondan gerçekten çıkana kadar ✓ değil "⏳ sırada" görünür */
   var BEKK = "hpm-sg-bek", sgZam = 0;
   function bekHep() { try { var o = JSON.parse(localStorage.getItem(BEKK) || "{}") || {}, sinir = Date.now() - 2 * 864e5; Object.keys(o).forEach(function (a) { Object.keys(o[a]).forEach(function (n) { if (!(o[a][n] > sinir)) delete o[a][n]; }); if (!Object.keys(o[a]).length) delete o[a]; }); return o; } catch (e) { return {}; } }
   function bekler(ad) { return bekHep()[ad || GENEL] || {}; }
   function bekYaz(ad, n, var_) { ad = ad || GENEL; var o = bekHep(), m = o[ad] || (o[ad] = {}); if (var_) m[n] = Date.now(); else delete m[n]; if (!Object.keys(m).length) delete o[ad]; try { localStorage.setItem(BEKK, JSON.stringify(o)); } catch (e) {} }
-  function sgAyar() { try { var a = JSON.parse(localStorage.getItem(SGK) || "null"); return a && a.url && a.u && a.p ? a : null; } catch (e) { return null; } }
+  function sgAyar() { try { var a = JSON.parse(localStorage.getItem(SGK) || "null"); return a && a.u && a.p ? a : null; } catch (e) { return null; } }
   function sgIstek(a, govde) {
-    return fetch(a.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ u: a.u, p: a.p }, govde)) })
-      .then(function (r) { return r.json(); });
+    return fetch(UYG_API, { method: "POST", body: JSON.stringify(Object.assign({}, govde, { op: "smsGecit", is: govde.op, u: a.u, p: a.p, k: LSget("hp_key", "") })), redirect: "follow" })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { return j && j.error ? { ok: false, hata: j.error === "auth" ? "Sunucu henüz yenilenmedi; 10 dakika sonra tekrar deneyin." : String(j.error) } : j; });
   }
   var sgAcik = false, sgDurum = "";
   function sgAyarKutu() {
     var a = sgAyar() || {}, box = mk("div", null, "hpmnext");
     var f = function (ph, v, tip) { var i = mk("input"); i.placeholder = ph; i.value = v || ""; if (tip) i.type = tip; i.autocomplete = "off"; i.autocapitalize = "off"; i.spellcheck = false; i.setAttribute("autocorrect", "off"); i.style.cssText = "padding:10px;font-size:1rem;border-radius:8px;border:1px solid #bbb"; return i; };
-    var url = f("Aktarım adresi (https://script.google.com/…/exec)", a.url), u = f("Kullanıcı adı", a.u), pw = f("Şifre", a.p);
+    var u = f("Kullanıcı adı", a.u), pw = f("Şifre", a.p);
     var not = mk("p", "", "hpmnote");
-    var al = function () { return { url: url.value.trim(), u: u.value.trim(), p: pw.value.trim() }; };
-    var kaydet = bt("Kaydet", function () { var v = al(); if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(v.url) || !v.u || !v.p) { not.textContent = "Üç kutuyu da doldurun."; return; } LSset(SGK, JSON.stringify(v)); sgAcik = false; gonderCiz(); }, "hpmb hpmbig");
-    var dene = bt("Dene", function () { var v = al(); not.textContent = "Bağlanıyor…"; sgIstek(v, { op: "dene" }).then(function (j) { not.textContent = j && j.ok ? "✓ Bağlandı" + (j.cihaz ? " (" + j.cihaz + ")" : "") : "⚠ " + ((j && j.hata) || "Bağlanamadı"); }, function () { not.textContent = "⚠ Aktarım adresine ulaşılamadı."; }); });
-    var sil = a.url ? bt("Sil", function () { try { localStorage.removeItem(SGK); } catch (e) {} sgAcik = false; gonderCiz(); }) : null;
+    var al = function () { return { u: u.value.trim(), p: pw.value.trim() }; };
+    var kaydet = bt("Kaydet", function () { var v = al(); if (!v.u || !v.p) { not.textContent = "İki kutuyu da doldurun."; return; } LSset(SGK, JSON.stringify(v)); sgAcik = false; gonderCiz(); }, "hpmb hpmbig");
+    var dene = bt("Dene", function () { var v = al(); not.textContent = "Bağlanıyor…"; sgIstek(v, { op: "dene" }).then(function (j) { not.textContent = j && j.ok ? "✓ Bağlandı" + (j.cihaz ? " (" + j.cihaz + ")" : "") : "⚠ " + ((j && j.hata) || "Bağlanamadı"); }, function () { not.textContent = "⚠ Sunucuya ulaşılamadı. İnternetinizi kontrol edin."; }); });
+    var sil = a.u ? bt("Sil", function () { try { localStorage.removeItem(SGK); } catch (e) {} sgAcik = false; gonderCiz(); }) : null;
     var rr = mk("div", null, "hpmr"); rr.append(kaydet, dene); if (sil) rr.append(sil);
-    box.append(mk("b", "⚙ Otomatik SMS ayarı"), url, u, pw, rr, not);
+    box.append(mk("b", "⚙ Otomatik SMS ayarı"), u, pw, rr, not);
     return box;
   }
   /* SMSGate'e son 2 günde verilen SMS'lerin durumu sorulur: gidenler ✓ ile işaretlenir, gitmeyenlerin ✓ işareti kaldırılır, ⚡ ile tekrar gönderilir */
@@ -757,7 +758,7 @@
       var nd = Object.keys(NEDEN).sort(function (a, b) { return NEDEN[b] - NEDEN[a]; }).slice(0, 3);
       if (nd.length) sgDurum += " · Telefonun bildirdiği sebep: " + nd.map(function (e) { return e + " (" + NEDEN[e] + ")"; }).join("; ");
       gonderCiz();
-    }, function () { sgDurum = "⚠ Aktarım adresine ulaşılamadı."; gonderCiz(); });
+    }, function () { sgDurum = "⚠ Sunucuya ulaşılamadı. İnternetinizi kontrol edin."; gonderCiz(); });
   }
   function sgGonder(liste, isaret) {
     var a = sgAyar(); if (!a || !liste.length) return;
@@ -827,7 +828,7 @@
             if (!j || !j.ok) { sgDurum = "⚠ " + ((j && j.hata) || "İptal edilemedi."); gonderCiz(); return; }
             sgDurum = "⛔ " + (j.iptal || 0) + " SMS iptal edildi" + (j.olmadi ? " · " + j.olmadi + " iptal edilemedi" : "") + ". Telefonun kendi sırasına geçmiş olanlar için SMSGate'i durdurun.";
             sgKontrol(sgListe(), true);
-          }, function () { sgDurum = "⚠ Aktarım adresine ulaşılamadı."; gonderCiz(); });
+          }, function () { sgDurum = "⚠ Sunucuya ulaşılamadı. İnternetinizi kontrol edin."; gonderCiz(); });
         }, "hpmb");
         ip.setAttribute("aria-label", "Telefonda sırada bekleyen otomatik SMS'leri iptal et"); nodes.push(ip);
       }
