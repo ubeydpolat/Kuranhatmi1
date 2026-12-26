@@ -705,6 +705,39 @@ HPTon.uygula();
   }
   function ileriYaz(b) { var n = ileriKal(); b.disabled = n > 0; b.textContent = "✓ Okudum" + (n ? " (" + n + " sn sonra)" : ""); }
   var ILERI_NOT = "Bu yerin günü henüz gelmedi. Okuduysanız düğme 1 dakika dolunca açılır; işaretlerseniz o gün okunmuş sayılır.";
+  /* Yüzen “✓ Okudum” ve çıkarken sorulan soru: hatim yerlerinde (TK) ve Şahsî hatimde (shSon) ortak.
+     kapali(): düğme çıkmasın (işaretli ya da bekleme sürüyor); isaretle(): işaretler ve kutlar; don(): sonra ana ekrana döner.
+     cikisSor işlevini döndürür. */
+  function okudumKur(kapali, isaretle, don) {
+    /* Okunan yerin son satırı göründüğü hâlde sondaki “✓ Okudum” ekranda değilse (son sayfada boşluk vb.)
+       altta küçük “✓ Okudum” düğmesi belirir. Sona gelinip işaretlenmeden geri çıkılırsa bir kez sorulur. */
+    var sonaGeldi = false, yz = document.createElement("button");
+    yz.type = "button"; yz.id = "okdYuzen"; yz.textContent = "✓ Okudum"; yz.hidden = true;
+    yz.onclick = function () { yz.hidden = true; isaretle(); don(); };
+    document.body.appendChild(yz);
+    function yuzenBak() {
+      var ic = document.getElementById("icerik"), S = ic ? ic.querySelectorAll(".sayfa .serit, .sayfa, .dua .serit") : [], sn = S[S.length - 1];
+      if (!sn || !ic.querySelector(".son") || kapali()) { yz.hidden = true; return; }
+      var R = sn.getClientRects(), alt = R.length ? R[R.length - 1].bottom : sn.getBoundingClientRect().bottom;
+      var sonda = alt < innerHeight - 20; if (sonda) sonaGeldi = true;
+      if (document.querySelector(".tkrMod, .perde")) { yz.hidden = true; return; }
+      var b = ic.querySelector(".okd"), r = b && b.getBoundingClientRect();
+      yz.hidden = !(sonda && !(r && r.top < innerHeight - 20 && r.bottom > 0));
+    }
+    var yzIs = 0; addEventListener("scroll", function () { if (!yzIs) yzIs = requestAnimationFrame(function () { yzIs = 0; yuzenBak(); }); }, { passive: true });
+    addEventListener("resize", yuzenBak); setInterval(yuzenBak, 1500);
+    /* geri: sona gelip işaretlemeden çıkarken sor; true → soru gösterildi (çıkış onda) */
+    function cikisSor(devam) {
+      if (!sonaGeldi || kapali() || document.querySelector(".tkrOnay")) return false;
+      var o = document.createElement("div"); o.className = "tkrOnay";
+      o.innerHTML = '<div><p>Okumanızı bitirdiniz mi?</p><div class="bt"><button type="button" class="vz">Henüz değil</button><button type="button" class="ev">✓ Okudum</button></div></div>';
+      o.querySelector(".vz").onclick = function () { o.remove(); devam(); };
+      o.querySelector(".ev").onclick = function () { o.remove(); isaretle(); setTimeout(devam, 1600); };
+      o.onclick = function (e) { if (e.target === o) o.remove(); };
+      document.body.appendChild(o); return true;
+    }
+    return cikisSor;
+  }
   var TK = (function () {
     if (!OKUYUCU) return null;
     var HZAD = ["İstiğfar ve Sureler", "Cevşen 1", "Cevşen 2", "E. Kudsiye 1", "E. Kudsiye 2", "D. Nur 1", "D. Nur 2", "Sekine", "M. Kur'an 1", "M. Kur'an 2", "Tahmidiye", "H. Hülasa 1", "H. Hülasa 2", "Son Dualar"];
@@ -921,36 +954,10 @@ HPTon.uygula();
       var sn = ic.querySelector(".son"), p = sn.querySelector("p"); if (p) p.insertAdjacentElement("afterend", son()); else sn.appendChild(son());
       ozet();
     }
-    /* Okunan yerin son satırı göründüğü hâlde sondaki “✓ Okudum” ekranda değilse (son sayfada boşluk vb.)
-       altta küçük “✓ Okudum” düğmesi belirir. Sona gelinip işaretlenmeden geri çıkılırsa bir kez sorulur. */
-    var sonaGeldi = false, yz = document.createElement("button");
-    yz.type = "button"; yz.id = "okdYuzen"; yz.textContent = "✓ Okudum"; yz.hidden = true;
-    yz.onclick = function () { yz.hidden = true; isaretle(A, 1); yenile(); kutlama(); anaDon(); };
     /* “Okudum”dan sonra kutlama kapanınca kendiliğinden okuma ana ekranına dönülür */
     var anaDonZ = 0;
     function anaDon() { if (!GERI) return; clearTimeout(anaDonZ); anaDonZ = setTimeout(function () { if (!document.querySelector(".tkrMod, .tkrOnay")) geriAsil(); }, 7000); }
-    document.body.appendChild(yz);
-    function yuzenBak() {
-      var ic = document.getElementById("icerik"), S = ic ? ic.querySelectorAll(".sayfa .serit, .sayfa, .dua .serit") : [], sn = S[S.length - 1];
-      if (!sn || !ic.querySelector(".son") || isaretli(A) || ileriKal()) { yz.hidden = true; return; }
-      var R = sn.getClientRects(), alt = R.length ? R[R.length - 1].bottom : sn.getBoundingClientRect().bottom;
-      var sonda = alt < innerHeight - 20; if (sonda) sonaGeldi = true;
-      if (document.querySelector(".tkrMod, .perde")) { yz.hidden = true; return; }
-      var b = ic.querySelector(".okd"), r = b && b.getBoundingClientRect();
-      yz.hidden = !(sonda && !(r && r.top < innerHeight - 20 && r.bottom > 0));
-    }
-    var yzIs = 0; addEventListener("scroll", function () { if (!yzIs) yzIs = requestAnimationFrame(function () { yzIs = 0; yuzenBak(); }); }, { passive: true });
-    addEventListener("resize", yuzenBak); setInterval(yuzenBak, 1500);
-    /* geri: sona gelip işaretlemeden çıkarken sor; true → soru gösterildi (çıkış onda) */
-    function cikisSor(devam) {
-      if (!sonaGeldi || isaretli(A) || ileriKal() || document.querySelector(".tkrOnay")) return false;
-      var o = document.createElement("div"); o.className = "tkrOnay";
-      o.innerHTML = '<div><p>Okumanızı bitirdiniz mi?</p><div class="bt"><button type="button" class="vz">Henüz değil</button><button type="button" class="ev">✓ Okudum</button></div></div>';
-      o.querySelector(".vz").onclick = function () { o.remove(); devam(); };
-      o.querySelector(".ev").onclick = function () { o.remove(); isaretle(A, 1); yenile(); kutlama(); setTimeout(devam, 1600); };
-      o.onclick = function (e) { if (e.target === o) o.remove(); };
-      document.body.appendChild(o); return true;
-    }
+    var cikisSor = okudumKur(function () { return isaretli(A) || ileriKal(); }, function () { isaretle(A, 1); yenile(); kutlama(); }, anaDon);
     if (ileride && !isaretli(A)) ileriBasla(NS + A.id, function () { yenile(); });
     /* okuma ölçümü (oku/takip.js): okunan yer; başka cüze geçildiyse null */
     function olcY(p) { return { pano: tur !== "k" ? PANO_TUR : q.get("hf") === "1" ? "kuranhf" : q.get("ay") === "1" || q.get("ayl") === "1" ? "kuran30" : "kuran",
@@ -1099,7 +1106,7 @@ HPTon.uygula();
     }
     if (history.length > 1 + ek) history.go(-(1 + ek)); else location.href = "../";
   }
-  $("#geri").onclick = function () { if (!(TK && TK.cikisSor && TK.cikisSor(geriAsil))) geriAsil(); };
+  $("#geri").onclick = function () { var sor = TK ? TK.cikisSor : shCikis; if (!(sor && sor(geriAsil))) geriAsil(); };
   function geriAsil() {
     if (GERI && /^https?:\/\/ubeydpolat\.github\.io\//.test(GERI)) {
       /* Okumaya bu sayfadan gelindiyse geçmişte geri gidilir; yeni kayıt eklenmez.
@@ -2079,23 +2086,35 @@ HPTon.uygula();
   var PQ = q.get("p");
   /* Şahsî Kur'an Hatmi (?sh=1&se=son sayfa): kişinin kendi hatminin o günkü sayfaları; sondaki "✓ Okudum" ilerlemeyi bu telefonda saklar (hp_sahsi) */
   var SH = q.get("sh") === "1", SH_SE = Math.min(604, parseInt(q.get("se") || "0", 10) || 0);
+  var shCikis = null;   /* çıkarken “Okumanızı bitirdiniz mi?” (okudumKur) */
   function shSon() {
     var sn = document.querySelector("#icerik .son"); if (!sn || !SH_SE) return;
     var h = sn.querySelector("h3"); if (h) h.textContent = "Okumanızın sonu";
     var w = document.createElement("div"); w.className = "tkok"; w.style.marginTop = "12px";
     var S = function () { try { return JSON.parse(LS.get("hp_sahsi") || "null"); } catch (e) { return null; } }, shZ = 0;
+    var okundu = function () { var x = S(); return !x || x.pos >= SH_SE; }, once = null;
+    var isaretle = function () {
+      var y = S(); if (!y) return;
+      once = { pos: y.pos || 0, okG: y.okG };
+      y.pos = Math.max(y.pos || 0, SH_SE); y.okG = BUGUN; LS.set("hp_sahsi", JSON.stringify(y)); ciz(); kutlama();
+    };
+    var don = function () { if (GERI) { clearTimeout(shZ); shZ = setTimeout(geriAsil, 7000); } };   /* biraz sonra okuma ana ekranına dönülür */
+    /* yanlışlıkla dokunulduysa: bu sayfada konan işaret geri alınır, hatim önceki yerine döner */
+    var geriAl = function () {
+      var y = S(); clearTimeout(shZ); if (!y || !once) return;
+      y.pos = once.pos; if (once.okG == null) delete y.okG; else y.okG = once.okG;
+      once = null; LS.set("hp_sahsi", JSON.stringify(y)); ciz();
+    };
     var ciz = function () {
       var x = S();
       w.innerHTML = x && x.pos >= SH_SE ? '<p class="tkt">✓ Okundu olarak işaretlendi. Allah kabul etsin.</p>' : '<button class="d okd" type="button">✓ Okudum</button>';
-      var b = w.querySelector("button"); if (b) b.onclick = function () {
-        var y = S(); if (!y) return;
-        y.pos = Math.max(y.pos || 0, SH_SE); y.okG = BUGUN; LS.set("hp_sahsi", JSON.stringify(y)); ciz();
-        if (GERI) shZ = setTimeout(geriAsil, 7000);   /* biraz sonra okuma ana ekranına dönülür */
-      };
+      var b = w.querySelector("button"); if (b) b.onclick = function () { isaretle(); don(); };
       /* okununca sonraki sayfalara geçiş: ana ekrandaki şahsî hatim sıradaki yeri açar (okunan ilerleme olarak sayılır) */
       if (!b && GERI) { var nb = document.createElement("button"); nb.type = "button"; nb.className = "d"; nb.textContent = "Sonraki sayfaları oku ›";
         nb.onclick = function () { clearTimeout(shZ); location.replace(GERI.split("#")[0] + "#shSonraki"); }; w.appendChild(nb); }
+      if (!b && once) { var gb = document.createElement("button"); gb.type = "button"; gb.className = "kucuk"; gb.textContent = "Okumadım, işareti kaldır"; gb.onclick = geriAl; w.appendChild(gb); }
     };
+    if (!shCikis) shCikis = okudumKur(okundu, isaretle, don);
     ciz(); var p = sn.querySelector("p"); if (p) p.insertAdjacentElement("afterend", w); else sn.appendChild(w);
   }
   function sa(x) { var m = String(x).split("."); return (+m[0]) * 1000 + (+m[1]); }
