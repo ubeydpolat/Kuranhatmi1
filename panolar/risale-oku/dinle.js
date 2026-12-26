@@ -3,6 +3,8 @@
    DEPO/<kod>/<s>.mp3    sayfanın kaydı (yapay zekâ sesi); Cloudflare'deki depoda
    ses/<kod>/<s>.json    {k:[[paragraf, harf sırası, uzunluk, başlangıç sn, bitiş sn, cümle no], …]}
    Osmanlıca kitap (kod başında "os") aynı kitabın Latince kaydını çalar; yalnız json'u ayrıdır.
+   Sayfaları Latincesinden farklı olan Osmanlıca kitapta (Envâr tertibi; liste.json: yer) kayıt yine Latince sayfanındır: s kaydın
+   numarasıdır, kelimenin durduğu kitap sayfası k satırının sonuna eklenir; ses/<kod>/yer.json: {kitap sayfası: [kayıt, başladığı sn]}
    Yer, kitap metnindeki harf sırasıyla kayıtlıdır: sesi olan sayfanın metni değişirse json da yenilenmeli.
    Kitaptan çıkınca ses oku/ses.js ile sürer; kitaba dönünce buradaki çubuk aynı sesi devralır.
    Okunan yer metne dokunmadan, üstteki ince bir katmanla (#dnKat) gösterilir. */
@@ -14,7 +16,7 @@
   var al = function (k, y) { try { var v = localStorage.getItem(k); return v === null ? y : v; } catch (e) { return y; } };
   var koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var HIZ = [0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5];
-  var kod, kitap, M, SES = [], a = null, cub = null, kat = null, s = 0, K = [], simdi = -1, cizT = 0, kare = 0, elle = 0, istek = 0, dug = null, bakilan = 0, takipte = true;
+  var kod, kitap, M, SES = [], a = null, cub = null, kat = null, s = 0, K = [], simdi = -1, cizT = 0, kare = 0, elle = 0, istek = 0, dug = null, bakilan = 0, YER = null, takipte = true;
   var takip = function () { var v = al("rk_ses_takip", "kelime"); return v === "cumle" || v === "yok" ? v : "kelime"; };
   var arka = function () { return al("rk_ses_arka", "1") !== "0"; };
   var hiz = function () { var v = +al("rk_ses_hiz", 1); return HIZ.indexOf(v) >= 0 ? v : 1; };
@@ -40,10 +42,17 @@
 
   /* ---------- metinde takip ---------- */
   function sil() { if (kat) kat.innerHTML = ""; }
+  function yeri(i) { return K[i][6] || s; }   /* i. kelimenin durduğu kitap sayfası */
+  /* okunan kitap sayfası */
+  function okunan() {
+    if (!YER) return s;
+    if (simdi >= 0 && K[simdi]) return yeri(simdi);
+    return Object.keys(YER).filter(function (x) { return YER[x][0] === s; }).map(Number).sort(function (x, y) { return x - y; })[0] || 0;
+  }
   function kutular(i) {
     var c = takip() === "cumle", L = c ? K.filter(function (x) { return x[5] === K[i][5]; }) : [K[i]], P = {}, R = [];
-    L.forEach(function (x) { var y = P[x[0]] || (P[x[0]] = [x[1], 0]); y[1] = x[1] + x[2]; });
-    Object.keys(P).forEach(function (ix) { var p = M.paragraf(s, ix); if (p) R = R.concat(M.kutular(p, P[ix][0], P[ix][1] - P[ix][0])); });
+    L.forEach(function (x) { var n = (x[6] || s) + ":" + x[0], y = P[n] || (P[n] = [x[1], 0]); y[1] = x[1] + x[2]; });
+    Object.keys(P).forEach(function (n) { var b = n.split(":"), p = M.paragraf(b[0], b[1]); if (p) R = R.concat(M.kutular(p, P[n][0], P[n][1] - P[n][0])); });
     return M.satirlar(R);   /* satırların zemini üst üste binmez */
   }
   function ciz(kaydir) {
@@ -53,7 +62,7 @@
     var R = kutular(simdi), h = "", c = takip() === "cumle"; kat.className = c ? "cumle" : "";
     R.forEach(function (r) { h += '<div style="left:' + (r.left + scrollX - (c ? 0 : 2)).toFixed(1) + "px;top:" + (r.top + scrollY).toFixed(1) + "px;width:" + (r.width + (c ? 0 : 4)).toFixed(1) + "px;height:" + r.height.toFixed(1) + 'px"></div>'; });
     kat.innerHTML = h;
-    if (kaydir && R.length) goster(M.kutular(M.paragraf(s, K[simdi][0]), K[simdi][1], K[simdi][2])[0] || R[0]);
+    if (kaydir && R.length) { var pr = M.paragraf(yeri(simdi), K[simdi][0]); goster(pr && M.kutular(pr, K[simdi][1], K[simdi][2])[0] || R[0]); }
   }
   /* okunan yer ekrandan çıkınca sayfa kayar; okuyucu kendisi gezinirken 6 sn beklenir */
   function goster(r) {
@@ -104,9 +113,9 @@
   }
   /* okunan sayfaya git ve oradan takip et */
   function yereGit() {
-    takipte = true; elle = 0; var e = document.getElementById("s" + s);
-    if (e && bakilan !== s) { if (window.rkSayfaAc) rkSayfaAc(e); e.scrollIntoView({ block: "start" }); }
-    if (simdi < 0 && K.length) simdi = bul(a.currentTime);
+    takipte = true; elle = 0; if (simdi < 0 && K.length) simdi = bul(a.currentTime);
+    var n = okunan(), e = document.getElementById("s" + n);
+    if (e && bakilan !== n) { if (window.rkSayfaAc) rkSayfaAc(e); e.scrollIntoView({ block: "start" }); }
     ciz(true);
   }
   function git(t) { a.currentTime = t; takipte = true; elle = 0; simdi = bul(t); ciz(true); yaz(); }
@@ -126,7 +135,7 @@
     if (!navigator.mediaSession || !window.MediaMetadata) return;
     var m = navigator.mediaSession;
     try {
-      m.metadata = new MediaMetadata({ title: kitap.ad + " · Sayfa " + s, artist: "Sesli okuma (yapay ses)" });
+      m.metadata = new MediaMetadata({ title: kitap.ad + (YER ? "" : " · Sayfa " + s), artist: "Sesli okuma (yapay ses)" });
       m.setActionHandler("play", cal); m.setActionHandler("pause", function () { a.pause(); });
       m.setActionHandler("previoustrack", function () { cumle(-1); }); m.setActionHandler("nexttrack", function () { cumle(1); });
     } catch (e) {}
@@ -140,18 +149,26 @@
     a.addEventListener("playing", function () { if (cub) cub.querySelector(".oy").classList.remove("bek"); });
     a.addEventListener("ended", function () {
       if (!cub) return;   /* çubuk yokken sayfayı ses.js çevirir */
-      var n = SES.indexOf(s + 1) >= 0 ? s + 1 : 0;
-      if (n) { ac(n); return; }
+      if (SES.indexOf(s + 1) >= 0) { kayit(s + 1, 0); return; }
       a.currentTime = 0; simdi = -1; sil(); yaz(); ipucu("Bu sayfanın kaydı bitti");
     });
   }
+  function sesiVar(sayfa) { return YER ? !!YER[sayfa] : SES.indexOf(sayfa) >= 0; }
   function ac(sayfa) {
-    if (a && s === sayfa && K.length) { cal(); return; }
+    if (!YER) { kayit(sayfa, 0); return; }
+    var y = YER[sayfa]; if (!y) return;
+    if (a && s === y[0] && K.length) { if (okunan() !== sayfa) git(y[1]); cal(); return; }
+    kayit(y[0], y[1]);
+  }
+  /* n. kaydı bas. saniyeden çalar */
+  function kayit(n, bas) {
+    if (a && s === n && K.length) { cal(); return; }
     bagla(); takipte = true;
     if (window.rkAkar && rkAkar()) { var o = document.querySelector("#okKon .oyna"); if (o) o.click(); }   /* kendiliğinden kaydırma ile birlikte çalışmaz */
-    s = sayfa; K = []; simdi = -1; sil(); elle = 0; var no = ++istek;
+    s = n; K = []; simdi = -1; sil(); elle = 0; var no = ++istek;
     var kl = DEPO + kod.replace(/^os/, "") + "/";
-    a.src = kl + s + ".mp3" + SUR; cubuk(); if (window.HPSes) HPSes.sahiplen({ k: kod, ad: kitap.ad, s: s, b: kl, v: SUR, g: new URLSearchParams(location.search).get("geri") || "" });
+    a.src = kl + s + ".mp3" + SUR; cubuk(); if (window.HPSes) HPSes.sahiplen({ k: kod, ad: kitap.ad, s: s, y: YER ? 1 : 0, b: kl, v: SUR, g: new URLSearchParams(location.search).get("geri") || "" });
+    if (bas) { a.currentTime = bas; a.addEventListener("loadedmetadata", function () { if (no === istek && a.currentTime < bas - 1) a.currentTime = bas; }, { once: true }); }
     cal(); kilitEkrani();   /* dokunuşla aynı anda başlatılmalı, yoksa telefon sesi engeller */
     zamanlar(no);
   }
@@ -169,7 +186,7 @@
     bagla(); var ayni = s === d.s && K.length, q = new URLSearchParams(location.search), no = ++istek, izlerdi = cub && takipte;   /* geri tuşuyla önbellekten açılan sayfa */
     s = d.s; simdi = -1; elle = 0; cubuk(); HPSes.sahiplen(); yaz(); kilitEkrani();
     /* kitap belli bir yerden açıldıysa ekran orada kalır; okuyucu okunan sayfaya gelince ya da çubuktaki süreye dokununca takip başlar */
-    takipte = false; if (!(+q.get("s") || q.get("ay") === "1") || +q.get("s") === s || izlerdi) setTimeout(function () { if (no === istek && !elle) yereGit(); }, 450);
+    takipte = false; if (!(+q.get("s") || q.get("ay") === "1") || +q.get("s") === okunan() || izlerdi) setTimeout(function () { if (no === istek && !elle) yereGit(); }, 450);
     if (ayni) donBasla(); else { K = []; sil(); zamanlar(no); }
   }
   function kapat() {
@@ -205,18 +222,28 @@
   ["touchmove", "wheel"].forEach(function (t) { addEventListener(t, function () { elle = Date.now(); }, { passive: true }); });
   addEventListener("resize", function () { if (cub) ciz(false); });
 
+  /* 5, 6, 7, 12: "5-7, 12" */
+  function aralik(L) {
+    var o = []; L.forEach(function (n) { var z = o[o.length - 1]; if (z && n - z[1] <= 1) z[1] = n; else o.push([n, n]); });
+    return o.map(function (x) { return x[0] === x[1] ? x[0] : x[0] + "-" + x[1]; }).join(", ");
+  }
   /* "Dinle", ekrana dokununca alttan çıkan kaydırma çubuğundadır; yalnız sesi olan sayfada görünür */
-  function dugYaz() { if (dug) dug.hidden = SES.indexOf(bakilan) < 0; }
+  function dugYaz() { if (dug) dug.hidden = !sesiVar(bakilan); }
 
   window.rkDinle = {
     /* ekrandaki sayfa değişince çağrılır */
-    sayfa: function (n) { bakilan = n; if (n === s) takipte = true; dugYaz(); },
+    sayfa: function (n) { bakilan = n; if (s && n === okunan()) takipte = true; dugYaz(); },
     /* kitap yazılınca çağrılır. metin: {paragraf(s, ix), kutular(p, off, len), satirlar(kutular)} */
     kur: function (k, kt, metin) {
       kod = k; kitap = kt; M = metin;
-      if (window.HPSes) { HPSes.donus = devral; if (HPSes.durum()) devral(HPSes.durum()); }
+      var os = /^os/.test(kod), bak = function () { if (window.HPSes) { HPSes.donus = devral; if (HPSes.durum()) devral(HPSes.durum()); } };
+      if (!os) bak();
       fetch(KOK + "liste.json").then(function (r) { return r.ok ? r.json() : {}; }).then(function (L) {
         SES = L[kod] || [];
+        if ((L.yer || []).indexOf(kod) < 0) return null;
+        return fetch(KOK + kod + "/yer.json" + SUR + "." + SES.length).then(function (r) { if (!r.ok) throw 0; return r.json(); });
+      }).then(function (y) { YER = y; }).catch(function () { SES = []; }).then(function () {
+        if (os) bak();   /* süren ses, sayfa ile kaydın eşlemesi bilinince devralınır */
         var kon = document.getElementById("okKon"); if (!SES.length || !kon) return;
         dug = document.createElement("button"); dug.type = "button"; dug.className = "dnB"; dug.setAttribute("aria-label", "Dinle"); dug.innerHTML = (window.rkSim ? rkSim("🔊", 1) : "") + "<span>Dinle</span>";
         dug.onclick = function (e) { e.stopPropagation(); ac(bakilan); }; kon.insertBefore(dug, kon.firstChild); dugYaz();
@@ -224,8 +251,9 @@
     },
     /* menüden: ekrandaki sayfa; sesi yoksa hangi sayfaların dinlenebildiği söylenir */
     menu: function (sayfa) {
-      if (SES.indexOf(sayfa) >= 0) ac(sayfa);
-      else ipucu(SES.length ? "Bu sayfanın kaydı yok. Şimdilik " + SES.join(", ") + ". sayfa dinlenebiliyor." : "Bu kitap henüz seslendirilmedi");
+      var L = YER ? Object.keys(YER).map(Number).sort(function (x, y) { return x - y; }) : SES;
+      if (sesiVar(sayfa)) ac(sayfa);
+      else ipucu(L.length ? "Bu sayfanın kaydı yok. Şimdilik " + aralik(L) + ". sayfalar dinlenebiliyor." : "Bu kitap henüz seslendirilmedi");
     }
   };
 })();
