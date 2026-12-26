@@ -156,7 +156,8 @@
       if (YON && !bilinen && LISTE) listeAl().then(function (L) { var B = {}; L.forEach(function (s) { B[anahtar(s)] = 1; }); bilinen = B; }).catch(function () {});
       var ek = YON && window.HPGuncelEk;
       if (ek) return al(ek).then(function (r) { if (saat(r) < ekSaat) throw 0; ekSaat = saat(r); return r.text(); }).then(function (m) {
-        var o = ozet(m); if (ekTemel === null) ekTemel = o; else if (o !== ekTemel) dugme(o, ekSaat);
+        var o = ozet(m); if (ekTemel === null) { ekTemel = o; if (window.HPGuncelEkSaat && ekSaat > HPGuncelEkSaat) dugme(o, ekSaat); }   /* telefondaki eski kopya açılmış */
+        else if (o !== ekTemel) dugme(o, ekSaat);
       });
     }).catch(function () {}).then(function () { suruyor = false; });
   }
