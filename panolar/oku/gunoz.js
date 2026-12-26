@@ -1,10 +1,11 @@
 /* Hatim Panoları – okuma uygulaması: günlük özet bildirimi (Gençler ve Aile takibi).
-   İsteğe bağlıdır, ikisi ayrı ayrı açılır: Gençler sayfasında (yalnız yönetici) ve ☰ Menü → Aile takibi'nde (yalnız ebeveyn). Başlangıçta kapalıdır.
+   İsteğe bağlıdır, ikisi ayrı ayrı açılır: Gençler sayfasında (yalnız yönetici) ve ☰ Menü → Aile takibi'nde (yalnız ebeveyn).
+   Gençler başlangıçta açıktır (yönetici kapatabilir), Aile takibi kapalıdır.
    Saat AKSAM'dan sonra o günün, daha önce ise dünün özeti çıkar. Uygulama açılınca (ya da uygulamaya dönülünce) altta küçük bir bildirim görünür:
    dokununca içerik penceresi açılır, ✕ açmadan kapatır. İkisinde de o günün bildirimi bir daha çıkmaz; dokunulmazsa sonraki açılışta yine görünür.
    İçerik: yonetici.js gencOzet, aile.js gunOzet → { alt, h, dugme, git }; gösterilecek bir şey yoksa null.
    Günlük kart, pencere ya da başka sayfa açıkken görünmez; "Yenilik var" bildirimi (guncel.js #hpGuncel) varsa onun üstünde durur.
-   hp_gunoz: { genc: 1, aile: 1 } açık olanlar · hp_gunoz_gor: { genc: gün, aile: gün } kapatılan son özet */
+   hp_gunoz: { genc: 1|0, aile: 1|0 } (yoksa başlangıç hâli) · hp_gunoz_gor: { genc: gün, aile: gün } kapatılan son özet */
 (function () {
   "use strict";
   var ana = document.getElementById("liste"); if (!ana || window.HP_PANO_ONIZ || /[?&]onizleme=/.test(location.search)) return;
@@ -12,11 +13,11 @@
   var LSj = function (k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
   var LSs = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  var acik = function (t) { return !!LSj("hp_gunoz")[t]; };
+  var ILK = { genc: 1, aile: 0 }, acik = function (t) { var v = LSj("hp_gunoz")[t]; return !!(v == null ? ILK[t] : v) && (t !== "genc" || !!localStorage.getItem("hp_key")); };
   var bugun = function () { var d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
   var gunu = function () { return bugun() - (new Date().getHours() >= AKSAM ? 0 : 1); };   /* özeti gösterilecek gün */
   var kaynak = function (t) { var K = t === "genc" ? window.HPYon : window.HPAile; return K && K.gunOzet; };
-  var kutu = null, B = {}, suren = {}, son = {};   /* B: ekrandaki bildirimler { gun, e } */
+  var kutu = null, B = {}, suren = {}, son = {}, dene = {};   /* B: ekrandaki bildirimler { gun, e } */
 
   var st = document.createElement("style");
   st.textContent = "#gunOz{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:55;width:min(420px,calc(100vw - 20px));display:flex;flex-direction:column;gap:8px}#gunOz[hidden]{display:none}" +
@@ -57,14 +58,17 @@
   function bak(t) {
     if (!acik(t)) return kaldir(t);
     var gun = gunu(), f = kaynak(t);
-    if (!f || document.hidden || suren[t] || LSj("hp_gunoz_gor")[t] >= gun || (B[t] && B[t].gun === gun) || (son[t] && son[t].gun === gun && Date.now() - son[t].z < 6e5)) return;
-    kaldir(t); suren[t] = 1; son[t] = { gun: gun, z: Date.now() };   /* alınamazsa ya da boşsa 10 dakikadan önce yeniden sorulmaz */
-    f(gun).then(function (o) { if (o && acik(t) && gun === gunu() && !(LSj("hp_gunoz_gor")[t] >= gun)) koy(t, gun, o); }).catch(function () {}).then(function () { suren[t] = 0; });
+    if (!f) {   /* yonetici.js sayfadan sonra yüklenir; zayıf bağlantıda geç gelebilir */
+      dene[t] = (dene[t] || 0) + 1; if (dene[t] <= 60) setTimeout(function () { bak(t); }, 2000); return;
+    }
+    if (document.hidden || suren[t] || LSj("hp_gunoz_gor")[t] >= gun || (B[t] && B[t].gun === gun) || (son[t] && son[t].gun === gun && Date.now() - son[t].z < 6e5)) return;
+    kaldir(t); suren[t] = 1; son[t] = { gun: gun, z: Date.now() };   /* boşsa 10 dakikadan önce yeniden sorulmaz; alınamazsa 20 saniye arayla en çok 5 kez daha denenir */
+    f(gun).then(function (o) { if (o && acik(t) && gun === gunu() && !(LSj("hp_gunoz_gor")[t] >= gun)) koy(t, gun, o); }).catch(function () { delete son[t]; dene[t + gun] = (dene[t + gun] || 0) + 1; if (dene[t + gun] <= 5) setTimeout(function () { bak(t); }, 20000); }).then(function () { suren[t] = 0; });
   }
   function hepsi() { bak("genc"); bak("aile"); }
   window.HPGunOz = {
     TARIF: "Uygulamayı açtığınızda, akşam 9’dan sonra o günün, daha önce dünün özeti küçük bir bildirim olarak çıkar. Dokununca açılır, ✕ ile açmadan kapatılır.",
-    acik: acik, sec: function (t, v) { var A = LSj("hp_gunoz"); if (v) A[t] = 1; else delete A[t]; LSs("hp_gunoz", A); delete son[t]; bak(t); }
+    acik: acik, sec: function (t, v) { var A = LSj("hp_gunoz"); A[t] = v ? 1 : 0; LSs("hp_gunoz", A); delete son[t]; bak(t); }
   };
   setTimeout(hepsi, 2500);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(hepsi, 800); });
