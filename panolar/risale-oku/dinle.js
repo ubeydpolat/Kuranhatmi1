@@ -1,13 +1,14 @@
 /* Risale: sesli okuma (Dinle). Ses telefonda üretilmez; hazır kayıt çalınır.
    ses/liste.json        {"kitap kodu":[sesi olan sayfalar]}
-   ses/<kod>/<s>.mp3     sayfanın kaydı (yapay zekâ sesi)
+   DEPO/<kod>/<s>.mp3    sayfanın kaydı (yapay zekâ sesi); Cloudflare'deki depoda
    ses/<kod>/<s>.json    {k:[[paragraf, harf sırası, uzunluk, başlangıç sn, bitiş sn, cümle no], …]}
    Yer, kitap metnindeki harf sırasıyla kayıtlıdır: sesi olan sayfanın metni değişirse json da yenilenmeli.
    Okunan yer metne dokunmadan, üstteki ince bir katmanla (#dnKat) gösterilir. */
 (function () {
   "use strict";
   var KOK = (function () { try { return new URL("ses/", document.currentScript.src).href; } catch (e) { return "ses/"; } })();
-  var SUR = "?v=8";   /* bir sayfanın kaydı yenilenince artır: ses ile kelime zamanları aynı anda yenilensin */
+  var DEPO = "https://okuma-ses.ubeydpolat.workers.dev/";   /* mp3'ler GitHub'a sığmıyor (1 GB sınırı); Cloudflare R2'de durur */
+  var SUR = "?v=9";   /* bir sayfanın kaydı yenilenince artır: ses ile kelime zamanları aynı anda yenilensin */
   var al = function (k, y) { try { var v = localStorage.getItem(k); return v === null ? y : v; } catch (e) { return y; } };
   var koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var HIZ = [0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5];
@@ -137,7 +138,7 @@
     }
     if (window.rkAkar && rkAkar()) { var o = document.querySelector("#okKon .oyna"); if (o) o.click(); }   /* kendiliğinden kaydırma ile birlikte çalışmaz */
     s = sayfa; K = []; simdi = -1; sil(); elle = 0; var no = ++istek;
-    a.src = KOK + kod + "/" + s + ".mp3" + SUR; cubuk(); cal(); kilitEkrani();   /* dokunuşla aynı anda başlatılmalı, yoksa telefon sesi engeller */
+    a.src = DEPO + kod + "/" + s + ".mp3" + SUR; cubuk(); cal(); kilitEkrani();   /* dokunuşla aynı anda başlatılmalı, yoksa telefon sesi engeller */
     fetch(KOK + kod + "/" + s + ".json" + SUR).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { if (no === istek) { K = d.k || []; donBasla(); } })
       .catch(function () { if (no === istek && cub) ipucu("Okunan yer gösterilemiyor, ses devam ediyor"); });
   }
