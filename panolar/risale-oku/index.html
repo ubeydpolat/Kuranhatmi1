@@ -17,7 +17,7 @@
 <script src="baslik.js?v=20261226a"></script>
 <script src="resim.js?v=20261225a"></script>
 <script src="dinle.js?v=20261226f"></script>
-<script src="yer.js?v=20261226a"></script>
+<script src="yer.js?v=20261226b"></script>
 <script>
 /* Renk tonları: 🌙/☀️ düğmesine basılı tutunca gündüz ve gece için ayrı ton seçilir (hp_ton_g / hp_ton_k); diğer okuma sayfalarıyla ortak */
 window.HPTon = {
@@ -3360,7 +3360,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
 </script>
 <script>
 /* Okuma geçmişi (hp_gecmis): kuran-oku'daki ile aynı kayıt ve kurallar. Süre yalnız ekran açıkken ve son 5 dakikada dokunma/kaydırma
-   olduysa sayılır; 20 sn'den kısa okuma yazılmaz. Yalnız bu telefonda durur (☰ Menü → 📊 Okuma geçmişi, haftalık/aylık özet kartı). */
+   olduysa sayılır; 20 sn'den kısa okuma yazılmaz. Bu telefonda durur, yedeği oku/yedek.js alır (☰ Menü → 📊 Okuma geçmişi, haftalık/aylık özet kartı). */
 (function () {
   var t0 = Date.now(), id = "g" + t0, sn = 0, son = t0, P = {};
   var aktif = function () { son = Date.now(); };

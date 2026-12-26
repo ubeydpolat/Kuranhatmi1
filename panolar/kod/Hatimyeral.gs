@@ -1992,6 +1992,44 @@ const HatimYerAl = (function () {
     YENI.forEach(y => bildir_('🌱 ' + y.ad + ' bir süredir okumuyor', y.X.map(x => x.m).join('\n') + '\n\nKitaptan okuyup “Okudum” dememiş olabilir. Ayrıntı: Bugün → Gençler.', { tur: 'genc', pano: y.X.length === 1 ? y.X[0].pano : '', isim: y.ad, yer: y.X.length === 1 ? '' : y.X.length + ' hatim' }));
   }
 
+  // ===================== Okuma kayıtlarının yedeği (oku/yedek.js) =====================
+  /* "Okuma yedekleri" klasörü; her telefon için ayrı dosya: <ismin özeti>-<telefon numarasının özeti>.json = { z: an (ms), n: kayıt sayısı, c: telefon modeli, v: kayıtlar (yazı) }.
+     Yedek isme bağlıdır: ismi yazan okuyabilir (kullanıcının kararı, 26.12.2026). Yazma ve silme yalnız o telefonun kendi dosyasına olur (d: telefonda duran, tahmin edilemez numara; hiçbir cevapta verilmez).
+     Ortak kilit kullanılmaz: dosyalar ayrıdır, büyük yedekler öbür işlemleri bekletmesin. Bir isim için en yeni YEDEK_EN telefon tutulur. */
+  const YEDEK_EN = 4, YEDEK_BOY = 1000000, YEDEK_GUN = 400;
+  function yedekKlasor_(olustur) {
+    const P = props_(), id = P.getProperty('yedek_klasoru');
+    if (id) try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {}
+    const bul = () => { const it = klasor_().getFoldersByName('Okuma yedekleri'); while (it.hasNext()) { const x = it.next(); if (!x.isTrashed()) return x; } return null; };
+    const f = bul() || (olustur ? IC.kilitle_(() => bul() || klasor_().createFolder('Okuma yedekleri')) : null);
+    if (f) P.setProperty('yedek_klasoru', f.getId()); return f;
+  }
+  const yedekOzet_ = t => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'yedek|' + t, Utilities.Charset.UTF_8).map(x => ('0' + ((x + 256) % 256).toString(16)).slice(-2)).join('');
+  function yedek_(b) {
+    const ad = hsLow(hsTemiz(String(b.ad || '').slice(0, 80))), d = String(b.d || '');
+    if (ad.length < 2 || !/^[0-9a-f]{32}$/.test(d)) return { error: 'Geçersiz işlem' };
+    const kisi = yedekOzet_(ad + '|' + hsLow(hsTemiz(String(b.a || '').slice(0, 80)))).slice(0, 32), benim = kisi + '-' + yedekOzet_(d).slice(0, 16) + '.json';
+    const K = yedekKlasor_(b.op === 'yedekYaz'); if (!K) return b.op === 'yedekOku' ? { L: [] } : { ok: true };
+    const dosyalar = ara => { const L = []; for (const it = ara; it.hasNext();) { const f = it.next(); if (!f.isTrashed()) L.push(f); } return L.sort((x, y) => y.getLastUpdated() - x.getLastUpdated()); };
+    const hepsi = () => dosyalar(K.searchFiles("title contains '" + kisi + "' and trashed = false")).filter(f => f.getName().indexOf(kisi + '-') === 0);
+    if (b.op === 'yedekYaz') {
+      const v = String(b.v || ''); if (!/^\{"v":1,/.test(v) || v.length > YEDEK_BOY) return { error: 'Geçersiz yedek' };
+      const m = JSON.stringify({ z: Date.now(), n: Math.max(0, Math.min(99999, Math.round(+b.n) || 0)), c: String(b.c || '').replace(/[<>]/g, '').slice(0, 40), v: v });
+      const F = dosyalar(K.getFilesByName(benim));
+      if (F.length) { F[0].setContent(m); F.slice(1).forEach(f => f.setTrashed(true)); return { ok: true }; }
+      /* herkese açık adres: bir günde açılacak yeni yedek sayısı sınırlıdır, depo doldurulamaz */
+      const C = CacheService.getScriptCache(), ck = 'yedek_' + bugunStr_(), s = +C.get(ck) || 0; if (s >= YEDEK_GUN) return { error: 'Bugünlük sınır doldu' };
+      C.put(ck, String(s + 1), 21600);
+      K.createFile(benim, m, 'application/json'); hepsi().slice(YEDEK_EN).forEach(f => { if (f.getName() !== benim) f.setTrashed(true); });
+      return { ok: true };
+    }
+    if (b.op === 'yedekSil') { dosyalar(K.getFilesByName(benim)).forEach(f => f.setTrashed(true)); return { ok: true }; }
+    if (b.op !== 'yedekOku') return { error: 'Geçersiz işlem' };
+    const L = hepsi().slice(0, YEDEK_EN + 2).map(f => { try { const j = JSON.parse(f.getBlob().getDataAsString('UTF-8')); return j && j.v ? { ben: f.getName() === benim ? 1 : 0, j: j } : null; } catch (e) { return null; } }).filter(Boolean).sort((x, y) => y.j.z - x.j.z);
+    const sec = b.liste ? null : b.z ? L.filter(x => x.j.z === +b.z)[0] : L.filter(x => x.j.n > 0)[0] || L[0];   /* z yoksa en yeni dolu yedek */
+    return { L: L.map(x => ({ z: x.j.z, n: x.j.n, c: x.j.c, ben: x.ben })), v: sec ? sec.j.v : '' };
+  }
+
   // ===================== Aile takibi: ebeveyn, çocuğunun okumasını görür (oku/aile.js) =====================
   /* okuma-aile.json: { B: { <bağlantı no>: { s: çocuğun telefonundaki anahtarın özeti, t: kuruluş (ms), son: son gönderim (ms),
        v: [{ h: ebeveynin anahtarının özeti, g: son baktığı gün }], G: { <gün no>: { o: [[kitap, bölüm, sn]], i: [[pano, yer, ilk gün, son gün, işaretli mi, beklenen sn, okunan sn (sayfa başına sınırlı), geçen sn, sayfa, bakılan sayfa, kaçıncı sn'de işaretlendi (-1: bilinmiyor)]] } } } } }
@@ -2427,7 +2465,7 @@ const HatimYerAl = (function () {
     return { ok: true, sonuc: sonuc };
   }
 
-  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
+  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'yedekYaz', 'yedekOku', 'yedekSil', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
@@ -2890,6 +2928,7 @@ const HatimYerAl = (function () {
     if (/^genc/.test(b.op)) return genc_(ic, b);
     if (b.op === 'smsGecit') return smsGecit_(b);
     if (/^aile/.test(b.op)) return aile_(b);
+    if (/^yedek/.test(b.op)) return yedek_(b);
     if (b.op === 'okundu') return okundu_(b);
     if (b.op === 'okumaIsaret') return okumaIsaret_(ic, b);
     if (b.op === 'okuOner') return okuOner_(b);
@@ -2913,7 +2952,7 @@ const HatimYerAl = (function () {
   }
   /* Mubarekhatim kendi kilidi içindeyken çağırır */
   function bildirKilitli(konu, metin, kayit) { kilitD++; try { bildir_(konu, metin, kayit); } finally { kilitD--; } }
-  return { ISLEMLER: ISLEMLER, islem: islem, bildir: bildirKilitli, tekSeferlik: function () { tekSeferlik_(IC); try { kuyruk_(); } catch (e) {} try { onayTemizle_(); } catch (e) {} try { yenilikKuyruk_(); } catch (e) {} try { hataEski_(); } catch (e) {} try { maliyeFiyat_(); } catch (e) {} try { denetim_(IC); } catch (e) {} try { gencUyari_(IC); } catch (e) {} try { aileTemizle_(); } catch (e) {} }, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { hataAl_, hataEski_, hataTemiz_, aile_, aileTemizle_, genc_, gencEksik_, gencUyari_, okumaIsaret_, kuyruk_, yenilikKuyruk_, okuAyar_, pushAnahtar_, pushImza_, pushGonder_, push_, bildir_, al_, teklif_, sorumluIslem_, grupMi, hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_, eksikYerler_, denetim_, yerNo_ } };
+  return { ISLEMLER: ISLEMLER, islem: islem, bildir: bildirKilitli, tekSeferlik: function () { tekSeferlik_(IC); try { kuyruk_(); } catch (e) {} try { onayTemizle_(); } catch (e) {} try { yenilikKuyruk_(); } catch (e) {} try { hataEski_(); } catch (e) {} try { maliyeFiyat_(); } catch (e) {} try { denetim_(IC); } catch (e) {} try { gencUyari_(IC); } catch (e) {} try { aileTemizle_(); } catch (e) {} }, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { yedek_, hataAl_, hataEski_, hataTemiz_, aile_, aileTemizle_, genc_, gencEksik_, gencUyari_, okumaIsaret_, kuyruk_, yenilikKuyruk_, okuAyar_, pushAnahtar_, pushImza_, pushGonder_, push_, bildir_, al_, teklif_, sorumluIslem_, grupMi, hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_, eksikYerler_, denetim_, yerNo_ } };
 })();
 /* 30 Gün Hatmi takvimlerini yazan zamanlayıcının çağırdığı fonksiyon (elle de çalıştırılabilir) */
 function ayTakvimDevam() { Logger.log(JSON.stringify(HatimYerAl.ayTakvimCalis())); }
