@@ -1081,7 +1081,8 @@
      Zaman aralığı ve kitap seçilir; Tablo (her okuma), Toplam (kitaba göre), Günlük (güne göre). */
   function gecmisPanel() {
     var P = pencere("📊 Okuma geçmişi", 1), ic = P.ic;
-    var L = []; try { L = JSON.parse(LSg("hp_gecmis") || "[]") || []; } catch (e) {}
+    var L = [], al = function () { try { L = JSON.parse(LSg("hp_gecmis") || "[]") || []; } catch (e) {} }; al();
+    addEventListener("hpgecmis", function f() { if (ic.isConnected) { al(); ciz(); } else removeEventListener("hpgecmis", f); });   /* bir günün sayfa sayısı silindi (sure.js) */
     var AY = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"], GN = ["Pz", "Pzt", "Sa", "Çr", "Pr", "Cu", "Ct"];
     var sure = function (s) { s = Math.round(s); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + " sa " + m + " dk" : m ? m + " dk" : s + " sn"; };
     var gun = function (t) { var d = new Date(t); return d.getDate() + " " + AY[d.getMonth()] + " " + GN[d.getDay()]; };
