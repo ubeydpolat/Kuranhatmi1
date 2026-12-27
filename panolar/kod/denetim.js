@@ -18,6 +18,8 @@ function dosyaBak() {
     const s = fs.readFileSync(f, "utf8");
     if (/^(<{7} |>{7} )/m.test(s)) sorun(ad, "birleştirme işareti kalmış (<<<<<<<)");
     if (/\.(json|webmanifest)$/.test(f)) { try { JSON.parse(s); } catch (e) { sorun(ad, "bozuk JSON: " + e.message.slice(0, 120)); } }
+    /* iOS 16.4 öncesi (?<=…) ve (?<!…) tanımaz, sayfanın bütün programı durur; yönetici panoları (kuran, ucaylar, cevsen) hariç */
+    if (/\.(js|html)$/.test(f) && !/^(kod|kuran|ucaylar|cevsen)\//.test(path.relative(PAN, f).split(path.sep).join("/")) && /\(\?<[=!][^…]/.test(s)) sorun(ad, "eski iPhone'larda açılmaz: (?<= ya da (?<! kullanılmış");
     if (/\.(js|gs)$/.test(f)) {
       let y = f; if (/\.gs$/.test(f)) { y = path.join(gecici, path.basename(f) + ".js"); fs.writeFileSync(y, s); }
       try { execFileSync(process.execPath, ["--check", y], { stdio: "pipe" }); } catch (e) { sorun(ad, "yazım hatası: " + String(e.stderr).split("\n").filter(l => /Error/.test(l))[0]); }
