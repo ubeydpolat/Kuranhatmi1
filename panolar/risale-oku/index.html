@@ -417,7 +417,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   /* Açık kitaplar penceresi: kapak, ad ve kaldığı yer; okunan kitap altın çerçeveli */
   .akS { display:flex; align-items:center; gap:6px; margin-bottom:7px; }
   .akS .menuI { flex:1; min-width:0; margin:0; padding:5px 10px; gap:12px; }
-  .akS img { flex:none; width:31px; height:48px; object-fit:contain; }
+  .akS img { flex:none; width:36px; height:48px; object-fit:contain; }
   .akS b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .akS b small { display:block; margin-top:2px; font-size:.85rem; font-weight:600; overflow:hidden; text-overflow:ellipsis; }
   .akS.simdi .menuI { border-color:#d9ad3f; box-shadow:0 0 0 1px #d9ad3f; cursor:default; }
@@ -3272,7 +3272,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         var L = acikKitaplar(), kap = p.querySelector(".akL"); kap.innerHTML = "";
         L.forEach(function (x) {
           var bu = x.kod === KOD, r = document.createElement("div"); r.className = "akS" + (bu ? " simdi" : "");
-          r.innerHTML = '<button type="button" class="menuI"' + (bu ? ' aria-current="true"' : "") + '><img src="kapak/' + x.kod + '.webp?v=2" alt=""><b>' + esc(RISALE_ADLARI[x.kod]) + "<small>s. " + (bu ? yer.s + " · şu an okuduğunuz" : x.s + " · " + neZaman(x.t)) + "</small></b></button>" + (bu ? "" : '<button type="button" class="atB" aria-label="' + esc(RISALE_ADLARI[x.kod]) + ' kitabını listeden çıkar">✕</button>');
+          r.innerHTML = '<button type="button" class="menuI"' + (bu ? ' aria-current="true"' : "") + '><img src="kapak/' + x.kod + '.webp?v=3" alt=""><b>' + esc(RISALE_ADLARI[x.kod]) + "<small>s. " + (bu ? yer.s + " · şu an okuduğunuz" : x.s + " · " + neZaman(x.t)) + "</small></b></button>" + (bu ? "" : '<button type="button" class="atB" aria-label="' + esc(RISALE_ADLARI[x.kod]) + ' kitabını listeden çıkar">✕</button>');
           r.querySelector(".menuI").onclick = function () { if (bu) p.remove(); else kitabaGec(x.kod, yer); };
           if (!bu) r.querySelector(".atB").onclick = function () { var k = J(KAPK, {}); k[x.kod] = Date.now(); Jset(KAPK, k); ciz(); };
           kap.appendChild(r);

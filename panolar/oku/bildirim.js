@@ -442,7 +442,7 @@
       "kuran-oku/osman-taha-harfler.ttf", "kuran-oku/osman-taha-harekeler.ttf", "kuran-oku/osman-taha.woff2", "kuran-oku/scheherazade.woff2",
       "kuran-oku/veri/sureler.json", "kuran-oku/veri/hizbk.json?v=1", "evrad/hizb/metin.json?v=6", "evrad/tesbihat/", "evrad/tesbihat/metin.json?v=1", "risale-oku/", "risale-oku/baslik.js"];
     for (var i = 1; i <= 30; i++) L.push("kuran-oku/veri/" + (i < 10 ? "0" : "") + i + ".json");
-    RISALE_KOD.forEach(function (kod) { L.push("risale-oku/veri/" + kod + ".json", "risale-oku/kapak/" + kod + ".webp?v=2"); });
+    RISALE_KOD.forEach(function (kod) { L.push("risale-oku/veri/" + kod + ".json", "risale-oku/kapak/" + kod + ".webp?v=3"); });
     return caches.open("hp-v1").then(function (c) {
       var hata = 0;
       return L.reduce(function (p, u) {
