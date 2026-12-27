@@ -438,7 +438,7 @@
     if (!window.caches || !navigator.onLine) return Promise.resolve(false);
     var son = +LSg("hp_indir_t") || 0;
     if (!zorla && LSg("hp_indir_v") === INDIR_V && Date.now() - son < 7 * G) return Promise.resolve(true);
-    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/ayarlar.js", "oku/silsor.js", "oku/sira.js", "oku/bolum.js", "oku/tamsor.js", "oku/pinc.js", "oku/kitap.js", "oku/sure.js", "oku/yeral.js", "oku/gunyaz.js", "oku/sahsi.js", "oku/hizbk.js", "oku/gunluk.js", "oku/hata.js", "oku/ses.js", "oku/geri.js", "oku/guncel.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kagit-eskitme.webp", "ikon/kitap-evrad.webp", "ikon/kitap-risale-ana.webp", "ikon/kitap-kuran.webp", "ikon/kitap-hizb.webp", "ikon/kitap-hizbk.webp?v=2", "ikon/kitap-tesbihat.webp?v=3", "kuran-oku/veri/sure-bilgi.json",
+    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/ayarlar.js", "oku/silsor.js", "oku/sira.js", "oku/bolum.js", "oku/tamsor.js", "oku/pinc.js", "oku/kitap.js", "oku/ara.js", "oku/konu.json", "risale-oku/lugat.js", "risale-oku/lugat/kelime.json", "risale-oku/lugat/terkip.json", "oku/sure.js", "oku/yeral.js", "oku/gunyaz.js", "oku/sahsi.js", "oku/hizbk.js", "oku/gunluk.js", "oku/hata.js", "oku/ses.js", "oku/geri.js", "oku/guncel.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kagit-eskitme.webp", "ikon/kitap-evrad.webp", "ikon/kitap-risale-ana.webp", "ikon/kitap-kuran.webp", "ikon/kitap-hizb.webp", "ikon/kitap-hizbk.webp?v=2", "ikon/kitap-tesbihat.webp?v=3", "kuran-oku/veri/sure-bilgi.json",
       "kuran-oku/osman-taha-harfler.ttf", "kuran-oku/osman-taha-harekeler.ttf", "kuran-oku/osman-taha.woff2", "kuran-oku/scheherazade.woff2",
       "kuran-oku/veri/sureler.json", "kuran-oku/veri/hizbk.json?v=1", "evrad/hizb/metin.json?v=6", "evrad/tesbihat/", "evrad/tesbihat/metin.json?v=1", "risale-oku/", "risale-oku/baslik.js"];
     for (var i = 1; i <= 30; i++) L.push("kuran-oku/veri/" + (i < 10 ? "0" : "") + i + ".json");
@@ -718,6 +718,14 @@
     if (dugme) r.querySelector(".sd").onclick = f;
     return r;
   }
+  /* Ayarlar penceresinin altındaki satırlar. Düğme durumu gösterir: İndir → … → ✓ (indirilmişse ✓; dokununca yeniden indirir) */
+  function ayarEk() {
+    var iS = satir("📥", "İnternetsiz okuma", LSg("hp_indir_v") === INDIR_V ? "✓" : "İndir", function () {
+      var b = iS.querySelector(".sd"); b.textContent = "…";
+      indir(true).then(function (ok) { b.textContent = ok ? "✓" : "⚠ Tekrar"; });
+    });
+    return [iS, satir("🔐", "İzinler", null, izinPanel)];
+  }
   function ayarPanel() {
     var K = kuranYerleri(), C = cevsenTakvimleri(), P = pencere("☰ Menü"), ic = P.ic;
     /* Hatim al, bırak (yeral.js): Hatim al → yer alma sayfası; Hatim bırak → alınmış yerler, her birinde "Bırak" */
@@ -750,14 +758,9 @@
       }));
     };
     tekSatir("📅", "Takvime ekle", "Ekle", TK); tekSatir("🗓", "Senelik hatim çizelgesi", "Göster", CZ);
-    /* düğme durumu gösterir: İndir → … → ✓ (indirilmişse ✓; dokununca yeniden indirir) */
-    var iS = satir("📥", "İnternetsiz okuma", LSg("hp_indir_v") === INDIR_V ? "✓" : "İndir", function () {
-      var b = iS.querySelector(".sd"); b.textContent = "…";
-      indir(true).then(function (ok) { b.textContent = ok ? "✓" : "⚠ Tekrar"; });
-    });
-    var izS = satir("🔐", "İzinler", null, izinPanel);
-    if (window.HPAyarlar) ic.appendChild(satir("⚙️", "Ayarlar", null, function () { HPAyarlar.ac({ pencere: pencere, satir: satir }, [iS, izS]); }, "Renk, sayfa geçişi, satır arası"));   /* ayarlar.js */
-    else { ic.appendChild(iS); ic.appendChild(izS); }
+    var ek = ayarEk();
+    if (window.HPAyarlar) ic.appendChild(satir("⚙️", "Ayarlar", null, function () { HPAyarlar.ac({ pencere: pencere, satir: satir }, ek); }, "Renk, sayfa geçişi, satır arası"));   /* ayarlar.js */
+    else ek.forEach(function (r) { ic.appendChild(r); });
     ic.appendChild(satir("📘", "Kullanma talimatı", null, talimat));
     /* başka isimle açma (eskiden okuma yerleri listesinin sonundaydı) */
     if (LSg("hp_oku_ad") && window.okuIsimDegistir) ic.appendChild(satir("👤", "Başka isimle aç", null, function () { P.kapa(); window.okuIsimDegistir(); }));
@@ -1206,7 +1209,7 @@
   css.textContent += ".hpSg{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;box-sizing:border-box;border:1.5px solid #d9ad3f;border-radius:10px;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}.hpSg [fill='#d9ad3f']{fill:currentColor}.hpSg [stroke='#f3e3b5'],.hpSg [stroke='#d9ad3f']{stroke:currentColor}.hpSg [fill='#245e4a']{fill:var(--kart,#fbf0d6)}.hpSg [stroke='#245e4a']{stroke:var(--kart,#fbf0d6)}";
   document.head.appendChild(css);
 
-  window.HPBild = { pencere: pencere, ayir: ayir, izinPanel: izinPanel, durum: durum, durumYaz: durumYaz, kontrol: kontrol, indir: indir, ayarPanel: ayarPanel, arkaPlanKaydet: arkaPlanKaydet, plan: plan, kuranYerleri: kuranYerleri, diniGunler: diniGunler, cizelgeCiz: cizelgeCiz };
+  window.HPBild = { pencere: pencere, satir: satir, ayarEk: ayarEk, bildirimPanel: bildirimPanel, gecmisPanel: gecmisPanel, talimat: talimat, aksaklikPanel: aksaklikPanel, ayir: ayir, izinPanel: izinPanel, durum: durum, durumYaz: durumYaz, kontrol: kontrol, indir: indir, ayarPanel: ayarPanel, arkaPlanKaydet: arkaPlanKaydet, plan: plan, kuranYerleri: kuranYerleri, diniGunler: diniGunler, cizelgeCiz: cizelgeCiz };
   window.hpDurumYaz = durumYaz;
   /* Açılışta ve dakikada bir */
   setTimeout(function () { vakitYenile().then(function () { kontrol(); }); arkaPlanKaydet(); }, 2500);
