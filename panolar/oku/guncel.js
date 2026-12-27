@@ -11,6 +11,9 @@
      sayfalarda); sayfa bir sonraki açılışında zaten yenisiyle gelir. Sonra yayınlanan başka yenilik yine bildirilir.
    - "İçeriğini göster" yalnız yöneticide çıkar: degisiklik.json yönetici işlerini ve henüz "Göster"
      denmemiş yenilikleri de içerir, okuyucuya gösterilmez.
+   - Uygulandı haberi (yalnız yöneticide): yenilik kendiliğinden ya da başka bir yenilikle birlikte uygulanınca haber basılamadan
+     siliniyor, kaybolmuş gibi geliyordu (2026-12-27). Uygulanan ve henüz görülmemiş satırlar "2 yenilik uygulandı · İçeriğini
+     göster · ✕" diye çıkar; içeriği açılana ya da ✕ denene kadar her sayfada durur.
    HPGuncelEk: yöneticide ayrıca bakılan dosyanın adresi (Risale'de açık kitabın metni). HPGuncelEkIlk: açılan kopyanın yazısı.
      Yeni olup olmadığına yazısı karşılaştırılarak bakılır: sunucu her yayında bütün dosyaların saatini yeniler, saate bakılınca
      değişmemiş kitap için de "Yenilik var" çıkıyor, açıklaması bulunamıyordu (2026-12-27). */
@@ -91,6 +94,11 @@
       }) };
     });
   }
+  /* Yöneticinin gördüğü satırların özetleri. İlk açılışta liste sessizce kaydedilir; eski satırlar yenilik sayılmaz */
+  var GORULEN = "hp_guncel_gorulen";
+  function gorulen() { try { return JSON.parse(localStorage.getItem(GORULEN)); } catch (e) { return null; } }
+  function goruldu(L) { try { localStorage.setItem(GORULEN, JSON.stringify(L.slice(0, 120).map(function (s) { return ozet(anahtar(s)); }))); } catch (e) {} }
+  function gorulmeyen(L) { var G = gorulen(); return G ? L.slice(0, 60).filter(function (s) { return G.indexOf(ozet(anahtar(s))) < 0; }) : []; }
   /* ✕ ile kapatılanlar: { t: kapatılan yayının saati, L: [sayfa + içerik özeti] }. Saat öteki sayfalar için, özet aynı içerik
      sonraki bir yayında yeniden gelirse diye */
   var KAPALI = "hp_guncel_kapali", gelen = null;   /* gelen: bildirilen son yenilik { iz, saat } */
@@ -105,43 +113,63 @@
   function yalit(e) { ["touchstart", "touchmove", "touchend", "pointerdown", "pointermove", "pointerup", "mousedown", "wheel", "click"].forEach(function (o) { e.addEventListener(o, function (x) { x.stopPropagation(); }, { passive: true }); }); }
   function dugmeYap(yazi, stil, f) { var b = document.createElement("button"); b.type = "button"; b.textContent = yazi; b.style.cssText = "margin:0;border:0;background:transparent;cursor:pointer;min-height:44px;" + stil; b.onclick = f; return b; }
   /* Neyin değiştiğini anlatan pencere (dialog: telefonun geri tuşu da kapatır) */
-  function icerik() {
+  function icerik(uyg) {   /* uyg: uygulanmış satırlar; verilmezse bekleyen yenilik */
     var k = document.documentElement.getAttribute("data-theme") === "dark", d = document.createElement("dialog"), h = document.createElement("div"), ls = document.createElement("div"), r = document.createElement("div");
     var cizgi = "1px solid " + (k ? "rgba(255,255,255,.14)" : "#e8dcc2"), yazi = "font:600 15px/1.2 system-ui,sans-serif;flex:1;border-radius:12px;";
     d.style.cssText = "position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(400px,calc(100vw - 32px));max-height:70vh;padding:0;overflow:hidden;border-radius:18px;border:1px solid #d9ad3f;box-shadow:0 8px 32px rgba(0,0,0,.35);font:400 15px/1.45 system-ui,sans-serif;text-align:left;" + (k ? "background:#22324a;color:#f1ece0" : "background:#fffdf8;color:#1f2a26");
-    h.textContent = "Neler değişti?"; h.style.cssText = "padding:14px 18px 10px;font-weight:700;font-size:16px";
+    h.textContent = uyg ? "Uygulanan yenilikler" : "Neler değişti?"; h.style.cssText = "padding:14px 18px 10px;font-weight:700;font-size:16px";
     ls.style.cssText = "max-height:calc(70vh - 118px);overflow-y:auto;overscroll-behavior:contain;padding:0 18px"; r.style.cssText = "display:flex;gap:8px;padding:12px 14px 14px";
     var satir = function (m) { var p = document.createElement("div"); p.textContent = m; p.style.cssText = "padding:9px 0;overflow-wrap:anywhere;border-top:" + cizgi; ls.appendChild(p); };
     r.appendChild(dugmeYap("Kapat", yazi + "color:inherit;border:" + cizgi, function () { d.close(); }));
-    r.appendChild(dugmeYap("Şimdi uygula", yazi + "background:#245e4a;color:#fff", function () { d.close(); uygula(); }));
-    d.setAttribute("aria-label", "Neler değişti?"); d.appendChild(h); d.appendChild(ls); d.appendChild(r); yalit(d);
+    if (!uyg) r.appendChild(dugmeYap("Şimdi uygula", yazi + "background:#245e4a;color:#fff", function () { d.close(); uygula(); }));
+    d.setAttribute("aria-label", h.textContent); d.appendChild(h); d.appendChild(ls); d.appendChild(r); yalit(d);
     d.addEventListener("close", function () { d.remove(); });
     d.addEventListener("click", function (e) { if (e.target === d) d.close(); });   /* dışına dokunma */
-    satir("Bakılıyor…"); document.body.appendChild(d); d.showModal();
+    if (uyg) uyg.forEach(function (s) { satir(s.y); }); else satir("Bakılıyor…");
+    document.body.appendChild(d); d.showModal();
+    if (uyg) return;
     yeniler().then(function (c) { ls.textContent = ""; if (!c.L.length) satir("Bu yeniliğin açıklaması henüz yazılmamış. Son değişiklikler:"); (c.L.length ? c.L : c.son).forEach(function (s) { satir(s.y); }); })
       .catch(function () { ls.textContent = ""; satir("Liste alınamadı. İnternet bağlantınızı kontrol edip tekrar deneyin."); });
   }
-  function dugme(iz, saati) {
-    if (!YON) return;
-    var g = { iz: iz, saat: saati }, d = document.getElementById("hpGuncel");
-    if (kapatildi(g)) return;
-    gelen = g; if (d) return;
-    d = document.createElement("div"); d.id = "hpGuncel";
+  /* Alttaki şerit; D: düğmeler, bitti(): başka sayfada kapatıldıysa true */
+  function serit(yazi, D, kapatYazi, kapatF, bitti) {
+    var d = document.createElement("div"); d.id = "hpGuncel";
     d.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9999;box-sizing:border-box;width:max-content;max-width:calc(100vw - 12px);align-items:center;justify-content:center;white-space:nowrap;padding:0 4px 0 14px;background:#245e4a;color:#fff;border:1px solid #d9ad3f;border-radius:23px;box-shadow:0 4px 16px rgba(0,0,0,.3);font:600 13px/1.2 system-ui,sans-serif";
     var n = document.createElement("span"), stil = "font:600 13px/1.2 system-ui,sans-serif;color:#f3d68a;padding:0 7px;text-decoration:underline;text-underline-offset:3px;";
-    n.textContent = "Yenilik var"; n.style.marginRight = "5px"; d.appendChild(n);
-    d.appendChild(dugmeYap("İçeriğini göster", stil, icerik));
-    d.appendChild(dugmeYap("Şimdi uygula", stil, uygula));
-    var x = dugmeYap("✕", "font:600 15px/1 system-ui,sans-serif;color:#fff;min-width:36px;padding:0", function () { kapat(gelen); d.remove(); });
-    x.setAttribute("aria-label", "Kapat, bu yeniliği bir daha bildirme"); d.appendChild(x); yalit(d);
+    n.textContent = yazi; n.style.marginRight = "5px"; d.appendChild(n);
+    D.forEach(function (x) { d.appendChild(dugmeYap(x[0], stil, x[1])); });
+    var x = dugmeYap("✕", "font:600 15px/1 system-ui,sans-serif;color:#fff;min-width:36px;padding:0", function () { kapatF(); d.remove(); });
+    x.setAttribute("aria-label", kapatYazi); d.appendChild(x); yalit(d);
     /* küçük pencerelerin düğmelerini örtmesin; tam sayfa açılan Bildirimler, kitap menüsü gibi yerlerde görünür */
     var uy = function () { d.style.display = mesgul() && !document.querySelector(".yonK,.kpanel") || document.querySelector(".yonSoru,.hpSoru") ? "none" : "flex"; };
     uy(); document.body.appendChild(d);
     var z = setInterval(function () {
       if (!d.isConnected) return clearInterval(z);
-      if (kapatildi(gelen)) return d.remove();   /* başka sayfada kapatıldıysa */
+      if (bitti()) return d.remove();
       uy();
     }, 700);
+    return d;
+  }
+  var uygulanan = null;   /* "uygulandı" şeridi; bekleyen yenilik gelirse yerini ona bırakır */
+  function dugme(iz, saati) {
+    if (!YON) return;
+    var g = { iz: iz, saat: saati };
+    if (kapatildi(g)) return;
+    gelen = g;
+    if (uygulanan) { uygulanan.remove(); uygulanan = null; }
+    if (document.getElementById("hpGuncel")) return;
+    serit("Yenilik var", [["İçeriğini göster", function () { icerik(); }], ["Şimdi uygula", uygula]], "Kapat, bu yeniliği bir daha bildirme",
+      function () { kapat(gelen); listeAl().then(goruldu).catch(function () {}); }, function () { return kapatildi(gelen); });
+  }
+  function uygulandi(L) {
+    if (!gorulen()) return goruldu(L);
+    var Y = gorulmeyen(L); if (!Y.length) return;
+    if (uygulanan && uygulanan.isConnected) { if (uygulanan.sayi === Y.length) return; uygulanan.remove(); }
+    if (document.getElementById("hpGuncel")) return;   /* bekleyen yenilik */
+    var tamam = function () { goruldu(L); };
+    uygulanan = serit((Y.length > 1 ? Y.length + " yenilik" : "Yenilik") + " uygulandı", [["İçeriğini göster", function () { icerik(Y); tamam(); uygulanan.remove(); }]],
+      "Kapat", tamam, function () { return !gorulmeyen(L).length; });
+    uygulanan.sayi = Y.length;
   }
   /* neden: "acilis" | "donus" | "sure" */
   function yeniVar(iz, neden, saati) {
@@ -159,14 +187,15 @@
       var ilk = temel === null, eski = ilk ? !ayniMi(t) : t !== temel;
       if (eski) return sakla(kopya).then(function () { yeniVar(ozet(t), neden, saat(kopya)); });
       temel = t; sayfaSaat = Math.max(sayfaSaat, saat(kopya));
-      if (YON && !bilinen && LISTE) listeAl().then(function (L) { var B = {}; L.forEach(function (s) { B[anahtar(s)] = 1; }); bilinen = B; }).catch(function () {});
       var ek = YON && window.HPGuncelEk;
-      if (ek) return al(ek).then(function (r) { if (saat(r) < ekSaat) throw 0; ekSaat = saat(r); return r.text(); }).then(function (m) {
+      return (ek ? al(ek).then(function (r) { if (saat(r) < ekSaat) throw 0; ekSaat = saat(r); return r.text(); }).then(function (m) {
         var o = ozet(m); if (ekTemel !== null) { if (o !== ekTemel) dugme(o, ekSaat); return; }
         return Promise.resolve(window.HPGuncelEkIlk).then(function (a) {
           ekTemel = o; window.HPGuncelEkIlk = null;
           if (a && ozet(a) !== o && ekSaat > (window.HPGuncelEkSaat || 0)) { ekEski = window.HPGuncelEkSaat || 0; dugme(o, ekSaat); }   /* telefondaki eski kopya açılmış */
         });
+      }).catch(function () {}) : Promise.resolve()).then(function () {   /* açıklama satırı yeniliğin kendisinden bir iki dakika sonra da gelebilir: liste her bakışta sorulur */
+        if (YON && LISTE) return listeAl().then(function (L) { if (!bilinen) { bilinen = {}; L.forEach(function (s) { bilinen[anahtar(s)] = 1; }); } uygulandi(L); });
       });
     }).catch(function () {}).then(function () { suruyor = false; });
   }
