@@ -3608,12 +3608,12 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   function ipucuG(t) { var e = document.getElementById("ipucu"); if (!e) return; e.textContent = t; e.classList.add("gor"); clearTimeout(ipucuG._z); ipucuG._z = setTimeout(function () { e.classList.remove("gor"); }, 2200); }
   var GRUP = [
     ["", [
-      ["📑", "Bölüme git", function () { var b = document.getElementById("bas"); if (b) b.click(); else ipucuG("Bu kitapta bölüm listesi yok"); }],
-      ["🗂️", "Konu fihristi", function () { if (window.rkFihrist && window.HPAra) rkFihrist(); else ipucuG("Kitap henüz yüklenmedi"); }, function () { return "Sözler, Mektubat, Lem'alar, Şualar, Mesnevî"; }],
-      ["📚", "Açık kitaplar arası geçiş", function () { if (window.rkAcikKitaplar) rkAcikKitaplar(); else ipucuG("Kitap henüz yüklenmedi"); }, function () { return window.rkAcikKitapSay ? rkAcikKitapSay() + " kitap" : ""; }],
       ["🔊", "Sesli okuma", function () { if (window.rkDinleMenu) rkDinleMenu(); else ipucuG("Kitap henüz yüklenmedi"); }],
       ["🔎", "Kitap içinde ara", function () { if (window.rkKitapAra) rkKitapAra(""); else ipucuG("Kitap henüz yüklenmedi"); }],
-      ["❝", "Atıf, me'haz, notlar", function () { if (window.rkAtifPaneliAc) rkAtifPaneliAc(null); else ipucuG("Kitap henüz yüklenmedi"); }]
+      ["❝", "Atıf, me'haz, notlar", function () { if (window.rkAtifPaneliAc) rkAtifPaneliAc(null); else ipucuG("Kitap henüz yüklenmedi"); }],
+      ["📑", "Bölüme git", function () { var b = document.getElementById("bas"); if (b) b.click(); else ipucuG("Bu kitapta bölüm listesi yok"); }],
+      ["🗂️", "Konu fihristi", function () { if (window.rkFihrist && window.HPAra) rkFihrist(); else ipucuG("Kitap henüz yüklenmedi"); }, function () { return "Sözler, Mektubat, Lem'alar, Şualar, Mesnevî"; }],
+      ["📚", "Açık kitaplar arası geçiş", function () { if (window.rkAcikKitaplar) rkAcikKitaplar(); else ipucuG("Kitap henüz yüklenmedi"); }, function () { return window.rkAcikKitapSay ? rkAcikKitapSay() + " kitap" : ""; }]
     ]],
     ["Görünüm", [
       ["⇄", "Osmanlıcaya geç", function () { rkHarfGec(); }, function () { return "aynı satırdan"; }, function () { return window.rkHarfAd && rkHarfAd() === "Osmanlıca"; }],
