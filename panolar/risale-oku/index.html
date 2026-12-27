@@ -96,7 +96,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   @keyframes sbAtla { 0% { transform:scale(1); } 30% { transform:scale(1.6); color:var(--dV); } 65% { transform:scale(.9); } 100% { transform:scale(1); } }
   @keyframes okParla { 0%,100% { box-shadow:none; } 35% { box-shadow:0 0 0 3px rgba(217,173,63,.55); } }
   @media (max-width:385px) { #ustBant .sat { gap:4px; padding-left:5px; padding-right:5px; } #ustBant #vakit, #ustBant #kalan { padding:0 6px; font-size:.86rem; } #ustBant .syfK { padding:0 8px; } }
-  #vakitler { display:none; position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.55); align-items:center; justify-content:center; padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); transition:opacity .3s; }
+  #vakitler { display:none; position:fixed; top:0;right:0;bottom:0;left:0; z-index:50; background:rgba(0,0,0,.55); align-items:center; justify-content:center; padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); transition:opacity .3s; }
   #vakitler.acik { display:flex; }
   #vakitler .vkK { width:100%; max-width:440px; max-height:100%; overflow:auto; background:var(--ust); color:var(--ustyazi); border:1.5px solid var(--altin); border-radius:20px; box-shadow:0 10px 30px rgba(0,0,0,.4); padding:16px 14px 14px; text-align:center; }
   #vakitler h3 { margin:0; font-size:1.3rem; color:#f3e3b5; }
@@ -108,7 +108,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   #vakitler .yer { display:block; margin:8px auto 10px; background:none; border:0; color:#f3e3b5; font-size:.95rem; text-decoration:underline; cursor:pointer; }
   #vakitler .vs { cursor:pointer; } #vakitler .byk { margin-bottom:8px; }
   #vakitler .kpt { width:100%; min-height:50px; border-radius:14px; border:1.5px solid rgba(255,255,255,.35); background:rgba(255,255,255,.12); color:var(--ustyazi); font-weight:800; font-size:1.05rem; cursor:pointer; }
-  .perde { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:20; display:flex; align-items:flex-end; justify-content:center; padding-bottom:var(--kb,0px); }
+  .perde { position:fixed; top:0;right:0;bottom:0;left:0; background:rgba(0,0,0,.45); z-index:20; display:flex; align-items:flex-end; justify-content:center; padding-bottom:var(--kb,0px); }
   .perde.tonP, .perde.gecP { z-index:45; }
   .perde .kutu { background:var(--card); color:var(--ink); width:100%; max-width:520px; border-radius:22px 22px 0 0; padding:16px 14px calc(16px + env(safe-area-inset-bottom)); max-height:80vh; overflow:auto; }
   .perde h3 { margin:2px 0 12px; text-align:center; }
@@ -194,7 +194,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   #hizli .bal { position:absolute; right:50px; margin-top:-18px; white-space:nowrap; background:rgba(15,61,46,.85); color:#fff; border-radius:12px; padding:7px 12px; font-size:.92rem; font-weight:800; display:none; }
   #hizli.surukle .bal { display:block; }
   /* Karartma örtüsü (ışık ayarı ve uzun süre dokunulmayınca hafif kararma); dokunmayı engellemez */
-  #karart { position:fixed; inset:0; background:#000; opacity:0; pointer-events:none; z-index:60; transition:opacity .6s; }
+  #karart { position:fixed; top:0;right:0;bottom:0;left:0; background:#000; opacity:0; pointer-events:none; z-index:60; transition:opacity .6s; }
   .d { border:2px solid #d9ad3f; border-radius:14px; background:var(--dB,#fbf0d6); color:var(--dY,#245e4a); font-weight:800; padding:12px 14px; cursor:pointer; min-height:50px; }
   .sayfa { background:var(--sayfa); border:2px solid var(--cerceve); border-radius:10px; padding:14px 14px 10px; margin:0 0 16px; box-shadow:0 4px 14px rgba(120,90,30,.08); scroll-margin-top:100px; }
   .sbas { display:flex; justify-content:space-between; align-items:center; font-size:.9rem; font-weight:800; color:var(--dY); background:var(--dB); border:1.5px solid #d9ad3f; border-radius:10px; padding:7px 12px; margin:0 0 10px; gap:8px; }
@@ -213,7 +213,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .metinD .im { display:block; }
   /* Renkli satır (isteğe bağlı): satırların arkasına Kur'an'daki gibi tam genişlikte renkli şerit. Şeritlerin yeri ölçülüp --rs'e yazılır (renkli satır betiği) */
   html.renkS .sayfa:not(.kapak) .metinD { position:relative; isolation:isolate; }
-  html.renkS .sayfa:not(.kapak) .metinD::before { content:""; position:absolute; z-index:-1; inset:0 -6px; background:var(--serit); clip-path:var(--rs,inset(50%)); pointer-events:none; }
+  html.renkS .sayfa:not(.kapak) .metinD::before { content:""; position:absolute; z-index:-1; top:0;right:0;bottom:0;left:0 -6px; background:var(--serit); clip-path:var(--rs,inset(50%)); pointer-events:none; }
   /* metindeki işaretler: atıf açık altın zeminde zincir, me'haz yeşil zeminde kitap */
   .atifSatirB { display:inline-flex; align-items:center; justify-content:center; width:1.55em; height:1.55em; padding:0; margin:0 .3em 0 0; box-sizing:border-box; border:1.5px solid #d9ad3f; border-radius:.45em; background:#fbe7b2; color:#174534; font-size:.95em; line-height:1; vertical-align:middle; cursor:pointer; }
   .atifSatirB.mehaz { background:#245e4a; color:#fff3cf; }
@@ -441,6 +441,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .akS .atB { width:40px; height:40px; border-color:var(--line); background:transparent; color:var(--soft); }
   .akN { margin:8px 4px 12px; text-align:center; font-size:.88rem; font-weight:600; color:var(--soft); }
 </style>
+<style>/* Eski telefonlar (Chrome 87 / iOS 14.5 öncesi) "inset" tanımaz: pencereler ekranın dışında kalıyordu. oku/*.js pencereleri burada yerleştirilir; sayfalarda inset:0 yerine top/right/bottom/left yazılır */@supports not (inset:0){#gKart,.hpAyar,.hpBuy,.hpSoru,.kpanel,.tonP,#hkSoru,#shSoru,.silS,#yaSoru,#yeral{top:0;right:0;bottom:0;left:0}}</style>
 </head>
 <body>
 <header><div class="ic">
@@ -1364,7 +1365,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function kartBitir() { clearTimeout(kartZ); cancelAnimationFrame(yanA); if (kartK) { kartK.remove(); kartK = null; } if (yanDon != null) { var y = yanDon; yanDon = null; scrollTo(0, y); } }
     function goruntu(bas) {
       ortuleriYerlestir();
-      var k = document.createElement("div"); k.style.cssText = "position:absolute;inset:0;z-index:0;overflow:hidden;background:var(--bg)"; if (window.HPArk) HPArk.parca(k, 0, bas);   /* z-index:0: yarım satır örtüleri öbür kartın üstüne taşmaz */
+      var k = document.createElement("div"); k.style.cssText = "position:absolute;top:0;right:0;bottom:0;left:0;z-index:0;overflow:hidden;background:var(--bg)"; if (window.HPArk) HPArk.parca(k, 0, bas);   /* z-index:0: yarım satır örtüleri öbür kartın üstüne taşmaz */
       [].slice.call(document.querySelectorAll("#icerik > *")).concat(mUst, mAlt).forEach(function (e) {
         var b = e.getBoundingClientRect(); if (!b.height || b.bottom <= bas || b.top >= innerHeight) return;
         var c = e.cloneNode(true); c.removeAttribute("id"); [].forEach.call(c.querySelectorAll("[id]"), function (x) { x.removeAttribute("id"); });
@@ -1383,7 +1384,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function kivrimOyna(K, giden, gelen, ileri, sure) {
       var W = K.offsetWidth, H = K.offsetHeight, UZ = 200, bitis = { onfinish: null }, t0 = performance.now(), arka = giden.cloneNode(true);
       var parca = function (css) { var e = document.createElement("div"); e.style.cssText = "position:absolute;pointer-events:none;" + css; return e; };
-      arka.appendChild(parca("inset:0;z-index:6;background:var(--sayfa);opacity:.86"));
+      arka.appendChild(parca("top:0;right:0;bottom:0;left:0;z-index:6;background:var(--sayfa);opacity:.86"));
       var en = "left:" + -UZ + "px;width:" + (W + 2 * UZ) + "px;";
       var golge = parca(en + "top:0;height:46px;transform-origin:50% 0;background:linear-gradient(rgba(40,25,5,.42),rgba(40,25,5,.14) 40%,transparent)");
       var kat = parca(en + "top:-64px;height:64px;transform-origin:50% 100%;background:linear-gradient(0deg,rgba(60,40,10,.34),rgba(60,40,10,.06) 22%,rgba(255,255,255,.16) 45%,rgba(60,40,10,.07) 75%,transparent)");
@@ -1453,7 +1454,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var yol = h - simdi, sure = gecisSure(tur) * Math.max(.5, Math.min(1, Math.sqrt(Math.abs(yol) / K.offsetHeight)));
       var egri = hiz ? "cubic-bezier(.25," + Math.max(.25, Math.min(.95, .25 * Math.abs(hiz) * sure / Math.max(1, Math.abs(yol)))).toFixed(2) + ",.3,1)" : "cubic-bezier(.4,.1,.25,1)";
       var o = { duration: sure, easing: egri, fill: "both" }, los = document.createElement("div");
-      los.style.cssText = "position:absolute;inset:0;background:#281905;opacity:0";
+      los.style.cssText = "position:absolute;top:0;right:0;bottom:0;left:0;background:#281905;opacity:0";
       eski.style.transform = "translateY(" + -kayik + "px)";
       yeni.style.boxShadow = "0 " + (yol > 0 ? -6 : 6) + "px 22px rgba(60,35,5,.28)"; yeni.style.willChange = "transform";
       [eski, los, yeni].forEach(function (e) { K.appendChild(e); });
@@ -1494,17 +1495,17 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       K.appendChild(eski); document.body.appendChild(K); kartK = K; yanDon = y0;
       scrollTo(0, h); var yeni = goruntu(bas), W = K.offsetWidth, H = K.offsetHeight;
       var kutu = function (css) { var e = document.createElement("div"); e.style.cssText = "position:absolute;pointer-events:none;" + css; return e; };
-      var sahne = kutu("inset:0;" + (SAGA ? "transform:scaleX(-1);" : "")), yaprak = function (g) { var e = kutu("inset:0;z-index:0;overflow:hidden"); if (SAGA) g.style.transform = "scaleX(-1)"; e.appendChild(g); return e; };
+      var sahne = kutu("top:0;right:0;bottom:0;left:0;" + (SAGA ? "transform:scaleX(-1);" : "")), yaprak = function (g) { var e = kutu("top:0;right:0;bottom:0;left:0;z-index:0;overflow:hidden"); if (SAGA) g.style.transform = "scaleX(-1)"; e.appendChild(g); return e; };
       var E = yaprak(eski), Y = yaprak(yeni), giden = ileri ? E : Y, gelen = ileri ? Y : E, ciz;
       K.appendChild(sahne);
-      var los = kutu("inset:0;z-index:0;background:#281905;opacity:0");
+      var los = kutu("top:0;right:0;bottom:0;left:0;z-index:0;background:#281905;opacity:0");
       if (tur === "kart") {
         [E, los, Y].forEach(function (e) { sahne.appendChild(e); });
         Y.style.boxShadow = (ileri ? -6 : 6) + "px 0 22px rgba(60,35,5,.28)"; Y.style.willChange = "transform";
         ciz = function (q) { Y.style.transform = "translateX(" + (ileri ? 1 : -1) * (1 - q) * (W + 24) + "px)"; los.style.opacity = .1 * q; };
       } else if (tur === "kivrim") {
         var arka = giden.cloneNode(true), UZ = 200;
-        arka.appendChild(kutu("inset:0;z-index:6;background:var(--sayfa);opacity:.86"));
+        arka.appendChild(kutu("top:0;right:0;bottom:0;left:0;z-index:6;background:var(--sayfa);opacity:.86"));
         var golge = kutu("left:0;top:" + -UZ + "px;width:46px;height:" + (H + 2 * UZ) + "px;transform-origin:0 50%;background:linear-gradient(90deg,rgba(40,25,5,.42),rgba(40,25,5,.14) 40%,transparent)");
         var kat = kutu("left:-64px;top:" + -UZ + "px;width:64px;height:" + (H + 2 * UZ) + "px;transform-origin:100% 50%;background:linear-gradient(270deg,rgba(60,40,10,.34),rgba(60,40,10,.06) 22%,rgba(255,255,255,.16) 45%,rgba(60,40,10,.07) 75%,transparent)");
         var kenar = kutu("left:0;top:0;width:16px;height:" + H + "px;transform-origin:0 0;background:linear-gradient(90deg,rgba(40,25,5,.3),transparent)");
