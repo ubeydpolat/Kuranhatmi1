@@ -376,6 +376,8 @@
   ];
   var rkKisa = function (x) { var b = RISALE.concat(RISALE_OSM).filter(function (r) { return r.kod === x.kod; })[0]; return b ? b.kisa || b.ad : x.ad; };
   var rkKapak = function (kod) { return TABAN + "risale-oku/kapak/" + kod + ".webp?v=3"; };
+  /* işaretin tam yeri: sayfanın başı değil, işaretli kelimenin satırı açılır (risale-oku: hedefIsaret) */
+  var rkYer = function (x) { return x.off != null ? "&ix=" + x.ix + "&off=" + x.off + "&len=" + x.len : ""; };
   var rkLink = function (kod, s) { return TABAN + "risale-oku/?k=" + kod + (s ? "&s=" + s : "") + "&geri=" + encodeURIComponent(geri("risale")); };
   /* Kitap menüsü açılmadan önce kapak resimlerini tarayıcı önbelleğine alır: menü açılınca simgeler hemen görünür, sonradan yüklenmez */
   var rkOnYuklendi = null;   /* resimler elde tutulur: menü açılınca bellekten gelir */
@@ -424,10 +426,10 @@
       }).catch(function () {});
     });
   }
-  /* İşaret satırı: dokununca o kitabın o sayfasına gider; kalem adını değiştirir, çöp kutusu siler (en çok 5, kitaplar arası ortak) */
+  /* İşaret satırı: dokununca o kitapta işaretli kelimenin satırı açılır; kalem adını değiştirir, çöp kutusu siler (en çok 5, kitaplar arası ortak) */
   function rkIsaretSatir(kap, x, yenile) {
     var r = document.createElement("div"); r.className = "kisr";
-    r.appendChild(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', x.ad, HPBolum.sayfa(x.kod, x.s) + " · " + zaman(x.t), function () { git(rkLink(x.kod, x.s)); }));
+    r.appendChild(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', x.ad, HPBolum.sayfa(x.kod, x.s) + " · " + zaman(x.t), function () { git(rkLink(x.kod, x.s) + rkYer(x)); }));
     var du = document.createElement("button"); du.type = "button"; du.className = "ik"; du.innerHTML = KALEM; du.setAttribute("aria-label", "Adını değiştir");
     var si = document.createElement("button"); si.type = "button"; si.className = "ik sil"; si.innerHTML = COP; si.setAttribute("aria-label", "Sil");
     var ds = document.createElement("div"); ds.className = "ikS"; ds.append(du, si);
@@ -484,7 +486,7 @@
     L.forEach(function (x) {
       var kitap = anaKitap(x), ayni = RISALE.concat(RISALE_OSM).some(function (r) { return r.kod === x.kod && (x.ad === r.ad || x.ad === r.kisa); });   /* bölümü olmayan işaretin adı zaten kitabın adıdır */
       kap.appendChild(anaSatir(kitap, ayni ? "" : x.ad, HPBolum.sayfa(x.kod, x.s, "s. "), function () {
-        location.href = TABAN + "risale-oku/?k=" + x.kod + "&s=" + x.s + (x.off != null ? "&ix=" + x.ix + "&off=" + x.off + "&len=" + x.len : "") + "&geri=" + encodeURIComponent(location.origin + location.pathname);
+        location.href = TABAN + "risale-oku/?k=" + x.kod + "&s=" + x.s + rkYer(x) + "&geri=" + encodeURIComponent(location.origin + location.pathname);
       }, '<svg viewBox="0 0 22 26" width="19" height="23" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.4" stroke-linejoin="round"/></svg>'));
     });
     return d;
