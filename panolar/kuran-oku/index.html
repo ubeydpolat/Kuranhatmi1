@@ -1665,6 +1665,7 @@ HPTon.uygula();
   function tamGecmisSil() { try { if (history.state && history.state.tam) { popYokSay = true; history.back(); } } catch (e) {} }
   addEventListener("popstate", function () {
     if (popYokSay) { popYokSay = false; return; }
+    if (window.HPSure && HPSure.geri()) return;   /* ⏱ Okuma süreniz sayfası (oku/sure.js) */
     var tkEl = tkrAcikEl;
     /* ana ekrandan açılan ortak okuma: telefonun geri tuşunda da okumalar önce sunucuya yazılır (✕ ile aynı) */
     if (tkEl && tkEl._anaDon) { var bx = tkEl.querySelector(".tkrX"); if (bx && !bx.disabled) { bx.click(); return; } }
@@ -4238,7 +4239,7 @@ HPTon.uygula();
   katmanla();
 })();
 </script>
-<script src="../oku/sure.js?v=20261227d"></script>
+<script src="../oku/sure.js?v=20261227e"></script>
 <script src="../oku/takip.js?v=20261226a"></script>
 <script src="../oku/aile.js?v=20261226b"></script>
 <script src="../oku/silsor.js?v=20261227a"></script>
