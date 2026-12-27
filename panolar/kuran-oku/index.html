@@ -232,6 +232,7 @@ HPTon.uygula();
   .tkok .tkn { color:var(--soft); font-size:.88rem; margin:6px 0 0; }
   .tkok .tkt { color:var(--ink); margin:0 0 6px; }
   .tkok .d { width:100%; margin-top:6px; }
+  .tkok .d .alt2 { display:block; text-align:center; }
   .son .d.acik.kirmizi { border-color:var(--sad); }
   .tkl .db button.ana.kirmizi { border:2px solid var(--sad); }
   .imenu .d.acik { background:var(--card); color:var(--ink); border:2px solid var(--line); }
@@ -3282,7 +3283,7 @@ HPTon.uygula();
       $("#hkSn").style.display = okMu() && hkSonraki() && hkBol(hkSonraki()) === hkSn ? "none" : "";   /* "Sonraki bölümü oku" zaten çıkıyorsa ikinci düğme olmasın */
       if (okMu()) {
         var sg = hkSonraki();
-        w.innerHTML = '<p class="tkt">✓ Okundu olarak işaretlendi. Allah kabul etsin.</p>' + (sg ? '<button class="d sn" type="button">Sonraki bölümü oku: ' + hkBol(sg) + '. bölüm · ' + sg + " " + ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"][HKA] + ' ›</button>' : "") + '<button class="kucuk" type="button">Okumadım, işareti kaldır</button>';
+        w.innerHTML = '<p class="tkt">✓ Okundu olarak işaretlendi. Allah kabul etsin.</p>' + (sg ? '<button class="d sn" type="button">Sonraki bölümü oku:<span class="alt2">' + hkBol(sg) + '. bölüm · ' + sg + " " + ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"][HKA] + ' ›</span></button>' : "") + '<button class="kucuk" type="button">Okumadım, işareti kaldır</button>';
         w.querySelector(".kucuk").onclick = function () { clearTimeout(hkZ); isaretle(0); };
         var sb = w.querySelector(".sn"); if (sb) sb.onclick = function () { clearTimeout(hkZ); var u = new URLSearchParams(location.search); u.set("hk", hkBol(sg)); u.set("hkp", HKPP); u.set("hkg", sg); location.replace("?" + u.toString()); };
       }
