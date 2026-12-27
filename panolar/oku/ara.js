@@ -35,9 +35,15 @@ window.HPAra = (function () {
     var W = t.split(" ");
     return q.split(" ").every(function (k) { return W.some(function (w) { return /^\d+$/.test(k) ? w === k : w.indexOf(k) === 0; }); }) ? (" " + t).indexOf(" " + q) >= 0 ? 3 : 4 : -1;
   }
+  /* "iktisat" ↔ "iktisad", "sebep" ↔ "sebeb": bulunamazsa son harfin öbür yazılışı da denenir */
   function puan(x, q) {
+    var p = puanTek(x, q); if (p >= 0 || !/[a-z]{3}[pt]$/.test(q.a)) return p;
+    if (!q.es) q.es = hazirla(q.a.slice(0, -1) + (q.a.slice(-1) === "p" ? "b" : "d"));
+    return puanTek(x, q.es);
+  }
+  function puanTek(x, q) {
     var p = tekPuan(x.a, q.a), r; if (x.n !== x.a || q.n !== q.a) { r = tekPuan(x.n, q.n); if (r >= 0 && (p < 0 || r < p)) p = r; }
-    if (p < 0 && q.b.length > 4 && x.b.indexOf(q.b) >= 0) p = 5;   /* "ayetül kübra" ↔ "Âyet-ül Kübra" */
+    if (p < 0 && q.b.length > 4 && x.b.indexOf(q.b) >= 0 && x.a.split(" ").some(function (w, i, W) { return W.slice(i).join("").indexOf(q.b) === 0; })) p = 5;   /* "ayetül kübra" ↔ "Âyet-ül Kübra" */
     return p;
   }
 
@@ -49,7 +55,7 @@ window.HPAra = (function () {
     return bir("konu", function () { return al("oku/konu.json").then(function (d) {
       d.kitap.forEach(function (k) {
         k.x = [hazirla(k.ad), hazirla(k.kisa)];
-        k.B = k.b.map(function (b) { return { k: k, b: b, x: [hazirla(b[0])].concat(b[7] ? [hazirla(b[7])] : []), t: hazirla(b[0] + " " + b[6] + " " + k.ad + " " + (b[7] || "")) }; });
+        k.B = k.b.map(function (b) { return { k: k, b: b, x: [hazirla(b[0])].concat(b[7] ? [hazirla(b[7])] : []), y: b[8] ? b[8].split(" ") : null, t: hazirla(b[0] + " " + b[6] + " " + k.ad + " " + (b[7] || "")) }; });
       });
       KONU = d;
     }); });
@@ -132,13 +138,24 @@ window.HPAra = (function () {
     return L;
   }
 
-  /* ---------- Konular ---------- */
+  /* ---------- Konular ----------
+     Kelimenin başlıkta geçmesi yetmez, bölümün mevzusu olmalı: b[8] başlıkta lafın gelişi geçen kelimelerdir (kod/konu-mevzu.js).
+     Aranan sözlerin hepsi böyleyse bölüm çıkmaz; başlığın kendisi yazılıyorsa (üç kelime ve üstü) çıkar. */
+  function mevzuMu(o, q) {
+    if (!o.y || /\brisale i nur/.test(q.a)) return true;
+    var W = o.x[0].a.split(" "), K = q.a.split(" ").filter(function (k) { return k.length > 1 || /\d/.test(k); });
+    if (K.filter(function (k) { return k.length > 2; }).length > 2) return true;
+    return K.some(function (k) {
+      var G = W.filter(function (w) { return w.indexOf(k) === 0; });
+      return !G.length ? K.length > 1 : G.some(function (w) { return !o.y.some(function (y) { return y.slice(-1) === "=" ? w.indexOf(y.slice(0, -1)) === 0 && k.length < y.length - 1 : w.indexOf(y) === 0; }); });
+    });
+  }
   function konuBul(q) {
     var L = []; if (!KONU || !acik("kitap_risale") || q.b.length < 2 || /^\d+$/.test(q.b)) return L;
     KONU.kitap.forEach(function (k) {
       k.B.forEach(function (o) {
-        var p = -1; o.x.forEach(function (x) { var r = puan(x, q); if (r >= 0 && (p < 0 || r < p)) p = r; });
-        if (p < 0 && q.a.indexOf(" ") > 0) { p = puan(o.t, q); if (p >= 0) p = 6; }   /* "onuncu söz hatime", "mektubat uhuvvet" */
+        var p = -1, m = mevzuMu(o, q); o.x.forEach(function (x, i) { var r = i || m ? puan(x, q) : -1; if (r >= 0 && (p < 0 || r < p)) p = r; });
+        if (p < 0 && m && q.a.indexOf(" ") > 0) { p = puan(o.t, q); if (p >= 0) p = 6; }   /* "onuncu söz hatime", "mektubat uhuvvet" */
         if (p < 0) return;
         var b = o.b;
         L.push({ p: p + b[5] * .3, ad: b[7] ? b[0] + " · " + b[7] : b[0], alt: k.ad + (b[6] ? " · " + b[6] : ""), sag: "s. " + b[1], f: function () { risaleGit(k.k, b[1], { ix: b[2], off: b[3], len: b[4], yn: 1 }); } });
@@ -272,7 +289,7 @@ window.HPAra = (function () {
   function bekleyen() { var id = null; try { id = sessionStorage.getItem("hp_ara_oz"); sessionStorage.removeItem("hp_ara_oz"); } catch (e) {} if (id && OZ.some(function (o) { return o.id === id; })) { anaOz(id); return true; } }
 
   /* ---------- ekran ---------- */
-  var BASLIK = [["Git", gitBul, 4], ["Konular", konuBul, 5], ["Konu fihristi", fihBul, 3], ["Kelime manası", kelimeBul, 3], ["Kayıtlarım", kayitBul, 4], ["Özellikler", ozBul, 3]], SON = "hp_ara_son", YAZILAN = "hp_ara_q", ORNEK = ["Sözler 246", "Yâsîn", "5. cüz", "İhlas", "Hikmet", "Yazı tipi"];
+  var BASLIK = [["Git", gitBul, 4], ["Konu fihristi", fihBul, 3], ["Konular", konuBul, 5], ["Kelime manası", kelimeBul, 3], ["Kayıtlarım", kayitBul, 4], ["Özellikler", ozBul, 3]], SON = "hp_ara_son", YAZILAN = "hp_ara_q", ORNEK = ["Sözler 246", "Yâsîn", "5. cüz", "İhlas", "Hikmet", "Yazı tipi"];
   function sonEkle(t) { t = String(t || "").replace(/\s+/g, " ").trim().slice(0, 40); if (t.length < 2) return; var s = sade(t); LSs(SON, JSON.stringify([t].concat(J(SON, []).filter(function (x) { return sade(x) !== s; })).slice(0, 8))); }
   function kur(kutu, o) {
     H = o; stil();
@@ -382,5 +399,5 @@ window.HPAra = (function () {
     Object.keys(o.oz || {}).forEach(function (k) { var f = o.oz[k]; o.oz[k] = function () { kapa(); f(); }; });
     document.body.appendChild(p); f(p.querySelector(".araW"), p.querySelector(".kutu"));
   }
-  return { kur: kur, cubuk: cubuk, pencere: pencere, fihrist: fihPencere, bekleyen: bekleyen };
+  return { hazirla: hazirla, kur: kur, cubuk: cubuk, pencere: pencere, fihrist: fihPencere, bekleyen: bekleyen };
 })();
