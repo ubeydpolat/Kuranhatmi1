@@ -1,4 +1,5 @@
-[{"t": "2026-12-27T20:15", "y": "Kaydırıp geçilen sayfalar artık okunmuş sayılmıyor; sayfa, okunacak kadar ekranda kalınca sayılıyor"},
+[{"t":"2026-12-27T20:32","y":"\"Okuma süreniz\" sayfasında seçilen günün sayfa sayısı silinebiliyor"},
+{"t": "2026-12-27T20:15", "y": "Kaydırıp geçilen sayfalar artık okunmuş sayılmıyor; sayfa, okunacak kadar ekranda kalınca sayılıyor"},
 {"t": "2026-12-27T19:15", "y": "Osmanlıca kitaplar: baştaki kaynak yazısı kaldırıldı, sayfa doğrudan metinle başlıyor"},
 {"t": "2026-12-27T19:13", "y": "Hizbü'l-Kur'an: bölüm sonundaki “Sonraki bölümü oku” düğmesi iki satır ve ortalı"},
 {"t": "2026-12-27T19:12", "y": "Lem'alar'ın 61-120. sayfaları da sesli dinlenebiliyor (Latince ve Osmanlıca)"},
