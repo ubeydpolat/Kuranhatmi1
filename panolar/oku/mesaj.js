@@ -50,8 +50,10 @@
     }).catch(function () { LSs("hp_msj_dene", String(Date.now())); return false; }).then(function (v) { surer = null; return v; });
     return surer;
   }
-  setTimeout(kaydol, 9000);   /* açılışı ağırlaştırmasın; yöneticinin kendi bildirim kaydı (yonetici.js) önce bitsin */
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(kaydol, 5000); });
+  /* YAN: okuma sayfasında yalnız yazışma gövdesi için yüklendi (talimat.js); kayıt, açılış ve gelen mesaj işleri ana ekrandadır */
+  var YAN = !!window.HPMesajYan;
+  if (!YAN) setTimeout(kaydol, 9000);   /* açılışı ağırlaştırmasın; yöneticinin kendi bildirim kaydı (yonetici.js) önce bitsin */
+  if (!YAN) document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(kaydol, 5000); });
 
   /* ---------- mesajın bütün ekranda açılması ---------- */
   var st = document.createElement("style");
@@ -94,7 +96,7 @@
       return silinmis(N.map(function (n) { return n.tag.slice(9); })).then(function (S) { N.forEach(function (n) { if (S.indexOf(n.tag.slice(9)) > -1) n.close(); }); });
     }).catch(function () {});
   }
-  setTimeout(eskiBildirim, 6000);
+  if (!YAN) setTimeout(eskiBildirim, 6000);
   /* kendi: okuyucu dokunmadan açıldı; okundu bilgisi ancak Kapat'a basınca gider. id: "son" ise en yenisi. Yazı önce telefondan (sw.js bıraktı), yoksa sunucudan alınır */
   function ac(id, kendi) {
     if (!/^[A-Za-z0-9_-]{1,60}$/.test(id || "")) return;
@@ -142,7 +144,7 @@
     ".yzK{display:flex;flex-direction:column;box-sizing:border-box;height:100%;min-height:0;overflow:hidden!important;background:var(--bg,#f3e3c3)}.yzL{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;padding:6px max(14px,calc(50% - 310px)) 6px}.yzL>:first-child{margin-top:auto}.yzL .yzB{padding:12px 4px;text-align:center;font-size:.92rem;line-height:1.45;color:var(--soft,#6b5b45)}" +
     ".yzA{flex:none;padding:8px max(12px,calc(50% - 310px)) calc(10px + env(safe-area-inset-bottom));background:var(--kart,#fff8ee);border-top:1px solid var(--cizgi,#e7cfa9)}.yzN{margin:0 4px 6px;font-size:.88rem;line-height:1.35;color:var(--soft,#6b5b45)}.yzN:empty{display:none}.yzR{display:flex;align-items:flex-end;gap:8px}" +
     ".yzM{flex:1;min-width:0;box-sizing:border-box;height:48px;max-height:148px;margin:0;font:inherit;font-size:1.05rem;line-height:1.4;padding:11px 16px;border-radius:24px;border:1.5px solid var(--cizgi,#e7cfa9);background:#fff;color:var(--ink,#1d2a24);resize:none;overflow:auto}.yzM::placeholder,.akM::placeholder{color:var(--soft,#6b5b45);opacity:1}.yzM:focus{outline:0;border-color:#d9ad3f}[data-theme=dark] .yzM{background:rgba(255,255,255,.07)}.yzA .yzR .yzG{flex:none;width:auto;min-height:0;margin:0;height:48px;padding:0 20px;border-radius:24px;border:0;background:#245e4a;color:#fff;font:700 1.05rem/1 system-ui,sans-serif;cursor:pointer}.yzA .yzR .yzG:disabled{opacity:.45}";
-  /* yazışma sayfasının ortak gövdesi (okuyucu: yazGovde, yönetici: mesajgonder.js yazisma): balonlar, altta yazdıkça büyüyen kutu ve Gönder.
+  /* yazışma sayfasının ortak gövdesi (okuyucu: yazGovde, yönetici: yazismalar.js): balonlar, altta yazdıkça büyüyen kutu ve Gönder.
      ic: bütün yüksekliği kaplayan kutu, dis: onu taşıyan tam ekran sayfa (klavye açılınca kısalır). → { l: balonlar, ta, n: durum yazısı, g: Gönder, ciz(html), boy() } */
   function sohbet(ic, dis, yer, cok) {
     ic.classList.add("yzK");
@@ -233,11 +235,11 @@
     try { if (h) history.replaceState(history.state, "", location.pathname + location.search); id = id || sessionStorage.getItem("hp_mesaj_ac"); } catch (e) {}
     if (id) ac(id);
   }
-  adresten(); addEventListener("hashchange", adresten);
-  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", function (e) { 
+  if (!YAN) { adresten(); addEventListener("hashchange", adresten); }
+  if (!YAN && navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", function (e) { 
     if (e.data && e.data.hpMesaj) ac(e.data.hpMesaj);
     var g = e.data && e.data.hpMesajGeldi, y = document.activeElement;   /* uygulama açıkken gelen mesaj; yazı yazılıyorsa araya girilmez, bildirimi durur */
-    if (g && !document.hidden && !(y && /^(INPUT|TEXTAREA)$/.test(y.tagName)) && !document.getElementById("mKart") && !document.querySelector(".yzT .yzK")) ac(g, true);   /* yazışma açıksa mesaj orada belirir (tazele) */
+    if (g && !document.hidden && !(y && /^(INPUT|TEXTAREA)$/.test(y.tagName)) && !document.getElementById("mKart") && !document.querySelector(".yzT .yzK,#hpMs")) ac(g, true);   /* yazışma açıksa mesaj orada belirir (tazele) */
   });
   window.HPMesaj = { goster: goster, ac: ac, okundu: okundu, balonlar: balonlar, yazGovde: yazGovde, sohbet: sohbet, basili: basili, tazele: tazele, kaydol: kaydol };
 })();

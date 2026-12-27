@@ -144,16 +144,25 @@ self.addEventListener("push", e => e.waitUntil((async () => {
     if (a) j = await (await fetch(a.api, { method: "POST", body: JSON.stringify({ op: "talepPushSon", tok: a.tok }) })).json();
   } catch (x) {}
   const n = (j && j.n) || 0;
-  await self.registration.showNotification("🔔 " + (n ? j.baslik : j && j.n === 0 ? "Sesli bildirim açık" : "Yeni bildirim var"), {
+  await self.registration.showNotification((n && j.tur === "mesaj" ? "💬 " : "🔔 ") + (n ? j.baslik : j && j.n === 0 ? "Sesli bildirim açık" : "Yeni bildirim var"), {
     body: n ? [j.govde, n > 1 ? "Toplam " + n + " yeni bildirim" : ""].filter(Boolean).join("\n") : "", tag: "hp-yonetici", renotify: true, silent: false, vibrate: [300, 120, 300],
-    icon: TABAN + "ikon/okuma-192.png", badge: TABAN + "ikon/okuma-192.png", data: { yon: 1, cevap: n && j.tur === "gorev" ? 1 : 0 }
+    icon: TABAN + "ikon/okuma-192.png", badge: TABAN + "ikon/okuma-192.png", data: { yon: 1, cevap: n && j.tur === "gorev" ? 1 : 0, kisi: n && j.tur === "mesaj" ? j.kisi || "" : undefined }
   });
   (await clients.matchAll({ type: "window" })).forEach(w => w.postMessage({ hpBildirim: "say" }));
 })()));
 self.addEventListener("notificationclick", e => {
   e.notification.close();
   if (e.notification.data && e.notification.data.yon) {   /* yönetici bildirimi: uygulamada Bildirimler sayfası, Claude'dan gelen cevapsa talimat penceresi açılır */
-    const cv = e.notification.data.cevap;
+    const cv = e.notification.data.cevap, ks = e.notification.data.kisi;
+    if (typeof ks === "string") {   /* okuyucunun mesajı: açık olan sayfada (kitap olabilir) o yazışma açılır, okunan yer değişmez */
+      e.waitUntil(clients.matchAll({ type: "window" }).then(L => {
+        L = L.filter(x => x.frameType !== "nested" && /^(oku|kuran-oku|risale-oku|evrad\/hizb)\//.test(x.url.slice(TABAN.length)) && x.url.indexOf(TABAN) === 0);
+        const w = L.filter(x => x.visibilityState === "visible")[0] || L[0];
+        if (w) { w.postMessage({ hpBildirim: "mesaj", kisi: ks }); return w.focus(); }
+        return clients.openWindow(TABAN + "oku/#yazisma=" + encodeURIComponent(ks));
+      }));
+      return;
+    }
     e.waitUntil(clients.matchAll({ type: "window" }).then(L => {
       const w = L.filter(x => x.url.split(/[?#]/)[0].replace(/index\.html$/, "") === TABAN + "oku/")[0];
       if (w) { w.postMessage({ hpBildirim: cv ? "cevap" : "ac" }); return w.focus(); }

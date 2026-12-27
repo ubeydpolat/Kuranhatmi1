@@ -32,6 +32,7 @@ Satır yayınlandıktan sonra kullanıcıya sohbette de sor (uygulamadaki soru a
 
 # Kullanıcıya haber ve hatırlatma
 Kullanıcı, kendisine verilecek haber ve hatırlatmaların okuma uygulamasına düşmesini istiyor. Bunlar sağ kenardaki talimat düğmesinde çıkar; 🔔 Bildirimler yalnız kişilerden gelenlere ayrıldı (25.12.2026).
+Talimat düğmesi 28.12.2026'dan beri kenardaki "Mesajlar" düğmesidir: Claude en üst satırda, okuyucu yazışmaları altında (oku/yazismalar.js). Okuyucu mesajları 🔔'de çıkmaz.
 Drive'daki "Hatim Panoları Veri" klasörüne `bildirim-kuyruk-<kısa-ad>-<tarih-saat>.json` adıyla (application/json, Google türüne dönüştürmeden) dosya bırak:
 `{"baslik": "Kısa başlık", "metin": "Kısa ayrıntı"}`. Sunucu (Hatimyeral.gs: kuyruk_) uygulama açıkken bir iki dakikada, kapalıyken 10 dakikada bir alır, 📌 ile kaydeder, telefona bildirim gönderir ve dosyayı çöpe atar.
 "Uygulamadan talimat" ile başlayan mesajlar uygulamadaki talimat düğmesinden gelir (oku/talimat.js). İşi bitince ya da kullanıcıya soru çıkınca kısa sonucu yine bu yolla bırak: cevap düğmenin üstünde "Cevap geldi" diye çıkar.

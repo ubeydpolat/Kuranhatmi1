@@ -1,0 +1,158 @@
+/* Hatim Panoları – yönetici: "Mesajlar" penceresi (kenardaki düğme, talimat.js). Ana ekranda ve bütün okuma sayfalarında, bulunulan sayfanın üstünde açılır.
+   En üstte Claude (dokununca talimat penceresi, talimat.js), altında kişiler: son mesaj, saat, okunmamış sayısı (Hatimyeral: duyuruYazisma).
+   Kişiye dokununca yazışma aynı pencerede açılır; "＋ Yeni mesaj" kişi seçtirir. Pencere kapanınca okunan yer olduğu gibi kalır.
+   Karışmasın diye: kişi yazışmasının başlığı yeşildir, altında "Okuyucuya yazıyorsunuz" ve yazı kutusunda kişinin adı yazar; Claude'un penceresi altın renktedir.
+   Birden çok kişiye gönderme ve Gönderilenler yalnız ana ekrandadır (mesajgonder.js).
+   Gövde mesaj.js'tendir (HPMesaj). Bu dosyaları ve silsor.js'i, sayfada yoksa talimat.js yükler: biri değişince talimat.js'teki ?v= de değişmeli.
+   HPYazisma: { ac(isim) } isimsiz: liste. */
+(function () {
+  "use strict";
+  var T = window.HPTalimat; if (!T || window.HPYazisma) return;
+  var LSg = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var LSs = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var fold = function (s) { return String(s || "").toLocaleLowerCase("tr").replace(/[âà]/g, "a").replace(/[îì]/g, "i").replace(/[ûù]/g, "u").replace(/\s+/g, " ").trim(); };
+  function post(g) { g.k = LSg("hp_key"); return fetch(T.api(), { method: "POST", body: JSON.stringify(g), redirect: "follow" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
+  var hataYaz = function (j) { return j && j.error === "auth" ? "Panoların şifresi kabul edilmedi." : (j && j.error) || "Sunucuya ulaşılamadı. İnternetinizi kontrol edin."; };
+  /* aynı mesaj için bir kez, kısa ve hafif */
+  function ulastiSes(id) { var E = []; try { E = JSON.parse(LSg("hp_msj_ulasti")) || []; } catch (e) {} if (E.indexOf(id) > -1) return; LSs("hp_msj_ulasti", JSON.stringify(E.concat(id).slice(-60))); if (window.HPHaberSes) HPHaberSes(1); }
+  function kisaSaat(t) { var x = new Date(t), b = x.toDateString() === new Date().toDateString(); return x.toLocaleString("tr-TR", b ? { hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short" }); }
+
+  /* yazışmalar; son liste telefonda durur: pencere hemen dolu açılır, arkadan yenilenir */
+  var SAK = "hp_msj_liste", Y = null, gorme = {}, taslak = {};
+  try { Y = JSON.parse(LSg(SAK)); } catch (e) {} if (!Array.isArray(Y)) Y = null;
+  function say() { T.mesajSay(Y || []); LSs(SAK, JSON.stringify((Y || []).slice(0, 40).map(function (y) { return { n: y.n, yeni: y.yeni, L: y.L.slice(-20) }; }))); }
+  function al() {
+    return post({ op: "duyuruYazisma" }).then(function (j) {
+      if (!j || !j.liste) throw hataYaz(j);
+      Y = j.liste; Y.forEach(function (y) { if (gorme[y.n]) y.yeni = 0; });   /* okundu bilgisi yoldayken gelen eski sayı geri dönmesin */
+      say(); return Y;
+    }, function () { throw hataYaz(); });
+  }
+  var bul = function (ad) { var k = fold(ad); return (Y || []).filter(function (x) { return fold(x.n) === k; })[0] || null; };
+
+  var st = document.createElement("style"), BLN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4a2 2 0 0 1 3 0l.5.5a2 2 0 0 1 0 3L8.500 19zM14.500 6l3.500 3.500"/></svg>';
+  st.textContent = "#hpMs{--bg:#f6ecd9;--kart:#fffdf8;--ink:#1f2a26;--soft:#6b5b45;--cizgi:#e7d8b8;--dB:#fbf0d6;--dY:#245e4a;position:fixed;inset:auto;top:calc(env(safe-area-inset-top,0px) + 5vh);left:0;right:0;margin:0 auto;box-sizing:border-box;width:min(480px,calc(100vw - 20px));max-width:none;height:84vh;height:84dvh;max-height:none;padding:0;border:1.5px solid #245e4a;border-radius:18px;overflow:hidden;background:var(--bg);color:var(--ink);font:400 16px/1.4 system-ui,sans-serif;text-align:left;letter-spacing:normal;box-shadow:0 8px 32px rgba(0,0,0,.4);touch-action:manipulation}" +
+    "#hpMs[open]{display:flex;flex-direction:column}#hpMs::backdrop{background:rgba(0,0,0,.4)}#hpMs *{box-sizing:border-box}" +
+    "[data-theme=dark] #hpMs{--bg:#1b2a40;--kart:#26374f;--ink:#f1ece0;--soft:#c4c3b8;--cizgi:rgba(255,255,255,.18);--dB:rgba(217,173,63,.18);--dY:#f3d68a}" +
+    "#hpMs .bs{flex:none;display:flex;align-items:center;gap:6px;min-height:58px;padding:6px 8px 6px 16px;background:#245e4a;color:#fff}#hpMs .bs.k{padding-left:4px}#hpMs .bs div{flex:1;min-width:0}#hpMs .bs b{display:block;font-size:1.15rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#hpMs .bs small{display:block;font-size:.84rem;color:#d5e6dc}" +
+    "#hpMs button{font:inherit;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}#hpMs .bs button{flex:none;min-width:44px;height:44px;padding:0 10px;border:0;background:transparent;color:#fff;font-weight:700}#hpMs .bs .gr{font-size:1.9rem;line-height:1;padding:0 0 4px}" +
+    "#hpMs .gv{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}#hpMs .st,#hpMs .al button{color:inherit}#hpMs .st{display:flex;align-items:center;gap:12px;width:100%;min-height:66px;padding:9px 14px;border:0;border-bottom:1px solid var(--cizgi);background:transparent;text-align:left}#hpMs .st .n{flex:1;min-width:0}#hpMs .st b,#hpMs .st small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#hpMs .st b{font-weight:650;font-size:1.05rem}#hpMs .st small{font-size:.92rem;color:var(--soft)}#hpMs .st.yn b{font-weight:800}#hpMs .st.yn small{color:var(--ink);font-weight:600}" +
+    "#hpMs .yv{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#245e4a;color:#f3e3b5;font-weight:700;font-size:1.1rem}#hpMs .st.c{background:var(--dB)}#hpMs .st.c .yv{background:#d9ad3f;color:#1d1408}#hpMs .yv svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}" +
+    "#hpMs .o{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:.82rem;color:var(--soft)}#hpMs .o i{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#b3261e;color:#fff;font:700 .8rem/22px system-ui,sans-serif;text-align:center}" +
+    "#hpMs .bos{margin:0;padding:22px 24px;text-align:center;color:var(--soft)}#hpMs .al{flex:none;display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--cizgi);background:var(--kart)}#hpMs .al button{flex:1;min-height:50px;border-radius:999px;border:1.5px solid var(--cizgi);background:transparent;font-weight:700}#hpMs .al button.a{flex:1.6;border-color:#245e4a;background:#245e4a;color:#fff}" +
+    "#hpMs .ar{position:sticky;top:0;z-index:1;padding:10px 12px;background:var(--bg)}#hpMs .ar input{display:block;width:100%;height:46px;margin:0;padding:0 16px;border-radius:999px;border:1.5px solid var(--cizgi);background:var(--kart);color:var(--ink);font:inherit}#hpMs .ar input:focus{outline:0;border-color:#d9ad3f}#hpMs .st.t{min-height:54px}";
+  document.head.appendChild(st);
+
+  var d = null, geri = null;
+  function ekran(baslik, alt, g) {   /* g: ‹ düğmesinin işi; her ekran yeni bir gövdedir, eskisinin yenilemesi kendiliğinden durur */
+    d.textContent = ""; d.style.top = d.style.bottom = d.style.height = ""; geri = g;
+    var b = document.createElement("div"), gv = document.createElement("div"); b.className = "bs" + (g ? " k" : ""); gv.className = "gv";
+    b.innerHTML = (g ? '<button type="button" class="gr" aria-label="Geri, Mesajlar">‹</button>' : "") + "<div><b>" + esc(baslik) + "</b>" + (alt ? "<small>" + esc(alt) + "</small>" : "") + "</div>" + (g ? '<button type="button" class="kp">Kapat</button>' : "");
+    if (g) { b.firstChild.onclick = g; b.lastChild.onclick = function () { d.close(); }; }
+    d.setAttribute("aria-label", baslik); d.appendChild(b); d.appendChild(gv); return gv;
+  }
+  function altCubuk(D) { var a = document.createElement("div"); a.className = "al"; D.forEach(function (x) { var b = document.createElement("button"); b.type = "button"; b.className = x[2] || ""; b.textContent = x[0]; b.onclick = x[1]; a.appendChild(b); }); d.appendChild(a); }
+  function satir(sinif, yv, ad, alt, sag, f) { var b = document.createElement("button"); b.type = "button"; b.className = "st" + sinif; b.innerHTML = (yv ? '<span class="yv">' + yv + "</span>" : "") + '<span class="n"><b>' + esc(ad) + "</b>" + (alt ? "<small>" + esc(alt) + "</small>" : "") + "</span>" + (sag ? '<span class="o">' + sag + "</span>" : ""); b.onclick = f; return b; }
+  var rozet = function (n) { return n ? "<i>" + (n > 99 ? "99+" : n) + "</i>" : ""; };
+
+  /* ---------- liste ---------- */
+  function liste() {
+    var gv = ekran("Mesajlar"), hata = "";
+    altCubuk([["Kapat", function () { d.close(); }], ["＋ Yeni mesaj", yeni, "a"]]);
+    function ciz() {
+      if (!gv.isConnected) return; var us = gv.scrollTop, C = T.claude(); gv.textContent = "";
+      gv.appendChild(satir(" c" + (C.n ? " yn" : ""), BLN, "Claude", C.y || "Talimat yazın, cevapları okuyun", rozet(C.n), function () { var x = d; x.close(); T.ac(); }));
+      (Y || []).forEach(function (y) {
+        var s = y.L[y.L.length - 1]; if (!s) return;
+        gv.appendChild(satir(y.yeni ? " yn" : "", esc(y.n.trim().charAt(0).toLocaleUpperCase("tr")), y.n, (s.g ? "" : "Siz: ") + s.m.replace(/\s+/g, " ").slice(0, 120), esc(kisaSaat(s.t)) + rozet(y.yeni), function () { yazisma(y.n, liste); }));
+      });
+      if (!Y || !Y.length) { var p = document.createElement("p"); p.className = "bos"; p.textContent = hata || (Y ? "Henüz bir okuyucuyla yazışma yok." : "Yükleniyor…"); gv.appendChild(p); }
+      gv.scrollTop = us;
+    }
+    gv.hpCiz = ciz; ciz();
+    var yenile = function () { return al().then(ciz, function (h) { hata = h; if (!Y) ciz(); }); };
+    yenile(); HPMesaj.tazele(gv, yenile);
+  }
+  addEventListener("hp-claude", function () { var g = d && d.querySelector(".gv"); if (g && g.hpCiz) g.hpCiz(); });
+
+  /* ---------- yeni mesaj: kişi seçme ---------- */
+  var K = null;
+  function yeni() {
+    var gv = ekran("Yeni mesaj", "Kime yazacaksınız?", liste), ar = document.createElement("div"), l = document.createElement("div"), hata = ""; ar.className = "ar";
+    ar.innerHTML = '<input type="search" placeholder="İsim ara" aria-label="İsim ara" autocomplete="off">'; gv.appendChild(ar); gv.appendChild(l);
+    function ciz() {
+      if (!gv.isConnected) return; var a = fold(ar.firstChild.value); l.textContent = "";
+      if (!a) {
+        if (window.HPMesajGonder) {
+          l.appendChild(satir(" t", "👥", "Birden çok kişiye gönder", "", "›", function () { d.close(); HPMesajGonder(); }));
+          l.appendChild(satir(" t", "🗂", "Gönderilenler", "Kime ulaştı, kim okudu", "›", function () { d.close(); HPMesajGonder.gidenler(); }));
+        } else { var p = document.createElement("p"); p.className = "bos"; p.style.padding = "4px 20px 10px"; p.textContent = "Birden çok kişiye göndermek ana ekrandaki “＋ Yeni mesaj”dadır."; l.appendChild(p); }
+      }
+      var L = (K || []).filter(function (k) { return !a || fold(k.ad).indexOf(a) > -1; });
+      L.forEach(function (k) { l.appendChild(satir(" t", "", k.ad, "", "", function () { yazisma(k.ad, yeni); })); });
+      if (!L.length) { var q = document.createElement("p"); q.className = "bos"; q.textContent = K ? "Bu isimde kimse yok." : hata || "Yükleniyor…"; l.appendChild(q); }
+    }
+    ar.firstChild.oninput = ciz; ciz();
+    if (!K) post({ op: "duyuruKisiler" }).then(function (j) { if (!j || !j.liste) throw hataYaz(j); K = j.liste.sort(function (x, y) { return x.ad.localeCompare(y.ad, "tr"); }); }, function () { throw hataYaz(); }).catch(function (h) { hata = h; }).then(ciz);
+  }
+
+  /* ---------- bir kişiyle yazışma ---------- */
+  function yazisma(ad, g) {
+    var gv = ekran(ad, "Okuyucuya yazıyorsunuz", g), y = bul(ad), mesgul = false, degis = 0; gv.hpAd = ad;
+    var S = HPMesaj.sohbet(gv, d, esc("Mesaj: " + ad), 3000), ta = S.ta, n = S.n, b = S.g;
+    function ciz() { S.ciz('<p class="yzB">Kendi yazdığınızı silmek için üzerine basılı tutun.</p>' + HPMesaj.balonlar(y ? y.L : [], 0)); }
+    /* yeni mesajlar, silinenler, ulaştı / okudu. degis: sorulurken burada gönderme ya da silme olduysa cevap eskidir, atılır */
+    function yenile() {
+      var no = degis; return al().then(function () {
+        if (!gv.isConnected || no !== degis) return; var X = bul(ad), E = y ? y.L : [], gelen = false, oz = function (x) { return [x.g, x.id, x.t, x.u, x.o]; };
+        if (!X) { if (!y) ciz(); return; }
+        X.L.forEach(function (x) {
+          if (x.g) { if (!E.some(function (z) { return z.g && z.t === x.t; })) gelen = true; return; }
+          var z = E.filter(function (z) { return z.id === x.id; })[0]; if (z && x.u && !z.u && !x.o) { x.yn = 1; ulastiSes(x.id); }
+        });
+        var de = !y || JSON.stringify(E.map(oz)) !== JSON.stringify(X.L.map(oz)), ilk = !y; y = X; if (ilk) ciz(); else if (de) S.tazeCiz(ciz, gelen); if (gelen) basla(); gor();
+      });
+    }
+    function gor() {
+      if (!y || !y.yeni || document.hidden) return; var a = y.n; y.yeni = 0; gorme[a] = 1; say();
+      post({ op: "duyuruYazGor", n: ad }).catch(function () {}).then(function () { delete gorme[a]; });
+    }
+    if (y) ciz(); else S.ciz('<p class="yzB">Yükleniyor…</p>');
+    gor(); var basla = HPMesaj.tazele(gv, yenile); yenile().catch(function (h) { if (!gv.isConnected) return; if (y) n.textContent = "⚠ " + h; else S.ciz('<p class="yzB">' + esc(h) + "</p>"); });
+    HPMesaj.basili(S.l, function (i) {
+      var x = y && y.L[i]; if (!x || !x.id || !window.HPEminSil) return;
+      HPEminSil({ b: "Mesaj silinsin mi?", p: "Emin misiniz? " + (x.o ? "Bu mesaj okunmuş; yazışmadan yine de kalkar." : "Karşı taraftan da silinir. Okumadıysa telefonundaki bildirim “Bu mesaj silindi” olur.") }, function () {
+        n.textContent = "Siliniyor…";
+        post({ op: "duyuruGeriAl", id: x.id, n: ad }).then(function (j) { if (!j || !j.ok) throw hataYaz(j); degis++; y.L = y.L.filter(function (z) { return z.g || z.id !== x.id; }); n.textContent = "Mesaj silindi."; ciz(); say(); })
+          .catch(function (h) { n.textContent = "⚠ " + (typeof h === "string" ? h : "Silinemedi. İnternetinizi kontrol edip tekrar deneyin."); });
+      }, d);
+    });
+    ta.value = taslak[ad] || ""; S.boy(); b.disabled = !ta.value.trim();
+    ta.oninput = function () { taslak[ad] = ta.value; if (ta.value) n.textContent = ""; b.disabled = mesgul || !ta.value.trim(); };
+    b.onclick = function () {
+      var m = ta.value.trim(); if (!m || mesgul) return; mesgul = true; b.disabled = true; n.textContent = "Gönderiliyor…";
+      post({ op: "duyuruGonder", bil: 1, L: [{ n: ad, m: m }] }).then(function (j) {
+        if (!j || !j.ok) { n.textContent = "⚠ " + hataYaz(j); return; }
+        ta.value = taslak[ad] = ""; S.boy(); n.textContent = j.bil ? "✓ Gönderildi, telefonuna bildirim gitti." : "✓ Gönderildi, uygulamayı açınca görecek.";
+        y = bul(ad) || y; if (!y) { y = { n: ad, yeni: 0, L: [] }; } if (!bul(ad)) (Y = Y || []).unshift(y);
+        y.L.forEach(function (x) { delete x.yn; }); if (!y.L.some(function (x) { return !x.g && x.id === j.id; })) y.L.push({ g: 0, id: j.id, t: new Date().toISOString(), m: m });
+        degis++; if (gv.isConnected) ciz(); say(); basla();
+      }, function () { n.textContent = "⚠ Bağlantı koptu; mesaj gitmiş olabilir. Yeniden göndermeden önce pencereyi kapatıp açın."; }).then(function () { mesgul = false; b.disabled = !ta.value.trim(); });
+    };
+  }
+
+  function ac(ad) {
+    if (d && d.isConnected) { var g = d.querySelector(".gv"); if (ad && !(g && g.hpAd && fold(g.hpAd) === fold(ad))) yazisma(ad, liste); return; }
+    d = document.createElement("dialog"); d.id = "hpMs"; var bu = d;
+    /* alttaki kitap sayfası çevrilmesin, seçim kapanmasın; tıklamalar talimat.js'te yakalanır */
+    ["touchstart", "touchmove", "touchend", "pointerdown", "pointermove", "pointerup", "mousedown", "wheel", "keydown", "contextmenu"].forEach(function (o) { d.addEventListener(o, function (e) { e.stopPropagation(); }, { passive: true }); });
+    /* telefonun geri tuşu: silme sorusu ya da kişi seçme açıksa bir geri, listeden açılmış yazışmada listeye, yoksa okunan yere */
+    var dogrudan = !!ad;
+    d.addEventListener("cancel", function (e) { if (e.target !== bu) return; var s = bu.querySelector(".silS"); if (s) { e.preventDefault(); s.remove(); } else if (geri && !dogrudan) { e.preventDefault(); geri(); } });
+    d.addEventListener("close", function () { bu.remove(); if (d === bu) d = null; });
+    document.body.appendChild(d); d.tabIndex = -1; if (ad) yazisma(ad, function () { dogrudan = false; liste(); }); else liste();
+    d.showModal(); d.focus();
+  }
+  window.HPYazisma = { ac: ac };
+})();
