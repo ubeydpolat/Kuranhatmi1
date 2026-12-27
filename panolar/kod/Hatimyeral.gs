@@ -1950,7 +1950,7 @@ const HatimYerAl = (function () {
     return { ok: true, dun: b.dun ? 1 : 0, uy: d.uy == null ? 3 : d.uy, liste: Object.keys(d.L).map(k => { const g = GK[k.split('|')[0]]; return { ad: d.L[k].ad, t: d.L[k].t, hiz: d.L[k].hiz || 90, giris: g ? Date.parse(g.son) || 0 : 0, K: d.K[k] || [], vk: VK[k] || [], okd: OK[k.split('|')[0]] || [], oku: okuyucu(d.L[k].ad) }; }) };
   }
 
-  /* Okunmama uyarısı: günde bir kez (saat 9'dan sonra) bakılır, 🔔 "Bekleyenler"e 'genc' türünde düşer. d.uy = gün (varsayılan 3, 0: kapalı).
+  /* Okunmama uyarısı: günde bir kez (saat 11'den sonra) bakılır, 🔔 "Bekleyenler"e 'genc' türünde düşer. d.uy = gün (varsayılan 3, 0: kapalı).
      Her gün okunan yer (Cevşen, Üç Aylar, Hizbü'l-Kur'an, Ramazan'da dönerli Kur'an): dün dahil üst üste d.uy gün okunmadıysa.
      Son d.uy gün içinde başka bir günün yerini (geri kalan ya da ileriki) okuyan ya da işaretleyen okumaya devam ediyordur: uyarı verilmez.
      Haftalık / aylık cüz: sürenin bitmesine d.uy gün ya da daha az kaldı ve hâlâ okunmadıysa.
@@ -2004,7 +2004,7 @@ const HatimYerAl = (function () {
     return out;
   }
   function gencUyari_(ic) {
-    const P = props_(), g = bugunStr_(); if (P.getProperty('genc_uyari_gun') === g || +Utilities.formatDate(new Date(), 'Europe/Istanbul', 'HH') < 9) return;
+    const P = props_(), g = bugunStr_(); if (P.getProperty('genc_uyari_gun') === g || +Utilities.formatDate(new Date(), 'Europe/Istanbul', 'HH') < 11) return;
     P.setProperty('genc_uyari_gun', g);
     if (!dosya_('dosya_okugenc', GENC_DOSYA)) return;
     const bugun = hfU(g) / GUN, YENI = ic.kilitle_(() => {
