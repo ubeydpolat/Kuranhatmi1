@@ -35,7 +35,7 @@
   css.textContent =
     "#kitaplar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}" +
     "#kitaplar button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:104px;padding:10px 8px;border-radius:16px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:left}" +
-    "#kitaplar img{flex:none;height:82px;width:auto}#kitaplar b{min-width:0;font-size:1.12rem;font-weight:800;line-height:1.15}#kitaplar small{display:none}" +
+    "#kitaplar img{flex:none;height:82px;width:auto}#kitaplar [data-k=risale] img{height:72px}@media(max-width:380px){#kitaplar button{gap:6px}#kitaplar [data-k=risale] img{height:64px}}@media(max-width:340px){#kitaplar button img{height:62px}#kitaplar [data-k=risale] img{height:50px}}#kitaplar b{min-width:0;font-size:1.12rem;font-weight:800;line-height:1.15}#kitaplar small{display:none}" +
     "#kitaplar button:active{transform:scale(.98)}" +
     ".kpanel{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;animation:kpGel .2s ease}" +
     "@keyframes kpGel{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}" +
@@ -504,7 +504,7 @@
     var d = document.createElement("div"); d.id = "kitaplar";
     /* adları, sırası ve görünürlüğü yönetici panosundan (Okuma Uygulaması) değiştirilir */
     var kart = function (k, ac, im) { return '<button type="button" data-k="' + ac + '"><img src="' + TABAN + "ikon/" + im + '" alt="" decoding="sync"><b>' + esc(evT(k)).replace(/-/g, "\u2011") + "</b></button>"; };   /* "Risale-i" satır sonunda bölünmesin */
-    var KART = { kitap_evrad: evSira().length ? kart("kitap_evrad", "evrad", "kitap-evrad.webp") : "", kitap_risale: kart("kitap_risale", "risale", "kitap-risale-ana.webp") };
+    var KART = { kitap_evrad: evSira().length ? kart("kitap_evrad", "evrad", "kitap-evrad.webp") : "", kitap_risale: kart("kitap_risale", "risale", "kitap-risale-ana.webp?v=2") };
     var sira = (window.HPMetin ? HPMetin.gorunen("kitaplar") : ["kitap_evrad", "kitap_risale"]).filter(function (k) { return KART[k]; });
     rkKapakOnYukle(); evSira().forEach(function (k) { new Image().src = TABAN + "ikon/" + EVRAD[k].im; });
     d.innerHTML = sira.map(function (k) { return KART[k]; }).join("");
