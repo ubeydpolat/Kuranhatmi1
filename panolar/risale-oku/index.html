@@ -11,7 +11,7 @@
 <script src="../oku/arka.js?v=20261226a"></script>
 <script src="../oku/silsor.js?v=20261227a"></script>
 <script src="../oku/bolum.js?v=20261226a"></script>
-<script src="../oku/ara.js?v=20261227d"></script>
+<script src="../oku/ara.js?v=20261227e"></script>
 <script src="../oku/tamsor.js?v=20261225b"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
 <script src="lugat.js?v=20261227a"></script>
@@ -730,6 +730,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     try { var x = new URL(document.referrer), y = new URL(GERI, location.href); return x.origin === y.origin && x.pathname.replace(/index\.html$/, "") === y.pathname.replace(/index\.html$/, ""); } catch (e) { return false; }
   }
   $("#geri").onclick = function () {
+    if (window.rkDonus && !window.rkGidiyor) { history.back(); return; }   /* konu fihristinden gelindi: önce oraya dönülür */
     var adim = 1 + (+(history.state && history.state.rkPerde) || 0), ayni = geridekiAyni();
     if (history.length > adim && (ayni || !GERI)) history.go(-adim); else location.replace(GERI || TABAN + "oku/");
   };
@@ -2160,12 +2161,25 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     /* yazı tipi sonradan gelince satırlar kayar, kitabın boyu değişir: çerçeve kelimesinin üstüne yeniden konur */
     if (window.ResizeObserver) { var isZ = 0; new ResizeObserver(function () { clearTimeout(isZ); isZ = setTimeout(isaretGoster, 80); }).observe(document.getElementById("icerik")); }
     addEventListener("resize", isaretGoster); addEventListener("orientationchange", function () { setTimeout(isaretGoster, 60); });
+    /* yerin üstündeki yakın bölüm başlığının başı (art arda başlıklarda en üstteki); aranan yer de ekranda kalsın diye en çok ekranın üçte biri kadar yukarısı */
+    function baslikUstu(p, top) {
+      var y = top, bulundu = false;
+      for (var e = p, i = 0; i < 8; i++) {
+        var o = e.previousElementSibling; while (o && !o.matches("p[data-ix]")) o = o.previousElementSibling;
+        if (!o) { var sf = e.closest(".sayfa").previousElementSibling, P = sf && sf.querySelectorAll(".metinD p[data-ix]"); o = P && P[P.length - 1]; if (!o) break; }
+        var t = o.getBoundingClientRect().top; if (top - t > innerHeight / 3) break;
+        if (o.matches(".bs1,.bs2")) { y = t; bulundu = true; } else if (bulundu) break;
+        e = o;
+      }
+      return y;
+    }
     function isaretGit(x, vurgula) {
       if (window.rkSayfaAc) rkSayfaAc(document.getElementById("s" + x.s));
       var p = paragrafBul(x.s, x.ix), top = null, tam = window.rkTam && rkTam.acik(); if (tam && p) rkTam.hazirla(p.closest(".sayfa"));
       var r = p && kelimeAraligi(p, x.off, x.len), R = r && r.getClientRects();
       if (R && R.length) top = R[0].top; else if (p) top = p.getBoundingClientRect().top;
       if (top == null) { var sf = document.getElementById("s" + x.s); if (!sf) return; top = sf.getBoundingClientRect().top; }
+      if (x.bas && p && !tam) top = baslikUstu(p, top);
       scrollTo(0, tam ? rkTam.ekran(top) : Math.max(0, top + scrollY - (window.koUst ? window.koUst() : 100)));
       if (vurgula && r) { vurguCiz(gorunenKutular(p, x.off, x.len)); setTimeout(vurguTemizle, 2200); }
     }
@@ -2657,15 +2671,20 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     }
     window.rkKitapAra = kitapIcindeAra;
     /* ☰ Menü → Her şeyi ara (oku/ara.js): bu kitaptaki sonuç sayfa yeniden açılmadan bulunur */
-    var araBag = function (oz) {
-      return { geri: GERI || TABAN + "oku/", oz: oz, git: function (u) { window.rkGidiyor = 1; location.href = u; },
+    var araBag = function (oz, donus) {
+      return { geri: GERI || TABAN + "oku/", oz: oz, don: function () { try { sessionStorage.setItem("rk_fih_don", KOD); } catch (e) {} return location.href; }, git: function (u) { window.rkGidiyor = 1; location.href = u; },
         yer: function (kod, s, y) {
           if (kod !== KOD) return false;
-          if (y) { y = { s: s, ix: y.ix, off: y.off, len: y.len }; isaretGit(y, true); setTimeout(function () { isaretGit(y); yerBekle(y); }, 350); } else if (s) sayfayaZipla(s); return true;
+          if (y && y.fih) window.rkDonus = donus;   /* geri deyince fihriste / aramaya dönülür */
+          if (y) { y = { s: s, ix: y.ix, off: y.off, len: y.len, bas: y.bas }; isaretGit(y, true); setTimeout(function () { isaretGit(y); yerBekle(y); }, 350); } else if (s) sayfayaZipla(s); return true;
         } };
     };
-    window.rkHerseyiAra = function (oz) { HPAra.pencere(araBag(oz)); };
-    window.rkFihrist = function () { HPAra.fihrist(araBag()); };   /* ☰ Menü → Konu fihristi */
+    window.rkHerseyiAra = function (oz, yazili) { window.rkDonus = null; var b = araBag(oz, function () { rkHerseyiAra(oz, true); }); b.yazili = yazili === true; HPAra.pencere(b); };
+    window.rkFihrist = function () { window.rkDonus = null; HPAra.fihrist(araBag(null, rkFihrist)); };   /* ☰ Menü → Konu fihristi */
+    /* fihristten başka kitaba gidilip geri dönüldü: fihrist yeniden açılır */
+    function fihDonus(geriden) { var k = null; try { k = sessionStorage.getItem("rk_fih_don"); if (k === KOD) sessionStorage.removeItem("rk_fih_don"); } catch (e) {} if (k === KOD && geriden && window.HPAra) setTimeout(rkFihrist, 350); }
+    addEventListener("pageshow", function (e) { if (e.persisted) fihDonus(true); });
+    fihDonus((function () { try { return performance.getEntriesByType("navigation")[0].type === "back_forward"; } catch (e) { return false; } })());
 
     /* ---------- lügat ve meal ---------- */
     function manaHtml(L) {
@@ -3159,7 +3178,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     /* ---------- açılışta kaldığı yere / işarete / istenen sayfaya git ---------- */
     var hedefS = +q.get("s") || 0, hedefIsaret = null, hedefVurgu = false, hedefSatir = false, harfGelen = null;
     if (q.get("ay") === "1") { var is0 = buKitabinIsaretleri(); if (is0.length) hedefIsaret = is0[is0.length - 1]; }
-    else if (hedefS && q.get("off") != null) { hedefIsaret = { s: hedefS, ix: +q.get("ix") || 0, off: +q.get("off") || 0, len: +q.get("len") || 0 }; if (yerTasi && q.get("yn") !== "1") hedefIsaret = yerTasi(hedefIsaret); hedefVurgu = true; }
+    else if (hedefS && q.get("off") != null) { hedefIsaret = { s: hedefS, ix: +q.get("ix") || 0, off: +q.get("off") || 0, len: +q.get("len") || 0, bas: q.get("bas") === "1" }; if (yerTasi && q.get("yn") !== "1") hedefIsaret = yerTasi(hedefIsaret); hedefVurgu = true; }
     else if (hedefS && yerTasi) hedefS = yerTasi({ s: hedefS }).s;
     if (!hedefS && !hedefIsaret) { var son0 = J(SONK, null); if (son0 && son0.s) { hedefS = son0.s; if (son0.kel != null) son0.off = kelimeBasi(son0); if (son0.ix != null) { hedefIsaret = { s: son0.s, ix: son0.ix, off: son0.off, len: 1 }; hedefSatir = true; } else if (son0.bas) { hedefIsaret = { s: son0.s }; hedefSatir = true; } if (son0.kel != null) harfGelen = hedefIsaret; } }
     /* okunan yer daha ilk çizimde ekrandadır: kitabın başı görünüp sonra atlamaz */
@@ -3612,20 +3631,23 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
    ya da açık bir seçim araç çubuğu (.aracSar) varken telefonun/tarayıcının geri tuşu kitaptan
    çıkarmasın, önce onu kapatsın.
    Geçmişteki adım sayısı (rkPerde) hep açık pencere sayısı kadardır: pencere dokunarak kapanınca adımı da
-   geri alınır; yoksa adımlar birikir ve geri tuşu defalarca basılsa da kitaptan çıkmaz. */
+   geri alınır; yoksa adımlar birikir ve geri tuşu defalarca basılsa da kitaptan çıkmaz.
+   rkDonus: konu fihristinden bir yere gidildi, geri tuşu fihristi yeniden açar. İki adım sayılır (biri dönüş, biri açılacak pencere):
+   adımlar dokunuşla eklenir, dokunmadan eklenen adımı Chrome geri tuşunda atlar. */
 (function () {
   var bekle = 0, bizden = 0;   /* bizden: geri tuşu değil, kapanan pencerenin adımını biz geri alıyoruz */
   var aciklar = function () { return document.querySelectorAll("body > .perde, body > .aracSar"); };
   var derinlik = function () { return +(history.state && history.state.rkPerde) || 0; };
+  var gereken = function () { return aciklar().length + (window.rkDonus ? 2 : 0); };
   /* pencere açıkken/kapanırken geçmişte gezinmek okunan yeri kaydırmasın */
   var kaydirma = function (v) { try { history.scrollRestoration = v; } catch (e) {} };
   function geriAl() {
-    var fazla = derinlik() - aciklar().length;
+    var fazla = derinlik() - gereken();
     if (fazla <= 0 || window.rkGidiyor) return;   /* başka kitaba geçilirken geçiş bozulmasın */
     bizden = Date.now(); history.go(-fazla);
   }
   function esitle() {
-    var n = aciklar().length, d = derinlik(); clearTimeout(bekle);
+    var n = gereken(), d = derinlik(); clearTimeout(bekle);
     if (n > d) { kaydirma("manual"); while (d < n) { try { history.pushState({ rkPerde: ++d }, ""); } catch (e) { break; } } }
     else if (n < d) bekle = setTimeout(geriAl, 100);   /* çubuk yeniden çizilirken ya da pencereden pencereye geçerken adım aynı kalır */
     else if (!d) kaydirma("auto");
@@ -3633,9 +3655,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   new MutationObserver(esitle).observe(document.body, { childList: true });
   addEventListener("popstate", function () {
     if (bizden && Date.now() - bizden < 1000) bizden = 0;
-    else for (var n = aciklar().length - derinlik(); n > 0; n--) {
+    else for (var n = gereken() - derinlik(); n > 0; n--) {
       if (window.rkAracAcikMi && window.rkAracAcikMi()) window.rkAracKapat();
-      else { var L = document.querySelectorAll("body > .perde"); if (L.length) L[L.length - 1].remove(); }
+      else { var L = document.querySelectorAll("body > .perde"); if (L.length) L[L.length - 1].remove(); else if (window.rkDonus) { var f = rkDonus; window.rkDonus = null; if (derinlik() && !window.rkGidiyor) f(); break; } }
     }
     esitle();
   });
