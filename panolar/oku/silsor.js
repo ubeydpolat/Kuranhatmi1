@@ -7,6 +7,8 @@
    HPIsaretAna(işaret): Risale-i Nur işaretini uygulamanın ana ekranına koyar / kaldırır (an: 1, işaretin kendi kaydında durur; yedeğe onunla girer).
      Dönen: "kondu" ya da "kalkti".
    HPEminSil({ b: soru, p: açıklama, d: düğme }, f, yer): yazısı verilen silme onayı (mesaj.js, mesajgonder.js).
+   HPIsaretYol({ ad, n, eski, yeni }): taşınan işaretin eski yerinden kaç sayfa ilerlediğini (n eksiyse geri alındığını) 3 saniye gösterir, dokununca kapanır.
+     Aynı sayfada kaldıysa ya da eski sayfa bilinmiyorsa çıkmaz, false döner. HPIsaretYolKapat(): açıksa kapatır ("Geri al").
    Vazgeç, pencerenin dışı ya da Esc kapatır. */
 (function () {
   "use strict";
@@ -27,7 +29,9 @@
     ".silS .r{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:4px 10px;border:0;border-radius:0;text-align:left}.silS .r+.r{border-top:1px solid var(--line,var(--cizgi,#e2d3ae))}" +
     ".silS .r i{flex:none;width:14px;height:14px;box-sizing:border-box;border-radius:50%;border:1.5px solid #d9ad3f}.silS .r.on i{border-width:4.5px}.silS .r.on{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}" +
     ".silS .r u{flex:1;min-width:0;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.silS .r small{flex:none;max-width:50%;margin:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
-    ".silS .r.iki{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px}.silS .r.iki i{grid-row:1/3}.silS .r.iki u,.silS .r.iki small{grid-column:2;max-width:none;line-height:1.25}";
+    ".silS .r.iki{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px}.silS .r.iki i{grid-row:1/3}.silS .r.iki u,.silS .r.iki small{grid-column:2;max-width:none;line-height:1.25}" +
+    ".isYol{position:fixed;z-index:91;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;min-width:210px;max-width:min(300px,calc(100vw - 40px));box-sizing:border-box;padding:16px 20px;border-radius:16px;border:2px solid #d9ad3f;background:var(--kart,var(--card,#fffdf6));color:var(--ink);text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.35);cursor:pointer;transition:opacity .3s}" +
+    ".isYol small{display:block;font-size:.92rem;opacity:.85;overflow-wrap:anywhere}.isYol small svg{width:12px;height:15px;margin-right:6px;vertical-align:-2px}.isYol b{display:block;margin:5px 0;font-size:1.3rem;font-weight:800;color:var(--dY,#245e4a)}.isYol.son{opacity:0}";
   document.head.appendChild(s);
   var SON = window.HPIsaretSon = 20;   /* en çok işaret; Risale-i Nur ve Kur'an ayrı ayrı sayılır */
   var ISARET = '<svg viewBox="4.500 1.500 15 21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-5-6 5z"/></svg>';
@@ -109,6 +113,20 @@
     }
     d.sec = function (b) { if (b.dataset.sek) sek = b.dataset.sek; else sec[sek] = +b.dataset.r; ciz(); };
     ciz();
+  };
+  var yol = null, yolZ = 0;
+  window.HPIsaretYolKapat = function () { clearTimeout(yolZ); if (yol) yol.remove(); yol = null; };
+  window.HPIsaretYol = function (o) {
+    HPIsaretYolKapat(); if (!o.n) return false;
+    var d = yol = document.createElement("div"); d.className = "isYol"; d.setAttribute("role", "status");
+    d.innerHTML = "<small>" + ISARET + "<span></span></small><b></b><small></small>";
+    d.querySelector("span").textContent = o.ad || "İşaret";
+    d.querySelector("b").textContent = Math.abs(o.n) + (o.n > 0 ? " sayfa ilerledi" : " sayfa geri alındı");
+    d.lastChild.textContent = o.eski + " → " + o.yeni;
+    d.onclick = function (e) { e.stopPropagation(); HPIsaretYolKapat(); };
+    document.body.appendChild(d);
+    yolZ = setTimeout(function () { d.classList.add("son"); yolZ = setTimeout(HPIsaretYolKapat, 300); }, 3000);
+    return true;
   };
   var RISK = "rk_serbest_isaretler";
   window.HPIsaretAna = function (x) {
