@@ -27,6 +27,10 @@ function dosyaBak() {
   });
   fs.rmSync(gecici, { recursive: true, force: true });
   if (!require("./konu.js").guncel()) sorun("oku/konu.json", "arama çubuğunun konu listesi eskimiş: node panolar/kod/konu.js");
+  /* konu fihristi paragraf sırasıyla açar: metin değişip paragraf kaydıysa vurgulanacak uzunluk tutmaz */
+  const fh = JSON.parse(fs.readFileSync(path.join(PAN, "oku/fihrist.json"), "utf8")), sf = {}; JSON.parse(fs.readFileSync(path.join(PAN, "risale-oku/veri/" + fh.kitap + ".json"), "utf8")).sayfalar.forEach(f => { sf[f.s] = f.m; });
+  const kay = fh.konu.flatMap(k => k.y).filter(y => { const p = (sf[y[0]] || [])[y[1]]; return !p || y[2] !== (p.length <= 70 ? p.length : p.lastIndexOf(" ", 69)); }).map(y => y[0] + "." + y[1]);
+  if (kay.length) sorun("oku/fihrist.json", "konu fihristinde yeri kaymış olabilecek kayıtlar (sayfa.paragraf): " + kay.slice(0, 20).join(", "));
 }
 
 /* 2. Sayfalar */

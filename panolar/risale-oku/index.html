@@ -11,7 +11,7 @@
 <script src="../oku/arka.js?v=20261226a"></script>
 <script src="../oku/silsor.js?v=20261227a"></script>
 <script src="../oku/bolum.js?v=20261226a"></script>
-<script src="../oku/ara.js?v=20261227b"></script>
+<script src="../oku/ara.js?v=20261227c"></script>
 <script src="../oku/tamsor.js?v=20261225b"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
 <script src="lugat.js?v=20261227a"></script>
@@ -440,6 +440,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     "📄":"<path d=\"M6 3h8l4 4v14H6zM14 3v4h4\"/>",
     "🔖":"<path d=\"M6 3h12v18l-6-5-6 5z\"/>",
     "📑":"<path d=\"M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5\"/>",
+    "🗂️":"<path d=\"M4 6h9M4 12h9M4 18h6M17 5h3M17 11h3M17 17h3\"/>",
     "📚":"<path d=\"M4 4h4v16H4zM10 4h4v16h-4zM16.5 5l3.5-.8 2 15-3.5.8z\"/>",
     "🔎":"<circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"M15.5 15.5 21 21\"/>",
     "📝":"<path d=\"M4 20l1-4L16 5l3 3L8 19zM13 20h7\"/>",
@@ -2656,13 +2657,15 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     }
     window.rkKitapAra = kitapIcindeAra;
     /* ☰ Menü → Her şeyi ara (oku/ara.js): bu kitaptaki sonuç sayfa yeniden açılmadan bulunur */
-    window.rkHerseyiAra = function (oz) {
-      HPAra.pencere({ geri: GERI || TABAN + "oku/", oz: oz, git: function (u) { window.rkGidiyor = 1; location.href = u; },
+    var araBag = function (oz) {
+      return { geri: GERI || TABAN + "oku/", oz: oz, git: function (u) { window.rkGidiyor = 1; location.href = u; },
         yer: function (kod, s, y) {
           if (kod !== KOD) return false;
           if (y) { y = { s: s, ix: y.ix, off: y.off, len: y.len }; isaretGit(y, true); setTimeout(function () { isaretGit(y); yerBekle(y); }, 350); } else if (s) sayfayaZipla(s); return true;
-        } });
+        } };
     };
+    window.rkHerseyiAra = function (oz) { HPAra.pencere(araBag(oz)); };
+    window.rkFihrist = function () { HPAra.fihrist(araBag()); };   /* ☰ Menü → Konu fihristi */
 
     /* ---------- lügat ve meal ---------- */
     function manaHtml(L) {
@@ -3537,6 +3540,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       ["📄", "Sayfaya git", function () { var b = document.getElementById("sayfaBil"); if (b) b.click(); }],
       ["🔖", "İşaretler", function () { var b = document.getElementById("isaretBtn"); if (b) b.click(); }],
       ["📑", "Bölüme git", function () { var b = document.getElementById("bas"); if (b) b.click(); else ipucuG("Bu kitapta bölüm listesi yok"); }],
+      ["🗂️", "Konu fihristi", function () { if (window.rkFihrist && window.HPAra) rkFihrist(); else ipucuG("Kitap henüz yüklenmedi"); }, function () { return "Lem'alar"; }],
       ["📚", "Açık kitaplar arası geçiş", function () { if (window.rkAcikKitaplar) rkAcikKitaplar(); else ipucuG("Kitap henüz yüklenmedi"); }, function () { return window.rkAcikKitapSay ? rkAcikKitapSay() + " kitap" : ""; }]
     ]],
     ["Ara", [
