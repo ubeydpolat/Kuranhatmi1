@@ -324,7 +324,7 @@ a.call.wa { background: #1f8f4e; color: #fff; }
 <div class="wrap">
   <header>
     <h1>Hatim Cüz Listesi</h1>
-    <p class="meta">8 hatim · her biri 30 cüz · <b id="dolu">0</b> cüz alınmış, <b id="bosSay">0</b> cüz boş</p>
+    <p class="meta"><span id="hatimSay">0</span> hatim · her biri 30 cüz · <b id="dolu">0</b> cüz alınmış, <b id="bosSay">0</b> cüz boş</p>
     <p class="status" id="status">İsme dokununca kişi kartı açılır; boş hücreye dokunarak isim yazılır. Bir cüzde iki kişi varsa isimler arasına “/” ya da “-” koyun: baştaki isim ilk yarıyı, ikinci isim ikinci yarıyı okur.</p>
   </header>
   <section class="cmd" id="cmd">
@@ -474,6 +474,8 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
 .hwtop{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) 10px 8px;background:rgba(15,110,86,.97);box-shadow:0 2px 10px rgba(0,0,0,.2)}
 .hwsw{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.hwsw::-webkit-scrollbar{display:none}
 .hwpano{flex:0 0 auto;font:600 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif;color:#e6f4ee;text-decoration:none;padding:10px 12px;min-height:40px;box-sizing:border-box;display:inline-flex;align-items:center;border-radius:999px;border:1px solid rgba(255,255,255,.3)}
+/* dar ekranda ad yarım görünüyordu: yalnız ok kalır, pano adı hemen altta yazıyor */
+.hwpano span{white-space:pre}@media (max-width:560px){.hwpano span{display:none}}
 .hwpano[aria-current=page]{background:#FAEEDA;color:#0F6E56;border-color:#FAEEDA;font-weight:800}
 .hwtop .hwmenu{position:static;box-shadow:none;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);flex:0 0 auto}
 .hwmenu{position:fixed;top:max(10px,env(safe-area-inset-top));right:12px;z-index:30;font:700 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:11px 14px;min-height:44px;border-radius:12px;border:0;background:#0F6E56;color:#fff;box-shadow:0 3px 12px rgba(0,0,0,.25);cursor:pointer}
@@ -1168,7 +1170,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     const PANO = [["kuran", "Kur'an", "../kuran/"], ["ucaylar", "Üç Aylar", "../ucaylar/"], ["cevsen", "Cevşen", "../cevsen/"]];
     const sw = mk("div", null, "hwsw");
     // Claude uygulaması panolar arası bağlantıyı dışarıda açmaya çalışıp hata verdiği için yalnızca bu panonun adı (dokununca en üste çıkar)
-    PANO.filter(([k]) => k === opt.pano).forEach(([k, t]) => { const a = mk("a", "↑ " + t + " Panosu", "hwpano"); a.setAttribute("aria-current", "page"); a.href = "#"; a.onclick = e => { e.preventDefault(); toTop(); }; sw.append(a); });
+    PANO.filter(([k]) => k === opt.pano).forEach(([k, t]) => { const a = mk("a", "↑", "hwpano"); a.append(mk("span", " " + t + " Panosu")); a.setAttribute("aria-label", t + " Panosu, en üste çık"); a.setAttribute("aria-current", "page"); a.href = "#"; a.onclick = e => { e.preventDefault(); toTop(); }; sw.append(a); });
     // gündüz / gece modu düğmesi (Menü'nün solunda); seçim cihazda saklanır, tüm panolarda geçerli
     const th = mk("button", null, "hwtheme"); th.type = "button";
     const thIc = mk("span", "", "hwthic"), thLb = mk("span", "", "hwthlb"); th.append(thIc, thLb);
@@ -1615,7 +1617,7 @@ function render() {
     });
     body.appendChild(tr);
   }
-  $("dolu").textContent = dolu; $("bosSay").textContent = bos;
+  $("hatimSay").textContent = data.hatimler.length; $("dolu").textContent = dolu; $("bosSay").textContent = bos;
   if (typeof afterRender === "function") afterRender();
 }
 
@@ -2181,7 +2183,8 @@ $("cmdSend").addEventListener("click", async () => {
   if (!cmd || !data || cmdCtl) return;
   if (await tryLocal(cmd)) return;
   const sample = await window.claude?.use?.("sample");
-  if (!sample) { cmdOut.hidden = false; cmdAnswer.className = "cmd-answer err"; cmdAnswer.textContent = "Bu görünümde Komut verilemiyor. Değişiklikleri hücrelere dokunarak yapabilirsiniz."; return; }
+  /* önceki komutun "Uygula" düğmesi ekranda kalmasın: anlaşılmayan komutun cevabı sanılıp basılabiliyordu */
+  if (!sample) { proposed = null; $("cmdConfirm").hidden = true; cmdChanges.textContent = ""; cmdQueries.textContent = ""; cmdOut.hidden = false; cmdAnswer.className = "cmd-answer err"; cmdAnswer.textContent = "Bu görünümde Komut verilemiyor. Değişiklikleri hücrelere dokunarak yapabilirsiniz."; return; }
   cmdCtl = new AbortController();
   $("cmdSend").disabled = true; $("cmdStop").hidden = false; $("cmdHint").textContent = "Claude düşünüyor…";
   proposed = null; $("cmdConfirm").hidden = true; cmdChanges.textContent = ""; cmdQueries.textContent = "";
@@ -3576,8 +3579,8 @@ window.hwKisiGoster = (n, host) => kisiGoster(n, host);
 
 // ---- Yerel komutlar (Claude kullanmaz) ----
 function findNames(t) { let rest = trLow(t); const f = []; const ap = allPeople(); for (const n of [...new Set(ap.concat(ap.filter(isNumbered).map(baseName)))].sort((a, b) => b.length - a.length)) { const k = trLow(n), i = rest.indexOf(k); if (k && i >= 0) { f.push({ n, i }); rest = rest.slice(0, i) + " ".repeat(k.length) + rest.slice(i + k.length); } } return f.sort((a, b) => a.i - b.i).map(x => x.n); }
-const FILL = /(?<=^|\s)(listesinde|listede|için|olarak|kişisini|kişisi|kişiyi|okuyan|okuyacak|yerine|yerini|yere|lütfen|ismini|adını)(?=\s|$)/g;
-const VERB = /(?<=^|\s)(yaz|yazın|koy|getir|gelsin|olsun|ekle|ver|yap|kaydet|değiştir|ata)(?=\s|$)/g;
+const FILL = /(?:^|\s)(listesinde|listede|için|olarak|kişisini|kişisi|kişiyi|okuyan|okuyacak|yerine|yerini|yere|lütfen|ismini|adını)(?=\s|$)/g;
+const VERB = /(?:^|\s)(yaz|yazın|koy|getir|gelsin|olsun|ekle|ver|yap|kaydet|değiştir|ata)(?=\s|$)/g;
 function cleanName(x) {
   x = trLow(x).split(/\s+/).map(w => w.replace(/[’'].*$/, "")).join(" ").replace(FILL, " ").replace(VERB, " ").replace(/[,!?:;]/g, " ").replace(/\s+/g, " ").trim().replace(/\.$/, "");
   if (!x || x.length > 60 || !/^[a-zçğıöşüâîû0-9().? -]+$/.test(x)) return null;
@@ -3639,7 +3642,7 @@ const HELP = `Limitinizden düşmeyen komutlar:
 • boş yerler, kopyala, geri al, kişiler
 Değişiklikler önce gösterilir, Uygula'ya basınca yazılır.`;
 // Yarım verilmiş cüzler: hücrede iki ad (" - " ya da "/") ya da "(… yarı boş)" varsa
-const HALF_RE = /(?<=^|\s)(yarım|yarim|yarı|yarısı|yarıları|yarılar|kısmen|kismen|kısmi)(?=\s|$)/;
+const HALF_RE = /(?:^|\s)(yarım|yarim|yarı|yarısı|yarıları|yarılar|kısmen|kismen|kısmi)(?=\s|$)/;
 // ram: yalnız "#" ile Ramazan kısmı ayrı verilen yerler
 function halfList(ram) {
   const cells = [], L = [], R = [], RC = [];
@@ -3734,7 +3737,7 @@ function localCmd(t) {
   }
   // "#", "# yerleri", "ramazan kısmı", "ramazan ayrı verilenler"… → yalnız "#" ile ayrılmış yerler
   if (/^#+\s*(yer\S*|cüz\S*|liste\S*|göster|nerede|nereler)?\s*(göster|listele|sırala|nerede)?$/.test(lt) || /^ramazan(da)? (kısmı|kısımları|ayrı|okuyan\S*)(?=\s|$)/.test(lt) && !/\d/.test(lt)) return halfList(true);
-  if (HALF_RE.test(lt) && !/(?<=^|\s)(ver|verin|verelim|ayır\S*|bul\S*|yaz|yazın|sil|çıkar|boşalt)(?=\s|$)/.test(lt) && !/\d/.test(lt) && lt.split(/\s+/).length <= 6 && !findNames(t).length) return halfList();
+  if (HALF_RE.test(lt) && !/(?:^|\s)(ver|verin|verelim|ayır\S*|bul\S*|yaz|yazın|sil|çıkar|boşalt)(?=\s|$)/.test(lt) && !/\d/.test(lt) && lt.split(/\s+/).length <= 6 && !findNames(t).length) return halfList();
   if (FILLGAP_RE.test(lt)) return fillGaps();
   // Sütun adı değiştirme: "11. Hatim sütununun adını Ahmet Dedeoluk yap" (yerel, AI'ye gitmeden).
   // Sütunu başlık metninden bulur, dizideki sırasına (konumuna) bakmaz: başlıktaki numara yanlış/eksik sıradaysa da çalışır.
@@ -3761,7 +3764,7 @@ function localCmd(t) {
   if (g < 0 && /(cüz|cuz|cüs|cus|yer)\S*\s+(ver(in|elim|ir|sene)?|ayır(ın|alım|ır)?|ayir|bul(un|alım|ur)?)(?=\s|$)/.test(lt)) {
     const gm = lt.match(/(\d+)\s*\.?\s*(cüz|cuz|cüs|cus)\S*/), gz = gm ? +gm[1] : null;
     if (gz != null && (gz < 1 || gz > 30)) return { msg: "Cüz numarası 1 ile 30 arasında olmalı." };
-    const s = lt.replace(/(\d+)\s*\.?\s*(cüz|cuz|cüs|cus)\S*/, " ").replace(/(?<=^|\s)(bir|bi|boş|bos|cüz\S*|cuz\S*|cüs\S*|cus\S*|yer|yeri|ver\S*|ayır\S*|ayir\S*|bul\S*|misin|mısın|lütfen|için|hatimden)(?=\s|$)/g, " ").replace(/\s+/g, " ").trim();
+    const s = lt.replace(/(\d+)\s*\.?\s*(cüz|cuz|cüs|cus)\S*/, " ").replace(/(?:^|\s)(bir|bi|boş|bos|cüz\S*|cuz\S*|cüs\S*|cus\S*|yer|yeri|ver\S*|ayır\S*|ayir\S*|bul\S*|misin|mısın|lütfen|için|hatimden)(?=\s|$)/g, " ").replace(/\s+/g, " ").trim();
     const nn = s ? (findNames(s)[0] || titleCase(s.split(" ").map(w => w.replace(/[’'].*$/, "")).join(" ").replace(/[^a-zçğıöşüâîû0-9().? -]/g, "").trim())) : "";
     return { act: "give", n: (nn || "").slice(0, 80), cz: gz };
   }
@@ -3787,9 +3790,9 @@ function localCmd(t) {
     const nn = cleanName(rest); if (nn) return { msg: `${colName(g)}, ${cz}. cüz:` + ((old || "Boş").trim() !== "Boş" ? ` (dikkat: şu an ${cellText(old)} yazılı)` : ""), ch: [{ tur: "hucre", sutun: g, cuz: cz, yeni: nn }], label: `${colName(g)}, ${cz}. cüz: ${nn}` };
   }
   if (ns.length === 1 && /numaraland[ıi]r|numarala(?=\s|$)|numara\s*(ver|ekle|koy)/.test(lt)) return { act: "numara", n: ns[0] };
-  if (ns.length === 1 && /(?<=^|\s)(sil|çıkar|kaldır|boşalt)\S*/.test(lt)) { const a = ns[0]; return { msg: `${a} ${g >= 0 ? colName(g) + " sütunundan" : "listeden"} çıkarılacak:`, ch: replaceAll(v => renameInCell(v, a, "")), label: `${a} çıkarıldı` }; }
+  if (ns.length === 1 && /(?:^|\s)(sil|çıkar|kaldır|boşalt)\S*/.test(lt)) { const a = ns[0]; return { msg: `${a} ${g >= 0 ? colName(g) + " sütunundan" : "listeden"} çıkarılacak:`, ch: replaceAll(v => renameInCell(v, a, "")), label: `${a} çıkarıldı` }; }
   // Tarih geçen sorular (yarın, haftaya, 5 aralık, cuma…) bugünün cüzüyle cevaplanmasın; tarih hesabı Claude'a gider
-  const DATEQ = /(?<=^|\s)(yarın\S*|dün\S*|öbür\S*|haftaya|gelecek|önümüzdeki|geçen|sonraki|ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık|pazartesi|salı|çarşamba|perşembe|cuma\S*|cumartesi|pazar|ramazan\S*|bayram\S*|tarih\S*|\d{1,2}[./]\d{1,2})(?=\s|$)/;
+  const DATEQ = /(?:^|\s)(yarın\S*|dün\S*|öbür\S*|haftaya|gelecek|önümüzdeki|geçen|sonraki|ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık|pazartesi|salı|çarşamba|perşembe|cuma\S*|cumartesi|pazar|ramazan\S*|bayram\S*|tarih\S*|\d{1,2}[./]\d{1,2})(?=\s|$)/;
   if (ns.length && /nere|hangi|kaç|ne okuy/.test(lt) && !cz && !DATEQ.test(lt)) return { act: "show", n: ns[0] };
   { const ex = allPeople().find(n => trLow(n) === lt.replace(/[’']\S*$/, "")); if (ex && isNumbered(ex)) return { act: "show", n: ex }; }
   // yalnızca isim

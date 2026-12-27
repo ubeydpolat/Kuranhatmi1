@@ -19,8 +19,8 @@ function dosyaBak() {
     const s = fs.readFileSync(f, "utf8");
     if (/^(<{7} |>{7} )/m.test(s)) sorun(ad, "birleştirme işareti kalmış (<<<<<<<)");
     if (/\.(json|webmanifest)$/.test(f)) { try { JSON.parse(s); } catch (e) { sorun(ad, "bozuk JSON: " + e.message.slice(0, 120)); } }
-    /* iOS 16.4 öncesi (?<=…) ve (?<!…) tanımaz, sayfanın bütün programı durur; yönetici panoları (kuran, ucaylar, cevsen) hariç */
-    if (/\.(js|html)$/.test(f) && !/^(kod|kuran|ucaylar|cevsen)\//.test(path.relative(PAN, f).split(path.sep).join("/")) && /\(\?<[=!][^…]/.test(s)) sorun(ad, "eski iPhone'larda açılmaz: (?<= ya da (?<! kullanılmış");
+    /* iOS 16.4 öncesi (?<=…) ve (?<!…) tanımaz, sayfanın bütün programı durur */
+    if (/\.(js|html)$/.test(f) && !/^kod\//.test(path.relative(PAN, f).split(path.sep).join("/")) && /\(\?<[=!][^…]/.test(s)) sorun(ad, "eski iPhone'larda açılmaz: (?<= ya da (?<! kullanılmış");
     if (/\.(js|gs)$/.test(f)) {
       let y = f; if (/\.gs$/.test(f)) { y = path.join(gecici, path.basename(f) + ".js"); fs.writeFileSync(y, s); }
       try { execFileSync(process.execPath, ["--check", y], { stdio: "pipe" }); } catch (e) { sorun(ad, "yazım hatası: " + String(e.stderr).split("\n").filter(l => /Error/.test(l))[0]); }
@@ -55,25 +55,62 @@ const sunucu = http.createServer((q, r) => {
 });
 const kitaplar = fs.readdirSync(path.join(PAN, "risale-oku/veri")).filter(f => /^[a-z]+\.json$/.test(f)).map(f => "risale-oku/?k=" + f.slice(0, -5));
 const AC = ["", "oku/", "vakit/", "uygulama/", "gizlilik/", "hesaplar/", "evrad/", "evrad/hizb/", "evrad/tesbihat/", "evrad/cevsen/", "risale-oku/"].concat(["yasin", "sabah", "ogle", "ikindi", "aksam", "yatsi", "dualar"].map(t => "kuran-oku/?iz=serbest&ts=" + t)).concat(kitaplar, Array.from({ length: 30 }, (_, i) => "kuran-oku/?c=" + (i + 1)));
-const PANO = ["", "kuran/", "ucaylar/", "cevsen/", "ortak/", "mubarek/"];   /* yönetici panoları: anahtar varmış gibi açılır, veri gelmez */
+const PANO = ["", "kuran/", "ucaylar/", "cevsen/", "ortak/", "mubarek/"];   /* yönetici panoları: önce veri gelmeden, sonra ornek.js'in uydurma verisiyle dolu açılır */
 const BAS = ["oku/", "risale-oku/?k=sozler", "kuran-oku/?c=1", "evrad/", "evrad/hizb/", "kuran-oku/?iz=serbest&ts=sabah", "evrad/cevsen/"];
 const AGDAN = /Failed to fetch|Load failed|NetworkError|ERR_FAILED|ServiceWorker/i;
 
+/* Dolu panoda: önce komut kutusuna örnek komutlar, sonra bütün sayfayı kaydırarak düğmeler (aynı türden en çok 3 tane; açılan pencerenin düğmeleri önce) */
+const KOMUT = ["yardım", "boş yerler", "Ali Örnek nerede", "Ayşe Örnek yerine Bekir Örnek yaz", "3. cüz kimde", "Ali Örnek'e 5 sayfa ver", "Yasin suresini Elif Deneme'ye ver", "bana 12. cüzden iki sayfa ver", "yarım cüzler", "yarın 1. grupta Sekine'yi kim okuyor", "bugün kim okuyor", "Cemile Örnek sil", "2. hatimden bir boş cüz ver", "son işlemi geri al"];
+async function panoDene(g, adres, yer, neresi) {
+  const url = g.url(), gor = {}, bitis = Date.now() + 50000; let n = 0, tazele = 0, kacti = 0;
+  const git = async () => { await g.goto(url, { waitUntil: "load" }); await g.waitForTimeout(900); };
+  if (await g.$("#cmd, #cmdInput")) for (const k of KOMUT) {
+    neresi("komut: " + k); await g.evaluate(k => { const t = document.querySelector("textarea#cmd, #cmdInput"); if (!t) return; t.value = k; t.dispatchEvent(new Event("input", { bubbles: true })); const d = document.querySelector("#cmdSend, #send") || [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Gönder"); if (d) d.click(); }, k);
+    await g.waitForTimeout(k.length > 25 ? 400 : 250); if (g.url() !== url) await git();
+    if (await g.evaluate(() => /verilemiyor|kullanılamıyor/.test((document.querySelector("#cmdOut,#log") || {}).innerText || "") && [...document.querySelectorAll("button")].some(b => b.textContent.trim() === "Uygula" && b.getClientRects().length)).catch(() => 0)) sorun(yer + " → “" + k + "” komutu", "anlaşılmayan komutta önceki komutun “Uygula” düğmesi duruyor");
+  }
+  neresi(""); await git();
+  while (n < 150 && Date.now() < bitis) try {
+    const h = await g.evaluateHandle(gor => {
+      const tur = window.dnTur = e => (e.id || (e.className + "|" + (e.closest("[id]") || {}).id + "|" + (e.children.length || e.className ? "" : e.textContent.trim().slice(0, 20)))).replace(/\d+/g, "#");
+      const L = [...document.querySelectorAll("body *")].filter(e => (/^(BUTTON|SUMMARY)$/.test(e.tagName) || getComputedStyle(e).cursor === "pointer" && getComputedStyle(e.parentElement).cursor !== "pointer" && !/^(SELECT|OPTION|LABEL)$/.test(e.tagName) && !/^(http|tel|sms|mailto)/.test(e.getAttribute("href") || "")) && !e.disabled && (gor[tur(e)] || 0) < (e.id && !/\d/.test(e.id) ? 1 : 3) && e.getClientRects().length && !e.dataset.dn && getComputedStyle(e).visibility !== "hidden");
+      const ustte = e => { const r = e.getBoundingClientRect(), u = document.elementFromPoint(r.left + Math.min(r.width / 2, 20), r.top + r.height / 2); return u && e.contains(u); };
+      return L.find(ustte) || L.find(e => { e.scrollIntoView({ block: "center" }); return ustte(e); }) || null;
+    }, gor);
+    const e = h.asElement();
+    if (!e) { if (tazele) break; tazele = 1; await git(); continue; }
+    const [t, ad] = await e.evaluate(e => { e.dataset.dn = 1; return [dnTur(e), ((e.id || "") + " " + (e.textContent || e.title || "").trim().slice(0, 30)).trim()]; });
+    await g.evaluate(() => { document.querySelectorAll("dialog input:not([type]),dialog input[type=text],[role=dialog] input[type=text],dialog textarea").forEach(i => { if (!i.value && !i.readOnly && i.getClientRects().length) { i.value = "Ali Örnek"; i.dispatchEvent(new Event("input", { bubbles: true })); } }); });
+    gor[t] = (gor[t] || 0) + 1; n++; tazele = 0; neresi(ad);
+    await e.click({ timeout: 1000 }).catch(() => {}); await g.waitForTimeout(120);
+    if (g.url().split(/[?#]/)[0] !== url.split(/[?#]/)[0]) await git();
+    const w = await g.evaluate(() => document.documentElement.scrollWidth - innerWidth).catch(() => 0); if (w > 4) { sorun(yer + " → “" + ad + "”", "sayfa yana taşıyor (" + w + " piksel)"); await git(); }
+  } catch (e) { if (!/context was destroyed|navigat/i.test(e.message) || ++kacti > 9) throw e; await git(); }   /* düğme başka sayfaya götürdü: dön, sürdür */
+  if (process.env.RESIM) await git().then(() => g.waitForTimeout(1500)).then(() => g.screenshot({ path: process.env.RESIM }));
+  console.log("  " + yer + ": " + n + " düğmeye basıldı" + (process.env.AYRINTI ? "\n    " + Object.keys(gor).join("\n    ") : ""));
+}
 async function sayfa(b, dev, adres, o) {
   o = o || {};
-  const c = await b.newContext(Object.assign({}, dev, { serviceWorkers: "block", locale: "tr-TR", timezoneId: "Europe/Istanbul" })), yer = (o.pano ? "pano:" : "") + (adres || "(giriş)");
-  if (o.pano) await c.addInitScript(() => { try { localStorage.setItem("hp_key", "denetim"); } catch (e) {} });
+  const c = await b.newContext(Object.assign({}, dev, { serviceWorkers: "block", locale: "tr-TR", timezoneId: "Europe/Istanbul" })), yer = (o.veri ? "dolu pano:" : o.pano ? "pano:" : "") + (adres || "(giriş)");
+  if (o.pano) await c.addInitScript(() => { try { localStorage.setItem("hp_key", "denetim"); localStorage.setItem("mh_sifre", "denetim"); localStorage.setItem("hp_oku_ad", "Halil Örnek"); localStorage.setItem("hp_oku_yuklu", "1"); sessionStorage.setItem("hp_kur_gec", "1"); } catch (e) {} });
   await c.route("**/*", r => /^(http:\/\/127\.0\.0\.1|data:|blob:)/.test(r.request().url()) ? r.continue() : r.abort());
+  if (o.veri) { const s = ornek.sunucuKur(process.env.ORNEK_YER);   /* her sayfaya kendi uydurma verisi: düğmeler bir şeyi silse de ötekiler etkilenmez */
+    await c.route("https://script.google.com/**", r => { let j; try { j = s.cevap(r.request().postData() || "{}"); } catch (e) { j = { error: "HATA " + e.message }; }
+      if (/^HATA|^auth$|Bilinmeyen işlem|is not |of undefined|of null/.test(j && j.error || "")) sorun(yer + (son ? " → “" + son + "” düğmesi" : ""), "sunucu hatası (" + ((/"op":"(\w+)"/.exec(r.request().postData()) || [])[1] || "") + "): " + j.error.slice(0, 160));
+      return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(j) }); }); }
   const g = await c.newPage(); let son = "";
-  g.on("dialog", d => d.dismiss().catch(() => {}));
+  g.on("dialog", d => (o.veri ? d.accept() : d.dismiss()).catch(() => {}));
   g.on("pageerror", e => { if (!AGDAN.test(e.message)) sorun(yer + (son ? " → “" + son + "” düğmesi" : ""), "program hatası: " + e.message.slice(0, 160) + " " + ((/\/([^/\s]*:\d+):\d+/.exec(e.stack || "") || [])[1] || "")); });
   g.on("response", r => { if (r.status() >= 400 && !/favicon/.test(r.url())) sorun(yer, "bulunamayan dosya: " + r.url().replace(/^.*Kuranhatmi1\//, "")); });
   try {
+    if (o.veri && adres === "oku/") for (const a of ["kuran/", "ucaylar/", "cevsen/"]) { await g.goto(TABAN + a, { waitUntil: "load" }); await g.waitForTimeout(2500); }   /* panolar okuma dizinini yazar, okuyucu ekranı ondan dolar */
     await g.goto(TABAN + adres, { waitUntil: "load", timeout: 40000 }); await g.waitForTimeout(o.bekle || 1500);
     const d = await g.evaluate(() => ({ n: document.body.innerText.trim().length, w: document.documentElement.scrollWidth - innerWidth }));
     if (d.n < 10) sorun(yer, "sayfa boş açıldı"); if (d.w > 4) sorun(yer, "sayfa yana taşıyor (" + d.w + " piksel)");
     if (/risale-oku\/\?k=|kuran-oku/.test(adres) && d.n < 3000) sorun(yer, "kitabın yazısı gelmedi (" + d.n + " harf)");
-    if (o.bas) {
+    if (o.veri && adres && !(await g.evaluate(() => /Örnek|Deneme|%[1-9]/.test(document.body.innerText)))) sorun(yer, "gelen veri ekranda görünmüyor");
+    if (o.veri) await panoDene(g, adres, yer, x => { son = x; });
+    else if (o.bas) {
       const url = g.url(), gor = {}; let n = 0; const bitis = Date.now() + 45000;
       while (n < 40 && Date.now() < bitis) {
         const h = await g.evaluateHandle(gor => {
@@ -92,12 +129,12 @@ async function sayfa(b, dev, adres, o) {
   } catch (e) { sorun(yer, "açılamadı: " + e.message.split("\n")[0].slice(0, 160)); }
   await c.close();
 }
-let TABAN = "";
+let TABAN = ""; const ornek = require("./ornek.js");
 (async () => {
-  dosyaBak(); require("./icerik.js").icerikBak(sorun, m => console.log("NOT " + m));
+  if (process.argv[2] !== "pano") { dosyaBak(); require("./icerik.js").icerikBak(sorun, m => console.log("NOT " + m)); }
   await new Promise(r => sunucu.listen(0, "127.0.0.1", r)); TABAN = "http://127.0.0.1:" + sunucu.address().port + "/Kuranhatmi1/panolar/";
   const { chromium, devices } = require("playwright"), b = await chromium.launch(), dev = devices["Pixel 7"];
-  const IS = BAS.map(a => [a, { bas: 1 }]).concat(AC.map(a => [a, {}]), PANO.map(a => [a, { pano: 1 }])), top = IS.length;
+  const IS = BAS.map(a => [a, { bas: 1 }]).concat(AC.map(a => [a, {}]), PANO.map(a => [a, { pano: 1 }]), PANO.concat("oku/").map(a => [a, { pano: 1, veri: 1, bas: 1 }])).filter(x => process.argv[2] !== "pano" || x[1].veri && (!process.argv[3] || x[0] === process.argv[3])), top = IS.length;
   await Promise.all([1, 2, 3].map(async () => { while (IS.length) { const x = IS.shift(); await sayfa(b, dev, x[0], x[1]); } }));
   await b.close(); sunucu.close();
   SORUN.forEach(s => console.log("SORUN " + s));
