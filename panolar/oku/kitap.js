@@ -80,7 +80,7 @@
     ".rkkut{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:100px;padding:8px 4px;border-radius:14px;border:1.5px solid var(--altin);background:var(--kart);color:var(--ink);font:inherit;cursor:pointer;text-align:center}" +
     ".rkkut .i{display:flex;justify-content:center;width:100%}.rkkut img{width:92%;max-width:120px;height:auto;aspect-ratio:240/368}.rkkut b{font-size:.92rem;font-weight:800;line-height:1.15}" +
     ".rkkut:active{transform:scale(.97)}.rkkut.sade{opacity:.5;cursor:default;border-style:dashed}.rkkut small{margin-top:-4px;font-size:.8rem;font-weight:700;opacity:.75}" +
-    ".evgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.evgrid .rkkut{justify-content:flex-start;gap:8px;min-height:0;padding:14px 8px 12px;border-radius:16px}.evgrid .rkkut img{width:auto;max-width:92%;height:172px;aspect-ratio:auto;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.28)}.evgrid .rkkut[data-k=kitap_kuran] img{border-radius:0;box-shadow:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.3))}.evgrid .rkkut b{font-size:1.12rem}.evgrid .rkkut small{margin-top:-2px;font-size:.88rem}" +
+    ".evgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.evgrid .rkkut{justify-content:flex-start;gap:8px;min-height:0;padding:14px 8px 12px;border-radius:16px}.evgrid .rkkut img{width:auto;max-width:92%;height:172px;aspect-ratio:auto;filter:drop-shadow(0 3px 5px rgba(0,0,0,.3))}.evgrid .rkkut b{font-size:1.12rem}.evgrid .rkkut small{margin-top:-2px;font-size:.88rem}" +
     ".rkNot{margin:0 4px 14px;font-size:.92rem;font-weight:600;opacity:.8;text-align:center}.rkNot[hidden]{display:none}" +
     ".kpBas:has(.rkYazi) b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpBas .rkYazi{margin-left:auto;display:flex;flex:none;padding:3px;border-radius:999px;border:1.5px solid #d9ad3f;background:rgba(0,0,0,.18)}" +
     ".kpBas .rkYazi button{width:auto;white-space:nowrap;height:34px;padding:0 11px;border:0;border-radius:999px;background:none;color:#f3e3b5;font:700 .9rem system-ui}.kpBas .rkYazi button.on{background:#f3d68a;color:#174534;font-weight:800}";
@@ -323,7 +323,7 @@
 
   /* ================= Kur'an ve Evrad (ana ekrandaki soldaki düğme) ================= */
   /* sırası, adları ve görünürlüğü yönetici panosundan değiştirilir (metin.js, "evrad" grubu). ac kitabın menüsünü, sayfa kendi sayfasını açar; ikisi de olmayan kitap soluk durur, açılmaz */
-  var EVRAD = { kitap_kuran: { im: "kitap-kuran-capraz.webp", ac: "kuran" }, kitap_hizb: { im: "kitap-hizb.webp", ac: "hizb" }, kitap_hizbk: { im: "kitap-hizbk.webp?v=2", ac: "hizbk" }, kitap_tesbihat: { im: "kitap-tesbihat.webp?v=3", ac: "tesbihat" } };
+  var EVRAD = { kitap_kuran: { im: "kitap-kuran-capraz.webp", ac: "kuran" }, kitap_hizb: { im: "kitap-hizb-capraz.webp", ac: "hizb" }, kitap_hizbk: { im: "kitap-hizbk-capraz.webp", ac: "hizbk" }, kitap_tesbihat: { im: "kitap-tesbihat-capraz.webp", ac: "tesbihat" } };
   var EV_AD = { kitap_kuran: "Kur'an-ı Kerîm", kitap_hizb: "Hizbü'l-Hakaik", kitap_hizb_alt: "Büyük Cevşen", kitap_hizbk: "Hizbü'l-Kur'an", kitap_tesbihat: "Tesbihat", kitap_tesbihat_alt: "", kitap_evrad: "Kur'an ve Evrad", kitap_risale: "Risale-i Nur" };
   var evT = function (k) { return window.HPMetin ? HPMetin.T(k) : EV_AD[k] || ""; };
   var evSira = function () { return (window.HPMetin ? HPMetin.gorunen("evrad") : Object.keys(EVRAD)).filter(function (k) { return EVRAD[k]; }); };
