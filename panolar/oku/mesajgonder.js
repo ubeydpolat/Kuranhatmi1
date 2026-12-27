@@ -10,6 +10,9 @@
   var fold = function (s) { return String(s || "").toLocaleLowerCase("tr").replace(/[âà]/g, "a").replace(/[îì]/g, "i").replace(/[ûù]/g, "u").replace(/\s+/g, " ").trim(); };
   function post(g) { g.k = LSg("hp_key"); return fetch((window.HP_APILER || [])[0], { method: "POST", body: JSON.stringify(g), redirect: "follow" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
   var hataYaz = function (j) { return j && j.error === "auth" ? "Panoların şifresi kabul edilmedi." : j && /işlem/i.test(j.error || "") ? "Sunucu henüz yenilenmedi; 10 dakika sonra tekrar deneyin." : (j && j.error) || "Sunucuya ulaşılamadı. İnternetinizi kontrol edin."; };
+  /* Yenilenmemiş sunucu, tanımadığı isteğe de "auth" der: şifresiz duyuruAnahtar'a cevap veriyorsa şifre gerçekten yanlıştır */
+  var YENI = "Sunucu bu sayfa için henüz yenilenmedi; 10-15 dakika sonra tekrar deneyin.";
+  function hataBul(j) { return j && j.error === "auth" ? post({ op: "duyuruAnahtar" }).then(function (x) { return x && x.a ? hataYaz(j) : YENI; }, function () { return hataYaz(); }) : Promise.resolve(hataYaz(j)); }
   var DR = ["Son 90 günde uygulamaya girmemiş", "📱 Uygulamayı açınca görür", "🔔 Telefonuna bildirim düşer"], COK = 500;
 
   function sayfa() {
@@ -28,7 +31,7 @@
     /* yalnız selam yazılıysa mesaj boş sayılır */
     var bos = function () { var m = ta.value.trim(); return !m || m === S.trim(); };
     function dugme() {
-      var n = secili().length; son.textContent = n ? "Son hâlini gör (" + n + " kişi)" : "Kişi seçin"; son.disabled = mesgul || !n || bos(); ben.disabled = mesgul || bos();
+      var n = secili().length; son.textContent = n ? "Son hâlini gör (" + n + " kişi)" : "Kişi seçin"; son.disabled = mesgul || !n || bos(); ben.disabled = mesgul || !ta.value.trim(); ben.style.opacity = ben.disabled ? .5 : "";
     }
     function liste() {
       if (!K) { li.innerHTML = '<p class="msj">' + esc(hata || "Yükleniyor…") + "</p>"; return dugme(); }
@@ -39,7 +42,7 @@
     function gonder(L, f) {
       if (mesgul) return; mesgul = true; nt.textContent = "Gönderiliyor…"; dugme();
       var m = ta.value.trim();
-      post({ op: "duyuruGonder", bil: 1, L: L.map(function (n) { return { n: n, m: m }; }) }).then(function (j) { nt.textContent = j && j.ok ? f(j) : "⚠ " + hataYaz(j); }, function () { nt.textContent = "⚠ Bağlantı koptu; mesaj gitmiş olabilir. Yeniden göndermeden önce bir kişiye sorun."; })
+      post({ op: "duyuruGonder", bil: 1, L: L.map(function (n) { return { n: n, m: m }; }) }).then(function (j) { if (j && j.ok) nt.textContent = f(j); else return hataBul(j).then(function (h) { nt.textContent = "⚠ " + h; }); }, function () { nt.textContent = "⚠ Bağlantı koptu; mesaj gitmiş olabilir. Yeniden göndermeden önce bir kişiye sorun."; })
         .then(function () { mesgul = false; if (d.isConnected) liste(); });
     }
     ta.oninput = function () { tk.degisti(); dugme(); }; ara.oninput = liste;
@@ -69,7 +72,7 @@
       } });
     };
     liste();
-    post({ op: "duyuruKisiler" }).then(function (j) { if (j && j.liste) K = j.liste.sort(function (x, y) { return (y.d ? 1 : 0) - (x.d ? 1 : 0) || x.ad.localeCompare(y.ad, "tr"); }); else hata = hataYaz(j); }, function () { hata = hataYaz(); }).then(function () { if (d.isConnected) liste(); });
+    post({ op: "duyuruKisiler" }).then(function (j) { if (j && j.liste) K = j.liste.sort(function (x, y) { return (y.d ? 1 : 0) - (x.d ? 1 : 0) || x.ad.localeCompare(y.ad, "tr"); }); else return hataBul(j).then(function (h) { hata = h; }); }, function () { hata = hataYaz(); }).then(function () { if (d.isConnected) liste(); });
   }
   window.HPMesajGonder = sayfa;
 })();
