@@ -817,7 +817,7 @@
       var T = taslaklar(), t = typeof sec === "string" && bul(sec), h = hazir(sec);
       ust.innerHTML = o.H.map(function (x, i) { return '<button type="button" data-m="' + i + '" aria-pressed="' + (sec === i) + '">' + esc(x[0]) + "</button>"; }).join("") + T.map(function (x) { return '<button type="button" data-t="' + esc(x.ad) + '" aria-pressed="' + (sec === x.ad) + '">📝 ' + esc(x.ad) + "</button>"; }).join("");
       alt.innerHTML = (yeni ? '<input class="ara" maxlength="40" placeholder="Taslağın adı" aria-label="Taslağın adı" autocomplete="off"><div class="gH"><button type="button" data-tamam aria-pressed="true">Sakla</button><button type="button" data-vaz>Vazgeç</button></div>' :
-        '<div class="gH">' + (t || h ? '<button type="button" data-kaydet>💾 Kaydet</button>' : "") + '<button type="button" data-yeni>＋ ' + (t || h ? "Yeni taslak" : "Taslak olarak sakla") + "</button>" + (t ? '<button type="button" data-sil>🗑 Sil</button>' : h && h[1] !== h[3] ? '<button type="button" data-ilk>↺ İlk hâli</button>' : "") + "</div>") + '<small role="status">' + esc(not) + "</small>";
+        '<div class="gH">' + (t || h ? '<button type="button" data-kaydet>💾 Kaydet</button>' : "") + '<button type="button" data-yeni>＋ ' + (t || h ? "Yeni taslak" : "Taslak olarak sakla") + "</button>" + (t ? '<button type="button" data-sil>🗑 Sil</button>' : h && h[1] !== h[3] ? '<button type="button" data-ilk>↺ İlk hâli</button>' : "") + "</div>") + '<small role="status"' + (/^✓/.test(not) ? ' class="ok"' : "") + ">" + esc(not) + "</small>";
       var i = alt.querySelector("input"); if (i) i.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); tamam(); } };
       durum();
     }
