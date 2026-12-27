@@ -8,8 +8,10 @@
    Tam mushaf sayfasında şerit gizliyken sayfanın üst satırındaki adın yanında yazar. İstemeyen kapatır (hp_sure_oku_yok).
    Süre okunana göre ayrılır (TUR): kaydın g alanı okuma sayfasında yazılır, eski kayıtlarda isimden bulunur (tur).
    Pencerenin başında bugün okunan sayfa sayısı, altında kitabın bu açılışında okunan yazar; aynı kitabın aynı sayfası günde bir kez sayılır (sayfalar).
-   "Sayfa sayısını sil": seçilen günün yalnız sayfa sayısı sıfırlanır (gunSil); dakikalar, işaretler, hatim kayıtları ve Gençler takibi değişmez.
+   "Kayıtları sil": seçilen günün yalnız sayfa sayısı sıfırlanır (gunSil); dakikalar, işaretler, hatim kayıtları ve Gençler takibi değişmez.
      Kayda sl (silme anı) yazılır: o kayıt açık bir okuma sayfasına aitse sayfa da saydıklarını bırakır, silinen sayı geri yazılmaz.
+     "Bütün kayıtlar" seçilirse okuma geçmişi ve tesbih adetleri (hp_zikir) tümüyle silinir (hepsiSil); hp_gecmis_sil (silme anı) açık okuma sayfasının sayacını da baştan başlatır.
+     İşaretler, kalınan yerler, "Okudum"lar, hedef ve Gençler takibi (ko_tk) durur. Aile takibinde ebeveynin gördüğü süreler buradan gittiği için onlar da silinir.
    Satıra dokununca son 7 gün ve hedef seçimi açılır (☰ Menü → Okuma geçmişi'nden de açılır). */
 (function () {
   "use strict";
@@ -58,6 +60,13 @@
     var L = oku(), z = Date.now();
     L.forEach(function (x) { if (x && x.t && new Date(x.t).toDateString() === g) { x.a = x.b = x.n = 0; delete x.p; x.sl = z; } });
     try { localStorage.setItem("hp_gecmis", JSON.stringify(L)); } catch (e) { return; }
+    silindi();
+  }
+  function hepsiSil() {
+    try { localStorage.setItem("hp_gecmis_sil", String(Date.now())); localStorage.setItem("hp_gecmis", "[]"); localStorage.removeItem("hp_zikir"); } catch (e) { return; }
+    silindi();
+  }
+  function silindi() {
     /* yedekteki eski sayı beklemeden yenilensin (oku/yedek.js: i boşsa ilk bakışta gönderilir) */
     try { var Y = JSON.parse(LSg("hp_yedek") || "null"); if (Y && Y.i) { Y.i = ""; localStorage.setItem("hp_yedek", JSON.stringify(Y)); } } catch (e) {}
     dispatchEvent(new Event("hpgecmis"));   /* alttaki Okuma geçmişi penceresi yenilensin (bildirim.js) */
@@ -172,14 +181,14 @@
     var P = pencere("⏱ Okuma süreniz"), ic = P && P.ic; if (!ic) return;
     var doldur = function () {
       var G = gunler(7), h = hedef(), en = 1, top = 0, rs = G[0].T.r || 0, T7 = {};
-      var B = bugunku(), sf = sayfalar(B), O = oturus(), os = Math.floor(O.reduce(function (t, x) { return t + (+x.s || 0); }, 0) / 60), on = sayfalar(O), U = ustteki(), acik = !LSg("hp_sure_oku_yok"), SG = window.HPSecSil ? sayfaGun() : [];
+      var B = bugunku(), sf = sayfalar(B), O = oturus(), os = Math.floor(O.reduce(function (t, x) { return t + (+x.s || 0); }, 0) / 60), on = sayfalar(O), U = ustteki(), acik = !LSg("hp_sure_oku_yok"), SG = window.HPSecSil ? sayfaGun() : [], SV = window.HPSecSil && (oku().length || LSg("hp_zikir"));
       var sec = function (k, d, bas, ad) { return '<button type="button" data-s="' + k + '" data-d="' + d + '" aria-pressed="' + bas + '">' + ad + "</button>"; };
       var TS = function (k) { var n = sayfalar(B.filter(function (x) { return tur(x) === k; })); return n ? "<small> · " + n + " sayfa</small>" : ""; };
       G.forEach(function (g) { Object.keys(g.T).forEach(function (k) { T7[k] = (T7[k] || 0) + g.T[k]; }); top += g.dk; en = Math.max(en, g.dk); });
       ic.innerHTML = (sf ? '<p class="sureS">Bugün <b>' + sf + "</b> sayfa okudunuz" + (on && O.length < B.length ? "<small>Bu oturuşunuzda " + on + " sayfa · " + yaz(os) + "</small>" : "") + "</p>" : "") +
         '<div class="sureU"><label class="sureC"><input type="checkbox"' + (acik ? " checked" : "") + ">Okurken en üstte göster</label>" + (acik ? '<div class="sureH">' + sec("hp_sure_ne", "", !U.o, "Bugün") + sec("hp_sure_ne", "o", U.o, "Bu oturuş") + '</div><div class="sureH">' + sec("hp_sure_tur", "t", U.y, "Yalnız " + U.tur) + sec("hp_sure_tur", "h", !U.y, "Hepsi") +
           '</div><p class="not">Üstte yazan: <b>' + yaz(U.dk) + (U.sf ? " · " + U.sf + " sayfa" : "") + "</b><br>" + U.ad + (U.h ? " (hedef " + yaz(U.h) + ")" : "") + ".</p>" : "") + "</div>" +
-        (top || SG.length ? '<p class="sureT' + (SG.length ? " sil" : "") + '">' + (top ? "<span>Son 7 gün: <b>" + yaz(top) + "</b></span>" : "") + (SG.length ? '<button type="button" class="sureX">Sayfa sayısını sil</button>' : "") + "</p>" : "") + '<div class="sureG">' + G.map(function (g, i) {
+        (top || SV ? '<p class="sureT' + (SV ? " sil" : "") + '">' + (top ? "<span>Son 7 gün: <b>" + yaz(top) + "</b></span>" : "") + (SV ? '<button type="button" class="sureX">Kayıtları sil</button>' : "") + "</p>" : "") + '<div class="sureG">' + G.map(function (g, i) {
         return "<span>" + (i ? GN[g.d.getDay()] : "Bugün") + '</span><span class="sureB"><b style="width:' + Math.round(100 * g.dk / en) + '%"></b></span><em>' + (g.dk ? yaz(g.dk) : "–") + "</em>";
       }).join("") + "</div>" + (top ? '<table class="sureK"><tr><th>Ne okundu</th><th>Bugün</th><th>Son 7 gün</th></tr>' +
         TUR.filter(function (x) { return T7[x[0]] > 0; }).map(function (x) { return "<tr><td>" + x[1] + "</td><td>" + (G[0].T[x[0]] ? yaz(G[0].T[x[0]]) : "–") + TS(x[0]) + "</td><td>" + yaz(T7[x[0]]) + "</td></tr>"; }).join("") + "</table>" : "") +
@@ -187,15 +196,15 @@
         '<p class="not">Uygulamadan okuduğunuzdur; hızlı geçilen sayfa sayılmaz. 5 dakika dokunulmazsa durur, yarım saat arada yeni oturuş başlar.</p>';
       P.bak();
       [].forEach.call(ic.querySelectorAll("[data-h]"), function (b) { b.onclick = function () { LSs("hp_sure_hedef", +b.getAttribute("data-h") ? b.getAttribute("data-h") : ""); doldur(); ciz(); serit(); }; });
-      if (SG.length) ic.querySelector(".sureX").onclick = function () {
+      if (SV) ic.querySelector(".sureX").onclick = function () {
         var bu = new Date().toDateString(), dn = new Date(); dn.setHours(12, 0, 0, 0); dn.setDate(dn.getDate() - 1); dn = dn.toDateString();
-        HPSecSil({ baslik: "Hangi günün sayfa sayısı silinsin?", secili: SG[0].g === bu ? 0 : -1, yer: ic.closest(".sureTm"),
-          liste: SG.map(function (x) {
+        HPSecSil({ baslik: "Hangi kayıt silinsin?", secili: SG.length && SG[0].g === bu ? 1 : -1, yer: ic.closest(".sureTm"),
+          liste: [{ ad: "Bütün kayıtlar", alt: "süre ve sayfa", soru: "Bütün okuma kayıtlarınız silinsin mi?", not: "Geri alınamaz. Bugüne kadarki okuma süresi, sayfa sayısı, okuma geçmişi ve tesbih adetleri silinir. İşaretleriniz ve hatim kayıtlarınız kalır." }].concat(SG.map(function (x) {
             var d = new Date(x.g), o = { day: "numeric", month: "long", weekday: "short" }; if (d.getFullYear() !== new Date().getFullYear()) o.year = "numeric";
             var ad = x.g === bu ? "Bugün" : x.g === dn ? "Dün" : d.toLocaleDateString("tr-TR", o);
             return { ad: ad, alt: x.n + " sayfa", soru: ad + ": " + x.n + " sayfa silinsin mi?", not: "Geri alınamaz. Okuma süreniz ve işaretleriniz kalır." };
-          }),
-          sil: function (i) { gunSil(SG[i].g); doldur(); ciz(); serit(); } });
+          })),
+          sil: function (i) { if (i) gunSil(SG[i - 1].g); else hepsiSil(); doldur(); ciz(); serit(); } });
       };
       ic.querySelector(".sureC input").onchange = function () { LSs("hp_sure_oku_yok", this.checked ? "" : "1"); doldur(); serit(); };
       [].forEach.call(ic.querySelectorAll("[data-s]"), function (b) { b.onclick = function () { LSs(b.getAttribute("data-s"), b.getAttribute("data-d")); doldur(); serit(); }; });
