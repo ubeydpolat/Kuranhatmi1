@@ -68,8 +68,10 @@
     if (o) e.querySelector(".g").onclick = function () { e.remove(); o.f(); };
     document.body.appendChild(e); return e;
   }
-  /* id: "son" ise en yenisi. Yazı önce telefondan (sw.js bıraktı), yoksa sunucudan alınır */
-  function ac(id) {
+  /* yöneticinin Gönderilenler sayfasında "Okudu" görünsün */
+  function okundu(id) { var ad = LSg("hp_oku_ad"); if (ad && API()) post({ op: "duyuruGor", id: id, ad: ad, a: LSg("hp_oku_a") || "" }).catch(function () {}); }
+  /* kendi: okuyucu dokunmadan açıldı; okundu bilgisi ancak Kapat'a basınca gider. id: "son" ise en yenisi. Yazı önce telefondan (sw.js bıraktı), yoksa sunucudan alınır */
+  function ac(id, kendi) {
     if (!/^[A-Za-z0-9_-]{1,60}$/.test(id || "")) return;
     var bul = function (L) { L = Array.isArray(L) ? L : []; return L.filter(function (x) { return x.id === id; })[0] || (id === "son" && L[L.length - 1]) || null; };
     var e = goster({ m: "Mesaj açılıyor…" });
@@ -78,7 +80,8 @@
       .then(function (m) {
         if (!e.isConnected) return;   /* beklerken kapatıldı: mesaj günlük kartta çıkar */
         if (!m) return goster({ m: "Bu mesaj artık yok." });
-        goster(m); if (window.HPMesajKart) HPMesajKart.gor(m.id);
+        var k = goster(m); if (kendi) k.addEventListener("click", function (y) { if (y.target.closest(".x")) okundu(m.id); }); else okundu(m.id);
+        if (window.HPMesajKart) HPMesajKart.gor(m.id);
         if (navigator.serviceWorker) navigator.serviceWorker.ready.then(function (r) { return r.getNotifications({ tag: "hp-mesaj:" + m.id }); }).then(function (L) { L.forEach(function (n) { n.close(); }); }).catch(function () {});   /* okunan mesaj bildirim çubuğunda kalmasın */
       }, function () { if (e.isConnected) goster({ m: "Mesaj alınamadı. İnternetinizi kontrol edip uygulamayı yeniden açın." }); });
   }
@@ -92,7 +95,7 @@
   if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", function (e) { 
     if (e.data && e.data.hpMesaj) ac(e.data.hpMesaj);
     var g = e.data && e.data.hpMesajGeldi, y = document.activeElement;   /* uygulama açıkken gelen mesaj; yazı yazılıyorsa araya girilmez, bildirimi durur */
-    if (g && !document.hidden && !(y && /^(INPUT|TEXTAREA)$/.test(y.tagName)) && !document.getElementById("mKart")) ac(g);
+    if (g && !document.hidden && !(y && /^(INPUT|TEXTAREA)$/.test(y.tagName)) && !document.getElementById("mKart")) ac(g, true);
   });
-  window.HPMesaj = { goster: goster, ac: ac, kaydol: kaydol };
+  window.HPMesaj = { goster: goster, ac: ac, okundu: okundu, kaydol: kaydol };
 })();
