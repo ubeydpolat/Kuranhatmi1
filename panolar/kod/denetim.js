@@ -26,6 +26,7 @@ function dosyaBak() {
     }
   });
   fs.rmSync(gecici, { recursive: true, force: true });
+  if (!require("./konu.js").guncel()) sorun("oku/konu.json", "arama çubuğunun konu listesi eskimiş: node panolar/kod/konu.js");
 }
 
 /* 2. Sayfalar */

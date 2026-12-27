@@ -122,5 +122,7 @@ window.HPAyarlar = (function () {
     ".ayKis{display:flex;align-items:center;gap:12px;margin:14px 0 6px;padding:10px 12px;border:1.5px dashed #d9ad3f;border-radius:12px;font:.93rem/1.4 system-ui,sans-serif;text-align:left}.ayKis b{display:block;font-size:.82rem;color:var(--soft,#6b5b45)}" +
     ".ayKis .ayR{flex:none;min-width:44px;box-sizing:border-box;padding:7px 9px;border:1.5px solid #d9ad3f;border-radius:10px;text-align:center;font-weight:700;white-space:nowrap}";
   document.head.appendChild(st);
-  return { ac: ac };
+  /* tek ayarın penceresi (ara.js) */
+  function panel(tur, A) { ({ gecis: gecisPanel, satir: satirPanel, renk: renkPanel, yazi: yaziPanel })[tur](A, function () {}); }
+  return { ac: ac, panel: panel };
 })();
