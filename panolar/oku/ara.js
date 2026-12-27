@@ -276,6 +276,7 @@ window.HPAra = (function () {
     ["hatimal", "Hatim al", "Kur'an, Üç Aylar, Cevşen, mübarek gün", "hatim yer al cüz al kayıt üç aylar şahsî hatim", "am"],
     ["menu", "Hatim bırak, takvim ve çizelge", "☰ Menü'de", "hatim bırak takvime ekle senelik çizelge menü irtibat whatsapp", "am"],
     ["aile", "Aile takibi", "Çocuğunuzun okuması", "aile çocuk ebeveyn takip", "am"],
+    ["titresim", "Düğme titreşimi", "Ayarlar’da açılır, kapanır", "titreşim titreme dokunma düğme", "am"],
     ["yedek", "Yedekleme", "İşaret, not ve ayarlarınızın yedeği", "yedek geri yükle kayıt sakla", "am"],
     ["indir", "İnternetsiz okuma", "Kitapları telefona indirir", "internetsiz çevrimdışı indir offline", "am"],
     ["izin", "İzinler", "Bildirim, konum, depolama", "izin konum bildirim izni", "am"],
@@ -288,6 +289,7 @@ window.HPAra = (function () {
     if (o.yer === "r") return acik("kitap_risale");
     var r = document.documentElement;
     if (/m/.test(o.yer) && ANA && r.classList.contains("girisEk") && !r.classList.contains("menuVar")) return false;   /* kayıtsız bölümde ☰ Menü yok */
+    if (o.id === "titresim") return !!window.HPTitre;
     return o.id !== "aile" || !window.HPMetin || HPMetin.goster("aile_takip") || !!LSg("hp_aile") || !!LSg("hp_aile_ben");
   }
   function ozBul(q) {
@@ -307,7 +309,7 @@ window.HPAra = (function () {
   function anaOz(id) {
     var B = window.HPBild; if (!B) return;
     var f = { ton: function () { HPTonPencere(); }, sure: function () { HPSure.panel(); }, bildirim: B.bildirimPanel, gecmis: B.gecmisPanel, hatimal: function () { HPYerAl.hatimAl(); }, menu: B.ayarPanel, aile: function () { HPAile.panel(); },
-      yedek: function () { HPYedek.panel(B, function () {}); }, indir: function () { HPAyarlar.ac(B, B.ayarEk()); }, izin: B.izinPanel, talimat: B.talimat, aksaklik: B.aksaklikPanel,
+      yedek: function () { HPYedek.panel(B, function () {}); }, indir: function () { HPAyarlar.ac(B, B.ayarEk()); }, titresim: function () { HPAyarlar.ac(B, B.ayarEk()); }, izin: B.izinPanel, talimat: B.talimat, aksaklik: B.aksaklikPanel,
       boy: function () { B.talimat(); var h = [].filter.call(document.querySelectorAll(".tal h4"), function (x) { return /Yazı büyüklüğü/.test(x.textContent); })[0]; if (h) h.scrollIntoView({ block: "center" }); } }[id];
     if (f) f(); else HPAyarlar.panel(id === "tam" ? "gecis" : id, B);
   }

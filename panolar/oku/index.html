@@ -5,6 +5,7 @@
 <script>/* Yetki linki (?yrd= yardımcı, ?sor= grup sorumlusu): sayfa kişinin yerlerine yönlenmeden, en başta kaydedilir; yönetim sayfası bu açılışta kendiliğinden gelir (hp_yetki_ac) */try{["yrd","sor"].forEach(function(k){var m=new RegExp("[?&]"+k+"=([a-z0-9]{8,40})","i").exec(location.search);if(!m)return;localStorage.setItem("hp_"+k+"_k",m[1]);sessionStorage.setItem("hp_yetki_ac",k);history.replaceState(history.state,"",location.pathname+location.search.replace(new RegExp("([?&])"+k+"=[^&]*&?"),"$1").replace(/[?&]$/,"")+location.hash)})}catch(e){}</script>
 <script>/* Bildirimden açılan mesaj (#mesaj=…): sayfa yönlenince kaybolmasın diye en başta saklanır (mesaj.js) */try{var mh=/^#mesaj=([\w-]{1,60})$/.exec(location.hash);if(mh)sessionStorage.setItem("hp_mesaj_ac",mh[1])}catch(e){}</script>
 <script src="hata.js?v=20261225a"></script>
+<script src="titre.js?v=20261227a"></script>
 <script src="ses.js?v=20261227d"></script>
 <script>/* Varsayılan gündüz modu: gece modu yalnız seçilince (hp_tema=dark) */try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
 <script>/* Okumadan kitap menüsüne (Kur'an / Büyük Cevşen) dönülürken ana ekran bir an görünüp menü üstüne kaymasın: menü açılana kadar sayfa gizli */try{if(sessionStorage.getItem("hp_kitap_ac")||/[?&]kitap=(kuran|hizbk?|tesbihat|ara)/.test(location.search)){document.documentElement.classList.add("kDon");setTimeout(function(){document.documentElement.classList.remove("kDon")},1500)}}catch(e){}</script>
@@ -1090,12 +1091,12 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   f.hidden = false;
 })();
 </script>
-<script src="yedek.js?v=20261227i"></script>
-<script src="ayarlar.js?v=20261227b"></script>
-<script src="bildirim.js?v=20261227o"></script>
+<script src="yedek.js?v=20261227j"></script>
+<script src="ayarlar.js?v=20261227c"></script>
+<script src="bildirim.js?v=20261227p"></script>
 <script src="silsor.js?v=20261227b"></script>
 <script src="bolum.js?v=20261226a"></script>
-<script src="ara.js?v=20261227r"></script>
+<script src="ara.js?v=20261227s"></script>
 <script src="kitap.js?v=20261227f"></script>
 <script src="sure.js?v=20261227h"></script>
 <script src="aile.js?v=20261226b"></script>
