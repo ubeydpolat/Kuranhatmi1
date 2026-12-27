@@ -326,7 +326,7 @@
 
   /* ---------- Ana ekran üst şerit: 🔔 (Panolar düğmesinin yanında), üstünde görülmemiş bildirim sayısı ----------
      Dokununca bildirimler panoya gitmeden burada sayfa olarak açılır (panolardaki Hareketler ile aynı kayıtlar; orada da görülmüş sayılır). */
-  var zil = null, sayT = 0, TUR = { kayit: ["🆕", "yer aldı"], birak: ["🚪", "hatim bıraktı"], talep: ["🙋", "bırakmak istiyor"], ortak: ["👥", "ortak okuma"], aksaklik: ["⚠️", "aksaklık bildirdi"], genc: ["🌱", "bir süredir okumuyor"], mesaj: ["✉️", "mesaj yazdı"] };   /* burada olmayan tür (gorev: Claude'dan gelen 📌) listede çıkmaz, talimat düğmesindedir (talimat.js) */
+  var zil = null, sayT = 0, TUR = { kayit: ["🆕", "yer aldı"], birak: ["🚪", "hatim bıraktı"], talep: ["🙋", "bırakmak istiyor"], ortak: ["👥", "ortak okuma"], aksaklik: ["⚠️", "aksaklık bildirdi"], genc: ["🌱", "bir süredir okumuyor"] };   /* burada olmayan tür (gorev: Claude'dan gelen 📌, mesaj: okuyucunun yazdığı) listede çıkmaz, kenardaki Mesajlar düğmesindedir (talimat.js, yazismalar.js) */
   /* yerin önüne hatmin adı ("Hizbü'l-Kur'an · 1. Grup, 2. sıra"); yerde zaten geçiyorsa eklenmez */
   var HATIM = { kuran: "Dönerli Kur'an", kuran30: "Aylık Kur'an", kuranhf: "Haftalık Kur'an", ucaylar: "Üç Aylar", cevsen: "Cevşen", hizbk: "Hizbü'l-Kur'an" };
   function yeri(t) { var h = HATIM[t.pano]; return h && t.yer && t.yer.indexOf(h) < 0 ? h + " · " + t.yer : t.yer || ""; }
@@ -344,7 +344,7 @@
     post({ op: "talepListe", say: 1, k: LSg("hp_key"), pe: pe || undefined }).then(function (j) {
       if (!j || j.error) return;
       if (pe && j.push === false && LSg("hp_push_ep") === pe) { LSs("hp_push_ep", null); pushKendi(); }   /* sunucuda kayıt düşmüşse yeniden kaydolur */
-      var n = typeof j.kisi === "number" ? j.kisi : j.yeni || 0;
+      var n = typeof j.bildirim === "number" ? j.bildirim : typeof j.kisi === "number" ? j.kisi : j.yeni || 0;
       sayiYaz(n);
       var ss = LSg("hp_zil_ses"); if (ss !== String(n)) { LSs("hp_zil_ses", String(n)); if (ss != null && n > +ss && window.HPHaberSes) HPHaberSes(); }   /* sayı artınca ses ve titreşim (talimat.js) */
       if (n && n !== onN && !document.querySelector(".blK")) { onN = n; post({ op: "talepListe", k: LSg("hp_key") }).then(function (j) { if (j && j.liste) sakla(j.liste); else onN = 0; }, function () { onN = 0; }); }   /* yeni bildirim varsa liste önceden alınır */
@@ -435,7 +435,7 @@
     tar.type = "date"; tar.max = gunu(Date.now()); tar.setAttribute("aria-label", "Gün seç");
     function cip(k, ad, v, alan) { var b = document.createElement("button"); b.type = "button"; b.textContent = ad; b.onclick = function () { S[alan] = v; ciz(); degis(); }; b._v = v; k.appendChild(b); }
     cip(gk, "Hepsi", "", "g"); cip(gk, "Bugün", gunu(Date.now()), "g"); cip(gk, "Dün", dun, "g"); gk.appendChild(tar);
-    [["Hepsi", ""], ["Yer aldı", "kayit"], ["Bıraktı", "birak"], ["Alan ve bırakan", "yer"], ["Talep", "talep"], ["Aksaklık", "aksaklik"], ["Mesaj", "mesaj"], ["Ortak okuma", "ortak"], ["Kayıt oldu", "uye"], ["Gençler", "genc"]].forEach(function (x) { cip(tk, x[0], x[1], "t"); });
+    [["Hepsi", ""], ["Yer aldı", "kayit"], ["Bıraktı", "birak"], ["Alan ve bırakan", "yer"], ["Talep", "talep"], ["Aksaklık", "aksaklik"], ["Ortak okuma", "ortak"], ["Kayıt oldu", "uye"], ["Gençler", "genc"]].forEach(function (x) { cip(tk, x[0], x[1], "t"); });
     function ciz() {
       [].forEach.call(gk.querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", b._v === S.g); });
       [].forEach.call(tk.querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", b._v === S.t); });
@@ -598,9 +598,6 @@
         if ((t.tur === "talep" || t.tur === "aksaklik" || t.tur === "genc") && t.isim && t.isim !== "İsimsiz okuyucu") {
           kd = kisiDugmeleri(t); a.appendChild(kd); if (!a.hidden) kd.bul();
         }
-        if (t.tur === "mesaj" && t.isim && window.HPMesajGonder) {
-          var cw = document.createElement("div"), cb = document.createElement("button"); cw.className = "dg"; cb.type = "button"; cb.className = "ana"; cb.textContent = "💬 Yazışmayı aç"; cb.onclick = function () { HPMesajGonder.yazisma(t.isim); }; cw.appendChild(cb); a.appendChild(cw);
-        }
         b.onclick = function () { a.hidden = !a.hidden; if (kd && !a.hidden) kd.bul(); };
         ls.appendChild(b); ls.appendChild(a);
       });
@@ -626,7 +623,7 @@
       if (!kopya && j && j.liste) sakla(j.liste, true);
       if (!j || !j.liste) { HEP = null; ic.innerHTML = '<p class="msj">' + esc(j && j.error === "auth" ? "Panoların şifresi kabul edilmedi." : (j && j.error) || "Bilgi alınamadı.") + "</p>"; return; }
       HEP = one(j.liste.filter(function (t) { return TUR[t.tur]; }), CZ); eskiVar = !kopya && !!j.eski; yaz();
-      if (!kopya && HEP.some(function (t) { return !t.gor; })) post({ op: "talepIsle", islem: "hepsiGor", gorevsiz: 1, k: LSg("hp_key") }).then(function (r) { if (r && r.ok) sayiYaz(0); }, function () {});
+      if (!kopya && HEP.some(function (t) { return !t.gor; })) post({ op: "talepIsle", islem: "hepsiGor", gorevsiz: 1, mesajsiz: 1, k: LSg("hp_key") }).then(function (r) { if (r && r.ok) sayiYaz(0); }, function () {});
     };
     var bitti = false, sk = saklanan(), cz = cozumler(), us = d.querySelector(".ust"), yn = us.querySelector(".yen");
     /* yenilenirken üst şeritte küçük dönen işaret (listede yer kaplamaz) */
@@ -731,7 +728,7 @@
       /* üst kart: günün satırları tek listede; takip isteyen bilgi başta durur */
       var gunluk = h; h = '<div class="ls">';
       if (A.length) satir("bekle", "⏰", "Henüz Okudum demeyen", A.filter(function (e) { return e.bek.length; }).map(function (e) { return [e.ad, e.bek.join(", ")]; }), "Günlük, haftalık ya da aylık süresi içinde");
-      h += gunluk + genc + (window.HPMesajGonder ? '<button type="button" class="ks" data-mesaj>' + simge("✉️") + '<span class="n">Mesaj gönder<small>Okuyucuların telefonuna bildirimle</small></span><span class="sy">›</span></button>' : "") + "</div>" + HH;
+      h += gunluk + genc + "</div>" + HH;
       if (A.length) {
         h += '<h4>Kişiler</h4><div class="ls">';
         satir("hepsi", "👥", "Yeri olan kişi", A.map(function (e) { return [e.ad]; }));
@@ -765,7 +762,6 @@
       if (b.hasAttribute("data-k")) { var ad = b.getAttribute("data-k"); acKisi = detayAc(ic, b, ad, ayrinti(ad)) ? ad : ""; return; }
       if (b.hasAttribute("data-yer")) return bildirimler({ t: "yer", g: gunu(Date.now()) });
       if (b.hasAttribute("data-genc")) return gencler();
-      if (b.hasAttribute("data-mesaj")) return HPMesajGonder();
       var p = b.getAttribute("data-h"), s = b.getAttribute("data-s");
       if (p) return hatimSayfa(p, HTM.filter(function (x) { return x[0] === p; })[0][1] + " Hatmi");
       if (s && b.nextElementSibling) { acik = acik === s ? "" : s; acKisi = ""; yaz(); }

@@ -1,4 +1,7 @@
-/* Hatim Panoları – yönetici: okurken ya da menülerde Claude'a değişiklik talimatı yazma.
+/* Hatim Panoları – yönetici: kenardaki "Mesajlar" düğmesi ve Claude'a talimat penceresi.
+   Düğme (2026-12-28, kullanıcı istedi): üstündeki sayı Claude'dan gelenler + okuyucuların okunmamış mesajlarıdır. Dokununca yalnız Claude'dan haber
+   varsa Claude, yalnız bir kişiden mesaj varsa o yazışma, yoksa "Mesajlar" listesi açılır (yazismalar.js). Basılı tutunca doğrudan Claude açılır.
+   Yeni mesajda iki kez yumuşakça yanıp söner, okumayı bölmez.
    Sağ kenardaki yarı şeffaf küçük düğme yalnız yöneticinin cihazında (hp_key) çıkar; yukarı aşağı sürüklenince yeri değişir (hp_tl_yer).
    Talimatın yanına bulunulan yer (kitap, sayfa, açık pencere, seçili metin) kendiliğinden eklenir.
    - "Listeye ekle": telefonda birikir (hp_tl_liste), okuma bölünmez.
@@ -24,7 +27,7 @@
   var KOK = ((document.currentScript || {}).src || "").replace(/[^\/]*$/, "");   /* oku/ klasörü: json dosyaları buradan */
   var PROJE = "https://claude.ai/code/project/chan_01Me72JYtKRCrR1Y2HjKrJaQ";
   var liste = function () { try { var L = JSON.parse(LSg("hp_tl_liste")); return Array.isArray(L) ? L : []; } catch (e) { return []; } };
-  var KALEM = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2 2 0 0 1 3 0l.5.5a2 2 0 0 1 0 3L8.5 19z"/><path d="M14.5 6l3.5 3.5"/></svg>';
+  var BALON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.500h16a1.500 1.500 0 0 1 1.500 1.500v9.500a1.500 1.500 0 0 1-1.500 1.500h-9L6 21v-4H4a1.500 1.500 0 0 1-1.500-1.500V6A1.500 1.500 0 0 1 4 4.500zM7.500 9.200h9M7.500 12.600h6"/></svg>';
 
   var st = document.createElement("style");
   st.textContent =
@@ -33,6 +36,7 @@
     "#hpTl b{position:absolute;left:-7px;top:-7px;min-width:17px;height:17px;box-sizing:border-box;padding:0 4px;border-radius:9px;background:#d9ad3f;color:#1d1408;font:800 11px/17px system-ui,sans-serif;text-align:center}" +
     "#hpTl.dolu{opacity:.62}#hpTl.tut,#hpTl:focus-visible{opacity:1}" +
     "#hpTl.cvp,#hpTl:has(span){opacity:1}#hpTl.cvp i{background:#d9ad3f;color:#1d1408}#hpTl.cvp b{background:#b3261e;color:#fff}" +
+    "#hpTl.kip i{animation:hpTlK 1.1s ease-in-out 2}@keyframes hpTlK{50%{opacity:.25}}" +
     "#hpTl span{position:absolute;right:26px;top:50%;transform:translateY(-50%);white-space:nowrap;padding:9px 13px;border-radius:14px;background:#d9ad3f;color:#1d1408;font:700 14px/1.2 system-ui,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.3)}" +
     "#hpTlP .lk{display:flex;gap:8px;margin-top:12px;border-top:1px solid var(--c);padding-top:10px}#hpTlP .lk button{flex:1;font-size:14px}#hpTlP .lk button[hidden]{display:none}#hpTlP li b{display:block}#hpTlP li p{margin:3px 0 0;white-space:pre-wrap}#hpTlP h4{margin:14px 0 0;font:700 14px/1.3 system-ui,sans-serif;color:var(--y)}" +
     "#hpTlP .cv{margin:8px 0 0;padding:10px 12px;border-radius:12px;border:1.5px solid #d9ad3f}#hpTlP .cv strong{display:block}#hpTlP .cv p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}#hpTlP .cv .soru{margin-top:8px;font-weight:700}#hpTlP ol.adim li{display:block;border:0;padding:3px 0}#hpTlP button:disabled{opacity:.5}" +
@@ -41,9 +45,9 @@
     "#hpTlP{position:fixed;inset:0;margin:calc(env(safe-area-inset-top,0px) + 5vh) auto auto;box-sizing:border-box;width:min(430px,calc(100vw - 24px));max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-behavior:contain;scroll-padding-bottom:60px;padding:14px 16px 0;border-radius:18px;border:1px solid #d9ad3f;box-shadow:0 8px 32px rgba(0,0,0,.35);background:#fffdf8;color:#1f2a26;font:400 15px/1.4 system-ui,sans-serif;text-align:left;direction:ltr;--c:#e0d3b8;--s:#6a6a5c;--y:#245e4a}" +
     ':root[data-theme="dark"] #hpTlP{background:#22324a;color:#f1ece0;--c:rgba(255,255,255,.2);--s:#b9c0c6;--y:#f3d68a}' +
     "#hpTlP::backdrop{background:rgba(0,0,0,.4)}" +
-    "#hpTlP h3{margin:0;font:700 17px/1.3 system-ui,sans-serif;color:inherit}" +
+    "#hpTlP h3{margin:-14px -16px 12px;padding:14px 16px;background:#d9ad3f;font:700 17px/1.3 system-ui,sans-serif;color:#1d1408}" +
     /* kapatma çarpısı altta, parmağın yetiştiği yerde; uzun pencere kaydırılırken de görünür kalır */
-    "#hpTlP .kp{position:sticky;bottom:0;z-index:1;display:flex;justify-content:flex-end;margin:12px -16px 0;padding:4px 12px;background:inherit;border-top:1px solid var(--c)}#hpTlP .kp button.x{min-width:56px;font-size:20px}" +
+    "#hpTlP .kp{position:sticky;bottom:0;z-index:1;display:flex;justify-content:flex-end;margin:12px -16px 0;padding:4px 12px;background:inherit;border-top:1px solid var(--c)}#hpTlP .kp button.x{min-width:56px;font-size:20px}#hpTlP .kp button.link{margin-right:auto}" +
     "#hpTlP button{font:700 15px/1.2 system-ui,sans-serif;min-height:44px;margin:0;border-radius:12px;border:1px solid var(--c);background:transparent;color:inherit;cursor:pointer;padding:8px 10px}" +
     "#hpTlP button.x{border:0;min-width:40px;padding:0;font-weight:600}" +
     "#hpTlP button.ana{background:#245e4a;border-color:#245e4a;color:#fff}" +
@@ -114,14 +118,20 @@
   var CV = [], sonSayi = null, sonBak = 0, suruyor = false;
   function sor(o) {
     o.k = LSg("hp_key");
-    var api = (window.HP_APILER || [])[0] || "https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec";
-    return fetch(api, { method: "POST", body: JSON.stringify(o), redirect: "follow" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { if (!j || j.error) throw 0; return j; });
+    return fetch(api(), { method: "POST", body: JSON.stringify(o), redirect: "follow" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { if (!j || j.error) throw 0; return j; });
   }
+  function api() { return (window.HP_APILER || [])[0] || "https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec"; }
+  /* okuyucuların okunmamış mesajları: n sayı, L yazan kişiler. msDegis: sorulurken burada okunduysa gelen sayı eskidir */
+  var MS = { n: 0, L: [] }, msDegis = 0, msSon = null;
   var gorulen = function () { try { return JSON.parse(LSg("hp_tl_gor")) || []; } catch (e) { return []; } };
   function cevapBak() {
     if (document.hidden || suruyor || navigator.onLine === false) return;
-    suruyor = true; sonBak = Date.now();
+    suruyor = true; sonBak = Date.now(); var no = msDegis;
     sor({ op: "talepListe", say: 1 }).then(function (j) {
+      if (typeof j.mesaj === "number" && no === msDegis) {
+        MS = { n: j.mesaj, L: j.mesajK || [] }; say();
+        if (j.mesaj && j.mesajSon !== msSon) { msSon = j.mesajSon; if (LSg("hp_tl_msj") !== msSon) { LSs("hp_tl_msj", msSon); kirp(); } sesYeni(["ms" + msSon]); }
+      }
       var n = typeof j.gorev === "number" ? j.gorev : j.yeni;
       if (n === sonSayi && !CV.length) return;   /* bekleyen cevap varken liste hep alınır: başka yerde okunmuş olabilir */
       return sor({ op: "talepListe" }).then(function (h) {
@@ -185,13 +195,37 @@
     e = el("span", "", yazi || "Cevap geldi"); b.appendChild(e); setTimeout(function () { e.remove(); }, sure || 8000);
   }
 
+  function kirp() { b.classList.remove("kip"); void b.offsetWidth; b.classList.add("kip"); setTimeout(function () { b.classList.remove("kip"); }, 2400); }
+
+  /* ---- Mesajlar penceresi (yazismalar.js; gövdesi mesaj.js, ana ekranda zaten yüklü) ---- */
+  var YER = null, yuk = null;   /* YER: Mesajlar'dan Claude'a geçilirse okunan yer, pencere açılmadan önceki hâliyle yazılsın */
+  function yukle() {
+    var al = function (ad) { return new Promise(function (t, h) { var s = el("script"); s.src = KOK + ad; s.onload = t; s.onerror = function () { s.remove(); h(); }; document.head.appendChild(s); }); };
+    if (window.HPYazisma) return Promise.resolve();
+    if (!yuk) yuk = (window.HPMesaj ? Promise.resolve() : (window.HPMesajYan = 1, al("mesaj.js?v=20261228c"))).then(function () { return al("yazismalar.js?v=20261228a"); }).catch(function () { yuk = null; throw 0; });
+    return yuk;
+  }
+  function mesajAc(ad) {
+    var P = document.getElementById("hpTlP"); if (P) P.close(); YER = yer();
+    if (!window.HPYazisma) haber("Açılıyor…", 6000);
+    yukle().then(function () { var e = b.querySelector("span"); if (e && !gidiyor) e.remove(); HPYazisma.ac(ad); }, function () { haber("Açılamadı. İnternetinizi kontrol edin.", 5000); });
+  }
+  function claudeAc() { YER = null; ac(); }
+  function dokun() { var c = CV.length + ynYeni(); if (c && !MS.n) claudeAc(); else mesajAc(!c && MS.L.length === 1 ? MS.L[0] : ""); }
+  window.HPTalimat = {
+    api: api, ac: ac,
+    claude: function () { return { n: CV.length + ynYeni(), y: CV.length ? CV[0].y : ynYeni() ? "Okuyuculara duyurulsun mu?" : "" }; },
+    mesajSay: function (L) { L = L.filter(function (y) { return y.yeni; }); msDegis++; MS = { n: L.reduce(function (t, y) { return t + y.yeni; }, 0), L: L.map(function (y) { return y.n; }) }; say(); }
+  };
+  setTimeout(function () { yukle().catch(function () {}); }, 7000);   /* ilk dokunuşta beklenmesin */
+
   var SORU = /\?(\s|["”’')]|$)|["“]?evet["”]?\s+(deyin|yazın|derseniz|deyiniz|yazmanız)/i;   /* cevap bekleyen haber */
   /* ---- pencere (dialog: telefonun geri tuşu da kapatır) ---- */
   function ac() {
     if (document.getElementById("hpTlP")) return;
-    var Y = yer(), onaySuruyor = false, d = el("dialog"); d.id = "hpTlP"; d.setAttribute("aria-label", "Claude'a talimat");
+    var Y = YER || yer(), onaySuruyor = false, d = el("dialog"); d.id = "hpTlP"; d.setAttribute("aria-label", "Claude'a talimat");
     var tb = el("h3", "", "Claude'a talimat"), kp = el("div", "kp"), x = dugmeYap("x", "✕", function () { d.close(); }); x.setAttribute("aria-label", "Kapat");
-    kp.appendChild(x); d.appendChild(tb);
+    YER = null; kp.appendChild(dugmeYap("link", "‹ Mesajlar", function () { var y = Y; d.close(); mesajAc(""); YER = y; })); kp.appendChild(x); d.appendChild(tb);
     var cv = el("div"); d.appendChild(cv);
     d.cevapCiz = function () {
       if (cv.querySelector("input") || onaySuruyor) return;   /* anahtar yazılırken ya da yayın sürerken kart yerinde kalır */
@@ -379,19 +413,20 @@
   }
 
   /* ---- düğme ---- */
-  var b = el("button"); b.id = "hpTl"; b.type = "button"; b.setAttribute("aria-label", "Claude'a talimat yaz"); b.innerHTML = "<i>" + KALEM + "</i>";
+  var b = el("button"); b.id = "hpTl"; b.type = "button"; b.setAttribute("aria-label", "Mesajlar"); b.innerHTML = "<i>" + BALON + "</i>";
   var oran = parseFloat(LSg("hp_tl_yer")); if (oran >= 0 && oran <= 88) b.style.bottom = oran + "%";
   function say() {
-    var c = CV.length + ynYeni(), i = b.firstChild, r = i.querySelector("b"); if (r) r.remove(); if (c) i.appendChild(el("b", "", c));   /* sayı yalnız Claude'dan gelen cevap ve sorudur; gönderilmeyi bekleyenler pencerede yazar */
-    b.classList.toggle("dolu", c > 0 || liste().length > 0); b.classList.toggle("cvp", c > 0); b.setAttribute("aria-label", c ? "Claude'dan haber geldi, oku" : "Claude'a talimat yaz");
+    var c = CV.length + ynYeni() + MS.n, i = b.firstChild, r = i.querySelector("b"); if (r) r.remove(); if (c) i.appendChild(el("b", "", c > 99 ? "99+" : c));   /* Claude'dan gelen cevap ve soru + okuyucuların okunmamış mesajları; gönderilmeyi bekleyenler pencerede yazar */
+    b.classList.toggle("dolu", c > 0 || liste().length > 0); b.classList.toggle("cvp", c > 0); b.setAttribute("aria-label", c ? "Mesajlar, " + c + " yeni" : "Mesajlar"); dispatchEvent(new Event("hp-claude"));
   }
-  var bas = null, tasindi = false;
-  b.addEventListener("pointerdown", function (e) { bas = { y: e.clientY, b: innerHeight - b.getBoundingClientRect().bottom }; tasindi = false; b.classList.add("tut"); try { b.setPointerCapture(e.pointerId); } catch (x) {} });
+  var bas = null, tasindi = false, uzun = false, uzunZ = null;
+  b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  b.addEventListener("pointerdown", function (e) { bas = { y: e.clientY, b: innerHeight - b.getBoundingClientRect().bottom }; tasindi = uzun = false; clearTimeout(uzunZ); uzunZ = setTimeout(function () { if (!bas || tasindi) return; uzun = true; try { if (navigator.vibrate) navigator.vibrate(15); } catch (x) {} claudeAc(); }, 550); b.classList.add("tut"); try { b.setPointerCapture(e.pointerId); } catch (x) {} });
   b.addEventListener("pointermove", function (e) {
     if (!bas) return; var f = bas.y - e.clientY; if (!tasindi && Math.abs(f) < 8) return;
     tasindi = true; b.style.bottom = (oran = Math.max(0, Math.min(88, (bas.b + f) / innerHeight * 100))) + "%";
   });
-  ["pointerup", "pointercancel"].forEach(function (o) { b.addEventListener(o, function () { if (bas && tasindi) LSs("hp_tl_yer", oran.toFixed(1)); bas = null; b.classList.remove("tut"); }); });
+  ["pointerup", "pointercancel"].forEach(function (o) { b.addEventListener(o, function () { clearTimeout(uzunZ); if (bas && tasindi) LSs("hp_tl_yer", oran.toFixed(1)); bas = null; b.classList.remove("tut"); }); });
   ["touchstart", "touchmove", "touchend", "pointerdown", "pointermove", "pointerup", "mousedown", "mouseup"].forEach(function (o) { b.addEventListener(o, function (e) { e.stopPropagation(); }, { passive: true }); });
   /* window'da yakalanır: Risale'de kelime seçiliyken sayfa her tıklamayı kendi alır (seçimi genişletir ya da kapatır);
      düğmenin ve pencerenin tıklamaları ona ulaşmadan burada işlenir */
@@ -403,8 +438,14 @@
       if (t) t.onclick(e); else if (e.target === d && e.clientY && (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right)) d.close();   /* dışına dokunma */
       return;
     }
+    var m = document.getElementById("hpMs");
+    if (m && m.contains(e.target)) {
+      e.stopImmediatePropagation(); if (e.target === m && e.clientY) { var q = m.getBoundingClientRect(); if (e.clientY < q.top || e.clientY > q.bottom || e.clientX < q.left || e.clientX > q.right) m.close(); return; }
+      for (var h = e.target; h && h !== m; h = h.parentNode) if (h.onclick) { h.onclick(e); break; }
+      return;
+    }
     if (!b.contains(e.target)) return; e.stopImmediatePropagation(); e.preventDefault();
-    if (tasindi) { tasindi = false; return; } ac();
+    if (tasindi || uzun) { tasindi = uzun = false; return; } dokun();
   }, true);
   addEventListener("storage", function (e) { if (e.key === "hp_tl_liste") say(); });
   addEventListener("pageshow", say);
@@ -414,9 +455,16 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - sonBak > 15000) cevapBak(); });
   say(); document.body.appendChild(b);
   /* cevabın telefon bildirimine dokununca (sw.js) pencere açılır, cevap gelince içine yazılır */
-  function cevapAc() { sonBak = 0; cevapBak(); ac(); }
-  if (location.hash === "#cevap") { try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {} cevapAc(); }
-  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", function (e) { var m = e.data && e.data.hpBildirim; if (m === "cevap") cevapAc(); else if (m === "say") { sonBak = 0; cevapBak(); } });   /* say: telefona bildirim düştü, uygulama açıksa beklemeden bakılır */
+  function cevapAc() { var m = document.getElementById("hpMs"); if (m) m.close(); sonBak = 0; cevapBak(); claudeAc(); }
+  /* telefon bildirimine dokununca: #cevap Claude, #yazisma=isim okuyucuyla yazışma. Ana ekran açılırken kişinin yerlerine yönlenince adresin sonu
+     silinir; index.html başta hp_tl_ac'a yazar, sayfa yerleşince (4 sn) silinir */
+  var adr = location.hash;
+  if (/\/oku\/(index\.html)?$/.test(location.pathname)) try { adr = /^#(yazisma=|cevap$)/.test(adr) ? adr : sessionStorage.getItem("hp_tl_ac") || ""; setTimeout(function () { sessionStorage.removeItem("hp_tl_ac"); }, 4000); } catch (e) {}
+  if (/^#(yazisma=|cevap$)/.test(adr)) {
+    var kisi = ""; try { if (location.hash === adr) history.replaceState(history.state, "", location.pathname + location.search); kisi = decodeURIComponent(adr.slice(9)); } catch (e) {}
+    if (adr === "#cevap") cevapAc(); else mesajAc(kisi);
+  }
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", function (e) { var m = e.data && e.data.hpBildirim; if (m === "cevap") cevapAc(); else if (m === "mesaj") mesajAc(e.data.kisi || ""); else if (m === "say") { sonBak = 0; cevapBak(); } });   /* say: telefona bildirim düştü, uygulama açıksa beklemeden bakılır */
   /* sayfa kaydırma tutamağı düğmenin üstüne gelince düğme çekilir, tutamak kullanılır */
   var hz = document.getElementById("hizli"), tk = hz && hz.querySelector(".tut");
   if (tk) new MutationObserver(function () {

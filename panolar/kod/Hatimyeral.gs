@@ -739,7 +739,7 @@ const HatimYerAl = (function () {
       const tok = String(b.tok || ''); if (tok.length < 20 || !pushListe_().some(x => x.tok === tok)) return { error: 'auth' };
       const L = talepOku_().filter(t => !t.gor), t = L[0], AD = { kayit: 'yer aldı', birak: 'hatim bıraktı', talep: 'yerini bırakmak istiyor', ortak: 'ortak okuma', aksaklik: 'aksaklık bildirdi', mesaj: 'mesaj yazdı', genc: 'bir süredir okumuyor' };
       if (!t) return { n: 0 };
-      return { n: L.length, id: t.id, tur: t.tur, baslik: t.isim ? t.isim + ' ' + (t.tur === 'kayit' && !t.yer ? 'kayıt oldu' : AD[t.tur] || '') : t.konu, govde: (t.yer && PANO_AD[t.pano] && t.yer.indexOf(PANO_AD[t.pano]) < 0 ? PANO_AD[t.pano].replace(/ Hatmi$/, '') + ' · ' : '') + t.yer || (t.tur === 'aksaklik' || t.tur === 'gorev' || t.tur === 'mesaj' ? t.metin.slice(0, 120) : '') };
+      return { n: L.length, id: t.id, tur: t.tur, kisi: t.tur === 'mesaj' ? t.isim : undefined, baslik: t.isim ? t.isim + ' ' + (t.tur === 'kayit' && !t.yer ? 'kayıt oldu' : AD[t.tur] || '') : t.konu, govde: (t.yer && PANO_AD[t.pano] && t.yer.indexOf(PANO_AD[t.pano]) < 0 ? PANO_AD[t.pano].replace(/ Hatmi$/, '') + ' · ' : '') + t.yer || (t.tur === 'aksaklik' || t.tur === 'gorev' || t.tur === 'mesaj' ? t.metin.slice(0, 120) : '') };
     }
     if (!sifreDogru_(b.k)) return { error: 'auth' };
     if (b.op === 'talepPushAnahtar') return { a: IC.kilitle_(pushAnahtar_).a };
@@ -1060,7 +1060,7 @@ const HatimYerAl = (function () {
     if (b.op === 'talepClaude' || b.op === 'talepClaudeKur') return claude_(b);
     if (b.op === 'talepGithubKur') return githubKur_(b);
     if (b.op === 'talepOnay') return onayla_(b);
-    if (b.op === 'talepListe' && b.say) { kuyrukHemen_(); const Y = talepOku_().filter(t => !t.gor), g = Y.filter(t => t.tur === 'gorev').length; return { yeni: Y.length, gorev: g, kisi: Y.length - g, push: b.pe ? pushListe_().some(x => x.e === String(b.pe)) : undefined }; }   /* kisi: 🔔 düğmesinin sayısı · gorev: talimat düğmesinin sayısı (Claude'dan gelen 📌) */
+    if (b.op === 'talepListe' && b.say) { kuyrukHemen_(); const Y = talepOku_().filter(t => !t.gor), g = Y.filter(t => t.tur === 'gorev').length; const M = yaziOku_().filter(x => !x.g); return { yeni: Y.length, gorev: g, kisi: Y.length - g, bildirim: Y.filter(t => t.tur !== 'gorev' && t.tur !== 'mesaj').length, mesaj: M.length, mesajK: M.map(x => x.n).filter((x, i, L) => L.findIndex(y => hucreAnahtar_(y) === hucreAnahtar_(x)) === i).slice(0, 5), mesajSon: M.length ? M[M.length - 1].id : '', push: b.pe ? pushListe_().some(x => x.e === String(b.pe)) : undefined }; }   /* bildirim: 🔔 düğmesinin sayısı · mesaj: okuyucuların okunmamış mesajları, mesajK: yazanlar · gorev: talimat düğmesinin sayısı (Claude'dan gelen 📌) */
     if (b.op === 'talepListe' && b.arsiv) {   /* Daha eski bildirimler: 1 = en yeni arşiv */
       const n = arsivSay_() - Math.floor(+b.arsiv) + 1; if (!(n >= 1)) return { liste: [], eski: false };
       const f = dosya_('dosya_talep_arsiv_' + n, arsivAd_(n));
@@ -1069,7 +1069,7 @@ const HatimYerAl = (function () {
     if (b.op === 'talepListe') return { liste: bilgiListe_(), eski: arsivSay_() > 0 };
     return IC.kilitle_(() => {
       let L = talepOku_(true); const id = String(b.id || ''), x = L.filter(t => t.id === id)[0];
-      if (b.islem === 'hepsiGor') L.forEach(t => { if (!b.gorevsiz || t.tur !== 'gorev') t.gor = true; });   /* gorevsiz: 🔔 açılınca Claude'dan gelen 📌 okunmamış kalır */
+      if (b.islem === 'hepsiGor') L.forEach(t => { if ((!b.gorevsiz || t.tur !== 'gorev') && (!b.mesajsiz || t.tur !== 'mesaj')) t.gor = true; });   /* gorevsiz: 🔔 açılınca Claude'dan gelen 📌 okunmamış kalır */
       else if (x && b.islem === 'gor') x.gor = true;
       else if (x && b.islem === 'bitti') { x.bitti = true; x.gor = true; }
       else if (x && b.islem === 'geri') x.bitti = false;
@@ -2347,7 +2347,7 @@ const HatimYerAl = (function () {
   /* Okuyucunun yöneticiye yazdıkları (oku/mesaj.js: "Yöneticiye yaz", "Cevap yaz"): okuma-yazisma.json [{ id, t, n: isim (hücrelerdeki yazılışla), m, g: yönetici gördü, s: silme anahtarının özeti }], 30 gün.
      Silme: isim herkesçe yazılabildiği için yetmez; yazan telefona o mesaj için gizli bir anahtar verilir, yalnız onunla silinir (duyuruYazSil).
      İsimle soran herkese açık olduğu için yazılanlar okuyucuya geri VERİLMEZ (kendi yazdığı telefonunda durur); yalnız yönetici şifresiyle okunur.
-     Yöneticiye haberi 🔔 Bildirimler'e "mesaj" türüyle düşer. "Aksaklık bildir" ayrı yoldur (aksaklik_). */
+     Yöneticiye haberi kenardaki Mesajlar düğmesine düşer (kaydı "mesaj" türüyle). "Aksaklık bildir" ayrı yoldur (aksaklik_). */
   const YAZI_DOSYA = 'okuma-yazisma.json', YAZI_COK = 1500;
   function yaziDosya_(olustur) { let f = dosya_('dosya_okuyazisma', YAZI_DOSYA); if (!f && olustur) f = klasor_().createFile(YAZI_DOSYA, '[]', 'application/json'); if (f) props_().setProperty('dosya_okuyazisma', f.getId()); return f; }
   function yaziOku_() { const f = yaziDosya_(false); if (!f) return []; try { const j = JSON.parse(f.getBlob().getDataAsString('UTF-8')); return Array.isArray(j) ? j.filter(x => Date.parse(x.t) >= Date.now() - 30 * 864e5) : []; } catch (e) { return []; } }
@@ -2378,14 +2378,14 @@ const HatimYerAl = (function () {
     try { duyuruTopla_(); } catch (e) {}
     const K = {};
     yaziOku_().forEach(x => { const k = hucreAnahtar_(x.n), y = K[k] = K[k] || { n: x.n, yeni: 0, son: '', L: [] }; y.L.push({ g: 1, t: x.t, m: x.m }); if (!x.g) y.yeni++; if (x.t > y.son) y.son = x.t; });
-    duyuruOku_().forEach(d => { if (Date.parse(d.t) >= sinir) (d.L || []).forEach(x => { const y = K[hucreAnahtar_(x.n)]; if (y) y.L.push({ g: 0, id: d.id, t: d.t, m: x.m, u: x.u, o: x.o }); }); });
+    duyuruOku_().forEach(d => { if (Date.parse(d.t) >= sinir) (d.L || []).forEach(x => { const k = hucreAnahtar_(x.n); if (!K[k] && d.L.length === 1) K[k] = { n: x.n, yeni: 0, son: '', L: [] };   /* tek kişiye yazılan, henüz cevap vermemişse de listede durur */ const y = K[k]; if (y && d.t > y.son) y.son = d.t; if (y) y.L.push({ g: 0, id: d.id, t: d.t, m: x.m, u: x.u, o: x.o }); }); });
     return { ok: true, liste: Object.keys(K).map(k => { K[k].L.sort((x, y) => x.t < y.t ? -1 : 1); return K[k]; }).sort((x, y) => x.son < y.son ? 1 : -1) };
   }
   function duyuruYazGor_(b) {
     const k = hucreAnahtar_(b.n);
     IC.kilitle_(() => {
       const L = yaziOku_(); let n = 0; L.forEach(x => { if (!x.g && hucreAnahtar_(x.n) === k) { x.g = 1; n++; } }); if (!n) return; yaziDosya_(true).setContent(JSON.stringify(L));
-      const T = talepOku_(true); T.forEach(t => { if (t.tur === 'mesaj' && hucreAnahtar_(t.isim) === k) t.gor = true; }); talepKaydet_(T);
+      const T = talepOku_(true); T.forEach(t => { if (t.tur === 'mesaj' && hucreAnahtar_(t.isim) === k) t.gor = t.bitti = true; }); talepKaydet_(T);
     });
     return { ok: true };
   }
