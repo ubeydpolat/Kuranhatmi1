@@ -14,7 +14,7 @@
 <script src="../oku/ara.js?v=20261227b"></script>
 <script src="../oku/tamsor.js?v=20261225b"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
-<script src="lugat.js?v=20261225b"></script>
+<script src="lugat.js?v=20261227a"></script>
 <script src="baslik.js?v=20261226b"></script>
 <script src="resim.js?v=20261226b"></script>
 <script src="dinle.js?v=20261227t"></script>
@@ -2660,7 +2660,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       return L.map(function (x) {
         var ar = x.tur === "meal", w = ar ? x.ad.split(" ") : [], ad = w.length > 16 ? w.slice(0, 10).join(" ") + " …" : x.ad;   /* uzun ibarede mana aşağıda kalmasın */
         if (x.tur === "okunus") return '<div class="mnS"><b>' + esc(x.ad) + '<i class="osm" lang="ota" dir="rtl">' + esc(x.osm) + "</i></b></div>";
-        return '<div class="mnS"><b' + (ar ? ' class="ar" dir="rtl"' : "") + ">" + (ar ? arKelime(ad) : esc(x.ad) + (x.osm ? '<i class="osm" lang="ota" dir="rtl">' + esc(x.osm) + "</i>" : "")) + "</b><span>" + esc(x.mana) + "</span>" + (x.kaynak ? "<small>" + esc(x.kaynak) + "</small>" : "") + "</div>";
+        return '<div class="mnS"><b' + (ar ? ' class="ar" dir="rtl"' : "") + ">" + (ar ? arKelime(ad) : esc(x.ad) + (x.osm ? '<i class="osm" lang="ota" dir="rtl">' + esc(x.osm) + "</i>" : "")) + "</b><span>" + esc(x.mana) + "</span>" + (x.kaynak ? "<small>" + esc(x.kaynak) + "</small>" : "") + (x.eksik ? "<small>Bazı kelimelerin meali henüz yok.</small>" : "") + "</div>";
       }).join("");
     }
     if (window.RKLugat) RKLugat.yukle().catch(function () {});
@@ -2750,25 +2750,35 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var gen = k.offsetWidth, boy = k.offsetHeight, orta = k.classList.contains("aracIp") ? cub.left + cub.width / 2 : innerWidth / 2;
       var altSinir = cubAltta ? cub.top - 8 : innerHeight - 12;
       var ustYer = cubAltta ? 0 : cub.top - 8 - ustSinirVer(), altYer = Math.max(130, altSinir - ilk.bottom - 3.5 * ilk.height);   /* altta kalırsa seçimden sonraki üç satır kadar yer açık */
-      var uste = !cubAltta && (ustYer >= (k.classList.contains("aracIp") ? boy : Math.min(boy, 110)) || ustYer >= altYer);
+      var uste = !cubAltta && (ustYer >= (k.classList.contains("aracIp") ? boy : Math.min(boy, 220)) || ustYer >= altYer);
       var yer = uste ? Math.max(90, ustYer) : altYer; boy = Math.min(boy, yer);
       k.style.maxHeight = yer + "px";
       k.style.left = (scrollX + Math.max(6, Math.min(orta - gen / 2, innerWidth - 6 - gen))) + "px";
       k.style.top = (scrollY + (uste ? cub.top - 8 : altSinir) - boy) + "px";
       k.style.visibility = "visible";
     }
+    /* Sayfa sonunda bölünen Arapça ibare: önceki ve sonraki sayfadaki devamı da eklenir ki meal bütün çıksın */
+    function ibareBul(metin, off, len) {
+      var i = -1, d = OSM ? "l" : "m"; SAY.some(function (x, n) { if (x.s === aktifSec.s) { i = n; return true; } });
+      if (i >= 0 && !/[A-Za-zÀ-ɏ]/.test(metin.substr(off, len)) && /[\u0621-\u064A]/.test(metin.substr(off, len))) {
+        var B = SAY[i][d], o = SAY[i - 1] && SAY[i - 1][d], s = SAY[i + 1] && SAY[i + 1][d], bas = /^[^A-Za-zÀ-ɏ0-9]*[\u0621-\u064A]/, son = /[\u0621-\u064A][^A-Za-zÀ-ɏ0-9]*$/;
+        if (aktifSec.ix === B.length - 1 && s && s.length && son.test(metin) && bas.test(s[0])) metin += " " + s[0];
+        if (aktifSec.ix === 0 && o && o.length && bas.test(metin) && son.test(o[o.length - 1])) { off += o[o.length - 1].length + 1; metin = o[o.length - 1] + " " + metin; }
+      }
+      return RKLugat.bul(metin, off, len);
+    }
     function manaCiz(ilk) {
       if (!window.RKLugat || !aktifP) return;
       var L;
       if (OSM) {   /* önce okunuşu, varsa manası; ibarede meali */
         var sf = SAY.filter(function (x) { return x.s === aktifSec.s; })[0], lt = sf && osmLatin(sf, aktifSec.ix, aktifSec.off, aktifSec.len);
-        L = lt ? RKLugat.bul(lt.t, lt.off, lt.len) : [];
+        L = lt ? ibareBul(lt.t, lt.off, lt.len) : [];
         if (lt && lt.ad && lt.ad.length <= 60 && !/[\u0621-\u064A]/.test(lt.ad)) {
           var yazi = aktifSec.metin.replace(/[«»()\[\]"“”.:،؛؟!…]/g, "").trim(), ayni = L.length && turkceKucuk(L[0].ad) === turkceKucuk(lt.ad);
-          L = L.map(function (x, i) { return { tur: x.tur, ad: x.ad, mana: x.mana, kaynak: x.kaynak, osm: i === 0 && ayni ? yazi : x.tur === "terkip" ? x.osm : "" }; });
+          L = L.map(function (x, i) { return { tur: x.tur, ad: x.ad, mana: x.mana, kaynak: x.kaynak, eksik: x.eksik, osm: i === 0 && ayni ? yazi : x.tur === "terkip" ? x.osm : "" }; });
           if (!ayni) L.unshift({ tur: "okunus", ad: lt.ad, osm: yazi });
         }
-      } else L = RKLugat.bul(aktifP.textContent, aktifSec.off, aktifSec.len);
+      } else L = ibareBul(aktifP.textContent, aktifSec.off, aktifSec.len);
       if (!L.length) return;
       var k = document.createElement("div"); k.className = "manaKutu"; k.innerHTML = manaHtml(L);
       k.style.width = Math.min(innerWidth - 20, 420) + "px";

@@ -145,26 +145,54 @@
     }
     return { s: s, yer: yer, kb: kb };
   }
+  /* üç harften kısa iskelet başka kelimelere karışır (قل / قال): bunlar harfi harfine karşılaştırılır */
+  var KISA = { "قال": "Dedi ki:", "وقال": "Dedi ki:", "قل": "De ki:", "قالوا": "Dediler ki:", "قلنا": "Dedik ki:", "ثم": "Sonra.", "امين": "Âmin.", "نجنا": "Bizi kurtar.", "اجرنا": "Bizi koru.", "نحو": "Meselâ:", "نخو": "Meselâ:", "الذي": "O ki...", "يحيي": "Diriltir.",
+    "وحده": "O birdir.", "اللهم": "Allah'ım!", "الانهار": "Irmaklar (akar).", "صراط": "(O) yola.", "اهدنا": "Bizi ulaştır.", "سبحان": "Her türlü noksandan uzaktır.", "كفار": "Çok nankördür.", "قالتا": "İkisi dediler ki:", "التي": "O ki...",
+    "تعالي": "Yücedir.", "شافي": "Ey şifa veren!", "الموتي": "Ölüleri.", "الخ": "(Devamı var.)" };
+  /* İbarenin (Latin harfe kadar olan Arapça parçanın) tamamı tek dokunuşta açılır: kayıtlardan ibareyi en çok örten
+     ve en az parçalı dizi seçilir, mealleri okunuş sırasıyla verilir. Hiçbir kayda girmeyen kelime kalırsa eksik: true. */
   function arapca(metin, off, len) {
     var a = off, b = off + len, dur = /[A-Za-zÀ-ɏ0-9\u2063]/;
     while (a > 0 && !dur.test(metin[a - 1])) a--;
     while (b < metin.length && !dur.test(metin[b])) b++;
-    var I = iskelet(metin, a, b), x0 = -1, x1 = -1, i;
-    for (i = 0; i < I.yer.length; i++) if (I.yer[i] >= off && I.yer[i] < off + len) { if (x0 < 0) x0 = i; x1 = i; }
+    var I = iskelet(metin, a, b), n = I.s.length, x0 = -1, i;
+    for (i = 0; i < n; i++) if (I.yer[i] >= off && I.yer[i] < off + len) { x0 = i; break; }
     if (x0 < 0) return [];
-    var basMi = function (n) { return I.kb.indexOf(n) >= 0 || ((I.s[n - 1] === "و" || I.s[n - 1] === "ف") && I.kb.indexOf(n - 1) >= 0); };
-    var sonMu = function (n) { return n === I.s.length || I.kb.indexOf(n) >= 0; };
-    var iyi = null, kismi = null;
+    var kb = {}; I.kb.forEach(function (x) { kb[x] = 1; });
+    var basMi = function (p) { return kb[p] || ((I.s[p - 1] === "و" || I.s[p - 1] === "ف") && kb[p - 1]); };
+    var sonMu = function (q) { return q === n || kb[q]; };
+    var P = [], kismi = null;
     MEAL.forEach(function (m) {
-      var p = -1;
-      while ((p = I.s.indexOf(m.s, p + 1)) >= 0) {
-        var q = p + m.s.length;
-        if (p <= x1 && q > x0 && basMi(p) && sonMu(q) && (m.s.length > 3 || (p === 0 && q === I.s.length)) && (!iyi || m.s.length > iyi.s.length)) iyi = m;
-      }
-      if (I.s.length >= 7 && m.s.length > I.s.length && m.s.indexOf(I.s) >= 0 && (!kismi || m.s.length < kismi.s.length)) kismi = m;
+      var p = -1, u = m.s.length;
+      while ((p = I.s.indexOf(m.s, p + 1)) >= 0) if (basMi(p) && sonMu(p + u) && (u > 3 || (p === 0 && u === n))) P.push({ a: p, b: p + u, k: m.k });
+      if (n >= 7 && u > n && m.s.indexOf(I.s) >= 0 && (!kismi || u < kismi.s.length)) kismi = m;
     });
-    var r = iyi || kismi; if (!r) return [];
-    return [{ tur: "meal", ad: r.k[0], mana: r.k[1], kaynak: r.k[2], kismi: !iyi }];
+    I.kb.forEach(function (p, j) {
+      var q = j + 1 < I.kb.length ? I.kb[j + 1] : n; if (q <= p || q - p > 4) return;
+      var u = I.yer[p], v = I.yer[q - 1]; while (u > a && !/\s/.test(metin[u - 1])) u--; while (v < b && !/\s/.test(metin[v])) v++;
+      var t = metin.slice(u, v).replace(/[^\u0621-\u064A\u06CC]/g, "").replace(/[أإآٱ]/g, "ا").replace(/[ىی]/g, "ي");
+      if (KISA[t]) P.push({ a: p, b: q, k: [t, KISA[t], ""] });
+    });
+    /* her parça bir puan, üst üste binen harf bir puan götürür */
+    P.sort(function (x, y) { return x.b - y.b || x.a - y.a; });
+    var son = null;
+    P.forEach(function (x, j) {
+      x.puan = x.b - x.a - 1; x.once = null; x.dolu = x.b - x.a;
+      for (var h = 0; h < j; h++) {
+        var y = P[h]; if (y.b >= x.b || y.a >= x.a) continue;
+        var bin = Math.max(0, y.b - x.a), t = y.puan + x.b - x.a - 2 * bin - 1;
+        if (t > x.puan) { x.puan = t; x.once = y; x.dolu = y.dolu + x.b - x.a - bin; }
+      }
+      if (!son || x.puan > son.puan) son = x;
+    });
+    var ad = metin.slice(a, b).replace(/^[^\u0621-\u06D3]+/, "").replace(/[\s"“”'’‘()\[\].,:;!?…*«»-]+$/, "").replace(/\s+/g, " ");
+    var tek = function (k, bitmemis) { return [{ tur: "meal", ad: k[0], mana: k[1], kaynak: k[2], kismi: bitmemis }]; };
+    if (kismi && (!son || (son.dolu < n && kismi.s.length <= 3 * n))) return tek(kismi.k, true);
+    if (!son) return [];
+    var L = [], eksik = n - son.dolu > Math.max(2, n * .06);
+    for (var z = son; z; z = z.once) L.unshift(z);
+    if (L.length === 1 && !eksik) return tek(L[0].k, false);
+    return [{ tur: "meal", ad: ad, mana: L.map(function (x) { return x.k[1]; }).join(" "), kaynak: L.map(function (x) { return x.k[2]; }).filter(function (x, j, T) { return x && T.indexOf(x) === j; }).join(" · "), kismi: false, eksik: eksik, sayi: L.length }];
   }
 
   function al(ad) { return fetch("lugat/" + ad + ".json").then(function (r) { if (!r.ok) throw new Error(ad); return r.json(); }); }
