@@ -110,16 +110,22 @@ async function hatirlat() {
 }
 self.addEventListener("periodicsync", e => { if (e.tag === "hp-hatirlat") e.waitUntil(hatirlat().catch(() => {})); });
 /* Okuyucunun telefonuna mesaj bildirimi (oku/mesaj.js kaydeder, Hatimyeral: duyuruPush). Gösterilenlerin yazısı hp-okur-son.json'da durur: dokununca mesaj beklemeden, büyükçe açılır.
+   Yöneticinin geri aldığı mesajın (sil) duran bildirimi sessizce "Bu mesaj silindi" olur; hiç gösterilmemişse gösterilmez.
    yalniz: bu telefon yönetici değil, bir bildirim mutlaka gösterilir. → yeni mesaj gösterildiyse true */
 async function okurMesaj(yalniz) {
   const c = await caches.open("hp-durum"), oku = async ad => { try { const y = await c.match(TABAN + ad); return y ? await y.json() : null; } catch (x) { return null; } };
   const a = await oku("hp-okur.json"); if (!a) return false;
   let j = null; try { j = await (await fetch(a.api, { method: "POST", body: JSON.stringify({ op: "duyuruPush", tok: a.tok }) })).json(); } catch (x) {}
-  const L = (j && Array.isArray(j.liste) && j.liste) || [], S = (await oku("hp-okur-son.json")) || {}, gor = Array.isArray(S.g) ? S.g : [], yeni = L.filter(m => gor.indexOf(m.id) < 0);
+  const L = (j && Array.isArray(j.liste) && j.liste) || [], S = (await oku("hp-okur-son.json")) || {}, gor = Array.isArray(S.g) ? S.g : [], yeni = L.filter(m => gor.indexOf(m.id) < 0),
+    silY = Array.isArray(S.s) ? S.s : [], sil = ((j && Array.isArray(j.sil) && j.sil) || []).filter(id => silY.indexOf(id) < 0);
+  const yaz = () => c.put(TABAN + "hp-okur-son.json", new Response(JSON.stringify({ g: gor.concat(yeni.map(m => m.id)).slice(-40), L: L, s: silY.concat(sil).slice(-40) }), { headers: { "Content-Type": "application/json" } }));
   const goster = (m, ses) => self.registration.showNotification("✉️ Mesajınız var", { body: m ? m.m : "Okumak için dokunun.", tag: "hp-mesaj" + (m ? ":" + m.id : ""), renotify: ses, silent: !ses, vibrate: ses ? [200, 100, 200] : undefined,
     icon: TABAN + "ikon/okuma-192.png", badge: TABAN + "ikon/okuma-192.png", data: { mesaj: m ? m.id : "son" } });
+  for (const id of sil) if ((await self.registration.getNotifications({ tag: "hp-mesaj:" + id })).length)
+    await self.registration.showNotification("Bu mesaj silindi", { tag: "hp-mesaj:" + id, renotify: false, silent: true, icon: TABAN + "ikon/okuma-192.png", badge: TABAN + "ikon/okuma-192.png", data: { silindi: 1 } });
+  if (sil.length && !yeni.length) { await yaz(); return true; }
   if (yeni.length) {
-    await c.put(TABAN + "hp-okur-son.json", new Response(JSON.stringify({ g: gor.concat(yeni.map(m => m.id)).slice(-40), L: L }), { headers: { "Content-Type": "application/json" } }));
+    await yaz();
     for (const m of yeni) await goster(m, true);
     /* uygulamanın ana ekranı o an açıksa mesaj dokunmadan ekranda açılır (mesaj.js); okuma sayfasında okuma bölünmez */
     (await clients.matchAll({ type: "window" })).filter(w => w.visibilityState === "visible").forEach(w => w.postMessage({ hpMesajGeldi: yeni[yeni.length - 1].id }));

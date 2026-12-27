@@ -863,7 +863,7 @@ const HatimYerAl = (function () {
     L.unshift({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: new Date().toISOString(), tur: tur,
       pano: kayit.pano || '', isim: String(kayit.isim || '').slice(0, 80), yer: String(kayit.yer || '').slice(0, 200),
       konu: String(konu || '').slice(0, 160), metin: String(metin || '').slice(0, 1500), gor: false, bitti: !(tur === 'talep' || tur === 'aksaklik' || tur === 'genc') });
-    if (kayit.onay) L[0].onay = kayit.onay;
+    if (kayit.onay) L[0].onay = kayit.onay; if (kayit.yz) L[0].yz = kayit.yz;   /* yz: okuyucunun yazdığı mesajın numarası (silinince bildirimi de kalkar) */
     talepKaydet_(L);
   }
   /* Hareket: yalnız bilgi ekranına yazılır (ortak okumada yer alma/bırakma, yeni kayıt) */
@@ -2261,12 +2261,13 @@ const HatimYerAl = (function () {
   const aboneYaz_ = L => aboneDosya_(true).setContent(JSON.stringify(L));
   const kisiAnahtar_ = (ad, a) => hsLow(hsTemiz(ad)) + '|' + hsLow(hsTemiz(a)), hucreAnahtar_ = n => hsLow(okuyucu(n)) + '|' + hsLow(araci(n));
   /* L: gönderilen [{ n, m }] → { kişi anahtarı: 1 }: bildirimi kabul edilenler */
-  function mesajPush_(L) {
+  /* konu: mesajın numarası; telefona henüz ulaşmamış bildirimin yerini aynı konudaki yenisi (geri alma) tutar */
+  function mesajPush_(L, konu) {
     const K = {}; L.forEach(x => { K[hucreAnahtar_(x.n)] = 1; });
     const T = aboneOku_().filter(x => K[kisiAnahtar_(x.ad, x.a)]), ulasan = {}, olu = {};
     for (let i = 0; i < T.length; i += 50) {
       const P = T.slice(i, i + 50); let Y = [];
-      try { Y = UrlFetchApp.fetchAll(P.map(x => ({ url: x.e, method: 'post', payload: '', headers: { TTL: String(MESAJ_TTL), Urgency: 'high', Authorization: pushImza_(x.e.match(/^https:\/\/[^\/]+/)[0]) }, muteHttpExceptions: true }))); } catch (e) {}
+      try { Y = UrlFetchApp.fetchAll(P.map(x => ({ url: x.e, method: 'post', payload: '', headers: { TTL: String(MESAJ_TTL), Urgency: 'high', Topic: konu, Authorization: pushImza_(x.e.match(/^https:\/\/[^\/]+/)[0]) }, muteHttpExceptions: true }))); } catch (e) {}
       Y.forEach((y, k) => { const c = y.getResponseCode(); if (c === 201) ulasan[kisiAnahtar_(P[k].ad, P[k].a)] = 1; else if (c === 404 || c === 410) olu[P[k].e] = 1; });
     }
     if (Object.keys(olu).length) IC.kilitle_(() => aboneYaz_(aboneOku_().filter(x => !olu[x.e])));
@@ -2284,6 +2285,8 @@ const HatimYerAl = (function () {
       A.forEach(k => P.deleteProperty(k));
     });
   }
+  /* bu kişiden geri alınan mesajların numaraları */
+  const duyuruAlinan_ = (k, sinir) => duyuruOku_().filter(d => Date.parse(d.t) >= sinir && (d.S || []).indexOf(k) > -1).map(d => d.id).slice(-20);
   function duyuruKisi_(ad, a, sinir) {
     const k = kisiAnahtar_(ad, a), L = [];
     duyuruOku_().forEach(d => { if (Date.parse(d.t) >= sinir) (d.L || []).forEach(x => { if (hucreAnahtar_(x.n) === k) { L.push({ id: d.id, t: d.t, m: x.m }); if (!x.u) duyuruIz_('u', d.id, k); } }); });
@@ -2292,7 +2295,7 @@ const HatimYerAl = (function () {
   function abone_(b) {
     if (b.op === 'duyuruAnahtar') return { a: props_().getProperty('push_acik') && props_().getProperty('push_gizli') ? pushAnahtar_().a : IC.kilitle_(pushAnahtar_).a };
     const tok = String(b.tok || '');
-    if (b.op === 'duyuruPush') { const x = tok.length >= 40 && aboneOku_().filter(y => y.tok === tok)[0]; return x ? { liste: duyuruKisi_(x.ad, x.a, Date.now() - MESAJ_TTL * 1000).slice(-5) } : { error: 'auth' }; }
+    if (b.op === 'duyuruPush') { const x = tok.length >= 40 && aboneOku_().filter(y => y.tok === tok)[0]; return x ? { liste: duyuruKisi_(x.ad, x.a, Date.now() - MESAJ_TTL * 1000).slice(-5), sil: duyuruAlinan_(kisiAnahtar_(x.ad, x.a), Date.now() - MESAJ_TTL * 1000) } : { error: 'auth' }; }
     if (b.op === 'duyuruSil') { if (tok.length >= 40) IC.kilitle_(() => { const L = aboneOku_(), Y = L.filter(x => x.tok !== tok); if (Y.length !== L.length) aboneYaz_(Y); }); return { ok: true }; }
     const e = String(b.e || ''), ad = adTemiz(b.ad), a = b.a ? adTemiz(b.a) : '';
     if (!PUSH_SUNUCU.test(e)) return { error: 'Geçersiz bildirim adresi' }; if (ad.length < 2) return { error: 'İsim bulunamadı' };
@@ -2317,10 +2320,32 @@ const HatimYerAl = (function () {
     try { duyuruTopla_(); } catch (e) {}
     return { ok: true, liste: duyuruOku_().filter(d => Date.parse(d.t) >= sinir && (d.L || []).length).slice(-60).reverse().map(d => {
       const m = d.L[0].m, ayni = d.L.every(x => x.m === m);
-      return { t: d.t, bil: d.bil, iz: d.iz, m: ayni ? m : '', L: d.L.map(x => { const y = { n: x.n }; ['b', 'u', 'o'].forEach(v => { if (x[v]) y[v] = x[v]; }); if (!ayni) y.m = x.m; return y; }) };
+      return { id: d.id, t: d.t, bil: d.bil, iz: d.iz, m: ayni ? m : '', L: d.L.map(x => { const y = { n: x.n }; ['b', 'u', 'o'].forEach(v => { if (x[v]) y[v] = x[v]; }); if (!ayni) y.m = x.m; return y; }) };
     }) };
   }
-  /* Okuyucunun yöneticiye yazdıkları (oku/mesaj.js: "Yöneticiye yaz", "Cevap yaz"): okuma-yazisma.json [{ id, t, n: isim (hücrelerdeki yazılışla), m, g: yönetici gördü }], 30 gün.
+  /* Yönetici gönderdiği mesajı geri alır: n verilmişse yalnız o kişiden, yoksa herkesten. Kaydın S listesinde kimlerden alındığı kalır.
+     Bildirimi gitmiş ama okumamış telefona haber verilir: oradaki bildirim "Bu mesaj silindi" olur (sw.js: okurMesaj), uygulama açılınca kalkar (oku/mesaj.js: eskiBildirim) */
+  function duyuruGeriAl_(b) {
+    const id = String(b.id || ''), k = b.n ? hucreAnahtar_(b.n) : '', H = []; let s = 0;
+    try { duyuruTopla_(); } catch (e) {}
+    IC.kilitle_(() => {
+      const f = dosya_('dosya_okumesaj', DUYURU_DOSYA), D = duyuruOku_(); if (!f || !id) return;
+      D.forEach(d => { if (d.id !== id) return;
+        d.L = d.L.filter(x => { const y = hucreAnahtar_(x.n); if (k && y !== k) return true; (d.S = d.S || []).push(y); s++; if ((x.b || x.u) && !x.o) H.push(x); return false; }); });
+      if (s) f.setContent(JSON.stringify(D));
+    });
+    if (H.length) try { mesajPush_(H, id); } catch (e) {}
+    return { ok: true, n: s };
+  }
+  /* Yazışma ve Gönderilenler açıkken birkaç saniyede bir sorulur: numarası verilen mesajlar telefona ulaştı mı, okundu mu → { id: [{ n, u, o }] } */
+  function duyuruHal_(b) {
+    try { duyuruTopla_(); } catch (e) {}
+    const I = (Array.isArray(b.ids) ? b.ids : []).slice(0, 20).map(String), H = {};
+    duyuruOku_().forEach(d => { if (I.indexOf(d.id) > -1) H[d.id] = (d.L || []).map(x => ({ n: x.n, u: x.u || 0, o: x.o || 0 })); });
+    return { ok: true, hal: H };
+  }
+  /* Okuyucunun yöneticiye yazdıkları (oku/mesaj.js: "Yöneticiye yaz", "Cevap yaz"): okuma-yazisma.json [{ id, t, n: isim (hücrelerdeki yazılışla), m, g: yönetici gördü, s: silme anahtarının özeti }], 30 gün.
+     Silme: isim herkesçe yazılabildiği için yetmez; yazan telefona o mesaj için gizli bir anahtar verilir, yalnız onunla silinir (duyuruYazSil).
      İsimle soran herkese açık olduğu için yazılanlar okuyucuya geri VERİLMEZ (kendi yazdığı telefonunda durur); yalnız yönetici şifresiyle okunur.
      Yöneticiye haberi 🔔 Bildirimler'e "mesaj" türüyle düşer. "Aksaklık bildir" ayrı yoldur (aksaklik_). */
   const YAZI_DOSYA = 'okuma-yazisma.json', YAZI_COK = 1500;
@@ -2334,16 +2359,26 @@ const HatimYerAl = (function () {
     const c = CacheService.getScriptCache(), k1 = 'yz_' + ozetHex(hucreAnahtar_(n)).slice(0, 24), k2 = 'yz_s_' + Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyyMMddHH'), n1 = +(c.get(k1) || 0), n2 = +(c.get(k2) || 0);
     if (n1 >= 10 || n2 >= 100) return { error: 'Kısa sürede çok mesaj gönderildi. Biraz sonra tekrar deneyin.' };
     c.put(k1, String(n1 + 1), 3600); c.put(k2, String(n2 + 1), 3700);
-    IC.kilitle_(() => { const L = yaziOku_(); L.push({ id: yeniId(), t: new Date().toISOString(), n: n, m: m }); yaziDosya_(true).setContent(JSON.stringify(L.slice(-YAZI_COK))); });
-    try { bildir_('💬 Mesaj – ' + n, m, { tur: 'mesaj', isim: n }); } catch (e) {}
-    return { ok: true };
+    const id = yeniId(), s = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+    IC.kilitle_(() => { const L = yaziOku_(); L.push({ id: id, t: new Date().toISOString(), n: n, m: m, s: ozetHex(s) }); yaziDosya_(true).setContent(JSON.stringify(L.slice(-YAZI_COK))); });
+    try { bildir_('💬 Mesaj – ' + n, m, { tur: 'mesaj', isim: n, yz: id }); } catch (e) {}
+    return { ok: true, id: id, s: s };
   }
-  /* Kişi kişi yazışmalar, son yazan üstte: { n, yeni: görülmemiş sayısı, L: [{ g: 1 okuyucudan / 0 yöneticiden, t, m, u, o }] } */
+  function duyuruYazSil_(b) {
+    const id = String(b.id || ''), s = String(b.s || ''); if (!id || s.length < 40) return { error: 'Mesaj bulunamadı.' };
+    const z = ozetHex(s); if (!yaziOku_().some(x => x.id === id && x.s === z)) return { ok: true, n: 0 };
+    IC.kilitle_(() => {
+      yaziDosya_(true).setContent(JSON.stringify(yaziOku_().filter(x => !(x.id === id && x.s === z))));
+      const T = talepOku_(true), Y = T.filter(t => t.yz !== id); if (Y.length !== T.length) talepKaydet_(Y);
+    });
+    return { ok: true, n: 1 };
+  }
+  /* Kişi kişi yazışmalar, son yazan üstte: { n, yeni: görülmemiş sayısı, L: [{ g: 1 okuyucudan / 0 yöneticiden, id (yalnız yöneticinin mesajında), t, m, u, o }] } */
   function duyuruYazisma_(sinir) {
     try { duyuruTopla_(); } catch (e) {}
     const K = {};
     yaziOku_().forEach(x => { const k = hucreAnahtar_(x.n), y = K[k] = K[k] || { n: x.n, yeni: 0, son: '', L: [] }; y.L.push({ g: 1, t: x.t, m: x.m }); if (!x.g) y.yeni++; if (x.t > y.son) y.son = x.t; });
-    duyuruOku_().forEach(d => { if (Date.parse(d.t) >= sinir) (d.L || []).forEach(x => { const y = K[hucreAnahtar_(x.n)]; if (y) y.L.push({ g: 0, t: d.t, m: x.m, u: x.u, o: x.o }); }); });
+    duyuruOku_().forEach(d => { if (Date.parse(d.t) >= sinir) (d.L || []).forEach(x => { const y = K[hucreAnahtar_(x.n)]; if (y) y.L.push({ g: 0, id: d.id, t: d.t, m: x.m, u: x.u, o: x.o }); }); });
     return { ok: true, liste: Object.keys(K).map(k => { K[k].L.sort((x, y) => x.t < y.t ? -1 : 1); return K[k]; }).sort((x, y) => x.son < y.son ? 1 : -1) };
   }
   function duyuruYazGor_(b) {
@@ -2363,7 +2398,7 @@ const HatimYerAl = (function () {
       const L = [];
       duyuruOku_().forEach(d => { if (!(Date.parse(d.t) >= sinir)) return;
         (d.L || []).forEach(x => { if (hsLow(okuyucu(x.n)) === ad && hsLow(araci(x.n)) === a) { L.push({ id: d.id, t: d.t, m: x.m }); if (!x.u) duyuruIz_('u', d.id, ad + '|' + a); } }); });
-      const C = { liste: L.slice(-10) };
+      const C = { liste: L.slice(-10), sil: duyuruAlinan_(ad + '|' + a, sinir) };
       /* Çözülen talepler (oku/cozum.json): sorulan bildirimlerden hangileri bu kişinin? Yalnız numaraları döner */
       if (Array.isArray(b.cz) && b.cz.length) try {
         const cz = b.cz.slice(0, 50).map(String);
@@ -2372,6 +2407,7 @@ const HatimYerAl = (function () {
       return C;
     }
     if (b.op === 'duyuruYaz') return duyuruYaz_(b);   /* herkese açık: okuyucu yöneticiye yazar */
+    if (b.op === 'duyuruYazSil') return duyuruYazSil_(b);   /* herkese açık: yalnız mesajı yazan telefonun anahtarıyla */
     if (b.op === 'duyuruGor') {   /* herkese açık: okuyucu kendi mesajını açtı */
       const k = kisiAnahtar_(b.ad, b.a), id = String(b.id || '');
       if (duyuruOku_().some(d => d.id === id && d.L.some(x => !x.o && hucreAnahtar_(x.n) === k))) duyuruIz_('o', id, k);
@@ -2381,6 +2417,8 @@ const HatimYerAl = (function () {
     if (b.op === 'duyuruKisiler') return duyuruKisiler_(ic || IC);
     if (b.op === 'duyuruGiden') return duyuruGiden_(sinir);
     if (b.op === 'duyuruYazisma') return duyuruYazisma_(sinir);
+    if (b.op === 'duyuruGeriAl') return duyuruGeriAl_(b);
+    if (b.op === 'duyuruHal') return duyuruHal_(b);
     if (b.op === 'duyuruYazGor') return duyuruYazGor_(b);
     if (b.op === 'duyuruGonder') {
       const L = (Array.isArray(b.L) ? b.L : []).slice(0, 500).map(x => ({ n: hsTemiz(x && x.n).slice(0, 80), m: String((x && x.m) || '').replace(/<\/?script/gi, '').slice(0, 3000) })).filter(x => x.n && x.m.trim());
@@ -2395,13 +2433,13 @@ const HatimYerAl = (function () {
         return { ok: true, n: L.length, id: y.id };
       });
       if (b.bil) {   /* bil: telefonlara bildirim de düşsün (oku/mesajgonder.js); kime gönderildiği kayda yazılır */
-        let U = {}; try { U = mesajPush_(L); } catch (e) {} s.bil = Object.keys(U).length;
+        let U = {}; try { U = mesajPush_(L, s.id); } catch (e) {} s.bil = Object.keys(U).length;
         try { IC.kilitle_(() => {
           const D = duyuruOku_(), d = D.filter(x => x.id === s.id)[0]; if (!d) return;
           d.bil = 1; d.L.forEach(x => { if (U[hucreAnahtar_(x.n)]) x.b = 1; }); dosya_('dosya_okumesaj', DUYURU_DOSYA).setContent(JSON.stringify(D));
         }); } catch (e) {}
       }
-      delete s.id; return s;
+      return s;
     }
     return { error: 'Bilinmeyen işlem' };
   }
@@ -2705,7 +2743,7 @@ const HatimYerAl = (function () {
     return { ok: true, sonuc: sonuc };
   }
 
-  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'duyuruAnahtar', 'duyuruKayit', 'duyuruSil', 'duyuruPush', 'duyuruGor', 'duyuruGiden', 'duyuruYaz', 'duyuruYazisma', 'duyuruYazGor', 'duyuruKisiler', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'yedekYaz', 'yedekOku', 'yedekSil', 'anaIsaret', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
+  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'duyuruAnahtar', 'duyuruKayit', 'duyuruSil', 'duyuruPush', 'duyuruGor', 'duyuruGiden', 'duyuruYaz', 'duyuruYazisma', 'duyuruYazGor', 'duyuruYazSil', 'duyuruGeriAl', 'duyuruHal', 'duyuruKisiler', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'yedekYaz', 'yedekOku', 'yedekSil', 'anaIsaret', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {

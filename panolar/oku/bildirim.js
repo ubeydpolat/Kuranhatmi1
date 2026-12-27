@@ -693,7 +693,7 @@
     d.innerHTML = '<div class="hpAyarK" role="dialog" aria-modal="true" aria-label="' + esc(baslik) + '"><div class="bas"><h2>' + baslik + '</h2><button type="button" class="x" aria-label="Kapat">✕</button></div><div class="ic"></div></div>';
     document.body.appendChild(d);
     var kapa = function () { d.remove(); };
-    d.addEventListener("click", function (e) { if (e.target === d) kapa(); });
+    d.addEventListener("click", function (e) { if (e.target === d && !d.classList.contains("yzT")) kapa();   /* tam ekran sayfanın dışı yok */ });
     d.querySelector(".x").onclick = kapa;
     return { d: d, ic: d.querySelector(".ic"), kapa: kapa };
   }

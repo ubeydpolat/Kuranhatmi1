@@ -89,14 +89,14 @@
 
   /* ---- haber sesi ve titreşim ---- */
   var sesSon = 0;
-  function sesCal() {
+  function sesCal(hafif) {   /* hafif: gönderilen mesaj ulaştı (mesajgonder.js); tek, kısa ve kısık ses */
     if (LSg("hp_ses_kapali") || document.hidden || Date.now() - sesSon < 4000) return; sesSon = Date.now();   /* aynı anda gelen birkaç haber bir kez çalar */
-    try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate(hafif ? 40 : [200, 100, 200]); } catch (e) {}
     try {
       var A = window.AudioContext || window.webkitAudioContext, c = new A(), kapat = function () { if (c.state !== "closed") c.close(); };
-      [[880, 0], [1318.5, 0.16]].forEach(function (n) {
+      (hafif ? [[1046.5, 0]] : [[880, 0], [1318.5, 0.16]]).forEach(function (n) {
         var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + 0.05 + n[1];
-        o.frequency.value = n[0]; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+        o.frequency.value = n[0]; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(hafif ? 0.12 : 0.3, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + (hafif ? 0.3 : 0.7));
         o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.75);
       });
       setTimeout(kapat, 1500);   /* tarayıcı ekrana hiç dokunulmadan ses çalmaya izin vermezse sessizce kapanır */
