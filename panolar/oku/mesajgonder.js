@@ -17,13 +17,13 @@
 
   function sayfa() {
     var Y = window.HPYon; if (!Y || !Y.katman || !window.HPMesaj) return;
-    var d = Y.katman("Mesaj gönder"), gv = d.querySelector(".gv"), S = "Selamünaleyküm.\n", H = [["Yeni yazı", S], ["Hatırlatma", S + "Okuma yerinizi hatırlatmak isterim. Müsait olduğunuzda okuyabilirsiniz.\nAllah kabul etsin."]];
+    var d = Y.katman("Mesaj gönder"), gv = d.querySelector(".gv"), S = "Selamünaleyküm.\n", H = Y.hazirlar("mesaj", [["Yeni yazı", S, 1], ["Hatırlatma", S + "Okuma yerinizi hatırlatmak isterim. Müsait olduğunuzda okuyabilirsiniz.\nAllah kabul etsin."]]);
     var K = null, sec = {}, hata = "", mesgul = false;
     gv.innerHTML = '<div class="ic"><h4>Mesaj</h4><textarea class="ara gM" rows="6" maxlength="3000" aria-label="Mesaj"></textarea><div class="gH"><button type="button" data-ben>📲 Önce bana gönder</button></div><p class="tsN">Mesaj kişinin ismine bağlıdır: uygulamaya o isimle giren herkes okuyabilir.</p>' +
       '<h4>Kimlere</h4><div class="gH" style="margin:0 0 8px"><button type="button" data-hep="1">Uygulamayı kullanan herkes</button><button type="button" data-hep="0">Hiçbiri</button></div><input class="ara" type="search" placeholder="İsim ara" aria-label="İsim ara" autocomplete="off"><div data-liste></div>' +
       '<div data-alt style="position:sticky;bottom:0;margin-top:12px;padding:8px 0 12px;background:var(--bg)"><p class="tsN" role="status" style="margin:0 4px 8px;font-size:.95rem;color:var(--ink)"></p><div class="dg" style="margin:0"><button type="button" class="ana" data-gor></button></div></div></div>';
     var ic = gv.firstChild, ta = ic.querySelector("textarea"), ara = ic.querySelector("input[type=search]"), li = ic.querySelector("[data-liste]"), son = ic.querySelector("[data-gor]"), ben = ic.querySelector("[data-ben]");
-    var tk = Y.taslakKutu({ H: H, n: 0, al: function () { return ta.value; }, koy: function (m) { ta.value = m; dugme(); } });
+    var tk = Y.taslakKutu({ H: H, n: 0, yer: "mesaj", al: function () { return ta.value; }, koy: function (m) { ta.value = m; dugme(); } });
     ta.value = H[0][1]; ta.parentNode.insertBefore(tk.ust, ta); ta.parentNode.insertBefore(tk.alt, ta.nextSibling);
     var nt = ic.querySelector("[data-alt] [role=status]");   /* taslak kutusunun kendi durum yazısı da var */
     document.body.appendChild(d);
