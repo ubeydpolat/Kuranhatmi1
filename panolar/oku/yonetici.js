@@ -1121,6 +1121,7 @@
       h += "<h4>Son okumalar</h4>" + (R.length ? R.map(function (r) { var o = gencOlc([r], g.hiz), z = dokum(o);
         return "<p><b>" + tarih(r.b) + "</b><span>" + saat(r.b) + "–" + saat(r.s) + " · " + (r.pano === "baska" ? "Kendi yeri dışında: " + esc(r.yer) : esc((P[r.pano] || "") + r.yer) + (r.ge < gunSay(r.b) || r.gs > gunSay(r.b) ? " · " + gecmisYer(r.gs, r.ge, gunSay(r.b)) : "")) + "<br>" + dk(r.e) + " okudu" + (z ? " · " + z : "") + "</span></p>"; }).join("") : "<p><span>Henüz ölçüm yok. Takip " + tarih(g.t) + " günü başladı.</span></p>");
       h += '<h4>Okuma hızı (sayfa başına)</h4><div class="gH">' + [[60, "1 dk"], [90, "1,5 dk"], [120, "2 dk"], [180, "3 dk"]].map(function (x) { return '<button type="button" data-hiz="' + x[0] + '" aria-pressed="' + (g.hiz === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>";
+      if (window.HPTelafi) h += HPTelafi.html(g);
       return h + '<div class="gH"><button type="button" data-cikar>Listeden çıkar</button></div>';
     }
     function yaz() {
@@ -1166,6 +1167,8 @@
         return soru("“" + kk + "” kişisinin Üç Aylar yeri, “" + bn.ad + "” adıyla sizin Üç Aylar yerlerinize de eklensin mi? Yer onda da kalır, uygulamasında değişiklik görmez. Siz geri alana kadar sürer.", "Ekle", function () { gonder({ islem: "vekil", ad: kk, kim: bn }); });
       }
       if (b.hasAttribute("data-vb")) return gonder({ islem: "vekilBirak", ad: acKisi });
+      if (b.hasAttribute("data-tl")) { HPTelafi.ekle(bul(acKisi), +b.getAttribute("data-tl")); return yaz(); }
+      if (b.hasAttribute("data-tlsor")) { HPTelafi.sor(bul(acKisi), b.getAttribute("data-tlsor") === "1"); return yaz(); }
       if (b.hasAttribute("data-uy")) return gonder({ islem: "uyari", gun: +b.getAttribute("data-uy") });
       if (b.hasAttribute("data-goz")) { HPGunOz.sec("genc", b.getAttribute("data-goz") === "1"); return yaz(); }
       if (b.hasAttribute("data-hiz")) return gonder({ islem: "hiz", ad: acKisi, hiz: +b.getAttribute("data-hiz") });
@@ -1218,7 +1221,7 @@
       h: bol("Okuyanlar", A) + bol("Okuduğu görülmeyenler", B) + bol("Yeri olmayanlar", Z) + '<p class="not">Tahminîdir. Kitaptan okuyup “Okudum” demeyen burada görünmeyebilir.</p>', dugme: "Gençler sayfasını aç", git: gencler };
   }
 
-  window.HPYon = { degisiklikler: degisiklikler, gunOzet: gencOzet, istatistik: istatistik, gencler: gencler, menu: menu, yeral: yeral, cerceve: cerceve, kapat: kapat };
+  window.HPYon = { degisiklikler: degisiklikler, gunOzet: gencOzet, gencOlc: gencOlc, istatistik: istatistik, gencler: gencler, menu: menu, yeral: yeral, cerceve: cerceve, kapat: kapat };
   /* Hatim al sayfası bu dosya gelmeden açıldıysa */
   var y0 = document.getElementById("yeral"); if (y0 && !y0.hidden) yeral(y0.querySelector(".ic"));
 })();

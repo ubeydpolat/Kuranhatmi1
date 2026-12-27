@@ -2229,6 +2229,45 @@ HPTon.uygula();
     if (!shCikis) shCikis = okudumKur(okundu, isaretle, don, "sh|" + PQ, function () { return sayfalar.map(function (s) { return s.el; }); });
     ciz(); var p = sn.querySelector("p"); if (p) p.insertAdjacentElement("afterend", w); else sn.appendChild(w);
   }
+  /* Gencin Üç Aylar yerini tekrarlı okuma (?tl=<kimlik>, oku/telafi.js; yalnız yönetici cihazı): "Okudum" bir okuma sayar, okuma kaldıysa yer baştan açılır */
+  var TL = LS.get("hp_key") && !SH ? String(q.get("tl") || "").replace(/[^a-z0-9]/g, "") : "", tlSayildi = false;
+  function tlKayit(f) {   /* f: kaydı değiştirir; döner: bu yerin kaydı ve sırada okuması kalan başka yer */
+    var V = null; try { V = JSON.parse(LS.get("hp_telafi") || "null"); } catch (e) {} var L = V && V.L || [], x = L.filter(function (y) { return y.i === TL; })[0]; if (!x) return null;
+    if (f) { f(x); LS.set("hp_telafi", JSON.stringify(V)); } return { x: x, sira: L.filter(function (y) { return y.i !== TL && y.s < y.n; })[0] };
+  }
+  function tlSon() {
+    var sn = document.querySelector("#icerik .son"), k0 = tlKayit(); if (!sn || !k0) return;
+    var w = document.createElement("div"), z = 0; w.className = "tkok";
+    var ac = function (i, p) { var u = new URLSearchParams(location.search); u.set("tl", i); u.set("p", p); clearTimeout(z); cikiyor = Date.now(); location.replace("?" + u.toString()); };
+    var temiz = function () { [YERK, YERK + "_ad", YERK + "_t", YERK + "_o"].forEach(function (a) { LS.set(a, ""); }); };
+    var bitti = function () { var k = tlKayit(); return tlSayildi || !k || k.x.s >= k.x.n; };
+    var isaretle = function () {
+      if (bitti()) return; tlSayildi = true;
+      var x = tlKayit(function (x) { x.s++; x.t = BUGUN; }).x; oynadi = false; temiz();
+      if (x.s < x.n) ipucu("✓ " + x.s + "/" + x.n + " sayıldı"); else kutlama();
+      ciz();
+    };
+    /* okuma kaldıysa yer yeniden baştan; hepsi bittiyse ana ekran (çıkarken sorulan sorudan işaretlenirse çağrılmaz) */
+    var don = function () { var k = tlKayit(); if (k && k.x.s < k.x.n) { clearTimeout(z); z = setTimeout(function () { ac(TL, PQ); }, 900); } else if (GERI && k && k.x.s >= k.x.n && !k.sira) { clearTimeout(z); z = setTimeout(geriAsil, 7000); } };
+    var ciz = function () {
+      var k = tlKayit(), x = k.x, bit = x.s >= x.n; w.innerHTML = bit ? '<p class="tkt">✓ ' + x.n + " okumanın hepsi tamamlandı. Allah kabul etsin.</p>" : '<button class="d okd" type="button">✓ Okudum · ' + x.s + "/" + x.n + '</button><p class="tkn">Her dokunuş bir okuma sayar.</p>';
+      var ek = function (yazi, cls, f) { var b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = yazi; b.onclick = f; w.appendChild(b); };
+      var b = w.querySelector(".okd"); if (b) { b.disabled = tlSayildi; b.onclick = function () { isaretle(); don(); }; }
+      if (k.sira) ek("Sıradaki: " + k.sira.ad + " · " + k.sira.s + "/" + k.sira.n + " ›", "d" + (bit ? "" : " acik"), function () { ac(k.sira.i, k.sira.p); });
+      if (x.s) ek("Son okumayı geri al", "kucuk", function () { clearTimeout(z); tlSayildi = false; tlKayit(function (x) { x.s = Math.max(0, x.s - 1); }); ciz(); });
+    };
+    if (!shCikis) shCikis = okudumKur(bitti, isaretle, don, "tl|" + TL + "|" + k0.x.s, function () { return sayfalar.map(function (s) { return s.el; }); });
+    ciz(); var p = sn.querySelector("p"); if (p) p.insertAdjacentElement("afterend", w); else sn.appendChild(w);
+    document.getElementById("icerik").insertAdjacentHTML("afterbegin", '<div class="vkl">🌱 ' + esc(tamlayan(k0.x.ad)) + " hatim yeri · " + Math.min(k0.x.n, k0.x.s + (bitti() ? 0 : 1)) + "/" + k0.x.n + ". okuma<small>" + esc(k0.x.yer) + "</small></div>");
+  }
+  /* yöneticinin kendi Üç Aylar yerinin sonunda tekrarlı okumalara geçiş */
+  function tlGec() {
+    var V = null; try { V = JSON.parse(LS.get("hp_telafi") || "null"); } catch (e) {} var L = (V && V.L || []).filter(function (y) { return y.s < y.n; }), sn = document.querySelector("#icerik .son"); if (!L.length || !sn) return;
+    var b = document.createElement("button"); b.type = "button"; b.className = "d acik"; b.style.cssText = "width:100%;margin-top:10px";
+    b.textContent = "🌱 Tekrarlı okumalar: " + L[0].ad + " · " + L[0].s + "/" + L[0].n + " ›";
+    b.onclick = function () { cikiyor = Date.now(); location.replace("?p=" + encodeURIComponent(L[0].p) + "&tl=" + L[0].i + "&hb=" + encodeURIComponent("Üç Aylar Hatmi") + "&y=1" + (GERI ? "&geri=" + encodeURIComponent(GERI) : "")); };
+    sn.appendChild(b);
+  }
   function sa(x) { var m = String(x).split("."); return (+m[0]) * 1000 + (+m[1]); }
   function yukleCoklu() {
     var parts = PQ.split(",").map(function (t) { var m = t.split("_"); return { c: +m[0], r: sa(m[1]), o: sa(m[2]), e: sa(m[3]), d: m[4] === "d" }; })
@@ -2237,7 +2276,7 @@ HPTon.uygula();
     parts.forEach(function (x) { if (x.o % 1000 === 1) x.r = x.o; });
     if (!parts.length) { yukle(C); return; }
     var AD = q.get("ad") || "";
-    $("#bas").textContent = SH ? "Şahsî Hatim" : "Yerlerim";
+    $("#bas").textContent = SH ? "Şahsî Hatim" : TL ? "Tekrarlı" : "Yerlerim";
     document.title = (AD ? AD + " – " : "") + "Okuma yerleri – Kur'an-ı Kerîm";
     $("#icerik").innerHTML = '<div class="yuk">Yerleriniz yükleniyor…</div>';
     var cs = []; parts.forEach(function (x) { if (cs.indexOf(x.c) < 0) cs.push(x.c); });
@@ -2267,7 +2306,7 @@ HPTon.uygula();
     });
     if (!N) { $("#icerik").innerHTML = '<div class="yuk">Gösterilecek yer yok.</div>'; return; }
     /* Kaldığı yer ve işaret kişi adına göre ayet olarak saklanır: yerler değişse (başkasına yer verilse) de kaybolmaz */
-    var kim = SH ? "sahsi" : AD || "parcali";
+    var kim = SH ? "sahsi" : TL ? "tekrar_" + TL : AD || "parcali";
     ISK = "ko_isaret_k_" + kim; YERK = "ko_yer_k_" + kim + KZEK();
     var ad = function (v) { return SURE[Math.floor(v / 1000)].tr + " " + (v % 1000); };
     parts.forEach(function (x, k) {
@@ -2297,7 +2336,7 @@ HPTon.uygula();
       (OKUYUCU && !SH ? '<div id="digerYer"></div>' : GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" style="width:100%">' + (SH ? "← Ana ekrana dön" : "← Panoya dön") + '</button></div>' : "") + "</div>" +
       "";
     $("#icerik").innerHTML = html;
-    if (SH) shSon();
+    if (SH) shSon(); else if (TL) tlSon(); else if (TK && TK.tur === "u" && !AILE && LS.get("hp_key")) tlGec();
     sayfalar = [].map.call(document.querySelectorAll(".sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });
     /* Üstte: bütün yerlerin toplam sayfası üzerinden ilerleme (ör. "3/7 · s. 311") */
     var SB = [].map.call(document.querySelectorAll("#icerik .sayfa"), function (x) { return x.dataset.k + ":" + x.dataset.p; }).filter(function (a, i, A) { return A.indexOf(a) === i; });
@@ -2320,7 +2359,7 @@ HPTon.uygula();
     if (yb) { scrollTo(0, 0); [40, 600, 1500].forEach(function (ms) { setTimeout(function () { if (ms < 100 || !oynadi) ayGit(+yb.dataset.v); }, ms); }); }
     else if (!yereDon(document.getElementById("parca0"))) scrollTo(0, 0);
     if (TK) TK.ciz();
-    if (!SH && LS.get("hp_key")) vekilNot();
+    if (!SH && !TL && LS.get("hp_key")) vekilNot();
   }
   /* Yöneticinin, bir gencin yerini de kendi yerlerine eklediği kısımların başında "… hatim yeri" notu (Gençler sayfası).
      Yalnız panoların şifresi kayıtlı cihazda çalışır; son bilgi telefonda saklanır, arkada sunucudan yenilenir. */
@@ -3328,7 +3367,7 @@ HPTon.uygula();
     var x = HKQ ? hkOlc && hkOlc() : TK && TK.olcum();
     if (x) { if (YARI && x.pano.indexOf("kuran") === 0) { var o = 20 * (C - 1) + 1 + Math.floor((C < 30 ? 20 : 24) / 2); x.dahil = function (s) { return YARI === 1 ? s.p < o : s.p >= o; }; } return x; }
     if (!sayfalar.length) return null;
-    if (PQ && OKUYUCU && !TK && q.get("sh") !== "1") return { pano: "ucaylar", y: "u" + BUGUN, yer: "Üç Aylar yerleriniz", gs: BUGUN, ge: BUGUN, ok: 0 };
+    if (PQ && OKUYUCU && !TK && !TL && q.get("sh") !== "1") return { pano: "ucaylar", y: "u" + BUGUN, yer: "Üç Aylar yerleriniz", gs: BUGUN, ge: BUGUN, ok: 0 };
     return { pano: "baska", serbest: 1, y: "b", yer: q.get("ortak") ? "Ortak okuma" : HKQ ? "Hizbü'l-Kur'an" : HZ ? "Hizbü'l-Hakaik" : TS ? "Tesbihat" : q.get("sh") === "1" ? "Şahsî hatim" : "Kur'an-ı Kerîm", gs: BUGUN, ge: BUGUN, ok: 0 };
   }
   addEventListener("load", function () { if (window.HPTakip && !AILE) HPTakip(olcumBilgi, function () { return sayfalar; }, (q.get("ad") || "").slice(0, 60)); });
