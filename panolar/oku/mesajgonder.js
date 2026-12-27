@@ -16,6 +16,23 @@
   function hataBul(j) { return j && j.error === "auth" ? post({ op: "duyuruAnahtar" }).then(function (x) { return x && x.a ? hataYaz(j) : YENI; }, function () { return hataYaz(); }) : Promise.resolve(hataYaz(j)); }
   var DR = ["Son 90 günde uygulamaya girmemiş", "📱 Uygulamayı açınca görür", "🔔 Telefonuna bildirim düşer"], COK = 500;
 
+  /* ---------- ulaştı haberi: ekran açıkken sunucuya sorulur ---------- */
+  var SES = "hp_msj_ulasti";
+  /* aynı mesaj için bir kez, kısa ve hafif; ses ayarı talimat düğmesinin penceresinde (hp_ses_kapali) */
+  function ulastiSes(id) { var E = []; try { E = JSON.parse(LSg(SES)) || []; } catch (e) {} if (E.indexOf(id) > -1) return; try { localStorage.setItem(SES, JSON.stringify(E.concat(id).slice(-60))); } catch (e) {} if (window.HPHaberSes) HPHaberSes(1); }
+  /* d açık kaldıkça: idler() → sorulacak numaralar; gel(hal). İlk dakika 5 saniyede, sonra 15 saniyede bir, en çok 10 dakika; basla() yeniden sayar */
+  function izle(d, idler, gel) {
+    var bas = 0, z = null;
+    function sor() {
+      z = null; if (!d.isConnected || Date.now() - bas > 6e5) return;
+      var I = document.hidden ? [] : idler();
+      (I.length ? post({ op: "duyuruHal", ids: I }).then(function (j) { if (j && j.hal && d.isConnected) gel(j.hal); }, function () {}) : Promise.resolve()).then(kur, kur);
+    }
+    function kur() { clearTimeout(z); z = setTimeout(sor, Date.now() - bas < 6e4 ? 5000 : 15000); }
+    return function () { bas = Date.now(); clearTimeout(z); z = setTimeout(sor, 2500); };
+  }
+  var yeniMi = function (t) { return Date.now() - Date.parse(t) < 864e5; };
+
   /* ---------- Gönderilenler ---------- */
   function gidenler() {
     var d = HPYon.katman("Gönderilenler"), gv = d.querySelector(".gv");
@@ -24,14 +41,31 @@
     var hal = function (x, iz) { return x.o ? "✅ Okudu · " + saat(x.o) : x.u ? "📬 Telefonuna ulaştı, okuduğu görülmedi" : !iz ? "Ulaştığı o zaman kaydedilmiyordu" : x.b ? "🔔 Bildirim gönderildi, telefonuna ulaştığı görülmedi" : "📱 Henüz ulaşmadı, uygulamayı açınca görür"; };
     var satir = function (x, iz) { return '<div class="gdK">' + esc(x.n) + "<small>" + hal(x, iz) + "</small>" + (x.m ? '<div class="gdM">' + esc(x.m) + "</div>" : "") + "</div>"; };
     yaz('<p class="msj">Yükleniyor…</p>'); document.body.appendChild(d);
+    var J = null, yn = {}, basla = izle(d, function () { return (J || []).filter(function (x) { return x.id && x.iz && yeniMi(x.t) && x.L.some(function (y) { return !y.o; }); }).slice(0, 20).map(function (x) { return x.id; }); }, function (H) {
+      var de = 0; yn = {};
+      J.forEach(function (x) { (H[x.id] || []).forEach(function (h) { var y = x.L.filter(function (z) { return z.n === h.n; })[0]; if (!y) return;
+        if (h.u && !y.u) { y.u = h.u; de = 1; if (!h.o) { yn[x.id] = 1; ulastiSes(x.id); } } if (h.o && !y.o) { y.o = h.o; de = 1; } }); });
+      if (de) liste();
+    });
+    gv.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-sil]"); if (!b) return; var x = J[+b.getAttribute("data-sil")], c = x.L.length;
+      HPEminSil({ b: c > 1 ? "Mesaj " + c + " kişiden silinsin mi?" : "Mesaj silinsin mi?", p: "Emin misiniz? Okumayanların telefonundaki bildirim “Bu mesaj silindi” olur; okuyan okumuş olur." }, function () {
+        b.disabled = true; b.textContent = "Siliniyor…";
+        post({ op: "duyuruGeriAl", id: x.id }).then(function (j) { if (!j || !j.ok) return hataBul(j).then(function (h) { throw h; }); J.splice(J.indexOf(x), 1); liste(); }).catch(function (h) { b.disabled = false; b.textContent = "⚠ Silinemedi, tekrar deneyin"; });
+      }, d);
+    });
     post({ op: "duyuruGiden" }).then(function (j) {
       if (!j || !j.liste) return hataBul(j).then(function (h) { yaz('<p class="msj">' + esc(h) + "</p>"); });
-      if (!j.liste.length) return yaz('<p class="msj">Son 30 günde gönderilen mesaj yok.</p>');
-      yaz('<p class="tsN">Son 30 günün mesajları. Dokununca kimlere gittiği açılır. Mesajı yalnız bildirim çubuğunda okuyan “okudu” diye görünmez.</p><div style="height:8px"></div>' + j.liste.map(function (x) {
-        var n = x.L.length, say = function (v) { return x.L.filter(function (y) { return y[v]; }).length; }, o = say("o"), u = x.L.filter(function (y) { return y.u || y.o; }).length, L = x.L.slice().sort(function (p, q) { return (q.o ? 4 : q.u ? 2 : q.b || 0) - (p.o ? 4 : p.u ? 2 : p.b || 0) || p.n.localeCompare(q.n, "tr"); });
-        return '<details class="gd"><summary><b>' + esc(new Date(x.t).toLocaleString("tr-TR", { day: "numeric", month: "long", weekday: "long", hour: "2-digit", minute: "2-digit" })) + '</b><div class="gdM">' + esc(x.m || "Her kişiye ayrı yazı") + "</div><small>" + (n === 1 ? esc(x.L[0].n) + "<br>" + hal(x.L[0], x.iz) : n + " kişi" + (x.iz || u ? " · 📬 " + u + " kişiye ulaştı · ✅ " + o + " kişi okudu" : "")) + "</small></summary>" + L.map(function (y) { return satir(y, x.iz); }).join("") + "</details>";
-      }).join(""));
+      J = j.liste; liste(); basla();
     }, function () { yaz('<p class="msj">' + esc(hataYaz()) + "</p>"); });
+    function liste() {
+      var ac = {}, us = gv.scrollTop; [].forEach.call(gv.querySelectorAll("details[open]"), function (e) { ac[e.getAttribute("data-id")] = 1; });   /* yenilenince açık olan açık kalır */
+      if (!J.length) return yaz('<p class="msj">Son 30 günde gönderilen mesaj yok.</p>');
+      yaz('<p class="tsN">Son 30 günün mesajları. Dokununca kimlere gittiği açılır. Mesajı yalnız bildirim çubuğunda okuyan “okudu” diye görünmez.</p><div style="height:8px"></div>' + J.map(function (x, i) {
+        var n = x.L.length, say = function (v) { return x.L.filter(function (y) { return y[v]; }).length; }, o = say("o"), u = x.L.filter(function (y) { return y.u || y.o; }).length, L = x.L.slice().sort(function (p, q) { return (q.o ? 4 : q.u ? 2 : q.b || 0) - (p.o ? 4 : p.u ? 2 : p.b || 0) || p.n.localeCompare(q.n, "tr"); });
+        return '<details class="gd' + (yn[x.id] ? " yn" : "") + '" data-id="' + esc(x.id || "") + '"' + (x.id && ac[x.id] ? " open" : "") + '><summary><b>' + esc(new Date(x.t).toLocaleString("tr-TR", { day: "numeric", month: "long", weekday: "long", hour: "2-digit", minute: "2-digit" })) + '</b><div class="gdM">' + esc(x.m || "Her kişiye ayrı yazı") + "</div><small>" + (n === 1 ? esc(x.L[0].n) + "<br>" + hal(x.L[0], x.iz) : n + " kişi" + (x.iz || u ? " · 📬 " + u + " kişiye ulaştı · ✅ " + o + " kişi okudu" : "")) + "</small></summary>" + L.map(function (y) { return satir(y, x.iz); }).join("") + (x.id ? '<div class="gdK"><button type="button" class="gdS" data-sil="' + i + '">' + (n > 1 ? "Herkesten sil" : "Mesajı sil") + "</button></div>" : "") + "</details>";
+      }).join("")); gv.scrollTop = us;
+    }
   }
   /* ---------- Gelenler: okuyucuların yazdıkları, kişi kişi (duyuruYazisma) ---------- */
   function gelenler(bitti) {
@@ -49,7 +83,22 @@
   function yazisma(ad, y, sonra) {
     var d = HPYon.katman(ad), gv = d.querySelector(".gv"), mesgul = false;
     document.body.appendChild(d); var S = HPMesaj.sohbet(gv, d, "Cevabınız", 3000), ta = S.ta, n = S.n, g = S.g; S.ciz('<p class="yzB">Yükleniyor…</p>');
-    function ciz() { S.ciz(HPMesaj.balonlar(y ? y.L : [], 0)); }
+    function ciz() { S.ciz('<p class="yzB">Kendi yazdığınızı silmek için üzerine basılı tutun.</p>' + HPMesaj.balonlar(y ? y.L : [], 0)); }
+    var basla = izle(d, function () { return y ? y.L.filter(function (x) { return !x.g && x.id && !x.o && yeniMi(x.t); }).slice(-20).map(function (x) { return x.id; }) : []; }, function (H) {
+      var de = 0, k = fold(ad);
+      y.L.forEach(function (x) { delete x.yn; var h = !x.g && (H[x.id] || []).filter(function (z) { return fold(z.n) === k; })[0]; if (!h) return;
+        if (h.u && !x.u) { x.u = h.u; de = 1; if (!h.o) { x.yn = 1; ulastiSes(x.id); } } if (h.o && !x.o) { x.o = h.o; de = 1; } });
+      if (de) { var a = S.l.scrollTop, dip = S.l.scrollHeight - a - S.l.clientHeight < 40; ciz(); if (!dip) S.l.scrollTop = a; }
+    });
+    basla();
+    HPMesaj.basili(S.l, function (i) {
+      var x = y.L[i]; if (!x || !x.id) return;
+      HPEminSil({ b: "Mesaj silinsin mi?", p: "Emin misiniz? " + (x.o ? "Bu mesaj okunmuş; yazışmadan yine de kalkar." : "Karşı taraftan da silinir. Okumadıysa telefonundaki bildirim “Bu mesaj silindi” olur.") }, function () {
+        n.textContent = "Siliniyor…";
+        post({ op: "duyuruGeriAl", id: x.id, n: ad }).then(function (j) { if (!j || !j.ok) return hataBul(j).then(function (h) { throw h; }); y.L.splice(y.L.indexOf(x), 1); n.textContent = "Mesaj silindi."; ciz(); if (sonra) sonra(); })
+          .catch(function (h) { n.textContent = "⚠ " + (typeof h === "string" ? h : "Silinemedi. İnternetinizi kontrol edip tekrar deneyin."); });
+      }, d);
+    });
     function gor() { if (y && y.yeni) post({ op: "duyuruYazGor", n: ad }).then(function (j) { if (j && j.ok) { y.yeni = 0; if (sonra) sonra(); } }, function () {}); }
     function al() { return yazismaAl().then(function (L) { var k = fold(ad); y = L.filter(function (x) { return fold(x.n) === k; })[0] || null; if (d.isConnected) { ciz(); gor(); } }); }
     if (y) { ciz(); gor(); } else al().catch(function (h) { S.ciz('<p class="yzB">' + esc(h) + "</p>"); });
@@ -59,12 +108,12 @@
       post({ op: "duyuruGonder", bil: 1, L: [{ n: ad, m: m }] }).then(function (j) {
         if (!j || !j.ok) return hataBul(j).then(function (h) { n.textContent = "⚠ " + h; });
         ta.value = ""; S.boy(); n.textContent = j.bil ? "✓ Gönderildi, telefonuna bildirim gitti." : "✓ Gönderildi, uygulamayı açınca görecek.";
-        if (y) { y.L.push({ g: 0, t: new Date().toISOString(), m: m }); ciz(); } if (sonra) sonra();
+        if (y) { y.L.forEach(function (x) { delete x.yn; }); y.L.push({ g: 0, id: j.id, t: new Date().toISOString(), m: m }); ciz(); basla(); } if (sonra) sonra();
       }, function () { n.textContent = "⚠ Bağlantı koptu; mesaj gitmiş olabilir. Yeniden göndermeden önce sayfayı kapatıp açın."; }).then(function () { mesgul = false; g.disabled = !ta.value.trim(); });
     };
   }
   var st = document.createElement("style");
-  st.textContent = ".ysO{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yonK .ks .n{min-width:0}.ysY{flex:none;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:11px;background:#b3261e;color:#fff;font:700 .8rem/22px system-ui,sans-serif;text-align:center}.gd{margin:0 0 10px;border:1px solid var(--cizgi);border-radius:14px;background:var(--kart,var(--bg));overflow:hidden}.gd summary{list-style:none;cursor:pointer;padding:12px 14px}.gd summary::-webkit-details-marker{display:none}.gd small{display:block;margin-top:4px;font-size:.86rem;color:var(--soft)}.gdM{margin-top:4px;white-space:pre-line;overflow-wrap:anywhere}.gd:not([open]) summary .gdM{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.gdK{padding:10px 14px;border-top:1px solid var(--cizgi)}";
+  st.textContent = ".ysO{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yonK .ks .n{min-width:0}.ysY{flex:none;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:11px;background:#b3261e;color:#fff;font:700 .8rem/22px system-ui,sans-serif;text-align:center}.gd{margin:0 0 10px;border:1px solid var(--cizgi);border-radius:14px;background:var(--kart,var(--bg));overflow:hidden}.gd summary{list-style:none;cursor:pointer;padding:12px 14px}.gd summary::-webkit-details-marker{display:none}.gd small{display:block;margin-top:4px;font-size:.86rem;color:var(--soft)}.gdM{margin-top:4px;white-space:pre-line;overflow-wrap:anywhere}.gd:not([open]) summary .gdM{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.gdS{width:100%;min-height:42px;border-radius:999px;border:1.5px solid #b3402a;background:transparent;color:#b3402a;font:inherit;font-weight:700;cursor:pointer}[data-theme=dark] .gdS{color:#ff9d88;border-color:#ff9d88}.gd.yn summary small{animation:tkY .7s ease-in-out 3}.gdK{padding:10px 14px;border-top:1px solid var(--cizgi)}";
   document.head.appendChild(st);
 
   function sayfa() {

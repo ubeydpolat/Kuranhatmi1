@@ -6,6 +6,7 @@
      kaydet(yazılan ad, yerine geçilecek işaret ya da null) · tasi(işaret)
    HPIsaretAna(işaret): Risale-i Nur işaretini uygulamanın ana ekranına koyar / kaldırır (an: 1, işaretin kendi kaydında durur; yedeğe onunla girer).
      Dönen: "kondu" ya da "kalkti".
+   HPEminSil({ b: soru, p: açıklama, d: düğme }, f, yer): yazısı verilen silme onayı (mesaj.js, mesajgonder.js).
    Vazgeç, pencerenin dışı ya da Esc kapatır. */
 (function () {
   "use strict";
@@ -55,6 +56,10 @@
   window.HPSilSor = function (ad, sil, yer) {
     var d = ac('<b></b><p>İşaret silinsin mi?</p><span><button type="button">Vazgeç</button><button type="button" class="s" data-t="1">Sil</button></span>', "İşaret silinsin mi?", sil, yer);
     d.querySelector("b").textContent = ad; d.querySelector("button").focus({ preventScroll: true });
+  };
+  window.HPEminSil = function (o, f, yer) {
+    var d = ac('<b></b><p></p><span><button type="button">Vazgeç</button><button type="button" class="s" data-t="1"></button></span>', o.b, f, yer);
+    d.querySelector("b").textContent = o.b; d.querySelector("p").textContent = o.p; d.querySelector(".s").textContent = o.d || "Sil"; d.querySelector("button").focus({ preventScroll: true });
   };
   /* satırdaki işaretler; dokunulan seçilir */
   function satirlar(L) {
