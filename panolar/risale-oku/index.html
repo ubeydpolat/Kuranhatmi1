@@ -2645,7 +2645,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       HPAra.pencere({ geri: GERI || TABAN + "oku/", oz: oz, git: function (u) { window.rkGidiyor = 1; location.href = u; },
         yer: function (kod, s, y) {
           if (kod !== KOD) return false;
-          if (y) isaretGit(y, true); else if (s) sayfayaZipla(s); return true;
+          if (y) { y = { s: s, ix: y.ix, off: y.off, len: y.len }; isaretGit(y, true); setTimeout(function () { isaretGit(y); }, 350); } else if (s) sayfayaZipla(s); return true;
         } });
     };
 
