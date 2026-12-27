@@ -3052,7 +3052,7 @@ HPTon.uygula();
       L.forEach(function (u) { var y = h(u); if (g.length && top + gh + y > DOLU) { yaz(); bitir(); } g.push(u); gh += y; }); yaz();
     };
     X.forEach(function (x) {
-      if (x[0] === "a") bol("a", x[1].split(/(?<= \*) /), boyu);
+      if (x[0] === "a") bol("a", x[1].replace(/ \* /g, " *\n").split("\n"), boyu);   /* (?<=…) kullanma: iOS 16.4 öncesinde bütün sayfa açılmaz */
       else if (x[0] === "k") bol("k", x[1], function (a) { return boyu(a[1]) + .1; });
       else koy(x, x[0] === "z" ? Math.ceil(boyu(x[1])) + 1.5 : x[0] === "l" ? 1.6 : x[0] === "n" ? .6 : 1);
     });
