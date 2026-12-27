@@ -79,6 +79,7 @@
         if (!e.isConnected) return;   /* beklerken kapatıldı: mesaj günlük kartta çıkar */
         if (!m) return goster({ m: "Bu mesaj artık yok." });
         goster(m); if (window.HPMesajKart) HPMesajKart.gor(m.id);
+        if (navigator.serviceWorker) navigator.serviceWorker.ready.then(function (r) { return r.getNotifications({ tag: "hp-mesaj:" + m.id }); }).then(function (L) { L.forEach(function (n) { n.close(); }); }).catch(function () {});   /* okunan mesaj bildirim çubuğunda kalmasın */
       }, function () { if (e.isConnected) goster({ m: "Mesaj alınamadı. İnternetinizi kontrol edip uygulamayı yeniden açın." }); });
   }
   function adresten() {
@@ -88,6 +89,10 @@
     if (id) ac(id);
   }
   adresten(); addEventListener("hashchange", adresten);
-  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.hpMesaj) ac(e.data.hpMesaj); });
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", function (e) { 
+    if (e.data && e.data.hpMesaj) ac(e.data.hpMesaj);
+    var g = e.data && e.data.hpMesajGeldi, y = document.activeElement;   /* uygulama açıkken gelen mesaj; yazı yazılıyorsa araya girilmez, bildirimi durur */
+    if (g && !document.hidden && !(y && /^(INPUT|TEXTAREA)$/.test(y.tagName)) && !document.getElementById("mKart")) ac(g);
+  });
   window.HPMesaj = { goster: goster, ac: ac, kaydol: kaydol };
 })();
