@@ -1370,6 +1370,8 @@ HPTon.uygula();
       return g.map(function (t) { var x = new Date(d); x.setHours(+t.slice(0, 2), +t.slice(3, 5), 0, 0); return x; });
     }
     function sure(ms) { var dk = Math.ceil(ms / 60000), sa = Math.floor(dk / 60); dk -= sa * 60; return (sa ? sa + " sa " : "") + dk + " dk"; }
+    /* üst şeritte yer kalsın diye kısa: "1:12", bir saatten azsa "45 dk" */
+    function sureKisa(ms) { var dk = Math.ceil(ms / 60000); return dk < 60 ? dk + " dk" : Math.floor(dk / 60) + ":" + ("0" + dk % 60).slice(-2); }
     function yaz() {
       kl.textContent = "";
       var y = yer(); if (!y) { el.textContent = "📍 Yer seçin"; return; }
@@ -1379,7 +1381,7 @@ HPTon.uygula();
       if (oku("ko_dvakitYer") !== y.id) { el.textContent = hata ? "Vakitler alınamadı · dokunun" : "Vakitler alınıyor…"; return; }
       var s = sira(simdi);
       el.textContent = s ? (s.sabah ? "Sabah namazı çıkıyor" : AD[s.i][1]) + " " + ss(s.t) : (hata ? "Vakitler alınamadı · dokunun" : "Vakitler alınıyor…");
-      kl.textContent = s ? sure(s.t - simdi) : "";
+      kl.textContent = s ? sureKisa(s.t - simdi) : ""; if (s) kl.setAttribute("aria-label", "Vakte kalan: " + sure(s.t - simdi));
     }
     /* sıradaki namaz vakti: { i, t } (bugün kalmadıysa yarının imsakı).
        İmsak ile Güneş arasında (Sabah namazı vakti içinde) Öğle'ye atlamak yerine Güneş'in vaktini hedef alır
@@ -3404,6 +3406,7 @@ HPTon.uygula();
       var L = []; try { L = JSON.parse(LS.get("hp_gecmis") || "[]") || []; } catch (e) {}
       var N = Object.keys(P).map(Number).filter(function (x) { return x > 0; }), en = Date.now() - 400 * 864e5;
       var x = { i: id, t: t0, k: kitap(), g: tur(), y: yer(), a: N.length ? Math.min.apply(null, N) : 0, b: N.length ? Math.max.apply(null, N) : 0, n: N.length, s: sn };
+      if (x.n && x.n <= x.b - x.a) x.p = N;   /* arada atlanan sayfa varsa hangi sayfalar (oku/sure.js: aynı sayfa günde bir kez sayılır) */
       L = L.filter(function (g) { return g && g.i !== id && g.t > en; }); L.push(x); if (L.length > 2000) L = L.slice(-2000);
       LS.set("hp_gecmis", JSON.stringify(L));
     }
@@ -3413,11 +3416,12 @@ HPTon.uygula();
       if (document.hidden || Date.now() - son > 300000) return;
       gunDon(); sn += 5;
       var el = document.elementFromPoint(innerWidth / 2, innerHeight / 2), sy = el && el.closest && el.closest(".sayfa");
-      if (sy && sy.dataset.p) P[sy.dataset.p] = 1;
-      if (sn % 30 === 0) kaydet();
+      var yeni = sy && sy.dataset.p && !P[sy.dataset.p]; if (yeni) P[sy.dataset.p] = 1;
+      if (yeni || sn % 30 === 0) kaydet();   /* yeni sayfa hemen yazılır: üst şeritte sayfa sayısı var */
     }, 5000);
     document.addEventListener("visibilitychange", function () { if (document.hidden) kaydet(); else aktif(); });
     addEventListener("pagehide", kaydet);
+    window.HPGecmis = function () { kaydet(); return id; };   /* oku/sure.js: pencere açılınca son saniyeler de yazılsın */
   })();
 })();
   /* ===== Fırlatınca bir ekranlık sayfa çevirme =====
@@ -4233,7 +4237,7 @@ HPTon.uygula();
   katmanla();
 })();
 </script>
-<script src="../oku/sure.js?v=20261226y"></script>
+<script src="../oku/sure.js?v=20261227c"></script>
 <script src="../oku/takip.js?v=20261226a"></script>
 <script src="../oku/aile.js?v=20261226b"></script>
 <script src="../oku/silsor.js?v=20261227a"></script>

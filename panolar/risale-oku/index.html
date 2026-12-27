@@ -3670,6 +3670,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     }
     function gunVakit(d) { var g = liste()[tarih(d)]; if (!g) return null; return g.map(function (t) { var x = new Date(d); x.setHours(+t.slice(0, 2), +t.slice(3, 5), 0, 0); return x; }); }
     function sure(ms) { var dk = Math.ceil(ms / 60000), sa = Math.floor(dk / 60); dk -= sa * 60; return (sa ? sa + " sa " : "") + dk + " dk"; }
+    /* üst şeritte yer kalsın diye kısa: "1:12", bir saatten azsa "45 dk" */
+    function sureKisa(ms) { var dk = Math.ceil(ms / 60000); return dk < 60 ? dk + " dk" : Math.floor(dk / 60) + ":" + ("0" + dk % 60).slice(-2); }
     function sira(simdi) {
       var bugun = gunVakit(simdi), k;
       if (bugun) for (k = 0; k < BES.length; k++) if (bugun[BES[k]] > simdi) return { i: BES[k], t: bugun[BES[k]], gun: bugun };
@@ -3684,7 +3686,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (oku("ko_dvakitYer") !== y.id) { el.textContent = hata ? "Vakitler alınamadı · dokunun" : "Vakitler alınıyor…"; return; }
       var s = sira(simdi);
       el.textContent = s ? AD[s.i][1] + " " + ss(s.t) : (hata ? "Vakitler alınamadı · dokunun" : "Vakitler alınıyor…");
-      kl.textContent = s ? sure(s.t - simdi) : "";
+      kl.textContent = s ? sureKisa(s.t - simdi) : ""; if (s) kl.setAttribute("aria-label", "Vakte kalan: " + sure(s.t - simdi));
     }
     var vk = $("#vakitler"), vkZaman = 0;
     var AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"], GUNLER = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
@@ -3901,7 +3903,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     try {
       var L = JSON.parse(localStorage.getItem("hp_gecmis") || "[]") || [], en = Date.now() - 400 * 864e5;
       L = L.filter(function (g) { return g && g.i !== id && g.t > en; });
-      L.push({ i: id, t: t0, k: "Risale-i Nur", g: "r", y: document.title.slice(0, 60), a: Math.min.apply(null, N), b: Math.max.apply(null, N), n: N.length, s: sn });
+      var x = { i: id, t: t0, k: "Risale-i Nur", g: "r", y: document.title.slice(0, 60), a: Math.min.apply(null, N), b: Math.max.apply(null, N), n: N.length, s: sn };
+      if (x.n <= x.b - x.a) x.p = N;   /* arada atlanan sayfa varsa hangi sayfalar (oku/sure.js: aynı sayfa günde bir kez sayılır) */
+      L.push(x);
       localStorage.setItem("hp_gecmis", JSON.stringify(L.slice(-2000)));
     } catch (e) {}
   }
@@ -3911,15 +3915,16 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     if (document.hidden || Date.now() - son > 300000) return;
     var el = document.elementFromPoint(innerWidth / 2, innerHeight / 2), sy = el && el.closest && el.closest(".sayfa:not(.kapak)");
     if (!sy) return;   /* kitap listesi, kapak ve açık pencereler okuma sayılmaz */
-    gunDon(); sn += 5; P[sy.dataset.s] = 1;
-    if (sn % 30 === 0) kaydet();
+    gunDon(); sn += 5; var yeni = !P[sy.dataset.s]; P[sy.dataset.s] = 1;
+    if (yeni || sn % 30 === 0) kaydet();   /* yeni sayfa hemen yazılır: üst şeritte sayfa sayısı var */
   }, 5000);
   document.addEventListener("visibilitychange", function () { if (document.hidden) kaydet(); else aktif(); });
   addEventListener("pagehide", kaydet);
+  window.HPGecmis = function () { kaydet(); return id; };   /* oku/sure.js: pencere açılınca son saniyeler de yazılsın */
 })();
 </script>
 <script src="../oku/buyukvakit.js?v=20261225a"></script>
-<script src="../oku/sure.js?v=20261226y"></script>
+<script src="../oku/sure.js?v=20261227c"></script>
 <script src="../oku/takip.js?v=20261226a"></script>
 <script>/* Okuma ölçümü: yalnız yöneticinin Gençler listesindeki kişide çalışır */
 if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
