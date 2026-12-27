@@ -3901,7 +3901,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     try {
       var L = JSON.parse(localStorage.getItem("hp_gecmis") || "[]") || [], en = Date.now() - 400 * 864e5;
       L = L.filter(function (g) { return g && g.i !== id && g.t > en; });
-      L.push({ i: id, t: t0, k: "Risale-i Nur", g: "r", y: document.title.slice(0, 60), a: Math.min.apply(null, N), b: Math.max.apply(null, N), n: N.length, s: sn });
+      var x = { i: id, t: t0, k: "Risale-i Nur", g: "r", y: document.title.slice(0, 60), a: Math.min.apply(null, N), b: Math.max.apply(null, N), n: N.length, s: sn };
+      if (x.n <= x.b - x.a) x.p = N;   /* arada atlanan sayfa varsa hangi sayfalar (oku/sure.js: aynı sayfa günde bir kez sayılır) */
+      L.push(x);
       localStorage.setItem("hp_gecmis", JSON.stringify(L.slice(-2000)));
     } catch (e) {}
   }
@@ -3916,10 +3918,11 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   }, 5000);
   document.addEventListener("visibilitychange", function () { if (document.hidden) kaydet(); else aktif(); });
   addEventListener("pagehide", kaydet);
+  window.HPGecmis = function () { kaydet(); return id; };   /* oku/sure.js: pencere açılınca son saniyeler de yazılsın */
 })();
 </script>
 <script src="../oku/buyukvakit.js?v=20261225a"></script>
-<script src="../oku/sure.js?v=20261226y"></script>
+<script src="../oku/sure.js?v=20261227a"></script>
 <script src="../oku/takip.js?v=20261226a"></script>
 <script>/* Okuma ölçümü: yalnız yöneticinin Gençler listesindeki kişide çalışır */
 if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);

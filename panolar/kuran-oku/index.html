@@ -3404,6 +3404,7 @@ HPTon.uygula();
       var L = []; try { L = JSON.parse(LS.get("hp_gecmis") || "[]") || []; } catch (e) {}
       var N = Object.keys(P).map(Number).filter(function (x) { return x > 0; }), en = Date.now() - 400 * 864e5;
       var x = { i: id, t: t0, k: kitap(), g: tur(), y: yer(), a: N.length ? Math.min.apply(null, N) : 0, b: N.length ? Math.max.apply(null, N) : 0, n: N.length, s: sn };
+      if (x.n && x.n <= x.b - x.a) x.p = N;   /* arada atlanan sayfa varsa hangi sayfalar (oku/sure.js: aynı sayfa günde bir kez sayılır) */
       L = L.filter(function (g) { return g && g.i !== id && g.t > en; }); L.push(x); if (L.length > 2000) L = L.slice(-2000);
       LS.set("hp_gecmis", JSON.stringify(L));
     }
@@ -3418,6 +3419,7 @@ HPTon.uygula();
     }, 5000);
     document.addEventListener("visibilitychange", function () { if (document.hidden) kaydet(); else aktif(); });
     addEventListener("pagehide", kaydet);
+    window.HPGecmis = function () { kaydet(); return id; };   /* oku/sure.js: pencere açılınca son saniyeler de yazılsın */
   })();
 })();
   /* ===== Fırlatınca bir ekranlık sayfa çevirme =====
@@ -4233,7 +4235,7 @@ HPTon.uygula();
   katmanla();
 })();
 </script>
-<script src="../oku/sure.js?v=20261226y"></script>
+<script src="../oku/sure.js?v=20261227a"></script>
 <script src="../oku/takip.js?v=20261226a"></script>
 <script src="../oku/aile.js?v=20261226b"></script>
 <script src="../oku/silsor.js?v=20261227a"></script>
