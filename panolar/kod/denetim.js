@@ -3,6 +3,7 @@
  *   node panolar/kod/denetim.js            (depo kökünde; Playwright ve Chromium kurulu olmalı)
  * Hiçbir istek dışarı çıkmaz: yalnız bu bilgisayardaki kopya denenir, sunucuya ve kayıtlara dokunulmaz.
  * Sunucu cevap vermediği için "internet yok" hâli denenir; sunucudan gelen veriyle çizilen ekranlar denenmez.
+ * Kitap, Kur'an, resim ve ses dosyalarının denetimi: icerik.js. İnternetteki hâlin denetimi ayrıdır: canli.js.
  * Çıktının son satırı "SONUÇ: TEMİZ" ya da "SONUÇ: n sorun". Sorun varsa çıkış kodu 1. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http"), { execFileSync } = require("child_process");
@@ -93,7 +94,7 @@ async function sayfa(b, dev, adres, o) {
 }
 let TABAN = "";
 (async () => {
-  dosyaBak();
+  dosyaBak(); require("./icerik.js").icerikBak(sorun, m => console.log("NOT " + m));
   await new Promise(r => sunucu.listen(0, "127.0.0.1", r)); TABAN = "http://127.0.0.1:" + sunucu.address().port + "/Kuranhatmi1/panolar/";
   const { chromium, devices } = require("playwright"), b = await chromium.launch(), dev = devices["Pixel 7"];
   const IS = BAS.map(a => [a, { bas: 1 }]).concat(AC.map(a => [a, {}]), PANO.map(a => [a, { pano: 1 }])), top = IS.length;
