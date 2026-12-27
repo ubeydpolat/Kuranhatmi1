@@ -15,12 +15,12 @@
     var Y = G.map(function (g, i) { var x = D(g), n = G[i + 1]; return x.getUTCDate() + (n != null && D(n).getUTCMonth() === x.getUTCMonth() ? "" : " " + AY[x.getUTCMonth()]); }), son = Y.pop();
     return (Y.length ? Y.join(", ") + " ve " : "") + son + "'" + EK[D(G[G.length - 1]).getUTCMonth()];
   }
-  /* Önceden okunan ve sıradaki yer: L ve sira = { ad, s, e }. → { once: "27 ve 28 Aralık'ın yerlerini de okudunuz", sira: "Sırada … Şimdi okumak ister misiniz?" } */
+  /* Önceden okunan ve sıradaki yer: L ve sira = { ad, s, e }; sira.ad boşsa yalnız günü yazılır. → { once: "27 ve 28 Aralık'ın yerlerini de okudunuz", sira: "Sırada 29 Aralık'ın yeri var." } */
   function ileri(L, sira) {
     var tek = L.every(function (x) { return x.s === x.e; }), y = function (x) { return x.ad + " (" + yaz(x.s, x.e) + ")"; };
     return {
       once: !L.length ? "" : tek ? in_(L.map(function (x) { return x.s; })) + (L.length > 1 ? " yerlerini" : " yerini") + " de okudunuz" : "Önceden okuduklarınız: " + L.map(y).join(", "),
-      sira: !sira ? "" : "Sırada " + (sira.s === sira.e ? in_([sira.s]) + " yeri var: " + sira.ad : y(sira) + " var") + ". Şimdi okumak ister misiniz?"
+      sira: !sira ? "" : "Sırada " + (sira.s === sira.e ? in_([sira.s]) + " yeri var" + (sira.ad ? ": " + sira.ad : "") : y(sira) + " var") + "."
     };
   }
   window.HPGun = { yaz: yaz, ileri: ileri };
