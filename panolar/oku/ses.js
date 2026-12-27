@@ -137,6 +137,7 @@
     } catch (e) {}
   }
   function bitir() {
+    if (d && a && a.currentTime) yaz();   /* bırakılan yer hatırlansın (yerYaz) */
     d = null; bekleyen = false; clearTimeout(takZ); kopBitir(); try { sessionStorage.removeItem(AD); } catch (e) {}
     if (a) { a.pause(); a.removeAttribute("src"); a.load(); }
     try { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = "none"; } catch (e) {}
@@ -175,7 +176,7 @@
       var b = e.target.closest("button"); ac(true); if (!b || !d) return;
       if (b.className === "oy") { if (a.paused) cal(); else a.pause(); }
       else if (b.className === "kp") bitir();
-      else if (b.className === "kt") { window.rkGidiyor = window.hpGidiyor = true; location.href = KOK + "risale-oku/?k=" + encodeURIComponent(d.k) + (d.y ? "" : "&s=" + d.s) + "&geri=" + encodeURIComponent(d.g || KOK + "oku/"); }
+      else if (b.className === "kt") { window.rkGidiyor = window.hpGidiyor = true; location.href = KOK + "risale-oku/?k=" + encodeURIComponent(d.k) + (d.y ? "" : "&s=" + d.s) + "&dn=1&geri=" + encodeURIComponent(d.g || KOK + "oku/"); }
     });
     /* düğmeye dokunmak sayfayı çevirmesin, kaydırmasın */
     ["touchstart", "touchmove", "touchend", "pointerdown", "mousedown"].forEach(function (o) { dug.addEventListener(o, function (e) { e.stopPropagation(); }, { passive: true }); });
@@ -214,6 +215,7 @@
     /* dinle.js: ses artık kitabın çubuğundan yönetilir. x: { k, ad, s, b, v, g } (verilmezse süren kayıt devralınır) */
     sahiplen: function (x) { sahip = true; bekleyen = false; if (x) { d = x; yaz(); } ciz(); },
     durum: function () { return d; },
+    bekler: function () { return bekleyen; },   /* telefon sesi engelledi, ilk dokunuşta sürecek */
     bitir: bitir,
     donus: null   /* geri tuşuyla önbellekten açılan kitap sayfasında çağrılır (dinle.js koyar) */
   };
