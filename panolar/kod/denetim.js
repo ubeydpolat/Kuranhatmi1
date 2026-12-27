@@ -28,14 +28,20 @@ function dosyaBak() {
   fs.rmSync(gecici, { recursive: true, force: true });
   if (!require("./konu.js").guncel()) sorun("oku/konu.json", "arama çubuğunun konu listesi eskimiş: node panolar/kod/konu.js");
   /* konu fihristi paragraf sırasıyla açar: metin değişip paragraf kaydıysa vurgulanacak uzunluk tutmaz */
-  const fh = JSON.parse(fs.readFileSync(path.join(PAN, "oku/fihrist.json"), "utf8")), sf = {}; JSON.parse(fs.readFileSync(path.join(PAN, "risale-oku/veri/" + fh.kitap + ".json"), "utf8")).sayfalar.forEach(f => { sf[f.s] = f.m; });
-  const kay = fh.konu.flatMap(k => k.y).filter(y => { const p = (sf[y[0]] || [])[y[1]]; return !p || y[2] !== (p.length <= 70 ? p.length : p.lastIndexOf(" ", 69)); }).map(y => y[0] + "." + y[1]);
-  if (kay.length) sorun("oku/fihrist.json", "konu fihristinde yeri kaymış olabilecek kayıtlar (sayfa.paragraf): " + kay.slice(0, 20).join(", "));
-  /* fihristteki alıntılar kitapta aynen geçmeli: harfler karşılaştırılır, noktalama ve atlanan yeri gösteren "…" sayılmaz */
-  const par = [], parYer = {}; Object.keys(sf).sort((a, b) => a - b).forEach(s => sf[s].forEach((t, i) => { parYer[s + "." + i] = par.length; par.push(t); }));
-  const harf = t => t.replace(/[^\p{Script=Latin}\d]+/gu, "");
-  const uym = fh.konu.flatMap(k => k.y).filter(y => { const b = parYer[y[0] + "." + y[1]], m = harf(par.slice(b, b + 12).join(" ")); return !y[6] || y[6].split("…").map(harf).some(p => !m.includes(p)); }).map(y => y[0] + "." + y[1]);
-  if (uym.length) sorun("oku/fihrist.json", "kitap metnine uymayan alıntılar (sayfa.paragraf): " + uym.slice(0, 20).join(", "));
+  const oku = y => JSON.parse(fs.readFileSync(path.join(PAN, y), "utf8")), fh = oku("oku/fihrist.json"), adlar = new Set(fh.konu.map(k => k.k)), gecen = new Set();
+  fh.kitap.forEach(([kod]) => {
+    const ad = "oku/fihrist/" + kod + ".json", f = oku(ad), Y = Object.values(f).flat(), sf = {}; oku("risale-oku/veri/" + kod + ".json").sayfalar.forEach(s => { sf[s.s] = s.m; });
+    const bilinmeyen = Object.keys(f).filter(k => !adlar.has(k)); Object.keys(f).forEach(k => gecen.add(k));
+    if (bilinmeyen.length) sorun(ad, "oku/fihrist.json'da adı olmayan konular: " + bilinmeyen.slice(0, 20).join(", "));
+    const kay = Y.filter(y => { const p = (sf[y[0]] || [])[y[1]]; return !p || y[2] !== (p.length <= 70 ? p.length : p.lastIndexOf(" ", 69)); }).map(y => y[0] + "." + y[1]);
+    if (kay.length) sorun(ad, "konu fihristinde yeri kaymış olabilecek kayıtlar (sayfa.paragraf): " + kay.slice(0, 20).join(", "));
+    /* fihristteki alıntılar kitapta aynen geçmeli: harfler karşılaştırılır, noktalama ve atlanan yeri gösteren "…" sayılmaz */
+    const par = [], parYer = {}; Object.keys(sf).sort((a, b) => a - b).forEach(s => sf[s].forEach((t, i) => { parYer[s + "." + i] = par.length; par.push(t); }));
+    const harf = t => t.replace(/[^\p{Script=Latin}\d]+/gu, "");
+    const uym = Y.filter(y => { const b = parYer[y[0] + "." + y[1]], m = harf(par.slice(b, b + 12).join(" ")); return !y[6] || y[6].split("…").map(harf).some(p => !m.includes(p)); }).map(y => y[0] + "." + y[1]);
+    if (uym.length) sorun(ad, "kitap metnine uymayan alıntılar (sayfa.paragraf): " + uym.slice(0, 20).join(", "));
+  });
+  const bos = fh.konu.filter(k => !gecen.has(k.k) || !fh.grup.includes(k.g)).map(k => k.k); if (bos.length) sorun("oku/fihrist.json", "yeri ya da bölümü olmayan konular: " + bos.join(", "));
 }
 
 /* 2. Sayfalar */
