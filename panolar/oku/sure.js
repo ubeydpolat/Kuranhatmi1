@@ -30,6 +30,13 @@
     return R;
   }
   var oku = function () { var L = []; try { L = JSON.parse(LSg("hp_gecmis") || "[]") || []; } catch (e) {} return Array.isArray(L) ? L : []; };
+  /* sayfanın okunmuş sayılması için ekranda kalması gereken saniye: olağan okuma süresinin üçte biri (hızlı okuyan da sayılsın).
+     Kur'an ve evradda süre oku/takip.js'ten (dolu mushaf sayfası 90 sn); Risale'de saniyede 20 Latin, 14 Osmanlıca harf */
+  function gerek(el) {
+    if (!RISALE && window.HPTakip && HPTakip.sayfaSn) return Math.max(5, HPTakip.sayfaSn(el) / 3);
+    var y = el.textContent, a = (y.match(/[\u0621-\u064a\u066e-\u06d3]/g) || []).length, l = (y.match(/[A-Za-z\u00c0-\u024f]/g) || []).length;
+    return Math.max(5, (l / 20 + a / 14) / 3);
+  }
   /* kayıtlardaki ayrı sayfa sayısı: aynı yer yeniden açılınca kalınan sayfa ikinci kez sayılmaz.
      p: aradan sayfa atlanmışsa okunan sayfalar; p'siz eski kayıtta hangileri olduğu bilinmiyorsa sayısı eklenir */
   function sayfalar(L) {
@@ -162,7 +169,7 @@
       }).join("") + "</div>" + (top ? '<table class="sureK"><tr><th>Ne okundu</th><th>Bugün</th><th>Son 7 gün</th></tr>' +
         TUR.filter(function (x) { return T7[x[0]] > 0; }).map(function (x) { return "<tr><td>" + x[1] + "</td><td>" + (G[0].T[x[0]] ? yaz(G[0].T[x[0]]) : "–") + TS(x[0]) + "</td><td>" + yaz(T7[x[0]]) + "</td></tr>"; }).join("") + "</table>" : "") +
         '<p class="sureP">Risale için günlük hedef (dakika)' + (h && rs ? '<small>' + (rs >= h ? "tamam ✓" : "bugün " + rs) + "</small>" : "") + '</p><div class="sureH alti">' + HEDEF.map(function (x) { return '<button type="button" data-h="' + x + '" aria-pressed="' + (x === h) + '">' + (x || "Yok") + "</button>"; }).join("") + "</div>" +
-        '<p class="not">Uygulamadan okuduğunuzdur; 5 dakika dokunulmazsa durur, yarım saatten çok arada yeni oturuş başlar.</p>';
+        '<p class="not">Uygulamadan okuduğunuzdur; hızlı geçilen sayfa sayılmaz. 5 dakika dokunulmazsa durur, yarım saat arada yeni oturuş başlar.</p>';
       P.bak();
       [].forEach.call(ic.querySelectorAll("[data-h]"), function (b) { b.onclick = function () { LSs("hp_sure_hedef", +b.getAttribute("data-h") ? b.getAttribute("data-h") : ""); doldur(); ciz(); serit(); }; });
       ic.querySelector(".sureC input").onchange = function () { LSs("hp_sure_oku_yok", this.checked ? "" : "1"); doldur(); serit(); };
@@ -180,5 +187,5 @@
     /* vakit ya da sayfa yazısı değişince yer yeniden ölçülür */
     ["kalan", "sayfaB"].forEach(function (k) { var x = document.getElementById(k); if (x) new MutationObserver(serit).observe(x, { childList: true, characterData: true, subtree: true }); });
   }
-  window.HPSure = { panel: panel, geri: geri, TUR: TUR, tur: tur };
+  window.HPSure = { gerek: gerek, panel: panel, geri: geri, TUR: TUR, tur: tur };
 })();

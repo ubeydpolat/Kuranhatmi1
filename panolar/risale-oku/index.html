@@ -3895,27 +3895,29 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
 /* Okuma geçmişi (hp_gecmis): kuran-oku'daki ile aynı kayıt ve kurallar. Süre yalnız ekran açıkken ve son 5 dakikada dokunma/kaydırma
    olduysa sayılır; 20 sn'den kısa okuma yazılmaz. Bu telefonda durur, yedeği oku/yedek.js alır (☰ Menü → 📊 Okuma geçmişi, haftalık/aylık özet kartı). */
 (function () {
-  var t0 = Date.now(), id = "g" + t0, sn = 0, son = t0, bit = t0, P = {};
+  var t0 = Date.now(), id = "g" + t0, sn = 0, son = t0, bit = t0, P = {}, B = {};   /* P: okunan sayfalar, B: sayfanın ekranda kaldığı saniye */
   var aktif = function () { son = Date.now(); };
   ["scroll", "touchstart", "keydown", "wheel", "click"].forEach(function (e) { addEventListener(e, aktif, { passive: true, capture: true }); });
   function kaydet() {
-    var N = Object.keys(P).map(Number); if (sn < 20 || !N.length) return;
+    var N = Object.keys(P).map(Number); if (sn < 20 || !Object.keys(B).length) return;
     try {
       var L = JSON.parse(localStorage.getItem("hp_gecmis") || "[]") || [], en = Date.now() - 400 * 864e5;
       L = L.filter(function (g) { return g && g.i !== id && g.t > en; });
-      var x = { i: id, t: t0, k: "Risale-i Nur", g: "r", y: document.title.slice(0, 60), a: Math.min.apply(null, N), b: Math.max.apply(null, N), n: N.length, s: sn, e: bit };   /* e: en son okunan an */
-      if (x.n <= x.b - x.a) x.p = N;   /* arada atlanan sayfa varsa hangi sayfalar (oku/sure.js: aynı sayfa günde bir kez sayılır) */
+      var x = { i: id, t: t0, k: "Risale-i Nur", g: "r", y: document.title.slice(0, 60), a: N.length ? Math.min.apply(null, N) : 0, b: N.length ? Math.max.apply(null, N) : 0, n: N.length, s: sn, e: bit };   /* e: en son okunan an */
+      if (x.n && x.n <= x.b - x.a) x.p = N;   /* arada atlanan sayfa varsa hangi sayfalar (oku/sure.js: aynı sayfa günde bir kez sayılır) */
       L.push(x);
       localStorage.setItem("hp_gecmis", JSON.stringify(L.slice(-2000)));
     } catch (e) {}
   }
   /* sayfa açıkken gün değiştiyse ya da okumaya yarım saatten çok ara verildiyse yeni kayıt başlar (oku/sure.js: oturuş) */
-  function gunDon() { if (new Date(t0).toDateString() === new Date().toDateString() && !(sn && Date.now() - bit > 18e5)) return; kaydet(); t0 = Date.now(); id = "g" + t0; sn = 0; P = {}; }
+  function gunDon() { if (new Date(t0).toDateString() === new Date().toDateString() && !(sn && Date.now() - bit > 18e5)) return; kaydet(); t0 = Date.now(); id = "g" + t0; sn = 0; P = {}; B = {}; }
   setInterval(function () {
     if (document.hidden || Date.now() - son > 300000) return;
     var el = document.elementFromPoint(innerWidth / 2, innerHeight / 2), sy = el && el.closest && el.closest(".sayfa:not(.kapak)");
     if (!sy) return;   /* kitap listesi, kapak ve açık pencereler okuma sayılmaz */
-    gunDon(); sn += 5; bit = Date.now(); var yeni = !P[sy.dataset.s]; P[sy.dataset.s] = 1;
+    gunDon(); sn += 5; bit = Date.now(); 
+    /* sayfa okuma süresinin üçte biri kadar ekranda kalınca okunmuş sayılır (oku/sure.js: gerek); kaydırıp geçilen sayılmaz */
+    var s = sy.dataset.s; B[s] = (B[s] || 0) + 5; var yeni = !P[s] && window.HPSure && B[s] >= HPSure.gerek(sy); if (yeni) P[s] = 1;
     if (yeni || sn % 30 === 0) kaydet();   /* yeni sayfa hemen yazılır: üst şeritte sayfa sayısı var */
   }, 5000);
   document.addEventListener("visibilitychange", function () { if (document.hidden) kaydet(); else aktif(); });
@@ -3925,7 +3927,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
 })();
 </script>
 <script src="../oku/buyukvakit.js?v=20261225a"></script>
-<script src="../oku/sure.js?v=20261227e"></script>
+<script src="../oku/sure.js?v=20261227f"></script>
 <script src="../oku/takip.js?v=20261226a"></script>
 <script>/* Okuma ölçümü: yalnız yöneticinin Gençler listesindeki kişide çalışır */
 if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
