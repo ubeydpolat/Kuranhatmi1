@@ -125,6 +125,11 @@ window.HPAyarlar = (function () {
     var o = A.satir("Aa", "Yazı tipi", null, function () { yaziPanel(A, oYaz); }, "-"), oYaz = alt(o, function () { return "Latince " + latinYazi()[1].replace(" yazı", "") + " · Osmanlıca " + osmYazi()[1]; });
     gYaz(); sYaz(); hYaz(); nYaz(); oYaz(); P.ic.appendChild(g); P.ic.appendChild(s); P.ic.appendChild(h); P.ic.appendChild(n); P.ic.appendChild(o);
     if (window.HPSure) P.ic.appendChild(A.satir("⏱", "Okuma süresi", null, HPSure.panel, "Günlük hedef, okurken gösterme"));
+    if (window.HPTitre) {   /* titre.js; titreşimi olmayan telefonda satır çıkmaz */
+      var tAc = function () { return al("titresim") !== "0"; }, t = A.satir("📳", "Düğme titreşimi", "-", function () { koy("titresim", tAc() ? "0" : "1"); tYaz(); HPTitre(); }, "Düğmeye dokununca hafif titreşim"), tB = t.querySelector(".sd");
+      var tYaz = function () { tB.textContent = tAc() ? "Açık" : "Kapalı"; tB.setAttribute("aria-pressed", String(tAc())); tB.setAttribute("aria-label", "Düğme titreşimi: " + tB.textContent); };
+      tYaz(); P.ic.appendChild(t);
+    }
     if (window.HPYedek) { var y = A.satir("☁️", "Yedekleme", null, function () { HPYedek.panel(A, yYaz); }, "-"), yYaz = alt(y, HPYedek.durum); yYaz(); P.ic.appendChild(y); }   /* yedek.js */
     ek.forEach(function (r) { P.ic.appendChild(r); });
   }

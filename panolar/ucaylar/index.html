@@ -1460,6 +1460,20 @@ function refill(adds,dels){if(!havuz)return[];
  const cover=merge(recs.filter(r=>!dels.includes(r.id)).concat(adds.map(clean).filter(Boolean)).map(recSpan)),out=[];
  for(const[a,b]of merge(goneR.map(recSpan))){let c=a;for(const v of cover){if(v[1]<c||v[0]>b)continue;if(v[0]>c)out.push(...ivRecs(c,v[0]-1,havuz));c=Math.max(c,v[1]+1)}if(c<=b)out.push(...ivRecs(c,b,havuz))}
  return out}
+/* ===== İsteyene açık yerler (ayarlar/isteyene): yer sahibinde kalır, isteyen olursa ona da verilir. Başkası alınca kapanmış olur, bırakınca yeniden açılır (sunucudaki ucDolu ile aynı kural) ===== */
+let isteyene=[],idoc=null;
+const acikOf=r=>r&&r.kisi?isteyene.filter(x=>trLow(x.kisi).trim()==trLow(r.kisi).trim()&&recSpan(x)[0]<=recSpan(r)[1]&&recSpan(x)[1]>=recSpan(r)[0]):[];
+/* Kaydın isteyene açık olmayan kısımları */
+const kapaliKisim=r=>{const A=acikOf(r);if(!A.length)return[r];const[a,b]=recSpan(r),o=[];let c=a;for(const v of merge(A.map(recSpan))){if(v[1]<c||v[0]>b)continue;if(v[0]>c)o.push(...ivRecs(c,v[0]-1,r.kisi));c=v[1]+1}if(c<=b)o.push(...ivRecs(c,b,r.kisi));return o};
+function statusA(j,list){const f=status(j,list);if(!isteyene.length||!f.hit.some(r=>acikOf(r).length))return f;const x=status(j,list.flatMap(kapaliKisim));return{...x,s:x.s=="sure"&&f.hit.some(r=>r.tur!="sure")?"kismi":x.s,hit:f.hit}}
+async function isteyeneYaz(r,yeni){const eski=acikOf(r),L=isteyene.filter(x=>!eski.includes(x)).concat(yeni?[yeni]:[]);
+ if(idoc)try{await idoc.set({L})}catch(e){warn("Ayar kaydedilemedi.");return}isteyene=L;render()}
+/* Kişi kartında: yerin tamamı ya da bir yarısı isteyene de açılır / kapatılır */
+function isteyeneBox(n,r){const box=el("div",null,"gapb"),row=el("div",null,"row"),A=acikOf(r),k=r.kisi,sec=(ad,x)=>row.append(btn(ad,async()=>{await isteyeneYaz(r,x);if(cardName==n)openCard(n)}));
+ box.append(el("p","Bu yer kendisinde kalır; isteyen olursa seçtiğiniz kısım ona da verilir.","soft"));
+ const tam=clean({...strip(r),kisi:k});delete tam.kendi;sec("Tamamı",tam);
+ if(r.tur!="sure"){const b=r.tur=="cuz"?1:r.bas,s=r.tur=="cuz"?J[r.cuz-1].p2-J[r.cuz-1].p1+1:r.son,o=b+Math.ceil((s-b+1)/2)-1;if(s>b){sec("İlk yarısı",{tur:"sayfa",cuz:r.cuz,bas:b,son:o,kisi:k});sec("Son yarısı",{tur:"sayfa",cuz:r.cuz,bas:o+1,son:s,kisi:k})}}
+ if(A.length)sec("Kapat",null);box.append(row);return box}
 async function setHavuz(n){havuz=n||"";try{localStorage.setItem("ucaylar-havuz",havuz)}catch(e){}if(hdoc){try{await hdoc.set({kisi:havuz})}catch(e){warn("Ayar kaydedilemedi.")}}render()}
 try{havuz=localStorage.getItem("ucaylar-havuz")||""}catch(e){}
 async function apply(adds,dels,meta={}){
@@ -1503,9 +1517,11 @@ function askGive(a){return new Promise(res=>{
  document.getElementById("giveAsk")?.remove();
  const box=el("div",null,"giveask");box.id="giveAsk";box.setAttribute("role","dialog");
  const lo=Math.min(...a.map(r=>recSpan(r)[0])),hi=Math.max(...a.map(r=>recSpan(r)[1]));
- const who=[...new Set(recs.filter(r=>{if(isHavuzRec(r))return false;const[x,y]=recSpan(r);return a.some(n=>{const[p,q]=recSpan(n);return x<=q&&y>=p})}).map(r=>r.kisi||"kişi yazılmamış"))];
+ const kes=r=>{const[x,y]=recSpan(r);return a.some(n=>{const[p,q]=recSpan(n);return x<=q&&y>=p})},ver=recs.filter(r=>!isHavuzRec(r)&&kes(r));
+ const who=[...new Set(ver.filter(r=>kapaliKisim(r).some(kes)).map(r=>r.kisi||"kişi yazılmamış"))],acik=[...new Set(ver.filter(r=>acikOf(r).some(kes)).map(r=>r.kisi))];
  const kim=[...new Set(a.map(r=>r.kisi).filter(Boolean))].join(", ")||"Kişi yazılmamış";
  box.append(el("p",`${kim} →\n`+a.map(label).join("\n")+"\nverilsin mi?"));
+ if(acik.length)box.append(el("p","İsteyene açık yer: "+acik.join(", ")+" kişisinde de duruyor."));
  if(who.length)box.append(el("p","⚠ Bu yerin bir kısmı ya da tamamı zaten verilmiş: "+who.join(", "),"warnline"));
  const r=el("div",null,"row"),done=v=>{box.remove();res(v)};
  r.append(btn("Uygula",()=>done(true),"main"),btn("Vazgeç",()=>done(false)));box.append(r);document.body.append(box)})}
@@ -1540,9 +1556,9 @@ function render(){
  setTimeout(yerlerimKaydet,0);setTimeout(okuYonlen,0);
  fm=lookupF();
  /* Boş yer hesabındaki yerler “tamamlandı” denilene kadar panoda boş görünür (STR: gerçek durum) */
- STR=J.map(j=>status(j,recs));const st=havuz?J.map(j=>status(j,recs.filter(r=>!isHavuzRec(r)))):STR;ST=st;STF=st;const c={tam:0,kismen:0,sure:0,yok:0};
+ STR=J.map(j=>status(j,recs));const st=havuz||isteyene.length?J.map(j=>statusA(j,recs.filter(r=>!isHavuzRec(r)))):STR;ST=st;STF=st;const c={tam:0,kismen:0,sure:0,yok:0};
  st.forEach(x=>{if(x.s=="tam")c.tam++;else if(x.s=="yok")c.yok++;if(matches("kismen",x))c.kismen++;if(matches("sure",x))c.sure++});
- $("summary").textContent=ready?`30 cüzden ${c.tam} tamamı verildi, ${30-c.tam-c.yok} bir kısmı verildi, ${c.yok} boşta.`+(havuz&&recs.filter(isHavuzRec).length?` (${havuz} hesabındaki ${recs.filter(isHavuzRec).length} yer, “tamamlandı” denene kadar boş görünür.)`:""):"Kayıtlar yükleniyor…";
+ $("summary").textContent=ready?`30 cüzden ${c.tam} tamamı verildi, ${30-c.tam-c.yok} bir kısmı verildi, ${c.yok} boşta.`+(havuz&&recs.filter(isHavuzRec).length?` (${havuz} hesabındaki ${recs.filter(isHavuzRec).length} yer, “tamamlandı” denene kadar boş görünür.)`:"")+(isteyene.length?` İsteyene de verilecek yer: ${isteyene.map(x=>x.kisi+" "+label(x)).join(", ")}.`:""):"Kayıtlar yükleniyor…";
  if(ready&&c.tam===30)$("summary").replaceChildren(el("strong","✓ Hatim doldu"));
  {const T=totPg(),G=J.reduce((s,j,i)=>s+givenPg(j,st[i]),0),P=pctOf(G,T),tf=$("totFill");
   tf.hidden=!ready;tf.replaceChildren(el("div",null,"row between"),barEl(P/100));
@@ -2240,6 +2256,7 @@ function openCard(n){cardName=n;cardBackHide();const c=$("pcard");
    const ok=btn("📖 Oku",()=>{location.href="../kuran-oku/?c="+kc+"&s="+Math.max(1,kp)+"&geri="+encodeURIComponent(location.href)});ok.setAttribute("aria-label",recLine(r)+": Kur'an'ı aç");row.append(ok)}
   /* Bu yeri sil: iki dokunuşla (ilk dokunuş “Emin misiniz?” sorar); Geçmiş'ten geri alınabilir */
   {const d=sureBtn("🗑 Sil",async()=>{await manual([],[r.id],{baslik:`Kayıt silindi: ${recLine(r)} — ${n}`});if(cardName==n)openCard(n)},"danger");d.setAttribute("aria-label",recLine(r)+": sil");row.append(d)}
+  if(!isHavuzRec(r)){const A=acikOf(r),ib=btn(A.length?"🤝 İsteyene açık":"🤝 İsteyene de ver",()=>{const nx=row.nextElementSibling;if(nx&&nx.classList.contains("istb")){nx.remove();return}const b=isteyeneBox(n,r);b.classList.add("istb");row.after(b)});row.append(ib);if(A.length)row.append(el("small","Kendisinde duruyor, isteyene de verilecek: "+A.map(label).join(", "),"soft"))}
   list.append(row)});
  /* 📖 Bütün yerleri Kur'an sırasıyla tek seferde oku (sayfa başına yakın başlayan yerler sayfa başından) */
  if(rs.length>1){const u=readUrl(n);if(u){const ob=btn(`📖 Bütün yerlerini sırayla oku (${u.k} parça)`,()=>{location.href=u.url},"main");ob.style.cssText="width:100%;margin:6px 0 10px";list.prepend(ob)}}
@@ -2710,6 +2727,7 @@ function initExtra(db){
  const ddoc=db.doc("ayarlar/dugmeler");ddoc.onSnapshot(s=>{const d=s.exists?s.data():null;HW.btns.load(d&&d.veri)},()=>{});HW.btns.setSave(o=>ddoc.set({veri:o}));
  adoc=db.doc("ayarlar/genel");
  hdoc=db.doc("ayarlar/havuz");hdoc.onSnapshot(s=>{hYuklendi=true;const d=s.exists?s.data():null,k=d&&typeof d.kisi=="string"?d.kisi.trim().slice(0,60):"";if(k!==havuz){havuz=k;try{localStorage.setItem("ucaylar-havuz",k)}catch(e){}}render()},()=>{hYuklendi=true;render()});
+ idoc=db.doc("ayarlar/isteyene");idoc.onSnapshot(s=>{const d=s.exists?s.data():null;isteyene=(d&&Array.isArray(d.L)?d.L:[]).map(clean).filter(x=>x&&x.kisi);render()},()=>{});
  $("onay").disabled=false}
 if(window.claude)window.claude.use("downloads").then(d=>{dlx=d;$("csvBtn").disabled=!d}).catch(()=>{});
 render();

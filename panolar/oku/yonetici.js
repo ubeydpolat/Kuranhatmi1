@@ -728,7 +728,7 @@
       /* üst kart: günün satırları tek listede; takip isteyen bilgi başta durur */
       var gunluk = h; h = '<div class="ls">';
       if (A.length) satir("bekle", "⏰", "Henüz Okudum demeyen", A.filter(function (e) { return e.bek.length; }).map(function (e) { return [e.ad, e.bek.join(", ")]; }), "Günlük, haftalık ya da aylık süresi içinde");
-      h += gunluk + genc + "</div>" + HH;
+      h += gunluk + genc + (window.HPMesajGonder ? '<button type="button" class="ks" data-mesaj>' + simge("✉️") + '<span class="n">Mesaj gönder<small>Okuyucuların telefonuna bildirimle</small></span><span class="sy">›</span></button>' : "") + "</div>" + HH;
       if (A.length) {
         h += '<h4>Kişiler</h4><div class="ls">';
         satir("hepsi", "👥", "Yeri olan kişi", A.map(function (e) { return [e.ad]; }));
@@ -762,6 +762,7 @@
       if (b.hasAttribute("data-k")) { var ad = b.getAttribute("data-k"); acKisi = detayAc(ic, b, ad, ayrinti(ad)) ? ad : ""; return; }
       if (b.hasAttribute("data-yer")) return bildirimler({ t: "yer", g: gunu(Date.now()) });
       if (b.hasAttribute("data-genc")) return gencler();
+      if (b.hasAttribute("data-mesaj")) return HPMesajGonder();
       var p = b.getAttribute("data-h"), s = b.getAttribute("data-s");
       if (p) return hatimSayfa(p, HTM.filter(function (x) { return x[0] === p; })[0][1] + " Hatmi");
       if (s && b.nextElementSibling) { acik = acik === s ? "" : s; acKisi = ""; yaz(); }
@@ -787,32 +788,49 @@
   /* ---------- Kişiye mesaj ve arama (Gençler ve Bildirimler) ---------- */
   function telNo(t) { var x = String(t || "").replace(/\D/g, ""); if (x.indexOf("0090") === 0) x = x.slice(4); else if (x.indexOf("90") === 0 && x.length >= 12) x = x.slice(2); if (x.charAt(0) === "0") x = x.slice(1); return x.length === 10 ? x : ""; }
   /* Takipteki kişilere yazılan mesajların taslakları: yönetici kendi yazısını adıyla saklar; tek kişilik kutuda da "Hepsine mesaj"da da çıkar. Yalnız bu cihazda durur.
-     o: { H: hazır yazılar, n: seçili hazır yazı, al(): kutudaki yazı, koy(yazı) } → { ust: seçme düğmeleri, alt: saklama düğmeleri, degisti(): kutuya yazılınca } */
+     o: { H: hazır yazılar, n: seçili hazır yazı, yer: hazır yazılar değiştirilebiliyorsa sayfanın adı (hazirlar), al(): kutudaki yazı, koy(yazı) } → { ust: seçme düğmeleri, alt: saklama düğmeleri, degisti(): kutuya yazılınca } */
   var TSK = "hp_genc_taslak";
   function taslaklar() { try { var L = JSON.parse(LSg(TSK) || "[]"); return Array.isArray(L) ? L.filter(function (x) { return x && typeof x.ad === "string" && typeof x.m === "string"; }) : []; } catch (e) { return []; } }
+  /* Yöneticinin değiştirip kaydettiği hazır yazılar: { "sayfa|düğme adı": yazı }. H: [[düğme adı, yazı, 1: değiştirilemez]] → aynı liste, kayıtlı yazılarla; [3] ilk hâli */
+  var HZR = "hp_hazir_mesaj";
+  function hazirKayit() { try { var K = JSON.parse(LSg(HZR) || "{}"); return K && typeof K === "object" ? K : {}; } catch (e) { return {}; } }
+  function hazirlar(yer, H) { var K = hazirKayit(); return H.map(function (x) { var m = K[yer + "|" + x[0]]; return [x[0], !x[2] && typeof m === "string" ? m : x[1], x[2], x[1]]; }); }
   function taslakKutu(o) {
     var ust = document.createElement("div"), alt = document.createElement("div"), sec = o.n || 0, yeni = false, not = "";   /* sec: hazır yazının sırası ya da taslağın adı */
     ust.className = "gH tsU"; alt.className = "tsA";
     var bul = function (ad) { return taslaklar().filter(function (x) { return x.ad === ad; })[0]; };
-    var sakla = function (L) { try { localStorage.setItem(TSK, JSON.stringify(L)); return true; } catch (e) { not = "⚠ Telefonun hafızası dolu, saklanamadı."; return false; } };
+    var koy = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { not = "⚠ Telefonun hafızası dolu, saklanamadı."; return false; } };
+    var sakla = function (L) { return koy(TSK, L); };
+    var hazir = function (i) { var x = o.yer && typeof i === "number" && o.H[i]; return x && !x[2] ? x : null; };   /* değiştirilebilen hazır yazı */
+    var hazirSakla = function (x, m) { var K = hazirKayit(), a = o.yer + "|" + x[0]; if (m === x[3]) delete K[a]; else K[a] = m; if (!koy(HZR, K)) return false; x[1] = m; return true; };
+    /* seçili yazının üstüne kaydeder */
+    function kaydet() {
+      var m = o.al(), h = hazir(sec), L = taslaklar();
+      if (!h) L.forEach(function (x) { if (x.ad === sec) x.m = m; });
+      if (h ? hazirSakla(h, m) : sakla(L)) { yeni = false; not = "✓ “" + (h ? h[0] : sec) + "” kaydedildi"; }
+      ciz();
+    }
     function ciz() {
-      var T = taslaklar(), t = typeof sec === "string" && bul(sec);
+      var T = taslaklar(), t = typeof sec === "string" && bul(sec), h = hazir(sec);
       ust.innerHTML = o.H.map(function (x, i) { return '<button type="button" data-m="' + i + '" aria-pressed="' + (sec === i) + '">' + esc(x[0]) + "</button>"; }).join("") + T.map(function (x) { return '<button type="button" data-t="' + esc(x.ad) + '" aria-pressed="' + (sec === x.ad) + '">📝 ' + esc(x.ad) + "</button>"; }).join("");
       alt.innerHTML = (yeni ? '<input class="ara" maxlength="40" placeholder="Taslağın adı" aria-label="Taslağın adı" autocomplete="off"><div class="gH"><button type="button" data-tamam aria-pressed="true">Sakla</button><button type="button" data-vaz>Vazgeç</button></div>' :
-        '<div class="gH">' + (t ? '<button type="button" data-kaydet>💾 Kaydet</button>' : "") + '<button type="button" data-yeni>＋ ' + (t ? "Yeni taslak" : "Taslak olarak sakla") + "</button>" + (t ? '<button type="button" data-sil>🗑 Sil</button>' : "") + "</div>") + '<small role="status">' + esc(not) + "</small>";
+        '<div class="gH">' + (t || h ? '<button type="button" data-kaydet>💾 Kaydet</button>' : "") + '<button type="button" data-yeni>＋ ' + (t || h ? "Yeni taslak" : "Taslak olarak sakla") + "</button>" + (t ? '<button type="button" data-sil>🗑 Sil</button>' : h && h[1] !== h[3] ? '<button type="button" data-ilk>↺ İlk hâli</button>' : "") + "</div>") + '<small role="status">' + esc(not) + "</small>";
       var i = alt.querySelector("input"); if (i) i.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); tamam(); } };
       durum();
     }
     /* saklanacak bir şey yoksa düğmeler sönük durur */
     function durum() {
-      var m = o.al(), t = typeof sec === "string" && bul(sec), k = alt.querySelector("[data-kaydet]"), y = alt.querySelector("[data-yeni]");
-      if (k) k.disabled = !m.trim() || !t || t.m === m; if (y) y.disabled = !m.trim();
+      var m = o.al(), t = typeof sec === "string" && bul(sec), h = hazir(sec), k = alt.querySelector("[data-kaydet]"), y = alt.querySelector("[data-yeni]");
+      if (k) k.disabled = !m.trim() || (h ? h[1] : t ? t.m : m) === m; if (y) y.disabled = !m.trim();
     }
     function tamam() {
       var ad = alt.querySelector("input").value.trim().replace(/\s+/g, " "), L = taslaklar(), n = alt.querySelector("small"), m = o.al();
       if (!ad) { n.textContent = "Taslağa bir ad yazın."; return; }
       if (!m.trim()) { n.textContent = "Mesaj boş."; return; }
-      if (L.some(function (x) { return fold(x.ad) === fold(ad); }) || o.H.some(function (x) { return fold(x[0]) === fold(ad); })) { n.textContent = "Bu adda bir mesaj var, başka bir ad yazın."; return; }
+      /* aynı adda yazı varsa onun yerine konur; hazır yazı kişiye göre hazırlanıyorsa ("yer" yok) değiştirilemez */
+      var v = L.filter(function (x) { return fold(x.ad) === fold(ad); })[0], i = o.H.findIndex(function (x) { return fold(x[0]) === fold(ad); });
+      if (!v && i > -1 && !hazir(i)) { n.textContent = "Bu ad hazır mesajın adı, başka bir ad yazın."; return; }
+      if (v || i > -1) { return soru("“" + (v ? v.ad : o.H[i][0]) + "” adında bir mesaj var. Yerine bu yazı kaydedilsin mi?", "Kaydet", function () { sec = v ? v.ad : i; kaydet(); }); }
       if (L.length >= 30) { n.textContent = "En çok 30 taslak saklanabilir. Önce birini silin."; return; }
       L.push({ ad: ad, m: m }); if (sakla(L)) { sec = ad; yeni = false; not = "✓ Saklandı"; ciz(); } else n.textContent = not;
     }
@@ -826,7 +844,8 @@
       if (b.hasAttribute("data-tamam")) return tamam();
       if (b.hasAttribute("data-yeni")) { yeni = true; ciz(); alt.querySelector("input").focus(); return; }
       if (b.hasAttribute("data-vaz")) yeni = false;
-      if (b.hasAttribute("data-kaydet")) { var L = taslaklar(); L.forEach(function (x) { if (x.ad === sec) x.m = o.al(); }); if (sakla(L)) not = "✓ Saklandı"; }
+      if (b.hasAttribute("data-kaydet")) return kaydet();
+      if (b.hasAttribute("data-ilk")) { var h = hazir(sec); return soru("“" + h[0] + "” mesajı ilk hâline dönsün mü?", "İlk hâli", function () { if (hazirSakla(h, h[3])) { not = "✓ İlk hâline döndü"; o.koy(h[1]); } ciz(); }); }
       if (b.hasAttribute("data-sil")) { var ad = sec; return soru("“" + ad + "” taslağı silinsin mi?", "Sil", function () { if (sakla(taslaklar().filter(function (x) { return x.ad !== ad; }))) { sec = -1; not = "Taslak silindi; yazı kutuda duruyor."; } ciz(); }); }
       ciz();
     };
@@ -887,6 +906,7 @@
   function smsSay(m) { var u = /[^\x00-\x7fÇÖÜöüéèùìòÅåÄäÑñàßÆæØøÉ]/.test(m), n = m.length; return !n ? 0 : u ? (n <= 70 ? 1 : Math.ceil(n / 67)) : (n <= 160 ? 1 : Math.ceil(n / 153)); }
   /* K: [{ ad, tel, kimin, eks: okuması eksik mi }], H: [[düğme adı, hazır yazı]] */
   function topluSms(K, H) {
+    H = hazirlar("genc", H);
     var d = katman("Hepsine mesaj"), gv = d.querySelector(".gv"), ic, sec = {}, D = {}, metin = H[0][1], tk, not = "", mesgul = false, bas = 0, ayar = !sgAyar(), form = null, zam = 0;
     var VAR = K.filter(function (k) { return k.tel; });
     var WAK = "hp_genc_wa", W = null, wa = null;   /* W: { z, a: { ad: 1 } }, wa: WhatsApp sırasındaki isimler */
@@ -981,7 +1001,7 @@
         soru(L.length + " kişiye ayrı ayrı SMS gönderilsin mi? " + (L.length <= 8 ? L.map(function (k) { return k.ad; }).join(", ") + "." : "") + (tk ? " " + tk + " kişiye az önce de gönderilmişti." : ""), "Gönder", function () { gonder(L); });
       }
     };
-    tk = taslakKutu({ H: H, al: function () { return metin; }, koy: function (m) { metin = m; yaz(); } });
+    tk = taslakKutu({ H: H, yer: "genc", al: function () { return metin; }, koy: function (m) { metin = m; yaz(); } });
     yaz();
   }
 
@@ -1109,7 +1129,7 @@
       var K = G.map(function (g) {
         var D = gencDurum(g, V); return { ad: g.ad, tel: TEL[fold(g.ad)] || "", kimin: (/^(.+?)\s*\([^)]+\)\s*$/.exec(g.ad) || [])[1], eks: D.some(function (o) { return o.k !== "ok" && o.k !== "sus" && o.k !== "olc" && o.k !== "onc"; }) };
       }).sort(function (a, b) { return a.ad.localeCompare(b.ad, "tr"); });
-      topluSms(K, [["Hatırlatma", "Selamünaleyküm.\nOkuma yerinizi hatırlatmak isterim. Müsait olduğunuzda okuyabilirsiniz.\nAllah kabul etsin."], ["Teşvik", "Selamünaleyküm.\nOkumalarınız için teşekkür ederim. Allah devamını nasip etsin.\nAllah kabul etsin."], ["Boş", ""]]);
+      topluSms(K, [["Hatırlatma", "Selamünaleyküm.\nOkuma yerinizi hatırlatmak isterim. Müsait olduğunuzda okuyabilirsiniz.\nAllah kabul etsin."], ["Teşvik", "Selamünaleyküm.\nOkumalarınız için teşekkür ederim. Allah devamını nasip etsin.\nAllah kabul etsin."], ["Boş", "", 1]]);
     }
     function ayrinti(g) {
       var tel = TEL[fold(g.ad)], ust = '<div class="gH gA">' + (tel ? '<a href="tel:+90' + tel + '">📞 Ara</a>' : '<button type="button" disabled>📞 Telefonu yok</button>') + '<button type="button" data-mesaj>💬 Mesaj</button></div>', vk = g.vk || [], uc = V.ucaylar && yerleri({ ucaylar: V.ucaylar }, g.ad).length;
@@ -1221,7 +1241,7 @@
       h: bol("Okuyanlar", A) + bol("Okuduğu görülmeyenler", B) + bol("Yeri olmayanlar", Z) + '<p class="not">Tahminîdir. Kitaptan okuyup “Okudum” demeyen burada görünmeyebilir.</p>', dugme: "Gençler sayfasını aç", git: gencler };
   }
 
-  window.HPYon = { degisiklikler: degisiklikler, gunOzet: gencOzet, gencOlc: gencOlc, istatistik: istatistik, gencler: gencler, menu: menu, yeral: yeral, cerceve: cerceve, kapat: kapat };
+  window.HPYon = { degisiklikler: degisiklikler, gunOzet: gencOzet, gencOlc: gencOlc, istatistik: istatistik, gencler: gencler, menu: menu, yeral: yeral, cerceve: cerceve, kapat: kapat, katman: katman, soru: soru, simge: simge, taslakKutu: taslakKutu, hazirlar: hazirlar };
   /* Hatim al sayfası bu dosya gelmeden açıldıysa */
   var y0 = document.getElementById("yeral"); if (y0 && !y0.hidden) yeral(y0.querySelector(".ic"));
 })();

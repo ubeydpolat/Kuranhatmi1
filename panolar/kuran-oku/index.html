@@ -3,6 +3,7 @@
 <head>
 <script src="../oku/oniz.js?v=20261219c"></script>
 <script src="../oku/hata.js?v=20261225a"></script>
+<script src="../oku/titre.js?v=20261227a"></script>
 <script src="../oku/ses.js?v=20261227d"></script>
 <script>/* İşaret simgesi: altın kurdele */var KRD='<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>';</script>
 <script>/* Varsayılan gündüz modu: gece modu yalnız seçilince (hp_tema=dark) */try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
@@ -3390,7 +3391,7 @@ HPTon.uygula();
      Süre yalnız ekran açıkken ve son 5 dakikada dokunma/kaydırma olduysa sayılır; 20 sn'den kısa oturumlar yazılmaz.
      Okuma uygulamasında ☰ Menü → 📊 Okuma geçmişi'nde gösterilir (bildirim.js). */
   (function () {
-    var t0 = Date.now(), id = "g" + t0, sn = 0, son = t0, bit = t0, P = {};
+    var t0 = Date.now(), id = "g" + t0, sn = 0, son = t0, bit = t0, sl = 0, P = {}, B = {};   /* sl: sayfa sayısı silindiyse ne zaman (oku/sure.js gunSil), P: okunan sayfalar, B: sayfanın ekranda kaldığı saniye */
     var aktif = function () { son = Date.now(); };
     ["scroll", "touchstart", "keydown", "wheel", "click"].forEach(function (e) { addEventListener(e, aktif, { passive: true, capture: true }); });
     var kitap = function () {
@@ -3403,22 +3404,27 @@ HPTon.uygula();
     /* süre okunana göre ayrılır (oku/sure.js TUR): h Hizbü'l-Kur'an, c Cevşen, t tesbihat ve ortak okunan dualar, k Kur'an */
     var tur = function () { return HKQ ? "h" : TS || q.get("ortak") ? "t" : HZ ? "c" : "k"; };
     var yer = function () { var t = document.querySelector(".tkrMod .tkrUst b"); return String((t && t.firstChild && t.firstChild.textContent) || ($("#bas") && $("#bas").textContent) || "").trim().slice(0, 60); };
+    function silBak() { if (!(+LS.get("hp_gecmis_sil") > t0)) return; t0 = Date.now(); id = "g" + t0; sn = 0; sl = 0; P = {}; B = {}; }   /* bütün kayıtlar silindi (oku/sure.js hepsiSil): baştan sayılır */
     function kaydet() {
-      if (sn < 20) return;
+      silBak(); if (sn < 20) return;
       var L = []; try { L = JSON.parse(LS.get("hp_gecmis") || "[]") || []; } catch (e) {}
+      var es = L.filter(function (g) { return g && g.i === id; })[0]; if (es && es.sl && es.sl !== sl) { sl = es.sl; P = {}; B = {}; }
       var N = Object.keys(P).map(Number).filter(function (x) { return x > 0; }), en = Date.now() - 400 * 864e5;
       var x = { i: id, t: t0, k: kitap(), g: tur(), y: yer(), a: N.length ? Math.min.apply(null, N) : 0, b: N.length ? Math.max.apply(null, N) : 0, n: N.length, s: sn, e: bit };   /* e: en son okunan an */
       if (x.n && x.n <= x.b - x.a) x.p = N;   /* arada atlanan sayfa varsa hangi sayfalar (oku/sure.js: aynı sayfa günde bir kez sayılır) */
+      if (sl) x.sl = sl;
       L = L.filter(function (g) { return g && g.i !== id && g.t > en; }); L.push(x); if (L.length > 2000) L = L.slice(-2000);
       LS.set("hp_gecmis", JSON.stringify(L));
     }
     /* sayfa açıkken gün değiştiyse ya da okumaya yarım saatten çok ara verildiyse yeni kayıt başlar (oku/sure.js: oturuş) */
-    function gunDon() { if (new Date(t0).toDateString() === new Date().toDateString() && !(sn && Date.now() - bit > 18e5)) return; kaydet(); t0 = Date.now(); id = "g" + t0; sn = 0; P = {}; }
+    function gunDon() { silBak(); if (new Date(t0).toDateString() === new Date().toDateString() && !(sn && Date.now() - bit > 18e5)) return; kaydet(); t0 = Date.now(); id = "g" + t0; sn = 0; sl = 0; P = {}; B = {}; }
     setInterval(function () {
       if (document.hidden || Date.now() - son > 300000) return;
       gunDon(); sn += 5; bit = Date.now();
       var el = document.elementFromPoint(innerWidth / 2, innerHeight / 2), sy = el && el.closest && el.closest(".sayfa");
-      var yeni = sy && sy.dataset.p && !P[sy.dataset.p]; if (yeni) P[sy.dataset.p] = 1;
+      var p = sy && sy.dataset.p, yeni = false;
+      /* sayfa okuma süresinin üçte biri kadar ekranda kalınca okunmuş sayılır (oku/sure.js: gerek); kaydırıp geçilen sayılmaz */
+      if (p) { B[p] = (B[p] || 0) + 5; yeni = !P[p] && window.HPSure && B[p] >= HPSure.gerek(sy); if (yeni) P[p] = 1; }
       if (yeni || sn % 30 === 0) kaydet();   /* yeni sayfa hemen yazılır: üst şeritte sayfa sayısı var */
     }, 5000);
     document.addEventListener("visibilitychange", function () { if (document.hidden) kaydet(); else aktif(); });
@@ -4240,11 +4246,11 @@ HPTon.uygula();
   katmanla();
 })();
 </script>
-<script src="../oku/sure.js?v=20261227e"></script>
+<script src="../oku/sure.js?v=20261227h"></script>
 <script src="../oku/takip.js?v=20261226a"></script>
 <script src="../oku/aile.js?v=20261226b"></script>
-<script src="../oku/silsor.js?v=20261227a"></script>
-<script src="../oku/bildirim.js?v=20261227l"></script>
+<script src="../oku/silsor.js?v=20261227b"></script>
+<script src="../oku/bildirim.js?v=20261227p"></script>
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261226c";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/guncel.js?v=20261227d"></script>
 </body>

@@ -208,6 +208,8 @@
     }
     return out + esc(t.slice(i));
   }
+  /* mesaj.js: bildirimden açılan mesaj burada yeniden çıkmasın */
+  window.HPMesajKart = { linkli: linkli, gor: function (id) { msGor["m:" + id] = BUGUN; LSs("hp_msj_gor", JSON.stringify(msGor)); } };
   function mesajlar() {
     var ad = LSg("hp_oku_ad"), api = (window.HP_APILER || [])[0];
     if (!ad || !api) return Promise.resolve([]);
@@ -279,7 +281,7 @@
       D.innerHTML = h;
       var k = D.querySelector(".k");
       var b = k.querySelectorAll(".b:not(.kp)"), kp = k.querySelector(".kp");
-      if (kp) kp.onclick = function () { sonraki(); };            /* Kapat: bu kart kapanır, sıradaki gelir */
+      if (kp) kp.onclick = function () { if (/^m:/.test(x.id) && window.HPMesaj) HPMesaj.okundu(x.id.slice(2)); sonraki(); };            /* Kapat: bu kart kapanır, sıradaki gelir */
       if (b[0]) b[0].onclick = function () { hepsi(); if (x.git) location.href = x.git; };
       if (x.R) k.onclick = function (e) {
         if (e.target.closest("button,a")) return; clearTimeout(z); var su = k.querySelector(".sure"), kl = k.querySelector(".kl"); if (su) su.remove();
@@ -312,7 +314,7 @@
     var ana = document.getElementById("liste"), ekr = ana ? ana.getAttribute("data-ekran") || "" : "giris";
     var liste = ana && ana.querySelector("a.yer.hs"), kayitsiz = ekr === "kayitsiz";
     var gz = function (id) { var e = document.getElementById(id); return e && !e.hidden && getComputedStyle(e).display !== "none"; };
-    var mesgul = (window.HPKurAcik && HPKurAcik()) || document.querySelector(".hpAyar,.hpSoru") || gz("yaSoru") || gz("yeral") || gz("kayitBilgi") || gz("kurtarif") || document.hidden;
+    var mesgul = (window.HPKurAcik && HPKurAcik()) || document.querySelector(".hpAyar,.hpSoru") || gz("yaSoru") || gz("yeral") || gz("kayitBilgi") || gz("kurtarif") || gz("mKart") || document.hidden;
     if (!M.goster("gunluk_kart")) return;
     /* giriş ekranında isim yazılırken ne kadar beklenirse beklensin: okuma ekranına geçilince kart açılır */
     if (ekr === "giris" || (!liste && !kayitsiz) || mesgul) { setTimeout(bak, 1000); return; }
