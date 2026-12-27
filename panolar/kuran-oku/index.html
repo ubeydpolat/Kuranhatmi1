@@ -64,7 +64,7 @@ HPTon.uygula();
   /* Osman Taha hattı iki dosya hâlinde, değiştirilmeden kullanılır: harfler alt katmanda (NurYazi), harekeler üstteki katmanda (.hk, NurHareke) */
   .metin, .besmele, .sure .ar { position:relative; }
   .sayfa .metin .hk { text-wrap:wrap; }   /* satırlar alttaki katmanla aynı yerden bölünsün: "pretty" yalnız bu katmanda etkili olup son satırlarda harekeleri kaydırıyordu */
-  .hk { position:absolute; inset:0; padding:inherit; margin:0; background:none; font-family:"NurHareke","KuranYazi","Scheherazade New",serif; pointer-events:none; -webkit-user-select:none; user-select:none; }
+  .hk { position:absolute; top:0;right:0;bottom:0;left:0; padding:inherit; margin:0; background:none; font-family:"NurHareke","KuranYazi","Scheherazade New",serif; pointer-events:none; -webkit-user-select:none; user-select:none; }
   .hk .alt, .hk .nk, .hk .no, .hk .osm, .hk .dz, .hk .fars, .hk .cno, .hk .cicek, .hk .alti::after { visibility:hidden; }
   .hk .kay.isaret::before { content:""; display:inline-block; width:.42em; height:.5em; background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 22 26%22%3E%3Cpath d=%22M4 1h14v24l-7-6-7 6z%22 fill=%22%23d9ad3f%22 stroke=%22%238a6410%22 stroke-width=%221.4%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E") center/contain no-repeat; font-size:1em; vertical-align:super; margin-left:2px; visibility:hidden; }
   @font-face { font-family:"KuranYazi"; src:url("scheherazade.woff2") format("woff2"); font-display:swap; }
@@ -95,16 +95,16 @@ HPTon.uygula();
   /* üstte başlık payı bırakılmaz: ilk sayfa doğrudan ekranın üstünden başlar. İlk sayfadan önceki bilgi kartı kendi başına bir ekrandır */
   html.tamS body, html.tamS #icerik { padding-top:0; }
   html.tamS #icerik > .tkp, html.tamS #icerik > .devam { box-sizing:border-box; min-height:var(--tamB); margin:0; align-content:center; padding-top:calc(12px + env(safe-area-inset-top)); }
-  html.tamS .sayfa:is(.mus,.hzS) { box-sizing:border-box; height:var(--tamB); overflow:hidden; margin:0 -10px; border:0; border-radius:0; box-shadow:none; padding:calc(4px + env(safe-area-inset-top)) calc(5px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(5px + env(safe-area-inset-left)); } html.tamS .sayfa:is(.mus,.hzS).uzun { height:auto; overflow:visible; padding-bottom:8px; }
+  html.tamS .sayfa.mus, html.tamS .sayfa.hzS { box-sizing:border-box; height:var(--tamB); overflow:hidden; margin:0 -10px; border:0; border-radius:0; box-shadow:none; padding:calc(4px + env(safe-area-inset-top)) calc(5px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(5px + env(safe-area-inset-left)); } html.tamS .sayfa.mus.uzun, html.tamS .sayfa.hzS.uzun { height:auto; overflow:visible; padding-bottom:8px; }
   /* harfler şeridin kenarına yapışmasın: yazı içeri alınır, şerit gölgeyle iki yana uzar. Satır içi yan boşluk (.serit padding) KULLANMA: Chrome harekeleri kaydırıyor */
-  html.tamS .sayfa:is(.mus,.hzS) .metin { padding:0 8px; } html.tamS .sayfa:is(.mus,.hzS) .serit { box-shadow:8px 0 0 var(--serit), -8px 0 0 var(--serit); }
+  html.tamS .sayfa.mus .metin, html.tamS .sayfa.hzS .metin { padding:0 8px; } html.tamS .sayfa.mus .serit, html.tamS .sayfa.hzS .serit { box-shadow:8px 0 0 var(--serit), -8px 0 0 var(--serit); }
   /* satır cetveli (.izg): bütün sayfalarda satır yüksekliği (--satir, px) ve satır kutuları arasındaki boşluk aynıdır; sure başlığı ve besmele de birer satır tutar */
   html.tamS .sayfa.mus.izg .metin { word-spacing:var(--ara,-.12em); } html.tamS .sayfa.mus.izg .besmele { line-height:var(--satir); height:var(--satir); }
   html.olc .hk { display:none; }   /* ölçerken hareke katmanı hesaba katılmaz: iki kat hızlı */
   html.tamS .sayfa.mus.izg .serit { padding:var(--kutu,.1em) 0; }
   html.tamS .sayfa.mus.izg .metin .serit *, html.tamS .sayfa.mus.izg .hk * { line-height:0; }   /* vakıf işareti ve ayet numarası satırı yükseltmesin */
   html.tamS .sayfa.mus.izg .sure { box-sizing:border-box; height:calc(var(--satir) - 4px); margin:2px 0; padding:0 12px; display:flex; align-items:center; justify-content:center; gap:14px; overflow:hidden; } html.tamS .sayfa.mus.izg .sure .ar { line-height:1.6; }
-  html.tamS .sayfa:is(.mus,.hzS) .sbas { margin-bottom:2px; padding:0 14px 3px; }   /* sure adı ile sayfa no, ortadaki kamera deliğinin iki yanında durur */
+  html.tamS .sayfa.mus .sbas, html.tamS .sayfa.hzS .sbas { margin-bottom:2px; padding:0 14px 3px; }   /* sure adı ile sayfa no, ortadaki kamera deliğinin iki yanında durur */
   html.tamS #ustBant { transition:transform .3s ease, visibility 0s; } html.tamS.oto #ustBant { transform:translateY(-100%); visibility:hidden; transition:transform .3s ease, visibility 0s .3s; }
   .sayfa.akis { margin:0; border-top:0; border-bottom:0; border-radius:0; box-shadow:none; padding-top:0; padding-bottom:0; }
   .sayfa.akis.ilk { border-top:2px solid var(--cerceve); border-radius:10px 10px 0 0; padding-top:14px; }
@@ -166,7 +166,7 @@ HPTon.uygula();
   .kaynak { color:var(--soft); font-size:.78rem; text-align:center; margin-top:18px; line-height:1.5; }
   .kaynak a { color:inherit; }
   .yuk { text-align:center; color:var(--soft); padding:40px 0; }
-  .perde { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:20; display:flex; align-items:flex-end; justify-content:center; }
+  .perde { position:fixed; top:0;right:0;bottom:0;left:0; background:rgba(0,0,0,.45); z-index:20; display:flex; align-items:flex-end; justify-content:center; }
   .perde .kutu { background:var(--card); color:var(--ink); width:100%; max-width:520px; border-radius:22px 22px 0 0; padding:16px 14px calc(16px + env(safe-area-inset-bottom)); max-height:80vh; overflow:auto; }
   .perde h3 { margin:2px 0 12px; text-align:center; }
   .tonS { display:flex; align-items:center; justify-content:center; gap:10px; margin:0 0 14px; }
@@ -286,7 +286,7 @@ HPTon.uygula();
   @media (max-width:385px) { #ustBant .sat { gap:4px; padding-left:5px; padding-right:5px; } #ustBant #vakit, #ustBant #kalan { padding:0 6px; font-size:.86rem; } #ustBant .syfK { padding:0 8px; } }
   @keyframes sbAtla { 0% { transform:scale(1); } 30% { transform:scale(1.6); color:var(--dV); } 65% { transform:scale(.9); } 100% { transform:scale(1); } }
   /* Vakte dokununca ekranı kaplayan namaz vakitleri kartı; kendiliğinden kapanır, Kapat düğmesi de var */
-  #vakitler { display:none; position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.55); align-items:center; justify-content:center; padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  #vakitler { display:none; position:fixed; top:0;right:0;bottom:0;left:0; z-index:50; background:rgba(0,0,0,.55); align-items:center; justify-content:center; padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; transition:opacity .3s; }
   #vakitler.acik { display:flex; }
   #vakitler .vkK { width:100%; max-width:440px; max-height:100%; overflow:auto; background:var(--ust); color:var(--ustyazi); border:1.5px solid var(--altin); border-radius:20px; box-shadow:0 10px 30px rgba(0,0,0,.4); padding:16px 14px 14px; text-align:center; }
@@ -322,7 +322,7 @@ HPTon.uygula();
   #isik .bal { position:absolute; left:50px; margin-top:-18px; white-space:nowrap; background:rgba(15,61,46,.85); color:#fff; border-radius:12px; padding:7px 12px; font-size:.92rem; font-weight:800; display:none; }
   #isik.surukle .bal { display:block; }
   /* Karartma örtüsü (ışık ayarı ve uzun süre dokunulmayınca hafif kararma); dokunmayı engellemez */
-  #karart { position:fixed; inset:0; background:#000; opacity:0; pointer-events:none; z-index:60; transition:opacity .6s; }
+  #karart { position:fixed; top:0;right:0;bottom:0;left:0; background:#000; opacity:0; pointer-events:none; z-index:60; transition:opacity .6s; }
   #hizli .bal { position:absolute; right:50px; margin-top:-18px; white-space:nowrap; background:rgba(15,61,46,.85); color:var(--ustyazi); border-radius:12px; padding:7px 12px; font-size:.92rem; font-weight:800; display:none; }
   #hizli.surukle .bal { display:block; }
   html.tam main { padding-top:14px; }
@@ -376,7 +376,7 @@ HPTon.uygula();
   .tarif label { display:flex; gap:10px; align-items:center; margin:4px 0 12px; font-weight:600; cursor:pointer; }
   .tarif label input { width:22px; height:22px; margin:0; flex:0 0 auto; }
   /* Okundu kutlaması */
-  .kutla { position:fixed; inset:0; z-index:70; display:grid; place-items:center; background:rgba(15,40,30,.0); animation:kzemin 3.4s ease forwards; overflow:hidden; }
+  .kutla { position:fixed; top:0;right:0;bottom:0;left:0; z-index:70; display:grid; place-items:center; background:rgba(15,40,30,.0); animation:kzemin 3.4s ease forwards; overflow:hidden; }
   @keyframes kzemin { 0% { background:rgba(15,40,30,0); } 12% { background:rgba(15,40,30,.55); } 80% { background:rgba(15,40,30,.55); } 100% { background:rgba(15,40,30,0); } }
   .kutla .kt { text-align:center; padding:26px 22px; border-radius:26px; background:var(--card); border:2px solid var(--altin); box-shadow:0 10px 40px rgba(0,0,0,.35); max-width:88vw; animation:kkart 3.4s cubic-bezier(.2,1.4,.4,1) forwards; }
   @keyframes kkart { 0% { transform:scale(.3); opacity:0; } 14% { transform:scale(1.06); opacity:1; } 22% { transform:scale(1); } 82% { transform:scale(1); opacity:1; } 100% { transform:scale(.9); opacity:0; } }
@@ -396,13 +396,13 @@ HPTon.uygula();
   .tkrKart { display:flex; gap:10px; align-items:center; justify-content:space-between; margin:6px 0 10px; padding:8px 12px; border:1.5px dashed var(--altin); border-radius:14px; background:rgba(201,162,74,.10); font-size:.92rem; line-height:1.35; direction:ltr; }
   .tkrKart b { color:var(--vurgu); }
   .tkrKart button { flex:none; border:2px solid #d9ad3f; border-radius:12px; background:var(--dB,#fbf0d6); color:var(--dY,#245e4a); font-weight:800; padding:10px 14px; cursor:pointer; }
-  .tkrMod { position:fixed; inset:0; z-index:40; background:var(--sayfa); display:flex; flex-direction:column; }
+  .tkrMod { position:fixed; top:0;right:0;bottom:0;left:0; z-index:40; background:var(--sayfa); display:flex; flex-direction:column; }
   .tkrUst { display:flex; align-items:center; gap:8px; padding:calc(6px + env(safe-area-inset-top)) 10px 6px; background:var(--ust); color:var(--ustyazi); }
   .tkrUst b { flex:1; text-align:center; font-size:.92rem; line-height:1.2; }
   .tkrUst button { border:1.5px solid rgba(243,227,181,.75); background:rgba(243,227,181,.18); color:#fff4d6; border-radius:999px; height:40px; padding:0 14px; font-size:.95rem; font-weight:800; cursor:pointer; white-space:nowrap; box-shadow:0 1px 4px rgba(0,0,0,.25); }
   .tkrUst button:active { background:rgba(243,227,181,.35); }
   /* Sayaç sıfırlama onayı: sade, sayfa içi kart (tarayıcı penceresi yerine) */
-  .tkrOnay { position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.35); direction:ltr; }
+  .tkrOnay { position:fixed; top:0;right:0;bottom:0;left:0; z-index:60; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.35); direction:ltr; }
   .tkrOnay > div { background:var(--bg, #FFF7EE); color:var(--ink, #222); border-radius:18px; padding:18px 18px 14px; width:min(300px, 84vw); text-align:center; box-shadow:0 8px 30px rgba(0,0,0,.3); }
   .tkrOnay p { margin:0 0 14px; font-size:1.05rem; font-weight:700; }
   .tkrOnay .bt { display:flex; gap:10px; }
@@ -425,7 +425,7 @@ HPTon.uygula();
   :root[data-theme=dark] .tkrSay { border-color:rgba(255,255,255,.45); background:rgba(255,255,255,.10); color:rgba(255,255,255,.92); }
   .tkrUst .tkrEksi { display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; margin-left:8px; width:32px; height:32px; padding:0; box-sizing:border-box; border:2px solid #C62828; border-radius:50%; background:#DFF3E4; color:#C62828; font-size:.8rem; font-weight:900; box-shadow:0 1px 4px rgba(0,0,0,.3); }  /* −1: başlıkta hedef sayının sağında, kırmızı yuvarlak */
   .tkrUst .tkrEksi:active { background:#BFE3C8; }
-  .tkrBitti { position:fixed; inset:0; margin:auto; width:fit-content; height:fit-content; max-width:84vw; box-sizing:border-box; z-index:45; background:var(--card); border:2px solid var(--altin); border-radius:22px; padding:20px 24px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.3); animation:kkart 2.8s cubic-bezier(.2,1.4,.4,1) forwards; pointer-events:none; }
+  .tkrBitti { position:fixed; top:0;right:0;bottom:0;left:0; margin:auto; width:fit-content; height:fit-content; max-width:84vw; box-sizing:border-box; z-index:45; background:var(--card); border:2px solid var(--altin); border-radius:22px; padding:20px 24px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.3); animation:kkart 2.8s cubic-bezier(.2,1.4,.4,1) forwards; pointer-events:none; }
   .tkrBitti b { display:block; font-size:1.6rem; color:var(--ust); margin-bottom:4px; }
   :root[data-theme=dark] .tkrBitti b { color:var(--altin); }
   .tkrIc.tazele { animation:tazele .35s ease; }
@@ -521,6 +521,7 @@ HPTon.uygula();
     setTimeout(function () { if (!document.querySelector(".tkrMod")) document.documentElement.classList.remove("ortakMod"); }, 6000);   /* açılamazsa sayfa boş kalmasın */
   }
 </script>
+<style>/* Eski telefonlar (Chrome 87 / iOS 14.5 öncesi) "inset" tanımaz: pencereler ekranın dışında kalıyordu. oku/*.js pencereleri burada yerleştirilir; sayfalarda inset:0 yerine top/right/bottom/left yazılır */@supports not (inset:0){#gKart,.hpAyar,.hpBuy,.hpSoru,.kpanel,.tonP,#hkSoru,#shSoru,.silS,#yaSoru,#yeral{top:0;right:0;bottom:0;left:0}}</style>
 </head>
 <body>
 <header><div class="ic">
@@ -1694,7 +1695,7 @@ HPTon.uygula();
     if (ev.target.closest("button, a")) return;
     var simdi = Date.now();
     if (simdi - sonTik < 350) return;   /* çift dokunuş tek dokunuş sayılır */
-    sonTik = simdi; if (document.querySelector("#icerik .sayfa:is(.mus,.hzS)") && !ev.target.closest("summary")) tik = { z: simdi, x: ev.clientX, y: ev.clientY };
+    sonTik = simdi; if (document.querySelector("#icerik .sayfa.mus, #icerik .sayfa.hzS") && !ev.target.closest("summary")) tik = { z: simdi, x: ev.clientX, y: ev.clientY };
     /* düğmeler açıkken dokununca hepsi hemen kapanır; değilse başlık, kaydırma ve ışık düğmeleri birkaç saniye görünür */
     if (!otoGizli() && document.querySelector("#okKon.acik") && simdi - (window.koDurdu || 0) > 700) { otoGizle(); if (window.konGizle) window.konGizle(); return; }
     otoGoster(); if (window.cubukGoster) window.cubukGoster();
@@ -3399,7 +3400,7 @@ HPTon.uygula();
        Her mushaf sayfası ekran boyunda durur; yazı sayfa ekranı dolduracak kadar büyür ya da küçülür
        (büyüme seçilen boyun en çok 1,6 katı). Satır arası da biraz daraltılır ki yazıya yer kalsın.
        En küçük boyda da sığmayan sayfa ("uzun") eskisi gibi ekran ekran çevrilir. */
-    var TAMK = 15, TAMS = "#icerik .sayfa:is(.mus,.hzS)", TAMAD = window.koTamK || "hp_tam_sayfa", tamAcik = false; try { tamAcik = localStorage.getItem(TAMAD) === "1"; } catch (e) {}
+    var TAMK = 15, TAMS = "#icerik .sayfa.mus, #icerik .sayfa.hzS", TAMAD = window.koTamK || "hp_tam_sayfa", tamAcik = false; try { tamAcik = localStorage.getItem(TAMAD) === "1"; } catch (e) {}
     function musL() { return [].slice.call(document.querySelectorAll(TAMS)); }
     /* çevrilen ekranlar: mushaf sayfaları ve ilk sayfadan önceki bilgi kartı ("Kaldığınız yer", kalan yer vb.) */
     function ekranL() { return [].slice.call(document.querySelectorAll("#icerik > .tkp, #icerik > .devam, " + TAMS)); }
@@ -3595,7 +3596,7 @@ HPTon.uygula();
     /* Ekranda görünen bölümlerin ve yarım satır örtülerinin kopyası */
     function goruntu(bas) {
       ortuleriYerlestir();
-      var k = document.createElement("div"); k.style.cssText = "position:absolute;inset:0;z-index:0;overflow:hidden;background:var(--bg)"; if (window.HPArk) HPArk.parca(k, 0, bas);   /* z-index:0: yarım satır örtüleri öbür kartın üstüne taşmaz */
+      var k = document.createElement("div"); k.style.cssText = "position:absolute;top:0;right:0;bottom:0;left:0;z-index:0;overflow:hidden;background:var(--bg)"; if (window.HPArk) HPArk.parca(k, 0, bas);   /* z-index:0: yarım satır örtüleri öbür kartın üstüne taşmaz */
       [].slice.call(document.querySelectorAll("#icerik > *")).concat(mUst, mAlt).forEach(function (e) {
         var b = e.getBoundingClientRect(); if (!b.height || b.bottom <= bas || b.top >= innerHeight) return;
         var c = e.cloneNode(true); c.removeAttribute("id"); [].forEach.call(c.querySelectorAll("[id]"), function (x) { x.removeAttribute("id"); });
@@ -3617,7 +3618,7 @@ HPTon.uygula();
     function kivrimOyna(K, giden, gelen, ileri, sure) {
       var W = K.offsetWidth, H = K.offsetHeight, UZ = 200, bitis = { onfinish: null }, t0 = performance.now(), arka = giden.cloneNode(true);
       var parca = function (css) { var e = document.createElement("div"); e.style.cssText = "position:absolute;pointer-events:none;" + css; return e; };
-      arka.appendChild(parca("inset:0;z-index:6;background:var(--sayfa);opacity:.86"));
+      arka.appendChild(parca("top:0;right:0;bottom:0;left:0;z-index:6;background:var(--sayfa);opacity:.86"));
       var en = "left:" + -UZ + "px;width:" + (W + 2 * UZ) + "px;";
       var golge = parca(en + "top:0;height:46px;transform-origin:50% 0;background:linear-gradient(rgba(40,25,5,.42),rgba(40,25,5,.14) 40%,transparent)");
       var kat = parca(en + "top:-64px;height:64px;transform-origin:50% 100%;background:linear-gradient(0deg,rgba(60,40,10,.34),rgba(60,40,10,.06) 22%,rgba(255,255,255,.16) 45%,rgba(60,40,10,.07) 75%,transparent)");
@@ -3689,7 +3690,7 @@ HPTon.uygula();
       var yol = h - simdi, sure = gecisSure(tur) * Math.max(.5, Math.min(1, Math.sqrt(Math.abs(yol) / K.offsetHeight)));
       var egri = hiz ? "cubic-bezier(.25," + Math.max(.25, Math.min(.95, .25 * Math.abs(hiz) * sure / Math.max(1, Math.abs(yol)))).toFixed(2) + ",.3,1)" : "cubic-bezier(.4,.1,.25,1)";
       var o = { duration: sure, easing: egri, fill: "both" }, los = document.createElement("div");
-      los.style.cssText = "position:absolute;inset:0;background:#281905;opacity:0";
+      los.style.cssText = "position:absolute;top:0;right:0;bottom:0;left:0;background:#281905;opacity:0";
       eski.style.transform = "translateY(" + -kayik + "px)";
       yeni.style.boxShadow = "0 " + (yol > 0 ? -6 : 6) + "px 22px rgba(60,35,5,.28)"; yeni.style.willChange = "transform";
       [eski, los, yeni].forEach(function (e) { K.appendChild(e); });
@@ -3729,17 +3730,17 @@ HPTon.uygula();
       K.appendChild(eski); document.body.appendChild(K); kartK = K; yanDon = y0;
       scrollTo(0, h); var yeni = goruntu(bas), W = K.offsetWidth, H = K.offsetHeight;
       var kutu = function (css) { var e = document.createElement("div"); e.style.cssText = "position:absolute;pointer-events:none;" + css; return e; };
-      var sahne = kutu("inset:0;" + (SAGA ? "transform:scaleX(-1);" : "")), yaprak = function (g) { var e = kutu("inset:0;z-index:0;overflow:hidden"); if (SAGA) g.style.transform = "scaleX(-1)"; e.appendChild(g); return e; };
+      var sahne = kutu("top:0;right:0;bottom:0;left:0;" + (SAGA ? "transform:scaleX(-1);" : "")), yaprak = function (g) { var e = kutu("top:0;right:0;bottom:0;left:0;z-index:0;overflow:hidden"); if (SAGA) g.style.transform = "scaleX(-1)"; e.appendChild(g); return e; };
       var E = yaprak(eski), Y = yaprak(yeni), giden = ileri ? E : Y, gelen = ileri ? Y : E, ciz;
       K.appendChild(sahne);
-      var los = kutu("inset:0;z-index:0;background:#281905;opacity:0");
+      var los = kutu("top:0;right:0;bottom:0;left:0;z-index:0;background:#281905;opacity:0");
       if (tur === "kart") {
         [E, los, Y].forEach(function (e) { sahne.appendChild(e); });
         Y.style.boxShadow = (ileri ? -6 : 6) + "px 0 22px rgba(60,35,5,.28)"; Y.style.willChange = "transform";
         ciz = function (q) { Y.style.transform = "translateX(" + (ileri ? 1 : -1) * (1 - q) * (W + 24) + "px)"; los.style.opacity = .1 * q; };
       } else if (tur === "kivrim") {
         var arka = giden.cloneNode(true), UZ = 200;
-        arka.appendChild(kutu("inset:0;z-index:6;background:var(--sayfa);opacity:.86"));
+        arka.appendChild(kutu("top:0;right:0;bottom:0;left:0;z-index:6;background:var(--sayfa);opacity:.86"));
         var golge = kutu("left:0;top:" + -UZ + "px;width:46px;height:" + (H + 2 * UZ) + "px;transform-origin:0 50%;background:linear-gradient(90deg,rgba(40,25,5,.42),rgba(40,25,5,.14) 40%,transparent)");
         var kat = kutu("left:-64px;top:" + -UZ + "px;width:64px;height:" + (H + 2 * UZ) + "px;transform-origin:100% 50%;background:linear-gradient(270deg,rgba(60,40,10,.34),rgba(60,40,10,.06) 22%,rgba(255,255,255,.16) 45%,rgba(60,40,10,.07) 75%,transparent)");
         var kenar = kutu("left:0;top:0;width:16px;height:" + H + "px;transform-origin:0 0;background:linear-gradient(90deg,rgba(40,25,5,.3),transparent)");
