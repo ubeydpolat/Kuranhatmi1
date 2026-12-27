@@ -254,6 +254,7 @@ window.HPAra = (function () {
     ["gecis", "Sayfa geçişi", "Kıvrılan sayfa, hız, yön", "sayfa çevirme efekt animasyon hız sağa sola yukarı aşağı", "a"],
     ["tam", "Tam sayfa görünümü", "Yazıya iki kez dokununca açılır", "tam ekran sayfa mushaf büyüt", "a"],
     ["satir", "Satır arası", "Dar, orta, geniş", "satır aralığı boşluk geniş dar", "a"],
+    ["hiza", "Satır hizalama", "Ortala, iki yana doldur, sola, sağa yasla", "satır hizala yasla ortala doldur sağa sola iki yana kenar", "a"],
     ["renk", "Renkli satır", "Satırların arkasındaki renkli şerit", "satır rengi şerit", "a"],
     ["yazi", "Yazı tipi", "Latince ve Osmanlıca kitapların yazısı", "font harf rika nesih osman taha literata yazı stili", "a"],
     ["sure", "Okuma süresi", "Bugünkü süre ve günlük hedef", "dakika saat hedef ne kadar okudum süre", "a"],

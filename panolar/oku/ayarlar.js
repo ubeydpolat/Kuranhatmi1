@@ -27,6 +27,11 @@ window.HPAyarlar = (function () {
   var RENK_TUR = SATIR_TUR.slice(1), renkNe = function (tur) { return al("hp_renk_satir_" + tur) === "1" ? 1 : 0; };
   var renkOzet = function () { return RENK_TUR.map(function (t) { return t[1].split(" ")[0] + " " + (renkNe(t[0]) ? "Açık" : "Kapalı"); }).join(" · "); };
 
+  /* satır hizalama: Risale'de düz yazının yaslanması (risale-oku, rkHiza; liste orada da aynıdır) */
+  var HIZA = [["", "Ortala"], ["dol", "İki yana doldur"], ["sol", "Sola yasla"], ["sag", "Sağa yasla"]];
+  var hizaNe = function (tur) { var v = al("hp_hiza_" + tur); return HIZA.filter(function (h) { return h[0] === v; })[0] || HIZA[0]; };
+  var hizaOzet = function () { return RENK_TUR.map(function (t) { return t[1].split(" ")[0] + " " + hizaNe(t[0])[1]; }).join(" · "); };
+
   /* Osmanlıca kitapların yazısı (risale-oku, rkOsmYazi; liste orada da aynıdır) */
   var OSM = [["nesih", "Nesih"], ["acik", "Açık nesih"], ["rika", "Rika"], ["taha", "Osman Taha"]];
   var osmYazi = function () { var v = al("hp_osm_yazi"); return OSM.filter(function (y) { return y[0] === v; })[0] || OSM[0]; };
@@ -88,6 +93,16 @@ window.HPAyarlar = (function () {
     yaz();
   }
 
+  function hizaPanel(A, bitti) {
+    var P = A.pencere("Satır hizalama", 1), ic = P.ic;
+    ic.innerHTML = RENK_TUR.map(function (t) {
+      return '<div class="ayAlt">' + t[1] + '</div><div class="aySec" role="group" aria-label="' + t[1] + '" data-tur="' + t[0] + '">' + HIZA.map(function (h) { return '<button type="button" data-s="' + h[0] + '">' + h[1] + "</button>"; }).join("") + "</div>"; }).join("") +
+      bilgi("☰", "Kitap açıkken ☰ Menü'den “Satır hizalama”ya dokunun; yalnız açık olan kitabın türünü değiştirir. Başlıklar, ayetler ve şiirler ortada kalır.");
+    var yaz = function () { [].forEach.call(ic.querySelectorAll("[data-tur]"), function (k) { sec(k, "s", hizaNe(k.dataset.tur)[0]); }); bitti(); };
+    ic.onclick = function (e) { var b = e.target.closest("button[data-s]"); if (b) { koy("hp_hiza_" + b.parentNode.dataset.tur, b.dataset.s); yaz(); } };
+    yaz();
+  }
+
   function yaziPanel(A, bitti) {
     var P = A.pencere("Yazı tipi", 1), ic = P.ic;
     ic.innerHTML = '<div class="ayAlt">Latince kitaplar</div><div class="aySec tek" role="group" aria-label="Latince kitaplar">' + LATIN.map(function (y) { return '<button type="button" data-l="' + y[0] + '"' + (y[0] ? ' style="font-family:L' + y[0] + ',system-ui;font-size:1.1rem;font-weight:500"' : "") + ">" + y[1] + "</button>"; }).join("") + "</div>" +
@@ -105,9 +120,10 @@ window.HPAyarlar = (function () {
     var g = A.satir("📖", "Sayfa geçişi", null, function () { gecisPanel(A, gYaz); }, "-"), gYaz = alt(g, function () {
       return GECIS.filter(function (x) { return x[0] === gecis(); })[0][1] + " · " + (yan() ? "sağa-sola" : "yukarı-aşağı"); });
     var s = A.satir("↕", "Satır arası", null, function () { satirPanel(A, sYaz); }, "-"), sYaz = alt(s, function () { return satirOzet(); });
+    var h = A.satir("☰", "Satır hizalama", null, function () { hizaPanel(A, hYaz); }, "-"), hYaz = alt(h, hizaOzet);
     var n = A.satir("▤", "Renkli satır", null, function () { renkPanel(A, nYaz); }, "-"), nYaz = alt(n, renkOzet);
     var o = A.satir("Aa", "Yazı tipi", null, function () { yaziPanel(A, oYaz); }, "-"), oYaz = alt(o, function () { return "Latince " + latinYazi()[1].replace(" yazı", "") + " · Osmanlıca " + osmYazi()[1]; });
-    gYaz(); sYaz(); nYaz(); oYaz(); P.ic.appendChild(g); P.ic.appendChild(s); P.ic.appendChild(n); P.ic.appendChild(o);
+    gYaz(); sYaz(); hYaz(); nYaz(); oYaz(); P.ic.appendChild(g); P.ic.appendChild(s); P.ic.appendChild(h); P.ic.appendChild(n); P.ic.appendChild(o);
     if (window.HPSure) P.ic.appendChild(A.satir("⏱", "Okuma süresi", null, HPSure.panel, "Günlük hedef, okurken gösterme"));
     if (window.HPYedek) { var y = A.satir("☁️", "Yedekleme", null, function () { HPYedek.panel(A, yYaz); }, "-"), yYaz = alt(y, HPYedek.durum); yYaz(); P.ic.appendChild(y); }   /* yedek.js */
     ek.forEach(function (r) { P.ic.appendChild(r); });
@@ -123,6 +139,6 @@ window.HPAyarlar = (function () {
     ".ayKis .ayR{flex:none;min-width:44px;box-sizing:border-box;padding:7px 9px;border:1.5px solid #d9ad3f;border-radius:10px;text-align:center;font-weight:700;white-space:nowrap}";
   document.head.appendChild(st);
   /* tek ayarın penceresi (ara.js) */
-  function panel(tur, A) { ({ gecis: gecisPanel, satir: satirPanel, renk: renkPanel, yazi: yaziPanel })[tur](A, function () {}); }
+  function panel(tur, A) { ({ gecis: gecisPanel, satir: satirPanel, renk: renkPanel, hiza: hizaPanel, yazi: yaziPanel })[tur](A, function () {}); }
   return { ac: ac, panel: panel };
 })();

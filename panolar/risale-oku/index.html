@@ -11,7 +11,7 @@
 <script src="../oku/arka.js?v=20261226a"></script>
 <script src="../oku/silsor.js?v=20261227a"></script>
 <script src="../oku/bolum.js?v=20261226a"></script>
-<script src="../oku/ara.js?v=20261227n"></script>
+<script src="../oku/ara.js?v=20261227p"></script>
 <script src="../oku/tamsor.js?v=20261225b"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
 <script src="lugat.js?v=20261227a"></script>
@@ -146,6 +146,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .yonD { animation:yonD 1.6s ease-in-out infinite alternate; } .yonY { animation:yonY 1.6s ease-in-out infinite; } @keyframes yonD { from { transform:translateY(-6px); } to { transform:translateY(6px); } } @keyframes yonY { from { transform:translateX(14px); opacity:.2; } 40% { opacity:1; } to { transform:translateX(-14px); opacity:.2; } }
   @media (prefers-reduced-motion:reduce) { .yonD, .yonY { animation:none; } }
   .yonA { display:grid; grid-template-columns:1fr 1.4fr; gap:10px; margin-top:12px; } .yonA button { min-height:50px; border:1.5px solid var(--altin); border-radius:14px; background:transparent; color:var(--ink); font:700 1.05rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; cursor:pointer; } .yonA .yonT { grid-column:1/-1; min-height:46px; border-color:var(--line); font-weight:600; font-size:1rem; } .yonA .su { background:var(--altin); color:#2a1d06; }
+  .hizP .gecS button { display:flex; align-items:center; gap:10px; min-height:54px; padding:6px 12px; text-align:left; } .hizP svg { flex:none; }
   .gecS button.su { border-color:var(--altin); box-shadow:0 0 0 1.5px var(--altin); }
   .gecH { display:flex; align-items:center; justify-content:center; gap:14px; margin-top:12px; font:600 1rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
   .gecH button { width:52px; height:44px; border:1.5px solid var(--altin); border-radius:12px; background:transparent; color:var(--ink); font-size:1.4rem; line-height:1; cursor:pointer; } .gecH b { min-width:1.2em; text-align:center; font-size:1.3rem; }
@@ -206,6 +207,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .hrfG { position:relative; margin:-4px -7px -4px 0; border:1px solid #d9ad3f; border-radius:8px; background:var(--card); color:var(--dY); font:800 .82rem/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding:3px 9px; cursor:pointer; white-space:nowrap; }
   .hrfG::after { content:""; position:absolute; inset:-9px -8px; }
   .metinD { color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; text-align:center; font-size:var(--yazi2,19px); line-height:var(--satir2,1.85); font-weight:600; }
+  /* Satır hizalama (isteğe bağlı, hp_hiza_latin / _osm): yalnız düz yazı. Başlık, hitab, Arapça ibare, şiir ve imza (.ort, .im) ortada kalır */
+  html[data-hiza=sol] .sayfa:not(.kapak) .metinD { text-align:left; } html[data-hiza=sag] .sayfa:not(.kapak) .metinD { text-align:right; } html[data-hiza=dol] .sayfa:not(.kapak) .metinD { text-align:justify; }
+  html[data-hiza] .sayfa .metinD :is(p.ort, p.klb, .bs1, .bs2, .im, .arM, .resim) { text-align:center; }
+  .metinD .im { display:block; }
   /* Renkli satır (isteğe bağlı): satırların arkasına Kur'an'daki gibi tam genişlikte renkli şerit. Şeritlerin yeri ölçülüp --rs'e yazılır (renkli satır betiği) */
   html.renkS .sayfa:not(.kapak) .metinD { position:relative; isolation:isolate; }
   html.renkS .sayfa:not(.kapak) .metinD::before { content:""; position:absolute; z-index:-1; top:0;right:0;bottom:0;left:0 -6px; background:var(--serit); clip-path:var(--rs,inset(50%)); pointer-events:none; }
@@ -464,6 +469,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     "↕":"<path d=\"M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4\"/>",
     "▤":"<path d=\"M4 5h16M4 12h16M4 19h16\" stroke-width=\"4\"/>",
     "⇔":"<path d=\"M4 6h16M7 12h10M4 18h16\"/>",
+    "☰":"<path d=\"M4 5h16M4 10h11M4 15h16M4 20h8\"/>",
     "Aa":"<path d=\"M5 19 12 4l7 15M7.5 14h9\"/>",
     "📖":"<path d=\"M12 6C9 4 6 4 3 4.5v14c3-.5 6-.5 9 1.5 3-2 6-2 9-1.5v-14C18 4 15 4 12 6zM12 6v14\"/>",
     "🕋":"<path d=\"M4 7l8-3 8 3v11l-8 3-8-3zM4 11l8 3 8-3\"/>",
@@ -726,10 +732,18 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     return '<button type="button" class="hBtn" aria-expanded="false" aria-label="Haşiyeyi aç/kapat" data-hid="h' + hParcaNo + '"></button><span class="hTxt" id="h' + hParcaNo + '" hidden>' + ic + "</span>";
   }
   function parcaYaz(t, sagdan) {
-    return hasiyeParcala(t).map(function (prc) {
+    return satirSonu(hasiyeParcala(t).map(function (prc) {
       if (!prc.h) return arapSar(prc.t, sagdan);
       return hasiyeYaz(arapSar(prc.t, sagdan));
-    }).join("").replace(/[ \u00A0]*\n\s*(?=\S)/g, '<span class="sb">$&</span>');   /* metindeki satır sonu: mektup imzası ve *** ayrı paragraf gibi durur, harf sırası değişmez */
+    }).join(""));
+  }
+  function satirSonu(h) {
+    return h.replace(/[ \u00A0]*\n\s*(?=\S)/g, '<span class="sb">$&</span>').split(/(?=<span class="sb">)/).map(function (h) {
+      /* paragrafın sonundaki imza satırı kendi kutusunda (.im): yazı yana yaslanınca o ortada kalır */
+      var m = /^(<span class="sb">[^<]*<\/span>)([^]+)$/.exec(h); if (!m) return h;
+      var y = m[2].replace(/<[^>]*>/g, "").trim(), ac = (m[2].match(/<span/g) || []).length, kap = (m[2].match(/<\/span/g) || []).length;
+      return y.length > 60 || /^[-–—]/.test(y) || ac !== kap || /<button/.test(m[2]) ? h : m[1] + '<span class="im">' + m[2] + "</span>";
+    }).join("");   /* metindeki satır sonu: mektup imzası ve *** ayrı paragraf gibi durur, harf sırası değişmez */
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest(".hBtn"); if (!b) return;
@@ -879,6 +893,30 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       function pencere() { yaziPencere(YAZI.map(function (y) { return y.concat(aile(y[0])); }), ne, function (v) { LS.set("hp_latin_yazi", v); kur(); }); }
       addEventListener("pageshow", function (e) { if (e.persisted) kur(); });   /* Ayarlar'da değiştirilip kitaba geri dönülünce */
       return { kur: kur, pencere: pencere, ad: function () { var v = ne(); return YAZI.filter(function (y) { return y[0] === v; })[0][1].replace(" yazı", ""); } };
+    })();
+    /* Satır hizalama: Latince ve Osmanlıca kitapların ayrı kaydı (hp_hiza_latin / _osm; başlangıçta ortalı) */
+    window.rkHiza = (function () {
+      var kok = document.documentElement, HIZA = [["", "Ortala", "M4 6h16M7 12h10M5 18h14"], ["dol", "İki yana doldur", "M4 6h16M4 12h16M4 18h16"], ["sol", "Sola yasla", "M4 6h16M4 12h9M4 18h13"], ["sag", "Sağa yasla", "M4 6h16M11 12h9M7 18h13"]];
+      function anahtar() { return "hp_hiza_" + (kok.classList.contains("osm") ? "osm" : "latin"); }
+      function ne() { var v = LS.get(anahtar()); return HIZA.some(function (h) { return h[0] === v; }) ? v : ""; }
+      function kur() {
+        var v = ne(); if (v === (kok.dataset.hiza || "")) return;
+        var y = document.querySelector("#icerik .sayfa") ? yerTut() : null;
+        if (v) kok.dataset.hiza = v; else delete kok.dataset.hiza;
+        if (y) boyUygula(y);
+      }
+      function pencere() {
+        if (document.querySelector(".hizP")) return;
+        var p = document.createElement("div"), hazir = false; p.className = "perde gecP hizP";
+        p.innerHTML = '<div class="kutu" role="dialog" aria-modal="true" aria-label="Satır hizalama"><h3>Satır hizalama</h3><div class="gecS">' + HIZA.map(function (h) {
+          return '<button type="button" data-h="' + h[0] + '"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="' + h[2] + '"/></svg><span>' + h[1] + "</span></button>"; }).join("") + "</div></div>";
+        var goster = function () { p.querySelectorAll("button[data-h]").forEach(function (b) { var su = b.dataset.h === ne(); b.classList.toggle("su", su); b.setAttribute("aria-pressed", su); }); };
+        p.addEventListener("pointerdown", function () { hazir = true; });
+        p.onclick = function (e) { var b = e.target.closest("button[data-h]"); if (b) { LS.set(anahtar(), b.dataset.h); kur(); goster(); } else if (hazir && e.target === p) p.remove(); };
+        goster(); document.body.appendChild(p);
+      }
+      addEventListener("pageshow", function (e) { if (e.persisted) kur(); });   /* Ayarlar'da değiştirilip kitaba geri dönülünce */
+      return { kur: kur, pencere: pencere, ad: function () { var v = ne(); return HIZA.filter(function (h) { return h[0] === v; })[0][1]; } };
     })();
     var pinch = null, pinchSon = 0;
     function pMesafe(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
@@ -1836,6 +1874,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     /* bölüm başlıkları: içindekilerde olanların yeri (bolumYeri) ve metinden tanınanlar */
     var HPB = window.HPBaslik || { bul: function () { return null; }, yerler: function () { return new Map(); } };   /* baslik.js inemediyse (internet yok) kitap yine açılır */
     var OSM = kitap.osm; if (OSM) { document.documentElement.classList.add("osm"); rkSatOsm(); rkSaga(); rkOsmYazi.kur(); } else rkYazi.kur();
+    rkHiza.kur();
     var bolumYeri = OSM ? osmYerler(kitap) : HPB.yerler(kitap), basYer = {}, enUst = kitap.icindekiler || [];
     bolumYeri.forEach(function (y, n) { var a = y.s + "/" + y.ix; if (y.off < 4 && y.son > 1 && !(basYer[a] && basYer[a].son >= y.son)) basYer[a] = { son: y.son, buyuk: enUst.indexOf(n) >= 0 }; });
     /* paragrafın içinde kalmış büyük harfli başlık ("… tekrar değildir. DÖRDÜNCÜ KATRE: Kur'anın…") */
@@ -1859,6 +1898,14 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     }
     /* besmele, selâm, hitab satırı: veride işaretli (klb) ya da yazılışından tanınan */
     function hitabMi(sf, ix) { return !!(sf.klb && sf.klb.indexOf(ix) >= 0) || !!(HPB.hitab && HPB.hitab((sf.l || sf.m)[ix])); }
+    /* Satır hizalama yalnız düz yazıya uygulanır; bütünü Arapça olan paragraf, imza, ***, parantezli kısa satır ve şiir (peş peşe en az üç kısa satır) ortada kalır */
+    function ortadaMi(sf, ix) {
+      var L = sf.l || sf.m, p = L[ix], misra = function (t) { return t != null && t.length > 11 && t.length <= 75 && !/^\s*[-–—\d]|:\s*$/.test(t); };
+      if (sagdanMi(p)) return true;
+      if (p.split("\n").every(function (t) { t = t.trim(); return /^\(.*\)\.?$/.test(t) ? t.length <= 120 : t.length <= 60 && !/^[-–—]|[.!?:;,…]["'”’»)]*$/.test(t); })) return true;
+      if (!misra(p)) return false;
+      var n = 1, i; for (i = ix - 1; misra(L[i]); i--) n++; for (i = ix + 1; misra(L[i]); i++) n++; return n > 2;
+    }
     function osmParagraf(sf, ix) {
       var p = sf.m[ix], b = sf.b[ix], ic = sf.i && sf.i[ix], sinif = "", duz = function (x, y) {
         var o = "", j = x;
@@ -1872,9 +1919,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (b) {
         sinif = b.buyuk ? "bs1" : "bs2";
         if (!b.tam) { h = '<span class="' + (b.ic ? "bsI" : sinif + " bsT") + '">' + esc(p.slice(0, b.n)) + "</span>"; bas = b.n; sinif = ""; }
-      } else if (hitabMi(sf, ix)) sinif = "klb";
+      } else if (hitabMi(sf, ix)) sinif = "klb"; else if (ortadaMi(sf, ix)) sinif = "ort";
       if (ic) { h += yaz(bas, ic[0]) + '<span class="bs2 bsT">' + esc(p.slice(ic[0], ic[1])) + "</span>"; bas = ic[1]; }
-      return '<p dir="rtl" lang="ota" data-ix="' + ix + '"' + (sinif ? ' class="' + sinif + '"' : "") + ">" + h + yaz(bas, p.length) + "</p>";
+      return '<p dir="rtl" lang="ota" data-ix="' + ix + '"' + (sinif ? ' class="' + sinif + '"' : "") + ">" + satirSonu(h + yaz(bas, p.length)) + "</p>";
     }
     /* Basılan Osmanlıca kelimenin Latin harfli karşılığı: iki metin boşluklardan aynı sayıda parçaya ayrılır */
     function osmLatin(sf, ix, off, len) {
@@ -1894,7 +1941,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var d = document.createElement("div"); d.className = "sayfa bekler" + (sf.kapak ? " kapak" : ""); d.id = "s" + sf.s; d.setAttribute("data-s", sf.s);
       d.innerHTML = '<div class="sbas"><span>' + (sf.kapak ? "Kapak" : HPBolum.sayfa(KOD, sf.s)) + '</span><span style="display:flex;gap:10px"><span class="isim">' + HPIsaretSim + ' işaretli</span>' + (sf.kapak || !HARF_ES ? "" : '<button type="button" class="hrfG">⇄ ' + (OSM ? "Latince" : "Osmanlıca") + "</button>") + '</span></div><div class="metinD">' + sf.m.map(function (p, ix) {
         if (OSM) return osmParagraf(sf, ix);
-        var b = sf.kapak ? null : baslikYaz(p, sf.s, ix), sinif = sf.kapak ? "k" + ix : b && b.sinif || (hitabMi(sf, ix) ? "klb" : "");
+        var b = sf.kapak ? null : baslikYaz(p, sf.s, ix), sinif = sf.kapak ? "k" + ix : b && b.sinif || (hitabMi(sf, ix) ? "klb" : ortadaMi(sf, ix) ? "ort" : "");
         return '<p data-ix="' + ix + '"' + (sagdanMi(p) ? ' dir="rtl"' : "") + (sinif ? ' class="' + sinif + '"' : "") + ">" + (sf.kapak ? arapSar(p, sagdanMi(p)) : b ? b.ic : icBaslik(parcaYaz(p, sagdanMi(p)))) + "</p>";
       }).join("") + "</div>";
       if (window.HPResim) HPResim.koy(KOD, sf.s, d, sf.l || sf.m, kitap.sur ? sf.rs || {} : null);
@@ -3621,6 +3668,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       ["⇄", "Latinceye geç", function () { rkHarfGec(); }, function () { return "aynı satırdan"; }, function () { return window.rkHarfAd && rkHarfAd() === "Latince"; }],
       ["Aa", "Yazı tipi", function () { if (!document.querySelector("#icerik .sayfa")) ipucuG("Kitap henüz yüklenmedi"); else rkOsmYazi.pencere(); }, function () { return rkOsmYazi.ad(); }, function () { return osmMu(); }],
       ["Aa", "Yazı tipi", function () { if (!document.querySelector("#icerik .sayfa")) ipucuG("Kitap henüz yüklenmedi"); else rkYazi.pencere(); }, function () { return rkYazi.ad(); }, function () { return !osmMu(); }],
+      ["☰", "Satır hizalama", function () { if (!window.rkHiza || !document.querySelector("#icerik .sayfa")) ipucuG("Kitap henüz yüklenmedi"); else rkHiza.pencere(); }, function () { return window.rkHiza ? rkHiza.ad() : ""; }],
       ["🎨", "Sayfa geçişi", function () { if (window.rkGecisAc) rkGecisAc(); }],
       ["▤", "Renkli satır", function () { if (!window.rkRenkSatir || !document.querySelector("#icerik .sayfa")) ipucuG("Kitap henüz yüklenmedi"); else ipucuG(rkRenkSatir.cevir() ? "Renkli satır açıldı" : "Renkli satır kapandı"); }, function () { return window.rkRenkSatir && rkRenkSatir.acik() ? "Açık" : "Kapalı"; }],
       ["🌙", "Renk tonu ve arka plan", function () { if (window.rkTonAc) rkTonAc(); }]
@@ -3655,7 +3703,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   }
   btn.onclick = ac;
   /* aramada çıkan, bu sayfada açılan özellikler: kimlik (oku/ara.js, OZ) → menüdeki adı */
-  var OZ = { gecis: "Sayfa geçişi", tam: "Sayfa geçişi", renk: "Renkli satır", yazi: "Yazı tipi", dinle: "Sesli okuma", kitapara: "Kitap içinde ara", atif: "Atıf, me'haz, notlar", kitaplar: "Açık kitaplar arası geçiş" };
+  var OZ = { gecis: "Sayfa geçişi", tam: "Sayfa geçişi", renk: "Renkli satır", hiza: "Satır hizalama", yazi: "Yazı tipi", dinle: "Sesli okuma", kitapara: "Kitap içinde ara", atif: "Atıf, me'haz, notlar", kitaplar: "Açık kitaplar arası geçiş" };
   function ozler() {
     var o = Object.assign({}, SAYFADAN);
     Object.keys(OZ).forEach(function (k) { GRUP.forEach(function (g) { g[1].forEach(function (m) { if (m[1] === OZ[k] && m[2] && (!m[4] || m[4]())) o[k] = m[2]; }); }); });
