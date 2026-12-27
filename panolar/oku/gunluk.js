@@ -281,7 +281,7 @@
       D.innerHTML = h;
       var k = D.querySelector(".k");
       var b = k.querySelectorAll(".b:not(.kp)"), kp = k.querySelector(".kp");
-      if (kp) kp.onclick = function () { sonraki(); };            /* Kapat: bu kart kapanır, sıradaki gelir */
+      if (kp) kp.onclick = function () { if (/^m:/.test(x.id) && window.HPMesaj) HPMesaj.okundu(x.id.slice(2)); sonraki(); };            /* Kapat: bu kart kapanır, sıradaki gelir */
       if (b[0]) b[0].onclick = function () { hepsi(); if (x.git) location.href = x.git; };
       if (x.R) k.onclick = function (e) {
         if (e.target.closest("button,a")) return; clearTimeout(z); var su = k.querySelector(".sure"), kl = k.querySelector(".kl"); if (su) su.remove();

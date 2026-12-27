@@ -1,7 +1,8 @@
 /* Hatim Panoları – okuma uygulaması: "Mesaj gönder" sayfası (yalnız yönetici cihazı; Bugün → Mesaj gönder).
    Yazı yazılır, kişi seçilir (ya da uygulamayı kullanan herkes), okuyucunun göreceği hâli görülür, sonra gönderilir (Hatimyeral: duyuruGonder, bil: 1).
    Mesaj telefona bildirim olarak düşer, dokununca bütün ekranda açılır (mesaj.js); bildirime izin vermeyen uygulamayı açınca kartta görür (gunluk.js).
-   "Önce bana gönder" yalnız bu cihazda girilmiş isme gönderir. */
+   "Önce bana gönder" yalnız bu cihazda girilmiş isme gönderir.
+   "Gönderilenler": son 30 günün mesajları ve kimlere gittiği (duyuruGiden). Okuyucu mesajı bildirim çubuğunda okuyup açmamış olabilir: "okumadı" denmez, "okuduğu görülmedi" denir. */
 (function () {
   "use strict";
   var LSg = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -15,11 +16,32 @@
   function hataBul(j) { return j && j.error === "auth" ? post({ op: "duyuruAnahtar" }).then(function (x) { return x && x.a ? hataYaz(j) : YENI; }, function () { return hataYaz(); }) : Promise.resolve(hataYaz(j)); }
   var DR = ["Son 90 günde uygulamaya girmemiş", "📱 Uygulamayı açınca görür", "🔔 Telefonuna bildirim düşer"], COK = 500;
 
+  /* ---------- Gönderilenler ---------- */
+  function gidenler() {
+    var d = HPYon.katman("Gönderilenler"), gv = d.querySelector(".gv");
+    var yaz = function (h) { gv.innerHTML = '<div class="ic">' + h + "</div>"; };
+    var saat = function (z) { return new Date(z).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }); };
+    var hal = function (x, iz) { return x.o ? "✅ Okudu · " + saat(x.o) : x.u ? "📬 Telefonuna ulaştı, okuduğu görülmedi" : !iz ? "Ulaştığı o zaman kaydedilmiyordu" : x.b ? "🔔 Bildirim gönderildi, telefonuna ulaştığı görülmedi" : "📱 Henüz ulaşmadı, uygulamayı açınca görür"; };
+    var satir = function (x, iz) { return '<div class="gdK">' + esc(x.n) + "<small>" + hal(x, iz) + "</small>" + (x.m ? '<div class="gdM">' + esc(x.m) + "</div>" : "") + "</div>"; };
+    yaz('<p class="msj">Yükleniyor…</p>'); document.body.appendChild(d);
+    post({ op: "duyuruGiden" }).then(function (j) {
+      if (!j || !j.liste) return hataBul(j).then(function (h) { yaz('<p class="msj">' + esc(h) + "</p>"); });
+      if (!j.liste.length) return yaz('<p class="msj">Son 30 günde gönderilen mesaj yok.</p>');
+      yaz('<p class="tsN">Son 30 günün mesajları. Dokununca kimlere gittiği açılır. Mesajı yalnız bildirim çubuğunda okuyan “okudu” diye görünmez.</p><div style="height:8px"></div>' + j.liste.map(function (x) {
+        var n = x.L.length, say = function (v) { return x.L.filter(function (y) { return y[v]; }).length; }, o = say("o"), u = x.L.filter(function (y) { return y.u || y.o; }).length, L = x.L.slice().sort(function (p, q) { return (q.o ? 4 : q.u ? 2 : q.b || 0) - (p.o ? 4 : p.u ? 2 : p.b || 0) || p.n.localeCompare(q.n, "tr"); });
+        return '<details class="gd"><summary><b>' + esc(new Date(x.t).toLocaleString("tr-TR", { day: "numeric", month: "long", weekday: "long", hour: "2-digit", minute: "2-digit" })) + '</b><div class="gdM">' + esc(x.m || "Her kişiye ayrı yazı") + "</div><small>" + (n === 1 ? esc(x.L[0].n) + "<br>" + hal(x.L[0], x.iz) : n + " kişi" + (x.iz || u ? " · 📬 " + u + " kişiye ulaştı · ✅ " + o + " kişi okudu" : "")) + "</small></summary>" + L.map(function (y) { return satir(y, x.iz); }).join("") + "</details>";
+      }).join(""));
+    }, function () { yaz('<p class="msj">' + esc(hataYaz()) + "</p>"); });
+  }
+  var st = document.createElement("style");
+  st.textContent = ".gd{margin:0 0 10px;border:1px solid var(--cizgi);border-radius:14px;background:var(--kart,var(--bg));overflow:hidden}.gd summary{list-style:none;cursor:pointer;padding:12px 14px}.gd summary::-webkit-details-marker{display:none}.gd small{display:block;margin-top:4px;font-size:.86rem;color:var(--soft)}.gdM{margin-top:4px;white-space:pre-line;overflow-wrap:anywhere}.gd:not([open]) summary .gdM{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.gdK{padding:10px 14px;border-top:1px solid var(--cizgi)}";
+  document.head.appendChild(st);
+
   function sayfa() {
     var Y = window.HPYon; if (!Y || !Y.katman || !window.HPMesaj) return;
     var d = Y.katman("Mesaj gönder"), gv = d.querySelector(".gv"), S = "Selamünaleyküm.\n", H = Y.hazirlar("mesaj", [["Yeni yazı", S, 1], ["Hatırlatma", S + "Okuma yerinizi hatırlatmak isterim. Müsait olduğunuzda okuyabilirsiniz.\nAllah kabul etsin."]]);
     var K = null, sec = {}, hata = "", mesgul = false;
-    gv.innerHTML = '<div class="ic"><h4>Mesaj</h4><textarea class="ara gM" rows="6" maxlength="3000" aria-label="Mesaj"></textarea><div class="gH"><button type="button" data-ben>📲 Önce bana gönder</button></div><p class="tsN">Mesaj kişinin ismine bağlıdır: uygulamaya o isimle giren herkes okuyabilir.</p>' +
+    gv.innerHTML = '<div class="ic"><div class="gH" style="margin:0 0 4px"><button type="button" data-giden>🗂 Gönderilenler</button></div><h4>Mesaj</h4><textarea class="ara gM" rows="6" maxlength="3000" aria-label="Mesaj"></textarea><div class="gH"><button type="button" data-ben>📲 Önce bana gönder</button></div><p class="tsN">Mesaj kişinin ismine bağlıdır: uygulamaya o isimle giren herkes okuyabilir.</p>' +
       '<h4>Kimlere</h4><div class="gH" style="margin:0 0 8px"><button type="button" data-hep="1">Uygulamayı kullanan herkes</button><button type="button" data-hep="0">Hiçbiri</button></div><input class="ara" type="search" placeholder="İsim ara" aria-label="İsim ara" autocomplete="off"><div data-liste></div>' +
       '<div data-alt style="position:sticky;bottom:0;margin-top:12px;padding:8px 0 12px;background:var(--bg)"><p class="tsN" role="status" style="margin:0 4px 8px;font-size:.95rem;color:var(--ink)"></p><div class="dg" style="margin:0"><button type="button" class="ana" data-gor></button></div></div></div>';
     var ic = gv.firstChild, ta = ic.querySelector("textarea"), ara = ic.querySelector("input[type=search]"), li = ic.querySelector("[data-liste]"), son = ic.querySelector("[data-gor]"), ben = ic.querySelector("[data-ben]");
@@ -51,6 +73,7 @@
       if (sec[k]) delete sec[k]; else sec[k] = 1;
       b.setAttribute("aria-checked", !!sec[k]); b.querySelector(".tsK").textContent = sec[k] ? "✓" : ""; dugme();
     };
+    ic.querySelector("[data-giden]").onclick = gidenler;
     ic.addEventListener("click", function (e) {
       var b = e.target.closest("[data-hep]"); if (!b || !K) return;
       sec = {}; if (b.getAttribute("data-hep") === "1") K.forEach(function (k) { if (k.d) sec[k.ad] = 1; }); liste();
