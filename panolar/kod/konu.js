@@ -46,7 +46,7 @@ function yap() {
       (A || []).forEach(n => {
         const y = Y.get(n) || { s: n.s, ix: 0, off: 0, son: 1 }, ad = guzel(n.ad.replace(/^(\d+)\.(?=\S)/, "$1. "));
         gor[y.s + "|" + y.ix] = 1;
-        if (!/^(fihrist|içindekiler)/i.test(n.ad)) k.b.push([ad, y.s, y.ix, y.off, y.son - y.off, d ? 1 : 0, ust].concat(!d && B[n.ad] ? [B[n.ad]] : []));
+        if (!/^(fihrist|içindekiler)/i.test(n.ad)) k.b.push([ad, y.s, y.ix, y.off, y.son - y.off, d ? 1 : 0, ust].concat(!d && B[n.ad] ? [B[n.ad]] : (BILINEN_ARA[b.kod] || {})[y.s + "|" + y.ix] || []));
         gez(n.alt, d + 1, ust ? ust : ad);
       });
     })(v.icindekiler, 0, "");
