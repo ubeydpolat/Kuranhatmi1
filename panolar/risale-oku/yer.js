@@ -8,7 +8,7 @@
 window.HPYer = (function () {
   "use strict";
   var KOK = (document.currentScript && document.currentScript.src || "").replace(/yer\.js.*$/, "");   /* ana ekrandan da yüklenir (oku/yedek.js) */
-  var SURUM = { asa: 2, barla: 3, emirdag: 3, icaz: 3, imankufur: 3, kastamonu: 3, lemalar: 3, mektubat: 3, mesnevi: 3, muhakemat: 2, sikke: 3, sozler: 3, sualar: 3, tarihce: 3,
+  var SURUM = { asa: 3, barla: 3, emirdag: 3, icaz: 3, imankufur: 3, kastamonu: 3, lemalar: 3, mektubat: 3, mesnevi: 3, muhakemat: 2, sikke: 3, sozler: 3, sualar: 3, tarihce: 3,
     osasa: 3, osbarla: 3, osemirdag: 3, osicaz: 4, osimankufur: 2, oskastamonu: 3, oslemalar: 4, osmektubat: 4, osmesnevi: 4, osmuhakemat: 1, ossikke: 3, ossozler: 4, ossualar: 5, ostarihce: 3 };
   var SAYFA = { osmektubat: 3, osmesnevi: 3, osbarla: 2, osasa: 3, oskastamonu: 2, ostarihce: 2, ossikke: 2, osicaz: 3, oslemalar: 3, ossualar: 4, osemirdag: 2, ossozler: 3 };
   var SONG = "rk_serbest_sonyer", ACILAN = {}, KARSI = {};

@@ -18,7 +18,7 @@
 <script src="baslik.js?v=20261227b"></script>
 <script src="resim.js?v=20261226b"></script>
 <script src="dinle.js?v=20261227t"></script>
-<script src="yer.js?v=20261227a"></script>
+<script src="yer.js?v=20261227b"></script>
 <script>/* kitabın metni, sayfanın kalanı beklenmeden istenir */
 (function () { var k = (new URLSearchParams(location.search).get("k") || "").replace(/[^a-z]/g, ""); if (k) { window.rkVeri = fetch("veri/" + k + ".json?v=" + (window.HPYer ? HPYer.metin(k) : 0)); rkVeri.then(function (r) { window.HPGuncelEkSaat = Date.parse(r.headers.get("last-modified")) || 0; try { if (localStorage.getItem("hp_key")) window.HPGuncelEkIlk = r.clone().text(); } catch (e) {} }).catch(function () {}); } })();</script>
 <script>
@@ -3278,6 +3278,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     else if (hedefS && q.get("off") != null) { hedefIsaret = { s: hedefS, ix: +q.get("ix") || 0, off: +q.get("off") || 0, len: +q.get("len") || 0, bas: q.get("bas") === "1" }; if (yerTasi && q.get("yn") !== "1") hedefIsaret = yerTasi(hedefIsaret); hedefVurgu = true; }
     else if (hedefS && yerTasi) hedefS = yerTasi({ s: hedefS }).s;
     if (!hedefS && !hedefIsaret) { var son0 = J(SONK, null); if (son0 && son0.s) { hedefS = son0.s; if (son0.kel != null) son0.off = kelimeBasi(son0); if (son0.ix != null) { hedefIsaret = { s: son0.s, ix: son0.ix, off: son0.off, len: 1 }; hedefSatir = true; } else if (son0.bas) { hedefIsaret = { s: son0.s }; hedefSatir = true; } if (son0.kel != null) harfGelen = hedefIsaret; } }
+    /* kayıtlı yer kitapta olmayan sayfadaysa (boş olduğu için çıkarılan) sonraki sayfa açılır */
+    var varSayfa = function (s) { if (sayfaVeri(s)) return s; var x = SAY.filter(function (f) { return f.s > s; })[0]; return x ? x.s : s; };
+    if (hedefS) hedefS = varSayfa(hedefS);
+    if (hedefIsaret && !sayfaVeri(hedefIsaret.s)) hedefIsaret = { s: varSayfa(hedefIsaret.s) };
     /* okunan yer daha ilk çizimde ekrandadır: kitabın başı görünüp sonra atlamaz */
     var acE = document.getElementById("s" + (hedefIsaret ? hedefIsaret.s : hedefS)) || ic.querySelector(".sayfa");
     rkSayfaAc(acE); sayfaTahmin();
