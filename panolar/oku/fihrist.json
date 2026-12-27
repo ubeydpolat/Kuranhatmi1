@@ -1,4 +1,4 @@
-{"kitap":[["sozler","Sözler"],["lemalar","Lem'alar"]],"grup":["İman esasları","Kur'an ve Peygamberimiz","İbadet ve dua","Güzel ahlak","Nefis, şeytan ve kötü huylar","Hayat hâlleri ve aile","İnsan ve kâinat","Hizmet, ilim ve cemiyet","Şahıslar, topluluklar, kıssalar","Üstadın hayatı"],"konu":[
+{"kitap":[["sozler","Sözler"],["mektubat","Mektubat"],["lemalar","Lem'alar"]],"grup":["İman esasları","Kur'an ve Peygamberimiz","İbadet ve dua","Güzel ahlak","Nefis, şeytan ve kötü huylar","Hayat hâlleri ve aile","İnsan ve kâinat","Hizmet, ilim ve cemiyet","Şahıslar, topluluklar, kıssalar","Üstadın hayatı"],"konu":[
 {"k":"Dua","g":"İbadet ve dua","b":[]},
 {"k":"Tevhid","g":"İman esasları","b":[]},
 {"k":"Sebepler (esbab)","g":"İman esasları","b":[]},
@@ -239,5 +239,28 @@
 {"k":"Ayın yarılması (Şakk-ı Kamer)","g":"Kur'an ve Peygamberimiz","b":[]},
 {"k":"Oruç ve Ramazan","g":"İbadet ve dua","b":[]},
 {"k":"Musiki","g":"Hizmet, ilim ve cemiyet","b":["Çalgı","Müzik"]},
-{"k":"Üstadın ilmi ve hayatı","g":"Üstadın hayatı","b":["Said Nursî"]}
+{"k":"Üstadın ilmi ve hayatı","g":"Üstadın hayatı","b":["Said Nursî"]},
+{"k":"Hazret-i Hızır","g":"Şahıslar, topluluklar, kıssalar","b":[]},
+{"k":"İnat ve sebat","g":"Güzel ahlak","b":[]},
+{"k":"Milliyet ve ırkçılık","g":"Hizmet, ilim ve cemiyet","b":["Milliyetçilik","Unsuriyet"]},
+{"k":"Hazret-i Hüseyin ve Kerbelâ","g":"Şahıslar, topluluklar, kıssalar","b":[]},
+{"k":"Peygamberimizin gelecekten haberleri","g":"Kur'an ve Peygamberimiz","b":["Gaybdan haber"]},
+{"k":"Hicret","g":"Kur'an ve Peygamberimiz","b":[]},
+{"k":"Semavî kitaplar","g":"İman esasları","b":["Tevrat","İncil","Zebur"]},
+{"k":"Kâhinler","g":"Şahıslar, topluluklar, kıssalar","b":[]},
+{"k":"Peygamberimizin doğumu (Mevlid)","g":"Kur'an ve Peygamberimiz","b":[]},
+{"k":"Allah'ın ilmi","g":"İman esasları","b":[]},
+{"k":"Allah'ın iradesi","g":"İman esasları","b":[]},
+{"k":"Bereket","g":"Hayat hâlleri ve aile","b":[]},
+{"k":"Düşmanlık ve kin","g":"Nefis, şeytan ve kötü huylar","b":["Adavet"]},
+{"k":"Şefaat","g":"İman esasları","b":[]},
+{"k":"Türk milleti","g":"Şahıslar, topluluklar, kıssalar","b":["Türkler"]},
+{"k":"Ezan","g":"İbadet ve dua","b":["Kamet"]},
+{"k":"Rüya","g":"Hayat hâlleri ve aile","b":[]},
+{"k":"Zulüm","g":"Nefis, şeytan ve kötü huylar","b":["Zalim"]},
+{"k":"Fetret devri","g":"İman esasları","b":[]},
+{"k":"Peygamberimizin annesi, babası ve ataları","g":"Kur'an ve Peygamberimiz","b":["Ebu Talib","Abdülmuttalib"]},
+{"k":"Kur'an'daki yeminler","g":"Kur'an ve Peygamberimiz","b":["Kasem"]},
+{"k":"Fâtiha Sûresi","g":"Kur'an ve Peygamberimiz","b":[]},
+{"k":"Tembellik","g":"Nefis, şeytan ve kötü huylar","b":["Atalet"]}
 ]}
