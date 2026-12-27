@@ -10,7 +10,7 @@
 <title>Risale-i Nur Külliyatı</title>
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
 <script src="../oku/arka.js?v=20261226a"></script>
-<script src="../oku/silsor.js?v=20261228a"></script>
+<script src="../oku/silsor.js?v=20261228b"></script>
 <script src="../oku/bolum.js?v=20261226a"></script>
 <script src="../oku/ara.js?v=20261227t"></script>
 <script src="../oku/tamsor.js?v=20261225b"></script>
@@ -2705,7 +2705,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var var_ = tumIsaretler().filter(function (x) { return x.kod === KOD && x.s === s && x.ix === ix && x.off === off && x.len === len; })[0];
       /* ufak pencereler: silsor.js */
       if (var_) return HPSilSor(var_.ad, function () { isaretYaz(tumIsaretler().filter(function (x) { return !(x.kod === KOD && x.s === s && x.ix === ix && x.off === off && x.len === len); })); isaretGoster(); });
-      isaretSor({ s: s, ix: ix, off: off, len: len }, function (cikan, ad, ana, tasindi) { isaretKoy({ s: s, ix: ix, off: off, len: len }, cikan, ad, ana); ipucu(tasindi ? "İşaret buraya taşındı" : "İşaret eklendi"); });
+      isaretSor({ s: s, ix: ix, off: off, len: len }, function (cikan, ad, ana, tasindi) { var y = isaretKoy({ s: s, ix: ix, off: off, len: len }, cikan, ad, ana); if (!tasindi || !isaretYol(cikan, y)) ipucu(tasindi ? "İşaret buraya taşındı" : "İşaret eklendi"); });
     }
     /* işareti yazar; çıkan (varsa) listeden düşer. ad boşsa bölüm, yoksa kitap ismi. Taşınan işaret ana ekrandaysa orada kalır (ana) */
     function isaretKoy(yer, cikan, ad, ana) {
@@ -2713,6 +2713,12 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (cikan) L = L.filter(function (y) { return !(y.t === cikan.t && y.kod === cikan.kod); });
       var y = { kod: KOD, s: yer.s, ix: yer.ix, off: yer.off, len: yer.len, ad: ad || bl, bl: bl, t: Date.now() }; if (ana) y.an = 1;
       L.push(y); isaretYaz(L); isaretGoster(); return y;
+    }
+    /* taşınan işaret kaç sayfa ilerledi (silsor.js). Numaralar atlayabildiği için kitaptaki sayfalar sayılır; başka kitaptan gelen işarette çıkmaz */
+    function isaretYol(eski, yeni) {
+      if (eski.kod !== yeni.kod) return false;
+      var sira = function (s) { return SAY.findIndex(function (x) { return x.s === s; }); }, a = sira(eski.s), b = sira(yeni.s);
+      return a >= 0 && b >= 0 && HPIsaretYol({ ad: yeni.ad, n: b - a, eski: HPBolum.sayfa(KOD, eski.s), yeni: HPBolum.sayfa(KOD, yeni.s) });
     }
     /* yeni işaret mi, mevcudu taşımak mı (silsor.js). yaz(çıkan işaret ya da null, ad, ana ekranda mı, taşındı mı)
        taşınabilecekler: önce bu kitabınkiler, altında öbür kitaplarınkiler (bitirilen kitaptaki işaret yeni kitaba taşınabilsin) */
@@ -3302,20 +3308,21 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         hal.style.cssText = "left:" + (k.left - 5) + "px;top:" + (k.top - 3) + "px;width:" + (k.width + 10) + "px;height:" + (k.height + 6) + "px";
       }
       function bitti(x, soz, geri) { son = { x: x, soz: soz, geri: geri }; clearTimeout(sonZ); sonZ = setTimeout(function () { son = null; var e = isL.querySelector(".isGA"); if (e) e.remove(); }, 9000); ciz(); }
-      function koy(cikan, ad, ana) {
+      function koy(cikan, ad, ana, tasindi) {
         var i = -1; if (cikan) tumIsaretler().forEach(function (y, n) { if (ayni(y, cikan)) i = n; });
         var y = isaretKoy(yer, cikan, ad, ana);
         hepsi = false;
         bitti(y, cikan ? "Buraya taşındı" : "İşaret kondu", function () {
           var L = tumIsaretler().filter(function (z) { return !ayni(z, y); }); if (i >= 0) L.splice(i, 0, cikan);
-          isaretYaz(L); isaretGoster();
+          isaretYaz(L); isaretGoster(); HPIsaretYolKapat();
         });
+        if (tasindi) isaretYol(cikan, y);
         o.querySelector(".kutu").scrollTop = 0;
       }
       function tasi(x) {
         if (!yer) { ipucu("Bu sayfada işaret konacak yazı yok"); return; }
         var b = burada(); if (b) { ipucu(ayni(b, x) ? "Bu işaret zaten burada" : "Burada zaten bir işaret var"); return; }
-        koy(x, x.ad !== x.bl ? x.ad : "", x.an);   /* kullanıcının verdiği isim kalır; kendiliğinden verilmiş bölüm ismi yeni yere göre değişir */
+        koy(x, x.ad !== x.bl ? x.ad : "", x.an, true);   /* kullanıcının verdiği isim kalır; kendiliğinden verilmiş bölüm ismi yeni yere göre değişir */
       }
       yB.onclick = function () {
         if (!yer) { ipucu("Bu sayfada işaret konacak yazı yok"); return; }
