@@ -1,6 +1,7 @@
 /* Risale: sesli okuma (Dinle). Ses telefonda üretilmez; hazır kayıt çalınır.
    ses/liste.json        {"kitap kodu":[sesi olan sayfalar]}
    DEPO/<kod>/<s>.mp3    sayfanın kaydı (yapay zekâ sesi); Cloudflare'deki depoda
+                         yeniden okunan sayfa eskisinin üstüne yazılmaz: <s>.<SUR>.mp3 adıyla konur (sozler/116.12.mp3), depo ?v= sayısına göre verir
    ses/<kod>/<s>.json    {k:[[paragraf, harf sırası, uzunluk, başlangıç sn, bitiş sn, cümle no], …]}
    Osmanlıca kitap (kod başında "os") aynı kitabın Latince kaydını çalar; yalnız json'u ayrıdır.
    Sayfaları Latincesinden farklı olan Osmanlıca kitapta (Envâr tertibi; liste.json: yer) kayıt yine Latince sayfanındır: s kaydın
@@ -15,7 +16,7 @@
   "use strict";
   var KOK = (function () { try { return new URL("ses/", document.currentScript.src).href; } catch (e) { return "ses/"; } })();
   var DEPO = "https://okuma-ses.ubeydpolat.workers.dev/";   /* mp3'ler GitHub'a sığmıyor (1 GB sınırı); Cloudflare R2'de durur */
-  var SUR = "?v=11";   /* bir sayfanın kaydı yenilenince artır: ses ile kelime zamanları aynı anda yenilensin */
+  var SUR = "?v=12";   /* bir sayfanın kaydı yenilenince artır: ses ile kelime zamanları aynı anda yenilensin */
   var al = function (k, y) { try { var v = localStorage.getItem(k); return v === null ? y : v; } catch (e) { return y; } };
   var koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var HIZ = [0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5];
