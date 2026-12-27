@@ -198,13 +198,17 @@ window.HPAra = (function () {
   }
   /* konu satırı: dokununca yerleri altında açılır */
   function fihSatir(o, sec) {
-    var d = document.createElement("div"), b = document.createElement("button"), ic = null; d.className = "fihK"; b.type = "button"; b.className = "araR";
+    var d = document.createElement("div"), b = document.createElement("button"), ic = null, kp = null, bak = null; d.className = "fihK"; b.type = "button"; b.className = "araR";
     b.innerHTML = "<span><b>" + esc(o.k) + "</b>" + (o.b.length ? "<small>" + esc(o.b.join(", ")) + "</small>" : "") + "</span><i>" + o.y.length + " yer</i>"; d.appendChild(b);
     var ayar = function (v) {
-      b.setAttribute("aria-expanded", v ? "true" : "false"); if (ic) { ic.remove(); ic = null; } if (!v) return;
+      b.setAttribute("aria-expanded", v ? "true" : "false"); if (bak) { bak.disconnect(); bak = null; } if (ic) { ic.remove(); kp.remove(); ic = null; } if (!v) return;
       ic = document.createElement("div"); ic.className = "fihI";
       if (o.K.length === 1) fihYerler(ic, o.y, sec); else o.K.forEach(function (k) { fihKitap(ic, k, o.y.length <= 6, sec); });
-      d.appendChild(ic);
+      /* uzun konuda sağ alt köşede duran kapatma düğmesi; konu bitince onun altında kalır, kısa konuda çıkmaz */
+      kp = document.createElement("button"); kp.type = "button"; kp.className = "fihX"; kp.setAttribute("aria-label", o.k + " konusunu kapat"); kp.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      kp.onclick = function () { fihAcik(""); ayar(false); b.scrollIntoView({ block: "start" }); b.focus({ preventScroll: true }); };
+      d.append(ic, kp); var boy = function () { if (ic) kp.hidden = ic.offsetHeight < innerHeight * .6; }; boy();
+      if (window.ResizeObserver) { bak = new ResizeObserver(boy); bak.observe(ic); }
     };
     b.onclick = function () { var v = !ic; fihAcik(v ? o.k : ""); ayar(v); }; ayar(fihAcik() === o.k); return d;
   }
@@ -364,6 +368,7 @@ window.HPAra = (function () {
       ".fihK .araR[aria-expanded=true]{border-color:#d9ad3f}.fihI{margin:-2px 0 10px 8px;border-left:3px solid #d9ad3f}.fihI>small{display:block;padding:8px 12px 2px;font-size:.88rem;font-weight:700;color:var(--soft)}.fihY{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;width:100%;min-height:48px;padding:8px 6px;text-align:left;border:0;background:none;color:var(--ink);font:500 1rem/1.35 system-ui,sans-serif;cursor:pointer}.fihY:active{opacity:.6}" +
       ".fihY i{font-style:normal;font-weight:800;font-size:1.05rem;text-align:right;font-variant-numeric:tabular-nums}.fihY.az i{font-weight:500}.fihY q{font:500 1.06rem/1.45 Georgia,\"Times New Roman\",serif;quotes:\"“\" \"”\"}.fihY small{display:block;margin-top:3px;font-size:.88rem;color:var(--soft)}.fihN{margin:2px 4px 8px;font-size:.88rem;line-height:1.35;color:var(--soft)}.fihB{margin:16px 4px 6px;font-size:1rem}" +
       ".fihG{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;box-sizing:border-box;margin:0 0 7px;padding:8px 14px;text-align:left;border:1.5px solid #d9ad3f;border-radius:14px;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);font:inherit;cursor:pointer}.fihG b{flex:1;min-width:0;font-size:1.06rem;font-weight:800;line-height:1.3}.fihG i{flex:none;font-style:normal;font-size:.88rem;font-weight:600}.fihG::after{content:\"\";flex:none;width:8px;height:8px;margin:-4px 2px 0 2px;border:solid currentColor;border-width:0 2.4px 2.4px 0;transform:rotate(45deg)}.fihG[aria-expanded=true]::after{margin-top:4px;transform:rotate(225deg)}.fihGi{padding:0 0 8px 10px}.fihGi[hidden]{display:none}" +
+      ".fihK .araR{scroll-margin-top:88px}.fihX{position:sticky;bottom:calc(14px + env(safe-area-inset-bottom));z-index:1;display:flex;align-items:center;justify-content:center;width:38px;height:38px;margin:-2px 22px 12px auto;padding:0;border:1.5px solid #d9ad3f;border-radius:50%;background:#0f3d2e;color:#f0c75e;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}.fihX::after{content:\"\";position:absolute;inset:-6px}.fihX[hidden]{display:none}" +
       ".fihT{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 10px 6px 14px;text-align:left;border:0;border-top:1px solid var(--aC);background:none;color:var(--ink);font:inherit;cursor:pointer}.fihT:first-child{border-top:0}.fihT b{flex:1;min-width:0;font-size:1.02rem;font-weight:700}.fihT i{flex:none;font-style:normal;font-size:.88rem;font-weight:600;color:var(--soft)}.fihT::after{content:\"\";flex:none;width:7px;height:7px;margin:-4px 3px 0 2px;border:solid currentColor;border-width:0 2.2px 2.2px 0;transform:rotate(45deg)}.fihT[aria-expanded=true]::after{margin-top:4px;transform:rotate(225deg)}.fihT + div>small{display:block;padding:8px 12px 2px;font-size:.88rem;font-weight:700;color:var(--soft)}" +
       ".fihD{display:flex;gap:8px;margin:0 0 4px}.fihD[hidden]{display:none}.fihD button{flex:1;min-height:44px;border:1.5px solid var(--cizgi,var(--line));border-radius:999px;background:none;color:var(--ink);font:600 .98rem system-ui,sans-serif;cursor:pointer}.fihD button[aria-pressed=true]{border-color:#d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}" +
       "#araCubuk{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;box-sizing:border-box;margin:0 0 10px;padding:0 14px;border:1.5px solid #d9ad3f;border-radius:999px;background:#0f3d2e;color:#fff;font:600 1rem system-ui,sans-serif;text-align:left;cursor:pointer}#araCubuk svg{flex:none;color:#f0c75e}" +
