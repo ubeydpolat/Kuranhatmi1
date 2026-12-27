@@ -58,7 +58,7 @@ window.HPAra = (function () {
       /* ekli hâller ("mevcudatın") için lügatin kendi kök bulucusu */
       if (window.RKLugat) { if (lugBizden) RKLugat.kur(v[0], v[1], [], null); return; }
       lugBizden = true;
-      return new Promise(function (bitti) { var s = document.createElement("script"); s.src = TABAN + "risale-oku/lugat.js?v=20261225b"; s.onload = function () { try { RKLugat.kur(v[0], v[1], [], null); } catch (e) {} bitti(); }; s.onerror = function () { lugBizden = false; bitti(); }; document.head.appendChild(s); });
+      return new Promise(function (bitti) { var s = document.createElement("script"); s.src = TABAN + "risale-oku/lugat.js?v=20261227a"; s.onload = function () { try { RKLugat.kur(v[0], v[1], [], null); } catch (e) {} bitti(); }; s.onerror = function () { lugBizden = false; bitti(); }; document.head.appendChild(s); });
     }); });
   }
 
