@@ -11,6 +11,7 @@
 <script src="../oku/arka.js?v=20261226a"></script>
 <script src="../oku/silsor.js?v=20261226f"></script>
 <script src="../oku/bolum.js?v=20261226a"></script>
+<script src="../oku/ara.js?v=20261227a"></script>
 <script src="../oku/tamsor.js?v=20261225b"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
 <script src="lugat.js?v=20261225b"></script>
@@ -2628,6 +2629,14 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       inp.value = ilkMetin || ""; if (!ilkMetin) inp.focus(); else calistir();
     }
     window.rkKitapAra = kitapIcindeAra;
+    /* ☰ Menü → Her şeyi ara (oku/ara.js): bu kitaptaki sonuç sayfa yeniden açılmadan bulunur */
+    window.rkHerseyiAra = function (oz) {
+      HPAra.pencere({ geri: GERI || TABAN + "oku/", oz: oz, git: function (u) { window.rkGidiyor = 1; location.href = u; },
+        yer: function (kod, s, y) {
+          if (kod !== KOD) return false;
+          if (y) isaretGit(y, true); else if (s) sayfayaZipla(s); return true;
+        } });
+    };
 
     /* ---------- lügat ve meal ---------- */
     function manaHtml(L) {
@@ -3013,7 +3022,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     /* ---------- açılışta kaldığı yere / işarete / istenen sayfaya git ---------- */
     var hedefS = +q.get("s") || 0, hedefIsaret = null, hedefVurgu = false, hedefSatir = false, harfGelen = null;
     if (q.get("ay") === "1") { var is0 = buKitabinIsaretleri(); if (is0.length) hedefIsaret = is0[is0.length - 1]; }
-    else if (hedefS && q.get("off") != null) { hedefIsaret = { s: hedefS, ix: +q.get("ix") || 0, off: +q.get("off") || 0, len: +q.get("len") || 0 }; if (yerTasi) hedefIsaret = yerTasi(hedefIsaret); hedefVurgu = true; }
+    else if (hedefS && q.get("off") != null) { hedefIsaret = { s: hedefS, ix: +q.get("ix") || 0, off: +q.get("off") || 0, len: +q.get("len") || 0 }; if (yerTasi && q.get("yn") !== "1") hedefIsaret = yerTasi(hedefIsaret); hedefVurgu = true; }
     else if (hedefS && yerTasi) hedefS = yerTasi({ s: hedefS }).s;
     if (!hedefS && !hedefIsaret) { var son0 = J(SONK, null); if (son0 && son0.s) { hedefS = son0.s; if (son0.kel != null) son0.off = kelimeBasi(son0); if (son0.ix != null) { hedefIsaret = { s: son0.s, ix: son0.ix, off: son0.off, len: 1 }; hedefSatir = true; } else if (son0.bas) { hedefIsaret = { s: son0.s }; hedefSatir = true; } if (son0.kel != null) harfGelen = hedefIsaret; } }
     /* okunan yer daha ilk çizimde ekrandadır: kitabın başı görünüp sonra atlamaz */
@@ -3383,6 +3392,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       ["📚", "Açık kitaplar arası geçiş", function () { if (window.rkAcikKitaplar) rkAcikKitaplar(); else ipucuG("Kitap henüz yüklenmedi"); }, function () { return window.rkAcikKitapSay ? rkAcikKitapSay() + " kitap" : ""; }]
     ]],
     ["Ara", [
+      ["🔎", "Her şeyi ara", function () { if (window.rkHerseyiAra && window.HPAra) rkHerseyiAra(ozler()); else ipucuG("Kitap henüz yüklenmedi"); }, function () { return "kitap, konu, kelime"; }],
       ["🔎", "Kitap içinde ara", function () { if (window.rkKitapAra) rkKitapAra(""); else ipucuG("Kitap henüz yüklenmedi"); }],
       ["🔎", "Tüm kütüphanede ara (mehaz)", null]
     ]],
@@ -3429,6 +3439,19 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     document.body.appendChild(p);
   }
   btn.onclick = ac;
+  /* aramada çıkan, bu sayfada açılan özellikler: kimlik (oku/ara.js, OZ) → menüdeki adı */
+  var OZ = { gecis: "Sayfa geçişi", tam: "Sayfa geçişi", satir: "Satır aralığı", renk: "Renkli satır", yazi: "Yazı tipi", dinle: "Sesli okuma", kitapara: "Kitap içinde ara", lugat: "Kelime manası (lügat)", meal: "Arapça cümle manası", not: "Notlarım", atif: "Atıf ve me'haz", kitaplar: "Açık kitaplar arası geçiş" };
+  function ozler() {
+    var o = {};
+    Object.keys(OZ).forEach(function (k) { GRUP.forEach(function (g) { g[1].forEach(function (m) { if (m[1] === OZ[k] && m[2] && (!m[4] || m[4]())) o[k] = m[2]; }); }); });
+    return o;
+  }
+  /* ana ekrandaki aramadan gelindi (?oz=dinle): kitap yerleşince o özellik açılır */
+  (function () {
+    var u = new URLSearchParams(location.search), k = u.get("oz"), n = 0; if (!k) return;
+    u.delete("oz"); try { history.replaceState(history.state, "", "?" + u.toString()); } catch (e) {}
+    if (OZ[k]) (function bak() { if (window.rkHerseyiAra && document.querySelector("#icerik .sayfa")) { var f = ozler()[k]; if (f) setTimeout(f, 400); } else if (++n < 60) setTimeout(bak, 250); })();
+  })();
   function osmMu() { return document.documentElement.classList.contains("osm"); }
 })();
 </script>

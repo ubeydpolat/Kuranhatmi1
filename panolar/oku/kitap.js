@@ -105,7 +105,7 @@
     d.querySelector(".kpBas button").onclick = function () { history.back(); };
     return k;
   }
-  function kapat() { var d = yigin.pop(); if (d) d.remove(); if (yigin.length < taban) { taban = yigin.length; aktif = taban ? "evrad" : ""; } if (!yigin.length) document.documentElement.style.overflow = ""; }
+  function kapat() { var d = yigin.pop(); if (d) d.remove(); if (yigin.length < taban) { taban = yigin.length; aktif = taban ? yigin[taban - 1].ad || "evrad" : ""; } if (!yigin.length) document.documentElement.style.overflow = ""; }
   /* Okumaya geçerken alt paneller (cüz, sure, sayfa, işaretler) kapatılır: okumadan geri gelince kitabın ana menüsü görünür */
   var bekleyen = null;
   addEventListener("popstate", function () {
@@ -115,10 +115,10 @@
     if (bekleyen) { var u = bekleyen; bekleyen = null; location.href = u; }
   });
   var aktif = "", taban = 0;   /* taban: açık kitabın ana menüsü kaçıncı panel (Kur'an ve Evrad içindekilerde 2, Risale-i Nur'da 1) */
-  var MENU = { kuran: function (yd) { kuranMenu(yd); }, hizb: function (yd) { hizbMenu(yd); }, hizbk: function (yd) { hizbkMenu(yd); }, tesbihat: function (yd) { tesbihatMenu(yd); }, risale: function (yd) { risaleMenu(yd); } };
+  var MENU = { kuran: function (yd) { kuranMenu(yd); }, hizb: function (yd) { hizbMenu(yd); }, hizbk: function (yd) { hizbkMenu(yd); }, tesbihat: function (yd) { tesbihatMenu(yd); }, risale: function (yd) { risaleMenu(yd); }, ara: function (yd) { araPanel(yd, true); } };
   addEventListener("pageshow", function (e) { if (e.persisted) { try { sessionStorage.removeItem("hp_kitap_ac"); } catch (x) {}
     /* okumadan geri gelince kitabın menüsü yeni kaldığı yerle yeniden çizilir (eski yer görünmesin) */
-    if (yigin.length && yigin.length === taban && MENU[aktif]) { var eski = yigin.pop(); MENU[aktif](true); if (eski) eski.remove(); } } });   /* yenisi eskisinin üstüne konup sonra eskisi kaldırılır: arada ana ekran görünmez */
+    if (yigin.length && yigin.length === taban && MENU[aktif] && aktif !== "ara") { var eski = yigin.pop(); MENU[aktif](true); if (eski) eski.remove(); } } });   /* yenisi eskisinin üstüne konup sonra eskisi kaldırılır: arada ana ekran görünmez */
   function git(u) {
     /* sayfa önbellekten değil yeniden açılırsa da kitabın menüsü açılsın */
     if (aktif) try { sessionStorage.setItem("hp_kitap_ac", aktif); } catch (e) {}
@@ -451,6 +451,15 @@
     };
   }
 
+  /* ================= Ara (ana ekranın en üstündeki çubuk) ================= */
+  /* arama ara.js'te; sonuçtan açılan okumadan geri dönülünce yazılan arama yerinde durur */
+  function araPanel(yd, donus) { aktif = "ara";   /* donus: okumadan geri gelindi */
+    var w = document.createElement("div"), M = window.HPMetin; panel("Ara", w, yd === true); taban = yigin.length; yigin[taban - 1].ad = "ara";
+    var inp = HPAra.kur(w, { geri: geri("ara"), git: git, yazili: donus, menu: MENU,
+      acik: function (k) { return !M || M.gorunen(k === "kitap_risale" ? "kitaplar" : "evrad").indexOf(k) >= 0 && (k === "kitap_risale" || M.gorunen("kitaplar").indexOf("kitap_evrad") >= 0); } });
+    if (!donus) inp.focus();   /* dokunuşun içinde: klavye hemen açılır */
+  }
+
   /* ================= ana ekrana yerleştirme ================= */
   /* Ana ekrana konan Risale işaretleri (an: 1, silsor.js), hatim yerlerinin altında: bir taneyse doğrudan satır, çoksa "İşaretlerim" klasörü
      (dokununca açılır kapanır, açık kaldığı hatırlanır). Satıra dokununca işaretli kelime açılır; geri tuşu ana ekrana döner.
@@ -550,13 +559,17 @@
     var ana = document.getElementById("liste"); if (!ana) return;
     if (ana.querySelector(".bos") && /açılıyor/.test(ana.textContent)) return;   /* yükleniyor */
     /* Giriş ekranında (isim yazma / kişi seçme) Kur'an ve Cevşen kartları gösterilmez; kayıtsız girişte ve okuma yerlerinde gösterilir */
-    if (ana.getAttribute("data-ekran") === "giris") { var eski = document.getElementById("kitaplar"); if (eski) eski.remove(); return; }
+    if (ana.getAttribute("data-ekran") === "giris") { ["kitaplar", "araCubuk"].forEach(function (k) { var eski = document.getElementById(k); if (eski) eski.remove(); }); return; }
     var M = window.HPMetin, kartYok = M && (!M.gorunen("kitaplar").length || (ana.querySelector("a.yer") && !M.goster("kitaplar_liste")));
     if (!document.getElementById("kitaplar") && !kartYok) ana.insertBefore(kartlar(), ana.firstChild);
     anaIsaretYerlestir();
     if (!document.getElementById("kUyari") && ana.querySelector("a.yer,#shKart,.hkKart")) { var u = uyari(); if (u) ana.insertBefore(u, ana.firstChild); }
+    if (window.HPAra && !(M && (M.KISITLI || M.DUZENLE))) {   /* arama çubuğu hep en üstte */
+      var cb = document.getElementById("araCubuk") || HPAra.cubuk(function () { araPanel(); }); if (ana.firstChild !== cb) ana.insertBefore(cb, ana.firstChild);
+      if (!yigin.length) HPAra.bekleyen();
+    }
     var ac = null; try { ac = sessionStorage.getItem("hp_kitap_ac"); } catch (e) {}
-    if (ac && !yigin.length) { try { sessionStorage.removeItem("hp_kitap_ac"); } catch (e) {} var yd = !!(history.state && history.state.kp); var nv = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {}; if (!yd && nv.type === "back_forward") { document.documentElement.classList.remove("kDon"); return; }   /* geriyle ana ekrana inilmişse menü açılmaz */ if (ac === "risale") risaleMenu(yd); else { var kp = yd ? +history.state.kp : 0; evradMenu(kp > 0); yigin[0].style.animation = "none"; if (MENU[ac]) { MENU[ac](kp > 1); yigin[1].style.animation = "none"; } } }   /* kitabın menüsü, Kur'an ve Evrad sayfasının üstünde açılır */
+    if (ac && !yigin.length) { try { sessionStorage.removeItem("hp_kitap_ac"); } catch (e) {} var yd = !!(history.state && history.state.kp); var nv = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {}; if (!yd && nv.type === "back_forward") { document.documentElement.classList.remove("kDon"); return; }   /* geriyle ana ekrana inilmişse menü açılmaz */ if (ac === "risale") risaleMenu(yd); else if (ac === "ara") araPanel(yd, true); else { var kp = yd ? +history.state.kp : 0; evradMenu(kp > 0); yigin[0].style.animation = "none"; if (MENU[ac]) { MENU[ac](kp > 1); yigin[1].style.animation = "none"; } } }   /* kitabın menüsü, Kur'an ve Evrad sayfasının üstünde açılır */
   }
   var ana = document.getElementById("liste");
   if (ana) { new MutationObserver(function () { setTimeout(yerlestir, 0); }).observe(ana, { childList: true }); setTimeout(yerlestir, 0); setTimeout(yerlestir, 3000); }
