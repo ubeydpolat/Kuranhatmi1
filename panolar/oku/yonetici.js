@@ -1244,7 +1244,7 @@
       h: bol("Okuyanlar", A) + bol("Okuduğu görülmeyenler", B) + bol("Yeri olmayanlar", Z) + '<p class="not">Tahminîdir. Kitaptan okuyup “Okudum” demeyen burada görünmeyebilir.</p>', dugme: "Gençler sayfasını aç", git: gencler };
   }
 
-  window.HPYon = { degisiklikler: degisiklikler, gunOzet: gencOzet, gencOlc: gencOlc, istatistik: istatistik, gencler: gencler, menu: menu, yeral: yeral, cerceve: cerceve, kapat: kapat, katman: katman, soru: soru, simge: simge, taslakKutu: taslakKutu, hazirlar: hazirlar };
+  window.HPYon = { ustte: function (d) { return yigin[yigin.length - 1] === d; }, degisiklikler: degisiklikler, gunOzet: gencOzet, gencOlc: gencOlc, istatistik: istatistik, gencler: gencler, menu: menu, yeral: yeral, cerceve: cerceve, kapat: kapat, katman: katman, soru: soru, simge: simge, taslakKutu: taslakKutu, hazirlar: hazirlar };
   /* Hatim al sayfası bu dosya gelmeden açıldıysa */
   var y0 = document.getElementById("yeral"); if (y0 && !y0.hidden) yeral(y0.querySelector(".ic"));
 })();
