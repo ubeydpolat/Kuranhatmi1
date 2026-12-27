@@ -1911,6 +1911,27 @@ const HatimYerAl = (function () {
     } catch (e) {}
     return null;
   }
+  /* Tekrarlı okuma (oku/telafi.js): veri klasörüne bırakılan "telafi-liste-….json" ({ "kim": ["Ad Soyad"], "n": 5, "gun": "2026-12-26" }) yöneticinin uygulamasına
+     hazır liste olarak gider: bu kişilerin Üç Aylar yerleri n okumayla eklenir, "gun"den sonraki okunmayan günleri sorulur. Uygulama aynı id'yi bir kez uygular.
+     "vekilBirak": true → bu kişilerden "Yerini ben de okuyayım" ile yöneticiye eklenmiş olanlar geri alınır (aynı yer iki kez görünmesin). */
+  function telafiAl_(ic) {
+    const it = klasor_().searchFiles('title contains "telafi-liste" and trashed = false'); if (!it.hasNext()) return;
+    IC.kilitle_(() => {
+      const f = it.next(); if (!/^telafi-liste-[a-z0-9-]{1,60}\.json$/.test(f.getName())) return;
+      let j = null; try { if (f.getSize() < 5000) j = JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (e) {}
+      const kim = (j && Array.isArray(j.kim) ? j.kim : []).slice(0, 30).map(gencKat_).filter(Boolean), n = Math.max(0, Math.min(30, Math.round(+(j && j.n)) || 0));
+      if (kim.length) { const d = gencOku_(); d.tl = { id: f.getId().slice(0, 40), kim: kim, n: n, gun: /^\d{4}-\d{2}-\d{2}$/.test(String(j.gun)) ? hfU(j.gun) / GUN : 0 }; gencSakla_(d);
+        if (j.vekilBirak === true) Object.keys(d.L).forEach(k => { if (kim.indexOf(k.split('|')[0]) >= 0 || kim.indexOf(gencKat_(d.L[k].ad)) >= 0) vekilYaz_(ic, k, d.L[k].ad); });
+      }
+      f.setTrashed(true);
+    });
+  }
+  /* gencin Üç Aylar yeri: { p: okuma sayfasının p= değeri, y: adı, sy: sayfa sayısı } */
+  function gencUc_(S, k) {
+    const hv = ucHavuz(S), Y = ucKayitlar(S).filter(r => !r.vekil && r.kisi && gencKat_(okuyucu(r.kisi)) + '|' + gencKat_(araci(r.kisi)) === k && (!hv || hsLow(r.kisi) !== hsLow(hv) || r.kendi === true)).sort((x, y) => recSpan(x)[0] - recSpan(y)[0]);
+    const m = Y.length && /^p=([^&]+)/.exec(ucAralikQ('', Y.map(recSpan))); if (!m) return null;
+    return { p: m[1], y: Y.map(etiket).join(', ').slice(0, 160), sy: Math.round(Y.reduce((a, r) => a + sayfaBoyu(recSpan(r)[0], recSpan(r)[1]), 0) * 10) / 10 };
+  }
   function genc_(ic, b) {
     if (b.op === 'gencMi') return { t: gencBul_(ic, gencOku_(), b) ? 1 : 0 };
     if (b.op === 'gencOlcum') {
@@ -1943,11 +1964,13 @@ const HatimYerAl = (function () {
     } else if (b.op === 'gencVekil') {   /* okuma sayfasındaki "… hatim yeri" notu: yalnız yöneticinin cihazı sorar */
       const V = vekilListe_(ic), L = gencOku_().L; return { ok: true, vekil: Object.keys(V).filter(k => L[k]).map(k => ({ ad: okuyucu(L[k].ad), Y: V[k] })) };
     } else if (b.op !== 'gencListe') return { error: 'Geçersiz işlem' };
+    if (b.tl) try { telafiAl_(ic); } catch (e) {}
+    let US = null; try { US = ic.storeOku_('ucaylar'); } catch (e) {}
     const d = gencOku_(), G = girisOku_(), GK = {}, VK = vekilListe_(ic), OK = {}, bg = hfU(bugunStr_()) / GUN, enAz = bg - 31, O = okumaKayit_();   /* geçmiş yerler de gider: günü geçen ya da henüz gelmeyen yerini okuyan görülsün (yonetici.js gencTelafi) */
     /* "Okudum" işaretleri: basıldığı an değil ait olduğu gün esastır (geçmiş günler sonradan işaretlenebilir, işaret internetsizken geç ulaşabilir) */
     Object.keys(O).forEach(k => { const x = O[k], id = k.split('|')[2] || '', m = /^(?:[kcu]|hk.*_)(\d+)/.exec(id); if (!x || !m || +m[1] > bg + 31 || !(x.e >= enAz)) return; const n = gencKat_(x.ad); (OK[n] = OK[n] || []).push({ pano: x.pano, id: id, e: +x.e, t: +x.t || 0, yer: String(x.yer || '').slice(0, 60) }); });
     Object.keys(G).forEach(k => { const n = gencKat_(G[k].ad); if (!GK[n] || GK[n].son < G[k].son) GK[n] = G[k]; });
-    return { ok: true, dun: b.dun ? 1 : 0, uy: d.uy == null ? 3 : d.uy, liste: Object.keys(d.L).map(k => { const g = GK[k.split('|')[0]]; return { ad: d.L[k].ad, t: d.L[k].t, hiz: d.L[k].hiz || 90, giris: g ? Date.parse(g.son) || 0 : 0, K: d.K[k] || [], vk: VK[k] || [], okd: OK[k.split('|')[0]] || [], oku: okuyucu(d.L[k].ad) }; }) };
+    return { ok: true, dun: b.dun ? 1 : 0, tl: d.tl || null, uy: d.uy == null ? 3 : d.uy, liste: Object.keys(d.L).map(k => { const g = GK[k.split('|')[0]]; return { ad: d.L[k].ad, t: d.L[k].t, hiz: d.L[k].hiz || 90, giris: g ? Date.parse(g.son) || 0 : 0, K: d.K[k] || [], vk: VK[k] || [], okd: OK[k.split('|')[0]] || [], oku: okuyucu(d.L[k].ad), uc: US ? gencUc_(US, k) : null }; }) };
   }
 
   /* Okunmama uyarısı: günde bir kez (saat 11'den sonra) bakılır, 🔔 "Bekleyenler"e 'genc' türünde düşer. d.uy = gün (varsayılan 3, 0: kapalı).
