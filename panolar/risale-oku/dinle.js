@@ -169,8 +169,11 @@
 
   /* ---------- çalma ---------- */
   function cal() {
-    a.playbackRate = hiz(); var p = a.play();
-    if (p) p.catch(function (e) { if (e && e.name === "AbortError") return; ipucu("Ses açılamadı. İnternet bağlantınızı denetleyin."); yaz(); });
+    a.playbackRate = hiz(); var p = window.HPSes ? HPSes.baslat() : a.play();
+    if (p) p.catch(function (e) {
+      if (e && e.name === "AbortError" || window.HPSes && a.error) { yaz(); return; }   /* kesilen interneti ses.js bekler ve yeniden dener */
+      ipucu("Ses açılamadı. İnternet bağlantınızı denetleyin."); yaz();
+    });
   }
   function kilitEkrani() {
     if (!navigator.mediaSession || !window.MediaMetadata) return;
@@ -183,11 +186,16 @@
   }
   function bagla() {
     if (a) return;
-    if (window.HPSes) a = HPSes.al(); else { a = new Audio(); a.preload = "auto"; a.preservesPitch = true; }
+    if (window.HPSes) { a = HPSes.al(); HPSes.haber = function () { if (cub) ipucu("İnternet kesildi. Bağlanınca kaldığı yerden devam edecek."); }; } else { a = new Audio(); a.preload = "auto"; a.preservesPitch = true; }
     a.addEventListener("play", function () { yaz(); donBasla(); }); a.addEventListener("pause", yaz);
     a.addEventListener("timeupdate", yaz); a.addEventListener("loadedmetadata", yaz);
     a.addEventListener("waiting", function () { if (cub) cub.querySelector(".oy").classList.add("bek"); });
-    a.addEventListener("playing", function () { if (cub) cub.querySelector(".oy").classList.remove("bek"); });
+    a.addEventListener("playing", function () { if (!cub) return; cub.querySelector(".oy").classList.remove("bek"); if (!K.length) zamanlar(istek); });   /* internet yokken gelmeyen kelime zamanları */
+    a.addEventListener("pause", function () { if (cub && a.paused) cub.querySelector(".oy").classList.remove("bek"); });
+    a.addEventListener("timeupdate", function () {   /* sonraki kayıtların kelime zamanları da sesleri gibi önceden iner */
+      if (!cub || a.paused || a.currentTime < 5 || Date.now() - onZ < 15000) return; onZ = Date.now();
+      [1, 2, 3].forEach(function (i) { if (SES.indexOf(s + i) >= 0) zamanAl(s + i).catch(function () {}); });
+    });
     a.addEventListener("ended", function () {
       if (!cub) return;   /* çubuk yokken sayfayı ses.js çevirir */
       if (SES.indexOf(s + 1) >= 0) { kayit(s + 1, 0); return; }
@@ -208,18 +216,21 @@
     if (window.rkAkar && rkAkar()) { var o = document.querySelector("#okKon .oyna"); if (o) o.click(); }   /* kendiliğinden kaydırma ile birlikte çalışmaz */
     s = n; K = []; simdi = -1; varilan = sf || 0; sil(); elle = 0; var no = ++istek;
     var kl = DEPO + kod.replace(/^os/, "") + "/";
-    a.src = kl + s + ".mp3" + SUR; cubuk(); if (window.HPSes) HPSes.sahiplen({ k: kod, ad: kitap.ad, s: s, y: YER ? 1 : 0, b: kl, v: SUR, g: new URLSearchParams(location.search).get("geri") || "" });
-    if (bas) { a.currentTime = bas; a.addEventListener("loadedmetadata", function () { if (no === istek && a.currentTime < bas - 1) a.currentTime = bas; }, { once: true }); }
+    var u = kl + s + ".mp3" + SUR; if (window.HPSes) HPSes.yukle(u, bas); else a.src = u; cubuk(); if (window.HPSes) HPSes.sahiplen({ k: kod, ad: kitap.ad, s: s, y: YER ? 1 : 0, b: kl, v: SUR, g: new URLSearchParams(location.search).get("geri") || "" });
+    if (bas && !window.HPSes) { a.currentTime = bas; a.addEventListener("loadedmetadata", function () { if (no === istek && a.currentTime < bas - 1) a.currentTime = bas; }, { once: true }); }
     if (!dursun) cal(); kilitEkrani(); yaz();   /* dokunuşla aynı anda başlatılmalı, yoksa telefon sesi engeller */
     zamanlar(no);
   }
-  function zamanAl(n) { return fetch(KOK + kod + "/" + n + ".json" + SUR).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { return d.k || []; }); }
+  var ZA = {}, onZ = 0;
+  function zamanAl(n) {
+    return ZA[n] || (ZA[n] = fetch(KOK + kod + "/" + n + ".json" + SUR).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { return d.k || []; }).catch(function (e) { delete ZA[n]; throw e; }));
+  }
   function zamanlar(no) {
     zamanAl(s).then(function (k) {
       if (no !== istek) return; K = k; donBasla();
       if (varilan) sayfaBasi(varilan); else if (a.paused && takipte) { simdi = bul(a.currentTime); ciz(true); }
     })
-      .catch(function () { if (no === istek && cub) ipucu("Okunan yer gösterilemiyor, ses devam ediyor"); });
+      .catch(function () { if (no === istek && cub && !a.paused && !a.error && a.readyState > 2) ipucu("Okunan yer gösterilemiyor, ses devam ediyor"); });
   }
   function topla() {
     istek++; K = []; s = 0; simdi = -1; varilan = 0; sil();
