@@ -791,6 +791,7 @@
     /* sürüm: yüklü dosyaların en yenisi */
     var v = [].map.call(document.querySelectorAll('script[src*="?v="]'), function (s) { return (/[?&]v=([^&]+)/.exec(s.src) || [])[1] || ""; }).sort().pop();
     if (v) L.push("Sürüm: " + v);
+    if (window.HPSurum) L.push("Android uygulaması: " + window.HPSurum);
     try { var H = JSON.parse(LSg("hp_hata") || "[]").slice(0, 3); if (H.length) L.push("Son hatalar:\n" + H.map(function (h) { return "· " + z(h.t) + " " + h.s + ": " + h.m; }).join("\n")); } catch (x) {}
     return { ekran: ekr, metin: L.join("\n") };
   }
