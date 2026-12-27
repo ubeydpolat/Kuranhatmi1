@@ -1,5 +1,6 @@
 /* Yer işareti ekranlarının ufak pencereleri (kitap menüsü, Kur'an ve Risale-i Nur okuma sayfaları ortak).
    HPSilSor(ad, sil, yer): silme onayı. yer: pencerenin konacağı eleman (yoksa sayfa); o kapanınca pencere de gider.
+   HPSecSil({ baslik, liste: [{ ad, alt, soru, not }], secili, sil, yer }): listeden biri seçilir, "Emin misiniz?" diye sorulur; sil(sıra).
    HPIsaretSor({ baslik, ad, ornek, liste, dolu, kaydet, tasi }): yeni işaret mi, mevcut işaret mi taşınsın.
      liste: taşınabilecek işaretler [{ x: işaret, ad, alt, uzun: alt yazı ismin altına insin }]; boşsa yalnız ad sorulur. dolu: sınıra gelindi, yeni işaret birinin yerine geçer.
      kaydet(yazılan ad, yerine geçilecek işaret ya da null) · tasi(işaret)
@@ -59,6 +60,20 @@
   function satirlar(L) {
     return L.map(function (x, i) { return '<button type="button" class="r" role="radio" aria-checked="false" data-r="' + i + '"><i></i><u></u><small></small></button>'; }).join("");
   }
+  window.HPSecSil = function (o) {
+    var n = o.secili, d = ac('<b></b><div class="liste" role="radiogroup" style="margin-top:10px">' + satirlar(o.liste) + '</div><span><button type="button">Vazgeç</button><button type="button" class="s" data-t="1">Sil</button></span>', o.baslik, function () {
+      var x = o.liste[n], e = ac('<b></b><p></p><span><button type="button">Vazgeç</button><button type="button" class="s" data-t="1">Sil</button></span>', x.soru, function () { o.sil(n); }, o.yer);
+      e.querySelector("b").textContent = x.soru; e.querySelector("p").textContent = "Emin misiniz? " + x.not; e.querySelector("button").focus({ preventScroll: true });
+    }, o.yer), R = d.querySelectorAll(".r");
+    d.querySelector("b").textContent = o.baslik;
+    o.liste.forEach(function (x, i) { R[i].querySelector("u").textContent = x.ad; R[i].querySelector("small").textContent = x.alt; });
+    d.sec = function (b) {
+      if (b) n = +b.dataset.r;
+      [].forEach.call(R, function (r, i) { r.classList.toggle("on", i === n); r.setAttribute("aria-checked", String(i === n)); });
+      d.querySelector("[data-t]").disabled = !(n >= 0);
+    };
+    d.sec();
+  };
   window.HPIsaretSor = function (o) {
     var L = o.liste || [], sek = "yeni", sec = { yeni: -1, tasi: L.length === 1 ? 0 : -1 };
     var d = ac("<b>" + ISARET + "<em></em></b>" +
