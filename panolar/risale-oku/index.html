@@ -167,6 +167,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .isSat .isGit { flex:1; min-width:0; text-align:left; min-height:54px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font:inherit; padding:6px 12px; cursor:pointer; }
   .isSat.yeni .isGit { border-color:#d9ad3f; box-shadow:0 0 0 1px #d9ad3f; }
   .isGit b { display:block; font-size:1.02rem; font-weight:800; line-height:1.25; overflow-wrap:anywhere; } .isGit small { font-weight:600; opacity:.75; }
+  .isSat .isGit { display:flex; align-items:center; gap:8px; } .isGit > span { flex:1; min-width:0; }
+  .isGit i { flex:none; padding:7px 11px; border-radius:10px; border:1.5px solid #d9ad3f; background:var(--dB,#fbf0d6); color:var(--dY,#245e4a); font-style:normal; font-weight:800; font-size:.95rem; line-height:1.1; }
   .isSat .isIk { flex:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; width:56px; padding:0; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); font:700 .7rem/1.1 system-ui; cursor:pointer; }
   .isIk svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   .isSat .isIk.on { background:var(--dY,#245e4a); color:var(--dB,#fbf0d6); } .isSat .isIk.sil { color:var(--kotu); }
@@ -3189,11 +3191,11 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       function satir(x) {
         var r = document.createElement("div"), yeni = son && ayni(son.x, x); r.className = "isSat" + (yeni ? " yeni" : "");
         var ik = function (sinif, sim, yazi, etiket) { return '<button type="button" class="isIk ' + sinif + '" aria-label="' + etiket + '">' + sim + "<span>" + yazi + "</span></button>"; };
-        r.innerHTML = '<button type="button" class="isGit"><b>' + esc(x.ad) + "</b><small>" + HPBolum.sayfa(x.kod, x.s) + "</small></button>" + (duzen
+        r.innerHTML = '<button type="button" class="isGit"><span><b>' + esc(x.ad) + "</b><small>" + HPBolum.sayfa(x.kod, x.s) + "</small></span><i>Git ›</i></button>" + (duzen
           ? ik("isEv" + (x.an ? " on" : ""), HPEvSim, "Ana ekran", x.an ? "Ana ekrandan kaldır" : "Ana ekrana koy") + ik("isAd", IS_SIM.ad, "Adı", "Adını değiştir")
           : ik("isT", IS_SIM.tasi, "Buraya taşı", "İşareti okuduğunuz yere taşı") + ik("sil", IS_SIM.sil, "Sil", "Sil"));
         isL.appendChild(r);
-        r.querySelector(".isGit").onclick = function () { o.remove(); if (x.kod === KOD) isaretGit(x); else atifGit(x); };
+        r.querySelector(".isGit").onclick = function () { o.remove(); atifGit(x); };   /* kelime bir an parlar: gidilen yer belli olsun */
         if (duzen) {
           r.querySelector(".isEv").setAttribute("aria-pressed", !!x.an);
           r.querySelector(".isEv").onclick = function () { var c = HPIsaretAna(x); ciz(); ipucu(c === "kondu" ? "Uygulamanın ana ekranına kondu" : "Ana ekrandan kaldırıldı"); };
