@@ -499,7 +499,7 @@ HPTon.uygula();
   @keyframes hzGel { from { transform:translateY(20px); opacity:0; } to { transform:none; opacity:1; } }
   @keyframes tazele { from { opacity:.35; } to { opacity:1; } }
   /* Otomatik kaydırma, satır arası, kalan sayfa — tek dokunuşta alttaki şerit */
-  #okKon { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(12px + env(safe-area-inset-bottom)); z-index:30; display:flex; flex-wrap:nowrap; gap:4px; padding:5px; width:max-content; max-width:calc(100vw - 12px); border-radius:999px; background:rgba(15,61,46,.94); color:#fff; box-shadow:0 4px 16px rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:opacity .25s; font-family:system-ui,sans-serif; }
+  #okKon { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(12px + env(safe-area-inset-bottom)); z-index:19; display:flex; flex-wrap:nowrap; gap:4px; padding:5px; width:max-content; max-width:calc(100vw - 12px); border-radius:999px; background:rgba(15,61,46,.94); color:#fff; box-shadow:0 4px 16px rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:opacity .25s; font-family:system-ui,sans-serif; }   /* açık pencerenin (.perde, 20) altında kalır, menünün son satırını örtmez */
   :root[data-theme=dark] #okKon { background:var(--ust); }
   #okKon.acik { opacity:1; pointer-events:auto; }
   #okKon button { border:0; border-radius:999px; background:rgba(255,255,255,.14); color:#fff; font:700 .86rem/1 system-ui,sans-serif; padding:11px 9px; cursor:pointer; white-space:nowrap; }
