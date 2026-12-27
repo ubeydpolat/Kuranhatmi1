@@ -19,7 +19,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <!-- sayfanın kendi geri tuşu dinleyicisinden önce yüklenmeli -->
 <script src="../oku/buyukvakit.js?v=20261225a"></script>
 <script src="../oku/tamsor.js?v=20261225b"></script>
-<script src="../oku/gunyaz.js?v=20261226a"></script>
+<script src="../oku/gunyaz.js?v=20261227a"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
@@ -209,8 +209,10 @@ HPTon.uygula();
   .tkp .db button.ana, .tkl .db button.ana { background:var(--dB,#fbf0d6); color:var(--dY,#245e4a); border-color:#d9ad3f; }
   .tkok .birak { margin-top:14px; text-align:center; line-height:1.4; }
   .kucuk { display:block; margin:8px auto 0; background:none; border:0; color:var(--soft); text-decoration:underline; font-size:.85rem; padding:4px 0; cursor:pointer; }
-  .okp { max-width:420px; }
-  .okp .okt { margin:0 0 4px; text-align:center; font-weight:800; font-size:1.08rem; }
+  .perde.okpP { align-items:center; padding:16px; }   /* altta değil sayfanın ortasında */
+  .perde .okp { max-width:420px; border-radius:22px; padding-bottom:16px; position:relative; }
+  .okp .okx { position:absolute; top:4px; right:4px; width:44px; height:44px; padding:0; border:0; background:none; color:var(--soft); font-size:1.15rem; cursor:pointer; }
+  .okp .okt { margin:0 0 4px; padding:0 30px; text-align:center; font-weight:800; font-size:1.08rem; }
   .okp .okt.iki { font-size:1rem; font-weight:700; } .okp .oks { margin:10px 0 4px; text-align:center; }
   .okp .okl { margin:8px 0 12px; border-top:1px solid var(--line); max-height:38vh; overflow:auto; }
   .okp .okl > * { display:flex; align-items:center; gap:10px; padding:10px 4px; border-bottom:1px dashed var(--line); }
@@ -726,17 +728,23 @@ HPTon.uygula();
      O.ok: bugünkü yer okunmuşsa yazısı; O.L: önceki günlerden okunmamışlar [{ id, ad, t }], en eskisi üstte;
      O.once: önceden okunmuş sonraki yerler, O.sira: sıradaki yer ({ ad, s, e }); O.siraAc(): onu açar (önceki günlerden okunmamış yer varsa teklif edilmez);
      O.oku(): en eskisini açar; O.isaretle(ids): seçilenleri işaretler. Yalnız "okudunuz" yazısı varsa (soru yoksa) 6 sn sonra kendi kapanır.
-     "Bugünden devam et" / "Kapat": yer okunmamış kalır, ertesi gün yer açılınca yine sorulur (hp_kacan_sor). */
+     "Tekrar oku": aynı yer baştan açılır, okundu işareti kalır; ✕ ya da dışına dokunmak kapatır.
+     "Bugünden devam et" / ✕: yer okunmamış kalır, ertesi gün yer açılınca yine sorulur (hp_kacan_sor). */
   var kacanSoruldu = function (L) { var o = null; try { o = JSON.parse(LS.get("hp_kacan_sor") || "null"); } catch (e) {} return !!o && o.g === BUGUN && L.every(function (x) { return o.L.indexOf(x.id) >= 0; }); };
   function kacanYaz(L) {
     var o = null; try { o = JSON.parse(LS.get("hp_kacan_sor") || "null"); } catch (e) {}
     if (!o || o.g !== BUGUN) o = { g: BUGUN, L: [] };
     L.forEach(function (x) { if (o.L.indexOf(x.id) < 0) o.L.push(x.id); }); LS.set("hp_kacan_sor", JSON.stringify(o));
   }
+  /* yer baştan: "Kaldığınız yerden açıldı" şeridi kalkar; cüzün ikinci yarısı kendi ilk sayfasından */
+  function basaDon() {
+    var b = document.querySelector("#icerik .bilgi"), s = YARI === 2 && document.getElementById("s" + (20 * (C - 1) + 1 + Math.floor((C < 30 ? 20 : 24) / 2))); if (b) b.remove();
+    if (s) s.scrollIntoView({ block: "start" }); else scrollTo(0, 0);
+  }
   function okuPencere(O) {
     var L = O.L || []; if (L.length && kacanSoruldu(L)) L = [];
     if (!L.length && !O.ok) return;
-    var d = document.createElement("div"), k = document.createElement("div"), z = 0; d.className = "perde"; k.className = "kutu imenu okp"; d.appendChild(k);
+    var d = document.createElement("div"), k = document.createElement("div"), z = 0; d.className = "perde okpP"; k.className = "kutu imenu okp"; d.appendChild(k);
     var kapat = function () { clearTimeout(z); d.remove(); };
     var gec = function () { kacanYaz(L); kapat(); };
     var dg = function (yazi, cls, f) { var b = document.createElement("button"); b.type = "button"; b.className = "d " + cls; b.textContent = yazi; b.onclick = f; return b; };
@@ -752,7 +760,8 @@ HPTon.uygula();
       if (O.ok) {
         var c = document.createElement("div"); c.className = "cift";
         if (GERI) c.appendChild(dg("Ana menüye dön", "acik", function () { gec(); geriAsil(); }));
-        c.appendChild(dg("Kapat", "acik", gec)); k.appendChild(c);
+        c.appendChild(dg("Tekrar oku", "acik", function () { gec(); basaDon(); })); k.appendChild(c);
+        var x = dg("✕", "", gec); x.className = "okx"; x.setAttribute("aria-label", "Kapat"); k.appendChild(x);
       } else k.appendChild(dg("Bugünden devam et", "acik", gec));
     };
     /* birden çok gün: hangilerini okuduğu seçilir */
@@ -1042,7 +1051,7 @@ HPTon.uygula();
       var ay = q.get("ay") === "1" || q.get("ayl") === "1", nx = isaretli(bu) && sonraki(bu), once = [], d;
       if (nx) { if (gunluk) for (d = BUGUN + 1; d < nx.s; d++) once.push(dk(d)); else once = hepsi.filter(function (p) { return p.s > bu.s && p.s < nx.s; }); }
       okuPencere({
-        once: once, sira: nx, siraAc: function () { git(nx.id); },
+        once: once, sira: nx && tur === "u" ? { ad: "", s: nx.s, e: nx.e } : nx, siraAc: function () { git(nx.id); },
         ok: !isaretli(bu) ? "" : tur !== "k" ? "Bugünkü yerinizi okudunuz" : bu.s === bu.e ? "Bugünkü cüzünüzü okudunuz" : ay ? "Bu ayki cüzünüzü okudunuz" : "Bu haftaki cüzünüzü okudunuz",
         L: kazalar().reverse().map(function (p) { return { id: NS + p.id, p: p, ad: p.ad, t: HPGun.yaz(p.s, p.e) }; }),
         oku: function (x) { git(x.p.id); },
@@ -2357,6 +2366,7 @@ HPTon.uygula();
     isaretCiz(); ayracCiz();
     var yb = YENIY.length ? document.querySelector(YENIY[0] === "s" ? '#icerik .ay[data-v="' + YENIY[1] * 1000 + '"]' : '#icerik .sayfa[data-p="' + YENIY[1] + '"] .ay') : null; YENIY = [];
     if (yb) { scrollTo(0, 0); [40, 600, 1500].forEach(function (ms) { setTimeout(function () { if (ms < 100 || !oynadi) ayGit(+yb.dataset.v); }, ms); }); }
+    else if (q.get("bas") === "1") { q.delete("bas"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {} scrollTo(0, 0); }   /* Şahsî hatimde "Tekrar oku" */
     else if (!yereDon(document.getElementById("parca0"))) scrollTo(0, 0);
     if (TK) TK.ciz();
     if (!SH && !TL && LS.get("hp_key")) vekilNot();

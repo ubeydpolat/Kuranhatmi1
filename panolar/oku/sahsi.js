@@ -151,6 +151,8 @@
     "#shSoru .d button{width:100%;border-radius:12px;padding:13px;font:700 1rem/1.1 system-ui,sans-serif;cursor:pointer;border:1px solid var(--altin);background:transparent;color:var(--ink)}" +
     "#shSoru .d .ana{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f}#shSoru .d .sil{border-color:#a3341f;color:#a3341f}[data-theme=dark] #shSoru .d .sil{border-color:#ffb4ab;color:#ffb4ab}" +
     "#shSoru .okt{text-align:center;font-weight:800;font-size:1.08rem;margin:0 0 6px}#shSoru .okt.iki{font-size:1rem;font-weight:700}#shSoru .oks{text-align:center}" +
+    "#shSoru>div{position:relative}#shSoru .okx{position:absolute;top:4px;right:4px;width:44px;height:44px;padding:0;border:0;background:none;color:var(--soft);font-size:1.15rem;cursor:pointer}#shSoru .okt,#shSoru h3:has(~.okx){padding:0 30px}" +
+    "#shSoru:has(.okt,.okl){align-items:center}" +   /* okundu / okunmamış yer penceresi sayfanın ortasında */
     "#shSoru .okl{border-top:1px solid var(--cizgi);max-height:38vh;overflow:auto}#shSoru .okl>*{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px dashed var(--cizgi)}" +
     "#shSoru .okl b{flex:1;min-width:0}#shSoru .okl small{color:var(--soft);font-size:.9rem}#shSoru .okl input{width:22px;height:22px;flex:none;accent-color:#245e4a}" +
     "#shSoru .d button:disabled{opacity:.5}#shSoru .ince{display:block;margin:12px auto 0;border:0;background:none;color:var(--soft);font:inherit;font-size:.9rem;text-decoration:underline;cursor:pointer}" +
@@ -239,7 +241,7 @@
   var TABAN = (function () { try { return new URL("../", document.currentScript.src).href; } catch (e) { return location.href.replace(/(panolar\/).*$/, "$1"); } })();
   var VERI = {};
   var cuzVeri = function (c) { return VERI[c] ? Promise.resolve(VERI[c]) : fetch(TABAN + "kuran-oku/veri/" + (c < 10 ? "0" : "") + c + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { VERI[c] = j; return j; }); };
-  function okumaAc(a, b, at) {
+  function okumaAc(a, b, at, bas) {   /* bas: kaldığı yerden değil baştan */
     var cs = []; for (var c = cuzOf(a); c <= cuzOf(b); c++) cs.push(c);
     Promise.all(cs.map(cuzVeri)).then(function (V) {
       var P = [];
@@ -249,7 +251,7 @@
         P.push(c + "_" + x + "_" + x + "_" + y + (P.length ? "_d" : ""));
       });
       if (!P.length) throw 0;
-      location.href = TABAN + "kuran-oku/?p=" + P.join(",") + "&sh=1&se=" + b + (at ? "&at=" + a : "") + "&hb=" + encodeURIComponent(AD()) + "&geri=" + encodeURIComponent(location.href.split("#")[0]);
+      location.href = TABAN + "kuran-oku/?p=" + P.join(",") + "&sh=1&se=" + b + (at ? "&at=" + a : "") + (bas ? "&bas=1" : "") + "&hb=" + encodeURIComponent(AD()) + "&geri=" + encodeURIComponent(location.href.split("#")[0]);
     }).catch(function () {
       ac('<p class="hata">Sayfalar açılamadı. İnternetinizi kontrol edip tekrar deneyin.</p><div class="d"><button type="button" class="ana" data-x>Tamam</button></div>');
     });
@@ -268,16 +270,20 @@
   }
   var dg = function (ad, yazi, cls) { return '<button type="button" ' + ad + (cls ? ' class="' + cls + '"' : "") + ">" + yazi + "</button>"; };
   var okYazi = function (d) { return d.bugunTamam && d.bugunOkuma ? '<p class="okt">✓ Bugünkü yerinizi okudunuz</p>' : ""; };
+  /* bugünkü yer okunmuşsa: "Tekrar oku" onu baştan açar (işaret kalır), köşedeki ✕ kapatır */
+  var KAPAT = '<button type="button" class="okx" data-x aria-label="Kapat">✕</button>';
+  var tekrarAc = function (S) { var kb = donem(S, bugun()); okumaAc(hedef(S, kb - 1) + 1, hedef(S, kb), 0, 1); };
   var satir = function (x, i, sec) { return (sec ? '<label><input type="checkbox" value="' + i + '">' : "<div>") + "<b>" + aralik([x.a, x.b]) + "</b><small>" + HPGun.yaz(x.s, x.e) + "</small>" + (sec ? "</label>" : "</div>"); };
   var bugunAc = function () { var S = oku(), d = durum(S); if (!d.bugunTamam && d.sira) okumaAc(d.sira[0], d.sira[1]); };
   var gecmisAc = function (x) { okumaAc(x.a, x.b, x.at); };
   function gecmisSor(S, d, L) {
     ac(okYazi(d) + "<h3>🕊 Okunmamış " + (L.length > 1 ? "yerleriniz" : "yeriniz") + ' var</h3><div class="okl">' + L.map(function (x) { return satir(x); }).join("") + "</div>" +
-      '<div class="d">' + dg("data-o", "📖 Şimdi okuyayım", "ana") + dg("data-ok", "✓ Okudum, işaretle") + (d.bugunTamam ? dg("data-dv", "Kapat") : dg("data-dv", "Bugünden devam et")) + "</div>" + dg("data-pl", "Okuma planını değiştir", "ince"));
+      '<div class="d">' + dg("data-o", "📖 Şimdi okuyayım", "ana") + dg("data-ok", "✓ Okudum, işaretle") + (okYazi(d) ? dg("data-tk", "Tekrar oku") : d.bugunTamam ? "" : dg("data-dv", "Bugünden devam et")) + "</div>" + (d.bugunTamam ? KAPAT.replace("data-x", "data-dv") : "") + dg("data-pl", "Okuma planını değiştir", "ince"));
     var q = function (s) { return soru.querySelector(s); };
     q("[data-o]").onclick = function () { kapa(); gecmisAc(L[0]); };
     q("[data-ok]").onclick = function () { if (L.length > 1) return gecmisSec(S, d, L); kapa(); gecmisYaz(S, function () { return true; }); bugunAc(); };
     q("[data-dv]").onclick = function () { kapa(); gecmisYaz(S, function () { return false; }); bugunAc(); };
+    if (q("[data-tk]")) q("[data-tk]").onclick = function () { kapa(); gecmisYaz(S, function () { return false; }); tekrarAc(S); };
     q("[data-pl]").onclick = function () { planSor(S, d); };
   }
   /* birden çok gün: hangilerini okuduğu seçilir */
@@ -300,7 +306,8 @@
     for (; hedef(S, k) <= S.pos && S.pos < SON_SAYFA; k++) L.push({ ad: aralik([hedef(S, k - 1) + 1, hedef(S, k)]), s: donemBasi(S, k), e: donemSonu(S, k) });
     var I = HPGun.ileri(L, d.sira ? yer(k) : null);
     ac((okYazi(d) || '<p class="okt">Bugün okuma gününüz değil</p>') + (I.once ? '<p class="okt iki">✓ ' + esc(I.once) + "</p>" : "") + (I.sira ? '<p class="oks">' + esc(I.sira) + "</p>" : "") +
-      '<div class="d">' + (d.sira ? dg("data-o", "📖 Sıradakini oku", "ana") : "") + dg("data-x", "Kapat") + "</div>");
+      '<div class="d">' + (d.sira ? dg("data-o", "📖 Sıradakini oku", "ana") : "") + (okYazi(d) ? dg("data-tk", "Tekrar oku") : "") + "</div>" + KAPAT);
+    if (okYazi(d)) soru.querySelector("[data-tk]").onclick = function () { kapa(); tekrarAc(S); };
     if (d.sira) soru.querySelector("[data-o]").onclick = function () { kapa(); okumaAc(d.sira[0], d.sira[1]); };
   }
   /* geride kalınınca plan: kalan günlere yay / bitişi ertele / ayarlar */
