@@ -75,9 +75,11 @@ window.HPAra = (function () {
   var H = null;
   function kuranA(q) { return TABAN + "kuran-oku/?" + q + "&iz=serbest&geri=" + encodeURIComponent(H.geri); }
   /* yn=1: yer şimdiki metne göredir (konu.json), eski metinden taşınmaz */
+  /* bas=1: hemen üstündeki bölüm başlığı da ekranda görünsün. fih: konu fihristinden gidiliyor, geri deyince fihriste dönülür */
   function risaleGit(kod, s, y) {
     if (H.yer && H.yer(kod, s, y)) return;
-    H.git(TABAN + "risale-oku/?k=" + kod + (s ? "&s=" + s : "") + (y ? "&ix=" + y.ix + "&off=" + y.off + "&len=" + y.len + (y.yn ? "&yn=1" : "") : "") + "&geri=" + encodeURIComponent(H.geri));
+    var geri = y && y.fih && H.don ? H.don() : H.geri;
+    H.git(TABAN + "risale-oku/?k=" + kod + (s ? "&s=" + s : "") + (y ? "&ix=" + y.ix + "&off=" + y.off + "&len=" + y.len + (y.yn ? "&yn=1" : "") + (y.bas ? "&bas=1" : "") : "") + "&geri=" + encodeURIComponent(geri));
   }
   var acik = function (k) { return !H.acik || H.acik(k); };
   var sayfaYaz = function (kod, s) { return window.HPBolum ? HPBolum.sayfa(kod, s, "s. ") : "s. " + s; };
@@ -155,7 +157,7 @@ window.HPAra = (function () {
   function fihYer(y, sec) {
     var b = document.createElement("button"); b.type = "button"; b.className = "fihY" + (y[3] === 1 ? "" : " az");
     b.innerHTML = "<i>" + y[0] + "</i><span>" + esc(y[4]) + "<small>" + esc(FIH.ad + " · " + y[5]) + "</small></span>";
-    b.onclick = function () { if (sec) sec(); risaleGit(FIH.kitap, y[0], { ix: y[1], off: 0, len: y[2], yn: 1 }); }; return b;
+    b.onclick = function () { if (sec) sec(); risaleGit(FIH.kitap, y[0], { ix: y[1], off: 0, len: y[2], yn: 1, bas: 1, fih: 1 }); }; return b;
   }
   /* konu satırı: dokununca yerleri altında açılır; asıl işlendiği yerler önce, kısaca değinilenler sonra */
   function fihSatir(o, sec) {
@@ -371,7 +373,7 @@ window.HPAra = (function () {
     });
   }
   /* okuma sayfasında: tam ekran pencere; geri tuşu sayfanın kendi .perde düzeniyle kapatır */
-  function pencere(o) { pencereKur(o, function (w) { kur(w, o).focus(); }); }
+  function pencere(o) { pencereKur(o, function (w) { var i = kur(w, o); if (!o.yazili) i.focus(); }); }
   function pencereKur(o, f) {
     var p = document.createElement("div"), g = o.git, y = o.yer, kapa = function () { p.remove(); }; stil();
     p.className = "perde araP"; p.innerHTML = '<div class="kutu" role="dialog" aria-label="' + (o.baslik || "Ara") + '"><div class="araU"><h3>' + (o.baslik || "Ara") + '</h3><button type="button" aria-label="Kapat">✕</button></div><div class="araW"></div></div>';
