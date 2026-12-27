@@ -39,10 +39,10 @@ window.HPTon = {
        { bg:"#EEF5EC", sayfa:"#EEF5EC", card:"#F7FBF5", serit:"#DBEAD4", cerceve:"#B7D2AE", line:"#cfe0c8" },
        { bg:"#F3E7CF", sayfa:"#F3E7CF", card:"#FAF2E3", serit:"#E8D5B0", cerceve:"#D3B784", line:"#e0cda6" },
        { bg:"#DFCAA3", sayfa:"#DFCAA3", card:"#F2E5CA", serit:"rgba(122,82,30,.13)", cerceve:"#B08C54", line:"#CBB388", kagit:1 } ],   /* eskitme kâğıt: dokusu ikon/kagit-eskitme.webp (oku/arka.js çizer) */
-  k: [ { bg:"#173a31", sayfa:"#1d4538", card:"#22503f", serit:"rgba(150,210,170,.10)", cerceve:"#7a6a3a", line:"#3a6b59", ust:"#1f4a3d", ust2:"#2f6553" },
-       { bg:"#1b2a40", sayfa:"#22324a", card:"#2b3d58", serit:"rgba(160,190,235,.10)", cerceve:"#7a6a3a", line:"#3c5272", ust:"#16344f", ust2:"#22466a" },
-       { bg:"#121212", sayfa:"#1a1a1a", card:"#242424", serit:"rgba(255,255,255,.06)", cerceve:"#5a5040", line:"#3a3a3a", ust:"#1c1c1c", ust2:"#2a2a2a" },
-       { bg:"#2a2118", sayfa:"#31271c", card:"#3a2e22", serit:"rgba(240,200,140,.09)", cerceve:"#7a6a3a", line:"#574634", ust:"#3a2c1e", ust2:"#4a3826" } ],
+  k: [ { bg:"#173a31", sayfa:"#1d4538", card:"#22503f", serit:"#295343", cerceve:"#7a6a3a", line:"#3a6b59", ust:"#1f4a3d", ust2:"#2f6553" },
+       { bg:"#1b2a40", sayfa:"#22324a", card:"#2b3d58", serit:"#2F405A", cerceve:"#7a6a3a", line:"#3c5272", ust:"#16344f", ust2:"#22466a" },
+       { bg:"#121212", sayfa:"#1a1a1a", card:"#242424", serit:"#282828", cerceve:"#5a5040", line:"#3a3a3a", ust:"#1c1c1c", ust2:"#2a2a2a" },
+       { bg:"#2a2118", sayfa:"#31271c", card:"#3a2e22", serit:"#423526", cerceve:"#7a6a3a", line:"#574634", ust:"#3a2c1e", ust2:"#4a3826" } ],
   sec: function (tur) { var v = tur === "k" ? 1 : 0; /* seçilmemişse gece lacivert (ana ekranla aynı) */ try { var x = localStorage.getItem(tur === "k" ? "hp_ton_k" : "hp_ton_g"); return x && this[tur][+x] ? +x : v; } catch (e) { return v; } },
   uygula: function () {
     var r = document.documentElement, t = r.getAttribute("data-theme"), tur = t === "dark" ? "k" : "g", o = this[tur][this.sec(tur)];
@@ -125,12 +125,12 @@ HPTon.uygula();
   }
   .serit { background:var(--serit); padding:.1em 0; border-radius:4px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
   /* Son satırın renkli kutusu da öbür satırlar gibi tam genişlikte: satır kısa kalınca yanları beyaz görünmesin */
-  .sayfa.mus .metin, .sayfa.mus .besmele { isolation:isolate; } .sayfa.mus .metin { text-wrap:pretty; }
-  .sayfa.mus .metin::before, .sayfa.mus .besmele::before { content:""; position:absolute; z-index:-1; left:0; right:0; height:1.88em; bottom:calc((var(--satir,2.3) * 1em - 1.88em) / 2); border-radius:4px; background:var(--serit); }
-  .sayfa.mus .besmele::before { bottom:.01em; }
+  :is(.sayfa, .dua) :is(.metin, .besmele) { isolation:isolate; } .sayfa.mus .metin { text-wrap:pretty; }
+  :is(.sayfa, .dua) :is(.metin, .besmele)::before { content:""; position:absolute; z-index:-1; left:0; right:0; height:1.88em; bottom:calc((var(--satir,2.3) * 1em - 1.88em) / 2); border-radius:4px; background:var(--serit); }
+  :is(.sayfa, .dua) .besmele::before { bottom:.01em; } :is(.sayfa, .dua) .osm::before { height:2.25em; bottom:.095em; } .zikir .metin::before { display:none !important; }
   html.tamS .sayfa.mus.izg .metin { text-wrap:wrap; } html.tamS .sayfa.mus.izg .serit { background:none; box-shadow:none; }
   html.tamS .sayfa.mus.izg .metin::before, html.tamS .sayfa.mus.izg .besmele::before { top:0; bottom:0; height:auto; border-radius:0; -webkit-mask:var(--cetvel) 0 0 / 100% var(--satir); mask:var(--cetvel) 0 0 / 100% var(--satir); }   /* satır kutularını tek parça çizer: hepsi aynı yükseklik ve genişlikte */
-  html.ark .sayfa.mus .metin::before, html.ark .sayfa.mus .besmele::before { background:transparent; }
+  html.ark :is(.sayfa, .dua) :is(.metin, .besmele)::before { background:transparent; }
   /* Vakf işareti ayrı kutu (inline-block): kelimeye harf gibi bağlanmaz, önceki harf kelime sonu şekliyle yazılır */
   .alt { display:inline-block; width:0; direction:ltr; position:relative; left:.3em; font-family:system-ui,sans-serif; font-size:.34em; line-height:1; vertical-align:-1em; }
   .nk { display:inline-block; font-family:"KuranYazi",serif; font-size:.5em; line-height:1; vertical-align:-.45em; margin:0 .02em; }
