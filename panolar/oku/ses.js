@@ -2,6 +2,8 @@
    Her bölüm ayrı sayfa olduğu için ses sayfa değişirken kesilir; kaldığı yer yazılır, açılan sayfa oradan çalmaya devam eder.
    Kayıt sekmeye aittir (sessionStorage: hp_ses), uygulama kapanınca silinir:
      { k: kitap kodu, ad, s: sayfa, y: 1 ise s kitabın değil kaydın sayfasıdır (gösterilmez), b: kayıt klasörü, v: sürüm eki, g: kitabın geri adresi, t: saniye, c: çalıyor mu, z: yazıldığı an }
+   Dinlenen yer ayrıca kitap başına telefonda kalır (localStorage rk_dinle_yer_<kitap>: { s: kayıt, t: saniye, b: devam edilecek saniye, d: süre, z });
+   dinleme kapatılsa da kitapta yeniden "Dinle" denince oradan sürer (dinle.js: sonYer).
    Kitabın kendi sayfasında sesi risale-oku/dinle.js yönetir (sahip); öbür sayfalarda sol kenarda yarı şeffaf küçük düğme çıkar:
    dokununca durdur / devam et, kitaba dön, kapat. Yukarı aşağı sürüklenir (hp_ses_yer).
    Telefon sesi dokunmadan başlatmazsa (iPhone) ilk dokunuşta devam eder.
@@ -21,6 +23,13 @@
     if (giden || !d || !a) return;
     d.t = a.currentTime || 0; d.c = !a.paused; d.z = sonYaz = Date.now();
     try { sessionStorage.setItem(AD, JSON.stringify(d)); } catch (e) {}
+    yerYaz();
+  }
+  /* kitabın dinlenen son yeri. İlk 3 saniyede yazılmaz: yanlışlıkla açılan sayfa eski yeri silmesin */
+  function yerYaz() {
+    var t = d.t; if (t < 3 || a.error) return;
+    var c = sahip && HPSes.cumle ? HPSes.cumle(t) : -1;   /* cümlenin başı (dinle.js bilir); uzaksa ya da bilinmiyorsa birkaç saniye geriden */
+    try { localStorage.setItem("rk_dinle_yer_" + d.k.replace(/^os/, ""), JSON.stringify({ s: d.s, t: t, b: c >= 0 && t - c < 15 ? c : t - 3, d: a.duration || 0, z: d.z })); } catch (e) {}
   }
   function al() {
     if (a) return a;
@@ -200,6 +209,7 @@
     yukle: yukle,     /* dinle.js kaydı bununla koyar, */
     baslat: baslat,   /* bununla başlatır (play() sözünü döndürür) */
     indirici: indirici,   /* oku/sesindir.js (gerekince yüklenir) */
+    cumle: null,      /* saniye → o an okunan cümlenin başladığı saniye, bilinmiyorsa -1 (dinle.js koyar) */
     haber: null,      /* "kop": internet kesildi, kendiliğinden yeniden denenecek (dinle.js koyar) */
     /* dinle.js: ses artık kitabın çubuğundan yönetilir. x: { k, ad, s, b, v, g } (verilmezse süren kayıt devralınır) */
     sahiplen: function (x) { sahip = true; bekleyen = false; if (x) { d = x; yaz(); } ciz(); },
