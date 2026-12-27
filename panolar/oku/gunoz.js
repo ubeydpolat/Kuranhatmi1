@@ -4,7 +4,7 @@
    Saat AKSAM'dan sonra o günün, daha önce ise dünün özeti çıkar. Uygulama açılınca (ya da uygulamaya dönülünce) altta küçük bir bildirim görünür:
    dokununca içerik penceresi açılır, ✕ açmadan kapatır. İkisinde de o günün bildirimi bir daha çıkmaz; dokunulmazsa sonraki açılışta yine görünür.
    İçerik: yonetici.js gencOzet, aile.js gunOzet → { alt, h, dugme, git }; gösterilecek bir şey yoksa null.
-   Günlük kart, pencere ya da başka sayfa açıkken görünmez; "Yenilik var" bildirimi (guncel.js #hpGuncel) varsa onun üstünde durur.
+   Günlük kart, pencere ya da başka sayfa açıkken görünmez; "Yenilik uygulandı" haberi (guncel.js #hpGuncel) varsa onun üstünde durur.
    hp_gunoz: { genc: 1|0, aile: 1|0 } (yoksa başlangıç hâli) · hp_gunoz_gor: { genc: gün, aile: gün } kapatılan son özet */
 (function () {
   "use strict";
