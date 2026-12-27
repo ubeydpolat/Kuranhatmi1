@@ -107,27 +107,48 @@
     });
     return h;
   }
-  st.textContent += ".blG{margin:12px 0 6px;text-align:center;font-size:.84rem;color:var(--soft,#6b5b45)}.bln{box-sizing:border-box;width:fit-content;max-width:86%;margin:0 auto 8px 0;padding:9px 13px;border-radius:16px 16px 16px 4px;border:1px solid var(--cizgi,#e7cfa9);background:var(--kart,#fff8ee);white-space:pre-line;overflow-wrap:anywhere;line-height:1.45}.bln.b{margin:0 0 8px auto;border-radius:16px 16px 4px 16px;background:var(--dB,#fbf0d6);border-color:#d9ad3f}.bln small{display:block;margin-top:3px;font-size:.76rem;color:var(--soft,#6b5b45);text-align:right}" +
-    ".yzL{max-height:44vh;overflow:auto;-webkit-overflow-scrolling:touch}.yzM{width:100%;box-sizing:border-box;margin-top:6px;font:inherit;font-size:1.02rem;padding:10px;border-radius:12px;border:1px solid var(--cizgi,#e7cfa9);background:var(--bg,#fff);color:var(--ink,#1d2a24);resize:vertical}";
-  function yazGovde(ic, kapa) {
+  st.textContent += ".blG{width:fit-content;margin:14px auto 10px;padding:3px 12px;border-radius:999px;font-size:.82rem;background:var(--kart,#fff8ee);color:var(--soft,#6b5b45)}.bln{box-sizing:border-box;width:fit-content;max-width:84%;margin:0 auto 8px 0;padding:9px 13px;border-radius:16px 16px 16px 4px;border:1px solid var(--cizgi,#e7cfa9);background:var(--kart,#fff8ee);color:var(--ink,#1d2a24);white-space:pre-line;overflow-wrap:anywhere;font-size:1.05rem;line-height:1.45}.bln.b{margin:0 0 8px auto;border-radius:16px 16px 4px 16px;background:#245e4a;border-color:#245e4a;color:#fff}.bln.b a{color:#ffe3a1}.bln small{display:block;margin-top:3px;font-size:.76rem;color:var(--soft,#6b5b45);text-align:right}.bln.b small{color:#d5e6dc}" +
+    ".yzK{display:flex;flex-direction:column;box-sizing:border-box;height:100%;min-height:0;overflow:hidden!important;background:var(--bg,#f3e3c3)}.yzL{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;padding:6px max(14px,calc(50% - 310px)) 6px}.yzL>:first-child{margin-top:auto}.yzL .yzB{padding:12px 4px;text-align:center;font-size:.92rem;line-height:1.45;color:var(--soft,#6b5b45)}" +
+    ".yzA{flex:none;padding:8px max(12px,calc(50% - 310px)) calc(10px + env(safe-area-inset-bottom));background:var(--kart,#fff8ee);border-top:1px solid var(--cizgi,#e7cfa9)}.yzN{margin:0 4px 6px;font-size:.88rem;line-height:1.35;color:var(--soft,#6b5b45)}.yzN:empty{display:none}.yzR{display:flex;align-items:flex-end;gap:8px}" +
+    ".yzM{flex:1;min-width:0;box-sizing:border-box;height:48px;max-height:148px;margin:0;font:inherit;font-size:1.05rem;line-height:1.4;padding:11px 16px;border-radius:24px;border:1.5px solid var(--cizgi,#e7cfa9);background:#fff;color:var(--ink,#1d2a24);resize:none;overflow:auto}.yzM::placeholder,.akM::placeholder{color:var(--soft,#6b5b45);opacity:1}.yzM:focus{outline:0;border-color:#d9ad3f}[data-theme=dark] .yzM{background:rgba(255,255,255,.07)}.yzA .yzR .yzG{flex:none;width:auto;min-height:0;margin:0;height:48px;padding:0 20px;border-radius:24px;border:0;background:#245e4a;color:#fff;font:700 1.05rem/1 system-ui,sans-serif;cursor:pointer}.yzA .yzR .yzG:disabled{opacity:.45}";
+  /* yazışma sayfasının ortak gövdesi (okuyucu: yazGovde, yönetici: mesajgonder.js yazisma): balonlar, altta yazdıkça büyüyen kutu ve Gönder.
+     ic: bütün yüksekliği kaplayan kutu, dis: onu taşıyan tam ekran sayfa (klavye açılınca kısalır). → { l: balonlar, ta, n: durum yazısı, g: Gönder, ciz(html), boy() } */
+  function sohbet(ic, dis, yer, cok) {
+    ic.classList.add("yzK");
+    ic.innerHTML = '<div class="yzL"></div><div class="yzA"><p class="yzN" role="status"></p><div class="yzR"><textarea class="yzM" rows="1" maxlength="' + cok + '" placeholder="' + yer + '" aria-label="' + yer + '"></textarea><button type="button" class="yzG" disabled>Gönder</button></div></div>';
+    var l = ic.firstChild, ta = ic.querySelector("textarea"), son = function () { l.scrollTop = l.scrollHeight; };
+    function boy() { ta.style.height = "48px"; if (ta.scrollHeight > 48) ta.style.height = Math.min(148, ta.scrollHeight + 3) + "px"; }
+    ta.addEventListener("input", boy); klavye(dis, son);
+    return { l: l, ta: ta, n: ic.querySelector(".yzN"), g: ic.querySelector(".yzG"), boy: boy, ciz: function (h) { l.innerHTML = h; son(); } };
+  }
+  /* klavye sayfayı kısaltmaz, üstünü örter: tam ekran sayfa görünen alana sığdırılır (iki parmakla büyütülmüşken dokunulmaz) */
+  function klavye(d, sonra) {
+    var v = window.visualViewport; if (!v || d.hpKlv) { if (d.hpKlv) d.hpKlv = sonra; return; } d.hpKlv = sonra;
+    function ayar() {
+      if (!d.isConnected) { v.removeEventListener("resize", ayar); v.removeEventListener("scroll", ayar); return; }
+      var ac = v.scale < 1.05 && innerHeight - v.height > 80;
+      d.style.top = ac ? v.offsetTop + "px" : ""; d.style.bottom = ac ? "auto" : ""; d.style.height = ac ? v.height + "px" : ""; d.hpKlv();
+    }
+    v.addEventListener("resize", ayar); v.addEventListener("scroll", ayar);
+  }
+  function yazGovde(ic, dis) {
     var ad = LSg("hp_oku_ad"), G = [], L;
-    if (!ad) { ic.innerHTML = '<p class="not">Yöneticiye mesaj yazmak için önce uygulamaya isminizle girin.</p>'; return; }
-    ic.innerHTML = '<div class="yzL"></div><textarea class="yzM" rows="3" maxlength="1000" placeholder="Mesajınız" aria-label="Mesajınız"></textarea><p class="not yzN" role="status">Mesaj isminizle gider. Cevap gelince burada ve bildirim olarak görürsünüz.</p><div class="dg"><button type="button" class="yzG" disabled>Gönder</button><button type="button" class="ikinci yzX">Kapat</button></div>';
-    var l = ic.querySelector(".yzL"), ta = ic.querySelector("textarea"), n = ic.querySelector(".yzN"), g = ic.querySelector(".yzG"), k = kim(), mesgul = false;
+    if (!ad) { ic.innerHTML = '<p class="not yzF">Yöneticiye mesaj yazmak için önce uygulamaya isminizle girin.</p>'; return; }
+    var S = sohbet(ic, dis, "Mesajınız", 1000), ta = S.ta, n = S.n, g = S.g, k = kim(), mesgul = false;
     function ciz() {
       L = G.concat(gidenler().filter(function (x) { return x.k === k; }).map(function (x) { return { g: 1, t: x.t, m: x.m }; })).sort(function (x, y) { return Date.parse(x.t) - Date.parse(y.t); });
-      l.innerHTML = balonlar(L, 1); l.scrollTop = l.scrollHeight;
+      S.ciz('<p class="yzB">Yazdıklarınız isminizle yöneticiye gider. Cevap gelince burada ve bildirim olarak görürsünüz.</p>' + balonlar(L, 1));
     }
-    ciz(); ic.querySelector(".yzX").onclick = kapa;
+    ciz();
     post({ op: "duyuruListe", ad: ad, a: LSg("hp_oku_a") || "" }).then(function (j) { G = ((j && j.liste) || []).map(function (x) { return { g: 0, t: x.t, m: x.m }; }); if (ic.isConnected) ciz(); }).catch(function () {});
-    ta.oninput = function () { g.disabled = mesgul || ta.value.trim().length < 2; };
+    ta.oninput = function () { if (ta.value) n.textContent = ""; g.disabled = mesgul || ta.value.trim().length < 2; };
     g.onclick = function () {
       var m = ta.value.trim(); if (mesgul || m.length < 2) return; mesgul = true; g.disabled = true; g.textContent = "…";
       post({ op: "duyuruYaz", ad: ad, a: LSg("hp_oku_a") || "", m: m }).then(function (j) {
         if (!j || !j.ok) { n.textContent = "⚠ " + (j && j.error && !/^auth$|işlem/i.test(j.error) ? j.error : "Mesaj şu an gönderilemiyor. Biraz sonra tekrar deneyin."); return; }
         LSs(GD, JSON.stringify(gidenler().concat({ k: k, t: new Date().toISOString(), m: m }).slice(-60)));
-        ta.value = ""; n.textContent = "✓ Mesajınız yöneticiye iletildi."; ciz();
-      }, function () { n.textContent = "⚠ Gönderilemedi. İnternetinizi kontrol edip tekrar deneyin."; }).then(function () { mesgul = false; g.textContent = "Gönder"; ta.oninput(); });
+        ta.value = ""; S.boy(); n.textContent = "✓ Mesajınız yöneticiye iletildi."; ciz();
+      }, function () { n.textContent = "⚠ Gönderilemedi. İnternetinizi kontrol edip tekrar deneyin."; }).then(function () { mesgul = false; g.textContent = "Gönder"; g.disabled = ta.value.trim().length < 2; });
     };
   }
 
@@ -143,5 +164,5 @@
     var g = e.data && e.data.hpMesajGeldi, y = document.activeElement;   /* uygulama açıkken gelen mesaj; yazı yazılıyorsa araya girilmez, bildirimi durur */
     if (g && !document.hidden && !(y && /^(INPUT|TEXTAREA)$/.test(y.tagName)) && !document.getElementById("mKart")) ac(g, true);
   });
-  window.HPMesaj = { goster: goster, ac: ac, okundu: okundu, balonlar: balonlar, yazGovde: yazGovde, kaydol: kaydol };
+  window.HPMesaj = { goster: goster, ac: ac, okundu: okundu, balonlar: balonlar, yazGovde: yazGovde, sohbet: sohbet, kaydol: kaydol };
 })();
