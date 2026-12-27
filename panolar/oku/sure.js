@@ -2,7 +2,9 @@
    Süre, okuma sayfalarının telefona yazdığı okuma geçmişinden (hp_gecmis) hesaplanır; hiçbir yere gönderilmez.
    Uygulamayı yalnız yer takibi için kullanana satır çıkmaz: bugün EN_AZ dakika okunmuşsa ya da hedef seçilmişse görünür.
    "0 dk" ya da "hedefe ulaşılmadı" yazılmaz. Hedef yalnız Risale-i Nur okuma süresi içindir: hp_sure_hedef (dakika).
-   Okurken (kuran-oku, risale-oku) süre üst şeritte durur ve ilerler (Risale'de hedef seçiliyse Risale süresi ve hedefi, yoksa günün toplamı): bugün 1 dakika dolunca çıkar, dokununca aynı pencere açılır. Yanında o sürede okunan sayfa sayısı yazar; en dar ekranda sığmazsa yalnız süre kalır.
+   Okurken (kuran-oku, risale-oku) süre üst şeritte durur ve ilerler (ne yazacağı seçilir): bugün 1 dakika dolunca çıkar, dokununca aynı pencere açılır. Yanında o sürede okunan sayfa sayısı yazar; en dar ekranda sığmazsa yalnız süre kalır.
+   Kutuda ne yazacağı pencereden seçilir (ustteki): hp_sure_ne "o" bu oturuş, yoksa bugün; hp_sure_tur "t" yalnız okunan tür (Risale okurken Risale), "h" hepsi,
+   seçilmemişse Risale'de hedef varken Risale, yoksa hepsi. Hedef yalnız "bugün, yalnız Risale" iken yazılır.
    Tam mushaf sayfasında şerit gizliyken sayfanın üst satırındaki adın yanında yazar. İstemeyen kapatır (hp_sure_oku_yok).
    Süre okunana göre ayrılır (TUR): kaydın g alanı okuma sayfasında yazılır, eski kayıtlarda isimden bulunur (tur).
    Pencerenin başında bugün okunan sayfa sayısı, altında kitabın bu açılışında okunan yazar; aynı kitabın aynı sayfası günde bir kez sayılır (sayfalar).
@@ -61,6 +63,7 @@
     "#sureB{margin:0;min-height:0;gap:4px;cursor:pointer}#sureB[hidden]{display:none}#sureB svg{flex:none}#sureB b{margin-right:0}#sureB i{font-style:normal;opacity:.75}#sureB.dar svg,#sureB.dar2 svg{display:none}#ustBant #sureB.dar2{padding:0 5px;gap:2px}#sureB.dar2 b{font-size:inherit}" +
     "html.tamS.sureY .sayfa .sbas>span:first-child{white-space:nowrap}html.tamS.sureY .sayfa .sbas>span:first-child::after{content:' · ' var(--sureM)}html.tamS.sureY .tamN>span:last-child::before{content:var(--sureM) ' · '}" +
     ".sureS{margin:0 0 14px;padding:10px 12px;border:1.5px solid #d9ad3f;border-radius:12px;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);text-align:center;font-weight:700}.sureS b{font-size:1.5rem}.sureS small{display:block;font-size:.88rem;font-weight:600;opacity:.85;margin-top:2px}.sureK td small{display:block;font-size:.82rem;font-weight:600;opacity:.8}" +
+    ".sureU{margin:0 0 14px;padding:4px 12px 10px;border:1px solid var(--cizgi,#e7cfa9);border-radius:12px}.sureU .sureH{margin:0 0 6px}.sureU .not{text-align:center}" +
     ".sureT{margin:0 0 12px;text-align:center}.sureK{width:100%;border-collapse:collapse;margin:0 0 14px;font-size:.95rem}.sureK th,.sureK td{padding:7px 2px;border-bottom:1px solid var(--cizgi,#e7cfa9);text-align:right;white-space:nowrap}.sureK th{font-size:.82rem;opacity:.8}.sureK td{font-weight:700}.sureK tr>:first-child{text-align:left;font-weight:600;white-space:normal}.sureP{margin:12px 0 0;font-weight:700}.sureP small{display:block;font-size:.88rem;font-weight:600;opacity:.8;margin-top:2px}";
   document.head.appendChild(st);
 
@@ -81,14 +84,27 @@
     var k = document.getElementById("kitaplar"); if (k && k.parentNode === ana) ana.insertBefore(b, k.nextSibling); else ana.insertBefore(b, ana.querySelector("a.yer,.hkKart,#shKart") || ana.firstChild);
   }
 
+  /* bu oturuş: en son okuma ve ondan önce yarım saatten az arayla gelenler (kitap değişse de sürer); yarım saattir okunmuyorsa boş */
+  function oturus() {
+    var ARA = 18e5, L = oku().filter(function (x) { return x && x.t; }).sort(function (a, b) { return b.t - a.t; }), bas = Date.now(), R = [];
+    for (var i = 0; i < L.length; i++) { var x = L[i], bit = Math.max(+x.e || 0, x.t + (+x.s || 0) * 1000); if (bas - bit > ARA) break; R.push(x); bas = Math.min(bas, x.t); }
+    return R;
+  }
+  /* üst şeritteki kutuda yazan: seçime göre süre, sayfa, hedef ve ne olduğu */
+  function ustteki() {
+    var g = window.HPGecmis && HPGecmis.tur ? HPGecmis.tur() : "r", o = LSg("hp_sure_ne") === "o", s = LSg("hp_sure_tur"), y = s ? s === "t" : g === "r" && hedef() > 0;
+    var T = TUR.filter(function (x) { return x[0] === g; })[0], L = (o ? oturus() : bugunku()).filter(function (x) { return !y || tur(x) === g; });
+    var dk = o ? Math.floor(L.reduce(function (t, x) { return t + (+x.s || 0); }, 0) / 60) : y ? gunler(1)[0].T[g] || 0 : gunler(1)[0].dk;
+    return { o: o, y: y, tur: T[2], dk: dk, sf: sayfalar(L), h: !o && y && g === "r" ? hedef() : 0, ad: (o ? "Bu oturuşta" : "Bugün") + " okuduğunuz " + (y ? T[1] : "bütün kitaplar") };
+  }
+
   /* okuma sayfasının üst şeridindeki süre; sığmazsa önce simge, sonra büyük rakam, en son hedef bırakılır */
   function serit() {
     var bant = document.getElementById("ustBant"), sy = document.getElementById("sayfaB"), r = document.documentElement; if (!bant || !sy) return;
-    var M = window.HPMetin, h = RISALE ? hedef() : 0, bu = gunler(1)[0], dk = h ? bu.T.r || 0 : bu.dk, gor = dk > 0 && !LSg("hp_sure_oku_yok") && (!M || M.goster("sure_satir")), b = document.getElementById("sureB");
+    var M = window.HPMetin, U = ustteki(), h = U.h, dk = U.dk, sf = U.sf, gor = dk > 0 && !LSg("hp_sure_oku_yok") && (!M || M.goster("sure_satir")), b = document.getElementById("sureB");
     if (!b) { b = document.createElement("button"); b.id = "sureB"; b.className = "syfK"; b.type = "button"; b.onclick = function (e) { e.stopPropagation(); panel(); }; sy.parentNode.insertBefore(b, sy); }
-    b.setAttribute("aria-label", h ? "Bugünkü Risale okuma süreniz ve hedefiniz" : "Bugünkü okuma süreniz"); b.hidden = !gor; bant.classList.toggle("sureV", gor); r.classList.toggle("sureY", gor); if (!gor) return;
+    b.setAttribute("aria-label", U.ad + ": " + yaz(dk) + (sf ? ", " + sf + " sayfa" : "") + (h ? ". Hedef " + yaz(h) : "")); b.hidden = !gor; bant.classList.toggle("sureV", gor); r.classList.toggle("sureY", gor); if (!gor) return;
     var kisa = "<b>" + dk + "</b> dk" + (h && dk >= h ? " ✓" : ""), uzun = h && dk < h ? "<b>" + dk + "</b><i>/"  + h + "</i> dk" : kisa;
-    var sf = sayfalar(bugunku().filter(function (x) { return !h || tur(x) === "r"; }));
     var koy = function (x) { b.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>' + x; };
     var sat = b.parentNode, v = document.getElementById("vakit"), dolu = function () { return sat.scrollWidth > sat.clientWidth || (v && v.scrollWidth > v.clientWidth); };
     var ek = sf ? " · <b>" + sf + "</b>" : "", sade = kisa.replace(" ✓", ""), A = sf ? [[uzun + ek + " sayfa", ""], [uzun + ek + " sayfa", "dar"], [uzun + ek + " sayfa", "dar2"], [uzun + ek + " s.", "dar"], [uzun + ek + " s.", "dar2"], [kisa + ek + " s.", "dar"], [kisa + ek + " s.", "dar2"], [sade + ek + " s.", "dar2"]] : [];
@@ -103,23 +119,26 @@
     document.body.appendChild(d); return { ic: d.querySelector(".kutu > div") };
   }
   function panel() {
-    var su = window.HPGecmis ? HPGecmis() : "";   /* açık kitabın kaydı */
+    if (window.HPGecmis) HPGecmis();
     var P = pencere("⏱ Okuma süreniz"), ic = P && P.ic; if (!ic) return;
     var doldur = function () {
       var G = gunler(7), h = hedef(), en = 1, top = 0, rs = G[0].T.r || 0, T7 = {};
-      var B = bugunku(), sf = sayfalar(B), O = B.filter(function (x) { return x.i === su; });
+      var B = bugunku(), sf = sayfalar(B), O = oturus(), os = Math.floor(O.reduce(function (t, x) { return t + (+x.s || 0); }, 0) / 60), on = sayfalar(O), U = ustteki(), acik = !LSg("hp_sure_oku_yok");
+      var sec = function (k, d, bas, ad) { return '<button type="button" data-s="' + k + '" data-d="' + d + '" aria-pressed="' + bas + '">' + ad + "</button>"; };
       var TS = function (k) { var n = sayfalar(B.filter(function (x) { return tur(x) === k; })); return n ? "<small>" + n + " sayfa</small>" : ""; };
       G.forEach(function (g) { Object.keys(g.T).forEach(function (k) { T7[k] = (T7[k] || 0) + g.T[k]; }); top += g.dk; en = Math.max(en, g.dk); });
-      ic.innerHTML = (sf ? '<p class="sureS">Bugün <b>' + sf + "</b> sayfa okudunuz" + (O.length && O[0].n && B.length > 1 ? "<small>Bu oturuşunuzda " + O[0].n + " sayfa · " + yaz(Math.floor(O[0].s / 60)) + "</small>" : "") + "</p>" : "") +
+      ic.innerHTML = (sf ? '<p class="sureS">Bugün <b>' + sf + "</b> sayfa okudunuz" + (on && O.length < B.length ? "<small>Bu oturuşunuzda " + on + " sayfa · " + yaz(os) + "</small>" : "") + "</p>" : "") +
+        '<div class="sureU"><label class="sureC"><input type="checkbox"' + (acik ? " checked" : "") + ">Okurken en üstte göster</label>" + (acik ? '<div class="sureH">' + sec("hp_sure_ne", "", !U.o, "Bugün") + sec("hp_sure_ne", "o", U.o, "Bu oturuş") + '</div><div class="sureH">' + sec("hp_sure_tur", "t", U.y, "Yalnız " + U.tur) + sec("hp_sure_tur", "h", !U.y, "Hepsi") +
+          '</div><p class="not">Üstte yazan: <b>' + yaz(U.dk) + (U.sf ? " · " + U.sf + " sayfa" : "") + "</b><br>" + U.ad + (U.h ? " (hedef " + yaz(U.h) + ")" : "") + ".</p>" : "") + "</div>" +
         '<div class="sureG">' + G.map(function (g, i) {
         return "<span>" + (i ? GN[g.d.getDay()] : "Bugün") + '</span><span class="sureB"><b style="width:' + Math.round(100 * g.dk / en) + '%"></b></span><em>' + (g.dk ? yaz(g.dk) : "–") + "</em>";
       }).join("") + "</div>" + (top ? '<p class="sureT">Son 7 gün: <b>' + yaz(top) + "</b></p>" + '<table class="sureK"><tr><th>Ne okundu</th><th>Bugün</th><th>Son 7 gün</th></tr>' +
         TUR.filter(function (x) { return T7[x[0]] > 0; }).map(function (x) { return "<tr><td>" + x[1] + "</td><td>" + (G[0].T[x[0]] ? yaz(G[0].T[x[0]]) : "–") + TS(x[0]) + "</td><td>" + yaz(T7[x[0]]) + "</td></tr>"; }).join("") + "</table>" : "") +
         '<p class="sureP">Risale-i Nur için günlük hedef' + (h && rs ? '<small>Bugün ' + yaz(rs) + (rs >= h ? " · hedef tamam ✓" : " / " + yaz(h)) + "</small>" : "") + '</p><div class="sureH">' + HEDEF.map(function (x) { return '<button type="button" data-h="' + x + '" aria-pressed="' + (x === h) + '">' + (x ? x + " dk" : "Yok") + "</button>"; }).join("") + "</div>" +
-        '<label class="sureC"><input type="checkbox"' + (LSg("hp_sure_oku_yok") ? "" : " checked") + '>Okurken en üstte göster</label>' +
-        '<p class="not">Uygulamadan okuduğunuz süredir; ekrana 5 dakika dokunulmazsa sayım durur.</p>';
+        '<p class="not">Uygulamadan okuduğunuz süredir; ekrana 5 dakika dokunulmazsa sayım durur. Yarım saatten çok ara verince yeni oturuş başlar.</p>';
       [].forEach.call(ic.querySelectorAll("[data-h]"), function (b) { b.onclick = function () { LSs("hp_sure_hedef", +b.getAttribute("data-h") ? b.getAttribute("data-h") : ""); doldur(); ciz(); serit(); }; });
-      ic.querySelector(".sureC input").onchange = function () { LSs("hp_sure_oku_yok", this.checked ? "" : "1"); serit(); };
+      ic.querySelector(".sureC input").onchange = function () { LSs("hp_sure_oku_yok", this.checked ? "" : "1"); doldur(); serit(); };
+      [].forEach.call(ic.querySelectorAll("[data-s]"), function (b) { b.onclick = function () { LSs(b.getAttribute("data-s"), b.getAttribute("data-d")); doldur(); serit(); }; });
     };
     doldur();
   }

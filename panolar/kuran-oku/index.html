@@ -3388,7 +3388,7 @@ HPTon.uygula();
      Süre yalnız ekran açıkken ve son 5 dakikada dokunma/kaydırma olduysa sayılır; 20 sn'den kısa oturumlar yazılmaz.
      Okuma uygulamasında ☰ Menü → 📊 Okuma geçmişi'nde gösterilir (bildirim.js). */
   (function () {
-    var t0 = Date.now(), id = "g" + t0, sn = 0, son = t0, P = {};
+    var t0 = Date.now(), id = "g" + t0, sn = 0, son = t0, bit = t0, P = {};
     var aktif = function () { son = Date.now(); };
     ["scroll", "touchstart", "keydown", "wheel", "click"].forEach(function (e) { addEventListener(e, aktif, { passive: true, capture: true }); });
     var kitap = function () {
@@ -3405,16 +3405,16 @@ HPTon.uygula();
       if (sn < 20) return;
       var L = []; try { L = JSON.parse(LS.get("hp_gecmis") || "[]") || []; } catch (e) {}
       var N = Object.keys(P).map(Number).filter(function (x) { return x > 0; }), en = Date.now() - 400 * 864e5;
-      var x = { i: id, t: t0, k: kitap(), g: tur(), y: yer(), a: N.length ? Math.min.apply(null, N) : 0, b: N.length ? Math.max.apply(null, N) : 0, n: N.length, s: sn };
+      var x = { i: id, t: t0, k: kitap(), g: tur(), y: yer(), a: N.length ? Math.min.apply(null, N) : 0, b: N.length ? Math.max.apply(null, N) : 0, n: N.length, s: sn, e: bit };   /* e: en son okunan an */
       if (x.n && x.n <= x.b - x.a) x.p = N;   /* arada atlanan sayfa varsa hangi sayfalar (oku/sure.js: aynı sayfa günde bir kez sayılır) */
       L = L.filter(function (g) { return g && g.i !== id && g.t > en; }); L.push(x); if (L.length > 2000) L = L.slice(-2000);
       LS.set("hp_gecmis", JSON.stringify(L));
     }
-    /* sayfa açıkken gün değiştiyse yeni kayıt başlar: bugünkü okuma düne yazılmasın */
-    function gunDon() { if (new Date(t0).toDateString() === new Date().toDateString()) return; kaydet(); t0 = Date.now(); id = "g" + t0; sn = 0; P = {}; }
+    /* sayfa açıkken gün değiştiyse ya da okumaya yarım saatten çok ara verildiyse yeni kayıt başlar (oku/sure.js: oturuş) */
+    function gunDon() { if (new Date(t0).toDateString() === new Date().toDateString() && !(sn && Date.now() - bit > 18e5)) return; kaydet(); t0 = Date.now(); id = "g" + t0; sn = 0; P = {}; }
     setInterval(function () {
       if (document.hidden || Date.now() - son > 300000) return;
-      gunDon(); sn += 5;
+      gunDon(); sn += 5; bit = Date.now();
       var el = document.elementFromPoint(innerWidth / 2, innerHeight / 2), sy = el && el.closest && el.closest(".sayfa");
       var yeni = sy && sy.dataset.p && !P[sy.dataset.p]; if (yeni) P[sy.dataset.p] = 1;
       if (yeni || sn % 30 === 0) kaydet();   /* yeni sayfa hemen yazılır: üst şeritte sayfa sayısı var */
@@ -3422,6 +3422,7 @@ HPTon.uygula();
     document.addEventListener("visibilitychange", function () { if (document.hidden) kaydet(); else aktif(); });
     addEventListener("pagehide", kaydet);
     window.HPGecmis = function () { kaydet(); return id; };   /* oku/sure.js: pencere açılınca son saniyeler de yazılsın */
+    HPGecmis.tur = tur;
   })();
 })();
   /* ===== Fırlatınca bir ekranlık sayfa çevirme =====
@@ -4237,7 +4238,7 @@ HPTon.uygula();
   katmanla();
 })();
 </script>
-<script src="../oku/sure.js?v=20261227c"></script>
+<script src="../oku/sure.js?v=20261227d"></script>
 <script src="../oku/takip.js?v=20261226a"></script>
 <script src="../oku/aile.js?v=20261226b"></script>
 <script src="../oku/silsor.js?v=20261227a"></script>
