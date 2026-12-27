@@ -3,7 +3,7 @@
    Okuma için gereken dosyalar (okuma sayfası, yazı tipleri, cüz metinleri, Hizbü'l-Hakaik) okuma uygulaması
    tarafından önceden indirilir: internet yokken de okunur.
    Bildirimler: telefon izin verdikçe (arka plan eşitleme) okuma uygulamasının hazırladığı plana göre gösterilir. */
-const KAP = "hp-v1";  /* sürüm: 2026-12-27a */
+const KAP = "hp-v1";  /* sürüm: 2026-12-27b */
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 const SAKLA = /\.(json|woff2|ttf|png|jpg|webp|js|webmanifest)$/;
@@ -121,6 +121,8 @@ async function okurMesaj(yalniz) {
   if (yeni.length) {
     await c.put(TABAN + "hp-okur-son.json", new Response(JSON.stringify({ g: gor.concat(yeni.map(m => m.id)).slice(-40), L: L }), { headers: { "Content-Type": "application/json" } }));
     for (const m of yeni) await goster(m, true);
+    /* uygulamanın ana ekranı o an açıksa mesaj dokunmadan ekranda açılır (mesaj.js); okuma sayfasında okuma bölünmez */
+    (await clients.matchAll({ type: "window" })).filter(w => w.visibilityState === "visible").forEach(w => w.postMessage({ hpMesajGeldi: yeni[yeni.length - 1].id }));
     return true;
   }
   if (yalniz) await goster(L[L.length - 1], !j);
