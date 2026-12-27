@@ -323,6 +323,7 @@ window.HPAra = (function () {
       ".araH{display:block;width:100%;min-height:34px;margin:-3px 0 -4px;padding:0;border:0;background:none;color:var(--ink);font:700 .92rem system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.araC{display:flex;flex-wrap:wrap;gap:8px}.araC button{min-height:44px;padding:0 15px;border:1.5px solid #d9ad3f;border-radius:999px;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);font:600 .98rem system-ui,sans-serif;cursor:pointer}.araN{margin:14px 4px;text-align:center;color:var(--soft)}" +
       ".fihK .araR[aria-expanded=true]{border-color:#d9ad3f}.fihI{margin:-2px 0 10px 8px;border-left:3px solid #d9ad3f}.fihI>small{display:block;padding:8px 12px 2px;font-size:.88rem;font-weight:700;color:var(--soft)}.fihY{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;width:100%;min-height:48px;padding:8px 6px;text-align:left;border:0;background:none;color:var(--ink);font:500 1rem/1.35 system-ui,sans-serif;cursor:pointer}.fihY:active{opacity:.6}" +
       ".fihY i{font-style:normal;font-weight:800;font-size:1.05rem;text-align:right;font-variant-numeric:tabular-nums}.fihY.az i{font-weight:500}.fihY small{display:block;margin-top:1px;font-size:.88rem;color:var(--soft)}.fihN{margin:2px 4px 8px;font-size:.88rem;line-height:1.35;color:var(--soft)}.fihB{margin:16px 4px 6px;font-size:1rem}" +
+      ".fihG{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;box-sizing:border-box;margin:0 0 7px;padding:8px 14px;text-align:left;border:1.5px solid #d9ad3f;border-radius:14px;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);font:inherit;cursor:pointer}.fihG b{flex:1;min-width:0;font-size:1.06rem;font-weight:800;line-height:1.3}.fihG i{flex:none;font-style:normal;font-size:.88rem;font-weight:600}.fihG::after{content:\"\";flex:none;width:8px;height:8px;margin:-4px 2px 0 2px;border:solid currentColor;border-width:0 2.4px 2.4px 0;transform:rotate(45deg)}.fihG[aria-expanded=true]::after{margin-top:4px;transform:rotate(225deg)}.fihGi{padding:0 0 8px 10px}.fihGi[hidden]{display:none}" +
       ".fihD{display:flex;gap:8px;margin:0 0 4px}.fihD[hidden]{display:none}.fihD button{flex:1;min-height:44px;border:1.5px solid var(--cizgi,var(--line));border-radius:999px;background:none;color:var(--ink);font:600 .98rem system-ui,sans-serif;cursor:pointer}.fihD button[aria-pressed=true]{border-color:#d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}" +
       "#araCubuk{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;box-sizing:border-box;margin:0 0 10px;padding:0 14px;border:1.5px solid var(--altin);border-radius:999px;background:var(--kart);color:var(--soft);font:600 1rem system-ui,sans-serif;text-align:left;cursor:pointer}#araCubuk svg{flex:none}" +
       ".perde.araP{align-items:stretch}.perde.araP .kutu{max-width:560px;max-height:none;border-radius:0;padding:calc(12px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));background:var(--bg)}.araP .araU{display:flex;align-items:center;gap:8px;margin:0 0 10px}.araP .araU h3{flex:1;margin:0;text-align:left}.araP .araU button{width:44px;height:44px;border:1.5px solid var(--line);border-radius:50%;background:none;color:var(--ink);font:700 1.05rem system-ui,sans-serif;cursor:pointer}";
@@ -330,7 +331,7 @@ window.HPAra = (function () {
   }
   function cubuk(f) { stil(); var b = document.createElement("button"); b.type = "button"; b.id = "araCubuk"; b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">' + BUYUTEC + "</svg><span>Ara: kitap, konu, kelime, ayar…</span>"; b.setAttribute("aria-label", "Ara"); b.onclick = f; return b; }
   /* ---------- Konu fihristi penceresi (Risale ☰ Menü): üstte arama, altında bölümlere ya da harf sırasına göre bütün konular ---------- */
-  var fihHarf = false, fihYeri = 0;
+  var fihHarf = false, fihYeri = 0, fihBol = {};   /* fihBol: açık duran bölümler ve harfler */
   function fihPencere(o) {
     o.baslik = "Konu fihristi";
     pencereKur(o, function (w, kutu) {
@@ -338,6 +339,14 @@ window.HPAra = (function () {
       var inp = w.querySelector("input"), D = w.querySelectorAll(".fihD button"), S = w.querySelector(".araS");
       var bas = function (t) { var h = document.createElement("div"); h.className = "araB fihB"; h.textContent = t; S.appendChild(h); }, yaz = function (t) { var p = document.createElement("p"); p.className = "araN"; p.textContent = t; S.appendChild(p); };
       var koy = function (k) { S.appendChild(fihSatir(k, function () { fihYeri = kutu.scrollTop; })); };
+      /* bölüm ya da harf başlığı: kapalı gelir, dokununca altında konuları açılır; içinde açık duran konu varsa başlığı da açıktır */
+      function bolum(g, L) {
+        var b = document.createElement("button"), ic = document.createElement("div"), a = fihAcik();
+        b.type = "button"; b.className = "fihG"; b.innerHTML = "<b>" + esc(g) + "</b><i>" + L.length + " konu</i>"; ic.className = "fihGi"; S.append(b, ic);
+        var ayar = function (v) { b.setAttribute("aria-expanded", v ? "true" : "false"); ic.hidden = !v; ic.textContent = ""; if (v) L.forEach(function (k) { ic.appendChild(fihSatir(k, function () { fihYeri = kutu.scrollTop; })); }); };
+        b.onclick = function () { var v = ic.hidden; if (!v && L.some(function (k) { return k.k === fihAcik(); })) fihAcik(""); fihBol[g] = v; ayar(v); };
+        if (a && L.some(function (k) { return k.k === a; })) fihBol[g] = true; ayar(!!fihBol[g]);
+      }
       function ciz() {
         var q = hazirla(inp.value.trim()); S.textContent = ""; w.querySelector(".fihD").hidden = !!q.b;
         [].forEach.call(D, function (b, i) { b.setAttribute("aria-pressed", (i === 1) === fihHarf ? "true" : "false"); });
@@ -348,8 +357,10 @@ window.HPAra = (function () {
           if (q.b.length > 2) FIH.konu.forEach(function (k) { k.y.forEach(function (y, i) { var n = y[0] + "." + y[1]; if (!gor[n] && puan(k.c[i], q) >= 0) { gor[n] = 1; C.push(y); } }); });
           if (C.length) { bas("Açıklamasında geçen yerler"); C.sort(function (a, b) { return a[0] - b[0]; }).slice(0, 40).forEach(function (y) { S.appendChild(fihYer(y)); }); }
           if (!L.length && !C.length) { yaz("Bu konu bulunamadı. Başka bir kelimeyle deneyin."); return; }
-        } else if (fihHarf) { var h = ""; FIH.konu.forEach(function (k) { var x = k.k.charAt(0).replace("Â", "A"); if (x !== h) bas(h = x); koy(k); }); }
-        else FIH.grup.forEach(function (g) { bas(g); FIH.konu.forEach(function (k) { if (k.g === g) koy(k); }); });
+        } else if (fihHarf) {
+          var hrf = [], A = {}; FIH.konu.forEach(function (k) { var x = k.k.charAt(0).replace("Â", "A"); if (!A[x]) { A[x] = []; hrf.push(x); } A[x].push(k); });
+          hrf.forEach(function (x) { bolum(x, A[x]); });
+        } else FIH.grup.forEach(function (g) { bolum(g, FIH.konu.filter(function (k) { return k.g === g; })); });
         S.appendChild(fihNot());
       }
       [].forEach.call(D, function (b, i) { b.onclick = function () { fihHarf = i === 1; ciz(); }; });
