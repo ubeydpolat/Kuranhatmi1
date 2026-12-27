@@ -150,7 +150,26 @@
     var l = ic.firstChild, ta = ic.querySelector("textarea"), son = function () { l.scrollTop = l.scrollHeight; };
     function boy() { ta.style.height = "48px"; if (ta.scrollHeight > 48) ta.style.height = Math.min(148, ta.scrollHeight + 3) + "px"; }
     ta.addEventListener("input", boy); klavye(dis, son);
-    return { l: l, ta: ta, n: ic.querySelector(".yzN"), g: ic.querySelector(".yzG"), boy: boy, ciz: function (h) { l.innerHTML = h; son(); } };
+    return { l: l, ta: ta, n: ic.querySelector(".yzN"), g: ic.querySelector(".yzG"), boy: boy, ciz: function (h) { l.innerHTML = h; son(); },
+      /* ekran açıkken yenilenince: en alttaysa yeni mesaja iner, yukarıda eski mesaj okunuyorsa yerinde kalır (yeni: gelen mesaj var) */
+      tazeCiz: function (f, yeni) { var a = l.scrollTop, dip = l.scrollHeight - a - l.clientHeight < 60; f(); if (!dip) { l.scrollTop = a; if (yeni) ic.querySelector(".yzN").textContent = "↓ Aşağıda yeni mesaj var."; } } };
+  }
+  /* yazışma sayfası (d) açıkken yeni mesajlar: bildirim düşünce ve ekrana dönünce hemen, ayrıca aralıklarla sorulur (son hareketten sonra 3 dakika 4 saniyede,
+     15 dakikaya kadar 10 saniyede, sonra 30 saniyede bir; ekran kapalıyken sorulmaz). sor() → söz. Dönen: basla(), hareket oldu, aralığı yeniden sıklaştırır */
+  function tazele(d, sor) {
+    var son = Date.now(), z = null, suruyor = false, tekrar = false;
+    function kur() { clearTimeout(z); var g = Date.now() - son; z = setTimeout(bak, g < 18e4 ? 4000 : g < 9e5 ? 10000 : 30000); }
+    function bak() {
+      clearTimeout(z); if (!d.isConnected) return birak(); if (document.hidden) return;
+      if (suruyor) { tekrar = true; return; } suruyor = true;
+      var bit = function () { suruyor = false; if (tekrar) { tekrar = false; bak(); } else kur(); };
+      sor().then(bit, bit);
+    }
+    function don() { if (!document.hidden) { son = Date.now(); bak(); } }
+    function haber(e) { var v = e.data; if (v && (v.hpMesajGeldi || v.hpBildirim === "say")) { son = Date.now(); bak(); } }
+    function birak() { document.removeEventListener("visibilitychange", don); if (navigator.serviceWorker) navigator.serviceWorker.removeEventListener("message", haber); }
+    document.addEventListener("visibilitychange", don); if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", haber);
+    kur(); return function () { son = Date.now(); if (!suruyor) kur(); };
   }
   /* klavye sayfayı kısaltmaz, üstünü örter: tam ekran sayfa görünen alana sığdırılır (iki parmakla büyütülmüşken dokunulmaz) */
   function klavye(d, sonra) {
@@ -162,6 +181,13 @@
     }
     v.addEventListener("resize", ayar); v.addEventListener("scroll", ayar);
   }
+  /* yazışmada ekrana gelen mesajlar bir kez "okundu" diye bildirilir */
+  function gorulenler(L) {
+    if (navigator.serviceWorker && L.length) navigator.serviceWorker.ready.then(function (r) { return r.getNotifications(); }).then(function (N) { N.forEach(function (n) { if (L.some(function (x) { return n.tag === "hp-mesaj:" + x.id; })) n.close(); }); }).catch(function () {});   /* bildirimi mesajdan sonra düşmüş olabilir: hep bakılır */
+    var E = LSj("hp_msj_okundu"); E = Array.isArray(E) ? E : []; var Y = L.filter(function (x) { return E.indexOf(x.id) < 0; }); if (!Y.length) return;
+    LSs("hp_msj_okundu", JSON.stringify(E.concat(Y.map(function (x) { return x.id; })).slice(-60)));
+    Y.forEach(function (x) { okundu(x.id); if (window.HPMesajKart) HPMesajKart.gor(x.id); });
+  }
   function yazGovde(ic, dis) {
     var ad = LSg("hp_oku_ad"), G = [], L;
     if (!ad) { ic.innerHTML = '<p class="not yzF">Yöneticiye mesaj yazmak için önce uygulamaya isminizle girin.</p>'; return; }
@@ -171,7 +197,16 @@
       S.ciz('<p class="yzB">Yazdıklarınız isminizle yöneticiye gider. Cevap gelince burada ve bildirim olarak görürsünüz. Kendi yazdığınızı silmek için üzerine basılı tutun.</p>' + balonlar(L, 1));
     }
     ciz();
-    post({ op: "duyuruListe", ad: ad, a: LSg("hp_oku_a") || "" }).then(function (j) { G = ((j && j.liste) || []).map(function (x) { return { g: 0, t: x.t, m: x.m }; }); if (ic.isConnected) ciz(); }).catch(function () {});
+    /* gelenler; burada görünen mesaj okunmuş sayılır, kartta ve bildirimde yeniden çıkmaz */
+    function al() {
+      return post({ op: "duyuruListe", ad: ad, a: LSg("hp_oku_a") || "" }).then(function (j) {
+        if (!j || !Array.isArray(j.liste) || !ta.isConnected) return;
+        var Y = j.liste.map(function (x) { return { g: 0, id: x.id, t: x.t, m: x.m }; }), yeni = Y.some(function (x) { return !G.some(function (y) { return y.id === x.id; }); });
+        if (JSON.stringify(Y) !== JSON.stringify(G)) { var ilk = !G.length; G = Y; if (ilk) ciz(); else S.tazeCiz(ciz, yeni); }
+        if (!document.hidden) gorulenler(Y);
+      });
+    }
+    var basla = tazele(ta, al); al().catch(function () {});
     basili(S.l, function (i) {
       var x = L[i].x; if (!x || !window.HPEminSil) return;
       HPEminSil({ b: "Mesaj silinsin mi?", p: x.s ? "Emin misiniz? Yöneticiden de silinir. Yönetici daha önce okumuş olabilir." : "Emin misiniz? Bu mesaj yalnız bu telefondan silinir." }, function () {
@@ -187,7 +222,7 @@
       post({ op: "duyuruYaz", ad: ad, a: LSg("hp_oku_a") || "", m: m }).then(function (j) {
         if (!j || !j.ok) { n.textContent = "⚠ " + (j && j.error && !/^auth$|işlem/i.test(j.error) ? j.error : "Mesaj şu an gönderilemiyor. Biraz sonra tekrar deneyin."); return; }
         LSs(GD, JSON.stringify(gidenler().concat({ k: k, t: new Date().toISOString(), m: m, id: j.id, s: j.s }).slice(-60)));
-        ta.value = ""; S.boy(); n.textContent = "✓ Mesajınız yöneticiye iletildi."; ciz();
+        ta.value = ""; S.boy(); n.textContent = "✓ Mesajınız yöneticiye iletildi."; ciz(); basla();
       }, function () { n.textContent = "⚠ Gönderilemedi. İnternetinizi kontrol edip tekrar deneyin."; }).then(function () { mesgul = false; g.textContent = "Gönder"; g.disabled = ta.value.trim().length < 2; });
     };
   }
@@ -202,7 +237,7 @@
   if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", function (e) { 
     if (e.data && e.data.hpMesaj) ac(e.data.hpMesaj);
     var g = e.data && e.data.hpMesajGeldi, y = document.activeElement;   /* uygulama açıkken gelen mesaj; yazı yazılıyorsa araya girilmez, bildirimi durur */
-    if (g && !document.hidden && !(y && /^(INPUT|TEXTAREA)$/.test(y.tagName)) && !document.getElementById("mKart")) ac(g, true);
+    if (g && !document.hidden && !(y && /^(INPUT|TEXTAREA)$/.test(y.tagName)) && !document.getElementById("mKart") && !document.querySelector(".yzT .yzK")) ac(g, true);   /* yazışma açıksa mesaj orada belirir (tazele) */
   });
-  window.HPMesaj = { goster: goster, ac: ac, okundu: okundu, balonlar: balonlar, yazGovde: yazGovde, sohbet: sohbet, basili: basili, kaydol: kaydol };
+  window.HPMesaj = { goster: goster, ac: ac, okundu: okundu, balonlar: balonlar, yazGovde: yazGovde, sohbet: sohbet, basili: basili, tazele: tazele, kaydol: kaydol };
 })();

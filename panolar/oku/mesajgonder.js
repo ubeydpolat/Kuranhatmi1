@@ -74,9 +74,9 @@
     function yaz(h) { gv.innerHTML = '<div class="ic">' + (h || (Y.length ? '<div class="ls">' + Y.map(function (y, i) {
       var s = y.L[y.L.length - 1]; return '<button type="button" class="ks" data-i="' + i + '"><span class="n">' + esc(y.n) + '<small class="ysO">' + (s.g ? "" : "Siz: ") + esc(s.m.replace(/\s+/g, " ")) + "</small></span>" + (y.yeni ? '<span class="ysY">' + y.yeni + "</span>" : "") + '<span class="o">' + esc(kisaSaat(s.t)) + "</span></button>"; }).join("") + "</div>" : '<p class="msj">Henüz yazan yok. Okuyucular mesajınızın altındaki “Cevap yaz”dan ya da ☰ Menü → Yöneticiye ulaş → Yaz’dan yazabilir.</p>')) + "</div>"; }
     yaz('<p class="msj">Yükleniyor…</p>'); document.body.appendChild(d);
-    var al = function () { return yazismaAl().then(function (L) { Y = L; if (d.isConnected) yaz(); if (bitti) bitti(L); }, function (h) { if (!Y) yaz('<p class="msj">' + esc(h) + "</p>"); }); };
+    var al = function () { return yazismaAl().then(function (L) { var de = JSON.stringify(L) !== JSON.stringify(Y); Y = L; if (de && d.isConnected) yaz(); if (bitti) bitti(L); }, function (h) { if (!Y) yaz('<p class="msj">' + esc(h) + "</p>"); }); };
     gv.onclick = function (e) { var b = e.target.closest("[data-i]"); if (b) yazisma(Y[+b.getAttribute("data-i")].n, Y[+b.getAttribute("data-i")], al); };
-    al();
+    al(); HPMesaj.tazele(gv, function () { return HPYon.ustte(d) ? al() : Promise.resolve(); });
   }
   function yazismaAl() { return post({ op: "duyuruYazisma" }).then(function (j) { if (j && j.liste) return j.liste; return hataBul(j).then(function (h) { throw h; }); }, function () { throw hataYaz(); }); }
   function kisaSaat(t) { var x = new Date(t), b = x.toDateString() === new Date().toDateString(); return x.toLocaleString("tr-TR", b ? { hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short" }); }
@@ -85,23 +85,30 @@
     var d = HPYon.katman(ad), gv = d.querySelector(".gv"), mesgul = false;
     document.body.appendChild(d); var S = HPMesaj.sohbet(gv, d, "Cevabınız", 3000), ta = S.ta, n = S.n, g = S.g; S.ciz('<p class="yzB">Yükleniyor…</p>');
     function ciz() { S.ciz('<p class="yzB">Kendi yazdığınızı silmek için üzerine basılı tutun.</p>' + HPMesaj.balonlar(y ? y.L : [], 0)); }
-    var basla = izle(d, function () { return y ? y.L.filter(function (x) { return !x.g && x.id && !x.o && yeniMi(x.t); }).slice(-20).map(function (x) { return x.id; }) : []; }, function (H) {
-      var de = 0, k = fold(ad);
-      y.L.forEach(function (x) { delete x.yn; var h = !x.g && (H[x.id] || []).filter(function (z) { return fold(z.n) === k; })[0]; if (!h) return;
-        if (h.u && !x.u) { x.u = h.u; de = 1; if (!h.o) { x.yn = 1; ulastiSes(x.id); } } if (h.o && !x.o) { x.o = h.o; de = 1; } });
-      if (de) { var a = S.l.scrollTop, dip = S.l.scrollHeight - a - S.l.clientHeight < 40; ciz(); if (!dip) S.l.scrollTop = a; }
+    var degis = 0, kisi = function (L) { var k = fold(ad); return L.filter(function (x) { return fold(x.n) === k; })[0] || null; };
+    /* yeni mesajlar, silinenler, ulaştı / okudu. degis: sorulurken burada gönderme ya da silme olduysa cevap eskidir, atılır */
+    var basla = HPMesaj.tazele(gv, function () {
+      var no = degis; return yazismaAl().then(function (L) {
+        var Y = kisi(L), E = y ? y.L : [], yeni = false; if (!d.isConnected || no !== degis || !Y) return;
+        var eski = E.map(function (x) { return [x.g, x.id, x.t, x.u, x.o]; });
+        Y.L.forEach(function (x) {
+          if (x.g) { if (!E.some(function (z) { return z.g && z.t === x.t; })) yeni = true; return; }
+          var z = E.filter(function (z) { return z.id === x.id; })[0]; if (z && x.u && !z.u && !x.o) { x.yn = 1; ulastiSes(x.id); }
+        });
+        var de = JSON.stringify(eski) !== JSON.stringify(Y.L.map(function (x) { return [x.g, x.id, x.t, x.u, x.o]; }));
+        y = Y; if (de) S.tazeCiz(ciz, yeni); if (yeni) basla(); gor();
+      });
     });
-    basla();
     HPMesaj.basili(S.l, function (i) {
       var x = y.L[i]; if (!x || !x.id) return;
       HPEminSil({ b: "Mesaj silinsin mi?", p: "Emin misiniz? " + (x.o ? "Bu mesaj okunmuş; yazışmadan yine de kalkar." : "Karşı taraftan da silinir. Okumadıysa telefonundaki bildirim “Bu mesaj silindi” olur.") }, function () {
         n.textContent = "Siliniyor…";
-        post({ op: "duyuruGeriAl", id: x.id, n: ad }).then(function (j) { if (!j || !j.ok) return hataBul(j).then(function (h) { throw h; }); y.L.splice(y.L.indexOf(x), 1); n.textContent = "Mesaj silindi."; ciz(); if (sonra) sonra(); })
+        post({ op: "duyuruGeriAl", id: x.id, n: ad }).then(function (j) { if (!j || !j.ok) return hataBul(j).then(function (h) { throw h; }); degis++; y.L = y.L.filter(function (z) { return z.g || z.id !== x.id; }); n.textContent = "Mesaj silindi."; ciz(); if (sonra) sonra(); })
           .catch(function (h) { n.textContent = "⚠ " + (typeof h === "string" ? h : "Silinemedi. İnternetinizi kontrol edip tekrar deneyin."); });
       }, d);
     });
-    function gor() { if (y && y.yeni) post({ op: "duyuruYazGor", n: ad }).then(function (j) { if (j && j.ok) { y.yeni = 0; if (sonra) sonra(); } }, function () {}); }
-    function al() { return yazismaAl().then(function (L) { var k = fold(ad); y = L.filter(function (x) { return fold(x.n) === k; })[0] || null; if (d.isConnected) { ciz(); gor(); } }); }
+    function gor() { if (y && y.yeni && !document.hidden) post({ op: "duyuruYazGor", n: ad }).then(function (j) { if (j && j.ok) { y.yeni = 0; if (sonra) sonra(); } }, function () {}); }
+    function al() { return yazismaAl().then(function (L) { y = kisi(L); if (d.isConnected) { ciz(); gor(); } }); }
     if (y) { ciz(); gor(); } else al().catch(function (h) { S.ciz('<p class="yzB">' + esc(h) + "</p>"); });
     ta.oninput = function () { if (ta.value) n.textContent = ""; g.disabled = mesgul || !ta.value.trim(); };
     g.onclick = function () {
@@ -109,7 +116,7 @@
       post({ op: "duyuruGonder", bil: 1, L: [{ n: ad, m: m }] }).then(function (j) {
         if (!j || !j.ok) return hataBul(j).then(function (h) { n.textContent = "⚠ " + h; });
         ta.value = ""; S.boy(); n.textContent = j.bil ? "✓ Gönderildi, telefonuna bildirim gitti." : "✓ Gönderildi, uygulamayı açınca görecek.";
-        if (y) { y.L.forEach(function (x) { delete x.yn; }); y.L.push({ g: 0, id: j.id, t: new Date().toISOString(), m: m }); ciz(); basla(); } if (sonra) sonra();
+        if (y) { y.L.forEach(function (x) { delete x.yn; }); if (!y.L.some(function (x) { return !x.g && x.id === j.id; })) y.L.push({ g: 0, id: j.id, t: new Date().toISOString(), m: m }); ciz(); } degis++; basla(); if (sonra) sonra();
       }, function () { n.textContent = "⚠ Bağlantı koptu; mesaj gitmiş olabilir. Yeniden göndermeden önce sayfayı kapatıp açın."; }).then(function () { mesgul = false; g.disabled = !ta.value.trim(); });
     };
   }
