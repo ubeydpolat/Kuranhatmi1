@@ -40,7 +40,7 @@
     "html.oto #dinle.cal{width:44px;left:auto;right:calc(12px + env(safe-area-inset-right));transform:none;border-radius:50%;opacity:.8}html.oto #dinle.cal .gz{display:none}html.oto #dinle.cal .sr{padding:4px}html.oto #dinle.cal .oy{width:36px;height:36px}" +
     "#dnOn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));z-index:19;box-sizing:border-box;width:max-content;max-width:calc(100vw - 20px);display:flex;align-items:center;gap:10px;padding:5px 5px 5px 16px;border-radius:26px;background:#fffaf0;color:#2a1d06;border:1.5px solid #c9a24a;box-shadow:0 4px 16px rgba(0,0,0,.35);font:600 .92rem/1.25 system-ui,sans-serif;direction:ltr}#dnOn button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:#c9a24a;color:#1d2a24;font:700 .92rem/1.2 system-ui,sans-serif;cursor:pointer}" +
     "html.sesA #okKon{display:none}html.sesA .ipucu{bottom:calc(92px + env(safe-area-inset-bottom))}" +
-    ".dnP h4{margin:14px 2px 6px;font-size:.9rem;color:var(--soft)}.dnP .se{display:flex;gap:8px}.dnP .se button{flex:1;min-width:0;min-height:46px;padding:6px 4px;border:1.5px solid var(--line);border-radius:12px;background:var(--sayfa);color:var(--ink);font:600 .95rem/1.2 system-ui,sans-serif;cursor:pointer}" +
+    ".dnP .kutu{position:relative}.dnP .kp{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer}.dnP h4{margin:14px 2px 6px;font-size:.9rem;color:var(--soft)}.dnP .se{display:flex;gap:8px}.dnP .se button{flex:1;min-width:0;min-height:46px;padding:6px 4px;border:1.5px solid var(--line);border-radius:12px;background:var(--sayfa);color:var(--ink);font:600 .95rem/1.2 system-ui,sans-serif;cursor:pointer}" +
     ".dnP .se button[aria-pressed=true]{background:var(--dB);color:var(--dY);border-color:#d9ad3f;box-shadow:0 0 0 1px #d9ad3f;font-weight:800}.dnP .hz{align-items:center}.dnP .hz b{flex:1;text-align:center;font-size:1.1rem}.dnP .hz button{flex:0 0 64px;font-size:1.3rem}.dnP p{margin:14px 2px 2px;color:var(--soft);font-size:.86rem;line-height:1.45}";
   document.head.appendChild(st);
 
@@ -111,7 +111,7 @@
       var b = e.target.closest("button"), c = e.target.closest(".cz");
       if (c && a.duration) { var r = c.getBoundingClientRect(); git(a.duration * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); return; }
       if (!b) { if (e.target.closest(".bl")) yereGit(); return; } var d = b.dataset.d;
-      if (d === "oy") a.paused ? cal() : a.pause(); else if (d === "x") kapat(); else if (d === "ay") ayar(); else {
+      if (d === "oy") { if (a.paused) { cal(); yereGit(); } else a.pause(); } else if (d === "x") kapat(); else if (d === "ay") ayar(); else {
         titre(12); cumle(+d);
         if (al("rk_ses_tus", "") !== "1") {
           var yazi = "Dokun: cümle, basılı tut: sayfa"; ipucu(yazi);
@@ -177,8 +177,12 @@
     if (!x || SES.indexOf(x.s) < 0) return null;
     var y = { s: x.s, t: Math.max(0, +x.b || 0) };
     if (x.d && x.d - x.t < 2) { y = { s: x.s + 1, t: 0 }; if (SES.indexOf(y.s) < 0) return null; }
-    y.sf = !YER ? y.s : Object.keys(YER).map(Number).sort(function (p, q) { return p - q; }).filter(function (n) { return YER[n][0] < y.s || YER[n][0] === y.s && YER[n][1] <= y.t + .01; }).pop();
+    y.sf = sesSayfasi(y.s, y.t);
     return y.sf ? y : null;
+  }
+  /* n. kaydın t. saniyesinde okunan kitap sayfası */
+  function sesSayfasi(n, t) {
+    return !YER ? n : Object.keys(YER).map(Number).sort(function (p, q) { return p - q; }).filter(function (x) { return YER[x][0] < n || YER[x][0] === n && YER[x][1] <= t + .01; }).pop();
   }
   var onr = null, onrZ = 0;
   function oneriSil() { clearTimeout(onrZ); if (onr) { onr.remove(); onr = null; } }
@@ -192,14 +196,17 @@
     document.body.appendChild(onr); onrZ = setTimeout(oneriSil, 9000);
   }
   function yerAdi(n) { return window.HPBolum ? HPBolum.sayfa(kod, n) : "Sayfa " + n; }
+  /* n. kaydın t. saniyesi, kitabın sf. sayfası; o kayıt zaten çalıyorsa (Osmanlıcada bir kayıt birkaç sayfadır) içinde oraya geçilir */
+  function yerden(n, t, sf) {
+    if (s === n && K.length) { varilan = sf; git(t); sayfaBasi(sf); cal(); } else kayit(n, t, sf);
+  }
   /* "Dinle": ekrandaki sayfa. Dinleme bu sayfada bırakıldıysa kaldığı yerden */
   function dinle(sayfa) {
     if (s) { ac(sayfa); return; }   /* çubuk açık, ses zaten elde */
     var y = sonYer(); if (!y) { ac(sayfa); return; }
-    var surdur = function () { kayit(y.s, y.t, y.sf); };
-    if (y.sf !== sayfa) { ac(sayfa); oneri("Kaldığınız yer: " + yerAdi(y.sf), "Oradan dinle", surdur); return; }
+    if (y.sf !== sayfa) { ac(sayfa); oneri("Kaldığınız yer: " + yerAdi(y.sf), "Oradan dinle", function () { yerden(y.s, y.t, y.sf); }); return; }
     var bas = YER ? YER[sayfa] : [sayfa, 0];
-    surdur(); if (y.s !== bas[0] || y.t - bas[1] > 3) oneri("Kaldığınız yerden sürüyor", "Sayfa başı", function () { if (s === bas[0]) { varilan = sayfa; git(bas[1]); if (K.length) sayfaBasi(sayfa); cal(); } else kayit(bas[0], bas[1], sayfa); });
+    yerden(y.s, y.t, y.sf); if (y.s !== bas[0] || y.t - bas[1] > 3) oneri("Kaldığınız yerden sürüyor", "Sayfa başı", function () { yerden(bas[0], bas[1], sayfa); });
   }
 
   /* ---------- çalma ---------- */
@@ -283,14 +290,23 @@
   /* bu kitabın sesi başka sayfadayken sürüyorsa çubuk onu devralır. d: ses.js'teki kayıt (yoksa çubuk kapanır) */
   function devral(d) {
     if (!d || d.k !== kod) { topla(); return; }
-    bagla(); var ayni = s === d.s && K.length, q = new URLSearchParams(location.search), no = ++istek, izlerdi = cub && takipte;   /* geri tuşuyla önbellekten açılan sayfa */
+    bagla(); var ayni = s === d.s && K.length, q = new URLSearchParams(location.search), no = ++istek,
+      izler = cub && takipte || q.get("dn") === "1";   /* geri tuşuyla önbellekten açılan sayfa ya da kenardaki düğmenin "kitaba dön"ü */
     s = d.s; simdi = -1; varilan = 0; elle = 0; cubuk(); HPSes.sahiplen(); yaz(); kilitEkrani();
-    /* kitap belli bir yerden açıldıysa ekran orada kalır; okuyucu okunan sayfaya gelince ya da çubuktaki süreye dokununca takip başlar */
-    takipte = false; if (!(+q.get("s") || q.get("ay") === "1") || +q.get("s") === okunan() || izlerdi) setTimeout(function () { if (no === istek && !elle) yereGit(); }, 450);
+    /* Ses ile kitap ayrı sayfada kalmasın: duran ses başka sayfadaysa çubuk kapanır, "Dinle" açık sayfadan başlar ve kaldığı yeri de sorar (dinle).
+       Çalan seste kitap onun sayfasına gider; yalnız belli bir yerden (işaret, arama) açıldıysa orada kalır, oraya götüren düğme çıkar */
+    takipte = false; setTimeout(function () {
+      if (no !== istek) return;
+      var n = sesSayfasi(s, a.currentTime), yer = +q.get("s") || q.get("ay") === "1", dur = a.paused && !HPSes.bekler();
+      if (izler || !n || n === bakilan || !yer && !dur) { if (!elle) yereGit(); }
+      else if (dur) kapat();
+      else oneri("Dinlenen yer: " + yerAdi(n), "Oraya git", yereGit);
+    }, 450);
     if (ayni) donBasla(); else { K = []; sil(); zamanlar(no); }
   }
   function kapat() {
-    topla(); if (window.HPSes) { HPSes.bitir(); return; }
+    if (window.HPSes) { HPSes.bitir(); topla(); return; }   /* önce bitir: kalınan cümle K'den bulunur */
+    topla();
     a.pause(); a.removeAttribute("src"); a.load();
     try { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = "none"; } catch (e) {}
   }
@@ -312,8 +328,8 @@
 
   /* ---------- ayarlar ---------- */
   function ayar() {
-    var p = document.createElement("div"); p.className = "perde";
-    p.innerHTML = '<div class="kutu dnP"><h3>Sesli okuma</h3><h4>Okunan yeri göster</h4><div class="se"><button type="button" data-t="kelime">Kelime kelime</button><button type="button" data-t="cumle">Cümle cümle</button><button type="button" data-t="yok">Gösterme</button></div>' +
+    var p = document.createElement("div"); p.className = "perde dnP";
+    p.innerHTML = '<div class="kutu"><button type="button" class="kp" aria-label="Kapat">' + S('<path d="M6 6l12 12M18 6 6 18"/>') + '</button><h3>Sesli okuma</h3><h4>Okunan yeri göster</h4><div class="se"><button type="button" data-t="kelime">Kelime kelime</button><button type="button" data-t="cumle">Cümle cümle</button><button type="button" data-t="yok">Gösterme</button></div>' +
       '<h4>Ekran kapanınca ya da başka uygulamaya geçince</h4><div class="se"><button type="button" data-a="1">Çalmaya devam et</button><button type="button" data-a="0">Dursun</button></div>' +
       '<h4>Okuma hızı</h4><div class="se hz"><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite"></b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div>' +
       '<h4>İnternetsiz dinlemek için</h4><div class="se"><button type="button" data-in="1">Telefona indir</button></div>' +
@@ -327,6 +343,7 @@
     p.onclick = function (e) {
       if (e.target === p) { if (hazir) p.remove(); return; }
       var b = e.target.closest("button"); if (!b) return;
+      if (b.className === "kp") { p.remove(); return; }
       if (b.dataset.in) { p.remove(); indirAc(); return; }
       if (b.dataset.t) koy("rk_ses_takip", b.dataset.t); else if (b.dataset.a) koy("rk_ses_arka", b.dataset.a);
       else { koy("rk_ses_hiz", HIZ[Math.max(0, Math.min(HIZ.length - 1, HIZ.indexOf(hiz()) + +b.dataset.h))]); if (a) a.playbackRate = hiz(); }
@@ -373,7 +390,7 @@
       var L = YER ? Object.keys(YER).map(Number).sort(function (x, y) { return x - y; }) : SES;
       var y = !s && !sesiVar(sayfa) && sonYer();
       if (sesiVar(sayfa)) dinle(sayfa);
-      else if (y) oneri("Kaldığınız yer: " + yerAdi(y.sf), "Oradan dinle", function () { kayit(y.s, y.t, y.sf); });
+      else if (y) oneri("Kaldığınız yer: " + yerAdi(y.sf), "Oradan dinle", function () { yerden(y.s, y.t, y.sf); });
       else ipucu(L.length ? "Bu sayfanın kaydı yok. Şimdilik " + aralik(L) + ". sayfalar dinlenebiliyor." : "Bu kitap henüz seslendirilmedi");
     }
   };
