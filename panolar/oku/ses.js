@@ -7,7 +7,8 @@
    Telefon sesi dokunmadan başlatmazsa (iPhone) ilk dokunuşta devam eder.
    Ekran kapalıyken telefon interneti kesebilir: çalarken sonraki kayıtlar önceden indirilir (hazirla), yine de ses
    kesilirse oynatıcı kaldığı yerden kendiliğinden yeniden denenir (kopus). Hataya düşen oynatıcı play() ile düzelmez,
-   kaydın yeniden yüklenmesi gerekir (tazele). */
+   kaydın yeniden yüklenmesi gerekir (tazele).
+   Telefona indirilen kayıtlar (oku/sesindir.js, Cache "hp-ses") internetten istenmeden oradan çalınır. */
 (function () {
   "use strict";
   if (window.top !== window || window.HPSes) return;
@@ -37,6 +38,22 @@
   function adres(x, n) { return x.b + (n || x.s) + ".mp3" + x.v; }
 
   /* ---- önceden indirilen kayıtlar: {adres: blob adresi} ---- */
+  /* telefona indirilmiş kaydın dosyası; yoksa null. Kayıt sonradan yenilendiyse internet varken eskisi kullanılmaz */
+  function sakli(u) {
+    if (!window.caches || LSg("hp_ses_ind") !== "1") return Promise.resolve(null);
+    var y = u.split("?"), m = /([a-z]+)\/(\d+)\.mp3$/.exec(y[0]);
+    return caches.open("hp-ses").then(function (c) {
+      return Promise.all([c.match(y[0]), c.match(KOK + "__ses/dizin.json").then(function (r) { return r ? r.json() : {}; })]);
+    }).then(function (x) {
+      var k = (x[1][m[1]] || {})[m[2]]; return x[0] && (!navigator.onLine || k && k[2] === "?" + y[1]) ? x[0].blob() : null;
+    }).catch(function () { return null; });
+  }
+  function indirici() {
+    return window.HPSesInd ? Promise.resolve(HPSesInd) : new Promise(function (ok, yok) {
+      var s = document.createElement("script"); s.src = KOK + "oku/sesindir.js?v=20261227a"; s.onload = function () { ok(HPSesInd); }; s.onerror = yok; document.head.appendChild(s);
+    });
+  }
+  if (LSg("hp_ses_ind") === "1") setTimeout(function () { indirici().catch(function () {}); }, 2500);
   var HZ = {}, ILERI = 3, hazZ = 0, iniyor = false, takZ = 0;
   /* cevapsız kalan bağlantı sıradaki indirmeleri tutmasın */
   function getir(u) { var k = new AbortController(); setTimeout(function () { k.abort(); }, 90000); return fetch(u, { signal: k.signal }); }   /* biten isteğe etkisi yoktur */
@@ -52,14 +69,21 @@
       return U.reduce(function (p, u) {
         return p.then(function () {
           if (HZ[u] || d !== x) return;
-          return getir(u).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { HZ[u] = URL.createObjectURL(b); });
+          return sakli(u).then(function (b) { return b || getir(u).then(function (r) { if (!r.ok) throw 0; return r.blob(); }); }).then(function (b) { HZ[u] = URL.createObjectURL(b); });
         });
       }, Promise.resolve());
     }).catch(function () {}).then(function () { iniyor = false; });
   }
   /* kaydı oynatıcıya koyar: önceden indiyse telefondaki kopya, yoksa internetten. t: başlayacağı saniye */
   function yukle(u, t) {
-    a.src = HZ[u] || u; if (!t) return;
+    a.src = HZ[u] || u;
+    /* telefona indirilmişse bir an sonra oradakine geçilir (dokunuş beklemeden değerlendirilsin diye önce adres konur) */
+    if (!HZ[u]) sakli(u).then(function (b) {
+      if (!b || a.src !== u || !d) return;
+      if (!HZ[u]) HZ[u] = URL.createObjectURL(b);
+      var c = !a.paused; yukle(u, a.currentTime || t || 0); if (c) baslat().catch(function () {});
+    });
+    if (!t) return;
     var k = a.src; a.currentTime = t;
     a.addEventListener("loadedmetadata", function () { if (a.src === k && a.currentTime < t - 1) a.currentTime = t; }, { once: true });
   }
@@ -68,7 +92,7 @@
   /* ---- internet kesilince ---- */
   var kop = null, BEKLE = [1, 3, 6, 12, 20, 30];   /* saniye; sonrası hep 30, en çok 15 dakika */
   function kopus() {
-    if (!kop) { kop = { n: 0, z: 0, ilk: Date.now() }; if (HPSes.haber) HPSes.haber("kop"); }
+    if (!kop) kop = { n: 0, z: 0, ilk: Date.now() }; else if (kop.n === 1 && HPSes.haber) HPSes.haber("kop");   /* ilk denemede telefondaki kopya bulunabilir, hemen haber verilmez */
     clearTimeout(kop.z);
     if (Date.now() - kop.ilk > 9e5) { a.pause(); kopBitir(); return; }
     kop.z = setTimeout(dene, 1000 * BEKLE[Math.min(kop.n++, BEKLE.length - 1)]); ciz();
@@ -175,6 +199,7 @@
     al: al,
     yukle: yukle,     /* dinle.js kaydı bununla koyar, */
     baslat: baslat,   /* bununla başlatır (play() sözünü döndürür) */
+    indirici: indirici,   /* oku/sesindir.js (gerekince yüklenir) */
     haber: null,      /* "kop": internet kesildi, kendiliğinden yeniden denenecek (dinle.js koyar) */
     /* dinle.js: ses artık kitabın çubuğundan yönetilir. x: { k, ad, s, b, v, g } (verilmezse süren kayıt devralınır) */
     sahiplen: function (x) { sahip = true; bekleyen = false; if (x) { d = x; yaz(); } ciz(); },

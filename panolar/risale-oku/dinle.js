@@ -222,8 +222,16 @@
     zamanlar(no);
   }
   var ZA = {}, onZ = 0;
+  /* sesle birlikte telefona indirilmişse (oku/sesindir.js) oradan; eski sürümse ancak internet yokken */
+  function zamanGetir(u) {
+    var ag = function () { return fetch(u + SUR); };
+    if (!window.caches || al("hp_ses_ind", "") !== "1") return ag();
+    return caches.open("hp-ses").then(function (c) { return c.match(u); }).catch(function () {}).then(function (r) {
+      return !r ? ag() : r.headers.get("x-v") === SUR ? r : ag().then(function (y) { return y.ok ? y : r; }, function () { return r; });
+    });
+  }
   function zamanAl(n) {
-    return ZA[n] || (ZA[n] = fetch(KOK + kod + "/" + n + ".json" + SUR).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { return d.k || []; }).catch(function (e) { delete ZA[n]; throw e; }));
+    return ZA[n] || (ZA[n] = zamanGetir(KOK + kod + "/" + n + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { return d.k || []; }).catch(function (e) { delete ZA[n]; throw e; }));
   }
   function zamanlar(no) {
     zamanAl(s).then(function (k) {
@@ -251,12 +259,28 @@
     try { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = "none"; } catch (e) {}
   }
 
+  /* ---------- telefona indirme (oku/sesindir.js) ---------- */
+  /* ekrandaki bölüm: {kod, ad, L: kayıtlar}. Bölümün son sayfası, sonrakinin başladığı sayfadır */
+  function bolum() {
+    var L = (kitap.icindekiler || []).filter(function (x) { return x.s; }), i = -1; L.forEach(function (x, j) { if (x.s <= bakilan) i = j; });
+    if (i < 0) return null;
+    var no = function (x) { if (!YER) return x; while (x <= 3000 && !YER[x]) x++; return YER[x] ? YER[x][0] : SES[SES.length - 1]; };   /* kitap sayfası → kayıt */
+    var j = i + 1; while (L[j] && L[j].s <= L[i].s) j++;   /* aynı sayfada başlayan bölümler */
+    var b = no(L[i].s), s = L[j] ? no(L[j].s) : SES[SES.length - 1];
+    return { kod: kod.replace(/^os/, ""), ad: L[i].ad, L: SES.filter(function (x) { return x >= b && x <= s; }) };
+  }
+  function indirAc() {
+    if (!window.HPSes || !window.caches) { ipucu("Bu tarayıcıda telefona indirilemiyor"); return; }
+    HPSes.indirici().then(function (H) { H.surum(DEPO, SUR); H.pencere(bolum()); }, function () { ipucu("Açılamadı. İnternet bağlantınızı denetleyin."); });
+  }
+
   /* ---------- ayarlar ---------- */
   function ayar() {
     var p = document.createElement("div"); p.className = "perde";
     p.innerHTML = '<div class="kutu dnP"><h3>Sesli okuma</h3><h4>Okunan yeri göster</h4><div class="se"><button type="button" data-t="kelime">Kelime kelime</button><button type="button" data-t="cumle">Cümle cümle</button><button type="button" data-t="yok">Gösterme</button></div>' +
       '<h4>Ekran kapanınca ya da başka uygulamaya geçince</h4><div class="se"><button type="button" data-a="1">Çalmaya devam et</button><button type="button" data-a="0">Dursun</button></div>' +
       '<h4>Okuma hızı</h4><div class="se hz"><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite"></b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div>' +
+      '<h4>İnternetsiz dinlemek için</h4><div class="se"><button type="button" data-in="1">Telefona indir</button></div>' +
       "<p>Bu kayıt insan sesi değildir, yapay zekâ ile seslendirilmiştir. Telaffuz hatası olabilir.</p></div>";
     var boya = function () {
       [].forEach.call(p.querySelectorAll("[data-t]"), function (b) { b.setAttribute("aria-pressed", b.dataset.t === takip()); });
@@ -267,6 +291,7 @@
     p.onclick = function (e) {
       if (e.target === p) { if (hazir) p.remove(); return; }
       var b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.in) { p.remove(); indirAc(); return; }
       if (b.dataset.t) koy("rk_ses_takip", b.dataset.t); else if (b.dataset.a) koy("rk_ses_arka", b.dataset.a);
       else { koy("rk_ses_hiz", HIZ[Math.max(0, Math.min(HIZ.length - 1, HIZ.indexOf(hiz()) + +b.dataset.h))]); if (a) a.playbackRate = hiz(); }
       boya(); ciz(false);
@@ -301,10 +326,12 @@
       }).then(function (y) { YER = y; }).catch(function () { SES = []; }).then(function () {
         if (os) bak();   /* süren ses, sayfa ile kaydın eşlemesi bilinince devralınır */
         var kon = document.getElementById("okKon"); if (!SES.length || !kon) return;
+        if (window.HPSes && al("hp_ses_ind", "") === "1") HPSes.indirici().then(function (H) { H.surum(DEPO, SUR); }).catch(function () {});
         dug = document.createElement("button"); dug.type = "button"; dug.className = "dnB"; dug.setAttribute("aria-label", "Dinle"); dug.innerHTML = (window.rkSim ? rkSim("🔊", 1) : "") + "<span>Dinle</span>";
         dug.onclick = function (e) { e.stopPropagation(); ac(bakilan); }; kon.insertBefore(dug, kon.firstChild); dugYaz();
       }).catch(function () {});
     },
+    indir: indirAc,
     /* menüden: ekrandaki sayfa; sesi yoksa hangi sayfaların dinlenebildiği söylenir */
     menu: function (sayfa) {
       var L = YER ? Object.keys(YER).map(Number).sort(function (x, y) { return x - y; }) : SES;
