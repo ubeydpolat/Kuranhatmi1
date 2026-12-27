@@ -37,6 +37,10 @@
   ],
   "related_applications": [
     {
+      "platform": "play",
+      "id": "io.github.ubeydpolat.okuma"
+    },
+    {
       "platform": "webapp",
       "url": "https://ubeydpolat.github.io/kuranhatmi1/panolar/oku/manifest.webmanifest"
     }
