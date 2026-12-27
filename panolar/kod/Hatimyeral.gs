@@ -919,6 +919,10 @@ const HatimYerAl = (function () {
      geri verilmez. Buraya yalnız yönetici şifresi doğrulandıktan sonra gelinir (talep_).
      talepClaudeKur { a: anahtar } kaydeder ("" siler) · talepClaude { m: yazı, i: kimlik } gönderir; m yoksa yalnız { kurulu } döner. */
   const CLAUDE_GOREV = 'https://api.anthropic.com/v1/claude_code/routines/trig_01VTs5HbjXTPrJXTrUTG4ySq/fire';
+  function claudeGonder_(a, m) {
+    return UrlFetchApp.fetch(CLAUDE_GOREV, { method: 'post', contentType: 'application/json', payload: JSON.stringify({ text: m }), muteHttpExceptions: true,
+      headers: { Authorization: 'Bearer ' + a, 'anthropic-version': '2023-06-01', 'anthropic-beta': 'experimental-cc-routine-2026-04-01' } }).getResponseCode();
+  }
   function claude_(b) {
     const P = props_();
     if (b.op === 'talepClaudeKur') {
@@ -933,8 +937,7 @@ const HatimYerAl = (function () {
     const c = CacheService.getScriptCache(), ck = 'cltl_' + String(b.i || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
     return IC.kilitle_(() => {
       if (c.get(ck)) return { kurulu: 1, gitti: 1 };
-      const y = UrlFetchApp.fetch(CLAUDE_GOREV, { method: 'post', contentType: 'application/json', payload: JSON.stringify({ text: m }), muteHttpExceptions: true,
-        headers: { Authorization: 'Bearer ' + a, 'anthropic-version': '2023-06-01', 'anthropic-beta': 'experimental-cc-routine-2026-04-01' } }), kod = y.getResponseCode();
+      const kod = claudeGonder_(a, m);
       if (kod === 200) { c.put(ck, '1', 21600); return { kurulu: 1, gitti: 1 }; }
       return { kurulu: 1, hata: kod === 401 ? 'Anahtar geçersiz, yeniden girilmesi gerekiyor.' : kod === 429 ? 'Claude kullanım sınırı doldu, biraz sonra yeniden deneyin.' : 'Claude şu an almadı (' + kod + '), biraz sonra yeniden deneyin.' };
     });
@@ -1052,10 +1055,25 @@ const HatimYerAl = (function () {
     const ad = adTemiz(b.ad) || 'İsimsiz okuyucu';
     if (!sinir_('ak_' + hsLow(ad).slice(0, 40) + '_' + String(b.c || '').replace(/[^a-z0-9]/gi, '').slice(0, 16))) return { error: 'Kısa sürede çok bildirim gönderildi. Biraz sonra tekrar deneyin.' };
     const ek = String(b.ek || '').slice(0, 900), yer = String(b.yer || '').slice(0, 200);
-    return IC.kilitle_(() => {
+    const id = IC.kilitle_(() => {
       bildir_('⚠️ Aksaklık – ' + ad, m + (ek ? '\n\n— Uygulamanın eklediği bilgiler —\n' + ek : ''), { tur: 'aksaklik', isim: ad, yer: yer });
-      return { ok: true };
+      const t = talepOku_()[0]; return t && t.tur === 'aksaklik' && t.isim === ad ? t.id : '';
     });
+    try { aksaklikHaber_(id); } catch (e) {}   /* haber gitmezse yazı yine kayıtlıdır, gece kontrolü alır */
+    return { ok: true };
+  }
+  /* Gelen yazı hemen incelensin diye Claude'daki "Uygulamadan talimat" görevine haber verilir. O yol yönetici şifresiyle yazılanlar içindir;
+     okuyucu yazısı ise herkesten gelebilir. Bu yüzden okuyucunun yazdığı, adı ya da başka bir bilgisi GÖNDERİLMEZ: yalnız kaydın sunucuda
+     üretilen numarası gider, görev yazıyı talepler.json'dan okur. Günde en çok AK_GUNLUK haber (İstanbul günü); fazlası gece kontrolüne kalır. */
+  const AK_GUNLUK = 5;
+  function aksaklikHaber_(id) {
+    const P = props_(), a = P.getProperty('claude_talimat'); if (!a || !/^t[a-z0-9]{6,20}$/.test(id || '')) return;
+    const g = Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyyMMdd');
+    const izin = IC.kilitle_(() => {
+      const x = String(P.getProperty('aksaklik_haber') || '').split(':'), n = x[0] === g ? +x[1] || 0 : 0;
+      if (n >= AK_GUNLUK) return false; P.setProperty('aksaklik_haber', g + ':' + (n + 1)); return true;
+    });
+    if (izin) claudeGonder_(a, 'Okuyucu yazısı: ' + id);
   }
   /* Program hataları: sayfalarda çıkan hatalar kişi bilgisi olmadan hata-kayit.json'da toplanır; gece kontrolü (kod/denetim.js) buradan okur.
      Aynı hata tek kayıttır: n kaç kez geldiği, ilk / son zamanı. En çok 100 kayıt, 30 gün. Saatte en çok 60 yazma. Kimseye bildirim gitmez. */
@@ -1932,7 +1950,7 @@ const HatimYerAl = (function () {
     return { ok: true, dun: b.dun ? 1 : 0, uy: d.uy == null ? 3 : d.uy, liste: Object.keys(d.L).map(k => { const g = GK[k.split('|')[0]]; return { ad: d.L[k].ad, t: d.L[k].t, hiz: d.L[k].hiz || 90, giris: g ? Date.parse(g.son) || 0 : 0, K: d.K[k] || [], vk: VK[k] || [], okd: OK[k.split('|')[0]] || [], oku: okuyucu(d.L[k].ad) }; }) };
   }
 
-  /* Okunmama uyarısı: günde bir kez (saat 9'dan sonra) bakılır, 🔔 "Bekleyenler"e 'genc' türünde düşer. d.uy = gün (varsayılan 3, 0: kapalı).
+  /* Okunmama uyarısı: günde bir kez (saat 11'den sonra) bakılır, 🔔 "Bekleyenler"e 'genc' türünde düşer. d.uy = gün (varsayılan 3, 0: kapalı).
      Her gün okunan yer (Cevşen, Üç Aylar, Hizbü'l-Kur'an, Ramazan'da dönerli Kur'an): dün dahil üst üste d.uy gün okunmadıysa.
      Son d.uy gün içinde başka bir günün yerini (geri kalan ya da ileriki) okuyan ya da işaretleyen okumaya devam ediyordur: uyarı verilmez.
      Haftalık / aylık cüz: sürenin bitmesine d.uy gün ya da daha az kaldı ve hâlâ okunmadıysa.
@@ -1986,7 +2004,7 @@ const HatimYerAl = (function () {
     return out;
   }
   function gencUyari_(ic) {
-    const P = props_(), g = bugunStr_(); if (P.getProperty('genc_uyari_gun') === g || +Utilities.formatDate(new Date(), 'Europe/Istanbul', 'HH') < 9) return;
+    const P = props_(), g = bugunStr_(); if (P.getProperty('genc_uyari_gun') === g || +Utilities.formatDate(new Date(), 'Europe/Istanbul', 'HH') < 11) return;
     P.setProperty('genc_uyari_gun', g);
     if (!dosya_('dosya_okugenc', GENC_DOSYA)) return;
     const bugun = hfU(g) / GUN, YENI = ic.kilitle_(() => {
