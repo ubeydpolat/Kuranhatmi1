@@ -344,6 +344,8 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
 .hwtop{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) 10px 8px;background:rgba(15,110,86,.97);box-shadow:0 2px 10px rgba(0,0,0,.2)}
 .hwsw{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.hwsw::-webkit-scrollbar{display:none}
 .hwpano{flex:0 0 auto;font:600 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif;color:#e6f4ee;text-decoration:none;padding:10px 12px;min-height:40px;box-sizing:border-box;display:inline-flex;align-items:center;border-radius:999px;border:1px solid rgba(255,255,255,.3)}
+/* dar ekranda ad yarım görünüyordu: yalnız ok kalır, pano adı hemen altta yazıyor */
+.hwpano span{white-space:pre}@media (max-width:560px){.hwpano span{display:none}}
 .hwpano[aria-current=page]{background:#FAEEDA;color:#0F6E56;border-color:#FAEEDA;font-weight:800}
 .hwtop .hwmenu{position:static;box-shadow:none;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);flex:0 0 auto}
 .hwmenu{position:fixed;top:max(10px,env(safe-area-inset-top));right:12px;z-index:30;font:700 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:11px 14px;min-height:44px;border-radius:12px;border:0;background:#0F6E56;color:#fff;box-shadow:0 3px 12px rgba(0,0,0,.25);cursor:pointer}
@@ -1034,7 +1036,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     const PANO = [["kuran", "Kur'an", "../kuran/"], ["ucaylar", "Üç Aylar", "../ucaylar/"], ["cevsen", "Cevşen", "../cevsen/"]];
     const sw = mk("div", null, "hwsw");
     // Claude uygulaması panolar arası bağlantıyı dışarıda açmaya çalışıp hata verdiği için yalnızca bu panonun adı (dokununca en üste çıkar)
-    PANO.filter(([k]) => k === opt.pano).forEach(([k, t]) => { const a = mk("a", "↑ " + t + " Panosu", "hwpano"); a.setAttribute("aria-current", "page"); a.href = "#"; a.onclick = e => { e.preventDefault(); toTop(); }; sw.append(a); });
+    PANO.filter(([k]) => k === opt.pano).forEach(([k, t]) => { const a = mk("a", "↑", "hwpano"); a.append(mk("span", " " + t + " Panosu")); a.setAttribute("aria-label", t + " Panosu, en üste çık"); a.setAttribute("aria-current", "page"); a.href = "#"; a.onclick = e => { e.preventDefault(); toTop(); }; sw.append(a); });
     // gündüz / gece modu düğmesi (Menü'nün solunda); seçim cihazda saklanır, tüm panolarda geçerli
     const th = mk("button", null, "hwtheme"); th.type = "button";
     const thIc = mk("span", "", "hwthic"), thLb = mk("span", "", "hwthlb"); th.append(thIc, thLb);
@@ -1850,8 +1852,8 @@ function namesIn(t){let rest=trLow(t);const f=[];for(const n of allNames().sort(
 function bolumIn(t){const nt=norm(t);let best=-1,bl=0;B.satirlar.forEach((r,i)=>{const k=norm(r.bolum);if(k&&nt.includes(k)&&k.length>bl){best=i;bl=k.length}});return best}
 const grpRe=/(\d+)\s*\.?\s*grup\S*/;
 function grpIn(lt){const m=lt.match(grpRe);if(!m)return -1;const g=+m[1]-1;return g>=0&&g<B.gruplar.length?g:-2}
-const FILL=/(?<=^|\s)(listesinde|listede|kayıt tarihinde|bugün|için|olarak|kişisini|kişisi|kişiyi|okuyan|okuyacak|bölümünü|bölümü|yerine|yerini|yere|lütfen)(?=\s|$)/g;
-const VERB=/(?<=^|\s)(yaz|yazın|koy|getir|gelsin|olsun|ekle|ver|yap|kaydet|değiştir|ata)(?=\s|$)/g;
+const FILL=/(?:^|\s)(listesinde|listede|kayıt tarihinde|bugün|için|olarak|kişisini|kişisi|kişiyi|okuyan|okuyacak|bölümünü|bölümü|yerine|yerini|yere|lütfen)(?=\s|$)/g;
+const VERB=/(?:^|\s)(yaz|yazın|koy|getir|gelsin|olsun|ekle|ver|yap|kaydet|değiştir|ata)(?=\s|$)/g;
 function cleanName(x){x=trLow(x).split(/\s+/).map(w=>w.replace(/[’'].*$/,"")).join(" ").replace(FILL," ").replace(VERB," ").replace(/[.,!?:;]/g," ").replace(/\s+/g," ").trim();
  if(!x||x.length>60||!/^[a-zçğıöşüâîû0-9() ]+$/.test(x))return null;
  const k=allNames().find(n=>trLow(n)==x);return k||title(x)}
@@ -1922,7 +1924,7 @@ async function localCmd(t){
  /* "Ali'ye yer ver" (isteğe bağlı "3. grupta"): boş olan ilk yer önerilir, onaylanınca yazılır */
  {const ym=lt.match(/^(.+?)\s+(?:bir\s+)?(?:boş\s+)?yer\s+(?:ver|verin|verelim|verilsin|bul|öner)$/);
   if(ym&&!/ yerine /.test(" "+lt+" ")){
-   const part=ym[1].replace(grpRe," ").replace(/(?<=^|\s)(grubunda|grubundan|grupta|gruptan|içinde|içinden)(?=\s|$)/g," ").replace(/\s+/g," ").trim(),ws=part.split(" ");
+   const part=ym[1].replace(grpRe," ").replace(/(?:^|\s)(grubunda|grubundan|grupta|gruptan|içinde|içinden)(?=\s|$)/g," ").replace(/\s+/g," ").trim(),ws=part.split(" ");
    ws.push(ws.pop().replace(/[’'](y?[ae]|n[ae])$/,""));const nm=ws.join(" ").trim(),known=[...new Set(allNames().map(bn))];
    let k=known.find(x=>trLow(x)==nm),nm2=nm;if(!k){const m2=nm.match(/^(.*?)(ye|ya|e|a)$/);if(m2)k=known.find(x=>trLow(x)==m2[1])}
    /* Kesme işaretsiz yeni isim: ünlüden sonraki “ye/ya” atılır (Kişiye → Kişi, Ayşeye → Ayşe) */
@@ -1939,10 +1941,11 @@ async function localCmd(t){
   const r1=rest0.replace(/[’']\S*/g,"").replace(FILL," ").replace(/[.,!?]/g," ").replace(/\s+/g," ").trim();
   if(!r1||/^(kim|kim okuyor|kimde|kime verildi|kimin)$/.test(r1)){hl=new Set([bi+":"+g]);chg=new Set();render();return done(`${where}: ${old||"boş"}`)}
   if(/^(boş|boşalt|sil|çıkar|kaldır|temizle)( et| yap)?$/.test(r1)){await done();const nb=structuredClone(B);nb.satirlar[baseRow(bi,cur)].isimler[g]="";await applyLocal(nb,`Boşaltıldı: ${where}`);return true}
-  const nn=cleanName(rest0);if(nn){await done();const nb=structuredClone(B);nb.satirlar[baseRow(bi,cur)].isimler[g]=nn;await applyLocal(nb,`${where}: ${old||"boş"} → ${nn}`);return true}}
- if(ns.length==1&&/(?<=^|\s)(sil|çıkar|kaldır|boşalt)\S*/.test(lt)){const a=ns[0];await done();await applyLocal(mapCells(x=>x==a?"":x,g),`${a} listeden çıkarıldı`+(g>=0?` (${B.gruplar[g]})`:""));return true}
+  /* "yarın 1. grupta Sekine'yi kim okuyor" gibi soru isim sanılıp listeye yazılmasın */
+  const nn=/(?:^|\s)(kim\S*|hangi\S*|nere\S*|ne|neden|niye)(?=\s|$)/.test(r1)?"":cleanName(rest0);if(nn){await done();const nb=structuredClone(B);nb.satirlar[baseRow(bi,cur)].isimler[g]=nn;await applyLocal(nb,`${where}: ${old||"boş"} → ${nn}`);return true}}
+ if(ns.length==1&&/(?:^|\s)(sil|çıkar|kaldır|boşalt)\S*/.test(lt)){const a=ns[0];await done();await applyLocal(mapCells(x=>x==a?"":x,g),`${a} listeden çıkarıldı`+(g>=0?` (${B.gruplar[g]})`:""));return true}
  /* Tarih geçen sorular (yarın, haftaya, 5 aralık, cuma…) bugünün yeriyle cevaplanmasın; tarih hesabı Claude'a gider */
- const DATEQ=/(?<=^|\s)(yarın\S*|dün\S*|öbür\S*|haftaya|gelecek|önümüzdeki|geçen|sonraki|ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık|pazartesi|salı|çarşamba|perşembe|cuma\S*|cumartesi|pazar|ramazan\S*|bayram\S*|tarih\S*|\d{1,2}[./]\d{1,2}(?:[./]\d{2,4})?)(?=\s|$)/;
+ const DATEQ=/(?:^|\s)(yarın\S*|dün\S*|öbür\S*|haftaya|gelecek|önümüzdeki|geçen|sonraki|ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık|pazartesi|salı|çarşamba|perşembe|cuma\S*|cumartesi|pazar|ramazan\S*|bayram\S*|tarih\S*|\d{1,2}[./]\d{1,2}(?:[./]\d{2,4})?)(?=\s|$)/;
  if(ns.length&&/nere|hangi|ne okuy/.test(lt)&&!DATEQ.test(lt)){const lk=lookup(ns[0]);if(lk){hl=new Set();render();done();if(lk.names.length==1)pick(lk.names[0]);else jumpLinks(say(""),lk.names);return true}}
  return false}
 
