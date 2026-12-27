@@ -728,7 +728,7 @@
       /* üst kart: günün satırları tek listede; takip isteyen bilgi başta durur */
       var gunluk = h; h = '<div class="ls">';
       if (A.length) satir("bekle", "⏰", "Henüz Okudum demeyen", A.filter(function (e) { return e.bek.length; }).map(function (e) { return [e.ad, e.bek.join(", ")]; }), "Günlük, haftalık ya da aylık süresi içinde");
-      h += gunluk + genc + "</div>" + HH;
+      h += gunluk + genc + (window.HPMesajGonder ? '<button type="button" class="ks" data-mesaj>' + simge("✉️") + '<span class="n">Mesaj gönder<small>Okuyucuların telefonuna bildirimle</small></span><span class="sy">›</span></button>' : "") + "</div>" + HH;
       if (A.length) {
         h += '<h4>Kişiler</h4><div class="ls">';
         satir("hepsi", "👥", "Yeri olan kişi", A.map(function (e) { return [e.ad]; }));
@@ -762,6 +762,7 @@
       if (b.hasAttribute("data-k")) { var ad = b.getAttribute("data-k"); acKisi = detayAc(ic, b, ad, ayrinti(ad)) ? ad : ""; return; }
       if (b.hasAttribute("data-yer")) return bildirimler({ t: "yer", g: gunu(Date.now()) });
       if (b.hasAttribute("data-genc")) return gencler();
+      if (b.hasAttribute("data-mesaj")) return HPMesajGonder();
       var p = b.getAttribute("data-h"), s = b.getAttribute("data-s");
       if (p) return hatimSayfa(p, HTM.filter(function (x) { return x[0] === p; })[0][1] + " Hatmi");
       if (s && b.nextElementSibling) { acik = acik === s ? "" : s; acKisi = ""; yaz(); }
@@ -1221,7 +1222,7 @@
       h: bol("Okuyanlar", A) + bol("Okuduğu görülmeyenler", B) + bol("Yeri olmayanlar", Z) + '<p class="not">Tahminîdir. Kitaptan okuyup “Okudum” demeyen burada görünmeyebilir.</p>', dugme: "Gençler sayfasını aç", git: gencler };
   }
 
-  window.HPYon = { degisiklikler: degisiklikler, gunOzet: gencOzet, gencOlc: gencOlc, istatistik: istatistik, gencler: gencler, menu: menu, yeral: yeral, cerceve: cerceve, kapat: kapat };
+  window.HPYon = { degisiklikler: degisiklikler, gunOzet: gencOzet, gencOlc: gencOlc, istatistik: istatistik, gencler: gencler, menu: menu, yeral: yeral, cerceve: cerceve, kapat: kapat, katman: katman, soru: soru, simge: simge, taslakKutu: taslakKutu };
   /* Hatim al sayfası bu dosya gelmeden açıldıysa */
   var y0 = document.getElementById("yeral"); if (y0 && !y0.hidden) yeral(y0.querySelector(".ic"));
 })();

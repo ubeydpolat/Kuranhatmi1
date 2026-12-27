@@ -208,6 +208,8 @@
     }
     return out + esc(t.slice(i));
   }
+  /* mesaj.js: bildirimden açılan mesaj burada yeniden çıkmasın */
+  window.HPMesajKart = { linkli: linkli, gor: function (id) { msGor["m:" + id] = BUGUN; LSs("hp_msj_gor", JSON.stringify(msGor)); } };
   function mesajlar() {
     var ad = LSg("hp_oku_ad"), api = (window.HP_APILER || [])[0];
     if (!ad || !api) return Promise.resolve([]);
@@ -312,7 +314,7 @@
     var ana = document.getElementById("liste"), ekr = ana ? ana.getAttribute("data-ekran") || "" : "giris";
     var liste = ana && ana.querySelector("a.yer.hs"), kayitsiz = ekr === "kayitsiz";
     var gz = function (id) { var e = document.getElementById(id); return e && !e.hidden && getComputedStyle(e).display !== "none"; };
-    var mesgul = (window.HPKurAcik && HPKurAcik()) || document.querySelector(".hpAyar,.hpSoru") || gz("yaSoru") || gz("yeral") || gz("kayitBilgi") || gz("kurtarif") || document.hidden;
+    var mesgul = (window.HPKurAcik && HPKurAcik()) || document.querySelector(".hpAyar,.hpSoru") || gz("yaSoru") || gz("yeral") || gz("kayitBilgi") || gz("kurtarif") || gz("mKart") || document.hidden;
     if (!M.goster("gunluk_kart")) return;
     /* giriş ekranında isim yazılırken ne kadar beklenirse beklensin: okuma ekranına geçilince kart açılır */
     if (ekr === "giris" || (!liste && !kayitsiz) || mesgul) { setTimeout(bak, 1000); return; }

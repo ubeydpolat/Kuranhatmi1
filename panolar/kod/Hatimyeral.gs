@@ -2251,8 +2251,56 @@ const HatimYerAl = (function () {
      Okuma uygulaması açılınca kendi adıyla sorar (duyuruListe); mesaj günlük kartlarda bir kez gösterilir. */
   const DUYURU_DOSYA = 'okuma-mesaj.json';
   function duyuruOku_() { const f = dosya_('dosya_okumesaj', DUYURU_DOSYA); if (!f) return []; props_().setProperty('dosya_okumesaj', f.getId()); try { const j = JSON.parse(f.getBlob().getDataAsString('UTF-8')); return Array.isArray(j) ? j : []; } catch (e) { return []; } }
-  function duyuru_(b) {
+  /* Okuyucunun telefonuna bildirim: bildirime izin vermiş telefon kendi adıyla kaydolur (oku/mesaj.js: duyuruKayit) → okuma-abone.json [{ e: bildirim adresi, tok, ad, a, t }].
+     Yönetici bildirimindeki gibi gönderimde içerik yoktur; telefon mesajı kendi anahtarıyla sorar (sw.js: duyuruPush). Geçersizleşen adres gönderirken silinir. */
+  const ABONE_DOSYA = 'okuma-abone.json', ABONE_COK = 3000, ABONE_KISI = 6, MESAJ_TTL = 3 * 86400;
+  function aboneDosya_(olustur) { let f = dosya_('dosya_okuabone', ABONE_DOSYA); if (!f && olustur) f = klasor_().createFile(ABONE_DOSYA, '[]', 'application/json'); if (f) props_().setProperty('dosya_okuabone', f.getId()); return f; }
+  function aboneOku_() { const f = aboneDosya_(false); if (!f) return []; try { const j = JSON.parse(f.getBlob().getDataAsString('UTF-8')); return Array.isArray(j) ? j : []; } catch (e) { return []; } }
+  const aboneYaz_ = L => aboneDosya_(true).setContent(JSON.stringify(L));
+  const kisiAnahtar_ = (ad, a) => hsLow(hsTemiz(ad)) + '|' + hsLow(hsTemiz(a)), hucreAnahtar_ = n => hsLow(okuyucu(n)) + '|' + hsLow(araci(n));
+  /* L: gönderilen [{ n, m }] → bildirimi telefona ulaşan kişi sayısı */
+  function mesajPush_(L) {
+    const K = {}; L.forEach(x => { K[hucreAnahtar_(x.n)] = 1; });
+    const T = aboneOku_().filter(x => K[kisiAnahtar_(x.ad, x.a)]), ulasan = {}, olu = {};
+    for (let i = 0; i < T.length; i += 50) {
+      const P = T.slice(i, i + 50); let Y = [];
+      try { Y = UrlFetchApp.fetchAll(P.map(x => ({ url: x.e, method: 'post', payload: '', headers: { TTL: String(MESAJ_TTL), Urgency: 'high', Authorization: pushImza_(x.e.match(/^https:\/\/[^\/]+/)[0]) }, muteHttpExceptions: true }))); } catch (e) {}
+      Y.forEach((y, k) => { const c = y.getResponseCode(); if (c === 201) ulasan[kisiAnahtar_(P[k].ad, P[k].a)] = 1; else if (c === 404 || c === 410) olu[P[k].e] = 1; });
+    }
+    if (Object.keys(olu).length) IC.kilitle_(() => aboneYaz_(aboneOku_().filter(x => !olu[x.e])));
+    return Object.keys(ulasan).length;
+  }
+  function duyuruKisi_(ad, a, sinir) {
+    const k = kisiAnahtar_(ad, a), L = [];
+    duyuruOku_().forEach(d => { if (Date.parse(d.t) >= sinir) (d.L || []).forEach(x => { if (hucreAnahtar_(x.n) === k) L.push({ id: d.id, t: d.t, m: x.m }); }); });
+    return L;
+  }
+  function abone_(b) {
+    if (b.op === 'duyuruAnahtar') return { a: props_().getProperty('push_acik') && props_().getProperty('push_gizli') ? pushAnahtar_().a : IC.kilitle_(pushAnahtar_).a };
+    const tok = String(b.tok || '');
+    if (b.op === 'duyuruPush') { const x = tok.length >= 40 && aboneOku_().filter(y => y.tok === tok)[0]; return x ? { liste: duyuruKisi_(x.ad, x.a, Date.now() - MESAJ_TTL * 1000).slice(-5) } : { error: 'auth' }; }
+    if (b.op === 'duyuruSil') { if (tok.length >= 40) IC.kilitle_(() => { const L = aboneOku_(), Y = L.filter(x => x.tok !== tok); if (Y.length !== L.length) aboneYaz_(Y); }); return { ok: true }; }
+    const e = String(b.e || ''), ad = adTemiz(b.ad), a = b.a ? adTemiz(b.a) : '';
+    if (!PUSH_SUNUCU.test(e)) return { error: 'Geçersiz bildirim adresi' }; if (ad.length < 2) return { error: 'İsim bulunamadı' };
+    const c = CacheService.getScriptCache(), ck = 'abn_' + ozetHex(kisiAnahtar_(ad, a)).slice(0, 24), n = +(c.get(ck) || 0); if (n >= 12) return { error: 'Çok sayıda işlem yapıldı.' }; c.put(ck, String(n + 1), 3600);
+    const yeni = { e: e, tok: (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''), ad: ad, a: a, t: new Date().toISOString() }, k = kisiAnahtar_(ad, a);
+    return IC.kilitle_(() => {
+      let ay = 0; const L = [yeni].concat(aboneOku_().filter(x => x.e !== e)).filter(x => kisiAnahtar_(x.ad, x.a) !== k || ++ay <= ABONE_KISI);
+      aboneYaz_(L.slice(0, ABONE_COK)); return { ok: true, tok: yeni.tok };
+    });
+  }
+  /* Mesaj gönder sayfası: panolardaki isimler ve uygulamaya isimle girenler; d: 2 bildirim düşer, 1 uygulamayı açınca görür, 0 son 90 günde uygulamaya girmemiş */
+  function duyuruKisiler_(ic) {
+    const G = girisOku_(), A = {}, V = {}, L = []; aboneOku_().forEach(x => { A[kisiAnahtar_(x.ad, x.a)] = x; });
+    const ekle = (n, giren) => { const k = hucreAnahtar_(n), o = k.split('|')[0]; if (!o || L.some(x => x.k === k)) return; V[o] = 1; L.push({ k: k, ad: n, d: A[k] ? 2 : giren || G[o] ? 1 : 0 }); };
+    isimListe_(ic).forEach(n => ekle(n));
+    Object.keys(A).forEach(k => { const x = A[k]; ekle(x.a ? x.a + ' (' + x.ad + ')' : x.ad, true); });
+    Object.keys(G).forEach(k => { if (!V[k] && !G[k].ks) ekle(G[k].ad, true); });
+    return { ok: true, liste: L.map(x => ({ ad: x.ad, d: x.d })).sort((x, y) => x.ad.localeCompare(y.ad, 'tr')) };
+  }
+  function duyuru_(b, ic) {
     const sinir = Date.now() - 30 * 864e5;
+    if (/^duyuru(Anahtar|Kayit|Sil|Push)$/.test(b.op)) return abone_(b);   /* herkese açık: okuyucunun telefonu */
     if (b.op === 'duyuruListe') {   /* herkese açık: yalnız soranın kendi mesajları */
       const ad = hsLow(hsTemiz(b.ad)), a = hsLow(hsTemiz(b.a));
       if (!ad) return { liste: [] };
@@ -2268,10 +2316,11 @@ const HatimYerAl = (function () {
       return C;
     }
     if (!sifreDogru_(b.k)) return { error: 'auth' };
+    if (b.op === 'duyuruKisiler') return duyuruKisiler_(ic || IC);
     if (b.op === 'duyuruGonder') {
       const L = (Array.isArray(b.L) ? b.L : []).slice(0, 500).map(x => ({ n: hsTemiz(x && x.n).slice(0, 80), m: String((x && x.m) || '').replace(/<\/?script/gi, '').slice(0, 3000) })).filter(x => x.n && x.m.trim());
       if (!L.length) return { error: 'Mesaj ya da kişi yok' };
-      return IC.kilitle_(() => {
+      const s = IC.kilitle_(() => {
         let f = dosya_('dosya_okumesaj', DUYURU_DOSYA);
         if (!f) f = klasor_().createFile(DUYURU_DOSYA, '[]', 'application/json');
         props_().setProperty('dosya_okumesaj', f.getId());
@@ -2280,6 +2329,8 @@ const HatimYerAl = (function () {
         f.setContent(JSON.stringify(D.slice(-200)));
         return { ok: true, n: L.length };
       });
+      if (b.bil) try { s.bil = mesajPush_(L); } catch (e) { s.bil = 0; }   /* bil: telefonlara bildirim de düşsün (oku/mesajgonder.js) */
+      return s;
     }
     return { error: 'Bilinmeyen işlem' };
   }
@@ -2583,7 +2634,7 @@ const HatimYerAl = (function () {
     return { ok: true, sonuc: sonuc };
   }
 
-  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'yedekYaz', 'yedekOku', 'yedekSil', 'anaIsaret', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
+  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'duyuruAnahtar', 'duyuruKayit', 'duyuruSil', 'duyuruPush', 'duyuruKisiler', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'yedekYaz', 'yedekOku', 'yedekSil', 'anaIsaret', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
@@ -3042,7 +3093,7 @@ const HatimYerAl = (function () {
     if (/^okuAyar/.test(b.op)) return okuAyar_(b);
     if (/^ortak/.test(b.op)) return ortak_(b);
     if (/^talep/.test(b.op)) return talep_(b);
-    if (/^duyuru/.test(b.op)) return duyuru_(b);
+    if (/^duyuru/.test(b.op)) return duyuru_(b, ic);
     if (/^genc/.test(b.op)) return genc_(ic, b);
     if (b.op === 'smsGecit') return smsGecit_(b);
     if (/^aile/.test(b.op)) return aile_(b);
