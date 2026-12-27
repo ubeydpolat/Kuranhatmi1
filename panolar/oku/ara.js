@@ -262,6 +262,7 @@ window.HPAra = (function () {
     ["renk", "Renkli satır", "Satırların arkasındaki renkli şerit", "satır rengi şerit", "a"],
     ["yazi", "Yazı tipi", "Latince ve Osmanlıca kitapların yazısı", "font harf rika nesih osman taha literata yazı stili", "a"],
     ["sure", "Okuma süresi", "Bugünkü süre ve günlük hedef", "dakika saat hedef ne kadar okudum süre", "a"],
+    ["sesindir", "Sesleri telefona indir", "Risale'yi internetsiz dinleyin", "ses indir indirme sesli kitap internetsiz çevrimdışı dinle", "r"],
     ["dinle", "Sesli okuma", "Risale'yi dinleyin", "seslendirme dinle ses sesli kitap oku kulaklık", "r"],
     ["kitapara", "Kitapların içinde ara", "Risale metinlerinde geçen kelime", "metin içinde ara cümle kelime bul", "r"],
     ["lugat", "Lügat", "Kelime manaları", "kelime mana sözlük lugat anlam", "r"],

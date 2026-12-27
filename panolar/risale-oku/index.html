@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <script src="../oku/hata.js?v=20261225a"></script>
-<script src="../oku/ses.js?v=20261227a"></script>
+<script src="../oku/ses.js?v=20261227b"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000"><style>/* Telefonun saat çubuğunun arkası her sayfada siyah; sayfa çubuğun altına uzanan telefonda da */html::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#000;z-index:2147483647;pointer-events:none}</style>
@@ -11,13 +11,13 @@
 <script src="../oku/arka.js?v=20261226a"></script>
 <script src="../oku/silsor.js?v=20261227a"></script>
 <script src="../oku/bolum.js?v=20261226a"></script>
-<script src="../oku/ara.js?v=20261227q"></script>
+<script src="../oku/ara.js?v=20261227r"></script>
 <script src="../oku/tamsor.js?v=20261225b"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
 <script src="lugat.js?v=20261227a"></script>
 <script src="baslik.js?v=20261227b"></script>
 <script src="resim.js?v=20261226b"></script>
-<script src="dinle.js?v=20261227u"></script>
+<script src="dinle.js?v=20261227w"></script>
 <script src="yer.js?v=20261227h"></script>
 <script>/* kitabın metni, sayfanın kalanı beklenmeden istenir */
 (function () { var k = (new URLSearchParams(location.search).get("k") || "").replace(/[^a-z]/g, ""); if (k) { window.rkVeri = fetch("veri/" + k + ".json?v=" + (window.HPYer ? HPYer.metin(k) : 0)); rkVeri.then(function (r) { window.HPGuncelEkSaat = Date.parse(r.headers.get("last-modified")) || 0; try { if (localStorage.getItem("hp_key")) window.HPGuncelEkIlk = r.clone().text(); } catch (e) {} }).catch(function () {}); } })();</script>
@@ -3812,6 +3812,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   var KISA = { "Açık kitaplar arası geçiş": "Açık kitaplar" };   /* kutucuğa sığan ad */
   /* sayfanın kendisinden kolayca ulaşıldığı için menüde durmayanlar (sayfa seçme ve işaretler başlıkta, satır arası alttaki şeritte, manalar yazıya dokununca); aramadan yine açılır */
   var SAYFADAN = {
+    sesindir: function () { if (window.rkDinleMenu) rkDinle.indir(); else ipucuG("Kitap henüz yüklenmedi"); },
     satir: function () { var b = document.querySelector("#okKon .satB"); if (b) b.click(); else ipucuG("Kitap henüz yüklenmedi"); },
     lugat: function () { if (window.rkLugatAc) rkLugatAc("kelime"); else ipucuG("Kitap henüz yüklenmedi"); },
     meal: function () { if (window.rkLugatAc) rkLugatAc("meal"); else ipucuG("Kitap henüz yüklenmedi"); },
