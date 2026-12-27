@@ -278,5 +278,87 @@ window.HPBaslik = (function () {
   /* mektup başındaki hitab satırı ("Kardeşlerim!", "Aziz, sıddık kardeşlerim!"): paragrafın tamamı hitabsa */
   var R_HITAB = /^\s*(?:Kardeş|[A-ZÇĞİÖŞÜ][a-zçğıöşüâîû]*,? (?:[a-zçğıöşüâîû]+,? ){0,12}[Kk]ardeş)(?:im|imiz|lerim|lerimiz)\s?[!,]\s*$/;
   function hitab(p) { return !!p && p.length < 120 && R_HITAB.test(p); }
-  return { bul: bul, yerler: yerler, hitab: hitab };
+  /* İçindekilerde "2. Sual", "Üçüncü Nokta" gibi yalnız sıra ve cins bildiren maddelerin konusu anlaşılsın diye altına
+     yazılan söz: başlıktan hemen sonraki cümlenin başı, kitaptan aynen. Kısaltılan ibarenin ve kesilen yerin izi "…" olur. */
+  var SIRALI = /^(?:\d+\s*\.|(?:on|yirmi|otuz|kırk)?(?:birinci|ikinci|üçüncü|dördüncü|beşinci|altıncı|yedinci|sekizinci|dokuzuncu)|onuncu|yirminci|otuzuncu|kırkıncı)(?:s[iıuü]$|\s*\S+(?:\s\S+){0,2}$)/;
+  var CINS = /^(?:hatime(?:si)?|mukadd[ie]me|zeyl|küçük bir zeyl|sual|münacat|mühim bir sual|zeylin \S+ parçası|bir tetimme)$/;
+  var AR = "[\\u0600-\\u06FF\\u0750-\\u077F\\uFB50-\\uFDFF\\uFE70-\\uFEFC]", ARAPCA = new RegExp(AR + "(?:[\\s\\d.,:;!?()«»*-]*" + AR + ")*", "g"), HAREKE = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g;
+  /* mektup ve bölüm başlarındaki besmele, "Bismihî" ve selâm satırları konu bildirmez */
+  var AR_BAS = /باسمه|بسم الله الرحمن الرحيم|السلام علي|سلام الله ورحمته/;
+  function sirali(ad) { var k = kucuk(ad).replace(/â/g, "a").trim(); return SIRALI.test(k) || CINS.test(k); }
+  /* satırda tuttuğu yer: Arapça harfler Latin harflerinden dardır */
+  function boy(t) { return Math.round(t.replace(HAREKE, "").replace(ARAPCA, function (a) { return a.slice(0, Math.ceil(a.length * .65)); }).length); }
+  /* ibare kısaysa bütün, değilse ilk âyeti ya da ilk dört kelimesi; "illâ"dan hemen sonra kesilmez */
+  function ibareKisa(a) {
+    var sade = function (t) { return t.replace(HAREKE, "").replace(/[إأآٱ]/g, "ا"); }, ilk = a.replace(/^[\s۞]+/, "").split("۞")[0].trim(), W;
+    if (sade(a).length <= 44) return a.replace(/^[\s۞]+/, "");
+    if (sade(ilk).length <= 44) return ilk + " … ";
+    W = ilk.split(/\s+/); var n = 4; while (n < W.length - 1 && /^(?:الا|لا|و|من|في|فى)$/.test(sade(W[n - 1]))) n++;
+    return W.slice(0, n).join(" ") + " … ";
+  }
+  function ozetTemiz(t) {
+    return t.replace(/\(\s*H[aâ]şiye[^)]*\)\s*:?[^\u2063]*\u2063HBTS\u2063/gi, " ").replace(/\u2063HBTS\u2063/g, "").replace(/\(\s*H[aâ]şiye[^)]*\)/gi, "")
+      .replace(ARAPCA, ibareKisa)
+      .replace(/[\u200e\u200f\u202a-\u202e]/g, "").replace(/\*{2,}/g, "").replace(/\.{4,}/g, "…").replace(/\s+/g, " ").replace(/ ([:;,.!?])/g, "$1");
+  }
+  function ozetBasi(t) {
+    for (var e = null; e !== t;) {
+      e = t; t = t.replace(/^[\s:;,.!?…)\]*'’—–-]+/, "").replace(/^(?:Sual|S|Elcevap|Elcevab|Evvelâ|Sâniyen|Sâlisen|Râbian|İ'lem Eyyühel-Aziz|budur ki|ediyorsunuz|ki)\s*[:;!,]\s*/i, "").replace(/^(?:[A-ZÇĞİÖŞÜ' ]+: )?\d{1,3} (?=\S)/, "");   /* baskıdaki sayfa numarası */
+    }
+    return t;
+  }
+  /* paragrafın Latin harfli metni; Osmanlıca kitapta haşiyeler yalnız yerleriyle (h) bellidir, kelime sırasından bulunup çıkarılır */
+  function ozetMetni(f, ix) {
+    var h = f.l && f.h && f.h[ix]; if (!h || !h.length) return (f.l || f.m)[ix];
+    var A = f.m[ix].split(" "), B = f.l[ix].split(" "), q = 0; if (A.length !== B.length) return f.l[ix];
+    return B.filter(function (x, i) { var bas = q; q += A[i].length + 1; return !h.some(function (r) { return bas < r[1] && bas + A[i].length > r[0]; }); }).join(" ");
+  }
+  /* y: başlığın yeri { s, ix, son }; dur: { "s/ix": 1 } içindekilerdeki bütün maddelerin yeri (sonraki maddeye geçilmez) */
+  function ozet(sayfalar, i, y, dur) {
+    var EN = 90, t = "", ix = y.ix, f = sayfalar[i];
+    /* başlığın kelimeye bitişik eki ("Sual|iniz:", "Mes'ele|-i Mühimme:") söze girmez */
+    var p = ozetMetni(f, ix).slice(y.son).replace(/^['’]?[a-zçğıöşüâîûA-ZÇĞİÖŞÜÂÎÛ]+(?=[\s:])/, "").replace(/^\s*-[iıuüİIUÜ]\s+[^\s:]+(?=\s*:| şudur)/, "").replace(/^\s*meali(?=\s*:)/, "").replace(/^["”][dt][ıiuü]r\.?\s/, "").replace(/^\s*bitti,/, "\u2063");
+    if (p[0] === "\u2063") return "";   /* "Mukaddime bitti, mes'elelere başlıyoruz" */
+    for (var n = 0; n < 9; n++) {
+      if (p.replace(ARAPCA, "").trim().length < 4 && AR_BAS.test(p.replace(HAREKE, "").replace(/ٱ/g, "ا"))) p = "";
+      if (!t) p = p.replace(/^\s*/, "").replace(ARAPCA, function (a, o) { return !o && AR_BAS.test(a.replace(HAREKE, "").slice(0, 12)) ? "" : a; });
+      p = ozetTemiz(p);
+      if (!t) { p = ozetBasi(p); if (hitab(p) || /^aziz,? .{0,60}[!,]\s*$/i.test(p) || (p.length < 28 && /:\s*$/.test(p))) p = ""; }
+      if (/[a-zçğıöşüâîû\u0600-\u06FF]/i.test(p)) t += (t ? " " : "") + p.trim();
+      if (boy(t) > EN || (boy(t.replace(ARAPCA, "")) > 28 && /[.?"”)]$/.test(t))) break;
+      if (++ix >= (f.l || f.m).length) { f = sayfalar[++i]; ix = 0; if (!f || f.kapak) break; }
+      if (dur[f.s + "/" + ix]) break;
+      p = ozetMetni(f, ix);
+    }
+    t = t.replace(/…(?:\s*…)+/g, "…").trim(); if (t.length < 6) return "";
+    if (/^[a-zçğıöşüâîû]/.test(t)) t = "… " + t;
+    var c = /[^\s.]{3}[)"”]?(\.|\?)["”)]?(?=\s)/g, m, o = "";
+    while (!o && (m = c.exec(t))) { var b = m.index + m[0].length; if (boy(t.slice(0, b)) > EN + 15) break; if (b >= (m[1] === "?" ? 12 : 28)) o = t.slice(0, b); }
+    if (!o && boy(t) <= EN + 15) o = /[.?!:"”)\]…]$/.test(t) || !/[a-zçğıöşüâîû]$/i.test(t) ? t : t + " …";
+    if (!o) { var W = t.split(" "); while (W.length > 1 && boy(W.join(" ")) > EN) W.pop(); o = W.join(" ").replace(/[\s:;,.…("“-]+$/, "") + " …"; }
+    if ((o.match(/"/g) || []).length % 2) o = o.replace(/ ?…?$/, " …\"");   /* sözün ortasında kesilen tırnak kapanır */
+    if (o[0] === "[" && o.indexOf("]") < 0) o = o.slice(1);
+    return o.replace(/ …("?)$/, "\u00a0…$1");   /* üç nokta tek başına alt satıra düşmesin */
+  }
+  /* yer: maddelerin yeri (yerler() ya da Osmanlıca kitabın hazır yerleri); döner: madde → söz */
+  function ozetler(kitap, yer) {
+    var S = (kitap.sayfalar || []), sira = {}, dur = {}, M = new Map();
+    S.forEach(function (f, i) { if (!f.kapak) sira[f.s] = i; });
+    yer.forEach(function (y) { dur[y.s + "/" + y.ix] = 1; });
+    (function gez(A, d) {
+      (A || []).forEach(function (n) {
+        var y = yer.get(n), f = y && S[sira[y.s]], o;
+        if (d && f && sirali(n.ad) && f.m[y.ix] != null) {
+          /* Osmanlıcada başlığın sonu, aynı paragrafın Latin harfli metninde kelime sayısıyla bulunur */
+          if (f.l && y.son > 1) y = { s: y.s, ix: y.ix, son: f.l[y.ix].split(" ").slice(0, f.m[y.ix].slice(0, y.son).trim().split(" ").length).join(" ").length };
+          /* başlığı metinde yazmayan maddede (yeri paragrafın başı) söz de paragrafın başından alınır */
+          if (y.son <= 1) { var b = bul((f.l || f.m)[y.ix]); y = { s: y.s, ix: y.ix, son: b && b.n < 60 ? b.n : 0 }; }
+          if ((o = ozet(S, sira[y.s], y, dur))) M.set(n, o);
+        }
+        gez(n.alt, d + 1);
+      });
+    })(kitap.icindekiler, 0);
+    return M;
+  }
+  return { bul: bul, yerler: yerler, hitab: hitab, ozetler: ozetler };
 })();
