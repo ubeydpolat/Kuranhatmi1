@@ -1,7 +1,7 @@
 /* Risale-i Nur kitaplarında bölüm başlıkları. Kitap verisi başlıkları ayrıca işaretlemez; burada metinden tanınır, metin değişmez.
    HPBaslik.bul(paragraf)    → başlık değilse null; başlıksa { n: başlığın harf sayısı (paragrafın başından), tam: paragrafın tamamı mı, buyuk: "Birinci Söz" gibi ana bölüm mü }
    HPBaslik.hitab(paragraf)  → mektup başındaki hitab satırı mı (başlık renginde, kalın gösterilir)
-   HPBaslik.yerler(kitap)    → içindekiler maddelerinin yerleri, Map: madde → { s: sayfa, ix: paragraf, off: harf } (metinde bulunamayan yok) */
+   HPBaslik.yerler(kitap)    → içindekiler maddelerinin yerleri, Map: madde → { s: sayfa, ix: paragraf, off: harf } (metinde bulunamayan yok; maddede ix varsa yer odur) */
 window.HPBaslik = (function () {
   "use strict";
   var BIR = ["", "birinci", "ikinci", "üçüncü", "dördüncü", "beşinci", "altıncı", "yedinci", "sekizinci", "dokuzuncu"], ON = ["", "on", "yirmi", "otuz", "kırk"], ONUNCU = ["", "onuncu", "yirminci", "otuzuncu", "kırkıncı"];
@@ -21,7 +21,7 @@ window.HPBaslik = (function () {
 
   var SIRA = "(?:(?:on|yirmi|otuz|kırk)?(?:birinci|ikinci|üçüncü|dördüncü|beşinci|altıncı|yedinci|sekizinci|dokuzuncu)|onuncu|yirminci|otuzuncu|kırkıncı)";
   var ANA = "(?:söz|mektub|lem['’‘]?a|şu['’‘]?[aâ])";
-  var TUR = "(?:" + ANA + "|nükte|nokta|işaret|remi?z|mes['’‘]?ele|kelime|pencere|reşha|şu['’‘]?le|şavk|ziya|katre|nota|rica|deva|sebeb|sır|suret|hakikat|makam|mevkıf|maksad|mebhas|mertebe|meyve|bürhan|hüccet(?:-i imaniye)?|vecih|dal|esas|menba['’‘]?|basamak|kısım|bab|âyet|su[aâ]l|hikmet|fıkra|mis[aâ]l|hasaret|şart|ışık|şehadet|kelâm|nevi|mahmil|hâtıra|madde|müşkül|temsil|levha|mukaddime|mukaddeme|makale|mes['’‘]?ele-i mühimme|zeyl|desise|hatve|telvih|cilve|şube|düstur|kaide|asıl|unsur|fasıl|risale|tenbih|delil|alâmet|derece|hâssa|hassa|ihtar|kapı|kuvvet|nev['’‘]i|parça|hâşiye|sahife|gaye|vazife|netice|fark|nur|hâdise|numune|nümune|emare|tabaka|medar|meziyet|cihet)";
+  var TUR = "(?:" + ANA + "|nükteli işaret|sualiniz|ikaz|nükte|nokta|işaret|remi?z|mes['’‘]?ele|kelime|pencere|reşha|şu['’‘]?le|şavk|ziya|katre|nota|rica|deva|sebeb|sır|suret|hakikat|makam|mevkıf|maksad|mebhas|mertebe|meyve|bürhan|hüccet(?:-i imaniye)?|vecih|dal|esas|menba['’‘]?|basamak|muhal|kısım|bab|âyet|su[aâ]l|hikmet|fıkra|mis[aâ]l|hasaret|şart|ışık|şehadet|kelâm|nevi|mahmil|hâtıra|madde|müşkül|temsil|levha|mukaddime|mukaddeme|makale|mes['’‘]?ele-i mühimme|zeyl|desise|hatve|telvih|cilve|şube|düstur|kaide|asıl|unsur|fasıl|risale|tenbih|delil|alâmet|derece|hâssa|hassa|ihtar|kapı|kuvvet|nev['’‘]i|parça|hâşiye|sahife|gaye|vazife|netice|fark|nur|hâdise|numune|nümune|emare|tabaka|medar|meziyet|cihet)";
   var TEK = "(?:tenbih|ihtar|mukaddi?me|mukaddeme|hâtime|hatime|zeyl|lâhika|münacat|münâcât|önsöz|takdim|giriş|fihrist|itizar|i['’‘]tizar|ifade-i meram|bir ihtar|mühim bir ihtar|takriz)";
   var R_SIRA = new RegExp("^\\s*" + SIRA + "\\s+(" + TUR + ")(?![a-zçğıöşüâîû'’‘-])\\s*(:?)");
   var R_TAM = new RegExp("^\\s*(?:" + SIRA + "\\s+" + TUR + "|" + TEK + ")\\s*[:.]?\\s*$");
@@ -258,10 +258,17 @@ window.HPBaslik = (function () {
       bas.sort(function (a, b) { return (sonra(b) - sonra(a)) || ((a.n > 60) - (b.n > 60)) || a.ix - b.ix; });
       return bas[0] || ic.filter(sonra)[0] || ic[0] || null;
     }
+    /* adı metinde aynen geçmeyen ya da yanlış yerde bulunan maddenin paragrafı veride yazılıdır (ix) */
+    function belli(n) {
+      var p = say[n.s][n.ix], b = bul(p), son = b ? b.n : p.length <= 90 && !ARAP.test(p) ? p.length : /^[^:\u0600-\u06FF]*/.exec(p.slice(0, 90))[0].length;
+      if (!b) son = /^[(\[].*d[ıi]r[\s.;)\]]/.test(p) || son >= 90 ? 1 : p.slice(0, son).replace(/[\s:—-]*\d{1,3}\s*$/, "").length;   /* açıklama satırı başlık gibi gösterilmez; baskıdaki sayfa numarası başlığa girmez */
+      return { s: n.s, ix: n.ix, off: 0, son: Math.max(1, son) };
+    }
     (function gez(A) {
       (A || []).forEach(function (n) {
         var h = sade(ESAD[n.ad] || acik(n.ad)).h, y = null;
-        if (h.length > 2) [n.s, n.s + 1, n.s - 1].some(function (s) { return say[s] && (y = ara(s, h)); });
+        if (n.ix != null && say[n.s] && say[n.s][n.ix] != null) y = belli(n);
+        else if (h.length > 2) [n.s, n.s + 1, n.s - 1].some(function (s) { return say[s] && (y = ara(s, h)); });
         if (y) { son = y; M.set(n, { s: y.s, ix: y.ix, off: y.off, son: y.son }); }
         gez(n.alt);
       });
