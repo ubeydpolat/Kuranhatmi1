@@ -50,7 +50,8 @@ function sunucu() {
 /* 3. Ses kayıtları: listedeki her sayfanın kaydı depoda, boyu kelime zamanlarının süresine uygun (64 kbit: saniyesi 8000 bayt) */
 function ses() {
   const depo = (/DEPO = "(https:[^"]+)"/.exec(oku("risale-oku/dinle.js")) || [])[1], L = JSON.parse(oku("risale-oku/ses/liste.json")); if (!depo) return SORUN.push("ses deposunun adresi dinle.js içinde bulunamadı");
-  const X = Object.keys(L).filter(k => k !== "yer" && !/^os/.test(k)).flatMap(k => L[k].map(s => ({ k: k, s: s, u: depo + k + "/" + s + ".mp3" }))), S = iste(X, ["-I"]), yok = [], kis = [];
+  const sur = (/ SUR = "(\?v=\d+)"/.exec(oku("risale-oku/dinle.js")) || ["", ""])[1];   /* yenilenen kayıt yalnız bu sayıyla gelir (dinle.js) */
+  const X = Object.keys(L).filter(k => k !== "yer" && !/^os/.test(k)).flatMap(k => L[k].map(s => ({ k: k, s: s, u: depo + k + "/" + s + ".mp3" + sur }))), S = iste(X, ["-I"]), yok = [], kis = [];
   if (!X.some(x => S[x.u] && S[x.u].kod)) return kopuk("ses deposu", 0);
   X.forEach(x => {
     const c = S[x.u], ad = x.k + " " + x.s; if (!c || c.kod !== 200) return yok.push(ad + " (" + (c ? c.kod : 0) + ")");
