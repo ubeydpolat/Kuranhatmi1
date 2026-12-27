@@ -1,4 +1,6 @@
-[{"t": "2026-12-27T22:52", "y": "Mesaj gönder: sunucu yenilenmeden açılınca çıkan yanlış “şifre kabul edilmedi” yazısı düzeltildi"},
+[{"t": "2026-12-27T22:57", "y": "Gönderilen mesaj, okuyucunun uygulaması o an açıksa dokunmadan ekranda büyükçe açılıyor"},
+{"t": "2026-12-27T22:53", "y": "Uygulamanın eski sürümünü kullanana ana ekranda “Yeni sürüm var · Güncelle” kutusu çıkıyor"},
+{"t": "2026-12-27T22:52", "y": "Mesaj gönder: sunucu yenilenmeden açılınca çıkan yanlış “şifre kabul edilmedi” yazısı düzeltildi"},
 {"t":"2026-12-27T22:38","y":"Bugün sayfasına “Mesaj gönder” eklendi: okuyucuların telefonuna bildirimle mesaj gönderilebiliyor"},
 {"t": "2026-12-27T21:30", "y": "“Okuma süreniz” sayfasında bütün okuma kayıtları sıfırlanabiliyor"},
 {"t": "2026-12-27T21:28", "y": "Lem'alar'ın 121-180. sayfaları da sesli dinlenebiliyor (Latince ve Osmanlıca)"},
