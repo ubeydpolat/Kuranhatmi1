@@ -2256,8 +2256,29 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       return L;
     }
     function atifYaz(L) {
-      try { localStorage.setItem(ATK, JSON.stringify(L)); return true; } catch (e) { ipucu("Kaydedilemedi: telefonda yer kalmadı"); return false; }
+      var K = konuEkle(konuEkle(konuDefteri(), J(ATK, [])), L); /* yazmadan önceki hâl de okunur: son kaydı giden konu yerinde kalsın */
+      try { localStorage.setItem(ATK, JSON.stringify(L)); konuYaz(K); return true; } catch (e) { ipucu("Kaydedilemedi: telefonda yer kalmadı"); return false; }
     }
+    /* konu defteri: {atif:[ad…], mehaz:[ad…]}. Konu, içindeki son kayıt silinse de listede kalır; yalnız kendi çöp kutusuyla silinir */
+    var ATKK = "rk_atif_konular";
+    function konuDefteri() {
+      var v = J(ATKK, {}) || {}, oku = function (d) { return Array.isArray(d) ? d.filter(function (k) { return typeof k === "string" && k.trim(); }) : []; };
+      return { atif: oku(v.atif), mehaz: oku(v.mehaz) };
+    }
+    function konuYaz(K) { try { localStorage.setItem(ATKK, JSON.stringify(K)); } catch (e) {} }
+    function konuEkle(K, L) {
+      L.forEach(function (x) { var d = K[atTur(x)], k = atKonu(x); if (d && x.yer && k && d.indexOf(k) < 0) d.push(k); });
+      return K;
+    }
+    function konuAdDegis(eski, yeni) {
+      var K = konuDefteri();
+      ["atif", "mehaz"].forEach(function (t) {
+        if (K[t].indexOf(eski) < 0) return;
+        K[t] = K[t].filter(function (k) { return k !== eski && k !== yeni; }); if (yeni) K[t].push(yeni);
+      });
+      konuYaz(K);
+    }
+    function konuSil(tur, ad) { var K = konuDefteri(); K[tur] = K[tur].filter(function (k) { return k !== ad; }); konuYaz(K); }
     function atifGoster() {
       [].forEach.call(document.querySelectorAll(".atifSatirB"), function (b) { b.remove(); });
       var gor = {};
@@ -2276,6 +2297,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function tumKonular() {
       var L = tumAtiflar().filter(function (x) { return atTur(x) !== "not"; }), gor = {}, out = [];
       for (var i = L.length - 1; i >= 0; i--) { var k = (L[i].konu || "").trim(); if (k && !gor[k]) { gor[k] = 1; out.push(k); } }
+      var K = konuDefteri(); K.atif.concat(K.mehaz).forEach(function (k) { if (!gor[k]) { gor[k] = 1; out.push(k); } });
       return out;
     }
     /* kayit verilirse (bir yerin kalemi) pencerede Atıf / Me'haz / Not seçimi de çıkar; geriCagir false dönerse pencere kapanmaz */
@@ -2351,17 +2373,18 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
           };
           alan.focus(); return;
         }
+        konuDefteri()[tur].forEach(function (k) { sayi[k] = 0; });
         tumL.forEach(function (y) { if (atTur(y) === tur) sayi[atKonu(y)] = (sayi[atKonu(y)] || 0) + 1; });
         if (!konular.length) govde.innerHTML = '<p style="text-align:center;color:var(--soft);margin:0 0 8px">' + (sorgu ? "Eşleşen konu yok." : "Henüz konu yok — ilkini oluşturun.") + '</p>';
         function satir(k) {
           var b = document.createElement("button"); b.type = "button"; b.className = "menuI";
-          b.innerHTML = "<b>" + esc(k) + "</b>" + (sayi[k] ? "<small>" + sayi[k] + "</small>" : "");
+          b.innerHTML = "<b>" + esc(k) + "</b>" + (k in sayi ? "<small>" + sayi[k] + "</small>" : "");
           b.onclick = function () { p.remove(); atifKonuyaEkle(yer, k, tur); };
           govde.appendChild(b);
         }
         /* önce bu tarafın konuları; yalnız öbür tarafta olan konular da yeniden yazılmasın diye altta sunulur */
-        var obur = konular.filter(function (k) { return !sayi[k]; });
-        konular.filter(function (k) { return sayi[k]; }).forEach(satir);
+        var obur = konular.filter(function (k) { return !(k in sayi); });
+        konular.filter(function (k) { return k in sayi; }).forEach(satir);
         if (obur.length) {
           var ara = document.createElement("div"); ara.className = "atAra"; ara.textContent = tur === "mehaz" ? "Atıf tarafındaki konular" : "Me'haz tarafındaki konular";
           govde.appendChild(ara); obur.forEach(satir);
@@ -2377,9 +2400,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     }
     /* yedek: atıf, me'haz, not ve renkli yerlerin tamamı tek dosyada; yüklerken var olan kayıtlar silinmez, yalnız eksikler eklenir */
     function yedekAl() {
-      var L = tumAtiflar(), RL = tumRenkler(); if (!L.length && !RL.length) { ipucu("Yedeklenecek kayıt yok"); return; }
+      var L = tumAtiflar(), RL = tumRenkler(), KD = konuDefteri(); if (!L.length && !RL.length && !KD.atif.length && !KD.mehaz.length) { ipucu("Yedeklenecek kayıt yok"); return; }
       var g = new Date(), iki = function (n) { return (n < 10 ? "0" : "") + n; };
-      var ad = "risale-notlarim-" + g.getFullYear() + "-" + iki(g.getMonth() + 1) + "-" + iki(g.getDate()) + ".txt", ic = JSON.stringify({ yedek: "risale", kayitlar: L, renkler: RL, yer: window.HPYer ? HPYer.surumler() : {} });
+      var ad = "risale-notlarim-" + g.getFullYear() + "-" + iki(g.getMonth() + 1) + "-" + iki(g.getDate()) + ".txt", ic = JSON.stringify({ yedek: "risale", kayitlar: L, konular: KD, renkler: RL, yer: window.HPYer ? HPYer.surumler() : {} });
       var indir = function () {
         var a = document.createElement("a"), u = URL.createObjectURL(new Blob([ic], { type: "text/plain" }));
         a.href = u; a.download = ad; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 10000);
@@ -2425,6 +2448,13 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
           var L = tumAtiflar(), var_ = {}; L.forEach(function (x) { var_[x.id] = 1; });
           var ek = v.kayitlar.filter(function (x) { if (!yedekGecerli(x) || var_[x.id]) return false; var_[x.id] = 1; return true; });
           var RL = tumRenkler(), ekR = yedekRenkler(v.renkler, RL);
+          var K = konuDefteri(), ekK = 0;
+          ["atif", "mehaz"].forEach(function (t) {
+            var d = v.konular && v.konular[t]; if (!Array.isArray(d)) return;
+            d.forEach(function (k) { k = typeof k === "string" ? k.trim().slice(0, 40) : ""; if (k && K[t].indexOf(k) < 0) { K[t].push(k); ekK++; } });
+          });
+          if (ekK) konuYaz(K);
+          if (ekK && !ek.length && !ekR.length) { ipucu(ekK + " konu geri geldi"); bitince(); return; }
           if (!ek.length && !ekR.length) { ipucu("Yedekteki kayıtlar zaten burada"); return; }
           if (!atifYaz(L.concat(ek).sort(function (a, b) { return (a.t || 0) - (b.t || 0); }))) return;
           if (ekR.length && !renkYaz(RL.concat(ekR))) return;
@@ -2441,7 +2471,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var govde = document.createElement("div"); kutu.appendChild(govde);
       p.appendChild(kutu); document.body.appendChild(p);
       var aramaInp = kutu.querySelector("#atifPanelArama");
-      var acikKonu = {}, onayda = null;
+      var acikKonu = {}, onayda = null, sayfadaki = {};
       /* çöp kutusu: ilk basışta "Tekrar basın" olur, ikinci basışta siler; başka yere dokununca ya da 4 saniye sonra eski hâline döner */
       function onayBirak() { if (!onayda) return; var o = onayda; onayda = null; clearTimeout(o.z); o.b.className = "atB sil"; o.b.innerHTML = rkSim("cop", 1); o.b.setAttribute("aria-label", o.ad); }
       function ikiBasis(b, ad, sil) {
@@ -2495,7 +2525,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       function cizPanel(silinceKapat) {
         govde.innerHTML = "";
         /* sayfadan açılınca: o sayfadaki notlar ve o sayfada yeri olan konular; öbür düğme aynı konuların o taraftaki yerlerini getirir */
-        var tumL = tumAtiflar(), siraKonular, gor = {}, sayfadaki = {};
+        var tumL = tumAtiflar(), siraKonular, gor = {}, defter = konuDefteri();
         if (sNoFiltre) {
           var burada = function (x) { return x.yer.kod === KOD && x.yer.s === sNoFiltre; };
           tumL.forEach(function (x) { if (atTur(x) !== "not" && burada(x)) sayfadaki[atKonu(x)] = 1; });
@@ -2503,10 +2533,12 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         }
         var sayi = atSay(tumL);
         if (!tur) tur = sayi.atif ? "atif" : sayi.mehaz ? "mehaz" : sayi.not ? "not" : "atif";
-        if (silinceKapat && sNoFiltre && !tumL.length) { p.remove(); return; }
+        ["atif", "mehaz"].forEach(function (t) { if (sNoFiltre) defter[t] = defter[t].filter(function (k) { return sayfadaki[k]; }); });
+        if (silinceKapat && sNoFiltre && !tumL.length && !defter.atif.length && !defter.mehaz.length) { p.remove(); return; }
         atSecCiz(kutu.querySelector(".atSec"), tur, sayi, function (t) { tur = t; aramaInp.value = ""; cizPanel(); });
         tumL = tumL.filter(function (x) { return atTur(x) === tur; });
         tumL.forEach(function (x) { gor[atKonu(x)] = 1; });
+        (defter[tur] || []).forEach(function (k) { gor[k] = 1; });
         aramaInp.hidden = (tur === "not" ? tumL.length : Object.keys(gor).length) <= 6;
         aramaInp.placeholder = tur === "not" ? "Notlarda ara…" : "Konu ara…";
         var sorgu = turkceKucuk(aramaInp.hidden ? "" : aramaInp.value.trim());
@@ -2525,13 +2557,16 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
           duzelt.onclick = function () {
             konuSor(kAdi, function (yeniAd) {
               var L2 = tumAtiflar(); L2.forEach(function (y) { if (atTur(y) !== "not" && atKonu(y) === kAdi) y.konu = yeniAd; });
-              atifYaz(L2); acikKonu[(yeniAd || "").trim()] = true; cizPanel();
+              yeniAd = (yeniAd || "").trim(); atifYaz(L2); if (kAdi && yeniAd !== kAdi) konuAdDegis(kAdi, yeniAd);
+              if (sayfadaki[kAdi]) sayfadaki[yeniAd] = 1;
+              acikKonu[yeniAd] = true; cizPanel();
             });
           };
           var silB = document.createElement("button");
-          ikiBasis(silB, "Konuyu sil", function () { atifYaz(tumAtiflar().filter(function (y) { return atTur(y) !== tur || atKonu(y) !== kAdi; })); atifGoster(); cizPanel(true); });
+          ikiBasis(silB, "Konuyu sil", function () { atifYaz(tumAtiflar().filter(function (y) { return atTur(y) !== tur || atKonu(y) !== kAdi; })); konuSil(tur, kAdi); atifGoster(); cizPanel(true); });
           satirBas.appendChild(bas); satirBas.appendChild(duzelt); satirBas.appendChild(silB); govde.appendChild(satirBas);
           if (!acik) return;
+          if (!grup.length) bosYaz("Bu konuda kayıt yok.");
           grup.forEach(function (x) {
             yerSatiri(x, "yer", atAlinti(x.yer, "atMetin"));
           });
