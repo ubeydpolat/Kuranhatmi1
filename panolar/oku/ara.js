@@ -181,8 +181,9 @@ window.HPAra = (function () {
     return FIH.konu.map(function (o) { return { p: fihPuan(o, q), konu: o }; }).filter(function (x) { return x.p >= 0; });
   }
   function fihYer(y, sec, yalin) {
+    var alt = [yalin ? "" : y.kit[1], y[5] === y.kit[1] ? "" : y[5]].filter(Boolean).join(" · ");   /* lâhikaların bölümü yok: kitap adı iki kez yazılmasın */
     var b = document.createElement("button"); b.type = "button"; b.className = "fihY" + (y[3] === 1 ? "" : " az");
-    b.innerHTML = "<i>" + y[0] + "</i><span>" + (y[6] ? "<q>" + esc(y[6].replace(/“/g, "‘").replace(/”/g, "’")) + "</q>" : esc(y[4])) + "<small>" + esc((yalin ? "" : y.kit[1] + " · ") + y[5]) + "</small></span>";
+    b.innerHTML = "<i>" + y[0] + "</i><span>" + (y[6] ? "<q>" + esc(y[6].replace(/“/g, "‘").replace(/”/g, "’")) + "</q>" : esc(y[4])) + (alt ? "<small>" + esc(alt) + "</small>" : "") + "</span>";
     b.onclick = function () { if (sec) sec(); risaleGit(y.kit[0], y[0], { ix: y[1], off: 0, len: y[2], yn: 1, bas: 1, fih: 1 }); }; return b;
   }
   /* bir kitaptaki yerler: asıl işlendiği yerler önce, kısaca değinilenler sonra */
