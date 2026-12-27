@@ -4,9 +4,9 @@
  *   node panolar/kod/konu.js --bak    → yazmadan bakar; liste eskiyse çıkış kodu 1 (denetim.js de bakar)
  * Risale metni, içindekiler ya da kitap.js'teki kitap / bölüm listeleri değişince yeniden çalıştırılır.
  * Biçim: { kitap: [{ k: kod, ad, kisa, osm?, a: ilk sayfa, z: son sayfa, yok: [aradaki olmayan sayfalar], b: başlıklar }], cevsen, hizbk, tesb }
- * Başlık: [ad, sayfa, paragraf, harf, uzunluk, tür (0 ana bölüm, 1 alt bölüm, 2 ara başlık), bağlı olduğu bölüm, bilinen adı] */
+ * Başlık: [ad, sayfa, paragraf, harf, uzunluk, tür (0 ana bölüm, 1 alt bölüm, 2 ara başlık), bağlı olduğu bölüm, bilinen adı, başlıkta geçen ama mevzu olmayan kelimeler (konu-mevzu.js)] */
 "use strict";
-const fs = require("fs"), path = require("path"), vm = require("vm");
+const fs = require("fs"), path = require("path"), vm = require("vm"), mevzu = require("./konu-mevzu.js");
 const PAN = path.resolve(__dirname, ".."), CIKIS = path.join(PAN, "oku/konu.json");
 /* bölümün kitapta yazmayan, herkesin bildiği adı */
 const BILINEN = {
@@ -27,6 +27,8 @@ const EK_BOLUM = { sozler: [["Lemaat", 691, 0, 0, 6]] };
 const oku = f => fs.readFileSync(path.join(PAN, f), "utf8");
 const G = { console, URL }; G.window = G; vm.createContext(G);
 ["risale-oku/baslik.js", "oku/bolum.js"].forEach(f => vm.runInContext(oku(f), G, { filename: f }));
+/* arama ile aynı sadeleştirme (oku/ara.js) */
+G.document = { getElementById: () => null, currentScript: null }; G.location = { href: "https://x/panolar/oku/" }; vm.runInContext(oku("oku/ara.js"), G, { filename: "oku/ara.js" });
 /* kitap.js'teki listeler: tek yerde dursun diye oradan alınır */
 const kitapJs = oku("oku/kitap.js");
 const liste = ad => { const m = new RegExp("\\n  var " + ad + " = (\\[[\\s\\S]*?\\]);\\n").exec(kitapJs); if (!m) throw new Error("kitap.js'te " + ad + " bulunamadı"); return JSON.parse(JSON.stringify(vm.runInContext("(" + m[1] + ")", G))); };
@@ -36,7 +38,7 @@ const buyuk = t => { const B = (t.match(/[A-ZÇĞİÖŞÜÂÎÛ]/g) || []).lengt
 const guzel = t => !buyuk(t) ? t : t.toLocaleLowerCase("tr").replace(/(^|[\s("“\[/-])([a-zçğıöşüâîû])/g, (x, a, b) => a + b.toLocaleUpperCase("tr")).replace(/-(?:[İIÜU]|Yı|Yi|[ÜUİ][a-zçğış])(?= |$)/g, x => x.toLocaleLowerCase("tr")).replace(/ (?:Ve|İle|Veya) /g, x => x.toLocaleLowerCase("tr"));
 function yap() {
   const O = { kitap: [], cevsen: liste("BOLUM"), hizbk: liste("HKB"), tesb: liste("TESB") };
-  const osm = liste("RISALE_OSM");
+  const osm = liste("RISALE_OSM"), basliklar = [];
   liste("RISALE").concat(osm).filter(b => b.hazir).forEach(b => {
     const v = JSON.parse(oku("risale-oku/veri/" + b.kod + ".json")), S = v.sayfalar.map(f => f.s), cilt = S.filter(s => s < 2000), k = { k: b.kod, ad: b.ad, kisa: b.kisa || b.ad, a: Math.min(...cilt), z: Math.floor(Math.max(...cilt)), yok: [], b: [] };
     for (let s = k.a; s <= k.z; s++) if (S.indexOf(s) < 0) k.yok.push(s);
@@ -60,9 +62,11 @@ function yap() {
     }));
     (EK_BOLUM[b.kod] || []).forEach(e => k.b.push(e.concat([0, ""])));
     k.b.sort((x, y) => x[1] - y[1] || x[2] - y[2] || x[3] - y[3]);
+    k.b.forEach(x => { const h = G.HPAra.hazirla(x[0]); basliklar.push(h.a); if (!x[5]) return; const y = mevzu(h.a, h.n); if (y) { x[7] = x[7] || ""; x[8] = y; } });
     Object.keys(BILINEN_ARA[b.kod] || {}).forEach(y => { if (!k.b.some(x => x[1] + "|" + x[2] === y && x[7])) throw new Error(b.kod + ": " + y + " başlık değil"); });
     Object.keys(B).forEach(ad => { if (!k.b.some(x => x[7] === B[ad])) throw new Error(b.kod + ": “" + ad + "” içindekilerde yok"); });
   });
+  mevzu.YAN.forEach(y => { if (!basliklar.some(a => a.includes(y[0]))) console.warn("konu-mevzu.js: başlıklarda bulunamadı: " + y[0]); });
   return JSON.stringify(O).replace(/\{"k":/g, "\n$&") + "\n";
 }
 const guncel = () => { try { return fs.readFileSync(CIKIS, "utf8") === yap(); } catch (e) { return false; } };
