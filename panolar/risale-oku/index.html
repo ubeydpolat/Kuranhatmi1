@@ -19,7 +19,7 @@
 <script src="dinle.js?v=20261227t"></script>
 <script src="yer.js?v=20261226p"></script>
 <script>/* kitabın metni, sayfanın kalanı beklenmeden istenir */
-(function () { var k = (new URLSearchParams(location.search).get("k") || "").replace(/[^a-z]/g, ""); if (k) { window.rkVeri = fetch("veri/" + k + ".json?v=" + (window.HPYer ? HPYer.metin(k) : 0)); rkVeri.then(function (r) { window.HPGuncelEkSaat = Date.parse(r.headers.get("last-modified")) || 0; }).catch(function () {}); } })();</script>
+(function () { var k = (new URLSearchParams(location.search).get("k") || "").replace(/[^a-z]/g, ""); if (k) { window.rkVeri = fetch("veri/" + k + ".json?v=" + (window.HPYer ? HPYer.metin(k) : 0)); rkVeri.then(function (r) { window.HPGuncelEkSaat = Date.parse(r.headers.get("last-modified")) || 0; try { if (localStorage.getItem("hp_key")) window.HPGuncelEkIlk = r.clone().text(); } catch (e) {} }).catch(function () {}); } })();</script>
 <script>
 /* Renk tonları: 🌙/☀️ düğmesine basılı tutunca gündüz ve gece için ayrı ton seçilir (hp_ton_g / hp_ton_k); diğer okuma sayfalarıyla ortak */
 window.HPTon = {
@@ -3506,6 +3506,6 @@ if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d
 </script>
 <script src="../oku/aile.js?v=20261226b"></script>
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261226c";document.body.appendChild(tls)}}catch(e){}</script>
-<script src="../oku/guncel.js?v=20261226h"></script>
+<script src="../oku/guncel.js?v=20261227a"></script>
 </body>
 </html>

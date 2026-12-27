@@ -11,7 +11,9 @@
      sayfalarda); sayfa bir sonraki açılışında zaten yenisiyle gelir. Sonra yayınlanan başka yenilik yine bildirilir.
    - "İçeriğini göster" yalnız yöneticide çıkar: degisiklik.json yönetici işlerini ve henüz "Göster"
      denmemiş yenilikleri de içerir, okuyucuya gösterilmez.
-   HPGuncelEk: yöneticide ayrıca bakılan dosyanın adresi (Risale'de açık kitabın metni). */
+   HPGuncelEk: yöneticide ayrıca bakılan dosyanın adresi (Risale'de açık kitabın metni). HPGuncelEkIlk: açılan kopyanın yazısı.
+     Yeni olup olmadığına yazısı karşılaştırılarak bakılır: sunucu her yayında bütün dosyaların saatini yeniler, saate bakılınca
+     değişmemiş kitap için de "Yenilik var" çıkıyor, açıklaması bulunamıyordu (2026-12-27). */
 (function () {
   "use strict";
   var ben = document.currentScript, TUR = (ben && ben.getAttribute("data-sayfa")) || "", ANA = TUR === "ana", PANO = TUR === "pano";
@@ -19,7 +21,7 @@
   var YON = false; try { YON = !!localStorage.getItem("hp_key"); } catch (e) {}
   if (PANO && !YON) return;
   var SAYFA = location.href.split(/[?#]/)[0], K = "hp_guncel_" + location.pathname;
-  var temel = null, ekTemel = null, ekSaat = 0, sayfaSaat = Date.parse(document.lastModified) || 0, sonBak = 0, suruyor = false, sonraki = 0, dokundu = false, hazir = false;
+  var temel = null, ekTemel = null, ekSaat = 0, ekEski = 0, sayfaSaat = Date.parse(document.lastModified) || 0, sonBak = 0, suruyor = false, sonraki = 0, dokundu = false, hazir = false;
   ["touchstart", "pointerdown", "keydown", "wheel"].forEach(function (o) { addEventListener(o, function () { dokundu = true; }, { passive: true, capture: true }); });
 
   function ozet(s) { for (var h = 5381, i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return s.length + ":" + h; }
@@ -80,9 +82,13 @@
   var LISTE = ben && ben.src ? new URL("degisiklik.json", ben.src).href : "", bilinen = null;
   function listeAl() { return al(LISTE).then(function (r) { return r.json(); }); }
   function anahtar(s) { return s.t + "|" + s.y; }
+  /* L: yeni satırlar; son: hiç yoksa gösterilecek son değişiklikler. Kitabın metni telefondaki eski kopyadan açıldıysa o kopyadan sonrakiler de yenidir */
   function yeniler() {
     return listeAl().then(function (L) {
-      return L.filter(function (s) { return bilinen ? !bilinen[anahtar(s)] : Date.parse(s.t + ":00+03:00") > sayfaSaat; });
+      return { son: L.slice(0, 3), L: L.filter(function (s) {
+        var z = Date.parse(s.t + ":00+03:00");
+        return bilinen ? !bilinen[anahtar(s)] || (ekEski && z > ekEski) : z > sayfaSaat;
+      }) };
     });
   }
   /* ✕ ile kapatılanlar: { t: kapatılan yayının saati, L: [sayfa + içerik özeti] }. Saat öteki sayfalar için, özet aynı içerik
@@ -112,7 +118,7 @@
     d.addEventListener("close", function () { d.remove(); });
     d.addEventListener("click", function (e) { if (e.target === d) d.close(); });   /* dışına dokunma */
     satir("Bakılıyor…"); document.body.appendChild(d); d.showModal();
-    yeniler().then(function (L) { ls.textContent = ""; if (!L.length) satir("Bu yenilik için açıklama yazılmamış."); L.forEach(function (s) { satir(s.y); }); })
+    yeniler().then(function (c) { ls.textContent = ""; if (!c.L.length) satir("Bu yeniliğin açıklaması henüz yazılmamış. Son değişiklikler:"); (c.L.length ? c.L : c.son).forEach(function (s) { satir(s.y); }); })
       .catch(function () { ls.textContent = ""; satir("Liste alınamadı. İnternet bağlantınızı kontrol edip tekrar deneyin."); });
   }
   function dugme(iz, saati) {
@@ -156,8 +162,11 @@
       if (YON && !bilinen && LISTE) listeAl().then(function (L) { var B = {}; L.forEach(function (s) { B[anahtar(s)] = 1; }); bilinen = B; }).catch(function () {});
       var ek = YON && window.HPGuncelEk;
       if (ek) return al(ek).then(function (r) { if (saat(r) < ekSaat) throw 0; ekSaat = saat(r); return r.text(); }).then(function (m) {
-        var o = ozet(m); if (ekTemel === null) { ekTemel = o; if (window.HPGuncelEkSaat && ekSaat > HPGuncelEkSaat) dugme(o, ekSaat); }   /* telefondaki eski kopya açılmış */
-        else if (o !== ekTemel) dugme(o, ekSaat);
+        var o = ozet(m); if (ekTemel !== null) { if (o !== ekTemel) dugme(o, ekSaat); return; }
+        return Promise.resolve(window.HPGuncelEkIlk).then(function (a) {
+          ekTemel = o; window.HPGuncelEkIlk = null;
+          if (a && ozet(a) !== o && ekSaat > (window.HPGuncelEkSaat || 0)) { ekEski = window.HPGuncelEkSaat || 0; dugme(o, ekSaat); }   /* telefondaki eski kopya açılmış */
+        });
       });
     }).catch(function () {}).then(function () { suruyor = false; });
   }
