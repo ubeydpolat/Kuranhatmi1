@@ -3,7 +3,7 @@
    Kişiye dokununca yazışma aynı pencerede açılır; "＋ Yeni mesaj" kişi seçtirir. Pencere kapanınca okunan yer olduğu gibi kalır.
    Karışmasın diye: kişi yazışmasının başlığı yeşildir, altında "Okuyucuya yazıyorsunuz" ve yazı kutusunda kişinin adı yazar; Claude'un penceresi altın renktedir.
    Birden çok kişiye gönderme ve Gönderilenler yalnız ana ekrandadır (mesajgonder.js).
-   Gövde mesaj.js'tendir (HPMesaj). Bu iki dosyayı talimat.js yükler: biri değişince talimat.js'teki ?v= de değişmeli.
+   Gövde mesaj.js'tendir (HPMesaj). Bu dosyaları ve silsor.js'i, sayfada yoksa talimat.js yükler: biri değişince talimat.js'teki ?v= de değişmeli.
    HPYazisma: { ac(isim) } isimsiz: liste. */
 (function () {
   "use strict";

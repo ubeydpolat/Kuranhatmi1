@@ -156,7 +156,7 @@ self.addEventListener("notificationclick", e => {
     const cv = e.notification.data.cevap, ks = e.notification.data.kisi;
     if (typeof ks === "string") {   /* okuyucunun mesajı: açık olan sayfada (kitap olabilir) o yazışma açılır, okunan yer değişmez */
       e.waitUntil(clients.matchAll({ type: "window" }).then(L => {
-        L = L.filter(x => x.frameType !== "nested" && /^(oku|kuran-oku|risale-oku)\//.test(x.url.slice(TABAN.length)) && x.url.indexOf(TABAN) === 0);
+        L = L.filter(x => x.frameType !== "nested" && /^(oku|kuran-oku|risale-oku|evrad\/hizb)\//.test(x.url.slice(TABAN.length)) && x.url.indexOf(TABAN) === 0);
         const w = L.filter(x => x.visibilityState === "visible")[0] || L[0];
         if (w) { w.postMessage({ hpBildirim: "mesaj", kisi: ks }); return w.focus(); }
         return clients.openWindow(TABAN + "oku/#yazisma=" + encodeURIComponent(ks));
