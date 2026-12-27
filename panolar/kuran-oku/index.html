@@ -3414,8 +3414,8 @@ HPTon.uygula();
       if (document.hidden || Date.now() - son > 300000) return;
       gunDon(); sn += 5;
       var el = document.elementFromPoint(innerWidth / 2, innerHeight / 2), sy = el && el.closest && el.closest(".sayfa");
-      if (sy && sy.dataset.p) P[sy.dataset.p] = 1;
-      if (sn % 30 === 0) kaydet();
+      var yeni = sy && sy.dataset.p && !P[sy.dataset.p]; if (yeni) P[sy.dataset.p] = 1;
+      if (yeni || sn % 30 === 0) kaydet();   /* yeni sayfa hemen yazılır: üst şeritte sayfa sayısı var */
     }, 5000);
     document.addEventListener("visibilitychange", function () { if (document.hidden) kaydet(); else aktif(); });
     addEventListener("pagehide", kaydet);
@@ -4235,7 +4235,7 @@ HPTon.uygula();
   katmanla();
 })();
 </script>
-<script src="../oku/sure.js?v=20261227a"></script>
+<script src="../oku/sure.js?v=20261227b"></script>
 <script src="../oku/takip.js?v=20261226a"></script>
 <script src="../oku/aile.js?v=20261226b"></script>
 <script src="../oku/silsor.js?v=20261227a"></script>

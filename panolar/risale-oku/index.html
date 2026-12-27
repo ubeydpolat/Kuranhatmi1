@@ -3913,8 +3913,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     if (document.hidden || Date.now() - son > 300000) return;
     var el = document.elementFromPoint(innerWidth / 2, innerHeight / 2), sy = el && el.closest && el.closest(".sayfa:not(.kapak)");
     if (!sy) return;   /* kitap listesi, kapak ve açık pencereler okuma sayılmaz */
-    gunDon(); sn += 5; P[sy.dataset.s] = 1;
-    if (sn % 30 === 0) kaydet();
+    gunDon(); sn += 5; var yeni = !P[sy.dataset.s]; P[sy.dataset.s] = 1;
+    if (yeni || sn % 30 === 0) kaydet();   /* yeni sayfa hemen yazılır: üst şeritte sayfa sayısı var */
   }, 5000);
   document.addEventListener("visibilitychange", function () { if (document.hidden) kaydet(); else aktif(); });
   addEventListener("pagehide", kaydet);
@@ -3922,7 +3922,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
 })();
 </script>
 <script src="../oku/buyukvakit.js?v=20261225a"></script>
-<script src="../oku/sure.js?v=20261227a"></script>
+<script src="../oku/sure.js?v=20261227b"></script>
 <script src="../oku/takip.js?v=20261226a"></script>
 <script>/* Okuma ölçümü: yalnız yöneticinin Gençler listesindeki kişide çalışır */
 if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);

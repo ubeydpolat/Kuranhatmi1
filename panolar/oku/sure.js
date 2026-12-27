@@ -2,7 +2,7 @@
    Süre, okuma sayfalarının telefona yazdığı okuma geçmişinden (hp_gecmis) hesaplanır; hiçbir yere gönderilmez.
    Uygulamayı yalnız yer takibi için kullanana satır çıkmaz: bugün EN_AZ dakika okunmuşsa ya da hedef seçilmişse görünür.
    "0 dk" ya da "hedefe ulaşılmadı" yazılmaz. Hedef yalnız Risale-i Nur okuma süresi içindir: hp_sure_hedef (dakika).
-   Okurken (kuran-oku, risale-oku) süre üst şeritte durur ve ilerler (Risale'de hedef seçiliyse Risale süresi ve hedefi, yoksa günün toplamı): bugün 1 dakika dolunca çıkar, dokununca aynı pencere açılır.
+   Okurken (kuran-oku, risale-oku) süre üst şeritte durur ve ilerler (Risale'de hedef seçiliyse Risale süresi ve hedefi, yoksa günün toplamı): bugün 1 dakika dolunca çıkar, dokununca aynı pencere açılır. Altındaki satırda o sürede okunan sayfa sayısı yazar.
    Tam mushaf sayfasında şerit gizliyken sayfanın üst satırındaki adın yanında yazar. İstemeyen kapatır (hp_sure_oku_yok).
    Süre okunana göre ayrılır (TUR): kaydın g alanı okuma sayfasında yazılır, eski kayıtlarda isimden bulunur (tur).
    Pencerenin başında bugün okunan sayfa sayısı, altında kitabın bu açılışında okunan yazar; aynı kitabın aynı sayfası günde bir kez sayılır (sayfalar).
@@ -38,6 +38,7 @@
     });
     return n + Object.keys(S).length;
   }
+  var bugunku = function () { var g = new Date().toDateString(); return oku().filter(function (x) { return x && x.t && new Date(x.t).toDateString() === g; }); };
   /* son n günün dakikaları: [{ d: gün, dk, T: { tür: dk } }], bugün başta */
   function gunler(n) {
     var G = {}, R = [];
@@ -58,6 +59,7 @@
     "#ustBant.sureV .sat{display:flex;justify-content:space-between}#ustBant.sureV .sat>*{flex:0 0 auto}#ustBant.sureV #vakit{flex:0 1 auto;min-width:0}" +
     /* görünüşü sayfa kutusuyla (.syfK) aynı; yer darsa .dar simgesiz, .dar2 ayrıca küçük rakam ve dar kenar */
     "#sureB{margin:0;min-height:0;gap:4px;cursor:pointer}#sureB[hidden]{display:none}#sureB svg{flex:none}#sureB b{margin-right:0}#sureB i{font-style:normal;opacity:.75}#sureB.dar svg,#sureB.dar2 svg{display:none}#ustBant #sureB.dar2{padding:0 5px;gap:2px}#sureB.dar2 b{font-size:inherit}" +
+    "#sureB .iki{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.78rem;line-height:1}#sureB .iki b{font-size:inherit}#sureB .iki small{font-size:.74rem;font-weight:800}#ustBant #sureB.dar2 .iki{font-size:.74rem;padding-top:1px;gap:1px}#ustBant #sureB.dar2 .iki small{font-size:.68rem}#ustBant #sureB.dar2{padding:0 4px}" +
     "html.tamS.sureY .sayfa .sbas>span:first-child{white-space:nowrap}html.tamS.sureY .sayfa .sbas>span:first-child::after{content:' · ' var(--sureM)}html.tamS.sureY .tamN>span:last-child::before{content:var(--sureM) ' · '}" +
     ".sureS{margin:0 0 14px;padding:10px 12px;border:1.5px solid #d9ad3f;border-radius:12px;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);text-align:center;font-weight:700}.sureS b{font-size:1.5rem}.sureS small{display:block;font-size:.88rem;font-weight:600;opacity:.85;margin-top:2px}.sureK td small{display:block;font-size:.82rem;font-weight:600;opacity:.8}" +
     ".sureT{margin:0 0 12px;text-align:center}.sureK{width:100%;border-collapse:collapse;margin:0 0 14px;font-size:.95rem}.sureK th,.sureK td{padding:7px 2px;border-bottom:1px solid var(--cizgi,#e7cfa9);text-align:right;white-space:nowrap}.sureK th{font-size:.82rem;opacity:.8}.sureK td{font-weight:700}.sureK tr>:first-child{text-align:left;font-weight:600;white-space:normal}.sureP{margin:12px 0 0;font-weight:700}.sureP small{display:block;font-size:.88rem;font-weight:600;opacity:.8;margin-top:2px}";
@@ -87,7 +89,8 @@
     if (!b) { b = document.createElement("button"); b.id = "sureB"; b.className = "syfK"; b.type = "button"; b.onclick = function (e) { e.stopPropagation(); panel(); }; sy.parentNode.insertBefore(b, sy); }
     b.setAttribute("aria-label", h ? "Bugünkü Risale okuma süreniz ve hedefiniz" : "Bugünkü okuma süreniz"); b.hidden = !gor; bant.classList.toggle("sureV", gor); r.classList.toggle("sureY", gor); if (!gor) return;
     var kisa = "<b>" + dk + "</b> dk" + (h && dk >= h ? " ✓" : ""), uzun = h && dk < h ? "<b>" + dk + "</b><i>/"  + h + "</i> dk" : kisa;
-    var koy = function (x) { b.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>' + x; };
+    var sf = sayfalar(bugunku().filter(function (x) { return !h || tur(x) === "r"; }));
+    var koy = function (x) { if (sf) x = '<span class="iki"><span>' + x + "</span><small>" + sf + " sayfa</small></span>"; b.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>' + x; };
     var sat = b.parentNode, v = document.getElementById("vakit"), dolu = function () { return sat.scrollWidth > sat.clientWidth || (v && v.scrollWidth > v.clientWidth); };
 [[uzun, ""], [uzun, "dar"], [uzun, "dar2"], [kisa, "dar"], [kisa, "dar2"], [kisa.replace(" ✓", ""), "dar2"]].some(function (x) { b.className = "syfK " + x[1]; koy(x[0]); return !dolu(); });
     r.style.setProperty("--sureM", '"' + kisa.replace(/<[^>]*>/g, "") + '"');
@@ -103,8 +106,8 @@
     var su = window.HPGecmis ? HPGecmis() : "";   /* açık kitabın kaydı */
     var P = pencere("⏱ Okuma süreniz"), ic = P && P.ic; if (!ic) return;
     var doldur = function () {
-      var G = gunler(7), h = hedef(), en = 1, top = 0, rs = G[0].T.r || 0, T7 = {}, bg = new Date().toDateString();
-      var B = oku().filter(function (x) { return x && x.t && new Date(x.t).toDateString() === bg; }), sf = sayfalar(B), O = B.filter(function (x) { return x.i === su; });
+      var G = gunler(7), h = hedef(), en = 1, top = 0, rs = G[0].T.r || 0, T7 = {};
+      var B = bugunku(), sf = sayfalar(B), O = B.filter(function (x) { return x.i === su; });
       var TS = function (k) { var n = sayfalar(B.filter(function (x) { return tur(x) === k; })); return n ? "<small>" + n + " sayfa</small>" : ""; };
       G.forEach(function (g) { Object.keys(g.T).forEach(function (k) { T7[k] = (T7[k] || 0) + g.T[k]; }); top += g.dk; en = Math.max(en, g.dk); });
       ic.innerHTML = (sf ? '<p class="sureS">Bugün <b>' + sf + "</b> sayfa okudunuz" + (O.length && O[0].n && B.length > 1 ? "<small>Bu oturuşunuzda " + O[0].n + " sayfa · " + yaz(Math.floor(O[0].s / 60)) + "</small>" : "") + "</p>" : "") +
