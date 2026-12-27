@@ -75,7 +75,7 @@
     /* açılan bölüm ve kişi ayrıntısı: altın çerçeveli kart */
     ".yonK .ks.acik{position:relative;border:2px solid #d9ad3f;border-bottom:0;border-radius:14px 14px 0 0}.yonK .isA:not([hidden]){border:2px solid #d9ad3f;border-top:0;border-radius:0 0 14px 14px}.yonK .isA button[aria-expanded=true]{border-color:#d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}" +
     ".yonK .isA button[data-k],.yonK .ks[data-g]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}" +
-    ".yonK .kD{box-sizing:border-box;flex:0 0 100%;border:1.5px solid #d9ad3f;border-radius:12px;background:var(--kart);padding:4px 12px 8px}.yonK .ls>.kD{margin:8px 12px;width:auto}.yonK .kD .ad,.yonK .isA .kD .ad{display:flex;width:100%;border:0;border-radius:0;background:transparent;color:var(--ink);font:800 1rem/1.3 system-ui,sans-serif;text-align:left;padding:8px 0;cursor:pointer}.yonK .kD .ad span{flex:1}.yonK .kD .ad i{font-style:normal;color:#b8892d}" +
+    ".yonK .kD{box-sizing:border-box;flex:0 0 100%;border:1.5px solid #d9ad3f;border-radius:12px;background:var(--kart);padding:4px 12px 8px}.yonK .ls>.kD{margin:8px 12px;width:auto}.yonK .kD .ad,.yonK .isA .kD .ad{display:flex;width:100%;border:0;border-radius:0;background:transparent;color:var(--ink);font:800 1rem/1.3 system-ui,sans-serif;text-align:left;padding:8px 0;cursor:pointer}.yonK .kD .ad span{flex:1;min-width:0;overflow-wrap:anywhere}.yonK .kD .bs{display:flex;align-items:center;gap:12px;padding:6px 0}.yonK .kD .bs .ad{flex:1;min-width:0;width:auto}.yonK .kD .pb,.yonK .isA .kD .pb{flex:none;border:2px solid #d9ad3f;border-radius:99px;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);font:700 .86rem/1.2 system-ui,sans-serif;padding:10px 13px;cursor:pointer}" +
     ".yonK .kD p{display:flex;gap:10px;margin:0;padding:5px 0;border-top:1px solid var(--cizgi);font-size:.92rem;line-height:1.35}.yonK .kD p b{flex:none;min-width:44px;font-weight:700}.yonK .kD p span{flex:1;min-width:0;overflow-wrap:anywhere}.yonK .kD p small{flex:none;color:var(--soft);font-weight:700}";
   css.textContent += ".yonK .kD h4{margin:12px 0 4px}.yonK .kD p b{min-width:0}.yonK .gH{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.yonK .gH button{border:1px solid var(--cizgi);border-radius:99px;background:var(--kart);color:var(--ink);font:600 .86rem/1.2 system-ui,sans-serif;padding:9px 13px;cursor:pointer}.yonSoru .gH{display:flex;gap:6px;margin-bottom:8px}.yonK .gH a,.yonSoru .gH button{border:1px solid var(--cizgi);border-radius:99px;background:var(--kart);color:var(--ink);font:600 .86rem/1.2 system-ui,sans-serif;padding:9px 13px;cursor:pointer;text-decoration:none}.yonK .gA{margin:2px 0 10px}.yonK .blA .gA{margin:14px 0 0}.yonK .gA a,.yonK .gA button{flex:1;text-align:center;padding:11px 13px}.yonK .gA button[disabled]{opacity:.55;cursor:default}.yonSoru .gM{width:100%;box-sizing:border-box;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--cizgi);background:var(--bg);color:var(--ink);margin:0 0 12px;resize:vertical}.yonSoru p small{color:var(--soft)}.yonSoru .d a{border-radius:999px;padding:12px 16px;font:650 .98rem/1 system-ui,sans-serif;border:1px solid var(--yesil);color:var(--ink);text-decoration:none}.yonSoru .gH button[aria-pressed=true],.yonK .gH button[aria-pressed=true]{border-color:#d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}";
   css.textContent += ".yonK .tsN{margin:6px 4px 0;font-size:.84rem;color:var(--soft)}.yonK .tsN:empty{display:none}.yonK .tsN a{color:inherit}.yonK .tsK{flex:none;width:24px;height:24px;box-sizing:border-box;border:2px solid #d9ad3f;border-radius:7px;font:800 .95rem/20px system-ui,sans-serif;text-align:center}.yonK .ks[disabled] .tsK{opacity:.35}.yonK .dg button[disabled]{opacity:.5;cursor:default}.yonK textarea.gM{width:100%;box-sizing:border-box;resize:vertical}";
@@ -123,7 +123,7 @@
 
   /* ---------- ☰ Menü: Panolar düğmesi menüden kaldırıldı (2026-12-21); ana ekranda paylaşmanın solunda (index.html #panoBtn) ---------- */
   function menu() {}
-  /* ---------- Kişi ayrıntısı: isme dokununca altta açılır; içindeki isme dokununca ya da isme basılı tutunca kimlik kartı ---------- */
+  /* ---------- Kişi ayrıntısı: isme dokununca altta açılır, yine dokununca kapanır; kenardaki “Pano bilgileri” düğmesi ya da isme basılı tutmak kimlik kartını açar ---------- */
   function yerleri(V, ad) {   /* kişinin bütün hatimlerdeki yerleri (V: hp_istat biçimi); aracının hesabındaki okuyucu parantez içinden bulunur */
     var a = fold(ad), tam = [], ic = [];
     HTM.forEach(function (x) { (V[x[0]] || []).forEach(function (g) { g.y.forEach(function (k) {
@@ -143,7 +143,9 @@
     b.setAttribute("aria-expanded", "true");
     var son = b, ust = b.offsetTop, n; while ((n = son.nextElementSibling) && n.offsetTop === ust) son = n;   /* aynı sıradaki isimler bölünmesin */
     e = document.createElement("div"); e.className = "kD";
-    e.innerHTML = '<button type="button" class="ad" data-kart="' + esc(ad) + '"><span>' + esc(ad) + "</span><i>›</i></button>" + (h || "<p><span>Kayıt yok</span></p>");
+    e.innerHTML = '<div class="bs"><button type="button" class="ad" aria-label="' + esc(ad) + ', bilgileri kapat"><span>' + esc(ad) + '</span></button><button type="button" class="pb" data-kart="' + esc(ad) + '">Pano bilgileri ›</button></div>' + (h || "<p><span>Kayıt yok</span></p>");
+    /* isim satırı da kapatır: kapatırken az aşağıya dokununca panoya geçilmesin */
+    e.querySelector(".ad").onclick = function (x) { x.stopPropagation(); b.click(); };
     son.insertAdjacentElement("afterend", e);
     e.scrollIntoView({ block: "nearest", behavior: "smooth" });
     return true;
