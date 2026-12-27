@@ -3390,7 +3390,7 @@ HPTon.uygula();
      Süre yalnız ekran açıkken ve son 5 dakikada dokunma/kaydırma olduysa sayılır; 20 sn'den kısa oturumlar yazılmaz.
      Okuma uygulamasında ☰ Menü → 📊 Okuma geçmişi'nde gösterilir (bildirim.js). */
   (function () {
-    var t0 = Date.now(), id = "g" + t0, sn = 0, son = t0, bit = t0, P = {};
+    var t0 = Date.now(), id = "g" + t0, sn = 0, son = t0, bit = t0, P = {}, B = {};   /* P: okunan sayfalar, B: sayfanın ekranda kaldığı saniye */
     var aktif = function () { son = Date.now(); };
     ["scroll", "touchstart", "keydown", "wheel", "click"].forEach(function (e) { addEventListener(e, aktif, { passive: true, capture: true }); });
     var kitap = function () {
@@ -3413,12 +3413,14 @@ HPTon.uygula();
       LS.set("hp_gecmis", JSON.stringify(L));
     }
     /* sayfa açıkken gün değiştiyse ya da okumaya yarım saatten çok ara verildiyse yeni kayıt başlar (oku/sure.js: oturuş) */
-    function gunDon() { if (new Date(t0).toDateString() === new Date().toDateString() && !(sn && Date.now() - bit > 18e5)) return; kaydet(); t0 = Date.now(); id = "g" + t0; sn = 0; P = {}; }
+    function gunDon() { if (new Date(t0).toDateString() === new Date().toDateString() && !(sn && Date.now() - bit > 18e5)) return; kaydet(); t0 = Date.now(); id = "g" + t0; sn = 0; P = {}; B = {}; }
     setInterval(function () {
       if (document.hidden || Date.now() - son > 300000) return;
       gunDon(); sn += 5; bit = Date.now();
       var el = document.elementFromPoint(innerWidth / 2, innerHeight / 2), sy = el && el.closest && el.closest(".sayfa");
-      var yeni = sy && sy.dataset.p && !P[sy.dataset.p]; if (yeni) P[sy.dataset.p] = 1;
+      var p = sy && sy.dataset.p, yeni = false;
+      /* sayfa okuma süresinin üçte biri kadar ekranda kalınca okunmuş sayılır (oku/sure.js: gerek); kaydırıp geçilen sayılmaz */
+      if (p) { B[p] = (B[p] || 0) + 5; yeni = !P[p] && window.HPSure && B[p] >= HPSure.gerek(sy); if (yeni) P[p] = 1; }
       if (yeni || sn % 30 === 0) kaydet();   /* yeni sayfa hemen yazılır: üst şeritte sayfa sayısı var */
     }, 5000);
     document.addEventListener("visibilitychange", function () { if (document.hidden) kaydet(); else aktif(); });
@@ -4240,7 +4242,7 @@ HPTon.uygula();
   katmanla();
 })();
 </script>
-<script src="../oku/sure.js?v=20261227e"></script>
+<script src="../oku/sure.js?v=20261227f"></script>
 <script src="../oku/takip.js?v=20261226a"></script>
 <script src="../oku/aile.js?v=20261226b"></script>
 <script src="../oku/silsor.js?v=20261227a"></script>
