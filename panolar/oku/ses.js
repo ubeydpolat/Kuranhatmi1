@@ -4,7 +4,10 @@
      { k: kitap kodu, ad, s: sayfa, y: 1 ise s kitabın değil kaydın sayfasıdır (gösterilmez), b: kayıt klasörü, v: sürüm eki, g: kitabın geri adresi, t: saniye, c: çalıyor mu, z: yazıldığı an }
    Kitabın kendi sayfasında sesi risale-oku/dinle.js yönetir (sahip); öbür sayfalarda sol kenarda yarı şeffaf küçük düğme çıkar:
    dokununca durdur / devam et, kitaba dön, kapat. Yukarı aşağı sürüklenir (hp_ses_yer).
-   Telefon sesi dokunmadan başlatmazsa (iPhone) ilk dokunuşta devam eder. */
+   Telefon sesi dokunmadan başlatmazsa (iPhone) ilk dokunuşta devam eder.
+   Ekran kapalıyken telefon interneti kesebilir: çalarken sonraki kayıtlar önceden indirilir (hazirla), yine de ses
+   kesilirse oynatıcı kaldığı yerden kendiliğinden yeniden denenir (kopus). Hataya düşen oynatıcı play() ile düzelmez,
+   kaydın yeniden yüklenmesi gerekir (tazele). */
 (function () {
   "use strict";
   if (window.top !== window || window.HPSes) return;
@@ -23,21 +26,73 @@
     a = new Audio(); a.preload = "auto"; a.preservesPitch = true;
     ["play", "pause"].forEach(function (o) { a.addEventListener(o, function () { yaz(); ciz(); }); });
     a.addEventListener("timeupdate", function () { if (Date.now() - sonYaz > 1000) yaz(); if (dug && dug.classList.contains("acik")) ciz(); });
+    a.addEventListener("timeupdate", function () { if (!a.paused && a.currentTime > 5 && Date.now() - hazZ > 15000) { hazZ = Date.now(); hazirla(); } });
     a.addEventListener("ended", function () { if (!sahip) sonraki(); });
+    a.addEventListener("error", function () { if (d && a.error && !a.paused) kopus(); });
+    a.addEventListener("waiting", function () { clearTimeout(takZ); takZ = setTimeout(function () { if (d && !a.paused && a.readyState < 3) kopus(); }, 20000); });   /* hata vermeden takılan bağlantı */
+    a.addEventListener("playing", function () { clearTimeout(takZ); kopBitir(); });
+    a.addEventListener("pause", function () { if (a.paused) { clearTimeout(takZ); kopBitir(); } });
     return a;
   }
-  function adres(x) { return x.b + x.s + ".mp3" + x.v; }
-  function cal() {
+  function adres(x, n) { return x.b + (n || x.s) + ".mp3" + x.v; }
+
+  /* ---- önceden indirilen kayıtlar: {adres: blob adresi} ---- */
+  var HZ = {}, ILERI = 3, hazZ = 0, iniyor = false, takZ = 0;
+  /* cevapsız kalan bağlantı sıradaki indirmeleri tutmasın */
+  function getir(u) { var k = new AbortController(); setTimeout(function () { k.abort(); }, 90000); return fetch(u, { signal: k.signal }); }   /* biten isteğe etkisi yoktur */
+  function listeAl() {
+    return liste ? Promise.resolve(liste) : getir(KOK + "risale-oku/ses/liste.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { return liste = j; });
+  }
+  function hazirla() {
+    if (iniyor || !d) return; iniyor = true;
+    var x = d, n = d.s, az = navigator.connection && navigator.connection.saveData;
+    listeAl().then(function (j) {
+      var L = j[x.k] || [], U = []; for (var i = 1; i <= (az ? 1 : ILERI) && L.indexOf(n + i) >= 0; i++) U.push(adres(x, n + i));
+      Object.keys(HZ).forEach(function (u) { if (U.indexOf(u) < 0 && HZ[u] !== a.src && !(d && u === adres(d))) { URL.revokeObjectURL(HZ[u]); delete HZ[u]; } });
+      return U.reduce(function (p, u) {
+        return p.then(function () {
+          if (HZ[u] || d !== x) return;
+          return getir(u).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { HZ[u] = URL.createObjectURL(b); });
+        });
+      }, Promise.resolve());
+    }).catch(function () {}).then(function () { iniyor = false; });
+  }
+  /* kaydı oynatıcıya koyar: önceden indiyse telefondaki kopya, yoksa internetten. t: başlayacağı saniye */
+  function yukle(u, t) {
+    a.src = HZ[u] || u; if (!t) return;
+    var k = a.src; a.currentTime = t;
+    a.addEventListener("loadedmetadata", function () { if (a.src === k && a.currentTime < t - 1) a.currentTime = t; }, { once: true });
+  }
+  function tazele() { yukle(adres(d), a.currentTime || 0); }
+
+  /* ---- internet kesilince ---- */
+  var kop = null, BEKLE = [1, 3, 6, 12, 20, 30];   /* saniye; sonrası hep 30, en çok 15 dakika */
+  function kopus() {
+    if (!kop) { kop = { n: 0, z: 0, ilk: Date.now() }; if (HPSes.haber) HPSes.haber("kop"); }
+    clearTimeout(kop.z);
+    if (Date.now() - kop.ilk > 9e5) { a.pause(); kopBitir(); return; }
+    kop.z = setTimeout(dene, 1000 * BEKLE[Math.min(kop.n++, BEKLE.length - 1)]); ciz();
+  }
+  function dene() { if (!kop || !d || a.paused) return; clearTimeout(kop.z); tazele(); baslat().catch(function () {}); }
+  function kopBitir() { if (!kop) return; clearTimeout(kop.z); kop = null; ciz(); }
+  addEventListener("online", dene);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) dene(); });
+
+  function baslat() {
+    if (a.error && d) tazele();
     a.playbackRate = +LSg("rk_ses_hiz") || 1;
-    var p = a.play(); if (p) p.then(function () { bekleyen = false; }, function (e) { if (e && e.name === "NotAllowedError") bekleyen = true; ciz(); });
+    return a.play() || Promise.resolve();
+  }
+  function cal() {
+    var p = baslat(); if (p) p.then(function () { bekleyen = false; }, function (e) { if (e && e.name === "NotAllowedError") bekleyen = true; ciz(); });
   }
   /* sayfa bitince kitabın sesi olan sonraki sayfası; yoksa dinleme biter */
   function sonraki() {
-    var x = d, L = liste ? Promise.resolve(liste) : fetch(KOK + "risale-oku/ses/liste.json").then(function (r) { if (!r.ok) throw 0; return r.json(); });
-    L.then(function (j) {
-      liste = j; if (sahip || d !== x) return;
+    var x = d;
+    listeAl().then(function (j) {
+      if (sahip || d !== x) return;
       if ((j[d.k] || []).indexOf(d.s + 1) < 0) { bitir(); return; }
-      d.s++; a.src = adres(d); cal(); kilitEkrani(); ciz();
+      d.s++; yukle(adres(d)); cal(); kilitEkrani(); ciz();
     }).catch(function () { ciz(); });
   }
   function kilitEkrani() {
@@ -49,7 +104,7 @@
     } catch (e) {}
   }
   function bitir() {
-    d = null; bekleyen = false; try { sessionStorage.removeItem(AD); } catch (e) {}
+    d = null; bekleyen = false; clearTimeout(takZ); kopBitir(); try { sessionStorage.removeItem(AD); } catch (e) {}
     if (a) { a.pause(); a.removeAttribute("src"); a.load(); }
     try { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = "none"; } catch (e) {}
     ciz();
@@ -102,7 +157,7 @@
     var c = !a.paused, o = dug.querySelector(".oy"); dug.classList.toggle("cal", c);
     if (dug._c !== c) { dug._c = c; o.innerHTML = c ? DUR : OYNAT; o.setAttribute("aria-label", c ? "Durdur" : "Devam et"); }
     dug.querySelector(".yz span").textContent = d.ad + (d.y ? "" : " · s. " + d.s);
-    dug.querySelector(".yz small").textContent = dk(a.currentTime) + (a.duration ? " / " + dk(a.duration) : "");
+    dug.querySelector(".yz small").textContent = kop ? "İnternet bekleniyor" : dk(a.currentTime) + (a.duration ? " / " + dk(a.duration) : "");
   }
 
   /* ---- açılan sayfada kaldığı yerden ---- */
@@ -110,9 +165,7 @@
     var x = oku(); acilis = Date.now(); sahip = false;
     if (!x) { d = null; if (a) { a.pause(); a.removeAttribute("src"); a.load(); } if (HPSes.donus) HPSes.donus(null); ciz(); return; }
     d = x; al(); var t = Math.max(0, (x.t || 0) - (x.c ? .4 : 0)), u = adres(x);   /* geçişte yutulan hece yeniden duyulsun */
-    if (a.src !== u) a.src = u;
-    a.currentTime = t;
-    a.addEventListener("loadedmetadata", function () { if (d === x && a.currentTime < t - 1) a.currentTime = t; }, { once: true });
+    if (!a.error && (a.src === u || a.src === HZ[u])) a.currentTime = t; else yukle(u, t);
     kilitEkrani();
     if (x.c && Date.now() - (x.z || 0) < 9e5) cal();   /* 15 dakikadan uzun ara verildiyse kendiliğinden başlamaz */
     if (HPSes.donus) HPSes.donus(d);
@@ -120,6 +173,9 @@
   }
   window.HPSes = {
     al: al,
+    yukle: yukle,     /* dinle.js kaydı bununla koyar, */
+    baslat: baslat,   /* bununla başlatır (play() sözünü döndürür) */
+    haber: null,      /* "kop": internet kesildi, kendiliğinden yeniden denenecek (dinle.js koyar) */
     /* dinle.js: ses artık kitabın çubuğundan yönetilir. x: { k, ad, s, b, v, g } (verilmezse süren kayıt devralınır) */
     sahiplen: function (x) { sahip = true; bekleyen = false; if (x) { d = x; yaz(); } ciz(); },
     durum: function () { return d; },
