@@ -3,7 +3,7 @@
    Okuma için gereken dosyalar (okuma sayfası, yazı tipleri, cüz metinleri, Hizbü'l-Hakaik) okuma uygulaması
    tarafından önceden indirilir: internet yokken de okunur.
    Bildirimler: telefon izin verdikçe (arka plan eşitleme) okuma uygulamasının hazırladığı plana göre gösterilir. */
-const KAP = "hp-v1";  /* sürüm: 2026-12-26a */
+const KAP = "hp-v1";  /* sürüm: 2026-12-27a */
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 const SAKLA = /\.(json|woff2|ttf|png|jpg|webp|js|webmanifest)$/;
@@ -109,11 +109,30 @@ async function hatirlat() {
   }
 }
 self.addEventListener("periodicsync", e => { if (e.tag === "hp-hatirlat") e.waitUntil(hatirlat().catch(() => {})); });
+/* Okuyucunun telefonuna mesaj bildirimi (oku/mesaj.js kaydeder, Hatimyeral: duyuruPush). Gösterilenlerin yazısı hp-okur-son.json'da durur: dokununca mesaj beklemeden, büyükçe açılır.
+   yalniz: bu telefon yönetici değil, bir bildirim mutlaka gösterilir. → yeni mesaj gösterildiyse true */
+async function okurMesaj(yalniz) {
+  const c = await caches.open("hp-durum"), oku = async ad => { try { const y = await c.match(TABAN + ad); return y ? await y.json() : null; } catch (x) { return null; } };
+  const a = await oku("hp-okur.json"); if (!a) return false;
+  let j = null; try { j = await (await fetch(a.api, { method: "POST", body: JSON.stringify({ op: "duyuruPush", tok: a.tok }) })).json(); } catch (x) {}
+  const L = (j && Array.isArray(j.liste) && j.liste) || [], S = (await oku("hp-okur-son.json")) || {}, gor = Array.isArray(S.g) ? S.g : [], yeni = L.filter(m => gor.indexOf(m.id) < 0);
+  const goster = (m, ses) => self.registration.showNotification("✉️ Mesajınız var", { body: m ? m.m : "Okumak için dokunun.", tag: "hp-mesaj" + (m ? ":" + m.id : ""), renotify: ses, silent: !ses, vibrate: ses ? [200, 100, 200] : undefined,
+    icon: TABAN + "ikon/okuma-192.png", badge: TABAN + "ikon/okuma-192.png", data: { mesaj: m ? m.id : "son" } });
+  if (yeni.length) {
+    await c.put(TABAN + "hp-okur-son.json", new Response(JSON.stringify({ g: gor.concat(yeni.map(m => m.id)).slice(-40), L: L }), { headers: { "Content-Type": "application/json" } }));
+    for (const m of yeni) await goster(m, true);
+    return true;
+  }
+  if (yalniz) await goster(L[L.length - 1], !j);
+  return false;
+}
 /* Yöneticinin telefonuna anlık bildirim: sunucu yalnız haber verir, yazısı buradan sorulur (yonetici.js açar, Hatimyeral: talepPushSon) */
 self.addEventListener("push", e => e.waitUntil((async () => {
-  let j = null;
+  let j = null, a = null, okur = null;
+  /* aynı telefon hem yönetici hem okuyucu olabilir: önce yeni okuyucu mesajı var mı bakılır */
+  try { const c = await caches.open("hp-durum"), y = await c.match(TABAN + "hp-push.json"); a = y && await y.json(); okur = await c.match(TABAN + "hp-okur.json"); } catch (x) {}
+  if (okur) { let g = false; try { g = await okurMesaj(!a); } catch (x) {} if (g || !a) return; }
   try {
-    const y = await (await caches.open("hp-durum")).match(TABAN + "hp-push.json"), a = y && await y.json();
     if (a) j = await (await fetch(a.api, { method: "POST", body: JSON.stringify({ op: "talepPushSon", tok: a.tok }) })).json();
   } catch (x) {}
   const n = (j && j.n) || 0;
@@ -131,6 +150,15 @@ self.addEventListener("notificationclick", e => {
       const w = L.filter(x => x.url.split(/[?#]/)[0].replace(/index\.html$/, "") === TABAN + "oku/")[0];
       if (w) { w.postMessage({ hpBildirim: cv ? "cevap" : "ac" }); return w.focus(); }
       return clients.openWindow(TABAN + (cv ? "oku/#cevap" : "oku/#bildirim"));
+    }));
+    return;
+  }
+  if (e.notification.data && e.notification.data.mesaj) {   /* okuyucuya gelen mesaj: uygulamada büyükçe açılır (oku/mesaj.js) */
+    const id = e.notification.data.mesaj;
+    e.waitUntil(clients.matchAll({ type: "window" }).then(L => {
+      const w = L.filter(x => x.url.split(/[?#]/)[0].replace(/index\.html$/, "") === TABAN + "oku/")[0];
+      if (w) { w.postMessage({ hpMesaj: id }); return w.focus(); }
+      return clients.openWindow(TABAN + "oku/#mesaj=" + id);
     }));
     return;
   }
