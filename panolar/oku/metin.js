@@ -50,6 +50,7 @@
     ["Ayarlar: Hatim al, bırak", "birak_talep", "Paylaşılan yer: yazı", "Bu yer başka biriyle paylaşıldığı için bırakma isteğiniz hatim sorumlusuna iletildi."],
     ["Ana ekran", "ortak_baslik", "Ortak okumalar başlığı", "👥 Ortak okumalar"],
     ["Günlük bildirim kartı", "gk_imza", "Tebriklerin altındaki imza", "Dualarınızı beklerim."],
+    ["Mesaj ekranı", "mesaj_imza", "Gönderdiğiniz mesajın altındaki isim", "Yönetici"],
     ["Günlük bildirim kartı", "gk_cuma", "Cuma tebriği", "Cumanız mübarek olsun"],
     ["Günlük bildirim kartı", "gk_tebrik", "Kandil, bayram tebriği ({ad} = Regaip Kandiliniz, Ramazan Bayramınız …)", "{ad} mübarek olsun"],
     ["Günlük bildirim kartı", "gk_kalan", "Önceki günlerden okunmamış yer", "Önceki günlerden okunmamış yeriniz var"],

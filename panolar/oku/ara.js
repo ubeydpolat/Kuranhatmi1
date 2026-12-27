@@ -281,7 +281,8 @@ window.HPAra = (function () {
     ["indir", "İnternetsiz okuma", "Kitapları telefona indirir", "internetsiz çevrimdışı indir offline", "am"],
     ["izin", "İzinler", "Bildirim, konum, depolama", "izin konum bildirim izni", "am"],
     ["talimat", "Kullanma talimatı", "Uygulama nasıl kullanılır", "yardım nasıl kullanılır talimat kılavuz", "a"],
-    ["aksaklik", "Aksaklık bildir", "Hata ya da isteğinizi yazın", "hata sorun şikâyet istek talep öneri bildir", "am"]
+    ["aksaklik", "Aksaklık bildir", "Hata ya da isteğinizi yazın", "hata sorun şikâyet istek talep öneri bildir", "am"],
+    ["yaz", "Yöneticiye mesaj", "Soru ya da isteğinizi yazın", "mesaj yaz yönetici iletişim irtibat ulaş cevap", "am"]
   ].map(function (o) { return { id: o[0], ad: o[1], alt: o[2], x: hazirla(o[1]), W: hazirla(o[3]), yer: o[4] }; });
   function ozVar(o) {
     if (H.oz && H.oz[o.id]) return true;
@@ -309,7 +310,7 @@ window.HPAra = (function () {
   function anaOz(id) {
     var B = window.HPBild; if (!B) return;
     var f = { ton: function () { HPTonPencere(); }, sure: function () { HPSure.panel(); }, bildirim: B.bildirimPanel, gecmis: B.gecmisPanel, hatimal: function () { HPYerAl.hatimAl(); }, menu: B.ayarPanel, aile: function () { HPAile.panel(); },
-      yedek: function () { HPYedek.panel(B, function () {}); }, indir: function () { HPAyarlar.ac(B, B.ayarEk()); }, titresim: function () { HPAyarlar.ac(B, B.ayarEk()); }, izin: B.izinPanel, talimat: B.talimat, aksaklik: B.aksaklikPanel,
+      yedek: function () { HPYedek.panel(B, function () {}); }, indir: function () { HPAyarlar.ac(B, B.ayarEk()); }, titresim: function () { HPAyarlar.ac(B, B.ayarEk()); }, izin: B.izinPanel, talimat: B.talimat, aksaklik: B.aksaklikPanel, yaz: function () { B.yazPanel("mesaj"); },
       boy: function () { B.talimat(); var h = [].filter.call(document.querySelectorAll(".tal h4"), function (x) { return /Yazı büyüklüğü/.test(x.textContent); })[0]; if (h) h.scrollIntoView({ block: "center" }); } }[id];
     if (f) f(); else HPAyarlar.panel(id === "tam" ? "gecis" : id, B);
   }

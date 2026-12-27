@@ -764,16 +764,15 @@
     ic.appendChild(satir("📘", "Kullanma talimatı", null, talimat));
     /* başka isimle açma (eskiden okuma yerleri listesinin sonundaydı) */
     if (LSg("hp_oku_ad") && window.okuIsimDegistir) ic.appendChild(satir("👤", "Başka isimle aç", null, function () { P.kapa(); window.okuIsimDegistir(); }));
-    ic.appendChild(satir("⚠️", "Aksaklık bildir", null, aksaklikPanel));
-    /* Görüş ve istekler: arama + WhatsApp (numara ve yazı yönetici panosundan, İrtibat) */
+    /* Yöneticiye ulaş: uygulamadan yazma (mesaj ya da aksaklık), WhatsApp, arama (numara yönetici panosundan, İrtibat) */
     var M = window.HPMetin, tel = String(M ? M.T("irtibat_tel") : "05449268021").replace(/\D/g, "");
+    var ib = document.createElement("div"), ih = document.createElement("h4"); ib.className = "irtB"; ih.textContent = "Yöneticiye ulaş"; ih.style.margin = "14px 4px 0";
+    ib.innerHTML = '<button type="button" class="yaz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.2V21h3.8L17.9 9.9l-3.8-3.8zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8L19 8.9z"/></svg>Yaz</button>';
+    ib.firstChild.onclick = function () { yazPanel(); }; ic.appendChild(ih); ic.appendChild(ib);
     if (tel.length >= 10) {
       var wa = tel.charAt(0) === "0" ? "9" + tel : (tel.length === 10 ? "90" + tel : tel);
-      var ih = document.createElement("div"); ih.style.height = "6px"; ic.appendChild(ih);   /* ara başlık yok: Ara / WhatsApp düğmeleri kendini anlatır */
-      var ib = document.createElement("div"); ib.className = "irtB";
-      ib.innerHTML = '<a class="ara" href="tel:+' + wa + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>Ara</a>' +
-        '<a class="wa" href="https://wa.me/' + wa + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.2z"/></svg>WhatsApp</a>';
-      ic.appendChild(ib);
+      ib.insertAdjacentHTML("beforeend", '<a class="wa" href="https://wa.me/' + wa + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.2z"/></svg>WhatsApp</a>' +
+        '<a class="ara" href="tel:+' + wa + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>Ara</a>');
     }
   }
   /* --- ⚠️ Aksaklık bildir: okuyucu kısaca yazar; ekran, son okunan yer, cihaz, sürüm ve son hatalar kendiliğinden eklenir.
@@ -795,9 +794,19 @@
     try { var H = JSON.parse(LSg("hp_hata") || "[]").slice(0, 3); if (H.length) L.push("Son hatalar:\n" + H.map(function (h) { return "· " + z(h.t) + " " + h.s + ": " + h.m; }).join("\n")); } catch (x) {}
     return { ekran: ekr, metin: L.join("\n") };
   }
-  function aksaklikPanel() {
-    var P = pencere("⚠️ Aksaklık bildir", 1), d = P.d;
-    P.ic.innerHTML = '<textarea class="akM" rows="4" maxlength="600" placeholder="Ne oldu? Kısaca yazın" style="width:100%;box-sizing:border-box;font:inherit;font-size:1.02rem;padding:10px;border-radius:12px;border:1px solid var(--cizgi,#e7cfa9);background:var(--bg,#fff);color:var(--ink,#1d2a24);resize:vertical"></textarea>' +
+  /* --- ✏️ Yöneticiye yaz: "Mesaj" (içi mesaj.js: yazGovde) ya da "Aksaklık"; sek: ilk açılan --- */
+  function yazPanel(sek) {
+    if (!window.HPMesaj || !HPMesaj.yazGovde) return aksaklikGovde(pencere("⚠️ Aksaklık bildir", 1));
+    var P = pencere("Yöneticiye yaz", 1), s = document.createElement("div"), g = document.createElement("div"), D = [["mesaj", "💬 Mesaj"], ["aksaklik", "⚠️ Aksaklık"]];
+    s.className = "yzS"; s.innerHTML = D.map(function (x) { return '<button type="button" data-s="' + x[0] + '">' + x[1] + "</button>"; }).join(""); P.ic.appendChild(s); P.ic.appendChild(g);
+    function sec(k) { [].forEach.call(s.children, function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-s") === k); }); if (k === "mesaj") HPMesaj.yazGovde(g, P.kapa); else aksaklikGovde({ d: P.d, ic: g, kapa: P.kapa }); }
+    s.onclick = function (e) { var b = e.target.closest("button"); if (b && b.getAttribute("aria-pressed") !== "true") sec(b.getAttribute("data-s")); };
+    sec(sek || "mesaj");
+  }
+  function aksaklikPanel() { yazPanel("aksaklik"); }
+  function aksaklikGovde(P) {
+    var d = P.d;
+    P.ic.innerHTML = '<textarea class="akM" rows="4" maxlength="600" placeholder="Uygulamada ne aksadı? Kısaca yazın" style="width:100%;box-sizing:border-box;font:inherit;font-size:1.02rem;padding:10px;border-radius:12px;border:1px solid var(--cizgi,#e7cfa9);background:var(--bg,#fff);color:var(--ink,#1d2a24);resize:vertical"></textarea>' +
       '<p class="not akN" hidden></p><div class="dg"><button type="button" class="akG">Gönder</button><button type="button" class="ikinci akX">Vazgeç</button></div>';
     var $ = function (q) { return d.querySelector(q); }, m = $(".akM"), n = $(".akN"), g = $(".akG");
     $(".akX").onclick = P.kapa;
@@ -1191,7 +1200,7 @@
     ".hpBuy .x{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#111;font:700 1.2rem system-ui;cursor:pointer}" +
     ".hpAyar.ust{z-index:82}.hpAyarK .bas{display:flex;align-items:center;gap:8px;margin-bottom:6px}.hpAyarK .bas h2{flex:1;margin:0;text-align:left}" +
     ".hpAyarK .bas .x{display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;background:transparent;color:var(--ink,#1d2a24);border:1.5px solid var(--cizgi,#e7cfa9)}" +
-    ".hpAyarK .irtB{display:flex;gap:10px;padding:8px 4px 12px}.hpAyarK .irtB a{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:999px;font-weight:700;text-decoration:none;color:var(--dY,#245e4a);background:var(--dB,#fbf0d6);border:2px solid #d9ad3f}.hpAyarK .irtB a.wa{background:#1f9d55;color:#fff;border-color:#1f9d55}.hpAyarK .irtB svg{width:20px;height:20px;fill:currentColor}" +
+    ".hpAyarK .irtB{display:flex;gap:10px;padding:8px 4px 12px}.hpAyarK .yzS{display:flex;gap:8px;margin:4px 0 10px}.hpAyarK .yzS button{flex:1;padding:10px;border-radius:999px;border:1.5px solid var(--cizgi,#e7cfa9);background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}.hpAyarK .yzS button[aria-pressed=true]{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border-color:#d9ad3f}.hpAyarK .irtB button{font:inherit;cursor:pointer}.hpAyarK .irtB a,.hpAyarK .irtB button{flex:1 1 auto;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:12px 8px;border-radius:999px;font-weight:700;text-decoration:none;color:var(--dY,#245e4a);background:var(--dB,#fbf0d6);border:2px solid #d9ad3f}.hpAyarK .irtB a.wa{background:#1f9d55;color:#fff;border-color:#1f9d55}.hpAyarK .irtB svg{width:20px;height:20px;fill:currentColor}" +
     ".hpAyarK hr.mAy{border:0;border-top:2px solid var(--cizgi,#e7cfa9);margin:6px 0}" +
     ".gcU{display:flex;gap:8px}.gcU select{flex:1;min-width:0}.gcS{display:flex;gap:6px;margin:2px 0 10px}.gcS button{flex:1;min-height:42px;border-radius:10px;border:1px solid var(--cizgi,#e7cfa9);background:transparent;color:inherit;font:inherit;font-weight:700}.gcS button[aria-pressed=true]{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border-color:#d9ad3f}" +
     ".gcI table{width:100%;border-collapse:collapse;font-size:.86rem}.gcI th{text-align:left;font-size:.78rem;color:var(--soft,#6b5b45);padding:4px;border-bottom:1px solid var(--cizgi,#e7cfa9)}.gcI td{padding:6px 4px;border-bottom:1px solid var(--cizgi,#e7cfa9);vertical-align:top}.gcI td small{display:block;color:var(--soft,#6b5b45);font-size:.76rem}.gcT{text-align:right;margin:10px 2px 0;font-size:.95rem}" +
@@ -1211,7 +1220,7 @@
   css.textContent += ".hpSg{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;box-sizing:border-box;border:1.5px solid #d9ad3f;border-radius:10px;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}.hpSg [fill='#d9ad3f']{fill:currentColor}.hpSg [stroke='#f3e3b5'],.hpSg [stroke='#d9ad3f']{stroke:currentColor}.hpSg [fill='#245e4a']{fill:var(--kart,#fbf0d6)}.hpSg [stroke='#245e4a']{stroke:var(--kart,#fbf0d6)}";
   document.head.appendChild(css);
 
-  window.HPBild = { pencere: pencere, satir: satir, ayarEk: ayarEk, bildirimPanel: bildirimPanel, gecmisPanel: gecmisPanel, talimat: talimat, aksaklikPanel: aksaklikPanel, ayir: ayir, izinPanel: izinPanel, durum: durum, durumYaz: durumYaz, kontrol: kontrol, indir: indir, ayarPanel: ayarPanel, arkaPlanKaydet: arkaPlanKaydet, plan: plan, kuranYerleri: kuranYerleri, diniGunler: diniGunler, cizelgeCiz: cizelgeCiz };
+  window.HPBild = { pencere: pencere, satir: satir, ayarEk: ayarEk, bildirimPanel: bildirimPanel, gecmisPanel: gecmisPanel, talimat: talimat, aksaklikPanel: aksaklikPanel, yazPanel: yazPanel, ayir: ayir, izinPanel: izinPanel, durum: durum, durumYaz: durumYaz, kontrol: kontrol, indir: indir, ayarPanel: ayarPanel, arkaPlanKaydet: arkaPlanKaydet, plan: plan, kuranYerleri: kuranYerleri, diniGunler: diniGunler, cizelgeCiz: cizelgeCiz };
   window.hpDurumYaz = durumYaz;
   /* Açılışta ve dakikada bir */
   setTimeout(function () { vakitYenile().then(function () { kontrol(); }); arkaPlanKaydet(); }, 2500);
