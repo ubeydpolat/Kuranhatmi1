@@ -11,11 +11,11 @@
 <script src="../oku/arka.js?v=20261226a"></script>
 <script src="../oku/silsor.js?v=20261227a"></script>
 <script src="../oku/bolum.js?v=20261226a"></script>
-<script src="../oku/ara.js?v=20261227c"></script>
+<script src="../oku/ara.js?v=20261227d"></script>
 <script src="../oku/tamsor.js?v=20261225b"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
 <script src="lugat.js?v=20261227a"></script>
-<script src="baslik.js?v=20261226b"></script>
+<script src="baslik.js?v=20261227a"></script>
 <script src="resim.js?v=20261226b"></script>
 <script src="dinle.js?v=20261227t"></script>
 <script src="yer.js?v=20261226p"></script>
@@ -1821,7 +1821,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     var HPB = window.HPBaslik || { bul: function () { return null; }, yerler: function () { return new Map(); } };   /* baslik.js inemediyse (internet yok) kitap yine açılır */
     var OSM = kitap.osm; if (OSM) { document.documentElement.classList.add("osm"); rkSatOsm(); rkSaga(); rkOsmYazi.kur(); } else rkYazi.kur();
     var bolumYeri = OSM ? osmYerler(kitap) : HPB.yerler(kitap), basYer = {}, enUst = kitap.icindekiler || [];
-    bolumYeri.forEach(function (y, n) { var a = y.s + "/" + y.ix; if (y.off < 4 && !(basYer[a] && basYer[a].son >= y.son)) basYer[a] = { son: y.son, buyuk: enUst.indexOf(n) >= 0 }; });
+    bolumYeri.forEach(function (y, n) { var a = y.s + "/" + y.ix; if (y.off < 4 && y.son > 1 && !(basYer[a] && basYer[a].son >= y.son)) basYer[a] = { son: y.son, buyuk: enUst.indexOf(n) >= 0 }; });
     /* paragrafın içinde kalmış büyük harfli başlık ("… tekrar değildir. DÖRDÜNCÜ KATRE: Kur'anın…") */
     function icBaslik(h) { return h.replace(/([.!?…"”»)>]\s*|[a-zçğıöşüâîû]\s+)([A-ZÇĞİÖŞÜ]*(?:[Iİ]NC[Iİ]|UNCU|ÜNCÜ)\s+[A-ZÇĞİÖŞÜÂÎÛ'’]{3,}\s*:)/g, '$1<span class="bs2 bsT">$2</span>'); }
     function baslikYaz(p, s, ix) {
