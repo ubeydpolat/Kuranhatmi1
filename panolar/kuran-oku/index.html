@@ -1881,7 +1881,7 @@ HPTon.uygula();
       '<button class="d acik" data-i="x" type="button">Vazgeç</button></div>';
     d.onclick = function (e) {
       var b = e.target.closest("button"); if (e.target === d) return d.remove(); if (!b) return; d.remove();
-      if (b.dataset.i === "koy") { LS.set(ISK, v); isaretCiz(); if (SERB && HZ) { var sf = a.closest(".sayfa"); LS.set("hz_serbest_isaret", JSON.stringify({ hz: HZ, tum: TUM ? 1 : 0, v: v, ad: HZ_SIMDI, p: sf ? +sf.dataset.p : 0, t: Date.now() })); }
+      if (b.dataset.i === "koy") { var eskiP = eski && isaretSayfa(eski); LS.set(ISK, v); isaretCiz(); if (eski) isaretYol(ayAdi(v), eskiP, isaretSayfa(v)); if (SERB && HZ) { var sf = a.closest(".sayfa"); LS.set("hz_serbest_isaret", JSON.stringify({ hz: HZ, tum: TUM ? 1 : 0, v: v, ad: HZ_SIMDI, p: sf ? +sf.dataset.p : 0, t: Date.now() })); }
         if (TS) { var st = a.closest(".sayfa"); LS.set("ts_serbest_isaret", JSON.stringify({ ts: TS, v: v, ad: TS_AD, p: st ? +st.dataset.p : 0, t: Date.now() })); }
         if (SERB && HKQ) { var sk = a.closest(".sayfa"); LS.set("hk_serbest_isaret", JSON.stringify({ hk: HKQ, v: v, ad: ayAdi(v), p: sk ? +sk.dataset.p : 0, t: Date.now() })); } }
       else if (b.dataset.i === "sil") { LS.set(ISK, ""); isaretCiz(); if (SERB && HZ) LS.set("hz_serbest_isaret", ""); if (SERB && HKQ) LS.set("hk_serbest_isaret", ""); if (TS) { var ti = {}; try { ti = JSON.parse(LS.get("ts_serbest_isaret") || "{}") || {}; } catch (x) {} if (ti.ts === TS) LS.set("ts_serbest_isaret", ""); } }
@@ -1890,20 +1890,28 @@ HPTon.uygula();
     };
     document.body.appendChild(d);
   }
+  /* işaretli ayetin sayfası; Hizbü'l-Kur'an'da işaret başka bölümde kalmış olabilir, o zaman kaydındaki sayfa */
+  function isaretSayfa(v) {
+    var el = ayEl(v), sf = el && el.closest(".sayfa"), k = null; if (sf) return +sf.dataset.p || 0;
+    if (SERB && HKQ) try { k = JSON.parse(LS.get("hk_serbest_isaret") || "null"); } catch (e) {}
+    return k && +k.v === v ? +k.p || 0 : 0;
+  }
+  /* taşınan işaret kaç sayfa ilerledi (silsor.js) */
+  function isaretYol(ad, a, b) { return !!(a && b) && HPIsaretYol({ ad: ad, n: b - a, eski: "Sayfa " + a, yeni: "Sayfa " + b }); }
   function ayMenuKitap(a) {
     var v = +a.dataset.v, L = isListe(), var_ = L.filter(function (x) { return x.v === v; })[0];
     /* ufak pencereler: silsor.js */
     if (var_) return HPSilSor(var_.ad, function () { isYaz(L.filter(function (x) { return x !== var_; })); isaretCiz(); });
     var yer = ayAdi(v);
-    var yaz = function (cikan, ad, soz) {   /* çıkan işaretin yerine buradaki yazılır */
+    var yaz = function (cikan, ad, soz, tasindi) {   /* çıkan işaretin yerine buradaki yazılır */
       var sf = a.closest(".sayfa"), L2 = isListe(); if (cikan) L2 = L2.filter(function (x) { return !(x.t === cikan.t && x.v === cikan.v); });
-      L2.push({ v: v, c: (sf && +sf.dataset.c) || C, ad: ad || yer, yer: yer, p: sf ? +sf.dataset.p : 0, t: Date.now() }); isYaz(L2); isaretCiz(); ipucu(soz);
+      L2.push({ v: v, c: (sf && +sf.dataset.c) || C, ad: ad || yer, yer: yer, p: sf ? +sf.dataset.p : 0, t: Date.now() }); isYaz(L2); isaretCiz(); if (!tasindi || !isaretYol(ad || yer, cikan.p, sf ? +sf.dataset.p : 0)) ipucu(soz);
     };
     HPIsaretSor({ baslik: yer + (v % 1 || v % 1000 === 0 ? "" : ". ayet"), ornek: "İşaret adı (ör. Cuma Kehf)", dolu: L.length >= HPIsaretSon,
       liste: L.slice().reverse().map(function (x) { return { x: x, ad: x.ad, alt: x.ad !== x.yer ? x.yer : "Sayfa " + x.p }; }),
       kaydet: function (ad, yerine) { yaz(yerine, ad, "İşaret eklendi"); },
       /* kullanıcının verdiği isim kalır; sure ismi yeni yere göre değişir */
-      tasi: function (x) { yaz(x, x.ad !== x.yer ? x.ad : "", "İşaret buraya taşındı"); } });
+      tasi: function (x) { yaz(x, x.ad !== x.yer ? x.ad : "", "İşaret buraya taşındı", true); } });
   }
   /* Bölme ayarı yalnız panoların sahibinin cihazında (pano şifresi kayıtlı) ve Cevşen panosunun "Bölme ayarı" menüsünden açılan linkte (?bolme=1) yapılır; normal okumada çıkmaz */
   function hzBolebilir(v) { return !!(HZ && !TUM && BOLME && HZB && HZB.a && LS.get("hp_key") && HZX[v]); }
@@ -4249,7 +4257,7 @@ HPTon.uygula();
 <script src="../oku/sure.js?v=20261227h"></script>
 <script src="../oku/takip.js?v=20261226a"></script>
 <script src="../oku/aile.js?v=20261226b"></script>
-<script src="../oku/silsor.js?v=20261228a"></script>
+<script src="../oku/silsor.js?v=20261228b"></script>
 <script src="../oku/bildirim.js?v=20261228a"></script>
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261228a";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/guncel.js?v=20261227d"></script>
