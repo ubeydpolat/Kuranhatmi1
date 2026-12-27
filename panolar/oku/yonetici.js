@@ -326,7 +326,7 @@
 
   /* ---------- Ana ekran üst şerit: 🔔 (Panolar düğmesinin yanında), üstünde görülmemiş bildirim sayısı ----------
      Dokununca bildirimler panoya gitmeden burada sayfa olarak açılır (panolardaki Hareketler ile aynı kayıtlar; orada da görülmüş sayılır). */
-  var zil = null, sayT = 0, TUR = { kayit: ["🆕", "yer aldı"], birak: ["🚪", "hatim bıraktı"], talep: ["🙋", "bırakmak istiyor"], ortak: ["👥", "ortak okuma"], aksaklik: ["⚠️", "aksaklık bildirdi"], genc: ["🌱", "bir süredir okumuyor"] };   /* burada olmayan tür (gorev: Claude'dan gelen 📌) listede çıkmaz, talimat düğmesindedir (talimat.js) */
+  var zil = null, sayT = 0, TUR = { kayit: ["🆕", "yer aldı"], birak: ["🚪", "hatim bıraktı"], talep: ["🙋", "bırakmak istiyor"], ortak: ["👥", "ortak okuma"], aksaklik: ["⚠️", "aksaklık bildirdi"], genc: ["🌱", "bir süredir okumuyor"], mesaj: ["💬", "mesaj yazdı"] };   /* burada olmayan tür (gorev: Claude'dan gelen 📌) listede çıkmaz, talimat düğmesindedir (talimat.js) */
   /* yerin önüne hatmin adı ("Hizbü'l-Kur'an · 1. Grup, 2. sıra"); yerde zaten geçiyorsa eklenmez */
   var HATIM = { kuran: "Dönerli Kur'an", kuran30: "Aylık Kur'an", kuranhf: "Haftalık Kur'an", ucaylar: "Üç Aylar", cevsen: "Cevşen", hizbk: "Hizbü'l-Kur'an" };
   function yeri(t) { var h = HATIM[t.pano]; return h && t.yer && t.yer.indexOf(h) < 0 ? h + " · " + t.yer : t.yer || ""; }
@@ -435,7 +435,7 @@
     tar.type = "date"; tar.max = gunu(Date.now()); tar.setAttribute("aria-label", "Gün seç");
     function cip(k, ad, v, alan) { var b = document.createElement("button"); b.type = "button"; b.textContent = ad; b.onclick = function () { S[alan] = v; ciz(); degis(); }; b._v = v; k.appendChild(b); }
     cip(gk, "Hepsi", "", "g"); cip(gk, "Bugün", gunu(Date.now()), "g"); cip(gk, "Dün", dun, "g"); gk.appendChild(tar);
-    [["Hepsi", ""], ["Yer aldı", "kayit"], ["Bıraktı", "birak"], ["Alan ve bırakan", "yer"], ["Talep", "talep"], ["Aksaklık", "aksaklik"], ["Ortak okuma", "ortak"], ["Kayıt oldu", "uye"], ["Gençler", "genc"]].forEach(function (x) { cip(tk, x[0], x[1], "t"); });
+    [["Hepsi", ""], ["Yer aldı", "kayit"], ["Bıraktı", "birak"], ["Alan ve bırakan", "yer"], ["Talep", "talep"], ["Aksaklık", "aksaklik"], ["Mesaj", "mesaj"], ["Ortak okuma", "ortak"], ["Kayıt oldu", "uye"], ["Gençler", "genc"]].forEach(function (x) { cip(tk, x[0], x[1], "t"); });
     function ciz() {
       [].forEach.call(gk.querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", b._v === S.g); });
       [].forEach.call(tk.querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", b._v === S.t); });
@@ -597,6 +597,9 @@
         }
         if ((t.tur === "talep" || t.tur === "aksaklik" || t.tur === "genc") && t.isim && t.isim !== "İsimsiz okuyucu") {
           kd = kisiDugmeleri(t); a.appendChild(kd); if (!a.hidden) kd.bul();
+        }
+        if (t.tur === "mesaj" && t.isim && window.HPMesajGonder) {
+          var cw = document.createElement("div"), cb = document.createElement("button"); cw.className = "dg"; cb.type = "button"; cb.className = "ana"; cb.textContent = "💬 Yazışmayı aç"; cb.onclick = function () { HPMesajGonder.yazisma(t.isim); }; cw.appendChild(cb); a.appendChild(cw);
         }
         b.onclick = function () { a.hidden = !a.hidden; if (kd && !a.hidden) kd.bul(); };
         ls.appendChild(b); ls.appendChild(a);

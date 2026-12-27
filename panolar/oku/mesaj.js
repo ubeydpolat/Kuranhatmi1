@@ -4,6 +4,8 @@
       hp_msj_kayit: { k: "adres|isim|aracı", tok, t }; servis çalışanı için aynı anahtar "hp-okur.json"da (sw.js: okurMesaj).
    2) Bildirime dokununca (#mesaj=id ya da hpMesaj iletisi) mesaj bütün ekranda, büyük yazıyla açılır.
       Dokunmayan, mesajı uygulamayı açınca günlük kartlarda görür (gunluk.js); burada açılan orada yeniden çıkmaz.
+   3) "Cevap yaz" ve ☰ Menü → Yöneticiye ulaş → Yaz: okuyucu yöneticiye yazar (duyuruYaz). Yazdıkları yalnız bu telefonda (hp_msj_giden) ve yöneticide görünür;
+      isimle soran herkese açık olduğu için sunucu geri vermez. Pencereyi bildirim.js açar (yazPanel), içi buradadır (yazGovde).
    Gönderme sayfası: mesajgonder.js (yalnız yönetici cihazı). */
 (function () {
   "use strict";
@@ -53,17 +55,28 @@
 
   /* ---------- mesajın bütün ekranda açılması ---------- */
   var st = document.createElement("style");
-  st.textContent = "#mKart{position:fixed;inset:0;z-index:98;display:flex;flex-direction:column;background:var(--bg,#fbf4e6);color:var(--ink,#1d2a24);animation:mkA .2s ease-out}@keyframes mkA{from{opacity:0}to{opacity:1}}" +
-    "#mKart .b{flex:none;padding:calc(20px + env(safe-area-inset-top)) 20px 14px;text-align:center;font:800 1.2rem/1.3 system-ui,sans-serif;border-bottom:2px solid #d9ad3f}#mKart .b small{display:block;margin-top:3px;font-weight:500;font-size:.88rem;color:var(--soft,#6b5b45)}" +
-    "#mKart .m{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex}#mKart .m>div{box-sizing:border-box;width:100%;max-width:620px;margin:auto;padding:22px;font-size:1.5rem;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}" +
+  st.textContent = "#mKart{position:fixed;inset:0;z-index:98;display:flex;flex-direction:column;background:var(--bg,#fbf4e6);color:var(--ink,#1d2a24);font-family:system-ui,sans-serif;animation:mkA .2s ease-out}@keyframes mkA{from{opacity:0}to{opacity:1}}" +
+    "#mKart .m{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;padding:calc(18px + env(safe-area-inset-top)) 18px 8px}#mKart .kg{position:relative;box-sizing:border-box;width:100%;max-width:560px;margin:auto;background:var(--kart,#fff8ee);text-align:center;box-shadow:0 10px 30px rgba(60,40,10,.22)}" +
+    "#mKart .sl{margin:0 0 12px;font-size:1.6rem;font-weight:700;line-height:1.3;color:var(--dY,#245e4a)}#mKart .yz{font-size:1.4rem;font-weight:500;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere}#mKart .im{margin:20px 0 0;font-size:1.12rem;font-weight:700;color:var(--dY,#245e4a)}#mKart .tr{color:var(--soft,#6b5b45);font-size:.92rem}" +
     "#mKart .m a{display:inline-block;margin:6px 0 2px;padding:9px 18px;border-radius:999px;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);font-weight:700;font-size:1.15rem;text-decoration:none;border:2px solid #d9ad3f}" +
-    "#mKart .d{flex:none;display:flex;gap:10px;box-sizing:border-box;width:100%;max-width:620px;margin:0 auto;padding:12px 18px calc(18px + env(safe-area-inset-bottom))}#mKart .d button{flex:1;min-height:54px;border-radius:999px;border:2px solid #d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);font:700 1.1rem/1.2 system-ui,sans-serif;cursor:pointer}#mKart .d button.v{background:transparent;color:inherit;border:1.5px solid var(--altin,#b8892d)}";
+    /* 1: mektup, 2: zarf */
+    "#mKart.b1 .kg{padding:34px 26px 28px;border:2px solid #d9ad3f;border-radius:6px}#mKart.b1 .kg:before{content:'';position:absolute;inset:7px;border:1px solid #d9ad3f;border-radius:2px;pointer-events:none}#mKart.b1 .ks{position:absolute;width:30px;height:30px;fill:none;stroke:#d9ad3f;stroke-width:1.6;background:var(--kart,#fff8ee)}#mKart.b1 .ks:nth-of-type(1){left:3px;top:3px}#mKart.b1 .ks:nth-of-type(2){right:3px;top:3px;transform:scaleX(-1)}#mKart.b1 .ks:nth-of-type(3){left:3px;bottom:3px;transform:scaleY(-1)}#mKart.b1 .ks:nth-of-type(4){right:3px;bottom:3px;transform:scale(-1)}#mKart.b1 .ay{display:block;width:150px;height:20px;margin:12px auto 16px;fill:#d9ad3f;stroke:#d9ad3f}#mKart.b1 .bs{font-weight:700;font-size:1.05rem}" +
+    "#mKart.b2 .kg{border:1.5px solid #d9ad3f;border-radius:22px;padding:0 0 22px;overflow:hidden}#mKart.b2 .zf{display:block;width:100%;height:104px}#mKart.b2 .mh{position:relative;width:62px;height:62px;margin:-46px auto 10px;box-sizing:border-box;border-radius:50%;border:2px solid #d9ad3f;background:linear-gradient(var(--dB,#fbf0d6),var(--dB,#fbf0d6)),var(--kart,#fff8ee);display:flex;align-items:center;justify-content:center;color:var(--dY,#245e4a)}#mKart.b2 .mh svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}#mKart.b2 .bs{font-weight:700;font-size:1.05rem}#mKart.b2 .sl,#mKart.b2 .yz{padding:0 22px}#mKart.b2 .sl{margin-top:18px}#mKart.b2 .im{margin:20px 22px 0;padding-top:14px;border-top:1px solid var(--cizgi,#e7cfa9)}" +
+    "#mKart .d{flex:none;display:flex;gap:10px;box-sizing:border-box;width:100%;max-width:596px;margin:0 auto;padding:12px 18px calc(18px + env(safe-area-inset-bottom))}#mKart .d button{flex:1;min-height:54px;border-radius:999px;border:2px solid #d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);font:700 1.1rem/1.2 system-ui,sans-serif;cursor:pointer}#mKart .d button.v{background:transparent;color:inherit;border:1.5px solid var(--altin,#b8892d)}";
   document.head.appendChild(st);
   /* m: { m: yazı, t: gönderildiği an }; o (gönderme sayfasındaki ön izleme): { alt, git: düğme adı, f } */
   function goster(m, o) {
     var e = document.getElementById("mKart"), t = new Date(m.t || NaN), L = window.HPMesajKart && HPMesajKart.linkli; if (e) e.remove();
     e = document.createElement("div"); e.id = "mKart"; e.setAttribute("role", "dialog"); e.setAttribute("aria-modal", "true"); e.setAttribute("aria-label", "Mesaj");
-    e.innerHTML = '<div class="b">✉️ Mesajınız var<small>' + esc(o ? o.alt : isNaN(t) ? "" : t.toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })) + '</small></div><div class="m"><div>' + (L ? L(m.m) : esc(m.m)) + '</div></div><div class="d"><button type="button" class="x' + (o ? " v" : "") + '">' + (o ? "Geri" : "Kapat") + "</button>" + (o ? '<button type="button" class="g">' + esc(o.git) + "</button>" : "") + "</div>";
+    /* ilk satır selamsa ayrı ve büyük yazılır */
+    var y = String(m.m || "").replace(/^\s+|\s+$/g, ""), sl = /^((?:es)?sel[aâ]m[^\n]{0,40})\n+([^]+)$/i.exec(y), im = m.id || o ? (window.HPMetin ? HPMetin.T("mesaj_imza") : "Yönetici") : "", B = window.HP_BICIM || 1, cv = !o && m.id && window.HPBild && HPBild.yazPanel;
+    var kose = '<svg class="ks" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 29V9c0-3 3-6 6-6h20M9 29V15c0-3 3-6 6-6h14M3 3l9 9"/></svg>';
+    var ust = '<div class="bs">Mesajınız var</div><div class="tr">' + esc(o ? o.alt : isNaN(t) ? "" : t.toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })) + "</div>";
+    e.className = "b" + B;
+    e.innerHTML = '<div class="m"><div class="kg">' + (B === 1 ? kose + kose + kose + kose + ust + '<svg class="ay" viewBox="0 0 150 20" aria-hidden="true"><path d="M0 10h56M94 10h56" fill="none" stroke-width="1.2"/><path d="M75 2l8 8-8 8-8-8zM61 7l3 3-3 3-3-3zM89 7l3 3-3 3-3-3z" stroke="none"/></svg>' :
+      '<svg class="zf" viewBox="0 0 360 104" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h360v40L180 100 0 40z" fill="#12402f"/><path d="M0 40l180 60 180-60" fill="none" stroke="#d9ad3f" stroke-width="2"/></svg><div class="mh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5h18v13H3zM3.500 6l8.500 7 8.500-7"/></svg></div>' + ust) +
+      (sl ? '<p class="sl">' + esc(sl[1]) + "</p>" : "") + '<div class="yz"' + (sl ? "" : ' style="margin-top:18px"') + ">" + (L ? L(sl ? sl[2] : y) : esc(sl ? sl[2] : y)) + "</div>" + (im ? '<p class="im">' + esc(im) + "</p>" : "") + '</div></div><div class="d"><button type="button" class="x' + (o || cv ? " v" : "") + '">' + (o ? "Geri" : "Kapat") + "</button>" + (o ? '<button type="button" class="g">' + esc(o.git) + "</button>" : cv ? '<button type="button" class="c">Cevap yaz</button>' : "") + "</div>";
+    var c = e.querySelector(".c"); if (c) c.onclick = function () { e.querySelector(".x").click(); HPBild.yazPanel("mesaj"); };
     e.querySelector(".x").onclick = function () { e.remove(); if (!o) try { sessionStorage.removeItem("hp_mesaj_ac"); } catch (x) {} };
     if (o) e.querySelector(".g").onclick = function () { e.remove(); o.f(); };
     document.body.appendChild(e); return e;
@@ -85,6 +98,43 @@
         if (navigator.serviceWorker) navigator.serviceWorker.ready.then(function (r) { return r.getNotifications({ tag: "hp-mesaj:" + m.id }); }).then(function (L) { L.forEach(function (n) { n.close(); }); }).catch(function () {});   /* okunan mesaj bildirim çubuğunda kalmasın */
       }, function () { if (e.isConnected) goster({ m: "Mesaj alınamadı. İnternetinizi kontrol edip uygulamayı yeniden açın." }); });
   }
+  /* ---------- yöneticiye yazma ---------- */
+  var GD = "hp_msj_giden", kim = function () { return (LSg("hp_oku_ad") || "") + "|" + (LSg("hp_oku_a") || ""); };
+  function gidenler() { var L = LSj(GD); return (Array.isArray(L) ? L : []).filter(function (x) { return x && Date.now() - Date.parse(x.t) < 30 * 864e5; }); }
+  /* konuşma balonları; L: [{ g: 1 okuyucudan, 0 yöneticiden, t, m, u, o }], ben: bakan kişinin tarafı (g) */
+  function balonlar(L, ben) {
+    var gun = "", h = "", F = window.HPMesajKart && HPMesajKart.linkli;
+    L.forEach(function (x) {
+      var z = new Date(x.t), g = z.toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long" }), b = x.g === ben;
+      if (g !== gun) { gun = g; h += '<p class="blG">' + esc(g) + "</p>"; }
+      h += '<div class="bln' + (b ? " b" : "") + '">' + (F ? F(x.m) : esc(x.m)) + "<small>" + z.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) + (ben === 0 && b ? (x.o ? " · okudu" : x.u ? " · ulaştı" : "") : "") + "</small></div>";
+    });
+    return h;
+  }
+  st.textContent += ".blG{margin:12px 0 6px;text-align:center;font-size:.84rem;color:var(--soft,#6b5b45)}.bln{box-sizing:border-box;width:fit-content;max-width:86%;margin:0 auto 8px 0;padding:9px 13px;border-radius:16px 16px 16px 4px;border:1px solid var(--cizgi,#e7cfa9);background:var(--kart,#fff8ee);white-space:pre-line;overflow-wrap:anywhere;line-height:1.45}.bln.b{margin:0 0 8px auto;border-radius:16px 16px 4px 16px;background:var(--dB,#fbf0d6);border-color:#d9ad3f}.bln small{display:block;margin-top:3px;font-size:.76rem;color:var(--soft,#6b5b45);text-align:right}" +
+    ".yzL{max-height:44vh;overflow:auto;-webkit-overflow-scrolling:touch}.yzM{width:100%;box-sizing:border-box;margin-top:6px;font:inherit;font-size:1.02rem;padding:10px;border-radius:12px;border:1px solid var(--cizgi,#e7cfa9);background:var(--bg,#fff);color:var(--ink,#1d2a24);resize:vertical}";
+  function yazGovde(ic, kapa) {
+    var ad = LSg("hp_oku_ad"), G = [], L;
+    if (!ad) { ic.innerHTML = '<p class="not">Yöneticiye mesaj yazmak için önce uygulamaya isminizle girin.</p>'; return; }
+    ic.innerHTML = '<div class="yzL"></div><textarea class="yzM" rows="3" maxlength="1000" placeholder="Mesajınız" aria-label="Mesajınız"></textarea><p class="not yzN" role="status">Mesaj isminizle gider. Cevap gelince burada ve bildirim olarak görürsünüz.</p><div class="dg"><button type="button" class="yzG" disabled>Gönder</button><button type="button" class="ikinci yzX">Kapat</button></div>';
+    var l = ic.querySelector(".yzL"), ta = ic.querySelector("textarea"), n = ic.querySelector(".yzN"), g = ic.querySelector(".yzG"), k = kim(), mesgul = false;
+    function ciz() {
+      L = G.concat(gidenler().filter(function (x) { return x.k === k; }).map(function (x) { return { g: 1, t: x.t, m: x.m }; })).sort(function (x, y) { return Date.parse(x.t) - Date.parse(y.t); });
+      l.innerHTML = balonlar(L, 1); l.scrollTop = l.scrollHeight;
+    }
+    ciz(); ic.querySelector(".yzX").onclick = kapa;
+    post({ op: "duyuruListe", ad: ad, a: LSg("hp_oku_a") || "" }).then(function (j) { G = ((j && j.liste) || []).map(function (x) { return { g: 0, t: x.t, m: x.m }; }); if (ic.isConnected) ciz(); }).catch(function () {});
+    ta.oninput = function () { g.disabled = mesgul || ta.value.trim().length < 2; };
+    g.onclick = function () {
+      var m = ta.value.trim(); if (mesgul || m.length < 2) return; mesgul = true; g.disabled = true; g.textContent = "…";
+      post({ op: "duyuruYaz", ad: ad, a: LSg("hp_oku_a") || "", m: m }).then(function (j) {
+        if (!j || !j.ok) { n.textContent = "⚠ " + (j && j.error && !/^auth$|işlem/i.test(j.error) ? j.error : "Mesaj şu an gönderilemiyor. Biraz sonra tekrar deneyin."); return; }
+        LSs(GD, JSON.stringify(gidenler().concat({ k: k, t: new Date().toISOString(), m: m }).slice(-60)));
+        ta.value = ""; n.textContent = "✓ Mesajınız yöneticiye iletildi."; ciz();
+      }, function () { n.textContent = "⚠ Gönderilemedi. İnternetinizi kontrol edip tekrar deneyin."; }).then(function () { mesgul = false; g.textContent = "Gönder"; ta.oninput(); });
+    };
+  }
+
   function adresten() {
     var h = /^#mesaj=(.+)$/.exec(location.hash), id = h && h[1];
     /* açılışta sayfa kişinin yerlerine yönlenirken adresin sonu silinir: kimlik index.html'in başında sessionStorage'a alınır, mesaj kapatılınca silinir */
@@ -97,5 +147,5 @@
     var g = e.data && e.data.hpMesajGeldi, y = document.activeElement;   /* uygulama açıkken gelen mesaj; yazı yazılıyorsa araya girilmez, bildirimi durur */
     if (g && !document.hidden && !(y && /^(INPUT|TEXTAREA)$/.test(y.tagName)) && !document.getElementById("mKart")) ac(g, true);
   });
-  window.HPMesaj = { goster: goster, ac: ac, okundu: okundu, kaydol: kaydol };
+  window.HPMesaj = { goster: goster, ac: ac, okundu: okundu, balonlar: balonlar, yazGovde: yazGovde, kaydol: kaydol };
 })();

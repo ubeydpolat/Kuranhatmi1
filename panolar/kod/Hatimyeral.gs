@@ -737,9 +737,9 @@ const HatimYerAl = (function () {
   function push_(b) {
     if (b.op === 'talepPushSon') {   /* telefon, bildirim gelince kendi anahtarıyla sorar */
       const tok = String(b.tok || ''); if (tok.length < 20 || !pushListe_().some(x => x.tok === tok)) return { error: 'auth' };
-      const L = talepOku_().filter(t => !t.gor), t = L[0], AD = { kayit: 'yer aldı', birak: 'hatim bıraktı', talep: 'yerini bırakmak istiyor', ortak: 'ortak okuma', aksaklik: 'aksaklık bildirdi', genc: 'bir süredir okumuyor' };
+      const L = talepOku_().filter(t => !t.gor), t = L[0], AD = { kayit: 'yer aldı', birak: 'hatim bıraktı', talep: 'yerini bırakmak istiyor', ortak: 'ortak okuma', aksaklik: 'aksaklık bildirdi', mesaj: 'mesaj yazdı', genc: 'bir süredir okumuyor' };
       if (!t) return { n: 0 };
-      return { n: L.length, id: t.id, tur: t.tur, baslik: t.isim ? t.isim + ' ' + (t.tur === 'kayit' && !t.yer ? 'kayıt oldu' : AD[t.tur] || '') : t.konu, govde: (t.yer && PANO_AD[t.pano] && t.yer.indexOf(PANO_AD[t.pano]) < 0 ? PANO_AD[t.pano].replace(/ Hatmi$/, '') + ' · ' : '') + t.yer || (t.tur === 'aksaklik' || t.tur === 'gorev' ? t.metin.slice(0, 120) : '') };
+      return { n: L.length, id: t.id, tur: t.tur, baslik: t.isim ? t.isim + ' ' + (t.tur === 'kayit' && !t.yer ? 'kayıt oldu' : AD[t.tur] || '') : t.konu, govde: (t.yer && PANO_AD[t.pano] && t.yer.indexOf(PANO_AD[t.pano]) < 0 ? PANO_AD[t.pano].replace(/ Hatmi$/, '') + ' · ' : '') + t.yer || (t.tur === 'aksaklik' || t.tur === 'gorev' || t.tur === 'mesaj' ? t.metin.slice(0, 120) : '') };
     }
     if (!sifreDogru_(b.k)) return { error: 'auth' };
     if (b.op === 'talepPushAnahtar') return { a: IC.kilitle_(pushAnahtar_).a };
@@ -2320,6 +2320,40 @@ const HatimYerAl = (function () {
       return { t: d.t, bil: d.bil, iz: d.iz, m: ayni ? m : '', L: d.L.map(x => { const y = { n: x.n }; ['b', 'u', 'o'].forEach(v => { if (x[v]) y[v] = x[v]; }); if (!ayni) y.m = x.m; return y; }) };
     }) };
   }
+  /* Okuyucunun yöneticiye yazdıkları (oku/mesaj.js: "Yöneticiye yaz", "Cevap yaz"): okuma-yazisma.json [{ id, t, n: isim (hücrelerdeki yazılışla), m, g: yönetici gördü }], 30 gün.
+     İsimle soran herkese açık olduğu için yazılanlar okuyucuya geri VERİLMEZ (kendi yazdığı telefonunda durur); yalnız yönetici şifresiyle okunur.
+     Yöneticiye haberi 🔔 Bildirimler'e "mesaj" türüyle düşer. "Aksaklık bildir" ayrı yoldur (aksaklik_). */
+  const YAZI_DOSYA = 'okuma-yazisma.json', YAZI_COK = 1500;
+  function yaziDosya_(olustur) { let f = dosya_('dosya_okuyazisma', YAZI_DOSYA); if (!f && olustur) f = klasor_().createFile(YAZI_DOSYA, '[]', 'application/json'); if (f) props_().setProperty('dosya_okuyazisma', f.getId()); return f; }
+  function yaziOku_() { const f = yaziDosya_(false); if (!f) return []; try { const j = JSON.parse(f.getBlob().getDataAsString('UTF-8')); return Array.isArray(j) ? j.filter(x => Date.parse(x.t) >= Date.now() - 30 * 864e5) : []; } catch (e) { return []; } }
+  function duyuruYaz_(b) {
+    const ad = adTemiz(b.ad), a = b.a ? adTemiz(b.a) : '', m = String(b.m || '').replace(/<\/?script/gi, '').trim().slice(0, 1000);
+    if (ad.length < 2) return { error: 'Önce isminizle giriş yapın.' }; if (m.length < 2) return { error: 'Mesajınızı yazın.' };
+    const n = a && hsLow(a) !== hsLow(ad) ? a + ' (' + ad + ')' : ad;
+    /* kişi başına saatte 10, toplam saatte 100 mesaj */
+    const c = CacheService.getScriptCache(), k1 = 'yz_' + ozetHex(hucreAnahtar_(n)).slice(0, 24), k2 = 'yz_s_' + Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyyMMddHH'), n1 = +(c.get(k1) || 0), n2 = +(c.get(k2) || 0);
+    if (n1 >= 10 || n2 >= 100) return { error: 'Kısa sürede çok mesaj gönderildi. Biraz sonra tekrar deneyin.' };
+    c.put(k1, String(n1 + 1), 3600); c.put(k2, String(n2 + 1), 3700);
+    IC.kilitle_(() => { const L = yaziOku_(); L.push({ id: yeniId(), t: new Date().toISOString(), n: n, m: m }); yaziDosya_(true).setContent(JSON.stringify(L.slice(-YAZI_COK))); });
+    try { bildir_('💬 Mesaj – ' + n, m, { tur: 'mesaj', isim: n }); } catch (e) {}
+    return { ok: true };
+  }
+  /* Kişi kişi yazışmalar, son yazan üstte: { n, yeni: görülmemiş sayısı, L: [{ g: 1 okuyucudan / 0 yöneticiden, t, m, u, o }] } */
+  function duyuruYazisma_(sinir) {
+    try { duyuruTopla_(); } catch (e) {}
+    const K = {};
+    yaziOku_().forEach(x => { const k = hucreAnahtar_(x.n), y = K[k] = K[k] || { n: x.n, yeni: 0, son: '', L: [] }; y.L.push({ g: 1, t: x.t, m: x.m }); if (!x.g) y.yeni++; if (x.t > y.son) y.son = x.t; });
+    duyuruOku_().forEach(d => { if (Date.parse(d.t) >= sinir) (d.L || []).forEach(x => { const y = K[hucreAnahtar_(x.n)]; if (y) y.L.push({ g: 0, t: d.t, m: x.m, u: x.u, o: x.o }); }); });
+    return { ok: true, liste: Object.keys(K).map(k => { K[k].L.sort((x, y) => x.t < y.t ? -1 : 1); return K[k]; }).sort((x, y) => x.son < y.son ? 1 : -1) };
+  }
+  function duyuruYazGor_(b) {
+    const k = hucreAnahtar_(b.n);
+    IC.kilitle_(() => {
+      const L = yaziOku_(); let n = 0; L.forEach(x => { if (!x.g && hucreAnahtar_(x.n) === k) { x.g = 1; n++; } }); if (!n) return; yaziDosya_(true).setContent(JSON.stringify(L));
+      const T = talepOku_(true); T.forEach(t => { if (t.tur === 'mesaj' && hucreAnahtar_(t.isim) === k) t.gor = true; }); talepKaydet_(T);
+    });
+    return { ok: true };
+  }
   function duyuru_(b, ic) {
     const sinir = Date.now() - 30 * 864e5;
     if (/^duyuru(Anahtar|Kayit|Sil|Push)$/.test(b.op)) return abone_(b);   /* herkese açık: okuyucunun telefonu */
@@ -2337,6 +2371,7 @@ const HatimYerAl = (function () {
       } catch (e) {}
       return C;
     }
+    if (b.op === 'duyuruYaz') return duyuruYaz_(b);   /* herkese açık: okuyucu yöneticiye yazar */
     if (b.op === 'duyuruGor') {   /* herkese açık: okuyucu kendi mesajını açtı */
       const k = kisiAnahtar_(b.ad, b.a), id = String(b.id || '');
       if (duyuruOku_().some(d => d.id === id && d.L.some(x => !x.o && hucreAnahtar_(x.n) === k))) duyuruIz_('o', id, k);
@@ -2345,6 +2380,8 @@ const HatimYerAl = (function () {
     if (!sifreDogru_(b.k)) return { error: 'auth' };
     if (b.op === 'duyuruKisiler') return duyuruKisiler_(ic || IC);
     if (b.op === 'duyuruGiden') return duyuruGiden_(sinir);
+    if (b.op === 'duyuruYazisma') return duyuruYazisma_(sinir);
+    if (b.op === 'duyuruYazGor') return duyuruYazGor_(b);
     if (b.op === 'duyuruGonder') {
       const L = (Array.isArray(b.L) ? b.L : []).slice(0, 500).map(x => ({ n: hsTemiz(x && x.n).slice(0, 80), m: String((x && x.m) || '').replace(/<\/?script/gi, '').slice(0, 3000) })).filter(x => x.n && x.m.trim());
       if (!L.length) return { error: 'Mesaj ya da kişi yok' };
@@ -2668,7 +2705,7 @@ const HatimYerAl = (function () {
     return { ok: true, sonuc: sonuc };
   }
 
-  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'duyuruAnahtar', 'duyuruKayit', 'duyuruSil', 'duyuruPush', 'duyuruGor', 'duyuruGiden', 'duyuruKisiler', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'yedekYaz', 'yedekOku', 'yedekSil', 'anaIsaret', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
+  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'duyuruAnahtar', 'duyuruKayit', 'duyuruSil', 'duyuruPush', 'duyuruGor', 'duyuruGiden', 'duyuruYaz', 'duyuruYazisma', 'duyuruYazGor', 'duyuruKisiler', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'yedekYaz', 'yedekOku', 'yedekSil', 'anaIsaret', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {

@@ -276,12 +276,13 @@
         (x.y ? '<p class="y' + (x.tb ? " tb" : "") + '">' + esc(x.y) + "</p>" : "") +
         (x.alt ? '<p class="a' + (x.tb ? " im" : "") + (x.ms ? " ms" : "") + '">' + (x.ms ? linkli(x.alt) : esc(x.alt)) + "</p>" : "") +
         (x.h || "") +
-        ('<div>' + (x.b && x.git ? '<button type="button" class="b">' + esc(x.b) + " ›</button>" : "") + '<button type="button" class="b kp">' + esc(T("gk_kapat")) + "</button></div>") +
+        ('<div>' + (/^m:/.test(x.id) && window.HPBild && HPBild.yazPanel ? '<button type="button" class="b cvp">Cevap yaz</button>' : "") + (x.b && x.git ? '<button type="button" class="b">' + esc(x.b) + " ›</button>" : "") + '<button type="button" class="b kp">' + esc(T("gk_kapat")) + "</button></div>") +
         (x.o || x.yn || x.ms || x.oz ? "" : '<div class="sure"></div>') + "</div>";
       D.innerHTML = h;
       var k = D.querySelector(".k");
-      var b = k.querySelectorAll(".b:not(.kp)"), kp = k.querySelector(".kp");
+      var b = k.querySelectorAll(".b:not(.kp):not(.cvp)"), kp = k.querySelector(".kp");
       if (kp) kp.onclick = function () { if (/^m:/.test(x.id) && window.HPMesaj) HPMesaj.okundu(x.id.slice(2)); sonraki(); };            /* Kapat: bu kart kapanır, sıradaki gelir */
+      var cv = k.querySelector(".cvp"); if (cv) cv.onclick = function () { kp.click(); HPBild.yazPanel("mesaj"); };
       if (b[0]) b[0].onclick = function () { hepsi(); if (x.git) location.href = x.git; };
       if (x.R) k.onclick = function (e) {
         if (e.target.closest("button,a")) return; clearTimeout(z); var su = k.querySelector(".sure"), kl = k.querySelector(".kl"); if (su) su.remove();
