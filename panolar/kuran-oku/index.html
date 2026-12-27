@@ -3403,8 +3403,9 @@ HPTon.uygula();
     /* süre okunana göre ayrılır (oku/sure.js TUR): h Hizbü'l-Kur'an, c Cevşen, t tesbihat ve ortak okunan dualar, k Kur'an */
     var tur = function () { return HKQ ? "h" : TS || q.get("ortak") ? "t" : HZ ? "c" : "k"; };
     var yer = function () { var t = document.querySelector(".tkrMod .tkrUst b"); return String((t && t.firstChild && t.firstChild.textContent) || ($("#bas") && $("#bas").textContent) || "").trim().slice(0, 60); };
+    function silBak() { if (!(+LS.get("hp_gecmis_sil") > t0)) return; t0 = Date.now(); id = "g" + t0; sn = 0; sl = 0; P = {}; B = {}; }   /* bütün kayıtlar silindi (oku/sure.js hepsiSil): baştan sayılır */
     function kaydet() {
-      if (sn < 20) return;
+      silBak(); if (sn < 20) return;
       var L = []; try { L = JSON.parse(LS.get("hp_gecmis") || "[]") || []; } catch (e) {}
       var es = L.filter(function (g) { return g && g.i === id; })[0]; if (es && es.sl && es.sl !== sl) { sl = es.sl; P = {}; B = {}; }
       var N = Object.keys(P).map(Number).filter(function (x) { return x > 0; }), en = Date.now() - 400 * 864e5;
@@ -3415,7 +3416,7 @@ HPTon.uygula();
       LS.set("hp_gecmis", JSON.stringify(L));
     }
     /* sayfa açıkken gün değiştiyse ya da okumaya yarım saatten çok ara verildiyse yeni kayıt başlar (oku/sure.js: oturuş) */
-    function gunDon() { if (new Date(t0).toDateString() === new Date().toDateString() && !(sn && Date.now() - bit > 18e5)) return; kaydet(); t0 = Date.now(); id = "g" + t0; sn = 0; sl = 0; P = {}; B = {}; }
+    function gunDon() { silBak(); if (new Date(t0).toDateString() === new Date().toDateString() && !(sn && Date.now() - bit > 18e5)) return; kaydet(); t0 = Date.now(); id = "g" + t0; sn = 0; sl = 0; P = {}; B = {}; }
     setInterval(function () {
       if (document.hidden || Date.now() - son > 300000) return;
       gunDon(); sn += 5; bit = Date.now();
@@ -4244,7 +4245,7 @@ HPTon.uygula();
   katmanla();
 })();
 </script>
-<script src="../oku/sure.js?v=20261227g"></script>
+<script src="../oku/sure.js?v=20261227h"></script>
 <script src="../oku/takip.js?v=20261226a"></script>
 <script src="../oku/aile.js?v=20261226b"></script>
 <script src="../oku/silsor.js?v=20261227b"></script>

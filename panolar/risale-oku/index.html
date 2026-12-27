@@ -3898,8 +3898,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   var t0 = Date.now(), id = "g" + t0, sn = 0, son = t0, bit = t0, sl = 0, P = {}, B = {};   /* sl: sayfa sayısı silindiyse ne zaman (oku/sure.js gunSil), P: okunan sayfalar, B: sayfanın ekranda kaldığı saniye */
   var aktif = function () { son = Date.now(); };
   ["scroll", "touchstart", "keydown", "wheel", "click"].forEach(function (e) { addEventListener(e, aktif, { passive: true, capture: true }); });
+  function silBak() { if (!(+localStorage.getItem("hp_gecmis_sil") > t0)) return; t0 = Date.now(); id = "g" + t0; sn = 0; sl = 0; P = {}; B = {}; }   /* bütün kayıtlar silindi (oku/sure.js hepsiSil): baştan sayılır */
   function kaydet() {
-    if (sn < 20) return;
+    silBak(); if (sn < 20) return;
     try {
       var L = JSON.parse(localStorage.getItem("hp_gecmis") || "[]") || [], en = Date.now() - 400 * 864e5;
       var es = L.filter(function (g) { return g && g.i === id; })[0]; if (es && es.sl && es.sl !== sl) { sl = es.sl; P = {}; B = {}; }
@@ -3913,7 +3914,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     } catch (e) {}
   }
   /* sayfa açıkken gün değiştiyse ya da okumaya yarım saatten çok ara verildiyse yeni kayıt başlar (oku/sure.js: oturuş) */
-  function gunDon() { if (new Date(t0).toDateString() === new Date().toDateString() && !(sn && Date.now() - bit > 18e5)) return; kaydet(); t0 = Date.now(); id = "g" + t0; sn = 0; sl = 0; P = {}; B = {}; }
+  function gunDon() { silBak(); if (new Date(t0).toDateString() === new Date().toDateString() && !(sn && Date.now() - bit > 18e5)) return; kaydet(); t0 = Date.now(); id = "g" + t0; sn = 0; sl = 0; P = {}; B = {}; }
   setInterval(function () {
     if (document.hidden || Date.now() - son > 300000) return;
     var el = document.elementFromPoint(innerWidth / 2, innerHeight / 2), sy = el && el.closest && el.closest(".sayfa:not(.kapak)");
@@ -3930,7 +3931,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
 })();
 </script>
 <script src="../oku/buyukvakit.js?v=20261225a"></script>
-<script src="../oku/sure.js?v=20261227g"></script>
+<script src="../oku/sure.js?v=20261227h"></script>
 <script src="../oku/takip.js?v=20261226a"></script>
 <script>/* Okuma ölçümü: yalnız yöneticinin Gençler listesindeki kişide çalışır */
 if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
