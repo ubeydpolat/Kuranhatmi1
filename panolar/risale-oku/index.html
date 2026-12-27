@@ -65,7 +65,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   @font-face { font-family:"Lnotoserif"; src:url("yazi/notoserif.woff2") format("woff2"); font-weight:400 800; size-adjust:96%; font-display:swap; }
   @font-face { font-family:"Lbitter"; src:url("yazi/bitter.woff2") format("woff2"); font-weight:400 800; size-adjust:98%; font-display:swap; }
   @font-face { font-family:"Latkinson"; src:url("yazi/atkinson.woff2") format("woff2"); font-weight:400 800; size-adjust:103%; font-display:swap; }
-  :root { --bg:#FFF7EE; --ink:#1d2a24; --soft:#6b756f; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --ust2:#245e4a; --altin:#c9a24a; --sayfa:#FFF7EE; --cerceve:#E9CFA8; --ustyazi:#fff; --dB:#fbf0d6; --dY:#245e4a; --dV:#c8860a; --kb:0px; }
+  :root { --bg:#FFF7EE; --ink:#1d2a24; --soft:#6b756f; --card:#fffdf8; --line:#e8dcc2; --ust:#0f3d2e; --ust2:#245e4a; --altin:#c9a24a; --sayfa:#FFF7EE; --cerceve:#E9CFA8; --ustyazi:#fff; --dB:#fbf0d6; --dY:#245e4a; --dV:#c8860a; --kb:0px; --vt:0px; }
   :root[data-theme=dark] { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --altin:#c9b06a; --ust:#1f4a3d; --ust2:#2f6553; --ustyazi:#e4eee0; --dB:rgba(217,173,63,.16); --dY:#f3d68a; --dV:#fff; color-scheme:dark; }
   @media (prefers-color-scheme:dark) { :root:not([data-theme=light]) { --bg:#173a31; --ink:#e4eee0; --soft:#a6c2b4; --card:#22503f; --line:#3a6b59; --sayfa:#1d4538; --cerceve:#7a6a3a; --altin:#c9b06a; --ust:#1f4a3d; --ust2:#2f6553; --ustyazi:#e4eee0; --dB:rgba(217,173,63,.16); --dY:#f3d68a; --dV:#fff; color-scheme:dark; } }
   /* başlık ve uyarı renkleri: gece koyu zeminde okunsun */
@@ -108,9 +108,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   #vakitler .yer { display:block; margin:8px auto 10px; background:none; border:0; color:#f3e3b5; font-size:.95rem; text-decoration:underline; cursor:pointer; }
   #vakitler .vs { cursor:pointer; } #vakitler .byk { margin-bottom:8px; }
   #vakitler .kpt { width:100%; min-height:50px; border-radius:14px; border:1.5px solid rgba(255,255,255,.35); background:rgba(255,255,255,.12); color:var(--ustyazi); font-weight:800; font-size:1.05rem; cursor:pointer; }
-  .perde { position:fixed; top:0;right:0;bottom:0;left:0; background:rgba(0,0,0,.45); z-index:20; display:flex; align-items:flex-end; justify-content:center; padding-bottom:var(--kb,0px); }
+  .perde { position:fixed; top:0;right:0;bottom:0;left:0; background:rgba(0,0,0,.45); z-index:20; display:flex; align-items:flex-end; justify-content:center; padding:var(--vt,0px) 0 var(--kb,0px); }
   .perde.tonP, .perde.gecP { z-index:45; }
-  .perde .kutu { background:var(--card); color:var(--ink); width:100%; max-width:520px; border-radius:22px 22px 0 0; padding:16px 14px calc(16px + env(safe-area-inset-bottom)); max-height:80vh; overflow:auto; }
+  .perde .kutu { background:var(--card); color:var(--ink); width:100%; max-width:520px; border-radius:22px 22px 0 0; padding:16px 14px calc(16px + env(safe-area-inset-bottom)); max-height:min(80vh,100%); overflow:auto; }
   .perde h3 { margin:2px 0 12px; text-align:center; }
   /* İçindekiler penceresi: ada dokununca bölüm açılır, alt bölümler sağdaki geniş düğmeyle (sağ başparmak) açılıp kapanır */
   .perde .kutu.icK { display:flex; flex-direction:column; max-height:78vh; padding:10px 0 0; overflow:hidden; border-top:2px solid #d9ad3f; background:var(--sayfa); }
@@ -242,7 +242,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .atAlt button { flex:1; min-height:40px; padding:0 6px; border-radius:11px; background:transparent; color:var(--ink); border:1.5px solid var(--line); font:700 .95rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; cursor:pointer; }
   .atAlt button.k { border-color:#d9ad3f; background:var(--dB); color:var(--dY); font-weight:800; }
   /* atıf / me'haz / not pencereleri: yer işareti penceresi (silsor.js) gibi ortada, ufak, altın çerçeveli */
-  .perde.atP { align-items:center; padding:16px 16px calc(16px + var(--kb,0px)); }
+  .perde.atP { align-items:center; padding:calc(16px + var(--vt,0px)) 16px calc(16px + var(--kb,0px)); }
   .atP .kutu { max-width:360px; max-height:min(100%,76vh); box-sizing:border-box; padding:14px; border-radius:16px; border:1.5px solid #d9ad3f; box-shadow:0 8px 28px rgba(0,0,0,.35); }
   .atP h3 { margin:0 0 10px; text-align:center; font-size:1.05rem; font-weight:800; }
   .atP .atSec { gap:0; top:-14px; margin:0 0 10px; padding:0; border:1.5px solid var(--line); border-radius:11px; overflow:hidden; }
@@ -345,7 +345,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .yuk, .bitti { text-align:center; color:var(--soft); padding:40px 10px; font-weight:700; }
   .ipucu { position:fixed; left:50%; width:max-content; max-width:86vw; text-align:center; bottom:calc(70px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:rgba(201,162,74,.92); color:#2a1d06; padding:8px 16px; border-radius:999px; font-size:.88rem; font-weight:700; z-index:30; pointer-events:none; transition:opacity .4s; box-shadow:0 2px 8px rgba(0,0,0,.18); opacity:0; }
   .ipucu.gor { opacity:1; }
-  #okKon { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(12px + env(safe-area-inset-bottom)); z-index:30; display:flex; flex-wrap:nowrap; gap:4px; padding:5px; width:max-content; max-width:calc(100vw - 12px); border-radius:999px; background:rgba(15,61,46,.94); color:#fff; box-shadow:0 4px 16px rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:opacity .25s; font-family:system-ui,sans-serif; }
+  #okKon { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(12px + env(safe-area-inset-bottom)); z-index:19; display:flex; flex-wrap:nowrap; gap:4px; padding:5px; width:max-content; max-width:calc(100vw - 12px); border-radius:999px; background:rgba(15,61,46,.94); color:#fff; box-shadow:0 4px 16px rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:opacity .25s; font-family:system-ui,sans-serif; }   /* açık pencerenin (.perde, 20) altında kalır, menünün son satırını örtmez */
   :root[data-theme=dark] #okKon { background:var(--ust); }
   #okKon.acik { opacity:1; pointer-events:auto; }
   #okKon button { border:0; border-radius:999px; background:rgba(255,255,255,.14); color:#fff; font:700 .86rem/1 system-ui,sans-serif; padding:11px 9px; cursor:pointer; white-space:nowrap; }
@@ -408,7 +408,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .mnS .ar .hw { display:inline; font-size:inherit; font-weight:inherit; line-height:inherit; margin:0; color:inherit; }
   .mnS span { display:block; margin-top:2px; font-size:1.02rem; font-weight:600; line-height:1.45; }
   .mnS small { display:block; margin-top:4px; color:var(--soft); font-size:.85rem; font-weight:700; }
-  .lgAra { width:100%; font:inherit; padding:11px 12px; margin-bottom:10px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); }
+  .lgAra { position:sticky; top:0; z-index:1; width:100%; font:inherit; padding:11px 12px; margin-bottom:10px; border-radius:12px; border:1.5px solid var(--line); background:var(--sayfa); color:var(--ink); }
   .lgSon { min-height:34vh; }
   .d.su { box-shadow:0 0 0 2px var(--dY,#245e4a) inset; }
   mark { background:var(--altin,#c9a24a); color:#1d2a24; border-radius:3px; padding:0 1px; }
@@ -505,10 +505,11 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   var Jset = function (k, v) { LS.set(k, JSON.stringify(v)); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   /* "Sayfaya git" gibi alttan açılan kutular (.perde), klavye açıkken klavyenin altında kalıp görünmez
-     olmasın: visualViewport'un klavye yüzünden küçülen kısmı kadar --kb değişkenine yazılır, kutu o kadar yukarı kayar. */
+     olmasın: visualViewport'un klavye yüzünden küçülen kısmı kadar --kb değişkenine yazılır, kutu o kadar yukarı kayar.
+     --vt: tarayıcı yazı kutusunu göstermek için görünen alanı aşağı kaydırdıysa o kadar pay; kutunun üstü (arama yeri) ekranın dışında kalmasın. */
   (function () {
     var vv = window.visualViewport; if (!vv) return;
-    var kb = function () { document.documentElement.style.setProperty("--kb", Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + "px"); };
+    var kb = function () { document.documentElement.style.setProperty("--kb", Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + "px"); document.documentElement.style.setProperty("--vt", Math.max(0, vv.offsetTop) + "px"); };
     vv.addEventListener("resize", kb); vv.addEventListener("scroll", kb); kb();
   })();
   /* Metin içindeki Arapça yazı parçalarını Kur'an/Cevşen hattıyla (KuranYazi) göstermek için ayrı span'a sar.
@@ -2667,7 +2668,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     }
     function kitapIcindeAra(ilkMetin) {
       var p = document.createElement("div"); p.className = "perde";
-      var kutu = document.createElement("div"); kutu.className = "kutu"; kutu.style.cssText += "max-height:82vh;display:flex;flex-direction:column";
+      var kutu = document.createElement("div"); kutu.className = "kutu"; kutu.style.cssText += "max-height:min(82vh,100%);display:flex;flex-direction:column";
       kutu.innerHTML = '<h3>' + rkSim("🔎") + 'Ara</h3>' +
         '<input id="araKut" type="search" placeholder="Aranacak kelime" style="width:100%;min-height:48px;font-size:1.05rem;border-radius:12px;border:2px solid #d9ad3f;background:var(--card);color:var(--ink);padding:0 12px;margin-bottom:6px">' +
         '<div id="araDurum" style="text-align:center;color:var(--soft);font-size:.85rem;margin-bottom:4px"></div>' +
