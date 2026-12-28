@@ -725,6 +725,14 @@
         HH += '<button type="button" class="ks" data-h="' + x[0] + '"><span class="n">' + esc(x[1]) + "<small>" + yz + " · " + n + ' kişi</small><span class="cb"><i style="width:' + (n ? Math.round(o / n * 100) : 0) + '%"></i></span></span><span class="o">✓ ' + o + "/" + n + "<br>" + s[1] + '</span><span class="sy">›</span></button>';
       });
       if (HH) HH = '<h4>Hatimler</h4><div class="ls">' + HH + "</div>";
+      /* yeri kendisinde dururken başkasına da verilebilen yerler (Üç Aylar panosu: "İsteyene de ver"); eski sunucu bu bilgiyi göndermez, bölüm çıkmaz */
+      var AC = V.ucaylar && V.ucaylar[0] && V.ucaylar[0].ac;
+      if (AC) {
+        var gl = h, syf = function (n) { return String(n).replace(".", ",") + " sayfa"; }, durum = function (x) { return x.kalan >= x.sayfa ? "" : x.kalan > 0 ? syf(x.kalan) + " boşta" : "boşta yer kalmadı"; };
+        h = '<h4>Başkalarının alımına açılan yerler</h4><div class="ls">';
+        satir("acik", "🆕", AC.L.length ? "Toplam " + syf(AC.sayfa) + " açıldı" : "Açılan yer yok", AC.L.map(function (x) { return [x.ad, x.yer + (x.yer.indexOf("sayfa)") < 0 ? ", " + syf(x.sayfa) : "") + (x.alan.length ? " · " + x.alan.join(", ") + " aldı" : "") + (x.kalan < x.sayfa && x.kalan > 0 ? ", " + durum(x) : "")]; }), ["Üç Aylar", AC.L.length ? durum(AC) || "hepsi boşta" : ""].filter(Boolean).join(" · "));
+        HH += h + "</div>"; h = gl;
+      }
       var A = Object.keys(K).map(function (a) { return K[a]; }).sort(function (a, b) { return a.ad.localeCompare(b.ad, "tr"); });
       var genc = '<button type="button" class="ks" data-genc>' + simge("🌱") + '<span class="n">Gençler<small>Tahminî okuma takibi</small></span><span class="sy">›</span></button>';
       /* üst kart: günün satırları tek listede; takip isteyen bilgi başta durur */
@@ -782,6 +790,7 @@
     al({ op: "talepListe" }, function (j) { V.L = j.liste || []; });
     HTM.forEach(function (x) { al({ op: "hatimBilgi", pano: x[0] }, function (j) {
       V[x[0]] = ozetle(j);
+      if (j.acik) V[x[0]][0].ac = j.acik;
       if (j.ozet) V[x[0]][0].oz = j.ozet.tamCuz + " dolu · " + j.ozet.kismiCuz.length + " kısmen · " + j.ozet.bosCuz.length + " boş cüz";
     }); });
   }

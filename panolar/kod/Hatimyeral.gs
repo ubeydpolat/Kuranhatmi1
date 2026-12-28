@@ -381,7 +381,7 @@ const HatimYerAl = (function () {
   /* Dolu aralıklar: boş yer hesabındaki (havuz) yerler boş sayılır */
   /* İsteyene açık yerler (ayarlar/isteyene: { L: [kayıt + kisi] }): yer sahibinde kalır ama başkasına da verilebilir.
      Başkası alınca onun kaydı yeri kaplar, bırakınca yer kendiliğinden yeniden açılır; bu listeye dokunulmaz. */
-  function ucIsteyene(S) { const d = S.docs['ayarlar/isteyene']; return (d && Array.isArray(d.L) ? d.L : []).filter(x => x && x.kisi).map(x => { const t = ucTemizKayit(x); return t && { kisi: String(x.kisi), v: recSpan(t) }; }).filter(Boolean); }
+  function ucIsteyene(S) { const d = S.docs['ayarlar/isteyene']; return (d && Array.isArray(d.L) ? d.L : []).filter(x => x && x.kisi).map(x => { const t = ucTemizKayit(x); return t && { kisi: String(x.kisi), v: recSpan(t), r: t }; }).filter(Boolean); }
   function ucAcikSahip(S, kisi, iv) { const k = hsLow(kisi); return ucIsteyene(S).filter(x => hsLow(x.kisi) === k && x.v[0] <= iv[1] && x.v[1] >= iv[0]); }
   /* siki: isteyene açık yerler de dolu sayılır; kim: yeri alacak kişi (kendi açık yeri kendisine verilmez) */
   function ucDolu(S, siki, kim) {
@@ -392,6 +392,22 @@ const HatimYerAl = (function () {
       if (c <= b) D.push([c, b]);
     });
     return merge(D);
+  }
+  /* Bugün sayfası: isteyene açık yerler → { sayfa: açılan toplam sayfa, kalan: henüz başkasının almadığı, L: [{ ad: sahibi, yer, sayfa, kalan, alan: alan kişiler }] }. Sahibinde artık olmayan yer sayılmaz */
+  function ucAcikOzet_(S) {
+    const hv = hsLow(ucHavuz(S)), K = ucKayitlar(S).filter(r => r.kisi && (!hv || hsLow(r.kisi) !== hv || r.kendi === true)), D = ucDolu(S);
+    const kes = (A, B) => { const o = []; A.forEach(x => B.forEach(y => { const a = Math.max(x[0], y[0]), b = Math.min(x[1], y[1]); if (a <= b) o.push([a, b]); })); return merge(o); };
+    const boy = A => A.reduce((t, v) => t + sayfaBoyu(v[0], v[1]), 0), yuv = n => Math.round(n * 10) / 10, hepsi = [];
+    const L = ucIsteyene(S).map(x => {
+      const k = hsLow(x.kisi), A = kes([x.v], K.filter(r => hsLow(r.kisi) === k).map(recSpan)); if (!A.length) return null;
+      hepsi.push.apply(hepsi, A);
+      const al = kes(A, D), top = boy(A);
+      return { v: A[0][0], ad: x.kisi, yer: A[0][0] === x.v[0] && A[0][1] === x.v[1] ? etiket(x.r) : [].concat.apply([], A.map(v => ivRecs(v[0], v[1], ''))).map(etiket).join(', '), sayfa: yuv(top), kalan: yuv(top - boy(al)),
+        alan: K.filter(r => !r.vekil && hsLow(r.kisi) !== k && kes(al, [recSpan(r)]).length).map(r => r.kisi).filter((a, i, T) => T.indexOf(a) === i) };
+    }).filter(Boolean).sort((a, b) => a.v - b.v);
+    L.forEach(x => { delete x.v; });
+    const H = merge(hepsi), t = boy(H);
+    return { sayfa: yuv(t), kalan: yuv(t - boy(kes(H, D))), L: L };
   }
   /* Veri klasörüne bırakılan "uc-isteyene-….json" ({ "kisi": "Ad Soyad", "cuz": 7, "bas": 11, "son": 20 }): kişinin bu yeri isteyene de açılır. Kişide olmayan yer açılmaz. */
   function isteyeneAl_(ic) {
@@ -2980,6 +2996,7 @@ const HatimYerAl = (function () {
       const T = ((S.docs['rehber/telefonlar'] || {}).liste) || {}, hv = hsLow(ucHavuz(S)), dl = ucDolu(S);
       const bc = ucBosCuzler(dl), kc = J.filter(j => kesisir(dl, j.a, j.b) && !kapsar(dl, j.a, j.b)).map(j => j.n);
       out.ozet = { bosCuz: bc, kismiCuz: kc, tamCuz: 30 - bc.length - kc.length };
+      if (!y) out.acik = ucAcikOzet_(S);
       const G = { baslik: '', yerler: [] };
       ucKayitlar(S).filter(r => String(r.kisi || '').trim() && (!hv || hsLow(r.kisi) !== hv || r.kendi === true))
         .sort((x, y) => recSpan(x)[0] - recSpan(y)[0])
