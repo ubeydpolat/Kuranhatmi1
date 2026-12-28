@@ -160,26 +160,28 @@
   function tekIsaret(w, k) {
     var T = TEKIS[k], x = J(T.ls, null); if (!x || !x[T.var]) return;
     var r = document.createElement("div"); r.className = "kisr";
-    r.append(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', x.ad || "İşaretiniz", "Sayfa " + x.p, function () { git(T.u(x)); }), anaDugme(T.an, "İşareti")); w.appendChild(r);
+    r.append(kk('<svg class="krd" viewBox="0 0 22 26" width=".78em" height=".92em" style="vertical-align:-.14em" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', x.ad || "İşaretiniz", "Sayfa " + x.p, function () { git(T.u(x)); }), anaDugme(T.an, "İşareti", true)); w.appendChild(r);
   }
   function sonYer(k) { var x = J(SONYER[k].ls, null); return x && x[SONYER[k].var] ? x : null; }
   function sonSayfa(k, x) { return k === "risale" ? HPBolum.sayfa(x.kod, x.s, "s. ") : "s. " + x.p; }
   /* "Ana ekran" düğmesi: k rk_ana_yer'deki ad, ne: ekran okuyucuya söylenen ad */
   function anaVar(k) { return !!J("rk_ana_yer", {})[k]; }
-  function anaDugme(k, ne) {
+  function anaDugme(k, ne, isaret) {   /* isaret: tek işaretli kitabın işareti (silsor.js: HPIsaretAna) */
     var ev = document.createElement("button"); ev.type = "button";
     var ciz = function () {
       var an = anaVar(k); ev.className = "ikA" + (an ? " on" : ""); ev.innerHTML = HPEvSim + "<span>Ana ekran</span>";
       ev.setAttribute("aria-pressed", an ? "true" : "false"); ev.setAttribute("aria-label", ne + (an ? " ana ekrandan kaldır" : " ana ekrana koy"));
     };
-    ev.onclick = function () { var A = J("rk_ana_yer", {}); if (A[k]) delete A[k]; else A[k] = 1; LSs("rk_ana_yer", Object.keys(A).length ? JSON.stringify(A) : null); ciz(); anaIsaretYenile(); };
+    ev.onclick = function () {
+      if (isaret) { HPIsaretAna(k, "T", function () { ciz(); anaIsaretYenile(); }, ev.closest(".kpanel")); return; }
+      var A = J("rk_ana_yer", {}); if (A[k]) delete A[k]; else A[k] = 1; LSs("rk_ana_yer", Object.keys(A).length ? JSON.stringify(A) : null); ciz(); anaIsaretYenile(); };
     ciz(); return ev;
   }
   /* tek işaretin "Ana ekran" düğmesi; tur: "R" Risale, "K" Kur'an */
   function isaretDugme(x, tur, yenile) {
     var an = !!x.an, ev = document.createElement("button"); ev.type = "button"; ev.className = "ikA" + (an ? " on" : ""); ev.innerHTML = HPEvSim + "<span>Ana ekran</span>";
     ev.setAttribute("aria-pressed", an ? "true" : "false"); ev.setAttribute("aria-label", an ? "Ana ekrandan kaldır" : "Ana ekrana koy");
-    ev.onclick = function () { HPIsaretAna(x, tur); yenile(); }; return ev;
+    ev.onclick = function () { HPIsaretAna(x, tur, yenile, ev.closest(".kpanel")); }; return ev;
   }
   function sonSatir(k) {
     var x = sonYer(k), r = document.createElement("div"); r.className = "kisr";
@@ -510,7 +512,7 @@
   }
 
   /* ================= ana ekrana yerleştirme ================= */
-  /* Üstte "Kaldığınız yer" satırları (okudukça kendiliğinden ilerler), altında tek "İşaretlerim" kutusu: bütün kitapların "Ana ekran" düğmesiyle seçilmiş işaretleri (Risale ve Kur'an'da işaretin kendi kaydında an: 1, tek işaretli kitaplarda rk_ana_yer: isHz, isHk, isTs).
+  /* Üstte "Kaldığınız yer" satırları (okudukça kendiliğinden ilerler), altında "Ana ekran" düğmesiyle seçilmiş işaretler: ayrı duranlar satır, kutudakiler "İşaretlerim" içinde (kayıtları silsor.js: HPIsaretAna).
      Hatim yerlerinin altında durur; satıra dokununca işaretli yer açılır, geri tuşu ana ekrana döner. İşaret taşınınca, adı değişince ya da silinince satır da değişir. */
   var anaKitap = function (x) { var k = RISALE.concat(RISALE_OSM).filter(function (r) { return r.kod === x.kod; })[0]; return k ? (k.liste ? k.kisa : k.ad) : x.kod; };
   function anaSatir(ad, ek, sag, f, simge) {
@@ -523,22 +525,22 @@
     var M = window.HPMetin; if (!M) return true;
     return k === "risale" ? M.gorunen("kitaplar").indexOf("kitap_risale") >= 0 : M.gorunen("kitaplar").indexOf("kitap_evrad") >= 0 && M.gorunen("evrad").indexOf(SONYER[k].kitap) >= 0;
   }
-  /* Ana ekrandaki kutuya girecek, "Ana ekran" düğmesiyle seçilmiş işaretler */
+  /* Ana ekrana girecek, "Ana ekran" düğmesiyle seçilmiş işaretler */
   function anaIsaretListe() {
     var O = [], secili = function (k) { return J(k, []).filter(function (x) { return x && x.an; }).reverse(); };
     if (anaGorunur("risale")) {
       var R = secili("rk_serbest_isaretler"), osm = function (x) { return RISALE_OSM.some(function (b) { return b.kod === x.kod; }); };
       R.filter(function (x) { return !osm(x); }).concat(R.filter(osm)).forEach(function (x) {   /* önce Latince, sonra Osmanlıca */
         var ayni = RISALE.concat(RISALE_OSM).some(function (b) { return b.kod === x.kod && (x.ad === b.ad || x.ad === b.kisa); });   /* bölümü olmayan işaretin adı zaten kitabın adıdır */
-        O.push({ k: anaKitap(x), ad: ayni ? "" : x.ad, s: HPBolum.sayfa(x.kod, x.s, "s. "), u: function (g) { return rkLink(x.kod, x.s, g) + rkYer(x); } });
+        O.push({ k: anaKitap(x), ad: ayni ? "" : x.ad, s: HPBolum.sayfa(x.kod, x.s, "s. "), an: x.an, u: function (g) { return rkLink(x.kod, x.s, g) + rkYer(x); } });
       });
     }
     if (anaGorunur("kuran")) secili("ko_iz_serbest_isaretler").forEach(function (x) {
-      O.push({ k: evT("kitap_kuran"), ad: x.ad, s: "s. " + x.p, u: function (g) { return link("c=" + x.c + "&ay=" + x.v, g); } });
+      O.push({ k: evT("kitap_kuran"), ad: x.ad, s: "s. " + x.p, an: x.an, u: function (g) { return link("c=" + x.c + "&ay=" + x.v, g); } });
     });
     Object.keys(TEKIS).forEach(function (k) {
       var T = TEKIS[k], x = J(T.ls, null); if (!x || !x[T.var] || !anaVar(T.an) || !anaGorunur(k)) return;
-      O.push({ k: evT(SONYER[k].kitap), ad: x.ad || "İşaretiniz", s: "s. " + x.p, u: function (g) { return T.u(x, g); } });
+      O.push({ k: evT(SONYER[k].kitap), ad: x.ad || "İşaretiniz", s: "s. " + x.p, an: J("rk_ana_yer", {})[T.an], u: function (g) { return T.u(x, g); } });
     });
     return O;
   }
@@ -549,14 +551,17 @@
       var x = sonYer(k), b = anaSatir(k === "risale" ? anaKitap(x) : evT(SONYER[k].kitap), "Kaldığınız yer" + (k !== "risale" && x.ad ? " · " + x.ad : ""), sonSayfa(k, x), function () { location.href = SONYER[k].u(sonYer(k) || x, don); }, SONSIM);
       b.dataset.son = k; d.appendChild(b);
     });
-    if (!L.length) return d;
-    /* kutu: dokununca altında açılır, açık kaldığı hatırlanır (hiç dokunulmadıysa tek işaret açık durur) */
-    var kayit = LSg("rk_ana_klasor"), acik = kayit ? kayit === "1" : L.length === 1, ic = document.createElement("div"); ic.hidden = !acik;
-    var kl = anaSatir("İşaretlerim", L.map(function (x) { return x.ad || x.k; }).join(" · "), L.length, function () {
-      acik = !acik; LSs("rk_ana_klasor", acik ? "1" : "0"); ic.hidden = !acik; kl.setAttribute("aria-expanded", acik);
+    var ISIM = '<svg viewBox="0 0 22 26" width="19" height="23" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+    var K = L.filter(function (x) { return x.an !== 2; }), satir = function (yer, x) { yer.appendChild(anaSatir(x.k, x.ad, x.s, function () { location.href = x.u(don); }, ISIM)); };
+    L.forEach(function (x) { if (x.an === 2 || K.length === 1) satir(d, x); });
+    if (K.length < 2) return d;
+    /* kutu: dokununca altında açılır, açık kaldığı hatırlanır */
+    var acik = LSg("rk_ana_klasor") === "1", ic = document.createElement("div"); ic.hidden = !acik;
+    var kl = anaSatir("İşaretlerim", K.map(function (x) { return x.ad || x.k; }).join(" · "), K.length, function () {
+      acik = !acik; LSs("rk_ana_klasor", acik ? "1" : null); ic.hidden = !acik; kl.setAttribute("aria-expanded", acik);
     }, '<svg viewBox="0 0 26 22" width="24" height="20" aria-hidden="true"><path d="M2 4a2 2 0 0 1 2-2h6l3 3h9a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 8.5h6v8l-3-2.5-3 2.5z" fill="#245e4a"/></svg>');
     kl.classList.add("kls"); kl.setAttribute("aria-expanded", acik); d.append(kl, ic);
-    L.forEach(function (x) { ic.appendChild(anaSatir(x.k, x.ad, x.s, function () { location.href = x.u(don); }, '<svg viewBox="0 0 22 26" width="19" height="23" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.4" stroke-linejoin="round"/></svg>')); });
+    K.forEach(function (x) { satir(ic, x); });
     return d;
   }
   function anaIsaretYerlestir() {

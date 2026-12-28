@@ -1936,7 +1936,7 @@ HPTon.uygula();
     var yer = ayAdi(v);
     var yaz = function (cikan, ad, soz, tasindi) {   /* çıkan işaretin yerine buradaki yazılır */
       var sf = a.closest(".sayfa"), L2 = isListe(); if (cikan) L2 = L2.filter(function (x) { return !(x.t === cikan.t && x.v === cikan.v); });
-      var y = { v: v, c: (sf && +sf.dataset.c) || C, ad: ad || yer, yer: yer, p: sf ? +sf.dataset.p : 0, t: Date.now() }; if (tasindi && cikan.an) y.an = 1;   /* ana ekrandaki işaret taşınınca orada kalır */
+      var y = { v: v, c: (sf && +sf.dataset.c) || C, ad: ad || yer, yer: yer, p: sf ? +sf.dataset.p : 0, t: Date.now() }; if (tasindi && cikan.an) y.an = cikan.an;   /* ana ekrandaki işaret taşınınca orada kalır */
       L2.push(y); isYaz(L2); isaretCiz(); if (!tasindi || !isaretYol(ad || yer, cikan.p, sf ? +sf.dataset.p : 0)) ipucu(soz);
     };
     HPIsaretSor({ baslik: yer + (v % 1 || v % 1000 === 0 ? "" : ". ayet"), ornek: "İşaret adı (ör. Cuma Kehf)", dolu: L.length >= HPIsaretSon,
