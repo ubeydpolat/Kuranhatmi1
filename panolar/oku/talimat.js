@@ -1,6 +1,7 @@
 /* Hatim Panoları – yönetici: kenardaki "Mesajlar" düğmesi ve Claude'a talimat penceresi.
-   Düğme (2026-12-28, kullanıcı istedi): üstündeki sayı Claude'dan gelenler + okuyucuların okunmamış mesajlarıdır. Dokununca yalnız Claude'dan haber
-   varsa Claude, yalnız bir kişiden mesaj varsa o yazışma, yoksa "Mesajlar" listesi açılır (yazismalar.js). Basılı tutunca doğrudan Claude açılır.
+   Düğme (2026-12-28, kullanıcı istedi): üstündeki sayı Claude'dan gelenler + okuyucuların okunmamış mesajlarıdır. Dokununca Claude açılır, hemen yazılır (2026-12-28,
+   kullanıcı istedi); öbür kişilere başlıktaki "Okuyucular"dan geçilir. Yalnız okunmamış okuyucu mesajı varken o yazışma, birden çoksa ya da
+   Claude'dan da haber varsa "Mesajlar" listesi açılır (yazismalar.js). Basılı tutunca her zaman Claude açılır.
    Yeni mesajda iki kez yumuşakça yanıp söner, okumayı bölmez.
    Sağ kenardaki yarı şeffaf küçük düğme yalnız yöneticinin cihazında (hp_key) çıkar; yukarı aşağı sürüklenince yeri değişir (hp_tl_yer).
    Talimatın yanına bulunulan yer (kitap, sayfa, açık pencere, seçili metin) kendiliğinden eklenir.
@@ -47,7 +48,8 @@
     "#hpTlP::backdrop{background:rgba(0,0,0,.4)}" +
     "#hpTlP h3{margin:-14px -16px 12px;padding:14px 16px;background:#d9ad3f;font:700 17px/1.3 system-ui,sans-serif;color:#1d1408}" +
     /* kapatma çarpısı altta, parmağın yetiştiği yerde; uzun pencere kaydırılırken de görünür kalır */
-    "#hpTlP .kp{position:sticky;bottom:0;z-index:1;display:flex;justify-content:flex-end;margin:12px -16px 0;padding:4px 12px;background:inherit;border-top:1px solid var(--c)}#hpTlP .kp button.x{min-width:56px;font-size:20px}#hpTlP .kp button.link{margin-right:auto}" +
+    "#hpTlP .kp{position:sticky;bottom:0;z-index:1;display:flex;justify-content:flex-end;margin:12px -16px 0;padding:4px 12px;background:inherit;border-top:1px solid var(--c)}#hpTlP .kp button.x{min-width:56px;font-size:20px}" +
+    "#hpTlP button.ok{position:absolute;top:4px;right:8px;border:0;color:#1d1408;padding:8px}" +
     "#hpTlP button{font:700 15px/1.2 system-ui,sans-serif;min-height:44px;margin:0;border-radius:12px;border:1px solid var(--c);background:transparent;color:inherit;cursor:pointer;padding:8px 10px}" +
     "#hpTlP button.x{border:0;min-width:40px;padding:0;font-weight:600}" +
     "#hpTlP button.ana{background:#245e4a;border-color:#245e4a;color:#fff}" +
@@ -211,7 +213,7 @@
     yukle().then(function () { var e = b.querySelector("span"); if (e && !gidiyor) e.remove(); HPYazisma.ac(ad); }, function () { haber("Açılamadı. İnternetinizi kontrol edin.", 5000); });
   }
   function claudeAc() { YER = null; ac(); }
-  function dokun() { var c = CV.length + ynYeni(); if (c && !MS.n) claudeAc(); else mesajAc(!c && MS.L.length === 1 ? MS.L[0] : ""); }
+  function dokun() { if (!MS.n) claudeAc(); else mesajAc(!(CV.length + ynYeni()) && MS.L.length === 1 ? MS.L[0] : ""); }
   window.HPTalimat = {
     api: api, ac: ac,
     claude: function () { return { n: CV.length + ynYeni(), y: CV.length ? CV[0].y : ynYeni() ? "Okuyuculara duyurulsun mu?" : "" }; },
@@ -223,9 +225,10 @@
   /* ---- pencere (dialog: telefonun geri tuşu da kapatır) ---- */
   function ac() {
     if (document.getElementById("hpTlP")) return;
-    var Y = YER || yer(), onaySuruyor = false, d = el("dialog"); d.id = "hpTlP"; d.setAttribute("aria-label", "Claude'a talimat");
+    var Y = YER || yer(), onaySuruyor = false, yeniVar = CV.length + ynYeni() > 0, d = el("dialog"); d.id = "hpTlP"; d.setAttribute("aria-label", "Claude'a talimat");
     var tb = el("h3", "", "Claude'a talimat"), kp = el("div", "kp"), x = dugmeYap("x", "✕", function () { d.close(); }); x.setAttribute("aria-label", "Kapat");
-    YER = null; kp.appendChild(dugmeYap("link", "‹ Mesajlar", function () { var y = Y; d.close(); mesajAc(""); YER = y; })); kp.appendChild(x); d.appendChild(tb);
+    YER = null; kp.appendChild(x); d.appendChild(tb);
+    d.appendChild(dugmeYap("ok", "Okuyucular ›", function () { d.close(); mesajAc(""); YER = Y; }));   /* üstte: klavye açıkken de görünür */
     var cv = el("div"); d.appendChild(cv);
     d.cevapCiz = function () {
       if (cv.querySelector("input") || onaySuruyor) return;   /* anahtar yazılırken ya da yayın sürerken kart yerinde kalır */
@@ -409,7 +412,7 @@
     ["touchstart", "touchmove", "touchend", "pointerdown", "pointermove", "pointerup", "mousedown", "wheel", "keydown"].forEach(function (o) { d.addEventListener(o, function (e) { e.stopPropagation(); }, { passive: true }); });
     d.addEventListener("close", function () { d.remove(); });
     if (YN.length) { ynSon = 0; ynBak(); }   /* soru sohbette cevaplanmış olabilir: pencere açılınca yeniden bakılır */
-    document.body.appendChild(d); d.showModal(); if (CV.length || YN.length) d.focus(); else ta.focus();   /* cevap varken klavye açılıp cevabı örtmesin */
+    document.body.appendChild(d); d.showModal(); if (yeniVar) d.focus(); else ta.focus();   /* yeni cevap ya da soru varken klavye açılıp onu örtmesin; görülmüş soru yazmaya mani olmaz */
   }
 
   /* ---- düğme ---- */
