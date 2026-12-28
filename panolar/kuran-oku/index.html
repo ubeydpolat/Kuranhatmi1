@@ -956,7 +956,7 @@ HPTon.uygula();
       if (AD0) hpApi({ op: "okundu", pano: PANO_TUR, ad: AD0, id: p.id, yer: p.ad, s: p.s, e: p.e, v: v ? 1 : 0 }, "ko_okundu_bekle");
       if (AD0) eski.forEach(function (id) { hpApi({ op: "okundu", pano: PANO_TUR, ad: AD0, id: id, yer: p.ad, s: +id.slice(1).split(".")[0], e: p.e, v: 0 }, "ko_okundu_bekle"); });
     }
-    /* Hatmi bırakma: WhatsApp'ta Ubeyd Polat'a isim, hatim ve yer bilgisiyle hazır mesaj açılır */
+    /* Hatmi bırakma: isim, hatim ve yer bilgisiyle hazır mesaj uygulamadan yöneticiye gider (Hatimyeral: duyuruYaz) ya da WhatsApp'ta açılır */
     var HB = (q.get("hb") || "").slice(0, 80) || (tur === "k" ? "Kur'an Hatmi" : tur === "c" ? "Cevşen Hatmi" : "Üç Aylar Hatmi");
     var yerMetni = function (p) {
       if (tur === "k") return p.ad + " (" + donemMetni(p) + ")";
@@ -965,17 +965,29 @@ HPTon.uygula();
       return cs.length ? cs.sort(function (a, b) { return a - b; }).map(function (c) { return c + "."; }).join(", ") + " cüzdeki yerlerim" : p.ad;
     };
     var BIRAK_YAZI = MT("birak_yazi", null, "Hatmi bırakmak isterseniz buradan iletişime geçebilirsiniz");
-    /* Önce "Emin misiniz?" sorulur; Evet denirse WhatsApp mesajı açılır */
+    /* Önce "Emin misiniz?" sorulur; mesajın uygulamadan mı WhatsApp'tan mı gideceği seçilir */
     function devret(p) {
       var d = document.createElement("div"); d.className = "perde";
       d.innerHTML = '<div class="kutu imenu"><h3>Hatmi bırakmak istediğinize emin misiniz?</h3>' +
-        '<button class="d" data-i="evet" type="button">Evet, bırakıyorum</button><button class="d acik" data-i="x" type="button">Vazgeç</button></div>';
-      d.onclick = function (e) { var b = e.target.closest("button"); if (e.target === d) return d.remove(); if (!b) return; d.remove(); if (b.dataset.i === "evet") devretGonder(p); };
+        '<p class="hbN" role="status" style="margin:0 0 10px">Evet ise isteğinizi hatim sorumlusuna nereden bildirelim?</p>' +
+        '<button class="d" data-i="uyg" type="button">📲 Evet, uygulamadan bildir</button><button class="d" data-i="wa" type="button">💬 Evet, WhatsApp\'tan bildir</button><button class="d acik" data-i="x" type="button">Vazgeç</button></div>';
+      d.onclick = function (e) { var b = e.target.closest("button"); if (e.target === d) return d.remove(); if (!b) return; if (b.dataset.i === "uyg") return devretYaz(p, d); d.remove(); if (b.dataset.i === "wa") devretGonder(p); };
       document.body.appendChild(d);
     }
+    var devretMetni = function (p) { return MT("birak_mesaj", { ad: AD0 || "-", hatim: HB, yer: yerMetni(p) }, "Selamün aleyküm.\nHatmimi bırakmak istiyorum.\nİsim: " + (AD0 || "-") + "\nHatim: " + HB + "\nYerim: " + yerMetni(p)); };
+    /* yöneticinin Mesajlar'ına düşer; yazılan, ☰ Menü → Yöneticiye ulaş → Yaz'da da görünür (mesaj.js: hp_msj_giden) */
+    function devretYaz(p, d) {
+      var ad = LS.get("hp_oku_ad") || AD0, a = LS.get("hp_oku_ad") ? LS.get("hp_oku_a") || "" : "", m = devretMetni(p), n = d.querySelector(".hbN"), B = d.querySelectorAll("button"), ac = function (v) { B.forEach(function (x) { x.disabled = v; }); };
+      if (!ad) { n.textContent = "⚠ Bu telefonda isimle giriş yapılmamış; WhatsApp'tan bildirebilirsiniz."; return; }
+      ac(true); n.textContent = "Gönderiliyor…";
+      hpApi({ op: "duyuruYaz", ad: ad, a: a, m: m }).then(function (j) {
+        ac(false); if (!j || !j.ok) { n.textContent = "⚠ Gönderilemedi. İnternetinizi kontrol edip tekrar deneyin ya da WhatsApp'tan bildirin."; return; }
+        try { var L = JSON.parse(LS.get("hp_msj_giden") || "[]"); L = Array.isArray(L) ? L : []; L.push({ k: ad + "|" + a, t: new Date().toISOString(), m: m, id: j.id, s: j.s }); LS.set("hp_msj_giden", JSON.stringify(L.slice(-60))); } catch (e) {}
+        d.querySelector("h3").textContent = "✓ İsteğiniz iletildi"; n.textContent = "Cevap gelince uygulamada görürsünüz."; [].forEach.call(B, function (x) { if (x.dataset.i !== "x") x.remove(); else x.textContent = "Tamam"; });
+      });
+    }
     function devretGonder(p) {
-      var t = MT("birak_mesaj", { ad: AD0 || "-", hatim: HB, yer: yerMetni(p) }, "Selamün aleyküm.\nHatmimi bırakmak istiyorum.\nİsim: " + (AD0 || "-") + "\nHatim: " + HB + "\nYerim: " + yerMetni(p));
-      window.open("https://wa.me/" + SAHIP_TEL.replace(/\D/g, "") + "?text=" + encodeURIComponent(t), "_blank");
+      var t = devretMetni(p); window.open("https://wa.me/" + SAHIP_TEL.replace(/\D/g, "") + "?text=" + encodeURIComponent(t), "_blank");
     }
     /* Okuma yerleri seçim sayfası (../oku/) her yerin yanında durumu gösterebilsin */
     function ozet() {
@@ -1046,8 +1058,8 @@ HPTon.uygula();
         if (nx) w.appendChild(dg("Sonrakini oku: " + nx.ad + " · " + donemMetni(nx) + " ›", "d", function () { clearTimeout(anaDonZ); git(nx.id); }));
         w.appendChild(dg("Okumadım, işareti kaldır", "kucuk", function () { clearTimeout(anaDonZ); isaretle(A, 0); yenile(); }));
       }
-      /* Her yerin sonunda: hatmi bırakma isteği WhatsApp'tan */
-      var bk = dg("💬 " + BIRAK_YAZI, "kucuk birak", function () { devret(A); }); bk.setAttribute("aria-label", BIRAK_YAZI + " (önce onay sorulur, sonra WhatsApp açılır)");
+      /* Her yerin sonunda: hatmi bırakma isteği */
+      var bk = dg("💬 " + BIRAK_YAZI, "kucuk birak", function () { devret(A); }); bk.setAttribute("aria-label", BIRAK_YAZI + " (önce onay sorulur, sonra uygulamadan ya da WhatsApp'tan bildirilir)");
       if (!AILE) w.appendChild(bk);
       return w;
     }
@@ -4374,8 +4386,8 @@ HPTon.uygula();
 <script src="../oku/takip.js?v=20261226a"></script>
 <script src="../oku/aile.js?v=20261226b"></script>
 <script src="../oku/silsor.js?v=20261228b"></script>
-<script src="../oku/bildirim.js?v=20261228h"></script>
-<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261228n";document.body.appendChild(tls)}}catch(e){}</script>
+<script src="../oku/bildirim.js?v=20261228p"></script>
+<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261228p";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/guncel.js?v=20261227d"></script>
 </body>
 </html>
