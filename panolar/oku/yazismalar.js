@@ -101,7 +101,7 @@
   /* ---------- bir kişiyle yazışma ---------- */
   function yazisma(ad, g) {
     var gv = ekran(ad, "Okuyucuya yazıyorsunuz", g), y = bul(ad), mesgul = false, degis = 0; gv.hpAd = ad;
-    var S = HPMesaj.sohbet(gv, d, esc("Mesaj: " + ad), 3000), ta = S.ta, n = S.n, b = S.g;
+    var S = HPMesaj.sohbet(gv, d, esc("Mesaj: " + ad), 3000), ta = S.ta, n = S.n, b = S.g; T.bosalt(ta, n);
     function ciz() { S.ciz('<p class="yzB">Kendi yazdığınızı silmek için üzerine basılı tutun.</p>' + HPMesaj.balonlar(y ? y.L : [], 0)); }
     /* yeni mesajlar, silinenler, ulaştı / okudu. degis: sorulurken burada gönderme ya da silme olduysa cevap eskidir, atılır */
     function yenile() {
