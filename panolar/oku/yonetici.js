@@ -720,7 +720,7 @@
       return { t: g.toplam, d: g.dolu, b: g.baslik || "", y: L, g: j.bugun }; });
   }
   function istatistik() {
-    var d = katman("Bugün"), gv = d.querySelector(".gv"), us = d.querySelector(".ust"), ic, V = {}, acik = "", htAcik = false, acKisi = "", hata = 0, kal = HTM.length + 2;
+    var d = katman("Bugün"), gv = d.querySelector(".gv"), us = d.querySelector(".ust"), ic, V = {}, acik = "", htAcik = false, acKisi = "", acYer = "", acNot = "", acMesgul = false, hata = 0, kal = HTM.length + 2;
     try { V = JSON.parse(LSg("hp_istat") || "{}") || {}; } catch (e) {}
     if (!V.L) V.L = saklanan();
     gv.innerHTML = '<div class="ic"></div>'; ic = gv.firstChild; document.body.appendChild(d);
@@ -730,7 +730,7 @@
       /* L: [isim, küçük ek]; dokununca bölüm kart gibi açılır (öteki kapanır), isme dokununca ayrıntısı altta görünür */
       function satir(id, im, ad, L, yazi) {
         h += '<button type="button" class="ks' + (acik === id && L.length ? " acik" : "") + '" data-s="' + id + '"' + (L.length ? ' aria-expanded="' + (acik === id) + '"' : " disabled") + '>' + simge(im) + '<span class="n">' + ad + (yazi ? "<small>" + yazi + "</small>" : "") + '</span><span class="sy">' + L.length + "</span></button>";
-        if (L.length) h += '<div class="isA"' + (acik === id ? "" : " hidden") + ">" + L.map(function (x) { return '<button type="button" data-k="' + esc(x[0]) + '">' + esc(x[0]) + (x[1] ? " <small>" + esc(x[1]) + "</small>" : "") + "</button>"; }).join("") + "</div>";
+        if (L.length) h += '<div class="isA"' + (acik === id ? "" : " hidden") + ">" + L.map(function (x) { return '<button type="button" data-k="' + esc(x[0]) + '"' + (x[2] ? ' data-a="' + x[2] + '"' : "") + ">" + esc(x[0]) + (x[1] ? " <small>" + esc(x[1]) + "</small>" : "") + "</button>"; }).join("") + "</div>";
       }
       if (V.L) {
         var B = V.L.filter(function (t) { return gunu(t.t) === bg; }), gun = function (tur) {
@@ -763,8 +763,8 @@
       if (AC) {
         var gl = h, syf = function (n) { return String(n).replace(".", ",") + " sayfa"; }, durum = function (x) { return x.kalan >= x.sayfa ? "" : x.kalan > 0 ? syf(x.kalan) + " boşta" : "boşta yer kalmadı"; };
         h = '<div class="ls htL">';
-        satir("acik", "🆕", "Başkalarının alımına açılan yerler", AC.L.map(function (x) { return [x.ad, x.yer + (x.yer.indexOf("sayfa)") < 0 ? ", " + syf(x.sayfa) : "") + (x.alan.length ? " · " + x.alan.join(", ") + " aldı" : "") + (x.kalan < x.sayfa && x.kalan > 0 ? ", " + durum(x) : "")]; }), AC.L.length ? "Üç Aylar · toplam " + syf(AC.sayfa) + ", " + (durum(AC) || "hepsi boşta") : "Açılan yer yok");
-        HH += h + "</div>"; h = gl;
+        satir("acik", "🆕", "Başkalarının alımına açılan yerler", AC.L.map(function (x) { return [x.ad, x.yer + (x.yer.indexOf("sayfa)") < 0 ? ", " + syf(x.sayfa) : "") + (x.alan.length ? " · " + x.alan.join(", ") + " aldı" : "") + (x.kalan < x.sayfa && x.kalan > 0 ? ", " + durum(x) : ""), x.iv ? x.iv.join("-") : ""]; }), AC.L.length ? "Üç Aylar · toplam " + syf(AC.sayfa) + ", " + (durum(AC) || "hepsi boşta") : "Açılan yer yok");
+        HH += h + (acNot ? '<p class="msj" role="status" style="margin:10px 12px">' + esc(acNot) + "</p>" : "") + "</div>"; h = gl;
       }
       var A = Object.keys(K).map(function (a) { return K[a]; }).sort(function (a, b) { return a.ad.localeCompare(b.ad, "tr"); });
       var genc = '<button type="button" class="ks" data-genc>' + simge("🌱") + '<span class="n">Gençler<small>Tahminî okuma takibi</small></span><span class="sy">›</span></button>';
@@ -782,7 +782,7 @@
       }
       if (!kal && hata) h = '<p class="msj" style="margin:0 8px 12px">' + (hata === 2 ? "Panoların şifresi kabul edilmedi." : "Bazı bilgiler alınamadı." + (h ? " Son kayıtlar gösteriliyor." : " İnternetinizi kontrol edip tekrar deneyin.")) + "</p>" + h;
       ic.innerHTML = (h || '<p class="msj">Yükleniyor…</p>');
-      if (acKisi) { var kb = [].filter.call(ic.querySelectorAll(".isA:not([hidden]) [data-k]"), function (b) { return b.getAttribute("data-k") === acKisi; })[0]; if (kb) detayAc(ic, kb, acKisi, ayrinti(acKisi)); else acKisi = ""; }
+      if (acKisi) { var kb = [].filter.call(ic.querySelectorAll(".isA:not([hidden]) [data-k]"), function (b) { return b.getAttribute("data-k") === acKisi && (b.getAttribute("data-a") || "") === acYer; })[0]; if (kb) detayAc(ic, kb, acKisi, ayrinti(acKisi)); else acKisi = ""; }
       gv.scrollTop = ky;
     }
     var saat = function (t) { var x = new Date(t); return ("0" + x.getHours()).slice(-2) + ":" + ("0" + x.getMinutes()).slice(-2); };
@@ -796,22 +796,50 @@
         var gs = acik === "giris" ? (t.cikis ? "Ana ekranda " + sure : "Uygulamaya girdi") : esc(t.yer || "") + (baskaGun(t) ? " · " + baskaGun(t) : "");
         h += "<p><b>" + gy + "</b><span>" + gs + "</span></p>";
       });
-      return acik === "okudum" ? h : h + yerSatir(yerleri(V, ad));
+      return acik === "okudum" ? h : acikDugme(acikBul()) + h + yerSatir(yerleri(V, ad));
+    }
+    /* alıma açılan yerin düğmeleri (Hatimyeral.gs: acikYer_); aralığı göndermeyen eski sunucuda çıkmaz */
+    function acikBul() { var A = acik === "acik" && V.ucaylar && V.ucaylar[0] && V.ucaylar[0].ac; return A && acYer ? A.L.filter(function (x) { return x.ad === acKisi && x.iv && x.iv.join("-") === acYer; })[0] : null; }
+    function acikDugme(x) {
+      if (!x) return "";
+      var ds = acMesgul ? " disabled" : "";
+      return '<h4>Alıma açılan yer: ' + esc(x.yer) + '</h4><div class="gH"><button type="button" data-ay="kapat"' + ds + ">Alımı iptal et</button>" +
+        (x.ben === 2 ? "" : x.ben ? '<button type="button" disabled>✓ Sizin hesabınızda da var</button>' : '<button type="button" data-ay="bana"' + ds + ">Benim hesabıma da geçir</button>") +
+        '<button type="button" data-ay="sil"' + ds + ">" + (x.ben === 2 ? "Hesabımdan sil" : "Onun hesabından sil") + "</button></div><h4>Bütün yerleri</h4>";
+    }
+    function acikIslem(is) {
+      var x = acikBul(); if (!x || acMesgul) return;
+      var kim = "“" + x.ad + "”", bn = ben();
+      if (is === "bana" && !bn.ad) { acNot = "Önce okuma uygulamasında kendi adınızla giriş yapın."; return yaz(); }
+      var S = {
+        kapat: [x.yer + " artık başkasına verilmesin mi? Yer " + kim + " kişisinde kalır." + (x.alan.length ? " Daha önce alanların (" + x.alan.join(", ") + ") yeri değişmez." : ""), "Alımı iptal et", "✓ Alım iptal edildi: " + x.ad + ", " + x.yer],
+        bana: [x.yer + ", “" + bn.ad + "” adıyla sizin Üç Aylar yerlerinize de eklensin mi? Yer " + kim + " kişisinde de kalır; siz aldığınız için başkasına önerilmez.", "Benim hesabıma da geçir", "✓ Sizin hesabınıza da eklendi: " + x.yer],
+        sil: [x.yer + ", " + kim + " hesabından silinsin mi? Yer okuma uygulamasından kalkar, kendisine haber gitmez. " + (x.kalan > 0 ? "Bu yer" + (x.kalan < x.sayfa ? "in bir kısmı" : "") + " başka kimsede olmadığı için boşa çıkar" + (x.ben ? "." : "; kendiniz okuyacaksanız önce “Benim hesabıma da geçir”e dokunun.") : "Yer, alan kişide kalır."), "Sil", "✓ Hesabından silindi: " + x.ad + ", " + x.yer]
+      }[is];
+      soru(S[0], S[1], function () {
+        acMesgul = true; acNot = "Kaydediliyor…"; yaz();
+        post({ op: "acikYer", islem: is, ad: x.ad, iv: x.iv, kim: bn, k: LSg("hp_key") }).then(function (j) {
+          if (!j || !j.gruplar) { acNot = j && j.error === "auth" ? "Panoların şifresi kabul edilmedi." : (j && j.error) || "Kaydedilemedi."; return; }
+          hatimKoy("ucaylar", j); acNot = j.uyari || S[2]; istSakla();
+        }, function () { acNot = "Bağlantı kurulamadı. Yapılıp yapılmadığını görmek için sayfayı yeniden açın."; }).then(function () { acMesgul = false; tazele(); });
+      });
     }
     basiliTut(ic, function (t) { var b = t.closest("[data-k]"); return b && b.getAttribute("data-k"); });
     ic.onclick = function (e) {
       var b = e.target.closest("button"); if (!b) return;
       if (b.hasAttribute("data-kart")) return kisiKarti(b.getAttribute("data-kart"));
-      if (b.hasAttribute("data-k")) { var ad = b.getAttribute("data-k"); acKisi = detayAc(ic, b, ad, ayrinti(ad)) ? ad : ""; return; }
+      if (b.hasAttribute("data-ay")) return acikIslem(b.getAttribute("data-ay"));
+      if (b.hasAttribute("data-k")) { var ad = b.getAttribute("data-k"); acYer = b.getAttribute("data-a") || ""; if (acik === "acik") acKisi = ad; acKisi = detayAc(ic, b, ad, ayrinti(ad)) ? ad : ""; return; }
       if (b.hasAttribute("data-yer")) return bildirimler({ t: "yer", g: gunu(Date.now()) });
       if (b.hasAttribute("data-genc")) return gencler();
       if (b.hasAttribute("data-sahsi")) return sahsiSayfa();
       if (b.hasAttribute("data-ht")) { htAcik = !htAcik; yaz(); return; }
       var p = b.getAttribute("data-h"), s = b.getAttribute("data-s");
       if (p) return hatimSayfa(p, HTM.filter(function (x) { return x[0] === p; })[0][1] + " Hatmi");
-      if (s && b.nextElementSibling) { acik = acik === s ? "" : s; acKisi = ""; yaz(); }
+      if (s && b.nextElementSibling) { acik = acik === s ? "" : s; acKisi = ""; acNot = ""; yaz(); }
     };
-    function bitti() { if (--kal === 0) { yn.remove(); var y = {}; HTM.forEach(function (x) { if (V[x[0]]) y[x[0]] = V[x[0]]; }); if (V.sahsi) y.sahsi = V.sahsi; LSs("hp_istat", JSON.stringify(y)); } tazele(); }
+    function istSakla() { var y = {}; HTM.forEach(function (x) { if (V[x[0]]) y[x[0]] = V[x[0]]; }); if (V.sahsi) y.sahsi = V.sahsi; LSs("hp_istat", JSON.stringify(y)); }
+    function bitti() { if (--kal === 0) { yn.remove(); istSakla(); } tazele(); }
     /* parmak ekrandayken liste yeniden çizilmez (dokunulan satır silinip dokunma kaybolmasın); parmak kalkınca çizilir */
     var basili = false, bekleyen = false;
     function tazele() { if (basili) { bekleyen = true; return; } bekleyen = false; if (d.isConnected) yaz(); }
@@ -824,11 +852,13 @@
     yaz();
     al({ op: "talepListe" }, function (j) { V.L = j.liste || []; });
     post({ op: "sahsiListe", k: LSg("hp_key") }).then(function (j) { if (j && Array.isArray(j.L)) V.sahsi = j.L; }, function () {}).then(bitti);   /* yeni sunucu gelene kadar satır çıkmaz, hata yazılmaz */
-    HTM.forEach(function (x) { al({ op: "hatimBilgi", pano: x[0] }, function (j) {
-      V[x[0]] = ozetle(j);
-      if (j.acik) V[x[0]][0].ac = j.acik;
-      if (j.ozet) V[x[0]][0].oz = j.ozet.tamCuz + " dolu · " + j.ozet.kismiCuz.length + " kısmen · " + j.ozet.bosCuz.length + " boş cüz";
-    }); });
+    HTM.forEach(function (x) { al({ op: "hatimBilgi", pano: x[0], kim: x[0] === "ucaylar" ? ben() : undefined }, function (j) { hatimKoy(x[0], j); }); });
+    function ben() { return { ad: LSg("hp_oku_ad") || "", a: LSg("hp_oku_a") || "" }; }
+    function hatimKoy(p, j) {
+      V[p] = ozetle(j);
+      if (j.acik) V[p][0].ac = j.acik;
+      if (j.ozet) V[p][0].oz = j.ozet.tamCuz + " dolu · " + j.ozet.kismiCuz.length + " kısmen · " + j.ozet.bosCuz.length + " boş cüz";
+    }
   }
 
   /* ---------- Kişiye mesaj ve arama (Gençler ve Bildirimler) ---------- */
