@@ -381,7 +381,7 @@ const HatimYerAl = (function () {
   /* Dolu aralıklar: boş yer hesabındaki (havuz) yerler boş sayılır */
   /* İsteyene açık yerler (ayarlar/isteyene: { L: [kayıt + kisi] }): yer sahibinde kalır ama başkasına da verilebilir.
      Başkası alınca onun kaydı yeri kaplar, bırakınca yer kendiliğinden yeniden açılır; bu listeye dokunulmaz. */
-  function ucIsteyene(S) { const d = S.docs['ayarlar/isteyene']; return (d && Array.isArray(d.L) ? d.L : []).filter(x => x && x.kisi).map(x => { const t = ucTemizKayit(x); return t && { kisi: String(x.kisi), v: recSpan(t) }; }).filter(Boolean); }
+  function ucIsteyene(S) { const d = S.docs['ayarlar/isteyene']; return (d && Array.isArray(d.L) ? d.L : []).filter(x => x && x.kisi).map(x => { const t = ucTemizKayit(x); return t && { kisi: String(x.kisi), v: recSpan(t), r: t }; }).filter(Boolean); }
   function ucAcikSahip(S, kisi, iv) { const k = hsLow(kisi); return ucIsteyene(S).filter(x => hsLow(x.kisi) === k && x.v[0] <= iv[1] && x.v[1] >= iv[0]); }
   /* siki: isteyene açık yerler de dolu sayılır; kim: yeri alacak kişi (kendi açık yeri kendisine verilmez) */
   function ucDolu(S, siki, kim) {
@@ -392,6 +392,22 @@ const HatimYerAl = (function () {
       if (c <= b) D.push([c, b]);
     });
     return merge(D);
+  }
+  /* Bugün sayfası: isteyene açık yerler → { sayfa: açılan toplam sayfa, kalan: henüz başkasının almadığı, L: [{ ad: sahibi, yer, sayfa, kalan, alan: alan kişiler }] }. Sahibinde artık olmayan yer sayılmaz */
+  function ucAcikOzet_(S) {
+    const hv = hsLow(ucHavuz(S)), K = ucKayitlar(S).filter(r => r.kisi && (!hv || hsLow(r.kisi) !== hv || r.kendi === true)), D = ucDolu(S);
+    const kes = (A, B) => { const o = []; A.forEach(x => B.forEach(y => { const a = Math.max(x[0], y[0]), b = Math.min(x[1], y[1]); if (a <= b) o.push([a, b]); })); return merge(o); };
+    const boy = A => A.reduce((t, v) => t + sayfaBoyu(v[0], v[1]), 0), yuv = n => Math.round(n * 10) / 10, hepsi = [];
+    const L = ucIsteyene(S).map(x => {
+      const k = hsLow(x.kisi), A = kes([x.v], K.filter(r => hsLow(r.kisi) === k).map(recSpan)); if (!A.length) return null;
+      hepsi.push.apply(hepsi, A);
+      const al = kes(A, D), top = boy(A);
+      return { v: A[0][0], ad: x.kisi, yer: A[0][0] === x.v[0] && A[0][1] === x.v[1] ? etiket(x.r) : [].concat.apply([], A.map(v => ivRecs(v[0], v[1], ''))).map(etiket).join(', '), sayfa: yuv(top), kalan: yuv(top - boy(al)),
+        alan: K.filter(r => !r.vekil && hsLow(r.kisi) !== k && kes(al, [recSpan(r)]).length).map(r => r.kisi).filter((a, i, T) => T.indexOf(a) === i) };
+    }).filter(Boolean).sort((a, b) => a.v - b.v);
+    L.forEach(x => { delete x.v; });
+    const H = merge(hepsi), t = boy(H);
+    return { sayfa: yuv(t), kalan: yuv(t - boy(kes(H, D))), L: L };
   }
   /* Veri klasörüne bırakılan "uc-isteyene-….json" ({ "kisi": "Ad Soyad", "cuz": 7, "bas": 11, "son": 20 }): kişinin bu yeri isteyene de açılır. Kişide olmayan yer açılmaz. */
   function isteyeneAl_(ic) {
@@ -2152,6 +2168,34 @@ const HatimYerAl = (function () {
     return { L: L.map(x => ({ z: x.j.z, n: x.j.n, c: x.j.c, ben: x.ben })), v: sec ? sec.j.v : '' };
   }
 
+  // ===================== Şahsî hatim okuyanlar (oku/sahsi.js → yöneticinin "Bugün" sayfası) =====================
+  /* okuma-sahsi.json: { K: { <katlanmış ad|aracı>: { ad, z: son haber (ms), D: [telefon numaralarının özeti], no, pos, hb, son, bit, tm } } }
+     Telefon yalnız kişi izin verdiyse gönderir; izin kalkınca ya da hatim silinince o telefon kaydı siler. SAHSI_GUN gün haber gelmeyen silinir.
+     sahsiListe yalnız yönetici şifresiyle. */
+  const SAHSI_DOSYA = 'okuma-sahsi.json', SAHSI_GUN = 120, SAHSI_EN = 1000;
+  function sahsiOku_() { const f = dosya_('dosya_okusahsi', SAHSI_DOSYA); let d = null; if (f) { props_().setProperty('dosya_okusahsi', f.getId()); d = JSON.parse(f.getBlob().getDataAsString('UTF-8')); } d = d && typeof d === 'object' ? d : {}; d.K = d.K || {}; return d; }
+  function sahsiSakla_(d) { const f = dosya_('dosya_okusahsi', SAHSI_DOSYA) || klasor_().createFile(SAHSI_DOSYA, '{}', 'application/json'); props_().setProperty('dosya_okusahsi', f.getId()); f.setContent(JSON.stringify(d)); }
+  function sahsi_(b) {
+    const taze = x => x.z > Date.now() - SAHSI_GUN * 864e5;
+    if (b.op === 'sahsiListe') {
+      if (!sifreDogru_(b.k)) return { error: 'auth' };
+      const K = sahsiOku_().K; return { ok: true, L: Object.keys(K).map(k => K[k]).filter(taze).map(x => ({ ad: x.ad, no: x.no, pos: x.pos, hb: x.hb, son: x.son, bit: x.bit, tm: x.tm })) };
+    }
+    const temiz = x => hsTemiz(String(x || '').replace(/[<>]/g, '').slice(0, 80)), ad = temiz(b.ad), a = temiz(b.a), d = String(b.d || '');
+    if (ad.length < 2 || !/^[0-9a-f]{32}$/.test(d)) return { error: 'Geçersiz işlem' };
+    const k = gencKat_(ad) + '|' + gencKat_(a), o = yedekOzet_(d).slice(0, 16);
+    return IC.kilitle_(() => {
+      const S = sahsiOku_(), e = Object.prototype.hasOwnProperty.call(S.K, k) ? S.K[k] : null;
+      if (b.op === 'sahsiSil') { if (e && e.D.indexOf(o) >= 0) { delete S.K[k]; sahsiSakla_(S); } return { ok: true }; }
+      if (b.op !== 'sahsiYaz') return { error: 'Geçersiz işlem' };
+      const v = b.v || {}, say = (x, enCok) => Math.max(0, Math.min(enCok, Math.round(+x) || 0));
+      Object.keys(S.K).forEach(x => { if (!taze(S.K[x])) delete S.K[x]; });
+      if (!e && Object.keys(S.K).length >= SAHSI_EN) return { error: 'Liste dolu' };
+      S.K[k] = { ad: a ? a + ' (' + ad + ')' : ad, z: Date.now(), D: [o].concat(((e && e.D) || []).filter(x => x !== o)).slice(0, 4), no: Math.max(1, say(v.no, 999)), pos: say(v.pos, 604), hb: say(v.hb, 99999), son: say(v.son, 99999), bit: say(v.bit, 99999), tm: v.tm ? 1 : 0 };
+      sahsiSakla_(S); return { ok: true };
+    });
+  }
+
   // ===================== Aile takibi: ebeveyn, çocuğunun okumasını görür (oku/aile.js) =====================
   /* okuma-aile.json: { B: { <bağlantı no>: { s: çocuğun telefonundaki anahtarın özeti, t: kuruluş (ms), son: son gönderim (ms),
        v: [{ h: ebeveynin anahtarının özeti, g: son baktığı gün }], G: { <gün no>: { o: [[kitap, bölüm, sn]], i: [[pano, yer, ilk gün, son gün, işaretli mi, beklenen sn, okunan sn (sayfa başına sınırlı), geçen sn, sayfa, bakılan sayfa, kaçıncı sn'de işaretlendi (-1: bilinmiyor)]] } } } } }
@@ -2747,7 +2791,7 @@ const HatimYerAl = (function () {
     return { ok: true, sonuc: sonuc };
   }
 
-  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'duyuruAnahtar', 'duyuruKayit', 'duyuruSil', 'duyuruPush', 'duyuruGor', 'duyuruGiden', 'duyuruYaz', 'duyuruYazisma', 'duyuruYazGor', 'duyuruYazSil', 'duyuruGeriAl', 'duyuruHal', 'duyuruKisiler', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'yedekYaz', 'yedekOku', 'yedekSil', 'anaIsaret', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
+  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'duyuruAnahtar', 'duyuruKayit', 'duyuruSil', 'duyuruPush', 'duyuruGor', 'duyuruGiden', 'duyuruYaz', 'duyuruYazisma', 'duyuruYazGor', 'duyuruYazSil', 'duyuruGeriAl', 'duyuruHal', 'duyuruKisiler', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'yedekYaz', 'yedekOku', 'yedekSil', 'sahsiYaz', 'sahsiSil', 'sahsiListe', 'anaIsaret', 'hatimBilgi', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
@@ -2982,6 +3026,7 @@ const HatimYerAl = (function () {
       const T = ((S.docs['rehber/telefonlar'] || {}).liste) || {}, hv = hsLow(ucHavuz(S)), dl = ucDolu(S);
       const bc = ucBosCuzler(dl), kc = J.filter(j => kesisir(dl, j.a, j.b) && !kapsar(dl, j.a, j.b)).map(j => j.n);
       out.ozet = { bosCuz: bc, kismiCuz: kc, tamCuz: 30 - bc.length - kc.length };
+      if (!y) out.acik = ucAcikOzet_(S);
       const G = { baslik: '', yerler: [] };
       ucKayitlar(S).filter(r => String(r.kisi || '').trim() && (!hv || hsLow(r.kisi) !== hv || r.kendi === true))
         .sort((x, y) => recSpan(x)[0] - recSpan(y)[0])
@@ -3211,6 +3256,7 @@ const HatimYerAl = (function () {
     if (b.op === 'smsGecit') return smsGecit_(b);
     if (/^aile/.test(b.op)) return aile_(b);
     if (/^yedek/.test(b.op)) return yedek_(b);
+    if (/^sahsi/.test(b.op)) return sahsi_(b);
     if (b.op === 'anaIsaret') return anaIsaret_(b);
     if (b.op === 'okundu') return okundu_(b);
     if (b.op === 'okumaIsaret') return okumaIsaret_(ic, b);

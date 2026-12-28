@@ -1,5 +1,6 @@
 /* Hatim Panoları – okuma uygulaması: Şahsî Kur'an Hatmi
- * Kişinin yalnız kendisi için takip ettiği hatim. Panoya gitmez; bütün bilgisi bu telefonda (hp_sahsi) durur.
+ * Kişinin yalnız kendisi için takip ettiği hatim. Panoya gitmez; planı bu telefonda (hp_sahsi) durur.
+ * İsmiyle giren kişi izin verdiyse (S.gor: 1) yöneticinin "Bugün" sayfası için kısa özeti sunucuya gider (gonder → Hatimyeral.gs sahsi_).
  * "Hatim al" sayfasından oluşturulur; oluşturulunca ana ekranda kartı görünür (kayıtlı ve kayıtsız girişte).
  * İki okuma şekli:
  *   – Süreye göre: "30 günde", "2 ayda"… → uygulama her okuma gününe düşen sayfaları kendisi hesaplar.
@@ -54,7 +55,7 @@
      S = { mod: "sure"|"miktar", n, br: "gun"|"hafta"|"ay", ol: "sayfa"|"hizip"|"cuz", gun: [7 × 0/1],
            bas: planın başladığı gün, p0: planın başladığı sayfa, son: (süreye göre) bitiş günü,
            tm: 1 → cüzün ortasından başlanmışsa miktar sayfa olarak tam sayılır (eski planlarda yok; hesapları değişmesin),
-           pos: okunan son sayfa, hb: hatmin başladığı gün, no: kaçıncı hatim, tamam: bittiği gün, atla: okunmadan geçilen yerler (gecmis), kg: okunmamışların en son sorulup geçildiği gün, gecmis: [{no, b, s}] } */
+           pos: okunan son sayfa, hb: hatmin başladığı gün, no: kaçıncı hatim, tamam: bittiği gün, atla: okunmadan geçilen yerler (gecmis), kg: okunmamışların en son sorulup geçildiği gün, okG: en son "Okudum" denen gün, gor: hatim düzenleyicisi görsün mü (1 | 0; yoksa henüz sorulmadı), gecmis: [{no, b, s}] } */
   var gunluk = function (S) { return S.mod === "sure" || S.br === "gun"; };
   var okGunu = function (S, d) { return !gunluk(S) || !!(S.gun || [])[hg(d)]; };
   function gunSay(S, a, b) { var n = 0; for (var d = a; d <= b; d++) if (okGunu(S, d)) n++; return n; }
@@ -155,6 +156,7 @@
     "#shSoru:has(.okt,.okl){align-items:center}" +   /* okundu / okunmamış yer penceresi sayfanın ortasında */
     "#shSoru .okl{border-top:1px solid var(--cizgi);max-height:38vh;overflow:auto}#shSoru .okl>*{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px dashed var(--cizgi)}" +
     "#shSoru .okl b{flex:1;min-width:0}#shSoru .okl small{color:var(--soft);font-size:.9rem}#shSoru .okl input{width:22px;height:22px;flex:none;accent-color:#245e4a}" +
+    "#shSoru label.sr{cursor:pointer}#shSoru label.sr small{display:block;font-weight:500;color:var(--soft);font-size:.85rem}#shSoru label.sr input{width:22px;height:22px;flex:none;accent-color:#245e4a}" +
     "#shSoru .d button:disabled{opacity:.5}#shSoru .ince{display:block;margin:12px auto 0;border:0;background:none;color:var(--soft);font:inherit;font-size:.9rem;text-decoration:underline;cursor:pointer}" +
     "#shKart .ek.gr{color:#a3341f}[data-theme=dark] #shKart .ek.gr{color:#ffb4ab}";
   document.head.appendChild(css);
@@ -162,6 +164,30 @@
   soru.addEventListener("click", function (e) { if (e.target === soru) kapa(); });
   function ac(html) { soru.firstElementChild.innerHTML = html; soru.hidden = false; [].forEach.call(soru.querySelectorAll("[data-x]"), function (b) { b.onclick = kapa; }); }
   function kapa() { soru.hidden = true; }
+
+  /* ---------- hatim düzenleyicisine kısa özet ----------
+     Yalnız isimle girilmişse ve kişi izin verdiyse gider: kaçıncı hatim, okunan son sayfa, başlama, son okuma ve tahminî bitiş günü. Plan ayrıntısı gitmez.
+     İzin kaldırılınca ya da hatim silinince sunucudaki kayıt da silinir. hp_sahsi_gon: { k: isim, h: son gönderilen, z: ne zaman } */
+  var GON = "hp_sahsi_gon", gonZ = 0, AYLIK = 30 * 864e5;
+  var sahibi = function () { return window.HPYedek && HPYedek.sahibi ? HPYedek.sahibi() : null; };
+  function gonder() {
+    var b = sahibi(), S = oku(), G = null; if (!b || navigator.onLine === false) return;
+    try { G = JSON.parse(LSg(GON) || "null"); } catch (e) {}
+    var benim = G && G.k === b.k;
+    if (!S || S.gor !== 1) {
+      if (benim) HPYedek.post({ op: "sahsiSil", ad: b.ad, a: b.a, d: b.d }).then(function (j) { if (j.ok) LSs(GON, null); }).catch(function () {});
+      return;
+    }
+    var v = { no: S.no || 1, pos: S.pos || 0, hb: S.hb || S.bas, son: S.okG || 0, bit: S.tamam || bitis(S), tm: S.tamam ? 1 : 0 }, h = JSON.stringify(v);
+    if (benim && G.h === h && Date.now() - G.z < AYLIK) return;   /* değişmese de ayda bir yenilenir: sunucu uzun süre haber gelmeyeni siler */
+    HPYedek.post({ op: "sahsiYaz", ad: b.ad, a: b.a, d: b.d, v: v }).then(function (j) { if (j.ok) LSs(GON, JSON.stringify({ k: b.k, h: h, z: Date.now() })); }).catch(function () {});
+  }
+  function gonderSonra() { clearTimeout(gonZ); gonZ = setTimeout(gonder, 1500); }
+  /* önceden kurulmuş hatimde karta ilk dokunuşta bir kez sorulur; cevap verilmeden hiçbir şey gitmez */
+  function gorSor(S, devam) {
+    ac("<h3>" + esc(AD()) + '</h3><p>Hatim düzenleyicisi şahsî hatim okuduğunuzu, kaldığınız sayfayı, başlama, son okuma ve bitiş gününüzü görebilsin mi? Diğer okuyuculara gösterilmez; Ayarlar\'dan değiştirebilirsiniz.</p><div class="d">' + dg("data-g1", "Görebilir", "ana") + dg("data-g0", "Görmesin") + "</div>");
+    [1, 0].forEach(function (n) { soru.querySelector("[data-g" + n + "]").onclick = function () { S.gor = n; sakla(S); kapa(); gonderSonra(); devam(); }; });
+  }
 
   /* ---------- kurulum / ayar penceresi ---------- */
   function kur(bitince) {
@@ -183,6 +209,7 @@
       else h += '<div class="sr"><span>Ne kadar</span>' + sec("br", [["gun", "günde"], ["hafta", "haftada"], ["ay", "ayda"]], mBr) + '<input data-i="n" type="number" inputmode="numeric" min="1" max="604" value="' + miktarN + '">' + sec("ol", [["sayfa", "sayfa"], ["hizip", "hizip"], ["cuz", "cüz"]], S.ol) + "</div>";
       if (S.mod === "sure" || mBr === "gun") h += '<div class="sr" style="display:block"><span style="display:block;margin-bottom:6px">Okuma günleri</span><div class="gn">' +
         GUN.map(function (g, i) { return '<button type="button" data-g="' + i + '" aria-pressed="' + !!S.gun[i] + '">' + g + "</button>"; }).join("") + "</div></div>";
+      if (sahibi()) h += '<label class="sr"><span>Hatim düzenleyicisi görebilsin<small>İsminiz, kaldığınız sayfa, başlama, son okuma ve bitiş günü; diğer okuyucular görmez</small></span><input data-gor type="checkbox"' + (S.gor === 0 ? "" : " checked") + "></label>";
       h += '<p class="oz" data-oz></p><p class="hata" data-h></p><div class="d"><button type="button" class="ana" data-ok>' + (yeni ? "Oluştur" : "Kaydet") + "</button>" +
         '<button type="button" data-x>Vazgeç</button>' + (yeni ? "" : '<button type="button" class="sil" data-sil>Hatmi sil</button>') + "</div>";
       ac(h);
@@ -202,6 +229,7 @@
       if (n) { if (S.mod === "sure") sureN = Math.floor(+n.value) || 0; else miktarN = Math.floor(+n.value) || 0; }
       if (br) { if (S.mod === "sure") sureBr = br.value; else mBr = br.value; }
       if (ol) S.ol = ol.value;
+      var gr = soru.querySelector("[data-gor]"); if (gr) S.gor = gr.checked ? 1 : 0;
     };
     /* kutulardan geçerli bir plan */
     var plan = function () {
@@ -262,6 +290,7 @@
      önceki günlerden okunmamış yer varsa (günde bir kez, şeritten gelince her zaman) pencere; bugünkü okunmuşsa sıradaki teklif edilir */
   function kartTik(hep) {
     var S = oku(); if (!S) return;
+    if (S.gor == null && sahibi()) return gorSor(S, function () { kartTik(hep); });
     var d = durum(S), L = gecmis(S);
     if (d.bitti) return bittiSor(S);
     if (L.length && (hep === true || S.kg !== bugun())) return gecmisSor(S, d, L);
@@ -365,11 +394,11 @@
     if (hedefE && hedefE.parentNode === ana) ana.insertBefore(k, hedefE); else ana.appendChild(k);
     yerlesiyor = false;
   }
-  function kartYenile() { var e = document.getElementById("shKart"), u = document.getElementById("kUyari"); if (u && (e || oku())) u.remove(); if (e) e.remove(); yerlestir(); if (window.HPBild && HPBild.durumYaz) try { HPBild.durumYaz(); } catch (x) {} }
+  function kartYenile() { var e = document.getElementById("shKart"), u = document.getElementById("kUyari"); if (u && (e || oku())) u.remove(); if (e) e.remove(); yerlestir(); gonderSonra(); if (window.HPBild && HPBild.durumYaz) try { HPBild.durumYaz(); } catch (x) {} }
   (function () {
     var ana = document.getElementById("liste"); if (!ana) return;
     new MutationObserver(function () { setTimeout(yerlestir, 0); }).observe(ana, { childList: true });
-    setTimeout(yerlestir, 0);
+    setTimeout(yerlestir, 0); setTimeout(gonder, 5000);
     /* okuma sayfasındaki "Sonraki sayfaları oku": sıradaki yer hemen açılır (önceden okunan sayfalar ilerleme olarak sayılır) */
     if (location.hash === "#shOncekiler") {   /* "Sıradaki okunmamış yeri oku" */
       try { history.replaceState(history.state, "", location.href.split("#")[0]); } catch (e) {}

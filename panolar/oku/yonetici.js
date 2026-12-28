@@ -234,6 +234,32 @@
     ic.querySelector("[data-ok]").onclick = function () { cerceve(PANO_URL[p] + "?bolum=okuozet", "Okuma özeti"); };
   }
 
+  /* ---------- Şahsî hatim okuyanlar: ismiyle girip görülmesine izin verenler (sahsi.js gonder → Hatimyeral.gs sahsi_) ----------
+     L: [{ ad, no: kaçıncı hatim, pos: okunan son sayfa, hb: başlama, son: son Okudum, bit: (tahminî) bitiş, tm: tamamladı }]; günler 1970'ten beri gün sayısı */
+  var gunNo = function () { var d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+  var gunYazi = function (n) { var x = new Date(n * 864e5); return ("0" + x.getUTCDate()).slice(-2) + "." + ("0" + (x.getUTCMonth() + 1)).slice(-2) + "." + x.getUTCFullYear(); };
+  var sahsiOkudu = function (x) { return x.son >= gunNo(); };
+  function sahsiSayfa() {
+    var d = katman("Şahsî Kur'an Hatmi"), gv = d.querySelector(".gv"); gv.innerHTML = '<div class="ic"><p class="msj">Yükleniyor…</p></div>'; document.body.appendChild(d);
+    var ic = gv.firstChild, NOT = '<p class="msj">İsmiyle girip görülmesine izin verenler çıkar.</p>';
+    post({ op: "sahsiListe", k: LSg("hp_key") }).then(function (j) {
+      if (!j || !Array.isArray(j.L)) { ic.innerHTML = '<p class="msj">' + esc(j && j.error === "auth" ? "Panoların şifresi kabul edilmedi." : (j && j.error) || "Bilgi alınamadı.") + "</p>"; return; }
+      var L = j.L.sort(function (a, b) { return b.son - a.son || a.ad.localeCompare(b.ad, "tr"); });
+      if (!L.length) { ic.innerHTML = '<p class="msj">Henüz kimse görünmüyor.</p>' + NOT; return; }
+      ic.innerHTML = '<div class="oz"><span>' + L.length + " <i>kişi</i></span><span>✓ " + L.filter(sahsiOkudu).length + " <i>bugün okudu</i></span></div>" + '<div class="ls">' + L.map(function (x, i) {
+        return '<button type="button" class="ks" data-g="' + i + '"><span class="n">' + esc(x.ad) + "<small>" + (x.tm ? x.no + ". hatmi tamamladı" : !x.pos ? "Yeni başladı" : x.pos + ". sayfa · " + Math.min(30, Math.floor((x.pos - 1) / 20) + 1) + ". cüz · %" + Math.floor(x.pos / 604 * 100)) +
+          '</small></span><span class="o' + (sahsiOkudu(x) ? " bg" : "") + '" title="Son Okudum">' + (sahsiOkudu(x) ? "✓ bugün" : x.son ? gunYazi(x.son).slice(0, 5) : "–") + "</span></button>";
+      }).join("") + "</div>" + NOT;
+      var yer = function (b) { return b && L[+b.getAttribute("data-g")]; };
+      basiliTut(ic, function (t) { var x = yer(t.closest(".ks[data-g]")); return x && x.ad; });
+      ic.onclick = function (e) {
+        var kr = e.target.closest("[data-kart]"); if (kr) return kisiKarti(kr.getAttribute("data-kart"));
+        var b = e.target.closest(".ks[data-g]"), x = yer(b), V = {}; if (!x) return; try { V = JSON.parse(LSg("hp_istat") || "{}") || {}; } catch (z) {}
+        detayAc(ic, b, x.ad, "<p><span>" + x.no + ". şahsî hatmi</span><small>" + (x.hb ? gunYazi(x.hb) + " başladı" : "") + "</small></p>" + (x.bit ? "<p><span>" + (x.tm ? "Tamamladığı gün" : "Tahminî bitiş") + "</span><small>" + gunYazi(x.bit) + "</small></p>" : "") + yerSatir(yerleri(V, x.ad)));
+      };
+    }, function () { ic.innerHTML = '<p class="msj">Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin.</p>'; });
+  }
+
   /* ---------- Mübarek gün hatimleri: aç / kapat ---------- */
   var MB = null;   /* yönetici listesi (kapalılar dahil) */
   function mhSifre(sor) {
@@ -299,6 +325,7 @@
       ad.classList.add("yonA"); ad.setAttribute("role", "button"); ad.tabIndex = 0;
       ad.onclick = function () { hatimSayfa(p, ad.textContent); };
     });
+    var sh = ic.querySelector("[data-sh] .satir .ad"); if (sh && !sh.classList.contains("yonA")) { sh.classList.add("yonA"); sh.setAttribute("role", "button"); sh.tabIndex = 0; sh.onclick = sahsiSayfa; }
     mubarekDuzen(ic);
     if (MB === null) { MB = []; mbListe().then(function (L) { if (L) { var y = document.getElementById("yeral"); if (y && !y.hidden) mubarekDuzen(y.querySelector(".ic")); } }); }
   }
@@ -693,7 +720,7 @@
       return { t: g.toplam, d: g.dolu, b: g.baslik || "", y: L, g: j.bugun }; });
   }
   function istatistik() {
-    var d = katman("Bugün"), gv = d.querySelector(".gv"), us = d.querySelector(".ust"), ic, V = {}, acik = "", htAcik = false, acKisi = "", hata = 0, kal = HTM.length + 1;
+    var d = katman("Bugün"), gv = d.querySelector(".gv"), us = d.querySelector(".ust"), ic, V = {}, acik = "", htAcik = false, acKisi = "", hata = 0, kal = HTM.length + 2;
     try { V = JSON.parse(LSg("hp_istat") || "{}") || {}; } catch (e) {}
     if (!V.L) V.L = saklanan();
     gv.innerHTML = '<div class="ic"></div>'; ic = gv.firstChild; document.body.appendChild(d);
@@ -727,8 +754,18 @@
         var yz = j[0] && j[0].oz ? j[0].oz : dolu + "/" + top + " dolu" + (top > dolu ? " · " + (top - dolu) + " boş" : "");
         hs++; HH += '<button type="button" class="ks" data-h="' + x[0] + '"><span class="n">' + esc(x[1]) + "<small>" + yz + " · " + n + ' kişi</small><span class="cb"><i style="width:' + (n ? Math.round(o / n * 100) : 0) + '%"></i></span></span><span class="o">✓ ' + o + "/" + n + "<br>" + s[1] + '</span><span class="sy">›</span></button>';
       });
+      if (V.sahsi) { var so = V.sahsi.filter(sahsiOkudu).length, sn = V.sahsi.length;
+        hs++; HH += '<button type="button" class="ks" data-sahsi><span class="n">Şahsî Kur\'an<small>' + (sn ? sn + " kişi" : "Henüz kimse görünmüyor") + '</small><span class="cb"><i style="width:' + (sn ? Math.round(so / sn * 100) : 0) + '%"></i></span></span><span class="o">✓ ' + so + "/" + sn + '<br>bugün</span><span class="sy">›</span></button>'; }
       /* Hatimler açılır düğmesi: ötekilerden ayrı açılıp kapanır (uzun liste kapanınca sayfa kaymasın) */
       if (HH) HH = '<div class="ls htL"><button type="button" class="ks' + (htAcik ? " acik" : "") + '" data-ht aria-expanded="' + htAcik + '">' + simge("📖") + '<span class="n">Hatimler<small>Dolu yerler ve okuma durumu</small></span><span class="sy">' + hs + '</span></button><div class="htA"' + (htAcik ? "" : " hidden") + ">" + HH + "</div></div>";
+      /* yeri kendisinde dururken başkasına da verilebilen yerler (Üç Aylar panosu: "İsteyene de ver"); eski sunucu bu bilgiyi göndermez, bölüm çıkmaz */
+      var AC = V.ucaylar && V.ucaylar[0] && V.ucaylar[0].ac;
+      if (AC) {
+        var gl = h, syf = function (n) { return String(n).replace(".", ",") + " sayfa"; }, durum = function (x) { return x.kalan >= x.sayfa ? "" : x.kalan > 0 ? syf(x.kalan) + " boşta" : "boşta yer kalmadı"; };
+        h = '<div class="ls htL">';
+        satir("acik", "🆕", "Başkalarının alımına açılan yerler", AC.L.map(function (x) { return [x.ad, x.yer + (x.yer.indexOf("sayfa)") < 0 ? ", " + syf(x.sayfa) : "") + (x.alan.length ? " · " + x.alan.join(", ") + " aldı" : "") + (x.kalan < x.sayfa && x.kalan > 0 ? ", " + durum(x) : "")]; }), AC.L.length ? "Üç Aylar · toplam " + syf(AC.sayfa) + ", " + (durum(AC) || "hepsi boşta") : "Açılan yer yok");
+        HH += h + "</div>"; h = gl;
+      }
       var A = Object.keys(K).map(function (a) { return K[a]; }).sort(function (a, b) { return a.ad.localeCompare(b.ad, "tr"); });
       var genc = '<button type="button" class="ks" data-genc>' + simge("🌱") + '<span class="n">Gençler<small>Tahminî okuma takibi</small></span><span class="sy">›</span></button>';
       /* üst kart: günün satırları tek listede; takip isteyen bilgi başta durur */
@@ -768,12 +805,13 @@
       if (b.hasAttribute("data-k")) { var ad = b.getAttribute("data-k"); acKisi = detayAc(ic, b, ad, ayrinti(ad)) ? ad : ""; return; }
       if (b.hasAttribute("data-yer")) return bildirimler({ t: "yer", g: gunu(Date.now()) });
       if (b.hasAttribute("data-genc")) return gencler();
+      if (b.hasAttribute("data-sahsi")) return sahsiSayfa();
       if (b.hasAttribute("data-ht")) { htAcik = !htAcik; yaz(); return; }
       var p = b.getAttribute("data-h"), s = b.getAttribute("data-s");
       if (p) return hatimSayfa(p, HTM.filter(function (x) { return x[0] === p; })[0][1] + " Hatmi");
       if (s && b.nextElementSibling) { acik = acik === s ? "" : s; acKisi = ""; yaz(); }
     };
-    function bitti() { if (--kal === 0) { yn.remove(); var y = {}; HTM.forEach(function (x) { if (V[x[0]]) y[x[0]] = V[x[0]]; }); LSs("hp_istat", JSON.stringify(y)); } tazele(); }
+    function bitti() { if (--kal === 0) { yn.remove(); var y = {}; HTM.forEach(function (x) { if (V[x[0]]) y[x[0]] = V[x[0]]; }); if (V.sahsi) y.sahsi = V.sahsi; LSs("hp_istat", JSON.stringify(y)); } tazele(); }
     /* parmak ekrandayken liste yeniden çizilmez (dokunulan satır silinip dokunma kaybolmasın); parmak kalkınca çizilir */
     var basili = false, bekleyen = false;
     function tazele() { if (basili) { bekleyen = true; return; } bekleyen = false; if (d.isConnected) yaz(); }
@@ -785,8 +823,10 @@
     }
     yaz();
     al({ op: "talepListe" }, function (j) { V.L = j.liste || []; });
+    post({ op: "sahsiListe", k: LSg("hp_key") }).then(function (j) { if (j && Array.isArray(j.L)) V.sahsi = j.L; }, function () {}).then(bitti);   /* yeni sunucu gelene kadar satır çıkmaz, hata yazılmaz */
     HTM.forEach(function (x) { al({ op: "hatimBilgi", pano: x[0] }, function (j) {
       V[x[0]] = ozetle(j);
+      if (j.acik) V[x[0]][0].ac = j.acik;
       if (j.ozet) V[x[0]][0].oz = j.ozet.tamCuz + " dolu · " + j.ozet.kismiCuz.length + " kısmen · " + j.ozet.bosCuz.length + " boş cüz";
     }); });
   }

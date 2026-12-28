@@ -254,5 +254,7 @@ window.HPYedek = (function () {
     document.addEventListener("visibilitychange", function () { bak(); });
     addEventListener("pageshow", function (e) { if (e.persisted) bak(); });   /* okumadan geri dönülünce */
   }
-  return { durum: durum, panel: panel };
+  /* telefondaki kayıtlar şu anki isme aitse { ad, a, k, d }; isim yeni değiştiyse ya da başka isimle bakılıyorsa null (oku/sahsi.js gonder) */
+  function sahibi() { var o = kayit(), b = kim(); return b && !deneme() && o.s === sahip(b.k) && !(o.m && Date.now() - o.m < GUN) ? { ad: b.ad, a: b.a, k: b.k, d: numara() } : null; }
+  return { durum: durum, panel: panel, sahibi: sahibi, post: post };
 })();
