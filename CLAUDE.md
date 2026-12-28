@@ -20,7 +20,7 @@ Aynı işin ara adımlarını tek satırda topla. Dosya herkese açık: isim, te
 ## "Oraya git" düğmesi
 Kullanıcı yenilik haberinden değişikliğin yapıldığı yeri doğrudan açmak istiyor (28.12.2026). Açılacak bir yeri olan her değişikliğe `git` alanı ekle; altında "Oraya git ›" çıkar (oku/git.js). Aynı alan `degisiklik.json` satırında, bildirim-kuyruk dosyasında (haberde ve yayın sorusunda; yayın sorusundaki, açılınca değişiklik listesinin satırına geçer) ve `yenilik.json` satırında geçerlidir:
 - Sayfa: panolar/ klasörüne göre adres: `"risale-oku/?k=lemalar&s=241"` (Risale'de bir ayar ya da özellik: `"risale-oku/?k=sozler&oz=dinle"`), `"kuran-oku/?ts=sabah&iz=serbest"`, `"vakit/"`, `"ucaylar/"`. `geri` yazma, kendisi eklenir.
-- Ana ekrandaki pencere: `"oku/#git=bugun"`. Adlar git.js'te: bugun, gencler, bildirimler, mesajgonder, mesajlar, degisiklikler, risale, evrad, kuran, hizb, hizbk, tesbihat, ara ve ayarlar (sure, ton, gecis, titresim, satir, yazi gibi; tam liste git.js: OZEL).
+- Ana ekrandaki pencere: `"oku/#git=bugun"`. Adlar git.js'te: bugun, gencler, bildirimler, mesajgonder, mesajlar, claude, degisiklikler, risale, evrad, kuran, hizb, hizbk, tesbihat, ara ve ayarlar (sure, ton, gecis, titresim, satir, yazi gibi; tam liste git.js: OZEL).
 Yeni bir pencere yapınca adını git.js'e ekle. Değişikliğin tam yerini seç, yakın bir sayfayı değil; açılacak yeri yoksa (her yerde geçerli bir düzeltme) yazma. Kişi adı içeren adres yazma. Yayın sorusunda düğme çıkmaz (değişiklik henüz açılmamıştır). denetim.js yerleri denetler.
 
 # Yenilik kartları (okuyuculara)
