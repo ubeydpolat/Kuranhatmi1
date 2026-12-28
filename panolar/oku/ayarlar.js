@@ -12,6 +12,7 @@ window.HPAyarlar = (function () {
   var gecis = function () { var v = al("hp_gecis"); return GECIS.some(function (g) { return g[0] === v; }) ? v : ILK_GECIS; };
   var hiz = function () { var v = Math.round(+al("hp_gecis_hiz")); return v >= 1 && v <= HIZ_EN ? v : 5; };
   var yan = function () { var v = al("hp_cevir_yan"); return v === "1" || (v !== "0" && ILK_YAN); };
+  var satKay = function () { return al("hp_satir_kay") !== "0"; };   /* yukarı-aşağı çekince satır satır kayma */
   var tam = function () { return al("hp_tam_sayfa") === "1"; };
   var tamR = function () { return al("hp_tam_sayfa_r") === "1"; };   /* Risale: tam ekran sayfa */
   var tamSor = function () { var v = al("hp_tam_sor"); return v === "ac" || v === "yok" ? v : "sor"; };   /* yazıya iki kez dokununca (tamsor.js) */
@@ -49,11 +50,13 @@ window.HPAyarlar = (function () {
     ic.innerHTML = '<div class="aySec">' + GECIS.map(function (g) { return '<button type="button" data-g="' + g[0] + '">' + g[1] + "</button>"; }).join("") + "</div>" +
       '<div class="ayHiz"><span>Hız</span><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite"></b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div>' +
       '<div class="aySec"><button type="button" data-y="0">↕ Yukarı-aşağı çevir</button><button type="button" data-y="1">↔ Sağa-sola çevir</button></div>' +
+      '<div class="aySec tek"><button type="button" data-k="1">↕ Satır satır kaydırma: <span></span></button></div>' +
       '<div class="aySec tek"><button type="button" data-t="1">Kur\'an\'da tam mushaf sayfası: <span></span></button><button type="button" data-r="1">Risale\'de tam sayfa: <span></span></button></div>' +
       '<div class="ayAlt">Yazıya iki kez dokununca tam sayfa</div><div class="aySec uc"><button type="button" data-q="sor">Sorsun</button><button type="button" data-q="ac">Hemen açılsın</button><button type="button" data-q="yok">Açılmasın</button></div>' +
       bilgi("5 / 20", '<span class="ayT"></span>');
     var yaz = function () {
-      sec(ic, "g", gecis()); sec(ic, "y", yan() ? 1 : 0); sec(ic, "t", tam() ? 1 : 0); sec(ic, "r", tamR() ? 1 : 0); sec(ic, "q", tamSor());
+      sec(ic, "g", gecis()); sec(ic, "y", yan() ? 1 : 0); sec(ic, "k", satKay() ? 1 : 0); sec(ic, "t", tam() ? 1 : 0); sec(ic, "r", tamR() ? 1 : 0); sec(ic, "q", tamSor());
+      ic.querySelector("[data-k] span").textContent = satKay() ? "Açık" : "Kapalı";
       ic.querySelector("[data-t] span").textContent = tam() ? "Açık" : "Kapalı";
       ic.querySelector("[data-r] span").textContent = tamR() ? "Açık" : "Kapalı";
       ic.querySelector(".ayT").textContent = tam() || tamR() ? "Okurken ekrana dokunun, en üstte çıkan sayfa numarasına basılı tutun." : "Okurken en üstteki sayfa numarasına basılı tutun.";
@@ -66,6 +69,7 @@ window.HPAyarlar = (function () {
       if (b.dataset.g) koy("hp_gecis", b.dataset.g);
       else if (b.dataset.h) koy("hp_gecis_hiz", Math.max(1, Math.min(HIZ_EN, hiz() + +b.dataset.h)));
       else if (b.dataset.y) koy("hp_cevir_yan", b.dataset.y);
+      else if (b.dataset.k) koy("hp_satir_kay", satKay() ? "0" : "1");
       else if (b.dataset.t) koy("hp_tam_sayfa", tam() ? "0" : "1");
       else if (b.dataset.r) koy("hp_tam_sayfa_r", tamR() ? "0" : "1");
       else if (b.dataset.q) koy("hp_tam_sor", b.dataset.q);
@@ -118,7 +122,7 @@ window.HPAyarlar = (function () {
     var P = A.pencere("⚙️ Ayarlar", 1), alt = function (r, f) { var s = r.querySelector("small"); return function () { s.textContent = f(); }; };
     P.ic.appendChild(A.satir("🎨", "Renk tonu ve arka plan", null, function () { if (window.HPTonPencere) HPTonPencere(bilgi("🌙", "Üstteki gece/gündüz düğmesine basılı tutun.")); }, "Gündüz ve gece rengi, eskitme kâğıt, kendi resminiz"));
     var g = A.satir("📖", "Sayfa geçişi", null, function () { gecisPanel(A, gYaz); }, "-"), gYaz = alt(g, function () {
-      return GECIS.filter(function (x) { return x[0] === gecis(); })[0][1] + " · " + (yan() ? "sağa-sola" : "yukarı-aşağı"); });
+      return GECIS.filter(function (x) { return x[0] === gecis(); })[0][1] + " · " + (yan() ? "sağa-sola" : "yukarı-aşağı") + (satKay() ? "" : " · satır kaymaz"); });
     var s = A.satir("↕", "Satır arası", null, function () { satirPanel(A, sYaz); }, "-"), sYaz = alt(s, function () { return satirOzet(); });
     var h = A.satir("☰", "Satır hizalama", null, function () { hizaPanel(A, hYaz); }, "-"), hYaz = alt(h, hizaOzet);
     var n = A.satir("▤", "Renkli satır", null, function () { renkPanel(A, nYaz); }, "-"), nYaz = alt(n, renkOzet);
