@@ -128,20 +128,11 @@
     if (T.length > 1 && ios()) return "sms:/open?addresses=" + T.join(",") + "&body=" + encodeURIComponent(text || "");
     return "sms:" + T.join(",") + "?&body=" + encodeURIComponent(text || "");
   }
-  /* 📲 Uygulamaya: mesaj, kişinin okuma uygulamasında bir sonraki açılışta kart olarak görünür (L: [{n, m}]) */
   var UYG_API = "https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec";
-  function uygGonder(L) {
-    var k = LSget("hp_key", "");
-    if (!k) return Promise.reject(new Error("Yönetici şifresi bu cihazda kayıtlı değil."));
-    return fetch(UYG_API, { method: "POST", body: JSON.stringify({ op: "duyuruGonder", k: k, L: L }), redirect: "follow" })
-      .then(function (r) { return r.json(); })
-      .then(function (j) { if (!j || !j.ok) throw new Error(j && j.error === "auth" ? "Şifre tutmadı." : (j && j.error) || "Gönderilemedi."); return j; });
-  }
-  function uygBtn(b, sayi, L, bitti) {
-    if (!confirm(sayi + " kişiye mesaj okuma uygulamasında kart olarak gösterilecek (uygulamayı açınca görürler). Gönderilsin mi?")) return;
-    var y = b.textContent; b.disabled = true; b.textContent = "Gönderiliyor…";
-    uygGonder(L()).then(function () { b.textContent = "✓ Uygulamaya gitti"; if (bitti) bitti(); setTimeout(function () { b.textContent = y; b.disabled = false; }, 2500); },
-      function (e) { b.textContent = y; b.disabled = false; alert("⚠ " + (e && e.message || "Gönderilemedi.")); });
+  /* 📲 Uygulama: mesaj kişinin okuma uygulamasına gider (oku/uygmesaj.js) */
+  function uygBtn(b, L, bitti) {
+    if (!window.HPUyg || !HPUyg.olur()) return alert("⚠ Yönetici şifresi bu cihazda kayıtlı değil.");
+    HPUyg.bas(b, L(), bitti);
   }
   function call(fn, a, b, c) { try { return fn ? fn(a, b, c) : undefined; } catch (e) { return undefined; } }
   function LSget(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
@@ -425,7 +416,7 @@
     ta.addEventListener("input", guncelle);
     var isaret = function () { call(O.isaretle, n, "mesaj"); if (tkEkli()) call(O.isaretle, n, "takvim"); gonderildi(tek.ad, n); setTimeout(function () { var x = page.tek.querySelector(".hpmson"); if (x) x.replaceWith(sonYazi()); }, 300); };
     wa.addEventListener("click", function () { guncelle(); isaret(); }); sms.addEventListener("click", function () { guncelle(); isaret(); });
-    var ub = bt("📲 Uygulama", function () { guncelle(); uygBtn(ub, 1, function () { return [{ n: n, m: ta.value }]; }, isaret); }, "hpmsms hpmbig");
+    var ub = bt("📲 Uygulama", function () { guncelle(); uygBtn(ub, function () { return [{ n: n, m: ta.value }]; }, isaret); }, "hpmsms hpmbig");
     var gr = mk("div", null, "hpmr"); gr.append(wa, sms, ub);
     var sonYazi = function () { var t = gidenler(tek.ad)[n]; return mk("p", "📋 " + (tek.ad === GENEL ? YB : tek.ad) + (t ? " · ✓ " + tarihYaz(t) : ""), "hpmetk hpmson"); };
     lr.append(sonYazi());
@@ -479,6 +470,7 @@
         g.addEventListener("click", function () { gonderildi(KS.ad, n); call(O.isaretle, n, "mesaj"); setTimeout(kayitCiz, 500); });
         row.append(g);
         if (telOk(p.tel)) { var s = mk("a", "✉️", "hpmb hpmsms"); s.href = smsUrl([p.tel], t); s.title = "SMS"; s.setAttribute("aria-label", n + ": SMS ile gönder"); s.addEventListener("click", function () { gonderildi(KS.ad, n); call(O.isaretle, n, "mesaj"); setTimeout(kayitCiz, 500); }); row.append(s); }
+        var u = bt("📲", function () { uygBtn(u, function () { return [{ n: n, m: t }]; }, function () { gonderildi(KS.ad, n); call(O.isaretle, n, "mesaj"); setTimeout(kayitCiz, 1500); }); }, "hpmsms"); u.title = "Uygulama"; u.setAttribute("aria-label", n + ": uygulama içinden gönder"); row.append(u);
       }
       var x = bt(tarih ? "✕ İşaret" : "✓", function () { gonderildi(KS.ad, n, !!tarih); kayitCiz(); });
       x.title = tarih ? "Gönderildi işaretini kaldır" : "Gönderildi olarak işaretle"; x.setAttribute("aria-label", n + ": " + x.title); x.disabled = ro;
@@ -698,7 +690,7 @@
     sb = bt("✉️ SMS", function () { T.gonder = "sms"; T.atla = {}; gonderCiz(true); }, "hpmsms hpmbig");
     ub = bt("📲 Uygulama", function () {
       var S = T.sec.slice(), ad = T.ad;
-      uygBtn(ub, S.length, function () { return S.map(function (n) { return { n: n, m: kisiMetni(n) }; }); }, function () { S.forEach(function (n) { gonderildi(ad, n); call(O.isaretle, n, "mesaj"); }); });
+      uygBtn(ub, function () { return S.map(function (n) { return { n: n, m: kisiMetni(n) }; }); }, function () { S.forEach(function (n) { gonderildi(ad, n); call(O.isaretle, n, "mesaj"); }); });
     }, "hpmsms hpmbig");
     r3.append(wb, sb, ub); nodes.push(r3);
     var gArea = mk("div", null, "hpm"); gArea.id = "hpmGonder"; nodes.push(gArea);

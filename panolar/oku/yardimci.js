@@ -173,6 +173,8 @@
     var d = telHane(x.tel), m = encodeURIComponent(mesaj(x, t)), w = s.querySelector("[data-wa]"), k = s.querySelector("[data-sms]");
     if (w) w.href = "https://wa.me/" + (d.length === 10 ? "90" + d : "") + "?text=" + m;
     if (k) k.href = "sms:" + (d.length === 10 ? "+90" + d : "") + "?&body=" + m;
+    var e = s.querySelector("[data-uyg]"), u = window.HPUyg && HPUyg.dugme(x.ad, mesaj(x, t)); if (e) e.remove();   /* yalnız yönetici cihazında */
+    if (k && u) { u.setAttribute("data-uyg", ""); k.after(u); }
   }
   var GND = '<a data-wa target="_blank" rel="noopener">💬 WhatsApp</a><a data-sms>✉️ SMS</a>';
   var yerG = function (x) { var o = { pano: x.p, ad: x.ad }; for (var k in x.k) o[k] = x.k[k]; return o; };
