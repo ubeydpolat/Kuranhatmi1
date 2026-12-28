@@ -355,7 +355,7 @@
 
   /* ---------- Ana ekran üst şerit: 🔔 (Panolar düğmesinin yanında), üstünde görülmemiş bildirim sayısı ----------
      Dokununca bildirimler panoya gitmeden burada sayfa olarak açılır (panolardaki Hareketler ile aynı kayıtlar; orada da görülmüş sayılır). */
-  var zil = null, sayT = 0, TUR = { kayit: ["🆕", "yer aldı"], birak: ["🚪", "hatim bıraktı"], talep: ["🙋", "bırakmak istiyor"], ortak: ["👥", "ortak okuma"], aksaklik: ["⚠️", "aksaklık bildirdi"], genc: ["🌱", "bir süredir okumuyor"] };   /* burada olmayan tür (gorev: Claude'dan gelen 📌, mesaj: okuyucunun yazdığı) listede çıkmaz, kenardaki Mesajlar düğmesindedir (talimat.js, yazismalar.js) */
+  var zil = null, sayT = 0, TUR = { kayit: ["🆕", "yer aldı"], birak: ["🚪", "hatim bıraktı"], talep: ["🙋", "bırakmak istiyor"], ortak: ["👥", "ortak okuma"], aksaklik: ["⚠️", "aksaklık bildirdi"] };   /* burada olmayan tür (gorev: Claude'dan gelen 📌, mesaj: okuyucunun yazdığı) listede çıkmaz, kenardaki Mesajlar düğmesindedir (talimat.js, yazismalar.js) */
   /* yerin önüne hatmin adı ("Hizbü'l-Kur'an · 1. Grup, 2. sıra"); yerde zaten geçiyorsa eklenmez */
   var HATIM = { kuran: "Dönerli Kur'an", kuran30: "Aylık Kur'an", kuranhf: "Haftalık Kur'an", ucaylar: "Üç Aylar", cevsen: "Cevşen", hizbk: "Hizbü'l-Kur'an" };
   function yeri(t) { var h = HATIM[t.pano]; return h && t.yer && t.yer.indexOf(h) < 0 ? h + " · " + t.yer : t.yer || ""; }
@@ -464,7 +464,7 @@
     tar.type = "date"; tar.max = gunu(Date.now()); tar.setAttribute("aria-label", "Gün seç");
     function cip(k, ad, v, alan) { var b = document.createElement("button"); b.type = "button"; b.textContent = ad; b.onclick = function () { S[alan] = v; ciz(); degis(); }; b._v = v; k.appendChild(b); }
     cip(gk, "Hepsi", "", "g"); cip(gk, "Bugün", gunu(Date.now()), "g"); cip(gk, "Dün", dun, "g"); gk.appendChild(tar);
-    [["Hepsi", ""], ["Yer aldı", "kayit"], ["Bıraktı", "birak"], ["Alan ve bırakan", "yer"], ["Talep", "talep"], ["Aksaklık", "aksaklik"], ["Ortak okuma", "ortak"], ["Kayıt oldu", "uye"], ["Gençler", "genc"]].forEach(function (x) { cip(tk, x[0], x[1], "t"); });
+    [["Hepsi", ""], ["Yer aldı", "kayit"], ["Bıraktı", "birak"], ["Alan ve bırakan", "yer"], ["Talep", "talep"], ["Aksaklık", "aksaklik"], ["Ortak okuma", "ortak"], ["Kayıt oldu", "uye"]].forEach(function (x) { cip(tk, x[0], x[1], "t"); });
     function ciz() {
       [].forEach.call(gk.querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", b._v === S.g); });
       [].forEach.call(tk.querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", b._v === S.t); });
@@ -625,7 +625,7 @@
             if (NOT[t.id]) { w.replaceWith(notKutusu(t, NOT[t.id], kapat, function () { delete NOT[t.id]; yaz(); })); }
           } else k.onclick = function () { k.disabled = true; kapat().catch(function () { k.disabled = false; }); };
         }
-        if ((t.tur === "talep" || t.tur === "aksaklik" || t.tur === "genc") && t.isim && t.isim !== "İsimsiz okuyucu") {
+        if ((t.tur === "talep" || t.tur === "aksaklik") && t.isim && t.isim !== "İsimsiz okuyucu") {
           kd = kisiDugmeleri(t); a.appendChild(kd); if (!a.hidden) kd.bul();
         }
         b.onclick = function () { a.hidden = !a.hidden; if (kd && !a.hidden) kd.bul(); };
@@ -965,7 +965,7 @@
     };
     d.lastChild.onclick = function () {
       var S = "Selamün aleyküm.\n";
-      mesajKutusu(t.isim, [["Hatırlatma", S + (t.tur === "genc" ? "Okumanızı hatırlatmak isterim. Müsait olduğunuzda okuyabilirsiniz.\nAllah kabul etsin." : t.tur === "talep" ? "Okuma uygulamasından gönderdiğiniz taleple ilgili yazıyorum.\n" : "Okuma uygulamasından bildirdiğiniz konuyla ilgili yazıyorum.\n")]], 0, d.bul(), t.tur === "genc");
+      mesajKutusu(t.isim, [["Hatırlatma", S + (t.tur === "talep" ? "Okuma uygulamasından gönderdiğiniz taleple ilgili yazıyorum.\n" : "Okuma uygulamasından bildirdiğiniz konuyla ilgili yazıyorum.\n")]], 0, d.bul());
     };
     return d;
   }
@@ -1184,7 +1184,7 @@
     return out;
   }
   function gencler() {
-    var d = katman("Gençler"), gv = d.querySelector(".gv"), us = d.querySelector(".ust"), ic, V = {}, G = null, UY = null, TEL = {}, hata = 0, acKisi = "", kal = HTM.length + 1;
+    var d = katman("Gençler"), gv = d.querySelector(".gv"), us = d.querySelector(".ust"), ic, V = {}, G = null, TEL = {}, hata = 0, acKisi = "", kal = HTM.length + 1;
     try { V = JSON.parse(LSg("hp_istat") || "{}") || {}; } catch (e) {}
     gv.innerHTML = '<div class="ic"></div>'; ic = gv.firstChild; document.body.appendChild(d);
     var yn = document.createElement("span"); yn.className = "yen"; yn.setAttribute("role", "status"); yn.setAttribute("aria-label", "Yenileniyor"); us.appendChild(yn);
@@ -1235,7 +1235,6 @@
       else h += '<div class="ls">' + G.map(function (g) { var D = gencDurum(g, V), k = D.length ? GSIRA.filter(function (x) { return D.some(function (o) { return o.k === x; }); })[0] : "yok";
         return { g: g, D: D, k: k }; }).sort(function (a, b) { return GSIRA.indexOf(a.k) - GSIRA.indexOf(b.k) || a.g.ad.localeCompare(b.g.ad, "tr"); }).map(function (x) {
         return '<button type="button" class="ks" data-g="' + esc(x.g.ad) + '"><span>' + GD[x.k][0] + '</span><span class="n">' + esc(x.g.ad) + "<small>" + (x.D.length > 1 ? x.D.map(function (o) { return GD[o.k][0] + " " + esc(o.h_) + (o.sy ? " (" + sayfaY(o.sy) + ")" : ""); }).join(" · ") : GD[x.k][1] + (x.D[0] && x.D[0].sy ? " · " + sayfaY(x.D[0].sy) : "")) + (x.D.some(function (o) { return o.dagin; }) ? " · 👀 dikkati dağılmış" : "") + ((x.g.vk || []).length ? " · 📖 sizde de" : "") + '</small></span><span class="o">›</span></button>'; }).join("") + "</div>";
-      if (G.length && UY != null) h += '<h4>Okunmama uyarısı (🔔 Bildirimler)</h4><div class="gH">' + [[0, "Kapalı"], [2, "2 gün"], [3, "3 gün"], [5, "5 gün"], [7, "7 gün"]].map(function (x) { return '<button type="button" data-uy="' + x[0] + '" aria-pressed="' + (UY === x[0]) + '">' + x[1] + "</button>"; }).join("") + '</div>' + (UY ? '<p style="margin:8px 4px 0;font-size:.84rem;color:var(--soft)">Günlük yer ' + UY + ' gün üst üste okunmazsa, haftalık ya da aylık cüz son ' + UY + ' güne okunmadan girerse haber verilir.</p>' : "");
       if (G.length && window.HPGunOz) h += '<h4>Günlük özet bildirimi</h4><div class="gH">' + [[0, "Kapalı"], [1, "Açık"]].map(function (x) { return '<button type="button" data-goz="' + x[0] + '" aria-pressed="' + (HPGunOz.acik("genc") === !!x[0]) + '">' + x[1] + "</button>"; }).join("") + '</div><p style="margin:8px 4px 0;font-size:.84rem;color:var(--soft)">' + HPGunOz.TARIF + "</p>";
       if (G.length) h += '<p class="msj" style="margin:14px 8px;font-size:.84rem">Tahminîdir. Mushaftan okuyan okumamış görünebilir; ❗ kesin hüküm değildir.</p>';
       ic.innerHTML = h;
@@ -1245,7 +1244,7 @@
     function bul(ad) { return G.filter(function (g) { return g.ad === ad; })[0]; }
     function gelen(j) { if (!j || !j.liste) { hata = j && j.error === "auth" ? 2 : j && /işlem/i.test(j.error || "") ? 3 : j && j.error ? String(j.error) : 1; return false; } hata = 0; G = j.liste;
       try { localStorage.setItem("hp_vekil", JSON.stringify(G.filter(function (g) { return (g.vk || []).length; }).map(function (g) { return { ad: g.oku, Y: g.vk }; }))); } catch (e) {}   /* okuma sayfasındaki not */
-      UY = j.uy == null ? null : j.uy; return true; }
+      return true; }
     function gonder(govde) {
       govde.op = "gencYaz"; govde.k = LSg("hp_key"); us.appendChild(yn);
       post(govde).then(gelen, function () { hata = 1; }).then(function () { yn.remove(); if (d.isConnected) yaz(); });
@@ -1272,7 +1271,6 @@
       if (b.hasAttribute("data-vb")) return gonder({ islem: "vekilBirak", ad: acKisi });
       if (b.hasAttribute("data-tl")) { HPTelafi.ekle(bul(acKisi), +b.getAttribute("data-tl")); return yaz(); }
       if (b.hasAttribute("data-tlsor")) { HPTelafi.sor(bul(acKisi), b.getAttribute("data-tlsor") === "1"); return yaz(); }
-      if (b.hasAttribute("data-uy")) return gonder({ islem: "uyari", gun: +b.getAttribute("data-uy") });
       if (b.hasAttribute("data-goz")) { HPGunOz.sec("genc", b.getAttribute("data-goz") === "1"); return yaz(); }
       if (b.hasAttribute("data-hiz")) return gonder({ islem: "hiz", ad: acKisi, hiz: +b.getAttribute("data-hiz") });
       if (b.hasAttribute("data-cikar")) { var kim = acKisi; soru("“" + kim + "” takip listesinden çıkarılsın mı? Okuma ölçümleri silinir; hatimdeki yeri değişmez." + ((bul(kim).vk || []).length ? " Sizin yerlerinize eklenen Üç Aylar yeri sizden çıkar." : ""), "Çıkar", function () { acKisi = ""; gonder({ islem: "cikar", ad: kim }); }); }
