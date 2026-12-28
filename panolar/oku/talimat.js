@@ -19,6 +19,8 @@
    Ses ve titreşim: uygulama açıkken yeni haber gelince kısa bir zil sesi ve titreşim (HPHaberSes; 🔔 sayısı artınca yonetici.js de çağırır).
    Aynı haber sayfa değişince yeniden çalmaz (hp_tl_ses). Pencerenin altından kapatılır (hp_ses_kapali): web sayfası telefonun sessizde
    olduğunu bilemez. Uygulama kapalıyken gelen telefon bildiriminin sesi ayrıdır (sw.js: push), bundan etkilenmez.
+   "Claude'da konuş" (2026-12-28, kullanıcı istedi): Claude projesini açar, orada Claude'un kendi ses tuşuyla konuşulur (o tuş buraya konamıyor).
+   Yazılmakta olan yazı kutuda durur.
    HPSecili (risale-oku): araç çubuğuyla seçilmiş metin { s: sayfa, m: metin }. */
 (function () {
   "use strict";
@@ -26,10 +28,12 @@
   var LSs = function (k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); return true; } catch (e) { return false; } };
   if (!LSg("hp_key") || window.top !== window || window.HP_PANO_ONIZ || document.getElementById("hpTl")) return;
   var KOK = ((document.currentScript || {}).src || "").replace(/[^\/]*$/, "");   /* oku/ klasörü: json dosyaları buradan */
-  if (!window.HPGit) { var gs = document.createElement("script"); gs.src = KOK + "git.js?v=20261228a"; document.head.appendChild(gs); }   /* mesajlardaki "Oraya git" düğmesi */
+  if (!window.HPGit) { var gs = document.createElement("script"); gs.src = KOK + "git.js?v=20261228b"; document.head.appendChild(gs); }   /* mesajlardaki "Oraya git" düğmesi */
   var PROJE = "https://claude.ai/code/project/chan_01Me72JYtKRCrR1Y2HjKrJaQ";
   var liste = function () { try { var L = JSON.parse(LSg("hp_tl_liste")); return Array.isArray(L) ? L : []; } catch (e) { return []; } };
   var BALON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.500h16a1.500 1.500 0 0 1 1.500 1.500v9.500a1.500 1.500 0 0 1-1.500 1.500h-9L6 21v-4H4a1.500 1.500 0 0 1-1.500-1.500V6A1.500 1.500 0 0 1 4 4.500zM7.500 9.200h9M7.500 12.600h6"/></svg>';
+
+  var MIK = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg>';
 
   var st = document.createElement("style");
   st.textContent =
@@ -65,6 +69,7 @@
     "#hpMs .yzN .link{min-height:40px;padding:4px 6px;border:0;background:transparent;color:var(--dY);font-weight:700;text-decoration:underline;text-underline-offset:3px}" +
     "#hpTlP .tlY,#hpTlP .tlN{color:var(--s);font-size:13.5px;margin:7px 0 0;overflow-wrap:anywhere}#hpTlP .tlN:empty{margin:0}" +
     "#hpTlP .tlN.tam{color:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:2px solid #d9ad3f}#hpTlP .tlN.tam strong{display:block;font-size:18px;margin-bottom:4px}" +
+    "#hpTlP .kn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:8px}" +
     "#hpTlP .dg{display:flex;gap:8px;margin-top:10px}#hpTlP .dg button{flex:1}" +
     "#hpTlP ol{list-style:none;margin:12px 0 0;padding:0}#hpTlP li{display:flex;align-items:center;gap:6px;border-top:1px solid var(--c);padding:6px 0}#hpTlP li div{flex:1;min-width:0;overflow-wrap:anywhere}#hpTlP li small{display:block;color:var(--s);font-size:12.5px}";
   document.head.appendChild(st);
@@ -331,7 +336,8 @@
       var t = yazi(L); LSs("hp_tl_son", t); LSs("hp_tl_saat", String(Date.now()));
       gonder(t, function () { LSs("hp_tl_liste", ""); ciz(); });
     }));
-    d.appendChild(dg); d.appendChild(not); d.appendChild(ol); d.appendChild(alt); d.appendChild(lk);
+    var kn = dugmeYap("kn", "", function () { projeAc(); }); kn.innerHTML = MIK; kn.appendChild(el("span", "", "Claude'da konuş"));
+    d.appendChild(dg); d.appendChild(kn); d.appendChild(not); d.appendChild(ol); d.appendChild(alt); d.appendChild(lk);
     var sesB = dugmeYap("link", "", function () { var ac = !!LSg("hp_ses_kapali"); LSs("hp_ses_kapali", ac ? "" : "1"); sesYaz(); if (ac) { sesSon = 0; sesCal(); } });
     function sesYaz() { sesB.textContent = LSg("hp_ses_kapali") ? "Haber sesi ve titreşim kapalı · Aç" : "Haber sesi ve titreşim açık · Kapat"; }
     sesYaz(); d.appendChild(sesB); d.appendChild(kp);
