@@ -211,10 +211,11 @@
   /* mesaj.js: bildirimden açılan mesaj burada yeniden çıkmasın */
   window.HPMesajKart = { linkli: linkli, gor: function (id) { msGor["m:" + id] = BUGUN; LSs("hp_msj_gor", JSON.stringify(msGor)); } };
   function mesajlar() {
-    var ad = LSg("hp_oku_ad"), api = (window.HP_APILER || [])[0];
+    var ad = LSg("hp_oku_ad"), api = (window.HP_APILER || [])[0], yersiz = !ad;
+    if (!ad) try { ad = (JSON.parse(LSg("hp_ya_kim") || "null") || {}).ad; } catch (e) {}   /* kayıt olmuş, henüz hatimden yer almamış (mesaj.js: BEN) */
     if (!ad || !api) return Promise.resolve([]);
     /* cozum.json: yapılan talepler (isimsiz). Bu cihazda daha sorulmamış olanlar sunucuya sorulur; bu kişinin talebiyse kart olarak çıkar, değilse bir daha sorulmaz */
-    var a = LSg("hp_oku_a") || "", CZ = {}, zid = function (id) { return "z:" + id + ":" + a + ":" + ad; };
+    var a = yersiz ? "" : LSg("hp_oku_a") || "", CZ = {}, zid = function (id) { return "z:" + id + ":" + a + ":" + ad; };
     return fetch("cozum.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
       .then(function (z) {
         CZ = z || {};
@@ -324,7 +325,7 @@
     var bitir = function (O) { var yerel = tebrikler().concat(liste ? yerler() : []), S = MS.concat(yerel).concat(ozet()).concat(ortaklar(O)).concat(yenilikler()).filter(yeni); if (S.length && !acik) goster(S); };
     /* mesajlar, ortak okumalar ve açık yenilikler sunucudan en çok 3 sn beklenir */
     var oldu = false, zz = setTimeout(function () { if (!oldu) { oldu = true; bitir(O); } }, 3000);
-    var msP = liste ? Promise.all([mesajlar(), gorevler()]).then(function (R) { MS = R[0].concat(R[1]); }) : Promise.resolve();
+    var msP = Promise.all([mesajlar(), liste ? gorevler() : []]).then(function (R) { MS = R[0].concat(R[1]); });   /* henüz yeri olmayan kayıtlı kişiye de mesaj çıkar */
     var orP = (O || !window.HPOrtak || kayitsiz) ? Promise.resolve(O) : HPOrtak.veri().then(function (L) { O = L; return L; }, function () { return O; });
     Promise.all([msP, orP, liste ? window.hpEsit : 0, ynAl()]).then   /* hpEsit: sunucudaki "Okudum" işaretleri */
       (function () { if (oldu) return; oldu = true; clearTimeout(zz); bitir(O); });

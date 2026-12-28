@@ -12,6 +12,8 @@
   var LSg = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var LSs = function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
   var LSj = function (k) { try { return JSON.parse(LSg(k) || "null"); } catch (e) { return null; } };
+  /* mesajın kişisi: okuma yerleri bu telefonda açık olan; yoksa kayıt olmuş ama henüz hatimden yer almamış kişi (hp_ya_kim, yeral.js) */
+  var BEN = function () { var ad = LSg("hp_oku_ad"), k = ad ? null : LSj("hp_ya_kim"); return ad ? { ad: ad, a: LSg("hp_oku_a") || "" } : { ad: k && k.ad ? String(k.ad) : "", a: "" }; };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   if ((window.HPMetin && HPMetin.KISITLI) || /[?&]onizleme=/.test(location.search)) return;   /* yönetici panosundaki önizleme */
   var TABAN = new URL("../", location.href).href, API = function () { return (window.HP_APILER || [])[0]; };
@@ -30,7 +32,7 @@
   function kaydol(zorla) {
     if (surer) return surer;
     if (!olur()) return Promise.resolve(false);
-    var ad = LSg("hp_oku_ad"), a = LSg("hp_oku_a") || "", y = LSj(KY);
+    var ad = BEN().ad, a = BEN().a, y = LSj(KY);
     if (!ad) { if (y) sil(); return Promise.resolve(false); }
     if (Notification.permission !== "granted") return Promise.resolve(false);
     if (!zorla && Date.now() - (+LSg("hp_msj_dene") || 0) < 36e5) return Promise.resolve(!!y);   /* sunucuya ulaşılamadıysa saatte bir denenir */
@@ -80,11 +82,11 @@
     document.body.appendChild(e); return e;
   }
   /* yöneticinin Gönderilenler sayfasında "Okudu" görünsün */
-  function okundu(id) { var ad = LSg("hp_oku_ad"); if (ad && API()) post({ op: "duyuruGor", id: id, ad: ad, a: LSg("hp_oku_a") || "" }).catch(function () {}); }
+  function okundu(id) { var ad = BEN().ad; if (ad && API()) post({ op: "duyuruGor", id: id, ad: ad, a: BEN().a }).catch(function () {}); }
   /* yöneticinin geri aldığı mesajlar: verilen numaralardan geri alınmış olanlar */
   function silinmis(I) {
-    if (!LSg("hp_oku_ad") || !API()) return Promise.resolve([]);
-    return post({ op: "duyuruListe", ad: LSg("hp_oku_ad"), a: LSg("hp_oku_a") || "" }).then(function (j) {
+    if (!BEN().ad || !API()) return Promise.resolve([]);
+    return post({ op: "duyuruListe", ad: BEN().ad, a: BEN().a }).then(function (j) {
       return I.filter(function (i) { return j && Array.isArray(j.sil) && j.sil.indexOf(i) > -1; });
     }).catch(function () { return []; });
   }
@@ -103,7 +105,7 @@
     var bul = function (L) { L = Array.isArray(L) ? L : []; return L.filter(function (x) { return x.id === id; })[0] || (id === "son" && L[L.length - 1]) || null; };
     var e = goster({ m: "Mesaj açılıyor…" });
     (window.caches && id !== "son" ? caches.open("hp-durum").then(function (c) { return c.match(TABAN + "hp-okur-son.json"); }).then(function (y) { return y ? y.json() : null; }).then(function (j) { return bul(j && j.L); }).catch(function () { return null; }) : Promise.resolve(null))
-      .then(function (m) { return m || (LSg("hp_oku_ad") && API() ? post({ op: "duyuruListe", ad: LSg("hp_oku_ad"), a: LSg("hp_oku_a") || "" }).then(function (j) { return bul(j && j.liste); }) : null); })
+      .then(function (m) { return m || (BEN().ad && API() ? post({ op: "duyuruListe", ad: BEN().ad, a: BEN().a }).then(function (j) { return bul(j && j.liste); }) : null); })
       .then(function (m) {
         if (!e.isConnected) return;   /* beklerken kapatıldı: mesaj günlük kartta çıkar */
         if (!m) return goster({ m: "Bu mesaj artık yok." });
@@ -114,7 +116,7 @@
       }, function () { if (e.isConnected) goster({ m: "Mesaj alınamadı. İnternetinizi kontrol edip uygulamayı yeniden açın." }); });
   }
   /* ---------- yöneticiye yazma ---------- */
-  var GD = "hp_msj_giden", kim = function () { return (LSg("hp_oku_ad") || "") + "|" + (LSg("hp_oku_a") || ""); };
+  var GD = "hp_msj_giden", kim = function () { return (BEN().ad) + "|" + BEN().a; };
   function gidenler() { var L = LSj(GD); return (Array.isArray(L) ? L : []).filter(function (x) { return x && Date.now() - Date.parse(x.t) < 30 * 864e5; }); }
   function tik(x) {
     var c = x.u || x.o, y = x.o ? "Okudu" : c ? "Ulaştı" : "Gönderildi";
@@ -191,7 +193,7 @@
     Y.forEach(function (x) { okundu(x.id); if (window.HPMesajKart) HPMesajKart.gor(x.id); });
   }
   function yazGovde(ic, dis) {
-    var ad = LSg("hp_oku_ad"), G = [], L;
+    var ad = BEN().ad, G = [], L;
     if (!ad) { ic.innerHTML = '<p class="not yzF">Yöneticiye mesaj yazmak için önce uygulamaya isminizle girin.</p>'; return; }
     var S = sohbet(ic, dis, "Mesajınız", 1000), ta = S.ta, n = S.n, g = S.g, k = kim(), mesgul = false;
     function ciz() {
@@ -201,7 +203,7 @@
     ciz();
     /* gelenler; burada görünen mesaj okunmuş sayılır, kartta ve bildirimde yeniden çıkmaz */
     function al() {
-      return post({ op: "duyuruListe", ad: ad, a: LSg("hp_oku_a") || "" }).then(function (j) {
+      return post({ op: "duyuruListe", ad: ad, a: BEN().a }).then(function (j) {
         if (!j || !Array.isArray(j.liste) || !ta.isConnected) return;
         var Y = j.liste.map(function (x) { return { g: 0, id: x.id, t: x.t, m: x.m }; }), yeni = Y.some(function (x) { return !G.some(function (y) { return y.id === x.id; }); });
         if (JSON.stringify(Y) !== JSON.stringify(G)) { var ilk = !G.length; G = Y; if (ilk) ciz(); else S.tazeCiz(ciz, yeni); }
@@ -221,7 +223,7 @@
     ta.oninput = function () { if (ta.value) n.textContent = ""; g.disabled = mesgul || ta.value.trim().length < 2; };
     g.onclick = function () {
       var m = ta.value.trim(); if (mesgul || m.length < 2) return; mesgul = true; g.disabled = true; g.textContent = "…";
-      post({ op: "duyuruYaz", ad: ad, a: LSg("hp_oku_a") || "", m: m }).then(function (j) {
+      post({ op: "duyuruYaz", ad: ad, a: BEN().a, m: m }).then(function (j) {
         if (!j || !j.ok) { n.textContent = "⚠ " + (j && j.error && !/^auth$|işlem/i.test(j.error) ? j.error : "Mesaj şu an gönderilemiyor. Biraz sonra tekrar deneyin."); return; }
         LSs(GD, JSON.stringify(gidenler().concat({ k: k, t: new Date().toISOString(), m: m, id: j.id, s: j.s }).slice(-60)));
         ta.value = ""; S.boy(); n.textContent = "✓ Mesajınız yöneticiye iletildi."; ciz(); basla();

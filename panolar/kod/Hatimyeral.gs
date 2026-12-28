@@ -2308,13 +2308,13 @@ const HatimYerAl = (function () {
       aboneYaz_(L.slice(0, ABONE_COK)); return { ok: true, tok: yeni.tok };
     });
   }
-  /* Mesaj gönder sayfası: panolardaki isimler ve uygulamaya isimle girenler; d: 2 bildirim düşer, 1 uygulamayı açınca görür, 0 son 90 günde uygulamaya girmemiş */
+  /* Mesaj gönder sayfası: panolardaki isimler ve uygulamaya isimle girenler (kayıt olup henüz yer almamış olanlar da); d: 2 bildirim düşer, 1 uygulamayı açınca görür, 0 son 90 günde uygulamaya girmemiş */
   function duyuruKisiler_(ic) {
     const G = girisOku_(), A = {}, V = {}, L = []; aboneOku_().forEach(x => { A[kisiAnahtar_(x.ad, x.a)] = x; });
     const ekle = (n, giren) => { const k = hucreAnahtar_(n), o = k.split('|')[0]; if (!o || L.some(x => x.k === k)) return; V[o] = 1; L.push({ k: k, ad: n, d: A[k] ? 2 : giren || G[o] ? 1 : 0 }); };
     isimListe_(ic).forEach(n => ekle(n));
     Object.keys(A).forEach(k => { const x = A[k]; ekle(x.a ? x.a + ' (' + x.ad + ')' : x.ad, true); });
-    Object.keys(G).forEach(k => { if (!V[k] && !G[k].ks) ekle(G[k].ad, true); });
+    Object.keys(G).forEach(k => { if (!V[k]) ekle(G[k].ad, true); });
     return { ok: true, liste: L.map(x => ({ ad: x.ad, d: x.d })).sort((x, y) => x.ad.localeCompare(y.ad, 'tr')) };
   }
   /* Mesaj gönder → Gönderilenler: son 30 günün mesajları, yenisi üstte. Herkese aynı yazı gittiyse yazı bir kez döner */
