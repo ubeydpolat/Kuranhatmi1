@@ -111,6 +111,17 @@ async function yonetDene(g, yer, neresi) {
     if (!(await g.evaluate(() => { const k = [...document.querySelectorAll("#hpTlP .cv")].find(x => /Örnek değişiklik yapılsın mı/.test(x.textContent)); return !!k && k.querySelectorAll(".dg button").length === 2; }))) sorun(yer, "Claude penceresinde soru, Evet / Hayır düğmeleriyle çıkmıyor");
     if (!(await g.evaluate(() => [...document.querySelectorAll("#hpTlP .cv")].some(x => /Örnek hatırlatma/.test(x.textContent) && x.querySelector(".hpGitB"))))) sorun(yer, "Claude'un haberinde “Oraya git” düğmesi çıkmıyor");
     for (const a of ["Eski cevaplar", "Değişiklikler"]) if (await bas("#hpTlP", a, 700)) await bas("#hpTlP", "‹ Geri");
+    /* sesli yazma: uydurma tanıyıcı, Android gibi aynı sözü uzatarak ayrı sonuçlarla verir; ikinci turda söz biter */
+    await g.evaluate(() => {
+      let tur = 0; window.SpeechRecognition = window.webkitSpeechRecognition = class {
+        start() { const S = [["örnek", "örnek ses"], ["devam"], []][tur++] || []; S.forEach((_, i) => setTimeout(() => this.onresult && this.onresult({ results: S.slice(0, i + 1).map(t => [{ transcript: t }]) }), 30 * (i + 1))); setTimeout(() => this.onend(), 150); }
+        stop() { this.onend(); } abort() {}
+      };
+      document.querySelector("#hpTlP").close();
+    });
+    await ac(); neresi("Sesli yaz"); await g.fill("#hpTlP textarea", ""); await g.click("#hpTlP .yk button", { timeout: 2000 }); await g.waitForTimeout(900);
+    const ses = await g.evaluate(() => [document.querySelector("#hpTlP textarea").value, !!document.querySelector("#hpTlP .yk .dn")]);
+    if (ses[0] !== "Örnek ses devam" || ses[1]) sorun(yer, "sesli yazma doğru yazmıyor: “" + ses[0] + "”" + (ses[1] ? ", düğme dinlemede kalıyor" : ""));
     await g.fill("#hpTlP textarea", "Örnek talimat"); await bas("#hpTlP", "Listeye ekle"); await ac();
     if (await bas("#hpTlP", "Okuyucular", 1500)) {
       await bas("#hpMs", "＋ Yeni mesaj", 1500); neresi("Yeni mesaj: kişi"); await g.fill("#hpMs .ar input", "Ali Örnek"); await g.waitForTimeout(300); await bas("#hpMs .gv", "Ali Örnek", 900);
