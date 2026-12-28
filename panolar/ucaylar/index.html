@@ -1450,11 +1450,15 @@ function ivRecs(a,b,kisi){const out=[];J.forEach(j=>{const x=Math.max(a,j.a),y=M
  const p1=pageOf(x),p2=pageOf(y);
  if(p1>=1&&p1>=j.p1&&p2<=j.p2&&x==DS[p1]&&y+1==DS[p2+1]){out.push({tur:"sayfa",cuz:j.n,bas:p1-j.p1+1,son:p2-j.p1+1,kisi});return}
  let i=x;while(i<=y){const s=surahAt(i),e=Math.min(y,OFF[s]-1);out.push({tur:"sure",sure:s,bas:i-OFF[s-1]+1,son:e-OFF[s-1]+1,kisi});i=e+1}});return out}
-function carve(adds){const none={dels:[],adds:[]};if(!havuz)return none;
- const iv=merge(adds.map(clean).filter(r=>r&&r.kisi&&!isHavuzRec(r)).map(recSpan));if(!iv.length)return none;
+/* gecici: biri alana kadar yöneticide duran açık yer; başkasına verilen kısmı boş yer kaydı gibi ondan düşülür */
+const gecicOf=r=>isHavuzRec(r)?[]:acikOf(r).filter(x=>x.gecici);
+function carve(adds){const none={dels:[],adds:[]};if(!havuz&&!isteyene.some(x=>x.gecici))return none;
+ const Y=adds.map(clean).filter(r=>r&&r.kisi&&!isHavuzRec(r)),iv0=merge(Y.map(recSpan));if(!iv0.length)return none;
  const dels=[],rem=[];
- for(const r of recs){if(!isHavuzRec(r))continue;const[a,b]=recSpan(r),ov=iv.filter(v=>v[0]<=b&&v[1]>=a);if(!ov.length)continue;
-  dels.push(r.id);let c=a;for(const v of ov){if(v[0]>c)rem.push(...ivRecs(c,v[0]-1,r.kisi));c=Math.max(c,v[1]+1)}if(c<=b)rem.push(...ivRecs(c,b,r.kisi))}
+ for(const r of recs){const G=gecicOf(r),hz=isHavuzRec(r);if(!hz&&!G.length)continue;
+  const iv=hz?iv0:merge(Y.filter(y=>trLow(y.kisi).trim()!=trLow(r.kisi).trim()).flatMap(y=>{const s=recSpan(y);return G.map(recSpan).map(g=>[Math.max(g[0],s[0]),Math.min(g[1],s[1])]).filter(v=>v[0]<=v[1])}));
+  const kal=(x,y)=>ivRecs(x,y,r.kisi).map(z=>r.kendi?{...z,kendi:true}:z),[a,b]=recSpan(r),ov=iv.filter(v=>v[0]<=b&&v[1]>=a);if(!ov.length)continue;
+  dels.push(r.id);let c=a;for(const v of ov){if(v[0]>c)rem.push(...kal(c,v[0]-1));c=Math.max(c,v[1]+1)}if(c<=b)rem.push(...kal(c,b))}
  return{dels,adds:rem}}
 function refill(adds,dels){if(!havuz)return[];
  const goneR=recs.filter(r=>dels.includes(r.id)&&!isHavuzRec(r));if(!goneR.length)return[];
@@ -2143,7 +2147,7 @@ const recLine=r=>label(r)+" · "+juzOf(r).map(x=>x+". cüz").join(", ");
 function confirmIn(m,fn,yes){
  const box=el("div",null,"choices"),y=btn(yes||"Uygula",async()=>{y.disabled=n.disabled=true;y.classList.add("picked");await fn()},"choice"),n=btn("Vazgeç",()=>{y.disabled=n.disabled=true;n.classList.add("picked");say("Vazgeçildi, değişiklik yok.")},"choice ghost");
  box.append(y,n);m.after(box);$("log").scrollTop=1e9}
-const preview=(adds,dels)=>{const c=carve(adds),cs=c.dels.filter(id=>!dels.includes(id));const rf=refill(adds.concat(c.adds),[...new Set(dels.concat(c.dels))]);return pv0(adds,dels)+(rf.length?`\n(boşalan yer ${havuz} hesabına yazılacak: `+rf.map(label).join(", ")+")":"")+(cs.length?`\n(${havuz} hesabından düşülecek: `+recs.filter(r=>cs.includes(r.id)).map(label).join(", ")+(c.adds.length?` · onda kalacak: ${c.adds.map(label).join(", ")}`:"")+")":"")};
+const preview=(adds,dels)=>{const c=carve(adds),cs=c.dels.filter(id=>!dels.includes(id));const rf=refill(adds.concat(c.adds),[...new Set(dels.concat(c.dels))]);return pv0(adds,dels)+(rf.length?`\n(boşalan yer ${havuz} hesabına yazılacak: `+rf.map(label).join(", ")+")":"")+(cs.length?`\n(${[...new Set(recs.filter(r=>cs.includes(r.id)).map(r=>r.kisi))].join(", ")} hesabından düşülecek: `+recs.filter(r=>cs.includes(r.id)).map(label).join(", ")+(c.adds.length?` · onda kalacak: ${c.adds.map(label).join(", ")}`:"")+")":"")};
 const pv0=(adds,dels)=>recs.filter(r=>dels.includes(r.id)).map(r=>`− ${label(r)}${r.kisi?" — "+r.kisi:""}`).concat(adds.map(r=>`+ ${label(r)}${r.kisi?" — "+r.kisi:""}`)).join("\n");
 async function doEdit(adds,dels,baslik,head,force){
  const run=async()=>{if(busy)return;busy=true;render();try{const n=await apply(adds,dels,{kaynak:"komut",baslik});say(`${n.eklenen} kayıt eklendi, ${n.silinen} kayıt silindi.\n(limitinizden düşmedi)`)}catch(e){say("Kaydedilemedi. Yeniden deneyin.")}busy=false;render()};
@@ -2728,7 +2732,7 @@ function initExtra(db){
  const ddoc=db.doc("ayarlar/dugmeler");ddoc.onSnapshot(s=>{const d=s.exists?s.data():null;HW.btns.load(d&&d.veri)},()=>{});HW.btns.setSave(o=>ddoc.set({veri:o}));
  adoc=db.doc("ayarlar/genel");
  hdoc=db.doc("ayarlar/havuz");hdoc.onSnapshot(s=>{hYuklendi=true;const d=s.exists?s.data():null,k=d&&typeof d.kisi=="string"?d.kisi.trim().slice(0,60):"";if(k!==havuz){havuz=k;try{localStorage.setItem("ucaylar-havuz",k)}catch(e){}}render()},()=>{hYuklendi=true;render()});
- idoc=db.doc("ayarlar/isteyene");idoc.onSnapshot(s=>{const d=s.exists?s.data():null;isteyene=(d&&Array.isArray(d.L)?d.L:[]).map(clean).filter(x=>x&&x.kisi);render()},()=>{});
+ idoc=db.doc("ayarlar/isteyene");idoc.onSnapshot(s=>{const d=s.exists?s.data():null;isteyene=(d&&Array.isArray(d.L)?d.L:[]).map(x=>{const y=clean(x);return y&&x.gecici===1?{...y,gecici:1}:y}).filter(x=>x&&x.kisi);render()},()=>{});
  $("onay").disabled=false}
 if(window.claude)window.claude.use("downloads").then(d=>{dlx=d;$("csvBtn").disabled=!d}).catch(()=>{});
 render();
@@ -2901,5 +2905,5 @@ if (window.HPMesaj) {
 {const _r=render;render=function(){const v=_r.apply(this,arguments);try{if(ready&&window.HPYer)HPYer.kaydet(()=>people().map(n=>[n,recsOf(n).map(r=>label(r)).join(", ")]))}catch(e){}return v}}
 if(window.HPYer)HPYer.acilis(()=>ready,n=>openCard(n));
 </script>
-<script src="../oku/guncel.js?v=20261228w" data-sayfa="pano"></script>
+<script src="../oku/guncel.js?v=20261228x" data-sayfa="pano"></script>
 </body></html>
