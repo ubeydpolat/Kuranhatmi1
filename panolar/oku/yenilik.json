@@ -78,5 +78,6 @@
 {"id": "n:20261227-yoneticiye-yaz", "t": "2026-12-27T23:51", "s": "💬", "y": "Yöneticiye uygulamadan yazabilirsiniz", "alt": "☰ Menü → “Yöneticiye ulaş” → “Yaz”a dokunun; cevap da aynı yerde görünür.", "is": "cmsg_01Me72JYtKRCrR1Y2HjKrJaQFqKsZLmj6vTjGEs3nPYXyg"},
 {"id": "n:20261228-isaret-yol", "t": "2026-12-28T01:04", "s": "🔖", "y": "İşaretiniz kaç sayfa ilerledi", "alt": "İşaretinizi taşıyınca kaç sayfa ilerlediğiniz kısa süre ekranda görünür.", "is": "cmsg_01Me72JYtKRCrR1Y2HjKrJaQCGJChTMWMzSXX56nPp28BS"},
 {"id": "n:20261228-tesbih-sayaci", "t": "2026-12-28T08:16", "s": "📿", "y": "Tesbih sayacı 33'te haber veriyor", "alt": "Tesbihatta sayaç 33'te durur; titreşim, ses ve pencereyle haber verir.", "is": "cmsg_01Me72JYtKRCrR1Y2HjKrJaQKYYKMULTTZaqNyyhCuxTsn"},
-{"id": "n:20261228-satir-kaydirma", "t": "2026-12-28T12:53", "s": "↕", "y": "Satır kaydırmayı kapatabilirsiniz", "alt": "Sayfa numarasına basılı tutup “Satır satır kaydırma”yı kapatın; yalnız sayfa çevrilir.", "is": "cmsg_01Me72JYtKRCrR1Y2HjKrJaQTfXi8LC7kBnAgVCYiC3FET"}
+{"id": "n:20261228-satir-kaydirma", "t": "2026-12-28T12:53", "s": "↕", "y": "Satır kaydırmayı kapatabilirsiniz", "alt": "Sayfa numarasına basılı tutup “Satır satır kaydırma”yı kapatın; yalnız sayfa çevrilir.", "is": "cmsg_01Me72JYtKRCrR1Y2HjKrJaQTfXi8LC7kBnAgVCYiC3FET"},
+{"id": "n:20261228-isaret-sil", "t": "2026-12-28T16:48", "s": "🔖", "y": "İşarete dokunup silebilirsiniz", "alt": "Okurken işaretinize dokunun; adı ve “Sil” düğmesi altında çıkar.", "is": "cmsg_01Me72JYtKRCrR1Y2HjKrJaQGpBWFo52wLjd4hoBDjThWN"}
 ]
