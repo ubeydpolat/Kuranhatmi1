@@ -15,7 +15,8 @@ window.HPAyarlar = (function () {
   var satKay = function () { return al("hp_satir_kay") !== "0"; };   /* yukarı-aşağı çekince satır satır kayma */
   var tam = function () { return al("hp_tam_sayfa") === "1"; };
   var tamR = function () { return al("hp_tam_sayfa_r") === "1"; };   /* Risale: tam ekran sayfa */
-  var tamSor = function () { var v = al("hp_tam_sor"); return v === "ac" || v === "yok" ? v : "sor"; };   /* yazıya iki kez dokununca (tamsor.js) */
+  /* ad açılır / kapanır; _ara: okurken çift dokunuşla çıkıldığının kaydı, ayar değişince silinir */
+  var tamKoy = function (ad, ac) { koy(ad, ac ? "1" : "0"); try { localStorage.removeItem(ad + "_ara"); } catch (e) {} };
   /* satır arası kitap türüne göre ayrı kayıtta; o tür hiç seçilmemişse eski ortak kayıt (hp_satir) geçerlidir */
   var SATIR_TUR = [["kuran", "Kur'an"], ["latin", "Latince kitaplar"], ["osm", "Osmanlıca kitaplar"]];
   var satirNe = function (tur) { var v = al("hp_satir_" + tur) || al("hp_satir"); return v === "0" || v === "2" ? +v : 1; };
@@ -52,15 +53,14 @@ window.HPAyarlar = (function () {
       '<div class="aySec"><button type="button" data-y="0">↕ Yukarı-aşağı çevir</button><button type="button" data-y="1">↔ Sağa-sola çevir</button></div>' +
       '<div class="aySec tek"><button type="button" data-k="1">↕ Satır satır kaydırma: <span></span></button></div>' +
       '<div class="aySec tek"><button type="button" data-t="1">Kur\'an\'da tam mushaf sayfası: <span></span></button><button type="button" data-r="1">Risale\'de tam sayfa: <span></span></button></div>' +
-      '<div class="ayAlt">Yazıya iki kez dokununca tam sayfa</div><div class="aySec uc"><button type="button" data-q="sor">Sorsun</button><button type="button" data-q="ac">Hemen açılsın</button><button type="button" data-q="yok">Açılmasın</button></div>' +
       bilgi("5 / 20", '<span class="ayT"></span>');
     var yaz = function () {
-      sec(ic, "g", gecis()); sec(ic, "y", yan() ? 1 : 0); sec(ic, "k", satKay() ? 1 : 0); sec(ic, "t", tam() ? 1 : 0); sec(ic, "r", tamR() ? 1 : 0); sec(ic, "q", tamSor());
+      sec(ic, "g", gecis()); sec(ic, "y", yan() ? 1 : 0); sec(ic, "k", satKay() ? 1 : 0); sec(ic, "t", tam() ? 1 : 0); sec(ic, "r", tamR() ? 1 : 0);
       ic.querySelector("[data-k] span").textContent = satKay() ? "Açık" : "Kapalı";
       ic.querySelector("[data-t] span").textContent = tam() ? "Açık" : "Kapalı";
       ic.querySelector("[data-r] span").textContent = tamR() ? "Açık" : "Kapalı";
       ic.querySelector(".ayT").textContent = tam() || tamR() ? "Okurken ekrana dokunun, en üstte çıkan sayfa numarasına basılı tutun." : "Okurken en üstteki sayfa numarasına basılı tutun.";
-      ic.querySelector(".ayT").textContent += " Tam sayfa açıkken yazıya iki kez dokununca kapanır.";
+      ic.querySelector(".ayT").textContent += " Tam sayfa açıksa yazıya iki kez dokunup o görünümden çıkar, yine dokunup dönersiniz; kapalıysa iki kez dokunmak bir şey yapmaz.";
       ic.querySelector(".ayHiz b").textContent = hiz(); ic.querySelector(".ayHiz").style.visibility = gecis() === "duz" ? "hidden" : "";
       bitti();
     };
@@ -70,9 +70,8 @@ window.HPAyarlar = (function () {
       else if (b.dataset.h) koy("hp_gecis_hiz", Math.max(1, Math.min(HIZ_EN, hiz() + +b.dataset.h)));
       else if (b.dataset.y) koy("hp_cevir_yan", b.dataset.y);
       else if (b.dataset.k) koy("hp_satir_kay", satKay() ? "0" : "1");
-      else if (b.dataset.t) koy("hp_tam_sayfa", tam() ? "0" : "1");
-      else if (b.dataset.r) koy("hp_tam_sayfa_r", tamR() ? "0" : "1");
-      else if (b.dataset.q) koy("hp_tam_sor", b.dataset.q);
+      else if (b.dataset.t) tamKoy("hp_tam_sayfa", !tam());
+      else if (b.dataset.r) tamKoy("hp_tam_sayfa_r", !tamR());
       yaz();
     };
     yaz();

@@ -13,8 +13,7 @@
 <script src="../oku/arka.js?v=20261226a"></script>
 <script src="../oku/silsor.js?v=20261228c"></script>
 <script src="../oku/bolum.js?v=20261226a"></script>
-<script src="../oku/ara.js?v=20261228w"></script>
-<script src="../oku/tamsor.js?v=20261225b"></script>
+<script src="../oku/ara.js?v=20261228x"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
 <script src="lugat.js?v=20261227a"></script>
 <script src="baslik.js?v=20261227b"></script>
@@ -1044,17 +1043,16 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     otoGoster = function () { document.documentElement.classList.remove("oto"); clearTimeout(otoIs); otoIs = setTimeout(otoGizle, OTO); if (window.cubukGoster) window.cubukGoster(); };
     $("header").addEventListener("pointerdown", otoGoster);
     var sonTik = 0, tik = null;
-    /* Yazıya iki kez dokununca tam sayfa görünümü açılır / kapanır. İlk dokunuş hemen işini görür (beklenmez); ikincisi, o arada
+    /* Ayarda tam sayfa açıksa yazıya iki kez dokununca o görünümden çıkılır, yine dokununca dönülür. İlk dokunuş hemen işini görür (beklenmez); ikincisi, o arada
        parmağın altında açılan başlık ya da alt şerit düğmesine gitmesin diye en önde yakalanır. */
     document.addEventListener("click", function (ev) {
       var t = tik; tik = null;
       if (!t || !window.rkTam || Date.now() - t.z > 350 || Math.abs(ev.clientX - t.x) > 40 || Math.abs(ev.clientY - t.y) > 40) return;
       ev.stopPropagation(); ev.preventDefault();
-      if (rkTam.acik()) { otoGoster(); rkTam.koy(false); ipucu("Tam sayfadan çıkıldı"); return; }
-      HPTamSor(function () {   /* önce sorulur (oku/tamsor.js) */
-        if (t.oto) otoGizle(); else otoGoster();   /* okunan yer, ilk dokunuştan önceki görünüme göre bulunur */
-        rkTam.koy(true); otoGizle(); ipucu("Tam sayfa · çıkmak için iki kez dokunun");
-      });
+      if (!rkTam.ayar()) return;   /* ayarda tam sayfa kapalıysa çift dokunuş bir şey yapmaz (kullanıcının isteği, 2026-12-28) */
+      if (rkTam.acik()) { otoGoster(); rkTam.ara(false); ipucu("Tam sayfadan çıkıldı · dönmek için iki kez dokunun"); return; }
+      if (t.oto) otoGizle(); else otoGoster();   /* okunan yer, ilk dokunuştan önceki görünüme göre bulunur */
+      rkTam.ara(true); otoGizle(); ipucu("Tam sayfa · çıkmak için iki kez dokunun");
     }, true);
     $("#icerik").addEventListener("click", function (ev) {
       if (ev.target.closest("button, a") || (window.rkPincte && rkPincte())) return;
@@ -1086,7 +1084,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     /* Kur'an, Latince ve Osmanlıca kitapların satır arası ayrı kayıttadır (…_kuran, …_latin, …_osm); o tür hiç seçilmemişse eski ortak kayıt geçerlidir */
     var satTur = "latin"; function satAd() { return (satTam ? "hp_satir_tam" : "hp_satir") + "_" + satTur; }
     window.rkSatOsm = function () { satTur = "osm"; sat = satAl(); satYaz(); };   /* kitap inince, Osmanlıcaysa */
-    var satTam = LS.get("hp_tam_sayfa_r") === "1"; function satAl() { var v = LS.get(satAd()); if (v === null || v === "") v = LS.get(satTam ? "hp_satir_tam" : "hp_satir"); v = v === null || v === "" ? (satTam ? 0 : 1) : +v; return v >= 0 && v < SAT.length ? v : satTam ? 0 : 1; }
+    var satTam = LS.get("hp_tam_sayfa_r") === "1" && LS.get("hp_tam_sayfa_r_ara") !== "1"; function satAl() { var v = LS.get(satAd()); if (v === null || v === "") v = LS.get(satTam ? "hp_satir_tam" : "hp_satir"); v = v === null || v === "" ? (satTam ? 0 : 1) : +v; return v >= 0 && v < SAT.length ? v : satTam ? 0 : 1; }
     var sat = satAl();
     function satYaz() { document.documentElement.style.setProperty("--satir2", SAT[sat][1]); satB.textContent = "↕ " + SAT[sat][0]; }
     window.rkSatTam = function (t) { if (t === satTam) return; satTam = t; sat = satAl(); satYaz(); };
@@ -1207,13 +1205,14 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function enCok() { return Math.max(0, document.documentElement.scrollHeight - innerHeight); }
     var sonBos = document.createElement("div"); sonBos.style.cssText = "height:0;pointer-events:none"; document.body.appendChild(sonBos);
     function sonBosSifirla() { if (sonBos.offsetHeight && sonBos.getBoundingClientRect().top > innerHeight) sonBos.style.height = "0"; }
-    /* ===== Tam sayfa (isteğe bağlı, hp_tam_sayfa_r) =====
+    /* ===== Tam sayfa (isteğe bağlı) =====
+       hp_tam_sayfa_r: ayar; hp_tam_sayfa_r_ara: ayar açıkken çift dokunuşla çıkıldı (yeniden dokununca dönülür).
        Kitap sayfasının tamamı tek ekrana sığar: yazı, sayfa sığana kadar küçülür (kullanıcının isteği, 25.12.2026). Yazısı
        az olan sayfanın harfi öbür sayfaların boyunda durur (tamOlagan), kalan yer satır aralarına dağıtılır. TAMK boyunda da sığmayan sayfa ve yan tutulan telefon için sayfa, okunaklı boyda
        (seçilenden en çok %14 küçük) ekran boyunda parçalara bölünür.
        Kitabın tamamı bir arada durduğundan yalnız okunan sayfa ile komşuları ölçülür (tamHaz); üstteki sayfanın boyu değişince
        kaydırma aynı miktarda düzeltilir. Ölçü #icerik dışındaki bir kopyada yapılır ki kitap her denemede yeniden dizilmesin. */
-    var TAMK = 8.5, tamAcik = false, tamL = [], tamYT = 0, tamSon = null, tamSY = 0, tamZ = 0, tamY0 = 0, tamOlc = null, tamW = innerWidth, tamH = innerHeight; try { tamAcik = localStorage.getItem("hp_tam_sayfa_r") === "1"; } catch (e) {}
+    var TAMK = 8.5, tamAyar = false, tamAcik = false, tamL = [], tamYT = 0, tamSon = null, tamSY = 0, tamZ = 0, tamY0 = 0, tamOlc = null, tamW = innerWidth, tamH = innerHeight; try { tamAyar = localStorage.getItem("hp_tam_sayfa_r") === "1"; tamAcik = tamAyar && localStorage.getItem("hp_tam_sayfa_r_ara") !== "1"; } catch (e) {}
     function sayfalar() { return document.querySelectorAll("#icerik > .sayfa"); }
     /* Ekranda y hizasındaki sayfa (yoksa en yakını) */
     function sayfaAt(y) {
@@ -1346,9 +1345,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     }
     function tamYenile(c) { cancelAnimationFrame(anim); kayH = null; c = c || tamSon;   /* süren kayma eski yere gidiyordur, bırakılır */
       tamL.forEach(tamTemizle); tamL = []; tamGit(c || tamCapa()); }
-    function tamKoy(ac) {
+    /* ara: ayar değişmeden yalnız görünüm değişir (çift dokunuş) */
+    function tamKoy(ac, ara) {
       kartBitir(); cancelAnimationFrame(anim); kayH = null; var c = tamCapa();
-      tamAcik = ac; try { if (ac) localStorage.setItem("hp_tam_sayfa_r", "1"); else localStorage.removeItem("hp_tam_sayfa_r"); } catch (x) {}
+      tamAcik = ac; try { if (!ara) { tamAyar = ac; if (ac) localStorage.setItem("hp_tam_sayfa_r", "1"); else localStorage.removeItem("hp_tam_sayfa_r"); } if (ara && !ac) localStorage.setItem("hp_tam_sayfa_r_ara", "1"); else localStorage.removeItem("hp_tam_sayfa_r_ara"); } catch (x) {}
       document.documentElement.classList.toggle("tamS", ac); if (window.rkSatTam) rkSatTam(ac);
       if (ac) tamYenile(c);
       else {
@@ -1361,7 +1361,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     }
     if (tamAcik) document.documentElement.classList.add("tamS");
     window.rkTam = {
-      acik: function () { return tamAcik; }, geciyor: function () { return !!kartK || kayH != null || !!yanElde; }, capa: tamCapa, koy: tamKoy, yenile: tamYenile, hazirla: tamKomsu,
+      acik: function () { return tamAcik; }, ayar: function () { return tamAyar; }, ara: function (ac) { tamKoy(ac, true); }, geciyor: function () { return !!kartK || kayH != null || !!yanElde; }, capa: tamCapa, koy: tamKoy, yenile: tamYenile, hazirla: tamKomsu,
       ekran: function (y) { var e = sayfaAt(y + 4); return e.tamP ? tamYer(e, Math.floor((y + 4 - e.getBoundingClientRect().top) / innerHeight)) : scrollY + y; },
       /* haşiye açılıp kapanınca sayfa yeniden bölünür, dokunulan düğmenin olduğu parça ekranda kalır */
       degisti: function (b) { var e = b.closest("#icerik > .sayfa"); if (!tamAcik || !e) return; e.tamA = ""; tamKomsu(e); scrollTo(0, tamYer(e, Math.floor((b.getBoundingClientRect().top + 8 - e.getBoundingClientRect().top) / innerHeight))); tamY0 = scrollY; }
@@ -1657,7 +1657,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (document.querySelector(".gecP")) return;
       var p = document.createElement("div"), su = gecisNe(), hazir = false; p.className = "perde gecP";
       p.addEventListener("pointerdown", function () { hazir = true; });
-      p.innerHTML = '<div class="kutu"><h3>Sayfa geçişi</h3><div class="gecS">' + GECIS.map(function (g) { return '<button type="button" data-g="' + g[0] + '" class="' + (g[0] === su ? "su" : "") + '" aria-pressed="' + (g[0] === su) + '">' + g[1] + "</button>"; }).join("") + '</div><div class="gecH"><span>Hız</span><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite">' + gecisHiz() + '</b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div><div class="gecS gecY"><button type="button" data-yon="0">↕ Yukarı-aşağı çevir</button><button type="button" data-yon="1">↔ Sağa-sola çevir</button></div><p class="gecN"></p><div class="gecS gecT"><button type="button" data-kay></button></div><div class="gecS gecT"><button type="button" data-tam aria-pressed="' + tamAcik + '" class="' + (tamAcik ? "su" : "") + '">Tam sayfa: <b>' + (tamAcik ? "Açık" : "Kapalı") + "</b><small>Kitaptaki sayfanın tamamı ekrana sığar, yazı ona göre küçülür. Yazıya iki kez dokununca da açılıp kapanır</small></button></div></div>";
+      p.innerHTML = '<div class="kutu"><h3>Sayfa geçişi</h3><div class="gecS">' + GECIS.map(function (g) { return '<button type="button" data-g="' + g[0] + '" class="' + (g[0] === su ? "su" : "") + '" aria-pressed="' + (g[0] === su) + '">' + g[1] + "</button>"; }).join("") + '</div><div class="gecH"><span>Hız</span><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite">' + gecisHiz() + '</b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div><div class="gecS gecY"><button type="button" data-yon="0">↕ Yukarı-aşağı çevir</button><button type="button" data-yon="1">↔ Sağa-sola çevir</button></div><p class="gecN"></p><div class="gecS gecT"><button type="button" data-kay></button></div><div class="gecS gecT"><button type="button" data-tam aria-pressed="' + tamAyar + '" class="' + (tamAyar ? "su" : "") + '">Tam sayfa: <b>' + (tamAyar ? "Açık" : "Kapalı") + "</b><small>Kitaptaki sayfanın tamamı ekrana sığar, yazı ona göre küçülür. Açıkken yazıya iki kez dokunup çıkar, yine dokunup dönersiniz</small></button></div></div>";
       var hizG = function () { p.querySelector(".gecH").style.visibility = gecisNe() === "duz" ? "hidden" : ""; }; hizG();
       var yonG = function () { var y = yanMi(); p.querySelectorAll("button[data-yon]").forEach(function (x) { var su = (x.dataset.yon === "1") === y; x.classList.toggle("su", su); x.setAttribute("aria-pressed", su); });
         p.querySelector(".gecN").textContent = y ? "Yukarı-aşağı yalnız satır kayar. Sonraki sayfa " + (SAGA ? "sağa" : "sola") + " çekince gelir." : "Hızlı kaydırınca sayfa çevrilir, yavaş kaydırınca satır kayar.";
@@ -1667,7 +1667,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         if (tamAcik) p.querySelector(".gecN").textContent = y ? "Sonraki sayfa " + (SAGA ? "sağa" : "sola") + " çekince gelir. Tam sayfada satır kaymaz." : "Hızlı kaydırınca sayfa çevrilir. Tam sayfada satır kaymaz."; }; yonG();
       p.onclick = function (e) {
         var b = e.target.closest("button[data-g]"), hb = e.target.closest("button[data-h]"), tb = e.target.closest("button[data-tam]");
-        if (tb) { deneBitir(); tamKoy(!tamAcik); tb.classList.toggle("su", tamAcik); tb.setAttribute("aria-pressed", tamAcik); tb.querySelector("b").textContent = tamAcik ? "Açık" : "Kapalı"; yonG(); return; }
+        if (tb) { deneBitir(); tamKoy(!tamAyar); tb.classList.toggle("su", tamAyar); tb.setAttribute("aria-pressed", tamAyar); tb.querySelector("b").textContent = tamAyar ? "Açık" : "Kapalı"; yonG(); return; }
         if (hb) {
           var v = Math.max(1, Math.min(GHIZ.length, gecisHiz() + +hb.dataset.h)); try { localStorage.setItem("hp_gecis_hiz", v); } catch (x) {}
           p.querySelector(".gecH b").textContent = v; dene(); return;
