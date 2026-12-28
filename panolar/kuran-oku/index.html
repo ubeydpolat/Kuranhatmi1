@@ -337,6 +337,7 @@ HPTon.uygula();
   #okuHaber .s, :root[data-theme=dark] #okuHaber .s { border-color:var(--secde); }
   #okuHaber i { font:400 1.25rem/1 "KuranYazi",serif; margin-right:6px; }
   .ipucu { position:fixed; left:50%; width:max-content; max-width:86vw; text-align:center; bottom:calc(70px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:rgba(201,162,74,.88); color:#2a1d06; padding:7px 14px; border-radius:999px; font-size:.86rem; font-weight:700; z-index:30; pointer-events:none; transition:opacity .4s; box-shadow:0 2px 8px rgba(0,0,0,.18); }
+  .ipucu.tkrU { z-index:43; bottom:calc(140px + env(safe-area-inset-bottom)); }   /* tekrar ekranında sayacın üstünde */
   body:has(.okp) > .ipucu { z-index:19; }   /* yer açılınca çıkan pencerenin düğmelerini örtmesin */
   /* Hizbü'l-Hakaik okuması (?hz=1..14) */
   .ayir { text-align:center; color:var(--altin); font-size:1rem; margin:2px 0 8px; letter-spacing:.6em; }
@@ -2612,7 +2613,7 @@ HPTon.uygula();
       if (yanEl) setTimeout(function () { yanEl.classList.add("yan"); setTimeout(function () { yanEl.classList.remove("yan"); }, 2500); }, 400);
       var ip = document.createElement("div"); ip.className = "tkrIpu"; ip.setAttribute("role", "status");
       ip.style.right = "14px"; if (t.yersiz) ip.style.top = "22%";
-      ip.innerHTML = '<p>' + (t.sekine ? "Alttaki <b>+1</b> düğmesine basınca sayılır ve yazı başa döner" : t.id === "tefriciye" ? "<b>+1</b> düğmesine dokunarak sayabilirsiniz" : 'Yazıya ya da <b>+1</b> düğmesine dokunarak sayabilirsiniz') + '</p>' + (t.yersiz ? '<p>Tesbihle okuduklarınızı <b>Sayı gir</b>’den ekleyip <b>Kaydet</b>’e dokunun</p>' : "") + '<div class="alt"><label><input type="checkbox"> Bir daha gösterme</label><button type="button">Kapat</button></div>';
+      ip.innerHTML = '<p>' + (t.sekine ? "Alttaki <b>+1</b> düğmesine basınca sayılır ve yazı başa döner" + (window.koGecis.yan() ? "<br>Sonraki sayfa için sağa çekin" : "") : t.id === "tefriciye" ? "<b>+1</b> düğmesine dokunarak sayabilirsiniz" : 'Yazıya ya da <b>+1</b> düğmesine dokunarak sayabilirsiniz') + '</p>' + (t.yersiz ? '<p>Tesbihle okuduklarınızı <b>Sayı gir</b>’den ekleyip <b>Kaydet</b>’e dokunun</p>' : "") + '<div class="alt"><label><input type="checkbox"> Bir daha gösterme</label><button type="button">Kapat</button></div>';
       d.querySelector(".tkrIcK").appendChild(ip);
       var ipZ = 0, ipKapa = function () { clearTimeout(ipZ); if (ip.querySelector("input").checked) LS.set(ipK, "1"); ip.classList.add("git"); setTimeout(function () { ip.remove(); }, 350); };
       ipZ = setTimeout(ipKapa, t.yersiz ? 12000 : 6000);
@@ -2636,7 +2637,7 @@ HPTon.uygula();
     /* kısa metin ekranın ortasına yakın dursun */
     var ortala = function () { mt.style.marginTop = ""; if (mt.offsetHeight < H) mt.style.marginTop = Math.round((H - mt.offsetHeight) * 0.35) + "px"; };
     ortala();
-    var basa = function () { ic.scrollTop = 0; ic.classList.remove("tazele"); void ic.offsetWidth; ic.classList.add("tazele"); ortu(); };
+    var basa = function () { window.koGecis.bitir(); dogK = false; ic.scrollTop = 0; ic.classList.remove("tazele"); void ic.offsetWidth; ic.classList.add("tazele"); ortu(); };
     /* Kaldığı yer: çıkıp tekrar girince okuduğu yerden devam eder (sayınca ya da "Okudum" deyince baştan) */
     var yK = "tkr_yer_" + t.id, yKay = +LS.get(yK) || 0, yZ = 0;
     /* Başlıkta: kaçıncı sayfa / toplam; sayfa değişince rakam parlar */
@@ -2692,7 +2693,7 @@ HPTon.uygula();
     ic.addEventListener("scroll", function () { if (!yDokundu) return; clearTimeout(yZ); yZ = setTimeout(tkrKaydet, 150); }, { passive: true });
     var tkrGizle = function () { if (document.hidden) tkrKaydet(); };
     document.addEventListener("visibilitychange", tkrGizle); addEventListener("pagehide", tkrKaydet);
-    d.remove = function () { tkrKaydet(); document.removeEventListener("visibilitychange", tkrGizle); removeEventListener("pagehide", tkrKaydet); removeEventListener("resize", dondu); Element.prototype.remove.call(d); };
+    d.remove = function () { window.koGecis.bitir(); clearTimeout(dogZ); tkrKaydet(); document.removeEventListener("visibilitychange", tkrGizle); removeEventListener("pagehide", tkrKaydet); removeEventListener("resize", dondu); Element.prototype.remove.call(d); };
     ["touchstart", "wheel", "keydown", "mousedown"].forEach(function (tt) { ic.addEventListener(tt, function () { yDokundu = true; }, { passive: true }); });
     var yS = String(LS.get(yK) || ""), yM = /^s(\d+)\/(\d+)$/.exec(yS), yBas = Date.now();
     var yDon = function () { if (yDokundu || tKilit) return; var L = satirlar(); if (!L.length) return;
@@ -2726,7 +2727,14 @@ HPTon.uygula();
       var yuk = yarim.t - PAY - y, asa = sonra < Infinity ? sonra - PAY - y : Infinity;
       kay(y + (Math.abs(yuk) <= Math.abs(asa) ? yuk : asa));
     }
-    function sayfa(ileri) {
+    /* çevrilen iki ekran eşlenir: geri dönünce aynı satırla başlar; yazı boyu ya da ekran değişince silinir */
+    var cift = [], ciftB = "";
+    function ciftYaz(a, b) { var u = Math.min(a, b), v = Math.max(a, b); cift = cift.filter(function (c) { return Math.abs(c[0] - u) > 1 && Math.abs(c[1] - v) > 1; }); cift.push([u, v]); }
+    function hedef(ileri) {
+      var b = mt.offsetHeight + "x" + ic.clientWidth + "x" + ic.clientHeight; if (b !== ciftB) { ciftB = b; cift = []; }
+      for (var j = cift.length - 1; j >= 0; j--) if (Math.abs(cift[j][ileri ? 0 : 1] - ic.scrollTop) <= 1) {
+        var v = cift[j][ileri ? 1 : 0]; if (v > enCok()) sonBos.style.height = (sonBos.offsetHeight + Math.ceil(v - enCok())) + "px"; return v;
+      }
       var y = ic.scrollTop, H0 = ic.clientHeight, L = satirlar(), i, S;
       if (ileri) {
         S = Infinity; for (i = 0; i < L.length; i++) if (L[i].b > y + H0 + 1 && L[i].t < S) S = L[i].t;
@@ -2738,8 +2746,19 @@ HPTon.uygula();
         var son = Infinity; for (i = 0; i < L.length; i++) if (L[i].t >= S + PAY - 1 && L[i].t < son) son = L[i].t;
         if (son < ilk) S = son - PAY; if (S > y - 40) S = y - H0 + 40;
       }
-      kay(S);
+      return Math.max(0, Math.min(enCok(), Math.round(S)));
     }
+    /* Sayfa çevirme okuma sayfasındakiyle aynıdır: yön, efekt, hız ve satır kaydırma aynı ayardan (koGecis) */
+    var G = window.koGecis, yanAc = G.yan(), satAc = G.satir(), dogal = yanAc && satAc, dogK = false, dogZ = 0;
+    var YUZ = { kap: d.querySelector(".tkrIcK"), yer: function () { return ic.scrollTop; }, koy: function (y) { ic.scrollTop = y; ortu(); }, kay: kay, yaz: ciftYaz,
+      goruntu: function () {
+        ortu(); var k = document.createElement("div"), c = ic.cloneNode(true); k.style.cssText = "position:absolute;top:0;right:0;bottom:0;left:0;z-index:0;overflow:hidden;background:var(--sayfa)";
+        c.classList.remove("tazele"); c.style.cssText += ";position:absolute;left:0;top:" + -ic.scrollTop + "px;width:" + ic.offsetWidth + "px;height:" + ic.scrollHeight + "px;box-sizing:border-box;overflow:visible";
+        k.appendChild(c); k.appendChild(oU.cloneNode()); k.appendChild(oA.cloneNode()); return k;
+      } };
+    if (dogal) ic.style.touchAction = "pan-y";   /* sağa-sola çevrilirken satırları tarayıcı kendisi kaydırır */
+    function dogDur() { clearTimeout(dogZ); if (dogK && !dk) dogZ = setTimeout(function () { dogK = false; oturt(); }, 160); }
+    function kilitUyar() { if (enCok() <= 2 || document.querySelector(".ipucu.tkrU")) return; koIpucu("Satır kaydırma kapalı. Sayfa " + (yanAc ? "sağa-sola çekince" : "hızlı kaydırınca") + " çevrilir."); var u = document.querySelectorAll("body > .ipucu"); if (u.length) u[u.length - 1].classList.add("tkrU"); }
     /* yarım satır örtüleri: üstte ve altta kesik görünen satır örtülür */
     function ortu() {
       var y = ic.scrollTop, H0 = ic.clientHeight, L = satirlar(), uB = 0, aT = H0, i, top = ic.offsetTop;
@@ -2752,24 +2771,50 @@ HPTon.uygula();
       oA.style.display = aT < H0 ? "block" : "none"; oA.style.top = (top + aT - 2) + "px"; oA.style.height = (H0 - aT + 2) + "px";
     }
     var dk = null;
-    ic.addEventListener("touchstart", function (e) { cancelAnimationFrame(anim); kayHedef = null; if (sonBos.offsetHeight && sonBos.getBoundingClientRect().top > ic.getBoundingClientRect().bottom) sonBos.style.height = "0"; if (e.touches.length !== 1) { dk = null; return; } var p = e.touches[0]; dk = { y: p.clientY, s: ic.scrollTop, iz: [{ y: p.clientY, t: e.timeStamp }], oy: false }; }, { passive: true });
+    ic.addEventListener("touchstart", function (e) { G.bitir(); clearTimeout(dogZ); cancelAnimationFrame(anim); kayHedef = null; if (sonBos.offsetHeight && sonBos.getBoundingClientRect().top > ic.getBoundingClientRect().bottom) sonBos.style.height = "0"; if (e.touches.length !== 1) { dk = null; return; } var p = e.touches[0]; dk = { x: p.clientX, y: p.clientY, s: ic.scrollTop, t: e.timeStamp, iz: [{ x: p.clientX, y: p.clientY, t: e.timeStamp }], yon: 0 }; }, { passive: true });
     ic.addEventListener("touchmove", function (e) {
-      if (!dk || e.touches.length !== 1) return; e.preventDefault();
-      var p = e.touches[0], dy = p.clientY - dk.y; if (Math.abs(dy) > 5) dk.oy = true;
-      ic.scrollTop = dk.s - dy; ortu();
-      dk.iz.push({ y: p.clientY, t: e.timeStamp }); if (dk.iz.length > 6) dk.iz.shift();
+      if (!dk || e.touches.length !== 1) return;
+      var p = e.touches[0], dx = p.clientX - dk.x, dy = p.clientY - dk.y;
+      if (!dk.yon) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) { if (!dogal) e.preventDefault(); return; }
+        dk.yon = Math.abs(dy) >= Math.abs(dx) ? 1 : -1;
+        /* sonraki sayfa sağa çekince; ekran kenarından başlayan ve basılı tutulduktan sonraki hareket çevirmez */
+        if (dk.yon < 0 && yanAc && dk.x > 24 && dk.x < innerWidth - 24 && e.timeStamp - dk.t < 500) {
+          var h = hedef(dx > 0);
+          if (dx > 0 ? h > dk.s + 2 : h < dk.s - 2) { dk.yan = { isaret: dx < 0 ? -1 : 1, h: h, yol: 0 }; dk.x = p.clientX; dx = 0; if (!G.az()) dk.yan.K = G.kur(h, YUZ); }
+        }
+      }
+      if (dk.yon > 0 && dogal) { dogK = true; return; }
+      if (e.cancelable) e.preventDefault();
+      dk.iz.push({ x: p.clientX, y: p.clientY, t: e.timeStamp }); if (dk.iz.length > 6) dk.iz.shift();
+      if (dk.yan) { dk.yan.yol = Math.max(0, dx * dk.yan.isaret) / (innerWidth * .85); if (dk.yan.K) G.ciz(dk.yan.K, dk.yan.yol); return; }
+      if (dk.yon < 0) return;
+      if (satAc) { ic.scrollTop = dk.s - dy; ortu(); }
+      else if (yanAc && !dk.uyari && Math.abs(dy) > 24) { dk.uyari = true; kilitUyar(); }
     }, { passive: false });
     ic.addEventListener("touchend", function (e) {
-      var g = dk; dk = null; if (window.isikGoster) window.isikGoster(); if (!g || !g.oy) return;
+      var g = dk; dk = null; if (window.isikGoster) window.isikGoster(); if (!g) return; if (dogal && g.yon > 0) { dogDur(); return; }
+      if (!g.yan && (g.yon !== 1 || yanAc)) return;
       var son = g.iz[g.iz.length - 1], ilk = g.iz[0];
       for (var i = g.iz.length - 1; i >= 0; i--) if (e.timeStamp - g.iz[i].t <= 100) ilk = g.iz[i];
-      var hiz = (son.y - ilk.y) / Math.max(1, son.t - ilk.t);
-      if (e.timeStamp - son.t > 120 || Math.abs(hiz) < 0.35) { oturt(); return; }
-      var simdi = ic.scrollTop; ic.scrollTop = g.s; var yon = hiz < 0; sayfa(yon);
-      try { if (navigator.vibrate) navigator.vibrate(8); } catch (x) {}
+      var dt = Math.max(1, son.t - ilk.t), hiz = (son.y - ilk.y) / dt, titre = function () { try { if (navigator.vibrate) navigator.vibrate(8); } catch (x) {} };
+      if (g.yan) {
+        var yh = e.timeStamp - son.t > 120 ? 0 : (son.x - ilk.x) / dt * g.yan.isaret, tamam = yh > .3 || (yh > -.3 && g.yan.yol > .35);
+        if (tamam) titre();
+        if (g.yan.K) G.birak(g.yan.K, tamam, g.yan.h); else if (tamam) { ciftYaz(g.s, g.yan.h); YUZ.koy(g.yan.h); }
+        return;
+      }
+      if (e.timeStamp - son.t > 120 || Math.abs(hiz) < 0.35) {
+        var yol = son.y - g.y; if (satAc) { oturt(); return; }
+        if (Math.abs(yol) < ic.clientHeight * .35) { if (Math.abs(yol) > 24) kilitUyar(); return; }   /* satır kaydırma kapalı: uzun hareket yavaş da olsa sayfa çevirir */
+        hiz = yol < 0 ? -.35 : .35;
+      }
+      var simdi = ic.scrollTop; ic.scrollTop = g.s; var h = hedef(hiz < 0); ic.scrollTop = simdi;
+      if (Math.abs(h - g.s) > 2) { titre(); ciftYaz(g.s, h); G.kart(h, g.s, hiz, YUZ); } else kay(h);
     }, { passive: true });
+    ic.addEventListener("touchcancel", function () { if (dk && dk.yan) G.bitir(); dk = null; dogDur(); }, { passive: true });
     ic.addEventListener("wheel", function () { clearTimeout(ic._w); ic._w = setTimeout(oturt, 160); }, { passive: true });
-    ic.addEventListener("scroll", function () { if (!dk) ortu(); }, { passive: true });
+    ic.addEventListener("scroll", function () { if (!dk || dogal) ortu(); dogDur(); }, { passive: true });
     setTimeout(ortu, 50);
     /* İki parmakla yazı büyütülüp küçültülür; hareket sırasında satırlar o anki boyla dizilir, parmaklar kalkınca boy saklanır.
        Okunan yer kaybolmaz; boy o okuma için saklanır, bir dahaki açılışta da kalır */
@@ -3707,9 +3752,20 @@ HPTon.uygula();
        geride üstteki sayfa aşağı çekilir, altından önceki çıkar. Asıl sayfa hemen hedefe gider; kartlar üstte oynayıp kalkar.
        Kartlar dokunuş almaz: yeni dokunuş geçişi hemen bitirir, okuma beklemez. */
     var kartK = null, kartZ = 0;
-    function kartBitir() { clearTimeout(kartZ); cancelAnimationFrame(yanA); if (kartK) { kartK.remove(); kartK = null; } if (yanDon != null) { var y = yanDon; yanDon = null; scrollTo(0, y); } }
+    /* YZ: geçişin oynadığı yer. null: sayfanın kendisi; tekrar ekranı (Sekine, Tahmidiye) kendi yazısını verir:
+       { kap: perdenin konacağı kutu, yer(), koy(y), goruntu(), kay(y), yaz(a, b) } */
+    var YZ = null;
+    function yer() { return YZ ? YZ.yer() : scrollY; }
+    function yerKoy(y) { if (YZ) YZ.koy(y); else scrollTo(0, y); }
+    function perdeKoy(K, bas, zemin) {
+      K.setAttribute("aria-hidden", "true");
+      K.style.cssText = (YZ ? "position:absolute;top:0;z-index:3;" : "position:fixed;top:" + bas + "px;z-index:6;") + "left:0;right:0;bottom:0;overflow:hidden;pointer-events:none;background:var(" + zemin + ");-webkit-user-select:none;user-select:none";
+      (YZ ? YZ.kap : document.body).appendChild(K); kartK = K;
+    }
+    function kartBitir() { clearTimeout(kartZ); cancelAnimationFrame(yanA); if (kartK) { kartK.remove(); kartK = null; } if (yanDon != null) { var y = yanDon; yanDon = null; yerKoy(y); } YZ = null; }
     /* Ekranda görünen bölümlerin ve yarım satır örtülerinin kopyası */
     function goruntu(bas) {
+      if (YZ) return YZ.goruntu();
       ortuleriYerlestir();
       var k = document.createElement("div"); k.style.cssText = "position:absolute;top:0;right:0;bottom:0;left:0;z-index:0;overflow:hidden;background:var(--bg)"; if (window.HPArk) HPArk.parca(k, 0, bas);   /* z-index:0: yarım satır örtüleri öbür kartın üstüne taşmaz */
       [].slice.call(document.querySelectorAll("#icerik > *")).concat(mUst, mAlt).forEach(function (e) {
@@ -3779,21 +3835,19 @@ HPTon.uygula();
       return giden.animate(yon(G), o);
     }
     /* eskiY: parmak değmeden önceki yer; hiz: parmağın bırakıldığı andaki hızı (px/ms) */
-    function kartGec(h, eskiY, hiz) {
-      kartBitir();
+    function kartGec(h, eskiY, hiz, yuzey) {
+      kartBitir(); YZ = yuzey || null;
       var tur = gecisNe();
-      if (tur === "duz" || !document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) { kay(h); return; }
+      if (tur === "duz" || !document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) { YZ = null; (yuzey ? yuzey.kay : kay)(h); return; }
       /* eskiY: fırlatma sırasında parmakla canlı kaydırılmış (ara/yarım) görüntü değil, geçiş başlamadan
          önceki temiz sayfa görüntüsü alınsın diye; verilmezse mevcut scrollY kullanılır (dene() çağrılarında olduğu gibi) */
-      var simdi = scrollY; if (eskiY != null && eskiY !== simdi) scrollTo(0, eskiY);
-      var kayik = simdi - scrollY;   /* parmağın o ana kadar kaydırdığı miktar */
-      var ileri = h > scrollY, bas = bantBas(), eski = goruntu(bas), K = document.createElement("div");
-      K.setAttribute("aria-hidden", "true");
-      K.style.cssText = "position:fixed;left:0;right:0;bottom:0;top:" + bas + "px;z-index:6;overflow:hidden;pointer-events:none;background:var(--cerceve);-webkit-user-select:none;user-select:none";
+      var simdi = yer(); if (eskiY != null && eskiY !== simdi) yerKoy(eskiY);
+      var kayik = simdi - yer();   /* parmağın o ana kadar kaydırdığı miktar */
+      var ileri = h > yer(), bas = bantBas(), eski = goruntu(bas), K = document.createElement("div");
       /* Asıl sayfa, perde (K) ekranı eski görüntüyle kapladıktan sonra hedefe atlasın: böylece gerçek kaydırma hiç görünmez,
          yalnız geçiş efekti görünür (önce düz bir kaymanın belirip sonra efektin üstüne binmesi buradan kaynaklanıyordu) */
-      K.appendChild(eski); document.body.appendChild(K); kartK = K;
-      scrollTo(0, h); var yeni = goruntu(bas); eski.remove();
+      K.appendChild(eski); perdeKoy(K, bas, "--cerceve");
+      yerKoy(h); var yeni = goruntu(bas); eski.remove();
       if (tur !== "kart") {
         /* parmakla kaymış eski sayfa birden değil, yumuşakça yerine oturur */
         if (kayik) [].forEach.call(eski.children, function (c) { if (c.className !== "arkK") c.animate([{ transform: "translateY(" + -kayik + "px)" }, { transform: "none" }], { duration: 180, easing: "ease-out" }); });
@@ -3820,6 +3874,8 @@ HPTon.uygula();
        Çevirme bitmeden vazgeçilirse yanDon'daki yere dönülür. */
     var SAGA = true, yanA = 0, yanDon = null, yanCiz = null, yanQ = 0, yanCift = [], yanBoy = "";
     function yanMi() { try { return localStorage.getItem("hp_cevir_yan") !== "0"; } catch (e) { return true; } }
+    /* Satır satır kaydırma (hp_satir_kay; başlangıçta açık, "0" ise kapalı): kapalıyken yukarı-aşağı hareket yazıyı satır satır oynatmaz, yalnız sayfa çevrilir */
+    function satKay() { try { return localStorage.getItem("hp_satir_kay") !== "0"; } catch (e) { return true; } }
     function azHareket() { return gecisNe() === "duz" || !document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches; }
     /* Çevrilen iki ekran eşlenir: geri dönünce aynı sayfa aynı satırla başlar. Yazı boyu ya da ekran değişince eşler silinir */
     function yanHedef(ileri) {
@@ -3837,13 +3893,12 @@ HPTon.uygula();
       yanCift = yanCift.filter(function (c) { return Math.abs(c[0] - u) > 1 && Math.abs(c[1] - v) > 1; }); yanCift.push([u, v]); if (yanCift.length > 300) yanCift.shift();
     }
     /* Perdeyi kurar; yanCiz(q): q 0 = eski sayfa duruyor, 1 = yeni sayfa yerinde. Geriye çevirmede hareket tersinden oynar */
-    function yanKur(h) {
+    function yanKur(h, yuzey) {
+      YZ = yuzey || null;
       /* perde hep ince şeridin altından başlar: başlık görünüyorsa üstünde kalır, çevirirken gizlenince altında boşluk açılmaz */
-      var y0 = scrollY, ileri = h > y0, bas = tamMi() ? bantBas() : (document.getElementById("ustBant") || {}).offsetHeight || bantBas(), tur = gecisNe(), eski = goruntu(bas), K = document.createElement("div");
-      K.setAttribute("aria-hidden", "true");
-      K.style.cssText = "position:fixed;left:0;right:0;bottom:0;top:" + bas + "px;z-index:6;overflow:hidden;pointer-events:none;background:var(--bg);-webkit-user-select:none;user-select:none";
-      K.appendChild(eski); document.body.appendChild(K); kartK = K; yanDon = y0;
-      scrollTo(0, h); var yeni = goruntu(bas), W = K.offsetWidth, H = K.offsetHeight;
+      var y0 = yer(), ileri = h > y0, bas = tamMi() ? bantBas() : (document.getElementById("ustBant") || {}).offsetHeight || bantBas(), tur = gecisNe(), eski = goruntu(bas), K = document.createElement("div");
+      K.appendChild(eski); perdeKoy(K, bas, "--bg"); yanDon = y0;
+      yerKoy(h); var yeni = goruntu(bas), W = K.offsetWidth, H = K.offsetHeight;
       var kutu = function (css) { var e = document.createElement("div"); e.style.cssText = "position:absolute;pointer-events:none;" + css; return e; };
       var sahne = kutu("top:0;right:0;bottom:0;left:0;" + (SAGA ? "transform:scaleX(-1);" : "")), yaprak = function (g) { var e = kutu("top:0;right:0;bottom:0;left:0;z-index:0;overflow:hidden"); if (SAGA) g.style.transform = "scaleX(-1)"; e.appendChild(g); return e; };
       var E = yaprak(eski), Y = yaprak(yeni), giden = ileri ? E : Y, gelen = ileri ? Y : E, ciz;
@@ -3894,7 +3949,7 @@ HPTon.uygula();
     /* Bırakılınca kalan yolu tamamlar; tamam değilse sayfa eski hâline döner */
     function yanBirak(tamam, h) {
       var K = kartK, b = yanQ, son = tamam ? 1 : 0, sure = Math.max(140, yanSure() * Math.abs(son - b)), t0 = performance.now();
-      if (tamam) { yanYaz(yanDon, h); yanDon = null; }
+      if (tamam) { (YZ ? YZ.yaz : yanYaz)(yanDon, h); yanDon = null; }
       kartZ = setTimeout(function () { if (kartK === K) kartBitir(); }, sure + 500);
       (function adim(t) {
         if (kartK !== K) return;
@@ -3903,6 +3958,8 @@ HPTon.uygula();
         if (k < 1) yanA = requestAnimationFrame(adim); else kartBitir();
       })(t0);
     }
+    /* tekrar ekranı (tkrAc) aynı ayar ve efektlerle çevirir */
+    window.koGecis = { yan: yanMi, satir: satKay, az: azHareket, bitir: kartBitir, kart: kartGec, kur: function (h, Y) { yanKur(h, Y); return kartK; }, ciz: function (K, q) { if (K === kartK) yanCiz(q); }, birak: function (K, tamam, h) { if (K === kartK) yanBirak(tamam, h); } };
     function yanSure() { return 700 * GHIZ[gecisHiz() - 1]; }
     /* Kendiliğinden kayma durunca üstte yarım kalan satır yerine oturur (yana çevirme açıkken) */
     var yanKay = 0, yanElde = false;
@@ -3920,7 +3977,7 @@ HPTon.uygula();
         if (!document.querySelector("#icerik .sayfa") || document.querySelector(".perde, .tkrMod, .kutla")) { if (++n < 60) setTimeout(bak, 1000); return; }
         var p = document.createElement("div"), son = SAGA ? "sağa" : "sola", on = SAGA ? "sola" : "sağa", sb = document.getElementById("sayfaB"); p.className = "perde yonP";
         p.innerHTML = '<div class="kutu" role="dialog" aria-modal="true" aria-label="Sayfa nasıl çevrilir"><h3>Sayfa nasıl çevrilir?</h3>' +
-          '<div class="yonR"><i class="yonD">↕</i><div><b>Satır satır</b>Yukarı-aşağı kaydırın.</div></div>' +
+          (satKay() ? '<div class="yonR"><i class="yonD">↕</i><div><b>Satır satır</b>Yukarı-aşağı kaydırın.</div></div>' : "") +
           '<div class="yonR"><i class="yonY">' + (SAGA ? "→" : "←") + "</i><div><b>Sayfa sayfa</b>Sonraki sayfa için " + son + ", önceki sayfa için " + on + " çekin.</div></div>" +
           '<div class="yonR"><i class="yonS">' + ((sb && sb.textContent.trim()) || "1 / 20") + '</i><div><b>Değiştirmek isterseniz</b>' + (tamMi() ? "Ekrana dokunun, en üstte çıkan sayfa numarasına basılı tutun." : "En üstteki sayfa numarasına basılı tutun.") + ' Çevirme yönünü, efekti ve hızı oradan ya da ☰ Menü → Ayarlar\'dan seçersiniz.</div></div>' +
           '<div class="yonA"><button type="button" data-a="ayar">Ayarı aç</button><button type="button" class="su" data-a="tamam">Tamam</button><button type="button" class="yonT" data-a="bitti">Tekrar gösterme</button></div></div>';
@@ -3949,10 +4006,14 @@ HPTon.uygula();
       if (document.querySelector(".gecP")) return;
       var p = document.createElement("div"), su = gecisNe(), hazir = false; p.className = "perde gecP";
       p.addEventListener("pointerdown", function () { hazir = true; });   /* kutuyu açan basılı tutmanın bırakılması kutuyu kapatmasın */
-      p.innerHTML = '<div class="kutu"><h3>Sayfa geçişi</h3><div class="gecS">' + GECIS.map(function (g) { return '<button type="button" data-g="' + g[0] + '" class="' + (g[0] === su ? "su" : "") + '" aria-pressed="' + (g[0] === su) + '">' + g[1] + "</button>"; }).join("") + '</div><div class="gecH"><span>Hız</span><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite">' + gecisHiz() + '</b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div><div class="gecS gecY"><button type="button" data-yon="0">↕ Yukarı-aşağı çevir</button><button type="button" data-yon="1">↔ Sağa-sola çevir</button></div><p class="gecN"></p>' + (document.querySelector(TAMS) ? '<div class="gecS gecT"><button type="button" data-tam aria-pressed="' + tamAcik + '" class="' + (tamAcik ? "su" : "") + '">' + (document.querySelector("#icerik .sayfa.mus") ? "Tam mushaf sayfası" : "Tam ekran sayfa") + ': <b>' + (tamAcik ? "Açık" : "Kapalı") + "</b><small>Her çevirişte bir sayfa gelir, yazı ekranı doldurur. Yazıya iki kez dokununca da açılıp kapanır</small></button></div>" : "") + "</div>";
+      p.innerHTML = '<div class="kutu"><h3>Sayfa geçişi</h3><div class="gecS">' + GECIS.map(function (g) { return '<button type="button" data-g="' + g[0] + '" class="' + (g[0] === su ? "su" : "") + '" aria-pressed="' + (g[0] === su) + '">' + g[1] + "</button>"; }).join("") + '</div><div class="gecH"><span>Hız</span><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite">' + gecisHiz() + '</b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div><div class="gecS gecY"><button type="button" data-yon="0">↕ Yukarı-aşağı çevir</button><button type="button" data-yon="1">↔ Sağa-sola çevir</button></div><p class="gecN"></p><div class="gecS gecT"><button type="button" data-kay></button></div>' + (document.querySelector(TAMS) ? '<div class="gecS gecT"><button type="button" data-tam aria-pressed="' + tamAcik + '" class="' + (tamAcik ? "su" : "") + '">' + (document.querySelector("#icerik .sayfa.mus") ? "Tam mushaf sayfası" : "Tam ekran sayfa") + ': <b>' + (tamAcik ? "Açık" : "Kapalı") + "</b><small>Her çevirişte bir sayfa gelir, yazı ekranı doldurur. Yazıya iki kez dokununca da açılıp kapanır</small></button></div>" : "") + "</div>";
       var hizG = function () { p.querySelector(".gecH").style.visibility = gecisNe() === "duz" ? "hidden" : ""; }; hizG();   /* efektsizde hız yok */
       var yonG = function () { var y = yanMi(); p.querySelectorAll("button[data-yon]").forEach(function (x) { var su = (x.dataset.yon === "1") === y; x.classList.toggle("su", su); x.setAttribute("aria-pressed", su); });
-        p.querySelector(".gecN").textContent = y ? "Yukarı-aşağı yalnız satır kayar. Sonraki sayfa " + (SAGA ? "sağa" : "sola") + " çekince gelir." : "Hızlı kaydırınca sayfa çevrilir, yavaş kaydırınca satır kayar."; if (tamAcik) p.querySelector(".gecN").textContent = y ? "Sonraki sayfa " + (SAGA ? "sağa" : "sola") + " çekince gelir. Tam sayfada satır kaymaz." : "Hızlı kaydırınca sayfa çevrilir. Tam sayfada satır kaymaz."; }; yonG();
+        p.querySelector(".gecN").textContent = y ? "Yukarı-aşağı yalnız satır kayar. Sonraki sayfa " + (SAGA ? "sağa" : "sola") + " çekince gelir." : "Hızlı kaydırınca sayfa çevrilir, yavaş kaydırınca satır kayar.";
+        var sk = satKay(), kb = p.querySelector("button[data-kay]"); kb.classList.toggle("su", sk); kb.setAttribute("aria-pressed", sk);
+        kb.innerHTML = "↕ Satır satır kaydırma: <b>" + (sk ? "Açık" : "Kapalı") + "</b><small>Kapalıyken yazı satır satır kaymaz, yalnız sayfa çevrilir</small>";
+        if (!sk) p.querySelector(".gecN").textContent = y ? "Sonraki sayfa " + (SAGA ? "sağa" : "sola") + " çekince gelir. Satır kaymaz." : "Yukarı-aşağı çekince sayfa çevrilir. Satır kaymaz.";
+        if (tamAcik) p.querySelector(".gecN").textContent = y ? "Sonraki sayfa " + (SAGA ? "sağa" : "sola") + " çekince gelir. Tam sayfada satır kaymaz." : "Hızlı kaydırınca sayfa çevrilir. Tam sayfada satır kaymaz."; }; yonG();
       p.onclick = function (e) {
         var b = e.target.closest("button[data-g]"), hb = e.target.closest("button[data-h]"), tb = e.target.closest("button[data-tam]");
         if (tb) { deneBitir(); tamKoy(!tamAcik); tb.classList.toggle("su", tamAcik); tb.setAttribute("aria-pressed", tamAcik); tb.querySelector("b").textContent = tamAcik ? "Açık" : "Kapalı"; yonG(); return; }
@@ -3960,6 +4021,7 @@ HPTon.uygula();
           var v = Math.max(1, Math.min(GHIZ.length, gecisHiz() + +hb.dataset.h)); try { localStorage.setItem("hp_gecis_hiz", v); } catch (x) {}
           p.querySelector(".gecH b").textContent = v; dene(); return;
         }
+        if (e.target.closest("button[data-kay]")) { try { localStorage.setItem("hp_satir_kay", satKay() ? "0" : "1"); } catch (x) {} yonG(); return; }
         var yb = e.target.closest("button[data-yon]");
         if (yb) { deneBitir(); try { localStorage.setItem("hp_cevir_yan", yb.dataset.yon); } catch (x) {} yonG(); dene(); return; }
         if (!b) { if (hazir && e.target === p) { deneBitir(); p.remove(); } return; }
@@ -4017,10 +4079,16 @@ HPTon.uygula();
        Ekrana sığmayan (uzun) sayfa, ondan uzun bilgi kartı ve metnin sonundaki kart serbesttir; kendi içinde kayan kutular da. */
     function tamKilit(t) {
       var e = tamMi() && t.closest("#icerik") && tamOrta(); if (!e || e.classList.contains("uzun") || e.offsetHeight > innerHeight + 2) return false;
-      for (t = t.closest("#icerik *"); t && t.id !== "icerik"; t = t.parentElement) if (t.scrollHeight > t.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(t).overflowY)) return false;
-      return true;
+      return !icKayar(t);
     }
-    function tamUyar() { if (!document.querySelector("body > .ipucu")) koIpucu(yanMi() ? "Tam sayfa modundasınız. Sayfa sağa-sola çekince çevrilir." : "Tam sayfa modundasınız. Sayfa hızlı kaydırınca çevrilir."); }
+    /* kendi içinde kayan kutu */
+    function icKayar(t) {
+      for (t = t.closest("#icerik *"); t && t.id !== "icerik"; t = t.parentElement) if (t.scrollHeight > t.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(t).overflowY)) return true;
+      return false;
+    }
+    /* Satır kaydırma ayardan kapatılmışsa (hp_satir_kay); tam sayfanın kendi kuralı ayrıdır */
+    function satKilit(t) { return !satKay() && !tamMi() && !!t.closest("#icerik") && !icKayar(t); }
+    function tamUyar() { if (!document.querySelector("body > .ipucu")) koIpucu(yanMi() ? (tamMi() ? "Tam sayfa modundasınız." : "Satır kaydırma kapalı.") + " Sayfa sağa-sola çekince çevrilir." : (tamMi() ? "Tam sayfa modundasınız." : "Satır kaydırma kapalı.") + " Sayfa hızlı kaydırınca çevrilir."); }
     var dk = null;   /* dokunuş bilgisi */
     function engelli(e) { return e.touches.length !== 1 || e.target.closest("#hizli, #isik, .tkrMod, .kutla, .perde, input, textarea, select") || !document.querySelector("#icerik .sayfa"); }
     addEventListener("touchstart", function (e) {
@@ -4034,7 +4102,7 @@ HPTon.uygula();
       if (e.touches.length !== 1) { if (dk.yan) kartBitir(); dk = null; return; }
       var p = e.touches[0], dx = p.clientX - dk.x, dy = p.clientY - dk.y, yanAcik = yanMi();
       if (!dk.yon) {
-        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return; dk.yon = Math.abs(dy) >= Math.abs(dx) ? 1 : -1; dk.kilit = dk.yon > 0 && tamKilit(e.target);
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return; dk.yon = Math.abs(dy) >= Math.abs(dx) ? 1 : -1; dk.kilit = dk.yon > 0 && (tamKilit(e.target) || satKilit(e.target));
         /* ekran kenarından başlayan (telefonun geri hareketi) ve basılı tutulduktan sonraki yana hareket sayfayı çevirmez */
         if (dk.yon < 0 && yanAcik && dk.x > 24 && dk.x < innerWidth - 24 && e.timeStamp - dk.t < 500 && !e.target.closest(".manaKutu")) {
           var il = SAGA ? dx > 0 : dx < 0, h = yanHedef(il);
