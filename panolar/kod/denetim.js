@@ -27,6 +27,8 @@ function dosyaBak() {
     }
   });
   fs.rmSync(gecici, { recursive: true, force: true });
+  /* okuyucuya çıkan yenilik kartının açıklaması kısa olsun (CLAUDE.md) */
+  JSON.parse(fs.readFileSync(path.join(PAN, "oku/yenilik.json"), "utf8")).forEach(x => { if (x.alt.length > 90) sorun("oku/yenilik.json", x.id + ": açıklaması uzun (" + x.alt.length + " harf, en çok 90)"); });
   if (!require("./konu.js").guncel()) sorun("oku/konu.json", "arama çubuğunun konu listesi eskimiş: node panolar/kod/konu.js");
   /* konu fihristi paragraf sırasıyla açar: metin değişip paragraf kaydıysa vurgulanacak uzunluk tutmaz */
   const oku = y => JSON.parse(fs.readFileSync(path.join(PAN, y), "utf8")), fh = oku("oku/fihrist.json"), adlar = new Set(fh.konu.map(k => k.k)), gecen = new Set();
@@ -56,6 +58,7 @@ const sunucu = http.createServer((q, r) => {
 const kitaplar = fs.readdirSync(path.join(PAN, "risale-oku/veri")).filter(f => /^[a-z]+\.json$/.test(f)).map(f => "risale-oku/?k=" + f.slice(0, -5));
 const AC = ["", "oku/", "vakit/", "uygulama/", "gizlilik/", "hesaplar/", "evrad/", "evrad/hizb/", "evrad/tesbihat/", "evrad/cevsen/", "risale-oku/"].concat(["yasin", "sabah", "ogle", "ikindi", "aksam", "yatsi", "dualar"].map(t => "kuran-oku/?iz=serbest&ts=" + t)).concat(kitaplar, Array.from({ length: 30 }, (_, i) => "kuran-oku/?c=" + (i + 1)));
 const PANO = ["", "kuran/", "ucaylar/", "cevsen/", "ortak/", "mubarek/"];   /* yönetici panoları: önce veri gelmeden, sonra ornek.js'in uydurma verisiyle dolu açılır */
+const YONETICI = ["risale-oku/?k=sozler", "risale-oku/?k=ossozler", "kuran-oku/?c=1", "kuran-oku/?iz=serbest&ts=sabah", "evrad/hizb/"];   /* yönetici olarak açılan kitap sayfaları: Mesajlar ve Claude penceresi (yonetDene) */
 const BAS = ["oku/", "risale-oku/?k=sozler", "kuran-oku/?c=1", "evrad/", "evrad/hizb/", "kuran-oku/?iz=serbest&ts=sabah", "evrad/cevsen/"];
 const AGDAN = /Failed to fetch|Load failed|NetworkError|ERR_FAILED|ServiceWorker/i;
 
@@ -89,11 +92,35 @@ async function panoDene(g, adres, yer, neresi) {
   if (process.env.RESIM) await git().then(() => g.waitForTimeout(1500)).then(() => g.screenshot({ path: process.env.RESIM }));
   console.log("  " + yer + ": " + n + " düğmeye basıldı" + (process.env.AYRINTI ? "\n    " + Object.keys(gor).join("\n    ") : ""));
 }
+/* Kitap açıkken yönetici: kenardaki Mesajlar düğmesi → Claude penceresi (soru düğmeleriyle duruyor mu, listeler, yazma) → okuyucular → yeni mesaj */
+async function yonetDene(g, yer, neresi) {
+  const bas = async (kutu, ad, bekle) => {   /* penceredeki düğmeye yazısından basar */
+    neresi(ad); const e = (await g.evaluateHandle(([k, a]) => [...document.querySelectorAll(k + " button")].find(b => b.textContent.trim().startsWith(a) && b.getClientRects().length) || null, [kutu, ad])).asElement();
+    if (!e) { sorun(yer, "“" + ad + "” düğmesi yok (" + kutu + ")"); return false; } await e.click({ timeout: 2000 }).catch(x => sorun(yer, "“" + ad + "” düğmesine basılamadı")); await g.waitForTimeout(bekle || 400); return true;
+  }, ac = async () => { neresi("Mesajlar"); await g.click("#hpTl", { timeout: 4000 }); await g.waitForSelector("#hpTlP, #hpMs", { timeout: 6000 }); };
+  try {
+    await g.waitForSelector("#hpTl.cvp", { timeout: 8000 }).catch(() => sorun(yer, "Mesajlar düğmesi Claude'un sorusunu haber vermiyor"));
+    await ac();
+    if (!(await g.evaluate(() => { const k = [...document.querySelectorAll("#hpTlP .cv")].find(x => /Örnek değişiklik yapılsın mı/.test(x.textContent)); return !!k && k.querySelectorAll(".dg button").length === 2; }))) sorun(yer, "Claude penceresinde soru, Evet / Hayır düğmeleriyle çıkmıyor");
+    for (const a of ["Eski cevaplar", "Değişiklikler"]) if (await bas("#hpTlP", a, 700)) await bas("#hpTlP", "‹ Geri");
+    await g.fill("#hpTlP textarea", "Örnek talimat"); await bas("#hpTlP", "Listeye ekle"); await ac();
+    if (await bas("#hpTlP", "Okuyucular", 1500)) {
+      await bas("#hpMs", "＋ Yeni mesaj", 1500); neresi("Yeni mesaj: kişi"); await g.fill("#hpMs .ar input", "Ali Örnek"); await g.waitForTimeout(300); await bas("#hpMs .gv", "Ali Örnek", 900);
+      await g.fill("#hpMs textarea", "Örnek mesaj"); await bas("#hpMs", "Gönder", 1500);
+      if (!(await g.evaluate(() => /Örnek mesaj/.test((document.querySelector("#hpMs .gv") || {}).innerText || "")))) sorun(yer, "yazılan mesaj yazışmada görünmüyor");
+      await bas("#hpMs", "Kapat"); if (await g.$("#hpMs, #hpTlP")) sorun(yer, "Mesajlar penceresi kapanmıyor");
+    }
+  } catch (e) { sorun(yer, "Mesajlar penceresi denenemedi: " + e.message.split("\n")[0].slice(0, 160)); }
+  console.log("  " + yer + ": Mesajlar ve Claude penceresi denendi");
+}
+/* sesli okuma kaydı yerine kısa sessizlik: ses dosyası internetten istenmez */
+const SESSIZ = (() => { const n = 8000, b = Buffer.alloc(44 + n, 128); b.write("RIFF", 0); b.writeUInt32LE(36 + n, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(8000, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write("data", 36); b.writeUInt32LE(n, 40); return b; })();
 async function sayfa(b, dev, adres, o) {
   o = o || {};
-  const c = await b.newContext(Object.assign({}, dev, { serviceWorkers: "block", locale: "tr-TR", timezoneId: "Europe/Istanbul" })), yer = (o.veri ? "dolu pano:" : o.pano ? "pano:" : "") + (adres || "(giriş)");
+  const c = await b.newContext(Object.assign({}, dev, { serviceWorkers: "block", locale: "tr-TR", timezoneId: "Europe/Istanbul" })), yer = (o.yonet ? "yönetici:" : o.veri ? "dolu pano:" : o.pano ? "pano:" : "") + (adres || "(giriş)");
   if (o.pano) await c.addInitScript(() => { try { localStorage.setItem("hp_key", "denetim"); localStorage.setItem("mh_sifre", "denetim"); localStorage.setItem("hp_oku_ad", "Halil Örnek"); localStorage.setItem("hp_oku_yuklu", "1"); sessionStorage.setItem("hp_kur_gec", "1"); } catch (e) {} });
   await c.route("**/*", r => /^(http:\/\/127\.0\.0\.1|data:|blob:)/.test(r.request().url()) ? r.continue() : r.abort());
+  await c.route(/^https:\/\/okuma-ses\.[^/]+\/.*\.mp3/, r => r.fulfill({ status: 200, contentType: "audio/wav", headers: { "access-control-allow-origin": "*" }, body: SESSIZ }));
   if (o.veri) { const s = ornek.sunucuKur(process.env.ORNEK_YER);   /* her sayfaya kendi uydurma verisi: düğmeler bir şeyi silse de ötekiler etkilenmez */
     await c.route("https://script.google.com/**", r => { let j; try { j = s.cevap(r.request().postData() || "{}"); } catch (e) { j = { error: "HATA " + e.message }; }
       if (/^HATA|^auth$|Bilinmeyen işlem|is not |of undefined|of null/.test(j && j.error || "")) sorun(yer + (son ? " → “" + son + "” düğmesi" : ""), "sunucu hatası (" + ((/"op":"(\w+)"/.exec(r.request().postData()) || [])[1] || "") + "): " + j.error.slice(0, 160));
@@ -108,8 +135,9 @@ async function sayfa(b, dev, adres, o) {
     const d = await g.evaluate(() => ({ n: document.body.innerText.trim().length, w: document.documentElement.scrollWidth - innerWidth }));
     if (d.n < 10) sorun(yer, "sayfa boş açıldı"); if (d.w > 4) sorun(yer, "sayfa yana taşıyor (" + d.w + " piksel)");
     if (/risale-oku\/\?k=|kuran-oku/.test(adres) && d.n < 3000) sorun(yer, "kitabın yazısı gelmedi (" + d.n + " harf)");
-    if (o.veri && adres && !(await g.evaluate(() => /Örnek|Deneme|%[1-9]/.test(document.body.innerText)))) sorun(yer, "gelen veri ekranda görünmüyor");
-    if (o.veri) await panoDene(g, adres, yer, x => { son = x; });
+    if (o.veri && !o.yonet && adres && !(await g.evaluate(() => /Örnek|Deneme|%[1-9]/.test(document.body.innerText)))) sorun(yer, "gelen veri ekranda görünmüyor");
+    if (o.yonet) await yonetDene(g, yer, x => { son = x; });
+    else if (o.veri) await panoDene(g, adres, yer, x => { son = x; });
     else if (o.bas) {
       const url = g.url(), gor = {}; let n = 0; const bitis = Date.now() + 45000;
       while (n < 40 && Date.now() < bitis) {
@@ -131,10 +159,11 @@ async function sayfa(b, dev, adres, o) {
 }
 let TABAN = ""; const ornek = require("./ornek.js");
 (async () => {
-  if (process.argv[2] !== "pano") { dosyaBak(); require("./icerik.js").icerikBak(sorun, m => console.log("NOT " + m)); }
+  if (!/^(pano|yonetici)$/.test(process.argv[2])) { dosyaBak(); require("./icerik.js").icerikBak(sorun, m => console.log("NOT " + m)); }
   await new Promise(r => sunucu.listen(0, "127.0.0.1", r)); TABAN = "http://127.0.0.1:" + sunucu.address().port + "/Kuranhatmi1/panolar/";
-  const { chromium, devices } = require("playwright"), b = await chromium.launch(), dev = devices["Pixel 7"];
-  const IS = BAS.map(a => [a, { bas: 1 }]).concat(AC.map(a => [a, {}]), PANO.map(a => [a, { pano: 1 }]), PANO.concat("oku/").map(a => [a, { pano: 1, veri: 1, bas: 1 }])).filter(x => process.argv[2] !== "pano" || x[1].veri && (!process.argv[3] || x[0] === process.argv[3])), top = IS.length;
+  const { chromium, devices } = require("playwright"), b = await chromium.launch({ args: ["--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"] }),   /* yakalanmayan istek olsa da dışarı çıkamaz */
+     dev = devices["Pixel 7"];
+  const TEK = process.argv[2], IS = BAS.map(a => [a, { bas: 1 }]).concat(AC.map(a => [a, {}]), PANO.map(a => [a, { pano: 1 }]), PANO.concat("oku/").map(a => [a, { pano: 1, veri: 1, bas: 1 }]), YONETICI.map(a => [a, { pano: 1, veri: 1, yonet: 1 }])).filter(x => TEK === "yonetici" ? x[1].yonet : TEK !== "pano" || x[1].veri && !x[1].yonet && (!process.argv[3] || x[0] === process.argv[3])), top = IS.length;
   await Promise.all([1, 2, 3].map(async () => { while (IS.length) { const x = IS.shift(); await sayfa(b, dev, x[0], x[1]); } }));
   await b.close(); sunucu.close();
   SORUN.forEach(s => console.log("SORUN " + s));

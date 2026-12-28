@@ -150,10 +150,10 @@
   var dk = function (t) { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ":" + ("0" + t % 60).slice(-2); };
   function kur() {
     var st = document.createElement("style");
-    st.textContent = "#hpSes{position:fixed;left:0;bottom:26%;z-index:9999;height:56px;display:flex;align-items:center;font:600 14px/1.25 system-ui,sans-serif;direction:ltr;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}#hpSes[hidden]{display:none}" +
-      "#hpSes button{flex:none;display:grid;place-items:center;margin:0;padding:0;border:0;background:none;color:#fff;cursor:pointer}" +
-      "#hpSes .tt{width:36px;height:56px;justify-items:start;opacity:.55}#hpSes .tt i{display:grid;place-items:center;box-sizing:border-box;width:28px;height:46px;border-radius:0 14px 14px 0;border:1px solid rgba(255,255,255,.55);border-left:0;background:#245e4a}#hpSes.cal .tt i{color:#f3d68a}#hpSes .tt:focus-visible{opacity:1}" +
-      "#hpSes .pn{display:none;align-items:center;gap:2px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:5px 4px 5px 6px;border-radius:0 28px 28px 0;background:#245e4a;color:#fff;box-shadow:0 3px 14px rgba(0,0,0,.35)}#hpSes.acik .pn{display:flex}#hpSes.acik .tt{display:none}" +
+    st.textContent = "#hpSes{--z:#fbf0d6;--y:#245e4a;color:var(--y);position:fixed;left:0;bottom:26%;z-index:9999;height:56px;display:flex;align-items:center;font:600 14px/1.25 system-ui,sans-serif;direction:ltr;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}#hpSes[hidden]{display:none}:root[data-theme=dark] #hpSes{--z:#3f4648;--y:#f3d68a}" +
+      "#hpSes button{flex:none;display:grid;place-items:center;margin:0;padding:0;border:0;background:none;color:inherit;cursor:pointer}" +
+      "#hpSes .tt{width:36px;height:56px;justify-items:start;opacity:.55}#hpSes .tt i{display:grid;place-items:center;box-sizing:border-box;width:28px;height:46px;border-radius:0 14px 14px 0;border:1.5px solid #d9ad3f;border-left:0;background:var(--z)}#hpSes.cal .tt i{background:#d9ad3f;color:#1d2a24}#hpSes .tt:focus-visible{opacity:1}" +
+      "#hpSes .pn{display:none;align-items:center;gap:2px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:5px 4px 5px 6px;border-radius:0 28px 28px 0;border:1.5px solid #d9ad3f;border-left:0;background:var(--z);box-shadow:0 3px 14px rgba(0,0,0,.35)}#hpSes.acik .pn{display:flex}#hpSes.acik .tt{display:none}" +
       "#hpSes .pn button{width:44px;height:44px;border-radius:50%}#hpSes .pn .oy{background:#c9a24a;color:#1d2a24}#hpSes .yz{min-width:0;padding:0 8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#hpSes .yz small{display:block;font-weight:500;font-size:12px;opacity:.85;font-variant-numeric:tabular-nums}" +
       "@media(max-height:500px){#hpSes{bottom:12px!important}}@media print{#hpSes{display:none}}";
     document.head.appendChild(st);

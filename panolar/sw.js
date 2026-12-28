@@ -3,7 +3,7 @@
    Okuma için gereken dosyalar (okuma sayfası, yazı tipleri, cüz metinleri, Hizbü'l-Hakaik) okuma uygulaması
    tarafından önceden indirilir: internet yokken de okunur.
    Bildirimler: telefon izin verdikçe (arka plan eşitleme) okuma uygulamasının hazırladığı plana göre gösterilir. */
-const KAP = "hp-v1";  /* sürüm: 2026-12-27b */
+const KAP = "hp-v1";  /* sürüm: 2026-12-28a */
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 const SAKLA = /\.(json|woff2|ttf|png|jpg|webp|js|webmanifest)$/;
@@ -163,8 +163,12 @@ self.addEventListener("notificationclick", e => {
       }));
       return;
     }
-    e.waitUntil(clients.matchAll({ type: "window" }).then(L => {
-      const w = L.filter(x => x.url.split(/[?#]/)[0].replace(/index\.html$/, "") === TABAN + "oku/")[0];
+    /* Kitap açıkken ikinci pencere açılmaz: Claude'un cevabı kitabın üstünde açılır; 🔔 ana ekrandadır, aynı pencere oraya geçer (geri tuşu kitaba döndürür) */
+    e.waitUntil(clients.matchAll({ type: "window" }).then(async L => {
+      L = L.filter(x => x.frameType !== "nested");
+      const on = A => A.filter(x => x.visibilityState === "visible")[0] || A[0], ana = on(L.filter(x => x.url.split(/[?#]/)[0].replace(/index\.html$/, "") === TABAN + "oku/")),
+        kitap = on(L.filter(x => x.url.indexOf(TABAN) === 0 && /^(kuran-oku|risale-oku|evrad\/hizb)\//.test(x.url.slice(TABAN.length)))), w = cv && kitap && (!ana || ana.visibilityState !== "visible") ? kitap : ana;
+      if (!w && kitap) try { await kitap.focus(); return await kitap.navigate(TABAN + "oku/#bildirim"); } catch (x) {}
       if (w) { w.postMessage({ hpBildirim: cv ? "cevap" : "ac" }); return w.focus(); }
       return clients.openWindow(TABAN + (cv ? "oku/#cevap" : "oku/#bildirim"));
     }));

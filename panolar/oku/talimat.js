@@ -32,11 +32,11 @@
 
   var st = document.createElement("style");
   st.textContent =
-    "#hpTl{position:fixed;right:0;bottom:26%;z-index:10000;width:30px;height:56px;margin:0;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:flex-end;opacity:.42;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:opacity .2s}" +
-    "#hpTl i{position:relative;width:20px;height:44px;box-sizing:border-box;border-radius:12px 0 0 12px;border:1px solid rgba(255,255,255,.55);border-right:0;background:#245e4a;color:#fff;display:grid;place-items:center}" +
+    "#hpTl{position:fixed;right:0;bottom:26%;z-index:10000;width:30px;height:56px;margin:0;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:flex-end;opacity:.65;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:opacity .2s}" +
+    "#hpTl i{position:relative;width:20px;height:44px;box-sizing:border-box;border-radius:12px 0 0 12px;border:1.5px solid #d9ad3f;border-right:0;background:#fbf0d6;color:#245e4a;display:grid;place-items:center}:root[data-theme=dark] #hpTl i{background:#3f4648;color:#f3d68a}" +
     "#hpTl b{position:absolute;left:-7px;top:-7px;min-width:17px;height:17px;box-sizing:border-box;padding:0 4px;border-radius:9px;background:#d9ad3f;color:#1d1408;font:800 11px/17px system-ui,sans-serif;text-align:center}" +
     "#hpTl.dolu{opacity:.62}#hpTl.tut,#hpTl:focus-visible{opacity:1}" +
-    "#hpTl.cvp,#hpTl:has(span){opacity:1}#hpTl.cvp i{background:#d9ad3f;color:#1d1408}#hpTl.cvp b{background:#b3261e;color:#fff}" +
+    "#hpTl.cvp,#hpTl:has(span){opacity:1}#hpTl.cvp i,:root[data-theme=dark] #hpTl.cvp i{background:#d9ad3f;color:#1d1408}#hpTl.cvp b{background:#b3261e;color:#fff}" +
     "#hpTl.kip i{animation:hpTlK 1.1s ease-in-out 2}@keyframes hpTlK{50%{opacity:.25}}" +
     "#hpTl span{position:absolute;right:26px;top:50%;transform:translateY(-50%);white-space:nowrap;padding:9px 13px;border-radius:14px;background:#d9ad3f;color:#1d1408;font:700 14px/1.2 system-ui,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.3)}" +
     "#hpTlP .lk{display:flex;gap:8px;margin-top:12px;border-top:1px solid var(--c);padding-top:10px}#hpTlP .lk button{flex:1;font-size:14px}#hpTlP .lk button[hidden]{display:none}#hpTlP li b{display:block}#hpTlP li p{margin:3px 0 0;white-space:pre-wrap}#hpTlP h4{margin:14px 0 0;font:700 14px/1.3 system-ui,sans-serif;color:var(--y)}" +
@@ -52,7 +52,7 @@
     "#hpTlP button.ok{position:absolute;top:4px;right:8px;border:0;color:#1d1408;padding:8px}" +
     "#hpTlP button{font:700 15px/1.2 system-ui,sans-serif;min-height:44px;margin:0;border-radius:12px;border:1px solid var(--c);background:transparent;color:inherit;cursor:pointer;padding:8px 10px}" +
     "#hpTlP button.x{border:0;min-width:40px;padding:0;font-weight:600}" +
-    "#hpTlP button.ana{background:#245e4a;border-color:#245e4a;color:#fff}" +
+    "#hpTlP button.ana{background:#fbf0d6;border:2px solid #d9ad3f;color:#245e4a}:root[data-theme=dark] #hpTlP button.ana{background:rgba(217,173,63,.16);color:#f3d68a}" +
     "#hpTlP button.link{border:0;color:var(--y);text-decoration:underline;text-underline-offset:3px;padding:4px 0;font-weight:600;font-size:14px}" +
     "#hpTlP input{display:block;width:100%;box-sizing:border-box;min-height:44px;margin:8px 0 0;padding:8px 10px;border-radius:12px;border:1px solid var(--c);background:transparent;color:inherit;font:400 16px/1.3 system-ui,sans-serif}" +
     "#hpTlP textarea{display:block;width:100%;box-sizing:border-box;margin:8px 0 0;padding:10px;border-radius:12px;border:1px solid var(--c);background:transparent;color:inherit;font:400 16px/1.4 system-ui,sans-serif;resize:vertical}" +
@@ -204,7 +204,7 @@
   function yukle() {
     var al = function (ad) { return new Promise(function (t, h) { var s = el("script"); s.src = KOK + ad; s.onload = t; s.onerror = function () { s.remove(); h(); }; document.head.appendChild(s); }); };
     if (window.HPYazisma) return Promise.resolve();
-    if (!yuk) yuk = (window.HPMesaj ? Promise.resolve() : (window.HPMesajYan = 1, al("mesaj.js?v=20261228c"))).then(function () { return window.HPEminSil ? 0 : al("silsor.js?v=20261228b"); }).then(function () { return al("yazismalar.js?v=20261228a"); }).catch(function () { yuk = null; throw 0; });
+    if (!yuk) yuk = (window.HPMesaj ? Promise.resolve() : (window.HPMesajYan = 1, al("mesaj.js?v=20261228h"))).then(function () { return window.HPEminSil ? 0 : al("silsor.js?v=20261228b"); }).then(function () { return al("yazismalar.js?v=20261228h"); }).catch(function () { yuk = null; throw 0; });
     return yuk;
   }
   function mesajAc(ad) {

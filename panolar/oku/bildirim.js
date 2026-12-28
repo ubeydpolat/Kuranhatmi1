@@ -432,22 +432,25 @@
   }
 
   /* ===================== İnternetsiz okuma ===================== */
-  var INDIR_V = "24";
+  var INDIR_V = "25";   /* listeye dosya eklenince artır: telefonda olmayanlar iner; hepsi haftada bir yenilenir */
   var RISALE_KOD = ["asa", "barla", "emirdag", "icaz", "imankufur", "kastamonu", "lemalar", "mektubat", "mesnevi", "muhakemat", "oslemalar", "ossualar", "osmesnevi", "osicaz", "osasa", "ostarihce", "osbarla", "oskastamonu", "osemirdag", "ossikke", "osimankufur", "osmuhakemat", "osmektubat", "ossozler", "sikke", "sozler", "sualar", "tarihce"];
   function indir(zorla) {
     if (!window.caches || !navigator.onLine) return Promise.resolve(false);
-    var son = +LSg("hp_indir_t") || 0;
-    if (!zorla && LSg("hp_indir_v") === INDIR_V && Date.now() - son < 7 * G) return Promise.resolve(true);
+    var son = +LSg("hp_indir_t") || 0, eksik = !zorla && !!LSg("hp_indir_v") && Date.now() - son < 7 * G;   /* eksik: hepsi yakında indi, yalnız listeye yeni eklenenler alınır */
+    if (eksik && LSg("hp_indir_v") === INDIR_V) return Promise.resolve(true);
     var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/ayarlar.js", "oku/titre.js", "oku/silsor.js", "oku/sira.js", "oku/bolum.js", "oku/mesaj.js", "oku/tamsor.js", "oku/pinc.js", "oku/kitap.js", "oku/ara.js", "oku/konu.json", "oku/fihrist.json", "oku/fihrist/sozler.json", "oku/fihrist/mektubat.json", "oku/fihrist/lemalar.json", "oku/fihrist/sualar.json", "oku/fihrist/mesnevi.json", "oku/fihrist/icaz.json", "oku/fihrist/muhakemat.json", "oku/fihrist/barla.json", "oku/fihrist/kastamonu.json", "oku/fihrist/emirdag.json", "oku/fihrist/tarihce.json", "oku/fihrist/asa.json", "oku/fihrist/sikke.json", "oku/fihrist/imankufur.json", "risale-oku/lugat.js", "risale-oku/lugat/kelime.json", "risale-oku/lugat/terkip.json", "oku/sure.js", "oku/yeral.js", "oku/gunyaz.js", "oku/sahsi.js", "oku/hizbk.js", "oku/gunluk.js", "oku/hata.js", "oku/ses.js", "oku/geri.js", "oku/guncel.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kagit-eskitme.webp", "ikon/kitap-evrad.webp", "ikon/kitap-risale-ana.webp?v=2", "ikon/kitap-kuran-capraz.webp", "ikon/kitap-hizb-capraz.webp", "ikon/kitap-hizbk-capraz.webp", "ikon/kitap-tesbihat-capraz.webp", "kuran-oku/veri/sure-bilgi.json",
       "kuran-oku/osman-taha-harfler.ttf", "kuran-oku/osman-taha-harekeler.ttf", "kuran-oku/osman-taha.woff2", "kuran-oku/scheherazade.woff2",
-      "kuran-oku/veri/sureler.json", "kuran-oku/veri/hizbk.json?v=1", "evrad/hizb/metin.json?v=6", "evrad/tesbihat/", "evrad/tesbihat/metin.json?v=5", "risale-oku/", "risale-oku/baslik.js"];
+      "kuran-oku/veri/sureler.json", "kuran-oku/veri/hizbk.json?v=1", "evrad/hizb/metin.json?v=6", "evrad/tesbihat/", "evrad/tesbihat/metin.json?v=5", "risale-oku/", "risale-oku/baslik.js", "risale-oku/yer.js", "risale-oku/resim.js", "risale-oku/dinle.js", "risale-oku/ses/liste.json", "risale-oku/lugat/meal.json", "risale-oku/lugat/osmanlica.json", "risale-oku/rika.woff2", "risale-oku/rika-kalin.woff2",
+      "oku/arka.js", "oku/oniz.js", "oku/aile.js", "oku/takip.js", "oku/buyukvakit.js", "oku/yedek.js", "oku/surum.js", "oku/gunoz.js", "oku/ton.js", "evrad/hizb/"];
+    ["acik-nesih", "literata", "notoserif", "bitter", "atkinson"].forEach(function (x) { L.push("risale-oku/yazi/" + x + ".woff2"); });
+    ["106-1", "106-2", "112", "116", "117", "118", "125", "148", "153", "167", "170", "171", "214", "281", "321", "322", "454", "50", "552", "569", "650", "672-1", "672-2", "677", "679", "683", "684", "706", "709", "714", "723", "724", "739"].forEach(function (x) { L.push("risale-oku/resim/tarihce-" + x + ".webp"); });
     for (var i = 1; i <= 30; i++) L.push("kuran-oku/veri/" + (i < 10 ? "0" : "") + i + ".json");
     RISALE_KOD.forEach(function (kod) { L.push("risale-oku/veri/" + kod + ".json", "risale-oku/kapak/" + kod + ".webp?v=3"); });
     return caches.open("hp-v1").then(function (c) {
       var hata = 0;
       return L.reduce(function (p, u) {
-        return p.then(function () { return fetch(TABAN + u, { cache: "no-cache" }).then(function (r) { if (r.ok) return c.put(TABAN + u, r); hata++; }).catch(function () { hata++; }); });
-      }, Promise.resolve()).then(function () { if (!hata) { LSs("hp_indir_v", INDIR_V); LSs("hp_indir_t", String(Date.now())); } return !hata; });
+        return p.then(function () { return eksik ? c.match(TABAN + u) : null; }).then(function (v) { return v ? 0 : fetch(TABAN + u, { cache: "no-cache" }).then(function (r) { if (r.ok) return c.put(TABAN + u, r); hata++; }).catch(function () { hata++; }); });
+      }, Promise.resolve()).then(function () { if (!hata) { LSs("hp_indir_v", INDIR_V); if (!eksik) LSs("hp_indir_t", String(Date.now())); } return !hata; });
     }).catch(function () { return false; });
   }
 
@@ -787,9 +790,10 @@
     var tr = (/SamsungBrowser\/[\d.]+|EdgA?\/[\d.]+|OPR\/[\d.]+|CriOS\/[\d.]+|Chrome\/[\d.]+|Version\/[\d.]+ (?:Mobile\/\S+ )?Safari|Firefox\/[\d.]+/.exec(u) || [""])[0];
     var yk = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone ? "yüklü uygulama" : /; wv\)|WhatsApp|FBAN|Instagram/.test(u) ? "uygulama içi tarayıcı" : "tarayıcı";
     L.push("Cihaz: " + [os, tr, yk, innerWidth + "×" + innerHeight, navigator.onLine === false ? "internet yok" : ""].filter(Boolean).join(" · "));
-    /* sürüm: yüklü dosyaların en yenisi */
+    /* sürüm: bu sayfanın sunucuya konduğu an (GitHub Pages her yayında yeniler; İstanbul saati: 20261228.1253). Kendiliğinden artar, elle tutulmaz. Yanında yüklü dosyaların en yenisi */
+    var sm = Date.parse(document.lastModified), sr = sm ? new Date(sm + 108e5).toISOString().replace(/[-:]/g, "").replace("T", ".").slice(0, 13) : "";
     var v = [].map.call(document.querySelectorAll('script[src*="?v="]'), function (s) { return (/[?&]v=([^&]+)/.exec(s.src) || [])[1] || ""; }).sort().pop();
-    if (v) L.push("Sürüm: " + v);
+    if (sr || v) L.push("Sürüm: " + [sr, v && "dosya " + v].filter(Boolean).join(" · "));
     if (window.HPSurum) L.push("Android uygulaması: " + window.HPSurum);
     try { var H = JSON.parse(LSg("hp_hata") || "[]").slice(0, 3); if (H.length) L.push("Son hatalar:\n" + H.map(function (h) { return "· " + z(h.t) + " " + h.s + ": " + h.m; }).join("\n")); } catch (x) {}
     return { ekran: ekr, metin: L.join("\n") };

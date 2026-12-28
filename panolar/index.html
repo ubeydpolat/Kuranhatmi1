@@ -274,8 +274,10 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
   var turu = function (t) { return t.tur === "talep" ? "birak" : t.tur; };
   var bugun = function (t) { var d = new Date(t.t), n = new Date(); return d.toDateString() === n.toDateString(); };
   function zaman(t) { var d = new Date(t), z = function (x) { return String(x).padStart(2, "0"); }; return isNaN(d) ? "" : z(d.getDate()) + "." + z(d.getMonth() + 1) + " " + z(d.getHours()) + ":" + z(d.getMinutes()); }
+  /* Claude'dan gelen 📌 ve okuyucu mesajları uygulamadaki Mesajlar düğmesinden okunur, cevaplanır: burada görülmüş sayılmaz (sunucu: gorevsiz, mesajsiz) */
+  var benDegil = function (t) { return t.tur === "gorev" || t.tur === "mesaj"; };
   function tOzet() {
-    var yeni = TL.filter(function (t) { return !t.gor; }).length, acik = TL.filter(function (t) { return !t.bitti; }).length;
+    var yeni = TL.filter(function (t) { return !t.gor && !benDegil(t); }).length, acik = TL.filter(function (t) { return !t.bitti; }).length;
     var B = TL.filter(bugun), say = function (k) { return B.filter(function (t) { return turu(t) === k; }).length; };
     $("bTlpY").textContent = TL.length ? (acik ? acik + " bekleyen istek · " : "") + "Bugün: 👋 " + say("giris") + " · ✓ " + say("okudum") + " · 🆕 " + say("kayit") + " · 🚪 " + say("birak") : "Henüz hareket yok";
     $("bTlpS").replaceChildren(yeni ? mk("span", String(yeni), "yeni") : mk("span", tAcik ? "▴" : "▾"));
@@ -292,7 +294,9 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
     SZ.forEach(function (x) { var n = x[0] ? TL.filter(function (t) { return turu(t) === x[0]; }).length : TL.length; if (x[0] && !n) return;
       var b = mk("button", x[1] + " " + n); b.type = "button"; if (SUZ === x[0]) b.className = "on"; b.onclick = function () { SUZ = x[0]; tCiz(); }; sz.append(b); });
     nodes.push(sz);
-    TL.filter(function (t) { return !SUZ || turu(t) === SUZ; }).slice(0, 150).forEach(function (t) {
+    /* bekleyenler sınıra sayılmadan üstte durur, ötekilerden son 150'si gösterilir */
+    var G = TL.filter(function (t) { return !SUZ || turu(t) === SUZ; }), BK = G.filter(function (t) { return !t.bitti; });
+    BK.concat(G.filter(function (t) { return t.bitti; }).slice(0, 150)).forEach(function (t) {
       var d = mk("div", "", "tlp" + (!t.bitti ? " acik" : "") + (!t.gor ? " tyeni" : ""));
       var dd = new Date(t.t), z = function (x) { return String(x).padStart(2, "0"); };
       var saat = isNaN(dd) ? "" : (bugun(t) ? "" : z(dd.getDate()) + "." + z(dd.getMonth() + 1) + " ") + z(dd.getHours()) + ":" + z(dd.getMinutes());
@@ -325,7 +329,7 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",g);}cat
   }
   function tAc() {
     tAcik = !tAcik; $("talepler").hidden = !tAcik; tOzet();
-    if (tAcik) { tCiz(); if (TL.some(function (t) { return !t.gor; })) { TL.forEach(function (t) { t.gor = true; }); cagir("talepIsle", { islem: "hepsiGor" }); setTimeout(tOzet, 1500); } }
+    if (tAcik) { tCiz(); if (TL.some(function (t) { return !t.gor && !benDegil(t); })) { TL.forEach(function (t) { if (!benDegil(t)) t.gor = true; }); cagir("talepIsle", { islem: "hepsiGor", gorevsiz: 1, mesajsiz: 1 }); setTimeout(tOzet, 1500); } }
   }
   $("bTlp").onclick = tAc; $("bTlp").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tAc(); } };
   Promise.all([cagir("talepListe"), fetch("oku/cozum.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })]).then(function (s) {
