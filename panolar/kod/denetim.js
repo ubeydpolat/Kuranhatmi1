@@ -143,6 +143,11 @@ async function sayfa(b, dev, adres, o) {
     const d = await g.evaluate(() => ({ n: document.body.innerText.trim().length, w: document.documentElement.scrollWidth - innerWidth }));
     if (d.n < 10) sorun(yer, "sayfa boş açıldı"); if (d.w > 4) sorun(yer, "sayfa yana taşıyor (" + d.w + " piksel)");
     if (/risale-oku\/\?k=|kuran-oku/.test(adres) && d.n < 3000) sorun(yer, "kitabın yazısı gelmedi (" + d.n + " harf)");
+    if (/risale-oku\/\?k=(os)?sozler$/.test(adres) && !o.pano) {   /* Renkli satır açılınca şerit gerçekten görünüyor mu (28.12.2026: "açıldı" yazıyor, şeridin eni 0 kalıyordu) */
+      await g.evaluate(() => rkRenkSatir.cevir()); await g.waitForTimeout(1000);
+      if (!(await g.evaluate(() => [...document.querySelectorAll("#icerik > .sayfa:not(.kapak) .metinD")].some(m => { const c = getComputedStyle(m, "::before"); return m.style.getPropertyValue("--rs") && parseFloat(c.width) >= m.offsetWidth && parseFloat(c.height) > 20; })))) sorun(yer, "Renkli satır açılınca satırların arkasında renk çıkmıyor");
+      await g.evaluate(() => rkRenkSatir.cevir());
+    }
     if (o.veri && !o.yonet && adres && !(await g.evaluate(() => /Örnek|Deneme|%[1-9]/.test(document.body.innerText)))) sorun(yer, "gelen veri ekranda görünmüyor");
     if (o.yonet) await yonetDene(g, yer, x => { son = x; });
     else if (o.veri) await panoDene(g, adres, yer, x => { son = x; });

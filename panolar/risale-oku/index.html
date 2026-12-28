@@ -220,7 +220,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   .metinD .im { display:block; }
   /* Renkli satır (isteğe bağlı): satırların arkasına Kur'an'daki gibi tam genişlikte renkli şerit. Şeritlerin yeri ölçülüp --rs'e yazılır (renkli satır betiği) */
   html.renkS .sayfa:not(.kapak) .metinD { position:relative; isolation:isolate; }
-  html.renkS .sayfa:not(.kapak) .metinD::before { content:""; position:absolute; z-index:-1; top:0;right:0;bottom:0;left:0 -6px; background:var(--serit); clip-path:var(--rs,inset(50%)); pointer-events:none; }
+  html.renkS .sayfa:not(.kapak) .metinD::before { content:""; position:absolute; z-index:-1; top:0;right:-6px;bottom:0;left:-6px; background:var(--serit); clip-path:var(--rs,inset(50%)); pointer-events:none; }
   /* metindeki işaretler: atıf açık altın zeminde zincir, me'haz yeşil zeminde kitap */
   .atifSatirB { display:inline-flex; align-items:center; justify-content:center; width:1.55em; height:1.55em; padding:0; margin:0 .3em 0 0; box-sizing:border-box; border:1.5px solid #d9ad3f; border-radius:.45em; background:#fbe7b2; color:#174534; font-size:.95em; line-height:1; vertical-align:middle; cursor:pointer; }
   .atifSatirB.mehaz { background:#245e4a; color:#fff3cf; }
