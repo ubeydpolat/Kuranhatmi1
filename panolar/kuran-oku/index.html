@@ -3096,7 +3096,7 @@ HPTon.uygula();
     $("#bas").textContent = "Tesbihat"; document.title = "Tesbihat";
     $("#icerik").innerHTML = '<div class="yuk">Yükleniyor…</div>';
     var al = function (u) { return fetch(u).then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
-    Promise.all([al("../evrad/tesbihat/metin.json?v=2")].concat(TS === "yasin" ? [al("veri/22.json"), al("veri/23.json")] : [])).then(function (v) {
+    Promise.all([al("../evrad/tesbihat/metin.json?v=3")].concat(TS === "yasin" ? [al("veri/22.json"), al("veri/23.json")] : [])).then(function (v) {
       var B = v[0].b, b = B.filter(function (x) { return x.id === TS; })[0]; if (!b) { TS = B[0].id; b = B[0]; }
       cizTs(B, b, (v[1] || []).concat(v[2] || []).filter(function (a) { return a[0] === 36; }));
     }).catch(function () { $("#icerik").innerHTML = '<div class="yuk">⚠ Yüklenemedi. İnternet bağlantınızı kontrol edip <a href="" onclick="location.reload();return false">yeniden deneyin</a>.</div>'; });
@@ -4258,7 +4258,7 @@ HPTon.uygula();
 <script src="../oku/takip.js?v=20261226a"></script>
 <script src="../oku/aile.js?v=20261226b"></script>
 <script src="../oku/silsor.js?v=20261228b"></script>
-<script src="../oku/bildirim.js?v=20261228b"></script>
+<script src="../oku/bildirim.js?v=20261228c"></script>
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261228b";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/guncel.js?v=20261227d"></script>
 </body>
