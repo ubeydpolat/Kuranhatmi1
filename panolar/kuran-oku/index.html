@@ -19,7 +19,6 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <script src="../oku/arka.js?v=20261226a"></script>
 <!-- sayfanın kendi geri tuşu dinleyicisinden önce yüklenmeli -->
 <script src="../oku/buyukvakit.js?v=20261225a"></script>
-<script src="../oku/tamsor.js?v=20261225b"></script>
 <script src="../oku/gunyaz.js?v=20261227a"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -1709,17 +1708,16 @@ HPTon.uygula();
   /* Çift dokunuş: tam mushaf sayfası. Ayet üzerinde basılı tutunca (yaklaşık yarım saniye): işaret menüsü.
      Tek dokunuş ve kaydırma işaret menüsünü açmaz. */
   var sonTik = 0, tik = null, basZaman = 0, basX = 0, basY = 0, uzunOldu = false;
-  /* Yazıya iki kez dokununca tam sayfa görünümü açılır / kapanır. İlk dokunuş hemen işini görür (beklenmez); ikincisi, o arada
+  /* Ayarda tam sayfa açıksa yazıya iki kez dokununca o görünümden çıkılır, yine dokununca dönülür. İlk dokunuş hemen işini görür (beklenmez); ikincisi, o arada
      parmağın altında açılan başlık ya da alt şerit düğmesine gitmesin diye en önde yakalanır. */
   document.addEventListener("click", function (ev) {
     var t = tik; tik = null;
     if (!t || uzunOldu || !window.koTamCevir || Date.now() - t.z > 350 || Math.abs(ev.clientX - t.x) > 40 || Math.abs(ev.clientY - t.y) > 40) return;
     ev.stopPropagation(); ev.preventDefault(); HPIsaretAdKapat();
-    if (document.documentElement.classList.contains("tamS")) { otoGoster(); koTamCevir(); ipucu("Tam sayfadan çıkıldı"); return; }
-    HPTamSor(function () {   /* önce sorulur (oku/tamsor.js) */
-      otoGoster(); koTamCevir(); otoGizle(); if (window.konGizle) window.konGizle();
-      ipucu("Tam sayfa · çıkmak için iki kez dokunun");
-    });
+    if (!koTamAyar()) return;   /* ayarda tam sayfa kapalıysa çift dokunuş bir şey yapmaz (kullanıcının isteği, 2026-12-28) */
+    if (document.documentElement.classList.contains("tamS")) { otoGoster(); koTamCevir(); ipucu("Tam sayfadan çıkıldı · dönmek için iki kez dokunun"); return; }
+    otoGoster(); koTamCevir(); otoGizle(); if (window.konGizle) window.konGizle();
+    ipucu("Tam sayfa · çıkmak için iki kez dokunun");
   }, true);
   $("#icerik").addEventListener("click", function (ev) {
     if (uzunOldu) { uzunOldu = false; ev.preventDefault(); return; }
@@ -3306,7 +3304,7 @@ HPTon.uygula();
       : HZ || TS ? "Soldaki bölüm adına dokununca bölüm listesi, sağdaki “Sayfa” yazısına dokununca o bölümün sayfaları açılır."
       : "Soldaki cüz adına dokununca cüz listesi (1–30), sağdaki “Sayfa” yazısına dokununca o cüzün sayfaları açılır.";
     var L = [
-      ["↕", "Kaydırma", "Yukarı-aşağı kaydırınca satırlar kayar. Sayfa çevirmek için yana çekin: sağa çekince sonraki, sola çekince önceki sayfa gelir. Satırlar yarım kesilmez. En üstteki sayfa numarasına basılı tutunca sayfa geçiş efektini, hızını ve çevirme yönünü (yukarı-aşağı ya da sağa-sola) seçebilirsiniz." + " Yazıya iki kez dokununca (ya da aynı kutudan) “" + (HZ || TS ? "Tam ekran sayfa" : "Tam mushaf sayfası") + "” açılır, yine iki kez dokununca kapanır: her çevirişte bir " + (HZ ? "" : "mushaf ") + "sayfa" + (HZ ? "" : "sı") + " baştan sona gelir; sığmazsa yazı küçülür."],
+      ["↕", "Kaydırma", "Yukarı-aşağı kaydırınca satırlar kayar. Sayfa çevirmek için yana çekin: sağa çekince sonraki, sola çekince önceki sayfa gelir. Satırlar yarım kesilmez. En üstteki sayfa numarasına basılı tutunca sayfa geçiş efektini, hızını ve çevirme yönünü (yukarı-aşağı ya da sağa-sola) seçebilirsiniz." + " Aynı kutudan “" + (HZ || TS ? "Tam ekran sayfa" : "Tam mushaf sayfası") + "” açılır: her çevirişte bir " + (HZ ? "" : "mushaf ") + "sayfa" + (HZ ? "" : "sı") + " baştan sona gelir; sığmazsa yazı küçülür. Açıkken yazıya iki kez dokununca o görünümden çıkılır, yine dokununca dönülür."],
       ["⇅", "Hızlı gitme", "Kaydırınca sağ kenarda ⇅ düğmesi belirir. Onu sürükleyerek uzak yerlere hızla gidersiniz; yanındaki balonda sayfa numarası görünür."],
       ["⛶", "Tam ekran", "Okurken üstteki başlık birkaç saniye sonra kendiliğinden gizlenir. Ekrana bir kez dokununca geri gelir. En üstteki namaz vaktine dokununca altı vakit büyük bir kartta açılır."],
       [KRD, "İşaret koyma", "Bir " + (HZ || TS ? "satırın" : "ayetin") + " üzerine parmağınızı yarım saniye basılı tutun ve “Buraya işaret koy”a dokunun; işaretli yer altın çerçeveyle görünür. Üstteki ' + KRD + ' düğmesi sizi işaretli yere götürür. İşaretli yere dokununca işaretin adı ve “Sil” düğmesi çıkar."],
@@ -3590,11 +3588,12 @@ HPTon.uygula();
     function enCok() { return Math.max(0, document.documentElement.scrollHeight - innerHeight); }
     var sonBos = document.createElement("div"); sonBos.style.cssText = "height:0;pointer-events:none"; document.body.appendChild(sonBos);
     function sonBosSifirla() { if (sonBos.offsetHeight && sonBos.getBoundingClientRect().top > innerHeight) sonBos.style.height = "0"; }
-    /* ===== Tam mushaf sayfası (isteğe bağlı, hp_tam_sayfa) =====
+    /* ===== Tam mushaf sayfası (isteğe bağlı) =====
+       hp_tam_sayfa: ayar; hp_tam_sayfa_ara: ayar açıkken çift dokunuşla çıkıldı (yeniden dokununca dönülür).
        Her mushaf sayfası ekran boyunda durur; yazı sayfa ekranı dolduracak kadar büyür ya da küçülür
        (büyüme seçilen boyun en çok 1,6 katı). Satır arası da biraz daraltılır ki yazıya yer kalsın.
        En küçük boyda da sığmayan sayfa ("uzun") eskisi gibi ekran ekran çevrilir. */
-    var TAMK = 15, TAMS = "#icerik .sayfa.mus, #icerik .sayfa.hzS", TAMAD = window.koTamK || "hp_tam_sayfa", tamAcik = false; try { tamAcik = localStorage.getItem(TAMAD) === "1"; } catch (e) {}
+    var TAMK = 15, TAMS = "#icerik .sayfa.mus, #icerik .sayfa.hzS", TAMAD = window.koTamK || "hp_tam_sayfa", tamAyar = false, tamAcik = false; try { tamAyar = localStorage.getItem(TAMAD) === "1"; tamAcik = tamAyar && localStorage.getItem(TAMAD + "_ara") !== "1"; } catch (e) {}
     function musL() { return [].slice.call(document.querySelectorAll(TAMS)); }
     /* çevrilen ekranlar: mushaf sayfaları ve ilk sayfadan önceki bilgi kartı ("Kaldığınız yer", kalan yer vb.) */
     function ekranL() { return [].slice.call(document.querySelectorAll("#icerik > .tkp, #icerik > .devam, " + TAMS)); }
@@ -3703,7 +3702,7 @@ HPTon.uygula();
       O.forEach(function (o) { o.e.style.setProperty("--satir", (sat * o.k).toFixed(3)); });
       O.map(function (o) { return o.e.scrollHeight > o.e.clientHeight + 1; }).forEach(function (t, i) { if (t) O[i].e.style.setProperty("--satir", sat); });
     }
-    window.koTamBoy = tamBoy; window.koTamCevir = function () { tamKoy(!tamAcik); return tamAcik; };
+    window.koTamBoy = tamBoy; window.koTamAyar = function () { return tamAyar; }; window.koTamCevir = function () { tamKoy(!tamAcik, true); return tamAcik; };
     window.koBos = function () { return !kartK && !dk && kayH == null; };   /* parmak ekranda ya da sayfa dönüyor değil */
     /* Telefonun saat/pil şeridi: tam sayfada da yerinde ve siyah durur (theme-color). Tarayıcı tam ekranı (requestFullscreen) KULLANMA:
        Chrome her geçişte altta "Tam ekrandan çıkmak için…" yazısı çıkarıyor, kullanıcı istemedi (24.12.2026) */
@@ -3724,9 +3723,10 @@ HPTon.uygula();
       for (i = L.length - 1; i >= 0; i--) { Y = tamYer(L[i]); if (Y < y - 2) return L[i].classList.contains("uzun") ? null : Y; }
       return y;   /* ilk sayfadan geriye gidilmez: üstündeki boşluk ayrı sayfa gibi açılıp aynı sayfayı iki kez gösteriyordu */
     }
-    function tamKoy(ac) {
+    /* ara: ayar değişmeden yalnız görünüm değişir (çift dokunuş) */
+    function tamKoy(ac, ara) {
       var e = tamOrta();
-      tamAcik = ac; try { if (ac) localStorage.setItem(TAMAD, "1"); else localStorage.removeItem(TAMAD); } catch (x) {}
+      tamAcik = ac; try { if (!ara) { tamAyar = ac; if (ac) localStorage.setItem(TAMAD, "1"); else localStorage.removeItem(TAMAD); } if (ara && !ac) localStorage.setItem(TAMAD + "_ara", "1"); else localStorage.removeItem(TAMAD + "_ara"); } catch (x) {}
       kartBitir(); tamBoy();
       if (e) scrollTo(0, Math.max(0, tamYer(e) - (ac ? 0 : ustBosluk())));   /* açarken de kapatırken de aynı sayfanın başı; kapanınca başlığın altında kalmasın */
       ortuIste();
@@ -4040,7 +4040,7 @@ HPTon.uygula();
       if (document.querySelector(".gecP")) return;
       var p = document.createElement("div"), su = gecisNe(), hazir = false; p.className = "perde gecP";
       p.addEventListener("pointerdown", function () { hazir = true; });   /* kutuyu açan basılı tutmanın bırakılması kutuyu kapatmasın */
-      p.innerHTML = '<div class="kutu"><h3>Sayfa geçişi</h3><div class="gecS">' + GECIS.map(function (g) { return '<button type="button" data-g="' + g[0] + '" class="' + (g[0] === su ? "su" : "") + '" aria-pressed="' + (g[0] === su) + '">' + g[1] + "</button>"; }).join("") + '</div><div class="gecH"><span>Hız</span><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite">' + gecisHiz() + '</b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div><div class="gecS gecY"><button type="button" data-yon="0">↕ Yukarı-aşağı çevir</button><button type="button" data-yon="1">↔ Sağa-sola çevir</button></div><p class="gecN"></p><div class="gecS gecT"><button type="button" data-kay></button></div>' + (document.querySelector(TAMS) ? '<div class="gecS gecT"><button type="button" data-tam aria-pressed="' + tamAcik + '" class="' + (tamAcik ? "su" : "") + '">' + (document.querySelector("#icerik .sayfa.mus") ? "Tam mushaf sayfası" : "Tam ekran sayfa") + ': <b>' + (tamAcik ? "Açık" : "Kapalı") + "</b><small>Her çevirişte bir sayfa gelir, yazı ekranı doldurur. Yazıya iki kez dokununca da açılıp kapanır</small></button></div>" : "") + "</div>";
+      p.innerHTML = '<div class="kutu"><h3>Sayfa geçişi</h3><div class="gecS">' + GECIS.map(function (g) { return '<button type="button" data-g="' + g[0] + '" class="' + (g[0] === su ? "su" : "") + '" aria-pressed="' + (g[0] === su) + '">' + g[1] + "</button>"; }).join("") + '</div><div class="gecH"><span>Hız</span><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite">' + gecisHiz() + '</b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div><div class="gecS gecY"><button type="button" data-yon="0">↕ Yukarı-aşağı çevir</button><button type="button" data-yon="1">↔ Sağa-sola çevir</button></div><p class="gecN"></p><div class="gecS gecT"><button type="button" data-kay></button></div>' + (document.querySelector(TAMS) ? '<div class="gecS gecT"><button type="button" data-tam aria-pressed="' + tamAyar + '" class="' + (tamAyar ? "su" : "") + '">' + (document.querySelector("#icerik .sayfa.mus") ? "Tam mushaf sayfası" : "Tam ekran sayfa") + ': <b>' + (tamAyar ? "Açık" : "Kapalı") + "</b><small>Her çevirişte bir sayfa gelir, yazı ekranı doldurur. Açıkken yazıya iki kez dokunup çıkar, yine dokunup dönersiniz</small></button></div>" : "") + "</div>";
       var hizG = function () { p.querySelector(".gecH").style.visibility = gecisNe() === "duz" ? "hidden" : ""; }; hizG();   /* efektsizde hız yok */
       var yonG = function () { var y = yanMi(); p.querySelectorAll("button[data-yon]").forEach(function (x) { var su = (x.dataset.yon === "1") === y; x.classList.toggle("su", su); x.setAttribute("aria-pressed", su); });
         p.querySelector(".gecN").textContent = y ? "Yukarı-aşağı yalnız satır kayar. Sonraki sayfa " + (SAGA ? "sağa" : "sola") + " çekince gelir." : "Hızlı kaydırınca sayfa çevrilir, yavaş kaydırınca satır kayar.";
@@ -4050,7 +4050,7 @@ HPTon.uygula();
         if (tamAcik) p.querySelector(".gecN").textContent = y ? "Sonraki sayfa " + (SAGA ? "sağa" : "sola") + " çekince gelir. Tam sayfada satır kaymaz." : "Hızlı kaydırınca sayfa çevrilir. Tam sayfada satır kaymaz."; }; yonG();
       p.onclick = function (e) {
         var b = e.target.closest("button[data-g]"), hb = e.target.closest("button[data-h]"), tb = e.target.closest("button[data-tam]");
-        if (tb) { deneBitir(); tamKoy(!tamAcik); tb.classList.toggle("su", tamAcik); tb.setAttribute("aria-pressed", tamAcik); tb.querySelector("b").textContent = tamAcik ? "Açık" : "Kapalı"; yonG(); return; }
+        if (tb) { deneBitir(); tamKoy(!tamAyar); tb.classList.toggle("su", tamAyar); tb.setAttribute("aria-pressed", tamAyar); tb.querySelector("b").textContent = tamAyar ? "Açık" : "Kapalı"; yonG(); return; }
         if (hb) {
           var v = Math.max(1, Math.min(GHIZ.length, gecisHiz() + +hb.dataset.h)); try { localStorage.setItem("hp_gecis_hiz", v); } catch (x) {}
           p.querySelector(".gecH b").textContent = v; dene(); return;
@@ -4408,7 +4408,7 @@ HPTon.uygula();
 <script src="../oku/takip.js?v=20261226a"></script>
 <script src="../oku/aile.js?v=20261226b"></script>
 <script src="../oku/silsor.js?v=20261228c"></script>
-<script src="../oku/bildirim.js?v=20261228p"></script>
+<script src="../oku/bildirim.js?v=20261228q"></script>
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261228w";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/guncel.js?v=20261228w"></script>
 </body>
