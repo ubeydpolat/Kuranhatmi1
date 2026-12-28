@@ -3511,6 +3511,13 @@ HPTon.uygula();
     return { pano: "baska", serbest: 1, y: "b", yer: q.get("ortak") ? "Ortak okuma" : HKQ ? "Hizbü'l-Kur'an" : HZ ? "Hizbü'l-Hakaik" : TS ? "Tesbihat" : q.get("sh") === "1" ? "Şahsî hatim" : "Kur'an-ı Kerîm", gs: BUGUN, ge: BUGUN, ok: 0 };
   }
   addEventListener("load", function () { if (window.HPTakip && !AILE) HPTakip(olcumBilgi, function () { return sayfalar; }, (q.get("ad") || "").slice(0, 60)); });
+  /* Bağlantı var görünüp cevap gelmeyince istek hata vermeden bekler: 8 saniye sonra sebebi ve "yeniden deneyin" yazılır, yükleme arkada sürer */
+  setInterval(function () {
+    var y = document.querySelector("#icerik > .yuk"); if (!y || y.dataset.b === "1" || !/kleniyor…$/.test(y.textContent)) return;
+    if (!y.dataset.t) { y.dataset.t = Date.now(); return; }
+    if (Date.now() - y.dataset.t < 8000) return;
+    y.dataset.b = "1"; y.insertAdjacentHTML("beforeend", '<br><br>İnternet bağlantınız çok yavaş ya da kesik görünüyor. Bekleyin ya da <a href="" onclick="location.reload();return false">yeniden deneyin</a>.');
+  }, 1000);
   if (HKQ) yukleHK(); else if (HZ) yukleHizb(); else if (TS) yukleTs(); else if (PQ) yukleCoklu(); else yukle(C);
   /* ===== Okuma geçmişi (hp_gecmis): her okuma oturumu kendiliğinden kaydedilir — ne zaman, ne, hangi sayfalar, ne kadar süre.
      Süre yalnız ekran açıkken ve son 5 dakikada dokunma/kaydırma olduysa sayılır; 20 sn'den kısa oturumlar yazılmaz.
