@@ -430,5 +430,5 @@ window.HPAra = (function () {
     Object.keys(o.oz || {}).forEach(function (k) { var f = o.oz[k]; o.oz[k] = function () { kapa(); f(); }; });
     document.body.appendChild(p); f(p.querySelector(".araW"), p.querySelector(".kutu"));
   }
-  return { hazirla: hazirla, kur: kur, cubuk: cubuk, pencere: pencere, fihrist: fihPencere, bekleyen: bekleyen };
+  return { hazirla: hazirla, kur: kur, cubuk: cubuk, pencere: pencere, fihrist: fihPencere, bekleyen: bekleyen, ozAc: anaOz };   /* ozAc: git.js */
 })();

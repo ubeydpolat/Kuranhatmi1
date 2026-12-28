@@ -576,5 +576,5 @@
   }
   var ana = document.getElementById("liste");
   if (ana) { new MutationObserver(function () { setTimeout(yerlestir, 0); }).observe(ana, { childList: true }); setTimeout(yerlestir, 0); setTimeout(yerlestir, 3000); }
-  window.HPKitap = { kuran: kuranMenu, hizb: hizbMenu, hizbk: hizbkMenu, tesbihat: tesbihatMenu, evrad: evradMenu };
+  window.HPKitap = { kuran: kuranMenu, hizb: hizbMenu, hizbk: hizbkMenu, tesbihat: tesbihatMenu, evrad: evradMenu, risale: risaleMenu };
 })();

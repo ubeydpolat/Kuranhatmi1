@@ -41,6 +41,7 @@
     ".yonK .ls{background:var(--kart);border:1px solid var(--cizgi);border-radius:14px;overflow:hidden}" +
     ".yonK .ks{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid var(--cizgi);background:transparent;color:var(--ink);font:inherit;text-align:left;padding:10px 12px;cursor:pointer}" +
     ".yonK .ks:last-child{border-bottom:0}" +
+    ".yonK .hpGitB{display:block;margin:8px 0 2px;min-height:44px;padding:8px 14px;border-radius:12px;border:2px solid #d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);font:inherit;font-weight:700;font-size:.95rem;cursor:pointer}[data-theme=dark] .yonK .hpGitB{background:rgba(217,173,63,.16);color:#f3d68a}" +
     ".yonK .ks .y{flex:none;width:86px;font-size:.8rem;color:var(--soft);font-weight:600}" +
     ".yonK .ks .n{flex:1;min-width:0;font-weight:700}.yonK .ks .n small{display:block;font-weight:500;color:var(--soft);font-size:.8rem}" +
     ".yonK .ks.yb .n{font-weight:500;color:var(--soft);font-style:italic}" +
@@ -533,6 +534,7 @@
         var g = x.t.slice(0, 10);
         if (g !== son) { son = g; var h = document.createElement("h4"); h.textContent = gunBasligi(g); ls = document.createElement("div"); ls.className = "ls"; ic.appendChild(h); ic.appendChild(ls); }
         var s = document.createElement("div"); s.className = "ks"; s.style.cursor = "default"; s.innerHTML = '<span class="n" style="font-weight:600">' + esc(x.y) + '</span><span class="o">' + esc(x.t.slice(11, 16)) + "</span>"; ls.appendChild(s);
+        var gb = window.HPGit && HPGit.dugme(x.git); if (gb) s.firstChild.appendChild(gb);
       });
     }).catch(function () { gv.firstChild.innerHTML = '<p class="msj">Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin.</p>'; });
   }

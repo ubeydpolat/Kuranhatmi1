@@ -29,6 +29,13 @@ function dosyaBak() {
   fs.rmSync(gecici, { recursive: true, force: true });
   /* okuyucuya çıkan yenilik kartının açıklaması kısa olsun (CLAUDE.md) */
   JSON.parse(fs.readFileSync(path.join(PAN, "oku/yenilik.json"), "utf8")).forEach(x => { if (x.alt.length > 90) sorun("oku/yenilik.json", x.id + ": açıklaması uzun (" + x.alt.length + " harf, en çok 90)"); });
+  /* "Oraya git" yerleri: git.js tanıyor mu, açtığı sayfa ve kitap var mı */
+  const gw = { location: { pathname: "/x/", search: "", hash: "" }, document: { currentScript: { src: "https://ornek/panolar/oku/git.js" } } }; gw.top = gw;
+  new Function("window", "document", "location", fs.readFileSync(path.join(PAN, "oku/git.js"), "utf8"))(gw, gw.document, gw.location);
+  ["oku/degisiklik.json", "oku/yenilik.json"].forEach(f => JSON.parse(fs.readFileSync(path.join(PAN, f), "utf8")).filter(x => x.git !== undefined).forEach(x => {
+    const [y, q] = String(x.git).split("#")[0].split("?"), k = new URLSearchParams(q || "").get("k");
+    if (!gw.HPGit.olur(x.git) || !fs.existsSync(path.join(PAN, y, "index.html")) || /^risale-oku/.test(y) && k && !fs.existsSync(path.join(PAN, "risale-oku/veri", k + ".json"))) sorun(f, "“Oraya git” yeri açılmaz: " + x.git);
+  }));
   if (!require("./konu.js").guncel()) sorun("oku/konu.json", "arama çubuğunun konu listesi eskimiş: node panolar/kod/konu.js");
   /* konu fihristi paragraf sırasıyla açar: metin değişip paragraf kaydıysa vurgulanacak uzunluk tutmaz */
   const oku = y => JSON.parse(fs.readFileSync(path.join(PAN, y), "utf8")), fh = oku("oku/fihrist.json"), adlar = new Set(fh.konu.map(k => k.k)), gecen = new Set();
@@ -102,6 +109,7 @@ async function yonetDene(g, yer, neresi) {
     await g.waitForSelector("#hpTl.cvp", { timeout: 8000 }).catch(() => sorun(yer, "Mesajlar düğmesi Claude'un sorusunu haber vermiyor"));
     await ac();
     if (!(await g.evaluate(() => { const k = [...document.querySelectorAll("#hpTlP .cv")].find(x => /Örnek değişiklik yapılsın mı/.test(x.textContent)); return !!k && k.querySelectorAll(".dg button").length === 2; }))) sorun(yer, "Claude penceresinde soru, Evet / Hayır düğmeleriyle çıkmıyor");
+    if (!(await g.evaluate(() => [...document.querySelectorAll("#hpTlP .cv")].some(x => /Örnek hatırlatma/.test(x.textContent) && x.querySelector(".hpGitB"))))) sorun(yer, "Claude'un haberinde “Oraya git” düğmesi çıkmıyor");
     for (const a of ["Eski cevaplar", "Değişiklikler"]) if (await bas("#hpTlP", a, 700)) await bas("#hpTlP", "‹ Geri");
     await g.fill("#hpTlP textarea", "Örnek talimat"); await bas("#hpTlP", "Listeye ekle"); await ac();
     if (await bas("#hpTlP", "Okuyucular", 1500)) {
