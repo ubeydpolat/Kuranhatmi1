@@ -81,6 +81,7 @@ HPTon.uygula();
   .yuv { width:44px; height:44px; border-radius:50%; border:1.5px solid rgba(255,255,255,.3); background:rgba(255,255,255,.08); color:var(--ustyazi); display:grid; place-items:center; font-size:1.1rem; cursor:pointer; padding:0; flex:0 0 auto; font-weight:800; }
   /* Başlık satırı: solda bölüm/cüz adı (dokununca bölüm/cüz listesi), sağda sayfa (dokununca sayfa listesi) */
   .baslik { flex:1; min-width:0; display:flex; align-items:center; gap:8px; }
+  @media (max-width:390px) { header { padding-left:7px; padding-right:7px; } header .ic, .baslik { gap:4px; } header .yuv { width:40px; height:40px; } }   /* dar telefonda dört düğmenin yanında bölüm adına yer kalsın */
   .baslik button { background:none; border:0; color:var(--ustyazi); padding:6px 0; cursor:pointer; font:inherit; min-height:40px; }
   #bas { flex:0 1 auto; min-width:0; text-align:left; font-size:1.15rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #sayfaBil { flex:0 0 auto; margin:0 auto; color:#f3e3b5; font-size:.95rem; font-weight:700; white-space:nowrap; text-decoration:underline; text-underline-offset:3px; }
@@ -170,6 +171,11 @@ HPTon.uygula();
   .perde { position:fixed; top:0;right:0;bottom:0;left:0; background:rgba(0,0,0,.45); z-index:20; display:flex; align-items:flex-end; justify-content:center; }
   .perde .kutu { background:var(--card); color:var(--ink); width:100%; max-width:520px; border-radius:22px 22px 0 0; padding:16px 14px calc(16px + env(safe-area-inset-bottom)); max-height:80vh; overflow:auto; }
   .perde h3 { margin:2px 0 12px; text-align:center; }
+  /* ☰ Ayarlar: Risale'deki menünün Görünüm kutucuklarıyla aynı görünüş */
+  .ayrG { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  .ayrG button { display:flex; align-items:center; gap:9px; min-width:0; min-height:54px; margin:0; padding:5px 9px; border:1.5px solid var(--line); border-radius:14px; background:var(--sayfa,var(--card)); color:var(--ink); font:700 .92rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; text-align:left; cursor:pointer; touch-action:manipulation; }
+  .ayrG button:active { opacity:.6; } .ayrG button:last-child:nth-child(odd) { grid-column:1/-1; }
+  .ayrG i { flex:none; width:26px; font-style:normal; font-size:1.15rem; text-align:center; } .ayrG b { min-width:0; overflow-wrap:break-word; } .ayrG small { display:block; margin-top:1px; color:var(--soft); font-size:.82rem; font-weight:600; }
   .tonS { display:flex; align-items:center; justify-content:center; gap:10px; margin:0 0 14px; }
   .tonS span { font-size:1.4rem; width:34px; text-align:center; }
   .tonS button { flex:0 1 52px; min-width:0; aspect-ratio:1; border-radius:50%; border:2px solid; padding:0; cursor:pointer; position:relative; }
@@ -267,7 +273,7 @@ HPTon.uygula();
   .syfK { box-sizing:border-box; display:inline-flex; align-items:center; height:32px; padding:0 11px; border:2px solid #d9ad3f; border-radius:10px; background:var(--dB); color:var(--dY); font:800 .85rem/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; direction:ltr; }
   #ustBant .syfK { grid-column:2; } .syfK:empty { display:none; }
   #sayfaB { cursor:pointer; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }   /* basılı tutunca geçiş efekti seçimi */
-  .perde.tonP, .perde.gecP { z-index:45; }   /* alttaki kaydırma şeridi pencerenin üstüne binmesin */
+  .perde.tonP, .perde.gecP, .perde.ayrP { z-index:45; }   /* alttaki kaydırma şeridi pencerenin üstüne binmesin */
   .gecP { background:transparent; } .gecP .kutu { box-shadow:0 -4px 20px rgba(0,0,0,.35); } .gecP h3 { margin-top:0; }
   .gecS { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
   .gecS button { min-height:46px; padding:6px 8px; border:1.5px solid var(--line); border-radius:12px; background:transparent; color:var(--ink); font:600 .95rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; cursor:pointer; }
@@ -539,6 +545,7 @@ HPTon.uygula();
   <div class="baslik"><button id="bas" type="button">Kur'an-ı Kerîm</button><button id="sayfaBil" type="button">Sayfa seç</button></div>
   <button class="yuv" id="isaretBtn" aria-label="İşarete git"><svg class="krd" viewBox="0 0 22 26" width="20" height="24" style="vertical-align:middle" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.4" stroke-linejoin="round"/></svg></button>
   <button class="yuv" id="tema" aria-label="Gece modu">🌙</button>
+  <button class="yuv" id="menuBtn" aria-label="Ayarlar" title="Ayarlar"><svg viewBox="0 0 24 20" width="19" height="16" aria-hidden="true"><g fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.1"><rect x="1.5" y="1.5" width="21" height="3.6" rx="1.8"/><rect x="1.5" y="8.2" width="21" height="3.6" rx="1.8"/><rect x="1.5" y="14.9" width="21" height="3.6" rx="1.8"/></g></svg></button>
 </div></header>
 <div id="ustBant"><div id="ilerle"></div><div class="sat"><span id="vakit" role="button">Namaz vakitleri…</span><span id="sayfaB" class="syfK"></span><span id="kalan" role="button"></span></div></div>
 <div id="vakitler"></div>
@@ -1154,6 +1161,30 @@ HPTon.uygula();
     };
     document.body.appendChild(p);
   }
+  /* ☰ Ayarlar: okurken basılı tutarak ya da şeritten açılan ayarlar tek pencerede (kısayolları yerinde durur).
+     Madde: [simge, ad, işlev, şimdiki hâli, pencere açık kalsın mı]; işlevi bu sayfada olmayan madde yazılmaz. */
+  function ayarAc() {
+    if (document.querySelector(".ayrP")) return;
+    var satB = document.querySelector("#okKon .satB"), sayfa = document.querySelector("#icerik .sayfa"), B = window.HPBild;
+    var L = [
+      sayfa && window.koGecis && ["📖", "Sayfa geçişi", koGecis.ac, koGecis.ad],
+      sayfa && satB && ["↕", "Satır arası", function () { satB.click(); }, function () { return satB.textContent.replace(/^\S+\s*/, ""); }, 1],
+      ["🎨", "Renk tonu ve arka plan", tonAc],
+      window.HPSure && ["⏱", "Okuma süresi", HPSure.panel],
+      window.HPTitre && ["📳", "Düğme titreşimi", function () { LS.set("titresim", LS.get("titresim") === "0" ? "1" : "0"); HPTitre(); }, function () { return LS.get("titresim") === "0" ? "Kapalı" : "Açık"; }, 1],
+      B && B.izinPanel && ["🔐", "İzinler", B.izinPanel],
+      ["📘", "Nasıl kullanılır", tarifat]
+    ].filter(Boolean);
+    var p = document.createElement("div"), hazir = false; p.className = "perde ayrP";
+    p.innerHTML = '<div class="kutu" role="dialog" aria-label="Ayarlar"><h3>Ayarlar</h3><div class="ayrG">' + L.map(function (m) { return '<button type="button"><i aria-hidden="true">' + m[0] + "</i><b>" + m[1] + (m[3] ? "<small>" + esc(m[3]()) + "</small>" : "") + "</b></button>"; }).join("") + "</div></div>";
+    p.addEventListener("pointerdown", function () { hazir = true; });
+    p.onclick = function (e) { if (hazir && e.target === p) p.remove(); };
+    p.querySelectorAll(".ayrG button").forEach(function (b, i) {
+      b.onclick = function (e) { var m = L[i]; e.stopPropagation(); if (!m[4]) { p.remove(); m[2](); return; } m[2](); b.querySelector("small").textContent = m[3](); };
+    });
+    document.body.appendChild(p);
+  }
+  $("#menuBtn").onclick = ayarAc;
   temaYaz();
 
   /* --- yazı boyu (bu cihazda saklanır) --- */
@@ -3316,6 +3347,7 @@ HPTon.uygula();
       ["↕", "Satır arası", "Yazıya bir kez dokunun; alttaki şeritte “↕ Orta” düğmesine her dokunuşta satır arası Dar, Orta ve Geniş arasında değişir."],
       ["🔍", "Yazı boyu", "İki parmağınızı yazının üzerinde açıp kapatarak yazıyı büyütüp küçültün."],
       TK ? ["✓", "Okudum", "Okumanın sonundaki “✓ Okudum” düğmesine dokunun; yeriniz okundu olarak işaretlenir. Önceki bir yeriniz işaretlenmemişse sayfanın başında hatırlatılır: “Şimdi oku” ile o yeri açar, “Okumuştum” ile yalnız işaretlersiniz."] : null,
+      ["☰", "Ayarlar", "Sağ üstteki ☰ düğmesinde sayfa geçişi, satır arası, renk tonu, okuma süresi ve düğme titreşimi bir aradadır."],
       ["🌙", "Gece modu", "Üstteki 🌙 düğmesiyle gece ve gündüz görünümü arasında geçersiniz. Düğmeye basılı tutunca renk tonunu seçer, “Kendi resmim” ile telefonunuzdaki bir resmi arka plan yapabilirsiniz."],
       ['<svg viewBox="0 0 26 22" width="20" height="17" style="vertical-align:middle" aria-hidden="true"><path d="M1.5 11 11 2v5.5h13.5v7H11V20z" fill="#d9ad3f" stroke="#8a6410" stroke-width="1.4" stroke-linejoin="round"/></svg>', "Geri", "Sol üstteki altın ok düğmesiyle okumadan çıkarsınız."]
     ];
@@ -4072,6 +4104,7 @@ HPTon.uygula();
       ["pointerup", "pointerleave", "pointercancel"].forEach(function (t) { b.addEventListener(t, bit); });
       b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
     })();
+    window.koGecis = { ac: gecisAc, ad: function () { return GECIS.filter(function (g) { return g[0] === gecisNe(); })[0][1]; } };   /* ☰ Ayarlar */
     window.koKayBitir = function () { deneBitir(); kartBitir(); if (kayH == null) return; cancelAnimationFrame(anim); scrollTo(0, kayH); kayH = null; };
     /* Parmak bırakılınca üstte yarım kalan satır varsa, ya tamamı görünecek ya da tamamen çıkacak kadar
        (hangisi daha yakınsa) kaydırılır; alttaki yarım satır örtüyle gizlenir. */
