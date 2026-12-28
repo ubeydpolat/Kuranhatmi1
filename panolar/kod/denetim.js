@@ -111,10 +111,14 @@ async function yonetDene(g, yer, neresi) {
     if (!(await g.evaluate(() => { const k = [...document.querySelectorAll("#hpTlP .cv")].find(x => /Örnek değişiklik yapılsın mı/.test(x.textContent)); return !!k && k.querySelectorAll(".dg button").length === 2; }))) sorun(yer, "Claude penceresinde soru, Evet / Hayır düğmeleriyle çıkmıyor");
     if (!(await g.evaluate(() => [...document.querySelectorAll("#hpTlP .cv")].some(x => /Örnek hatırlatma/.test(x.textContent) && x.querySelector(".hpGitB"))))) sorun(yer, "Claude'un haberinde “Oraya git” düğmesi çıkmıyor");
     for (const a of ["Eski cevaplar", "Değişiklikler"]) if (await bas("#hpTlP", a, 700)) await bas("#hpTlP", "‹ Geri");
-    await g.fill("#hpTlP textarea", "Örnek talimat"); await bas("#hpTlP", "Listeye ekle"); await ac();
+    const bosalt = async (k) => {   /* kutudaki çarpı yazıyı siler, "Geri al" geri getirir */
+      neresi("Yazıyı boşalt"); const v = () => g.inputValue(k + " textarea"); await g.fill(k + " textarea", "Silinecek yazı"); await g.click(k + " .hpBs", { timeout: 2000 }); const a = await v(), gor = await g.isVisible(k + " .hpBs");
+      await bas(k, "Geri al"); if (a || gor || (await v()) !== "Silinecek yazı") sorun(yer, "yazı kutusunun boşaltma çarpısı çalışmıyor (" + k + ")");
+    };
+    await bosalt("#hpTlP"); await g.fill("#hpTlP textarea", "Örnek talimat"); await bas("#hpTlP", "Listeye ekle"); await ac();
     if (await bas("#hpTlP", "Okuyucular", 1500)) {
       await bas("#hpMs", "＋ Yeni mesaj", 1500); neresi("Yeni mesaj: kişi"); await g.fill("#hpMs .ar input", "Ali Örnek"); await g.waitForTimeout(300); await bas("#hpMs .gv", "Ali Örnek", 900);
-      await g.fill("#hpMs textarea", "Örnek mesaj"); await bas("#hpMs", "Gönder", 1500);
+      await bosalt("#hpMs"); await g.fill("#hpMs textarea", "Örnek mesaj"); await bas("#hpMs", "Gönder", 1500);
       if (!(await g.evaluate(() => /Örnek mesaj/.test((document.querySelector("#hpMs .gv") || {}).innerText || "")))) sorun(yer, "yazılan mesaj yazışmada görünmüyor");
       await bas("#hpMs", "Kapat"); if (await g.$("#hpMs, #hpTlP")) sorun(yer, "Mesajlar penceresi kapanmıyor");
     }
