@@ -1714,7 +1714,7 @@ HPTon.uygula();
   document.addEventListener("click", function (ev) {
     var t = tik; tik = null;
     if (!t || uzunOldu || !window.koTamCevir || Date.now() - t.z > 350 || Math.abs(ev.clientX - t.x) > 40 || Math.abs(ev.clientY - t.y) > 40) return;
-    ev.stopPropagation(); ev.preventDefault();
+    ev.stopPropagation(); ev.preventDefault(); HPIsaretAdKapat();
     if (document.documentElement.classList.contains("tamS")) { otoGoster(); koTamCevir(); ipucu("Tam sayfadan çıkıldı"); return; }
     HPTamSor(function () {   /* önce sorulur (oku/tamsor.js) */
       otoGoster(); koTamCevir(); otoGizle(); if (window.konGizle) window.konGizle();
@@ -1728,6 +1728,7 @@ HPTon.uygula();
     var simdi = Date.now();
     if (simdi - sonTik < 350) return;   /* çift dokunuş tek dokunuş sayılır */
     sonTik = simdi; if (document.querySelector("#icerik .sayfa.mus, #icerik .sayfa.hzS") && !ev.target.closest("summary")) tik = { z: simdi, x: ev.clientX, y: ev.clientY };
+    isaretAdi(ev);
     /* düğmeler açıkken dokununca hepsi hemen kapanır; değilse başlık, kaydırma ve ışık düğmeleri birkaç saniye görünür */
     if (!otoGizli() && document.querySelector("#okKon.acik") && simdi - (window.koDurdu || 0) > 700) { otoGizle(); if (window.konGizle) window.konGizle(); return; }
     otoGoster(); if (window.cubukGoster) window.cubukGoster();
@@ -1885,6 +1886,20 @@ HPTon.uygula();
   })();
   /* uzun basışta telefonun kendi menüsü (kopyala/ara) çıkmasın */
   $("#icerik").addEventListener("contextmenu", function (ev) { if (ev.target.closest(".ay")) ev.preventDefault(); });
+  function isaretSil() {
+    LS.set(ISK, ""); isaretCiz(); if (SERB && HZ) LS.set("hz_serbest_isaret", ""); if (SERB && HKQ) LS.set("hk_serbest_isaret", ""); if (TS) { var ti = {}; try { ti = JSON.parse(LS.get("ts_serbest_isaret") || "{}") || {}; } catch (x) {} if (ti.ts === TS) LS.set("ts_serbest_isaret", ""); }
+  }
+  /* İşaretli ayete / satıra dokununca işaretin adı (adı yoksa yeri) ve "Sil" düğmesi dokunulan satırın altında çıkar (silsor.js) */
+  function isaretAdi(ev) {
+    var a = ev.target.closest(".ay.isaret"); if (!a || !ISK) return;
+    var v = +a.dataset.v, K = [].slice.call(a.getClientRects()), k = K[0], enU = 1e9, x = null;
+    K.forEach(function (r) { var u = Math.max(r.top - ev.clientY, ev.clientY - r.bottom, 0) + Math.max(r.left - ev.clientX, ev.clientX - r.right, 0); if (u < enU) { enU = u; k = r; } });
+    if (!k) return;
+    if (SERB && !HZ && !TS && !PQ && !HKQ) { x = isListe().filter(function (y) { return y.v === v; })[0]; if (!x) return; }
+    var bol = HZ ? HZ_SIMDI : TS ? TS_AD : "";
+    HPIsaretAd({ k: v, ad: x ? x.ad : [bol, ayAdi(v)].filter(Boolean).join(" · ") || "İşaret", kutu: k,
+      sil: x ? function () { isYaz(isListe().filter(function (y) { return !(y.v === v && y.t === x.t); })); isaretCiz(); } : isaretSil });
+  }
   function ayMenu(a) {
     if (SERB && !HZ && !TS && !PQ && !HKQ) return ayMenuKitap(a);
     var v = +a.dataset.v, var_ = +LS.get(ISK) === v;
@@ -1902,7 +1917,7 @@ HPTon.uygula();
       if (b.dataset.i === "koy") { var eskiP = eski && isaretSayfa(eski); LS.set(ISK, v); isaretCiz(); if (eski) isaretYol(ayAdi(v), eskiP, isaretSayfa(v)); if (SERB && HZ) { var sf = a.closest(".sayfa"); LS.set("hz_serbest_isaret", JSON.stringify({ hz: HZ, tum: TUM ? 1 : 0, v: v, ad: HZ_SIMDI, p: sf ? +sf.dataset.p : 0, t: Date.now() })); }
         if (TS) { var st = a.closest(".sayfa"); LS.set("ts_serbest_isaret", JSON.stringify({ ts: TS, v: v, ad: TS_AD, p: st ? +st.dataset.p : 0, t: Date.now() })); }
         if (SERB && HKQ) { var sk = a.closest(".sayfa"); LS.set("hk_serbest_isaret", JSON.stringify({ hk: HKQ, v: v, ad: ayAdi(v), p: sk ? +sk.dataset.p : 0, t: Date.now() })); } }
-      else if (b.dataset.i === "sil") { LS.set(ISK, ""); isaretCiz(); if (SERB && HZ) LS.set("hz_serbest_isaret", ""); if (SERB && HKQ) LS.set("hk_serbest_isaret", ""); if (TS) { var ti = {}; try { ti = JSON.parse(LS.get("ts_serbest_isaret") || "{}") || {}; } catch (x) {} if (ti.ts === TS) LS.set("ts_serbest_isaret", ""); } }
+      else if (b.dataset.i === "sil") isaretSil();
       else if (b.dataset.i === "bol") hzBolSor(v);
       else if (b.dataset.i === "bol0") hzBolSor(0);
     };
@@ -3294,7 +3309,7 @@ HPTon.uygula();
       ["↕", "Kaydırma", "Yukarı-aşağı kaydırınca satırlar kayar. Sayfa çevirmek için yana çekin: sağa çekince sonraki, sola çekince önceki sayfa gelir. Satırlar yarım kesilmez. En üstteki sayfa numarasına basılı tutunca sayfa geçiş efektini, hızını ve çevirme yönünü (yukarı-aşağı ya da sağa-sola) seçebilirsiniz." + " Yazıya iki kez dokununca (ya da aynı kutudan) “" + (HZ || TS ? "Tam ekran sayfa" : "Tam mushaf sayfası") + "” açılır, yine iki kez dokununca kapanır: her çevirişte bir " + (HZ ? "" : "mushaf ") + "sayfa" + (HZ ? "" : "sı") + " baştan sona gelir; sığmazsa yazı küçülür."],
       ["⇅", "Hızlı gitme", "Kaydırınca sağ kenarda ⇅ düğmesi belirir. Onu sürükleyerek uzak yerlere hızla gidersiniz; yanındaki balonda sayfa numarası görünür."],
       ["⛶", "Tam ekran", "Okurken üstteki başlık birkaç saniye sonra kendiliğinden gizlenir. Ekrana bir kez dokununca geri gelir. En üstteki namaz vaktine dokununca altı vakit büyük bir kartta açılır."],
-      [KRD, "İşaret koyma", "Bir " + (HZ || TS ? "satırın" : "ayetin") + " üzerine parmağınızı yarım saniye basılı tutun ve “Buraya işaret koy”a dokunun; işaretli yer altın çerçeveyle görünür. Üstteki ' + KRD + ' düğmesi sizi işaretli yere götürür. Aynı yere yine basılı tutup işareti kaldırabilirsiniz."],
+      [KRD, "İşaret koyma", "Bir " + (HZ || TS ? "satırın" : "ayetin") + " üzerine parmağınızı yarım saniye basılı tutun ve “Buraya işaret koy”a dokunun; işaretli yer altın çerçeveyle görünür. Üstteki ' + KRD + ' düğmesi sizi işaretli yere götürür. İşaretli yere dokununca işaretin adı ve “Sil” düğmesi çıkar."],
       ["🔵", "Kaldığınız yer", "Sayfadan çıkınca okuduğunuz yer kendiliğinden saklanır ve mavi çerçeveyle gösterilir; sayfayı tekrar açınca oradan devam edersiniz." + (gun ? " Bu okuma günlük olduğu için her yeni gün baştan başlar." : "")],
       ["📑", HZ || TS ? "Bölümlere ulaşma" : PQ ? "Yerlerinize ulaşma" : "Cüz ve sayfalara ulaşma", bolum],
       ["▶", "Otomatik kaydırma", "Yazıya bir kez dokunun; altta bir şerit çıkar. “▶ Kaydır” ile yazı kendiliğinden kayar (“Akarak”ta 5 saniye sonra başlar), “⏸ Dur” ile durur; ekrana parmağınız değince de durur. “〰 Akarak” yazı sürekli yavaşça akar, “⇣ Adım adım” yazı durur ve birkaç saniyede bir satır kayar; düğmeye dokunarak birinden ötekine geçersiniz. Kayarken − ve + ile hızı ayarlarsınız. Şeridin üstünde o yerde kaç sayfa kaldığı yazar."],
@@ -4385,7 +4400,7 @@ HPTon.uygula();
 <script src="../oku/sure.js?v=20261227h"></script>
 <script src="../oku/takip.js?v=20261226a"></script>
 <script src="../oku/aile.js?v=20261226b"></script>
-<script src="../oku/silsor.js?v=20261228b"></script>
+<script src="../oku/silsor.js?v=20261228c"></script>
 <script src="../oku/bildirim.js?v=20261228p"></script>
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261228w";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/guncel.js?v=20261228w"></script>

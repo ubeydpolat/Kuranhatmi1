@@ -11,7 +11,7 @@
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
 <script src="../oku/metin.js?v=20261227a"></script>
 <script src="../oku/arka.js?v=20261226a"></script>
-<script src="../oku/silsor.js?v=20261228b"></script>
+<script src="../oku/silsor.js?v=20261228c"></script>
 <script src="../oku/bolum.js?v=20261226a"></script>
 <script src="../oku/ara.js?v=20261228w"></script>
 <script src="../oku/tamsor.js?v=20261225b"></script>
@@ -324,9 +324,6 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   #kelKat { position:absolute; left:0; top:0; width:0; height:0; pointer-events:none; z-index:3; }
   #kelKat .cerceve { position:absolute; border:2px solid var(--altin,#c9a24a); border-radius:5px; background:rgba(217,173,63,.14); }
   #kelKat .ayrac { position:absolute; width:16px; height:22px; background:var(--altin,#c9a24a); clip-path:polygon(0 0,100% 0,100% 76%,50% 100%,0 76%); box-shadow:0 2px 5px rgba(0,0,0,.35); }
-  /* metindeki işarete dokununca çıkan adı */
-  #isAdi { position:absolute; z-index:36; box-sizing:border-box; max-width:min(300px,calc(100vw - 20px)); display:flex; align-items:center; gap:8px; padding:8px 14px; border-radius:12px; border:1.5px solid #d9ad3f; background:var(--card); color:var(--ink); font:700 1.02rem/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; box-shadow:0 5px 18px rgba(0,0,0,.35); pointer-events:none; }
-  #isAdi svg { flex:none; width:15px; height:18px; } #isAdi b { min-width:0; overflow-wrap:anywhere; }
   .sayfa.kapak { text-align:center; padding-top:36px; padding-bottom:40px; }
   .sayfa.kapak .metinD p { text-indent:0; text-align:center; margin:0 0 .3em; }
   .sayfa.kapak .metinD p.k0 { font-size:.92em; letter-spacing:.02em; opacity:.8; margin-bottom:.6em; }
@@ -2284,10 +2281,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         kelCiz(x.s, x.ix, x.off, x.len);
       });
     }
-    /* Metindeki işarete (çerçeveli kelime ya da üstündeki kurdele) dokununca adı kelimenin altında çıkar; 3 sn sonra, kaydırınca ya da
-       yeniden dokununca kalkar. O dokunuş başlığı açıp kapatmaz. */
-    var isAdZ = 0;
-    function isAdiKapat() { var e = document.getElementById("isAdi"); clearTimeout(isAdZ); if (e) e.remove(); return e; }
+    /* Metindeki işarete (çerçeveli kelime ya da üstündeki kurdele) dokununca adı ve "Sil" düğmesi kelimenin altında çıkar (silsor.js: HPIsaretAd).
+       O dokunuş başlığı açıp kapatmaz. */
     function noktadakiIsaret(x, y) {
       var B = buKitabinIsaretleri(), enI = null, enU = 9;   /* en çok 8 piksel dışına taşan dokunuş da sayılır; en yakın işaret seçilir */
       B.forEach(function (i) {
@@ -2299,16 +2294,11 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       return enI;
     }
     ic.addEventListener("click", function (e) {
-      var acik = isAdiKapat(); if (e.target.closest("button, a") || (window.rkPincte && rkPincte())) return;
+      if (e.target.closest("button, a") || (window.rkPincte && rkPincte())) return;
       var i = noktadakiIsaret(e.clientX, e.clientY); if (!i) return;
-      e.stopPropagation(); if (acik && acik._t === i.x.t) return;   /* aynı işarete ikinci dokunuş kapatır */
-      var d = document.createElement("div"); d.id = "isAdi"; d._t = i.x.t; d.setAttribute("role", "status"); d.innerHTML = HPIsaretSim + '<b dir="auto">' + esc(i.x.ad) + "</b>";
-      document.body.appendChild(d);
-      var alt = i.k.bottom + 8; if (alt + d.offsetHeight > innerHeight - 8) alt = i.k.top - 26 - d.offsetHeight;
-      d.style.left = Math.max(10, Math.min(innerWidth - d.offsetWidth - 10, (i.k.left + i.k.right - d.offsetWidth) / 2)) + scrollX + "px"; d.style.top = alt + scrollY + "px";
-      isAdZ = setTimeout(isAdiKapat, 3000);
+      e.stopPropagation();
+      HPIsaretAd({ k: i.x.t, ad: i.x.ad, kutu: i.k, sil: function () { isaretYaz(tumIsaretler().filter(function (y) { return !(y.t === i.x.t && y.kod === KOD); })); isaretGoster(); } });
     }, true);
-    addEventListener("scroll", isAdiKapat, { passive: true }); addEventListener("resize", isAdiKapat);
     /* önceden konmuş, isim verilmemiş işaretler bölüm ismini alır (bir kez) */
     (function () { var L = tumIsaretler(), d = 0; L.forEach(function (x) { if (x.kod === KOD && !x.bl) { HPBolum.duzelt(kitap, x); d = 1; } }); if (d) isaretYaz(L); })();
     renkGoster();
