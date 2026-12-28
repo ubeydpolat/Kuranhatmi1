@@ -111,6 +111,8 @@ async function yonetDene(g, yer, neresi) {
     if (!(await g.evaluate(() => { const k = [...document.querySelectorAll("#hpTlP .cv")].find(x => /Örnek değişiklik yapılsın mı/.test(x.textContent)); return !!k && k.querySelectorAll(".dg button").length === 2; }))) sorun(yer, "Claude penceresinde soru, Evet / Hayır düğmeleriyle çıkmıyor");
     if (!(await g.evaluate(() => [...document.querySelectorAll("#hpTlP .cv")].some(x => /Örnek hatırlatma/.test(x.textContent) && x.querySelector(".hpGitB"))))) sorun(yer, "Claude'un haberinde “Oraya git” düğmesi çıkmıyor");
     for (const a of ["Eski cevaplar", "Değişiklikler"]) if (await bas("#hpTlP", a, 700)) await bas("#hpTlP", "‹ Geri");
+    const [cl] = await Promise.all([g.waitForEvent("popup", { timeout: 4000 }).catch(() => null), bas("#hpTlP", "Claude'da konuş")]);   /* Claude projesi yeni sekmede; dışarı istek çıkmaz */
+    if (!cl) sorun(yer, "“Claude'da konuş” Claude'u açmıyor"); else await cl.close();
     const bosalt = async (k) => {   /* kutudaki çarpı yazıyı siler, "Geri al" geri getirir */
       neresi("Yazıyı boşalt"); const v = () => g.inputValue(k + " textarea"); await g.fill(k + " textarea", "Silinecek yazı"); await g.click(k + " .hpBs", { timeout: 2000 }); const a = await v(), gor = await g.isVisible(k + " .hpBs");
       await bas(k, "Geri al"); if (a || gor || (await v()) !== "Silinecek yazı") sorun(yer, "yazı kutusunun boşaltma çarpısı çalışmıyor (" + k + ")");
