@@ -113,7 +113,9 @@
     var t = telHane(y.tel), wa = t.length === 10 ? "https://wa.me/90" + t : "";
     var s = pencere("<h3>" + esc(y.ad) + "</h3><p>" + (y.r + 1) + ". cüz" + guncel(y) + (y.tel ? " · " + esc(y.tel) : "") + "</p>" +
       '<div class="d">' + (t.length === 10 ? '<a href="tel:0' + t + '">📞 Ara</a><a href="' + wa + '" target="_blank" rel="noopener">💬 WhatsApp</a>' : "") +
+      (window.HPTalimat && HPTalimat.mesajAc ? '<button type="button" data-m>📲 Uygulama</button>' : "") +   /* yalnız yönetici cihazında: yazışma penceresi açılır */
       '<button type="button" class="kr" data-c>✕ Hatimden çıkar</button></div>');
+    var mb = s.querySelector("[data-m]"); if (mb) mb.onclick = function () { s.remove(); HPTalimat.mesajAc(y.ad); };
     s.querySelector("[data-c]").onclick = function () {
       s.firstChild.innerHTML = "<h3>Hatimden çıkarılsın mı?</h3><p><b>" + esc(y.ad) + "</b>, " + esc(BASLIK) + " " + (y.r + 1) + ". cüzden çıkarılacak; yeri boş kalır.</p>" +
         '<p class="h"></p><div class="d"><button type="button" data-x>Vazgeç</button><button type="button" class="kr" data-e>Çıkar</button></div>';
