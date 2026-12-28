@@ -1936,7 +1936,8 @@ HPTon.uygula();
     var yer = ayAdi(v);
     var yaz = function (cikan, ad, soz, tasindi) {   /* çıkan işaretin yerine buradaki yazılır */
       var sf = a.closest(".sayfa"), L2 = isListe(); if (cikan) L2 = L2.filter(function (x) { return !(x.t === cikan.t && x.v === cikan.v); });
-      L2.push({ v: v, c: (sf && +sf.dataset.c) || C, ad: ad || yer, yer: yer, p: sf ? +sf.dataset.p : 0, t: Date.now() }); isYaz(L2); isaretCiz(); if (!tasindi || !isaretYol(ad || yer, cikan.p, sf ? +sf.dataset.p : 0)) ipucu(soz);
+      var y = { v: v, c: (sf && +sf.dataset.c) || C, ad: ad || yer, yer: yer, p: sf ? +sf.dataset.p : 0, t: Date.now() }; if (tasindi && cikan.an) y.an = 1;   /* ana ekrandaki işaret taşınınca orada kalır */
+      L2.push(y); isYaz(L2); isaretCiz(); if (!tasindi || !isaretYol(ad || yer, cikan.p, sf ? +sf.dataset.p : 0)) ipucu(soz);
     };
     HPIsaretSor({ baslik: yer + (v % 1 || v % 1000 === 0 ? "" : ". ayet"), ornek: "İşaret adı (ör. Cuma Kehf)", dolu: L.length >= HPIsaretSon,
       liste: L.slice().reverse().map(function (x) { return { x: x, ad: x.ad, alt: x.ad !== x.yer ? x.yer : "Sayfa " + x.p }; }),
@@ -4407,9 +4408,9 @@ HPTon.uygula();
 <script src="../oku/sure.js?v=20261227h"></script>
 <script src="../oku/takip.js?v=20261226a"></script>
 <script src="../oku/aile.js?v=20261226b"></script>
-<script src="../oku/silsor.js?v=20261228c"></script>
+<script src="../oku/silsor.js?v=20261229a"></script>
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261228z";document.body.appendChild(tls)}}catch(e){}</script>
-<script src="../oku/bildirim.js?v=20261229a"></script>
+<script src="../oku/bildirim.js?v=20261229b"></script>
 <script src="../oku/guncel.js?v=20261228x"></script>
 </body>
 </html>

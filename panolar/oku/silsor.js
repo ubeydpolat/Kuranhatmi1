@@ -4,7 +4,7 @@
    HPIsaretSor({ baslik, ad, ornek, liste, dolu, kaydet, tasi }): yeni işaret mi, mevcut işaret mi taşınsın.
      liste: taşınabilecek işaretler [{ x: işaret, ad, alt, uzun: alt yazı ismin altına insin }]; boşsa yalnız ad sorulur. dolu: sınıra gelindi, yeni işaret birinin yerine geçer.
      kaydet(yazılan ad, yerine geçilecek işaret ya da null) · tasi(işaret)
-   HPIsaretAna(işaret): Risale-i Nur işaretini uygulamanın ana ekranına koyar / kaldırır (an: 1, işaretin kendi kaydında durur; yedeğe onunla girer).
+   HPIsaretAna(işaret, tur): işareti uygulamanın ana ekranındaki "İşaretlerim" kutusuna koyar / kaldırır (an: 1, işaretin kendi kaydında durur; yedeğe onunla girer). tur: "K" Kur'an, yoksa Risale-i Nur.
      Dönen: "kondu" ya da "kalkti".
    HPEminSil({ b: soru, p: açıklama, d: düğme }, f, yer): yazısı verilen silme onayı (mesaj.js, mesajgonder.js).
    HPIsaretYol({ ad, n, eski, yeni }): taşınan işaretin eski yerinden kaç sayfa ilerlediğini (n eksiyse geri alındığını) 3 saniye gösterir, dokununca kapanır.
@@ -149,10 +149,9 @@
     d.style.left = Math.max(10, Math.min(innerWidth - d.offsetWidth - 10, (k.left + k.right - d.offsetWidth) / 2)) + "px"; d.style.top = Math.max(8, ust) + "px";
     adZ = setTimeout(HPIsaretAdKapat, 5000);
   };
-  var RISK = "rk_serbest_isaretler";
-  window.HPIsaretAna = function (x) {
-    var L = []; try { L = JSON.parse(localStorage.getItem(RISK)) || []; } catch (e) {}
-    var y = L.filter(function (z) { return z.kod === x.kod && z.t === x.t; })[0]; if (!y) return "";
+  window.HPIsaretAna = function (x, tur) {
+    var RISK = tur === "K" ? "ko_iz_serbest_isaretler" : "rk_serbest_isaretler", L = []; try { L = JSON.parse(localStorage.getItem(RISK)) || []; } catch (e) {}
+    var y = L.filter(function (z) { return z.kod === x.kod && z.v === x.v && z.t === x.t; })[0]; if (!y) return "";
     if (y.an) delete y.an; else y.an = 1;
     try { localStorage.setItem(RISK, JSON.stringify(L)); } catch (e) { return ""; }
     return y.an ? "kondu" : "kalkti";
