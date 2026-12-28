@@ -9,6 +9,8 @@
    HPEminSil({ b: soru, p: açıklama, d: düğme }, f, yer): yazısı verilen silme onayı (mesaj.js, mesajgonder.js).
    HPIsaretYol({ ad, n, eski, yeni }): taşınan işaretin eski yerinden kaç sayfa ilerlediğini (n eksiyse geri alındığını) 3 saniye gösterir, dokununca kapanır.
      Aynı sayfada kaldıysa ya da eski sayfa bilinmiyorsa çıkmaz, false döner. HPIsaretYolKapat(): açıksa kapatır ("Geri al").
+   HPIsaretAd({ k: işaretin kimliği, ad, kutu: dokunulan satırın ekrandaki yeri, sil }): okurken işarete dokununca adını ve "Sil" düğmesini satırın altında 5 saniye gösterir.
+     Başka yere dokununca ya da kaydırınca kapanır; aynı işarete yeniden dokununca açılmaz (kapatır). HPIsaretAdKapat(): açıksa kapatır.
    Vazgeç, pencerenin dışı ya da Esc kapatır. */
 (function () {
   "use strict";
@@ -31,7 +33,9 @@
     ".silS .r u{flex:1;min-width:0;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.silS .r small{flex:none;max-width:50%;margin:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
     ".silS .r.iki{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px}.silS .r.iki i{grid-row:1/3}.silS .r.iki u,.silS .r.iki small{grid-column:2;max-width:none;line-height:1.25}" +
     ".isYol{position:fixed;z-index:91;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;min-width:210px;max-width:min(300px,calc(100vw - 40px));box-sizing:border-box;padding:16px 20px;border-radius:16px;border:2px solid #d9ad3f;background:var(--kart,var(--card,#fffdf6));color:var(--ink);text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.35);cursor:pointer;transition:opacity .3s}" +
-    ".isYol small{display:block;font-size:.92rem;opacity:.85;overflow-wrap:anywhere}.isYol small svg{width:12px;height:15px;margin-right:6px;vertical-align:-2px}.isYol b{display:block;margin:5px 0;font-size:1.3rem;font-weight:800;color:var(--dY,#245e4a)}.isYol.son{opacity:0}";
+    ".isYol small{display:block;font-size:.92rem;opacity:.85;overflow-wrap:anywhere}.isYol small svg{width:12px;height:15px;margin-right:6px;vertical-align:-2px}.isYol b{display:block;margin:5px 0;font-size:1.3rem;font-weight:800;color:var(--dY,#245e4a)}.isYol.son{opacity:0}" +
+    "#isAdi{position:fixed;z-index:80;box-sizing:border-box;width:max-content;max-width:min(320px,calc(100vw - 20px));display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;border-radius:12px;border:1.5px solid #d9ad3f;background:var(--kart,var(--card,#fffdf6));color:var(--ink);font:700 1.02rem/1.3 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;text-align:left;box-shadow:0 5px 18px rgba(0,0,0,.35)}" +
+    "#isAdi svg{flex:none;width:15px;height:18px}#isAdi b{min-width:0;overflow-wrap:anywhere}#isAdi button{flex:none;min-height:40px;margin-left:6px;padding:0 14px;border-radius:9px;border:1.5px solid #a3341f;background:#a3341f;color:#fff;font:inherit;font-weight:800;cursor:pointer}";
   document.head.appendChild(s);
   var SON = window.HPIsaretSon = 20;   /* en çok işaret; Risale-i Nur ve Kur'an ayrı ayrı sayılır */
   var ISARET = '<svg viewBox="4.500 1.500 15 21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-5-6 5z"/></svg>';
@@ -127,6 +131,23 @@
     document.body.appendChild(d);
     yolZ = setTimeout(function () { d.classList.add("son"); yolZ = setTimeout(HPIsaretYolKapat, 300); }, 3000);
     return true;
+  };
+  var adE = null, adZ = 0, adSon = null;   /* adSon: dokunuşun başında kapanan ad (aynı işarete ikinci dokunuş onu yeniden açmasın) */
+  window.HPIsaretAdKapat = function () { clearTimeout(adZ); if (adE) adE.remove(); adE = null; };
+  document.addEventListener("pointerdown", function (e) {
+    adSon = null; if (!adE || adE.contains(e.target)) return;
+    adSon = adE._k; HPIsaretAdKapat();
+  }, true);
+  addEventListener("scroll", HPIsaretAdKapat, { passive: true }); addEventListener("resize", HPIsaretAdKapat);
+  window.HPIsaretAd = function (o) {
+    HPIsaretAdKapat(); if (adSon !== null && adSon === o.k) return;
+    var d = adE = document.createElement("div"), k = o.kutu; d.id = "isAdi"; d._k = o.k; d.setAttribute("role", "status");
+    d.innerHTML = ISARET + '<b dir="auto"></b><button type="button">Sil</button>'; d.querySelector("b").textContent = o.ad;
+    d.onclick = function (e) { e.stopPropagation(); if (e.target.closest("button")) { HPIsaretAdKapat(); HPSilSor(o.ad, o.sil); } };
+    document.body.appendChild(d);
+    var ust = k.bottom + 8; if (ust + d.offsetHeight > innerHeight - 8) ust = k.top - 26 - d.offsetHeight;
+    d.style.left = Math.max(10, Math.min(innerWidth - d.offsetWidth - 10, (k.left + k.right - d.offsetWidth) / 2)) + "px"; d.style.top = Math.max(8, ust) + "px";
+    adZ = setTimeout(HPIsaretAdKapat, 5000);
   };
   var RISK = "rk_serbest_isaretler";
   window.HPIsaretAna = function (x) {
