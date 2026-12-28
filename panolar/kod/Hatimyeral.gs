@@ -380,8 +380,9 @@ const HatimYerAl = (function () {
   function ucHavuz(S) { const h = S.docs['ayarlar/havuz']; return h && typeof h.kisi === 'string' ? h.kisi.trim() : ''; }
   /* Dolu aralıklar: boş yer hesabındaki (havuz) yerler boş sayılır */
   /* İsteyene açık yerler (ayarlar/isteyene: { L: [kayıt + kisi] }): yer sahibinde kalır ama başkasına da verilebilir.
-     Başkası alınca onun kaydı yeri kaplar, bırakınca yer kendiliğinden yeniden açılır; bu listeye dokunulmaz. */
-  function ucIsteyene(S) { const d = S.docs['ayarlar/isteyene']; return (d && Array.isArray(d.L) ? d.L : []).filter(x => x && x.kisi).map(x => { const t = ucTemizKayit(x); return t && { kisi: String(x.kisi), v: recSpan(t), r: t }; }).filter(Boolean); }
+     Başkası alınca onun kaydı yeri kaplar, bırakınca yer kendiliğinden yeniden açılır; bu listeye dokunulmaz.
+     gecici: 1 → yer boşta sayılır, biri alana kadar sahibinde (yönetici) durur; alınan kısım sahibinden kendiliğinden çıkar. */
+  function ucIsteyene(S) { const d = S.docs['ayarlar/isteyene']; return (d && Array.isArray(d.L) ? d.L : []).filter(x => x && x.kisi).map(x => { const t = ucTemizKayit(x); return t && { kisi: String(x.kisi), v: recSpan(t), r: t, gecici: x.gecici === 1 }; }).filter(Boolean); }
   function ucAcikSahip(S, kisi, iv) { const k = hsLow(kisi); return ucIsteyene(S).filter(x => hsLow(x.kisi) === k && x.v[0] <= iv[1] && x.v[1] >= iv[0]); }
   /* siki: isteyene açık yerler de dolu sayılır; kim: yeri alacak kişi (kendi açık yeri kendisine verilmez) */
   function ucDolu(S, siki, kim) {
@@ -397,7 +398,7 @@ const HatimYerAl = (function () {
   const ivKes_ = (A, B) => { const o = []; A.forEach(x => B.forEach(y => { const a = Math.max(x[0], y[0]), b = Math.min(x[1], y[1]); if (a <= b) o.push([a, b]); })); return merge(o); };
   const ivCikar_ = (A, B) => { const o = []; merge(A).forEach(x => { let c = x[0]; merge(B).forEach(v => { if (v[1] < c || v[0] > x[1]) return; if (v[0] > c) o.push([c, v[0] - 1]); c = v[1] + 1; }); if (c <= x[1]) o.push([c, x[1]]); }); return o; };
   const ucBenMi_ = kim => { const ad = adTemiz(kim && kim.ad), f = ad.length > 1 ? benimMi_({ ad: ad, a: adTemiz(kim.a) }) : null; return v => !!f && !!f(v); };
-  /* Bugün sayfası: isteyene açık yerler → { sayfa: açılan toplam sayfa, kalan: henüz başkasının almadığı, L: [{ ad: sahibi, yer, sayfa, kalan, alan: alan kişiler, iv: açılan aralık, ben: 1 yönetici de okuyor / 2 yer yöneticinin kendisinin }] }. Sahibinde artık olmayan yer sayılmaz. kim: yönetici { ad, a } */
+  /* Bugün sayfası: isteyene açık yerler → { sayfa: açılan toplam sayfa, kalan: henüz başkasının almadığı, L: [{ ad: sahibi, yer, sayfa, kalan, alan: alan kişiler, iv: açılan aralık, ben: 1 yönetici de okuyor / 2 yer yöneticinin kendisinin, gecici: 1 biri alınca sahibinden çıkar }] }. Sahibinde artık olmayan yer sayılmaz. kim: yönetici { ad, a } */
   function ucAcikOzet_(S, kim) {
     const hv = hsLow(ucHavuz(S)), K = ucKayitlar(S).filter(r => r.kisi && (!hv || hsLow(r.kisi) !== hv || r.kendi === true)), D = ucDolu(S);
     const kes = ivKes_, ben = ucBenMi_(kim), BN = K.filter(r => ben(r.kisi)).map(recSpan);
@@ -408,7 +409,7 @@ const HatimYerAl = (function () {
       const al = kes(A, D), top = boy(A);
       return { v: A[0][0], ad: x.kisi, yer: A[0][0] === x.v[0] && A[0][1] === x.v[1] ? etiket(x.r) : [].concat.apply([], A.map(v => ivRecs(v[0], v[1], ''))).map(etiket).join(', '), sayfa: yuv(top), kalan: yuv(top - boy(al)),
         alan: K.filter(r => !r.vekil && hsLow(r.kisi) !== k && kes(al, [recSpan(r)]).length).map(r => r.kisi).filter((a, i, T) => T.indexOf(a) === i),
-        iv: x.v, ben: ben(x.kisi) ? 2 : ivCikar_(A, BN).length ? 0 : 1 };
+        iv: x.v, ben: ben(x.kisi) ? 2 : ivCikar_(A, BN).length ? 0 : 1, gecici: x.gecici ? 1 : 0 };
     }).filter(Boolean).sort((a, b) => a.v - b.v);
     L.forEach(x => { delete x.v; });
     const H = merge(hepsi), t = boy(H);
@@ -416,6 +417,7 @@ const HatimYerAl = (function () {
   }
   /* Bugün sayfasındaki "Başkalarının alımına açılan yerler" düğmeleri (yalnız yönetici): { ad: yer sahibi, iv: açılan aralık, kim: yönetici { ad, a }, islem }
      kapat: yer yalnız sahibinde kalır, kimseye önerilmez · bana: aynı yer yöneticinin yerlerine de yazılır, sahibinde de kalır
+     devral: yer sahibinden çıkar, biri alana kadar yöneticinin yerlerinde durur (gecici), başkasına önerilmeye devam eder
      sil: açılan kısım sahibinden çıkar; başka kimsede yoksa boşa çıkar (boş yer hesabı varsa ona yazılır). Döner: güncel hatimBilgi */
   function acikYer_(ic, b) {
     if (!sifreDogru_(b.k)) return { error: 'auth' };
@@ -437,6 +439,19 @@ const HatimYerAl = (function () {
         const kendi = hv && ben(hv), var_ = ucKayitlar(S).filter(r => dolu(r) && !r.vekil && ben(r.kisi))[0], isim = kendi ? hv : var_ ? var_.kisi : ka ? ka + ' (' + kad + ')' : kad;
         const ekle = yaz(N, isim, kendi ? { kendi: true } : {}); ekle.forEach(r => { S.docs['verilen/' + yeniId()] = r; });
         gecmis('Alıma açık yer size de eklendi: ' + x.kisi + ' → ' + ad(ekle), ekle, []); kaydet(); dizin(isim); return null;
+      }
+      if (b.islem === 'devral') {
+        const kad = adTemiz(b.kim && b.kim.ad), ka = adTemiz(b.kim && b.kim.a), ben = ucBenMi_(b.kim); if (kad.length < 2) return { error: 'Önce okuma uygulamasında kendi adınızla giriş yapın.' };
+        if (ben(x.kisi)) return { error: 'Bu yer zaten sizin.' };
+        if (!A.length) return { error: 'Kişinin bu yeri artık yok.' };
+        const T = ucKayitlar(S), kendi = hv && ben(hv), benim = T.filter(r => dolu(r) && !r.vekil && ben(r.kisi)), isim = kendi ? hv : benim[0] ? benim[0].kisi : ka ? ka + ' (' + kad + ')' : kad;
+        /* yöneticideki vekil kaydı ("Yerini ben de okuyayım") da asıl yere döner; boş yer hesabındaki aynı yer düşülür */
+        const sil = T.filter(r => (sahip.some(y => y.id === r.id) || (r.vekil && ben(r.kisi)) || (hv && hsLow(r.kisi) === hsLow(hv) && r.kendi !== true)) && kesisir(A, recSpan(r)[0], recSpan(r)[1])), ekle = [];
+        sil.forEach(r => { ekle.push.apply(ekle, yaz(ivCikar_([recSpan(r)], A), r.kisi, r.vekil ? { vekil: r.vekil } : r.kendi === true ? { kendi: true } : {})); delete S.docs['verilen/' + r.id]; });
+        ekle.push.apply(ekle, yaz(ivCikar_(A, benim.map(recSpan)), isim, kendi ? { kendi: true } : {}));
+        ekle.forEach(r => { S.docs['verilen/' + yeniId()] = r; });
+        kapa(); S.docs['ayarlar/isteyene'].L.push(Object.assign({}, x.r, { kisi: isim, gecici: 1 }));
+        gecmis('Alıma açık yer biri alana kadar size geçti: ' + x.kisi + ' → ' + ad(yaz(A, '', {})), ekle, sil); kaydet(); dizin(x.kisi); dizin(isim); return null;
       }
       if (b.islem === 'sil') {
         const sil = sahip.filter(r => kesisir(A, recSpan(r)[0], recSpan(r)[1])); if (!sil.length) return { error: 'Kişinin bu yeri artık yok.' };
@@ -1438,17 +1453,31 @@ const HatimYerAl = (function () {
       const yer = R.map(etiket).join(', ');
       /* isteyene açık yerden mi verildi: yöneticinin bildiriminde yazar */
       const acik = ucKayitlar(S).filter(r => hsLow(r.kisi) !== hsLow(k.ad) && yeniIv.some(v => { const sp = recSpan(r); return ucAcikSahip(S, r.kisi, v).some(x => Math.max(x.v[0], v[0], sp[0]) <= Math.min(x.v[1], v[1], sp[1])); })).map(r => r.kisi).filter((x, i, A) => A.indexOf(x) === i).join(', ');
+      /* biri alana kadar yöneticide duran yer (gecici): alınan kısım ondan çıkar */
+      const cikan = [];
+      ucIsteyene(S).filter(x => x.gecici).forEach(x => {
+        const ok = hsLow(x.kisi), kendisi = ok === hsLow(k.ad), al = ivKes_([x.v], yeniIv); if (!al.length) return;
+        const onun = () => ucKayitlar(S).filter(r => !r.vekil && hsLow(r.kisi) === ok && (!hv || ok !== hsLow(hv) || r.kendi === true));
+        if (!kendisi) onun().filter(r => kesisir(al, recSpan(r)[0], recSpan(r)[1])).forEach(r => {
+          ivCikar_([recSpan(r)], al).forEach(v => ivRecs(v[0], v[1], r.kisi).forEach(y => { if (r.kendi === true) y.kendi = true; S.docs['verilen/' + yeniId()] = y; ekle.push(y); }));
+          delete S.docs['verilen/' + r.id]; sil.push(r); if (cikan.indexOf(r.kisi) < 0) cikan.push(r.kisi);
+        });
+        /* sahibinde kalmadıysa ya da yeri kendisi aldıysa açık yer kaydı da kalkar */
+        if (kendisi || !ivKes_([x.v], onun().map(recSpan)).length) S.docs['ayarlar/isteyene'] = { L: S.docs['ayarlar/isteyene'].L.filter(y => { const t = y && ucTemizKayit(y), v = t && recSpan(t); return !(v && y.gecici === 1 && hsLow(y.kisi) === ok && v[0] === x.v[0] && v[1] === x.v[1]); }) };
+      });
       S.docs['gecmis/' + yeniId()] = { t: new Date().toISOString(), kaynak: 'uygulama', baslik: (alindi_() + k.ad + ' → ' + yer).slice(0, 120), ekle: ekle, sil: sil.map(r => { const x = Object.assign({}, r); delete x.id; return x; }) };
       ic.storeYaz_('ucaylar', S); ic.revArttir_('ucaylar');
       try { const q = ucOkumaQ(okuyucu(k.ad), ucKisi_(S, k.ad)); if (q) dizinGuncelle_(ic, 'ucaylar', k.ad, e => { e.L = [{ ek: '', q: q }]; if (k.t) e.t = k.t; }); } catch (e) {}
-      return { ok: true, yer: yer, acik: acik };
+      cikan.forEach(a => { try { const q = ucOkumaQ(okuyucu(a), ucKisi_(S, a)); if (q) dizinGuncelle_(ic, 'ucaylar', a, e => { e.L = [{ ek: '', q: q }]; }); else dizinDuzenle_(ic, 'ucaylar', M => { delete M[hsLow(hsTemiz(a))]; }); } catch (e) {} });
+      return { ok: true, yer: yer, acik: acik, cikan: cikan.join(', ') };
     });
     if (sonuc && sonuc.ok) {
-      const acik = sonuc.acik || ''; delete sonuc.acik;   /* yer sahibinin adı alan kişiye gitmez */
+      const cikan = sonuc.cikan || '', acik = cikan ? '' : sonuc.acik || ''; delete sonuc.acik; delete sonuc.cikan;   /* yer sahibinin adı alan kişiye gitmez */
       const kendi = b.kim && b.kim.kendi, hesap = b.kim && b.kim.hesap;
       bildir_('📖 ' + PANO_AD[pano] + ': yeni kayıt – ' + k.ad,
         'Okuma uygulamasından hatime yer alındı.\n\n' +
         (acik ? 'Bu yer, ' + acik + ' kişisinin isteyene açık yerinden verildi; onda da duruyor.\n\n' : '') +
+        (cikan ? 'Bu yer, biri alana kadar ' + cikan + ' üzerinde duruyordu; artık onun yerlerinden çıktı.\n\n' : '') +
         'Hatim: ' + PANO_AD[pano] + '\nYer: ' + sonuc.yer + '\nİsim: ' + k.ad + (k.tel ? '\nTelefon: ' + k.tel : '') +
         (kendi ? '\n(Kayıtlı okuyucu, kendisi için aldı)' : hesap ? '\n(' + adTemiz(hesap) + ' başkası için aldı)' : '') +
         '\nZaman: ' + Utilities.formatDate(new Date(), 'Europe/Istanbul', 'dd.MM.yyyy HH:mm') +
