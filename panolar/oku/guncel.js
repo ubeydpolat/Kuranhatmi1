@@ -22,6 +22,8 @@
   if (!window.fetch || !window.DOMParser || window.HP_PANO_ONIZ) return;
   var YON = false; try { YON = !!localStorage.getItem("hp_key"); } catch (e) {}
   if (PANO && !YON) return;
+  /* satırlardaki "Oraya git" düğmesi */
+  if (YON && ben && ben.src && !ANA && !window.HPGit) { var gs = document.createElement("script"); gs.src = new URL("git.js?v=20261228a", ben.src).href; document.head.appendChild(gs); }
   var SAYFA = location.href.split(/[?#]/)[0], K = "hp_guncel_" + location.pathname;
   var temel = null, ekTemel = null, ekSaat = 0, sayfaSaat = Date.parse(document.lastModified) || 0, sonBak = 0, suruyor = false, sonraki = 0, dokundu = false, sonDokunma = 0, gizlendi = 0, dondu = 0, ayrilik = 0, hazir = false;
   ["touchstart", "pointerdown", "keydown", "wheel"].forEach(function (o) { addEventListener(o, function () { dokundu = true; sonDokunma = Date.now(); }, { passive: true, capture: true }); });
@@ -131,12 +133,15 @@
     d.style.cssText = "position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(400px,calc(100vw - 32px));max-height:70vh;padding:0;overflow:hidden;border-radius:18px;border:1px solid #d9ad3f;box-shadow:0 8px 32px rgba(0,0,0,.35);font:400 15px/1.45 system-ui,sans-serif;text-align:left;" + (k ? "background:#22324a;color:#f1ece0" : "background:#fffdf8;color:#1f2a26");
     h.textContent = "Uygulanan yenilikler"; h.style.cssText = "padding:14px 18px 10px;font-weight:700;font-size:16px";
     ls.style.cssText = "max-height:calc(70vh - 118px);overflow-y:auto;overscroll-behavior:contain;padding:0 18px"; r.style.cssText = "display:flex;gap:8px;padding:12px 14px 14px";
-    var satir = function (m) { var p = document.createElement("div"); p.textContent = m; p.style.cssText = "padding:9px 0;overflow-wrap:anywhere;border-top:" + cizgi; ls.appendChild(p); };
+    var satir = function (s) {
+      var p = document.createElement("div"), g = window.HPGit && HPGit.dugme(s.git, function () { d.close(); }); p.textContent = s.y; p.style.cssText = "padding:9px 0;overflow-wrap:anywhere;border-top:" + cizgi; ls.appendChild(p);
+      if (g) { g.style.cssText = "display:block;margin:6px 0 2px;min-height:44px;padding:8px 14px;border-radius:12px;border:2px solid #d9ad3f;cursor:pointer;font:700 15px/1.2 system-ui,sans-serif;" + (k ? "background:rgba(217,173,63,.16);color:#f3d68a" : "background:#fbf0d6;color:#245e4a"); p.appendChild(g); }
+    };
     r.appendChild(dugmeYap("Kapat", yazi + "color:inherit;border:" + cizgi, function () { d.close(); }));
     d.setAttribute("aria-label", h.textContent); d.appendChild(h); d.appendChild(ls); d.appendChild(r); yalit(d);
     d.addEventListener("close", function () { d.remove(); });
     d.addEventListener("click", function (e) { if (e.target === d) d.close(); });   /* dışına dokunma */
-    L.forEach(function (s) { satir(s.y); });
+    L.forEach(satir);
     document.body.appendChild(d); d.showModal();
   }
   /* Alttaki şerit; D: düğmeler, kapatF: ✕, bitti(): başka sayfada kapatıldıysa true */

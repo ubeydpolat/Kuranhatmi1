@@ -826,7 +826,7 @@ const HatimYerAl = (function () {
       const o = onayAl_(j); if (o && o.bitmis) continue;   /* sıra gelene dek sohbetten yayınlanmış: artık sorulmaz */
       /* aynı işin yeni sorusu gelince eskisi kapanır: eski kartla yeni iş onaylanamaz */
       if (o) try { IC.kilitle_(() => { const L = talepOku_(true); L.forEach(t => { if (t.onay && !t.onay.c && (t.onay.is === o.is || (o.pr && t.onay.pr === o.pr))) { t.onay.c = 'eski'; t.gor = true; } }); talepKaydet_(L); }); } catch (e) {}
-      bildir_('📌 ' + konu, String(j.metin || ''), { tur: 'gorev', onay: o });
+      bildir_('📌 ' + konu, String(j.metin || ''), { tur: 'gorev', onay: o, git: o && o.pr ? '' : gitAl_(j.git) });   /* git: haberin altındaki "Oraya git" düğmesinin yeri (oku/git.js) */
     }
   }
 
@@ -881,7 +881,7 @@ const HatimYerAl = (function () {
     L.unshift({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: new Date().toISOString(), tur: tur,
       pano: kayit.pano || '', isim: String(kayit.isim || '').slice(0, 80), yer: String(kayit.yer || '').slice(0, 200),
       konu: String(konu || '').slice(0, 160), metin: String(metin || '').slice(0, 1500), gor: false, bitti: !(tur === 'talep' || tur === 'aksaklik' || tur === 'genc') });
-    if (kayit.onay) L[0].onay = kayit.onay; if (kayit.yz) L[0].yz = kayit.yz;   /* yz: okuyucunun yazdığı mesajın numarası (silinince bildirimi de kalkar) */
+    if (kayit.git) L[0].git = kayit.git; if (kayit.onay) L[0].onay = kayit.onay; if (kayit.yz) L[0].yz = kayit.yz;   /* yz: okuyucunun yazdığı mesajın numarası (silinince bildirimi de kalkar) */
     talepKaydet_(L);
   }
   /* Hareket: yalnız bilgi ekranına yazılır (ortak okumada yer alma/bırakma, yeni kayıt) */
@@ -1002,13 +1002,15 @@ const HatimYerAl = (function () {
     const y = UrlFetchApp.fetch(GH_DEPO + yol, o); let j = {}; try { j = JSON.parse(y.getContentText()) || {}; } catch (e) {}
     return { kod: y.getResponseCode(), j: j };
   }
+  /* "Oraya git" yeri: panolar/ klasörüne göre adres; başka siteye gidemez. Geçersizse boş */
+  function gitAl_(g) { g = String(g || ''); return g.length <= 200 && /^[a-z-]+\/[\w\-.\/?=&%#+]*$/.test(g) && !/\.\.|\/\//.test(g) ? g : ''; }
   function onayAl_(j) {
     const s = String(j.soru || '').trim().slice(0, 300), is = String(j.is || '');
     if (!s || !/^cmsg_[A-Za-z0-9]{10,90}$/.test(is)) return null;
     if (j.pr === undefined && j.sha === undefined) return { s: s, is: is };
     const pr = Math.floor(+j.pr), sha = String(j.sha || '');
     if (!(pr > 0) || !/^[0-9a-f]{40}$/.test(sha)) return null;   /* eksik yayın sorusu düğmesiz, düz haber olarak kalır */
-    const o = { s: s, is: is, pr: pr, sha: sha, dg: String(j.degisiklik || '').replace(/\s+/g, ' ').trim().slice(0, 300) }, a = props_().getProperty('github_yayin');
+    const o = { s: s, is: is, pr: pr, sha: sha, dg: String(j.degisiklik || '').replace(/\s+/g, ' ').trim().slice(0, 300) }, a = props_().getProperty('github_yayin'), gt = gitAl_(j.git); if (gt) o.git = gt;
     if (a) try { const g = gh_('/pulls/' + pr, a); if (g.kod === 200) { o.ad = String(g.j.title || '').slice(0, 160); if (g.j.state !== 'open') o.bitmis = 1; } } catch (e) {}
     return o;
   }
@@ -1022,12 +1024,12 @@ const HatimYerAl = (function () {
     P.setProperty('github_yayin', a); return { yayin: 1 };
   }
   /* Değişiklik listesinin satırı yayından sonra buradan yazılır: dalda dursaydı her yayında listenin başı çakışır, iş yayınlanamazdı */
-  function degisiklikYaz_(y, a) {
+  function degisiklikYaz_(y, a, git) {
     const yol = '/contents/panolar/oku/degisiklik.json';
     for (let i = 0; i < 3; i++) try {
       const g = gh_(yol + '?ref=main', a); if (g.kod !== 200) continue;
       const eski = Utilities.newBlob(Utilities.base64Decode(String(g.j.content).replace(/\s/g, ''))).getDataAsString('UTF-8');
-      const yeni = eski.replace(/^\s*\[\s*/, () => '[' + JSON.stringify({ t: Utilities.formatDate(new Date(), 'Europe/Istanbul', "yyyy-MM-dd'T'HH:mm"), y: y }) + ',\n');
+      const yeni = eski.replace(/^\s*\[\s*/, () => '[' + JSON.stringify({ t: Utilities.formatDate(new Date(), 'Europe/Istanbul', "yyyy-MM-dd'T'HH:mm"), y: y, git: git || undefined }) + ',\n');
       if (JSON.parse(yeni).length !== JSON.parse(eski).length + 1) return false;
       if (gh_(yol, a, 'put', { message: 'Değişiklik listesi: ' + y.slice(0, 80), content: Utilities.base64Encode(yeni, Utilities.Charset.UTF_8), sha: g.j.sha, branch: 'main' }).kod === 200) return true;
     } catch (e) {}
@@ -1062,7 +1064,7 @@ const HatimYerAl = (function () {
         m = gh_('/pulls/' + o.pr + '/merge', a, 'put', { merge_method: 'squash', sha: o.sha });
         if (m.kod !== 405 && m.kod !== 409) break;
       }
-      if (m.kod === 200) { kapat('evet'); if (o.dg) degisiklikYaz_(o.dg, a); return { ok: 1, c: 'evet', not: '✓ Uygulamada açıldı. Bir iki dakika içinde telefonunuza gelir.' }; }
+      if (m.kod === 200) { kapat('evet'); if (o.dg) degisiklikYaz_(o.dg, a, o.git); return { ok: 1, c: 'evet', not: '✓ Uygulamada açıldı. Bir iki dakika içinde telefonunuza gelir.' }; }
       if (m.kod === 405 || m.kod === 409) return olmadi('Bu arada açılan başka bir değişiklikle çakışıyor.');
       if (m.kod === 401 || m.kod === 403 || m.kod === 404) return { kur: 1, hata: 'Anahtarın yazma izni yok, yeniden girilmesi gerekiyor.' };
       return { hata: 'GitHub şu an açamadı (' + m.kod + '), biraz sonra yeniden deneyin.' };

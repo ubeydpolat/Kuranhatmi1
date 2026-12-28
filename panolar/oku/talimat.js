@@ -26,6 +26,7 @@
   var LSs = function (k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); return true; } catch (e) { return false; } };
   if (!LSg("hp_key") || window.top !== window || window.HP_PANO_ONIZ || document.getElementById("hpTl")) return;
   var KOK = ((document.currentScript || {}).src || "").replace(/[^\/]*$/, "");   /* oku/ klasörü: json dosyaları buradan */
+  if (!window.HPGit) { var gs = document.createElement("script"); gs.src = KOK + "git.js?v=20261228a"; document.head.appendChild(gs); }   /* mesajlardaki "Oraya git" düğmesi */
   var PROJE = "https://claude.ai/code/project/chan_01Me72JYtKRCrR1Y2HjKrJaQ";
   var liste = function () { try { var L = JSON.parse(LSg("hp_tl_liste")); return Array.isArray(L) ? L : []; } catch (e) { return []; } };
   var BALON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.500h16a1.500 1.500 0 0 1 1.500 1.500v9.500a1.500 1.500 0 0 1-1.500 1.500h-9L6 21v-4H4a1.500 1.500 0 0 1-1.500-1.500V6A1.500 1.500 0 0 1 4 4.500zM7.500 9.200h9M7.500 12.600h6"/></svg>';
@@ -51,6 +52,7 @@
     "#hpTlP .kp{position:sticky;bottom:0;z-index:1;display:flex;justify-content:flex-end;margin:12px -16px 0;padding:4px 12px;background:inherit;border-top:1px solid var(--c)}#hpTlP .kp button.x{min-width:56px;font-size:20px}" +
     "#hpTlP button.ok{position:absolute;top:4px;right:8px;border:0;color:#1d1408;padding:8px}" +
     "#hpTlP button{font:700 15px/1.2 system-ui,sans-serif;min-height:44px;margin:0;border-radius:12px;border:1px solid var(--c);background:transparent;color:inherit;cursor:pointer;padding:8px 10px}" +
+    "#hpTlP button.hpGitB{display:block;margin:8px 0 2px;padding:8px 14px;background:#fbf0d6;border:2px solid #d9ad3f;color:#245e4a}:root[data-theme=dark] #hpTlP button.hpGitB{background:rgba(217,173,63,.16);color:#f3d68a}" +
     "#hpTlP button.x{border:0;min-width:40px;padding:0;font-weight:600}" +
     "#hpTlP button.ana{background:#fbf0d6;border:2px solid #d9ad3f;color:#245e4a}:root[data-theme=dark] #hpTlP button.ana{background:rgba(217,173,63,.16);color:#f3d68a}" +
     "#hpTlP button.link{border:0;color:var(--y);text-decoration:underline;text-underline-offset:3px;padding:4px 0;font-weight:600;font-size:14px}" +
@@ -139,7 +141,7 @@
       return sor({ op: "talepListe" }).then(function (h) {
         var G = gorulen(), eski = CV.map(function (x) { return x.id; });
         CV = (h.liste || []).filter(function (t) { return t.tur === "gorev" && !t.gor && G.indexOf(t.id) < 0; })
-          .map(function (t) { return { id: t.id, y: String(t.konu || "").replace(/^📌\s*/, ""), a: String(t.metin || ""), o: t.onay && !t.onay.c ? t.onay : null }; });
+          .map(function (t) { return { id: t.id, y: String(t.konu || "").replace(/^📌\s*/, ""), a: String(t.metin || ""), g: t.git, o: t.onay && !t.onay.c ? t.onay : null }; });
         sonSayi = n; say();
         if (CV.some(function (x) { return eski.indexOf(x.id) < 0; })) haber();
         sesYeni(CV.map(function (x) { return x.id; }));
@@ -230,19 +232,23 @@
     YER = null; kp.appendChild(x); d.appendChild(tb);
     d.appendChild(dugmeYap("ok", "Okuyucular ›", function () { d.close(); mesajAc(""); YER = Y; }));   /* üstte: klavye açıkken de görünür */
     var cv = el("div"); d.appendChild(cv);
+    /* satırda yer varsa "Oraya git" (git.js); once: gitmeden önce */
+    function gitD(g, once) { return window.HPGit && HPGit.dugme(g, function () { if (once) once(); d.close(); }); }
     d.cevapCiz = function () {
       if (cv.querySelector("input") || onaySuruyor) return;   /* anahtar yazılırken ya da yayın sürerken kart yerinde kalır */
       cv.textContent = "";
       CV.forEach(function (x) {
         var k = el("div", "cv"), g = el("div", "dg"); k.appendChild(el("strong", "", x.y)); if (x.a) k.appendChild(el("p", "", x.a));
+        var soruMu = x.o || SORU.test(x.y + "\n" + x.a), gt = gitD(x.g, soruMu ? null : function () { cevapGor(x.id); });   /* gidilen haber okunmuş sayılır; soru cevaplanana dek durur */
+        if (gt) k.appendChild(gt);
         if (x.o) { onayCiz(x, k, g); cv.appendChild(k); return; }
-        if (SORU.test(x.y + "\n" + x.a)) { soruCiz(x, k, g); cv.appendChild(k); return; }
+        if (soruMu) { soruCiz(x, k, g); cv.appendChild(k); return; }
         g.appendChild(dugmeYap("", "Claude'u aç", function () { projeAc(); })); g.appendChild(dugmeYap("ana", "Okudum", function () { cevapGor(x.id); d.cevapCiz(); }));
         k.appendChild(g); cv.appendChild(k);
       });
       YN.forEach(function (x) {
         var k = el("div", "cv"), g = el("div", "dg"), h = el("p", "tlN"); h.setAttribute("role", "status");
-        k.appendChild(el("strong", "", "Okuyuculara duyurulsun mu?")); k.appendChild(el("p", "", (x.s ? x.s + " " : "") + x.y + "\n" + x.alt)); k.appendChild(el("p", "tlY", "Bu özellik uygulamada zaten açık. “Duyur” derseniz okuyuculara bir kez bilgi kartı çıkar."));
+        k.appendChild(el("strong", "", "Okuyuculara duyurulsun mu?")); k.appendChild(el("p", "", (x.s ? x.s + " " : "") + x.y + "\n" + x.alt)); var yg = gitD(x.git); if (yg) k.appendChild(yg); k.appendChild(el("p", "tlY", "Bu özellik uygulamada zaten açık. “Duyur” derseniz okuyuculara bir kez bilgi kartı çıkar."));
         [["Hayır", 0], ["Duyur", 1]].forEach(function (y) {
           g.appendChild(dugmeYap(y[1] ? "ana" : "", y[0], function () {
             var B = g.querySelectorAll("button"); B[0].disabled = B[1].disabled = true; h.textContent = "Kaydediliyor…"; onaySuruyor = true;
@@ -266,12 +272,12 @@
       if (window.HPYon && HPYon.degisiklikler) { d.close(); HPYon.degisiklikler(); return; }
       listeAc("Değişiklikler", function () { return oku("degisiklik.json").then(function (L) {
         LSs("hp_degis_son", L.reduce(function (a, x) { return x.t > a ? x.t : a; }, LSg("hp_degis_son")));
-        return L.slice().sort(function (a, b) { return a.t < b.t ? 1 : a.t > b.t ? -1 : 0; }).slice(0, 60).map(function (x) { return { t: x.t, a: x.y }; });
+        return L.slice().sort(function (a, b) { return a.t < b.t ? 1 : a.t > b.t ? -1 : 0; }).slice(0, 60).map(function (x) { return { t: x.t, a: x.y, g: x.git }; });
       }); });
     });
     lk.appendChild(dugmeYap("", "Eski cevaplar", function () {
       listeAc("Eski cevaplar", function () { return sor({ op: "talepListe" }).then(function (h) {
-        return (h.liste || []).filter(function (t) { return t.tur === "gorev"; }).slice(0, 60).map(function (t) { return { t: t.t, y: String(t.konu || "").replace(/^📌\s*/, ""), a: String(t.metin || "") }; });
+        return (h.liste || []).filter(function (t) { return t.tur === "gorev"; }).slice(0, 60).map(function (t) { return { t: t.t, y: String(t.konu || "").replace(/^📌\s*/, ""), a: String(t.metin || ""), g: t.git }; });
       }); });
     })); lk.appendChild(dgB);
     /* aynı pencerede liste; "‹ Geri" talimat yazmaya döner (yazılan durur) */
@@ -284,7 +290,7 @@
         m.textContent = L.length ? "" : "Henüz bir şey yok.";
         L.forEach(function (x) {
           var li = el("li"), g = el("div"); if (x.y) g.appendChild(el("b", "", x.y)); if (x.a) g.appendChild(el("p", "", x.a));
-          g.appendChild(el("small", "", new Date(x.t).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }))); li.appendChild(g); o.appendChild(li);
+          g.appendChild(el("small", "", new Date(x.t).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }))); var gb = gitD(x.g); if (gb) g.appendChild(gb); li.appendChild(g); o.appendChild(li);
         });
       }).catch(function () { m.textContent = "Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin."; });
     }
