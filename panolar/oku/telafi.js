@@ -125,6 +125,7 @@
         ((g.vk || []).length ? "" : '<h4>Okumadığı günün ertesinde bana sor</h4><div class="gH"><button type="button" data-tlsor="0" aria-pressed="' + (V.sor[k] == null) + '">Kapalı</button><button type="button" data-tlsor="1" aria-pressed="' + (V.sor[k] != null) + '">Açık</button></div>');
     },
     ekle: function (g, n) { var V = oku(), k = kat(g.ad); if (n) ekle(V, g, n); else V.L.forEach(function (x) { if (x.k === k) x.n = x.s; }); V.L = duran(V); yaz(V); ciz(); },
+    cikar: function (ad) { var V = oku(), a = kat(ad); V.L = V.L.filter(function (x) { return x.k !== a && kat(x.ad) !== a; }); delete V.sor[a]; yaz(V); ciz(); },   /* kişi bütünüyle çıkar: yeri artık yöneticide (yonetici.js acikIslem) */
     sor: function (g, a) { var V = oku(), k = kat(g.ad); if (!a) delete V.sor[k]; else if (V.sor[k] == null) V.sor[k] = bugun() - 1; yaz(V); }
   };
   new MutationObserver(function () { setTimeout(ciz, 0); }).observe(ana, { childList: true, attributes: true, attributeFilter: ["data-ekran"] });

@@ -1,4 +1,5 @@
-[{"t": "2026-12-28T23:11", "y": "Mesajlar: yazı kutusunu tek dokunuşla boşaltan çarpı, yanında “Geri al”", "git": "oku/#git=mesajlar"},
+[{"t":"2026-12-28T23:29","y":"Bugün sayfası: alıma açık yer, biri alana kadar sizin yerlerinizde durabiliyor (“Biri alana kadar bende dursun”)","git":"oku/#git=bugun"},
+{"t": "2026-12-28T23:11", "y": "Mesajlar: yazı kutusunu tek dokunuşla boşaltan çarpı, yanında “Geri al”", "git": "oku/#git=mesajlar"},
 {"t":"2026-12-28T23:10","y":"Kitap menülerindeki “Kaldığınız yer” ana ekrana konabiliyor (yanındaki “Ana ekran” düğmesi)","git":"oku/#git=risale"},
 {"t": "2026-12-28T23:07", "y": "Sesli okuma: Şualar 456-580. sayfalar eklendi"},
 {"t":"2026-12-28T22:47","y":"Yazıya iki kez dokununca tam sayfaya geçmek yalnız ayarda tam sayfa açıksa çalışıyor","git":"oku/#git=tam"},

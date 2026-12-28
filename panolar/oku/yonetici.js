@@ -805,22 +805,24 @@
       var ds = acMesgul ? " disabled" : "";
       return '<h4>Alıma açılan yer: ' + esc(x.yer) + '</h4><div class="gH"><button type="button" data-ay="kapat"' + ds + ">Alımı iptal et</button>" +
         (x.ben === 2 ? "" : x.ben ? '<button type="button" disabled>✓ Sizin hesabınızda da var</button>' : '<button type="button" data-ay="bana"' + ds + ">Benim hesabıma da geçir</button>") +
-        '<button type="button" data-ay="sil"' + ds + ">" + (x.ben === 2 ? "Hesabımdan sil" : "Onun hesabından sil") + "</button></div><h4>Bütün yerleri</h4>";
+        (x.ben === 2 || x.gecici == null ? "" : '<button type="button" data-ay="devral"' + ds + ">Biri alana kadar bende dursun</button>") +
+        '<button type="button" data-ay="sil"' + ds + ">" + (x.ben === 2 ? "Hesabımdan sil" : "Onun hesabından sil") + "</button></div>" + (x.gecici ? "<p><span>Biri alana kadar sizin yerlerinizde duruyor; alan olunca kendiliğinden çıkar.</span></p>" : "") + "<h4>Bütün yerleri</h4>";
     }
     function acikIslem(is) {
       var x = acikBul(); if (!x || acMesgul) return;
       var kim = "“" + x.ad + "”", bn = ben();
-      if (is === "bana" && !bn.ad) { acNot = "Önce okuma uygulamasında kendi adınızla giriş yapın."; return yaz(); }
+      if ((is === "bana" || is === "devral") && !bn.ad) { acNot = "Önce okuma uygulamasında kendi adınızla giriş yapın."; return yaz(); }
       var S = {
         kapat: [x.yer + " artık başkasına verilmesin mi? Yer " + kim + " kişisinde kalır." + (x.alan.length ? " Daha önce alanların (" + x.alan.join(", ") + ") yeri değişmez." : ""), "Alımı iptal et", "✓ Alım iptal edildi: " + x.ad + ", " + x.yer],
         bana: [x.yer + ", “" + bn.ad + "” adıyla sizin Üç Aylar yerlerinize de eklensin mi? Yer " + kim + " kişisinde de kalır; siz aldığınız için başkasına önerilmez.", "Benim hesabıma da geçir", "✓ Sizin hesabınıza da eklendi: " + x.yer],
+        devral: [x.yer + ", " + kim + " hesabından çıkıp sizin yerlerinize geçsin mi? Yer boşta sayılır, isteyene önerilir; biri alınca sizden kendiliğinden çıkar." + (window.HPTelafi ? " Kişi tekrarlı okumalarınızdan da çıkar." : "") + " Kendisine haber gitmez.", "Bende dursun", "✓ Biri alana kadar sizde: " + x.yer],
         sil: [x.yer + ", " + kim + " hesabından silinsin mi? Yer okuma uygulamasından kalkar, kendisine haber gitmez. " + (x.kalan > 0 ? "Bu yer" + (x.kalan < x.sayfa ? "in bir kısmı" : "") + " başka kimsede olmadığı için boşa çıkar" + (x.ben ? "." : "; kendiniz okuyacaksanız önce “Benim hesabıma da geçir”e dokunun.") : "Yer, alan kişide kalır."), "Sil", "✓ Hesabından silindi: " + x.ad + ", " + x.yer]
       }[is];
       soru(S[0], S[1], function () {
         acMesgul = true; acNot = "Kaydediliyor…"; yaz();
         post({ op: "acikYer", islem: is, ad: x.ad, iv: x.iv, kim: bn, k: LSg("hp_key") }).then(function (j) {
           if (!j || !j.gruplar) { acNot = j && j.error === "auth" ? "Panoların şifresi kabul edilmedi." : (j && j.error) || "Kaydedilemedi."; return; }
-          hatimKoy("ucaylar", j); acNot = j.uyari || S[2]; istSakla();
+          hatimKoy("ucaylar", j); acNot = j.uyari || S[2]; istSakla(); if (is === "devral" && !j.uyari && window.HPTelafi) HPTelafi.cikar(x.ad);
         }, function () { acNot = "Bağlantı kurulamadı. Yapılıp yapılmadığını görmek için sayfayı yeniden açın."; }).then(function () { acMesgul = false; tazele(); });
       });
     }
