@@ -73,7 +73,7 @@ const AGDAN = /Failed to fetch|Load failed|NetworkError|ERR_FAILED|ServiceWorker
 const KOMUT = ["yardım", "boş yerler", "Ali Örnek nerede", "Ayşe Örnek yerine Bekir Örnek yaz", "3. cüz kimde", "Ali Örnek'e 5 sayfa ver", "Yasin suresini Elif Deneme'ye ver", "bana 12. cüzden iki sayfa ver", "yarım cüzler", "yarın 1. grupta Sekine'yi kim okuyor", "bugün kim okuyor", "Cemile Örnek sil", "2. hatimden bir boş cüz ver", "son işlemi geri al"];
 async function panoDene(g, adres, yer, neresi) {
   const url = g.url(), gor = {}, bitis = Date.now() + 50000; let n = 0, tazele = 0, kacti = 0;
-  const git = async () => { await g.goto(url, { waitUntil: "load" }); await g.waitForTimeout(900); };
+  const git = async () => { await g.goto(url, { waitUntil: "load" }).catch(async e => { if (!/interrupted by another navigation/.test(e.message)) throw e; await g.waitForTimeout(700); await g.goto(url, { waitUntil: "load" }); }); await g.waitForTimeout(900); };   /* basılan düğmenin geçişi henüz sürüyorsa bitmesi beklenir */
   if (await g.$("#cmd, #cmdInput")) for (const k of KOMUT) {
     neresi("komut: " + k); await g.evaluate(k => { const t = document.querySelector("textarea#cmd, #cmdInput"); if (!t) return; t.value = k; t.dispatchEvent(new Event("input", { bubbles: true })); const d = document.querySelector("#cmdSend, #send") || [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Gönder"); if (d) d.click(); }, k);
     await g.waitForTimeout(k.length > 25 ? 400 : 250); if (g.url() !== url) await git();
