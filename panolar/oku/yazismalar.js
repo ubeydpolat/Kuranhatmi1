@@ -90,11 +90,12 @@
         } else { var p = document.createElement("p"); p.className = "bos"; p.style.padding = "4px 20px 10px"; p.textContent = "Birden çok kişiye göndermek ana ekrandaki “＋ Yeni mesaj”dadır."; l.appendChild(p); }
       }
       var L = (K || []).filter(function (k) { return !a || fold(k.ad).indexOf(a) > -1; });
-      L.forEach(function (k) { l.appendChild(satir(" t", "", k.ad, "", "", function () { yazisma(k.ad, yeni); })); });
+      L.forEach(function (k) { l.appendChild(satir(" t", "", k.ad, ["Son 90 günde uygulamaya girmemiş", "Bildirim almıyor, uygulamayı açınca görür", ""][k.d] || "", "", function () { yazisma(k.ad, yeni); })); });
       if (!L.length) { var q = document.createElement("p"); q.className = "bos"; q.textContent = K ? "Bu isimde kimse yok." : hata || "Yükleniyor…"; l.appendChild(q); }
     }
     ar.firstChild.oninput = ciz; ciz();
-    if (!K) post({ op: "duyuruKisiler" }).then(function (j) { if (!j || !j.liste) throw hataYaz(j); K = j.liste.sort(function (x, y) { return x.ad.localeCompare(y.ad, "tr"); }); }, function () { throw hataYaz(); }).catch(function (h) { hata = h; }).then(ciz);
+    /* eldeki liste hemen görünür, her açılışta yenilenir: yeni kayıt olan da çıksın */
+    post({ op: "duyuruKisiler" }).then(function (j) { if (!j || !j.liste) throw hataYaz(j); K = j.liste.sort(function (x, y) { return x.ad.localeCompare(y.ad, "tr"); }); }, function () { throw hataYaz(); }).catch(function (h) { hata = h; }).then(ciz);
   }
 
   /* ---------- bir kişiyle yazışma ---------- */
