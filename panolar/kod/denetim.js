@@ -122,6 +122,11 @@ async function yonetDene(g, yer, neresi) {
       await bas("#hpMs", "＋ Yeni mesaj", 1500); neresi("Yeni mesaj: kişi"); await g.fill("#hpMs .ar input", "Ali Örnek"); await g.waitForTimeout(300); await bas("#hpMs .gv", "Ali Örnek", 900);
       await bosalt("#hpMs"); await g.fill("#hpMs textarea", "Örnek mesaj"); await bas("#hpMs", "Gönder", 1500);
       if (!(await g.evaluate(() => /Örnek mesaj/.test((document.querySelector("#hpMs .gv") || {}).innerText || "")))) sorun(yer, "yazılan mesaj yazışmada görünmüyor");
+      /* üstteki aramadan birden fazla kişi ilave edip gönderme */
+      neresi("Mesajlar: isim ara"); for (let i = 0; i < 2; i++) await g.click("#hpMs .bs .gr"); await g.fill("#hpMs .ar input", "Örnek"); await g.waitForTimeout(1200);
+      const ek = async () => { await g.click("#hpMs .sr:not(.s) .ek", { timeout: 3000 }); await g.waitForTimeout(300); }; await ek(); await ek();
+      if (await g.locator("#hpMs .ar .cp button").count() !== 2) sorun(yer, "Mesajlar'da ＋ ile iki kişi ilave edilemiyor");
+      if (await bas("#hpMs", "2 kişiye yaz")) { await g.fill("#hpMs textarea", "Örnek toplu mesaj"); await bas("#hpMs", "Gönder", 1500); if (!(await g.evaluate(() => /Mesaj gönderildi[^]*2 kişi[^]*Örnek toplu mesaj/.test((document.querySelector("#hpMs") || {}).innerText || "")))) sorun(yer, "ilave edilen kişilere mesaj gönderilemiyor"); }
       await bas("#hpMs", "Kapat"); if (await g.$("#hpMs, #hpTlP")) sorun(yer, "Mesajlar penceresi kapanmıyor");
     }
   } catch (e) { sorun(yer, "Mesajlar penceresi denenemedi: " + e.message.split("\n")[0].slice(0, 160)); }
