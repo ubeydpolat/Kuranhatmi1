@@ -19,6 +19,8 @@
    Ses ve titreşim: uygulama açıkken yeni haber gelince kısa bir zil sesi ve titreşim (HPHaberSes; 🔔 sayısı artınca yonetici.js de çağırır).
    Aynı haber sayfa değişince yeniden çalmaz (hp_tl_ses). Pencerenin altından kapatılır (hp_ses_kapali): web sayfası telefonun sessizde
    olduğunu bilemez. Uygulama kapalıyken gelen telefon bildiriminin sesi ayrıdır (sw.js: push), bundan etkilenmez.
+   Sesli yazma (2026-12-28, kullanıcı istedi): yazı kutusunun köşesindeki mikrofon. Telefonun kendi konuşma tanıması yazıya çevirir (Chrome),
+   ses sunucumuza gelmez; tarayıcıda bu özellik yoksa düğme çıkmaz. Yazı kendiliğinden gitmez, "Gönder"e basılır.
    HPSecili (risale-oku): araç çubuğuyla seçilmiş metin { s: sayfa, m: metin }. */
 (function () {
   "use strict";
@@ -26,10 +28,13 @@
   var LSs = function (k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); return true; } catch (e) { return false; } };
   if (!LSg("hp_key") || window.top !== window || window.HP_PANO_ONIZ || document.getElementById("hpTl")) return;
   var KOK = ((document.currentScript || {}).src || "").replace(/[^\/]*$/, "");   /* oku/ klasörü: json dosyaları buradan */
-  if (!window.HPGit) { var gs = document.createElement("script"); gs.src = KOK + "git.js?v=20261228a"; document.head.appendChild(gs); }   /* mesajlardaki "Oraya git" düğmesi */
+  if (!window.HPGit) { var gs = document.createElement("script"); gs.src = KOK + "git.js?v=20261228b"; document.head.appendChild(gs); }   /* mesajlardaki "Oraya git" düğmesi */
   var PROJE = "https://claude.ai/code/project/chan_01Me72JYtKRCrR1Y2HjKrJaQ";
   var liste = function () { try { var L = JSON.parse(LSg("hp_tl_liste")); return Array.isArray(L) ? L : []; } catch (e) { return []; } };
   var BALON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.500h16a1.500 1.500 0 0 1 1.500 1.500v9.500a1.500 1.500 0 0 1-1.500 1.500h-9L6 21v-4H4a1.500 1.500 0 0 1-1.500-1.500V6A1.500 1.500 0 0 1 4 4.500zM7.500 9.200h9M7.500 12.600h6"/></svg>';
+
+  var MIK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg>',
+    DUR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
 
   var st = document.createElement("style");
   st.textContent =
@@ -58,6 +63,8 @@
     "#hpTlP button.link{border:0;color:var(--y);text-decoration:underline;text-underline-offset:3px;padding:4px 0;font-weight:600;font-size:14px}" +
     "#hpTlP input{display:block;width:100%;box-sizing:border-box;min-height:44px;margin:8px 0 0;padding:8px 10px;border-radius:12px;border:1px solid var(--c);background:transparent;color:inherit;font:400 16px/1.3 system-ui,sans-serif}" +
     "#hpTlP textarea{display:block;width:100%;box-sizing:border-box;margin:8px 0 0;padding:10px;border-radius:12px;border:1px solid var(--c);background:transparent;color:inherit;font:400 16px/1.4 system-ui,sans-serif;resize:vertical}" +
+    "#hpTlP .yk{position:relative}#hpTlP .yk.sv textarea{padding-right:60px}#hpTlP .yk button{position:absolute;right:7px;bottom:7px;width:46px;height:46px;padding:0;border-radius:50%;display:grid;place-items:center;background:#fbf0d6;border:2px solid #d9ad3f;color:#245e4a}:root[data-theme=dark] #hpTlP .yk button{background:#3f4648;color:#f3d68a}" +
+    "#hpTlP .yk button.dn,:root[data-theme=dark] #hpTlP .yk button.dn{background:#b3261e;border-color:#b3261e;color:#fff;animation:hpTlD 1.6s ease-in-out infinite}@keyframes hpTlD{50%{box-shadow:0 0 0 7px rgba(179,38,30,.22)}}" +
     "#hpTlP .tlY,#hpTlP .tlN{color:var(--s);font-size:13.5px;margin:7px 0 0;overflow-wrap:anywhere}#hpTlP .tlN:empty{margin:0}" +
     "#hpTlP .tlN.tam{color:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:2px solid #d9ad3f}#hpTlP .tlN.tam strong{display:block;font-size:18px;margin-bottom:4px}" +
     "#hpTlP .dg{display:flex;gap:8px;margin-top:10px}#hpTlP .dg button{flex:1}" +
@@ -224,6 +231,47 @@
   setTimeout(function () { yukle().catch(function () {}); }, 7000);   /* ilk dokunuşta beklenmesin */
 
   var SORU = /\?(\s|["”’')]|$)|["“]?evet["”]?\s+(deyin|yazın|derseniz|deyiniz|yazmanız)/i;   /* cevap bekleyen haber */
+  /* ---- sesli yazma ----
+     Her duraklamada tanıma biter, konuşma sürüyorsa yeniden başlatılır; hiç söz duyulmazsa durur. Android'de aynı söz uzayarak birkaç ayrı
+     sonuç hâlinde gelir: öncekinin devamı olan sonuç onun yerine geçer, yoksa kelimeler ikişer kez yazılırdı. */
+  function sesliYaz(ta, kap, yaz) {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition, r = null, g, bitir = false;
+    function dur(y) { if (!r) return; var e = r; r = null; try { e.abort(); } catch (x) {} goster(); yaz(y || ""); }
+    function goster() { g.classList.toggle("dn", !!r); g.innerHTML = r ? DUR : MIK; g.setAttribute("aria-label", r ? "Sesli yazmayı bitir" : "Sesli yaz"); }
+    if (!SR) return { dur: function () {} };
+    function basla() {
+      var bu = new SR(), on = ta.value.replace(/\s+$/, ""), duydu = false, hata = ""; if (on) on += " ";
+      bu.lang = "tr-TR"; bu.interimResults = true; bu.continuous = false;
+      bu.onresult = function (e) {
+        if (r !== bu) return; var P = [];
+        for (var i = 0; i < e.results.length; i++) {
+          var t = e.results[i][0].transcript.trim(), s = P[P.length - 1]; if (!t) continue;
+          if (s && t.toLocaleLowerCase("tr").indexOf(s.toLocaleLowerCase("tr")) === 0) P[P.length - 1] = t; else P.push(t);
+        }
+        var y = P.join(" "); if (!y) return; duydu = true;
+        if (!on || /[.?!…]\s$/.test(on)) y = y.charAt(0).toLocaleUpperCase("tr") + y.slice(1);
+        ta.value = (on + y).slice(0, ta.maxLength); ta.scrollTop = ta.scrollHeight; LSs("hp_tl_taslak", ta.value);
+      };
+      bu.onerror = function (e) { hata = e.error; };
+      bu.onend = function () {
+        if (r !== bu) return;
+        if (!bitir && duydu && (!hata || hata === "no-speech") && !document.hidden && ta.value.length < ta.maxLength) { try { basla(); return; } catch (x) {} }
+        dur(hata === "not-allowed" ? "Mikrofon izni verilmemiş. Telefonun ayarlarından bu uygulamaya ve Chrome'a mikrofon izni verin."
+          : hata === "network" ? "Sesli yazma için internet gerekiyor." : hata === "audio-capture" ? "Mikrofona ulaşılamadı. Başka bir uygulama kullanıyor olabilir."
+          : hata === "service-not-allowed" || hata === "language-not-supported" ? "Bu telefonda sesli yazma açılamadı. Klavyedeki mikrofonu kullanabilirsiniz." : "");
+      };
+      bu.start(); r = bu;
+    }
+    g = dugmeYap("", "", function () {
+      if (r) { var e = r; bitir = true; yaz("Yazılıyor…"); try { e.stop(); } catch (x) {} setTimeout(function () { if (r === e) dur(); }, 2500); return; }   /* son söz de yazılsın diye hemen kesilmez */
+      bitir = false;
+      try { basla(); } catch (x) { yaz("Sesli yazma başlatılamadı. Klavyedeki mikrofonu kullanabilirsiniz."); return; }
+      ta.blur(); goster(); yaz("Dinliyorum, konuşun. Bitince kırmızı düğmeye dokunun.");   /* klavye kapanır, yazılan görünür */
+    });
+    kap.className += " sv"; goster(); kap.appendChild(g);
+    return { dur: dur };
+  }
+
   /* ---- pencere (dialog: telefonun geri tuşu da kapatır) ---- */
   function ac() {
     if (document.getElementById("hpTlP")) return;
@@ -297,17 +345,20 @@
     d.cevapCiz();
     d.appendChild(el("p", "tlY", "📍 " + Y.y + (Y.m ? " · “" + kisalt(Y.m, 90) + "”" : "")));
     var ta = el("textarea"); ta.rows = 4; ta.maxLength = 3000; ta.placeholder = "Ne değişsin?"; ta.setAttribute("aria-label", "Talimat"); ta.value = LSg("hp_tl_taslak");
-    ta.oninput = function () { LSs("hp_tl_taslak", ta.value); not.className = "tlN"; not.textContent = NOT; }; d.appendChild(ta);
+    ta.oninput = function () { sv.dur(); LSs("hp_tl_taslak", ta.value); not.className = "tlN"; not.textContent = NOT; };
+    var yk = el("div", "yk"), sv = sesliYaz(ta, yk, function (y) { not.className = "tlN"; not.textContent = y || NOT; }); yk.insertBefore(ta, yk.firstChild); d.appendChild(yk);
     var NOT = LSg("hp_tl_kur") ? LSg("hp_tl_hata") && liste().length ? "Son gönderme olmadı: " + LSg("hp_tl_hata") : ""
       : "Gönder'e basınca yazı kopyalanır ve Claude açılır. Mesaj kutusuna yapıştırıp gönderin.";
     var dg = el("div", "dg"), not = el("p", "tlN", NOT), ol = el("ol"), alt = el("div");
     not.setAttribute("role", "status");
     dg.appendChild(dugmeYap("", "Listeye ekle", function () {
+      sv.dur();
       if (!ta.value.trim()) { ta.focus(); return; }
       if (!ekle()) return;
       d.close(); haber("✓ Listeye eklendi", 3000);
     }));
     dg.appendChild(dugmeYap("ana", "Gönder", function () {
+      sv.dur();
       if (ta.value.trim() && !ekle()) return;
       var L = liste(); if (!L.length) { ta.focus(); return; }
       if (LSg("hp_tl_kur")) { d.close(); dogrudan(); return; }
@@ -416,7 +467,7 @@
     if (!LSg("hp_tl_kur") || LSg("hp_tl_gh") !== "1") kurBak().then(function (v) { if (v && d.isConnected && !alt.querySelector("input")) { NOT = ""; if (!not.classList.contains("tam")) not.textContent = NOT; ciz(); } }).catch(function () {});
     /* alttaki kitap sayfası çevrilmesin, seçim kapanmasın */
     ["touchstart", "touchmove", "touchend", "pointerdown", "pointermove", "pointerup", "mousedown", "wheel", "keydown"].forEach(function (o) { d.addEventListener(o, function (e) { e.stopPropagation(); }, { passive: true }); });
-    d.addEventListener("close", function () { d.remove(); });
+    d.addEventListener("close", function () { sv.dur(); d.remove(); });
     if (YN.length) { ynSon = 0; ynBak(); }   /* soru sohbette cevaplanmış olabilir: pencere açılınca yeniden bakılır */
     document.body.appendChild(d); d.showModal(); if (yeniVar) d.focus(); else ta.focus();   /* yeni cevap ya da soru varken klavye açılıp onu örtmesin; görülmüş soru yazmaya mani olmaz */
   }
