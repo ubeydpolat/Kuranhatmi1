@@ -556,6 +556,8 @@ const HatimYerAl = (function () {
   }
   /* Kişinin bütün Üç Aylar yerlerinin okuma sorgusu (panodaki readUrl ile aynı) */
   function ucOkumaQ(ad, kayitlar) { return ucAralikQ(ad, kayitlar.map(recSpan)); }
+  /* Kişinin Üç Aylar kayıtları: sonundaki numara atılınca aynı isme düşenler (Ahmet 1, Ahmet 2) panolardaki gibi tek kişidir; boş yer hesabının boşta duran yerleri katılmaz */
+  function ucKisi_(S, kisi) { const k = hsLow(hsTemiz(kisi)), hv = hsLow(ucHavuz(S)); return ucKayitlar(S).filter(r => hsLow(hsTemiz(r.kisi)) === k && (!hv || hsLow(r.kisi) !== hv || r.kendi === true)); }
   function ucAralikQ(ad, araliklar) {
     const iv = merge(araliklar); if (!iv.length) return '';
     const sa = i => { const s = surahAt(i); return s + '.' + (i - OFF[s - 1] + 1); }, parts = []; let prevEnd = -1;
@@ -1380,7 +1382,7 @@ const HatimYerAl = (function () {
       const acik = ucKayitlar(S).filter(r => hsLow(r.kisi) !== hsLow(k.ad) && yeniIv.some(v => { const sp = recSpan(r); return ucAcikSahip(S, r.kisi, v).some(x => Math.max(x.v[0], v[0], sp[0]) <= Math.min(x.v[1], v[1], sp[1])); })).map(r => r.kisi).filter((x, i, A) => A.indexOf(x) === i).join(', ');
       S.docs['gecmis/' + yeniId()] = { t: new Date().toISOString(), kaynak: 'uygulama', baslik: (alindi_() + k.ad + ' → ' + yer).slice(0, 120), ekle: ekle, sil: sil.map(r => { const x = Object.assign({}, r); delete x.id; return x; }) };
       ic.storeYaz_('ucaylar', S); ic.revArttir_('ucaylar');
-      try { const benim = ucKayitlar(S).filter(r => hsLow(r.kisi) === hsLow(k.ad)), q = ucOkumaQ(k.ad, benim); if (q) dizinGuncelle_(ic, 'ucaylar', k.ad, e => { e.L = [{ ek: '', q: q }]; if (k.t) e.t = k.t; }); } catch (e) {}
+      try { const q = ucOkumaQ(okuyucu(k.ad), ucKisi_(S, k.ad)); if (q) dizinGuncelle_(ic, 'ucaylar', k.ad, e => { e.L = [{ ek: '', q: q }]; if (k.t) e.t = k.t; }); } catch (e) {}
       return { ok: true, yer: yer, acik: acik };
     });
     if (sonuc && sonuc.ok) {
@@ -1620,7 +1622,7 @@ const HatimYerAl = (function () {
       S.docs['gecmis/' + yeniId()] = { t: new Date().toISOString(), kaynak: 'uygulama', baslik: (birakildi_() + kisi + ' → ' + yer + (hv && !acikti ? ' (boş yer hesabına geçti)' : '')).slice(0, 120), ekle: ekle, sil: [eski] };
       ic.storeYaz_('ucaylar', S); ic.revArttir_('ucaylar');
       try {
-        const benim = ucKayitlar(S).filter(x => hsLow(x.kisi) === hsLow(kisi)), q = ucOkumaQ(okuyucu(kisi), benim);
+        const q = ucOkumaQ(okuyucu(kisi), ucKisi_(S, kisi));
         dizinDuzenle_(ic, 'ucaylar', M => { const k = hsLow(hsTemiz(kisi)); if (!q) delete M[k]; else if (M[k]) M[k].L = [{ ek: '', q: q }]; });
       } catch (e) {}
       return { ok: true, yer: yer };
@@ -1946,7 +1948,7 @@ const HatimYerAl = (function () {
     const kisi = (ekle[0] || eski[0]).kisi;
     try {
       const m = (dizinOku_(ic).ucaylar || {}).m || {}, d = m[hsLow(hsTemiz(kisi))], sn = t => { const x = String(t).split('.').map(Number); return gi(x[0], x[1]); };
-      const benim = ucKayitlar(S).filter(r => hsLow(r.kisi) === hsLow(kisi) && (!hv || hsLow(r.kisi) !== hsLow(hv) || r.kendi === true)).map(recSpan);
+      const benim = ucKisi_(S, kisi).map(recSpan);
       let iv = []; if (d) (d.L || []).forEach(x => ((/(?:^|&)p=([^&]*)/.exec(x.q) || [])[1] || '').split(',').filter(Boolean).forEach(p => { const y = p.split('_'); iv.push([sn(y[2]), sn(y[3])]); }));
       merge(eski.map(recSpan)).forEach(z => { const N = []; iv.forEach(v => { if (v[1] < z[0] || v[0] > z[1]) return N.push(v); if (v[0] < z[0]) N.push([v[0], z[0] - 1]); if (v[1] > z[1]) N.push([z[1] + 1, v[1]]); }); iv = N; });
       const q = ucAralikQ(okuyucu(kisi), iv.concat(benim));

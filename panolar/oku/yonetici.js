@@ -644,7 +644,9 @@
     zil.onclick = function () { bildirimler(); };
     p.parentNode.insertBefore(zil, p);
     sayiAl(); setInterval(sayiAl, 180000);
-    if (location.hash === "#bildirim") { try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {} bildirimler(); }
+    /* telefon bildirimine dokununca: ana ekran açılırken kişinin yerlerine yönlenince adresin sonu silinir; index.html başta hp_bld_ac'a yazar, sayfa yerleşince (4 sn) silinir */
+    var bld = location.hash === "#bildirim"; try { bld = bld || !!sessionStorage.getItem("hp_bld_ac"); setTimeout(function () { sessionStorage.removeItem("hp_bld_ac"); }, 4000); } catch (e) {}
+    if (bld) { try { if (location.hash === "#bildirim") history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {} bildirimler(); }
     if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", function (e) {
       var m = e.data && e.data.hpBildirim; if (m === "say") sayiAl(); else if (m === "ac") bildirimler();
     });
@@ -885,7 +887,7 @@
       });
     };
     d.lastChild.onclick = function () {
-      var S = "Selamünaleyküm.\n";
+      var S = "Selamün aleyküm.\n";
       mesajKutusu(t.isim, [["Hatırlatma", S + (t.tur === "genc" ? "Okumanızı hatırlatmak isterim. Müsait olduğunuzda okuyabilirsiniz.\nAllah kabul etsin." : t.tur === "talep" ? "Okuma uygulamasından gönderdiğiniz taleple ilgili yazıyorum.\n" : "Okuma uygulamasından bildirdiğiniz konuyla ilgili yazıyorum.\n")]], 0, d.bul(), t.tur === "genc");
     };
     return d;
@@ -1118,8 +1120,8 @@
     function mesaj(g) {
       var D = gencDurum(g, V), B = D.filter(function (o) { return o.k !== "ok" && o.k !== "sus" && o.k !== "olc" && o.k !== "onc"; }), Y = []; (B.length ? B : D).forEach(function (o) { var a = o.h_ + " Hatmi"; if (Y.indexOf(a) < 0) Y.push(a); });
       var M = {
-        h: "Selamünaleyküm.\n" + (Y.length ? "Okuma yerinizi hatırlatmak isterim:\n" + Y.map(function (y) { return "• " + y; }).join("\n") + "\nMüsait olduğunuzda okuyabilirsiniz." : "Okumanızı hatırlatmak isterim.") + "\nAllah kabul etsin.",
-        t: "Selamünaleyküm.\nOkumalarınız için teşekkür ederim. Az da olsa devam etmeniz çok kıymetli. Allah devamını nasip etsin.\nAllah kabul etsin."
+        h: "Selamün aleyküm.\n" + (Y.length ? "Okuma yerinizi hatırlatmak isterim:\n" + Y.map(function (y) { return "• " + y; }).join("\n") + "\nMüsait olduğunuzda okuyabilirsiniz." : "Okumanızı hatırlatmak isterim.") + "\nAllah kabul etsin.",
+        t: "Selamün aleyküm.\nOkumalarınız için teşekkür ederim. Az da olsa devam etmeniz çok kıymetli. Allah devamını nasip etsin.\nAllah kabul etsin."
       };
       mesajKutusu(g.ad, [["Hatırlatma", M.h], ["Teşvik", M.t]], B.length || !D.length ? 0 : 1, { tel: TEL[fold(g.ad)], kimin: (/^(.+?)\s*\([^)]+\)\s*$/.exec(g.ad) || [])[1] }, true);
     }
@@ -1128,7 +1130,7 @@
       var K = G.map(function (g) {
         var D = gencDurum(g, V); return { ad: g.ad, tel: TEL[fold(g.ad)] || "", kimin: (/^(.+?)\s*\([^)]+\)\s*$/.exec(g.ad) || [])[1], eks: D.some(function (o) { return o.k !== "ok" && o.k !== "sus" && o.k !== "olc" && o.k !== "onc"; }) };
       }).sort(function (a, b) { return a.ad.localeCompare(b.ad, "tr"); });
-      topluSms(K, [["Hatırlatma", "Selamünaleyküm.\nOkuma yerinizi hatırlatmak isterim. Müsait olduğunuzda okuyabilirsiniz.\nAllah kabul etsin."], ["Teşvik", "Selamünaleyküm.\nOkumalarınız için teşekkür ederim. Allah devamını nasip etsin.\nAllah kabul etsin."], ["Boş", "", 1]]);
+      topluSms(K, [["Hatırlatma", "Selamün aleyküm.\nOkuma yerinizi hatırlatmak isterim. Müsait olduğunuzda okuyabilirsiniz.\nAllah kabul etsin."], ["Teşvik", "Selamün aleyküm.\nOkumalarınız için teşekkür ederim. Allah devamını nasip etsin.\nAllah kabul etsin."], ["Boş", "", 1]]);
     }
     function ayrinti(g) {
       var tel = TEL[fold(g.ad)], ust = '<div class="gH gA">' + (tel ? '<a href="tel:+90' + tel + '">📞 Ara</a>' : '<button type="button" disabled>📞 Telefonu yok</button>') + '<button type="button" data-mesaj>💬 Mesaj</button></div>', vk = g.vk || [], uc = V.ucaylar && yerleri({ ucaylar: V.ucaylar }, g.ad).length;
