@@ -12,7 +12,8 @@ fetch(u,{cache:"force-cache"}).then(function(r){return r.text()}).then(function(
 if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.reload()}})}).catch(function(){})}catch(e){}})();</script>
 
 <script src="../claude-free.js?v=20261224a" data-pano="cevsen"></script>
-<script src="../mesajlar.js?v=20261226b1"></script>
+<script src="../oku/uygmesaj.js?v=20261228a"></script>
+<script src="../mesajlar.js?v=20261228a"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#000000">
 <meta charset="utf-8">
@@ -314,7 +315,7 @@ html.hwlock,html.hwlock body{overflow:hidden!important}
 .hwmsg textarea{font:inherit;font-size:16px;width:100%;box-sizing:border-box;min-height:96px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface,var(--bg));color:inherit;resize:vertical}
 .hwmsg .hwrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .hwmsg .hwrow>*{flex:0 0 auto}
-.hwmsg a.hwsms,.hwgw a.hwsms{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 14px;border-radius:8px;background:#fff;color:#1f6b4f!important;border:2px solid #1f8f4e;font-weight:700;text-decoration:none}
+.hwmsg a.hwsms,.hwgw a.hwsms,.hwmsg button.hwuyg,.hwgw button.hwuyg{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 14px;border-radius:8px;background:#fff;color:#1f6b4f!important;border:2px solid #1f8f4e;font-weight:700;text-decoration:none}
 .hwmsg a.hwwa{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 14px;border-radius:8px;background:#1f8f4e;color:#fff!important;font-weight:700;text-decoration:none}
 .hwmsg button{min-height:42px}
 .hwmsg .hwic{min-width:44px;min-height:44px;padding:0 10px;font-size:1.2rem;line-height:1}
@@ -564,7 +565,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
   }
   function msgBox(o) {
     const box = mk("div", null, "hwmsg");
-    const h = mk("div", null, "hwmh"); h.append(mk("b", "💬 WhatsApp mesajı"));
+    const h = mk("div", null, "hwmh"); h.append(mk("b", "💬 Mesaj"));
     const tb = mk("button", "✎", "small hwic"); tb.type = "button"; tb.title = "Genel mesaj yapısını düzenle"; tb.setAttribute("aria-label", "Genel mesaj yapısını düzenle"); h.append(tb);
     const ta = mk("textarea"); ta.rows = 4; ta.maxLength = 2000; ta.setAttribute("aria-label", "Gönderilecek mesaj"); ta.value = okY(o.text(), o.link);
     const lk = okuDugme(o.link, ta); if (lk) h.append(lk);
@@ -572,7 +573,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
     const wa = mk("a", "", "hwwa"); wa.target = "_blank"; wa.rel = "noopener";
     const sms = mk("a", "✉️ SMS ›", "hwsms"); sms.title = "Aynı mesajı SMS olarak gönder"; const upd = () => { const num = waNum(typeof o.phone === "function" ? o.phone() : o.phone); wa.textContent = num ? "WhatsApp'ta aç ›" : "WhatsApp'ta aç (kişiyi seçerek) ›"; wa.href = "https://wa.me/" + num + "?text=" + encodeURIComponent(ta.value); sms.href = smsHref(num, ta.value); };
     ta.addEventListener("input", () => { box.classList.add("dirty"); upd(); }); wa.addEventListener("click", upd); sms.addEventListener("click", upd); upd();
-    const row = mk("div", null, "hwrow"); row.append(wa, sms);
+    const row = mk("div", null, "hwrow"); row.append(wa, sms); const ub = window.HPUyg && HPUyg.dugme(o.uyg || o.isim, () => ta.value); if (ub) { ub.className = "hwuyg"; row.append(ub); }
     const note = mk("small", "Mesajı kutuda değiştirebilirsiniz. ✎ bütün kişilerin genel mesaj yapısını düzenler." + (lk ? " 📖＋ okuma uygulaması linkini mesaja ekler (tekrar dokununca çıkarır)." : ""));
     box.append(h, ta, row, note);
     let ed = null;
@@ -1188,7 +1189,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
       s.textContent = ".hwgw{display:flex;flex-direction:column;gap:8px;margin:4px 0;flex:1 1 100%;width:100%;box-sizing:border-box}.hwgw button.hwgwbtn{background:#1f8f4e!important;color:#fff!important;border:2px solid #1f8f4e!important;min-height:46px;font-weight:700;justify-content:center!important;width:100%}.hwgwbody{display:flex;flex-direction:column;gap:8px;padding:10px;border:2px solid #1f8f4e;border-radius:12px;background:var(--bg,#fff);text-align:left}.hwgwbody[hidden]{display:none!important}.hwgwbody b{font-size:.9rem}.hwgwbody textarea,.hwgwbody input{font:inherit;font-size:16px;width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line,#ccc);border-radius:8px;background:var(--surface,#fff);color:inherit}.hwgwbody textarea{min-height:96px;resize:vertical}.hwgwbody .hwrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.hwgwbody .hwrow>*{flex:1 1 auto}.hwgwbody a.hwwa,.hwgwbody a.hwgwsec{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 14px;border-radius:8px;font-weight:700;text-decoration:none;box-sizing:border-box}.hwgwbody a.hwwa{background:#1f8f4e;color:#fff!important;width:100%}.hwgwbody a.hwgwsec{border:2px solid #1f8f4e;color:#1f8f4e!important;background:transparent}.hwgwbody .hwnote{margin:0;font-size:.85rem;font-weight:400;color:var(--muted,#666)}";
       document.head.append(s); }
     const box = mk("div", null, "hwgw");
-    const go = mk("button", "💬 WhatsApp'la gönder", "hwgwbtn"); go.type = "button"; go.setAttribute("aria-expanded", "false");
+    const go = mk("button", "💬 Mesaj gönder", "hwgwbtn"); go.type = "button"; go.setAttribute("aria-expanded", "false");
     const body = mk("div", null, "hwgwbody"); body.hidden = true;
     box.append(go, body);
     let inp = null;
@@ -1208,7 +1209,7 @@ html.hwhastop body{padding-top:calc(58px + env(safe-area-inset-top,0px))!importa
         if (waNum(v).length >= 10 && waNum(v) !== waNum(o.phone(n) || "")) Promise.resolve().then(() => o.save(n, v)).then(ok => { tip.textContent = ok !== false ? "✓ Numara " + n + " için kaydedildi." : "Numara kaydedilemedi."; }, () => { tip.textContent = "Numara kaydedilemedi."; });
       };
       const r1 = mk("div", null, "hwrow"); r1.append(rb);
-      sms.onclick = wa.onclick; const r2 = mk("div", null, "hwrow"); r2.append(wa, sms);
+      sms.onclick = wa.onclick; const r2 = mk("div", null, "hwrow"); r2.append(wa, sms); const ub = window.HPUyg && HPUyg.dugme(n, () => ta.value); if (ub) { ub.className = "hwuyg"; r2.append(ub); }
       const mh = mk("div", null, "hwrow"); mh.style.cssText = "justify-content:space-between;flex-wrap:nowrap"; const mb = mk("b", "Mesaj"); mb.style.flex = "1 1 auto"; mh.append(mb);
       const lk = okuDugme(o.link, ta); if (lk) { lk.style.flex = "0 0 auto"; mh.append(lk); }
       body.append(mh, ta, mk("b", "Telefon numarası"), inp, r1);

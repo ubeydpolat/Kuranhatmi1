@@ -16,6 +16,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 
 <meta charset="utf-8">
 <script src="../claude-free.js?v=20261224a"></script>
+<script src="../oku/uygmesaj.js?v=20261228a"></script>
 <script src="../ayet-bas.js?v=20261211a"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
@@ -638,6 +639,7 @@ function yonetim() {
       function (k) {
         if ($("#telsec", k)) $("#telsec", k).onchange = function () { $("#tel", k).value = this.value; };
         $("#kop", k).onclick = function () { kopyala($("#m", k).value); };
+        var ub = window.HPUyg && HPUyg.dugme(ad, function () { return $("#m", k).value; }); if (ub) { ub.className = "d"; $("#kop", k).before(ub); }
         $("#wa", k).onclick = function () {
           var tel = $("#tel", k) ? $("#tel", k).value.trim() : "", num = telNo(tel);
           if (ad && tel) { var kayit = LS.json("mh_tel", {}); kayit[rk(ad)] = tel; LS.set("mh_tel", JSON.stringify(kayit)); }
