@@ -4,8 +4,9 @@
    HPIsaretSor({ baslik, ad, ornek, liste, dolu, kaydet, tasi }): yeni işaret mi, mevcut işaret mi taşınsın.
      liste: taşınabilecek işaretler [{ x: işaret, ad, alt, uzun: alt yazı ismin altına insin }]; boşsa yalnız ad sorulur. dolu: sınıra gelindi, yeni işaret birinin yerine geçer.
      kaydet(yazılan ad, yerine geçilecek işaret ya da null) · tasi(işaret)
-   HPIsaretAna(işaret): Risale-i Nur işaretini uygulamanın ana ekranına koyar / kaldırır (an: 1, işaretin kendi kaydında durur; yedeğe onunla girer).
-     Dönen: "kondu" ya da "kalkti".
+   HPIsaretAna(x, tur, bitti, yer): işareti uygulamanın ana ekranına koyar / kaldırır; bitince bitti("kondu" ya da "kalkti").
+     x: Risale-i Nur işareti, tur "K" ise Kur'an işareti (seçim işaretin kendi kaydında: an), tur "T" ise tek işaretli kitabın adı (isHz, isHk, isTs; seçim rk_ana_yer'de). Yedeğe girerler.
+     Değer 1: kutuda (kutuluk tek işaret varsa doğrudan satır), 2: ayrı satır. Ana ekranda başka işaret varsa "Ayrı mı, kutuda mı" diye sorulur; vazgeçilirse bitti çağrılmaz.
    HPEminSil({ b: soru, p: açıklama, d: düğme }, f, yer): yazısı verilen silme onayı (mesaj.js, mesajgonder.js).
    HPIsaretYol({ ad, n, eski, yeni }): taşınan işaretin eski yerinden kaç sayfa ilerlediğini (n eksiyse geri alındığını) 3 saniye gösterir, dokununca kapanır.
      Aynı sayfada kaldıysa ya da eski sayfa bilinmiyorsa çıkmaz, false döner. HPIsaretYolKapat(): açıksa kapatır ("Geri al").
@@ -55,7 +56,7 @@
       e.stopPropagation(); if (!basildi && e.detail) return;
       var b = e.target.closest("button"); if (b && (b.dataset.sek || b.dataset.r)) return d.sec(b);
       if (b && b.disabled) return;
-      if (b && b.dataset.t) bitir(); else if (b || e.target === d) kapa();
+      if (b && b.dataset.t) { d.basilan = b; bitir(); } else if (b || e.target === d) kapa();
     };
     d.onkeydown = function (e) { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); if (!d.querySelector("[data-t]").disabled) bitir(); } };
     document.addEventListener("keydown", tus); if (vv) vv.addEventListener("resize", klavye);
@@ -149,13 +150,36 @@
     d.style.left = Math.max(10, Math.min(innerWidth - d.offsetWidth - 10, (k.left + k.right - d.offsetWidth) / 2)) + "px"; d.style.top = Math.max(8, ust) + "px";
     adZ = setTimeout(HPIsaretAdKapat, 5000);
   };
-  var RISK = "rk_serbest_isaretler";
-  window.HPIsaretAna = function (x) {
-    var L = []; try { L = JSON.parse(localStorage.getItem(RISK)) || []; } catch (e) {}
-    var y = L.filter(function (z) { return z.kod === x.kod && z.t === x.t; })[0]; if (!y) return "";
-    if (y.an) delete y.an; else y.an = 1;
-    try { localStorage.setItem(RISK, JSON.stringify(L)); } catch (e) { return ""; }
-    return y.an ? "kondu" : "kalkti";
+  var ISL = { R: "rk_serbest_isaretler", K: "ko_iz_serbest_isaretler" }, TEK = { isHz: "hz_serbest_isaret", isHk: "hk_serbest_isaret", isTs: "ts_serbest_isaret" };
+  var oku = function (k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  var yaz = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  /* her işaretin ana ekran değerinden geçer: f(eski değer, kendisi mi) yenisini döndürür */
+  function anaGez(x, tur, f) {
+    ["R", "K"].forEach(function (t) {
+      var L = oku(ISL[t], []), d = false;
+      L.forEach(function (z) {
+        var ben = t === tur && z.kod === x.kod && z.v === x.v && z.t === x.t, e = z.an || 0, y = f(e, ben);
+        if (y !== e) { d = true; if (y) z.an = y; else delete z.an; }
+      });
+      if (d) yaz(ISL[t], L);
+    });
+    var A = oku("rk_ana_yer", {}), d = false;
+    Object.keys(TEK).forEach(function (k) {
+      if (!oku(TEK[k], null)) return;
+      var e = A[k] || 0, y = f(e, tur === "T" && k === x); if (y !== e) { d = true; if (y) A[k] = y; else delete A[k]; }
+    });
+    if (d) yaz("rk_ana_yer", A);
+  }
+  window.HPIsaretAna = function (x, tur, bitti, yer) {
+    tur = tur || "R"; var var_ = 0, baska = 0, kutuda = 0;
+    anaGez(x, tur, function (e, ben) { if (ben) var_ = e; else if (e) { baska++; if (e === 1) kutuda++; } return e; });
+    var koy = function (v) {
+      anaGez(x, tur, function (e, ben) { return ben ? v : v === 1 && e && !kutuda ? 1 : e; });   /* kutuya girecek başka işaret yoksa ayrı duranlar da kutuya geçer */
+      if (bitti) bitti(v ? "kondu" : "kalkti");
+    };
+    if (var_ || !baska) { koy(var_ ? 0 : 1); return; }
+    ac('<b>Ana ekranda nasıl dursun?</b><p>Orada ' + (baska > 1 ? baska + " işaretiniz" : "bir işaretiniz") + ' daha var.</p><span><button type="button" data-t="1" data-v="2">Ayrı</button><button type="button" class="k" data-t="1" data-v="1">Kutuda</button></span>',
+      "Ana ekranda nasıl dursun?", function (d) { koy(+d.basilan.dataset.v); }, yer).querySelector(".k").focus({ preventScroll: true });
   };
   window.HPEvSim = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11.5 12 4l8.5 7.5M6 9.5V20h12V9.5M10 20v-5.5h4V20"/></svg>';
   /* sayfa başındaki "işaretli" yazısı gibi yerler için aynı çizim */

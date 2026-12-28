@@ -11,7 +11,7 @@
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
 <script src="../oku/metin.js?v=20261227a"></script>
 <script src="../oku/arka.js?v=20261226a"></script>
-<script src="../oku/silsor.js?v=20261228c"></script>
+<script src="../oku/silsor.js?v=20261229a"></script>
 <script src="../oku/bolum.js?v=20261226a"></script>
 <script src="../oku/ara.js?v=20261229a"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
@@ -2715,7 +2715,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function isaretKoy(yer, cikan, ad, ana) {
       var L = tumIsaretler(), bl = HPBolum.ad(kitap, KOD, yer.s, yer.ix);
       if (cikan) L = L.filter(function (y) { return !(y.t === cikan.t && y.kod === cikan.kod); });
-      var y = { kod: KOD, s: yer.s, ix: yer.ix, off: yer.off, len: yer.len, ad: ad || bl, bl: bl, t: Date.now() }; if (ana) y.an = 1;
+      var y = { kod: KOD, s: yer.s, ix: yer.ix, off: yer.off, len: yer.len, ad: ad || bl, bl: bl, t: Date.now() }; if (ana) y.an = ana;
       L.push(y); isaretYaz(L); isaretGoster(); return y;
     }
     /* taşınan işaret kaç sayfa ilerledi (silsor.js). Numaralar atlayabildiği için kitaptaki sayfalar sayılır; başka kitaptan gelen işarette çıkmaz */
@@ -3344,7 +3344,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         r.querySelector(".isGit").onclick = function () { o.remove(); atifGit(x); };   /* kelime bir an parlar: gidilen yer belli olsun */
         if (duzen) {
           r.querySelector(".isEv").setAttribute("aria-pressed", !!x.an);
-          r.querySelector(".isEv").onclick = function () { var c = HPIsaretAna(x); ciz(); ipucu(c === "kondu" ? "Uygulamanın ana ekranına kondu" : "Ana ekrandan kaldırıldı"); };
+          r.querySelector(".isEv").onclick = function () { HPIsaretAna(x, "R", function (c) { ciz(); ipucu(c === "kondu" ? "Uygulamanın ana ekranına kondu" : "Ana ekrandan kaldırıldı"); }); };
           r.querySelector(".isAd").onclick = function () {
             var e = isL.querySelector(".isAlt:not(.isGA)"); if (e) e.remove();
             var dd = document.createElement("div"); dd.className = "isAlt"; dd.innerHTML = '<input maxlength="30" enterkeyhint="done" aria-label="İşaret adı"><button type="button" class="ok">Kaydet</button><button type="button" class="v">Vazgeç</button>';
