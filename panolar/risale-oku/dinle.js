@@ -368,6 +368,7 @@
   function dugYaz() { if (dug) dug.hidden = !sesiVar(bakilan); }
 
   window.rkDinle = {
+    depo: { b: DEPO, v: SUR },   /* oku/dinlesec.js: ana ekrandaki Dinle */
     /* ekrandaki sayfa değişince çağrılır */
     sayfa: function (n) { bakilan = n; if (s && n === okunan()) takipte = true; dugYaz(); },
     /* kitap yazılınca çağrılır. metin: {paragraf(s, ix), kutular(p, off, len), satirlar(kutular)} */

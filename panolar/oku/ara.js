@@ -300,6 +300,7 @@ window.HPAra = (function () {
   function ozAc(o) {
     if (H.oz && H.oz[o.id]) { H.oz[o.id](); return; }
     if (o.id === "tema") { document.getElementById(ANA ? "temaBtn" : "tema").click(); return; }
+    if (ANA && o.id === "dinle" && window.HPDinle) { HPDinle.ac(); return; }
     if (o.id === "vakit") { H.git(TABAN + "vakit/"); return; }
     if (o.yer === "r") { var s = J("rk_serbest_sonyer", null); H.git(TABAN + "risale-oku/?k=" + (s && s.kod || "sozler") + (s && s.kod ? "&s=" + s.s : "") + "&oz=" + o.id + "&geri=" + encodeURIComponent(H.geri)); return; }
     if (ANA) { anaOz(o.id); return; }

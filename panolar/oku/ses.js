@@ -2,7 +2,7 @@
    Her bölüm ayrı sayfa olduğu için ses sayfa değişirken kesilir; kaldığı yer yazılır, açılan sayfa oradan çalmaya devam eder.
    Kayıt sekmeye aittir (sessionStorage: hp_ses), uygulama kapanınca silinir:
      { k: kitap kodu, ad, s: sayfa, y: 1 ise s kitabın değil kaydın sayfasıdır (gösterilmez), b: kayıt klasörü, v: sürüm eki, g: kitabın geri adresi, t: saniye, c: çalıyor mu, z: yazıldığı an }
-   Dinlenen yer ayrıca kitap başına telefonda kalır (localStorage rk_dinle_yer_<kitap>: { s: kayıt, t: saniye, b: devam edilecek saniye, d: süre, z });
+   Dinlenen yer ayrıca kitap başına telefonda kalır (localStorage rk_dinle_yer_<kitap>: { k: kitap kodu (Osmanlıcada "os"lu), s: kayıt, t: saniye, b: devam edilecek saniye, d: süre, z });
    dinleme kapatılsa da kitapta yeniden "Dinle" denince oradan sürer (dinle.js: sonYer).
    Kitabın kendi sayfasında sesi risale-oku/dinle.js yönetir (sahip); öbür sayfalarda sol kenarda yarı şeffaf küçük düğme çıkar:
    dokununca durdur / devam et, kitaba dön, kapat. Yukarı aşağı sürüklenir (hp_ses_yer).
@@ -29,13 +29,13 @@
   function yerYaz() {
     var t = d.t; if (t < 3 || a.error) return;
     var c = sahip && HPSes.cumle ? HPSes.cumle(t) : -1;   /* cümlenin başı (dinle.js bilir); uzaksa ya da bilinmiyorsa birkaç saniye geriden */
-    try { localStorage.setItem("rk_dinle_yer_" + d.k.replace(/^os/, ""), JSON.stringify({ s: d.s, t: t, b: c >= 0 && t - c < 15 ? c : t - 3, d: a.duration || 0, z: d.z })); } catch (e) {}
+    try { localStorage.setItem("rk_dinle_yer_" + d.k.replace(/^os/, ""), JSON.stringify({ k: d.k, s: d.s, t: t, b: c >= 0 && t - c < 15 ? c : t - 3, d: a.duration || 0, z: d.z })); } catch (e) {}
   }
   function al() {
     if (a) return a;
     a = new Audio(); a.preload = "auto"; a.preservesPitch = true;
     ["play", "pause"].forEach(function (o) { a.addEventListener(o, function () { yaz(); ciz(); }); });
-    a.addEventListener("timeupdate", function () { if (Date.now() - sonYaz > 1000) yaz(); if (dug && dug.classList.contains("acik")) ciz(); });
+    a.addEventListener("timeupdate", function () { if (Date.now() - sonYaz > 1000) yaz(); if (dug && dug.classList.contains("acik") || HPSes.izle) ciz(); });
     a.addEventListener("timeupdate", function () { if (!a.paused && a.currentTime > 5 && Date.now() - hazZ > 15000) { hazZ = Date.now(); hazirla(); } });
     a.addEventListener("ended", function () { if (!sahip) sonraki(); });
     a.addEventListener("error", function () { if (d && a.error && !a.paused) kopus(); });
@@ -147,6 +147,7 @@
     ciz();
   }
 
+  function kitaba() { if (!d) return; window.rkGidiyor = window.hpGidiyor = true; location.href = KOK + "risale-oku/?k=" + encodeURIComponent(d.k) + (d.y ? "" : "&s=" + d.s) + "&dn=1&geri=" + encodeURIComponent(d.g || KOK + "oku/"); }
   /* ---- kenardaki düğme ---- */
   var S = function (yol, dolu) { return '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ' + (dolu ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"') + ">" + yol + "</svg>"; };
   var KULAK = S('<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><path d="M4 14.5h3v5.5H5.5A1.5 1.5 0 0 1 4 18.5zM20 14.5h-3V20h1.5a1.5 1.5 0 0 0 1.5-1.5z"/>'), OYNAT = S('<path d="M7 4.5v15l12.5-7.5z"/>', 1), DUR = S('<path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/>', 1);
@@ -179,7 +180,7 @@
       var b = e.target.closest("button"); ac(true); if (!b || !d) return;
       if (b.className === "oy") { if (a.paused) cal(); else a.pause(); }
       else if (b.className === "kp") bitir();
-      else if (b.className === "kt") { window.rkGidiyor = window.hpGidiyor = true; location.href = KOK + "risale-oku/?k=" + encodeURIComponent(d.k) + (d.y ? "" : "&s=" + d.s) + "&dn=1&geri=" + encodeURIComponent(d.g || KOK + "oku/"); }
+      else if (b.className === "kt") kitaba();
     });
     /* düğmeye dokunmak sayfayı çevirmesin, kaydırmasın */
     ["touchstart", "touchmove", "touchend", "pointerdown", "mousedown"].forEach(function (o) { dug.addEventListener(o, function (e) { e.stopPropagation(); }, { passive: true }); });
@@ -188,6 +189,7 @@
   function ac(v) { dug.classList.toggle("acik", v); clearTimeout(kapanZ); if (v) kapanZ = setTimeout(function () { ac(false); }, 6000); ciz(); }
   var buKitap = function () { return d && /\/risale-oku\//.test(location.pathname) && new URLSearchParams(location.search).get("k") === d.k; }, acilis = Date.now();
   function ciz() {
+    if (HPSes.izle) HPSes.izle();
     if (!dug) return;
     dug.hidden = !d || sahip || buKitap() && Date.now() - acilis < 8000;   /* kitabın kendi sayfası açılıyorsa çubuğu birazdan dinle.js çıkarır */
     if (dug.hidden) { if (!d || sahip) dug.classList.remove("acik"); return; }
@@ -220,6 +222,13 @@
     durum: function () { return d; },
     bekler: function () { return bekleyen; },   /* telefon sesi engelledi, ilk dokunuşta sürecek */
     bitir: bitir,
+    /* ana ekrandaki Dinle penceresi (oku/dinlesec.js): kitap açılmadan çalar. x: { k, ad, s, y, b, v, g }, t: saniye */
+    dinlet: function (x, t) { if (d && a) yaz(); al(); kopBitir(); sahip = false; d = x; d.t = t; yukle(adres(d), t); cal(); kilitEkrani(); ciz(); },
+    cevir: function () { if (d) { if (a.paused) cal(); else a.pause(); } },
+    kitaba: kitaba,
+    sonrasi: sonrasi,
+    kopuk: function () { return !!kop; },
+    izle: null,   /* ses başlayınca, durunca, ilerleyince çağrılır (dinlesec.js koyar) */
     donus: null   /* geri tuşuyla önbellekten açılan kitap sayfasında çağrılır (dinle.js koyar) */
   };
   addEventListener("pagehide", function () {
