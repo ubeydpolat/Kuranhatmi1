@@ -11,7 +11,7 @@
   /* [açan işlev, başka pencerelerin altında kalır mı (önce yönetici sayfaları kapatılır)] */
   var PENCERE = {
     bugun: [function () { HPYon.istatistik(); }], gencler: [function () { HPYon.gencler(); }], degisiklikler: [function () { HPYon.degisiklikler(); }],
-    bildirimler: [function () { document.getElementById("zilBtn").click(); }], mesajgonder: [function () { HPMesajGonder(); }], mesajlar: [function () { HPTalimat.mesajAc(""); }], claude: [function () { setTimeout(HPTalimat.ac, 80); }],   /* aynı pencereden basıldıysa önce o kapanır */
+    bildirimler: [function () { HPYon.bildirimler(); }], mesajgonder: [function () { HPMesajGonder(); }], mesajlar: [function () { HPTalimat.mesajAc(""); }], claude: [function () { setTimeout(HPTalimat.ac, 80); }],   /* aynı pencereden basıldıysa önce o kapanır */
     risale: [function () { HPKitap.risale(); }, 1], evrad: [function () { HPKitap.evrad(); }, 1], kuran: [function () { HPKitap.kuran(); }, 1], hizb: [function () { HPKitap.hizb(); }, 1],
     hizbk: [function () { HPKitap.hizbk(); }, 1], tesbihat: [function () { HPKitap.tesbihat(); }, 1], ara: [function () { document.getElementById("araCubuk").click(); }, 1], dinle: [function () { HPDinle.ac(); }, 1]
   };
@@ -20,7 +20,7 @@
   var KLASOR = /^(oku|kuran-oku|risale-oku|vakit|evrad|kuran|ucaylar|cevsen|ortak|mubarek|hesaplar)\/[\w\-.\/?=&%#+]*$/;
   function pencere(g) { var m = /^oku\/#git=([a-z]+)$/.exec(g); return m && Object.prototype.hasOwnProperty.call(PENCERE, m[1]) ? m[1] : ""; }
   function olur(g) { return typeof g === "string" && KLASOR.test(g) && g.indexOf("..") < 0 && g.indexOf("//") < 0 && (g.indexOf("#git=") < 0 || !!pencere(g)); }
-  function hazir() { return document.readyState === "complete" && window.HPYon && window.HPKitap && window.HPAra && window.HPBild && window.HPTalimat && window.HPMesajGonder && document.getElementById("zilBtn"); }
+  function hazir() { return document.readyState === "complete" && window.HPYon && window.HPKitap && window.HPAra && window.HPBild && window.HPTalimat && window.HPMesajGonder; }
   function pencereAc(ad) {
     var p = PENCERE[ad], n = 0;
     (function dene() {
