@@ -515,7 +515,6 @@ HPTon.uygula();
   #okKon button.oyna { background:#c9a24a; color:#1d2a24; }
   #okKon .hz { display:none; align-items:center; justify-content:space-between; gap:4px; }
   #okKon.akar .hz { display:flex; } #okKon .hz button { padding:11px 12px; }
-  #okKon.akar .satB { display:none; }
   #okKon .hz b { min-width:22px; text-align:center; font-size:.95rem; }
   #okKal { display:none; }   /* sayfa göstergesi üst şeritte (#sayfaB) */
   @keyframes okParla { 0% { box-shadow:0 0 0 0 rgba(216,170,60,.75); } 35% { box-shadow:0 0 0 7px rgba(216,170,60,.45); } 100% { box-shadow:0 0 0 12px rgba(216,170,60,0); } }
@@ -1765,19 +1764,19 @@ HPTon.uygula();
   ["pointerup", "pointercancel", "pointerleave"].forEach(function (t) { $("#icerik").addEventListener(t, basBitir); });
   addEventListener("scroll", basBitir, { passive: true });
   /* ===== Otomatik kaydırma · satır arası · kalan sayfa =====
-     Tek dokunuşta altta şerit çıkar: ▶ Kaydır, ↕ Satır arası; üstünde "… sayfa kaldı".
+     Tek dokunuşta altta şerit çıkar: ▶ Kaydır; üstünde "… sayfa kaldı".
      Kayarken: ⏸ Dur, − hız +. Ekrana parmak değince kaydırma durur.
      Kaydırma türü: 〰 Akarak (yazı sürekli yavaşça akar) · ⇣ Adım adım (yazı durur, birkaç saniyede bir satır kayar). */
   (function () {
     var kon = document.createElement("div"); kon.id = "okKon";
-    kon.innerHTML = '<button type="button" class="oyna">▶ Kaydır</button><button type="button" class="modB"></button><span class="hz"><button type="button" data-h="-1" aria-label="Yavaş">−</button><b></b><button type="button" data-h="1" aria-label="Hızlı">＋</button></span><button type="button" class="satB"></button>';
+    kon.innerHTML = '<button type="button" class="oyna">▶ Kaydır</button><button type="button" class="modB"></button><span class="hz"><button type="button" data-h="-1" aria-label="Yavaş">−</button><b></b><button type="button" data-h="1" aria-label="Hızlı">＋</button></span>';
     var kal = document.createElement("div"); kal.id = "okKal";
     document.body.appendChild(kon); document.body.appendChild(kal);
     var modB = kon.querySelector(".modB"), mod = LS.get("hp_kaydir_mod") === "adim" ? "adim" : "akar", adimIs = 0;
     var BEKLE = [9, 7.5, 6, 5, 4, 3.2, 2.5, 1.8];   /* adım adım: hız düzeyine göre satırlar arası bekleme (sn) */
     function modYaz() { modB.textContent = mod === "adim" ? "⇣ Adım adım" : "〰 Akarak"; }
     modYaz();
-    var oyna = kon.querySelector(".oyna"), hzB = kon.querySelector(".hz b"), satB = kon.querySelector(".satB");
+    var oyna = kon.querySelector(".oyna"), hzB = kon.querySelector(".hz b");
     var HIZ = [8, 12, 16, 22, 30, 40, 55, 75];
     /* her kaydırma türünün hızı ayrı saklanır: türe geçince o türde en son seçilen hız gelir */
     /* hız ayrıca dikey ve yatay ekran için ayrı saklanır (yatayda satır uzun olduğundan aynı hız hızlı gelir): hangi yönde ayarlandıysa o yönde kalır */
@@ -1788,16 +1787,21 @@ HPTon.uygula();
     function yonDegisti() { var y = yon(); if (y === sonYon) return; sonYon = y; hiz = hizAl(mod); hizYaz(); if (akar && mod === "adim") { clearTimeout(adimIs); adimIs = setTimeout(adimAt, BEKLE[hiz] * 1000); } }
     addEventListener("resize", yonDegisti); addEventListener("orientationchange", function () { setTimeout(yonDegisti, 300); });
     var SAT = [["Dar", 2.0], ["Orta", 2.3], ["Geniş", 2.7]];
-    /* Tam sayfada satır arası ayrı tutulur (hp_satir_tam) ve başlangıçta dardır; düğme hangi görünümde basılırsa onun kaydını değiştirir */
+    /* Tam sayfada satır arası ayrı tutulur (hp_satir_tam) ve başlangıçta dardır; ikisi de ana ekrandaki ☰ Menü → Ayarlar'dan seçilir (oku/ayarlar.js) */
     /* Kur'an, Latince ve Osmanlıca kitapların satır arası ayrı kayıttadır (…_kuran, …_latin, …_osm); o tür hiç seçilmemişse eski ortak kayıt geçerlidir */
     function satAd() { return (satTam ? "hp_satir_tam" : "hp_satir") + "_kuran"; }
     var satTam = false; function satAl() { var v = LS.get(satAd()); if (v === null || v === "") v = LS.get(satTam ? "hp_satir_tam" : "hp_satir"); v = v === null || v === "" ? (satTam ? 0 : 1) : +v; return v >= 0 && v < SAT.length ? v : satTam ? 0 : 1; }
     var sat = satAl();
     var akar = false, son = 0, kesir = 0, gizle = 0;
-    function satYaz() { document.documentElement.style.setProperty("--satir", SAT[sat][1]); satB.textContent = "↕ " + SAT[sat][0]; }
-    function satUygula() { satYaz(); if (window.koTamBoy) koTamBoy(); }
+    function satYaz() { document.documentElement.style.setProperty("--satir", SAT[sat][1]); }
     window.koSatTam = function (t) { if (t === satTam) return; satTam = t; sat = satAl(); satYaz(); };
-    satUygula();
+    satYaz();
+    /* Ayarlar'da değiştirilip okumaya geri dönülünce; okunan yer yerinde kalır */
+    addEventListener("pageshow", function (e) {
+      var v = satAl(); if (!e.persisted || v === sat) return;
+      var capa = tamCapa(); sat = v; satYaz(); if (window.koTamBoy) koTamBoy();
+      [0, 60, 250].forEach(function (ms) { setTimeout(function () { tamCapaDon(capa); }, ms); });
+    });
     /* Altta: okunan yerin adı · kaçıncı sayfa / toplam sayfa (ör. "Tahmidiye · 3 / 22"); sayfa değişince parlayıp söner.
        Parçalı yerlerde (Yerlerim) her yer ayrı sayılır; yer tek sure ya da tam cüz değilse (birkaç sureye denk geliyorsa) yalnız sayılar görünür. */
     var sonP = "";
@@ -1852,11 +1856,6 @@ HPTon.uygula();
     modB.onclick = function (e) {
       e.stopPropagation(); var calis = akar; if (calis) dur();
       mod = mod === "adim" ? "akar" : "adim"; LS.set("hp_kaydir_mod", mod); modYaz(); hiz = hizAl(mod); hizYaz(); if (calis) basla(true); else goster();
-    };
-    satB.onclick = function (e) {
-      e.stopPropagation(); var capa = tamCapa();
-      sat = (sat + 1) % SAT.length; LS.set(satAd(), sat); satUygula();
-      [0, 60, 250].forEach(function (ms) { setTimeout(function () { tamCapaDon(capa); }, ms); }); goster();
     };
     /* parmak ekrana değince (şerit dışında) kaydırma durur */
     addEventListener("touchstart", function (e) { if (akar && !e.target.closest("#okKon")) { window.koDurdu = Date.now(); dur(); } }, { passive: true });
@@ -3274,7 +3273,7 @@ HPTon.uygula();
       ["🔵", "Kaldığınız yer", "Sayfadan çıkınca okuduğunuz yer kendiliğinden saklanır ve mavi çerçeveyle gösterilir; sayfayı tekrar açınca oradan devam edersiniz." + (gun ? " Bu okuma günlük olduğu için her yeni gün baştan başlar." : "")],
       ["📑", HZ || TS ? "Bölümlere ulaşma" : PQ ? "Yerlerinize ulaşma" : "Cüz ve sayfalara ulaşma", bolum],
       ["▶", "Otomatik kaydırma", "Yazıya bir kez dokunun; altta bir şerit çıkar. “▶ Kaydır” ile yazı kendiliğinden kayar (“Akarak”ta 5 saniye sonra başlar), “⏸ Dur” ile durur; ekrana parmağınız değince de durur. “〰 Akarak” yazı sürekli yavaşça akar, “⇣ Adım adım” yazı durur ve birkaç saniyede bir satır kayar; düğmeye dokunarak birinden ötekine geçersiniz. Kayarken − ve + ile hızı ayarlarsınız. Şeridin üstünde o yerde kaç sayfa kaldığı yazar."],
-      ["↕", "Satır arası", "Yazıya bir kez dokunun; alttaki şeritte “↕ Orta” düğmesine her dokunuşta satır arası Dar, Orta ve Geniş arasında değişir."],
+      ["↕", "Satır arası", "Ana ekrandaki ☰ Menü → Ayarlar → “Satır arası”ndan Dar, Orta ya da Geniş seçin."],
       ["🔍", "Yazı boyu", "İki parmağınızı yazının üzerinde açıp kapatarak yazıyı büyütüp küçültün."],
       TK ? ["✓", "Okudum", "Okumanın sonundaki “✓ Okudum” düğmesine dokunun; yeriniz okundu olarak işaretlenir. Önceki bir yeriniz işaretlenmemişse sayfanın başında hatırlatılır: “Şimdi oku” ile o yeri açar, “Okumuştum” ile yalnız işaretlersiniz."] : null,
       ["🌙", "Gece modu", "Üstteki 🌙 düğmesiyle gece ve gündüz görünümü arasında geçersiniz. Düğmeye basılı tutunca renk tonunu seçer, “Kendi resmim” ile telefonunuzdaki bir resmi arka plan yapabilirsiniz."],
