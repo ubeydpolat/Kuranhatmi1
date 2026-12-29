@@ -240,6 +240,8 @@
   function dokun() { if (!MS.n) claudeAc(); else mesajAc(!(CV.length + ynYeni()) && MS.L.length === 1 ? MS.L[0] : ""); }
   window.HPTalimat = {
     api: api, ac: ac, mesajAc: mesajAc, bosalt: bosalt,
+    /* başka bir pencereden hazır yazı (okuyus.js): listeye eklenir, kuruluysa hemen gider, değilse listede bekler */
+    yolla: function (t, y) { var L = liste(); L.push({ t: t, y: y || "", m: "", z: Date.now() }); if (!LSs("hp_tl_liste", JSON.stringify(L))) return false; if (LSg("hp_tl_kur")) dogrudan(); else haber("Listeye eklendi", 5000); say(); return true; },
     claude: function () { return { n: CV.length + ynYeni(), y: CV.length ? CV[0].y : ynYeni() ? "Okuyuculara duyurulsun mu?" : "" }; },
     mesajSay: function (L) { L = L.filter(function (y) { return y.yeni; }); msDegis++; MS = { n: L.reduce(function (t, y) { return t + y.yeni; }, 0), L: L.map(function (y) { return y.n; }) }; say(); }
   };
