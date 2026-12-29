@@ -10,7 +10,9 @@
    Ekran kapalıyken telefon interneti kesebilir: çalarken sonraki kayıtlar önceden indirilir (hazirla), yine de ses
    kesilirse oynatıcı kaldığı yerden kendiliğinden yeniden denenir (kopus). Hataya düşen oynatıcı play() ile düzelmez,
    kaydın yeniden yüklenmesi gerekir (tazele).
-   Telefona indirilen kayıtlar (oku/sesindir.js, Cache "hp-ses") internetten istenmeden oradan çalınır. */
+   Telefona indirilen kayıtlar (oku/sesindir.js, Cache "hp-ses") internetten istenmeden oradan çalınır.
+   Sayfa değişince ses sarsılmasın (2026-12-29): çalan kaydın kendisi Cache "hp-ses-gecis"te durur (yalnız bir kayıt, gecisYaz), açılan
+   sayfa internete sormadan oradan sürdürür (gecisAl); hece tekrar edilmez, ses yumuşakça girer (yumusak). */
 (function () {
   "use strict";
   if (window.top !== window || window.HPSes) return;
@@ -21,7 +23,7 @@
 
   function yaz() {
     if (giden || !d || !a) return;
-    d.t = a.currentTime || 0; d.c = !a.paused; d.z = sonYaz = Date.now();
+    d.t = a.currentTime || 0; d.c = !a.paused || !!gecis; d.z = sonYaz = Date.now();
     try { sessionStorage.setItem(AD, JSON.stringify(d)); } catch (e) {}
     yerYaz();
   }
@@ -40,7 +42,7 @@
     a.addEventListener("ended", function () { if (!sahip) sonraki(); });
     a.addEventListener("error", function () { if (d && a.error && !a.paused) kopus(); });
     a.addEventListener("waiting", function () { clearTimeout(takZ); takZ = setTimeout(function () { if (d && !a.paused && a.readyState < 3) kopus(); }, 20000); });   /* hata vermeden takılan bağlantı */
-    a.addEventListener("playing", function () { clearTimeout(takZ); kopBitir(); });
+    a.addEventListener("playing", function () { clearTimeout(takZ); kopBitir(); gecisYaz(); });
     a.addEventListener("pause", function () { if (a.paused) { clearTimeout(takZ); kopBitir(); } });
     return a;
   }
@@ -56,6 +58,34 @@
     }).then(function (x) {
       var k = (x[1][m[1]] || {})[m[2]]; return x[0] && (!navigator.onLine || k && k[2] === "?" + y[1]) ? x[0].blob() : null;
     }).catch(function () { return null; });
+  }
+  /* ---- sayfa değişirken ---- */
+  var GEC = "hp-ses-gecis", gecis = null, gecYaz = "", sesZ = 0;   /* gecis: açılan sayfada kaydın telefondaki kopyası aranıyor */
+  /* çalan kaydı sonraki sayfa için telefona koyar; telefona indirilmiş kitapta gerekmez */
+  function gecisYaz() {
+    if (!window.caches || !d) return; var u = adres(d); if (gecYaz === u) return; gecYaz = u;
+    var bizde = !!HZ[u], olmadi = function () { if (gecYaz === u) gecYaz = ""; };
+    caches.open(GEC).then(function (c) {
+      return c.match(u).then(function (r) {
+        if (r) return;
+        return sakli(u).then(function (b) {
+          if (b || !bizde && navigator.connection && navigator.connection.saveData) return;
+          return getir(HZ[u] || u).then(function (y) { if (!y.ok) throw 0; return y.blob(); }).then(function (b) {
+            if (gecYaz !== u) return;
+            return c.put(u, new Response(b, { headers: { "Content-Type": "audio/mpeg" } })).then(function () { return c.keys(); }).then(function (L) { L.forEach(function (q) { if (q.url !== u && q.url !== gecYaz) c.delete(q); }); });
+          });
+        });
+      });
+    }).catch(olmadi);
+  }
+  function gecisAl(u) {
+    if (!window.caches) return Promise.resolve(null);
+    return caches.open(GEC).then(function (c) { return c.match(u); }).then(function (r) { return r ? r.blob() : sakli(u); }).catch(function () { return null; });
+  }
+  /* ses birden değil, onda bir saniyede açılır (iPhone ses düzeyini değiştirtmez, orada etkisizdir) */
+  function yumusak() {
+    var ac = function () { var b = Date.now(); clearInterval(sesZ); sesZ = setInterval(function () { var v = Math.min(1, (Date.now() - b) / 100); a.volume = v; if (v === 1) clearInterval(sesZ); }, 15); };
+    a.volume = 0; a.addEventListener("playing", ac, { once: true });
   }
   function indirici() {
     return window.HPSesInd ? Promise.resolve(HPSesInd) : new Promise(function (ok, yok) {
@@ -85,6 +115,7 @@
   }
   /* kaydı oynatıcıya koyar: önceden indiyse telefondaki kopya, yoksa internetten. t: başlayacağı saniye */
   function yukle(u, t) {
+    gecis = null; clearInterval(sesZ); a.volume = 1;
     a.src = HZ[u] || u;
     /* telefona indirilmişse bir an sonra oradakine geçilir (dokunuş beklemeden değerlendirilsin diye önce adres konur) */
     if (!HZ[u]) sakli(u).then(function (b) {
@@ -117,6 +148,7 @@
     return a.play() || Promise.resolve();
   }
   function cal() {
+    if (gecis) return;   /* birazdan kendiliğinden başlayacak */
     var p = baslat(); if (p) p.then(function () { bekleyen = false; }, function (e) { if (e && e.name === "NotAllowedError") bekleyen = true; ciz(); });
   }
   /* n'den sonra çalınacak kayıt; bazı kitaplarda tek sayfa numarası atlanır (Asâ-yı Mûsâ'da 8, 10, 98) */
@@ -141,7 +173,7 @@
   }
   function bitir() {
     if (d && a && a.currentTime) yaz();   /* bırakılan yer hatırlansın (yerYaz) */
-    d = null; bekleyen = false; clearTimeout(takZ); kopBitir(); try { sessionStorage.removeItem(AD); } catch (e) {}
+    d = null; gecis = null; bekleyen = false; clearTimeout(takZ); kopBitir(); try { sessionStorage.removeItem(AD); } catch (e) {}
     if (a) { a.pause(); a.removeAttribute("src"); a.load(); }
     try { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = "none"; } catch (e) {}
     ciz();
@@ -193,7 +225,7 @@
     if (!dug) return;
     dug.hidden = !d || sahip || buKitap() && Date.now() - acilis < 8000;   /* kitabın kendi sayfası açılıyorsa çubuğu birazdan dinle.js çıkarır */
     if (dug.hidden) { if (!d || sahip) dug.classList.remove("acik"); return; }
-    var c = !a.paused, o = dug.querySelector(".oy"); dug.classList.toggle("cal", c);
+    var c = !a.paused || !!gecis, o = dug.querySelector(".oy"); dug.classList.toggle("cal", c);
     if (dug._c !== c) { dug._c = c; o.innerHTML = c ? DUR : OYNAT; o.setAttribute("aria-label", c ? "Durdur" : "Devam et"); }
     dug.querySelector(".yz span").textContent = d.ad + (d.y ? "" : " · s. " + d.s);
     dug.querySelector(".yz small").textContent = kop ? "İnternet bekleniyor" : dk(a.currentTime) + (a.duration ? " / " + dk(a.duration) : "");
@@ -203,10 +235,21 @@
   function devam() {
     var x = oku(); acilis = Date.now(); sahip = false;
     if (!x) { d = null; if (a) { a.pause(); a.removeAttribute("src"); a.load(); } if (HPSes.donus) HPSes.donus(null); ciz(); return; }
-    d = x; al(); var t = Math.max(0, (x.t || 0) - (x.c ? .4 : 0)), u = adres(x);   /* geçişte yutulan hece yeniden duyulsun */
-    if (!a.error && (a.src === u || a.src === HZ[u])) a.currentTime = t; else yukle(u, t);
+    d = x; al(); var t = Math.max(0, (x.t || 0) - (x.c ? .1 : 0)), u = adres(x), hazir = !a.error && a.src && (a.src === u || a.src === HZ[u]);
+    var surer = x.c && Date.now() - (x.z || 0) < 9e5;   /* 15 dakikadan uzun ara verildiyse kendiliğinden başlamaz */
     kilitEkrani();
-    if (x.c && Date.now() - (x.z || 0) < 9e5) cal();   /* 15 dakikadan uzun ara verildiyse kendiliğinden başlamaz */
+    if (hazir || HZ[u] || !surer) {
+      if (hazir) a.currentTime = t; else yukle(u, t);
+      if (surer) { yumusak(); cal(); }
+    } else {
+      /* önce telefondaki kopya aranır (çok kısa sürer); yoksa ya da gecikirse internetten */
+      var g = gecis = {}, basla = function (b) {
+        if (gecis !== g || d !== x) return;
+        if (b && !HZ[u]) HZ[u] = URL.createObjectURL(b);
+        yukle(u, t); yumusak(); cal(); ciz();
+      };
+      a.currentTime = t; gecisAl(u).then(basla); setTimeout(basla, 1500);
+    }
     if (HPSes.donus) HPSes.donus(d);
     ciz(); setTimeout(ciz, 8100);
   }
@@ -220,7 +263,7 @@
     /* dinle.js: ses artık kitabın çubuğundan yönetilir. x: { k, ad, s, b, v, g } (verilmezse süren kayıt devralınır) */
     sahiplen: function (x) { sahip = true; bekleyen = false; if (x) { d = x; yaz(); } ciz(); },
     durum: function () { return d; },
-    bekler: function () { return bekleyen; },   /* telefon sesi engelledi, ilk dokunuşta sürecek */
+    bekler: function () { return bekleyen || !!gecis; },   /* telefon sesi engelledi, ilk dokunuşta sürecek */
     bitir: bitir,
     /* ana ekrandaki Dinle penceresi (oku/dinlesec.js): kitap açılmadan çalar. x: { k, ad, s, y, b, v, g }, t: saniye */
     dinlet: function (x, t) { if (d && a) yaz(); al(); kopBitir(); sahip = false; d = x; d.t = t; yukle(adres(d), t); cal(); kilitEkrani(); ciz(); },
@@ -232,7 +275,7 @@
     donus: null   /* geri tuşuyla önbellekten açılan kitap sayfasında çağrılır (dinle.js koyar) */
   };
   addEventListener("pagehide", function () {
-    if (d && a && a.paused && !a.currentTime && !bekleyen) { d = null; try { sessionStorage.removeItem(AD); } catch (e) {} }   /* kayıt sonuna kadar dinlenmiş */
+    if (d && a && a.paused && !a.currentTime && !bekleyen && !gecis) { d = null; try { sessionStorage.removeItem(AD); } catch (e) {} }   /* kayıt sonuna kadar dinlenmiş */
     yaz(); giden = true; if (a) a.pause();
   });
   addEventListener("pageshow", function (e) { giden = false; if (e.persisted) devam(); });
