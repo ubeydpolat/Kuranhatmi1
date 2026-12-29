@@ -17,7 +17,7 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20261229g", VS = "20261229a", VA = "20261229c", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ilk 10 dakika */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20261229h", VS = "20261229a", VA = "20261229c", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ilk 10 dakika */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"]],
@@ -193,6 +193,8 @@
       return o;
     });
   }
+  /* durak işareti taşıyan kelimelerin sırası: orada durulmuş olabilir */
+  function durakli(y) { var i = -1, o = []; y.split(" ").forEach(function (w) { if (HARF.test(w)) i++; if (i >= 0 && /[\u0615\u0617\u06d6-\u06dc]$/.test(w) && o.indexOf(i) < 0) o.push(i); }); return o; }
   function cozSes(blob) {
     var sinir = blob.size > 9e6 ? blob.slice(0, 9e6) : blob;
     return sinir.arrayBuffer().then(function (b) { var O = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new O(1, 16000, 16000); return new Promise(function (ok, yok) { var p = c.decodeAudioData(b, ok, yok); if (p && p.then) p.then(ok, yok); }); }).then(function (t) {
@@ -241,7 +243,7 @@
           if (d.hata) olmadi(d.hata === "ses" ? "Kayıtta okuma sesi bulunamadı." : "Kontrol tamamlanamadı. İnternet bağlantınızı denetleyip yeniden deneyin.");
           if (d.son) { sonuc = d.son; if (sonuc.uyum >= .6 && sonuc.kelime.length) gidisYaz(KIM, sonuc); goster(); }
         };
-        isci.postMessage({ x: z[1], ay: AY.map(function (a) { return { v: a.v, k: a.k }; }) }, [z[1].buffer]);
+        isci.postMessage({ x: z[1], ay: AY.map(function (a) { return { v: a.v, k: a.k, d: durakli(a.y) }; }) }, [z[1].buffer]);
       }).catch(function () { if (!bitti) olmadi("Kayıt ya da sayfa açılamadı. İnternet bağlantınızı denetleyip yeniden deneyin."); });
     }
     var hs = null, bek = 0, hn = 0, anlatan = 0, anlatNo = 0, anlatIc = false, anlatBas = function () {}, anlatCiz = function () {}, kilit = null, mik = null, tekUrl = "";
