@@ -1,0 +1,9 @@
+Bu klasördeki üçüncü taraf dosyalar
+dinleyici.onnx : HisnLabs Tajweed v2 (onnx/model-int8.onnx, değiştirilmedi), Apache License 2.0, https://huggingface.co/HisnLabs/tajweed-v2
+                 Kaynak dinleyici: obadx/muaalem-model-v3_2 (Quran Muaalem License), https://huggingface.co/obadx/muaalem-model-v3_2 ; taban: tarteel-ai/whisper-base-ar-quran (Apache-2.0)
+ort.js, ort-wasm-simd-threaded.* : onnxruntime-web 1.31.1, MIT, https://github.com/microsoft/onnxruntime
+01.json … 30.json : ayetlerin kelime kelime okunuşu; quran-transcript (MIT, https://github.com/obadx/quran-transcript) ile üretildi
+
+AI Advisory Notice: This tool is an artificial-intelligence model that may make mistakes. It is intended for assistance only and must not be relied upon.
+It is not a replacement for a proficient, authorized teacher, because the Quran is only received through oral transmission (mushafahah).
+هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.

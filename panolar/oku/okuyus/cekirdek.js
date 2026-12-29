@@ -1,0 +1,198 @@
+/* Okuyuş kontrolü – çekirdek (2026-12-29): kişinin Kur'an okuyuşunu ayetin yazısıyla karşılaştırır. Ses telefondan çıkmaz.
+   isci.js (arka plan) kullanır; node'da da denenebilir. Sıra:
+     parcala(ses)      nefes aralarından parçalara ayırır (16 kHz, tek kanal)
+     mel(parça)        Whisper'ın ses haritası (80 bant, 10 ms)
+     coz(olasılık)     dinleyicinin duyduğu harfler: [harf, kare]
+     karsilastir(...)  duyulanı ayetlerin beklenen sesleriyle (<cüz>.json, "kelime|kelime") hizalar, farkları seviyesiyle verir
+   Seviye: 1 temel (kelime, hareke, harf) · 2 karışan harfler ve şedde · 3 uzatma · 4 tecvid (gunne, ihfa, iklab, kalkale).
+   Dinleyici yanılabilir: her fark, sesin o yerinde "doğrusu okunmuş olabilir mi" diye bir daha tartılır (tart), kararsız kalan gösterilmez.
+   Beklenen sesler tek başına durulan hâle göredir; ayet ortasında durma, ayetleri bitiştirme, geri dönüp tekrar okuma hata sayılmaz. */
+(function (G) {
+  "use strict";
+  var HZ = 16000, H = "ءبتثجحخدذرزسشصضطظعغفقكلمنهوياۦۥَُِ۪ـٲڇں۾ؙۜ", SUZ = [[1,[0.0248626]],[1,[0.0019908,0.0228718]],[2,[0.0039816,0.020881]],[3,[0.0059725,0.0188901]],[4,[0.0079633,0.0168993]],[5,[0.0099541,0.0149085]],[6,[0.0119449,0.0129177]],[7,[0.0139358,0.0109268]],[8,[0.0159266,0.008936]],[9,[0.0179174,0.0069452]],[10,[0.0199082,0.0049544]],[11,[0.021899,0.0029636]],[12,[0.0238899,0.0009727]],[13,[0.0258807]],[14,[0.0258353]],[14,[0.0010181,0.0238445]],[15,[0.0030089,0.0218537]],[16,[0.0049997,0.0198629]],[17,[0.0069906,0.017872]],[18,[0.0089814,0.0158812]],[19,[0.0109722,0.0138904]],[20,[0.012963,0.0118996]],[21,[0.0149538,0.0099088]],[22,[0.0169447,0.0079179]],[23,[0.0189355,0.0059271]],[24,[0.020874,0.0040404]],[25,[0.0221142,0.0033186]],[26,[0.0217367,0.003611]],[27,[0.0204977,0.0047622]],[28,[0.0184867,0.0065926]],[29,[0.015856,0.0089628]],[30,[0.0127388,0.0117513]],[31,[0.0092504,0.0148531]],[32,[0.0054908,0.0181775,0.0028155]],[33,[0.0015464,0.0163295,0.0074202]],[35,[0.0111811,0.0120189]],[36,[0.0060654,0.0165613,0.0043609]],[37,[0.0010298,0.0127705,0.0097072]],[39,[0.0069864,0.0148543,0.0043912]],[40,[0.001418,0.0114869,0.0100897,0.0004002]],[42,[0.0054111,0.0147356,0.0065182]],[44,[0.0082784,0.0122776,0.0039678]],[45,[0.0021878,0.0101845,0.0099819,0.0022865]],[47,[0.0038694,0.0112749,0.0084662,0.0013398]],[49,[0.0048203,0.0116783,0.0076087,0.0010091]],[51,[0.005157,0.0115079,0.0073018,0.0011902]],[53,[0.0049821,0.0108635,0.0074512,0.0017914]],[55,[0.0043859,0.0098325,0.007974,0.0027326]],[57,[0.0034475,0.0084913,0.0087977,0.0039438]],[59,[0.0022358,0.0069068,0.0098592,0.0053642,0.0008692]],[61,[0.000811,0.0051367,0.0094623,0.0069411,0.0027784]],[64,[0.0032312,0.007237,0.0086288,0.0047739,0.000919]],[66,[0.0012336,0.0049433,0.008653,0.0068185,0.0032486]],[69,[0.0026164,0.0060519,0.0088805,0.0055745,0.0022685]],[71,[0.0002864,0.0034678,0.0066492,0.0078715,0.0048099,0.0017483]],[74,[0.0009246,0.0038708,0.006817,0.0072833,0.0044481,0.0016129]],[77,[0.0011703,0.0038987,0.0066271,0.0070473,0.0044217,0.0017961]],[80,[0.0010893,0.003616,0.0061427,0.0071029,0.0046714,0.00224]],[83,[0.0007392,0.0030791,0.005419,0.0073972,0.0051455,0.0028937,0.000642]],[86,[0.0001707,0.0023376,0.0045045,0.0066713,0.0057985,0.0037132,0.001628]],[90,[0.0014345,0.0034412,0.0054479,0.0065911,0.00466,0.0027289,0.0007978]],[93,[0.0004075,0.0022658,0.0041242,0.0059825,0.0057008,0.0039125,0.0021242,0.0003359]],[97,[0.0010099,0.0027308,0.0044518,0.0061727,0.0051509,0.0034948,0.0018387,0.0001826]],[101,[0.0012944,0.0028881,0.0044818,0.0060755,0.0048867,0.003353,0.0018193,0.0002857]],[105,[0.0013131,0.002789,0.0042649,0.0057408,0.00486,0.0034397,0.0020194,0.0005992]],[109,[0.0011122,0.0024789,0.0038457,0.0052125,0.0050286,0.0037134,0.0023981,0.0010828]],[113,[0.0007318,0.0019975,0.0032632,0.0045289,0.0053557,0.0041377,0.0029196,0.0017016,0.0004836]],[117,[0.0002071,0.0013793,0.0025514,0.0037236,0.0048957,0.0046809,0.0035529,0.0024249,0.001297,0.000169]],[122,[0.0006545,0.00174,0.0028255,0.003911,0.0049964,0.004271,0.0032264,0.0021818,0.0011372,9.26e-05]],[127,[0.0008546,0.0018599,0.0028651,0.0038703,0.0048755,0.0040831,0.0031158,0.0021484,0.0011811,0.0002137]],[132,[0.0008483,0.0017792,0.0027102,0.0036411,0.004572,0.0040797,0.0031839,0.0022881,0.0013922,0.0004964]],[137,[0.0006716,0.0015337,0.0023958,0.0032579,0.00412,0.0042277,0.0033981,0.0025685,0.0017389,0.0009093,7.97e-05]],[142,[0.000356,0.0011543,0.0019527,0.002751,0.0035494,0.0043477,0.00373,0.0029617,0.0021934,0.0014252,0.0006569]],[148,[0.0006683,0.0014076,0.0021469,0.0028863,0.0036256,0.0041546,0.0034431,0.0027316,0.0020202,0.0013087,0.0005972]],[153,[9.93e-05,0.0007839,0.0014686,0.0021533,0.0028379,0.0035226,0.0039915,0.0033326,0.0026738,0.0020149,0.001356,0.0006972,3.83e-05]],[159,[0.0001018,0.0007359,0.0013699,0.0020039,0.002638,0.003272,0.0039061,0.0033683,0.0027581,0.0021479,0.0015378,0.0009276,0.0003175]],[166,[0.000553,0.0011402,0.0017274,0.0023145,0.0029017,0.0034889,0.0035233,0.0029583,0.0023932,0.0018282,0.0012632,0.0006981,0.0001331]],[172,[0.0002608,0.0008046,0.0013484,0.0018921,0.0024359,0.0029796,0.0035234,0.0032514,0.0027281,0.0022048,0.0016816,0.0011583,0.000635,0.0001117]],[179,[0.000385,0.0008885,0.0013921,0.0018957,0.0023992,0.0029028,0.0034063,0.0031328,0.0026482,0.0021636,0.001679,0.0011944,0.0007098,0.0002253]],[186,[0.0003667,0.0008331,0.0012994,0.0017657,0.0022321,0.0026984,0.0031647,0.0031413,0.0026926,0.0022438,0.001795,0.0013463,0.0008975,0.0004488]]];
+  /* ---------- ses haritası ---------- */
+  var cs = null, sn, pn;
+  function mel(x) {
+    var N = 400, A = 160, i, j, k; if (!cs) { cs = new Float32Array(N); sn = new Float32Array(N); pn = new Float32Array(N); for (i = 0; i < N; i++) { cs[i] = Math.cos(2 * Math.PI * i / N); sn[i] = Math.sin(2 * Math.PI * i / N); pn[i] = .5 - .5 * cs[i]; } }
+    var n = Math.floor(x.length / A) & ~1, o = new Float32Array(80 * n), g = new Float32Array(N), P = new Float32Array(201), en = -1e9, E = new Float32Array(200), T = new Float32Array(200);
+    for (var t = 0; t < n; t++) {
+      for (i = 0; i < N; i++) { j = t * A - 200 + i; if (j < 0) j = -j; if (j >= x.length) j = 2 * x.length - 2 - j; g[i] = (x[j] || 0) * pn[i]; }
+      for (i = 0; i < 200; i++) { E[i] = g[i] + g[i + 200]; T[i] = g[i] - g[i + 200]; }   /* çift ve tek tonlar ayrı: iş yarıya iner */
+      for (k = 0; k <= 200; k++) { var a = 0, b = 0, q = 0, K = k & 1 ? T : E; for (i = 0; i < 200; i++) { a += K[i] * cs[q]; b += K[i] * sn[q]; q += k; if (q >= N) q -= N; } P[k] = a * a + b * b; }
+      for (i = 0; i < 80; i++) { var f = SUZ[i], s = 0; for (j = 0; j < f[1].length; j++) s += f[1][j] * P[f[0] + j]; s = Math.log10(Math.max(s, 1e-10)); if (s > en) en = s; o[i * n + t] = s; }
+    }
+    for (i = 0; i < o.length; i++) o[i] = (Math.max(o[i], en - 8) + 4) / 4;
+    return { v: o, n: n };
+  }
+  /* ---------- nefes araları ---------- */
+  function parcala(x) {
+    var A = 160, n = Math.floor(x.length / A), e = new Float32Array(n), i, j;
+    for (i = 0; i < n; i++) { var s = 0; for (j = 0; j < A; j++) { var v = x[i * A + j]; s += v * v; } e[i] = Math.sqrt(s / A); }
+    var L = Float32Array.from(e).sort(), es = Math.max(.0015, Math.min(L[Math.floor(n * .9)] * .09, L[Math.floor(n * .05)] * 3 + L[Math.floor(n * .9)] * .03)), o = [], b = -1, son = -1;
+    for (i = 0; i < n; i++) if (e[i] > es) { if (b < 0) b = i; else if (i - son > 30) { o.push([b, son]); b = i; } son = i; }
+    if (b >= 0) o.push([b, son]);
+    o = o.filter(function (p) { return p[1] - p[0] > 18; });
+    /* 24 saniyeden uzun parça en sessiz yerinden bölünür; orası durak sayılmaz */
+    for (i = 0; i < o.length; i++) if (o[i][1] - o[i][0] > 2400) { var en = 9, y = 0; for (j = o[i][0] + 800; j < Math.min(o[i][1] - 300, o[i][0] + 2200); j++) if (e[j] < en) { en = e[j]; y = j; } o.splice(i, 1, [o[i][0], y, 1], [y, o[i][1], o[i][2]]); }
+    return o.map(function (p) { return { a: Math.max(0, (p[0] - 12) * A), b: Math.min(x.length, (p[1] + 14) * A), bitisik: !!p[2] }; });
+  }
+  function hazirla(x, p) {   /* düzeyi eşitle, iki ucuna 0,4 sn sessizlik */
+    var y = x.subarray(p.a, p.b), t = 0, i, o = new Float32Array(y.length + 12800); for (i = 0; i < y.length; i++) t = Math.max(t, Math.abs(y[i]));
+    for (i = 0; i < y.length; i++) o[i + 6400] = y[i] * .8 / (t || 1); return o;
+  }
+  function coz(lp, T) {
+    var o = [], p = 0; for (var t = 0; t < T; t++) { var k = 0; for (var i = 1; i < 43; i++) if (lp[t * 43 + i] > lp[t * 43 + k]) k = i; if (k && k !== p) o.push([H[k - 1], t]); p = k; }
+    return o;
+  }
+  /* ---------- sesler: ünlü { h: hareke, n: uzunluk } · ünsüz { h: harf, n: kaç kere, g: "ں" ihfa / "۾" iklab, q: kalkale } ---------- */
+  var UZ = { "َ": "ا", "ُ": "ۥ", "ِ": "ۦ" };
+  function birim(L) {   /* L: [harf, yer] */
+    var o = [];
+    L.forEach(function (x, i) {
+      var c = x[0], s = o[o.length - 1];
+      if (c === "ڇ") { if (s) { s.q = 1; s.s = i + 1; } return; }
+      if ("۪ـٲؙۜ".indexOf(c) >= 0) return;
+      if (UZ[c]) { o.push({ u: 1, h: c, n: 0, i: i, s: i + 1, w: x[1], w1: x[1] }); return; }
+      if ("اۥۦ".indexOf(c) >= 0) { var h = c === "ا" ? "َ" : c === "ۥ" ? "ُ" : "ِ"; if (s && s.u && s.h === h) { s.n++; s.s = i + 1; } else o.push({ u: 1, h: h, n: 1, i: i, s: i + 1, w: x[1], w1: x[1] }); return; }
+      var g = c === "ں" || c === "۾" ? c : "", b = g === "ں" ? "ن" : g ? "م" : c;
+      if (s && !s.u && s.h === b && (s.g || "") === g) { s.n++; s.s = i + 1; s.w1 = x[1]; } else o.push({ h: b, g: g, n: 1, i: i, s: i + 1, w: x[1], w1: x[1] });
+    });
+    return o;
+  }
+  var YAK = {}; "سص تط دض زظ ذظ ذز ثس هح كق ءع حخ ثت ذد ضظ غق سز".split(" ").forEach(function (p) { YAK[p] = YAK[p[1] + p[0]] = 1; });
+  function bedel(a, b) { if (!a.u !== !b.u) return 9; if (a.h === b.h) return a.u && Math.abs((a.n > 1) - (b.n > 1)) ? .2 : 0; return a.u ? .8 : YAK[a.h + b.h] ? .7 : 1.1; }
+  /* yerel hizalama: R'nin başı ve sonu serbest */
+  function hizala(R, D) {
+    var n = R.length, m = D.length, W = m + 1, yol = new Uint8Array((n + 1) * W), o = new Float32Array(W), y = new Float32Array(W), en = 1e9, ei = 0, i, j;
+    for (j = 1; j <= m; j++) { o[j] = j * .9; yol[j] = 2; }
+    if (o[m] < en) { en = o[m]; ei = 0; }
+    for (i = 1; i <= n; i++) {
+      y[0] = 0; yol[i * W] = 3;
+      for (j = 1; j <= m; j++) { var a = o[j - 1] + bedel(R[i - 1], D[j - 1]), b = o[j] + .85, c = y[j - 1] + .9; if (a <= b && a <= c) { y[j] = a; yol[i * W + j] = 0; } else if (b <= c) { y[j] = b; yol[i * W + j] = 1; } else { y[j] = c; yol[i * W + j] = 2; } }
+      if (y[m] < en) { en = y[m]; ei = i; } var g = o; o = y; y = g;
+    }
+    var L = []; i = ei; j = m;
+    while (j > 0 || i > 0) { var k = yol[i * W + j]; if (k === 3) break; if (k === 0) { i--; j--; L.push([i, j]); } else if (k === 1) { i--; L.push([i, -1]); } else { j--; L.push([-1, j]); } }
+    return { ucret: en, L: L.reverse() };
+  }
+  /* sesin bu yerinde bu harfler okunmuş olabilir mi (CTC) */
+  function puan(lp, a, b, s) {
+    var n = s.length * 2 + 1, o = new Float64Array(n).fill(-1e9), y, t, i, top = function (p, q) { return p < q ? q + Math.log1p(Math.exp(p - q)) : p + Math.log1p(Math.exp(q - p)); };
+    for (t = a; t < b; t++) {
+      y = new Float64Array(n).fill(-1e9);
+      for (i = 0; i < n; i++) {
+        var v = t === a ? (i < 2 ? 0 : -1e9) : o[i]; if (t > a) { if (i) v = top(v, o[i - 1]); if (i > 1 && i & 1 && s[i >> 1] !== s[(i >> 1) - 1]) v = top(v, o[i - 2]); }
+        y[i] = v + lp[t * 43 + (i & 1 ? s[i >> 1] : 0)];
+      }
+      o = y;
+    }
+    return n > 1 ? top(o[n - 1], o[n - 2]) : o[0];
+  }
+  var kod = function (t) { return [].map.call(t, function (c) { return H.indexOf(c) + 1; }); };
+  /* parça p'de duyulan [i, s) harfleri yerine "dogru" konsa puan ne kadar düşer; küçükse kararsız */
+  function tart(p, i, s, dogru) {
+    var D = p.d, a = Math.max(0, i - 4), b = Math.min(D.length, s + 4), t0 = a ? D[a][1] - 1 : 0, t1 = b < D.length ? D[b][1] : p.T, on = D.slice(a, i).map(function (x) { return x[0]; }).join(""), ar = D.slice(s, b).map(function (x) { return x[0]; }).join("");
+    var du = D.slice(i, s).map(function (x) { return x[0]; }).join("");
+    return puan(p.lp, Math.max(0, t0), t1, kod(on + du + ar)) - puan(p.lp, Math.max(0, t0), t1, kod(on + dogru + ar));
+  }
+  var ESIK = { 1: 4, 2: 4, 3: 4, 4: 4 };   /* seviyeye göre en az puan farkı; hafız kayıtlarıyla ayarlandı */
+
+  /* AY: [{ v: "sure:ayet", k: ["ses", …] }] okunabilecek ayetler sırayla · PR: [{ d: coz(), lp, T, bas: saniye, bitisik }] */
+  function karsilastir(AY, PR, ayar) {
+    var es = ayar && ayar.esik || ESIK, L = [], ham = [], KE = [];
+    AY.forEach(function (ay, ai) { ay.k.forEach(function (s, wi) { var w = KE.length; KE.push({ v: ay.v, i: wi, ay: ai, son: wi === ay.k.length - 1 }); [].forEach.call(s, function (c) { L.push([c, w]); ham.push(c); }); }); });
+    /* ayet sınırında aynı harf birleşmesin diye her ayet ayrı çevrilir */
+    var R = [], bas = 0; for (var i = 1; i <= L.length; i++) if (i === L.length || KE[L[i][1]].ay !== KE[L[i - 1][1]].ay) { birim(L.slice(bas, i)).forEach(function (b) { b.i += bas; b.s += bas; R.push(b); }); bas = i; }
+    var D = []; PR.forEach(function (p, pi) { var B = birim(p.d); B.forEach(function (b, k) { b.p = pi; b.ilk = !k && !(pi && PR[pi - 1].bitisik); b.sonu = k === B.length - 1 && !p.bitisik; D.push(b); }); });
+    var say = { eklenen: 0 };
+    /* baştaki eûzü ve besmele ayetten sayılmaz */
+    ["ءَعُۥۥذُبِللَااهِمِنَششَيطَاانِررَجِۦۦم", "بِسمِللَااهِررَحمَاانِررَحِۦۦم"].forEach(function (t, k) {
+      if (k && AY[0] && AY.some(function (a) { return /^(1:1|27:30)$/.test(a.v); })) return;
+      var E = birim([].map.call(t, function (c) { return [c, 0]; })), u = E.length; if (D.length < u * .8) return;
+      var en = 9, ny = 0; for (var q = Math.floor(u * .8); q <= Math.min(D.length, u + 3); q++) { var top = 0, h = hizala(E, D.slice(0, q)), g = 0; h.L.forEach(function (x) { if (x[0] >= 0) g++; }); top = (h.ucret + (u - g) * .85) / u; if (top < en) { en = top; ny = q; } }
+      if (en < .3) { while (ny < D.length && !D[ny].ilk && D[ny - 1].p === D[ny].p && ny < u + 3 && D[ny].u) ny++; D = D.slice(ny); }
+    });
+    if (!D.length || !R.length) return { hata: [], kelime: [], uyum: 0 };
+    /* ayete hiç uymayan parça (öksürük, konuşma, fazladan söz) ayrılır */
+    var z = hizala(R, D).L, UY = {}, YB = []; z.forEach(function (x) { if (x[1] < 0) return; var b = D[x[1]], u = UY[b.p] = UY[b.p] || { t: 0, e: 0, L: [], r: 0 }; u.t++; u.L.push(b); if (x[0] >= 0 && R[x[0]].h === b.h) u.e++; });
+    Object.keys(UY).forEach(function (p) { if (UY[p].e < UY[p].t * (UY[p].t < 9 ? .65 : .5)) YB.push(+p); });
+    if (YB.length) { D = D.filter(function (b) { return YB.indexOf(b.p) < 0; }); if (!D.length) return { hata: [], kelime: [], uyum: 0 }; z = hizala(R, D).L; }
+    var H0 = [], ay0, ay1;
+    var ilk = z.findIndex(function (x) { return x[0] >= 0 && x[1] >= 0; }), son = z.length - 1; while (son >= 0 && !(z[son][0] >= 0 && z[son][1] >= 0)) son--;
+    if (ilk < 0) return { hata: [], kelime: [], uyum: 0 };
+    var dn = 0, dg = 0, KS = {}; z.forEach(function (x) { if (x[0] >= 0) { var w = R[x[0]].w1, k = KS[w] = KS[w] || { t: 0, d: 0, y: [] }; k.t++; if (x[1] >= 0) { k.d++; k.y.push(D[x[1]]); dn++; if (R[x[0]].h === D[x[1]].h) dg++; } } });
+    var uyum = dg / Math.max(1, D.length + YB.reduce(function (t, p) { return t + UY[p].t; }, 0));
+    var sn = function (b, k) { var p = PR[b.p], x = p.d[Math.min(p.d.length - 1, k ? b.s : b.i)]; return p.bas + (x ? x[1] : 0) * .02 - .4; };
+    var ekle = function (w, sv, tur, a, b, fark, d0, d1) { if (fark < es[sv]) return; H0.push({ w: w, sv: sv, tur: tur, ol: a, du: b, f: +fark.toFixed(1), t0: d0 ? sn(d0) : null, t1: d1 || d0 ? sn(d1 || d0, 1) : null }); };
+    var duy = function (x) { return x ? D[x[1]] : null; };
+    var onc = function (i, y) { for (i += y; i >= 0 && i < z.length; i += y) if (z[i][1] >= 0) return D[z[i][1]]; return null; };
+    var ref = function (i, y) { for (i += y; i >= 0 && i < z.length; i += y) if (z[i][0] >= 0) return R[z[i][0]]; return null; };
+    var rs = function (r) { return ham.slice(r.i, r.s).join(""); };
+    /* 1. bütünüyle atlanan kelimeler ve fazladan okunan yerler */
+    var atla = {}; Object.keys(KS).forEach(function (w) { var k = KS[w]; if (k.t > 2 && k.d <= k.t * .34) atla[w] = 1; });
+    for (i = 0; i < z.length; i++) if (z[i][0] < 0) {
+      var j = i; while (j + 1 < z.length && z[j + 1][0] < 0) j++;
+      var A = z.slice(i, j + 1).map(duy);
+      if (A.length >= 3) {
+        A.forEach(function (b) { b.fz = 1; });
+        /* geri dönüp tekrar: hemen önce ya da sonra okunan yere uyuyorsa hata değil */
+        var rr = ref(i, -1), k0 = rr ? R.indexOf(rr) + 1 : 0, U = R.slice(Math.max(0, k0 - 60), k0 + 25), hh = hizala(U, A), uy = hh.L.filter(function (x) { return x[0] >= 0 && x[1] >= 0 && U[x[0]].h === A[x[1]].h; }).length;
+        if (uy < A.length * .7) { var rw = rr ? rr.w1 : R[z[ilk][0]].w; H0.push({ w: rw, sv: 1, tur: "fazla", ol: "", du: A.map(function (b) { return PR[b.p].d.slice(b.i, b.s).map(function (x) { return x[0]; }).join(""); }).join(""), f: 9, t0: sn(A[0]), t1: sn(A[A.length - 1], 1), son: i > son }); }
+      }
+      i = j;
+    }
+    Object.keys(atla).forEach(function (w) { w = +w; var i0 = z.findIndex(function (x) { return x[0] >= 0 && R[x[0]].w1 === w; }); if (i0 < ilk || i0 > son) return; var a = onc(i0, -1), b = onc(i0, 1); H0.push({ w: w, sv: 1, tur: "atla", ol: "", du: "", f: 9, t0: a ? sn(a) : null, t1: b ? sn(b, 1) : null }); });
+    YB.forEach(function (p) {
+      var u = UY[p], q = z.filter(function (x) { return x[0] >= 0 && x[1] >= 0 && D[x[1]].p < p; }).pop(); if (u.t < 3) return;
+      H0.push({ w: q ? R[q[0]].w1 : R[z[ilk][0]].w, sv: 1, tur: "fazla", ol: "", du: PR[p].d.map(function (x) { return x[0]; }).join(""), f: 9, t0: sn(u.L[0]), t1: sn(u.L[u.t - 1], 1), son: !q || q[0] === z[son][0] });
+    });
+    /* 2. harf harf farklar */
+    for (i = ilk; i <= son; i++) {
+      var r = z[i][0] >= 0 ? R[z[i][0]] : null, d = z[i][1] >= 0 ? D[z[i][1]] : null, w, a1 = onc(i, -1), b1 = onc(i, 1), kr;
+      if (r && atla[r.w1] || d && d.fz) continue;
+      var rn = ref(i, 1), ro = ref(i, -1);
+      if (r && !d) {
+        w = r.w1; kr = KE[w]; if (!a1 || !b1 || a1.p !== b1.p && !(a1.sonu && b1.ilk)) continue;
+        var sonda = !rn || rn.w1 !== w || (rn.h === "ن" && !r.u === false && !(ref(i + 1, 1) && ref(i + 1, 1).w1 === w)) || r.h === "ن" || KE[rn.w1].ay !== kr.ay;
+        if (a1.sonu && b1.ilk && sonda) continue;                                              /* durunca son hareke, tenvin düşer */
+        if (r.w !== w || (ro && ro.w1 !== w && KE[ro.w1].ay !== kr.ay)) { if (r.u || r.h === "ء") continue; }   /* ayetleri bitiştirince baştaki hemze düşer */
+        if (ro && ro.h === "ء" && KE[ro.w1].i === 0 && r.u && (!ref(z.indexOf(z[i]) - 1, -1) || true) && z[i - 1] && z[i - 1][1] < 0) continue;
+        if (a1.p !== b1.p) continue;
+        ekle(w, 1, r.u ? "hareke-" : "harf-", rs(r), "", tart(PR[a1.p], a1.s, a1.s, rs(r)), a1, b1); continue;
+      }
+      if (!r) {
+        if (d.ilk || (d.u && a1 && a1.ilk && a1.h === "ء")) continue;                           /* duruştan sonra elif-lâm hemzesi */
+        if (!ro || !rn) continue; w = ro.w1;
+        if (KE[ro.w1].ay !== KE[rn.w1].ay) continue;                                            /* ayetleri bitiştirme */
+        if (d.sonu) continue;
+        if (d.u || d.h === "ء") if (ro.w1 !== rn.w && rn.h !== d.h && ham[rn.i] === "ل" && d.h === "ء") continue;
+        ekle(w, 1, d.u ? "hareke+" : "harf+", "", PR[d.p].d.slice(d.i, d.s).map(function (x) { return x[0]; }).join(""), tart(PR[d.p], d.i, d.s, ""), d, d); continue;
+      }
+      w = r.w1; kr = KE[w]; var du = PR[d.p].d.slice(d.i, d.s).map(function (x) { return x[0]; }).join(""), ay = kr.son && (!rn || KE[rn.w1].ay !== kr.ay), dur = d.sonu || ay || (b1 && b1.sonu && rn && rn.w1 !== undefined && d.u && !(ref(i + 1, 1) && ref(i + 1, 1).w1 === w));
+      if (r.h !== d.h) {
+        if ((r.h === "ت" && d.h === "ه" || r.h === "ه" && d.h === "ت") && (d.sonu || ay)) continue;
+        if (r.g && d.h !== r.h && "نم".indexOf(d.h) >= 0) { ekle(w, 4, r.g === "ں" ? "ihfa" : "iklab", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d); continue; }
+        if (r.u && (r.w !== w || (ro && KE[ro.w1].ay !== kr.ay))) continue;
+        ekle(w, !r.u && YAK[r.h + d.h] ? 2 : 1, r.u ? "hareke" : "harf", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d); continue;
+      }
+      if (r.u) {
+        if (r.n >= 2 && d.n < 2 && !(d.sonu && r.n === 2)) ekle(w, 3, "kisa", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
+        else if (r.n < 2 && d.n >= 2 && !d.sonu && !dur) ekle(w, 3, "uzun", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
+        else if (r.n >= 4 && d.n < 4 && !dur && rn && rn.w1 === w && (rn.h === "ء" || r.n === 6)) ekle(w, 3, "med", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
+        continue;
+      }
+      if (a1 && a1.sonu && d.ilk && r.w !== w || d.sonu || d.ilk || ay) continue;
+      if (r.g && !d.g) ekle(w, 4, r.g === "ں" ? "ihfa" : "iklab", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
+      else if (!r.g && r.n >= 3 && d.n < 3 && !d.g) ekle(w, d.n < 2 ? 2 : 4, d.n < 2 ? "sedde" : "gunne", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
+      else if (!r.g && r.n === 2 && d.n < 2) ekle(w, 2, "sedde", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
+      else if (!r.g && r.n === 1 && d.n === 2 && "نموي".indexOf(r.h) < 0) ekle(w, 2, "sedde+", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
+      if (r.q && !d.q) ekle(w, 4, "kalkale", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
+    }
+    var ks = {}; z.slice(ilk, son + 1).forEach(function (x) { if (x[0] < 0 || x[1] < 0) return; var q = R[x[0]].w1, b = D[x[1]], k = ks[q] = ks[q] || { t0: 1e9, t1: 0 }; k.t0 = Math.min(k.t0, sn(b)); k.t1 = Math.max(k.t1, sn(b, 1)); });
+    var w0 = R[z[ilk][0]].w, w1 = R[z[son][0]].w1, KL = []; for (i = w0; i <= w1; i++) KL.push({ v: KE[i].v, i: KE[i].i, t0: ks[i] ? ks[i].t0 : null, t1: ks[i] ? ks[i].t1 : null });
+    H0.forEach(function (h) { h.v = KE[h.w].v; h.i = KE[h.w].i; delete h.w; }); H0.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
+    return { hata: H0, kelime: KL, uyum: uyum };
+  }
+  var X = { HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, karsilastir: karsilastir, ESIK: ESIK };
+  if (typeof module !== "undefined" && module.exports) module.exports = X; else G.HPOkuyus = X;
+})(typeof self !== "undefined" ? self : this);
