@@ -3,6 +3,7 @@
    HPSecSil({ baslik, liste: [{ ad, alt, soru, not }], secili, sil, yer }): listeden biri seçilir, "Emin misiniz?" diye sorulur; sil(sıra).
    HPIsaretSor({ baslik, ad, ornek, liste, dolu, kaydet, tasi }): yeni işaret mi, mevcut işaret mi taşınsın.
      liste: taşınabilecek işaretler [{ x: işaret, ad, alt, uzun: alt yazı ismin altına insin }]; boşsa yalnız ad sorulur. dolu: sınıra gelindi, yeni işaret birinin yerine geçer.
+     dinle: verilirse altta "Buradan dinle" düğmesi çıkar (Kur'an).
      kaydet(yazılan ad, yerine geçilecek işaret ya da null) · tasi(işaret)
    HPIsaretAna(x, tur, bitti, yer): işareti uygulamanın ana ekranına koyar / kaldırır; bitince bitti("kondu" ya da "kalkti").
      x: Risale-i Nur işareti, tur "K" ise Kur'an işareti (seçim işaretin kendi kaydında: an), tur "T" ise tek işaretli kitabın adı (isHz, isHk, isTs; seçim rk_ana_yer'de). Yedeğe girerler.
@@ -56,7 +57,7 @@
       e.stopPropagation(); if (!basildi && e.detail) return;
       var b = e.target.closest("button"); if (b && (b.dataset.sek || b.dataset.r)) return d.sec(b);
       if (b && b.disabled) return;
-      if (b && b.dataset.t) { d.basilan = b; bitir(); } else if (b || e.target === d) kapa();
+      if (b && b.dataset.t) { d.basilan = b; bitir(); } else if (b || e.target === d) { kapa(); if (b && b.dataset.e) d.ek(); }
     };
     d.onkeydown = function (e) { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); if (!d.querySelector("[data-t]").disabled) bitir(); } };
     document.addEventListener("keydown", tus); if (vv) vv.addEventListener("resize", klavye);
@@ -94,7 +95,8 @@
       (L.length ? '<span class="sek" role="tablist"><button type="button" role="tab" data-sek="yeni">Yeni işaret</button><button type="button" role="tab" data-sek="tasi">Mevcudu taşı</button></span>' : "") +
       '<label class="adK"><input maxlength="30" enterkeyhint="done" aria-label="İşaret adı">' + KALEM + '</label><small class="acik"></small>' +
       (L.length ? '<div class="liste" role="radiogroup">' + satirlar(L) + "</div>" : "") +
-      '<span><button type="button">Vazgeç</button><button type="button" class="k" data-t="1"></button></span>', "İşaret ekle", function () {
+      '<span><button type="button">Vazgeç</button><button type="button" class="k" data-t="1"></button></span>' +
+      (o.dinle ? '<span style="margin-top:8px"><button type="button" data-e="1">🎧 Buradan dinle</button></span>' : ""), "İşaret ekle", function () {
         var x = L[sec[sek]];
         if (sek === "tasi") o.tasi(x.x); else o.kaydet(inp.value.trim(), o.dolu ? x.x : null);
       });
@@ -116,6 +118,7 @@
       kay.textContent = tasi ? "Taşı" : o.dolu ? "Sil ve kaydet" : "Kaydet";
       kay.disabled = (tasi || !!o.dolu) && secili < 0;
     }
+    d.ek = o.dinle;
     d.sec = function (b) { if (b.dataset.sek) sek = b.dataset.sek; else sec[sek] = +b.dataset.r; ciz(); };
     ciz();
   };

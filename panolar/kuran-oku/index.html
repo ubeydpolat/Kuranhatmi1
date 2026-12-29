@@ -1908,10 +1908,12 @@ HPTon.uygula();
         : '<button class="d" data-i="koy" type="button">' + KRD + ' Buraya işaret koy</button>') +
       (hzBolebilir(v) ? '<button class="d acik" data-i="bol" type="button">✂ ' + esc(HZB.ad2) + " buradan başlasın</button>" +
         (HZB.ozel ? '<button class="d acik" data-i="bol0" type="button">↺ Bölmeyi ilk hâline döndür</button>' : "") : "") +
+      (window.koDinle && v % 1000 ? '<button class="d acik" data-i="dinle" type="button">🎧 Buradan dinle</button>' : "") +
       '<button class="d acik" data-i="x" type="button">Vazgeç</button></div>';
     d.onclick = function (e) {
       var b = e.target.closest("button"); if (e.target === d) return d.remove(); if (!b) return; d.remove();
-      if (b.dataset.i === "koy") { var eskiP = eski && isaretSayfa(eski); LS.set(ISK, v); isaretCiz(); if (eski) isaretYol(ayAdi(v), eskiP, isaretSayfa(v)); if (SERB && HZ) { var sf = a.closest(".sayfa"); LS.set("hz_serbest_isaret", JSON.stringify({ hz: HZ, tum: TUM ? 1 : 0, v: v, ad: HZ_SIMDI, p: sf ? +sf.dataset.p : 0, t: Date.now() })); }
+      if (b.dataset.i === "dinle") koDinle.basla(a);
+      else if (b.dataset.i === "koy") { var eskiP = eski && isaretSayfa(eski); LS.set(ISK, v); isaretCiz(); if (eski) isaretYol(ayAdi(v), eskiP, isaretSayfa(v)); if (SERB && HZ) { var sf = a.closest(".sayfa"); LS.set("hz_serbest_isaret", JSON.stringify({ hz: HZ, tum: TUM ? 1 : 0, v: v, ad: HZ_SIMDI, p: sf ? +sf.dataset.p : 0, t: Date.now() })); }
         if (TS) { var st = a.closest(".sayfa"); LS.set("ts_serbest_isaret", JSON.stringify({ ts: TS, v: v, ad: TS_AD, p: st ? +st.dataset.p : 0, t: Date.now() })); }
         if (SERB && HKQ) { var sk = a.closest(".sayfa"); LS.set("hk_serbest_isaret", JSON.stringify({ hk: HKQ, v: v, ad: ayAdi(v), p: sk ? +sk.dataset.p : 0, t: Date.now() })); } }
       else if (b.dataset.i === "sil") isaretSil();
@@ -1938,7 +1940,7 @@ HPTon.uygula();
       var y = { v: v, c: (sf && +sf.dataset.c) || C, ad: ad || yer, yer: yer, p: sf ? +sf.dataset.p : 0, t: Date.now() }; if (tasindi && cikan.an) y.an = cikan.an;   /* ana ekrandaki işaret taşınınca orada kalır */
       L2.push(y); isYaz(L2); isaretCiz(); if (!tasindi || !isaretYol(ad || yer, cikan.p, sf ? +sf.dataset.p : 0)) ipucu(soz);
     };
-    HPIsaretSor({ baslik: yer + (v % 1 || v % 1000 === 0 ? "" : ". ayet"), ornek: "İşaret adı (ör. Cuma Kehf)", dolu: L.length >= HPIsaretSon,
+    HPIsaretSor({ baslik: yer + (v % 1 || v % 1000 === 0 ? "" : ". ayet"), ornek: "İşaret adı (ör. Cuma Kehf)", dinle: window.koDinle && v % 1000 ? function () { koDinle.basla(a); } : null, dolu: L.length >= HPIsaretSon,
       liste: L.slice().reverse().map(function (x) { return { x: x, ad: x.ad, alt: x.ad !== x.yer ? x.yer : "Sayfa " + x.p }; }),
       kaydet: function (ad, yerine) { yaz(yerine, ad, "İşaret eklendi"); },
       /* kullanıcının verdiği isim kalır; sure ismi yeni yere göre değişir */
@@ -2149,10 +2151,10 @@ HPTon.uygula();
      Sonraki cüz alınamazsa (internet yok) cüz sonu kartı görünür. EK: { c: eklenen cüz, gr: sayfaları, n: eklenen sayfa sayısı } */
   var EK = null;
   function ekBasla(n) { EK = { c: C, gr: { length: n }, n: n, bekle: 0 }; setTimeout(ekBak, 900); }
-  function ekBak() {
+  function ekBak(hemen) {   /* hemen: okunan yere bakılmaz (dinleme eklenen sayfaların sonuna geldi) */
     var ek = EK; if (!ek || ek.bekle || !sayfalar.length) return;
     var i = sayfalar.map(function (x) { return x.el; }).indexOf(gorunen());
-    if (sayfalar.length - 1 - i > 4) return;
+    if (hemen !== true && sayfalar.length - 1 - i > 4) return;
     if (ek.n < ek.gr.length) { ekKoy(5); return; }
     if (ek.c >= 30) return;
     ek.bekle = 1; var c = ek.c + 1;
@@ -3297,6 +3299,8 @@ HPTon.uygula();
      Bugünün bölümü okunuyorsa (hks, hkm ile hesaplanır) sonda "✓ Okudum" (hp_hk_ok, kart ile aynı kayıt; hkk: yer anahtarı).
      hks (sıra) ve hkm (yıl-ay) ile başlığa dokununca ayın listesi açılır. */
   var HKQ = parseInt(q.get("hk") || "", 10), HKP = parseInt(q.get("hkp") || "30", 10); if (!(HKQ >= 1 && HKQ <= 30)) HKQ = 0; if (!(HKP >= 28 && HKP <= 30)) HKP = 30;
+  /* Husarî'den dinleme (dinle.js): yalnız ayetlerin mushaftaki numarasıyla dizildiği okumalarda. ekle: sonraki cüzün sayfalarını ister, gelecekse true */
+  if (!HZ && !TS && !HKQ) window.koAyet = { ad: ayAdi, ekle: function () { if (!EK || EK.c >= 30 && EK.n >= EK.gr.length) return false; ekBak(true); return true; } };
   var hkOlc = null;   /* okuma ölçümü: okunan Hizbü'l-Kur'an yeri */
   function yukleHK() {
     var ad = "Hizbü'l-Kur'an"; $("#bas").textContent = HKQ + ". bölüm"; document.title = HKQ + ". bölüm · " + ad;
@@ -4371,9 +4375,10 @@ HPTon.uygula();
 <script src="../oku/sure.js?v=20261229a"></script>
 <script src="../oku/takip.js?v=20261229a"></script>
 <script src="../oku/aile.js?v=20261226b"></script>
-<script src="../oku/silsor.js?v=20261229a"></script>
+<script src="../oku/silsor.js?v=20261230a"></script>
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261229t";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/bildirim.js?v=20261229b"></script>
+<script src="dinle.js?v=20261230a"></script>
 <script src="../oku/seskayit.js?v=20261229x"></script>
 <script src="../oku/guncel.js?v=20261229y"></script>
 </body>
