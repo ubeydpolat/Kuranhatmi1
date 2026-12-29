@@ -96,8 +96,8 @@
     return puan(p.lp, Math.max(0, t0), t1, kod(on + du + ar)) - puan(p.lp, Math.max(0, t0), t1, kod(on + dogru + ar));
   }
   /* hata cinsine göre en az puan farkı: dinleyenlerin "doğru" dediği gönüllü okuyuşlarda (RetaSy) çıkan boş uyarılara göre ayarlandı */
-  var ESIK = { harf: 9, harf2: 8, "harf-": 9, "harf+": 9, hareke: 6, "hareke-": 12, "hareke+": 9, kisa: 8, uzun: 8, med: 8, sedde: 8, "sedde+": 10, gunne: 8, ihfa: 8, iklab: 8, kalkale: 6 };
-  function esik(sv, tur, a, b) { return tur === "harf" && a.charAt(0) === "د" && b.charAt(0) === "ت" ? 16 : ESIK[tur === "harf" && sv === 2 ? "harf2" : tur] || 8; }   /* dal'ı te duyması dinleyicinin en sık yanılması */
+  var ESIK = { harf: 9, harf2: 8, "harf-": 9, "harf+": 9, hareke: 6, "hareke-": 16, "hareke+": 9, kisa: 8, uzun: 8, med: 8, sedde: 8, "sedde+": 10, gunne: 8, ihfa: 8, iklab: 8, kalkale: 6 };
+  function esik(sv, tur, a, b) { return tur === "harf" && /^(دت|وب)$/.test(a.charAt(0) + b.charAt(0)) ? 16 : ESIK[tur === "harf" && sv === 2 ? "harf2" : tur] || 8; }   /* dal'ı te, vav'ı be duyması dinleyicinin sık yanılması (vav ve yutulan hareke: kullanıcının "yanlış uyarı" işaretleri) */
   /* ikinci dinleyiş: aynı ses biraz ağırlaştırılıp yeniden dinletilir, orada da çıkmayan fark tesadüftür */
   var AGIR = .93;
   function agir(x) { var y = new Float32Array(Math.max(0, Math.floor(x.length / AGIR) - 2)); for (var i = 0; i < y.length; i++) { var p = i * AGIR, a = Math.floor(p), f = p - a; y[i] = x[a] * (1 - f) + x[a + 1] * f; } return y; }

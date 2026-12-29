@@ -4,6 +4,7 @@ dinleyici.onnx : HisnLabs Tajweed v2 (onnx/model-int8.onnx, değiştirilmedi), A
 ort.js, ort-wasm-simd-threaded.* : onnxruntime-web 1.31.1, MIT, https://github.com/microsoft/onnxruntime
 01.json … 30.json : ayetlerin kelime kelime okunuşu; quran-transcript (MIT, https://github.com/obadx/quran-transcript) ile üretildi
 cekirdek.js içindeki uyarı ölçüleri RetaSy "Quranic Audio Dataset" (CC BY 4.0) kayıtlarıyla ayarlandı, kayıtların kendisi burada yok: https://huggingface.co/datasets/RetaSy/quranic_audio_dataset
+anlat/, ses/ : yapay ses (Supertonic 3, M5) ile hazırlandı; gerçek bir kişinin sesi değildir
 
 AI Advisory Notice: This tool is an artificial-intelligence model that may make mistakes. It is intended for assistance only and must not be relied upon.
 It is not a replacement for a proficient, authorized teacher, because the Quran is only received through oral transmission (mushafahah).
