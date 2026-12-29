@@ -1257,7 +1257,6 @@
       var h = ust + gunBas(g) + gencDurum(g, V).map(satirY).join("") + gencTelafi(g, gunSay()).map(function (o) { return "<p><b>" + (o.ileri ? "⏭️" : "↩️") + "</b><span><b>" + esc(o.h_) + "</b>" + yerEk(o, " · ") + "<br>" + telafiY(o) + (o.e >= 30 ? " · " + dk(o.e) : "") + "</span><small>bugün</small></p>"; }).join("") + gunIci(g, gunSay()).h;
       h += gunListe(g);
       h += '<h4>Okuma hızı (sayfa başına)</h4><div class="gH">' + [[60, "1 dk"], [90, "1,5 dk"], [120, "2 dk"], [180, "3 dk"]].map(function (x) { return '<button type="button" data-hiz="' + x[0] + '" aria-pressed="' + (g.hiz === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>";
-      if (window.HPTelafi) h += HPTelafi.html(g);
       return h + '<div class="gH"><button type="button" data-cikar>Listeden çıkar</button></div>';
     }
     function yaz() {
@@ -1304,8 +1303,6 @@
         return soru("“" + kk + "” kişisinin Üç Aylar yeri, “" + bn.ad + "” adıyla sizin Üç Aylar yerlerinize de eklensin mi? Yer onda da kalır, uygulamasında değişiklik görmez. Siz geri alana kadar sürer.", "Ekle", function () { gonder({ islem: "vekil", ad: kk, kim: bn }); });
       }
       if (b.hasAttribute("data-vb")) return gonder({ islem: "vekilBirak", ad: acKisi });
-      if (b.hasAttribute("data-tl")) { HPTelafi.ekle(bul(acKisi), +b.getAttribute("data-tl")); return yaz(); }
-      if (b.hasAttribute("data-tlsor")) { HPTelafi.sor(bul(acKisi), b.getAttribute("data-tlsor") === "1"); return yaz(); }
       if (b.hasAttribute("data-goz")) { HPGunOz.sec("genc", b.getAttribute("data-goz") === "1"); return yaz(); }
       if (b.hasAttribute("data-hiz")) return gonder({ islem: "hiz", ad: acKisi, hiz: +b.getAttribute("data-hiz") });
       if (b.hasAttribute("data-cikar")) { var kim = acKisi; soru("“" + kim + "” takip listesinden çıkarılsın mı? Okuma ölçümleri silinir; hatimdeki yeri değişmez." + ((bul(kim).vk || []).length ? " Sizin yerlerinize eklenen Üç Aylar yeri sizden çıkar." : ""), "Çıkar", function () { acKisi = ""; gonder({ islem: "cikar", ad: kim }); }); }
