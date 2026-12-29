@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<script src="../oku/hata.js?v=20261225a"></script>
+<script src="../oku/titre.js?v=20261227a"></script>
+<!-- Hoca kaydı (2026-12-30, kullanıcı istedi): yapay sesin tecvidi öğrenmesi için seçilen 125 ayeti hoca bu sayfada okuyup kaydeder.
+     Uygulamanın hiçbir yerinde bağlantısı yoktur, yalnız adresi bilen açar. Ayetler: ayetler.json [sûre no, ayet no, sûre adı, metin].
+     Önce izin yazısı onaylanır. Kayıtlar yalnız bu telefonda durur (IndexedDB "hp-hoca-kayit"); hoca "Gönder" deyince hepsi tek mp3
+     olur, telefonun paylaşma ekranıyla kendisi gönderir. Dosyanın başındaki ID3 etiketinde (TXXX "hoca-kayit") izin bilgisi ve
+     L: [[sûre, ayet, bayt, saniye]] durur; dosya buna göre ayet ayet kesilir. Ses işlenmeden saklanır (isci.js).
+     Husarî'nin kaydı yalnız dinlemek içindir, kaynağından çalınır (kuran-oku/dinle.js ile aynı adres). -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3d2e">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../ikon/okuma-192.png">
+<title>Kur'an okuyuşu kaydı</title>
+<style>
+@font-face{font-family:"KuranYazi";src:url("../kuran-oku/scheherazade.woff2") format("woff2");font-display:swap}
+:root{color-scheme:light;--bg:#fff7ee;--kart:#fffdf8;--ink:#1d2a24;--soft:#5d5340;--yesil:#0f3d2e;--cizgi:#e3cfa9;--altin:#c9a24a;--kir:#b3261e;--vurgu:#17483a}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#152f28;--kart:#1d4538;--ink:#fffaf0;--soft:#ddd2b8;--cizgi:#3f6b5a;--kir:#e0574c;--vurgu:#ffe08a}}
+*{box-sizing:border-box;margin:0;min-width:0}[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:none;text-size-adjust:none}
+body{color:var(--ink);font:17px/1.5 system-ui,Roboto,"Segoe UI",sans-serif;min-height:100dvh}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+header{background:var(--yesil);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 18px 14px}
+h1{font-size:1.3rem;line-height:1.25}h2{font-size:1.08rem;color:var(--vurgu);margin:22px 0 8px}
+.en{max-width:640px;margin:0 auto}
+.ic{padding:18px 18px calc(30px + env(safe-area-inset-bottom))}
+.ic ol,.ic ul{padding-left:22px}.ic li{margin:6px 0}
+label.o{display:flex;gap:12px;align-items:flex-start;padding:10px 0}label.o input{flex:none;width:24px;height:24px;margin:1px 0 0;accent-color:#17694f}
+.ad{display:block;margin:16px 0 6px;font-weight:600}.ad input{display:block;width:100%;margin-top:6px;padding:12px 14px;border:1.5px solid var(--cizgi);border-radius:12px;background:var(--kart);font-weight:400}
+.an{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;padding:10px 18px;border:0;border-radius:14px;background:var(--altin);color:#1d2a24;font-weight:700}
+.an:disabled{opacity:.45}.ik{background:none;border:1.5px solid var(--cizgi);color:var(--ink);font-weight:600}
+.kn{color:var(--soft);font-size:.93rem;margin-top:10px}
+/* kayıt */
+#kay{display:flex;flex-direction:column;min-height:100dvh}
+#kay header .sr{display:flex;align-items:center;gap:8px}#kay header b{flex:1;font-size:1.02rem}
+#kay header button{min-height:44px;padding:6px 14px;border:1.5px solid rgba(255,255,255,.45);border-radius:12px;background:none;color:#fff;font-weight:600}
+.cu{height:6px;margin-top:10px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden}.cu i{display:block;height:100%;width:0;background:var(--altin)}
+#ay{flex:1;width:100%;padding:18px 18px 12px;text-align:center}
+#ay .bl{display:flex;align-items:center;justify-content:space-between}#ay .bl strong{font-size:1.1rem}
+#ay .ok{width:48px;height:48px;border:0;border-radius:50%;background:none;font-size:1.7rem;line-height:1;color:var(--vurgu)}#ay .ok:disabled{opacity:.25}
+#me{font:34px/2.05 KuranYazi,serif;margin:8px 0 12px;text-wrap:balance}
+#hu{display:inline-flex;align-items:center;min-height:44px;padding:6px 18px;border:1.5px solid var(--cizgi);border-radius:22px;background:none;font-weight:600}
+#alt{position:sticky;bottom:0;background:var(--kart);border-top:1px solid var(--cizgi);padding:12px 18px calc(14px + env(safe-area-inset-bottom));text-align:center}
+#du{min-height:1.5em;font-weight:600}#du.uy{color:var(--kir)}
+#ses{height:8px;margin:8px auto 12px;max-width:260px;border-radius:4px;background:var(--cizgi);overflow:hidden;visibility:hidden}#ses i{display:block;height:100%;width:100%;transform-origin:0 0;transform:scaleX(0);background:#2e9b72}
+.kaydeder #ses{visibility:visible}
+#bas{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:220px;min-height:64px;padding:8px 28px;border:0;border-radius:32px;background:var(--kir);color:#fff;font-weight:700;font-size:1.12rem}
+#bas:disabled{opacity:.6}#bas::before{content:"";width:18px;height:18px;border-radius:50%;background:#fff}.kaydeder #bas::before{border-radius:3px}
+#son{display:grid;grid-template-columns:1fr 1fr;gap:10px}#son .an:last-child{grid-column:1/-1}
+/* liste ve gönderme */
+.us{display:flex;align-items:center;gap:12px}.us button{min-width:48px;min-height:44px;border:0;background:none;color:#fff;font-size:1.6rem;line-height:1}
+#liL{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:14px 14px 40px}
+#liL button{display:flex;justify-content:space-between;gap:6px;min-height:48px;padding:10px 12px;border:1.5px solid var(--cizgi);border-radius:12px;background:var(--kart);text-align:left}
+#liL .v{border-color:#2e9b72}#liL .v::after{content:"✓";color:#2e9b72;font-weight:800}
+@media (max-height:620px){#me{font-size:28px}}
+</style>
+</head>
+<body>
+<section id="giris" hidden>
+  <header><div class="en"><h1>Kur'an okuyuşu kaydı</h1></div></header>
+  <div class="en ic">
+    <p>Bu sayfada 125 ayet sırayla karşınıza çıkar. Her birini okuyup kaydedersiniz. İstediğiniz zaman ara verip sonra kaldığınız yerden devam edebilirsiniz.</p>
+    <h2>Nasıl okunacak</h2>
+    <ul>
+      <li>Ağır ve tane tane, talim ettirir gibi, makamsız ya da çok sade okuyun.</li>
+      <li>Medleri, gunneleri, ihfa ve kalkaleyi baştan sona aynı ölçüde tutun.</li>
+      <li>Halılı, sessiz bir oda seçin. Telefon ağzınızdan bir karış uzakta, sabit dursun.</li>
+      <li>Her ayeti bir defa okumanız yeter. Yanlış olursa yeniden okuyun, eskisi silinir.</li>
+    </ul>
+    <h2>İzin yazısı</h2>
+    <p>Kur'an-ı Kerim okuyuşumun ses kaydını, yapay zekâ ile çalışan bir okuma sesinin eğitilmesi için kendi rızamla veriyorum.</p>
+    <ol>
+      <li>Kaydım, bilgisayarın Kur'an harflerini, mahreçlerini ve tecvidi öğrenmesi için kullanılabilir.</li>
+      <li>Eğitilen ses benim sesime benzeyebilir. Bu ses, okuma uygulamasındaki kitaplarda geçen ayetleri okutmak için kullanılabilir ve uygulamayı kullanan herkes tarafından dinlenebilir.</li>
+      <li>Uygulamada bu okuyuşun yapay zekâ ile yapıldığı yazılır.</li>
+      <li>Kaydım ve sesim başka bir iş için kullanılmaz, başkasına verilmez ve satılmaz.</li>
+      <li>İstediğim zaman vazgeçebilirim. Vazgeçersem kaydım silinir ve sesimle yapılan okuyuşlar uygulamadan kaldırılır.</li>
+      <li>Bu izin için ücret istemiyorum.</li>
+    </ol>
+    <label class="ad">Adınız soyadınız<input id="ad" autocomplete="name" maxlength="80"></label>
+    <label class="o"><input type="checkbox" id="iz"><span>İzin yazısını okudum, kabul ediyorum.</span></label>
+    <label class="o"><input type="checkbox" id="ya"><span>Adım uygulamada yazılsın. (İsteğe bağlı)</span></label>
+    <button type="button" class="an" id="gir" disabled>Ayetlere geç</button>
+    <p class="kn">Sesiniz ve adınız yalnız bu telefonda durur. Siz göndermeden kimseye gitmez.</p>
+  </div>
+</section>
+
+<section id="kay" hidden>
+  <header><div class="en"><div class="sr"><b id="say"></b><button type="button" id="lis">Liste</button><button type="button" id="gon">Gönder</button></div><div class="cu"><i></i></div></div></header>
+  <div id="ay" class="en">
+    <div class="bl"><button type="button" class="ok" id="onc" aria-label="Önceki ayet">‹</button><strong id="yer"></strong><button type="button" class="ok" id="snr" aria-label="Sonraki ayet">›</button></div>
+    <p id="me" lang="ar" dir="rtl"></p>
+    <button type="button" id="hu">Husarî'den dinle</button>
+    <p class="kn">Mahmûd Halîl el-Husarî, Muallim okuyuşu · Quran Foundation</p>
+  </div>
+  <div id="alt"><div class="en">
+    <p id="du" role="status"></p><div id="ses"><i></i></div>
+    <button type="button" id="bas">Kaydet</button>
+    <div id="son" hidden><button type="button" class="an ik" id="din">Kaydı dinle</button><button type="button" class="an ik" id="yen">Yeniden oku</button><button type="button" class="an" id="ile">Sonraki ayet</button></div>
+  </div></div>
+</section>
+
+<section id="liste" hidden>
+  <header><div class="en us"><button type="button" class="geri" aria-label="Geri">‹</button><h1>Ayet listesi</h1></div></header>
+  <div class="en" id="liL"></div>
+</section>
+
+<section id="gonder" hidden>
+  <header><div class="en us"><button type="button" class="geri" aria-label="Geri">‹</button><h1>Kaydı gönder</h1></div></header>
+  <div class="en ic">
+    <p id="gnY"></p><div id="gnD"></div>
+    <p class="kn" id="gnN" role="status"></p>
+    <h2>Vazgeçerseniz</h2>
+    <p class="kn">Bu telefondaki bütün ayet kayıtlarını silebilirsiniz.</p>
+    <button type="button" class="an ik" id="sil" style="margin-top:10px">Kayıtları sil</button>
+  </div>
+</section>
+<script src="kayit.js?v=20261230a"></script>
+</body>
+</html>
