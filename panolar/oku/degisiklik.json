@@ -1,4 +1,4 @@
-[
+[{"t":"2026-12-29T23:59","y":"Okuyuş kontrolünde bitmiş kontrolün sonucu duruyor, aynı kayıt yeniden dinlenmiyor (yalnız yöneticide)","git":"kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2026-12-29T23:35", "y": "Okuyuş kontrolünde “Doğrusunu dinle”ye 644 yeni kelime: uzatmalar ve karışan harfler (yalnız yöneticide)", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2026-12-29T23:05", "y": "Okuyuş kontrolü: durakta durunca idgam aranmıyor, durak yerindeki boş uyarılar azaldı (yalnız yöneticide)", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
 {"t":"2026-12-29T22:39","y":"Okuyuş kontrolünde yanlış kelimeyi yeniden okuyup denetletme (Tekrar oku) ve idgam hatası (yalnız yöneticide)","git":"kuran-oku/?iz=serbest&c=1&s=1"},
