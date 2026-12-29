@@ -140,7 +140,7 @@ async function sayfa(b, dev, adres, o) {
   const c = await b.newContext(Object.assign({}, dev, { serviceWorkers: "block", locale: "tr-TR", timezoneId: "Europe/Istanbul" })), yer = (o.yonet ? "yönetici:" : o.veri ? "dolu pano:" : o.pano ? "pano:" : "") + (adres || "(giriş)");
   if (o.pano) await c.addInitScript(() => { try { localStorage.setItem("hp_key", "denetim"); localStorage.setItem("mh_sifre", "denetim"); localStorage.setItem("hp_oku_ad", "Halil Örnek"); localStorage.setItem("hp_oku_yuklu", "1"); sessionStorage.setItem("hp_kur_gec", "1"); } catch (e) {} });
   await c.route("**/*", r => /^(http:\/\/127\.0\.0\.1|data:|blob:)/.test(r.request().url()) ? r.continue() : r.abort());
-  await c.route(/^https:\/\/okuma-ses\.[^/]+\/.*\.mp3/, r => r.fulfill({ status: 200, contentType: "audio/wav", headers: { "access-control-allow-origin": "*" }, body: SESSIZ }));
+  await c.route(/^https:\/\/(okuma-ses\.[^/]+|mirrors\.quranicaudio\.com)\/.*\.mp3/, r => r.fulfill({ status: 200, contentType: "audio/wav", headers: { "access-control-allow-origin": "*" }, body: SESSIZ }));
   if (o.veri) { const s = ornek.sunucuKur(process.env.ORNEK_YER);   /* her sayfaya kendi uydurma verisi: düğmeler bir şeyi silse de ötekiler etkilenmez */
     await c.route("https://script.google.com/**", r => { let j; try { j = s.cevap(r.request().postData() || "{}"); } catch (e) { j = { error: "HATA " + e.message }; }
       if (/^HATA|^auth$|Bilinmeyen işlem|is not |of undefined|of null/.test(j && j.error || "")) sorun(yer + (son ? " → “" + son + "” düğmesi" : ""), "sunucu hatası (" + ((/"op":"(\w+)"/.exec(r.request().postData()) || [])[1] || "") + "): " + j.error.slice(0, 160));
