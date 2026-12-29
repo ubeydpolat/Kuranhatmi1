@@ -156,7 +156,7 @@
     p.querySelector(".an").onclick = function () { koy("hp_ses_kayit_bil", "1"); p.kapat(); kaydet(); };
   }
   /* okuyuş kontrolü (okuyus.js): deneme, yalnız yöneticinin cihazında ve Kur'an kaydında */
-  function KONTROL() { return !!(al("hp_key") && d && d.a && /kitap-kuran\./.test(d.kp || "")); }
+  function KONTROL() { return !!(al("hp_key") && d && (d.a || yer().n) && /kitap-kuran\./.test(d.kp || "")); }
   /* ---------- uygulamanın içinden yöneticiye gönderme ---------- */
   var API = function () { return (window.HP_APILER || [])[0] || "https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec"; }, PARCA = 1499904;   /* 288 baytlık mp3 karelerinin katı */
   function BEN() { var a = al("hp_oku_ad"), k = null; if (a) return { ad: a, a: al("hp_oku_a") || "" }; try { k = JSON.parse(al("hp_ya_kim")); } catch (e) {} return { ad: k && k.ad ? String(k.ad) : "", a: "" }; }   /* mesaj.js ile aynı */
@@ -201,7 +201,7 @@
   var NOT = "Kime ve hangi uygulamadan gideceğini siz seçersiniz.", NOTG = "Yöneticiye uygulamanın içinden gider. “Paylaş”ta kişiyi siz seçersiniz.";
   function pencere() {
     if (!d.ad || /[\u0600-\u06ff]/.test(d.ad)) d.ad = yer().ad; if (!d.kp) d.kp = resim();   /* ilk sürümün kaydı */
-    var sf = Math.min(d.a, d.b), ss = Math.max(d.a, d.b);
+    if (!d.a && KONTROL()) d.a = d.b = yer().n; var sf = Math.min(d.a, d.b), ss = Math.max(d.a, d.b);
     var p = perde('<h3>Ses kaydınız hazır</h3><div class="kt"><div class="us"><img src="' + esc(new URL("../" + d.kp, KOK).href) + '" alt=""><div><b>' + esc(d.ad || "Okuma") + "</b><small>" + (d.a ? "Sayfa " + (sf === ss ? sf : sf + "-" + ss) + " · " : "") + new Date(d.z || Date.now()).toLocaleDateString("tr-TR", { day: "numeric", month: "long" }) + "</small></div></div>" +
       '<div class="cl"><button type="button" class="oy" aria-label="Dinle" disabled>' + OYNAT + '</button><div class="dl"><div class="cg" aria-hidden="true">' + cizgiler() + '</div><input type="range" min="0" max="1000" value="0" aria-label="Kaydın neresi"></div><time>' + dk(d.sn) + '</time></div></div><audio preload="metadata"></audio>' +
       '<div class="yg"><button type="button" class="an yo" disabled hidden>' + GON + 'Yöneticiye gönder</button><button type="button" class="an wa" disabled>' + PAY + 'Paylaş</button></div><p class="nt" role="status">' + NOT + '</p>' +
@@ -273,9 +273,15 @@
     else if (d && d.g) { sil(); kaydet(); }
     else if (!al("hp_ses_kayit_bil")) ilk(); else kaydet();
   }
+  /* şeritteki "Kontrol": son Kur'an kaydını paylaşılmış olsa da açar (mikrofon düğmesi paylaşılmış kaydı silip yenisine başlar) */
+  function kontrolAc() {
+    if (durum || gidiyor) { ipucu("Kayıt sürüyor. Bitirince kontrol edebilirsiniz."); return; }
+    d = d || oku(); if (d && d.bitti && KONTROL()) { pencere(); return; }
+    ipucu(d && d.bitti && !d.g ? "Son kaydınız Kur'an sayfasından değil. Kontrol için bu sayfayı okuyup kaydedin." : "Kontrol edilecek kayıt yok. Mikrofona dokunup bu sayfayı okuyun, bitince kontrol edilir.");
+  }
   function kur() {
     var st = document.createElement("style");
-    st.textContent = "@media(max-width:379px){#okKon .dnB:not([hidden])~button{padding-left:6px;padding-right:6px}}@media(max-width:359px){#okKon .dnB:not([hidden])~button.skB{width:30px;min-width:30px}}#okKon button.skB{flex:none;display:grid;place-items:center;padding:0!important;width:38px;min-width:34px;position:relative}#okKon .skB svg{width:20px;height:20px}#okKon.akar button.skB,html.skA #okKon button.skB{display:none}#okKon .skB.var::after{content:'';position:absolute;right:4px;top:4px;width:9px;height:9px;border-radius:50%;background:#e2574c}" +
+    st.textContent = "@media(max-width:379px){#okKon .dnB:not([hidden])~button{padding-left:6px;padding-right:6px}}@media(max-width:359px){#okKon .dnB:not([hidden])~button.skB{width:30px;min-width:30px}}#okKon button.skB{flex:none;display:grid;place-items:center;padding:0!important;width:38px;min-width:34px;position:relative}#okKon .skB svg{width:20px;height:20px}#okKon.akar button.skB,html.skA #okKon button.skB,#okKon.akar button.koB,html.skA #okKon button.koB{display:none}#okKon .skB.var::after{content:'';position:absolute;right:4px;top:4px;width:9px;height:9px;border-radius:50%;background:#e2574c}" +
       "#sesKay{--z:#fbf0d6;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:19;box-sizing:border-box;width:max-content;max-width:calc(100vw - 20px);border-radius:26px;border:1.5px solid #d9ad3f;background:var(--z);color:#245e4a;box-shadow:0 4px 16px rgba(0,0,0,.28);font:700 1rem/1.3 system-ui,sans-serif;direction:ltr;transition:bottom .25s}" +
       ":root[data-theme=dark] #sesKay{--z:#36493a;color:#f3e3b5}#okKon.acik~#sesKay{bottom:calc(66px + env(safe-area-inset-bottom))}html.sesA #sesKay{bottom:calc(92px + env(safe-area-inset-bottom))}" +
       "#sesKay .sr{display:flex;align-items:center;gap:8px;padding:5px 5px 5px 16px}#sesKay i{flex:none;width:13px;height:13px;border-radius:50%;background:#9a9a8c}#sesKay.kay i{background:#d23b30;box-shadow:0 0 0 calc(var(--v,0)*7px) rgba(210,59,48,.28)}#sesKay time{font-variant-numeric:tabular-nums;min-width:2.6em}#sesKay span{font-weight:600;font-size:.88rem}#sesKay span:empty{display:none}" +
@@ -294,7 +300,7 @@
     document.head.appendChild(st);
     var kon = document.getElementById("okKon"); d = oku();
     if (d && Date.now() - (d.z || 0) > (d.g ? 1 : 30) * 864e5) sil();   /* gönderilmiş kayıt bir gün, gönderilmemişi bir ay durur */
-    if (kon) { dug = document.createElement("button"); dug.type = "button"; dug.className = "skB"; dug.setAttribute("aria-label", "Sesimi kaydet"); dug.innerHTML = MIK; dug.onclick = function (e) { e.stopPropagation(); bas(); }; kon.appendChild(dug); }
+    if (kon) { dug = document.createElement("button"); dug.type = "button"; dug.className = "skB"; dug.setAttribute("aria-label", "Sesimi kaydet"); dug.innerHTML = MIK; dug.onclick = function (e) { e.stopPropagation(); bas(); }; kon.appendChild(dug); if (!RIS && al("hp_key") && /kitap-kuran\./.test(resim())) { var kb = document.createElement("button"); kb.type = "button"; kb.className = "koB"; kb.textContent = "Kontrol"; kb.setAttribute("aria-label", "Okuyuşumu kontrol et"); kb.onclick = function (e) { e.stopPropagation(); kontrolAc(); }; kon.appendChild(kb); } }
     if (d && !d.bitti && destek) { if (!d.sn) sil(); else if (d.hz) durum = "dur"; else { d.bitti = 1; yaz(); } }   /* yarım kalan kayıt */
     ciz(); if (durum === "dur") haber("Yarım kalan ses kaydınız duruyor. Devam edebilir ya da bitirebilirsiniz.", 7);
     if (window.HPSes && destek) HPSes.al().addEventListener("play", function () { if (durum === "kay") duraklat("Sesli okuma başladı, kaydınız duraklatıldı."); });
