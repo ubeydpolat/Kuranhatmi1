@@ -962,11 +962,14 @@ const HatimYerAl = (function () {
     const ad = adTemiz(b.ad); if (!ad || ad.length < 2) return { ok: true };
     const yeni = !!b.yeni, kayitsiz = !!b.kayitsiz, k = hsLow(ad);
     const gun = Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyyMMdd'), c = CacheService.getScriptCache(), ck = 'gr_' + gun + '_' + Utilities.base64EncodeWebSafe(k).slice(0, 80) + (yeni ? '_y' : '');
-    if (c.get(ck)) return { ok: true };
-    c.put(ck, '1', 21600);
+    /* y: uygulama nasıl açılıyor (p: Android uygulaması yüklü, a: ana ekrana eklenmiş, t: tarayıcı), v: Android uygulamasının sürümü */
+    const y = /^[pat]$/.test(String(b.y || '')) ? String(b.y) : '', v = y === 'p' && /^\d{1,4}(\.\d{1,4}){0,3}$/.test(String(b.v || '')) ? String(b.v) : '';
+    const sayildi = !!c.get(ck), cy = ck + '_' + y;
+    if (sayildi && (!y || c.get(cy))) return { ok: true };
+    c.put(ck, '1', 21600); if (y) c.put(cy, '1', 21600);
     return IC.kilitle_(() => {
       const M = girisOku_(), now = new Date().toISOString(), x = M[k] || { ad: ad, ilk: now, n: 0 };
-      x.ad = ad; x.son = now; x.n = (x.n || 0) + 1; x.ks = kayitsiz ? 1 : 0; M[k] = x;
+      x.ad = ad; x.son = now; if (!sayildi) x.n = (x.n || 0) + 1; if (y) { x.yk = x.yk || {}; x.yk[y] = v ? { t: now, v: v } : { t: now }; } x.ks = kayitsiz ? 1 : 0; M[k] = x;
       const sinir = Date.now() - 90 * 864e5;   /* 90 günden eski girişler silinir */
       Object.keys(M).forEach(y => { if (Date.parse(M[y].son) < sinir) delete M[y]; });
       girisDosyasi_(true).setContent(JSON.stringify(M));
@@ -992,6 +995,14 @@ const HatimYerAl = (function () {
       girisDosyasi_(true).setContent(JSON.stringify(M));
       return { ok: true };
     });
+  }
+  /* Bugün → "Uygulamayı kullananlar": son 90 günde girenler [{ ad, y: p | a | t | '' (henüz bilinmiyor), v }]; birden çok telefonu olanda en ileri olan (p, a, t) sayılır */
+  function kullanan_() {
+    const M = girisOku_(), sinir = Date.now() - 90 * 864e5;
+    return Object.keys(M).filter(k => Date.parse(M[k].son) >= sinir).map(k => {
+      const Y = M[k].yk || {}, y = ['p', 'a', 't'].filter(z => Y[z] && Date.parse(Y[z].t) >= sinir)[0] || '';
+      return { ad: M[k].ad, y: y, v: (y && Y[y].v) || '' };
+    }).sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
   }
   /* Bilgi ekranı listesi: talepler + son 3 günün girişleri (oturum varsa giriş-çıkış saati ve süresiyle) ve "Okudum" işaretleri, en yeni üstte */
   function bilgiListe_() {
@@ -1141,6 +1152,7 @@ const HatimYerAl = (function () {
       const f = dosya_('dosya_talep_arsiv_' + n, arsivAd_(n));
       return { liste: f ? JSON.parse(f.getBlob().getDataAsString('UTF-8')) : [], eski: n > 1 };
     }
+    if (b.op === 'talepListe' && b.kullanan) return { kullanan: kullanan_() };
     if (b.op === 'talepListe') return { liste: bilgiListe_(), eski: arsivSay_() > 0 };
     return IC.kilitle_(() => {
       let L = talepOku_(true); const id = String(b.id || ''), x = L.filter(t => t.id === id)[0];

@@ -137,13 +137,27 @@
   var mod = "kendi", baskaAd = "", baskaTel = "", kayitsizKim = null, kimTamam = false;
   try { kayitsizKim = JSON.parse(LSg("hp_ya_kim") || "null"); } catch (e) {}
   /* Giriş bildirimi: uygulamayı açan kişi günde bir kez panoların bilgi ekranına (Hareketler) yazılır */
+  /* Uygulama nasıl açılıyor: p Android uygulaması telefonda yüklü (v: sürümü), a ana ekrana eklenmiş, t yalnız tarayıcı. Yönetici Bugün → "Uygulamayı kullananlar"da görür */
+  var ANDROID = "io.github.ubeydpolat.okuma";
+  function acilis() {
+    var tam = navigator.standalone === true || ["fullscreen", "standalone", "minimal-ui"].some(function (m) { return matchMedia("(display-mode: " + m + ")").matches; });
+    try { if (document.referrer.indexOf("android-app://" + ANDROID) === 0) sessionStorage.setItem("hp_android", "1"); } catch (e) {}
+    var twa = false; try { twa = sessionStorage.getItem("hp_android") === "1"; } catch (e) {}
+    var yok = { y: twa ? "p" : tam ? "a" : "t", v: "" };
+    if (!navigator.getInstalledRelatedApps) return Promise.resolve(yok);
+    return Promise.race([navigator.getInstalledRelatedApps(), new Promise(function (c) { setTimeout(c, 3000); })]).then(function (A) {
+      var u = (A || []).filter(function (x) { return x.platform === "play" && x.id === ANDROID; })[0];
+      if (u) return { y: "p", v: u.version || "" };
+      return yok.y === "t" && (A || []).some(function (x) { return x.platform === "webapp"; }) ? { y: "a", v: "" } : yok;
+    }).catch(function () { return yok; });
+  }
   function girisBildir(yeni, tel) {
     if (window.HPMetin && HPMetin.ONIZLEME) return;
     var ad = kayitli() ? LSg("hp_oku_ad") : (kayitsizKim && kayitsizKim.ad) || "";
     if (!ad) return;
     var d = new Date(), gun = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(), im = gun + "|" + ad + (yeni ? "|y" : "");
     if (!yeni && LSg("hp_gr_son") === im) return;
-    cagir("talepGiris", { ad: ad, yeni: yeni ? 1 : 0, tel: yeni ? tel || "" : "", kayitsiz: kayitli() ? 0 : 1 }).then(function (j) { if (j && j.ok && !yeni) LSs("hp_gr_son", im); }, function () {});
+    acilis().then(function (A) { return cagir("talepGiris", { ad: ad, yeni: yeni ? 1 : 0, tel: yeni ? tel || "" : "", kayitsiz: kayitli() ? 0 : 1, y: A.y, v: A.v }); }).then(function (j) { if (j && j.ok && !yeni) LSs("hp_gr_son", im); }, function () {});
   }
   window.HPGirisBildir = function () { girisBildir(false); };
   setTimeout(function () { girisBildir(false); }, 2500);
