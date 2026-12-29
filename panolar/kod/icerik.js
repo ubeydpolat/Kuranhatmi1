@@ -82,13 +82,13 @@ function icerikBak(sorun, not) {
 
   /* 5. Ses: listedeki her sayfanın kelime zamanları var, sırası düzgün, kelimenin yeri sayfada */
   const L = oku("risale-oku/ses/liste.json"), yer = L.yer || [];
-  Object.keys(L).filter(k => k !== "yer").forEach(k => {
+  Object.keys(L).filter(k => k !== "yer" && k !== "ek").forEach(k => {
     const yok = [], boz = [], kay = [], sf = {}; let Y = null; if (!K[k]) return sorun("risale-oku/ses/liste.json", k + ": böyle bir kitap yok"); K[k].sayfalar.forEach(s => { sf[s.s] = s.m; });
     if (yer.indexOf(k) >= 0) { Y = {}; try { const H = oku("risale-oku/ses/" + k + "/yer.json"); Object.keys(H).forEach(a => { Y[H[a][0]] = 1; }); } catch (e) { sorun("risale-oku/ses/" + k, "yer.json yok ya da bozuk"); } }
     L[k].forEach(s => {
       const y = "risale-oku/ses/" + k + "/" + s + ".json"; if (!var_(y)) { if (!Y || Y[s]) yok.push(s); return; }   /* kapak gibi Osmanlıcada karşılığı olmayan sayfa çalınmaz */
       let Z; try { Z = oku(y).k; } catch (e) {} if (!Array.isArray(Z) || !Z.length || Z.some((z, i) => !(z[4] >= z[3]) || (i && z[3] < Z[i - 1][3] - 1))) return boz.push(s);
-      if (Z.some(z => { const p = (sf[yer.indexOf(k) >= 0 ? z[6] : s] || [])[z[0]]; return p == null || z[1] + z[2] > p.length; })) kay.push(s);
+      if (Z.some(z => { const p = (sf[z[6] || s] || [])[z[0]]; return p == null || z[1] + z[2] > p.length; })) kay.push(s);
     });
     if (yok.length) sorun("risale-oku/ses/" + k, "kelime zamanları dosyası olmayan sesli sayfalar: " + kisa(yok));
     if (boz.length) sorun("risale-oku/ses/" + k, "kelime zamanları bozuk sayfalar: " + kisa(boz));

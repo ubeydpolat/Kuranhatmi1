@@ -160,7 +160,8 @@
       if (sahip || d !== x) return;
       var n = sonrasi(j[d.k] || [], d.s);
       if (!n) { bitir(); return; }
-      d.s = n; yukle(adres(d)); cal(); kilitEkrani(); ciz();
+      var e = ((j.ek || {})[d.k.replace(/^os/, "")] || {})[n], bas = e && Math.abs((a.duration || 0) - e[0]) < 1 ? e[1] : 0;   /* cümlenin devamı önceki kaydın sonunda okundu (dinle.js: ekBas) */
+      d.s = n; yukle(adres(d), bas); cal(); kilitEkrani(); ciz();
     }).catch(function () { ciz(); });
   }
   function kilitEkrani() {
