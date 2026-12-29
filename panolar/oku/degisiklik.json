@@ -1,4 +1,5 @@
-[{"t": "2026-12-29T18:26", "y": "Sesli okumada ayetlerin uzatmaları ve şeddeleri düzeltildi", "git": "risale-oku/?k=sozler&s=373"},
+[{"t": "2026-12-29T18:39", "y": "Okuyuş kontrolü: hatalı harf kelimenin içinde işaretlenir, yalnız o kelime dinlenir (yalnız yöneticide)", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
+{"t": "2026-12-29T18:26", "y": "Sesli okumada ayetlerin uzatmaları ve şeddeleri düzeltildi", "git": "risale-oku/?k=sozler&s=373"},
 {"t": "2026-12-29T18:35", "y": "Asâ-yı Mûsâ, Kastamonu ve Sikke'nin sesli okuması düzeltildi: c ve s-h sesleri, sayfa sonunda bölünen cümleler, kısa cümleler arasındaki duraklama", "git": "risale-oku/?k=asa&s=104"},
 {"t": "2026-12-29T17:09", "y": "Şualar'ın sesli okuması düzeltildi: kelime sonundaki c ve s-h sesleri, sayfa sonunda bölünen cümleler, kısa cümleler arasındaki duraklama", "git": "risale-oku/?k=sualar&s=271"},
 {"t": "2026-12-29T17:03", "y": "Okuyuş kontrolü: hocadan dinleme, uyarıya geri bildirim, gidişat (yalnız yöneticide)", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
