@@ -80,6 +80,7 @@
     ".yonK .kD{box-sizing:border-box;flex:0 0 100%;border:1.5px solid #d9ad3f;border-radius:12px;background:var(--kart);padding:4px 12px 8px}.yonK .ls>.kD{margin:8px 12px;width:auto}.yonK .kD .ad,.yonK .isA .kD .ad{display:flex;width:100%;border:0;border-radius:0;background:transparent;color:var(--ink);font:800 1rem/1.3 system-ui,sans-serif;text-align:left;padding:8px 0;cursor:pointer}.yonK .kD .ad span{flex:1;min-width:0;overflow-wrap:anywhere}.yonK .kD .bs{display:flex;align-items:center;gap:12px;padding:6px 0}.yonK .kD .bs .ad{flex:1;min-width:0;width:auto}.yonK .kD .pb,.yonK .isA .kD .pb{flex:none;border:2px solid #d9ad3f;border-radius:99px;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);font:700 .86rem/1.2 system-ui,sans-serif;padding:10px 13px;cursor:pointer}" +
     ".yonK .kD p{display:flex;gap:10px;margin:0;padding:5px 0;border-top:1px solid var(--cizgi);font-size:.92rem;line-height:1.35}.yonK .kD p b{flex:none;min-width:44px;font-weight:700}.yonK .kD p span{flex:1;min-width:0;overflow-wrap:anywhere}.yonK .kD p small{flex:none;color:var(--soft);font-weight:700}";
   css.textContent += ".yonK .kD h4{margin:12px 0 4px}.yonK .kD p b{min-width:0}.yonK .gH{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.yonK .gH button{border:1px solid var(--cizgi);border-radius:99px;background:var(--kart);color:var(--ink);font:600 .86rem/1.2 system-ui,sans-serif;padding:9px 13px;cursor:pointer}.yonSoru .gH{display:flex;gap:6px;margin-bottom:8px}.yonK .gH a,.yonSoru .gH button{border:1px solid var(--cizgi);border-radius:99px;background:var(--kart);color:var(--ink);font:600 .86rem/1.2 system-ui,sans-serif;padding:9px 13px;cursor:pointer;text-decoration:none}.yonK .gA{margin:2px 0 10px}.yonK .blA .gA{margin:14px 0 0}.yonK .gA a,.yonK .gA button{flex:1;text-align:center;padding:11px 13px}.yonK .gA button[disabled]{opacity:.55;cursor:default}.yonSoru .gM{width:100%;box-sizing:border-box;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--cizgi);background:var(--bg);color:var(--ink);margin:0 0 12px;resize:vertical}.yonSoru p small{color:var(--soft)}.yonSoru .d a{border-radius:999px;padding:12px 16px;font:650 .98rem/1 system-ui,sans-serif;border:1px solid var(--yesil);color:var(--ink);text-decoration:none}.yonSoru .gH button[aria-pressed=true],.yonK .gH button[aria-pressed=true]{border-color:#d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}";
+  css.textContent += ".yonK .kD .gnU{display:flex;gap:10px;color:var(--ink)}.yonK .gnU span,.yonK .gnB .n{flex:1;min-width:0}.yonK .gnU em,.yonK .gnB em{flex:none;font-style:normal;font-weight:700}.yonK .gnB{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:6px 0 0;padding:10px 12px;border:1px solid var(--cizgi);border-radius:12px;background:var(--bg);color:var(--ink);font:700 .95rem/1.3 system-ui,sans-serif;text-align:left;cursor:pointer}.yonK .gnB small{display:block;margin-top:2px;font-weight:400;font-size:.86rem;color:var(--soft);overflow-wrap:anywhere}.yonK .gnB .o{flex:none;width:10px;text-align:center;transition:transform .15s}.yonK .gnB[aria-expanded=true]{border-color:#d9ad3f;border-radius:12px 12px 0 0}.yonK .gnB[aria-expanded=true] .o{transform:rotate(90deg)}.yonK .gnB[disabled]{cursor:default;opacity:.7}.yonK .gnD{border:1px solid #d9ad3f;border-top:0;border-radius:0 0 12px 12px;padding:2px 12px 4px}.yonK .gnD[hidden]{display:none}.yonK .gnD p:first-child{border-top:0}";
   css.textContent += ".yonK .tsN{margin:6px 4px 0;font-size:.84rem;color:var(--soft)}.yonK .tsN:empty{display:none}.yonK .tsN a{color:inherit}.yonK .tsK{flex:none;width:24px;height:24px;box-sizing:border-box;border:2px solid #d9ad3f;border-radius:7px;font:800 .95rem/20px system-ui,sans-serif;text-align:center}.yonK .ks[disabled] .tsK{opacity:.35}.yonK .dg button[disabled]{opacity:.5;cursor:default}.yonK textarea.gM{width:100%;box-sizing:border-box;resize:vertical}";
   css.textContent += ".yonK .tsU{margin:0 0 8px}.yonSoru .gH{flex-wrap:wrap}.yonSoru .mkD{display:grid;grid-template-columns:1fr 1fr}.yonSoru .mkD>*{text-align:center}.yonSoru>div{max-height:100%;overflow:auto;box-sizing:border-box}.tsU button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tsA .gH{margin:8px 0 0}.yonSoru .tsA{margin:-4px 0 14px}.yonSoru .tsA input.ara{font:inherit;font-size:1rem;padding:10px 12px;border-radius:12px;border:1px solid var(--cizgi);background:var(--bg);color:var(--ink)}.tsA button[disabled]{opacity:.5;cursor:default}.tsA small{display:block;margin:6px 4px 0;font-size:.84rem;color:var(--soft)}.tsA small:empty{display:none}.tsA input.ara{width:100%;box-sizing:border-box;margin:8px 0 0}";
   document.head.appendChild(css);
@@ -1116,14 +1117,16 @@
     return e === gun - 1 ? (bg ? "dünün yeri" : "bir önceki günün yeri") : new Date(e * 864e5).toLocaleDateString("tr-TR", { day: "numeric", month: "long", timeZone: "UTC" }) + " yeri";
   }
   var baskaGun = function (t) { var b = gunSay(); return t.ge && (t.ge < b || t.gs > b) ? gecmisYer(t.gs, t.ge, b) : ""; };   /* "Okudum" hareketi başka günün yerineyse adı */
+  /* ölçüm ile "Okudum" işaretinin aynı yere ait olduğunu bulan anahtar; gencOkd → [{ z: işaret, s: yerin ilk günü, a: anahtar }] */
+  var gencAnah = function (p, y) { return (/^kuran/.test(p) ? "kuran" : p) + "|" + (y.charAt(0) === "k" && /^kuran/.test(p) ? y.slice(1).split(".")[0] + y.slice(y.indexOf(".")) : y); };
+  var gencOkd = function (g) { return (g.okd || []).map(function (z) { var m = /^(?:[kcu]|hk.*_)(\d+)/.exec(z.id); return { z: z, s: m ? Math.min(+m[1], z.e) : z.e, a: gencAnah(z.pano, /^k\d/.test(z.id) ? "k" + z.e + z.id.slice(z.id.indexOf(".")) : z.id) }; }); };
   /* o gün okunan ya da işaretlenen başka günün yerleri: süresi daha önce bitmiş (sonradan okuyan) ya da henüz başlamamış (ileri: önceden okuyan) → [{ p, h_, yer, ne, k, e, ileri }] */
   function gencTelafi(g, gun) {
     var AD = {}, M = {}, out = []; HTM.forEach(function (x) { AD[x[0]] = x[1]; });
-    var anah = function (p, y) { return (/^kuran/.test(p) ? "kuran" : p) + "|" + (y.charAt(0) === "k" && /^kuran/.test(p) ? y.slice(1).split(".")[0] + y.slice(y.indexOf(".")) : y); };
     g.K.forEach(function (r) { if (r.pano !== "baska" && (r.ge < gun || r.gs > gun) && gunSay(r.b) <= gun) { var k = r.pano + "|" + r.y; (M[k] = M[k] || []).push(r); } });
-    var OKD = (g.okd || []).map(function (z) { var m = /^(?:[kcu]|hk.*_)(\d+)/.exec(z.id); return { z: z, s: m ? Math.min(+m[1], z.e) : z.e, a: anah(z.pano, /^k\d/.test(z.id) ? "k" + z.e + z.id.slice(z.id.indexOf(".")) : z.id) }; }).filter(function (x) { return (x.z.e < gun || x.s > gun) && x.z.t; }), gor = {};
+    var OKD = gencOkd(g).filter(function (x) { return (x.z.e < gun || x.s > gun) && x.z.t; }), gor = {};
     Object.keys(M).forEach(function (k) {
-      var R = M[k], B = R.filter(function (r) { return gunSay(r.b) === gun; }), sn = B.reduce(function (a, r) { return a + r.e; }, 0), r = R[0], a = anah(r.pano, r.y); if (!B.length) return;
+      var R = M[k], B = R.filter(function (r) { return gunSay(r.b) === gun; }), sn = B.reduce(function (a, r) { return a + r.e; }, 0), r = R[0], a = gencAnah(r.pano, r.y); if (!B.length) return;
       var is = OKD.some(function (x) { return x.a === a; }), o = gencOlc(R, g.hiz), dedi = o.ok || is; if (sn < 30 && !dedi) return;
       gor[a] = 1; out.push({ p: r.pano, h_: AD[r.pano] || "Hatim", yer: r.yer, sy: o.n, ne: gecmisYer(r.gs, r.ge, gun), k: o.yeter && (o.son || dedi) ? "ok" : dedi ? "olc" : "az", e: sn, dedi: dedi, ileri: r.gs > gun });
     });
@@ -1186,7 +1189,7 @@
     return out;
   }
   function gencler() {
-    var d = katman("Gençler"), gv = d.querySelector(".gv"), us = d.querySelector(".ust"), ic, V = {}, G = null, TEL = {}, hata = 0, acKisi = "", kal = HTM.length + 1;
+    var d = katman("Gençler"), gv = d.querySelector(".gv"), us = d.querySelector(".ust"), ic, V = {}, G = null, TEL = {}, hata = 0, acKisi = "", acGun = {}, kal = HTM.length + 1;
     try { V = JSON.parse(LSg("hp_istat") || "{}") || {}; } catch (e) {}
     gv.innerHTML = '<div class="ic"></div>'; ic = gv.firstChild; document.body.appendChild(d);
     var yn = document.createElement("span"); yn.className = "yen"; yn.setAttribute("role", "status"); yn.setAttribute("aria-label", "Yenileniyor"); us.appendChild(yn);
@@ -1216,15 +1219,43 @@
       }).sort(function (a, b) { return a.ad.localeCompare(b.ad, "tr"); });
       topluSms(K, [["Hatırlatma", "Selamün aleyküm.\nOkuma yerinizi hatırlatmak isterim. Müsait olduğunuzda okuyabilirsiniz.\nAllah kabul etsin."], ["Teşvik", "Selamün aleyküm.\nOkumalarınız için teşekkür ederim. Allah devamını nasip etsin.\nAllah kabul etsin."], ["Boş", "", 1]]);
     }
+    /* ---- gün gün okumalar: bugün açık durur, geçmiş günler dokununca açılan düğmedir ----
+       Okuma, okunduğu güne; "Okudum" işareti günlük yerde yerin kendi gününe, haftalık / aylık yerde işaretlendiği güne yazılır. */
+    function gunIci(g, gun) {   /* → { sn: o günkü süre, yer: okuduğu yerler, h: ayrıntı } */
+      var R = g.K.filter(function (r) { return gunSay(r.b) === gun; }).sort(function (a, b) { return b.b - a.b; }), sn = 0, AD = {}, M = {}, SI = [], h = "";
+      HTM.forEach(function (x) { AD[x[0]] = x[1]; });
+      var ucY = (g.uc && g.uc.y) || (V.ucaylar ? yerAdlari("ucaylar", yerleri({ ucaylar: V.ucaylar }, g.ad)) : "");   /* ölçümde "Üç Aylar yerleriniz" yazar: yerin kendi adı konur */
+      var ad = function (p, y) { return p === "baska" ? "Hatim yeri dışında · " + y : (AD[p] || "Hatim") + (p === "ucaylar" ? (ucY ? " · " + ucY : "") : y ? " · " + y : ""); };
+      var ekle = function (a, ne) { if (!M[a]) { M[a] = []; SI.push(a); } if (M[a].indexOf(ne) < 0) M[a].push(ne); };
+      R.forEach(function (r) {
+        var o = gencOlc([r], g.hiz), z = dokum(o), a = ad(r.pano, r.yer), ne = r.pano !== "baska" && (r.ge < gun || r.gs > gun) ? gecmisYer(r.gs, r.ge, gun) : ""; sn += r.e; ekle(a, ne);
+        h += "<p><span><b>" + saat(r.b) + "–" + saat(r.s) + "</b> · " + esc(a) + (ne ? " · " + ne : "") + "<br>" + dk(r.e) + " okudu" + (o.n ? " · " + o.gor + "/" + o.n + " sayfa" : "") + (r.ok ? " · Okudum dedi" : "") + (z ? " · " + z : "") + "</span></p>";
+      });
+      if (gun !== gunSay()) gencOkd(g).forEach(function (x) {   /* bugünün işaretleri üstteki durum satırlarındadır */
+        var tg = x.z.t ? gunSay(x.z.t) : 0; if ((x.s === x.z.e ? x.z.e : tg) !== gun || R.some(function (r) { return r.ok && gencAnah(r.pano, r.y) === x.a; })) return;
+        var a = x.z.pano === "kuran" ? "Kur'an" + (x.z.yer ? " · " + x.z.yer : "") : ad(x.z.pano, x.z.yer || ""); if (!R.some(function (r) { return gencAnah(r.pano, r.y) === x.a; })) ekle(a, "");
+        h += "<p><b>☑️</b><span>" + esc(a) + "<br>“Okudum” dedi" + (tg && tg !== gun ? " (" + tarih(x.z.t) + " günü işaretledi)" : "") + "</span></p>";
+      });
+      return { sn: sn, h: h, yer: SI.map(function (a) { var N = M[a].filter(Boolean); return esc(a) + (N.length ? N.length < M[a].length ? " + " + N.join(", ") : " (" + N.join(", ") + ")" : ""); }).join("<br>") };
+    }
+    function gunBas(g) { var sn = g.K.reduce(function (a, r) { return a + (gunSay(r.b) === gunSay() ? r.e : 0); }, 0); return '<h4 class="gnU"><span>Bugün</span>' + (sn ? "<em>" + dk(sn) + "</em>" : "") + "</h4>"; }
+    function gunListe(g) {
+      var b = gunSay(), ilk = Math.max(b - 40, g.K.reduce(function (a, r) { return Math.min(a, gunSay(r.b)); }, gunSay(g.t))), L = [], E = [], x, n;
+      for (n = b - 1; n >= ilk; n--) { x = gunIci(g, n); if (b - n <= 7) L.push(satir(n, x)); else if (x.h) E.push(satir(n, x)); }   /* son 7 gün boş olsa da yazılır, daha eskilerden yalnız kaydı olanlar */
+      function satir(n, x) {
+        var ad = n === b - 1 ? "Dün" : new Date(n * 864e5).toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long", timeZone: "UTC" }), ac = !!acGun[n];
+        return '<button type="button" class="gnB" data-gun="' + n + '"' + (x.h ? ' aria-expanded="' + ac + '"' : " disabled") + '><span class="n">' + ad + "<small>" + (x.h ? x.yer : "Uygulamada okuduğu görülmedi") + "</small></span>" + (x.sn ? "<em>" + dk(x.sn) + "</em>" : x.h ? "<em>☑️</em>" : "") + '<span class="o">' + (x.h ? "›" : "") + "</span></button>" + (x.h ? '<div class="gnD"' + (ac ? "" : " hidden") + ">" + x.h + "</div>" : "");
+      }
+      if (!L.length) return "<p><span>Takip bugün başladı.</span></p>";
+      return "<h4>Önceki günler</h4>" + L.join("") + (E.length ? (acGun.eski ? E.join("") : '<div class="gH"><button type="button" data-eski>Daha eski günler (' + E.length + ")</button></div>") : "");
+    }
     function ayrinti(g) {
       var tel = TEL[fold(g.ad)], ust = '<div class="gH gA">' + (tel ? '<a href="tel:+90' + tel + '">📞 Ara</a>' : '<button type="button" disabled>📞 Telefonu yok</button>') + '<button type="button" data-mesaj>💬 Mesaj</button></div>', vk = g.vk || [], uc = V.ucaylar && yerleri({ ucaylar: V.ucaylar }, g.ad).length;
       /* Üç Aylar yeri yöneticinin yerlerine de eklenir (gençte de kalır); eski sunucu vk göndermez */
       if (vk.length) ust += '<div class="gH" style="margin-bottom:8px"><button type="button" data-vb>↩ Kendi yerlerimden çıkar</button></div><p><span>📖 Üç Aylar yeri sizde de görünüyor: ' + vk.map(function (y) { return esc(y.y); }).join(", ") + "</span></p>";
       else if (g.vk && uc) ust += '<div class="gH" style="margin-bottom:8px"><button type="button" data-vk>📖 Yerini ben de okuyayım</button></div>';
-      var h = ust + gencDurum(g, V).map(satirY).join("") + gencTelafi(g, gunSay()).map(function (o) { return "<p><b>" + (o.ileri ? "⏭️" : "↩️") + "</b><span><b>" + esc(o.h_) + "</b>" + yerEk(o, " · ") + "<br>" + telafiY(o) + (o.e >= 30 ? " · " + dk(o.e) : "") + "</span><small>bugün</small></p>"; }).join(""), P = {}; HTM.forEach(function (x) { P[x[0]] = x[1] + " · "; });
-      var R = g.K.slice().sort(function (a, b) { return b.b - a.b; }).slice(0, 12);
-      h += "<h4>Son okumalar</h4>" + (R.length ? R.map(function (r) { var o = gencOlc([r], g.hiz), z = dokum(o);
-        return "<p><b>" + tarih(r.b) + "</b><span>" + saat(r.b) + "–" + saat(r.s) + " · " + (r.pano === "baska" ? "Kendi yeri dışında: " + esc(r.yer) : esc((P[r.pano] || "") + r.yer) + (r.ge < gunSay(r.b) || r.gs > gunSay(r.b) ? " · " + gecmisYer(r.gs, r.ge, gunSay(r.b)) : "")) + "<br>" + dk(r.e) + " okudu" + (z ? " · " + z : "") + "</span></p>"; }).join("") : "<p><span>Henüz ölçüm yok. Takip " + tarih(g.t) + " günü başladı.</span></p>");
+      var h = ust + gunBas(g) + gencDurum(g, V).map(satirY).join("") + gencTelafi(g, gunSay()).map(function (o) { return "<p><b>" + (o.ileri ? "⏭️" : "↩️") + "</b><span><b>" + esc(o.h_) + "</b>" + yerEk(o, " · ") + "<br>" + telafiY(o) + (o.e >= 30 ? " · " + dk(o.e) : "") + "</span><small>bugün</small></p>"; }).join("") + gunIci(g, gunSay()).h;
+      h += gunListe(g);
       h += '<h4>Okuma hızı (sayfa başına)</h4><div class="gH">' + [[60, "1 dk"], [90, "1,5 dk"], [120, "2 dk"], [180, "3 dk"]].map(function (x) { return '<button type="button" data-hiz="' + x[0] + '" aria-pressed="' + (g.hiz === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>";
       if (window.HPTelafi) h += HPTelafi.html(g);
       return h + '<div class="gH"><button type="button" data-cikar>Listeden çıkar</button></div>';
@@ -1264,7 +1295,9 @@
       if (b.hasAttribute("data-ekle")) return ekle();
       if (b.hasAttribute("data-toplu")) return toplu();
       if (b.hasAttribute("data-kart")) return kisiKarti(b.getAttribute("data-kart"));
-      if (b.hasAttribute("data-g")) { var ad = b.getAttribute("data-g"); acKisi = detayAc(ic, b, ad, ayrinti(bul(ad))) ? ad : ""; return; }
+      if (b.hasAttribute("data-gun")) { var gn = b.getAttribute("data-gun"), ga = b.getAttribute("aria-expanded") !== "true"; acGun[gn] = ga; b.setAttribute("aria-expanded", ga); b.nextElementSibling.hidden = !ga; return; }
+      if (b.hasAttribute("data-eski")) { acGun.eski = 1; return yaz(); }
+      if (b.hasAttribute("data-g")) { var ad = b.getAttribute("data-g"); acGun = {}; acKisi = detayAc(ic, b, ad, ayrinti(bul(ad))) ? ad : ""; return; }
       if (b.hasAttribute("data-mesaj")) return mesaj(bul(acKisi));
       if (b.hasAttribute("data-vk")) {
         var kk = acKisi, bn = { ad: LSg("hp_oku_ad") || "", a: LSg("hp_oku_a") || "" }; if (!bn.ad) { hata = "Önce okuma uygulamasında kendi adınızla giriş yapın."; return yaz(); }
