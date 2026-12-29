@@ -20,8 +20,11 @@ window.HPAyarlar = (function () {
   /* satır arası kitap türüne göre ayrı kayıtta; o tür hiç seçilmemişse eski ortak kayıt (hp_satir) geçerlidir */
   var SATIR_TUR = [["kuran", "Kur'an"], ["latin", "Latince kitaplar"], ["osm", "Osmanlıca kitaplar"]];
   var satirNe = function (tur) { var v = al("hp_satir_" + tur) || al("hp_satir"); return v === "0" || v === "2" ? +v : 1; };
+  /* tam sayfa görünümünün satır arası ayrı kayıttadır (hp_satir_tam_…) ve dar başlar; o görünüm açık olan türlerde o da seçilir */
+  var satirTamNe = function (tur) { var v = al("hp_satir_tam_" + tur) || al("hp_satir_tam"); return v === "1" || v === "2" ? +v : 0; };
+  var satirTam = function (tur) { return tur === "kuran" ? tam() : tamR(); };
   var satirOzet = function () {
-    var L = SATIR_TUR.map(function (t) { return SATIR[satirNe(t[0])]; });
+    var L = SATIR_TUR.map(function (t) { return SATIR[satirTam(t[0]) ? satirTamNe(t[0]) : satirNe(t[0])]; });
     return L[0] === L[1] && L[1] === L[2] ? L[0] : "Kur'an " + L[0] + " · Latince " + L[1] + " · Osmanlıca " + L[2];
   };
 
@@ -78,11 +81,12 @@ window.HPAyarlar = (function () {
   }
   function satirPanel(A, bitti) {
     var P = A.pencere("Satır arası", 1), ic = P.ic;
-    ic.innerHTML = SATIR_TUR.map(function (t) {
-      return '<div class="ayAlt">' + t[1] + '</div><div class="aySec uc" role="group" aria-label="' + t[1] + '" data-tur="' + t[0] + '">' + SATIR.map(function (s, i) { return '<button type="button" data-s="' + i + '">' + s + "</button>"; }).join("") + "</div>"; }).join("") +
-      bilgi("↕ Orta", "Okurken yazıya bir kez dokunun, alttaki şeritte bu düğme çıkar; yalnız açık olan kitabın türünü değiştirir." + (tam() || tamR() ? " Tam sayfada satır arası dar başlar, yalnız bu düğmeyle değişir." : ""));
-    var yaz = function () { [].forEach.call(ic.querySelectorAll("[data-tur]"), function (k) { sec(k, "s", satirNe(k.dataset.tur)); }); bitti(); };
-    ic.onclick = function (e) { var b = e.target.closest("button[data-s]"); if (b) { koy("hp_satir_" + b.parentNode.dataset.tur, b.dataset.s); yaz(); } };
+    var kutu = function (ad, tur, t) {
+      return '<div class="ayAlt">' + ad + '</div><div class="aySec uc" role="group" aria-label="' + ad + '" data-tur="' + tur + '"' + (t ? ' data-tam="1"' : "") + ">" + SATIR.map(function (s, i) { return '<button type="button" data-s="' + i + '">' + s + "</button>"; }).join("") + "</div>"; };
+    ic.innerHTML = SATIR_TUR.map(function (t) { return satirTam(t[0]) ? kutu(t[1] + " · tam sayfada", t[0], 1) + kutu(t[1] + " · tam sayfa kapalıyken", t[0]) : kutu(t[1], t[0]); }).join("") +
+      bilgi("☰", "Risale'de kitap açıkken ☰ Menü'den “Satır arası”na dokunun; yalnız açık olan kitabın türünü değiştirir.");
+    var yaz = function () { [].forEach.call(ic.querySelectorAll("[data-tur]"), function (k) { sec(k, "s", (k.dataset.tam ? satirTamNe : satirNe)(k.dataset.tur)); }); bitti(); };
+    ic.onclick = function (e) { var b = e.target.closest("button[data-s]"), k = b && b.parentNode; if (b) { koy((k.dataset.tam ? "hp_satir_tam_" : "hp_satir_") + k.dataset.tur, b.dataset.s); yaz(); } };
     yaz();
   }
 
