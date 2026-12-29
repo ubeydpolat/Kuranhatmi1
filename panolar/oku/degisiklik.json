@@ -1,4 +1,6 @@
-[{"t": "2026-12-29T11:45", "y": "Menülerde gezerken dinleme sesi daha az kesiliyor, hece tekrarı azaldı"},
+[{"t": "2026-12-29T12:52", "y": "Sesli okumada Sözler 377-440 düzeltildi: istihrac, acz, teshir gibi kelimeler, sayfa sonunda bölünen cümleler", "git": "risale-oku/?k=sozler&s=377"},
+{"t": "2026-12-29T12:44", "y": "Sesli okumada Sözler 374-376'daki okunuşlar düzeldi: istihrac, teshir, i'caz, Sure-i Amme", "git": "risale-oku/?k=sozler&s=374"},
+{"t": "2026-12-29T11:45", "y": "Menülerde gezerken dinleme sesi daha az kesiliyor, hece tekrarı azaldı"},
 {"t": "2026-12-29T11:43", "y": "Sikke-i Tasdik-i Gaybî'nin ilk 121 sayfası sesli dinlenebiliyor", "git": "risale-oku/?k=sikke&s=4"},
 {"t":"2026-12-29T11:27","y":"Bugün sayfasında uygulamayı yükleyenler, ana ekranına ekleyenler ve tarayıcıdan girenler görünüyor","git":"oku/#git=bugun"},
 {"t": "2026-12-29T11:05", "y": "Ana ekranda Dinle düğmesi: kaldığınız yerden dinleme, kitap ve bölüm seçme", "git": "oku/#git=dinle"},
