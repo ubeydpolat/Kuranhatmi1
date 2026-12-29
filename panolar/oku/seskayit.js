@@ -4,12 +4,12 @@
    WhatsApp ve kişi orada seçilir (web sayfası dosyayı belli bir kişiye kendisi gönderemez).
    Ses hiçbir yere gönderilmez: yalnız bu telefonda (IndexedDB "hp-ses-kayit") durur. Saniye saniye yazıldığı için sayfa kapansa da
    kaybolmaz; sonraki okuma sayfasında duraklatılmış olarak çıkar. Mp3 seçildi: her telefonda çalar, parçaları uç uca eklenir.
-   hp_ses_kayit: { sn, ad: kitap, a, b: ilk ve son sayfa, z: son an, bitti, g: paylaşıldı, kp: kitabın resmi, w: çizgi için ses yükseklikleri (0-99), wn: kaç ölçüm bir çizgi }.
+   hp_ses_kayit: { sn, ad: kitap, a, b: ilk ve son sayfa, z: son an, bitti, g: paylaşıldı, kp: kitabın resmi, hz: örnek hızı, w: çizgi için ses yükseklikleri (0-99), wn: kaç ölçüm bir çizgi }.
    HPSesKayit: { bas(), acik(): kayıt sürüyor mu (guncel.js bu sırada sayfayı yenilemez) } */
 (function () {
   "use strict";
   if (window.top !== window || window.HPSesKayit) return;
-  var KOK = new URL("./", document.currentScript.src).href, AD = "hp_ses_kayit", ENCOK = 5400;   /* 1,5 saat, 43 MB: tarayıcı 50 MB'tan büyük dosya paylaşmaz */
+  var KOK = new URL("./", document.currentScript.src).href, AD = "hp_ses_kayit", ENCOK = 3900;   /* 65 dakika, 47 MB: tarayıcı 50 MB'tan büyük dosya paylaşmaz */
   var destek = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioContext && window.AudioWorkletNode && window.Worker && window.indexedDB);
   var oku = function () { try { return JSON.parse(localStorage.getItem(AD)); } catch (e) { return null; } };
   var koy = function (k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
@@ -69,11 +69,12 @@
     if (window.HPSes && HPSes.durum()) { try { HPSes.al().pause(); } catch (e) {} }   /* dinlenen ses kayda karışmasın */
     if (ctx && akis && akis.active) { surdur(); return; }
     birak(); durum = "ac"; ciz();
-    try { ctx = new AudioContext({ sampleRate: 44100 }); } catch (e) { ctx = new AudioContext(); }   /* dokunuşla aynı anda açılmalı (iPhone) */
+    try { ctx = new AudioContext({ sampleRate: 48000 }); } catch (e) { ctx = new AudioContext(); }   /* dokunuşla aynı anda açılmalı (iPhone) */
     var c = ctx, kapi = URL.createObjectURL(new Blob(["registerProcessor('hp-kayit',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(4096);this.n=0;this.port.onmessage=e=>{this.p=e.data}}process(g){const x=g[0][0];if(x&&this.p){this.b.set(x,this.n);this.n+=x.length;if(this.n>=4096){this.p.postMessage(this.b,[this.b.buffer]);this.b=new Float32Array(4096);this.n=0}}return true}})"], { type: "text/javascript" }));
-    Promise.all([navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true } }), c.audioWorklet.addModule(kapi)]).then(function (x) {
+    /* telefonun ses işlemesi kapalı istenir: sesi bozuyordu; temizleme seskayit-mp3.js'te */
+    Promise.all([navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false } }), c.audioWorklet.addModule(kapi)]).then(function (x) {
       if (c !== ctx) { x[0].getTracks().forEach(function (t) { t.stop(); }); return; }
-      akis = x[0]; isci = new Worker(KOK + "seskayit-mp3.js?v=20261229a"); isci.onmessage = geldi; isci.onerror = function () { hata(); };
+      akis = x[0]; isci = new Worker(KOK + "seskayit-mp3.js?v=20261229b"); isci.onmessage = geldi; isci.onerror = function () { hata(); };
       try { dugum = new AudioWorkletNode(c, "hp-kayit", { numberOfInputs: 1, numberOfOutputs: 1 }); c.createMediaStreamSource(akis).connect(dugum); dugum.connect(c.destination); } catch (e) { hata(e); return; }   /* çıkışa bağlanmazsa bazı telefonlarda çalışmaz; çıkışı sessizdir */
       var k = new MessageChannel(); isci.postMessage({ b: c.sampleRate, p: k.port1 }, [k.port1]); dugum.port.postMessage(k.port2, [k.port2]);
       akis.getAudioTracks()[0].onended = function () { duraklat("Mikrofon kesildi, kayıt duraklatıldı."); birak(); };
@@ -83,7 +84,7 @@
   }
   function surdur() {
     var c = ctx; akis.getAudioTracks()[0].enabled = true; durum = "ac";
-    if (!d) d = { sn: 0, ad: "", a: 0, b: 0 }; d.bitti = d.g = 0; taban = d.sn; enV = 0; uyari = false; yerYaz();
+    if (!d) d = { sn: 0, ad: "", a: 0, b: 0, hz: ctx.sampleRate }; d.bitti = d.g = 0; taban = d.sn; enV = 0; uyari = false; yerYaz();
     c.resume().then(function () { if (c !== ctx) return; durum = "kay"; ciz(); if (cub) cub.querySelector(".yz").hidden = true; if (navigator.vibrate) try { navigator.vibrate(25); } catch (e) {} }, hata);
   }
   function geldi(e) {
@@ -91,9 +92,9 @@
     if (x.m) { ekle(x.m); yerYaz(); yaz(); }
     if (x.k && kapanan) { var f = kapanan; kapanan = null; f(); }
     if (x.t && d) {
-      d.sn = taban + x.t; if (x.v > enV) enV = x.v; dalga(x.v);
+      d.sn = taban + x.t; if (x.h > enV) enV = x.h; dalga(x.v);
       if (cub) { cub.querySelector("time").textContent = dk(d.sn); cub.style.setProperty("--v", Math.min(1, Math.sqrt(x.v) * 1.2).toFixed(2)); }
-      if (!uyari && x.t > 6 && enV < .01) { uyari = true; haber("Sesiniz duyulmuyor. Mikrofonun kapalı olmadığına bakın.", 8); }
+      if (!uyari && x.t > 6 && enV < .0008) { uyari = true; haber("Sesiniz duyulmuyor. Mikrofonun kapalı olmadığına bakın.", 8); }
       if (d.sn >= ENCOK && durum === "kay") bitir();
     }
   }
@@ -114,7 +115,7 @@
     if (!isci || durum !== "kay") return Promise.resolve();
     if (akis) akis.getAudioTracks()[0].enabled = false;
     if (ctx) ctx.suspend().catch(function () {});
-    return new Promise(function (ok) { var z = setTimeout(ok, 1500); kapanan = function () { clearTimeout(z); ok(); }; isci.postMessage({ d: 1 }); });
+    return new Promise(function (ok) { var z = setTimeout(ok, 8000); kapanan = function () { clearTimeout(z); ok(); }; isci.postMessage({ d: 1 }); });
   }
   function duraklat(t) { if (durum !== "kay") return Promise.resolve(); var p = parcaKapat(); durum = "dur"; ciz(); if (t) haber(t); return p.then(yaz); }
   function bitir() {
@@ -187,7 +188,7 @@
     };
     p.querySelector(".ik").onclick = function (e) {
       var b = e.target.closest("button"); if (!b) return; var k = b.dataset.k;
-      if (k === "devam") { if (d.sn >= ENCOK) { nt.textContent = "Kayıt en uzun süresine ulaştı. Bunu gönderip yeni kayıt başlatın."; return; } p.kapat(); kaydet(); return; }
+      if (k === "devam") { if (!d.hz) { nt.textContent = "Bu kayıt uygulamanın önceki sürümüyle yapılmış, üstüne eklenemiyor. Bunu gönderip yeni kayıt başlatın."; return; } if (d.sn >= ENCOK) { nt.textContent = "Kayıt en uzun süresine ulaştı. Bunu gönderip yeni kayıt başlatın."; return; } p.kapat(); kaydet(); return; }
       if (!d.g && onay !== k) { onay = k; [].forEach.call(p.querySelectorAll(".ik span"), function (x) { x.textContent = { devam: "Devam et", yeni: "Yeni kayıt", sil: "Sil" }[x.parentNode.dataset.k]; }); [].forEach.call(p.querySelectorAll(".ik button"), function (x) { x.classList.toggle("em", x === b); }); b.querySelector("span").textContent = k === "sil" ? "Emin misiniz? Sil" : "Bu kayıt silinsin, yenisi başlasın"; return; }
       sil(); p.kapat(); if (k === "yeni") kaydet();
     };
@@ -224,7 +225,7 @@
     var kon = document.getElementById("okKon"); d = oku();
     if (d && Date.now() - (d.z || 0) > (d.g ? 1 : 30) * 864e5) sil();   /* gönderilmiş kayıt bir gün, gönderilmemişi bir ay durur */
     if (kon) { dug = document.createElement("button"); dug.type = "button"; dug.className = "skB"; dug.setAttribute("aria-label", "Sesimi kaydet"); dug.innerHTML = MIK; dug.onclick = function (e) { e.stopPropagation(); bas(); }; kon.appendChild(dug); }
-    if (d && !d.bitti && destek) { if (d.sn) durum = "dur"; else sil(); }   /* yarım kalan kayıt */
+    if (d && !d.bitti && destek) { if (!d.sn) sil(); else if (d.hz) durum = "dur"; else { d.bitti = 1; yaz(); } }   /* yarım kalan kayıt */
     ciz(); if (durum === "dur") haber("Yarım kalan ses kaydınız duruyor. Devam edebilir ya da bitirebilirsiniz.", 7);
     if (window.HPSes && destek) HPSes.al().addEventListener("play", function () { if (durum === "kay") duraklat("Sesli okuma başladı, kaydınız duraklatıldı."); });
   }

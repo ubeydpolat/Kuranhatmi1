@@ -1,22 +1,93 @@
-/* Ses kaydı: mikrofondan gelen sesi arka planda mp3'e çevirir (seskayit.js başlatır).
+/* Ses kaydı: mikrofondan gelen ham sesi arka planda güzelleştirip mp3'e çevirir (seskayit.js başlatır).
+   Telefonun kendi hışırtı azaltması ve ses yükseltmesi kapatılır (2026-12-29): biri sesi boğuk, robot gibi yapıyor, öbürü her
+   duraklamada hışırtıyı yükseltiyordu. Onların yerine sırayla:
+     1. 70 Hz altındaki uğultu ve masa titreşimi kesilir
+     2. RNNoise konuşmayı gürültüden ayırır; sesin tabiiliği ve odanın havası büsbütün gitmesin diye ham sesin küçük bir payı (HAM) geri katılır
+     3. tizler çok az açılır (netlik)
+     4. duraklamalardaki hışırtı biraz daha kısılır, büsbütün susturulmaz (ses kesik kesik gelmesin)
+     5. ses düzeyi yavaşça ortak düzeye getirilir; yalnız kişi okurken ölçülür, sessizlikte yükselmez
+     6. tepeler yumuşakça sınırlanır, ses patlamaz
    Gelen: {b: örnek hızı, p: ses kapısı} başla · {d: 1} parçayı kapat (duraklatma, bitirme).
-   Giden: {t: bu parçada geçen saniye, v: ses yüksekliği 0-1} · {m: mp3 baytları} · {k: 1} parça kapandı. */
+   Giden: {t: bu parçada geçen saniye, v: ses yüksekliği 0-1, h: gelen ham sesin yüksekliği} · {m: mp3 baytları} · {k: 1} parça kapandı. */
 importScripts("lame.js?v=20261229a");
-var kod = null, hiz = 44100, n = 0, B = [], boy = 0;
+try { importScripts("seskayit-temiz.js?v=20261229a"); } catch (e) {}   /* gelmezse temizlemeden kaydeder */
+var K = 480, HAM = .06, SUS = .45, HEDEF = .1, ENAZ = .5, ENCOK = 16, TEPE = .84;   /* K: 10 ms (48 kHz) */
+var kod = null, hiz = 48000, n = 0, B = [], boy = 0;
+
+/* ---------- temizleme ---------- */
+var R = null, yok = false;
+function rn() {
+  if (R || yok) return R;
+  try {
+    var s = atob(RNNOISE), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    var bel, x = new WebAssembly.Instance(new WebAssembly.Module(u), { a: {
+      b: function (a, b, c) { new Uint8Array(bel.buffer).copyWithin(a, b, b + c); },
+      a: function (b) { try { bel.grow(Math.max(0, b - bel.buffer.byteLength + 65535 >>> 16)); return 1; } catch (e) { return 0; } } } }).exports;
+    bel = x.c; x.d(); R = { x: x, bel: bel, yer: x.g(K * 4), d: 0 };
+  } catch (e) { yok = true; }
+  return R;
+}
+/* ikinci derece süzgeç (RBJ) */
+function suzgec(b0, b1, b2, a0, a1, a2) { var x1 = 0, x2 = 0, y1 = 0, y2 = 0; return function (x) { var y = (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0; x2 = x1; x1 = x; y2 = y1; y1 = y; return y; }; }
+function altKes(f) { var w = 2 * Math.PI * f / hiz, c = Math.cos(w), a = Math.sin(w) / 1.4142; return suzgec((1 + c) / 2, -1 - c, (1 + c) / 2, 1 + a, -2 * c, 1 - a); }
+function tizAc(f, db) {
+  var A = Math.pow(10, db / 40), w = 2 * Math.PI * f / hiz, c = Math.cos(w), k = 2 * Math.sqrt(A) * Math.sin(w) / 1.4142;
+  return suzgec(A * (A + 1 + (A - 1) * c + k), -2 * A * (A - 1 + (A + 1) * c), A * (A + 1 + (A - 1) * c - k), A + 1 - (A - 1) * c + k, 2 * (A - 1 - (A + 1) * c), A + 1 - (A - 1) * c - k);
+}
+var hp, tiz, gecen, gec, kaz = 0, sesli = 0, sinir = 1, once, bos = 0, kis = 1;   /* kaz: ses düzeyi kazancı; duraklatınca unutulmaz */
+function kur() {
+  hp = altKes(70); tiz = tizAc(4000, 2); gecen = new Float32Array(K); gec = new Float32Array(K); sinir = 1; kis = 1; bos = 0; once = kaz || 1;
+  if (hiz === 48000 && rn()) { if (R.d) R.x.h(R.d); R.d = R.x.f(0); }
+}
+/* 10 ms'lik parça; çıkan ses 20 ms geridedir */
+function temizle(f) {
+  var i, v = 0, ses = 1, o = new Float32Array(K), g = 0;
+  for (i = 0; i < K; i++) f[i] = hp(f[i]);
+  if (R && R.d) {
+    var H = new Float32Array(R.bel.buffer, R.yer, K); for (i = 0; i < K; i++) H[i] = f[i] * 32768;
+    ses = R.x.j(R.d, R.yer, R.yer); H = new Float32Array(R.bel.buffer, R.yer, K);
+    for (i = 0; i < K; i++) o[i] = H[i] / 32768 * (1 - HAM) + gecen[i] * HAM;   /* RNNoise bir parça geriden verir */
+    gecen = f;
+  } else o = f;
+  for (i = 0; i < K; i++) { o[i] = tiz(o[i]); g += o[i] * o[i]; } g = Math.sqrt(g / K);
+  /* düzey: okunan yerlerin ortalaması HEDEF'e yavaşça yaklaşır; ilk saniyelerde daha çabuk */
+  if (ses > .8 && g > .0008) {
+    var ist = Math.max(ENAZ, Math.min(ENCOK, HEDEF / g)); if (!kaz) kaz = Math.min(ist, 6); sesli++;
+    kaz *= Math.pow(ist / kaz, sesli < 200 ? .02 : .003);
+  }
+  /* duraklamada kalan hışırtı yavaşça biraz daha kısılır (en çok 7 dB); yalnız hem söz yok hem ses çok kısıkken, okuma başlayınca hemen açılır */
+  if (ses > .3 || g * (kaz || 1) > .012) { bos = 0; kis += (1 - kis) * .6; } else if (++bos > 12) kis += (SUS - kis) * .06;
+  var son = (kaz || 1) * kis, c = new Float32Array(K);
+  for (i = 0; i < K; i++) { o[i] *= once + (son - once) * i / K; var m = Math.abs(o[i]); if (m > v) v = m; } once = son;
+  /* sınırlayıcı: gelecek parçanın tepesi önceden bilindiği için kazanç yumuşakça iner, çıkar */
+  var ger = v > TEPE ? TEPE / v : 1, hed = Math.min(ger, sinirG), a = sinir; sinirG = ger;
+  if (hed > a) hed = a + (hed - a) * .08;
+  for (i = 0; i < K; i++) c[i] = gec[i] * (a + (hed - a) * i / K);
+  sinir = hed; gec = o; return c;
+}
+var sinirG = 1, art = new Float32Array(K), artN = 0;
+
 function yolla() {
   if (!boy) return; var u = new Uint8Array(boy), i = 0; B.forEach(function (x) { u.set(x, i); i += x.length; }); B = []; boy = 0;
   postMessage({ m: u.buffer }, [u.buffer]);
 }
 function ekle(x) { if (x.length) { B.push(new Uint8Array(x)); boy += x.length; } }
-function ses(f) {
-  if (!kod) kod = new lamejs.Mp3Encoder(1, hiz, 64);
-  var s = new Int16Array(f.length), v = 0;
-  for (var i = 0; i < f.length; i++) { var x = Math.max(-1, Math.min(1, f[i])); if (x > v) v = x; else if (-x > v) v = -x; s[i] = x * 32767; }
-  ekle(kod.encodeBuffer(s)); n += f.length;
-  postMessage({ t: n / hiz, v: v }); if (boy > 8000) yolla();   /* 64 kbit/sn: saniyede bir */
+function yaz(c) {
+  var s = new Int16Array(K), v = 0;
+  for (var i = 0; i < K; i++) { var x = Math.max(-1, Math.min(1, c[i])); if (Math.abs(x) > v) v = Math.abs(x); s[i] = x * 32767; }
+  ekle(kod.encodeBuffer(s)); return v;
 }
+function ses(f) {
+  if (!kod) { kod = new lamejs.Mp3Encoder(1, hiz, 96); kur(); }
+  var h = 0, v = 0;
+  for (var i = 0; i < f.length; i++) { if (Math.abs(f[i]) > h) h = Math.abs(f[i]); art[artN++] = f[i]; if (artN === K) { v = Math.max(v, yaz(temizle(art))); art = new Float32Array(K); artN = 0; } }
+  n += f.length;
+  postMessage({ t: n / hiz, v: v, h: h }); if (boy > 12000) yolla();   /* 96 kbit/sn: saniyede bir */
+}
+/* içeride bekleyen son sesler de yazılır */
+function kapat() { if (kod) { for (var i = 0; i < 3; i++) { yaz(temizle(art)); art = new Float32Array(K); artN = 0; } ekle(kod.flush()); } kod = null; n = 0; }
 onmessage = function (e) {
   var x = e.data;
   if (x.p) { hiz = x.b; x.p.onmessage = function (y) { ses(y.data); }; }
-  if (x.d) { if (kod) ekle(kod.flush()); kod = null; n = 0; yolla(); postMessage({ k: 1 }); }
+  if (x.d) { kapat(); yolla(); postMessage({ k: 1 }); }
 };
