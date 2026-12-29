@@ -73,7 +73,7 @@
     if (iniyor || !d) return; iniyor = true;
     var x = d, n = d.s, az = navigator.connection && navigator.connection.saveData;
     listeAl().then(function (j) {
-      var L = j[x.k] || [], U = []; for (var i = 1; i <= (az ? 1 : ILERI) && L.indexOf(n + i) >= 0; i++) U.push(adres(x, n + i));
+      var L = j[x.k] || [], U = []; for (var i = 0, m = n; i < (az ? 1 : ILERI) && (m = sonrasi(L, m)); i++) U.push(adres(x, m));
       Object.keys(HZ).forEach(function (u) { if (U.indexOf(u) < 0 && HZ[u] !== a.src && !(d && u === adres(d))) { URL.revokeObjectURL(HZ[u]); delete HZ[u]; } });
       return U.reduce(function (p, u) {
         return p.then(function () {
@@ -119,13 +119,16 @@
   function cal() {
     var p = baslat(); if (p) p.then(function () { bekleyen = false; }, function (e) { if (e && e.name === "NotAllowedError") bekleyen = true; ciz(); });
   }
+  /* n'den sonra çalınacak kayıt; bazı kitaplarda tek sayfa numarası atlanır (Asâ-yı Mûsâ'da 8, 10, 98) */
+  function sonrasi(L, n) { return L.indexOf(n + 1) >= 0 ? n + 1 : L.indexOf(n + 2) >= 0 ? n + 2 : 0; }
   /* sayfa bitince kitabın sesi olan sonraki sayfası; yoksa dinleme biter */
   function sonraki() {
     var x = d;
     listeAl().then(function (j) {
       if (sahip || d !== x) return;
-      if ((j[d.k] || []).indexOf(d.s + 1) < 0) { bitir(); return; }
-      d.s++; yukle(adres(d)); cal(); kilitEkrani(); ciz();
+      var n = sonrasi(j[d.k] || [], d.s);
+      if (!n) { bitir(); return; }
+      d.s = n; yukle(adres(d)); cal(); kilitEkrani(); ciz();
     }).catch(function () { ciz(); });
   }
   function kilitEkrani() {
