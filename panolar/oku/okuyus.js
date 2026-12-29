@@ -17,10 +17,10 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20261229i", VS = "20261229b", VA = "20261229c", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ilk 10 dakika */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20261229j", VS = "20261229b", VA = "20261229c", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ilk 10 dakika */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
-  var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"]],
+  var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
     [["Karışan harf", 1, "harf"], ["Şedde eksik", 2, "sedde"], ["Şedde fazla", 3, "sedde+"]], [["Kısa kalmış", 1, "kisa"], ["Fazla uzamış", 2, "uzun"], ["Med eksik", 3, "med"]],
     [["Gunne", 5, "gunne"], ["İhfa", 2, "ihfa"], ["İklab", 4, "iklab"], ["İdgam", 1, "idgam"], ["Kalkale", 3, "kalkale"]]];
   function cins(h) { return CINS[h.sv - 1].filter(function (c) { return c[2].split(" ").indexOf(h.tur) >= 0; })[0] || CINS[0][0]; }
@@ -35,6 +35,7 @@
   function acikla(h) {
     var a = AD[ilk(h.ol)] || "", b = AD[ilk(h.du)] || "";
     switch (h.tur) {
+      case "belirsiz": return "Burası iyi anlaşılamadı; yanlış okunmuş olmayabilir. Kelimeyi bir daha okuyun.";
       case "atla": return "Bu kelime duyulmadı, atlanmış olabilir.";
       case "fazla": return "Bu kelimeden sonra ayette olmayan bir söz duyuldu: “" + latin(h.du) + "”.";
       case "harf": case "hareke": return "Burada <b>" + a + "</b> olmalı, <b>" + b + "</b> gibi duyuldu." + (h.tur === "harf" && NASIL[ilk(h.ol)] ? " " + NASIL[ilk(h.ol)] : "");
@@ -165,7 +166,7 @@
       case "harf-": case "hareke-": return ["y-" + a];
       case "harf+": case "hareke+": return ["f-" + b];
       case "sedde": return ["s-" + a]; case "sedde+": return ["p-" + a];
-      case "gunne": return ["g-" + a]; case "kalkale": return ["q-" + a];
+      case "gunne": return ["g-" + a]; case "kalkale": return ["q-" + a]; case "belirsiz": return ["anlasilmadi"];
     } return [h.tur];   /* atla fazla kisa uzun med ihfa iklab idgam */
   }
 
@@ -332,7 +333,7 @@
               isci.postMessage({ x: x, ay: [{ v: a.v, k: T.k }], tek: 1 }, [x.buffer]);
             }); }).then(function (z) {
               mesgul = false; if (!to.isConnected) return; ad();
-              if (!z || z.uyum < .6 || !z.kelime.some(function (k) { return k.i === T.h; })) { yaz("Kelime anlaşılamadı. Sessiz bir yerde, telefona yakın bir daha okuyun."); soyle(["anlasilmadi"]); return; }
+              if (!z || z.uyum < .6 || !z.kelime.some(function (k) { return k.i === T.h; }) || z.hata.some(function (h) { return h.i === T.h && h.tur === "belirsiz"; })) { yaz("Kelime anlaşılamadı. Sessiz bir yerde, telefona yakın bir daha okuyun."); soyle(["anlasilmadi"]); return; }
               var H = z.hata.filter(function (h) { return h.i === T.h && (h.sv === sv || h.y != null && L.some(function (l) { return l.y != null && l.y === h.y - T.e; })); });   /* aynı harf başka cinsten yanlışsa (gunne yerine şeddesiz) yine olmamıştır */
               if (!H.length) { duz(ark, 1); b.classList.add("dz"); yaz("✓ Bu defa doğru okudunuz, mâşâallah.", "iyi"); soyle(["dogru"]); if (navigator.vibrate) try { navigator.vibrate(25); } catch (e) {} return; }
               yaz("Henüz olmadı. " + H.map(acikla).join(" "), "kotu"); soyle(H.reduce(function (o, h) { cumleler(h).forEach(function (k) { if (o.indexOf(k) < 0) o.push(k); }); return o; }, ["olmadi"]));
