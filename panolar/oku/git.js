@@ -13,7 +13,7 @@
     bugun: [function () { HPYon.istatistik(); }], gencler: [function () { HPYon.gencler(); }], degisiklikler: [function () { HPYon.degisiklikler(); }],
     bildirimler: [function () { HPYon.bildirimler(); }], mesajgonder: [function () { HPMesajGonder(); }], mesajlar: [function () { HPTalimat.mesajAc(""); }], claude: [function () { setTimeout(HPTalimat.ac, 80); }],   /* aynı pencereden basıldıysa önce o kapanır */
     risale: [function () { HPKitap.risale(); }, 1], evrad: [function () { HPKitap.evrad(); }, 1], kuran: [function () { HPKitap.kuran(); }, 1], hizb: [function () { HPKitap.hizb(); }, 1],
-    hizbk: [function () { HPKitap.hizbk(); }, 1], tesbihat: [function () { HPKitap.tesbihat(); }, 1], ara: [function () { document.getElementById("araCubuk").click(); }, 1]
+    hizbk: [function () { HPKitap.hizbk(); }, 1], tesbihat: [function () { HPKitap.tesbihat(); }, 1], ara: [function () { document.getElementById("araCubuk").click(); }, 1], dinle: [function () { HPDinle.ac(); }, 1]
   };
   var OZEL = "ton sure bildirim gecmis hatimal menu aile yedek indir titresim izin talimat aksaklik yaz boy gecis tam satir hiza renk yazi".split(" ");
   OZEL.forEach(function (k) { PENCERE[k] = [function () { HPAra.ozAc(k); }, 1]; });
