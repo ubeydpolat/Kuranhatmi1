@@ -812,14 +812,14 @@
       var S = {
         kapat: [x.yer + " artık başkasına verilmesin mi? Yer " + kim + " kişisinde kalır." + (x.alan.length ? " Daha önce alanların (" + x.alan.join(", ") + ") yeri değişmez." : ""), "Alımı iptal et", "✓ Alım iptal edildi: " + x.ad + ", " + x.yer],
         bana: [x.yer + ", “" + bn.ad + "” adıyla sizin Üç Aylar yerlerinize de eklensin mi? Yer " + kim + " kişisinde de kalır; siz aldığınız için başkasına önerilmez.", "Benim hesabıma da geçir", "✓ Sizin hesabınıza da eklendi: " + x.yer],
-        devral: [x.yer + ", " + kim + " hesabından çıkıp sizin yerlerinize geçsin mi? Yer boşta sayılır, isteyene önerilir; biri alınca sizden kendiliğinden çıkar." + (window.HPTelafi ? " Kişi tekrarlı okumalarınızdan da çıkar." : "") + " Kendisine haber gitmez.", "Bende dursun", "✓ Biri alana kadar sizde: " + x.yer],
+        devral: [x.yer + ", " + kim + " hesabından çıkıp sizin yerlerinize geçsin mi? Yer boşta sayılır, isteyene önerilir; biri alınca sizden kendiliğinden çıkar." + " Kendisine haber gitmez.", "Bende dursun", "✓ Biri alana kadar sizde: " + x.yer],
         sil: [x.yer + ", " + kim + " hesabından silinsin mi? Yer okuma uygulamasından kalkar, kendisine haber gitmez. " + (x.kalan > 0 ? "Bu yer" + (x.kalan < x.sayfa ? "in bir kısmı" : "") + " başka kimsede olmadığı için boşa çıkar" + (x.ben ? "." : "; kendiniz okuyacaksanız önce “Benim hesabıma da geçir”e dokunun.") : "Yer, alan kişide kalır."), "Sil", "✓ Hesabından silindi: " + x.ad + ", " + x.yer]
       }[is];
       soru(S[0], S[1], function () {
         acMesgul = true; acNot = "Kaydediliyor…"; yaz();
         post({ op: "acikYer", islem: is, ad: x.ad, iv: x.iv, kim: bn, k: LSg("hp_key") }).then(function (j) {
           if (!j || !j.gruplar) { acNot = j && j.error === "auth" ? "Panoların şifresi kabul edilmedi." : (j && j.error) || "Kaydedilemedi."; return; }
-          hatimKoy("ucaylar", j); acNot = j.uyari || S[2]; istSakla(); if (is === "devral" && !j.uyari && window.HPTelafi) HPTelafi.cikar(x.ad);
+          hatimKoy("ucaylar", j); acNot = j.uyari || S[2]; istSakla();
         }, function () { acNot = "Bağlantı kurulamadı. Yapılıp yapılmadığını görmek için sayfayı yeniden açın."; }).then(function () { acMesgul = false; tazele(); });
       });
     }
@@ -1253,7 +1253,6 @@
       var h = ust + gunBas(g) + gencDurum(g, V).map(satirY).join("") + gencTelafi(g, gunSay()).map(function (o) { return "<p><b>" + (o.ileri ? "⏭️" : "↩️") + "</b><span><b>" + esc(o.h_) + "</b>" + yerEk(o, " · ") + "<br>" + telafiY(o) + (o.e >= 30 ? " · " + dk(o.e) : "") + "</span><small>bugün</small></p>"; }).join("") + gunIci(g, gunSay()).h;
       h += gunListe(g);
       h += '<h4>Okuma hızı (sayfa başına)</h4><div class="gH">' + [[60, "1 dk"], [90, "1,5 dk"], [120, "2 dk"], [180, "3 dk"]].map(function (x) { return '<button type="button" data-hiz="' + x[0] + '" aria-pressed="' + (g.hiz === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>";
-      if (window.HPTelafi) h += HPTelafi.html(g);
       return h + '<div class="gH"><button type="button" data-cikar>Listeden çıkar</button></div>';
     }
     function yaz() {
@@ -1300,8 +1299,6 @@
         return soru("“" + kk + "” kişisinin Üç Aylar yeri, “" + bn.ad + "” adıyla sizin Üç Aylar yerlerinize de eklensin mi? Yer onda da kalır, uygulamasında değişiklik görmez. Siz geri alana kadar sürer.", "Ekle", function () { gonder({ islem: "vekil", ad: kk, kim: bn }); });
       }
       if (b.hasAttribute("data-vb")) return gonder({ islem: "vekilBirak", ad: acKisi });
-      if (b.hasAttribute("data-tl")) { HPTelafi.ekle(bul(acKisi), +b.getAttribute("data-tl")); return yaz(); }
-      if (b.hasAttribute("data-tlsor")) { HPTelafi.sor(bul(acKisi), b.getAttribute("data-tlsor") === "1"); return yaz(); }
       if (b.hasAttribute("data-goz")) { HPGunOz.sec("genc", b.getAttribute("data-goz") === "1"); return yaz(); }
       if (b.hasAttribute("data-hiz")) return gonder({ islem: "hiz", ad: acKisi, hiz: +b.getAttribute("data-hiz") });
       if (b.hasAttribute("data-cikar")) { var kim = acKisi; soru("“" + kim + "” takip listesinden çıkarılsın mı? Okuma ölçümleri silinir; hatimdeki yeri değişmez." + ((bul(kim).vk || []).length ? " Sizin yerlerinize eklenen Üç Aylar yeri sizden çıkar." : ""), "Çıkar", function () { acKisi = ""; gonder({ islem: "cikar", ad: kim }); }); }
