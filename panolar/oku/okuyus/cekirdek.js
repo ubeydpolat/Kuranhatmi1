@@ -100,7 +100,7 @@
   /* AY: [{ v: "sure:ayet", k: ["ses", …] }] okunabilecek ayetler sırayla · PR: [{ d: coz(), lp, T, bas: saniye, bitisik }] */
   function karsilastir(AY, PR, ayar) {
     var es = ayar && ayar.esik || ESIK, L = [], ham = [], KE = [];
-    AY.forEach(function (ay, ai) { ay.k.forEach(function (s, wi) { var w = KE.length; KE.push({ v: ay.v, i: wi, ay: ai, son: wi === ay.k.length - 1 }); [].forEach.call(s, function (c) { L.push([c, w]); ham.push(c); }); }); });
+    AY.forEach(function (ay, ai) { ay.k.forEach(function (s, wi) { var w = KE.length; KE.push({ bas: L.length, v: ay.v, i: wi, ay: ai, son: wi === ay.k.length - 1 }); [].forEach.call(s, function (c) { L.push([c, w]); ham.push(c); }); }); });
     /* ayet sınırında aynı harf birleşmesin diye her ayet ayrı çevrilir */
     var R = [], bas = 0; for (var i = 1; i <= L.length; i++) if (i === L.length || KE[L[i][1]].ay !== KE[L[i - 1][1]].ay) { birim(L.slice(bas, i)).forEach(function (b) { b.i += bas; b.s += bas; R.push(b); }); bas = i; }
     var D = []; PR.forEach(function (p, pi) { var B = birim(p.d); B.forEach(function (b, k) { b.p = pi; b.ilk = !k && !(pi && PR[pi - 1].bitisik); b.sonu = k === B.length - 1 && !p.bitisik; D.push(b); }); });
@@ -123,7 +123,7 @@
     var dn = 0, dg = 0, KS = {}; z.forEach(function (x) { if (x[0] >= 0) { var w = R[x[0]].w1, k = KS[w] = KS[w] || { t: 0, d: 0, y: [] }; k.t++; if (x[1] >= 0) { k.d++; k.y.push(D[x[1]]); dn++; if (R[x[0]].h === D[x[1]].h) dg++; } } });
     var uyum = dg / Math.max(1, D.length + YB.reduce(function (t, p) { return t + UY[p].t; }, 0));
     var sn = function (b, k) { var p = PR[b.p], x = p.d[Math.min(p.d.length - 1, k ? b.s : b.i)]; return p.bas + (x ? x[1] : 0) * .02 - .4; };
-    var ekle = function (w, sv, tur, a, b, fark, d0, d1) { if (fark < es[sv]) return; H0.push({ w: w, sv: sv, tur: tur, ol: a, du: b, f: +fark.toFixed(1), t0: d0 ? sn(d0) : null, t1: d1 || d0 ? sn(d1 || d0, 1) : null }); };
+    var ekle = function (w, sv, tur, a, b, fark, d0, d1) { if (fark < es[sv]) return; var rb = r || ref(i, -1); H0.push({ w: w, y: rb ? Math.max(rb.i, KE[w].bas) - KE[w].bas : null, sv: sv, tur: tur, ol: a, du: b, f: +fark.toFixed(1), t0: d0 ? sn(d0) : null, t1: d1 || d0 ? sn(d1 || d0, 1) : null }); };
     var duy = function (x) { return x ? D[x[1]] : null; };
     var onc = function (i, y) { for (i += y; i >= 0 && i < z.length; i += y) if (z[i][1] >= 0) return D[z[i][1]]; return null; };
     var ref = function (i, y) { for (i += y; i >= 0 && i < z.length; i += y) if (z[i][0] >= 0) return R[z[i][0]]; return null; };
@@ -188,7 +188,7 @@
       else if (!r.g && r.n === 1 && d.n === 2 && "نموي".indexOf(r.h) < 0) ekle(w, 2, "sedde+", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
       if (r.q && !d.q) ekle(w, 4, "kalkale", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
     }
-    var ks = {}; z.slice(ilk, son + 1).forEach(function (x) { if (x[0] < 0 || x[1] < 0) return; var q = R[x[0]].w1, b = D[x[1]], k = ks[q] = ks[q] || { t0: 1e9, t1: 0 }; k.t0 = Math.min(k.t0, sn(b)); k.t1 = Math.max(k.t1, sn(b, 1)); });
+    r = null; var ks = {}; z.slice(ilk, son + 1).forEach(function (x) { if (x[0] < 0 || x[1] < 0) return; var q = R[x[0]].w1, b = D[x[1]], k = ks[q] = ks[q] || { t0: 1e9, t1: 0 }; k.t0 = Math.min(k.t0, sn(b)); k.t1 = Math.max(k.t1, sn(b, 1)); });
     var w0 = R[z[ilk][0]].w, w1 = R[z[son][0]].w1, KL = []; for (i = w0; i <= w1; i++) KL.push({ v: KE[i].v, i: KE[i].i, t0: ks[i] ? ks[i].t0 : null, t1: ks[i] ? ks[i].t1 : null });
     H0.forEach(function (h) { h.v = KE[h.w].v; h.i = KE[h.w].i; delete h.w; }); H0.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
     return { hata: H0, kelime: KL, uyum: uyum };
