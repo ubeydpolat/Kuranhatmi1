@@ -1,6 +1,7 @@
 /* Hatim Panoları – okuma uygulaması: YÖNETİCİ BÖLÜMÜ
  * Yalnız yönetici cihazında (panoların şifresi kayıtlı: hp_key) yüklenir; okuyucuların uygulaması ağırlaşmaz.
- *  - Ana ekran üst şerit: 🔔 bildirimler (sayılı; uygulamanın içinde sayfa açılır) ve Panolar düğmesi (dokununca "Bugün": hatim ve kişi istatistikleri; basılı tutunca panoların ana ekranı, uygulamanın içinde açılır)
+ *  - Ana ekran üst şerit: tek 🔔 düğmesi (index.html #panoBtn), üstünde görülmemiş bildirim sayısı. Dokununca Bildirimler ile Bugün (hatim ve kişi istatistikleri)
+ *    aynı sayfada, üstteki geçiş düğmeleriyle açılır (29.12.2026); basılı tutunca panoların ana ekranı
  *  - Hatim al listesi: hatmin adına dokununca o hatmin sayfası (doluluk, kişiler ve telefonları, son "Okudum",
  *    isme dokununca kişinin kartı, boş yere ya da "Yer ver"e dokununca pano)
  *  - Mübarek gün hatimleri: her birinin yanında aç/kapat düğmesi (kapalılar da listelenir); ana ekran kartında "Kapat"
@@ -29,7 +30,7 @@
     ".yonK>.ust{flex:none;background:var(--yesil);color:#fff;display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 12px 12px}" +
     ".yonK>.ust button{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;width:38px;height:38px;font-size:1.3rem;line-height:1;cursor:pointer}" +
     ".yonK>.ust b{font-size:1.12rem;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
-    ".yonK>.gv{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}" +
+    ".yonK>.gv,.yonK>.sk>.gv{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}" +
     ".yonK iframe{display:block;width:100%;height:100%;border:0}" +
     ".yonK .ic{max-width:520px;margin:0 auto;padding:14px 14px 60px}" +
     ".yonK .oz{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}" +
@@ -63,7 +64,13 @@
     ".yonSoru>div{width:100%;max-width:480px;background:var(--kart);color:var(--ink);border-radius:18px;padding:18px;border:1px solid var(--cizgi);margin-bottom:env(safe-area-inset-bottom)}" +
     ".yonSoru p{margin:0 0 12px}.yonSoru .d{display:flex;gap:8px;justify-content:flex-end}" +
     ".yonSoru .d button{border-radius:999px;padding:12px 16px;font:650 .98rem/1 system-ui,sans-serif;cursor:pointer;border:1px solid var(--altin);background:transparent;color:var(--ink)}.yonSoru .d .ana{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f}";
-  css.textContent += "#zilBtn{position:relative}#zilBtn i{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;box-sizing:border-box;padding:0 5px;border-radius:99px;background:#d32f2f;color:#fff;font:800 .72rem/19px system-ui,sans-serif;text-align:center}#zilBtn i[hidden]{display:none}" +
+  css.textContent += "#panoBtn{position:relative}#panoBtn i{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;box-sizing:border-box;padding:0 5px;border-radius:99px;background:#d32f2f;color:#fff;font:800 .72rem/19px system-ui,sans-serif;text-align:center}#panoBtn i[hidden]{display:none}" +
+    /* Bildirimler | Bugün: Risale'deki Latince | Osmanlıca düğmelerinin görünüşü (kitap.js: .rkYazi) */
+    ".yonK>.sk{flex:1;min-height:0;display:flex;flex-direction:column}.yonK>.sk[hidden]{display:none}" +
+    ".yonK .skD{flex:1;min-width:0;max-width:400px;display:flex;padding:3px;border-radius:999px;border:1.5px solid #d9ad3f;background:rgba(0,0,0,.18)}" +
+    ".yonK>.ust .skD button{position:relative;flex:1 1 0;width:auto;height:38px;padding:0 6px;border:0;border-radius:999px;background:none;color:#f3e3b5;font:700 .98rem/1 system-ui,sans-serif;white-space:nowrap}.yonK>.ust .skD button.on{background:#f3d68a;color:#174534;font-weight:800}" +
+    ".yonK .skD i{display:inline-block;min-width:20px;height:20px;box-sizing:border-box;margin:-4px 0 -4px 6px;padding:0 5px;border-radius:99px;background:#d32f2f;color:#fff;font:800 .74rem/20px system-ui,sans-serif;text-align:center}.yonK .skD i[hidden]{display:none}" +
+    ".yonK .ust .skD .yen{position:absolute;right:8px;top:50%;width:14px;height:14px;margin:-7px 0 0;border-width:2px}.yonK .skD .on .yen{border-color:rgba(23,69,52,.25);border-top-color:#174534}" +
     ".yonK .bl .nk{flex:none;width:8px;height:8px;border-radius:50%}.yonK .bl.yeni .nk{background:#d9ad3f}.yonK .bl .sm{flex:none}" +
     ".yonK .blU{flex:none;padding:10px 14px 4px;border-bottom:1px solid var(--cizgi)}.yonK .blU .k{max-width:492px;margin:0 auto}.yonK .blU .ara{margin:0 0 8px}" +
     ".yonK .blU .c{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.yonK .blU .c button,.yonK .blU .c input{box-sizing:border-box;height:36px;padding:0 11px;border-radius:99px;border:1px solid var(--cizgi);background:var(--kart);color:var(--ink);font:600 .86rem/1 system-ui,sans-serif;cursor:pointer}.yonK .blU .c button[aria-pressed=true]{background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);border:2px solid #d9ad3f}" +
@@ -124,7 +131,7 @@
     document.body.appendChild(s);
   }
 
-  /* ---------- ☰ Menü: Panolar düğmesi menüden kaldırıldı (2026-12-21); ana ekranda paylaşmanın solunda (index.html #panoBtn) ---------- */
+  /* ---------- ☰ Menü: Panolar düğmesi menüden kaldırıldı (2026-12-21); ana ekrandaki 🔔 basılı tutulunca açılır (index.html #panoBtn) ---------- */
   function menu() {}
   /* ---------- Kişi ayrıntısı: isme dokununca altta açılır, yine dokununca kapanır; kenardaki “Pano bilgileri” düğmesi ya da isme basılı tutmak kimlik kartını açar ---------- */
   function yerleri(V, ad) {   /* kişinin bütün hatimlerdeki yerleri (V: hp_istat biçimi); aracının hesabındaki okuyucu parantez içinden bulunur */
@@ -354,16 +361,42 @@
     setTimeout(anaKart, 0);
   })();
 
-  /* ---------- Ana ekran üst şerit: 🔔 (Panolar düğmesinin yanında), üstünde görülmemiş bildirim sayısı ----------
-     Dokununca bildirimler panoya gitmeden burada sayfa olarak açılır (panolardaki Hareketler ile aynı kayıtlar; orada da görülmüş sayılır). */
-  var zil = null, sayT = 0, TUR = { kayit: ["🆕", "yer aldı"], birak: ["🚪", "hatim bıraktı"], talep: ["🙋", "bırakmak istiyor"], ortak: ["👥", "ortak okuma"], aksaklik: ["⚠️", "aksaklık bildirdi"] };   /* burada olmayan tür (gorev: Claude'dan gelen 📌, mesaj: okuyucunun yazdığı) listede çıkmaz, kenardaki Mesajlar düğmesindedir (talimat.js, yazismalar.js) */
+  /* ---------- Ana ekran üst şerit: 🔔, üstünde görülmemiş bildirim sayısı ----------
+     Dokununca Bildirimler / Bugün sayfası panoya gitmeden burada açılır (panolardaki Hareketler ile aynı kayıtlar; orada da görülmüş sayılır). */
+  var zil = null, sayN = 0, sayT = 0, TUR = { kayit: ["🆕", "yer aldı"], birak: ["🚪", "hatim bıraktı"], talep: ["🙋", "bırakmak istiyor"], ortak: ["👥", "ortak okuma"], aksaklik: ["⚠️", "aksaklık bildirdi"] };   /* burada olmayan tür (gorev: Claude'dan gelen 📌, mesaj: okuyucunun yazdığı) listede çıkmaz, kenardaki Mesajlar düğmesindedir (talimat.js, yazismalar.js) */
   /* yerin önüne hatmin adı ("Hizbü'l-Kur'an · 1. Grup, 2. sıra"); yerde zaten geçiyorsa eklenmez */
   var HATIM = { kuran: "Dönerli Kur'an", kuran30: "Aylık Kur'an", kuranhf: "Haftalık Kur'an", ucaylar: "Üç Aylar", cevsen: "Cevşen", hizbk: "Hizbü'l-Kur'an" };
   function yeri(t) { var h = HATIM[t.pano]; return h && t.yer && t.yer.indexOf(h) < 0 ? h + " · " + t.yer : t.yer || ""; }
   function sayiYaz(n) {
-    var s = zil.querySelector("i"); s.hidden = !n; s.textContent = n > 99 ? "99+" : n;
-    zil.setAttribute("aria-label", n ? "Bildirimler, " + n + " yeni" : "Bildirimler");
+    sayN = n;
+    [].concat(zil ? zil.querySelector("i") : [], [].slice.call(document.querySelectorAll(".skD i"))).forEach(function (s) { s.hidden = !n; s.textContent = n > 99 ? "99+" : n; });
+    if (zil) zil.setAttribute("aria-label", "Bildirimler ve Bugün" + (n ? ", " + n + " yeni bildirim" : "") + "; basılı tutunca panolar");
   }
+  /* ---------- Bildirimler | Bugün: aynı sayfada iki bölüm, üstteki düğmelerle geçilir (29.12.2026, kullanıcı istedi) ----------
+     Bölüm ilk açıldığında yüklenir, geçince kapanmaz: süzgeç, açık satırlar ve kaydırma yeri durur. Bildirimler ancak kendi bölümü açılınca görülmüş sayılır.
+     Son bakılan bölüm hatırlanır (hp_bb_sek); yeni bildirim varken 🔔 hep Bildirimler'i açar.
+     Döner: { k: katman, p: bölümün kutusu (.sk), t: bölümün düğmesi, yeni: ilk kez açılıyor } */
+  var SEK = [["bildirim", "Bildirimler", function () { bildirimler(); }], ["bugun", "Bugün", function () { istatistik(); }]];
+  function sekme(ad) {
+    var k = yigin[yigin.length - 1];
+    if (!k || !k.classList.contains("skK")) {
+      k = katman(""); k.classList.add("skK"); k.setAttribute("aria-label", "Bildirimler ve Bugün"); k.querySelector(".gv").remove();
+      var g = document.createElement("div"); g.className = "skD"; g.setAttribute("role", "group"); g.setAttribute("aria-label", "Bölüm");
+      k.querySelector(".ust b").replaceWith(g);
+      SEK.forEach(function (x) {
+        var b = document.createElement("button"), p = document.createElement("div"); b.type = "button"; b.setAttribute("data-sk", x[0]); b.innerHTML = x[1] + (x[0] === "bildirim" ? "<i hidden></i>" : ""); b.onclick = x[2]; g.appendChild(b);
+        p.className = "sk"; p.setAttribute("data-sk", x[0]); p.innerHTML = '<div class="gv"></div>'; k.appendChild(p);
+      });
+      document.body.appendChild(k); sayiYaz(sayN);
+    }
+    var don = { k: k };
+    [].forEach.call(k.querySelectorAll(".skD button"), function (b) { var v = b.getAttribute("data-sk") === ad; b.className = v ? "on" : ""; b.setAttribute("aria-pressed", String(v)); if (v) don.t = b; });
+    [].forEach.call(k.querySelectorAll(".sk"), function (p) { p.hidden = p.getAttribute("data-sk") !== ad; if (!p.hidden) don.p = p; });
+    don.yeni = !don.p.hasAttribute("data-dolu"); don.p.setAttribute("data-dolu", ""); LSs("hp_bb_sek", ad);
+    return don;
+  }
+  function sekmeSaat(t) { var o = t.querySelector(".yen"), y = document.createElement("span"); if (o) o.remove(); y.className = "yen"; y.setAttribute("role", "status"); y.setAttribute("aria-label", "Yenileniyor"); t.appendChild(y); return y; }   /* yenilenirken bölümün düğmesinde dönen işaret */
+  function zilAc() { if (!sayN && LSg("hp_bb_sek") === "bugun") istatistik(); else bildirimler(); }
   /* Son liste telefonda saklanır: Bildirimler dokununca hemen açılır, arkadan yenilenir */
   var onN = 0;
   function sakla(L, gor) { LSs("hp_bild_liste", JSON.stringify(L.filter(function (t, i) { return i < 80 || !t.bitti; }).map(function (t) { var y = {}; for (var k in t) y[k] = t[k]; if (gor) y.gor = true; return y; }))); }
@@ -377,7 +410,7 @@
       var n = typeof j.bildirim === "number" ? j.bildirim : typeof j.kisi === "number" ? j.kisi : j.yeni || 0;
       sayiYaz(n);
       var ss = LSg("hp_zil_ses"); if (ss !== String(n)) { LSs("hp_zil_ses", String(n)); if (ss != null && n > +ss && window.HPHaberSes) HPHaberSes(); }   /* sayı artınca ses ve titreşim (talimat.js) */
-      if (n && n !== onN && !document.querySelector(".blK")) { onN = n; post({ op: "talepListe", k: LSg("hp_key") }).then(function (j) { if (j && j.liste) sakla(j.liste); else onN = 0; }, function () { onN = 0; }); }   /* yeni bildirim varsa liste önceden alınır */
+      if (n && n !== onN && !document.querySelector(".sk[data-sk=bildirim]:not([hidden])")) { onN = n; post({ op: "talepListe", k: LSg("hp_key") }).then(function (j) { if (j && j.liste) sakla(j.liste); else onN = 0; }, function () { onN = 0; }); }   /* yeni bildirim varsa liste önceden alınır */
       if (!n) onN = 0;
     }, function () {});
   }
@@ -583,10 +616,10 @@
     return d;
   }
   /* Halledilmemiş talep ve aksaklıklar en üstte "Bekleyenler" başlığında durur, halledilince kendi gününe iner.
-     sec: açılışta seçili süzgeç ({ t: tür, g: gün }; Bugün sayfasındaki "Yer alan ve bırakan" satırından) */
-  function bildirimler(sec) {
-    var y = yigin[yigin.length - 1], d = y && y.classList.contains("blK") ? y : katman("Bildirimler"), gv = d.querySelector(".gv"); d.classList.add("blK");   /* açıksa yerinde yenilenir */
-    gv.innerHTML = '<div class="ic"><p class="msj">Yükleniyor…</p></div>'; document.body.appendChild(d);
+     sec: açılışta seçili süzgeç ({ t: tür, g: gün }; Bugün'deki "Yer alan ve bırakan" satırından); yenile: açıksa da yeniden alınır (telefon bildirimine dokununca) */
+  function bildirimler(sec, yenile) {
+    var K = sekme("bildirim"), d = K.p, gv = d.querySelector(".gv"); if (!K.yeni && !sec && !yenile && !sayN) return;
+    gv.innerHTML = '<div class="ic"><p class="msj">Yükleniyor…</p></div>';
     var ic = gv.firstChild, S = { a: "", g: (sec && sec.g) || "", t: (sec && sec.t) || "" }, HEP = null, CZ = {}, eskiKopya = false, eskiVar = false, sira = 0, yuk = false, NOT = {};   /* NOT: açık "kişiye not" kutuları { bildirim id: { m: yazı, gitti: 1 } }; liste yenilenince yazılan kaybolmaz */
     var eu = d.querySelector(".blU"); if (eu) eu.remove();
     d.insertBefore(filtreCubugu(S, function () { yaz(); gv.scrollTop = 0; }), gv);
@@ -652,10 +685,7 @@
       HEP = one(j.liste.filter(function (t) { return TUR[t.tur]; }), CZ); eskiVar = !kopya && !!j.eski; yaz();
       if (!kopya && HEP.some(function (t) { return !t.gor; })) post({ op: "talepIsle", islem: "hepsiGor", gorevsiz: 1, mesajsiz: 1, k: LSg("hp_key") }).then(function (r) { if (r && r.ok) sayiYaz(0); }, function () {});
     };
-    var bitti = false, sk = saklanan(), cz = cozumler(), us = d.querySelector(".ust"), yn = us.querySelector(".yen");
-    /* yenilenirken üst şeritte küçük dönen işaret (listede yer kaplamaz) */
-    if (yn) yn.remove(); yn = null;
-    if (sk) { yn = document.createElement("span"); yn.className = "yen"; yn.setAttribute("role", "status"); yn.setAttribute("aria-label", "Yenileniyor"); us.appendChild(yn); }
+    var bitti = false, sk = saklanan(), cz = cozumler(), yn = sekmeSaat(K.t);
     if (sk) goster([{ liste: sk }, {}], true);
     if (sk) cz.then(function (c) { if (!bitti) goster([{ liste: saklanan() || sk }, c], true); });
     Promise.all([post({ op: "talepListe", k: LSg("hp_key") }), cz]).then(function (s) { bitti = true; if (yn) yn.remove(); goster(s); }, function () {
@@ -665,17 +695,14 @@
   }
   (function () {
     var p = document.getElementById("panoBtn"); if (!p) return;
-    zil = document.createElement("button"); zil.id = "zilBtn"; zil.type = "button"; zil.title = "Bildirimler";
-    zil.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.1" stroke-linejoin="round"><path d="M12 2.8c-3.6 0-6 2.7-6 6.2v4.2L4.2 16.6c-.3.6.1 1.2.7 1.2h14.2c.6 0 1-.6.7-1.2L18 13.2V9c0-3.5-2.4-6.2-6-6.2z"/><path d="M9.6 19.4a2.4 2.4 0 0 0 4.8 0z"/></g></svg><i hidden></i>';
+    zil = p; zil.insertAdjacentHTML("beforeend", "<i hidden></i>");   /* dokunma ve basılı tutma index.html'de: HPYon.zil */
     sayiYaz(0);
-    zil.onclick = function () { bildirimler(); };
-    p.parentNode.insertBefore(zil, p);
     sayiAl(); setInterval(sayiAl, 180000);
     /* telefon bildirimine dokununca: ana ekran açılırken kişinin yerlerine yönlenince adresin sonu silinir; index.html başta hp_bld_ac'a yazar, sayfa yerleşince (4 sn) silinir */
     var bld = location.hash === "#bildirim"; try { bld = bld || !!sessionStorage.getItem("hp_bld_ac"); setTimeout(function () { sessionStorage.removeItem("hp_bld_ac"); }, 4000); } catch (e) {}
-    if (bld) { try { if (location.hash === "#bildirim") history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {} bildirimler(); }
+    if (bld) { try { if (location.hash === "#bildirim") history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {} bildirimler(null, true); }
     if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", function (e) {
-      var m = e.data && e.data.hpBildirim; if (m === "say") sayiAl(); else if (m === "ac") bildirimler();
+      var m = e.data && e.data.hpBildirim; if (m === "say") sayiAl(); else if (m === "ac") bildirimler(null, true);
     });
     setTimeout(pushKendi, 2500);
     document.addEventListener("visibilitychange", function () { if (document.hidden) return; pushKendi(); if (Date.now() - sayT > 30000) sayiAl(); });
@@ -691,7 +718,7 @@
       fetch(u, { cache: "reload" }).then(function (r) { return r.ok ? r.text() : null; })
     ]).then(function (s) { sonuc(s[1] == null ? null : s[0] === s[1]); }).catch(function () { sonuc(null); });
   }
-  /* ---------- Panolar düğmesine dokununca "Bugün": günün hareketleri, hatimlerin durumu, kişiler ----------
+  /* ---------- "Bugün" bölümü: günün hareketleri, hatimlerin durumu, kişiler ----------
      Son bilgiler telefonda saklanır (hp_istat): sayfa hemen açılır, arkadan yenilenir. */
   var HTM = [["kuran", "Dönerli Kur'an"], ["kuran30", "Aylık Kur'an"], ["kuranhf", "Haftalık Kur'an"], ["ucaylar", "Üç Aylar"], ["cevsen", "Cevşen"], ["hizbk", "Hizbü'l-Kur'an"]];
   function ramazanda(t) {
@@ -717,11 +744,12 @@
       return { t: g.toplam, d: g.dolu, b: g.baslik || "", y: L, g: j.bugun }; });
   }
   function istatistik() {
-    var d = katman("Bugün"), gv = d.querySelector(".gv"), us = d.querySelector(".ust"), ic, V = {}, acik = "", htAcik = false, acKisi = "", acYer = "", acNot = "", acMesgul = false, hata = 0, kal = HTM.length + 2;
+    var SK = sekme("bugun"), d = SK.p, gv = d.querySelector(".gv"), ic; if (!SK.yeni) return;
+    var V = {}, acik = "", htAcik = false, acKisi = "", acYer = "", acNot = "", acMesgul = false, hata = 0, kal = HTM.length + 2;
     try { V = JSON.parse(LSg("hp_istat") || "{}") || {}; } catch (e) {}
     if (!V.L) V.L = saklanan();
-    gv.innerHTML = '<div class="ic"></div>'; ic = gv.firstChild; document.body.appendChild(d);
-    var yn = document.createElement("span"); yn.className = "yen"; yn.setAttribute("role", "status"); yn.setAttribute("aria-label", "Yenileniyor"); us.appendChild(yn);
+    gv.innerHTML = '<div class="ic"></div>'; ic = gv.firstChild;
+    var yn = sekmeSaat(SK.t);
     function yaz() {
       var bg = gunu(Date.now()), h = "", K = {}, ky = gv.scrollTop;
       /* L: [isim, küçük ek]; dokununca bölüm kart gibi açılır (öteki kapanır), isme dokununca ayrıntısı altta görünür */
@@ -843,7 +871,7 @@
     var basili = false, bekleyen = false;
     function tazele() { if (basili) { bekleyen = true; return; } bekleyen = false; if (d.isConnected) yaz(); }
     ic.addEventListener("pointerdown", function () { basili = true; });
-    ["pointerup", "pointercancel"].forEach(function (t) { d.addEventListener(t, function () { setTimeout(function () { basili = false; if (bekleyen) tazele(); }, 60); }); });
+    ["pointerup", "pointercancel"].forEach(function (t) { SK.k.addEventListener(t, function () { setTimeout(function () { basili = false; if (bekleyen) tazele(); }, 60); }); });
     function al(govde, f) {
       govde.k = LSg("hp_key");
       post(govde).then(function (j) { if (!j || j.error) { hata = j && j.error === "auth" ? 2 : hata || 1; return; } f(j); }, function () { hata = hata || 1; }).then(bitti);
@@ -1350,7 +1378,7 @@
       h: bol("Okuyanlar", A) + bol("Okuduğu görülmeyenler", B) + bol("Yeri olmayanlar", Z) + '<p class="not">Tahminîdir. Kitaptan okuyup “Okudum” demeyen burada görünmeyebilir.</p>', dugme: "Gençler sayfasını aç", git: gencler };
   }
 
-  window.HPYon = { ustte: function (d) { return yigin[yigin.length - 1] === d; }, degisiklikler: degisiklikler, gunOzet: gencOzet, gencOlc: gencOlc, istatistik: istatistik, gencler: gencler, menu: menu, yeral: yeral, cerceve: cerceve, kapat: kapat, katman: katman, soru: soru, simge: simge, taslakKutu: taslakKutu, hazirlar: hazirlar };
+  window.HPYon = { ustte: function (d) { return yigin[yigin.length - 1] === d; }, degisiklikler: degisiklikler, gunOzet: gencOzet, gencOlc: gencOlc, istatistik: istatistik, bildirimler: function () { bildirimler(); }, zil: zilAc, gencler: gencler, menu: menu, yeral: yeral, cerceve: cerceve, kapat: kapat, katman: katman, soru: soru, simge: simge, taslakKutu: taslakKutu, hazirlar: hazirlar };
   /* Hatim al sayfası bu dosya gelmeden açıldıysa */
   var y0 = document.getElementById("yeral"); if (y0 && !y0.hidden) yeral(y0.querySelector(".ic"));
 })();
