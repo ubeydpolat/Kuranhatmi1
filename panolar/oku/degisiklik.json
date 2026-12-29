@@ -1,4 +1,5 @@
-[{"t": "2026-12-29T20:16", "y": "Ses kaydında “Yöneticiye gönder” yalnız Gençler listesindekilere görünüyor, herkeste “Paylaş” var", "git": "risale-oku/?k=sozler&oz=seskayit"},
+[{"t":"2026-12-29T20:34","y":"Okuyuş kontrolünde boş uyarılar azaltıldı","git":"kuran-oku/?iz=serbest&c=1&s=1"},
+{"t": "2026-12-29T20:16", "y": "Ses kaydında “Yöneticiye gönder” yalnız Gençler listesindekilere görünüyor, herkeste “Paylaş” var", "git": "risale-oku/?k=sozler&oz=seskayit"},
 {"t": "2026-12-29T19:58", "y": "Okuyuş kontrolü: tam ekran, her hata cinsi ayrı renk, yapay sesle “Doğrusunu dinle” (yalnız yöneticide)", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2026-12-29T18:39", "y": "Okuyuş kontrolü: hatalı harf kelimenin içinde işaretlenir, yalnız o kelime dinlenir (yalnız yöneticide)", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2026-12-29T18:26", "y": "Sesli okumada ayetlerin uzatmaları ve şeddeleri düzeltildi", "git": "risale-oku/?k=sozler&s=373"},
