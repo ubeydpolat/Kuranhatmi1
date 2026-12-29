@@ -3,7 +3,7 @@
    Okuma için gereken dosyalar (okuma sayfası, yazı tipleri, cüz metinleri, Hizbü'l-Hakaik) okuma uygulaması
    tarafından önceden indirilir: internet yokken de okunur.
    Bildirimler: telefon izin verdikçe (arka plan eşitleme) okuma uygulamasının hazırladığı plana göre gösterilir. */
-const KAP = "hp-v1";  /* sürüm: 2026-12-28b */
+const KAP = "hp-v1";  /* sürüm: 2026-12-29a */
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 const SAKLA = /\.(json|woff2|ttf|png|jpg|webp|js|webmanifest)$/;
@@ -31,10 +31,12 @@ async function metinSakla(r, y) {
 /* Kur'an, Hizbü'l-Hakaik ve tesbihat metinleri telefonda varsa hemen oradan verilir, arkadan tazelenir (2026-12-28): bağlantı var görünüp cevap
    gelmeyince istek hata da vermiyor, kopya telefonda olduğu hâlde ekran "Yerleriniz yükleniyor…"da kalıyordu. Düzeltilen metin sonraki açılışta görünür */
 const AYET = /^(kuran-oku\/veri|evrad\/(hizb|tesbihat))\/[^/]+\.json$/;
+/* Yazı tipleri de telefondaki kopyadan hemen verilir (2026-12-29): her açılışta ağdan beklenince kitap önce yedek yazıyla açılıp sonra değişiyordu */
+const YAZI = /^(kuran-oku|risale-oku)\/([^/]+\/)?[^/]+\.(ttf|woff2)$/;
 const SAYFA_BEKLE = 3500, HEMEN = /^vakit\/(index\.html)?$/;
 function hizli(e, r, ag, nav) {
   const yol = new URL(r.url), alt = yol.pathname.slice(new URL(self.registration.scope).pathname.length);
-  if (nav ? !HEMEN.test(alt) && !/^(oku|kuran-oku|risale-oku)\/(index\.html)?$/.test(alt) : !metinMi(r.url) && !AYET.test(alt) && !(/^(oku|risale-oku)\/[^/]+\.js$/.test(alt) && /[?&]v=/.test(yol.search)) && !/^(ikon\/(?:kitap|kagit)-|risale-oku\/kapak\/)[^/]+$/.test(alt)) return ag;
+  if (nav ? !HEMEN.test(alt) && !/^(oku|kuran-oku|risale-oku)\/(index\.html)?$/.test(alt) : !metinMi(r.url) && !AYET.test(alt) && !YAZI.test(alt) && !(/^(oku|risale-oku)\/[^/]+\.js$/.test(alt) && /[?&]v=/.test(yol.search)) && !/^(ikon\/(?:kitap|kagit)-|risale-oku\/kapak\/)[^/]+$/.test(alt)) return ag;
   const zaman = y => Date.parse(y.headers.get("date")) || 0;   /* aynı sayfanın farklı linklerle saklanmış kopyalarından en yenisi */
   const kopya = () => caches.open(KAP).then(c => nav ? c.matchAll(r, { ignoreSearch: true }).then(L => L.sort((a, b) => zaman(b) - zaman(a))[0]) : c.match(r)).catch(() => undefined);
   e.waitUntil(ag.then(() => {}, () => {}));
