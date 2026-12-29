@@ -7,7 +7,7 @@
      · Ana ekran (data-sayfa="ana"): uygulamaya dönülünce; yöneticide ayrıca ekran açıkken 15 saniye dokunulmamışsa.
      · Okuma sayfaları ve panolar (data-sayfa="pano"), yalnız yöneticide: uygulamadan en az 1 dakika ayrılıp dönülünce ve dönünce
        henüz dokunulmadıysa. Okuma sayfası aynı yerden açılır. Önde kesintisiz okurken yenilenmez.
-     · Açık pencere, yazılan yazı, panoda süren kayıt ve (yöneticide) çalan sesli okuma varken hiç yenilenmez.
+     · Açık pencere, yazılan yazı, panoda süren kayıt, okuyanın ses kaydı (seskayit.js) ve (yöneticide) çalan sesli okuma varken hiç yenilenmez.
    - Haber (yalnız yöneticide): uygulanan ve henüz görülmemiş satırlar "✓ 2 yenilik uygulandı · İçeriğini göster · ✕" diye çıkar;
      içeriği açılana ya da ✕ denene kadar her sayfada durur. Okuyucuya gösterilmez: degisiklik.json yönetici işlerini ve henüz
      duyurulmamış yenilikleri de içerir.
@@ -59,7 +59,7 @@
       yazilan.some(function (t) { return t.getClientRects().length && (t.isContentEditable || String(t.value || "").trim()); });
   }
   function mesgul() {
-    if (kayitVar()) return true;
+    if (kayitVar() || window.HPSesKayit && HPSesKayit.acik()) return true;
     var a = document.activeElement;
     if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return true;
     for (var e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); e && e !== document.documentElement; e = e.parentElement)
