@@ -70,6 +70,7 @@
         var x = bilgi(); if (!x) { if (O) { yolla(); O = null; } return; }
         if (!O || O.x.y !== x.y || O.x.pano !== x.pano) { if (O) yolla(); ac(x); }
         O.x = x;
+        if (window.HPSure && HPSure.okunuyor && !HPSure.okunuyor()) return;   /* açık pencere, mesaj yazma: okuma da hareketsizlik de sayılmaz */
         if ((simdi - son) / 1000 > HAREKET) { O.h += dt; return; }
         O.a += dt;
         var S = sayfa(x); if (!S.length) return;
