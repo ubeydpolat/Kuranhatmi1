@@ -264,6 +264,7 @@ window.HPAra = (function () {
     ["sure", "Okuma süresi", "Bugünkü süre ve günlük hedef", "dakika saat hedef ne kadar okudum süre", "a"],
     ["sesindir", "Sesleri telefona indir", "Risale'yi internetsiz dinleyin", "ses indir indirme sesli kitap internetsiz çevrimdışı dinle", "r"],
     ["dinle", "Sesli okuma", "Risale'yi dinleyin", "seslendirme dinle ses sesli kitap oku kulaklık", "r"],
+    ["seskayit", "Sesimi kaydet", "Okurken kaydedip WhatsApp'tan gönderin", "ses kaydı kaydet mikrofon okumamı gönder whatsapp", "r"],
     ["kitapara", "Kitapların içinde ara", "Risale metinlerinde geçen kelime", "metin içinde ara cümle kelime bul", "r"],
     ["lugat", "Lügat", "Kelime manaları", "kelime mana sözlük lugat anlam", "r"],
     ["meal", "Arapça cümle manası", "Ayet, hadis ve ibarelerin meali", "meal arapça ibare ayet hadis tercüme", "r"],
