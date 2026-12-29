@@ -2349,7 +2349,8 @@ HPTon.uygula();
       if (x.d && son) { son.rows = son.rows.concat(rows); son.e = x.e; son.c2 = x.c; }
       else parts.push({ c: x.c, c2: x.c, r: x.r, o: x.o, e: x.e, rows: rows });
     });
-    var N = parts.length, top = 0, html = "";
+    var N = parts.length, top = 0, html = "", SAYFAN = {};   /* mushaf sayfasındaki ayet sayısı: yerin o sayfanın tamamını kaplayıp kaplamadığını anlamak için */
+    Object.keys(D).forEach(function (c) { D[c].forEach(function (a) { SAYFAN[a[2]] = (SAYFAN[a[2]] || 0) + 1; }); });
     /* alttaki sayfa göstergesi için her yerin adı: tek sure → sure adı; tam cüz → "N. cüz"; birkaç sureye denk geliyorsa ad yok */
     window.YERAD = parts.map(function (x) {
       var s1 = Math.floor(x.o / 1000), s2 = Math.floor(x.e / 1000);
@@ -2382,7 +2383,7 @@ HPTon.uygula();
           metin += ayHtml(a, ek);
         });
         if (metin) parca += '<div class="metin"><span class="serit">' + metin + "</span></div>";
-        html += '<section class="sayfa mus" data-p="' + g.p + '" data-k="' + k + '"><div class="sbas"><span>' + esc(surelerBu.join(" · ")) + "</span><span>Sayfa " + g.p + "</span></div>" + parca + "</section>";
+        html += '<section class="sayfa mus' + (g.a.length < SAYFAN[g.p] ? " yarim" : "") + '" data-p="' + g.p + '" data-k="' + k + '"><div class="sbas"><span>' + esc(surelerBu.join(" · ")) + "</span><span>Sayfa " + g.p + "</span></div>" + parca + "</section>";
       });
     });
     if (parts[N - 1].e === 114006) html += duaHtml();
@@ -3616,7 +3617,9 @@ HPTon.uygula();
        Ekran eşit satırlara bölünür; satır sayısı ve yüksekliği yalnız ekrana ve seçilen satır aralığına bağlıdır, sayfaya göre değişmez.
        Harf boyu, sayfanın yazısı bu satırları dolduracak kadar seçilir (en büyük boyda dolmuyorsa kelime araları biraz açılır).
        L: olağan bir mushaf sayfasının harf boyu cinsinden toplam satır uzunluğu (604 sayfada ölçüldü: ortanca 229, onda dokuzu 207-250).
-       Cetvele uymayan sayfalar (yazısı çok az olan Fâtiha ve Bakara'nın başı; en küçük boyda sığmayanlar) geri verilir. */
+       Cetvele uymayan sayfalar (yazısı çok az olan Fâtiha ve Bakara'nın başı; en küçük boyda sığmayanlar) geri verilir.
+       Okunan yer sayfanın yalnız bir kısmıysa (yarim: sure sayfa ortasında başlıyor ya da bitiyor) ve cetvelin altı boş kalıyorsa o da geri verilir:
+       yazısı büyüyüp ekranı doldurur (kullanıcı isteği, 29.12.2026). Tam sayfalar cetvelde kalır. */
     function tamCetvel(Y, cok) {
       var e0 = Y[0], cs = getComputedStyle(e0), sb = e0.firstElementChild, ms = e0.querySelector(".metin"), kalan = [];
       if (!ms) return Y;
@@ -3638,7 +3641,7 @@ HPTon.uygula();
         K = K.filter(function (t) { return t.cok - t.az > .25; });
       }
       T = T.filter(function (t) {
-        if (t.az >= TAMK && t.n / N > .7) { t.e.style.setProperty("--yazi", t.az + "px"); return true; }
+        if (t.az >= TAMK && t.n / N > .7 && !(t.e.classList.contains("yarim") && t.az >= enB - .25 && t.n < N - .5)) { t.e.style.setProperty("--yazi", t.az + "px"); return true; }
         ["--yazi", "--satir"].forEach(function (x) { t.e.style.removeProperty(x); }); t.e.classList.remove("izg"); kalan.push(t.e); return false;
       });
       /* en büyük boyda bile son satırlar boş kalıyorsa kelime araları açılır */
