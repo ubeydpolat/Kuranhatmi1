@@ -1,5 +1,6 @@
-[
-{"t": "2026-12-29T13:38", "y": "Ses kaydı penceresi yenilendi: kitap kapağı, ses çizgisi, simgeli düğmeler", "git": "risale-oku/?k=sozler&oz=seskayit"},{"t": "2026-12-29T13:00", "y": "Sesli okuma 10 dakikadan uzun aradan sonra yakındaki paragraf ya da başlık başından sürüyor", "git": "risale-oku/?k=sozler&s=377&oz=dinle"},
+[{"t": "2026-12-29T13:43", "y": "Ses kaydı penceresi yenilendi: kitap kapağı, ses çizgisi, simgeli düğmeler", "git": "risale-oku/?k=sozler&oz=seskayit"},
+{"t": "2026-12-29T13:41", "y": "Satır arası düğmesi alttaki şeritten kalktı; ☰ Menü'den ve Ayarlar'dan seçiliyor", "git": "risale-oku/?k=ossozler&s=650&oz=satir"},
+{"t": "2026-12-29T13:00", "y": "Sesli okuma 10 dakikadan uzun aradan sonra yakındaki paragraf ya da başlık başından sürüyor", "git": "risale-oku/?k=sozler&s=377&oz=dinle"},
 
 {"t": "2026-12-29T12:58", "y": "Okurken sesini kaydedip WhatsApp'tan gönderme: alttaki şeritte mikrofon düğmesi", "git": "risale-oku/?k=sozler&oz=seskayit"},{"t": "2026-12-29T12:52", "y": "Sesli okumada Sözler 377-440 düzeltildi: istihrac, acz, teshir gibi kelimeler, sayfa sonunda bölünen cümleler", "git": "risale-oku/?k=sozler&s=377"},
 {"t": "2026-12-29T12:44", "y": "Sesli okumada Sözler 374-376'daki okunuşlar düzeldi: istihrac, teshir, i'caz, Sure-i Amme", "git": "risale-oku/?k=sozler&s=374"},

@@ -151,6 +151,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   @media (prefers-reduced-motion:reduce) { .yonD, .yonY { animation:none; } }
   .yonA { display:grid; grid-template-columns:1fr 1.4fr; gap:10px; margin-top:12px; } .yonA button { min-height:50px; border:1.5px solid var(--altin); border-radius:14px; background:transparent; color:var(--ink); font:700 1.05rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; cursor:pointer; } .yonA .yonT { grid-column:1/-1; min-height:46px; border-color:var(--line); font-weight:600; font-size:1rem; } .yonA .su { background:var(--altin); color:#2a1d06; }
   .hizP .gecS button { display:flex; align-items:center; gap:10px; min-height:54px; padding:6px 12px; text-align:left; } .hizP svg { flex:none; }
+  .satP .gecS { grid-template-columns:repeat(3,minmax(0,1fr)); } .satP .gecS button { min-height:54px; }
   .gecS button.su { border-color:var(--altin); box-shadow:0 0 0 1.5px var(--altin); }
   .gecH { display:flex; align-items:center; justify-content:center; gap:14px; margin-top:12px; font:600 1rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
   .gecH button { width:52px; height:44px; border:1.5px solid var(--altin); border-radius:12px; background:transparent; color:var(--ink); font-size:1.4rem; line-height:1; cursor:pointer; } .gecH b { min-width:1.2em; text-align:center; font-size:1.3rem; }
@@ -357,7 +358,6 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   #okKon button.oyna { background:#c9a24a; color:#1d2a24; }
   #okKon .hz { display:none; align-items:center; justify-content:space-between; gap:4px; }
   #okKon.akar .hz { display:flex; } #okKon .hz button { padding:11px 12px; }
-  #okKon.akar .satB { display:none; }
   #okKon .hz b { min-width:22px; text-align:center; font-size:.95rem; }
   /* Seçim araç çubuğu: kelimeye basılı tutunca sözcüğün üstünde beliren küçük işlem çubuğu
      (Kopyala/İşaretle/Ara/Tarih); aynı paragrafta başka kelimeye dokununca seçim genişler. */
@@ -947,6 +947,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       addEventListener("pageshow", function (e) { if (e.persisted) kur(); });   /* Ayarlar'da değiştirilip kitaba geri dönülünce */
       return { kur: kur, pencere: pencere, ad: function () { var v = ne(); return YAZI.filter(function (y) { return y[0] === v; })[0][1].replace(" yazı", ""); } };
     })();
+    window.rkYerKoru = function (f) { var y = document.querySelector("#icerik .sayfa") ? yerTut() : null; f(); if (y) boyUygula(y); };   /* yazının boyunu değiştiren iş: okunan yer yerinde kalır */
     /* Satır hizalama: Latince ve Osmanlıca kitapların ayrı kaydı (hp_hiza_latin / _osm; başlangıçta ortalı) */
     window.rkHiza = (function () {
       var kok = document.documentElement, HIZA = [["", "Ortala", "M4 6h16M7 12h10M5 18h14"], ["dol", "İki yana doldur", "M4 6h16M4 12h16M4 18h16"], ["sol", "Sola yasla", "M4 6h16M4 12h9M4 18h13"], ["sag", "Sağa yasla", "M4 6h16M11 12h9M7 18h13"]];
@@ -1066,9 +1067,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
      hp_kaydir_hiz_akar_* anahtarları Kur'an/Hizb sayfalarıyla ortak) ---------- */
   (function () {
     var kon = document.createElement("div"); kon.id = "okKon";
-    kon.innerHTML = '<button type="button" class="oyna">▶ Kaydır</button><button type="button" class="modB"></button><span class="hz"><button type="button" data-h="-1" aria-label="Yavaş">−</button><b></b><button type="button" data-h="1" aria-label="Hızlı">＋</button></span><button type="button" class="satB"></button>';
+    kon.innerHTML = '<button type="button" class="oyna">▶ Kaydır</button><button type="button" class="modB"></button><span class="hz"><button type="button" data-h="-1" aria-label="Yavaş">−</button><b></b><button type="button" data-h="1" aria-label="Hızlı">＋</button></span>';
     document.body.appendChild(kon);
-    var oyna = kon.querySelector(".oyna"), modB = kon.querySelector(".modB"), hzB = kon.querySelector(".hz b"), satB = kon.querySelector(".satB");
+    var oyna = kon.querySelector(".oyna"), modB = kon.querySelector(".modB"), hzB = kon.querySelector(".hz b");
     var mod = LS.get("hp_kaydir_mod") === "adim" ? "adim" : "akar", adimIs = 0;
     var BEKLE = [9, 7.5, 6, 5, 4, 3.2, 2.5, 1.8];   /* adım adım: hız düzeyine göre satırlar arası bekleme (sn) */
     function modYaz() { modB.textContent = mod === "adim" ? "⇣ Adım adım" : "〰 Akarak"; }
@@ -1080,16 +1081,31 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function yonDegisti() { var y = yon(); if (y === sonYon) return; sonYon = y; hiz = hizAl(mod); hizYaz(); if (akar && mod === "adim") { clearTimeout(adimIs); adimIs = setTimeout(adimAt, BEKLE[hiz] * 1000); } }
     addEventListener("resize", yonDegisti); addEventListener("orientationchange", function () { setTimeout(yonDegisti, 300); });
     var SAT = [["Dar", 1.6], ["Orta", 1.85], ["Geniş", 2.15]];
-    /* Tam sayfada satır arası ayrı tutulur (hp_satir_tam) ve başlangıçta dardır; düğme hangi görünümde basılırsa onun kaydını değiştirir */
+    /* Tam sayfada satır arası ayrı tutulur (hp_satir_tam) ve başlangıçta dardır; pencere hangi görünümde açılırsa onun kaydını değiştirir */
     /* Kur'an, Latince ve Osmanlıca kitapların satır arası ayrı kayıttadır (…_kuran, …_latin, …_osm); o tür hiç seçilmemişse eski ortak kayıt geçerlidir */
     var satTur = "latin"; function satAd() { return (satTam ? "hp_satir_tam" : "hp_satir") + "_" + satTur; }
     window.rkSatOsm = function () { satTur = "osm"; sat = satAl(); satYaz(); };   /* kitap inince, Osmanlıcaysa */
     var satTam = LS.get("hp_tam_sayfa_r") === "1" && LS.get("hp_tam_sayfa_r_ara") !== "1"; function satAl() { var v = LS.get(satAd()); if (v === null || v === "") v = LS.get(satTam ? "hp_satir_tam" : "hp_satir"); v = v === null || v === "" ? (satTam ? 0 : 1) : +v; return v >= 0 && v < SAT.length ? v : satTam ? 0 : 1; }
     var sat = satAl();
-    function satYaz() { document.documentElement.style.setProperty("--satir2", SAT[sat][1]); satB.textContent = "↕ " + SAT[sat][0]; }
+    function satYaz() { document.documentElement.style.setProperty("--satir2", SAT[sat][1]); }
     window.rkSatTam = function (t) { if (t === satTam) return; satTam = t; sat = satAl(); satYaz(); };
-    function satUygula() { satYaz(); if (window.rkTam && rkTam.acik()) rkTam.yenile(); }
-    satUygula();
+    satYaz();
+    /* Satır arası penceresi (☰ Menü → Görünüm); alttaki şeritte düğmesi yoktur, seyrek kullanıldığı için kaldırıldı. Okunan yer yerinde kalır */
+    function satKur() {
+      var v = satAl(); if (v === sat) return;
+      var yaz = function () { sat = v; satYaz(); };
+      if (window.rkTam && rkTam.acik()) { yaz(); rkTam.yenile(); } else rkYerKoru(yaz);
+    }
+    addEventListener("pageshow", function (e) { if (e.persisted) satKur(); });   /* Ayarlar'da değiştirilip kitaba geri dönülünce */
+    window.rkSatir = { ad: function () { return SAT[sat][0]; }, pencere: function () {
+      if (document.querySelector(".satP")) return;
+      var p = document.createElement("div"), hazir = false; p.className = "perde gecP satP";
+      p.innerHTML = '<div class="kutu" role="dialog" aria-modal="true" aria-label="Satır arası"><h3>Satır arası</h3><div class="gecS">' + SAT.map(function (x, i) { return '<button type="button" data-s="' + i + '">' + x[0] + "</button>"; }).join("") + "</div></div>";
+      var isaretle = function () { p.querySelectorAll("button[data-s]").forEach(function (b) { var su = +b.dataset.s === sat; b.classList.toggle("su", su); b.setAttribute("aria-pressed", su); }); };
+      p.addEventListener("pointerdown", function () { hazir = true; });
+      p.onclick = function (e) { var b = e.target.closest("button[data-s]"); if (b) { LS.set(satAd(), b.dataset.s); satKur(); isaretle(); } else if (hazir && e.target === p) p.remove(); };
+      isaretle(); document.body.appendChild(p);
+    } };
     var akar = false, son = 0, kesir = 0, gizle = 0;
     function goster(sure) {
       if (!document.querySelector("#icerik .sayfa")) return;
@@ -1127,7 +1143,6 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       e.stopPropagation(); var calis = akar; if (calis) dur();
       mod = mod === "adim" ? "akar" : "adim"; LS.set("hp_kaydir_mod", mod); modYaz(); hiz = hizAl(mod); hizYaz(); if (calis) basla(true); else goster();
     };
-    satB.onclick = function (e) { e.stopPropagation(); sat = (sat + 1) % SAT.length; LS.set(satAd(), sat); satUygula(); goster(); };
     addEventListener("touchstart", function (e) { if (akar && !e.target.closest("#okKon")) dur(); }, { passive: true });
     addEventListener("wheel", function () { if (akar) dur(); }, { passive: true });
     /* ---- Renkli satır: Latince ve Osmanlıca kitapların ayrı kaydı (hp_renk_satir_latin / _osm; başlangıçta kapalı).
@@ -3813,6 +3828,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       ["⇄", "Latinceye geç", function () { rkHarfGec(); }, function () { return "aynı satırdan"; }, function () { return window.rkHarfAd && rkHarfAd() === "Latince"; }],
       ["Aa", "Yazı tipi", function () { if (!document.querySelector("#icerik .sayfa")) ipucuG("Kitap henüz yüklenmedi"); else rkOsmYazi.pencere(); }, function () { return rkOsmYazi.ad(); }, function () { return osmMu(); }],
       ["Aa", "Yazı tipi", function () { if (!document.querySelector("#icerik .sayfa")) ipucuG("Kitap henüz yüklenmedi"); else rkYazi.pencere(); }, function () { return rkYazi.ad(); }, function () { return !osmMu(); }],
+      ["↕", "Satır arası", function () { if (!window.rkSatir || !document.querySelector("#icerik .sayfa")) ipucuG("Kitap henüz yüklenmedi"); else rkSatir.pencere(); }, function () { return window.rkSatir ? rkSatir.ad() : ""; }],
       ["☰", "Satır hizalama", function () { if (!window.rkHiza || !document.querySelector("#icerik .sayfa")) ipucuG("Kitap henüz yüklenmedi"); else rkHiza.pencere(); }, function () { return window.rkHiza ? rkHiza.ad() : ""; }],
       ["🎨", "Sayfa geçişi", function () { if (window.rkGecisAc) rkGecisAc(); }],
       ["▤", "Renkli satır", function () { if (!window.rkRenkSatir || !document.querySelector("#icerik .sayfa")) ipucuG("Kitap henüz yüklenmedi"); else ipucuG(rkRenkSatir.cevir() ? "Renkli satır açıldı" : "Renkli satır kapandı"); }, function () { return window.rkRenkSatir && rkRenkSatir.acik() ? "Açık" : "Kapalı"; }],
@@ -3821,11 +3837,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   ];
   var ARA = function () { if (window.rkHerseyiAra && window.HPAra) rkHerseyiAra(ozler()); else ipucuG("Kitap henüz yüklenmedi"); };
   var KISA = { "Açık kitaplar arası geçiş": "Açık kitaplar" };   /* kutucuğa sığan ad */
-  /* sayfanın kendisinden kolayca ulaşıldığı için menüde durmayanlar (sayfa seçme ve işaretler başlıkta, satır arası alttaki şeritte, manalar yazıya dokununca); aramadan yine açılır */
+  /* sayfanın kendisinden kolayca ulaşıldığı için menüde durmayanlar (sayfa seçme ve işaretler başlıkta, manalar yazıya dokununca); aramadan yine açılır */
   var SAYFADAN = {
     sesindir: function () { if (window.rkDinleMenu) rkDinle.indir(); else ipucuG("Kitap henüz yüklenmedi"); },
     seskayit: function () { HPSesKayit.bas(); },
-    satir: function () { var b = document.querySelector("#okKon .satB"); if (b) b.click(); else ipucuG("Kitap henüz yüklenmedi"); },
     lugat: function () { if (window.rkLugatAc) rkLugatAc("kelime"); else ipucuG("Kitap henüz yüklenmedi"); },
     meal: function () { if (window.rkLugatAc) rkLugatAc("meal"); else ipucuG("Kitap henüz yüklenmedi"); },
     not: function () { if (window.rkAtifPaneliAc) rkAtifPaneliAc(null, "not"); else ipucuG("Kitap henüz yüklenmedi"); }
@@ -3850,7 +3865,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   }
   btn.onclick = ac;
   /* aramada çıkan, bu sayfada açılan özellikler: kimlik (oku/ara.js, OZ) → menüdeki adı */
-  var OZ = { gecis: "Sayfa geçişi", tam: "Sayfa geçişi", renk: "Renkli satır", hiza: "Satır hizalama", yazi: "Yazı tipi", dinle: "Sesli okuma", kitapara: "Kitap içinde ara", atif: "Atıf, me'haz, notlar", kitaplar: "Açık kitaplar arası geçiş" };
+  var OZ = { gecis: "Sayfa geçişi", tam: "Sayfa geçişi", renk: "Renkli satır", satir: "Satır arası", hiza: "Satır hizalama", yazi: "Yazı tipi", dinle: "Sesli okuma", kitapara: "Kitap içinde ara", atif: "Atıf, me'haz, notlar", kitaplar: "Açık kitaplar arası geçiş" };
   function ozler() {
     var o = Object.assign({}, SAYFADAN);
     Object.keys(OZ).forEach(function (k) { GRUP.forEach(function (g) { g[1].forEach(function (m) { if (m[1] === OZ[k] && m[2] && (!m[4] || m[4]())) o[k] = m[2]; }); }); });
