@@ -1,7 +1,7 @@
 /* Okuyuş kontrolü – arka plan (2026-12-29): kaydı telefonun içinde dinler, hiçbir yere göndermez. okuyus.js başlatır.
    Dinleyici: HisnLabs Tajweed v2 (Apache-2.0), obadx/quran-muaalem'den türetilmiş (Quran Muaalem License). Çalıştıran: onnxruntime-web (MIT).
    Gelen: { x: 16 kHz tek kanal ses, ay: [{ v, k }] } · Giden: { in: 0-1 iniyor } · { ol: 0-1 dinleniyor } · { son: sonuç } · { hata } */
-importScripts("ort.js?v=1", "cekirdek.js?v=20261229e");
+importScripts("ort.js?v=1", "cekirdek.js?v=20261229f");
 var C = self.HPOkuyus, otr = null;
 function al(ad, boy, bas, pay) {   /* büyük dosyalar bir kez iner, telefonda durur */
   var kap = self.caches ? caches.open("hp-okuyus").catch(function () { return null; }) : Promise.resolve(null);
@@ -35,7 +35,8 @@ onmessage = function (e) {
     var hepsi = function (n, is, bas, pay) { var i = 0, O = []; return (function sira() { if (i >= n) return O; return Promise.resolve(is(i)).then(function (o) { O.push(o); i++; postMessage({ ol: bas + pay * i / n }); return sira(); }); })(); };
     postMessage({ ol: 0 });
     return Promise.resolve(hepsi(top, function (i) { return dinle(x, L[i]); }, 0, .55)).then(function (O) {
-      var z = C.karsilastir(e.data.ay, O), S = L.map(function (p) { return C.supheli(z, p); });
+      var z = C.karsilastir(e.data.ay, O, e.data.tek ? { tek: 1 } : null); if (e.data.tek) return postMessage({ son: z });   /* yeniden okunan tek kelime: şüphede "doğru" denmez */
+      var S = L.map(function (p) { return C.supheli(z, p); });
       if (S.indexOf(true) < 0) return postMessage({ son: z });
       var y = C.agir(x), r = 1 / C.AGIR;   /* uyarı çıkan yerler bir kez daha dinlenir */
       return Promise.resolve(hepsi(top, function (i) { var p = L[i]; return S[i] ? dinle(y, { a: Math.floor(p.a * r), b: Math.min(y.length, Math.floor(p.b * r)), bitisik: p.bitisik }) : O[i]; }, .55, .45)).then(function (O2) { postMessage({ son: C.dogrula(z, e.data.ay, O2) }); });

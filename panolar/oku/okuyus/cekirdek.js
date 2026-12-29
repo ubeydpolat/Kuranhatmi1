@@ -96,8 +96,8 @@
     return puan(p.lp, Math.max(0, t0), t1, kod(on + du + ar)) - puan(p.lp, Math.max(0, t0), t1, kod(on + dogru + ar));
   }
   /* hata cinsine göre en az puan farkı: dinleyenlerin "doğru" dediği gönüllü okuyuşlarda (RetaSy) çıkan boş uyarılara göre ayarlandı */
-  var ESIK = { harf: 9, harf2: 8, "harf-": 9, "harf+": 9, hareke: 6, "hareke-": 16, "hareke+": 9, kisa: 8, uzun: 8, med: 8, sedde: 8, "sedde+": 10, gunne: 8, ihfa: 8, iklab: 8, kalkale: 6 };
-  function esik(sv, tur, a, b) { return tur === "harf" && { "دت": 20, "وب": 16, "ضت": 14 }[a.charAt(0) + b.charAt(0)] || ESIK[tur === "harf" && sv === 2 ? "harf2" : tur] || 8; }   /* dal'ı te, vav'ı be duyması dinleyicinin sık yanılması (vav ve yutulan hareke: kullanıcının "yanlış uyarı" işaretleri) */
+  var ESIK = { harf: 9, harf2: 8, "harf-": 9, "harf+": 9, hareke: 6, "hareke-": 16, "hareke+": 12, kisa: 8, uzun: 8, med: 8, sedde: 8, "sedde+": 10, gunne: 8, ihfa: 8, iklab: 8, idgam: 8, kalkale: 6 };
+  function esik(sv, tur, a, b) { return tur === "harf" && { "دت": 20, "وب": 16, "ضت": 14, "ثت": 14, "خح": 5 }[a.charAt(0) + b.charAt(0)] || ESIK[tur === "harf" && sv === 2 ? "harf2" : tur] || 8; }   /* dal'ı te, vav'ı be duyması dinleyicinin sık yanılması (vav ve yutulan hareke: kullanıcının "yanlış uyarı" işaretleri) */
   /* ikinci dinleyiş: aynı ses biraz ağırlaştırılıp yeniden dinletilir, orada da çıkmayan fark tesadüftür */
   var AGIR = .93;
   function agir(x) { var y = new Float32Array(Math.max(0, Math.floor(x.length / AGIR) - 2)); for (var i = 0; i < y.length; i++) { var p = i * AGIR, a = Math.floor(p), f = p - a; y[i] = x[a] * (1 - f) + x[a + 1] * f; } return y; }
@@ -158,6 +158,7 @@
       H0.push({ w: q ? R[q[0]].w1 : R[z[ilk][0]].w, sv: 1, tur: "fazla", ol: "", du: PR[p].d.map(function (x) { return x[0]; }).join(""), f: 9, t0: sn(u.L[0]), t1: sn(u.L[u.t - 1], 1), son: !q || q[0] === z[son][0] });
     });
     /* 2. harf harf farklar */
+    var idg = {};
     for (i = ilk; i <= son; i++) {
       var r = z[i][0] >= 0 ? R[z[i][0]] : null, d = z[i][1] >= 0 ? D[z[i][1]] : null, w, a1 = onc(i, -1), b1 = onc(i, 1), kr;
       if (r && atla[r.w1] || d && d.fz) continue;
@@ -176,6 +177,8 @@
         if (!ro || !rn) continue; w = ro.w1;
         if (KE[ro.w1].ay !== KE[rn.w1].ay) continue;                                            /* ayetleri bitiştirme */
         if (d.sonu) continue;
+        /* "men yekûlü": sonraki harfe katılması gereken nun açık okunmuş; fazladan harf değil, idgam hatasıdır */
+        if (d.h === "ن" && rn.i <= KE[rn.w1].bas && (rn.w1 !== w || rn.w !== rn.w1) && rn.n > 1 && "يومنلر".indexOf(rn.h) >= 0 && b1 && b1.p === d.p) { ekle(w, 4, "idgam", rs(rn), "ن", tart(PR[d.p], d.i, b1.s, rs(rn)), d, d); idg[rn.w1] = 1; continue; }
         if (d.u || d.h === "ء") if (ro.w1 !== rn.w && rn.h !== d.h && ham[rn.i] === "ل" && d.h === "ء") continue;
         ekle(w, 1, d.u ? "hareke+" : "harf+", "", PR[d.p].d.slice(d.i, d.s).map(function (x) { return x[0]; }).join(""), tart(PR[d.p], d.i, d.s, ""), d, d); continue;
       }
@@ -192,8 +195,10 @@
         else if (r.n >= 4 && d.n < 4 && !dur && rn && rn.w1 === w && (rn.h === "ء" || r.n === 6)) ekle(w, 3, "med", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
         continue;
       }
-      if (a1 && a1.sonu && d.ilk && r.w !== w || d.sonu || d.ilk || ay) continue;
+      if (a1 && a1.sonu && d.ilk && r.w !== w || d.sonu || d.ilk && !(ayar && ayar.tek) || ay) continue;   /* tek: yalnız bir kelime yeniden okunuyor, baştaki harf de ölçülür */
       if (r.g && !d.g) ekle(w, 4, r.g === "ں" ? "ihfa" : "iklab", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
+      else if (!r.g && r.i <= kr.bas && r.n > 1 && idg[w]) ;
+      else if (!r.g && r.n >= 3 && d.n < 2 && !d.g && r.i <= kr.bas && "يو".indexOf(r.h) >= 0) ekle(w, 4, "idgam", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);   /* kelime başındaki ye ve vav yalnız idgamla katlanır */
       else if (!r.g && r.n >= 3 && d.n < 3 && !d.g) ekle(w, d.n < 2 ? 2 : 4, d.n < 2 ? "sedde" : "gunne", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
       else if (!r.g && r.n === 2 && d.n < 2) ekle(w, 2, "sedde", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
       else if (!r.g && r.n === 1 && d.n === 2 && "نموي".indexOf(r.h) < 0) ekle(w, 2, "sedde+", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
