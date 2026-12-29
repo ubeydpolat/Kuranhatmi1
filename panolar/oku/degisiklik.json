@@ -1,4 +1,5 @@
-[{"t": "2026-12-29T13:51", "y": "Sözler'in sesli okuması düzeltildi: kelime sonundaki c ve s-h sesleri, sayfa sonunda bölünen cümleler, kısa cümleler arasındaki duraklama", "git": "risale-oku/?k=sozler&s=53"},
+[{"t": "2026-12-29T13:57", "y": "Sözler'in sesli okumasındaki son düzeltme geçici olarak geri alındı: bazı sayfalarda ayetler eski okunuşuna dönmüştü", "git": "risale-oku/?k=sozler&s=5"},
+{"t": "2026-12-29T13:51", "y": "Sözler'in sesli okuması düzeltildi: kelime sonundaki c ve s-h sesleri, sayfa sonunda bölünen cümleler, kısa cümleler arasındaki duraklama", "git": "risale-oku/?k=sozler&s=53"},
 {"t": "2026-12-29T13:43", "y": "Ses kaydı penceresi yenilendi: kitap kapağı, ses çizgisi, simgeli düğmeler", "git": "risale-oku/?k=sozler&oz=seskayit"},
 {"t": "2026-12-29T13:41", "y": "Satır arası düğmesi alttaki şeritten kalktı; ☰ Menü'den ve Ayarlar'dan seçiliyor", "git": "risale-oku/?k=ossozler&s=650&oz=satir"},
 {"t": "2026-12-29T13:00", "y": "Sesli okuma 10 dakikadan uzun aradan sonra yakındaki paragraf ya da başlık başından sürüyor", "git": "risale-oku/?k=sozler&s=377&oz=dinle"},
