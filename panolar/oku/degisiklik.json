@@ -1,4 +1,4 @@
-[
+[{"t":"2026-12-29T22:39","y":"Okuyuş kontrolünde yanlış kelimeyi yeniden okuyup denetletme (Tekrar oku) ve idgam hatası (yalnız yöneticide)","git":"kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2026-12-29T22:19", "y": "Okuyuş kontrolünde yanlışlar hakkında Claude'a yazma kutusu (yalnız yöneticide)", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2026-12-29T21:53", "y": "Kur'an'da alttaki şeritten “Kontrol” düğmesi kaldırıldı; kontrol ses kaydı penceresinden açılır (yalnız yöneticide)", "git": "kuran-oku/?iz=serbest&c=1&s=1"},{"t": "2026-12-29T21:32", "y": "Okuyuş kontrolünde “Yeni kayıt” ve “Sil” onay sormuyor (yalnız yöneticide)", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
 {"t":"2026-12-29T21:06","y":"Okuyuş kontrolünde yanlışları sesli anlatma (yalnız yöneticide)","git":"kuran-oku/?iz=serbest&c=1&s=1"},
