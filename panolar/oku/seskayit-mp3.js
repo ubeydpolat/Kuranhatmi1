@@ -2,7 +2,7 @@
    Telefonun kendi hışırtı azaltması ve ses yükseltmesi kapatılır (2026-12-29): biri sesi boğuk, robot gibi yapıyor, öbürü her
    duraklamada hışırtıyı yükseltiyordu. Onların yerine sırayla:
      1. 70 Hz altındaki uğultu ve masa titreşimi kesilir
-     2. RNNoise konuşmayı gürültüden ayırır; sesin tabiiliği ve odanın havası büsbütün gitmesin diye ham sesin küçük bir payı (HAM) geri katılır
+     2. RNNoise konuşmayı gürültüden ayırır; sesin tabiiliği ve odanın havası büsbütün gitmesin diye ham sesin üçte biri kadarı (HAM) geri katılır (kullanıcı numunelerden bunu seçti)
      3. tizler çok az açılır (netlik)
      4. duraklamalardaki hışırtı biraz daha kısılır, büsbütün susturulmaz (ses kesik kesik gelmesin)
      5. ses düzeyi yavaşça ortak düzeye getirilir; yalnız kişi okurken ölçülür, sessizlikte yükselmez
@@ -11,7 +11,7 @@
    Giden: {t: bu parçada geçen saniye, v: ses yüksekliği 0-1, h: gelen ham sesin yüksekliği} · {m: mp3 baytları} · {k: 1} parça kapandı. */
 importScripts("lame.js?v=20261229a");
 try { importScripts("seskayit-temiz.js?v=20261229a"); } catch (e) {}   /* gelmezse temizlemeden kaydeder */
-var K = 480, HAM = .06, SUS = .45, HEDEF = .1, ENAZ = .5, ENCOK = 16, TEPE = .84;   /* K: 10 ms (48 kHz) */
+var K = 480, HAM = .35, SUS = .85, HEDEF = .1, ENAZ = .5, ENCOK = 16, TEPE = .84;   /* K: 10 ms (48 kHz) */
 var kod = null, hiz = 48000, n = 0, B = [], boy = 0;
 
 /* ---------- temizleme ---------- */
@@ -36,7 +36,7 @@ function tizAc(f, db) {
 }
 var hp, tiz, gecen, gec, kaz = 0, sesli = 0, sinir = 1, once, bos = 0, kis = 1;   /* kaz: ses düzeyi kazancı; duraklatınca unutulmaz */
 function kur() {
-  hp = altKes(70); tiz = tizAc(4000, 2); gecen = new Float32Array(K); gec = new Float32Array(K); sinir = 1; kis = 1; bos = 0; once = kaz || 1;
+  hp = altKes(70); tiz = tizAc(4000, 1); gecen = new Float32Array(K); gec = new Float32Array(K); sinir = 1; kis = 1; bos = 0; once = kaz || 1;
   if (hiz === 48000 && rn()) { if (R.d) R.x.h(R.d); R.d = R.x.f(0); }
 }
 /* 10 ms'lik parça; çıkan ses 20 ms geridedir */
@@ -55,7 +55,7 @@ function temizle(f) {
     var ist = Math.max(ENAZ, Math.min(ENCOK, HEDEF / g)); if (!kaz) kaz = Math.min(ist, 6); sesli++;
     kaz *= Math.pow(ist / kaz, sesli < 200 ? .02 : .003);
   }
-  /* duraklamada kalan hışırtı yavaşça biraz daha kısılır (en çok 7 dB); yalnız hem söz yok hem ses çok kısıkken, okuma başlayınca hemen açılır */
+  /* duraklamada kalan hışırtı yavaşça biraz daha kısılır (en çok 1,5 dB); yalnız hem söz yok hem ses çok kısıkken, okuma başlayınca hemen açılır */
   if (ses > .3 || g * (kaz || 1) > .012) { bos = 0; kis += (1 - kis) * .6; } else if (++bos > 12) kis += (SUS - kis) * .06;
   var son = (kaz || 1) * kis, c = new Float32Array(K);
   for (i = 0; i < K; i++) { o[i] *= once + (son - once) * i / K; var m = Math.abs(o[i]); if (m > v) v = m; } once = son;

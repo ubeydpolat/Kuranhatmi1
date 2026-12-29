@@ -74,7 +74,7 @@
     /* telefonun ses işlemesi kapalı istenir: sesi bozuyordu; temizleme seskayit-mp3.js'te */
     Promise.all([navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false } }), c.audioWorklet.addModule(kapi)]).then(function (x) {
       if (c !== ctx) { x[0].getTracks().forEach(function (t) { t.stop(); }); return; }
-      akis = x[0]; isci = new Worker(KOK + "seskayit-mp3.js?v=20261229b"); isci.onmessage = geldi; isci.onerror = function () { hata(); };
+      akis = x[0]; isci = new Worker(KOK + "seskayit-mp3.js?v=20261229c"); isci.onmessage = geldi; isci.onerror = function () { hata(); };
       try { dugum = new AudioWorkletNode(c, "hp-kayit", { numberOfInputs: 1, numberOfOutputs: 1 }); c.createMediaStreamSource(akis).connect(dugum); dugum.connect(c.destination); } catch (e) { hata(e); return; }   /* çıkışa bağlanmazsa bazı telefonlarda çalışmaz; çıkışı sessizdir */
       var k = new MessageChannel(); isci.postMessage({ b: c.sampleRate, p: k.port1 }, [k.port1]); dugum.port.postMessage(k.port2, [k.port2]);
       akis.getAudioTracks()[0].onended = function () { duraklat("Mikrofon kesildi, kayıt duraklatıldı."); birak(); };
