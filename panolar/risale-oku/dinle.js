@@ -177,7 +177,7 @@
     var x = null; try { x = JSON.parse(al("rk_dinle_yer_" + kod.replace(/^os/, ""), "null")); } catch (e) {}
     if (!x || SES.indexOf(x.s) < 0) return null;
     var y = { s: x.s, t: Math.max(0, +x.b || 0) };
-    if (x.d && x.d - x.t < 2) { y = { s: x.s + 1, t: 0 }; if (SES.indexOf(y.s) < 0) return null; }
+    if (x.d && x.d - x.t < 2) { y = { s: sonrasi(x.s), t: 0 }; if (!y.s) return null; }
     y.sf = sesSayfasi(y.s, y.t);
     return y.sf ? y : null;
   }
@@ -238,14 +238,16 @@
     a.addEventListener("pause", function () { if (cub && a.paused) cub.querySelector(".oy").classList.remove("bek"); });
     a.addEventListener("timeupdate", function () {   /* sonraki kayıtların kelime zamanları da sesleri gibi önceden iner */
       if (!cub || a.paused || a.currentTime < 5 || Date.now() - onZ < 15000) return; onZ = Date.now();
-      [1, 2, 3].forEach(function (i) { if (SES.indexOf(s + i) >= 0) zamanAl(s + i).catch(function () {}); });
+      for (var i = 0, n = s; i < 3 && (n = sonrasi(n)); i++) zamanAl(n).catch(function () {});
     });
     a.addEventListener("ended", function () {
       if (!cub) return;   /* çubuk yokken sayfayı ses.js çevirir */
-      if (SES.indexOf(s + 1) >= 0) { kayit(s + 1, 0); return; }
+      var n = sonrasi(s); if (n) { kayit(n, 0); return; }
       a.currentTime = 0; simdi = -1; varilan = 0; sil(); yaz(); ipucu("Bu sayfanın kaydı bitti");
     });
   }
+  /* n'den sonra çalınacak kayıt; bazı kitaplarda tek sayfa numarası atlanır (Asâ-yı Mûsâ'da 8, 10, 98) */
+  function sonrasi(n) { return SES.indexOf(n + 1) >= 0 ? n + 1 : SES.indexOf(n + 2) >= 0 ? n + 2 : 0; }
   function sesiVar(sayfa) { return YER ? !!YER[sayfa] : SES.indexOf(sayfa) >= 0; }
   function ac(sayfa) {
     if (!YER) { kayit(sayfa, 0); return; }
