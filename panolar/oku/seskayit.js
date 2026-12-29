@@ -259,7 +259,8 @@
     p.querySelector(".ik").onclick = function (e) {
       var b = e.target.closest("button"); if (!b) return; var k = b.dataset.k;
       if (k === "devam") { if (!d.hz) { nt.textContent = "Bu kayıt uygulamanın önceki sürümüyle yapılmış, üstüne eklenemiyor. Bunu gönderip yeni kayıt başlatın."; return; } if (d.sn >= ENCOK) { nt.textContent = "Kayıt en uzun süresine ulaştı. Bunu gönderip yeni kayıt başlatın."; return; } p.kapat(); kaydet(); return; }
-      if (!d.g && onay !== k) { onay = k; [].forEach.call(p.querySelectorAll(".ik span"), function (x) { x.textContent = { devam: "Devam et", yeni: "Yeni kayıt", sil: "Sil" }[x.parentNode.dataset.k]; }); [].forEach.call(p.querySelectorAll(".ik button"), function (x) { x.classList.toggle("em", x === b); }); b.querySelector("span").textContent = k === "sil" ? "Emin misiniz? Sil" : "Bu kayıt silinsin, yenisi başlasın"; return; }
+      /* okuyuş kontrolünde sorulmaz (kullanıcı istedi, 29.12.2026); okuyucuların kaydı yanlış dokunuşla gitmesin diye onlara sorulur */
+      if (!d.g && !KONTROL() && onay !== k) { onay = k; [].forEach.call(p.querySelectorAll(".ik span"), function (x) { x.textContent = { devam: "Devam et", yeni: "Yeni kayıt", sil: "Sil" }[x.parentNode.dataset.k]; }); [].forEach.call(p.querySelectorAll(".ik button"), function (x) { x.classList.toggle("em", x === b); }); b.querySelector("span").textContent = k === "sil" ? "Emin misiniz? Sil" : "Bu kayıt silinsin, yenisi başlasın"; return; }
       sil(); p.kapat(); if (k === "yeni") kaydet();
     };
   }
