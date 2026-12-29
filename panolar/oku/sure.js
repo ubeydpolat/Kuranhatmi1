@@ -41,6 +41,16 @@
     var y = el.textContent, a = (y.match(/[\u0621-\u064a\u066e-\u06d3]/g) || []).length, l = (y.match(/[A-Za-z\u00c0-\u024f]/g) || []).length;
     return Math.max(5, (l / 20 + a / 14) / 3);
   }
+  /* şu anda okunuyor mu: okuma sayfası açık, üstünde pencere yok ve yazı yazılmıyor. Kitap listesi, kapak, ayarlar, mesajlar ve Claude penceresi okuma sayılmaz.
+     Okuma süresi (kuran-oku, risale-oku: HPGecmis) ve Gençler / Aile ölçümü (takip.js) aynı kuralı kullanır */
+  function okunuyor() {
+    var a = document.activeElement;
+    if (a && a.matches && a.matches("textarea,[contenteditable=true],input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button])") && a.getClientRects().length) return false;
+    if (document.querySelector("dialog[open]")) return false;
+    var tkr = document.querySelector(".tkrMod"); if (!tkr && !document.querySelector(RISALE ? "#icerik .sayfa:not(.kapak)" : "#icerik > :not(.yuk)")) return false;
+    var el = document.elementFromPoint(innerWidth / 2, innerHeight / 2);   /* sayfaların arasındaki boşluk gövdeye denk gelir: okuma sürer */
+    return !el || el === document.body || el === document.documentElement || !!el.closest(tkr ? ".tkrMod" : "#icerik") && !el.closest(".kapak");
+  }
   /* kayıtlardaki ayrı sayfa sayısı: aynı yer yeniden açılınca kalınan sayfa ikinci kez sayılmaz.
      p: aradan sayfa atlanmışsa okunan sayfalar; p'siz eski kayıtta hangileri olduğu bilinmiyorsa sayısı eklenir */
   function sayfalar(L) {
@@ -193,7 +203,7 @@
       }).join("") + "</div>" + (top ? '<table class="sureK"><tr><th>Ne okundu</th><th>Bugün</th><th>Son 7 gün</th></tr>' +
         TUR.filter(function (x) { return T7[x[0]] > 0; }).map(function (x) { return "<tr><td>" + x[1] + "</td><td>" + (G[0].T[x[0]] ? yaz(G[0].T[x[0]]) : "–") + TS(x[0]) + "</td><td>" + yaz(T7[x[0]]) + "</td></tr>"; }).join("") + "</table>" : "") +
         '<p class="sureP">Risale için günlük hedef (dakika)' + (h && rs ? '<small>' + (rs >= h ? "tamam ✓" : "bugün " + rs) + "</small>" : "") + '</p><div class="sureH alti">' + HEDEF.map(function (x) { return '<button type="button" data-h="' + x + '" aria-pressed="' + (x === h) + '">' + (x || "Yok") + "</button>"; }).join("") + "</div>" +
-        '<p class="not">Uygulamadan okuduğunuzdur; hızlı geçilen sayfa sayılmaz. 5 dakika dokunulmazsa durur, yarım saat arada yeni oturuş başlar.</p>';
+        '<p class="not">Uygulamadan okuduğunuzdur; hızlı geçilen sayfa, açık pencere ve mesaj yazma sayılmaz. 5 dakika dokunulmazsa durur, yarım saat arada yeni oturuş başlar.</p>';
       P.bak();
       [].forEach.call(ic.querySelectorAll("[data-h]"), function (b) { b.onclick = function () { LSs("hp_sure_hedef", +b.getAttribute("data-h") ? b.getAttribute("data-h") : ""); doldur(); ciz(); serit(); }; });
       if (SV) ic.querySelector(".sureX").onclick = function () {
@@ -221,5 +231,5 @@
     /* vakit ya da sayfa yazısı değişince yer yeniden ölçülür */
     ["kalan", "sayfaB"].forEach(function (k) { var x = document.getElementById(k); if (x) new MutationObserver(serit).observe(x, { childList: true, characterData: true, subtree: true }); });
   }
-  window.HPSure = { gerek: gerek, panel: panel, geri: geri, TUR: TUR, tur: tur };
+  window.HPSure = { gerek: gerek, okunuyor: okunuyor, panel: panel, geri: geri, TUR: TUR, tur: tur };
 })();
