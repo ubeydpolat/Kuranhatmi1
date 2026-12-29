@@ -2443,7 +2443,7 @@ const HatimYerAl = (function () {
   const sesAd_ = (id, i) => 'ses-' + id + '-' + ('0' + i).slice(-2) + '.mp3';
   function sesParcalar_(kl, id, i) { const it = kl.getFilesByName(sesAd_(id, i)), L = []; while (it.hasNext()) { const x = it.next(); if (!x.isTrashed()) L.push(x); } return L; }
   const sesCop_ = x => ((x && x.ses && x.ses.F) || []).forEach(i => { try { DriveApp.getFileById(i).setTrashed(true); } catch (e) {} });
-  function duyuruSes_(b) {
+  function duyuruSes_(b, ic) {
     const c = CacheService.getScriptCache();
     if (b.op === 'duyuruSesAl') {   /* yönetici dinler: i. parça */
       if (!sifreDogru_(b.k)) return { error: 'auth' };
@@ -2456,11 +2456,12 @@ const HatimYerAl = (function () {
     }
     if (b.op === 'duyuruSesBas') {
       const ad = adTemiz(b.ad), a = b.a ? adTemiz(b.a) : '', n = Math.floor(+b.n), by = Math.floor(+b.by); if (ad.length < 2) return { error: 'İsminizi yazın.' };
-      if (!(n >= 1 && n <= 45 && by > 200 && by <= SES_BOY && by <= n * SES_PARCA)) return { error: 'Kayıt gönderilemeyecek kadar uzun. WhatsApp ile gönderin.' };
+      if (!gencBul_(ic, gencOku_(), { ad: ad, a: a })) return { error: 'Bu kayıt buradan gönderilemiyor. “Paylaş”a dokunun.' };   /* yalnız Gençler listesindekiler (kullanıcı, 29.12.2026) */
+      if (!(n >= 1 && n <= 45 && by > 200 && by <= SES_BOY && by <= n * SES_PARCA)) return { error: 'Kayıt gönderilemeyecek kadar uzun. “Paylaş”a dokunun.' };
       const kim = a && hsLow(a) !== hsLow(ad) ? a + ' (' + ad + ')' : ad, g = Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyyMMdd');
       const k1 = 'ss_' + ozetHex(hucreAnahtar_(kim)).slice(0, 24), k2 = 'ss_g_' + g, n1 = +(c.get(k1) || 0), n2 = +(c.get(k2) || 0);
       if (n1 >= 10) return { error: 'Kısa sürede çok kayıt gönderildi. Bir saat sonra tekrar deneyin.' };
-      if (n2 + by > SES_GUN || yaziOku_().reduce((s, x) => s + ((x.ses && x.ses.by) || 0), 0) + by > SES_HEPSI) return { error: 'Şu an yer kalmadı. Kaydı WhatsApp ile gönderin.' };
+      if (n2 + by > SES_GUN || yaziOku_().reduce((s, x) => s + ((x.ses && x.ses.by) || 0), 0) + by > SES_HEPSI) return { error: 'Şu an yer kalmadı. “Paylaş”a dokunun.' };
       c.put(k1, String(n1 + 1), 3600); c.put(k2, String(n2 + by), 21600);
       const id = yeniId(), s = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
       c.put('ses_' + id, JSON.stringify({ s: ozetHex(s), n: n, by: by, kim: kim, sn: Math.max(0, Math.min(9999, Math.round(+b.sn) || 0)), b: String(b.b || '').replace(/[<>\n]/g, '').slice(0, 80) }), 21600);
@@ -2523,7 +2524,7 @@ const HatimYerAl = (function () {
   }
   function duyuru_(b, ic) {
     const sinir = Date.now() - 30 * 864e5;
-    if (/^duyuruSes/.test(b.op)) return duyuruSes_(b);
+    if (/^duyuruSes/.test(b.op)) return duyuruSes_(b, ic);
     if (/^duyuru(Anahtar|Kayit|Sil|Push)$/.test(b.op)) return abone_(b);   /* herkese açık: okuyucunun telefonu */
     if (b.op === 'duyuruListe') {   /* herkese açık: yalnız soranın kendi mesajları */
       const ad = hsLow(hsTemiz(b.ad)), a = hsLow(hsTemiz(b.a));
