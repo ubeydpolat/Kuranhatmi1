@@ -228,7 +228,7 @@
   function yukle() {
     var al = function (ad) { return new Promise(function (t, h) { var s = el("script"); s.src = KOK + ad; s.onload = t; s.onerror = function () { s.remove(); h(); }; document.head.appendChild(s); }); };
     if (window.HPYazisma) return Promise.resolve();
-    if (!yuk) yuk = (window.HPMesaj ? Promise.resolve() : (window.HPMesajYan = 1, al("mesaj.js?v=20261228n"))).then(function () { return window.HPEminSil ? 0 : al("silsor.js?v=20261228b"); }).then(function () { return al("yazismalar.js?v=20261228z"); }).catch(function () { yuk = null; throw 0; });
+    if (!yuk) yuk = (window.HPMesaj ? Promise.resolve() : (window.HPMesajYan = 1, al("mesaj.js?v=20261229a"))).then(function () { return window.HPEminSil ? 0 : al("silsor.js?v=20261228b"); }).then(function () { return al("yazismalar.js?v=20261229a"); }).catch(function () { yuk = null; throw 0; });
     return yuk;
   }
   function mesajAc(ad) {
@@ -240,6 +240,8 @@
   function dokun() { if (!MS.n) claudeAc(); else mesajAc(!(CV.length + ynYeni()) && MS.L.length === 1 ? MS.L[0] : ""); }
   window.HPTalimat = {
     api: api, ac: ac, mesajAc: mesajAc, bosalt: bosalt,
+    /* başka bir pencereden hazır yazı (okuyus.js): listeye eklenir, kuruluysa hemen gider, değilse listede bekler */
+    yolla: function (t, y) { var L = liste(); L.push({ t: t, y: y || "", m: "", z: Date.now() }); if (!LSs("hp_tl_liste", JSON.stringify(L))) return false; if (LSg("hp_tl_kur")) dogrudan(); else haber("Listeye eklendi", 5000); say(); return true; },
     claude: function () { return { n: CV.length + ynYeni(), y: CV.length ? CV[0].y : ynYeni() ? "Okuyuculara duyurulsun mu?" : "" }; },
     mesajSay: function (L) { L = L.filter(function (y) { return y.yeni; }); msDegis++; MS = { n: L.reduce(function (t, y) { return t + y.yeni; }, 0), L: L.map(function (y) { return y.n; }) }; say(); }
   };
