@@ -13,6 +13,7 @@
    İleri / geri düğmeleri: dokununca cümle, basılı tutunca sayfa; kaydın sonunda ve başında komşu kayda geçer.
    Dinlenen son yer kitap başına saklanır (oku/ses.js: rk_dinle_yer_<kitap>). "Dinle" denince aynı sayfadaysa oradan sürer,
    başka sayfadaysa ekrandaki sayfa okunur; ikisinde de öbürüne geçen küçük bir düğme çıkar (oneri).
+   10 dakikadan uzun aradan sonra yakındaki paragraf ya da başlık başından sürer (oku/ses.js: yakin).
    Okunan yer metne dokunmadan, üstteki ince bir katmanla (#dnKat) gösterilir. */
 (function () {
   "use strict";
@@ -139,7 +140,7 @@
     if (e && bakilan !== n) { if (window.rkSayfaAc) rkSayfaAc(e); e.scrollIntoView({ block: "start" }); }
     ciz(true);
   }
-  function git(t) { a.currentTime = t; takipte = true; elle = 0; simdi = bul(t); ciz(true); yaz(); }
+  function git(t) { a.currentTime = t; if (window.HPSes) HPSes.yerSecildi(); takipte = true; elle = 0; simdi = bul(t); ciz(true); yaz(); }
   function titre(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
   /* sıralı listede n'den önceki (y < 0) ya da sonraki; yoksa undefined */
   function komsu(L, n, y) { L = L.map(Number).filter(function (x) { return y > 0 ? x > n : x < n; }); return L.length ? Math[y > 0 ? "min" : "max"].apply(null, L) : undefined; }
@@ -174,15 +175,18 @@
   }
 
   /* ---------- kaldığı yer ---------- */
-  /* {s: kayıt, t: saniye, sf: kitap sayfası}; yoksa null. Kaydın sonunda kalındıysa sonraki kaydın başıdır */
+  /* {s: kayıt, t: saniye, sf: kitap sayfası, bs, bt, bf: çalmaya başlanacak kayıt, saniye, sayfa}; yoksa null. Kaydın sonunda kalındıysa sonraki kaydın başıdır */
   function sonYer() {
     var x = null; try { x = JSON.parse(al("rk_dinle_yer_" + kod.replace(/^os/, ""), "null")); } catch (e) {}
     if (!x || SES.indexOf(x.s) < 0) return null;
     var y = { s: x.s, t: Math.max(0, +x.b || 0) };
     if (x.d && x.d - x.t < 2) { y = { s: sonrasi(x.s), t: 0 }; if (!y.s) return null; }
-    y.sf = sesSayfasi(y.s, y.t);
-    return y.sf ? y : null;
+    y.sf = sesSayfasi(y.s, y.t); if (!y.sf) return null;
+    var g = window.HPSes && HPSes.yakin(kod, y.s, y.t, x.o || x.z), f = g && SES.indexOf(g.s) >= 0 && sesSayfasi(g.s, g.t); if (!f) g = y;
+    y.bs = g.s; y.bt = g.t; y.bf = f || y.sf;
+    return y;
   }
+  function yerHazir() { var y = window.HPSes && sonYer(); if (y) HPSes.yakinHazir(kod, y.s, SUR); }
   /* n. kaydın t. saniyesinde okunan kitap sayfası */
   function sesSayfasi(n, t) {
     return !YER ? n : Object.keys(YER).map(Number).sort(function (p, q) { return p - q; }).filter(function (x) { return YER[x][0] < n || YER[x][0] === n && YER[x][1] <= t + .01; }).pop();
@@ -207,9 +211,9 @@
   function dinle(sayfa) {
     if (s) { ac(sayfa); return; }   /* çubuk açık, ses zaten elde */
     var y = sonYer(); if (!y) { ac(sayfa); return; }
-    if (y.sf !== sayfa) { ac(sayfa); oneri("Kaldığınız yer: " + yerAdi(y.sf), "Oradan dinle", function () { yerden(y.s, y.t, y.sf); }); return; }
+    if (y.sf !== sayfa) { ac(sayfa); oneri("Kaldığınız yer: " + yerAdi(y.sf), "Oradan dinle", function () { yerden(y.bs, y.bt, y.bf); }); return; }
     var bas = YER ? YER[sayfa] : [sayfa, 0];
-    yerden(y.s, y.t, y.sf); if (y.s !== bas[0] || y.t - bas[1] > 3) oneri("Kaldığınız yerden sürüyor", "Sayfa başı", function () { yerden(bas[0], bas[1], sayfa); });
+    yerden(y.bs, y.bt, y.bf); if (y.bs !== bas[0] || y.bt - bas[1] > 3) oneri("Kaldığınız yerden sürüyor", "Sayfa başı", function () { yerden(bas[0], bas[1], sayfa); });
   }
 
   /* ---------- çalma ---------- */
@@ -232,6 +236,7 @@
   function bagla() {
     if (a) return;
     if (window.HPSes) { a = HPSes.al(); HPSes.haber = function () { if (cub) ipucu("İnternet kesildi. Bağlanınca kaldığı yerden devam edecek."); }; } else { a = new Audio(); a.preload = "auto"; a.preservesPitch = true; }
+    if (window.HPSes) HPSes.gec = function (n, t) { if (SES.indexOf(n) >= 0) kayit(n, t, sesSayfasi(n, t)); else cal(); };
     if (window.HPSes) HPSes.cumle = function (t) { var i = K.length ? bul(t) : -1; return i < 0 ? -1 : cumleBasi(K, K[i][5]); };
     a.addEventListener("play", function () { yaz(); donBasla(); }); a.addEventListener("pause", yaz);
     a.addEventListener("timeupdate", yaz); a.addEventListener("loadedmetadata", yaz);
@@ -312,7 +317,7 @@
     if (ayni) donBasla(); else { K = []; sil(); zamanlar(no); }
   }
   function kapat() {
-    if (window.HPSes) { HPSes.bitir(); topla(); return; }   /* önce bitir: kalınan cümle K'den bulunur */
+    if (window.HPSes) { HPSes.bitir(); topla(); yerHazir(); return; }   /* önce bitir: kalınan cümle K'den bulunur */
     topla();
     a.pause(); a.removeAttribute("src"); a.load();
     try { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = "none"; } catch (e) {}
@@ -390,6 +395,7 @@
         if (window.HPSes && al("hp_ses_ind", "") === "1") HPSes.indirici().then(function (H) { H.surum(DEPO, SUR); }).catch(function () {});
         dug = document.createElement("button"); dug.type = "button"; dug.className = "dnB"; dug.setAttribute("aria-label", "Dinle"); dug.innerHTML = (window.rkSim ? rkSim("🔊", 1) : "") + "<span>Dinle</span>";
         dug.onclick = function (e) { e.stopPropagation(); dinle(bakilan); }; kon.insertBefore(dug, kon.firstChild); dugYaz();
+        yerHazir();
       }).catch(function () {});
     },
     indir: indirAc,
@@ -398,7 +404,7 @@
       var L = YER ? Object.keys(YER).map(Number).sort(function (x, y) { return x - y; }) : SES;
       var y = !s && !sesiVar(sayfa) && sonYer();
       if (sesiVar(sayfa)) dinle(sayfa);
-      else if (y) oneri("Kaldığınız yer: " + yerAdi(y.sf), "Oradan dinle", function () { yerden(y.s, y.t, y.sf); });
+      else if (y) oneri("Kaldığınız yer: " + yerAdi(y.sf), "Oradan dinle", function () { yerden(y.bs, y.bt, y.bf); });
       else ipucu(L.length ? "Bu sayfanın kaydı yok. Şimdilik " + aralik(L) + ". sayfalar dinlenebiliyor." : "Bu kitap henüz seslendirilmedi");
     }
   };
