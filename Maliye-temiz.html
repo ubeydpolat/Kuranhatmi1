@@ -392,7 +392,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('tr-TR',{maximumFractionDigits:d}):'–';
 const tl=n=>'₺'+fmt(n,0);
 const num=v=>{const x=parseFloat(String(v).replace(/\./g,'').replace(',','.'));return Number.isFinite(x)?x:0};
-const numIn=v=>{const s=String(v).trim().replace(/\s|₺/g,'');if(!/,/.test(s)&&/^\d+\.\d{1,2}$/.test(s))return parseFloat(s);return num(s)};
+const numIn=v=>{const s=String(v).trim().replace(/\s|₺/g,'');if(!/,/.test(s)&&/^(\d+\.(\d{1,2}|\d{4,})|0\.\d+)$/.test(s))return parseFloat(s);return num(s)};
 const lots=a=>a.partiler.filter(p=>p.q>0.0001).slice().sort((x,y)=>x.m-y.m);
 const mik=a=>a.partiler.reduce((s,p)=>s+p.q,0);
 const mal=a=>a.partiler.reduce((s,p)=>s+p.q*p.m,0);
@@ -421,7 +421,9 @@ const grupV=g=>S.varliklar.filter(x=>metal(x)===g).reduce((s,x)=>s+mik(x)*x.alis
 const pay=a=>{const V=topV(),g=metal(a);return V>0&&g?grupV(g)/V*100:0};
 const kalan=a=>{const c=(a.maxPay??100)/100,g=metal(a);if(c>=1||!g)return Infinity;const V=topV(),s=grupV(g);return Math.max(0,(c*V-s)/(1-c))};
 const deg=a=>best(a)>0?best(a):dB(a)<0?dB(a):0;
-const kadSat=a=>a.sonTip==='sat'&&a.ref>0?a.ref*(1+(a.satKademe??8)/100):0;
+// Sonraki satış şartı son satış fiyatına bağlıdır, araya giren alım kaldırmaz; satıştan sonra alınan partiler kendi kâr eşiğine bakar.
+const satBaz=a=>{const s=sonSat(a);return s&&s.g.fiyat>0?{k:s.k,f:s.g.fiyat}:a.sonTip==='sat'&&a.ref>0?{k:Infinity,f:a.ref}:null};
+const kadSat=a=>{const s=satBaz(a);return s?s.f*(1+(a.satKademe??8)/100):0};
 const alThr=a=>a.sonTip==='al'?(a.alKademe??a.alEsik):a.alEsik;
 const sonSat=a=>{let r=null;for(const g of S.gecmis)if(gEs(g,a)&&g.tip==='sat'){const k=tms(g.t);if(k&&(!r||k>=r.k))r={g,k}}return r};
 const zkU=a=>{const H=a.zkHafta??0,R=a.zkOran??25;if(!(H>0)||!(a.satis>0))return null;
@@ -435,11 +437,12 @@ const zkU=a=>{const H=a.zkHafta??0,R=a.zkOran??25;if(!(H>0)||!(a.satis>0))return
 const GORAD={yuk:['Yükseliş','var(--gain)'],dus:['Düşüş','var(--loss)'],yat:['Yatay','var(--mut)']};
 const gorHtml=a=>{const g=GORAD[a.gorus];if(!g)return '';return `<div class="vs">İleriye bakış (uzman ortalaması): <b style="color:${g[1]}">${g[0]}</b>${a.gorusNot?' · '+esc(a.gorusNot):''}${a.hedefYuz&&a.satis>0?` · Bugün 1 ${a.birim==='gr'?'gram':esc(a.birim)} ${fmt(a.satis,0)} ₺; tahmine göre yaklaşık ${fmt(a.satis*(1+a.hedefYuz/100),0)} ₺ olabilir (%+${fmt(a.hedefYuz,0)}, kur sabit varsayımıyla)`:''}${a.gorusT?' <span style="opacity:.7">('+esc(a.gorusT)+')</span>':''}</div>`};
 function plan(a,ham){
- if(!ham&&kadSat(a)&&a.alis<kadSat(a))return{q:0,c:0,it:[],tutar:0};
+ const sb=!ham&&a.alis<kadSat(a)?satBaz(a):null;
  let cap=mik(a)*a.satOran/100*(a.gorus==='yuk'?0.5:1),q=0,c=0;const it=[];
  for(const p of lots(a)){
   if(cap<=0.0001)break;
   if(a.alis<p.m*(1+a.satEsik/100))break;
+  if(sb&&tms(p.t)<=sb.k)continue;
   const x=Math.min(p.q,cap);it.push({p,x});q+=x;c+=x*p.m;cap-=x;
  }
  return{q,c,it,tutar:q*a.alis};
@@ -513,9 +516,9 @@ const gkVar=()=>S.varliklar.filter(a=>!elde(a)&&a.alis>0&&a.satis>0);
 function gkHesap(a){
  const A=gkVar();if(!A.includes(a))return null;
  const now=Date.now(),F=[4,7,10,14].map(x=>x/7),W=[20,25,25,20],b7=a.alEsik>0?a.alEsik:7;
- const info=x=>{const T=tepe(x,now),H=T.H,tp=T.tp;let peak=T.pk;if(!H.length&&x.ref>0)peak=Math.max(peak,x.ref);const al=S.gecmis.filter(g=>gEs(g,x)&&g.tip==='al'&&!g.elle&&tms(g.t)>=Math.floor(tp/6e4)*6e4);return{peak,H,n:al.length,spent:al.reduce((q,g)=>q+(g.tutar||0),0)}};
+ const info=x=>{const T=tepe(x,now),H=T.H,tp=T.tp;let peak=T.pk;if(!H.length&&x.ref>0)peak=Math.max(peak,x.ref);const al=S.gecmis.filter(g=>gEs(g,x)&&g.tip==='al'&&!g.elle&&tms(g.t)>=Math.floor(tp/6e4)*6e4);const D=new Set(al.filter(g=>g.kd).map(g=>g.kd));for(const g of al)if(!g.kd){let i=1;while(D.has(i))i++;D.add(i)}return{peak,H,D}};
  const I=info(a),h=hv(),base=h.ust[a.id]||0,share=h.H>0?base/h.H:0,sp=mk(a);
- const rows=F.map((f,i)=>{const d=Math.round(b7*f*2)/2,trig=I.peak*(1-d/100),reached=a.satis<=trig,amount=base*W[i]/90;return{i:i+1,d,trig,amount,reached,done:i<I.n,ok:d>=sp*2&&!mkGenis(a),q:amount/(reached?a.satis:trig)}});
+ const rows=F.map((f,i)=>{const d=Math.round(b7*f*2)/2,trig=I.peak*(1-d/100),reached=a.satis<=trig,amount=base*W[i]/90;return{i:i+1,d,trig,amount,reached,done:I.D.has(i+1),ok:d>=sp*2&&!mkGenis(a),q:amount/(reached?a.satis:trig)}});
  return{a,peak:I.peak,span:I.H.length?now-I.H[0].t:0,sp,rows,rez:h.R,share};
 }
 const gkU=a=>{if(!(S.nakit>0))return null;const G=gkHesap(a);if(!G)return null;
@@ -573,7 +576,7 @@ function render(){
   if(u.tip==='zk'){const hf=Math.floor(u.hf);
    if(u.karar)return `<div class="a yak"><h3>${n}: satıştan ${hf} hafta geçti, geri alım kararı</h3><p>Zaman kademeleri kullanıldı. Kalan nakit <b class="num">${tl(S.nakit)}</b>. Düşüş kademeleri geçerli kalır; kalan nakitle geri almak ya da başka amaca ayırmak sana kalmış.</p>${gorHtml(a)}<div class="r"><button data-zkkapat="${esc(a.id)}">Karar verdim, kapat</button></div></div>`;
    return `<div class="a al2"><h3>${n}: satıştan ${hf} hafta geçti, zaman kademesi ${u.asama}</h3><p>Fiyat düşüş kademelerine inmedi. Satış tutarının %${fmt(a.zkOran??25,0)}'i olan <b class="num">${tl(u.tutar)}</b> ile yaklaşık <b class="num">${fmt(u.q)} ${b}</b> geri alabilirsin. Yeni parti maliyeti ${fmt(a.satis)} ₺ olur.</p><p class="vs">Düşüş alımlarını bozmaz: aynı nakitten kullanılır, alımdan sonra düşüş eşiği bu fiyata göre yeniden hesaplanır.</p>${gorHtml(a)}${warn(a)}<div class="r"><button class="p" data-yap="${esc(a.id)}">Aldım, kaydet</button></div></div>`}
-  if(u.tip==='hs'){const T=u.o.tip==='sat'?'satış':u.o.tip==='zk'?'zaman kademesi':'alım';return `<div class="a yak"><h3>${n}: ${T} eşiği geçildi, makas daralınca değerlendirilecek</h3><p>${u.n==='or'?`Makas %${fmt(mk(a),1)}, düşüşün (%${fmt(-u.o.d,1)}) yarısından (%${fmt(-u.o.d*MKORAN,1)}) fazla; bu fiyattan alım pahalıya gelir. Makas daralınca veya düşüş büyüyünce yeniden hesaplanacak.`:`Banka makası şu an %${fmt(mk(a),1)}; bu varlık için normal sınır %${fmt(mkEsik(a),1)} (${mkKaynak(a)}). Makas daralınca yeniden hesaplanacak.`}</p></div>`}   if(u.tip==='kad')return `<div class="a yak"><h3>${n}: kârdaki partiler var, sonraki satış kademesi bekleniyor</h3><p>Son satışın ${fmt(a.ref)} ₺'den yapıldı. Bir sonraki satış, bozdurma fiyatı <b class="num">${fmt(u.hedef)} ₺</b>'ye (+%${fmt(a.satKademe??8,0)}) çıkınca önerilecek. Şu an ${fmt(a.alis)} ₺.</p></div>`;
+  if(u.tip==='hs'){const T=u.o.tip==='sat'?'satış':u.o.tip==='zk'?'zaman kademesi':'alım';return `<div class="a yak"><h3>${n}: ${T} eşiği geçildi, makas daralınca değerlendirilecek</h3><p>${u.n==='or'?`Makas %${fmt(mk(a),1)}, düşüşün (%${fmt(-u.o.d,1)}) yarısından (%${fmt(-u.o.d*MKORAN,1)}) fazla; bu fiyattan alım pahalıya gelir. Makas daralınca veya düşüş büyüyünce yeniden hesaplanacak.`:`Banka makası şu an %${fmt(mk(a),1)}; bu varlık için normal sınır %${fmt(mkEsik(a),1)} (${mkKaynak(a)}). Makas daralınca yeniden hesaplanacak.`}</p></div>`}   if(u.tip==='kad')return `<div class="a yak"><h3>${n}: kârdaki partiler var, sonraki satış kademesi bekleniyor</h3><p>Son satışın ${fmt((satBaz(a)||{}).f)} ₺'den yapıldı. Bir sonraki satış, bozdurma fiyatı <b class="num">${fmt(u.hedef)} ₺</b>'ye (+%${fmt(a.satKademe??8,0)}) çıkınca önerilecek. Şu an ${fmt(a.alis)} ₺.</p></div>`;
   if(u.tip==='sinir')return sinirHtml(u,a,n);
   return `<div class="a yak"><h3>${n}: eşiğe yaklaşıyor</h3><p>En ucuz parti ${u.g>=0?'+':''}%${fmt(u.g,1)} (satış eşiği %${fmt(a.satEsik,1)}) · son işleme göre ${u.b>0?'+':''}%${fmt(u.b,1)} (alım eşiği −%${fmt(alThr(a),1)}).</p></div>`;
  }).join(''):'<div class="bos">Şu an hiçbir parti eşiğe ulaşmadı.</div>';
@@ -862,12 +865,12 @@ document.addEventListener('click',e=>{
  const a=S.varliklar.find(x=>x.id===id);if(!a)return;
  if(b.dataset.sil){acik.delete(a.id);return change(()=>S.varliklar=S.varliklar.filter(x=>x!==a))}
  if(b.dataset.zkkapat)return change(()=>{const s=sonSat(a);if(s)a.zkKapat=s.k});
- if(b.dataset.sifir)return change(()=>{a.ref=best(a)>0?a.alis:a.satis});
+ if(b.dataset.sifir)return change(()=>{a.ref=a.satis});
  const u=uyarilar().find(x=>x.a===a&&x.tip!=='yak');if(!u)return;
  change(()=>{
   const t=today();
   if(u.tip==='sat'){for(const i of u.P.it)i.p.q=+(i.p.q-i.x).toFixed(4);a.partiler=a.partiler.filter(p=>p.q>0.0001);S.nakit+=u.P.tutar;a.ref=a.alis;a.sonTip='sat';S.gecmis.push({t,ad:a.ad,vid:a.id,birim:a.birim,tip:'sat',q:u.P.q,fiyat:a.alis,tutar:u.P.tutar,pano:1})}
-  else{a.partiler.push({t,q:u.q,m:a.satis});S.nakit-=u.tutar;a.ref=a.satis;if(u.tip!=='zk')a.sonTip='al';S.gecmis.push({t,ad:a.ad,vid:a.id,birim:a.birim,tip:'al',q:u.q,fiyat:a.satis,tutar:u.tutar,pano:1,...(u.tip==='zk'?{zk:1}:u.tip==='gk'?{gk:1}:{})})}
+  else{a.partiler.push({t,q:u.q,m:a.satis});S.nakit-=u.tutar;a.ref=a.satis;if(u.tip!=='zk')a.sonTip='al';S.gecmis.push({t,ad:a.ad,vid:a.id,birim:a.birim,tip:'al',q:u.q,fiyat:a.satis,tutar:u.tutar,pano:1,...(u.tip==='zk'?{zk:1}:u.tip==='gk'?{gk:1,kd:u.row.i}:{})})}
   S.ornek=false;
  });
 });
@@ -928,14 +931,14 @@ function dkKaydet(){
    if(nk)S.nakit=+(S.nakit+(d.tip==='al'?-1:1)*(d.tutar-g.tutar)).toFixed(2);
    if(a&&!tut){if(d.tip==='al'){const p=a.partiler.find(p=>p.t===g.t);if(p){p.q=Math.max(0,+(p.q+d.q-g.q).toFixed(4));p.m=+(d.tutar/d.q).toFixed(4);p.t=d.t}}else{let r=d.q-g.q;if(r>0)for(const p of lots(a)){if(r<=1e-6)break;const x=Math.min(p.q,r);p.q=+(p.q-x).toFixed(4);r-=x}else if(r<0){const L=lots(a);if(L.length)L[0].q=+(L[0].q-r).toFixed(4)}}a.partiler=a.partiler.filter(p=>p.q>0.0001)}
    Object.assign(g,{t:d.t,q:d.q,fiyat:d.fiyat,tutar:d.tutar,dk:1});
-   if(a){if(tut)a.partiler=yenidenKur(a);if(!S.gecmis.some(x=>x!==g&&gEs(x,a)&&x.tip!=='duz'&&tKey(x.t)>tKey(g.t)))a.ref=d.tip==='al'?+(d.tutar/d.q).toFixed(4):d.fiyat}}
+   if(a){if(tut)a.partiler=yenidenKur(a);if(!S.gecmis.some(x=>x!==g&&gEs(x,a)&&x.tip!=='duz'&&!x.elle&&tKey(x.t)>tKey(g.t)))a.ref=d.tip==='al'?+(d.tutar/d.q).toFixed(4):d.fiyat}}
   for(const d of yeni){
    if(S.varliklar.filter(x=>x.ad===d.ad).length>1){belirsiz.push(d.ad);continue}
    let a=S.varliklar.find(x=>x.ad===d.ad);
    if(!a&&d.tip==='al'){a={id:'a'+Date.now()+Math.floor(Math.random()*999),ad:d.ad,birim:d.birim,ref:0,alis:d.fiyat,satis:d.fiyat,satEsik:d.birim==='gr'?15:10,satOran:20,alEsik:d.birim==='gr'?7:4,alTutar:5000,maxPay:100,partiler:[]};S.varliklar.push(a)}
    const own=a?S.gecmis.filter(g=>gEs(g,a)):S.gecmis.filter(g=>!g.vid&&!g.bel&&g.ad===d.ad);
    if(a&&own.some(g=>tKey(g.t)>tKey(d.t)))eski.add(a.id);
-   const sonT=own.reduce((m,g)=>tKey(g.t)>m?tKey(g.t):m,'0');
+   const sonT=own.filter(g=>g.tip!=='duz'&&!g.elle).reduce((m,g)=>tKey(g.t)>m?tKey(g.t):m,'0');
    if(a){
     if(d.tip==='al')a.partiler.push({t:d.t,q:d.q,m:+(d.tutar/d.q).toFixed(4)});
     else{let r=d.q;for(const p of lots(a)){if(r<=1e-6)break;const x=Math.min(p.q,r);p.q=+(p.q-x).toFixed(4);r-=x}a.partiler=a.partiler.filter(p=>p.q>0.0001)}
@@ -1099,7 +1102,7 @@ function hedefHesap(){
    if(H>0&&s&&a.zkKapat!==s.k){const done=S.gecmis.filter(g=>gEs(g,a)&&g.tip==='al'&&g.zk&&tms(g.t)>=s.k).length;
     o.zk={z:s.k+H*(done+1)*6048e5,karar:done>=2?1:0,asama:done+1,t:done>=2?0:Math.round(Math.min((s.g.tutar||0)*R/100,S.nakit,lm.L))}}}catch(e){}
   // Kademeli alım: 30 günlük tepeden düşüş kademeleri (sıradaki kademe ve tutarları).
-  try{const G=S.nakit>0?gkHesap(a):null;if(G){const n=G.rows.filter(r=>r.done).length;
+  try{const G=S.nakit>0?gkHesap(a):null;if(G){const n=Math.max(0,...G.rows.filter(r=>r.done).map(r=>r.i));
    o.gk={p:+G.peak.toFixed(4),n,d:G.rows.map(r=>r.d),t:G.rows.map(r=>Math.round(Math.min(r.amount,S.nakit,lm.L)))}}}catch(e){}
   h.push(o);
  }
