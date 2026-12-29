@@ -228,7 +228,7 @@
   function yukle() {
     var al = function (ad) { return new Promise(function (t, h) { var s = el("script"); s.src = KOK + ad; s.onload = t; s.onerror = function () { s.remove(); h(); }; document.head.appendChild(s); }); };
     if (window.HPYazisma) return Promise.resolve();
-    if (!yuk) yuk = (window.HPMesaj ? Promise.resolve() : (window.HPMesajYan = 1, al("mesaj.js?v=20261228n"))).then(function () { return window.HPEminSil ? 0 : al("silsor.js?v=20261228b"); }).then(function () { return al("yazismalar.js?v=20261228z"); }).catch(function () { yuk = null; throw 0; });
+    if (!yuk) yuk = (window.HPMesaj ? Promise.resolve() : (window.HPMesajYan = 1, al("mesaj.js?v=20261229a"))).then(function () { return window.HPEminSil ? 0 : al("silsor.js?v=20261228b"); }).then(function () { return al("yazismalar.js?v=20261229a"); }).catch(function () { yuk = null; throw 0; });
     return yuk;
   }
   function mesajAc(ad) {
