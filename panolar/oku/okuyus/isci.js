@@ -1,7 +1,7 @@
 /* Okuyuş kontrolü – arka plan (2026-12-29): kaydı telefonun içinde dinler, hiçbir yere göndermez. okuyus.js başlatır.
    Dinleyici: HisnLabs Tajweed v2 (Apache-2.0), obadx/quran-muaalem'den türetilmiş (Quran Muaalem License). Çalıştıran: onnxruntime-web (MIT).
    Gelen: { x: 16 kHz tek kanal ses, ay: [{ v, k }] } · Giden: { in: 0-1 iniyor } · { ol: 0-1 dinleniyor } · { son: sonuç } · { hata } */
-importScripts("ort.js?v=1", "cekirdek.js?v=20261229b");
+importScripts("ort.js?v=1", "cekirdek.js?v=20261229c");
 var C = self.HPOkuyus, otr = null;
 function al(ad, boy, bas, pay) {   /* büyük dosyalar bir kez iner, telefonda durur */
   var kap = self.caches ? caches.open("hp-okuyus").catch(function () { return null; }) : Promise.resolve(null);
@@ -25,15 +25,20 @@ function ac() {
 onmessage = function (e) {
   var x = e.data.x;
   ac().then(function (s) {
-    var L = C.parcala(x), O = [], i = 0; if (!L.length) return postMessage({ hata: "ses" });
-    postMessage({ ol: 0 });
-    return (function sira() {
-      if (i >= L.length) { postMessage({ son: C.karsilastir(e.data.ay, O) }); return; }
-      var p = L[i], m = C.mel(C.hazirla(x, p));
+    var L = C.parcala(x), top = L.length; if (!top) return postMessage({ hata: "ses" });
+    var dinle = function (x, p) {
+      var m = C.mel(C.hazirla(x, p));
       return s.run({ mel: new self.ort.Tensor("float32", m.v, [1, 80, m.n]), riwaya: new self.ort.Tensor("int64", BigInt64Array.from([BigInt(0)]), [1]) }).then(function (y) {
-        var o = y.logprobs; O.push({ d: C.coz(o.data, o.dims[1]), lp: o.data, T: o.dims[1], bas: p.a / 16000, bitisik: p.bitisik });
-        i++; postMessage({ ol: i / L.length }); return sira();
+        var o = y.logprobs; return { d: C.coz(o.data, o.dims[1]), lp: o.data, T: o.dims[1], bas: p.a / 16000, bitisik: p.bitisik };
       });
-    })();
+    };
+    var hepsi = function (n, is, bas, pay) { var i = 0, O = []; return (function sira() { if (i >= n) return O; return Promise.resolve(is(i)).then(function (o) { O.push(o); i++; postMessage({ ol: bas + pay * i / n }); return sira(); }); })(); };
+    postMessage({ ol: 0 });
+    return Promise.resolve(hepsi(top, function (i) { return dinle(x, L[i]); }, 0, .55)).then(function (O) {
+      var z = C.karsilastir(e.data.ay, O), S = L.map(function (p) { return C.supheli(z, p); });
+      if (S.indexOf(true) < 0) return postMessage({ son: z });
+      var y = C.agir(x), r = 1 / C.AGIR;   /* uyarı çıkan yerler bir kez daha dinlenir */
+      return Promise.resolve(hepsi(top, function (i) { var p = L[i]; return S[i] ? dinle(y, { a: Math.floor(p.a * r), b: Math.min(y.length, Math.floor(p.b * r)), bitisik: p.bitisik }) : O[i]; }, .55, .45)).then(function (O2) { postMessage({ son: C.dogrula(z, e.data.ay, O2) }); });
+    });
   }).catch(function (h) { postMessage({ hata: String(h && h.message || h) }); });
 };
