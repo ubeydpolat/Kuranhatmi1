@@ -1,4 +1,5 @@
-[{"t": "2026-12-29T21:32", "y": "Okuyuş kontrolünde “Yeni kayıt” ve “Sil” onay sormuyor (yalnız yöneticide)", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
+[
+{"t": "2026-12-29T21:53", "y": "Kur'an'da alttaki şeritten “Kontrol” düğmesi kaldırıldı; kontrol ses kaydı penceresinden açılır (yalnız yöneticide)", "git": "kuran-oku/?iz=serbest&c=1&s=1"},{"t": "2026-12-29T21:32", "y": "Okuyuş kontrolünde “Yeni kayıt” ve “Sil” onay sormuyor (yalnız yöneticide)", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
 {"t":"2026-12-29T21:06","y":"Okuyuş kontrolünde yanlışları sesli anlatma (yalnız yöneticide)","git":"kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2026-12-29T20:56", "y": "Sikke-i Tasdik-i Gaybî'nin tamamı sesli dinlenebiliyor (Latince ve Osmanlıca)", "git": "risale-oku/?k=sikke&s=122"},
 {"t": "2026-12-29T20:42", "y": "Kur'an'da alttaki şeride okuyuş kontrolü düğmesi geri kondu", "git": "kuran-oku/?iz=serbest&c=1&s=1"},{"t":"2026-12-29T20:34","y":"Okuyuş kontrolünde boş uyarılar azaltıldı","git":"kuran-oku/?iz=serbest&c=1&s=1"},
