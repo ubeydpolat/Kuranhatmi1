@@ -745,7 +745,7 @@
   }
   function istatistik() {
     var SK = sekme("bugun"), d = SK.p, gv = d.querySelector(".gv"), ic; if (!SK.yeni) return;
-    var V = {}, acik = "", htAcik = false, acKisi = "", acYer = "", acNot = "", acMesgul = false, hata = 0, kal = HTM.length + 2;
+    var V = {}, acik = "", htAcik = false, acKisi = "", acYer = "", acNot = "", acMesgul = false, hata = 0, kal = HTM.length + 3;
     try { V = JSON.parse(LSg("hp_istat") || "{}") || {}; } catch (e) {}
     if (!V.L) V.L = saklanan();
     gv.innerHTML = '<div class="ic"></div>'; ic = gv.firstChild;
@@ -798,11 +798,21 @@
       if (A.length) satir("bekle", "⏰", "Henüz Okudum demeyen", A.filter(function (e) { return e.bek.length; }).map(function (e) { return [e.ad, e.bek.join(", ")]; }), "Günlük, haftalık ya da aylık süresi içinde");
       h += gunluk + genc + "</div>" + HH;
       if (A.length) {
-        h += '<h4>Kişiler</h4><div class="ls">';
-        satir("hepsi", "👥", "Yeri olan kişi", A.map(function (e) { return [e.ad]; }));
+        h += '<h4>Hatimde yeri olanlar</h4><div class="ls">';
+        satir("hepsi", "👥", "Yeri olan kişi", A.map(function (e) { return [e.ad]; }), "Hatimden yer alanlar; uygulamayı yüklememiş olabilir");
         satir("cok", "📚", "Birden çok yeri olan", A.filter(function (e) { return e.n > 1; }).sort(function (a, b) { return b.n - a.n; }).map(function (e) { return [e.ad, e.n + " yer"]; }));
         satir("hic", "💤", "Hiç Okudum kaydı olmayan", A.filter(function (e) { return !e.son; }).map(function (e) { return [e.ad]; }));
         satir("tel", "📵", "Telefonu kayıtlı olmayan", A.filter(function (e) { return !e.tel; }).map(function (e) { return [e.ad]; }));
+        h += "</div>";
+      }
+      /* uygulamayı kimler, nasıl açıyor (Hatimyeral.gs: kullanan_); eski sunucu göndermez, bölüm çıkmaz */
+      if (V.kul) {
+        var kl = function (y) { return V.kul.filter(function (x) { return x.y === y; }).map(function (x) { return [x.ad, x.v ? "sürüm " + x.v : ""]; }); };
+        h += '<h4>Uygulamayı kullananlar</h4><div class="ls">';
+        satir("kulp", "📲", "Android uygulamasını yükleyen", kl("p"), "Son 90 günde girenler");
+        satir("kula", "📌", "Ana ekranına ekleyen", kl("a"), "iPhone ya da Chrome ile eklenen simge");
+        satir("kult", "🌐", "Yalnız tarayıcıdan giren", kl("t"));
+        if (kl("").length) satir("kulb", "⏳", "Henüz belli olmayan", kl(""), "Uygulamaya bir daha girince belli olur");
         h += "</div>";
       }
       if (!kal && hata) h = '<p class="msj" style="margin:0 8px 12px">' + (hata === 2 ? "Panoların şifresi kabul edilmedi." : "Bazı bilgiler alınamadı." + (h ? " Son kayıtlar gösteriliyor." : " İnternetinizi kontrol edip tekrar deneyin.")) + "</p>" + h;
@@ -865,7 +875,7 @@
       if (p) return hatimSayfa(p, HTM.filter(function (x) { return x[0] === p; })[0][1] + " Hatmi");
       if (s && b.nextElementSibling) { acik = acik === s ? "" : s; acKisi = ""; acNot = ""; yaz(); }
     };
-    function istSakla() { var y = {}; HTM.forEach(function (x) { if (V[x[0]]) y[x[0]] = V[x[0]]; }); if (V.sahsi) y.sahsi = V.sahsi; LSs("hp_istat", JSON.stringify(y)); }
+    function istSakla() { var y = {}; HTM.forEach(function (x) { if (V[x[0]]) y[x[0]] = V[x[0]]; }); if (V.sahsi) y.sahsi = V.sahsi; if (V.kul) y.kul = V.kul; LSs("hp_istat", JSON.stringify(y)); }
     function bitti() { if (--kal === 0) { yn.remove(); istSakla(); } tazele(); }
     /* parmak ekrandayken liste yeniden çizilmez (dokunulan satır silinip dokunma kaybolmasın); parmak kalkınca çizilir */
     var basili = false, bekleyen = false;
@@ -878,6 +888,7 @@
     }
     yaz();
     al({ op: "talepListe" }, function (j) { V.L = j.liste || []; });
+    post({ op: "talepListe", kullanan: 1, k: LSg("hp_key") }).then(function (j) { if (j && Array.isArray(j.kullanan)) V.kul = j.kullanan; }, function () {}).then(bitti);   /* eski sunucu bu alanı göndermez */
     post({ op: "sahsiListe", k: LSg("hp_key") }).then(function (j) { if (j && Array.isArray(j.L)) V.sahsi = j.L; }, function () {}).then(bitti);   /* yeni sunucu gelene kadar satır çıkmaz, hata yazılmaz */
     HTM.forEach(function (x) { al({ op: "hatimBilgi", pano: x[0], kim: x[0] === "ucaylar" ? ben() : undefined }, function (j) { hatimKoy(x[0], j); }); });
     function ben() { return { ad: LSg("hp_oku_ad") || "", a: LSg("hp_oku_a") || "" }; }
