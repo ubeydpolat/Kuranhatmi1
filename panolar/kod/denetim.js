@@ -37,6 +37,7 @@ function dosyaBak() {
     if (!gw.HPGit.olur(x.git) || !fs.existsSync(path.join(PAN, y, "index.html")) || /^risale-oku/.test(y) && k && !fs.existsSync(path.join(PAN, "risale-oku/veri", k + ".json"))) sorun(f, "“Oraya git” yeri açılmaz: " + x.git);
   }));
   if (!require("./konu.js").guncel()) sorun("oku/konu.json", "arama çubuğunun konu listesi eskimiş: node panolar/kod/konu.js");
+  if (!require("./surer.js").guncel()) sorun("risale-oku/ses/surer.json", "sayfa başları listesi eskimiş: node panolar/kod/surer.js");
   /* konu fihristi paragraf sırasıyla açar: metin değişip paragraf kaydıysa vurgulanacak uzunluk tutmaz */
   const oku = y => JSON.parse(fs.readFileSync(path.join(PAN, y), "utf8")), fh = oku("oku/fihrist.json"), adlar = new Set(fh.konu.map(k => k.k)), gecen = new Set();
   fh.kitap.forEach(([kod]) => {

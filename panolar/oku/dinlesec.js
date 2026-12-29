@@ -61,7 +61,7 @@ window.HPDinle = (function () {
   function sonYer(kod) {
     var x = null; try { x = JSON.parse(LSg("rk_dinle_yer_" + kod)); } catch (e) {}
     var ses = L[kod] || []; if (!x || ses.indexOf(x.s) < 0) return null;
-    var y = { kod: x.k && L[x.k] ? x.k : kod, s: x.s, t: Math.max(0, +x.b || 0), z: +x.z || 0 };
+    var y = { kod: x.k && L[x.k] ? x.k : kod, s: x.s, t: Math.max(0, +x.b || 0), z: +x.z || 0, o: x.o || x.z };
     if (x.d && x.d - x.t < 2) { y.s = HPSes.sonrasi(ses, x.s); y.t = 0; }
     return y.s ? y : null;
   }
@@ -73,6 +73,9 @@ window.HPDinle = (function () {
     HPSes.dinlet({ k: kod, ad: k.ad, s: s, y: (L.yer || []).indexOf(kod) >= 0 ? 1 : 0, b: D.b + kod.replace(/^os/, "") + "/", v: D.v, g: location.origin + location.pathname }, t || 0);
     ciz();
   }
+  /* kaldığı yerden; ara uzunsa yakındaki paragraf başından (oku/ses.js: yakin) */
+  function surdur(y) { var g = HPSes.yakin(y.kod, y.s, y.t, y.o) || y; cal(y.kod, g.s, g.t); }
+  function hazirla(y) { if (y) HPSes.yakinHazir(y.kod, y.s, rkDinle.depo.v); return y; }
   /* bölüm sayfanın ortasında başlıyorsa kayıt tam oradan çalar: saniyesi kelime zamanlarından bulunur */
   function bolumCal(kod, x) {
     if (!x.ix && !x.off) { cal(kod, x.s, 0); return; }
@@ -98,7 +101,7 @@ window.HPDinle = (function () {
     if (P.h !== h) { P.h = h; P.kart.innerHTML = h; P.c = null; }
     P.kart.querySelector(".us").textContent = ust;
     var o = P.kart.querySelector(".oy"); if (P.c !== c) { P.c = c; o.innerHTML = c ? DUR : OYNAT; o.setAttribute("aria-label", c ? "Durdur" : d || !y.ilk ? "Kaldığınız yerden dinle" : "Dinle"); }
-    o.onclick = function () { if (HPSes.durum()) HPSes.cevir(); else cal(y.kod, y.s, y.t); };
+    o.onclick = function () { if (HPSes.durum()) HPSes.cevir(); else surdur(y); };
     P.ktp.hidden = !d;
   }
   function satir(ad, alt, f, cls) {
@@ -106,10 +109,10 @@ window.HPDinle = (function () {
     r.innerHTML = '<button type="button" class="g">' + OYNAT + "<span>" + esc(ad) + (alt ? "<small>" + esc(alt) + "</small>" : "") + "</span></button>"; r.firstChild.onclick = f; return r;
   }
   function kitapAc(k) {
-    var p = HPBild.pencere(esc(k.ad), true), y = sonYer(k.k); p.d.classList.add("dnS");
+    var p = HPBild.pencere(esc(k.ad), true), y = hazirla(sonYer(k.k)); p.d.classList.add("dnS");
     var sec = function (f) { return function () { p.kapa(); f(); if (P) P.d.querySelector(".hpAyarK").scrollTop = 0; }; };
     var bilgi = function (x) { return (x.bil ? x.bil + " · " : "") + HPBolum.sayfa(k.k, x.s); };
-    if (y) p.ic.appendChild(satir("Kaldığınız yer", bolumAdi(k, y.s) + " · " + HPBolum.sayfa(k.k, y.s), sec(function () { cal(y.kod, y.s, y.t); }), "kal"));
+    if (y) p.ic.appendChild(satir("Kaldığınız yer", bolumAdi(k, y.s) + " · " + HPBolum.sayfa(k.k, y.s), sec(function () { surdur(y); }), "kal"));
     bolumler(k).forEach(function (x) {
       var r = satir(x.ad, bilgi(x), sec(function () { bolumCal(k.k, x); })); p.ic.appendChild(r); if (!x.alt.length) return;
       var a = document.createElement("button"), al = document.createElement("div"); a.type = "button"; a.className = "a"; a.innerHTML = OK; a.setAttribute("aria-label", x.ad + ": alt bölümler"); a.setAttribute("aria-expanded", "false"); al.className = "al"; al.hidden = true;
@@ -124,7 +127,7 @@ window.HPDinle = (function () {
     if (!window.HPBild || P && P.d.isConnected) return;
     var p = P = HPBild.pencere("Dinle"); p.d.classList.add("dnS"); p.ic.innerHTML = '<p class="not">Yükleniyor…</p>';
     yukle().then(function () {
-      if (P !== p || !p.d.isConnected) return;
+      if (P !== p || !p.d.isConnected) return; hazirla(enSon());
       p.ic.innerHTML = '<div class="dnK"></div><button type="button" class="ktp ikinci" hidden>Kitapta aç</button><h3>Başka kitap ya da bölüm</h3><div class="kg"></div><p class="not">Bu kayıtlar yapay zekâ sesiyle okunmuştur.</p>';
       p.kart = p.ic.querySelector(".dnK"); p.ktp = p.ic.querySelector(".ktp"); p.ktp.onclick = function () { HPSes.kitaba(); };
       var g = p.ic.querySelector(".kg");

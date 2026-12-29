@@ -2,7 +2,7 @@
    Her bölüm ayrı sayfa olduğu için ses sayfa değişirken kesilir; kaldığı yer yazılır, açılan sayfa oradan çalmaya devam eder.
    Kayıt sekmeye aittir (sessionStorage: hp_ses), uygulama kapanınca silinir:
      { k: kitap kodu, ad, s: sayfa, y: 1 ise s kitabın değil kaydın sayfasıdır (gösterilmez), b: kayıt klasörü, v: sürüm eki, g: kitabın geri adresi, t: saniye, c: çalıyor mu, z: yazıldığı an }
-   Dinlenen yer ayrıca kitap başına telefonda kalır (localStorage rk_dinle_yer_<kitap>: { k: kitap kodu (Osmanlıcada "os"lu), s: kayıt, t: saniye, b: devam edilecek saniye, d: süre, z });
+   Dinlenen yer ayrıca kitap başına telefonda kalır (localStorage rk_dinle_yer_<kitap>: { k: kitap kodu (Osmanlıcada "os"lu), s: kayıt, t: saniye, b: devam edilecek saniye, d: süre, z, o });
    dinleme kapatılsa da kitapta yeniden "Dinle" denince oradan sürer (dinle.js: sonYer).
    Kitabın kendi sayfasında sesi risale-oku/dinle.js yönetir (sahip); öbür sayfalarda sol kenarda yarı şeffaf küçük düğme çıkar:
    dokununca durdur / devam et, kitaba dön, kapat. Yukarı aşağı sürüklenir (hp_ses_yer).
@@ -10,6 +10,8 @@
    Ekran kapalıyken telefon interneti kesebilir: çalarken sonraki kayıtlar önceden indirilir (hazirla), yine de ses
    kesilirse oynatıcı kaldığı yerden kendiliğinden yeniden denenir (kopus). Hataya düşen oynatıcı play() ile düzelmez,
    kaydın yeniden yüklenmesi gerekir (tazele).
+   10 dakikadan uzun aradan sonra ses tam kaldığı yerden değil, mana bölünmesin diye yakındaki (25 sn, beş satır kadar) paragraf
+   ya da başlık başından, yakında yoksa cümle başından sürer (yakin). Son çaldığı an kayıtlarda o alanıdır.
    Telefona indirilen kayıtlar (oku/sesindir.js, Cache "hp-ses") internetten istenmeden oradan çalınır.
    Sayfa değişince ses sarsılmasın (2026-12-29): çalan kaydın kendisi Cache "hp-ses-gecis"te durur (yalnız bir kayıt, gecisYaz), açılan
    sayfa internete sormadan oradan sürdürür (gecisAl); hece tekrar edilmez, ses yumuşakça girer (yumusak). */
@@ -23,7 +25,8 @@
 
   function yaz() {
     if (giden || !d || !a) return;
-    d.t = a.currentTime || 0; d.c = !a.paused || !!gecis; d.z = sonYaz = Date.now();
+    var c = !a.paused || !!gecis; d.z = sonYaz = Date.now(); if (c || d.c) d.o = d.z;
+    d.t = a.currentTime || 0; d.c = c;
     try { sessionStorage.setItem(AD, JSON.stringify(d)); } catch (e) {}
     yerYaz();
   }
@@ -31,7 +34,7 @@
   function yerYaz() {
     var t = d.t; if (t < 3 || a.error) return;
     var c = sahip && HPSes.cumle ? HPSes.cumle(t) : -1;   /* cümlenin başı (dinle.js bilir); uzaksa ya da bilinmiyorsa birkaç saniye geriden */
-    try { localStorage.setItem("rk_dinle_yer_" + d.k.replace(/^os/, ""), JSON.stringify({ k: d.k, s: d.s, t: t, b: c >= 0 && t - c < 15 ? c : t - 3, d: a.duration || 0, z: d.z })); } catch (e) {}
+    try { localStorage.setItem("rk_dinle_yer_" + d.k.replace(/^os/, ""), JSON.stringify({ k: d.k, s: d.s, t: t, b: c >= 0 && t - c < 15 ? c : t - 3, d: a.duration || 0, z: d.z, o: d.o || d.z })); } catch (e) {}
   }
   function al() {
     if (a) return a;
@@ -43,7 +46,7 @@
     a.addEventListener("error", function () { if (d && a.error && !a.paused) kopus(); });
     a.addEventListener("waiting", function () { clearTimeout(takZ); takZ = setTimeout(function () { if (d && !a.paused && a.readyState < 3) kopus(); }, 20000); });   /* hata vermeden takılan bağlantı */
     a.addEventListener("playing", function () { clearTimeout(takZ); kopBitir(); gecisYaz(); });
-    a.addEventListener("pause", function () { if (a.paused) { clearTimeout(takZ); kopBitir(); } });
+    a.addEventListener("pause", function () { if (a.paused) { clearTimeout(takZ); kopBitir(); if (d && !giden && !a.ended) yakinHazir(d.k, d.s, d.v); } });
     return a;
   }
   function adres(x, n) { return x.b + (n || x.s) + ".mp3" + x.v; }
@@ -59,6 +62,46 @@
       var k = (x[1][m[1]] || {})[m[2]]; return x[0] && (!navigator.onLine || k && k[2] === "?" + y[1]) ? x[0].blob() : null;
     }).catch(function () { return null; });
   }
+  /* ---- uzun aradan sonra paragraf başından ---- */
+  var ARA = 6e5, YAKIN = 25, BASLIK = 8, YK = {}, SURER = null;   /* YK: {"kitap/kayıt": [kelime zamanları, önceki kayıt ya da 0, onun kelime zamanları]} */
+  /* kelime zamanları; Osmanlıca kitap da Latincesinden (kayıt ortaktır). İnternet yoksa telefona indirilmiş olandan */
+  function kelimeler(k, s, v) {
+    var u = KOK + "risale-oku/ses/" + k + "/" + s + ".json";
+    return getir(u + v).then(function (r) { if (!r.ok) throw 0; return r; }).catch(function () { return caches.open("hp-ses").then(function (c) { return c.match(u); }); })
+      .then(function (r) { return r.json(); }).then(function (j) { return (j.k || []).filter(function (x) { return x.length < 7; }); });
+  }
+  /* yakin() dokunuş anında beklemeden cevap versin diye yerin kelime zamanlarını önceden alır (ses durunca, kitap ve Dinle penceresi açılınca) */
+  function yakinHazir(k, s, v) {
+    k = k.replace(/^os/, ""); var ad = k + "/" + s; if (YK[ad]) return Promise.resolve();
+    return Promise.all([kelimeler(k, s, v), listeAl(), SURER || getir(KOK + "risale-oku/ses/surer.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { return SURER = j; })]).then(function (x) {
+      var o = (x[2][k] || []).indexOf(s) < 0 ? 0 : (x[1][k] || []).filter(function (n) { return n < s; }).pop() || 0;
+      if (o && s - o > 2) o = 0;   /* aradaki sayfaların kaydı yok */
+      return (o ? kelimeler(k, o, v) : Promise.resolve([])).then(function (e) { YK[ad] = [x[0], o, e]; });
+    }).catch(function () {});
+  }
+  /* k kitabının s kaydında t. saniyede, en son o anında dinlendi. Ara uzunsa sürdürülecek yer {s, t}; kısaysa ya da veri inmediyse null */
+  function yakin(k, s, t, o) {
+    k = k.replace(/^os/, ""); var y = YK[k + "/" + s]; if (!y || !o || Date.now() - o < ARA) return null;
+    var onceki = function (K, z) { var i = K.length - 1; while (i > 0 && K[i][3] > z + .01) i--; return i; };
+    /* K'de i. kelimeden geriye, en çok sn saniye uzaktaki paragraf başı; ondan hemen önceki kısa satır (başlık, besmele) da alınır. Yoksa -1 */
+    var bas = function (K, i, z, sn, yarim) {
+      var g = {}, P = [], n = -1; K.forEach(function (x, j) { if (!g[x[0]]) { g[x[0]] = 1; if (j || !yarim) P.push(j); } });
+      P = P.filter(function (j) { return j <= i && z - K[j][3] <= sn; });
+      while (P.length) { var j = P.pop(); if (n >= 0 && K[n - 1][4] - K[j][3] > BASLIK) break; n = j; }
+      return n;
+    };
+    var cumle = function (K, i) { while (i > 0 && K[i - 1][5] === K[i][5]) i--; return i; };
+    var K = y[0]; if (!K.length) return null;
+    var i = onceki(K, t), j = bas(K, i, t, YAKIN, y[1]); if (j >= 0) return { s: s, t: K[j][3] };
+    var c = cumle(K, i), E = y[2];
+    if (y[1] && E.length && t < YAKIN) {   /* sayfa, öncekinin cümlesiyle başlıyor */
+      var son = E.length - 1, z = E[son][4]; j = bas(E, son, z, YAKIN - t, (SURER[k] || []).indexOf(y[1]) >= 0);
+      if (j < 0 && !c && z - E[cumle(E, son)][3] <= YAKIN - t) j = cumle(E, son);
+      if (j >= 0) return { s: y[1], t: E[j][3] };
+    }
+    return { s: s, t: t - K[c][3] <= YAKIN ? K[c][3] : t };
+  }
+
   /* ---- sayfa değişirken ---- */
   var GEC = "hp-ses-gecis", gecis = null, gecYaz = "", sesZ = 0;   /* gecis: açılan sayfada kaydın telefondaki kopyası aranıyor */
   /* çalan kaydı sonraki sayfa için telefona koyar; telefona indirilmiş kitapta gerekmez */
@@ -93,7 +136,7 @@
     });
   }
   if (LSg("hp_ses_ind") === "1") setTimeout(function () { indirici().catch(function () {}); }, 2500);
-  var HZ = {}, ILERI = 3, hazZ = 0, iniyor = false, takZ = 0;
+  var HZ = {}, ILERI = 3, hedef = 0, hazZ = 0, iniyor = false, takZ = 0;
   /* cevapsız kalan bağlantı sıradaki indirmeleri tutmasın */
   function getir(u) { var k = new AbortController(); setTimeout(function () { k.abort(); }, 90000); return fetch(u, { signal: k.signal }); }   /* biten isteğe etkisi yoktur */
   function listeAl() {
@@ -124,8 +167,8 @@
       var c = !a.paused; yukle(u, a.currentTime || t || 0); if (c) baslat().catch(function () {});
     });
     if (!t) return;
-    var k = a.src; a.currentTime = t;
-    a.addEventListener("loadedmetadata", function () { if (a.src === k && a.currentTime < t - 1) a.currentTime = t; }, { once: true });
+    var k = a.src; hedef = a.currentTime = t;
+    a.addEventListener("loadedmetadata", function () { if (a.src === k && a.currentTime < hedef - 1) a.currentTime = hedef; }, { once: true });
   }
   function tazele() { yukle(adres(d), a.currentTime || 0); }
 
@@ -144,6 +187,12 @@
 
   function baslat() {
     if (a.error && d) tazele();
+    if (d && a.paused && a.currentTime) {
+      var y = yakin(d.k, d.s, a.currentTime, d.o); d.o = Date.now();
+      if (y && y.s === d.s) hedef = a.currentTime = y.t;
+      else if (y && sahip) { if (HPSes.gec) { HPSes.gec(y.s, y.t); return Promise.resolve(); } }   /* öbür kaydı dinle.js koyar ve başlatır */
+      else if (y) { d.s = y.s; yukle(adres(d), y.t); kilitEkrani(); }
+    }
     a.playbackRate = +LSg("rk_ses_hiz") || 1;
     return a.play() || Promise.resolve();
   }
@@ -238,6 +287,7 @@
     if (!x) { d = null; if (a) { a.pause(); a.removeAttribute("src"); a.load(); } if (HPSes.donus) HPSes.donus(null); ciz(); return; }
     d = x; al(); var t = Math.max(0, (x.t || 0) - (x.c ? .1 : 0)), u = adres(x), hazir = !a.error && a.src && (a.src === u || a.src === HZ[u]);
     var surer = x.c && Date.now() - (x.z || 0) < 9e5;   /* 15 dakikadan uzun ara verildiyse kendiliğinden başlamaz */
+    if (!surer) { x.c = false; yakinHazir(x.k, x.s, x.v); }
     kilitEkrani();
     if (hazir || HZ[u] || !surer) {
       if (hazir) a.currentTime = t; else yukle(u, t);
@@ -260,6 +310,9 @@
     baslat: baslat,   /* bununla başlatır (play() sözünü döndürür) */
     indirici: indirici,   /* oku/sesindir.js (gerekince yüklenir) */
     cumle: null,      /* saniye → o an okunan cümlenin başladığı saniye, bilinmiyorsa -1 (dinle.js koyar) */
+    gec: null,        /* (kayıt, saniye): uzun aradan sonra önceki kayda dönülecek (dinle.js koyar) */
+    yakin: yakin, yakinHazir: yakinHazir,
+    yerSecildi: function () { if (d) d.o = Date.now(); },   /* ses dururken okuyucu yer seçti: geriye alınmaz */
     haber: null,      /* "kop": internet kesildi, kendiliğinden yeniden denenecek (dinle.js koyar) */
     /* dinle.js: ses artık kitabın çubuğundan yönetilir. x: { k, ad, s, b, v, g } (verilmezse süren kayıt devralınır) */
     sahiplen: function (x) { sahip = true; bekleyen = false; if (x) { d = x; yaz(); } ciz(); },
