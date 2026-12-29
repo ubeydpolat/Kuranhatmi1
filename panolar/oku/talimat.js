@@ -340,7 +340,15 @@
     d.appendChild(dg); d.appendChild(kn); d.appendChild(not); d.appendChild(ol); d.appendChild(alt); d.appendChild(lk);
     var sesB = dugmeYap("link", "", function () { var ac = !!LSg("hp_ses_kapali"); LSs("hp_ses_kapali", ac ? "" : "1"); sesYaz(); if (ac) { sesSon = 0; sesCal(); } });
     function sesYaz() { sesB.textContent = LSg("hp_ses_kapali") ? "Haber sesi ve titreşim kapalı · Aç" : "Haber sesi ve titreşim açık · Kapat"; }
-    sesYaz(); d.appendChild(sesB); d.appendChild(kp);
+    sesYaz(); d.appendChild(sesB);
+    /* uygulama kapalıyken gelen telefon bildirimi (yonetici.js; yalnız ana ekranda var) */
+    var TB = window.HPTelBildirim;
+    if (TB) {
+      var telN = el("p", "tlN"), telYaz = function () { telB.textContent = TB.acik() ? "Telefon bildirimi açık · Kapat" : "Telefon bildirimi kapalı · Aç"; };
+      var telB = dugmeYap("link", "", function () { telB.disabled = true; telN.textContent = ""; TB.degis(function (y, bitti) { telN.textContent = y; if (bitti) { telB.disabled = false; telYaz(); } }); });
+      telN.setAttribute("role", "status"); telYaz(); d.appendChild(telB); d.appendChild(telN);
+    }
+    d.appendChild(kp);
     var acZ = 0;
     function projeAc(is) { clearTimeout(acZ); var a = el("a"); a.href = PROJE + (is && typeof is === "string" ? "?thread=" + is : ""); a.target = "_blank"; a.rel = "noopener"; d.appendChild(a); a.click(); a.remove(); }
     function ekle() {
