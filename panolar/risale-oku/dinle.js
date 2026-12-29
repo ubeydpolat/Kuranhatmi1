@@ -6,6 +6,8 @@
    Osmanlıca kitap (kod başında "os") aynı kitabın Latince kaydını çalar; yalnız json'u ayrıdır.
    Sayfaları Latincesinden farklı olan Osmanlıca kitapta (Envâr tertibi; liste.json: yer) kayıt yine Latince sayfanındır: s kaydın
    numarasıdır, kelimenin durduğu kitap sayfası k satırının sonuna eklenir; ses/<kod>/yer.json: {kitap sayfası: [kayıt, başladığı sn]}
+   Cümlesi sonraki sayfaya devam eden kayıt cümleyi bitirir: fazladan okunan kelimeler k'nin sonundadır, 7. alan durdukları sayfadır.
+   liste.json: ek {kitap: {sonraki kayıt: [önceki kaydın süresi, o kelimelerin bittiği sn]}}; ardı ardına dinlenirken sonraki kayıt oradan başlar.
    Yer, kitap metnindeki harf sırasıyla kayıtlıdır: sesi olan sayfanın metni değişirse json da yenilenmeli.
    Kitaptan çıkınca ses oku/ses.js ile sürer; kitaba dönünce buradaki çubuk aynı sesi devralır.
    İleri / geri düğmeleri: dokununca cümle, basılı tutunca sayfa; kaydın sonunda ve başında komşu kayda geçer.
@@ -16,11 +18,11 @@
   "use strict";
   var KOK = (function () { try { return new URL("ses/", document.currentScript.src).href; } catch (e) { return "ses/"; } })();
   var DEPO = "https://okuma-ses.ubeydpolat.workers.dev/";   /* mp3'ler GitHub'a sığmıyor (1 GB sınırı); Cloudflare R2'de durur */
-  var SUR = "?v=14";   /* bir sayfanın kaydı yenilenince artır: ses ile kelime zamanları aynı anda yenilensin */
+  var SUR = "?v=15";   /* bir sayfanın kaydı yenilenince artır: ses ile kelime zamanları aynı anda yenilensin */
   var al = function (k, y) { try { var v = localStorage.getItem(k); return v === null ? y : v; } catch (e) { return y; } };
   var koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var HIZ = [0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5];
-  var kod, kitap, M, SES = [], a = null, cub = null, kat = null, s = 0, K = [], simdi = -1, cizT = 0, kare = 0, elle = 0, istek = 0, dug = null, bakilan = 0, YER = null, takipte = true, varilan = 0;   /* varilan: kelime zamanları gelene kadar, gidilen kitap sayfası */
+  var kod, kitap, M, SES = [], EK = {}, a = null, cub = null, kat = null, s = 0, K = [], simdi = -1, cizT = 0, kare = 0, elle = 0, istek = 0, dug = null, bakilan = 0, YER = null, takipte = true, varilan = 0;   /* varilan: kelime zamanları gelene kadar, gidilen kitap sayfası */
   var takip = function () { var v = al("rk_ses_takip", "kelime"); return v === "cumle" || v === "yok" ? v : "kelime"; };
   var arka = function () { return al("rk_ses_arka", "1") !== "0"; };
   var hiz = function () { var v = +al("rk_ses_hiz", 1); return HIZ.indexOf(v) >= 0 ? v : 1; };
@@ -50,8 +52,8 @@
   function yeri(i) { return K[i][6] || s; }   /* i. kelimenin durduğu kitap sayfası */
   /* okunan kitap sayfası */
   function okunan() {
-    if (!YER) return s;
     if (simdi >= 0 && K[simdi]) return yeri(simdi);
+    if (!YER) return s;
     if (varilan) return varilan;
     return Object.keys(YER).filter(function (x) { return YER[x][0] === s; }).map(Number).sort(function (x, y) { return x - y; })[0] || 0;
   }
@@ -147,7 +149,7 @@
     var c = K[i][5], bas = cumleBasi(K, c), n = komsu(SES, s, y);
     if (y > 0) {
       if (c < K[K.length - 1][5]) git(cumleBasi(K, c + 1));
-      else if (n) kayit(n, 0, 0, a.paused);
+      else if (n) kayit(n, ekBas(n), 0, a.paused);
       else ipucu("Sesli okumanın son cümlesi");
     } else if (a.currentTime - bas >= 1.5 || !c && !n) git(bas);   /* cümlenin ortasındaysa önce onun başına döner */
     else if (c) git(cumleBasi(K, c - 1));
@@ -242,12 +244,14 @@
     });
     a.addEventListener("ended", function () {
       if (!cub) return;   /* çubuk yokken sayfayı ses.js çevirir */
-      var n = sonrasi(s); if (n) { kayit(n, 0); return; }
+      var n = sonrasi(s); if (n) { kayit(n, ekBas(n)); return; }
       a.currentTime = 0; simdi = -1; varilan = 0; sil(); yaz(); ipucu("Bu sayfanın kaydı bitti");
     });
   }
   /* n'den sonra çalınacak kayıt; bazı kitaplarda tek sayfa numarası atlanır (Asâ-yı Mûsâ'da 8, 10, 98) */
   function sonrasi(n) { return SES.indexOf(n + 1) >= 0 ? n + 1 : SES.indexOf(n + 2) >= 0 ? n + 2 : 0; }
+  /* s kaydından n'ye geçerken başlanacak saniye: n'nin başındaki cümle s'nin sonunda okunduysa ondan sonrası. Süre tutmuyorsa (telefonda eski kayıt) baştan */
+  function ekBas(n) { var x = (EK[kod.replace(/^os/, "")] || {})[n]; return x && n === sonrasi(s) && a.duration && Math.abs(a.duration - x[0]) < 1 ? x[1] : 0; }
   function sesiVar(sayfa) { return YER ? !!YER[sayfa] : SES.indexOf(sayfa) >= 0; }
   function ac(sayfa) {
     if (!YER) { kayit(sayfa, 0); return; }
@@ -377,7 +381,7 @@
       var os = /^os/.test(kod), bak = function () { if (window.HPSes) { HPSes.donus = devral; if (HPSes.durum()) devral(HPSes.durum()); } };
       if (!os) bak();
       fetch(KOK + "liste.json").then(function (r) { return r.ok ? r.json() : {}; }).then(function (L) {
-        SES = L[kod] || [];
+        SES = L[kod] || []; EK = L.ek || {};
         if ((L.yer || []).indexOf(kod) < 0) return null;
         return fetch(KOK + kod + "/yer.json" + SUR + "." + SES.length).then(function (r) { if (!r.ok) throw 0; return r.json(); });
       }).then(function (y) { YER = y; }).catch(function () { SES = []; }).then(function () {
