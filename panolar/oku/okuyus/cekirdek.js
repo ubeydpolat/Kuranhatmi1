@@ -108,6 +108,17 @@
     return z;
   }
 
+  /* bir kelimede üç ve fazla harf birden tutmuyorsa dinleyici orayı kaçırmıştır: tek tek hata yazılmaz, "anlaşılamadı" denir */
+  function topla(z) {
+    var S = {}, B = {}, ad = function (h) { return h.v + "/" + h.i; };
+    z.hata.forEach(function (h) { if (h.sv === 1 && /^(harf|hareke)/.test(h.tur)) S[ad(h)] = (S[ad(h)] || 0) + 1; });
+    z.hata = z.hata.filter(function (h) {
+      if (!(S[ad(h)] >= 3)) return true; var b = B[ad(h)];
+      if (b) { if (h.t0 != null) { b.t0 = b.t0 == null ? h.t0 : Math.min(b.t0, h.t0); b.t1 = Math.max(b.t1 || 0, h.t1); } return false; }
+      B[ad(h)] = h; h.sv = 1; h.tur = "belirsiz"; h.y = null; h.ol = h.du = ""; return true;
+    });
+    return z;
+  }
   /* AY: [{ v: "sure:ayet", k: ["ses", …] }] okunabilecek ayetler sırayla · PR: [{ d: coz(), lp, T, bas: saniye, bitisik }] */
   function karsilastir(AY, PR, ayar) {
     var es = ayar && ayar.esik, L = [], ham = [], KE = [];
@@ -217,6 +228,6 @@
     H0.forEach(function (h) { h.v = KE[h.w].v; h.i = KE[h.w].i; delete h.w; }); H0.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
     return { hata: H0, kelime: KL, uyum: uyum };
   }
-  var X = { HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula };
+  var X = { HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, topla: topla };
   if (typeof module !== "undefined" && module.exports) module.exports = X; else G.HPOkuyus = X;
 })(typeof self !== "undefined" ? self : this);
