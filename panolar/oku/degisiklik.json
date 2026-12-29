@@ -1,4 +1,5 @@
 [{"t": "2026-12-29T17:03", "y": "Okuyuş kontrolü: hocadan dinleme, uyarıya geri bildirim, gidişat (yalnız yöneticide)", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
+{"t": "2026-12-29T17:02", "y": "Ses kaydı WhatsApp'a uğramadan, uygulamanın içinden yöneticiye gönderilebiliyor", "git": "risale-oku/?k=sozler&oz=seskayit"},
 {"t": "2026-12-29T16:23", "y": "Okuyuş kontrolü denemesi: Kur'an kaydınızı dört seviyede kontrol eder (yalnız yöneticide)", "git": "kuran-oku/?iz=serbest&c=1&s=1"},{"t": "2026-12-29T15:46", "y": "Lem'alar'ın sesli okuması düzeltildi: kelime sonundaki c ve s-h sesleri, sayfa sonunda bölünen cümleler, kısa cümleler arasındaki duraklama", "git": "risale-oku/?k=lemalar&s=129"},
 {"t":"2026-12-29T15:39","y":"Mikrofonla ses kaydı netleşti, odanın yankısı azaldı","git":"risale-oku/?k=sozler&oz=seskayit"},
 {"t": "2026-12-29T15:13", "y": "Mektubat'ın sesli okuması düzeltildi: kelime sonundaki c ve s-h sesleri, sayfa sonunda bölünen cümleler, kısa cümleler arasındaki duraklama", "git": "risale-oku/?k=mektubat&s=150"},

@@ -44,7 +44,7 @@
     "#hpMs .al:empty{display:none}#hpMs .bos{margin:0;padding:22px 24px;text-align:center;color:var(--soft)}#hpMs .al{flex:none;display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--cizgi);background:var(--kart)}#hpMs .al button{flex:1;min-height:50px;border-radius:999px;border:1.5px solid var(--cizgi);background:transparent;font-weight:700}#hpMs .al button.a{flex:1.6;border:2px solid #d9ad3f;background:var(--dB);color:var(--dY)}" +
     "#hpMs .ar{position:sticky;top:0;z-index:1;padding:10px 12px;background:var(--bg)}#hpMs .ar input{display:block;width:100%;height:46px;margin:0;padding:0 16px;border-radius:999px;border:1.5px solid var(--cizgi);background:var(--kart);color:var(--ink);font:inherit}#hpMs .ar input:focus{outline:0;border-color:#d9ad3f}#hpMs .st.t{min-height:54px}" +
     "#hpMs .sr{display:flex;align-items:stretch;border-bottom:1px solid var(--cizgi)}#hpMs .sr .st{flex:1;min-width:0;border-bottom:0;padding-right:4px}#hpMs .ek{flex:none;width:60px;padding:0;border:0;background:transparent;display:grid;place-items:center}#hpMs .ek i{width:32px;height:32px;border-radius:50%;border:1.5px solid #d9ad3f;background:var(--dB);color:var(--dY);font:700 1.15rem/29px system-ui,sans-serif;text-align:center}#hpMs .sr.s{background:var(--dB)}#hpMs .sr.s .ek i{background:#245e4a;border-color:#245e4a;color:#fff}" +
-    "#hpMs .cp{display:flex;flex-wrap:wrap;gap:6px;max-height:132px;overflow:auto;overscroll-behavior:contain}#hpMs .cp:empty{display:none}#hpMs .ar .cp{margin-top:8px}#hpMs .cp button{display:flex;align-items:center;gap:8px;max-width:100%;min-height:38px;padding:4px 12px;border-radius:999px;border:1.5px solid #d9ad3f;background:var(--dB);color:var(--dY);font-weight:650;font-size:.95rem;text-align:left}#hpMs .cp button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#hpMs .cp button.e{border-style:dashed;background:transparent}#hpMs .tp{margin-top:0!important;padding:12px 2px}#hpMs .tp p{margin:0 2px 10px;color:var(--soft);font-size:.92rem}";
+    "#hpMs .cp{display:flex;flex-wrap:wrap;gap:6px;max-height:132px;overflow:auto;overscroll-behavior:contain}#hpMs .cp:empty{display:none}#hpMs .ar .cp{margin-top:8px}#hpMs .cp button{display:flex;align-items:center;gap:8px;max-width:100%;min-height:38px;padding:4px 12px;border-radius:999px;border:1.5px solid #d9ad3f;background:var(--dB);color:var(--dY);font-weight:650;font-size:.95rem;text-align:left}#hpMs .cp button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#hpMs .cp button.e{border-style:dashed;background:transparent}#hpMs .tp{margin-top:0!important;padding:12px 2px}#hpMs .sesB{min-width:min(250px,66vw);margin-top:8px}#hpMs .s1{display:flex;align-items:center;gap:8px}#hpMs .oy{flex:none;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:#c9a24a;color:#1d2a24;font-size:1.05rem;font-weight:800}#hpMs .oy:disabled{opacity:.6}#hpMs .s1 input{flex:1;min-width:0;height:36px;margin:0;accent-color:#c9a24a}#hpMs .s1 time{flex:none;min-width:2.6em;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}#hpMs .sesB p{margin:4px 0 0;font-size:.88rem;color:var(--soft)}#hpMs .sesB p:empty{display:none}#hpMs .s2{display:flex;gap:8px;margin-top:8px}#hpMs .s2 button{flex:1;min-height:40px;border:1.5px solid var(--cizgi);border-radius:999px;background:transparent;color:inherit;font-weight:650;font-size:.95rem}#hpMs .tp p{margin:0 2px 10px;color:var(--soft);font-size:.92rem}";
   document.head.appendChild(st);
 
   var d = null, geri = null;
@@ -156,11 +156,55 @@
     gv.appendChild(k); altCubuk([["Kapat", function () { d.close(); }], ["Mesajlar", liste, "a"]]);
   }
 
+  /* ---------- okuyucunun ses kaydı ----------
+     Dinle'ye basınca parçaları sunucudan iner (Hatimyeral: duyuruSesAl, üçü birden), birleşip çalar; inen kayıt sayfa açık kaldıkça tutulur. Yazışma yenilenip yeniden çizilse de çalma sürer */
+  var SES = {}, dk = function (t) { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ":" + ("0" + t % 60).slice(-2); };
+  function sesAl(x, il) {
+    var P = [], n = 0, i = 0; function al(k, kez) { return post({ op: "duyuruSesAl", id: x.id, i: k }).then(function (j) { if (!j || !j.v) throw hataYaz(j); var s = atob(j.v), u = new Uint8Array(s.length); for (var q = 0; q < s.length; q++) u[q] = s.charCodeAt(q); P[k] = u; il(++n / x.n); }).catch(function (h) { if (typeof h === "string" || kez > 2) throw typeof h === "string" ? h : hataYaz(); return al(k, kez + 1); }); }
+    function sira() { return i < x.n ? al(i++, 1).then(sira) : 0; }
+    return Promise.all([sira(), sira(), sira()]).then(function () { return new Blob(P, { type: "audio/mpeg" }); });
+  }
+  function sesDur() { Object.keys(SES).forEach(function (k) { if (SES[k].a) SES[k].a.pause(); }); }
+  function sesKur(k, x, ad, m, sil) {
+    var s = SES[x.id] = SES[x.id] || { a: null, h: "" };
+    k.innerHTML = '<div class="s1"><button type="button" class="oy"></button><input type="range" min="0" max="1000" value="0" aria-label="Kaydın neresi"><time></time></div><p role="status"></p><div class="s2"><button type="button" class="pa">Paylaş</button><button type="button" class="si">Sil</button></div>';
+    var oy = k.querySelector(".oy"), cu = k.querySelector("input"), za = k.querySelector("time"), n = k.querySelector("p"), sure = function () { return s.a && isFinite(s.a.duration) && s.a.duration || x.sn || 1; };
+    s.ciz = function () {
+      if (!k.isConnected) return; var c = s.a && !s.a.paused; oy.textContent = s.yuk ? "…" : c ? "❚❚" : "▶"; oy.disabled = !!s.yuk; oy.setAttribute("aria-label", c ? "Durdur" : "Dinle"); cu.disabled = !s.a;
+      cu.value = s.a ? Math.round(s.a.currentTime / sure() * 1000) : 0; za.textContent = dk(s.a && s.a.currentTime ? s.a.currentTime : sure()); n.textContent = s.yuk ? "Kayıt iniyor… %" + Math.round((s.o || 0) * 100) : s.h;
+    };
+    function hazir() {
+      if (s.a) return Promise.resolve(); if (s.yuk) return s.yuk; s.h = ""; s.o = 0;
+      s.yuk = sesAl(x, function (o) { s.o = o; s.ciz(); }).then(function (b) { s.b = b; s.a = new Audio(URL.createObjectURL(b)); ["play", "pause", "timeupdate", "loadedmetadata"].forEach(function (o) { s.a.addEventListener(o, function () { s.ciz(); }); }); s.a.addEventListener("ended", function () { s.a.currentTime = 0; }); }).catch(function (h) { s.h = "⚠ " + h; }).then(function () { s.yuk = null; s.ciz(); });
+      s.ciz(); return s.yuk;
+    }
+    oy.onclick = function () {
+      if (s.a && !s.a.paused) { s.a.pause(); return; } sesDur(); if (window.HPSes && HPSes.durum && HPSes.durum()) try { HPSes.al().pause(); } catch (e) {}
+      hazir().then(function () { if (s.a && k.closest("#hpMs")) return s.a.play().catch(function () { s.h = "Hazır, yeniden ▶ işaretine dokunun."; s.ciz(); }); });   /* uzun inişten sonra bazı telefonlar yeni dokunuş ister */
+    };
+    cu.oninput = function () { if (s.a) s.a.currentTime = cu.value / 1000 * sure(); };
+    k.querySelector(".pa").onclick = function () {
+      var hz = !!s.b; hazir().then(function () {
+        if (!s.b) return; var f = new File([s.b], (ad + " - " + m.replace(/^🎙\s*Ses kaydı: /, "").replace(/ \([\d:]+\)$/, "")).replace(/[\\/:*?"<>|]+/g, " ") + ".mp3", { type: "audio/mpeg" });
+        var ind = function () { var y = document.createElement("a"); y.href = URL.createObjectURL(f); y.download = f.name; y.click(); s.h = "Kayıt indirildi."; s.ciz(); };
+        if (!(navigator.canShare && navigator.canShare({ files: [f] }))) return ind(); if (!hz) { s.h = "Kayıt indi, yeniden Paylaş'a dokunun."; s.ciz(); return; }
+        s.h = ""; navigator.share({ files: [f] }).catch(function (e) { if (!e || e.name !== "AbortError") ind(); });
+      });
+    };
+    k.querySelector(".si").onclick = function () {
+      if (window.HPEminSil) HPEminSil({ b: "Ses kaydı silinsin mi?", p: "Emin misiniz? Kayıt sizden silinir, gönderenin telefonundaki durur." }, function () {
+        s.h = "Siliniyor…"; s.ciz(); post({ op: "duyuruSesSil", id: x.id }).then(function (j) { if (!j || !j.ok) throw hataYaz(j); if (s.a) s.a.pause(); delete SES[x.id]; sil(); }).catch(function (h) { s.h = "⚠ " + (typeof h === "string" ? h : hataYaz()); s.ciz(); });
+      }, d);
+    };
+    s.ciz();
+  }
+
   /* ---------- bir kişiyle yazışma ---------- */
   function yazisma(ad, g) {
     var gv = ekran(ad, "Okuyucuya yazıyorsunuz", g), y = bul(ad), mesgul = false, degis = 0; gv.hpAd = ad;
     var S = HPMesaj.sohbet(gv, d, esc("Mesaj: " + ad), 3000), ta = S.ta, n = S.n, b = S.g; T.bosalt(ta, n);
-    function ciz() { S.ciz('<p class="yzB">Kendi yazdığınızı silmek için üzerine basılı tutun.</p>' + HPMesaj.balonlar(y ? y.L : [], 0)); }
+    function ciz() { S.ciz('<p class="yzB">Kendi yazdığınızı silmek için üzerine basılı tutun.</p>' + HPMesaj.balonlar(y ? y.L : [], 0));
+      [].forEach.call(S.l.querySelectorAll(".sesB"), function (k) { var x = y.L[+k.dataset.i]; sesKur(k, x.ses, y.n, x.m, function () { degis++; y.L = y.L.filter(function (z) { return !(z.ses && z.ses.id === x.ses.id); }); n.textContent = "Ses kaydı silindi."; ciz(); say(); }); }); }
     /* yeni mesajlar, silinenler, ulaştı / okudu. degis: sorulurken burada gönderme ya da silme olduysa cevap eskidir, atılır */
     function yenile() {
       var no = degis; return al().then(function () {
@@ -209,7 +253,7 @@
     /* telefonun geri tuşu: silme sorusu ya da kişi seçme açıksa bir geri, listeden açılmış yazışmada listeye, yoksa okunan yere */
     var dogrudan = !!ad;
     d.addEventListener("cancel", function (e) { if (e.target !== bu) return; var s = bu.querySelector(".silS"); if (s) { e.preventDefault(); s.remove(); } else if (geri && !dogrudan) { e.preventDefault(); geri(); } });
-    d.addEventListener("close", function () { bu.remove(); if (d === bu) d = null; });
+    d.addEventListener("close", function () { sesDur(); bu.remove(); if (d === bu) d = null; });
     document.body.appendChild(d); d.tabIndex = -1; if (ad) yazisma(ad, function () { dogrudan = false; liste(); }); else liste();
     d.showModal(); d.focus();
   }
