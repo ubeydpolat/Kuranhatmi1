@@ -816,14 +816,14 @@
       var S = {
         kapat: [x.yer + " artık başkasına verilmesin mi? Yer " + kim + " kişisinde kalır." + (x.alan.length ? " Daha önce alanların (" + x.alan.join(", ") + ") yeri değişmez." : ""), "Alımı iptal et", "✓ Alım iptal edildi: " + x.ad + ", " + x.yer],
         bana: [x.yer + ", “" + bn.ad + "” adıyla sizin Üç Aylar yerlerinize de eklensin mi? Yer " + kim + " kişisinde de kalır; siz aldığınız için başkasına önerilmez.", "Benim hesabıma da geçir", "✓ Sizin hesabınıza da eklendi: " + x.yer],
-        devral: [x.yer + ", " + kim + " hesabından çıkıp sizin yerlerinize geçsin mi? Yer boşta sayılır, isteyene önerilir; biri alınca sizden kendiliğinden çıkar." + (window.HPTelafi ? " Kişi tekrarlı okumalarınızdan da çıkar." : "") + " Kendisine haber gitmez.", "Bende dursun", "✓ Biri alana kadar sizde: " + x.yer],
+        devral: [x.yer + ", " + kim + " hesabından çıkıp sizin yerlerinize geçsin mi? Yer boşta sayılır, isteyene önerilir; biri alınca sizden kendiliğinden çıkar." + " Kendisine haber gitmez.", "Bende dursun", "✓ Biri alana kadar sizde: " + x.yer],
         sil: [x.yer + ", " + kim + " hesabından silinsin mi? Yer okuma uygulamasından kalkar, kendisine haber gitmez. " + (x.kalan > 0 ? "Bu yer" + (x.kalan < x.sayfa ? "in bir kısmı" : "") + " başka kimsede olmadığı için boşa çıkar" + (x.ben ? "." : "; kendiniz okuyacaksanız önce “Benim hesabıma da geçir”e dokunun.") : "Yer, alan kişide kalır."), "Sil", "✓ Hesabından silindi: " + x.ad + ", " + x.yer]
       }[is];
       soru(S[0], S[1], function () {
         acMesgul = true; acNot = "Kaydediliyor…"; yaz();
         post({ op: "acikYer", islem: is, ad: x.ad, iv: x.iv, kim: bn, k: LSg("hp_key") }).then(function (j) {
           if (!j || !j.gruplar) { acNot = j && j.error === "auth" ? "Panoların şifresi kabul edilmedi." : (j && j.error) || "Kaydedilemedi."; return; }
-          hatimKoy("ucaylar", j); acNot = j.uyari || S[2]; istSakla(); if (is === "devral" && !j.uyari && window.HPTelafi) HPTelafi.cikar(x.ad);
+          hatimKoy("ucaylar", j); acNot = j.uyari || S[2]; istSakla();
         }, function () { acNot = "Bağlantı kurulamadı. Yapılıp yapılmadığını görmek için sayfayı yeniden açın."; }).then(function () { acMesgul = false; tazele(); });
       });
     }
