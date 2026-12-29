@@ -154,12 +154,15 @@
       '<button type="button" class="an">' + MIK + "Kayda başla</button>");
     p.querySelector(".an").onclick = function () { koy("hp_ses_kayit_bil", "1"); p.kapat(); kaydet(); };
   }
+  /* okuyuş kontrolü (okuyus.js): deneme, yalnız yöneticinin cihazında ve Kur'an kaydında */
+  function KONTROL() { return !!(al("hp_key") && d && d.a && /kitap-kuran\./.test(d.kp || "")); }
   function pencere() {
     if (!d.ad || /[\u0600-\u06ff]/.test(d.ad)) d.ad = yer().ad; if (!d.kp) d.kp = resim();   /* ilk sürümün kaydı */
     var sf = Math.min(d.a, d.b), ss = Math.max(d.a, d.b);
     var p = perde('<h3>Ses kaydınız hazır</h3><div class="kt"><div class="us"><img src="' + esc(new URL("../" + d.kp, KOK).href) + '" alt=""><div><b>' + esc(d.ad || "Okuma") + "</b><small>" + (d.a ? "Sayfa " + (sf === ss ? sf : sf + "-" + ss) + " · " : "") + new Date(d.z || Date.now()).toLocaleDateString("tr-TR", { day: "numeric", month: "long" }) + "</small></div></div>" +
       '<div class="cl"><button type="button" class="oy" aria-label="Dinle" disabled>' + OYNAT + '</button><div class="dl"><div class="cg" aria-hidden="true">' + cizgiler() + '</div><input type="range" min="0" max="1000" value="0" aria-label="Kaydın neresi"></div><time>' + dk(d.sn) + '</time></div></div><audio preload="metadata"></audio>' +
       '<button type="button" class="an wa" disabled>' + WA + 'WhatsApp ile gönder</button><p class="nt">Açılan listede WhatsApp\'a, sonra göndereceğiniz kişiye dokunun.</p>' +
+      (KONTROL() ? '<button type="button" class="an ko" disabled>Okuyuşumu kontrol et</button>' : "") +
       '<div class="ik"><button type="button" data-k="devam">' + MIK + '<span>Devam et</span></button><button type="button" data-k="yeni">' + YENI + '<span>Yeni kayıt</span></button><button type="button" data-k="sil">' + COP + '<span>Sil</span></button></div><a class="ir" target="_blank" rel="noopener" hidden></a>');
     var g = p.querySelector(".wa"), nt = p.querySelector(".nt"), url = "", f = null, a = p.querySelector("audio"), ir = p.querySelector(".ir"), onay = 0;
     var tel = String(window.HPMetin ? HPMetin.T("irtibat_tel") : "").replace(/\D/g, "").replace(/^0/, "90");
@@ -179,8 +182,13 @@
     parcalar().then(function (L) {
       if (!L.length) { nt.textContent = "Kayıtta ses bulunamadı. Yeni kayıt yapın."; return; }
       f = new File(L, (baslik() + " (" + new Date(d.z || Date.now()).toLocaleDateString("tr-TR") + ")").replace(/[\\/:*?"<>|]+/g, " ") + ".mp3", { type: "audio/mpeg" });
-      url = URL.createObjectURL(f); a.src = url; g.disabled = oy.disabled = false;
+      url = URL.createObjectURL(f); a.src = url; g.disabled = oy.disabled = false; if (ko) ko.disabled = false;
     });
+    var ko = p.querySelector(".ko");
+    if (ko) ko.onclick = function () {
+      a.pause(); var git = function () { HPOkuyus2.ac({ ses: f, a: sf, b: ss, sn: d ? d.sn : 0 }); }; if (window.HPOkuyus2) { git(); return; }
+      var x = document.createElement("script"); x.src = KOK + "okuyus.js?v=20261229a"; x.onload = git; x.onerror = function () { x.remove(); nt.textContent = "Kontrol açılamadı. İnternet bağlantınızı denetleyin."; }; document.head.appendChild(x);
+    };
     var indir = function () { var x = document.createElement("a"); x.href = url; x.download = f.name; x.click(); nt.textContent = "Bu telefonda doğrudan gönderilemiyor. Kayıt indirildi: WhatsApp'ta yazışmayı açıp ataş işaretinden “Belge” ya da “Ses” deyip bu dosyayı seçin."; };
     g.onclick = function () {
       a.pause(); if (!(navigator.canShare && navigator.canShare({ files: [f] }))) { indir(); return; }
