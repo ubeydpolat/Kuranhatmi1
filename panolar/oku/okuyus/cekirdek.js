@@ -169,7 +169,7 @@
   var HAHI = -3.5, HAHI0 = -7, hahi = function (h) { return h.tur === "harf" && h.ol.charAt(0) === "ح" && h.du.charAt(0) === "خ"; };
   /* ikinci dinleyiş: aynı ses biraz ağırlaştırılıp yeniden dinletilir, orada da çıkmayan fark tesadüftür */
   var AGIR = .93;
-  function agir(x) { var y = new Float32Array(Math.max(0, Math.floor(x.length / AGIR) - 2)); for (var i = 0; i < y.length; i++) { var p = i * AGIR, a = Math.floor(p), f = p - a; y[i] = x[a] * (1 - f) + x[a + 1] * f; } return y; }
+  function agir(x, g) { g = g || AGIR; var y = new Float32Array(Math.max(0, Math.floor(x.length / g) - 2)); for (var i = 0; i < y.length; i++) { var p = i * g, a = Math.floor(p), f = p - a; y[i] = x[a] * (1 - f) + x[a + 1] * f; } return y; }
   function supheli(z, p) { var a = p.a / HZ - .5, b = p.b / HZ + .5; return z.hata.some(function (h) { return h.t0 != null && h.t0 < b && h.t1 > a; }); }
   function dogrula(z, AY, PR) {
     var k = karsilastir(AY, PR, { esik: { 1: 0, 2: 0, 3: 0, 4: 0 } }), kok = function (t) { return t.replace(/[+-]$/, ""); }; if (k.uyum < .5) { z.hata = z.hata.filter(function (h) { return !hahi(h) || h.f >= 0; }); return z; }
@@ -334,6 +334,6 @@
     H0.forEach(function (h) { h.v = KE[h.w].v; h.i = KE[h.w].i; delete h.w; }); H0.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
     return { hata: H0, kelime: KL, uyum: uyum };
   }
-  var X = { S: "20261230s", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, topla: topla };
+  var X = { S: "20261230t", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, topla: topla };
   if (typeof module !== "undefined" && module.exports) module.exports = X; else G.HPOkuyus = X;
 })(typeof self !== "undefined" ? self : this);

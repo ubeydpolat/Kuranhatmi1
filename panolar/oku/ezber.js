@@ -8,7 +8,7 @@
 (function () {
   "use strict";
   if (window.HPEzber || !window.koAyet) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20261230e", OV = "20261230s", kok = document.documentElement;
+  var KOK = new URL("./", document.currentScript.src).href, V = "20261230f", OV = "20261230t", kok = document.documentElement;
   var al = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var destek = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioContext && window.AudioWorkletNode && window.Worker && window.CSS && CSS.highlights && window.Highlight);
   var simd = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };
@@ -79,6 +79,7 @@
     if (d.hazir) { z.hz = true; if (!z.dur) dinle(z, true); yaz(z.bas ? "Okumaya başlayın, dinliyorum" : "Bu sayfadan ezbere okuyun, dinliyorum"); }
     if (d.hata) { if (d.hata === "yuk") olmadi("Dinleyici açılamadı. İnternet bağlantınızı denetleyip yeniden deneyin."); else { try { console.warn("ezber: " + d.hata); } catch (e) {} } }
     if (d.yok) yaz("Okuduğunuz yeri bu sayfada bulamadım. Bir ayetin başından okuyun");
+    if (d.goster) { d.goster.forEach(function (k) { var x = k.split("/"); z.son[x[0]] = Math.max(z.son[x[0]] === undefined ? -1 : z.son[x[0]], +x[1]); }); yaz("Dinliyorum"); ort(); }
     if (d.sessiz) Object.keys(d.sessiz).forEach(function (k) { z.T[k] = d.sessiz[k]; });
     if (d.ok) { d.ok.forEach(function (k) { if (!z.oku[k]) { z.oku[k] = 1; z.kelime++; var x = k.split("/"); z.son[x[0]] = Math.max(z.son[x[0]] === undefined ? -1 : z.son[x[0]], +x[1]); } }); if (d.ok.length) yaz("Dinliyorum"); yer(z, d.pos); }
     if (d.gec) { var g = d.gec.split("/"); z.son[g[0]] = Math.max(z.son[g[0]] === undefined ? -1 : z.son[g[0]], +g[1]); yaz("Bu kelimeyi geçiyorum, devam edin"); yer(z, d.pos); }
