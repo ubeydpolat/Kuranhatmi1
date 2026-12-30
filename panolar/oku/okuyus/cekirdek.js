@@ -98,7 +98,7 @@
   /* hata cinsine göre en az puan farkı: dinleyenlerin "doğru" dediği gönüllü okuyuşlarda (RetaSy) çıkan boş uyarılara göre ayarlandı */
   var ESIK = { harf: 9, harf2: 8, "harf-": 9, "harf+": 9, hareke: 6, "hareke-": 16, "hareke+": 12, kisa: 8, uzun: 8, med: 8, sedde: 8, "sedde+": 10, gunne: 8, ihfa: 8, iklab: 8, idgam: 8, kalkale: 6 };
   function esik(sv, tur, a, b, son) {
-    var c = tur === "harf" ? CIFT[a.charAt(0) + b.charAt(0)] : tur === "harf+" && b === "ء" ? 18 : tur === "harf-" && a === "ه" ? 20 : tur === "hareke+" && son ? 5 : null;   /* son: "küm", "hüm" sonundaki sakin mime hareke verilmiş; doğru okuyuşlarda hiç çıkmadı */
+    var c = tur === "harf" ? CIFT[a.charAt(0) + b.charAt(0)] : tur === "harf+" && b === "ء" ? 18 : tur === "harf-" && a === "ه" ? 20 : tur === "hareke+" && son ? 5 : /^i(hfa|klab)$/.test(tur) && !b ? 18 : tur === "hareke" && son && a.charAt(0) === "ِ" && b.charAt(0) === "َ" ? 16 : null;   /* son: "küm", "hüm" sonundaki sakin mime hareke verilmiş; doğru okuyuşlarda hiç çıkmadı · hiç duyulmayan nun: iyi gizlenmiş ihfa da böyle duyulur, yalnız kesinse uyarılır · ayn'ın yanındaki esre üstüne kaçar ("ferci'i") */
     return c != null ? c : ESIK[tur === "harf" && sv === 2 ? "harf2" : tur] || 8;
   }
   /* dal'ı te, vav'ı be duyması dinleyicinin sık yanılması; ha'yı hı ya da he duyması ise 160 doğru ha'da hiç çıkmadı */
@@ -196,7 +196,7 @@
         if (r.w !== w || (ro && ro.w1 !== w && KE[ro.w1].ay !== kr.ay)) { if (r.u || r.h === "ء") continue; }   /* ayetleri bitiştirince baştaki hemze düşer */
         if (ro && ro.h === "ء" && KE[ro.w1].i === 0 && r.u && (!ref(z.indexOf(z[i]) - 1, -1) || true) && z[i - 1] && z[i - 1][1] < 0) continue;
         if (a1.p !== b1.p) continue;
-        ekle(w, 1, r.u ? "hareke-" : "harf-", rs(r), "", tart(PR[a1.p], a1.s, a1.s, rs(r)), a1, b1); continue;
+        ekle(w, r.g ? 4 : 1, r.u ? "hareke-" : r.g ? r.g === "ں" ? "ihfa" : "iklab" : "harf-", rs(r), "", tart(PR[a1.p], a1.s, a1.s, rs(r)), a1, b1); continue;
       }
       if (!r) {
         if (d.ilk || (d.u && a1 && a1.ilk && a1.h === "ء")) continue;                           /* duruştan sonra elif-lâm hemzesi */
@@ -213,7 +213,7 @@
         if ((r.h === "ت" && d.h === "ه" || r.h === "ه" && d.h === "ت") && (d.sonu || ay)) continue;
         if (r.g && d.h !== r.h && "نم".indexOf(d.h) >= 0) { ekle(w, 4, r.g === "ں" ? "ihfa" : "iklab", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d); continue; }
         if (r.u && (r.w !== w || (ro && KE[ro.w1].ay !== kr.ay))) continue;
-        ekle(w, !r.u && YAK[r.h + d.h] ? 2 : 1, r.u ? "hareke" : "harf", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d); continue;
+        ekle(w, !r.u && YAK[r.h + d.h] ? 2 : 1, r.u ? "hareke" : "harf", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d, r.u && (ro && ro.h === "ع" || rn && rn.h === "ع")); continue;
       }
       if (r.h === "ح") { var hi = -tart(PR[d.p], d.i, d.s, d.n > 1 ? "خخ" : "خ"); if (hi >= HAHI0) { ekle(w, 2, "harf", rs(r), d.n > 1 ? "خخ" : "خ", hi, d, d); continue; } }
       if (r.u) {
