@@ -1,8 +1,8 @@
 /* Okuyuş kontrolü – arka plan (2026-12-29): kaydı telefonun içinde dinler, hiçbir yere göndermez. okuyus.js başlatır.
    Dinleyici: HisnLabs Tajweed v2 (Apache-2.0), obadx/quran-muaalem'den türetilmiş (Quran Muaalem License). Çalıştıran: onnxruntime-web (MIT).
    Gelen: { x: 16 kHz tek kanal ses, ay: [{ v, k }] } · Giden: { in: 0-1 iniyor } · { ol: 0-1 dinleniyor } · { son: sonuç } · { hata } */
-importScripts("ort.js?v=1", "cekirdek.js?v=20261230h");
-var C = self.HPOkuyus, otr = null, SUR = "20261230h";   /* SUR: okuyus.js, isci.js ve cekirdek.js aynı sürüm olmalı; değişiklik yeni açılmışken birinin eskisi gelebiliyor */
+importScripts("ort.js?v=1", "cekirdek.js?v=20261230i");
+var C = self.HPOkuyus, otr = null, SUR = "20261230i";   /* SUR: okuyus.js, isci.js ve cekirdek.js aynı sürüm olmalı; değişiklik yeni açılmışken birinin eskisi gelebiliyor */
 function bitir(z, O) { if (O && !(z.uyum >= .6)) z.duy = O.map(function (p) { return p.d.map(function (y) { return y[0]; }).join(""); }).join(" ").slice(0, 160); postMessage({ son: z, s: C.S === SUR ? SUR : "" }); }
 function al(ad, boy, bas, pay) {   /* büyük dosyalar bir kez iner, telefonda durur */
   var kap = self.caches ? caches.open("hp-okuyus").catch(function () { return null; }) : Promise.resolve(null);
