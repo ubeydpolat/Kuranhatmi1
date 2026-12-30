@@ -131,6 +131,7 @@ window.HPAyarlar = (function () {
     var n = A.satir("▤", "Renkli satır", null, function () { renkPanel(A, nYaz); }, "-"), nYaz = alt(n, renkOzet);
     var o = A.satir("Aa", "Yazı tipi", null, function () { yaziPanel(A, oYaz); }, "-"), oYaz = alt(o, function () { return "Latince " + latinYazi()[1].replace(" yazı", "") + " · Osmanlıca " + osmYazi()[1]; });
     gYaz(); sYaz(); hYaz(); nYaz(); oYaz(); P.ic.appendChild(g); P.ic.appendChild(s); P.ic.appendChild(h); P.ic.appendChild(n); P.ic.appendChild(o);
+    if (window.HPBol && HPBol.yerler().length) { var gb = A.satir("📅", "Günlere böl", null, function () { HPBol.panel(null, bYaz); }, "-"), bYaz = alt(gb, HPBol.ozet); bYaz(); P.ic.appendChild(gb); }   /* gunbol.js: haftalık/aylık cüz her gün birkaç sayfa */
     if (window.HPSure) P.ic.appendChild(A.satir("⏱", "Okuma süresi", null, HPSure.panel, "Günlük hedef, okurken gösterme"));
     if (window.HPTitre) {   /* titre.js; titreşimi olmayan telefonda satır çıkmaz */
       var tAc = function () { return al("titresim") !== "0"; }, t = A.satir("📳", "Düğme titreşimi", "-", function () { koy("titresim", tAc() ? "0" : "1"); tYaz(); HPTitre(); }, "Düğmeye dokununca hafif titreşim"), tB = t.querySelector(".sd");
