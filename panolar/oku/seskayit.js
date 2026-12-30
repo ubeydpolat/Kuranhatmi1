@@ -155,8 +155,8 @@
       '<button type="button" class="an">' + MIK + "Kayda başla</button>");
     p.querySelector(".an").onclick = function () { koy("hp_ses_kayit_bil", "1"); p.kapat(); kaydet(); };
   }
-  /* okuyuş kontrolü (okuyus.js): deneme, yalnız yöneticinin cihazında ve Kur'an kaydında */
-  function KONTROL() { return !!(al("hp_key") && d && (d.a || yer().n) && /kitap-kuran\./.test(d.kp || "")); }
+  /* okuyuş kontrolü (okuyus.js): yalnız Kur'an kaydında (30.12.2026: bütün okuyucularda) */
+  function KONTROL() { return !!(d && (d.a || yer().n) && /kitap-kuran\./.test(d.kp || "")); }
   /* ---------- uygulamanın içinden yöneticiye gönderme ---------- */
   var API = function () { return (window.HP_APILER || [])[0] || "https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec"; }, PARCA = 1499904;   /* 288 baytlık mp3 karelerinin katı */
   function BEN() { var a = al("hp_oku_ad"), k = null; if (a) return { ad: a, a: al("hp_oku_a") || "" }; try { k = JSON.parse(al("hp_ya_kim")); } catch (e) {} return { ad: k && k.ad ? String(k.ad) : "", a: "" }; }   /* mesaj.js ile aynı */
@@ -228,7 +228,7 @@
     var ko = p.querySelector(".ko");
     if (ko) ko.onclick = function () {
       a.pause(); var git = function () { HPOkuyus2.ac({ ses: f, a: sf, b: ss, sn: d ? d.sn : 0 }); }; if (window.HPOkuyus2) { git(); return; }
-      var x = document.createElement("script"); x.src = KOK + "okuyus.js?v=20261229q"; x.onload = git; x.onerror = function () { x.remove(); nt.textContent = "Kontrol açılamadı. İnternet bağlantınızı denetleyin."; }; document.head.appendChild(x);
+      var x = document.createElement("script"); x.src = KOK + "okuyus.js?v=20261229r"; x.onload = git; x.onerror = function () { x.remove(); nt.textContent = "Kontrol açılamadı. İnternet bağlantınızı denetleyin."; }; document.head.appendChild(x);
     };
     var yo = p.querySelector(".yo"), yg = p.querySelector(".yg"), ik = p.querySelector(".ik"), iptal = false;
     var G = gencMi(), yetki = function (t) { if (gidiyor || !p.isConnected) return; if (p.querySelector(".yn")) return; yo.hidden = !t; if (nt.textContent === NOT || nt.textContent === NOTG) nt.textContent = t ? NOTG : NOT; };

@@ -1,4 +1,4 @@
-/* Hatim Panoları – okuyuş kontrolü (2026-12-29, kullanıcı istedi; deneme: yalnız yöneticinin cihazında, hp_key): "Ses kaydınız hazır" penceresindeki
+/* Hatim Panoları – okuyuş kontrolü (2026-12-29, kullanıcı istedi; 30.12.2026'da bütün okuyuculara. İşaretleme ve Claude'a yazma yalnız yöneticide, hp_key: YON): "Ses kaydınız hazır" penceresindeki
    "Okuyuşumu kontrol et". Kur'an kaydını telefonun içinde dinler (okuyus/isci.js), sayfadaki ayetlerle karşılaştırır, bakılacak kelimeleri renklendirir;
    dokununca ne duyulduğu yazar, kişinin kendi sesinden o yer çalınır. Ses hiçbir yere gönderilmez.
    Bölüm (hp_okuyus_sv, kullanıcı istedi): 1 temel · 2 harfler · 3 uzatmalar · 4 tecvid; her birinde yalnız kendi hataları görünür, her hata cinsi ayrı renktir (CINS). Bölüm değişince yeniden dinlenmez.
@@ -17,7 +17,7 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20261229n", SS = "20261229n", VS = "20261229b", VA = "20261229c", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20261229o", SS = "20261229n", VS = "20261229b", VA = "20261229c", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
@@ -30,6 +30,9 @@
   var LAT = { "ء": "'", "ب": "b", "ت": "t", "ث": "s", "ج": "c", "ح": "h", "خ": "h", "د": "d", "ذ": "z", "ر": "r", "ز": "z", "س": "s", "ش": "ş", "ص": "s", "ض": "d", "ط": "t", "ظ": "z", "ع": "'", "غ": "ğ", "ف": "f", "ق": "k", "ك": "k", "ل": "l", "م": "m", "ن": "n", "ں": "n", "۾": "m", "ه": "h", "و": "v", "ي": "y", "َ": "e", "ِ": "i", "ُ": "u" };
   var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); };
   var al = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
+  var YON = !!al("hp_key");
+  /* dinleyici SIMD ister (Chrome 91, iOS 16.4 ve sonrası); yoksa 38 MB boşuna inmesin */
+  function calisir() { try { return !!window.Worker && WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } }
   function ilk(s) { return (s || "").replace(/ں/g, "ن").replace(/۾/g, "م").charAt(0); }
   function latin(s) { return (s || "").replace(/َا+/g, "â").replace(/ِۦ+/g, "î").replace(/ُۥ+/g, "û").replace(/(.)\1{2,}/g, "$1$1").replace(/./g, function (c) { return LAT[c] || (/[âîû]/.test(c) ? c : ""); }); }
   function acikla(h) {
@@ -219,7 +222,7 @@
     y.split(" ").forEach(function (w) { if (HARF.test(w)) i++; if (i >= 0 && /[\u0615\u0617\u06d6-\u06dc]$/.test(w) && o.indexOf(i) < 0) o.push(i); }); return o; }
   function cozSes(blob) {
     var sinir = blob.size > 9e6 ? blob.slice(0, 9e6) : blob;
-    return sinir.arrayBuffer().then(function (b) { var O = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new O(1, 16000, 16000); return new Promise(function (ok, yok) { var p = c.decodeAudioData(b, ok, yok); if (p && p.then) p.then(ok, yok); }); }).then(function (t) {
+    return sinir.arrayBuffer().then(function (b) { var O = window.OfflineAudioContext || window.webkitOfflineAudioContext, c; try { c = new O(1, 16000, 16000); } catch (e) { c = new O(1, 44100, 44100); } return new Promise(function (ok, yok) { var p = c.decodeAudioData(b, ok, yok); if (p && p.then) p.then(ok, yok); }); }).then(function (t) {
       var x = new Float32Array(Math.min(t.length, ENCOK * t.sampleRate)), k; for (k = 0; k < t.numberOfChannels; k++) { var y = t.getChannelData(k); for (var i = 0; i < x.length; i++) x[i] += y[i] / t.numberOfChannels; }
       if (t.sampleRate === 16000) return x;
       var r = t.sampleRate / 16000, z = new Float32Array(Math.floor(x.length / r)); for (i = 0; i < z.length; i++) { var q = i * r, j = q | 0; z[i] = x[j] + (x[Math.min(x.length - 1, j + 1)] - x[j]) * (q - j); } return z;
@@ -334,7 +337,7 @@
         s[sn] = '<span class="bag">' + s[sn] + "\u00a0" + gul + "</span>"; return s.join(" ");
       }).join(" ");
       ic.innerHTML = '<div class="ka">' + (sonuc.eski ? '<div class="yv"><p class="sa">Kontrol, bu sonuçtan sonra geliştirildi. Yeni hâlini görmek için kaydı bir daha dinletin.</p><button type="button" class="an yy">Yeniden kontrol et</button></div>' : "") + '<p class="oz" role="status">' + (n ? sonuc.kelime.length + " kelime dinlendi, " + n + " yere bir daha bakın." : sonuc.kelime.length + " kelime dinlendi. Bu bölümde bakılacak bir yer çıkmadı, mâşâallah.") + "</p>" + (RN ? '<div class="rn">' + RN + "</div>" : "") + (n ? '<button type="button" class="an sa1"></button>' : "") +
-        '<div class="mt">' + html + '</div><p class="sa">' + (n ? "Renkli kelimeye dokunup dinleyin. " : "") + 'Kontrol bir hatayı kaçırdıysa o kelimeye dokunup bildirin.</p><div class="gy"></div><div class="gn"></div>' + gidis(sv) + (o.sn > ENCOK ? '<p class="sa">Kaydın ilk 10 dakikası dinlendi.</p>' : "") + (sonuc.eski ? "" : '<button type="button" class="an yy">Bu kaydı yeniden kontrol et</button>') + "<details><summary>Bu kontrol ne kadar güvenilir?</summary>" + uy + '</details></div><div class="ac" hidden></div>';
+        '<div class="mt">' + html + '</div><p class="sa">' + (n ? "Renkli kelimeye dokunup dinleyin. " : "") + (YON ? "Kontrol bir hatayı kaçırdıysa o kelimeye dokunup bildirin." : n ? "" : "Dinlemek istediğiniz kelimeye dokunun.") + '</p><div class="gy"></div><div class="gn"></div>' + gidis(sv) + (o.sn > ENCOK ? '<p class="sa">Kaydın ilk 10 dakikası dinlendi.</p>' : "") + (sonuc.eski ? "" : '<button type="button" class="an yy">Bu kaydı yeniden kontrol et</button>') + "<details><summary>Bu kontrol ne kadar güvenilir?</summary>" + uy + '</details></div><div class="ac" hidden></div>';
       var kt = ic.querySelector(".ac");
       function gonderCiz(t) {
         var e = ic.querySelector(".gn"), n = bekleyen().length; e.innerHTML = t ? '<p class="oz" role="status">' + t + "</p>" : n && window.HPTalimat && HPTalimat.yolla ? '<button type="button" class="an">İşaret ve yazıları Claude\'a gönder (' + n + ")</button>" : "";
@@ -373,6 +376,7 @@
       }
       /* yönetici yanlış hakkında kendi sözüyle yazar; yazdıkça telefonda saklanır, işaretlerle birlikte gider */
       function yaziKutusu(kap, k, m, ad) {
+        if (!YON) return;
         var v = geri(k), e = document.createElement("div"); e.className = "yk1"; e.innerHTML = '<textarea rows="2" maxlength="600" aria-label="' + ad + '" placeholder="' + ad + '"></textarea><button type="button" hidden>Claude\'a gönder</button><p class="hy" role="status"></p>'; kap.appendChild(e);
         var t = e.querySelector("textarea"), b = e.querySelector("button"), h = e.querySelector("p"), boy = function () { t.style.height = "auto"; t.style.height = Math.min(180, t.scrollHeight + 4) + "px"; };
         t.value = v && v.n || ""; b.hidden = !t.value || !!(v && v.g); if (v && v.n && v.g) h.textContent = "Bu yazı gönderildi. Değiştirirseniz yeniden gönderebilirsiniz."; if (t.value) boy();
@@ -410,14 +414,14 @@
       ic.querySelector(".mt").onclick = function (e) {
         var b = e.target.closest("button"); if (!b) return; var g = G[+b.dataset.n], L = H[g[0]] || [], gk = KIM + "|" + g[0] + "#" + sv;
         [].forEach.call(ic.querySelectorAll(".mt button"), function (x) { x.classList.toggle("se", x === b); });
-        kt.innerHTML = '<button type="button" class="ik" aria-label="Kapat">✕</button><b class="kl">' + noktala(g[1], g[3], H[g[0]]) + "</b>" + (L.length ? L.map(function (h) { return '<p><span class="ci r' + cins(h)[1] + '">' + cins(h)[0] + "</span> " + acikla(h) + "</p>"; }).join("") : "<p>Bu bölümde bu kelimede bakılacak bir şey çıkmadı.</p>") + BASKA(g[0]).map(function (v) { return '<button type="button" class="bk" data-s="' + v + '">Bu kelimede “' + SV[v - 1][0] + "” bölümünde uyarı var ›</button>"; }).join("") + '<div class="di"><button type="button" class="dn">Kendi sesim</button><button type="button" class="hd">Hocadan dinle</button><button type="button" class="yd" hidden>Doğrusunu dinle</button></div>' + (L.length && navigator.mediaDevices && window.MediaRecorder ? '<div class="okT"><button type="button" class="to"></button><p class="ts" role="status"></p><button type="button" class="td" hidden>Yeni okuyuşumu dinle</button></div>' : "") + '<div class="di"><button type="button" class="ha">Ayeti hocadan dinle</button>' + (n > (L.length ? 1 : 0) ? '<button type="button" class="sy">Sonraki yer ›</button>' : "") + '</div><p class="hy" role="status"></p><p class="okh">Hoca: <i>' + HOCALAR[HI][1] + '</i> · Quran Foundation<span class="yk" hidden> · Doğrusunu dinle: yapay ses</span></p><div class="di gb">' +
-          (L.length ? '<button type="button" data-c="d">Doğru uyarı</button><button type="button" data-c="y">Yanlış uyarı</button>' : '<button type="button" data-c="k">Burada hatam vardı, kaçırdı</button>') + "</div>"; kt.hidden = false;
+        kt.innerHTML = '<button type="button" class="ik" aria-label="Kapat">✕</button><b class="kl">' + noktala(g[1], g[3], H[g[0]]) + "</b>" + (L.length ? L.map(function (h) { return '<p><span class="ci r' + cins(h)[1] + '">' + cins(h)[0] + "</span> " + acikla(h) + "</p>"; }).join("") : "<p>Bu bölümde bu kelimede bakılacak bir şey çıkmadı.</p>") + BASKA(g[0]).map(function (v) { return '<button type="button" class="bk" data-s="' + v + '">Bu kelimede “' + SV[v - 1][0] + "” bölümünde uyarı var ›</button>"; }).join("") + '<div class="di"><button type="button" class="dn">Kendi sesim</button><button type="button" class="hd">Hocadan dinle</button><button type="button" class="yd" hidden>Doğrusunu dinle</button></div>' + (L.length && navigator.mediaDevices && window.MediaRecorder ? '<div class="okT"><button type="button" class="to"></button><p class="ts" role="status"></p><button type="button" class="td" hidden>Yeni okuyuşumu dinle</button></div>' : "") + '<div class="di"><button type="button" class="ha">Ayeti hocadan dinle</button>' + (n > (L.length ? 1 : 0) ? '<button type="button" class="sy">Sonraki yer ›</button>' : "") + '</div><p class="hy" role="status"></p><p class="okh">Hoca: <i>' + HOCALAR[HI][1] + '</i> · Quran Foundation<span class="yk" hidden> · Doğrusunu dinle: yapay ses</span></p>' + (YON ? '<div class="di gb">' +
+          (L.length ? '<button type="button" data-c="d">Doğru uyarı</button><button type="button" data-c="y">Yanlış uyarı</button>' : '<button type="button" data-c="k">Burada hatam vardı, kaçırdı</button>') + "</div>" : ""); kt.hidden = false;
         var t = aralik(g[2], L); if (!t) kt.querySelector(".dn").hidden = true;
         var sy = kt.querySelector(".sy"); if (sy) sy.onclick = function () { var B = [].slice.call(ic.querySelectorAll(".mt button.uy1")), y = B.filter(function (x) { return +x.dataset.n > +b.dataset.n; })[0] || B[0]; y.click(); };
         var ozet = function () { return g[1] + (L.length ? " · " + L.map(function (h) { return h.sv + " " + h.tur + " " + (h.ol || "-") + ">" + (h.du || "-") + " " + h.f; }).join("; ") : g[2].du ? " · duyduğu: " + g[2].du : "") + (sonuc.eski ? " · eski sonuç" : " · " + SS); };
         yaziKutusu(kt, gk, ozet, L.length ? "Bu yanlış hakkında Claude'a yazın…" : "Bu kelime hakkında Claude'a yazın…");
         var isle = function () { var v = geri(gk); [].forEach.call(kt.querySelectorAll(".gb button"), function (x) { x.setAttribute("aria-pressed", !!v && v.c === x.dataset.c); }); b.classList.toggle("yn", !!v && v.c === "y"); b.classList.toggle("kc", !!v && v.c === "k"); gonderCiz(); };
-        kt.querySelector(".gb").onclick = function (e) {
+        if (YON) kt.querySelector(".gb").onclick = function (e) {
           var x = e.target.closest("button"); if (!x) return; var v = geri(gk), c = x.dataset.c;
           var not = v && v.n || "", ayni = v && v.c === c; geri(gk, ayni && !not ? null : { c: ayni ? "" : c, m: ozet(), n: not }); isle();
         };
@@ -431,7 +435,8 @@
       };
     }
     seviye(); document.body.appendChild(p);
-    if (al("hp_okuyus_bil")) basla(null, sakla(KIM));
+    if (!calisir()) ic.innerHTML = "<p>Bu kontrol, telefonunuzdaki tarayıcının eski sürümünde çalışmıyor. Tarayıcınızı ya da telefonunuzu güncelleyince kullanabilirsiniz. Kaydınız duruyor.</p>";
+    else if (al("hp_okuyus_bil")) basla(null, sakla(KIM));
     else { ic.innerHTML = uy + '<p style="margin-top:12px">Bakılacak bölümü seçin, sonra başlatın. İlk kullanımda 38 MB iner. Ses telefonunuzdan çıkmaz.</p><button type="button" class="an">Anladım, kontrol et</button>'; ic.querySelector(".an").onclick = function () { koy("hp_okuyus_bil", "1"); basla(); }; }
   }
   window.HPOkuyus2 = { ac: ac };
