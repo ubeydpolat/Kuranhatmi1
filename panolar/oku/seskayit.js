@@ -237,7 +237,7 @@
     if (ko) ko.onclick = function () {
       a.pause(); var git = function () { HPOkuyus2.ac({ ses: f, a: sf, b: ss, sn: d ? d.sn : 0, ad: d ? d.ad : "", mt: /kitap-kuran\./.test(d && d.kp || "") ? null : metin(), sor: post, kim: BEN() }); }; if (window.HPOkuyus2) { git(); return; }
       /* değişiklik yeni açılmışken sunucu birkaç dakika eski dosyayı verebiliyor; o zaman bir kez daha istenir, yine eskiyse söylenir (30.12.2026) */
-      var SUR = "20261230g", indir = function (ek) {
+      var SUR = "20261230h", indir = function (ek) {
         var x = document.createElement("script"); x.src = KOK + "okuyus.js?v=" + SUR + ek; x.onerror = function () { x.remove(); nt.textContent = "Kontrol açılamadı. İnternet bağlantınızı denetleyin."; };
         x.onload = function () { if (window.HPOkuyus2 && HPOkuyus2.V === SUR) { git(); return; } window.HPOkuyus2 = null; x.remove(); if (!ek) indir("&t=" + Date.now()); else nt.textContent = "Kontrol şu an yenileniyor. Beş on dakika sonra yeniden deneyin."; }; document.head.appendChild(x);
       }; indir("");
