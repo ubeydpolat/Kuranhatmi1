@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<script src="../oku/hata.js?v=20261225a"></script>
+<script src="../oku/titre.js?v=20261227a"></script>
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
+<!-- Sesimle düzelt (2026-12-30, kullanıcı istedi): yapay sesin yanlış okuduğu kelimeleri yönetici kendi sesiyle okur, kayıt ayet sesini düzeltmede kullanılır.
+     Yalnız yönetici (hp_key). Girişi: Mesajlar → Claude penceresi → "Sesimle düzelt" (oku/talimat.js) ve haberdeki "Oraya git".
+     Okunacak liste Drive'daki kendi-sesim-liste.json'dur, Claude yazar; yeni liste için uygulamada bir şey açmak gerekmez (Hatimyeral.gs: kendiSes_).
+     Kayıtlar telefonda durur (IndexedDB "hp-kendi-ses"); "Gönder" henüz gitmemiş olanları tek mp3 yapıp Drive'a yükler. Dosyanın başındaki
+     ID3 etiketinde (TXXX "kendi-sesim") { l: liste, L: [[ibare, bayt, saniye, hz]] } durur, dosya buna göre kesilir. Ses işlenmeden saklanır (hoca-kayit/isci.js). -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3d2e">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../ikon/okuma-192.png">
+<title>Sesimle düzelt</title>
+<style>
+@font-face{font-family:"KuranYazi";src:url("../kuran-oku/scheherazade.woff2") format("woff2");font-display:swap}
+:root{color-scheme:light;--bg:#fff7ee;--kart:#fffdf8;--ink:#1d2a24;--soft:#5d5340;--yesil:#0f3d2e;--cizgi:#e3cfa9;--altin:#c9a24a;--kir:#b3261e;--vurgu:#17483a}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1b2a40;--kart:#26374f;--ink:#f3ead8;--soft:#c9c3b2;--cizgi:#3c5272;--kir:#d9534a;--vurgu:#f3d68a}
+*{box-sizing:border-box;margin:0;min-width:0}[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:none;text-size-adjust:none}
+body{display:flex;flex-direction:column;min-height:100dvh;color:var(--ink);font:17px/1.5 system-ui,Roboto,"Segoe UI",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+.en{width:100%;max-width:640px;margin:0 auto}
+header{background:var(--yesil);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 14px 12px 4px}
+.sr{display:flex;align-items:center;gap:6px}h1{flex:1;font-size:1.12rem;line-height:1.25}h1 small{display:block;font-weight:400;font-size:.88rem;color:#d5e6dc}
+#geri{width:48px;height:48px;border:0;background:none;color:#fff;font-size:1.7rem;line-height:1}
+#gon{min-height:44px;padding:6px 16px;border:0;border-radius:12px;background:var(--altin);color:#1d2a24;font-weight:700}#gon:disabled{opacity:.4}
+.nk{display:flex;flex-wrap:wrap;gap:4px;padding:8px 0 0 10px}.nk button{flex:1 1 0;min-width:12px;max-width:44px;height:28px;padding:10px 0;border:0;background:none}.nk i{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.25)}.nk .v i{background:#6fcf9f}.nk .g i{background:var(--altin)}.nk .b i{outline:2px solid #fff;outline-offset:1px}
+#ay{flex:1;padding:16px 18px;text-align:center}
+.bl{display:flex;align-items:center;justify-content:space-between;gap:6px}.bl strong{color:var(--vurgu)}
+.ok{flex:none;width:48px;height:48px;border:0;border-radius:50%;background:none;font-size:1.7rem;line-height:1;color:var(--vurgu)}.ok:disabled{opacity:.25}
+#me{font:44px/1.9 KuranYazi,serif;margin:4px 0;text-wrap:balance}#me.uz{font-size:32px}
+#tr{font-size:1.12rem;font-weight:600}#no{max-width:460px;margin:12px auto 0;padding:10px 14px;border:1.5px solid var(--cizgi);border-radius:12px;background:var(--kart)}
+.kn{color:var(--soft);font-size:.93rem;margin-top:10px}
+.ik{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 18px;border:1.5px solid var(--cizgi);border-radius:14px;background:none;font-weight:600}
+#hu{margin-top:14px;min-height:44px;border-radius:22px}
+#alt{position:sticky;bottom:0;background:var(--kart);border-top:1px solid var(--cizgi);padding:12px 18px calc(14px + env(safe-area-inset-bottom));text-align:center}
+#du{min-height:1.5em;font-weight:600}#du.uy{color:var(--kir)}[data-theme=dark] #du.uy{color:#ffb4ab}
+#ses{height:8px;margin:8px auto 12px;max-width:260px;border-radius:4px;background:var(--cizgi);overflow:hidden;visibility:hidden}#ses i{display:block;height:100%;transform-origin:0 0;transform:scaleX(0);background:#2e9b72}.kaydeder #ses{visibility:visible}
+#bas{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:220px;min-height:64px;padding:8px 28px;border:0;border-radius:32px;background:#b3261e;color:#fff;font-weight:700;font-size:1.12rem}
+#bas:disabled{opacity:.6}#bas::before{content:"";width:18px;height:18px;border-radius:50%;background:#fff}.kaydeder #bas::before{border-radius:3px}
+#son{display:grid;grid-template-columns:1fr 1fr;gap:10px}#ile{grid-column:1/-1;border:0;background:var(--altin);color:#1d2a24;font-weight:700;min-height:54px}
+#bos{padding:40px 22px;text-align:center}#bos button{margin-top:16px}
+@media (max-height:620px){#me{font-size:34px}#me.uz{font-size:26px}#ay{padding-top:8px}}
+</style>
+</head>
+<body>
+<header><div class="en"><div class="sr"><button type="button" id="geri" aria-label="Geri">‹</button><h1>Sesimle düzelt<small id="say"></small></h1><button type="button" id="gon" hidden>Gönder</button></div><div class="nk" id="nk"></div></div></header>
+<div id="bos" class="en"><p id="boY" role="status">Liste açılıyor…</p><button type="button" class="ik" id="boT" hidden>Yeniden dene</button></div>
+<main id="ay" class="en" hidden>
+  <div class="bl"><button type="button" class="ok" id="onc" aria-label="Önceki">‹</button><strong id="ko"></strong><button type="button" class="ok" id="snr" aria-label="Sonraki">›</button></div>
+  <p id="me" lang="ar" dir="rtl"></p><p id="tr"></p><p id="no"></p>
+  <button type="button" class="ik" id="hu">Husarî'den ayeti dinle</button>
+  <p class="kn" id="bi"></p>
+</main>
+<div id="alt" hidden><div class="en">
+  <p id="du" role="status"></p><div id="ses"><i></i></div>
+  <button type="button" id="bas">Kaydet</button>
+  <div id="son" hidden><button type="button" class="ik" id="din">Dinle</button><button type="button" class="ik" id="yen">Yeniden oku</button><button type="button" class="ik" id="ile">Sonraki</button></div>
+</div></div>
+<script src="kayit.js?v=20261230a"></script>
+</body>
+</html>

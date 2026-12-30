@@ -64,7 +64,7 @@ const sunucu = http.createServer((q, r) => {
   r.writeHead(200, { "content-type": TUR[path.extname(p).slice(1)] || "application/octet-stream" }); fs.createReadStream(p).pipe(r);
 });
 const kitaplar = fs.readdirSync(path.join(PAN, "risale-oku/veri")).filter(f => /^[a-z]+\.json$/.test(f)).map(f => "risale-oku/?k=" + f.slice(0, -5));
-const AC = ["", "oku/", "vakit/", "uygulama/", "gizlilik/", "hoca-kayit/", "hesaplar/", "evrad/", "evrad/hizb/", "evrad/tesbihat/", "evrad/cevsen/", "risale-oku/"].concat(["yasin", "sabah", "ogle", "ikindi", "aksam", "yatsi", "dualar"].map(t => "kuran-oku/?iz=serbest&ts=" + t)).concat(kitaplar, Array.from({ length: 30 }, (_, i) => "kuran-oku/?c=" + (i + 1)));
+const AC = ["", "oku/", "vakit/", "uygulama/", "gizlilik/", "hoca-kayit/", "kendi-sesim/", "hesaplar/", "evrad/", "evrad/hizb/", "evrad/tesbihat/", "evrad/cevsen/", "risale-oku/"].concat(["yasin", "sabah", "ogle", "ikindi", "aksam", "yatsi", "dualar"].map(t => "kuran-oku/?iz=serbest&ts=" + t)).concat(kitaplar, Array.from({ length: 30 }, (_, i) => "kuran-oku/?c=" + (i + 1)));
 const PANO = ["", "kuran/", "ucaylar/", "cevsen/", "ortak/", "mubarek/"];   /* yönetici panoları: önce veri gelmeden, sonra ornek.js'in uydurma verisiyle dolu açılır */
 const YONETICI = ["risale-oku/?k=sozler", "risale-oku/?k=ossozler", "kuran-oku/?c=1", "kuran-oku/?iz=serbest&ts=sabah", "evrad/hizb/"];   /* yönetici olarak açılan kitap sayfaları: Mesajlar ve Claude penceresi (yonetDene) */
 const BAS = ["oku/", "risale-oku/?k=sozler", "kuran-oku/?c=1", "evrad/", "evrad/hizb/", "kuran-oku/?iz=serbest&ts=sabah", "evrad/cevsen/"];
@@ -188,7 +188,7 @@ let TABAN = ""; const ornek = require("./ornek.js");
   await new Promise(r => sunucu.listen(0, "127.0.0.1", r)); TABAN = "http://127.0.0.1:" + sunucu.address().port + "/Kuranhatmi1/panolar/";
   const { chromium, devices } = require("playwright"), b = await chromium.launch({ args: ["--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"] }),   /* yakalanmayan istek olsa da dışarı çıkamaz */
      dev = devices["Pixel 7"];
-  const TEK = process.argv[2], IS = BAS.map(a => [a, { bas: 1 }]).concat(AC.map(a => [a, {}]), PANO.map(a => [a, { pano: 1 }]), PANO.concat("oku/").map(a => [a, { pano: 1, veri: 1, bas: 1 }]), YONETICI.map(a => [a, { pano: 1, veri: 1, yonet: 1 }])).filter(x => TEK === "yonetici" ? x[1].yonet : TEK !== "pano" || x[1].veri && !x[1].yonet && (!process.argv[3] || x[0] === process.argv[3])), top = IS.length;
+  const TEK = process.argv[2], IS = BAS.map(a => [a, { bas: 1 }]).concat(AC.map(a => [a, {}]), PANO.map(a => [a, { pano: 1 }]), PANO.concat("oku/", "kendi-sesim/").map(a => [a, { pano: 1, veri: 1, bas: 1 }]), YONETICI.map(a => [a, { pano: 1, veri: 1, yonet: 1 }])).filter(x => TEK === "yonetici" ? x[1].yonet : TEK !== "pano" || x[1].veri && !x[1].yonet && (!process.argv[3] || x[0] === process.argv[3])), top = IS.length;
   await Promise.all([1, 2, 3].map(async () => { while (IS.length) { const x = IS.shift(); await sayfa(b, dev, x[0], x[1]); } }));
   await b.close(); sunucu.close();
   SORUN.forEach(s => console.log("SORUN " + s));
