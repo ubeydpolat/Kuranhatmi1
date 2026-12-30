@@ -8,7 +8,11 @@
 (function () {
   "use strict";
   if (window.HPEzber || !window.koAyet) return;
+<<<<<<< HEAD
   var KOK = new URL("./", document.currentScript.src).href, V = "20261230g", OV = "20261230t", kok = document.documentElement;
+=======
+  var KOK = new URL("./", document.currentScript.src).href, V = "20261230g", OV = "20261230u", kok = document.documentElement;
+>>>>>>> origin/main
   var al = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var destek = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioContext && window.AudioWorkletNode && window.Worker && window.CSS && CSS.highlights && window.Highlight);
   var simd = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };
