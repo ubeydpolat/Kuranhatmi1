@@ -1,4 +1,5 @@
-[{"t": "2026-12-30T19:17", "y": "Ses kaydı yöneticiye ulaşınca düğmede \"Gönderildi\" yazıyor"},
+[{"t": "2026-12-30T19:55", "y": "Kontrol modu: yanlışlar okurken peşi sıra işaretlenir, sonuç Kur'an sayfasının üstünde açılır", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
+{"t": "2026-12-30T19:17", "y": "Ses kaydı yöneticiye ulaşınca düğmede \"Gönderildi\" yazıyor"},
 {"t": "2026-12-30T19:07", "y": "Kontrol modu: siz okurken yanlışlar sayfada işaretlenir", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2026-12-30T19:06", "y": "Sesli Lem'alar'da mensucât, hayvanât, dâvâ gibi kelimeler uzatılarak okunuyor; iki kez okunan heceler düzeltildi", "git": "risale-oku/?k=lemalar&s=202"},
 {"t": "2026-12-30T19:04", "y": "Sesimle düzelt: yanlış okunan kelimeleri kendi sesinizle kaydedip gönderme (yalnız yönetici)", "git": "kendi-sesim/"},

@@ -74,7 +74,7 @@
     if (isci) isci.terminate(); akis = ctx = isci = dugum = null;
   }
   /* ---------- kontrol modu (30.12.2026, kullanıcı istedi): Kur'an'da mikrofona dokununca kayıtla birlikte kontrol de başlar, okuyanın peşinden dinler (okuyus.js: canli); "Bitir" deyince doğrudan sonuç açılır ---------- */
-  var SUR = "20261230k", kon = null;   /* kon: { h: HPOkuyus2.canli'nin verdiği } */
+  var SUR = "20261230m", kon = null;   /* kon: { h: HPOkuyus2.canli'nin verdiği } */
   var SIMD = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };   /* okuyus.js: calisir */
   function KUR() { return !RIS && !Q.get("hz") && !Q.get("hk") && !Q.get("ts") && SIMD() && !!yer().n; }
   /* değişiklik yeni açılmışken sunucu birkaç dakika eski dosyayı verebiliyor; o zaman bir kez daha istenir, yine eskiyse söylenir (30.12.2026) → hata: söylenecek yazı */
@@ -94,7 +94,10 @@
   function kapiVer() {   /* yeni açılan ses işleyicisine */
     if (!kon) return; var c = new MessageChannel(); isci.postMessage({ c: c.port1 }, [c.port1]); if (kon.h) kon.h.kapi(c.port2); else kon.p = c.port2;
   }
-  function konBit() { var k = kon; kon = null; if (k && k.h) { var s = k.h.sayfa(); k.h.kapat(); if (s && d) { d.a = s[0]; d.b = s[1]; } return !!s; } return false; }
+  function konBit() {   /* → sonucu gösterecek başlıklar; hiç ayet duyulmadıysa null */
+    var k = kon; kon = null; if (!k || !k.h) return null; var s = k.h.sayfa(); if (!s || !d) { k.h.kapat(); return null; }
+    d.a = s[0]; d.b = s[1]; if (!k.h.boyar) { k.h.kapat(); return {}; } k.h.dinleme(); return k.h;
+  }
   function kaydet() {
     if (durum === "ac" || durum === "kay") return;
     if (window.HPSes && HPSes.durum()) { try { HPSes.al().pause(); } catch (e) {} }   /* dinlenen ses kayda karışmasın */
@@ -151,7 +154,7 @@
   function duraklat(t) { if (durum !== "kay") return Promise.resolve(); var p = parcaKapat(); durum = "dur"; ciz(); if (t) haber(t); return p.then(yaz); }
   function bitir() {
     var p = durum === "kay" ? parcaKapat() : Promise.resolve(); durum = ""; ciz();
-    p.then(function () { birak(); var oldu = konBit(); if (!d) return; d.bitti = 1; yaz(); if (oldu) sonuc(); else pencere(); });
+    p.then(function () { birak(); var oldu = konBit(); if (!d) return; d.bitti = 1; yaz(); if (oldu) sonuc(oldu); else pencere(); });
   }
 
   /* ---------- kayıt sürerken alttaki çubuk ---------- */
@@ -229,10 +232,10 @@
     return basla().then(parca);
   }
   /* kontrol modu bitti: sonuç doğrudan açılır, kayıt telefonda durur */
-  function sonuc() {
+  function sonuc(ust) {
     parcalar().then(function (L) {
-      if (!L.length || !d) { pencere(); return; } var f = new File(L, "kayit.mp3", { type: "audio/mpeg" });
-      HPOkuyus2.ac({ ses: f, a: Math.min(d.a, d.b), b: Math.max(d.a, d.b), sn: d.sn, ad: d.ad, mt: null, sor: post, kim: BEN(), on: 1, yeni: function () { sil(); kontrol(); }, pay: pencere });
+      if (!L.length || !d) { if (ust.kapat) ust.kapat(); pencere(); return; } var f = new File(L, "kayit.mp3", { type: "audio/mpeg" });
+      HPOkuyus2.ac({ ses: f, a: Math.min(d.a, d.b), b: Math.max(d.a, d.b), sn: d.sn, ad: d.ad, mt: null, sor: post, kim: BEN(), on: 1, ust: ust.kapat ? ust : null, yeni: function () { sil(); kontrol(); }, pay: pencere });
     });
   }
   var NOT = "Kime ve hangi uygulamadan gideceğini siz seçersiniz.", NOTG = "Yöneticiye uygulamanın içinden gider. “Paylaş”ta kişiyi siz seçersiniz.";
@@ -264,7 +267,10 @@
     });
     var ko = p.querySelector(".ko");
     if (ko) ko.onclick = function () {
-      a.pause(); var git = function () { HPOkuyus2.ac({ ses: f, a: sf, b: ss, sn: d ? d.sn : 0, ad: d ? d.ad : "", mt: /kitap-kuran\./.test(d && d.kp || "") ? null : metin(), sor: post, kim: BEN() }); }; okuyusAl().then(git, function (t) { nt.textContent = t; });
+      a.pause(); var git = function () { HPOkuyus2.ac({ ses: f, a: sf, b: ss, sn: d ? d.sn : 0, ad: d ? d.ad : "", mt: /kitap-kuran\./.test(d && d.kp || "") ? null : metin(), sor: post, kim: BEN() }); };
+      /* okunan sayfa ekrandaysa (aynı cüz) sonuç ayrı pencerede değil sayfanın üstünde */
+      var el = KUR() && d && /kitap-kuran\./.test(d.kp || "") && al("hp_okuyus_bil") && document.querySelector('#icerik .sayfa[data-p="' + sf + '"]');
+      if (el) git = function () { var h = HPOkuyus2.canli({}); if (!h.boyar) { h.kapat(); el = null; } if (el) { p.kapat(); h.dinleme(); var r = el.getBoundingClientRect(); if (r.bottom < 120 || r.top > innerHeight - 200) el.scrollIntoView(); } HPOkuyus2.ac({ ses: f, a: sf, b: ss, sn: d.sn, ad: d.ad, mt: null, sor: post, kim: BEN(), ust: el ? h : null, yeni: function () { sil(); basla(); }, pay: pencere }); }; okuyusAl().then(git, function (t) { nt.textContent = t; });
     };
     var yo = p.querySelector(".yo"), yg = p.querySelector(".yg"), ik = p.querySelector(".ik"), iptal = false;
     var G = gencMi(), yetki = function (t) { if (gidiyor || !p.isConnected) return; if (p.querySelector(".yn")) return; yo.hidden = !t; if (nt.textContent === NOT || nt.textContent === NOTG) nt.textContent = t ? NOTG : NOT; };

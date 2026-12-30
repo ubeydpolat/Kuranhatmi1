@@ -164,7 +164,7 @@
     return c != null ? c : ESIK[tur === "harf" && sv === 2 ? "harf2" : tur] || 8;
   }
   /* dal'ı te, vav'ı be duyması dinleyicinin sık yanılması; ha'yı hı ya da he duyması ise 160 doğru ha'da hiç çıkmadı */
-  var CIFT = { "دت": 20, "وب": 22, "ضت": 14, "ثت": 14, "خح": 2, "حخ": 0, "حه": 4, "ءع": 5, "كق": 5, "قك": 5, "مب": 20 };
+  var CIFT = { "دت": 20, "وب": 22, "ضت": 14, "ثت": 14, "خح": 2, "حخ": 0, "حه": 4, "ءع": 5, "كق": 5, "قك": 5, "مب": 20, "وم": 12, "وف": 11 };
   /* ha ile hı: dinleyici "ha" dese bile hı'ya bu kadar yakınsa uyarılır. İki dinleyişin ortalamasına bakılır; 164 doğru ha'da en yakını -4,6 */
   var HAHI = -3.5, HAHI0 = -7, hahi = function (h) { return h.tur === "harf" && h.ol.charAt(0) === "ح" && h.du.charAt(0) === "خ"; };
   /* ikinci dinleyiş: aynı ses biraz ağırlaştırılıp yeniden dinletilir, orada da çıkmayan fark tesadüftür */
@@ -232,7 +232,7 @@
     var H0 = [], ay0, ay1;
     var ilk = z.findIndex(function (x) { return x[0] >= 0 && x[1] >= 0; }), son = z.length - 1; while (son >= 0 && !(z[son][0] >= 0 && z[son][1] >= 0)) son--;
     if (ilk < 0) return { hata: [], kelime: [], uyum: 0 };
-    var dn = 0, dg = 0, KS = {}; z.forEach(function (x) { if (x[0] >= 0) { var w = R[x[0]].w1, k = KS[w] = KS[w] || { t: 0, d: 0, y: [] }; k.t++; if (x[1] >= 0) { k.d++; k.y.push(D[x[1]]); dn++; if (R[x[0]].h === D[x[1]].h) dg++; } } });
+    var dn = 0, dg = 0, KS = {}; z.forEach(function (x) { if (x[0] >= 0) { var w = R[x[0]].w1, k = KS[w] = KS[w] || { t: 0, d: 0, y: [] }; k.t++; if (R[x[0]].g && x[1] < 0) k.g = 1; if (x[1] >= 0) { k.d++; k.y.push(D[x[1]]); dn++; if (R[x[0]].h === D[x[1]].h) dg++; } } });
     var uyum = dg / Math.max(1, D.length + YB.reduce(function (t, p) { return t + UY[p].t; }, 0));
     if (DUA) YB = YB.filter(function (p) { if (!tekrarMi(R, UY[p].L)) return true; tkr += UY[p].t; return false; });   /* tekrar okunan zikir fazlalık değildir */
     var sn = function (b, k) { var p = PR[b.p], x = p.d[Math.min(p.d.length - 1, k ? b.s : b.i)]; return p.bas + (x ? x[1] : 0) * .02 - .4; };
@@ -251,13 +251,13 @@
       return !!r && k.dr && r.s >= sn - 2 && /^(hareke|harf)-$|^(uzun|kisa|sedde|gunne|ihfa|iklab)$/.test(tur);
     };
     var YA = {};   /* uyarı olmayan küçük farklar: "Hatayı kaçırdı" işaretiyle gider, ölçü bunlarla ayarlanır */
-    var ekle = function (w, sv, tur, a, b, fark, d0, d1, son) { if (fark < (hahi({ tur: tur, ol: a, du: b }) ? (ayar && ayar.tek ? HAHI : HAHI0) : es ? es[sv] : esik(sv, tur, a, b, son)) || durak(w, tur)) { if (fark > -12) (YA[w] = YA[w] || []).push(tur + " " + a + ">" + b + " " + fark.toFixed(1)); return; } var rb = r || ref(i, -1); H0.push({ w: w, y: rb ? Math.max(rb.i, KE[w].bas) - KE[w].bas : null, sv: sv, tur: tur, ol: a, du: b, f: +fark.toFixed(1), t0: d0 ? sn(d0) : null, t1: d1 || d0 ? sn(d1 || d0, 1) : null }); };
+    var ekle = function (w, sv, tur, a, b, fark, d0, d1, son, en) { if (!es && fark < (en || 0) || fark < (hahi({ tur: tur, ol: a, du: b }) ? (ayar && ayar.tek ? HAHI : HAHI0) : es ? es[sv] : esik(sv, tur, a, b, son)) || durak(w, tur)) { if (fark > -12) (YA[w] = YA[w] || []).push(tur + " " + a + ">" + b + " " + fark.toFixed(1)); return; } var rb = r || ref(i, -1); H0.push({ w: w, y: rb ? Math.max(rb.i, KE[w].bas) - KE[w].bas : null, sv: sv, tur: tur, ol: a, du: b, f: +fark.toFixed(1), t0: d0 ? sn(d0) : null, t1: d1 || d0 ? sn(d1 || d0, 1) : null }); };
     var duy = function (x) { return x ? D[x[1]] : null; };
     var onc = function (i, y) { for (i += y; i >= 0 && i < z.length; i += y) if (z[i][1] >= 0) return D[z[i][1]]; return null; };
     var ref = function (i, y) { for (i += y; i >= 0 && i < z.length; i += y) if (z[i][0] >= 0) return R[z[i][0]]; return null; };
     var rs = function (r) { return ham.slice(r.i, r.s).join(""); };
     /* 1. bütünüyle atlanan kelimeler ve fazladan okunan yerler */
-    var atla = {}; Object.keys(KS).forEach(function (w) { var k = KS[w]; if (k.t > 2 && k.d <= k.t * .34) atla[w] = 1; });
+    var atla = {}; Object.keys(KS).forEach(function (w) { var k = KS[w]; if (k.t > 2 && k.d <= k.t * .34 && !(k.g && k.d && k.t < 4)) atla[w] = 1; });
     for (i = 0; i < z.length; i++) if (z[i][0] < 0) {
       var j = i; while (j + 1 < z.length && z[j + 1][0] < 0) j++;
       var A = z.slice(i, j + 1).map(duy);
@@ -288,7 +288,8 @@
         if (r.w !== w || (ro && ro.w1 !== w && KE[ro.w1].ay !== kr.ay)) { if (r.u || r.h === "ء") continue; }   /* ayetleri bitiştirince baştaki hemze düşer */
         if (ro && ro.h === "ء" && KE[ro.w1].i === 0 && r.u && (!ref(z.indexOf(z[i]) - 1, -1) || true) && z[i - 1] && z[i - 1][1] < 0) continue;
         if (a1.p !== b1.p) continue;
-        ekle(w, r.g ? 4 : 1, r.u ? "hareke-" : r.g ? r.g === "ں" ? "ihfa" : "iklab" : "harf-", rs(r), "", tart(PR[a1.p], a1.s, a1.s, rs(r)), a1, b1); continue;
+        var ayn = r.h === "ِ" && (rn && rn.h === "ع" || ro && ro.h === "ع");   /* ayn'ın yanındaki kısa esre zor duyulur ("tuti'i") */
+        ekle(w, r.g ? 4 : 1, r.u ? "hareke-" : r.g ? r.g === "ں" ? "ihfa" : "iklab" : "harf-", rs(r), "", tart(PR[a1.p], a1.s, a1.s, rs(r)), a1, b1, false, ayn ? 24 : 0); continue;
       }
       if (!r) {
         if (d.ilk || (d.u && a1 && a1.ilk && a1.h === "ء")) continue;                           /* duruştan sonra elif-lâm hemzesi */
@@ -305,7 +306,9 @@
         if ((r.h === "ت" && d.h === "ه" || r.h === "ه" && d.h === "ت") && (d.sonu || ay)) continue;
         if (r.g && d.h !== r.h && "نم".indexOf(d.h) >= 0) { ekle(w, 4, r.g === "ں" ? "ihfa" : "iklab", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d); continue; }
         if (r.u && (r.w !== w || (ro && KE[ro.w1].ay !== kr.ay))) continue;
-        ekle(w, !r.u && YAK[r.h + d.h] ? 2 : 1, r.u ? "hareke" : "harf", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d, r.u && (ro && ro.h === "ع" || rn && rn.h === "ع")); continue;
+        /* "tuti'i": esre duyulmayınca tı, sakin dal gibi duyulur; aynı yanılmanın iki yüzü */
+        var ayni = z[i + 1] && z[i + 1][1] < 0 && rn && rn.h === "ِ" && ref(i + 1, 1) && ref(i + 1, 1).h === "ع";
+        ekle(w, !r.u && YAK[r.h + d.h] ? 2 : 1, r.u ? "hareke" : "harf", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d, r.u && (ro && ro.h === "ع" || rn && rn.h === "ع"), r.h === "ُ" && d.h === "َ" && ro && ro.n > 2 && "نم".indexOf(ro.h) >= 0 ? 13 : r.h === "ط" && d.h === "د" && ayni ? 40 : 0); continue;
       }
       if (r.h === "ح") { var hi = -tart(PR[d.p], d.i, d.s, d.n > 1 ? "خخ" : "خ"); if (hi >= HAHI0) { ekle(w, 2, "harf", rs(r), d.n > 1 ? "خخ" : "خ", hi, d, d); continue; } }
       if (r.h === "خ") { var ih = -tart(PR[d.p], d.i, d.s, d.n > 1 ? "حح" : "ح"); if (ih > -12) ekle(w, 2, "harf", rs(r), d.n > 1 ? "حح" : "ح", ih, d, d); }
@@ -331,6 +334,6 @@
     H0.forEach(function (h) { h.v = KE[h.w].v; h.i = KE[h.w].i; delete h.w; }); H0.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
     return { hata: H0, kelime: KL, uyum: uyum };
   }
-  var X = { S: "20261230k", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, topla: topla };
+  var X = { S: "20261230m", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, topla: topla };
   if (typeof module !== "undefined" && module.exports) module.exports = X; else G.HPOkuyus = X;
 })(typeof self !== "undefined" ? self : this);

@@ -3581,7 +3581,8 @@ HPTon.uygula();
        harekeleri ve vakıf işaretlerini kesiyordu. Üstte durum çubuğu kadar + harekeler için pay bırakılır. */
     var prob = document.createElement("div"); prob.style.cssText = "position:fixed;top:0;height:env(safe-area-inset-top);width:0;visibility:hidden;pointer-events:none"; document.body.appendChild(prob);
     function ustBosluk() { var h = document.querySelector("header"), tam = /\b(tam|oto)\b/.test(document.documentElement.className) || !h;
-      var bt = document.getElementById("ustBant"); if (tamAcik && tamMi()) return prob.offsetHeight + 8;
+      var bt = document.getElementById("ustBant"), km = document.getElementById("kmUst"); if (km) return km.offsetHeight + 8;   /* kontrol modunun dört başlığı (oku/okuyus.js: canli) */
+      if (tamAcik && tamMi()) return prob.offsetHeight + 8;
       return tam ? (bt && bt.offsetHeight ? bt.offsetHeight : Math.max(prob.offsetHeight, 36)) + 8 : (document.getElementById("ustBant").offsetHeight + h.offsetHeight) + 8; }
     window.koUst = ustBosluk;
     /* Ekrandaki satırların sayfa üzerindeki konumları (her satır ayrı) */
@@ -4422,7 +4423,7 @@ HPTon.uygula();
 <script src="../oku/bildirim.js?v=20261230k"></script>
 <script src="dinle.js?v=20261230b"></script>
 <script src="takip.js?v=20261230a"></script>
-<script src="../oku/seskayit.js?v=20261230l"></script>
+<script src="../oku/seskayit.js?v=20261230m"></script>
 <script src="../oku/guncel.js?v=20261229y"></script>
 </body>
 </html>
