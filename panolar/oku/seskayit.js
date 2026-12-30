@@ -125,7 +125,7 @@
     if (isci) isci.terminate(); akis = ctx = isci = dugum = null;
   }
   /* ---------- kontrol modu (30.12.2026, kullanıcı istedi): Kur'an'da mikrofona dokununca kayıtla birlikte kontrol de başlar, okuyanın peşinden dinler (okuyus.js: canli); "Bitir" deyince doğrudan sonuç açılır ---------- */
-  var SUR = "20261230v", kon = null;   /* kon: { h: HPOkuyus2.canli'nin verdiği } */
+  var SUR = "20261230x", kon = null;   /* kon: { h: HPOkuyus2.canli'nin verdiği } */
   var SIMD = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };   /* okuyus.js: calisir */
   function KUR() { return !RIS && !Q.get("hz") && !Q.get("hk") && !Q.get("ts") && SIMD() && !!yer().n; }
   /* değişiklik yeni açılmışken sunucu birkaç dakika eski dosyayı verebiliyor; o zaman bir kez daha istenir, yine eskiyse söylenir (30.12.2026) → hata: söylenecek yazı */
