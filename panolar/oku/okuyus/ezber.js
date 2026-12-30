@@ -6,7 +6,7 @@
    Gelen: { kur: { p: ses kapısı, hz, sus: kaç saniye susunca hatırlatılsın (0 hiç), bas: "2:255" | "" ekrandan bul, ek: [ilk, son ayet] ekrandaki } } · { ayc: ayetler } · { dinle: 1 | 0 } uygulama ses çalarken 0 · { sus: sn }
    Giden: { in } iniyor · { hazir } · { ok: ["2:255/0", …] okunan kelimeler, pos: sıradaki } · { yanlis: { k: kelime, tur: "yanlis" | "atla" | "harf", n: kaçıncı kez, son: atlananın sonu, h } } · { hatirlat: { k, n } }
           · { gec: k } üç kez olmayan kelime geçilir · { sessiz: { k: [hata] } } · { yok: 1 } okunan yer bulunamadı · { hata } */
-if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.js?v=20261230p");
+if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.js?v=20261230s");
 (function (G) {
   "use strict";
   var C = typeof module !== "undefined" && module.exports ? require("./cekirdek.js") : G.HPOkuyus, HZ = 16000, KR = 160;
