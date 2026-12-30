@@ -161,6 +161,13 @@ async function sayfa(b, dev, adres, o) {
       await g.evaluate(() => rkRenkSatir.cevir());
     }
     if (o.veri && !o.yonet && adres && !(await g.evaluate(() => /Örnek|Deneme|%[1-9]/.test(document.body.innerText)))) sorun(yer, "gelen veri ekranda görünmüyor");
+    if (o.veri && !o.yonet && adres === "oku/") {   /* Gençler özeti Bildirimler'e düşüyor, açılıyor, gencin yazışması açılıyor mu */
+      son = "Gençler özeti"; await g.waitForFunction(() => window.HPYon && window.HPGunOz, null, { timeout: 8000 }); await g.evaluate(() => HPYon.bildirimler());
+      const r = g.locator(".bl", { hasText: "Gençler özeti" }).first();
+      if (!(await r.waitFor({ timeout: 10000 }).then(() => 1, () => 0))) sorun(yer, "Gençler özeti Bildirimler'e düşmüyor");
+      else { await r.click(); await g.locator("[data-gm]").first().click({ timeout: 4000 }).catch(() => sorun(yer, "Gençler özetinde Mesaj düğmesi yok")); if (!(await g.waitForSelector("#hpMs textarea", { timeout: 8000 }).catch(() => null))) sorun(yer, "Gençler özetinden yazışma açılmıyor"); }
+      son = ""; await g.goto(TABAN + adres, { waitUntil: "load" }); await g.waitForTimeout(1500);
+    }
     if (o.yonet) await yonetDene(g, yer, x => { son = x; });
     else if (o.veri) await panoDene(g, adres, yer, x => { son = x; });
     else if (o.bas) {
