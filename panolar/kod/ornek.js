@@ -59,7 +59,7 @@ function sunucuKur(yer) {
   const V = veri(); Object.keys(V).forEach(k => { const f = yer && path.join(yer, k); dosya(k, f && fs.existsSync(f) ? fs.readFileSync(f, "utf8") : typeof V[k] === "string" ? V[k] : JSON.stringify(V[k])); });
   /* okuyucu ses kaydının parçası (Hatimyeral: duyuruSes_) */
   const sesDosya = b => { const ad = b.getName(), id = ad + "#" + (++no), t = Date.now(); return D[id] = { getId: () => id, getName: () => ad, isTrashed: () => !D[id], setTrashed: () => { delete D[id]; }, getSize: () => b.getBytes().length, getBlob: () => b, getDateCreated: () => new Date(t) }; };
-  const it = L => ({ hasNext: () => L.length > 0, next: () => L.shift() }), kl = { isTrashed: () => false, getId: () => "k", createFile: (a, s) => typeof a === "object" ? sesDosya(a) : dosya(a, String(s)), createFolder: () => kl, getFilesByName: a => it(Object.keys(D).filter(k => k === a || k.startsWith(a + "#")).map(k => D[k])), getFoldersByName: () => it([kl]), searchFiles: () => it([]), getFiles: () => it(Object.keys(D).filter(k => k.includes("#")).map(k => D[k])) };
+  const it = L => ({ hasNext: () => L.length > 0, next: () => L.shift() }), kl = { isTrashed: () => false, getId: () => "k", createFile: (a, s) => typeof a === "object" ? sesDosya(a) : dosya(a, String(s)), createFolder: () => kl, getFilesByName: a => it(Object.keys(D).filter(k => k === a || k.startsWith(a + "#")).map(k => D[k])), getFoldersByName: () => it([kl]), searchFiles: q => { const m = /title contains "([^"]+)"/.exec(q); return it(m ? Object.keys(D).filter(k => k.startsWith(m[1])).map(k => D[k]) : []); }, getFiles: () => it(Object.keys(D).filter(k => k.includes("#")).map(k => D[k])) };
   const cikti = s => ({ getContent: () => s, setMimeType() { return this; } });
   const bicim = (d, z, f) => { const p = {}; new Intl.DateTimeFormat("en-GB", { timeZone: z, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date(d)).forEach(x => { p[x.type] = x.value; }); const u = new Date(Date.UTC(+p.year, p.month - 1, +p.day)).getUTCDay() || 7;
     return f.replace(/'([^']*)'|yyyy|yy|MM|dd|HH|mm|ss|M|d|H|u/g, (t, h) => h != null ? h : { yyyy: p.year, yy: p.year.slice(2), MM: p.month, dd: p.day, HH: p.hour, mm: p.minute, ss: p.second, M: String(+p.month), d: String(+p.day), H: String(+p.hour), u: String(u) }[t]); };
@@ -92,6 +92,6 @@ function sunucuKur(yer) {
   const cevap = govde => { let q; try { q = JSON.parse(govde); } catch (e) { return { error: "İstek okunamadı" }; } return PANO.test(q.op) ? pano(q) : JSON.parse(kutu.mubarekDoPost({ postData: { contents: govde } }).getContent()); };
   const mh = o => cevap(JSON.stringify(Object.assign({ s: AN }, o))), e = mh({ op: "olustur", ad: "Örnek Kandil Hatmi", son: "", not: "Örnek" }).etkinlik;
   if (e) for (let c = 1; c <= 12; c++) { mh({ op: "ver", id: e.id, h: 0, c: c, ad: AD(c) }); if (c % 3 === 0) mh({ op: "isaret", id: e.id, h: 0, c: c, ok: 1 }); }
-  return { cevap: cevap, mubarekId: e && e.id };
+  return { cevap: cevap, dosya: dosya, mubarekId: e && e.id };
 }
 module.exports = { sunucuKur, ANAHTAR: AN };

@@ -364,6 +364,8 @@
       var o = window.hpOzBul ? hpOzBul(O, k) : O[k], y = { ok: o && o.ok ? 1 : 0, e: o ? (o.e != null ? o.e : o.g) : 0 }, U = [];
       try { U = uzunlar(k, g); } catch (e) {}
       if (U.length) { y.U = U; if (U[0].s <= g) { y.ks = U[0].s; y.kl = kalanSayfa(U[0].c, (/[|&]h=([12])/.exec(k) || [])[1]); } }
+      /* günlere bölünmüş yer (gunbol.js) son gününe kadar günlük yer gibi hatırlatılır */
+      var gb = window.HPBol && HPBol.key(k); if (gb && y.U && gb.P.e > g) { y.U = U.filter(function (x) { return x.s > g; }); delete y.ks; delete y.kl; }
       return y;
     });
     /* Şahsî Kur'an Hatmi: onun yeri de sayılır; okuma günü değilse U ile sessiz geçilir (sahsi.js) */

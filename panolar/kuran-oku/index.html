@@ -20,6 +20,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <!-- sayfanın kendi geri tuşu dinleyicisinden önce yüklenmeli -->
 <script src="../oku/buyukvakit.js?v=20261230a"></script>
 <script src="../oku/gunyaz.js?v=20261227a"></script>
+<script src="../oku/gunbol.js?v=20261231a"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
@@ -714,7 +715,7 @@ HPTon.uygula();
     var gl = hpGunluk(k); if (gl) return gl;
     var n = hpOzNorm(k), d = new Date(), g = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5), en = null; if (!n) return O[k];
     for (var x in O) { if (!O[x] || hpOzNorm(x) !== n) continue; if (O[x].ok && O[x].e >= g) return O[x]; if (!en || O[x].g > en.g) en = O[x]; }
-    return en || undefined;
+    return (window.HPBol ? HPBol.oz(k, en) : en) || undefined;
   };
   /* İleriki bir günün yeri açılır açılmaz "Okudum" denemez: sayfa en az ILERI_BEKLE saniye ekranda açık kalmalı (peş peşe işaretlemeyi önler).
      Bugünkü ve geçmiş günlerin yerlerinde bekleme yoktur. Süre kısa tutuldu: harici kitaptan okuyan yalnız işaretlemek için açar. */
@@ -943,8 +944,24 @@ HPTon.uygula();
     var donemMetni = function (p) { return p.s === p.e ? tarih(p.s) : tarih(p.s) + " – " + tarih(p.e); };
     function git(id) {
       var u = new URLSearchParams(location.search); if (id) u.set("kz", id); else u.delete("kz");
-      ["s", "bas"].forEach(function (x) { u.delete(x); });
+      ["s", "bas", "gb", "gbn"].forEach(function (x) { u.delete(x); });
       skGit("?" + u.toString());
+    }
+    /* Haftalık / aylık cüz günlere bölünmüşse (oku/gunbol.js) yalnız bugünkü sayfalar açılır; ?gbn=1: sıradaki sayfalar, ?gb=0: bütün cüz.
+       GB: { P, a, b: açılan sayfalar } */
+    var GB = (function () {
+      if (tur !== "k" || kazada || ileride || AILE || !window.HPBol || q.get("gb") === "0") return null;
+      var H = HPBol.href("?" + q.toString()); if (!H || H.P.c !== A.c) return null;
+      return q.get("gbn") === "1" && H.ok ? { P: H.P, a: H.sonra[0], b: H.sonra[1] } : { P: H.P, a: H.a, b: H.b };
+    })();
+    var gbHal = function () { return GB && HPBol.href("?" + q.toString()); };   /* cüz tamamlandıysa null */
+    var gbOk = function () { var H = gbHal(); return !!H && H.pos >= GB.b; };
+    function gbAc(x) { var u = new URLSearchParams(location.search); ["s", "bas", "gb", "gbn"].forEach(function (k) { u.delete(k); }); Object.keys(x).forEach(function (k) { u.set(k, x[k]); }); skGit("?" + u.toString()); }
+    /* sondaki "Okudum": bölünmüşse açılan sayfalar, son sayfalarsa (ya da bölünmemişse) yerin kendisi işaretlenir */
+    function okuduIsaretle() {
+      if (GB && !isaretli(A) && !HPBol.okundu(GB.P, GB.b)) { bitti = true; [YERK, YERK + "_ad", YERK + "_t", YERK + "_o", KP + "son_" + C].forEach(function (x) { LS.set(x, ""); }); }
+      else isaretle(A, 1);
+      yenile(); kutlama();
     }
     var PANO_TUR = { k: "kuran", c: "cevsen", u: "ucaylar" }[tur];
     function isaretle(p, v) {
@@ -996,7 +1013,7 @@ HPTon.uygula();
     }
     /* Okuma yerleri seçim sayfası (../oku/) her yerin yanında durumu gösterebilsin */
     function ozet() {
-      var u = new URLSearchParams(location.search); ["y", "geri", "kz", "s", "bas", "ad", "hb"].forEach(function (x) { u.delete(x); });
+      var u = new URLSearchParams(location.search); ["y", "geri", "kz", "s", "bas", "ad", "hb", "gb", "gbn"].forEach(function (x) { u.delete(x); });
       var o = {}; try { o = JSON.parse(LS.get("ko_tk_ozet") || "{}") || {}; } catch (e) {}
       Object.keys(o).forEach(function (x) { if (!(o[x].g >= BUGUN - 30)) delete o[x]; });
       /* önceden okunup işaretlenen ileriki yerler: "okundu" o günlere kadar uzar (ana ekrandaki ✓ ertesi gün de görünür) */
@@ -1041,17 +1058,22 @@ HPTon.uygula();
         w.className = "tkp sade"; w.innerHTML = "✓ " + (tur === "k" ? (q.get("ayl") === "1" ? "Bu ayki cüzünüz" : "Bu haftaki cüzünüz") : "Bugünkü yeriniz") + " okundu olarak işaretli. Allah kabul etsin.";
         if (bu.s === bu.e && tur === "k") w.innerHTML = "✓ Bugünkü cüzünüz okundu olarak işaretli. Allah kabul etsin.";
         return w;
-      } else return null;
+      } else if (gbOk()) { w.className = "tkp sade"; w.textContent = "✓ " + HPBol.ad(GB.a, GB.b).replace("s. ", "Sayfa ") + " okundu olarak işaretli. Allah kabul etsin."; return w; }
+      else return null;
       w.appendChild(db); return w;
     }
     /* Sondaki “Okudum ✓” */
     function son() {
       var w = document.createElement("div"); w.className = "tkok";
-      if (!isaretli(A)) {
-        var b = dg("✓ Okudum", "d okd", function () { isaretle(A, 1); yenile(); kutlama(); anaDon(); });
+      if (gbOk()) {
+        w.insertAdjacentHTML("beforeend", '<p class="tkt">✓ Okundu olarak işaretlendi. Allah kabul etsin.</p>');
+        var Hs = gbHal(); w.appendChild(dg("Sıradaki sayfaları oku: " + HPBol.ad(Hs.sonra[0], Hs.sonra[1]) + " ›", "d", function () { clearTimeout(anaDonZ); gbAc({ gbn: 1 }); }));
+        w.appendChild(dg("Okumadım, işareti kaldır", "kucuk", function () { clearTimeout(anaDonZ); HPBol.geriAl(GB.P, 0, GB.a - 1); bitti = false; yenile(); }));
+      } else if (!isaretli(A)) {
+        var b = dg("✓ Okudum", "d okd", function () { okuduIsaretle(); anaDon(); });
         if (ileride) ileriYaz(b);
         w.appendChild(b);
-        w.insertAdjacentHTML("beforeend", '<p class="tkn">' + (kazada || ileride ? esc(A.ad) + " · " + esc(donemMetni(A)) + (ileride ? "<br>" + (ileriKal() ? ILERI_NOT : "Önceden okunuyor; işaretlerseniz o gün okunmuş sayılır.") : "") : "Okuyunca dokunun; " + (tur === "k" ? "cüzünüz" : "bugünkü yeriniz") + " okundu olarak işaretlenir.") + "</p>");
+        w.insertAdjacentHTML("beforeend", '<p class="tkn">' + (kazada || ileride ? esc(A.ad) + " · " + esc(donemMetni(A)) + (ileride ? "<br>" + (ileriKal() ? ILERI_NOT : "Önceden okunuyor; işaretlerseniz o gün okunmuş sayılır.") : "") : GB ? A.ad + " · sayfa " + GB.a + (GB.b > GB.a ? "–" + GB.b : "") + (GB.b === GB.P.b ? "<br>Cüzünüzün son sayfaları; okuyunca cüz de okundu olarak işaretlenir." : "") : "Okuyunca dokunun; " + (tur === "k" ? "cüzünüz" : "bugünkü yeriniz") + " okundu olarak işaretlenir.") + "</p>");
         try { var io = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { b.classList.add("vurgu"); io.disconnect(); } }, { threshold: 1 }); io.observe(b); } catch (e) {}
       } else {
         w.insertAdjacentHTML("beforeend", '<p class="tkt">✓ Okundu olarak işaretlendi. Allah kabul etsin.</p>');
@@ -1061,8 +1083,9 @@ HPTon.uygula();
         /* bugünkü (ya da önceden okunan) yer okununca: sonrakine geçiş; okunup işaretlenirse o gün okunmuş sayılır */
         var nx = !kazada && sonraki(A);
         if (nx) w.appendChild(dg("Sonrakini oku: " + nx.ad + " · " + donemMetni(nx) + " ›", "d", function () { clearTimeout(anaDonZ); git(nx.id); }));
-        w.appendChild(dg("Okumadım, işareti kaldır", "kucuk", function () { clearTimeout(anaDonZ); isaretle(A, 0); yenile(); }));
+        w.appendChild(dg("Okumadım, işareti kaldır", "kucuk", function () { clearTimeout(anaDonZ); if (GB) HPBol.geriAl(GB.P, 1, GB.a - 1); isaretle(A, 0); yenile(); }));
       }
+      if (GB && C === A.c) w.appendChild(dg("Bütün cüzü aç", "kucuk", function () { clearTimeout(anaDonZ); gbAc({ gb: 0, s: GB.a }); }));
       /* Her yerin sonunda: hatmi bırakma isteği */
       var bk = dg("💬 " + BIRAK_YAZI, "kucuk birak", function () { devret(A); }); bk.setAttribute("aria-label", BIRAK_YAZI + " (önce onay sorulur, sonra uygulamadan ya da WhatsApp'tan bildirilir)");
       if (!AILE) w.appendChild(bk);
@@ -1075,9 +1098,11 @@ HPTon.uygula();
       if (kazada || ileride || (tur === "k" && C !== A.c)) return;
       var ay = q.get("ay") === "1" || q.get("ayl") === "1", nx = isaretli(bu) && sonraki(bu), once = [], d;
       if (nx) { if (gunluk) for (d = BUGUN + 1; d < nx.s; d++) once.push(dk(d)); else once = hepsi.filter(function (p) { return p.s > bu.s && p.s < nx.s; }); }
+      var gh = gbOk() && q.get("gbn") !== "1" && gbHal();   /* bugünkü sayfalar okunmuş */
+      if (gh) nx = { ad: HPBol.ad(gh.sonra[0], gh.sonra[1]), s: BUGUN + 1, e: BUGUN + 1 };
       okuPencere({
-        once: once, sira: nx && tur === "u" ? { ad: "", s: nx.s, e: nx.e } : nx, siraAc: function () { git(nx.id); },
-        ok: !isaretli(bu) ? "" : tur !== "k" ? "Bugünkü yerinizi okudunuz" : bu.s === bu.e ? "Bugünkü cüzünüzü okudunuz" : ay ? "Bu ayki cüzünüzü okudunuz" : "Bu haftaki cüzünüzü okudunuz",
+        once: once, sira: nx && tur === "u" ? { ad: "", s: nx.s, e: nx.e } : nx, siraAc: function () { if (gh) gbAc({ gbn: 1 }); else git(nx.id); },
+        ok: gh ? "Bugünkü sayfalarınızı okudunuz" : !isaretli(bu) ? "" : tur !== "k" ? "Bugünkü yerinizi okudunuz" : bu.s === bu.e ? "Bugünkü cüzünüzü okudunuz" : ay ? "Bu ayki cüzünüzü okudunuz" : "Bu haftaki cüzünüzü okudunuz",
         L: kazalar().reverse().map(function (p) { return { id: NS + p.id, p: p, ad: p.ad, t: HPGun.yaz(p.s, p.e) }; }),
         oku: function (x) { git(x.p.id); },
         isaretle: function (S) { kazalar().forEach(function (p) { if (S.indexOf(NS + p.id) >= 0) isaretle(p, 1); }); yenile(); kutlama(); }
@@ -1094,7 +1119,7 @@ HPTon.uygula();
     /* “Okudum”dan sonra kutlama kapanınca kendiliğinden okuma ana ekranına dönülür */
     var anaDonZ = 0;
     function anaDon() { if (!GERI) return; clearTimeout(anaDonZ); anaDonZ = setTimeout(function () { if (!document.querySelector(".tkrMod, .tkrOnay")) geriAsil(); }, 7000); }
-    var cikisSor = okudumKur(function () { return isaretli(A) || ileriKal(); }, function () { isaretle(A, 1); yenile(); kutlama(); }, anaDon, NS + A.id,
+    var cikisSor = okudumKur(function () { return isaretli(A) || gbOk() || ileriKal(); }, okuduIsaretle, anaDon, NS + A.id + (GB ? "|" + GB.a : ""),
       function () { var o = olcumBilgi(); return o && o.y === olcY(A).y ? sayfalar.filter(function (s) { return !o.dahil || o.dahil(s); }).map(function (s) { return s.el; }) : []; });
     if (ileride && !isaretli(A)) ileriBasla(NS + A.id, function () { yenile(); });
     /* okuma ölçümü (oku/takip.js): okunan yer; başka cüze geçildiyse null */
@@ -1102,9 +1127,9 @@ HPTon.uygula();
       y: tur === "k" ? "k" + p.e + "." + p.c + (YARI ? "y" + YARI : "") : p.id }; }
     function olcum() {
       if (tur === "k" ? C !== A.c : tur === "c" && HZ !== A.b) return null;
-      var o = olcY(A); return { pano: o.pano, y: o.y, yer: A.ad, gs: A.s, ge: A.e, ok: isaretli(A) };
+      var o = olcY(A), i0 = 20 * (A.c - 1) + 1; return { bol: GB && { i: GB.a - i0, n: A.c < 30 ? 20 : 24, son: GB.b === GB.P.b }, pano: o.pano, y: o.y, yer: A.ad, gs: A.s, ge: A.e, ok: isaretli(A) };
     }
-    return { olcum: olcum, ciz: yenile, bitti: function () { return bitti && C === A.c; }, okundu: function () { return tur === "k" && C === A.c && isaretli(A); }, tur: tur, kazada: kazada || ileride, kgun: kazada || ileride ? A.s : 0, cikisSor: cikisSor };
+    return { olcum: olcum, ciz: yenile, bitti: function () { return bitti && C === A.c; }, gb: function () { return GB && C === A.c ? GB : null; }, okundu: function () { return tur === "k" && C === A.c && (isaretli(A) || gbOk()); }, tur: tur, kazada: kazada || ileride, kgun: kazada || ileride ? A.s : 0, cikisSor: cikisSor };
   })();
   var HZS = {};   /* yer no → kitap sayfası */
   var AR = "٠١٢٣٤٥٦٧٨٩";
@@ -2147,6 +2172,7 @@ HPTon.uygula();
   }
 
   function ciz(rows) {
+    var gb = TK && TK.gb(); if (gb) rows = rows.filter(function (a) { return a[2] >= gb.a && a[2] <= gb.b; });   /* cüz günlere bölünmüş: bugünkü sayfalar */
     var gr = sayfaBol(rows);
     var ilk = gr[0].p, sonS = gr[gr.length - 1].p;
     var html = "", dvm = "";
@@ -2157,8 +2183,8 @@ HPTon.uygula();
     html += sayfaHtml(gr, C, 0, gr.length);
     var sonA = rows[rows.length - 1]; if (sonA[0] === 114 && sonA[1] === 6) html += duaHtml();
     var devamli = SERB && C < 30;   /* kitap okumasında cüz sonunda durulmaz, sonraki cüzün sayfaları arkasına eklenir (bkz. ekKoy) */
-    html += '<div class="son"' + (devamli ? " hidden" : "") + '><div style="font-size:1.8rem">🌹</div><h3>' + C + '. cüzün sonu</h3><p class="soft" style="color:var(--soft);margin:0">Allah kabul etsin.' + (GERI && !OKUYUCU ? " Okuduysanız hatim sayfasına dönüp cüzünüze dokunarak “Okudum” deyin." : "") + "</p>" +
-      '<div class="izg">' + (C > 1 ? '<button class="d acik" id="onceki"><span class="okis">❮</span><span>' + (C - 1) + ". cüz</span></button>" : "<span></span>") + (C < 30 ? '<button class="d acik" id="sonraki"><span>' + (C + 1) + '. cüz</span><span class="okis">❯</span></button>' : "<span></span>") + "</div>" +
+    html += '<div class="son"' + (devamli ? " hidden" : "") + '><div style="font-size:1.8rem">🌹</div><h3>' + (gb && gb.b < gb.P.b ? "Bugünkü sayfalarınızın sonu" : C + ". cüzün sonu") + '</h3><p class="soft" style="color:var(--soft);margin:0">Allah kabul etsin.' + (GERI && !OKUYUCU ? " Okuduysanız hatim sayfasına dönüp cüzünüze dokunarak “Okudum” deyin." : "") + "</p>" +
+      '<div class="izg"' + (gb ? ' style="display:none"' : "") + '>' + (C > 1 ? '<button class="d acik" id="onceki"><span class="okis">❮</span><span>' + (C - 1) + ". cüz</span></button>" : "<span></span>") + (C < 30 ? '<button class="d acik" id="sonraki"><span>' + (C + 1) + '. cüz</span><span class="okis">❯</span></button>' : "<span></span>") + "</div>" +
       (OKUYUCU ? '<div id="digerYer"></div>' : GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" style="width:100%">' + (SERB ? "← Okuma ekranına dön" : "← Hatim sayfasına dön") + '</button></div>' : "") + "</div>" +
       "";
     $("#icerik").innerHTML = html; if (SERB && dvm) document.body.insertAdjacentHTML("beforeend", dvm);
@@ -4472,14 +4498,14 @@ HPTon.uygula();
 })();
 </script>
 <script src="../oku/sure.js?v=20261229a"></script>
-<script src="../oku/takip.js?v=20261230a"></script>
+<script src="../oku/takip.js?v=20261231a"></script>
 <script src="../oku/aile.js?v=20261226b"></script>
 <script src="../oku/silsor.js?v=20261230b"></script>
-<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261230c";document.body.appendChild(tls)}}catch(e){}</script>
-<script src="../oku/bildirim.js?v=20261230m"></script>
+<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261231a";document.body.appendChild(tls)}}catch(e){}</script>
+<script src="../oku/bildirim.js?v=20261231a"></script>
 <script src="dinle.js?v=20261230b"></script>
 <script src="takip.js?v=20261230a"></script>
-<script>/* Hafız modu: deneme, şimdilik yalnız yöneticide */try{if(localStorage.getItem("hp_key")){var ezs=document.createElement("script");ezs.src="../oku/ezber.js?v=20261231b";document.body.appendChild(ezs)}}catch(e){}</script>
+<script>/* Hafız modu: deneme, şimdilik yalnız yöneticide */try{if(localStorage.getItem("hp_key")){var ezs=document.createElement("script");ezs.src="../oku/ezber.js?v=20261231c";document.body.appendChild(ezs)}}catch(e){}</script>
 <script src="../oku/seskayit.js?v=20261231b"></script>
 <script src="../oku/guncel.js?v=20261229y"></script>
 </body>
