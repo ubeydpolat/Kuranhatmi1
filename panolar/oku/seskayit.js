@@ -228,7 +228,7 @@
     var ko = p.querySelector(".ko");
     if (ko) ko.onclick = function () {
       a.pause(); var git = function () { HPOkuyus2.ac({ ses: f, a: sf, b: ss, sn: d ? d.sn : 0 }); }; if (window.HPOkuyus2) { git(); return; }
-      var x = document.createElement("script"); x.src = KOK + "okuyus.js?v=20261229p"; x.onload = git; x.onerror = function () { x.remove(); nt.textContent = "Kontrol açılamadı. İnternet bağlantınızı denetleyin."; }; document.head.appendChild(x);
+      var x = document.createElement("script"); x.src = KOK + "okuyus.js?v=20261229q"; x.onload = git; x.onerror = function () { x.remove(); nt.textContent = "Kontrol açılamadı. İnternet bağlantınızı denetleyin."; }; document.head.appendChild(x);
     };
     var yo = p.querySelector(".yo"), yg = p.querySelector(".yg"), ik = p.querySelector(".ik"), iptal = false;
     var G = gencMi(), yetki = function (t) { if (gidiyor || !p.isConnected) return; if (p.querySelector(".yn")) return; yo.hidden = !t; if (nt.textContent === NOT || nt.textContent === NOTG) nt.textContent = t ? NOTG : NOT; };
