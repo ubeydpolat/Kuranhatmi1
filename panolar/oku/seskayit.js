@@ -202,7 +202,7 @@
   function pencere() {
     if (!d.ad || /[\u0600-\u06ff]/.test(d.ad)) d.ad = yer().ad; if (!d.kp) d.kp = resim();   /* ilk sürümün kaydı */
     if (!d.a && KONTROL()) d.a = d.b = yer().n; var sf = Math.min(d.a, d.b), ss = Math.max(d.a, d.b);
-    var p = perde('<h3>Ses kaydınız hazır</h3><div class="kt"><div class="us"><img src="' + esc(new URL("../" + d.kp, KOK).href) + '" alt=""><div><b>' + esc(d.ad || "Okuma") + "</b><small>" + (d.a ? "Sayfa " + (sf === ss ? sf : sf + "-" + ss) + " · " : "") + new Date(d.z || Date.now()).toLocaleDateString("tr-TR", { day: "numeric", month: "long" }) + "</small></div></div>" +
+    var p = perde('<h3>Ses kaydınız hazır</h3><div class="kt"><div class="us"><img src="' + esc(new URL("../" + d.kp.replace(/(kitap-[a-z]+)\.webp$/, "$1-capraz.webp"), KOK).href) + '" alt=""><div><b>' + esc(d.ad || "Okuma") + "</b><small>" + (d.a ? "Sayfa " + (sf === ss ? sf : sf + "-" + ss) + " · " : "") + new Date(d.z || Date.now()).toLocaleDateString("tr-TR", { day: "numeric", month: "long" }) + "</small></div></div>" +
       '<div class="cl"><button type="button" class="oy" aria-label="Dinle" disabled>' + OYNAT + '</button><div class="dl"><div class="cg" aria-hidden="true">' + cizgiler() + '</div><input type="range" min="0" max="1000" value="0" aria-label="Kaydın neresi"></div><time>' + dk(d.sn) + '</time></div></div><audio preload="metadata"></audio>' +
       '<div class="yg"><button type="button" class="an yo" disabled hidden>' + GON + 'Yöneticiye gönder</button><button type="button" class="an wa" disabled>' + PAY + 'Paylaş</button></div><p class="nt" role="status">' + NOT + '</p>' +
       (KONTROL() ? '<button type="button" class="an ko" disabled>Okuyuşumu kontrol et</button>' : "") +
