@@ -48,7 +48,7 @@ HPTonA.uygula();</script>
 (function(){try{var u=navigator.userAgent||"",tel=/Android|iPhone|iPad|iPod/i.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
 var yuklu=navigator.standalone===true||["standalone","fullscreen","minimal-ui"].some(function(m){return matchMedia("(display-mode: "+m+")").matches});
 if(!tel||yuklu||sessionStorage.getItem("hp_kur_gec")||/[?&]onizleme=/.test(location.search))return;var q=new URLSearchParams(location.search),L=function(k){return localStorage.getItem(k)};
-if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("l").length||L("hp_oku_t")||L("hp_oku_ad")||L("hp_oku_link")||q.get("ky")||L("hp_oku_kayitsiz"))))document.documentElement.classList.add("kurOn")}catch(e){}})();</script>
+if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("l").length||L("hp_oku_t")||L("hp_oku_ad")||L("hp_oku_link")||q.get("ky")||L("hp_oku_kayitsiz")||L("hp_ky_kal"))))document.documentElement.classList.add("kurOn")}catch(e){}})();</script>
 <style>
   :root { --bg:#FCE8CF; --kart:#fff8ee; --ink:#1d2a24; --soft:#6b5b45; --yesil:#0f3d2e; --altin:#b8892d; --cizgi:#e7cfa9; }
   [data-theme="dark"] { --bg:#22324a; --kart:#2b3d58; --ink:#f3ead8; --soft:#c9bba0; --yesil:#16344f; --altin:#d8b25a; --cizgi:#3c5272; }
@@ -517,7 +517,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   if (telefon && !SS("hp_kur_gec")) {
     var LG = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
     var qq = new URLSearchParams(location.search);
-    var biliniyor = !qq.get("yeni") && (qq.get("t") || qq.getAll("l").length || LG("hp_oku_t") || LG("hp_oku_ad") || LG("hp_oku_link") || qq.get("ky") || LG("hp_oku_kayitsiz"));
+    var biliniyor = !qq.get("yeni") && (qq.get("t") || qq.getAll("l").length || LG("hp_oku_t") || LG("hp_oku_ad") || LG("hp_oku_link") || qq.get("ky") || LG("hp_oku_kayitsiz") || LG("hp_ky_kal"));
     /* "Uygulamayı aç" uygulama yerine tarayıcıda açıldıysa: yeniden "yüklendi" ekranı, simgeye dokunma tarifi vurgulu */
     if (appIsareti) { yuklendi(); var tf = ic.querySelector(".tarif"); if (tf) tf.classList.add("vurgu"); }
     else if (biliniyor) ekran(true);
@@ -575,7 +575,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   };
   /* Yükleme ekranı açıkken sayfa yeniden yüklenmez (arada başka ekran görünmesin); yönlendirme ekran kapanınca yapılır */
   var yonlen = function (u) { if (window.HPKurAcik && HPKurAcik()) HPKurSonra(function () { location.replace(u); }); else location.replace(u); };
-  var git = function (ad, L, tl) { LSs("hp_oku_kayitsiz", null); yonlen(location.pathname + linkYap(ad, L) + (tl ? "&tl=1" : "")); };
+  var git = function (ad, L, tl) { LSs("hp_oku_kayitsiz", null); LSs("hp_ky_kal", null); yonlen(location.pathname + linkYap(ad, L) + (tl ? "&tl=1" : "")); };
   /* Aynı Apps Script projesinin dağıtımları: güncel olan hangisiyse ondan cevap alınır */
   var APILER = ["https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec"];
   /* Son cevap veren dağıtım bu cihazda hatırlanır ve önce o denenir (sırayla beklemeden hızlı açılış) */
@@ -802,7 +802,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       });
     });
   };
-  window.okuIsimDegistir = function () { LSs("hp_ya_kim", null); LSs("hp_oku_kayitsiz", null); LSs("hp_oku_ad", null); LSs("hp_oku_a", null); LSs("hp_oku_link", null); LSs("hp_oku_t", null); location.replace(location.pathname + "?yeni=1"); };
+  window.okuIsimDegistir = function () { LSs("hp_ky_kal", null); LSs("hp_ya_kim", null); LSs("hp_oku_kayitsiz", null); LSs("hp_oku_ad", null); LSs("hp_oku_a", null); LSs("hp_oku_link", null); LSs("hp_oku_t", null); location.replace(location.pathname + "?yeni=1"); };
   /* Telefon koduyla bulunanlar: tek okuyucu → o; aynı telefonda birden çok okuyucu (aile) → bu telefonda seçilmiş olan */
   var telSec = function (j) {
     if (!j) return null; if (j.L) return j;
@@ -838,19 +838,20 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       : HPMetin.goster("kayit_ol") ? kayitOlHtml(T("kayitsiz_kayit_soru")) : "";
     kayitOlBagla();
   };
-  /* Kayıtsız bölüm yalnız bu açılış (oturum) boyunca sürer: okumadan geri gelince yine kayıtsız bölüm açılır,
-     geri tuşuyla ya da uygulama yeniden açılınca giriş sayfası gelir. */
+  /* Kayıtsız Giriş bu telefonda hatırlanır (hp_ky_kal, 30.12.2026: okuyucular geri tuşuyla ya da telefon uygulamayı
+     arka planda kapatınca giriş ekranına düşüyordu): her açılışta kayıtsız bölüm açılır, geri tuşu giriş ekranına götürmez.
+     İsimle girmek isteyen ☰ Menü → "İsimle gir" der (bildirim.js → okuGirisEkrani). */
+  window.okuGirisEkrani = function () { LSs("hp_ky_kal", null); SSs("hp_ky_oturum", null); location.replace(location.pathname + "?yeni=1"); };
   window.HPKayitsizGir = function (yeniden) { kayitsizGir(yeniden); };   /* yeral.js: kayıttan sonra okuma ekranı */
   function kayitsizGir(yeniden) {
-    SSs("hp_ky_oturum", "1"); LSs("hp_oku_kayitsiz", null);
-    if (!(history.state && history.state.ky)) try { history.pushState({ ky: 1 }, ""); } catch (e) {}
+    SSs("hp_ky_oturum", "1"); LSs("hp_oku_kayitsiz", null); LSs("hp_ky_kal", "1");
     kayitsizEkran(); scrollTo(0, 0);
     /* uygulama yüklü değilse yükleme ekranı (bu oturumda geçilmediyse) */
     if (!yeniden && window.HPKurulumEkrani && !SSg("hp_kur_gec") && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "")) HPKurulumEkrani(true);
   }
   window.addEventListener("popstate", function (e) {
     var s = e.state || {};
-    if (ana0.getAttribute("data-ekran") === "kayitsiz" && !s.ky && !s.kp && !s.yeral && !s.tkr) { SSs("hp_ky_oturum", null); form(); scrollTo(0, 0); }
+    if (ana0.getAttribute("data-ekran") === "kayitsiz" && !s.ky && !s.kp && !s.yeral && !s.tkr && !LSg("hp_ky_kal")) { SSs("hp_ky_oturum", null); form(); scrollTo(0, 0); }
   });
   /* Panodaki önizleme: bu telefondaki kayıtlara dokunmadan istenen ekran gösterilir */
   if (HPMetin.KISITLI) {
@@ -922,7 +923,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
       return;
     }
     else if (sk) { yonlen(location.pathname + sk); return; }
-    else if (!q.get("yeni") && SSg("hp_ky_oturum")) { kayitsizGir(true); return; }
+    else if (!q.get("yeni") && (SSg("hp_ky_oturum") || LSg("hp_ky_kal"))) { kayitsizGir(true); return; }
     /* Kayıt Ol ile kaydolmuş (henüz yeri olmayan) kişi: her açılışta giriş sorulmaz, okuma ana ekranı açılır */
     else if (!q.get("yeni") && (function () { try { var k = JSON.parse(LSg("hp_ya_kim") || "null"); return !!(k && k.ad && k.tel); } catch (e) { return false; } })()) { kayitsizGir(true); return; }
     else { LSs("hp_oku_kayitsiz", null); form(); return; }
@@ -1082,7 +1083,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
 </script>
 <script src="yedek.js?v=20261230b"></script>
 <script src="ayarlar.js?v=20261229a"></script>
-<script src="bildirim.js?v=20261230b"></script>
+<script src="bildirim.js?v=20261230k"></script>
 <script src="silsor.js?v=20261230a"></script>
 <script src="bolum.js?v=20261226a"></script>
 <script src="ara.js?v=20261229c"></script>
@@ -1091,7 +1092,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
 <script src="sure.js?v=20261230b"></script>
 <script src="aile.js?v=20261226b"></script>
 <script src="gunoz.js?v=20261226a"></script>
-<script src="yeral.js?v=20261224t1"></script>
+<script src="yeral.js?v=20261230k"></script>
 <script src="gunyaz.js?v=20261227a"></script>
 <script src="sahsi.js?v=20261228a"></script>
 <script src="hizbk.js?v=20261226s"></script>
