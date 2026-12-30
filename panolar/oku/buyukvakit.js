@@ -12,7 +12,7 @@ window.HPBuyukVakit = (function () {
   }
   function ac(sayfaYonetir) {
     if (p && p.isConnected) return;
-    p = document.createElement("div"); p.className = "perde";
+    p = document.createElement("div"); p.className = "perde"; p.kendiGeri = !sayfaYonetir;   /* kuran-oku bu pencereye ayrıca adım eklemesin */
     p.style.cssText = "z-index:95;display:block;background:#000;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)";
     var f = document.createElement("iframe"); f.src = "../vakit/"; f.title = "Namaz vakitleri, büyük yazı";
     f.style.cssText = "display:block;width:100%;height:100%;border:0;background:var(--bg,#FFF7EE)";
