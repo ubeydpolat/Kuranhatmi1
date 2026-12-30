@@ -1157,8 +1157,9 @@ const HatimYerAl = (function () {
         return { bitti: 1, hata: 'Uygulamada açılmadı: ' + n + (y.gitti ? ' Claude\'a haber verildi, düzeltip yeniden soracak.' : ' Claude\'a yazmanız gerekiyor.') }; };
       if (!g.j.head || g.j.head.sha !== o.sha || !g.j.base || g.j.base.ref !== 'main') return olmadi('İş bu sorudan sonra değişmiş.');
       let m = null;
-      for (let i = 0; i < 2; i++) {
-        if (i) Utilities.sleep(2500);
+      /* az önce başka bir değişiklik açıldıysa GitHub birleşebilirliği yeniden hesaplarken de 405 verir: çakışma kesinleşene dek yeniden denenir */
+      for (let i = 0; i < 5; i++) {
+        if (i) { Utilities.sleep(2500); const y = gh_('/pulls/' + o.pr, a); if (y.kod === 200 && (y.j.merged || y.j.mergeable === false)) { if (y.j.merged) m = { kod: 200 }; break; } }
         m = gh_('/pulls/' + o.pr + '/merge', a, 'put', { merge_method: 'squash', sha: o.sha });
         if (m.kod !== 405 && m.kod !== 409) break;
       }
