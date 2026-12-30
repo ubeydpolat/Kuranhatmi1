@@ -1241,7 +1241,7 @@ HPTon.uygula();
     if (GERI && /^https?:\/\/ubeydpolat\.github\.io\//.test(GERI)) {
       var ref = ayniSayfa(document.referrer, GERI) ? GERI.split("#")[0] : "";
       if (history.length > 1 && ref && ref === GERI.split("#")[0]) { history.go(-(1 + gecmisEk() + ek)); return; }
-      skGit(GERI); return;
+      skGit(GERI, gecmisEk() + ek); return;
     }
     if (history.length > 1 + ek) history.go(-(1 + ek)); else location.href = "../";
   }
@@ -1254,7 +1254,7 @@ HPTon.uygula();
          Böylece hatim sayfasında telefonun geri tuşu cüzü yeniden açmaz. */
       var ref = ayniSayfa(document.referrer, GERI) ? GERI.split("#")[0] : "";
       if (history.length > 1 && ref && ref === GERI.split("#")[0]) { history.go(-1 - gecmisEk()); return; }
-      skGit(GERI); return;
+      skGit(GERI, gecmisEk()); return;
     }
     if (history.length > 1) history.go(-1 - gecmisEk()); else location.href = "../";
   }
@@ -1698,6 +1698,7 @@ HPTon.uygula();
   function skAl(n, f) { clearTimeout(skBekle); skSon = f; popYokSay = true; history.go(-n); }
   function skEsitle() {
     var n = skAcik().length, a = skAdim(); clearTimeout(skBekle);
+    if (skSon || Date.now() - cikiyor < 3000) return;   /* sayfadan çıkılıyor: açık pencere için yeniden adım eklenmesin, ana ekranda geri tuşu kitabı açardı */
     try { while (a < n) history.pushState(Object.assign({}, history.state, { skP: ++a }), ""); } catch (e) {}
     if (a > n) skBekle = setTimeout(function () {
       var f = skAdim() - skAcik().length, u = location.href; if (f <= 0 || popYokSay || Date.now() - cikiyor < 3000) return;
@@ -1705,7 +1706,7 @@ HPTon.uygula();
     }, 100);
   }
   /* pencereden başka bölüme geçiş: önce pencerenin adımı geri alınır, yoksa geri tuşu eski bölüme dönerdi */
-  function skGit(u) { var n = skAdim(); if (n) skAl(n, function () { cikiyor = Date.now(); location.replace(u); }); else location.replace(u); }
+  function skGit(u, n) { n = n || skAdim(); cikiyor = Date.now(); if (n) skAl(n, function () { cikiyor = Date.now(); location.replace(u); }); else location.replace(u); }
   function skGeri() {   /* true: geri tuşu bu pencereler içindi */
     var L = skAcik(), n = L.length, a = skAdim(); if (n <= a) return false;
     while (n > a) { var p = L[--n]; if (p.kapat) p.kapat(); else p.remove(); }
