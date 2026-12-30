@@ -11,7 +11,7 @@
 (function () {
   "use strict";
   if (window.HPEzber || !window.koAyet) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20261231d", OV = "20261231c", kok = document.documentElement;
+  var KOK = new URL("./", document.currentScript.src).href, V = "20261231e", OV = "20261231d", kok = document.documentElement;
   var al = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var destek = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioContext && window.AudioWorkletNode && window.Worker && window.CSS && CSS.highlights && window.Highlight);
   var simd = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };

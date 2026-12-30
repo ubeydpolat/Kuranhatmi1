@@ -5,8 +5,8 @@
    Kapıdan: 16 kHz ses parçaları (seskayit-mp3.js, kaydın kendisiyle aynı saat) · { son: 1 } kayıt duraklatıldı.
    Giden: { cn: { k: { "2:17/3": [bölümler] } okunan kelimeler ve hataları, h: { "2:17/3": [hatalar] }, a, b: ilk ve son ayet, g: kaç saniye geride } }.
    Biten nefesler (KB) saklanır; kayıt bitince asıl kontrol { x, ay, on: 1 } onları yeniden dinlemez, onun için hemen çıkar. */
-importScripts("ort.js?v=1", "cekirdek.js?v=20261231c");
-var C = self.HPOkuyus, otr = null, SUR = "20261231c";   /* SUR: okuyus.js, isci.js ve cekirdek.js aynı sürüm olmalı; değişiklik yeni açılmışken birinin eskisi gelebiliyor */
+importScripts("ort.js?v=1", "cekirdek.js?v=20261231d");
+var C = self.HPOkuyus, otr = null, SUR = "20261231d";   /* SUR: okuyus.js, isci.js ve cekirdek.js aynı sürüm olmalı; değişiklik yeni açılmışken birinin eskisi gelebiliyor */
 function bitir(z, O) { if (O && !(z.uyum >= .6)) z.duy = O.map(function (p) { return p.d.map(function (y) { return y[0]; }).join(""); }).join(" ").slice(0, 160); postMessage({ son: z, s: C.S === SUR ? SUR : "" }); }
 function al(ad, boy, bas, pay) {   /* büyük dosyalar bir kez iner, telefonda durur */
   var kap = self.caches ? caches.open("hp-okuyus").catch(function () { return null; }) : Promise.resolve(null);
@@ -134,7 +134,7 @@ function bitti(s, c, P, y) {
   });
 }
 /* h: hataların harfleri (sayfada yalnız o harf renklenir) */
-function yolla(c, K, z) { var D = {}; z.hata.forEach(function (h) { var k = h.v + "/" + h.i; if (K[k] && K[k].indexOf(h.sv) >= 0) (D[k] = D[k] || []).push({ sv: h.sv, tur: h.tur, y: h.y, du: h.du }); }); postMessage({ cn: { k: K, h: D, a: z.kelime[0].v, b: z.kelime[z.kelime.length - 1].v, g: (c.n - c.son) / 16000 } }); }
+function yolla(c, K, z) { var D = {}; z.hata.forEach(function (h) { var k = h.v + "/" + h.i; if (K[k] && K[k].indexOf(h.sv) >= 0) (D[k] = D[k] || []).push({ sv: h.sv, tur: h.tur, y: h.y, du: h.du, bag: h.bag }); }); postMessage({ cn: { k: K, h: D, a: z.kelime[0].v, b: z.kelime[z.kelime.length - 1].v, g: (c.n - c.son) / 16000 } }); }
 /* son nefesler çevredeki ayetlerle; uymazsa yalnız sonuncusu bütün ayetlerle (başka yere geçilmiş) */
 function esle(c, O, yer) {
   var A = cevre(c, yer), z = C.karsilastir(A, O); if (z.uyum >= .6 && z.kelime.length) { z.A = A; z.O = O; return z; }
