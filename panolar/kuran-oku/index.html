@@ -88,7 +88,13 @@ HPTon.uygula();
   main { max-width:760px; margin:0 auto; padding:14px 10px 40px; }
   .devam { display:flex; gap:10px; align-items:center; justify-content:space-between; background:var(--card); border:1.5px solid var(--altin); border-radius:16px; padding:10px 12px; margin-bottom:12px; }
   .devam button, .d { border:2px solid #d9ad3f; border-radius:14px; background:var(--dB,#fbf0d6); color:var(--dY,#245e4a); font-weight:800; padding:12px 14px; cursor:pointer; min-height:50px; }
-  .devam .kapat { background:transparent; color:var(--soft); padding:8px; min-height:0; }
+  .devam > span { flex:1; min-width:0; } .devam button { flex:none; white-space:nowrap; min-height:44px; padding:8px 14px; }
+  .devam .kapat { background:transparent; border-color:transparent; color:var(--soft); width:44px; padding:0; }
+  /* kitap okumasında cüzler arka arkaya dizildiği için kutu metnin arasına konmaz, altta yüzer (30.12.2026) */
+  body > .devam { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(76px + env(safe-area-inset-bottom)); z-index:18; box-sizing:border-box; width:max-content; max-width:calc(100vw - 24px); margin:0; padding:6px 6px 6px 16px; border-radius:18px; box-shadow:0 4px 16px rgba(0,0,0,.22); }
+  body > .devam > span { font-size:.95rem; white-space:nowrap; } @media (max-width:380px) { body > .devam { gap:4px; padding-left:12px; } body > .devam #devamBtn { padding:8px 10px; } }
+  body:has(> .devam) > .ipucu, body:has(> .devam) > #okuHaber { bottom:calc(144px + env(safe-area-inset-bottom)); }   /* kısa bilgi yazıları kutunun üstünde çıksın */
+  html.ortakMod body > .devam { visibility:hidden; } @media print { body > .devam { display:none; } }
   .sayfa { background:var(--sayfa); border:2px solid var(--cerceve); border-radius:10px; padding:14px 14px 8px; margin:0 0 16px; box-shadow:0 4px 14px rgba(120,90,30,.08); scroll-margin-top:118px; }
   /* Tam mushaf sayfası: sayfa çerçevesiz, ekranın tamamında; ince şerit de başlıkla birlikte gizlenir, dokununca sayfanın üstüne gelir */
   html.tamS main { max-width:none; }
@@ -2083,6 +2089,7 @@ HPTon.uygula();
   }
 
   function yukle(c) {
+    if ($("body > .devam")) $("#devam").remove();
     EK = OE = null; C = c; LS.set(KP + "cuz", c);
     $("#bas").textContent = (IZAD ? IZAD + " · " : "") + c + ". Cüz";
     document.title = c + ". Cüz – Kur'an-ı Kerîm";
@@ -2140,10 +2147,11 @@ HPTon.uygula();
   function ciz(rows) {
     var gr = sayfaBol(rows);
     var ilk = gr[0].p, sonS = gr[gr.length - 1].p;
-    var html = "";
+    var html = "", dvm = "";
     var kayit = parseInt(LS.get(KP + "son_" + C) || "", 10);
     var hedef = parseInt(q.get("s") || "", 10);
-    if (kayit > ilk && kayit <= sonS && !(hedef >= ilk && hedef <= sonS)) html += '<div class="devam" id="devam"><span>Kaldığınız yer: <b>Sayfa ' + kayit + '</b></span><span><button type="button" id="devamBtn">Devam et</button><button type="button" class="kapat" id="devamKapat" aria-label="Kapat">✕</button></span></div>';
+    if (kayit > ilk && kayit <= sonS && !(hedef >= ilk && hedef <= sonS)) dvm = '<div class="devam" id="devam"><span>Kaldığınız yer</span><button type="button" id="devamBtn">' + kayit + '. sayfaya git</button><button type="button" class="kapat" id="devamKapat" aria-label="Kapat">✕</button></div>';
+    if (!SERB) html += dvm;
     html += sayfaHtml(gr, C, 0, gr.length);
     var sonA = rows[rows.length - 1]; if (sonA[0] === 114 && sonA[1] === 6) html += duaHtml();
     var devamli = SERB && C < 30;   /* kitap okumasında cüz sonunda durulmaz, sonraki cüzün sayfaları arkasına eklenir (bkz. ekKoy) */
@@ -2151,10 +2159,11 @@ HPTon.uygula();
       '<div class="izg">' + (C > 1 ? '<button class="d acik" id="onceki"><span class="okis">❮</span><span>' + (C - 1) + ". cüz</span></button>" : "<span></span>") + (C < 30 ? '<button class="d acik" id="sonraki"><span>' + (C + 1) + '. cüz</span><span class="okis">❯</span></button>' : "<span></span>") + "</div>" +
       (OKUYUCU ? '<div id="digerYer"></div>' : GERI ? '<div style="margin-top:12px"><button class="d" id="hatmeDon" style="width:100%">' + (SERB ? "← Okuma ekranına dön" : "← Hatim sayfasına dön") + '</button></div>' : "") + "</div>" +
       "";
-    $("#icerik").innerHTML = html;
+    $("#icerik").innerHTML = html; if (SERB && dvm) document.body.insertAdjacentHTML("beforeend", dvm);
     sayfalar = [].map.call(document.querySelectorAll(".sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });
     $("#sayfaBil").textContent = "Sayfa " + ilk;
-    if ($("#devamBtn")) { $("#devamBtn").onclick = function () { if (!ayGit(+LS.get(YERK) || 0, true)) git(kayit); $("#devam").remove(); }; $("#devamKapat").onclick = function () { $("#devam").remove(); }; }
+    if ($("#devamBtn")) { var dv0 = +LS.get(KP + "yer_c" + C) || 0;   /* şimdiden alınır: bu sayfada biraz kaydırınca kayıt değişir */
+      $("#devamBtn").onclick = function () { var e = dv0 && ayEl(dv0), sf = e && e.closest(".sayfa"); if (!sf || +sf.dataset.p !== kayit || !ayGit(dv0, true)) git(kayit); $("#devam").remove(); }; $("#devamKapat").onclick = function () { $("#devam").remove(); }; }
     if ($("#hatmeDon")) $("#hatmeDon").onclick = $("#geri").onclick; digerCiz();
     if ($("#onceki")) $("#onceki").onclick = function () { cuzDegis(C - 1); };
     if ($("#sonraki")) $("#sonraki").onclick = function () { cuzDegis(C + 1); };
@@ -2236,7 +2245,6 @@ HPTon.uygula();
     C = c; LS.set(KP + "cuz", c); YERK = KP + "yer_c" + C; ISK = KP + "isaret_c" + C;
     $("#bas").textContent = (IZAD ? IZAD + " · " : "") + c + ". Cüz"; document.title = c + ". Cüz – Kur'an-ı Kerîm";
     q.set("c", c); q.delete("s"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {}
-    var dv = $("#devam"); if (dv && (!window.koBos || window.koBos())) ustKaldir([dv]);
   }
   /* İki cüz geride kalan sayfalar kaldırılır (telefon yorulmasın); ekrandaki yazı yerinden oynamaz */
   function ustKaldir(L) {
@@ -2278,6 +2286,7 @@ HPTon.uygula();
       if (t) return; t = setTimeout(function () { t = 0;
         var el = gorunen(); if (!el) return; var p = +el.dataset.p;
         if (EK) { if (+el.dataset.c !== C) cuzGec(+el.dataset.c); ekBak(); oeBak(); clearTimeout(ekIs); ekIs = setTimeout(ekTopla, 2500); }
+        if (p !== ilk && $("body > .devam")) $("#devam").remove();   /* açılan sayfadan ayrıldı: hatırlatma kalkar */
         $("#sayfaBil").textContent = "Sayfa " + p;
         if (!(TK && TK.bitti())) LS.set(KP + "son_" + C, p); yerKaydet();
       }, 200);
