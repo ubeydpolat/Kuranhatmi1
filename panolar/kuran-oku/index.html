@@ -821,7 +821,7 @@ HPTon.uygula();
     /* Telefonun geri tuşu: soru çıkacaksa geçmişe bir adım (okd) eklenir, geri basınca sayfadan çıkılmadan sorulur;
        işaretlenince adım silinir. Tam ekran ya da tekrar modu açıkken dokunulmaz. */
     function geriKur() {
-      var h = history.state || {}; if (h.tam || h.tkr || Date.now() - cikiyor < 3000 || document.querySelector(".tkrOnay")) return;
+      var h = history.state || {}; if (h.tam || h.tkr || h.skP || Date.now() - cikiyor < 3000 || document.querySelector(".tkrOnay")) return;
       try {
         if (!h.okd && sorulur()) history.pushState(Object.assign({}, h, { okd: 1 }), "");
         else if (h.okd && kapali()) { popYokSay = true; history.back(); }
@@ -1681,8 +1681,26 @@ HPTon.uygula();
   /* Tam ekrana girince geçmişe bir adım eklenir: telefonun geri tuşu okumadan çıkmaz, yalnız tam ekrandan çıkar */
   var popYokSay = false;
   function tamGecmisSil() { try { if (history.state && history.state.tam) { popYokSay = true; history.back(); } } catch (e) {} }
+  /* Ses kaydı ve okuyuş kontrolü pencereleri (oku/seskayit.js, oku/okuyus.js): her açık pencerenin geçmişte bir adımı (skP: açık pencere sayısı) vardır;
+     geri tuşu kitaptan çıkarmaz, en üsttekini kapatır. Pencere dokunarak kapanınca adımı da geri alınır (Risale'de aynısını oradaki .perde düzeni yapar). */
+  var skBekle = 0;
+  function skAcik() { return document.querySelectorAll("body > .skP, body > .okyP"); }
+  function skAdim() { return +(history.state && history.state.skP) || 0; }
+  function skEsitle() {
+    var n = skAcik().length, a = skAdim(); clearTimeout(skBekle);
+    try { while (a < n) history.pushState(Object.assign({}, history.state, { skP: ++a }), ""); } catch (e) {}
+    if (a > n) skBekle = setTimeout(function () { var f = skAdim() - skAcik().length; if (f > 0 && Date.now() - cikiyor > 3000) { popYokSay = true; history.go(-f); } }, 100);
+  }
+  function skGeri() {   /* true: geri tuşu bu pencereler içindi */
+    var L = skAcik(), n = L.length, a = skAdim(); if (n <= a) return false;
+    while (n > a) { var p = L[--n]; if (p.kapat) p.kapat(); else p.remove(); }
+    return true;
+  }
+  new MutationObserver(skEsitle).observe(document.body, { childList: true });
+  addEventListener("pageshow", function () { setTimeout(skEsitle, 300); });   /* sayfa pencere açıkken yenilendiyse kalan adım geri alınır */
   addEventListener("popstate", function () {
     if (popYokSay) { popYokSay = false; return; }
+    if (skGeri()) return;
     if (window.HPSure && HPSure.geri()) return;   /* ⏱ Okuma süreniz sayfası (oku/sure.js) */
     var tkEl = tkrAcikEl;
     /* ana ekrandan açılan ortak okuma: telefonun geri tuşunda da okumalar önce sunucuya yazılır (✕ ile aynı) */
@@ -4394,7 +4412,7 @@ HPTon.uygula();
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261230a";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/bildirim.js?v=20261230k"></script>
 <script src="dinle.js?v=20261230b"></script>
-<script src="../oku/seskayit.js?v=20261230h"></script>
+<script src="../oku/seskayit.js?v=20261230i"></script>
 <script src="../oku/guncel.js?v=20261229y"></script>
 </body>
 </html>

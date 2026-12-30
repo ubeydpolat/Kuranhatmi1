@@ -3928,7 +3928,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     if (bizden && Date.now() - bizden < 1000) bizden = 0;
     else for (var n = gereken() - derinlik(); n > 0; n--) {
       if (window.rkAracAcikMi && window.rkAracAcikMi()) window.rkAracKapat();
-      else { var L = document.querySelectorAll("body > .perde"); if (L.length) L[L.length - 1].remove(); else if (window.rkDonus) { var f = rkDonus; window.rkDonus = null; if (derinlik() && !window.rkGidiyor) f(); break; } }
+      else { var L = document.querySelectorAll("body > .perde"); if (L.length) { var p = L[L.length - 1]; if (p.kapat) p.kapat(); else p.remove(); } else if (window.rkDonus) { var f = rkDonus; window.rkDonus = null; if (derinlik() && !window.rkGidiyor) f(); break; } }
     }
     esitle();
   });
@@ -3984,7 +3984,7 @@ if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d
 </script>
 <script src="../oku/aile.js?v=20261226b"></script>
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261230a";document.body.appendChild(tls)}}catch(e){}</script>
-<script src="../oku/seskayit.js?v=20261230h"></script>
+<script src="../oku/seskayit.js?v=20261230i"></script>
 <script src="../oku/guncel.js?v=20261229y"></script>
 </body>
 </html>
