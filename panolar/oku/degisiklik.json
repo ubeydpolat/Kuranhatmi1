@@ -1,4 +1,5 @@
-[{"t": "2026-12-31T00:36", "y": "Kaydırma çubuğuyla gezerken sayfa numarasının solunda bölüm adı da yazıyor; Kur'an'da sûre ve cüz", "git": "risale-oku/?k=sozler&s=517"},
+[{"t":"2026-12-31T00:46","y":"Hafız modu ve Kontrol modu: anlatılan kelime yerinden büyüyor; hafız modunda hatırlatma yapılan yerler de öncesiyle birlikte anlatılıyor","git":"kuran-oku/?iz=serbest&c=30&s=584"},
+{"t": "2026-12-31T00:36", "y": "Kaydırma çubuğuyla gezerken sayfa numarasının solunda bölüm adı da yazıyor; Kur'an'da sûre ve cüz", "git": "risale-oku/?k=sozler&s=517"},
 {"t": "2026-12-31T00:36", "y": "Haftalık ve aylık cüz istenirse günlere bölünüyor: her gün o günün sayfaları görünür (☰ Menü → Ayarlar → Günlere böl)", "git": "oku/#git=gunbol"},
 {"t":"2026-12-31T00:37","y":"Hafız modu: okuma bitince doğrudan ilk yanlışa gidiliyor, baloncukta önceki ve sonraki yanlış okları","git":"kuran-oku/?iz=serbest&c=30&s=584"},
 {"t": "2026-12-31T00:36", "y": "Claude'un cevapları daha çabuk geliyor: kitap sorusunda önce yazı, sonra ses"},
