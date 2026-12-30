@@ -1,4 +1,5 @@
-[{"t": "2026-12-30T21:26", "y": "Sesli Şualar'da mensucât, hayvanât, dâvâ gibi kelimeler uzatılarak okunuyor; iki kez okunan heceler düzeltildi", "git": "risale-oku/?k=sualar&s=353"},
+[{"t":"2026-12-30T21:29","y":"Mikrofona dokununca yeni kayıt hemen başlıyor, eskiler \"Önceki kayıtlar\"da duruyor","git":"kuran-oku/?iz=serbest&c=1&s=1"},
+{"t": "2026-12-30T21:26", "y": "Sesli Şualar'da mensucât, hayvanât, dâvâ gibi kelimeler uzatılarak okunuyor; iki kez okunan heceler düzeltildi", "git": "risale-oku/?k=sualar&s=353"},
 {"t": "2026-12-30T21:19", "y": "Kur'an'da mikrofona dokununca Hafız modu / Kontrol modu seçimi bazen çıkmıyordu, düzeltildi", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
 {"t":"2026-12-30T21:18","y":"Kur'an'da geriye çevirince önceki cüze geçiliyor","git":"kuran-oku/?c=23&iz=serbest"},
 {"t": "2026-12-30T20:57", "y": "Kontrol modu: yanlışı olmayan başlığa dokununca öbür yanlışların rengi gizlenmiyor", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
