@@ -2879,8 +2879,9 @@ HPTon.uygula();
         if (g.yan.K) G.birak(g.yan.K, tamam, g.yan.h); else if (tamam) { ciftYaz(g.s, g.yan.h); YUZ.koy(g.yan.h); }
         return;
       }
-      if (e.timeStamp - son.t > 120 || Math.abs(hiz) < 0.35) {
-        var yol = son.y - g.y; if (satAc) { oturt(); return; }
+      if (satAc) { if (!G.firlatma(g, son, hiz, e.timeStamp)) { oturt(); return; } }
+      else if (e.timeStamp - son.t > 120 || Math.abs(hiz) < 0.35) {
+        var yol = son.y - g.y;
         if (Math.abs(yol) < ic.clientHeight * .35) { if (Math.abs(yol) > 24) kilitUyar(); return; }   /* satır kaydırma kapalı: uzun hareket yavaş da olsa sayfa çevirir */
         hiz = yol < 0 ? -.35 : .35;
       }
@@ -4053,7 +4054,7 @@ HPTon.uygula();
       })(t0);
     }
     /* tekrar ekranı (tkrAc) aynı ayar ve efektlerle çevirir */
-    window.koGecis = { yan: yanMi, satir: satKay, az: azHareket, bitir: kartBitir, kart: kartGec, kur: function (h, Y) { yanKur(h, Y); return kartK; }, ciz: function (K, q) { if (K === kartK) yanCiz(q); }, birak: function (K, tamam, h) { if (K === kartK) yanBirak(tamam, h); } };
+    window.koGecis = { firlatma: firlatma, yan: yanMi, satir: satKay, az: azHareket, bitir: kartBitir, kart: kartGec, kur: function (h, Y) { yanKur(h, Y); return kartK; }, ciz: function (K, q) { if (K === kartK) yanCiz(q); }, birak: function (K, tamam, h) { if (K === kartK) yanBirak(tamam, h); } };
     function yanSure() { return 700 * GHIZ[gecisHiz() - 1]; }
     /* Kendiliğinden kayma durunca üstte yarım kalan satır yerine oturur (yana çevirme açıkken) */
     var yanKay = 0, yanElde = false;
@@ -4183,6 +4184,12 @@ HPTon.uygula();
     /* Satır kaydırma ayardan kapatılmışsa (hp_satir_kay); tam sayfanın kendi kuralı ayrıdır */
     function satKilit(t) { return !satKay() && !tamMi() && !!t.closest("#icerik") && !icKayar(t); }
     function tamUyar() { if (!document.querySelector("body > .ipucu")) koIpucu(yanMi() ? (tamMi() ? "Tam sayfa modundasınız." : "Satır kaydırma kapalı.") + " Sayfa sağa-sola çekince çevrilir." : (tamMi() ? "Tam sayfa modundasınız." : "Satır kaydırma kapalı.") + " Sayfa hızlı kaydırınca çevrilir."); }
+    /* Fırlatma mı, satır kaydırma mı? Parmak çabuk değip kalktıysa (0,3 sn) olağan hız yeter; yazı bir süre sürüklendiyse bırakırken
+       belirgin savurmak gerekir. Çok kısa ya da son anda ters yöne dönen hareket sayfa çevirmez (kullanıcı isteği, 30.12.2026). */
+    function firlatma(d, son, hiz, simdi) {
+      var yol = son.y - d.y;
+      return simdi - son.t <= 120 && Math.abs(yol) >= 24 && yol * hiz > 0 && Math.abs(hiz) >= (son.t - d.t <= 300 ? .6 : 1.1);
+    }
     var dk = null;   /* dokunuş bilgisi */
     function engelli(e) { return e.touches.length !== 1 || e.target.closest("#hizli, #isik, .tkrMod, .kutla, .perde, input, textarea, select") || !document.querySelector("#icerik .sayfa"); }
     addEventListener("touchstart", function (e) {
@@ -4232,9 +4239,9 @@ HPTon.uygula();
       }
       if (d.kilit && (e.timeStamp - son.t > 120 || Math.abs(hiz) < 0.35)) {   /* yavaş hareket: uzunsa sayfa çevrilir, kısaysa uyarı çıkar */
         var yol = son.y - d.y; if (Math.abs(yol) < innerHeight * .35) { if (Math.abs(yol) > 24) tamUyar(); oturt(); return; }
-        hiz = yol < 0 ? -.35 : .35; son.t = e.timeStamp;
+        hiz = yol < 0 ? -.35 : .35;
       }
-      if (e.timeStamp - son.t > 120 || Math.abs(hiz) < 0.35) { oturt(); return; }   /* fırlatma değil: en yakın satır başına oturur */
+      if (!d.kilit && !firlatma(d, son, hiz, e.timeStamp)) { oturt(); return; }   /* fırlatma değil: en yakın satır başına oturur */
       /* hedef, parmak değmeden önceki ekrana göre hesaplanır; kayma bulunduğu yerden başlar */
       var simdi = scrollY; scrollTo(0, d.s); var h = hedefBul(hiz < 0); scrollTo(0, simdi);
       /* sayfa çevrilirken çok hafif titreşim (telefon destekliyorsa) */
