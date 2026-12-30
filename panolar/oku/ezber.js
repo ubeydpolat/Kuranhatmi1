@@ -8,7 +8,7 @@
 (function () {
   "use strict";
   if (window.HPEzber || !window.koAyet) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20261230i", OV = "20261230u", kok = document.documentElement;
+  var KOK = new URL("./", document.currentScript.src).href, V = "20261230j", OV = "20261230u", kok = document.documentElement;
   var al = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var destek = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioContext && window.AudioWorkletNode && window.Worker && window.CSS && CSS.highlights && window.Highlight);
   var simd = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };
@@ -85,7 +85,7 @@
     if (d.ok) { d.ok.forEach(function (k) { if (!z.oku[k]) { z.oku[k] = 1; z.kelime++; var x = k.split("/"); z.son[x[0]] = Math.max(z.son[x[0]] === undefined ? -1 : z.son[x[0]], +x[1]); } }); if (d.ok.length) yaz("Dinliyorum"); yer(z, d.pos); }
     if (d.gec) { var g = d.gec.split("/"); z.son[g[0]] = Math.max(z.son[g[0]] === undefined ? -1 : z.son[g[0]], +g[1]); yaz("Bu kelimeyi geçiyorum, devam edin"); yer(z, d.pos); }
     if (d.yanlis) yanlis(z, d.yanlis);
-    if (d.hatirlat) { ekle(z, d.hatirlat.k, "hatir"); hatirlat(z, d.hatirlat.k); }
+    if (d.hatirlat) { ekle(z, d.hatirlat.k, "hatir"); hatirlat(z, d.hatirlat.k, d.hatirlat.n); }
   }
   function yer(z, pos) {
     z.pos = pos || ""; if (pos) { var v = pos.split("/")[0], x = z.SY[v]; if (x && x.p !== z.p) { z.p = x.p; sayfalar(z).catch(function () {}); } onden(z, v); } ort(); kaydir(z);
@@ -103,8 +103,10 @@
   }
   function gizle(z) { if (!z.vur) return; z.vur = null; z.c.querySelector(".kl").hidden = true; ort(); }
   function onceki(a, i) { do i--; while (i > 0 && !a.k[i]); return i; }
-  function hatirlat(z, k) {
-    var no = ++z.no, x = k.split("/"), a = z.SY[x[0]], i = +x[1], j = i; z.is = true; if (!a) return surdur(z, no, false); do j++; while (j < a.k.length && !a.k[j]); if (j >= a.k.length) j = i;
+  /* iki kelime; "min", "fî" gibi kısa kelime varsa bir fazla; aynı yerde yine durursa dört (30.12.2026, kullanıcı sordu: 2 mi 3 mü). Ayetin sonunu geçmez */
+  function hatirlat(z, k, kez) {
+    var no = ++z.no, x = k.split("/"), a = z.SY[x[0]], i = +x[1], j = i; z.is = true; if (!a) return surdur(z, no, false); 
+    var kisa = function (n) { return a.k[n].replace(/[^ء-ي]/g, "").replace(/(.)\1+/g, "$1").length < 3; }, ad = kez > 1 ? 4 : 2, n, m = 1, ek = 0; for (n = i + 1; n < a.k.length && m < ad + ek; n++) if (a.k[n]) { m++; j = n; if (m === ad && !ek && ad === 2 && (kisa(i) || kisa(n))) ek = 1; }
     goster(z, x[0], i, j); yaz("Hatırlatıyorum"); hocaCal(z, x[0], i, j, no).then(function (c) { if (!c && no === z.no) { z.son[x[0]] = Math.max(z.son[x[0]] === undefined ? -1 : z.son[x[0]], j); ort(); } surdur(z, no, c); });
   }
   function surdur(z, no, c) { if (Z !== z || no !== z.no) return; bekle(350).then(function () { if (Z !== z || no !== z.no) return; z.is = false; if (z.dur) return; dinle(z, true); yaz(c ? "Buradan devam edin" : navigator.onLine === false ? "İnternet yok, hocanın sesi inmedi. Kelimeyi sayfada gösterdim" : "Hocanın sesi inmedi, kelimeyi sayfada gösterdim"); }); }
@@ -215,7 +217,7 @@
   function sureBagla(p) { p.addEventListener("click", function (e) { var b = e.target.closest("[data-s]"); if (!b) return; koy("hp_ezber_sus", b.dataset.s); [].forEach.call(p.querySelectorAll("[data-s]"), function (x) { x.setAttribute("aria-pressed", x === b); }); }); }
   function ilk(e) {
     okuyusAl().then(function () {
-      var p = perde('<button type="button" class="kp" aria-label="Kapat">✕</button><h3>Hafız modu</h3><p>Sayfanın yazısı kapanır. Siz ezberden okudukça açılır. Yanlış ya da atlanan kelimede bip çalar, hoca doğrusunu okur; siz oradan devam edersiniz. Durup kalırsanız sıradaki iki kelime okunur.</p>' + sureler() +
+      var p = perde('<button type="button" class="kp" aria-label="Kapat">✕</button><h3>Hafız modu</h3><p>Sayfanın yazısı kapanır. Siz ezberden okudukça açılır. Yanlış ya da atlanan kelimede bip çalar, hoca doğrusunu okur; siz oradan devam edersiniz. Durup kalırsanız sıradaki iki kelime okunur; yine durursanız dört kelime.</p>' + sureler() +
         "<p>" + O.UYARI + '</p><p lang="ar" dir="rtl">' + O.UYARI_AR + "</p><p>Sesiniz telefonunuzdan çıkmaz ve kaydedilmez. " + (al("hp_okuyus_bil") ? "" : "İlk kullanımda 38 MB iner.") + '</p><button type="button" class="an">' + MIK + "Okumaya başla</button>", "Hafız modu");
       sureBagla(p); p.querySelector(".an").onclick = function () { koy("hp_ezber_bil", "1"); p.remove(); basla(e); };
     }, ipucu);
