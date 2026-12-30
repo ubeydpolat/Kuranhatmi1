@@ -1761,6 +1761,12 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     /* Satır kaydırma ayardan kapatılmışsa (hp_satir_kay); tam sayfanın kendi kuralı ayrıdır */
     function satKilit(t) { return !satKay() && !tamAcik && !!t.closest("#icerik") && !icKayar(t); }
     function tamUyar() { ipucu(yanMi() ? (tamAcik ? "Tam sayfa modundasınız." : "Satır kaydırma kapalı.") + " Sayfa sağa-sola çekince çevrilir." : (tamAcik ? "Tam sayfa modundasınız." : "Satır kaydırma kapalı.") + " Sayfa hızlı kaydırınca çevrilir."); }
+    /* Fırlatma mı, satır kaydırma mı? Parmak çabuk değip kalktıysa (0,3 sn) olağan hız yeter; yazı bir süre sürüklendiyse bırakırken
+       belirgin savurmak gerekir. Çok kısa ya da son anda ters yöne dönen hareket sayfa çevirmez (kullanıcı isteği, 30.12.2026). */
+    function firlatma(d, son, hiz, simdi) {
+      var yol = son.y - d.y;
+      return simdi - son.t <= 120 && Math.abs(yol) >= 24 && yol * hiz > 0 && Math.abs(hiz) >= (son.t - d.t <= 300 ? .6 : 1.1);
+    }
     var dk = null;
     function engelli(e) { return e.touches.length !== 1 || e.target.closest("#hizli, #isik, .perde, input, textarea, select") || !document.querySelector("#icerik .sayfa"); }
     addEventListener("touchstart", function (e) {
@@ -1811,9 +1817,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       }
       if (d.kilit && (e.timeStamp - son.t > 120 || Math.abs(hiz) < 0.35)) {   /* yavaş hareket: uzunsa sayfa çevrilir, kısaysa uyarı çıkar */
         var yol = son.y - d.y; if (Math.abs(yol) < innerHeight * .35) { if (Math.abs(yol) > 24) tamUyar(); oturt(); return; }
-        hiz = yol < 0 ? -.35 : .35; son.t = e.timeStamp;
+        hiz = yol < 0 ? -.35 : .35;
       }
-      if (e.timeStamp - son.t > 120 || Math.abs(hiz) < 0.35) { oturt(); return; }
+      if (!d.kilit && !firlatma(d, son, hiz, e.timeStamp)) { oturt(); return; }
       var simdi = scrollY; scrollTo(0, d.s); var h = hedefBul(hiz < 0); scrollTo(0, simdi);
       if (Math.abs(h - d.s) > 2) try { if (navigator.vibrate) navigator.vibrate(8); } catch (x) {}
       if (Math.abs(h - d.s) > 2) kartGec(h, d.s, hiz); else kay(h);
