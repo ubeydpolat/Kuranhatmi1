@@ -7,8 +7,10 @@
 <!-- Sesimle düzelt (2026-12-30, kullanıcı istedi): yapay sesin yanlış okuduğu kelimeleri yönetici kendi sesiyle okur, kayıt ayet sesini düzeltmede kullanılır.
      Yalnız yönetici (hp_key). Girişi: Mesajlar → Claude penceresi → "Sesimle düzelt" (oku/talimat.js) ve haberdeki "Oraya git".
      Okunacak liste Drive'daki kendi-sesim-liste.json'dur, Claude yazar; yeni liste için uygulamada bir şey açmak gerekmez (Hatimyeral.gs: kendiSes_).
+     "Dinle ve düzelt" (2026-12-30, kullanıcı istedi): ayet numuneleri burada dinlenir, İyi / Olmadı ve not verilir, yanlış kelimeye dokunup doğrusu
+     söylenir. Tur Drive'daki kendi-sesim-tur.json'dur; yapan araç proje klasöründe kendi-sesim/arac/tur.py. Doğrudan açma: ?tur=1
      Kayıtlar telefonda durur (IndexedDB "hp-kendi-ses"); "Gönder" henüz gitmemiş olanları tek mp3 yapıp Drive'a yükler. Dosyanın başındaki
-     ID3 etiketinde (TXXX "kendi-sesim") { l: liste, L: [[ibare, bayt, saniye, hz]] } durur, dosya buna göre kesilir. Ses işlenmeden saklanır (hoca-kayit/isci.js). -->
+     ID3 etiketinde (TXXX "kendi-sesim") { l: liste ya da tur, K: işaretler, L: [[ibare, bayt, saniye, hz, kelimeler]] } durur, dosya buna göre kesilir. Ses işlenmeden saklanır (hoca-kayit/isci.js). -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f3d2e">
@@ -43,24 +45,35 @@ header{background:var(--yesil);color:#fff;padding:calc(env(safe-area-inset-top) 
 #bas{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:220px;min-height:64px;padding:8px 28px;border:0;border-radius:32px;background:#b3261e;color:#fff;font-weight:700;font-size:1.12rem}
 #bas:disabled{opacity:.6}#bas::before{content:"";width:18px;height:18px;border-radius:50%;background:#fff}.kaydeder #bas::before{border-radius:3px}
 #son{display:grid;grid-template-columns:1fr 1fr;gap:10px}#ile{grid-column:1/-1;border:0;background:var(--altin);color:#1d2a24;font-weight:700;min-height:54px}
+.se{display:flex;margin:6px 0 0 10px;padding:3px;border:1.5px solid var(--altin);border-radius:99px}.se button{flex:1;min-height:40px;border:0;border-radius:99px;background:none;color:#f3e3b5;font-weight:700}.se [aria-pressed=true]{background:var(--altin);color:#1d2a24}
+.nk .o i{background:#e98a80}
+#siK{grid-column:1/-1;min-height:44px;border:0;text-decoration:underline;text-underline-offset:3px}
+.tur #hu,.tur #tr{display:none}#me.ke{font-size:32px;line-height:1.75}#me.ke button{padding:0 5px;border:0;border-radius:10px;background:none;font:inherit;line-height:1.75}#me.ke .r{box-shadow:inset 0 -4px #2e9b72}#me.ke .s{background:var(--altin);color:#1d2a24}
+#dn{display:flex;gap:10px;margin-top:12px}#dn button{flex:1}.io{display:flex;gap:10px;margin-top:10px}.io button{flex:1}#iyi[aria-pressed=true]{background:#2e7d5b;border-color:#2e7d5b;color:#fff}#olm[aria-pressed=true]{background:#b3261e;border-color:#b3261e;color:#fff}
+#nt{display:block;width:100%;margin-top:10px;padding:10px 12px;border:1.5px solid var(--cizgi);border-radius:12px;background:var(--kart);color:inherit;font:inherit;resize:vertical}
 #bos{padding:40px 22px;text-align:center}#bos button{margin-top:16px}
 @media (max-height:620px){#me{font-size:34px}#me.uz{font-size:26px}#ay{padding-top:8px}}
 </style>
 </head>
 <body>
-<header><div class="en"><div class="sr"><button type="button" id="geri" aria-label="Geri">‹</button><h1>Sesimle düzelt<small id="say"></small></h1><button type="button" id="gon" hidden>Gönder</button></div><div class="nk" id="nk"></div></div></header>
+<header><div class="en"><div class="sr"><button type="button" id="geri" aria-label="Geri">‹</button><h1>Sesimle düzelt<small id="say"></small></h1><button type="button" id="gon" hidden>Gönder</button></div><div class="se"><button type="button" id="kL" aria-pressed="true">Kelimeler</button><button type="button" id="kT" aria-pressed="false">Dinle ve düzelt</button></div><div class="nk" id="nk"></div></div></header>
 <div id="bos" class="en"><p id="boY" role="status">Liste açılıyor…</p><button type="button" class="ik" id="boT" hidden>Yeniden dene</button></div>
 <main id="ay" class="en" hidden>
   <div class="bl"><button type="button" class="ok" id="onc" aria-label="Önceki">‹</button><strong id="ko"></strong><button type="button" class="ok" id="snr" aria-label="Sonraki">›</button></div>
   <p id="me" lang="ar" dir="rtl"></p><p id="tr"></p><p id="no"></p>
+  <div id="dy" hidden>
+    <div id="dn"></div>
+    <div class="io"><button type="button" class="ik" id="iyi" aria-pressed="false">İyi</button><button type="button" class="ik" id="olm" aria-pressed="false">Olmadı</button></div>
+    <textarea id="nt" rows="2" maxlength="500" placeholder="Not (isterseniz)" aria-label="Not"></textarea>
+  </div>
   <button type="button" class="ik" id="hu">Husarî'den ayeti dinle</button>
   <p class="kn" id="bi"></p>
 </main>
 <div id="alt" hidden><div class="en">
   <p id="du" role="status"></p><div id="ses"><i></i></div>
   <button type="button" id="bas">Kaydet</button>
-  <div id="son" hidden><button type="button" class="ik" id="din">Dinle</button><button type="button" class="ik" id="yen">Yeniden oku</button><button type="button" class="ik" id="ile">Sonraki</button></div>
+  <div id="son" hidden><button type="button" class="ik" id="din">Dinle</button><button type="button" class="ik" id="yen">Yeniden oku</button><button type="button" class="ik" id="siK" hidden>Bu kaydı sil</button><button type="button" class="ik" id="ile">Sonraki</button></div>
 </div></div>
-<script src="kayit.js?v=20261230a"></script>
+<script src="kayit.js?v=20261230b"></script>
 </body>
 </html>

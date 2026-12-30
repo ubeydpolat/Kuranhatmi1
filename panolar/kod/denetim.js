@@ -188,7 +188,7 @@ let TABAN = ""; const ornek = require("./ornek.js");
   await new Promise(r => sunucu.listen(0, "127.0.0.1", r)); TABAN = "http://127.0.0.1:" + sunucu.address().port + "/Kuranhatmi1/panolar/";
   const { chromium, devices } = require("playwright"), b = await chromium.launch({ args: ["--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"] }),   /* yakalanmayan istek olsa da dışarı çıkamaz */
      dev = devices["Pixel 7"];
-  const TEK = process.argv[2], IS = BAS.map(a => [a, { bas: 1 }]).concat(AC.map(a => [a, {}]), PANO.map(a => [a, { pano: 1 }]), PANO.concat("oku/", "kendi-sesim/").map(a => [a, { pano: 1, veri: 1, bas: 1 }]), YONETICI.map(a => [a, { pano: 1, veri: 1, yonet: 1 }])).filter(x => TEK === "yonetici" ? x[1].yonet : TEK !== "pano" || x[1].veri && !x[1].yonet && (!process.argv[3] || x[0] === process.argv[3])), top = IS.length;
+  const TEK = process.argv[2], IS = BAS.map(a => [a, { bas: 1 }]).concat(AC.map(a => [a, {}]), PANO.map(a => [a, { pano: 1 }]), PANO.concat("oku/", "kendi-sesim/", "kendi-sesim/?tur=1").map(a => [a, { pano: 1, veri: 1, bas: 1 }]), YONETICI.map(a => [a, { pano: 1, veri: 1, yonet: 1 }])).filter(x => TEK === "yonetici" ? x[1].yonet : TEK !== "pano" || x[1].veri && !x[1].yonet && (!process.argv[3] || x[0] === process.argv[3])), top = IS.length;
   await Promise.all([1, 2, 3].map(async () => { while (IS.length) { const x = IS.shift(); await sayfa(b, dev, x[0], x[1]); } }));
   await b.close(); sunucu.close();
   SORUN.forEach(s => console.log("SORUN " + s));
