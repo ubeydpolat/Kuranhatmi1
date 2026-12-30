@@ -1,4 +1,5 @@
-[{"t":"2026-12-30T23:01","y":"Ana ekranda hatim yerinin sağındaki daireye dokunup onaylayınca yer açılmadan “Okudum” diye işaretleniyor","git":"oku/"},
+[{"t": "2026-12-30T23:07", "y": "Sesli Sikke-i Tasdik'te mensucât, hayvanât, dâvâ gibi kelimeler uzatılarak okunuyor; iki kez okunan heceler düzeltildi", "git": "risale-oku/?k=sikke&s=113"},
+{"t":"2026-12-30T23:01","y":"Ana ekranda hatim yerinin sağındaki daireye dokunup onaylayınca yer açılmadan “Okudum” diye işaretleniyor","git":"oku/"},
 {"t":"2026-12-30T22:58","y":"Hafız modu okuyuşu daha yakından takip ediyor, takıldığınız yerleri sonda sesli anlatıyor","git":"kuran-oku/?iz=serbest&c=1&s=1"},
 {"t":"2026-12-30T22:56","y":"Mesajlar: birkaç soruya beklemeden art arda cevap verilebiliyor","git":"oku/#git=claude"},
 {"t":"2026-12-30T22:56","y":"Risale'de seçilen yerin manasını Claude'a sorma, cevabı sesli dinleme (yalnız yönetici)","git":"risale-oku/?k=sozler&s=6"},
