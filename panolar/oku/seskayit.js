@@ -236,7 +236,11 @@
     var ko = p.querySelector(".ko");
     if (ko) ko.onclick = function () {
       a.pause(); var git = function () { HPOkuyus2.ac({ ses: f, a: sf, b: ss, sn: d ? d.sn : 0, ad: d ? d.ad : "", mt: /kitap-kuran\./.test(d && d.kp || "") ? null : metin() }); }; if (window.HPOkuyus2) { git(); return; }
-      var x = document.createElement("script"); x.src = KOK + "okuyus.js?v=20261230e"; x.onload = git; x.onerror = function () { x.remove(); nt.textContent = "Kontrol açılamadı. İnternet bağlantınızı denetleyin."; }; document.head.appendChild(x);
+      /* değişiklik yeni açılmışken sunucu birkaç dakika eski dosyayı verebiliyor; o zaman bir kez daha istenir, yine eskiyse söylenir (30.12.2026) */
+      var SUR = "20261230f", indir = function (ek) {
+        var x = document.createElement("script"); x.src = KOK + "okuyus.js?v=" + SUR + ek; x.onerror = function () { x.remove(); nt.textContent = "Kontrol açılamadı. İnternet bağlantınızı denetleyin."; };
+        x.onload = function () { if (window.HPOkuyus2 && HPOkuyus2.V === SUR) { git(); return; } window.HPOkuyus2 = null; x.remove(); if (!ek) indir("&t=" + Date.now()); else nt.textContent = "Kontrol şu an yenileniyor. Beş on dakika sonra yeniden deneyin."; }; document.head.appendChild(x);
+      }; indir("");
     };
     var yo = p.querySelector(".yo"), yg = p.querySelector(".yg"), ik = p.querySelector(".ik"), iptal = false;
     var G = gencMi(), yetki = function (t) { if (gidiyor || !p.isConnected) return; if (p.querySelector(".yn")) return; yo.hidden = !t; if (nt.textContent === NOT || nt.textContent === NOTG) nt.textContent = t ? NOTG : NOT; };

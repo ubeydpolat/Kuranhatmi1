@@ -17,7 +17,7 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20261230e", SS = "20261230a", VS = "20261229b", VA = "20261229c", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20261230f", SS = "20261230a", VS = "20261229b", VA = "20261229c", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
@@ -288,6 +288,7 @@
           if (d.in != null) { y.textContent = "Dinleyici bir kereliğine iniyor (38 MB)…"; c.style.width = d.in * 100 + "%"; }
           if (d.ol != null) { y.textContent = d.ol > .55 ? "Uyarı çıkan yerler bir daha dinleniyor…" : "Okuyuşunuz dinleniyor…"; c.style.width = d.ol * 100 + "%"; }
           if (d.hata) olmadi(d.hata === "ses" ? "Kayıtta okuma sesi bulunamadı." : "Kontrol tamamlanamadı. İnternet bağlantınızı denetleyip yeniden deneyin.");
+          if (d.son && d.s !== V) { isci.terminate(); isci = null; olmadi("Kontrol şu an yenileniyor. Beş on dakika sonra yeniden deneyin."); return; }
           if (d.son) { sonuc = d.son; if (sonuc.uyum >= .6 && sonuc.kelime.length) { gidisYaz(KIM, sonuc); sakla(KIM, sonuc); } goster(); }
         };
         isci.postMessage({ x: z[1], ay: AY.map(function (a) { return { v: a.v, k: a.k, d: a.dua ? [] : durakli(a.y, a.k), dua: a.dua, s: a.s }; }) }, [z[1].buffer]);
@@ -340,7 +341,7 @@
       return ikiKat(hep && !Object.keys(S).length ? '<i class="rk r' + cins(L[0])[1] + '">' + A.map(harfHtml).join("") + "</i>" : E.C.map(function (c, x) { return S[x] ? '<i class="rk r' + S[x] + '">' + harfHtml(c) + "</i>" : harfHtml(c); }).join(""));
     }
     function goster() {
-      if (sonuc.uyum < .6 || !sonuc.kelime.length) { olmadi("Okunan yer bu sayfayla eşleşmedi. Sayfa " + o.a + (o.b > o.a ? "-" + o.b : "") + " açıkken, sessiz bir yerde yeniden kaydedin."); return; }
+      if (sonuc.uyum < .6 || !sonuc.kelime.length) { olmadi("Okunan yer bu sayfayla eşleşmedi. Sayfa " + o.a + (o.b > o.a ? "-" + o.b : "") + " açıkken, sessiz bir yerde yeniden kaydedin." + (YON && sonuc.duy ? '<br><small>Dinleyicinin duyduğu:</small><br><b lang="ar" dir="rtl" style="font:400 1.25rem/1.8 KuranYazi,serif">' + esc(sonuc.duy) + "</b>" : "")); return; }
       var H = {}, n = 0, G = [], ay = {}; sonuc.hata.forEach(function (h) { if (h.sv !== sv) return; var k = h.v + "/" + h.i; if (!H[k]) { H[k] = []; n++; } H[k].push(h); });
       /* bölüm düğmelerinde yer sayısı, altında renklerin anlamı */
       [].forEach.call(p.querySelectorAll(".sv button"), function (b) { var Y = {}; sonuc.hata.forEach(function (h) { if (h.sv === +b.dataset.s) Y[h.v + "/" + h.i] = 1; }); b.querySelector("b").textContent = Object.keys(Y).length || ""; });
@@ -456,5 +457,5 @@
     else if (al("hp_okuyus_bil")) basla(null, sakla(KIM));
     else { ic.innerHTML = uy + '<p style="margin-top:12px">Bakılacak bölümü seçin, sonra başlatın. İlk kullanımda 38 MB iner. Ses telefonunuzdan çıkmaz.</p><button type="button" class="an">Anladım, kontrol et</button>'; ic.querySelector(".an").onclick = function () { koy("hp_okuyus_bil", "1"); basla(); }; }
   }
-  window.HPOkuyus2 = { ac: ac };
+  window.HPOkuyus2 = { ac: ac, V: V };
 })();

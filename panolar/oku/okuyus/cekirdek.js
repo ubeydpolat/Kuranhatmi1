@@ -24,11 +24,11 @@
     for (i = 0; i < o.length; i++) o[i] = (Math.max(o[i], en - 8) + 4) / 4;
     return { v: o, n: n };
   }
-  /* ---------- nefes araları ---------- */
+  /* ---------- nefes araları ----------  (en düşük ölçü sesin kendi düzeyine göre: telefon sesi yükseltmediği için kısık okuyuşun çoğu sessizlik sanılıyordu, 30.12.2026) */
   function parcala(x) {
     var A = 160, n = Math.floor(x.length / A), e = new Float32Array(n), i, j;
     for (i = 0; i < n; i++) { var s = 0; for (j = 0; j < A; j++) { var v = x[i * A + j]; s += v * v; } e[i] = Math.sqrt(s / A); }
-    var L = Float32Array.from(e).sort(), es = Math.max(.0015, Math.min(L[Math.floor(n * .9)] * .09, L[Math.floor(n * .05)] * 3 + L[Math.floor(n * .9)] * .03)), o = [], b = -1, son = -1;
+    var L = Float32Array.from(e).sort(), es = Math.max(.0002, Math.min(.0015, L[Math.floor(n * .9)] * .06), Math.min(L[Math.floor(n * .9)] * .09, L[Math.floor(n * .05)] * 3 + L[Math.floor(n * .9)] * .03)), o = [], b = -1, son = -1;
     for (i = 0; i < n; i++) if (e[i] > es) { if (b < 0) b = i; else if (i - son > 30) { o.push([b, son]); b = i; } son = i; }
     if (b >= 0) o.push([b, son]);
     o = o.filter(function (p) { return p[1] - p[0] > 18; });
@@ -331,6 +331,6 @@
     H0.forEach(function (h) { h.v = KE[h.w].v; h.i = KE[h.w].i; delete h.w; }); H0.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
     return { hata: H0, kelime: KL, uyum: uyum };
   }
-  var X = { HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, topla: topla };
+  var X = { S: "20261230f", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, topla: topla };
   if (typeof module !== "undefined" && module.exports) module.exports = X; else G.HPOkuyus = X;
 })(typeof self !== "undefined" ? self : this);
