@@ -5,7 +5,7 @@
    "Paylaş" (herkes): telefonun paylaşma ekranı açılır, uygulama ve kişi orada seçilir (web sayfası dosyayı belli bir kişiye kendisi gönderemez).
    Kişi göndermeden ses hiçbir yere gitmez: yalnız bu telefonda (IndexedDB "hp-ses-kayit") durur. Saniye saniye yazıldığı için sayfa kapansa da
    kaybolmaz; sonraki okuma sayfasında duraklatılmış olarak çıkar. Mp3 seçildi: her telefonda çalar, parçaları uç uca eklenir.
-   hp_ses_kayit: { sn, ad: kitap, a, b: ilk ve son sayfa, z: son an, bitti, g: gönderildi, yu: yarım kalan gönderme { id, s, i: sıradaki parça, by, t }, kp: kitabın resmi, hz: örnek hızı, w: çizgi için ses yükseklikleri (0-99), wn: kaç ölçüm bir çizgi }.
+   hp_ses_kayit: { sn, ad: kitap, a, b: ilk ve son sayfa, z: son an, bitti, g: gönderildi, gy: yöneticiye ulaştı (düğme "Gönderildi" olur), yu: yarım kalan gönderme { id, s, i: sıradaki parça, by, t }, kp: kitabın resmi, hz: örnek hızı, w: çizgi için ses yükseklikleri (0-99), wn: kaç ölçüm bir çizgi }.
    hp_ses_kayit_m: { sayfa: yazısı } — Hizb, Cevşen ve Tesbihat kaydında okuyuş kontrolü için okunan sayfaların yazısı (kuran-oku: koMetin).
    HPSesKayit: { bas(), acik(): kayıt sürüyor mu (guncel.js bu sırada sayfayı yenilemez) } */
 (function () {
@@ -118,7 +118,7 @@
   }
   function surdur() {
     var c = ctx; akis.getAudioTracks()[0].enabled = true; durum = "ac";
-    if (!d) d = { sn: 0, ad: "", a: 0, b: 0, hz: ctx.sampleRate }; d.bitti = d.g = 0; taban = d.sn; enV = 0; uyari = false; yerYaz();
+    if (!d) d = { sn: 0, ad: "", a: 0, b: 0, hz: ctx.sampleRate }; d.bitti = d.g = d.gy = 0; taban = d.sn; enV = 0; uyari = false; yerYaz();
     c.resume().then(function () { if (c !== ctx) return; durum = "kay"; ciz(); if (cub) cub.querySelector(".yz").hidden = true; if (navigator.vibrate) try { navigator.vibrate(25); } catch (e) {} }, hata);
   }
   function geldi(e) {
@@ -263,7 +263,7 @@
     parcalar().then(function (L) {
       if (!L.length) { nt.textContent = "Kayıtta ses bulunamadı. Yeni kayıt yapın."; return; }
       f = new File(L, (baslik() + " (" + new Date(d.z || Date.now()).toLocaleDateString("tr-TR") + ")").replace(/[\\/:*?"<>|]+/g, " ") + ".mp3", { type: "audio/mpeg" });
-      url = URL.createObjectURL(f); a.src = url; yo.disabled = g.disabled = oy.disabled = false; if (ko) ko.disabled = false;
+      url = URL.createObjectURL(f); a.src = url; g.disabled = oy.disabled = false; yo.disabled = !!(d && d.gy); if (ko) ko.disabled = false;
     });
     var ko = p.querySelector(".ko");
     if (ko) ko.onclick = function () {
@@ -275,7 +275,9 @@
     var yo = p.querySelector(".yo"), yg = p.querySelector(".yg"), ik = p.querySelector(".ik"), iptal = false;
     var G = gencMi(), yetki = function (t) { if (gidiyor || !p.isConnected) return; if (p.querySelector(".yn")) return; yo.hidden = !t; if (nt.textContent === NOT || nt.textContent === NOTG) nt.textContent = t ? NOTG : NOT; };
     yetki(G.t); G.s.then(yetki);
-    p.ilk = p.biten; p.biten = function () { iptal = true; p.ilk(); };
+    /* ulaşınca aynı düğme yeniden "gönder" diye çıkmasın: gönderen gitmedi sanıyordu (30.12.2026) */
+    var ulasti = function () { if (!d || !d.gy) return; yo.innerHTML = BITIR + "Gönderildi"; yo.classList.add("gt"); yo.disabled = true; };
+    ulasti(); p.ilk = p.biten; p.biten = function () { iptal = true; p.ilk(); };
     yo.onclick = function () {
       a.pause(); var B = BEN(), e = document.createElement("div"), not0 = nt.textContent; e.className = "yn";
       e.innerHTML = "<p><b>Kaydınız yöneticiye gidecek.</b> İnternet üzerinden yüklenir, onu yalnız yönetici dinleyebilir. 30 gün sonra kaldırılır.</p><p>Gönderen: <b>" + esc(B.a && B.a !== B.ad ? B.a + " (" + B.ad + ")" : B.ad) + "</b></p>" +
@@ -289,7 +291,7 @@
         gidiyor = true; iptal = false; b.disabled = true; ck.hidden = false; v.textContent = "Durdur"; nt.textContent = "Bitene kadar bu ekranda kalın.";
         try { navigator.wakeLock.request("screen").then(function (x) { kil = x; if (!gidiyor) x.release(); }, function () {}); } catch (x) {}   /* ekran kararmasın */
         gonder(f, B, function (o) { ck.firstChild.style.width = Math.max(3, o * 100) + "%"; b.querySelector("span").textContent = "Gönderiliyor… %" + Math.round(o * 100); }, function () { return iptal; }).then(function () {
-          if (d) { d.g = 1; d.yu = null; yaz(); } don("✓ Kaydınız yöneticiye ulaştı. Bu kayıt, yeni kayda başlayana kadar telefonunuzda da durur."); if (navigator.vibrate) try { navigator.vibrate(25); } catch (x) {}
+          if (d) { d.g = d.gy = 1; d.yu = null; yaz(); } ulasti(); don("Kaydınız yöneticiye ulaştı, uygulamayı açınca görecek. Bu kayıt, yeni kayda başlayana kadar telefonunuzda da durur."); if (navigator.vibrate) try { navigator.vibrate(25); } catch (x) {}
         }, function (h) { don(h === "dur" ? "Gönderme durduruldu. Yeniden dokunursanız kaldığı yerden sürer." : "⚠ " + (typeof h === "string" ? h : "Gönderilemedi. Yeniden deneyin.")); }).then(function () { gidiyor = false; if (kil) kil.release().catch(function () {}); });
       };
     };
@@ -339,7 +341,7 @@
       ".skP .kt{margin:0 0 14px;padding:12px;border:1.5px solid #d9ad3f;border-radius:18px;background:var(--dB);color:var(--dY)}.skP .us{display:flex;align-items:center;gap:12px}.skP .us img{flex:none;width:52px;height:auto}.skP .us div{min-width:0}.skP .us b{display:block;font-size:1.14rem;line-height:1.25;font-weight:800;overflow-wrap:anywhere}.skP .us small{display:block;margin-top:3px;font-size:.92rem;font-weight:600;opacity:.9}" +
       ".skP .cl{display:flex;align-items:center;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(217,173,63,.5);direction:ltr}.skP .oy{flex:none;display:grid;place-items:center;width:54px;height:54px;padding:0;border:0;border-radius:50%;background:#c9a24a;color:#1d2a24;cursor:pointer}.skP .oy:disabled{opacity:.5}.skP .oy svg{width:26px;height:26px}.skP .cl time{flex:none;min-width:2.5em;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}" +
       ".skP .dl{position:relative;flex:1;min-width:0;height:44px}.skP .cg{display:flex;align-items:center;gap:2px;height:100%}.skP .cg i{flex:1;min-width:1px;border-radius:2px;background:currentColor;opacity:.32}.skP .cg i.o{background:#c8860a;opacity:1}:root[data-theme=dark] .skP .cg i.o{background:#e9be54}.skP .dl input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;touch-action:none}.skP .dl:focus-within{outline:2px solid #d9ad3f;outline-offset:3px;border-radius:6px}" +
-      ".skP .an{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:54px;margin:0 0 10px;border:2px solid #d9ad3f;border-radius:16px;background:#c9a24a;color:#1d2a24;font:800 1.08rem/1.2 system-ui,sans-serif;cursor:pointer}.skP .wa{background:#1f7a4d;color:#fff;border-color:#1f7a4d}.skP .wa svg{width:26px;height:26px}.skP .an:disabled{opacity:.5}.skP [hidden]{display:none!important}.skP .ck{height:10px;margin:0 0 12px;border:1.5px solid #d9ad3f;border-radius:6px;overflow:hidden}.skP .ck i{display:block;height:100%;width:3%;background:#c9a24a;transition:width .4s}.skP .vz{display:block;width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:14px;background:transparent;color:inherit;font:700 1rem/1.2 system-ui,sans-serif;cursor:pointer}.skP .nt{font-size:.92rem;color:var(--soft)}" +
+      ".skP .an{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:54px;margin:0 0 10px;border:2px solid #d9ad3f;border-radius:16px;background:#c9a24a;color:#1d2a24;font:800 1.08rem/1.2 system-ui,sans-serif;cursor:pointer}.skP .wa{background:#1f7a4d;color:#fff;border-color:#1f7a4d}.skP .wa svg{width:26px;height:26px}.skP .an:disabled{opacity:.5}.skP .an.gt:disabled{opacity:1;background:transparent;color:inherit;border-color:#1f7a4d}.skP .gt svg{color:#1f7a4d}.skP [hidden]{display:none!important}.skP .ck{height:10px;margin:0 0 12px;border:1.5px solid #d9ad3f;border-radius:6px;overflow:hidden}.skP .ck i{display:block;height:100%;width:3%;background:#c9a24a;transition:width .4s}.skP .vz{display:block;width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:14px;background:transparent;color:inherit;font:700 1rem/1.2 system-ui,sans-serif;cursor:pointer}.skP .nt{font-size:.92rem;color:var(--soft)}" +
       ".skP .ik{display:flex;flex-wrap:wrap;gap:8px}.skP .ik button{flex:1 1 28%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:66px;padding:8px 6px;border:1.5px solid #d9ad3f;border-radius:14px;background:var(--dB);color:var(--dY);font:700 .92rem/1.2 system-ui,sans-serif;cursor:pointer}.skP .ik .em{order:9;flex-basis:100%;flex-direction:row;min-height:50px;border-color:#c0392b;color:#c0392b}:root[data-theme=dark] .skP .ik .em{border-color:#ff9a8d;color:#ff9a8d}";
     document.head.appendChild(st);
     var kon = document.getElementById("okKon"); d = oku();
