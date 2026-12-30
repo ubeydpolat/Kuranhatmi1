@@ -2405,6 +2405,17 @@ HPTon.uygula();
     }).catch(function () {});
   }
 
+  /* Okuyuş kontrolü (oku/seskayit.js, oku/okuyus.js): Hizbü'l-Hakaik, Hizbü'l-Kur'an ve Tesbihat'ta sayfanın okunacak yazısı, sırayla (30.12.2026, kullanıcı istedi).
+     koMetin(sayfa) → [{ v: "sure:ayet", c: [cüz] } ayet · { y: yazı, n: ayet no, s: okunmasa da olur, z: tekrarlanan zikir } dua]; Kur'an okumasında yoktur, orada sayfa numarası yeter */
+  var KMT = {};
+  function kmAyet(p, v, c) { (KMT[p] = KMT[p] || []).push({ v: v, c: c }); }
+  function kmDua(p, t, ek) {
+    t.split(/[،۝\uE001\uE002\uE005﴾]| \*/).forEach(function (u, i, A) {
+      var s = /\uE004/.test(u); u = u.replace(/[{}\u200c\u0640](?!\u0654)/g, "").replace(/[^\u0621-\u065f\u0670-\u06d3\u0615\u0617\u06d6-\u06ed\u08d1-\u08de]+/g, " ").trim(); if (!/[\u0621-\u064a]/.test(u)) return;
+      var o = { y: u }; if (s) o.s = 1; for (var k in ek) o[k] = ek[k]; (KMT[p] = KMT[p] || []).push(o);
+    });
+  }
+  if (HZ || TS || q.get("hk")) window.koMetin = function (p) { return KMT[p] || []; };
   /* ===== Hizbü'l-Hakaik (Büyük Cevşen kitabı) — ?hz=1..14 =====
      Metin: ../evrad/hizb/metin.json. Paragraflar virgül (،) yerlerinden ve uzunsa birkaç kelimede bir küçük
      parçalara (“yer”) bölünür: işaret, mavi ayraç, kaldığı yer, fırlatma Kur'an'daki ayet gibi bu parçalarla çalışır. */
@@ -3016,7 +3027,7 @@ HPTon.uygula();
       .catch(function () { $("#icerik").innerHTML = '<div class="yuk">⚠ Yüklenemedi. İnternet bağlantınızı kontrol edip <a href="" onclick="location.reload();return false">yeniden deneyin</a>.</div>'; });
   }
   function cizHizb(V) {
-    var B = V.b, S = hzSatirlar(B, HZ), v = 0;
+    var B = V.b, S = hzSatirlar(B, HZ), v = 0; KMT = {};
     var b = { ad: TUM && TUMAD[HZ] ? TUMAD[HZ] : B[HZ - 1].ad, s: S.x[0][0], e: S.x[S.x.length - 1][0] };
     HZ_SIMDI = b.ad;
     HZB = S; HZX = {};
@@ -3052,12 +3063,13 @@ HPTon.uygula();
           var m = "";
           for (var n = s[1]; n <= s[2]; n++) {
             var a = HZQ[s[0] + ":" + n]; if (!a) continue;
-            v++; HZS[v] = g.p;
+            v++; HZS[v] = g.p; kmAyet(g.p, s[0] + ":" + n, s[3]);
             m += '<span class="ay' + secdeS(a) + '" data-v="' + v + '">' + bagla(vakf(lafz(hzFars(yeh(esc(a[4]))))) + (a[3] ? '\u00a0<span class="secde">۩</span>' : "") + '\u00a0<span class="no">' + arSayi(a[1]) + "</span>") + "</span> ";
           }
           parca += '<div class="metin"><span class="serit">' + m + "</span></div>"; return;
         }
         var bes = hzBes(s), nkr = !bes && (HZ === 2 || HZ === 3) && /^سُبْحَانَكَ/.test(s);
+        if (!izS && !hzHarekesiz(s)) kmDua(g.p, s);
         var cls = bes ? "besmele" : "metin" + (hzHarekesiz(s) || izS ? " osm" : "") + (nkr ? " nkr" : "");
         parca += '<div class="' + cls + '"><span class="serit">' + hzParca(s).map(function (u, j) {
           v++; HZS[v] = g.p; HZX[v] = { i: x.gi, c: x.c0 + j };
@@ -3210,7 +3222,7 @@ HPTon.uygula();
   function cizTs(B, b, Y) {
     var v = 0, ad = TS_AD = TS_VAKIT.indexOf(b.id) >= 0 ? b.ad + " tesbihatı" : b.ad, yas = Y.length > 0, gr, html = "";
     var bAd = function (x) { return TS_VAKIT.indexOf(x.id) >= 0 ? x.ad + " tesbihatı" : x.ad; };
-    HZS = {}; $("#bas").textContent = ad; document.title = ad + " · Tesbihat";
+    KMT = {}; HZS = {}; $("#bas").textContent = ad; document.title = ad + " · Tesbihat";
     if (yas) { gr = []; Y.forEach(function (a) { var g = gr[gr.length - 1]; if (!g || g.p !== a[2]) gr.push(g = { p: a[2], x: [["y", []]] }); g.x[0][1].push(a); }); gr[0].x.unshift(["s"], ["b"]); }
     else gr = tsSayfala(b.x);
     gr.forEach(function (g, gi) {
@@ -3218,6 +3230,8 @@ HPTon.uygula();
       var yaz = function (t) { return hzNo(vakf(lafz(hzFars(yeh(esc(t.replace(/ \*/g, "\uE003\uE002"))))))).replace(/\{/g, '<span class="lafz">').replace(/\}/g, "</span>"); };
       var parca = g.x.map(function (x) {
         var k = x[0];
+        if (k === "b") kmDua(g.p, "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحٖيمِ"); else if (k === "y") x[1].forEach(function (a) { kmAyet(g.p, a[0] + ":" + a[1], [22, 23]); });
+        else if (k === "k") x[1].forEach(function (a) { kmDua(g.p, a[1], { n: a[0] }); }); else if (k === "z") kmDua(g.p, x[1], { z: 1 }); else if (k === "a") x[1].forEach(function (u) { kmDua(g.p, u); });
         if (k === "s") return '<div class="sure ay" data-v="' + (HZS[.5] = g.p, .5) + '"><div class="ar">سُورَةُ يٰسٓ</div><div class="tr">Yâsîn Sûresi</div></div>';
         if (k === "l") { HZS[v + .5] = g.p; return '<div class="sure ay" data-v="' + (v + .5) + '"><div class="tr" style="font-size:1rem;font-weight:800">' + esc(x[1]) + "</div></div>"; }
         if (k === "n") return '<p class="tsN">' + esc(x[1]) + "</p>";
@@ -3318,6 +3332,7 @@ HPTon.uygula();
     }).catch(function () { $("#icerik").innerHTML = '<div class="yuk">⚠ Yüklenemedi. İnternet bağlantınızı kontrol edip <a href="" onclick="location.reload();return false">yeniden deneyin</a>.</div>'; });
   }
   function cizHK(Y, D, V) {
+    KMT = {};
     var gr = [], cur = null, s = 0;
     Y.forEach(function (x) { if (!cur || cur.p !== x[0]) { cur = { p: x[0], x: [] }; gr.push(cur); } cur.x.push(x); });
     var html = "";
@@ -3326,9 +3341,9 @@ HPTon.uygula();
       var bitir = function () { if (metin) { parca += '<div class="metin"><span class="serit">' + metin + "</span></div>"; metin = ""; } };
       g.x.forEach(function (x) {
         if (x[1] === "S") { bitir(); s = x[2]; parca += '<div class="sure"><div class="ar">سُورَةُ ' + yeh(esc(SURE[s].ar)) + '</div><div class="tr">' + esc(SURE[s].tr) + " Sûresi</div></div>"; }
-        else if (x[1] === "B") { bitir(); parca += '<div class="besmele"><span class="serit"><span class="ay" data-v="' + (s * 1000 + 0.5) + '">بِسْمِ <span class="lafz">اللّٰهِ</span> الرَّحْمٰنِ الرَّحِيمِ</span></span></div>'; }
-        else if (x[1] === "F") metin += '<span class="ay" data-v="' + (x[3] * 1000 + x[4]) + '">' + vakf(lafz(hzFars(yeh(esc(x[2]))))) + "</span> ";
-        else { var a = D[x[1] + ":" + x[2]]; if (a) metin += ayHtml(a, false); s = x[1]; }
+        else if (x[1] === "B") { bitir(); kmDua(g.p, "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحٖيمِ"); parca += '<div class="besmele"><span class="serit"><span class="ay" data-v="' + (s * 1000 + 0.5) + '">بِسْمِ <span class="lafz">اللّٰهِ</span> الرَّحْمٰنِ الرَّحِيمِ</span></span></div>'; }
+        else if (x[1] === "F") kmDua(g.p, x[2], { n: x[4] }), metin += '<span class="ay" data-v="' + (x[3] * 1000 + x[4]) + '">' + vakf(lafz(hzFars(yeh(esc(x[2]))))) + "</span> ";
+        else { var a = D[x[1] + ":" + x[2]]; if (a) { metin += ayHtml(a, false); kmAyet(g.p, x[1] + ":" + x[2], [x[3]]); } s = x[1]; }
         if (s && SURE[s] && ad.indexOf(SURE[s].tr) < 0) ad.push(SURE[s].tr);
       });
       bitir();
@@ -4379,7 +4394,7 @@ HPTon.uygula();
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261229t";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/bildirim.js?v=20261229b"></script>
 <script src="dinle.js?v=20261230b"></script>
-<script src="../oku/seskayit.js?v=20261230b"></script>
+<script src="../oku/seskayit.js?v=20261230c"></script>
 <script src="../oku/guncel.js?v=20261229y"></script>
 </body>
 </html>

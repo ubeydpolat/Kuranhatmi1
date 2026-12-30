@@ -6,6 +6,7 @@
    Kişi göndermeden ses hiçbir yere gitmez: yalnız bu telefonda (IndexedDB "hp-ses-kayit") durur. Saniye saniye yazıldığı için sayfa kapansa da
    kaybolmaz; sonraki okuma sayfasında duraklatılmış olarak çıkar. Mp3 seçildi: her telefonda çalar, parçaları uç uca eklenir.
    hp_ses_kayit: { sn, ad: kitap, a, b: ilk ve son sayfa, z: son an, bitti, g: gönderildi, yu: yarım kalan gönderme { id, s, i: sıradaki parça, by, t }, kp: kitabın resmi, hz: örnek hızı, w: çizgi için ses yükseklikleri (0-99), wn: kaç ölçüm bir çizgi }.
+   hp_ses_kayit_m: { sayfa: yazısı } — Hizb, Cevşen ve Tesbihat kaydında okuyuş kontrolü için okunan sayfaların yazısı (kuran-oku: koMetin).
    HPSesKayit: { bas(), acik(): kayıt sürüyor mu (guncel.js bu sırada sayfayı yenilemez) } */
 (function () {
   "use strict";
@@ -30,7 +31,7 @@
   }
   function ekle(b) { yazma = yazma.then(function () { return depo("readwrite", function (s) { return s.add(b); }); }).catch(function () { yedek.push(b); }); }   /* telefona yazılamazsa (yer yok, gizli pencere) sayfa açık kaldıkça bellekte */
   function parcalar() { return yazma.then(function () { return depo("readonly", function (s) { return s.getAll(); }); }).catch(function () { return []; }).then(function (L) { return (L || []).concat(yedek); }); }
-  function sil() { d = null; yedek = []; koy(AD, null); yazma = yazma.then(function () { return depo("readwrite", function (s) { return s.clear(); }); }).catch(function () {}); return yazma; }
+  function sil() { d = null; yedek = []; koy(AD, null); koy(AD + "_m", null); yazma = yazma.then(function () { return depo("readwrite", function (s) { return s.clear(); }); }).catch(function () {}); return yazma; }
   function yaz() { if (d) { d.z = Date.now(); koy(AD, JSON.stringify(d)); } }
 
   /* ---------- nerede okunuyor ---------- */
@@ -42,9 +43,16 @@
     if (RIS) return { ad: document.title.trim(), n: n };   /* Osmanlıca kitapta başlık Osmanlıca yazılıdır; dosya adında Latincesi durur */
     return { ad: b ? b.textContent.replace(/[▾▼⌄]/g, "").replace(/\s+/g, " ").trim() : "", n: n };
   }
+  var metinSon = 0;
   function yerYaz() {
     if (!d) return; var y = yer(); if (!d.ad) { d.ad = y.ad; d.kp = resim(); }
-    if (y.n && y.ad === d.ad) { if (!d.a) d.a = y.n; d.b = y.n; }
+    if (y.n && y.ad === d.ad) { if (!d.a) d.a = y.n; d.b = y.n; metinYaz(); }
+  }
+  function metin() { try { return JSON.parse(al(AD + "_m")); } catch (e) { return null; } }
+  function metinYaz() {   /* okunan sayfaların yazısı; kontrol en çok 10 dakika dinlediği için 40 sayfa yeter */
+    if (!window.koMetin) return; var M = null, yeni = false;
+    for (var p = Math.min(d.a, d.b), n = 0; p <= Math.max(d.a, d.b) && n < 40; p++, n++) { if (p === metinSon) continue; M = M || metin() || {}; if (M[p]) continue; var L = koMetin(p); if (L.length) { M[p] = L; yeni = true; } }
+    metinSon = d.b; if (yeni) koy(AD + "_m", JSON.stringify(M));
   }
   function baslik() { var a = Math.min(d.a, d.b), b = Math.max(d.a, d.b); return (d.ad || "Okuma") + (d.a ? " s. " + (a === b ? a : a + "-" + b) : ""); }
 
@@ -155,8 +163,8 @@
       '<button type="button" class="an">' + MIK + "Kayda başla</button>");
     p.querySelector(".an").onclick = function () { koy("hp_ses_kayit_bil", "1"); p.kapat(); kaydet(); };
   }
-  /* okuyuş kontrolü (okuyus.js): yalnız Kur'an kaydında (30.12.2026: bütün okuyucularda) */
-  function KONTROL() { return !!(d && (d.a || yer().n) && /kitap-kuran\./.test(d.kp || "")); }
+  /* okuyuş kontrolü (okuyus.js): Kur'an ve Hizbü'l-Kur'an kaydında bütün okuyucularda; Hizbü'l-Hakaik (Cevşen) ve Tesbihat'ta şimdilik yalnız yöneticide (hp_key), dualarda insan sesiyle denenmedi */
+  function KONTROL() { var k = d && d.kp || ""; return !!(d && (/kitap-kuran\./.test(k) ? d.a || yer().n : (/kitap-hizbk\./.test(k) || al("hp_key") && /kitap-(hizb|tesbihat)\./.test(k)) && d.a && metin())); }
   /* ---------- uygulamanın içinden yöneticiye gönderme ---------- */
   var API = function () { return (window.HP_APILER || [])[0] || "https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec"; }, PARCA = 1499904;   /* 288 baytlık mp3 karelerinin katı */
   function BEN() { var a = al("hp_oku_ad"), k = null; if (a) return { ad: a, a: al("hp_oku_a") || "" }; try { k = JSON.parse(al("hp_ya_kim")); } catch (e) {} return { ad: k && k.ad ? String(k.ad) : "", a: "" }; }   /* mesaj.js ile aynı */
@@ -227,8 +235,8 @@
     });
     var ko = p.querySelector(".ko");
     if (ko) ko.onclick = function () {
-      a.pause(); var git = function () { HPOkuyus2.ac({ ses: f, a: sf, b: ss, sn: d ? d.sn : 0 }); }; if (window.HPOkuyus2) { git(); return; }
-      var x = document.createElement("script"); x.src = KOK + "okuyus.js?v=20261230a"; x.onload = git; x.onerror = function () { x.remove(); nt.textContent = "Kontrol açılamadı. İnternet bağlantınızı denetleyin."; }; document.head.appendChild(x);
+      a.pause(); var git = function () { HPOkuyus2.ac({ ses: f, a: sf, b: ss, sn: d ? d.sn : 0, ad: d ? d.ad : "", mt: /kitap-kuran\./.test(d && d.kp || "") ? null : metin() }); }; if (window.HPOkuyus2) { git(); return; }
+      var x = document.createElement("script"); x.src = KOK + "okuyus.js?v=20261230e"; x.onload = git; x.onerror = function () { x.remove(); nt.textContent = "Kontrol açılamadı. İnternet bağlantınızı denetleyin."; }; document.head.appendChild(x);
     };
     var yo = p.querySelector(".yo"), yg = p.querySelector(".yg"), ik = p.querySelector(".ik"), iptal = false;
     var G = gencMi(), yetki = function (t) { if (gidiyor || !p.isConnected) return; if (p.querySelector(".yn")) return; yo.hidden = !t; if (nt.textContent === NOT || nt.textContent === NOTG) nt.textContent = t ? NOTG : NOT; };
