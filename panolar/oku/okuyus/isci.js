@@ -1,7 +1,7 @@
 /* Okuyuş kontrolü – arka plan (2026-12-29): kaydı telefonun içinde dinler, hiçbir yere göndermez. okuyus.js başlatır.
    Dinleyici: HisnLabs Tajweed v2 (Apache-2.0), obadx/quran-muaalem'den türetilmiş (Quran Muaalem License). Çalıştıran: onnxruntime-web (MIT).
    Gelen: { x: 16 kHz tek kanal ses, ay: [{ v, k }] } · Giden: { in: 0-1 iniyor } · { ol: 0-1 dinleniyor } · { son: sonuç } · { hata } */
-importScripts("ort.js?v=1", "cekirdek.js?v=20261229k");
+importScripts("ort.js?v=1", "cekirdek.js?v=20261229l");
 var C = self.HPOkuyus, otr = null;
 function al(ad, boy, bas, pay) {   /* büyük dosyalar bir kez iner, telefonda durur */
   var kap = self.caches ? caches.open("hp-okuyus").catch(function () { return null; }) : Promise.resolve(null);
@@ -29,7 +29,7 @@ onmessage = function (e) {
     var dinle = function (x, p) {
       var m = C.mel(C.hazirla(x, p));
       return s.run({ mel: new self.ort.Tensor("float32", m.v, [1, 80, m.n]), riwaya: new self.ort.Tensor("int64", BigInt64Array.from([BigInt(0)]), [1]) }).then(function (y) {
-        var o = y.logprobs; return { d: C.coz(o.data, o.dims[1]), lp: o.data, T: o.dims[1], bas: p.a / 16000, bitisik: p.bitisik };
+        var o = y.logprobs; return { d: C.coz(o.data, o.dims[1]), lp: o.data, T: o.dims[1], bas: p.a / 16000, bitisik: p.bitisik, e: C.duzey(x, p) };
       });
     };
     var hepsi = function (n, is, bas, pay) { var i = 0, O = []; return (function sira() { if (i >= n) return O; return Promise.resolve(is(i)).then(function (o) { O.push(o); i++; postMessage({ ol: bas + pay * i / n }); return sira(); }); })(); };

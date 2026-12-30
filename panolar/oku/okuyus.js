@@ -17,7 +17,7 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20261229o", SS = "20261229n", VS = "20261229b", VA = "20261229c", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20261229p", SS = "20261229p", VS = "20261229b", VA = "20261229c", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
@@ -418,7 +418,7 @@
           (L.length ? '<button type="button" data-c="d">Doğru uyarı</button><button type="button" data-c="y">Yanlış uyarı</button>' : '<button type="button" data-c="k">Burada hatam vardı, kaçırdı</button>') + "</div>" : ""); kt.hidden = false;
         var t = aralik(g[2], L); if (!t) kt.querySelector(".dn").hidden = true;
         var sy = kt.querySelector(".sy"); if (sy) sy.onclick = function () { var B = [].slice.call(ic.querySelectorAll(".mt button.uy1")), y = B.filter(function (x) { return +x.dataset.n > +b.dataset.n; })[0] || B[0]; y.click(); };
-        var ozet = function () { return g[1] + (L.length ? " · " + L.map(function (h) { return h.sv + " " + h.tur + " " + (h.ol || "-") + ">" + (h.du || "-") + " " + h.f; }).join("; ") : g[2].du ? " · duyduğu: " + g[2].du : "") + (sonuc.eski ? " · eski sonuç" : " · " + SS); };
+        var ozet = function () { return g[1] + (L.length ? " · " + L.map(function (h) { return h.sv + " " + h.tur + " " + (h.ol || "-") + ">" + (h.du || "-") + " " + h.f; }).join("; ") : g[2].du ? " · duyduğu: " + g[2].du + (g[2].ya ? " · küçük farklar: " + g[2].ya.slice(0, 6).join(", ") : "") : "") + (sonuc.eski ? " · eski sonuç" : " · " + SS); };
         yaziKutusu(kt, gk, ozet, L.length ? "Bu yanlış hakkında Claude'a yazın…" : "Bu kelime hakkında Claude'a yazın…");
         var isle = function () { var v = geri(gk); [].forEach.call(kt.querySelectorAll(".gb button"), function (x) { x.setAttribute("aria-pressed", !!v && v.c === x.dataset.c); }); b.classList.toggle("yn", !!v && v.c === "y"); b.classList.toggle("kc", !!v && v.c === "k"); gonderCiz(); };
         if (YON) kt.querySelector(".gb").onclick = function (e) {
