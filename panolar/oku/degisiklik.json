@@ -1,4 +1,5 @@
-[{"t": "2026-12-31T01:20", "y": "Sesli Sözler, Mektubat ve Lem'alar'da ayetler yeni okunuşuyla: daha doğal, uzatmaları yerinde, durulmayacak yerde bölünmüyor", "git": "risale-oku/?k=sozler&s=419"},
+[{"t":"2026-12-31T01:33","y":"Okuyuş kontrolü: dinleme düğmeleri durdurulabiliyor, iki kelime arasındaki hata tek sayılıp birlikte gösteriliyor, dış sesler eleniyor","git":"kuran-oku/?iz=serbest&c=1&s=1"},
+{"t": "2026-12-31T01:20", "y": "Sesli Sözler, Mektubat ve Lem'alar'da ayetler yeni okunuşuyla: daha doğal, uzatmaları yerinde, durulmayacak yerde bölünmüyor", "git": "risale-oku/?k=sozler&s=419"},
 {"t":"2026-12-31T00:46","y":"Hafız modu ve Kontrol modu: anlatılan kelime yerinden büyüyor; hafız modunda hatırlatma yapılan yerler de öncesiyle birlikte anlatılıyor","git":"kuran-oku/?iz=serbest&c=30&s=584"},
 {"t": "2026-12-31T00:36", "y": "Kaydırma çubuğuyla gezerken sayfa numarasının solunda bölüm adı da yazıyor; Kur'an'da sûre ve cüz", "git": "risale-oku/?k=sozler&s=517"},
 {"t": "2026-12-31T00:36", "y": "Haftalık ve aylık cüz istenirse günlere bölünüyor: her gün o günün sayfaları görünür (☰ Menü → Ayarlar → Günlere böl)", "git": "oku/#git=gunbol"},
