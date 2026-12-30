@@ -132,13 +132,13 @@
     l.addEventListener("contextmenu", function (e) { var b = bul(e); if (!b || e.target.closest("a")) return; e.preventDefault(); ac(b); });
   }
   /* konuşma balonları; L: [{ g: 1 okuyucudan, 0 yöneticiden, t, m, u, o, yn: ulaştığı şimdi öğrenildi }], ben: bakan kişinin tarafı (g).
-     Kendi balonunda ✓ gönderildi, yöneticide ayrıca ✓✓ ulaştı, renkli ✓✓ okudu; data-s: L'deki sırası. x.ses: okuyucunun ses kaydı; dinleme düğmesini yazismalar.js boş .sesB kutusuna koyar */
+     Kendi balonunda ✓ gönderildi, yöneticide ayrıca ✓✓ ulaştı, renkli ✓✓ okudu; data-s: L'deki sırası. x.ses: okuyucunun ses kaydı; dinleme düğmesini yazismalar.js boş .sesB kutusuna, okuyuş kontrolü işaretlerini (x.isr) .isrB kutusuna koyar */
   function balonlar(L, ben) {
     var gun = "", h = "", F = window.HPMesajKart && HPMesajKart.linkli;
     L.forEach(function (x, i) {
       var z = new Date(x.t), g = z.toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long" }), b = x.g === ben;
       if (g !== gun) { gun = g; h += '<p class="blG">' + esc(g) + "</p>"; }
-      h += '<div class="bln' + (b ? " b" : "") + '"' + (b ? ' data-s="' + i + '"' : "") + ">" + (F ? F(x.m) : esc(x.m)) + (x.ses ? '<div class="sesB" data-i="' + i + '"></div>' : "") + "<small>" + z.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) + (b ? tik(x) : "") + "</small></div>";
+      h += '<div class="bln' + (b ? " b" : "") + '"' + (b ? ' data-s="' + i + '"' : "") + ">" + (F ? F(x.m) : esc(x.m)) + (x.ses || x.isr ? '<div class="' + (x.ses ? "sesB" : "isrB") + '" data-i="' + i + '"></div>' : "") + "<small>" + z.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) + (b ? tik(x) : "") + "</small></div>";
     });
     return h;
   }
