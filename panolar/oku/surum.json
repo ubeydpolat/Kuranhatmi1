@@ -1,4 +1,4 @@
-{"son": "1.0.8", "play": ["1.0.3", "1.0.8"], "yeni": {
+{"son": "1.0.11", "play": ["1.0.3", "1.0.8", "1.0.11"], "yeni": {
 "1.0.6": ["Telefonun ana ekranına Namaz Vakti etiketi (widget) konabiliyor: vakitler ve kalan süre", "Telefonun ana ekranına Okuma Yerim etiketi konabiliyor: hatimdeki yeriniz, dokununca açılır"],
 "1.0.7": ["Risale'de seçtiğiniz işaretler Okuma Yerim etiketinde de çıkıyor"],
 "1.0.8": ["Uygulama konumu yalnız yaklaşık olarak istiyor"],

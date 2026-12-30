@@ -291,7 +291,7 @@
       /* kendisi için: okuyucu bu telefonda kayıtlı olur, normal okuma sayfası (okuma yerleri) güncel yerlerle açılır */
       if (!kayitli() && !sadeceHk) { LSs("hp_oku_ad", j.ad); LSs("hp_oku_a", j.a || ""); if (j.t) LSs("hp_oku_t", j.t); }
       if (sadeceHk && !kayitli() && !LSg("hp_ya_kim") && k.tel) LSs("hp_ya_kim", JSON.stringify({ ad: k.ad, tel: k.tel }));
-      LSs("hp_oku_kayitsiz", null);
+      LSs("hp_oku_kayitsiz", null); LSs("hp_ky_kal", null);
       try { sessionStorage.removeItem("hp_ky_oturum"); } catch (e) {}
       /* sunucu kişinin yerlerini de verdiyse liste hemen açılır (okuma dizini gecikse de) */
       LSs("hp_oku_link", Array.isArray(j.L) && j.L.length ? linkYap(j.ad, j.L) : null);
