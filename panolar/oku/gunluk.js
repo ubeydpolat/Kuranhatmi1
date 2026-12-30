@@ -114,6 +114,7 @@
     return L;
   }
   /* üstteki şerit (kitap.js) için: önceki günlerin okunmamış yerleri, en yenisi üstte */
+  window.HPKacan = kacan;   /* okudum.js */
   window.HPKalan = function () { var x = yerler().filter(function (y) { return y.id === "y:kalan"; })[0]; return x ? x.R : []; };
   (function () { var ku = document.getElementById("kUyari"); if (ku) ku.remove(); })();   /* şerit bu dosyadan önce çizildiyse yenilenir */
   function ortaklar(O) {
