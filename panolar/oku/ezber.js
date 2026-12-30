@@ -8,7 +8,7 @@
 (function () {
   "use strict";
   if (window.HPEzber || !window.koAyet) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20261230c", OV = "20261230q", kok = document.documentElement;
+  var KOK = new URL("./", document.currentScript.src).href, V = "20261230e", OV = "20261230s", kok = document.documentElement;
   var al = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var destek = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioContext && window.AudioWorkletNode && window.Worker && window.CSS && CSS.highlights && window.Highlight);
   var simd = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };
@@ -33,7 +33,7 @@
   function ipucu(t) { if (window.koIpucu) koIpucu(t); }
 
   /* ---------- yer ---------- */
-  function sayfaEl() { var L = document.querySelectorAll("#icerik > .sayfa"), o = innerHeight / 2, e = null, yk = o; for (var i = 0; i < L.length; i++) { var r = L[i].getBoundingClientRect(), u = r.top > o ? r.top - o : r.bottom <= o ? o - r.bottom + 1 : 0; if (r.height && u < yk) { e = L[i]; yk = u; } } return e; }   /* orta iki sayfanın arasındaysa en yakını */
+  function sayfaEl() { var L = document.querySelectorAll("#icerik > .sayfa"), o = innerHeight / 2, y = null, uz = 1e9; for (var i = 0; i < L.length; i++) { var r = L[i].getBoundingClientRect(), q = Math.max(r.top - o, o - r.bottom, 0); if (r.height && q < uz) { uz = q; y = L[i]; } } return y; }
   function anahtar(no) { return Math.floor(no / 1000) + ":" + no % 1000; }
   function noOf(v) { var x = v.split(":"); return +x[0] * 1000 + +x[1]; }
   function ayEl(v) { return document.querySelector('#icerik > .sayfa .ay[data-v="' + noOf(v) + '"]'); }

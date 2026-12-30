@@ -1,4 +1,6 @@
-[{"t": "2026-12-30T20:57", "y": "Kontrol modu: yanlışı olmayan başlığa dokununca öbür yanlışların rengi gizlenmiyor", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
+[{"t": "2026-12-30T21:19", "y": "Kur'an'da mikrofona dokununca Hafız modu / Kontrol modu seçimi bazen çıkmıyordu, düzeltildi", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
+{"t":"2026-12-30T21:18","y":"Kur'an'da geriye çevirince önceki cüze geçiliyor","git":"kuran-oku/?c=23&iz=serbest"},
+{"t": "2026-12-30T20:57", "y": "Kontrol modu: yanlışı olmayan başlığa dokununca öbür yanlışların rengi gizlenmiyor", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2026-12-30T20:58", "y": "Kur'an'da Hafız modu (ilk deneme, yalnız yönetici): ezberden okurken takip, yanlışta bip ve doğrusu, durunca hatırlatma", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
 {"t":"2026-12-30T20:48","y":"Kontrol modu: tecvid isteğe bağlı oldu, sesli anlatımın geçiş ve bitiş sözleri yenilendi","git":"kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2026-12-30T20:22", "y": "Kontrol modu: bitmiş kayda \"Devam et\" deyince de yanlışlar okurken işaretlenir", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
