@@ -1,4 +1,5 @@
-[{"t":"2026-12-30T23:38","y":"Hafız modu: sesli anlatma yalnız hataları kendi sesinizle ve doğrusuyla anlatıyor; her yere Doğru, Yanlış ve not kalemi","git":"kuran-oku/?iz=serbest&c=30"},
+[{"t":"2026-12-30T23:43","y":"Satır kaydırırken yanlışlıkla sayfa çevrilmesi azaltıldı","git":"kuran-oku/?c=30"},
+{"t":"2026-12-30T23:38","y":"Hafız modu: sesli anlatma yalnız hataları kendi sesinizle ve doğrusuyla anlatıyor; her yere Doğru, Yanlış ve not kalemi","git":"kuran-oku/?iz=serbest&c=30"},
 {"t":"2026-12-30T23:07","y":"Gençler özeti: önce okuduğu tahmin edilenler, sonra “Okudum” diyenler, sonra hareketsiz olanlar","git":"oku/#git=bildirimler"},
 {"t": "2026-12-30T23:07", "y": "Sesli Sikke-i Tasdik'te mensucât, hayvanât, dâvâ gibi kelimeler uzatılarak okunuyor; iki kez okunan heceler düzeltildi", "git": "risale-oku/?k=sikke&s=113"},
 {"t":"2026-12-30T23:01","y":"Ana ekranda hatim yerinin sağındaki daireye dokunup onaylayınca yer açılmadan “Okudum” diye işaretleniyor","git":"oku/"},
