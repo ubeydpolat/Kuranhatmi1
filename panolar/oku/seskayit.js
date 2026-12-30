@@ -318,8 +318,9 @@
   function basla() { if (KUR()) { if (al("hp_kontrol_bil")) kontrol(); else ilkK(); } else if (!al("hp_ses_kayit_bil")) ilk(); else kaydet(); }
 
   /* mikrofon düğmesi */
-  function bas() {
-    if (durum) return;
+  function bas(kontrolle) {
+    if (durum || window.HPEzber && HPEzber.acik()) return;
+    if (kontrolle !== 1 && window.HPEzber && HPEzber.sec && KUR()) { HPEzber.sec(function () { bas(1); }); return; }   /* hafız modu (ezber.js) */
     if (!destek) { ipucu("Bu tarayıcıda ses kaydedilemiyor. Uygulamayı Chrome ya da Safari ile açın."); return; }
     d = d || oku();
     if (d && d.bitti && (!d.g || KONTROL())) pencere();   /* paylaşılmış Kur'an kaydı da kontrol edilebilsin (yalnız yönetici) */
@@ -352,6 +353,6 @@
     if (window.HPSes && destek) HPSes.al().addEventListener("play", function () { if (durum === "kay") duraklat("Sesli okuma başladı, kaydınız duraklatıldı."); });
   }
   addEventListener("pagehide", function () { if (durum === "kay") duraklat(); });
-  window.HPSesKayit = { bas: bas, acik: function () { return !!durum || gidiyor; } };
+  window.HPSesKayit = { bas: bas, acik: function () { return !!durum || gidiyor || !!(window.HPEzber && HPEzber.acik()); } };
   if (document.getElementById("okKon")) kur(); else document.addEventListener("DOMContentLoaded", kur);
 })();
