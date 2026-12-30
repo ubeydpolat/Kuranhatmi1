@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20261230u", SS = "20261230b", VS = "20261229b", VA = "20261230c", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20261230v", SS = "20261230b", VS = "20261229b", VA = "20261230c", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
@@ -169,11 +169,16 @@
   }
 
   /* ---------- tekrar okuma: tek kelimede beklenen ses. Komşusuna bağlı kaide (ihfa, idgam, kelimeler arası med, vasıl) tek başına duyulmaz, o zaman komşu kelimeyle birlikte okutulur ---------- */
-  function tekrarYeri(a, i) {   /* a: { k: sesler, W: yazılar } → { W: okunacak yazılar, k: sesler, h: aranan kelimenin sırası, e: başa eklenen ses sayısı } */
+  function tekrarYeri(a, i, once) {   /* a: { k: sesler, W: yazılar }, once: bir önceki kelimeyle birlikte (hafız modu) → { W: okunacak yazılar, k: sesler, h: aranan kelimenin sırası, e: başa eklenen ses sayısı } */
     var k = a.k[i], w = a.W[i], x = i, y = i, e = 0, vasil = /^[اٱ](?![َُِٓ])/.test(w) && !/^ء/.test(k), al = vasil && /^[اٱ]ل/.test(w);
     if (vasil && !al || !vasil && /^([ب-ي])\1/.test(k)) { x = i - 1; while (x > 0 && !a.k[x]) x--; if (x < 0 || !a.k[x]) x = i; }
+    if (once) {   /* baştaki kelime de tek başına başlanabilir olsun: vasıl hemzesi ya da önceki nundan gelen idgamla başlıyorsa bir kelime daha geriden */
+      var geri = function (j) { do j--; while (j > 0 && !a.k[j]); return j >= 0 && a.k[j] ? j : -1; }, vs = function (j) { return /^[اٱ](?![َُِٓ])/.test(a.W[j]) && !/^ء/.test(a.k[j]); }, j = x === i ? geri(i) : x, n = 0; if (j >= 0) x = j;
+      while (n++ < 2 && (vs(x) ? !/^[اٱ]ل/.test(a.W[x]) : /^([ب-ي])\1/.test(a.k[x])) && (j = geri(x)) >= 0) x = j;
+      vasil = vs(x); al = vasil && /^[اٱ]ل/.test(a.W[x]);
+    }
     if (i < a.k.length - 1 && (/([نً-ٍ])[ْۙۚۖۗۜ]?$/.test(w) && /^([يومنلر])\1/.test(a.k[i + 1] || "") || /(([اۥۦنم])\2\2|[ں۾]|([ب-ي])\3)$/.test(k))) { y = i + 1; while (y < a.k.length - 1 && !a.k[y]) y++; }
-    var K = a.k.slice(x, y + 1); if (x === i && vasil) { K[0] = (al ? "ءَ" : "ءِ") + K[0]; e = 2; }
+    var K = a.k.slice(x, y + 1); if ((once || x === i) && vasil) { K[0] = (al ? "ءَ" : "ءِ") + K[0]; e = 2; }
     if (y < a.k.length - 1) K[K.length - 1] = K[K.length - 1].replace(/([اۥۦ])\1+$/, "$1$1");   /* durunca sondaki uzun harf iki hareke */
     return { W: a.W.slice(x, y + 1), k: K, h: i - x, e: e };
   }
@@ -625,5 +630,5 @@
       kapat: function () { if (bitti) return; bitti = true; bag = null; document.removeEventListener("click", dokun, true); clearInterval(z); u.remove(); kok.classList.remove("kmA", "kmS"); if (boyar) ["km0", "km1", "km2", "km3", "km4", "kh1", "kh2", "kh3", "kh4", "kms"].forEach(function (k) { CSS.highlights.delete(k); }); if (tam && !kok.classList.contains("tamS")) koTamCevir(); else if (kay && scrollY > 0) scrollBy({ top: kay, behavior: "instant" }); }
     }); return CIK;
   }
-  window.HPOkuyus2 = { ac: ac, canli: canli, V: V, ez: { kelimeler: kelimeler, ayetler: ayetler, durakli: durakli, acikla: acikla, hoca: hoca, hocaAd: function () { return HOCALAR[HI][1]; }, UYARI: UYARI, UYARI_AR: UYARI_AR } };   /* ez: hafız modu (ezber.js) */
+  window.HPOkuyus2 = { ac: ac, canli: canli, V: V, ez: { kelimeler: kelimeler, ayetler: ayetler, durakli: durakli, acikla: acikla, cumleler: cumleler, tekrarYeri: tekrarYeri, dinleyen: dinleyen, cozSes: cozSes, isci: function () { return new Worker(KOK + "okuyus/isci.js?v=" + V); }, hoca: hoca, hocaAd: function () { return HOCALAR[HI][1]; }, UYARI: UYARI, UYARI_AR: UYARI_AR } };   /* ez: hafız modu (ezber.js) */
 })();
