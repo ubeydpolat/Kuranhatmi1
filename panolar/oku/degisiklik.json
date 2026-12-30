@@ -1,4 +1,5 @@
-[{"t": "2026-12-30T21:46", "y": "Kontrol modu: sondaki konuşma kısaldı ve tabiîleşti, yavaş telefonda işaretler geriden gelmiyor", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
+[{"t": "2026-12-30T21:51", "y": "Hafız modu: sayfanın hoca sesi okuma başlarken iniyor, internet kesilse de sesli hatırlatıyor (yalnız yönetici)", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
+{"t": "2026-12-30T21:46", "y": "Kontrol modu: sondaki konuşma kısaldı ve tabiîleşti, yavaş telefonda işaretler geriden gelmiyor", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2026-12-30T21:43", "y": "Sesimle düzelt'te açılan ayet birdenbire başkasıyla değişmiyor; yenileri düğmeyle açılıyor", "git": "kendi-sesim/?tur=1"},
 {"t":"2026-12-30T21:41","y":"Kur'an'da “Kaldığınız yer” kutusu iki cüzün arasından kalktı, altta çıkıyor ve hangi sayfaya gidileceğini söylüyor","git":"kuran-oku/?c=30&iz=serbest"},
 {"t": "2026-12-30T21:41", "y": "Hafız modu: hızlı okuyana yetişiyor, takılınca hemen sonraki iki kelimeyi hatırlatıyor, boş yere daha az bip çalıyor (yalnız yönetici)", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
