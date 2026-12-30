@@ -1,7 +1,7 @@
 /* Hatim Panoları – okuma ölçümü ("Gençler" sayfası, yonetici.js)
  * Yalnız yöneticinin Gençler listesine eklediği kişide çalışır: sunucuya "bu kişi listede mi" diye sorulur (en çok 3 saatte bir),
  * listede değilse hiçbir şey ölçülmez ve gönderilmez. Listedekiler için bir yer okunurken yalnız şunlar tutulur:
- *   etkin süre, hareketsiz süre (HAREKET sn dokunulmazsa gerisi), sayfadan çıkıp dönme sayısı ve dışarıda geçen süre,
+ *   etkin süre, hareketsiz süre (HAREKET sn dokunulmazsa gerisi; ses kaydı sürerken sayılmaz), sayfadan çıkıp dönme sayısı ve dışarıda geçen süre,
  *   her sayfada kalınan süre, sona varıldı mı, "Okudum" işareti. Çıkınca hangi uygulamaya geçildiği bilinemez.
  * Aynı ölçüm aile takibi açık olan telefonda da çalışır (oku/aile.js: HPAile.olcum); o kişi Gençler listesinde değilse gencOlcum gönderilmez.
  * Kullanım: HPTakip(function () { return { pano, y (yer kimliği), yer (adı), gs, ge (dönemin ilk ve son günü), ok } | null }, sayfaOgeleri, linkteki ad) */
@@ -71,6 +71,7 @@
         if (!O || O.x.y !== x.y || O.x.pano !== x.pano) { if (O) yolla(); ac(x); }
         O.x = x;
         if (window.HPSure && HPSure.okunuyor && !HPSure.okunuyor()) return;   /* açık pencere, mesaj yazma: okuma da hareketsizlik de sayılmaz */
+        if (window.HPSesKayit && HPSesKayit.kay()) son = simdi;   /* sesini kaydederek okuyor: dokunmasa da okuma sayılır */
         if ((simdi - son) / 1000 > HAREKET) { O.h += dt; return; }
         O.a += dt;
         var S = sayfa(x); if (!S.length) return;
