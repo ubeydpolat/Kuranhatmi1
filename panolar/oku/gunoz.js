@@ -3,6 +3,7 @@
    Gençler başlangıçta açıktır (yönetici kapatabilir), Aile takibi kapalıdır.
    Saat AKSAM'dan sonra o günün, daha önce ise dünün özeti çıkar. Uygulama açılınca (ya da uygulamaya dönülünce) altta küçük bir bildirim görünür:
    dokununca içerik penceresi açılır, ✕ açmadan kapatır. İkisinde de o günün bildirimi bir daha çıkmaz; dokunulmazsa sonraki açılışta yine görünür.
+   Gençler özeti ayrıca 🔔 Bildirimler'e düşer ve orada durur (yonetici.js: raporAl, gunRapor).
    İçerik: yonetici.js gencOzet, aile.js gunOzet → { alt, h, dugme, git }; gösterilecek bir şey yoksa null.
    Günlük kart, pencere ya da başka sayfa açıkken görünmez; "Yenilik uygulandı" haberi (guncel.js #hpGuncel) varsa onun üstünde durur.
    hp_gunoz: { genc: 1|0, aile: 1|0 } (yoksa başlangıç hâli) · hp_gunoz_gor: { genc: gün, aile: gün } kapatılan son özet */
@@ -24,7 +25,7 @@
     "#gunOz>div{display:flex;align-items:stretch;background:#245e4a;color:#fff;border:1px solid #d9ad3f;border-radius:18px;box-shadow:0 4px 16px rgba(0,0,0,.3);font:400 14px/1.35 system-ui,sans-serif;animation:goG .3s ease-out}@keyframes goG{from{transform:translateY(16px);opacity:0}}" +
     "#gunOz button{margin:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}#gunOz .a{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 4px 10px 12px}#gunOz .a>span:last-child{flex:1;min-width:0}" +
     "#gunOz .a b{display:block;font-size:15px}#gunOz .a small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;color:#f3e3b5;overflow-wrap:anywhere}#gunOz .x{flex:none;width:46px;text-align:center;font-size:16px;font-weight:600}" +
-    ".goK{margin:8px 0;padding:10px 12px;border:1.5px solid #d9ad3f;border-radius:14px}.goK p{display:flex;gap:8px;margin:0 0 4px;font-size:1.05rem}.goK p b{flex:1;min-width:0;overflow-wrap:anywhere}.goK em{font-style:normal;font-weight:700;white-space:nowrap}.goK ul{list-style:none;margin:0;padding:0}.goK li{display:flex;gap:10px;padding:5px 0;font-size:.93rem;line-height:1.35}.goK li>b{flex:none}.goK li>span{flex:1;min-width:0;overflow-wrap:anywhere}.hpAyarK .goD{width:100%;margin-top:10px}";
+    ".goK{margin:8px 0;padding:10px 12px;border:1.5px solid #d9ad3f;border-radius:14px}.goK p{display:flex;gap:8px;margin:0 0 4px;font-size:1.05rem}.goK p b{flex:1;min-width:0;overflow-wrap:anywhere}.goK em{font-style:normal;font-weight:700;white-space:nowrap}.goK ul{list-style:none;margin:0;padding:0}.goK li{display:flex;gap:10px;padding:5px 0;font-size:.93rem;line-height:1.35}.goK li>b{flex:none}.goK li>span{flex:1;min-width:0;overflow-wrap:anywhere}.goM{display:flex;gap:8px;margin-top:8px}.goM button{flex:1;min-height:44px;padding:4px 8px;border-radius:999px;border:1.5px solid #d9ad3f;background:transparent;color:inherit;font:inherit;font-size:.93rem;font-weight:650;cursor:pointer}.goM button:first-child{background:#245e4a;border-color:#245e4a;color:#fff}.hpAyarK .goD{width:100%;margin-top:10px}";
   document.head.appendChild(st);
 
   function kapat(t) { var b = B[t]; if (!b) return; var G = LSj("hp_gunoz_gor"); G[t] = b.gun; LSs("hp_gunoz_gor", G); kaldir(t); }
@@ -32,6 +33,7 @@
   function ad(t, gun) { return TUR[t][1] + ": " + (gun === bugun() ? "bugünün" : gun === bugun() - 1 ? "dünün" : "günün") + " özeti"; }
   function ac(t) {
     var b = B[t]; if (!b || !window.HPBild) return;
+    if (t === "genc") { kapat(t); HPYon.gunRapor(b.gun); return; }   /* yönetici sayfası olarak açılır; aynı özet 🔔 Bildirimler'de de durur (yonetici.js) */
     var P = HPBild.pencere(ad(t, b.gun), 1), d = document.createElement("button"); P.ic.innerHTML = b.o.h;
     if (b.gun === bugun()) P.ic.insertAdjacentHTML("afterbegin", '<p class="not" style="text-align:center">Saat ' + b.saat + " itibarıyla</p>");
     d.type = "button"; d.className = "goD"; d.textContent = b.o.dugme; d.onclick = function () { P.kapa(); b.o.git(); }; P.ic.appendChild(d);
@@ -67,6 +69,7 @@
   }
   function hepsi() { bak("genc"); bak("aile"); }
   window.HPGunOz = {
+    AKSAM: AKSAM,
     TARIF: "Uygulamayı açtığınızda, akşam 9’dan sonra o günün, daha önce dünün özeti küçük bir bildirim olarak çıkar. Dokununca açılır, ✕ ile açmadan kapatılır.",
     acik: acik, sec: function (t, v) { var A = LSj("hp_gunoz"); A[t] = v ? 1 : 0; LSs("hp_gunoz", A); delete son[t]; bak(t); }
   };

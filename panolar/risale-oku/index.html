@@ -3971,6 +3971,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   /* sayfa açıkken gün değiştiyse ya da okumaya yarım saatten çok ara verildiyse yeni kayıt başlar (oku/sure.js: oturuş) */
   function gunDon() { silBak(); if (new Date(t0).toDateString() === new Date().toDateString() && !(sn && Date.now() - bit > 18e5)) return; kaydet(); t0 = Date.now(); id = "g" + t0; sn = 0; sl = 0; P = {}; B = {}; }
   setInterval(function () {
+    if (window.HPSesKayit && HPSesKayit.kay()) son = Date.now();   /* ses kaydı sürerken dokunmasa da okunuyor */
     if (document.hidden || Date.now() - son > 300000 || window.HPSure && !HPSure.okunuyor()) return;   /* açık pencere ve mesaj yazma sayılmaz (oku/sure.js) */
     var el = document.elementFromPoint(innerWidth / 2, innerHeight / 2), sy = el && el.closest && el.closest(".sayfa:not(.kapak)");
     if (!sy) return;   /* kitap listesi, kapak ve açık pencereler okuma sayılmaz */
@@ -3987,14 +3988,14 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
 </script>
 <script src="../oku/buyukvakit.js?v=20261230a"></script>
 <script src="../oku/sure.js?v=20261229a"></script>
-<script src="../oku/takip.js?v=20261229a"></script>
+<script src="../oku/takip.js?v=20261230a"></script>
 <script>/* Okuma ölçümü: yalnız yöneticinin Gençler listesindeki kişide çalışır */
 if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
   HPTakip(function () { return { pano: "baska", serbest: 1, y: "r", yer: document.title.slice(0, 60), gs: g, ge: g, ok: 0 }; }); })();
 </script>
 <script src="../oku/aile.js?v=20261226b"></script>
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261230c";document.body.appendChild(tls)}}catch(e){}</script>
-<script src="../oku/seskayit.js?v=20261230u"></script>
+<script src="../oku/seskayit.js?v=20261230v"></script>
 <script src="../oku/guncel.js?v=20261229y"></script>
 </body>
 </html>
