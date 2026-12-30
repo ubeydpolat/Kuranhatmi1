@@ -134,7 +134,7 @@ function bitti(s, c, P, y) {
   });
 }
 /* h: hataların harfleri (sayfada yalnız o harf renklenir) */
-function yolla(c, K, z) { var D = {}; z.hata.forEach(function (h) { var k = h.v + "/" + h.i; if (K[k] && K[k].indexOf(h.sv) >= 0) (D[k] = D[k] || []).push({ sv: h.sv, tur: h.tur, y: h.y, du: h.du, bag: h.bag }); }); postMessage({ cn: { k: K, h: D, a: z.kelime[0].v, b: z.kelime[z.kelime.length - 1].v, g: (c.n - c.son) / 16000 } }); }
+function yolla(c, K, z) { var D = {}; z.hata.forEach(function (h) { var k = h.v + "/" + h.i; if (K[k] && K[k].indexOf(h.sv) >= 0) (D[k] = D[k] || []).push({ sv: h.sv, tur: h.tur, y: h.y, du: h.du, bag: h.bag, sonra: h.sonra }); }); postMessage({ cn: { k: K, h: D, a: z.kelime[0].v, b: z.kelime[z.kelime.length - 1].v, g: (c.n - c.son) / 16000 } }); }
 /* son nefesler çevredeki ayetlerle; uymazsa yalnız sonuncusu bütün ayetlerle (başka yere geçilmiş) */
 function esle(c, O, yer) {
   var A = cevre(c, yer), z = C.karsilastir(A, O); if (z.uyum >= .6 && z.kelime.length) { z.A = A; z.O = O; return z; }

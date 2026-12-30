@@ -173,7 +173,9 @@
   function supheli(z, p) { var a = p.a / HZ - .5, b = p.b / HZ + .5; return z.hata.some(function (h) { return h.t0 != null && h.t0 < b && h.t1 > a; }); }
   function dogrula(z, AY, PR) {
     var k = karsilastir(AY, PR, { esik: { 1: 0, 2: 0, 3: 0, 4: 0 } }), kok = function (t) { return t.replace(/[+-]$/, ""); }; if (k.uyum < .5) { z.hata = z.hata.filter(function (h) { return !hahi(h) || h.f >= 0; }); return z; }
+    var once = z.hata, KL = {}; z.kelime.forEach(function (w) { KL[w.v + "/" + w.i] = w; });
     z.hata = z.hata.filter(function (h) { if (hahi(h)) return k.hata.some(function (g) { return g.v === h.v && g.i === h.i && hahi(g) && (g.f + h.f) / 2 >= HAHI; }); return h.tur === "fazla" || h.tur === "atla" || k.hata.some(function (g) { return g.v === h.v && g.i === h.i && kok(g.tur) === kok(h.tur) && g.f >= .3 * Math.min(h.f, esik(h.sv, h.tur, h.ol, h.du)); }); });
+    once.forEach(function (h) { var w = KL[h.v + "/" + h.i]; if (w && z.hata.indexOf(h) < 0) (w.ya = w.ya || []).unshift("2. dinleyişte çıkmadı: " + h.tur + " " + h.ol + ">" + h.du + " " + h.f); });   /* işaretle gider: kaçırılan hata burada mı elendi */
     return z;
   }
 
@@ -265,7 +267,7 @@
       var q = null; if (tur === "idgam" && b === "ن") { q = ref(i, 1); q = q && q.w1 > w ? q.w1 : null; } else if (r && /^(idgam|sedde|gunne)$/.test(tur)) q = r.w !== r.w1 ? r.w : null; else if (r && /^(ihfa|iklab)$/.test(tur)) { q = ref(i, 1); q = q && q.w1 > w ? q.w1 : null; }
       return q !== null && q !== w && KE[q].ay === KE[w].ay ? q : null;
     };
-    var ekle = function (w, sv, tur, a, b, fark, d0, d1, son, en) { if (!es && fark < (en || 0) || fark < (hahi({ tur: tur, ol: a, du: b }) ? (ayar && ayar.tek ? HAHI : HAHI0) : es ? es[sv] : esik(sv, tur, a, b, son)) || durak(w, tur)) { if (fark > -12) (YA[w] = YA[w] || []).push(tur + " " + a + ">" + b + " " + fark.toFixed(1)); return; } var rb = r || ref(i, -1); H0.push({ w: w, bw: komsu(w, tur, b), y: rb ? Math.max(rb.i, KE[w].bas) - KE[w].bas : null, sv: sv, tur: tur, ol: a, du: b, f: +fark.toFixed(1), t0: d0 ? sn(d0) : null, t1: d1 || d0 ? sn(d1 || d0, 1) : null }); };
+    var ekle = function (w, sv, tur, a, b, fark, d0, d1, son, en) { if (!es && fark < (en || 0) || fark < (hahi({ tur: tur, ol: a, du: b }) ? (ayar && ayar.tek ? HAHI : HAHI0) : es ? es[sv] : esik(sv, tur, a, b, son)) || durak(w, tur)) { if (fark > -12) (YA[w] = YA[w] || []).push(tur + " " + a + ">" + b + " " + fark.toFixed(1)); return; } var rb = r || ref(i, -1); H0.push({ w: w, zi: i, sonra: tur === "harf+" && rb && (!ref(i, 1) || ref(i, 1).w > w) ? 1 : undefined, bw: komsu(w, tur, b), y: rb ? Math.max(rb.i, KE[w].bas) - KE[w].bas : null, sv: sv, tur: tur, ol: a, du: b, f: +fark.toFixed(1), t0: d0 ? sn(d0) : null, t1: d1 || d0 ? sn(d1 || d0, 1) : null }); };
     var duy = function (x) { return x ? D[x[1]] : null; };
     var onc = function (i, y) { for (i += y; i >= 0 && i < z.length; i += y) if (z[i][1] >= 0) return D[z[i][1]]; return null; };
     var ref = function (i, y) { for (i += y; i >= 0 && i < z.length; i += y) if (z[i][0] >= 0) return R[z[i][0]]; return null; };
@@ -345,6 +347,8 @@
     var w0 = R[z[ilk][0]].w, w1 = R[z[son][0]].w1, KL = []; for (i = w0; i <= w1; i++) KL.push({ v: KE[i].v, i: KE[i].i, t0: ks[i] ? ks[i].t0 : null, t1: ks[i] ? ks[i].t1 : null, du: ks[i] ? ks[i].du : "", ya: YA[i] || null });
     H0 = H0.filter(function (h) { return !(h.tur === "uzun" && KE[h.w].dr && H0.some(function (g) { return g.tur === "idgam" && g.w === h.w + 1; })); });   /* durakta durmadan geçilmiş: tek yanlış, idgamdır */
     if (tkr) uyum = dg / Math.max(1, dn + Math.max(0, D.length + YB.reduce(function (t, p) { return t + UY[p].t; }, 0) - dn - tkr));
+    /* fazla harfin yanındaki fazla hareke ayrı hata değildir ("nekamû" sonuna "ne" eklenmiş: yalnız fazla nun; kullanıcı istedi, 31.12.2026) */
+    H0 = H0.filter(function (h) { return h.tur !== "hareke+" || !H0.some(function (g) { return g.tur === "harf+" && Math.abs(g.zi - h.zi) === 1; }); }); H0.forEach(function (h) { delete h.zi; });
     /* bag: öbür kelimenin yeri (-1 önceki, 1 sonraki) · sy: iki kelimede duyulan, aradan bölünmüş · dg: olması gereken */
     H0.forEach(function (h) {
       if (h.bw == null) { delete h.bw; return; } var a = Math.min(h.w, h.bw), b = Math.max(h.w, h.bw), S = ["", ""], k = 0, ic = false; h.bag = KE[h.bw].i - KE[h.w].i; delete h.bw;
