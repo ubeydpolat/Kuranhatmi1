@@ -3137,6 +3137,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var SIRA = { "Kopyala": 1, "Paylaş": 2, "Tarih": 4, "Ara": 5, "İşaretle": 6, "Renklendir": 7, "Kapat": 8 }, siraNo = function (d) { return d[1] in SIRA ? SIRA[d[1]] : 3; };
       dugmeler.sort(function (a, b) { return siraNo(a) - siraNo(b); });
       var satirlar = aktifSec.renkli ? renkDugmeleri() : [dugmeler];
+      /* yalnız yöneticide: seçilen yerin manası Claude'a sorulur (oku/talimat.js: manaSor) */
+      if (!aktifSec.renkli && window.HPTalimat && HPTalimat.manaSor) satirlar.push([["Claude'a sor", "Seçilen yeri Claude'a sor", function () {
+        var x = { kod: KOD, ad: kitap.ad, s: aktifSec.s, sy: HPBolum.sayfa(KOD, aktifSec.s, "sayfa "), ix: aktifSec.ix, off: aktifSec.off, len: aktifSec.len, metin: aktifSec.metin }; aracKapat(); HPTalimat.manaSor(x);
+      }, "cum"]]);
       if (satirlar[1]) kutu.classList.add("iki");
       satirlar.forEach(function (S) { var yer = kutu; if (satirlar[1]) { yer = document.createElement("div"); yer.className = "sat"; kutu.appendChild(yer); } S.forEach(function (d) {
         var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", d[1]); b.innerHTML = d[0]; if (d[3]) b.className = d[3]; if (d[4] != null) b.setAttribute("aria-pressed", d[4]);
@@ -3990,7 +3994,7 @@ if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d
   HPTakip(function () { return { pano: "baska", serbest: 1, y: "r", yer: document.title.slice(0, 60), gs: g, ge: g, ok: 0 }; }); })();
 </script>
 <script src="../oku/aile.js?v=20261226b"></script>
-<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261230b";document.body.appendChild(tls)}}catch(e){}</script>
+<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261230c";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/seskayit.js?v=20261230v"></script>
 <script src="../oku/guncel.js?v=20261229y"></script>
 </body>
