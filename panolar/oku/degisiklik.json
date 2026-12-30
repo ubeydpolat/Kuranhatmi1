@@ -1,4 +1,5 @@
-[{"t": "2026-12-30T14:15", "y": "Kayıtsız Giriş telefonda hatırlanıyor, geri tuşu giriş ekranına götürmüyor; menüde uygulama sürümü yazıyor", "git": "oku/#git=menu"},
+[{"t": "2026-12-30T14:14", "y": "Bugün: Android uygulamasını yükleyen kişi, o gün daha önce başka yoldan girmiş olsa da listede hemen görünüyor", "git": "oku/#git=bugun"},
+{"t": "2026-12-30T14:15", "y": "Kayıtsız Giriş telefonda hatırlanıyor, geri tuşu giriş ekranına götürmüyor; menüde uygulama sürümü yazıyor", "git": "oku/#git=menu"},
 {"t": "2026-12-30T13:45", "y": "Okuyuş kontrolü: yetki verdiğiniz okuyucu da uyarıları işaretleyebiliyor; işaretleri önce Mesajlar'da size geliyor"},
 {"t":"2026-12-30T12:40","y":"Okuyuş kontrolü: kısık sesle okunan kayıt da anlaşılıyor; yenilik açılırken çıkan yanlış “eşleşmedi” yazısı düzeltildi"},
 {"t": "2026-12-30T12:26", "y": "Ses kaydında “Yeni kayıt”a basınca pencere hemen kapanıyor, kayıt başlıyor", "git": "kuran-oku/?hk=1&iz=serbest"},

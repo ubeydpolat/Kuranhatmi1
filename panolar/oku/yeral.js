@@ -155,9 +155,13 @@
     if (window.HPMetin && HPMetin.ONIZLEME) return;
     var ad = kayitli() ? LSg("hp_oku_ad") : (kayitsizKim && kayitsizKim.ad) || "";
     if (!ad) return;
-    var d = new Date(), gun = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(), im = gun + "|" + ad + (yeni ? "|y" : "");
-    if (!yeni && LSg("hp_gr_son") === im) return;
-    acilis().then(function (A) { return cagir("talepGiris", { ad: ad, yeni: yeni ? 1 : 0, tel: yeni ? tel || "" : "", kayitsiz: kayitli() ? 0 : 1, y: A.y, v: A.v }); }).then(function (j) { if (j && j.ok && !yeni) LSs("hp_gr_son", im); }, function () {});
+    var d = new Date(), gun = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+    /* açılış biçimi de işarete yazılır: aynı gün önce tarayıcıdan (ya da bu bilgiyi göndermeyen eski programla) girip sonra Android uygulamasını açan kişi o gün yeniden bildirilir */
+    acilis().then(function (A) {
+      var im = gun + "|" + ad + "|" + A.y + A.v;
+      if (!yeni && LSg("hp_gr_son") === im) return;
+      return cagir("talepGiris", { ad: ad, yeni: yeni ? 1 : 0, tel: yeni ? tel || "" : "", kayitsiz: kayitli() ? 0 : 1, y: A.y, v: A.v }).then(function (j) { if (j && j.ok && !yeni) LSs("hp_gr_son", im); });
+    }).catch(function () {});
   }
   window.HPGirisBildir = function () { girisBildir(false); };
   setTimeout(function () { girisBildir(false); }, 2500);
