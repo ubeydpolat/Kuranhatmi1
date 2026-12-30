@@ -1,4 +1,5 @@
-[{"t": "2026-12-30T19:06", "y": "Sesli Lem'alar'da mensucât, hayvanât, dâvâ gibi kelimeler uzatılarak okunuyor; iki kez okunan heceler düzeltildi", "git": "risale-oku/?k=lemalar&s=202"},
+[{"t": "2026-12-30T19:07", "y": "Kontrol modu: siz okurken yanlışlar sayfada işaretlenir", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
+{"t": "2026-12-30T19:06", "y": "Sesli Lem'alar'da mensucât, hayvanât, dâvâ gibi kelimeler uzatılarak okunuyor; iki kez okunan heceler düzeltildi", "git": "risale-oku/?k=lemalar&s=202"},
 {"t": "2026-12-30T19:04", "y": "Sesimle düzelt: yanlış okunan kelimeleri kendi sesinizle kaydedip gönderme (yalnız yönetici)", "git": "kendi-sesim/"},
 {"t": "2026-12-30T18:15", "y": "Okuyuş kontrolü: yanlışlar bölüm bölüm sesli anlatılıyor, doğrusu Husarî'nin sesinden; dinleme düğmeleri yan yana", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2026-12-30T18:08", "y": "Sesli Mektubat'ta mensucât, hayvanât, dâvâ gibi kelimeler uzatılarak okunuyor; iki kez okunan heceler düzeltildi", "git": "risale-oku/?k=mektubat&s=238"},
