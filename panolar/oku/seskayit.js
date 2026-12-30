@@ -31,7 +31,7 @@
   }
   function ekle(b) { yazma = yazma.then(function () { return depo("readwrite", function (s) { return s.add(b); }); }).catch(function () { yedek.push(b); }); }   /* telefona yazılamazsa (yer yok, gizli pencere) sayfa açık kaldıkça bellekte */
   function parcalar() { return yazma.then(function () { return depo("readonly", function (s) { return s.getAll(); }); }).catch(function () { return []; }).then(function (L) { return (L || []).concat(yedek); }); }
-  function sil() { d = null; yedek = []; koy(AD, null); koy(AD + "_m", null); yazma = yazma.then(function () { return depo("readwrite", function (s) { return s.clear(); }); }).catch(function () {}); return yazma; }
+  function sil() { d = null; metinSon = 0; yedek = []; koy(AD, null); koy(AD + "_m", null); yazma = yazma.then(function () { return depo("readwrite", function (s) { return s.clear(); }); }).catch(function () {}); return yazma; }
   function yaz() { if (d) { d.z = Date.now(); koy(AD, JSON.stringify(d)); } }
 
   /* ---------- nerede okunuyor ---------- */
@@ -267,8 +267,8 @@
     p.querySelector(".ik").onclick = function (e) {
       var b = e.target.closest("button"); if (!b) return; var k = b.dataset.k;
       if (k === "devam") { if (!d.hz) { nt.textContent = "Bu kayıt uygulamanın önceki sürümüyle yapılmış, üstüne eklenemiyor. Bunu gönderip yeni kayıt başlatın."; return; } if (d.sn >= ENCOK) { nt.textContent = "Kayıt en uzun süresine ulaştı. Bunu gönderip yeni kayıt başlatın."; return; } p.kapat(); kaydet(); return; }
-      /* okuyuş kontrolünde sorulmaz (kullanıcı istedi, 29.12.2026); okuyucuların kaydı yanlış dokunuşla gitmesin diye onlara sorulur */
-      if (!d.g && !KONTROL() && onay !== k) { onay = k; [].forEach.call(p.querySelectorAll(".ik span"), function (x) { x.textContent = { devam: "Devam et", yeni: "Yeni kayıt", sil: "Sil" }[x.parentNode.dataset.k]; }); [].forEach.call(p.querySelectorAll(".ik button"), function (x) { x.classList.toggle("em", x === b); }); b.querySelector("span").textContent = k === "sil" ? "Emin misiniz? Sil" : "Bu kayıt silinsin, yenisi başlasın"; return; }
+      /* "Yeni kayıt" hiç sormaz, pencere hemen kapanır (kullanıcı istedi, 30.12.2026); "Sil" okuyuş kontrolü dışında bir kez sorar */
+      if (k === "sil" && !d.g && !KONTROL() && !onay) { onay = 1; b.classList.add("em"); b.querySelector("span").textContent = "Emin misiniz? Sil"; return; }
       sil(); p.kapat(); if (k === "yeni") kaydet();
     };
   }
