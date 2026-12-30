@@ -133,9 +133,27 @@
     });
     return z;
   }
-  /* AY: [{ v: "sure:ayet", k: ["ses", …] }] okunabilecek ayetler sırayla · PR: [{ d: coz(), lp, T, bas: saniye, bitisik }] */
+  /* dualarda: A sesleri yakında yazılı bir yerin (U) bir ya da çok kez tekrarı mı. Uzun olan parça parça bakılır (33 kere "sübhânallah") */
+  function tekrarMi(U, A) {
+    for (var i = 0, uy = 0; i < A.length; i += 25) { var son = A.length - i < 34, P = A.slice(i, son ? A.length : i + 25); uy += hizala(U, P).L.filter(function (x) { return x[0] >= 0 && x[1] >= 0 && U[x[0]].h === P[x[1]].h; }).length; if (son) break; }
+    return uy >= A.length * .7;
+  }
+  /* dualarda: bir nefeste okunan parça, yazıda geçtiğinden çok kez okunmuşsa (sayılan zikir) fazlası hizalamadan önce ayrılır; yoksa komşu benzer cümlelere yapışır */
+  function fazlaTekrar(R, D) {
+    var P = {}, G = [], at = {}, n = 0, uy = function (U, A) { var L = hizala(U, A).L, k = 0, b = -1; L.forEach(function (x) { if (x[0] >= 0 && x[1] >= 0 && U[x[0]].h === A[x[1]].h) { k++; if (b < 0) b = x[0]; } }); return [k / A.length, b]; };
+    D.forEach(function (b) { (P[b.p] = P[b.p] || []).push(b); });
+    Object.keys(P).map(Number).sort(function (a, b) { return a - b; }).forEach(function (p) {
+      var A = P[p]; if (A.length < 6) return;
+      var g = G.filter(function (g) { return Math.abs(g.A.length - A.length) <= Math.max(2, A.length * .15) && uy(g.A, A)[0] >= .8; })[0]; if (!g) { G.push({ A: A, n: 1, y: null, d: D.indexOf(A[0]) }); return; }
+      if (!g.y) { g.y = []; var son = -99; for (var i = 0; i < R.length; i += 10) { var z = uy(R.slice(i, i + A.length + 20), g.A); if (z[0] >= .8 && i + z[1] > son + 5) g.y.push(son = i + z[1]); } }
+      var x = D.indexOf(A[0]), ara = x - g.d; g.d = x;   /* yazıdaki sonraki yeri, arada okunandan çok ilerideyse bu da tekrardır */
+      if (g.n < g.y.length && g.y[g.n] - g.y[g.n - 1] <= ara * 1.5 + 40) g.n++; else { at[p] = 1; n += A.length; }
+    });
+    return { D: n ? D.filter(function (b) { return !at[b.p]; }) : D, n: n };
+  }
+  /* AY: [{ v: "sure:ayet", k: ["ses", …], dua: 1 ayet değil, dua · s: 1 okunmasa da olur }] okunabilecek ayetler sırayla · PR: [{ d: coz(), lp, T, bas: saniye, bitisik }] */
   function karsilastir(AY, PR, ayar) {
-    var es = ayar && ayar.esik, L = [], ham = [], KE = [];
+    var DUA = AY.some(function (a) { return a.dua; }), tkr = 0, es = ayar && ayar.esik, L = [], ham = [], KE = [];
     AY.forEach(function (ay, ai) { ay.k.forEach(function (s, wi) { var w = KE.length; KE.push({ bas: L.length, v: ay.v, i: wi, ay: ai, son: wi === ay.k.length - 1, dr: !!(ay.d && ay.d.indexOf(wi) >= 0) }); [].forEach.call(s, function (c) { L.push([c, w]); ham.push(c); }); }); });
     /* ayet sınırında aynı harf birleşmesin diye her ayet ayrı çevrilir */
     var R = [], bas = 0; for (var i = 1; i <= L.length; i++) if (i === L.length || KE[L[i][1]].ay !== KE[L[i - 1][1]].ay) { birim(L.slice(bas, i)).forEach(function (b) { b.i += bas; b.s += bas; R.push(b); }); bas = i; }
@@ -149,6 +167,7 @@
       if (en < .3) { while (ny < D.length && !D[ny].ilk && D[ny - 1].p === D[ny].p && ny < u + 3 && D[ny].u) ny++; D = D.slice(ny); }
     });
     if (!D.length || !R.length) return { hata: [], kelime: [], uyum: 0 };
+    if (DUA) D = fazlaTekrar(R, D).D;
     /* ayete hiç uymayan parça (öksürük, konuşma, fazladan söz) ayrılır */
     var z = hizala(R, D).L, UY = {}, YB = []; z.forEach(function (x) { if (x[1] < 0) return; var b = D[x[1]], u = UY[b.p] = UY[b.p] || { t: 0, e: 0, L: [], r: 0 }; u.t++; u.L.push(b); if (x[0] >= 0 && R[x[0]].h === b.h) u.e++; });
     Object.keys(UY).forEach(function (p) { if (UY[p].e < UY[p].t * (UY[p].t < 9 ? .65 : .5)) YB.push(+p); });
@@ -158,6 +177,7 @@
     if (ilk < 0) return { hata: [], kelime: [], uyum: 0 };
     var dn = 0, dg = 0, KS = {}; z.forEach(function (x) { if (x[0] >= 0) { var w = R[x[0]].w1, k = KS[w] = KS[w] || { t: 0, d: 0, y: [] }; k.t++; if (x[1] >= 0) { k.d++; k.y.push(D[x[1]]); dn++; if (R[x[0]].h === D[x[1]].h) dg++; } } });
     var uyum = dg / Math.max(1, D.length + YB.reduce(function (t, p) { return t + UY[p].t; }, 0));
+    if (DUA) YB = YB.filter(function (p) { if (!tekrarMi(R, UY[p].L)) return true; tkr += UY[p].t; return false; });   /* tekrar okunan zikir fazlalık değildir */
     var sn = function (b, k) { var p = PR[b.p], x = p.d[Math.min(p.d.length - 1, k ? b.s : b.i)]; return p.bas + (x ? x[1] : 0) * .02 - .4; };
     /* durak işaretinde durmadan geçilmiş mi: yalnız arada susulması belli olan harflerde (vav, ye, mim, nun, lam, ra) bakılır */
     var gecti = function () {
@@ -188,11 +208,12 @@
         A.forEach(function (b) { b.fz = 1; });
         /* geri dönüp tekrar: hemen önce ya da sonra okunan yere uyuyorsa hata değil */
         var rr = ref(i, -1), k0 = rr ? R.indexOf(rr) + 1 : 0, U = R.slice(Math.max(0, k0 - 60), k0 + 25), hh = hizala(U, A), uy = hh.L.filter(function (x) { return x[0] >= 0 && x[1] >= 0 && U[x[0]].h === A[x[1]].h; }).length;
+        if (DUA && uy < A.length * .7 && tekrarMi(R.slice(Math.max(0, k0 - 400), k0 + 40), A)) { uy = A.length; tkr += A.length; }
         if (uy < A.length * .7) { var rw = rr ? rr.w1 : R[z[ilk][0]].w; H0.push({ w: rw, sv: 1, tur: "fazla", ol: "", du: A.map(function (b) { return PR[b.p].d.slice(b.i, b.s).map(function (x) { return x[0]; }).join(""); }).join(""), f: 9, t0: sn(A[0]), t1: sn(A[A.length - 1], 1), son: i > son }); }
       }
       i = j;
     }
-    Object.keys(atla).forEach(function (w) { w = +w; var i0 = z.findIndex(function (x) { return x[0] >= 0 && R[x[0]].w1 === w; }); if (i0 < ilk || i0 > son) return; var a = onc(i0, -1), b = onc(i0, 1); H0.push({ w: w, sv: 1, tur: "atla", ol: "", du: "", f: 9, t0: a ? sn(a) : null, t1: b ? sn(b, 1) : null }); });
+    Object.keys(atla).forEach(function (w) { w = +w; if (DUA && AY[KE[w].ay].s && KE.every(function (k, x) { return k.ay !== KE[w].ay || atla[x]; })) return; var i0 = z.findIndex(function (x) { return x[0] >= 0 && R[x[0]].w1 === w; }); if (i0 < ilk || i0 > son) return; var a = onc(i0, -1), b = onc(i0, 1); H0.push({ w: w, sv: 1, tur: "atla", ol: "", du: "", f: 9, t0: a ? sn(a) : null, t1: b ? sn(b, 1) : null }); });
     YB.forEach(function (p) {
       var u = UY[p], q = z.filter(function (x) { return x[0] >= 0 && x[1] >= 0 && D[x[1]].p < p; }).pop(); if (u.t < 3) return;
       H0.push({ w: q ? R[q[0]].w1 : R[z[ilk][0]].w, sv: 1, tur: "fazla", ol: "", du: PR[p].d.map(function (x) { return x[0]; }).join(""), f: 9, t0: sn(u.L[0]), t1: sn(u.L[u.t - 1], 1), son: !q || q[0] === z[son][0] });
@@ -249,6 +270,7 @@
     r = null; var ks = {}; z.slice(ilk, son + 1).forEach(function (x) { if (x[0] < 0 || x[1] < 0) return; var q = R[x[0]].w1, b = D[x[1]], k = ks[q] = ks[q] || { t0: 1e9, t1: 0, du: "" }; k.du += PR[b.p].d.slice(b.i, b.s).map(function (y) { return y[0]; }).join(""); k.t0 = Math.min(k.t0, sn(b)); k.t1 = Math.max(k.t1, sn(b, 1)); });
     var w0 = R[z[ilk][0]].w, w1 = R[z[son][0]].w1, KL = []; for (i = w0; i <= w1; i++) KL.push({ v: KE[i].v, i: KE[i].i, t0: ks[i] ? ks[i].t0 : null, t1: ks[i] ? ks[i].t1 : null, du: ks[i] ? ks[i].du : "", ya: YA[i] || null });
     H0 = H0.filter(function (h) { return !(h.tur === "uzun" && KE[h.w].dr && H0.some(function (g) { return g.tur === "idgam" && g.w === h.w + 1; })); });   /* durakta durmadan geçilmiş: tek yanlış, idgamdır */
+    if (tkr) uyum = dg / Math.max(1, dn + Math.max(0, D.length + YB.reduce(function (t, p) { return t + UY[p].t; }, 0) - dn - tkr));
     H0.forEach(function (h) { h.v = KE[h.w].v; h.i = KE[h.w].i; delete h.w; }); H0.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
     return { hata: H0, kelime: KL, uyum: uyum };
   }
