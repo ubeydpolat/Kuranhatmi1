@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20261230o", SS = "20261230b", VS = "20261229b", VA = "20261230b", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20261230p", SS = "20261230b", VS = "20261229b", VA = "20261230b", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
@@ -384,8 +384,8 @@
     }
     var ilkY = false;
     function yerinde() {
-      var a = document.createElement("div"), ka = ic.querySelector(".ka"), n = {}; a.className = "yAlt"; sonuc.hata.forEach(function (h) { if (acik(h.sv)) n[h.v + "/" + h.i] = 1; }); n = Object.keys(n).length;
-      a.innerHTML = '<button type="button" class="kp" aria-label="Kontrolü kapat">✕</button><p class="oz" role="status">' + (n ? "<b>" + n + " yere</b> bir daha bakın. Renkli kelimeye dokunun." : "Bakılacak bir yer çıkmadı, mâşâallah.") + '</p>';
+      var a = document.createElement("div"), ka = ic.querySelector(".ka"), n = {}; a.className = "yAlt"; sonuc.hata.forEach(function (h) { if (acik(h.sv) && (!UST.sol() || h.sv === UST.sol())) n[h.v + "/" + h.i] = 1; }); n = Object.keys(n).length;
+      a.innerHTML = '<button type="button" class="kp" aria-label="Kontrolü kapat">✕</button><p class="oz" role="status">' + (n ? "<b>" + n + " yere</b> bir daha bakın. " + (UST.sol() ? "Şimdi yalnız " + SV[UST.sol() - 1][0] + " renkli; hepsi için başlığa bir daha dokunun." : "Renkli kelimeye dokunun.") : "Bakılacak bir yer çıkmadı, mâşâallah.") + '</p>';
       ic.insertBefore(a, ic.firstChild); ka.querySelector(".oz").className = ""; ["sa1", "yv", "isl", "gn"].forEach(function (c) { var e = ka.querySelector("." + c); if (e) a.appendChild(e); });
       var u = document.createElement("details"); u.className = "uyk"; u.innerHTML = "<summary>Dinleyen bir yapay zekâdır, yanılabilir</summary>" + uy; a.appendChild(u);
       UST.bagla({ sec: function (k) { var L = sonuc.hata.filter(function (h) { return acik(h.sv) && h.v + "/" + h.i === k; }).map(function (h) { return h.sv; }), s = UST.sol() || (L.length ? Math.min.apply(null, L) : sv); sus(); if (s !== sv) { sv = s; seviye(); goster(); } [].forEach.call(ic.querySelectorAll(".mt button"), function (b) { if (b.dataset.k === k) b.click(); }); },
@@ -555,7 +555,7 @@
     u.innerHTML = '<div><div class="bs">' + SV.map(function (s, i) { return '<button type="button" class="r' + (i + 1) + '" data-s="' + (i + 1) + '" aria-pressed="false"><b>0</b>' + s[0] + "</button>"; }).join("") + '</div><p role="status">Okumaya başlayın, dinliyorum</p></div>';
     ["click", "touchstart", "touchmove", "touchend", "pointerdown"].forEach(function (t) { u.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
     var yz = u.querySelector("p"), B = u.querySelectorAll("button"), N = [0, 0, 0, 0], yaz = function (t) { if (yz.textContent !== t) yz.textContent = t; };
-    u.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; var s = +b.dataset.s, t = s === 4; if (t) { koy("hp_okuyus_tecvid", acik(4) ? null : "1"); sayY(); sol = 0; } else sol = sol === s ? 0 : s; u.classList.toggle("sol", !!sol); [].forEach.call(B, function (x) { if (+x.dataset.s < 4) x.setAttribute("aria-pressed", +x.dataset.s === sol); }); boya(); if (bag) bag.bolum(t ? acik(4) ? 4 : 1 : sol); });
+    u.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; var s = +b.dataset.s, t = s === 4; if (t) { koy("hp_okuyus_tecvid", acik(4) ? null : "1"); sayY(); sol = 0; } else sol = sol === s || !N[s - 1] ? 0 : s; /* yanlışı olmayan başlık öbürlerinin rengini gizlemesin (30.12.2026) */ u.classList.toggle("sol", !!sol); [].forEach.call(B, function (x) { if (+x.dataset.s < 4) x.setAttribute("aria-pressed", +x.dataset.s === sol); }); boya(); if (bag) bag.bolum(t ? acik(4) ? 4 : 1 : sol); });
     /* başlıklar okunan satırı örtmesin: sayfa, üstteki yer ne kadar büyüdüyse o kadar aşağı alınır, bitince geri */
     var ust0 = window.koUst ? koUst() : 0, kay = 0; document.body.appendChild(u); kok.classList.add("kmA");
     if (kok.classList.contains("tamS") && window.koTamCevir) { tam = true; koTamCevir(); } else if (ust0 && koUst() > ust0) { kay = koUst() - ust0; scrollBy({ top: -kay, behavior: "instant" }); }   /* tam sayfada üst satırın yeri yok; bitince geri dönülür */
