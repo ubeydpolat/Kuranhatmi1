@@ -2083,7 +2083,7 @@ HPTon.uygula();
   }
 
   function yukle(c) {
-    EK = null; C = c; LS.set(KP + "cuz", c);
+    EK = OE = null; C = c; LS.set(KP + "cuz", c);
     $("#bas").textContent = (IZAD ? IZAD + " · " : "") + c + ". Cüz";
     document.title = c + ". Cüz – Kur'an-ı Kerîm";
     $("#icerik").innerHTML = '<div class="yuk">' + c + '. cüz yükleniyor…</div>';
@@ -2172,14 +2172,43 @@ HPTon.uygula();
     if (SERB && q.get("hzp") === "1") { q.delete("hzp"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {} setTimeout(function () { hizipGoster(ilk, sonS); }, 400); }
     izle(ilk, sonS);
     if (TK) TK.ciz();
-    if (devamli) ekBasla(gr.length); else EK = null;
+    if (SERB) ekBasla(gr.length); else EK = OE = null;
   }
   /* ===== Kitap okumasında (?iz=serbest) kesintisiz devam =====
      Okunan cüzün sonuna yaklaşınca sonraki cüzün sayfaları beşer beşer arkaya eklenir; okuyucu o sayfaya geçince cüz adı, sayfa sayısı,
      kaldığı yer ve adres yeni cüze döner. Hatimde alınan cüzde ("Okudum" kartı olduğundan) yapılmaz.
-     Sonraki cüz alınamazsa (internet yok) cüz sonu kartı görünür. EK: { c: eklenen cüz, gr: sayfaları, n: eklenen sayfa sayısı } */
-  var EK = null;
-  function ekBasla(n) { EK = { c: C, gr: { length: n }, n: n, bekle: 0 }; setTimeout(ekBak, 900); }
+     Sonraki cüz alınamazsa (internet yok) cüz sonu kartı görünür. EK: { c: eklenen cüz, gr: sayfaları, n: eklenen sayfa sayısı }
+     Geriye doğru da böyledir (30.12.2026, kullanıcı istedi): önceki cüzün son sayfaları üste eklenir. OE: EK gibi, en üstteki cüz; n sondan sayılır */
+  var EK = null, OE = null, oeIs = 0, sonKay = 0;
+  addEventListener("scroll", function () { sonKay = Date.now(); }, { passive: true });
+  function ekTam(c, n) { return { c: c, gr: { length: n || 0 }, n: n || 0, bekle: 0 }; }   /* bütün sayfaları sayfada olan cüz */
+  function ekBasla(n) { EK = ekTam(C, n); OE = ekTam(C, n); setTimeout(ekBak, 900); clearTimeout(oeIs); oeIs = setTimeout(oeBak, 150); }
+  function oeBak() {
+    var oe = OE; if (!oe || oe.bekle || !sayfalar.length) return;
+    if (sayfalar.map(function (x) { return x.el; }).indexOf(gorunen()) > 4) return;
+    if (oe.n < oe.gr.length) {
+      /* üste ekleme kaydırmayı değiştirir: parmak ekrandayken, sayfa dönerken ya da yazı kayarken beklenir */
+      if ((window.koBos && !koBos()) || Date.now() - sonKay < 160 || document.querySelector(".gecP")) { clearTimeout(oeIs); oeIs = setTimeout(oeBak, 120); return; }
+      oeKoy(5); return;
+    }
+    if (oe.c <= 1) return;
+    oe.bekle = 1; var c = oe.c - 1;
+    fetch("veri/" + (c < 10 ? "0" : "") + c + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (v) {
+      if (OE !== oe) return;
+      OE = { c: c, gr: sayfaBol(v), n: 0, bekle: 0 }; oeBak();
+    }).catch(function () { setTimeout(function () { oe.bekle = 0; }, 5000); });
+  }
+  /* Önceki cüzün sayfaları en üste konur; ekrandaki yazı yerinden oynamaz */
+  function oeKoy(kac) {
+    var el = gorunen(); if (!OE || !el) return;
+    var son = OE.gr.length - OE.n, bas = Math.max(0, son - kac), y = el.getBoundingClientRect().top;
+    if (scrollY < 1) oynadi = false;   /* okuyucu henüz gezinmedi: bu kaydırma "kaldığınız yer"i değiştirmesin */
+    window.koEkleme = true; $("#icerik").insertAdjacentHTML("afterbegin", sayfaHtml(OE.gr, OE.c, bas, son)); OE.n = OE.gr.length - bas;
+    sayfaTopla(); if (window.koTamBoy) koTamBoy();   /* tam mushaf sayfasında boylar kaydırmadan önce kesinleşsin */
+    var f = el.getBoundingClientRect().top - y; if (Math.abs(f) > .5) scrollBy({ top: f, behavior: "instant" });
+    isaretCiz(); if (window.koOrtu) window.koOrtu();
+  }
+  function sayfaTopla() { sayfalar = [].map.call(document.querySelectorAll("#icerik .sayfa"), function (el) { return { p: +el.dataset.p, el: el }; }); }   /* yalnız asıl sayfalar: çevrilirken ekrandaki geçici kopyalar sayılmaz */
   function ekBak(hemen) {   /* hemen: okunan yere bakılmaz (dinleme eklenen sayfaların sonuna geldi) */
     var ek = EK; if (!ek || ek.bekle || !sayfalar.length) return;
     var i = sayfalar.map(function (x) { return x.el; }).indexOf(gorunen());
@@ -2199,7 +2228,7 @@ HPTon.uygula();
     window.koEkleme = true;   /* sayfa oturtma (tam mushaf sayfası) yalnız yeni sayfaları ölçsün, ekranı kaydırmasın */
     sn.insertAdjacentHTML("beforebegin", h); sn.hidden = !bitti;
     if (bitti) { sn.querySelector("h3").textContent = "30. cüzün sonu"; var iz = sn.querySelector(".izg"); if (iz) iz.remove(); }
-    sayfalar = [].map.call(document.querySelectorAll("#icerik .sayfa"), function (el) { return { p: +el.dataset.p, el: el }; });   /* yalnız asıl sayfalar: çevrilirken ekrandaki geçici kopyalar sayılmaz */
+    sayfaTopla();
     isaretCiz(); if (window.koOrtu) window.koOrtu();
   }
   /* Okuyucu eklenen cüze geçti (ya da öncekine döndü) */
@@ -2218,7 +2247,12 @@ HPTon.uygula();
   }
   function ekTopla() {
     if (!EK || (window.koBos && !window.koBos())) return;
-    ustKaldir([].filter.call(document.querySelectorAll("#icerik .sayfa[data-c]"), function (e) { return +e.dataset.c < C - 1; }));
+    var S = [].slice.call(document.querySelectorAll("#icerik > .sayfa[data-c]")), U = S.filter(function (e) { return +e.dataset.c < C - 1; }), A = S.filter(function (e) { return +e.dataset.c > C + 1; });
+    if (U.length) { ustKaldir(U); OE = ekTam(C - 1); }
+    if (A.length) {   /* geriye giderken ileride kalanlar */
+      window.koEkleme = true; A.concat([].slice.call(document.querySelectorAll("#icerik > .dua"))).forEach(function (e) { e.remove(); });
+      sayfaTopla(); var sn = document.querySelector("#icerik .son"); if (sn) sn.hidden = true; EK = ekTam(C + 1);
+    }
   }
   function git(p) { var el = document.getElementById("s" + p); if (el) el.scrollIntoView({ block: "start" }); }
   /* Cüz açılınca altta kısa süre 4 hizip kutusu (her biri 5 sayfa): dokununca o hizbin sayfası açılır */
@@ -2229,7 +2263,7 @@ HPTon.uygula();
     w.innerHTML = H.map(function (p, i) { return '<button type="button" data-p="' + p + '"><b>' + (i + 1) + '. hizip</b><small>s. ' + p + "</small></button>"; }).join("");
     document.body.appendChild(w);
     var kapa = function () { w.classList.add("git"); setTimeout(function () { w.remove(); }, 400); removeEventListener("scroll", kaydi); };
-    var y0 = scrollY, kaydi = function () { if (Math.abs(scrollY - y0) > 60) kapa(); };
+    var e0 = gorunen(), ust = function () { return e0 && e0.isConnected ? e0.getBoundingClientRect().top : 0; }, y0 = ust(), kaydi = function () { if (Math.abs(ust() - y0) > 60) kapa(); };   /* üste sayfa eklenince kapanmasın diye sayfanın yerine bakılır */
     w.onclick = function (e) { var b = e.target.closest("button"); if (!b) return; kapa(); git(+b.dataset.p); oynadi = true; };
     setTimeout(function () { addEventListener("scroll", kaydi, { passive: true }); }, 500);
     setTimeout(kapa, 6000);
@@ -2243,7 +2277,7 @@ HPTon.uygula();
     window.onscroll = function () {
       if (t) return; t = setTimeout(function () { t = 0;
         var el = gorunen(); if (!el) return; var p = +el.dataset.p;
-        if (EK) { if (+el.dataset.c !== C) cuzGec(+el.dataset.c); ekBak(); clearTimeout(ekIs); ekIs = setTimeout(ekTopla, 2500); }
+        if (EK) { if (+el.dataset.c !== C) cuzGec(+el.dataset.c); ekBak(); oeBak(); clearTimeout(ekIs); ekIs = setTimeout(ekTopla, 2500); }
         $("#sayfaBil").textContent = "Sayfa " + p;
         if (!(TK && TK.bitti())) LS.set(KP + "son_" + C, p); yerKaydet();
       }, 200);
@@ -2253,7 +2287,8 @@ HPTon.uygula();
   /* Sayfa / cüz seçme penceresi */
   function kuranSec(cuz) {
     if (!sayfalar.length) return;
-    if (!cuz && EK && EK.c === C && EK.n < EK.gr.length) ekKoy(99);   /* okunan cüzün bütün sayfaları seçilebilsin */
+    if (!cuz && EK && EK.c === C && EK.n < EK.gr.length) ekKoy(99);
+    if (!cuz && OE && OE.c === C && OE.n < OE.gr.length) oeKoy(99);   /* okunan cüzün bütün sayfaları seçilebilsin */
     var su = gorunen(), sp = su ? +su.dataset.p : 0;
     var d = document.createElement("div"); d.className = "perde";
     d.innerHTML = '<div class="kutu">' + (cuz
@@ -4425,8 +4460,8 @@ HPTon.uygula();
 <script src="../oku/bildirim.js?v=20261230k"></script>
 <script src="dinle.js?v=20261230b"></script>
 <script src="takip.js?v=20261230a"></script>
-<script>/* Hafız modu: deneme, şimdilik yalnız yöneticide */try{if(localStorage.getItem("hp_key")){var ezs=document.createElement("script");ezs.src="../oku/ezber.js?v=20261230b";document.body.appendChild(ezs)}}catch(e){}</script>
-<script src="../oku/seskayit.js?v=20261230p"></script>
+<script>/* Hafız modu: deneme, şimdilik yalnız yöneticide */try{if(localStorage.getItem("hp_key")){var ezs=document.createElement("script");ezs.src="../oku/ezber.js?v=20261230c";document.body.appendChild(ezs)}}catch(e){}</script>
+<script src="../oku/seskayit.js?v=20261230r"></script>
 <script src="../oku/guncel.js?v=20261229y"></script>
 </body>
 </html>
