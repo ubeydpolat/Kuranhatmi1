@@ -5,8 +5,8 @@
    Kapıdan: 16 kHz ses parçaları (seskayit-mp3.js, kaydın kendisiyle aynı saat) · { son: 1 } kayıt duraklatıldı.
    Giden: { cn: { k: { "2:17/3": [bölümler] } okunan kelimeler ve hataları, a, b: ilk ve son ayet, g: kaç saniye geride } }.
    Biten nefesler (KB) saklanır; kayıt bitince asıl kontrol { x, ay, on: 1 } onları yeniden dinlemez, onun için hemen çıkar. */
-importScripts("ort.js?v=1", "cekirdek.js?v=20261230t");
-var C = self.HPOkuyus, otr = null, SUR = "20261230t";   /* SUR: okuyus.js, isci.js ve cekirdek.js aynı sürüm olmalı; değişiklik yeni açılmışken birinin eskisi gelebiliyor */
+importScripts("ort.js?v=1", "cekirdek.js?v=20261230u");
+var C = self.HPOkuyus, otr = null, SUR = "20261230u";   /* SUR: okuyus.js, isci.js ve cekirdek.js aynı sürüm olmalı; değişiklik yeni açılmışken birinin eskisi gelebiliyor */
 function bitir(z, O) { if (O && !(z.uyum >= .6)) z.duy = O.map(function (p) { return p.d.map(function (y) { return y[0]; }).join(""); }).join(" ").slice(0, 160); postMessage({ son: z, s: C.S === SUR ? SUR : "" }); }
 function al(ad, boy, bas, pay) {   /* büyük dosyalar bir kez iner, telefonda durur */
   var kap = self.caches ? caches.open("hp-okuyus").catch(function () { return null; }) : Promise.resolve(null);
@@ -58,9 +58,12 @@ function kapiTak(c, kapi) {
     if (c !== cn) return; var v = e.data; if (v.son) { c.kes = c.n; dongu(c); return; }
     if (c.n >= 9600000) { if (!c.dol) { c.dol = 1; postMessage({ dol: 1 }); } return; }   /* asıl kontrol gibi ilk 10 dakika */
     if (c.n + v.length > c.x.length) { var y = new Float32Array(c.x.length * 2); y.set(c.x.subarray(0, c.n)); c.x = y; }
-    c.x.set(v, c.n); c.n += v.length; dongu(c);
+    c.x.set(v, c.n); c.n += v.length; sonra(c);
   };
 }
+/* dinleme sürerken gelen ses sırada bekler; önce hepsi alınsın, sonra dinlensin: yoksa her seferinde eski yerden dinlenir, işaretler geride kalır (30.12.2026) */
+var bek = 0;
+function sonra(c) { clearTimeout(bek); bek = setTimeout(function () { dongu(c); }, 12); }
 function yeniler(L) { return L.filter(function (k) { return !k.es; }); }
 /* biten ilk nefes, yoksa okunmakta olan */
 function siradaki(c) {
@@ -80,7 +83,7 @@ function dongu(c) {
   if (c !== cn || c.is || !c.ay.length || Date.now() < c.ara) return; var p = siradaki(c), bk = p && !p.ac ? null : KB.filter(function (k) { return k.bek; })[0]; if (!p && !bk) return;
   if (bk) {   /* yavaş telefonda geriden kalmamak için bekletilen ikinci dinleme; boş kalınca */
     bk.bek = 0; c.is = true; var j = KB.indexOf(bk);
-    ac().then(function (s) { return bitti(s, c, yeniler(KB.slice(Math.max(0, j - 2), j + 1)), bk); }).then(function () { c.is = false; dongu(c); }, function () { c.is = false; dongu(c); }); return;
+    ac().then(function (s) { return bitti(s, c, yeniler(KB.slice(Math.max(0, j - 2), j + 1)), bk); }).then(function () { c.is = false; sonra(c); }, function () { c.is = false; sonra(c); }); return;
   }
   if (p.ac && c.n < c.onb + Math.max(16000, c.hiz * 24)) return;   /* okunmakta olan nefes: telefon yetiştikçe, en çok saniyede bir */
   c.is = true;
@@ -92,7 +95,7 @@ function dongu(c) {
       if (c.n - p.b > 128000) { y.bek = 1; z = esle(c, P.map(function (k) { return k.o; }), P[0].yer); if (z) { K = {}; z.kelime.forEach(function (k) { var q = k.v + "/" + k.i; if (!c.kel[q]) K[q] = c.kel[q] = []; }); yerler(c, z, P, y); yolla(c, K, z); } return; }
       return bitti(s, c, P, y);
     });
-  }).then(function () { c.is = false; if (c === cn) dongu(c); }, function (h) { c.is = false; c.ara = Date.now() + 6000; if (c === cn) postMessage({ chata: String(h && h.message || h) }); });
+  }).then(function () { c.is = false; if (c === cn) sonra(c); }, function (h) { c.is = false; c.ara = Date.now() + 6000; if (c === cn) postMessage({ chata: String(h && h.message || h) }); });
 }
 /* okunmakta olan nefes (kullanıcı nefesi beklemeden işaretlensin istedi, 30.12.2026): son 7-9 saniyesi dinlenir, bir saniyeden eski kelimelerin yanlışı
    ikinci kez dinlenip hemen işaretlenir. Kesin sonuç yine nefes bitince; orada çıkmayan işaret kalkar */
