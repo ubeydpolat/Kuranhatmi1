@@ -66,8 +66,9 @@
     if (!hal) durum(v ? v.uy || (v.g ? "Bu okuyuş gönderildi." : "Kaydedildi, " + Math.max(1, Math.round(v.sn)) + " saniye.") : S ? "Seçilen: " + (S[0] === S[1] ? "bir kelime" : S[1] - S[0] + 1 + " kelime") + ". Yanındakine dokunursanız eklenir." : "Yanlış okunan kelimeye dokunun.", v && v.uy);
     TK.i = i; yaz();
   }
-  function temizK() { var o = {}; A.forEach(function (x) { var h = hal_(x), n = (h.n || "").trim(); if (h.d || n) o[x.id] = { d: h.d || "", n: n }; }); return o; }
+  function temizK(L) { var o = {}; (L || A).forEach(function (x) { var h = hal_(x), n = (h.n || "").trim(); if (h.d || n) o[x.id] = { d: h.d || "", n: n }; }); return o; }
   function ciz() {
+    bant();
     $("ay").classList.toggle("tur", T); $("dy").hidden = !T; $("tr").hidden = T; $("kT").setAttribute("aria-pressed", T); $("kL").setAttribute("aria-pressed", !T); $("kT").disabled = $("kL").disabled = !!hal;
     if (T) { cizTur(); return; } $("siK").hidden = true; $("din").hidden = $("yen").hidden = $("ile").hidden = false; $("me").className = "";
     var x = A[i], v = V[ka(x)], k = hal === "kay", s = A.filter(function (y) { return V[ka(y)]; }).length, gd = giden().length;
@@ -196,19 +197,41 @@
   function turGoster(L) { if (TK.id !== L.id || !TK.K) TK = { id: L.id, i: 0, K: {} }; TR = L; A = L.L; S = null; i = Math.min(TK.i || 0, A.length - 1); eskiSil(true, L.id); goster(); }
   var tamam = function (L) { return !!(L && L.id && Array.isArray(L.L) && L.L.length); };
   var hataY = function (h) { return h === "auth" ? YENI : "Liste alınamadı. İnternet bağlantınıza bakın."; };
-  function ac(tur) {
-    if (hal) return; sus(); T = tur; $("kT").setAttribute("aria-pressed", T); $("kL").setAttribute("aria-pressed", !T); $("gon").hidden = true; $("nk").textContent = $("say").textContent = "";
-    if (!al("hp_key")) { bos("Bu bölüm yalnız yöneticinin telefonunda açılır."); return; }
-    var eski = T ? TR : Y.L, ayni = function () { return T === tur && !hal; };
-    if (tamam(eski)) (T ? turGoster : listeGoster)(eski); else { eski = null; bos(T ? "Sesler açılıyor…" : "Liste açılıyor…"); }
-    post({ op: "talepKendiSes", t: T ? 1 : 0 }).then(function (j) {
-      if (!j || !j.ok) throw j && j.error; if (!ayni()) return;   /* bu arada okumaya başladı: yeni liste sonraki açılışta */
-      if (tur && j.tur === undefined) throw "auth"; var L = tur ? j.tur : j.liste;
-      if (!tamam(L)) { if (!eski) bos(tur ? "Şu an dinlenecek bir şey yok. Yeni sesler hazır olunca haber verilir." : "Şu an okunacak bir şey yok. Yeni liste hazır olunca haber verilir."); return; }
-      if (JSON.stringify(L) === JSON.stringify(eski)) return;
-      if (tur) { depo("readwrite", function (s) { return s.put({ k: "tur", L: L }, "tur"); }).catch(function () {}); turGoster(L); } else listeGoster(L);
-    }).catch(function (h) { if (!eski && ayni()) bos(hataY(h), 1); });
+  /* Ekrandaki ayetler kendiliğinden değişmez (2026-12-30, kullanıcı: "önce bir ayet gözüküyor, birdenbire diğeri geliyor"). Açılışta sunucunun cevabı
+     beklenir; gönderilmemiş işi varsa ya da cevap on saniyede gelmezse telefondaki açılır. Sonradan gelen yenisi (YL) altta "Aç" düğmesiyle sorulur. */
+  var YL = {}, acik = {}, istek = 0, bekle = 0, sonS = 0, anah = function (tur) { return tur ? "t" : "l"; };
+  function kalan(tur, L) {   /* gönderilmemiş kayıt, işaret ya da not var mı */
+    var b = (tur ? "t:" : "") + L.id + ":"; return Object.keys(V).some(function (k) { return !k.indexOf(b) && !V[k].g; }) || tur && TK.id === L.id && !!TK.K && JSON.stringify(temizK(L.L)) !== (TK.gk || "{}");
   }
+  function bant() {
+    var L = YL[anah(T)], k = L && L.id !== (T ? TR : Y.L).id && kalan(T, T ? TR : Y.L); $("ye").hidden = !L; if (!L) return;
+    $("yeY").textContent = (T ? "Yeni ayetler hazır." : "Yeni kelimeler hazır.") + (k ? " Önce buradakileri gönderin." : ""); $("yeA").textContent = k ? "Yine de aç" : "Aç"; $("yeA").disabled = !!hal;
+  }
+  function koyGoster(tur, L, yeni) {
+    clearTimeout(bekle); acik[anah(tur)] = true; YL[anah(tur)] = null;
+    if (tur && yeni) depo("readwrite", function (s) { return s.put({ k: "tur", L: L }, "tur"); }).catch(function () {});
+    (tur ? turGoster : listeGoster)(L);
+  }
+  function sor(tur) {
+    var no = ++istek, a = anah(tur), eski = function () { var L = tur ? TR : Y.L; return tamam(L) ? L : null; }; sonS = Date.now();
+    post({ op: "talepKendiSes", t: tur ? 1 : 0 }).then(function (j) {
+      if (!j || !j.ok) throw j && j.error; if (no !== istek) return; if (tur && j.tur === undefined) throw "auth";
+      var L = tur ? j.tur : j.liste, e = eski(), ayni = e && JSON.stringify(L) === JSON.stringify(e);
+      if (!tamam(L)) { if (acik[a]) return; if (e) koyGoster(tur, e); else bos(tur ? "Şu an dinlenecek bir şey yok. Yeni sesler hazır olunca haber verilir." : "Şu an okunacak bir şey yok. Yeni liste hazır olunca haber verilir."); return; }
+      if (!acik[a]) koyGoster(tur, L, !ayni); else { YL[a] = ayni ? null : L; bant(); }
+    }).catch(function (h) { if (no !== istek || acik[a]) return; var e = eski(); if (e) koyGoster(tur, e); else bos(hataY(h), 1); });
+  }
+  function ac(tur) {
+    if (hal) return; sus(); clearTimeout(bekle); T = tur; $("kT").setAttribute("aria-pressed", T); $("kL").setAttribute("aria-pressed", !T); $("gon").hidden = true; $("nk").textContent = $("say").textContent = "";
+    if (!al("hp_key")) { bos("Bu bölüm yalnız yöneticinin telefonunda açılır."); return; }
+    var e = T ? TR : Y.L, yl = YL[anah(T)]; if (!tamam(e)) e = null;
+    if (e && (acik[anah(T)] || kalan(T, e))) { koyGoster(T, e); YL[anah(T)] = yl; bant(); }
+    else { bos(T ? "Sesler açılıyor…" : "Liste açılıyor…"); if (e) bekle = setTimeout(function () { koyGoster(tur, e); }, 10000); }
+    sor(tur);
+  }
+  $("yeA").onclick = function () { var L = YL[anah(T)]; if (hal || !L) return; sus(); koyGoster(T, L, true); scrollTo(0, 0); };
+  /* sayfa arkada açık kalmışsa dönünce yenisi var mı diye bakılır */
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && !hal && acik[anah(T)] && Date.now() - sonS > 120000) sor(T); });
   $("boT").onclick = function () { ac(T); }; $("kL").onclick = function () { ac(false); }; $("kT").onclick = function () { ac(true); };
   hepsi().then(function () { return depo("readonly", function (s) { return s.get("tur"); }); }).then(function (x) { TR = x && x.L; }, function () {}).then(function () { ac(/[?&]tur=/.test(location.search)); });
 })();
