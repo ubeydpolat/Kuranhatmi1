@@ -127,7 +127,7 @@
     if (b._ic !== ic) { b.innerHTML = ic; b._ic = ic; }
     if (eski) return;
     b.id = "sureSat"; b.type = "button"; b.onclick = panel;
-    var k = document.getElementById("kitaplar"); if (k && k.parentNode === ana) ana.insertBefore(b, k.nextSibling); else ana.insertBefore(b, ana.querySelector("a.yer,.hkKart,#shKart") || ana.firstChild);
+    var k = document.getElementById("kitaplar"); if (k && k.parentNode === ana) ana.insertBefore(b, k.nextSibling); else ana.insertBefore(b, ana.querySelector("a.yer,.hkKart,#shKart,.anaIs,.anaKl") || ana.firstChild);
   }
 
   /* bu oturuş: en son okuma ve ondan önce yarım saatten az arayla gelenler (kitap değişse de sürer); yarım saattir okunmuyorsa boş */

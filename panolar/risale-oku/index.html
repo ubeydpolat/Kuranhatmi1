@@ -2747,7 +2747,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     function isaretKoy(yer, cikan, ad, ana) {
       var L = tumIsaretler(), bl = HPBolum.ad(kitap, KOD, yer.s, yer.ix);
       if (cikan) L = L.filter(function (y) { return !(y.t === cikan.t && y.kod === cikan.kod); });
-      var y = { kod: KOD, s: yer.s, ix: yer.ix, off: yer.off, len: yer.len, ad: ad || bl, bl: bl, t: Date.now() }; if (ana) y.an = ana;
+      var y = { kod: KOD, s: yer.s, ix: yer.ix, off: yer.off, len: yer.len, ad: ad || bl, bl: bl, t: Date.now() }; if (ana) { y.an = ana; if (cikan) y.no = cikan.no || cikan.t; }   /* no: ana ekrandaki sırası taşınınca bozulmasın */
       L.push(y); isaretYaz(L); isaretGoster(); return y;
     }
     /* taşınan işaret kaç sayfa ilerledi (silsor.js). Numaralar atlayabildiği için kitaptaki sayfalar sayılır; başka kitaptan gelen işarette çıkmaz */
