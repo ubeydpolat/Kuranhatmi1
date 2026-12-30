@@ -782,7 +782,13 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   $("#geri").onclick = function () {
     if (window.rkDonus && !window.rkGidiyor) { history.back(); return; }   /* konu fihristinden gelindi: önce oraya dönülür */
     var adim = 1 + (+(history.state && history.state.rkPerde) || 0), ayni = geridekiAyni();
-    if (history.length > adim && (ayni || !GERI)) history.go(-adim); else location.replace(GERI || TABAN + "oku/");
+    if (history.length > adim && (ayni || !GERI)) history.go(-adim);
+    else {   /* açık pencerenin adımı önce geri alınır: yoksa altta kitap kalır, ana ekranda geri tuşu onu yeniden açardı */
+      var gitti = false, git = function () { if (gitti) return; gitti = true; window.rkGidiyor = 1; location.replace(GERI || TABAN + "oku/"); };
+      if (adim < 2) { git(); return; }
+      addEventListener("popstate", function () { setTimeout(git, 0); }, { once: true });
+      setTimeout(git, 600); history.go(1 - adim);
+    }
   };
 
   /* ---------- gece/gündüz + renk tonu (diğer okuma sayfalarıyla aynı hp_tema/hp_ton_g/hp_ton_k anahtarları) ---------- */
