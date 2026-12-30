@@ -17,7 +17,7 @@
   };
   var OZEL = "ton sure bildirim gecmis hatimal menu aile yedek indir titresim izin talimat aksaklik yaz boy gecis tam satir hiza renk yazi".split(" ");
   OZEL.forEach(function (k) { PENCERE[k] = [function () { HPAra.ozAc(k); }, 1]; });
-  var KLASOR = /^(oku|kuran-oku|risale-oku|vakit|evrad|kuran|ucaylar|cevsen|ortak|mubarek|hesaplar)\/[\w\-.\/?=&%#+]*$/;
+  var KLASOR = /^(oku|kuran-oku|risale-oku|vakit|evrad|kuran|ucaylar|cevsen|ortak|mubarek|hesaplar|hoca-kayit)\/[\w\-.\/?=&%#+]*$/;
   function pencere(g) { var m = /^oku\/#git=([a-z]+)$/.exec(g); return m && Object.prototype.hasOwnProperty.call(PENCERE, m[1]) ? m[1] : ""; }
   function olur(g) { return typeof g === "string" && KLASOR.test(g) && g.indexOf("..") < 0 && g.indexOf("//") < 0 && (g.indexOf("#git=") < 0 || !!pencere(g)); }
   function hazir() { return document.readyState === "complete" && window.HPYon && window.HPKitap && window.HPAra && window.HPBild && window.HPTalimat && window.HPMesajGonder; }
