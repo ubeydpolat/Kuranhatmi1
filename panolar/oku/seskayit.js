@@ -38,8 +38,8 @@
   var Q = new URLSearchParams(location.search), RIS = /\/risale-oku\//.test(location.pathname);
   function resim() { return RIS ? "risale-oku/kapak/" + (Q.get("k") || "").replace(/[^a-z]/g, "") + ".webp?v=3" : "ikon/kitap-" + (Q.get("hz") ? "hizb" : Q.get("hk") ? "hizbk" : Q.get("ts") ? "tesbihat" : "kuran") + ".webp"; }
   function yer() {
-    var L = document.querySelectorAll("#icerik .sayfa"), orta = innerHeight / 2, n = 0, b = document.getElementById("bas");
-    for (var i = 0; i < L.length; i++) { var r = L[i].getBoundingClientRect(); if (r.height && r.top <= orta && r.bottom > orta) { n = +L[i].dataset.p || +(/^s(\d+)$/.exec(L[i].id) || [])[1] || 0; break; } }
+    var L = document.querySelectorAll("#icerik .sayfa"), orta = innerHeight / 2, n = 0, uz = 1e9, b = document.getElementById("bas");
+    for (var i = 0; i < L.length; i++) { var r = L[i].getBoundingClientRect(); if (!r.height) continue; var q = Math.max(r.top - orta, orta - r.bottom, 0); if (q < uz) { uz = q; n = +L[i].dataset.p || +(/^s(\d+)$/.exec(L[i].id) || [])[1] || 0; } if (!q) break; }   /* ekranın ortası iki sayfanın arasına gelirse yakın olanı (yoksa kontrol ve hafız modu açılmıyordu) */
     if (RIS) return { ad: document.title.trim(), n: n };   /* Osmanlıca kitapta başlık Osmanlıca yazılıdır; dosya adında Latincesi durur */
     return { ad: b ? b.textContent.replace(/[▾▼⌄]/g, "").replace(/\s+/g, " ").trim() : "", n: n };
   }
