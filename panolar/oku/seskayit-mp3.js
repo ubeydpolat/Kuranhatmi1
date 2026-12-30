@@ -10,6 +10,7 @@
      7. tepeler yumuşakça sınırlanır, ses patlamaz
    Bu ayarı kullanıcı dinleyip seçti (7. numune, 2026-12-29); değiştirirken numune dinletilsin.
    Gelen: {b: örnek hızı, p: ses kapısı} başla · {d: 1} parçayı kapat (duraklatma, bitirme).
+          {c: ses kapısı}: kontrol modu (okuyus/isci.js) da dinlesin; {c: null} bıraksın.
    Giden: {t: bu parçada geçen saniye, v: ses yüksekliği 0-1, h: gelen ham sesin yüksekliği} · {m: mp3 baytları} · {k: 1} parça kapandı. */
 importScripts("lame.js?v=20261229a");
 try { importScripts("seskayit-temiz.js?v=20261229a"); } catch (e) {}   /* gelmezse temizlemeden kaydeder */
@@ -99,27 +100,43 @@ function temizle(f) {
 }
 var sinirG = 1, art = new Float32Array(K), artN = 0;
 
+/* kontrol modu: temizlenmiş ses 16 kHz'e indirilip dinleyiciye de verilir. Saati mp3'ün çözülmüş hâliyle aynı tutulur (baştaki kodlama gecikmesi, sondaki dolgu):
+   bitince aynı kayıt dosyadan okunurken dinlenmiş nefesler yerinde bulunsun */
+var KP = null, GEC = 1105, SZ = new Float32Array(63), kx = new Float32Array(16384), kd = 0, kp = 31, kn = 0, kb = 0;
+(function () { for (var i = 0, t = 0; i < 63; i++) { var x = i - 31; SZ[i] = (x ? Math.sin(Math.PI * .3 * x) / (Math.PI * x) : .3) * (.54 + .46 * Math.cos(Math.PI * x / 31.5)); t += SZ[i]; } for (i = 0; i < 63; i++) SZ[i] /= t; })();
+function kBasla() { kx.fill(0); kd = 31 + GEC; kp = 31; kn = GEC; kb = 0; }
+function kVer() {
+  var r = hiz / 16000, o = new Float32Array(Math.max(0, Math.ceil((kd - 32 - kp) / r))), k = 0, j;
+  for (; kp + 32 < kd && k < o.length; kp += r) { var i = Math.floor(kp), f = kp - i, a = 0, b = 0; for (j = 0; j < 63; j++) a += SZ[j] * kx[i + j - 31]; if (f > .001) { for (j = 0; j < 63; j++) b += SZ[j] * kx[i + j - 30]; a += (b - a) * f; } o[k++] = a; }
+  var at = Math.floor(kp) - 31; kx.copyWithin(0, at, kd); kd -= at; kp -= at; if (k) { o = o.slice(0, k); KP.postMessage(o, [o.buffer]); }
+}
+function kAl(c) { if (!KP) return; kx.set(c, kd); kd += c.length; kn += c.length; if (kd > 5000) kVer(); }
+function kKapat() {
+  if (!KP) return; var top = hiz === 48000 ? kb / 288 * 1152 : kn, bos; while (kn < top) { bos = new Float32Array(Math.min(K, top - kn)); kAl(bos); }
+  kx.fill(0, kd); kd += 33; kVer(); KP.postMessage({ son: 1 });
+}
 function yolla() {
   if (!boy) return; var u = new Uint8Array(boy), i = 0; B.forEach(function (x) { u.set(x, i); i += x.length; }); B = []; boy = 0;
   postMessage({ m: u.buffer }, [u.buffer]);
 }
-function ekle(x) { if (x.length) { B.push(new Uint8Array(x)); boy += x.length; } }
+function ekle(x) { if (x.length) { kb += x.length; B.push(new Uint8Array(x)); boy += x.length; } }
 function yaz(c) {
   var s = new Int16Array(K), v = 0;
   for (var i = 0; i < K; i++) { var x = Math.max(-1, Math.min(1, c[i])); if (Math.abs(x) > v) v = Math.abs(x); s[i] = x * 32767; }
-  ekle(kod.encodeBuffer(s)); return v;
+  kAl(c); ekle(kod.encodeBuffer(s)); return v;
 }
 function ses(f) {
-  if (!kod) { kod = new lamejs.Mp3Encoder(1, hiz, 96); kur(); }
+  if (!kod) { kod = new lamejs.Mp3Encoder(1, hiz, 96); kur(); kBasla(); }
   var h = 0, v = 0;
   for (var i = 0; i < f.length; i++) { if (Math.abs(f[i]) > h) h = Math.abs(f[i]); art[artN++] = f[i]; if (artN === K) { v = Math.max(v, yaz(temizle(art))); art = new Float32Array(K); artN = 0; } }
   n += f.length;
   postMessage({ t: n / hiz, v: v, h: h }); if (boy > 12000) yolla();   /* 96 kbit/sn: saniyede bir */
 }
 /* içeride bekleyen son sesler de yazılır */
-function kapat() { if (kod) { for (var i = 0; i < 4; i++) { yaz(temizle(art)); art = new Float32Array(K); artN = 0; } ekle(kod.flush()); } kod = null; n = 0; }
+function kapat() { if (kod) { for (var i = 0; i < 4; i++) { yaz(temizle(art)); art = new Float32Array(K); artN = 0; } ekle(kod.flush()); kKapat(); } kod = null; n = 0; }
 onmessage = function (e) {
   var x = e.data;
   if (x.p) { hiz = x.b; x.p.onmessage = function (y) { ses(y.data); }; }
+  if (x.c !== undefined) KP = x.c;
   if (x.d) { kapat(); yolla(); postMessage({ k: 1 }); }
 };

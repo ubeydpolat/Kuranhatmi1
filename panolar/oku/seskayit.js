@@ -64,7 +64,7 @@
 
   /* ---------- kayıt ---------- */
   function hata(e) {
-    birak(); durum = d && d.sn ? "dur" : ""; if (!durum) { d = null; koy(AD, null); } ciz();
+    birak(); durum = d && d.sn ? "dur" : ""; if (!durum) { konBit(); d = null; koy(AD, null); } ciz();
     var a = e && e.name;
     haber(a === "NotAllowedError" || a === "SecurityError" ? "Mikrofon izni verilmedi. Telefonun ayarlarından bu uygulamaya (ya da Chrome'a) mikrofon izni verin." : a === "NotFoundError" ? "Bu cihazda mikrofon bulunamadı." : a === "NotReadableError" ? "Mikrofonu başka bir uygulama kullanıyor." : "Kayıt başlatılamadı. İnternet bağlantınızı denetleyip yeniden deneyin.", 8);
   }
@@ -73,6 +73,28 @@
     if (ctx) { ctx.onstatechange = null; ctx.close().catch(function () {}); }
     if (isci) isci.terminate(); akis = ctx = isci = dugum = null;
   }
+  /* ---------- kontrol modu (30.12.2026, kullanıcı istedi): Kur'an'da mikrofona dokununca kayıtla birlikte kontrol de başlar, okuyanın peşinden dinler (okuyus.js: canli); "Bitir" deyince doğrudan sonuç açılır ---------- */
+  var SUR = "20261230k", kon = null;   /* kon: { h: HPOkuyus2.canli'nin verdiği } */
+  var SIMD = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };   /* okuyus.js: calisir */
+  function KUR() { return !RIS && !Q.get("hz") && !Q.get("hk") && !Q.get("ts") && SIMD() && !!yer().n; }
+  /* değişiklik yeni açılmışken sunucu birkaç dakika eski dosyayı verebiliyor; o zaman bir kez daha istenir, yine eskiyse söylenir (30.12.2026) → hata: söylenecek yazı */
+  function okuyusAl() {
+    if (window.HPOkuyus2) return Promise.resolve();
+    return new Promise(function (ok, yok) {
+      var indir = function (ek) {
+        var x = document.createElement("script"); x.src = KOK + "okuyus.js?v=" + SUR + ek; x.onerror = function () { x.remove(); yok("Kontrol açılamadı. İnternet bağlantınızı denetleyin."); };
+        x.onload = function () { if (window.HPOkuyus2 && HPOkuyus2.V === SUR) { ok(); return; } window.HPOkuyus2 = null; x.remove(); if (!ek) indir("&t=" + Date.now()); else yok("Kontrol şu an yenileniyor. Beş on dakika sonra yeniden deneyin."); }; document.head.appendChild(x);
+      }; indir("");
+    });
+  }
+  function kontrol() {   /* kayıt hemen başlar; dinleyici inene kadar ses kapıda bekler */
+    if (durum) return; kon = {}; kaydet(); var k = kon;
+    okuyusAl().then(function () { if (kon !== k || !durum) return; k.h = HPOkuyus2.canli({ kapi: k.p, yer: function () { return yer().n; } }); k.p = null; }, function (t) { if (kon === k) { kon = null; haber(t + " Ses kaydınız sürüyor.", 8); } });
+  }
+  function kapiVer() {   /* yeni açılan ses işleyicisine */
+    if (!kon) return; var c = new MessageChannel(); isci.postMessage({ c: c.port1 }, [c.port1]); if (kon.h) kon.h.kapi(c.port2); else kon.p = c.port2;
+  }
+  function konBit() { var k = kon; kon = null; if (k && k.h) { var s = k.h.sayfa(); k.h.kapat(); if (s && d) { d.a = s[0]; d.b = s[1]; } return !!s; } return false; }
   function kaydet() {
     if (durum === "ac" || durum === "kay") return;
     if (window.HPSes && HPSes.durum()) { try { HPSes.al().pause(); } catch (e) {} }   /* dinlenen ses kayda karışmasın */
@@ -83,9 +105,9 @@
     /* telefonun ses işlemesi kapalı istenir: sesi bozuyordu; temizleme seskayit-mp3.js'te */
     Promise.all([navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false } }), c.audioWorklet.addModule(kapi)]).then(function (x) {
       if (c !== ctx) { x[0].getTracks().forEach(function (t) { t.stop(); }); return; }
-      akis = x[0]; isci = new Worker(KOK + "seskayit-mp3.js?v=20261229d"); isci.onmessage = geldi; isci.onerror = function () { hata(); };
+      akis = x[0]; isci = new Worker(KOK + "seskayit-mp3.js?v=20261230a"); isci.onmessage = geldi; isci.onerror = function () { hata(); };
       try { dugum = new AudioWorkletNode(c, "hp-kayit", { numberOfInputs: 1, numberOfOutputs: 1 }); c.createMediaStreamSource(akis).connect(dugum); dugum.connect(c.destination); } catch (e) { hata(e); return; }   /* çıkışa bağlanmazsa bazı telefonlarda çalışmaz; çıkışı sessizdir */
-      var k = new MessageChannel(); isci.postMessage({ b: c.sampleRate, p: k.port1 }, [k.port1]); dugum.port.postMessage(k.port2, [k.port2]);
+      var k = new MessageChannel(); isci.postMessage({ b: c.sampleRate, p: k.port1 }, [k.port1]); kapiVer(); dugum.port.postMessage(k.port2, [k.port2]);
       akis.getAudioTracks()[0].onended = function () { duraklat("Mikrofon kesildi, kayıt duraklatıldı."); birak(); };
       c.onstatechange = function () { if (durum === "kay" && c === ctx && c.state !== "running") duraklat("Kayıt duraklatıldı."); };   /* telefon geldi, başka uygulama mikrofonu aldı */
       surdur();
@@ -129,7 +151,7 @@
   function duraklat(t) { if (durum !== "kay") return Promise.resolve(); var p = parcaKapat(); durum = "dur"; ciz(); if (t) haber(t); return p.then(yaz); }
   function bitir() {
     var p = durum === "kay" ? parcaKapat() : Promise.resolve(); durum = ""; ciz();
-    p.then(function () { birak(); if (!d) return; d.bitti = 1; yaz(); pencere(); });
+    p.then(function () { birak(); var oldu = konBit(); if (!d) return; d.bitti = 1; yaz(); if (oldu) sonuc(); else pencere(); });
   }
 
   /* ---------- kayıt sürerken alttaki çubuk ---------- */
@@ -206,6 +228,13 @@
     }
     return basla().then(parca);
   }
+  /* kontrol modu bitti: sonuç doğrudan açılır, kayıt telefonda durur */
+  function sonuc() {
+    parcalar().then(function (L) {
+      if (!L.length || !d) { pencere(); return; } var f = new File(L, "kayit.mp3", { type: "audio/mpeg" });
+      HPOkuyus2.ac({ ses: f, a: Math.min(d.a, d.b), b: Math.max(d.a, d.b), sn: d.sn, ad: d.ad, mt: null, sor: post, kim: BEN(), on: 1, yeni: function () { sil(); kontrol(); }, pay: pencere });
+    });
+  }
   var NOT = "Kime ve hangi uygulamadan gideceğini siz seçersiniz.", NOTG = "Yöneticiye uygulamanın içinden gider. “Paylaş”ta kişiyi siz seçersiniz.";
   function pencere() {
     if (!d.ad || /[\u0600-\u06ff]/.test(d.ad)) d.ad = yer().ad; if (!d.kp) d.kp = resim();   /* ilk sürümün kaydı */
@@ -235,12 +264,7 @@
     });
     var ko = p.querySelector(".ko");
     if (ko) ko.onclick = function () {
-      a.pause(); var git = function () { HPOkuyus2.ac({ ses: f, a: sf, b: ss, sn: d ? d.sn : 0, ad: d ? d.ad : "", mt: /kitap-kuran\./.test(d && d.kp || "") ? null : metin(), sor: post, kim: BEN() }); }; if (window.HPOkuyus2) { git(); return; }
-      /* değişiklik yeni açılmışken sunucu birkaç dakika eski dosyayı verebiliyor; o zaman bir kez daha istenir, yine eskiyse söylenir (30.12.2026) */
-      var SUR = "20261230j", indir = function (ek) {
-        var x = document.createElement("script"); x.src = KOK + "okuyus.js?v=" + SUR + ek; x.onerror = function () { x.remove(); nt.textContent = "Kontrol açılamadı. İnternet bağlantınızı denetleyin."; };
-        x.onload = function () { if (window.HPOkuyus2 && HPOkuyus2.V === SUR) { git(); return; } window.HPOkuyus2 = null; x.remove(); if (!ek) indir("&t=" + Date.now()); else nt.textContent = "Kontrol şu an yenileniyor. Beş on dakika sonra yeniden deneyin."; }; document.head.appendChild(x);
-      }; indir("");
+      a.pause(); var git = function () { HPOkuyus2.ac({ ses: f, a: sf, b: ss, sn: d ? d.sn : 0, ad: d ? d.ad : "", mt: /kitap-kuran\./.test(d && d.kp || "") ? null : metin(), sor: post, kim: BEN() }); }; okuyusAl().then(git, function (t) { nt.textContent = t; });
     };
     var yo = p.querySelector(".yo"), yg = p.querySelector(".yg"), ik = p.querySelector(".ik"), iptal = false;
     var G = gencMi(), yetki = function (t) { if (gidiyor || !p.isConnected) return; if (p.querySelector(".yn")) return; yo.hidden = !t; if (nt.textContent === NOT || nt.textContent === NOTG) nt.textContent = t ? NOTG : NOT; };
@@ -275,9 +299,17 @@
       if (k === "devam") { if (!d.hz) { nt.textContent = "Bu kayıt uygulamanın önceki sürümüyle yapılmış, üstüne eklenemiyor. Bunu gönderip yeni kayıt başlatın."; return; } if (d.sn >= ENCOK) { nt.textContent = "Kayıt en uzun süresine ulaştı. Bunu gönderip yeni kayıt başlatın."; return; } p.kapat(); kaydet(); return; }
       /* "Yeni kayıt" hiç sormaz, pencere hemen kapanır (kullanıcı istedi, 30.12.2026); "Sil" okuyuş kontrolü dışında bir kez sorar */
       if (k === "sil" && !d.g && !KONTROL() && !onay) { onay = 1; b.classList.add("em"); b.querySelector("span").textContent = "Emin misiniz? Sil"; return; }
-      sil(); p.kapat(); if (k === "yeni") kaydet();
+      sil(); p.kapat(); if (k === "yeni") basla();
     };
   }
+
+  function ilkK() {
+    var p = perde("<div class='md'>" + MIK + "</div><h3>Kontrol modu</h3><p>Siz okurken telefon peşinizden dinler; bakılacak yerler sayfada renklenir, sayıları üstteki dört başlıkta görünür. <b>Bitir</b> deyince yanlışları tek tek dinler, düzeltirsiniz.</p><p>Dinleyen bir yapay zekâdır, yanılabilir; icazetli bir hocanın yerini tutmaz.</p><p lang='ar' dir='rtl' style='font:400 1.1rem/1.7 KuranYazi,serif'>هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.</p>" +
+      "<p>Ses telefonunuzdan çıkmaz. " + (al("hp_okuyus_bil") ? "" : "İlk kullanımda 38 MB iner. ") + '</p><button type="button" class="an">' + MIK + 'Okumaya başla</button><button type="button" class="vz">Yalnız sesimi kaydet</button>');
+    p.querySelector(".an").onclick = function () { ["hp_ses_kayit_bil", "hp_kontrol_bil", "hp_okuyus_bil"].forEach(function (k) { koy(k, "1"); }); p.kapat(); kontrol(); };
+    p.querySelector(".vz").onclick = function () { koy("hp_ses_kayit_bil", "1"); p.kapat(); kaydet(); };
+  }
+  function basla() { if (KUR()) { if (al("hp_kontrol_bil")) kontrol(); else ilkK(); } else if (!al("hp_ses_kayit_bil")) ilk(); else kaydet(); }
 
   /* mikrofon düğmesi */
   function bas() {
@@ -285,8 +317,7 @@
     if (!destek) { ipucu("Bu tarayıcıda ses kaydedilemiyor. Uygulamayı Chrome ya da Safari ile açın."); return; }
     d = d || oku();
     if (d && d.bitti && (!d.g || KONTROL())) pencere();   /* paylaşılmış Kur'an kaydı da kontrol edilebilsin (yalnız yönetici) */
-    else if (d && d.g) { sil(); kaydet(); }
-    else if (!al("hp_ses_kayit_bil")) ilk(); else kaydet();
+    else { if (d && d.g) sil(); basla(); }
   }
   function kur() {
     var st = document.createElement("style");
@@ -296,7 +327,7 @@
       "#sesKay .sr{display:flex;align-items:center;gap:8px;padding:5px 5px 5px 16px}#sesKay i{flex:none;width:13px;height:13px;border-radius:50%;background:#9a9a8c}#sesKay.kay i{background:#d23b30;box-shadow:0 0 0 calc(var(--v,0)*7px) rgba(210,59,48,.28)}#sesKay time{font-variant-numeric:tabular-nums;min-width:2.6em}#sesKay span{font-weight:600;font-size:.88rem}#sesKay span:empty{display:none}" +
       "#sesKay button{display:flex;align-items:center;justify-content:center;gap:5px;height:44px;min-width:44px;padding:0;border:0;border-radius:22px;background:rgba(36,94,74,.13);color:inherit;font:inherit;cursor:pointer}:root[data-theme=dark] #sesKay button{background:rgba(255,255,255,.14)}#sesKay .bi{padding:0 15px 0 11px;background:#c9a24a!important;color:#1d2a24}#sesKay.ac button{opacity:.5}" +
       "#sesKay .yz{padding:9px 16px 3px;max-width:320px;font-weight:600;font-size:.88rem}" +
-      "html.oto #sesKay.kay{left:auto;right:calc(10px + env(safe-area-inset-right));transform:none;opacity:.85}html.oto #sesKay.kay .bi{display:none}html.oto #sesKay.kay .sr{padding:3px 3px 3px 12px}html.oto #sesKay.kay .du{height:36px;min-width:36px}" +   /* ekran sadeleşince yalnız süre ve duraklat */
+      "html.oto #sesKay.kay{left:auto;right:calc(10px + env(safe-area-inset-right));transform:none;opacity:.85}html.oto:not(.kmA) #sesKay.kay .bi{display:none}#sesKay .bi svg{flex:none}html.oto #sesKay.kay .sr{padding:3px 3px 3px 12px}html.oto #sesKay.kay .du{height:36px;min-width:36px}" +   /* ekran sadeleşince yalnız süre ve duraklat */
       "html.skA .ipucu{bottom:calc(128px + env(safe-area-inset-bottom))}@media print{#sesKay{display:none}}" +
       "#skIp{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:31;box-sizing:border-box;width:max-content;max-width:calc(100vw - 32px);padding:12px 16px;border-radius:16px;background:#fbf0d6;color:#245e4a;border:1.5px solid #d9ad3f;font:600 .95rem/1.35 system-ui,sans-serif;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.28)}" +
       ".skP .kutu{position:relative;font-family:system-ui,sans-serif;border-top:2px solid #d9ad3f}.skP h3{margin:4px 44px 12px;font-weight:800;text-align:center}.skP p{margin:0 4px 10px;line-height:1.45;text-align:center}.skP .kp{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:42px;height:42px;padding:0;border:1.5px solid var(--line);border-radius:50%;background:var(--card);color:inherit;cursor:pointer}.skP .kp svg{width:18px;height:18px}.skP audio{display:none}" +
