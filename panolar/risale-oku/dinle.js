@@ -253,8 +253,8 @@
       a.currentTime = 0; simdi = -1; varilan = 0; sil(); yaz(); ipucu("Bu sayfanın kaydı bitti");
     });
   }
-  /* n'den sonra çalınacak kayıt; bazı kitaplarda tek sayfa numarası atlanır (Asâ-yı Mûsâ'da 8, 10, 98) */
-  function sonrasi(n) { return SES.indexOf(n + 1) >= 0 ? n + 1 : SES.indexOf(n + 2) >= 0 ? n + 2 : 0; }
+  /* n'den sonra çalınacak kayıt; bazı kitaplarda bir iki sayfa numarası atlanır (Asâ-yı Mûsâ'da 8, 10, 98; Emirdağ'da 289-290, 375-376) */
+  function sonrasi(n) { for (var i = 1; i < 4; i++) if (SES.indexOf(n + i) >= 0) return n + i; return 0; }
   /* s kaydından n'ye geçerken başlanacak saniye: n'nin başındaki cümle s'nin sonunda okunduysa ondan sonrası. Süre tutmuyorsa (telefonda eski kayıt) baştan */
   function ekBas(n) { var x = (EK[kod.replace(/^os/, "")] || {})[n]; return x && n === sonrasi(s) && a.duration && Math.abs(a.duration - x[0]) < 1 ? x[1] : 0; }
   function sesiVar(sayfa) { return YER ? !!YER[sayfa] : SES.indexOf(sayfa) >= 0; }

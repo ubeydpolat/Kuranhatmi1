@@ -6,7 +6,7 @@
 <script>/* Bildirimden açılan mesaj (#mesaj=…): sayfa yönlenince kaybolmasın diye en başta saklanır (mesaj.js) */try{var mh=/^#mesaj=([\w-]{1,60})$/.exec(location.hash);if(mh)sessionStorage.setItem("hp_mesaj_ac",mh[1]);/* yönetici: #yazisma=, #cevap (talimat.js) */if(/^#(yazisma=|cevap$)/.test(location.hash))sessionStorage.setItem("hp_tl_ac",location.hash);/* 🔔 (yonetici.js) */if(location.hash==="#bildirim")sessionStorage.setItem("hp_bld_ac","1");/* "Oraya git" (git.js) */var gh=/^#git=([a-z]{2,20})$/.exec(location.hash);if(gh)sessionStorage.setItem("hp_git",gh[1])}catch(e){}</script>
 <script src="hata.js?v=20261225a"></script>
 <script src="titre.js?v=20261227a"></script>
-<script src="ses.js?v=20261229e"></script>
+<script src="ses.js?v=20261230g"></script>
 <script>/* Varsayılan gündüz modu: gece modu yalnız seçilince (hp_tema=dark) */try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
 <script>/* Okumadan kitap menüsüne (Kur'an / Büyük Cevşen) dönülürken ana ekran bir an görünüp menü üstüne kaymasın: menü açılana kadar sayfa gizli */try{if(sessionStorage.getItem("hp_kitap_ac")||/[?&]kitap=(kuran|hizbk?|tesbihat|ara)/.test(location.search)){document.documentElement.classList.add("kDon");setTimeout(function(){document.documentElement.classList.remove("kDon")},1500)}}catch(e){}</script>
 <style>html.kDon{background:var(--bg)}html.kDon body{visibility:hidden}html.kDon .kpanel{visibility:visible}  /* (2026-12-21) koyu düğmeler yerine çerçeve: açık altın zemin, altın çerçeve, koyu yeşil yazı */

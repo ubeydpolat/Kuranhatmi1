@@ -200,8 +200,8 @@
     if (gecis) return;   /* birazdan kendiliğinden başlayacak */
     var p = baslat(); if (p) p.then(function () { bekleyen = false; }, function (e) { if (e && e.name === "NotAllowedError") bekleyen = true; ciz(); });
   }
-  /* n'den sonra çalınacak kayıt; bazı kitaplarda tek sayfa numarası atlanır (Asâ-yı Mûsâ'da 8, 10, 98) */
-  function sonrasi(L, n) { return L.indexOf(n + 1) >= 0 ? n + 1 : L.indexOf(n + 2) >= 0 ? n + 2 : 0; }
+  /* n'den sonra çalınacak kayıt; bazı kitaplarda bir iki sayfa numarası atlanır (Asâ-yı Mûsâ'da 8, 10, 98; Emirdağ'da 289-290, 375-376) */
+  function sonrasi(L, n) { for (var i = 1; i < 4; i++) if (L.indexOf(n + i) >= 0) return n + i; return 0; }
   /* sayfa bitince kitabın sesi olan sonraki sayfası; yoksa dinleme biter */
   function sonraki() {
     var x = d;
