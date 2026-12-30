@@ -223,7 +223,8 @@
     });
     if (!D.length || !R.length) return { hata: [], kelime: [], uyum: 0 };
     if (DUA) D = fazlaTekrar(R, D).D;
-    var gd = geri(R, D, PR); if (gd) { D = gd.D; PR = gd.PR; }
+    /* dualarda dönüş aranmaz: Cevşen'in birbirine benzeyen kısımları ("yâ men lâ …") dönüş sanılıp doğru okuyuş siliniyordu */
+    var gd = AY.filter(function (a) { return a.dua; }).length * 2 > AY.length ? null : geri(R, D, PR); if (gd) { D = gd.D; PR = gd.PR; }
     /* ayete hiç uymayan parça (öksürük, konuşma, fazladan söz) ayrılır */
     var z = hizala(R, D).L, UY = {}, YB = []; z.forEach(function (x) { if (x[1] < 0) return; var b = D[x[1]], u = UY[b.p] = UY[b.p] || { t: 0, e: 0, L: [], r: 0 }; u.t++; u.L.push(b); if (x[0] >= 0 && R[x[0]].h === b.h) u.e++; });
     Object.keys(UY).forEach(function (p) { if (UY[p].e < UY[p].t * (UY[p].t < 9 ? .65 : .5)) YB.push(+p); });
