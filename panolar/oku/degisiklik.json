@@ -1,4 +1,5 @@
-[{"t": "2026-12-31T00:07", "y": "Hafız modu: yutulan harfte de bip çalar, hızlı okuyuşta harf yanlışlarını daha çok yakalar", "git": "kuran-oku/?iz=serbest&c=30&s=1"},
+[{"t":"2026-12-31T00:21","y":"Kontrol modu: yalnız yanlış harf renkleniyor, yanlışlar sayfanın üstünde sırayla anlatılıyor, renkler sese daha çabuk yetişiyor","git":"kuran-oku/?iz=serbest&c=1&s=1"},
+{"t": "2026-12-31T00:07", "y": "Hafız modu: yutulan harfte de bip çalar, hızlı okuyuşta harf yanlışlarını daha çok yakalar", "git": "kuran-oku/?iz=serbest&c=30&s=1"},
 {"t": "2026-12-30T23:54", "y": "Sesli Barla'da mensucât, hayvanât, dâvâ gibi kelimeler uzatılarak okunuyor; iki kez okunan heceler düzeltildi", "git": "risale-oku/?k=barla&s=168"},
 {"t":"2026-12-30T23:49","y":"Hafız modu: okuma bitince hatalar sayfada işaretli kalıyor, dokununca yazıyla ve sesle anlatılıyor","git":"kuran-oku/?iz=serbest&c=30&s=584"},
 {"t":"2026-12-30T23:43","y":"Hafız modu: takıldığınız yerde kendi okuyuşunuzu ve doğrusunu dinleme, mikrofonla tekrar okuyup denetletme, hatalı harfin tam yerinde işaretlenmesi","git":"kuran-oku/?iz=serbest"},
