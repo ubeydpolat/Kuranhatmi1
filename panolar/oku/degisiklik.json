@@ -1,4 +1,5 @@
-[{"t":"2026-12-30T20:48","y":"Kontrol modu: tecvid isteğe bağlı oldu, sesli anlatımın geçiş ve bitiş sözleri yenilendi","git":"kuran-oku/?iz=serbest&c=1&s=1"},
+[{"t": "2026-12-30T20:58", "y": "Kur'an'da Hafız modu (ilk deneme, yalnız yönetici): ezberden okurken takip, yanlışta bip ve doğrusu, durunca hatırlatma", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
+{"t":"2026-12-30T20:48","y":"Kontrol modu: tecvid isteğe bağlı oldu, sesli anlatımın geçiş ve bitiş sözleri yenilendi","git":"kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2026-12-30T20:22", "y": "Kontrol modu: bitmiş kayda \"Devam et\" deyince de yanlışlar okurken işaretlenir", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
 {"t":"2026-12-30T20:25","y":"Sesimle düzelt: ayeti dinleyip yanlış kelimeye dokunarak doğrusunu oracıkta söyleme (yalnız yönetici)","git":"kendi-sesim/?tur=1"},
 {"t": "2026-12-30T19:55", "y": "Kontrol modu: yanlışlar okurken peşi sıra işaretlenir, sonuç Kur'an sayfasının üstünde açılır", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
