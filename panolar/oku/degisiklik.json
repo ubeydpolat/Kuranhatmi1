@@ -1,4 +1,5 @@
-[{"t":"2026-12-30T11:20","y":"Dinle düğmesi giriş yapmamış okuyucularda da görünüyor","git":"oku/#git=dinle"},
+[{"t":"2026-12-30T11:32","y":"Okuyuş kontrolü: durakta durmadan geçince yapılmayan idgam ve fazladan nun yakalanıyor","git":"kuran-oku/?iz=serbest&c=1&s=1"},
+{"t":"2026-12-30T11:20","y":"Dinle düğmesi giriş yapmamış okuyucularda da görünüyor","git":"oku/#git=dinle"},
 {"t": "2026-12-30T11:01", "y": "Okuyuş kontrolü bütün okuyucularda: Kur'an okurken sesinizi kaydedin, bitince “Okuyuşumu kontrol et”e dokunun", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2026-12-30T09:38", "y": "Emirdağ Lâhikası'nda sesli okuma 250. sayfaya kadar ilerledi (Latince ve Osmanlıca)", "git": "risale-oku/?k=emirdag&s=129"},
 {"t":"2026-12-30T09:35","y":"Okuyuş kontrolü: gizlenen nun ve “ferci'i”deki yanlış uyarılar düzeltildi (yalnız yöneticide)","git":"kuran-oku/?iz=serbest&c=1&s=1"},
