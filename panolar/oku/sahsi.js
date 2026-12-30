@@ -420,6 +420,18 @@
   window.HPSahsi = {
     var: function () { return !!oku(); },
     kur: kur,
+    /* ana ekrandaki daire (okudum.js): kartta yazan sıradaki yer. geri: işaret bugün buradan konduysa önceki hâl; hatim o gün başka yolla ilerlediyse geri alma çıkmaz */
+    okudum: function () {
+      var S = oku(); if (!S || S.tamam) return null;
+      var d = durum(S), r = d.sira, G = S.geri && S.geri.g === bugun() && S.geri.y === S.pos ? S.geri : null;
+      if (!d.bugunTamam && r) return { ok: false, ad: aralik(r).replace("s. ", "Sayfa "), soru: "Bu yeri", yaz: function () {
+        var x = oku(); x.geri = { g: bugun(), p: x.pos || 0, y: r[1], o: x.okG || 0 }; x.pos = Math.max(x.pos || 0, r[1]); x.okG = bugun(); sakla(x); kartYenile();
+      } };
+      if (!d.bugunTamam || (!d.bugunOkuma && !G) || (d.bitti && !G)) return null;
+      return { ok: true, iki: d.ileri, ad: G ? aralik([G.p + 1, G.y]).replace("s. ", "Sayfa ") : "Bugünkü yeriniz", yaz: G && function () {
+        var x = oku(); x.pos = G.p; if (G.o) x.okG = G.o; else delete x.okG; delete x.geri; sakla(x); kartYenile();
+      } };
+    },
     /* önceki günlerden okunmamış yerler (gunluk.js → HPKalan, şerit ve "Bugün" kartı); dokununca karttaki seçenekler açılır */
     kalan: function () {
       var S = oku(); if (!S || S.tamam) return [];
