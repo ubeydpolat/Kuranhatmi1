@@ -52,8 +52,8 @@
     ".kisB small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kisB .ok{transform:rotate(90deg);transition:transform .2s}.kisB[aria-expanded=true] .ok{transform:rotate(-90deg)}.kisB[aria-expanded=true] small{display:none}" +
     ".kisL{margin:0 0 14px;padding-left:12px;border-left:2px solid #d9ad3f}.kisL[hidden]{display:none}.kisr{margin-bottom:7px}.kisr .kk{min-width:0;padding:6px 12px;gap:10px}.kisr .kk .i{width:34px;height:34px}.kisr .kk b,.kisr .kk small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kisr .kk b{font-size:1.05rem;line-height:1.25}.kisr .kk small{font-size:.88rem;margin-top:0;line-height:1.3}" +
     ".kisr .ikA{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:52px;padding:0;border-radius:9px;border:1.5px solid #d9ad3f;background:transparent;color:var(--ink);font:inherit;font-size:.68rem;font-weight:700;line-height:1.1;cursor:pointer}.kisr .kk.vurgu{margin:0}.kisr .ikA.on{background:var(--dY,#245e4a);color:var(--dB,#fbf0d6)}[data-theme=dark] .kisr .ikA.on{color:#174534}" +
-    "#anaIsaret .yer .ad{min-width:0}#anaIsaret .yer:not(.kls) b,#anaIsaret .yer:not(.kls) .ek{display:block;margin-left:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +   /* kitap adı üstte, "Kaldığınız yer · sure" altında; ikisi de tek satır */
-    "#anaIsaret .kls .ok{transform:rotate(90deg);transition:transform .2s}#anaIsaret .kls[aria-expanded=true] .ok{transform:rotate(-90deg)}#anaIsaret .kls[aria-expanded=true] .ek{display:none}#anaIsaret .kls .ad{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kls+div{margin:0 0 10px;padding-left:12px;border-left:2px solid #d9ad3f}.kls+div[hidden]{display:none}.kls+div .yer.hs{padding:8px 12px;margin-bottom:6px}" +
+    "#liste .anaIs .ad,.anaKl .ad{min-width:0}#liste .anaIs b,#liste .anaIs .ek{display:block;margin-left:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +   /* kitap adı üstte, "Kaldığınız yer · sure" altında; ikisi de tek satır */
+    ".anaKl .kls .ok{transform:rotate(90deg);transition:transform .2s}.anaKl .kls[aria-expanded=true] .ok{transform:rotate(-90deg)}.anaKl .kls[aria-expanded=true] .ek{display:none}.anaKl .kls .ad{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kls+div{margin:0 0 10px;padding-left:12px;border-left:2px solid #d9ad3f}.kls+div[hidden]{display:none}.kls+div .yer.hs{padding:8px 12px;margin-bottom:6px}" +
     ".kisr .ik.sil{color:#a3341f}[data-theme=dark] .kisr .ik.sil{color:#f0a08f}.kduz{display:flex;gap:6px;margin:-4px 0 12px}.kduz input{flex:1;min-width:0;font:inherit;font-size:1.05rem;padding:10px 12px;border-radius:12px;border:2px solid #d9ad3f;background:var(--kart);color:var(--ink)}" +
     ".kduz button{border:2px solid #d9ad3f;border-radius:12px;padding:0 14px;font:inherit;font-weight:800;cursor:pointer;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)}.kduz button.v{background:transparent;color:var(--ink);border:1.5px solid var(--cizgi)}" +
     /* "Kaldığınız yer" ve "İşaretleriniz" aynı boyda (işaretler açılıp alt yazı gizlenince de); "Kaldığınız yer"de yazı tek satırdır (kk içinde sığdırılır) */
@@ -532,48 +532,56 @@
       var R = secili("rk_serbest_isaretler"), osm = function (x) { return RISALE_OSM.some(function (b) { return b.kod === x.kod; }); };
       R.filter(function (x) { return !osm(x); }).concat(R.filter(osm)).forEach(function (x) {   /* önce Latince, sonra Osmanlıca */
         var ayni = RISALE.concat(RISALE_OSM).some(function (b) { return b.kod === x.kod && (x.ad === b.ad || x.ad === b.kisa); });   /* bölümü olmayan işaretin adı zaten kitabın adıdır */
-        O.push({ k: anaKitap(x), ad: ayni ? "" : x.ad, s: HPBolum.sayfa(x.kod, x.s, "s. "), an: x.an, u: function (g) { return rkLink(x.kod, x.s, g) + rkYer(x); } });
+        O.push({ k: anaKitap(x), ad: ayni ? "" : x.ad, s: HPBolum.sayfa(x.kod, x.s, "s. "), an: x.an, x: x, tur: "R", u: function (g) { return rkLink(x.kod, x.s, g) + rkYer(x); } });
       });
     }
     if (anaGorunur("kuran")) secili("ko_iz_serbest_isaretler").forEach(function (x) {
-      O.push({ k: evT("kitap_kuran"), ad: x.ad, s: "s. " + x.p, an: x.an, u: function (g) { return link("c=" + x.c + "&ay=" + x.v, g); } });
+      O.push({ k: evT("kitap_kuran"), ad: x.ad, s: "s. " + x.p, an: x.an, x: x, tur: "K", u: function (g) { return link("c=" + x.c + "&ay=" + x.v, g); } });
     });
     Object.keys(TEKIS).forEach(function (k) {
       var T = TEKIS[k], x = J(T.ls, null); if (!x || !x[T.var] || !anaVar(T.an) || !anaGorunur(k)) return;
-      O.push({ k: evT(SONYER[k].kitap), ad: x.ad || "İşaretiniz", s: "s. " + x.p, an: J("rk_ana_yer", {})[T.an], u: function (g) { return T.u(x, g); } });
+      O.push({ k: evT(SONYER[k].kitap), ad: x.ad || "İşaretiniz", s: "s. " + x.p, an: J("rk_ana_yer", {})[T.an], x: T.an, tur: "T", u: function (g) { return T.u(x, g); } });
     });
     return O;
   }
+  /* ana ekranın kartları (dizi). Sırası ve kaldırılması sira.js'te: data-y kartın adı (taşınan işarette no eskisi kalır), hpKaldir kaldırır, hpNot sorudaki açıklama */
   function anaIsaretler() {
-    var L = anaIsaretListe(), Y = Object.keys(SONYER).filter(function (k) { return anaVar(k) && sonYer(k) && anaGorunur(k); }); if (!L.length && !Y.length) return null;
-    var d = document.createElement("div"), don = location.origin + location.pathname; d.id = "anaIsaret";
+    var L = anaIsaretListe(), Y = Object.keys(SONYER).filter(function (k) { return anaVar(k) && sonYer(k) && anaGorunur(k); }); var d = [], don = location.origin + location.pathname;
+    var GERI = "Kitabın menüsündeki “Ana ekran” düğmesiyle geri konur.";
     Y.forEach(function (k) {
       var x = sonYer(k), b = anaSatir(k === "risale" ? anaKitap(x) : evT(SONYER[k].kitap), "Kaldığınız yer" + (k !== "risale" && x.ad ? " · " + x.ad : ""), sonSayfa(k, x), function () { location.href = SONYER[k].u(sonYer(k) || x, don); }, SONSIM);
-      b.dataset.son = k; d.appendChild(b);
+      b.dataset.son = k; b.classList.add("anaIs"); b.dataset.y = "son:" + k; b.hpNot = "Ana ekrandan kaldırılsın mı? Kaldığınız yer silinmez. " + GERI;
+      b.hpKaldir = function () { var A = J("rk_ana_yer", {}); delete A[k]; LSs("rk_ana_yer", Object.keys(A).length ? JSON.stringify(A) : null); anaIsaretYenile(); }; d.push(b);
     });
     var ISIM = '<svg viewBox="0 0 22 26" width="19" height="23" aria-hidden="true"><path d="M4 1h14v24l-7-6-7 6z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.4" stroke-linejoin="round"/></svg>';
-    var K = L.filter(function (x) { return x.an !== 2; }), satir = function (yer, x) { yer.appendChild(anaSatir(x.k, x.ad, x.s, function () { location.href = x.u(don); }, ISIM)); };
-    L.forEach(function (x) { if (x.an === 2 || K.length === 1) satir(d, x); });
+    var K = L.filter(function (x) { return x.an !== 2; }), kaldir = function (X) { X.forEach(function (x) { HPIsaretAna(x.x, x.tur); }); anaIsaretYenile(); };
+    var satir = function (x) {
+      var b = anaSatir(x.k, x.ad, x.s, function () { location.href = x.u(don); }, ISIM); b.classList.add("anaIs"); b.dataset.y = "is:" + (x.tur === "T" ? x.x : x.tur + (x.x.no || x.x.t));
+      b.hpNot = "Ana ekrandan kaldırılsın mı? İşaretiniz silinmez. " + GERI; b.hpKaldir = function () { kaldir([x]); }; return b;
+    };
+    L.forEach(function (x) { if (x.an === 2 || K.length === 1) d.push(satir(x)); });
     if (K.length < 2) return d;
     /* kutu: dokununca altında açılır, açık kaldığı hatırlanır */
-    var acik = LSg("rk_ana_klasor") === "1", ic = document.createElement("div"); ic.hidden = !acik;
+    var acik = LSg("rk_ana_klasor") === "1", ic = document.createElement("div"), kap = document.createElement("div"); ic.className = "anaKi"; ic.hidden = !acik;
     var kl = anaSatir("İşaretlerim", K.map(function (x) { return x.ad || x.k; }).join(" · "), K.length, function () {
       acik = !acik; LSs("rk_ana_klasor", acik ? "1" : null); ic.hidden = !acik; kl.setAttribute("aria-expanded", acik);
     }, '<svg viewBox="0 0 26 22" width="24" height="20" aria-hidden="true"><path d="M2 4a2 2 0 0 1 2-2h6l3 3h9a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 8.5h6v8l-3-2.5-3 2.5z" fill="#245e4a"/></svg>');
-    kl.classList.add("kls"); kl.setAttribute("aria-expanded", acik); d.append(kl, ic);
-    K.forEach(function (x) { satir(ic, x); });
+    kl.classList.add("kls"); kl.setAttribute("aria-expanded", acik); kap.className = "anaKl"; kap.dataset.y = "kutu"; kap.append(kl, ic); d.push(kap);
+    kap.hpNot = "Kutu ve içindeki " + K.length + " işaret ana ekrandan kaldırılsın mı? İşaretleriniz silinmez. " + GERI; kap.hpKaldir = function () { kaldir(K); };
+    K.forEach(function (x) { ic.appendChild(satir(x)); });
     return d;
   }
   function anaIsaretYerlestir() {
-    var ana = document.getElementById("liste"), d = document.getElementById("anaIsaret"); if (!ana) return;
-    if (ana.getAttribute("data-ekran") === "giris" || (window.HPMetin && HPMetin.KISITLI)) { if (d) d.remove(); return; }
-    if (!d) { d = anaIsaretler(); if (!d) return; }
-    /* hatim yerleri sonradan eklenince (şahsî hatim, Hizbü'l-Kur'an) yine onların altında kalır */
+    var ana = document.getElementById("liste"); if (!ana) return;
+    if (ana.getAttribute("data-ekran") === "giris" || (window.HPMetin && HPMetin.KISITLI)) { anaIsaretSil(); return; }
+    if (ana.querySelector(".anaIs,.anaKl")) return;
+    /* hatim yerlerinin altına; sonradan eklenen hatim yerini (şahsî hatim, Hizbü'l-Kur'an) sira.js işaretlerin üstüne alır */
     var h = ana.querySelector("#anaBlok") || ana.querySelector(".hatimAlt") || ana.querySelector(".secim") || ana.querySelector(".son");
     if (h && h.parentNode !== ana) h = null;
-    if (d.parentNode !== ana || d.nextSibling !== h) ana.insertBefore(d, h);
+    anaIsaretler().forEach(function (x) { ana.insertBefore(x, h); });
   }
-  function anaIsaretYenile() { var d = document.getElementById("anaIsaret"); if (d) d.remove(); yerlestir(); }
+  function anaIsaretSil() { [].forEach.call(document.querySelectorAll("#liste>.anaIs,#liste>.anaKl"), function (x) { x.remove(); }); }
+  function anaIsaretYenile() { anaIsaretSil(); yerlestir(); }
   addEventListener("pageshow", function (e) { if (e.persisted) anaIsaretYenile(); });   /* okurken taşınmış ya da silinmiş olabilir */
   function kartlar() {
     var d = document.createElement("div"); d.id = "kitaplar";
