@@ -112,6 +112,8 @@ async function yonetDene(g, yer, neresi) {
     if (!(await g.evaluate(() => { const k = [...document.querySelectorAll("#hpTlP .cv")].find(x => /Örnek değişiklik yapılsın mı/.test(x.textContent)); return !!k && k.querySelectorAll(".dg button").length === 2; }))) sorun(yer, "Claude penceresinde soru, Evet / Hayır düğmeleriyle çıkmıyor");
     if (!(await g.evaluate(() => [...document.querySelectorAll("#hpTlP .cv")].some(x => /Örnek hatırlatma/.test(x.textContent) && x.querySelector(".hpGitB"))))) sorun(yer, "Claude'un haberinde “Oraya git” düğmesi çıkmıyor");
     for (const a of ["Eski cevaplar", "Değişiklikler"]) if (await bas("#hpTlP", a, 700)) await bas("#hpTlP", "‹ Geri");
+    if (!(await g.evaluate(() => { const k = [...document.querySelectorAll("#hpTlP .cv")].find(x => /Örnek mana/.test(x.textContent)), y = k ? k.innerText : ""; return /Dinle/.test(y) && /Sözler, sayfa 32/.test(y) && /Sorduğum yere dön/.test(y) && !/Evet/.test([...k.querySelectorAll(".dg button")].map(b => b.textContent).join()); }))) sorun(yer, "kitaptan sorulan mananın cevabı eksik çıkıyor (ses, kaynak ya da yer)");
+    if (await bas("#hpTlP", "Sorduklarım", 700)) { if (!(await g.evaluate(() => /Örnek mana/.test((document.querySelector("#hpTlP ol") || {}).innerText || "") || [...document.querySelectorAll("#hpTlP ol")].some(o => /Örnek mana/.test(o.innerText))))) sorun(yer, "Sorduklarım listesi boş"); await bas("#hpTlP", "‹ Geri"); }
     const [cl] = await Promise.all([g.waitForEvent("popup", { timeout: 4000 }).catch(() => null), bas("#hpTlP", "Claude'da konuş")]);   /* Claude projesi yeni sekmede; dışarı istek çıkmaz */
     if (!cl) sorun(yer, "“Claude'da konuş” Claude'u açmıyor"); else await cl.close();
     const bosalt = async (k) => {   /* kutudaki çarpı yazıyı siler, "Geri al" geri getirir */
@@ -129,6 +131,11 @@ async function yonetDene(g, yer, neresi) {
       if (await g.locator("#hpMs .ar .cp button").count() !== 2) sorun(yer, "Mesajlar'da ＋ ile iki kişi ilave edilemiyor");
       if (await bas("#hpMs", "2 kişiye yaz")) { await g.fill("#hpMs textarea", "Örnek toplu mesaj"); await bas("#hpMs", "Gönder", 1500); if (!(await g.evaluate(() => /Mesaj gönderildi[^]*2 kişi[^]*Örnek toplu mesaj/.test((document.querySelector("#hpMs") || {}).innerText || "")))) sorun(yer, "ilave edilen kişilere mesaj gönderilemiyor"); }
       await bas("#hpMs", "Kapat"); if (await g.$("#hpMs, #hpTlP")) sorun(yer, "Mesajlar penceresi kapanmıyor");
+    }
+    if (/^yönetici:risale-oku/.test(yer)) {   /* kelimeye basılı tut → Claude'a sor → gönder (sahte sunucu Claude'a iletmez, pencere açık kalıp sebebini yazar) */
+      neresi("Claude'a sor"); await g.evaluate(() => { const t = [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Tekrar gösterme" && b.getClientRects().length); if (t) t.click(); }); await g.waitForTimeout(600); const n = await g.evaluate(() => { const p = [...document.querySelectorAll(".sayfa .metinD p")].find(p => { const r = p.getBoundingClientRect(); return r.top > 150 && r.top < innerHeight - 200 && p.textContent.length > 60; }), r = p.getBoundingClientRect(); return [r.left + r.width / 2, r.top + 14]; });
+      await g.mouse.move(n[0], n[1]); await g.mouse.down(); await g.waitForTimeout(750); await g.mouse.up(); await g.waitForTimeout(500);
+      if (await bas(".aracKutu", "Claude'a sor")) { await bas("#hpTlP", "Sor", 1200); if (!(await g.evaluate(() => /kurulu değil/.test((document.querySelector("#hpTlP") || {}).innerText || "")))) sorun(yer, "Claude'a sor gönderilemiyor"); await bas("#hpTlP", "Vazgeç"); }
     }
   } catch (e) { sorun(yer, "Mesajlar penceresi denenemedi: " + e.message.split("\n")[0].slice(0, 160)); }
   console.log("  " + yer + ": Mesajlar ve Claude penceresi denendi");
@@ -161,6 +168,16 @@ async function sayfa(b, dev, adres, o) {
       await g.evaluate(() => rkRenkSatir.cevir());
     }
     if (o.veri && !o.yonet && adres && !(await g.evaluate(() => /Örnek|Deneme|%[1-9]/.test(document.body.innerText)))) sorun(yer, "gelen veri ekranda görünmüyor");
+    if (o.veri && !o.yonet && adres === "oku/") {   /* Gençler özeti Bildirimler'e düşüyor, açılıyor, gencin yazışması açılıyor mu */
+      son = "Gençler özeti"; await g.waitForFunction(() => window.HPYon && window.HPGunOz, null, { timeout: 8000 }); await g.evaluate(() => HPYon.bildirimler());
+      const r = g.locator(".bl", { hasText: "Gençler özeti" }).last();   /* akşam 9'dan sonra bugünün özeti de vardır; örnek ölçümler dünündür */
+      if (!(await r.waitFor({ timeout: 10000 }).then(() => 1, () => 0))) sorun(yer, "Gençler özeti Bildirimler'e düşmüyor");
+      else { await r.click(); await g.locator("[data-gm]").first().waitFor({ timeout: 4000 }).catch(() => {});
+        const sira = await g.evaluate(() => [...document.querySelectorAll(".yonK .ic h4")].map(x => x.textContent).join(" ")); if (!/tahmin edilenler \(1\).*Okudum” diyenler \(1\).*Hareketsiz olanlar \(1\)/.test(sira)) sorun(yer, "Gençler özetinin sırası bozuk: " + sira);
+        if (process.env.RESIM_GENC) await g.screenshot({ path: process.env.RESIM_GENC, fullPage: false });
+        await g.locator("[data-gm]").first().click({ timeout: 4000 }).catch(() => sorun(yer, "Gençler özetinde Mesaj düğmesi yok")); if (!(await g.waitForSelector("#hpMs textarea", { timeout: 8000 }).catch(() => null))) sorun(yer, "Gençler özetinden yazışma açılmıyor"); }
+      son = ""; await g.goto(TABAN + adres, { waitUntil: "load" }); await g.waitForTimeout(1500);
+    }
     if (o.yonet) await yonetDene(g, yer, x => { son = x; });
     else if (o.veri) await panoDene(g, adres, yer, x => { son = x; });
     else if (o.bas) {

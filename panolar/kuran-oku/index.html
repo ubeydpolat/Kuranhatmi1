@@ -813,6 +813,7 @@ HPTon.uygula();
     ["touchstart", "touchmove", "pointerdown", "wheel", "keydown", "scroll"].forEach(function (t) { addEventListener(t, function () { dokun = Date.now(); }, { passive: true, capture: true }); });
     setInterval(function () {
       var z = Date.now(), dt = (z - tik) / 1000; tik = z;
+      if (window.HPSesKayit && HPSesKayit.kay()) dokun = z;
       if (!document.hidden && dt < 15 && z - dokun < HAREKET * 1000 && !kapali()) {
         /* okunan sayfa: ekranın üst üçte birinden geçen */
         var L = yerSayfa(), n = 0; L.forEach(function (el, i) { if (el.getBoundingClientRect().top < innerHeight / 3) n = i; });
@@ -1241,7 +1242,7 @@ HPTon.uygula();
     if (GERI && /^https?:\/\/ubeydpolat\.github\.io\//.test(GERI)) {
       var ref = ayniSayfa(document.referrer, GERI) ? GERI.split("#")[0] : "";
       if (history.length > 1 && ref && ref === GERI.split("#")[0]) { history.go(-(1 + gecmisEk() + ek)); return; }
-      skGit(GERI); return;
+      skGit(GERI, gecmisEk() + ek); return;
     }
     if (history.length > 1 + ek) history.go(-(1 + ek)); else location.href = "../";
   }
@@ -1254,7 +1255,7 @@ HPTon.uygula();
          Böylece hatim sayfasında telefonun geri tuşu cüzü yeniden açmaz. */
       var ref = ayniSayfa(document.referrer, GERI) ? GERI.split("#")[0] : "";
       if (history.length > 1 && ref && ref === GERI.split("#")[0]) { history.go(-1 - gecmisEk()); return; }
-      skGit(GERI); return;
+      skGit(GERI, gecmisEk()); return;
     }
     if (history.length > 1) history.go(-1 - gecmisEk()); else location.href = "../";
   }
@@ -1698,6 +1699,7 @@ HPTon.uygula();
   function skAl(n, f) { clearTimeout(skBekle); skSon = f; popYokSay = true; history.go(-n); }
   function skEsitle() {
     var n = skAcik().length, a = skAdim(); clearTimeout(skBekle);
+    if (skSon || Date.now() - cikiyor < 3000) return;   /* sayfadan çıkılıyor: açık pencere için yeniden adım eklenmesin, ana ekranda geri tuşu kitabı açardı */
     try { while (a < n) history.pushState(Object.assign({}, history.state, { skP: ++a }), ""); } catch (e) {}
     if (a > n) skBekle = setTimeout(function () {
       var f = skAdim() - skAcik().length, u = location.href; if (f <= 0 || popYokSay || Date.now() - cikiyor < 3000) return;
@@ -1705,7 +1707,7 @@ HPTon.uygula();
     }, 100);
   }
   /* pencereden başka bölüme geçiş: önce pencerenin adımı geri alınır, yoksa geri tuşu eski bölüme dönerdi */
-  function skGit(u) { var n = skAdim(); if (n) skAl(n, function () { cikiyor = Date.now(); location.replace(u); }); else location.replace(u); }
+  function skGit(u, n) { n = n || skAdim(); cikiyor = Date.now(); if (n) skAl(n, function () { cikiyor = Date.now(); location.replace(u); }); else location.replace(u); }
   function skGeri() {   /* true: geri tuşu bu pencereler içindi */
     var L = skAcik(), n = L.length, a = skAdim(); if (n <= a) return false;
     while (n > a) { var p = L[--n]; if (p.kapat) p.kapat(); else p.remove(); }
@@ -3603,6 +3605,7 @@ HPTon.uygula();
     /* sayfa açıkken gün değiştiyse ya da okumaya yarım saatten çok ara verildiyse yeni kayıt başlar (oku/sure.js: oturuş) */
     function gunDon() { silBak(); if (new Date(t0).toDateString() === new Date().toDateString() && !(sn && Date.now() - bit > 18e5)) return; kaydet(); t0 = Date.now(); id = "g" + t0; sn = 0; sl = 0; P = {}; B = {}; }
     setInterval(function () {
+      if (window.HPSesKayit && HPSesKayit.kay()) son = Date.now();   /* ses kaydı sürerken dokunmasa da okunuyor */
       if (document.hidden || Date.now() - son > 300000 || window.HPSure && !HPSure.okunuyor()) return;   /* açık pencere ve mesaj yazma sayılmaz (oku/sure.js) */
       gunDon(); sn += 5; bit = Date.now();
       var el = document.elementFromPoint(innerWidth / 2, innerHeight / 2), sy = el && el.closest && el.closest(".sayfa");
@@ -4462,15 +4465,15 @@ HPTon.uygula();
 })();
 </script>
 <script src="../oku/sure.js?v=20261229a"></script>
-<script src="../oku/takip.js?v=20261229a"></script>
+<script src="../oku/takip.js?v=20261230a"></script>
 <script src="../oku/aile.js?v=20261226b"></script>
 <script src="../oku/silsor.js?v=20261230b"></script>
-<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261230b";document.body.appendChild(tls)}}catch(e){}</script>
-<script src="../oku/bildirim.js?v=20261230k"></script>
+<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261230c";document.body.appendChild(tls)}}catch(e){}</script>
+<script src="../oku/bildirim.js?v=20261230m"></script>
 <script src="dinle.js?v=20261230b"></script>
 <script src="takip.js?v=20261230a"></script>
-<script>/* Hafız modu: deneme, şimdilik yalnız yöneticide */try{if(localStorage.getItem("hp_key")){var ezs=document.createElement("script");ezs.src="../oku/ezber.js?v=20261230g";document.body.appendChild(ezs)}}catch(e){}</script>
-<script src="../oku/seskayit.js?v=20261230u"></script>
+<script>/* Hafız modu: deneme, şimdilik yalnız yöneticide */try{if(localStorage.getItem("hp_key")){var ezs=document.createElement("script");ezs.src="../oku/ezber.js?v=20261230k";document.body.appendChild(ezs)}}catch(e){}</script>
+<script src="../oku/seskayit.js?v=20261230v"></script>
 <script src="../oku/guncel.js?v=20261229y"></script>
 </body>
 </html>

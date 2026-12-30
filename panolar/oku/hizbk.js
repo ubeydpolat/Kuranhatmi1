@@ -66,7 +66,8 @@
   function isaretle(x, gn, v, no) {
     var O = LSj("hp_hk_ok", {}), k = anahtar(x), L = (O[k] || []).filter(function (d) { return d !== gn && d >= gn - 40; });
     if (v) L.push(gn); O[k] = L; LSs("hp_hk_ok", JSON.stringify(O));
-    var kb = kimBu(), ad = kb && kb.ad; if (ad) cagir("okundu", { pano: "hizbk", ad: ad, id: "hk" + k + "_" + gn, yer: no + ". bölüm", s: gn, e: gn, v: v ? 1 : 0 }).catch(function () {});
+    var kb = kimBu(), ad = kb && kb.ad; if (ad) HPOkundu({ op: "okundu", pano: "hizbk", ad: ad, id: "hk" + k + "_" + gn, yer: no + ". bölüm", s: gn, e: gn, v: v ? 1 : 0 });
+    if (window.HPAile) HPAile.isaret("hizbk", "hk" + k + "_" + gn, no + ". bölüm", gn, gn, v ? 1 : 0, "hizbk|hk" + k + "_" + gn);
     if (window.HPBild && HPBild.durumYaz) try { HPBild.durumYaz(); } catch (e) {}
   }
 
@@ -167,6 +168,11 @@
     bildirimY: function () {
       var t = simdi(), gn = gunNo(t); if (t.g > 30) return [];
       return yerler().map(function (x) { var o = okundu(x, gn); return { ok: o ? 1 : 0, e: o ? gn : 0 }; });
+    },
+    /* ana ekrandaki daire (okudum.js): i. kartın bugünkü bölümü */
+    okudum: function (i) {
+      var t = simdi(), gn = gunNo(t), x = yerler()[i], b = x && bolum(x.s, t.y, t.m, t.g); if (!b || !b.no) return null;
+      return { ok: okundu(x, gn), iki: okundu(x, gn) && okundu(x, gn + 1), ad: b.no + ". bölüm", soru: b.no + ". bölümü", yaz: function (v) { isaretle(x, gn, v, b.no); yenile(); } };
     },
     _bolum: bolum, _aralik: aralik
   };

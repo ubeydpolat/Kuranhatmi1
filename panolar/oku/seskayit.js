@@ -8,7 +8,7 @@
    hp_ses_kayit: { sn, ad: kitap, a, b: ilk ve son sayfa, z: son an, bitti, g: gönderildi, gy: yöneticiye ulaştı (düğme "Gönderildi" olur), yu: yarım kalan gönderme { id, s, i: sıradaki parça, by, t }, kp: kitabın resmi, hz: örnek hızı, w: çizgi için ses yükseklikleri (0-99), wn: kaç ölçüm bir çizgi }.
    Önceki kayıtlar (30.12.2026, kullanıcı istedi: yeni kayıt için eskisini silmek gerekmesin): yeni kayıt başlayınca bitmiş kayıt silinmez, IndexedDB "hp-ses-eski"ye geçer (en çok 5 kayıt, 150 MB, 30 gün); listesi hp_ses_eski: [{ i: anahtar, ad, a, b, sn, z, by }]. Listeden açılan, yeniden elde duran kayıt olur.
    hp_ses_kayit_m: { sayfa: yazısı } — Hizb, Cevşen ve Tesbihat kaydında okuyuş kontrolü için okunan sayfaların yazısı (kuran-oku: koMetin).
-   HPSesKayit: { bas(), acik(): kayıt sürüyor mu (guncel.js bu sırada sayfayı yenilemez) } */
+   HPSesKayit: { bas(), acik(): kayıt sürüyor mu (guncel.js bu sırada sayfayı yenilemez), kay(): şu anda kaydediyor mu, duraklatılmış değil (süre sayaçları: ekrana dokunulmasa da okunuyor sayılır) } */
 (function () {
   "use strict";
   if (window.top !== window || window.HPSesKayit) return;
@@ -414,6 +414,6 @@
     if (window.HPSes && destek) HPSes.al().addEventListener("play", function () { if (durum === "kay") duraklat("Sesli okuma başladı, kaydınız duraklatıldı."); });
   }
   addEventListener("pagehide", function () { if (durum === "kay") duraklat(); });
-  window.HPSesKayit = { bas: bas, acik: function () { return !!durum || gidiyor || !!(window.HPEzber && HPEzber.acik()); } };
+  window.HPSesKayit = { bas: bas, kay: function () { return durum === "kay"; }, acik: function () { return !!durum || gidiyor || !!(window.HPEzber && HPEzber.acik()); } };
   if (document.getElementById("okKon")) kur(); else document.addEventListener("DOMContentLoaded", kur);
 })();

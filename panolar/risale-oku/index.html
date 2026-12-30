@@ -18,7 +18,7 @@
 <script src="lugat.js?v=20261227a"></script>
 <script src="baslik.js?v=20261227b"></script>
 <script src="resim.js?v=20261226b"></script>
-<script src="dinle.js?v=20261230s26"></script>
+<script src="dinle.js?v=20261230s29"></script>
 <script src="yer.js?v=20261228a"></script>
 <script>/* kitabın metni, sayfanın kalanı beklenmeden istenir */
 (function () { var k = (new URLSearchParams(location.search).get("k") || "").replace(/[^a-z]/g, ""); if (k) { window.rkVeri = fetch("veri/" + k + ".json?v=" + (window.HPYer ? HPYer.metin(k) : 0)); rkVeri.then(function (r) { window.HPGuncelEkSaat = Date.parse(r.headers.get("last-modified")) || 0; try { if (localStorage.getItem("hp_key")) window.HPGuncelEkIlk = r.clone().text(); } catch (e) {} }).catch(function () {}); } })();</script>
@@ -782,7 +782,13 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   $("#geri").onclick = function () {
     if (window.rkDonus && !window.rkGidiyor) { history.back(); return; }   /* konu fihristinden gelindi: önce oraya dönülür */
     var adim = 1 + (+(history.state && history.state.rkPerde) || 0), ayni = geridekiAyni();
-    if (history.length > adim && (ayni || !GERI)) history.go(-adim); else location.replace(GERI || TABAN + "oku/");
+    if (history.length > adim && (ayni || !GERI)) history.go(-adim);
+    else {   /* açık pencerenin adımı önce geri alınır: yoksa altta kitap kalır, ana ekranda geri tuşu onu yeniden açardı */
+      var gitti = false, git = function () { if (gitti) return; gitti = true; window.rkGidiyor = 1; location.replace(GERI || TABAN + "oku/"); };
+      if (adim < 2) { git(); return; }
+      addEventListener("popstate", function () { setTimeout(git, 0); }, { once: true });
+      setTimeout(git, 600); history.go(1 - adim);
+    }
   };
 
   /* ---------- gece/gündüz + renk tonu (diğer okuma sayfalarıyla aynı hp_tema/hp_ton_g/hp_ton_k anahtarları) ---------- */
@@ -3131,6 +3137,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var SIRA = { "Kopyala": 1, "Paylaş": 2, "Tarih": 4, "Ara": 5, "İşaretle": 6, "Renklendir": 7, "Kapat": 8 }, siraNo = function (d) { return d[1] in SIRA ? SIRA[d[1]] : 3; };
       dugmeler.sort(function (a, b) { return siraNo(a) - siraNo(b); });
       var satirlar = aktifSec.renkli ? renkDugmeleri() : [dugmeler];
+      /* yalnız yöneticide: seçilen yerin manası Claude'a sorulur (oku/talimat.js: manaSor) */
+      if (!aktifSec.renkli && window.HPTalimat && HPTalimat.manaSor) satirlar.push([["Claude'a sor", "Seçilen yeri Claude'a sor", function () {
+        var x = { kod: KOD, ad: kitap.ad, s: aktifSec.s, sy: HPBolum.sayfa(KOD, aktifSec.s, "sayfa "), ix: aktifSec.ix, off: aktifSec.off, len: aktifSec.len, metin: aktifSec.metin }; aracKapat(); HPTalimat.manaSor(x);
+      }, "cum"]]);
       if (satirlar[1]) kutu.classList.add("iki");
       satirlar.forEach(function (S) { var yer = kutu; if (satirlar[1]) { yer = document.createElement("div"); yer.className = "sat"; kutu.appendChild(yer); } S.forEach(function (d) {
         var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", d[1]); b.innerHTML = d[0]; if (d[3]) b.className = d[3]; if (d[4] != null) b.setAttribute("aria-pressed", d[4]);
@@ -3961,6 +3971,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   /* sayfa açıkken gün değiştiyse ya da okumaya yarım saatten çok ara verildiyse yeni kayıt başlar (oku/sure.js: oturuş) */
   function gunDon() { silBak(); if (new Date(t0).toDateString() === new Date().toDateString() && !(sn && Date.now() - bit > 18e5)) return; kaydet(); t0 = Date.now(); id = "g" + t0; sn = 0; sl = 0; P = {}; B = {}; }
   setInterval(function () {
+    if (window.HPSesKayit && HPSesKayit.kay()) son = Date.now();   /* ses kaydı sürerken dokunmasa da okunuyor */
     if (document.hidden || Date.now() - son > 300000 || window.HPSure && !HPSure.okunuyor()) return;   /* açık pencere ve mesaj yazma sayılmaz (oku/sure.js) */
     var el = document.elementFromPoint(innerWidth / 2, innerHeight / 2), sy = el && el.closest && el.closest(".sayfa:not(.kapak)");
     if (!sy) return;   /* kitap listesi, kapak ve açık pencereler okuma sayılmaz */
@@ -3977,14 +3988,14 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
 </script>
 <script src="../oku/buyukvakit.js?v=20261230a"></script>
 <script src="../oku/sure.js?v=20261229a"></script>
-<script src="../oku/takip.js?v=20261229a"></script>
+<script src="../oku/takip.js?v=20261230a"></script>
 <script>/* Okuma ölçümü: yalnız yöneticinin Gençler listesindeki kişide çalışır */
 if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
   HPTakip(function () { return { pano: "baska", serbest: 1, y: "r", yer: document.title.slice(0, 60), gs: g, ge: g, ok: 0 }; }); })();
 </script>
 <script src="../oku/aile.js?v=20261226b"></script>
-<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261230b";document.body.appendChild(tls)}}catch(e){}</script>
-<script src="../oku/seskayit.js?v=20261230u"></script>
+<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261230c";document.body.appendChild(tls)}}catch(e){}</script>
+<script src="../oku/seskayit.js?v=20261230v"></script>
 <script src="../oku/guncel.js?v=20261229y"></script>
 </body>
 </html>

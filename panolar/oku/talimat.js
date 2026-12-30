@@ -21,6 +21,8 @@
    olduğunu bilemez. Uygulama kapalıyken gelen telefon bildiriminin sesi ayrıdır (sw.js: push), bundan etkilenmez.
    "Claude'da konuş" (2026-12-28, kullanıcı istedi): Claude projesini açar, orada Claude'un kendi ses tuşuyla konuşulur (o tuş buraya konamıyor).
    Yazılmakta olan yazı kutuda durur.
+   Kitaptan soru (2026-12-30, kullanıcı istedi): Risale'de seçilen yerin altındaki "Claude'a sor" (manaSor). Kitap, sayfa ve seçilen yer kendiliğinden gider;
+     cevap burada sorusuyla, kaynak sayfalarıyla ve "Dinle" düğmesiyle çıkar (manaGovde), "Sorduklarım"da saklanır. Biçimi CLAUDE.md "Kitaptan soru".
    HPSecili (risale-oku): araç çubuğuyla seçilmiş metin { s: sayfa, m: metin }. */
 (function () {
   "use strict";
@@ -71,6 +73,7 @@
     "#hpTlP .tlN.tam{color:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:2px solid #d9ad3f}#hpTlP .tlN.tam strong{display:block;font-size:18px;margin-bottom:4px}" +
     "#hpTlP .kn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:8px}" +
     "#hpTlP .dg{display:flex;gap:8px;margin-top:10px}#hpTlP .dg button{flex:1}" +
+    "#hpTlP .mn{border-left:3px solid #d9ad3f;padding-left:9px;color:var(--s);font-size:14px}#hpTlP button.ses{display:block;margin-top:8px}#hpTlP .kay{display:flex;flex-wrap:wrap;gap:0 14px}#hpTlP .lk{flex-wrap:wrap}#hpTlP .lk button{flex:1 1 40%}" +
     "#hpTlP ol{list-style:none;margin:12px 0 0;padding:0}#hpTlP li{display:flex;align-items:center;gap:6px;border-top:1px solid var(--c);padding:6px 0}#hpTlP li div{flex:1;min-width:0;overflow-wrap:anywhere}#hpTlP li small{display:block;color:var(--s);font-size:12.5px}";
   document.head.appendChild(st);
 
@@ -163,7 +166,7 @@
       return sor({ op: "talepListe" }).then(function (h) {
         var G = gorulen(), eski = CV.map(function (x) { return x.id; });
         CV = (h.liste || []).filter(function (t) { return t.tur === "gorev" && !t.gor && G.indexOf(t.id) < 0; })
-          .map(function (t) { return { id: t.id, y: String(t.konu || "").replace(/^📌\s*/, ""), a: String(t.metin || ""), g: t.git, o: t.onay && !t.onay.c ? t.onay : null }; });
+          .map(function (t) { return { id: t.id, y: String(t.konu || "").replace(/^📌\s*/, ""), a: String(t.metin || ""), g: t.git, m: t.mana, o: t.onay && !t.onay.c ? t.onay : null }; });
         sonSayi = n; say();
         if (CV.some(function (x) { return eski.indexOf(x.id) < 0; })) haber();
         sesYeni(CV.map(function (x) { return x.id; }));
@@ -197,6 +200,39 @@
     var e = b.querySelector("span"); if (e && !gidiyor) e.remove();
     sor({ op: "talepIsle", islem: "gor", id: id }).catch(function () {});
   }
+  /* ---- onay cevaplarının sırası (2026-12-30, kullanıcı istedi: biri açılırken ötekine de dokunulabilsin) ----
+     Dokunulan cevap hemen sıraya girer, sunucuya birer birer gider: aynı anda gidenler sunucuda birbirini bekletiyordu. Sıra telefonda durur
+     (hp_tl_sira): pencere kapansa, başka sayfaya geçilse de sürer; 15 dakikadan eski kalmış cevap kendiliğinden gönderilmez, soru yeniden sorulur.
+     Aynı cevap iki kez giderse sunucu ikinciyi işlemez. KRT: açık penceredeki kartlar, id → function (hâl, sunucunun cevabı) */
+  var KRT = {}, siraIs = null, sayfaGitti = false;
+  function sira() { var L = []; try { L = JSON.parse(LSg("hp_tl_sira")) || []; } catch (e) {} return L.filter(function (x) { return Date.now() - x.z < 9e5; }); }
+  function siraYaz(L) { LSs("hp_tl_sira", L.length ? JSON.stringify(L) : ""); }
+  function sirada(id) { return sira().filter(function (x) { return x.id === id; })[0]; }
+  function siraCikar(id) { siraYaz(sira().filter(function (x) { return x.id !== id; })); }
+  function kartaYaz(id, hal, j) { if (KRT[id]) KRT[id](hal, j); }
+  function siraEkle(x, c) {
+    if (!sirada(x.id)) siraYaz(sira().concat({ id: x.id, c: c, y: x.y, p: x.o.pr && c === "evet" ? 1 : 0, z: Date.now() }));
+    if (siraIs) kartaYaz(x.id, "bekle"); else siraYurut();
+  }
+  function siraYurut() {
+    var x = sira()[0]; if (siraIs || !x) return; siraIs = x.id; kartaYaz(x.id, "gidiyor");
+    sor({ op: "talepOnay", id: x.id, c: x.c }).then(function (j) {
+      siraCikar(x.id);
+      if (j.ok || j.bitti) { cevapGor(x.id); LSs("hp_tl_saat", String(Date.now())); kartaYaz(x.id, "bitti", j); if (!document.getElementById("hpTlP")) haber(j.ok ? "✓ " + kisalt(x.y, 28) : "Bir değişiklik açılamadı", 5000); return; }
+      if (j.kur) {   /* anahtar yokken sıradakiler de açılamaz: düğmeleri geri gelir */
+        LSs("hp_tl_gh", "0"); var K = sira().filter(function (y) { return y.p; }); siraYaz(sira().filter(function (y) { return !y.p; })); K.forEach(function (y) { kartaYaz(y.id, "olmadi", { hata: "Önce GitHub anahtarı girilmeli, sonra yeniden dokunun." }); });
+      }
+      kartaYaz(x.id, "olmadi", j); if (!document.getElementById("hpTlP")) haber("Cevap gitmedi, soru duruyor", 6000);
+    }).catch(function () {   /* sayfa kapanırken kesilen istek "pagehide"dan önce düşebiliyor: az beklenir, sayfa gittiyse cevap sırada kalır ve açılan sayfada sürer */
+      return new Promise(function (t) { setTimeout(t, 800); }).then(function () {
+      if (sayfaGitti) return;
+      siraCikar(x.id); kartaYaz(x.id, "olmadi", { hata: "Bağlantı kurulamadı. Tekrar deneyin; iki kez açılmaz." }); if (!document.getElementById("hpTlP")) haber("Cevap gitmedi, soru duruyor", 6000);
+      });
+    }).then(function () { siraIs = null; if (!sayfaGitti) siraYurut(); });
+  }
+  addEventListener("pagehide", function () { sayfaGitti = true; });
+  addEventListener("pageshow", function () { sayfaGitti = false; siraYurut(); });
+  setTimeout(siraYurut, 1500);
   /* ---- doğrudan gönderme ---- */
   var gidiyor = false;
   function kimlik(t) { for (var h = 5381, i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + t.length.toString(36); }
@@ -239,7 +275,7 @@
   function claudeAc() { YER = null; ac(); }
   function dokun() { if (!MS.n) claudeAc(); else mesajAc(!(CV.length + ynYeni()) && MS.L.length === 1 ? MS.L[0] : ""); }
   window.HPTalimat = {
-    api: api, ac: ac, mesajAc: mesajAc, bosalt: bosalt,
+    api: api, ac: ac, manaSor: manaSor, mesajAc: mesajAc, bosalt: bosalt,
     /* başka bir pencereden hazır yazı (okuyus.js): listeye eklenir, kuruluysa hemen gider, değilse listede bekler */
     yolla: function (t, y) { var L = liste(); L.push({ t: t, y: y || "", m: "", z: Date.now() }); if (!LSs("hp_tl_liste", JSON.stringify(L))) return false; if (LSg("hp_tl_kur")) dogrudan(); else haber("Listeye eklendi", 5000); say(); return true; },
     claude: function () { return { n: CV.length + ynYeni(), y: CV.length ? CV[0].y : ynYeni() ? "Okuyuculara duyurulsun mu?" : "" }; },
@@ -251,7 +287,7 @@
   /* ---- pencere (dialog: telefonun geri tuşu da kapatır) ---- */
   function ac() {
     if (document.getElementById("hpTlP")) return;
-    var Y = YER || yer(), onaySuruyor = false, yeniVar = CV.length + ynYeni() > 0, d = el("dialog"); d.id = "hpTlP"; d.setAttribute("aria-label", "Claude'a talimat");
+    var Y = YER || yer(), onaySuruyor = 0, yeniVar = CV.length + ynYeni() > 0, d = el("dialog"); d.id = "hpTlP"; d.setAttribute("aria-label", "Claude'a talimat");
     var tb = el("h3", "", "Claude'a talimat"), kp = el("div", "kp"), x = dugmeYap("x", "✕", function () { d.close(); }); x.setAttribute("aria-label", "Kapat");
     YER = null; kp.appendChild(x); d.appendChild(tb);
     d.appendChild(dugmeYap("ok", "Okuyucular ›", function () { d.close(); mesajAc(""); YER = Y; }));   /* üstte: klavye açıkken de görünür */
@@ -259,10 +295,16 @@
     /* satırda yer varsa "Oraya git" (git.js); once: gitmeden önce */
     function gitD(g, once) { return window.HPGit && HPGit.dugme(g, function () { if (once) once(); d.close(); }); }
     d.cevapCiz = function () {
-      if (cv.querySelector("input") || onaySuruyor) return;   /* anahtar yazılırken ya da yayın sürerken kart yerinde kalır */
-      cv.textContent = "";
+      if (cv.querySelector("input") || onaySuruyor || (siraIs && cv.firstChild)) return;   /* anahtar yazılırken ya da cevap giderken kartlar yerinde kalır */
+      cv.textContent = ""; KRT = {};
       CV.forEach(function (x) {
-        var k = el("div", "cv"), g = el("div", "dg"); k.appendChild(el("strong", "", x.y)); if (x.a) k.appendChild(el("p", "", x.a));
+        var k = el("div", "cv"), g = el("div", "dg"); k.appendChild(el("strong", "", x.y));
+        if (x.m) {   /* kitaptan sorulan mana: sorusu, cevabı, kaynakları, sesi */
+          manaGovde(k, x, d, function () { cevapGor(x.id); });
+          g.appendChild(dugmeYap("", "Devamını sor", function () { cevapGor(x.id); d.close(); manaSor(null, x); })); g.appendChild(dugmeYap("ana", "Okudum", function () { sesDur(); cevapGor(x.id); d.cevapCiz(); }));
+          k.appendChild(g); cv.appendChild(k); return;
+        }
+        if (x.a) k.appendChild(el("p", "", x.a));
         var soruMu = x.o || SORU.test(x.y + "\n" + x.a), gt = gitD(x.g, soruMu ? null : function () { cevapGor(x.id); });   /* gidilen haber okunmuş sayılır; soru cevaplanana dek durur */
         if (gt) k.appendChild(gt);
         if (x.o) { onayCiz(x, k, g); cv.appendChild(k); return; }
@@ -275,14 +317,14 @@
         k.appendChild(el("strong", "", "Okuyuculara duyurulsun mu?")); k.appendChild(el("p", "", (x.s ? x.s + " " : "") + x.y + "\n" + x.alt)); var yg = gitD(x.git); if (yg) k.appendChild(yg); k.appendChild(el("p", "tlY", "Bu özellik uygulamada zaten açık. “Duyur” derseniz okuyuculara bir kez bilgi kartı çıkar."));
         [["Hayır", 0], ["Duyur", 1]].forEach(function (y) {
           g.appendChild(dugmeYap(y[1] ? "ana" : "", y[0], function () {
-            var B = g.querySelectorAll("button"); B[0].disabled = B[1].disabled = true; h.textContent = "Kaydediliyor…"; onaySuruyor = true;
+            var B = g.querySelectorAll("button"); B[0].disabled = B[1].disabled = true; h.textContent = "Kaydediliyor…"; onaySuruyor++;
             /* ilk: sohbette daha önce karar verildiyse o geçerlidir; is: sohbetteki aynı soru kapansın diye */
-            sor({ op: "okuAyarYenilik", id: x.id, ac: y[1], ilk: 1, is: x.is }).then(function (j) {
-              if (!j.ok) throw 0; LSs("hp_yn_acik", JSON.stringify(j.yn)); onaySuruyor = false;
-              var v = j.yn[x.id]; if (!v || v[0] === y[1]) { dispatchEvent(new Event("hp-yenilik")); return; }
+            var tamam = false; sor({ op: "okuAyarYenilik", id: x.id, ac: y[1], ilk: 1, is: x.is }).then(function (j) {
+              if (!j.ok) throw 0; LSs("hp_yn_acik", JSON.stringify(j.yn)); onaySuruyor--; tamam = true;
+              var v = j.yn[x.id]; if (!v || v[0] === y[1]) { sabit(k); k.textContent = ""; k.appendChild(el("strong", "", x.y)); k.appendChild(el("p", "", y[1] ? "✓ Okuyuculara duyurulacak." : "✓ Duyurulmayacak.")); dispatchEvent(new Event("hp-yenilik")); return; }
               YN = ynAyikla(YN); say(); k.textContent = ""; k.appendChild(el("strong", "", x.y));
               k.appendChild(el("p", "", "Bu soruya daha önce “" + (v[0] ? "Duyur" : "Duyurma") + "” demiştiniz, o karar geçerli. Değiştirmek için: Değişiklikler → Yenilikler."));
-            }).catch(function () { onaySuruyor = false; B[0].disabled = B[1].disabled = false; h.textContent = "Kaydedilemedi, tekrar deneyin."; });
+            }).catch(function () { if (tamam) return; onaySuruyor--; B[0].disabled = B[1].disabled = false; h.textContent = "Kaydedilemedi, tekrar deneyin."; });
           }));
         });
         k.appendChild(g); k.appendChild(h);
@@ -301,9 +343,14 @@
     });
     lk.appendChild(dugmeYap("", "Eski cevaplar", function () {
       listeAc("Eski cevaplar", function () { return sor({ op: "talepListe" }).then(function (h) {
-        return (h.liste || []).filter(function (t) { return t.tur === "gorev"; }).slice(0, 60).map(function (t) { return { t: t.t, y: String(t.konu || "").replace(/^📌\s*/, ""), a: String(t.metin || ""), g: t.git }; });
+        return (h.liste || []).filter(function (t) { return t.tur === "gorev"; }).slice(0, 60).map(function (t) { return { t: t.t, y: String(t.konu || "").replace(/^📌\s*/, ""), a: String(t.metin || ""), g: t.git, m: t.mana, id: t.id }; });
       }); });
     })); lk.appendChild(dgB);
+    lk.appendChild(dugmeYap("", "Sorduklarım", function () {   /* kitaplardan sorulan manalar, cevaplarıyla */
+      listeAc("Kitaptan sorduklarım", function () { return sor({ op: "talepListe" }).then(function (h) {
+        return (h.liste || []).filter(function (t) { return t.mana; }).map(function (t) { return { t: t.t, y: String(t.konu || "").replace(/^📌\s*/, ""), a: String(t.metin || ""), g: t.git, m: t.mana, id: t.id }; });
+      }); });
+    }));
     lk.appendChild(dugmeYap("", "Sesimle düzelt", function () { if (window.HPGit) HPGit.ac("kendi-sesim/"); }));   /* yanlış okunan kelimeleri kendi sesiyle kaydetme (2026-12-30) */
     /* aynı pencerede liste; "‹ Geri" talimat yazmaya döner (yazılan durur) */
     function listeAc(ad, al) {
@@ -314,8 +361,8 @@
       al().then(function (L) {
         m.textContent = L.length ? "" : "Henüz bir şey yok.";
         L.forEach(function (x) {
-          var li = el("li"), g = el("div"); if (x.y) g.appendChild(el("b", "", x.y)); if (x.a) g.appendChild(el("p", "", x.a));
-          g.appendChild(el("small", "", new Date(x.t).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }))); var gb = gitD(x.g); if (gb) g.appendChild(gb); li.appendChild(g); o.appendChild(li);
+          var li = el("li"), g = el("div"); if (x.y) g.appendChild(el("b", "", x.y)); if (x.m) manaGovde(g, x, d); else if (x.a) g.appendChild(el("p", "", x.a));
+          g.appendChild(el("small", "", new Date(x.t).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }))); var gb = !x.m && gitD(x.g); if (gb) g.appendChild(gb); li.appendChild(g); o.appendChild(li);
         });
       }).catch(function () { m.textContent = "Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin."; });
     }
@@ -385,15 +432,17 @@
       if (LSg("hp_tl_kur") && LSg("hp_tl_gh") === "0") alt.appendChild(dugmeYap("link", "“Uygulamada aç” düğmesini kur", function () { ghKur(alt, function () { ciz(); not.className = "tlN"; not.textContent = "✓ Kuruldu. Değişiklikleri artık buradan uygulamada açabilirsiniz."; }); }));
       say();
     }
+    /* cevaplanan kart kısalınca alttaki sorunun düğmesi parmağın altından kaymasın */
+    function sabit(k) { k.style.minHeight = k.offsetHeight + "px"; k.style.boxSizing = "border-box"; }
     /* düz yazılmış soru (işin kimliği yok): yine kendi Evet / Hayır'ı olur, cevap sorunun kendisiyle birlikte Claude'a gider */
     function soruCiz(x, k, g) {
       var n = el("p", "tlN"), B = []; n.setAttribute("role", "status");
       function ver(c) {
-        B.forEach(function (e) { e.disabled = true; }); n.textContent = "Gönderiliyor…"; onaySuruyor = true;
+        B.forEach(function (e) { e.disabled = true; }); n.textContent = "Gönderiliyor…"; onaySuruyor++;
         sor({ op: "talepClaude", i: "soru" + x.id + (c === "Evet" ? "e" : "h"), m: "Uygulamadan cevap\n\nİş: yazılmamış, aşağıdaki bildirimi bırakan iş\nBildirim: " + x.y + "\n" + x.a + "\n\nCevap: " + c }).then(function (j) {
           if (!j.gitti) throw j.hata || "Doğrudan gönderme kurulu değil.";
-          k.textContent = ""; k.appendChild(el("strong", "", x.y)); k.appendChild(el("p", "", "✓ “" + c + "” cevabınız Claude'a iletildi.")); cevapGor(x.id); LSs("hp_tl_saat", String(Date.now()));
-        }).catch(function (h) { B.forEach(function (e) { e.disabled = false; }); n.textContent = typeof h === "string" ? h : "Bağlantı kurulamadı. Tekrar deneyin."; }).then(function () { onaySuruyor = false; });
+          sabit(k); k.textContent = ""; k.appendChild(el("strong", "", x.y)); k.appendChild(el("p", "", "✓ “" + c + "” cevabınız Claude'a iletildi.")); cevapGor(x.id); LSs("hp_tl_saat", String(Date.now()));
+        }).catch(function (h) { B.forEach(function (e) { e.disabled = false; }); n.textContent = typeof h === "string" ? h : "Bağlantı kurulamadı. Tekrar deneyin."; }).then(function () { onaySuruyor--; });
       }
       B = [dugmeYap("", "Hayır", function () { ver("Hayır"); }), dugmeYap("ana", "Evet", function () { ver("Evet"); })];
       B.forEach(function (e) { g.appendChild(e); }); k.appendChild(g); k.appendChild(n);
@@ -405,16 +454,17 @@
       /* sözler sabittir: soruyu hangi iş bırakırsa bıraksın "uygulamada açmak" ile "okuyuculara duyurmak" karışmasın */
       k.appendChild(el("p", "soru", o.pr ? "Bu değişiklik uygulamada açılsın mı?" : o.s));
       if (o.pr) k.appendChild(el("p", "tlY", (o.ad ? "Değişiklik: " + o.ad + ". " : "") + "Okuyuculara duyuru gitmez; gerekirse o ayrıca sorulur."));
-      function ver(c) {
-        B.forEach(function (e) { e.disabled = true; }); n.textContent = c === "evet" && o.pr ? "Uygulamada açılıyor…" : "Gönderiliyor…"; kutu.textContent = ""; onaySuruyor = true;
-        sor({ op: "talepOnay", id: x.id, c: c }).then(function (j) {
-          if (j.ok || j.bitti) { k.textContent = ""; k.appendChild(el("strong", "", x.y)); k.appendChild(el("p", "", j.not || j.hata)); CV = CV.filter(function (y) { return y.id !== x.id; }); cevapGor(x.id); LSs("hp_tl_saat", String(Date.now())); return; }
-          B.forEach(function (e) { e.disabled = false; }); n.textContent = j.hata || "";
-          if (j.kur) { LSs("hp_tl_gh", "0"); ghKur(kutu, function () { ver("evet"); }); }
-        }).catch(function () { B.forEach(function (e) { e.disabled = false; }); n.textContent = "Bağlantı kurulamadı. Tekrar deneyin; iki kez açılmaz."; }).then(function () { onaySuruyor = false; });
+      function ver(c) { kutu.textContent = ""; siraEkle(x, c); }
+      function hal(h, j) {
+        B.forEach(function (e) { e.disabled = h !== "olmadi"; });
+        if (h === "bitti") { sabit(k); k.textContent = ""; k.appendChild(el("strong", "", x.y)); k.appendChild(el("p", "", j.not || j.hata)); return; }
+        var s = sirada(x.id);
+        n.textContent = h === "olmadi" ? j.hata || "" : (h === "bekle" ? "✓ Sıraya alındı." : s && s.c === "evet" && o.pr ? "Uygulamada açılıyor…" : "Gönderiliyor…") + (CV.length > 1 ? " Beklemeden ötekilere geçebilirsiniz." : "");
+        if (h === "olmadi" && j.kur) ghKur(kutu, function () { ver("evet"); });
       }
+      KRT[x.id] = hal;
       B = [dugmeYap("", "Hayır", function () { ver("hayir"); }), dugmeYap("ana", o.pr ? "Uygulamada aç" : "Evet", function () { ver("evet"); })];
-      B.forEach(function (e) { g.appendChild(e); }); k.appendChild(g); k.appendChild(n); k.appendChild(kutu);
+      B.forEach(function (e) { g.appendChild(e); }); k.appendChild(g); k.appendChild(n); k.appendChild(kutu); if (sirada(x.id)) hal(siraIs === x.id ? "gidiyor" : "bekle");
       k.appendChild(dugmeYap("link", "Claude'da bu işi aç", function () { projeAc(o.is); }));
     }
     /* GitHub anahtarı kutusu: yazılan yalnız sunucuya gider, telefonda saklanmaz */
@@ -448,11 +498,82 @@
     }
     ciz();
     if (!LSg("hp_tl_kur") || LSg("hp_tl_gh") !== "1") kurBak().then(function (v) { if (v && d.isConnected && !alt.querySelector("input")) { NOT = ""; if (!not.classList.contains("tam")) not.textContent = NOT; ciz(); } }).catch(function () {});
-    /* alttaki kitap sayfası çevrilmesin, seçim kapanmasın */
-    ["touchstart", "touchmove", "touchend", "pointerdown", "pointermove", "pointerup", "mousedown", "wheel", "keydown"].forEach(function (o) { d.addEventListener(o, function (e) { e.stopPropagation(); }, { passive: true }); });
-    d.addEventListener("close", function () { d.remove(); });
+    kapali(d); d.addEventListener("close", sesDur);
     if (YN.length) { ynSon = 0; ynBak(); }   /* soru sohbette cevaplanmış olabilir: pencere açılınca yeniden bakılır */
     document.body.appendChild(d); d.showModal(); if (yeniVar) d.focus(); else ta.focus();   /* yeni cevap ya da soru varken klavye açılıp onu örtmesin; görülmüş soru yazmaya mani olmaz */
+  }
+
+  /* alttaki kitap sayfası çevrilmesin, seçim kapanmasın; kapanınca pencere silinir */
+  function kapali(d) {
+    ["touchstart", "touchmove", "touchend", "pointerdown", "pointermove", "pointerup", "mousedown", "wheel", "keydown"].forEach(function (o) { d.addEventListener(o, function (e) { e.stopPropagation(); }, { passive: true }); });
+    d.addEventListener("close", function () { d.remove(); });
+  }
+
+  /* ---- kitaptan soru ---- */
+  var BOS_SORU = "Burada ne anlatılıyor?";
+  /* x: seçilen yer { kod, ad: kitap, s, sy: sayfanın yazısı, ix, off, len, metin } · onc: "Devamını sor"da önceki soru ve cevap */
+  function manaSor(x, onc) {
+    var eski = document.getElementById("hpTlP"); if (eski) eski.close();
+    var o = onc && onc.m, git = onc ? onc.g || "" : "risale-oku/?k=" + x.kod + "&s=" + x.s + "&ix=" + x.ix + "&off=" + x.off + "&len=" + x.len + "&yn=1";
+    var y = o ? o.y : x.ad + ", " + x.sy, m = o ? o.m : String(x.metin).replace(/\s+/g, " ").trim(), an = Date.now(), gidiyorMu = false;
+    var d = el("dialog"), dg = el("div", "dg"), n = el("p", "tlN"), ta = el("textarea"); d.id = "hpTlP"; d.setAttribute("aria-label", "Claude'a sor"); n.setAttribute("role", "status");
+    d.appendChild(el("h3", "", onc ? "Devamını sor" : "Claude'a sor"));
+    d.appendChild(el("p", "tlY", "📍 " + y)); d.appendChild(el("p", "mn", "“" + kisalt(m, 220) + "”"));
+    ta.rows = 3; ta.maxLength = 1000; ta.placeholder = onc ? "Anlaşılmayan neresi?" : BOS_SORU; ta.setAttribute("aria-label", "Sorunuz"); d.appendChild(ta); bosalt(ta, n);
+    if (!onc) d.appendChild(el("p", "tlY", "Boş bırakırsanız “" + BOS_SORU + "” diye sorulur."));
+    var g = dugmeYap("ana", "Sor", function () {
+      var s = ta.value.trim() || (onc ? "" : BOS_SORU); if (!s) { ta.focus(); return; } if (gidiyorMu) return;
+      gidiyorMu = true; g.disabled = true; n.textContent = "Gönderiliyor…";
+      var mana = { s: s, y: y, m: kisalt(m, 600) };
+      sor({ op: "talepClaude", i: "mn" + kimlik(an + s + git), m: "Kitaptan soru (uygulamadan geldi; kod işi değil, CLAUDE.md \"Kitaptan soru\" bölümüne göre cevaplanır)\n\nSoru: " + s + "\n[Yer: " + y + (x ? "; veri/" + x.kod + ".json, s=" + x.s + ", paragraf " + x.ix : "") + "]\n[Seçili metin: “" + m.slice(0, 4000) + "”]" +
+        (onc ? "\n\nÖnceki soru: " + o.s + "\nÖnceki cevap: " + onc.a : "") + "\n\nCevap dosyasına aynen konacak alanlar:\n" + JSON.stringify({ git: git, mana: mana }) }).then(function (j) {
+        if (!j.gitti) throw j.hata || "Doğrudan gönderme kurulu değil. Mesajlar düğmesinden “Claude açılmadan göndermeyi kur”a dokunun.";
+        LSs("hp_tl_saat", String(Date.now())); d.close(); haber("✓ Soruldu, cevap buraya gelecek", 5000);
+      }).catch(function (h) { gidiyorMu = false; g.disabled = false; n.textContent = typeof h === "string" ? h : "Gönderilemedi. İnternetinizi kontrol edip yeniden deneyin."; });
+    });
+    dg.appendChild(dugmeYap("", "Vazgeç", function () { d.close(); })); dg.appendChild(g); d.appendChild(dg); d.appendChild(n); d.style.paddingBottom = "14px";
+    kapali(d); document.body.appendChild(d); d.showModal(); ta.focus();
+  }
+  /* cevabın gövdesi; x: { id, a: cevap, g: sorulan yer, m: { s, y, m, ses, kay } } · once: kitaba gitmeden önce */
+  function manaGovde(k, x, d, once) {
+    var m = x.m, git = function (g, yazi, sinif) {
+      var b = window.HPGit && HPGit.dugme(g, function () { if (once) once(); d.close(); }); if (!b) return null;
+      b.textContent = yazi; if (sinif) b.className = sinif; return b;
+    };
+    k.appendChild(el("p", "mn", (m.m ? "“" + kisalt(m.m, 160) + "”\n" : "") + m.s)); k.appendChild(sesDugme(x)); k.appendChild(el("p", "", x.a));
+    var K = el("div", "kay"); (m.kay || []).forEach(function (q) { var b = git(q.git, q.y + " ›", "link"); if (b) K.appendChild(b); }); if (K.firstChild) k.appendChild(K);
+    var y = git(x.g, "Sorduğum yere dön ›"); if (y) k.appendChild(y);
+  }
+  /* cevabı okuyan ses: kitapları okuyan yapay ses (sunucudan, yönetici şifresiyle). O yoksa telefonun kendi Türkçe sesi okur */
+  var SES = { id: "", h: "", a: null, t: null, b: null };   /* h: "" | al | cal | dur | hata · a: kayıt, t: telefonun sesi, b: düğme */
+  function sesYaz() { if (SES.b) SES.b.textContent = SES.h === "al" ? "Ses geliyor…" : SES.h === "cal" ? "⏸ Durdur" : SES.h === "dur" ? "▶ Sürdür" : SES.h === "hata" ? "Ses gelmedi, yeniden dene" : "🔊 Dinle"; }
+  function sesDur() {
+    if (SES.a) { SES.a.pause(); URL.revokeObjectURL(SES.a.src); } if (SES.t) speechSynthesis.cancel();
+    SES.id = SES.h = ""; SES.a = SES.t = null; sesYaz(); SES.b = null;
+  }
+  function sesDugme(x) {
+    var b = dugmeYap("ses", "🔊 Dinle", function () {
+      if (SES.id === x.id && SES.h === "al") return;
+      if (SES.id === x.id && SES.h && SES.h !== "hata") {
+        var cal = SES.h === "dur"; SES.h = cal ? "cal" : "dur";
+        if (SES.a) { if (cal) SES.a.play(); else SES.a.pause(); } else if (cal) speechSynthesis.resume(); else speechSynthesis.pause();
+        sesYaz(); return;
+      }
+      sesDur(); SES.id = x.id; SES.b = b; SES.h = "al"; sesYaz();
+      var bitti = function () { if (SES.id === x.id) sesDur(); }, benim = function () { return SES.id === x.id && SES.h === "al"; };
+      (x.m.ses ? sor({ op: "talepManaSes", id: x.id }) : Promise.resolve({ yok: 1 })).then(function (j) {
+        if (!benim()) return;
+        if (j.v) {
+          var s = atob(j.v), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+          SES.a = new Audio(URL.createObjectURL(new Blob([u], { type: "audio/mpeg" }))); SES.a.onended = bitti;
+          return SES.a.play().then(function () { if (benim()) { SES.h = "cal"; sesYaz(); } });
+        }
+        if (!window.speechSynthesis) throw 0;
+        SES.t = new SpeechSynthesisUtterance(x.a.replace(/[\u0600-\u06ff]+/g, " ")); SES.t.lang = "tr-TR"; SES.t.onend = bitti; SES.t.onerror = bitti; speechSynthesis.speak(SES.t); SES.h = "cal"; sesYaz();
+      }).catch(function () { if (SES.id === x.id) { SES.h = "hata"; sesYaz(); } });
+    });
+    if (SES.id === x.id) { SES.b = b; sesYaz(); }   /* liste yeniden çizilirken okuma sürsün */
+    return b;
   }
 
   /* ---- düğme ---- */
