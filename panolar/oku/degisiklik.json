@@ -1,4 +1,6 @@
-[{"t": "2026-12-30T01:07", "y": "Hocanın 125 ayeti okuyup kaydedeceği sayfa", "git": "hoca-kayit/"},
+[{"t": "2026-12-30T07:24", "y": "Emirdağ Lâhikası'nın ilk 128 sayfası sesli dinlenebiliyor (Latince ve Osmanlıca)", "git": "risale-oku/?k=emirdag&s=5"},
+{"t": "2026-12-30T04:48", "y": "Barla Lâhikası'nın tamamı sesli dinlenebiliyor (Latince ve Osmanlıca)", "git": "risale-oku/?k=barla&s=129"},
+{"t": "2026-12-30T01:07", "y": "Hocanın 125 ayeti okuyup kaydedeceği sayfa", "git": "hoca-kayit/"},
 {"t": "2026-12-30T00:58", "y": "Kur'an dinlemede okuyan seçimi: Husarî'nin yanına Bender Belîle eklendi", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
 {"t":"2026-12-30T00:48","y":"Okuyuş kontrolünde ayetler Osman Taha yazısıyla, ayet işaretleri Kur'an sayfasındaki gibi (yalnız yöneticide)","git":"kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2026-12-30T00:32", "y": "Kur'an sayfasında Husarî'nin sesinden dinleme: alttaki “Dinle” düğmesi, ayete basılı tutunca “Buradan dinle”", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
