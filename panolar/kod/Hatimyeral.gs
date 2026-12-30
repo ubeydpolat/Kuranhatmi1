@@ -1060,17 +1060,18 @@ const HatimYerAl = (function () {
   /* Yönetici kendi sesiyle okur (kendi-sesim/, 2026-12-30 kullanıcı istedi): yapay sesin yanlış okuduğu kelimeleri düzeltmek için.
      Okunacak liste veri klasöründeki KS_LISTE'dir, Claude yazar: { id, is: işin numarası, bilgi, L: [{ id, ar, tr, konu, not, ay }] }.
      talepKendiSes {} listeyi verir · { v: mp3 (base64), i: kimlik, l: liste, n: kaç okuyuş } kaydı aynı klasöre kendi-ses-<liste>-<kimlik>.mp3
-     diye yazar, listeyi bırakan işe haber gider. Buraya yalnız yönetici şifresi doğrulandıktan sonra gelinir (talep_). */
-  const KS_LISTE = 'kendi-sesim-liste.json', KS_BOY = 15e6;
+     diye yazar, listeyi bırakan işe haber gider. t: 1 ile aynı işler "Dinle ve düzelt" turu içindir (KS_TUR; z: işaret ve notların yazısı). Buraya yalnız yönetici şifresi doğrulandıktan sonra gelinir (talep_). */
+  const KS_LISTE = 'kendi-sesim-liste.json', KS_TUR = 'kendi-sesim-tur.json', KS_BOY = 15e6;
   function kendiSes_(b) {
-    const f = dosya_('dosya_kendises', KS_LISTE); let L = null; try { if (f) L = JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (e) {}
-    if (!b.v) return { ok: true, liste: L };
+    const t = !!b.t, f = dosya_(t ? 'dosya_kendisestur' : 'dosya_kendises', t ? KS_TUR : KS_LISTE); let L = null; try { if (f) L = JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (e) {}
+    if (!b.v) return t ? { ok: true, tur: L } : { ok: true, liste: L };
     const tz = x => String(x || '').replace(/[^a-z0-9-]/g, '').slice(0, 40), i = tz(b.i), l = tz(b.l), v = String(b.v); if (!i || !l || v.length > KS_BOY * 4 / 3) return { error: 'Kayıt gönderilemeyecek kadar uzun.' };
-    const y = Utilities.base64Decode(v); if (y.length < 500 || y[0] !== 73 || y[1] !== 68 || y[2] !== 51) return { error: 'Kayıt okunamadı.' };   /* "ID3" ile başlar */
+    const y = Utilities.base64Decode(v); if (y.length < 30 || y[0] !== 73 || y[1] !== 68 || y[2] !== 51) return { error: 'Kayıt okunamadı.' };   /* "ID3" ile başlar */
     const ad = 'kendi-ses-' + l + '-' + i + '.mp3';
     IC.kilitle_(() => { if (!klasor_().getFilesByName(ad).hasNext()) klasor_().createFile(Utilities.newBlob(y, 'audio/mpeg', ad)); });   /* cevabı telefona ulaşmamış ikinci istek dosyayı çoğaltmaz */
-    let h = {}; const is = L && /^cmsg_[A-Za-z0-9]{10,90}$/.test(L.is || '') ? L.is : '';
-    if (is) try { h = claude_({ op: 'talepClaude', i: 'ks' + i, m: 'Uygulamadan cevap\n\nİş: ' + is + '\nKullanıcı "Sesimle düzelt" bölümünden ' + Math.max(1, Math.floor(+b.n) || 1) + ' okuyuş gönderdi.\nDosya: ' + ad + ' (Drive, Hatim Panoları Veri)' }); } catch (e) {}
+    const z = t ? ' Tur: ' + l + '\n' + String(b.z || '').slice(0, 6000) : '';
+    let h = {}; const is = L && L.id === l && /^cmsg_[A-Za-z0-9]{10,90}$/.test(L.is || '') ? L.is : '';
+    if (is) try { h = claude_({ op: 'talepClaude', i: 'ks' + i, m: 'Uygulamadan cevap\n\nİş: ' + is + '\nKullanıcı "Sesimle düzelt" bölümünden ' + Math.max(0, Math.floor(+b.n) || 0) + ' okuyuş gönderdi.' + z + '\nDosya: ' + ad + ' (Drive, Hatim Panoları Veri)' }); } catch (e) {}
     return { ok: true, haber: h.gitti ? 1 : 0 };
   }
   /* Claude'un onay soruları (CLAUDE.md "Uygulamadan onay"): kuyruk dosyasındaki soru, ait olduğu işle (is) birlikte 📌 kaydına yazılır.
