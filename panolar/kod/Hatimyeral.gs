@@ -854,13 +854,21 @@ const HatimYerAl = (function () {
   }
   function kuyruk_() {
     const ara = () => klasor_().searchFiles('title contains "bildirim-kuyruk" and trashed = false');
-    if (ara().hasNext()) IC.kilitle_(() => kuyrukAl_(ara()));   /* kilit: 10 dakikalık çalışma ile uygulamanın sorusu aynı dosyayı iki kez almasın */
+    return ara().hasNext() ? IC.kilitle_(() => kuyrukAl_(ara())) : 0;   /* kilit: 10 dakikalık çalışma ile uygulamanın sorusu aynı dosyayı iki kez almasın */
   }
   /* Uygulama açıkken dakikada bir sorar (talepListe say): bekleyen haber 10 dakikalık sırayı beklemeden alınır */
   function kuyrukHemen_() {
-    const c = CacheService.getScriptCache(); if (c.get('kuyruk_an')) return; c.put('kuyruk_an', '1', 40);
+    const c = CacheService.getScriptCache(); if (c.get('kuyruk_an')) return; c.put('kuyruk_an', '1', 12);
     try { kuyruk_(); } catch (e) {}
     try { yenilikKuyruk_(); } catch (e) {}
+  }
+  /* talepZil: Claude dosyayı bırakınca kapıyı çalar (kod/zil.sh), uygulama kapalı olsa da haber beklemeden alınır. Herkese açıktır, zararsızdır:
+     hiçbir yazı almaz, yalnız veri klasöründe zaten duran dosyayı sırasından önce aldırır; 5 saniyede birden sık çalınırsa bakılmaz. al: alınan dosya */
+  function zil_() {
+    const c = CacheService.getScriptCache(); if (c.get('kuyruk_zil')) return { ok: true, al: 0 }; c.put('kuyruk_zil', '1', 5);
+    let n = 0; try { n = kuyruk_() || 0; } catch (e) {}
+    try { yenilikKuyruk_(); } catch (e) {}
+    return { ok: true, al: n };
   }
   /* Sohbetten yayınlanan ya da kapatılan işin uygulamada açık kalan sorusu kapanır (10 dakikada bir) */
   function onayTemizle_() {
@@ -883,6 +891,7 @@ const HatimYerAl = (function () {
       if (o) try { IC.kilitle_(() => { const L = talepOku_(true); L.forEach(t => { if (t.onay && !t.onay.c && (t.onay.is === o.is || (o.pr && t.onay.pr === o.pr))) { t.onay.c = 'eski'; t.gor = true; } }); talepKaydet_(L); }); } catch (e) {}
       bildir_('📌 ' + konu, String(j.metin || ''), { tur: 'gorev', onay: o, git: o && o.pr ? '' : gitAl_(j.git), mana: manaAl_(j.mana) });   /* git: haberin altındaki "Oraya git" düğmesinin yeri (oku/git.js) */
     }
+    return n;
   }
 
   /* Yenilik kartı kararı sohbetten: kullanıcı Claude'daki karar kartında "Göster" ya da "Gösterme" deyince veri klasörüne
@@ -1174,6 +1183,7 @@ const HatimYerAl = (function () {
     if (b.op === 'talepOturum') return oturum_(b);   /* herkese açık: okuma uygulaması açıkken aralıklarla ve kapanınca */
     if (b.op === 'talepAksaklik') return aksaklik_(b);   /* herkese açık: okuma uygulaması ☰ Menü → Aksaklık bildir */
     if (b.op === 'talepHata') return hataAl_(b);   /* herkese açık: sayfada çıkan program hatası, isimsiz (oku/hata.js) */
+    if (b.op === 'talepZil') return zil_();   /* herkese açık: bekleyen haberi hemen aldırır */
     if (/^talepPush/.test(b.op)) return b.op === 'talepPushDene' ? (sifreDogru_(b.k) ? { kod: pushGonder_(String(b.e || '-')) } : { error: 'auth' }) : push_(b);
     if (!sifreDogru_(b.k)) return { error: 'auth' };
     if (b.op === 'talepClaude' || b.op === 'talepClaudeKur') return claude_(b);
@@ -2925,7 +2935,7 @@ const HatimYerAl = (function () {
     return { ok: true, sonuc: sonuc };
   }
 
-  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepKendiSes', 'talepManaSes', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'duyuruAnahtar', 'duyuruKayit', 'duyuruSil', 'duyuruPush', 'duyuruGor', 'duyuruGiden', 'duyuruYaz', 'duyuruSesBas', 'duyuruSesParca', 'duyuruSesBit', 'duyuruSesAl', 'duyuruSesSil', 'duyuruYazisma', 'duyuruYazGor', 'duyuruYazSil', 'duyuruIsaretHak', 'duyuruGeriAl', 'duyuruHal', 'duyuruKisiler', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'yedekYaz', 'yedekOku', 'yedekSil', 'sahsiYaz', 'sahsiSil', 'sahsiListe', 'anaIsaret', 'hatimBilgi', 'acikYer', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
+  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepKendiSes', 'talepManaSes', 'talepZil', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'duyuruAnahtar', 'duyuruKayit', 'duyuruSil', 'duyuruPush', 'duyuruGor', 'duyuruGiden', 'duyuruYaz', 'duyuruSesBas', 'duyuruSesParca', 'duyuruSesBit', 'duyuruSesAl', 'duyuruSesSil', 'duyuruYazisma', 'duyuruYazGor', 'duyuruYazSil', 'duyuruIsaretHak', 'duyuruGeriAl', 'duyuruHal', 'duyuruKisiler', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'yedekYaz', 'yedekOku', 'yedekSil', 'sahsiYaz', 'sahsiSil', 'sahsiListe', 'anaIsaret', 'hatimBilgi', 'acikYer', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {

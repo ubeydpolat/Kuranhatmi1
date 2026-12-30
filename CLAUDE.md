@@ -41,10 +41,14 @@ Satır yayınlandıktan sonra kullanıcıya sohbette de sor (uygulamadaki soru a
 Kullanıcı, kendisine verilecek haber ve hatırlatmaların okuma uygulamasına düşmesini istiyor. Bunlar sağ kenardaki talimat düğmesinde çıkar; 🔔 Bildirimler yalnız kişilerden gelenlere ayrıldı (25.12.2026).
 Talimat düğmesi 28.12.2026'dan beri kenardaki "Mesajlar" düğmesidir: Claude en üst satırda, okuyucu yazışmaları altında (oku/yazismalar.js). Okuyucu mesajları 🔔'de çıkmaz.
 Drive'daki "Hatim Panoları Veri" klasörüne `bildirim-kuyruk-<kısa-ad>-<tarih-saat>.json` adıyla (application/json, Google türüne dönüştürmeden) dosya bırak:
-`{"baslik": "Kısa başlık", "metin": "Kısa ayrıntı"}`. Sunucu (Hatimyeral.gs: kuyruk_) uygulama açıkken bir iki dakikada, kapalıyken 10 dakikada bir alır, 📌 ile kaydeder, telefona bildirim gönderir ve dosyayı çöpe atar.
+`{"baslik": "Kısa başlık", "metin": "Kısa ayrıntı"}`. Dosyayı bırakınca HER SEFERİNDE hemen `bash panolar/kod/zil.sh` çalıştır: sunucu haberi birkaç saniyede alır (31.12.2026, kullanıcı cevapların hızlanmasını istedi). Çalınmazsa sunucu (Hatimyeral.gs: kuyruk_) kendiliğinden, en geç 10 dakikada alır; 📌 ile kaydeder, telefona bildirim gönderir ve dosyayı çöpe atar.
 "Uygulamadan talimat" ile başlayan mesajlar uygulamadaki talimat düğmesinden gelir (oku/talimat.js). İşi bitince ya da kullanıcıya soru çıkınca kısa sonucu yine bu yolla bırak: cevap düğmenin üstünde "Cevap geldi" diye çıkar.
 
+## Çabuk cevap
+Kullanıcı uygulamadan yazınca cevabı beklerken okumaya devam ediyor; çabuk gelsin istiyor (31.12.2026). Yazı yalnız soruysa kod işi hazırlığı yapma: yalnız konunun notunu oku, birbirine bağlı olmayan okuma ve aramaları tek seferde yap, cevabı bırakıp zili çal; sohbete yazmak ve hafıza notu ondan sonra gelsin.
+
 # Kitaptan soru (mana)
+Sıra (31.12.2026, kullanıcı hızlanmasını istedi): yazı sesi beklemez. Sayfayı ve aramaları tek seferde oku (hafıza notlarına ve bu dosyanın öbür bölümlerine gerek yok), cevabı yaz, bildirim-kuyruk dosyasını bırak, zili çal; ses ondan sonra hazırlanıp yüklenir.
 Kullanıcı Risale'de seçtiği yerin manasını "Claude'a sor" düğmesiyle sorar (30.12.2026, yalnız yönetici; oku/talimat.js: manaSor). Yazı "Kitaptan soru" diye başlar, "Uygulamadan talimat" görevine gelir. Kod işi değildir: dal, PR, karar kartı açma.
 Cevabın ölçüsü:
 - Önce Risale'nin kendisinden: sorulan paragrafı, öncesini ve sonrasını oku; aynı manayı açan başka yerleri bul, geçtiği sayfayı söyle. Alıntı metinden aynen olsun, bulunmayan yer ya da sayfa uydurma.
@@ -55,10 +59,10 @@ Araçlar /mnt/project-files/mana-sor/arac/ (depo klasöründe çalıştır): `ar
 Ses (kullanıcı istedi: cevabı yapay ses okusun; tek seferlik okumayı beğenmedi, kitaplar kadar düzgün olsun): cevabı araştırırken `bash kur.sh` arka planda çalışsın (bir iki dakika). Sonra `python3 ses.py yazi.txt cikti.mp3` (kitapların okuma aracıdır: her cümleyi birkaç kez okur, en doğrusunu seçer; bir iki dakika sürer).
 - yazi.txt cevabın sesli hâlidir: cümleler kısa olsun, parantez ve tırnak yerine söz kullan ("Otuz ikinci sayfada şöyle der:"), ayeti ve Arapça ibareyi mealiyle ver.
 - "ŞÜPHELİ" çıkan cümleyi manasını bozmadan başka sözle yazıp yeniden okut; şüpheli cümle kalmadan gönderme.
-- Çıktıyı /home/user altına yaz (/tmp'den yüklenmiyor), depoya koyma. Drive'daki "Hatim Panoları Veri" klasörüne `mana-ses-<tarih-saat>.mp3` (küçük harf, rakam, tire; audio/mpeg) adıyla koy. Ses hiç çıkmazsa `ses` alanını yazma: telefonun kendi sesi okur.
-Sonra, sesten SONRA, bildirim-kuyruk dosyası bırak. `git` ile `mana` içindeki s, y, m yazının sonunda hazır gelir, aynen al:
+- Çıktıyı /home/user altına yaz (/tmp'den yüklenmiyor), depoya koyma. Drive'daki "Hatim Panoları Veri" klasörüne, haber dosyasının `ses` alanına yazdığın adla koy: `mana-ses-<tarih-saat>.mp3` (küçük harf, rakam, tire; audio/mpeg). "Dinle" kayıt gelene dek "Ses hazırlanıyor" der, gelince çalar; 10 dakikada gelmezse telefonun kendi sesi okur.
+Bildirim-kuyruk dosyası sesten ÖNCE bırakılır, `ses` adı baştan yazılır. `git` ile `mana` içindeki s, y, m yazının sonunda hazır gelir, aynen al:
 `{"baslik": "Kısa konu", "metin": "Cevap (en çok 5000 harf)", "git": "…", "mana": {"s": "…", "y": "…", "m": "…", "ses": "mana-ses-….mp3", "kay": [{"y": "Sözler, sayfa 6", "git": "risale-oku/?k=sozler&s=6"}]}}`
-`kay`: cevapta geçen sayfalar, en çok 8; altında dokunulup açılır. Dosyayı bıraktıktan sonra sohbete aynı cevabı kısaca yaz, sohbeti çözüldü yap.
+`kay`: cevapta geçen sayfalar, en çok 8; altında dokunulup açılır. Sesi de yükledikten sonra sohbete aynı cevabı kısaca yaz, sohbeti çözüldü yap.
 
 # Uygulamadan onay
 Kullanıcı onay sorularını Claude'a gelmeden talimat düğmesinden cevaplamak istiyor (25.12.2026). Kullanıcıya Evet/Hayır sorusu çıkınca karar kartının yanında aynı soruyu bildirim-kuyruk dosyasıyla da bırak; dosyayı karttan ÖNCE bırak (kart telefona hemen düşüyor, uygulama geride kalıyordu). Her soru ayrı dosya olsun ve `soru` alanı taşısın ki kendi düğmeleriyle çıksın; metne "Evet deyin", "Evet yazın" yazma (kullanıcı hangi soruya yazacağını karıştırıyor):

@@ -166,7 +166,7 @@
       return sor({ op: "talepListe" }).then(function (h) {
         var G = gorulen(), eski = CV.map(function (x) { return x.id; });
         CV = (h.liste || []).filter(function (t) { return t.tur === "gorev" && !t.gor && G.indexOf(t.id) < 0; })
-          .map(function (t) { return { id: t.id, y: String(t.konu || "").replace(/^📌\s*/, ""), a: String(t.metin || ""), g: t.git, m: t.mana, o: t.onay && !t.onay.c ? t.onay : null }; });
+          .map(function (t) { return { id: t.id, y: String(t.konu || "").replace(/^📌\s*/, ""), a: String(t.metin || ""), g: t.git, m: t.mana, t: t.t, o: t.onay && !t.onay.c ? t.onay : null }; });
         sonSayi = n; say();
         if (CV.some(function (x) { return eski.indexOf(x.id) < 0; })) haber();
         sesYeni(CV.map(function (x) { return x.id; }));
@@ -546,14 +546,14 @@
   }
   /* cevabı okuyan ses: kitapları okuyan yapay ses (sunucudan, yönetici şifresiyle). O yoksa telefonun kendi Türkçe sesi okur */
   var SES = { id: "", h: "", a: null, t: null, b: null };   /* h: "" | al | cal | dur | hata · a: kayıt, t: telefonun sesi, b: düğme */
-  function sesYaz() { if (SES.b) SES.b.textContent = SES.h === "al" ? "Ses geliyor…" : SES.h === "cal" ? "⏸ Durdur" : SES.h === "dur" ? "▶ Sürdür" : SES.h === "hata" ? "Ses gelmedi, yeniden dene" : "🔊 Dinle"; }
+  function sesYaz() { if (SES.b) SES.b.textContent = SES.h === "al" ? SES.bek ? "Ses hazırlanıyor… (vazgeç)" : "Ses geliyor…" : SES.h === "cal" ? "⏸ Durdur" : SES.h === "dur" ? "▶ Sürdür" : SES.h === "hata" ? "Ses gelmedi, yeniden dene" : "🔊 Dinle"; }
   function sesDur() {
     if (SES.a) { SES.a.pause(); URL.revokeObjectURL(SES.a.src); } if (SES.t) speechSynthesis.cancel();
-    SES.id = SES.h = ""; SES.a = SES.t = null; sesYaz(); SES.b = null;
+    SES.id = SES.h = ""; SES.bek = 0; SES.a = SES.t = null; sesYaz(); SES.b = null;
   }
   function sesDugme(x) {
     var b = dugmeYap("ses", "🔊 Dinle", function () {
-      if (SES.id === x.id && SES.h === "al") return;
+      if (SES.id === x.id && SES.h === "al") { if (SES.bek) sesDur(); return; }   /* ses hazırlanırken dokunma beklemeyi bırakır */
       if (SES.id === x.id && SES.h && SES.h !== "hata") {
         var cal = SES.h === "dur"; SES.h = cal ? "cal" : "dur";
         if (SES.a) { if (cal) SES.a.play(); else SES.a.pause(); } else if (cal) speechSynthesis.resume(); else speechSynthesis.pause();
@@ -561,8 +561,15 @@
       }
       sesDur(); SES.id = x.id; SES.b = b; SES.h = "al"; sesYaz();
       var bitti = function () { if (SES.id === x.id) sesDur(); }, benim = function () { return SES.id === x.id && SES.h === "al"; };
-      (x.m.ses ? sor({ op: "talepManaSes", id: x.id }) : Promise.resolve({ yok: 1 })).then(function (j) {
-        if (!benim()) return;
+      /* yazı sesten önce gelir (2026-12-30): kayıt daha yüklenmemişse beklenir, gelince çalar. 10 dakikada gelmediyse telefonun sesi okur */
+      var no = SES.no = (SES.no || 0) + 1, al = function () {
+        return (x.m.ses ? sor({ op: "talepManaSes", id: x.id }) : Promise.resolve({ yok: 1 })).then(function (j) {
+          if (!benim() || SES.no !== no || !j.yok || !x.m.ses || !(Date.now() - new Date(x.t) < 6e5)) return j;
+          SES.bek = 1; sesYaz(); return new Promise(function (t) { setTimeout(t, 6000); }).then(function () { return benim() && SES.no === no ? al() : j; });
+        });
+      };
+      al().then(function (j) {
+        if (!benim() || SES.no !== no) return; SES.bek = 0;
         if (j.v) {
           var s = atob(j.v), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
           SES.a = new Audio(URL.createObjectURL(new Blob([u], { type: "audio/mpeg" }))); SES.a.onended = bitti;
@@ -570,7 +577,7 @@
         }
         if (!window.speechSynthesis) throw 0;
         SES.t = new SpeechSynthesisUtterance(x.a.replace(/[\u0600-\u06ff]+/g, " ")); SES.t.lang = "tr-TR"; SES.t.onend = bitti; SES.t.onerror = bitti; speechSynthesis.speak(SES.t); SES.h = "cal"; sesYaz();
-      }).catch(function () { if (SES.id === x.id) { SES.h = "hata"; sesYaz(); } });
+      }).catch(function () { if (SES.id === x.id && SES.no === no) { SES.bek = 0; SES.h = "hata"; sesYaz(); } });
     });
     if (SES.id === x.id) { SES.b = b; sesYaz(); }   /* liste yeniden çizilirken okuma sürsün */
     return b;
@@ -613,9 +620,9 @@
   }, true);
   addEventListener("storage", function (e) { if (e.key === "hp_tl_liste") say(); });
   addEventListener("pageshow", say);
-  /* talimat gönderildikten sonraki 12 saat dakikada bir, yoksa 5 dakikada bir; uygulamaya dönülünce de bakılır */
+  /* talimat gönderildikten sonraki 10 dakika 15 saniyede, 12 saat dakikada bir, yoksa 5 dakikada bir; uygulamaya dönülünce de bakılır */
   setTimeout(cevapBak, 2500);
-  setInterval(function () { if (Date.now() - sonBak >= (Date.now() - (+LSg("hp_tl_saat") || 0) < 432e5 ? 60000 : 300000)) cevapBak(); }, 10000);
+  setInterval(function () { var g = Date.now() - (+LSg("hp_tl_saat") || 0); if (Date.now() - sonBak >= (g < 6e5 ? 15000 : g < 432e5 ? 60000 : 300000)) cevapBak(); }, 5000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - sonBak > 15000) cevapBak(); });
   say(); document.body.appendChild(b);
   /* cevabın telefon bildirimine dokununca (sw.js) pencere açılır, cevap gelince içine yazılır */
