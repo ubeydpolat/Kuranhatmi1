@@ -334,7 +334,11 @@ HPTon.uygula();
   /* Karartma örtüsü (ışık ayarı ve uzun süre dokunulmayınca hafif kararma); dokunmayı engellemez */
   #karart { position:fixed; top:0;right:0;bottom:0;left:0; background:#000; opacity:0; pointer-events:none; z-index:60; transition:opacity .6s; }
   #hizli .bal { position:absolute; right:50px; margin-top:-18px; white-space:nowrap; background:rgba(15,61,46,.85); color:var(--ustyazi); border-radius:12px; padding:7px 12px; font-size:.92rem; font-weight:800; display:none; }
-  #hizli.surukle .bal { display:block; }
+  #hizli.surukle .bal { display:flex; align-items:center; }
+  /* balonun solunda okunan yerin bölümü (Risale: "29. Söz / 2. Maksad", Kur'an: sûre ve cüz) */
+  #hizli .bal:has(.bl) { width:max-content; max-width:calc(100vw - 70px); box-sizing:border-box; margin-top:0; transform:translateY(-50%); }
+  #hizli .bl { min-width:0; margin-right:10px; padding-right:10px; border-right:1px solid rgba(255,255,255,.35); text-align:right; line-height:1.25; }
+  #hizli .bl b, #hizli .bl small { display:block; overflow:hidden; text-overflow:ellipsis; } #hizli .bl b { color:#f3d68a; } #hizli .bl small { font-size:.82rem; font-weight:600; }
   html.tam main { padding-top:14px; }
   /* Yeni hizb / secde ayeti haberi: altta kendiliğinden kaybolur, dokunmayı engellemez */
   #okuHaber { position:fixed; left:0; right:0; bottom:calc(76px + env(safe-area-inset-bottom)); z-index:30; pointer-events:none; display:flex; flex-direction:column; align-items:center; gap:8px; }
@@ -1153,6 +1157,7 @@ HPTon.uygula();
     [].forEach.call(w.querySelectorAll("button"), function (b) { b.onclick = function () { skGit(L[+b.dataset.i].u); }; });
   }
   var SURE = null, sayfalar = [], gozlem = null;
+  window.koSureAdi = function (v) { var s = SURE && SURE[Math.floor(v / 1000)]; return s ? s.tr : ""; };   /* kaydırma çubuğunun balonu */
 
   /* --- tema --- */
   function temaNe() { var t = document.documentElement.getAttribute("data-theme"); if (t) return t; try { return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; } catch (e) { return "light"; } }
@@ -4346,10 +4351,29 @@ HPTon.uygula();
       yerlestir(); hz.classList.add("acik");
       clearTimeout(gizle); if (!surukle) gizle = setTimeout(function () { hz.classList.remove("acik"); }, 1800);
     }
+    /* balon: solda bölüm (üstte adı, altta alt bölümü), sağda sayfa */
+    function balonYaz(sayfa, bl) {
+      bal.textContent = "";
+      if (bl && bl[0]) {
+        var k = document.createElement("span"); k.className = "bl";
+        bl.forEach(function (t, i) { if (t) k.appendChild(document.createElement(i ? "small" : "b")).textContent = t; });
+        bal.appendChild(k);
+      }
+      bal.appendChild(document.createElement("span")).textContent = sayfa;
+    }
+    /* ekranın ortasındaki yerin sûresi ve cüzü; Hizbü'l-Hakaik ile tesbihatta sûre olmadığından yazılmaz */
+    function sureCuz() {
+      var orta = innerHeight / 2, sf = null, v = 0;
+      if (!window.koSureAdi || document.querySelector(".tkrMod")) return null;
+      [].some.call(document.querySelectorAll("#icerik .sayfa:not(.hzS)"), function (s) { if (s.getBoundingClientRect().bottom > orta) { sf = s; return true; } });
+      if (!sf) return null;
+      [].some.call(sf.querySelectorAll(".ay[data-v]"), function (a) { if (v && a.getBoundingClientRect().top > orta) return true; v = +a.dataset.v; });
+      var su = koSureAdi(v); return su ? [su, sf.dataset.c ? sf.dataset.c + ". Cüz" : ""] : null;
+    }
     function git(clientY) {
       var r = hz.getBoundingClientRect(), H = r.height - 54, k = Math.max(0, Math.min(1, (clientY - r.top - 27) / H));
       var kp = kap(); if (kp) kp.scrollTop = Math.round(k * enCok()); yerlestir();
-      var n = sayfaNo(); bal.textContent = n ? "Sayfa " + n : Math.round(k * 100) + "%";
+      var n = sayfaNo(); balonYaz(n ? "Sayfa " + n : Math.round(k * 100) + "%", n ? sureCuz() : null);
     }
     var elle = 0;   /* parmakla kaydırılıyor mu (program kendisi kaydırınca çubuk çıkmasın) */
     ["touchmove", "wheel"].forEach(function (t) { addEventListener(t, function () { elle = Date.now(); }, { passive: true }); });
