@@ -82,8 +82,13 @@
   function hal(x) {
     if (x.id === "shKart") return window.HPSahsi && HPSahsi.okudum ? HPSahsi.okudum() : null;
     if (x.matches(".hkKart")) return window.HPHizbk && HPHizbk.okudum ? HPHizbk.okudum(+x.id.slice(6)) : null;
+    var B = window.HPBol && HPBol.href(x.href);   /* günlere bölünmüş haftalık / aylık yer: bugünkü sayfalar (gunbol.js) */
+    if (B) return { ok: B.ok, ad: B.P.c + ". cüz · " + B.yazi, soru: "Bugünkü sayfalarınızı", bol: 1, yaz: function (v) {
+      if (!v) HPBol.geriAl(B.P); else if (HPBol.okundu(B.P, B.b)) return isaretle(x, yer(x.href), 1);   /* son sayfalar: cüz de okundu */
+      if (window.hpDurumCiz) hpDurumCiz();
+    } };
     var T = yer(x.href), ok = T && isaretler(T, LSj("ko_tk", {})).length > 0; if (!T || (x.hasAttribute("data-ara") && !ok)) return null;
-    return { ok: ok, iki: !!x.querySelector(".dr.cift"), ad: T.ad, soru: T.soru, yaz: function (v) { isaretle(x, T, v); } };
+    return { ok: ok, iki: !!x.querySelector(".dr.cift"), ad: T.ad, soru: T.soru, bol: !!(window.HPBol && HPBol.hrefP(x.href)), yaz: function (v) { if (!v && window.HPBol) { var P = HPBol.hrefP(x.href); if (P) HPBol.geriAl(P, 1); } isaretle(x, T, v); } };
   }
   function ciz() {
     [].forEach.call(ana.querySelectorAll("a.yer.hs[data-i],#shKart,.hkKart"), function (x) {
@@ -105,10 +110,11 @@
     var q = function (s) { return d.querySelector(s); }, tus = function (e) { if (e.key === "Escape") kapa(); }, kapa = function () { d.remove(); document.removeEventListener("keydown", tus); };
     q("small").textContent = b; q("b").textContent = H.ad; q("p").textContent = H.ok ? "Okundu işareti kaldırılsın mı?" : H.soru + " okudunuz mu?";
     q(".x").textContent = "Vazgeç"; q(".e").textContent = H.ok ? "İşareti kaldır" : "✓ Okudum"; if (H.ok) q(".e").classList.add("kal");
+    if (H.bol) { var gb = document.createElement("button"); gb.type = "button"; gb.className = "gb"; gb.textContent = "📅 Günlere böl"; gb.onclick = function () { kapa(); HPBol.panel(x); }; d.firstChild.appendChild(gb); }
     q(".x").onclick = kapa; d.onclick = function (e) { if (e.target === d) kapa(); };
     q(".e").onclick = function () {
       H.yaz(H.ok ? 0 : 1); ciz(); if (H.ok) return kapa();
-      q("p").textContent = "✓ İşaretlendi. Allah kabul etsin."; q("span").remove(); setTimeout(kapa, 1600);
+      q("p").textContent = "✓ İşaretlendi. Allah kabul etsin."; q("span").remove(); if (q(".gb")) q(".gb").remove(); setTimeout(kapa, 1600);
     };
     document.addEventListener("keydown", tus); document.body.appendChild(d); q(".x").focus({ preventScroll: true });
   }
@@ -123,7 +129,7 @@
     ".okS{position:fixed;top:0;right:0;bottom:0;left:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.45)}" +
     ".okS>div{width:100%;max-width:320px;box-sizing:border-box;padding:20px 16px 16px;border-radius:18px;border:2px solid #d9ad3f;background:var(--kart);color:var(--ink);text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.35)}" +
     ".okS small{display:block;color:var(--soft);font-size:.95rem;font-weight:650}.okS b{display:block;margin:2px 0 8px;font-size:1.25rem}.okS p{margin:0;font-size:1.08rem}.okS span{display:flex;gap:10px;margin-top:16px}" +
-    ".okS button{flex:1;min-height:48px;padding:0 8px;border-radius:12px;border:1.5px solid var(--cizgi);background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.okS .e{border:2px solid #d9ad3f;background:#245e4a;color:#fff;font-weight:800}.okS .e.kal{background:#a3341f;border-color:#a3341f}";
+    ".okS button{flex:1;min-height:48px;padding:0 8px;border-radius:12px;border:1.5px solid var(--cizgi);background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.okS .e{border:2px solid #d9ad3f;background:#245e4a;color:#fff;font-weight:800}.okS .gb{flex:none;width:100%;margin-top:10px;border:0;min-height:40px;font-weight:650;text-decoration:underline;text-underline-offset:3px}.okS .e.kal{background:#a3341f;border-color:#a3341f}";
   document.head.appendChild(st);
   window.hpOkudumCiz = ciz;
   new MutationObserver(function () { setTimeout(ciz, 0); }).observe(ana, { childList: true });

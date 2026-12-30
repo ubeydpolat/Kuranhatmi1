@@ -55,6 +55,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <title>Okuma yerleriniz</title>
 <script src="metin.js?v=20261227a"></script>
 <script src="arka.js?v=20261226a"></script>
+<script src="gunbol.js?v=20261231a"></script>
 <script>/* Yer kartındaki okundu işareti; ileri: sonraki yer de önceden okunmuşsa çift tik */
 window.hpTik=function(ileri){return ileri?'<em class="dr tm cift" role="img" title="Sonraki yeriniz de okundu" aria-label="Okundu, sonraki yeriniz de okundu">✓✓</em>':'<em class="dr tm">✓</em>'};</script>
 <script>try{var t=localStorage.getItem("hp_tema");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
@@ -1005,7 +1006,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     var gl = hpGunluk(k); if (gl) return gl;
     var n = hpOzNorm(k), d = new Date(), g = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5), en = null; if (!n) return O[k];
     for (var x in O) { if (!O[x] || hpOzNorm(x) !== n) continue; if (O[x].ok && O[x].e >= g) return O[x]; if (!en || O[x].g > en.g) en = O[x]; }
-    return en || undefined;
+    return (window.HPBol ? HPBol.oz(k, en) : en) || undefined;
   };
   /* Okuma sayfasının bu cihazda bıraktığı durum: işaretlenmemiş yer sayısı / bugün okundu */
   var OZ = {}; try { OZ = JSON.parse(localStorage.getItem("ko_tk_ozet") || "{}") || {}; } catch (e) {}
@@ -1037,6 +1038,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
     /* altta "Hatim al" (kolay ulaşılsın diye; ☰ Menü'deki de durur); "Allah kabul etsin" daima en sonda */
     '<div class="secim hatimAlt"><button type="button"><svg width="16" height="16" viewBox="0 0 22 22" style="vertical-align:-2px;margin-right:4px" aria-hidden="true"><path d="M8 2h6v6h6v6h-6v6H8v-6H2V8h6z" fill="#173f31"/></svg>' + esc(T("ayar_hatim_al")) + '</button></div>' +
     '<p class="son">' + esc(T("liste_son")) + '</p>';
+  if (window.HPBol) hpYerler().forEach(HPBol.kart);   /* günlere bölünmüş yerde bugünkü sayfalar yazar (gunbol.js) */
   ana.querySelector(".hatimAlt button").onclick = function () { if (window.HPMetin && HPMetin.KISITLI) return; if (window.HPYerAl) HPYerAl.hatimAl(); };
   /* İsimle giriş yapıldıysa (n=1) adres çubuğunda kişinin adı ve yerleri kalmasın: tarayıcıdan paylaşılan link de isimsiz grup linki olur.
      Sayfa yeniden açılınca bu telefonda saklı adla güncel yerler yeniden bulunur. */
@@ -1049,7 +1051,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   /* kartlardaki okundu işareti kayıttan yeniden çizilir (sunucudan işaret gelince, okudum.js'te işaret değişince) */
   var durumCiz = window.hpDurumCiz = function () {
     try { OZ = JSON.parse(LSg("ko_tk_ozet") || "{}") || {}; } catch (e) {}
-    hpYerler().forEach(function (a, i) { var s = a.querySelector(".sag"), d = s && s.querySelector(".dr"); if (!s || !L[i]) return; if (d) d.remove(); s.insertAdjacentHTML("beforeend", durum(L[i])); KEYS.pop(); });
+    hpYerler().forEach(function (a, i) { var s = a.querySelector(".sag"), d = s && s.querySelector(".dr"); if (!s || !L[i]) return; if (d) d.remove(); if (window.HPBol) HPBol.kart(a); s.insertAdjacentHTML("beforeend", durum(L[i])); KEYS.pop(); });
     if (window.HPBild) HPBild.durumYaz(); var u = document.getElementById("kUyari"); if (u) u.remove(); if (window.hpOkudumCiz) hpOkudumCiz();
   };
   var esitZ = 0, esitle = function () {
@@ -1107,9 +1109,9 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   f.hidden = false;
 })();
 </script>
-<script src="yedek.js?v=20261230b"></script>
-<script src="ayarlar.js?v=20261229a"></script>
-<script src="bildirim.js?v=20261230m"></script>
+<script src="yedek.js?v=20261231a"></script>
+<script src="ayarlar.js?v=20261231a"></script>
+<script src="bildirim.js?v=20261231a"></script>
 <script src="silsor.js?v=20261230a"></script>
 <script src="bolum.js?v=20261226a"></script>
 <script src="ara.js?v=20261229c"></script>
@@ -1123,7 +1125,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
 <script src="sahsi.js?v=20261230a"></script>
 <script src="hizbk.js?v=20261230a"></script>
 <script src="gunluk.js?v=20261230a"></script>
-<script src="okudum.js?v=20261230a"></script>
+<script src="okudum.js?v=20261231a"></script>
 <script src="mesaj.js?v=20261230a"></script>
 <script src="surum.js?v=20261229a"></script>
 <script src="geri.js?v=20261230a"></script>
@@ -1131,7 +1133,7 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
 <script>/* Grup sorumlusu bölümü: sorumluya gönderilen linkle (?sor=ANAHTAR) bir kez etkinleşir; yalnız o cihazda yüklenir */try{if(localStorage.getItem("hp_sor_k")){var ss=document.createElement("script");ss.src="sorumlu.js?v=20261228p";if(sessionStorage.getItem("hp_yetki_ac")==="sor")ss.onload=function(){setTimeout(function(){if(window.HPSor&&sessionStorage.getItem("hp_yetki_ac")==="sor"){sessionStorage.removeItem("hp_yetki_ac");HPSor.ac()}},1200)};document.body.appendChild(ss)}}catch(e){}</script>
 <script>/* Yetkili yardımcı bölümü: yardımcıya gönderilen linkle (?yrd=ANAHTAR) bir kez etkinleşir; yalnız o cihazda yüklenir */try{if(localStorage.getItem("hp_yrd_k")){var ss=document.createElement("script");ss.src="yardimci.js?v=20261228p";if(sessionStorage.getItem("hp_yetki_ac")==="yrd")ss.onload=function(){setTimeout(function(){if(window.HPYrd&&sessionStorage.getItem("hp_yetki_ac")==="yrd"){sessionStorage.removeItem("hp_yetki_ac");HPYrd.ac()}},1200)};document.body.appendChild(ss)}}catch(e){}</script>
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="talimat.js?v=20261230c";document.body.appendChild(tls)}}catch(e){}</script>
-<script>/* Yönetici bölümü yalnız panoların şifresi kayıtlı cihazda yüklenir (okuyucuların uygulaması ağırlaşmaz) */try{if(localStorage.getItem("hp_key")){var ys=document.createElement("script");ys.src="git.js?v=20261230b";document.body.appendChild(ys);ys=document.createElement("script");ys.src="uygmesaj.js?v=20261228a";document.body.appendChild(ys);ys=document.createElement("script");ys.src="yonetici.js?v=20261230b";document.body.appendChild(ys);ys=document.createElement("script");ys.src="mesajgonder.js?v=20261228h";document.body.appendChild(ys)}}catch(e){}</script>
+<script>/* Yönetici bölümü yalnız panoların şifresi kayıtlı cihazda yüklenir (okuyucuların uygulaması ağırlaşmaz) */try{if(localStorage.getItem("hp_key")){var ys=document.createElement("script");ys.src="git.js?v=20261231a";document.body.appendChild(ys);ys=document.createElement("script");ys.src="uygmesaj.js?v=20261228a";document.body.appendChild(ys);ys=document.createElement("script");ys.src="yonetici.js?v=20261230b";document.body.appendChild(ys);ys=document.createElement("script");ys.src="mesajgonder.js?v=20261228h";document.body.appendChild(ys)}}catch(e){}</script>
 <script>
 /* (2026-12-21) Ana ekran kartlarındaki renkli resimler altın çizim simgeye çevrilir (hatim, ortak okuma, mübarek gün kartları) */
 (function () {

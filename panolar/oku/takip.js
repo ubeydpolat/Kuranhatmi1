@@ -58,6 +58,8 @@
       function yolla() {
         if (!O || (O.a + O.h < 5 && (O.ok0 || !O.x.ok))) return;   /* 5 saniyeden kısa açılış, orada "Okudum" denmediyse yazılmaz */
         var S = sayfa(O.x), pg = S.slice(0, 120).map(function (el, i) { return [Math.round(O.pg[i] || 0), oku(el)]; }), x = O.x;
+        /* cüz günlere bölünmüşse (gunbol.js) sayfada yalnız bugünkü sayfalar vardır: ölçü cüzün bütün sayfalarına göre yazılır */
+        if (x.bol) { for (var P = [], n = 0; n < x.bol.n; n++) P.push(pg[n - x.bol.i] || [0, 90]); pg = P; }
         gon = Date.now();
         if (aile()) HPAile.olcum({ id: O.id, pano: x.pano, y: x.y, yer: x.yer, gs: x.gs, ge: x.ge, e: Math.round(O.a), pg: pg, ok: x.ok && !O.ok0 ? 1 : 0 });
         if (!genc) return;
@@ -76,7 +78,7 @@
         O.a += dt;
         var S = sayfa(x); if (!S.length) return;
         var i = okunan(S); O.pg[i] = (O.pg[i] || 0) + dt;
-        if (!O.son && S[S.length - 1].getBoundingClientRect().bottom < innerHeight + 40) O.son = 1;
+        if (!O.son && !(x.bol && !x.bol.son) && S[S.length - 1].getBoundingClientRect().bottom < innerHeight + 40) O.son = 1;
       }
       ["touchstart", "touchmove", "pointerdown", "wheel", "keydown", "scroll"].forEach(function (t) { addEventListener(t, function () { son = Date.now(); }, { passive: true, capture: true }); });
       setInterval(function () { say(); if (!document.hidden && Date.now() - gon > 120000) yolla(); }, 1000);
