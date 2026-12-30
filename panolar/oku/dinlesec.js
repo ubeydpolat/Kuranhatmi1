@@ -156,10 +156,8 @@ window.HPDinle = (function () {
     ["pointerup", "pointerleave", "pointercancel"].forEach(function (e) { b.addEventListener(e, function () { clearTimeout(z); }); });
   }
   b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-  /* giriş ekranında ve yönetici Risale-i Nur'u ana ekrandan gizlediyse düğme çıkmaz */
-  var ana = document.getElementById("liste");
-  function gorun() { b.hidden = ana.getAttribute("data-ekran") === "giris" || !!window.HPMetin && HPMetin.gorunen("kitaplar").indexOf("kitap_risale") < 0; }
-  new MutationObserver(gorun).observe(ana, { attributes: true, attributeFilter: ["data-ekran"] });
+  /* giriş yapmamış olanlar da dinler (kullanıcı istedi, 2026-12-30: herkese açık); yalnız yönetici Risale-i Nur'u ana ekrandan gizlediyse düğme çıkmaz */
+  function gorun() { b.hidden = !!window.HPMetin && HPMetin.gorunen("kitaplar").indexOf("kitap_risale") < 0; }
   gorun(); setTimeout(gorun, 3000); addEventListener("pageshow", function () { gorun(); ciz(); });
   ciz();
   return { ac: ac };
