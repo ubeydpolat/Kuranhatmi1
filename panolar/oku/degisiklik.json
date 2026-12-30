@@ -1,4 +1,7 @@
-[{"t":"2026-12-30T22:46","y":"Ses kaydı sürerken ekrana dokunulmasa da okuma süresi sayılıyor"},
+[{"t":"2026-12-30T22:58","y":"Hafız modu okuyuşu daha yakından takip ediyor, takıldığınız yerleri sonda sesli anlatıyor","git":"kuran-oku/?iz=serbest&c=1&s=1"},
+{"t":"2026-12-30T22:56","y":"Mesajlar: birkaç soruya beklemeden art arda cevap verilebiliyor","git":"oku/#git=claude"},
+{"t":"2026-12-30T22:56","y":"Risale'de seçilen yerin manasını Claude'a sorma, cevabı sesli dinleme (yalnız yönetici)","git":"risale-oku/?k=sozler&s=6"},
+{"t":"2026-12-30T22:46","y":"Ses kaydı sürerken ekrana dokunulmasa da okuma süresi sayılıyor"},
 {"t":"2026-12-30T22:46","y":"Gençler özeti Bildirimler'de de duruyor; özetten her gence mesaj yazılabiliyor","git":"oku/#git=bildirimler"},
 {"t": "2026-12-30T22:31", "y": "Sesli Kastamonu'da mensucât, hayvanât, dâvâ gibi kelimeler uzatılarak okunuyor; iki kez okunan heceler düzeltildi", "git": "risale-oku/?k=kastamonu&s=141"},
 {"t": "2026-12-30T22:21", "y": "Ana ekranda geri tuşu uygulamadan çıkarıyor; önceden açılan sayfalar tek tek geri gelmiyor"},

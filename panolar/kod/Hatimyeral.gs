@@ -881,7 +881,7 @@ const HatimYerAl = (function () {
       const o = onayAl_(j); if (o && o.bitmis) continue;   /* sıra gelene dek sohbetten yayınlanmış: artık sorulmaz */
       /* aynı işin yeni sorusu gelince eskisi kapanır: eski kartla yeni iş onaylanamaz */
       if (o) try { IC.kilitle_(() => { const L = talepOku_(true); L.forEach(t => { if (t.onay && !t.onay.c && (t.onay.is === o.is || (o.pr && t.onay.pr === o.pr))) { t.onay.c = 'eski'; t.gor = true; } }); talepKaydet_(L); }); } catch (e) {}
-      bildir_('📌 ' + konu, String(j.metin || ''), { tur: 'gorev', onay: o, git: o && o.pr ? '' : gitAl_(j.git) });   /* git: haberin altındaki "Oraya git" düğmesinin yeri (oku/git.js) */
+      bildir_('📌 ' + konu, String(j.metin || ''), { tur: 'gorev', onay: o, git: o && o.pr ? '' : gitAl_(j.git), mana: manaAl_(j.mana) });   /* git: haberin altındaki "Oraya git" düğmesinin yeri (oku/git.js) */
     }
   }
 
@@ -935,8 +935,8 @@ const HatimYerAl = (function () {
     const L = talepOku_(true);
     L.unshift({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: new Date().toISOString(), tur: tur,
       pano: kayit.pano || '', isim: String(kayit.isim || '').slice(0, 80), yer: String(kayit.yer || '').slice(0, 200),
-      konu: String(konu || '').slice(0, 160), metin: String(metin || '').slice(0, 1500), gor: false, bitti: !(tur === 'talep' || tur === 'aksaklik') });
-    if (kayit.git) L[0].git = kayit.git; if (kayit.onay) L[0].onay = kayit.onay; if (kayit.yz) L[0].yz = kayit.yz;   /* yz: okuyucunun yazdığı mesajın numarası (silinince bildirimi de kalkar) */
+      konu: String(konu || '').slice(0, 160), metin: String(metin || '').slice(0, kayit.mana ? 5000 : 1500), gor: false, bitti: !(tur === 'talep' || tur === 'aksaklik') });
+    if (kayit.git) L[0].git = kayit.git; if (kayit.onay) L[0].onay = kayit.onay; if (kayit.mana) L[0].mana = kayit.mana; if (kayit.yz) L[0].yz = kayit.yz;   /* yz: okuyucunun yazdığı mesajın numarası (silinince bildirimi de kalkar) */
     talepKaydet_(L);
   }
   /* Hareket: yalnız bilgi ekranına yazılır (ortak okumada yer alma/bırakma, yeni kayıt) */
@@ -1087,6 +1087,21 @@ const HatimYerAl = (function () {
   }
   /* "Oraya git" yeri: panolar/ klasörüne göre adres; başka siteye gidemez. Geçersizse boş */
   function gitAl_(g) { g = String(g || ''); return g.length <= 200 && /^[a-z-]+\/[\w\-.\/?=&%#+]*$/.test(g) && !/\.\.|\/\//.test(g) ? g : ''; }
+  /* Kitaptan sorulan mananın cevabı (CLAUDE.md "Kitaptan soru"): kuyruk dosyasındaki "mana" alanı sorunun kendisini, kaynak sayfaları ve cevabı
+     okuyan yapay sesin dosya adını taşır. Ses veri klasöründedir, internette durmaz; yalnız yönetici şifresiyle verilir (talepManaSes { id }). */
+  const MANA_SES = /^mana-ses-[a-z0-9-]{1,60}\.mp3$/;
+  function manaAl_(m) {
+    if (!m || typeof m !== 'object') return null;
+    const y = (x, n) => String(x || '').trim().slice(0, n), o = { s: y(m.s, 1000), y: y(m.y, 160), m: y(m.m, 600) };
+    if (MANA_SES.test(m.ses || '')) o.ses = m.ses;
+    o.kay = (Array.isArray(m.kay) ? m.kay : []).slice(0, 8).map(k => ({ y: y(k && k.y, 80), git: gitAl_(k && k.git) })).filter(k => k.y && k.git);
+    return o;
+  }
+  function manaSes_(b) {
+    const t = talepOku_().filter(x => x.id === String(b.id || ''))[0], ad = t && t.mana && t.mana.ses; if (!MANA_SES.test(ad || '')) return { yok: 1 };
+    const it = klasor_().getFilesByName(ad); while (it.hasNext()) { const f = it.next(); if (!f.isTrashed() && f.getSize() < 12e6) return { ok: true, v: Utilities.base64Encode(f.getBlob().getBytes()) }; }
+    return { yok: 1 };
+  }
   function onayAl_(j) {
     const s = String(j.soru || '').trim().slice(0, 300), is = String(j.is || '');
     if (!s || !/^cmsg_[A-Za-z0-9]{10,90}$/.test(is)) return null;
@@ -1142,8 +1157,9 @@ const HatimYerAl = (function () {
         return { bitti: 1, hata: 'Uygulamada açılmadı: ' + n + (y.gitti ? ' Claude\'a haber verildi, düzeltip yeniden soracak.' : ' Claude\'a yazmanız gerekiyor.') }; };
       if (!g.j.head || g.j.head.sha !== o.sha || !g.j.base || g.j.base.ref !== 'main') return olmadi('İş bu sorudan sonra değişmiş.');
       let m = null;
-      for (let i = 0; i < 2; i++) {
-        if (i) Utilities.sleep(2500);
+      /* az önce başka bir değişiklik açıldıysa GitHub birleşebilirliği yeniden hesaplarken de 405 verir: çakışma kesinleşene dek yeniden denenir */
+      for (let i = 0; i < 5; i++) {
+        if (i) { Utilities.sleep(2500); const y = gh_('/pulls/' + o.pr, a); if (y.kod === 200 && (y.j.merged || y.j.mergeable === false)) { if (y.j.merged) m = { kod: 200 }; break; } }
         m = gh_('/pulls/' + o.pr + '/merge', a, 'put', { merge_method: 'squash', sha: o.sha });
         if (m.kod !== 405 && m.kod !== 409) break;
       }
@@ -1163,6 +1179,7 @@ const HatimYerAl = (function () {
     if (b.op === 'talepClaude' || b.op === 'talepClaudeKur') return claude_(b);
     if (b.op === 'talepGithubKur') return githubKur_(b);
     if (b.op === 'talepKendiSes') return kendiSes_(b);
+    if (b.op === 'talepManaSes') return manaSes_(b);
     if (b.op === 'talepOnay') return onayla_(b);
     if (b.op === 'talepListe' && b.say) { kuyrukHemen_(); const Y = talepOku_().filter(t => !t.gor), g = Y.filter(t => t.tur === 'gorev').length; const M = yaziOku_().filter(x => !x.g); return { yeni: Y.length, gorev: g, kisi: Y.length - g, bildirim: Y.filter(t => t.tur !== 'gorev' && t.tur !== 'mesaj').length, mesaj: M.length, mesajK: M.map(x => x.n).filter((x, i, L) => L.findIndex(y => hucreAnahtar_(y) === hucreAnahtar_(x)) === i).slice(0, 5), mesajSon: M.length ? M[M.length - 1].id : '', push: b.pe ? pushListe_().some(x => x.e === String(b.pe)) : undefined }; }   /* bildirim: 🔔 düğmesinin sayısı · mesaj: okuyucuların okunmamış mesajları, mesajK: yazanlar · gorev: talimat düğmesinin sayısı (Claude'dan gelen 📌) */
     if (b.op === 'talepListe' && b.arsiv) {   /* Daha eski bildirimler: 1 = en yeni arşiv */
@@ -2908,7 +2925,7 @@ const HatimYerAl = (function () {
     return { ok: true, sonuc: sonuc };
   }
 
-  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepKendiSes', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'duyuruAnahtar', 'duyuruKayit', 'duyuruSil', 'duyuruPush', 'duyuruGor', 'duyuruGiden', 'duyuruYaz', 'duyuruSesBas', 'duyuruSesParca', 'duyuruSesBit', 'duyuruSesAl', 'duyuruSesSil', 'duyuruYazisma', 'duyuruYazGor', 'duyuruYazSil', 'duyuruIsaretHak', 'duyuruGeriAl', 'duyuruHal', 'duyuruKisiler', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'yedekYaz', 'yedekOku', 'yedekSil', 'sahsiYaz', 'sahsiSil', 'sahsiListe', 'anaIsaret', 'hatimBilgi', 'acikYer', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
+  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepKendiSes', 'talepManaSes', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'duyuruAnahtar', 'duyuruKayit', 'duyuruSil', 'duyuruPush', 'duyuruGor', 'duyuruGiden', 'duyuruYaz', 'duyuruSesBas', 'duyuruSesParca', 'duyuruSesBit', 'duyuruSesAl', 'duyuruSesSil', 'duyuruYazisma', 'duyuruYazGor', 'duyuruYazSil', 'duyuruIsaretHak', 'duyuruGeriAl', 'duyuruHal', 'duyuruKisiler', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'yedekYaz', 'yedekOku', 'yedekSil', 'sahsiYaz', 'sahsiSil', 'sahsiListe', 'anaIsaret', 'hatimBilgi', 'acikYer', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
