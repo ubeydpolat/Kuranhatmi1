@@ -4,6 +4,28 @@
 <script src="oniz.js?v=20261219c"></script>
 <script>/* Yetki linki (?yrd= yardımcı, ?sor= grup sorumlusu): sayfa kişinin yerlerine yönlenmeden, en başta kaydedilir; yönetim sayfası bu açılışta kendiliğinden gelir (hp_yetki_ac) */try{["yrd","sor"].forEach(function(k){var m=new RegExp("[?&]"+k+"=([a-z0-9]{8,40})","i").exec(location.search);if(!m)return;localStorage.setItem("hp_"+k+"_k",m[1]);sessionStorage.setItem("hp_yetki_ac",k);history.replaceState(history.state,"",location.pathname+location.search.replace(new RegExp("([?&])"+k+"=[^&]*&?"),"$1").replace(/[?&]$/,"")+location.hash)})}catch(e){}</script>
 <script>/* Bildirimden açılan mesaj (#mesaj=…): sayfa yönlenince kaybolmasın diye en başta saklanır (mesaj.js) */try{var mh=/^#mesaj=([\w-]{1,60})$/.exec(location.hash);if(mh)sessionStorage.setItem("hp_mesaj_ac",mh[1]);/* yönetici: #yazisma=, #cevap (talimat.js) */if(/^#(yazisma=|cevap$)/.test(location.hash))sessionStorage.setItem("hp_tl_ac",location.hash);/* 🔔 (yonetici.js) */if(location.hash==="#bildirim")sessionStorage.setItem("hp_bld_ac","1");/* "Oraya git" (git.js) */var gh=/^#git=([a-z]{2,20})$/.exec(location.hash);if(gh)sessionStorage.setItem("hp_git",gh[1])}catch(e){}</script>
+<script>/* Geri tuşu (2026-12-30): ana ekrandan geri basınca uygulamadan çıkılsın, önceden gezilen sayfalar sırayla geri gelmesin. Geçmişte daha önce açılmış bir ana ekran
+   varken buraya yeni adımla gelindiyse (kitabın geri oku, "Oraya git", simgeden yeniden açılış) yeni kayıt bırakılıp o ilk ana ekrana dönülür. Bu açılışta istenen pencere ve
+   adres hp_ana_don ile oraya taşınır. Kitap okurken dokunulan bildirim (#bildirim) dışarıda: geri tuşu kitaba döndürür (sw.js). */
+(function(){try{
+var N=window.navigation,A="hp_ana_don",K=["hp_mesaj_ac","hp_tl_ac","hp_git"],S=sessionStorage;
+/* dönülen ana ekran: taşınanlar yerine konur → sayfa yeniden açılacaksa true */
+var al=function(){var v=S.getItem(A);if(!v)return false;S.removeItem(A);v=JSON.parse(v);if(Date.now()-v.z>10000)return false;
+for(var k in v.k)S.setItem(k,v.k[k]);if(v.u&&v.u!==location.pathname+location.search){location.replace(v.u);return true}return !!v.y};
+addEventListener("pageshow",function(e){if(e.persisted){document.documentElement.style.visibility="";try{var y=S.getItem(A)&&al();if(y===true)location.reload()}catch(x){}}});
+if(!N||!N.entries||window.top!==window)return;
+var t=performance.getEntriesByType("navigation")[0],i=N.currentEntry?N.currentEntry.index:-1;
+if(!t||t.type!=="navigate"){al();return}
+if(i<1||location.hash==="#bildirim"||/[?&]onizleme=/.test(location.search))return;
+var yol=function(u){try{return new URL(u).pathname.replace(/index\.html$/,"")}catch(e){return ""}},b=yol(location.href),L=N.entries(),h=null;
+for(var j=0;j<i&&!h;j++)if(yol(L[j].url)===b)h=L[j];
+if(!h)return;
+var v={z:Date.now(),k:{},u:"",y:0};K.forEach(function(k){var d=S.getItem(k);if(d){v.k[k]=d;v.y=1}});
+if(location.search.replace(/^\?(app=1)?$/,""))v.u=location.pathname+location.search;
+S.setItem(A,JSON.stringify(v));
+var E=document.documentElement,ac=function(){E.style.visibility="";S.removeItem(A)};E.style.visibility="hidden";
+var r=N.traverseTo(h.key),bos=function(){};r.committed.catch(bos);r.finished.catch(bos);setTimeout(ac,2500);   /* dönülemezse bu sayfa kullanılır */
+}catch(e){}})();</script>
 <script src="hata.js?v=20261225a"></script>
 <script src="titre.js?v=20261227a"></script>
 <script src="ses.js?v=20261230g"></script>
