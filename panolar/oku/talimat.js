@@ -28,7 +28,7 @@
   var LSs = function (k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); return true; } catch (e) { return false; } };
   if (!LSg("hp_key") || window.top !== window || window.HP_PANO_ONIZ || document.getElementById("hpTl")) return;
   var KOK = ((document.currentScript || {}).src || "").replace(/[^\/]*$/, "");   /* oku/ klasörü: json dosyaları buradan */
-  if (!window.HPGit) { var gs = document.createElement("script"); gs.src = KOK + "git.js?v=20261228b"; document.head.appendChild(gs); }   /* mesajlardaki "Oraya git" düğmesi */
+  if (!window.HPGit) { var gs = document.createElement("script"); gs.src = KOK + "git.js?v=20261230b"; document.head.appendChild(gs); }   /* mesajlardaki "Oraya git" düğmesi */
   var PROJE = "https://claude.ai/code/project/chan_01Me72JYtKRCrR1Y2HjKrJaQ";
   var liste = function () { try { var L = JSON.parse(LSg("hp_tl_liste")); return Array.isArray(L) ? L : []; } catch (e) { return []; } };
   var BALON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.500h16a1.500 1.500 0 0 1 1.500 1.500v9.500a1.500 1.500 0 0 1-1.500 1.500h-9L6 21v-4H4a1.500 1.500 0 0 1-1.500-1.500V6A1.500 1.500 0 0 1 4 4.500zM7.500 9.200h9M7.500 12.600h6"/></svg>';
@@ -304,6 +304,7 @@
         return (h.liste || []).filter(function (t) { return t.tur === "gorev"; }).slice(0, 60).map(function (t) { return { t: t.t, y: String(t.konu || "").replace(/^📌\s*/, ""), a: String(t.metin || ""), g: t.git }; });
       }); });
     })); lk.appendChild(dgB);
+    lk.appendChild(dugmeYap("", "Sesimle düzelt", function () { if (window.HPGit) HPGit.ac("kendi-sesim/"); }));   /* yanlış okunan kelimeleri kendi sesiyle kaydetme (2026-12-30) */
     /* aynı pencerede liste; "‹ Geri" talimat yazmaya döner (yazılan durur) */
     function listeAc(ad, al) {
       var K = [].slice.call(d.children, 1, -1), eski = tb.textContent, k = el("div"), o = el("ol"), m = el("p", "tlN", "Yükleniyor…");
