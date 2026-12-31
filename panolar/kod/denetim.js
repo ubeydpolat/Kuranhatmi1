@@ -191,6 +191,11 @@ async function sayfa(b, dev, adres, o) {
     if (o.yonet) await yonetDene(g, yer, x => { son = x; });
     else if (o.veri) await panoDene(g, adres, yer, x => { son = x; });
     else if (o.bas) {
+      if (adres === "kuran-oku/?c=1") {   /* Ezber modu: bir ayet, hoca (sahte ses) okur, okuyanın sırası beklenir, bitince pencere çıkar */
+        son = "Ezber modu"; await g.evaluate(() => { document.querySelectorAll(".perde").forEach(x => x.remove()); localStorage.setItem("ko_ezberle", JSON.stringify({ t: 1, g: 1, s: "b" })); koEzberle.ac(null); }); await g.waitForSelector(".emP [data-i=bas]", { timeout: 4000 });
+        await g.click(".emP [data-v=ayet]"); await g.click(".emP [data-i=bas]"); if (!(await g.waitForSelector(".emP [data-i=bir]", { timeout: 15000 }).catch(() => null))) sorun(yer, "Ezber modu bir ayeti bitiremiyor: " + await g.evaluate(() => (document.querySelector("#ezK .yz") || {}).textContent || "kutu yok"));
+        son = ""; await g.goto(TABAN + adres, { waitUntil: "load" }); await g.waitForTimeout(1000);
+      }
       const url = g.url(), gor = {}; let n = 0; const bitis = Date.now() + 45000;
       while (n < 40 && Date.now() < bitis) {
         const h = await g.evaluateHandle(gor => {
