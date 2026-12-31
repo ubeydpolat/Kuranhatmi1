@@ -1,4 +1,5 @@
-[{"t":"2026-12-31T19:04","y":"Okuma modlarına Sade kayıt eklendi: yalnız sesinizi kaydeder, bitince gönderirsiniz","git":"kuran-oku/?iz=serbest&c=1&s=1"},
+[{"t": "2026-12-31T19:15", "y": "Tarihçe-i Hayat'ın ilk 140 sayfası sesli okunuyor (Latince ve Osmanlıca)", "git": "risale-oku/?k=tarihce&s=5"},
+{"t":"2026-12-31T19:04","y":"Okuma modlarına Sade kayıt eklendi: yalnız sesinizi kaydeder, bitince gönderirsiniz","git":"kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2026-12-31T18:41", "y": "Sesli okumada besmele ve beş Arapça ibare, dinleyip beğendiğiniz yeni okunuşuyla (13 kitapta 213 sayfa)", "git": "risale-oku/?k=sozler&s=221"},
 {"t": "2026-12-31T17:30", "y": "Sesli okumada ۞ işaretinin yanındaki Arapça kelimeler artık atlanmadan okunuyor (9 kitapta 53 sayfa)", "git": "risale-oku/?k=sikke&s=152"},
 {"t":"2026-12-31T17:10","y":"Ezber modu Büyük Cevşen, Tesbihat ve Hizbü'l-Kur'an'da da var","git":"kuran-oku/?iz=serbest&hz=2&ezberle=1"},
