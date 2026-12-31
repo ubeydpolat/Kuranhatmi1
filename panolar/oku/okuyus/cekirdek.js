@@ -164,7 +164,7 @@
     return c != null ? c : ESIK[tur === "harf" && sv === 2 ? "harf2" : tur] || 8;
   }
   /* dal'ı te, vav'ı be duyması dinleyicinin sık yanılması; ha'yı hı ya da he duyması ise 160 doğru ha'da hiç çıkmadı */
-  var CIFT = { "دت": 20, "وب": 22, "ضت": 14, "ثت": 14, "خح": 2, "حخ": 0, "حه": 4, "ءع": 5, "كق": 5, "قك": 5, "مب": 20, "وم": 12, "وف": 11 };
+  var CIFT = { "دت": 20, "وب": 22, "ضت": 14, "ثت": 14, "خح": 2, "حخ": 0, "حه": 4, "ءع": 5, "كق": 5, "قك": 5, "مب": 20, "وم": 12, "وف": 11, "رج": 18 };   /* رج: uzatmadan sonraki ra cim gibi duyuluyor ("yusâriûn", kullanıcı işaretledi, 31.12.2026) */
   /* ha ile hı: dinleyici "ha" dese bile hı'ya bu kadar yakınsa uyarılır. İki dinleyişin ortalamasına bakılır; 164 doğru ha'da en yakını -4,6 */
   var HAHI = -3.5, HAHI0 = -7, hahi = function (h) { return h.tur === "harf" && h.ol.charAt(0) === "ح" && h.du.charAt(0) === "خ"; };
   /* ikinci dinleyiş: aynı ses biraz ağırlaştırılıp yeniden dinletilir, orada da çıkmayan fark tesadüftür */
@@ -261,6 +261,12 @@
       if (/[+]$/.test(tur) && tur !== "sedde+") { var o = ref(i, -1); return !o || o.s >= sn - 2; }
       return !!r && k.dr && r.s >= sn - 2 && /^(hareke|harf)-$|^(uzun|kisa|sedde|gunne|ihfa|iklab)$/.test(tur);
     };
+    /* durak işaretinde durunca yuvarlak te, harekesi ve tenviniyle, ince he okunur ("mağlûleh", kullanıcı bildirdi, 31.12.2026): duruş kısa olup nefes bölünmese de doğrudur */
+    var YT = {}, yuvarlakTe = function (w, r) {
+      var k = KE[w], y = YT[w]; if (!k.dr) return false;
+      if (y === undefined) { var sn = KE[w + 1] ? KE[w + 1].bas : L.length, m = /ت[َُِ][^َُِ]{0,3}$/.exec(ham.slice(k.bas, sn).join("")); y = YT[w] = m && z.some(function (x) { return x[0] >= 0 && x[1] >= 0 && R[x[0]].w1 === w && R[x[0]].i >= k.bas + m.index && D[x[1]].h === "ه"; }) ? k.bas + m.index : -1; }
+      return y >= 0 && r.i >= y;
+    };
     var YA = {};   /* uyarı olmayan küçük farklar: "Hatayı kaçırdı" işaretiyle gider, ölçü bunlarla ayarlanır */
     /* kaide iki kelimenin arasındaysa öbür kelime (kullanıcı istedi, 31.12.2026: ikisi tek hata sayılsın, birlikte gösterilip okunsun) */
     var komsu = function (w, tur, b) {
@@ -297,6 +303,7 @@
       var r = z[i][0] >= 0 ? R[z[i][0]] : null, d = z[i][1] >= 0 ? D[z[i][1]] : null, w, a1 = onc(i, -1), b1 = onc(i, 1), kr;
       if (r && atla[r.w1] || d && d.fz) continue;
       var rn = ref(i, 1), ro = ref(i, -1);
+      if (r && yuvarlakTe(r.w1, r)) continue;
       if (r && !d) {
         w = r.w1; kr = KE[w]; if (!a1 || !b1 || a1.p !== b1.p && !(a1.sonu && b1.ilk)) continue;
         var sonda = !rn || rn.w1 !== w || (rn.h === "ن" && !r.u === false && !(ref(i + 1, 1) && ref(i + 1, 1).w1 === w)) || r.h === "ن" || KE[rn.w1].ay !== kr.ay;
@@ -326,7 +333,7 @@
         if (r.u && (r.w !== w || (ro && KE[ro.w1].ay !== kr.ay))) continue;
         /* "tuti'i": esre duyulmayınca tı, sakin dal gibi duyulur; aynı yanılmanın iki yüzü */
         var ayni = z[i + 1] && z[i + 1][1] < 0 && rn && rn.h === "ِ" && ref(i + 1, 1) && ref(i + 1, 1).h === "ع";
-        ekle(w, !r.u && YAK[r.h + d.h] ? 2 : 1, r.u ? "hareke" : "harf", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d, r.u && (ro && ro.h === "ع" || rn && rn.h === "ع"), r.h === "ُ" && d.h === "َ" && ro && ro.n > 2 && "نم".indexOf(ro.h) >= 0 ? 13 : r.h === "ط" && d.h === "د" && ayni ? 40 : r.h === "د" && d.h === "ت" && [ref(i - 1, -1), ref(i + 1, 1), ro, rn].some(function (q) { return q && q.h === "ت"; }) ? 30 : 0); continue;   /* te'nin yanındaki dal te gibi duyuluyor ("yertedde", kullanıcı işaretledi, 31.12.2026) */
+        ekle(w, !r.u && YAK[r.h + d.h] ? 2 : 1, r.u ? "hareke" : "harf", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d, r.u && (ro && ro.h === "ع" || rn && rn.h === "ع"), r.h === "ُ" && d.h === "َ" && ro && ro.n > 2 && "نم".indexOf(ro.h) >= 0 ? 13 : r.h === "ط" && d.h === "د" && ayni ? 40 : r.h === "د" && d.h === "ت" && [ref(i - 1, -1), ref(i + 1, 1), ro, rn].some(function (q) { return q && q.h === "ت"; }) ? 30 : r.h === "ء" && d.h === "ه" && r.i <= kr.bas ? 14 : r.h === "ُ" && ro && ro.h === "ي" && a1 && a1.h === "ء" ? 18 : 0); continue;   /* kelime başında: hemze he gibi ("gullet eydîhim"), ötreli ye "i" gibi ("yunfiku") duyuluyor (31.12.2026) */   /* te'nin yanındaki dal te gibi duyuluyor ("yertedde", kullanıcı işaretledi, 31.12.2026) */
       }
       if (r.h === "ح") { var hi = -tart(PR[d.p], d.i, d.s, d.n > 1 ? "خخ" : "خ"); if (hi >= HAHI0) { ekle(w, 2, "harf", rs(r), d.n > 1 ? "خخ" : "خ", hi, d, d); continue; } }
       if (r.h === "خ") { var ih = -tart(PR[d.p], d.i, d.s, d.n > 1 ? "حح" : "ح"); if (ih > -12) ekle(w, 2, "harf", rs(r), d.n > 1 ? "حح" : "ح", ih, d, d); }
@@ -342,14 +349,20 @@
       else if (!r.g && r.n >= 3 && d.n < 2 && !d.g && r.i <= kr.bas && "يو".indexOf(r.h) >= 0) ekle(w, 4, "idgam", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);   /* kelime başındaki ye ve vav yalnız idgamla katlanır */
       else if (!r.g && r.n >= 3 && d.n < 3 && !d.g) ekle(w, d.n < 2 ? 2 : 4, d.n < 2 ? "sedde" : "gunne", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
       else if (!r.g && r.n === 2 && d.n < 2) ekle(w, 2, "sedde", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
-      else if (!r.g && r.n === 1 && d.n === 2 && "نموي".indexOf(r.h) < 0) ekle(w, 2, "sedde+", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
-      if (r.q && !d.q) ekle(w, 4, "kalkale", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
+      else if (!r.g && r.n === 1 && d.n === 2 && "نموي".indexOf(r.h) < 0) ekle(w, 2, "sedde+", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d, false, ro && ro.g === "ں" ? 24 : 0);   /* ihfadan sonraki harf tutuk duyulur ("min zâlike", 31.12.2026) */
+      if (r.q && !d.q) ekle(w, 4, "kalkale", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d, false, r.h === "د" && rn && rn.h === "و" ? 14 : 0);   /* "vel-udvân": vavın önünde sıçrama az duyulur (31.12.2026) */
     }
     r = null; var ks = {}; z.slice(ilk, son + 1).forEach(function (x) { if (x[0] < 0 || x[1] < 0) return; var q = R[x[0]].w1, b = D[x[1]], k = ks[q] = ks[q] || { t0: 1e9, t1: 0, du: "" }; k.du += PR[b.p].d.slice(b.i, b.s).map(function (y) { return y[0]; }).join(""); k.t0 = Math.min(k.t0, sn(b)); k.t1 = Math.max(k.t1, sn(b, 1)); });
     var w0 = R[z[ilk][0]].w, w1 = R[z[son][0]].w1, KL = []; for (i = w0; i <= w1; i++) KL.push({ v: KE[i].v, i: KE[i].i, t0: ks[i] ? ks[i].t0 : null, t1: ks[i] ? ks[i].t1 : null, du: ks[i] ? ks[i].du : "", ya: YA[i] || null });
     H0 = H0.filter(function (h) { return !(h.tur === "uzun" && KE[h.w].dr && H0.some(function (g) { return g.tur === "idgam" && g.w === h.w + 1; })); });   /* durakta durmadan geçilmiş: tek yanlış, idgamdır */
     if (tkr) uyum = dg / Math.max(1, dn + Math.max(0, D.length + YB.reduce(function (t, p) { return t + UY[p].t; }, 0) - dn - tkr));
     /* fazla harfin yanındaki fazla hareke ayrı hata değildir ("nekamû" sonuna "ne" eklenmiş: yalnız fazla nun; kullanıcı istedi, 31.12.2026) */
+    /* harf harekesiyle birlikte yutulmuşsa tek yanlıştır, adı da "harf okunmadı"dır ("etfe'ehâ"nın hesi: hareke diye söylenmişti, kullanıcı bildirdi, 31.12.2026) */
+    H0.forEach(function (h) {
+      if (h.tur !== "hareke-") return; var q = [h.zi - 1, h.zi + 1].map(function (j) { var x = z[j]; return x && x[0] >= 0 && x[1] < 0 ? R[x[0]] : null; }).filter(function (q) { return q && !q.u && !q.g && q.w1 === h.w && !(q.h === "ء" && q.i <= KE[h.w].bas); })[0]; if (!q) return;
+      var y = q.i - KE[h.w].bas; if (H0.some(function (g) { return g !== h && g.tur === "harf-" && g.w === h.w && g.y === y; })) { h.sil = 1; return; } h.tur = "harf-"; h.ol = rs(q); h.y = y;
+    });
+    H0 = H0.filter(function (h) { return !h.sil; });
     H0 = H0.filter(function (h) { return h.tur !== "hareke+" || !H0.some(function (g) { return g.tur === "harf+" && Math.abs(g.zi - h.zi) === 1; }); }); H0.forEach(function (h) { delete h.zi; });
     /* bag: öbür kelimenin yeri (-1 önceki, 1 sonraki) · sy: iki kelimede duyulan, aradan bölünmüş · dg: olması gereken */
     H0.forEach(function (h) {
@@ -360,6 +373,6 @@
     H0.forEach(function (h) { h.v = KE[h.w].v; h.i = KE[h.w].i; delete h.w; }); H0.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
     return { hata: H0, kelime: KL, uyum: uyum };
   }
-  var X = { S: "20261231r", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, topla: topla };
+  var X = { S: "20261231s", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, topla: topla };
   if (typeof module !== "undefined" && module.exports) module.exports = X; else G.HPOkuyus = X;
 })(typeof self !== "undefined" ? self : this);

@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20261231r", SS = "20261231b", VS = "20261229b", VA = "20261231a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20261231s", SS = "20261231c", VS = "20261229b", VA = "20261231a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
@@ -48,7 +48,7 @@
   function acikla(h) {
     var a = AD[ilk(h.ol)] || "", b = AD[ilk(h.du)] || "";
     switch (h.tur) {
-      case "belirsiz": return "Burası iyi anlaşılamadı; yanlış okunmuş olmayabilir. Kelimeyi bir daha okuyun.";
+      case "belirsiz": return "Burası iyi anlaşılamadı; bildirim sesi gibi bir ses karışmış olabilir. Yanlış sayılmadı. İsterseniz kelimeyi bir daha okuyun.";
       case "atla": return "Bu kelime duyulmadı, atlanmış olabilir.";
       case "fazla": return "Bu kelimeden sonra yazıda olmayan bir söz duyuldu: “" + latin(h.du) + "”. Dışarıdan bir ses karıştıysa dikkate almayın.";
       case "harf": case "hareke": return "Burada <b>" + a + "</b> olmalı, <b>" + b + "</b> gibi duyuldu." + (h.tur === "harf" && NASIL[ilk(h.ol)] ? " " + NASIL[ilk(h.ol)] : "");
@@ -107,7 +107,7 @@
   }
   function gidisYaz(kim, sonuc) {
     var L = jal("hp_okuyus_gidis", []).filter(function (x) { return x.k !== kim; });
-    L.push({ k: kim, z: Date.now(), n: sonuc.kelime.length, h: sonuc.hata.map(function (h) { return [h.sv, h.tur, ilk(h.ol || h.du), h.v + "/" + h.i]; }) }); koy("hp_okuyus_gidis", JSON.stringify(L.slice(-60)));
+    L.push({ k: kim, z: Date.now(), n: sonuc.kelime.length, h: sonuc.hata.filter(function (h) { return h.tur !== "belirsiz"; }).map(function (h) { return [h.sv, h.tur, ilk(h.ol || h.du), h.v + "/" + h.i]; }) }); koy("hp_okuyus_gidis", JSON.stringify(L.slice(-60)));
   }
   function gidis(sv) {
     var L = jal("hp_okuyus_gidis", []), G = jal("hp_okuyus_geri", {}), T = {}, S = []; if (!L.length) return "";
@@ -484,7 +484,7 @@
       var yr = function (h) { return h.sonra ? 1e3 : h.tur === "idgam" && h.bag > 0 ? 999 : h.y == null ? -1 : h.y; }; return L.sort(function (x, y) { return S[x[0]] - S[y[0]] || yr(x[2]) - yr(y[2]) || x[1] - y[1]; });
     }
     function yerinde() {
-      var a = document.createElement("div"), ka = ic.querySelector(".ka"), n = {}; a.className = "yAlt"; sonuc.hata.forEach(function (h) { if (acik(h.sv) && (!UST.sol() || h.sv === UST.sol())) n[h.v + "/" + h.i] = 1; }); n = Object.keys(n).length; var ny = sirali().length;
+      var a = document.createElement("div"), ka = ic.querySelector(".ka"), n = {}; a.className = "yAlt"; sonuc.hata.forEach(function (h) { if (acik(h.sv) && (!UST.sol() || h.sv === UST.sol())) n[h.v + "/" + h.i] = 1; }); n = Object.keys(n).length; var ny = sirali().filter(function (x) { return x[2].tur !== "belirsiz"; }).length;
       a.innerHTML = '<button type="button" class="kp" aria-label="Kontrolü kapat">✕</button><p class="oz" role="status">' + (n ? "<b>" + n + " yere</b> bir daha bakın" + (ny > n ? " (" + ny + " yanlış)" : "") + ". " + (UST.sol() ? "Şimdi yalnız " + SV[UST.sol() - 1][0] + " renkli; hepsi için başlığa bir daha dokunun." : "Renkli yere dokunun.") : "Bakılacak bir yer çıkmadı, mâşâallah.") + '</p>';
       ic.insertBefore(a, ic.firstChild); ka.querySelector(".oz").className = ""; ["sa1", "yv", "isl", "gn"].forEach(function (c) { var e = ka.querySelector("." + c); if (e) a.appendChild(e); });
       var u = document.createElement("details"); u.className = "uyk"; u.innerHTML = "<summary>Dinleyen bir yapay zekâdır, yanılabilir</summary>" + uy; a.appendChild(u);
