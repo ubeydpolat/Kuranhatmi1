@@ -399,7 +399,7 @@
           if (Z !== z || no !== sr) return; Y.forEach(function (x) { if (!z.SY[x.v]) { z.SY[x.v] = x; x.W = x.y.split(" ").filter(function (w) { return HARF.test(w); }); z.AY.push(x); } }); if (Y.length) z.AY.sort(function (x, y) { return noOf(x.v) - noOf(y.v); });
           var A = L.map(function (n) { return z.SY[anahtar(n)]; }).filter(Boolean); if (!A.length) throw 0;
           z.tur = { S: {}, yan: {}, say: 0, gizli: gizli }; z.pos = ""; z.p = A[0].p; A.forEach(function (x) { z.tur.S[x.v] = 1; delete z.son[x.v]; });
-          z.isci.postMessage({ tur: { bas: A[0].v, us: z.us, sus: sure() }, ayc: A.map(function (x) { return { v: x.v, k: x.k, d: O.durakli(x.y, x.k) }; }) }); z.isci.postMessage({ dinle: 1, basi: 1 }); if (z.ky) z.ky.ac(true); ort(); onden(z, A[0].v);
+          z.isci.postMessage({ tur: { ev: EV ? 1 : 0, bas: A[0].v, us: z.us, sus: sure() }, ayc: A.map(function (x) { return { v: x.v, k: x.k, d: x.d || O.durakli(x.y, x.k), dua: x.dua }; }) });   /* sayılan zikir burada bir kere okunur */ z.isci.postMessage({ dinle: 1, basi: 1 }); if (z.ky) z.ky.ac(true); ort(); onden(z, A[0].v);
         });
       },
       sus: kes, goz: function (a) { z.goz = a; ort(); },
@@ -531,9 +531,10 @@
     }, ipucu);
   }
   function sec(obur, eski) {   /* eski: önceki ses kayıtlarının listesini açar (seskayit.js), kayıt yoksa null */
-    var p = perde('<button type="button" class="kp" aria-label="Kapat">✕</button><h3>Nasıl okuyacaksınız?</h3><button type="button" class="an ok" data-i="e">' + MIK + "<span>Hafız modu<small>Ezberden: yazı kapalı, yanlışta bip çalar</small></span></button>" + (usul() ? '<button type="button" class="esk us" data-i="u">Okuyuş: ' + usul()[1] + " · " + (sure() ? "Durunca " + sure() + " sn" : "Hatırlatma kapalı") + " · Değiştir</button>" : "") + (window.koEzberle ? '<button type="button" class="an ok" data-i="z">' + TEKRAR + "<span>Ezber modu<small>Hoca tekrar tekrar okur, siz de okursunuz</small></span></button>" : "") + '<button type="button" class="an ok" data-i="o">' + KITAP + "<span>Kontrol modu<small>Yazıya bakarak: yanlışlar sayfada işaretlenir</small></span></button>" + (eski ? '<button type="button" class="esk" data-i="k">Önceki kayıtlar</button>' : ""), "Okuma seçimi"); if (eski) p.querySelector("[data-i=k]").onclick = function () { p.remove(); eski(); };
+    var ezM = window.koEzberle && koEzberle.var();
+    var p = perde('<button type="button" class="kp" aria-label="Kapat">✕</button><h3>Nasıl okuyacaksınız?</h3><button type="button" class="an ok" data-i="e">' + MIK + "<span>Hafız modu<small>Ezberden: yazı kapalı, yanlışta bip çalar</small></span></button>" + (usul() ? '<button type="button" class="esk us" data-i="u">Okuyuş: ' + usul()[1] + " · " + (sure() ? "Durunca " + sure() + " sn" : "Hatırlatma kapalı") + " · Değiştir</button>" : "") + (ezM ? '<button type="button" class="an ok" data-i="z">' + TEKRAR + "<span>Ezber modu<small>Hoca tekrar tekrar okur, siz de okursunuz</small></span></button>" : "") + '<button type="button" class="an ok" data-i="o">' + KITAP + "<span>Kontrol modu<small>Yazıya bakarak: yanlışlar sayfada işaretlenir</small></span></button>" + (eski ? '<button type="button" class="esk" data-i="k">Önceki kayıtlar</button>' : ""), "Okuma seçimi"); if (eski) p.querySelector("[data-i=k]").onclick = function () { p.remove(); eski(); };
     if (usul()) p.querySelector("[data-i=u]").onclick = function () { p.remove(); usulSor(function (u) { basla(null, u); }); };
-    if (window.koEzberle) p.querySelector("[data-i=z]").onclick = function () { p.remove(); koEzberle.ac(null); };
+    if (ezM) p.querySelector("[data-i=z]").onclick = function () { p.remove(); koEzberle.ac(null); };
     p.querySelector("[data-i=e]").onclick = function () { p.remove(); basla(null); }; p.querySelector("[data-i=o]").onclick = function () { p.remove(); if (KL) temizle(KL); obur(); };
   }
 

@@ -133,6 +133,7 @@
     e = e || ekrandaki(); if (!e) return; var v = Math.ceil(+e.dataset.v), i = B.z.findIndex(function (z) { return z[0] >= v; });
     if (i < 0) return;
     if (cub) return git(i);
+    if (window.koEzberle) koEzberle.kapat();
     if (window.HPSes && HPSes.durum()) HPSes.bitir();
     var o = document.querySelector("#okKon.akar .oyna"); if (o) o.click();
     var kendi = cub = document.createElement("div"); cub.id = "takip"; cub.setAttribute("role", "group"); cub.setAttribute("aria-label", "Sesli takip");
