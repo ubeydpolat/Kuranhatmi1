@@ -1,4 +1,5 @@
-[{"t": "2026-12-31T16:51", "y": "Hafız modu: doğru okunan yerde 'kelimenin sonunda kef duyuldu' gibi boş uyarılar düzeltildi", "git": "oku/#git=hafiz"},
+[{"t": "2026-12-31T16:55", "y": "İman ve Küfür Muvazeneleri'nin tamamı sesli dinlenebiliyor (Latince ve Osmanlıca)", "git": "risale-oku/?k=imankufur&s=5"},
+{"t": "2026-12-31T16:51", "y": "Hafız modu: doğru okunan yerde 'kelimenin sonunda kef duyuldu' gibi boş uyarılar düzeltildi", "git": "oku/#git=hafiz"},
 {"t":"2026-12-31T16:47","y":"Kontrol modunda tesbihattaki yanlış uyarılar (seyyidinâ, durulan Muhammedin) düzeltildi","git":"kuran-oku/?ts=sabah&iz=serbest"},
 {"t": "2026-12-31T16:45", "y": "Ayete basılı tutunca Okuma modları: Hafız, Ezber ve Kontrol modu o ayetten başlar", "git": "kuran-oku/?iz=serbest&c=30"},
 {"t": "2026-12-31T16:33", "y": "Ezber modunda hoca okuyunca sıra beklemeden size geçiyor", "git": "kuran-oku/?iz=serbest&c=30&ezberle=1"},
