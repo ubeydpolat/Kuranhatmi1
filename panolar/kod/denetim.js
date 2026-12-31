@@ -143,6 +143,9 @@ async function yonetDene(g, yer, neresi) {
         await g.mouse.move(w[0], w[1]); await g.mouse.down(); await g.waitForTimeout(750); await g.mouse.up(); await g.waitForTimeout(600);
         if (!(await g.$(".oknP .kl .s"))) sorun(yer, "dinlerken kelimeye basılı tutunca “Okunuşu düzelt” açılmıyor"); else { await g.fill(".oknP textarea", "Örnek tarif"); await bas(".oknP", "Kaydet", 700); if (await g.$(".oknP") || !(await g.$("#dinle"))) sorun(yer, "okunuş düzeltmesi kaydedilemiyor"); }
       }
+      /* düzeltilen kelimenin yeni okunuşu: numune gelir, İyi denir, sahte sunucu Claude'a iletemediği için pencere açık kalıp sebebini yazar */
+      neresi("Yeni okunuşlar"); await g.evaluate(() => rkOkunus.yeni()); await g.waitForSelector(".oknP .nu", { timeout: 5000 }).catch(() => sorun(yer, "yeni okunuş numunesi gelmiyor"));
+      if (await g.$(".oknP .nu")) { await bas(".oknP", "İyi"); await bas(".oknP", "Gönder", 1200); if (!(await g.evaluate(() => /kurulu değil/.test((document.querySelector(".oknP .du") || {}).textContent || "")))) sorun(yer, "yeni okunuşun cevabı gönderilemiyor"); await g.click(".oknP .kp"); if (await g.$(".oknP")) await g.click(".oknP .kp"); }
     }
   } catch (e) { sorun(yer, "Mesajlar penceresi denenemedi: " + e.message.split("\n")[0].slice(0, 160)); }
   console.log("  " + yer + ": Mesajlar ve Claude penceresi denendi");
