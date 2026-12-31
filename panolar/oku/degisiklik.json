@@ -1,4 +1,5 @@
-[{"t":"2026-12-31T15:23","y":"Kontrol modunda okuyuş bitince üç seçenek çıkar: yanlışları göster, paylaş, sayfaya dön","git":"kuran-oku/?iz=serbest&c=1&s=1"},
+[{"t": "2026-12-31T16:03", "y": "İşârâtü'l-İ'câz'ın tamamı sesli dinlenebiliyor (Latince ve Osmanlıca)", "git": "risale-oku/?k=icaz&s=5"},
+{"t":"2026-12-31T15:23","y":"Kontrol modunda okuyuş bitince üç seçenek çıkar: yanlışları göster, paylaş, sayfaya dön","git":"kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2026-12-31T14:56", "y": "Hoca ve talebe: hoca ödev verir, talebe okuyup sesini gönderir, hoca dinleyip işaretler", "git": "sinif/"},
 {"t": "2026-12-31T14:56", "y": "Hoca kayıt sayfasında “Gönder” kaydı doğrudan Mesajlar'a ulaştırır", "git": "hoca-kayit/"},
 {"t": "2026-12-31T14:55", "y": "Hafız, Ezber ve Kontrol modunda okuduğunuz kayıt bitince gönderilebiliyor", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
