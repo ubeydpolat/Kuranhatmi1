@@ -267,7 +267,7 @@
       var q = null; if (tur === "idgam" && b === "ن") { q = ref(i, 1); q = q && q.w1 > w ? q.w1 : null; } else if (r && /^(idgam|sedde|gunne)$/.test(tur)) q = r.w !== r.w1 ? r.w : null; else if (r && /^(ihfa|iklab)$/.test(tur)) { q = ref(i, 1); q = q && q.w1 > w ? q.w1 : null; }
       return q !== null && q !== w && KE[q].ay === KE[w].ay ? q : null;
     };
-    var ekle = function (w, sv, tur, a, b, fark, d0, d1, son, en) { if (!es && fark < (en || 0) || fark < (hahi({ tur: tur, ol: a, du: b }) ? (ayar && ayar.tek ? HAHI : HAHI0) : es ? es[sv] : esik(sv, tur, a, b, son)) || durak(w, tur)) { if (fark > -12) (YA[w] = YA[w] || []).push(tur + " " + a + ">" + b + " " + fark.toFixed(1)); return; } var rb = r || ref(i, -1); H0.push({ w: w, zi: i, sonra: tur === "harf+" && rb && (!ref(i, 1) || ref(i, 1).w > w) ? 1 : undefined, bw: komsu(w, tur, b), y: rb ? Math.max(rb.i, KE[w].bas) - KE[w].bas : null, sv: sv, tur: tur, ol: a, du: b, f: +fark.toFixed(1), t0: d0 ? sn(d0) : null, t1: d1 || d0 ? sn(d1 || d0, 1) : null }); };
+    var ekle = function (w, sv, tur, a, b, fark, d0, d1, son, en, hc) { if (!es && fark < (en || 0) || fark < (hahi({ tur: tur, ol: a, du: b }) ? (ayar && ayar.tek ? HAHI : HAHI0) : es ? es[sv] : esik(sv, tur, a, b, son)) || durak(w, tur)) { if (fark > -12) (YA[w] = YA[w] || []).push(tur + " " + a + ">" + b + " " + fark.toFixed(1)); return; } var rb = r || ref(i, -1); H0.push({ w: w, zi: i, hece: hc, sonra: tur === "harf+" && rb && (!ref(i, 1) || ref(i, 1).w > w) ? 1 : undefined, bw: komsu(w, tur, b), y: rb ? Math.max(rb.i, KE[w].bas) - KE[w].bas : null, sv: sv, tur: tur, ol: a, du: b, f: +fark.toFixed(1), t0: d0 ? sn(d0) : null, t1: d1 || d0 ? sn(d1 || d0, 1) : null }); };
     var duy = function (x) { return x ? D[x[1]] : null; };
     var onc = function (i, y) { for (i += y; i >= 0 && i < z.length; i += y) if (z[i][1] >= 0) return D[z[i][1]]; return null; };
     var ref = function (i, y) { for (i += y; i >= 0 && i < z.length; i += y) if (z[i][0] >= 0) return R[z[i][0]]; return null; };
@@ -313,9 +313,10 @@
         if (KE[ro.w1].ay !== KE[rn.w1].ay) continue;                                            /* ayetleri bitiştirme */
         if (d.sonu || d.u && ro.q) continue;                                                    /* kalkaleden sonra duyulan kısa ses kalkalenin kendisidir */
         /* "men yekûlü": sonraki harfe katılması gereken nun açık okunmuş; fazladan harf değil, idgam hatasıdır. Mim gibi duyulsa da öyledir ("en yü'minû", 31.12.2026) */
-        if ((d.h === "ن" || d.h === "م" && rn.h !== "م" && rn.w !== rn.w1) && rn.i <= KE[rn.w1].bas && (rn.w1 !== w || rn.w !== rn.w1) && rn.n > 1 && "يومنلر".indexOf(rn.h) >= 0 && b1 && b1.p === d.p) { ekle(w, 4, "idgam", rs(rn), "ن", tart(PR[d.p], d.i, b1.s, rs(rn)), d, d); idg[rn.w1] = 1; continue; }
+        var hc = !d.u && [z[i - 1], z[i + 1]].some(function (x) { return x && x[0] < 0 && D[x[1]].u && D[x[1]].p === d.p; }) ? 1 : undefined;
+        if (!hc && (d.h === "ن" || d.h === "م" && rn.h !== "م" && rn.w !== rn.w1) && rn.i <= KE[rn.w1].bas && (rn.w1 !== w || rn.w !== rn.w1) && rn.n > 1 && "يومنلر".indexOf(rn.h) >= 0 && b1 && b1.p === d.p) { ekle(w, 4, "idgam", rs(rn), "ن", tart(PR[d.p], d.i, b1.s, rs(rn)), d, d); idg[rn.w1] = 1; continue; }
         if (d.u || d.h === "ء") if (ro.w1 !== rn.w && rn.h !== d.h && ham[rn.i] === "ل" && d.h === "ء") continue;
-        ekle(w, 1, d.u ? "hareke+" : "harf+", "", PR[d.p].d.slice(d.i, d.s).map(function (x) { return x[0]; }).join(""), tart(PR[d.p], d.i, d.s, ""), d, d, d.u ? ro.h === "م" && !ro.g && ro.n < 2 && rn.w1 !== ro.w1 : /[نم]/.test(ro.h + rn.h) || [ref(i - 1, -1), ref(i + 1, 1)].some(function (q) { return q && /[نم]/.test(q.h); })); continue;
+        ekle(w, 1, d.u ? "hareke+" : "harf+", "", PR[d.p].d.slice(d.i, d.s).map(function (x) { return x[0]; }).join(""), tart(PR[d.p], d.i, d.s, ""), d, d, d.u ? ro.h === "م" && !ro.g && ro.n < 2 && rn.w1 !== ro.w1 : /[نم]/.test(ro.h + rn.h) || [ref(i - 1, -1), ref(i + 1, 1)].some(function (q) { return q && /[نم]/.test(q.h); }), 0, hc); continue;
       }
       w = r.w1; kr = KE[w]; var du = PR[d.p].d.slice(d.i, d.s).map(function (x) { return x[0]; }).join(""), ay = kr.son && (!rn || KE[rn.w1].ay !== kr.ay), dur = d.sonu || ay || (b1 && b1.sonu && rn && rn.w1 !== undefined && d.u && !(ref(i + 1, 1) && ref(i + 1, 1).w1 === w));
       if (r.h !== d.h) {
@@ -358,6 +359,6 @@
     H0.forEach(function (h) { h.v = KE[h.w].v; h.i = KE[h.w].i; delete h.w; }); H0.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
     return { hata: H0, kelime: KL, uyum: uyum };
   }
-  var X = { S: "20261231g", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, topla: topla };
+  var X = { S: "20261231h", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, topla: topla };
   if (typeof module !== "undefined" && module.exports) module.exports = X; else G.HPOkuyus = X;
 })(typeof self !== "undefined" ? self : this);
