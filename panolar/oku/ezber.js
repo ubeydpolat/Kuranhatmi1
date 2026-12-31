@@ -12,7 +12,7 @@
 (function () {
   "use strict";
   if (window.HPEzber || !window.koAyet) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20261231r", OV = "20261231q", kok = document.documentElement;
+  var KOK = new URL("./", document.currentScript.src).href, V = "20261231q", OV = "20261231q", kok = document.documentElement;
   var al = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var destek = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioContext && window.AudioWorkletNode && window.Worker && window.CSS && CSS.highlights && window.Highlight);
   var simd = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };
@@ -456,9 +456,9 @@
   function sureBagla(p) { p.addEventListener("click", function (e) { var b = e.target.closest("[data-s]"); if (!b) return; koy("hp_ezber_sus", b.dataset.s); [].forEach.call(p.querySelectorAll("[data-s]"), function (x) { x.setAttribute("aria-pressed", x === b); }); }); }
   function ilk(e) {
     okuyusAl().then(function () {
-      var p = perde('<button type="button" class="kp" aria-label="Kapat">✕</button><h3>Hafız modu</h3><p>Sayfanın yazısı kapanır. Siz ezberden okudukça açılır. Yanlış ya da atlanan kelimede bip çalar, hoca doğrusunu okur; siz oradan devam edersiniz. Durup kalırsanız sıradaki iki kelime okunur; yine durursanız dört kelime. Tertil okuyuşta tecvid hatasında da kısa bir bip çalar.</p>' +
+      var p = perde('<button type="button" class="kp" aria-label="Kapat">✕</button><h3>Hafız modu</h3><p>Sayfanın yazısı kapanır. Siz ezberden okudukça açılır. Yanlış ya da atlanan kelimede bip çalar, hoca doğrusunu okur; siz oradan devam edersiniz. Durup kalırsanız sıradaki iki kelime okunur; yine durursanız dört kelime. Tertil okuyuşta tecvid hatasında da kısa bir bip çalar.</p>' + sureler() +
         "<p>" + O.UYARI + '</p><p lang="ar" dir="rtl">' + O.UYARI_AR + "</p><p>Sesiniz telefonunuzdan çıkmaz. Yalnız yanlış okunan yerler, sonunda size dinletmek için işaretleri kaldırana ya da sayfadan çıkana kadar tutulur. " + (al("hp_okuyus_bil") ? "" : "İlk kullanımda 38 MB iner.") + '</p><button type="button" class="an">' + MIK + "Devam et</button>", "Hafız modu");
-      p.querySelector(".an").onclick = function () { koy("hp_ezber_bil", "1"); p.remove(); basla(e); };
+      sureBagla(p); p.querySelector(".an").onclick = function () { koy("hp_ezber_bil", "1"); p.remove(); basla(e); };
     }, ipucu);
   }
   function sec(obur, eski) {   /* eski: önceki ses kayıtlarının listesini açar (seskayit.js), kayıt yoksa null */
