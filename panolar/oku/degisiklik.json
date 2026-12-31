@@ -1,4 +1,5 @@
-[{"t": "2026-12-31T08:51", "y": "Kontrol modu: üstteki başlıklar sayfanın üst satırını örtmüyor; dinleme düğmeleri iki sırada üçer", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
+[{"t": "2026-12-31T09:00", "y": "Mesnevî-i Nuriye'nin tamamı sesli: Dinle düğmesiyle, Latince ve Osmanlıca", "git": "risale-oku/?k=mesnevi&s=5"},
+{"t": "2026-12-31T08:51", "y": "Kontrol modu: üstteki başlıklar sayfanın üst satırını örtmüyor; dinleme düğmeleri iki sırada üçer", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2026-12-31T08:13", "y": "Maliye: öneri varken Uyarılar kutusu kehribar renkte, öneri yokken eskisi gibi sakin"},
 {"t": "2026-12-31T08:07", "y": "Maliye: grafik penceresinde fiyatın sağında yenileme düğmesi, pencere kapanmadan günceller"},
 {"t": "2026-12-31T07:54", "y": "Maliye: alım kademeleri gerçekten son 30 günün tepesine bakıyor, 14 Aralık öncesi banka fiyatları da hesaba katıldı; Ay grafiği tam 30 gün"},
