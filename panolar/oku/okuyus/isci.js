@@ -5,8 +5,8 @@
    Kapıdan: 16 kHz ses parçaları (seskayit-mp3.js, kaydın kendisiyle aynı saat) · { son: 1 } kayıt duraklatıldı.
    Giden: { cn: { k: { "2:17/3": [bölümler] } okunan kelimeler ve hataları, h: { "2:17/3": [hatalar] }, a, b: ilk ve son ayet, g: kaç saniye geride } }.
    Biten nefesler (KB) saklanır; kayıt bitince asıl kontrol { x, ay, on: 1 } onları yeniden dinlemez, onun için hemen çıkar. */
-importScripts("ort.js?v=1", "cekirdek.js?v=20261231x");
-var C = self.HPOkuyus, otr = null, SUR = "20261231x";   /* SUR: okuyus.js, isci.js ve cekirdek.js aynı sürüm olmalı; değişiklik yeni açılmışken birinin eskisi gelebiliyor */
+importScripts("ort.js?v=1", "cekirdek.js?v=20261231z");
+var C = self.HPOkuyus, otr = null, SUR = "20261231z";   /* SUR: okuyus.js, isci.js ve cekirdek.js aynı sürüm olmalı; değişiklik yeni açılmışken birinin eskisi gelebiliyor */
 function bitir(z, O) { yeniYr = null; YR.forEach(function (y) { y.kapat(); }); YR = [];   /* bellek boşalsın */ if (O && !(z.uyum >= .6)) z.duy = O.map(function (p) { return p.d.map(function (y) { return y[0]; }).join(""); }).join(" ").slice(0, 160); postMessage({ son: z, s: C.S === SUR ? SUR : "" }); }
 function al(ad, boy, bas, pay) {   /* büyük dosyalar bir kez iner, telefonda durur */
   var kap = self.caches ? caches.open("hp-okuyus").catch(function () { return null; }) : Promise.resolve(null);
