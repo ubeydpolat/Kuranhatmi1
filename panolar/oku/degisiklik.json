@@ -1,4 +1,5 @@
-[{"t": "2026-12-31T13:56", "y": "Kontrol modunda \"siz şöyle okudunuz\"dan sonra kendi sesinizin duyulmaması düzeltildi", "git": "kuran-oku/?iz=serbest&c=28&s=542"},
+[{"t": "2026-12-31T14:06", "y": "Kontrol modunda iki yanlış uyarı düzeltildi, sin gibi okunan sad daha iyi yakalanır", "git": "kuran-oku/?iz=serbest&c=28&s=542"},
+{"t": "2026-12-31T13:56", "y": "Kontrol modunda \"siz şöyle okudunuz\"dan sonra kendi sesinizin duyulmaması düzeltildi", "git": "kuran-oku/?iz=serbest&c=28&s=542"},
 {"t": "2026-12-31T13:46", "y": "Hafız modu: Tertil'de \"Tecvid hatalarını sonra göster\" seçeneği", "git": "oku/#git=hafiz"},
 {"t": "2026-12-31T13:31", "y": "Risale'de okunuş düzeltirken yapay ses kelimeyi birkaç kez okuyup en doğrusunu seçiyor, önceki okuyuşlar da duruyor", "git": "risale-oku/?k=sozler&oz=dinle"},
 {"t": "2026-12-31T13:07", "y": "Kur'an'da Ezber modu: hoca tekrar tekrar okur, sıra size gelince yazı kapanır ve okuyuşunuz takip edilir", "git": "kuran-oku/?iz=serbest&c=30&ezberle=1"},
