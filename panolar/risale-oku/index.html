@@ -18,7 +18,7 @@
 <script src="lugat.js?v=20261227a"></script>
 <script src="baslik.js?v=20261227b"></script>
 <script src="resim.js?v=20261226b"></script>
-<script src="dinle.js?v=20261231s42"></script>
+<script src="dinle.js?v=20261231s44"></script>
 <script src="yer.js?v=20261228a"></script>
 <script>/* kitabın metni, sayfanın kalanı beklenmeden istenir */
 (function () { var k = (new URLSearchParams(location.search).get("k") || "").replace(/[^a-z]/g, ""); if (k) { window.rkVeri = fetch("veri/" + k + ".json?v=" + (window.HPYer ? HPYer.metin(k) : 0)); rkVeri.then(function (r) { window.HPGuncelEkSaat = Date.parse(r.headers.get("last-modified")) || 0; try { if (localStorage.getItem("hp_key")) window.HPGuncelEkIlk = r.clone().text(); } catch (e) {} }).catch(function () {}); } })();</script>
@@ -4039,8 +4039,8 @@ if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d
   HPTakip(function () { return { pano: "baska", serbest: 1, y: "r", yer: document.title.slice(0, 60), gs: g, ge: g, ok: 0 }; }); })();
 </script>
 <script src="../oku/aile.js?v=20261231a"></script>
-<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261231a";document.body.appendChild(tls);var oks=document.createElement("script");oks.src="okunus.js?v=20261231e";document.body.appendChild(oks)}}catch(e){}</script>
-<script src="../oku/seskayit.js?v=20261231z4"></script>
+<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261231b";document.body.appendChild(tls);var oks=document.createElement("script");oks.src="okunus.js?v=20261231e";document.body.appendChild(oks)}}catch(e){}</script>
+<script src="../oku/seskayit.js?v=20261231z4hs"></script>
 <script src="../oku/guncel.js?v=20261229y"></script>
 </body>
 </html>

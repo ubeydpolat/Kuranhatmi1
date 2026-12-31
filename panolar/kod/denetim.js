@@ -191,8 +191,13 @@ async function sayfa(b, dev, adres, o) {
     if (o.yonet) await yonetDene(g, yer, x => { son = x; });
     else if (o.veri) await panoDene(g, adres, yer, x => { son = x; });
     else if (o.bas) {
+      if (adres === "kuran-oku/?iz=serbest&ts=sabah" || adres === "kuran-oku/?iz=serbest&hz=3") {   /* Ezber modu dualarda: Nur Penceresi kaydının yerleri yazıyla tutuyor mu */
+        son = "Ezber modu"; await g.evaluate(() => { document.querySelectorAll(".perde").forEach(x => x.remove()); koEzberle.ac(document.querySelector('#icerik .ay[data-v="' + koEv.yerler()[2].no + '"]')); }); if (!(await g.waitForSelector(".emP [data-i=bas]", { timeout: 4000 }).catch(() => null))) sorun(yer, "Ezber modu açılmıyor");
+        else { await g.click(".emP [data-v=sayfa]"); const y = await g.textContent(".emP .yr"); if (!/^Sayfa \d+, .*cümle/.test(y)) sorun(yer, "Ezber modunda sayfanın cümleleri çıkmıyor: " + y); }
+        son = ""; await g.goto(TABAN + adres, { waitUntil: "load" }); await g.waitForTimeout(1000);
+      }
       if (adres === "kuran-oku/?c=1") {   /* Ezber modu: bir ayet, hoca (sahte ses) okur, okuyanın sırası beklenir, bitince pencere çıkar */
-        son = "Okuma modları"; const md = await g.evaluate(() => { const a = document.querySelector('#icerik .ay[data-v="1002"]'); HPOkumaMod.ac(a, ""); const n = document.querySelectorAll(".omP [data-m]").length; document.querySelectorAll(".perde").forEach(x => x.remove()); return n; }); if (md !== 3) sorun(yer, "Okuma modları penceresinde 3 yerine " + md + " mod var");
+        son = "Okuma modları"; const md = await g.evaluate(() => { const a = document.querySelector('#icerik .ay[data-v="1002"]'); HPOkumaMod.ac(a, ""); const n = document.querySelectorAll(".omP [data-m]").length; document.querySelectorAll(".perde").forEach(x => x.remove()); return n; }); if (md !== 4) sorun(yer, "Okuma modları penceresinde 4 yerine " + md + " mod var");
         son = "Ezber modu"; await g.evaluate(() => { document.querySelectorAll(".perde").forEach(x => x.remove()); localStorage.setItem("ko_ezberle", JSON.stringify({ t: 1, g: 1, s: "b" })); koEzberle.ac(null); }); await g.waitForSelector(".emP [data-i=bas]", { timeout: 4000 });
         await g.click(".emP [data-v=ayet]"); await g.click(".emP [data-i=bas]"); if (!(await g.waitForSelector(".emP [data-i=bir]", { timeout: 15000 }).catch(() => null))) sorun(yer, "Ezber modu bir ayeti bitiremiyor: " + await g.evaluate(() => (document.querySelector("#ezK .yz") || {}).textContent || "kutu yok"));
         son = ""; await g.goto(TABAN + adres, { waitUntil: "load" }); await g.waitForTimeout(1000);

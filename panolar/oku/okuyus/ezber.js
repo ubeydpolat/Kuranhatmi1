@@ -9,7 +9,7 @@
           · { tur: { bas, us, sus }, ayc } Ezber modu (oku/ezberle.js): yalnız verilen ayetler için takip baştan başlar, yer bellidir; hepsi okununca pos boş gelir
    Giden: { in } iniyor · { hazir } · { ok: ["2:255/0", …] okunan kelimeler, pos: sıradaki } · { yanlis: { k: kelime, tur: "yanlis" | "atla" | "harf", n: kaçıncı kez, son: atlananın sonu, h, H: o kelimenin bütün harf hataları, ses: kişinin okuduğu, 16 kHz Int16 | null } } · { hatirlat: { k, n } }
           · { goster: [kelimeler] } yazısı açılsın, ayrıntısı daha dinleniyor · { gec: k } üç kez olmayan kelime geçilir · { sessiz: { k: [hata] }, ses: { k: kişinin okuduğu } } · { yok: 1 } okunan yer bulunamadı · { hata } */
-if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.js?v=20261231z4");
+if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.js?v=20261231z4h");
 (function (G) {
   "use strict";
   var C = typeof module !== "undefined" && module.exports ? require("./cekirdek.js") : G.HPOkuyus, HZ = 16000, KR = 160;
@@ -58,7 +58,9 @@ if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.j
   function ekli(A, o, h, ara) {   /* ara: harf belli değil, aranıyor; o zaman arkasından sonraki kelimenin ilk sesi de duyulmalı. Dönen: eklenen harfin yeri ya da -1 */
     var kl = kelimeler(A, h), bb = function (t) { return birim([].map.call(t, function (c) { return [c, 0]; })); }, K = bb(kl[0]), y = K.length && K[K.length - 1], D = birim(o.d), b = ara ? null : bb(h.du.charAt(0))[0], s = bb(kl[1])[0];
     if (ara && A[0].dua || K.length < 2 || ara && (!s || !y.u) || !ara && !b) return -1;   /* duada "yâ", "lâ", "illâ" yan yana çok geçer, öbürünün sesi eklenmiş hece sanılır: aranmaz */ K = K.slice(-3);
-    for (var i = K.length; i < D.length - 1; i++) if (!D[i].u && D[i + 1].u && (ara ? D[i + 2] && D[i + 2].h === s.h && D[i].h !== s.h : D[i].h === b.h) && K.every(function (k, j) { return D[i - K.length + j].h === k.h; })) return i;
+    /* aynı sesler yazının başka bir yerinde zaten geçiyorsa ("inneke lemine"de "lemine"nin "ine"si + "ke" + "l" = "inneke le") duyulan orasıdır, eklenmiş hece değildir (31.12.2026, kullanıcının videosu: doğru okuyuşta "sonunda kef duyuldu") */
+    var Y = []; A.forEach(function (q) { Y = Y.concat(q.k); }); Y = bb(Y.join("")); var gec = function (h, u) { for (var i = K.length; i < Y.length - 1; i++) if (Y[i].h === h && !Y[i].u && Y[i + 1].u && (!u || Y[i + 2] && Y[i + 2].h === u) && K.every(function (k, j) { return Y[i - K.length + j].h === k.h; })) return true; return false; };
+    for (var i = K.length; i < D.length - 1; i++) if (!D[i].u && D[i + 1].u && (ara ? D[i + 2] && D[i + 2].h === s.h && D[i].h !== s.h : D[i].h === b.h) && K.every(function (k, j) { return D[i - K.length + j].h === k.h; }) && !gec(D[i].h, ara ? s.h : "")) return i;
     return -1;
   }
   function mana(h) { var a = h.ol.charAt(0), b = h.du.charAt(0); return h.tur === "harf" ? h.sv === 1 && a !== b && !YAK[a + b] && !YKN[a + b] ? ZYF.test(a) && ZYF.test(b) ? 14 : 7 : 0 : h.tur === "hareke" ? 8 : h.tur === "harf-" && /[ء-ي]/.test(a) && a !== "ا" && h.ol.indexOf("ڇ") < 0 ? h.y < 2 && /[وف]/.test(a) ? 7 : ZYF.test(a) ? 16 : 12 : h.tur === "harf+" ? /[وف]/.test(b) ? 7 : h.hece ? HE : 0 : 0; }   /* harf-: kelimenin içinde yutulan harf (duruşta fısıltıya dönen kalkale hariç; 30.12.2026, kullanıcı: "harfleri atlıyor") */
