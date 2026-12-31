@@ -292,7 +292,6 @@ window.HPAra = (function () {
     if (o.yer === "r") return acik("kitap_risale");
     var r = document.documentElement;
     if (/m/.test(o.yer) && ANA && r.classList.contains("girisEk") && !r.classList.contains("menuVar")) return false;   /* kayıtsız bölümde ☰ Menü yok */
-    if (o.id === "hafiz") return !!LSg("hp_key");   /* şimdilik yalnız yöneticide */
     if (o.id === "titresim") return !!window.HPTitre;
     return o.id !== "aile" || !window.HPMetin || HPMetin.goster("aile_takip") || !!LSg("hp_aile") || !!LSg("hp_aile_ben");
   }
