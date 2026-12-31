@@ -1,4 +1,5 @@
-[{"t": "2026-12-31T16:45", "y": "Ayete basılı tutunca Okuma modları: Hafız, Ezber ve Kontrol modu o ayetten başlar", "git": "kuran-oku/?iz=serbest&c=30"},
+[{"t":"2026-12-31T16:47","y":"Kontrol modunda tesbihattaki yanlış uyarılar (seyyidinâ, durulan Muhammedin) düzeltildi","git":"kuran-oku/?ts=sabah&iz=serbest"},
+{"t": "2026-12-31T16:45", "y": "Ayete basılı tutunca Okuma modları: Hafız, Ezber ve Kontrol modu o ayetten başlar", "git": "kuran-oku/?iz=serbest&c=30"},
 {"t": "2026-12-31T16:33", "y": "Ezber modunda hoca okuyunca sıra beklemeden size geçiyor", "git": "kuran-oku/?iz=serbest&c=30&ezberle=1"},
 {"t": "2026-12-31T16:03", "y": "İşârâtü'l-İ'câz'ın tamamı sesli dinlenebiliyor (Latince ve Osmanlıca)", "git": "risale-oku/?k=icaz&s=5"},
 {"t":"2026-12-31T15:23","y":"Kontrol modunda okuyuş bitince üç seçenek çıkar: yanlışları göster, paylaş, sayfaya dön","git":"kuran-oku/?iz=serbest&c=1&s=1"},
