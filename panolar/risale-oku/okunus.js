@@ -1,8 +1,9 @@
 /* Risale: "Okunuşu düzelt" (2026-12-31, kullanıcı istedi). Sesli okuma açıkken kelimeye basılı tutunca açılır (dinleme kapalıyken basılı tutma
    menüsündeki "Okunuşu düzelt"ten); yalnız yönetici, dosya da yalnız onda yüklenir (index.html).
    Ses durur, kelimenin nasıl okunduğu dinlenir, doğrusu sesle söylenir ya da yazıyla tarif edilir; pencere kapanınca dinleme sürer.
-   Kaydedilenler telefonda birikir (IndexedDB "hp-okunus") ve topluca gider: dinleme kapatılınca, son kayıttan 15 dakika sonra, kitap sonradan
-   açılınca ya da "Şimdi gönder" ile. Her kelime için Claude ayrı ayrı uyandırılmasın diye böyledir.
+   Kaydedilenler telefonda durur (IndexedDB "hp-okunus"), son kayıttan 1 dakika, ilkinden en geç 3 dakika sonra gider; arka arkaya düzeltilenler birlikte gitsin
+   diye. Dinleme ya da sayfa kapanınca, ekran kararınca, kitap sonradan açılınca ve "Şimdi gönder" ile hemen. (İlk hâli 15 dakikaydı, telefon uykuya geçince 34 dakika
+   bekledi; 31.12.2026, kullanıcı hızlanmasını istedi.) Gidemezse 1, 2, 4… en çok 15 dakikada bir yeniden denenir.
    Sesler Drive'a tek mp3 olarak konur: kendi-ses-okunus-<kimlik>.mp3, biçimi "Sesimle düzelt"inki gibidir (ID3 TXXX "kendi-sesim"; kendi-sesim/arac/kes.py keser).
    Liste, talepClaude ile "Dinleme düzeltmesi" diye başlayan yazıda gider (CLAUDE.md "Dinlerken düzeltme").
    Yeni okunuş (aynı gün, kullanıcı istedi): yapay ses düzeltmeyi okuyunca numunesi "Yeni okunuşlar" penceresinde eskisiyle yan yana dinlenir, İyi / Olmadı denir;
@@ -15,7 +16,7 @@
 (function () {
   "use strict";
   if (!window.rkDinle || window.rkOkunus) return;
-  var BEKLE = 9e5, EN = 40;   /* EN: bir göndermede en çok kaç kelime */
+  var BEKLE = 6e4, ENCOK = 18e4, EN = 40, aksi = 0, tekrar = null;   /* EN: bir göndermede en çok kaç kelime · aksi: art arda kaç kez gönderilemedi */
   var L = {}, vt = null, pen = null, gidiyor = false, topZ = 0;   /* L: bekleyenler, anahtar → kayıt · pen: açık pencere */
   var ipucu = function (t) { if (window.rkIpucu) rkIpucu(t); }, titre = function () { try { navigator.vibrate(20); } catch (e) {} };
   var arapca = function (t) { return /[\u0621-\u064a]/.test(t); };
@@ -144,7 +145,7 @@
         cum: x.p.slice(Math.max(0, a.off - 90), b.off + b.len + 90).replace(/\s+/g, " ").trim(), n: R && R.n, v: R && R.v, t0: a.t0, t1: b.t1, y: ta.value.trim(), z: Date.now() };
       if (ks) { o.m = ks.m; o.sn = ks.sn; o.hz = ks.hz; }
       var eski = once && once.k !== o.k ? once.k : "";
-      koy(o).then(function () { if (eski) return sil(eski); }).then(function () { hal = ""; kapat(); titre(); ipucu("Kaydedildi" + (rkDinle.acik() ? " · dinleme kapanınca gönderilir" : "")); zamanla(); }, function () { hal = ""; ciz(); durum("Kaydedilemedi. Telefonda yer olduğuna bakın.", 1); });
+      koy(o).then(function () { if (eski) return sil(eski); }).then(function () { hal = ""; kapat(); titre(); ipucu("Kaydedildi" + (navigator.onLine !== false ? " · birazdan gönderilir" : "")); zamanla(); }, function () { hal = ""; ciz(); durum("Kaydedilemedi. Telefonda yer olduğuna bakın.", 1); });
     }
     function kapat() {
       if (kapali) return; sus(); kapali = true; hal = ""; birak(); pen = null; P.remove(); document.removeEventListener("visibilitychange", gizli);
@@ -280,7 +281,9 @@
   })(0);
 
   /* ---------- gönderme ---------- */
-  function zamanla() { clearTimeout(topZ); if (hepsi().length) topZ = setTimeout(function () { if (pen) zamanla(); else gonder(); }, BEKLE); }
+  /* sırada bekleyenlerin gitme anı; geçmişse 0'dan küçük */
+  function kalan() { var H = hepsi(), s = Date.now(); return !H.length ? Infinity : Math.min(H[H.length - 1].z + BEKLE, H[0].z + ENCOK) - s; }
+  function zamanla() { clearTimeout(topZ); if (hepsi().length) topZ = setTimeout(function () { if (pen) zamanla(); else gonder(); }, pen ? 5000 : aksi ? Math.min(9e5, BEKLE * Math.pow(2, aksi - 1)) : Math.max(1000, kalan())); }
   function api(g) { g.k = localStorage.getItem("hp_key") || ""; return fetch(HPTalimat.api(), { method: "POST", body: JSON.stringify(g), redirect: "follow" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { if (!j) throw 0; if (j.error) throw j.error === "auth" ? "Panoların şifresini yeniden girin." : j.error; return j; }); }
   function etiket(o) {   /* ID3v2.4: TXXX "kendi-sesim" = bilgi (UTF-8) */
     var y = new TextEncoder().encode("\u0003kendi-sesim\u0000" + JSON.stringify(o)), b = function (s) { return [s >> 21 & 127, s >> 14 & 127, s >> 7 & 127, s & 127]; };
@@ -297,7 +300,8 @@
   /* elle: düğmeden; sonucu her hâlde söylenir */
   function gonder(elle) {
     var boy = 0, G = hepsi().slice(0, EN).filter(function (x) { boy += x.m ? x.m.byteLength : 0; return boy < 14e6; });
-    if (gidiyor || !G.length) return Promise.resolve(); if (!window.HPTalimat || navigator.onLine === false) { if (elle) ipucu("İnternet yok. Bağlanınca gönderilir."); return Promise.resolve(); }
+    if (tekrar && tekrar.every(function (x) { return L[x.k] && L[x.k].z === x.z; })) G = tekrar;   /* cevabı gelmeyen gönderme aynı listeyle yinelenir: sunucuya ulaşmışsa iki kez iletilmez */
+    if (gidiyor || !G.length) return Promise.resolve(); if (!window.HPTalimat || navigator.onLine === false) { if (elle) ipucu("İnternet yok. Bağlanınca gönderilir."); if (navigator.onLine !== false) { aksi++; zamanla(); } return Promise.resolve(); }
     gidiyor = true; if (pen) pen.ciz();
     var i = G[0].z.toString(36) + "-" + G[G.length - 1].z.toString(36) + "-" + G.length, V = G.filter(function (x) { return x.m; }), ad = V.length ? "kendi-ses-okunus-" + i + ".mp3" : "";   /* aynı liste yeniden gönderilirse kimlik aynı kalır */
     var bilgi = V.length && { l: "okunus", L: V.map(function (x) { return ["k" + (G.indexOf(x) + 1), x.m.byteLength, +x.sn.toFixed(2), x.hz, x.metin]; }) };
@@ -307,14 +311,16 @@
         if (!j.gitti) throw j.hata || "Doğrudan gönderme kurulu değil. Mesajlar düğmesinden kurabilirsiniz.";
         gittiYaz(gitti().concat(G.map(function (x) { return { kod: x.kod, s: x.s, ix: x.ix, off: x.off, len: x.len, n: x.n, t0: x.t0, t1: x.t1, metin: x.metin, ad: x.ad, sy: x.sy, y: x.y, z: x.z }; })));
         return Promise.all(G.map(function (x) { if (L[x.k] && L[x.k].z === x.z) return sil(x.k); }));   /* bu arada değiştirilen kalır */
-      }).then(function () { ipucu("✓ " + G.length + " düzeltme gönderildi"); zamanla(); }, function (h) { ipucu(typeof h === "string" ? h : "Düzeltmeler gönderilemedi, telefonda duruyor"); zamanla(); })
+      }).then(function () { aksi = 0; tekrar = null; ipucu("✓ " + G.length + " düzeltme gönderildi"); zamanla(); }, function (h) { aksi++; tekrar = G; if (elle || aksi === 1) ipucu(typeof h === "string" ? h : "Düzeltmeler gönderilemedi, telefonda duruyor"); zamanla(); })
       .then(function () { gidiyor = false; if (pen) pen.ciz(); });
   }
   addEventListener("rk-dinle-kapandi", function () { setTimeout(function () { if (!rkDinle.acik() && !pen) gonder(); }, 1500); });
-  addEventListener("online", function () { var H = hepsi(); if (!pen && H.length && Date.now() - H[H.length - 1].z > BEKLE) gonder(); });
+  addEventListener("online", function () { aksi = 0; if (!pen && kalan() <= 0) gonder(); else zamanla(); });
+  /* ekran kararınca saat durabiliyor: giderken hemen, dönünce gecikmişse gönderilir */
+  document.addEventListener("visibilitychange", function () { if (!pen && !aksi && hepsi().length && (document.hidden || kalan() <= 0)) gonder(); });
   depo("readonly", function (s) { return s.getAll(); }).then(function (H) {
     H.forEach(function (x) { L[x.k] = x; }); if (!H.length) return; zamanla();
-    setTimeout(function () { var S = hepsi(); if (!pen && S.length && (!rkDinle.acik() || Date.now() - S[S.length - 1].z > BEKLE)) gonder(); }, 9000);   /* önceki açılıştan kalanlar */
+    setTimeout(function () { var S = hepsi(); if (!pen && S.length && (!rkDinle.acik() || kalan() <= 0)) gonder(); }, 9000);   /* önceki açılıştan kalanlar */
   }).catch(function () {});
 
   fetch("ses/duzeltilen.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : []; }).then(function (H) { if (Array.isArray(H)) DZ = H; }).catch(function () {});
