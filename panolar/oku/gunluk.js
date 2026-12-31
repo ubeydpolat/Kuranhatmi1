@@ -223,6 +223,7 @@
         var cz = Object.keys(CZ).filter(function (id) { var p = String(CZ[id].t || "").split("."); return !msGor[zid(id)] && BUGUN - Math.round(Date.UTC(+p[2], p[1] - 1, +p[0]) / 864e5) <= 30; });
         var g = { op: "duyuruListe", ad: ad, a: a }; if (cz.length) g.cz = cz;
         return fetch(api, { method: "POST", body: JSON.stringify(g), redirect: "follow" }).then(function (r) { return r.json(); }).then(function (j) {
+          if (window.HPMesaj && HPMesaj.sayi && j && j.liste) HPMesaj.sayi(j.liste);
           var L = ((j && j.liste) || []).map(function (x) { return { id: "m:" + x.id, s: "✉️", y: "", alt: x.m, ms: 1 }; });
           if (j && j.cz) {
             cz.forEach(function (id) { if (j.cz.indexOf(id) > -1) L.unshift({ id: zid(id), s: "✅", y: "Talebiniz değerlendirildi", alt: CZ[id].y + "\n\nKatkınız için teşekkürler.", ms: 1 }); else msGor[zid(id)] = BUGUN; });

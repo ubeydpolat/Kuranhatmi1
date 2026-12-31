@@ -30,6 +30,14 @@
       say(); return Y;
     }, function () { throw hataYaz(); });
   }
+  /* gönderilmeyi bekleyenler (mesaj.js: sira); sunucudan gelen listede çıkan burada sayılmaz */
+  var bekler = function (ad, y) { var k = fold(ad); return HPMesaj.sira.bekleyen(function (q) { return q.tur === "y" && (!ad || fold(q.n) === k) && !(y && y.L.some(function (x) { return x.i === q.i; })); }); };
+  /* sıradaki mesaj gitti: yazışma açık olmasa da listeye girer */
+  addEventListener("hp-msj-sira", function (e) {
+    var q = e.detail.x, j = e.detail.j; if (q.tur !== "y" || e.detail.ol !== "gitti") return;
+    var y = bul(q.n); if (!y) { y = { n: q.n, yeni: 0, L: [] }; (Y = Y || []).unshift(y); }
+    if (!y.L.some(function (x) { return !x.g && x.id === j.id; })) y.L.push({ g: 0, id: j.id, i: q.i, t: new Date().toISOString(), m: q.m }); say();
+  });
   var bul = function (ad) { var k = fold(ad); return (Y || []).filter(function (x) { return fold(x.n) === k; })[0] || null; };
 
   var st = document.createElement("style"), BLN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4a2 2 0 0 1 3 0l.5.5a2 2 0 0 1 0 3L8.500 19zM14.500 6l3.500 3.500"/></svg>';
@@ -85,8 +93,8 @@
     function ciz() {
       if (!gv.isConnected) return; var us = gv.scrollTop, C = T.claude(), a = fold(gir.value); l.textContent = "";
       if (!a) l.appendChild(satir(" c" + (C.n ? " yn" : ""), BLN, "Claude", C.y || "Talimat yazın, cevapları okuyun", rozet(C.n), function () { var x = d; x.close(); T.ac(); }));
-      if (!a) (Y || []).forEach(function (y) {
-        var s = y.L[y.L.length - 1]; if (!s) return;
+      if (!a) bekler().filter(function (q, i, L) { return !bul(q.n) && L.findIndex(function (z) { return fold(z.n) === fold(q.n); }) === i; }).map(function (q) { return { n: q.n, yeni: 0, L: [] }; }).concat(Y || []).forEach(function (y) {
+        var b = bekler(y.n, y), q = b[b.length - 1], s = q ? { t: q.t, m: (q.h ? "⚠ Gitmedi: " : "Bekliyor: ") + q.m } : y.L[y.L.length - 1]; if (!s) return;
         l.appendChild(satir(y.yeni ? " yn" : "", esc(y.n.trim().charAt(0).toLocaleUpperCase("tr")), y.n, (s.g ? "" : "Siz: ") + s.m.replace(/\s+/g, " ").slice(0, 120), esc(kisaSaat(s.t)) + rozet(y.yeni), function () { yazisma(y.n, liste); }));
       });
       else {
@@ -99,7 +107,7 @@
     }
     gv.hpCiz = ciz; gir.oninput = function () { ciz(); gv.scrollTop = 0; }; ciz();
     var yenile = function () { return al().then(ciz, function (h) { hata = h; if (!Y) ciz(); }); };
-    yenile(); HPMesaj.tazele(gv, yenile);
+    yenile(); HPMesaj.tazele(gv, yenile); HPMesaj.sira.izle(gv, ciz);
     kisiAl().catch(function (h) { kHata = h; }).then(function () { if (gir.value) ciz(); });
   }
   addEventListener("hp-claude", function () { var g = d && d.querySelector(".gv"); if (g && g.hpCiz) g.hpCiz(); });
@@ -144,11 +152,12 @@
       var m = ta.value.trim(), L = SC.slice(); if (!m || mesgul || !L.length) return;
       if (L.length > 500) { n.textContent = "⚠ Bir seferde en çok 500 kişiye gönderilir."; return; }
       mesgul = true; dugme(); n.textContent = "Gönderiliyor…"; [].forEach.call(S.l.querySelectorAll("button"), function (x) { x.disabled = true; });
-      post({ op: "duyuruGonder", bil: 1, L: L.map(function (ad) { return { n: ad, m: m }; }) }).then(function (j) {
+      var im = JSON.stringify([m, L]); if (im !== toplu.im) { toplu.im = im; toplu.i = Date.now().toString(36) + Math.random().toString(36).slice(2, 12); }   /* bağlantı kopunca aynısı yeniden gönderilirse sunucu ikinci kez yazmaz */
+      post({ op: "duyuruGonder", bil: 1, i: toplu.i, L: L.map(function (ad) { return { n: ad, m: m }; }) }).then(function (j) {
         if (!j || !j.ok) { n.textContent = "⚠ " + hataYaz(j); mesgul = false; if (gv.isConnected) ciz(); return; }
-        SC = []; topluYazi = "";   /* aynı kişilere yanlışlıkla ikinci kez gitmesin */
+        SC = []; topluYazi = toplu.im = "";   /* aynı kişilere yanlışlıkla ikinci kez gitmesin */
         if (!gv.isConnected) return; bitti(L, m, j.bil || 0);
-      }, function () { n.textContent = "⚠ Bağlantı koptu; mesaj gitmiş olabilir. Yeniden göndermeden önce bir kişiye sorun."; mesgul = false; if (gv.isConnected) ciz(); });
+      }, function () { n.textContent = "⚠ Bağlantı koptu. Yeniden Gönder'e basın; giden mesaj ikinci kez gitmez."; mesgul = false; if (gv.isConnected) ciz(); });
     };
   }
   function bitti(L, m, bil) {
@@ -226,9 +235,11 @@
 
   /* ---------- bir kişiyle yazışma ---------- */
   function yazisma(ad, g) {
-    var gv = ekran(ad, "Okuyucuya yazıyorsunuz", g), y = bul(ad), mesgul = false, degis = 0; gv.hpAd = ad;
-    var S = HPMesaj.sohbet(gv, d, esc("Mesaj: " + ad), 3000), ta = S.ta, n = S.n, b = S.g; T.bosalt(ta, n);
-    function ciz() { S.ciz('<p class="yzB">Kendi yazdığınızı silmek için üzerine basılı tutun.</p>' + HPMesaj.balonlar(y ? y.L : [], 0));
+    var gv = ekran(ad, "Okuyucuya yazıyorsunuz", g), y = bul(ad), degis = 0; gv.hpAd = ad;
+    var S = HPMesaj.sohbet(gv, d, esc("Mesaj: " + ad), 3000, { L: HPMesaj.hazir("hazir_yonetici"), f: yolla }), ta = S.ta, n = S.n, b = S.g, V = []; T.bosalt(ta, n);
+    /* V: yazışma, sonunda gönderilmeyi bekleyenler (y.L'nin sıra numaraları değişmez) */
+    function ciz() { V = (y ? y.L : []).concat(bekler(ad, y).map(function (q) { return { g: 0, t: q.t, m: q.m, q: q, hata: q.h }; }));
+      S.ciz('<p class="yzB">Kendi yazdığınızı silmek için üzerine basılı tutun.</p>' + (y || V.length ? HPMesaj.balonlar(V, 0) : ""));
       [].forEach.call(S.l.querySelectorAll(".sesB"), function (k) { var x = y.L[+k.dataset.i]; sesKur(k, x.ses, y.n, x.m, function () { degis++; y.L = y.L.filter(function (z) { return !(z.ses && z.ses.id === x.ses.id); }); n.textContent = "Ses kaydı silindi."; ciz(); say(); }); });
       [].forEach.call(S.l.querySelectorAll(".isrB"), function (k) { isrKur(k, y.L[+k.dataset.i].isr); }); }
     /* yeni mesajlar, silinenler, ulaştı / okudu. degis: sorulurken burada gönderme ya da silme olduysa cevap eskidir, atılır */
@@ -247,10 +258,10 @@
       if (!y || !y.yeni || document.hidden) return; var a = y.n; y.yeni = 0; gorme[a] = 1; say();
       post({ op: "duyuruYazGor", n: ad }).catch(function () {}).then(function () { delete gorme[a]; });
     }
-    if (y) ciz(); else S.ciz('<p class="yzB">Yükleniyor…</p>');
+    if (y || bekler(ad).length) ciz(); else S.ciz('<p class="yzB">Yükleniyor…</p>');
     gor(); var basla = HPMesaj.tazele(gv, yenile); yenile().catch(function (h) { if (!gv.isConnected) return; if (y) n.textContent = "⚠ " + h; else S.ciz('<p class="yzB">' + esc(h) + "</p>"); });
     HPMesaj.basili(S.l, function (i) {
-      var x = y && y.L[i]; if (!x || !x.id || !window.HPEminSil) return;
+      var x = V[i]; if (x && x.q) return HPMesaj.sirdanSil(x.q, n, d); if (!x || !x.id || !window.HPEminSil) return;
       HPEminSil({ b: "Mesaj silinsin mi?", p: "Emin misiniz? " + (x.o ? "Bu mesaj okunmuş; yazışmadan yine de kalkar." : "Karşı taraftan da silinir. Okumadıysa telefonundaki bildirim “Bu mesaj silindi” olur.") }, function () {
         n.textContent = "Siliniyor…";
         post({ op: "duyuruGeriAl", id: x.id, n: ad }).then(function (j) { if (!j || !j.ok) throw hataYaz(j); degis++; y.L = y.L.filter(function (z) { return z.g || z.id !== x.id; }); n.textContent = "Mesaj silindi."; ciz(); say(); })
@@ -258,17 +269,15 @@
       }, d);
     });
     ta.value = taslak[ad] || ""; S.boy(); b.disabled = !ta.value.trim();
-    ta.oninput = function () { taslak[ad] = ta.value; if (ta.value) n.textContent = ""; b.disabled = mesgul || !ta.value.trim(); };
-    b.onclick = function () {
-      var m = ta.value.trim(); if (!m || mesgul) return; mesgul = true; b.disabled = true; n.textContent = "Gönderiliyor…";
-      post({ op: "duyuruGonder", bil: 1, L: [{ n: ad, m: m }] }).then(function (j) {
-        if (!j || !j.ok) { n.textContent = "⚠ " + hataYaz(j); return; }
-        ta.value = taslak[ad] = ""; S.boy(); n.textContent = j.bil ? "✓ Gönderildi, telefonuna bildirim gitti." : "✓ Gönderildi, uygulamayı açınca görecek.";
-        y = bul(ad) || y; if (!y) { y = { n: ad, yeni: 0, L: [] }; } if (!bul(ad)) (Y = Y || []).unshift(y);
-        y.L.forEach(function (x) { delete x.yn; }); if (!y.L.some(function (x) { return !x.g && x.id === j.id; })) y.L.push({ g: 0, id: j.id, t: new Date().toISOString(), m: m });
-        degis++; if (gv.isConnected) ciz(); say(); basla();
-      }, function () { n.textContent = "⚠ Bağlantı koptu; mesaj gitmiş olabilir. Yeniden göndermeden önce pencereyi kapatıp açın."; }).then(function () { mesgul = false; b.disabled = !ta.value.trim(); });
-    };
+    ta.oninput = function () { taslak[ad] = ta.value; if (ta.value) n.textContent = ""; b.disabled = !ta.value.trim(); };
+    function yolla(m) { n.textContent = ""; HPMesaj.sira.ekle({ tur: "y", n: ad, m: m }); ciz(); basla(); }
+    S.l.onclick = HPMesaj.tekrarla(function (i) { return V[i]; });
+    HPMesaj.sira.izle(gv, function (o) {
+      if (o.x.tur !== "y" || fold(o.x.n) !== fold(ad)) return; HPMesaj.siraYazi(o, n);
+      if (o.ol === "gitti") { degis++; y = bul(ad) || y; y.L.forEach(function (x) { delete x.yn; }); basla(); }
+      S.tazeCiz(ciz);
+    });
+    b.onclick = function () { var m = ta.value.trim(); if (!m) return; ta.value = ""; ta.dispatchEvent(new Event("input")); yolla(m); };
   }
 
   function ac(ad) {
