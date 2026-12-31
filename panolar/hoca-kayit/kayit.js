@@ -1,5 +1,5 @@
 /* Hoca kaydı sayfasının programı (ne işe yaradığı index.html'in başında).
-   localStorage hp_hoca: { ad, ya: adı yazılsın mı, iz: izin anı, i: sıradaki ayet } */
+   localStorage hp_hoca: { ad, ya: adı yazılsın mı, iz: izin anı, i: sıradaki ayet, g: bağlantıdaki anahtar, yu: yarım kalan gönderme, son: son gönderilen } */
 (function () {
   "use strict";
   var $ = function (k) { return document.getElementById(k); }, AD = "hp_hoca", KAYNAK = "https://mirrors.quranicaudio.com/everyayah/Husary_Muallim_128kbps/", PARCA = 45e6;   /* tarayıcı 50 MB'tan büyük dosya paylaşmaz */
@@ -113,25 +113,65 @@
     var G = [], g = null; A.forEach(function (x) { var v = V[ka(x)]; if (!v) return; if (!g || g.b + v.m.byteLength > PARCA) G.push(g = { b: 0, L: [] }); g.b += v.m.byteLength; g.L.push([x, v]); });
     return G.map(function (g, s) {
       var o = { ad: H.ad, ya: H.ya ? 1 : 0, iz: H.iz, p: s + 1 + "/" + G.length, L: g.L.map(function (y) { return [y[0][0], y[0][1], y[1].m.byteLength, +y[1].sn.toFixed(2), y[1].hz]; }) };
-      return new File([etiket(o)].concat(g.L.map(function (y) { return y[1].m; })), "Kuran okuyuşu" + (G.length > 1 ? " " + (s + 1) : "") + " (" + g.L.length + " ayet).mp3", { type: "audio/mpeg" });
+      var f = new File([etiket(o)].concat(g.L.map(function (y) { return y[1].m; })), "Kuran okuyuşu" + (G.length > 1 ? " " + (s + 1) : "") + " (" + g.L.length + " ayet).mp3", { type: "audio/mpeg" });
+      f.kac = g.L.length; f.sn = Math.round(g.L.reduce(function (t, y) { return t + y[1].sn; }, 0)); return f;
     });
   }
+  /* Bağlantıdaki anahtar: kayıt uygulamanın içinden yöneticiye gider (seskayit.js'teki yükleme ile aynı sunucu işlemleri). Yarım kalan gönderme H.yu'dan sürer */
+  var API = "https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec", DILIM = 1499904, gider = false;
+  try { var g_ = new URLSearchParams(location.search).get("g"); if (g_) { H.g = g_; yaz(); } } catch (e) {}
+  function bekle(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  function post(g, n) {
+    var k = window.AbortController ? new AbortController() : null, z = k && setTimeout(function () { k.abort(); }, 120000);
+    return fetch(API, { method: "POST", body: JSON.stringify(g), redirect: "follow", signal: k ? k.signal : undefined }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { clearTimeout(z); return j; }, function () {
+      clearTimeout(z); if (n >= 4) throw "İnternet bağlantısı koptu. Yeniden basarsanız kaldığı yerden sürer."; return bekle(1500 * n).then(function () { return post(g, n + 1); }); });
+  }
+  function b64(b) { return new Promise(function (ok, yok) { var r = new FileReader(); r.onload = function () { ok(r.result.slice(r.result.indexOf(",") + 1)); }; r.onerror = function () { yok("Kayıt okunamadı."); }; r.readAsDataURL(b); }); }
+  function yukle(f, il) {
+    var N = Math.ceil(f.size / DILIM), bas = 0, im = f.im;
+    function olmadi(j) { return j && j.error && !/^auth$|işlem|istek/i.test(j.error) ? j.error : "Kayıt şu an gönderilemedi. Biraz sonra yeniden deneyin ya da WhatsApp düğmesini kullanın."; }
+    function basla() {
+      var y = H.yu; if (y && y.im === im && Date.now() - y.t < 5 * 36e5) return Promise.resolve(y);
+      if (++bas > 2) return Promise.reject(olmadi());
+      return post({ op: "duyuruSesBas", hk: H.g, ad: H.ad, b: f.adi, sn: f.sn, n: N, by: f.size }, 1).then(function (j) { if (!j || !j.id) throw olmadi(j); H.yu = { id: j.id, s: j.s, i: 0, im: im, t: Date.now() }; yaz(); return H.yu; });
+    }
+    function yeniden() { H.yu = null; yaz(); return basla().then(parca); }
+    function parca(y) {
+      il(y.i / (N + .3)); if (y.i >= N) return post({ op: "duyuruSesBit", id: y.id, s: y.s }, 1).then(function (j) { if (j && (j.yok || j.eksik)) return yeniden(); if (!j || !j.ok) throw olmadi(j); H.yu = null; yaz(); il(1); });
+      return b64(f.slice(y.i * DILIM, (y.i + 1) * DILIM)).then(function (v) { return post({ op: "duyuruSesParca", id: y.id, s: y.s, i: y.i, v: v }, 1); }).then(function (j) { if (j && j.yok) return yeniden(); if (!j || !j.ok) throw olmadi(j); y.i++; yaz(); return parca(y); });
+    }
+    return basla().then(parca);
+  }
+  function indir(f) { var a = document.createElement("a"), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); not_("Kayıt telefonunuza indirildi. WhatsApp'ta ataş işaretinden “Belge” deyip bu dosyayı seçerek gönderebilirsiniz."); }
+  function not_(t, uy) { $("gnN").textContent = t; $("gnN").classList.toggle("uy", !!uy); }
+  function paylas(f) {
+    if (!(navigator.canShare && navigator.canShare({ files: [f] }))) { indir(f); return; }
+    navigator.share({ files: [f] }).then(function () { not_("Paylaşma ekranı açıldı. Kişiyi seçip WhatsApp'ın gönder okuna da basın. Gitmediyse yeniden deneyin."); }, function (e) { if (!e || e.name !== "AbortError") indir(f); });
+  }
+  function mb(D) { return " (" + Math.max(1, Math.round(D.reduce(function (t, f) { return t + f.size; }, 0) / 1e6)) + " MB)"; }
+  function dugme(t, k, is) { var b = document.createElement("button"); b.type = "button"; b.className = k; b.style.marginTop = "14px"; b.textContent = t; b.onclick = function () { if (!gider) is(b); }; $("gnD").appendChild(b); return b; }
   function gonderAc() {
-    var s = sayi(), D = dosyalar(); $("gnD").textContent = $("gnN").textContent = ""; $("sil").disabled = !s; $("sil").textContent = "Kayıtları sil";
-    $("gnY").textContent = !s ? "Henüz okunmuş ayet yok." : (s === A.length ? "125 ayetin hepsi okundu, Allah razı olsun. " : s + " ayet okundu, " + (A.length - s) + " ayet kaldı. İsterseniz şimdi gönderin, isterseniz hepsi bitince. ") + "Düğmeye basınca telefonun paylaşma ekranı açılır; size bu sayfayı gönderen kişiyi seçin.";
-    D.forEach(function (f, y) {
-      var b = document.createElement("button"); b.type = "button"; b.className = "an"; b.style.marginTop = "14px"; b.textContent = (D.length > 1 ? y + 1 + ". dosyayı gönder" : "Gönder") + " (" + Math.max(1, Math.round(f.size / 1e6)) + " MB)";
-      b.onclick = function () {
-        var in_ = function () { var a = document.createElement("a"), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); $("gnN").textContent = "Kayıt telefonunuza indirildi. WhatsApp'ta ataş işaretinden “Belge” deyip bu dosyayı seçerek gönderebilirsiniz."; };
-        if (!(navigator.canShare && navigator.canShare({ files: [f] }))) { in_(); return; }
-        navigator.share({ files: [f] }).then(function () { $("gnN").textContent = "Paylaşma ekranı açıldı. Gitmediyse yeniden basın. Kayıtlar siz silene kadar telefonunuzda durur."; }, function (e) { if (!e || e.name !== "AbortError") in_(); });
-      }; $("gnD").appendChild(b);
-    }); ac("gonder");
+    var s = sayi(), D = dosyalar(), im = A.map(function (x) { var v = V[ka(x)]; return v ? v.z : ""; }).join(""), gitti = s && H.son && H.son.im === im; $("gnD").textContent = ""; not_(""); $("gnC").hidden = true; $("sil").disabled = !s; $("sil").textContent = "Kayıtları sil";
+    $("gnY").textContent = !s ? "Henüz okunmuş ayet yok." : (s === A.length ? "125 ayetin hepsi okundu, Allah razı olsun. " : s + " ayet okundu, " + (A.length - s) + " ayet kaldı. İsterseniz şimdi gönderin, isterseniz hepsi bitince. ") +
+      (H.g ? "Düğmeye basınca kaydınız adınızla birlikte, bu sayfayı size veren kişiye doğrudan gider. Google Drive'ında durur, başkası açamaz." : "Düğmeye basınca telefonun paylaşma ekranı açılır; size bu sayfayı gönderen kişiyi seçin.");
+    if (s && H.g) {
+      if (gitti) not_("✓ Bu kayıt gönderildi, yeniden göndermeniz gerekmez.");
+      var b = dugme((gitti ? "Yeniden gönder" : "Gönder") + mb(D), "an" + (gitti ? " ik" : ""), function () {
+        gider = true; b.disabled = true; $("gnC").hidden = false; not_("Gönderiliyor, bu sayfayı kapatmayın…"); [].forEach.call(document.querySelectorAll("#gnD button,#sil,#gonder .geri"), function (x) { x.disabled = true; });
+        var y = 0; (function sira() {
+          if (y >= D.length) return Promise.resolve(); var f = D[y]; f.im = im + "#" + y + "#" + f.size; f.adi = "Kur'an okuyuşu, " + f.kac + " ayet" + (D.length > 1 ? ", " + (y + 1) + ". dosya" : "");
+          return yukle(f, function (o) { $("gnC").firstChild.style.width = Math.round(100 * (y + o) / D.length) + "%"; }).then(function () { y++; return sira(); });
+        })().then(function () { gider = false; H.son = { im: im, z: Date.now() }; yaz(); gonderAc(); not_("✓ Kaydınız ulaştı, Allah razı olsun. Yapmanız gereken başka bir şey yok."); }, function (h) { gider = false; gonderAc(); not_(typeof h === "string" ? h : "Gönderilemedi, yeniden deneyin.", 1); })
+          .then(function () { $("sil").disabled = false; document.querySelector("#gonder .geri").disabled = false; });
+      });
+    }
+    D.forEach(function (f, y) { dugme((H.g ? "WhatsApp ile paylaş" : "Gönder") + (D.length > 1 ? ", " + (y + 1) + ". dosya" : "") + mb([f]), "an" + (H.g ? " ik" : ""), function () { paylas(f); }); });
+    ac("gonder");
   }
   $("gon").onclick = gonderAc;
   $("sil").onclick = function () {
     var b = this; if (!b.dataset.e) { b.dataset.e = 1; b.textContent = "Emin misiniz? Silmek için yeniden basın"; setTimeout(function () { delete b.dataset.e; b.textContent = "Kayıtları sil"; }, 5000); return; }
-    delete b.dataset.e; depo("readwrite", function (s) { return s.clear(); }).then(function () { V = {}; i = 0; gonderAc(); $("gnN").textContent = "Kayıtlar silindi."; }, function () { $("gnN").textContent = "Silinemedi, yeniden deneyin."; });
+    delete b.dataset.e; depo("readwrite", function (s) { return s.clear(); }).then(function () { V = {}; i = 0; gonderAc(); not_("Kayıtlar silindi."); }, function () { not_("Silinemedi, yeniden deneyin.", 1); });
   };
 
   /* ---------- giriş ---------- */

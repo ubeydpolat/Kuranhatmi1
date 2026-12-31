@@ -2774,6 +2774,10 @@ const HatimYerAl = (function () {
      Parça parça yüklenir (duyuruSesBas → duyuruSesParca × n → duyuruSesBit), Drive'daki SES_KLASOR'e ses-<id>-<sıra>.mp3 diye yazılır; yalnız dosya sahibi açabilir.
      Hepsi gelince yazışmaya bir satır olur (ses: { sn, n, by, F: dosya numaraları }). Dinleme (duyuruSesAl) yalnız yönetici şifresiyle. Gönderen kendi telefonundan silebilir (duyuruYazSil). 30 gün sonra çöpe gider. */
   const SES_KLASOR = 'Okuyucu ses kayıtları', SES_PARCA = 2200000, SES_BOY = 60e6, SES_GUN = 600e6, SES_HEPSI = 4e9;
+  /* Kur'an okuyuşu kaydı sayfası (hoca-kayit/, 2026-12-31 kullanıcı istedi: hoca WhatsApp'la uğraşmadan göndersin): Gençler listesinde olmayan hocanın kaydı,
+     yalnız kullanıcının verdiği bağlantıdaki anahtarla (?g=…) kabul edilir. Depo herkese açık olduğundan burada anahtarın kendisi değil özeti durur; değişince eski bağlantı gönderemez. */
+  const HOCA_KAPI = '7f1a029549c3c1ebb304b25a7f182668f18e2294b387f23492eee4d5bc5549d3';
+  const hocaMi_ = b => typeof b.hk === 'string' && b.hk.length > 12 && b.hk.length < 60 && ozetHex('hoca|' + b.hk) === HOCA_KAPI;
   function sesKlasor_(olustur) {
     const id = props_().getProperty('klasor_okuses'); if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
     const bul = () => { const it = klasor_().getFoldersByName(SES_KLASOR); while (it.hasNext()) { const x = it.next(); if (!x.isTrashed()) return x; } return null; };
@@ -2795,7 +2799,7 @@ const HatimYerAl = (function () {
     }
     if (b.op === 'duyuruSesBas') {
       const ad = adTemiz(b.ad), a = b.a ? adTemiz(b.a) : '', n = Math.floor(+b.n), by = Math.floor(+b.by); if (ad.length < 2) return { error: 'İsminizi yazın.' };
-      if (!gencBul_(ic, gencOku_(), { ad: ad, a: a })) return { error: 'Bu kayıt buradan gönderilemiyor. “Paylaş”a dokunun.' };   /* yalnız Gençler listesindekiler (kullanıcı, 29.12.2026) */
+      const hoca = hocaMi_(b); if (!hoca && !gencBul_(ic, gencOku_(), { ad: ad, a: a })) return { error: 'Bu kayıt buradan gönderilemiyor. “Paylaş”a dokunun.' };   /* yalnız Gençler listesindekiler (kullanıcı, 29.12.2026) */
       if (!(n >= 1 && n <= 45 && by > 200 && by <= SES_BOY && by <= n * SES_PARCA)) return { error: 'Kayıt gönderilemeyecek kadar uzun. “Paylaş”a dokunun.' };
       const kim = a && hsLow(a) !== hsLow(ad) ? a + ' (' + ad + ')' : ad, g = Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyyMMdd');
       const k1 = 'ss_' + ozetHex(hucreAnahtar_(kim)).slice(0, 24), k2 = 'ss_g_' + g, n1 = +(c.get(k1) || 0), n2 = +(c.get(k2) || 0);
@@ -2803,7 +2807,7 @@ const HatimYerAl = (function () {
       if (n2 + by > SES_GUN || yaziOku_().reduce((s, x) => s + ((x.ses && x.ses.by) || 0), 0) + by > SES_HEPSI) return { error: 'Şu an yer kalmadı. “Paylaş”a dokunun.' };
       c.put(k1, String(n1 + 1), 3600); c.put(k2, String(n2 + by), 21600);
       const id = yeniId(), s = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
-      c.put('ses_' + id, JSON.stringify({ s: ozetHex(s), n: n, by: by, kim: kim, sn: Math.max(0, Math.min(9999, Math.round(+b.sn) || 0)), b: String(b.b || '').replace(/[<>\n]/g, '').slice(0, 80) }), 21600);
+      c.put('ses_' + id, JSON.stringify({ s: ozetHex(s), n: n, by: by, hk: hoca ? 1 : 0, kim: hoca ? kim + ' (hoca kaydı)' : kim, sn: Math.max(0, Math.min(9999, Math.round(+b.sn) || 0)), b: String(b.b || '').replace(/[<>\n]/g, '').slice(0, 80) }), 21600);
       return { ok: true, id: id, s: s };
     }
     const id = String(b.id || ''), s = String(b.s || ''); if (!/^k[a-z0-9]{6,20}$/.test(id) || s.length < 40) return { error: 'Geçersiz istek' };
@@ -2812,7 +2816,7 @@ const HatimYerAl = (function () {
     if (!z || z.s !== ozetHex(s)) return { yok: 1 };
     if (b.op === 'duyuruSesParca') {
       const i = Math.floor(+b.i), v = String(b.v || ''); if (!(i >= 0 && i < z.n) || v.length > SES_PARCA * 4 / 3 + 8) return { error: 'Geçersiz istek' };
-      const y = Utilities.base64Decode(v); if (!y.length || (!i && !((y[0] & 255) === 255 && (y[1] & 224) === 224))) return { error: 'Geçersiz istek' };   /* yalnız mp3 */
+      const y = Utilities.base64Decode(v); if (!y.length || (!i && !((y[0] & 255) === 255 && (y[1] & 224) === 224) && !(z.hk && y[0] === 73 && y[1] === 68 && y[2] === 51))) return { error: 'Geçersiz istek' };   /* yalnız mp3; hoca kaydının başında ID3 etiketi olur */
       const kl = sesKlasor_(true); sesParcalar_(kl, id, i).forEach(f => f.setTrashed(true));   /* yarıda kalıp yeniden gelen parça */
       kl.createFile(Utilities.newBlob(y, 'audio/mpeg', sesAd_(id, i))); return { ok: true };
     }
