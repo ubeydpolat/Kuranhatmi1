@@ -1,4 +1,5 @@
 [{"t": "2026-12-31T14:56", "y": "Hoca ve talebe: hoca ödev verir, talebe okuyup sesini gönderir, hoca dinleyip işaretler", "git": "sinif/"},
+{"t": "2026-12-31T14:55", "y": "Hafız, Ezber ve Kontrol modunda okuduğunuz kayıt bitince gönderilebiliyor", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2026-12-31T14:37", "y": "Kontrol modunda vav harfindeki ve cehennem kelimesindeki yanlış uyarılar düzeltildi", "git": "kuran-oku/?iz=serbest&c=28&s=542"},
 {"t":"2026-12-31T14:14","y":"Kontrol modunda iki yanlış uyarı düzeltildi, sin gibi okunan sad daha iyi yakalanır","git":"kuran-oku/?iz=serbest&c=28&s=542"},
 {"t": "2026-12-31T13:56", "y": "Kontrol modunda \"siz şöyle okudunuz\"dan sonra kendi sesinizin duyulmaması düzeltildi", "git": "kuran-oku/?iz=serbest&c=28&s=542"},

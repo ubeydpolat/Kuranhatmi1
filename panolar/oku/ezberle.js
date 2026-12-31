@@ -12,6 +12,7 @@
   var kok = document.documentElement, HARF = /[ء-يٱ-ۓ]/g, VAR = "ezbG";
   var al = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var S = function (y, d) { return '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" ' + (d ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"') + ">" + y + "</svg>"; };
+  var GON = S('<path d="M21 3 10.500 13.500M21 3l-6.500 18-4-7.500L3 9.500z"/>');
   var DUR = S('<path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/>', 1), OYNAT = S('<path d="M7 4.5v15l12.5-7.5z"/>', 1), BAS = S('<path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.500h4.500"/>'), GEC = S('<path d="M5 5v14l10-7zM17 5h2.200v14H17z"/>', 1),
     GOZ = S('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>'), BIT = S('<path d="M5 12.500l4.500 4.500L19 7.500"/>'), MIK = S('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11.500a7 7 0 0 0 14 0M12 18.500V22"/>');
   /* harf başına saniye: yalnız süre tahmini için (kayıtların boyundan, 31.12.2026) */
@@ -246,7 +247,8 @@
   function son(z, erken) {
     if (erken && !z.i) { bitti(z, true); return ipucu("Ezber modu kapandı"); }
     var n = bitti(z), p = document.createElement("div"), ez = E && E.sec; p.className = "perde ezP emP";
-    p.innerHTML = '<div class="kutu" role="dialog" aria-label="Ezber bitti"><button type="button" class="kp" aria-label="Kapat">✕</button><h3>' + (erken ? "Ezber durduruldu" : "Mâşâallah, bitti") + '</h3><p class="yr"></p>' + (ez ? '<button type="button" class="an" data-i="ezber">' + MIK + "Şimdi ezberden oku</button>" : "") + (n ? '<button type="button" class="an iki" data-i="hata">Takıldığınız yerler (' + n + ")</button>" : "") + (erken ? '<button type="button" class="an iki" data-i="surdur">' + OYNAT + "Kaldığım yerden sürdür</button>" : "") + '<button type="button" class="esk" data-i="bir">Baştan bir daha</button></div>';
+    p.innerHTML = '<div class="kutu" role="dialog" aria-label="Ezber bitti"><button type="button" class="kp" aria-label="Kapat">✕</button><h3>' + (erken ? "Ezber durduruldu" : "Mâşâallah, bitti") + '</h3><p class="yr"></p>' + (ez ? '<button type="button" class="an" data-i="ezber">' + MIK + "Şimdi ezberden oku</button>" : "") + (n ? '<button type="button" class="an iki" data-i="hata">Takıldığınız yerler (' + n + ")</button>" : "") + (erken ? '<button type="button" class="an iki" data-i="surdur">' + OYNAT + "Kaldığım yerden sürdür</button>" : "") + '<button type="button" class="an iki ky" hidden>' + GON + 'Kaydımı gönder</button><button type="button" class="esk" data-i="bir">Baştan bir daha</button></div>';
+    if (z.tk && z.tk.kayit) z.tk.kayit(p.querySelector(".ky"), function () { p.remove(); });
     p.querySelector(".yr").textContent = ara(z.L) + (z.L.length > 1 ? " · " + z.L.length + " ayet" : "");
     p.addEventListener("click", function (e) {
       e.stopPropagation(); if (e.target === p || e.target.closest(".kp")) return p.remove(); var b = e.target.closest("[data-i]"); if (!b) return; var i = b.dataset.i; p.remove();

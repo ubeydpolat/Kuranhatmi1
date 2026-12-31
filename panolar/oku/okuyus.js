@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20261231z", SS = "20261231e", VS = "20261229b", VA = "20261231a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20261231z2", SS = "20261231e", VS = "20261229b", VA = "20261231a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
@@ -413,7 +413,7 @@
     p.querySelector(".sv").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; var s0 = +b.dataset.s; if (s0 === 4) { if (!acik(4)) koy("hp_okuyus_tecvid", "1"); else if (sv === 4) { koy("hp_okuyus_tecvid", null); s0 = 1; } } sv = s0; koy("hp_okuyus_sv", sv); seviye(); if (sonuc) { var y = anlatan; sus(); goster(); if (y) anlatBas(); } };   /* anlatırken bölüme dokunulursa oradan sürer */
     /* kontrol modundan gelince: kayıt penceresine geçiş ve hemen yeni okuyuş */
     if (!acik(sv)) sv = 1;
-    var ISL = o.yeni ? '<div class="isl"><button type="button" data-i="yeni">🎤 Yeni okuyuş</button><button type="button" data-i="pay">Ses kaydım</button></div>' : "";
+    var ISL = o.yeni ? '<div class="isl"><button type="button" data-i="yeni">🎤 Yeni okuyuş</button><button type="button" data-i="pay">Kaydımı gönder</button></div>' : "";
     if (ISL && o.hoca) ISL = '<button type="button" class="an hcG">Hocama gönder</button>' + ISL;   /* ödev okuyuşu (oku/sinif.js) */
     p.addEventListener("click", function (e) { if (e.target.closest(".hcG")) { kapat(); o.hoca(); return; } var b = e.target.closest(".isl button"); if (!b) return; kapat(); o[b.dataset.i](); });
     function olmadi(t) { ic.innerHTML = '<p style="text-align:center">' + t + '</p><button type="button" class="an">Yeniden dene</button>' + ISL; ic.querySelector(".an").onclick = basla; }
@@ -423,7 +423,7 @@
         AYT().then(function (A) { if (bitti) return; AY = A; if (!AY.length) { olmadi("Bu sayfada okunacak yazı bulunamadı."); return; } sonuc = eski; goster(); }).catch(function () { if (!bitti) { olmadi("Sayfa açılamadı. İnternet bağlantınızı denetleyip yeniden deneyin."); ic.querySelector(".an").onclick = function () { basla(null, eski); }; } });
         return;
       }
-      ic.innerHTML = '<p class="oz" role="status">Hazırlanıyor…</p><div class="cb"><i></i></div><p class="sa">Ses telefonunuzdan çıkmaz.</p>';
+      ic.innerHTML = '<p class="oz" role="status">Hazırlanıyor…</p><div class="cb"><i></i></div><p class="sa">Ses, siz göndermedikçe telefonunuzdan çıkmaz.</p>';
       var y = ic.querySelector(".oz"), c = ic.querySelector("i"); sonuc = null;
       Promise.all([AYT(), cozSes(o.ses)]).then(function (z) {
         if (bitti) return; AY = z[0]; if (!AY.length) { olmadi("Bu sayfada okunacak yazı bulunamadı."); return; }
@@ -661,7 +661,7 @@
     seviye(); document.body.appendChild(p);
     if (!calisir()) ic.innerHTML = "<p>Bu kontrol, telefonunuzdaki tarayıcının eski sürümünde çalışmıyor. Tarayıcınızı ya da telefonunuzu güncelleyince kullanabilirsiniz. Kaydınız duruyor.</p>";
     else if (al("hp_okuyus_bil")) basla(null, sakla(KIM));
-    else { ic.innerHTML = uy + '<p style="margin-top:12px">Bakılacak bölümü seçin, sonra başlatın. İlk kullanımda 38 MB iner. Ses telefonunuzdan çıkmaz.</p><button type="button" class="an">Anladım, kontrol et</button>'; ic.querySelector(".an").onclick = function () { koy("hp_okuyus_bil", "1"); basla(); }; }
+    else { ic.innerHTML = uy + '<p style="margin-top:12px">Bakılacak bölümü seçin, sonra başlatın. İlk kullanımda 38 MB iner. Ses, siz göndermedikçe telefonunuzdan çıkmaz.</p><button type="button" class="an">Anladım, kontrol et</button>'; ic.querySelector(".an").onclick = function () { koy("hp_okuyus_bil", "1"); basla(); }; }
   }
 
   /* büyüyen kelime (31.12.2026, kullanıcı istedi: anlatılan kelime yerinden büyüsün, tarif bitince küçülüp yerine dönsün, sonra sayfa öbürüne kaysın).
