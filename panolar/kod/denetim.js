@@ -64,7 +64,7 @@ const sunucu = http.createServer((q, r) => {
   r.writeHead(200, { "content-type": TUR[path.extname(p).slice(1)] || "application/octet-stream" }); fs.createReadStream(p).pipe(r);
 });
 const kitaplar = fs.readdirSync(path.join(PAN, "risale-oku/veri")).filter(f => /^[a-z]+\.json$/.test(f)).map(f => "risale-oku/?k=" + f.slice(0, -5));
-const AC = ["", "oku/", "vakit/", "uygulama/", "gizlilik/", "hoca-kayit/", "kendi-sesim/", "hesaplar/", "evrad/", "evrad/hizb/", "evrad/tesbihat/", "evrad/cevsen/", "risale-oku/"].concat(["yasin", "sabah", "ogle", "ikindi", "aksam", "yatsi", "dualar"].map(t => "kuran-oku/?iz=serbest&ts=" + t)).concat(kitaplar, Array.from({ length: 30 }, (_, i) => "kuran-oku/?c=" + (i + 1)));
+const AC = ["", "oku/", "vakit/", "uygulama/", "gizlilik/", "hoca-kayit/", "kendi-sesim/", "sinif/", "hesaplar/", "evrad/", "evrad/hizb/", "evrad/tesbihat/", "evrad/cevsen/", "risale-oku/"].concat(["yasin", "sabah", "ogle", "ikindi", "aksam", "yatsi", "dualar"].map(t => "kuran-oku/?iz=serbest&ts=" + t)).concat(kitaplar, Array.from({ length: 30 }, (_, i) => "kuran-oku/?c=" + (i + 1)));
 const PANO = ["", "kuran/", "ucaylar/", "cevsen/", "ortak/", "mubarek/"];   /* yönetici panoları: önce veri gelmeden, sonra ornek.js'in uydurma verisiyle dolu açılır */
 const YONETICI = ["risale-oku/?k=sozler", "risale-oku/?k=ossozler", "kuran-oku/?c=1", "kuran-oku/?iz=serbest&ts=sabah", "evrad/hizb/"];   /* yönetici olarak açılan kitap sayfaları: Mesajlar ve Claude penceresi (yonetDene) */
 const BAS = ["oku/", "risale-oku/?k=sozler", "kuran-oku/?c=1", "evrad/", "evrad/hizb/", "kuran-oku/?iz=serbest&ts=sabah", "evrad/cevsen/", "kuran-oku/?iz=serbest&hz=3"];

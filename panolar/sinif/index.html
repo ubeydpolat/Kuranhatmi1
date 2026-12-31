@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<script src="../oku/hata.js?v=20261225a"></script>
+<script src="../oku/titre.js?v=20261227a"></script>
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
+<!-- Hoca ve talebe (2026-12-31, kullanıcı istedi). Hoca, yöneticinin gönderdiği bağlantıyla (?d=…) sınıfını açar; talebe hocanın bağlantısıyla (?k=…) adını yazıp katılır,
+     hoca kabul edince bağlanır. Hoca ödev verir, talebe Kur'an sayfasından okuyup gönderir (oku/sinif.js, oku/seskayit.js), hoca dinleyip yanlışları işaretler.
+     Program: sinif.js · sunucu: Hatimyeral.gs sinif_ (kimin neyi görebileceğini sunucu denetler). -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3d2e">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="../ikon/okuma-192.png">
+<link rel="manifest" href="../oku/manifest.webmanifest">
+<title>Hoca ve talebe</title>
+<style>
+@font-face{font-family:"KuranYazi";src:url("../kuran-oku/scheherazade.woff2") format("woff2");font-display:swap}
+:root{color-scheme:light;--bg:#fff7ee;--kart:#fffdf8;--ink:#1d2a24;--soft:#5d5340;--yesil:#0f3d2e;--cizgi:#e3cfa9;--altin:#c9a24a;--kir:#b3261e;--vurgu:#17483a;--card:var(--kart);--line:var(--cizgi);--dB:#fbf0d6;--dY:#245e4a;--sayfa:#fffdf5;--yazirenk:#1d2a24}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1b2a40;--kart:#26374f;--ink:#f3ead8;--soft:#c9c3b2;--cizgi:#3c5272;--kir:#ffb4ab;--vurgu:#f3d68a;--dB:#36493a;--dY:#f3e3b5;--sayfa:#22324a;--yazirenk:#f3ead8}
+*{box-sizing:border-box;margin:0;min-width:0}[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:none;text-size-adjust:none}
+body{min-height:100dvh;color:var(--ink);font:17px/1.5 system-ui,Roboto,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+.en{width:100%;max-width:680px;margin:0 auto}
+header{position:sticky;top:0;z-index:5;background:var(--yesil);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 14px 10px 4px}
+.sr{display:flex;align-items:center;gap:4px}h1{flex:1;font-size:1.15rem;line-height:1.25;overflow-wrap:anywhere}h1 small{display:block;font-weight:400;font-size:.88rem;color:#d5e6dc}
+#geri{width:48px;height:48px;border:0;background:none;color:#fff;font-size:1.7rem;line-height:1}
+main{padding:16px 14px calc(40px + env(safe-area-inset-bottom))}
+.se{display:flex;margin:0 0 16px;padding:3px;border:1.5px solid var(--altin);border-radius:99px}.se button{flex:1;min-height:44px;padding:0 4px;border:0;border-radius:99px;background:none;font-weight:700}.se [aria-pressed=true]{background:var(--altin);color:#1d2a24}
+h2{font-size:1.02rem;margin:20px 2px 8px}h2:first-child{margin-top:0}
+.sa{color:var(--soft);font-size:.93rem}.or{text-align:center}main>p,section>p,#sn>.sa{margin:0 2px 12px}
+.an,.ik{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin:0 0 10px;padding:8px 16px;border:2px solid var(--altin);border-radius:16px;background:var(--altin);color:#1d2a24;font-weight:800;text-align:center}
+.ik{min-height:46px;border-width:1.5px;border-color:var(--cizgi);background:none;color:inherit;font-weight:700}.an:disabled,.ik:disabled{opacity:.55}.kr{color:var(--kir)}
+.ls{list-style:none;padding:0;margin:0 0 14px;border:1.5px solid var(--cizgi);border-radius:16px;background:var(--kart);overflow:hidden}.ls>li+li{border-top:1px solid var(--cizgi)}
+.st{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:9px 14px;border:0;background:none;text-align:left}.st>span:first-child{flex:1}.st b,.st small{display:block;overflow-wrap:anywhere}.st small{color:var(--soft);font-size:.88rem;line-height:1.35}
+.et{flex:none;padding:3px 10px;border-radius:99px;background:var(--dB);color:var(--dY);font-weight:700;font-size:.84rem;white-space:nowrap}.et.y{background:#1f7a4d;color:#fff}.et.t{background:#8a4b00;color:#fff}
+.ku{padding:14px;border:1.5px solid var(--altin);border-radius:16px;background:var(--kart);margin:0 0 14px}.ku p{margin:0 0 10px}.ku>:last-child{margin-bottom:0}
+.ikl{display:flex;gap:8px;flex-wrap:wrap}.ikl button{flex:1 1 40%;margin:0}
+label.al{display:block;font-weight:700;margin:0 0 14px}label.al input,label.al select,label.al textarea,textarea.nt{display:block;width:100%;min-height:48px;margin-top:4px;padding:9px 12px;border:1.5px solid var(--cizgi);border-radius:12px;background:var(--kart);font-weight:500}
+textarea{resize:vertical}.yan{display:flex;gap:10px}.yan label{flex:1}
+fieldset{border:0;padding:0;margin:0 0 14px}legend{padding:0;font-weight:700;margin-bottom:4px}
+.cp{display:flex;flex-wrap:wrap;gap:8px}.cp button{min-height:44px;padding:4px 15px;border:1.5px solid var(--cizgi);border-radius:22px;background:var(--kart);font-weight:600}.cp [aria-pressed=true]{background:var(--dY);border-color:var(--dY);color:var(--dB)}
+.on{display:flex;gap:12px;align-items:flex-start;margin:0 0 14px;font-size:.95rem}.on input{flex:none;width:24px;height:24px;margin:1px 0 0;accent-color:#b8892d}.on a{color:inherit}
+.ht{color:var(--kir);font-weight:700;margin:0 2px 12px}.ht:empty{display:none}
+/* okuyuş */
+.ca{position:sticky;top:calc(env(safe-area-inset-top) + 66px);z-index:4;display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:6px 14px 6px 6px;border:1.5px solid var(--altin);border-radius:99px;background:var(--dB);color:var(--dY)}
+.ca button{flex:none;display:grid;place-items:center;width:46px;height:46px;border:0;border-radius:50%;background:var(--altin);color:#1d2a24}.ca svg{width:22px;height:22px}.ca input{flex:1;accent-color:#b8892d;height:34px}.ca time{font-variant-numeric:tabular-nums;font-weight:700}
+.bo{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 10px}.bo button{min-height:50px;padding:3px 2px;border:1.5px solid var(--r);border-radius:12px;background:none;font-weight:700;font-size:.84rem;line-height:1.2}.bo b{display:block;font-size:1.1rem;color:var(--r)}.bo [aria-pressed=false]{opacity:.5;border-style:dashed}
+.bo.okyP{display:grid}.metin.okyP{display:block}
+.okyP .mt button.cl{background:rgba(224,168,30,.38)}.okyP .mt button.se1{outline:3px solid #e0a81e;outline-offset:1px}.okyP .mt button.v{border-bottom-color:var(--kir)}.okyP .mt button.kr{border-bottom-color:transparent;color:inherit}
+#ac{position:sticky;bottom:0;z-index:4;margin:0 -14px 12px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-top:2px solid var(--altin);background:var(--kart);box-shadow:0 -4px 16px rgba(0,0,0,.18);max-height:62vh;overflow:auto}
+#ac .kl{flex:1;direction:rtl;text-align:center;font:400 2rem/1.6 OkNur,KuranYazi,serif}#ac .us{display:flex;align-items:center;gap:6px}#ac .us button{flex:none;width:46px;height:46px;border:1.5px solid var(--cizgi);border-radius:50%;background:none;font-size:1.3rem;line-height:1}#ac .us button:disabled{opacity:.3}
+#ac p{margin:6px 2px}#ac .ikl{margin:6px 0 10px}#ac .ikl .ik[aria-pressed=true]{background:var(--dY);border-color:var(--dY);color:var(--dB)}#ac .ci{display:inline-block;padding:1px 9px;border-radius:9px;color:var(--r);background:var(--z);font-weight:700;font-size:.86rem}#ac input{width:100%;min-height:46px;margin-top:8px;padding:8px 12px;border:1.5px solid var(--cizgi);border-radius:12px;background:var(--bg)}
+</style>
+</head>
+<body>
+<header><div class="en sr"><button type="button" id="geri" aria-label="Geri">‹</button><h1 id="bas">Hoca ve talebe</h1></div></header>
+<main class="en" id="ic"><p class="or" role="status">Açılıyor…</p></main>
+<script src="../oku/sinif.js?v=20261231a"></script>
+<script src="../oku/okuyus.js?v=20261231z2"></script>
+<script src="sinif.js?v=20261231a"></script>
+</body>
+</html>

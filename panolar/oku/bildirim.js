@@ -744,6 +744,7 @@
     if (window.HPSor) HPSor.menu(ic, P.kapa, satir);   /* grup sorumlusu cihazı: kendi hatmi (sorumlu.js) */   /* yönetici cihazı: 🗂 Panolar (yonetici.js) */
     ic.appendChild(satir("🔔", "Bildirimler", null, bildirimPanel));
     ic.appendChild(satir("📊", "Okuma geçmişi", null, gecmisPanel));
+    if (window.HPSinif) HPSinif.menu(ic, satir);   /* 🎓 hoca ve talebe (sinif.js) */
     if (window.HPAile) HPAile.menu(ic, satir);   /* 👨‍👩‍👧 ebeveynin çocuğunun okumasını görmesi (aile.js) */
     /* Takvim ve çizelge birer satır: tek hatim varsa doğrudan açılır, birden çoksa hatim seçtirilir.
        Hesaplarından başkalarına (maiyetindekilere) yer verenlerde, o kişilerin çizelge/takvimi de aynı listelerde

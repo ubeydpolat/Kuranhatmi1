@@ -567,6 +567,7 @@ HPTon.uygula();
   /* Kitap okuması (?iz=serbest): okuma yerleri ekranındaki Kur'an-ı Kerîm / Hizbü'l-Hakaik kitaplarından açılır.
      Hatim takibine girmez; kaldığı yer ve işaretler hatim okumalarından ayrı saklanır, birden çok adlı işaret konabilir. */
   var SERB = IZ === "serbest";
+  var ODEV = q.has("odev");   /* hocanın verdiği ödev (oku/sinif.js): kitaptaki kaldığı yer değişmez */
   /* Hizbü'l-Hakaik bütün bölüm (?tum=1): ikiye bölünen yerler (Cevşen, E. Kudsiye, D. Nur, M. Kur'an, H. Hülasa) tek parça */
   /* "Şimdi oku" ile gelindiyse (Üç Aylar) yeni alınan yerin başı: p<sayfa> ya da s<sure>; adreste kalmaz */
   var YENIY = (/^([ps])(\d{1,3})$/.exec(q.get("ya") || "") || []).slice(1);
@@ -1366,7 +1367,7 @@ HPTon.uygula();
     return L.length ? +L[L.length - 1].dataset.v : 0;
   }
   function yerKaydet() {
-    if (!oynadi || (TK && TK.bitti())) return; var v = ustAyet(); if (v && YERK) { LS.set(YERK, v); LS.set(YERK + "_ad", ayAdi(v));
+    if (!oynadi || ODEV || (TK && TK.bitti())) return; var v = ustAyet(); if (v && YERK) { LS.set(YERK, v); LS.set(YERK + "_ad", ayAdi(v));
       /* ekranın nasıl bırakıldığı: ayetin başlığa göre konumu (dönüşte aynı görünüm) */
       LS.set(YERK + "_t", String(Date.now()));
       var ae = ayEl(v); LS.set(YERK + "_o", ae ? String(Math.round((window.koUst ? window.koUst() : 120) - ae.getBoundingClientRect().top)) : "");
@@ -2124,7 +2125,7 @@ HPTon.uygula();
 
   function yukle(c) {
     if ($("body > .devam")) $("#devam").remove();
-    EK = OE = null; C = c; LS.set(KP + "cuz", c);
+    EK = OE = null; C = c; if (!ODEV) LS.set(KP + "cuz", c);
     $("#bas").textContent = (IZAD ? IZAD + " · " : "") + c + ". Cüz";
     document.title = c + ". Cüz – Kur'an-ı Kerîm";
     $("#icerik").innerHTML = '<div class="yuk">' + c + '. cüz yükleniyor…</div>';
@@ -2277,7 +2278,7 @@ HPTon.uygula();
   }
   /* Okuyucu eklenen cüze geçti (ya da öncekine döndü) */
   function cuzGec(c) {
-    C = c; LS.set(KP + "cuz", c); YERK = KP + "yer_c" + C; ISK = KP + "isaret_c" + C;
+    C = c; if (!ODEV) LS.set(KP + "cuz", c); YERK = KP + "yer_c" + C; ISK = KP + "isaret_c" + C;
     $("#bas").textContent = (IZAD ? IZAD + " · " : "") + c + ". Cüz"; document.title = c + ". Cüz – Kur'an-ı Kerîm";
     q.set("c", c); q.delete("s"); try { history.replaceState(history.state, "", "?" + q.toString()); } catch (e) {}
   }
@@ -4541,15 +4542,16 @@ HPTon.uygula();
 </script>
 <script src="../oku/sure.js?v=20261229a"></script>
 <script src="../oku/takip.js?v=20261231a"></script>
-<script src="../oku/aile.js?v=20261226b"></script>
+<script src="../oku/aile.js?v=20261231a"></script>
 <script src="../oku/silsor.js?v=20261231t"></script>
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261231a";document.body.appendChild(tls)}}catch(e){}</script>
-<script src="../oku/bildirim.js?v=20261231a"></script>
+<script src="../oku/bildirim.js?v=20261231b"></script>
 <script src="dinle.js?v=20261231t"></script>
 <script src="takip.js?v=20261231c"></script>
-<script src="../oku/ezber.js?v=20261231y"></script>
+<script src="../oku/sinif.js?v=20261231a"></script>
+<script src="../oku/ezber.js?v=20261231z2"></script>
 <script src="../oku/ezberle.js?v=20261231b"></script>
-<script src="../oku/seskayit.js?v=20261231y"></script>
+<script src="../oku/seskayit.js?v=20261231z2"></script>
 <script src="../oku/guncel.js?v=20261229y"></script>
 </body>
 </html>

@@ -232,6 +232,7 @@
     ic.innerHTML = "<p>Anne ya da baba, çocuğunun ne kadar okuduğunu kendi telefonundan görebilir. Önce çocuğun telefonundan kod alınır, sonra bu kod ebeveynin telefonuna yazılır.</p>";
     ic.appendChild(dugme("Ben ebeveynim<small>Çocuğumun kodunu yazacağım</small>", yeni(baglaPanel)));
     ic.appendChild(dugme("Okumamı ailemle paylaş<small>Bu telefon çocuğun; kod alacağım</small>", yeni(kodPanel)));
+    if (window.HPSinif && !HPSinif.var_()) ic.appendChild(dugme("Hocamın sınıfına katıl<small>Hocanızın gönderdiği bağlantıyla</small>", HPSinif.ac, 1));
   }
 
   /* çocuğun telefonu: kod */

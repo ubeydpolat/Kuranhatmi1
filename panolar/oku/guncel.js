@@ -23,7 +23,7 @@
   var YON = false; try { YON = !!localStorage.getItem("hp_key"); } catch (e) {}
   if (PANO && !YON) return;
   /* satırlardaki "Oraya git" düğmesi */
-  if (YON && ben && ben.src && !ANA && !window.HPGit) { var gs = document.createElement("script"); gs.src = new URL("git.js?v=20261231b", ben.src).href; document.head.appendChild(gs); }
+  if (YON && ben && ben.src && !ANA && !window.HPGit) { var gs = document.createElement("script"); gs.src = new URL("git.js?v=20261231c", ben.src).href; document.head.appendChild(gs); }
   var SAYFA = location.href.split(/[?#]/)[0], K = "hp_guncel_" + location.pathname;
   var temel = null, ekTemel = null, ekSaat = 0, sayfaSaat = Date.parse(document.lastModified) || 0, sonBak = 0, suruyor = false, sonraki = 0, dokundu = false, sonDokunma = 0, gizlendi = 0, dondu = 0, ayrilik = 0, hazir = false;
   ["touchstart", "pointerdown", "keydown", "wheel"].forEach(function (o) { addEventListener(o, function () { dokundu = true; sonDokunma = Date.now(); }, { passive: true, capture: true }); });
