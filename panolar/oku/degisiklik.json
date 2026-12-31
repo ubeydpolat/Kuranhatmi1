@@ -1,4 +1,5 @@
-[{"t": "2026-12-31T09:00", "y": "Mesnevî-i Nuriye'nin tamamı sesli: Dinle düğmesiyle, Latince ve Osmanlıca", "git": "risale-oku/?k=mesnevi&s=5"},
+[{"t":"2026-12-31T09:07","y":"Risale dinlerken yanlış okunan kelimeye basılı tutup okunuşunu düzeltme","git":"risale-oku/?k=sozler&oz=dinle"},
+{"t": "2026-12-31T09:00", "y": "Mesnevî-i Nuriye'nin tamamı sesli: Dinle düğmesiyle, Latince ve Osmanlıca", "git": "risale-oku/?k=mesnevi&s=5"},
 {"t": "2026-12-31T08:51", "y": "Kontrol modu: üstteki başlıklar sayfanın üst satırını örtmüyor; dinleme düğmeleri iki sırada üçer", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2026-12-31T08:13", "y": "Maliye: öneri varken Uyarılar kutusu kehribar renkte, öneri yokken eskisi gibi sakin"},
 {"t": "2026-12-31T08:07", "y": "Maliye: grafik penceresinde fiyatın sağında yenileme düğmesi, pencere kapanmadan günceller"},
