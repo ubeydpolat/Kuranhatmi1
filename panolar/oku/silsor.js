@@ -57,7 +57,7 @@
       e.stopPropagation(); if (!basildi && e.detail) return;
       var b = e.target.closest("button"); if (b && (b.dataset.sek || b.dataset.r)) return d.sec(b);
       if (b && b.disabled) return;
-      if (b && b.dataset.t) { d.basilan = b; bitir(); } else if (b || e.target === d) { kapa(); if (b && b.dataset.e) d.ek(); if (b && b.dataset.z) d.ez(); if (b && b.dataset.y) d.ezl(); }
+      if (b && b.dataset.t) { d.basilan = b; bitir(); } else if (b || e.target === d) { kapa(); if (b && b.dataset.e) d.ek(); if (b && b.dataset.z) d.ez(); }
     };
     d.onkeydown = function (e) { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); if (!d.querySelector("[data-t]").disabled) bitir(); } };
     document.addEventListener("keydown", tus); if (vv) vv.addEventListener("resize", klavye);
@@ -96,7 +96,7 @@
       '<label class="adK"><input maxlength="30" enterkeyhint="done" aria-label="İşaret adı">' + KALEM + '</label><small class="acik"></small>' +
       (L.length ? '<div class="liste" role="radiogroup">' + satirlar(L) + "</div>" : "") +
       '<span><button type="button">Vazgeç</button><button type="button" class="k" data-t="1"></button></span>' +
-      (o.dinle ? '<span style="margin-top:8px"><button type="button" data-e="1">🎧 Buradan dinle</button></span>' : "") + (o.ezber ? '<span style="margin-top:8px"><button type="button" data-z="1">🎙 Buradan ezbere oku</button></span>' : "") + (o.ezberle ? '<span style="margin-top:8px"><button type="button" data-y="1">🔁 Buradan ezberle</button></span>' : ""), "İşaret ekle", function () {
+      (o.dinle ? '<span style="margin-top:8px"><button type="button" data-e="1">🎧 Buradan dinle</button></span>' : "") + (o.modlar ? '<span style="margin-top:8px"><button type="button" data-z="1">🎙 Okuma modları</button></span>' : ""), "İşaret ekle", function () {
         var x = L[sec[sek]];
         if (sek === "tasi") o.tasi(x.x); else o.kaydet(inp.value.trim(), o.dolu ? x.x : null);
       });
@@ -118,7 +118,7 @@
       kay.textContent = tasi ? "Taşı" : o.dolu ? "Sil ve kaydet" : "Kaydet";
       kay.disabled = (tasi || !!o.dolu) && secili < 0;
     }
-    d.ek = o.dinle; d.ez = o.ezber; d.ezl = o.ezberle;
+    d.ek = o.dinle; d.ez = o.modlar;
     d.sec = function (b) { if (b.dataset.sek) sek = b.dataset.sek; else sec[sek] = +b.dataset.r; ciz(); };
     ciz();
   };
