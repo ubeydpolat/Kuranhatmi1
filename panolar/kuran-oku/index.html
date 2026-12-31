@@ -1975,11 +1975,13 @@ HPTon.uygula();
         (HZB.ozel ? '<button class="d acik" data-i="bol0" type="button">↺ Bölmeyi ilk hâline döndür</button>' : "") : "") +
       (window.koDinle && v % 1000 ? '<button class="d acik" data-i="dinle" type="button">🎧 Buradan dinle</button>' : "") +
       (window.HPEzber && HPEzber.sec && v % 1000 >= 1 ? '<button class="d acik" data-i="ezber" type="button">🎙 Buradan ezbere oku</button>' : "") +
+      (window.koEzberle && v % 1000 >= 1 ? '<button class="d acik" data-i="ezberle" type="button">🔁 Buradan ezberle</button>' : "") +
       '<button class="d acik" data-i="x" type="button">Vazgeç</button></div>';
     d.onclick = function (e) {
       var b = e.target.closest("button"); if (e.target === d) return d.remove(); if (!b) return; d.remove();
       if (b.dataset.i === "dinle") koDinle.basla(a);
       else if (b.dataset.i === "ezber") HPEzber.basla(a);
+      else if (b.dataset.i === "ezberle") koEzberle.ac(a);
       else if (b.dataset.i === "koy") { var eskiP = eski && isaretSayfa(eski); LS.set(ISK, v); isaretCiz(); if (eski) isaretYol(ayAdi(v), eskiP, isaretSayfa(v)); if (SERB && HZ) { var sf = a.closest(".sayfa"); LS.set("hz_serbest_isaret", JSON.stringify({ hz: HZ, tum: TUM ? 1 : 0, v: v, ad: HZ_SIMDI, p: sf ? +sf.dataset.p : 0, t: Date.now() })); }
         if (TS) { var st = a.closest(".sayfa"); LS.set("ts_serbest_isaret", JSON.stringify({ ts: TS, v: v, ad: TS_AD, p: st ? +st.dataset.p : 0, t: Date.now() })); }
         if (SERB && HKQ) { var sk = a.closest(".sayfa"); LS.set("hk_serbest_isaret", JSON.stringify({ hk: HKQ, v: v, ad: ayAdi(v), p: sk ? +sk.dataset.p : 0, t: Date.now() })); } }
@@ -2007,7 +2009,7 @@ HPTon.uygula();
       var y = { v: v, c: (sf && +sf.dataset.c) || C, ad: ad || yer, yer: yer, p: sf ? +sf.dataset.p : 0, t: Date.now() }; if (tasindi && cikan.an) { y.an = cikan.an; y.no = cikan.no || cikan.t; }   /* ana ekrandaki işaret taşınınca orada kalır */
       L2.push(y); isYaz(L2); isaretCiz(); if (!tasindi || !isaretYol(ad || yer, cikan.p, sf ? +sf.dataset.p : 0)) ipucu(soz);
     };
-    HPIsaretSor({ baslik: yer + (v % 1 || v % 1000 === 0 ? "" : ". ayet"), ornek: "İşaret adı (ör. Cuma Kehf)", dinle: window.koDinle && v % 1000 ? function () { koDinle.basla(a); } : null, ezber: window.HPEzber && HPEzber.sec && v % 1000 >= 1 ? function () { HPEzber.basla(a); } : null, dolu: L.length >= HPIsaretSon,
+    HPIsaretSor({ baslik: yer + (v % 1 || v % 1000 === 0 ? "" : ". ayet"), ornek: "İşaret adı (ör. Cuma Kehf)", dinle: window.koDinle && v % 1000 ? function () { koDinle.basla(a); } : null, ezber: window.HPEzber && HPEzber.sec && v % 1000 >= 1 ? function () { HPEzber.basla(a); } : null, ezberle: window.koEzberle && v % 1000 >= 1 ? function () { koEzberle.ac(a); } : null, dolu: L.length >= HPIsaretSon,
       liste: L.slice().reverse().map(function (x) { return { x: x, ad: x.ad, alt: x.ad !== x.yer ? x.yer : "Sayfa " + x.p }; }),
       kaydet: function (ad, yerine) { yaz(yerine, ad, "İşaret eklendi"); },
       /* kullanıcının verdiği isim kalır; sure ismi yeni yere göre değişir */
@@ -3429,7 +3431,7 @@ HPTon.uygula();
      hks (sıra) ve hkm (yıl-ay) ile başlığa dokununca ayın listesi açılır. */
   var HKQ = parseInt(q.get("hk") || "", 10), HKP = parseInt(q.get("hkp") || "30", 10); if (!(HKQ >= 1 && HKQ <= 30)) HKQ = 0; if (!(HKP >= 28 && HKP <= 30)) HKP = 30;
   /* Hafızdan dinleme (dinle.js): yalnız ayetlerin mushaftaki numarasıyla dizildiği okumalarda. ekle: sonraki cüzün sayfalarını ister, gelecekse true */
-  if (!HZ && !TS && !HKQ) window.koAyet = { ad: ayAdi, ekle: function () { if (!EK || EK.c >= 30 && EK.n >= EK.gr.length) return false; ekBak(true); return true; } };
+  if (!HZ && !TS && !HKQ) window.koAyet = { ad: ayAdi, uzar: function () { return !!EK; }, sure: function (s) { return SURE && SURE[s] ? SURE[s].tr : ""; }, ekle: function () { if (!EK || EK.c >= 30 && EK.n >= EK.gr.length) return false; ekBak(true); return true; } };
   var hkOlc = null;   /* okuma ölçümü: okunan Hizbü'l-Kur'an yeri */
   function yukleHK() {
     var ad = "Hizbü'l-Kur'an"; $("#bas").textContent = HKQ + ". bölüm"; document.title = HKQ + ". bölüm · " + ad;
@@ -4108,7 +4110,7 @@ HPTon.uygula();
       var AN = "hp_yon_bilgi_k", n = 0;
       try { if (localStorage.getItem(AN) || localStorage.getItem("hp_cevir_yan") === "0" || self !== top) return; } catch (e) { return; }
       var bak = function () {
-        if (!document.querySelector("#icerik .sayfa") || document.querySelector(".perde, .tkrMod, .kutla")) { if (++n < 60) setTimeout(bak, 1000); return; }
+        if (!document.querySelector("#icerik .sayfa") || document.querySelector(".perde, .tkrMod, .kutla, .ezA")) { if (++n < 60) setTimeout(bak, 1000); return; }
         var p = document.createElement("div"), son = SAGA ? "sağa" : "sola", on = SAGA ? "sola" : "sağa", sb = document.getElementById("sayfaB"); p.className = "perde yonP";
         p.innerHTML = '<div class="kutu" role="dialog" aria-modal="true" aria-label="Sayfa nasıl çevrilir"><h3>Sayfa nasıl çevrilir?</h3>' +
           (satKay() ? '<div class="yonR"><i class="yonD">↕</i><div><b>Satır satır</b>Yukarı-aşağı kaydırın.</div></div>' : "") +
@@ -4540,12 +4542,13 @@ HPTon.uygula();
 <script src="../oku/sure.js?v=20261229a"></script>
 <script src="../oku/takip.js?v=20261231a"></script>
 <script src="../oku/aile.js?v=20261226b"></script>
-<script src="../oku/silsor.js?v=20261230b"></script>
+<script src="../oku/silsor.js?v=20261231t"></script>
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261231a";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/bildirim.js?v=20261231a"></script>
-<script src="dinle.js?v=20261230b"></script>
+<script src="dinle.js?v=20261231t"></script>
 <script src="takip.js?v=20261231c"></script>
-<script src="../oku/ezber.js?v=20261231s"></script>
+<script src="../oku/ezber.js?v=20261231t"></script>
+<script src="../oku/ezberle.js?v=20261231a"></script>
 <script src="../oku/seskayit.js?v=20261231s"></script>
 <script src="../oku/guncel.js?v=20261229y"></script>
 </body>

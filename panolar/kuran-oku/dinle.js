@@ -51,8 +51,8 @@
 
   /* ---------- sûre kaydı ---------- */
   var ZM = {};
-  function zaman(s) {
-    var k = okuyus().id + "/" + s;
+  function zaman(s, id) {
+    var k = (id || okuyus().id) + "/" + s;
     return ZM[k] || (ZM[k] = fetch(API + "chapter_recitations/" + k + "?segments=true").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
       var T = {}; j.audio_file.timestamps.forEach(function (t) { T[+t.verse_key.split(":")[1]] = [t.timestamp_from / 1000, t.timestamp_to / 1000]; });
       return { s: s, u: j.audio_file.audio_url, T: T };
@@ -77,16 +77,16 @@
     [].forEach.call(document.querySelectorAll(".ay.hfz"), function (x) { if (x !== e && x !== b) x.classList.remove("hfz"); }); [e, b].forEach(function (x) { if (x) x.classList.add("hfz"); });
   }
   /* Okunan satır ekrandan çıkınca sayfa kayar. Uzun ayette satır, geçen süreden tahmin edilir. Okuyucu kendisi gezinirken 6 sn beklenir */
-  function goster() {
-    if (!simdi || !simdi.isConnected || Date.now() - elle < 6000 || document.querySelector(".perde, .silS, .tkrMod") || window.koBos && !koBos()) return;
-    var R = [].filter.call(simdi.getClientRects(), function (r) { return r.width > 2; }); if (!R.length) return;
-    var top = 0, gec = oran(), r = R[0]; R.forEach(function (x) { top += x.width; });
+  function goster(e, gec, alt) {   /* e, gec (0-1), alt (alttaki çubuğun boyu): Ezber modu (oku/ezberle.js) verir */
+    e = e || simdi; if (!e || !e.isConnected || Date.now() - elle < 6000 || document.querySelector(".perde, .silS, .tkrMod") || window.koBos && !koBos()) return;
+    var R = [].filter.call(e.getClientRects(), function (r) { return r.width > 2; }); if (!R.length) return;
+    var top = 0, r = R[0]; if (gec == null) gec = oran(); R.forEach(function (x) { top += x.width; });
     for (var i = 0, t = 0; i < R.length; i++) { t += R[i].width; r = R[i]; if (t >= gec * top) break; }
-    var ust = window.koUst ? koUst() : 100, tam = document.documentElement.classList.contains("tamS"), sf = simdi.closest(".sayfa");
+    var ust = window.koUst ? koUst() : 100, tam = document.documentElement.classList.contains("tamS"), sf = e.closest(".sayfa");
     if (tam) {
       if (r.top >= 0 && r.bottom <= innerHeight + 2) return;
       scrollTo(0, Math.max(0, scrollY + (sf.offsetHeight <= innerHeight + 2 ? sf.getBoundingClientRect().top : r.top - ust))); if (window.koOturt) koOturt(true);
-    } else if (r.top < ust - 4 || r.bottom > innerHeight - 84)
+    } else if (r.top < ust - 4 || r.bottom > innerHeight - (alt || 84))
       scrollTo({ top: Math.max(0, scrollY + r.top - ust - 12), behavior: document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
   ["touchmove", "wheel"].forEach(function (o) { addEventListener(o, function () { elle = Date.now(); }, { passive: true }); });
@@ -199,11 +199,11 @@
   /* e verilmezse ekranın başındaki ayetten */
   function basla(e) {
     if (kayitta()) return; e = e || ekrandaki(); if (!e) return;
-    if (window.HPSes && HPSes.durum()) HPSes.bitir();   /* süren Risale dinlemesi kapanır, yeri hatırlanır */
+    if (window.koEzberle) koEzberle.kapat(); if (window.HPSes && HPSes.durum()) HPSes.bitir();   /* süren Risale dinlemesi kapanır, yeri hatırlanır */
     var o = document.querySelector("#okKon.akar .oyna"); if (o) o.click();
     kur(); elle = 0; cubuk(); ayet(e);
   }
-  window.koDinle = { basla: basla, kapat: function () { if (cub) kapat(); } };
+  window.koDinle = { OKUYUS: OKUYUS, API: API, adres: function (k, v) { return KOK + OKUYUS[k].kl + dosya(v) + ".mp3"; }, zaman: zaman, goster: goster, serbest: function () { elle = 0; }, basla: basla, kapat: function () { if (cub) kapat(); } };
 
   var kon = document.getElementById("okKon"), dug = document.createElement("button");
   dug.type = "button"; dug.className = "dnB"; dug.setAttribute("aria-label", "Dinle"); dug.innerHTML = S('<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><path d="M4 14.5h3v5.5H5.5A1.5 1.5 0 0 1 4 18.5zM20 14.5h-3V20h1.5a1.5 1.5 0 0 0 1.5-1.5z"/>') + "<span>Dinle</span>";
