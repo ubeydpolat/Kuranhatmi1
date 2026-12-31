@@ -1,4 +1,4 @@
-/* Hatim Panoları – hafız modu (2026-12-30, kullanıcı istedi; şimdilik yalnız yöneticide, deneme): kişi ezberden okur, uygulama takip eder.
+/* Hatim Panoları – hafız modu (2026-12-30, kullanıcı istedi; 31.12.2026'da bütün okuyuculara. İşaretleme ve Claude'a yazma yalnız yöneticide: YON): kişi ezberden okur, uygulama takip eder.
    Sayfanın yazısı kapanır, okudukça açılır (CSS.highlights, metne dokunulmaz). Yanlış ya da atlanan kelimede bip çalar, Husarî o kelimeyi bir öncekiyle birlikte okur, kişi oradan sürer.
    Susup kalınca sıradaki iki kelime okunur (hp_ezber_sus: saniye, 0 kapalı). Yakın sesli harf, uzatma ve tecvid farkları sonunda gösterilir; tertilde onlarda da (tek sesli) bip çalar.
    Okuyuş (31.12.2026, kullanıcı istedi): her girişte Tertil / Seri / Temel sorulur (usulSor). "Bir daha sorma" denirse hp_ezber_usul: "t" | "s" | "m" olur, artık sorulmaz; ana ekranda Ayarlar → Hafız modu'ndan değişir (ayarlar.js, liste orada da aynıdır). Neye bakıldığı: okuyus/ezber.js (us).
