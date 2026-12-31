@@ -6,7 +6,8 @@
 <!-- Hoca kaydı (2026-12-30, kullanıcı istedi): yapay sesin tecvidi öğrenmesi için seçilen 125 ayeti hoca bu sayfada okuyup kaydeder.
      Uygulamanın hiçbir yerinde bağlantısı yoktur, yalnız adresi bilen açar. Ayetler: ayetler.json [sûre no, ayet no, sûre adı, metin].
      Önce izin yazısı onaylanır. Kayıtlar yalnız bu telefonda durur (IndexedDB "hp-hoca-kayit"); hoca "Gönder" deyince hepsi tek mp3
-     olur, telefonun paylaşma ekranıyla kendisi gönderir. Dosyanın başındaki ID3 etiketinde (TXXX "hoca-kayit") izin bilgisi ve
+     olur. Bağlantıda anahtar varsa (?g=…, bir kez açılınca hatırlanır) doğrudan yöneticinin Mesajlar'ına yüklenir (Hatimyeral: duyuruSes_, HOCA_KAPI);
+     yoksa ve isteyen için telefonun paylaşma ekranı açılır. Dosyanın başındaki ID3 etiketinde (TXXX "hoca-kayit") izin bilgisi ve
      L: [[sûre, ayet, bayt, saniye]] durur; dosya buna göre ayet ayet kesilir. Ses işlenmeden saklanır (isci.js).
      Husarî'nin kaydı yalnız dinlemek içindir, kaynağından çalınır (kuran-oku/dinle.js ile aynı adres). -->
 <meta charset="utf-8">
@@ -52,6 +53,7 @@ label.o{display:flex;gap:12px;align-items:flex-start;padding:10px 0}label.o inpu
 #son{display:grid;grid-template-columns:1fr 1fr;gap:10px}#son .an:last-child{grid-column:1/-1}
 /* liste ve gönderme */
 .us{display:flex;align-items:center;gap:12px}.us button{min-width:48px;min-height:44px;border:0;background:none;color:#fff;font-size:1.6rem;line-height:1}
+#gonder .cu{height:10px;border-radius:5px;margin:16px 0 0;background:var(--cizgi)}#gonder .cu i{background:#2e9b72}#gnN{font-weight:600;margin-top:12px}#gnN:empty{display:none}#gnN.uy{color:var(--kir)}
 #liL{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:14px 14px 40px}
 #liL button{display:flex;justify-content:space-between;gap:6px;min-height:48px;padding:10px 12px;border:1.5px solid var(--cizgi);border-radius:12px;background:var(--kart);text-align:left}
 #liL .v{border-color:#2e9b72}#liL .v::after{content:"✓";color:#2e9b72;font-weight:800}
@@ -111,13 +113,13 @@ label.o{display:flex;gap:12px;align-items:flex-start;padding:10px 0}label.o inpu
 <section id="gonder" hidden>
   <header><div class="en us"><button type="button" class="geri" aria-label="Geri">‹</button><h1>Kaydı gönder</h1></div></header>
   <div class="en ic">
-    <p id="gnY"></p><div id="gnD"></div>
-    <p class="kn" id="gnN" role="status"></p>
+    <p id="gnY"></p><div class="cu" id="gnC" hidden><i></i></div>
+    <p id="gnN" role="status"></p><div id="gnD"></div>
     <h2>Vazgeçerseniz</h2>
     <p class="kn">Bu telefondaki bütün ayet kayıtlarını silebilirsiniz.</p>
     <button type="button" class="an ik" id="sil" style="margin-top:10px">Kayıtları sil</button>
   </div>
 </section>
-<script src="kayit.js?v=20261230a"></script>
+<script src="kayit.js?v=20261231a"></script>
 </body>
 </html>
