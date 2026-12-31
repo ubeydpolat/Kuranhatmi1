@@ -852,6 +852,94 @@ const HatimYerAl = (function () {
     L.push({ t: z.getTime(), f: f }); const L2 = L.filter(x => x.t >= z.getTime() - 35 * 864e5), m = JSON.stringify({ L: L2 });
     if (dos) dos.setContent(m); else { dos = klasor_().createFile(MF_AD, m, 'application/json'); P.setProperty('dosya_maliyefiyat', dos.getId()); }
   }
+  /* MALİYE fırsat kontrolü (31.12.2026'da Hatimpsnolari'den taşındı): 10 dakikada bir, panonun Drive'daki kaydında duran satış/alım hedeflerini
+     güncel fiyatlarla karşılaştırır; YENİ fırsatta e-posta gönderir ve telefonu çaldırır (ntfy). Kurallar panodakiyle aynıdır: makas varlığın
+     sınırından genişse, alımda düşüşün yarısından büyükse ya da kademede düşüş makasın 2 katından azsa beklenir.
+     Zil metninde yalnız varlık adı ve fırsat türü olur. Kanal adı gizlidir, depoya yazılmaz: veri klasöründeki maliye-zil.json
+     { "kanal": "…", "dene": "1" }; dene değişince bir kez deneme zili gider. Eski 15 dakikalık maliyeKontrol tetikleyicisi ilk başarılı çalışmada kaldırılır. */
+  const MALIYE_SAYFA = 'https://ubeydpolat.github.io/Kuranhatmi1/Maliye-temiz.html';
+  const maliyePosta_ = (konu, metin) => MailApp.sendEmail(Session.getEffectiveUser().getEmail(), konu, metin + '\n\n— Hatim Panoları (Apps Script)');
+  function maliyeZilAt_(kanal, metin) {
+    try { return UrlFetchApp.fetch('https://ntfy.sh/', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify({ topic: kanal, title: 'MALİYE', message: metin, priority: 5 }) }).getResponseCode(); } catch (e) { return 0; }
+  }
+  /* Gönderilemeyen zil saklanır, sonraki çalışmada yeniden denenir; 2 saati geçen bırakılır (e-posta zaten gitmiştir) */
+  function maliyeZil_(yeniler) {
+    const P = props_(); let B = [], A = {};
+    try { B = JSON.parse(P.getProperty('maliye_zil') || '[]'); } catch (e) {}
+    try { const f = dosya_('dosya_maliyezil', 'maliye-zil.json'); if (f) { A = JSON.parse(f.getBlob().getDataAsString('UTF-8')) || {}; P.setProperty('dosya_maliyezil', f.getId()); } } catch (e) {}
+    const kanal = /^[A-Za-z0-9_-]{16,64}$/.test(String(A.kanal || '')) ? A.kanal : '', dene = String(A.dene || '');
+    if (kanal && dene && dene !== P.getProperty('maliye_zil_dene')) { const k = maliyeZilAt_(kanal, 'Deneme: zil çalışıyor'); P.setProperty('maliye_zil_sonuc', new Date().toISOString() + ' ' + k); if (k === 200) P.setProperty('maliye_zil_dene', dene); }
+    const L = B.filter(x => Date.now() - x.t < 72e5).concat(yeniler.map(m => ({ t: Date.now(), m: m })));
+    if (L.length && kanal && maliyeZilAt_(kanal, L.map(x => x.m).join('\n')) === 200) L.length = 0;
+    if (L.length) P.setProperty('maliye_zil', JSON.stringify(L)); else if (B.length) P.deleteProperty('maliye_zil');
+  }
+  function maliyeFirsat_() {
+    let S = null; try { S = JSON.parse(dosya_('dosya_maliye', 'maliye.json').getBlob().getDataAsString('UTF-8')).docs['maliye/durum']; } catch (e) {}
+    if (!S || !S.hedefler || !Array.isArray(S.hedefler.h)) { maliyeZil_([]); return; }
+    const url = String(S.kurUrl || MF_URL), P = props_();
+    let F = null;
+    try { const r = UrlFetchApp.fetch(url, { muteHttpExceptions: true }); if (r.getResponseCode() === 200) F = JSON.parse(r.getContentText()).fiyatlar; } catch (e) {}
+    if (!F) {   // fiyat servisi 1 saat (6 deneme) boyunca cevap vermezse bir kez haber ver
+      const n = Number(P.getProperty('maliye_hata') || 0) + 1;
+      P.setProperty('maliye_hata', String(n));
+      if (n === 6) maliyePosta_('MALİYE: fiyatlar alınamıyor', 'Fiyat servisi bir saattir cevap vermiyor:\n' + url + '\n\nPano: ' + MALIYE_SAYFA);
+      maliyeZil_([]);
+      return;
+    }
+    P.setProperty('maliye_hata', '0');
+    const f = (n, d) => Number(n).toLocaleString('tr-TR', { maximumFractionDigits: d == null ? 2 : d });
+    let onceki = {}; try { onceki = JSON.parse(P.getProperty('maliye_son') || '{}'); } catch (e) {}
+    const aktif = {}, yeni = [], zil = [], simdi = Date.now();
+    let tepe = {}; try { tepe = JSON.parse(P.getProperty('maliye_tepe') || '{}'); } catch (e) {}
+    const yeniTepe = {};
+    S.hedefler.h.forEach(h => {
+      const q = F[h.k];
+      if (!q || !(q.a > 0) || !(q.s >= q.a)) return;
+      const mk = (q.s / q.a - 1) * 100, genis = mk > (h.mk || 100), b = h.birim || '';
+      // Panonun son kaydından bu yana görülen en yüksek fiyat (kademeli alımın tepe noktası için).
+      const tp = tepe[h.k] && tepe[h.k].t === S.hedefler.t ? tepe[h.k].p : 0;
+      yeniTepe[h.k] = { t: S.hedefler.t, p: Math.max(tp, q.s) };
+      let oldu = false;
+      if (h.sat > 0 && q.a >= h.sat) {
+        if (genis) return;   // makas geniş: panodaki gibi beklenir
+        const k = h.k + ':sat:' + h.sat; aktif[k] = 1; oldu = true;
+        if (!onceki[k]) zil.push(h.ad + ': satış fırsatı'), yeni.push('SATIŞ · ' + h.ad + '\nBozdurma fiyatı ' + f(q.a) + ' ₺ (hedef ' + f(h.sat) + ' ₺).' +
+          (h.q > 0 ? '\nÖnerilen: yaklaşık ' + f(h.q) + ' ' + b + ' ≈ ' + f(h.q * q.a, 0) + ' ₺.' : '') + '\nMakas %' + f(mk, 1) + '.');
+      } else if (h.al > 0 && q.s <= h.al) {
+        // Panodaki gibi: makas genişse ya da düşüş oranının yarısından büyükse beklenir.
+        if (genis || (h.ref > 0 && mk > (1 - q.s / h.ref) * 100 * 0.5)) return;
+        const k = h.k + ':al:' + h.al; aktif[k] = 1; oldu = true;
+        if (!onceki[k]) zil.push(h.ad + ': alım fırsatı'), yeni.push('ALIM · ' + h.ad + '\nAlış fiyatı ' + f(q.s) + ' ₺ (hedef ' + f(h.al) + ' ₺, son işlem ' + f(h.ref) + ' ₺).' +
+          (h.t > 0 ? '\nÖnerilen: ' + f(h.t, 0) + ' ₺ ≈ ' + f(h.t / q.s) + ' ' + b + '.' : '') + '\nMakas %' + f(mk, 1) + '.');
+      }
+      // Zaman kademesi: satıştan bu yana belirlenen süre dolduysa (karar adımı makasa bakmaz).
+      if (!oldu && h.zk && simdi >= h.zk.z && (h.zk.karar || (!genis && h.zk.t > 0))) {
+        const k = h.k + ':zk:' + h.zk.z; aktif[k] = 1; oldu = true;
+        if (!onceki[k]) zil.push(h.ad + (h.zk.karar ? ': karar zamanı' : ': geri alım zamanı')), yeni.push(h.zk.karar
+          ? 'KARAR ZAMANI · ' + h.ad + '\nSatıştan sonraki zaman kademeleri tamamlandı; kalan tutar için panoda karar ver.'
+          : 'ZAMAN KADEMESİ ' + h.zk.asama + ' · ' + h.ad + '\nSatıştan bu yana belirlenen süre doldu. Önerilen: ' + f(h.zk.t, 0) + ' ₺ ≈ ' +
+            f(h.zk.t / q.s) + ' ' + b + ' (alış ' + f(q.s) + ' ₺).\nMakas %' + f(mk, 1) + '.');
+      }
+      // Kademeli alım: tepe noktasından düşüş kademesi geldiyse (kademe düşüşü makasın en az 2 katı olmalı, panodaki gibi).
+      if (!oldu && h.gk && Array.isArray(h.gk.d)) {
+        const yeniZirve = yeniTepe[h.k].p > h.gk.p, n = yeniZirve ? 0 : h.gk.n, p = yeniZirve ? yeniTepe[h.k].p : h.gk.p;
+        const d = h.gk.d[n], t = h.gk.t[n];
+        if (d > 0 && t > 0 && q.s <= p * (1 - d / 100) && d >= mk * 2) {
+          const k = h.k + ':gk:' + p + ':' + n; aktif[k] = 1;
+          if (!onceki[k]) zil.push(h.ad + ': kademeli alım fırsatı'), yeni.push('KADEMELİ ALIM ' + (n + 1) + ' · ' + h.ad + '\nTepe ' + f(p) + ' ₺, şimdi ' + f(q.s) + ' ₺ (−%' + f(d, 1) + ' kademesi geldi).' +
+            '\nÖnerilen: ' + f(t, 0) + ' ₺ ≈ ' + f(t / q.s) + ' ' + b + '.\nMakas %' + f(mk, 1) + '.');
+        }
+      }
+    });
+    P.setProperty('maliye_tepe', JSON.stringify(yeniTepe));
+    P.setProperty('maliye_son', JSON.stringify(aktif));
+    maliyeZil_(zil);
+    if (yeni.length) maliyePosta_('MALİYE: ' + yeni.length + ' yeni fırsat', yeni.join('\n\n') +
+      '\n\nAyrıntılar ve işlemi kaydetmek için pano: ' + MALIYE_SAYFA +
+      '\n\nBu, kendi belirlediğin kurallara göre yapılan bir hesaptır; yatırım tavsiyesi değildir.');
+    /* yeni kontrol baştan sona çalıştı: eski tetikleyici kalkar ki aynı fırsat iki kez yazılmasın */
+    if (!P.getProperty('maliye_devir')) { ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'maliyeKontrol') ScriptApp.deleteTrigger(t); }); P.setProperty('maliye_devir', '1'); }
+  }
   function kuyruk_() {
     const ara = () => klasor_().searchFiles('title contains "bildirim-kuyruk" and trashed = false');
     return ara().hasNext() ? IC.kilitle_(() => kuyrukAl_(ara())) : 0;   /* kilit: 10 dakikalık çalışma ile uygulamanın sorusu aynı dosyayı iki kez almasın */
@@ -3426,7 +3514,7 @@ const HatimYerAl = (function () {
   }
   /* Mubarekhatim kendi kilidi içindeyken çağırır */
   function bildirKilitli(konu, metin, kayit) { kilitD++; try { bildir_(konu, metin, kayit); } finally { kilitD--; } }
-  return { ISLEMLER: ISLEMLER, islem: islem, bildir: bildirKilitli, tekSeferlik: function () { tekSeferlik_(IC); try { kuyruk_(); } catch (e) {} try { isteyeneAl_(IC); } catch (e) {} try { onayTemizle_(); } catch (e) {} try { duyuruTopla_(); } catch (e) {} try { yenilikKuyruk_(); } catch (e) {} try { hataEski_(); } catch (e) {} try { maliyeFiyat_(); } catch (e) {} try { denetim_(IC); } catch (e) {} try { gencKapat_(); } catch (e) {} try { aileTemizle_(); } catch (e) {} try { sesTemizle_(); } catch (e) {} }, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { yedek_, hataAl_, hataEski_, hataTemiz_, aile_, aileTemizle_, genc_, gencKapat_, okumaIsaret_, kuyruk_, yenilikKuyruk_, okuAyar_, pushAnahtar_, pushImza_, pushGonder_, push_, bildir_, al_, teklif_, sorumluIslem_, grupMi, hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, isteyeneAl_, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_, eksikYerler_, denetim_, yerNo_ } };
+  return { ISLEMLER: ISLEMLER, islem: islem, bildir: bildirKilitli, tekSeferlik: function () { tekSeferlik_(IC); try { kuyruk_(); } catch (e) {} try { isteyeneAl_(IC); } catch (e) {} try { onayTemizle_(); } catch (e) {} try { duyuruTopla_(); } catch (e) {} try { yenilikKuyruk_(); } catch (e) {} try { hataEski_(); } catch (e) {} try { maliyeFiyat_(); } catch (e) {} try { maliyeFirsat_(); } catch (e) {} try { denetim_(IC); } catch (e) {} try { gencKapat_(); } catch (e) {} try { aileTemizle_(); } catch (e) {} try { sesTemizle_(); } catch (e) {} }, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { maliyeFirsat_, yedek_, hataAl_, hataEski_, hataTemiz_, aile_, aileTemizle_, genc_, gencKapat_, okumaIsaret_, kuyruk_, yenilikKuyruk_, okuAyar_, pushAnahtar_, pushImza_, pushGonder_, push_, bildir_, al_, teklif_, sorumluIslem_, grupMi, hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, isteyeneAl_, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_, eksikYerler_, denetim_, yerNo_ } };
 })();
 /* 30 Gün Hatmi takvimlerini yazan zamanlayıcının çağırdığı fonksiyon (elle de çalıştırılabilir) */
 function ayTakvimDevam() { Logger.log(JSON.stringify(HatimYerAl.ayTakvimCalis())); }
