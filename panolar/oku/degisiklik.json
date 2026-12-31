@@ -1,4 +1,5 @@
-[{"t": "2026-12-31T09:19", "y": "Kendi ses kaydınızı silerken artık onay sorulmuyor, tek dokunuşta silinir", "git": "risale-oku/?k=sozler"},
+[{"t":"2026-12-31T09:26","y":"Hafız modunda okuyuş seçimi (Tertil, Seri, Temel) ve boş uyarıların azaltılması","git":"oku/#git=hafiz"},
+{"t": "2026-12-31T09:19", "y": "Kendi ses kaydınızı silerken artık onay sorulmuyor, tek dokunuşta silinir", "git": "risale-oku/?k=sozler"},
 {"t":"2026-12-31T09:13","y":"Büyük Cevşen'de sesli takip: Dinle'ye basınca okunan yer renklenir, internetsiz de çalar","git":"kuran-oku/?hz=2&iz=serbest&bas=1"},
 {"t":"2026-12-31T09:07","y":"Beş vaktin tesbihatında sesli takip: Dinle'ye basınca okunan yer renklenir, internetsiz de çalar","git":"kuran-oku/?ts=ikindi&iz=serbest"},
 {"t":"2026-12-31T09:07","y":"Risale dinlerken yanlış okunan kelimeye basılı tutup okunuşunu düzeltme","git":"risale-oku/?k=sozler&oz=dinle"},
