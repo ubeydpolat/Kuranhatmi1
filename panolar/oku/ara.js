@@ -262,6 +262,7 @@ window.HPAra = (function () {
     ["renk", "Renkli satır", "Satırların arkasındaki renkli şerit", "satır rengi şerit", "a"],
     ["yazi", "Yazı tipi", "Latince ve Osmanlıca kitapların yazısı", "font harf rika nesih osman taha literata yazı stili", "a"],
     ["sure", "Okuma süresi", "Bugünkü süre ve günlük hedef", "dakika saat hedef ne kadar okudum süre", "a"],
+    ["hafiz", "Hafız modu okuyuşu", "Tertil, seri ya da temel", "hafız ezber tertil seri temel tecvid okuyuş", "a"],
     ["sesindir", "Sesleri telefona indir", "Risale'yi internetsiz dinleyin", "ses indir indirme sesli kitap internetsiz çevrimdışı dinle", "r"],
     ["dinle", "Sesli okuma", "Risale'yi dinleyin", "seslendirme dinle ses sesli kitap oku kulaklık", "r"],
     ["seskayit", "Sesimi kaydet", "Okurken kaydedip WhatsApp'tan gönderin", "ses kaydı kaydet mikrofon okumamı gönder whatsapp", "r"],
@@ -291,6 +292,7 @@ window.HPAra = (function () {
     if (o.yer === "r") return acik("kitap_risale");
     var r = document.documentElement;
     if (/m/.test(o.yer) && ANA && r.classList.contains("girisEk") && !r.classList.contains("menuVar")) return false;   /* kayıtsız bölümde ☰ Menü yok */
+    if (o.id === "hafiz") return !!LSg("hp_key");   /* şimdilik yalnız yöneticide */
     if (o.id === "titresim") return !!window.HPTitre;
     return o.id !== "aile" || !window.HPMetin || HPMetin.goster("aile_takip") || !!LSg("hp_aile") || !!LSg("hp_aile_ben");
   }
