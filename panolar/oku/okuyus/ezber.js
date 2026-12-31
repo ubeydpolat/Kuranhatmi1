@@ -39,10 +39,12 @@ if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.j
     var t = kelimeler(A, h), m = /ه[ُِ][ۥۦ]*$/.exec(t[0]); if (!m || !t[1] || t[1].charAt(0) === "ه") return -1;
     return H.some(function (g) { return g.v === h.v && g.i === h.i && g.tur === "harf" && g.y === m.index && g.du.charAt(0) === t[1].charAt(0); }) ? m.index : -1;
   }
+  /* ince üstün, arkasındaki hece esreyse ona kayar: "muhtelifûn"da "te", "ti" gibi duyuluyor (31.12.2026, kullanıcı işaretledi). Orada daha kesin olmalı (13): doğru kayıtlarda en çok 11,4; gerçekten değişenlerden 24'te 15 yerine 14'ü yakalanır (arac/hk2.py) */
+  function esreye(A, h) { var t = kelimeler(A, h), m; if (h.ol !== "َ" || h.du.charAt(0) !== "ِ") return false; m = /[َُِ]/.exec((t[0] + t[1]).slice(h.y + 1)); return !!m && m[0] === "ِ"; }
   /* sonda yazılacak farklardan boş olanlar ayıklanır. Şeddeli ya da kalkaleli dal'ı te duymak dinleyicinin yanılmasıdır: doğru okuyuşlarda ölçü 27'ye çıkıyor, yanlışlarda 17'yi geçmiyor (kullanıcı "ve saddeka"da işaretledi) */
   function ayikla(A, L) {
     var o = [], yz = {}; L.forEach(function (h) {
-      if (h.tur === "harf" && h.y === 0 && h.ol.charAt(0) === "ء" && vasil(A, h)) return; if (h.tur === "harf" && /^د[دڇ]/.test(h.ol) && h.du.charAt(0) === "ت" && h.f < 30) return;
+      if (h.tur === "harf" && h.y === 0 && h.ol.charAt(0) === "ء" && vasil(A, h)) return; if (h.tur === "harf" && /^د[دڇ]/.test(h.ol) && h.du.charAt(0) === "ت" && h.f < 30) return; if (h.tur === "hareke" && h.f < 13 && esreye(A, h)) return;
       var z = zamir(A, L, h); if (z < 0 || h.y < z - 1 || !/^(harf|hareke|kisa)/.test(h.tur)) { o.push(h); return; }
       var ad = h.v + "/" + h.i, e = kelimeler(A, h)[0].slice(z + 1); if (yz[ad] || e.length < 2) return; yz[ad] = 1;
       var g = {}; Object.keys(h).forEach(function (k) { g[k] = h[k]; }); g.tur = "kisa"; g.sv = 3; g.y = z + 1; g.ol = e; g.du = e.charAt(0); o.push(g);
