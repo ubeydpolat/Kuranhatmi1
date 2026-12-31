@@ -213,6 +213,10 @@ details.v[open]>.vsum .vs1 .kapat{border-color:currentColor;background:transpare
 .usy[open]>.ssum{border-radius:0;border-left:0;background:var(--tealbg);color:#fff}
 .usy[open]>.ssum .uoz{color:rgba(255,255,255,.85)}
 .usy[open]>.ssum .upil{background:#fff;color:var(--tealbg)}
+/* Öneri varken kapalı kutu kehribar */
+.usy.var:not([open])>.ssum{background:light-dark(#ffd77a,#5a3c05);border-left-color:light-dark(#c2410c,#ffb938);color:light-dark(#2b1a00,#fff3d6)}
+.usy.var:not([open])>.ssum .uoz{color:inherit;font-weight:600}
+.usy.var:not([open])>.ssum .upil{background:light-dark(#b23a08,#ffb938);color:light-dark(#fff,#2b1a00)}
 /* Kademeli alım stratejisi */
 .gsd>summary{list-style:none;display:flex;align-items:center;gap:10px}
 .gsd>summary::-webkit-details-marker{display:none}
@@ -638,7 +642,7 @@ ${partiGraf(a,L)}
 <td class="num r ${k?(k.v>=0?'pos':'neg'):''}"><b>${k?`${k.v>=0?'+':'−'}${tl(Math.abs(k.v))}`:'–'}</b><small>${k?`${k.v>=0?'+':''}${fmt(k.p,1)}%`:g.tip==='duz'?(g.not?esc(g.not):'kayıt dışı'):'fiyat yok'}</small>${RZ.has(g)?(()=>{const z=RZ.get(g);return `<small class="rz ${z.v>=0?'p':'n'}" title="Satış anındaki ortalama maliyet ${fmt(z.av)} ₺">Gerçek: ${z.v>=0?'+':'−'}${tl(Math.abs(z.v))}<br>(${z.v>=0?'+':''}${fmt(z.p,1)}%, ort. ${fmt(z.av)} ₺)</small>`})():''}</td></tr>`}).join(''):'<tr><td colspan="5" style="color:var(--mut)">Bu filtrede işlem yok.</td></tr>');
  $('gSay').textContent=S.gecmis.length;
  $('geri').disabled=!undo;
- {const n=U.filter(u=>['sat','al','gk','zk'].includes(u.tip)).length,P=$('uSay');P.textContent=n?n+' öneri':U.length?U.length+' not':'boş';P.classList.toggle('bos',!n);
+ {const n=U.filter(u=>['sat','al','gk','zk'].includes(u.tip)).length,P=$('uSay');P.textContent=n?n+' öneri':U.length?U.length+' not':'boş';P.classList.toggle('bos',!n);$('uDet').classList.toggle('var',n>0);
   $('uOz').textContent=n?U.filter(u=>['sat','al','gk','zk'].includes(u.tip)).map(u=>u.a.ad+': '+(u.tip==='sat'?'satış fırsatı':u.tip==='zk'?(u.karar?'geri alım kararı':'zaman kademesi'):u.tip==='gk'?'strateji kademesi':'alım fırsatı')).join(' · '):U.some(u=>u.tip==='hs')?'Banka makası geniş, makas daralınca değerlendirilecek.':'Bugün yapılacak bir şey yok, bekle.'}
  if(oK){const n=document.querySelector(oK);if(n&&n.open)n.scrollTop=oT}
  sayfaDurum();
