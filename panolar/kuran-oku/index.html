@@ -1975,14 +1975,13 @@ HPTon.uygula();
       (hzBolebilir(v) ? '<button class="d acik" data-i="bol" type="button">✂ ' + esc(HZB.ad2) + " buradan başlasın</button>" +
         (HZB.ozel ? '<button class="d acik" data-i="bol0" type="button">↺ Bölmeyi ilk hâline döndür</button>' : "") : "") +
       (window.koDinle && v % 1000 ? '<button class="d acik" data-i="dinle" type="button">🎧 Buradan dinle</button>' : "") +
-      (window.HPEzber && HPEzber.sec && v % 1000 >= 1 ? '<button class="d acik" data-i="ezber" type="button">🎙 Buradan ezbere oku</button>' : "") +
-      (window.koEzberle && v % 1000 >= 1 ? '<button class="d acik" data-i="ezberle" type="button">🔁 Buradan ezberle</button>' : "") +
+      (window.HPOkumaMod && HPOkumaMod.var(v) ? '<button class="d acik" data-i="modlar" type="button">🎙 Okuma modları</button>' : "") +
       '<button class="d acik" data-i="x" type="button">Vazgeç</button></div>';
+    var hazir = false; d.addEventListener("pointerdown", function () { hazir = true; });   /* basılı tutan parmak kalkarken altındaki düğmeye basılmış sayılmasın */
     d.onclick = function (e) {
-      var b = e.target.closest("button"); if (e.target === d) return d.remove(); if (!b) return; d.remove();
+      if (!hazir && e.detail) return; var b = e.target.closest("button"); if (e.target === d) return d.remove(); if (!b) return; d.remove();
       if (b.dataset.i === "dinle") koDinle.basla(a);
-      else if (b.dataset.i === "ezber") HPEzber.basla(a);
-      else if (b.dataset.i === "ezberle") koEzberle.ac(a);
+      else if (b.dataset.i === "modlar") HPOkumaMod.ac(a, ayAdi(v));
       else if (b.dataset.i === "koy") { var eskiP = eski && isaretSayfa(eski); LS.set(ISK, v); isaretCiz(); if (eski) isaretYol(ayAdi(v), eskiP, isaretSayfa(v)); if (SERB && HZ) { var sf = a.closest(".sayfa"); LS.set("hz_serbest_isaret", JSON.stringify({ hz: HZ, tum: TUM ? 1 : 0, v: v, ad: HZ_SIMDI, p: sf ? +sf.dataset.p : 0, t: Date.now() })); }
         if (TS) { var st = a.closest(".sayfa"); LS.set("ts_serbest_isaret", JSON.stringify({ ts: TS, v: v, ad: TS_AD, p: st ? +st.dataset.p : 0, t: Date.now() })); }
         if (SERB && HKQ) { var sk = a.closest(".sayfa"); LS.set("hk_serbest_isaret", JSON.stringify({ hk: HKQ, v: v, ad: ayAdi(v), p: sk ? +sk.dataset.p : 0, t: Date.now() })); } }
@@ -2010,7 +2009,7 @@ HPTon.uygula();
       var y = { v: v, c: (sf && +sf.dataset.c) || C, ad: ad || yer, yer: yer, p: sf ? +sf.dataset.p : 0, t: Date.now() }; if (tasindi && cikan.an) { y.an = cikan.an; y.no = cikan.no || cikan.t; }   /* ana ekrandaki işaret taşınınca orada kalır */
       L2.push(y); isYaz(L2); isaretCiz(); if (!tasindi || !isaretYol(ad || yer, cikan.p, sf ? +sf.dataset.p : 0)) ipucu(soz);
     };
-    HPIsaretSor({ baslik: yer + (v % 1 || v % 1000 === 0 ? "" : ". ayet"), ornek: "İşaret adı (ör. Cuma Kehf)", dinle: window.koDinle && v % 1000 ? function () { koDinle.basla(a); } : null, ezber: window.HPEzber && HPEzber.sec && v % 1000 >= 1 ? function () { HPEzber.basla(a); } : null, ezberle: window.koEzberle && v % 1000 >= 1 ? function () { koEzberle.ac(a); } : null, dolu: L.length >= HPIsaretSon,
+    HPIsaretSor({ baslik: yer + (v % 1 || v % 1000 === 0 ? "" : ". ayet"), ornek: "İşaret adı (ör. Cuma Kehf)", dinle: window.koDinle && v % 1000 ? function () { koDinle.basla(a); } : null, modlar: window.HPOkumaMod && HPOkumaMod.var(v) ? function () { HPOkumaMod.ac(a, yer); } : null, dolu: L.length >= HPIsaretSon,
       liste: L.slice().reverse().map(function (x) { return { x: x, ad: x.ad, alt: x.ad !== x.yer ? x.yer : "Sayfa " + x.p }; }),
       kaydet: function (ad, yerine) { yaz(yerine, ad, "İşaret eklendi"); },
       /* kullanıcının verdiği isim kalır; sure ismi yeni yere göre değişir */
@@ -4543,15 +4542,16 @@ HPTon.uygula();
 <script src="../oku/sure.js?v=20261229a"></script>
 <script src="../oku/takip.js?v=20261231a"></script>
 <script src="../oku/aile.js?v=20261231a"></script>
-<script src="../oku/silsor.js?v=20261231t"></script>
+<script src="../oku/silsor.js?v=20261231u"></script>
+<script src="../oku/okumamod.js?v=20261231a"></script>
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261231a";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/bildirim.js?v=20261231b"></script>
 <script src="dinle.js?v=20261231t"></script>
 <script src="takip.js?v=20261231c"></script>
 <script src="../oku/sinif.js?v=20261231a"></script>
-<script src="../oku/ezber.js?v=20261231z3"></script>
+<script src="../oku/ezber.js?v=20261231z4"></script>
 <script src="../oku/ezberle.js?v=20261231c"></script>
-<script src="../oku/seskayit.js?v=20261231z3"></script>
+<script src="../oku/seskayit.js?v=20261231z4"></script>
 <script src="../oku/guncel.js?v=20261229y"></script>
 </body>
 </html>
