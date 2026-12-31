@@ -104,7 +104,7 @@
   function basla(L, d) {
     if (Z) return; if (D.kapat) D.kapat(); if (window.HPSes && HPSes.durum()) HPSes.bitir(); if (E && E.temizle) E.temizle();
     var P = {}; L.forEach(function (x) { P[x.no] = x.p; });
-    var z = Z = { L: L, d: d, W: adimlar(L, d), P: P, i: 0, hal: "", no: 0, B: {}, a: new Audio(), s: new Audio(), dur: false, hz: d.s !== "t", mik: d.s !== "t", hata: 0 };
+    var z = Z = { L: L, d: d, W: adimlar(L, d), P: P, i: 0, hal: "", no: 0, B: {}, bs: {}, a: new Audio(), s: new Audio(), dur: false, hz: d.s !== "t", mik: d.s !== "t", hata: 0 };
     cubuk(z); kok.classList.add("ezA"); [z.a, z.s].forEach(function (a) { a.preload = "auto"; a.muted = true; a.src = sus(.1); var p = a.play(); if (p) p.catch(function () {}); a.muted = false; });   /* sonra dokunmadan çalabilsin */
     z.a.addEventListener("timeupdate", function () { if (Z === z && z.hal === "hoca" && !z.dur) ilerle(z); });
     if (d.s !== "t" && kok.classList.contains("tamS") && window.koTamCevir) { z.tam = true; koTamCevir(); }
@@ -157,8 +157,18 @@
   function indir(z, v) {   /* v'nin kaydı bellekte; tekrarlarda yeniden inmesin, internet kesilse de sürsün */
     if (z.B[v]) return z.B[v]; var u = D.adres(z.d.h, v), i = Math.floor(v), is = z.B[v] = fetch(u).then(function (r) { if (r.ok) return r; if (v % 1) throw 0;   /* kaydın adresi değişmiş olabilir */
       return fetch(D.API + "recitations/" + D.OKUYUS[z.d.h].id + "/by_ayah/" + Math.floor(i / 1000) + ":" + i % 1000).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { var y = String(j.audio_files[0].url); return fetch(y.indexOf("//") === 0 ? "https:" + y : /^https:/.test(y) ? y : "https://verses.quran.com/" + y); }).then(function (r) { if (!r.ok) throw 0; return r; }); })
-      .then(function (r) { return r.blob(); }).then(function (b) { if (Z !== z) throw 0; return URL.createObjectURL(b); });
+      .then(function (r) { return r.blob(); }).then(function (b) { return bosluk(b).then(function (s) { if (Z !== z) throw 0; var u = URL.createObjectURL(b); z.bs[u] = s; return u; }); });
     is.catch(function () { if (z.B[v] === is) delete z.B[v]; }); return is;
+  }
+  /* kaydın sonundaki sessizliğin fazlası (saniye). Öğretici kayıtta her ayetten sonra dinleyenin tekrarı için uzun bir boşluk vardır; burada sıra zaten kişiye geldiği için beklenmez (31.12.2026, kullanıcı).
+     Yalnız çalarken, telefonun içinde bakılır; bulunamazsa kayıt sonuna kadar çalar. PAY: son sesten sonra bırakılan pay */
+  var PAY = .35;
+  function bosluk(b) {
+    var OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OC) return Promise.resolve(0);
+    return Promise.race([new Promise(function (ok) { setTimeout(ok, 1500, 0); }), b.slice(Math.max(0, b.size - 1e6)).arrayBuffer().then(function (y) { return new Promise(function (ok, no) { var p = new OC(1, 1, 8000).decodeAudioData(y, ok, no); if (p && p.catch) p.catch(no); }); }).then(function (s) {
+      var c = s.getChannelData(0), n = Math.round(s.sampleRate / 50), G = [], en = 0, i, j, t; for (i = 0; i + n <= c.length; i += n) { for (t = 0, j = i; j < i + n; j++) t += c[j] * c[j]; G.push(t = Math.sqrt(t / n)); if (t > en) en = t; }
+      for (i = G.length - 1; i > 0 && !(G[i] > en * .016 && G[i - 1] > en * .016); i--); return i > 0 ? Math.max(0, s.duration - (i + 1) * n / s.sampleRate - PAY) : 0;
+    }).catch(function () { return 0; })]);
   }
   /* bu sayfanın ve sıradakinin ilk ayetleri önceden iner, geride kalan sayfanınki bırakılır */
   function onden(z, i) {
@@ -170,7 +180,7 @@
   function sonuna(z, no, bitis) {   /* çalan sesin (ya da bölümünün) sonuna kadar bekler → çalındı mı */
     return new Promise(function (ok) {
       var a = z.a, sonra = 0, t0 = Date.now(), y = -1, bit = function (c) { clearInterval(iv); clearTimeout(sonra); a.removeEventListener("ended", e1); a.removeEventListener("error", e2); a.removeEventListener("timeupdate", bak); ok(c); }, e1 = function () { bit(true); }, e2 = function () { bit(false); };
-      var bak = function () { if (Z !== z || no !== z.no) return bit(false); if (!bitis || a.paused || a.seeking) return; var k = bitis - a.currentTime; clearTimeout(sonra); if (k <= .02) { a.pause(); bit(true); } else if (k < .5) sonra = setTimeout(bak, k * 1000); };
+      var bak = function () { if (Z !== z || no !== z.no) return bit(false); var bt = typeof bitis === "function" ? bitis() : bitis; if (!bt || a.paused || a.seeking) return; var k = bt - a.currentTime; clearTimeout(sonra); if (k <= .02) { a.pause(); bit(true); } else if (k < .5) sonra = setTimeout(bak, k * 1000); };
       var iv = setInterval(function () { if (Z !== z || no !== z.no) return bit(false); if (z.dur || a.currentTime !== y) { y = a.currentTime; t0 = Date.now(); } else if (Date.now() - t0 > 20000) bit(false); }, 250);
       a.addEventListener("ended", e1); a.addEventListener("error", e2); a.addEventListener("timeupdate", bak);
     });
@@ -179,7 +189,7 @@
     var v = q.bes ? q.bes - .5 : z.L[q.a].no, a = z.a; if (!q.bes) onden(z, q.a);
     return indir(z, v).catch(function () { return D.adres(z.d.h, v); }).then(function (u) {
       if (Z !== z || no !== z.no) return false; z.cal = { v: v, t0: 0 }; isaretle(v); if (a._u === u && !a.error) a.currentTime = 0; else { a.src = u; a._u = u; }
-      var s = sonuna(z, no); if (z.dur) return s; cal(a).then(function (c) { if (c === "izin" && Z === z && no === z.no) { duraklat(z, true); yaz(z, "Başlatmak için ▶ düğmesine dokunun"); } }); return s.then(function (c) { if (c && isFinite(a.duration)) z.sn += a.duration; if (!c && a.error) a._u = ""; return c; });
+      var bt = function () { return z.bs[u] && isFinite(a.duration) ? Math.max(.5, a.duration - z.bs[u]) : 0; }, s = sonuna(z, no, z.cal.son = bt); if (z.dur) return s; cal(a).then(function (c) { if (c === "izin" && Z === z && no === z.no) { duraklat(z, true); yaz(z, "Başlatmak için ▶ düğmesine dokunun"); } }); return s.then(function (c) { if (c && isFinite(a.duration)) z.sn += bt() || a.duration; if (!c && a.error) a._u = ""; return c; });
     });
   }
   function sureden(z, q, no) {
@@ -194,7 +204,7 @@
   function ilerle(z) {
     var a = z.a, q = z.cal, x = z.W[z.i], g = 0; if (!q) return;
     if (q.T) { var v = 0, i; for (i = x.a; i <= x.b; i++) { var n = z.L[i].no, t = q.T[n % 1000]; if (Math.floor(n / 1000) === q.s && t && a.currentTime >= t[0] - .05) { v = n; g = Math.min(1, (a.currentTime - t[0]) / (t[1] - t[0])); } } if (v && v !== q.v) isaretle(q.v = v); }
-    else g = a.duration ? a.currentTime / a.duration : 0;
+    else g = a.duration ? Math.min(1, a.currentTime / (q.son && q.son() || a.duration)) : 0;
     var si = z.L.findIndex(function (y) { return y.no === Math.ceil(q.v); }); if (si >= 0) ilerleme(z, (si - x.a + g) / (x.b - x.a + 1));
     if (Date.now() - (z.kay || 0) > 700) { z.kay = Date.now(); var e = ayEl(q.v); if (e) D.goster(e, g, z.c.offsetHeight + 30); else if (A.ekle) A.ekle(); }
   }
