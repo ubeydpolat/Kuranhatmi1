@@ -316,7 +316,8 @@
         var hc = !d.u && [z[i - 1], z[i + 1]].some(function (x) { return x && x[0] < 0 && D[x[1]].u && D[x[1]].p === d.p; }) ? 1 : undefined;
         if (!hc && (d.h === "ن" || d.h === "م" && rn.h !== "م" && rn.w !== rn.w1) && rn.i <= KE[rn.w1].bas && (rn.w1 !== w || rn.w !== rn.w1) && rn.n > 1 && "يومنلر".indexOf(rn.h) >= 0 && b1 && b1.p === d.p) { ekle(w, 4, "idgam", rs(rn), "ن", tart(PR[d.p], d.i, b1.s, rs(rn)), d, d); idg[rn.w1] = 1; continue; }
         if (d.u || d.h === "ء") if (ro.w1 !== rn.w && rn.h !== d.h && ham[rn.i] === "ل" && d.h === "ء") continue;
-        ekle(w, 1, d.u ? "hareke+" : "harf+", "", PR[d.p].d.slice(d.i, d.s).map(function (x) { return x[0]; }).join(""), tart(PR[d.p], d.i, d.s, ""), d, d, d.u ? ro.h === "م" && !ro.g && ro.n < 2 && rn.w1 !== ro.w1 : /[نم]/.test(ro.h + rn.h) || [ref(i - 1, -1), ref(i + 1, 1)].some(function (q) { return q && /[نم]/.test(q.h); }), 0, hc); continue;
+        var ikiz = d.u && !hc && (a1 && a1.u && a1.p === d.p || b1 && b1.u && b1.p === d.p) ? 24 : 0;   /* harekenin hemen yanında duyulan ikinci hareke: arada harf yok, kelimeden kelimeye geçerken dinleyicinin yanılmasıdır ("el-kitâbe min", kullanıcı işaretledi, 31.12.2026) */
+        ekle(w, 1, d.u ? "hareke+" : "harf+", "", PR[d.p].d.slice(d.i, d.s).map(function (x) { return x[0]; }).join(""), tart(PR[d.p], d.i, d.s, ""), d, d, d.u ? ro.h === "م" && !ro.g && ro.n < 2 && rn.w1 !== ro.w1 : /[نم]/.test(ro.h + rn.h) || [ref(i - 1, -1), ref(i + 1, 1)].some(function (q) { return q && /[نم]/.test(q.h); }), ikiz, hc); continue;
       }
       w = r.w1; kr = KE[w]; var du = PR[d.p].d.slice(d.i, d.s).map(function (x) { return x[0]; }).join(""), ay = kr.son && (!rn || KE[rn.w1].ay !== kr.ay), dur = d.sonu || ay || (b1 && b1.sonu && rn && rn.w1 !== undefined && d.u && !(ref(i + 1, 1) && ref(i + 1, 1).w1 === w));
       if (r.h !== d.h) {
@@ -325,7 +326,7 @@
         if (r.u && (r.w !== w || (ro && KE[ro.w1].ay !== kr.ay))) continue;
         /* "tuti'i": esre duyulmayınca tı, sakin dal gibi duyulur; aynı yanılmanın iki yüzü */
         var ayni = z[i + 1] && z[i + 1][1] < 0 && rn && rn.h === "ِ" && ref(i + 1, 1) && ref(i + 1, 1).h === "ع";
-        ekle(w, !r.u && YAK[r.h + d.h] ? 2 : 1, r.u ? "hareke" : "harf", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d, r.u && (ro && ro.h === "ع" || rn && rn.h === "ع"), r.h === "ُ" && d.h === "َ" && ro && ro.n > 2 && "نم".indexOf(ro.h) >= 0 ? 13 : r.h === "ط" && d.h === "د" && ayni ? 40 : 0); continue;
+        ekle(w, !r.u && YAK[r.h + d.h] ? 2 : 1, r.u ? "hareke" : "harf", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d, r.u && (ro && ro.h === "ع" || rn && rn.h === "ع"), r.h === "ُ" && d.h === "َ" && ro && ro.n > 2 && "نم".indexOf(ro.h) >= 0 ? 13 : r.h === "ط" && d.h === "د" && ayni ? 40 : r.h === "د" && d.h === "ت" && [ref(i - 1, -1), ref(i + 1, 1), ro, rn].some(function (q) { return q && q.h === "ت"; }) ? 30 : 0); continue;   /* te'nin yanındaki dal te gibi duyuluyor ("yertedde", kullanıcı işaretledi, 31.12.2026) */
       }
       if (r.h === "ح") { var hi = -tart(PR[d.p], d.i, d.s, d.n > 1 ? "خخ" : "خ"); if (hi >= HAHI0) { ekle(w, 2, "harf", rs(r), d.n > 1 ? "خخ" : "خ", hi, d, d); continue; } }
       if (r.h === "خ") { var ih = -tart(PR[d.p], d.i, d.s, d.n > 1 ? "حح" : "ح"); if (ih > -12) ekle(w, 2, "harf", rs(r), d.n > 1 ? "حح" : "ح", ih, d, d); }
@@ -359,6 +360,6 @@
     H0.forEach(function (h) { h.v = KE[h.w].v; h.i = KE[h.w].i; delete h.w; }); H0.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
     return { hata: H0, kelime: KL, uyum: uyum };
   }
-  var X = { S: "20261231h", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, topla: topla };
+  var X = { S: "20261231q", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, topla: topla };
   if (typeof module !== "undefined" && module.exports) module.exports = X; else G.HPOkuyus = X;
 })(typeof self !== "undefined" ? self : this);
