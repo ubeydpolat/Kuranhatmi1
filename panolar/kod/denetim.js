@@ -136,6 +136,13 @@ async function yonetDene(g, yer, neresi) {
       neresi("Claude'a sor"); await g.evaluate(() => { const t = [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Tekrar gösterme" && b.getClientRects().length); if (t) t.click(); }); await g.waitForTimeout(600); const n = await g.evaluate(() => { const p = [...document.querySelectorAll(".sayfa .metinD p")].find(p => { const r = p.getBoundingClientRect(); return r.top > 150 && r.top < innerHeight - 200 && p.textContent.length > 60; }), r = p.getBoundingClientRect(); return [r.left + r.width / 2, r.top + 14]; });
       await g.mouse.move(n[0], n[1]); await g.mouse.down(); await g.waitForTimeout(750); await g.mouse.up(); await g.waitForTimeout(500);
       if (await bas(".aracKutu", "Claude'a sor")) { await bas("#hpTlP", "Sor", 1200); if (!(await g.evaluate(() => /kurulu değil/.test((document.querySelector("#hpTlP") || {}).innerText || "")))) sorun(yer, "Claude'a sor gönderilemiyor"); await bas("#hpTlP", "Vazgeç"); }
+      /* dinlerken kelimeye basılı tut → "Okunuşu düzelt" → tarif yaz → kaydet; dinleme sürer, düzeltme telefonda bekler */
+      neresi("Okunuşu düzelt"); await g.evaluate(() => rkDinle.menu(27)); await g.waitForSelector("#dinle", { timeout: 4000 }); await g.evaluate(() => { HPSes.al().pause(); const e = document.getElementById("s27"); if (window.rkSayfaAc) rkSayfaAc(e); e.scrollIntoView(); }); await g.waitForTimeout(1200);
+      const w = await g.evaluate(() => { for (const p of document.querySelectorAll(".sayfa .metinD p")) { const r = document.createRange(); r.selectNodeContents(p); const k = [...r.getClientRects()].find(k => k.top > 150 && k.bottom < innerHeight - 200 && k.width > 60); if (k) return [k.left + k.width / 2, k.top + k.height / 2]; } return null; });
+      if (!w) sorun(yer, "dinlenen sayfada basılacak kelime yok"); else {
+        await g.mouse.move(w[0], w[1]); await g.mouse.down(); await g.waitForTimeout(750); await g.mouse.up(); await g.waitForTimeout(600);
+        if (!(await g.$(".oknP .kl .s"))) sorun(yer, "dinlerken kelimeye basılı tutunca “Okunuşu düzelt” açılmıyor"); else { await g.fill(".oknP textarea", "Örnek tarif"); await bas(".oknP", "Kaydet", 700); if (await g.$(".oknP") || !(await g.$("#dinle"))) sorun(yer, "okunuş düzeltmesi kaydedilemiyor"); }
+      }
     }
   } catch (e) { sorun(yer, "Mesajlar penceresi denenemedi: " + e.message.split("\n")[0].slice(0, 160)); }
   console.log("  " + yer + ": Mesajlar ve Claude penceresi denendi");
