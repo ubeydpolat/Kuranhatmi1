@@ -1,19 +1,16 @@
-/* Tesbihat: sesli takip (2026-12-30, kullanıcı istedi). Şimdilik yalnız ikindi ve yalnız yönetici (deneme).
-   Bölümün "ses" alanı varsa görüntüsüz, kendi ses dosyamızdan çalar: dosya ilk dinleyişte bir kez iner (hp-tesbihat), sonra internet istemez,
-   ekran kapalıyken de sürer. Okuyuş Nur Penceresi kanalınındır; 31.12.2026'da kaynak belirtmek şartıyla izin verdiler: çubuktaki kaynak yazısını kaldırma.
-   "ses" yoksa video YouTube'un kendi oynatıcısında, ekranın altında görünür hâlde çalar; sesi ve görüntüsü bizde saklanmaz (kanal: Nur Penceresi).
-   O hâlde YouTube'a yalnız "Dinle"ye dokununca bağlanılır. Oynatıcı 200 pikselden küçültülmez, üstü örtülmez (YouTube şartı).
-   Zamanlar: ../evrad/tesbihat/video.json {bölüm: {v: video, ses: ses dosyasının tam adresi, n: bölümdeki yer sayısı, z: [[data-v, kelimelerin başladığı saniyeler…], …]}};
-   tekrarlanan zikirde her tekrar ayrı satırdır. Metin değişip yer sayısı tutmazsa düğme çıkmaz: zamanlar yeniden hizalanmalı.
-   Okunan yer .hfz ile, okunan kelime (tarayıcı biliyorsa) CSS.highlights ile renklenir. */
+/* Tesbihat: beş vaktin sesli takibi (30-31.12.2026, kullanıcı istedi). Ses çalarken okunan yer ve kelime yazıda renklenir, sayfa kendiliğinden kayar.
+   Okuyuş Nur Penceresi kanalınındır; kaynak belirtmek şartıyla izin verdiler (31.12.2026): çubuktaki kaynak yazısını kaldırma.
+   Ses ilk dinleyişte bir kez iner (vakit başına 5-8 MB, "hp-tesbihat" deposu), sonra internet istemez, ekran kapalıyken de sürer.
+   Zamanlar: ../evrad/tesbihat/takip.json {bölüm: {ses: adres, n: bölümdeki yer sayısı, z: [[data-v, kelimelerin başladığı saniyeler…], …]}};
+   tekrarlanan zikirde her tekrar ayrı satırdır, sesde okunmayan yer yazılmaz. Metin değişip yer sayısı tutmazsa düğme çıkmaz: zamanlar yeniden
+   hizalanmalı (araç: tesbihat/takip/). Okunan yer .hfz ile, okunan kelime (tarayıcı biliyorsa) CSS.highlights ile renklenir. */
 (function () {
   "use strict";
   var ts = (/^[a-z]{3,10}$/.exec(new URLSearchParams(location.search).get("ts") || "") || [""])[0], kok = document.documentElement;
   if (!ts) return;
-  try { if (!localStorage.getItem("hp_key")) return; } catch (e) { return; }   /* deneme: yalnız yöneticinin telefonunda çıkar */
   var B = null, P = null, cub = null, saat = 0, sira = -1, kelime = -1, elle = 0, bas = 0, hazir = false, KL = [], SESLER = [];
   var S = function (yol) { return '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor">' + yol + "</svg>"; }, C = function (yol) { return S(yol).replace('fill="currentColor"', 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"'); };
-  var OYNAT = S('<path d="M7 4.5v15l12.5-7.5z"/>'), DUR = S('<path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/>');
+  var KANAL = "Nur Penceresi", OYNAT = S('<path d="M7 4.5v15l12.5-7.5z"/>'), DUR = S('<path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/>');
   var yazi = function (t) { if (window.koIpucu) koIpucu(t); };
   var yer = function (v) { return document.querySelector('#icerik > .sayfa .ay[data-v="' + v + '"]'); };
 
@@ -22,10 +19,10 @@
     st.textContent = "#okKon .dnB{display:inline-flex;align-items:center;gap:4px;padding:8px 11px 8px 9px;background:#c9a24a;color:#1d2a24}#okKon .dnB svg{width:18px;height:18px}#okKon.akar .dnB{display:none}@media (max-width:359px){#okKon .dnB span{display:none}#okKon .dnB{padding:8px 10px}}" +
       ".ay.hfz{background:rgba(217,173,63,.26);border-radius:6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}:root[data-theme=dark] .ay.hfz{background:rgba(233,190,84,.22)}::highlight(tskelime){background-color:rgba(217,150,30,.55)}" +
       "#takip{--z:#fbf0d6;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));z-index:18;box-sizing:border-box;width:min(400px,calc(100vw - 16px));overflow:hidden;border-radius:16px;border:1.5px solid #d9ad3f;background:var(--z);color:var(--dY,#245e4a);box-shadow:0 4px 16px rgba(0,0,0,.35);direction:ltr}" +
-      ":root[data-theme=dark] #takip{--z:#36493a}#takip .vd{height:max(200px,min(56.25vw,225px));background:#000}#takip .vd iframe{display:block;width:100%;height:100%;border:0}#takip .sr{display:flex;align-items:center;padding:2px 5px}#takip button{flex:none;display:grid;place-items:center;width:44px;height:42px;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}#takip button:active{background:rgba(217,173,63,.3)}" +
-      "#takip .bl{flex:1;min-width:0;text-align:center;font:700 .88rem/1.25 system-ui,sans-serif;cursor:pointer}#takip .bl small{display:block;font-weight:500;font-size:.7rem;opacity:.85}#takip .bl span,#takip .bl small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}" +
-      "#takip .oy{width:42px;background:#c9a24a;color:#1d2a24}#takip.yalniz .sr{padding:5px}#takip.yalniz .bl{font-size:.8rem;padding:0 4px}#takip .bl span{display:block}html.sesA.tkY #icerik{padding-bottom:110px}html.sesA.tkY .ipucu{bottom:calc(80px + env(safe-area-inset-bottom))}" +
-      "html.sesA #okKon,html.sesA #hpTl{display:none}html.sesA #icerik{padding-bottom:300px}html.sesA .ipucu{bottom:calc(275px + env(safe-area-inset-bottom))}@media print{#takip{display:none}}";
+      ":root[data-theme=dark] #takip{--z:#36493a}#takip .sr{display:flex;align-items:center;padding:5px}#takip button{flex:none;display:grid;place-items:center;width:44px;height:42px;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}#takip button:active{background:rgba(217,173,63,.3)}" +
+      "#takip .bl{flex:1;min-width:0;padding:0 4px;text-align:center;font:700 .8rem/1.25 system-ui,sans-serif;cursor:pointer}#takip .bl small{display:block;font-weight:500;font-size:.7rem;opacity:.85}#takip .bl span,#takip .bl small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}" +
+      "#takip .oy{width:42px;background:#c9a24a;color:#1d2a24}#takip .bl span{display:block}" +
+      "html.sesA #okKon{display:none}html.sesA #icerik{padding-bottom:110px}html.sesA .ipucu{bottom:calc(80px + env(safe-area-inset-bottom))}@media print{#takip{display:none}}";
     document.head.appendChild(st);
   }
 
@@ -60,9 +57,10 @@
     var t = P.getCurrentTime() + .15, i = -1, k = -1, z; if (bas && Math.abs(t - bas) > 3) return; bas = 0;   /* istenen yere henüz atlanmadı */
     for (var a = 0, s = B.z.length - 1; a <= s;) { var o = (a + s) >> 1; if (B.z[o][1] <= t) { i = o; a = o + 1; } else s = o - 1; }
     if (i === B.z.length - 1 && t > B.z[i][B.z[i].length - 1] + 3) i = -1;   /* sondaki kısa dua metnimizde yok */
+    if (i >= 0 && B.z[i + 1] && B.z[i + 1][1] - B.z[i][B.z[i].length - 1] > 4.5 && t > B.z[i][B.z[i].length - 1] + 2.5) { if (kelime !== -2) { boya(null); isaretle(null); kelime = -2; } return; }   /* arada Türkçe tarif okunuyor */
     if (i >= 0) for (z = B.z[i], k = 0; k + 2 < z.length && z[k + 2] <= t;) k++;
     if (i === sira && k === kelime) return;
-    if (i !== sira) {
+    if (i !== sira || kelime === -2) {
       var e = i >= 0 ? yer(B.z[i][0]) : null; sira = i; isaretle(e); KL = e ? kelimeler(e) : []; if (i >= 0 && KL.length !== B.z[i].length - 1) KL = [];
       cub.querySelector(".bl span").textContent = i < 0 ? "Sesli takip" : adi(i);
     }
@@ -76,19 +74,11 @@
   function git(i) { elle = 0; if (i < 0) i = 0; if (!hazir || i >= B.z.length) return; bas = B.z[i][1]; P.seekTo(Math.max(0, bas - .15), true); if (P.getPlayerState() !== 1) P.playVideo(); }
   function atla(y) {   /* tekrarlanan zikir tek yer sayılır */
     var v = sira < 0 ? 0 : B.z[sira][0], i; if (y > 0) i = B.z.findIndex(function (z) { return z[0] > v; });
-    else { i = B.z.findIndex(function (z) { return z[0] === v; }); if (hazir && i >= 0 && P.getCurrentTime() - B.z[i][1] < 2) i = B.z.findIndex(function (z) { return z[0] === v - 1; }); }
+    else { i = B.z.findIndex(function (z) { return z[0] === v; }); if (hazir && i >= 0 && P.getCurrentTime() - B.z[i][1] < 2) { v = i ? B.z[i - 1][0] : v; i = B.z.findIndex(function (z) { return z[0] === v; }); } }
     if (y < 0 || i >= 0) git(i);
   }
 
-  function yukle() {
-    if (window.YT && YT.Player) return Promise.resolve();
-    return new Promise(function (tamam, ret) {
-      var s = document.createElement("script"), sn = setTimeout(ret, 20000), on = window.onYouTubeIframeAPIReady;
-      window.onYouTubeIframeAPIReady = function () { clearTimeout(sn); if (on) on(); tamam(); };
-      s.onerror = function () { clearTimeout(sn); s.remove(); ret(); }; s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s);
-    });
-  }
-  /* ses dosyası (yenilenince adresi değişir, eskisi telefondan silinir): önce telefondaki kopya; yoksa iner ve saklanır. YT.Player ile aynı adları taşır */
+  /* ses dosyası (yenilenince adresi değişir, eskisi telefondan silinir): önce telefondaki kopya; yoksa iner ve saklanır. */
   function sesAl(ad, yuzde) {
     var depo = window.caches ? caches.open("hp-tesbihat").catch(function () { return null; }) : Promise.resolve(null);
     return depo.then(function (c) {
@@ -119,14 +109,14 @@
   function kilitEkrani() {
     if (!navigator.mediaSession || !window.MediaMetadata) return;
     try {
-      var m = navigator.mediaSession; m.metadata = new MediaMetadata({ title: document.title.split(" · ")[0], artist: B.kanal, album: "Namaz Tesbihatı" });
+      var m = navigator.mediaSession; m.metadata = new MediaMetadata({ title: document.title.split(" · ")[0], artist: KANAL, album: "Namaz Tesbihatı" });
       m.setActionHandler("play", function () { if (hazir) P.playVideo(); }); m.setActionHandler("pause", function () { if (hazir) P.pauseVideo(); });
       m.setActionHandler("previoustrack", function () { atla(-1); }); m.setActionHandler("nexttrack", function () { atla(1); });
     } catch (e) {}
   }
   function kapat() {
     if (!cub) return; clearInterval(saat); saat = 0; try { if (P && P.destroy) P.destroy(); } catch (e) {}
-    P = null; hazir = false; cub.remove(); cub = null; sira = kelime = -1; bas = 0; KL = []; isaretle(null); boya(null); kok.classList.remove("sesA", "tkY");
+    P = null; hazir = false; cub.remove(); cub = null; sira = kelime = -1; bas = 0; KL = []; isaretle(null); boya(null); kok.classList.remove("sesA");
   }
   function ekrandaki() {
     var u = window.koUst ? koUst() : 100, L = document.querySelectorAll("#icerik > .sayfa .ay[data-v]");
@@ -139,40 +129,24 @@
     e = e || ekrandaki(); if (!e) return; var v = Math.ceil(+e.dataset.v), i = B.z.findIndex(function (z) { return z[0] >= v; });
     if (i < 0) return;
     if (cub) return git(i);
-    if (!B.ses && !navigator.onLine) return yazi("Dinlemek için internet gerekir");
     if (window.HPSes && HPSes.durum()) HPSes.bitir();
     var o = document.querySelector("#okKon.akar .oyna"); if (o) o.click();
     var kendi = cub = document.createElement("div"); cub.id = "takip"; cub.setAttribute("role", "group"); cub.setAttribute("aria-label", "Sesli takip");
-    if (B.ses) { cub.className = "yalniz"; kok.classList.add("tkY"); }
-    cub.innerHTML = (B.ses ? "" : '<div class="vd"><div></div></div>') + '<div class="sr"><button type="button" data-d="-1" aria-label="Önceki">' + S('<path d="M18 5v14L8 12zM5 5h2v14H5z"/>') + '</button>' + (B.ses ? '<button type="button" class="oy" data-d="oy" aria-label="Çal">' + OYNAT + "</button>" : "") + '<div class="bl"><span>' + (B.ses ? "Ses hazırlanıyor…" : "Video açılıyor…") + "</span><small>" + (B.ses ? "Kaynak: " : "YouTube · ") + B.kanal + '</small></div><button type="button" data-d="1" aria-label="Sonraki">' + S('<path d="M6 5v14l10-7zM17 5h2v14h-2z"/>') +
+    cub.innerHTML = '<div class="sr"><button type="button" data-d="-1" aria-label="Önceki">' + S('<path d="M18 5v14L8 12zM5 5h2v14H5z"/>') + '</button><button type="button" class="oy" data-d="oy" aria-label="Çal">' + OYNAT + '</button><div class="bl"><span>Ses hazırlanıyor…</span><small>Kaynak: ' + KANAL + '</small></div><button type="button" data-d="1" aria-label="Sonraki">' + S('<path d="M6 5v14l10-7zM17 5h2v14h-2z"/>') +
       '</button><button type="button" data-d="x" aria-label="Sesli takibi kapat">' + C('<path d="M6 6l12 12M18 6 6 18"/>') + "</button></div>";
     cub.onclick = function (ev) { ev.stopPropagation(); var b = ev.target.closest("button"); if (b) { if (b.dataset.d === "x") kapat(); else if (b.dataset.d === "oy") { if (hazir) { elle = 0; if (P.getPlayerState() === 1) P.pauseVideo(); else P.playVideo(); } } else atla(+b.dataset.d); } else if (ev.target.closest(".bl")) { elle = 0; goster(); } };
     ["touchstart", "touchmove", "touchend", "pointerdown"].forEach(function (x) { cub.addEventListener(x, function (ev) { ev.stopPropagation(); }, { passive: true }); });   /* çubuğa dokunmak sayfayı çevirmesin */
     document.body.appendChild(cub); kok.classList.add("sesA"); elle = 0;
     var olmadi = function (t) { if (cub === kendi) { kapat(); yazi(t); } };
     var bs = i ? Math.max(0, B.z[i][1] - .15) : 0;
-    if (B.ses) {
-      sesAl(B.ses, function (y) { if (cub === kendi) cub.querySelector(".bl span").textContent = "Ses iniyor… %" + y; }).then(function (blob) {
-        if (cub !== kendi) return;
-        P = new Ses(blob, bs, { hata: function () { olmadi("Ses açılamadı"); }, durum: function () { if (cub !== kendi) return; var o = cub.querySelector(".oy"), c = hazir && P.getPlayerState() === 1; o.innerHTML = c ? DUR : OYNAT; o.setAttribute("aria-label", c ? "Durdur" : "Çal"); } });
-        hazir = true; bas = i ? B.z[i][1] : 0; cub.querySelector(".bl span").textContent = "Sesli takip"; kilitEkrani(); if (!kok.classList.contains("skA")) P.playVideo(); saat = setInterval(bak, 150);
-      }).catch(function () { olmadi("Ses inemedi. İnternet bağlantınızı denetleyin."); });
-      return;
-    }
-    yukle().then(function () {
+    sesAl(B.ses, function (y) { if (cub === kendi) cub.querySelector(".bl span").textContent = "Ses iniyor… %" + y; }).then(function (blob) {
       if (cub !== kendi) return;
-      bas = i ? B.z[i][1] : 0;
-      P = new YT.Player(cub.querySelector(".vd > div"), {
-        width: "100%", height: "100%", videoId: B.v, playerVars: { playsinline: 1, rel: 0, start: Math.floor(bs), hl: "tr" },
-        events: {
-          onReady: function () { if (cub !== kendi) return; hazir = true; cub.querySelector(".bl span").textContent = "Başlatmak için ▶ dokunun"; if (bs) P.seekTo(bs, true); P.playVideo(); saat = setInterval(bak, 150); },
-          onError: function (x) { olmadi(x.data === 101 || x.data === 150 ? "Bu video artık burada açılmıyor" : "Video açılamadı. İnternet bağlantınızı denetleyin."); }
-        }
-      });
-    }).catch(function () { olmadi("YouTube açılamadı. İnternet bağlantınızı denetleyin."); });
+      P = new Ses(blob, bs, { hata: function () { olmadi("Ses açılamadı"); }, durum: function () { if (cub !== kendi) return; var o = cub.querySelector(".oy"), c = hazir && P.getPlayerState() === 1; o.innerHTML = c ? DUR : OYNAT; o.setAttribute("aria-label", c ? "Durdur" : "Çal"); } });
+      hazir = true; bas = i ? B.z[i][1] : 0; cub.querySelector(".bl span").textContent = "Sesli takip"; kilitEkrani(); if (!kok.classList.contains("skA")) P.playVideo(); saat = setInterval(bak, 150);
+    }).catch(function () { olmadi("Ses inemedi. İnternet bağlantınızı denetleyin."); });
   }
 
-  fetch("../evrad/tesbihat/video.json?v=1").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+  fetch("../evrad/tesbihat/takip.json?v=1").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
     B = j[ts]; if (!B) return; SESLER = Object.keys(j).map(function (k) { return j[k].ses; }); var n = 0;
     (function kur() {   /* metin çizilince */
       var L = [].filter.call(document.querySelectorAll("#icerik > .sayfa .ay[data-v]"), function (x) { return +x.dataset.v % 1 === 0; });
