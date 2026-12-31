@@ -1,4 +1,5 @@
 [{"t":"2026-12-31T05:34","y":"Hafız modu: bir kelimedeki hatalar sırayla gösteriliyor, önceki ve sonraki okları daha belirgin","git":"kuran-oku/?iz=serbest&c=30&s=584"},
+{"t": "2026-12-31T05:34", "y": "Kontrol modu: bir kelimedeki hatalar tek tek gösterilip anlatılıyor, okla sırayla geçiliyor", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2026-12-31T04:52", "y": "Emirdağ'da sessiz kalan 4 sayfa (375, 376, 379, 380) artık okunuyor", "git": "risale-oku/?k=emirdag&s=375"},
 {"t": "2026-12-31T04:07", "y": "Muhakemat'ın tamamı sesli: Dinle düğmesiyle, Latince ve Osmanlıca", "git": "risale-oku/?k=muhakemat&s=6"},
 {"t": "2026-12-31T01:33", "y": "Sesli Emirdağ'da mensucât, hayvanât, dâvâ gibi kelimeler uzatılarak okunuyor; iki kez okunan heceler düzeltildi", "git": "risale-oku/?k=emirdag&s=218"},
