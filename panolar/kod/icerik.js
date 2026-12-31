@@ -80,9 +80,11 @@ function icerikBak(sorun, not) {
   /* 4. Evrad metinleri: dünden beri kısalma */
   ["evrad/hizb/metin.json", "evrad/tesbihat/metin.json"].forEach(y => { const n = oku(y); if (!n.b || !n.b.length) return sorun(y, "metin boş"); if (!dun || !degisti(y)) return; const e = dunku(y); if (e && JSON.stringify(n).length < JSON.stringify(e).length * .98) sorun(y, "metin dünden beri kısaldı" + kim(y)); });
   /* Tesbihat'ın sesli takibi (kuran-oku/takip.js): metin değişince zamanlar kayar, yeniden hizalanmalı */
-  { const y = "evrad/tesbihat/video.json", V = oku(y), T = oku("evrad/tesbihat/metin.json").b; Object.keys(V).forEach(k => {
+  { const y = "evrad/tesbihat/takip.json", V = oku(y), T = oku("evrad/tesbihat/metin.json").b; Object.keys(V).forEach(k => {
     const n = ((T.find(x => x.id === k) || {}).x || []).reduce((t, x) => t + (x[0] === "k" ? x[1].length : x[0] === "a" ? x[1].split(" * ").length : /^[bz]$/.test(x[0]) ? 1 : 0), 0);
     if (n !== V[k].n) sorun(y, k + ": metinde " + n + " yer var, zamanlar " + V[k].n + " yere göre"); }); }
+  { const y = "evrad/hizb/takip.json", V = oku(y), B = oku("evrad/hizb/metin.json").b, n = B[1].x.concat(B[2].x).reduce((t, x) => t + (x[1] === "p" ? x[2].split(/\s+/).filter(w => /[\u0621-\u064a\u0671-\u06d3]/.test(w)).length : 0), 0);
+    if (n !== V.n) sorun(y, "Cevşen metninde " + n + " kelime var, ses zamanları " + V.n + " kelimeye göre"); }
 
   /* 5. Ses: listedeki her sayfanın kelime zamanları var, sırası düzgün, kelimenin yeri sayfada */
   const L = oku("risale-oku/ses/liste.json"), yer = L.yer || [];

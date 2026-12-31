@@ -13,12 +13,12 @@
 <script src="../oku/arka.js?v=20261226a"></script>
 <script src="../oku/silsor.js?v=20261230a"></script>
 <script src="../oku/bolum.js?v=20261226a"></script>
-<script src="../oku/ara.js?v=20261229c"></script>
+<script src="../oku/ara.js?v=20261231b"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
 <script src="lugat.js?v=20261227a"></script>
 <script src="baslik.js?v=20261227b"></script>
 <script src="resim.js?v=20261226b"></script>
-<script src="dinle.js?v=20261230s32"></script>
+<script src="dinle.js?v=20261231s40"></script>
 <script src="yer.js?v=20261228a"></script>
 <script>/* kitabın metni, sayfanın kalanı beklenmeden istenir */
 (function () { var k = (new URLSearchParams(location.search).get("k") || "").replace(/[^a-z]/g, ""); if (k) { window.rkVeri = fetch("veri/" + k + ".json?v=" + (window.HPYer ? HPYer.metin(k) : 0)); rkVeri.then(function (r) { window.HPGuncelEkSaat = Date.parse(r.headers.get("last-modified")) || 0; try { if (localStorage.getItem("hp_key")) window.HPGuncelEkIlk = r.clone().text(); } catch (e) {} }).catch(function () {}); } })();</script>
@@ -3161,6 +3161,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (!aktifSec.renkli && window.HPTalimat && HPTalimat.manaSor) satirlar.push([["Claude'a sor", "Seçilen yeri Claude'a sor", function () {
         var x = { kod: KOD, ad: kitap.ad, s: aktifSec.s, sy: HPBolum.sayfa(KOD, aktifSec.s, "sayfa "), ix: aktifSec.ix, off: aktifSec.off, len: aktifSec.len, metin: aktifSec.metin }; aracKapat(); HPTalimat.manaSor(x);
       }, "cum"]]);
+      if (satirlar[1] && window.rkOkunus && !aktifSec.renkli && !aktifSec.genis && rkDinle.sesiVar(aktifSec.s)) satirlar[1].push(["Okunuşu düzelt", "Sesli okumadaki okunuşu düzelt", function () { var pp = aktifP, x = aktifSec; aracKapat(); okunusAc(pp, x); }, "cum"]);
       if (satirlar[1]) kutu.classList.add("iki");
       satirlar.forEach(function (S) { var yer = kutu; if (satirlar[1]) { yer = document.createElement("div"); yer.className = "sat"; kutu.appendChild(yer); } S.forEach(function (d) {
         var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", d[1]); b.innerHTML = d[0]; if (d[3]) b.className = d[3]; if (d[4] != null) b.setAttribute("aria-pressed", d[4]);
@@ -3239,9 +3240,17 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       alt.push(["Tamam", "Tamam", function () { aracKapat(); }, "cum"]);
       return [ust, alt];
     }
-    function kelimeArac(p, kelime) {
+    function okunusAc(p, x, menu) { rkOkunus.ac({ kod: KOD, ad: kitap.ad, s: x.s, sy: HPBolum.sayfa(KOD, x.s, "sayfa "), ix: x.ix, off: x.off, len: x.len, metin: x.metin, p: p.textContent }, menu); }
+    /* okunus.js: "Doğrusunu yeniden söyle"; kelime yerinde yoksa false */
+    window.rkOkunusYer = function (y) {
+      isaretGit({ s: y.s, ix: y.ix, off: y.off, len: y.len }); var p = paragrafBul(y.s, y.ix); if (!p || !p.textContent.substr(y.off, y.len).trim()) return false;
+      okunusAc(p, { s: y.s, ix: y.ix, off: y.off, len: y.len, metin: p.textContent.substr(y.off, y.len).trim() }); return true;
+    };
+    function kelimeArac(p, kelime, menu) {
       if (!kelime) { paragrafMenu(p, null); return; }
       var s = +p.closest(".sayfa").dataset.s, ix = +p.dataset.ix;
+      /* yönetici dinlerken: basılan kelimenin okunuşu düzeltilir (okunus.js); bu menü oradaki "Mana ve kopyalama" ile açılır */
+      if (!menu && window.rkOkunus && rkDinle.acik() && rkDinle.sesiVar(s)) { okunusAc(p, { s: s, ix: ix, off: kelime.off, len: kelime.len, metin: kelime.metin }, function () { kelimeArac(p, kelime, true); basisSuruyor = false; }); return; }
       aktifP = p; aktifSec = { s: s, ix: ix, off: kelime.off, len: kelime.len, metin: kelime.metin };
       basisSuruyor = true; aracCiz();
     }
@@ -4030,8 +4039,8 @@ if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d
   HPTakip(function () { return { pano: "baska", serbest: 1, y: "r", yer: document.title.slice(0, 60), gs: g, ge: g, ok: 0 }; }); })();
 </script>
 <script src="../oku/aile.js?v=20261226b"></script>
-<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261231a";document.body.appendChild(tls)}}catch(e){}</script>
-<script src="../oku/seskayit.js?v=20261231g"></script>
+<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261231a";document.body.appendChild(tls);var oks=document.createElement("script");oks.src="okunus.js?v=20261231b";document.body.appendChild(oks)}}catch(e){}</script>
+<script src="../oku/seskayit.js?v=20261231i"></script>
 <script src="../oku/guncel.js?v=20261229y"></script>
 </body>
 </html>

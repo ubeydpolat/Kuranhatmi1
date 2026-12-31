@@ -19,7 +19,7 @@
   "use strict";
   var KOK = (function () { try { return new URL("ses/", document.currentScript.src).href; } catch (e) { return "ses/"; } })();
   var DEPO = "https://okuma-ses.ubeydpolat.workers.dev/";   /* mp3'ler GitHub'a sığmıyor (1 GB sınırı); Cloudflare R2'de durur */
-  var SUR = "?v=32";   /* bir sayfanın kaydı yenilenince artır: ses ile kelime zamanları aynı anda yenilensin */
+  var SUR = "?v=40";   /* bir sayfanın kaydı yenilenince artır: ses ile kelime zamanları aynı anda yenilensin */
   var al = function (k, y) { try { var v = localStorage.getItem(k); return v === null ? y : v; } catch (e) { return y; } };
   var koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var HIZ = [0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5];
@@ -317,6 +317,7 @@
     if (ayni) donBasla(); else { K = []; sil(); zamanlar(no); }
   }
   function kapat() {
+    dispatchEvent(new Event("rk-dinle-kapandi"));   /* okunus.js bekleyen düzeltmeleri gönderir */
     if (window.HPSes) { HPSes.bitir(); topla(); yerHazir(); return; }   /* önce bitir: kalınan cümle K'den bulunur */
     topla();
     a.pause(); a.removeAttribute("src"); a.load();
@@ -399,6 +400,23 @@
       }).catch(function () {});
     },
     indir: indirAc,
+    /* "Okunuşu düzelt" penceresi (okunus.js, yalnız yönetici) */
+    acik: function () { return !!cub; },
+    sesiVar: sesiVar,
+    dur: function () { if (!cub || a.paused) return false; a.pause(); return true; },
+    surdur: function () { if (cub && a.paused) cal(); },
+    kelimeler: function (sf, ix, off, len) {
+      /* cümlesi önceki sayfadan süren kelime önceki kayıtta okunmuş olabilir: önce çalan kayda bakılır */
+      var n = YER ? (YER[sf] || [])[0] : SES.indexOf(sf) >= 0 ? sf : 0, D = [cub ? s : 0, n, n && sonrasi(n)].filter(function (x, i, L) { return x && L.indexOf(x) === i; }), ilk = null;
+      return D.reduce(function (p, m) {
+        return p.then(function (r) {
+          return r || zamanAl(m).then(function (k) {
+            var L = k.filter(function (x) { return (x[6] || m) === +sf && x[0] === +ix; }), i = L.findIndex(function (x) { return x[1] < off + len && x[1] + x[2] > off; }), o = { n: m, v: SUR, u: cub && m === s && a.currentSrc || DEPO + kod.replace(/^os/, "") + "/" + m + ".mp3" + SUR, K: L, i: i };
+            if (i >= 0) return o; if (m === n) ilk = o; return null;
+          }, function () { return null; });
+        });
+      }, Promise.resolve(null)).then(function (r) { return r || ilk; });
+    },
     /* menüden: ekrandaki sayfa; sesi yoksa hangi sayfaların dinlenebildiği söylenir */
     menu: function (sayfa) {
       var L = YER ? Object.keys(YER).map(Number).sort(function (x, y) { return x - y; }) : SES;

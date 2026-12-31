@@ -67,7 +67,7 @@ const kitaplar = fs.readdirSync(path.join(PAN, "risale-oku/veri")).filter(f => /
 const AC = ["", "oku/", "vakit/", "uygulama/", "gizlilik/", "hoca-kayit/", "kendi-sesim/", "hesaplar/", "evrad/", "evrad/hizb/", "evrad/tesbihat/", "evrad/cevsen/", "risale-oku/"].concat(["yasin", "sabah", "ogle", "ikindi", "aksam", "yatsi", "dualar"].map(t => "kuran-oku/?iz=serbest&ts=" + t)).concat(kitaplar, Array.from({ length: 30 }, (_, i) => "kuran-oku/?c=" + (i + 1)));
 const PANO = ["", "kuran/", "ucaylar/", "cevsen/", "ortak/", "mubarek/"];   /* yönetici panoları: önce veri gelmeden, sonra ornek.js'in uydurma verisiyle dolu açılır */
 const YONETICI = ["risale-oku/?k=sozler", "risale-oku/?k=ossozler", "kuran-oku/?c=1", "kuran-oku/?iz=serbest&ts=sabah", "evrad/hizb/"];   /* yönetici olarak açılan kitap sayfaları: Mesajlar ve Claude penceresi (yonetDene) */
-const BAS = ["oku/", "risale-oku/?k=sozler", "kuran-oku/?c=1", "evrad/", "evrad/hizb/", "kuran-oku/?iz=serbest&ts=sabah", "evrad/cevsen/"];
+const BAS = ["oku/", "risale-oku/?k=sozler", "kuran-oku/?c=1", "evrad/", "evrad/hizb/", "kuran-oku/?iz=serbest&ts=sabah", "evrad/cevsen/", "kuran-oku/?iz=serbest&hz=3"];
 const AGDAN = /Failed to fetch|Load failed|NetworkError|ERR_FAILED|ServiceWorker/i;
 
 /* Dolu panoda: önce komut kutusuna örnek komutlar, sonra bütün sayfayı kaydırarak düğmeler (aynı türden en çok 3 tane; açılan pencerenin düğmeleri önce) */
@@ -136,6 +136,16 @@ async function yonetDene(g, yer, neresi) {
       neresi("Claude'a sor"); await g.evaluate(() => { const t = [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Tekrar gösterme" && b.getClientRects().length); if (t) t.click(); }); await g.waitForTimeout(600); const n = await g.evaluate(() => { const p = [...document.querySelectorAll(".sayfa .metinD p")].find(p => { const r = p.getBoundingClientRect(); return r.top > 150 && r.top < innerHeight - 200 && p.textContent.length > 60; }), r = p.getBoundingClientRect(); return [r.left + r.width / 2, r.top + 14]; });
       await g.mouse.move(n[0], n[1]); await g.mouse.down(); await g.waitForTimeout(750); await g.mouse.up(); await g.waitForTimeout(500);
       if (await bas(".aracKutu", "Claude'a sor")) { await bas("#hpTlP", "Sor", 1200); if (!(await g.evaluate(() => /kurulu değil/.test((document.querySelector("#hpTlP") || {}).innerText || "")))) sorun(yer, "Claude'a sor gönderilemiyor"); await bas("#hpTlP", "Vazgeç"); }
+      /* dinlerken kelimeye basılı tut → "Okunuşu düzelt" → tarif yaz → kaydet; dinleme sürer, düzeltme telefonda bekler */
+      neresi("Okunuşu düzelt"); await g.evaluate(() => rkDinle.menu(27)); await g.waitForSelector("#dinle", { timeout: 4000 }); await g.evaluate(() => { HPSes.al().pause(); const e = document.getElementById("s27"); if (window.rkSayfaAc) rkSayfaAc(e); e.scrollIntoView(); }); await g.waitForTimeout(1200);
+      const w = await g.evaluate(() => { for (const p of document.querySelectorAll(".sayfa .metinD p")) { const r = document.createRange(); r.selectNodeContents(p); const k = [...r.getClientRects()].find(k => k.top > 150 && k.bottom < innerHeight - 200 && k.width > 60); if (k) return [k.left + k.width / 2, k.top + k.height / 2]; } return null; });
+      if (!w) sorun(yer, "dinlenen sayfada basılacak kelime yok"); else {
+        await g.mouse.move(w[0], w[1]); await g.mouse.down(); await g.waitForTimeout(750); await g.mouse.up(); await g.waitForTimeout(600);
+        if (!(await g.$(".oknP .kl .s"))) sorun(yer, "dinlerken kelimeye basılı tutunca “Okunuşu düzelt” açılmıyor"); else { await g.fill(".oknP textarea", "Örnek tarif"); await bas(".oknP", "Kaydet", 700); if (await g.$(".oknP") || !(await g.$("#dinle"))) sorun(yer, "okunuş düzeltmesi kaydedilemiyor"); }
+      }
+      /* düzeltilen kelimenin yeni okunuşu: numune gelir, İyi denir, sahte sunucu Claude'a iletemediği için pencere açık kalıp sebebini yazar */
+      neresi("Yeni okunuşlar"); await g.evaluate(() => rkOkunus.yeni()); await g.waitForSelector(".oknP .nu", { timeout: 5000 }).catch(() => sorun(yer, "yeni okunuş numunesi gelmiyor"));
+      if (await g.$(".oknP .nu")) { await bas(".oknP", "İyi"); await bas(".oknP", "Gönder", 1200); if (!(await g.evaluate(() => /kurulu değil/.test((document.querySelector(".oknP .du") || {}).textContent || "")))) sorun(yer, "yeni okunuşun cevabı gönderilemiyor"); await g.click(".oknP .kp"); if (await g.$(".oknP")) await g.click(".oknP .kp"); }
     }
   } catch (e) { sorun(yer, "Mesajlar penceresi denenemedi: " + e.message.split("\n")[0].slice(0, 160)); }
   console.log("  " + yer + ": Mesajlar ve Claude penceresi denendi");

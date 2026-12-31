@@ -1159,7 +1159,25 @@ const HatimYerAl = (function () {
      talepKendiSes {} listeyi verir · { v: mp3 (base64), i: kimlik, l: liste, n: kaç okuyuş } kaydı aynı klasöre kendi-ses-<liste>-<kimlik>.mp3
      diye yazar, listeyi bırakan işe haber gider. t: 1 ile aynı işler "Dinle ve düzelt" turu içindir (KS_TUR; z: işaret ve notların yazısı). Buraya yalnız yönetici şifresi doğrulandıktan sonra gelinir (talep_). */
   const KS_LISTE = 'kendi-sesim-liste.json', KS_TUR = 'kendi-sesim-tur.json', KS_BOY = 15e6;
+  /* "Okunuşu düzelt"in cevabı (31.12.2026, kullanıcı istedi: düzeltmeyi yapay ses nasıl okuyor, kitaba konmadan orada dinlesin). Seslendirme işi
+     numuneleri veri klasörüne okunus-numune-<ad>.json diye bırakır: { id, is, L: [{ kod, s, ix, off, len, metin, sy, n, v, t0, t1, not, ses: mp3 base64 }] }
+     (yapan araç proje klasöründe okunus-duzelt/numune.py). talepKendiSes { nu: 1 } hepsini verir · { nu: 1, id, c: [{ d: iyi | olmadı, n: not }] } cevabı işe
+     (is) iletir, sonra dosyayı çöpe atar. Biçimi bozuk ya da iletilemeyen dosya yerinde kalır. */
+  function numune_(b) {
+    const L = [], it = klasor_().searchFiles('title contains "okunus-numune" and trashed = false'); let boy = 0;
+    while (it.hasNext() && L.length < 10) {
+      const f = it.next(); if (f.isTrashed() || !/^okunus-numune-[a-z0-9-]{1,60}\.json$/.test(f.getName()) || (boy += f.getSize()) > 12e6) continue;
+      try { const j = JSON.parse(f.getBlob().getDataAsString('UTF-8')); if (/^[a-z0-9-]{1,60}$/.test(j.id || '') && /^cmsg_[A-Za-z0-9]{10,90}$/.test(j.is || '') && Array.isArray(j.L) && j.L.length) L.push([f, j]); } catch (e) {}
+    }
+    if (!b.id) return { ok: true, L: L.map(x => x[1]) };
+    const x = L.filter(y => y[1].id === b.id)[0]; if (!x) return { ok: true, yok: 1 };   /* cevabı daha önce gitmiş */
+    const C = Array.isArray(b.c) ? b.c : [], m = x[1].L.map((y, i) => { const c = C[i] || {}, d = c.d === 'iyi' ? 'iyi' : c.d === 'olmadı' ? 'olmadı' : 'işaretlenmedi', n = String(c.n || '').trim().slice(0, 500); return (i + 1) + '. ' + String(y.metin || '').slice(0, 200) + ' [' + y.kod + ' s=' + y.s + ', kayıt ' + y.n + ']: ' + d + (n ? ' (' + n + ')' : ''); }).join('\n');
+    const h = claude_({ op: 'talepClaude', i: 'nu' + b.id, m: 'Uygulamadan cevap\n\nİş: ' + x[1].is + '\nKullanıcı düzelttiği okunuşların numunesini (' + b.id + ') dinledi:\n' + m });
+    if (!h.gitti) return { error: h.hata || 'Doğrudan gönderme kurulu değil. Mesajlar düğmesinden kurabilirsiniz.' };
+    try { x[0].setTrashed(true); } catch (e) {} return { ok: true };
+  }
   function kendiSes_(b) {
+    if (b.nu) return numune_(b);
     const t = !!b.t, f = dosya_(t ? 'dosya_kendisestur' : 'dosya_kendises', t ? KS_TUR : KS_LISTE); let L = null; try { if (f) L = JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (e) {}
     if (!b.v) return t ? { ok: true, tur: L } : { ok: true, liste: L };
     const tz = x => String(x || '').replace(/[^a-z0-9-]/g, '').slice(0, 40), i = tz(b.i), l = tz(b.l), v = String(b.v); if (!i || !l || v.length > KS_BOY * 4 / 3) return { error: 'Kayıt gönderilemeyecek kadar uzun.' };
