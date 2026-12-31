@@ -311,8 +311,10 @@
         if (r.w !== w || (ro && ro.w1 !== w && KE[ro.w1].ay !== kr.ay)) { if (r.u || r.h === "ء") continue; }   /* ayetleri bitiştirince baştaki hemze düşer */
         if (ro && ro.h === "ء" && KE[ro.w1].i === 0 && r.u && (!ref(z.indexOf(z[i]) - 1, -1) || true) && z[i - 1] && z[i - 1][1] < 0) continue;
         if (a1.p !== b1.p) continue;
-        var ayn = r.h === "ِ" && (rn && rn.h === "ع" || ro && ro.h === "ع");   /* ayn'ın yanındaki kısa esre zor duyulur ("tuti'i") */
-        ekle(w, r.g ? 4 : 1, r.u ? "hareke-" : r.g ? r.g === "ں" ? "ihfa" : "iklab" : "harf-", rs(r), "", tart(PR[a1.p], a1.s, a1.s, rs(r)), a1, b1, false, ayn ? 24 : r.h === "ء" && r.i <= kr.bas ? 20 : 0); continue;   /* kelime başındaki hemze: önceki ses harekeyle bitince doğru okuyanda da duyulmuyor ("süfehâu elâ", kullanıcı işaretledi, 31.12.2026) */
+        /* duada istenen yerde durulur: tenvinli son harekesiyle birlikte hiç duyulmadıysa orada durulmuştur, ihfa ya da tenvin aranmaz ("Muhammedin" yerine "Muhammed", kullanıcı işaretledi, 31.12.2026) */
+        if (AY[kr.ay].dua) { var tn = r.u ? rn : r, tu = r.u ? r : ro, yan_ = z[r.u ? i + 1 : i - 1]; if (tn && tu && tu.u && tu.n < 2 && (tn.h === "ن" || tn.g) && yan_ && yan_[0] >= 0 && yan_[1] < 0 && tn.w1 === w && tn.s >= (KE[w + 1] ? KE[w + 1].bas : L.length)) continue; }
+        var ayn = r.h === "ِ" && (rn && rn.h === "ع" || ro && ro.h === "ع");   /* ayn'ın yanındaki kısa esre zor duyulur ("tuti'i"); dal ile nun arasındaki de ("seyyidinâ") */
+        ekle(w, r.g ? 4 : 1, r.u ? "hareke-" : r.g ? r.g === "ں" ? "ihfa" : "iklab" : "harf-", rs(r), "", tart(PR[a1.p], a1.s, a1.s, rs(r)), a1, b1, false, ayn || r.h === "ِ" && ro && ro.h === "د" && rn && rn.h === "ن" ? 24 : r.h === "ء" && r.i <= kr.bas ? 20 : 0); continue;   /* kelime başındaki hemze: önceki ses harekeyle bitince doğru okuyanda da duyulmuyor ("süfehâu elâ", kullanıcı işaretledi, 31.12.2026) */
       }
       if (!r) {
         if (d.ilk || (d.u && a1 && a1.ilk && a1.h === "ء")) continue;                           /* duruştan sonra elif-lâm hemzesi */
@@ -373,6 +375,6 @@
     H0.forEach(function (h) { h.v = KE[h.w].v; h.i = KE[h.w].i; delete h.w; }); H0.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
     return { hata: H0, kelime: KL, uyum: uyum };
   }
-  var X = { S: "20261231z3", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, topla: topla };
+  var X = { S: "20261231z4", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, topla: topla };
   if (typeof module !== "undefined" && module.exports) module.exports = X; else G.HPOkuyus = X;
 })(typeof self !== "undefined" ? self : this);
