@@ -2584,6 +2584,7 @@ HPTon.uygula();
      Ayar bu cihazda (hz_bolme) saklanır; Cevşen panosu açılınca panoya kaydedilir ve okuma uygulaması linkleriyle (bk=) herkese gider.
      Değer: {ilk bölüm no: [birleşik metindeki satır sırası, satır içindeki parça sırası]} */
   var HZ_CIFT = { 2: 3, 4: 5, 6: 7, 9: 10, 12: 13 }, HZB = null, HZX = {};
+  window.koHzYer = function (v) { var x = HZX[v]; return x ? x.i + "." + x.c : ""; };   /* sesli takip (takip.js): yerin Cevşen'in bütünündeki satırı ve parçası */
   function hzCiftBas(n) { if (HZ_CIFT[n]) return n; for (var a in HZ_CIFT) if (HZ_CIFT[a] === n) return +a; return 0; }
   function hzBolmeOku() { try { var o = JSON.parse(LS.get("hz_bolme") || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
   (function () {
@@ -4536,7 +4537,7 @@ HPTon.uygula();
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20261231a";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/bildirim.js?v=20261231a"></script>
 <script src="dinle.js?v=20261230b"></script>
-<script src="takip.js?v=20261231b"></script>
+<script src="takip.js?v=20261231c"></script>
 <script>/* Hafız modu: deneme, şimdilik yalnız yöneticide */try{if(localStorage.getItem("hp_key")){var ezs=document.createElement("script");ezs.src="../oku/ezber.js?v=20261231i";document.body.appendChild(ezs)}}catch(e){}</script>
 <script src="../oku/seskayit.js?v=20261231g"></script>
 <script src="../oku/guncel.js?v=20261229y"></script>

@@ -3,11 +3,13 @@
    Ses ilk dinleyişte bir kez iner (vakit başına 5-8 MB, "hp-tesbihat" deposu), sonra internet istemez, ekran kapalıyken de sürer.
    Zamanlar: ../evrad/tesbihat/takip.json {bölüm: {ses: adres, n: bölümdeki yer sayısı, z: [[data-v, kelimelerin başladığı saniyeler…], …]}};
    tekrarlanan zikirde her tekrar ayrı satırdır, sesde okunmayan yer yazılmaz. Metin değişip yer sayısı tutmazsa düğme çıkmaz: zamanlar yeniden
-   hizalanmalı (araç: tesbihat/takip/). Okunan yer .hfz ile, okunan kelime (tarayıcı biliyorsa) CSS.highlights ile renklenir. */
+   hizalanmalı (araç: tesbihat/takip/). Okunan yer .hfz ile, okunan kelime (tarayıcı biliyorsa) CSS.highlights ile renklenir.
+   Büyük Cevşen'de (?hz=2, 3) de aynı çubuk çalışır (31.12.2026): iki bölümün sesi tek dosyadır (21 MB, "hp-cevsen"), bölümün kendi yerinde başlar ve biter.
+   Zamanları ../evrad/hizb/takip.json {ses, n: iki bölümün kelime sayısı, z: [["satır.parça", saniyeler…], …]}; satır ve parça hzParca'nın verdiğidir (koHzYer). */
 (function () {
   "use strict";
-  var ts = (/^[a-z]{3,10}$/.exec(new URLSearchParams(location.search).get("ts") || "") || [""])[0], kok = document.documentElement;
-  if (!ts) return;
+  var sor = new URLSearchParams(location.search), ts = (/^[a-z]{3,10}$/.exec(sor.get("ts") || "") || [""])[0], cev = !ts && /^[23]$/.test(sor.get("hz") || ""), kok = document.documentElement;
+  if (!ts && !cev) return;
   var B = null, P = null, cub = null, saat = 0, sira = -1, kelime = -1, elle = 0, bas = 0, hazir = false, KL = [], SESLER = [];
   var S = function (yol) { return '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor">' + yol + "</svg>"; }, C = function (yol) { return S(yol).replace('fill="currentColor"', 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"'); };
   var KANAL = "Nur Penceresi", OYNAT = S('<path d="M7 4.5v15l12.5-7.5z"/>'), DUR = S('<path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/>');
@@ -56,6 +58,7 @@
     if (!hazir || !cub) return;
     var t = P.getCurrentTime() + .15, i = -1, k = -1, z; if (bas && Math.abs(t - bas) > 3) return; bas = 0;   /* istenen yere henüz atlanmadı */
     for (var a = 0, s = B.z.length - 1; a <= s;) { var o = (a + s) >> 1; if (B.z[o][1] <= t) { i = o; a = o + 1; } else s = o - 1; }
+    if (B.son && t > B.son) { kapat(); return yazi("Bölümün sonuna gelindi"); }   /* Cevşen'in öbür bölümü aynı dosyada sürüyor */
     if (i === B.z.length - 1 && t > B.z[i][B.z[i].length - 1] + 3) i = -1;   /* sondaki kısa dua metnimizde yok */
     if (i >= 0 && B.z[i + 1] && B.z[i + 1][1] - B.z[i][B.z[i].length - 1] > 4.5 && t > B.z[i][B.z[i].length - 1] + 2.5) { if (kelime !== -2) { boya(null); isaretle(null); kelime = -2; } return; }   /* arada Türkçe tarif okunuyor */
     if (i >= 0) for (z = B.z[i], k = 0; k + 2 < z.length && z[k + 2] <= t;) k++;
@@ -67,6 +70,7 @@
     kelime = k; boya(KL[k] || null); goster();
   }
   function adi(i) {   /* yerin bağlı olduğu başlık; tekrarlanan zikirde kaçıncı olduğu */
+    if (cev) { var L = document.querySelectorAll("#icerik > .sayfa .ay .no"), x = 0; while (x < L.length && +L[x].closest(".ay").dataset.v < B.z[i][0]) x++; return x < L.length ? L[x].textContent.replace(/[^٠-٩]/g, "").replace(/./g, function (r) { return "٠١٢٣٤٥٦٧٨٩".indexOf(r); }) + ". bab" : "Cevşen duası"; }
     var v = B.z[i][0], n = 0, top = 0; B.z.forEach(function (z, j) { if (z[0] === v) { top++; if (j <= i) n++; } });
     var b = [].filter.call(document.querySelectorAll("#icerik .sure[data-v]"), function (x) { return +x.dataset.v < v; }).pop();
     return (b ? b.textContent.trim() : "İlk dualar") + (top > 1 ? " · " + n + " / " + top : "");
@@ -80,7 +84,7 @@
 
   /* ses dosyası (yenilenince adresi değişir, eskisi telefondan silinir): önce telefondaki kopya; yoksa iner ve saklanır. */
   function sesAl(ad, yuzde) {
-    var depo = window.caches ? caches.open("hp-tesbihat").catch(function () { return null; }) : Promise.resolve(null);
+    var depo = window.caches ? caches.open(cev ? "hp-cevsen" : "hp-tesbihat").catch(function () { return null; }) : Promise.resolve(null);
     return depo.then(function (c) {
       return (c ? c.match(ad) : Promise.resolve()).then(function (y) {
         if (y) return y.blob();
@@ -109,7 +113,7 @@
   function kilitEkrani() {
     if (!navigator.mediaSession || !window.MediaMetadata) return;
     try {
-      var m = navigator.mediaSession; m.metadata = new MediaMetadata({ title: document.title.split(" · ")[0], artist: KANAL, album: "Namaz Tesbihatı" });
+      var m = navigator.mediaSession; m.metadata = new MediaMetadata({ title: document.title.split(" · ")[0], artist: KANAL, album: cev ? "Büyük Cevşen" : "Namaz Tesbihatı" });
       m.setActionHandler("play", function () { if (hazir) P.playVideo(); }); m.setActionHandler("pause", function () { if (hazir) P.pauseVideo(); });
       m.setActionHandler("previoustrack", function () { atla(-1); }); m.setActionHandler("nexttrack", function () { atla(1); });
     } catch (e) {}
@@ -138,19 +142,29 @@
     ["touchstart", "touchmove", "touchend", "pointerdown"].forEach(function (x) { cub.addEventListener(x, function (ev) { ev.stopPropagation(); }, { passive: true }); });   /* çubuğa dokunmak sayfayı çevirmesin */
     document.body.appendChild(cub); kok.classList.add("sesA"); elle = 0;
     var olmadi = function (t) { if (cub === kendi) { kapat(); yazi(t); } };
-    var bs = i ? Math.max(0, B.z[i][1] - .15) : 0;
+    var bs = i || cev ? Math.max(0, B.z[i][1] - .15) : 0;
     sesAl(B.ses, function (y) { if (cub === kendi) cub.querySelector(".bl span").textContent = "Ses iniyor… %" + y; }).then(function (blob) {
       if (cub !== kendi) return;
       P = new Ses(blob, bs, { hata: function () { olmadi("Ses açılamadı"); }, durum: function () { if (cub !== kendi) return; var o = cub.querySelector(".oy"), c = hazir && P.getPlayerState() === 1; o.innerHTML = c ? DUR : OYNAT; o.setAttribute("aria-label", c ? "Durdur" : "Çal"); } });
-      hazir = true; bas = i ? B.z[i][1] : 0; cub.querySelector(".bl span").textContent = "Sesli takip"; kilitEkrani(); if (!kok.classList.contains("skA")) P.playVideo(); saat = setInterval(bak, 150);
+      hazir = true; bas = i || cev ? B.z[i][1] : 0; cub.querySelector(".bl span").textContent = "Sesli takip"; kilitEkrani(); if (!kok.classList.contains("skA")) P.playVideo(); saat = setInterval(bak, 150);
     }).catch(function () { olmadi("Ses inemedi. İnternet bağlantınızı denetleyin."); });
   }
 
-  fetch("../evrad/tesbihat/takip.json?v=1").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
-    B = j[ts]; if (!B) return; SESLER = Object.keys(j).map(function (k) { return j[k].ses; }); var n = 0;
+  /* Cevşen: zamanlardan yalnız bu sayfadaki yerler kalır, "satır.parça" sayfadaki yer numarasına çevrilir; yazıyla tutmazsa düğme çıkmaz */
+  function cevsenYer(L) {
+    var Y = {}, ilk = -1, son = -1; L = L.filter(function (x) { return !x.closest(".izah"); });
+    L.forEach(function (x) { Y[koHzYer(+x.dataset.v)] = +x.dataset.v; });
+    var z = B.z.filter(function (r, i) { if (!Y[r[0]]) return false; if (ilk < 0) ilk = i; son = i; return true; });
+    if (!z.length || z.length !== L.length || son - ilk + 1 !== z.length) return false;
+    if (B.z[son + 1]) B.son = B.z[son + 1][1] - .1;
+    B.z = z.map(function (r) { return [Y[r[0]]].concat(r.slice(1)); }); return true;
+  }
+
+  fetch(cev ? "../evrad/hizb/takip.json?v=1" : "../evrad/tesbihat/takip.json?v=1").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+    B = cev ? j : j[ts]; if (!B) return; SESLER = cev ? [j.ses] : Object.keys(j).map(function (k) { return j[k].ses; }); var n = 0;
     (function kur() {   /* metin çizilince */
       var L = [].filter.call(document.querySelectorAll("#icerik > .sayfa .ay[data-v]"), function (x) { return +x.dataset.v % 1 === 0; });
-      if (!L.length) { if (n++ < 60) setTimeout(kur, 300); return; } if (L.length !== B.n) return;
+      if (!L.length) { if (n++ < 60) setTimeout(kur, 300); return; } if (cev ? !cevsenYer(L) : L.length !== B.n) return;
       bicim(); window.koDinle = { basla: basla, kapat: kapat };
       var kon = document.getElementById("okKon"), d = document.createElement("button"); d.type = "button"; d.className = "dnB"; d.setAttribute("aria-label", "Dinle");
       d.innerHTML = C('<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><path d="M4 14.5h3v5.5H5.5A1.5 1.5 0 0 1 4 18.5zM20 14.5h-3V20h1.5a1.5 1.5 0 0 0 1.5-1.5z"/>') + "<span>Dinle</span>"; d.onclick = function (e) { e.stopPropagation(); basla(); };
