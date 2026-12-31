@@ -48,9 +48,9 @@
   var USUL = [["t", "Tertil", "Tane tane okuyuş", "Mahreç, uzatma ve tecvid hatasında da bip çalar"], ["s", "Seri", "Ezber için hızlı okuyuş", "Kısa uzatma, idgam ve tecvid hata sayılmaz"], ["m", "Temel", "Tecvid bilmeyenler için", "Harf, hareke, belirgin mahreç ve uzatmalara bakılır"]];
   function usul() { var v = al("hp_ezber_usul"); return USUL.filter(function (u) { return u[0] === v; })[0] || null; }
   function usulSor(sonra) {
-    var sb = usul(), p = perde('<button type="button" class="kp" aria-label="Kapat">✕</button><h3>Hangi okuyuşla?</h3>' + USUL.map(function (u) { return '<button type="button" class="an ok' + (sb && sb[0] === u[0] ? " sc" : "") + '" data-u="' + u[0] + '"><span>' + u[1] + "<b>" + u[2] + "</b><small>" + u[3] + "</small></span>" + OKSAG + "</button>"; }).join("") +
+    var sb = usul(), p = perde('<button type="button" class="kp" aria-label="Kapat">✕</button><h3>Hangi okuyuşla?</h3>' + USUL.map(function (u) { return '<button type="button" class="an ok' + (sb && sb[0] === u[0] ? " sc" : "") + '" data-u="' + u[0] + '"><span>' + u[1] + "<b>" + u[2] + "</b><small>" + u[3] + "</small></span>" + OKSAG + "</button>"; }).join("") + sureler() +
       '<label class="sb"><input type="checkbox"' + (sb ? " checked" : "") + '><span>Hep seçtiğimle başla, bir daha sorma</span></label><p class="ne">Sonradan ana ekranda ☰ Menü → Ayarlar → Hafız modu’ndan değiştirebilirsiniz.</p>', "Okuyuş seçimi");
-    p.addEventListener("click", function (e) { var b = e.target.closest("[data-u]"); if (!b) return; if (p.querySelector("input").checked) koy("hp_ezber_usul", b.dataset.u); else try { localStorage.removeItem("hp_ezber_usul"); } catch (x) {} p.remove(); sonra(b.dataset.u); });
+    p.addEventListener("click", function (e) { var b = e.target.closest("[data-u]"); if (!b) return; if (p.querySelector("input").checked) koy("hp_ezber_usul", b.dataset.u); else try { localStorage.removeItem("hp_ezber_usul"); } catch (x) {} p.remove(); sonra(b.dataset.u); }); sureBagla(p);
   }
   function basla(e, us) {   /* us: seçilmiş okuyuş */
     if (Z) return; if (!destek || !simd()) { ipucu("Bu tarayıcıda hafız modu çalışmıyor"); return; }
@@ -450,7 +450,9 @@
   }
 
   /* ---------- pencereler ---------- */
-  function sureler() { var s = sure(); return '<div class="ss" role="group" aria-label="Durunca hatırlatma"><span>Durunca hatırlat:</span>' + [3, 5, 8, 0].map(function (n) { return '<button type="button" data-s="' + n + '" aria-pressed="' + (n === s) + '">' + (n ? n + " sn" : "Kapalı") + "</button>"; }).join("") + "</div>"; }
+  /* yalnız hafız modunu ilgilendirir: okuyuş seçiminde durur, Ayarlar → Hafız modu'nda da vardır (31.12.2026, kullanıcı istedi; ayarlar.js: SURE aynı liste) */
+  var SURE = [2, 3, 5, 8, 0];
+  function sureler() { var s = sure(); return '<div class="ss" role="group" aria-label="Durunca hatırlatma"><span>Durunca hatırlat:</span>' + SURE.map(function (n) { return '<button type="button" data-s="' + n + '" aria-pressed="' + (n === s) + '">' + (n ? n + " sn" : "Kapalı") + "</button>"; }).join("") + "</div>"; }
   function sureBagla(p) { p.addEventListener("click", function (e) { var b = e.target.closest("[data-s]"); if (!b) return; koy("hp_ezber_sus", b.dataset.s); [].forEach.call(p.querySelectorAll("[data-s]"), function (x) { x.setAttribute("aria-pressed", x === b); }); }); }
   function ilk(e) {
     okuyusAl().then(function () {
@@ -460,9 +462,9 @@
     }, ipucu);
   }
   function sec(obur, eski) {   /* eski: önceki ses kayıtlarının listesini açar (seskayit.js), kayıt yoksa null */
-    var p = perde('<button type="button" class="kp" aria-label="Kapat">✕</button><h3>Nasıl okuyacaksınız?</h3><button type="button" class="an ok" data-i="e">' + MIK + "<span>Hafız modu<small>Ezberden: yazı kapalı, yanlışta bip çalar</small></span></button>" + (usul() ? '<button type="button" class="esk us" data-i="u">Okuyuş: ' + usul()[1] + " · Değiştir</button>" : "") + '<button type="button" class="an ok" data-i="o">' + KITAP + "<span>Kontrol modu<small>Yazıya bakarak: yanlışlar sayfada işaretlenir</small></span></button>" + sureler() + (eski ? '<button type="button" class="esk" data-i="k">Önceki kayıtlar</button>' : ""), "Okuma seçimi"); if (eski) p.querySelector("[data-i=k]").onclick = function () { p.remove(); eski(); };
+    var p = perde('<button type="button" class="kp" aria-label="Kapat">✕</button><h3>Nasıl okuyacaksınız?</h3><button type="button" class="an ok" data-i="e">' + MIK + "<span>Hafız modu<small>Ezberden: yazı kapalı, yanlışta bip çalar</small></span></button>" + (usul() ? '<button type="button" class="esk us" data-i="u">Okuyuş: ' + usul()[1] + " · " + (sure() ? "Durunca " + sure() + " sn" : "Hatırlatma kapalı") + " · Değiştir</button>" : "") + '<button type="button" class="an ok" data-i="o">' + KITAP + "<span>Kontrol modu<small>Yazıya bakarak: yanlışlar sayfada işaretlenir</small></span></button>" + (eski ? '<button type="button" class="esk" data-i="k">Önceki kayıtlar</button>' : ""), "Okuma seçimi"); if (eski) p.querySelector("[data-i=k]").onclick = function () { p.remove(); eski(); };
     if (usul()) p.querySelector("[data-i=u]").onclick = function () { p.remove(); usulSor(function (u) { basla(null, u); }); };
-    sureBagla(p); p.querySelector("[data-i=e]").onclick = function () { p.remove(); basla(null); }; p.querySelector("[data-i=o]").onclick = function () { p.remove(); if (KL) temizle(KL); obur(); };
+    p.querySelector("[data-i=e]").onclick = function () { p.remove(); basla(null); }; p.querySelector("[data-i=o]").onclick = function () { p.remove(); if (KL) temizle(KL); obur(); };
   }
 
   var st = document.createElement("style");
