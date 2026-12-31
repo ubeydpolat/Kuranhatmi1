@@ -320,6 +320,35 @@ td small{font-weight:400}
 <div id="kkDet" class="kkb"></div>
 </div>
 </section>
+<style>
+.vgb{flex:none;width:36px;height:34px;min-height:34px;padding:0;margin:-4px 0 -4px auto;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,currentColor 14%,transparent);border:1px solid color-mix(in srgb,currentColor 45%,transparent);color:inherit}
+.vs1{gap:6px}
+@media(max-width:430px){.vs1 .vad{font-size:clamp(14.5px,4.2vw,18px);letter-spacing:-.2px}.vs1 .dot{font-size:12.5px;padding:3px 7px;gap:4px}.vs1 .dot::before{width:8px;height:8px}}
+#vgraf{position:fixed;inset:0;z-index:130;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:24px 10px 10px}
+#vgraf[hidden]{display:none}
+#vgraf .kk{max-height:calc(100dvh - 34px);width:min(100%,460px)}
+#vgraf .kkh{z-index:2;background:var(--vb,var(--tealbg));color:var(--vt,#fff)}
+#vgraf .kkh .gx{min-height:36px;color:inherit;background:transparent;border-color:currentColor}
+.vgm{font-size:14px;color:var(--mut)}
+.vgf{font-size:38px;font-weight:700;line-height:1.15;letter-spacing:-.5px}
+.vgd{font-size:15.5px;font-weight:600}.vgd.ok{color:var(--gain)}.vgd.uz{color:var(--mut)}
+.vgk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.vgk div{background:var(--card);border-radius:10px;padding:9px 10px}.vgk b{display:block;font-size:18px;white-space:nowrap}
+.vgk span{display:block;font-size:12.5px;line-height:1.3;color:var(--mut)}
+.vgr{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 8px}.vgr button{min-height:40px;padding:0;font-size:15px}
+#vgraf svg.vgs{width:100%;height:auto;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.vgo{min-height:22px;font-size:14px;color:var(--mut)}.vgo b{color:var(--ink)}
+#vgraf h3{font-size:16px;margin:16px 0 4px}
+.vgc{margin:8px 0}.vgc p{display:flex;justify-content:space-between;gap:8px;margin:0 0 3px;font-size:14.5px}
+.vgc i{display:block;height:10px;border-radius:0 4px 4px 0;background:var(--mut);opacity:.45}
+.vgc.n p{font-weight:700}.vgc.n i{background:var(--buy);opacity:1}
+</style>
+<section id="vgraf" hidden>
+<div class="kk" role="dialog" aria-modal="true" aria-labelledby="vgTit">
+<div class="kkh"><h2 id="vgTit"></h2><button id="vgKapat" class="gx" type="button" aria-label="Kapat">×</button></div>
+<div id="vgDet" class="kkb"></div>
+</div>
+</section>
 <section id="gecmis" hidden>
 <div class="gp" role="dialog" aria-modal="true" aria-labelledby="gTit">
 <div class="gph"><h2 id="gTit">İşlem geçmişi</h2><button id="gKapat" class="gx" aria-label="Kapat">×</button></div>
@@ -412,7 +441,9 @@ const best=a=>{const L=lots(a);return L.length&&a.alis>0?(a.alis/L[0].m-1)*100:0
 const dB=a=>a.ref>0?(a.satis/a.ref-1)*100:0;
 const renkT=a=>/altın|gümüş/i.test(a.ad)?'var(--tg)':'var(--tw)';
 const renk=a=>/altın/i.test(a.ad)?'var(--gold)':/gümüş/i.test(a.ad)?'var(--silver)':/euro/i.test(a.ad)?'var(--buy)':/dolar/i.test(a.ad)?'var(--gain)':'var(--teal)';
-const durum=(a,U)=>{const u=U.find(x=>x.a===a&&x.tip!=='yak');return u?(u.tip==='sat'?['sat','Sat fırsatı']:u.tip==='al'?['al','Al fırsatı']:u.tip==='zk'?['al',u.karar?'Karar zamanı':'Zaman kademesi']:u.tip==='kad'?['bek','Kademe bekleniyor']:u.tip==='hs'?['bek','Makası bekle']:['sin','Pay sınırı dolu']):['bek','Bekle']};
+const durum=(a,U)=>{const u=U.find(x=>x.a===a&&x.tip!=='yak');return u?(u.tip==='sat'?['sat','Sat fırsatı']:u.tip==='al'?['al','Al fırsatı']:u.tip==='zk'?['al',u.karar?'Karar zamanı':'Zaman kademesi']:u.tip==='kad'?['bek','Kademe bekle']:u.tip==='hs'?['bek','Makası bekle']:['sin','Pay sınırı dolu']):['bek','Bekle']};
+// Kart başlığında görünen kısa ad; kayıtlı ad (a.ad) değişmez.
+const kAd=a=>a.ad.replace(/^Gram altın/i,'G. altın');
 const metal=a=>/altın/i.test(a.ad)?'altın':/gümüş/i.test(a.ad)?'gümüş':null;
 const elde=a=>a.konum==='elde';
 const fSync=()=>{for(const a of S.varliklar)if(a.kaynak){const s=S.varliklar.find(x=>x.id===a.kaynak);if(s){a.alis=s.alis;a.satis=s.satis;a.gorus=s.gorus;a.gorusNot=s.gorusNot;a.gorusT=s.gorusT}}};
@@ -589,7 +620,7 @@ function render(){
   const b0=a=>esc(a.birim),L=lots(a),M=mik(a),o=ort(a),kz=M*a.alis-mal(a),kar=L.filter(p=>a.alis>=p.m*(1+a.satEsik/100)).length,[dc,dt]=durum(a,U);
   const AY=[['ad','Kart adı'],['satEsik','Satış: partinin % kârı'],['satOran','Bir seferde en fazla satılacak %'],['alEsik','Alım: son işlemden % düşüş'],['satKademe','Sonraki satış: son satıştan % artış'],['alKademe','Sonraki alım: son alıştan % düşüş'],['alTutar','Alım tutarı (TL)'],['alAgirlik','Alım ağırlığı (havuz payı)'],['maxPay','Metaller içinde en fazla pay %'],['zkHafta','Zaman kademesi: satıştan kaç hafta sonra (0 = kapalı)'],['zkOran','Zaman kademesi: her adımda satış tutarının %'],['ref','Son işlem fiyatı (₺)'],['birim','Birim']];
   return `<details class="v sayfa${elde(a)?' elde':''}" data-id="${esc(a.id)}" style="border-color:${renk(a)}" ${acik.has(a.id)?'open':''}>
-<summary class="vsum" style="--vb:${renk(a)};--vt:${renkT(a)}"><span class="vs1"><b class="vad">${esc(a.ad)} · <span class="num">${fmt(M)} ${esc(a.birim)}</span></b><span class="dot ${dc}">${dt}</span><button type="button" class="kapat" aria-label="Kartı kapat">✕</button></span><span class="vs2 num">${tl(mal(a))} → <b>${tl(M*a.alis)}</b> · <b class="${kz>=0?'pos':'neg'}">${kz>=0?'+':'−'}${tl(Math.abs(kz))}${mal(a)>0?` (${kz>=0?'+':''}${fmt(kz/mal(a)*100,1)}%)`:''}</b></span>${ortSatir(a)}</summary>
+<summary class="vsum" style="--vb:${renk(a)};--vt:${renkT(a)}"><span class="vs1"><b class="vad">${esc(kAd(a))} · <span class="num">${fmt(M)} ${esc(a.birim)}</span></b>${a.satis>0?`<button type="button" class="vgb" data-vg="${esc(a.id)}" aria-label="${esc(a.ad)} fiyat grafiği"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v16h18"/><path d="M7 14l4-4 3 3 6-7"/></svg></button>`:''}<span class="dot ${dc}">${dt}</span><button type="button" class="kapat" aria-label="Kartı kapat">✕</button></span><span class="vs2 num">${tl(mal(a))} → <b>${tl(M*a.alis)}</b> · <b class="${kz>=0?'pos':'neg'}">${kz>=0?'+':'−'}${tl(Math.abs(kz))}${mal(a)>0?` (${kz>=0?'+':''}${fmt(kz/mal(a)*100,1)}%)`:''}</b></span>${ortSatir(a)}</summary>
 <div class="vic">
 <div class="mq"><span class="num"><b>${fmt(M)} ${b0(a)}</b></span><input class="num" inputmode="decimal" placeholder="+ ilave miktar" data-ilave="${esc(a.id)}" aria-label="İlave miktar"><button data-ilbtn="${esc(a.id)}">Ekle</button></div>
 <div><div class="bar"><i style="left:${pos(-a.alEsik)}%;background:var(--buy)"></i><i style="left:${pos(0)}%;background:var(--rule)"></i><i style="left:${pos(a.satEsik)}%;background:var(--gain)"></i><b style="left:${pos(d)}%"></b></div>
@@ -648,6 +679,7 @@ const GT={
  info:{a:()=>document.querySelector('details.info').open,k:()=>{document.querySelector('details.info').open=false}},
  gecmis:{a:()=>!$('gecmis').hidden,k:()=>gKap()},
  katki:{a:()=>!$('katki').hidden,k:()=>kkKap()},
+ vgraf:{a:()=>!$('vgraf').hidden,k:()=>vgKap()},
  sayfa:{a:()=>!!document.querySelector('details.sayfa[open]'),k:()=>{for(const o of document.querySelectorAll('details.sayfa[open]'))o.open=false}},
  sor:{a:()=>!$('sPan').hidden,k:()=>$('sKpt').click()}
 };
@@ -859,6 +891,8 @@ document.addEventListener('click',e=>{
  if(b.id==='geri'&&undo){S=JSON.parse(undo);undo=null;render();save();return}
  if(b.dataset.psil){const[id,i]=b.dataset.psil.split('|');const a=S.varliklar.find(x=>x.id===id);if(a)change(()=>a.partiler.splice(+i,1));return}
  if(b.dataset.pek){const a=S.varliklar.find(x=>x.id===b.dataset.pek),w=b.closest('.pe'),g=k=>w.querySelector(`[data-pn="${k}"]`).value;const q=numIn(g('q')),m=numIn(g('m'))||(a&&a.satis);if(!a||!(q>0&&m>0))return;const t=tarihNorm(g('t'));if(!t){$('durum').textContent='Tarih anlaşılamadı; gg.aa.yyyy biçiminde yaz.';return}change(()=>{a.partiler.push({t,q,m});S.gecmis.push({t,ad:a.ad,vid:a.id,birim:a.birim,tip:'al',q,fiyat:m,tutar:+(q*m).toFixed(2),elle:1});S.gecmis.sort((x,y)=>tKey(x.t).localeCompare(tKey(y.t)))});return}
+ if(b.dataset.vg){e.preventDefault();e.stopPropagation();vgAc(b.dataset.vg);return}
+ if(b.dataset.vgr){vgR=b.dataset.vgr;vgCiz();return}
  if(b.dataset.gr){const[i,r]=b.dataset.gr.split('|');grR[i]=r;render();return}
  if(b.dataset.ilbtn){const a=S.varliklar.find(x=>x.id===b.dataset.ilbtn),q=numIn(b.closest('.mq').querySelector('[data-ilave]').value);if(!a||!(q>0&&a.satis>0))return;change(()=>{const t=today(),m=a.satis;a.partiler.push({t,q,m});S.gecmis.push({t,ad:a.ad,vid:a.id,birim:a.birim,tip:'al',q,fiyat:m,tutar:+(q*m).toFixed(2),elle:1});S.gecmis.sort((x,y)=>tKey(x.t).localeCompare(tKey(y.t)));S.ornek=false});return}
  const id=b.dataset.yap||b.dataset.sifir||b.dataset.sil||b.dataset.zkkapat;if(!id)return;
@@ -961,7 +995,7 @@ document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches)return;if(
  if(d.matches('details.sayfa')){if(d.open){for(const o of document.querySelectorAll('details.sayfa[open]'))if(o!==d)o.open=false;}sayfaDurum()}},true);
 window.addEventListener('popstate',()=>{if(gtB)return gtBitti();gtD=gtK();while(gtY.length>gtD)GT[gtY.pop()].k();gtSync()});
 document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.info,#kurKaynak>details'))gtSync()},true);
-{const o=new MutationObserver(gtSync);for(const i of ['gecmis','katki','sPan'])o.observe($(i),{attributes:true,attributeFilter:['hidden']})}
+{const o=new MutationObserver(gtSync);for(const i of ['gecmis','katki','vgraf','sPan'])o.observe($(i),{attributes:true,attributeFilter:['hidden']})}
 gtD=gtK();
 const temaUygula=t=>{const r=document.documentElement;if(t){r.dataset.theme=t;r.dataset.tema=t}else{delete r.dataset.tema}};
 try{const t=localStorage.getItem('maliyeTema');if(t)temaUygula(t)}catch(e){}
@@ -1009,6 +1043,73 @@ $('katki').addEventListener('click',e=>{if(e.target.id==='katki')kkKap()});
 $('katki').addEventListener('change',e=>{if(e.target.id==='kkBas'){const v=e.target.value||'';change(()=>{S.katkiBas=v})}});
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('katki').hidden){e.stopImmediatePropagation();e.stopPropagation();kkKap()}},true);
 {const r0=render;render=function(){r0.apply(this,arguments);try{if(!$('katki').hidden)kCiz()}catch(e){}}}
+// ---- Kart başlığındaki grafik düğmesi: varlığın durumu tek pencerede ----
+let vgId=null,vgR='h',vgP=[];
+const VGR=[['s','Gün',864e5],['g','Hafta',6048e5],['h','Ay',2592e6],['y','Yıl',31536e6]];
+const vgT=v=>v.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2}),vgF=v=>v>=1000?fmt(v,0):vgT(v),vgY=v=>'%'+fmt(Math.abs(v),1);
+const vgG=(t,sa)=>new Date(t).toLocaleString('tr-TR',sa?{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}:{day:'numeric',month:'short'});
+function vgVeri(a){
+ const now=Date.now(),gun=t=>new Date(t).toDateString(),hs=t=>[0,6].includes(new Date(t).getDay());
+ // Makasın geniş olduğu (gece, hafta sonu) kayıtlar fiyatı yanıltır, çizilmez.
+ const H=(a.hist||[]).filter(q=>q.t<=now&&!hs(q.t)&&mkNormal(a,q)).sort((x,y)=>x.t-y.t).map(q=>[q.t,q.s]);
+ const son=H.length?H[H.length-1][0]:now,bas=(vgR==='s'?son:now)-VGR.find(x=>x[0]===vgR)[2];
+ let L=H.filter(p=>p[0]>=bas),sa=vgR==='s'||vgR==='g';
+ if(!sa){const m=new Map();for(const p of L)m.set(gun(p[0]),p);L=[...m.values()]}
+ // Altında Döviz App'ten alınmış eski Kuveyt Türk kaydı var; pano kaydından öncesini tamamlar.
+ const X=vgR==='y'?a.ext&&a.ext.y:vgR==='h'?a.ext&&a.ext.h:null,ilk=H.length?H[0][0]:now;
+ let ek=0;if(X){const E=X.filter(p=>p[0]>=bas&&p[0]<ilk&&!hs(p[0]));ek=E.length;L=[...E,...L]}
+ const T=S.gecmis.filter(g=>gEs(g,a)&&g.fiyat>0&&g.tip!=='duz').map(g=>({t:tms(g.t),v:g.fiyat,al:g.tip==='al',q:g.q})).filter(g=>g.t>=bas&&g.t<=now);
+ return{L,T,sa,ilk,ek}}
+function vgSvg(a,D,esik,kad){
+ const W=360,H=214,X0=8,X1=262,Y0=14,Y1=180,all=[...D.L.map(p=>[p[0],p[1]]),...D.T.map(g=>[g.t,g.v])];vgP=[];
+ if(D.L.length<2)return{s:'<p class="vgm" style="padding:24px 0">Bu aralıkta yeterli fiyat kaydı yok.</p>',n:''};
+ const V=all.map(p=>p[1]);let lo=Math.min(...V),hi=Math.max(...V);const sp=hi-lo||hi*.005,cz=[],dis=[];
+ for(const c of [esik>0&&{v:esik,l:'Eşik',c:'var(--gain)'},kad&&{v:kad.trig,l:'Kademe',c:'var(--up)'}])if(c)(!D.sa||c.v>=lo-sp*.6&&c.v<=hi+sp*.6?cz:dis).push(c);
+ for(const c of cz){lo=Math.min(lo,c.v);hi=Math.max(hi,c.v)}
+ const pd=(hi-lo)*.05||hi*.002;lo-=pd;hi+=pd;
+ const t0=Math.min(...all.map(p=>p[0])),t1=Math.max(...all.map(p=>p[0])),x=t=>X0+(t-t0)/(t1-t0||1)*(X1-X0),y=v=>Y1-(v-lo)/(hi-lo)*(Y1-Y0);
+ const last=D.L[D.L.length-1],ET=[...cz.map(c=>({y:y(c.v),s:`${c.l} ${vgF(c.v)}`,o:c.v})),{y:y(last[1]),s:vgF(last[1])+' ₺',k:1}].sort((p,q)=>p.y-q.y);
+ for(let i=1;i<ET.length;i++)if(ET[i].y-ET[i-1].y<16)ET[i].y=ET[i-1].y+16;
+ for(let i=ET.length-1,m=Y1+4;i>=0;i--){if(ET[i].y>m)ET[i].y=m;m=ET[i].y-16}
+ const gs=(t1-t0)<2*864e5,lab=t=>gs?new Date(t).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}):vgR==='y'&&t1-t0>120*864e5?new Date(t).toLocaleDateString('tr-TR',{month:'short',year:'2-digit'}):vgG(t);
+ const ax=[[X0,'start',t0],[(X0+X1)/2,'middle',(t0+t1)/2],[X1,'end',t1]].map(([u,an,t])=>`<text x="${u}" y="${H-12}" font-size="13" text-anchor="${an}" style="fill:var(--mut)">${lab(t)}</text>`).join('');
+ vgP=[...D.L.map(p=>({x:x(p[0]),y:y(p[1]),t:p[0],v:p[1]})),...D.T.map(g=>({x:x(g.t),y:y(g.v),t:g.t,v:g.v,g}))];
+ const s=`<svg class="vgs" id="vgS" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(a.ad)} alış fiyatı: ${vgG(D.L[0][0])} ${vgF(D.L[0][1])} ₺, ${vgG(last[0])} ${vgF(last[1])} ₺"><line x1="${X0}" x2="${X1}" y1="${Y1+4}" y2="${Y1+4}" style="stroke:var(--rule)"/>${ax}${cz.map(c=>`<line x1="${X0}" x2="${X1}" y1="${y(c.v).toFixed(1)}" y2="${y(c.v).toFixed(1)}" stroke-width="1.6" stroke-dasharray="6 4" style="stroke:${c.c}"/>`).join('')}<polyline fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" style="stroke:var(--buy)" points="${D.L.map(p=>x(p[0]).toFixed(1)+','+y(p[1]).toFixed(1)).join(' ')}"/>${D.T.map(g=>`<circle cx="${x(g.t).toFixed(1)}" cy="${y(g.v).toFixed(1)}" r="4.5" fill="${g.al?'#f2a600':'#ec4647'}" style="stroke:var(--bg)" stroke-width="1.5"/>`).join('')}<line id="vgX" y1="${Y0-8}" y2="${Y1+4}" style="stroke:var(--mut);visibility:hidden"/><circle id="vgN" cx="${x(last[0]).toFixed(1)}" cy="${y(last[1]).toFixed(1)}" r="5" style="fill:var(--buy);stroke:var(--bg)" stroke-width="2"/>${ET.map(e=>`<text x="${X1+9}" y="${(e.y+4.5).toFixed(1)}" font-size="${e.k?15:13}" ${e.k?'font-weight="700" style="fill:var(--ink)"':'style="fill:var(--mut)"'}>${e.s}</text>`).join('')}</svg>`;
+ const n=[];
+ const lv=D.L.map(p=>p[1]);n.push(`En düşük ${vgF(Math.min(...lv))} ₺, en yüksek ${vgF(Math.max(...lv))} ₺.`);
+ if(D.T.length)n.push([D.T.some(g=>g.al)&&'<span style="color:#f2a600">●</span> alımların',D.T.some(g=>!g.al)&&'<span style="color:#ec4647">●</span> satışların'].filter(Boolean).join(' · ')+'.');
+ for(const c of dis)n.push(`${c.l} (${vgF(c.v)} ₺) bu aralığın ${c.v<lo?'altında':'üstünde'} kaldığı için çizilmedi.`);
+ if(!D.sa&&!D.ek&&Date.now()-D.ilk<VGR.find(q=>q[0]===vgR)[2])n.push(`Banka fiyat kaydı ${vgG(D.ilk)} tarihinde başladı.`);
+ if(D.ek)n.push(`${vgG(D.ilk)} öncesi Döviz App kaydı.`);
+ return{s,n:n.join(' ')}}
+function vgCiz(){
+ const a=S.varliklar.find(x=>x.id===vgId);if(!a){vgKap();return}
+ const K=$('vgraf').querySelector('.kk');K.style.setProperty('--vb',renk(a));K.style.setProperty('--vt',renkT(a));
+ $('vgTit').textContent=a.ad;
+ const f=a.satis,esik=a.ref>0?a.ref*(1-alThr(a)/100):0,T=tepe(a,Date.now());let kad=null;try{const G=gkHesap(a);kad=G&&G.rows.find(r=>!r.done)||null}catch(e){}
+ const hd=esik>0?{v:esik,l:'Alım eşiği'}:kad?{v:kad.trig,l:'Sıradaki kademe'}:null;
+ const dur=!hd?'':f<=hd.v?`<div class="vgd ok">✓ ${hd.l} (${vgF(hd.v)} ₺) geçildi</div>`:`<div class="vgd uz">${hd.l} ${vgF(hd.v)} ₺, ${vgY((1-hd.v/f)*100)} uzakta</div>`;
+ const R=S.gecmis.filter(g=>gEs(g,a)&&g.fiyat>0&&g.tip!=='duz').sort((x,y)=>tKey(x.t).localeCompare(tKey(y.t))),si=(a.ref>0&&R.filter(g=>!g.elle).pop())||R[R.length-1];
+ const kut=(d,l)=>`<div><b class="num ${d<-.05?'neg':d>.05?'pos':''}">${d<-.05?'▼ ':d>.05?'▲ ':''}${vgY(d)}</b><span>${l}</span></div>`,o=ort(a),M=mik(a),kz=M*a.alis-mal(a);
+ const tl2=v=>fmt(v,0)+' ₺',tpY=T.pk>0?(f/T.pk-1)*100:0;
+ const kutu=[si?kut((f/si.fiyat-1)*100,`${si.tip==='sat'?'son satışından':si.elle?'son eklemenden':'son alımından'} beri (${vgG(tms(si.t))})`):'',kut(tpY,tpY<-.05?`${vgG(T.tp)} tepesinden (30 gün)`:'30 günün tepesinde'),o>0?kut((a.alis/o-1)*100,`toplam ${kz<0?'zararın':'kârın'}, ${tl2(Math.abs(kz))}`):''].join('');
+ const D=vgVeri(a),G=vgSvg(a,D,esik,kad);let hdf=0;try{hdf=o>0?satHedef(a):0}catch(e){}
+ const C=[o>0&&['Ortalama maliyetin',o],hdf>0&&['En yakın satış hedefin',hdf],si&&[(si.tip==='sat'?'Son satışın':si.elle?'Son eklemen':'Son alımın')+` (${vgG(tms(si.t))})`,si.fiyat],esik>0&&['Alım eşiğin',esik],kad&&[`Sıradaki kademe (${kad.i}.)`,kad.trig],['Şimdi',f,1]].filter(Boolean).sort((x,y)=>y[1]-x[1]),mx=C[0][1];
+ $('vgDet').innerHTML=`<div class="vgm">${a.birim==='gr'?'Gram':'1 '+esc(a.birim)} alış fiyatı${kSonT?' · '+vgG(kSonT,1):''}</div><div class="vgf num">${vgT(f)} ₺</div>${dur}${mkGenis(a)?`<div class="vgm">Makas şu an geniş (%${fmt(mk(a),1)}), fiyat yanıltabilir.</div>`:''}<div class="vgk">${kutu}</div><div class="vgr" role="group" aria-label="Aralık">${VGR.map(([k,l])=>`<button type="button" data-vgr="${k}" class="${k===vgR?'p':''}" aria-pressed="${k===vgR}">${l}</button>`).join('')}</div><div class="vgo num" id="vgO">${vgIp(D)}</div>${G.s}<p class="kkn">${G.n}</p><h3>Şimdiki fiyat nerede duruyor?</h3>${C.map(([l,v,n])=>`<div class="vgc${n?' n':''}"><p><span>${l}</span><span class="num">${vgT(v)} ₺</span></p><i style="width:${(v/mx*100).toFixed(1)}%"></i></div>`).join('')}${hdf>0?`<p class="kkn">Satış hedefi, bankanın senden alacağı fiyatla karşılaştırılır (şu an ${vgT(a.alis)} ₺).</p>`:''}`;
+}
+const vgIp=D=>D.L.length<2?'':D.sa?'Çizgiye dokun, o anki fiyatı gör.':'Günün son fiyatı. Bir güne dokun, fiyatı gör.';
+const vgAc=id=>{vgId=id;vgR='h';$('vgraf').hidden=false;vgCiz();$('vgraf').querySelector('.kk').scrollTop=0;document.body.style.overflow='hidden';$('vgKapat').focus({preventScroll:true})};
+const vgKap=()=>{const i=vgId;$('vgraf').hidden=true;vgId=null;document.body.style.overflow='';const b=i&&document.querySelector(`[data-vg="${CSS.escape(i)}"]`);if(b)b.focus({preventScroll:true})};
+$('vgKapat').addEventListener('click',()=>vgKap());
+$('vgraf').addEventListener('click',e=>{if(e.target.id==='vgraf')vgKap()});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('vgraf').hidden){e.stopImmediatePropagation();vgKap()}},true);
+{const mv=e=>{const s=e.target.closest&&e.target.closest('#vgS');if(!s||!vgP.length)return;const r=s.getBoundingClientRect(),k=360/r.width,u=(e.clientX-r.left)*k,w=(e.clientY-r.top)*k;
+ let b=null,m=1e9;for(const p of vgP){const d=p.g?Math.hypot(p.x-u,p.y-w)-6:Math.abs(p.x-u);if(p.g&&d>12)continue;if(d<m){m=d;b=p}}if(!b)return;
+ const l=$('vgX'),n=$('vgN');l.setAttribute('x1',b.x);l.setAttribute('x2',b.x);l.style.visibility='visible';n.setAttribute('cx',b.x);n.setAttribute('cy',b.y);
+ const a=S.varliklar.find(x=>x.id===vgId),yl=vgR==='y'?' '+new Date(b.t).getFullYear():'';
+ $('vgO').innerHTML=`${vgG(b.t,vgR==='s'||vgR==='g')}${yl}: <b>${vgT(b.v)} ₺</b>${b.g?` · ${b.g.al?'alım':'satış'}, ${fmt(b.g.q)} ${esc(a?a.birim:'')}`:''}`};
+ $('vgraf').addEventListener('pointerdown',mv);$('vgraf').addEventListener('pointermove',mv)}
+{const r0=render;render=function(){r0.apply(this,arguments);try{if(!$('vgraf').hidden)vgCiz()}catch(e){}}}
 
 
 
