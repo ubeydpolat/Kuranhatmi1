@@ -262,7 +262,7 @@ window.HPAra = (function () {
     ["renk", "Renkli satır", "Satırların arkasındaki renkli şerit", "satır rengi şerit", "a"],
     ["yazi", "Yazı tipi", "Latince ve Osmanlıca kitapların yazısı", "font harf rika nesih osman taha literata yazı stili", "a"],
     ["sure", "Okuma süresi", "Bugünkü süre ve günlük hedef", "dakika saat hedef ne kadar okudum süre", "a"],
-    ["hafiz", "Hafız modu okuyuşu", "Tertil, seri ya da temel", "hafız ezber tertil seri temel tecvid okuyuş", "a"],
+    ["hafiz", "Hafız modu okuyuşu", "Tertil, seri ya da temel; durunca hatırlatma", "durunca hatırlat süre saniye hafız ezber tertil seri temel tecvid okuyuş", "a"],
     ["sesindir", "Sesleri telefona indir", "Risale'yi internetsiz dinleyin", "ses indir indirme sesli kitap internetsiz çevrimdışı dinle", "r"],
     ["dinle", "Sesli okuma", "Risale'yi dinleyin", "seslendirme dinle ses sesli kitap oku kulaklık", "r"],
     ["seskayit", "Sesimi kaydet", "Okurken kaydedip WhatsApp'tan gönderin", "ses kaydı kaydet mikrofon okumamı gönder whatsapp", "r"],
