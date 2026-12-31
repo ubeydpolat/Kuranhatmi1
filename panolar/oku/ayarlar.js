@@ -120,6 +120,19 @@ window.HPAyarlar = (function () {
     yaz();
   }
 
+  /* hafız modunun okuyuşu (ezber.js: USUL; liste orada da aynıdır). Boşsa her girişte sorulur. Mod şimdilik yalnız yöneticide */
+  var USUL = [["", "Her seferinde sor"], ["t", "Tertil"], ["s", "Seri"], ["m", "Temel"]];
+  var usul = function () { var v = al("hp_ezber_usul"); return USUL.filter(function (u) { return u[0] === v; })[0] || USUL[0]; };
+  function hafizPanel(A, bitti) {
+    var P = A.pencere("Hafız modu", 1), ic = P.ic;
+    ic.innerHTML = '<div class="aySec" role="group" aria-label="Okuyuş">' + USUL.map(function (u) { return '<button type="button" data-u="' + u[0] + '">' + u[1] + "</button>"; }).join("") + "</div>" +
+      '<p><b>Tertil:</b> Tane tane okuyuş. Mahreç, uzatma ve tecvid hatasında da bip çalar.</p><p><b>Seri:</b> Ezber için hızlı okuyuş. Kısa uzatma, idgam ve tecvid hata sayılmaz.</p><p><b>Temel:</b> Tecvid bilmeyenler için. Harf, hareke, belirgin mahreç ve uzatmalara bakılır.</p>' +
+      bilgi("🎙", "Kur'an'da mikrofona dokunup Hafız modu'nu seçin; okuyuş orada sorulur.");
+    var yaz = function () { sec(ic, "u", usul()[0]); bitti(); };
+    ic.onclick = function (e) { var b = e.target.closest("button[data-u]"); if (!b) return; if (b.dataset.u) koy("hp_ezber_usul", b.dataset.u); else try { localStorage.removeItem("hp_ezber_usul"); } catch (x) {} yaz(); };
+    yaz();
+  }
+
   /* A: bildirim.js'in pencere ve satir yardımcıları; ek: aynı pencerenin altına gelen öbür satırlar (internetsiz okuma, izinler) */
   function ac(A, ek) {
     var P = A.pencere("⚙️ Ayarlar", 1), alt = function (r, f) { var s = r.querySelector("small"); return function () { s.textContent = f(); }; };
@@ -132,6 +145,7 @@ window.HPAyarlar = (function () {
     var o = A.satir("Aa", "Yazı tipi", null, function () { yaziPanel(A, oYaz); }, "-"), oYaz = alt(o, function () { return "Latince " + latinYazi()[1].replace(" yazı", "") + " · Osmanlıca " + osmYazi()[1]; });
     gYaz(); sYaz(); hYaz(); nYaz(); oYaz(); P.ic.appendChild(g); P.ic.appendChild(s); P.ic.appendChild(h); P.ic.appendChild(n); P.ic.appendChild(o);
     if (window.HPBol && HPBol.yerler().length) { var gb = A.satir("📅", "Günlere böl", null, function () { HPBol.panel(null, bYaz); }, "-"), bYaz = alt(gb, HPBol.ozet); bYaz(); P.ic.appendChild(gb); }   /* gunbol.js: haftalık/aylık cüz her gün birkaç sayfa */
+    if (al("hp_key")) { var hf = A.satir("🎙", "Hafız modu", null, function () { hafizPanel(A, hfYaz); }, "-"), hfYaz = alt(hf, function () { return "Okuyuş: " + usul()[1]; }); hfYaz(); P.ic.appendChild(hf); }
     if (window.HPSure) P.ic.appendChild(A.satir("⏱", "Okuma süresi", null, HPSure.panel, "Günlük hedef, okurken gösterme"));
     if (window.HPTitre) {   /* titre.js; titreşimi olmayan telefonda satır çıkmaz */
       var tAc = function () { return al("titresim") !== "0"; }, t = A.satir("📳", "Düğme titreşimi", "-", function () { koy("titresim", tAc() ? "0" : "1"); tYaz(); HPTitre(); }, "Düğmeye dokununca hafif titreşim"), tB = t.querySelector(".sd");
@@ -152,6 +166,6 @@ window.HPAyarlar = (function () {
     ".ayKis .ayR{flex:none;min-width:44px;box-sizing:border-box;padding:7px 9px;border:1.5px solid #d9ad3f;border-radius:10px;text-align:center;font-weight:700;white-space:nowrap}";
   document.head.appendChild(st);
   /* tek ayarın penceresi (ara.js) */
-  function panel(tur, A) { ({ gecis: gecisPanel, satir: satirPanel, renk: renkPanel, hiza: hizaPanel, yazi: yaziPanel })[tur](A, function () {}); }
+  function panel(tur, A) { ({ gecis: gecisPanel, satir: satirPanel, renk: renkPanel, hiza: hizaPanel, yazi: yaziPanel, hafiz: hafizPanel })[tur](A, function () {}); }
   return { ac: ac, panel: panel };
 })();
