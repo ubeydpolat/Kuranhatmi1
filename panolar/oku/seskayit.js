@@ -304,20 +304,24 @@
     });
   }
   /* ---------- ödev okuyuşu (oku/sinif.js, 31.12.2026): kayıt ödev açıkken yapıldıysa hocaya gönderilir; giden: ses, programın bulduğu yerler ve kelimelerin sesteki anları ---------- */
-  function ODV() { return d && d.od && window.HPSinif ? HPSinif.bul(d.od) : null; }
+  function ODL() {   /* ödevse tek alıcı; değilse talebenin her hocası (yalnız Kur'an sayfaları) */
+    if (!d || !window.HPSinif) return []; var O = d.od && HPSinif.bul(d.od); if (O) return [O]; if (!d.a || !/kitap-kuran\./.test(d.kp || "") || !HPSinif.serbest) return [];
+    var a = Math.min(d.a, d.b), b = Math.max(d.a, d.b), sb = function (n) { var s = document.querySelector('#icerik .sayfa[data-p="' + n + '"] .sbas span'); return s ? s.textContent.trim().split(" · ") : []; }, A = sb(a).concat(b > a ? sb(b) : []), ad = !A.length ? "" : A[0] === A[A.length - 1] ? A[0] : A[0] + " - " + A[A.length - 1]; return HPSinif.serbest(a, b, "Sayfa " + (b > a ? a + "-" + b : a) + (ad ? " (" + ad + ")" : ""));
+  }
+  function ODV() { return ODL()[0] || null; }
   function hocaya() {
-    var O = ODV(); if (!O || !d) return; var iptal = false, git = false;
-    var p = perde("<h3>Hocanıza gönderin</h3><p><b>" + esc(O.y) + "</b><br>Hocanız: " + esc(O.hoca) + " · Kaydınız " + dk(d.sn) + '</p><p>Ses kaydınız ve programın renklendirdiği yerler internet üzerinden hocanıza gider. Uygulamada yalnız hocanız ve siz dinleyebilirsiniz.</p><div class="ck" hidden><i></i></div><button type="button" class="an yo">' + GON + '<span>Gönder</span></button><button type="button" class="vz">Vazgeç</button><p class="nt" role="status"></p>');
-    var b = p.querySelector(".yo"), v = p.querySelector(".vz"), ck = p.querySelector(".ck"), nt = p.querySelector(".nt"); p.biten = function () { iptal = true; };
+    var OL = ODL(), O = OL[0]; if (!O || !d) return; var iptal = false, git = false;
+    var p = perde("<h3>Hocanıza gönderin</h3><p><b>" + esc(O.y) + "</b><br>Hocanız: " + (OL.length > 1 ? '<select class="hcs" aria-label="Hocanız" style="font:inherit;padding:8px;max-width:60%">' + OL.map(function (x, i) { return '<option value="' + i + '">' + esc(x.hoca) + "</option>"; }).join("") + "</select>" : esc(O.hoca)) + " · Kaydınız " + dk(d.sn) + '</p><p>Ses kaydınız ve varsa programın renklendirdiği yerler internet üzerinden hocanıza gider. Uygulamada yalnız hocanız ve siz dinleyebilirsiniz.</p><div class="ck" hidden><i></i></div><button type="button" class="an yo">' + GON + '<span>Gönder</span></button><button type="button" class="vz">Vazgeç</button><p class="nt" role="status"></p>');
+    var b = p.querySelector(".yo"), v = p.querySelector(".vz"), ck = p.querySelector(".ck"), nt = p.querySelector(".nt"); p.biten = function () { iptal = true; }; var hcs = p.querySelector(".hcs"); if (hcs) hcs.onchange = function () { O = OL[hcs.value]; };
     v.onclick = function () { p.kapat(); if (!d.gh) pencere(); };
     b.onclick = function () {
-      if (gidiyor) return; if (git) { p.kapat(); HPSinif.don(); return; } var kil = null; gidiyor = true; iptal = false; b.disabled = true; ck.hidden = false; nt.textContent = "Bitene kadar bu ekranda kalın."; v.textContent = "Durdur";
+      if (gidiyor) return; if (git) { p.kapat(); if (O.o) HPSinif.don(); return; } if (hcs) hcs.disabled = true; var kil = null; gidiyor = true; iptal = false; b.disabled = true; ck.hidden = false; nt.textContent = "Bitene kadar bu ekranda kalın."; v.textContent = "Durdur";
       try { navigator.wakeLock.request("screen").then(function (x) { kil = x; if (!gidiyor) x.release(); }, function () {}); } catch (x) {}
       parcalar().then(function (L) {
         if (!L.length) throw "Kayıtta ses bulunamadı. Yeni kayıt yapın."; var f = new File(L, "kayit.mp3", { type: "audio/mpeg" });
         return okuyusAl().then(function () { return HPOkuyus2.bul ? HPOkuyus2.bul(Math.min(d.a, d.b), Math.max(d.a, d.b), d.sn, f.size) : null; }, function () { return null; }).then(function (z) {
           return gonder(f, null, function (o) { ck.firstChild.style.width = Math.max(3, o * 100) + "%"; b.querySelector("span").textContent = "Gönderiliyor… %" + Math.round(o * 100); }, function () { return iptal; }, HPSinif.yol(O, d.sn, z)); });
-      }).then(function () { if (d) { d.g = d.gh = 1; d.yu = null; yaz(); } git = true; ck.hidden = true; b.classList.add("gt"); b.innerHTML = BITIR + "<span>Gönderildi · Ödevlerime dön</span>"; v.textContent = "Kapat"; nt.textContent = "Hocanız dinleyince sonucu ödevinizde görürsünüz."; HPSinif.gitti(O); if (navigator.vibrate) try { navigator.vibrate(25); } catch (x) {} },
+      }).then(function () { if (d) { d.g = d.gh = 1; d.yu = null; yaz(); } git = true; ck.hidden = true; b.classList.add("gt"); b.innerHTML = BITIR + "<span>Gönderildi" + (O.o ? " · Ödevlerime dön" : "") + "</span>"; v.textContent = "Kapat"; nt.textContent = "Hocanız dinleyince sonucu “Hoca ve talebe”de görürsünüz."; HPSinif.gitti(O); if (navigator.vibrate) try { navigator.vibrate(25); } catch (x) {} },
         function (h) { ck.hidden = true; b.querySelector("span").textContent = "Yeniden gönder"; v.textContent = "Vazgeç"; nt.textContent = h === "dur" ? "Gönderme durduruldu. Yeniden dokunursanız kaldığı yerden sürer." : "⚠ " + (typeof h === "string" ? h : "Gönderilemedi. Yeniden deneyin."); }).then(function () { gidiyor = false; b.disabled = false; if (kil) kil.release().catch(function () {}); });
     };
   }

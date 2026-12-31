@@ -2555,7 +2555,7 @@ const HatimYerAl = (function () {
     }
     if (b.op === 'sinifGonderi') {
       const g = bak(d, b.id); if (!g) return YOK; let y = { H: [], K: [] }; if (g.d) try { y = JSON.parse(DriveApp.getFileById(g.d).getBlob().getDataAsString('UTF-8')); } catch (e) {}
-      const o = d.O[g.o]; return { ok: true, g: Object.assign(sinifOzet_(b.id, g), { h: g.h || [], pn: g.F ? g.F.length : 0 }), ad: d.T[g.n] ? d.T[g.n].ad : '', H: y.H, K: y.K, o: o ? { y: o.y, i: o.i, s: o.s, a: o.a, b: o.b, ez: o.ez } : null };
+      const o = d.O[g.o]; return { ok: true, g: Object.assign(sinifOzet_(b.id, g), { h: g.h || [], pn: g.F ? g.F.length : 0 }), ad: d.T[g.n] ? d.T[g.n].ad : '', H: y.H, K: y.K, o: o ? { y: o.y, i: o.i, s: o.s, a: o.a, b: o.b, ez: o.ez } : g.sb ? { y: g.y, i: 0, s: 0, a: g.sb[0], b: g.sb[1], ez: 0 } : null };
     }
     if (b.op === 'sinifSesAl') { const g = bak(d, b.id), f = g && g.F && g.F[Math.floor(+b.i)]; if (!f) return { error: 'Bu kaydın sesi artık yok.' }; return { ok: true, v: Utilities.base64Encode(DriveApp.getFileById(f).getBlob().getBytes()) }; }
     if (b.op === 'sinifGonderiSil') return yaz(y => { const g = bak(y, b.id); if (!g) return { ok: true }; sinifCop_(g); if (g.z) { delete g.F; delete g.d; } else delete y.G[b.id]; return { ok: true }; });   /* değerlendirilmişse yalnız sesi gider */
@@ -2563,11 +2563,13 @@ const HatimYerAl = (function () {
     if (/^sinifSes(Bas|Parca|Bit)$/.test(b.op)) {
       if (!N) return YOK;
       if (b.op === 'sinifSesBas') {
-        const o = Object.prototype.hasOwnProperty.call(d.O, String(b.o)) && d.O[b.o], n = Math.floor(+b.pn), by = Math.floor(+b.by), sn = Math.round(+b.sn) || 0; if (!o || !sinifBenim_(o, N)) return { error: 'Bu ödev kaldırılmış.' };
+        const o = Object.prototype.hasOwnProperty.call(d.O, String(b.o)) && d.O[b.o], n = Math.floor(+b.pn), by = Math.floor(+b.by), sn = Math.round(+b.sn) || 0, sb = !b.o && b.sb || null; if (!sb && (!o || !sinifBenim_(o, N))) return { error: 'Bu ödev kaldırılmış.' };
+        const ya = sb ? sinifSayi_(sb.a, 604) : 0, yb = sb ? sinifSayi_(sb.b, 604) : 0, yy = sb ? sinifYazi_(sb.y, 80) : ''; if (sb && (!ya || yb < ya || !yy)) return { error: 'Okuduğunuz yer anlaşılamadı.' };   /* sb: ödevden ayrı, talebenin kendi okuduğu yer (31.12.2026, kullanıcı istedi) */
+        if (yb - ya >= SINIF_SAYFA) return { error: 'Bir seferde en çok ' + SINIF_SAYFA + ' sayfa gönderilebilir.' };
         if (sn > SINIF_SN || by > SINIF_BOY) return { error: 'Kayıt çok uzun. En çok 30 dakika gönderilebilir.' }; if (!(n >= 1 && n <= 30 && by > 200 && by <= n * SES_PARCA)) return { error: 'Kayıt gönderilemedi.' };
         const ck = 'sns_' + N, n1 = +(C.get(ck) || 0); if (n1 >= 12) return { error: 'Kısa sürede çok kayıt gönderildi. Bir saat sonra tekrar deneyin.' };
         if ((+P.getProperty('sinif_boy') || 0) + by > SINIF_HEPSI) return { error: 'Şu an yer kalmadı. Hocanıza haber verin.' }; C.put(ck, String(n1 + 1), 3600);
-        const id = yeniId(), x = aileAnahtar_(); C.put('snf_' + id, JSON.stringify({ x: aileOzet_(x), s: s, n: N, o: b.o, pn: n, by: by, sn: Math.max(0, sn) }), 21600); return { ok: true, id: id, s: x };
+        const id = yeniId(), x = aileAnahtar_(); C.put('snf_' + id, JSON.stringify({ x: aileOzet_(x), s: s, n: N, o: sb ? '' : b.o, sb: sb ? { y: yy, a: ya, b: yb } : 0, pn: n, by: by, sn: Math.max(0, sn) }), 21600); return { ok: true, id: id, s: x };
       }
       const id = String(b.id || ''), z = /^k[a-z0-9]{6,20}$/.test(id) && JSON.parse(C.get('snf_' + id) || 'null');
       if (b.op === 'sinifSesBit' && bak(d, id)) return { ok: true };   /* cevabı telefona ulaşmamış ikinci istek */
@@ -2583,8 +2585,8 @@ const HatimYerAl = (function () {
       const Y = sinifYanlis_(b.H, false), K = (Array.isArray(b.K) ? b.K : []).slice(0, 4000).filter(x => Array.isArray(x) && /^\d{1,3}:\d{1,3}$/.test(String(x[0]))).map(x => [String(x[0]), sinifSayi_(x[1], 300), x[2] == null ? -1 : sinifSayi_(x[2] * 100, 9e5) / 100, x[3] == null ? -1 : sinifSayi_(x[3] * 100, 9e5) / 100]);
       const df = kl.createFile('ders-' + id + '.json', JSON.stringify({ H: Y, K: K }), 'application/json').getId();
       const r = yaz(y => {
-        if (y.G[id]) return { ok: true }; const o = y.O[z.o]; if (!o) return { error: 'Bu ödev kaldırılmış.' };
-        y.G[id] = { n: N, o: z.o, y: o.y, t: Date.now(), sn: z.sn, by: z.by, F: F, d: df, hs: Y.length, ks: K.length };
+        if (y.G[id]) return { ok: true }; const o = z.sb || y.O[z.o]; if (!o) return { error: 'Bu ödev kaldırılmış.' };
+        y.G[id] = { n: N, o: z.o, y: o.y, t: Date.now(), sn: z.sn, by: z.by, F: F, d: df, hs: Y.length, ks: K.length }; if (z.sb) y.G[id].sb = [z.sb.a, z.sb.b];
         P.setProperty('sinif_boy', String((+P.getProperty('sinif_boy') || 0) + z.by)); return { ok: true };
       }); if (!r.ok) sinifCop_({ F: F, d: df }); return r;
     }
