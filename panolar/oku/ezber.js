@@ -18,7 +18,7 @@
   function yerMi(no) { if (EV) { evHaz(); return !!evN[no]; } return no % 1 === 0 && no % 1000 >= 1; }
   function yerAd(no) { return (EV || koAyet).ad(no); }
   function kaynak() { var L = EV ? EV.yerler() : [{ v: 1 }], a = L.some(function (u) { return u.v; }), n = EV && EV.ses; return a && n ? "Husarî, Nur Penceresi" : a ? "Husarî (quran.com)" : n ? "Nur Penceresi" : ""; }
-  var KOK = new URL("./", document.currentScript.src).href, V = "20261231v", OV = "20261231v", kok = document.documentElement;
+  var KOK = new URL("./", document.currentScript.src).href, V = "20261231y", OV = "20261231v", kok = document.documentElement;
   var al = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var destek = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioContext && window.AudioWorkletNode && window.Worker && window.CSS && CSS.highlights && window.Highlight);
   var simd = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };
@@ -322,7 +322,7 @@
     var gn = p.querySelector(".gn"), gnCiz = function (t) { var n = YON ? isrBek().length : 0; gn.innerHTML = t ? '<p role="status">' + t + "</p>" : n ? '<button type="button" class="an iki">İşaret ve notları Claude\'a gönder (' + n + ")</button>" : ""; };
     var isrYaz = function (li, f) {
       var k = li.firstChild.dataset.k, D = isr(), h = hataLi(li), a = isrAd(z, k, h), v = D[a] || { c: "", n: "" }, y = z.yan[k] && tekHata(z.yan[k], h), L = h ? [h] : y ? y.H || [] : z.T[k] || [], q = oz(k); f(v); v.g = 0;
-      v.m = (EV ? q.ad + " · " + document.title.split(" · ")[0] + " · " : "") + q.w + " · " + usAd(z) + " · " + (y ? turAd(y) + (y.n > 1 ? " " + y.n + " kez" : "") : "telaffuz") + (h ? " · bu kelimedeki " + hatalar(z, k).length + " hatadan " + (+li.dataset.h + 1) + "." : "") + L.map(function (h) { return " · " + h.tur + " " + (h.ol || "-") + ">" + (h.du || "-") + " " + h.f; }).join("");
+      v.m = (EV ? q.ad + " · " + document.title.split(" · ")[0] + " · " : "") + q.w + " · " + usAd(z) + " · " + (y ? turAd(y) + (y.n > 1 ? " " + y.n + " kez" : "") : "telaffuz") + (h ? " · bu kelimedeki " + hatalar(z, k).length + " hatadan " + (+li.dataset.h + 1) + "." : "") + L.map(function (h) { return " · " + h.tur + " " + (h.ol || "-") + ">" + (h.du || "-") + " " + h.f + (h.y > 0 ? " (" + (h.y + 1) + ". ses)" : ""); }).join("") + (L[0] && L[0].dk ? " · duyduğu: " + L[0].dk + (L[0].dy ? " · küçük farklar: " + L[0].dy.join(", ") : "") : "");
       if (v.c || v.n) D[a] = v; else delete D[a]; isr(D); [].forEach.call(li.querySelectorAll("[data-c]"), function (b) { b.setAttribute("aria-pressed", b.dataset.c === v.c); }); li.classList.toggle("yn", v.c === "y"); li.querySelector(".kl").classList.toggle("dolu", !!v.n); gnCiz();
     };
     if (YON) [].forEach.call(p.querySelectorAll("li"), function (li) { var v = isr()[isrAd(z, li.firstChild.dataset.k, hataLi(li))]; if (!v) return; [].forEach.call(li.querySelectorAll("[data-c]"), function (b) { b.setAttribute("aria-pressed", b.dataset.c === v.c); }); li.classList.toggle("yn", v.c === "y"); li.querySelector(".kl").classList.toggle("dolu", !!v.n); });   /* liste yeniden açılınca */
