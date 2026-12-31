@@ -9,7 +9,7 @@
    Seçilen okuyuş: localStorage ko_hafiz ("tertil" | "muallim" | "belile"). Kur'an sayfasından çıkınca ses durur. */
 (function () {
   "use strict";
-  var A = window.koAyet; if (!A || window.top !== window && !document.body) return;
+  var A = window.koAyet; if (!A && !window.koEv || window.top !== window && !document.body) return;
   var KOK = "https://mirrors.quranicaudio.com/everyayah/", API = "https://api.quran.com/api/v4/";
   var OKUYUS = {
     tertil: { kl: "Husary_64kbps/", id: 6, kisa: "Husarî", tam: "Mahmûd Halîl el-Husarî", ad: "Husarî · Tertil", ac: "Hatim okuyuşu" },
@@ -203,7 +203,10 @@
     var o = document.querySelector("#okKon.akar .oyna"); if (o) o.click();
     kur(); elle = 0; cubuk(); ayet(e);
   }
-  window.koDinle = { OKUYUS: OKUYUS, API: API, adres: function (k, v) { return KOK + OKUYUS[k].kl + dosya(v) + ".mp3"; }, zaman: zaman, goster: goster, serbest: function () { elle = 0; }, basla: basla, kapat: function () { if (cub) kapat(); } };
+  /* hocaların kayıtları ve sayfayı kaydırma: Ezber modu (oku/ezberle.js) kullanır; Hizbü'l-Kur'an, Cevşen ve Tesbihat'ta yalnız bu vardır, dinleme çubuğu orada takip.js'tedir */
+  window.koHoca = { OKUYUS: OKUYUS, API: API, adres: function (k, v) { return KOK + OKUYUS[k].kl + dosya(v) + ".mp3"; }, zaman: zaman, goster: goster, serbest: function () { elle = 0; } };
+  if (!A) return;
+  window.koDinle = { basla: basla, kapat: function () { if (cub) kapat(); } };
 
   var kon = document.getElementById("okKon"), dug = document.createElement("button");
   dug.type = "button"; dug.className = "dnB"; dug.setAttribute("aria-label", "Dinle"); dug.innerHTML = S('<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><path d="M4 14.5h3v5.5H5.5A1.5 1.5 0 0 1 4 18.5zM20 14.5h-3V20h1.5a1.5 1.5 0 0 0 1.5-1.5z"/>') + "<span>Dinle</span>";
