@@ -128,7 +128,8 @@
   /* ---------- kontrol modu (30.12.2026, kullanıcı istedi): Kur'an'da mikrofona dokununca kayıtla birlikte kontrol de başlar, okuyanın peşinden dinler (okuyus.js: canli); "Bitir" deyince doğrudan sonuç açılır ---------- */
   var SUR = "20261231h", kon = null;   /* kon: { h: HPOkuyus2.canli'nin verdiği } */
   var SIMD = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };   /* okuyus.js: calisir */
-  function KUR() { return !RIS && !Q.get("hz") && !Q.get("hk") && !Q.get("ts") && SIMD() && !!yer().n; }
+  function KUR() { return !RIS && (window.koEv || !Q.get("hz") && !Q.get("hk") && !Q.get("ts")) && SIMD() && !!yer().n; }   /* koEv: Hizbü'l-Kur'an, Cevşen, Tesbihat (31.12.2026) */
+  function BURA() { return !!d && (d.kp || "") === resim() && (!window.koEv || d.ad === yer().ad); }   /* eldeki kayıt bu kitabın (Kur'an'dan başkasında bu bölümün) mü */
   /* değişiklik yeni açılmışken sunucu birkaç dakika eski dosyayı verebiliyor; o zaman bir kez daha istenir, yine eskiyse söylenir (30.12.2026) → hata: söylenecek yazı */
   function okuyusAl() {
     if (window.HPOkuyus2) return Promise.resolve();
@@ -145,11 +146,11 @@
   }
   /* "Devam et" (bitmiş ya da yarım kalan kayıt): Kur'an'da kontrol modu yine açılır, önceki işaretler durur (kullanıcı istedi, 30.12.2026) */
   function devam() {
-    if (kon || !KUR() || !d || !d.sn || !/kitap-kuran\./.test(d.kp || "") || !al("hp_kontrol_bil")) { kaydet(); return; }
+    if (kon || !KUR() || !d || !d.sn || !BURA() || !al("hp_kontrol_bil")) { kaydet(); return; }
     if (d.sn > 590) { kaydet(); haber("Kontrol bir kaydın ilk 10 dakikasını dinler. Devamını da kontrol ettirmek için yeni kayıt başlatın.", 9); return; }
     var a = Math.min(d.a, d.b), b = Math.max(d.a, d.b), dv = { a: a, b: b, n: 0, kim: "" }, sn = d.sn, hz = d.hz;
     dv.boy = parcalar().then(function (L) {   /* yeni ses eklenmeden okunur */
-      var n = L.reduce(function (t, x) { return t + (x.byteLength || x.size || 0); }, 0); dv.n = Math.round(hz === 48000 ? n / 288 * 384 : sn * 16000); if (dv.n && d) { d.kes = (d.kes || []).concat(dv.n); yaz(); } dv.kim = a + "-" + b + "-" + Math.round(sn) + "-" + n;
+      var n = L.reduce(function (t, x) { return t + (x.byteLength || x.size || 0); }, 0); dv.n = Math.round(hz === 48000 ? n / 288 * 384 : sn * 16000); if (dv.n && d) { d.kes = (d.kes || []).concat(dv.n); yaz(); } dv.kim = a + "-" + b + "-" + Math.round(sn) + "-" + n + (window.koEv ? "-s" : "");
     }); kontrol(dv);
   }
   function kapiVer() {   /* yeni açılan ses işleyicisine */
@@ -250,8 +251,8 @@
       '<button type="button" class="an">' + MIK + "Kayda başla</button>");
     p.querySelector(".an").onclick = function () { koy("hp_ses_kayit_bil", "1"); p.kapat(); yeniKaydet(); };
   }
-  /* okuyuş kontrolü (okuyus.js): Kur'an ve Hizbü'l-Kur'an kaydında bütün okuyucularda; Hizbü'l-Hakaik (Cevşen) ve Tesbihat'ta şimdilik yalnız yöneticide (hp_key), dualarda insan sesiyle denenmedi */
-  function KONTROL() { var k = d && d.kp || ""; return !!(d && (/kitap-kuran\./.test(k) ? d.a || yer().n : (/kitap-hizbk\./.test(k) || al("hp_key") && /kitap-(hizb|tesbihat)\./.test(k)) && d.a && metin())); }
+  /* okuyuş kontrolü (okuyus.js): bütün okuyucularda, Kur'an'da, Hizbü'l-Kur'an'da, Hizbü'l-Hakaik (Cevşen) ve Tesbihat'ta (son ikisi 31.12.2026'da Nur Penceresi okuyuşlarıyla ölçülünce açıldı) */
+  function KONTROL() { var k = d && d.kp || ""; return !!(d && (/kitap-kuran\./.test(k) ? d.a || yer().n : /kitap-(hizbk|hizb|tesbihat)\./.test(k) && d.a && metin())); }
   /* ---------- uygulamanın içinden yöneticiye gönderme ---------- */
   var API = function () { return (window.HP_APILER || [])[0] || "https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec"; }, PARCA = 1499904;   /* 288 baytlık mp3 karelerinin katı */
   function BEN() { var a = al("hp_oku_ad"), k = null; if (a) return { ad: a, a: al("hp_oku_a") || "" }; try { k = JSON.parse(al("hp_ya_kim")); } catch (e) {} return { ad: k && k.ad ? String(k.ad) : "", a: "" }; }   /* mesaj.js ile aynı */
@@ -332,7 +333,7 @@
     if (ko) ko.onclick = function () {
       a.pause(); var git = function () { HPOkuyus2.ac({ ses: f, a: sf, b: ss, sn: d ? d.sn : 0, ad: d ? d.ad : "", mt: /kitap-kuran\./.test(d && d.kp || "") ? null : metin(), kes: d && d.kes, sor: post, kim: BEN() }); };
       /* okunan sayfa ekrandaysa (aynı cüz) sonuç ayrı pencerede değil sayfanın üstünde */
-      var el = KUR() && d && /kitap-kuran\./.test(d.kp || "") && al("hp_okuyus_bil") && document.querySelector('#icerik .sayfa[data-p="' + sf + '"]');
+      var el = KUR() && BURA() && al("hp_okuyus_bil") && document.querySelector('#icerik .sayfa[data-p="' + sf + '"]');
       if (el) git = function () { var h = HPOkuyus2.canli({}); if (!h.boyar) { h.kapat(); el = null; } if (el) { p.kapat(); h.dinleme(); var r = el.getBoundingClientRect(); if (r.bottom < 120 || r.top > innerHeight - 200) el.scrollIntoView(); } HPOkuyus2.ac({ ses: f, a: sf, b: ss, sn: d.sn, ad: d.ad, mt: null, kes: d.kes, sor: post, kim: BEN(), ust: el ? h : null, yeni: function () { basla(); }, pay: pencere }); }; okuyusAl().then(git, function (t) { nt.textContent = t; });
     };
     var yo = p.querySelector(".yo"), yg = p.querySelector(".yg"), ik = p.querySelector(".ik"), iptal = false;

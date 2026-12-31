@@ -2524,7 +2524,7 @@ HPTon.uygula();
   if (HZ || TS || q.get("hk")) window.koMetin = function (p) { return KMT[p] || []; };
   /* Hafız modu ve kontrol modu (31.12.2026, kullanıcı istedi: Hizbü'l-Kur'an, Cevşen, Tesbihat'ta da): ekrandaki yerler (.ay), okunma sırasıyla.
      { no: data-v, p: sayfa, v: "sure:ayet", c: cüz } ayet · { no, p, y: yazı, n: ayet no, z: tekrarlanan zikir, bit: arkası ayrı cümle } dua · yp: ayetin parçasıysa yazısı.
-     Okunmayan yerler (Osmanlıca izahat, başlık) listede yoktur. Sese oku/okuyus.js (yerler) çevirir. ses: hoca kaydının zamanları (takip.js ile aynı dosya) */
+     Okunmayan yerler (Osmanlıca izahat, başlık) listede yoktur. Sese oku/okuyus.js (evYer) çevirir. ses: hoca kaydının zamanları (takip.js ile aynı dosya) */
   var KYR = [];
   function kyDua(no, p, y, ek) { var o = { no: no, p: p, y: y }; for (var k in ek) o[k] = ek[k]; KYR.push(o); }
   if (HZ || TS || q.get("hk")) window.koEv = { tur: HZ ? "hizb" : TS ? "tesbihat" : "hizbk", ad: function (v) { return ayAdi(v); }, yerler: function () { return KYR; },
@@ -3457,7 +3457,7 @@ HPTon.uygula();
       g.x.forEach(function (x) {
         if (x[1] === "S") { bitir(); s = x[2]; parca += '<div class="sure"><div class="ar">سُورَةُ ' + yeh(esc(SURE[s].ar)) + '</div><div class="tr">' + esc(SURE[s].tr) + " Sûresi</div></div>"; }
         else if (x[1] === "B") { bitir(); kmDua(g.p, "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحٖيمِ"); parca += '<div class="besmele"><span class="serit"><span class="ay" data-v="' + (s * 1000 + 0.5) + '">بِسْمِ <span class="lafz">اللّٰهِ</span> الرَّحْمٰنِ الرَّحِيمِ</span></span></div>'; }
-        else if (x[1] === "F") kmDua(g.p, x[2], { n: x[4] }), KYR.push({ no: x[3] * 1000 + x[4], p: g.p, v: x[3] + ":" + x[4], yp: x[2] }), metin += '<span class="ay" data-v="' + (x[3] * 1000 + x[4]) + '">' + vakf(lafz(hzFars(yeh(esc(x[2]))))) + "</span> ";
+        else if (x[1] === "F") kmDua(g.p, x[2], { n: x[4] }), KYR.push({ no: x[3] * 1000 + x[4], p: g.p, v: x[3] + ":" + x[4], c: [{ 3: 3, 5: 6, 39: 23, 41: 25 }[x[3]]], yp: x[2] }), metin += '<span class="ay" data-v="' + (x[3] * 1000 + x[4]) + '">' + vakf(lafz(hzFars(yeh(esc(x[2]))))) + "</span> ";
         else { var a = D[x[1] + ":" + x[2]]; if (a) { metin += ayHtml(a, false); kmAyet(g.p, x[1] + ":" + x[2], [x[3]]); KYR.push({ no: x[1] * 1000 + x[2], p: g.p, v: x[1] + ":" + x[2], c: [x[3]] }); } s = x[1]; }
         if (s && SURE[s] && ad.indexOf(SURE[s].tr) < 0) ad.push(SURE[s].tr);
       });
