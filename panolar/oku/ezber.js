@@ -6,7 +6,7 @@
    Takip: okuyus/ezber.js (arka plan. Yanlış okunan yerlerin birkaç saniyesi, sonuçta "siz böyle okudunuz" diye dinletmek için işaretler kaldırılana kadar bellekte durur: z.yan[k].ses). Bip ve hoca sesi mikrofona girip okuyuş sanılmasın diye o sırada dinleme kapanır.
    Hoca sesi, kelime aralıkları ve ayetlerin beklenen sesleri okuyus.js'ten (HPOkuyus2.ez). Husarî'nin kaydı kaynağından iner, telefonda en çok 6 gün durur, ölçümde kullanılmaz; adı ve kurum yazılır.
    Yer: açık olan sayfa (kişi sayfanın neresinden başlarsa bulunur) ya da ayete basılı tutup "Buradan ezbere oku".
-   HPEzber: { basla(ayet parçası | null), sec(öbürü): mikrofona dokununca Hafız modu / Ezber modu / Kontrol modu, acik(), tur(em): Ezber modunun "Sıra sizde"si (oku/ezberle.js), aşağıda }
+   HPEzber: { basla(ayet parçası | null), sec(öbürü, eskiler, sade): mikrofona dokununca Hafız modu / Ezber modu / Kontrol modu / Sade kayıt, acik(), tur(em): Ezber modunun "Sıra sizde"si (oku/ezberle.js), aşağıda }
    Okuma bitince ve sonuç penceresi kapanınca işaretler sayfada kalır (KL, 30.12.2026, kullanıcı istedi): işarete dokununca balon açılır, yanlışı yazar ve sesle anlatır; alttaki "Hatalarım" düğmesi listeyi geri açar, ✕ işaretleri kaldırır. Yalnız bellekte durur, sayfadan çıkınca gider.
    Yönetici sonuçta her kutuyu "Doğru / Yanlış" diye işaretler, kalemle not yazar (30.12.2026, kullanıcı istedi): hp_ezber_isr { "<okuyuş>|<sure:ayet/kelime>": { c: "d" | "y", n: not, m: ne çıktığı, g: gönderildi } }; "Claude'a gönder" ile IS işine gider, ses gitmez.
    Yetkili okuyucu da işaretler (31.12.2026, kullanıcı istedi; liste Kontrol moduyla ortak: okuyus.js HAK); işaretleri isimle yöneticinin Mesajlar'ına gelir, kabul ettikleri IS işine gider (yazismalar.js: isrKur).
@@ -519,6 +519,7 @@
   }
 
   /* ---------- pencereler ---------- */
+  var KASET = S('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.500" fill="currentColor"/>');   /* okumamod.js ile aynı */
   /* yalnız hafız modunu ilgilendirir: okuyuş seçiminde durur, Ayarlar → Hafız modu'nda da vardır (31.12.2026, kullanıcı istedi; ayarlar.js: SURE aynı liste) */
   var SURE = [2, 3, 5, 8, 0];
   function sureler() { var s = sure(); return '<div class="ss" role="group" aria-label="Durunca hatırlatma"><span>Durunca hatırlat:</span>' + SURE.map(function (n) { return '<button type="button" data-s="' + n + '" aria-pressed="' + (n === s) + '">' + (n ? n + " sn" : "Kapalı") + "</button>"; }).join("") + "</div>"; }
@@ -530,10 +531,11 @@
       sureBagla(p); p.querySelector(".an").onclick = function () { koy("hp_ezber_bil", "1"); p.remove(); if (sonra) sonra(); else basla(e); };
     }, ipucu);
   }
-  function sec(obur, eski) {   /* eski: önceki ses kayıtlarının listesini açar (seskayit.js), kayıt yoksa null */
+  function sec(obur, eski, sade) {   /* sade: sade kayıt (seskayit.js) · eski: önceki ses kayıtlarının listesini açar (seskayit.js), kayıt yoksa null */
     var ezM = window.koEzberle && koEzberle.var();
-    var p = perde('<button type="button" class="kp" aria-label="Kapat">✕</button><h3>Nasıl okuyacaksınız?</h3><button type="button" class="an ok" data-i="e">' + MIK + "<span>Hafız modu<small>Ezberden: yazı kapalı, yanlışta bip çalar</small></span></button>" + (usul() ? '<button type="button" class="esk us" data-i="u">Okuyuş: ' + usul()[1] + " · " + (sure() ? "Durunca " + sure() + " sn" : "Hatırlatma kapalı") + " · Değiştir</button>" : "") + (ezM ? '<button type="button" class="an ok" data-i="z">' + TEKRAR + "<span>Ezber modu<small>Hoca tekrar tekrar okur, siz de okursunuz</small></span></button>" : "") + '<button type="button" class="an ok" data-i="o">' + KITAP + "<span>Kontrol modu<small>Yazıya bakarak: yanlışlar sayfada işaretlenir</small></span></button>" + (eski ? '<button type="button" class="esk" data-i="k">Önceki kayıtlar</button>' : ""), "Okuma seçimi"); if (eski) p.querySelector("[data-i=k]").onclick = function () { p.remove(); eski(); };
+    var p = perde('<button type="button" class="kp" aria-label="Kapat">✕</button><h3>Nasıl okuyacaksınız?</h3><button type="button" class="an ok" data-i="e">' + MIK + "<span>Hafız modu<small>Ezberden: yazı kapalı, yanlışta bip çalar</small></span></button>" + (usul() ? '<button type="button" class="esk us" data-i="u">Okuyuş: ' + usul()[1] + " · " + (sure() ? "Durunca " + sure() + " sn" : "Hatırlatma kapalı") + " · Değiştir</button>" : "") + (ezM ? '<button type="button" class="an ok" data-i="z">' + TEKRAR + "<span>Ezber modu<small>Hoca tekrar tekrar okur, siz de okursunuz</small></span></button>" : "") + '<button type="button" class="an ok" data-i="o">' + KITAP + "<span>Kontrol modu<small>Yazıya bakarak: yanlışlar sayfada işaretlenir</small></span></button>" + (sade ? '<button type="button" class="an ok" data-i="s">' + KASET + "<span>Sade kayıt<small>Yalnız sesinizi kaydeder, bitince gönderirsiniz</small></span></button>" : "") + (eski ? '<button type="button" class="esk" data-i="k">Önceki kayıtlar</button>' : ""), "Okuma seçimi"); if (eski) p.querySelector("[data-i=k]").onclick = function () { p.remove(); eski(); };
     if (usul()) p.querySelector("[data-i=u]").onclick = function () { p.remove(); usulSor(function (u) { basla(null, u); }); };
+    if (sade) p.querySelector("[data-i=s]").onclick = function () { p.remove(); sade(); };
     if (ezM) p.querySelector("[data-i=z]").onclick = function () { p.remove(); koEzberle.ac(null); };
     p.querySelector("[data-i=e]").onclick = function () { p.remove(); basla(null); }; p.querySelector("[data-i=o]").onclick = function () { p.remove(); if (KL) temizle(KL); obur(); };
   }

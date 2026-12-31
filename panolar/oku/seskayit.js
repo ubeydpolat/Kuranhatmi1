@@ -9,7 +9,8 @@
    Önceki kayıtlar (30.12.2026, kullanıcı istedi: yeni kayıt için eskisini silmek gerekmesin): yeni kayıt başlayınca bitmiş kayıt silinmez, IndexedDB "hp-ses-eski"ye geçer (en çok 5 kayıt, 150 MB, 30 gün); listesi hp_ses_eski: [{ i: anahtar, ad, a, b, sn, z, by }]. Listeden açılan, yeniden elde duran kayıt olur.
    hp_ses_kayit_m: { sayfa: yazısı } — Hizb, Cevşen ve Tesbihat kaydında okuyuş kontrolü için okunan sayfaların yazısı (kuran-oku: koMetin).
    Hafız ve Ezber modundaki okuyuş da kaydedilir (31.12.2026, kullanıcı istedi: "okuma modunda okunan kayıtlar gönderilebilsin"): yan(). Mikrofonu ezber.js açar, buraya verir; yalnız kişi okurken yazılır, hocanın sesi yazılmaz. Kayıtta mod: "Hafız modu" | "Ezber modu".
-   HPSesKayit: { yan({ ctx, akis, mod }) → { no, ac(yazılsın mı), bit(ilk sayfa, son sayfa, sakla) → Promise: gönderilebilecek kayıt var mı }, goster(no): o kaydın gönderme penceresi, bas(), acik(): kayıt sürüyor mu (guncel.js bu sırada sayfayı yenilemez), kay(): şu anda kaydediyor mu, duraklatılmış değil (süre sayaçları: ekrana dokunulmasa da okunuyor sayılır) } */
+   Sade kayıt (31.12.2026, kullanıcı istedi: "okuma moduna bir de sade kayıt"): sade(ayet parçası | yok), okuma modlarının dördüncüsü; kontrol, uyarı, yazı kapatma yoktur, bitince gönderme penceresi çıkar. Kayıtta sade: 1; "Devam et" ve "Yeni kayıt" da sade sürer.
+   HPSesKayit: { sade(ayet parçası | yok) (tarayıcı kaydedemiyorsa null), yan({ ctx, akis, mod }) → { no, ac(yazılsın mı), bit(ilk sayfa, son sayfa, sakla) → Promise: gönderilebilecek kayıt var mı }, goster(no): o kaydın gönderme penceresi, bas(), acik(): kayıt sürüyor mu (guncel.js bu sırada sayfayı yenilemez), kay(): şu anda kaydediyor mu, duraklatılmış değil (süre sayaçları: ekrana dokunulmasa da okunuyor sayılır) } */
 (function () {
   "use strict";
   if (window.top !== window || window.HPSesKayit) return;
@@ -147,7 +148,7 @@
   }
   /* "Devam et" (bitmiş ya da yarım kalan kayıt): Kur'an'da kontrol modu yine açılır, önceki işaretler durur (kullanıcı istedi, 30.12.2026) */
   function devam() {
-    if (kon || !KUR() || !d || !d.sn || !BURA() || !al("hp_kontrol_bil")) { kaydet(); return; }
+    if (kon || !KUR() || !d || d.sade || !d.sn || !BURA() || !al("hp_kontrol_bil")) { kaydet(); return; }
     if (d.sn > 590) { kaydet(); haber("Kontrol bir kaydın ilk 10 dakikasını dinler. Devamını da kontrol ettirmek için yeni kayıt başlatın.", 9); return; }
     var a = Math.min(d.a, d.b), b = Math.max(d.a, d.b), dv = { a: a, b: b, n: 0, kim: "" }, sn = d.sn, hz = d.hz;
     dv.boy = parcalar().then(function (L) {   /* yeni ses eklenmeden okunur */
@@ -182,7 +183,7 @@
   }
   function surdur() {
     var c = ctx; akis.getAudioTracks()[0].enabled = true; durum = "ac";
-    if (!d) d = { sn: 0, ad: "", a: 0, b: 0, hz: ctx.sampleRate }; d.bitti = d.g = d.gy = d.gh = 0; if (!d.od && window.HPSinif) d.od = HPSinif.odev(yer().n); taban = d.sn; enV = 0; uyari = false; yerYaz();
+    if (!d) d = { sn: 0, ad: "", a: 0, b: 0 }; if (!d.hz && !d.sn) d.hz = ctx.sampleRate; d.bitti = d.g = d.gy = d.gh = 0; if (!d.od && window.HPSinif) d.od = HPSinif.odev(yer().n); taban = d.sn; enV = 0; uyari = false; yerYaz();
     c.resume().then(function () { if (c !== ctx) return; durum = "kay"; ciz(); if (cub) cub.querySelector(".yz").hidden = true; if (!taban) eskiHaber(); if (navigator.vibrate) try { navigator.vibrate(25); } catch (e) {} }, hata);
   }
   function geldi(e) {
@@ -234,7 +235,7 @@
       ["click", "touchstart", "touchmove", "touchend", "pointerdown"].forEach(function (o) { cub.addEventListener(o, function (e) { e.stopPropagation(); }, { passive: true }); });
       document.body.appendChild(cub);
     }
-    var k = durum === "kay", b = cub.querySelector(".du"); cub.className = durum;
+    var k = durum === "kay", b = cub.querySelector(".du"); cub.className = durum + (d && d.sade ? " sd" : "");
     cub.querySelector("time").textContent = dk(d ? d.sn : 0); cub.querySelector("span").textContent = k ? "" : durum === "ac" ? "Açılıyor…" : "Duraklatıldı";
     b.innerHTML = durum === "dur" ? MIK : DUR; b.setAttribute("aria-label", durum === "dur" ? "Kayda devam et" : "Duraklat");
   }
@@ -247,13 +248,13 @@
     p.addEventListener("click", function (e) { e.stopPropagation(); if (e.target === p && hazir || e.target.closest(".kp")) p.kapat(); });
     document.body.appendChild(p); return p;
   }
-  function ilk() {
+  function ilk(f) {
     var p = perde("<div class='md'>" + MIK + "</div><h3>Sesinizi kaydedin</h3><p>Kayıt başlayınca okumaya devam edin; sayfa çevirebilirsiniz. Bitince kaydı dinler, isterseniz paylaşırsınız.</p><p>Ses yalnız sizin telefonunuzda durur, siz göndermeden kimse dinleyemez. Telefon mikrofon izni sorarsa izin verin.</p>" +
       '<button type="button" class="an">' + MIK + "Kayda başla</button>");
-    p.querySelector(".an").onclick = function () { koy("hp_ses_kayit_bil", "1"); p.kapat(); yeniKaydet(); };
+    p.querySelector(".an").onclick = function () { koy("hp_ses_kayit_bil", "1"); p.kapat(); (f || yeniKaydet)(); };
   }
   /* okuyuş kontrolü (okuyus.js): bütün okuyucularda, Kur'an'da, Hizbü'l-Kur'an'da, Hizbü'l-Hakaik (Cevşen) ve Tesbihat'ta (son ikisi 31.12.2026'da Nur Penceresi okuyuşlarıyla ölçülünce açıldı) */
-  function KONTROL() { var k = d && d.kp || ""; return !!(d && !d.mod && (/kitap-kuran\./.test(k) ? d.a || yer().n : /kitap-(hizbk|hizb|tesbihat)\./.test(k) && d.a && metin())); }
+  function KONTROL() { var k = d && d.kp || ""; return !!(d && !d.mod && !d.sade && (/kitap-kuran\./.test(k) ? d.a || yer().n : /kitap-(hizbk|hizb|tesbihat)\./.test(k) && d.a && metin())); }
   /* ---------- uygulamanın içinden yöneticiye gönderme ---------- */
   var API = function () { return (window.HP_APILER || [])[0] || "https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec"; }, PARCA = 1499904;   /* 288 baytlık mp3 karelerinin katı */
   function BEN() { var a = al("hp_oku_ad"), k = null; if (a) return { ad: a, a: al("hp_oku_a") || "" }; try { k = JSON.parse(al("hp_ya_kim")); } catch (e) {} return { ad: k && k.ad ? String(k.ad) : "", a: "" }; }   /* mesaj.js ile aynı */
@@ -394,7 +395,7 @@
       var b = e.target.closest("button"); if (!b) return; var k = b.dataset.k;
       if (k === "devam") { if (!d.hz) { nt.textContent = "Bu kayıt uygulamanın önceki sürümüyle yapılmış, üstüne eklenemiyor. Bunu gönderip yeni kayıt başlatın."; return; } if (d.sn >= ENCOK) { nt.textContent = "Kayıt en uzun süresine ulaştı. Bunu gönderip yeni kayıt başlatın."; return; } p.kapat(); devam(); return; }
       /* "Yeni kayıt" da "Sil" de hiç sormaz, pencere hemen kapanır (kullanıcı istedi, 30 ve 31.12.2026) */
-      if (k === "yeni") { p.kapat(); basla(); return; } sil(); p.kapat();
+      if (k === "yeni") { var sd = d && d.sade; p.kapat(); if (sd) sade(); else basla(); return; } sil(); p.kapat();
     };
   }
 
@@ -402,9 +403,17 @@
     var p = perde("<div class='md'>" + MIK + "</div><h3>Kontrol modu</h3><p>Siz okurken telefon peşinizden dinler; bakılacak yerler sayfada renklenir, sayıları üstteki dört başlıkta görünür. <b>Bitir</b> deyince yanlışları tek tek dinler, düzeltirsiniz. Tecvid kapalı gelir, üstteki başlığına dokununca açılır.</p><p>Dinleyen bir yapay zekâdır, yanılabilir; icazetli bir hocanın yerini tutmaz.</p><p lang='ar' dir='rtl' style='font:400 1.1rem/1.7 KuranYazi,serif'>هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.</p>" +
       "<p>Ses, siz göndermedikçe telefonunuzdan çıkmaz. " + (al("hp_okuyus_bil") ? "" : "İlk kullanımda 38 MB iner. ") + '</p><button type="button" class="an">' + MIK + 'Okumaya başla</button><button type="button" class="vz">Yalnız sesimi kaydet</button>');
     p.querySelector(".an").onclick = function () { ["hp_ses_kayit_bil", "hp_kontrol_bil", "hp_okuyus_bil"].forEach(function (k) { koy(k, "1"); }); p.kapat(); kontrol(); };
-    p.querySelector(".vz").onclick = function () { koy("hp_ses_kayit_bil", "1"); p.kapat(); yeniKaydet(); };
+    p.querySelector(".vz").onclick = function () { koy("hp_ses_kayit_bil", "1"); p.kapat(); sade(); };
   }
   function basla() { if (KUR()) { if (al("hp_kontrol_bil")) kontrol(); else ilkK(); } else if (!al("hp_ses_kayit_bil")) ilk(); else yeniKaydet(); }
+
+  function sade(a) {   /* a: basılan ayet; kaydın ilk sayfası onunkidir */
+    if (durum || window.HPEzber && HPEzber.acik()) return; d = d || oku();
+    if (!al("hp_ses_kayit_bil")) { ilk(function () { sade(a); }); return; }
+    if (window.HPEzber && HPEzber.temizle) HPEzber.temizle(); [].forEach.call(document.querySelectorAll(".okyY"), function (x) { if (x.kapat) x.kapat(); });   /* önceki okuyuşun işaretleri kalkar */
+    if (d) arsivle(); var s = a && a.closest && a.closest(".sayfa"), n = s ? +s.dataset.p || +(/^s(\d+)$/.exec(s.id) || [])[1] || 0 : 0;
+    d = { sn: 0, ad: "", a: n, b: n, sade: 1 }; kaydet();
+  }
 
   /* ---------- Hafız ve Ezber modunda okuyuşun kaydı: mikrofon ve dinleyici ezber.js'tedir, burada yalnız mp3'e çevrilip telefona yazılır ---------- */
   function yan(o) {
@@ -436,7 +445,7 @@
   /* mikrofon düğmesi */
   function bas(kontrolle) {
     if (durum || window.HPEzber && HPEzber.acik()) return;
-    if (kontrolle !== 1 && window.HPEzber && HPEzber.sec && KUR()) { HPEzber.sec(function () { bas(1); }, kacEski() ? eskiler : null); return; }   /* hafız modu (ezber.js) */
+    if (kontrolle !== 1 && window.HPEzber && HPEzber.sec && KUR()) { HPEzber.sec(function () { bas(1); }, kacEski() ? eskiler : null, destek ? function () { sade(); } : null); return; }   /* hafız modu (ezber.js) */
     if (!destek) { ipucu("Bu tarayıcıda ses kaydedilemiyor. Uygulamayı Chrome ya da Safari ile açın."); return; }
     d = d || oku();
     basla();   /* bitmiş kayıt araya girmez, önceki kayıtlara geçer (kullanıcı istedi, 30.12.2026) */
@@ -449,7 +458,7 @@
       "#sesKay .sr{display:flex;align-items:center;gap:8px;padding:5px 5px 5px 16px}#sesKay i{flex:none;width:13px;height:13px;border-radius:50%;background:#9a9a8c}#sesKay.kay i{background:#d23b30;box-shadow:0 0 0 calc(var(--v,0)*7px) rgba(210,59,48,.28)}#sesKay time{font-variant-numeric:tabular-nums;min-width:2.6em}#sesKay span{font-weight:600;font-size:.88rem}#sesKay span:empty{display:none}" +
       "#sesKay button{display:flex;align-items:center;justify-content:center;gap:5px;height:44px;min-width:44px;padding:0;border:0;border-radius:22px;background:rgba(36,94,74,.13);color:inherit;font:inherit;cursor:pointer}:root[data-theme=dark] #sesKay button{background:rgba(255,255,255,.14)}#sesKay .bi{padding:0 15px 0 11px;background:#c9a24a!important;color:#1d2a24}#sesKay.ac button{opacity:.5}" +
       "#sesKay .yz{padding:9px 16px 3px;max-width:320px;font-weight:600;font-size:.88rem}" +
-      "html.oto #sesKay.kay{left:auto;right:calc(10px + env(safe-area-inset-right));transform:none;opacity:.85}html.oto:not(.kmA) #sesKay.kay .bi{display:none}#sesKay .bi svg{flex:none}html.oto #sesKay.kay .sr{padding:3px 3px 3px 12px}html.oto #sesKay.kay .du{height:36px;min-width:36px}" +   /* ekran sadeleşince yalnız süre ve duraklat */
+      "html.oto #sesKay.kay{left:auto;right:calc(10px + env(safe-area-inset-right));transform:none;opacity:.85}html.oto:not(.kmA) #sesKay.kay:not(.sd) .bi{display:none}#sesKay .bi svg{flex:none}html.oto #sesKay.kay .sr{padding:3px 3px 3px 12px}html.oto #sesKay.kay .du{height:36px;min-width:36px}" +   /* ekran sadeleşince yalnız süre ve duraklat */
       "#sesKay .ec{display:inline-flex!important;height:38px!important;margin:4px 0 2px 6px;padding:0 13px!important;vertical-align:middle}.skP .esk{margin-top:10px!important}.skP .es{list-style:none;margin:0 0 10px;padding:0}.skP .es li{display:flex;gap:7px;margin:0 0 8px}.skP .es button{min-height:58px;border:1.5px solid #d9ad3f;border-radius:14px;background:var(--dB);color:var(--dY);cursor:pointer;font:700 1rem/1.3 system-ui,sans-serif}.skP .es [data-a]{flex:1;min-width:0;padding:8px 13px;text-align:left}.skP .es small{display:block;margin-top:2px;font-weight:600;font-size:.84rem;opacity:.85}.skP .es .si{flex:0 0 58px;display:grid;place-items:center;padding:0}html.skA .ipucu{bottom:calc(128px + env(safe-area-inset-bottom))}@media print{#sesKay{display:none}}" +
       "#skIp{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:31;box-sizing:border-box;width:max-content;max-width:calc(100vw - 32px);padding:12px 16px;border-radius:16px;background:#fbf0d6;color:#245e4a;border:1.5px solid #d9ad3f;font:600 .95rem/1.35 system-ui,sans-serif;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.28)}" +
       ".skP .kutu{position:relative;font-family:system-ui,sans-serif;border-top:2px solid #d9ad3f}.skP h3{margin:4px 44px 12px;font-weight:800;text-align:center}.skP p{margin:0 4px 10px;line-height:1.45;text-align:center}.skP .kp{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:42px;height:42px;padding:0;border:1.5px solid var(--line);border-radius:50%;background:var(--card);color:inherit;cursor:pointer}.skP .kp svg{width:18px;height:18px}.skP audio{display:none}" +
@@ -468,6 +477,6 @@
     if (window.HPSes && destek) HPSes.al().addEventListener("play", function () { if (durum === "kay") duraklat("Sesli okuma başladı, kaydınız duraklatıldı."); });
   }
   addEventListener("pagehide", function () { if (durum === "kay") duraklat(); });
-  window.HPSesKayit = { sor: post, kim: BEN, yan: yan, goster: goster, bas: bas, kay: function () { return durum === "kay"; }, acik: function () { return !!durum || gidiyor || !!(window.HPEzber && HPEzber.acik()); } };
+  window.HPSesKayit = { sor: post, kim: BEN, sade: destek ? sade : null, yan: yan, goster: goster, bas: bas, kay: function () { return durum === "kay"; }, acik: function () { return !!durum || gidiyor || !!(window.HPEzber && HPEzber.acik()); } };
   if (document.getElementById("okKon")) kur(); else document.addEventListener("DOMContentLoaded", kur);
 })();
