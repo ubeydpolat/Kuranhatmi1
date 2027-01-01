@@ -223,9 +223,10 @@
       var gunes = v[0] === "gunes";
       for (var g = B - 1; g <= B + UFUK; g++) {
         var m = vakitDk(g, i); if (m < 0) continue;
-        if (n.ac && !gunes) ekle({ id: "nv:" + v[0] + ":" + g, tur: "nv", g: g, t: anOf(g, m), vk: v[0],
+        var mS = i < VAKIT.length - 1 ? vakitDk(g, i + 1) : 1440;   /* b: bildirimin geçerli olduğu son an (bkz. namazMetni) */
+        if (n.ac && !gunes) ekle({ id: "nv:" + v[0] + ":" + g, tur: "nv", g: g, t: anOf(g, m), vk: v[0], b: anOf(g, mS > m ? mS : m + 60),
           baslik: "🕌 " + v[1] + " vakti girdi", govde: "" });
-        if (n.once > 0) ekle({ id: "nv:" + v[0] + ":on:" + g, tur: "nv", g: g, t: anOf(g, m - n.once), vk: v[0], on: 1,
+        if (n.once > 0) ekle({ id: "nv:" + v[0] + ":on:" + g, tur: "nv", g: g, t: anOf(g, m - n.once), vk: v[0], on: 1, b: anOf(g, m),
           baslik: gunes ? "🕌 Sabah namazı vaktinin çıkmasına " + n.once + " dakika kaldı" : "🕌 " + v[1] + " vaktine " + n.once + " dakika kaldı",
           govde: gunes ? "Sabah namazı vakti " + n.once + " dakika sonra çıkıyor (Diyanet)." : v[1] + " vakti " + n.once + " dakika sonra giriyor (Diyanet)." });
       }
@@ -387,6 +388,15 @@
       govde: (n > 1 ? n + " yeriniz" : "Yeriniz") + " henüz okundu olarak işaretlenmedi. Okuyunca “✓ Okudum” demeyi unutmayın." };
     return { baslik: "📖 Okuma vakti", govde: "Bugünkü okumanızı yapmayı unutmayın. Allah kabul etsin." };
   }
+  /* Telefon uygulamayı geç uyandırabilir: vakti geçmiş namaz bildirimi gösterilmez (null); geciken, o anda kalan dakikayı
+     ya da vaktin girdiği saati söyler. b yoksa (eski plan) süre yazıdan, "vakti girdi"de bir saat sayılır. sw.js ile bildirim.js'te aynısı */
+  function namazMetni(x, now) {
+    var b = x.b || x.t + (x.on ? parseInt((/(\d+) dakika/.exec(x.baslik) || [0, 0])[1], 10) : 60) * 60000;
+    if (now >= b) return null;
+    if (x.on) { var kal = Math.ceil((b - now) / 60000) + " dakika"; return { baslik: x.baslik.replace(/\d+ dakika/, kal), govde: x.govde.replace(/\d+ dakika/, kal) }; }
+    var d = new Date(x.t), iki = function (n) { return (n < 10 ? "0" : "") + n; };
+    return { baslik: x.baslik, govde: now - x.t > 300000 ? "Giriş saati " + iki(d.getHours()) + ":" + iki(d.getMinutes()) + " (Diyanet)." : x.govde };
+  }
   /* Zamanı gelmiş bildirimlerden gösterilecekler (servis çalışanında da aynı kural): yalnız bugünün bildirimleri;
      aynı anda birden çok okuma hatırlatması birikmişse yalnız sonuncusu */
   function secim(P, gitti, now, d) {
@@ -395,6 +405,7 @@
       if (x.g !== d.g || x.t > now || gitti[x.id]) return;
       isaret.push(x.id);
       if (x.tur === "o") { if (!d.toplam || (x.k && !d.okunmadi && !(d.bilgi.length && new Date(x.t).getHours() < 18))) return; if (!son || x.t > son.t) son = x; return; }
+      if (x.tur === "nv") { var m = namazMetni(x, now); if (!m) return; x = { tur: "nv", g: x.g, baslik: m.baslik, govde: m.govde }; }
       sec.push(x);
     });
     if (son) sec.push(son);
