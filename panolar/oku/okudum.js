@@ -2,6 +2,8 @@
    Kartın sağındaki daire: okunmamışsa boş, okunmuşsa ✓ (sonraki yer de okunmuşsa ✓✓). Boşa dokununca "… okudunuz mu?", ✓'ya dokununca "işaret kaldırılsın mı?" sorulur; onaysız işaret değişmez.
    Kartın kendisi eskisi gibi okumayı açar. Daire yalnız bugünkü / bu dönemki yer içindir; önceki günler (🕊) yer açılınca çıkan pencereden işaretlenir.
    Kur'an, Cevşen, Üç Aylar: işaret okuma sayfasındakiyle aynı kayda yazılır (ko_tk, ko_tk_ozet; kuran-oku TK.isaretle). Hizbü'l-Kur'an ve Şahsî hatim: HPHizbk.okudum, HPSahsi.okudum.
+   Cüz sorusu (2027-01-02): haftalık ve aylık cüzün son iki gününde, okunmamışsa ana ekran açılınca günde bir kez "okudunuz mu?" sorulur; yeni dönemin ilk iki gününde önceki cüz sorulur.
+   #okudum: bildirimdeki "✓ Okudum" düğmesi (sw.js, bildirim.js) ana ekranı böyle açar; bugünün okunmamış yerleri sırayla sorulur.
    HPOkundu(b): "okundu" haberini sunucuya gönderir; gidene kadar ko_okundu_bekle'de durur (okuma sayfası da oradan gönderir). */
 (function () {
   "use strict";
@@ -54,7 +56,8 @@
     for (var ge = T.e - T.s > 13 || T.ay ? 30 : 13, d = T.e - 30; d <= T.e; d++) { var id = "k" + d + "." + T.c + T.ek, x = T.ns + id; if (m[x] && (ve[x] ? ve[x] === T.e : d >= T.e - ge)) L.push(id); }
     return L;
   }
-  function isaretle(a, T, v) {
+  /* gec: önceki dönemin yeri (T) işaretleniyor; ana ekranın özeti bugünkü yere göre yazılır */
+  function isaretle(a, T, v, gec) {
     var V = LSj("ko_tk", {}), G = bugun(), eski = isaretler(T, V), S = v ? [T.id] : eski.indexOf(T.id) < 0 ? eski.concat([T.id]) : eski; ["m", "i", "s", "e"].forEach(function (x) { V[x] = V[x] || {}; });
     if (T.tahmid && !!eski.length !== !!v) zikir(v ? 1 : -1, v ? G : V.m[T.ns + T.id]);
     S.forEach(function (id) {
@@ -69,6 +72,7 @@
       var k = (LSj("hp_oku_yerler", []) || [])[+a.getAttribute("data-i")], O = LSj("ko_tk_ozet", {}), n = k && hpOzNorm(k), so = T.sonra;
       if (k) {
         if (n) Object.keys(O).forEach(function (x) { if (hpOzNorm(x) === n) delete O[x]; });
+        if (gec) { var B = yer(a.href), bo = B && isaretler(B, V).length; if (B) { T = B; so = B.sonra; v = bo ? 1 : 0; } }
         var e = v && so && isaretler({ pano: "kuran", ns: T.ns, s: so.s, e: so.e, c: so.c, ek: T.ek, ay: T.ay }, V).length ? so.e : T.e;
         O[k] = { g: G, n: window.HPKacan ? HPKacan(a.href).length : 0, ok: v ? 1 : 0, e: e }; LSs("ko_tk_ozet", JSON.stringify(O));
       }
@@ -118,6 +122,50 @@
     };
     document.addEventListener("keydown", tus); document.body.appendChild(d); q(".x").focus({ preventScroll: true });
   }
+
+  /* ---------- "okudunuz mu?" soruları ---------- */
+  var kartlar = function () { return [].slice.call(ana.querySelectorAll("a.yer.hs[data-i],#shKart,.hkKart")); };
+  function sirayla(L) {
+    if (!L.length || document.querySelector(".okS")) return;
+    var i = 0, d = document.createElement("div"), q = function (s) { return d.querySelector(s); }, kapa = function () { d.remove(); document.removeEventListener("keydown", tus); }, tus = function (e) { if (e.key === "Escape") kapa(); };
+    d.className = "okS"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "Okudunuz mu?");
+    d.innerHTML = '<div><small></small><b></b><p></p><p class="n"></p><span><button type="button" class="x">Henüz değil</button><button type="button" class="e">✓ Okudum</button></span></div>';
+    var yaz = function () { var s = L[i]; if (!s) return kapa(); q("small").textContent = s.ust + (L.length > 1 ? " · " + (i + 1) + " / " + L.length : ""); q("b").textContent = s.ad; q("p").textContent = s.soru; q(".n").textContent = s.not || ""; };
+    q(".x").onclick = function () { i++; yaz(); };
+    q(".e").onclick = function () { L[i].yaz(); ciz(); i++; if (L[i]) return yaz(); q("small").textContent = q(".n").textContent = ""; q("b").textContent = "✓ İşaretlendi"; q("p").textContent = "Allah kabul etsin."; q("span").remove(); setTimeout(kapa, 1600); };
+    d.onclick = function (e) { if (e.target === d) kapa(); };
+    yaz(); document.addEventListener("keydown", tus); document.body.appendChild(d); q(".x").focus({ preventScroll: true });
+  }
+  function bugunku() {   /* bildirimden gelince: bugün okunmamış bütün yerler */
+    return kartlar().map(function (x) { var H = hal(x); return H && !H.ok && H.yaz ? { ust: x.querySelector(".ad b").textContent.trim(), ad: H.ad, soru: H.soru + " okudunuz mu?", yaz: function () { H.yaz(1); } } : null; }).filter(Boolean);
+  }
+  var NOT = "Elinizdeki mushaftan okuduysanız da işaretleyebilirsiniz.";
+  function cuzler() {
+    var G = bugun(), L = [];
+    kartlar().forEach(function (x) {
+      if (!x.href) return;
+      var T = yer(x.href), ust = x.querySelector(".ad b").textContent.trim(), K = window.HPKacan ? HPKacan(x.href).filter(function (p) { return /^k/.test(p.id) && p.e - p.s > 4 && G - p.e <= 2; })[0] : null;
+      if (K) { var m = /^k\d+\.(\d+)(y[12])?$/.exec(K.id); if (T && m) { var O = { pano: "kuran", kisi: T.kisi, ns: T.ns, ek: m[2] || "", ay: T.ay, s: K.s, e: K.e, c: +m[1], id: K.id, ad: K.ad, olc: T.olc.split("|")[0] + "|k" + K.e + "." + m[1] + (m[2] || "") }; L.push({ ust: ust, ad: K.ad, soru: (T.ay ? "Geçen ayki" : "Geçen haftaki") + " cüzünüzü okudunuz mu?", not: NOT, yaz: function () { isaretle(x, O, 1, 1); } }); } return; }
+      if (!T || !T.kisi || T.pano !== "kuran" || !(T.ay || T.e - T.s > 4 || (T.sonra && T.sonra.e - T.sonra.s > 4)) || x.hasAttribute("data-ara") || (window.HPBol && HPBol.href(x.href)) || isaretler(T, LSj("ko_tk", {})).length) return;
+      /* son okuma günü: aylıkta ayın sonu, haftalıkta Perşembe (bayram arasında dönem daha uzundur; bildirim.js uzunlar ile aynı) */
+      var kal = (T.ay ? T.e : Math.min(T.e, T.s - (T.s % 7 + 6) % 7 + 6)) - G; if (kal > 1) return;
+      L.push({ ust: ust, ad: T.ad, soru: (T.ay ? "Bu ayki" : "Bu haftaki") + " cüzünüzü okudunuz mu?", not: (kal === 0 ? "Bugün son gün. " : kal === 1 ? "Yarın son gün. " : "") + NOT, yaz: function () { isaretle(x, T, 1); } });
+    });
+    return L;
+  }
+  /* başka bir pencere (besmele, mesaj, giriş) açıkken beklenir; kapanmazsa bu açılışta sorulmaz */
+  var mesgul = function () { return document.hidden || window.hpGidiyor || [].some.call(document.querySelectorAll('[role="dialog"],[aria-modal="true"],dialog[open]'), function (x) { var r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(x).visibility !== "hidden"; }); };
+  function bosta(f, n) { if (!mesgul()) return f(); if (n > 0) setTimeout(function () { bosta(f, n - 1); }, 2000); }
+  function cuzSor() {
+    var G = bugun(); if (+LSg("hp_cuzsor") === G || !cuzler().length) return;
+    bosta(function () { var L = cuzler(); if (!L.length || +LSg("hp_cuzsor") === G) return; LSs("hp_cuzsor", String(G)); sirayla(L); }, 60);
+  }
+  function bildirimden() { bosta(function () { var L = bugunku(); if (L.length) { LSs("hp_cuzsor", String(bugun())); sirayla(L); } }, 60); }
+  var istek = location.hash === "#okudum"; try { istek = istek || !!sessionStorage.getItem("hp_okd_ac"); setTimeout(function () { sessionStorage.removeItem("hp_okd_ac"); }, 4000); if (location.hash === "#okudum") history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.hpOkudum) bildirimden(); });
+  /* başka telefondan gelen işaretler önce alınır (index.html: hpEsit) */
+  Promise.race([Promise.resolve(window.hpEsit), new Promise(function (r) { setTimeout(r, 5000); })]).then(function () { setTimeout(istek ? bildirimden : cuzSor, istek ? 400 : 1500); });
+
   var daire = function (e) { return e.target.closest && e.target.closest(".okT"); };
   ana.addEventListener("click", function (e) { var d = daire(e); if (!d || e.defaultPrevented) return; e.preventDefault(); e.stopPropagation(); sor(d.closest(".yer")); }, true);
   ana.addEventListener("keydown", function (e) { var d = daire(e); if (!d || (e.key !== "Enter" && e.key !== " ")) return; e.preventDefault(); e.stopPropagation(); sor(d.closest(".yer")); }, true);
@@ -128,7 +176,7 @@
     ".okT::before{content:'';position:absolute;top:-12px;bottom:-12px;left:-7px;right:-14px}.okT.var{background:#245e4a}.okT.iki{letter-spacing:-.42em;padding-right:.42em;font-size:.95rem}" +
     ".okS{position:fixed;top:0;right:0;bottom:0;left:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.45)}" +
     ".okS>div{width:100%;max-width:320px;box-sizing:border-box;padding:20px 16px 16px;border-radius:18px;border:2px solid #d9ad3f;background:var(--kart);color:var(--ink);text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.35)}" +
-    ".okS small{display:block;color:var(--soft);font-size:.95rem;font-weight:650}.okS b{display:block;margin:2px 0 8px;font-size:1.25rem}.okS p{margin:0;font-size:1.08rem}.okS span{display:flex;gap:10px;margin-top:16px}" +
+    ".okS small{display:block;color:var(--soft);font-size:.95rem;font-weight:650}.okS b{display:block;margin:2px 0 8px;font-size:1.25rem}.okS p{margin:0;font-size:1.08rem}.okS .n{margin-top:6px;color:var(--soft);font-size:.95rem}.okS .n:empty{display:none}.okS span{display:flex;gap:10px;margin-top:16px}" +
     ".okS button{flex:1;min-height:48px;padding:0 8px;border-radius:12px;border:1.5px solid var(--cizgi);background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.okS .e{border:2px solid #d9ad3f;background:#245e4a;color:#fff;font-weight:800}.okS .gb{flex:none;width:100%;margin-top:10px;border:0;min-height:40px;font-weight:650;text-decoration:underline;text-underline-offset:3px}.okS .e.kal{background:#a3341f;border-color:#a3341f}";
   document.head.appendChild(st);
   window.hpOkudumCiz = ciz;
