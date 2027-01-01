@@ -190,6 +190,44 @@
     return 0;
   }
 
+  /* ===================== Namaz uyarısı telefonun alarmıyla (Android uygulaması 1.0.12'den beri) =====================
+     Uygulama kapalıyken telefon sayfayı geç uyandırabildiği için namaz uyarısını Android uygulaması kendi alarmıyla verir.
+     Android ana ekranı açarken kurulu ayarı adrese yazar (#nz=…; index.html hp_nz'ye saklar), "0": kurulu değil. Ayar buradan
+     okumanamaz:// bağlantısıyla geçer (NamazAyar.java). Kurulu ayar buradakiyle aynıysa sayfa namaz uyarısı göstermez. */
+  function alarmOzet(a) {   /* "9676-101111-0.20.0.0.0.0": yer no, vaktinde mi (altı vakit), kaç dakika önce; NamazPlan.java ile aynı biçim */
+    var y = vYer(), ac = "", once = []; if (!y || !/^\d{1,6}$/.test(y.id)) return "0";
+    VAKIT.forEach(function (v) { var n = (a.namaz && a.namaz[v[0]]) || {}; ac += n.ac && v[0] !== "gunes" ? "1" : "0"; once.push(+n.once || 0); });
+    return /1/.test(ac) || once.some(Boolean) ? y.id + "-" + ac + "-" + once.join(".") : "0";
+  }
+  /* Android'in son bildirdiği ayar; on gündür uygulamadan girilmediyse (kaldırılmış olabilir) sayılmaz → null */
+  function alarmKurulu() { var z = LSj("hp_nz", null); return z && typeof z.o === "string" && Date.now() - z.t < 10 * G ? z.o : null; }
+  function alarmVeriyor(a) { var k = alarmKurulu(); return !!k && k !== "0" && k === alarmOzet(a || ayar()); }
+  function alarmFarkli() { var k = alarmKurulu(); return k !== null && k !== alarmOzet(ayar()); }
+  /* Dokunuşun ardından çağrılır. Android'in penceresi açılınca sayfa geride kalır: ayarın geçtiği bundan anlaşılır */
+  function alarmGonder(bitti) {
+    var o = alarmOzet(ayar()), oldu = false;
+    var gecti = function () { if (oldu) return; oldu = true; birak(); LSs("hp_nz", JSON.stringify({ o: o, t: Date.now() })); durumYaz(); if (bitti) bitti(); };
+    var gizli = function () { if (document.hidden) gecti(); };
+    var birak = function () { window.removeEventListener("blur", gecti); document.removeEventListener("visibilitychange", gizli); };
+    window.addEventListener("blur", gecti); document.addEventListener("visibilitychange", gizli); setTimeout(birak, 3000);
+    location.href = "intent://ayar?o=" + o + "#Intent;scheme=okumanamaz;package=io.github.ubeydpolat.okuma;end";
+  }
+  /* Ana ekranda: Android'deki ayar buradakinden farklıysa tek dokunuşla geçirilir */
+  function alarmKutu() {
+    var L = document.getElementById("liste"), e = document.getElementById("namazAlarm");
+    var ac = L && L.parentNode && alarmFarkli() && !(window.HPMetin && HPMetin.KISITLI) && !/[?&]onizleme=/.test(location.search) && !(+LSg("hp_nz_sonra") > Date.now());
+    if (!ac) { if (e) e.remove(); return; }
+    if (e) return;
+    e = document.createElement("section"); e.id = "namazAlarm"; e.setAttribute("aria-label", "Namaz uyarısı");
+    e.style.cssText = "box-sizing:border-box;max-width:488px;margin:14px auto 0;width:calc(100% - 32px);padding:12px 14px;border:2px solid #d9ad3f;border-radius:14px;background:var(--kart);color:var(--ink);text-align:center";
+    var b = "min-height:46px;border-radius:12px;font:700 1rem/1.2 system-ui,sans-serif;cursor:pointer;";
+    e.innerHTML = '<b style="display:block;margin-bottom:10px;font-size:1.02rem">🕌 ' + (alarmKurulu() === "0" ? "Namaz uyarısı tam vaktinde gelsin" : "Namaz uyarısı ayarınız değişti") + '</b><div style="display:flex;gap:10px"><button type="button" class="s" style="' + b + 'flex:0 0 32%;background:transparent;color:inherit;border:1.5px solid var(--altin)">Sonra</button>' +
+      '<button type="button" class="g" style="' + b + 'flex:1;border:2px solid #d9ad3f;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a)">' + (alarmKurulu() === "0" ? "Kur" : "Uygula") + "</button></div>";
+    e.querySelector(".s").onclick = function () { LSs("hp_nz_sonra", String(Date.now() + 3 * G)); e.remove(); };
+    e.querySelector(".g").onclick = function () { alarmGonder(alarmKutu); };
+    L.parentNode.insertBefore(e, L);
+  }
+
   /* ===================== Bildirim planı ===================== */
   var UFUK = 30, DUYURU = 600;   /* hatim duyuruları sabit: saat 10:00 */
   function okumaOzet(o) {
@@ -218,7 +256,7 @@
     /* Namaz vakti bildirimleri (vaktinde ve/ya da kaç dakika önce; kullanıcının kendi ayarı).
        Güneş namaz vakti değil (namaz kılınmaz): "vaktinde" bildirimi hiç üretilmez; "X dakika önce" seçilirse
        bu, Sabah namazının vaktinin çıkmasına kalan süre uyarısı olarak gönderilir (metni ona göre). */
-    VAKIT.forEach(function (v, i) {
+    if (!alarmVeriyor(a)) VAKIT.forEach(function (v, i) {
       var n = a.namaz && a.namaz[v[0]]; if (!n || (!n.ac && !(n.once > 0))) return;
       var gunes = v[0] === "gunes";
       for (var g = B - 1; g <= B + UFUK; g++) {
@@ -975,7 +1013,7 @@
     $(".bKaydet").onclick = function () {
       if (duzen !== null) { var ft = d.querySelector(".bF .fT"); if (ft) ft.click(); if (duzen !== null) return; }
       ayarKaydet(A);
-      var bitir = function (iz) { izinYaz(); durumYaz(); arkaPlanKaydet(); P.kapa(); tost("✓ Bildirimler kaydedildi"); setTimeout(kontrol, 1500); if (iz === "denied" && A.okuma.some(function (o) { return o.acik; })) izinRehber("bil"); };
+      var bitir = function (iz) { izinYaz(); durumYaz(); arkaPlanKaydet(); P.kapa(); tost("✓ Bildirimler kaydedildi"); setTimeout(kontrol, 1500); if (alarmFarkli()) setTimeout(function () { alarmGonder(alarmKutu); alarmKutu(); }, 500); if (iz === "denied" && A.okuma.some(function (o) { return o.acik; })) izinRehber("bil"); };
       izinIste().then(bitir, bitir);
     };
   }
@@ -1260,7 +1298,8 @@
   setTimeout(function () { vakitYenile().then(function () { kontrol(); }); arkaPlanKaydet(); }, 2500);
   setTimeout(ilkGiris, 2000);
   setInterval(kontrol, 60000);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) kontrol(); });
+  setTimeout(alarmKutu, 1500);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { kontrol(); alarmKutu(); } });
   /* internetsiz okuma için arka planda indirme (açılıştan biraz sonra) */
   setTimeout(function () { if (LSg("hp_oku_ad") || LSg("hp_oku_link")) indir(false); }, 6000);
   addEventListener("online", function () { setTimeout(function () { indir(false); }, 3000); });
