@@ -9,11 +9,7 @@
           · { tur: { bas, us, sus }, ayc } Ezber modu (oku/ezberle.js): yalnız verilen ayetler için takip baştan başlar, yer bellidir; hepsi okununca pos boş gelir
    Giden: { in } iniyor · { hazir } · { ok: ["2:255/0", …] okunan kelimeler, pos: sıradaki } · { yanlis: { k: kelime, tur: "yanlis" | "atla" | "harf", n: kaçıncı kez, son: atlananın sonu, h, H: o kelimenin bütün harf hataları, ses: kişinin okuduğu, 16 kHz Int16 | null } } · { hatirlat: { k, n } }
           · { goster: [kelimeler] } yazısı açılsın, ayrıntısı daha dinleniyor · { gec: k } üç kez olmayan kelime geçilir · { sessiz: { k: [hata] }, ses: { k: kişinin okuduğu } } · { yok: 1 } okunan yer bulunamadı · { hata } */
-<<<<<<< HEAD
-if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.js?v=20270101k8");
-=======
-if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.js?v=20270101m1");
->>>>>>> origin/main
+if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.js?v=20270101n1");
 (function (G) {
   "use strict";
   var C = typeof module !== "undefined" && module.exports ? require("./cekirdek.js") : G.HPOkuyus, HZ = 16000, KR = 160;
