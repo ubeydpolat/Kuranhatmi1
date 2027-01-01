@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20270101q2", SS = "20270101q2", VS = "20261229b", VA = "20270101a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270101rb", SS = "20270101rb", VS = "20261229b", VA = "20270101a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
@@ -197,11 +197,27 @@
     return '<span class="la">' + harfHtml(a) + harfHtml(m[1]) + kat(h1, 1) + kat(h2, 2) + "</span>" + harfHtml(m[2]);
   }
   function harfHtmlU(w, k, L, renk) {
-    w = osman(w); var A = kume(w), S = L && L.length ? yerler(w, k, L) : {}, bos = (L || []).filter(function (h) { return h.sonra; })[0], ic = function (h, t) { return '<i class="rk r' + renk(h) + '">' + t + "</i>"; };
+    w = osman(w); return harfHtmlS(w, L && L.length ? yerler(w, k, L) : {}, (L || []).filter(function (h) { return h.sonra; })[0], L, renk);
+  }
+  function harfHtmlS(w, S, bos, L, renk) {   /* w: osman() yazısı, S: { harf kümesinin sırası: hata } */
+    var A = kume(w), ic = function (h, t) { return '<i class="rk r' + renk(h) + '">' + t + "</i>"; };
     return ikiKat((!S && !bos ? ic(L[0], A.map(harfHtml).join("")) : A.map(function (c, x) {
       if (c[0] === "ل" && A[x + 1] && /^[اأإآٱ]/.test(A[x + 1])) return lamElif(c, A[x + 1], x > 0 && !/^[اأإآٱدذرزوؤةىء]/.test(A[x - 1]), S && S[x], S && S[x + 1], renk);
       if (x && A[x - 1][0] === "ل" && /^[اأإآٱ]/.test(c)) return "";
       return S && S[x] ? ic(S[x], harfHtml(c)) : harfHtml(c); }).join("")) + (bos ? ic(bos, "\u00a0\u00a0") : ""));
+  }
+  /* okuyuş raporu (rapor.js; 01.01.2027, kullanıcı istedi: rapordaki kelimeler aynı yazıyla, yanlış harf renkli, istenirse dinlensin). Raporda kelimenin yeri ve sesi bilinmez, gereken burada çıkarılıp saklanır:
+     { s: yanlış harfin sırası (-2: kelimeden sonra), b: kaide komşu kelimeyleyse ±1, w: o kelime, e: ondaki harf, a: açıklama, h: hocada [ayet, ilk, son kelime, ayetin kelime sayısı], t: kişinin kaydında [baş, son] saniye } */
+  function rapEk(h, a, W, t) {
+    var x = { a: acikla(h).replace(/<[^>]+>/g, "") }, w = W[h.i], S = w ? yerler(osman(w), a.k[h.i], [h]) : null, j = h.i + (h.bag || 0), E, q = a.dua && !a.of ? null : a.of ? [a.of.a, a.of.n] : [a, 0], n = function (i) { return q[1] + a.k.slice(0, i).filter(Boolean).length; };
+    if (S) x.s = +Object.keys(S)[0]; else if (h.sonra || h.tur === "fazla") x.s = -2;
+    if (h.bag && W[j]) { x.b = h.bag; x.w = W[j]; E = yerler(osman(W[j]), a.k[j], [esi(h)]); if (E) x.e = +Object.keys(E)[0]; } else j = h.i;
+    if (q) x.h = [q[0].ay || q[0].v, n(Math.min(h.i, j)), n(Math.max(h.i, j)), q[0].k.filter(Boolean).length]; if (t) x.t = [Math.round(t[0] * 100) / 100, Math.round(t[1] * 100) / 100]; return x;
+  }
+  /* rapordaki kelime: kaide iki kelime arasındaysa ikisi yan yana. x yoksa boyasız */
+  function rapHtml(w, x, sv) {
+    var h = { sv: sv || 3 }, r = function () { return h.sv; }, bir = function (w, s) { var S = {}; if (s >= 0) S[s] = h; return harfHtmlS(osman(w), s === undefined ? null : S, s === -2 ? h : null, [h], r); };
+    if (!x) return bir(w, -1); var a = bir(w, x.s === undefined && x.w && x.e !== undefined ? -1 : x.s); if (!x.w) return a; var b = bir(x.w, x.e === undefined ? -1 : x.e); return x.b < 0 ? b + " " + a : a + " " + b;
   }
   /* mahreç tarifleri kısa ve sade; ayrıntısı hocadan alınır */
   var NASIL = { "ض": "Dilin yan kenarı üst azı dişlerine değer, ses kalındır.", "ظ": "Dil ucu üst ön dişlerin ucuna değer, ses kalındır.", "ذ": "Dil ucu üst ön dişlerin ucuna değer, ses incedir.", "ث": "Dil ucu üst ön dişlerin ucuna değer, ses ince ve üflemelidir.", "ص": "Sin gibi çıkar ama kalındır, dilin arkası yükselir.", "س": "İnce ve ıslıklıdır.", "ز": "Sin gibi çıkar ama titreşimlidir, incedir.", "ط": "Dil ucu üst ön dişlerin köküne değer, ses kalındır.", "ت": "Dil ucu üst ön dişlerin köküne değer, ses incedir.", "د": "Dil ucu üst ön dişlerin köküne değer, ses incedir.", "ع": "Boğazın ortasından, sıkılarak çıkar.", "ح": "Boğazın ortasından, hışırtısız ve nefesli çıkar.", "ه": "Göğse yakın, boğazın dibinden hafifçe çıkar.", "ء": "Boğazın dibinden, sesi kesip bırakarak çıkar.", "غ": "Boğazın ağza yakın yerinden, titreşimli ve kalın çıkar.", "خ": "Boğazın ağza yakın yerinden, hırıltılı ve kalın çıkar.", "ق": "Dilin en dibi üst damağa değer, ses kalındır.", "ك": "Kafın biraz önünden çıkar, ses incedir.", "م": "Dudaklar kapanarak çıkar.", "ب": "Dudaklar kapanıp açılarak çıkar.", "ف": "Üst ön dişler alt dudağın içine değer.", "و": "Dudaklar yuvarlanarak çıkar, birbirine değmez.", "ن": "Dil ucu üst diş etine değer, ses genizden gelir.", "ل": "Dil ucu üst diş etine değer.", "ر": "Dil ucu üst diş etine değip titrer." };
@@ -430,8 +446,9 @@
     function seviye() { [].forEach.call(p.querySelectorAll(".sv button"), function (b) { b.setAttribute("aria-pressed", +b.dataset.s === sv); b.hidden = !acik(+b.dataset.s); }); usulCiz(p); p.querySelector(".sa").textContent = SV[sv - 1][1]; }
     p.querySelector(".sv").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; sv = +b.dataset.s; koy("hp_okuyus_sv", sv); seviye(); if (sonuc) { var y = anlatan; sus(); goster(); if (y) anlatBas(); } };   /* anlatırken bölüme dokunulursa oradan sürer */
     /* Tertil / Seri değişince aynı sonuç yeniden süzülür */
-    function usulDeg() { if (!acik(sv)) sv = 1; seviye(); if (!sonuc) return; sus(); if (UST) evre(ev); suz(sonuc); if (!sonuc.kis && window.HPRapor && HPRapor.var(KIM)) raporla(); goster(); if (UST) UST.sec(""); }
-    var ev = ""; p.querySelector(".usl").onclick = function (e) { var b = e.target.closest("button"); if (!b || b.dataset.u === usul()) return; koy("hp_okuyus_usul", b.dataset.u); usulDeg(); };
+    function usulDeg() { if (!acik(sv)) sv = 1; seviye(); if (!sonuc) return; sus(); if (UST) evre(ev); suz(sonuc); goster(); if (UST) UST.sec(""); }   /* rapor değişmez: okunan usulle kalır, üç usulün sonucu da içindedir (01.01.2027) */
+    var OKUS = usul(), ev = "";   /* OKUS: okurken seçili olan usul; sonuçta başka usule bakılsa da değişmez */
+    p.querySelector(".usl").onclick = function (e) { var b = e.target.closest("button"); if (!b || b.dataset.u === usul()) return; koy("hp_okuyus_usul", b.dataset.u); usulDeg(); };
     /* kontrol modundan gelince: kayıt penceresine geçiş ve hemen yeni okuyuş */
     if (!acik(sv)) sv = 1;
     var ISL = o.yeni ? '<div class="isl"><button type="button" data-i="yeni">🎤 Yeni okuyuş</button><button type="button" data-i="pay">Kaydımı gönder</button></div>' : "";
@@ -440,7 +457,7 @@
     function olmadi(t) { ic.innerHTML = '<p style="text-align:center">' + t + '</p><button type="button" class="an">Yeniden dene</button>' + ISL; ic.querySelector(".an").onclick = basla; }
     /* son nefes dinlenirken ekran açıktır (sonuc.kis); asıl sonuç gelince anlatma bitince, açık kelime kapanmadan yerine konur */
     var tamZ = 0;
-    function kaydet(z) { suz(z); if (z.uyum >= .6 && z.kelime.length) { if (o.devam) { tasi(o.devam, KIM, z); if (window.HPRapor && o.devam.kim !== KIM) HPRapor.sil(o.devam.kim); } gidisYaz(KIM, z); sakla(KIM, z); raporla(z); } }
+    function kaydet(z) { z.us = z.us || OKUS; suz(z); if (z.uyum >= .6 && z.kelime.length) { if (o.devam) { tasi(o.devam, KIM, z); if (window.HPRapor && o.devam.kim !== KIM) HPRapor.sil(o.devam.kim); } gidisYaz(KIM, z); sakla(KIM, z); raporla(z); } }
     function erken(z) { if (!o.on || bitti || !AY || !AY.length || (o.kes || []).length || o.devam || sonuc && !sonuc.kis) return; z.kis = 1; koyZ(z); }
     function koyZ(z) {
       var E = {}, ad = function (h) { return [h.v, h.i, h.sv, h.tur, h.y].join(); }; if (sonuc) (sonuc.ham || sonuc.hata).forEach(function (h) { E[ad(h)] = h; });
@@ -482,9 +499,10 @@
     /* okuyuşun raporu (rapor.js); düğme yalnız rapor.js olan sayfalarda çıkar */
     function raporla(z) {
       z = z || sonuc; if (!window.HPRapor || !AY || !z) return; var W = {}; AY.forEach(function (a) { W[a.v] = a.y.split(" ").filter(function (w) { return HARF.test(w); }); });
-      HPRapor.ekle({ i: KIM, m: "k", us: usul(), a: o.a, b: o.b, sn: o.sn, kel: z.kelime.map(function (k) { return [k.v, k.i]; }), h: z.hata.filter(kesin).map(function (h) { var k = h.v + "/" + h.i, q = KIM + "|" + k + "#" + h.sv, g = geri(q); return [h.sv, h.tur, ilk(h.ol || h.du), k, (W[h.v] || [])[h.i] || "", g && g.c === "y" ? "y" : duz(q) ? "d" : ""]; }) });
+      var ayt = function (v) { return AY.filter(function (a) { return a.v === v; })[0]; }, ekli = function (h) { var a = ayt(h.v), k = z.kelime.filter(function (k) { return k.v === h.v && k.i === h.i; })[0]; try { return a ? rapEk(h, a, W[h.v], k && aralikB(k, [h], z.kelime)) : 0; } catch (e) { return 0; } };
+      HPRapor.ekle({ i: KIM, m: "k", us: z.us || OKUS, a: o.a, b: o.b, sn: o.sn, kel: z.kelime.map(function (k) { return [k.v, k.i]; }), h: (z.ham || z.hata).filter(kesin).map(function (h) { var k = h.v + "/" + h.i, q = KIM + "|" + k + "#" + h.sv, g = geri(q); return [h.sv, h.tur, ilk(h.ol || h.du), k, (W[h.v] || [])[h.i] || "", g && g.c === "y" ? "y" : duz(q) ? "d" : "", usuller(h), ekli(h)]; }) });
     }
-    function raporAc() { sus(); if (!HPRapor.var(KIM)) raporla(); HPRapor.goster(KIM); }
+    function raporAc() { sus(); if (!HPRapor.usullu(KIM)) raporla(); HPRapor.goster(KIM); }
     var hs = null, bek = 0, hn = 0, anlatan = 0, anlatNo = 0, anlatIc = false, anlatBas = function () {}, anlatCiz = function () {}, kilit = null, mik = null, tekUrl = "";
     /* sesli anlatma: p.anlat sırayla çalar; her dokunuş (sus) onu durdurur */
     function anlatDur() { if (!anlatan) return; anlatan = 0; anlatNo++; if (UST) UST.buyut(""); if (kilit) kilit.release().catch(function () {}); kilit = null; anlatCiz(); }
@@ -522,8 +540,8 @@
       }).catch(function () { if (no === hn) { calan(null); yaz("Hocanın sesi açılamadı. İnternetinizi kontrol edin."); } });
     }
     /* yalnız o kelime: iki ucunda azıcık pay kalır */
-    function aralik(k, L) {
-      var K = sonuc.kelime, x = K.indexOf(k), on = K[x - 1], so = K[x + 1], a = k.t0, b = k.t1;
+    function aralik(k, L, K) {
+      K = K || sonuc.kelime; var x = K.indexOf(k), on = K[x - 1], so = K[x + 1], a = k.t0, b = k.t1;
       L.forEach(function (h) { if (h.tur === "fazla") { a = h.t0; b = h.t1; } });
       if (a == null) { a = on && on.t1 != null ? on.t0 : null; b = so && so.t1 != null ? so.t1 : null; if (a == null) a = b == null ? null : b - 2; if (b == null && a != null) b = a + 2; return a == null ? null : [Math.max(0, a), b]; }
       /* Bitişik okuyuşta arada boşluk yoktur: pay bırakılmazsa kelimenin son (ya da ilk) harfi kesiliyordu (kullanıcı bildirdi, 1.1.2027). Yanlış hangi uçtaysa orada pay daha geniş, komşu kelimenin ucu duyulabilir */
@@ -532,8 +550,8 @@
     }
     /* kaide iki kelime arasındaysa ikisi birden: { a, b: kelimelerin sırası, h } ya da null */
     function ikili(ad, L) { var h = (L || []).filter(function (h) { return h.bag; })[0], i = +ad.split("/")[1]; return h ? { a: Math.min(i, i + h.bag), b: Math.max(i, i + h.bag), h: h } : null; }
-    function aralikB(k, L) {
-      var q = ikili(k.v + "/" + k.i, L), K = sonuc.kelime, bul = function (i) { return K.filter(function (x) { return x.v === k.v && x.i === i; })[0]; }, x, y; if (!q || !(x = bul(q.a)) || !(y = bul(q.b)) || !(x = aralik(x, [])) || !(y = aralik(y, []))) return aralik(k, L); return [Math.min(x[0], y[0]), Math.max(x[1], y[1])];
+    function aralikB(k, L, K) {
+      K = K || sonuc.kelime; var q = ikili(k.v + "/" + k.i, L), bul = function (i) { return K.filter(function (x) { return x.v === k.v && x.i === i; })[0]; }, x, y; if (!q || !(x = bul(q.a)) || !(y = bul(q.b)) || !(x = aralik(x, [], K)) || !(y = aralik(y, [], K))) return aralik(k, L, K); return [Math.min(x[0], y[0]), Math.max(x[1], y[1])];
     }
     function parca(t) { var k = t[0].toFixed(2) + "-" + t[1].toFixed(2); if (!PU[k]) { PU[k] = parcaUrl(o.ses, t[0], t[1]); PU[k].catch(function () { delete PU[k]; }); } return PU[k]; }
     function cal(t, yaz) {
@@ -772,7 +790,9 @@
   /* Tecvid isteğe bağlı (kullanıcı istedi, 30.12.2026: "birçok insan tecvid kaidelerini bilmiyor"): okuyuş seçimine bağlıdır, yalnız tertilde bakılır. Bakılmazken sayılmaz, renklenmez, anlatılmaz; sonuç yine bütün hataları saklar */
   function acik(s) { return s !== 4 || usul() === "t"; }
   /* okuyuş: "t" tertil (tecvid de) | "s" seri | "m" tecvidsiz (01.01.2027, kullanıcı istedi; Hafız modundakiyle aynı süzülür). Tecvid başlığı yalnız tertilde çıkar. Seçilmemişse tecvidsiz; hp_okuyus_tecvid: önceden tecvidi açmış olan tertilde başlar (ezber.js: kusul aynı) */
-  function usul() { var u = al("hp_okuyus_usul"); return u === "s" || u === "m" || u === "t" ? u : al("hp_okuyus_tecvid") === "1" ? "t" : "m"; }
+  var USG = "";   /* usuller: uyarı hangi okuyuşlarda gösterilir ("t", "s", "m"); ölçü gor ile aynıdır, rapor.js bunu saklar */
+  function usuller(h) { try { return ["t", "s", "m"].filter(function (u) { USG = u; return gor(h) && acik(h.sv); }).join(""); } finally { USG = ""; } }
+  function usul() { if (USG) return USG; var u = al("hp_okuyus_usul"); return u === "s" || u === "m" || u === "t" ? u : al("hp_okuyus_tecvid") === "1" ? "t" : "m"; }
   var UAD = { t: "Tertil", s: "Seri (hadr)", m: "Tecvidsiz" };
   /* Seri okuyuş (01.01.2027, kullanıcı istedi: günlük okumada uzatmalar kısa geçilir, idgam ve ihfa tam tutulmaz; "dünya kadar yanlış çıkıyor"). Adı Hafız modundakiyle aynı. Harf, hareke, şedde yanlışı ve HİÇ uzatılmayan uzatma kalır: kat, uzatmanın okuyanın kendi kısa harekesine göre boyu (cekirdek.js). Dinleme değişmez, yalnız gösterilen süzülür; z.ham bütün hatalardır, seçim değişince yeniden dinlenmez */
   function seri() { return usul() === "s"; }
@@ -894,5 +914,5 @@
       kapat: function () { if (bitti) return; bitti = true; bag = null; document.removeEventListener("click", dokun, true); clearInterval(z); removeEventListener("resize", boyut); if (cer) cer.remove(); byk.kapat(); u.remove(); kok.classList.remove("kmA", "kmS"); if (boyar) ["km1", "km2", "km3", "km4", "kh1", "kh2", "kh3", "kh4", "kn1", "kn2", "kn3", "kn4", "ke"].forEach(function (k) { CSS.highlights.delete(k); }); if (tam && !kok.classList.contains("tamS")) koTamCevir(); else if (kay && scrollY > 0) scrollBy({ top: kay, behavior: "instant" }); }
     }); return CIK;
   }
-  window.HPOkuyus2 = { ac: ac, canli: canli, V: V, bul: function (a, b, sn, boy) { return sakla(a + "-" + b + "-" + Math.round(sn || 0) + "-" + boy); }, ez: { hak: function () { return HAK; }, hakSor: function (sor, kim) { SOR = sor; BEN = kim; return hakSor(); }, bicim: bicim, kelimeler: kelimeler, ayetler: ayetler, durakli: durakli, acikla: acikla, harfAralik: harfAralik, harfHtmlU: harfHtmlU, lamElif: lamElif, ikiKat: ikiKat, ayir: ayir, buyutec: buyutec, harfU: harfU, cumleler: cumleler, tekrarYeri: tekrarYeri, dinleyen: dinleyen, cozSes: cozSes, hocaVar: hocaVar, isci: function () { return new Worker(KOK + "okuyus/isci.js?v=" + V); }, hoca: hoca, hocaAd: function () { return HOCALAR[HI][1]; }, UYARI: UYARI, UYARI_AR: UYARI_AR } };   /* ez: hafız modu (ezber.js) */
+  window.HPOkuyus2 = { ac: ac, canli: canli, V: V, bul: function (a, b, sn, boy) { return sakla(a + "-" + b + "-" + Math.round(sn || 0) + "-" + boy); }, ez: { hak: function () { return HAK; }, hakSor: function (sor, kim) { SOR = sor; BEN = kim; return hakSor(); }, bicim: bicim, kelimeler: kelimeler, ayetler: ayetler, durakli: durakli, acikla: acikla, harfAralik: harfAralik, harfHtmlU: harfHtmlU, ayir: ayir, rapEk: rapEk, rapHtml: rapHtml, parcaUrl: parcaUrl, hocaDegis: function () { if (HI) return false; HI = 1; HOCA = {}; return true; }, buyutec: buyutec, harfU: harfU, cumleler: cumleler, tekrarYeri: tekrarYeri, dinleyen: dinleyen, cozSes: cozSes, hocaVar: hocaVar, isci: function () { return new Worker(KOK + "okuyus/isci.js?v=" + V); }, hoca: hoca, hocaAd: function () { return HOCALAR[HI][1]; }, UYARI: UYARI, UYARI_AR: UYARI_AR } };   /* ez: hafız modu (ezber.js) */
 })();
