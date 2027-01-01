@@ -2471,11 +2471,19 @@ const HatimYerAl = (function () {
          O: { <ödev>: { tur: 'sayfa'|'sure'|'ayet', y: adı, i, s: ilk ve son ayet (sûre * 1000 + ayet), a, b: ilk ve son sayfa, c: ilk ayetin cüzü, ez: 1 ezber, g: son gün, n: not, k: [talebeler] (boşsa hepsi), t } },
          G: { <gönderi>: { n: talebe, o: ödev, y: ödevin adı, t, sn, by, F: ses dosyaları, d: ayrıntı dosyası, hs: programın uyarı sayısı, ks: kelime sayısı,
                            z: değerlendirme anı, r: 1 tamam | 2 tekrar, nt: hocanın notu, h: hocanın onayladığı ya da kendi işaretlediği yanlışlar, x: boş çıkan uyarı sayısı } } }
-     h: [[sûre:ayet, kelime, bölüm 1-4, tür, olması gereken, duyulan, 'p' programın bulduğu | 'h' hocanın işaretlediği, not]]: karne bundan çıkarılacak, ses silinince de kalır (SINIF_GUN).
+     h: [[sûre:ayet, kelime, bölüm 1-4, tür, olması gereken, duyulan, 'p' programın bulduğu | 'h' hocanın işaretlediği, not]]: karne bundan çıkar (sinif/karne.js), ses silinince de kalır (SINIF_GUN).
      Yetki isme değil telefondaki tahmin edilemez anahtara bağlıdır, burada yalnız özeti vardır. Hoca yalnız kendi sınıfını açabilir (anahtarı başka sınıfın dosyasına uymaz);
      talebeye yalnız kendi gönderileri ve kendisine verilen ödevler döner, sınıf arkadaşlarının adı bile dönmez. Yönetici şifresiyle yalnız sınıfın adı, hocası ve talebe sayısı görünür.
      Hoca olmak yönetici davetiyledir (sinifDavet: bir kez, 7 gün). Talebe hocanın bağlantısıyla adını yazar, hoca kabul edince bağlanır.
      Ses ve ayrıntı (kelimelerin sesteki anları, programın uyarıları) SINIF_KLASOR'dedir: değerlendirilen 7, dinlenmeyen 30 gün sonra çöpe gider. */
+  /* Karne (1.1.2027, kullanıcı istedi): G'de sf: okunan sayfa (x10, tahminî), i, s: okunan ilk ve son ayet, us: hocanın okuyuş tarzı notu [akıcılık, mahreç, tecvid, duraklar] (1 çalışmalı, 2 güzel, 3 çok güzel, 0 yok);
+     T'de K: takdirler [{ h: haftanın pazartesisi, k: SINIF_TAKDIR, t }]; hd: sınıfın haftalık sayfa hedefi. Talebeye yalnız kendi karnesi ve sınıfın isimsiz toplamı döner. */
+  const SINIF_TAKDIR = ['ilerleyen', 'duzelten', 'duzenli', 'gayretli', 'temiz'];
+  function sinifOlc_(g, o) {   /* okunan yer ve sayfa: programın duyduğu kelimelerden (sayfada ~128 kelime), yoksa ödevin boyundan; dakikada bir sayfadan çok olmaz */
+    if (g.sf != null) return g; const ks = g.ks || 0, b = o && o.a ? o.b - o.a + 1 : g.sb ? g.sb[1] - g.sb[0] + 1 : 1;
+    return { sf: Math.max(1, Math.round(ks ? ks / 12.8 : Math.min(b, (g.sn || 0) / 60) * 10)), i: o && o.i || 0, s: o && o.s || 0 };
+  }
+  const sinifUs_ = u => (Array.isArray(u) ? u : []).slice(0, 4).map(x => sinifSayi_(x, 3));
   const SINIF_KLASOR = 'Talebe ses kayıtları', SINIF_GUN = 365, SINIF_SN = 1800, SINIF_BOY = 3e7, SINIF_HEPSI = 3e9, SINIF_COK = 60, SINIF_SAYFA = 20;
   const sinifKim_ = x => { const s = String(x || ''); return /^[a-z0-9]{8,24}$/.test(s) ? s : ''; };
   const sinifNo_ = o => o + (Utilities.getUuid() + '').replace(/-/g, '').slice(0, 15);
@@ -2499,7 +2507,7 @@ const HatimYerAl = (function () {
       return y.concat(hoca ? [x[6] === 'h' ? 'h' : 'p', sinifYazi_(x[7], 200)] : [sinifSayi_(x[6] * 100, 9e5) / 100, sinifSayi_(x[7] * 100, 9e5) / 100], x[8] == null || x[8] < 0 ? -1 : sinifSayi_(x[8], 99), x[9] ? 1 : 0, +x[10] === 1 ? 1 : +x[10] === -1 ? -1 : 0);   /* son üçü: harfin kelimedeki yeri (okuyus.js: yerler) */
     });
   }
-  const sinifOzet_ = (id, g) => ({ id: id, n: g.n, o: g.o, y: g.y, t: g.t, sn: g.sn, ses: !!g.F, hs: g.hs, ks: g.ks, z: g.z || 0, r: g.r || 0, nt: g.nt || '', hn: (g.h || []).length });
+  const sinifOzet_ = (id, g) => ({ id: id, n: g.n, o: g.o, y: g.y, t: g.t, sn: g.sn, ses: !!g.F, hs: g.hs, ks: g.ks, z: g.z || 0, r: g.r || 0, nt: g.nt || '', hn: (g.h || []).length, us: g.us || [] });
   const sinifBenim_ = (o, n) => !o.k || !o.k.length || o.k.indexOf(n) > -1;
   function sinif_(b) {
     const C = CacheService.getScriptCache(), P = props_(), YOK = { yok: 1 };
@@ -2587,17 +2595,30 @@ const HatimYerAl = (function () {
       const r = yaz(y => {
         if (y.G[id]) return { ok: true }; const o = z.sb || y.O[z.o]; if (!o) return { error: 'Bu ödev kaldırılmış.' };
         y.G[id] = { n: N, o: z.o, y: o.y, t: Date.now(), sn: z.sn, by: z.by, F: F, d: df, hs: Y.length, ks: K.length }; if (z.sb) y.G[id].sb = [z.sb.a, z.sb.b];
+        const du = K.filter(x => x[2] >= 0), vn = du.map(x => { const p = x[0].split(':'); return p[0] * 1000 + +p[1]; }), g0 = y.G[id]; g0.ks = du.length; Object.assign(g0, sinifOlc_(g0, z.sb ? null : o)); if (vn.length) { g0.i = Math.min.apply(null, vn); g0.s = Math.max.apply(null, vn); }
         P.setProperty('sinif_boy', String((+P.getProperty('sinif_boy') || 0) + z.by)); return { ok: true };
       }); if (!r.ok) sinifCop_({ F: F, d: df }); return r;
     }
+    /* ---- karne: hocaya bütün sınıf, talebeye yalnız kendisi ve sınıfın bu haftaki isimsiz toplamı ---- */
+    if (b.op === 'sinifKarne') {
+      const B12 = Date.now() - 91 * 864e5, GL = Object.keys(d.G).filter(k => d.G[k].t > B12), olc = k => sinifOlc_(d.G[k], d.O[d.G[k].o]), pzt = hfU(bugunStr_()) - ((new Date(hfU(bugunStr_())).getUTCDay() + 6) % 7) * 864e5 - 3 * 36e5;
+      return { ok: true, ad: d.ad, hd: d.hd || 0, top: GL.filter(k => d.G[k].t >= pzt).reduce((n, k) => n + olc(k).sf, 0),
+        T: Object.keys(d.T).filter(k => d.T[k].on && (H || k === N)).map(k => ({ n: k, ad: d.T[k].ad, K: d.T[k].K || [] })),
+        G: GL.filter(k => H || d.G[k].n === N).map(k => { const g = d.G[k], m = olc(k); return { id: k, n: g.n, y: g.y, t: g.t, z: g.z || 0, r: g.r || 0, sf: m.sf, i: m.i, s: m.s, us: g.us || [], h: (g.h || []).map(x => x.slice(0, 6)) }; }) };
+    }
     if (!H) return { error: 'Geçersiz işlem' };
     /* ---- hoca ---- */
+    if (b.op === 'sinifHedef') return yaz(y => { y.hd = sinifSayi_(b.hd, 5000); return { ok: true }; });
+    if (b.op === 'sinifTakdir') return yaz(y => {
+      const n = sinifKim_(b.t), x = Object.prototype.hasOwnProperty.call(y.T, n) && y.T[n], h = String(b.h || ''); if (!x || !x.on) return { error: 'Talebe bulunamadı.' }; if (!/^\d{4}-\d{2}-\d{2}$/.test(h) || SINIF_TAKDIR.indexOf(b.kd) < 0) return { error: 'Geçersiz işlem' };
+      x.K = (x.K || []).filter(k => k.h !== h || k.k !== b.kd); if (!b.kaldir) x.K = x.K.concat({ h: h, k: b.kd, t: Date.now() }).slice(-100); return { ok: true };
+    });
     if (b.op === 'sinifHoca') return { ok: true, ad: d.ad, hoca: d.hoca.ad, kt: s + '.' + d.kt, T: Object.keys(d.T).map(k => ({ n: k, ad: d.T[k].ad, on: d.T[k].on, t: d.T[k].t })), O: Object.keys(d.O).map(k => Object.assign({ id: k }, d.O[k])), G: Object.keys(d.G).filter(k => d.G[k].t > YENI).map(k => sinifOzet_(k, d.G[k])) };
     if (b.op === 'sinifKapat') return sinifKaldir_(s);
     if (b.op === 'sinifLink') return yaz(y => { y.kt = aileAnahtar_().slice(0, 16); return { ok: true, kt: s + '.' + y.kt }; });
     if (b.op === 'sinifKabul') return yaz(y => {   /* yerine: telefonu değişen kayıtlı talebe; geçmişi onda kalır */
       const n = sinifKim_(b.t), x = Object.prototype.hasOwnProperty.call(y.T, n) && y.T[n], e = b.yerine ? sinifKim_(b.yerine) : ''; if (!x || x.on) return { ok: true }; if (!b.kabul) { delete y.T[n]; return { ok: true }; }
-      if (e) { if (!Object.prototype.hasOwnProperty.call(y.T, e) || !y.T[e].on) return { error: 'Talebe bulunamadı.' }; x.on = 1; x.t = y.T[e].t; Object.keys(y.G).forEach(k => { if (y.G[k].n === e) y.G[k].n = n; }); Object.keys(y.O).forEach(k => { const o = y.O[k]; if (o.k) o.k = o.k.map(z => z === e ? n : z); }); delete y.T[e]; } else x.on = 1;
+      if (e) { if (!Object.prototype.hasOwnProperty.call(y.T, e) || !y.T[e].on) return { error: 'Talebe bulunamadı.' }; x.on = 1; x.t = y.T[e].t; if (y.T[e].K) x.K = y.T[e].K; Object.keys(y.G).forEach(k => { if (y.G[k].n === e) y.G[k].n = n; }); Object.keys(y.O).forEach(k => { const o = y.O[k]; if (o.k) o.k = o.k.map(z => z === e ? n : z); }); delete y.T[e]; } else x.on = 1;
       return { ok: true };
     });
     if (b.op === 'sinifCikar') return yaz(y => { const n = sinifKim_(b.t); Object.keys(y.G).forEach(k => { if (y.G[k].n === n) { sinifCop_(y.G[k]); delete y.G[k]; } }); Object.keys(y.O).forEach(k => { const o = y.O[k]; if (o.k && o.k.indexOf(n) > -1) { o.k = o.k.filter(z => z !== n); if (!o.k.length) delete y.O[k]; } }); delete y.T[n]; return { ok: true }; });
@@ -2612,7 +2633,7 @@ const HatimYerAl = (function () {
     if (b.op === 'sinifOdevSil') return yaz(y => { delete y.O[String(b.o)]; return { ok: true }; });   /* gönderilenler durur */
     if (b.op === 'sinifDegerlendir') {
       const h = sinifYanlis_(b.H, true); if (b.r !== 1 && b.r !== 2) return { error: 'Geçersiz işlem' };
-      return yaz(y => { const g = bak(y, b.id); if (!g) return YOK; g.z = Date.now(); g.r = b.r; g.nt = sinifYazi_(b.nt, 500); g.h = h; g.x = sinifSayi_(b.x, 400); return { ok: true }; });
+      return yaz(y => { const g = bak(y, b.id); if (!g) return YOK; g.z = Date.now(); g.r = b.r; g.nt = sinifYazi_(b.nt, 500); g.h = h; g.x = sinifSayi_(b.x, 400); g.us = sinifUs_(b.us); return { ok: true }; });
     }
     return { error: 'Geçersiz işlem' };
   }
@@ -3228,7 +3249,7 @@ const HatimYerAl = (function () {
     return { ok: true, sonuc: sonuc };
   }
 
-  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepKendiSes', 'talepManaSes', 'talepZil', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'duyuruAnahtar', 'duyuruKayit', 'duyuruSil', 'duyuruPush', 'duyuruGor', 'duyuruGiden', 'duyuruYaz', 'duyuruSesBas', 'duyuruSesParca', 'duyuruSesBit', 'duyuruSesAl', 'duyuruSesSil', 'duyuruYazisma', 'duyuruYazGor', 'duyuruYazSil', 'duyuruIsaretHak', 'duyuruGeriAl', 'duyuruHal', 'duyuruKisiler', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'sinifDavet', 'sinifListe', 'sinifYonetSil', 'sinifKur', 'sinifBak', 'sinifKatil', 'sinifTalebe', 'sinifAyril', 'sinifGonderi', 'sinifGonderiSil', 'sinifSesBas', 'sinifSesParca', 'sinifSesBit', 'sinifSesAl', 'sinifHoca', 'sinifKapat', 'sinifLink', 'sinifKabul', 'sinifCikar', 'sinifOdev', 'sinifOdevSil', 'sinifDegerlendir', 'yedekYaz', 'yedekOku', 'yedekSil', 'sahsiYaz', 'sahsiSil', 'sahsiListe', 'anaIsaret', 'hatimBilgi', 'acikYer', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
+  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepKendiSes', 'talepManaSes', 'talepZil', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'duyuruAnahtar', 'duyuruKayit', 'duyuruSil', 'duyuruPush', 'duyuruGor', 'duyuruGiden', 'duyuruYaz', 'duyuruSesBas', 'duyuruSesParca', 'duyuruSesBit', 'duyuruSesAl', 'duyuruSesSil', 'duyuruYazisma', 'duyuruYazGor', 'duyuruYazSil', 'duyuruIsaretHak', 'duyuruGeriAl', 'duyuruHal', 'duyuruKisiler', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'sinifDavet', 'sinifListe', 'sinifYonetSil', 'sinifKur', 'sinifBak', 'sinifKatil', 'sinifTalebe', 'sinifAyril', 'sinifGonderi', 'sinifGonderiSil', 'sinifSesBas', 'sinifSesParca', 'sinifSesBit', 'sinifSesAl', 'sinifHoca', 'sinifKapat', 'sinifLink', 'sinifKabul', 'sinifCikar', 'sinifOdev', 'sinifOdevSil', 'sinifKarne', 'sinifHedef', 'sinifTakdir', 'sinifDegerlendir', 'yedekYaz', 'yedekOku', 'yedekSil', 'sahsiYaz', 'sahsiSil', 'sahsiListe', 'anaIsaret', 'hatimBilgi', 'acikYer', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
