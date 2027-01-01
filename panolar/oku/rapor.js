@@ -11,7 +11,7 @@
   "use strict";
   if (window.HPRapor) return;
   var AD = "hp_okuyus_rapor", EN = 200, EKLI = 30, SAYFA = 128, GUN = 864e5;
-  var MOD = { k: "Kontrol modu", h: "Hafız modu", e: "Ezber modu", s: "Sade kayıt" }, MODK = { kt: "Kontrol, tertil", ks: "Kontrol, seri", km: "Kontrol, tecvidsiz", h: "Hafız", e: "Ezber" }, US = { t: "Tertil", s: "Seri (hadr)", m: "Tecvidsiz" };
+  var MOD = { k: "Okuyuşu düzelt", h: "Ezber dinlet", e: "Ezber yap", s: "Ses kaydı" }, MODK = { kt: "Okuyuşu düzelt, tertil", ks: "Okuyuşu düzelt, seri", km: "Okuyuşu düzelt, sade", h: "Ezber dinlet", e: "Ezber yap" }, US = { t: "Tertil", s: "Seri (hadr)", m: "Sade okuyuş" };
   var HRF = { "ء": "Hemze", "ب": "Be", "ت": "Te", "ث": "Peltek se (ث)", "ج": "Cim", "ح": "Ha (ح)", "خ": "Hı (خ)", "د": "Dal", "ذ": "Zel (ذ)", "ر": "Ra", "ز": "Ze (ز)", "س": "Sin (س)", "ش": "Şın", "ص": "Sad (ص)", "ض": "Dad (ض)", "ط": "Tı (ط)", "ظ": "Zı (ظ)", "ع": "Ayn (ع)", "غ": "Gayn (غ)", "ف": "Fe", "ق": "Kaf (ق)", "ك": "Kef (ك)", "ل": "Lâm", "م": "Mim", "ن": "Nun", "ه": "He (ه)", "و": "Vav", "ي": "Ye" };
   var TUR = { hareke: "Harekeler", "harf-": "Yutulan harfler", "hareke-": "Yutulan harekeler", "harf+": "Fazladan okunanlar", "hareke+": "Fazladan okunanlar", fazla: "Fazladan okunanlar", atla: "Atlanan kelimeler", yanlis: "Yanlış okunan kelimeler", hatir: "Hatırlatılan yerler", sedde: "Şeddeler", "sedde+": "Şeddeler", kisa: "Kısa kalan uzatmalar", med: "Kısa kalan uzatmalar", uzun: "Fazla uzatılanlar", gunne: "Gunne", ihfa: "İhfa", iklab: "İklab", idgam: "İdgam", kalkale: "Kalkale" };
   /* raporun satırları: [ad, renk, hangi uyarılar, hep görünür mü]; renkler Kontrol modunun başlıklarıyla aynı */
@@ -216,7 +216,7 @@
     var mod = "", kac = 10, KW = [], dk = null, p = perde("Okuyuşum", ""), ic = p.querySelector(".ic");
     function ciz() {
       if (dk) dk.kapat(); KW = []; var L = benim(), M = ["kt", "ks", "km", "h", "e"].filter(function (m) { return L.some(function (r) { return sek(r) === m; }); }), b = hafta(Date.now()), B = L.filter(function (r) { return r.z >= b; });
-      if (!L.length) { ic.innerHTML = '<div class="bs"><p><b>Henüz rapor yok.</b></p><p>Kur\'an okurken ekrana dokunup alttaki mikrofona basın; Kontrol, Hafız ya da Ezber modunda okuyun. Bitince raporunuz kendiliğinden burada toplanır.</p></div><p class="al">' + GIZ + "</p>"; return; }
+      if (!L.length) { ic.innerHTML = '<div class="bs"><p><b>Henüz rapor yok.</b></p><p>Kur\'an okurken ekrana dokunup alttaki mikrofona basın; Okuyuşu düzelt, Ezber dinlet ya da Ezber yap’ı seçip okuyun. Bitince raporunuz kendiliğinden burada toplanır.</p></div><p class="al">' + GIZ + "</p>"; return; }
       if (M.indexOf(mod) < 0) { var s = function (m) { return L.filter(function (r) { return sek(r) === m; }).length; }; mod = M.slice().sort(function (x, y) { return s(y) - s(x); })[0] || ""; }
       var X = L.filter(function (r) { return sek(r) === mod; }), Z = duzelen(X), ay = Date.now() - 30 * GUN, AC = Z.acik.filter(function (x) { return x.r.z >= ay; }), C = topla(AC).filter(function (t) { return t.n > 1; }).slice(0, 3), DZ = []; X.forEach(function (r) { if (r.z >= ay) DZ = DZ.concat(Z.D[r.i]); });
       var dn = yerSay(DZ), DW = []; DZ.slice().reverse().forEach(function (h) { if (h[4] && !DW.some(function (w) { return w[0][4] === h[4]; })) DW.push([h]); }); var R = L.slice().reverse();

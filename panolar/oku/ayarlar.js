@@ -121,16 +121,16 @@ window.HPAyarlar = (function () {
   }
 
   /* hafız modunun okuyuşu (ezber.js: USUL; liste orada da aynıdır). Boşsa tertil. */
-  var USUL = [["t", "Tertil"], ["s", "Seri (hadr)"], ["m", "Tecvidsiz"]];
+  var USUL = [["t", "Tertil"], ["s", "Seri (hadr)"], ["m", "Sade okuyuş"]];
   var usul = function () { var v = al("hp_ezber_usul"); return USUL.filter(function (u) { return u[0] === v; })[0] || USUL[0]; };
   var SURE = [2, 3, 5, 8, 0], sureAl = function () { var n = al("hp_ezber_sus"); return n === null ? 5 : +n || 0; };   /* durunca kaç saniyede hatırlatılsın (ezber.js: SURE), 0 kapalı */
   function hafizPanel(A, bitti) {
-    var P = A.pencere("Hafız modu", 1), ic = P.ic;
+    var P = A.pencere("Ezber dinlet", 1), ic = P.ic;
     ic.innerHTML = '<div class="aySec uc" role="group" aria-label="Okuyuş">' + USUL.map(function (u) { return '<button type="button" data-u="' + u[0] + '">' + u[1] + "</button>"; }).join("") + "</div>" +
-      '<p><b>Tertil:</b> Tane tane okuyuş. Mahreç, uzatma ve tecvid hatasında da bip çalar; isterseniz bunlar okuma bitince gösterilir.</p><p><b>Seri (hadr):</b> Ezber için hızlı okuyuş. Kısa uzatma, idgam ve tecvid hata sayılmaz.</p><p><b>Tecvidsiz:</b> Tecvid bilmeyenler için. Kısa uzatma ve tecvid hata sayılmaz, mahreçte yalnız belirgin hatalar çıkar.</p>' +
+      '<p><b>Tertil:</b> Tane tane okuyuş. Mahreç, uzatma ve tecvid hatasında da bip çalar; isterseniz bunlar okuma bitince gösterilir.</p><p><b>Seri (hadr):</b> Ezber için hızlı okuyuş. Kısa uzatma, idgam ve tecvid hata sayılmaz.</p><p><b>Sade okuyuş:</b> Tecvid bilmeyenler için. Kısa uzatma ve tecvid hata sayılmaz, mahreçte yalnız belirgin hatalar çıkar.</p>' +
       '<div class="ayAlt">Tertil\'de tecvid hataları</div><div class="aySec" role="group" aria-label="Tertil\'de tecvid hataları"><button type="button" data-c="">Okurken bip çalsın</button><button type="button" data-c="son">Sonra göster</button></div>' +
       '<div class="ayAlt">Durunca hatırlat</div><div class="aySec uc" role="group" aria-label="Durunca hatırlat">' + SURE.map(function (n) { return '<button type="button" data-s="' + n + '">' + (n ? n + " saniye" : "Kapalı") + "</button>"; }).join("") + "</div>" +
-      bilgi("🎙", "Kur'an'da mikrofona dokunup Hafız modu'nu seçin; okuyuşu orada da seçebilirsiniz.");
+      bilgi("🎙", "Kur'an'da mikrofona dokunup “Ezber dinlet”i seçin; okuyuşu orada da seçebilirsiniz.");
     var yaz = function () { sec(ic, "u", usul()[0]); sec(ic, "s", String(sureAl())); sec(ic, "c", al("hp_ezber_tecvid") === "son" ? "son" : ""); bitti(); };
     ic.onclick = function (e) { var b = e.target.closest("button[data-u],button[data-s],button[data-c]"); if (!b) return; if (b.dataset.c) koy("hp_ezber_tecvid", b.dataset.c); else if (b.dataset.c === "") try { localStorage.removeItem("hp_ezber_tecvid"); } catch (x) {} else if (b.dataset.s) koy("hp_ezber_sus", b.dataset.s); else if (b.dataset.u) koy("hp_ezber_usul", b.dataset.u); else try { localStorage.removeItem("hp_ezber_usul"); } catch (x) {} yaz(); };
     yaz();
@@ -148,7 +148,7 @@ window.HPAyarlar = (function () {
     var o = A.satir("Aa", "Yazı tipi", null, function () { yaziPanel(A, oYaz); }, "-"), oYaz = alt(o, function () { return "Latince " + latinYazi()[1].replace(" yazı", "") + " · Osmanlıca " + osmYazi()[1]; });
     gYaz(); sYaz(); hYaz(); nYaz(); oYaz(); P.ic.appendChild(g); P.ic.appendChild(s); P.ic.appendChild(h); P.ic.appendChild(n); P.ic.appendChild(o);
     if (window.HPBol && HPBol.yerler().length) { var gb = A.satir("📅", "Günlere böl", null, function () { HPBol.panel(null, bYaz); }, "-"), bYaz = alt(gb, HPBol.ozet); bYaz(); P.ic.appendChild(gb); }   /* gunbol.js: haftalık/aylık cüz her gün birkaç sayfa */
-    var hf = A.satir("🎙", "Hafız modu", null, function () { hafizPanel(A, hfYaz); }, "-"), hfYaz = alt(hf, function () { return "Okuyuş: " + usul()[1] + " · " + (sureAl() ? "Durunca " + sureAl() + " sn" : "Hatırlatma kapalı"); }); hfYaz(); P.ic.appendChild(hf);
+    var hf = A.satir("🎙", "Ezber dinlet", null, function () { hafizPanel(A, hfYaz); }, "-"), hfYaz = alt(hf, function () { return "Okuyuş: " + usul()[1] + " · " + (sureAl() ? "Durunca " + sureAl() + " sn" : "Hatırlatma kapalı"); }); hfYaz(); P.ic.appendChild(hf);
     if (window.HPSure) P.ic.appendChild(A.satir("⏱", "Okuma süresi", null, HPSure.panel, "Günlük hedef, okurken gösterme"));
     if (window.HPTitre) {   /* titre.js; titreşimi olmayan telefonda satır çıkmaz */
       var tAc = function () { return al("titresim") !== "0"; }, t = A.satir("📳", "Düğme titreşimi", "-", function () { koy("titresim", tAc() ? "0" : "1"); tYaz(); HPTitre(); }, "Düğmeye dokununca hafif titreşim"), tB = t.querySelector(".sd");

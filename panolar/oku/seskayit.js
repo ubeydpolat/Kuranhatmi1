@@ -71,7 +71,7 @@
     var L = (d && d.bitti ? [{ i: "", ad: d.ad, a: d.a, b: d.b, sn: d.sn, z: d.z || Date.now(), mod: d.mod }] : []).concat(eski());
     var p = perde('<h3>Önceki kayıtlar</h3><ul class="es">' + L.map(function (x) {
       var a = Math.min(x.a, x.b), b = Math.max(x.a, x.b), z = new Date(x.z);
-      return '<li><button type="button" data-a="' + esc(x.i) + '"><b>' + esc(x.ad || "Okuma") + (a ? " · Sayfa " + (a === b ? a : a + "-" + b) : "") + "</b><small>" + z.toLocaleDateString("tr-TR", { day: "numeric", month: "long" }) + " " + z.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) + " · " + dk(x.sn) + (x.mod ? " · " + esc(x.mod) : "") + '</small></button><button type="button" class="si" data-s="' + esc(x.i) + '" aria-label="Sil">' + COP + "</button></li>";
+      return '<li><button type="button" data-a="' + esc(x.i) + '"><b>' + esc(x.ad || "Okuma") + (a ? " · Sayfa " + (a === b ? a : a + "-" + b) : "") + "</b><small>" + z.toLocaleDateString("tr-TR", { day: "numeric", month: "long" }) + " " + z.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) + " · " + dk(x.sn) + (x.mod ? " · " + esc(MA(x.mod)) : "") + '</small></button><button type="button" class="si" data-s="' + esc(x.i) + '" aria-label="Sil">' + COP + "</button></li>";
     }).join("") + '</ul><p class="nt" role="status">' + (L.length ? "Son kayıtlar 30 gün telefonunuzda durur." : "Duran kayıt yok.") + "</p>");
     var son = 0;   /* silme sormaz (kullanıcı istedi, 31.12.2026); üst üste dokunuş, yerine kayan sonraki kaydı silmesin */
     p.querySelector(".es").onclick = function (e) {
@@ -105,7 +105,7 @@
     for (var p = Math.min(d.a, d.b), n = 0; p <= Math.max(d.a, d.b) && n < 40; p++, n++) { if (p === metinSon) continue; M = M || metin() || {}; if (M[p]) continue; var L = koMetin(p); if (L.length) { M[p] = L; yeni = true; } }
     metinSon = d.b; if (yeni) koy(AD + "_m", JSON.stringify(M));
   }
-  function baslik() { var a = Math.min(d.a, d.b), b = Math.max(d.a, d.b); return (d.ad || "Okuma") + (d.a ? " s. " + (a === b ? a : a + "-" + b) : "") + (d.mod ? " · " + d.mod : ""); }
+  function baslik() { var a = Math.min(d.a, d.b), b = Math.max(d.a, d.b); return (d.ad || "Okuma") + (d.a ? " s. " + (a === b ? a : a + "-" + b) : "") + (d.mod ? " · " + MA(d.mod) : ""); }
 
   function haber(t, sn) { if (!cub) { ipucu(t); return; } var e = cub.querySelector(".yz"); e.textContent = t; e.hidden = false; clearTimeout(haberZ); haberZ = setTimeout(function () { e.hidden = true; }, (sn || 5) * 1000); }
   function ipucu(t) {
@@ -125,7 +125,7 @@
     if (isci) isci.terminate(); akis = ctx = isci = dugum = null;
   }
   /* ---------- kontrol modu (30.12.2026, kullanıcı istedi): Kur'an'da mikrofona dokununca kayıtla birlikte kontrol de başlar, okuyanın peşinden dinler (okuyus.js: canli); "Bitir" deyince doğrudan sonuç açılır ---------- */
-  var SUR = "20270101z1", kon = null;   /* kon: { h: HPOkuyus2.canli'nin verdiği } */
+  var SUR = "20270101im", kon = null;   /* kon: { h: HPOkuyus2.canli'nin verdiği } */
   var SIMD = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };   /* okuyus.js: calisir */
   function KUR() { return !RIS && (window.koEv || !Q.get("hz") && !Q.get("hk") && !Q.get("ts")) && SIMD() && !!yer().n; }   /* koEv: Hizbü'l-Kur'an, Cevşen, Tesbihat (31.12.2026) */
   function BURA() { return !!d && (d.kp || "") === resim() && (!window.koEv || d.ad === yer().ad); }   /* eldeki kayıt bu kitabın (Kur'an'dan başkasında bu bölümün) mü */
@@ -367,7 +367,7 @@
   function pencere() {
     if (!d.ad || /[\u0600-\u06ff]/.test(d.ad)) d.ad = yer().ad; if (!d.kp) d.kp = resim();   /* ilk sürümün kaydı */
     if (!d.a && KONTROL()) d.a = d.b = yer().n; var sf = Math.min(d.a, d.b), ss = Math.max(d.a, d.b);
-    var p = perde('<h3>Ses kaydınız hazır</h3><div class="kt"><div class="us"><img src="' + esc(new URL("../" + d.kp.replace(/(kitap-[a-z]+)\.webp$/, "$1-capraz.webp"), KOK).href) + '" alt=""><div><b>' + esc(d.ad || "Okuma") + "</b><small>" + (d.a ? "Sayfa " + (sf === ss ? sf : sf + "-" + ss) + " · " : "") + new Date(d.z || Date.now()).toLocaleDateString("tr-TR", { day: "numeric", month: "long" }) + (d.mod ? " · " + esc(d.mod) : "") + "</small></div></div>" +
+    var p = perde('<h3>Ses kaydınız hazır</h3><div class="kt"><div class="us"><img src="' + esc(new URL("../" + d.kp.replace(/(kitap-[a-z]+)\.webp$/, "$1-capraz.webp"), KOK).href) + '" alt=""><div><b>' + esc(d.ad || "Okuma") + "</b><small>" + (d.a ? "Sayfa " + (sf === ss ? sf : sf + "-" + ss) + " · " : "") + new Date(d.z || Date.now()).toLocaleDateString("tr-TR", { day: "numeric", month: "long" }) + (d.mod ? " · " + esc(MA(d.mod)) : "") + "</small></div></div>" +
       '<div class="cl"><button type="button" class="oy" aria-label="Dinle" disabled>' + OYNAT + '</button><div class="dl"><div class="cg" aria-hidden="true">' + cizgiler() + '</div><input type="range" min="0" max="1000" value="0" aria-label="Kaydın neresi"></div><time>' + dk(d.sn) + '</time></div></div><audio preload="metadata"></audio>' +
       (ODV() ? '<button type="button" class="an hcy' + (d.gh ? " gt" : "") + '"' + (d.gh ? " disabled>" + BITIR + "Hocanıza gönderildi" : ">" + GON + "Hocama gönder") + "</button>" : "") + '<div class="yg"><button type="button" class="an yo" disabled hidden>' + GON + 'Yöneticiye gönder</button><button type="button" class="an wa" disabled>' + PAY + 'Paylaş</button></div><p class="nt" role="status">' + NOT + '</p>' +
       (KONTROL() ? '<button type="button" class="an ko" disabled>Okuyuşumu kontrol et</button>' : "") +
@@ -436,13 +436,14 @@
   }
 
   function ilkK() {
-    var p = perde("<div class='md'>" + MIK + "</div><h3>Kontrol modu</h3><p>Siz okurken telefon peşinizden dinler; bakılacak yerler sayfada renklenir, sayıları üstteki dört başlıkta görünür. <b>Bitir</b> deyince yanlışları tek tek dinler, düzeltirsiniz. Tecvid kapalı gelir, üstteki başlığına dokununca açılır.</p><p>Dinleyen bir yapay zekâdır, yanılabilir; icazetli bir hocanın yerini tutmaz.</p><p lang='ar' dir='rtl' style='font:400 1.1rem/1.7 KuranYazi,serif'>هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.</p>" +
-      "<p>Ses, siz göndermedikçe telefonunuzdan çıkmaz. " + (al("hp_okuyus_bil") ? "" : "İlk kullanımda 38 MB iner. ") + '</p><button type="button" class="an">' + MIK + 'Okumaya başla</button><button type="button" class="vz">Yalnız sesimi kaydet</button>');
+    var p = perde("<div class='md'>" + MIK + "</div><h3>Okuyuşu düzelt</h3><p>Siz okurken telefon peşinizden dinler; bakılacak yerler sayfada renklenir, sayıları üstteki dört başlıkta görünür. <b>Bitir</b> deyince yanlışları tek tek dinler, düzeltirsiniz. Tecvid kapalı gelir, üstteki başlığına dokununca açılır.</p><p>Dinleyen bir yapay zekâdır, yanılabilir; icazetli bir hocanın yerini tutmaz.</p><p lang='ar' dir='rtl' style='font:400 1.1rem/1.7 KuranYazi,serif'>هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.</p>" +
+      "<p>Ses, siz göndermedikçe telefonunuzdan çıkmaz. " + (al("hp_okuyus_bil") ? "" : "İlk kullanımda 38 MB iner. ") + '</p><button type="button" class="an">' + MIK + 'Okumaya başla</button><button type="button" class="vz">Ses kaydet</button>');
     p.querySelector(".an").onclick = function () { ["hp_ses_kayit_bil", "hp_kontrol_bil", "hp_okuyus_bil"].forEach(function (k) { koy(k, "1"); }); p.kapat(); kontrol(); };
     p.querySelector(".vz").onclick = function () { koy("hp_ses_kayit_bil", "1"); p.kapat(); sade(); };
   }
   function basla() { if (KUR()) { if (al("hp_kontrol_bil")) kontrol(); else ilkK(); } else if (!al("hp_ses_kayit_bil")) ilk(); else yeniKaydet(); }
 
+  function MA(m) { return { "Hafız modu": "Ezber dinlet", "Ezber modu": "Ezber yap" }[m] || m; }   /* kayıttaki mod adının ekrandaki ismi (01.01.2027); kayıtta eski ad durur */
   function sade(a) {   /* a: basılan ayet; kaydın ilk sayfası onunkidir */
     if (durum || window.HPEzber && HPEzber.acik()) return; d = d || oku();
     if (!al("hp_ses_kayit_bil")) { ilk(function () { sade(a); }); return; }

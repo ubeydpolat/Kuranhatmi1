@@ -793,7 +793,7 @@
     if (window.HPSor) HPSor.menu(ic, P.kapa, satir);   /* grup sorumlusu cihazı: kendi hatmi (sorumlu.js) */   /* yönetici cihazı: 🗂 Panolar (yonetici.js) */
     ic.appendChild(satir("🔔", "Bildirimler", null, bildirimPanel));
     ic.appendChild(satir("📊", "Okuma geçmişi", null, gecmisPanel));
-    if (window.HPRapor) ic.appendChild(satir("🎙", "Okuyuşum", null, HPRapor.ac, "Kontrol, Hafız ve Ezber modu raporlarınız"));   /* rapor.js */
+    if (window.HPRapor) ic.appendChild(satir("🎙", "Okuyuşum", null, HPRapor.ac, "Okuyuş ve ezber raporlarınız"));   /* rapor.js */
     if (window.HPSinif) HPSinif.menu(ic, satir);   /* 🎓 hoca ve talebe (sinif.js) */
     if (window.HPAile) HPAile.menu(ic, satir);   /* 👨‍👩‍👧 ebeveynin çocuğunun okumasını görmesi (aile.js) */
     /* Takvim ve çizelge birer satır: tek hatim varsa doğrudan açılır, birden çoksa hatim seçtirilir.
