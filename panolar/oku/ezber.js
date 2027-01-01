@@ -67,7 +67,7 @@
   /* okuma modu kareleri (mikrofon seçimi: sec; ayete basılı tutma: okumamod.js). Okuyuş karenin içinde, başlamadan seçilir ve hatırlanır (01.01.2027, kullanıcı istedi; önceden Hafız ayrı pencerede soruyor, Kontrol kayıt başlayınca seçtiriyordu).
      L: [{ i: ad, s: simge, ad, il: ilimdeki adı, alt, k: "h" hafız | "k" kontrol okuyuşu, kc: 1 kare değil alttaki küçük düğme, f: başlat }]
      İsimler (01.01.2027, kullanıcı seçti): Kontrol modu "Okuyuşu düzelt", Hafız modu "Ezber dinlet", Ezber modu "Ezber yap", Sade kayıt "Ses kaydet", Tecvidsiz "Sade okuyuş". Kodda ve telefondaki kayıtlarda eski adlar durur. */
-  var KUS = [["t", "Tertil", "Harf, hareke, uzatma ve tecvid, hepsine bakılır."], ["s", "Seri (hadr)", "Hızlı okuyan için; kısa uzatma, tecvid yanlış sayılmaz."], ["m", "Sade okuyuş", "Tecvid bilmeyen için; yalnız belirgin yanlışlar çıkar."]];
+  var KUS = [["t", "Tertil", "Harf, hareke, uzatma ve tecvid, hepsine bakılır."], ["s", "Seri (hadr)", "Hızlı okuyan için; tecvide bakılır, kısa tutulan uzatma ve gunne yanlış sayılmaz."], ["m", "Sade okuyuş", "Tecvid bilmeyen için; yalnız belirgin yanlışlar çıkar."]];
   function kusul() { var u = al("hp_okuyus_usul"); return KUS.filter(function (x) { return x[0] === u; })[0] || KUS[al("hp_okuyus_tecvid") === "1" ? 0 : 2]; }   /* okuyus.js: usul ile aynı */
   function susYazi() { return sure() ? "Durunca hatırlat: " + sure() + " sn" : "Durunca hatırlatma kapalı"; }
   function kareler(L) {
