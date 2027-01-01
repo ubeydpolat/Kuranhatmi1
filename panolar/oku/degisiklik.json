@@ -1,4 +1,5 @@
-[{"t": "2027-01-02T02:09", "y": "Seri (hadr) okuyuşta tecvide de bakılıyor", "git": "kuran-oku/?iz=serbest"},
+[{"t": "2027-01-02T02:36", "y": "Okuyuş kontrolü izhar yerinde gizlenen nunu tanıyor: “Esreli oku” yerine “İzhar yap” diyor", "git": "kuran-oku/?iz=serbest"},
+{"t": "2027-01-02T02:09", "y": "Seri (hadr) okuyuşta tecvide de bakılıyor", "git": "kuran-oku/?iz=serbest"},
 {"t":"2027-01-02T02:00","y":"Okuyuş kontrolünde önceki yanlışların üstünde küçük yazı kalıyor","git":"kuran-oku/?iz=serbest"},
 {"t":"2027-01-02T01:45","y":"Gezinme penceresinde seçili kutular satır şeridinin renginde, ikinci sırada bölümün başlangıcı yazıyor","git":"risale-oku/?k=asa&s=13"},
 {"t":"2027-01-02T01:35","y":"Uygulamaya girmeyenlere tek dokunuşla davet (Bugün); cüzün son günlerinde “okudunuz mu?” sorusu; okuma hatırlatmasında “Okudum” düğmesi","git":"oku/#git=bugun"},

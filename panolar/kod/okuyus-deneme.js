@@ -56,6 +56,15 @@ function kurma(C) {
     const P = (a, b) => w.slice(a, b).map(x => [x]), N = ["ء" + ((/[َُِ]/.exec(w[i + 1]) || "")[0] === "ُ" ? "ُ" : "ِ") + w[i + 1]], b = P(0, i), s = [w[i].slice(0, -1)], z = P(i + 2, w.length), t = (ad_, n, var_) => { const H = bak(C, v, n).hata; say(ad_, v, var_ ? H.length : !H.length, i + ": " + (H.map(ad).join(" | ") || "uyarı yok")); };
     t("nefesten sonra vasıl hemzesi", [[...b, s], [N, ...z]]); t("kısa duruştan sonra vasıl hemzesi", [[...b, s, N, ...z]]); t("durmadan hemze katma", [[...b, [w[i]], N, ...z]], 1);
   });
+  /* boğaz harfinden önceki nun gizlenmiş (izhar yerinde ihfâ; Mâide 54, kullanıcı bildirdi, 02.01.2027): tek uyarı, adı izhar; önündeki hareke de başka duyulsa "esreli oku" çıkmaz. Altı harf, tenvin ve sakin nun, kelime içi ve iki kelime arası */
+  for (const b of "ءهعحغخ") for (const ic of [0, 1]) {
+    let c = 0; for (const v of AL) {
+      if (c >= 4) break; const w = E[v].split("|"), m = w.length; if (m < 4 || m > 45 || !w.every(Boolean)) continue;
+      const i = w.findIndex((x, j) => ic ? new RegExp("[َُِ]ن" + b + "(?!" + b + ")").test(x) : j < m - 1 && /[َُِ]ن$/.test(x) && w[j + 1][0] === b && w[j + 1][1] !== b); if (i < 0) continue; c++;
+      const q = ic ? new RegExp("[َُِ]ن" + b).exec(w[i]).index : w[i].length - 2, N = (h, n) => [[...w.slice(0, i).map(x => [x]), [w[i].slice(0, q) + (h || w[i][q]) + n + w[i].slice(q + 2), w[i], 25], ...w.slice(i + 1).map(x => [x])]], t = (ad_, n) => { const H = bak(C, v, n).hata; say(ad_, v, H.length === 1 && H[0].tur === "izhar" && H[0].i === i, i + ": " + (H.map(ad).join(" | ") || "uyarı yok")); };
+      t("izhar yerinde ihfâ", N("", "ںں")); t("izhar yerinde ihfâ, hareke de başka duyulmuş", N(w[i][q] === "َ" ? "ِ" : "َ", "ںں"));
+    }
+  }
   /* uzun okuyuş: on ayet, arada beş altı kez dönülmüş; dönüşler birbirini bozmamalı */
   for (let t = 0; t < 14; t++) {
     const b = rnd(AL.length - 12), L = AL.slice(b, b + 10).filter(v => v.split(":")[0] === AL[b].split(":")[0] && E[v].length < 400), A = L.map(v => ({ v, k: E[v].split("|") })), w = A.flatMap(a => a.k.map(k => [k])), N = [[]]; if (w.length < 30) continue; let yer = [];
@@ -66,7 +75,7 @@ function kurma(C) {
 }
 
 /* ---------- 2. işaretler ---------- */
-const TUR = { hareke: 1, "hareke-": 1, "hareke+": 1, harf: 1, "harf-": 1, "harf+": 1, kisa: 1, uzun: 1, med: 1, sedde: 1, "sedde+": 1, gunne: 1, ihfa: 1, iklab: 1, idgam: 1, kalkale: 1 };
+const TUR = { hareke: 1, "hareke-": 1, "hareke+": 1, harf: 1, "harf-": 1, "harf+": 1, kisa: 1, uzun: 1, med: 1, sedde: 1, "sedde+": 1, gunne: 1, ihfa: 1, iklab: 1, izhar: 1, idgam: 1, kalkale: 1 };
 const HARFLI = /^[ءبتثجحخدذرزسشصضطظعغفقكلمنهوياۦۥَُِڇں۾]*$/;
 function oku(t) {   /* "- 67:3/2#1 yanlış uyarı: سَبْعَ · 1 harf- ع>- 9.2 · duyduğu: سسَب · küçük farklar: … · 20261231f" */
   const L = []; t.split("\n").forEach(s => {
