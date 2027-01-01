@@ -17,8 +17,15 @@
 {"k": ["يٓسٓ", "يٰسٓ", "يٰسۤ", "ىٰسٓ"], "y": "Dinleyip beğendiğiniz yeni okunuşuyla okunuyor.", "t": "2027-01-01", "acik": ["sikke", "sozler", "sualar"]},
 {"k": ["تُسَبِّحُ لَهُ السَّمٰوَاتُ السَّبْعُ وَالْاَرْضُ وَمَنْ فٖيهِنَّ"], "y": "Dinleyip beğendiğiniz yeni okunuşuyla okunuyor.", "t": "2027-01-01", "acik": ["asa", "lemalar", "sozler"]},
 {"k": ["لِاَنَّهُ لَمْ يَلِدْ"], "y": "Dinleyip beğendiğiniz yeni okunuşuyla okunuyor.", "t": "2027-01-01", "acik": ["sozler"]},
-{"k": ["ذٰلِكَ الْكِتَابُ لَا رَيْبَ فٖيهِ هُدًى لِلْمُتَّقٖينَ"], "y": "Dinleyip beğendiğiniz yeni okunuşuyla okunuyor.", "t": "2027-01-01", "acik": ["sozler"]},
+{"k": ["ذٰلِكَ الْكِتَابُ لَا رَيْبَ فٖيهِ هُدًى لِلْمُتَّقٖينَ"], "y": "Dinleyip beğendiğiniz yeni okunuşuyla okunuyor.", "t": "2027-01-01", "acik": ["icaz", "sozler"]},
 {"k": ["هُوَ الدَّاۤئِمُ الْبَاقٖي لَهُ الْمُلْكُ وَالْبَقَاۤءُ"], "y": "Dinleyip beğendiğiniz yeni okunuşuyla okunuyor.", "t": "2027-01-01", "acik": ["sozler"]},
 {"k": ["تُسَبِّحُ لَهُ السَّمٰوَاتُ السَّبْعُ وَالْاَرْضُ وَمَنْ فٖيهِنَّ"], "y": "Dinleyip beğendiğiniz yeni okunuşuyla okunuyor.", "t": "2027-01-01", "acik": ["sualar"]},
-{"k": ["acz", "aczden", "aczde", "aczdir", "aczdendir", "aczle", "aczleri", "aczlerini", "aczlerine", "aczleriyle", "aczlerinden", "aczlerinin"], "y": "“Acız” değil, tek hecede “acz” diye okunuyor.", "t": "2027-01-01", "acik": ["asa", "barla", "emirdag", "icaz", "imankufur", "kastamonu", "lemalar", "mektubat", "mesnevi", "muhakemat", "sikke", "sozler", "sualar", "tarihce"]}
+{"k": ["acz", "aczden", "aczde", "aczdir", "aczdendir", "aczle", "aczleri", "aczlerini", "aczlerine", "aczleriyle", "aczlerinden", "aczlerinin"], "y": "“Acız” değil, tek hecede “acz” diye okunuyor.", "t": "2027-01-01", "acik": ["asa", "barla", "emirdag", "icaz", "imankufur", "kastamonu", "lemalar", "mektubat", "mesnevi", "muhakemat", "sikke", "sozler", "sualar", "tarihce"]},
+{"k": ["لِاَنَّهُ لَمْ يُولَدْ"], "y": "Dinleyip beğendiğiniz yeni okunuşuyla okunuyor.", "t": "2027-01-01", "acik": ["sozler"]},
+{"k": ["فَبِاَيِّ اٰلَٓاءِ رَبِّكُمَا تُكَذِّبَانِ وَلَقَدْ زَيَّنَّا السَّمَٓاءَ الدُّنْيَا بِمَصَابٖيحَ وَجَعَلْنَاهَا رُجُومًا لِلشَّيَاطٖينِ"], "y": "Dinleyip beğendiğiniz yeni okunuşuyla okunuyor.", "t": "2027-01-01", "acik": ["sozler"]},
+{"k": ["وَلَئِنْ مَسَّتْهُمْ نَفْحَةٌ مِنْ عَذَابِ رَبِّكَ"], "y": "Dinleyip beğendiğiniz yeni okunuşuyla okunuyor.", "t": "2027-01-01", "acik": ["muhakemat", "sozler"]},
+{"k": ["وَلَقَدْ زَيَّنَّا السَّمَٓاءَ الدُّنْيَا بِمَصَابٖيحَ وَجَعَلْنَاهَا رُجُومًا لِلشَّيَاطٖينِ"], "y": "Dinleyip beğendiğiniz yeni okunuşuyla okunuyor.", "t": "2027-01-01", "acik": ["sozler"]},
+{"k": ["وَلَقَدْ زَيَّنَّا السَّمَٓاءَ الدُّنْيَا بِمَصَابٖيحَ وَجَعَلْنَاهَا رُجُومًا لِلشَّيَاطٖينِ"], "y": "Dinleyip beğendiğiniz yeni okunuşuyla okunuyor.", "t": "2027-01-01", "acik": ["lemalar"]},
+{"k": ["اَلْاِسْلَامِيَّةُ جَبَّتِ الْعَصَبِيَّةَ الْجَاهِلِيَّةَ"], "y": "Dinleyip beğendiğiniz yeni okunuşuyla okunuyor.", "t": "2027-01-01", "acik": ["mektubat"]},
+{"k": ["وَهُوَ بِكُلِّ شَيْءٍ عَلٖيمٌ"], "y": "Dinleyip beğendiğiniz yeni okunuşuyla okunuyor.", "t": "2027-01-01", "acik": ["icaz"]}
 ]
