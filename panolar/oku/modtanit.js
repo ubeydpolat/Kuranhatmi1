@@ -6,16 +6,14 @@
 (function () {
   "use strict";
   if (window.HPModTanit) return;
-  var SUR = "20270101a", KOK = new URL("okuyus/anlat/t/", document.currentScript.src).href;
-  var UY = "Program yanılabilir, hocanın yerini tutmaz.";
+  var SUR = "20270101b", KOK = new URL("okuyus/anlat/t/", document.currentScript.src).href;
+  var US = "Tecvide de bakılsın isterseniz Tertil okuyuşu, hızlı okuyorsanız Seri okuyuşu, tecvid bilmiyorsanız Sade okuyuşu seçin.";
+  var UY = "Şunu da unutmayın, program yanılabilir ve hocanın yerini tutmaz.";
   var T = {
-    kontrol: ["Okuyuşu düzelt: Sayfaya bakarak okursunuz, uygulama sizi dinler.", "Başla düğmesine dokunun ve açık sayfadan okuyun. Yanlış okunan kelime renklenir ve doğrusu ekranda gösterilir. Dönüp o kelimeyi düzeltebilirsiniz.", "Okumanız bitince Bitir düğmesine dokunun. İsterseniz yanlışlarınız size sesle, tek tek anlatılır.",
-      "Tertil okuyuşta tecvide de bakılır. Hızlı okuyorsanız Seri okuyuşu seçin. Tecvid bilmiyorsanız Sade okuyuşu seçin.", UY],
-    hafiz: ["Ezber dinlet: Ezberlediğiniz yeri uygulamaya dinletirsiniz.", "Başlayınca sayfanın yazısı kapanır, siz okudukça açılır. Yanlış okursanız ya da kelime atlarsanız uyarı sesi çalar ve doğrusu gösterilir. Hoca kaydı varsa doğrusunu hoca okur, siz oradan devam edersiniz.", "Takılıp durursanız sıradaki iki kelime hatırlatılır. Bitirince takıldığınız yerler gösterilir.",
-      "Tertil okuyuşta tecvide de bakılır. Hızlı okuyorsanız Seri okuyuşu seçin. Tecvid bilmiyorsanız Sade okuyuşu seçin.", UY],
-    ezber: ["Ezber yap: Yeni bir yeri hocayla tekrar ederek ezberlersiniz.", "Önce neyin okunacağını ve kaç kere tekrar edileceğini seçersiniz. Kısa bir yeri de seçebilirsiniz, bütün sayfayı da.", "Hoca okur, sonra sıra size gelir. Yazı kapanır, aynı yeri siz okursunuz. Yanlış okursanız uyarır, durursanız hatırlatır.",
-      "Mikrofonsuz da çalışabilirsiniz. O zaman hoca okur, sizin tekrar etmeniz için bekler.", UY],
-    kayit: ["Ses kaydet: Okuyuşunuzu yalnız kaydeder.", "Okurken kontrol, uyarı ve hatırlatma olmaz.", "Bitirince kaydınızı dinleyebilir, istediğiniz kişiye gönderebilirsiniz. İsterseniz okuyuşunuzu sonradan kontrol ettirebilirsiniz.", "Siz göndermedikçe kayıt telefonunuzda kalır."]
+    kontrol: ["Bu modda siz sayfaya bakarak okursunuz, uygulama da sizi dinler.", "Yanlış okuduğunuz kelime renklenir ve doğrusu ekranda gösterilir, isterseniz dönüp o kelimeyi yeniden okursunuz.", "Okumanız bitince Bitir düğmesine dokunun, yanlışlarınıza sırayla bakarsınız, dilerseniz size sesli olarak da anlatılır.", US, UY],
+    hafiz: ["Bu modda ezberlediğiniz yeri uygulamaya dinletirsiniz.", "Başlayınca sayfanın yazısı kapanır ve siz okudukça yeniden açılır.", "Bir kelimeyi yanlış okur ya da atlarsanız uyarı sesi gelir, doğrusu gösterilir, hoca kaydı olan yerlerde hoca da okur, siz oradan devam edersiniz.", "Takılıp kalırsanız sıradaki iki kelime size hatırlatılır, okumanız bitince de takıldığınız yerler gösterilir.", US, UY],
+    ezber: ["Bu modda yeni bir yeri hocayla beraber tekrar ederek ezberlersiniz.", "Önce hangi yeri ezberleyeceğinizi ve kaç kere tekrar edileceğini seçersiniz.", "Hoca okur, sonra sıra size gelir, sayfanın yazısı kapanır ve aynı yeri siz okursunuz.", "Yanlış okursanız uygulama sizi uyarır, durursanız hatırlatır.", "Mikrofonsuz çalışmak isterseniz hoca okur ve sizin tekrar etmeniz için bekler.", UY],
+    kayit: ["Burada okuyuşunuz yalnız kaydedilir, okurken uyarı ya da hatırlatma gelmez.", "Okumanız bitince kaydınızı dinleyebilir, istediğiniz kişiye gönderebilir, dilerseniz okuyuşunuzu sonradan kontrol ettirebilirsiniz.", "Siz göndermedikçe kaydınız telefonunuzda kalır."]
   };
   var DUR = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>', CAL = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M7 4.500v15l12.500-7.500z"/></svg>';
   var ses = null, P = null, D = null;   /* P: açık yazı, D: düğmesi */
