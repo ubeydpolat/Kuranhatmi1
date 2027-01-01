@@ -56,6 +56,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <script src="metin.js?v=20270101m"></script>
 <script src="arka.js?v=20261226a"></script>
 <script src="gunbol.js?v=20261231a"></script>
+<script>/* metin.js zayıf bağlantıda inmezse ana ekran açılmadan kalıyordu: bir kez daha istenir, o da inmezse sayfa bir kez yenilenir */
+window.hpMetinYok=function(){try{var k="hp_metin_yok",t=+sessionStorage.getItem(k)||0;if(Date.now()-t<6e4)return;sessionStorage.setItem(k,String(Date.now()));location.reload()}catch(e){}};
+if(!window.HPMetin)document.write('<script src="metin.js?y='+Date.now()+'"><\/script><script>window.HPMetin||hpMetinYok()<\/script>');</script>
 <script>/* Yer kartındaki okundu işareti; ileri: sonraki yer de önceden okunmuşsa çift tik */
 window.hpTik=function(ileri){return ileri?'<em class="dr tm cift" role="img" title="Sonraki yeriniz de okundu" aria-label="Okundu, sonraki yeriniz de okundu">✓✓</em>':'<em class="dr tm">✓</em>'};</script>
 <script>try{var t=localStorage.getItem("hp_tema");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>

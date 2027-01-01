@@ -1,4 +1,6 @@
-[{"t": "2027-01-01T00:44", "y": "Tarihçe-i Hayat'ın 501-620. sayfaları sesli okunuyor (Latince ve Osmanlıca)", "git": "risale-oku/?k=tarihce&s=501"},
+[{"t": "2027-01-01T07:38", "y": "Zayıf bağlantıda ana ekranın açılmadan kalması düzeltildi"},
+{"t": "2027-01-01T02:02", "y": "Tarihçe-i Hayat'ın 621-740. sayfaları sesli okunuyor (Latince ve Osmanlıca)", "git": "risale-oku/?k=tarihce&s=621"},
+{"t": "2027-01-01T00:44", "y": "Tarihçe-i Hayat'ın 501-620. sayfaları sesli okunuyor (Latince ve Osmanlıca)", "git": "risale-oku/?k=tarihce&s=501"},
 {"t": "2027-01-01T00:04", "y": "Sesli okumada “ribevâ” diye okunan “ribâ” kelimesi düzeldi (Sözler 746, İman ve Küfür 135, Şualar 399)", "git": "risale-oku/?k=sozler&s=746"},
 {"t": "2026-12-31T23:44", "y": "Kontrol modunda yanlış uyarılar (beddelû, seyyiât, seb'a) düzeltildi, iki harfi değişen kelime yakalanıyor", "git": "kuran-oku/?ts=sabah&iz=serbest"},
 {"t": "2026-12-31T23:03", "y": "Tarihçe-i Hayat'ın 371-500. sayfaları sesli okunuyor (Latince ve Osmanlıca)", "git": "risale-oku/?k=tarihce&s=371"},
