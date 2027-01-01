@@ -6,10 +6,10 @@
    Okuyuş (us, 31.12.2026, kullanıcı istedi): "t" tertil: mahreç, uzatma ve tecvid hatasında da bip çalar (kelimede bir kez) · "s" seri: uzatma, idgam ve öbür tecvid hiç söylenmez · "m" tecvidsiz: seri gibi, mahreçte de yalnız belirgin fark (1.1.2027, kullanıcı onayladı).
    ts (31.12.2026, kullanıcı istedi: "tecvid hatalarını sonra göster"): tertilde bu hatalar bip çalmaz, { tecvid: { yer: [farklar] }, ses } diye sessizce gelir; ölçüsü bipinkiyle aynıdır. { bit: 1 }: son okunan yere ve bekleyenlere de bakılır, sonra { bitti: 1 }
    Gelen: { kur: { us: okuyuş, p: ses kapısı, hz, sus: kaç saniye susunca hatırlatılsın (0 hiç), bas: "2:255" | "" ekrandan bul, ek: [ilk, son ayet] ekrandaki } } · { ayc: ayetler } · { dinle: 1 | 0 } uygulama ses çalarken 0 · { sus: sn }
-          · { tur: { bas, us, sus }, ayc } Ezber modu (oku/ezberle.js): yalnız verilen ayetler için takip baştan başlar, yer bellidir; hepsi okununca pos boş gelir
+          · { tur: { bas, us, ts, sus }, ayc } Ezber modu (oku/ezberle.js): yalnız verilen ayetler için takip baştan başlar, yer bellidir; hepsi okununca pos boş gelir
    Giden: { in } iniyor · { hazir } · { ok: ["2:255/0", …] okunan kelimeler, pos: sıradaki } · { yanlis: { k: kelime, tur: "yanlis" | "atla" | "harf", n: kaçıncı kez, son: atlananın sonu, h, H: o kelimenin bütün harf hataları, ses: kişinin okuduğu, 16 kHz Int16 | null } } · { hatirlat: { k, n } }
-          · { goster: [kelimeler] } yazısı açılsın, ayrıntısı daha dinleniyor · { gec: k } üç kez olmayan kelime geçilir · { sessiz: { k: [hata] }, ses: { k: kişinin okuduğu } } · { yok: 1 } okunan yer bulunamadı · { hata } */
-if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.js?v=20270101im");
+          · { goster: [kelimeler] } yazısı açılsın, ayrıntısı daha dinleniyor · { gec: k } üç kez olmayan kelime geçilir · { sz: { k: kişinin o kelimeyi okuyuşu } } doğru okunan kelimeler · { sessiz: { k: [hata] }, ses: { k: kişinin okuduğu } } · { yok: 1 } okunan yer bulunamadı · { hata } */
+if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.js?v=20270101zc");
 (function (G) {
   "use strict";
   var C = typeof module !== "undefined" && module.exports ? require("./cekirdek.js") : G.HPOkuyus, HZ = 16000, KR = 160;
@@ -270,8 +270,19 @@ if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.j
       for (i = ic < 0 ? V.length - 1 : ic; i >= 0; i--) if (V[i].w < h.w) { o = i; break; }
       for (i = Math.max(ic, o) + 1; i < V.length; i++) if (V[i].w > s) { ar = i; break; }
       var b = o >= 0 ? V[o].t0 : ic >= 0 ? V[ic].t0 : D[0].w, e = h.tur === "atla" ? ar >= 0 ? V[ar].t1 : D[D.length - 1].s : ar >= 0 ? V[ar].t0 - 2400 : D[D.length - 1].s;   /* sonrakinin başı duyulmasın: harekesi ünsüzünden az önce başlar */
-      if (ic >= 0) e = Math.max(e, V[ic].t1); b = Math.max(off, Math.round(b) - 2400); e = Math.min(n, Math.round(e) + 4000); if (e - b > 96000) { if (h.tur === "yanlis" && ar < 0) b = Math.max(b, e - 96000); else e = b + 96000; } if (e - b < 3200) return null;
-      var y = x.subarray(b - off, e - off), t = .001, S = new Int16Array(y.length); for (i = 0; i < y.length; i++) t = Math.max(t, Math.abs(y[i])); t = Math.min(20, .85 / t); for (i = 0; i < y.length; i++) S[i] = y[i] * t * 32767; return S;
+      if (ic >= 0) e = Math.max(e, V[ic].t1); b = Math.max(off, Math.round(b) - 2400); e = Math.min(n, Math.round(e) + 4000); if (e - b > 96000) { if (h.tur === "yanlis" && ar < 0) b = Math.max(b, e - 96000); else e = b + 96000; } return kirp(b, e);
+    }
+    function kirp(b, e) {
+      if (e - b < 3200) return null; var i,
+        y = x.subarray(b - off, e - off), t = .001, S = new Int16Array(y.length); for (i = 0; i < y.length; i++) t = Math.max(t, Math.abs(y[i])); t = Math.min(20, .85 / t); for (i = 0; i < y.length; i++) S[i] = y[i] * t * 32767; return S;
+    }
+    /* yanlışı olmayan kelimeye dokununca çalınacak kendi okuyuşu (Kontrol modundaki gibi; 01.01.2027, kullanıcı istedi) */
+    var KSS = {};
+    function kelSes(z) {
+      var V = z.V, T = {}, var_ = false; V.forEach(function (v, i) {
+        if (!v.t0 || z.O.indexOf(v.w) < 0 || z.h && v.w >= z.h.w) return; var k = ad(v.w), s = V[i + 1]; if (KSS[k] && Math.abs(KSS[k] - v.t0) < 3200) return;
+        var b = Math.max(off, Math.round(v.t0) - 2400), e = Math.min(n, Math.round(Math.max(v.t1, s && s.t0 ? Math.min(s.t0 - 2400, v.t1 + 8000) : 0)) + 2400), S = kirp(b, Math.min(e, b + 64000)); if (S) { KSS[k] = v.t0; T[k] = S; var_ = true; }
+      }); if (var_) o.yolla({ sz: T });
     }
     /* birkaç nefestir okunan hiçbir yere uymuyor: başka bir yere geçilmiştir */
     function bilinmez() {
@@ -322,7 +333,7 @@ if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.j
     function uygula(z, p) {
       /* kelimeyi iki nefeste söylediyse parçaları tek tek tanınmaz (artik): hemen sonrasına geçince atlanmış sayılmaz */
       if (z.h && z.h.tur === "atla" && z.h.w === uc && artik > 1) { var kac = 0; for (var i0 = z.h.w; i0 <= z.h.son; i0++) kac += S.K[i0].n && !S.K[i0].ps ? 1 : 0; if (kac <= Math.ceil(artik / 3)) { for (i0 = z.h.w; i0 <= z.h.son; i0++) z.O.push(i0); z.pos = z.h.son + 1; z.h = null; } else do z.h.w++; while (!S.K[z.h.w].n || S.K[z.h.w].ps); }
-      emin = z.em || emin; benzer = z.AL; var Y = [], h = z.h; if (pos < 0) { basW = z.O.length ? z.O[0] : z.pos; }
+      kelSes(z); emin = z.em || emin; benzer = z.AL; var Y = [], h = z.h; if (pos < 0) { basW = z.O.length ? z.O[0] : z.pos; }
       var once = pos; pos = z.pos; if (h && h.tur !== "harf") pos = Math.min(pos, h.w);
       z.O.forEach(function (w) { if (h && w >= h.w) { delete olc[ad(w)]; delete ekb[ad(w)]; return; } for (var q = w; q >= 0 && (q === w || !S.K[q].n && !S.K[q].ps); q--) if (!duz[ad(q)]) { duz[ad(q)] = 1; Y.push(ad(q)); } });
       if (Y.length) { artik = 0; kal = []; serbest = false; bos = 0; if (Object.keys(duz).length > 14) emin = true; }
