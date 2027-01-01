@@ -45,7 +45,6 @@
     ayni: "Önceki okuyuşlarınızla aynı seviyede.",
     fazla: "Önceki okuyuşlarınızdan biraz fazla uyarı çıktı. Yeni yerler okurken bu tabiidir.",
     duzel: "Daha önce takıldığınız bazı yerleri bu defa düzgün okudunuz.",
-    bak: "Uyarı çıkan kelimeleri aşağıda görebilirsiniz.",
     son: "Program yanılabilir, imkân buldukça bir hocaya da okuyun. Allah kabul etsin."
   };
   var BIR = " bir iki üç dört beş altı yedi sekiz dokuz".split(" "), ON = " on yirmi otuz kırk".split(" ");
@@ -55,7 +54,7 @@
     if (M) return M; M = {}; var k;
     for (k in SOZ) M[k] = SOZ[k];
     M.n1 = "Yalnız bir yerde uyarı çıktı."; for (k = 2; k <= 40; k++) M["n" + k] = rakam(k) + " yerde uyarı çıktı.";
-    Object.keys(HRF).forEach(function (h, i) { M["h" + i] = "En çok " + HRF[h] + " harfinde takıldınız."; M["j" + i] = "Bir de " + HRF[h] + " harfine dikkat edin."; });
+    Object.keys(HRF).forEach(function (h, i) { M["h" + i] = "En çok " + HRF[h] + " harfinde takıldınız."; M["j" + i] = "Ayrıca " + HRF[h] + " harfine dikkat edin."; });
     for (k in CINS) { M["c-" + CINS[k][0]] = CINS[k][1]; M["d-" + CINS[k][0]] = CINS[k][2]; }
     return M;
   }
@@ -72,7 +71,7 @@
       if (T[0]) { ek(g(T[0], 0)); var c = CIK[T[0].harf]; if (c) L.push([String(c[0]), c[1]]); if (T[1]) ek(g(T[1], 1)); } else if (b.n > 2) ek("dagi");
     }
     if (b.on != null && b.bu != null && (b.n || b.on > .3)) ek(b.bu < b.on * .85 ? "az" : b.bu <= b.on * 1.15 + .2 ? "ayni" : "fazla");
-    if (b.dy) ek("duzel"); if (b.n) ek("bak"); ek("son"); return L;
+    if (b.dy) ek("duzel"); ek("son"); return L;
   }
 
   /* ---------- pencerede ---------- */
