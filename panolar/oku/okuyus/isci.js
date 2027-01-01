@@ -6,8 +6,8 @@
    Giden: { cn: { k: { "2:17/3": [bölümler] } okunan kelimeler ve hataları, h: { "2:17/3": [hatalar] }, a, b: ilk ve son ayet, g: kaç saniye geride } }.
    Kayıt durunca { kis: ekrandaki işaretlerin sonucu }: ekran son nefesi beklemeden açılır, { son } gelince tamamlanır (01.01.2027, kullanıcı sonucun çabuk çıkmasını istedi).
    Biten nefesler (KB) saklanır; kayıt bitince asıl kontrol { x, ay, on: 1 } onları yeniden dinlemez, onun için hemen çıkar. */
-importScripts("ort.js?v=1", "cekirdek.js?v=20270101zb");
-var C = self.HPOkuyus, otr = null, SUR = "20270101zb";   /* SUR: okuyus.js, isci.js ve cekirdek.js aynı sürüm olmalı; değişiklik yeni açılmışken birinin eskisi gelebiliyor */
+importScripts("ort.js?v=1", "cekirdek.js?v=20270101zc");
+var C = self.HPOkuyus, otr = null, SUR = "20270101zc";   /* SUR: okuyus.js, isci.js ve cekirdek.js aynı sürüm olmalı; değişiklik yeni açılmışken birinin eskisi gelebiliyor */
 function bitir(z, O) { yeniYr = null; YR.forEach(function (y) { y.kapat(); }); YR = [];   /* bellek boşalsın */ if (O && !(z.uyum >= .6)) z.duy = O.map(function (p) { return p.d.map(function (y) { return y[0]; }).join(""); }).join(" ").slice(0, 160); postMessage({ son: z, s: C.S === SUR ? SUR : "" }); }
 function al(ad, boy, bas, pay) {   /* büyük dosyalar bir kez iner, telefonda durur */
   var kap = self.caches ? caches.open("hp-okuyus").catch(function () { return null; }) : Promise.resolve(null);
