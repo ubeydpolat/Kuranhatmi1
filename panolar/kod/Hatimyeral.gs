@@ -1326,6 +1326,7 @@ const HatimYerAl = (function () {
     if (b.op === 'talepOturum') return oturum_(b);   /* herkese açık: okuma uygulaması açıkken aralıklarla ve kapanınca */
     if (b.op === 'talepAksaklik') return aksaklik_(b);   /* herkese açık: okuma uygulaması ☰ Menü → Aksaklık bildir */
     if (b.op === 'talepHata') return hataAl_(b);   /* herkese açık: sayfada çıkan program hatası, isimsiz (oku/hata.js) */
+    if (b.op === 'talepKullanim') return kullanimAl_(b);   /* herkese açık: isimsiz günlük kullanım sayıları (oku/kullanim.js) */
     if (b.op === 'talepZil') return zil_(b.no, b.is);   /* herkese açık: bekleyen haberi hemen aldırır */
     if (/^talepPush/.test(b.op)) return b.op === 'talepPushDene' ? (sifreDogru_(b.k) ? { kod: pushGonder_(String(b.e || '-')) } : { error: 'auth' }) : push_(b);
     if (!sifreDogru_(b.k)) return { error: 'auth' };
@@ -1412,6 +1413,27 @@ const HatimYerAl = (function () {
       L = L.filter(h => t - h.son < 30 * 864e5).sort((p, q) => q.son - p.son).slice(0, 100);
       if (f) f.setContent(JSON.stringify(L)); else f = klasor_().createFile(HATA_DOSYA, JSON.stringify(L), 'application/json');
       props_().setProperty('dosya_hatakayit', f.getId());
+      return { ok: true };
+    });
+  }
+  /* İsimsiz kullanım sayıları (oku/kullanim.js): telefon, biten günün toplamını bir kez gönderir; isim, telefon, cihaz numarası gelmez ve yazılmaz.
+     kullanim.json: { "2027-01-02": { _: gönderen telefon sayısı, "s.oku": [kaç telefon, kaç kez], … } }. 120 gün saklanır. Saatte en çok 200 gönderim alınır.
+     Haftalık rapor buradan çıkar (kod/kullanim-rapor.py). */
+  const KULLANIM_DOSYA = 'kullanim.json';
+  function kullanimAl_(b) {
+    const g = String(b.g || ''), V = b.v, simdi = Date.now(), t = /^\d{4}-\d{2}-\d{2}$/.test(g) ? Date.parse(g) : NaN;
+    if (!(t > simdi - 9 * 864e5) || !(t < simdi + 864e5) || !V || typeof V !== 'object') return { ok: true };
+    const A = Object.keys(V).filter(k => /^[sdkybt]\.[a-z][a-z-]{1,30}$/.test(k) && +V[k] > 0).slice(0, 80); if (!A.length) return { ok: true };
+    const c = CacheService.getScriptCache(), ck = 'kul_' + Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyyMMddHH'), n = +(c.get(ck) || 0);
+    if (n >= 200) return { ok: true }; c.put(ck, String(n + 1), 3700);
+    return IC.kilitle_(() => {
+      let f = dosya_('dosya_kullanim', KULLANIM_DOSYA), M = {};
+      if (f) { M = JSON.parse(f.getBlob().getDataAsString('UTF-8') || '{}'); if (!M || typeof M !== 'object' || Array.isArray(M)) throw new Error('Kullanım dosyası bozuk'); }   /* okunamazsa üstüne boş yazılmaz */
+      const G = M[g] = M[g] || { _: 0 }; G._++;
+      A.forEach(k => { const x = G[k] || [0, 0]; G[k] = [x[0] + 1, Math.round((x[1] + Math.min(+V[k], 1440)) * 10) / 10]; });
+      Object.keys(M).forEach(x => { if (!(Date.parse(x) > simdi - 120 * 864e5)) delete M[x]; });
+      if (f) f.setContent(JSON.stringify(M)); else f = klasor_().createFile(KULLANIM_DOSYA, JSON.stringify(M), 'application/json');
+      props_().setProperty('dosya_kullanim', f.getId());
       return { ok: true };
     });
   }
@@ -3323,7 +3345,7 @@ const HatimYerAl = (function () {
     return { ok: true, sonuc: sonuc };
   }
 
-  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepKendiSes', 'talepManaSes', 'talepZil', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'duyuruAnahtar', 'duyuruKayit', 'duyuruSil', 'duyuruPush', 'duyuruGor', 'duyuruGiden', 'duyuruYaz', 'duyuruSesBas', 'duyuruSesParca', 'duyuruSesBit', 'duyuruSesAl', 'duyuruSesSil', 'duyuruYazisma', 'duyuruYazGor', 'duyuruYazSil', 'duyuruIsaretHak', 'duyuruGeriAl', 'duyuruHal', 'duyuruKisiler', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'sinifDavet', 'sinifListe', 'sinifYonetSil', 'sinifKur', 'sinifBak', 'sinifKatil', 'sinifTalebe', 'sinifAyril', 'sinifGonderi', 'sinifGonderiSil', 'sinifSesBas', 'sinifSesParca', 'sinifSesBit', 'sinifSesAl', 'sinifHoca', 'sinifKapat', 'sinifLink', 'sinifKabul', 'sinifCikar', 'sinifOdev', 'sinifOdevSil', 'sinifKarne', 'sinifDersler', 'sinifEkle', 'sinifAd', 'sinifYer', 'sinifDuzen', 'sinifTatil', 'sinifIsaret', 'sinifHedef', 'sinifTakdir', 'sinifDegerlendir', 'yedekYaz', 'yedekOku', 'yedekSil', 'sahsiYaz', 'sahsiSil', 'sahsiListe', 'anaIsaret', 'hatimBilgi', 'acikYer', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
+  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepKullanim', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepKendiSes', 'talepManaSes', 'talepZil', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'duyuruAnahtar', 'duyuruKayit', 'duyuruSil', 'duyuruPush', 'duyuruGor', 'duyuruGiden', 'duyuruYaz', 'duyuruSesBas', 'duyuruSesParca', 'duyuruSesBit', 'duyuruSesAl', 'duyuruSesSil', 'duyuruYazisma', 'duyuruYazGor', 'duyuruYazSil', 'duyuruIsaretHak', 'duyuruGeriAl', 'duyuruHal', 'duyuruKisiler', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'sinifDavet', 'sinifListe', 'sinifYonetSil', 'sinifKur', 'sinifBak', 'sinifKatil', 'sinifTalebe', 'sinifAyril', 'sinifGonderi', 'sinifGonderiSil', 'sinifSesBas', 'sinifSesParca', 'sinifSesBit', 'sinifSesAl', 'sinifHoca', 'sinifKapat', 'sinifLink', 'sinifKabul', 'sinifCikar', 'sinifOdev', 'sinifOdevSil', 'sinifKarne', 'sinifDersler', 'sinifEkle', 'sinifAd', 'sinifYer', 'sinifDuzen', 'sinifTatil', 'sinifIsaret', 'sinifHedef', 'sinifTakdir', 'sinifDegerlendir', 'yedekYaz', 'yedekOku', 'yedekSil', 'sahsiYaz', 'sahsiSil', 'sahsiListe', 'anaIsaret', 'hatimBilgi', 'acikYer', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
@@ -3815,7 +3837,7 @@ const HatimYerAl = (function () {
   }
   /* Mubarekhatim kendi kilidi içindeyken çağırır */
   function bildirKilitli(konu, metin, kayit) { kilitD++; try { bildir_(konu, metin, kayit); } finally { kilitD--; } }
-  return { ISLEMLER: ISLEMLER, islem: islem, bildir: bildirKilitli, tekSeferlik: function () { tekSeferlik_(IC); try { kuyruk_(); } catch (e) {} try { isteyeneAl_(IC); } catch (e) {} try { onayTemizle_(); } catch (e) {} try { duyuruTopla_(); } catch (e) {} try { yenilikKuyruk_(); } catch (e) {} try { hataEski_(); } catch (e) {} try { maliyeFiyat_(); } catch (e) {} try { maliyeFirsat_(); } catch (e) {} try { denetim_(IC); } catch (e) {} try { gencKapat_(); } catch (e) {} try { aileTemizle_(); } catch (e) {} try { sesTemizle_(); } catch (e) {} try { sinifTemizle_(); } catch (e) {} }, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { maliyeFirsat_, yedek_, hataAl_, hataEski_, hataTemiz_, aile_, aileTemizle_, genc_, gencKapat_, okumaIsaret_, kuyruk_, yenilikKuyruk_, okuAyar_, pushAnahtar_, pushImza_, pushGonder_, push_, bildir_, al_, teklif_, sorumluIslem_, grupMi, hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, isteyeneAl_, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_, eksikYerler_, denetim_, yerNo_ } };
+  return { ISLEMLER: ISLEMLER, islem: islem, bildir: bildirKilitli, tekSeferlik: function () { tekSeferlik_(IC); try { kuyruk_(); } catch (e) {} try { isteyeneAl_(IC); } catch (e) {} try { onayTemizle_(); } catch (e) {} try { duyuruTopla_(); } catch (e) {} try { yenilikKuyruk_(); } catch (e) {} try { hataEski_(); } catch (e) {} try { maliyeFiyat_(); } catch (e) {} try { maliyeFirsat_(); } catch (e) {} try { denetim_(IC); } catch (e) {} try { gencKapat_(); } catch (e) {} try { aileTemizle_(); } catch (e) {} try { sesTemizle_(); } catch (e) {} try { sinifTemizle_(); } catch (e) {} }, ayTakvimCalis: ayTakvimCalis, hfTakvimCalis: hfTakvimCalis, _test: { kullanimAl_, maliyeFirsat_, yedek_, hataAl_, hataEski_, hataTemiz_, aile_, aileTemizle_, genc_, gencKapat_, okumaIsaret_, kuyruk_, yenilikKuyruk_, okuAyar_, pushAnahtar_, pushImza_, pushGonder_, push_, bildir_, al_, teklif_, sorumluIslem_, grupMi, hedefNo_, hedefKol_, kuranIlkB, kuranIste_, hfCuz_, hfGecis_, hfQ_, hfIlk, hfIste_, kuranIlk, ucDolu, isteyeneAl_, ucSayfaTeklif, ucSayfaDagit, ucSureTeklif, ucBosCuzler, ucOkumaQ, cevIlk, kuranQ_, cevsenQ_, telKod, etiket, adTemiz, kisi_, kuranKaydir_, cevsenKaydir_, benimMi_, yerlerim_, birak_, eksikYerler_, denetim_, yerNo_ } };
 })();
 /* 30 Gün Hatmi takvimlerini yazan zamanlayıcının çağırdığı fonksiyon (elle de çalıştırılabilir) */
 function ayTakvimDevam() { Logger.log(JSON.stringify(HatimYerAl.ayTakvimCalis())); }
