@@ -64,7 +64,7 @@ const sunucu = http.createServer((q, r) => {
   r.writeHead(200, { "content-type": TUR[path.extname(p).slice(1)] || "application/octet-stream" }); fs.createReadStream(p).pipe(r);
 });
 const kitaplar = fs.readdirSync(path.join(PAN, "risale-oku/veri")).filter(f => /^[a-z]+\.json$/.test(f)).map(f => "risale-oku/?k=" + f.slice(0, -5));
-const AC = ["", "oku/", "vakit/", "uygulama/", "gizlilik/", "hoca-kayit/", "kendi-sesim/", "sinif/", "hesaplar/", "evrad/", "evrad/hizb/", "evrad/tesbihat/", "evrad/cevsen/", "risale-oku/"].concat(["yasin", "sabah", "ogle", "ikindi", "aksam", "yatsi", "dualar"].map(t => "kuran-oku/?iz=serbest&ts=" + t)).concat(kitaplar, Array.from({ length: 30 }, (_, i) => "kuran-oku/?c=" + (i + 1)));
+const AC = ["", "oku/", "vakit/", "uygulama/", "gizlilik/", "hoca-kayit/", "kendi-sesim/", "sinif/", "hesaplar/", "evrad/", "evrad/hizb/", "evrad/tesbihat/", "evrad/cevsen/", "risale-oku/"].concat(["yasin", "sabah", "ogle", "ikindi", "aksam", "yatsi", "dualar"].map(t => "kuran-oku/?iz=serbest&ts=" + t)).concat("kuran-oku/?iz=serbest&hk=2", kitaplar, Array.from({ length: 30 }, (_, i) => "kuran-oku/?c=" + (i + 1)));
 const PANO = ["", "kuran/", "ucaylar/", "cevsen/", "ortak/", "mubarek/"];   /* yönetici panoları: önce veri gelmeden, sonra ornek.js'in uydurma verisiyle dolu açılır */
 const YONETICI = ["risale-oku/?k=sozler", "risale-oku/?k=ossozler", "kuran-oku/?c=1", "kuran-oku/?iz=serbest&ts=sabah", "evrad/hizb/"];   /* yönetici olarak açılan kitap sayfaları: Mesajlar ve Claude penceresi (yonetDene) */
 const BAS = ["oku/", "risale-oku/?k=sozler", "kuran-oku/?c=1", "evrad/", "evrad/hizb/", "kuran-oku/?iz=serbest&ts=sabah", "evrad/cevsen/", "kuran-oku/?iz=serbest&hz=3"];
@@ -179,6 +179,7 @@ async function sayfa(b, dev, adres, o) {
     await g.goto(TABAN + adres, { waitUntil: "load", timeout: 40000 }); await g.waitForTimeout(o.bekle || 1500);
     const d = await g.evaluate(() => ({ n: document.body.innerText.trim().length, w: document.documentElement.scrollWidth - innerWidth }));
     if (d.n < 10) sorun(yer, "sayfa boş açıldı"); if (d.w > 4) sorun(yer, "sayfa yana taşıyor (" + d.w + " piksel)");
+    if (/[?&]hk=/.test(adres) && !(await g.evaluate(() => !!(window.koDinle && document.querySelector("#okKon .dnB"))))) sorun(yer, "Hizbü'l-Kur'an'da Dinle düğmesi yok");
     if (/risale-oku\/\?k=|kuran-oku/.test(adres) && d.n < 3000) sorun(yer, "kitabın yazısı gelmedi (" + d.n + " harf)");
     if (/risale-oku\/\?k=(os)?sozler$/.test(adres) && !o.pano) {   /* Renkli satır açılınca şerit gerçekten görünüyor mu (28.12.2026: "açıldı" yazıyor, şeridin eni 0 kalıyordu) */
       await g.evaluate(() => rkRenkSatir.cevir()); await g.waitForTimeout(1000);
