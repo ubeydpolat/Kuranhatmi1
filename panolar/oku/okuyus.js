@@ -21,7 +21,11 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
+<<<<<<< HEAD
   var KOK = new URL("./", document.currentScript.src).href, V = "20270101k8", SS = "20270101k3", VS = "20261229b", VA = "20270101a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+=======
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270101m1", SS = "20270101k3", VS = "20261229b", VA = "20261231a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+>>>>>>> origin/main
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
@@ -410,6 +414,8 @@
     p.innerHTML = '<div class="kutu" role="dialog" aria-label="Okuyuş kontrolü"><button type="button" class="kp" aria-label="Kapat">✕</button><h3>Okuyuş kontrolü</h3><div class="sv" role="group" aria-label="Bölüm">' + SV.map(function (s, i) { return '<button type="button" data-s="' + (i + 1) + '">' + s[0] + "<b></b></button>"; }).join("") + "</div>" + usulHtml() + '<p class="sa"></p><div class="ic"></div></div>';
     var ic = p.querySelector(".ic");
     function kapat() { bitti = true; if (isci && !sonuc) { isci.terminate(); isci = null; } sus(); Object.keys(PU).forEach(function (k) { PU[k].then(URL.revokeObjectURL, function () {}); }); PU = {}; if (tekUrl) URL.revokeObjectURL(tekUrl); p.remove(); if (UST) UST.kapat(); }
+    /* uygulamadan çıkılırken açık olan yer (seskayit.js: izYaz); dönünce o.don ile aynı yerden açılır */
+    p.on = o.on; p.yer = function () { var k = ic.querySelector(".ac"), h = k && !k.hidden && adim; return { e: ev, h: h ? [h.v, h.i, h.sv, h.tur, h.y] : null }; };
     p.kapat = kapat;   /* geri tuşu da bununla kapatır: ses ve mikrofon açık kalmasın */
     p.addEventListener("click", function (e) { e.stopPropagation(); if (e.target.closest(".kp")) kapat(); });
     ["touchstart", "touchmove", "touchend", "pointerdown"].forEach(function (t) { p.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
@@ -560,7 +566,12 @@
           if (t === "rapor") raporAc(); else if (t === "goster") anlatTek(0); else if (t === "ac") evre(""); else if (t === "don" && (n || sonuc.kis)) evre("okKck"); else { kapat(); if (t === "hoca" || t === "pay") o[t](); }
         };
       }
-      boyaY(); if (!ilkY) { ilkY = true; if (o.on) evre("okS3"); else if (sirali()[0]) setTimeout(function () { if (!bitti && UST && !anlatan && (ic.querySelector(".ac") || {}).hidden) anlatTek(0); }, 500); }
+      boyaY(); if (!ilkY) { ilkY = true; if (o.don) setTimeout(donY, 0); else if (o.on) evre("okS3"); else if (sirali()[0]) setTimeout(function () { if (!bitti && UST && !anlatan && (ic.querySelector(".ac") || {}).hidden) anlatTek(0); }, 500); }
+    }
+    /* yarıda kalan sonuca dönüş: açık kelimenin kutusu açılır, ses kendiliğinden başlamaz */
+    function donY() {
+      var D = o.don; if (bitti) return; evre(D.e || ""); if (!D.h) return; var h = sonuc.hata.filter(function (h) { return acik(h.sv) && [h.v, h.i, h.sv, h.tur, h.y].join() === D.h.join(); })[0]; if (!h) return;
+      if (h.sv !== sv) { sv = h.sv; seviye(); goster(); } adim = h; [].forEach.call(ic.querySelectorAll(".mt button"), function (b) { if (b.dataset.k === h.v + "/" + h.i) b.click(); });
     }
     /* öbür kelimeye dokunulduysa hatanın yazıldığı kelime */
     function asil(k, sec) { var A = sonuc.hata.filter(sec); if (A.some(function (h) { return h.v + "/" + h.i === k; })) return k; var h = A.filter(function (h) { return h.bag && h.v + "/" + (h.i + h.bag) === k; })[0]; return h ? h.v + "/" + h.i : k; }
