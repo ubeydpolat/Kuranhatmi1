@@ -24,7 +24,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <script src="../oku/gunyaz.js?v=20261227a"></script>
 <script src="../oku/gunbol.js?v=20261231a"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
-<script src="../oku/bolumserit.js?v=20270101c"></script>
+<script src="../oku/bolumserit.js?v=20270101d"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000"><style>/* Telefonun saat çubuğunun arkası her sayfada siyah; sayfa çubuğun altına uzanan telefonda da */html::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#000;z-index:2147483647;pointer-events:none}</style>
@@ -4489,11 +4489,11 @@ HPTon.uygula();
     addEventListener("resize", function () { if (hz.classList.contains("acik")) yerlestir(); });
     tut.addEventListener("touchstart", function (e) {
       e.preventDefault(); clearTimeout(gizle);
-      ilkY = e.touches[0].clientY; gezdi = 0; var py = ilkY - hz.getBoundingClientRect().top - parseFloat(tut.style.top); if (window.HPSerit) HPSerit.tut(ilkY, py); oynadi = false; gez = butun();
+      ilkY = e.touches[0].clientY; gezdi = 0; var py = ilkY - hz.getBoundingClientRect().top - parseFloat(tut.style.top); if (window.HPSerit) HPSerit.tut(ilkY, py, hz.getBoundingClientRect().top + 27, hz.clientHeight - 54); oynadi = false; gez = butun();
       if (!gez) yerL = yerListesi();
       surukle = true; hz.classList.add("surukle"); git(ilkY - py);
     }, { passive: false });
-    tut.addEventListener("touchmove", function (e) { e.preventDefault(); if (!surukle) return; var y = e.touches[0].clientY; if (Math.abs(y - ilkY) > 3) oynadi = true; if (oynadi) git(window.HPSerit ? HPSerit.cek(y) : y); }, { passive: false });
+    tut.addEventListener("touchmove", function (e) { e.preventDefault(); if (!surukle) return; var y = e.touches[0].clientY; if (Math.abs(y - ilkY) > 3) oynadi = true; if (!oynadi) return; if (!window.HPSerit) return git(y); var c = HPSerit.cek(y); git(c.d); tut.style.top = bal.style.top = c.t - hz.getBoundingClientRect().top + "px"; }, { passive: false });
     var ilkY = 0, oynadi = false, gez = false, gezdi = 0;   /* gez: bu tutuşta bütün Kur'an geziliyor */
     function birak() {
       if (!surukle) return; surukle = false; hz.classList.remove("surukle"); if (window.HPSerit) HPSerit.gizle();

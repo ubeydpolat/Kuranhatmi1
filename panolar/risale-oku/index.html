@@ -15,7 +15,7 @@
 <script src="../oku/arka.js?v=20261226a"></script>
 <script src="../oku/silsor.js?v=20261230a"></script>
 <script src="../oku/bolum.js?v=20261226a"></script>
-<script src="../oku/bolumserit.js?v=20270101c"></script>
+<script src="../oku/bolumserit.js?v=20270101d"></script>
 <script src="../oku/ara.js?v=20270101zc"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
 <script src="lugat.js?v=20261227a"></script>
@@ -1942,8 +1942,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     window.hizliGoster = function () { goster(); };
     window.hizliGizle = function () { if (!surukle) { clearTimeout(gizle); hz.classList.remove("acik"); } };
     addEventListener("resize", function () { if (hz.classList.contains("acik")) yerlestir(); });
-    tut.addEventListener("touchstart", function (e) { e.preventDefault(); surukle = true; clearTimeout(gizle); hz.classList.add("surukle"); gezdi = 0; ilkY = e.touches[0].clientY; var py = ilkY - hz.getBoundingClientRect().top - parseFloat(tut.style.top); if (window.HPSerit) HPSerit.tut(ilkY, py); oynadi = false; git(ilkY - py); }, { passive: false });
-    tut.addEventListener("touchmove", function (e) { e.preventDefault(); if (!surukle) return; var y = e.touches[0].clientY; if (Math.abs(y - ilkY) > 3) oynadi = true; if (oynadi) git(window.HPSerit ? HPSerit.cek(y) : y); }, { passive: false });
+    tut.addEventListener("touchstart", function (e) { e.preventDefault(); surukle = true; clearTimeout(gizle); hz.classList.add("surukle"); gezdi = 0; ilkY = e.touches[0].clientY; var py = ilkY - hz.getBoundingClientRect().top - parseFloat(tut.style.top); if (window.HPSerit) HPSerit.tut(ilkY, py, hz.getBoundingClientRect().top + 27, hz.clientHeight - 54); oynadi = false; git(ilkY - py); }, { passive: false });
+    tut.addEventListener("touchmove", function (e) { e.preventDefault(); if (!surukle) return; var y = e.touches[0].clientY; if (Math.abs(y - ilkY) > 3) oynadi = true; if (!oynadi) return; if (!window.HPSerit) return git(y); var c = HPSerit.cek(y); git(c.d); tut.style.top = bal.style.top = c.t - hz.getBoundingClientRect().top + "px"; }, { passive: false });
     var oynadi = false;
     function birak() { if (!surukle) return; surukle = false; hz.classList.remove("surukle"); if (window.HPSerit) HPSerit.gizle(); if (oynadi && gezdi && window.rkSayfaya) rkSayfaya(gezdi);
       goster(); }

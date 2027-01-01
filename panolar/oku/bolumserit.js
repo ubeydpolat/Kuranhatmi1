@@ -1,8 +1,9 @@
 /* Kaydırma çubuğu (⇅) sürüklenirken akan isimler; Risale (risale-oku) ile Kur'an (kuran-oku) ortak kullanır. Hıza göre üç kademe:
    hızlı çekince yalnız ana bölümler (söz, cüz), yavaşlayınca altında alt bölümler (makam, hizip), daha da yavaşlayınca ya da durunca sayfalar.
-   Ortadaki isim altın çerçevede büyür, geçen küçülür. Yavaş çekişte çubuk parmaktan ağır yürür ki sayfa tek tek seçilebilsin.
+   Ortadaki isim altın çerçevede büyür, geçen küçülür. Tutamak hep parmağın altındadır; yalnız yavaş çekişte sayfalar ağır ilerler ki tek tek seçilebilsin.
    HPSerit.goster({ L, S, v, sayfa, ust, boy, tek }) → liste yoksa false (sayfa eski balonu gösterir) · HPSerit.gizle()
-   HPSerit.tut(y, pay): çubuk tutuldu (pay: parmağın tutamağın ortasına uzaklığı) · HPSerit.cek(y) → tutamağın ortasının olacağı yer
+   HPSerit.tut(y, pay, bas, boy): çubuk tutuldu (pay: parmağın tutamağın ortasına uzaklığı; bas, boy: tutamağın gezdiği yol, px)
+   HPSerit.cek(y) → { t: tutamağın ortası, d: gösterilecek yerin çubuktaki karşılığı }
    L: [{ a: başladığı yer, ad, alt: [{ a, ad }] }] (boş olabilir: yalnız sayfalar akar); S: sayfalar [{ a, ad }]; hepsi a'ya göre sıralı.
    v: bulunulan yer (aynı ölçüde); ust: şeridin başlayacağı yer, boy: çubuğun yürüdüğü uzunluk (px); tek: arkadaki yazı hiç görünmesin.
    Bölüm değişince hafif titrer (Ayarlar → Düğme titreşimi kapalıysa titremez). */
@@ -32,24 +33,25 @@
   try { sakin = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
 
   /* ---------- hız ve kademe: 0 hızlı (ana bölüm), 1 orta (alt bölüm), 2 yavaş (sayfa) ---------- */
-  var H = { y: 0, t: 0, hiz: 0, pay: 0, pay0: 0, kad: 2, yav: 0 };
+  var H = { y: 0, t: 0, hiz: 0, pay: 0, fark: 0, bas: 0, boy: 1, kad: 2, yav: 0 };   /* fark: yavaş çekişte yerin parmaktan geride kaldığı uzaklık */
   function kademe() {
     var z = performance.now(), h = z - H.t > 50 ? H.hiz * Math.exp(-(z - H.t - 50) / 90) : H.hiz;   /* parmak durunca yeni haber gelmez: hız söner */
-    var k = h > (H.kad ? 480 : 330) ? 0 : h > (H.kad > 1 ? 150 : 85) ? 1 : 2;
+    var k = h > (H.kad ? 230 : 150) ? 0 : h > (H.kad > 1 ? 95 : 60) ? 1 : 2;
     if (k <= H.kad) { H.kad = k; H.yav = 0; }
     else if (!H.yav) H.yav = z;
     else if (z - H.yav > 110) { H.kad++; H.yav = 0; }   /* kısa duraksamada alt kademe açılıp kapanmasın; kademe kademe inilir */
     return H.kad;
   }
-  function tut(y, pay) { H = { y: y, t: performance.now(), hiz: 0, pay: pay, pay0: pay, kad: 2, yav: 0 }; }
+  function tut(y, pay, bas, boy) { H = { y: y, t: performance.now(), hiz: 0, pay: pay, fark: 0, bas: bas, boy: boy, kad: 2, yav: 0 }; }
   function cek(y) {
     var z = performance.now(), dy = y - H.y, dt = z - H.t;
-    if (dt > 0) { H.hiz += (Math.abs(dy) / Math.max(dt, 4) * 1000 - H.hiz) * (1 - Math.exp(-dt / 45)); H.y = y; H.t = z; }
-    else H.y = y;
-    var k = kademe(), sp = D && D.S.length ? D.boy / D.S.length : 99, oran = k === 2 ? Math.min(1, sp / 8) : k === 1 ? Math.min(1, sp / 2.4) : 1;
-    if (oran < 1) H.pay += dy * (1 - oran);
-    else { var f = H.pay0 - H.pay, en = Math.abs(dy) * .35; H.pay += Math.max(-en, Math.min(en, f)); }   /* hızlanınca tutamak yeniden parmağın altına gelir */
-    return y - H.pay;
+    if (dt > 0) { H.hiz += (Math.abs(dy) / Math.max(dt, 4) * 1000 - H.hiz) * (1 - Math.exp(-dt / 45)); H.t = z; }
+    H.y = y;
+    var oran = D && D.S.length ? Math.min(1, D.boy / D.S.length / 8) : 1;
+    if (kademe() === 2) H.fark += dy * (1 - oran);
+    else { var en = Math.abs(dy) * .35; H.fark -= Math.max(-en, Math.min(en, H.fark)); }   /* hızlanınca yer yeniden parmağa yetişir */
+    var t = Math.max(H.bas, Math.min(H.bas + H.boy, y - H.pay)), uc = H.fark > 0 ? H.bas + H.boy - t : t - H.bas;
+    return { t: t, d: t - H.fark * Math.max(0, Math.min(1, uc / 40)) };   /* çubuğun ucuna varınca kitabın da ucuna varılır */
   }
 
   /* teker: yazıları döner sırayla kullanılan 9 satır; c: ortadaki yer (kesirli), y / k / o: yeri, boyu, görünürlüğü (hedefleri hy, hk, ho) */
