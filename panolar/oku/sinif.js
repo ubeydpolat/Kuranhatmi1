@@ -54,7 +54,7 @@
         if (L.length) h = "<b>" + (L.length > 1 ? L.length + " ödeviniz var" : L[0][1] === 2 ? "Ödevi yeniden okuyun" : "Ödeviniz var") + "</b><small>" + esc(L[0][0].y) + " · son gün " + gunYaz(L[0][0].g) + "</small>"; }
       if (!h && LSg("hp_sinif_ana") === "1" && (X.var_() || LSg("hp_key"))) { var hs = J("hp_sinif_h", [])[0], ts = J("hp_sinif_t", [])[0]; h = "<b>Hafızlık</b><small>" + (hs ? esc(hs.ad) + " · dersler ve çizelge" : ts ? esc(ts.ad) + " · ödevlerim" : "Hoca ve talebe") + "</small>"; }
       if (!h || window.HP_PANO_ONIZ) { if (e) e.remove(); return; } if (e && e._h === h && e.isConnected) return; if (e) e.remove();
-      e = document.createElement("button"); e.id = "sinifSat"; e.type = "button"; e._h = h; e.innerHTML = '<span aria-hidden="true" style="flex:none;font-size:1.4rem">🎓</span><span>' + h + "</span><i>›</i>"; e.onclick = X.ac; ANA.insertBefore(e, ANA.firstChild);
+      e = document.createElement("button"); e.id = "sinifSat"; e.type = "button"; e._h = h; e.innerHTML = '<span aria-hidden="true" style="flex:none;display:flex">' + (window.HPSimge ? HPSimge("🎓") : "") + '</span><span>' + h + "</span><i>›</i>"; e.onclick = X.ac; ANA.insertBefore(e, ANA.firstChild);
     };
     var bak = function () {
       ciz(); if (window.HP_PANO_ONIZ || !X.var_()) return; var S = J("hp_sinif_o", {}), eski = function (s) { return Date.now() - ((S[s] || {}).z || 0) > 6e5; };
