@@ -16,8 +16,8 @@
   function post(b) { return X.post(b).then(function (j) { if (!j || j.error || j.yok) throw hataY(j); return j; }, function () { throw KOPTU; }); }
   function ben(b) { return post(Object.assign({ s: H.s, a: H.a }, H.n ? { n: H.n } : {}, b)); }
   function yaz(b, alt, h) { if (kapa) { var k = kapa; kapa = null; k(); } bas.innerHTML = esc(b) + (alt ? "<small>" + esc(alt) + "</small>" : ""); ic.innerHTML = h; scrollTo(0, 0); }
-  function bekle(b) { yaz(b || "Hoca ve talebe", "", '<p class="or" role="status">Açılıyor…</p>'); }
-  function olmadi(t, f) { yaz("Hoca ve talebe", "", '<p class="or" role="alert">' + esc(typeof t === "string" ? t : KOPTU) + '</p><button type="button" class="an">Yeniden dene</button>'); ic.querySelector("button").onclick = f; }
+  function bekle(b) { yaz(b || "Hafızlık", b ? "" : "Hoca ve talebe", '<p class="or" role="status">Açılıyor…</p>'); }
+  function olmadi(t, f) { yaz("Hafızlık", "Hoca ve talebe", '<p class="or" role="alert">' + esc(typeof t === "string" ? t : KOPTU) + '</p><button type="button" class="an">Yeniden dene</button>'); ic.querySelector("button").onclick = f; }
   function dn(y, f, s) { var b = document.createElement("button"); b.type = "button"; b.className = s == null ? "an" : s; b.innerHTML = y; b.onclick = f; return b; }
   function ekle() { [].forEach.call(arguments, function (e) { if (e) ic.appendChild(e); }); }
   function html(h) { ic.insertAdjacentHTML("beforeend", h); return ic.lastElementChild; }
@@ -44,7 +44,7 @@
     L.forEach(function (x) { var b = dn(esc(x.ad), function () { H = x; anaEkran(); }, ""); b.setAttribute("aria-pressed", x.s === H.s && x.rol === H.rol); d.appendChild(b); }); ic.insertBefore(d, ic.firstChild);
   }
   function bosEkran() {
-    yaz("Hoca ve talebe", "", (KEY ? "" : "<p>Hocanız size bir bağlantı gönderdiyse ona dokunmanız yeter. Uygulama kendiliğinden açılmadıysa bağlantıyı buraya yapıştırın.</p>") + '<label class="al">Bağlantı<input id="yp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…"></label><p class="ht" role="alert"></p>');
+    yaz("Hafızlık", "Hoca ve talebe", (KEY ? "" : "<p>Hocanız size bir bağlantı gönderdiyse ona dokunmanız yeter. Uygulama kendiliğinden açılmadıysa bağlantıyı buraya yapıştırın.</p>") + '<label class="al">Bağlantı<input id="yp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…"></label><p class="ht" role="alert"></p>');
     ekle(dn("Devam", function () { var m = /[?&](k|d)=([\w.]+)/.exec(document.getElementById("yp").value); if (!m) return hata("Bağlantı eksik görünüyor. Tamamını kopyalayıp yapıştırın."); if (m[1] === "k") katil(m[2]); else kurEkran(m[2]); })); yonetici();
   }
 
