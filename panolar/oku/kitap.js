@@ -100,7 +100,7 @@
     d.innerHTML = '<div class="kpBas"><button type="button" aria-label="Geri"><svg viewBox="0 0 26 22" width="22" height="19" style="vertical-align:middle" aria-hidden="true"><path d="M1.5 11 11 2v5.5h13.5v7H11V20z" fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.4" stroke-linejoin="round"/></svg></button><b>' + esc(baslik) + '</b></div><div class="kpIc"></div>';
     if (yeniden) d.style.animation = "none";   /* okumadan dönüşte menü yeniden çizilirken kayarak gelmez (ekran sendelemesin) */
     var k = d.querySelector(".kpIc"); if (typeof ic === "string") k.innerHTML = ic; else if (ic) k.appendChild(ic);
-    document.body.appendChild(d); yigin.push(d); document.documentElement.style.overflow = "hidden"; document.documentElement.classList.remove("kDon");
+    document.body.appendChild(d); yigin.push(d); if (!yeniden && window.HPAcilis) HPAcilis.buyut(d); document.documentElement.style.overflow = "hidden"; document.documentElement.classList.remove("kDon");
     if (!yeniden) {   /* alttaki ekranın bilgisi (ky: kayıtsız bölüm) korunur: okumadan dönünce ana ekran araya girmez */
       var s = {}, o = history.state; if (o && typeof o === "object") for (var n in o) s[n] = o[n];
       delete s.kor; s.kp = yigin.length; try { history.pushState(s, ""); } catch (e) {}
@@ -108,7 +108,7 @@
     d.querySelector(".kpBas button").onclick = function () { history.back(); };
     return k;
   }
-  function kapat() { var d = yigin.pop(); if (d) d.remove(); if (yigin.length < taban) { taban = yigin.length; aktif = taban ? yigin[taban - 1].ad || "evrad" : ""; } if (!yigin.length) document.documentElement.style.overflow = ""; }
+  function kapat() { var d = yigin.pop(); if (d && !(!bekleyen && window.HPAcilis && HPAcilis.kucult(d))) d.remove(); if (yigin.length < taban) { taban = yigin.length; aktif = taban ? yigin[taban - 1].ad || "evrad" : ""; } if (!yigin.length) document.documentElement.style.overflow = ""; }
   /* Okumaya geçerken alt paneller (cüz, sure, sayfa, işaretler) kapatılır: okumadan geri gelince kitabın ana menüsü görünür */
   var bekleyen = null;
   addEventListener("popstate", function () {
@@ -123,6 +123,7 @@
     /* okumadan geri gelince kitabın menüsü yeni kaldığı yerle yeniden çizilir (eski yer görünmesin) */
     if (yigin.length && yigin.length === taban && MENU[aktif] && aktif !== "ara") { var eski = yigin.pop(); MENU[aktif](true); if (eski) eski.remove(); } } });   /* yenisi eskisinin üstüne konup sonra eskisi kaldırılır: arada ana ekran görünmez */
   function git(u) {
+    if (window.HPAcilis) HPAcilis.basla(u);   /* alt paneller kapanmadan, dokunulan yerden */
     /* sayfa önbellekten değil yeniden açılırsa da kitabın menüsü açılsın */
     if (aktif) try { sessionStorage.setItem("hp_kitap_ac", aktif); } catch (e) {}
     if (yigin.length > taban) { bekleyen = u; history.go(-(yigin.length - taban)); setTimeout(function () { if (bekleyen) { var x = bekleyen; bekleyen = null; while (yigin.length > taban) kapat(); location.href = x; } }, 600); return; }
