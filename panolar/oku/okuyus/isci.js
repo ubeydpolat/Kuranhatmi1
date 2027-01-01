@@ -69,7 +69,7 @@ function bul(p) { return KB.filter(function (k) { return !!k.bitisik === !!p.bit
 /* n0: "Devam et"te önceki kaydın boyu; yeni ses onun arkasına yazılır. ayni: aynı kaydın dinlenmiş nefesleri burada duruyor, sonuçta yeniden dinlenmez */
 function canliAc(kapi, n0, ayni) {
   n0 = n0 || 0; KB = n0 && ayni ? KB.filter(function (k) { return k.b <= n0; }) : []; KB.forEach(function (k) { k.es = 1; k.yer = -1; k.bek = 0; });
-  var c = cn = { x: new Float32Array(16000 * 60 + n0), n0: Math.ceil(n0 / 160) * 160, n: n0, ay: [], son: n0, kes: n0, yer: -1, onb: n0, hiz: 400, ara: 0, is: false, kel: {}, sz: {} };   /* sz: ekrandaki kelimeler ve tam hataları */
+  var c = cn = { x: new Float32Array(16000 * 60 + n0), n0: Math.ceil(n0 / 160) * 160, n: n0, ay: [], son: n0, kes: n0, yer: -1, onb: n0, hiz: 400, ara: 0, is: false, kel: {}, kz: {}, kil: {}, sz: {} };   /* kz: işaretin ait olduğu okunuşun anı; kil: nefesi bitmiş, kesinleşmiş; sz: ekrandaki kelimeler ve tam hataları */
   if (kapi) kapiTak(c, kapi);
 }
 function kapiTak(c, kapi) {
@@ -139,7 +139,7 @@ function dongu(c) {
   }).then(function () { c.is = false; if (c === cn) sonra(c); }, function (h) { c.is = false; c.ara = Date.now() + 6000; if (c === cn) postMessage({ chata: String(h && h.message || h) }); });
 }
 /* okunmakta olan ya da yeni biten nefes (kullanıcı nefesi beklemeden işaretlensin, okuyana yetişsin istedi, 30.12.2026): yalnız son birkaç saniyesi dinlenir.
-   Temiz kelimeler hemen, yanlışlar o yer ikinci kez dinlenince işaretlenir. Kesin sonuç bitti()'de; orada çıkmayan işaret kalkar */
+   Temiz kelimeler hemen, yanlışlar o yer ikinci kez dinlenince işaretlenir. Kesin sonuç bitti()'de; görünen renk, kelime yeniden okunmadıkça kalkmaz */
 function okunan(s, c, p) {
   var t0 = Date.now(), A = 160, son = p.b, bas = p.a, B = Math.max(56000, Math.min(176000, p.b - c.onb + 32000)), bit = !p.ac; c.onb = Math.min(c.n, p.b + (bit ? 0 : 3400));
   if (p.b - p.a > B + 16000 && !(bit && c.kes >= c.n)) {   /* kayıt durduysa son nefes bütün dinlenir: asıl kontrol yeniden dinlemesin */ var en = 1e9, i, j; for (i = p.b - B - 16000; i < p.b - B + 8000; i += A) { var t = 0; for (j = 0; j < 480; j++) t += c.x[i + j] * c.x[i + j]; if (t < en) { en = t; bas = i + 240; } } }   /* en sessiz yerden kesilir */
@@ -155,13 +155,15 @@ function okunan(s, c, p) {
     uy.forEach(function (k) { S[k.v + "/" + k.i] = 1; });
     var aday = function (z) { return z.hata.filter(function (h) { return S[h.v + "/" + h.i] && h.tur !== "fazla" && (h.t1 == null || h.t1 < sinir + .2); }); };
     var N = {}, E = {}, L = aday(z); L.forEach(function (h) { N[h.v + "/" + h.i] = 1; }); L = L.filter(function (h) { return h.t0 != null; }); if (y && L.length) y.sp = 1;
-    if (L.length) { uy.forEach(function (k) { var y = k.v + "/" + k.i; if (!N[y] && !c.kel[y]) { E[y] = c.kel[y] = []; var_ = true; } }); if (var_) yolla(c, E, z); var_ = false; }
+    if (L.length) { uy.forEach(function (k) { var y = k.v + "/" + k.i; if (!N[y] && !c.kel[y]) { E[y] = c.kel[y] = []; c.kz[y] = k.t0; var_ = true; } }); if (var_) yolla(c, E, z); var_ = false; }
     var dar = L.length && {   /* ikinci dinleyiş yalnız o yerin çevresi: çabuk olsun */
       a: Math.max(q.a, Math.floor(Math.min.apply(null, L.map(function (h) { return h.t0; })) * 16000) - 19200), b: Math.min(q.b, Math.ceil(Math.max.apply(null, L.map(function (h) { return h.t1; })) * 16000) + 19200), bitisik: 1 };
     return (dar ? agirDinle(s, c.x.subarray(0, c.n), dar).then(function (o2) { return C.topla(C.dogrula(z, z.A, [o2])); }) : Promise.resolve(z)).then(function (z) {
       bitir(); if (c !== cn) return;
       aday(z).forEach(function (h) { var k = h.v + "/" + h.i; H[k] = H[k] || []; if (H[k].indexOf(h.sv) < 0) H[k].push(h.sv); });
-      uy.forEach(function (k) { var y = k.v + "/" + k.i, e = c.kel[y], h = H[y] || []; if (e && e.join() === h.join()) return; K[y] = c.kel[y] = h; var_ = true; });
+      uy.forEach(function (k) { var y = k.v + "/" + k.i, e = c.kel[y], h = H[y] || []; if (e && e.join() === h.join() || benzer(c, uy, k)) return;
+        if (ayniSes(c, k)) { if (c.kil[y] || e && e.length && !h.length) return; }   /* aynı ses: görünen işaret geri alınmaz */
+        K[y] = c.kel[y] = h; c.kz[y] = k.t0; c.kil[y] = 0; var_ = true; });
       if (bosluk(c, uy[0])) KB.slice(-2).forEach(function (k) { if (k.bek) k.acele = 1; });
       c.yer = sirasi(c, uy[uy.length - 1].v); if (var_) yolla(c, K, z);
     });
@@ -171,11 +173,21 @@ function yerler(c, z, P, y) {
   z.kelime.forEach(function (k) { if (k.t0 != null) P.forEach(function (n) { if (k.t0 < n.b / 16000 && k.t1 > n.a / 16000 && n.yer < 0) n.yer = sirasi(c, k.v); }); });
   if (y === KB[KB.length - 1]) c.yer = sirasi(c, z.kelime[z.kelime.length - 1].v);
 }
-/* biten nefes: hatalar ikinci kez dinlenip kesinleşir, okunan kelimelerin eski işareti yenisiyle değişir */
+/* kelimenin işareti bu okunuşundan mı kalma? Değilse yeniden okunmuştur, işareti yenilenir */
+function ayniSes(c, k) { var t = c.kz[k.v + "/" + k.i]; return t != null && k.t0 != null && Math.abs(t - k.t0) < .5; }
+/* tekrar eden söz (1:1 ile 1:3, Kâfirûn) önceki ayetin yeniden okunması sanılmasın: geride kalan ayette o sesi daha ilerideki bir kelime almışsa ya da üç kelimeden az dönülmüşse işarete dokunulmaz */
+function benzer(c, L, k) {
+  var y = sirasi(c, k.v); if (c.kz[k.v + "/" + k.i] == null || k.t0 == null || ayniSes(c, k) || y >= c.yer) return false;
+  if (L.filter(function (w) { return w.v === k.v && w.t0 != null && !ayniSes(c, w); }).length < 3) return true;
+  return Object.keys(c.kz).some(function (q) { return c.kz[q] != null && Math.abs(c.kz[q] - k.t0) < .3 && sirasi(c, q.split("/")[0]) > y; });
+}
+/* biten nefes: hatalar ikinci kez dinlenip kesinleşir, okunan kelimelerin işareti tamamlanır */
 function bitti(s, c, P, y) {
   return isle(s, c, P).then(function (z) {
     if (c !== cn || !z) return; var H = {}, K = {}; z.hata.forEach(function (h) { var k = h.v + "/" + h.i; H[k] = H[k] || []; if (H[k].indexOf(h.sv) < 0) H[k].push(h.sv); });
-    z.kelime.forEach(function (k) { var q = k.v + "/" + k.i; K[q] = c.kel[q] = H[q] || []; }); yerler(c, z, P, y); yolla(c, K, z);
+    z.kelime.forEach(function (k) { var q = k.v + "/" + k.i; if (c.kil[q] && ayniSes(c, k) || benzer(c, z.kelime, k)) return;
+      if (ayniSes(c, k) && !H[q] && c.kel[q] && c.kel[q].length) { c.sz[q] = { k: k, h: [] }; c.kil[q] = 1; return; }   /* okurken görünen renk, orası yeniden okunmadıkça kalkmaz (kullanıcı: "bir gözüküyor bir kayboluyor", 01.01.2027); sonuçta çıkmaz */
+      K[q] = c.kel[q] = H[q] || []; c.kz[q] = k.t0; c.kil[q] = k.t0 != null && k.t1 <= y.b / 16000 && k.t0 >= y.a / 16000 - .3 ? 1 : 0; }); yerler(c, z, P, y); yolla(c, K, z);
   });
 }
 /* h: hataların harfleri (sayfada yalnız o harf renklenir) */
