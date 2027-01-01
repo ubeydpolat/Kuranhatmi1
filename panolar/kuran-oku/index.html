@@ -24,7 +24,7 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <script src="../oku/gunyaz.js?v=20261227a"></script>
 <script src="../oku/gunbol.js?v=20261231a"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
-<script src="../oku/bolumserit.js?v=20270101b"></script>
+<script src="../oku/bolumserit.js?v=20270101c"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000"><style>/* Telefonun saat çubuğunun arkası her sayfada siyah; sayfa çubuğun altına uzanan telefonda da */html::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#000;z-index:2147483647;pointer-events:none}</style>
@@ -4388,7 +4388,7 @@ HPTon.uygula();
        Kitap okumasında çubuk bütün Kur'an'dır: cüzler, hizipler ve sûre adıyla sayfalar; yazı ancak bırakınca açılır.
        Cüz, hatim yeri gibi sınırlı okumada çubuk eskisi gibi o yerin içinde gezer: hizipler, sûreler ve sayfalar akar. */
     var KL = null, KS = null, yerL = null, hedef = 1;
-    function butun() { return window.koButun && KL && window.HPSerit && !document.querySelector(".tkrMod"); }
+    function butun() { return window.koButun && KL && (!surukle || gez) && window.HPSerit && !document.querySelector(".tkrMod"); }
     if (window.koButun) Promise.all(["cuz-sayfa", "sure-bilgi"].map(function (a) { return fetch("veri/" + a + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); }); })).then(function (v) {
       var say = {}, sira = {}; v[1].forEach(function (s) { say[s[4]] = (say[s[4]] || 0) + 1; });
       var S = v[1].map(function (s) { var i = sira[s[4]] || 0; sira[s[4]] = i + 1; return { a: s[4] + i / say[s[4]], ad: s[1], no: s[0], p: s[4] }; });
@@ -4406,10 +4406,26 @@ HPTon.uygula();
       [].some.call(document.querySelectorAll("#icerik .sayfa[data-c]"), function (s) { var r = s.getBoundingClientRect(); if (r.bottom <= u) return false; b = +s.dataset.p + Math.max(0, Math.min(.999, (u - r.top) / (r.height || 1))); return true; });
       return b;
     }
+    /* Cevşen, Hizbü'l-Hakaik, Hizbü'l-Kur'an, Tesbihat: sayfalar ve (birden çoksa) bölüm başlıkları */
+    function evradListesi() {
+      var P = [].slice.call(document.querySelectorAll("#icerik .sayfa[data-p]")), L = [], S = []; if (!P.length) return null;
+      P.forEach(function (s) {
+        var p = +s.dataset.p, r = s.getBoundingClientRect(); S.push({ a: p, ad: "Sayfa " + p });
+        [].forEach.call(s.querySelectorAll(".sure"), function (b) {
+          var ad = ((b.querySelector(".tr") || b).textContent || "").trim(); if (!ad) return;
+          L.push({ a: p + Math.max(0, Math.min(.99, (b.getBoundingClientRect().top - r.top) / (r.height || 1))), ad: ad });
+        });
+      });
+      var ilk = P[0].querySelector(".sbas span");
+      if (L.length && L[0].a > S[0].a + .3 && ilk) L.unshift({ a: S[0].a, ad: ilk.textContent.trim() });   /* önceki sûrenin devamıyla başlayan bölüm */
+      return { L: L.length > 1 ? L : [], S: S };
+    }
     /* sınırlı okuma: ekrandaki sayfaların hizipleri ve sûreleri (çubuk tutulunca bir kez çıkarılır) */
     function yerListesi() {
       var P = [].slice.call(document.querySelectorAll("#icerik .sayfa[data-c]:not(.hzS)")), L = [], S = [], ad = "", cz = {};
-      if (!window.koSureAdi || !P.length || document.querySelector(".tkrMod")) return null;
+      if (document.querySelector(".tkrMod")) return null;
+      if (!P.length) return evradListesi();
+      if (!window.koSureAdi) return null;
       P.forEach(function (s) { cz[s.dataset.c] = 1; }); cz = Object.keys(cz).length > 1;
       P.forEach(function (s) {
         var p = +s.dataset.p, c = +s.dataset.c, r = s.getBoundingClientRect(), h = Math.min(3, Math.floor((p - (c - 1) * 20 - 1) / 5)), k = c + "/" + h, son = L[L.length - 1];
@@ -4484,7 +4500,7 @@ HPTon.uygula();
       if (gez && oynadi && butun()) {
         var p = Math.floor(hedef), C = KL.filter(function (c) { return c.a <= p; }).pop(), s = KS.filter(function (x) { return x.a <= hedef; }).pop();
         koSayfaGit(C.c, p, s.no);
-      } else if (oynadi && gezdi) { var se = document.getElementById("s" + Math.floor(gezdi)); if (se) se.scrollIntoView({ block: "start" }); }   /* seçilen sayfa başından açılır */
+      } else if (oynadi && gezdi) { var se = document.querySelector('#icerik .sayfa[data-p="' + Math.floor(gezdi) + '"]'); if (se) se.scrollIntoView({ block: "start" }); }   /* seçilen sayfa başından açılır */
       gizle = setTimeout(function () { hz.classList.remove("acik"); }, 1800); goster();
     }
     tut.addEventListener("touchend", birak); tut.addEventListener("touchcancel", birak);

@@ -69,7 +69,7 @@
     for (i = orta - 4; i <= orta + 4; i++) {
       s = t.S[((i % 9) + 9) % 9]; gor[i] = s;
       if (s.i === i) continue;
-      s.i = i; s.e.textContent = t.L[i] ? t.L[i].ad : ""; s.e.style.maxWidth = Math.round(t.en / .45) + "px"; if (t.L[i]) yeni.push(s);
+      s.i = i; s.e.textContent = t.L[i] ? t.L[i].ad : ""; s.e.style.maxWidth = Math.round(t.en / .32) + "px"; if (t.L[i]) yeni.push(s);
     }
     yeni.forEach(function (s) { s.w = s.e.offsetWidth; s.y = s.e.offsetHeight; });
     for (i = orta - 4; i <= orta + 4; i++) {
