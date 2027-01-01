@@ -3,6 +3,7 @@
 <head>
 <script src="../oku/hata.js?v=20261225a"></script>
 <script src="../oku/sabit.js?v=20270101a"></script>
+<script src="../oku/namazkart.js?v=20270101a"></script>
 <script src="../oku/titre.js?v=20261227a"></script>
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
 <!-- Hoca ve talebe (2026-12-31, kullanıcı istedi). Hoca, yöneticinin gönderdiği bağlantıyla (?d=…) sınıfını açar; talebe hocanın bağlantısıyla (?k=…) adını yazıp katılır,
@@ -54,13 +55,26 @@ fieldset{border:0;padding:0;margin:0 0 14px}legend{padding:0;font-weight:700;mar
 #ac{position:sticky;bottom:0;z-index:4;margin:0 -14px 12px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-top:2px solid var(--altin);background:var(--kart);box-shadow:0 -4px 16px rgba(0,0,0,.18);max-height:62vh;overflow:auto}
 #ac .kl{flex:1;direction:rtl;text-align:center;font:400 2rem/1.6 OkNur,KuranYazi,serif}#ac .us{display:flex;align-items:center;gap:6px}#ac .us button{flex:none;width:46px;height:46px;border:1.5px solid var(--cizgi);border-radius:50%;background:none;font-size:1.3rem;line-height:1}#ac .us button:disabled{opacity:.3}
 #ac p{margin:6px 2px}#ac .ikl{margin:6px 0 10px}#ac .ikl .ik[aria-pressed=true]{background:var(--dY);border-color:var(--dY);color:var(--dB)}#ac .ci{display:inline-block;padding:1px 9px;border-radius:9px;color:var(--r);background:var(--z);font-weight:700;font-size:.86rem}#ac input{width:100%;min-height:46px;margin-top:8px;padding:8px 12px;border:1.5px solid var(--cizgi);border-radius:12px;background:var(--bg)}
+/* karne */
+:root{--cub:#2f7d60}:root[data-theme=dark]{--cub:#5fb08d}
+.se button{flex:1 1 auto;font-size:clamp(.78rem,3.7vw,.95rem)}#ic>div>p{margin:0 2px 12px}
+.hf{display:flex;align-items:center;margin:0 0 12px;text-align:center}.hf b{flex:1;line-height:1.25}.hf small{display:block;font-weight:400;color:var(--soft)}.hf button{width:48px;height:48px;border:1.5px solid var(--cizgi);border-radius:50%;background:var(--kart);font-size:1.4rem;line-height:1}.hf button:disabled{opacity:.3}
+.tk{display:flex;align-items:center;gap:12px;padding:10px 14px}.tk>span:first-child{flex:none;font-size:1.5rem}.tk>span:nth-child(2){flex:1}.tk b,.tk small{display:block;line-height:1.3;overflow-wrap:anywhere}.tk small{color:var(--soft);font-size:.88rem}.tk button{flex:none;min-height:44px;padding:0 14px;border:1.5px solid var(--altin);border-radius:22px;background:var(--altin);color:#1d2a24;font-weight:700}.tk button[aria-pressed=true]{background:none;color:inherit}
+.cb{height:12px;border-radius:6px;background:var(--dB);overflow:hidden;margin:0 0 10px}.cb i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--cub)}
+.hd>p:first-child,.cn p:first-child{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px}.cn>div{margin-bottom:12px}.cn .cb{height:8px;margin-bottom:4px}
+.kw{display:flex;flex-wrap:wrap;gap:4px 18px;direction:rtl;font:400 1.55rem/1.7 OkNur,KuranYazi,serif;color:var(--kir);margin:0!important}.kw .ok{color:var(--cub)}
+.skl{display:flex;gap:8px;margin:0 0 14px}.sk{flex:1;padding:10px 6px;border:1.5px solid var(--cizgi);border-radius:14px;background:var(--kart);text-align:center;line-height:1.25}.sk b{display:block;font-size:1.6rem}.sk span{font-size:.9rem}.sk small{display:block;color:var(--soft);font-size:.84rem}
+.gr{display:flex;align-items:flex-end;gap:2px;margin:0 0 14px;padding:12px 8px 8px;border:1.5px solid var(--cizgi);border-radius:16px;background:var(--kart)}.gr div{flex:1;text-align:center}.gr em{display:block;font-style:normal;font-weight:700;font-size:.9rem}.gr i{display:block;width:24px;margin:2px auto 0;border-radius:4px 4px 0 0;background:var(--cub)}.gr small{display:block;padding-top:5px;border-top:1px solid var(--cizgi);color:var(--soft);font-size:.78rem}
+.tz{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}.tz span{padding:8px 12px;border:1.5px solid var(--cizgi);border-radius:12px;background:var(--kart)}.tz small,.tz b{display:block;line-height:1.3}.tz small{color:var(--soft)}
+.tzs{margin:0 0 12px}.tzs p{margin:0 0 6px}.tzs div{display:flex;align-items:center;gap:5px;margin:0 0 6px}.tzs div>span{flex:1;font-weight:600;font-size:.93rem}.tzs button{flex:none;min-height:44px;padding:0 9px;border:1.5px solid var(--cizgi);border-radius:12px;background:var(--kart);font-size:.86rem;font-weight:600}.tzs [aria-pressed=true]{background:var(--dY);border-color:var(--dY);color:var(--dB)}
 </style>
 </head>
 <body>
 <header><div class="en sr"><button type="button" id="geri" aria-label="Geri">‹</button><h1 id="bas">Hoca ve talebe</h1></div></header>
 <main class="en" id="ic"><p class="or" role="status">Açılıyor…</p></main>
 <script src="../oku/sinif.js?v=20261231a"></script>
-<script src="../oku/okuyus.js?v=20261231z5h"></script>
-<script src="sinif.js?v=20261231a"></script>
+<script src="../oku/okuyus.js?v=20270101r"></script>
+<script src="karne.js?v=20270101a"></script>
+<script src="sinif.js?v=20270101a"></script>
 </body>
 </html>

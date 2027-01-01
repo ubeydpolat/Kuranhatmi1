@@ -323,12 +323,12 @@
   }
   function son(z, erken) {
     if (erken && !z.i) { bitti(z, true); return ipucu("Ezber modu kapandı"); }
-    var n = bitti(z), p = document.createElement("div"), ez = E && E.sec; p.className = "perde ezP emP";
-    p.innerHTML = '<div class="kutu" role="dialog" aria-label="Ezber bitti"><button type="button" class="kp" aria-label="Kapat">✕</button><h3>' + (erken ? "Ezber durduruldu" : "Mâşâallah, bitti") + '</h3><p class="yr"></p>' + (ez ? '<button type="button" class="an" data-i="ezber">' + MIK + "Şimdi ezberden oku</button>" : "") + (n ? '<button type="button" class="an iki" data-i="hata">Takıldığınız yerler (' + n + ")</button>" : "") + (erken ? '<button type="button" class="an iki" data-i="surdur">' + OYNAT + "Kaldığım yerden sürdür</button>" : "") + '<button type="button" class="an iki ky" hidden>' + GON + 'Kaydımı gönder</button><button type="button" class="esk" data-i="bir">Baştan bir daha</button></div>';
+    var n = bitti(z), rp = z.tk && z.tk.rapor && z.tk.rapor(), p = document.createElement("div"), ez = E && E.sec; p.className = "perde ezP emP";
+    p.innerHTML = '<div class="kutu" role="dialog" aria-label="Ezber bitti"><button type="button" class="kp" aria-label="Kapat">✕</button><h3>' + (erken ? "Ezber durduruldu" : "Mâşâallah, bitti") + '</h3><p class="yr"></p>' + (ez ? '<button type="button" class="an" data-i="ezber">' + MIK + "Şimdi ezberden oku</button>" : "") + (n ? '<button type="button" class="an iki" data-i="hata">Takıldığınız yerler (' + n + ")</button>" : "") + (erken ? '<button type="button" class="an iki" data-i="surdur">' + OYNAT + "Kaldığım yerden sürdür</button>" : "") + (rp ? '<button type="button" class="an iki" data-i="rapor">Raporu görüntüle</button>' : "") + '<button type="button" class="an iki ky" hidden>' + GON + 'Kaydımı gönder</button><button type="button" class="esk" data-i="bir">Baştan bir daha</button></div>';
     if (z.tk && z.tk.kayit) z.tk.kayit(p.querySelector(".ky"), function () { p.remove(); });
     p.querySelector(".yr").textContent = ara(z.L) + (z.L.length > 1 ? " · " + z.L.length + " " + TEK : "");
     p.addEventListener("click", function (e) {
-      e.stopPropagation(); if (e.target === p || e.target.closest(".kp")) return p.remove(); var b = e.target.closest("[data-i]"); if (!b) return; var i = b.dataset.i; p.remove();
+      e.stopPropagation(); if (e.target === p || e.target.closest(".kp")) return p.remove(); var b = e.target.closest("[data-i]"); if (!b) return; var i = b.dataset.i; if (i === "rapor") return HPRapor.goster(rp); p.remove();
       if (i === "hata") return E.hatalar(); if (i === "ezber") { var el = ayEl(z.L[0].no); if (!el) return ipucu("Önce ezberlediğiniz sayfayı açın"); D.serbest(); el.scrollIntoView({ block: "center", behavior: "instant" }); return E.basla(el, z.d.s === "t" ? z.d.u : ""); }
       basla(z.L, z.d); if (Z && i === "surdur") { Z.i = z.i; yazAdim(Z); if (Z.hal === "hoca") adim(Z); }
     });

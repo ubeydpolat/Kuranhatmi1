@@ -19,10 +19,10 @@
   "use strict";
   var KOK = (function () { try { return new URL("ses/", document.currentScript.src).href; } catch (e) { return "ses/"; } })();
   var DEPO = "https://okuma-ses.ubeydpolat.workers.dev/";   /* mp3'ler GitHub'a sığmıyor (1 GB sınırı); Cloudflare R2'de durur */
-  var SUR = "?v=49";   /* bir sayfanın kaydı yenilenince artır: ses ile kelime zamanları aynı anda yenilensin */
+  var SUR = "?v=51";   /* bir sayfanın kaydı yenilenince artır: ses ile kelime zamanları aynı anda yenilensin */
   var al = function (k, y) { try { var v = localStorage.getItem(k); return v === null ? y : v; } catch (e) { return y; } };
   var koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
-  var HIZ = [0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5];
+  var HIZ = [0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5, 1.75, 2];
   var kod, kitap, M, SES = [], EK = {}, a = null, cub = null, kat = null, s = 0, K = [], simdi = -1, cizT = 0, kare = 0, elle = 0, istek = 0, dug = null, bakilan = 0, YER = null, takipte = true, varilan = 0;   /* varilan: kelime zamanları gelene kadar, gidilen kitap sayfası */
   var takip = function () { var v = al("rk_ses_takip", "kelime"); return v === "cumle" || v === "yok" ? v : "kelime"; };
   var arka = function () { return al("rk_ses_arka", "1") !== "0"; };
@@ -38,7 +38,7 @@
     ":root[data-theme=dark] #dnKat div{background:rgba(233,190,84,.36)}:root[data-theme=dark] #dnKat.cumle div{background:rgba(233,190,84,.24)}" +
     "#dinle{--z:#fbf0d6;--c:rgba(36,94,74,.22);position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:18;box-sizing:border-box;width:min(400px,calc(100vw - 20px));overflow:hidden;border-radius:18px;border:1.5px solid #d9ad3f;background:var(--z);color:var(--dY,#245e4a);box-shadow:0 4px 16px rgba(0,0,0,.35);touch-action:none;-webkit-user-select:none;user-select:none}" +
     ":root[data-theme=dark] #dinle{--z:#36493a;--c:rgba(255,255,255,.25)}#dinle .sr{display:flex;align-items:center;gap:2px;padding:5px 6px}#dinle button{flex:none;display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}#dinle button:active{background:rgba(217,173,63,.3)}" +
-    "#dinle .oy{background:#c9a24a;color:#1d2a24}#dinle .oy.bek{opacity:.55}#dinle .bl{flex:1;min-width:0;text-align:center;font:700 .92rem/1.25 system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}#dinle .bl small{display:block;font-weight:500;font-size:.74rem;opacity:.85}" +
+    "#dinle .hzA{align-content:center;gap:1px}#dinle .hzA svg{width:19px;height:19px}#dinle .hzA i{font:700 .68rem/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}#dinle .oy{background:#c9a24a;color:#1d2a24}#dinle .oy.bek{opacity:.55}#dinle .bl{flex:1;min-width:0;text-align:center;font:700 .92rem/1.25 system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}#dinle .bl small{display:block;font-weight:500;font-size:.74rem;opacity:.85}" +
     "#dinle .cz{height:14px;margin:0 16px -4px;display:flex;align-items:center;cursor:pointer}#dinle .cz i{display:block;flex:1;height:3px;border-radius:2px;background:var(--c)}#dinle .cz b{display:block;width:0;height:100%;border-radius:2px;background:#d9ad3f}" +
     /* ekran sadeleşince (üst başlık gizlenince) yalnız durdur düğmesi kalır */
     "html.oto #dinle.cal{width:44px;left:auto;right:calc(12px + env(safe-area-inset-right));transform:none;border-radius:50%;opacity:.8}html.oto #dinle.cal .gz{display:none}html.oto #dinle.cal .sr{padding:4px}html.oto #dinle.cal .oy{width:36px;height:36px}" +
@@ -100,8 +100,8 @@
   function cubuk() {
     if (cub) return;
     cub = document.createElement("div"); cub.id = "dinle"; cub.setAttribute("role", "group"); cub.setAttribute("aria-label", "Sesli okuma");
-    cub.innerHTML = '<div class="cz gz"><i><b></b></i></div><div class="sr"><button type="button" class="gz" data-d="ay" aria-label="Sesli okuma ayarları">' + S('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>') +
-      '</button><button type="button" class="gz" data-d="-1" aria-label="Önceki cümle; basılı tutunca önceki sayfa">' + S('<path d="M18 5v14L8 12zM5 5h2v14H5z"/>', 1) + '</button><button type="button" class="oy" data-d="oy"></button><button type="button" class="gz" data-d="1" aria-label="Sonraki cümle; basılı tutunca sonraki sayfa">' + S('<path d="M6 5v14l10-7zM17 5h2v14h-2z"/>', 1) +
+    cub.innerHTML = '<div class="cz gz"><i><b></b></i></div><div class="sr"><button type="button" class="gz hzA" data-d="ay" aria-label="Okuma hızı ve sesli okuma ayarları">' + S('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>') +
+      '<i></i></button><button type="button" class="gz" data-d="-1" aria-label="Önceki cümle; basılı tutunca önceki sayfa">' + S('<path d="M18 5v14L8 12zM5 5h2v14H5z"/>', 1) + '</button><button type="button" class="oy" data-d="oy"></button><button type="button" class="gz" data-d="1" aria-label="Sonraki cümle; basılı tutunca sonraki sayfa">' + S('<path d="M6 5v14l10-7zM17 5h2v14h-2z"/>', 1) +
       '</button><div class="bl gz"><span></span><small>Yapay ses</small></div><button type="button" class="gz" data-d="x" aria-label="Dinlemeyi kapat">' + S('<path d="M6 6l12 12M18 6 6 18"/>') + "</button></div>";
     var basZ = 0, uzun = false;
     cub.addEventListener("pointerdown", function (e) {
@@ -128,7 +128,7 @@
     document.body.appendChild(cub); document.documentElement.classList.add("sesA"); yaz();
   }
   function yaz() {
-    if (!cub) return; var c = !a.paused, o = cub.querySelector(".oy");
+    if (!cub) return; cub.querySelector(".hzA i").textContent = String(hiz()).replace(".", ",") + "×"; var c = !a.paused, o = cub.querySelector(".oy");
     if (cub._c !== c) { cub._c = c; o.innerHTML = c ? DUR : OYNAT; o.setAttribute("aria-label", c ? "Durdur" : "Devam et"); cub.classList.toggle("cal", c); }
     cub.querySelector(".bl span").textContent = dk(a.currentTime) + " / " + dk(a.duration || (K.length ? K[K.length - 1][4] : 0));
     cub.querySelector(".cz b").style.width = (a.duration ? 100 * a.currentTime / a.duration : 0) + "%";
@@ -342,9 +342,8 @@
   /* ---------- ayarlar ---------- */
   function ayar() {
     var p = document.createElement("div"); p.className = "perde dnP";
-    p.innerHTML = '<div class="kutu"><button type="button" class="kp" aria-label="Kapat">' + S('<path d="M6 6l12 12M18 6 6 18"/>') + '</button><h3>Sesli okuma</h3><h4>Okunan yeri göster</h4><div class="se"><button type="button" data-t="kelime">Kelime kelime</button><button type="button" data-t="cumle">Cümle cümle</button><button type="button" data-t="yok">Gösterme</button></div>' +
+    p.innerHTML = '<div class="kutu"><button type="button" class="kp" aria-label="Kapat">' + S('<path d="M6 6l12 12M18 6 6 18"/>') + '</button><h3>Sesli okuma</h3><h4>Okuma hızı</h4><div class="se hz"><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite"></b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div><h4>Okunan yeri göster</h4><div class="se"><button type="button" data-t="kelime">Kelime kelime</button><button type="button" data-t="cumle">Cümle cümle</button><button type="button" data-t="yok">Gösterme</button></div>' +
       '<h4>Ekran kapanınca ya da başka uygulamaya geçince</h4><div class="se"><button type="button" data-a="1">Çalmaya devam et</button><button type="button" data-a="0">Dursun</button></div>' +
-      '<h4>Okuma hızı</h4><div class="se hz"><button type="button" data-h="-1" aria-label="Yavaşlat">−</button><b aria-live="polite"></b><button type="button" data-h="1" aria-label="Hızlandır">+</button></div>' +
       '<h4>İnternetsiz dinlemek için</h4><div class="se"><button type="button" data-in="1">Telefona indir</button></div>' +
       "<p>Bu kayıt insan sesi değildir, yapay zekâ ile seslendirilmiştir. Telaffuz hatası olabilir.</p></div>";
     var boya = function () {
@@ -359,7 +358,7 @@
       if (b.className === "kp") { p.remove(); return; }
       if (b.dataset.in) { p.remove(); indirAc(); return; }
       if (b.dataset.t) koy("rk_ses_takip", b.dataset.t); else if (b.dataset.a) koy("rk_ses_arka", b.dataset.a);
-      else { koy("rk_ses_hiz", HIZ[Math.max(0, Math.min(HIZ.length - 1, HIZ.indexOf(hiz()) + +b.dataset.h))]); if (a) a.playbackRate = hiz(); }
+      else { koy("rk_ses_hiz", HIZ[Math.max(0, Math.min(HIZ.length - 1, HIZ.indexOf(hiz()) + +b.dataset.h))]); if (a) a.playbackRate = hiz(); yaz(); }
       boya(); ciz(false);
     };
     boya(); document.body.appendChild(p);
