@@ -155,6 +155,11 @@ window.HPAyarlar = (function () {
       var tYaz = function () { tB.textContent = tAc() ? "Açık" : "Kapalı"; tB.setAttribute("aria-pressed", String(tAc())); tB.setAttribute("aria-label", "Düğme titreşimi: " + tB.textContent); };
       tYaz(); P.ic.appendChild(t);
     }
+    if (window.HPAcilis) {   /* acilis.js */
+      var ef = A.satir("✨", "Açılış efekti", "-", function () { koy("hp_acilis_efekt", HPAcilis.acik() ? "0" : "1"); efYaz(); }, "Kitap dokunulan yerden büyüyerek açılır"), efB = ef.querySelector(".sd");
+      var efYaz = function () { efB.textContent = HPAcilis.acik() ? "Açık" : "Kapalı"; efB.setAttribute("aria-pressed", String(HPAcilis.acik())); efB.setAttribute("aria-label", "Açılış efekti: " + efB.textContent); };
+      efYaz(); P.ic.appendChild(ef);
+    }
     if (window.HPYedek) { var y = A.satir("☁️", "Yedekleme", null, function () { HPYedek.panel(A, yYaz); }, "-"), yYaz = alt(y, HPYedek.durum); yYaz(); P.ic.appendChild(y); }   /* yedek.js */
     ek.forEach(function (r) { P.ic.appendChild(r); });
   }
