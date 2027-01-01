@@ -1,4 +1,5 @@
-[{"t": "2027-01-02T01:31", "y": "Gezinme penceresinde sûrelerin ayetleri çıkıyor, sıralar üç boyutlu dönüyor", "git": "kuran-oku/?iz=serbest&c=28&s=551"},
+[{"t":"2027-01-02T01:32","y":"Kontrol modunda üstteki hata kutuları kalktı; yanlışların cinsi sonuç penceresinde tek satırda yazar","git":"kuran-oku/?iz=serbest"},
+{"t": "2027-01-02T01:31", "y": "Gezinme penceresinde sûrelerin ayetleri çıkıyor, sıralar üç boyutlu dönüyor", "git": "kuran-oku/?iz=serbest&c=28&s=551"},
 {"t":"2027-01-02T01:20","y":"Okuyuş kontrolü: fazla, eksik ya da başka okunan yer adıyla söylenir: “Nun fazla”, “Nun eksik”, “Fazla kelime”, “Başka kelime”","git":"kuran-oku/?iz=serbest"},
 {"t":"2027-01-02T01:14","y":"Gezinme penceresinde sıraların ve alttaki ilk cümlenin zemini koyu yeşil oldu","git":"risale-oku/?k=tarihce&s=220"},
 {"t":"2027-01-02T01:11","y":"Uygulamayı geliştirmek için isimsiz kullanım sayıları tutuluyor (Ayarlar'dan kapatılabilir)","git":"oku/#git=ayarlar"},
