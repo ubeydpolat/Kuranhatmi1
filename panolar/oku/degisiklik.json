@@ -1,4 +1,6 @@
-[{"t": "2027-01-01T19:55", "y": "Kitaplar dokunulan yerden büyüyerek açılıyor, yapraklar çevrilip okunacak yer çıkıyor", "git": "oku/#git=risale"},
+[
+{"t": "2027-01-01T19:55", "y": "Uygulama açılırken besmele ve Risale'den \"Bismillah her hayrın başıdır\"", "git": "oku/?acilis=1"},
+{"t": "2027-01-01T19:55", "y": "Kitaplar dokunulan yerden büyüyerek açılıyor, yapraklar çevrilip okunacak yer çıkıyor", "git": "oku/#git=risale"},
 {"t": "2027-01-01T19:06", "y": "Okuma modlarının özellikleri ortak: Hafız ve Ezber'de yanlışın üstünde kutu ve kendi sesiniz, Ezber'de hocanın hızı, Sade kayıttan kontrol", "git": "kuran-oku/?iz=serbest&c=30&s=584&ezberle=1"},
 {"t": "2027-01-01T18:28", "y": "Kontrol modu: yanlış daha çabuk gösterilir, ikinci yanılmada hocadan dinlenir", "git": "kuran-oku/?iz=serbest"},
 {"t": "2027-01-01T18:29", "y": "Hafız ve Ezber modunda yarım kalan okuyuş kaybolmuyor; başka uygulamaya geçince kayıt duraklıyor", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
