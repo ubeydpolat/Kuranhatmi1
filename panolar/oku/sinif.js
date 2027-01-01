@@ -1,6 +1,6 @@
 /* Hatim Panoları – hoca ve talebe takibi (2026-12-31, kullanıcı istedi). Sayfası: panolar/sinif/ · sunucu: Hatimyeral.gs sinif_.
    Bu dosya iki yerde yüklenir:
-   - ana ekran (oku/): sınıfı olan telefonda "Ödeviniz var" / "Dinlenmeyi bekleyen okuyuş" satırı ve ☰ Menü'de "Hoca ve talebe". Sınıfı olmayan hiçbir şey görmez
+   - ana ekran (oku/): sınıfı olan telefonda "Ödeviniz var" / "Dinlenmeyi bekleyen okuyuş" satırı ve ☰ Menü'de "Hafızlık" (1.1.2027'ye kadar "Hoca ve talebe"). Sınıfı olmayan hiçbir şey görmez
      (yöneticide menü satırı hep vardır; katılmak isteyen Aile takibi penceresinden de geçer).
    - Kur'an sayfası (?odev=<sınıf>.<ödev>): altta ödevin çubuğu; "Okumaya başla" kontrol modunu açar (seskayit.js). Ödevin dışındaki ayetler soluk durur,
      ezber ödevinde kayıt sürerken yazı kapanır. Kayıt bitince "Hocama gönder" çıkar; kişi basmadan ses telefondan çıkmaz.
@@ -40,7 +40,7 @@
       return { kim: "odev:" + O.id + (O.o ? "" : O.a + "-" + O.b), yok: "Hocanızın sınıfında görünmüyorsunuz. Hocanıza sorun.", bas: function (n, by) { return k("sinifSesBas", Object.assign({ o: O.o, pn: n, by: by, sn: Math.round(sn) }, O.o ? {} : { sb: { y: O.y, a: O.a, b: O.b } })); }, parca: function (y, i, v) { return k("sinifSesParca", { id: y.id, x: y.s, i: i, v: v }); },
         bit: function (y) { return k("sinifSesBit", { id: y.id, x: y.s, H: z ? z.hata.filter(function (h) { return h.tur !== "belirsiz" && !h.em; }).map(function (h) { return [h.v, h.i, h.sv, h.tur, h.ol || "", h.du || "", h.t0 || 0, h.t1 || 0, h.y == null ? -1 : h.y, h.sonra ? 1 : 0, h.bag || 0]; }) : [], K: z ? z.kelime.map(function (w) { return [w.v, w.i, w.t0, w.t1]; }) : [] }); } };
     },
-    menu: function (ic, satir) { if (X.var_() || LSg("hp_key")) ic.appendChild(satir("🎓", "Hoca ve talebe", null, X.ac, J("hp_sinif_h", []).length ? "Talebeleriniz ve ödevler" : J("hp_sinif_t", []).length ? "Ödevlerim" : "")); } };
+    menu: function (ic, satir) { if (X.var_() || LSg("hp_key")) ic.appendChild(satir("🎓", "Hafızlık", null, X.ac, "Hoca ve talebe")); } };
 
   /* ---------- ana ekran ---------- */
   if (ANA) {
