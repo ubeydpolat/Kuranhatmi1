@@ -13,7 +13,7 @@
 window.HPYedek = (function () {
   "use strict";
   var K = "hp_yedek", ISK = "rk_serbest_isaretler", RNK = "rk_serbest_renkler", ATK = "rk_serbest_atiflar", KIS = "ko_iz_serbest_isaretler", YER = "rk_yer";
-  var AL = /^(titresim$|rk_(?!yer$|yer_bekle$)|hz_(?!metin_v$|bolme)|hk_|ts_|evrad_|ko_(boy$|ses_hiz$|isik$|cuz$|son_|yer_k_|isaret_k_|hk_|iz_|tk$|tk_ozet$|serbest_)|hp_(tema|ton_g|ton_k|gecis|gecis_hiz|cevir_yan|osm_yazi|latin_yazi|sure_hedef|sure_oku_yok|gecmis|zikir|sahsi|gunbol|hk_ok|bild2|ses_yer|yer_sira(_kutu|_ortak|_mubarek)?|yer_gizli|telafi|talimat_gosterme)$|hp_(tam_sayfa|satir|renk_satir|hiza_|kaydir|tkr_ipucu|yon_bilgi))/;
+  var AL = /^(titresim$|rk_(?!yer$|yer_bekle$)|hz_(?!metin_v$|bolme)|hk_|ts_|evrad_|ko_(boy$|ses_hiz$|isik$|cuz$|son_|yer_k_|isaret_k_|hk_|iz_|tk$|tk_ozet$|serbest_)|hp_(tema|ton_g|ton_k|gecis|gecis_hiz|cevir_yan|osm_yazi|latin_yazi|sure_hedef|sure_oku_yok|gecmis|zikir|sahsi|gunbol|hk_ok|bild2|ses_yer|yer_sira(_kutu|_ortak|_mubarek)?|yer_gizli|telafi|talimat_gosterme|acilis_efekt)$|hp_(tam_sayfa|satir|renk_satir|hiza_|kaydir|tkr_ipucu|yon_bilgi))/;
   /* görünüm ayarları: yeni ismin yedeği yoksa telefondaki ayar kalır; bunların dışındakiler kişinin kaydıdır */
   var AYAR = /^(titresim$|rk_(yazi|liste_yazi|renk_son|renk_tur|ses_.*|genis_bilgi|\w*ipucu)$|ko_(boy|isik)$|hp_(?!(gecmis|zikir|sahsi|gunbol|hk_ok|ses_yer|yer_sira(_kutu|_ortak|_mubarek)?|yer_gizli|telafi)$))/;
   var KISI = "hp_yedek_kisi", BEK = "rk_yer_bekle";
