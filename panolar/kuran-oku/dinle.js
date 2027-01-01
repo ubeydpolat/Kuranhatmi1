@@ -1,5 +1,7 @@
 /* Kur'an: Mahmûd Halîl el-Husarî'nin ve Bender Belîle'nin sesinden dinleme (2026-12-29 ve 30, kullanıcı istedi).
-   Cüz okuma, kitap olarak okuma, kişinin hatim yerleri ve şahsî hatimde çıkar (index.html: koAyet varsa); Hizbü'l-Hakaik, Tesbihat ve Hizbü'l-Kur'an'da yoktur.
+   Cüz okuma, kitap olarak okuma, kişinin hatim yerleri ve şahsî hatimde çıkar (index.html: koAyet varsa); Hizbü'l-Hakaik ve Tesbihat'ta yoktur.
+   Hizbü'l-Kur'an'da da vardır (2027-01-01, kullanıcı istedi): yalnız o bölümde yazılı ayetler okunur, aradakiler atlanır. Dört yerde ayetin bir parçası yazılıdır
+   (PARCA): kelime zamanları API'den sorulup yalnız o parça çalınır, alınamazsa ayetin tamamı. Belîle'nin kelime zamanları olmadığı için bu dört parçayı orada da Husarî okur.
    Ses Quran Foundation'ın adresinden doğrudan çalınır. Şartları (api-docs.quran.foundation/legal/developer-terms): kayıt bizde saklanmaz,
    başka yere konmaz, yapay zekâ eğitiminde ve ölçümünde kullanılmaz; kurumun ve hafızın adı yazılır.
    Husarî'de her ayet ayrı kayıttır (sûre 3 hane + ayet 3 hane .mp3). Çalan ayetin .ay parçası (data-v = sûre*1000 + ayet) renklenir;
@@ -11,7 +13,7 @@
    Kilit ekranındaki durdur hemen durur: kulaklık çıkınca telefon da onu çağırır, ses dışarıdan sürmesin. */
 (function () {
   "use strict";
-  var A = window.koAyet; if (!A && !window.koEv || window.top !== window && !document.body) return;
+  var A = window.koAyet || (window.koEv && koEv.tur === "hizbk" ? { ad: koEv.ad } : null); if (!A && !window.koEv || window.top !== window && !document.body) return;
   var KOK = "https://mirrors.quranicaudio.com/everyayah/", API = "https://api.quran.com/api/v4/";
   var OKUYUS = {
     tertil: { kl: "Husary_64kbps/", id: 6, kisa: "Husarî", tam: "Mahmûd Halîl el-Husarî", ad: "Husarî · Tertil", ac: "Hatim okuyuşu" },
@@ -24,6 +26,11 @@
   /* defaultPlaybackRate: kayıt değişince (sıradaki ayet) telefon hızı ona döndürür */
   var hizla = function () { if (a) a.defaultPlaybackRate = a.playbackRate = hiz(); };
   var okuyus = function () { return OKUYUS[al("ko_hafiz")] || OKUYUS.tertil; };
+  /* Hizbü'l-Kur'an'da yalnız bir parçası yazılı ayetler: [ilk, son kelime], 0: ayetin sonuna kadar (veri/hizbk.json'daki "F" satırları) */
+  var PARCA = window.koEv ? { 3019: [1, 5], 5015: [17, 0], 39017: [11, 0], 41047: [1, 18] } : {};
+  /* ayeti okuyan: Belîle'de parçalar Husarî'den */
+  var okuyan = function (v) { var o = okuyus(); return o.sure && PARCA[v] ? OKUYUS.tertil : o; };
+  var P = null;   /* çalan parçanın [başı, sonu]; sonu 0: kaydın sonu */
   var a = null, on = null, cub = null, simdi = null, elle = 0, bek = 0, kare = 0, denendi = "", biter = false, YAKIN = 10, Z = null, istek = 0, son = 0;   /* Z: çalan sûrenin zamanları (yalnız sûre kaydında), son: ayet bitince durup atlamak için kurulan saat; simdi: çalan ayetin .ay parçası; denendi: adresi API'den yeniden sorulan kayıt */
   var S = function (yol, dolu) { return '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" ' + (dolu ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"') + ">" + yol + "</svg>"; };
   var OYNAT = S('<path d="M7 4.5v15l12.5-7.5z"/>', 1), DUR = S('<path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/>', 1);
@@ -48,7 +55,7 @@
     L = L.filter(function (x) { return y > 0 ? +x.dataset.v > v : +x.dataset.v < v; }); return (y > 0 ? L[0] : L[L.length - 1]) || null;
   }
   function dosya(v) { var u = function (n) { return ("00" + n).slice(-3); }; return v % 1 ? "001001" : u(Math.floor(v / 1000)) + u(v % 1000); }
-  function adres(v) { return KOK + okuyus().kl + dosya(v) + ".mp3"; }
+  function adres(v) { return KOK + okuyan(v).kl + dosya(v) + ".mp3"; }
   function ekrandaki() {
     var ust = window.koUst ? koUst() : 100, L = liste();
     for (var i = 0; i < L.length; i++) if (L[i].getBoundingClientRect().bottom > ust + 12) return L[i];
@@ -64,18 +71,28 @@
       return { s: s, u: j.audio_file.audio_url, T: T };
     }).catch(function (e) { delete ZM[k]; throw e; }));
   }
-  /* sûre kaydında çalan ayetin [başı, sonu]; ayet ayet kayıtta yoktur */
-  function aralik() { var v = simdi && +simdi.dataset.v; return Z && Math.floor(v / 1000) === Z.s && Z.T[v % 1000] || null; }
+  /* ayetin yazılı parçasının kayıttaki [başı, sonu] */
+  var PZ = {};
+  function parca(v) {
+    var o = okuyan(v), k = o.id + "/by_ayah/" + Math.floor(v / 1000) + ":" + v % 1000, w = PARCA[v];
+    return PZ[k] || (PZ[k] = fetch(API + "recitations/" + k + "?fields=segments").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+      var K = {}; j.audio_files[0].segments.forEach(function (g) { K[g[1]] = [g[2] / 1000, g[3] / 1000]; });
+      var b = K[w[0]], s = K[w[1]], on = K[w[0] - 1], ar = K[w[1] + 1]; if (!b || w[1] && !(s && ar)) throw 0;
+      return [on ? Math.max(on[1], b[0] - .3) : 0, w[1] ? Math.min(ar[0] - .1, s[1] + .5) : 0];   /* parçaların kesildiği yerde okuyan durur: araya sessizlik düşer */
+    }).catch(function (e) { delete PZ[k]; throw e; }));
+  }
+  /* sûre kaydında çalan ayetin ya da çalan parçanın [başı, sonu]; ayet ayet kayıtta yoktur */
+  function aralik() { if (P) return [P[0], P[1] || a.duration]; var v = simdi && +simdi.dataset.v; return Z && Math.floor(v / 1000) === Z.s && Z.T[v % 1000] || null; }
   function gecen() { var r = aralik(); return Math.max(0, a.currentTime - (r ? r[0] : 0)); }
   function oran() { var r = aralik(), d = r ? r[1] - r[0] : a.duration; return d ? Math.min(1, gecen() / d) : 0; }
   /* kayıt sıradaki ayete geçtiyse renk de geçer; sıradaki ayet bu okumada yoksa (yerin sonu) durulur ya da oradaki ayete atlanır */
   function sirala() {
     var r = aralik(); clearTimeout(son); if (!r || a.paused || a.seeking) return;
-    var kalan = r[1] - a.currentTime, v = +simdi.dataset.v; if (!Z.T[v % 1000 + 1]) return;   /* sûrenin son ayeti: kayıt bitince geçilir */
+    var kalan = r[1] - a.currentTime, v = +simdi.dataset.v; if (P ? !P[1] : !Z.T[v % 1000 + 1]) return;   /* sûrenin son ayeti, ayetin son parçası: kayıt bitince geçilir */
     if (kalan > .02) { if (kalan < .5) son = setTimeout(sirala, kalan * 1000 / (a.playbackRate || 1)); return; }
     if (biter) { dur(); ilerle(0, true); return; }
     var e = komsu(simdi, 1);
-    if (e && +e.dataset.v === v + 1) { simdi = e; elde(); sirala(); }
+    if (e && !P && +e.dataset.v === v + 1 && !PARCA[v + 1]) { simdi = e; elde(); sirala(); }
     else if (e) ayet(e); else if (!(A.ekle && A.ekle())) { dur(); ilerle(99); }
   }
   /* ---------- ekranda takip ---------- */
@@ -117,7 +134,7 @@
   function yaz() {
     if (!cub) return; cub.querySelector(".hzA i").textContent = String(hiz()).replace(".", ",") + "×"; var c = !a.paused || !!bek, o = cub.querySelector(".oy");
     if (cub._c !== c) { cub._c = c; o.innerHTML = c ? DUR : OYNAT; o.setAttribute("aria-label", c ? "Durdur" : "Devam et"); cub.classList.toggle("cal", c); }
-    o.classList.toggle("bit", biter); cub.querySelector(".bl small").textContent = biter ? "Ayet bitince duracak" : okuyus().kisa + " · quran.com";
+    o.classList.toggle("bit", biter); cub.querySelector(".bl small").textContent = biter ? "Ayet bitince duracak" : (simdi ? okuyan(+simdi.dataset.v) : okuyus()).kisa + " · quran.com";
     if (simdi) cub.querySelector(".bl span").textContent = +simdi.dataset.v % 1 ? "Besmele" : A.ad(+simdi.dataset.v);
   }
   function ayar() {
@@ -150,7 +167,7 @@
   function yok() { dur(); if (window.koIpucu) koIpucu("Ses açılamadı. İnternet bağlantınızı denetleyin."); }
   /* kaydın adresi değişmiş olabilir: bir kez kaynağa sorulur, yine olmazsa haber verilir */
   function bozuk() {
-    var v = +simdi.dataset.v, u = a.src, d = dosya(v), oy = okuyus();
+    var v = +simdi.dataset.v, u = a.src, d = dosya(v), oy = okuyan(v);
     if (oy.sure || denendi === u || !navigator.onLine) { yok(); return; } denendi = u;
     fetch(API + "recitations/" + oy.id + "/by_ayah/" + +d.slice(0, 3) + ":" + +d.slice(3)).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
       if (a.src !== u || !cub) return;
@@ -171,12 +188,21 @@
   function kayitta() { if (!document.documentElement.classList.contains("skA")) return false; if (window.koIpucu) koIpucu("Önce ses kaydını bitirin"); return true; }
   /* e ayetini çalar; dursun: yalnız yer değişir */
   function ayet(e, dursun) {
-    var o = okuyus(), v = +e.dataset.v, no = ++istek; clearTimeout(bek); clearTimeout(son); bek = 0; biter = false;
+    var v = +e.dataset.v, o = okuyan(v), no = ++istek; clearTimeout(bek); clearTimeout(son); bek = 0; biter = false; P = null;
     if (o.sure && v % 1) { v += .5; e = liste().filter(function (x) { return +x.dataset.v === v; })[0] || komsu(e, 1); if (!e) return; }
     simdi = e;
     if (!o.sure) {
-      Z = null; a.src = adres(v); if (!dursun) oynat();
-      var s = komsu(e, 1); if (s) on.src = adres(+s.dataset.v);   /* sıradaki ayet önceden iner */
+      Z = null;
+      if (!PARCA[v]) { a.src = adres(v); if (!dursun) oynat(); }
+      else {
+        a.pause(); a.removeAttribute("src"); if (!dursun) bek = setTimeout(function () { if (no === istek) yok(); }, 20000);
+        parca(v).catch(function () { return null; }).then(function (r) {
+          if (no !== istek || !cub) return; clearTimeout(bek); bek = 0; P = r; a.src = adres(v);
+          if (r && r[0]) { a.currentTime = r[0]; a.addEventListener("loadedmetadata", function () { if (no === istek && a.currentTime < r[0] - .5) a.currentTime = r[0]; }, { once: true }); }
+          if (!dursun) oynat(); yaz();
+        });
+      }
+      var s = komsu(e, 1), sv = s && +s.dataset.v; if (s && !okuyan(sv).sure) { on.src = adres(sv); if (PARCA[sv]) parca(sv).catch(function () {}); }   /* sıradaki ayet önceden iner */
     } else {
       var su = Math.floor(v / 1000), hazir = Z && Z.s === su && !a.error && a.getAttribute("src") === Z.u, git = function () {
         var t = Z.T[v % 1000][0]; a.currentTime = t;
@@ -202,13 +228,13 @@
   function kilitEkrani() {
     if (!navigator.mediaSession || !window.MediaMetadata) return;
     try {
-      var m = navigator.mediaSession, v = +simdi.dataset.v; m.metadata = new MediaMetadata({ title: v % 1 ? "Besmele" : A.ad(v), artist: okuyus().tam, album: "Kur'an-ı Kerîm · quran.com" });
+      var m = navigator.mediaSession, v = +simdi.dataset.v; m.metadata = new MediaMetadata({ title: v % 1 ? "Besmele" : A.ad(v), artist: okuyan(v).tam, album: "Kur'an-ı Kerîm · quran.com" });
       m.setActionHandler("play", surdur); m.setActionHandler("pause", dur);
       m.setActionHandler("previoustrack", function () { atla(-1); }); m.setActionHandler("nexttrack", function () { atla(1); });
     } catch (e) {}
   }
   function kapat() {
-    dur(); a.removeAttribute("src"); a.load(); on.removeAttribute("src"); on.load(); isaretle(null); simdi = Z = null;
+    dur(); a.removeAttribute("src"); a.load(); on.removeAttribute("src"); on.load(); isaretle(null); simdi = Z = P = null;
     if (cub) { cub.remove(); cub = null; } document.documentElement.classList.remove("sesA");
     try { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = "none"; } catch (e) {}
   }
@@ -219,7 +245,7 @@
     var o = document.querySelector("#okKon.akar .oyna"); if (o) o.click();
     kur(); elle = 0; cubuk(); ayet(e);
   }
-  /* hocaların kayıtları ve sayfayı kaydırma: Ezber modu (oku/ezberle.js) kullanır; Hizbü'l-Kur'an, Cevşen ve Tesbihat'ta yalnız bu vardır, dinleme çubuğu orada takip.js'tedir */
+  /* hocaların kayıtları ve sayfayı kaydırma: Ezber modu (oku/ezberle.js) kullanır; Cevşen ve Tesbihat'ta yalnız bu vardır, dinleme çubuğu orada takip.js'tedir */
   window.koHoca = { OKUYUS: OKUYUS, API: API, adres: function (k, v) { return KOK + OKUYUS[k].kl + dosya(v) + ".mp3"; }, zaman: zaman, goster: goster, serbest: function () { elle = 0; } };
   if (!A) return;
   window.koDinle = { basla: basla, kapat: function () { if (cub) kapat(); } };
@@ -228,6 +254,6 @@
   dug.type = "button"; dug.className = "dnB"; dug.setAttribute("aria-label", "Dinle"); dug.innerHTML = S('<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><path d="M4 14.5h3v5.5H5.5A1.5 1.5 0 0 1 4 18.5zM20 14.5h-3V20h1.5a1.5 1.5 0 0 0 1.5-1.5z"/>') + "<span>Dinle</span>";
   dug.onclick = function (e) { e.stopPropagation(); basla(); };
   /* sûre kaydında ilk dokunuşta beklenmesin (telefon, dokunuştan uzak başlayan sesi engelleyebilir) */
-  setTimeout(function () { var e = okuyus().sure && ekrandaki(); if (e) zaman(Math.floor(+e.dataset.v / 1000)).catch(function () {}); }, 2500);
+  setTimeout(function () { var e = ekrandaki(), v = e && +e.dataset.v; if (e && PARCA[v]) parca(v).catch(function () {}); else if (e && okuyus().sure) zaman(Math.floor(+e.dataset.v / 1000)).catch(function () {}); }, 2500);
   if (kon) kon.insertBefore(dug, kon.firstChild);
 })();
