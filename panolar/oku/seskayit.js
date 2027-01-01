@@ -141,7 +141,7 @@
   }
   function kontrol(dv) {   /* kayıt hemen başlar; dinleyici inene kadar ses kapıda bekler. dv: bitmiş kayda devam */
     if (durum && !dv) return; if (!dv && d && d.bitti) arsivle(); kon = { no: dv && d.kno || Date.now(), dv: dv }; if (dv && isci) kapiVer(); kaydet(); var k = kon;
-    Promise.all([okuyusAl(), dv && dv.boy]).then(function () { if (kon !== k || !durum) return; k.h = HPOkuyus2.canli({ kapi: k.p, no: k.no, devam: dv, yer: function () { return yer().n; } }); k.p = null; }, function (t) { if (kon === k) { kon = null; haber(t + " Ses kaydınız sürüyor.", 8); } });
+    Promise.all([okuyusAl(), dv && dv.boy]).then(function () { if (kon !== k || !durum) return; k.h = HPOkuyus2.canli({ kapi: k.p, no: k.no, devam: dv, hal: function () { return durum; }, bekle: function () { duraklat(); }, surdur: function () { if (kon === k && durum === "dur") kaydet(); }, yer: function () { return yer().n; } }); k.p = null; }, function (t) { if (kon === k) { kon = null; haber(t + " Ses kaydınız sürüyor.", 8); } });
   }
   /* "Devam et" (bitmiş ya da yarım kalan kayıt): Kur'an'da kontrol modu yine açılır, önceki işaretler durur (kullanıcı istedi, 30.12.2026) */
   function devam() {
