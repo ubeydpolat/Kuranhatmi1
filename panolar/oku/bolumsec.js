@@ -19,20 +19,20 @@
     "#bsecD.ac{opacity:1;visibility:visible;transition:opacity .25s}#bsecD svg{width:28px;height:28px;display:block}" +
     ":root[data-theme=dark] #bsecD{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:rgba(255,255,255,.9)}" +
     "@media (max-height:430px){#bsecD{top:30%}}" +
-    ".bsecP{--bsecZ:#1d5542;--bsecA:#fffaea;--bsecB:#f6d581;--bsecC:#e4f3ea}:root[data-theme=dark] .bsecP{--bsecZ:#17463a}" +
+    ".bsecP{--bsecZ:#1d5542;--bsecK:#123a2c;--bsecI:#276a53;--bsecA:#fffaea;--bsecB:#f6d581;--bsecC:#e4f3ea}:root[data-theme=dark] .bsecP{--bsecZ:#17463a;--bsecK:#0c2b22;--bsecI:#1f5a4a}" +
     ".perde.bsecP{align-items:center;justify-content:center;padding:calc(10px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom));box-sizing:border-box}.perde.bsecP .kutu{border-radius:22px;border:1.5px solid #d9ad3f;display:flex;flex-direction:column;overflow:hidden;padding:10px 14px 12px;max-height:100%;max-width:460px;box-sizing:border-box;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
     ".bsecU{display:flex;gap:10px;align-items:stretch;margin-top:10px;flex:none}.bsecU .bsecX{flex:none;width:58px;border:2px solid #d9ad3f;border-radius:16px;background:transparent;color:inherit;font-size:1.3rem;cursor:pointer}" +
     ".bsecM{position:absolute;left:8px;top:0;bottom:0;width:66px;display:flex;flex-direction:column;justify-content:center;gap:8px;z-index:2}.bsecT.iki>i{left:82px}.bsecT.iki .bsecL,.bsecT.iki>u{left:76px}.bsecM[hidden]{display:none}.bsecM button{min-height:40px;padding:0 4px;border-radius:12px;border:1.5px solid rgba(255,246,220,.45);background:transparent;color:inherit;font:800 1rem/1 inherit;font-family:inherit;cursor:pointer}.bsecM button[aria-pressed=true]{border-color:#d9ad3f;background:#f8e6b4;color:#173f31}" +
-    ".bsecV{position:relative;flex:none;margin:0 0 10px;border-radius:16px;overflow:hidden}.bsecV,.bsecT{background:var(--bsecZ);color:#fff6dc}.bsecV>i{position:absolute;left:50%;top:5px;bottom:5px;transform:translateX(-50%);box-sizing:border-box;border:3px solid #d9ad3f;border-radius:16px;background:rgba(255,240,200,.2);pointer-events:none}" +
+    ".bsecV{position:relative;flex:none;margin:0 0 10px;border-radius:16px;overflow:hidden}.bsecV,.bsecT{background:var(--bsecZ);color:#fff6dc}.bsecT{background:linear-gradient(var(--bsecK),var(--bsecZ) 30%,var(--bsecI) 50%,var(--bsecZ) 70%,var(--bsecK))}.bsecV{background:linear-gradient(90deg,var(--bsecK),var(--bsecZ) 28%,var(--bsecI) 50%,var(--bsecZ) 72%,var(--bsecK))}.bsecT:after,.bsecV:after{content:'';position:absolute;inset:0;z-index:1;border-radius:inherit;pointer-events:none;background:linear-gradient(rgba(3,20,14,.7),rgba(3,20,14,.14) 15%,transparent 30%,transparent 70%,rgba(3,20,14,.14) 85%,rgba(3,20,14,.7));box-shadow:inset 0 0 0 1px rgba(3,20,14,.35)}.bsecV:after{background:linear-gradient(90deg,rgba(3,20,14,.6),transparent 24%,transparent 76%,rgba(3,20,14,.6))}.bsecV>i{position:absolute;left:50%;top:5px;bottom:5px;transform:translateX(-50%);box-sizing:border-box;border:3px solid #d9ad3f;border-radius:16px;background:rgba(255,240,200,.2);pointer-events:none}" +
     ".bsecK{position:absolute;inset:0;z-index:1;display:flex;overflow-x:auto;overscroll-behavior:contain;scroll-snap-type:x mandatory;scrollbar-width:none}.bsecK::-webkit-scrollbar{display:none}" +
     ".bsecK button{flex:none;height:100%;box-sizing:border-box;padding:11px 3px 10px;border:0;background:transparent;color:inherit;scroll-snap-align:center;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}.bsecK b{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between}.bsecK img{object-fit:contain;display:block;max-width:100%}.bsecK span{font-size:16px;font-weight:800;line-height:20px;text-align:center;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
     "body:has(.bsecP)>.ipucu{display:none}" +
     ".bsecG{display:flex;flex-direction:column;gap:10px;min-height:0}" +
     ".bsecT{position:relative;flex:none;border-radius:16px;overflow:hidden;transition:height .2s,opacity .2s}.bsecT>u{position:absolute;inset:0;display:none;place-items:center;text-align:center;text-decoration:none;font-size:16px;font-weight:600;opacity:.85;padding:0 12px}.bsecT.bosS>u{display:grid}.bsecT.bosS>i{border-style:dashed;opacity:.35;background:none;box-shadow:none}" +
-    ".bsecT>i{position:absolute;left:6px;right:6px;top:50%;transform:translateY(-50%);box-sizing:border-box;border:2px solid #d9ad3f;border-radius:14px;background:rgba(0,0,0,.24);pointer-events:none}" +
+    ".bsecT>i{position:absolute;left:6px;right:6px;top:50%;transform:translateY(-50%);box-sizing:border-box;border:2px solid #d9ad3f;border-radius:14px;background:linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.04) 45%,rgba(0,0,0,.12));pointer-events:none}" +
     ".bsecT.a>i{border-width:3px;box-shadow:0 0 0 3px rgba(217,173,63,.2)}" +
-    ".bsecL{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-mask-image:linear-gradient(rgba(0,0,0,.7),#000 12%,#000 88%,rgba(0,0,0,.7));mask-image:linear-gradient(rgba(0,0,0,.7),#000 12%,#000 88%,rgba(0,0,0,.7))}.bsecL::-webkit-scrollbar{display:none}" +
-    ".bsecL div{position:relative}.bsecL s{display:block;scroll-snap-align:center}.bsecL button{position:absolute;left:0;top:0;contain:strict;width:100%;box-sizing:border-box;margin:0;padding:0 14px;border:0;background:transparent;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
+    ".bsecL{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none}.bsecL::-webkit-scrollbar{display:none}" +
+    ".bsecL div{position:relative}.bsecL s{display:block;scroll-snap-align:center}.bsecL button{position:absolute;left:0;top:0;contain:strict;backface-visibility:hidden;width:100%;box-sizing:border-box;margin:0;padding:0 14px;border:0;border-top:1px solid rgba(255,246,220,.13);background:transparent;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
     ".bsecT.a .bsecL button{font-size:33px;font-weight:900;color:var(--bsecA)}.bsecT.b .bsecL button{font-size:22px;font-weight:700;color:var(--bsecB)}.bsecT.c .bsecL button{font-size:21px;font-weight:700;color:var(--bsecC);font-variant-numeric:tabular-nums}" +
     ".bsecT .bsecL button.uz{font-size:17px;white-space:normal;line-height:1.15}.bsecT.a .bsecL button.uz{font-size:21px}" +
     ".bsecY{flex:none;box-sizing:border-box;height:68px;margin:10px 0 0;padding:0 10px;border:solid var(--bsecZ);border-width:7px 0;border-radius:16px;background:var(--bsecZ);color:#fffaea;overflow:hidden;font-size:16.5px;line-height:27px;font-weight:500;text-align:center;transition:color .15s}.bsecY.bek{color:rgba(255,250,234,.4)}.bsecY.ar{font-family:KuranYazi,NurYazi,serif;font-size:20px;line-height:27px}" +
@@ -80,30 +80,52 @@
     /* öbür sıra çevrilince buraya gelir: bir adımsa kayarak, çoksa ya da arka arkayaysa hemen */
     t.tasi = function (i) {
       if (!t.L.length || i < 0 || i === t.i) return false; var yakin = Math.abs(i - t.i) === 1 && Date.now() - (t.son || 0) > 250;
-      t.i = i; t.son = ort.an = Date.now();
+      t.i = i; t.son = ort.an = Date.now(); if (i < t.z0 || i >= t.z1) t.ser(i);
       if (yakin) t.kut.scrollTo({ top: i * t.h, behavior: "smooth" }); else { t.kut.scrollTo({ top: i * t.h, behavior: "auto" }); t.boya(); }
       return true;
     };
   }
   Sira.prototype.orta = function () { return Math.max(0, Math.min(this.L.length - 1, Math.round(this.kut.scrollTop / this.h))); };
   /* Sıra kitap boyunca sürdüğü için satırı çoktur (Osmanlıca Sözler'de 1200 sayfa): yer tutan boş parçalar (s) dizilir, yazılı düğme yalnız görünen yerdedir, kaydıkça yenisine geçer */
-  var HAVUZ = 11;
+  var HAVUZ = 11, SADE = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)");
+  /* Satırın dönen teker üstündeki yeri (02.01.2027, kullanıcı istedi: düz sayfa gibi durmasın, çevrildiği anlaşılsın): öndeki dik ve büyük, üsttekiler ve alttakiler geriye kıvrılır.
+     R: tekerin yarıçapı. Telefonda "hareketi azalt" açıksa satırlar yalnız küçülür */
+  function tekerde(i, c, h, R) {
+    var f = i - c, u = Math.abs(f), k = 1 / (1 + .22 * Math.min(3, u));
+    if (SADE && SADE.matches) return "translateY(" + i * h + "px) scale(" + (1 / (1 + .5 * Math.min(3, u))).toFixed(3) + ")";
+    var q = Math.max(-1.6, Math.min(1.6, f * h / R));
+    return "translateY(" + (c * h + R * Math.sin(q)).toFixed(1) + "px) perspective(420px) translateZ(" + (R * (Math.cos(q) - 1)).toFixed(1) + "px) rotateX(" + (-q * 57.3).toFixed(1) + "deg) scale(" + k.toFixed(3) + ")" + (Math.abs(q) >= 1.55 ? " scale(0)" : "");
+  }
   Sira.prototype.boya = function () {
     var t = this, c = t.kut.scrollTop / t.h, a = Math.max(0, Math.floor(c) - 4), b = Math.min(t.L.length - 1, Math.ceil(c) + 4);
+    if (a < t.z0 + 120 && t.z0 > 0 || b > t.z1 - 120 && t.z1 < t.L.length) t.ser(Math.round(c));
     for (var i = a; i <= b; i++) {
       var e = t.H[i % HAVUZ], ad, sn;
       if (e.sira !== i) { ad = t.L[i].ad; e.sira = i; e.dataset.i = i; e.textContent = ad; sn = ad.length > (t.h > 50 ? (ad === ad.toLocaleUpperCase("tr") ? 13 : 16) : 26) ? "uz" : ""; if (e.className !== sn) e.className = sn; if (e.style.display) e.style.display = ""; }
-      e.style.transform = "translateY(" + (t.p + i * t.h) + "px) scale(" + (1 / (1 + .5 * Math.min(3, Math.abs(i - c)))).toFixed(3) + ")";
+      e.style.transform = "translateY(" + t.p + "px) " + tekerde(i, c, t.h, t.R);
     }
   };
   Sira.prototype.koy = function (L, i) {
     var t = this, z = el("div"), n; t.L = L; t.i = i; t.H = []; t.iz = z; t.kut.textContent = ""; t.k.classList.toggle("bosS", !L.length); if (!L.length) return;
-    for (n = 0; n < L.length; n++) z.appendChild(d.createElement("s")).style.height = t.h + "px";
+    t.z0 = t.z1 = 0; t.yer = z.appendChild(el("div"));
     for (n = 0; n < HAVUZ; n++) { var b = el("button"); b.style.height = t.h + "px"; b.style.display = "none"; t.H.push(z.appendChild(b)); }
     t.kut.appendChild(z); t.otur();
   };
+  /* durak yerleri: kısa sırada hepsi, uzunda (Kur'an'da 6236 ayet) yalnız yakın olanlar; yenisi uçlara eklenir ki duran satır yerinden oynamasın */
+  Sira.prototype.ser = function (i) {
+    var t = this, N = t.L.length, Y = 300, a = Math.max(0, i - Y), b = Math.min(N, i + Y), y = t.yer;
+    function s() { var e = d.createElement("s"); e.style.height = t.h + "px"; return e; }
+    if (N <= 1300) { a = 0; b = N; }
+    if (a === t.z0 && b === t.z1) return;
+    if (a >= t.z1 || b <= t.z0) { y.textContent = ""; t.z0 = t.z1 = a; }
+    while (t.z0 < a) { y.removeChild(y.firstChild); t.z0++; }
+    while (t.z1 > b) { y.removeChild(y.lastChild); t.z1--; }
+    while (t.z0 > a) { y.insertBefore(s(), y.firstChild); t.z0--; }
+    while (t.z1 < b) { y.appendChild(s()); t.z1++; }
+    y.style.padding = a * t.h + "px 0 " + (N - b) * t.h + "px";
+  };
   Sira.prototype.otur = function () {
-    var t = this; if (!t.L.length) return; t.p = Math.max(0, (t.k.clientHeight - t.h) / 2); t.iz.style.padding = t.p + "px 0";
+    var t = this; if (!t.L.length) return; t.p = Math.max(0, (t.k.clientHeight - t.h) / 2); t.iz.style.padding = t.p + "px 0"; t.R = Math.max(t.k.clientHeight * .53, t.h * .85); t.ser(t.i);
     t.H.forEach(function (e) { e.sira = -1; }); t.kut.scrollTop = t.i * t.h; t.boya();
   };
 
@@ -181,7 +203,7 @@
     /* küçülme düğmenin içindekine verilir: düğmenin kendisi kayarsa sıranın duracağı yer de kayar */
     function vBoya() {
       var c = VL.scrollLeft / EN, B = VL.children, a = Math.max(0, Math.floor(c) - 4), b = Math.min(B.length - 1, Math.ceil(c) + 4);
-      for (var i = a; i <= b; i++) { var f = i - c, u = Math.min(1, Math.abs(f)); B[i].firstChild.style.transform = "translateX(" + (-.1 * EN * f).toFixed(1) + "px) scale(" + (1 - .14 * u).toFixed(3) + ")"; }
+      for (var i = a; i <= b; i++) { var f = i - c, u = Math.min(1, Math.abs(f)); B[i].firstChild.style.transform = "translateX(" + (-.1 * EN * f).toFixed(1) + "px) " + (SADE && SADE.matches ? "" : "perspective(420px) rotateY(" + (34 * Math.max(-1.6, Math.min(1.6, f))).toFixed(1) + "deg) ") + "scale(" + (1 - .12 * u).toFixed(3) + ")"; }
     }
     function vKit() { return ((Math.round(VL.scrollLeft / EN) % N) + N) % N; }
     function vOrtala() { VL.scrollLeft = ((KAT >> 1) * N + kit) * EN; vBoya(); }
