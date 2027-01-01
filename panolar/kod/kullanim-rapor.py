@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Haftalık kullanım özeti: Drive'daki "Hatim Panoları Veri" klasöründen indirilen dosyalardan isimsiz sayılar çıkarır.
 Kullanım: python3 -I panolar/kod/kullanim-rapor.py <klasör> [bitiş günü YYYY-AA-GG, yazılmazsa bugün]
-Klasörde aranan dosyalar (olmayan atlanır, "YOK" yazılır): kullanim.json, okuma-giris.json, okuma-kayit.json, hata-kayit.json
+Klasörde aranan dosyalar (olmayan atlanır, "YOK" yazılır): kullanim.json, okuma-giris.json, okuma-kayit.json, okuma-dizini.json, hata-kayit.json
 Çıktıda isim, telefon ve mesaj YOKTUR; rapora da yazılmaz. Yedekler, aile takibi, sınıf ve yazışma dosyaları bu iş için OKUNMAZ
 (gizlilik sayfası onları yalnız sahibine göstermek için tutulduğunu söyler).
 Okurken: 5'ten az telefonun yaptığı iş tesadüf olabilir; harici kitaptan okuyanlar uygulamada az görünür."""
@@ -10,6 +10,11 @@ import collections as C, datetime as D, json, os, sys
 TZ = D.timezone(D.timedelta(hours=3))
 ms = lambda t: D.datetime.fromtimestamp(t / 1000, TZ).date()
 iso = lambda s: D.datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(TZ).date()
+
+
+def kat(s):
+    """isim karşılaştırması için (Hatimyeral.gs: okundu_ içindeki kat ile aynı)"""
+    return s.replace("İ", "i").replace("I", "i").lower().translate(str.maketrans("ışçğöüâîû", "iscgouaiu"))
 
 
 def oku(yer, ad):
@@ -75,6 +80,16 @@ def main():
         for p in sorted({x[1] for x in b}):
             P = [x for x in b if x[1] == p]
             print(f"  {p}: {len(P)} işaret, {len({x[0] for x in P})} kişi, süresi geçtikten sonra konan {sum(x[2] > x[3] for x in P)}, bunlardan 2 gün ve daha geç {sum((x[2] - x[3]).days > 1 for x in P)}")
+
+    z = oku(yer, "okuma-dizini.json")
+    if z is not None and g is not None and o is not None:
+        P = C.defaultdict(set)
+        for p, x in z.items():
+            for v in (x.get("m") or {}).values(): P[kat(v["ad"])].add(p)
+        giren, isr = {kat(a) for a in g}, {a.split("|")[1] for a in o}
+        sessiz = (set(P) & giren) - isr
+        print(f"\nHATİM YERİ OLANLAR (isim eşleştirmesiyle, birkaç kişi şaşabilir): {len(P)} kişi, uygulamaya giren {len(set(P) & giren)}, ne giren ne işaretleyen {len(set(P) - giren - isr)}")
+        print(f"  girip hiç işaretlemeyen {len(sessiz)}; yerleri:", dict(C.Counter(p for a in sessiz for p in P[a])))
 
     h = oku(yer, "hata-kayit.json")
     if h is not None:
