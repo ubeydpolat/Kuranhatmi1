@@ -9,7 +9,7 @@
   var dk = function (t) { t = Math.max(0, Math.round(t || 0)); return Math.floor(t / 60) + ":" + ("0" + t % 60).slice(-2); };
   var zaman = function (t) { var d = new Date(t); return d.toLocaleDateString("tr-TR", { day: "numeric", month: "long" }) + " " + d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }); };
   var gunS = function (n) { var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
-  var KOPTU = "Şu an bağlanılamadı. Biraz sonra yeniden deneyin.", KEY = LSg("hp_key"), H = null, V = null, sekme = "o", kapa = null;   /* H: seçili sınıf { rol: "h" | "t", ... } · V: hocanın son verisi · kapa: ekran değişirken yapılacak */
+  var KOPTU = "Şu an bağlanılamadı. Biraz sonra yeniden deneyin.", KEY = LSg("hp_key"), H = null, V = null, sekme = "", alt = "o", kapa = null;   /* H: seçili sınıf { rol: "h" | "t", ... } · V: hocanın son verisi · kapa: ekran değişirken yapılacak */
   var OYNA = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>', DUR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/></svg>';
 
   function hataY(j) { return j && j.error && !/^auth$|Bilinmeyen/.test(j.error) ? j.error : j && j.yok ? "Bu kayıt artık yok." : KOPTU; }
@@ -29,7 +29,7 @@
 
   /* ---------- ekranlar arasında geçiş: telefonun geri tuşu da çalışır ---------- */
   var EK = {};
-  function git(ad, v) { try { history.pushState({ e: ad, v: v }, ""); } catch (e) {} EK[ad](v); }
+  function git(ad, v, yerine) { try { history[yerine && history.state && history.state.e ? "replaceState" : "pushState"]({ e: ad, v: v }, ""); } catch (e) {} EK[ad](v); }   /* yerine: geri tuşu önceki ekrana değil listeye dönsün */
   function geri() { if (history.state && history.state.e) history.back(); else location.href = "../oku/"; }
   addEventListener("popstate", function (e) { var s = e.state; if (s && s.e && EK[s.e]) EK[s.e](s.v); else anaEkran(); });
   document.getElementById("geri").onclick = geri;
@@ -50,14 +50,14 @@
 
   /* ---------- yönetici: hoca davet eder ---------- */
   function yonetici() {
-    if (!KEY) return; var d = document.createElement("section"); d.innerHTML = '<h2>Yönetici</h2><p class="sa">Hoca, göndereceğiniz bağlantıyla kendi sınıfını açar. Uygulamada siz yalnız sınıfın adını ve talebe sayısını görürsünüz, okuyuşları hocası dinler. Ses dosyaları sizin Google Drive’ınızda durur.</p>'; d.style.marginBottom = "24px"; if (H) ic.appendChild(d); else ic.insertBefore(d, ic.firstChild);
-    var davet = function (s) { return function () { var b = this; b.disabled = true; post({ op: "sinifDavet", k: KEY, s: s || "" }).then(function (j) { b.disabled = false; paylas("Selâmün aleyküm hocam. " + (s ? "Sınıfınızı bu telefonda açmak için" : "Talebelerinize ödev verip okuyuşlarını dinleyeceğiniz sınıfı açmak için") + " bağlantıya dokunun. Yalnız sizin içindir, bir kez kullanılır.\n" + TABAN + "?d=" + j.d); }).catch(function (h) { b.disabled = false; hata(h); }); }; };
+    if (!KEY) return; var d = document.createElement("section"); d.innerHTML = '<h2>Yönetici</h2><p class="sa">Hoca, göndereceğiniz bağlantıyla kendi sınıfını açar. Uygulamada siz yalnız sınıfın adını ve talebe sayısını görürsünüz, dersleri ve okuyuşları hocası görür. Dosyalar sizin Google Drive’ınızda durur.</p>'; d.style.marginBottom = "24px"; if (H) ic.appendChild(d); else ic.insertBefore(d, ic.firstChild);
+    var davet = function (s) { return function () { var b = this; b.disabled = true; post({ op: "sinifDavet", k: KEY, s: s || "" }).then(function (j) { b.disabled = false; paylas("Selâmün aleyküm hocam. " + (s ? "Sınıfınızı bu telefonda açmak için" : "Talebelerinizin derslerini takip edeceğiniz hafızlık sınıfını açmak için") + " bağlantıya dokunun. Yalnız sizin içindir, bir kez kullanılır.\n" + TABAN + "?d=" + j.d); }).catch(function (h) { b.disabled = false; hata(h); }); }; };
     d.appendChild(dn("Hoca ekle", davet("")));
     if (!J("hp_sinif_h", []).length) d.appendChild(dn("Kendi sınıfımı aç", function () { var b = this; b.disabled = true; post({ op: "sinifDavet", k: KEY, s: "" }).then(function (j) { kurEkran(j.d); }).catch(function (h) { b.disabled = false; hata(h); }); }, "ik"));   /* Gençler listesindekiler için (1.1.2027) */ var u = document.createElement("div"); d.appendChild(u);
     post({ op: "sinifListe", k: KEY }).then(function (j) { j.L.forEach(function (x) { var k = document.createElement("div"); k.className = "ku"; k.innerHTML = "<p><b>" + esc(x.ad) + "</b><br>" + esc(x.hoca) + " · " + x.n + ' talebe</p><div class="ikl"></div>'; var i = k.querySelector(".ikl"); i.appendChild(dn("Hocaya yeni bağlantı", davet(x.s), "ik")); i.appendChild(emin(dn("Sınıfı sil", null, "ik kr"), "Bütün kayıtlar silinsin mi?", function () { return post({ op: "sinifYonetSil", k: KEY, s: x.s }).then(function () { k.remove(); }); })); u.appendChild(k); }); }).catch(function () {});
   }
   function kurEkran(d) {
-    yaz("Sınıfınızı açın", "", '<p>Talebelerinize ödev verir, okuyuşlarını buradan dinlersiniz.</p><label class="al">Adınız<input id="ad" maxlength="50" autocomplete="name"></label><label class="al">Sınıfın adı<input id="sa" maxlength="40" placeholder="Hafızlık sınıfı"></label><p class="ht" role="alert"></p>');
+    yaz("Sınıfınızı açın", "", '<p>Talebelerinizin ham ve has derslerini buradan işaretler, çizelgelerini çıkarır, velilerine bilgi verirsiniz.</p><label class="al">Adınız<input id="ad" maxlength="50" autocomplete="name"></label><label class="al">Sınıfın adı<input id="sa" maxlength="40" placeholder="Hafızlık sınıfı"></label><p class="ht" role="alert"></p>');
     document.getElementById("ad").value = LSg("hp_oku_ad") || "";
     ekle(dn("Sınıfı aç", function () { var b = this, ad = document.getElementById("ad").value.trim(); if (ad.length < 2) return hata("Adınızı yazın."); b.disabled = true;
       post({ op: "sinifKur", d: d, ad: ad, sinif: document.getElementById("sa").value.trim() }).then(function (j) { LSs("hp_sinif_h", J("hp_sinif_h", []).filter(function (x) { return x.s !== j.s; }).concat({ s: j.s, a: j.a, ad: document.getElementById("sa").value.trim() || ad + " sınıfı", hoca: ad })); H = { rol: "h", s: j.s }; anaEkran(); }).catch(function (h) { b.disabled = false; hata(h); }); }));
@@ -96,44 +96,54 @@
 
   /* ---------- hoca ---------- */
   function hocaAl() { var h0 = H; return ben({ op: "sinifHoca" }).then(function (j) { if (H !== h0) throw "eski"; V = j; var S = J("hp_sinif_o", {}); S[H.s] = { z: Date.now(), B: j.G.filter(function (g) { return !g.z; }).length }; LSs("hp_sinif_o", S); return j; }); }
-  function hocaEkran() { if (!V || V.s !== H.s) bekle(H.ad); hocaAl().then(function () { V.s = H.s; hocaCiz(); }).catch(function (h) { if (h !== "eski") olmadi(h, hocaEkran); }); }
+  function hocaEkran() { if (!V || V.s !== H.s) bekle(H.ad); Promise.all([hocaAl(), DV() ? 0 : HPDers.al()]).then(function () { V.s = H.s; if (!sekme) ilkSekme(); if (sekme === "od" && !V.T.some(telli)) sekme = "t"; hocaCiz(); }).catch(function (h) { if (h !== "eski") olmadi(h, hocaEkran); }); }
+  function ilkSekme() { sekme = V.T.some(telli) && !HPDers.veri().T.some(function (t) { return t.yer; }) ? "od" : "b"; }   /* çizelge tutmayan, yalnız ödev veren sınıf eskisi gibi ödevlerle açılır */
+  function DV() { var v = HPDers.veri(); return v && v.s === H.s; }
+  function telli(t) { return t.on && t.tel; }
   function adi(n) { var t = V.T.filter(function (x) { return x.n === n; })[0]; return t ? t.ad : "Ayrılan talebe"; }
   function davetY() { return "Selâmün aleyküm. " + V.ad + " sınıfına katılmak için bağlantıya dokunun, adınızı yazıp “Katıl” deyin.\n" + TABAN + "?k=" + V.kt; }
-  function hocaCiz() {
+  function hocaCiz(sesli) {   /* sesli: ses ve ödev kısmı ayrı ekranda (EK.sesli) */
     var T = V.T.filter(function (t) { return t.on; }), B = V.T.filter(function (t) { return !t.on; });
-    yaz(V.ad, V.hoca + " · " + T.length + " talebe", '<div class="se" role="group" aria-label="Bölüm">' + [["o", "Okuyuşlar"], ["d", "Ödevler"], ["k", "Karne"], ["t", "Talebeler"]].map(function (x) { return '<button type="button" data-s="' + x[0] + '" aria-pressed="' + (x[0] === sekme) + '">' + x[1] + "</button>"; }).join("") + "</div>");
-    ic.querySelector(".se").onclick = function (e) { var b = e.target.closest("button"); if (b) { sekme = b.dataset.s; hocaCiz(); } };
-    if (sekme === "k") { var kn = document.createElement("div"); ic.appendChild(kn); HPKarne.sinif(kn, R); return secici(); }
+    var TL = T.filter(telli), grup = function (ad, L, v) { return '<div class="se" role="group" aria-label="' + ad + '">' + L.map(function (x) { return '<button type="button" data-s="' + x[0] + '" aria-pressed="' + (x[0] === v) + '">' + x[1] + "</button>"; }).join("") + "</div>"; };
+    yaz(V.ad, V.hoca + " · " + T.length + " talebe", sesli ? "" : grup("Bölüm", [["b", "Bugün"], ["c", "Çizelge"], ["t", "Talebeler"]].concat(TL.length ? [["od", "Ödevler"]] : []), sekme));   /* Ödevler (ses kaydı) yalnız bağlantıyla katılmış talebesi olanda sekmedir (1.1.2027: hocanın talebeleri yatılı, ses göndermiyor) */
+    if (!sesli) ic.firstElementChild.onclick = function (e) { var b = e.target.closest("button"); if (b) { sekme = b.dataset.s; hocaCiz(); } };
     B.forEach(function (t) {
-      var es = T.filter(function (x) { return x.ad.toLocaleLowerCase("tr") === t.ad.toLocaleLowerCase("tr"); })[0], k = html('<div class="ku"><p><b>' + esc(t.ad) + "</b> sınıfa katılmak istiyor." + (es ? " Bu isimde bir talebeniz var. Telefonunu değiştirdiyse “Aynı talebe”ye dokunun, geçmişi kalır." : "") + '</p><div class="ikl"></div></div>'), i = k.querySelector(".ikl");
-      var kabul = function (v, y) { return function () { var L = k.querySelectorAll("button"); [].forEach.call(L, function (b) { b.disabled = true; }); ben({ op: "sinifKabul", t: t.n, kabul: v, yerine: y || "" }).then(hocaAl).then(function () { V.s = H.s; hocaCiz(); }).catch(function (h) { [].forEach.call(L, function (b) { b.disabled = false; }); hata(h); }); }; };
+      var es = T.filter(function (x) { return x.ad.toLocaleLowerCase("tr") === t.ad.toLocaleLowerCase("tr"); })[0], k = html('<div class="ku"><p><b>' + esc(t.ad) + "</b> sınıfa katılmak istiyor." + (es ? " Bu isimde bir talebeniz var. Aynı kişiyse “Aynı talebe”ye dokunun, geçmişi kalır." : "") + '</p><div class="ikl"></div></div>'), i = k.querySelector(".ikl");
+      var kabul = function (v, y) { return function () { var L = k.querySelectorAll("button"); [].forEach.call(L, function (b) { b.disabled = true; }); ben({ op: "sinifKabul", t: t.n, kabul: v, yerine: y || "" }).then(function () { return Promise.all([hocaAl(), HPDers.al()]); }).then(function () { V.s = H.s; ilkSekme(); hocaCiz(); }).catch(function (h) { [].forEach.call(L, function (b) { b.disabled = false; }); hata(h); }); }; };
       if (es) i.appendChild(dn("Aynı talebe", kabul(1, es.n), "an")); i.appendChild(dn(es ? "Başka kişi" : "Kabul et", kabul(1), es ? "ik" : "an")); i.appendChild(dn("Reddet", kabul(0), "ik kr"));
     });
-    if (!T.length && sekme !== "t") { if (!B.length)  html('<div class="ku"><p><b>Önce talebelerinizi çağırın.</b></p><p>Bağlantıyı sınıfın WhatsApp grubuna gönderin. Katılmak isteyenler burada çıkar, siz kabul edersiniz.</p></div>').appendChild(dn("Bağlantıyı gönder", function () { paylas(davetY()); })); }
-    else if (sekme === "o") {
+    if (!sesli && sekme !== "od") {
+      var kn = document.createElement("div"); ic.appendChild(kn); var bk = V.G.filter(function (g) { return !g.z; }).length; if (bk && sekme === "b") kn.appendChild(dn(bk + " okuyuş dinlemenizi bekliyor ›", function () { sekme = "od"; alt = "o"; hocaCiz(); }, "ik"));
+      var ki = document.createElement("div"); kn.appendChild(ki); if (sekme === "b") HPDers.bugun(ki); else if (sekme === "c") HPDers.cizelge(ki);
+      else { HPDers.talebeler(ki); if (!TL.length) ekle(dn("Ses kaydıyla ödev (isterseniz)", function () { git("sesli"); }, "ik")); ekle(emin(dn("Sınıfı kapat", null, "ik kr"), "Bütün dersler ve okuyuşlar silinir. Emin misiniz?", function () { return ben({ op: "sinifKapat" }).then(function () { LSs("hp_sinif_h", J("hp_sinif_h", []).filter(function (x) { return x.s !== H.s; })); ["hp_sinif_o", "hp_sinif_bek"].forEach(function (k) { var S = J(k, {}); delete S[H.s]; LSs(k, S); }); H = V = null; HPDers.unut(); anaEkran(); }); })); }
+      secici(); if (sekme !== "c") yonetici(); return;
+    }
+    if (TL.length) { ic.insertAdjacentHTML("beforeend", grup("Ses kaydı", [["o", "Okuyuşlar"], ["d", "Ödevler"], ["k", "Karne"]], alt)); ic.lastElementChild.onclick = function (e) { var b = e.target.closest("button"); if (b) { alt = b.dataset.s; hocaCiz(sesli); } }; }
+    if (alt === "k" && TL.length) { var kr = document.createElement("div"); ic.appendChild(kr); HPKarne.sinif(kr, R); return secici(); }
+    if (!TL.length) { if (!B.length) html('<div class="ku"><p><b>Ses gönderecek talebelerinizi çağırın.</b></p><p>Telefonu olan talebeniz bu bağlantıyla katılır, siz kabul edersiniz. Ödev verir, gönderdiği okuyuşu dinlersiniz. Çizelge için buna gerek yoktur.</p></div>'); }
+    else if (alt === "o") {
       var G = V.G.slice().sort(function (a, b) { return b.t - a.t; }), Y = G.filter(function (g) { return !g.z; }).reverse(), E = G.filter(function (g) { return g.z; });
       var satir = function (g) { return [adi(g.n), g.y + " · " + dk(g.sn) + " · " + zaman(g.t), g.z ? ET[g.r] : g.hs ? [g.hs + " uyarı", ""] : null]; }, ac = function (g) { git("gonderi", g.id); };
       html("<h2>Dinlenecekler</h2>"); if (Y.length) listele(Y, satir, ac); else html('<p class="sa">Bekleyen okuyuş yok.</p>'); if (E.length) { html("<h2>Dinledikleriniz</h2>"); listele(E, satir, ac); }
-    } else if (sekme === "d") {
+    } else {
       ekle(dn("Ödev ver", function () { git("odev"); })); var O = V.O.slice().sort(function (a, b) { return b.t - a.t; }); if (!O.length) html('<p class="sa">Henüz ödev vermediniz.</p>');
       else listele(O, function (o) { var K = kisiler(o), n = K.filter(function (t) { return V.G.some(function (g) { return g.o === o.id && g.n === t.n; }); }).length; return [o.y, (o.ez ? "Ezber" : "Yüzünden") + " · son gün " + X.gunYaz(o.g) + " · " + (o.k && o.k.length ? K.map(function (t) { return t.ad; }).join(", ") : "bütün sınıf"), [n + " / " + K.length, n === K.length && n ? " y" : ""]]; }, function (o) { git("odevBak", o.id); });
-    } else {
-      ekle(dn("Talebe çağır", function () { paylas(davetY()); })); html('<p class="sa">Bağlantıyı sınıfın WhatsApp grubuna gönderin. Katılanı siz kabul edersiniz.</p>');
-      if (T.length) listele(T.sort(function (a, b) { return a.ad.localeCompare(b.ad, "tr"); }), function (t) { var g = V.G.filter(function (g) { return g.n === t.n; }).sort(function (a, b) { return b.t - a.t; }); return [t.ad, g.length ? g.length + " okuyuş, sonuncusu " + zaman(g[0].t) : "Henüz okuyuş göndermedi", null]; }, function (t) { git("talebe", t.n); });
-      ekle(emin(dn("Bağlantıyı yenile", null, "ik"), "Eski bağlantı çalışmaz olur. Yenilensin mi?", function () { return ben({ op: "sinifLink" }).then(function (j) { V.kt = j.kt; hocaCiz(); }); }),
-        emin(dn("Sınıfı kapat", null, "ik kr"), "Bütün ödev ve okuyuşlar silinir. Emin misiniz?", function () { return ben({ op: "sinifKapat" }).then(function () { LSs("hp_sinif_h", J("hp_sinif_h", []).filter(function (x) { return x.s !== H.s; })); var S = J("hp_sinif_o", {}); delete S[H.s]; LSs("hp_sinif_o", S); H = V = null; anaEkran(); }); }));
     }
+    html("<h2>Bağlantıyla katılma</h2>"); ekle(dn("Talebe çağır", function () { paylas(davetY()); }, TL.length ? "ik" : "an")); html('<p class="sa">Bağlantıyı sınıfın WhatsApp grubuna gönderin. Katılanı siz kabul edersiniz.</p>');
+    ekle(emin(dn("Bağlantıyı yenile", null, "ik"), "Eski bağlantı çalışmaz olur. Yenilensin mi?", function () { return ben({ op: "sinifLink" }).then(function (j) { V.kt = j.kt; hocaCiz(sesli); }); }));
     secici(); yonetici();
   }
-  function kisiler(o) { return V.T.filter(function (t) { return t.on && (!o.k || !o.k.length || o.k.indexOf(t.n) >= 0); }); }
+  function kisiler(o) { return V.T.filter(function (t) { return telli(t) && (!o.k || !o.k.length || o.k.indexOf(t.n) >= 0); }); }
   function hocaLazim(f) { if (V && V.s === H.s) return f(); bekle(); hocaAl().then(function () { V.s = H.s; f(); }).catch(function (h) { olmadi(h, anaEkran); }); }
-  EK.talebe = function (n) { hocaLazim(function () {
-    var G = V.G.filter(function (g) { return g.n === n; }).sort(function (a, b) { return b.t - a.t; }); yaz(adi(n), V.ad, ""); ekle(dn("Karnesi", function () { git("karne", n); })); html("<h2>Okuyuşları</h2>");
-    if (G.length) listele(G, function (g) { return [g.y, zaman(g.t) + (g.z ? " · " + g.hn + " yanlış" : ""), g.z ? ET[g.r] : ["Dinlenmedi", ""]]; }, function (g) { git("gonderi", g.id); }); else html('<p class="sa">Henüz okuyuş göndermedi.</p>');
-    ekle(emin(dn("Sınıftan çıkar", null, "ik kr"), "Kayıtları da silinir. Emin misiniz?", function () { return ben({ op: "sinifCikar", t: n }).then(function () { V = null; history.back(); }); }));
-  }); };
+  EK.sesli = function () { hocaLazim(function () { hocaCiz(1); }); };
+  EK.talebe = function (n) { hocaLazim(function () { HPDers.lazim(function () {
+    var G = V.G.filter(function (g) { return g.n === n; }).sort(function (a, b) { return b.t - a.t; }); var tl = V.T.some(function (t) { return t.n === n && t.tel; }); yaz(adi(n), V.ad, ""); HPDers.talebeUst(n); if (tl) { html("<h2>Okuyuşları</h2>"); ekle(dn("Karnesi", function () { git("karne", n); }, "ik")); }
+    if (G.length) listele(G, function (g) { return [g.y, zaman(g.t) + (g.z ? " · " + g.hn + " yanlış" : ""), g.z ? ET[g.r] : ["Dinlenmedi", ""]]; }, function (g) { git("gonderi", g.id); }); else if (tl) html('<p class="sa">Henüz okuyuş göndermedi.</p>');
+    ekle(emin(dn("Sınıftan çıkar", null, "ik kr"), "Kayıtları da silinir. Emin misiniz?", function () { return ben({ op: "sinifCikar", t: n }).then(function () { V = null; HPDers.unut(); history.back(); }); }));
+  }); }); };
   /* ---------- karne (karne.js) ---------- */
-  var R = { ben: ben, dn: dn, esc: esc, git: git, sureB: sureB, cuz: cuz, kopma: function () { return KOPTU; } };
+  var R = { ben: ben, dn: dn, esc: esc, git: git, sureB: sureB, cuz: cuz, kopma: function () { return KOPTU; }, html: html, ekle: ekle, hata: hata, olmadi: olmadi, bekle: bekle, yaz: yaz, listele: listele, wa: wa, ana: function () { anaEkran(); }, yeni: function () { V = null; }, sinif: function () { return H && H.s; }, ad: function () { return V && V.ad || H.ad; } };
+  Object.assign(EK, HPDers.kur(R));
   EK.karne = function (n) { if (!H) return anaEkran(); bekle("Karne"); var h0 = H; ben({ op: "sinifKarne" }).then(function (j) { if (H !== h0) return; var t = j.T.filter(function (x) { return !n || x.n === n; })[0]; if (!t) return anaEkran(); yaz(n ? t.ad : "Karnem", j.ad, '<div></div>'); HPKarne.kisi(ic.firstChild, R, j, t, H.rol === "h"); }).catch(function (h) { olmadi(h, function () { EK.karne(n); }); }); };
   EK.odevBak = function (id) { hocaLazim(function () {
     var o = V.O.filter(function (x) { return x.id === id; })[0]; if (!o) return anaEkran(); yaz(o.y, (o.ez ? "Ezber" : "Yüzünden") + " · son gün " + X.gunYaz(o.g), (o.n ? "<p>" + esc(o.n) + "</p>" : ""));
@@ -156,7 +166,7 @@
     return cuzler(s[5], (SB[f.sure] || [0, 0, 0, 0, 0, 30])[5]).then(function (L) { var b = function (v) { return L.filter(function (x) { return x[0] === v; })[0]; }, i = b(f.sure * 1000 + a1), z = b(f.sure * 1000 + a2); return { y: s[1] + (f.tur === "sure" ? " sûresi" : " " + (a2 > a1 ? a1 + "-" + a2 : a1)), i: i[0], s: z[0], a: i[1], b: z[1], c: i[2] }; });
   }
   EK.odev = function () { hocaLazim(function () { bekle("Ödev ver"); sureB().then(function () {
-    var f = { tur: "ayet", ez: 0, k: [], g: gunS(7) }, T = V.T.filter(function (t) { return t.on; });
+    var f = { tur: "ayet", ez: 0, k: [], g: gunS(7) }, T = V.T.filter(telli);
     yaz("Ödev ver", V.ad, '<fieldset><legend>Neresi okunacak?</legend><div class="cp" data-a="tur"><button type="button" data-v="ayet">Ayet aralığı</button><button type="button" data-v="sure">Sûre</button><button type="button" data-v="sayfa">Sayfa</button></div></fieldset>' +
       '<label class="al" id="fS">Sûre<select id="su">' + SB.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === 67 ? " selected" : "") + ">" + s[0] + ". " + esc(s[1]) + " (" + s[3] + " ayet)</option>"; }).join("") + '</select></label><div class="yan" id="fA"><label class="al">İlk ayet<input id="a1" type="number" inputmode="numeric" min="1" value="1"></label><label class="al">Son ayet<input id="a2" type="number" inputmode="numeric" min="1"></label></div><div class="yan" id="fP"><label class="al">İlk sayfa<input id="p1" type="number" inputmode="numeric" min="1" max="604"></label><label class="al">Son sayfa<input id="p2" type="number" inputmode="numeric" min="1" max="604"></label></div>' +
       '<fieldset><legend>Nasıl okunacak?</legend><div class="cp" data-a="ez"><button type="button" data-v="0">Yüzünden</button><button type="button" data-v="1">Ezberden</button></div></fieldset>' +
@@ -171,7 +181,7 @@
     }
     ic.onclick = function (e) { var b = e.target.closest(".cp button"); if (!b || !$("km")) return; if (b.parentNode.dataset.a) { var a = b.parentNode.dataset.a; f[a] = a === "ez" ? +b.dataset.v : b.dataset.v; } else if (b.parentNode.id === "km") { var i = f.k.indexOf(b.dataset.n); if (!b.dataset.n) f.k = []; else if (i < 0) f.k.push(b.dataset.n); else f.k.splice(i, 1); } else return; ciz(); };
     ic.oninput = function (e) { if (!$("km")) return; if (e.target.id === "gn" && e.target.value) f.g = e.target.value; if (e.target.id !== "nt") ciz(); }; kapa = function () { ic.onclick = ic.oninput = null; }; ciz();
-    ekle(dn("Ödevi ver", function () { var b = this; topla(); b.disabled = true; hata(""); yerBul(f).then(function (y) { return ben({ op: "sinifOdev", o: Object.assign(y, { tur: f.tur, ez: f.ez, g: f.g, k: f.k, n: $("nt").value.trim() }) }); }).then(function () { V = null; sekme = "d"; history.back(); }).catch(function (h) { b.disabled = false; hata(h); }); }));
+    ekle(dn("Ödevi ver", function () { var b = this; topla(); b.disabled = true; hata(""); yerBul(f).then(function (y) { return ben({ op: "sinifOdev", o: Object.assign(y, { tur: f.tur, ez: f.ez, g: f.g, k: f.k, n: $("nt").value.trim() }) }); }).then(function () { V = null; alt = "d"; history.back(); }).catch(function (h) { b.disabled = false; hata(h); }); }));
   }).catch(function (h) { olmadi(h, EK.odev); }); }); };
 
   /* ---------- okuyuş: hoca dinler ve işaretler, talebe sonucu görür ---------- */
