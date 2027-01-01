@@ -6,7 +6,7 @@
    (Kitap menüleri kitap.js, Hatim al / Kayıt Ol sayfası yeral.js kendi geçmiş kayıtlarını tutar.) */
 (function () {
   "use strict";
-  var SEC = ".hpAyar,.hpSoru,.hpBuy,.tonP,#gKart,#mKart,#yaSoru,#shSoru,.okS";
+  var SEC = ".hpAyar,.hpSoru,.hpBuy,.tonP,#gKart,#mKart,#yaSoru,#shSoru,.okS,.rpP";
   function gorunur(e) { return e.isConnected && !e.hidden && getComputedStyle(e).display !== "none"; }
   function aciklar() {
     return [].filter.call(document.querySelectorAll(SEC), gorunur);
