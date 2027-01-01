@@ -125,7 +125,7 @@
     if (isci) isci.terminate(); akis = ctx = isci = dugum = null;
   }
   /* ---------- kontrol modu (30.12.2026, kullanıcı istedi): Kur'an'da mikrofona dokununca kayıtla birlikte kontrol de başlar, okuyanın peşinden dinler (okuyus.js: canli); "Bitir" deyince doğrudan sonuç açılır ---------- */
-  var SUR = "20270101w1", kon = null;   /* kon: { h: HPOkuyus2.canli'nin verdiği } */
+  var SUR = "20270101z1", kon = null;   /* kon: { h: HPOkuyus2.canli'nin verdiği } */
   var SIMD = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };   /* okuyus.js: calisir */
   function KUR() { return !RIS && (window.koEv || !Q.get("hz") && !Q.get("hk") && !Q.get("ts")) && SIMD() && !!yer().n; }   /* koEv: Hizbü'l-Kur'an, Cevşen, Tesbihat (31.12.2026) */
   function BURA() { return !!d && (d.kp || "") === resim() && (!window.koEv || d.ad === yer().ad); }   /* eldeki kayıt bu kitabın (Kur'an'dan başkasında bu bölümün) mü */
@@ -181,7 +181,7 @@
   function surdur() {
     var c = ctx; akis.getAudioTracks()[0].enabled = true; durum = "ac";
     if (!d) d = { sn: 0, ad: "", a: 0, b: 0 }; if (!d.hz && !d.sn) d.hz = ctx.sampleRate; d.bitti = d.g = d.gy = d.gh = 0; if (!d.od && window.HPSinif) d.od = HPSinif.odev(yer().n); taban = d.sn; enV = 0; uyari = false; yerYaz();
-    c.resume().then(function () { if (c !== ctx) return; durum = "kay"; ciz(); if (cub) cub.querySelector(".yz").hidden = true; if (navigator.vibrate) try { navigator.vibrate(25); } catch (e) {} }, hata);
+    c.resume().then(function () { if (c !== ctx) return; durum = "kay"; ciz(); if (document.hidden) return gizlen(); if (cub) cub.querySelector(".yz").hidden = true; if (navigator.vibrate) try { navigator.vibrate(25); } catch (e) {} }, hata);
   }
   function geldi(e) {
     var x = e.data;
@@ -214,6 +214,9 @@
     return new Promise(function (ok) { var z = setTimeout(ok, 8000); kapanan = function () { clearTimeout(z); ok(); }; isci.postMessage({ d: 1 }); });
   }
   function duraklat(t) { if (durum !== "kay") return Promise.resolve(); var p = parcaKapat(); durum = "dur"; ciz(); if (t) haber(t); return p.then(yaz); }
+  /* başka uygulamaya geçince kayıt duraklar, mikrofon bırakılır; dönünce "Devam et" (01.01.2027, kullanıcı istedi). Ekran okurken kararmaz, sayfa açık tutar (kilitAl) */
+  var gizlendi = false;
+  function gizlen() { if (durum !== "kay") return; gizlendi = true; duraklat().then(function () { if (durum === "dur") birak(); }); }
   function bitir() {
     var p = durum === "kay" ? parcaKapat() : Promise.resolve(); durum = ""; ciz();
     p.then(function () { birak(); var oldu = konBit(); if (!d) return; d.bitti = 1; if (d.sade && !RIS && window.HPRapor && d.sn >= 20) { if (!d.rp) d.rp = "s" + Date.now().toString(36); HPRapor.ekle({ i: d.rp, m: "s", a: d.a, b: d.b, sn: d.sn }); } yaz(); if (oldu) sonuc(oldu); else pencere(); });
@@ -452,7 +455,7 @@
   function yan(o) {
     if (durum || !destek) return null; d = d || oku();
     var no = "y" + Date.now().toString(36), sn = 0, B = [], ben = null, dug = null, kay = null, w = null, bagli = false, iste = false, bitti = false, bek = null;
-    var kes = function () { if (bagli) { bagli = false; try { kay.disconnect(dug); } catch (e) {} } }, ayar = function () { if (!dug || bitti) return; if (!iste) return kes(); if (!bagli) { bagli = true; kay.connect(dug); } };
+    var kes = function () { if (bagli) { bagli = false; try { kay.disconnect(dug); } catch (e) {} } }, ayar = function () { if (!dug || bitti) return; if (!iste) return kes(); if (!bagli && kay) { bagli = true; kay.connect(dug); } };
     var olmadi = function () { kes(); bitti = true; if (w) w.terminate(); w = null; if (bek) bek(); };
     /* birkaç saniyelik denemede eldeki kayda dokunulmaz */
     var basla = function () { if (d) { d.bitti = 1; arsivle(); } var y = yer(); ben = d = { sn: 0, ad: y.ad, kp: resim(), a: y.n, b: y.n, hz: o.ctx.sampleRate, bitti: 1, g: 0, gy: 0, mod: o.mod, no: no }; B.forEach(ekle); B = []; };
@@ -464,10 +467,11 @@
         if (x.m) { if (ben) { if (d === ben) { ekle(x.m); yaz(); } } else { B.push(x.m); if (sn >= 4) basla(); } }
         if (x.k && bek) bek();
       };
-      kay = o.ctx.createMediaStreamSource(o.akis); dug = new AudioWorkletNode(o.ctx, "hp-yan", { numberOfInputs: 1, numberOfOutputs: 1 }); dug.connect(o.ctx.destination);
+      if (o.akis.active) kay = o.ctx.createMediaStreamSource(o.akis); dug = new AudioWorkletNode(o.ctx, "hp-yan", { numberOfInputs: 1, numberOfOutputs: 1 }); dug.connect(o.ctx.destination);
       var k = new MessageChannel(); w.postMessage({ b: o.ctx.sampleRate, p: k.port1 }, [k.port1]); dug.port.postMessage(k.port2, [k.port2]); ayar();
     }).catch(olmadi).then(function () { URL.revokeObjectURL(kapi); });
-    return { no: no, ac: function (a) { iste = a && sn < ENCOK; ayar(); },
+    return { no: no, mik: function (a) { kes(); o.akis = a; kay = bitti ? null : o.ctx.createMediaStreamSource(a); ayar(); },   /* mikrofon yeniden açıldı */
+      ac: function (a) { iste = a && sn < ENCOK; ayar(); },
       bit: function (a, b, sakla) {
         kes(); var p = bitti || !w ? Promise.resolve() : new Promise(function (ok) { var z = setTimeout(ok, 8000); bek = function () { clearTimeout(z); ok(); }; w.postMessage({ d: 1 }); });
         return p.then(function () { bitti = true; bek = null; if (w) w.terminate(); w = null; if (!ben || d !== ben) return false; if (!sakla) { sil(); return false; } if (a) { d.a = a; d.b = b; } if (window.HPSinif && HPSinif.odev) d.od = HPSinif.odev(d.a) || undefined; yaz(); return yazma.then(function () { return true; }); });
@@ -509,7 +513,7 @@
     ciz(); izAc(); if (durum === "dur") haber("Yarım kalan ses kaydınız duruyor. Devam edebilir ya da bitirebilirsiniz.", 7);
     if (window.HPSes && destek) HPSes.al().addEventListener("play", function () { if (durum === "kay") duraklat("Sesli okuma başladı, kaydınız duraklatıldı."); });
   }
-  document.addEventListener("visibilitychange", function () { if (document.hidden) izYaz(); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) { izYaz(); gizlen(); } else if (gizlendi) { gizlendi = false; if (durum === "dur") haber("Başka yere geçtiğiniz için kaydınız duraklatıldı. Okuduğunuz kısım duruyor.", 8); } });
   addEventListener("pagehide", function () { izYaz(); if (durum === "kay") duraklat(); });
   window.HPSesKayit = { sor: post, kim: BEN, sade: destek ? sade : null, yan: yan, goster: goster, bas: bas, kay: function () { return durum === "kay"; }, alt: function () { return altB; }, eskiler: function () { if (!durum) eskiler(); }, eskiVar: function () { return !durum && kacEski() > 0; }, acik: function () { return !!durum || gidiyor || !!(window.HPEzber && HPEzber.acik()); } };
   if (document.getElementById("okKon")) kur(); else document.addEventListener("DOMContentLoaded", kur);
