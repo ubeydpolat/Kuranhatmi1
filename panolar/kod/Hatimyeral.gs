@@ -2756,17 +2756,21 @@ const HatimYerAl = (function () {
   }
   function yaziDosya_(olustur) { let f = dosya_('dosya_okuyazisma', YAZI_DOSYA); if (!f && olustur) f = klasor_().createFile(YAZI_DOSYA, '[]', 'application/json'); if (f) props_().setProperty('dosya_okuyazisma', f.getId()); return f; }
   function yaziOku_() { const f = yaziDosya_(false); if (!f) return []; try { const j = JSON.parse(f.getBlob().getDataAsString('UTF-8')); return Array.isArray(j) ? j.filter(x => Date.parse(x.t) >= Date.now() - 30 * 864e5) : []; } catch (e) { return []; } }
+  const mesajKimlik_ = i => /^[a-z0-9]{12,60}$/.test(i || '') ? i : '';
   function duyuruYaz_(b) {
     const isr = b.isr ? isaretler_(b.isr) : null; if (isr && !isaretHak_(b)) return { error: 'İşaretleme yetkiniz yok.' }; if (isr && !isr.length) return { error: 'İşaret bulunamadı.' };
     const ad = adTemiz(b.ad), a = b.a ? adTemiz(b.a) : '', m = (isr ? '✍️ Okuyuş kontrolü: ' + isr.length + ' işaret' : String(b.m || '')).replace(/<\/?script/gi, '').trim().slice(0, 1000);
     if (ad.length < 2) return { error: 'Önce isminizle giriş yapın.' }; if (m.length < 2) return { error: 'Mesajınızı yazın.' };
     const n = a && hsLow(a) !== hsLow(ad) ? a + ' (' + ad + ')' : ad;
-    /* kişi başına saatte 10, toplam saatte 100 mesaj */
+    /* aynı mesaj ikinci kez gelirse (cevap telefona ulaşmamış) yeniden yazılmaz; silme anahtarı yenilenir. i: telefonun verdiği kimlik */
+    const s = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''), i = mesajKimlik_(b.i);
+    if (i) { const o = IC.kilitle_(() => { const L = yaziOku_(), x = L.filter(y => y.i === i)[0]; if (!x) return null; x.s = ozetHex(s); yaziDosya_(true).setContent(JSON.stringify(L)); return { ok: true, id: x.id, s: s }; }); if (o) return o; }
+    /* kişi başına saatte 40, toplam saatte 300 mesaj; bekle: telefon mesajı sırada tutar, sonra yeniden dener */
     const c = CacheService.getScriptCache(), k1 = 'yz_' + ozetHex(hucreAnahtar_(n)).slice(0, 24), k2 = 'yz_s_' + Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyyMMddHH'), n1 = +(c.get(k1) || 0), n2 = +(c.get(k2) || 0);
-    if (n1 >= 10 || n2 >= 100) return { error: 'Kısa sürede çok mesaj gönderildi. Biraz sonra tekrar deneyin.' };
+    if (n1 >= 40 || n2 >= 300) return { bekle: 1, error: 'Kısa sürede çok mesaj gönderildi. Biraz sonra tekrar deneyin.' };
     c.put(k1, String(n1 + 1), 3600); c.put(k2, String(n2 + 1), 3700);
-    const id = yeniId(), s = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
-    IC.kilitle_(() => { const L = yaziOku_(); const x = { id: id, t: new Date().toISOString(), n: n, m: m, s: ozetHex(s) }; if (isr) x.isr = isr; L.push(x); yaziDosya_(true).setContent(JSON.stringify(L.slice(-YAZI_COK))); });
+    const id = yeniId();
+    IC.kilitle_(() => { const L = yaziOku_(); const x = { id: id, t: new Date().toISOString(), n: n, m: m, s: ozetHex(s) }; if (i) x.i = i; if (isr) x.isr = isr; L.push(x); yaziDosya_(true).setContent(JSON.stringify(L.slice(-YAZI_COK))); });
     try { bildir_('💬 Mesaj – ' + n, m, { tur: 'mesaj', isim: n, yz: id }); } catch (e) {}
     return { ok: true, id: id, s: s };
   }
@@ -2854,7 +2858,7 @@ const HatimYerAl = (function () {
     try { duyuruTopla_(); } catch (e) {}
     const K = {};
     yaziOku_().forEach(x => { const k = hucreAnahtar_(x.n), y = K[k] = K[k] || { n: x.n, yeni: 0, son: '', L: [] }; y.L.push(x.ses ? { g: 1, t: x.t, m: x.m, ses: { id: x.id, sn: x.ses.sn, n: x.ses.n } } : x.isr ? { g: 1, t: x.t, m: x.m, isr: { id: x.id, L: x.isr } } : { g: 1, t: x.t, m: x.m }); if (!x.g) y.yeni++; if (x.t > y.son) y.son = x.t; });
-    duyuruOku_().forEach(d => { if (Date.parse(d.t) >= sinir) (d.L || []).forEach(x => { const k = hucreAnahtar_(x.n); if (!K[k] && d.L.length === 1) K[k] = { n: x.n, yeni: 0, son: '', L: [] };   /* tek kişiye yazılan, henüz cevap vermemişse de listede durur */ const y = K[k]; if (y && d.t > y.son) y.son = d.t; if (y) y.L.push({ g: 0, id: d.id, t: d.t, m: x.m, u: x.u, o: x.o }); }); });
+    duyuruOku_().forEach(d => { if (Date.parse(d.t) >= sinir) (d.L || []).forEach(x => { const k = hucreAnahtar_(x.n); if (!K[k] && d.L.length === 1) K[k] = { n: x.n, yeni: 0, son: '', L: [] };   /* tek kişiye yazılan, henüz cevap vermemişse de listede durur */ const y = K[k]; if (y && d.t > y.son) y.son = d.t; if (y) y.L.push({ g: 0, id: d.id, i: d.i, t: d.t, m: x.m, u: x.u, o: x.o }); }); });
     return { ok: true, liste: Object.keys(K).map(k => { K[k].L.sort((x, y) => x.t < y.t ? -1 : 1); return K[k]; }).sort((x, y) => x.son < y.son ? 1 : -1) };
   }
   function duyuruYazGor_(b) {
@@ -2875,7 +2879,7 @@ const HatimYerAl = (function () {
       const L = [];
       duyuruOku_().forEach(d => { if (!(Date.parse(d.t) >= sinir)) return;
         (d.L || []).forEach(x => { if (hsLow(okuyucu(x.n)) === ad && hsLow(araci(x.n)) === a) { L.push({ id: d.id, t: d.t, m: x.m }); if (!x.u) duyuruIz_('u', d.id, ad + '|' + a); } }); });
-      const C = { liste: L.slice(-10), sil: duyuruAlinan_(ad + '|' + a, sinir) };
+      const C = { liste: L.slice(b.cok ? -40 : -10), sil: duyuruAlinan_(ad + '|' + a, sinir) };
       /* Çözülen talepler (oku/cozum.json): sorulan bildirimlerden hangileri bu kişinin? Yalnız numaraları döner */
       if (Array.isArray(b.cz) && b.cz.length) try {
         const cz = b.cz.slice(0, 50).map(String);
@@ -2906,10 +2910,13 @@ const HatimYerAl = (function () {
         if (!f) f = klasor_().createFile(DUYURU_DOSYA, '[]', 'application/json');
         props_().setProperty('dosya_okumesaj', f.getId());
         const D = duyuruOku_().filter(d => Date.parse(d.t) >= sinir);
-        const y = { id: yeniId(), t: new Date().toISOString(), iz: 1, L: L }; if (!b.bil) y.bil = 0; D.push(y);
+        /* aynı gönderme ikinci kez gelirse (cevap telefona ulaşmamış) yeniden yazılmaz; bildirimi yarım kaldıysa o tamamlanır */
+        const i = mesajKimlik_(b.i), es = i && D.filter(d => d.i === i)[0]; if (es) return { ok: true, n: es.L.length, id: es.id, es: !b.bil || es.bil === 1, bil: es.L.filter(x => x.b).length };
+        const y = { id: yeniId(), t: new Date().toISOString(), iz: 1, L: L }; if (i) y.i = i; if (!b.bil) y.bil = 0; D.push(y);
         f.setContent(JSON.stringify(D.slice(-200)));
         return { ok: true, n: L.length, id: y.id };
       });
+      if (s.es) return s;
       if (b.bil) {   /* bil: telefonlara bildirim de düşsün (oku/mesajgonder.js); kime gönderildiği kayda yazılır */
         let U = {}; try { U = mesajPush_(L, s.id); } catch (e) {} s.bil = Object.keys(U).length;
         try { IC.kilitle_(() => {

@@ -51,6 +51,8 @@
     ["Ana ekran", "ortak_baslik", "Ortak okumalar başlığı", "👥 Ortak okumalar"],
     ["Günlük bildirim kartı", "gk_imza", "Tebriklerin altındaki imza", "Dualarınızı beklerim."],
     ["Mesaj ekranı", "mesaj_imza", "Gönderdiğiniz mesajın altındaki isim", "Yönetici"],
+    ["Mesaj ekranı", "hazir_yonetici", "Sizin hazır kısa cevaplarınız (aralarına | koyun)", "Allah razı olsun | Allah kabul etsin | Tamam | Âmin"],
+    ["Mesaj ekranı", "hazir_okuyucu", "Okuyucuların hazır kısa cevapları (aralarına | koyun)", "Allah razı olsun | Okudum | Tamam | Âmin"],
     ["Günlük bildirim kartı", "gk_cuma", "Cuma tebriği", "Cumanız mübarek olsun"],
     ["Günlük bildirim kartı", "gk_tebrik", "Kandil, bayram tebriği ({ad} = Regaip Kandiliniz, Ramazan Bayramınız …)", "{ad} mübarek olsun"],
     ["Günlük bildirim kartı", "gk_kalan", "Önceki günlerden okunmamış yer", "Önceki günlerden okunmamış yeriniz var"],
