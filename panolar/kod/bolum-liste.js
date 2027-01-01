@@ -1,4 +1,5 @@
 /* Bölüm seçme penceresinde (oku/bolumsec.js, oku/bolumkitap.js) öbür kitapların bölüm ve sayfa listesi: oku/bolum-liste.json; Evrad sayfalarının ilk sözleri: oku/bolum-on.json.
+ * Ana bölümlerin muhtevasının ilk sözleri: oku/bas/<kod>.json (ana bölümlerle aynı sırada, bulunamayanda 0; pencerenin ikinci sırası üsttekinin adını tekrar etmesin diye, 02.01.2027).
  * Kitap sayfalarını tarayıcıda açıp kendi listelerini alır; kitabın içindekileri, sayfaları ya da bölümleri değişince yeniden çalıştırılır (bir dakika):
  *   node panolar/kod/bolum-liste.js
  * Denetim (denetim.js) yalnız guncel() ile kaynakların izine bakar. */
@@ -12,7 +13,39 @@ function izler() {
   risale().forEach(k => { const j = JSON.parse(ham("risale-oku/veri/" + k + ".json")); I[k] = iz(JSON.stringify([j.icindekiler, j.sayfalar.map(s => s.s), ham("oku/parca/" + k + ".json")])); });
   return I;
 }
-function guncel() { try { const e = JSON.parse(ham("oku/bolum-liste.json")).iz, y = izler(); return Object.keys(y).every(k => e[k] === y[k]) && Object.keys(e).length === Object.keys(y).length; } catch (e) { return false; } }
+/* ---------- muhtevanın ilk sözleri (Osmanlıca nüshada da Latince metinden) ---------- */
+const { temiz, arapsiz, kes, HITAP, buyuk } = require("./bolum-parca.js"), BAS = path.join(PAN, "oku/bas");
+const ARAP = /^[\s"“«(]*[\u0600-\u06FF]/;
+function ilkSoz(x, SF, son) {   /* son: sonraki bölümün başı; oraya taşmaz */
+  const bul = v => SF.findIndex((s, n) => s.s <= v && (n + 1 === SF.length || SF[n + 1].s > v)), i = bul(x[0]), j = son ? bul(son[0]) : 1e9, P = []; if (i < 0) return 0;
+  SF.slice(i, Math.min(i + 3, j + 1)).forEach((s, n) => P.push(...(s.m || []).map(String).slice(n ? 0 : x[3] || 0, i + n === j ? Math.max(son[3] || 0, n ? 0 : (x[3] || 0) + 1) : undefined)));
+  const no = x[5] > 0;   /* başlığı olan bölüm: başlık atılır; başlık kelimenin içinde bitiyorsa ("İkinci Mes'elenin Hülâsası") o satırın tamamı */
+  if (no) { const k = P[0].slice(x[4] + x[5]); P[0] = /^[\p{L}'’]/u.test(k) ? (P[0].length < 90 ? "" : P[0]) : k; }
+  const ilk = t => { t = temiz(t).replace(/^[\s:.,;\-–—*]+/, "").replace(/^بِ?سْ?مِ? ?ال[^\sa-zçğıöşü]*ِ?(?= [a-zçğıöşü])/, "Bismillah"); const y = arapsiz(t).replace(/^[\s:.,;\-–—*]+/, ""); return ARAP.test(t) && /\p{L}/u.test(y) ? "\u0001" + y : y; };   /* \u0001: önündeki âyet atıldı, söz ortadan başlıyor */
+  let Y = P.map(ilk).filter(t => /\p{L}{2}/u.test(t)), on = "";
+  if (!no) {   /* adı kendi ilk sözleri olan yer (mektup): adın bittiği yerden sürer */
+    Y = Y.map(t => t.replace("\u0001", "")); const h = s => s.toLocaleLowerCase("tr"), T = Y.join(" \n"), a = h(x[1].replace(/^.{2,26}? · /, "").replace(/…$/, "")), j = h(T).replace(/\n/g, " ").replace(/  /g, " \n").indexOf(a), y = h(T).indexOf(a), z = y > -1 ? y : j;
+    if (z > -1 && z < 900) { const k = T.slice(z + a.length); if (!/^\p{L}/u.test(k)) { if (/…$/.test(x[1])) on = "…"; Y = k.replace(/^[\s:.,;!?"”)\]]+/, "").split("\n").map(t => t.trim()).filter(t => /\p{L}{2}/u.test(t)); } }
+  }
+  if (!on) { while (Y.length > 1 && (/^[(\[].*[)\]]\.?$/.test(Y[0]) || buyuk(Y[0]) && Y[0].length < 110 || Y[0].length < 12 || /^\p{L}+[ıiuü]nc[ıiuü] /u.test(Y[0]) && Y[0].length < 50 && !/[.:;,!?]$/.test(Y[0]))) Y.shift(); }
+  if (on && Y.length > 1 && buyuk(Y[0]) && Y[0].length < 60) Y[0] = Y[0].replace(/[\s.:]*$/, "") + " ·";   /* başlığın kalanı ile yazı ayrılsın */
+  if (/^\u0001/.test(Y[0] || "")) on = "…";
+  let t = Y.slice(0, 4).join(" ").replace(/\u0001/g, ""); if (!on) t = t.replace(HITAP, "");
+  if (t.replace(/[^\p{L}]/gu, "").length < 5) return 0;
+  if (!on) return (/^["“]/.test(t) ? t[0] : "") + kes(t, 46);
+  const k = kes(t, 45).replace(/ ·…$/, "…"); return on + (/^[^\p{L}]*\p{Ll}/u.test(t) ? k.replace(/^./, c => c.toLocaleLowerCase("tr")) : k);
+}
+function baslar(O) {
+  const R = {};
+  risale().forEach(k => {
+    const lat = k.replace(/^os/, ""), L = O[lat].L, SF = JSON.parse(ham("risale-oku/veri/" + lat + ".json")).sayfalar, B = O[k].L;
+    R[k] = B.some(x => x[2] && x[2].length) ? L.map((x, i) => ilkSoz(x, SF, (x[2] || []).concat(L[i + 1] ? [L[i + 1]] : []).filter(y => y[0] > x[0] + .02)[0])) : [];   /* alt bölümü olanda: ilk alt bölümden önceki kısım ("Başı") */
+  });
+  return R;
+}
+const basYaz = L => "[" + L.map(x => JSON.stringify(x)).join(",\n") + "]\n";
+function basGuncel(O) { const R = baslar(O); return Object.keys(R).every(k => ham("oku/bas/" + k + ".json") === basYaz(R[k])); }
+function guncel() { try { const e0 = JSON.parse(ham("oku/bolum-liste.json")), e = e0.iz, y = izler(); return Object.keys(y).every(k => e[k] === y[k]) && Object.keys(e).length === Object.keys(y).length && basGuncel(e0); } catch (e) { return false; } }
 const duz = s => s.toLocaleLowerCase("tr").normalize("NFD").replace(/[^a-zı]/g, "");
 const yuv = n => Math.round(n * 100) / 100;
 /* art arda giden sayfalar tek satır: [ilk, son, ön yazı ("" = "Sayfa "), fark] */
@@ -65,8 +98,11 @@ async function yap() {
     o.S = aralik(S);
   });
   fs.writeFileSync(CIK, "{" + Object.keys(O).map(k => JSON.stringify(k) + ":" + JSON.stringify(O[k])).join(",\n") + "}\n");
+  basCik(O);
   fs.writeFileSync(path.join(PAN, "oku/bolum-on.json"), "{" + Object.keys(ON).map(k => JSON.stringify(k) + ":" + JSON.stringify(ON[k])).join(",\n") + "}\n");
   return O;
 }
+function basCik(O) { const R = baslar(O); fs.mkdirSync(BAS, { recursive: true }); Object.keys(R).forEach(k => fs.writeFileSync(path.join(BAS, k + ".json"), basYaz(R[k]))); }
 module.exports = { guncel };
+if (require.main === module && process.argv[2] === "bas") basCik(JSON.parse(ham("oku/bolum-liste.json"))); else   /* yalnız ilk sözler: node panolar/kod/bolum-liste.js bas */
 if (require.main === module) yap().then(O => console.log("bolum-liste.json yazıldı: " + (Object.keys(O).length - 1) + " kitap, " + Math.round(fs.statSync(CIK).size / 1024) + " KB")).catch(e => { console.error(e); process.exit(1); });

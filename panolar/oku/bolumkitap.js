@@ -45,11 +45,14 @@
   /* ---------- öbür kitaplar: bolum-liste.json → { L: [[a, ad, alt, ix, off, len]], S: [[ilk, son, ön yazı, fark]], P: [[adres, başladığı a]] } ---------- */
   function ac1(L) { return L.map(function (x) { return { a: x[0], ad: x[1], alt: x[2] ? ac1(x[2]) : [], y: x.length > 3 ? { ix: x[3], off: x[4], len: x[5] } : null }; }); }
   function hazir(kod) {
-    return getir("oku/bolum-liste.json?v=" + SURUM).then(function (j) {
-      var x = j[kod], S = []; x.S.forEach(function (r) { for (var n = r[0]; n <= r[1]; n++) S.push({ a: n, ad: (r[2] || "Sayfa ") + +(n - (r[3] || 0)).toFixed(2) }); });
-      return { K: [{ ad: "", L: ac1(x.L) }], S: S, P: x.P };
+    return Promise.all([getir("oku/bolum-liste.json?v=" + SURUM), getir(EV[kod] ? "oku/bolum-on.json?v=" + SURUM : "oku/bas/" + kod + ".json?v=" + SURUM).catch(function () { return []; })]).then(function (r) {
+      var j = r[0], x = j[kod], S = [], L = ac1(x.L);
+      baslar(L, EV[kod] ? L.map(function (y) { return ((r[1][kod] || {})[y.a] || "").replace(/^(.{20,44}\S*)\s.*$/, "$1…"); }) : r[1]); x.S.forEach(function (r) { for (var n = r[0]; n <= r[1]; n++) S.push({ a: n, ad: (r[2] || "Sayfa ") + +(n - (r[3] || 0)).toFixed(2) }); });
+      return { K: [{ ad: "", L: L }], S: S, P: x.P };
     });
   }
+  /* bölümün, ilk alt bölümünden önceki ilk sözleri (oku/bas, kod/bolum-liste.js): ikinci sırada üsttekinin adı yerine yazılır (02.01.2027, kullanıcı istedi) */
+  function baslar(L, B) { if (B && B.length === L.length) L.forEach(function (x, i) { if (B[i]) x.bas = B[i]; }); }
   /* ---------- ilk cümle ---------- */
   function kirp(t) {
     t = String(t || "").replace(/[\uE000-\uF8FF]/g, "").replace(/\s+/g, " ").trim(); if (t.length <= 130) return t;
@@ -58,7 +61,7 @@
   /* Risale: sayfanın başı; bölümün başladığı sayfada başlıktan sonrası */
   function risaleOn(L, s, b) {
     var sf = L.filter(function (x) { return x.s === s.a; })[0], y = b && b.y, M; if (!sf || !sf.m) return "";
-    M = sf.m.map(String); if (y) { M = M.slice(y.ix); if (M[0]) M[0] = M[0].slice(y.off + y.len).replace(/^[\s:.\-–—]+/, ""); }
+    M = sf.m.map(String); if (y) { M = M.slice(y.ix); if (M[0]) { var k = M[0].slice(y.off + y.len); M[0] = y.len && /^[a-zçğıöşüâîûA-ZÇĞİÖŞÜ'’\u0620-\u065F\u066E-\u06D3]/.test(k) ? M[0].length < 90 ? "" : M[0] : k.replace(/^[\s:.\-–—]+/, ""); } }   /* başlık kelimenin içinde bitiyorsa ("İkinci Mes'elenin Hülâsası") söz ortasından başlamasın */
     M = M.filter(function (x) { return x.trim(); });
     var tr = /[a-zçğıöşü]/, n = 0; while (n < M.length && !tr.test(M[n])) n++; if (n < M.length) M = M.slice(n);   /* Latince kitapta baştaki besmele, âyet ya da büyük harfli başlık geçilir: konuyu anlatan söz görünsün */
     var t = "";
@@ -74,7 +77,7 @@
   }
   /* Hizbü'l-Hakaik, Hizbü'l-Kur'an, Tesbihat: bolum-on.json (kod/bolum-liste.js) */
   function evradOn(kod, s, b) { return getir("oku/bolum-on.json?v=" + SURUM).then(function (j) { return j[kod][b && j[kod][b.a] ? b.a : s.a] || ""; }); }
-  var SURUM = "20270101b";
+  var SURUM = "20270102a";
   /* gidilecek ayet (sûre x 1000 + ayet; sûrenin başı: sûre x 1000); sayfanın başıysa 0 */
   function ayetYeri(s, b) { return b && b.ay > 1 ? b.bas ? 0 : b.no * 1000 + b.ay : (s.no || b && b.no || 0) * 1000; }
   function adres(kod, x, s, b, don) {
@@ -106,5 +109,5 @@
       }).catch(function () { return i === ben && o.su(null) || { K: [], S: [], v: 0, git: function () { o.gec(adres(k, null, null, null, o.don)); } }; });
     } });
   }
-  window.HPKitap = { ac: ac, ayetYeri: ayetYeri, adres: adres, parca: parca, kitaplar: kitaplar, risaleOn: risaleOn };
+  window.HPKitap = { ac: ac, ayetYeri: ayetYeri, adres: adres, parca: parca, kitaplar: kitaplar, baslar: baslar, risaleOn: risaleOn };
 })();
