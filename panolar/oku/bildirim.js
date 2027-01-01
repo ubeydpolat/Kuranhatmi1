@@ -450,8 +450,9 @@
     return { sec: sec, isaret: isaret };
   }
   var cacheOku = function (ad) { try { return caches.open("hp-durum").then(function (c) { return c.match(TABAN + ad); }).then(function (y) { return y ? y.json() : null; }).catch(function () { return null; }); } catch (e) { return Promise.resolve(null); } };
-  function goster(baslik, govde, tag) {
+  function goster(baslik, govde, tag, okd) {   /* okd: "✓ Okudum" düğmesi (sw.js: notificationclick) */
     var se = { renotify: true, vibrate: [200, 100, 200], body: govde, icon: TABAN + "ikon/okuma-192.png", badge: TABAN + "ikon/okuma-192.png", tag: tag || "hp-oku", data: { url: TABAN + "oku/" } };
+    if (okd && navigator.serviceWorker) se.actions = [{ action: "okudum", title: "✓ Okudum" }];
     if (navigator.serviceWorker && navigator.serviceWorker.ready) return navigator.serviceWorker.ready.then(function (r) { return r.showNotification(baslik, se); }).catch(function () { try { new Notification(baslik, se); } catch (e) {} });
     try { new Notification(baslik, se); } catch (e) {} return Promise.resolve();
   }
@@ -468,7 +469,7 @@
       return durumC("hp-bild-son.json", gitti).then(function () {
         /* nv (namaz vakti) etiketi sw.js'teki gibi yalnız gün numarasına göre: aynı günün yeni vakit bildirimi,
            o günün önceki (artık geçmiş) vakit bildirimini otomatik kaldırır; yeni bildirim engellenmez */
-        s.sec.forEach(function (x) { var m = x.tur === "o" ? okumaMetni(x, d.okunmadi, d) : x; goster(m.baslik, m.govde, "hp-" + x.tur + (x.tur === "o" ? "" : ":" + x.g)); });
+        s.sec.forEach(function (x) { var m = x.tur === "o" ? okumaMetni(x, d.okunmadi, d) : x; goster(m.baslik, m.govde, "hp-" + x.tur + (x.tur === "o" ? "" : ":" + x.g), x.tur === "o" && d.okunmadi); });
       });
     }).catch(function () {}).then(function () { kontrolEdiliyor = false; });
   }
