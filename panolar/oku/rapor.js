@@ -5,7 +5,8 @@
    Haftalar yalnız aynı modun okuyuşlarıyla ölçülür; modların dikkat ettiği yerler farklıdır. "Yanlış uyarı" denenler sayılmaz.
    Düzelen yer: uyarı çıkan kelime, aynı modda sonraki bir okuyuşta yeniden okunmuş ve aynı cinsten uyarı çıkmamışsa.
    hp_okuyus_rapor: [{ i: kayıt, z: an, m: "k" kontrol | "h" hafız | "e" ezber | "s" sade, k: okuyan, ad: kitap, y: yer, a, b: sayfalar, sn, n: kelime, us: okuyuş ("t" tertil, "s" seri, "m" tecvidsiz; Kontrol modunun eski raporlarında yoktur, usK), u: açılacak adres,
-     kp: { ayet: [ilk, son okunan kelime] }, h: [[bölüm 1-4 (0 hatırlatma), tür, harf, "ayet/kelime", kelimenin yazısı, "" | "y" yanlış uyarı | "d" sonradan doğru okundu, hangi usullerde sayılır ("tsm" harfleri; yalnız Kontrol modunda, eski raporlarda yoktur), harfin yeri ve sesi (okuyus.js: rapEk; yalnız son EKLI raporda)]], uh: 1 uyarıların usulü yazılı }], eskiden yeniye, en çok EN.
+     kp: { ayet: [ilk, son okunan kelime] }, h: [[bölüm 1-4 (0 hatırlatma), tür, harf, "ayet/kelime", kelimenin yazısı, "" | "y" yanlış uyarı | "d" sonradan doğru okundu, hangi usullerde sayılır ("tsm" harfleri; yalnız Kontrol modunda, eski raporlarda yoktur), harfin yeri ve sesi (okuyus.js: rapEk; yalnız son EKLI raporda)]], uh: 1 uyarıların usulü yazılı,
+     dz: okurken yanılıp dönerek düzelttiği yerler (Kontrol modu; satırları h gibi, sayıya girmez), dk: uyarıdan sonra doğru okunan "ayet/kelime"ler (Hafız ve Ezber modu; h içinde de sayılır) }], eskiden yeniye, en çok EN.
    HPRapor: { ekle(rapor), isaret(i, yer, bölüm, durum), sil(i), var(i), usullu(i): üç usulün uyarıları da içinde mi, say(), goster(i), ac(): Okuyuşum } */
 (function () {
   "use strict";
@@ -40,7 +41,7 @@
   function ekle(o) {
     var e = document.getElementById("bas"), q = new URLSearchParams(location.search), A = window.koAyet, kp = {}, n = 0, es = bul(o.i), V;
     (o.kel || []).forEach(function (x) { var r = kp[x[0]], i = +x[1]; n++; if (!r) kp[x[0]] = [i, i]; else { if (i < r[0]) r[0] = i; if (i > r[1]) r[1] = i; } });
-    var r = { i: o.i, z: es ? es.z : Date.now(), m: o.m, k: kim(), ad: "Kur'an-ı Kerîm", y: "", a: Math.min(o.a, o.b) || 0, b: Math.max(o.a, o.b) || 0, sn: Math.round(o.sn || 0), n: n, us: o.us, kp: kp, h: o.h || [] }; if (o.m === "k") r.uh = 1;
+    var r = { i: o.i, z: es ? es.z : Date.now(), m: o.m, k: kim(), ad: "Kur'an-ı Kerîm", y: "", a: Math.min(o.a, o.b) || 0, b: Math.max(o.a, o.b) || 0, sn: Math.round(o.sn || 0), n: n, us: o.us, kp: kp, h: o.h || [] }; if (o.m === "k") { r.uh = 1; var dz = duzler(o, es, kp, r); if (dz.length) r.dz = dz; } if (o.dk && o.dk.length) r.dk = o.dk;
     if (A) {
       V = Object.keys(kp).map(function (v) { return v.split(":").map(Number); }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; }); var s = V[0], t = V[V.length - 1];
       if (s && A.sure(s[0])) r.y = A.sure(s[0]) + " " + s[1] + (s[0] !== t[0] ? " - " + A.sure(t[0]) + " " + t[1] : t[1] > s[1] ? "-" + t[1] : "");
@@ -49,7 +50,12 @@
       r.ad = q.get("hk") ? "Hizbü'l-Kur'an" : q.get("hz") ? "Büyük Cevşen" : "Tesbihat"; r.y = e ? e.textContent.replace(/[▾▼⌄]/g, "").replace(/\s+/g, " ").trim().slice(0, 60) : "";
       ["hk", "hz", "ts"].forEach(function (k) { if (q.get(k)) r.u = "kuran-oku/?iz=serbest&" + k + "=" + encodeURIComponent(q.get(k)) + (k === "ts" ? "" : "&s=" + r.a); });
     }
-    var L = oku().filter(function (x) { return x.i !== o.i; }).concat(r); L.slice(0, -EKLI).forEach(function (x) { x.h.forEach(function (h) { if (h[7]) h.length = 7; }); }); yaz(L); return r.i;
+    var L = oku().filter(function (x) { return x.i !== o.i; }).concat(r); L.slice(0, -EKLI).forEach(function (x) { x.h.concat(x.dz || []).forEach(function (h) { if (h[7]) h.length = 7; }); }); yaz(L); return r.i;
+  }
+  /* okurken düzelttikleri: bu okuyuşta (o.dz), daha önce yazılanda ve "Devam et"ten önceki kısımda (o.on) uyarı çıkıp sonra yeniden okunanlar. Son okuyuşunda da yanlış olan girmez */
+  function duzler(o, es, kp, r) {
+    var on = o.on && o.on.i !== o.i && bul(o.on.i), L = (o.dz || []).concat(es && es.dz || [], on ? (on.dz || []).concat(uyari(on).filter(function (h) { return h[5] !== "d" && o.on.yeni.indexOf(h[3]) >= 0; })) : []), K = {}, V = {}; uyari(r).forEach(function (h) { K[h[3]] = 1; });
+    return L.filter(function (h) { var x = h[3].split("/"), p = kp[x[0]], q = h[3] + "#" + h[0] + h[1]; if (K[h[3]] || !p || +x[1] < p[0] || +x[1] > p[1] || V[q]) return false; return V[q] = true; });
   }
   function isaret(i, yer, sv, d) {
     var L = oku(), c = false; L.forEach(function (r) { if (r.i === i) r.h.forEach(function (h) { if (h[3] === yer && (sv == null || h[0] === sv) && (h[5] || "") !== d) { h[5] = d; c = true; } }); }); if (c) yaz(L);
@@ -62,6 +68,7 @@
   /* u: hangi usule göre bakılacağı, yoksa okunan usul (1.1.2027, kullanıcı istedi: aynı okuyuş üç usule göre de görülsün) */
   function tecK(r, u) { return r.m !== "k" || (u || usK(r)) === "t"; }   /* Kontrol modunda tecvid yalnız tertilde sayılır */
   function uyari(r, u) { u = u || usK(r); return r.h.filter(function (h) { return h[5] !== "y" && (r.uh && h[6] != null ? h[6].indexOf(u) >= 0 : h[0] !== 4 || tecK(r, u)); }); }
+  function kendi(r, u) { return (r.dz || []).filter(function (h) { return h[6] == null || h[6].indexOf(u || usK(r)) >= 0; }); }   /* okurken dönüp düzelttikleri */
   function olur(r, u) { return !u || r.uh || usK(r) === u; }   /* eski raporda yalnız okunan usulün uyarıları vardır */
   function yerSay(H) { var Y = {}; H.forEach(function (h) { Y[h[3]] = 1; }); return Object.keys(Y).length; }
   function sf(r) { return r.n / SAYFA; }
@@ -147,7 +154,7 @@
     document.body.appendChild(p); return p;
   }
   /* düz beyaz sayfa yerine: her başlık kendi kutusunda ve simgesiyle durur, en üstteki yeşil kutudadır (1.1.2027, kullanıcı istedi) */
-  var SIM = [[/^Genel/, '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>'], [/^Program/, '<path d="M4 6h9M4 12h16M4 18h6"/>'], [/^En çok|^Biraz/, '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/>'], [/^Öncekilere/, '<path d="M4 7l6 6 3.5-3.5L20 16"/><path d="M20 11v5h-5"/>'], [/^Haftadan/, '<path d="M5 20v-9M12 20V5M19 20v-6"/>'], [/^Düzelt/, '<path d="M5 12.5l4.5 4.5L19 7.5"/>'], [/^Önceki ok/, '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>'], [/^Uyarı/, '<path d="M12 6.5C10 5 7 4.6 3.5 4.8v13C7 17.6 10 18 12 19.5c2-1.5 5-1.9 8.5-1.7v-13C17 4.6 14 5 12 6.5zM12 6.5v13"/>']];
+  var SIM = [[/^Genel/, '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>'], [/^Program/, '<path d="M4 6h9M4 12h16M4 18h6"/>'], [/^En çok|^Biraz/, '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/>'], [/^Öncekilere/, '<path d="M4 7l6 6 3.5-3.5L20 16"/><path d="M20 11v5h-5"/>'], [/^Haftadan/, '<path d="M5 20v-9M12 20V5M19 20v-6"/>'], [/^(Düzeltti|Kendiniz)/, '<path d="M5 12.5l4.5 4.5L19 7.5"/>'], [/^Önceki ok/, '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>'], [/^Uyarı/, '<path d="M12 6.5C10 5 7 4.6 3.5 4.8v13C7 17.6 10 18 12 19.5c2-1.5 5-1.9 8.5-1.7v-13C17 4.6 14 5 12 6.5zM12 6.5v13"/>']];
   function kutula(ic) {
     var K = null, yeni = function (e, c) { K = document.createElement("section"); K.className = c; ic.insertBefore(K, e); };
     [].slice.call(ic.children).forEach(function (e) {
@@ -166,23 +173,24 @@
   function onceki(r, L, u) { var n = 0, s = 0; L.filter(function (x) { return x.m === r.m && usK(x) === usK(r) && olur(x, u) && x.z < r.z && x.n >= 20; }).slice(-5).forEach(function (x) { n += yerSay(uyari(x, u)); s += sf(x); }); return s >= .5 ? n / s : null; }
   function paylasim(r, H, u) {
     var B = (r.m === "k" ? BOLK : BOLH).filter(function (b) { return b[1] !== 4 || tecK(r, u); }).map(function (b) { return [b[0], yerSay(H.filter(b[2])), b[3]]; }).filter(function (b) { return b[2] || b[1]; }), T = topla(H).filter(function (t) { return t.n > 1; }).slice(0, 3);
-    return "Okuyuş raporum\n" + (r.ad ? r.ad + ", " : "") + baslik(r) + "\n" + gun(r.z, 1).replace(/^(Bugün|Dün)$/, new Date(r.z).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" })) + " · " + MOD[r.m] + (r.us ? ", " + US[r.us] : "") + (u && u !== r.us ? " (" + US[u] + " ölçüsüne göre)" : "") + "\nSüre: " + sure(r.sn) + (r.n ? ", " + r.n + " kelime" : "") + (r.m === "s" ? "" : "\nProgramın uyardığı yerler: " + (yerSay(H) || "yok") + (H.length ? "\n" + B.map(function (b) { return b[0] + ": " + (b[1] || "yok"); }).join(", ") : "") + (T.length ? "\nEn çok: " + T.map(function (t) { return t.ad + " (" + t.n + ")"; }).join(", ") : "") + "\n(Dinleyen bir yapay zekâdır, yanılabilir.)");
+    return "Okuyuş raporum\n" + (r.ad ? r.ad + ", " : "") + baslik(r) + "\n" + gun(r.z, 1).replace(/^(Bugün|Dün)$/, new Date(r.z).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" })) + " · " + MOD[r.m] + (r.us ? ", " + US[r.us] : "") + (u && u !== r.us ? " (" + US[u] + " ölçüsüne göre)" : "") + "\nSüre: " + sure(r.sn) + (r.n ? ", " + r.n + " kelime" : "") + (r.m === "s" ? "" : "\nProgramın uyardığı yerler: " + (yerSay(H) || "yok") + (H.length ? "\n" + B.map(function (b) { return b[0] + ": " + (b[1] || "yok"); }).join(", ") : "") + (T.length ? "\nEn çok: " + T.map(function (t) { return t.ad + " (" + t.n + ")"; }).join(", ") : "") + (kendi(r, u).length ? "\nOkurken dönüp düzelttiğim: " + yerSay(kendi(r, u)) + " yer" : "") + "\n(Dinleyen bir yapay zekâdır, yanılabilir.)");
   }
   function goster(i, biten) {
     var r = bul(i); if (!r) return null; var L = benim(), u = r.m === "k" ? usK(r) : "", H, dg = null, dk = null, KW = [], p = perde("Okuyuş raporu", ""), ic = p.querySelector(".ic");
     function ciz() {
     if (dk) dk.kapat(); KW = []; H = uyari(r, u); var n = yerSay(H), D = duzelen(L, u).D[i] || [], on = r.m === "s" ? null : onceki(r, L, u), T = topla(H.map(function (h) { return { h: h, r: r }; })), cok = T.filter(function (t) { return t.n > 1; }).slice(0, 3), W = [], dz = yerSay(H.filter(function (h) { return h[5] === "d"; }));
     H.forEach(function (h) { if (h[4] && !W.some(function (w) { return w[3] === h[3]; })) W.push(h); });
-    var bu = sf(r) >= .3 ? n / sf(r) : null, dy = yerSay(D.filter(function (h) { return h[5] !== "d"; }));
+    var bu = sf(r) >= .3 ? n / sf(r) : null, dy = yerSay(D.filter(function (h) { return h[5] !== "d"; })), KD = kendi(r, u), kn = yerSay(KD), KT = [], dk = (r.dk || []).filter(function (k) { return H.some(function (h) { return h[3] === k; }); }).length; KD.forEach(function (h) { if (h[4] && !KT.some(function (w) { return w[0][3] === h[3]; })) KT.push([h, r]); });
     ic.innerHTML = '<div class="us"><h3>' + esc(baslik(r)) + "</h3><p>" + [r.ad, r.y ? sayfalar(r) : "", MOD[r.m] + (r.us ? ", " + US[r.us] : ""), gun(r.z) + " " + saat(r.z)].filter(Boolean).map(esc).join(" · ") + "</p></div>" +
       sayilar([[sure(r.sn), "süre"], r.n ? [r.n, "kelime"] : r.a && [r.b - r.a + 1, "sayfa"], miktar(r) && [miktar(r), "sayfa kadar"]]) + (r.uh ? '<div class="sg uS" role="group" aria-label="Hangi okuyuşa göre">' + ["t", "s", "m"].map(function (x) { return '<button type="button" data-u="' + x + '" aria-pressed="' + (x === u) + '">' + US[x] + (x === usK(r) ? "<small>okuduğunuz</small>" : "") + "</button>"; }).join("") + "</div>" : "") + '<div class="dg"></div>' +
       (r.m === "s" ? '<p class="ac tek">Bu okuyuşta yalnız sesiniz kaydedildi, yanlışlara bakılmadı.</p>' :
-        "<h4>" + (n ? "Program " + n + " yerde uyardı" : "Program hiçbir yerde uyarmadı, mâşâallah") + "</h4>" + (n ? bolumler(r, H, u) : "") + (dz ? '<p class="iy">' + dz + " yeri sonradan tekrar okuyup düzelttiniz.</p>" : "") +
+        "<h4>" + (n ? "Program " + n + " yerde uyardı" : kn ? "Düzeltilmemiş yanlış kalmadı, mâşâallah" : "Program hiçbir yerde uyarmadı, mâşâallah") + "</h4>" + (n ? bolumler(r, H, u) : "") + (dk ? '<p class="iy">Bunlardan ' + dk + " yeri dönüp doğru okudunuz.</p>" : "") + (dz ? '<p class="iy">' + dz + " yeri sonradan tekrar okuyup düzelttiniz.</p>" : "") +
+        (kn ? "<h4>Kendiniz düzelttiniz</h4>" + '<p class="ac"><b>' + kn + " yerde</b> yanılıp dönerek kendiniz düzelttiniz. Yanlış sayısına eklenmedi.</p>" + kelimeler(KT, 12, KW) : "") +
         (cok.length ? "<h4>En çok takıldığınız</h4><ul class='ck'>" + cok.map(function (t) { return "<li><div><span>" + esc(t.ad) + "</span><b>" + t.n + " yerde</b></div>" + kelimeler(t.W, 5, KW) + "</li>"; }).join("") + "</ul>" : "") +
         (on != null && bu != null || dy ? "<h4>Öncekilere göre</h4>" + (on != null && bu != null ? '<p class="ac">Sayfa başına <b>' + sayi(bu) + "</b> uyarı çıktı. Önceki okuyuşlarınızda <b>" + sayi(on) + "</b> idi.</p>" : "") + (dy ? '<p class="iy">Önceden uyarı çıkan ' + dy + " yeri bu defa düzgün okudunuz.</p>" + kelimeler(D.filter(function (h) { return h[5] !== "d" && h[4]; }).map(function (h) { return [h, r]; }), 8, KW, 1) : "") : "") +
-        (W.length ? "<details><summary>Uyarı çıkan kelimeler (" + W.length + ')</summary><ul class="wl">' + W.map(function (h) { return "<li>" + kel1([h, r], KW).replace(" class", ' lang="ar" dir="rtl" class') + "<span>" + H.filter(function (x) { return x[3] === h[3]; }).map(cins).filter(function (c, i, A) { return A.indexOf(c) === i; }).map(esc).join(", ") + (h[5] === "d" ? " · düzelttiniz" : "") + "</span></li>"; }).join("") + "</ul></details>" : "")) +
+        (W.length ? "<details><summary>Uyarı çıkan kelimeler (" + W.length + ')</summary><ul class="wl">' + W.map(function (h) { return "<li>" + kel1([h, r], KW).replace(" class", ' lang="ar" dir="rtl" class') + "<span>" + H.filter(function (x) { return x[3] === h[3]; }).map(cins).filter(function (c, i, A) { return A.indexOf(c) === i; }).map(esc).join(", ") + (h[5] === "d" || (r.dk || []).indexOf(h[3]) >= 0 ? " · düzelttiniz" : "") + "</span></li>"; }).join("") + "</ul></details>" : "")) +
       '<button type="button" class="an" data-i="hep">Okuyuşum: önceki raporlar</button><div class="ds">' + (r.u && !/\/kuran-oku\//.test(location.pathname) ? '<button type="button" data-i="git">Bu yeri aç</button>' : "") + '<button type="button" data-i="pay">Paylaş</button><button type="button" data-i="sil">Sil</button></div><p class="nt" role="status"></p><p class="al">' + (r.m === "s" ? "" : NOT + " ") + GIZ + "</p>";
-    var sb = function (f) { return yerSay(H.filter(f)); }; dg = window.HPDeger && r.m !== "s" && r.n >= 5 && HPDeger.kur(p, p.querySelector(".dg"), { kel: r.n, sf: sf(r), n: n, mod: r.m, us: u, seri: (u || r.us) === "s" || u === "m", temel: sb(BOLK[0][2]), harf: sb(BOLK[1][2]), uzat: sb(BOLK[2][2]), ezber: sb(ezb), hatir: sb(BOLH[1][2]), T: T, bu: bu, on: on, dy: dy });   /* sesli genel değerlendirme */
+    var sb = function (f) { return yerSay(H.filter(f)); }; dg = window.HPDeger && r.m !== "s" && r.n >= 5 && HPDeger.kur(p, p.querySelector(".dg"), { kel: r.n, sf: sf(r), n: n, mod: r.m, us: u, seri: (u || r.us) === "s" || u === "m", temel: sb(BOLK[0][2]), harf: sb(BOLK[1][2]), uzat: sb(BOLK[2][2]), ezber: sb(ezb), hatir: sb(BOLH[1][2]), T: T, bu: bu, on: on, dy: dy, kn: kn });   /* sesli genel değerlendirme */
     kutula(ic); giydir(ic, KW);
     }
     ciz(); dk = dinleK(ic, function () { return KW; }, function () { if (dg) dg.dur(); });

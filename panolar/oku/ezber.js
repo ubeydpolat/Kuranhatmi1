@@ -154,7 +154,7 @@
     if (d.sessiz) Object.keys(d.sessiz).forEach(function (k) { z.T[k] = d.sessiz[k]; if (d.ses && d.ses[k]) z.TS[k] = sesUrl(z, d.ses[k]); });
     if (d.tecvid) Object.keys(d.tecvid).forEach(function (k) { if (!z.TV[k]) z.TV[k] = { H: d.tecvid[k], ses: d.ses && d.ses[k] }; });
     if (d.bitti && z.bk) return bitir();
-    if (d.ok) { d.ok.forEach(function (k) { if (!z.oku[k]) { z.oku[k] = 1; z.kelime++; var x = k.split("/"); z.son[x[0]] = Math.max(z.son[x[0]] === undefined ? -1 : z.son[x[0]], +x[1]); } }); if (d.ok.length) yaz("Dinliyorum"); yer(z, d.pos); }
+    if (d.ok) { d.ok.forEach(function (k) { var ya = z.yan[k]; if (ya && !(d.yanlis && d.yanlis.k === k)) ya.dz = 1; if (!z.oku[k]) { z.oku[k] = 1; z.kelime++; var x = k.split("/"); z.son[x[0]] = Math.max(z.son[x[0]] === undefined ? -1 : z.son[x[0]], +x[1]); } }); if (d.ok.length) yaz("Dinliyorum"); yer(z, d.pos); }
     if (d.gec) { var g = d.gec.split("/"); z.son[g[0]] = Math.max(z.son[g[0]] === undefined ? -1 : z.son[g[0]], +g[1]); yaz("Bu kelimeyi geçiyorum, devam edin"); yer(z, d.pos); }
     if (d.yanlis) { if (z.bk) ekle(z, d.yanlis.k, d.yanlis.tur, d.yanlis); else yanlis(z, d.yanlis); }
     if (z.em && (d.ok && !d.pos || d.gec && !d.pos)) { var no = z.no; setTimeout(function () { if (Z === z && z.tur && no === z.no) z.em.bitti(!z.tur.say); }, 250); }   /* turun bütün kelimeleri okundu */
@@ -167,7 +167,7 @@
     z.pos = pos || ""; if (pos) { var v = pos.split("/")[0], x = z.SY[v]; if (x && x.p !== z.p) { z.p = x.p; sayfalar(z).catch(function () {}); } onden(z, v); } ort(); kaydir(z);
   }
   /* aynı kelimede ilk yanlış esastır: yazısı da sesi de onunki olsun, birbirini tutsun */
-  function ekle(z, k, tur, d) { if (z.tur) { z.tur.yan[k] = 1; z.tur.say++; } var y = z.yan[k]; if (!y) { y = z.yan[k] = { k: k, n: 0 }; z.sira.push(y); } if (tur !== "hatir" || !y.tur || y.tur === "hatir") y.n++; if (!y.tur || y.tur === "hatir" && tur !== "hatir") { y.tur = tur; y.n = 1; if (d) { y.h = d.h; y.H = d.H || (d.h ? [d.h] : null); y.son = d.son; y.ses = d.ses && d.ses.length ? sesUrl(z, d.ses) : ""; } } }
+  function ekle(z, k, tur, d) { if (z.tur) { z.tur.yan[k] = 1; z.tur.say++; } var y = z.yan[k]; if (!y) { y = z.yan[k] = { k: k, n: 0 }; z.sira.push(y); } if (tur !== "hatir") y.dz = 0; if (tur !== "hatir" || !y.tur || y.tur === "hatir") y.n++; if (!y.tur || y.tur === "hatir" && tur !== "hatir") { y.tur = tur; y.n = 1; if (d) { y.h = d.h; y.H = d.H || (d.h ? [d.h] : null); y.son = d.son; y.ses = d.ses && d.ses.length ? sesUrl(z, d.ses) : ""; } } }
   function sesUrl(z, S) {
     var b = new DataView(new ArrayBuffer(44)), y = function (i, t) { for (var j = 0; j < 4; j++) b.setUint8(i + j, t.charCodeAt(j)); }, n = S.length * 2; y(0, "RIFF"); b.setUint32(4, 36 + n, true); y(8, "WAVE"); y(12, "fmt "); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 16000, true); b.setUint32(28, 32000, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); y(36, "data"); b.setUint32(40, n, true);
     var u = URL.createObjectURL(new Blob([b, S], { type: "audio/wav" })); z.U.push(u); return u;
@@ -429,7 +429,7 @@
     z.sira.forEach(function (y) { if (y.tur === "harf" && y.H) koy1(y.k, y.H); else H.push([y.tur === "hatir" ? 0 : 1, y.tur, "", y.k, w(y.k), "", "", ekl({ tur: y.tur }, y.k)]); });
     Object.keys(z.T).forEach(function (k) { if (!z.yan[k]) koy1(k, z.T[k]); });
     var U = {}; K.forEach(function (k) { U[k] = 1; }); z.sira.forEach(function (y) { U[y.k] = 1; });
-    z.rp = R.ekle({ i: "h" + z.kim, m: z.em ? "e" : "h", us: z.us, a: Math.min.apply(null, P), b: Math.max.apply(null, P), sn: z.gs || 0, kel: Object.keys(U).map(function (k) { return k.split("/"); }), h: H });
+    z.rp = R.ekle({ i: "h" + z.kim, m: z.em ? "e" : "h", us: z.us, a: Math.min.apply(null, P), b: Math.max.apply(null, P), sn: z.gs || 0, dk: z.sira.filter(function (y) { return y.dz && y.tur !== "hatir"; }).map(function (y) { return y.k; }), kel: Object.keys(U).map(function (k) { return k.split("/"); }), h: H });
   }
   var TUR = { yanlis: "Yanlış okundu", harf: "Harfi ya da harekesi değişti", atla: "Atlandı", hatir: "Hatırlatıldı" };
   function sonuc(z) {
