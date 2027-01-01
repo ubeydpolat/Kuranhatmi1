@@ -146,7 +146,7 @@ function dongu(c) {
 function okunan(s, c, p) {
   var t0 = Date.now(), A = 160, son = p.b, bas = p.a, B = Math.max(40000, Math.min(176000, p.b - c.onb + 26000)), bit = !p.ac; c.onb = Math.min(c.n, p.b + (bit ? 0 : 3400));
   if (p.b - p.a > B + 16000 && !(bit && c.kes >= c.n)) {   /* kayıt durduysa son nefes bütün dinlenir: asıl kontrol yeniden dinlemesin */ var en = 1e9, i, j; for (i = p.b - B - 16000; i < p.b - B + 8000; i += A) { var t = 0; for (j = 0; j < 480; j++) t += c.x[i + j] * c.x[i + j]; if (t < en) { en = t; bas = i + 240; } } }   /* en sessiz yerden kesilir */
-  var tam = bit && bas === p.a, q = { a: bas, b: son, bitisik: tam ? p.bitisik : 1 }, ilk = bas > p.a ? bas / 16000 + .6 : 0, sinir = bit ? 1e9 : son / 16000 - .2, temiz = bit ? 1e9 : son / 16000 - .12;
+  var tam = bit && bas === p.a, q = { a: bas, b: son, bitisik: tam ? p.bitisik : 1 }, ilk = bas > p.a ? bas / 16000 + .6 : 0, sinir = bit ? 1e9 : son / 16000 - .08, temiz = bit ? 1e9 : son / 16000 - .12;
   var k0 = yeniler(KB).pop(), y = bit ? { a: p.a, b: p.b, bitisik: p.bitisik, o: null, t: null, o2: null, yer: -1, bek: 0 } : null, od = dinle(s, c.x, q);
   /* yanlış okunduğu yerin hemen peşinden görünsün (kullanıcı istedi, 01.01.2027): boşta yardımcı varsa ikinci dinleyiş birinciyi beklemeden onda başlar; yanlış çıkmazsa kullanılmaz. Ölçü: kelime bitince 1,9 → 0,9 sn, yersiz uyarı aynı */
   var yr = YR.filter(function (w) { return w.hazir && !w.is; }).pop(), od2 = yr ? agirDinle({ yr: yr }, c.x.subarray(0, c.n), q).catch(function () { return null; }) : Promise.resolve(null);
