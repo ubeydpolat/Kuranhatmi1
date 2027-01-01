@@ -4,6 +4,7 @@
      (yöneticide menü satırı hep vardır; katılmak isteyen Aile takibi penceresinden de geçer).
    - Kur'an sayfası (?odev=<sınıf>.<ödev>): altta ödevin çubuğu; "Okumaya başla" kontrol modunu açar (seskayit.js). Ödevin dışındaki ayetler soluk durur,
      ezber ödevinde kayıt sürerken yazı kapanır. Kayıt bitince "Hocama gönder" çıkar; kişi basmadan ses telefondan çıkmaz.
+   hp_sinif_ana: 1 bölüm ana ekranda hep dursun (1.1.2027, kullanıcı istedi; sayfasındaki "Ana ekrana ekle" yazar). Aynı satırdır: bekleyen okuyuş ya da ödev varsa onu yazar, yoksa bölümün adını
    hp_sinif_h: hocalık [{ s, a: anahtar, ad: sınıf, hoca }] · hp_sinif_t: talebelik [{ s, n, a, ad, hoca, on }] · hp_sinif_o: { <sınıf>: { z, O: ödevler, G: gönderdiklerim, B: hocada bekleyen sayısı } } */
 (function () {
   "use strict";
@@ -51,11 +52,12 @@
       var n = 0; J("hp_sinif_h", []).forEach(function (x) { n += (S[x.s] || {}).B || 0; }); if (n) h = "<b>" + n + " okuyuş sizi bekliyor</b><small>Dinleyip değerlendirin</small>";
       else { var L = []; J("hp_sinif_t", []).forEach(function (t) { var s = S[t.s] || {}; (s.O || []).forEach(function (o) { var k = hal(o, s.G); if ((k === "" || k === 2) && gunFark(o.g) >= -7) L.push([o, k]); }); }); L.sort(function (a, b) { return a[0].g < b[0].g ? -1 : 1; });
         if (L.length) h = "<b>" + (L.length > 1 ? L.length + " ödeviniz var" : L[0][1] === 2 ? "Ödevi yeniden okuyun" : "Ödeviniz var") + "</b><small>" + esc(L[0][0].y) + " · son gün " + gunYaz(L[0][0].g) + "</small>"; }
-      if (!h) { if (e) e.remove(); return; } if (e && e._h === h && e.isConnected) return; if (e) e.remove();
+      if (!h && LSg("hp_sinif_ana") === "1" && (X.var_() || LSg("hp_key"))) { var hs = J("hp_sinif_h", [])[0], ts = J("hp_sinif_t", [])[0]; h = "<b>Hafızlık</b><small>" + (hs ? esc(hs.ad) + " · dersler ve çizelge" : ts ? esc(ts.ad) + " · ödevlerim" : "Hoca ve talebe") + "</small>"; }
+      if (!h || window.HP_PANO_ONIZ) { if (e) e.remove(); return; } if (e && e._h === h && e.isConnected) return; if (e) e.remove();
       e = document.createElement("button"); e.id = "sinifSat"; e.type = "button"; e._h = h; e.innerHTML = '<span aria-hidden="true" style="flex:none;font-size:1.4rem">🎓</span><span>' + h + "</span><i>›</i>"; e.onclick = X.ac; ANA.insertBefore(e, ANA.firstChild);
     };
     var bak = function () {
-      if (window.HP_PANO_ONIZ || !X.var_()) return; ciz(); var S = J("hp_sinif_o", {}), eski = function (s) { return Date.now() - ((S[s] || {}).z || 0) > 6e5; };
+      ciz(); if (window.HP_PANO_ONIZ || !X.var_()) return; var S = J("hp_sinif_o", {}), eski = function (s) { return Date.now() - ((S[s] || {}).z || 0) > 6e5; };
       J("hp_sinif_t", []).forEach(function (t) { if (eski(t.s)) talebeAl(t).then(ciz, function () {}); });
       J("hp_sinif_h", []).forEach(function (t) { if (eski(t.s)) post({ op: "sinifHoca", s: t.s, a: t.a }).then(function (j) { if (!j || !j.ok) return; var O = J("hp_sinif_o", {}); O[t.s] = { z: Date.now(), B: j.G.filter(function (g) { return !g.z; }).length }; LSs("hp_sinif_o", O); ciz(); }, function () {}); });
     };

@@ -8,7 +8,7 @@
    Android uygulamasının açılış rengi değişirse buradaki ILK da değişmeli. */
 (function () {
   "use strict";
-  var ILK = "#FCE8CF", SURE = 2900, SON = 320, E = document.documentElement, D = "hp_acilis_ok", A = "hp_acilis_an", gecen = 0;
+  var ILK = "#FCE8CF", SURE = 4400, SON = 320, E = document.documentElement, D = "hp_acilis_ok", A = "hp_acilis_an", gecen = 0;
   try {
     var S = sessionStorage, zorla = /[?&]acilis=1/.test(location.search), bakildi = S.getItem(D), an = +S.getItem(A) || 0, n = performance.getEntriesByType("navigation")[0];
     if (window.top !== window || /[?&]onizleme=/.test(location.search)) return;
