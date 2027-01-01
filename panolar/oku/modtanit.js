@@ -6,14 +6,15 @@
 (function () {
   "use strict";
   if (window.HPModTanit) return;
-  var SUR = "20270101c", KOK = new URL("okuyus/anlat/t/", document.currentScript.src).href;
-  /* Kısa ve sade olsun: ilk cümle maksadı söyler, giriş ve övgü cümlesi konmaz (01.01.2027, kullanıcı istedi). UY yalnız yazıda durur, okunmaz. */
+  var SUR = "20270101d", KOK = new URL("okuyus/anlat/t/", document.currentScript.src).href;
+  /* İlk yazı kullanıcının kendi sözüdür (01.01.2027), öbürleri aynı üsluptadır: girişsiz, maksadı söyleyen kısa anlatım. UY yalnız yazıda durur, okunmaz. kontrol2: Kur'an dışındaki yerler (koEv) */
   var UY = "Program yanılabilir, hocanın yerini tutmaz.";
   var T = {
-    kontrol: ["Yüzünden okurken yanlışlarınızı gösterir.", "Başla düğmesine dokunup okuyun.", "Yanlış okuduğunuz kelime renklenir, doğrusu üstünde yazar.", "Bitir düğmesine dokununca bütün yanlışlarınızı görürsünüz."],
-    hafiz: ["Ezberinizi dinler.", "Başla düğmesine dokununca yazı kapanır, siz okudukça açılır.", "Yanlış okursanız uyarır, doğrusunu gösterir.", "Durursanız sıradaki kelimeleri hatırlatır."],
-    ezber: ["Hocayla tekrar ederek ezber yaptırır.", "Ezberleyeceğiniz yeri ve tekrar sayısını seçin.", "Önce hoca okur, sonra siz okursunuz.", "Yanlış okursanız uyarır, durursanız hatırlatır."],
-    kayit: ["Yalnız sesinizi kaydeder, okurken uyarı vermez.", "Bitince kaydınızı dinleyebilir, istediğiniz kişiye gönderebilirsiniz."]
+    kontrol: ["Bu bölümde okuduğunuz sayfadaki hatalar Kur'an üzerinde renklendirilir ve doğru okuyuş gösterilerek, düzelterek okumanıza imkân sağlanır.", "Okumanız bittikten sonra tekrar gözden geçirebilir ve okuma değerlendirmenizi dinleyebilirsiniz."],
+    kontrol2: ["Bu bölümde okuduğunuz sayfadaki hatalar sayfa üzerinde renklendirilir ve doğru okuyuş gösterilerek, düzelterek okumanıza imkân sağlanır.", "Okumanız bittikten sonra tekrar gözden geçirebilir ve okuma değerlendirmenizi dinleyebilirsiniz."],
+    hafiz: ["Bu bölümde ezberinizi dinletirsiniz. Sayfanın yazısı kapanır ve siz okudukça açılır.", "Yanlış okuduğunuzda uyarılırsınız ve doğru okuyuş gösterilir. Durakladığınızda sıradaki kelimeler hatırlatılır.", "Okumanız bittikten sonra takıldığınız yerleri tekrar gözden geçirebilirsiniz."],
+    ezber: ["Bu bölümde seçtiğiniz yeri hocayla tekrar ederek ezberlersiniz.", "Önce hoca okur, ardından aynı yeri siz okursunuz. Yanlış okuduğunuzda uyarılırsınız, durakladığınızda hatırlatma yapılır.", "Kaç kere tekrar edileceğini kendiniz belirleyebilirsiniz."],
+    kayit: ["Bu bölümde okuyuşunuz yalnız kaydedilir, okurken uyarı yapılmaz.", "Okumanız bittikten sonra kaydınızı dinleyebilir ve istediğiniz kişiye gönderebilirsiniz."]
   };
   var DUR = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>', CAL = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M7 4.500v15l12.500-7.500z"/></svg>';
   var ses = null, P = null, D = null;   /* P: açık yazı, D: düğmesi */
@@ -29,10 +30,10 @@
     ses.play().catch(function (e) { if (P !== p || e && e.name === "AbortError") return; P.querySelector(".hy").textContent = "Ses açılamadı. İnternetinizi kontrol edin; yazısını okuyabilirsiniz."; ciz(); });
   }
   function ac(d) {
-    var k = d.dataset.tn; kapat(); D = d; d.setAttribute("aria-expanded", "true");
+    var k = d.dataset.tn; if (k === "kontrol" && window.koEv) k = "kontrol2"; kapat(); D = d; d.setAttribute("aria-expanded", "true");
     if (!ses) { ses = new Audio(); ["play", "pause", "ended"].forEach(function (o) { ses.addEventListener(o, ciz); }); }
     P = document.createElement("div"); P.className = "tnP"; P.innerHTML = '<div class="tnY"></div><p class="hy" role="status"></p><button type="button"></button>';
-    T[k].concat(k === "kayit" ? [] : UY).forEach(function (y) { var e = document.createElement("p"); e.textContent = y; P.firstChild.appendChild(e); });
+    T[k].concat(k === "kayit" ? [] : UY).forEach(function (y) { var e = document.createElement("p"); e.textContent = y; if (y === UY) e.className = "uy"; P.firstChild.appendChild(e); });
     d.parentNode.insertAdjacentElement("afterend", P); ses.src = KOK + k + ".mp3?v=" + SUR; ciz(); oynat();
     P.scrollIntoView({ block: "nearest" });
   }
@@ -54,7 +55,7 @@
   st.textContent = ".ezP .tnB{position:relative}.ezP .tnB>.an.ok{min-height:84px}.ezP .tnB>.an.ok>svg{align-self:flex-start;margin-top:5px}.ezP .tnD{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer}.ezP .tnB>.tnD{position:absolute;left:3px;bottom:2px}" +
     ".ezP .tnD b{display:grid;place-items:center;width:27px;height:27px;box-sizing:border-box;border:2px solid #245e4a;border-radius:50%;background:#fff;color:#245e4a;font:italic 800 1.05rem/1 Georgia,'Times New Roman',serif}.ezP .tnD[aria-expanded=true] b{background:#245e4a;color:#fff}.ezP .tnD.cal b{box-shadow:0 0 0 4px rgba(217,173,63,.6)}:root[data-theme=dark] .ezP .tnD b{border-color:#ffd766;background:#10241d;color:#ffd766}:root[data-theme=dark] .ezP .tnD[aria-expanded=true] b{background:#ffd766;color:#12211a}" +
     ".ezP .tnK{display:flex;align-items:center;justify-content:center;gap:4px;margin:2px 0 10px}.ezP .kutu .tnK .an.kc{margin:0 0 0 48px}" +
-    ".ezP .tnP{margin:0 12px 10px;padding:10px 12px;border:1.5px solid rgba(217,173,63,.8);border-radius:13px;background:#fffdf6;color:#12211a}:root[data-theme=dark] .ezP .tnP{background:#10241d;color:#fff}.ezP .tnK+.tnP{margin:0 0 10px}.ezP .tnP p{margin:0 0 7px;text-align:left;font:500 1rem/1.45 system-ui,sans-serif}.ezP .tnP .tnY p:first-child{font-weight:700}.ezP .tnP .tnY p:nth-child(5){font-size:.9rem;opacity:.85}.ezP .tnP .hy:empty{display:none}.ezP .tnP .hy{display:block;min-height:0;width:auto;border:0;font-weight:700;cursor:auto}" +
+    ".ezP .tnP{margin:0 12px 10px;padding:10px 12px;border:1.5px solid rgba(217,173,63,.8);border-radius:13px;background:#fffdf6;color:#12211a}:root[data-theme=dark] .ezP .tnP{background:#10241d;color:#fff}.ezP .tnK+.tnP{margin:0 0 10px}.ezP .tnP p{margin:0 0 7px;text-align:left;font:500 1rem/1.45 system-ui,sans-serif}.ezP .tnP .uy{font-size:.9rem;opacity:.85}.ezP .tnP .hy:empty{display:none}.ezP .tnP .hy{display:block;min-height:0;width:auto;border:0;font-weight:700;cursor:auto}" +
     ".ezP .tnP button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;margin:2px 0 0;padding:0 18px;border:1.5px solid #d9ad3f;border-radius:22px;background:#fbf0d6;color:#17493a;font:700 1rem/1 system-ui,sans-serif;cursor:pointer}:root[data-theme=dark] .ezP .tnP button{background:#364a3a;color:#ffd766}";
   document.head.appendChild(st);
 })();
