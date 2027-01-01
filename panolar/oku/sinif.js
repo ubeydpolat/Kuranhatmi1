@@ -38,7 +38,7 @@
     yol: function (O, sn, z) {
       var k = function (op, y) { return Object.assign({ op: op, s: O.t.s, n: O.t.n, a: O.t.a }, y); };
       return { kim: "odev:" + O.id + (O.o ? "" : O.a + "-" + O.b), yok: "Hocanızın sınıfında görünmüyorsunuz. Hocanıza sorun.", bas: function (n, by) { return k("sinifSesBas", Object.assign({ o: O.o, pn: n, by: by, sn: Math.round(sn) }, O.o ? {} : { sb: { y: O.y, a: O.a, b: O.b } })); }, parca: function (y, i, v) { return k("sinifSesParca", { id: y.id, x: y.s, i: i, v: v }); },
-        bit: function (y) { return k("sinifSesBit", { id: y.id, x: y.s, H: z ? z.hata.filter(function (h) { return h.tur !== "belirsiz"; }).map(function (h) { return [h.v, h.i, h.sv, h.tur, h.ol || "", h.du || "", h.t0 || 0, h.t1 || 0, h.y == null ? -1 : h.y, h.sonra ? 1 : 0, h.bag || 0]; }) : [], K: z ? z.kelime.map(function (w) { return [w.v, w.i, w.t0, w.t1]; }) : [] }); } };
+        bit: function (y) { return k("sinifSesBit", { id: y.id, x: y.s, H: z ? z.hata.filter(function (h) { return h.tur !== "belirsiz" && !h.em; }).map(function (h) { return [h.v, h.i, h.sv, h.tur, h.ol || "", h.du || "", h.t0 || 0, h.t1 || 0, h.y == null ? -1 : h.y, h.sonra ? 1 : 0, h.bag || 0]; }) : [], K: z ? z.kelime.map(function (w) { return [w.v, w.i, w.t0, w.t1]; }) : [] }); } };
     },
     menu: function (ic, satir) { if (X.var_() || LSg("hp_key")) ic.appendChild(satir("🎓", "Hoca ve talebe", null, X.ac, J("hp_sinif_h", []).length ? "Talebeleriniz ve ödevler" : J("hp_sinif_t", []).length ? "Ödevlerim" : "")); } };
 

@@ -36,6 +36,7 @@ function dosyaBak() {
     const [y, q] = String(x.git).split("#")[0].split("?"), k = new URLSearchParams(q || "").get("k");
     if (!gw.HPGit.olur(x.git) || !fs.existsSync(path.join(PAN, y, "index.html")) || /^risale-oku/.test(y) && k && !fs.existsSync(path.join(PAN, "risale-oku/veri", k + ".json"))) sorun(f, "“Oraya git” yeri açılmaz: " + x.git);
   }));
+  require("./okuyus-deneme.js").dene(require("../oku/okuyus/cekirdek.js")).R.forEach(m => sorun("oku/okuyus/cekirdek.js", m));   /* okuyuş kontrolü yersiz uyarı veriyor mu */
   if (!require("./konu.js").guncel()) sorun("oku/konu.json", "arama çubuğunun konu listesi eskimiş: node panolar/kod/konu.js");
   if (!require("./surer.js").guncel()) sorun("risale-oku/ses/surer.json", "sayfa başları listesi eskimiş: node panolar/kod/surer.js");
   /* konu fihristi paragraf sırasıyla açar: metin değişip paragraf kaydıysa vurgulanacak uzunluk tutmaz */

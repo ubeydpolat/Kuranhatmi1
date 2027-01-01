@@ -1,0 +1,107 @@
+#!/usr/bin/env node
+/* Okuyuş kontrolü denemesi (01.01.2027, kullanıcı istedi: "bu tarz hataların tespiti için bir kontrol mekanizması"):
+ * oku/okuyus/cekirdek.js değişince yersiz uyarı geri gelmiş mi, doğru uyarı susmuş mu. Birkaç saniye sürer, ses gerekmez; denetim.js her gece çağırır.
+ *   node panolar/kod/okuyus-deneme.js [başka-motor.js]
+ *   node panolar/kod/okuyus-deneme.js ekle < yazi.txt     "Okuyuş kontrolü işaretleri" yazısındaki işaretleri okuyus-isaret.json'a ekler
+ * İki kısım:
+ *   1. Yazıdan kurulan okuyuşlar: kusursuz, kelimeyi tekrar, geri dönme, yarıda bırakıp baştan alma (uyarı çıkmamalı); atlama, başka harf, başka hareke, yanlışla biten tekrar (uyarı çıkmalı).
+ *   2. Kullanıcının işaretleri (okuyus-isaret.json): "yanlış uyarı" denen yerde o uyarı çıkmamalı, "doğru uyarı" ve "kaçırdı" denende çıkmalı. Dinleyicinin duyduğu ve kararsızlığı işaretten kurulur.
+ *      "a": 1 olan satır bilinen açıktır (bugünkü motor da tutturamıyor), sorun sayılmaz; tutturmaya başlayınca haber verilir, işareti kaldırın.
+ * Gerçek sesle deneme ayrıdır: proje klasöründe okuyus-kontrolu/deneme/OKU.md */
+"use strict";
+const fs = require("fs"), path = require("path"), O = path.join(__dirname, "../oku/okuyus"), DOSYA = path.join(__dirname, "okuyus-isaret.json");
+const E = {}; for (let i = 1; i < 31; i++) Object.assign(E, JSON.parse(fs.readFileSync(path.join(O, String(i).padStart(2, "0") + ".json"), "utf8")));
+const AL = Object.keys(E), W = 43, cevre = v => { const s = v.split(":")[0], i = AL.indexOf(v); return AL.slice(Math.max(0, i - 1), i + 3).filter(x => x.split(":")[0] === s).map(x => ({ v: x, k: E[x].split("|") })); };
+const ad = h => h.v + "/" + h.i + " " + h.tur + " " + (h.ol || "") + ">" + (h.du || "");
+
+/* okuyuş kurar. N: nefesler, her biri [[duyulan, olması gereken (aynıysa boş), kararsızlık]] : dinleyici "duyulan"ı işitmiş, ama "kararsızlık" kadar farkla öbürü de olabilirmiş */
+function kur(C, N) {
+  const H = kur.H = kur.H || (() => { const h = {}; for (let c = 1; c < W; c++) { const lp = new Float32Array(W * 3).fill(-15); lp[0] = lp[W + c] = lp[2 * W] = 0; const r = C.coz(lp, 3); if (r.length) h[r[0][0]] = c; } return h; })(); let bas = 0;
+  return N.map(n => {
+    const K = [];   /* kare çiftleri: [duyulan ya da "", başka ihtimal ya da "", fark] */
+    n.forEach(([du, ol, f]) => {
+      if (ol == null) { for (const c of du) K.push([c, null, 0]); return; }
+      let a = 0, z = 0; while (a < du.length && a < ol.length && du[a] === ol[a]) a++; while (z < du.length - a && z < ol.length - a && du[du.length - 1 - z] === ol[ol.length - 1 - z]) z++;
+      const d = du.slice(a, du.length - z), o = ol.slice(a, ol.length - z), m = Math.max(d.length, o.length, 1); for (const c of du.slice(0, a)) K.push([c, null, 0]); for (let i = 0; i < m; i++) K.push([d[i] || "", o[i] || "", f / m]); for (const c of du.slice(du.length - z)) K.push([c, null, 0]);
+    });
+    const T = K.length * 3 + 6, lp = new Float32Array(W * T).fill(-60); for (let t = 0; t < T; t++) lp[t * W] = -.01;
+    K.forEach(([c, o, f], i) => { const t = (3 + i * 3) * W; if (c) { lp[t] = -60; lp[t + H[c]] = -.01; } if (o) lp[t + H[o]] = -f; else if (o === "") lp[t] = c ? -f : -.01; });
+    const p = { d: C.coz(lp, T), lp, T, bas }; bas += T * .02 + .5; return p;
+  });
+}
+function bak(C, v, N) { return C.topla(C.karsilastir(cevre(v), kur(C, N), null)); }
+
+/* ---------- 1. yazıdan kurulan okuyuşlar ---------- */
+function kurma(C) {
+  let sd = 7; const rnd = n => (sd = sd * 16807 % 2147483647) / 2147483647 * n | 0, S = {}, K = [], ORN = {};
+  const V = AL.filter((v, i) => i % 17 === 3 && E[v].split("|").length >= 5 && E[v].split("|").length <= 22 && E[v].split("|").every(Boolean));
+  const say = (t, v, iyi, not) => { const s = S[t] = S[t] || { n: 0, kotu: 0 }; s.n++; if (!iyi) { s.kotu++; (ORN[t] = ORN[t] || []).push(v + " " + not); } };
+  V.forEach(v => {
+    const w = E[v].split("|"), m = w.length, P = (a, b) => w.slice(a, b).map(x => [x]), i = 1 + rnd(m - 3), g = Math.max(0, i - 1 - rnd(2)), yar = w[i].slice(0, Math.max(2, Math.ceil(w[i].length * .5)));
+    const temiz = (t, N) => { const H = bak(C, v, N).hata; say(t, v, !H.length, i + ": " + H.map(ad).join(" | ")); }, hatali = (t, N, k, tur) => { const H = bak(C, v, N).hata; say(t, v, H.some(h => Math.abs(h.i - k) <= (tur === "atla" ? 1 : 0) && h.v === v), k + ": " + (H.map(ad).join(" | ") || "uyarı yok")); };
+    temiz("kusursuz", [P(0, m)]);
+    temiz("kelimeyi tekrar, nefesle", [P(0, i + 1), P(i, m)]); temiz("kelimeyi tekrar, aralıksız", [[...P(0, i + 1), ...P(i, m)]]); temiz("kelimeyi üç kez", [P(0, i + 1), P(i, i + 1), P(i, m)]);
+    temiz("geri dönme", [P(0, i + 1), P(g, m)]); temiz("yarım bırakıp baştan", [[...P(0, i), [yar]], P(i, m)]); temiz("nefes alma", [P(0, i + 1), P(i + 1, m)]);
+    /* bir hareke değişmiş: düzeltince uyarı yok, düzeltmeden tekrarda ve yanlışla bitende var */
+    const y = w.map((x, j) => j).find(j => j >= i && j < m - 1 && /[بتجدرسلفك][َُِ][بتجدرسلفك]/.test(w[j])); if (y == null) return;
+    const q = /[بتجدرسلفك]([َُِ])[بتجدرسلفك]/.exec(w[y]).index + 1, yh = w[y].slice(0, q) + (w[y][q] === "ِ" ? "ُ" : "ِ") + w[y].slice(q + 1), Y = [[yh, w[y], 20]], r = w[y][q - 1], ys = w[y].slice(0, q - 1) + (r === "ف" || r === "ب" ? "ج" : "ف") + w[y].slice(q);
+    temiz("yanlışını düzeltme", [[...P(0, y), ...Y], P(y, m)]);
+    hatali("başka hareke", [[...P(0, y), ...Y, ...P(y + 1, m)]], y); hatali("başka harf", [[...P(0, y), [ys, w[y], 30], ...P(y + 1, m)]], y);
+    hatali("yanlışı iki kez", [[...P(0, y), ...Y], [...Y, ...P(y + 1, m)]], y); hatali("doğrudan sonra yanlış", [P(0, y + 1), [...Y, ...P(y + 1, m)]], y);
+    if (w[i].length > 5) hatali("kelime atlama", [[...P(0, i), ...P(i + 1, m)]], i, "atla");
+  });
+  /* uzun okuyuş: on ayet, arada beş altı kez dönülmüş; dönüşler birbirini bozmamalı */
+  for (let t = 0; t < 14; t++) {
+    const b = rnd(AL.length - 12), L = AL.slice(b, b + 10).filter(v => v.split(":")[0] === AL[b].split(":")[0] && E[v].length < 400), A = L.map(v => ({ v, k: E[v].split("|") })), w = A.flatMap(a => a.k.map(k => [k])), N = [[]]; if (w.length < 30) continue; let yer = [];
+    for (let i = 0; i < w.length; i++) { N[N.length - 1].push(w[i]); if (i > 3 && rnd(w.length) < 6) { const g = Math.max(0, i - rnd(3)); yer.push(i); N.push(w.slice(g, i + 1).slice()); } else if (rnd(9) === 0) N.push([]); }
+    const H = C.topla(C.karsilastir(A, kur(C, N.filter(n => n.length)), null)).hata; say("uzun okuyuşta dönüşler", L[0], !H.length, yer.join(",") + ": " + H.map(ad).join(" | "));
+  }
+  return { S, ORN };
+}
+
+/* ---------- 2. işaretler ---------- */
+const TUR = { hareke: 1, "hareke-": 1, "hareke+": 1, harf: 1, "harf-": 1, "harf+": 1, kisa: 1, uzun: 1, med: 1, sedde: 1, "sedde+": 1, gunne: 1, ihfa: 1, iklab: 1, idgam: 1, kalkale: 1 };
+const HARFLI = /^[ءبتثجحخدذرزسشصضطظعغفقكلمنهوياۦۥَُِڇں۾]*$/;
+function oku(t) {   /* "- 67:3/2#1 yanlış uyarı: سَبْعَ · 1 harf- ع>- 9.2 · duyduğu: سسَب · küçük farklar: … · 20261231f" */
+  const L = []; t.split("\n").forEach(s => {
+    const m = /^- (\d+:\d+)\/(\d+)(?:#\d)? (doğru uyarı|yanlış uyarı|hatayı kaçırdı): (.*)$/.exec(s.trim()); if (!m || !E[m[1]]) return;
+    const k = E[m[1]].split("|")[+m[2]], P = m[4].split(" · "), du = (P.find(p => p.startsWith("duyduğu: ")) || "").slice(9), b = k && P.map(p => /^\d ([a-z]+[+-]?) (\S*?)>(\S*) (-?[\d.]+)$/.exec(p)).find(Boolean), sil = x => x === "-" ? "" : x;
+    const c = { "doğru uyarı": "d", "yanlış uyarı": "y", "hatayı kaçırdı": "k" }[m[3]]; if (!k || !du) return;
+    if (c === "k") { const q = P.find(p => p.startsWith("küçük farklar: ")); const F = q ? q.slice(15).split(", ").map(x => /^([a-z]+[+-]?) (\S*?)>(\S*) (-?[\d.]+)$/.exec(x)).filter(x => x && TUR[x[1]] && +x[4] > 0) : []; if (F.length) L.push({ v: m[1], i: +m[2], c, du, f: F.map(x => [x[1], x[2], x[3], +x[4]]) }); return; }
+    if (b && TUR[b[1]] && HARFLI.test(sil(b[2]) + sil(b[3]))) L.push({ v: m[1], i: +m[2], c, du, f: [[b[1], sil(b[2]), sil(b[3]), +b[4]]] });
+  }); return L;
+}
+/* kelimede duyulan, olması gereken ve aradaki fark: ol kelimede bir kez geçiyorsa yerine du konur */
+function parcalar(x) {
+  const k = E[x.v].split("|")[x.i]; let P = [[k]];
+  for (const [tur, ol, du, f] of x.f) {
+    const j = P.findIndex(p => p[1] == null && (ol ? p[0].includes(ol) : true)); if (j < 0) return null; const s = P[j][0], Y = []; let a = 0;
+    if (ol) { for (let n = s.indexOf(ol); n >= 0; n = s.indexOf(ol, n + 1)) Y.push(n); } else for (let n = 1; n <= s.length; n++) Y.push(n);
+    /* birden çok yer varsa dinleyicinin duyduğuna en çok uyan seçilir */
+    const uy = n => { const t = s.slice(0, n) + (/\+$/.test(tur) && ol === "" ? "" : du) + s.slice(n + ol.length); let u = 0; for (let b = 0; b < Math.min(t.length, x.du.length); b++) u += (t[b] === x.du[b]) + (t[t.length - 1 - b] === x.du[x.du.length - 1 - b]); return u; };
+    a = Y.reduce((e, n) => uy(n) >= uy(e) ? n : e, Y[0]); P.splice(j, 1, ...[[s.slice(0, a)], [du, ol, f], [s.slice(a + ol.length)]].filter(p => p[0] || p[1] != null));
+  }
+  return P;
+}
+function isaretBak(C, x) {
+  const w = E[x.v].split("|"), P = parcalar(x); if (!P) return null; const n = [...w.slice(0, x.i).map(y => [y]), ...P, ...w.slice(x.i + 1).map(y => [y])].filter(p => p[0] || p[1]);
+  const H = bak(C, x.v, [n]).hata.filter(h => h.v === x.v && h.i === x.i), ayni = H.some(h => x.f.some(f => f[0].replace(/[+-]$/, "") === h.tur.replace(/[+-]$/, ""))); return { iyi: x.c === "y" ? !ayni : x.c === "k" ? H.length > 0 : ayni, H };
+}
+
+function dene(C) {
+  const R = [], NOT = [], k = kurma(C), IZ = { };
+  for (const t in k.S) { const s = k.S[t]; NOT.push(t + ": " + s.n + " denemede " + s.kotu + " hata"); if (s.kotu > (ESIK[t] || 0)) R.push("okuyuş denemesi “" + t + "”: " + s.kotu + " hata (en çok " + (ESIK[t] || 0) + "). Örnek: " + k.ORN[t].slice(0, 3).join(" ; ")); }
+  const L = JSON.parse(fs.readFileSync(DOSYA, "utf8")); let acik = 0, iyi = 0; L.forEach(x => { const r = isaretBak(C, x), a = x.v + "/" + x.i + " " + x.f.map(f => f[0] + " " + f[1] + ">" + f[2]).join(", "); if (r && r.iyi) { iyi++; if (x.a) NOT.push("artık tutuyor, \"a\" kaldırılabilir: " + a); } else if (x.a) acik++; else R.push("işaretlenmiş " + (x.c === "y" ? "yersiz uyarı geri gelmiş: " : "doğru uyarı susmuş: ") + a); });
+  NOT.push("işaret: " + L.length + ", tutan " + iyi + ", bilinen açık " + acik); return { R, NOT, ORN: k.ORN };
+}
+/* bilinen sınır: birbirine çok benzeyen ayetler (109:3 ile 5, 26:132) ve ayetin ilk kelimesinden hemen sonraki kelimenin atlanması. Sayı büyürse sorun yazılır; motor iyileşince küçültün */
+const ESIK = { "kelimeyi üç kez": 2, "geri dönme": 1, "yarım bırakıp baştan": 1, "kelime atlama": 11, "uzun okuyuşta dönüşler": 1 };
+module.exports = { dene, E, kur, bak, ad, isaretBak };
+if (require.main === module) {
+  const a = process.argv[2], C = require(a && /\.js$/.test(a) ? path.resolve(a) : path.join(O, "cekirdek.js"));
+  if (a === "ekle") {
+    const L = fs.existsSync(DOSYA) ? JSON.parse(fs.readFileSync(DOSYA, "utf8")) : [], an = x => [x.v, x.i, x.c, JSON.stringify(x.f.map(f => f.slice(0, 3)))].join(), V = new Set(L.map(an)); let n = 0, ac = 0;
+    oku(fs.readFileSync(0, "utf8")).forEach(x => { if (V.has(an(x))) return; V.add(an(x)); const r = isaretBak(C, x); if (!r || !r.iyi) { x.a = 1; ac++; } L.push(x); n++; });
+    fs.writeFileSync(DOSYA, "[\n" + L.map(x => JSON.stringify(x)).join(",\n") + "\n]\n"); console.log(n + " işaret eklendi, toplam " + L.length + ". Motorun henüz tutturamadığı: " + ac);
+  } else { const r = dene(C); r.NOT.forEach(x => console.log(x)); if (process.argv.includes("--ornek")) for (const t in r.ORN) console.log("##", t, "\n  " + r.ORN[t].slice(0, 40).join("\n  ")); r.R.forEach(x => console.log("SORUN", x)); console.log(r.R.length ? "SONUÇ: " + r.R.length + " sorun" : "SONUÇ: TEMİZ"); process.exitCode = r.R.length ? 1 : 0; }
+}
