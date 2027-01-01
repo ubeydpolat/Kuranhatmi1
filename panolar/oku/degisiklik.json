@@ -1,4 +1,5 @@
 [
+{"t": "2027-01-01T23:21", "y": "Hafızlık bölümünde hocanın ders çizelgesi, yoklama listesi ve ezber haritası", "git": "sinif/"},
 {"t": "2027-01-01T23:15", "y": "Besmeleli açılış ekranı uygulama her açıldığında çıkıyor", "git": "oku/?acilis=1"},
 {"t": "2027-01-01T22:25", "y": "Kitap ve bölüm penceresinde lâhikaların mektupları ve İ'lem'ler ilk sözleriyle çıkıyor", "git": "risale-oku/?k=emirdag&s=69"},
 {"t":"2027-01-01T21:59","y":"Kitap ve bölüm penceresinde kitaplar döngü oldu, yeşil tonlar koyulaştı, çarpı sağda altın çerçeveli","git":"risale-oku/?k=tarihce&s=220"},
