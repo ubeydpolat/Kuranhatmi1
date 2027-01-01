@@ -22,7 +22,7 @@
   function yerMi(no) { if (EV) { evHaz(); return !!evN[no]; } return no % 1 === 0 && no % 1000 >= 1; }
   function yerAd(no) { return (EV || koAyet).ad(no); }
   function kaynak() { var L = EV ? EV.yerler() : [{ v: 1 }], a = L.some(function (u) { return u.v; }), n = EV && EV.ses; return a && n ? "Husarî, Nur Penceresi" : a ? "Husarî (quran.com)" : n ? "Nur Penceresi" : ""; }
-  var KOK = new URL("./", document.currentScript.src).href, V = "20270101zp", OV = "20270101zp", kok = document.documentElement;
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270101zq", OV = "20270101zq", kok = document.documentElement;
   var al = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var destek = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioContext && window.AudioWorkletNode && window.Worker && window.CSS && CSS.highlights && window.Highlight);
   var simd = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };
@@ -67,7 +67,7 @@
   /* okuma modu kareleri (mikrofon seçimi: sec; ayete basılı tutma: okumamod.js). Okuyuş karenin içinde, başlamadan seçilir ve hatırlanır (01.01.2027, kullanıcı istedi; önceden Hafız ayrı pencerede soruyor, Kontrol kayıt başlayınca seçtiriyordu).
      L: [{ i: ad, s: simge, ad, il: ilimdeki adı, alt, k: "h" hafız | "k" kontrol okuyuşu, kc: 1 kare değil alttaki küçük düğme, f: başlat }]
      İsimler (01.01.2027, kullanıcı seçti): Kontrol modu "Okuyuşu düzelt", Hafız modu "Ezber dinlet", Ezber modu "Ezber yap", Sade kayıt "Ses kaydet", Tecvidsiz "Sade okuyuş". Kodda ve telefondaki kayıtlarda eski adlar durur. */
-  var KUS = [["t", "Tertil", "Harf, hareke, uzatma ve tecvid, hepsine bakılır."], ["s", "Seri (hadr)", "Hızlı okuyan için; kısa uzatma, tecvid yanlış sayılmaz."], ["m", "Sade okuyuş", "Tecvid bilmeyen için; yalnız belirgin yanlışlar çıkar."]];
+  var KUS = [["t", "Tertil", "Harf, hareke, uzatma ve tecvid, hepsine bakılır."], ["s", "Seri (hadr)", "Hızlı okuyan için; tecvide bakılır, kısa tutulan uzatma ve gunne yanlış sayılmaz."], ["m", "Sade okuyuş", "Tecvid bilmeyen için; yalnız belirgin yanlışlar çıkar."]];
   function kusul() { var u = al("hp_okuyus_usul"); return KUS.filter(function (x) { return x[0] === u; })[0] || KUS[al("hp_okuyus_tecvid") === "1" ? 0 : 2]; }   /* okuyus.js: usul ile aynı */
   function susYazi() { return sure() ? "Durunca hatırlat: " + sure() + " sn" : "Durunca hatırlatma kapalı"; }
   function kareler(L) {
