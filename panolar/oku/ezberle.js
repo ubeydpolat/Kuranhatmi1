@@ -114,7 +114,7 @@
     var say = function (ad, k, alt) { return '<div class="st"><span>' + ad + (alt ? "<small>" + alt + "</small>" : "") + '</span><div class="sy"><button type="button" data-n="' + k + '" data-y="-1" aria-label="Azalt">−</button><b data-b="' + k + '"></b><button type="button" data-n="' + k + '" data-y="1" aria-label="Artır">+</button></div></div>'; };
     var ayS = function (i, son) { var o = "", s = 0; H.forEach(function (x, n) { if (n < son) return; var q = grup(x) + 1; if (q !== s) { o += (s ? "</optgroup>" : "") + '<optgroup label="' + (EV ? GR === "Bab" ? x.bl + ". bab" : GR === "Sûre" ? A.ad(x.no).replace(/ \d+$/, "") : bolAd(x) : A.sure(q - 1) || q - 1 + ". sûre") + '">'; s = q; } o += '<option value="' + n + '"' + (n === i ? " selected" : "") + ">" + A.ad(x.no) + "</option>"; }); return o + "</optgroup>"; };
     var p = document.createElement("div"), hazir = false; p.className = "perde ezP emP";
-    p.innerHTML = '<div class="kutu" role="dialog" aria-label="Ezber modu"><button type="button" class="kp" aria-label="Kapat">✕</button><h3>Ezber modu</h3>' + sec("Ne okunsun", "tur", [["ayet", TEKB], ["ara", "Aralık"], ["sayfa", "Sayfa"], ["sure", GR]], tur) +
+    p.innerHTML = '<div class="kutu" role="dialog" aria-label="Ezber yap"><button type="button" class="kp" aria-label="Kapat">✕</button><h3>Ezber yap</h3>' + sec("Ne okunsun", "tur", [["ayet", TEKB], ["ara", "Aralık"], ["sayfa", "Sayfa"], ["sure", GR]], tur) +
       '<p class="yr"></p><div class="ar" hidden><select aria-label="İlk ' + TEK + '"></select><i>–</i><select aria-label="Son ' + TEK + '"></select></div>' + say("Her " + TEK, "t") +
       '<div class="cok"><label class="st"><span>Ekleyerek ezber<small>Her yeni ' + TEK + ', öncekilerle birlikte de okunur</small></span><input type="checkbox" data-e="1"' + (d.e ? " checked" : "") + "></label>" + say("Sonunda tamamı", "g") + "</div>" +
       '<h4>Hoca okuyunca</h4>' + sec("Hoca okuyunca", "s", (takipVar ? [["t", "Ben okuyayım"]] : []).concat([["b", "Yalnız sussun"], ["k", "Durmasın"]]), d.s) + '<p class="ne sa"></p>' +
@@ -125,7 +125,7 @@
       [].forEach.call(p.querySelectorAll("[data-a]"), function (x) { x.setAttribute("aria-pressed", x.dataset.v === (x.dataset.a === "tur" ? tur : d[x.dataset.a])); });
       var L = yer(), W = adimlar(L, d), cok = L.length > 1; $(".yr").textContent = (tur === "sure" && GR === "Bab" ? L[0].bl + ". bab · " : "") + ara(L) + (cok ? " · " + L.length + " " + TEK : ""); $(".ar").hidden = tur !== "ara"; $(".yr").hidden = tur === "ara"; $(".cok").hidden = !cok;
       $("[data-b=t]").textContent = d.t + " kere"; $("[data-b=g]").textContent = d.g ? d.g + " kere" : "Yok"; $("[data-b=z]").textContent = String(d.z).replace(".", ",") + "×";
-      $(".sa").textContent = { t: "Yazı kapanır, siz okursunuz. Hafız modundaki gibi yanlışta uyarır, durunca hatırlatır.", b: "Sizin tekrar etmeniz için okuyuşun boyu kadar bekler. Mikrofon açılmaz.", k: "Hoca ara vermeden okur, siz dinlersiniz." }[d.s];
+      $(".sa").textContent = { t: "Yazı kapanır, siz okursunuz. “Ezber dinlet”teki gibi yanlışta uyarır, durunca hatırlatır.", b: "Sizin tekrar etmeniz için okuyuşun boyu kadar bekler. Mikrofon açılmaz.", k: "Hoca ara vermeden okur, siz dinlersiniz." }[d.s];
       $(".tk1").hidden = d.s !== "t"; if (d.s === "t") { $(".ts").hidden = d.u !== "t"; $(".ua").textContent = E.usulAlt(d.u); }
       $(".yb").textContent = d.s === "k" ? "Hoca okurken yazı" : "Siz okurken yazı"; $(".yk").innerHTML = sec("Yazı", "y", d.s === "k" ? [["a", "Açık"], ["o", "Son tekrarlarda kapalı"]] : [["k", "Kapalı"], ["o", "Önce açık, sonra kapalı"], ["a", "Açık"]], d.s === "k" && d.y === "k" ? "o" : d.y);
       $(".oz").textContent = "Yaklaşık " + sureYaz(sure(L, W, d)) + " sürer";
@@ -163,7 +163,7 @@
     } else { try { navigator.wakeLock.request("screen").then(function (w) { if (Z === z) z.kilit = w; else w.release(); }, function () {}); } catch (e) {} kilitEkrani(z); adim(z); }
   }
   function uyari(t, L, d) {   /* mikrofon açılamadı: mikrofonsuz sürdürme teklif edilir */
-    var p = document.createElement("div"); p.className = "perde ezP"; p.innerHTML = '<div class="kutu" role="dialog" aria-label="Ezber modu"><button type="button" class="kp" aria-label="Kapat">✕</button><h3>Ezber modu</h3><p></p><button type="button" class="an">Mikrofonsuz başla</button></div>'; p.querySelector("p").textContent = t;
+    var p = document.createElement("div"); p.className = "perde ezP"; p.innerHTML = '<div class="kutu" role="dialog" aria-label="Ezber yap"><button type="button" class="kp" aria-label="Kapat">✕</button><h3>Ezber yap</h3><p></p><button type="button" class="an">Mikrofonsuz başla</button></div>'; p.querySelector("p").textContent = t;
     p.addEventListener("click", function (e) { e.stopPropagation(); if (e.target === p || e.target.closest(".kp")) return p.remove(); if (e.target.closest(".an")) { p.remove(); basla(L, Object.assign({}, d, { s: "b" })); } }); document.body.appendChild(p);
   }
   function adim(z) {   /* hocanın okuyuşu */
@@ -297,7 +297,7 @@
   function ilerleme(z, g) { var e = z.c.querySelector(".pg"); e.classList.toggle("yok", g < 0); e.firstChild.style.width = Math.max(0, Math.min(1, g)) * 100 + "%"; }
   function dugme(z) { var b = z.c.querySelector("[data-i=dur]"); b.innerHTML = (z.dur ? OYNAT : DUR) + "<b>" + (z.dur ? "Devam" : "Dur") + "</b>"; if (navigator.mediaSession) try { navigator.mediaSession.playbackState = z.dur ? "paused" : "playing"; } catch (e) {} }
   function cubuk(z) {
-    var c = z.c = document.createElement("div"); c.id = "ezK"; c.className = "em"; c.setAttribute("role", "group"); c.setAttribute("aria-label", "Ezber modu"); var o = oky(z.d);
+    var c = z.c = document.createElement("div"); c.id = "ezK"; c.className = "em"; c.setAttribute("role", "group"); c.setAttribute("aria-label", "Ezber yap"); var o = oky(z.d);
     c.innerHTML = '<div class="pr" aria-hidden="true"><i></i></div><p class="yr"></p><p class="yz" role="status"></p><div class="pg" aria-hidden="true"><i></i></div><p class="kl" lang="ar" dir="rtl" hidden></p><div class="sr"><button type="button" data-i="dur"></button><button type="button" data-i="bas">' + BAS + '<b>Yeniden</b></button><button type="button" data-i="gec">' + GEC + '<b>Geç</b></button><button type="button" data-i="goz" aria-pressed="false">' + GOZ + '<b>Göster</b></button><button type="button" class="bi" data-i="bit">' + BIT + "<b>Bitir</b></button></div><small>" + o.kisa + (NZ ? "" : " · quran.com") + (z.d.s === "t" ? " · Yapay zekâ dinler, yanılabilir" : "") + "</small>";
     ["touchstart", "touchmove", "touchend", "pointerdown"].forEach(function (t) { c.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
     c.addEventListener("click", function (e) {
@@ -326,7 +326,7 @@
     if (!z.tk) return 0; if (sil) { z.tk.birak(); return 0; } return z.tk.bitir();
   }
   function son(z, erken) {
-    if (erken && !z.i) { bitti(z, true); return ipucu("Ezber modu kapandı"); }
+    if (erken && !z.i) { bitti(z, true); return ipucu("“Ezber yap” kapandı"); }
     var n = bitti(z), rp = z.tk && z.tk.rapor && z.tk.rapor(), p = document.createElement("div"), ez = E && E.sec; p.className = "perde ezP emP";
     p.innerHTML = '<div class="kutu" role="dialog" aria-label="Ezber bitti"><button type="button" class="kp" aria-label="Kapat">✕</button><h3>' + (erken ? "Ezber durduruldu" : "Mâşâallah, bitti") + '</h3><p class="yr"></p>' + (ez ? '<button type="button" class="an" data-i="ezber">' + MIK + "Şimdi ezberden oku</button>" : "") + (n ? '<button type="button" class="an iki" data-i="hata">Takıldığınız yerler (' + n + ")</button>" : "") + (erken ? '<button type="button" class="an iki" data-i="surdur">' + OYNAT + "Kaldığım yerden sürdür</button>" : "") + (rp ? '<button type="button" class="an iki" data-i="rapor">Raporu görüntüle</button>' : "") + '<button type="button" class="an iki ky" hidden>' + GON + 'Kaydımı gönder</button><button type="button" class="esk" data-i="bir">Baştan bir daha</button></div>';
     if (z.tk && z.tk.kayit) z.tk.kayit(p.querySelector(".ky"), function () { p.remove(); });

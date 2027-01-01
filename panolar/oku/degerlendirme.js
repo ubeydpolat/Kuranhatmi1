@@ -46,7 +46,7 @@
     fazla: "Önceki okuyuşlarınızdan biraz fazla uyarı çıktı. Yeni yerler okurken bu tabiidir.",
     "u-t": "Tertil okuyuşuna göre bakıldı.",
     "u-s": "Seri okuyuşa göre bakıldı.",
-    "u-m": "Tecvidsiz okuyuşa göre bakıldı.",
+    "u-m": "Sade okuyuşa göre bakıldı.",
     duzel: "Daha önce takıldığınız bazı yerleri bu defa düzgün okudunuz.",
     son: "Program yanılabilir, imkân buldukça bir hocaya da okuyun. Allah kabul etsin."
   };
