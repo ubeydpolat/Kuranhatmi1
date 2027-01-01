@@ -15,7 +15,8 @@
 <script src="../oku/arka.js?v=20261226a"></script>
 <script src="../oku/silsor.js?v=20261230a"></script>
 <script src="../oku/bolum.js?v=20261226a"></script>
-<script src="../oku/bolumsec.js?v=20270101a"></script>
+<script src="../oku/bolumsec.js?v=20270101b"></script>
+<script src="../oku/bolumkitap.js?v=20270101a"></script>
 <script src="../oku/ara.js?v=20270101zc"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
 <script src="lugat.js?v=20261227a"></script>
@@ -3497,10 +3498,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (d) { r.ix = +p.dataset.ix; r.off = d.a + Math.min(c.o, c.n.length - 1); }
       return r;
     }
-    function kitabaGec(kod, yer) {
+    function kitabaGec(kod, yer, adres) {   /* adres: bölüm seçme penceresinden; o kitabın seçilen sayfası (Kur'an ve Evrad da olur) */
       clearTimeout(sayfaYaz._z); yer.t = Date.now(); Jset(SONK, yer);
       /* yeni kitap geçmişte bunun yerini alır: kaç kitap gezilirse gezilsin bir geri, kitap listesine döner */
-      var gitti = false, git = function () { if (gitti) return; gitti = true; window.rkGidiyor = 1; location.replace("?k=" + kod + (GERI ? "&geri=" + encodeURIComponent(GERI) : "") + (geridekiAyni() ? "&d=1" : "")); };
+      var gitti = false, git = function () { if (gitti) return; gitti = true; window.rkGidiyor = 1; location.replace(adres ? adres + (geridekiAyni() && /risale-oku/.test(adres) ? "&d=1" : "") : "?k=" + kod + (GERI ? "&geri=" + encodeURIComponent(GERI) : "") + (geridekiAyni() ? "&d=1" : "")); };
       var adim = +(history.state && history.state.rkPerde) || 0; if (!adim) { git(); return; }
       addEventListener("popstate", function () { setTimeout(git, 0); }, { once: true });
       setTimeout(git, 600); history.go(-adim);
@@ -3627,12 +3628,15 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       serit = { L: L, S: SAY.map(function (p) { return { a: p.s, ad: HPBolum.sayfa(KOD, p.s) }; }) };
       return serit;
     };
+    window.rkBolumYeri = function (n) { return bolumYeri.get(n); };   /* kod/bolum-liste.js kullanır */
     window.rkBolumSec = function () {
       var P = document.querySelectorAll("#icerik .sayfa"), u = (window.koUst ? koUst() : 100) + 2, a = 0, b = P.length - 1, sr = rkSerit();
       while (a < b) { var o = (a + b) >> 1; if (P[o].getBoundingClientRect().bottom > u) b = o; else a = o + 1; }   /* ekranın üstündeki sayfa */
       var r = P[a].getBoundingClientRect();
-      HPSec.ac({ K: [{ ad: "", L: sr.L }], S: sr.S, v: +P[a].dataset.s + Math.max(0, Math.min(.99, (u - r.top) / (r.height || 1))),
-        git: function (s, bolum) { if (bolum && bolum.n) bolumeGit(bolum.n); else sayfayaZipla(s.a); } });
+      var su = { K: [{ ad: "", L: sr.L }], S: sr.S, v: +P[a].dataset.s + Math.max(0, Math.min(.99, (u - r.top) / (r.height || 1))),
+        git: function (s, bolum) { if (bolum && bolum.n) bolumeGit(bolum.n); else if (s) sayfayaZipla(s.a); },
+        on: function (s, b) { var g = b && bolumYeri.get(b.n); return HPKitap.risaleOn(kitap.sayfalar, s, g && { y: { ix: g.ix, off: g.off, len: g.son - g.off } }); } }, yer = okunanSatir();
+      HPKitap.ac({ kod: KOD, don: GERI, su: function () { return su; }, gec: function (u) { kitabaGec("", yer, u); } });
     };
     var icOzet = null;
     function icindekilerAc() {
