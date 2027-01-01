@@ -20,7 +20,7 @@
   };
   var al = function (k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
   var koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
-  var HIZ = [0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5], hiz = function () { var v = +al("ko_ses_hiz"); return HIZ.indexOf(v) >= 0 ? v : 1; };
+  var HIZ = [0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5, 1.75, 2], hiz = function () { var v = +al("ko_ses_hiz"); return HIZ.indexOf(v) >= 0 ? v : 1; };
   /* defaultPlaybackRate: kayıt değişince (sıradaki ayet) telefon hızı ona döndürür */
   var hizla = function () { if (a) a.defaultPlaybackRate = a.playbackRate = hiz(); };
   var okuyus = function () { return OKUYUS[al("ko_hafiz")] || OKUYUS.tertil; };

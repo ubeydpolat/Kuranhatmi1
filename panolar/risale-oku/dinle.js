@@ -22,7 +22,7 @@
   var SUR = "?v=50";   /* bir sayfanın kaydı yenilenince artır: ses ile kelime zamanları aynı anda yenilensin */
   var al = function (k, y) { try { var v = localStorage.getItem(k); return v === null ? y : v; } catch (e) { return y; } };
   var koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
-  var HIZ = [0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5];
+  var HIZ = [0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5, 1.75, 2];
   var kod, kitap, M, SES = [], EK = {}, a = null, cub = null, kat = null, s = 0, K = [], simdi = -1, cizT = 0, kare = 0, elle = 0, istek = 0, dug = null, bakilan = 0, YER = null, takipte = true, varilan = 0;   /* varilan: kelime zamanları gelene kadar, gidilen kitap sayfası */
   var takip = function () { var v = al("rk_ses_takip", "kelime"); return v === "cumle" || v === "yok" ? v : "kelime"; };
   var arka = function () { return al("rk_ses_arka", "1") !== "0"; };
