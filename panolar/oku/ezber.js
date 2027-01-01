@@ -22,7 +22,7 @@
   function yerMi(no) { if (EV) { evHaz(); return !!evN[no]; } return no % 1 === 0 && no % 1000 >= 1; }
   function yerAd(no) { return (EV || koAyet).ad(no); }
   function kaynak() { var L = EV ? EV.yerler() : [{ v: 1 }], a = L.some(function (u) { return u.v; }), n = EV && EV.ses; return a && n ? "Husarî, Nur Penceresi" : a ? "Husarî (quran.com)" : n ? "Nur Penceresi" : ""; }
-  var KOK = new URL("./", document.currentScript.src).href, V = "20270101zc", OV = "20270101zc", kok = document.documentElement;
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270101zd", OV = "20270101zd", kok = document.documentElement;
   var al = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var destek = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioContext && window.AudioWorkletNode && window.Worker && window.CSS && CSS.highlights && window.Highlight);
   var simd = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };
@@ -65,22 +65,23 @@
   function usulAlt(u) { return u[0] === "t" && tecSon() ? "Tecvid hataları okuma bitince gösterilir" : u[3]; }
   function usul() { var v = al("hp_ezber_usul"); return USUL.filter(function (u) { return u[0] === v; })[0] || null; }
   /* okuma modu kareleri (mikrofon seçimi: sec; ayete basılı tutma: okumamod.js). Okuyuş karenin içinde, başlamadan seçilir ve hatırlanır (01.01.2027, kullanıcı istedi; önceden Hafız ayrı pencerede soruyor, Kontrol kayıt başlayınca seçtiriyordu).
-     L: [{ i: ad, s: simge, ad, il: ilimdeki adı, alt, k: "h" hafız | "k" kontrol okuyuşu, kc: 1 kare değil alttaki küçük düğme, f: başlat }]
+     L: [{ i: ad, s: simge, ad, il: ilimdeki adı, alt, k: "h" hafız | "k" kontrol okuyuşu, kc: 1 kare değil alttaki küçük düğme, tn: sesli tanıtımının adı (modtanit.js), f: başlat }]
      İsimler (01.01.2027, kullanıcı seçti): Kontrol modu "Okuyuşu düzelt", Hafız modu "Ezber dinlet", Ezber modu "Ezber yap", Sade kayıt "Ses kaydet", Tecvidsiz "Sade okuyuş". Kodda ve telefondaki kayıtlarda eski adlar durur. */
   var KUS = [["t", "Tertil", "Harf, hareke, uzatma ve tecvid, hepsine bakılır."], ["s", "Seri (hadr)", "Hızlı okuyan için; kısa uzatma, tecvid yanlış sayılmaz."], ["m", "Sade okuyuş", "Tecvid bilmeyen için; yalnız belirgin yanlışlar çıkar."]];
   function kusul() { var u = al("hp_okuyus_usul"); return KUS.filter(function (x) { return x[0] === u; })[0] || KUS[al("hp_okuyus_tecvid") === "1" ? 0 : 2]; }   /* okuyus.js: usul ile aynı */
   function susYazi() { return sure() ? "Durunca hatırlat: " + sure() + " sn" : "Durunca hatırlatma kapalı"; }
   function kareler(L) {
     return L.map(function (m) {
-      if (m.kc) return '<button type="button" class="an kc" data-i="' + m.i + '">' + m.s + m.ad + "</button>";
-      var b = '<button type="button" class="an ok kt" data-i="' + m.i + '">' + m.s + "<span>" + m.ad + (m.il ? "<i>" + m.il + "</i>" : "") + "<small>" + m.alt + '</small></span><em class="bsl">Başla ›</em></button>'; if (!m.k) return b;
+      var tn = m.tn && window.HPModTanit ? HPModTanit.dugme(m.tn, m.ad) : "";   /* köşedeki "i": sesli tanıtım (modtanit.js) */
+      if (m.kc) { var kc = '<button type="button" class="an kc" data-i="' + m.i + '">' + m.s + m.ad + "</button>"; return tn ? '<div class="tnK">' + kc + tn + "</div>" : kc; }
+      var b = '<button type="button" class="an ok kt" data-i="' + m.i + '">' + m.s + "<span>" + m.ad + (m.il ? "<i>" + m.il + "</i>" : "") + "<small>" + m.alt + '</small></span><em class="bsl">Başla ›</em></button>'; if (tn) b = '<div class="tnB">' + b + tn + "</div>"; if (!m.k) return tn ? '<div class="md kt">' + b + "</div>" : b;
       return '<div class="md kt" data-k="' + m.k + '">' + b + '<div class="ok3" role="group" aria-label="' + m.ad + ': okuyuş">' + (m.k === "h" ? USUL : KUS).map(function (u) { return '<button type="button" data-u="' + u[0] + '">' + u[1].replace(/ (\(.*)/, " <i>$1</i>") + "</button>"; }).join("") + '</div><p class="ua" aria-live="polite"></p>' +
         (m.k === "h" ? '<button type="button" class="hy" aria-expanded="false"><span></span><u>Değiştir</u></button><div class="hd" hidden>' + sureler() + '<label class="ts"><input type="checkbox"' + (tecSon() ? " checked" : "") + "><span>Tertil’de tecvid hatalarını sonra göster</span></label></div>" : '<label class="ts"><input type="checkbox"' + (al("hp_okuyus_kutu") === "0" ? "" : " checked") + "><span>Okurken yanlışı büyük göster</span></label>") + "</div>";
     }).join("");
   }
   function kareBagla(p, L) {
     var h = p.querySelector('.md[data-k="h"]'), yaz = function () {
-      [].forEach.call(p.querySelectorAll(".md"), function (d) { var hf = d.dataset.k === "h", u = (hf ? usul() || USUL[0] : kusul())[0]; [].forEach.call(d.querySelectorAll("[data-u]"), function (b) { b.setAttribute("aria-pressed", b.dataset.u === u); }); d.querySelector(".ua").textContent = hf ? usulAlt(USUL.filter(function (x) { return x[0] === u; })[0]) + "." : kusul()[2]; });
+      [].forEach.call(p.querySelectorAll(".md[data-k]"), function (d) { var hf = d.dataset.k === "h", u = (hf ? usul() || USUL[0] : kusul())[0]; [].forEach.call(d.querySelectorAll("[data-u]"), function (b) { b.setAttribute("aria-pressed", b.dataset.u === u); }); d.querySelector(".ua").textContent = hf ? usulAlt(USUL.filter(function (x) { return x[0] === u; })[0]) + "." : kusul()[2]; });
       if (h) h.querySelector(".hy span").textContent = susYazi(); };
     if (h) { sureBagla(h); h.querySelector(".ts input").onchange = function () { if (this.checked) koy("hp_ezber_tecvid", "son"); else try { localStorage.removeItem("hp_ezber_tecvid"); } catch (x) {} yaz(); }; }
     var ku = p.querySelector('.md[data-k="k"] .ts input'); if (ku) ku.onchange = function () { koy("hp_okuyus_kutu", this.checked ? "1" : "0"); };   /* okuyus.js: kon */
@@ -91,7 +92,7 @@
       else if (b.dataset.i) { var m = L.filter(function (x) { return String(x.i) === b.dataset.i; })[0]; if (m) { p.remove(); m.f(); } return; }
       yaz();
     });
-    yaz();
+    yaz(); if (window.HPModTanit) HPModTanit.bagla(p);
   }
   function basla(e, us, em) {   /* us: seçilmiş okuyuş · em: Ezber modu (tur) */
     if (Z) return; if (!em && window.koEzberle) koEzberle.kapat(); if (!destek || !simd()) { ipucu("Bu tarayıcıda “Ezber dinlet” çalışmıyor"); return; }
@@ -677,7 +678,7 @@
   }
   function sec(obur, eski, sade) {   /* sade: sade kayıt (seskayit.js) · eski: önceki ses kayıtlarının listesini açar (seskayit.js), kayıt yoksa null */
     var ezM = window.koEzberle && koEzberle.var();
-    var L = [{ i: "o", s: KITAP, ad: "Okuyuşu düzelt", il: "Tashîh-i hurûf", alt: "Yazıya bakarak", k: "k", f: function () { if (KL) temizle(KL); obur(); } }, { i: "e", s: MIK, ad: "Ezber dinlet", il: "Arz", alt: "Ezberden, yazı kapalı", k: "h", f: function () { basla(null); } }, ezM && { i: "z", s: TEKRAR, ad: "Ezber yap", il: "Telkin", alt: "Hocayla tekrar ederek", f: function () { koEzberle.ac(null); } }, sade && { i: "s", s: KASET, kc: 1, ad: "Ses kaydet", f: sade }, eski && { i: "k", f: eski }, { i: "r", f: function () { HPRapor.ac(); } }].filter(Boolean);
+    var L = [{ i: "o", tn: "kontrol", s: KITAP, ad: "Okuyuşu düzelt", il: "Tashîh-i hurûf", alt: "Yazıya bakarak", k: "k", f: function () { if (KL) temizle(KL); obur(); } }, { i: "e", tn: "hafiz", s: MIK, ad: "Ezber dinlet", il: "Arz", alt: "Ezberden, yazı kapalı", k: "h", f: function () { basla(null); } }, ezM && { i: "z", tn: "ezber", s: TEKRAR, ad: "Ezber yap", il: "Telkin", alt: "Hocayla tekrar ederek", f: function () { koEzberle.ac(null); } }, sade && { i: "s", tn: "kayit", s: KASET, kc: 1, ad: "Ses kaydet", f: sade }, eski && { i: "k", f: eski }, { i: "r", f: function () { HPRapor.ac(); } }].filter(Boolean);
     var p = perde('<button type="button" class="kp" aria-label="Kapat">✕</button><h3>Nasıl okuyacaksınız?</h3>' + kareler(L.filter(function (m) { return m.ad; })) + altlar(eski), "Okuma seçimi"); p.classList.add("secP"); kareBagla(p, L);
   }
 
