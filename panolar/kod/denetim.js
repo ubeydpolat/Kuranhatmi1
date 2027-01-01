@@ -38,6 +38,7 @@ function dosyaBak() {
   }));
   require("./okuyus-deneme.js").dene(require("../oku/okuyus/cekirdek.js")).R.forEach(m => sorun("oku/okuyus/cekirdek.js", m));   /* okuyuş kontrolü yersiz uyarı veriyor mu */
   if (!require("./konu.js").guncel()) sorun("oku/konu.json", "arama çubuğunun konu listesi eskimiş: node panolar/kod/konu.js");
+  if (!require("./bolum-liste.js").guncel()) sorun("oku/bolum-liste.json", "bölüm seçme penceresinin listesi eskimiş: node panolar/kod/bolum-liste.js");
   if (!require("./surer.js").guncel()) sorun("risale-oku/ses/surer.json", "sayfa başları listesi eskimiş: node panolar/kod/surer.js");
   /* konu fihristi paragraf sırasıyla açar: metin değişip paragraf kaydıysa vurgulanacak uzunluk tutmaz */
   const oku = y => JSON.parse(fs.readFileSync(path.join(PAN, y), "utf8")), fh = oku("oku/fihrist.json"), adlar = new Set(fh.konu.map(k => k.k)), gecen = new Set();

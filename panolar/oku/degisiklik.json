@@ -1,4 +1,5 @@
-[{"t": "2027-01-01T20:33", "y": "Açılış efekti: dokunulan kapak açılıyor, geçişler yumuşadı", "git": "oku/#git=risale"},
+[{"t": "2027-01-01T21:07", "y": "Kaydırma çubuğunun yerine kenardaki düğme: kitap, bölüm ve sayfa ayrı ayrı ittirilerek seçilir", "git": "risale-oku/?k=sozler"},
+{"t": "2027-01-01T20:33", "y": "Açılış efekti: dokunulan kapak açılıyor, geçişler yumuşadı", "git": "oku/#git=risale"},
 {"t": "2027-01-01T20:32", "y": "Kaydırma çubuğunun düğmesi sürüklerken hep parmağın altında kalıyor", "git": "risale-oku/?k=sozler&s=297"},
 {"t": "2027-01-01T20:26", "y": "Evrad kitaplarında da kaydırırken bölüm isimleri ve sayfalar akıyor", "git": "kuran-oku/?iz=serbest&ts=sabah"},
 {"t":"2027-01-01T20:20","y":"Kaydırma çubuğu hıza göre ana bölüm, hizip ve sayfa gösteriyor; ortadaki isim altın çerçevede","git":"kuran-oku/?iz=serbest&c=12"},
