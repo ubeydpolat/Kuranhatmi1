@@ -145,6 +145,9 @@ async function yonetDene(g, yer, neresi) {
       }
       /* düzeltilen kelimenin yeni okunuşu: numune gelir, İyi denir, sahte sunucu Claude'a iletemediği için pencere açık kalıp sebebini yazar */
       neresi("Yeni okunuşlar"); await g.evaluate(() => rkOkunus.yeni()); await g.waitForSelector(".oknP .nu", { timeout: 5000 }).catch(() => sorun(yer, "yeni okunuş numunesi gelmiyor"));
+      /* "Doğrusunu yeniden söyle": kaydedince liste işaretiyle yerinde kalır */
+      const soy = g.locator(".oknP .nu button:visible", { hasText: "Doğrusunu yeniden söyle" }).first(); if (await g.$(".oknP .nu")) await bas(".oknP", "Olmadı");
+      if (await soy.count()) { await soy.click(); const u = g.locator(".oknP").last(); await u.locator("textarea[aria-label='Yazıyla tarif']").fill("Örnek tarif", { timeout: 3000 }); await u.locator("button", { hasText: "Kaydet" }).click(); await g.waitForTimeout(700); if (await g.locator(".oknP").count() !== 1 || !(await g.$(".oknP .nu .ol[aria-pressed=true]"))) sorun(yer, "düzeltme kaydedilince “Yeni okunuşlar” listesi kapanıyor"); } else if (/k=sozler/.test(yer) && await g.$(".oknP .nu")) sorun(yer, "“Doğrusunu yeniden söyle” düğmesi çıkmıyor");
       if (await g.$(".oknP .nu")) { await bas(".oknP", "İyi"); await bas(".oknP", "Gönder", 1200); if (!(await g.evaluate(() => /kurulu değil/.test((document.querySelector(".oknP .du") || {}).textContent || "")))) sorun(yer, "yeni okunuşun cevabı gönderilemiyor"); await g.click(".oknP .kp"); if (await g.$(".oknP")) await g.click(".oknP .kp"); }
     }
   } catch (e) { sorun(yer, "Mesajlar penceresi denenemedi: " + e.message.split("\n")[0].slice(0, 160)); }
