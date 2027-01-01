@@ -55,8 +55,9 @@ window.HPKullanim = (function () {
   });
   document.addEventListener("click", function (e) {
     var b = e.target && e.target.closest && e.target.closest("button,a,[role=button]"); if (!b) return;
-    var y = b.querySelector(".sy,b"), i = y && y.cloneNode(true), k; if (i && i.querySelector("small")) i.querySelector("small").remove();
-    k = [b.getAttribute("aria-label"), i && i.textContent, b.textContent.length < 60 && b.textContent].map(duz).filter(function (x) { return Object.prototype.hasOwnProperty.call(AD, x); })[0];
+    /* ad, içteki yazının ilk parçasıdır; ardından gelen küçük açıklamalar alınmaz (menü satırı, okuma modu karesi) */
+    var Y = [].map.call(b.querySelectorAll(".sy,b,span"), function (x) { return x.firstChild && x.firstChild.nodeType === 3 ? x.firstChild.data : ""; }), k;
+    k = [b.getAttribute("aria-label"), b.textContent.length < 60 && b.textContent].concat(Y).map(duz).filter(function (x) { return Object.prototype.hasOwnProperty.call(AD, x); })[0];
     if (k) say("b." + AD[k]);
   }, true);
   /* p: "Bulunamadı" yazısı. Yazarken harf harf çıkar; iki buçuk saniye ekranda kaldıysa bir kez sayılır. Aranan kelime kaydedilmez */
