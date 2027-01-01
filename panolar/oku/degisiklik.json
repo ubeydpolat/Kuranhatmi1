@@ -1,4 +1,5 @@
-[{"t": "2027-01-01T07:57", "y": "Mesajlar beklemeden gidiyor, okuyucuya Mesajlar düğmesi ve hazır kısa cevaplar geldi", "git": "oku/#git=mesajlar"},
+[{"t": "2027-01-01T08:52", "y": "Önde pencere açıkken arkadaki sayfa artık kaymıyor"},
+{"t": "2027-01-01T07:57", "y": "Mesajlar beklemeden gidiyor, okuyucuya Mesajlar düğmesi ve hazır kısa cevaplar geldi", "git": "oku/#git=mesajlar"},
 {"t": "2027-01-01T07:38", "y": "Zayıf bağlantıda ana ekranın açılmadan kalması düzeltildi"},
 {"t": "2027-01-01T02:02", "y": "Tarihçe-i Hayat'ın 621-740. sayfaları sesli okunuyor (Latince ve Osmanlıca)", "git": "risale-oku/?k=tarihce&s=621"},
 {"t": "2027-01-01T00:44", "y": "Tarihçe-i Hayat'ın 501-620. sayfaları sesli okunuyor (Latince ve Osmanlıca)", "git": "risale-oku/?k=tarihce&s=501"},
