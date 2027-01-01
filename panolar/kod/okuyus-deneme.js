@@ -65,6 +65,20 @@ function kurma(C) {
       t("izhar yerinde ihfâ", N("", "ںں")); t("izhar yerinde ihfâ, hareke de başka duyulmuş", N(w[i][q] === "َ" ? "ِ" : "َ", "ںں"));
     }
   }
+  /* harfin yerine benzeri okunmuş (Mâide 51 "ba'duhüm", "yehdî", kullanıcı bildirdi, 02.01.2027): o harfin adı söylenir, "te fazla" ya da "dad eksik" çıkmaz; yanındaki harf de yutulmuş olsa böyledir. Gerçekten yutulan harf "eksik"tir. Hece iki kez söylenmişse ("ve me-men") kesin yanlış denmez */
+  for (const p of ["ضد", "ضت", "ضظ", "ضز", "دت", "دط", "تد", "تط", "طت", "طد", "ظز", "ظذ", "ذز", "زذ", "ثس", "سص", "صس", "حه", "هح", "قك", "كق", "غخ", "خح", "عء"]) {
+    let c = 0; for (const v of AL) {
+      if (c >= 3) break; const w = E[v].split("|"), m = w.length; if (m < 4 || m > 30 || !w.every(Boolean)) continue;
+      const re = new RegExp("[" + "بجرفلنمكسشعه".replace(p[0], "") + "]" + p[0] + "(?=[َُِ])(?!" + p[0] + ")"), i = w.findIndex((x, j) => j && j < m - 1 && x.length > 5 && re.test(x.slice(1, -1))); if (i < 0) continue; c++;
+      const q = 1 + re.exec(w[i].slice(1, -1)).index + 1, N = x => [[...w.slice(0, i).map(y => [y]), [x, w[i], 40], ...w.slice(i + 1).map(y => [y])]], yaz = H => i + ": " + (H.map(ad).join(" | ") || "uyarı yok");
+      let H = bak(C, v, N(w[i].slice(0, q) + p[1] + w[i].slice(q + 1))).hata; say("benzer harf okunmuş", v, H.every(h => h.tur === "harf" && h.i === i && h.ol[0] === p[0]) && H.length < 2, p + " " + yaz(H));
+      H = bak(C, v, N(w[i].slice(0, q - 1) + p[1] + w[i].slice(q + 1))).hata; say("benzer harf okunmuş, yanındaki yutulmuş", v, !H.some(h => h.i === i && (h.tur === "harf+" && h.du[0] === p[1] || h.tur === "harf-" && h.ol[0] === p[0])), p + " " + yaz(H));
+      if (!/[عهء]/.test(p[0])) { H = bak(C, v, N(w[i].slice(0, q) + w[i].slice(q + 1))).hata; say("harf yutulmuş", v, H.length === 1 && H[0].tur === "harf-" && H[0].i === i, p[0] + " " + yaz(H)); }
+    }
+  }
+  for (const [i, x] of [[9, "بَعتُع"], [9, "ضَعتُهُم"], [20, "يَتَ"], [20, "يَتِلقُ"]]) { const w = E["5:51"].split("|"), H = bak(C, "5:51", [[...w.slice(0, i).map(y => [y]), [x, w[i], 25], ...w.slice(i + 1).map(y => [y])]]).hata; say("benzer harf okunmuş, yanındaki yutulmuş", "5:51", !H.some(h => h.i === i && (h.tur === "harf+" || h.tur === "harf-" && "ضد".includes(h.ol[0]))), x + ": " + H.map(ad).join(" | ")); }
+  { let c = 0; for (const v of AL) { if (c >= 12) break; const w = E[v].split("|"), i = w.length > 30 || !w.every(Boolean) ? -1 : w.findIndex((x, j) => j && j < w.length - 1 && /^[وف]َ?مَي/.test(x)); if (i < 0) continue; c++;
+    const H = bak(C, v, [[...w.slice(0, i).map(y => [y]), [w[i].replace("مَ", "مَمَ"), w[i], 25], ...w.slice(i + 1).map(y => [y])]]).hata; say("hece iki kez (\"ve me-men\")", v, H.every(h => h.em), i + ": " + H.map(ad).join(" | ")); } }
   /* uzun okuyuş: on ayet, arada beş altı kez dönülmüş; dönüşler birbirini bozmamalı */
   for (let t = 0; t < 14; t++) {
     const b = rnd(AL.length - 12), L = AL.slice(b, b + 10).filter(v => v.split(":")[0] === AL[b].split(":")[0] && E[v].length < 400), A = L.map(v => ({ v, k: E[v].split("|") })), w = A.flatMap(a => a.k.map(k => [k])), N = [[]]; if (w.length < 30) continue; let yer = [];
@@ -107,6 +121,9 @@ function dene(C) {
   const R = [], NOT = [], k = kurma(C), IZ = { };
   for (const t in k.S) { const s = k.S[t]; NOT.push(t + ": " + s.n + " denemede " + s.kotu + " hata"); if (s.kotu > (ESIK[t] || 0)) R.push("okuyuş denemesi “" + t + "”: " + s.kotu + " hata (en çok " + (ESIK[t] || 0) + "). Örnek: " + k.ORN[t].slice(0, 3).join(" ; ")); }
   const L = JSON.parse(fs.readFileSync(DOSYA, "utf8")); let acik = 0, iyi = 0; L.forEach(x => { const r = isaretBak(C, x), a = x.v + "/" + x.i + " " + x.f.map(f => f[0] + " " + f[1] + ">" + f[2]).join(", "); if (r && r.iyi) { iyi++; if (x.a) NOT.push("artık tutuyor, \"a\" kaldırılabilir: " + a); } else if (x.a) acik++; else R.push("işaretlenmiş " + (x.c === "y" ? "yersiz uyarı geri gelmiş: " : "doğru uyarı susmuş: ") + a); });
+  /* kesin olmayan uyarı susar (cekirdek.js: emin, 02.01.2027). Ölçü gevşer ya da sertleşirse haber verilir */
+  if (C.emin) { const G = { d: [0, 0], y: [0, 0] }; L.filter(x => x.c !== "k").forEach(x => { const g = C.emin({ hata: x.f.map(f => ({ tur: f[0], ol: f[1] || "", du: f[2] || "", f: f[3] })) }).hata.some(h => !h.em), q = G[x.c]; q[1]++; if (g) q[0]++; });
+    NOT.push("doğru uyarılardan okurken görünen: " + G.d.join(" / ") + ", yersizlerden: " + G.y.join(" / ")); if (G.d[0] < G.d[1] * .9) R.push("kullanıcının doğru dediği uyarıların çoğu susuyor: " + G.d.join(" / ")); if (G.y[0] > G.y[1] * .5) R.push("kullanıcının yersiz dediği uyarıların çoğu yine çıkıyor: " + G.y.join(" / ")); }
   NOT.push("işaret: " + L.length + ", tutan " + iyi + ", bilinen açık " + acik); return { R, NOT, ORN: k.ORN };
 }
 /* bilinen sınır: birbirine çok benzeyen ayetler (109:3 ile 5, 26:132) ve ayetin ilk kelimesinden hemen sonraki kelimenin atlanması. Sayı büyürse sorun yazılır; motor iyileşince küçültün */

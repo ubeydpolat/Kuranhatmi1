@@ -225,6 +225,7 @@
   /* ---------- kayıt sürerken alttaki çubuk ---------- */
   function ciz() {
     var var_ = !!durum; document.documentElement.classList.toggle("skA", var_);
+    if (kon && kon.h && kon.h.hal && (durum === "kay" || durum === "dur")) kon.h.hal();
     if (!var_) { if (cub) { cub.remove(); cub = null; altOlc(); } return; }
     if (!cub) {
       cub = document.createElement("div"); cub.id = "sesKay"; cub.setAttribute("role", "group"); cub.setAttribute("aria-label", "Ses kaydı");

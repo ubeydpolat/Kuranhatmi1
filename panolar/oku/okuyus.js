@@ -101,7 +101,7 @@
     if (!kon.o) { e.style.animation = "none"; var c = e.getBoundingClientRect(); kon.o = [c.left + scrollX, c.top + scrollY]; e.style.animation = ""; }
     e.style.left = x + scrollX - kon.o[0] + "px"; e.style.top = y + scrollY - kon.o[1] + "px"; e.querySelector(":scope > i").style.left = Math.max(16, Math.min(w - 20, m - x - 2)) + "px";
   }
-  function acikla(h) { return h.em ? "<b>Emin değilim.</b> " + (h.em === 2 ? "Hızlı okurken kısalmış olabilir" : "Burayı dönüp yeniden okumuşsunuz gibi duyuldu") + ", yanlış sayılmadı. " + acikla1(h) : acikla1(h); }
+  function acikla(h) { return h.em ? "<b>Emin değilim.</b> " + (h.em === 2 ? "Hızlı okurken kısalmış olabilir" : h.em === 3 ? "Burası tam anlaşılmadı" : "Burayı dönüp yeniden okumuşsunuz gibi duyuldu") + ", yanlış sayılmadı. " + acikla1(h) : acikla1(h); }
   function acikla1(h) {
     var a = AD[ilk(h.ol)] || "", b = AD[ilk(h.du)] || "";
     switch (h.tur) {
@@ -199,8 +199,8 @@
   function ikiKat(h) { return '<span class="ot">' + h + '<span class="ov" aria-hidden="true">' + h + "</span></span>"; }
   function uyar(t, c, i) {   /* 0 = uyuyor */
     var b = NRM[c[0]] || c[0];
-    if (t.uz) return t.c === "ا" ? (b === "ا" || b === "آ" || b === "ٱ" ? 0 : /[ٰٓ]/.test(c) ? .1 : b === "ي" || b === "و" ? .3 : 9) : t.c === "ۥ" ? (b === "و" ? 0 : 9) : b === "ي" ? 0 : 9;
-    if (b === t.c) return 0;
+    if (t.uz) return t.c === "ا" ? (b === "ا" || b === "آ" || b === "ٱ" ? 0 : /[ٰٓ]/.test(c) ? /[ويىـئ]/.test(b) ? .1 : 2 : b === "ي" || b === "و" ? .3 : 9) : t.c === "ۥ" ? (b === "و" ? 0 : 9) : b === "ي" ? 0 : 9;
+    if (b === t.c) return t.iki && !/ّ/.test(c) ? .35 : 0;   /* şeddeli ses şeddeli harfin yeridir: "Allah"ta iki lâmdan ikincisi (kullanıcı bildirdi, 02.01.2027) */
     if (t.c === "ء") return "أإؤئآ".indexOf(b) >= 0 ? 0 : b === "ا" || b === "ٱ" ? .1 : /[ٕٔ]/.test(c) ? .1 : 9;
     if (b === "ة" && (t.c === "ت" || t.c === "ه")) return 0;
     if (t.c === "م" && t.g && b === "ن") return 0;
@@ -211,8 +211,8 @@
   function nunYeri(C) { for (var i = C.length - 1; i >= 0; i--) if (/[نً-ٍ]/.test(C[i])) return i; return -1; }   /* idgamda okunmayan nun ya da tenvin */
   function harfYeri(k, w) {   /* k: kelimenin beklenen sesi; dönen: k'nin her karakteri için küme sırası */
     var C = kume(w), T = [], i, j, Y = [];
-    for (i = 0; i < k.length; i++) { var c = k[i], n = NRM[c] || c, s = T[T.length - 1]; if (SES.indexOf(c) >= 0 || !/[ء-يں۾ۥۦ]/.test(c)) { if (s) s.b = i; continue; } if (s && s.c === n && s.son === c && s.b === i - 1) { s.b = i; continue; } T.push({ c: n, son: c, g: c === "۾" ? 1 : 0, uz: UZN.indexOf(c) >= 0, a: i, b: i }); }
-    if (T.length && T[T.length - 1].b === k.length - 1) T[T.length - 1].sn = 1;
+    for (i = 0; i < k.length; i++) { var c = k[i], n = NRM[c] || c, s = T[T.length - 1]; if (SES.indexOf(c) >= 0 || !/[ء-يں۾ۥۦ]/.test(c)) { if (s) s.b = i; continue; } if (s && s.c === n && k[i - 1] === c) { s.b = i; if (!s.uz && !s.g) s.iki = 1; continue; } T.push({ c: n, son: c, g: c === "۾" ? 1 : 0, uz: UZN.indexOf(c) >= 0, a: i, b: i }); }
+    if (T.length && SES.indexOf(k[k.length - 1]) < 0) T[T.length - 1].sn = 1;
     var n1 = T.length, m = C.length, M = [], N = [];
     for (i = 0; i <= n1; i++) { M[i] = []; N[i] = []; for (j = 0; j <= m; j++) { if (!i && !j) { M[0][0] = 0; continue; } var e = 1e9, y = 0, v;
       if (i && j && (v = M[i - 1][j - 1] + uyar(T[i - 1], C[j - 1])) < e) { e = v; y = 1; }
@@ -923,7 +923,7 @@
     u.id = "kmUst"; u.setAttribute("role", "group"); u.setAttribute("aria-label", "Okuyuş kontrolü");
     u.innerHTML = '<div><div class="kmAl"><p role="status">Okumaya başlayın, dinliyorum</p>' + usulHtml() + "</div></div>";
     ["click", "touchstart", "touchmove", "touchend", "pointerdown"].forEach(function (t) { u.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
-    var yz = u.querySelector("p"), HW = {}, HD = {}, yaz = function (t) { if (t === "Dinliyorum") t = UAD[usul()] + " · " + t; if (yz.textContent !== t) yz.textContent = t; };
+    var yz = u.querySelector("p"), HW = {}, HD = {}, sonY = "", yaz = function (t) { sonY = t; if (o.hal && o.hal() === "dur" && !isciBirak && !/^(Kontrol|Sonuç)/.test(t)) t = "Duraklatıldı"; if (t === "Dinliyorum") t = UAD[usul()] + " · " + t; if (yz.textContent !== t) yz.textContent = t; };   /* kayıt durunca üstte de "Duraklatıldı" yazar (kullanıcı bildirdi, 02.01.2027) */
     u.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return;
       if (b.dataset.u) { if (b.dataset.u === usul()) return; koy("hp_okuyus_usul", b.dataset.u); usulCiz(u); if (bag) bag.usul(); } });   /* okurken değişmez, başlamadan seçilir (01.01.2027, kullanıcı istedi; ezber.js: kareler) */
     /* başlıklar okunan satırı örtmesin: sayfa, üstteki yer ne kadar büyüdüyse o kadar aşağı alınır, bitince geri */
@@ -955,7 +955,7 @@
     };
     usulCiz(u); var isciBirak = !o.yer;
     var DV = o.devam || null, ayni = !!(DV && isci && !isci.mes && o.no && KNO === o.no); if (!isciBirak) { KIS = KISB = null; CNO++; }   /* devam: { n: önceki kaydın örnek sayısı, kim: sonucunun adı } */
-    if (!isciBirak) { if (isci && !ayni) { isci.terminate(); isci = null; } if (!isci) isci = new Worker(KOK + "okuyus/isci.js?v=" + V); isci.postMessage({ canli: 1, p: o.kapi || null, n0: DV && DV.n, ayni: ayni }, o.kapi ? [o.kapi] : []); KNO = o.no;
+    if (!isciBirak) { if (isci && !ayni) { isci.terminate(); isci = null; } if (!isci) isci = new Worker(KOK + "okuyus/isci.js?v=" + V); isci.postMessage({ canli: 1, us: usul(), p: o.kapi || null, n0: DV && DV.n, ayni: ayni }, o.kapi ? [o.kapi] : []); KNO = o.no;
     if (DV) { var es = sakla(DV.kim); if (es) { HW = isaretler(DV.kim, es); HD = harfleri(es); Object.keys(HW).forEach(canSuz); } }   /* önceki okuyuşun işaretleri durur */
     isci.onerror = function () { isci = null; yaz("Kontrol başlatılamadı, ses kaydınız sürüyor"); };
     isci.onmessage = function (e) {
@@ -1060,6 +1060,7 @@ var g = kon && K[kon.k] && !kon.ok ? gorunen(kon.k) : null;
     }
     document.addEventListener("click", dokun, true); var kay_ = function () { if (kon) requestAnimationFrame(konYer); }; addEventListener("scroll", kay_, { passive: true }); addEventListener("resize", boyut); if (!isciBirak) sayfalar(); var z = setInterval(function () { if (!isciBirak) sayfalar(); boya(); konYer(); }, 1500);   /* sayfa yeniden çizilirse renkler yerine konur */
     Object.assign(CIK, {
+      hal: function () { if (!bitti && !isciBirak) yaz(sonY || yz.textContent); },
       boyar: boyar, kapi: function (k) { if (isci) isci.postMessage({ canlip: k }, [k]); },
       sayfa: function () { return ilkS ? [ilkS, sonS] : null; },
       kapat: function () { if (bitti) return; konKapat(1); bitti = true; ETK.sil(); bag = null; document.removeEventListener("click", dokun, true); clearInterval(z); removeEventListener("resize", boyut); removeEventListener("scroll", kay_); if (cer) cer.remove(); byk.kapat(); u.remove(); kok.classList.remove("kmA", "kmS"); if (boyar) ["km1", "km2", "km3", "km4", "kh1", "kh2", "kh3", "kh4", "kn1", "kn2", "kn3", "kn4", "ke"].forEach(function (k) { CSS.highlights.delete(k); }); if (tam && !kok.classList.contains("tamS")) koTamCevir(); else if (kay && scrollY > 0) scrollBy({ top: kay, behavior: "instant" }); }
