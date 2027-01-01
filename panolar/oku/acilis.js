@@ -11,6 +11,7 @@
   try {
     var S = sessionStorage, zorla = /[?&]acilis=1/.test(location.search), gun = new Date().toDateString(), an = +S.getItem(A) || 0, n = performance.getEntriesByType("navigation")[0];
     if (window.top !== window || /[?&]onizleme=/.test(location.search)) return;
+    if (zorla) history.replaceState(history.state, "", location.pathname + location.search.replace(/([?&])acilis=1&?/, "$1").replace(/[?&]$/, "") + location.hash);   /* sayfa yenilenince yeniden çıkmasın */
     if (an && Date.now() - an < SURE) gecen = Date.now() - an;   /* sayfa bu sırada yenilendi ya da kişinin yerlerine yönlendi: kaldığı yerden sürer */
     else {
       if (!zorla) {
