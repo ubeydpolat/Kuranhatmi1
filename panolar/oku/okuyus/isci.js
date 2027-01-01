@@ -6,9 +6,12 @@
    Giden: { cn: { k: { "2:17/3": [bölümler] } okunan kelimeler ve hataları, h: { "2:17/3": [hatalar] }, a, b: ilk ve son ayet, g: kaç saniye geride } }.
    Kayıt durunca { kis: ekrandaki işaretlerin sonucu }: ekran son nefesi beklemeden açılır, { son } gelince tamamlanır (01.01.2027, kullanıcı sonucun çabuk çıkmasını istedi).
    Biten nefesler (KB) saklanır; kayıt bitince asıl kontrol { x, ay, on: 1 } onları yeniden dinlemez, onun için hemen çıkar. */
-importScripts("ort.js?v=1", "cekirdek.js?v=20270101zj");
-var C = self.HPOkuyus, otr = null, SUR = "20270101zj";   /* SUR: okuyus.js, isci.js ve cekirdek.js aynı sürüm olmalı; değişiklik yeni açılmışken birinin eskisi gelebiliyor */
-function bitir(z, O) { yeniYr = null; YR.forEach(function (y) { y.kapat(); }); YR = [];   /* bellek boşalsın */ z.dz = Object.keys(DUZ).map(function (q) { return DUZ[q]; }); if (O && !(z.uyum >= .6)) z.duy = O.map(function (p) { return p.d.map(function (y) { return y[0]; }).join(""); }).join(" ").slice(0, 160); postMessage({ son: z, s: C.S === SUR ? SUR : "" }); }
+importScripts("ort.js?v=1", "cekirdek.js?v=20270101zl");
+var C = self.HPOkuyus, otr = null, SUR = "20270101zl";   /* SUR: okuyus.js, isci.js ve cekirdek.js aynı sürüm olmalı; değişiklik yeni açılmışken birinin eskisi gelebiliyor */
+/* kayıt durunca ekranda duran işaretler. Son dinleyiş sayfayla eşleşmezse ya da okunan yerlerin beşte birinden fazlasını bulamazsa (araya konuşma girmiş, sayfalar sırasız okunmuş) sonuç bunlardır: görülen işaretler silinmez (kullanıcı bildirdi, 02.01.2027) */
+var EKR = null;
+function eksik(z) { if (!(z.uyum >= .6 && z.kelime.length)) return true; var S = {}; z.kelime.forEach(function (k) { if (k.t0 != null) S[k.v + "/" + k.i] = 1; }); return EKR.kelime.filter(function (k) { return !S[k.v + "/" + k.i]; }).length > EKR.kelime.length * .2; }
+function bitir(z, O) { if (EKR && eksik(z)) z = EKR; yeniYr = null; YR.forEach(function (y) { y.kapat(); }); YR = [];   /* bellek boşalsın */ z.dz = Object.keys(DUZ).map(function (q) { return DUZ[q]; }); if (O && !(z.uyum >= .6)) z.duy = O.map(function (p) { return p.d.map(function (y) { return y[0]; }).join(""); }).join(" ").slice(0, 160); postMessage({ son: z, s: C.S === SUR ? SUR : "" }); }
 function al(ad, boy, bas, pay) {   /* büyük dosyalar bir kez iner, telefonda durur */
   var kap = self.caches ? caches.open("hp-okuyus").catch(function () { return null; }) : Promise.resolve(null);
   return kap.then(function (c) { return (c ? c.match(ad) : Promise.resolve()).then(function (y) {
@@ -89,7 +92,7 @@ function kisim(c) {
   if (!c || c.n0 || !c.ay.length) return; var z = { hata: [], kelime: [], uyum: 1 }, U = {};
   c.ay.forEach(function (a) { for (var i = 0; i < a.k.length; i++) { var w = c.sz[a.v + "/" + i]; if (w) { z.kelime.push(w.k); z.hata = z.hata.concat(w.h); } } }); if (z.kelime.length < 6) return;
   z.kelime.slice(-2).forEach(function (k) { U[k.v + "/" + k.i] = 1; }); z.hata = z.hata.filter(function (h) { return !U[h.v + "/" + h.i] && !(h.bag && U[h.v + "/" + (h.i + h.bag)]); });
-  postMessage({ kis: z, s: C.S === SUR ? SUR : "" });
+  EKR = z; postMessage({ kis: z, s: C.S === SUR ? SUR : "" });
 }
 function yeniler(L) { return L.filter(function (k) { return !k.es; }); }
 /* biten ilk nefes, yoksa okunmakta olan */
@@ -217,7 +220,7 @@ onmessage = function (e) {
   if (e.data.canlip) { if (cn) kapiTak(cn, e.data.canlip); return; }   /* mikrofon kesilip yeniden açıldı */
   if (e.data.ayc) { if (cn) { var v0 = cn.yer >= 0 ? cn.ay[cn.yer].v : ""; KB.forEach(function (k) { k.v0 = k.yer >= 0 ? cn.ay[k.yer].v : ""; }); cn.ay = e.data.ayc; cn.yer = v0 ? sirasi(cn, v0) : -1; KB.forEach(function (k) { k.yer = k.v0 ? sirasi(cn, k.v0) : -1; }); dongu(cn); } return; }
   if (e.data.dur) { cn = null; return; }
-  if (!x) return; if (e.data.on) try { if (cn) DUZ = cn.dz; kisim(cn); } catch (h) {} cn = null; var on = e.data.on;   /* on: az önce kontrol modunda dinlenen kayıt */
+  if (!x) return; EKR = null; if (e.data.on) try { if (cn) DUZ = cn.dz; kisim(cn); } catch (h) {} cn = null; var on = e.data.on;   /* on: az önce kontrol modunda dinlenen kayıt */
   ac().then(function (s) {
     var L = C.parcala(x), top = L.length; if (!top) return postMessage({ hata: "ses" }); if (top > 2) yardimcilar();
     /* is(i, s): i. nefesi s dinleyicisiyle dinler. Nefesler dinleyicilere dağıtılır; sonda yardımcı gecikirse asıl dinleyici onunkini de dinler, hangisi önce biterse. var(i): zaten bitmiş ya da dinlenmekte olan */

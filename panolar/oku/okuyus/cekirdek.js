@@ -253,6 +253,8 @@
     if (ilk < 0) return { hata: [], kelime: [], uyum: 0 };
     var dn = 0, dg = 0, KS = {}; z.forEach(function (x) { if (x[0] >= 0) { var w = R[x[0]].w1, k = KS[w] = KS[w] || { t: 0, d: 0, y: [] }; k.t++; if (R[x[0]].g && x[1] < 0) k.g = 1; if (x[1] >= 0) { k.d++; k.y.push(D[x[1]]); dn++; if (R[x[0]].h === D[x[1]].h) dg++; } } });
     var uyum = dg / Math.max(1, D.length + YB.reduce(function (t, p) { return t + UY[p].t; }, 0));
+    /* uzun okuyuşta araya giren konuşma bütün sonucu düşürmesin: sayfaya uyan kısım yeterince uzunsa ölçü yalnız odur (02.01.2027: 5 sayfalık okuyuşun sonucu "sayfayla eşleşmedi" diye silinmişti) */
+    if (dg >= 80) uyum = Math.max(uyum, dg / Math.max(1, D.length));
     if (DUA) YB = YB.filter(function (p) { if (!tekrarMi(R, UY[p].L)) return true; tkr += UY[p].t; return false; });   /* tekrar okunan zikir fazlalık değildir */
     var sn = function (b, k) { var p = PR[b.p], x = p.d[Math.min(p.d.length - 1, k ? b.s : b.i)]; return p.bas + (x ? x[1] : 0) * .02 - .4; };
     /* durak işaretinde durmadan geçilmiş mi: yalnız arada susulması belli olan harflerde (vav, ye, mim, nun, lam, ra) bakılır */
@@ -409,6 +411,6 @@
     H0.forEach(function (h) { h.v = KE[h.w].v; h.i = KE[h.w].i; delete h.w; }); H0.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
     return { hata: H0, kelime: KL, uyum: uyum };
   }
-  var X = { S: "20270101zj", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, topla: topla };
+  var X = { S: "20270101zl", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, topla: topla };
   if (typeof module !== "undefined" && module.exports) module.exports = X; else G.HPOkuyus = X;
 })(typeof self !== "undefined" ? self : this);
