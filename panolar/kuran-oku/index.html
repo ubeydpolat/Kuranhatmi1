@@ -3669,6 +3669,8 @@ HPTon.uygula();
      yukarı → ekranın altında yarım kalan satırdan başlayan sonraki ekran,
      aşağı → bir önceki ekran. Satırlar ortadan bölünmez. */
   (function () {
+    /* Yazıya kalan ekran boyu: ses kaydı şeridi (oku/seskayit.js: alt) ekranın altını boydan boya kaplar, arkasında satır kalmasın */
+    function ekB() { return innerHeight - (window.HPSesKayit && HPSesKayit.alt ? HPSesKayit.alt() : 0); }
     var BIRIM = ".ay, .duaS, .sbas, .salt, .sure, .besmele, .parca, .son, .bilgi, .tkp, .devam, .kaynak, .ayir, .tkrKart";
     /* Sayfa çevrilince ilk satır ekranın en üstüne yapışmasın: tam ekranda telefonun durum çubuğu (saat, pil) üstüne binip
        harekeleri ve vakıf işaretlerini kesiyordu. Üstte durum çubuğu kadar + harekeler için pay bırakılır. */
@@ -3704,10 +3706,10 @@ HPTon.uygula();
     function tamBoy() {
       var L = musL(), r = document.documentElement, acik = tamAcik && L.length > 0; r.classList.toggle("tamS", acik); if (window.koSatTam) koSatTam(acik);
       if (!acik) { L.forEach(function (e) { if (!e.tamA) return; e.classList.remove("uzun"); e.style.removeProperty("--yazi"); e.style.removeProperty("--satir"); e.style.removeProperty("--ara"); e.style.removeProperty("--kutu"); [].forEach.call(e.querySelectorAll(".metin"), function (m) { m.style.removeProperty("--ara"); }); e.classList.remove("izg"); e.tamA = ""; }); if (window.koYay) koYay.surdur(); return; }
-      r.style.setProperty("--tamB", innerHeight + "px");
+      r.style.setProperty("--tamB", ekB() + "px");
       var cok = Math.round(1.6 * Math.max(28, parseFloat(r.style.getPropertyValue("--yazi")) || 28)), sat = tamSat();
       /* ekran, yazı tipi ve seçimler değişmediyse sayfalar yeniden ölçülmez */
-      var A = [innerWidth, innerHeight, cok, sat, prob.offsetHeight, tamYT].join();
+      var A = [innerWidth, ekB(), cok, sat, prob.offsetHeight, tamYT].join();
       var Y = L.filter(function (e) { return e.tamA !== A; }); if (!Y.length) return;
       Y.forEach(function (e) { e.tamA = A; e.classList.remove("uzun"); });
       r.classList.add("olc"); tamSerbest(Y[0].classList.contains("hzS") ? Y : tamCetvel(Y, cok), cok, sat);   /* Büyük Cevşen sayfalarında başlık ve dua karışık olduğundan satır cetveli kullanılmaz */
@@ -3723,7 +3725,7 @@ HPTon.uygula();
     function tamCetvel(Y, cok) {
       var e0 = Y[0], cs = getComputedStyle(e0), sb = e0.firstElementChild, ms = e0.querySelector(".metin"), kalan = [];
       if (!ms) return Y;
-      var H = e0.getBoundingClientRect().top + innerHeight - parseFloat(cs.paddingBottom) - sb.getBoundingClientRect().bottom - parseFloat(getComputedStyle(sb).marginBottom) - 1;
+      var H = e0.getBoundingClientRect().top + ekB() - parseFloat(cs.paddingBottom) - sb.getBoundingClientRect().bottom - parseFloat(getComputedStyle(sb).marginBottom) - 1;
       var W = (ms.clientWidth - 16) * .97, r = Math.max(1.7, satSec() * .82);
       var N = Math.max(3, Math.min(Math.round(Math.sqrt(H * 220 / (r * W))), Math.ceil(229 * cok / W)));
       var P = Math.floor(4 * Math.min(H / N, cok * r * 1.5)) / 4, enB = Math.min(cok, Math.floor(4 * P / r) / 4), ara = Math.max(3, Math.round(P * .07));
@@ -3811,7 +3813,7 @@ HPTon.uygula();
     /* Telefonun saat/pil şeridi: tam sayfada da yerinde ve siyah durur (theme-color). Tarayıcı tam ekranı (requestFullscreen) KULLANMA:
        Chrome her geçişte altta "Tam ekrandan çıkmak için…" yazısı çıkarıyor, kullanıcı istemedi (24.12.2026) */
     /* Ekranın ortasındaki mushaf sayfası */
-    function tamOrta() { var o = innerHeight / 2, L = ekranL(); for (var i = 0; i < L.length; i++) { var b = L[i].getBoundingClientRect(); if (b.top <= o && b.bottom >= o) return L[i]; } return null; }
+    function tamOrta() { var o = ekB() / 2, L = ekranL(); for (var i = 0; i < L.length; i++) { var b = L[i].getBoundingClientRect(); if (b.top <= o && b.bottom >= o) return L[i]; } return null; }
     /* açılışta: ekranda sayfa yoksa (en baştaki bilgi kartı) ilk sayfa */
     function tamAc() { var e = tamOrta(); return e && !e.matches(TAMS) ? musL()[0] : e; }
     function tamOturt() { var e = tamMi() && tamAc(); if (!e || e.classList.contains("uzun")) return false; scrollTo(0, tamYer(e)); return true; }
@@ -3820,7 +3822,7 @@ HPTon.uygula();
       if (!tamMi()) return null;
       var L = ekranL(), y = scrollY, i, Y;
       if (ileri) {
-        for (i = 0; i < L.length; i++) { var b = L[i].getBoundingClientRect(); if (L[i].classList.contains("uzun") && b.top < innerHeight / 2 && b.bottom > innerHeight + 2) return null; }
+        for (i = 0; i < L.length; i++) { var b = L[i].getBoundingClientRect(); if (L[i].classList.contains("uzun") && b.top < ekB() / 2 && b.bottom > ekB() + 2) return null; }
         for (i = 0; i < L.length; i++) { Y = tamYer(L[i]); if (Y > y + 2) return Y; }
         return null;
       }
@@ -3846,10 +3848,11 @@ HPTon.uygula();
       ic.addEventListener("toggle", function (ev) { var e = tamAcik && ev.target.closest(TAMS); if (e) { e.tamA = ""; tamBoy(); } }, true);
       addEventListener("resize", function () { if (!tamAcik || (innerWidth === eg && innerHeight === ey)) return; clearTimeout(bek); bek = setTimeout(function () { eg = innerWidth; ey = innerHeight; dokundu = false; yenile(); [500, 900, 1300].forEach(function (ms) { setTimeout(function () { if (!dokundu) tamOturt(); }, ms); }); }, 150); });
       if (tamAcik) yenile();
+      window.koAltDegis = function () { kartBitir(); sonBosSifirla(); yenile(); ortuIste(); };   /* kayıt şeridi çıktı ya da kalktı */
     })();
     function hedefBul(ileri) {
       var tamY = tamHedef(ileri); if (tamY != null) return tamY;
-      var ust = ustBosluk(), boy = innerHeight - ust, L = satirlar(), S, i, enAz = Infinity, alt = scrollY + innerHeight;
+      var ust = ustBosluk(), boy = ekB() - ust, L = satirlar(), S, i, enAz = Infinity, alt = scrollY + ekB();
       if (ileri) {
         /* tam görünmeyen ilk satır yeni ekranın en üstüne gelir */
         for (i = 0; i < L.length; i++) if (L[i].b > alt + 1 && L[i].t < enAz) enAz = L[i].t;
@@ -3862,7 +3865,7 @@ HPTon.uygula();
         var ilkTam = Infinity, ustY = scrollY + ust;
         for (i = 0; i < L.length; i++) if (L[i].t >= ustY - 1 && L[i].t < ilkTam) ilkTam = L[i].t;
         if (ilkTam === Infinity) ilkTam = ustY;
-        S = ilkTam - innerHeight;
+        S = ilkTam - ekB();
         /* yeni ekranın üstünde yarım satır kalmasın: o satırdan sonrakinden başlat */
         var y = S + ust, sonra = Infinity;
         for (i = 0; i < L.length; i++) if (L[i].t >= y - 1 && L[i].t < sonra) sonra = L[i].t;
@@ -3907,7 +3910,7 @@ HPTon.uygula();
       ortuleriYerlestir();
       var k = document.createElement("div"); k.style.cssText = "position:absolute;top:0;right:0;bottom:0;left:0;z-index:0;overflow:hidden;background:var(--bg)"; if (window.HPArk) HPArk.parca(k, 0, bas);   /* z-index:0: yarım satır örtüleri öbür kartın üstüne taşmaz */
       [].slice.call(document.querySelectorAll("#icerik > *")).concat(mUst, mAlt).forEach(function (e) {
-        var b = e.getBoundingClientRect(); if (!b.height || b.bottom <= bas || b.top >= innerHeight) return;
+        var b = e.getBoundingClientRect(); if (!b.height || b.bottom <= bas || b.top >= ekB()) return;
         var c = e.cloneNode(true); c.removeAttribute("id"); [].forEach.call(c.querySelectorAll("[id]"), function (x) { x.removeAttribute("id"); });
         c.style.position = "absolute"; c.style.boxSizing = "border-box"; c.style.margin = "0"; c.style.left = b.left + "px"; c.style.top = (b.top - bas) + "px"; c.style.width = b.width + "px"; c.style.height = b.height + "px";
         k.appendChild(c);
@@ -4017,7 +4020,7 @@ HPTon.uygula();
     function azHareket() { return gecisNe() === "duz" || !document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches; }
     /* Çevrilen iki ekran eşlenir: geri dönünce aynı sayfa aynı satırla başlar. Yazı boyu ya da ekran değişince eşler silinir */
     function yanHedef(ileri) {
-      var b = document.getElementById("icerik").offsetHeight + "x" + innerWidth + "x" + innerHeight + "x" + ustBosluk(), y = scrollY, i;
+      var b = document.getElementById("icerik").offsetHeight + "x" + innerWidth + "x" + ekB() + "x" + ustBosluk(), y = scrollY, i;
       if (b !== yanBoy) { yanBoy = b; yanCift = []; }
       for (i = yanCift.length - 1; i >= 0; i--) if (Math.abs(yanCift[i][ileri ? 0 : 1] - y) <= 1) {
         var v = yanCift[i][ileri ? 1 : 0];
@@ -4133,7 +4136,7 @@ HPTon.uygula();
     function dene() {
       deneBitir(); if (!document.querySelector("#icerik .sayfa")) return;
       kartBitir(); cancelAnimationFrame(anim); kayH = null;
-      var y = scrollY, h = Math.min(enCok(), y + innerHeight - ustBosluk()); if (h - y < 40) h = Math.max(0, y - innerHeight + ustBosluk());
+      var y = scrollY, h = Math.min(enCok(), y + ekB() - ustBosluk()); if (h - y < 40) h = Math.max(0, y - ekB() + ustBosluk());
       if (Math.abs(h - y) < 3) return;
       var yan = yanMi(), git = function (v) { if (!yan) { kartGec(v); return; } kartBitir(); if (azHareket()) { scrollTo(0, v); return; } yanKur(v); yanBirak(true, v); };
       deneY = y; git(h);
@@ -4224,7 +4227,7 @@ HPTon.uygula();
     /* Tam sayfada satır satır kaydırma yoktur: yukarı-aşağı hareket yazıyı oynatmaz, kısa bir uyarı çıkar.
        Ekrana sığmayan (uzun) sayfa, ondan uzun bilgi kartı ve metnin sonundaki kart serbesttir; kendi içinde kayan kutular da. */
     function tamKilit(t) {
-      var e = tamMi() && t.closest("#icerik") && tamOrta(); if (!e || e.classList.contains("uzun") || e.offsetHeight > innerHeight + 2) return false;
+      var e = tamMi() && t.closest("#icerik") && tamOrta(); if (!e || e.classList.contains("uzun") || e.offsetHeight > ekB() + 2) return false;
       return !icKayar(t);
     }
     /* kendi içinde kayan kutu */
@@ -4289,7 +4292,7 @@ HPTon.uygula();
         return;
       }
       if (d.kilit && (e.timeStamp - son.t > 120 || Math.abs(hiz) < 0.35)) {   /* yavaş hareket: uzunsa sayfa çevrilir, kısaysa uyarı çıkar */
-        var yol = son.y - d.y; if (Math.abs(yol) < innerHeight * .35) { if (Math.abs(yol) > 24) tamUyar(); oturt(); return; }
+        var yol = son.y - d.y; if (Math.abs(yol) < ekB() * .35) { if (Math.abs(yol) > 24) tamUyar(); oturt(); return; }
         hiz = yol < 0 ? -.35 : .35;
       }
       if (!d.kilit && !firlatma(d, son, hiz, e.timeStamp)) { oturt(); return; }   /* fırlatma değil: en yakın satır başına oturur */
@@ -4316,7 +4319,7 @@ HPTon.uygula();
       if (window.HPArk) { m.style.overflow = "hidden"; HPArk.parca(m, sf ? r.left + 2 : 0, ust); }
     }
     function ortuleriYerlestir() {
-      var bas = bantBas(), ust = bas, H = innerHeight, P = 2;
+      var bas = bantBas(), ust = bas, H = ekB(), P = 2;
       var ilkTam = Infinity, sonTam = -Infinity, ustYarim = null, altYarim = null, altYarimT = Infinity, ustYarimB = -Infinity;
       [].forEach.call(document.querySelectorAll("#icerik " + BIRIM.split(", ").join(", #icerik ")), function (e) {
         /* sondaki kart (“✓ Okudum” düğmesi içinde) örtülmez: yarısı görünse de düğmesi görünür */
@@ -4553,7 +4556,7 @@ HPTon.uygula();
 <script src="../oku/sinif.js?v=20261231a"></script>
 <script src="../oku/ezber.js?v=20261231z5hs"></script>
 <script src="../oku/ezberle.js?v=20261231d"></script>
-<script src="../oku/seskayit.js?v=20261231z5hs"></script>
+<script src="../oku/seskayit.js?v=20270101a"></script>
 <script src="../oku/guncel.js?v=20261229y"></script>
 </body>
 </html>
