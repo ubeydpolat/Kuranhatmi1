@@ -1074,6 +1074,7 @@ HPTon.uygula();
       var w = document.createElement("div"); w.className = "tkok";
       if (gbOk()) {
         w.insertAdjacentHTML("beforeend", '<p class="tkt">✓ Okundu olarak işaretlendi. Allah kabul etsin.</p>');
+        if (GERI && kalinsin()) w.appendChild(donDugme());
         var Hs = gbHal(); w.appendChild(dg("Sıradaki sayfaları oku: " + HPBol.ad(Hs.sonra[0], Hs.sonra[1]) + " ›", "d", function () { clearTimeout(anaDonZ); gbAc({ gbn: 1 }); }));
         w.appendChild(dg("Okumadım, işareti kaldır", "kucuk", function () { clearTimeout(anaDonZ); HPBol.geriAl(GB.P, 0, GB.a - 1); bitti = false; yenile(); }));
       } else if (!isaretli(A)) {
@@ -1084,6 +1085,7 @@ HPTon.uygula();
         try { var io = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { b.classList.add("vurgu"); io.disconnect(); } }, { threshold: 1 }); io.observe(b); } catch (e) {}
       } else {
         w.insertAdjacentHTML("beforeend", '<p class="tkt">✓ Okundu olarak işaretlendi. Allah kabul etsin.</p>');
+        if (GERI && kalinsin()) w.appendChild(donDugme());
         var L = kazalar();
         if (kazada) w.appendChild(L.length ? dg("Sıradaki: " + L[L.length - 1].ad + " (" + donemMetni(L[L.length - 1]) + ") ›", "d", function () { git(L[L.length - 1].id); }) : dg(tur === "k" ? "Bugünkü cüzüme geç ›" : "Bugünkü yerime geç ›", "d", function () { git(""); }));
         else if (L.length) w.appendChild(dg("İşaretlenmemiş " + L.length + " yeriniz var ›", "d acik kirmizi", liste));
@@ -1125,7 +1127,7 @@ HPTon.uygula();
     }
     /* “Okudum”dan sonra kutlama kapanınca kendiliğinden okuma ana ekranına dönülür */
     var anaDonZ = 0;
-    function anaDon() { if (!GERI) return; clearTimeout(anaDonZ); anaDonZ = setTimeout(function () { if (!document.querySelector(".tkrMod, .tkrOnay")) geriAsil(); }, 7000); }
+    function anaDon() { if (!GERI) return; clearTimeout(anaDonZ); anaDonZ = setTimeout(function () { if (!kalinsin() && !document.querySelector(".tkrMod, .tkrOnay")) geriAsil(); }, 7000); }
     var cikisSor = okudumKur(function () { return isaretli(A) || gbOk() || ileriKal(); }, okuduIsaretle, anaDon, NS + A.id + (GB ? "|" + GB.a : ""),
       function () { var o = olcumBilgi(); return o && o.y === olcY(A).y ? sayfalar.filter(function (s) { return !o.dahil || o.dahil(s); }).map(function (s) { return s.el; }) : []; });
     if (ileride && !isaretli(A)) ileriBasla(NS + A.id, function () { yenile(); });
@@ -1580,6 +1582,12 @@ HPTon.uygula();
     basla(); setInterval(function () { if (yer()) yaz(); }, 20000);
   })();
   /* Okundu olarak işaretlenince: büyük "Allah kabul etsin", altında "Okundu olarak işaretlendi" (dokununca kapanır) */
+  /* Kontrol, Hafız ya da Ezber moduyla okuyan "Okudum"dan sonra ana ekrana atılmaz: yanlışlarına bakacak (kullanıcı istedi, 01.01.2027). İşaret hemen konur, sayfa açık kalır,
+     sondaki karta "Ana ekrana dön" düğmesi gelir. Kayıt sürerken ya da bir pencere açıkken de çıkılmaz. Modsuz okuyanda kendiliğinden dönüş sürer */
+  var MODLU = false;
+  (function () { var h = document.documentElement, b = function () { if (h.classList.contains("kmA") || h.classList.contains("ezA") || window.koEzberle && koEzberle.acik()) MODLU = true; }; new MutationObserver(b).observe(h, { attributes: true, attributeFilter: ["class"] }); })();
+  function kalinsin() { return MODLU || !!(window.HPSesKayit && HPSesKayit.acik()) || !!document.querySelector(".perde, #ezL"); }
+  function donDugme() { var b = document.createElement("button"); b.type = "button"; b.className = "d anaD"; b.textContent = "‹ Ana ekrana dön"; b.onclick = geriAsil; return b; }
   function kutlama() {
     var d = document.createElement("div"); d.className = "kutla"; d.setAttribute("role", "status");
     var y = "";
@@ -1587,7 +1595,7 @@ HPTon.uygula();
       var a = i / 18 * Math.PI * 2, r = 120 + Math.random() * 90;
       y += '<span class="yil" style="--x:' + Math.round(Math.cos(a) * r) + "px;--y:" + Math.round(Math.sin(a) * r) + "px;--r:" + Math.round(Math.random() * 360) + "deg;animation-delay:" + (0.15 + Math.random() * 0.25).toFixed(2) + 's">' + (i % 3 ? "✦" : "🌸") + "</span>";
     }
-    d.innerHTML = y + '<div class="kt"><div class="kgul">🌹</div><div class="kak">Allah kabul etsin</div><div class="kalt">✓ Okundu olarak işaretlendi</div></div>';
+    d.innerHTML = y + '<div class="kt"><div class="kgul">🌹</div><div class="kak">Allah kabul etsin</div><div class="kalt">✓ Okundu olarak işaretlendi' + (GERI && MODLU ? "<br>Sayfa açık kalıyor, yanlışlarınıza bakabilirsiniz" : "") + "</div></div>";
     var kapa = function () { if (d.parentNode) d.remove(); };
     d.onclick = kapa; document.body.appendChild(d);
     try { if (navigator.vibrate) navigator.vibrate([20, 60, 30]); } catch (e) {}
@@ -2375,7 +2383,7 @@ HPTon.uygula();
       if (SH_AT) y.atla = (y.atla || []).filter(function (a) { return !atlaMi(a); }); else y.pos = Math.max(y.pos || 0, SH_SE);
       y.okG = BUGUN; LS.set("hp_sahsi", JSON.stringify(y)); ciz(); kutlama();
     };
-    var don = function () { if (GERI) { clearTimeout(shZ); shZ = setTimeout(geriAsil, 7000); } };   /* biraz sonra okuma ana ekranına dönülür */
+    var don = function () { if (GERI) { clearTimeout(shZ); shZ = setTimeout(function () { if (!kalinsin()) geriAsil(); }, 7000); } };   /* biraz sonra okuma ana ekranına dönülür */
     /* yanlışlıkla dokunulduysa: bu sayfada konan işaret geri alınır, hatim önceki yerine döner */
     var geriAl = function () {
       var y = S(); clearTimeout(shZ); if (!y || !once) return;
@@ -2389,6 +2397,7 @@ HPTon.uygula();
       /* okununca sonraki sayfalara geçiş: ana ekrandaki şahsî hatim sıradaki yeri açar (okunan ilerleme olarak sayılır) */
       if (!b && GERI && (!SH_AT || (x && (x.atla || []).length))) { var nb = document.createElement("button"); nb.type = "button"; nb.className = "d"; nb.textContent = SH_AT ? "Sıradaki okunmamış yeri oku ›" : "Sonraki sayfaları oku ›";
         nb.onclick = function () { clearTimeout(shZ); skGit(GERI.split("#")[0] + (SH_AT ? "#shOncekiler" : "#shSonraki")); }; w.appendChild(nb); }
+      if (!b && GERI && kalinsin()) w.querySelector(".tkt").insertAdjacentElement("afterend", donDugme());
       if (!b && once) { var gb = document.createElement("button"); gb.type = "button"; gb.className = "kucuk"; gb.textContent = "Okumadım, işareti kaldır"; gb.onclick = geriAl; w.appendChild(gb); }
     };
     if (!shCikis) shCikis = okudumKur(okundu, isaretle, don, "sh|" + PQ, function () { return sayfalar.map(function (s) { return s.el; }); });
@@ -4548,17 +4557,17 @@ HPTon.uygula();
 <script src="../oku/takip.js?v=20261231a"></script>
 <script src="../oku/aile.js?v=20261231a"></script>
 <script src="../oku/silsor.js?v=20261231u"></script>
-<script src="../oku/okumamod.js?v=20270101n3"></script>
+<script src="../oku/okumamod.js?v=20270101n4"></script>
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20270101u";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/bildirim.js?v=20270101dg"></script>
 <script src="../oku/degerlendirme.js?v=20270101b"></script>
-<script src="../oku/rapor.js?v=20270101n3"></script>
+<script src="../oku/rapor.js?v=20270101n4"></script>
 <script src="dinle.js?v=20270101h"></script>
 <script src="takip.js?v=20261231d"></script>
 <script src="../oku/sinif.js?v=20261231a"></script>
-<script src="../oku/ezber.js?v=20270101n3"></script>
+<script src="../oku/ezber.js?v=20270101n4"></script>
 <script src="../oku/ezberle.js?v=20270101r"></script>
-<script src="../oku/seskayit.js?v=20270101n3"></script>
+<script src="../oku/seskayit.js?v=20270101n4"></script>
 <script src="../oku/guncel.js?v=20270101m1"></script>
 </body>
 </html>
