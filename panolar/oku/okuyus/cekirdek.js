@@ -169,7 +169,7 @@
     return c != null ? c : ESIK[tur === "harf" && sv === 2 ? "harf2" : tur] || 8;
   }
   /* dal'ı te, vav'ı be duyması dinleyicinin sık yanılması; ha'yı hı ya da he duyması ise 160 doğru ha'da hiç çıkmadı */
-  var CIFT = { "دت": 20, "وب": 99, "ضت": 14, "ضف": 20, "يج": 18, "يد": 16, "ثت": 14, "خح": 2, "حخ": 0, "حه": 4, "ءع": 5, "كق": 5, "قك": 5, "مب": 20, "وم": 20, "وف": 99, "ول": 20, "وذ": 20, "رج": 18, "ثف": 12, "صس": 6.5 };   /* و: dinleyici Türk ağzındaki vavı ("v") fe, be, bazen lâm ya da zel gibi duyuyor; hoca kaydında beş ayette altı yerde (31.12.2026). Vavı fe okuyan yoktur, uyarı yazılmaz. صس: sin gibi okunan sad kaçmıştı ("el-masîr" 6,6); doğru okunan 38 sadın biri 6,5 ile 9 arasında (31.12.2026); ثف: peltek se fe gibi duyuluyor ("selâsetin", 31.12.2026) */   /* ضف, يج, يد: "mağdûb"un dadı fe, "seyyidinâ"nın yesi cim, "yevm"in yesi dal gibi duyuldu; böyle okuyan yoktur (kullanıcı işaretledi, 01.01.2027) */   /* رج: uzatmadan sonraki ra cim gibi duyuluyor ("yusâriûn", kullanıcı işaretledi, 31.12.2026) */
+  var CIFT = { "دت": 20, "وب": 99, "ضت": 14, "ضف": 20, "يج": 18, "يد": 16, "ثت": 14, "خح": 2, "حخ": 0, "حه": 4, "ءع": 5, "كق": 5, "قك": 5, "مب": 20, "وم": 20, "وف": 99, "ول": 20, "وذ": 20, "رج": 18, "ثف": 99, "فث": 99, "صس": 6.5 };   /* و: dinleyici Türk ağzındaki vavı ("v") fe, be, bazen lâm ya da zel gibi duyuyor; hoca kaydında beş ayette altı yerde (31.12.2026). Vavı fe okuyan yoktur, uyarı yazılmaz. ثف: peltek se ile fe telefon mikrofonunda ayrılmıyor, kullanıcının doğru "es-semerâti"si üç okuyuşun ikisinde fe duyuldu (2:22, ekran kaydı, 01.01.2027); se yerine sin yine yakalanır. صس: sin gibi okunan sad kaçmıştı ("el-masîr" 6,6); doğru okunan 38 sadın biri 6,5 ile 9 arasında (31.12.2026); ثف: peltek se fe gibi duyuluyor ("selâsetin", 31.12.2026) */   /* ضف, يج, يد: "mağdûb"un dadı fe, "seyyidinâ"nın yesi cim, "yevm"in yesi dal gibi duyuldu; böyle okuyan yoktur (kullanıcı işaretledi, 01.01.2027) */   /* رج: uzatmadan sonraki ra cim gibi duyuluyor ("yusâriûn", kullanıcı işaretledi, 31.12.2026) */
   /* ha ile hı: dinleyici "ha" dese bile hı'ya bu kadar yakınsa uyarılır. İki dinleyişin ortalamasına bakılır; 164 doğru ha'da en yakını -4,6 */
   var HAHI = -3.5, HAHI0 = -7, hahi = function (h) { return h.tur === "harf" && h.ol.charAt(0) === "ح" && h.du.charAt(0) === "خ"; };
   var EMIN = 1.5;   /* dönüş yerinde bu kat ölçünün altında kalan uyarı "emin değilim" olur */
@@ -230,6 +230,8 @@
     /* ayet sınırında aynı harf birleşmesin diye her ayet ayrı çevrilir */
     var R = [], bas = 0; for (var i = 1; i <= L.length; i++) if (i === L.length || KE[L[i][1]].ay !== KE[L[i - 1][1]].ay) { birim(L.slice(bas, i)).forEach(function (b) { b.i += bas; b.s += bas; R.push(b); }); bas = i; }
     var D = []; PR.forEach(function (p, pi) { var B = birim(p.d); B.forEach(function (b, k) { b.p = pi; b.ilk = !k && !(pi && PR[pi - 1].bitisik); b.sonu = k === B.length - 1 && !p.bitisik; D.push(b); }); });
+    /* peltek senin başı fe gibi duyulup ikiye bölünmüş ("effsemerâti"): tek harftir, şeddesi eksik sayılmaz. Kur'an'da seden hemen önce fe gelmez */
+    D = D.filter(function (b, k) { var a = D[k + 1]; if (b.h !== "ف") return true; if (a && a.h === "ث" && a.p === b.p) { a.i = b.i; a.n += b.n; a.ilk = b.ilk; return false; } return true; });
     var say = { eklenen: 0 };
     /* baştaki eûzü ve besmele ayetten sayılmaz */
     ["ءَعُۥۥذُبِللَااهِمِنَششَيطَاانِررَجِۦۦم", "بِسمِللَااهِررَحمَاانِررَحِۦۦم"].forEach(function (t, k) {
@@ -316,6 +318,11 @@
     };
     /* dönüp yeniden okunan yerin iki yanındaki kelimeler: orada az farkla çıkan uyarı kesin değildir, "em" (emin değilim) diye işaretlenir (01.01.2027, kullanıcı istedi) */
     var DK = {}; z.forEach(function (x) { if (x[0] >= 0 && x[1] >= 0 && D[x[1]].dk) DK[R[x[0]].w1] = DK[R[x[0]].w] = 1; });
+    /* nefes alıp sonraki kelimenin vasıl hemzesiyle devam etme ("en-nâs, u'budû"; 01.01.2027): son hareke düşer, hemze kendi harekesiyle okunur. Hemzeden önceki ses sakin harfse durulmuştur; hareke de okunmuşsa (en-nâsu u'budû) fazla hemze yanlıştır, bakılır */
+    var vasl = function (i) {
+      var r = z[i] && z[i][0] >= 0 ? R[z[i][0]] : null, n = ref(i, 1), m = ref(i + 1, 1), h = z[i - 1], g, d = r && z[i][1] >= 0 ? D[z[i][1]] : null, o; if (!r || !r.u || r.n > 1 || !d || !d.u || !h || h[0] >= 0 || D[h[1]].h !== "ء") return false;
+      if (!n || n.w1 === r.w1 || n.u || n.i > KE[n.w1].bas || !(n.n > 1 || m && !m.u)) return false; g = z[i - 2]; o = g && g[1] >= 0 ? D[g[1]] : null; return !!o && !o.u && g[0] >= 0 && R[g[0]].w1 === r.w1;
+    };
     /* 2. harf harf farklar */
     var idg = {};
     for (i = ilk; i <= son; i++) {
@@ -324,6 +331,7 @@
       var rn = ref(i, 1), ro = ref(i, -1);
       if (r && yuvarlakTe(r.w1, r)) continue;
       if (r && huDur(r)) continue;
+      if (vasl(i) || !r && vasl(i + 1)) continue;
       if (r && !d) {
         w = r.w1; kr = KE[w]; if (!a1 || !b1 || a1.p !== b1.p && !(a1.sonu && b1.ilk)) continue;
         var sonda = !rn || rn.w1 !== w || (rn.h === "ن" && !r.u === false && !(ref(i + 1, 1) && ref(i + 1, 1).w1 === w)) || r.h === "ن" || KE[rn.w1].ay !== kr.ay;
@@ -401,6 +409,6 @@
     H0.forEach(function (h) { h.v = KE[h.w].v; h.i = KE[h.w].i; delete h.w; }); H0.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
     return { hata: H0, kelime: KL, uyum: uyum };
   }
-  var X = { S: "20270101zc", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, topla: topla };
+  var X = { S: "20270101zg", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, topla: topla };
   if (typeof module !== "undefined" && module.exports) module.exports = X; else G.HPOkuyus = X;
 })(typeof self !== "undefined" ? self : this);

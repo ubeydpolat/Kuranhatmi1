@@ -22,7 +22,7 @@
   function yerMi(no) { if (EV) { evHaz(); return !!evN[no]; } return no % 1 === 0 && no % 1000 >= 1; }
   function yerAd(no) { return (EV || koAyet).ad(no); }
   function kaynak() { var L = EV ? EV.yerler() : [{ v: 1 }], a = L.some(function (u) { return u.v; }), n = EV && EV.ses; return a && n ? "Husarî, Nur Penceresi" : a ? "Husarî (quran.com)" : n ? "Nur Penceresi" : ""; }
-  var KOK = new URL("./", document.currentScript.src).href, V = "20270101zc", OV = "20270101zc", kok = document.documentElement;
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270101zg", OV = "20270101zg", kok = document.documentElement;
   var al = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var destek = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioContext && window.AudioWorkletNode && window.Worker && window.CSS && CSS.highlights && window.Highlight);
   var simd = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };
@@ -192,19 +192,16 @@
   var kon = null;
   function konKapat() { if (!kon) return; clearTimeout(kon.z); kon.e.remove(); kon = null; }
   function konAc(z, a, i, j, y) {
-    var k = a.v + "/" + i, r = ayEl(a.v), h = y && y.tur === "harf" ? y.h || y.H && y.H[0] : null, e, L = []; r = r && aralik(r)[i]; if (!r || !O.kisaSoz || !r.getBoundingClientRect().height) return false; O.bicim();
+    var k = a.v + "/" + i, r = ayEl(a.v), h = y && y.tur === "harf" ? y.h || y.H && y.H[0] : null, e, L = []; r = r && aralik(r)[i]; if (!r || !O.kutuYer || !r.getBoundingClientRect().height) return false; O.bicim();
     for (var n = i; n <= j; n++) if (L.length < 4) L.push(O.harfHtmlU(a.W[n], a.k[n], n === i && h ? [h] : [], function () { return 1; })); var html = L.join(" ") + (j - i > 3 ? " …" : ""); if (!h) html = '<i class="rk r' + (y ? 1 : 3) + '">' + html + "</i>";
     e = document.createElement("div"); e.id = "kmKon"; e.className = "okyP" + (y ? "" : " hat") + (h && /^hareke/.test(h.tur) && !h.sonra ? " hrk" : ""); e.setAttribute("role", "status"); e.innerHTML = '<b lang="ar"></b><p></p><i></i>'; e.firstChild.innerHTML = html;
     e.children[1].textContent = h ? O.kisaSoz(h) : !y ? "Hatırlatma" : y.tur === "atla" ? "Burası atlandı" : "Yeniden okuyun";
     ["touchstart", "touchmove", "touchend", "pointerdown"].forEach(function (t) { e.addEventListener(t, function (o) { o.stopPropagation(); }, { passive: true }); }); e.addEventListener("click", function (o) { o.stopPropagation(); konKapat(); });
-    document.body.appendChild(e); var f = parseFloat(getComputedStyle(r.startContainer.parentNode).fontSize) * 1.5, b = e.firstChild, en = document.documentElement.clientWidth - 44; b.style.fontSize = f + "px"; if (b.scrollWidth > en) b.style.fontSize = f * en / b.scrollWidth + "px"; if (h) O.ayir(e);
+    document.body.appendChild(e); var f = parseFloat(getComputedStyle(r.startContainer.parentNode).fontSize) * 1.45, b = e.firstChild, en = document.documentElement.clientWidth - 44; b.style.fontSize = f + "px"; if (b.scrollWidth > en) b.style.fontSize = f * en / b.scrollWidth + "px"; if (h) O.ayir(e);
     kon = { k: k, e: e, hat: !y }; konYer(); return true;
   }
   function konYer() {
-    if (!kon) return; var e = kon.e, x = kon.k.split("/"), r = ayEl(x[0]), q; r = r && aralik(r)[+x[1]]; q = r && r.getBoundingClientRect(); e.hidden = !(q && q.width); if (e.hidden) return;
-    var en = document.documentElement.clientWidth, w = e.offsetWidth, h = e.offsetHeight, alt = q.top - h - 10 < (window.koUst ? koUst() : 60), m = q.left + q.width / 2, sol = Math.max(8, Math.min(en - 8 - w, m - w / 2)); e.classList.toggle("alt", alt);
-    if (!kon.o) { e.style.animation = "none"; var c = e.getBoundingClientRect(); kon.o = [c.left + scrollX, c.top + scrollY]; e.style.animation = ""; }
-    e.style.left = sol + scrollX - kon.o[0] + "px"; e.style.top = (alt ? q.bottom + 10 : q.top - h - 10) + scrollY - kon.o[1] + "px"; e.lastChild.style.left = Math.max(16, Math.min(w - 20, m - sol - 2)) + "px";
+    if (!kon) return; var x = kon.k.split("/"), r = ayEl(x[0]); r = r && aralik(r)[+x[1]]; O.kutuYer(kon, r && r.getBoundingClientRect(), window.koUst ? koUst() : 60);   /* okuyus.js: hep kelimenin üstünde */
   }
   function konDogru() { kon.ok = 1; kon.e.className = "okyP ok"; kon.e.children[1].textContent = "✓ Doğru"; [].forEach.call(kon.e.querySelectorAll(".rk"), function (r) { r.className = ""; }); clearTimeout(kon.z); kon.z = setTimeout(konKapat, 1500); konYer(); }
   addEventListener("scroll", function () { if (kon) requestAnimationFrame(konYer); }, { passive: true }); addEventListener("resize", konYer);
