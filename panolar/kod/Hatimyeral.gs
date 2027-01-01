@@ -951,8 +951,9 @@ const HatimYerAl = (function () {
     try { yenilikKuyruk_(); } catch (e) {}
   }
   /* talepZil: Claude dosyayı bırakınca kapıyı çalar (kod/zil.sh), uygulama kapalı olsa da haber beklemeden alınır. Herkese açıktır, zararsızdır:
-     hiçbir yazı almaz, yalnız veri klasöründe zaten duran dosyayı sırasından önce aldırır; 5 saniyede birden sık çalınırsa bakılmaz. al: alınan dosya */
-  function zil_() {
+     hiçbir yazı almaz, yalnız veri klasöründe zaten duran dosyayı sırasından önce aldırır (no, is: talimatBasladi_); 5 saniyede birden sık çalınırsa bakılmaz. al: alınan dosya */
+  function zil_(no, is) {
+    if (no) return talimatBasladi_(no, is);
     const c = CacheService.getScriptCache(); if (c.get('kuyruk_zil')) return { ok: true, al: 0 }; c.put('kuyruk_zil', '1', 5);
     let n = 0; try { n = kuyruk_() || 0; } catch (e) {}
     try { yenilikKuyruk_(); } catch (e) {}
@@ -977,7 +978,7 @@ const HatimYerAl = (function () {
       const o = onayAl_(j); if (o && o.bitmis) continue;   /* sıra gelene dek sohbetten yayınlanmış: artık sorulmaz */
       /* aynı işin yeni sorusu gelince eskisi kapanır: eski kartla yeni iş onaylanamaz */
       if (o) try { IC.kilitle_(() => { const L = talepOku_(true); L.forEach(t => { if (t.onay && !t.onay.c && (t.onay.is === o.is || (o.pr && t.onay.pr === o.pr))) { t.onay.c = 'eski'; t.gor = true; } }); talepKaydet_(L); }); } catch (e) {}
-      bildir_('📌 ' + konu, String(j.metin || ''), { tur: 'gorev', onay: o, git: o && o.pr ? '' : gitAl_(j.git), mana: manaAl_(j.mana) });   /* git: haberin altındaki "Oraya git" düğmesinin yeri (oku/git.js) */
+      bildir_('📌 ' + konu, String(j.metin || ''), { tur: 'gorev', onay: o, git: o && o.pr ? '' : gitAl_(j.git), mana: manaAl_(j.mana), is: talimatIs_(j.is), ts: talimatCevap_(j.is) });   /* git: haberin altındaki "Oraya git" düğmesinin yeri (oku/git.js) */
     }
     return n;
   }
@@ -1033,7 +1034,7 @@ const HatimYerAl = (function () {
     L.unshift({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: new Date().toISOString(), tur: tur,
       pano: kayit.pano || '', isim: String(kayit.isim || '').slice(0, 80), yer: String(kayit.yer || '').slice(0, 200),
       konu: String(konu || '').slice(0, 160), metin: String(metin || '').slice(0, kayit.mana ? 5000 : 1500), gor: false, bitti: !(tur === 'talep' || tur === 'aksaklik') });
-    if (kayit.git) L[0].git = kayit.git; if (kayit.onay) L[0].onay = kayit.onay; if (kayit.mana) L[0].mana = kayit.mana; if (kayit.yz) L[0].yz = kayit.yz;   /* yz: okuyucunun yazdığı mesajın numarası (silinince bildirimi de kalkar) */
+    if (kayit.git) L[0].git = kayit.git; if (kayit.onay) L[0].onay = kayit.onay; if (kayit.mana) L[0].mana = kayit.mana; if (kayit.yz) L[0].yz = kayit.yz; if (kayit.is) L[0].is = kayit.is; if (kayit.ts) L[0].ts = kayit.ts;   /* yz: okuyucunun yazdığı mesajın numarası (silinince bildirimi de kalkar) · is: haberi bırakan iş, ts: cevapladığı talimat (TALIMAT_DOSYA) */
     talepKaydet_(L);
   }
   /* Hareket: yalnız bilgi ekranına yazılır (ortak okumada yer alma/bırakma, yeni kayıt) */
@@ -1129,11 +1130,46 @@ const HatimYerAl = (function () {
   /* Yöneticinin uygulamadan yazdığı talimat (oku/talimat.js) Claude projesindeki "Uygulamadan talimat" görevine iletilir; görev hemen
      yeni bir sohbette başlar. Göreve özel anahtarı yönetici uygulamadan bir kez girer: yalnız Script Properties'te durur, hiçbir cevapta
      geri verilmez. Buraya yalnız yönetici şifresi doğrulandıktan sonra gelinir (talep_).
-     talepClaudeKur { a: anahtar } kaydeder ("" siler) · talepClaude { m: yazı, i: kimlik } gönderir; m yoksa yalnız { kurulu } döner. */
+     talepClaudeKur { a: anahtar } kaydeder ("" siler) · talepClaude { m: yazı, i: kimlik, kt + ky + is: kayıtta görünecek yazı, yeri, varsa işi } gönderir; m yoksa yalnız { kurulu } döner. */
   const CLAUDE_GOREV = 'https://api.anthropic.com/v1/claude_code/routines/trig_01VTs5HbjXTPrJXTrUTG4ySq/fire';
   function claudeGonder_(a, m) {
     return UrlFetchApp.fetch(CLAUDE_GOREV, { method: 'post', contentType: 'application/json', payload: JSON.stringify({ text: m }), muteHttpExceptions: true,
       headers: { Authorization: 'Bearer ' + a, 'anthropic-version': '2023-06-01', 'anthropic-beta': 'experimental-cc-routine-2026-04-01' } }).getResponseCode();
+  }
+  /* Gönderilen talimatların kaydı (2027-01-01, kullanıcı istedi: ulaştığını, yapılmaya başladığını ve ne yazdığını görsün). Her kayıt:
+     { no, t, m: yazdığı, y: yeri, d: ulasti | basladi | cevap, dt: o hâlin anı, is: işi yapan sohbet }.
+     talepClaude'da kt (görünecek yazı) varsa kaydedilir, yazının sonuna "[Talimat no: …]" eklenir; Claude işe başlayınca bu numarayla haber verir
+     (kod/basladi.sh → talepZil { no, is }). Numara tahmin edilemez, yalnız hâli ve işi değiştirir, hiçbir yazı almaz ya da vermez.
+     O işin haberi gelince (kuyrukAl_) talimat "cevap" olur ve yazısı haberin üstünde görünür. Son bir günün bitmemişleri ayrıca ayarda durur
+     (talimat_acik): uygulama sık sorar, her seferinde dosya açılmasın. */
+  const TALIMAT_DOSYA = 'talimatlar.json';
+  const talimatIs_ = x => /^cmsg_[A-Za-z0-9]{10,90}$/.test(String(x || '')) ? String(x) : '';
+  function talimatOku_() { const f = dosya_('dosya_talimat', TALIMAT_DOSYA); if (!f) return []; const j = JSON.parse(f.getBlob().getDataAsString('UTF-8') || '[]'); if (!Array.isArray(j)) throw new Error('Talimat dosyası bozuk'); return j; }
+  function talimatYaz_(L) {
+    let f = dosya_('dosya_talimat', TALIMAT_DOSYA); if (!f) f = klasor_().createFile(TALIMAT_DOSYA, '[]', 'application/json');
+    props_().setProperty('dosya_talimat', f.getId()); L = L.slice(0, 150); f.setContent(JSON.stringify(L));
+    props_().setProperty('talimat_acik', JSON.stringify(L.filter(x => x.d !== 'cevap').slice(0, 5).map(x => ({ t: x.t, m: x.m.slice(0, 160), d: x.d, dt: x.dt, is: x.is }))));
+  }
+  function talimatAcik_() { try { return (JSON.parse(props_().getProperty('talimat_acik')) || []).filter(x => Date.now() - Date.parse(x.t) < 864e5); } catch (e) { return []; } }
+  function talimatEkle_(no, m, y, is) {
+    const t = new Date().toISOString(), L = talimatOku_();
+    L.unshift({ no: no, t: t, m: m.slice(0, 1500), y: String(y || '').trim().slice(0, 300), d: 'ulasti', dt: t, is: talimatIs_(is) }); talimatYaz_(L);
+  }
+  function talimatBasladi_(no, is) {
+    no = String(no); if (!/^[0-9a-f]{32}$/.test(no)) return { ok: false };
+    return IC.kilitle_(() => {
+      const L = talimatOku_(), x = L.filter(y => y.no === no)[0]; if (!x || x.d !== 'ulasti') return { ok: !!x };
+      x.d = 'basladi'; x.dt = new Date().toISOString(); x.is = talimatIs_(is) || x.is; talimatYaz_(L); return { ok: true };
+    });
+  }
+  /* işin haberi geldi: bekleyen talimatları kapanır. Dönen: son talimatın yazısı (bir günden eskiyse boş: haber onunla ilgili olmayabilir) */
+  function talimatCevap_(is) {
+    is = talimatIs_(is); if (!is) return '';
+    try { return IC.kilitle_(() => {
+      const L = talimatOku_(), B = L.filter(x => x.is === is), A = B.filter(x => x.d !== 'cevap'), x = B[0]; if (!x) return '';
+      if (A.length) { A.forEach(y => { y.d = 'cevap'; y.dt = new Date().toISOString(); }); talimatYaz_(L); }
+      return Date.now() - Date.parse(x.t) < 864e5 ? x.m.slice(0, 300) : '';
+    }); } catch (e) { return ''; }
   }
   function claude_(b) {
     const P = props_();
@@ -1148,9 +1184,10 @@ const HatimYerAl = (function () {
     /* cevap telefona ulaşmayıp yeniden gönderilirse aynı talimat ikinci kez başlatılmaz */
     const c = CacheService.getScriptCache(), ck = 'cltl_' + String(b.i || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
     return IC.kilitle_(() => {
-      if (c.get(ck)) return { kurulu: 1, gitti: 1 };
-      const kod = claudeGonder_(a, m);
-      if (kod === 200) { c.put(ck, '1', 21600); return { kurulu: 1, gitti: 1 }; }
+      if (c.get(ck)) return { kurulu: 1, gitti: 1, tl: talimatAcik_() };
+      const kt = String(b.kt || '').trim(), no = kt ? Utilities.getUuid().replace(/-/g, '') : '';
+      const kod = claudeGonder_(a, m + (no ? '\n\n[Talimat no: ' + no + ']' : ''));
+      if (kod === 200) { c.put(ck, '1', 21600); if (no) try { talimatEkle_(no, kt, b.ky, b.is); } catch (e) {} return { kurulu: 1, gitti: 1, tl: talimatAcik_() }; }
       return { kurulu: 1, hata: kod === 401 ? 'Anahtar geçersiz, yeniden girilmesi gerekiyor.' : kod === 429 ? 'Claude kullanım sınırı doldu, biraz sonra yeniden deneyin.' : 'Claude şu an almadı (' + kod + '), biraz sonra yeniden deneyin.' };
     });
   }
@@ -1289,7 +1326,7 @@ const HatimYerAl = (function () {
     if (b.op === 'talepOturum') return oturum_(b);   /* herkese açık: okuma uygulaması açıkken aralıklarla ve kapanınca */
     if (b.op === 'talepAksaklik') return aksaklik_(b);   /* herkese açık: okuma uygulaması ☰ Menü → Aksaklık bildir */
     if (b.op === 'talepHata') return hataAl_(b);   /* herkese açık: sayfada çıkan program hatası, isimsiz (oku/hata.js) */
-    if (b.op === 'talepZil') return zil_();   /* herkese açık: bekleyen haberi hemen aldırır */
+    if (b.op === 'talepZil') return zil_(b.no, b.is);   /* herkese açık: bekleyen haberi hemen aldırır */
     if (/^talepPush/.test(b.op)) return b.op === 'talepPushDene' ? (sifreDogru_(b.k) ? { kod: pushGonder_(String(b.e || '-')) } : { error: 'auth' }) : push_(b);
     if (!sifreDogru_(b.k)) return { error: 'auth' };
     if (b.op === 'talepClaude' || b.op === 'talepClaudeKur') return claude_(b);
@@ -1297,12 +1334,13 @@ const HatimYerAl = (function () {
     if (b.op === 'talepKendiSes') return kendiSes_(b);
     if (b.op === 'talepManaSes') return manaSes_(b);
     if (b.op === 'talepOnay') return onayla_(b);
-    if (b.op === 'talepListe' && b.say) { kuyrukHemen_(); const Y = talepOku_().filter(t => !t.gor), g = Y.filter(t => t.tur === 'gorev').length; const M = yaziOku_().filter(x => !x.g); return { yeni: Y.length, gorev: g, kisi: Y.length - g, bildirim: Y.filter(t => t.tur !== 'gorev' && t.tur !== 'mesaj').length, mesaj: M.length, mesajK: M.map(x => x.n).filter((x, i, L) => L.findIndex(y => hucreAnahtar_(y) === hucreAnahtar_(x)) === i).slice(0, 5), mesajSon: M.length ? M[M.length - 1].id : '', push: b.pe ? pushListe_().some(x => x.e === String(b.pe)) : undefined }; }   /* bildirim: 🔔 düğmesinin sayısı · mesaj: okuyucuların okunmamış mesajları, mesajK: yazanlar · gorev: talimat düğmesinin sayısı (Claude'dan gelen 📌) */
+    if (b.op === 'talepListe' && b.say) { kuyrukHemen_(); const Y = talepOku_().filter(t => !t.gor), g = Y.filter(t => t.tur === 'gorev').length; const M = yaziOku_().filter(x => !x.g); return { tl: talimatAcik_(), yeni: Y.length, gorev: g, kisi: Y.length - g, bildirim: Y.filter(t => t.tur !== 'gorev' && t.tur !== 'mesaj').length, mesaj: M.length, mesajK: M.map(x => x.n).filter((x, i, L) => L.findIndex(y => hucreAnahtar_(y) === hucreAnahtar_(x)) === i).slice(0, 5), mesajSon: M.length ? M[M.length - 1].id : '', push: b.pe ? pushListe_().some(x => x.e === String(b.pe)) : undefined }; }   /* bildirim: 🔔 düğmesinin sayısı · mesaj: okuyucuların okunmamış mesajları, mesajK: yazanlar · gorev: talimat düğmesinin sayısı (Claude'dan gelen 📌) */
     if (b.op === 'talepListe' && b.arsiv) {   /* Daha eski bildirimler: 1 = en yeni arşiv */
       const n = arsivSay_() - Math.floor(+b.arsiv) + 1; if (!(n >= 1)) return { liste: [], eski: false };
       const f = dosya_('dosya_talep_arsiv_' + n, arsivAd_(n));
       return { liste: f ? JSON.parse(f.getBlob().getDataAsString('UTF-8')) : [], eski: n > 1 };
     }
+    if (b.op === 'talepListe' && b.talimat) return { tl: talimatOku_().map(x => ({ t: x.t, m: x.m, y: x.y, d: x.d, dt: x.dt, is: x.is })) };
     if (b.op === 'talepListe' && b.kullanan) return { kullanan: kullanan_() };
     if (b.op === 'talepListe') return { liste: bilgiListe_(), eski: arsivSay_() > 0 };
     return IC.kilitle_(() => {
