@@ -1,6 +1,6 @@
 /* Hatim Panoları – okurken kendi sesini kaydetme (2026-12-29, kullanıcı istedi: okuyanlar seslerini kaydedip WhatsApp'tan ona göndersin).
    Risale (risale-oku) ve Kur'an, Hizb, Tesbihat (kuran-oku) sayfalarında, ekrana dokununca alttan çıkan şeritteki mikrofon düğmesi.
-   Kayıt sürerken sayfa çevrilir, kaydırılır; altta küçük çubuk (süre, duraklat, bitir) durur. Bitince:
+   Kayıt sürerken sayfa çevrilir, kaydırılır; altta ekran boyunca bir şerit (süre, duraklat / devam et, bitir) durur. Bitince:
    "Yöneticiye gönder" (yalnız yöneticinin Gençler listesindekiler görür: gencMi): uygulamanın içinden, parça parça sunucuya yüklenir (Hatimyeral: duyuruSes_), yönetici Mesajlar'da dinler (yazismalar.js); önce bunun söylendiği onay ekranı çıkar.
    "Paylaş" (herkes): telefonun paylaşma ekranı açılır, uygulama ve kişi orada seçilir (web sayfası dosyayı belli bir kişiye kendisi gönderemez).
    Kişi göndermeden ses hiçbir yere gitmez: yalnız bu telefonda (IndexedDB "hp-ses-kayit") durur. Saniye saniye yazıldığı için sayfa kapansa da
@@ -84,7 +84,7 @@
   function kacEski() { return eski().length + (d && d.bitti && d.sn >= 4 ? 1 : 0); }
   /* yeni kayıt başlarken birkaç saniye görünür: öncekiler oradan açılır; az önce başlayan kayıt bırakılır */
   function eskiHaber() {
-    if (!cub || !gecti && !kacEski()) return; var e = cub.querySelector(".yz"); e.innerHTML = 'Yeni kayıt başladı <button type="button" class="ec">Önceki kayıtlar</button>'; e.hidden = false; cub.style.opacity = 1; clearTimeout(haberZ); haberZ = setTimeout(function () { e.hidden = true; if (cub) cub.style.opacity = ""; }, 8000);
+    if (!cub || !gecti && !kacEski()) return; var e = cub.querySelector(".yz"); e.innerHTML = 'Yeni kayıt başladı <button type="button" class="ec">Önceki kayıtlar</button>'; e.hidden = false; clearTimeout(haberZ); haberZ = setTimeout(function () { e.hidden = true; }, 8000);
     e.querySelector(".ec").onclick = function () { var p = durum === "kay" ? parcaKapat() : Promise.resolve(); durum = ""; ciz(); p.then(function () { birak(); if (kon) { var k = kon; kon = null; if (k.h) k.h.kapat(); } sil().then(eskiler); }); };
   }
 
@@ -225,10 +225,10 @@
   /* ---------- kayıt sürerken alttaki çubuk ---------- */
   function ciz() {
     var var_ = !!durum; document.documentElement.classList.toggle("skA", var_);
-    if (!var_) { if (cub) { cub.remove(); cub = null; } return; }
+    if (!var_) { if (cub) { cub.remove(); cub = null; altOlc(); } return; }
     if (!cub) {
       cub = document.createElement("div"); cub.id = "sesKay"; cub.setAttribute("role", "group"); cub.setAttribute("aria-label", "Ses kaydı");
-      cub.innerHTML = '<div class="yz" role="status" hidden></div><div class="sr"><i></i><time>0:00</time><span></span><button type="button" class="du"></button><button type="button" class="bi" aria-label="Kaydı bitir">' + BITIR + "<b>Bitir</b></button></div>";
+      cub.innerHTML = '<div class="yz" role="status" hidden></div><div class="sr"><i></i><div class="sz"><time>0:00</time><span></span></div><button type="button" class="du"></button><button type="button" class="bi" aria-label="Kaydı bitir">' + BITIR + "<b>Bitir</b></button></div>";
       cub.querySelector(".du").onclick = function () { if (durum === "kay") duraklat(); else if (durum === "dur") devam(); };
       cub.querySelector(".bi").onclick = function () { if (durum !== "ac") bitir(); };
       /* çubuğa dokunmak sayfayı çevirmesin */
@@ -237,8 +237,20 @@
     }
     var k = durum === "kay", b = cub.querySelector(".du"); cub.className = durum + (d && d.sade ? " sd" : "");
     cub.querySelector("time").textContent = dk(d ? d.sn : 0); cub.querySelector("span").textContent = k ? "" : durum === "ac" ? "Açılıyor…" : "Duraklatıldı";
-    b.innerHTML = durum === "dur" ? MIK : DUR; b.setAttribute("aria-label", durum === "dur" ? "Kayda devam et" : "Duraklat");
+    b.innerHTML = durum === "dur" ? MIK + "<b>Devam et</b>" : DUR + "<b>Duraklat</b>"; b.setAttribute("aria-label", durum === "dur" ? "Kayda devam et" : "Duraklat");
+    altOlc();
   }
+  /* Şerit ekranın altını boydan boya kaplar; arkasında yazı kalmasın (01.01.2027, kullanıcı istedi: "satır yazılarını kapatıyor").
+     Kaplanan boy (px) okuma sayfasına alt() ile verilir: satırlar, sayfa çevirme ve tam sayfa ona göre ölçülür (ekB, koAltDegis).
+     Başta birkaç saniye çıkan "Yeni kayıt başladı" satırı sayılmaz. */
+  var altB = 0, altE = null;
+  function altOlc() {
+    var h = cub ? Math.ceil(cub.querySelector(".sr").getBoundingClientRect().height) + 2 : 0, kok = document.documentElement; if (h === altB) return; altB = h;
+    kok.classList.toggle("skB", h > 0); kok.style.setProperty("--skB", h + "px");
+    if (!altE) { altE = document.createElement("div"); altE.style.cssText = "height:var(--skB);pointer-events:none"; document.body.appendChild(altE); }   /* metnin sonu da şeridin üstüne çıkabilsin */
+    altE.style.display = h ? "" : "none"; if (window.koAltDegis) koAltDegis();
+  }
+  addEventListener("resize", altOlc);
 
   /* ---------- pencereler ---------- */
   function perde(ic) {
@@ -453,13 +465,13 @@
   function kur() {
     var st = document.createElement("style");
     st.textContent = "@media(max-width:379px){#okKon .dnB:not([hidden])~button{padding-left:6px;padding-right:6px}}@media(max-width:359px){#okKon .dnB:not([hidden])~button.skB{width:30px;min-width:30px}}#okKon button.skB{flex:none;display:grid;place-items:center;padding:0!important;width:38px;min-width:34px;position:relative}#okKon .skB svg{width:20px;height:20px}#okKon.akar button.skB,html.skA #okKon button.skB{display:none}" +
-      "#sesKay{--z:#fbf0d6;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:19;box-sizing:border-box;width:max-content;max-width:calc(100vw - 20px);border-radius:26px;border:1.5px solid #d9ad3f;background:var(--z);color:#245e4a;box-shadow:0 4px 16px rgba(0,0,0,.28);font:700 1rem/1.3 system-ui,sans-serif;direction:ltr;transition:bottom .25s}" +
-      ":root[data-theme=dark] #sesKay{--z:#36493a;color:#f3e3b5}#okKon.acik~#sesKay{bottom:calc(66px + env(safe-area-inset-bottom))}html.sesA #sesKay{bottom:calc(92px + env(safe-area-inset-bottom))}" +
-      "#sesKay .sr{display:flex;align-items:center;gap:8px;padding:5px 5px 5px 16px}#sesKay i{flex:none;width:13px;height:13px;border-radius:50%;background:#9a9a8c}#sesKay.kay i{background:#d23b30;box-shadow:0 0 0 calc(var(--v,0)*7px) rgba(210,59,48,.28)}#sesKay time{font-variant-numeric:tabular-nums;min-width:2.6em}#sesKay span{font-weight:600;font-size:.88rem}#sesKay span:empty{display:none}" +
-      "#sesKay button{display:flex;align-items:center;justify-content:center;gap:5px;height:44px;min-width:44px;padding:0;border:0;border-radius:22px;background:rgba(36,94,74,.13);color:inherit;font:inherit;cursor:pointer}:root[data-theme=dark] #sesKay button{background:rgba(255,255,255,.14)}#sesKay .bi{padding:0 15px 0 11px;background:#c9a24a!important;color:#1d2a24}#sesKay.ac button{opacity:.5}" +
-      "#sesKay .yz{padding:9px 16px 3px;max-width:320px;font-weight:600;font-size:.88rem}" +
-      "html.oto #sesKay.kay{left:auto;right:calc(10px + env(safe-area-inset-right));transform:none;opacity:.85}html.oto:not(.kmA) #sesKay.kay:not(.sd) .bi{display:none}#sesKay .bi svg{flex:none}html.oto #sesKay.kay .sr{padding:3px 3px 3px 12px}html.oto #sesKay.kay .du{height:36px;min-width:36px}" +   /* ekran sadeleşince yalnız süre ve duraklat */
-      "#sesKay .ec{display:inline-flex!important;height:38px!important;margin:4px 0 2px 6px;padding:0 13px!important;vertical-align:middle}.skP .esk{margin-top:10px!important}.skP .es{list-style:none;margin:0 0 10px;padding:0}.skP .es li{display:flex;gap:7px;margin:0 0 8px}.skP .es button{min-height:58px;border:1.5px solid #d9ad3f;border-radius:14px;background:var(--dB);color:var(--dY);cursor:pointer;font:700 1rem/1.3 system-ui,sans-serif}.skP .es [data-a]{flex:1;min-width:0;padding:8px 13px;text-align:left}.skP .es small{display:block;margin-top:2px;font-weight:600;font-size:.84rem;opacity:.85}.skP .es .si{flex:0 0 58px;display:grid;place-items:center;padding:0}html.skA .ipucu{bottom:calc(128px + env(safe-area-inset-bottom))}@media print{#sesKay{display:none}}" +
+      "#sesKay{--z:#fbf0d6;position:fixed;left:0;right:0;bottom:0;z-index:19;box-sizing:border-box;border-top:2px solid #d9ad3f;background:var(--z);color:#245e4a;box-shadow:0 -3px 12px rgba(0,0,0,.2);font:700 1rem/1.3 system-ui,sans-serif;direction:ltr}:root[data-theme=dark] #sesKay{--z:#36493a;color:#f3e3b5}" +
+      /* alttaki öbür düğmeler şeridin üstüne çıkar */
+      "html.skB #okKon,html.skB #dinle,html.skB #hizipler,html.skB #okdYuzen,html.skB #ezL{bottom:calc(var(--skB) + 10px)}html.skB #okKon.acik~#ezL{bottom:calc(var(--skB) + 66px)}html.skB #odG{bottom:calc(var(--skB) + 12px)}html.skB #okKon.acik~#odG,html.skB #okuHaber,html.skB body>.devam,html.skB #skIp{bottom:calc(var(--skB) + 66px)}html.skA .ipucu{bottom:calc(128px + env(safe-area-inset-bottom))}html.skA.skB .ipucu{bottom:calc(var(--skB) + 72px)}" +
+      "#sesKay .sr{display:flex;align-items:center;gap:8px;max-width:560px;margin:0 auto;padding:5px calc(10px + env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left))}#sesKay i{flex:none;width:13px;height:13px;border-radius:50%;background:#9a9a8c}#sesKay.kay i{background:#d23b30;box-shadow:0 0 0 calc(var(--v,0)*7px) rgba(210,59,48,.28)}#sesKay .sz{flex:1;min-width:0;line-height:1.15}#sesKay time{display:block;font-variant-numeric:tabular-nums}#sesKay span{display:block;font-weight:600;font-size:.76rem;white-space:nowrap}#sesKay span:empty{display:none}" +
+      "#sesKay button{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;height:44px;min-width:44px;padding:0 14px 0 10px;border:2px solid #245e4a;border-radius:14px;background:#fff;color:#245e4a;font:inherit;font-size:.96rem;white-space:nowrap;cursor:pointer;box-shadow:0 2px 0 rgba(36,94,74,.45)}#sesKay button:active{transform:translateY(2px);box-shadow:none}:root[data-theme=dark] #sesKay button{border-color:#d9ad3f;background:#22332a;color:#f3e3b5}#sesKay.dur .du{background:#245e4a!important;color:#fff!important}#sesKay .bi{background:#c9a24a!important;border-color:#a9802a!important;color:#1d2a24!important;box-shadow:0 2px 0 rgba(120,86,20,.55)}#sesKay.ac button{opacity:.5}#sesKay svg{flex:none}@media(max-width:339px){#sesKay button svg{display:none}#sesKay button{padding:0 10px}}" +
+      "#sesKay .yz{max-width:560px;box-sizing:border-box;margin:0 auto;padding:9px 16px 3px;font-weight:600;font-size:.88rem;text-align:center}" +
+      "#sesKay .ec{display:inline-flex!important;height:38px!important;margin:4px 0 2px 6px;padding:0 13px!important;vertical-align:middle}.skP .esk{margin-top:10px!important}.skP .es{list-style:none;margin:0 0 10px;padding:0}.skP .es li{display:flex;gap:7px;margin:0 0 8px}.skP .es button{min-height:58px;border:1.5px solid #d9ad3f;border-radius:14px;background:var(--dB);color:var(--dY);cursor:pointer;font:700 1rem/1.3 system-ui,sans-serif}.skP .es [data-a]{flex:1;min-width:0;padding:8px 13px;text-align:left}.skP .es small{display:block;margin-top:2px;font-weight:600;font-size:.84rem;opacity:.85}.skP .es .si{flex:0 0 58px;display:grid;place-items:center;padding:0}@media print{#sesKay{display:none}}" +
       "#skIp{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:31;box-sizing:border-box;width:max-content;max-width:calc(100vw - 32px);padding:12px 16px;border-radius:16px;background:#fbf0d6;color:#245e4a;border:1.5px solid #d9ad3f;font:600 .95rem/1.35 system-ui,sans-serif;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.28)}" +
       ".skP .kutu{position:relative;font-family:system-ui,sans-serif;border-top:2px solid #d9ad3f}.skP h3{margin:4px 44px 12px;font-weight:800;text-align:center}.skP p{margin:0 4px 10px;line-height:1.45;text-align:center}.skP .kp{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:42px;height:42px;padding:0;border:1.5px solid var(--line);border-radius:50%;background:var(--card);color:inherit;cursor:pointer}.skP .kp svg{width:18px;height:18px}.skP audio{display:none}" +
       ".skP .md{display:grid;place-items:center;width:68px;height:68px;margin:6px auto 12px;border:2px solid #d9ad3f;border-radius:50%;background:var(--dB);color:var(--dY)}.skP .md svg{width:32px;height:32px}" +
@@ -477,6 +489,6 @@
     if (window.HPSes && destek) HPSes.al().addEventListener("play", function () { if (durum === "kay") duraklat("Sesli okuma başladı, kaydınız duraklatıldı."); });
   }
   addEventListener("pagehide", function () { if (durum === "kay") duraklat(); });
-  window.HPSesKayit = { sor: post, kim: BEN, sade: destek ? sade : null, yan: yan, goster: goster, bas: bas, kay: function () { return durum === "kay"; }, acik: function () { return !!durum || gidiyor || !!(window.HPEzber && HPEzber.acik()); } };
+  window.HPSesKayit = { sor: post, kim: BEN, sade: destek ? sade : null, yan: yan, goster: goster, bas: bas, kay: function () { return durum === "kay"; }, alt: function () { return altB; }, acik: function () { return !!durum || gidiyor || !!(window.HPEzber && HPEzber.acik()); } };
   if (document.getElementById("okKon")) kur(); else document.addEventListener("DOMContentLoaded", kur);
 })();
