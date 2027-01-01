@@ -1,4 +1,5 @@
-[{"t":"2027-01-02T01:00","y":"Okuyuş sonucu, uygulamadan çıkıp dönünce yeniden hazırlanmadan açılır; “Okurken yanlışı büyük göster” kutucuğu kalktı","git":"kuran-oku/?iz=serbest"},
+[{"t":"2027-01-02T01:11","y":"Uygulamayı geliştirmek için isimsiz kullanım sayıları tutuluyor (Ayarlar'dan kapatılabilir)","git":"oku/#git=ayarlar"},
+{"t":"2027-01-02T01:00","y":"Okuyuş sonucu, uygulamadan çıkıp dönünce yeniden hazırlanmadan açılır; “Okurken yanlışı büyük göster” kutucuğu kalktı","git":"kuran-oku/?iz=serbest"},
 {"t": "2027-01-02T00:50", "y": "Kontrol modu: sesli anlatımdan sonra sayfadaki işaretler artık silinmiyor", "git": "kuran-oku/?iz=serbest"},
 {"t": "2027-01-02T00:33", "y": "Okuyuş raporu: okurken dönüp düzelttiğiniz yerler ayrıca görünüyor", "git": "oku/#git=okuyusum"},
 {"t": "2027-01-02T00:19", "y": "Okurken çıkan kutu nasıl okunacağını kısaca söylüyor: \"Cezimli oku\", \"Ötreli oku\", \"Kısa oku\"", "git": "kuran-oku/?iz=serbest"},
