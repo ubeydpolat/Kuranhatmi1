@@ -3,13 +3,13 @@
    dinler; onun için yanlışı kelime biter bitmez söyler.
    Yanlış sayılan (bip): yanlış kelime, atlanan kelime ya da ayet, başka ayete geçme, bir harfi ya da harekesi değişmiş kelime (mana). Dönüp tekrar okumak, kelimenin ortasında durmak yanlış değildir.
    Öbür farklar (yakın sesli harfler, uzatma, tecvid) sessizce toplanır. Her karar, aynı yer biraz ağırlaştırılıp ikinci kez dinlenerek kesinleşir.
-   Okuyuş (us, 31.12.2026, kullanıcı istedi): "t" tertil: mahreç, uzatma ve tecvid hatasında da bip çalar (kelimede bir kez) · "s" seri: uzatma, idgam ve öbür tecvid hiç söylenmez · "m" temel: harf, hareke, belirgin mahreç ve uzatma; tecvid söylenmez.
+   Okuyuş (us, 31.12.2026, kullanıcı istedi): "t" tertil: mahreç, uzatma ve tecvid hatasında da bip çalar (kelimede bir kez) · "s" seri: uzatma, idgam ve öbür tecvid hiç söylenmez · "m" tecvidsiz: seri gibi, mahreçte de yalnız belirgin fark (1.1.2027, kullanıcı onayladı).
    ts (31.12.2026, kullanıcı istedi: "tecvid hatalarını sonra göster"): tertilde bu hatalar bip çalmaz, { tecvid: { yer: [farklar] }, ses } diye sessizce gelir; ölçüsü bipinkiyle aynıdır. { bit: 1 }: son okunan yere ve bekleyenlere de bakılır, sonra { bitti: 1 }
    Gelen: { kur: { us: okuyuş, p: ses kapısı, hz, sus: kaç saniye susunca hatırlatılsın (0 hiç), bas: "2:255" | "" ekrandan bul, ek: [ilk, son ayet] ekrandaki } } · { ayc: ayetler } · { dinle: 1 | 0 } uygulama ses çalarken 0 · { sus: sn }
           · { tur: { bas, us, sus }, ayc } Ezber modu (oku/ezberle.js): yalnız verilen ayetler için takip baştan başlar, yer bellidir; hepsi okununca pos boş gelir
    Giden: { in } iniyor · { hazir } · { ok: ["2:255/0", …] okunan kelimeler, pos: sıradaki } · { yanlis: { k: kelime, tur: "yanlis" | "atla" | "harf", n: kaçıncı kez, son: atlananın sonu, h, H: o kelimenin bütün harf hataları, ses: kişinin okuduğu, 16 kHz Int16 | null } } · { hatirlat: { k, n } }
           · { goster: [kelimeler] } yazısı açılsın, ayrıntısı daha dinleniyor · { gec: k } üç kez olmayan kelime geçilir · { sessiz: { k: [hata] }, ses: { k: kişinin okuduğu } } · { yok: 1 } okunan yer bulunamadı · { hata } */
-if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.js?v=20270101rb");
+if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.js?v=20270101s2");
 (function (G) {
   "use strict";
   var C = typeof module !== "undefined" && module.exports ? require("./cekirdek.js") : G.HPOkuyus, HZ = 16000, KR = 160;
@@ -70,7 +70,7 @@ if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.j
     return /^i(hfa|klab)$/.test(h.tur) && !h.du ? 18 : 6;
   }
   /* bu okuyuşta sonda gösterilecek fark mı; bag: iki kelimenin arasındaki şedde idgamdır */
-  function gorunur(h, us) { return h.sv === 1 || us === "t" || !(h.sv === 4 || h.tur === "sedde" && h.bag || us === "s" && h.sv === 3 || us === "m" && h.sv === 2 && h.tur === "harf" && h.f < 12); }
+  function gorunur(h, us) { return h.sv === 1 || us === "t" || !(h.sv === 4 || h.tur === "sedde" && h.bag || h.sv === 3 || us === "m" && h.sv === 2 && h.tur === "harf" && h.f < 12); }
   function bedel(a, b) { if (!a.u !== !b.u) return 9; if (a.h === b.h) return a.u && (a.n > 1) !== (b.n > 1) ? .15 : 0; return a.u ? .6 : YAK[a.h + b.h] ? .5 : 1.1; }
   var EUZU = ["ءَعُۥۥذُ", "بِللَااهِ", "مِنَ", "ششَيطَاانِ", "ررَجِۦۦم"], BESM = ["بِسمِ", "للَااهِ", "ررَحمَاانِ", "ررَحِۦۦم"];
 
