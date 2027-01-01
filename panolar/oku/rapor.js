@@ -61,7 +61,7 @@
   function usK(r) { return r.us || (r.m === "k" ? tecvid() ? "t" : "m" : ""); }
   /* u: hangi usule göre bakılacağı, yoksa okunan usul (1.1.2027, kullanıcı istedi: aynı okuyuş üç usule göre de görülsün) */
   function tecK(r, u) { return r.m !== "k" || (u || usK(r)) === "t"; }   /* Kontrol modunda tecvid yalnız tertilde sayılır */
-  function uyari(r, u) { u = u || usK(r); return r.h.filter(function (h) { return h[5] !== "y" && (r.uh ? h[6].indexOf(u) >= 0 : h[0] !== 4 || tecK(r, u)); }); }
+  function uyari(r, u) { u = u || usK(r); return r.h.filter(function (h) { return h[5] !== "y" && (r.uh && h[6] != null ? h[6].indexOf(u) >= 0 : h[0] !== 4 || tecK(r, u)); }); }
   function olur(r, u) { return !u || r.uh || usK(r) === u; }   /* eski raporda yalnız okunan usulün uyarıları vardır */
   function yerSay(H) { var Y = {}; H.forEach(function (h) { Y[h[3]] = 1; }); return Object.keys(Y).length; }
   function sf(r) { return r.n / SAYFA; }
