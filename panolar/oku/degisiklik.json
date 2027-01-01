@@ -1,4 +1,4 @@
-[
+[{"t":"2027-01-01T23:34","y":"Hafızlık bölümü ana ekrana eklenebiliyor","git":"sinif/"},
 {"t": "2027-01-01T23:32", "y": "Besmeleli açılış ekranı yazı okunacak kadar daha uzun duruyor", "git": "oku/?acilis=1"},
 {"t": "2027-01-01T23:21", "y": "Hafızlık bölümünde hocanın ders çizelgesi, yoklama listesi ve ezber haritası", "git": "sinif/"},
 {"t": "2027-01-01T23:15", "y": "Besmeleli açılış ekranı uygulama her açıldığında çıkıyor", "git": "oku/?acilis=1"},
