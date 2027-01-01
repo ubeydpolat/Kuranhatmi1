@@ -22,19 +22,24 @@
 
   /* ---------- Kur'an: cüz ve sûre listesi ---------- */
   function kuran() {
-    return Promise.all([getir("kuran-oku/veri/cuz-sayfa.json"), getir("kuran-oku/veri/sure-bilgi.json")]).then(function (v) {
-      var say = {}, sira = {}; v[1].forEach(function (s) { say[s[4]] = (say[s[4]] || 0) + 1; });
-      var S = v[1].map(function (s) { var i = sira[s[4]] || 0; sira[s[4]] = i + 1; return { a: s[4] + i / say[s[4]], ad: s[1], no: s[0], p: s[4] }; });
-      /* sayfalar sûre adıyla; bir sayfada birkaç sûre başlıyorsa her biri ayrı satır. no: o sayfada başlayan sûre (gidince başlığı açılır) */
-      var KS = [], ad = "", i = 0;
-      for (var p = 1; p <= 604; p++) {
-        if (!S[i] || S[i].p !== p) KS.push({ a: p, ad: "Sayfa " + p + " · " + ad });
-        for (; S[i] && S[i].p === p; i++) { ad = S[i].ad; KS.push({ a: S[i].a, ad: "Sayfa " + p + " · " + ad, no: S[i].no }); }
-      }
+    return Promise.all([getir("kuran-oku/veri/cuz-sayfa.json"), getir("kuran-oku/veri/sure-bilgi.json"), getir("kuran-oku/veri/sayfa-ayet.json")]).then(function (v) {
+      /* KS: sayfalar sûre adıyla; bir sayfada birkaç sûre varsa (öncekinin sonu, yeni başlayanlar) her biri ayrı satırdır ve sayfayı eşit bölüşür (a: 106, 106.5).
+         no: o satırda başlayan sûre (gidince başlığı açılır). AY[sûre]: ayetleri; a'ları satırın içinde sırayla durur (kod/sayfa-ayet.js: her sayfanın ilk ayeti) */
+      var KS = [], S = [], AY = [], B = v[1], F = v[2];
+      F.forEach(function (f, i) {
+        var p = i + 1, y = F[i + 1] || [115, 1], R = [], s, n;
+        for (s = f[0], n = f[1]; s < y[0] || s === y[0] && n < y[1]; s++, n = 1) R.push([s, n, s === y[0] ? y[1] - 1 : B[s - 1][3]]);
+        R.forEach(function (r, j) {
+          var b = B[r[0] - 1], a = p + j / R.length, w = 1 / R.length / (r[2] - r[1] + 1), L = AY[r[0]] = AY[r[0]] || [];
+          KS.push(r[1] === 1 ? { a: a, ad: "Sayfa " + p + " · " + b[1], no: r[0] } : { a: a, ad: "Sayfa " + p + " · " + b[1] });
+          if (r[1] === 1) S.push({ a: a, ad: b[1], no: r[0] });
+          for (n = r[1]; n <= r[2]; n++) L.push({ a: a + (n - r[1]) * w, ad: n + ". ayet", tam: b[1] + " " + n + ". ayet", no: r[0], ay: n, bas: !j && n === r[1] });   /* bas: sayfanın ilk ayeti */
+        });
+      });
       var KL = v[0].map(function (c, i) { return { a: c[0], ad: (i + 1) + ". Cüz", alt: [0, 1, 2, 3].map(function (h) { return { a: c[0] + 5 * h, ad: (h + 1) + ". Hizip" }; }) }; });
-      /* harf sırasıyla: kullanıcı istedi, aranan sûre adından kolay bulunur (b: bittiği yer) */
-      var SL = S.map(function (s, i) { return { a: s.a, b: S[i + 1] ? S[i + 1].a : Infinity, ad: s.ad, no: s.no }; }).sort(function (x, y) { return x.ad.localeCompare(y.ad, "tr", { ignorePunctuation: true }); });
-      return { K: [{ ad: "Cüz", L: KL }, { ad: "Sûre", L: SL }], S: KS, cuz: function (p) { return KL.reduce(function (n, c, i) { return c.a <= p ? i + 1 : n; }, 1); } };
+      /* harf sırasıyla: kullanıcı istedi, aranan sûre adından kolay bulunur (b: bittiği yer). Altında ayetleri (02.01.2027, kullanıcı istedi) */
+      var SL = S.map(function (s, i) { return { a: s.a, b: S[i + 1] ? S[i + 1].a : Infinity, ad: s.ad, no: s.no, alt: AY[s.no] }; }).sort(function (x, y) { return x.ad.localeCompare(y.ad, "tr", { ignorePunctuation: true }); });
+      return { K: [{ ad: "Cüz", L: KL }, { ad: "Sûre", L: SL }], S: KS, yer: function (v) { var L = AY[Math.floor(v / 1000)], y = L && L[Math.max(1, Math.floor(v % 1000)) - 1]; return y && y.a; }, cuz: function (p) { return KL.reduce(function (n, c, i) { return c.a <= p ? i + 1 : n; }, 1); } };
     });
   }
   /* ---------- öbür kitaplar: bolum-liste.json → { L: [[a, ad, alt, ix, off, len]], S: [[ilk, son, ön yazı, fark]], P: [[adres, başladığı a]] } ---------- */
@@ -64,15 +69,17 @@
   function kuranOn(x, s, b) {
     var p = Math.floor(s.a), no = s.no || b && b.no, c = x.cuz(p);
     return getir("kuran-oku/veri/" + (c < 10 ? "0" : "") + c + ".json").then(function (L) {
-      var r = no && L.filter(function (a) { return a[0] === no && a[1] === 1; })[0] || L.filter(function (a) { return a[2] === p; })[0]; return r ? kirp(r[4]) : "";
+      var r = b && b.ay && L.filter(function (a) { return a[0] === b.no && a[1] === b.ay; })[0] || no && L.filter(function (a) { return a[0] === no && a[1] === 1; })[0] || L.filter(function (a) { return a[2] === p; })[0]; return r ? kirp(r[4]) : "";
     });
   }
   /* Hizbü'l-Hakaik, Hizbü'l-Kur'an, Tesbihat: bolum-on.json (kod/bolum-liste.js) */
   function evradOn(kod, s, b) { return getir("oku/bolum-on.json?v=" + SURUM).then(function (j) { return j[kod][b && j[kod][b.a] ? b.a : s.a] || ""; }); }
   var SURUM = "20270101b";
+  /* gidilecek ayet (sûre x 1000 + ayet; sûrenin başı: sûre x 1000); sayfanın başıysa 0 */
+  function ayetYeri(s, b) { return b && b.ay > 1 ? b.bas ? 0 : b.no * 1000 + b.ay : (s.no || b && b.no || 0) * 1000; }
   function adres(kod, x, s, b, don) {
     var g = don ? "&geri=" + encodeURIComponent(don) : "", p = s && Math.floor(s.a);
-    if (kod === "kuran") { var no = s && (s.no || b && b.no), c = s && x.cuz(p); return T + "kuran-oku/?iz=serbest" + (s ? "&c=" + c + (no ? "&ay=" + no * 1000 : "&s=" + p) : "") + g; }
+    if (kod === "kuran") { var no = s && ayetYeri(s, b), c = s && x.cuz(p); return T + "kuran-oku/?iz=serbest" + (s ? "&c=" + c + (no ? "&ay=" + no : "&s=" + p) : "") + g; }
     if (x && x.P) { var i = x.P.reduce(function (n, y, j) { return !s || y[1] <= p ? (s || !j ? j : n) : n; }, 0), t = kod === "tesbihat" ? Math.floor(x.P[i][1] / 1000) * 1000 : 0; return T + "kuran-oku/?iz=serbest&" + x.P[i][0] + (s ? "&s=" + (p - t) : "") + g; }
     if (EV[kod]) return T + "kuran-oku/?iz=serbest&" + { hizb: "hz=1&tum=1", hizbk: "hk=1&hkp=30", tesbihat: "ts=sabah" }[kod] + g;
     return T + "risale-oku/?k=" + kod + (s ? "&s=" + s.a + (b && b.y ? "&ix=" + b.y.ix + "&off=" + b.y.off + "&len=" + b.y.len + "&yn=1" : "") : "") + g;
@@ -99,5 +106,5 @@
       }).catch(function () { return i === ben && o.su(null) || { K: [], S: [], v: 0, git: function () { o.gec(adres(k, null, null, null, o.don)); } }; });
     } });
   }
-  window.HPKitap = { ac: ac, adres: adres, parca: parca, kitaplar: kitaplar, risaleOn: risaleOn };
+  window.HPKitap = { ac: ac, ayetYeri: ayetYeri, adres: adres, parca: parca, kitaplar: kitaplar, risaleOn: risaleOn };
 })();
