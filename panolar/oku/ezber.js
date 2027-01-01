@@ -20,7 +20,7 @@
   function yerMi(no) { if (EV) { evHaz(); return !!evN[no]; } return no % 1 === 0 && no % 1000 >= 1; }
   function yerAd(no) { return (EV || koAyet).ad(no); }
   function kaynak() { var L = EV ? EV.yerler() : [{ v: 1 }], a = L.some(function (u) { return u.v; }), n = EV && EV.ses; return a && n ? "Husarî, Nur Penceresi" : a ? "Husarî (quran.com)" : n ? "Nur Penceresi" : ""; }
-  var KOK = new URL("./", document.currentScript.src).href, V = "20270101t1", OV = "20270101t1", kok = document.documentElement;
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270101u1", OV = "20270101u1", kok = document.documentElement;
   var al = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var destek = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioContext && window.AudioWorkletNode && window.Worker && window.CSS && CSS.highlights && window.Highlight);
   var simd = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };
@@ -71,7 +71,7 @@
     return L.map(function (m) {
       var b = '<button type="button" class="an ok kt" data-i="' + m.i + '">' + m.s + "<span>" + m.ad + "<small>" + m.alt + '</small></span><em class="bsl">Başla ›</em></button>'; if (!m.k) return b;
       return '<div class="md kt" data-k="' + m.k + '">' + b + '<div class="ok3" role="group" aria-label="' + m.ad + ': okuyuş">' + (m.k === "h" ? USUL : KUS).map(function (u) { return '<button type="button" data-u="' + u[0] + '">' + u[1].replace(/ (\(.*)/, " <i>$1</i>") + "</button>"; }).join("") + '</div><p class="ua" aria-live="polite"></p>' +
-        (m.k === "h" ? '<button type="button" class="hy" aria-expanded="false"><span></span><u>Değiştir</u></button><div class="hd" hidden>' + sureler() + '<label class="ts"><input type="checkbox"' + (tecSon() ? " checked" : "") + "><span>Tertil’de tecvid hatalarını sonra göster</span></label></div>" : "") + "</div>";
+        (m.k === "h" ? '<button type="button" class="hy" aria-expanded="false"><span></span><u>Değiştir</u></button><div class="hd" hidden>' + sureler() + '<label class="ts"><input type="checkbox"' + (tecSon() ? " checked" : "") + "><span>Tertil’de tecvid hatalarını sonra göster</span></label></div>" : '<label class="ts"><input type="checkbox"' + (al("hp_okuyus_kutu") === "0" ? "" : " checked") + "><span>Okurken yanlışı büyük göster</span></label>") + "</div>";
     }).join("");
   }
   function kareBagla(p, L) {
@@ -79,6 +79,7 @@
       [].forEach.call(p.querySelectorAll(".md"), function (d) { var hf = d.dataset.k === "h", u = (hf ? usul() || USUL[0] : kusul())[0]; [].forEach.call(d.querySelectorAll("[data-u]"), function (b) { b.setAttribute("aria-pressed", b.dataset.u === u); }); d.querySelector(".ua").textContent = hf ? usulAlt(USUL.filter(function (x) { return x[0] === u; })[0]) + "." : kusul()[2]; });
       if (h) h.querySelector(".hy span").textContent = susYazi(); };
     if (h) { sureBagla(h); h.querySelector(".ts input").onchange = function () { if (this.checked) koy("hp_ezber_tecvid", "son"); else try { localStorage.removeItem("hp_ezber_tecvid"); } catch (x) {} yaz(); }; }
+    var ku = p.querySelector('.md[data-k="k"] .ts input'); if (ku) ku.onchange = function () { koy("hp_okuyus_kutu", this.checked ? "1" : "0"); };   /* okuyus.js: kon */
     p.addEventListener("click", function (e) {
       var b = e.target.closest("button"), d = b && b.closest(".md"); if (!b) return;
       if (b.dataset.u) koy(d.dataset.k === "h" ? "hp_ezber_usul" : "hp_okuyus_usul", b.dataset.u);
