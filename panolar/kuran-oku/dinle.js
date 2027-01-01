@@ -6,7 +6,9 @@
    besmele satırı (…0.5) Fâtiha'nın ilk ayetinin kaydıyla okunur.
    Belîle'de her sûre tek kayıttır (sure: 1): kaydın adresi ve ayetlerin başlayıp bittiği anlar API'den sorulur (zaman), yalnız sayfa açıkken bellekte durur.
    Besmele ilk ayetin süresinin içindedir; besmele satırı ayrı durak sayılmaz, ilk ayetle birlikte renklenir.
-   Seçilen okuyuş: localStorage ko_hafiz ("tertil" | "muallim" | "belile"). Kur'an sayfasından çıkınca ses durur. */
+   Seçilen okuyuş: localStorage ko_hafiz ("tertil" | "muallim" | "belile"). Kur'an sayfasından çıkınca ses durur.
+   Çubuktaki durdur: ayetin sonuna en çok YAKIN saniye kaldıysa ayet bitince durur, sıradaki ayette bekler; ikinci dokunuş hemen durdurur (2027-01-01, kullanıcı istedi).
+   Kilit ekranındaki durdur hemen durur: kulaklık çıkınca telefon da onu çağırır, ses dışarıdan sürmesin. */
 (function () {
   "use strict";
   var A = window.koAyet; if (!A && !window.koEv || window.top !== window && !document.body) return;
@@ -19,7 +21,7 @@
   var al = function (k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
   var koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var okuyus = function () { return OKUYUS[al("ko_hafiz")] || OKUYUS.tertil; };
-  var a = null, on = null, cub = null, simdi = null, elle = 0, bek = 0, kare = 0, denendi = "", Z = null, istek = 0, son = 0;   /* Z: çalan sûrenin zamanları (yalnız sûre kaydında), son: ayet bitince durup atlamak için kurulan saat; simdi: çalan ayetin .ay parçası; denendi: adresi API'den yeniden sorulan kayıt */
+  var a = null, on = null, cub = null, simdi = null, elle = 0, bek = 0, kare = 0, denendi = "", biter = false, YAKIN = 10, Z = null, istek = 0, son = 0;   /* Z: çalan sûrenin zamanları (yalnız sûre kaydında), son: ayet bitince durup atlamak için kurulan saat; simdi: çalan ayetin .ay parçası; denendi: adresi API'den yeniden sorulan kayıt */
   var S = function (yol, dolu) { return '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" ' + (dolu ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"') + ">" + yol + "</svg>"; };
   var OYNAT = S('<path d="M7 4.5v15l12.5-7.5z"/>', 1), DUR = S('<path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/>', 1);
 
@@ -28,7 +30,7 @@
     ".ay.hfz{background:rgba(217,173,63,.34);border-radius:6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}.hk .hfz{background:none}:root[data-theme=dark] .ay.hfz{background:rgba(233,190,84,.3)}:root[data-theme=dark] .hk .hfz{background:none}" +
     "#dinle{--z:#fbf0d6;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:18;box-sizing:border-box;width:min(400px,calc(100vw - 20px));overflow:hidden;border-radius:18px;border:1.5px solid #d9ad3f;background:var(--z);color:var(--dY,#245e4a);box-shadow:0 4px 16px rgba(0,0,0,.35);touch-action:none;-webkit-user-select:none;user-select:none;direction:ltr}" +
     ":root[data-theme=dark] #dinle{--z:#36493a}#dinle .sr{display:flex;align-items:center;gap:0;padding:5px 5px}#dinle button{flex:none;display:grid;place-items:center;width:40px;height:42px;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}#dinle button:active{background:rgba(217,173,63,.3)}" +
-    "#dinle .oy{width:42px;background:#c9a24a;color:#1d2a24}#dinle .oy.bek{opacity:.55}#dinle .bl{flex:1;min-width:0;text-align:center;font:700 .92rem/1.25 system-ui,sans-serif;cursor:pointer}#dinle .bl span,#dinle .bl small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#dinle .bl small{font-weight:500;font-size:.7rem;opacity:.85}" +
+    "#dinle .oy{width:42px;background:#c9a24a;color:#1d2a24}#dinle .oy.bek{opacity:.55}#dinle .oy.bit{animation:dnBit 1.1s ease-in-out infinite}@keyframes dnBit{50%{opacity:.4}}#dinle .bl{flex:1;min-width:0;text-align:center;font:700 .92rem/1.25 system-ui,sans-serif;cursor:pointer}#dinle .bl span,#dinle .bl small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#dinle .bl small{font-weight:500;font-size:.7rem;opacity:.85}" +
     /* ekran sadeleşince (üst başlık gizlenince) yalnız durdur düğmesi kalır */
     "html.oto #dinle.cal{width:44px;left:auto;right:calc(12px + env(safe-area-inset-right));transform:none;border-radius:50%;opacity:.8}html.oto #dinle.cal .gz{display:none}html.oto #dinle.cal .sr{padding:4px}html.oto #dinle.cal .oy{width:36px;height:36px}" +
     "html.sesA #okKon,html.skA #okKon .dnB{display:none}html.sesA .ipucu{bottom:calc(80px + env(safe-area-inset-bottom))}@media print{#dinle{display:none}}";
@@ -67,6 +69,7 @@
     var r = aralik(); clearTimeout(son); if (!r || a.paused || a.seeking) return;
     var kalan = r[1] - a.currentTime, v = +simdi.dataset.v; if (!Z.T[v % 1000 + 1]) return;   /* sûrenin son ayeti: kayıt bitince geçilir */
     if (kalan > .02) { if (kalan < .5) son = setTimeout(sirala, kalan * 1000 / (a.playbackRate || 1)); return; }
+    if (biter) { dur(); ilerle(0, true); return; }
     var e = komsu(simdi, 1);
     if (e && +e.dataset.v === v + 1) { simdi = e; elde(); sirala(); }
     else if (e) ayet(e); else if (!(A.ekle && A.ekle())) { dur(); ilerle(99); }
@@ -101,7 +104,7 @@
     cub.onclick = function (e) {
       e.stopPropagation(); var b = e.target.closest("button"), d = b && b.dataset.d;
       if (!b) { if (e.target.closest(".bl")) { elle = 0; goster(); } }
-      else if (d === "oy") { if (a.paused) { elle = 0; surdur(); goster(); } else dur(); }
+      else if (d === "oy") { if (a.paused) { elle = 0; surdur(); goster(); } else bitirDur(); }
       else if (d === "x") kapat(); else if (d === "ay") ayar(); else atla(+d);
     };
     ["touchstart", "touchmove", "touchend", "pointerdown"].forEach(function (o) { cub.addEventListener(o, function (e) { e.stopPropagation(); }, { passive: true }); });   /* çubuğa dokunmak sayfayı çevirmesin */
@@ -110,7 +113,7 @@
   function yaz() {
     if (!cub) return; var c = !a.paused || !!bek, o = cub.querySelector(".oy");
     if (cub._c !== c) { cub._c = c; o.innerHTML = c ? DUR : OYNAT; o.setAttribute("aria-label", c ? "Durdur" : "Devam et"); cub.classList.toggle("cal", c); }
-    cub.querySelector(".bl small").textContent = okuyus().kisa + " · quran.com";
+    o.classList.toggle("bit", biter); cub.querySelector(".bl small").textContent = biter ? "Ayet bitince duracak" : okuyus().kisa + " · quran.com";
     if (simdi) cub.querySelector(".bl span").textContent = +simdi.dataset.v % 1 ? "Besmele" : A.ad(+simdi.dataset.v);
   }
   function ayar() {
@@ -132,7 +135,7 @@
     a.addEventListener("waiting", function () { if (cub) cub.querySelector(".oy").classList.add("bek"); });
     ["playing", "pause"].forEach(function (o) { a.addEventListener(o, function () { if (cub) cub.querySelector(".oy").classList.remove("bek"); }); });
     a.addEventListener("timeupdate", function () { if (!a.paused && Date.now() - kare > 700) { kare = Date.now(); goster(); } sirala(); });
-    a.addEventListener("ended", function () { ilerle(0); });
+    a.addEventListener("ended", function () { var d = biter; biter = false; ilerle(0, d); });
     a.addEventListener("error", function () { if (cub && simdi && a.getAttribute("src")) bozuk(); });
     addEventListener("pagehide", function () { if (cub) dur(); });
     /* ses kaydı başlayınca hafızın sesi kayda karışmasın */
@@ -149,13 +152,20 @@
       a.src = denendi = y; oynat();
     }).catch(function () { if (a.src === u && cub) yok(); });
   }
-  function oynat() { var p = a.play(); if (p) p.catch(function (e) { if (e && e.name === "NotAllowedError" && window.koIpucu) koIpucu("Başlatmak için ▶ düğmesine dokunun"); yaz(); }); }
+  function oynat() { biter = false; var p = a.play(); if (p) p.catch(function (e) { if (e && e.name === "NotAllowedError" && window.koIpucu) koIpucu("Başlatmak için ▶ düğmesine dokunun"); yaz(); }); }
   function surdur() { if (kayitta()) return; if (a.error || !a.getAttribute("src")) ayet(simdi); else oynat(); }
-  function dur() { clearTimeout(bek); clearTimeout(son); bek = 0; istek++; a.pause(); yaz(); }
+  /* ayetin sonu yakınsa bitince durur; değilse, ses beklemedeyse ya da yeniden dokunulduysa hemen */
+  function bitirDur() {
+    var r = aralik(), k = (r ? r[1] : a.duration) - a.currentTime;
+    if (biter || bek || a.seeking || a.readyState < 3 || !(k <= YAKIN)) { dur(); return; }
+    biter = true; yaz();
+    if (!al("ko_bitir_ip") && window.koIpucu) { koy("ko_bitir_ip", "1"); koIpucu("Ayet bitince duracak. Hemen durması için yine dokunun."); }
+  }
+  function dur() { clearTimeout(bek); clearTimeout(son); bek = 0; biter = false; istek++; a.pause(); yaz(); }
   function kayitta() { if (!document.documentElement.classList.contains("skA")) return false; if (window.koIpucu) koIpucu("Önce ses kaydını bitirin"); return true; }
   /* e ayetini çalar; dursun: yalnız yer değişir */
   function ayet(e, dursun) {
-    var o = okuyus(), v = +e.dataset.v, no = ++istek; clearTimeout(bek); clearTimeout(son); bek = 0;
+    var o = okuyus(), v = +e.dataset.v, no = ++istek; clearTimeout(bek); clearTimeout(son); bek = 0; biter = false;
     if (o.sure && v % 1) { v += .5; e = liste().filter(function (x) { return +x.dataset.v === v; })[0] || komsu(e, 1); if (!e) return; }
     simdi = e;
     if (!o.sure) {
