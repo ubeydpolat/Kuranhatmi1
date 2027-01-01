@@ -3432,7 +3432,7 @@ HPTon.uygula();
      Bugünün bölümü okunuyorsa (hks, hkm ile hesaplanır) sonda "✓ Okudum" (hp_hk_ok, kart ile aynı kayıt; hkk: yer anahtarı).
      hks (sıra) ve hkm (yıl-ay) ile başlığa dokununca ayın listesi açılır. */
   var HKQ = parseInt(q.get("hk") || "", 10), HKP = parseInt(q.get("hkp") || "30", 10); if (!(HKQ >= 1 && HKQ <= 30)) HKQ = 0; if (!(HKP >= 28 && HKP <= 30)) HKP = 30;
-  /* Hafızdan dinleme (dinle.js): yalnız ayetlerin mushaftaki numarasıyla dizildiği okumalarda. ekle: sonraki cüzün sayfalarını ister, gelecekse true */
+  /* Hafızdan dinleme (dinle.js): yalnız ayetlerin mushaftaki numarasıyla dizildiği okumalarda; Hizbü'l-Kur'an'da yerleri koEv'den alır. ekle: sonraki cüzün sayfalarını ister, gelecekse true */
   if (!HZ && !TS && !HKQ) window.koAyet = { ad: ayAdi, uzar: function () { return !!EK; }, sure: function (s) { return SURE && SURE[s] ? SURE[s].tr : ""; }, ekle: function () { if (!EK || EK.c >= 30 && EK.n >= EK.gr.length) return false; ekBak(true); return true; } };
   var hkOlc = null;   /* okuma ölçümü: okunan Hizbü'l-Kur'an yeri */
   function yukleHK() {
@@ -4549,7 +4549,7 @@ HPTon.uygula();
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20270101u";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/bildirim.js?v=20270101r"></script>
 <script src="../oku/rapor.js?v=20270101a"></script>
-<script src="dinle.js?v=20270101d"></script>
+<script src="dinle.js?v=20270101h"></script>
 <script src="takip.js?v=20261231d"></script>
 <script src="../oku/sinif.js?v=20261231a"></script>
 <script src="../oku/ezber.js?v=20270101r"></script>
