@@ -1,4 +1,5 @@
-[{"t": "2027-01-01T21:42", "y": "\"Hoca ve talebe\" bölümünün adı \"Hafızlık\" oldu", "git": "sinif/"},
+[{"t":"2027-01-01T21:59","y":"Kitap ve bölüm penceresinde kitaplar döngü oldu, yeşil tonlar koyulaştı, çarpı sağda altın çerçeveli","git":"risale-oku/?k=tarihce&s=220"},
+{"t": "2027-01-01T21:42", "y": "\"Hoca ve talebe\" bölümünün adı \"Hafızlık\" oldu", "git": "sinif/"},
 {"t": "2027-01-01T21:38", "y": "Kitap ve bölüm penceresinde kapaklar büyüdü ve netleşti, üstteki kitap adı kalktı", "git": "risale-oku/?k=sozler"},
 {"t": "2027-01-01T21:07", "y": "Kaydırma çubuğunun yerine kenardaki düğme: kitap, bölüm ve sayfa ayrı ayrı ittirilerek seçilir", "git": "risale-oku/?k=sozler"},
 {"t": "2027-01-01T20:33", "y": "Açılış efekti: dokunulan kapak açılıyor, geçişler yumuşadı", "git": "oku/#git=risale"},
