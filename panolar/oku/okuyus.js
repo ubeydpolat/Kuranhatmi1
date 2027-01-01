@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20270101zp", SS = "20270101zg", VS = "20261229b", VA = "20270101a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270101zq", SS = "20270101zg", VS = "20261229b", VA = "20270101a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
@@ -101,7 +101,7 @@
     if (!kon.o) { e.style.animation = "none"; var c = e.getBoundingClientRect(); kon.o = [c.left + scrollX, c.top + scrollY]; e.style.animation = ""; }
     e.style.left = x + scrollX - kon.o[0] + "px"; e.style.top = y + scrollY - kon.o[1] + "px"; e.querySelector(":scope > i").style.left = Math.max(16, Math.min(w - 20, m - x - 2)) + "px";
   }
-  function acikla(h) { return h.em ? "<b>Emin değilim.</b> Burayı dönüp yeniden okumuşsunuz gibi duyuldu, yanlış sayılmadı. " + acikla1(h) : acikla1(h); }
+  function acikla(h) { return h.em ? "<b>Emin değilim.</b> " + (h.em === 2 ? "Hızlı okurken kısalmış olabilir" : "Burayı dönüp yeniden okumuşsunuz gibi duyuldu") + ", yanlış sayılmadı. " + acikla1(h) : acikla1(h); }
   function acikla1(h) {
     var a = AD[ilk(h.ol)] || "", b = AD[ilk(h.du)] || "";
     switch (h.tur) {
@@ -644,7 +644,7 @@
       var x = sonuc.ham || sonuc.hata, az = usul() !== "t" ? 0 : x.filter(function (h) { return h.tur === "kisa" && h.kat >= 1.2 || h.tur === "med"; }).length, c = function (t) { return '<p class="sa">' + t + "</p>"; }; if (usul() === "t") return az > 2 ? c("Seri okuduysanız en üstten “Seri (hadr)”ı seçin; kısa tutulan uzatmalar sayılmaz.") : "";
       /* üstte "Uzatmalar 3" yazarken "kısa uzatma sayılmadı" demek çelişki gibi okunuyordu: kalanların ne olduğu yazılır */
       var say = function (t) { return sonuc.hata.filter(function (h) { return h.tur === t && acik(h.sv) && kesin(h); }).length; }, hic = say("kisa"), cok = say("uzun"), y = (hic ? hic + " yer hiç uzatılmamış" : "") + (hic && cok ? ", " : "") + (cok ? cok + " yer gereksiz uzatılmış" : "");
-      return c((seri() ? "Seri okuyuşta" : "Sade okuyuşta") + " kısa tutulan uzatma yanlış sayılmaz." + (y ? " Gösterilen " + y + " gibi duyuldu." : ""));
+      return c((seri() ? "Seri okuyuşta" : "Sade okuyuşta") + " kısa tutulan uzatma" + (seri() ? " ve gunne" : "") + " yanlış sayılmaz." + (y ? " Gösterilen " + y + " gibi duyuldu." : ""));
     }
     function evre(c) { ev = c; p.classList.toggle("okS3", c === "okS3"); p.classList.toggle("okKck", c === "okKck"); }
     function yerinde() {
@@ -882,18 +882,24 @@
     while ((d = w.nextNode())) { if (d.parentNode.closest(".no")) continue; var dr = d.parentNode.closest(".drk,.vakf"); for (var i = 0, t = d.data; i < t.length; i++) { if (/\s/.test(t[i])) { bit(); continue; } if (dr) continue; if (!r) { r = document.createRange(); r.setStart(d, i); } r.setEnd(d, i + 1); if (HARF.test(t[i])) harf = true; } }
     bit(); return L;
   }
-  /* Tecvid isteğe bağlı (kullanıcı istedi, 30.12.2026: "birçok insan tecvid kaidelerini bilmiyor"): okuyuş seçimine bağlıdır, yalnız tertilde bakılır. Bakılmazken sayılmaz, renklenmez, anlatılmaz; sonuç yine bütün hataları saklar */
-  function acik(s) { return s !== 4 || usul() === "t"; }
-  /* okuyuş: "t" tertil (tecvid de) | "s" seri | "m" tecvidsiz (01.01.2027, kullanıcı istedi; Hafız modundakiyle aynı süzülür). Tecvid başlığı yalnız tertilde çıkar. Seçilmemişse tecvidsiz; hp_okuyus_tecvid: önceden tecvidi açmış olan tertilde başlar (ezber.js: kusul aynı) */
+  /* Tecvid isteğe bağlı (kullanıcı istedi, 30.12.2026: "birçok insan tecvid kaidelerini bilmiyor"): okuyuş seçimine bağlıdır, sade okuyuşta bakılmaz. Bakılmazken sayılmaz, renklenmez, anlatılmaz; sonuç yine bütün hataları saklar */
+  function acik(s) { return s !== 4 || usul() !== "m"; }
+  /* okuyuş: "t" tertil (tecvid de) | "s" seri | "m" tecvidsiz (01.01.2027, kullanıcı istedi; Hafız modundakiyle aynı süzülür). Tecvid başlığı sade okuyuşta çıkmaz. Seçilmemişse tecvidsiz; hp_okuyus_tecvid: önceden tecvidi açmış olan tertilde başlar (ezber.js: kusul aynı) */
   var USG = "";   /* usuller: uyarı hangi okuyuşlarda gösterilir ("t", "s", "m"); ölçü gor ile aynıdır, rapor.js bunu saklar */
-  function usuller(h) { try { return ["t", "s", "m"].filter(function (u) { USG = u; return gor(h) && acik(h.sv); }).join(""); } finally { USG = ""; } }
+  function usuller(h) { try { return ["t", "s", "m"].filter(function (u) { USG = u; return gor(h) && acik(h.sv) && !hizdan(h); }).join(""); } finally { USG = ""; } }
   function usul() { if (USG) return USG; var u = al("hp_okuyus_usul"); return u === "s" || u === "m" || u === "t" ? u : al("hp_okuyus_tecvid") === "1" ? "t" : "m"; }
   var UAD = { t: "Tertil", s: "Seri (hadr)", m: "Sade okuyuş" };
   /* Seri okuyuş (01.01.2027, kullanıcı istedi: günlük okumada uzatmalar kısa geçilir, idgam ve ihfa tam tutulmaz; "dünya kadar yanlış çıkıyor"). Adı Hafız modundakiyle aynı. Harf, hareke, şedde yanlışı ve HİÇ uzatılmayan uzatma kalır: kat, uzatmanın okuyanın kendi kısa harekesine göre boyu (cekirdek.js). Dinleme değişmez, yalnız gösterilen süzülür; z.ham bütün hatalardır, seçim değişince yeniden dinlenmez */
   function seri() { return usul() === "s"; }
-  /* Üç basamak (kullanıcı onayladı, 1.1.2027): tertil her şeye bakar; seri kısa uzatmayı, idgamı, tecvidi saymaz; tecvidsiz serinin hoşgörüsünün üstüne küçük mahreç farkını da saymaz */
-  function gor(h, tek) { var u = usul(); return u === "t" || !(h.sv === 4 || h.tur === "med" || h.tur === "kisa" && (h.kat == null ? !tek : h.kat >= 1.2) || h.tur === "sedde" && h.bag || h.tur === "harf" && /^([يومنلر])\1\1/.test(h.ol || "") && /^ن+$/.test(h.du || "") || u === "m" && h.sv === 2 && h.tur === "harf" && h.f < 12); }
-  function suz(z, tek) { if (!z) return z; z.ham = z.ham || z.hata; z.hata = z.ham.filter(function (h) { return gor(h, tek); }); return z; }
+  /* Üç basamak (kullanıcı onayladı, 1.1.2027): tertil her şeye bakar; seri kısa uzatmayı ve kısa gunneyi saymaz; sade, serinin hoşgörüsünün üstüne tecvidi ve küçük mahreç farkını da saymaz */
+  function gor(h, tek) { var u = usul(), mm = /^([يومنلر])\1\1/.test(h.ol || "") && /^ن+$/.test(h.du || ""); if (u === "t") return true; if (h.tur === "kisa") return h.kat == null ? !!tek : h.kat < 1.2;
+    if (u === "s") return !(h.tur === "gunne" || h.tur === "med" && !/^[َُِ][اۥۦ]{5}/.test(h.ol || ""));
+    return !(h.sv === 4 || h.tur === "med" || h.tur === "sedde" && h.bag || h.tur === "harf" && mm || h.sv === 2 && h.tur === "harf" && h.f < 12); }
+  /* Seride tecvid (kullanıcı istedi, 01.01.2027: "hadr'da da tecvid kaideleri olması gerekmez mi"): hadr'da kaideler kalkmaz, ölçüler kısalır (tabiî, munfasıl, ârız, lîn 1 elif, muttasıl 2, lâzım 3; ihfâ, iklâb, gunneli idgam her usulde tutulur). Hiç yapılmayan kaide gösterilir; kısalmış gunne ve med gösterilmez (lâzım bir elifte kalmışsa gösterilir).
+     Sesi hiç duyulmayan ihfâ / iklâb ile gunnesi duyulmayan idgam hızdan da olabilir: gri, sayılmaz (em: 2) */
+  function hizdan(h) { return usul() === "s" && (/^i(hfa|klab)$/.test(h.tur) && !h.du || h.tur === "idgam" && !/^[نم]/.test(h.du || "") || h.tur === "sedde" && !!h.bag); }
+  function olc(L, tek) { return L.filter(function (h) { return gor(h, tek); }).map(function (h) { return !h.em && hizdan(h) ? Object.assign({}, h, { em: 2 }) : h; }); }
+  function suz(z, tek) { if (!z) return z; z.ham = z.ham || z.hata; z.hata = olc(z.ham, tek); return z; }
   function usulHtml() { return '<div class="usl" role="group" aria-label="Okuyuşunuz"><button type="button" data-u="t">Tertil</button><button type="button" data-u="s">Seri (hadr)</button><button type="button" data-u="m">Sade okuyuş</button></div>'; }
   function usulCiz(e) { [].forEach.call(e.querySelectorAll(".usl button"), function (b) { b.setAttribute("aria-pressed", b.dataset.u === usul()); }); }
   var KIS = null, KISB = null, CNO = 0;   /* KIS: kayıt durunca kesinleşmiş kısmın sonucu (isci.js kisim), KISB: onu bekleyen ekran; CNO: kaçıncı canlı dinleme */
@@ -931,7 +937,7 @@
       if (!bag) { var L = gorunen(k); if (!L.length) return; e.preventDefault(); e.stopPropagation(); if (kon && kon.k === k) konKapat(); else konAc(k, L, 1); boya(); return; }   /* okurken: renkli kelimenin kutusu yeniden açılır */
       e.preventDefault(); e.stopPropagation(); bag.sec(k);
     }
-    function canSuz(k) { var h = HD[k]; if (!h) { W[k] = HW[k]; D[k] = h; return; } D[k] = h.filter(function (x) { return gor(x); }); W[k] = HW[k].filter(function (s) { return D[k].some(function (x) { return x.sv === s; }) || !h.some(function (x) { return x.sv === s; }); }); }
+    function canSuz(k) { var h = HD[k]; if (!h) { W[k] = HW[k]; D[k] = h; return; } D[k] = olc(h); W[k] = HW[k].filter(function (s) { return D[k].some(function (x) { return x.sv === s; }) || !h.some(function (x) { return x.sv === s; }); }); }
     /* kelimenin bu bölümlerdeki uyarılarının hepsi "emin değilim" mi */
     function gri(k, S) { var h = (D[k] || []).filter(function (x) { return S.indexOf(x.sv) >= 0; }); return h.length > 0 && h.every(function (x) { return x.em; }); }
     CIK = {
