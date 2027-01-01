@@ -58,5 +58,5 @@ function hesap(k) {
 }
 const yaz = L => "[" + L.map(x => JSON.stringify(x)).join(",\n") + "]\n", kodlar = () => fs.readdirSync(VERI).filter(f => /^os[a-z]+\.json$/.test(f)).map(f => f.slice(2, -5));
 function guncel() { try { return kodlar().every(k => { const r = hesap(k); return Object.keys(r).every(y => fs.readFileSync(path.join(CIK, y + ".json"), "utf8") === yaz(r[y])); }); } catch (e) { return false; } }
-module.exports = { guncel };
+module.exports = { guncel, temiz, arapsiz, kes, HITAP, buyuk };
 if (require.main === module) { fs.mkdirSync(CIK, { recursive: true }); kodlar().forEach(k => { const r = hesap(k); Object.keys(r).forEach(y => { fs.writeFileSync(path.join(CIK, y + ".json"), yaz(r[y])); console.log(y, [0, 1, 2].map(t => r[y].filter(x => x[3] === t).length).join(" / ")); }); }); }
