@@ -22,11 +22,11 @@
   "use strict";
   if (window.HPOkuyus2) return;
   var KOK = new URL("./", document.currentScript.src).href, V = "20270101zq", SS = "20270101zg", VS = "20261229b", VA = "20270101a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
-  var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, idgam ve kalkale"]];
+  var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, izhar, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
     [["Karışan harf", 1, "harf"], ["Şedde eksik", 2, "sedde"], ["Şedde fazla", 3, "sedde+"]], [["Kısa kalmış", 1, "kisa"], ["Fazla uzamış", 2, "uzun"], ["Med eksik", 3, "med"]],
-    [["Gunne", 5, "gunne"], ["İhfa", 2, "ihfa"], ["İklab", 4, "iklab"], ["İdgam", 1, "idgam"], ["Kalkale", 3, "kalkale"]]];
+    [["Gunne", 5, "gunne"], ["İhfa", 2, "ihfa"], ["İklab", 4, "iklab"], ["İzhar", 2, "izhar"], ["İdgam", 1, "idgam"], ["Kalkale", 3, "kalkale"]]];
   function cins(h) { return CINS[h.sv - 1].filter(function (c) { return c[2].split(" ").indexOf(h.tur) >= 0; })[0] || CINS[0][0]; }
   var UYARI = "Bu kontrolü yapan bir yapay zekâdır, yanılabilir. Yalnız yardımcıdır, ona güvenip hüküm verilmez. Ehil ve icazetli bir hocanın yerini tutmaz; çünkü Kur'an ancak hocanın ağzından dinleyerek (müşafehe ile) öğrenilir.";
   var UYARI_AR = "هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.";
@@ -58,7 +58,7 @@
       case "hareke+": return /ّ/.test(r) ? "Şeddeli oku" : h.sonra || /[ْۡ]/.test(r) ? "Cezimli oku" : b ? buyukBas(b) + " fazla" : "Fazla okundu"; case "harf+": return b ? buyukBas(b) + " fazla" : "Fazla okundu";
       case "fazla": return n > 3 ? "Fazla kelime" : n ? buyukBas(/[صضطظقغخ]/.test(h.du) ? latin(h.du) : latin(h.du).replace(/u/g, "ü").replace(/û/g, "ü")) + " fazla" : "Fazla okundu"; case "atla": return h.du ? "Başka kelime" : "Kelime atlandı";
       case "sedde": return "Şeddeli oku"; case "sedde+": return "Şeddesiz oku"; case "kisa": return "Uzun oku"; case "uzun": return "Kısa oku"; case "med": return "Daha uzun oku";
-      case "gunne": return "Gunneli oku"; case "ihfa": return "İhfâ yap"; case "iklab": return "İklâb yap"; case "idgam": return "İdgam yap"; case "kalkale": return "Kalkale yap";   /* kaidenin adı (kullanıcı onayladı, 02.01.2027) */
+      case "gunne": return "Gunneli oku"; case "ihfa": return "İhfâ yap"; case "iklab": return "İklâb yap"; case "izhar": return "İzhar yap"; case "idgam": return "İdgam yap"; case "kalkale": return "Kalkale yap";   /* kaidenin adı (kullanıcı onayladı, 02.01.2027) */
     } return "Yeniden oku";
   }
   /* kutusu kapanan yanlışın üstünde kalan tek kelimelik küçük yazı; kutuda ne yazıyorsa onun kısası (kullanıcı istedi, 02.01.2027: "ikisini beraber kullanamaz mıyız", "ötre, cezim gibi daha da kısaltılabilir") */
@@ -117,6 +117,7 @@
       case "uzun": return "Burası uzatılmaz, uzun duyuldu.";
       case "med": return "Burada med var; daha uzun çekilmeli.";
       case "ihfa": return "Nun açık okunmaz, genizden gizlenerek iki hareke kadar tutulur.";
+      case "izhar": return "Nun burada gizlenmez ve genizden tutulmaz; açık okunur, sonra boğaz harfine geçilir.";
       case "iklab": return "Nun, “m”ye çevrilip gunneyle iki hareke kadar tutulur.";
       case "idgam": return ilk(h.du) === "ن" ? "Nun ayrıca okunmaz, sonraki kelimenin başındaki <b>" + a + "</b> harfine katılır" + (/[لر]/.test(ilk(h.ol)) ? "." : "; genizden, iki hareke kadar tutulur.") : "<b>" + a + "</b> burada önceki nunu içine alır; genizden, iki hareke kadar tutulur, kısa duyuldu.";
       case "gunne": return "<b>" + a + "</b> genizden, iki hareke kadar tutularak okunur; kısa duyuldu.";
@@ -331,7 +332,7 @@
       case "harf+": case "hareke+": return ["f-" + b];
       case "sedde": return ["s-" + a]; case "sedde+": return ["p-" + a];
       case "gunne": return ["g-" + a]; case "kalkale": return ["q-" + a]; case "belirsiz": return ["anlasilmadi"];
-    } return [h.tur];   /* atla fazla kisa uzun med ihfa iklab idgam */
+    } return [h.tur];   /* atla fazla kisa uzun med ihfa iklab izhar idgam */
   }
 
   /* ---------- hocanın okuyuşu: { url, S: [[baş, son] ms …] | null }. "يا" bizde ayrı kelime (sesi boş), onlarda sonrakine bitişik ---------- */

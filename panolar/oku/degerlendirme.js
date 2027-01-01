@@ -25,6 +25,7 @@
     "Gunne": ["gunne", "En çok gunnede takıldınız.", "Bir de gunneye dikkat edin."],
     "İhfa": ["ihfa", "En çok ihfada takıldınız.", "Bir de ihfaya dikkat edin."],
     "İklab": ["iklab", "En çok iklabda takıldınız.", "Bir de iklaba dikkat edin."],
+    "İzhar": ["izhar", "En çok izharda takıldınız.", "Bir de izhara dikkat edin."],
     "İdgam": ["idgam", "En çok idgamda takıldınız.", "Bir de idgama dikkat edin."],
     "Kalkale": ["kalkale", "En çok kalkalede takıldınız.", "Bir de kalkaleye dikkat edin."]
   };

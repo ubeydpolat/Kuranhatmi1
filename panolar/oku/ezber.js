@@ -173,7 +173,7 @@
   }
   function usAd(z) { return USUL.filter(function (u) { return u[0] === z.us; })[0][1]; }
   /* tertilde çalan bip: ne yapılacağı tek sözle */
-  var TEC = { kisa: "Burası uzatılır", med: "Burası daha çok uzatılır", uzun: "Burası uzatılmaz", sedde: "Burası şeddelidir", "sedde+": "Burada şedde yoktur", gunne: "Burada ses genizden tutulur", ihfa: "Nun burada gizlenir", iklab: "Nun burada mim olur", idgam: "Burada nun sonraki harfe katılır", kalkale: "Burada kalkale yapılır", harf: "Harfin çıkış yerine dikkat" };
+  var TEC = { kisa: "Burası uzatılır", med: "Burası daha çok uzatılır", uzun: "Burası uzatılmaz", sedde: "Burası şeddelidir", "sedde+": "Burada şedde yoktur", gunne: "Burada ses genizden tutulur", ihfa: "Nun burada gizlenir", iklab: "Nun burada mim olur", izhar: "Nun burada açık okunur", idgam: "Burada nun sonraki harfe katılır", kalkale: "Burada kalkale yapılır", harf: "Harfin çıkış yerine dikkat" };
   function tecvidMi(y) { return y.tur === "harf" && !!y.h && y.h.sv > 1; }
   function turAd(y) { return tecvidMi(y) ? y.h.sv === 2 ? "Mahreç ve şedde" : y.h.sv === 3 ? "Uzatma" : "Tecvid" : TUR[y.tur]; }
   function sesli(a) { return !a || !EV || O.hocaVar(a); }
