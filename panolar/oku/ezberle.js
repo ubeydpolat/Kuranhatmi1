@@ -19,6 +19,9 @@
     GOZ = S('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>'), BIT = S('<path d="M5 12.500l4.500 4.500L19 7.500"/>'), MIK = S('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11.500a7 7 0 0 0 14 0M12 18.500V22"/>');
   /* harf başına saniye: yalnız süre tahmini için (kayıtların boyundan, 31.12.2026) */
   var HIZ = { muallim: .55, tertil: .49, belile: .35 };
+  /* hocanın hızı (01.01.2027, kullanıcı istedi: Kur'an dinlemedeki ayar burada da olsun); basamaklar dinle.js'tekiyle aynı, kaydı ayrı (ko_ezberle: z) */
+  var HZ = [0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5, 1.75, 2];
+  function hizla(z) { z.a.defaultPlaybackRate = z.a.playbackRate = z.d.z || 1; }
   var NURO = { nur: 1, kisa: "Nur Penceresi", tam: "Nur Penceresi" };
   function oky(d) { return NZ ? NURO : D.OKUYUS[d.h]; }
   function hSn(x, d) { return NZ ? x.t[1] - x.t[0] : x.h * HIZ[d.h]; }
@@ -29,7 +32,7 @@
   function ayar(d) {
     if (d) { koy("ko_ezberle", JSON.stringify(d)); return d; } var v = {}; try { v = JSON.parse(al("ko_ezberle")) || {}; } catch (e) {}
     var s = function (x, a, b, o) { return x >= a && x <= b ? Math.round(x) : o; }, bir = function (x, L, o) { return L.indexOf(x) >= 0 ? x : o; };
-    v = { t: s(v.t, 1, 50, 5), g: s(v.g, 0, 50, 3), e: v.e === 0 ? 0 : 1, s: bir(v.s, ["t", "b", "k"], "t"), y: bir(v.y, ["k", "o", "a"], "k"), h: bir(v.h, Object.keys(D.OKUYUS), "muallim"), u: bir(v.u, ["t", "s", "m"], E && E.usul && E.usul() || "s") };
+    v = { t: s(v.t, 1, 50, 5), g: s(v.g, 0, 50, 3), e: v.e === 0 ? 0 : 1, s: bir(v.s, ["t", "b", "k"], "t"), y: bir(v.y, ["k", "o", "a"], "k"), h: bir(v.h, Object.keys(D.OKUYUS), "muallim"), u: bir(v.u, ["t", "s", "m"], E && E.usul && E.usul() || "s"), z: bir(v.z, HZ, 1) };
     if (v.s === "t" && !takipVar) v.s = "b"; return v;
   }
 
@@ -86,7 +89,7 @@
   }
   /* yazı bu adımda kapalı mı: "o" tekrarların ilk yarısında açık */
   function gizliMi(d, x) { var y = d.y === "k" && d.s === "k" ? "o" : d.y; return y === "k" || y === "o" && (x.N > 1 ? x.n > Math.ceil(x.N / 2) : x.tur !== "tek"); }
-  function sure(L, W, d) { var h = 0; W.forEach(function (x) { for (var i = x.a; i <= x.b; i++) h += hSn(L[i], d); }); return h * (d.s === "k" ? 1 : 2.1) + W.length; }
+  function sure(L, W, d) { var h = 0; W.forEach(function (x) { for (var i = x.a; i <= x.b; i++) h += hSn(L[i], d); }); return h / d.z * (d.s === "k" ? 1 : 2.1) + W.length; }
   function sureYaz(s) { var m = Math.max(1, Math.round(s / 60)); return m < 60 ? m + " dakika" : Math.floor(m / 60) + " saat" + (m % 60 >= 5 ? " " + Math.round(m % 60 / 5) * 5 + " dakika" : ""); }
   function bolAd(x) { var b = [].filter.call(document.querySelectorAll("#icerik .sure[data-v]"), function (y) { return +y.dataset.v < x.no; }).pop(); return b ? (b.querySelector(".tr") || b).textContent.trim() : "İlk dualar"; }
   function grup(x) { return EV ? x.bl : Math.floor(x.no / 1000); }
@@ -115,26 +118,27 @@
       '<p class="yr"></p><div class="ar" hidden><select aria-label="İlk ' + TEK + '"></select><i>–</i><select aria-label="Son ' + TEK + '"></select></div>' + say("Her " + TEK, "t") +
       '<div class="cok"><label class="st"><span>Ekleyerek ezber<small>Her yeni ' + TEK + ', öncekilerle birlikte de okunur</small></span><input type="checkbox" data-e="1"' + (d.e ? " checked" : "") + "></label>" + say("Sonunda tamamı", "g") + "</div>" +
       '<h4>Hoca okuyunca</h4>' + sec("Hoca okuyunca", "s", (takipVar ? [["t", "Ben okuyayım"]] : []).concat([["b", "Yalnız sussun"], ["k", "Durmasın"]]), d.s) + '<p class="ne sa"></p>' +
-      '<div class="tk1"><h4>Takip</h4>' + sec("Takip", "u", E && E.USUL ? E.USUL.map(function (u) { return [u[0], u[1]]; }) : [], d.u) + '<p class="ne ua"></p></div><h4 class="yb"></h4><div class="yk"></div>' + (NZ ? "" : "<h4>Okuyan</h4>") +
-      (NZ ? "" : sec("Okuyan", "h", [["muallim", "Husarî<small>Öğretici</small>"], ["tertil", "Husarî<small>Hatim</small>"], ["belile", "Belîle<small>Hızlıca</small>"]], d.h)) + '<p class="ne">' + (NZ ? "Okuyan ve kaynak: Nur Penceresi" : "Kaynak: Quran Foundation (quran.com)") + '. Ses internetten gelir.</p><div class="bs"><p class="oz" role="status"></p><button type="button" class="an" data-i="bas">' + OYNAT + "Başla</button></div></div>";
+      '<div class="tk1"><h4>Takip</h4>' + sec("Takip", "u", E && E.USUL ? E.USUL.map(function (u) { return [u[0], u[1]]; }) : [], d.u) + '<p class="ne ua"></p><label class="ts" hidden><input type="checkbox" data-t="1"' + (al("hp_ezber_tecvid") === "son" ? " checked" : "") + "><span>Tertil’de tecvid hatalarını sonra göster</span></label>" + '</div><h4 class="yb"></h4><div class="yk"></div>' + (NZ ? "" : "<h4>Okuyan</h4>") +
+      (NZ ? "" : sec("Okuyan", "h", [["muallim", "Husarî<small>Öğretici</small>"], ["tertil", "Husarî<small>Hatim</small>"], ["belile", "Belîle<small>Hızlıca</small>"]], d.h)) + say("Hocanın hızı", "z") + '<p class="ne">' + (NZ ? "Okuyan ve kaynak: Nur Penceresi" : "Kaynak: Quran Foundation (quran.com)") + '. Ses internetten gelir.</p><div class="bs"><p class="oz" role="status"></p><button type="button" class="an" data-i="bas">' + OYNAT + "Başla</button></div></div>";
     var $ = function (q) { return p.querySelector(q); }, SL = p.querySelectorAll("select");
     var ciz = function () {
       [].forEach.call(p.querySelectorAll("[data-a]"), function (x) { x.setAttribute("aria-pressed", x.dataset.v === (x.dataset.a === "tur" ? tur : d[x.dataset.a])); });
       var L = yer(), W = adimlar(L, d), cok = L.length > 1; $(".yr").textContent = (tur === "sure" && GR === "Bab" ? L[0].bl + ". bab · " : "") + ara(L) + (cok ? " · " + L.length + " " + TEK : ""); $(".ar").hidden = tur !== "ara"; $(".yr").hidden = tur === "ara"; $(".cok").hidden = !cok;
-      $("[data-b=t]").textContent = d.t + " kere"; $("[data-b=g]").textContent = d.g ? d.g + " kere" : "Yok";
+      $("[data-b=t]").textContent = d.t + " kere"; $("[data-b=g]").textContent = d.g ? d.g + " kere" : "Yok"; $("[data-b=z]").textContent = String(d.z).replace(".", ",") + "×";
       $(".sa").textContent = { t: "Yazı kapanır, siz okursunuz. Hafız modundaki gibi yanlışta uyarır, durunca hatırlatır.", b: "Sizin tekrar etmeniz için okuyuşun boyu kadar bekler. Mikrofon açılmaz.", k: "Hoca ara vermeden okur, siz dinlersiniz." }[d.s];
-      $(".tk1").hidden = d.s !== "t"; if (d.s === "t") $(".ua").textContent = E.USUL.filter(function (u) { return u[0] === d.u; })[0][3];
+      $(".tk1").hidden = d.s !== "t"; if (d.s === "t") { $(".ts").hidden = d.u !== "t"; $(".ua").textContent = E.usulAlt(d.u); }
       $(".yb").textContent = d.s === "k" ? "Hoca okurken yazı" : "Siz okurken yazı"; $(".yk").innerHTML = sec("Yazı", "y", d.s === "k" ? [["a", "Açık"], ["o", "Son tekrarlarda kapalı"]] : [["k", "Kapalı"], ["o", "Önce açık, sonra kapalı"], ["a", "Açık"]], d.s === "k" && d.y === "k" ? "o" : d.y);
       $(".oz").textContent = "Yaklaşık " + sureYaz(sure(L, W, d)) + " sürer";
     };
     var arD = function () { SL[0].innerHTML = ayS(a, 0); SL[1].innerHTML = ayS(b, a); };
     SL[0].onchange = function () { a = +SL[0].value; if (b < a) b = a; arD(); ciz(); }; SL[1].onchange = function () { b = +SL[1].value; ciz(); };
     $("[data-e]").onchange = function () { d.e = this.checked ? 1 : 0; ayar(d); ciz(); };
+    $("[data-t]").onchange = function () { if (this.checked) koy("hp_ezber_tecvid", "son"); else try { localStorage.removeItem("hp_ezber_tecvid"); } catch (x) {} ciz(); };   /* Hafız moduyla ortak ayar */
     p.addEventListener("pointerdown", function () { hazir = true; });
     p.addEventListener("click", function (e) {
       e.stopPropagation(); if (e.target === p && hazir || e.target.closest(".kp")) return p.remove(); var x = e.target.closest("button"); if (!x) return;
       if (x.dataset.a) { if (x.dataset.a === "tur") { if (x.dataset.v === "ara" && tur !== "ara") { var L = yer(); a = H.indexOf(L[0]); b = tur === "ayet" ? Math.min(H.length - 1, a + 2) : H.indexOf(L[L.length - 1]); arD(); } tur = x.dataset.v; } else { d[x.dataset.a] = x.dataset.v; ayar(d); } ciz(); }
-      else if (x.dataset.n) { var k = x.dataset.n; d[k] = Math.max(k === "t" ? 1 : 0, Math.min(50, d[k] + +x.dataset.y)); ayar(d); ciz(); }
+      else if (x.dataset.n) { var k = x.dataset.n; if (k === "z") d.z = HZ[Math.max(0, Math.min(HZ.length - 1, HZ.indexOf(d.z) + +x.dataset.y))]; else d[k] = Math.max(k === "t" ? 1 : 0, Math.min(50, d[k] + +x.dataset.y)); ayar(d); ciz(); }
       else if (x.dataset.i === "bas") { var Y = yer(); p.remove(); if (d.s === "t") E.izin(function () { basla(Y, d); }); else basla(Y, d); }
     });
     ciz(); document.body.appendChild(p);
@@ -145,7 +149,7 @@
     if (Z) return; if (window.koDinle) koDinle.kapat(); if (window.HPSes && HPSes.durum()) HPSes.bitir(); if (E && E.temizle) E.temizle();
     var P = {}; L.forEach(function (x) { yerler(x).forEach(function (n) { P[n] = x.p; }); });
     var z = Z = { L: L, d: d, W: adimlar(L, d), P: P, i: 0, hal: "", no: 0, B: {}, bs: {}, a: new Audio(), s: new Audio(), dur: false, hz: d.s !== "t", mik: d.s !== "t", hata: 0 };
-    cubuk(z); kok.classList.add("ezA"); [z.a, z.s].forEach(function (a) { a.preload = "auto"; a.muted = true; a.src = sus(.1); var p = a.play(); if (p) p.catch(function () {}); a.muted = false; });   /* sonra dokunmadan çalabilsin */
+    cubuk(z); kok.classList.add("ezA"); [z.a, z.s].forEach(function (a) { a.preload = "auto"; a.muted = true; a.src = sus(.1); var p = a.play(); if (p) p.catch(function () {}); a.muted = false; }); hizla(z);   /* sonra dokunmadan çalabilsin */
     z.a.addEventListener("timeupdate", function () { if (Z === z && z.hal === "hoca" && !z.dur) ilerle(z); });
     if (d.s !== "t" && kok.classList.contains("tamS") && window.koTamCevir) { z.tam = true; koTamCevir(); }
     yaz(z, "Hazırlanıyor…"); yazAdim(z);
@@ -178,7 +182,7 @@
       return new Promise(function (ok) { setTimeout(ok, 320); }).then(function () { if (Z === z && no === z.no) return z.tk.oku([].concat.apply([], z.L.slice(x.a, x.b + 1).map(yerler)), gz); }).catch(function () { if (Z !== z || no !== z.no) return; duraklat(z, true); yaz(z, "Bu yer açılamadı. ▶ ile yeniden deneyin", "kotu"); });
     }
     z.hal = "siz"; yaz(z, gz ? "Sıra sizde, ezberden okuyun" : "Sıra sizde, okuyun", "siz"); gizle(z, gz ? x : null); D.goster(ayEl(z.L[x.a].no), 0, z.c.offsetHeight + 30);
-    var sn = Math.max(2, z.sn * 1.12 + .6); z.s.onended = function () { if (Z === z && no === z.no) gec(z, 1); }; z.s.ontimeupdate = function () { if (Z === z && no === z.no) ilerleme(z, z.s.currentTime / sn); }; z.s.src = sus(sn); cal(z.s);
+    var sn = Math.max(2, z.sn / z.d.z * 1.12 + .6); z.s.onended = function () { if (Z === z && no === z.no) gec(z, 1); }; z.s.ontimeupdate = function () { if (Z === z && no === z.no) ilerleme(z, z.s.currentTime / sn); }; z.s.src = sus(sn); cal(z.s);
   }
   /* y: 1 sonraki adım, 0 aynı adım baştan. Yeni ayete geçerken az beklenir */
   function gec(z, y) { z.i += y; if (z.i >= z.W.length) return son(z); adim(z); }
@@ -244,7 +248,7 @@
   function sonuna(z, no, bitis) {   /* çalan sesin (ya da bölümünün) sonuna kadar bekler → çalındı mı */
     return new Promise(function (ok) {
       var a = z.a, sonra = 0, t0 = Date.now(), y = -1, bit = function (c) { clearInterval(iv); clearTimeout(sonra); a.removeEventListener("ended", e1); a.removeEventListener("error", e2); a.removeEventListener("timeupdate", bak); ok(c); }, e1 = function () { bit(true); }, e2 = function () { bit(false); };
-      var bak = function () { if (Z !== z || no !== z.no) return bit(false); var bt = typeof bitis === "function" ? bitis() : bitis; if (!bt || a.paused || a.seeking) return; var k = bt - a.currentTime; clearTimeout(sonra); if (k <= .02) { a.pause(); bit(true); } else if (k < .5) sonra = setTimeout(bak, k * 1000); };
+      var bak = function () { if (Z !== z || no !== z.no) return bit(false); var bt = typeof bitis === "function" ? bitis() : bitis; if (!bt || a.paused || a.seeking) return; var k = bt - a.currentTime; clearTimeout(sonra); if (k <= .02) { a.pause(); bit(true); } else if (k < .5 * (a.playbackRate || 1)) sonra = setTimeout(bak, k * 1000 / (a.playbackRate || 1)); };
       var iv = setInterval(function () { if (Z !== z || no !== z.no) return bit(false); if (z.dur || a.currentTime !== y) { y = a.currentTime; t0 = Date.now(); } else if (Date.now() - t0 > 20000) bit(false); }, 250);
       a.addEventListener("ended", e1); a.addEventListener("error", e2); a.addEventListener("timeupdate", bak);
     });
