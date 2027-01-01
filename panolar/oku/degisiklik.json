@@ -1,4 +1,5 @@
-[{"t":"2027-01-01T23:54","y":"Kontrol modu: okurken çıkan kutu inceldi, okunacak satırı kapatmıyor; yersiz uyarılar azaldı","git":"kuran-oku/?iz=serbest"},
+[{"t": "2027-01-02T00:02", "y": "Kontrol modu: okuyuş bitince çıkan sonuç penceresi güzelleşti, alttaki düğme kesilmiyor", "git": "kuran-oku/?iz=serbest"},
+{"t":"2027-01-01T23:54","y":"Kontrol modu: okurken çıkan kutu inceldi, okunacak satırı kapatmıyor; yersiz uyarılar azaldı","git":"kuran-oku/?iz=serbest"},
 {"t": "2027-01-01T23:45", "y": "Gezinme penceresinde sayfa, ara bölüm ve ana bölüm birbirini çeviriyor; soluk yazılar koyulaştı", "git": "risale-oku/?k=tarihce&s=220"},
 {"t": "2027-01-01T23:38", "y": "Hafızlık simgesi öbür bölümlerin çizimiyle aynı tarzda", "git": "sinif/"},
 {"t":"2027-01-01T23:34","y":"Hafızlık bölümü ana ekrana eklenebiliyor","git":"sinif/"},
