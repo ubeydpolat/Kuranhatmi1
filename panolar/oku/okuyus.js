@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20270101k6", SS = "20270101k3", VS = "20261229b", VA = "20270101a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270101k7", SS = "20270101k3", VS = "20261229b", VA = "20270101a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
@@ -507,12 +507,14 @@
         if (hs.readyState >= 1) git(); else { hs.onloadedmetadata = function () { hs.onloadedmetadata = null; git(); }; hs.load(); }
       }).catch(function () { if (no === hn) { calan(null); yaz("Hocanın sesi açılamadı. İnternetinizi kontrol edin."); } });
     }
-    /* yalnız o kelime: komşu kelimelere taşmasın diye aradaki boşluğun ortasında kesilir */
+    /* yalnız o kelime: iki ucunda azıcık pay kalır */
     function aralik(k, L) {
       var K = sonuc.kelime, x = K.indexOf(k), on = K[x - 1], so = K[x + 1], a = k.t0, b = k.t1;
       L.forEach(function (h) { if (h.tur === "fazla") { a = h.t0; b = h.t1; } });
       if (a == null) { a = on && on.t1 != null ? on.t0 : null; b = so && so.t1 != null ? so.t1 : null; if (a == null) a = b == null ? null : b - 2; if (b == null && a != null) b = a + 2; return a == null ? null : [Math.max(0, a), b]; }
-      return [Math.max(0, a - (on && on.t1 != null && on.t1 <= a ? Math.min(.15, (a - on.t1) / 2 + .02) : .15)), b + (so && so.t0 != null && so.t0 >= b ? Math.min(.3, (so.t0 - b) / 2 + .02) : .3)];
+      /* Bitişik okuyuşta arada boşluk yoktur: pay bırakılmazsa kelimenin son (ya da ilk) harfi kesiliyordu (kullanıcı bildirdi, 1.1.2027). Yanlış hangi uçtaysa orada pay daha geniş, komşu kelimenin ucu duyulabilir */
+      var ayt = AY.filter(function (q) { return q.v === k.v; })[0], n = ayt && ayt.k[k.i] ? ayt.k[k.i].length : 0, uc = function (s) { return (L || []).some(function (h) { return h.tur !== "fazla" && (h.y == null || !n || (s ? h.sonra || h.y >= n * .5 : h.y <= n * .4)); }); }, ba = on && on.t1 != null ? Math.max(0, a - on.t1) : .3, bo = so && so.t0 != null ? Math.max(0, so.t0 - b) : .3;
+      return [Math.max(0, a - (uc(0) ? Math.min(.5, ba + .18) : Math.min(.2, ba + .1))), b + (uc(1) ? Math.min(.6, bo + .35) : Math.min(.35, bo + .2))];
     }
     /* kaide iki kelime arasındaysa ikisi birden: { a, b: kelimelerin sırası, h } ya da null */
     function ikili(ad, L) { var h = (L || []).filter(function (h) { return h.bag; })[0], i = +ad.split("/")[1]; return h ? { a: Math.min(i, i + h.bag), b: Math.max(i, i + h.bag), h: h } : null; }
