@@ -161,11 +161,6 @@ window.HPAyarlar = (function () {
       efYaz(); P.ic.appendChild(ef);
     }
     if (window.HPYedek) { var y = A.satir("☁️", "Yedekleme", null, function () { HPYedek.panel(A, yYaz); }, "-"), yYaz = alt(y, HPYedek.durum); yYaz(); P.ic.appendChild(y); }   /* yedek.js */
-    if (window.HPKullanim) {   /* kullanim.js */
-      var ku = A.satir("📊", "Kullanım sayıları", "-", function () { HPKullanim.degis(); kuYaz(); }, "İsimsiz; uygulamayı geliştirmek için"), kuB = ku.querySelector(".sd");
-      var kuYaz = function () { kuB.textContent = HPKullanim.acik() ? "Açık" : "Kapalı"; kuB.setAttribute("aria-pressed", String(HPKullanim.acik())); kuB.setAttribute("aria-label", "Kullanım sayıları: " + kuB.textContent); };
-      kuYaz(); P.ic.appendChild(ku);
-    }
     ek.forEach(function (r) { P.ic.appendChild(r); });
   }
 

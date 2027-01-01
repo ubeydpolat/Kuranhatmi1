@@ -60,7 +60,19 @@ window.HPKullanim = (function () {
     k = [b.getAttribute("aria-label"), b.textContent.length < 60 && b.textContent].concat(Y).map(duz).filter(function (x) { return Object.prototype.hasOwnProperty.call(AD, x); })[0];
     if (k) say("b." + AD[k]);
   }, true);
-  /* p: "Bulunamadı" yazısı. Yazarken harf harf çıkar; iki buçuk saniye ekranda kaldıysa bir kez sayılır. Aranan kelime kaydedilmez */
-  function bos(p) { setTimeout(function () { if (p.isConnected) say("t.ara"); }, 2500); }
-  return { say: say, bos: bos, acik: acik, degis: function () { if (acik()) { koy(KAPALI, "1"); koy(K, null); } else koy(KAPALI, null); } };
+  /* aramada "Bulunamadı" yazısı yazarken harf harf çıkar: yazmayı bırakınca iki buçuk saniye duruyorsa bir kez sayılır. Aranan kelime kaydedilmez */
+  var araZ = 0;
+  document.addEventListener("input", function (e) { if (!e.target.closest || S !== "oku") return; clearTimeout(araZ); araZ = setTimeout(function () { var p = document.querySelector(".araN"); if (p && /^Bulunamadı/.test(p.textContent)) say("t.ara"); }, 2500); }, true);
+  function degis() { if (acik()) { koy(KAPALI, "1"); koy(K, null); } else koy(KAPALI, null); }
+  /* ☰ Menü → Ayarlar'daki satır: ayarlar.js'in "ek" satırlarının başına konur (o dosya sık değiştiği için buradan eklenir) */
+  addEventListener("load", function () {
+    if (!window.HPAyarlar) return;
+    var ac0 = HPAyarlar.ac;
+    HPAyarlar.ac = function (A, ek) {
+      var r = A.satir("📊", "Kullanım sayıları", "-", function () { degis(); yaz(); }, "İsimsiz; uygulamayı geliştirmek için"), b = r.querySelector(".sd");
+      var yaz = function () { b.textContent = acik() ? "Açık" : "Kapalı"; b.setAttribute("aria-pressed", String(acik())); b.setAttribute("aria-label", "Kullanım sayıları: " + b.textContent); };
+      yaz(); return ac0.call(HPAyarlar, A, [r].concat(ek || []));
+    };
+  });
+  return { say: say, acik: acik, degis: degis };
 })();
