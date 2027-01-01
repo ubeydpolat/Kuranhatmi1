@@ -50,11 +50,16 @@
 
   /* ---------- yönetici: hoca davet eder ---------- */
   function yonetici() {
-    if (!KEY) return; var d = document.createElement("section"); d.innerHTML = '<h2>Yönetici</h2><p class="sa">Hoca, göndereceğiniz bağlantıyla kendi sınıfını açar. Uygulamada siz yalnız sınıfın adını ve talebe sayısını görürsünüz, dersleri ve okuyuşları hocası görür. Dosyalar sizin Google Drive’ınızda durur.</p>'; d.style.marginBottom = "24px"; if (H) ic.appendChild(d); else { ic.insertBefore(d, ic.firstChild); ekle(anaD()); }
+    if (!KEY) return; var d = document.createElement("section"); d.innerHTML = '<h2>Yönetici</h2><p class="sa">Hoca, göndereceğiniz bağlantıyla kendi sınıfını açar. Uygulamada siz yalnız sınıfın adını ve talebe sayısını görürsünüz, dersleri ve okuyuşları hocası görür. Dosyalar sizin Google Drive’ınızda durur.</p>'; d.style.marginBottom = "24px"; if (H) ic.appendChild(d); else ic.insertBefore(d, ic.firstChild);
     var davet = function (s) { return function () { var b = this; b.disabled = true; post({ op: "sinifDavet", k: KEY, s: s || "" }).then(function (j) { b.disabled = false; paylas("Selâmün aleyküm hocam. " + (s ? "Sınıfınızı bu telefonda açmak için" : "Talebelerinizin derslerini takip edeceğiniz hafızlık sınıfını açmak için") + " bağlantıya dokunun. Yalnız sizin içindir, bir kez kullanılır.\n" + TABAN + "?d=" + j.d); }).catch(function (h) { b.disabled = false; hata(h); }); }; };
     d.appendChild(dn("Hoca ekle", davet("")));
     if (!J("hp_sinif_h", []).length) d.appendChild(dn("Kendi sınıfımı aç", function () { var b = this; b.disabled = true; post({ op: "sinifDavet", k: KEY, s: "" }).then(function (j) { kurEkran(j.d); }).catch(function (h) { b.disabled = false; hata(h); }); }, "ik"));   /* Gençler listesindekiler için (1.1.2027) */ var u = document.createElement("div"); d.appendChild(u);
-    post({ op: "sinifListe", k: KEY }).then(function (j) { j.L.forEach(function (x) { var k = document.createElement("div"); k.className = "ku"; k.innerHTML = "<p><b>" + esc(x.ad) + "</b><br>" + esc(x.hoca) + " · " + x.n + ' talebe</p><div class="ikl"></div>'; var i = k.querySelector(".ikl"); i.appendChild(dn("Hocaya yeni bağlantı", davet(x.s), "ik")); i.appendChild(emin(dn("Sınıfı sil", null, "ik kr"), "Bütün kayıtlar silinsin mi?", function () { return post({ op: "sinifYonetSil", k: KEY, s: x.s }).then(function () { k.remove(); }); })); u.appendChild(k); }); }).catch(function () {});
+    post({ op: "sinifListe", k: KEY }).then(function (j) { j.L.forEach(function (x) {   /* kapalıyken yalnız hocanın adı (2.1.2027, kullanıcı istedi) */
+      var k = document.createElement("div"), a = dn("<span>" + esc(x.hoca) + '</span><i aria-hidden="true">›</i>', function () { var c = ic2.hidden; ic2.hidden = !c; a.setAttribute("aria-expanded", c); if (c) dugme(); }, "hcA"), ic2 = document.createElement("div"); k.className = "ku hcK"; a.setAttribute("aria-expanded", "false"); ic2.hidden = true; ic2.innerHTML = "<p><b>" + esc(x.ad) + "</b><br>" + x.n + ' talebe</p><div class="ikl"></div>'; var i = ic2.querySelector(".ikl");
+      function dugme() { i.innerHTML = ""; i.appendChild(dn("Hocaya yeni bağlantı", davet(x.s), "ik")); i.appendChild(dn("Sınıfı sil", sor, "ik kr")); }
+      /* soru yazısı düğmelerin yerine geçer, "Evet, sil" aşağıda kalır: çift dokunuş silmez */
+      function sor() { i.innerHTML = '<p style="flex:1 1 100%;margin:0" role="alert">Sınıf ve ' + x.n + " talebenin bütün kayıtları silinecek, geri gelmez. Silinsin mi?</p>"; i.appendChild(dn("Evet, sil", function () { var b = this; b.disabled = true; post({ op: "sinifYonetSil", k: KEY, s: x.s }).then(function () { k.remove(); }).catch(function (h) { b.disabled = false; hata(h); }); }, "ik kr")); i.appendChild(dn("Vazgeç", dugme, "ik")); }
+      k.appendChild(a); k.appendChild(ic2); u.appendChild(k); }); }).catch(function () {});
   }
   function kurEkran(d) {
     yaz("Sınıfınızı açın", "", '<p>Talebelerinizin ham ve has derslerini buradan işaretler, çizelgelerini çıkarır, velilerine bilgi verirsiniz.</p><label class="al">Adınız<input id="ad" maxlength="50" autocomplete="name"></label><label class="al">Sınıfın adı<input id="sa" maxlength="40" placeholder="Hafızlık sınıfı"></label><p class="ht" role="alert"></p>');
@@ -63,10 +68,6 @@
       post({ op: "sinifKur", d: d, ad: ad, sinif: document.getElementById("sa").value.trim() }).then(function (j) { LSs("hp_sinif_h", J("hp_sinif_h", []).filter(function (x) { return x.s !== j.s; }).concat({ s: j.s, a: j.a, ad: document.getElementById("sa").value.trim() || ad + " sınıfı", hoca: ad })); H = { rol: "h", s: j.s }; anaEkran(); }).catch(function (h) { b.disabled = false; hata(h); }); }));
   }
 
-  /* bölüm uygulamanın ana ekranında dursun / durmasın (oku/sinif.js çizer) */
-  function anaD() {
-    var b = dn("", function () { try { if (LSg("hp_sinif_ana") === "1") localStorage.removeItem("hp_sinif_ana"); else localStorage.setItem("hp_sinif_ana", "1"); } catch (e) {} yz(1); }, "ik"), yz = function (d) { var v = LSg("hp_sinif_ana") === "1"; b.innerHTML = v ? (d ? "✓ Ana ekrana eklendi · Kaldır" : "Ana ekrandan kaldır") : "Ana ekrana ekle"; }; yz(); return b;
-  }
 
   /* ---------- talebe: katılma ---------- */
   function katil(kt) {
@@ -91,7 +92,7 @@
       A.forEach(function (x) { var o = x[0], f = X.gunFark(o.g), k = html('<div class="ku"><p><b style="font-size:1.15rem">' + esc(o.y) + "</b><br>" + (o.ez ? "Ezberden" : "Yüzünden") + " · son gün " + X.gunYaz(o.g) + (f < 0 ? " (geçti)" : "") + (x[1] === 2 ? ' · <b class="kr">hocanız yeniden okumanızı istedi</b>' : "") + "</p>" + (o.n ? "<p>" + esc(o.n) + "</p>" : "") + "</div>"); k.appendChild(dn("Oku", function () { location.href = "../kuran-oku/?c=" + o.c + "&iz=serbest&ay=" + o.i + "&odev=" + H.s + "." + o.id + "&geri=" + encodeURIComponent(TABAN); })); });
       if (j.G.length) ekle(dn("Karnem", function () { git("karne", ""); }, A.length ? "ik" : "an"));
       var G = j.G.slice().sort(function (a, b) { return b.t - a.t; }); if (G.length) { html("<h2>Gönderdiklerim</h2>"); listele(G, function (g) { return [g.y, zaman(g.t) + (g.z && g.hn ? " · " + g.hn + " yanlış" : ""), ET[g.z ? g.r : "g"]]; }, function (g) { git("gonderi", g.id); }); }
-      html('<p class="sa">Ödevden ayrı okuyup kaydettiğiniz yerleri de Kur’an sayfasında, kayıt bitince “Hocama gönder” ile gönderebilirsiniz.</p>'); ekle(anaD(), ayril("Sınıftan ayrıl")); secici(); yonetici();
+      html('<p class="sa">Ödevden ayrı okuyup kaydettiğiniz yerleri de Kur’an sayfasında, kayıt bitince “Hocama gönder” ile gönderebilirsiniz.</p>'); ekle(ayril("Sınıftan ayrıl")); secici(); yonetici();
     }).catch(function (h) { if (H === ben0) olmadi(h, talebeEkran); });
   }
   function ayril(y) { return emin(dn(y, null, "ik kr"), "Kayıtlarınız silinir. Emin misiniz?", function () { return X.post({ op: "sinifAyril", s: H.s, n: H.n, a: H.a }).then(function (j) { if (!j || !(j.ok || j.yok)) throw KOPTU; LSs("hp_sinif_t", J("hp_sinif_t", []).filter(function (x) { return x.s !== H.s; })); var S = J("hp_sinif_o", {}); delete S[H.s]; LSs("hp_sinif_o", S); H = null; anaEkran(); }); }); }
@@ -119,8 +120,8 @@
     });
     if (!sesli && sekme !== "od") {
       var kn = document.createElement("div"); ic.appendChild(kn); var bk = V.G.filter(function (g) { return !g.z; }).length; if (bk && sekme === "b") kn.appendChild(dn(bk + " okuyuş dinlemenizi bekliyor ›", function () { sekme = "od"; alt = "o"; hocaCiz(); }, "ik"));
-      var ki = document.createElement("div"); kn.appendChild(ki); if (sekme === "b") { HPDers.bugun(ki); if (LSg("hp_sinif_ana") !== "1") ekle(anaD()); } else if (sekme === "c") HPDers.cizelge(ki);
-      else { HPDers.talebeler(ki); ekle(anaD()); if (!TL.length) ekle(dn("Ses kaydıyla ödev (isterseniz)", function () { git("sesli"); }, "ik")); ekle(emin(dn("Sınıfı kapat", null, "ik kr"), "Bütün dersler ve okuyuşlar silinir. Emin misiniz?", function () { return ben({ op: "sinifKapat" }).then(function () { LSs("hp_sinif_h", J("hp_sinif_h", []).filter(function (x) { return x.s !== H.s; })); ["hp_sinif_o", "hp_sinif_bek"].forEach(function (k) { var S = J(k, {}); delete S[H.s]; LSs(k, S); }); H = V = null; HPDers.unut(); anaEkran(); }); })); }
+      var ki = document.createElement("div"); kn.appendChild(ki); if (sekme === "b") HPDers.bugun(ki); else if (sekme === "c") HPDers.cizelge(ki);
+      else { HPDers.talebeler(ki); if (!TL.length) ekle(dn("Ses kaydıyla ödev (isterseniz)", function () { git("sesli"); }, "ik")); ekle(emin(dn("Sınıfı kapat", null, "ik kr"), "Bütün dersler ve okuyuşlar silinir. Emin misiniz?", function () { return ben({ op: "sinifKapat" }).then(function () { LSs("hp_sinif_h", J("hp_sinif_h", []).filter(function (x) { return x.s !== H.s; })); ["hp_sinif_o", "hp_sinif_bek"].forEach(function (k) { var S = J(k, {}); delete S[H.s]; LSs(k, S); }); H = V = null; HPDers.unut(); anaEkran(); }); })); }
       secici(); if (sekme !== "c") yonetici(); return;
     }
     if (TL.length) { ic.insertAdjacentHTML("beforeend", grup("Ses kaydı", [["o", "Okuyuşlar"], ["d", "Ödevler"], ["k", "Karne"]], alt)); ic.lastElementChild.onclick = function (e) { var b = e.target.closest("button"); if (b) { alt = b.dataset.s; hocaCiz(sesli); } }; }

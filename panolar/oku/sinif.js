@@ -4,7 +4,7 @@
      (yöneticide menü satırı hep vardır; katılmak isteyen Aile takibi penceresinden de geçer).
    - Kur'an sayfası (?odev=<sınıf>.<ödev>): altta ödevin çubuğu; "Okumaya başla" kontrol modunu açar (seskayit.js). Ödevin dışındaki ayetler soluk durur,
      ezber ödevinde kayıt sürerken yazı kapanır. Kayıt bitince "Hocama gönder" çıkar; kişi basmadan ses telefondan çıkmaz.
-   hp_sinif_ana: 1 bölüm ana ekranda hep dursun (1.1.2027, kullanıcı istedi; sayfasındaki "Ana ekrana ekle" yazar). Aynı satırdır: bekleyen okuyuş ya da ödev varsa onu yazar, yoksa bölümün adını
+   hp_sinif_ana: 1 bölüm ana ekranda hep dursun (1.1.2027, kullanıcı istedi; ☰ Menü'deki Hafızlık satırının düğmesi yazar). Aynı satırdır: bekleyen okuyuş ya da ödev varsa onu yazar, yoksa bölümün adını
    hp_sinif_h: hocalık [{ s, a: anahtar, ad: sınıf, hoca }] · hp_sinif_t: talebelik [{ s, n, a, ad, hoca, on }] · hp_sinif_o: { <sınıf>: { z, O: ödevler, G: gönderdiklerim, B: hocada bekleyen sayısı } } */
 (function () {
   "use strict";
@@ -33,7 +33,7 @@
   }
   /* ödevden ayrı okunan yer de hocaya gönderilebilir (31.12.2026, kullanıcı istedi: kontrol, hafız, ezber modlarında okunanlar): her sınıf için bir alıcı */
   function serbest(a, b, y) { return J("hp_sinif_t", []).filter(function (t) { return t.on; }).map(function (t) { return { id: "sb." + t.s, o: "", y: y, a: a, b: b, hoca: t.hoca, t: t }; }); }
-  var X = window.HPSinif = { bul: bul, serbest: serbest, post: post, talebeAl: talebeAl, hal: hal, gunYaz: gunYaz, gunFark: gunFark, odev: function () { return ""; }, don: function () {}, gitti: function () {},
+  var ciz = function () {}, X = window.HPSinif = { bul: bul, serbest: serbest, post: post, talebeAl: talebeAl, hal: hal, gunYaz: gunYaz, gunFark: gunFark, odev: function () { return ""; }, don: function () {}, gitti: function () {},
     var_: function () { return !!(J("hp_sinif_t", []).length || J("hp_sinif_h", []).length); }, ac: function () { location.href = KOK + "sinif/"; },
     /* seskayit.js gonder(): sesin yolu */
     yol: function (O, sn, z) {
@@ -41,12 +41,19 @@
       return { kim: "odev:" + O.id + (O.o ? "" : O.a + "-" + O.b), yok: "Hocanızın sınıfında görünmüyorsunuz. Hocanıza sorun.", bas: function (n, by) { return k("sinifSesBas", Object.assign({ o: O.o, pn: n, by: by, sn: Math.round(sn) }, O.o ? {} : { sb: { y: O.y, a: O.a, b: O.b } })); }, parca: function (y, i, v) { return k("sinifSesParca", { id: y.id, x: y.s, i: i, v: v }); },
         bit: function (y) { return k("sinifSesBit", { id: y.id, x: y.s, H: z ? z.hata.filter(function (h) { return h.tur !== "belirsiz" && !h.em; }).map(function (h) { return [h.v, h.i, h.sv, h.tur, h.ol || "", h.du || "", h.t0 || 0, h.t1 || 0, h.y == null ? -1 : h.y, h.sonra ? 1 : 0, h.bag || 0]; }) : [], K: z ? z.kelime.map(function (w) { return [w.v, w.i, w.t0, w.t1]; }) : [] }); } };
     },
-    menu: function (ic, satir) { if (X.var_() || LSg("hp_key")) ic.appendChild(satir("🎓", "Hafızlık", null, X.ac, "Hoca ve talebe")); } };
+    /* ☰ Menü satırı: düğmesi ana ekrana ekler / kaldırır, satırın geri kalanı bölümü açar (2.1.2027, kullanıcı sordu) */
+    menu: function (ic, satir) {
+      if (!X.var_() && !LSg("hp_key")) return;
+      if (!ANA) { ic.appendChild(satir("🎓", "Hafızlık", null, X.ac, "Hoca ve talebe")); return; }
+      var r = satir("🎓", "Hafızlık", "…", function (e) { e.stopPropagation(); try { if (LSg("hp_sinif_ana") === "1") localStorage.removeItem("hp_sinif_ana"); else localStorage.setItem("hp_sinif_ana", "1"); } catch (h) {} yz(); ciz(); }, "Hoca ve talebe"), b = r.querySelector(".sd"), y = r.querySelector(".sy"),
+        yz = function () { var v = LSg("hp_sinif_ana") === "1"; b.textContent = v ? "Kaldır" : "Ana ekrana ekle"; b.setAttribute("aria-label", v ? "Hafızlık'ı ana ekrandan kaldır" : "Hafızlık'ı ana ekrana ekle"); };
+      yz(); r.style.cursor = "pointer"; r.onclick = X.ac; y.setAttribute("role", "button"); y.tabIndex = 0; y.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); X.ac(); } }; ic.appendChild(r);
+    } };
 
   /* ---------- ana ekran ---------- */
   if (ANA) {
     var st0 = document.createElement("style"); st0.textContent = "#sinifSat{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px 14px;border:1.5px solid #d9ad3f;border-radius:16px;background:var(--dB,#fbf0d6);color:var(--dY,#245e4a);font:inherit;text-align:left;cursor:pointer}#sinifSat span{flex:1;min-width:0}#sinifSat b,#sinifSat small{display:block;overflow-wrap:anywhere}#sinifSat small{font-size:.88rem}#sinifSat i{font-style:normal;opacity:.7}"; document.head.appendChild(st0);
-    var ciz = function () {
+    ciz = function () {
       var S = J("hp_sinif_o", {}), e = document.getElementById("sinifSat"), h = "";
       /* giriş ekranında da çıkar: bağlantıyla katılan talebe uygulamaya isimle girmemiş olabilir */
       var n = 0; J("hp_sinif_h", []).forEach(function (x) { n += (S[x.s] || {}).B || 0; }); if (n) h = "<b>" + n + " okuyuş sizi bekliyor</b><small>Dinleyip değerlendirin</small>";
