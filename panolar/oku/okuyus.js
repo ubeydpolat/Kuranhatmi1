@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20270101zh", SS = "20270101zg", VS = "20261229b", VA = "20270101a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270101zi", SS = "20270101zg", VS = "20261229b", VA = "20270101a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
@@ -48,14 +48,15 @@
   /* yanlış sayılan uyarı: anlaşılamayan yer ve dönüp yeniden okunan yerde az farkla çıkan ("em", cekirdek.js; kullanıcı istedi, 01.01.2027) sayıya, rapora girmez; sayfada gri ve noktalı durur */
   function kesin(h) { return h.tur !== "belirsiz" && !h.em; }
   /* yalnız ne yapılacağı, tek kısa söz (kullanıcı istedi, 01.01.2027: "üstün okuyun", "kaf olarak okuyun"); uzun tarif sonuçta (acikla). Hafız ve Ezber modunda da bu yazar (ezber.js: konAc) */
-  function kisaSoz(h) {
-    var ad = function (s) { s = AD[ilk(s)] || ""; return s.charAt(0).toLocaleUpperCase("tr") + s.slice(1); }, a = ad(h.ol), b = ad(h.du);
+  /* hepsi ne yapılacağını söyler, "oku" ile biter, kısadır (kullanıcı istedi, 02.01.2027: "nasıl okumam gerektiğini söylemesi lazım", "ötre oku değil ötreli oku"). r: kelimede renklenen yer; fazladan harekede doğrusunun cezim mi şedde mi olduğu oradan bilinir */
+  function kisaSoz(h, r) {
+    var H = { "َ": "Üstünlü", "ِ": "Esreli", "ُ": "Ötreli" }, x = ilk(h.ol), a = H[x] || AD[x] || ""; a = a ? a.charAt(0).toLocaleUpperCase("tr") + a.slice(1) : "Yazılanı"; r = r ? r.textContent : "";
     switch (h.tur) {
-      case "harf": case "hareke": case "harf-": case "hareke-": return a + " okuyun";
-      case "harf+": case "hareke+": return b ? b + " eklemeyin" : "Fazla harf eklemeyin"; case "atla": return "Bu kelimeyi okuyun";
-      case "sedde": return "Şeddeli okuyun"; case "sedde+": return "Şeddesiz okuyun"; case "kisa": return "Uzatın"; case "uzun": return "Uzatmayın"; case "med": return "Daha uzun çekin";
-      case "gunne": return "Genizden tutun"; case "ihfa": return "Nunu gizleyin"; case "iklab": return "Nunu mim okuyun"; case "idgam": return ilk(h.du) === "ن" ? "Nunu sonraki harfe katın" : "Genizden tutun"; case "kalkale": return "Sarsarak okuyun";
-    } return "Yeniden okuyun";
+      case "harf": case "hareke": case "harf-": case "hareke-": return a + " oku";
+      case "hareke+": return /ّ/.test(r) ? "Şeddeli oku" : h.sonra || /[ْۡ]/.test(r) ? "Cezimli oku" : "Yazılanı oku"; case "harf+": return "Yazılanı oku"; case "atla": return "Bunu da oku";
+      case "sedde": return "Şeddeli oku"; case "sedde+": return "Şeddesiz oku"; case "kisa": return "Uzun oku"; case "uzun": return "Kısa oku"; case "med": return "Daha uzun oku";
+      case "gunne": return "Genizden oku"; case "ihfa": return "Nunu gizli oku"; case "iklab": return "Nunu mim oku"; case "idgam": return ilk(h.du) === "ن" ? "Nunu katarak oku" : "Genizden oku"; case "kalkale": return "Sarsarak oku";
+    } return "Yeniden oku";
   }
   /* okurken çıkan kutunun yeri: hep kelimenin üstünde, okunmuş satırların üzerinde; yer azsa üstteki sayaçların üstüne taşar, okunacak satırı hiç örtmez (kullanıcı istedi, 01.01.2027: "okumayı devam ettirmeye mani oluyor" / "hata çeşitlerinin üstüne de uzanabilir"). q: kelimenin yeri, us: başlığın boyu, kon.o: kutunun sıfır noktası */
   function kutuYer(kon, q, us) {
@@ -943,7 +944,7 @@
       var n = kon && kon.cal; if (!n) return; kon.cal = null; clearTimeout(n.y); clearInterval(n.z); if (ke) ke.pause(); kon.hc.innerHTML = OYN; kon.hc.setAttribute("aria-label", "Hocadan dinle"); kon.e.classList.remove("cal"); konYer(); kon.z = setTimeout(function () { konKapat(); boya(); }, 15000); if (sur && n.dur) o.surdur();
     }
     function konYaz(h) {   /* kutudaki renk ile yazı hep aynı yanlışı gösterir; harekede yalnız hareke renklenir */
-      var x = kon.k.split("/"), e = kon.e; kon.im = h.sv + h.tur + h.y; e.className = "okyP" + (/^hareke/.test(h.tur) && !h.sonra ? " hrk" : ""); e.firstChild.innerHTML = harfHtmlU(kon.w, SY[x[0]].k[+x[1]], [h], function (y) { return y.sv; }); e.children[1].innerHTML = kisaSoz(h);
+      var x = kon.k.split("/"), e = kon.e; kon.im = h.sv + h.tur + h.y; e.className = "okyP" + (/^hareke/.test(h.tur) && !h.sonra ? " hrk" : ""); e.firstChild.innerHTML = harfHtmlU(kon.w, SY[x[0]].k[+x[1]], [h], function (y) { return y.sv; }); e.children[1].innerHTML = kisaSoz(h, e.firstChild.querySelector(".rk"));
       var b = e.firstChild, r = kelime(kon.k), f = r ? parseFloat(getComputedStyle(r.startContainer.parentNode).fontSize) * 1.45 : 40; b.style.fontSize = f + "px"; var en = document.documentElement.clientWidth - 44; if (b.scrollWidth > en) b.style.fontSize = f * en / b.scrollWidth + "px"; ayir(e);
     }
     function konAc(k, L, el) {   /* el: okuyan renkli kelimeye dokundu; ilerleyince de kapanmaz, titremez, hoca düğmesi hemen gelir */
