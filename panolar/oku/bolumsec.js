@@ -1,6 +1,6 @@
 /* Bölüm ve sayfa seçme penceresi: kenardaki şeffaf düğmeyle açılır (01.01.2027, kullanıcı istedi; ⇅ kaydırma çubuğunun yerini tuttu).
-   Ayrı ayrı ittirilen üç sıra: üstte ana bölüm (söz, cüz, sûre), ortada bölüm içi (makam, hizip), altta sayfa. Üsttekini değiştirince alttakiler yenilenir;
-   sayfa sırasında yalnız seçili bölümün sayfaları durur. Sayfa ancak "git" düğmesine ya da ortadaki sayfaya dokununca açılır.
+   Ayrı ayrı ittirilen üç sıra: üstte ana bölüm (söz, cüz, sûre), ortada bölüm içi (makam, hizip), altta sayfa. Üçü birbirine bağlıdır (01.01.2027, kullanıcı istedi):
+   hangisi çevrilirse öbürleri oranın yerine gelir; bölüm içi ve sayfa sıraları bölümün sonunda durmaz, kitap boyunca sürer. Sayfa ancak "git" düğmesine ya da ortadaki sayfaya dokununca açılır.
    Risale (risale-oku) ile Kur'an (kuran-oku) ortak kullanır.
    HPSec.dugme(ac) → düğmeyi koyar; HPSec.goster() birkaç saniye gösterir, HPSec.gizle() saklar. ac: dokununca çağrılır.
    HPSec.ac({ B: [{ ad, kisa, im }], b, ver }) → pencere. B: en üstteki kitap sırası (harf sırasıyla), b: açılışta seçili olan (okunan kitap);
@@ -31,8 +31,8 @@
     ".bsecT{position:relative;flex:none;border-radius:16px;overflow:hidden;transition:height .2s,opacity .2s}.bsecT>u{position:absolute;inset:0;display:none;place-items:center;text-align:center;text-decoration:none;font-size:16px;font-weight:600;opacity:.85;padding:0 12px}.bsecT.bosS>u{display:grid}.bsecT.bosS>i{border-style:dashed;opacity:.35;background:none;box-shadow:none}" +
     ".bsecT>i{position:absolute;left:6px;right:6px;top:50%;transform:translateY(-50%);box-sizing:border-box;border:2px solid #d9ad3f;border-radius:14px;background:rgba(217,173,63,.14);pointer-events:none}" +
     ".bsecT.a>i{border-width:3px;box-shadow:0 0 0 3px rgba(217,173,63,.2)}" +
-    ".bsecL{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-mask-image:linear-gradient(rgba(0,0,0,.45),#000 22%,#000 78%,rgba(0,0,0,.45));mask-image:linear-gradient(rgba(0,0,0,.45),#000 22%,#000 78%,rgba(0,0,0,.45))}.bsecL::-webkit-scrollbar{display:none}" +
-    ".bsecL button{display:block;width:100%;box-sizing:border-box;margin:0;padding:0 14px;border:0;background:transparent;scroll-snap-align:center;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:inherit;cursor:pointer;transform:scale(.6);opacity:.76;will-change:transform,opacity;-webkit-tap-highlight-color:transparent}" +
+    ".bsecL{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-mask-image:linear-gradient(rgba(0,0,0,.7),#000 12%,#000 88%,rgba(0,0,0,.7));mask-image:linear-gradient(rgba(0,0,0,.7),#000 12%,#000 88%,rgba(0,0,0,.7))}.bsecL::-webkit-scrollbar{display:none}" +
+    ".bsecL div{position:relative}.bsecL s{display:block;scroll-snap-align:center}.bsecL button{position:absolute;left:0;top:0;contain:strict;width:100%;box-sizing:border-box;margin:0;padding:0 14px;border:0;background:transparent;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
     ".bsecT.a .bsecL button{font-size:33px;font-weight:900;color:var(--bsecA)}.bsecT.b .bsecL button{font-size:22px;font-weight:700;color:var(--bsecB)}.bsecT.c .bsecL button{font-size:21px;font-weight:700;color:var(--bsecC);font-variant-numeric:tabular-nums}" +
     ".bsecT .bsecL button.uz{font-size:17px;white-space:normal;line-height:1.15}.bsecT.a .bsecL button.uz{font-size:21px}" +
     ".bsecY{flex:none;box-sizing:border-box;height:54px;margin:10px 0 0;padding:0 4px;overflow:hidden;font-size:16.5px;line-height:27px;font-weight:500;text-align:center;transition:opacity .15s}.bsecY.bek{opacity:.35}.bsecY.ar{font-family:KuranYazi,NurYazi,serif;font-size:20px;line-height:27px}" +
@@ -61,47 +61,85 @@
 
   /* ---------- ittirilen sıra: telefonun kendi kaydırması (hızla savrulur, yavaşlayıp ortada durur) ---------- */
   /* Sıraların yeri ve boyu hiç değişmez: boş kalan sıra kapanmaz, yerinde soluk durur (01.01.2027, kullanıcı istedi: çevrilen yer kayınca elden kaçıyordu) */
-  function Sira(sinif, h, sec, dokun) {
+  function Sira(sinif, h, sec, dokun, ort) {   /* ort: üç sıranın ortak kaydı { sur: kullanıcının çevirdiği sıra, an: öbürlerinin son taşındığı an } */
     var t = this; t.k = el("div", "bsecT " + sinif); t.kut = el("div", "bsecL"); t.h = h; t.L = []; t.i = 0; t.kare = 0;
-    var c = el("i"); c.style.height = h + "px"; t.bos = el("u"); t.k.appendChild(t.bos); t.k.appendChild(t.kut); t.k.appendChild(c);
-    t.kut.addEventListener("scroll", function () { if (!t.kare) t.kare = requestAnimationFrame(function () { t.kare = 0; if (!t.L.length) return; t.boya(); var i = t.orta(); if (i !== t.i) { t.i = i; sec(t); } }); }, { passive: true });
-    t.kut.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; var i = +b.dataset.i; if (i === t.orta()) { if (dokun) dokun(); } else t.kut.scrollTo({ top: i * t.h, behavior: "smooth" }); });
+    var c = el("i"); c.style.height = h + "px"; t.bos = el("u"); t.k.appendChild(c); t.k.appendChild(t.bos); t.k.appendChild(t.kut);   /* çerçeve yazının altında: üstünde durunca yazıyı soldurur */
+    function el1() { ort.sur = t; }
+    ["pointerdown", "touchstart", "wheel", "keydown"].forEach(function (x) { t.kut.addEventListener(x, el1, { passive: true }); });
+    t.kut.addEventListener("scroll", function () {
+      if (!t.kare) t.kare = requestAnimationFrame(function () {
+        t.kare = 0; if (!t.L.length) return; t.boya(); var i = t.orta();
+        if (ort.sur !== t) {   /* öbür sıranın taşıdığı sıra başkasını çevirmez; yolda kalırsa yerine oturur */
+          if (Date.now() - ort.an < 700) { clearTimeout(t.zam); t.zam = setTimeout(function () { if (ort.sur !== t && t.L.length && t.orta() !== t.i) t.otur(); }, 200); return; }
+          ort.sur = t;
+        }
+        if (i !== t.i) { t.i = i; sec(t); }
+      });
+    }, { passive: true });
+    t.kut.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; el1(); var i = +b.dataset.i; if (i === t.orta()) { if (dokun) dokun(); } else t.kut.scrollTo({ top: i * t.h, behavior: "smooth" }); });
+    /* öbür sıra çevrilince buraya gelir: bir adımsa kayarak, çoksa ya da arka arkayaysa hemen */
+    t.tasi = function (i) {
+      if (!t.L.length || i < 0 || i === t.i) return false; var yakin = Math.abs(i - t.i) === 1 && Date.now() - (t.son || 0) > 250;
+      t.i = i; t.son = ort.an = Date.now();
+      if (yakin) t.kut.scrollTo({ top: i * t.h, behavior: "smooth" }); else { t.kut.scrollTo({ top: i * t.h, behavior: "auto" }); t.boya(); }
+      return true;
+    };
   }
   Sira.prototype.orta = function () { return Math.max(0, Math.min(this.L.length - 1, Math.round(this.kut.scrollTop / this.h))); };
+  /* Sıra kitap boyunca sürdüğü için satırı çoktur (Osmanlıca Sözler'de 1200 sayfa): yer tutan boş parçalar (s) dizilir, yazılı düğme yalnız görünen yerdedir, kaydıkça yenisine geçer */
+  var HAVUZ = 11;
   Sira.prototype.boya = function () {
-    var t = this, c = t.kut.scrollTop / t.h, B = t.kut.children, a = Math.max(0, Math.floor(c) - 4), b = Math.min(B.length - 1, Math.ceil(c) + 4);
-    for (var i = a; i <= b; i++) { var u = Math.min(3, Math.abs(i - c)); B[i].style.transform = "scale(" + (1 / (1 + .5 * u)).toFixed(3) + ")"; B[i].style.opacity = Math.max(.7, 1 - .12 * u).toFixed(2); }
+    var t = this, c = t.kut.scrollTop / t.h, a = Math.max(0, Math.floor(c) - 4), b = Math.min(t.L.length - 1, Math.ceil(c) + 4);
+    for (var i = a; i <= b; i++) {
+      var e = t.H[i % HAVUZ], ad, sn;
+      if (e.sira !== i) { ad = t.L[i].ad; e.sira = i; e.dataset.i = i; e.textContent = ad; sn = ad.length > (t.h > 50 ? (ad === ad.toLocaleUpperCase("tr") ? 13 : 16) : 26) ? "uz" : ""; if (e.className !== sn) e.className = sn; if (e.style.display) e.style.display = ""; }
+      e.style.transform = "translateY(" + (t.p + i * t.h) + "px) scale(" + (1 / (1 + .5 * Math.min(3, Math.abs(i - c)))).toFixed(3) + ")";
+    }
   };
   Sira.prototype.koy = function (L, i) {
-    var t = this, f = d.createDocumentFragment(); t.L = L; t.i = i; t.k.classList.toggle("bosS", !L.length); if (!L.length) { t.kut.textContent = ""; return; }
-    L.forEach(function (x, n) { var b = el("button", x.ad.length > (t.h > 50 ? (x.ad === x.ad.toLocaleUpperCase("tr") ? 13 : 16) : 26) ? "uz" : "", x.ad); b.dataset.i = n; b.style.height = t.h + "px"; f.appendChild(b); });
-    t.kut.textContent = ""; t.kut.appendChild(f); t.otur();
+    var t = this, z = el("div"), n; t.L = L; t.i = i; t.H = []; t.iz = z; t.kut.textContent = ""; t.k.classList.toggle("bosS", !L.length); if (!L.length) return;
+    for (n = 0; n < L.length; n++) z.appendChild(d.createElement("s")).style.height = t.h + "px";
+    for (n = 0; n < HAVUZ; n++) { var b = el("button"); b.style.height = t.h + "px"; b.style.display = "none"; t.H.push(z.appendChild(b)); }
+    t.kut.appendChild(z); t.otur();
   };
-  Sira.prototype.otur = function () { var p = Math.max(0, (this.k.clientHeight - this.h) / 2); this.kut.style.scrollPadding = "0"; if (this.kut.firstChild) { this.kut.firstChild.style.marginTop = p + "px"; this.kut.lastChild.style.marginBottom = p + "px"; } this.kut.scrollTop = this.i * this.h; this.boya(); };
+  Sira.prototype.otur = function () {
+    var t = this; if (!t.L.length) return; t.p = Math.max(0, (t.k.clientHeight - t.h) / 2); t.iz.style.padding = t.p + "px 0";
+    t.H.forEach(function (e) { e.sira = -1; }); t.kut.scrollTop = t.i * t.h; t.boya();
+  };
 
   function bul(L, v) { var j = -1; L.forEach(function (x, i) { if (x.a <= v && (j < 0 || x.a >= L[j].a)) j = i; }); return j; }
-  /* [bas, son) arasına düşen sayfalar; bölüm sayfanın ortasında başlıyorsa o sayfa iki bölümde de görünür */
-  function sayfalar(S, bas, son) { return S.filter(function (x, i) { var n = S[i + 1]; return x.a < son && (!n || n.a > bas); }); }
-
   function ac(o) {
     var P = el("div", "perde bsecP"), K = el("div", "kutu"), U = el("div", "bsecU"), G = el("div", "bsecG"), O = el("button", "bsecO"), M = el("div", "bsecM"), k = 0, X = null, kit = o.b, sec = 0;
     K.setAttribute("role", "dialog"); K.setAttribute("aria-label", "Kitap, bölüm ve sayfa seç");
-    var A = new Sira("a", 54, function () { titre(18); altKoy(0); }), B = new Sira("b", 42, function () { titre(9); sayfaKoy(0); }), C = new Sira("c", 42, function () { titre(6); yaz(); }, git);
+    var ort = { sur: null, an: 0 };
+    var A = new Sira("a", 54, function () { titre(18); B.tasi(ilkAlt(A.i)); sayfaya(ana()); yaz(); }, null, ort);
+    var B = new Sira("b", 42, function () { var x = B.L[B.i]; titre(A.tasi(x.u) ? 18 : 9); sayfaya(x); yaz(); }, null, ort);
+    var C = new Sira("c", 42, function () { titre(bolume()); yaz(); }, git, ort);
     function ana() { return A.L[A.i]; }
-    function altlar(x, son) {   /* ilk alt bölümden önceki sayfalar "Başı" diye ayrı durur */
-      var L = (x && x.alt || []).filter(function (y) { return y.a < son; }); if (!L.length) return [];
-      return L[0].a > x.a + .02 ? [{ a: x.a, ad: "Başı", ust: x }].concat(L) : L;
+    function bit(L, i) { return L[i].b || (i + 1 < L.length ? L[i + 1].a : Infinity); }
+    /* bütün bölümlerin içi art arda; u: ait olduğu ana bölümün sırası. İlk alt bölümden önceki sayfalar "Başı", alt bölümü olmayan kendi adıyla durur */
+    function altlar(L) {
+      var H = []; if (!L.some(function (x) { return x.alt && x.alt.length; })) return H;
+      L.forEach(function (x, u) {
+        var son = bit(L, u), Y = (x.alt || []).filter(function (y) { return y.a < son; });
+        if (!Y.length || Y[0].a > x.a + .02) H.push({ a: x.a, ad: !Y.length ? x.ad : x.ad.length > 20 ? "Başı" : x.ad + " · Başı", ust: x, u: u });
+        Y.forEach(function (y) { var z = Object.create(y); z.u = u; z.ust = null; z.asil = y; H.push(z); });
+      });
+      return H;
     }
-    function bit(L, i, son) { return L[i].b || (i + 1 < L.length ? L[i + 1].a : son); }
-    function anaBit() { return A.L.length ? bit(A.L, A.i, Infinity) : Infinity; }
-    function altKoy(i) { B.koy(altlar(ana(), anaBit()), i); sayfaKoy(0); }
-    function sayfaKoy(i) {
-      var b = B.L[B.i], x = b || ana(); C.koy(x ? sayfalar(X.S, x.a, b ? bit(B.L, B.i, anaBit()) : anaBit()) : X.S, i); yaz();
+    function ilkAlt(u) { for (var i = 0; i < B.L.length; i++) if (B.L[i].u === u) return i; return -1; }
+    function sayfaya(x) { C.tasi(Math.max(0, bul(C.L, x.a))); }
+    /* seçilen sayfanın bölümü: şimdiki bölüm o sayfada sürüyorsa değişmez; yoksa sayfanın başında (ilk üçte birinde) olan. Titreşim süresini verir */
+    function bolume() {
+      var s = C.L[C.i], n = C.i + 1 < C.L.length ? C.L[C.i + 1].a : s.a + 1, v = s.a + .3 * Math.min(1, n - s.a), T = B.L.length ? B : A, x = T.L[T.i], i;
+      if (!x || x.a < n && bit(T.L, T.i) > v) return 6;
+      i = Math.max(0, bul(T.L, v)); if (T === A) return A.tasi(i) ? 18 : 6;
+      var d = B.tasi(i); return A.tasi(B.L[i].u) ? 18 : d ? 9 : 6;
     }
     function yaz() { var s = C.L[C.i]; O.textContent = !X ? "Hazırlanıyor…" : s ? s.ad + " · Git" : "Kitabı aç"; O.disabled = !X; onYaz(); }
     /* seçilen yerin ilk cümlesi: sıralar durunca yazılır, kutunun boyu değişmez (01.01.2027, kullanıcı istedi: yerin ne anlattığı açmadan bilinsin) */
     var Y = el("p", "bsecY"), yz = 0, yn = 0;
-    function bas(s) { var b = B.L[B.i], x = b ? b.ust || b : ana(); return s && C.i === 0 && x ? x : null; }   /* o bölümün başladığı sayfa seçiliyse bölüm */
+    function bas(s) { var b = B.L[B.i], x = b ? b.ust || b.asil : ana(); return s && x && bul(C.L, x.a) === C.i ? x : null; }   /* o bölümün başladığı sayfa seçiliyse bölüm */
     function onYaz() {
       var n = ++yn; clearTimeout(yz); Y.classList.add("bek"); if (!X || !X.on) { Y.textContent = ""; return; }
       yz = setTimeout(function () {
@@ -115,9 +153,9 @@
       X.git(s || null, bas(s));
     }
     function liste(n, v) {   /* v'nin olduğu yerle açılır */
-      k = n; var L = X.K[k] ? X.K[k].L : []; A.koy(L, Math.max(0, bul(L, v)));
-      A.bos.textContent = "Bu kitap bölümlere ayrılmamış"; B.bos.textContent = A.L.length ? "Bunun alt bölümü yok" : ""; B.koy(altlar(ana(), anaBit()), 0); var j = Math.max(0, bul(B.L, v)); if (B.L.length) { B.i = j; B.otur(); }
-      sayfaKoy(0); C.i = Math.max(0, bul(C.L, v)); if (C.L.length) C.otur(); yaz();
+      k = n; ort.sur = null; ort.an = Date.now(); var L = X.K[k] ? X.K[k].L : [], H = altlar(L), j = Math.max(0, bul(H, v));
+      A.bos.textContent = "Bu kitap bölümlere ayrılmamış"; B.bos.textContent = L.length ? "Alt bölümü yok" : "";
+      A.koy(L, H.length ? H[j].u : Math.max(0, bul(L, v))); B.koy(H, j); if (C.L !== X.S || !C.L.length) C.koy(X.S, Math.max(0, bul(X.S, v))); yaz();
       [].forEach.call(M.children, function (b, i) { b.setAttribute("aria-pressed", i === k); });
     }
     function boy() {
