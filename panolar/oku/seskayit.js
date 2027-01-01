@@ -9,7 +9,7 @@
    Önceki kayıtlar (30.12.2026, kullanıcı istedi: yeni kayıt için eskisini silmek gerekmesin): yeni kayıt başlayınca bitmiş kayıt silinmez, IndexedDB "hp-ses-eski"ye geçer (en çok 5 kayıt, 150 MB, 30 gün); listesi hp_ses_eski: [{ i: anahtar, ad, a, b, sn, z, by }]. Listeden açılan, yeniden elde duran kayıt olur.
    hp_ses_kayit_m: { sayfa: yazısı } — Hizb, Cevşen ve Tesbihat kaydında okuyuş kontrolü için okunan sayfaların yazısı (kuran-oku: koMetin).
    Hafız ve Ezber modundaki okuyuş da kaydedilir (31.12.2026, kullanıcı istedi: "okuma modunda okunan kayıtlar gönderilebilsin"): yan(). Mikrofonu ezber.js açar, buraya verir; yalnız kişi okurken yazılır, hocanın sesi yazılmaz. Kayıtta mod: "Hafız modu" | "Ezber modu".
-   Sade kayıt (31.12.2026, kullanıcı istedi: "okuma moduna bir de sade kayıt"): sade(ayet parçası | yok), okuma modlarının dördüncüsü; kontrol, uyarı, yazı kapatma yoktur, bitince gönderme penceresi çıkar. Kayıtta sade: 1; "Devam et" ve "Yeni kayıt" da sade sürer.
+   Sade kayıt (31.12.2026, kullanıcı istedi: "okuma moduna bir de sade kayıt"): sade(ayet parçası | yok), okuma modlarının dördüncüsü; okurken kontrol, uyarı, yazı kapatma yoktur, bitince gönderme penceresi çıkar; isteyen oradan "Okuyuşumu kontrol et" der (01.01.2027, kullanıcı istedi). Kayıtta sade: 1; "Devam et" ve "Yeni kayıt" da sade sürer.
    HPSesKayit: { eskiler(): önceki kayıtların listesi, eskiVar(): duran kayıt var mı, sade(ayet parçası | yok) (tarayıcı kaydedemiyorsa null), yan({ ctx, akis, mod }) → { no, ac(yazılsın mı), bit(ilk sayfa, son sayfa, sakla) → Promise: gönderilebilecek kayıt var mı }, goster(no): o kaydın gönderme penceresi, bas(), acik(): kayıt sürüyor mu (guncel.js bu sırada sayfayı yenilemez), kay(): şu anda kaydediyor mu, duraklatılmış değil (süre sayaçları: ekrana dokunulmasa da okunuyor sayılır) } */
 (function () {
   "use strict";
@@ -125,7 +125,7 @@
     if (isci) isci.terminate(); akis = ctx = isci = dugum = null;
   }
   /* ---------- kontrol modu (30.12.2026, kullanıcı istedi): Kur'an'da mikrofona dokununca kayıtla birlikte kontrol de başlar, okuyanın peşinden dinler (okuyus.js: canli); "Bitir" deyince doğrudan sonuç açılır ---------- */
-  var SUR = "20270101z1", kon = null;   /* kon: { h: HPOkuyus2.canli'nin verdiği } */
+  var SUR = "20270101zb", kon = null;   /* kon: { h: HPOkuyus2.canli'nin verdiği } */
   var SIMD = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };   /* okuyus.js: calisir */
   function KUR() { return !RIS && (window.koEv || !Q.get("hz") && !Q.get("hk") && !Q.get("ts")) && SIMD() && !!yer().n; }   /* koEv: Hizbü'l-Kur'an, Cevşen, Tesbihat (31.12.2026) */
   function BURA() { return !!d && (d.kp || "") === resim() && (!window.koEv || d.ad === yer().ad); }   /* eldeki kayıt bu kitabın (Kur'an'dan başkasında bu bölümün) mü */
@@ -266,7 +266,7 @@
     p.querySelector(".an").onclick = function () { koy("hp_ses_kayit_bil", "1"); p.kapat(); (f || yeniKaydet)(); };
   }
   /* okuyuş kontrolü (okuyus.js): bütün okuyucularda, Kur'an'da, Hizbü'l-Kur'an'da, Hizbü'l-Hakaik (Cevşen) ve Tesbihat'ta (son ikisi 31.12.2026'da Nur Penceresi okuyuşlarıyla ölçülünce açıldı) */
-  function KONTROL() { var k = d && d.kp || ""; return !!(d && !d.mod && !d.sade && (/kitap-kuran\./.test(k) ? d.a || yer().n : /kitap-(hizbk|hizb|tesbihat)\./.test(k) && d.a && metin())); }
+  function KONTROL() { var k = d && d.kp || ""; return !!(d && !d.mod && (/kitap-kuran\./.test(k) ? d.a || yer().n : /kitap-(hizbk|hizb|tesbihat)\./.test(k) && d.a && metin())); }
   /* ---------- uygulamanın içinden yöneticiye gönderme ---------- */
   var API = function () { return (window.HP_APILER || [])[0] || "https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec"; }, PARCA = 1499904;   /* 288 baytlık mp3 karelerinin katı */
   function BEN() { var a = al("hp_oku_ad"), k = null; if (a) return { ad: a, a: al("hp_oku_a") || "" }; try { k = JSON.parse(al("hp_ya_kim")); } catch (e) {} return { ad: k && k.ad ? String(k.ad) : "", a: "" }; }   /* mesaj.js ile aynı */
@@ -332,7 +332,7 @@
     }, 500);
   }
   function sonucAc(f, ust, ek) {
-    HPOkuyus2.ac(Object.assign({ ses: f, a: Math.min(d.a, d.b), b: Math.max(d.a, d.b), sn: d.sn, ad: d.ad, mt: null, sor: post, kim: BEN(), on: 1, kes: d.kes, ust: ust, hoca: ODV() && !d.gh ? hocaya : null, yeni: function () { kontrol(); }, pay: pencere }, ek)); izYaz();
+    HPOkuyus2.ac(Object.assign({ ses: f, a: Math.min(d.a, d.b), b: Math.max(d.a, d.b), sn: d.sn, ad: d.ad, mt: null, sor: post, kim: BEN(), on: 1, kes: d.kes, rpS: d.sade && d.rp, ust: ust, hoca: ODV() && !d.gh ? hocaya : null, yeni: function () { kontrol(); }, pay: pencere }, ek)); izYaz();
   }
   /* kontrol modu bitti: sonuç doğrudan açılır, kayıt telefonda durur */
   function sonuc(ust) {
@@ -394,10 +394,10 @@
     });
     var ko = p.querySelector(".ko");
     if (ko) ko.onclick = function () {
-      a.pause(); var git = function () { HPOkuyus2.ac({ ses: f, a: sf, b: ss, sn: d ? d.sn : 0, ad: d ? d.ad : "", mt: /kitap-kuran\./.test(d && d.kp || "") ? null : metin(), kes: d && d.kes, sor: post, kim: BEN() }); };
+      a.pause(); var git = function () { HPOkuyus2.ac({ ses: f, a: sf, b: ss, sn: d ? d.sn : 0, ad: d ? d.ad : "", mt: /kitap-kuran\./.test(d && d.kp || "") ? null : metin(), kes: d && d.kes, rpS: d && d.sade && d.rp, sor: post, kim: BEN() }); };
       /* okunan sayfa ekrandaysa (aynı cüz) sonuç ayrı pencerede değil sayfanın üstünde */
       var el = KUR() && BURA() && al("hp_okuyus_bil") && document.querySelector('#icerik .sayfa[data-p="' + sf + '"]');
-      if (el) git = function () { var h = HPOkuyus2.canli({}); if (!h.boyar) { h.kapat(); el = null; } if (el) { p.kapat(); h.dinleme(); var r = el.getBoundingClientRect(); if (r.bottom < 120 || r.top > innerHeight - 200) el.scrollIntoView(); } HPOkuyus2.ac({ ses: f, a: sf, b: ss, sn: d.sn, ad: d.ad, mt: null, kes: d.kes, sor: post, kim: BEN(), ust: el ? h : null, hoca: ODV() && !d.gh ? hocaya : null, yeni: function () { basla(); }, pay: pencere }); izYaz(); }; okuyusAl().then(git, function (t) { nt.textContent = t; });
+      if (el) git = function () { var h = HPOkuyus2.canli({}); if (!h.boyar) { h.kapat(); el = null; } if (el) { p.kapat(); h.dinleme(); var r = el.getBoundingClientRect(); if (r.bottom < 120 || r.top > innerHeight - 200) el.scrollIntoView(); } HPOkuyus2.ac({ ses: f, a: sf, b: ss, sn: d.sn, ad: d.ad, mt: null, kes: d.kes, rpS: d.sade && d.rp, sor: post, kim: BEN(), ust: el ? h : null, hoca: ODV() && !d.gh ? hocaya : null, yeni: function () { if (d && d.sade) sade(); else basla(); }, pay: pencere }); izYaz(); }; okuyusAl().then(git, function (t) { nt.textContent = t; });
     };
     var yo = p.querySelector(".yo"), yg = p.querySelector(".yg"), ik = p.querySelector(".ik"), iptal = false;
     var G = gencMi(), yetki = function (t) { if (gidiyor || !p.isConnected) return; if (p.querySelector(".yn")) return; yo.hidden = !t; if (nt.textContent === NOT || nt.textContent === NOTG) nt.textContent = t ? NOTG : NOT; };
