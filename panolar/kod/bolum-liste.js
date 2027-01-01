@@ -9,7 +9,7 @@ const ham = y => fs.readFileSync(path.join(PAN, y), "utf8"), iz = s => crypto.cr
 const risale = () => fs.readdirSync(path.join(PAN, "risale-oku/veri")).filter(f => /^[a-z]+\.json$/.test(f)).map(f => f.slice(0, -5)).sort();
 function izler() {
   const I = { hizb: iz(ham("evrad/hizb/metin.json")), hizbk: iz(ham("kuran-oku/veri/hizbk.json")), tesbihat: iz(ham("evrad/tesbihat/metin.json")) };
-  risale().forEach(k => { const j = JSON.parse(ham("risale-oku/veri/" + k + ".json")); I[k] = iz(JSON.stringify([j.icindekiler, j.sayfalar.map(s => s.s)])); });
+  risale().forEach(k => { const j = JSON.parse(ham("risale-oku/veri/" + k + ".json")); I[k] = iz(JSON.stringify([j.icindekiler, j.sayfalar.map(s => s.s), ham("oku/parca/" + k + ".json")])); });
   return I;
 }
 function guncel() { try { const e = JSON.parse(ham("oku/bolum-liste.json")).iz, y = izler(); return Object.keys(y).every(k => e[k] === y[k]) && Object.keys(e).length === Object.keys(y).length; } catch (e) { return false; } }
@@ -37,6 +37,7 @@ async function yap() {
       await p.route(y => !y.href.startsWith(kok), r => r.abort());
       await p.goto(kok + (x.u || "kuran-oku/?iz=serbest&" + x.q));
       await p.waitForFunction(r => r ? window.rkSerit && document.querySelector("#icerik .sayfa") : window.koBolumler && document.querySelector("#icerik .sayfa[data-p]"), !!x.u, { timeout: 30000 });
+      if (x.u) await p.evaluate(() => rkParca());
       x.v = await p.evaluate(r => {
         const y = r ? rkSerit() : koBolumler(), gez = n => { const g = n.n && rkBolumYeri(n.n); return [n.a, n.ad, (n.alt || []).map(gez)].concat(g ? [g.ix, g.off, g.son - g.off] : []); };
         /* Evrad: her sayfanın ve başlığın ilk sözleri (pencerenin altında görünür) */
