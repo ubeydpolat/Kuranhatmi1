@@ -274,7 +274,7 @@
       return q !== null && q !== w && KE[q].ay === KE[w].ay ? q : null;
     };
     var IK = {};   /* aynı kelimede iki harf birden az farkla başka duyulmuşsa (biri uzak bir harf) uyarılır: "fütûr" yerine "kutûr" kaçmıştı (kullanıcı işaretledi, 31.12.2026) */
-    var ekle = function (w, sv, tur, a, b, fark, d0, d1, son, en, hc) { if (!es && fark < (en || 0) || fark < (hahi({ tur: tur, ol: a, du: b }) ? (ayar && ayar.tek ? HAHI : HAHI0) : es ? es[sv] : esik(sv, tur, a, b, son)) || durak(w, tur)) { if (fark > -12) (YA[w] = YA[w] || []).push(tur + " " + a + ">" + b + " " + fark.toFixed(1)); if (!es && tur === "harf" && !en && CIFT[a.charAt(0) + b.charAt(0)] == null && fark >= 4 && !durak(w, tur)) (IK[w] = IK[w] || []).push({ zi: i, f: fark, p: [w, sv, tur, a, b, fark, d0, d1, son] }); return; } var rb = r || ref(i, -1); H0.push({ w: w, zi: i, hece: hc, sonra: tur === "harf+" && rb && (!ref(i, 1) || ref(i, 1).w > w) ? 1 : undefined, bw: komsu(w, tur, b), y: rb ? Math.max(rb.i, KE[w].bas) - KE[w].bas : null, sv: sv, tur: tur, ol: a, du: b, f: +fark.toFixed(1), t0: d0 ? sn(d0) : null, t1: d1 || d0 ? sn(d1 || d0, 1) : null }); };
+    var ekle = function (w, sv, tur, a, b, fark, d0, d1, son, en, hc) { if (!es && fark < (en || 0) || fark < (hahi({ tur: tur, ol: a, du: b }) ? (ayar && ayar.tek ? HAHI : HAHI0) : es ? es[sv] : esik(sv, tur, a, b, son)) || durak(w, tur)) { if (fark > -12) (YA[w] = YA[w] || []).push(tur + " " + a + ">" + b + " " + fark.toFixed(1)); if (!es && tur === "harf" && !en && CIFT[a.charAt(0) + b.charAt(0)] == null && fark >= 4 && !durak(w, tur)) (IK[w] = IK[w] || []).push({ zi: i, f: fark, p: [w, sv, tur, a, b, fark, d0, d1, son] }); return; } var rb = r || ref(i, -1); H0.push({ w: w, zi: i, hece: hc, sonra: tur === "harf+" && rb && (!ref(i, 1) || ref(i, 1).w > w) ? 1 : undefined, bw: komsu(w, tur, b), y: rb ? Math.max(rb.i, KE[w].bas) - KE[w].bas : null, sv: sv, tur: tur, ol: a, du: b, kat: tur === "kisa" && orta && sure(z[i][1]) != null ? +(sure(z[i][1]) / orta).toFixed(2) : undefined, f: +fark.toFixed(1), t0: d0 ? sn(d0) : null, t1: d1 || d0 ? sn(d1 || d0, 1) : null }); };
     var duy = function (x) { return x ? D[x[1]] : null; };
     var onc = function (i, y) { for (i += y; i >= 0 && i < z.length; i += y) if (z[i][1] >= 0) return D[z[i][1]]; return null; };
     var ref = function (i, y) { for (i += y; i >= 0 && i < z.length; i += y) if (z[i][0] >= 0) return R[z[i][0]]; return null; };
@@ -298,6 +298,10 @@
       var u = UY[p], q = z.filter(function (x) { return x[0] >= 0 && x[1] >= 0 && D[x[1]].p < p; }).pop(); if (u.t < 3 || disSes(PR, u.L)) return;
       H0.push({ w: q ? R[q[0]].w1 : R[z[ilk][0]].w, sv: 1, tur: "fazla", ol: "", du: u.L.map(function (b) { return PR[p].d.slice(b.i, b.s).map(function (x) { return x[0]; }).join(""); }).join(""), f: 9, t0: sn(u.L[0]), t1: sn(u.L[u.t - 1], 1), son: !q || q[0] === z[son][0] });
     });
+    /* seri okuyuş (01.01.2027, kullanıcı istedi): kısa duyulan uzatma okuyanın kendi kısa harekesinin kaç katı sürmüş. Süre: önceki harfin sonundan sonraki harfin başına */
+    var sure = function (x) { var b = D[x], a = D[x - 1], c = D[x + 1]; return b && a && c && b.u && !a.u && !c.u && a.p === b.p && c.p === b.p ? PR[b.p].d[c.i][1] - PR[b.p].d[a.i + Math.max(0, a.n - 1)][1] : null; }, KSA = [];
+    z.forEach(function (x) { if (x[0] < 0 || x[1] < 0) return; var q = R[x[0]], b = D[x[1]], v = q.u && q.n < 2 && b.n < 2 ? sure(x[1]) : null; if (v != null && D[x[1] - 1].n < 2 && D[x[1] + 1].n < 2 && !D[x[1] + 1].g) KSA.push(v); }); KSA.sort(function (a, b) { return a - b; });
+    var orta = KSA.length > 5 ? KSA[KSA.length >> 1] : 0;
     /* "hüve" durakta "hû" okunur: vav ile harekesi aranmaz (kullanıcı işaretledi, 2:255, 01.01.2027) */
     var huDur = function (r) {
       var w = r.w1, k = KE[w], so = KE[w + 1] ? KE[w + 1].bas : L.length, v; if (!(k.dr || AY[k.ay].dua) || !(r.h === "و" && r.n === 1 && r.s === so - 1 || r.h === "َ" && r.n === 1 && r.s === so)) return false;
@@ -388,6 +392,6 @@
     H0.forEach(function (h) { h.v = KE[h.w].v; h.i = KE[h.w].i; delete h.w; }); H0.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
     return { hata: H0, kelime: KL, uyum: uyum };
   }
-  var X = { S: "20270101k2", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, topla: topla };
+  var X = { S: "20270101k3", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, topla: topla };
   if (typeof module !== "undefined" && module.exports) module.exports = X; else G.HPOkuyus = X;
 })(typeof self !== "undefined" ? self : this);
