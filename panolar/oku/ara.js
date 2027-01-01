@@ -275,6 +275,7 @@ window.HPAra = (function () {
     ["vakit", "Namaz vakitleri", "Diyanet vakitleri", "namaz ezan vakit imsak öğle ikindi akşam yatsı", "a"],
     ["bildirim", "Bildirimler", "Hatırlatma ve vakit bildirimleri", "bildirim hatırlatma uyarı alarm zil", "am"],
     ["gecmis", "Okuma geçmişi", "Neyi ne zaman okudunuz", "geçmiş istatistik okuduklarım rapor", "am"],
+    ["okuyusum", "Okuyuşum", "Okuyuş raporlarınız ve ilerlemeniz", "okuyuş rapor karne yanlış hata ilerleme gidişat kontrol hafız ezber", "am"],
     ["hatimal", "Hatim al", "Kur'an, Üç Aylar, Cevşen, mübarek gün", "hatim yer al cüz al kayıt üç aylar şahsî hatim", "am"],
     ["menu", "Hatim bırak, takvim ve çizelge", "☰ Menü'de", "hatim bırak takvime ekle senelik çizelge menü irtibat whatsapp", "am"],
     ["aile", "Aile takibi", "Çocuğunuzun okuması", "aile çocuk ebeveyn takip", "am"],
@@ -312,7 +313,7 @@ window.HPAra = (function () {
   /* ana ekrandaki pencereler */
   function anaOz(id) {
     var B = window.HPBild; if (!B) return;
-    var f = { ton: function () { HPTonPencere(); }, sure: function () { HPSure.panel(); }, bildirim: B.bildirimPanel, gecmis: B.gecmisPanel, hatimal: function () { HPYerAl.hatimAl(); }, menu: B.ayarPanel, aile: function () { HPAile.panel(); },
+    var f = { ton: function () { HPTonPencere(); }, sure: function () { HPSure.panel(); }, bildirim: B.bildirimPanel, gecmis: B.gecmisPanel, okuyusum: function () { HPRapor.ac(); }, hatimal: function () { HPYerAl.hatimAl(); }, menu: B.ayarPanel, aile: function () { HPAile.panel(); },
       yedek: function () { HPYedek.panel(B, function () {}); }, indir: function () { HPAyarlar.ac(B, B.ayarEk()); }, titresim: function () { HPAyarlar.ac(B, B.ayarEk()); }, izin: B.izinPanel, talimat: B.talimat, aksaklik: B.aksaklikPanel, yaz: function () { B.yazPanel("mesaj"); },
       boy: function () { B.talimat(); var h = [].filter.call(document.querySelectorAll(".tal h4"), function (x) { return /Yazı büyüklüğü/.test(x.textContent); })[0]; if (h) h.scrollIntoView({ block: "center" }); } }[id];
     if (f) f(); else HPAyarlar.panel(id === "tam" ? "gecis" : id, B);
