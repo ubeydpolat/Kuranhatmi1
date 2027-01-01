@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20270101zi", SS = "20270101zg", VS = "20261229b", VA = "20270101a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270101zj", SS = "20270101zg", VS = "20261229b", VA = "20270101a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
@@ -483,7 +483,7 @@
     function olmadi(t) { ic.innerHTML = '<p style="text-align:center">' + t + '</p><button type="button" class="an">Yeniden dene</button>' + ISL; ic.querySelector(".an").onclick = basla; }
     /* son nefes dinlenirken ekran açıktır (sonuc.kis); asıl sonuç gelince anlatma bitince, açık kelime kapanmadan yerine konur */
     var tamZ = 0;
-    function kaydet(z) { z.us = z.us || OKUS; suz(z); if (z.uyum >= .6 && z.kelime.length) { if (o.devam) { tasi(o.devam, KIM, z); if (window.HPRapor && o.devam.kim !== KIM) HPRapor.sil(o.devam.kim); } gidisYaz(KIM, z); sakla(KIM, z); raporla(z); } }
+    function kaydet(z) { z.us = z.us || OKUS; suz(z); if (z.uyum >= .6 && z.kelime.length) { if (o.devam) tasi(o.devam, KIM, z); gidisYaz(KIM, z); sakla(KIM, z); raporla(z); if (o.devam && window.HPRapor && o.devam.kim !== KIM) HPRapor.sil(o.devam.kim); } }
     function erken(z) { if (!o.on || bitti || !AY || !AY.length || (o.kes || []).length || o.devam || sonuc && !sonuc.kis) return; z.kis = 1; koyZ(z); }
     function koyZ(z) {
       var E = {}, ad = function (h) { return [h.v, h.i, h.sv, h.tur, h.y].join(); }; if (sonuc) (sonuc.ham || sonuc.hata).forEach(function (h) { E[ad(h)] = h; });
@@ -525,8 +525,10 @@
     /* okuyuşun raporu (rapor.js); düğme yalnız rapor.js olan sayfalarda çıkar */
     function raporla(z) {
       z = z || sonuc; if (!window.HPRapor || !AY || !z) return; var W = {}; AY.forEach(function (a) { W[a.v] = a.y.split(" ").filter(function (w) { return HARF.test(w); }); });
-      var ayt = function (v) { return AY.filter(function (a) { return a.v === v; })[0]; }, ekli = function (h) { var a = ayt(h.v), k = z.kelime.filter(function (k) { return k.v === h.v && k.i === h.i; })[0]; try { return a ? rapEk(h, a, W[h.v], k && aralikB(k, [h], z.kelime)) : 0; } catch (e) { return 0; } };
-      HPRapor.ekle({ i: KIM, m: "k", us: z.us || OKUS, a: o.a, b: o.b, sn: o.sn, kel: z.kelime.map(function (k) { return [k.v, k.i]; }), h: (z.ham || z.hata).filter(kesin).map(function (h) { var k = h.v + "/" + h.i, q = KIM + "|" + k + "#" + h.sv, g = geri(q); return [h.sv, h.tur, ilk(h.ol || h.du), k, (W[h.v] || [])[h.i] || "", g && g.c === "y" ? "y" : duz(q) ? "d" : "", usuller(h), ekli(h)]; }) }); if (o.rpS && HPRapor.sil) HPRapor.sil(o.rpS);   /* sade kaydın yalnız süreli raporu: aynı okuyuş iki kez sayılmaz */
+      var ayt = function (v) { return AY.filter(function (a) { return a.v === v; })[0]; }, ekli = function (h, K) { K = K || z.kelime; var a = ayt(h.v), k = K.filter(function (k) { return k.v === h.v && k.i === h.i; })[0]; try { return a ? rapEk(h, a, W[h.v], k && aralikB(k, [h], K)) : 0; } catch (e) { return 0; } }, dz = [];
+      /* okurken dönüp düzelttikleri: yalnız okuduğu usulde ekranda uyarısı çıkmış olanlar */
+      (z.dz || []).forEach(function (x) { x.h.filter(kesin).forEach(function (h) { var u = usuller(h); if (h.tur !== "fazla" && u.indexOf(z.us || OKUS) >= 0) dz.push([h.sv, h.tur, ilk(h.ol || h.du), h.v + "/" + h.i, (W[h.v] || [])[h.i] || "", "", u, ekli(h, [x.k])]); }); });
+      HPRapor.ekle({ i: KIM, m: "k", us: z.us || OKUS, dz: dz, on: o.devam && { i: o.devam.kim, yeni: z.kelime.filter(function (k) { return k.t0 != null && k.t0 * 16000 >= o.devam.n; }).map(function (k) { return k.v + "/" + k.i; }) }, a: o.a, b: o.b, sn: o.sn, kel: z.kelime.map(function (k) { return [k.v, k.i]; }), h: (z.ham || z.hata).filter(kesin).map(function (h) { var k = h.v + "/" + h.i, q = KIM + "|" + k + "#" + h.sv, g = geri(q); return [h.sv, h.tur, ilk(h.ol || h.du), k, (W[h.v] || [])[h.i] || "", g && g.c === "y" ? "y" : duz(q) ? "d" : "", usuller(h), ekli(h)]; }) }); if (o.rpS && HPRapor.sil) HPRapor.sil(o.rpS);   /* sade kaydın yalnız süreli raporu: aynı okuyuş iki kez sayılmaz */
     }
     function raporAc() { sus(); if (!HPRapor.usullu(KIM)) raporla(); HPRapor.goster(KIM); }
     var hs = null, bek = 0, hn = 0, anlatan = 0, anlatNo = 0, anlatIc = false, kend = false, tut = false, anlatBas = function () {}, bakBas = function () {}, anlatCiz = function () {}, kilit = null, mik = null, tekUrl = "";

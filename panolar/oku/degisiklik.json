@@ -1,4 +1,5 @@
-[{"t": "2027-01-02T00:19", "y": "Okurken çıkan kutu nasıl okunacağını kısaca söylüyor: \"Cezimli oku\", \"Ötreli oku\", \"Kısa oku\"", "git": "kuran-oku/?iz=serbest"},
+[{"t": "2027-01-02T00:33", "y": "Okuyuş raporu: okurken dönüp düzelttiğiniz yerler ayrıca görünüyor", "git": "oku/#git=okuyusum"},
+{"t": "2027-01-02T00:19", "y": "Okurken çıkan kutu nasıl okunacağını kısaca söylüyor: \"Cezimli oku\", \"Ötreli oku\", \"Kısa oku\"", "git": "kuran-oku/?iz=serbest"},
 {"t":"2027-01-02T00:09","y":"Hafızlık: hoca kartı dokununca açılıyor, \"Ana ekrana ekle\" menüdeki satırın sağında","git":"sinif/"},
 {"t": "2027-01-02T00:02", "y": "Kontrol modu: okuyuş bitince çıkan sonuç penceresi güzelleşti, alttaki düğme kesilmiyor", "git": "kuran-oku/?iz=serbest"},
 {"t":"2027-01-01T23:54","y":"Kontrol modu: okurken çıkan kutu inceldi, okunacak satırı kapatmıyor; yersiz uyarılar azaldı","git":"kuran-oku/?iz=serbest"},
