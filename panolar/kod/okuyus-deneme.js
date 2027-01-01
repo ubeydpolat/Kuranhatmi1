@@ -50,6 +50,12 @@ function kurma(C) {
     hatali("yanlışı iki kez", [[...P(0, y), ...Y], [...Y, ...P(y + 1, m)]], y); hatali("doğrudan sonra yanlış", [P(0, y + 1), [...Y, ...P(y + 1, m)]], y);
     if (w[i].length > 5) hatali("kelime atlama", [[...P(0, i), ...P(i + 1, m)]], i, "atla");
   });
+  /* nefes alıp vasıl hemzesiyle devam ("en-nâs, u'budû"; 2:21, 01.01.2027): uyarı yok; durmadan hemze katılırsa ("en-nâsu u'budû") var */
+  AL.filter((v, i) => i % 9 === 0).forEach(v => {
+    const w = E[v].split("|"), i = w.length < 4 || w.length > 25 || !w.every(Boolean) ? -1 : w.findIndex((x, j) => j && j < w.length - 2 && /[^َُِ][َُِ]$/.test(x) && /^[^َُِء]{2}/.test(w[j + 1]) && w[j + 1][0] !== w[j + 1][1]); if (i < 0) return;
+    const P = (a, b) => w.slice(a, b).map(x => [x]), N = ["ء" + ((/[َُِ]/.exec(w[i + 1]) || "")[0] === "ُ" ? "ُ" : "ِ") + w[i + 1]], b = P(0, i), s = [w[i].slice(0, -1)], z = P(i + 2, w.length), t = (ad_, n, var_) => { const H = bak(C, v, n).hata; say(ad_, v, var_ ? H.length : !H.length, i + ": " + (H.map(ad).join(" | ") || "uyarı yok")); };
+    t("nefesten sonra vasıl hemzesi", [[...b, s], [N, ...z]]); t("kısa duruştan sonra vasıl hemzesi", [[...b, s, N, ...z]]); t("durmadan hemze katma", [[...b, [w[i]], N, ...z]], 1);
+  });
   /* uzun okuyuş: on ayet, arada beş altı kez dönülmüş; dönüşler birbirini bozmamalı */
   for (let t = 0; t < 14; t++) {
     const b = rnd(AL.length - 12), L = AL.slice(b, b + 10).filter(v => v.split(":")[0] === AL[b].split(":")[0] && E[v].length < 400), A = L.map(v => ({ v, k: E[v].split("|") })), w = A.flatMap(a => a.k.map(k => [k])), N = [[]]; if (w.length < 30) continue; let yer = [];
@@ -95,7 +101,7 @@ function dene(C) {
   NOT.push("işaret: " + L.length + ", tutan " + iyi + ", bilinen açık " + acik); return { R, NOT, ORN: k.ORN };
 }
 /* bilinen sınır: birbirine çok benzeyen ayetler (109:3 ile 5, 26:132) ve ayetin ilk kelimesinden hemen sonraki kelimenin atlanması. Sayı büyürse sorun yazılır; motor iyileşince küçültün */
-const ESIK = { "kelimeyi üç kez": 2, "geri dönme": 1, "yarım bırakıp baştan": 1, "kelime atlama": 11, "uzun okuyuşta dönüşler": 1 };
+const ESIK = { "nefesten sonra vasıl hemzesi": 2, "kısa duruştan sonra vasıl hemzesi": 5, "durmadan hemze katma": 3, "kelimeyi üç kez": 2, "geri dönme": 1, "yarım bırakıp baştan": 1, "kelime atlama": 11, "uzun okuyuşta dönüşler": 1 };
 module.exports = { dene, E, kur, bak, ad, isaretBak };
 if (require.main === module) {
   const a = process.argv[2], C = require(a && /\.js$/.test(a) ? path.resolve(a) : path.join(O, "cekirdek.js"));

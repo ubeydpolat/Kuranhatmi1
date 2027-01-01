@@ -316,6 +316,11 @@
     };
     /* dönüp yeniden okunan yerin iki yanındaki kelimeler: orada az farkla çıkan uyarı kesin değildir, "em" (emin değilim) diye işaretlenir (01.01.2027, kullanıcı istedi) */
     var DK = {}; z.forEach(function (x) { if (x[0] >= 0 && x[1] >= 0 && D[x[1]].dk) DK[R[x[0]].w1] = DK[R[x[0]].w] = 1; });
+    /* nefes alıp sonraki kelimenin vasıl hemzesiyle devam etme ("en-nâs, u'budû"; 01.01.2027): son hareke düşer, hemze kendi harekesiyle okunur. Hemzeden önceki ses sakin harfse durulmuştur; hareke de okunmuşsa (en-nâsu u'budû) fazla hemze yanlıştır, bakılır */
+    var vasl = function (i) {
+      var r = z[i] && z[i][0] >= 0 ? R[z[i][0]] : null, n = ref(i, 1), m = ref(i + 1, 1), h = z[i - 1], g, d = r && z[i][1] >= 0 ? D[z[i][1]] : null, o; if (!r || !r.u || r.n > 1 || !d || !d.u || !h || h[0] >= 0 || D[h[1]].h !== "ء") return false;
+      if (!n || n.w1 === r.w1 || n.u || n.i > KE[n.w1].bas || !(n.n > 1 || m && !m.u)) return false; g = z[i - 2]; o = g && g[1] >= 0 ? D[g[1]] : null; return !!o && !o.u && g[0] >= 0 && R[g[0]].w1 === r.w1;
+    };
     /* 2. harf harf farklar */
     var idg = {};
     for (i = ilk; i <= son; i++) {
@@ -324,6 +329,7 @@
       var rn = ref(i, 1), ro = ref(i, -1);
       if (r && yuvarlakTe(r.w1, r)) continue;
       if (r && huDur(r)) continue;
+      if (vasl(i) || !r && vasl(i + 1)) continue;
       if (r && !d) {
         w = r.w1; kr = KE[w]; if (!a1 || !b1 || a1.p !== b1.p && !(a1.sonu && b1.ilk)) continue;
         var sonda = !rn || rn.w1 !== w || (rn.h === "ن" && !r.u === false && !(ref(i + 1, 1) && ref(i + 1, 1).w1 === w)) || r.h === "ن" || KE[rn.w1].ay !== kr.ay;

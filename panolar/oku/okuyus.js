@@ -57,6 +57,13 @@
       case "gunne": return "Genizden tutun"; case "ihfa": return "Nunu gizleyin"; case "iklab": return "Nunu mim okuyun"; case "idgam": return ilk(h.du) === "ن" ? "Nunu sonraki harfe katın" : "Genizden tutun"; case "kalkale": return "Sarsarak okuyun";
     } return "Yeniden okuyun";
   }
+  /* okurken çıkan kutunun yeri: hep kelimenin üstünde, okunmuş satırların üzerinde; yer azsa üstteki sayaçların üstüne taşar, okunacak satırı hiç örtmez (kullanıcı istedi, 01.01.2027: "okumayı devam ettirmeye mani oluyor" / "hata çeşitlerinin üstüne de uzanabilir"). q: kelimenin yeri, us: başlığın boyu, kon.o: kutunun sıfır noktası */
+  function kutuYer(kon, q, us) {
+    var e = kon.e; e.hidden = !(q && q.width && q.bottom > us + 4); if (e.hidden) return;
+    var en = document.documentElement.clientWidth, w = e.offsetWidth, m = q.left + q.width / 2, x = Math.max(8, Math.min(en - 8 - w, m - w / 2)), y = Math.max(2, q.top - e.offsetHeight - 9);
+    if (!kon.o) { e.style.animation = "none"; var c = e.getBoundingClientRect(); kon.o = [c.left + scrollX, c.top + scrollY]; e.style.animation = ""; }
+    e.style.left = x + scrollX - kon.o[0] + "px"; e.style.top = y + scrollY - kon.o[1] + "px"; e.querySelector(":scope > i").style.left = Math.max(16, Math.min(w - 20, m - x - 2)) + "px";
+  }
   function acikla(h) { return h.em ? "<b>Emin değilim.</b> Burayı dönüp yeniden okumuşsunuz gibi duyuldu, yanlış sayılmadı. " + acikla1(h) : acikla1(h); }
   function acikla1(h) {
     var a = AD[ilk(h.ol)] || "", b = AD[ilk(h.du)] || "";
@@ -432,7 +439,7 @@
       "html.kmS #okKon,html.kmS #hpTl{display:none!important}html.kmS #icerik{padding-bottom:50vh}" +
       "html:not(.kmS) #kmUst .usl{display:none}#kmUst .kmAl{display:flex;align-items:center;gap:8px;margin:5px 0 0}#kmUst .kmAl p{flex:1;margin:0}#kmUst .kmAl p[hidden]{display:none}.usl{display:flex;gap:0;flex:none;border:1.5px solid #d9ad3f;border-radius:12px;overflow:hidden}#kmUst .usl button,.okyP .usl button{flex:1 1 0;display:block;min-width:74px;min-height:40px;padding:2px 4px;border:0;border-radius:0;background:transparent;color:inherit;font:700 .92rem/1.1 system-ui,sans-serif;cursor:pointer}#kmUst .usl button[aria-pressed=true],.okyP .usl button[aria-pressed=true]{background:#c9a24a;color:#1d2a24}#kmUst .kmAl p[hidden]+.usl{flex:1}.okyP .usl{margin:0 0 8px}.okyY .usl{display:none}" +
       "" +
-      "#kmKon{position:absolute;left:0;top:0;z-index:19;box-sizing:border-box;width:max-content;max-width:calc(100vw - 16px);padding:0 14px 8px!important;border:2px solid #e0a81e;border-radius:14px;background:var(--sayfa,var(--card));color:var(--yazirenk,var(--ink));box-shadow:0 4px 18px rgba(0,0,0,.38);text-align:center;font-family:system-ui,sans-serif;direction:ltr;cursor:pointer;transform-origin:50% 100%;animation:kmKon .2s ease-out}#kmKon.alt{transform-origin:50% 0}@keyframes kmKon{from{opacity:0;transform:scale(.6)}}#kmKon>b{display:block;direction:rtl;white-space:nowrap;font-family:OkNur,KuranYazi,serif;font-weight:400;line-height:1.7}#kmKon p{margin:0;font-size:1.02rem;font-weight:700;line-height:1.25}#kmKon>i{position:absolute;bottom:-8px;width:12px;height:12px;margin-left:-6px;box-sizing:border-box;transform:rotate(45deg);background:inherit;border:solid #e0a81e;border-width:0 2px 2px 0}#kmKon.alt>i{bottom:auto;top:-8px;border-width:2px 0 0 2px}#kmKon button{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin:6px 0 2px;padding:0 12px;border:2px solid #245e4a;border-radius:12px;background:#245e4a;color:#fff;font:700 1rem/1.2 system-ui,sans-serif;white-space:nowrap;cursor:pointer}#kmKon button svg{width:18px;height:18px;flex:none;fill:currentColor}#kmKon small{display:block;font-size:.72rem;line-height:1.2;opacity:.8}#kmKon.ok button,#kmKon.ok small{display:none}#kmKon.ok,#kmKon.ok>i{border-color:#2e8b57}#kmKon .rk{animation:kmYan .8s ease-in-out infinite}@keyframes kmYan{50%{opacity:.15}}#kmKon.hrk .ot>.rk:not(.zm):not(.hr){color:inherit;background:none;animation:none}@media(prefers-reduced-motion:reduce){#kmKon,#kmKon .rk{animation:none}}" +
+      "#kmKon{position:absolute;left:0;top:0;z-index:22;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 12px;width:max-content;max-width:calc(100vw - 16px);padding:0 12px!important;border:2px solid #e0a81e;border-radius:14px;background:var(--sayfa,var(--card));color:var(--yazirenk,var(--ink));box-shadow:0 3px 12px rgba(0,0,0,.3);text-align:center;font-family:system-ui,sans-serif;direction:rtl;cursor:pointer;transform-origin:50% 100%;animation:kmKon .2s ease-out}#kmKon[hidden]{display:none}@keyframes kmKon{from{opacity:0;transform:scale(.6)}}#kmKon>b{direction:rtl;white-space:nowrap;font-family:OkNur,KuranYazi,serif;font-weight:400;line-height:1.5}#kmKon p{margin:0;direction:ltr;font-size:1.05rem;font-weight:700;line-height:1.25;min-height:0}#kmKon>i{position:absolute;bottom:-8px;width:12px;height:12px;margin-left:-6px;box-sizing:border-box;transform:rotate(45deg);background:inherit;border:solid #e0a81e;border-width:0 2px 2px 0}#kmKon button{display:grid;place-items:center;flex:none;width:44px;height:44px;margin:2px 0 2px -6px;padding:0;border:0;border-radius:50%;background:#245e4a;color:#fff;cursor:pointer}#kmKon button svg{width:22px;height:22px;fill:currentColor}#kmKon small{display:none;flex:1 0 100%;direction:ltr;padding-bottom:4px;font-size:.72rem;line-height:1.2;opacity:.85}#kmKon.cal small{display:block}#kmKon.ok button,#kmKon.ok small{display:none}#kmKon.ok,#kmKon.ok>i{border-color:#2e8b57}#kmKon .rk{animation:kmYan .8s ease-in-out infinite}@keyframes kmYan{50%{opacity:.15}}#kmKon.hrk .ot>.rk:not(.zm):not(.hr){color:inherit;background:none;animation:none}@media(prefers-reduced-motion:reduce){#kmKon,#kmKon .rk{animation:none}}" +
       "html.kmA #icerik .lafz{color:inherit}html.kmA header,html.kmA #ustBant{visibility:hidden!important}@media print{#kmUst{display:none}}";
     /* tanınmayan seçici bütün satırı düşürmesin diye ayrı ayrı */
     [["", ["#b3190d", "226,60,46,.2"], ["#1455b3", "45,120,230,.2"], ["#9a4d00", "245,150,30,.28"], ["#7a1fa0", "165,70,205,.2"]], [":root[data-theme=dark]", ["#ff9d8f", "226,60,46,.26"], ["#93c2ff", "45,120,230,.26"], ["#ffb964", "245,150,30,.26"], ["#dfaaf7", "165,70,205,.28"]]].forEach(function (T) {
@@ -859,9 +866,11 @@
     var dol = false, bag = null, secili = "", tekH = null, CIK = {};
     /* sonuç bekleyen kelimeye dokunma: kelimenin sayfadaki yeri aranır */
     function dokun(e) {
-      if (!bag || e.target.closest("button,a") && !e.target.closest(".ay")) return; var a = e.target.closest("#icerik .ay"); if (!a) return;
+      if (bitti || !bag && (isciBirak || !boyar) || e.target.closest("button,a") && !e.target.closest(".ay")) return; var a = e.target.closest("#icerik .ay"); if (!a) return;
       var no = +a.dataset.v, v = Math.floor(no / 1000) + ":" + no % 1000, L = aralik(a), i = L.findIndex(function (r) { return [].some.call(r.getClientRects(), function (q) { return e.clientX >= q.left - 3 && e.clientX <= q.right + 3 && e.clientY >= q.top && e.clientY <= q.bottom; }); });
-      if (i < 0 || !W[v + "/" + i]) return; e.preventDefault(); e.stopPropagation(); bag.sec(v + "/" + i);
+      var k = v + "/" + i; if (i < 0 || !W[k]) return;
+      if (!bag) { var L = gorunen(k); if (!L.length) return; e.preventDefault(); e.stopPropagation(); if (kon && kon.k === k) konKapat(); else konAc(k, L, 1); boya(); return; }   /* okurken: renkli kelimenin kutusu yeniden açılır */
+      e.preventDefault(); e.stopPropagation(); bag.sec(k);
     }
     function canSuz(k) { var h = HD[k]; if (!h) { W[k] = HW[k]; D[k] = h; return; } D[k] = h.filter(function (x) { return gor(x); }); W[k] = HW[k].filter(function (s) { return D[k].some(function (x) { return x.sv === s; }) || !h.some(function (x) { return x.sv === s; }); }); }
     /* kelimenin bu bölümlerdeki uyarılarının hepsi "emin değilim" mi */
@@ -869,7 +878,7 @@
     function sayY() { N = [0, 0, 0, 0]; Object.keys(W).forEach(function (k) { W[k].forEach(function (s) { if (!gri(k, [s])) N[s - 1]++; }); }); [].forEach.call(B, function (b, i) { b.querySelector("b").textContent = N[i]; b.hidden = !acik(i + 1); }); }   /* tecvid karesi yalnız tertilde çıkar (kullanıcı istedi, 01.01.2027) */
     CIK = {
       sol: function () { return sol; },
-      bagla: function (x) { konKapat(1); if (!bag) document.addEventListener("click", dokun, true); bag = x; kok.classList.add("kmS"); if (!yz.hidden) { yz.hidden = true; if (window.koUstHiza) scrollTo({ top: koUstHiza(scrollY), behavior: "instant" }); } },
+      bagla: function (x) { konKapat(1); bag = x; kok.classList.add("kmS"); if (!yz.hidden) { yz.hidden = true; if (window.koUstHiza) scrollTo({ top: koUstHiza(scrollY), behavior: "instant" }); } },
       koy: function (y, d, A) { W = y; D = d; A.forEach(function (a) { if (!SY[a.v]) SY[a.v] = a; }); sayY(); boya(); },
       sec: function (k, orta, h) {   /* h: o anda anlatılan yanlış; kelimede yalnız o işaretli kalır */   /* seçilen kelime altındaki kutunun üstünde kalan yerin ortasına gelir, altın çerçeve alır */
         if (cer) { cer.remove(); cer = null; } secili = k; tekH = k && h || null; boya(); (byk.k() === k ? Promise.resolve() : byk.kapat()).then(function () { if (secili === k) CIK.gor(k, orta); }); },
@@ -897,25 +906,18 @@
       if (!dol) yaz(d.cn.g > 25 ? "Telefon biraz geriden dinliyor (" + Math.round(d.cn.g) + " sn)" : "Dinliyorum"); konBak(d.cn.k, E, d.cn.t); boya();
     }; }
     /* okurken son yanlışın doğrusu büyük görünür, okuyan geriden alıp düzeltebilsin (kullanıcı istedi, 01.01.2027). Ses çalmaz (mikrofona karışır); emin olunmayan, çok geride kalmış yanlışta çıkmaz. hp_okuyus_kutu: "0" istemeyen (ezber.js: kareler) */
-    var kon = null, KT = {}, ke = null, OYN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12.500-7.500z"/></svg>', KES = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 5.500h13v13h-13z"/></svg>';   /* KT: kelimede ayrı okuyuşlarda kaç kez yanılındı { n, t }; ke: hocanın sesi */
+    var kon = null, KT = {}, ke = null, sonO = 0, OYN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12.500-7.500z"/></svg>', KES = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 5.500h13v13h-13z"/></svg>';   /* KT: kelimede ayrı okuyuşlarda kaç kez yanılındı { n, t }; ke: hocanın sesi */
     function gorunen(k) { return (D[k] || []).filter(function (h) { return acik(h.sv) && !h.em && !/^(fazla|belirsiz)$/.test(h.tur) && (W[k] || []).indexOf(h.sv) >= 0; }).sort(function (a, b) { return a.sv - b.sv; }); }
     function sirada(k) { var x = k.split("/"), n = 0, i; for (i = 0; i < AY.length && AY[i].v !== x[0]; i++) n += AY[i].k.length; return n + +x[1]; }
     function konKapat(bit) { if (!kon) return; konSus(!bit); clearTimeout(kon.z); kon.e.remove(); kon = null; if (!bag) { secili = ""; if (cer) { cer.remove(); cer = null; } } }
-    /* kelimenin hemen üstünde durur, üstte yer yoksa altında (kullanıcı istedi, 01.01.2027: "satıra bakıyorsun, sayfanın aşağısını takip edemiyor"); sayfayla birlikte kayar */
-    function konYer() {
-      if (!kon) return; var e = kon.e, r = kelime(kon.k), q = r && r.getBoundingClientRect(); e.hidden = !(q && q.width); if (e.hidden) return;
-      var en = document.documentElement.clientWidth, w = e.offsetWidth, h = e.offsetHeight, alt = q.top - h - 10 < u.offsetHeight, m = q.left + q.width / 2, x = Math.max(8, Math.min(en - 8 - w, m - w / 2)), y = alt ? q.bottom + 10 : q.top - h - 10;
-      e.classList.toggle("alt", alt);
-      if (!kon.o) { e.style.animation = "none"; var c = e.getBoundingClientRect(); kon.o = [c.left + scrollX, c.top + scrollY]; e.style.animation = ""; }
-      e.style.left = x + scrollX - kon.o[0] + "px"; e.style.top = y + scrollY - kon.o[1] + "px"; e.lastChild.style.left = Math.max(16, Math.min(w - 20, m - x - 2)) + "px";
-    }
+    function konYer() { if (!kon) return; var r = kelime(kon.k); kutuYer(kon, r && r.getBoundingClientRect(), u.offsetHeight); }
     /* aynı yerde ikinci kez yanılınca "Hocadan dinle": kayıt duraklar, hoca kelimeyi okur, kayıt sürer (kullanıcı karttan "Evet", 01.01.2027). Kaynağın yazılması kullanım şartı */
     function konHoca() {
-      var x = kon.k.split("/"), a = SY[x[0]]; if (kon.hc || !o.bekle || !hocaVar(a)) return; hoca(a).catch(function () {}); var b = kon.hc = document.createElement("button"), s = document.createElement("small"); b.type = "button"; b.innerHTML = OYN + "<span>Hocadan dinle</span>"; s.textContent = a.dua && !a.of ? "Nur Penceresi" : HOCALAR[HI][1].replace(/ \(.*/, "") + " · Quran Foundation";
-      kon.e.insertBefore(b, kon.e.lastChild); kon.e.insertBefore(s, kon.e.lastChild); b.onclick = function (e) { e.stopPropagation(); if (kon.cal) { konSus(true); return; } konCal(a, +x[1]); };
+      var x = kon.k.split("/"), a = SY[x[0]]; if (kon.hc || !o.bekle || !hocaVar(a)) return; hoca(a).catch(function () {}); var b = kon.hc = document.createElement("button"), s = document.createElement("small"); b.type = "button"; b.innerHTML = OYN; b.setAttribute("aria-label", "Hocadan dinle"); s.textContent = kon.kay = a.dua && !a.of ? "Nur Penceresi" : HOCALAR[HI][1].replace(/ \(.*/, "") + " · Quran Foundation";
+      kon.e.appendChild(b); kon.e.appendChild(s); b.onclick = function (e) { e.stopPropagation(); if (kon.cal) { konSus(true); return; } konCal(a, +x[1]); };
     }
     function konCal(a, i) {
-      var n = kon.cal = {}, b = kon.hc, v = function () { return kon && kon.cal === n; }, olmadi = function () { if (!v()) return; konSus(true); b.lastChild.textContent = "Ses açılamadı"; }; n.dur = o.hal() === "kay"; if (n.dur) o.bekle(); clearTimeout(kon.z); b.innerHTML = KES + "<span>Durdur</span>"; if (!ke) ke = new Audio();
+      var n = kon.cal = {}, b = kon.hc, v = function () { return kon && kon.cal === n; }, olmadi = function () { if (!v()) return; konSus(true); kon.e.lastChild.textContent = "Ses açılamadı"; kon.e.classList.add("cal"); konYer(); }; n.dur = o.hal() === "kay"; if (n.dur) o.bekle(); clearTimeout(kon.z); b.innerHTML = KES; b.setAttribute("aria-label", "Durdur"); kon.e.lastChild.textContent = kon.kay; kon.e.classList.add("cal"); konYer(); if (!ke) ke = new Audio();
       n.y = setTimeout(olmadi, 12000);
       hoca(a).then(function (h) {
         if (!v()) return; var j = h.S[a.k.slice(0, i).filter(Boolean).length]; if (!j && a.dua) return olmadi(); ke.onerror = olmadi; if (ke.src !== h.url) ke.src = h.url;
@@ -924,24 +926,24 @@
       }).catch(olmadi);
     }
     function konSus(sur) {   /* sur: kayıt kaldığı yerden sürsün */
-      var n = kon && kon.cal; if (!n) return; kon.cal = null; clearTimeout(n.y); clearInterval(n.z); if (ke) ke.pause(); kon.hc.innerHTML = OYN + "<span>Hocadan dinle</span>"; kon.z = setTimeout(function () { konKapat(); boya(); }, 15000); if (sur && n.dur) o.surdur();
+      var n = kon && kon.cal; if (!n) return; kon.cal = null; clearTimeout(n.y); clearInterval(n.z); if (ke) ke.pause(); kon.hc.innerHTML = OYN; kon.hc.setAttribute("aria-label", "Hocadan dinle"); kon.e.classList.remove("cal"); konYer(); kon.z = setTimeout(function () { konKapat(); boya(); }, 15000); if (sur && n.dur) o.surdur();
     }
     function konYaz(h) {   /* kutudaki renk ile yazı hep aynı yanlışı gösterir; harekede yalnız hareke renklenir */
       var x = kon.k.split("/"), e = kon.e; kon.im = h.sv + h.tur + h.y; e.className = "okyP" + (/^hareke/.test(h.tur) && !h.sonra ? " hrk" : ""); e.firstChild.innerHTML = harfHtmlU(kon.w, SY[x[0]].k[+x[1]], [h], function (y) { return y.sv; }); e.children[1].innerHTML = kisaSoz(h);
-      var b = e.firstChild, r = kelime(kon.k), f = r ? parseFloat(getComputedStyle(r.startContainer.parentNode).fontSize) * 1.6 : 44; b.style.fontSize = f + "px"; var en = document.documentElement.clientWidth - 44; if (b.scrollWidth > en) b.style.fontSize = f * en / b.scrollWidth + "px"; ayir(e);
+      var b = e.firstChild, r = kelime(kon.k), f = r ? parseFloat(getComputedStyle(r.startContainer.parentNode).fontSize) * 1.45 : 40; b.style.fontSize = f + "px"; var en = document.documentElement.clientWidth - 44; if (b.scrollWidth > en) b.style.fontSize = f * en / b.scrollWidth + "px"; ayir(e);
     }
-    function konAc(k, L) {
+    function konAc(k, L, el) {   /* el: okuyan renkli kelimeye dokundu; ilerleyince de kapanmaz, titremez, hoca düğmesi hemen gelir */
       var x = k.split("/"), a = SY[x[0]], w = a && a.y.split(" ").filter(function (w) { return HARF.test(w); })[+x[1]]; if (!w) return; konKapat(); var e = document.createElement("div"); e.id = "kmKon"; e.setAttribute("role", "status"); e.innerHTML = '<b aria-hidden="true"></b><p></p><i></i>';
       ["touchstart", "touchmove", "touchend", "pointerdown"].forEach(function (t) { e.addEventListener(t, function (o) { o.stopPropagation(); }, { passive: true }); }); e.addEventListener("click", function (o) { o.stopPropagation(); konKapat(); boya(); });   /* dokununca kapanır */
-      document.body.appendChild(e); kon = { k: k, e: e, w: w, z: setTimeout(function () { konKapat(); boya(); }, 15000) }; konYaz(L[0]); if (KT[k] && KT[k].n > 1) konHoca(); secili = k; tekH = null; konYer();
-      if (navigator.vibrate && al("titresim") !== "0") try { navigator.vibrate(20); } catch (x) {}
+      document.body.appendChild(e); kon = { k: k, e: e, w: w, z: setTimeout(function () { konKapat(); boya(); }, 15000) }; kon.el = el; kon.s = el ? 0 : sonO; konYaz(L[0]); if (el || KT[k] && KT[k].n > 1) konHoca(); secili = k; tekH = null; konYer();
+      if (!el && navigator.vibrate && al("titresim") !== "0") try { navigator.vibrate(20); } catch (x) {}
     }
-    /* K: yeni dinlenen kelimeler, E: öncekilerde görünen yanlışlar, T: okundukları an. Okuyan dönmeyip bir satır kadar (8 kelime) ilerlerse kutu kapanır, rengi sayfada kalır; o kadar geride kalmış yanlışta hiç çıkmaz (kullanıcı "Tamam", 01.01.2027) */
+    /* K: yeni dinlenen kelimeler, E: öncekilerde görünen yanlışlar, T: okundukları an. Okuyan dönmeyip üç kelime daha okursa kutu kapanır, rengi sayfada kalır, dokununca yeniden açılır; bir satırdan (8 kelime) geride kalmış yanlışta hiç çıkmaz (kullanıcı istedi, 01.01.2027). sonO: okunan son kelimenin sırası */
     function konBak(K, E, T) {
-      var L = Object.keys(K).sort(function (a, b) { return sirada(a) - sirada(b); }), YN = {}; if (!L.length) return; var son = L[L.length - 1], uzak = function (k) { return sirada(son) - sirada(k) > 8; };
+      var L = Object.keys(K).sort(function (a, b) { return sirada(a) - sirada(b); }), YN = {}; if (!L.length) return; var son = L[L.length - 1], uzak = function (k) { return sirada(son) - sirada(k) > 8; }; sonO = sirada(son);
       L.forEach(function (k) { var t = T && T[k], q = KT[k]; if (t == null || !gorunen(k).length) return; if (!q) KT[k] = { n: 1, t: t }; else if (Math.abs(q.t - t) > .5) { q.n++; q.t = t; YN[k] = 1; } });
       if (al("hp_okuyus_kutu") === "0" || !boyar || kon && kon.cal) return;
-      var Y = L.filter(function (k) { return gorunen(k).length && (!E[k] || YN[k]) && !uzak(k); }).pop(); if (!Y && kon && uzak(kon.k)) konKapat();
+      var Y = L.filter(function (k) { return gorunen(k).length && (!E[k] || YN[k]) && !uzak(k); }).pop(); if (!Y && kon && !kon.el && !K[kon.k] && (uzak(kon.k) || sonO - kon.s >= 3)) konKapat();
 var g = kon && K[kon.k] && !kon.ok ? gorunen(kon.k) : null;
       if (Y) konAc(Y, gorunen(Y)); else if (g && g.length) { if (g[0].sv + g[0].tur + g[0].y !== kon.im) konYaz(g[0]); }
       else if (g) { kon.ok = 1; kon.e.className = "okyP ok"; kon.e.children[1].textContent = "✓ Doğru"; [].forEach.call(kon.e.querySelectorAll(".rk"), function (r) { r.className = ""; }); clearTimeout(kon.z); kon.z = setTimeout(function () { konKapat(); boya(); }, 1800); } konYer();
@@ -986,12 +988,12 @@ var g = kon && K[kon.k] && !kon.ok ? gorunen(kon.k) : null;
         isci.postMessage({ ayc: AY.map(function (x) { return { v: x.v, k: x.k, d: x.d || durakli(x.y, x.k), dua: x.dua }; }) });
       }).catch(function () { ist = false; yaz("Sayfanın bilgisi inemedi, internetinizi denetleyin"); });
     }
-    addEventListener("resize", boyut); if (!isciBirak) sayfalar(); var z = setInterval(function () { if (!isciBirak) sayfalar(); boya(); konYer(); }, 1500);   /* sayfa yeniden çizilirse renkler yerine konur */
+    document.addEventListener("click", dokun, true); var kay_ = function () { if (kon) requestAnimationFrame(konYer); }; addEventListener("scroll", kay_, { passive: true }); addEventListener("resize", boyut); if (!isciBirak) sayfalar(); var z = setInterval(function () { if (!isciBirak) sayfalar(); boya(); konYer(); }, 1500);   /* sayfa yeniden çizilirse renkler yerine konur */
     Object.assign(CIK, {
       boyar: boyar, kapi: function (k) { if (isci) isci.postMessage({ canlip: k }, [k]); },
       sayfa: function () { return ilkS ? [ilkS, sonS] : null; },
-      kapat: function () { if (bitti) return; konKapat(1); bitti = true; bag = null; document.removeEventListener("click", dokun, true); clearInterval(z); removeEventListener("resize", boyut); if (cer) cer.remove(); byk.kapat(); u.remove(); kok.classList.remove("kmA", "kmS"); if (boyar) ["km1", "km2", "km3", "km4", "kh1", "kh2", "kh3", "kh4", "kn1", "kn2", "kn3", "kn4", "ke"].forEach(function (k) { CSS.highlights.delete(k); }); if (tam && !kok.classList.contains("tamS")) koTamCevir(); else if (kay && scrollY > 0) scrollBy({ top: kay, behavior: "instant" }); }
+      kapat: function () { if (bitti) return; konKapat(1); bitti = true; bag = null; document.removeEventListener("click", dokun, true); clearInterval(z); removeEventListener("resize", boyut); removeEventListener("scroll", kay_); if (cer) cer.remove(); byk.kapat(); u.remove(); kok.classList.remove("kmA", "kmS"); if (boyar) ["km1", "km2", "km3", "km4", "kh1", "kh2", "kh3", "kh4", "kn1", "kn2", "kn3", "kn4", "ke"].forEach(function (k) { CSS.highlights.delete(k); }); if (tam && !kok.classList.contains("tamS")) koTamCevir(); else if (kay && scrollY > 0) scrollBy({ top: kay, behavior: "instant" }); }
     }); return CIK;
   }
-  window.HPOkuyus2 = { ac: ac, canli: canli, V: V, bul: function (a, b, sn, boy) { return sakla(a + "-" + b + "-" + Math.round(sn || 0) + "-" + boy); }, ez: { hak: function () { return HAK; }, hakSor: function (sor, kim) { SOR = sor; BEN = kim; return hakSor(); }, bicim: bicim, kelimeler: kelimeler, ayetler: ayetler, durakli: durakli, acikla: acikla, kisaSoz: kisaSoz, harfAralik: harfAralik, harfHtmlU: harfHtmlU, ayir: ayir, rapEk: rapEk, rapHtml: rapHtml, parcaUrl: parcaUrl, hocaDegis: function () { if (HI) return false; HI = 1; HOCA = {}; return true; }, buyutec: buyutec, harfU: harfU, cumleler: cumleler, tekrarYeri: tekrarYeri, dinleyen: dinleyen, cozSes: cozSes, hocaVar: hocaVar, isci: function () { return new Worker(KOK + "okuyus/isci.js?v=" + V); }, hoca: hoca, hocaAd: function () { return HOCALAR[HI][1]; }, UYARI: UYARI, UYARI_AR: UYARI_AR } };   /* ez: hafız modu (ezber.js) */
+  window.HPOkuyus2 = { ac: ac, canli: canli, V: V, bul: function (a, b, sn, boy) { return sakla(a + "-" + b + "-" + Math.round(sn || 0) + "-" + boy); }, ez: { hak: function () { return HAK; }, hakSor: function (sor, kim) { SOR = sor; BEN = kim; return hakSor(); }, bicim: bicim, kelimeler: kelimeler, ayetler: ayetler, durakli: durakli, acikla: acikla, kisaSoz: kisaSoz, kutuYer: kutuYer, harfAralik: harfAralik, harfHtmlU: harfHtmlU, ayir: ayir, rapEk: rapEk, rapHtml: rapHtml, parcaUrl: parcaUrl, hocaDegis: function () { if (HI) return false; HI = 1; HOCA = {}; return true; }, buyutec: buyutec, harfU: harfU, cumleler: cumleler, tekrarYeri: tekrarYeri, dinleyen: dinleyen, cozSes: cozSes, hocaVar: hocaVar, isci: function () { return new Worker(KOK + "okuyus/isci.js?v=" + V); }, hoca: hoca, hocaAd: function () { return HOCALAR[HI][1]; }, UYARI: UYARI, UYARI_AR: UYARI_AR } };   /* ez: hafız modu (ezber.js) */
 })();
