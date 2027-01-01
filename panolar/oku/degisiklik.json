@@ -1,4 +1,5 @@
-[{"t":"2027-01-01T15:01","y":"Okuyuş raporu sesli değerlendirme yapıyor; rapor sayfalarının görünüşü yenilendi","git":"oku/#git=okuyusum"},
+[{"t":"2027-01-01T15:06","y":"Okuma modları penceresinde düğmeler birbirini örtmüyor; rapordaki yazı açılıp kapanıyor","git":"oku/#git=okuyusum"},
+{"t":"2027-01-01T15:01","y":"Okuyuş raporu sesli değerlendirme yapıyor; rapor sayfalarının görünüşü yenilendi","git":"oku/#git=okuyusum"},
 {"t":"2027-01-01T14:48","y":"Hafız ve Kontrol modunda okuyuş (Tertil, Seri, Tecvidsiz) başlamadan, karenin içinde seçiliyor","git":"kuran-oku/?iz=serbest"},
 {"t": "2027-01-01T14:33", "y": "Ses kaydı sürerken yalnız süre, Duraklat ve Bitir görünüyor; önceki kayıtlar Risale'de menüdeki Ses kayıtlarım'da", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2027-01-01T14:05", "y": "Namaz uyarısı telefonun kendi alarmıyla tam vaktinde (Android 1.0.12 ile)", "git": "oku/#git=bildirim"},
