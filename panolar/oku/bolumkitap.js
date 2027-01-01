@@ -55,8 +55,8 @@
   function baslar(L, B) { if (B && B.length === L.length) L.forEach(function (x, i) { if (B[i]) x.bas = B[i]; }); }
   /* ---------- ilk cümle ---------- */
   function kirp(t) {
-    t = String(t || "").replace(/[\uE000-\uF8FF]/g, "").replace(/\s+/g, " ").trim(); if (t.length <= 130) return t;
-    var c = /^.{40,130}?[.!?؟](?=\s)/.exec(t); return c ? c[0] : t.slice(0, 130).replace(/\s\S*$/, "") + "…";
+    t = String(t || "").replace(/[\uE000-\uF8FF]/g, "").replace(/\s+/g, " ").trim(); if (t.length <= 210) return t;
+    var c = /^.{110,210}?[.!?؟](?=\s)/.exec(t); return c ? c[0] : t.slice(0, 210).replace(/\s\S*$/, "") + "…";
   }
   /* Risale: sayfanın başı; bölümün başladığı sayfada başlıktan sonrası */
   function risaleOn(L, s, b) {
@@ -65,7 +65,7 @@
     M = M.filter(function (x) { return x.trim(); });
     var tr = /[a-zçğıöşü]/, n = 0; while (n < M.length && !tr.test(M[n])) n++; if (n < M.length) M = M.slice(n);   /* Latince kitapta baştaki besmele, âyet ya da büyük harfli başlık geçilir: konuyu anlatan söz görünsün */
     var t = "";
-    for (var i = 0; i < M.length && t.length < 60; i++) t += (t ? " " : "") + M[i];
+    for (var i = 0; i < M.length && t.length < 170; i++) t += (t ? " " : "") + M[i];
     return (y || !/^[a-zçğıöşü]/.test(t) ? "" : "…") + kirp(t);
   }
   /* Kur'an: o sayfada (sûrenin başında) okunan ilk ayet */
