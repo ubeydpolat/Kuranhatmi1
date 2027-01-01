@@ -1,4 +1,5 @@
-[{"t": "2027-01-01T14:05", "y": "Namaz uyarısı telefonun kendi alarmıyla tam vaktinde (Android 1.0.12 ile)", "git": "oku/#git=bildirim"},
+[{"t": "2027-01-01T14:33", "y": "Ses kaydı sürerken yalnız süre, Duraklat ve Bitir görünüyor; önceki kayıtlar Risale'de menüdeki Ses kayıtlarım'da", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
+{"t": "2027-01-01T14:05", "y": "Namaz uyarısı telefonun kendi alarmıyla tam vaktinde (Android 1.0.12 ile)", "git": "oku/#git=bildirim"},
 {"t": "2027-01-01T13:57", "y": "Kontrol modunda seri okuyanlar için \"Seri\" seçeneği", "git": "kuran-oku/?iz=serbest"},
 {"t": "2027-01-01T12:49", "y": "Kontrol modunda sonuç, Bitir deyince beklemeden açılıyor; işaretlenen yanlış uyarılar düzeltildi", "git": "kuran-oku/?iz=serbest"},
 {"t": "2027-01-01T12:42", "y": "Ses kaydı şeridi artık satırların yazısını kapatmıyor; Duraklat ve Devam et düğmeleri belirgin", "git": "kuran-oku/?iz=serbest&c=1&s=1"},
