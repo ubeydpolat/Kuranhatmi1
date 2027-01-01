@@ -419,6 +419,19 @@
     if (ISL && o.hoca) ISL = '<button type="button" class="an hcG">Hocama gönder</button>' + ISL;   /* ödev okuyuşu (oku/sinif.js) */
     p.addEventListener("click", function (e) { if (e.target.closest(".hcG")) { kapat(); o.hoca(); return; } var b = e.target.closest(".isl button"); if (!b) return; kapat(); o[b.dataset.i](); });
     function olmadi(t) { ic.innerHTML = '<p style="text-align:center">' + t + '</p><button type="button" class="an">Yeniden dene</button>' + ISL; ic.querySelector(".an").onclick = basla; }
+    /* son nefes dinlenirken ekran açıktır (sonuc.kis); asıl sonuç gelince anlatma bitince, açık kelime kapanmadan yerine konur */
+    var tamZ = 0;
+    function kaydet(z) { if (z.uyum >= .6 && z.kelime.length) { if (o.devam) tasi(o.devam, KIM, z); gidisYaz(KIM, z); sakla(KIM, z); } }
+    function erken(z) { if (!o.on || bitti || !AY || !AY.length || (o.kes || []).length || o.devam || sonuc && !sonuc.kis) return; z.kis = 1; koyZ(z); }
+    function koyZ(z) {
+      var E = {}, ad = function (h) { return [h.v, h.i, h.sv, h.tur, h.y].join(); }; if (sonuc) sonuc.hata.forEach(function (h) { E[ad(h)] = h; });
+      z.hata = z.hata.map(function (h) { var q = E[ad(h)]; if (!q) return h; delete E[ad(h)]; return Object.assign(q, h); }); var ilk = !sonuc; sonuc = z; clearInterval(tamZ); if (ilk) return goster();
+      var yap = function () {
+        if (bitti) { clearInterval(tamZ); return true; } if (anlatan || mik || hs && !hs.paused || /TEXTAREA|INPUT/.test((document.activeElement || {}).tagName)) return false; clearInterval(tamZ);
+        var b = ic.querySelector(".mt button.se"), k = b && !(ic.querySelector(".ac") || {}).hidden && b.dataset.k; goster(); b = k && ic.querySelector('.mt button[data-k="' + k + '"]'); if (b) b.click(); return true;
+      };
+      if (!yap()) tamZ = setInterval(yap, 500);
+    }
     function basla(e, eski) {
       if (eski) {   /* sonuç var: yalnız ayetler açılır */
         ic.innerHTML = '<p class="oz" role="status">Önceki kontrolün sonucu açılıyor…</p>';
@@ -427,18 +440,23 @@
       }
       ic.innerHTML = '<p class="oz" role="status">Hazırlanıyor…</p><div class="cb"><i></i></div><p class="sa">Ses, siz göndermedikçe telefonunuzdan çıkmaz.</p>';
       var y = ic.querySelector(".oz"), c = ic.querySelector("i"); sonuc = null;
+      var cno = CNO; KISB = o.on && !e ? function (k) { AYT().then(function (A) { if (!AY) AY = A; erken(k); }).catch(function () {}); } : null; if (KISB && KIS) KISB(KIS); KIS = null;
       Promise.all([AYT(), cozSes(o.ses)]).then(function (z) {
-        if (bitti) return; AY = z[0]; if (!AY.length) { olmadi("Bu sayfada okunacak yazı bulunamadı."); return; }
+        if (bitti && !(sonuc && sonuc.kis && cno === CNO)) return; AY = z[0]; if (!AY.length) { olmadi("Bu sayfada okunacak yazı bulunamadı."); return; }
+        if (isci && isci.mes) { isci.terminate(); isci = null; }
         if (!isci) isci = new Worker(KOK + "okuyus/isci.js?v=" + V);
         isci.onerror = function () { isci = null; if (!bitti) olmadi("Kontrol bu telefonda başlatılamadı. İnternet bağlantınızı denetleyip yeniden deneyin."); };
         isci.onmessage = function (e) {
-          var d = e.data; if (bitti) return;
+          var d = e.data; if (d.kis && d.s === V) return erken(d.kis); if (d.son || d.hata) this.mes = 0;
+          if (bitti) { if (d.son && d.s === V && sonuc && sonuc.kis) { sonuc = d.son; kaydet(sonuc); } return; }
+          if (sonuc && sonuc.kis && !d.son && !d.hata) return;
           if (d.in != null) { y.textContent = "Dinleyici bir kereliğine iniyor (38 MB)…"; c.style.width = d.in * 100 + "%"; }
           if (d.ol != null) { y.textContent = o.on ? "Sonuç hazırlanıyor…" : d.ol > .55 ? "Uyarı çıkan yerler bir daha dinleniyor…" : "Okuyuşunuz dinleniyor…"; c.style.width = d.ol * 100 + "%"; }
           if (d.hata) olmadi(d.hata === "ses" ? "Kayıtta okuma sesi bulunamadı." : "Kontrol tamamlanamadı. İnternet bağlantınızı denetleyip yeniden deneyin.");
           if (d.son && d.s !== V) { isci.terminate(); isci = null; olmadi("Kontrol şu an yenileniyor. Beş on dakika sonra yeniden deneyin."); return; }
-          if (d.son) { sonuc = d.son; if (sonuc.uyum >= .6 && sonuc.kelime.length) { if (o.devam) tasi(o.devam, KIM, sonuc); gidisYaz(KIM, sonuc); sakla(KIM, sonuc); } goster(); }
+          if (d.son) { kaydet(d.son); koyZ(d.son); }
         };
+        isci.mes = 1;
         isci.postMessage({ x: z[1], ay: AY.map(function (a) { return { v: a.v, k: a.k, d: a.d || (a.dua ? [] : durakli(a.y, a.k)), dua: a.dua, s: a.s }; }), on: o.on, kes: o.kes }, [z[1].buffer]);
       }).catch(function () { if (!bitti) olmadi("Kayıt ya da sayfa açılamadı. İnternet bağlantınızı denetleyip yeniden deneyin."); });
     }
@@ -510,7 +528,7 @@
     function evre(c) { p.classList.toggle("okS3", c === "okS3"); p.classList.toggle("okKck", c === "okKck"); }
     function yerinde() {
       var a = document.createElement("div"), ka = ic.querySelector(".ka"), n = {}; a.className = "yAlt" + (o.hoca ? " hc" : ""); sonuc.hata.forEach(function (h) { if (acik(h.sv) && (!UST.sol() || h.sv === UST.sol())) n[h.v + "/" + h.i] = 1; }); n = Object.keys(n).length; var ny = sirali().filter(function (x) { return x[2].tur !== "belirsiz"; }).length;
-      a.innerHTML = '<button type="button" class="kp" aria-label="Kontrolü kapat">✕</button><p class="oz" role="status">' + (n ? "<b>" + n + " yere</b> bir daha bakın" + (ny > n ? " (" + ny + " yanlış)" : "") + ". " + (UST.sol() ? "Şimdi yalnız " + SV[UST.sol() - 1][0] + " renkli; hepsi için başlığa bir daha dokunun." : "Renkli yere dokunun.") : "Bakılacak bir yer çıkmadı, mâşâallah.") + '</p>';
+      a.innerHTML = '<button type="button" class="kp" aria-label="Kontrolü kapat">✕</button><p class="oz" role="status">' + (n ? "<b>" + n + " yere</b> bir daha bakın" + (ny > n ? " (" + ny + " yanlış)" : "") + ". " + (UST.sol() ? "Şimdi yalnız " + SV[UST.sol() - 1][0] + " renkli; hepsi için başlığa bir daha dokunun." : "Renkli yere dokunun.") : sonuc.kis ? "Son okuduğunuz yer hâlâ dinleniyor…" : "Bakılacak bir yer çıkmadı, mâşâallah.") + '</p>';
       ic.insertBefore(a, ic.firstChild); ka.querySelector(".oz").className = ""; ["sa1", "yv", "hcG", "isl", "gn"].forEach(function (c) { var e = ka.querySelector("." + c); if (e) a.appendChild(e); });
       var u = document.createElement("details"); u.className = "uyk"; u.innerHTML = "<summary>Dinleyen bir yapay zekâdır, yanılabilir</summary>" + uy; a.appendChild(u);
       UST.bagla({ sec: function (k) { evre(""); k = asil(k, function (h) { return acik(h.sv) && (!UST.sol() || h.sv === UST.sol()); }); var L = sonuc.hata.filter(function (h) { return acik(h.sv) && h.v + "/" + h.i === k; }).map(function (h) { return h.sv; }), s = UST.sol() || (L.length ? Math.min.apply(null, L) : sv); var A = sirali(), x = A.findIndex(function (q) { return q[0] === k; }); if (x >= 0) return anlatTek(x, A); sus(); if (s !== sv) { sv = s; seviye(); goster(); } [].forEach.call(ic.querySelectorAll(".mt button"), function (b) { if (b.dataset.k === k) b.click(); }); },
@@ -519,12 +537,12 @@
          Kayıt penceresinden "Okuyuşumu kontrol et" denince yanlışlar zaten istenmiştir, sorulmaz */
       if (o.on) {
         var s3 = document.createElement("div"), kb = document.createElement("div"); s3.className = "sc3"; kb.className = "kcB";
-        s3.innerHTML = '<p class="oz" role="status">' + (n ? "Okuyuşunuz bitti. <b>" + n + " yere</b> bir daha bakın" + (ny > n ? " (" + ny + " yanlış)" : "") + "." : "Okuyuşunuz bitti. Bakılacak bir yer çıkmadı, mâşâallah.") + "</p>" + (n ? '<button type="button" class="an" data-e="goster">Yanlışlarımı göster</button>' : "") +
+        s3.innerHTML = '<p class="oz" role="status">' + (n ? "Okuyuşunuz bitti. <b>" + n + " yere</b> bir daha bakın" + (ny > n ? " (" + ny + " yanlış)" : "") + "." : sonuc.kis ? "Okuyuşunuz bitti." : "Okuyuşunuz bitti. Bakılacak bir yer çıkmadı, mâşâallah.") + "</p>" + (sonuc.kis ? '<p class="sa sonD">Son okuduğunuz yer hâlâ dinleniyor, bitince kendiliğinden eklenir.</p>' : "") + (n ? '<button type="button" class="an" data-e="goster">Yanlışlarımı göster</button>' : "") +
           (o.hoca ? '<button type="button" class="an iki" data-e="hoca">Hocama gönder</button>' : o.pay ? '<button type="button" class="an iki" data-e="pay">Okuyuşumu paylaş</button>' : "") + '<button type="button" class="an iki" data-e="don">Sayfaya dön</button>';
         kb.innerHTML = '<button type="button" class="an" data-e="ac">' + "Yanlışlarım (" + n + ")" + '</button><button type="button" class="kpt" data-e="kapat" aria-label="Kontrolü kapat">✕</button>'; a.insertBefore(s3, a.firstChild); ic.insertBefore(kb, ic.firstChild);
         s3.onclick = kb.onclick = function (e) {
           var b = e.target.closest("[data-e]"), t = b && b.dataset.e; if (!t) return;
-          if (t === "goster") anlatTek(0); else if (t === "ac") evre(""); else if (t === "don" && n) evre("okKck"); else { kapat(); if (t === "hoca" || t === "pay") o[t](); }
+          if (t === "goster") anlatTek(0); else if (t === "ac") evre(""); else if (t === "don" && (n || sonuc.kis)) evre("okKck"); else { kapat(); if (t === "hoca" || t === "pay") o[t](); }
         };
       }
       boyaY(); if (!ilkY) { ilkY = true; if (o.on) evre("okS3"); else if (sirali()[0]) setTimeout(function () { if (!bitti && UST && !anlatan && (ic.querySelector(".ac") || {}).hidden) anlatTek(0); }, 500); }
@@ -560,7 +578,7 @@
         var x = e.querySelector("button"); if (x) x.onclick = function () { x.disabled = true; if (!YON) x.textContent = "Gönderiliyor…"; yolla().then(function (r) { if (e.isConnected) gonderCiz(r === true ? GITTI() : r || "Gönderilemedi, telefonunuzda duruyor."); if (r !== true && e.isConnected) setTimeout(function () { if (e.isConnected) gonderCiz(); }, 4000); }); };
       }
       var BASKA = function (ad) { return [1, 2, 3, 4].filter(function (v) { return v !== sv && acik(v) && sonuc.hata.some(function (h) { return h.sv === v && h.v + "/" + h.i === ad; }); }); };
-      gonderCiz(); ic.querySelector(".yy").onclick = function () { sus(); basla(); };
+      gonderCiz(); ic.querySelector(".yy").onclick = function () { sus(); basla(); }; if (sonuc.kis) ic.querySelector(".yy").hidden = true;
       /* yanlış kelimeyi yeniden okuma: yalnız o kelime dinlenir; sonuç bu bölümün hatalarına bakar */
       function tekrarKur(b, g, L) {
         var P = g[0].split("/"), i = +P[1], a = AY.filter(function (x) { return x.v === P[0]; })[0], T = tekrarYeri({ k: a.k, W: a.y.split(" ").filter(function (w) { return HARF.test(w); }) }, i), to = kt.querySelector(".to"), ts = kt.querySelector(".ts"), td = kt.querySelector(".td"), ark = KIM + "|" + g[0] + "#" + sv, mesgul = false;
@@ -569,7 +587,7 @@
         var yaz = function (h, c) { ts.className = "ts" + (c ? " " + c : ""); ts.innerHTML = h; };
         ad(); if (T.W.length > 1) yaz("Kaidesi komşu kelimeye bağlı, şöyle okuyun: <b lang='ar'>" + esc(T.W.join(" ")) + "</b>"); if (duz(ark)) yaz("✓ Bu kelimeyi sonradan doğru okudunuz.", "iyi");
         to.onclick = function () {
-          if (mik) { mik.dur(); return; } if (mesgul) return; sus();
+          if (mik) { mik.dur(); return; } if (mesgul) return; if (isci && isci.mes) { yaz("Okuyuşunuzun sonu hâlâ dinleniyor, birkaç saniye sonra deneyin."); return; } sus();
           if (hs) { hs.muted = true; var q = hs.play(); if (q) q.then(function () { hs.pause(); hs.muted = false; }, function () { hs.muted = false; }); }   /* sonuç dokunmadan söylenebilsin */
           var m = mik = dinleyen(); to.classList.add("ky"); to.textContent = "■ Dinliyorum, bitince dokunun"; yaz(T.W.length > 1 ? "Şimdi okuyun: <b lang='ar'>" + esc(T.W.join(" ")) + "</b>" : "Şimdi yalnız bu kelimeyi okuyun."); td.hidden = true;
           m.son.then(function (blob) {
@@ -719,6 +737,7 @@
   }
   /* Tecvid isteğe bağlı (kullanıcı istedi, 30.12.2026: "birçok insan tecvid kaidelerini bilmiyor"): başlığına dokununca açılır, bir daha dokununca kapanır, telefon hatırlar. Kapalıyken sayılmaz, renklenmez, anlatılmaz; sonuç yine bütün hataları saklar */
   function acik(s) { return s !== 4 || al("hp_okuyus_tecvid") === "1"; }
+  var KIS = null, KISB = null, CNO = 0;   /* KIS: kayıt durunca kesinleşmiş kısmın sonucu (isci.js kisim), KISB: onu bekleyen ekran; CNO: kaçıncı canlı dinleme */
   var KNO = 0;   /* arka planda nefesleri duran kaydın numarası */
   /* sonuçtaki kelimeler ve gösterilecek işaretleri: "Yanlış uyarı" denen ve sonradan doğru okunan çıkmaz */
   function isaretler(kim, z) {
@@ -766,12 +785,12 @@
       dinleme: function () { yaz("Sonuç hazırlanıyor…"); isciBirak = true; }
     };
     sayY(); var isciBirak = !o.yer;
-    var DV = o.devam || null, ayni = !!(DV && isci && o.no && KNO === o.no);   /* devam: { n: önceki kaydın örnek sayısı, kim: sonucunun adı } */
+    var DV = o.devam || null, ayni = !!(DV && isci && !isci.mes && o.no && KNO === o.no); if (!isciBirak) { KIS = KISB = null; CNO++; }   /* devam: { n: önceki kaydın örnek sayısı, kim: sonucunun adı } */
     if (!isciBirak) { if (isci && !ayni) { isci.terminate(); isci = null; } if (!isci) isci = new Worker(KOK + "okuyus/isci.js?v=" + V); isci.postMessage({ canli: 1, p: o.kapi || null, n0: DV && DV.n, ayni: ayni }, o.kapi ? [o.kapi] : []); KNO = o.no;
     if (DV) { var es = sakla(DV.kim); if (es) { W = isaretler(DV.kim, es); D = harfleri(es); sayY(); } }   /* önceki okuyuşun işaretleri durur */
     isci.onerror = function () { isci = null; yaz("Kontrol başlatılamadı, ses kaydınız sürüyor"); };
     isci.onmessage = function (e) {
-      var d = e.data; if (bitti || isciBirak) return;
+      var d = e.data; if (d.kis && d.s === V) { KIS = d.kis; if (KISB) KISB(KIS); } if (bitti || isciBirak) return;
       if (d.in != null) yaz(d.in < 1 ? "Dinleyici bir kereliğine iniyor: %" + Math.floor(d.in * 100) + ". Okumaya devam edin" : "Dinliyorum");
       if (d.dol) yaz("İlk 10 dakika dinlendi, ses kaydınız sürüyor"); if (d.dol) dol = true;
       if (d.chata) { try { console.warn("kontrol: " + d.chata); } catch (x) {} } if (d.chata) yaz("Kontrol şu an çalışmıyor, ses kaydınız sürüyor");

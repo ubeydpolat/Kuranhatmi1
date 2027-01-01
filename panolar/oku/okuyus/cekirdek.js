@@ -164,7 +164,7 @@
     return c != null ? c : ESIK[tur === "harf" && sv === 2 ? "harf2" : tur] || 8;
   }
   /* dal'ı te, vav'ı be duyması dinleyicinin sık yanılması; ha'yı hı ya da he duyması ise 160 doğru ha'da hiç çıkmadı */
-  var CIFT = { "دت": 20, "وب": 99, "ضت": 14, "ثت": 14, "خح": 2, "حخ": 0, "حه": 4, "ءع": 5, "كق": 5, "قك": 5, "مب": 20, "وم": 20, "وف": 99, "ول": 20, "وذ": 20, "رج": 18, "ثف": 12, "صس": 6.5 };   /* و: dinleyici Türk ağzındaki vavı ("v") fe, be, bazen lâm ya da zel gibi duyuyor; hoca kaydında beş ayette altı yerde (31.12.2026). Vavı fe okuyan yoktur, uyarı yazılmaz. صس: sin gibi okunan sad kaçmıştı ("el-masîr" 6,6); doğru okunan 38 sadın biri 6,5 ile 9 arasında (31.12.2026); ثف: peltek se fe gibi duyuluyor ("selâsetin", 31.12.2026) */   /* رج: uzatmadan sonraki ra cim gibi duyuluyor ("yusâriûn", kullanıcı işaretledi, 31.12.2026) */
+  var CIFT = { "دت": 20, "وب": 99, "ضت": 14, "ضف": 20, "يج": 18, "يد": 16, "ثت": 14, "خح": 2, "حخ": 0, "حه": 4, "ءع": 5, "كق": 5, "قك": 5, "مب": 20, "وم": 20, "وف": 99, "ول": 20, "وذ": 20, "رج": 18, "ثف": 12, "صس": 6.5 };   /* و: dinleyici Türk ağzındaki vavı ("v") fe, be, bazen lâm ya da zel gibi duyuyor; hoca kaydında beş ayette altı yerde (31.12.2026). Vavı fe okuyan yoktur, uyarı yazılmaz. صس: sin gibi okunan sad kaçmıştı ("el-masîr" 6,6); doğru okunan 38 sadın biri 6,5 ile 9 arasında (31.12.2026); ثف: peltek se fe gibi duyuluyor ("selâsetin", 31.12.2026) */   /* ضف, يج, يد: "mağdûb"un dadı fe, "seyyidinâ"nın yesi cim, "yevm"in yesi dal gibi duyuldu; böyle okuyan yoktur (kullanıcı işaretledi, 01.01.2027) */   /* رج: uzatmadan sonraki ra cim gibi duyuluyor ("yusâriûn", kullanıcı işaretledi, 31.12.2026) */
   /* ha ile hı: dinleyici "ha" dese bile hı'ya bu kadar yakınsa uyarılır. İki dinleyişin ortalamasına bakılır; 164 doğru ha'da en yakını -4,6 */
   var HAHI = -3.5, HAHI0 = -7, hahi = function (h) { return h.tur === "harf" && h.ol.charAt(0) === "ح" && h.du.charAt(0) === "خ"; };
   /* ikinci dinleyiş: aynı ses biraz ağırlaştırılıp yeniden dinletilir, orada da çıkmayan fark tesadüftür */
@@ -298,6 +298,12 @@
       var u = UY[p], q = z.filter(function (x) { return x[0] >= 0 && x[1] >= 0 && D[x[1]].p < p; }).pop(); if (u.t < 3 || disSes(PR, u.L)) return;
       H0.push({ w: q ? R[q[0]].w1 : R[z[ilk][0]].w, sv: 1, tur: "fazla", ol: "", du: u.L.map(function (b) { return PR[p].d.slice(b.i, b.s).map(function (x) { return x[0]; }).join(""); }).join(""), f: 9, t0: sn(u.L[0]), t1: sn(u.L[u.t - 1], 1), son: !q || q[0] === z[son][0] });
     });
+    /* "hüve" durakta "hû" okunur: vav ile harekesi aranmaz (kullanıcı işaretledi, 2:255, 01.01.2027) */
+    var huDur = function (r) {
+      var w = r.w1, k = KE[w], so = KE[w + 1] ? KE[w + 1].bas : L.length, v; if (!(k.dr || AY[k.ay].dua) || !(r.h === "و" && r.n === 1 && r.s === so - 1 || r.h === "َ" && r.n === 1 && r.s === so)) return false;
+      v = r.h === "و" ? i : i - 1; while (v > ilk && !(z[v][0] >= 0 && R[z[v][0]].h === "و")) v--;
+      for (v--; v >= ilk; v--) if (z[v][0] >= 0) return R[z[v][0]].h === "ُ" && R[z[v][0]].w1 === w && z[v][1] >= 0 && D[z[v][1]].h === "ُ" && D[z[v][1]].n >= 2; return false;
+    };
     /* 2. harf harf farklar */
     var idg = {};
     for (i = ilk; i <= son; i++) {
@@ -305,6 +311,7 @@
       if (r && atla[r.w1] || d && d.fz) continue;
       var rn = ref(i, 1), ro = ref(i, -1);
       if (r && yuvarlakTe(r.w1, r)) continue;
+      if (r && huDur(r)) continue;
       if (r && !d) {
         w = r.w1; kr = KE[w]; if (!a1 || !b1 || a1.p !== b1.p && !(a1.sonu && b1.ilk)) continue;
         var sonda = !rn || rn.w1 !== w || (rn.h === "ن" && !r.u === false && !(ref(i + 1, 1) && ref(i + 1, 1).w1 === w)) || r.h === "ن" || KE[rn.w1].ay !== kr.ay;
@@ -315,7 +322,7 @@
         /* duada istenen yerde durulur: tenvinli son harekesiyle birlikte hiç duyulmadıysa orada durulmuştur, ihfa ya da tenvin aranmaz ("Muhammedin" yerine "Muhammed", kullanıcı işaretledi, 31.12.2026) */
         if (AY[kr.ay].dua) { var tn = r.u ? rn : r, tu = r.u ? r : ro, yan_ = z[r.u ? i + 1 : i - 1]; if (tn && tu && tu.u && tu.n < 2 && (tn.h === "ن" || tn.g) && yan_ && yan_[0] >= 0 && yan_[1] < 0 && tn.w1 === w && tn.s >= (KE[w + 1] ? KE[w + 1].bas : L.length)) continue; }
         var ayn = r.h === "ِ" && (rn && rn.h === "ع" || ro && ro.h === "ع");   /* ayn'ın yanındaki kısa esre zor duyulur ("tuti'i"); dal ile nun arasındaki de ("seyyidinâ") */
-        ekle(w, r.g ? 4 : 1, r.u ? "hareke-" : r.g ? r.g === "ں" ? "ihfa" : "iklab" : "harf-", rs(r), "", tart(PR[a1.p], a1.s, a1.s, rs(r)), a1, b1, false, ayn || r.h === "ِ" && ro && ro.h === "د" && rn && rn.h === "ن" ? 24 : r.h === "ء" && r.i <= kr.bas ? 20 : r.h === "ع" && ro && ro.q ? 13 : 0); continue;   /* kalkaleden sonraki ayn zor duyulur ("seb'a semâvât", kullanıcı işaretledi, 31.12.2026) */   /* kelime başındaki hemze: önceki ses harekeyle bitince doğru okuyanda da duyulmuyor ("süfehâu elâ", kullanıcı işaretledi, 31.12.2026) */
+        ekle(w, r.g ? 4 : 1, r.u ? "hareke-" : r.g ? r.g === "ں" ? "ihfa" : "iklab" : "harf-", rs(r), "", tart(PR[a1.p], a1.s, a1.s, rs(r)), a1, b1, false, ayn || r.h === "ِ" && ro && ro.h === "د" && rn && rn.h === "ن" ? 24 : r.h === "ء" && r.i <= kr.bas ? 20 : r.h === "ع" && ro && ro.q ? 13 : r.u && r.n < 2 && ro && "قطبجد".indexOf(ro.h) >= 0 && a1.q && (!rn || rn.w1 !== w) ? 24 : 0); continue;   /* sondaki kalkale harfi sıçratılmışsa orada durulmuştur, hareke düşer ("na'büdü", 01.01.2027) */   /* kalkaleden sonraki ayn zor duyulur ("seb'a semâvât", kullanıcı işaretledi, 31.12.2026) */   /* kelime başındaki hemze: önceki ses harekeyle bitince doğru okuyanda da duyulmuyor ("süfehâu elâ", kullanıcı işaretledi, 31.12.2026) */
       }
       if (!r) {
         if (d.ilk || (d.u && a1 && a1.ilk && a1.h === "ء")) continue;                           /* duruştan sonra elif-lâm hemzesi */
@@ -336,12 +343,12 @@
         if (r.u && (r.w !== w || (ro && KE[ro.w1].ay !== kr.ay))) continue;
         /* "tuti'i": esre duyulmayınca tı, sakin dal gibi duyulur; aynı yanılmanın iki yüzü */
         var ayni = z[i + 1] && z[i + 1][1] < 0 && rn && rn.h === "ِ" && ref(i + 1, 1) && ref(i + 1, 1).h === "ع";
-        ekle(w, !r.u && YAK[r.h + d.h] ? 2 : 1, r.u ? "hareke" : "harf", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d, r.u && (ro && ro.h === "ع" || rn && rn.h === "ع"), r.h === "َ" && d.h === "ِ" && rn && rn.h === "ي" && rn.n > 1 && ref(i + 1, 1) && ref(i + 1, 1).h === "ِ" ? 18 : r.h === "ُ" && d.h === "َ" && ro && ro.n > 2 && "نم".indexOf(ro.h) >= 0 ? 13 : r.h === "ط" && d.h === "د" && ayni ? 40 : r.h === "د" && d.h === "ت" && [ref(i - 1, -1), ref(i + 1, 1), ro, rn].some(function (q) { return q && q.h === "ت"; }) ? 30 : r.h === "ء" && d.h === "ه" && r.i <= kr.bas ? 14 : r.h === "ن" && d.h === "م" && r.n > 2 && d.n > 2 && ref(i + 1, 1) && ref(i + 1, 1).h === "م" && ref(i + 1, 1).w1 === w ? 26 : r.h === "ُ" && d.h === "َ" && ro && ro.h === "ن" && ro.n < 2 && ham[ro.i - 1] === "ۥ" && !(rn && rn.w1 === w) ? 20 : r.h === "ُ" && ro && ro.h === "ي" && a1 && a1.h === "ء" ? 18 : 0); continue;   /* "seyyi": üstün, ardındaki "yyi"den ötürü esre gibi ("es-seyyiât"); kelime başında: hemze he gibi ("gullet eydîhim"), ötreli ye "i" gibi ("yunfiku"), sondaki "ûnu" çok geçen "ûne" gibi ("yekûnu"), tutulan nun ardındaki mimden ötürü mim gibi ("cehennem") duyuluyor (31.12.2026) */   /* te'nin yanındaki dal te gibi duyuluyor ("yertedde", kullanıcı işaretledi, 31.12.2026) */
+        ekle(w, !r.u && YAK[r.h + d.h] ? 2 : 1, r.u ? "hareke" : "harf", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d, r.u && (ro && ro.h === "ع" || rn && rn.h === "ع"), r.h === "َ" && d.h === "ِ" && rn && rn.h === "ي" && rn.n > 1 ? ref(i + 1, 1) && ref(i + 1, 1).h === "ِ" ? 18 : 14 : r.h === "ُ" && d.h === "َ" && ro && ro.n > 2 && "نم".indexOf(ro.h) >= 0 ? 13 : r.h === "ط" && d.h === "د" && ayni ? 40 : r.h === "د" && d.h === "ت" && [ref(i - 1, -1), ref(i + 1, 1), ro, rn].some(function (q) { return q && q.h === "ت"; }) ? 30 : r.h === "ء" && d.h === "ه" && r.i <= kr.bas ? 14 : r.h === "ن" && d.h === "م" && r.n > 2 && d.n > 2 && ref(i + 1, 1) && ref(i + 1, 1).h === "م" && ref(i + 1, 1).w1 === w ? 26 : r.h === "ُ" && d.h === "َ" && ro && ro.h === "ن" && ro.n < 2 && ham[ro.i - 1] === "ۥ" && !(rn && rn.w1 === w) ? 20 : r.h === "ُ" && ro && ro.h === "ي" && a1 && a1.h === "ء" ? 18 : 0); continue;   /* "seyyi": üstün, ardındaki "yyi"den ötürü esre gibi ("es-seyyiât", "eyyühâ"); kelime başında: hemze he gibi ("gullet eydîhim"), ötreli ye "i" gibi ("yunfiku"), sondaki "ûnu" çok geçen "ûne" gibi ("yekûnu"), tutulan nun ardındaki mimden ötürü mim gibi ("cehennem") duyuluyor (31.12.2026) */   /* te'nin yanındaki dal te gibi duyuluyor ("yertedde", kullanıcı işaretledi, 31.12.2026) */
       }
       if (r.h === "ح") { var hi = -tart(PR[d.p], d.i, d.s, d.n > 1 ? "خخ" : "خ"); if (hi >= HAHI0) { ekle(w, 2, "harf", rs(r), d.n > 1 ? "خخ" : "خ", hi, d, d); continue; } }
       if (r.h === "خ") { var ih = -tart(PR[d.p], d.i, d.s, d.n > 1 ? "حح" : "ح"); if (ih > -12) ekle(w, 2, "harf", rs(r), d.n > 1 ? "حح" : "ح", ih, d, d); }
       if (r.u) {
-        if (r.n >= 2 && d.n < 2 && !(d.sonu && r.n === 2)) ekle(w, 3, "kisa", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
+        if (r.n >= 2 && d.n < 2 && !(d.sonu && r.n === 2)) ekle(w, 3, "kisa", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d, false, AY[kr.ay].dua && ro && ro.h === "ع" ? 32 : 0);   /* duada "teâlâ" (kullanıcı işaretledi, 01.01.2027) */
         else if (r.n < 2 && d.n >= 2 && !d.sonu && !dur) ekle(w, 3, "uzun", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
         else if (r.n >= 4 && d.n < 4 && !dur && rn && rn.w1 === w && (rn.h === "ء" || r.n === 6)) ekle(w, 3, "med", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
         continue;
