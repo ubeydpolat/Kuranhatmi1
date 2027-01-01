@@ -1,4 +1,5 @@
-[{"t": "2027-01-01T16:23", "y": "Kontrol modu: okurken görünen hata renkleri artık kaybolmuyor", "git": "kuran-oku/?iz=serbest"},
+[{"t":"2027-01-01T16:54","y":"Kontrol modu: okurken son yanlışın doğrusu büyük gösterilir, dönüp düzeltilebilir","git":"kuran-oku/?iz=serbest"},
+{"t": "2027-01-01T16:23", "y": "Kontrol modu: okurken görünen hata renkleri artık kaybolmuyor", "git": "kuran-oku/?iz=serbest"},
 {"t": "2027-01-01T15:57", "y": "Kontrol modunda dönüp yeniden okunan yer yersiz uyarı vermez, emin olunmayan yer gri görünür", "git": "kuran-oku/?iz=serbest"},
 {"t": "2027-01-01T15:56", "y": "Kontrol modu: yanlışlara \"Sesli anlat\" ya da \"Kendim bakayım\" ile bakılır; Tecvidsiz kısa uzatmayı saymaz", "git": "kuran-oku/?iz=serbest"},
 {"t":"2027-01-01T15:55","y":"Okuyuş raporu okuduğunuz usule göre; Tertil, Seri, Tecvidsiz düğmeleri, renkli kelimeler, kendi sesiniz ve hoca","git":"oku/#git=okuyusum"},
