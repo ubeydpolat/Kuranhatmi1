@@ -49,11 +49,14 @@
   function kesin(h) { return h.tur !== "belirsiz" && !h.em; }
   /* yalnız ne yapılacağı, tek kısa söz (kullanıcı istedi, 01.01.2027: "üstün okuyun", "kaf olarak okuyun"); uzun tarif sonuçta (acikla). Hafız ve Ezber modunda da bu yazar (ezber.js: konAc) */
   /* hepsi ne yapılacağını söyler, "oku" ile biter, kısadır (kullanıcı istedi, 02.01.2027: "nasıl okumam gerektiğini söylemesi lazım", "ötre oku değil ötreli oku"). r: kelimede renklenen yer; fazladan harekede doğrusunun cezim mi şedde mi olduğu oradan bilinir */
+  /* fazlada, eksikte ne olduğunu söyler: "Nun fazla", "Hüm fazla", "Nun eksik", "Fazla kelime", "Başka kelime" (kullanıcı, 02.01.2027: "yazılanı oku" anlaşılmıyordu). En çok üç sesli fazlalık adıyla yazılır: ek de olsa ayrı kelime de olsa doğrudur */
+  function buyukBas(s) { return s.charAt(0).toLocaleUpperCase("tr") + s.slice(1); }
   function kisaSoz(h, r) {
-    var H = { "َ": "Üstünlü", "ِ": "Esreli", "ُ": "Ötreli" }, x = ilk(h.ol), a = H[x] || AD[x] || ""; a = a ? a.charAt(0).toLocaleUpperCase("tr") + a.slice(1) : "Yazılanı"; r = r ? r.textContent : "";
+    var H = { "َ": "Üstünlü", "ِ": "Esreli", "ُ": "Ötreli" }, x = ilk(h.ol), a = H[x] || AD[x] || ""; a = a ? buyukBas(a) : "Yazılanı"; var b = AD[ilk(h.du)], n = (h.du || "").replace(/(.)\1+/g, "$1").replace(/َا/g, "َ").replace(/ِۦ/g, "ِ").replace(/ُۥ/g, "ُ").length; r = r ? r.textContent : "";
     switch (h.tur) {
-      case "harf": case "hareke": case "harf-": case "hareke-": return a + " oku";
-      case "hareke+": return /ّ/.test(r) ? "Şeddeli oku" : h.sonra || /[ْۡ]/.test(r) ? "Cezimli oku" : "Yazılanı oku"; case "harf+": return "Yazılanı oku"; case "atla": return "Bunu da oku";
+      case "harf-": if (a !== "Yazılanı") return a + " eksik"; case "harf": case "hareke": case "hareke-": return a + " oku";
+      case "hareke+": return /ّ/.test(r) ? "Şeddeli oku" : h.sonra || /[ْۡ]/.test(r) ? "Cezimli oku" : b ? buyukBas(b) + " fazla" : "Fazla okundu"; case "harf+": return b ? buyukBas(b) + " fazla" : "Fazla okundu";
+      case "fazla": return n > 3 ? "Fazla kelime" : n ? buyukBas(/[صضطظقغخ]/.test(h.du) ? latin(h.du) : latin(h.du).replace(/u/g, "ü").replace(/û/g, "ü")) + " fazla" : "Fazla okundu"; case "atla": return h.du ? "Başka kelime" : "Kelime atlandı";
       case "sedde": return "Şeddeli oku"; case "sedde+": return "Şeddesiz oku"; case "kisa": return "Uzun oku"; case "uzun": return "Kısa oku"; case "med": return "Daha uzun oku";
       case "gunne": return "Genizden oku"; case "ihfa": return "Nunu gizli oku"; case "iklab": return "Nunu mim oku"; case "idgam": return ilk(h.du) === "ن" ? "Nunu katarak oku" : "Genizden oku"; case "kalkale": return "Sarsarak oku";
     } return "Yeniden oku";
@@ -70,7 +73,7 @@
     var a = AD[ilk(h.ol)] || "", b = AD[ilk(h.du)] || "";
     switch (h.tur) {
       case "belirsiz": return "Burası iyi anlaşılamadı; bildirim sesi gibi bir ses karışmış olabilir. Yanlış sayılmadı. İsterseniz kelimeyi bir daha okuyun.";
-      case "atla": return "Bu kelime duyulmadı, atlanmış olabilir.";
+      case "atla": return h.du ? "Bu kelimenin yerinde başka bir söz duyuldu: “" + latin(h.du) + "”." : "Bu kelime duyulmadı, atlanmış olabilir.";
       case "fazla": return "Bu kelimeden sonra yazıda olmayan bir söz duyuldu: “" + latin(h.du) + "”. Dışarıdan bir ses karıştıysa dikkate almayın.";
       case "harf": case "hareke": return "Burada <b>" + a + "</b> olmalı, <b>" + b + "</b> gibi duyuldu." + (h.tur === "harf" && NASIL[ilk(h.ol)] ? " " + NASIL[ilk(h.ol)] : "");
       case "harf-": case "hareke-": return "<b>" + a + "</b> duyulmadı, yutulmuş olabilir.";
@@ -749,7 +752,7 @@
             return (!x || UST && (anlatIlk === x || anlatL[x - 1][0] === q[0]) ? bekle(UST ? 700 : 0) : say("sirada")).then(function () { return K.reduce(function (s, k) { return s.then(function (t) { if (!dur()) return say(k).then(function (c) { return t || c; }); }); }, Promise.resolve(false)); }).then(function (c) { if (!c && anlatBir && !dur()) return bekle(4000); })   /* ses açılmazsa da büyük kelime görülsün */
               
               /* aynı kelimede başka bölümden de yanlış varsa önce hepsi söylenir, okunuşlar bir kez dinletilir */
-              .then(function () { if (!dur() && !(UST && ayni) && t && !L.some(function (h) { return h.tur === "atla"; })) return say("siz").then(function () { return pu; }).then(function (u) { return u ? parcaCal(hs, u, 0, 0, no) : null; }).then(function () { return bekle(250); }); })
+              .then(function () { if (!dur() && !(UST && ayni) && t && !L.some(function (h) { return h.tur === "atla" && !h.du; })) return say("siz").then(function () { return pu; }).then(function (u) { return u ? parcaCal(hs, u, 0, 0, no) : null; }).then(function () { return bekle(250); }); })
               .then(function () { return dur() || UST && ayni ? null : Promise.race([dogru, bekle(6000)]); }).then(function (q) { if ((q || yapay) && !dur() && !(UST && ayni)) return say("boyle").then(function () { return q ? parcaCal(hs, q[0], q[1], q[2], no) : false; }).then(function (c) { if (!c && yapay && !dur()) return parcaCal(hs, yapay[0], 0, 0, no); }); })
               .then(function () { return dur() || !UST || ayni || anlatBir && kend ? null : UST.buyut(""); }).then(function () { return bekle(anlatBir ? 0 : 500); }).then(function () { if (!anlatBir) return yer(x + 1); if (!dur()) { tut = kend; sus(); tut = false; } });   /* kelime yerine döner, sonra sayfa öbürüne kayar */
           }
@@ -927,7 +930,7 @@
     }; }
     /* okurken son yanlışın doğrusu büyük görünür, okuyan geriden alıp düzeltebilsin (kullanıcı istedi, 01.01.2027). Ses çalmaz (mikrofona karışır); emin olunmayan, çok geride kalmış yanlışta çıkmaz. Hep çıkar; kapatma kutucuğu kaldırıldı (kullanıcı istedi, 02.01.2027) */
     var kon = null, KT = {}, ke = null, sonO = 0, OYN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12.500-7.500z"/></svg>', KES = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 5.500h13v13h-13z"/></svg>';   /* KT: kelimede yanlışın en son okunduğu an { t }; ke: hocanın sesi */
-    function gorunen(k) { return (D[k] || []).filter(function (h) { return acik(h.sv) && !h.em && !/^(fazla|belirsiz)$/.test(h.tur) && (W[k] || []).indexOf(h.sv) >= 0; }).sort(function (a, b) { return a.sv - b.sv; }); }
+    function gorunen(k) { return (D[k] || []).filter(function (h) { return acik(h.sv) && !h.em && h.tur !== "belirsiz" && (h.tur !== "fazla" || h.ara) && (W[k] || []).indexOf(h.sv) >= 0; }).sort(function (a, b) { return a.sv - b.sv; }); }
     function sirada(k) { var x = k.split("/"), n = 0, i; for (i = 0; i < AY.length && AY[i].v !== x[0]; i++) n += AY[i].k.length; return n + +x[1]; }
     function konKapat(bit) { if (!kon) return; konSus(!bit); clearTimeout(kon.z); kon.e.remove(); kon = null; if (!bag) { secili = ""; if (cer) { cer.remove(); cer = null; } } }
     function konYer() { if (!kon) return; var r = kelime(kon.k); kutuYer(kon, r && r.getBoundingClientRect(), u.offsetHeight); }

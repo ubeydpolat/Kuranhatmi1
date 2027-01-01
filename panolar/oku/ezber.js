@@ -194,7 +194,7 @@
     var k = a.v + "/" + i, r = ayEl(a.v), h = y && y.tur === "harf" ? y.h || y.H && y.H[0] : null, e, L = []; r = r && aralik(r)[i]; if (!r || !O.kutuYer || !r.getBoundingClientRect().height) return false; O.bicim();
     for (var n = i; n <= j; n++) if (L.length < 4) L.push(O.harfHtmlU(a.W[n], a.k[n], n === i && h ? [h] : [], function () { return 1; })); var html = L.join(" ") + (j - i > 3 ? " …" : ""); if (!h) html = '<i class="rk r' + (y ? 1 : 3) + '">' + html + "</i>";
     e = document.createElement("div"); e.id = "kmKon"; e.className = "okyP" + (y ? "" : " hat") + (h && /^hareke/.test(h.tur) && !h.sonra ? " hrk" : ""); e.setAttribute("role", "status"); e.innerHTML = '<b lang="ar"></b><p></p><i></i>'; e.firstChild.innerHTML = html;
-    e.children[1].textContent = h ? O.kisaSoz(h, e.firstChild.querySelector(".rk")) : !y ? "Hatırlatma" : y.tur === "atla" ? "Bunu da oku" : "Yeniden oku";
+    e.children[1].textContent = h ? O.kisaSoz(h, e.firstChild.querySelector(".rk")) : !y ? "Hatırlatma" : y.tur === "atla" ? "Kelime atlandı" : "Yeniden oku";
     ["touchstart", "touchmove", "touchend", "pointerdown"].forEach(function (t) { e.addEventListener(t, function (o) { o.stopPropagation(); }, { passive: true }); }); e.addEventListener("click", function (o) { o.stopPropagation(); konKapat(); });
     document.body.appendChild(e); var f = parseFloat(getComputedStyle(r.startContainer.parentNode).fontSize) * 1.45, b = e.firstChild, en = document.documentElement.clientWidth - 44; b.style.fontSize = f + "px"; if (b.scrollWidth > en) b.style.fontSize = f * en / b.scrollWidth + "px"; if (h) O.ayir(e);
     kon = { k: k, e: e, hat: !y }; konYer(); return true;
