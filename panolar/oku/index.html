@@ -27,6 +27,8 @@ var E=document.documentElement,ac=function(){E.style.visibility="";S.removeItem(
 var r=N.traverseTo(h.key),bos=function(){};r.committed.catch(bos);r.finished.catch(bos);setTimeout(ac,2500);   /* dönülemezse bu sayfa kullanılır */
 }catch(e){}})();</script>
 <script src="hata.js?v=20261225a"></script>
+<script src="sabit.js?v=20270101a"></script>
+<script src="namazkart.js?v=20270101a"></script>
 <script src="titre.js?v=20261227a"></script>
 <script src="ses.js?v=20261230g"></script>
 <script>/* Varsayılan gündüz modu: gece modu yalnız seçilince (hp_tema=dark) */try{document.documentElement.setAttribute("data-theme",localStorage.getItem("hp_tema")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
@@ -53,9 +55,12 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Okuma">
 <title>Okuma yerleriniz</title>
-<script src="metin.js?v=20261227a"></script>
+<script src="metin.js?v=20270101m"></script>
 <script src="arka.js?v=20261226a"></script>
 <script src="gunbol.js?v=20261231a"></script>
+<script>/* metin.js zayıf bağlantıda inmezse ana ekran açılmadan kalıyordu: bir kez daha istenir, o da inmezse sayfa bir kez yenilenir */
+window.hpMetinYok=function(){try{var k="hp_metin_yok",t=+sessionStorage.getItem(k)||0;if(Date.now()-t<6e4)return;sessionStorage.setItem(k,String(Date.now()));location.reload()}catch(e){}};
+if(!window.HPMetin)document.write('<script src="metin.js?y='+Date.now()+'"><\/script><script>window.HPMetin||hpMetinYok()<\/script>');</script>
 <script>/* Yer kartındaki okundu işareti; ileri: sonraki yer de önceden okunmuşsa çift tik */
 window.hpTik=function(ileri){return ileri?'<em class="dr tm cift" role="img" title="Sonraki yeriniz de okundu" aria-label="Okundu, sonraki yeriniz de okundu">✓✓</em>':'<em class="dr tm">✓</em>'};</script>
 <script>try{var t=localStorage.getItem("hp_tema");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
@@ -205,6 +210,8 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
   html.girisEk:not(.menuVar) header { flex-wrap:wrap; } html.girisEk:not(.menuVar) header p:not(:empty) { display:block; order:3; flex-basis:100%; padding-right:0 !important; }
   #ust { position:static !important; display:flex !important; flex-direction:row !important; gap:6px; flex:none; }
   #ust button { width:38px; height:38px; padding:0 !important; border-radius:50% !important; font-size:1.05rem !important; display:grid; place-items:center; line-height:1; }
+  #ust #mesajBtn { position:relative; } #mesajBtn b { position:absolute; right:-5px; top:-5px; min-width:20px; height:20px; box-sizing:border-box; padding:0 5px; border-radius:10px; background:#b3261e; color:#fff; font:800 12px/20px system-ui,sans-serif; }
+  #ust.dar { gap:4px; } #ust.dar button { width:34px; height:34px; }   /* altı düğme yan yana gelince isim kısalmasın */
   #ust #yukle { grid-column:auto; } #ust button[hidden] { display:none !important; }
   .yer.hs { padding:12px 14px; margin-bottom:8px; } .yer.hs .ad { flex:1; min-width:0; } .yer.hs b { font-size:1.05rem; display:inline; }
   .yer.hs .ek { color:var(--soft); font-weight:600; font-size:.85rem; margin-left:6px; } .yer.hs .ek.sg { display:block; margin:2px 0 0; } .yer.hs[data-kur] { gap:10px; } .yer.hs[data-kur] b { font-size:.97rem; }
@@ -231,7 +238,7 @@ if(/[?&]app=1\b/.test(location.search)||(!q.get("yeni")&&(q.get("t")||q.getAll("
 <style>/* Eski telefonlar (Chrome 87 / iOS 14.5 öncesi) "inset" tanımaz: pencereler ekranın dışında kalıyordu. oku/*.js pencereleri burada yerleştirilir; sayfalarda inset:0 yerine top/right/bottom/left yazılır */@supports not (inset:0){#gKart,.hpAyar,.hpBuy,.hpSoru,.kpanel,.tonP,#hkSoru,#shSoru,.silS,#yaSoru,#yeral{top:0;right:0;bottom:0;left:0}}</style>
 </head>
 <body>
-<header><h1 id="bas">Okuma yerleriniz</h1><p id="alt">Okumak istediğiniz yere dokunun</p><div id="ust"><button id="kopya" type="button" aria-label="Linki kopyala" title="Linki kopyala" data-ok="✓">🔗</button><button id="yukle" type="button" hidden aria-label="Uygulamayı yükle" title="Uygulamayı yükle">📲</button><button id="panoBtn" type="button" hidden aria-label="Bildirimler ve Bugün; basılı tutunca panolar" title="Bildirimler ve Bugün (basılı tutunca panolar)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.1" stroke-linejoin="round"><path d="M12 2.8c-3.6 0-6 2.7-6 6.2v4.2L4.2 16.6c-.3.6.1 1.2.7 1.2h14.2c.6 0 1-.6.7-1.2L18 13.2V9c0-3.5-2.4-6.2-6-6.2z"/><path d="M9.6 19.4a2.4 2.4 0 0 0 4.8 0z"/></g></svg></button><button id="dinleBtn" type="button" hidden aria-label="Dinle" title="Dinle"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="#d9ad3f" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><path d="M4 14.5h3v5.5H5.5A1.5 1.5 0 0 1 4 18.5zM20 14.5h-3V20h1.5a1.5 1.5 0 0 0 1.5-1.5z" fill="#d9ad3f"/></svg></button><button id="temaBtn" type="button" aria-label="Gece modu" title="Gece / gündüz">🌙</button><button id="ayarBtn" type="button" aria-label="Menü" title="Menü" onclick="window.HPBild&&HPBild.ayarPanel()"><svg viewBox="0 0 24 20" width="20" height="17" aria-hidden="true"><g fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.1"><rect x="1.5" y="1.5" width="21" height="3.6" rx="1.8"/><rect x="1.5" y="8.2" width="21" height="3.6" rx="1.8"/><rect x="1.5" y="14.9" width="21" height="3.6" rx="1.8"/></g></svg></button></div></header>
+<header><h1 id="bas">Okuma yerleriniz</h1><p id="alt">Okumak istediğiniz yere dokunun</p><div id="ust"><button id="kopya" type="button" aria-label="Linki kopyala" title="Linki kopyala" data-ok="✓">🔗</button><button id="yukle" type="button" hidden aria-label="Uygulamayı yükle" title="Uygulamayı yükle">📲</button><button id="panoBtn" type="button" hidden aria-label="Bildirimler ve Bugün; basılı tutunca panolar" title="Bildirimler ve Bugün (basılı tutunca panolar)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.1" stroke-linejoin="round"><path d="M12 2.8c-3.6 0-6 2.7-6 6.2v4.2L4.2 16.6c-.3.6.1 1.2.7 1.2h14.2c.6 0 1-.6.7-1.2L18 13.2V9c0-3.5-2.4-6.2-6-6.2z"/><path d="M9.6 19.4a2.4 2.4 0 0 0 4.8 0z"/></g></svg></button><button id="dinleBtn" type="button" hidden aria-label="Dinle" title="Dinle"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="#d9ad3f" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><path d="M4 14.5h3v5.5H5.5A1.5 1.5 0 0 1 4 18.5zM20 14.5h-3V20h1.5a1.5 1.5 0 0 0 1.5-1.5z" fill="#d9ad3f"/></svg></button><button id="mesajBtn" type="button" hidden aria-label="Mesajlar" title="Mesajlar"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="#d9ad3f" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.500h16a1.500 1.500 0 0 1 1.500 1.500v9.500a1.500 1.500 0 0 1-1.500 1.500h-9L6 21v-4H4a1.500 1.500 0 0 1-1.500-1.500V6A1.500 1.500 0 0 1 4 4.500zM7.500 9.200h9M7.500 12.600h6"/></svg></button><button id="temaBtn" type="button" aria-label="Gece modu" title="Gece / gündüz">🌙</button><button id="ayarBtn" type="button" aria-label="Menü" title="Menü" onclick="window.HPBild&&HPBild.ayarPanel()"><svg viewBox="0 0 24 20" width="20" height="17" aria-hidden="true"><g fill="#d9ad3f" stroke="#f3e3b5" stroke-width="1.1"><rect x="1.5" y="1.5" width="21" height="3.6" rx="1.8"/><rect x="1.5" y="8.2" width="21" height="3.6" rx="1.8"/><rect x="1.5" y="14.9" width="21" height="3.6" rx="1.8"/></g></svg></button></div></header>
 <div id="kurtarif" hidden role="dialog" aria-modal="true" aria-labelledby="kurbas"><div><h2 id="kurbas">Uygulamayı yükleyin</h2><div id="kuric"></div>
 <div class="sat" id="kursat"><button type="button" id="kurkapa">Kapat</button></div></div></div>
 <main id="liste"></main>
@@ -1109,9 +1116,9 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
   f.hidden = false;
 })();
 </script>
-<script src="yedek.js?v=20261231a"></script>
+<script src="yedek.js?v=20270101a"></script>
 <script src="ayarlar.js?v=20261231e"></script>
-<script src="bildirim.js?v=20261231b"></script>
+<script src="bildirim.js?v=20270101b"></script>
 <script src="silsor.js?v=20261230a"></script>
 <script src="bolum.js?v=20261226a"></script>
 <script src="ara.js?v=20261231c"></script>
@@ -1125,15 +1132,15 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
 <script src="gunyaz.js?v=20261227a"></script>
 <script src="sahsi.js?v=20261230a"></script>
 <script src="hizbk.js?v=20261230a"></script>
-<script src="gunluk.js?v=20261230a"></script>
+<script src="gunluk.js?v=20270101m"></script>
 <script src="okudum.js?v=20261231a"></script>
-<script src="mesaj.js?v=20261230a"></script>
+<script src="mesaj.js?v=20270101m"></script>
 <script src="surum.js?v=20261229a"></script>
 <script src="geri.js?v=20261230a"></script>
 <script src="guncel.js?v=20261228x" data-sayfa="ana"></script>
 <script>/* Grup sorumlusu bölümü: sorumluya gönderilen linkle (?sor=ANAHTAR) bir kez etkinleşir; yalnız o cihazda yüklenir */try{if(localStorage.getItem("hp_sor_k")){var ss=document.createElement("script");ss.src="sorumlu.js?v=20261228p";if(sessionStorage.getItem("hp_yetki_ac")==="sor")ss.onload=function(){setTimeout(function(){if(window.HPSor&&sessionStorage.getItem("hp_yetki_ac")==="sor"){sessionStorage.removeItem("hp_yetki_ac");HPSor.ac()}},1200)};document.body.appendChild(ss)}}catch(e){}</script>
 <script>/* Yetkili yardımcı bölümü: yardımcıya gönderilen linkle (?yrd=ANAHTAR) bir kez etkinleşir; yalnız o cihazda yüklenir */try{if(localStorage.getItem("hp_yrd_k")){var ss=document.createElement("script");ss.src="yardimci.js?v=20261228p";if(sessionStorage.getItem("hp_yetki_ac")==="yrd")ss.onload=function(){setTimeout(function(){if(window.HPYrd&&sessionStorage.getItem("hp_yetki_ac")==="yrd"){sessionStorage.removeItem("hp_yetki_ac");HPYrd.ac()}},1200)};document.body.appendChild(ss)}}catch(e){}</script>
-<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="talimat.js?v=20261231b";document.body.appendChild(tls)}}catch(e){}</script>
+<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="talimat.js?v=20270101t";document.body.appendChild(tls)}}catch(e){}</script>
 <script>/* Yönetici bölümü yalnız panoların şifresi kayıtlı cihazda yüklenir (okuyucuların uygulaması ağırlaşmaz) */try{if(localStorage.getItem("hp_key")){var ys=document.createElement("script");ys.src="git.js?v=20261231c";document.body.appendChild(ys);ys=document.createElement("script");ys.src="uygmesaj.js?v=20261228a";document.body.appendChild(ys);ys=document.createElement("script");ys.src="yonetici.js?v=20261230b";document.body.appendChild(ys);ys=document.createElement("script");ys.src="mesajgonder.js?v=20261228h";document.body.appendChild(ys)}}catch(e){}</script>
 <script>
 /* (2026-12-21) Ana ekran kartlarındaki renkli resimler altın çizim simgeye çevrilir (hatim, ortak okuma, mübarek gün kartları) */

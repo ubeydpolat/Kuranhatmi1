@@ -223,9 +223,10 @@
       var gunes = v[0] === "gunes";
       for (var g = B - 1; g <= B + UFUK; g++) {
         var m = vakitDk(g, i); if (m < 0) continue;
-        if (n.ac && !gunes) ekle({ id: "nv:" + v[0] + ":" + g, tur: "nv", g: g, t: anOf(g, m), vk: v[0],
+        var mS = i < VAKIT.length - 1 ? vakitDk(g, i + 1) : 1440;   /* b: bildirimin geçerli olduğu son an (bkz. namazMetni) */
+        if (n.ac && !gunes) ekle({ id: "nv:" + v[0] + ":" + g, tur: "nv", g: g, t: anOf(g, m), vk: v[0], b: anOf(g, mS > m ? mS : m + 60),
           baslik: "🕌 " + v[1] + " vakti girdi", govde: "" });
-        if (n.once > 0) ekle({ id: "nv:" + v[0] + ":on:" + g, tur: "nv", g: g, t: anOf(g, m - n.once), vk: v[0], on: 1,
+        if (n.once > 0) ekle({ id: "nv:" + v[0] + ":on:" + g, tur: "nv", g: g, t: anOf(g, m - n.once), vk: v[0], on: 1, b: anOf(g, m),
           baslik: gunes ? "🕌 Sabah namazı vaktinin çıkmasına " + n.once + " dakika kaldı" : "🕌 " + v[1] + " vaktine " + n.once + " dakika kaldı",
           govde: gunes ? "Sabah namazı vakti " + n.once + " dakika sonra çıkıyor (Diyanet)." : v[1] + " vakti " + n.once + " dakika sonra giriyor (Diyanet)." });
       }
@@ -387,6 +388,15 @@
       govde: (n > 1 ? n + " yeriniz" : "Yeriniz") + " henüz okundu olarak işaretlenmedi. Okuyunca “✓ Okudum” demeyi unutmayın." };
     return { baslik: "📖 Okuma vakti", govde: "Bugünkü okumanızı yapmayı unutmayın. Allah kabul etsin." };
   }
+  /* Telefon uygulamayı geç uyandırabilir: vakti geçmiş namaz bildirimi gösterilmez (null); geciken, o anda kalan dakikayı
+     ya da vaktin girdiği saati söyler. b yoksa (eski plan) süre yazıdan, "vakti girdi"de bir saat sayılır. sw.js ile bildirim.js'te aynısı */
+  function namazMetni(x, now) {
+    var b = x.b || x.t + (x.on ? parseInt((/(\d+) dakika/.exec(x.baslik) || [0, 0])[1], 10) : 60) * 60000;
+    if (now >= b) return null;
+    if (x.on) { var kal = Math.ceil((b - now) / 60000) + " dakika"; return { baslik: x.baslik.replace(/\d+ dakika/, kal), govde: x.govde.replace(/\d+ dakika/, kal) }; }
+    var d = new Date(x.t), iki = function (n) { return (n < 10 ? "0" : "") + n; };
+    return { baslik: x.baslik, govde: now - x.t > 300000 ? "Giriş saati " + iki(d.getHours()) + ":" + iki(d.getMinutes()) + " (Diyanet)." : x.govde };
+  }
   /* Zamanı gelmiş bildirimlerden gösterilecekler (servis çalışanında da aynı kural): yalnız bugünün bildirimleri;
      aynı anda birden çok okuma hatırlatması birikmişse yalnız sonuncusu */
   function secim(P, gitti, now, d) {
@@ -395,6 +405,7 @@
       if (x.g !== d.g || x.t > now || gitti[x.id]) return;
       isaret.push(x.id);
       if (x.tur === "o") { if (!d.toplam || (x.k && !d.okunmadi && !(d.bilgi.length && new Date(x.t).getHours() < 18))) return; if (!son || x.t > son.t) son = x; return; }
+      if (x.tur === "nv") { var m = namazMetni(x, now); if (!m) return; x = { tur: "nv", g: x.g, baslik: m.baslik, govde: m.govde }; }
       sec.push(x);
     });
     if (son) sec.push(son);
@@ -434,13 +445,13 @@
   }
 
   /* ===================== İnternetsiz okuma ===================== */
-  var INDIR_V = "26";   /* listeye dosya eklenince artır: telefonda olmayanlar iner; hepsi haftada bir yenilenir */
+  var INDIR_V = "27";   /* listeye dosya eklenince artır: telefonda olmayanlar iner; hepsi haftada bir yenilenir */
   var RISALE_KOD = ["asa", "barla", "emirdag", "icaz", "imankufur", "kastamonu", "lemalar", "mektubat", "mesnevi", "muhakemat", "oslemalar", "ossualar", "osmesnevi", "osicaz", "osasa", "ostarihce", "osbarla", "oskastamonu", "osemirdag", "ossikke", "osimankufur", "osmuhakemat", "osmektubat", "ossozler", "sikke", "sozler", "sualar", "tarihce"];
   function indir(zorla) {
     if (!window.caches || !navigator.onLine) return Promise.resolve(false);
     var son = +LSg("hp_indir_t") || 0, eksik = !zorla && !!LSg("hp_indir_v") && Date.now() - son < 7 * G;   /* eksik: hepsi yakında indi, yalnız listeye yeni eklenenler alınır */
     if (eksik && LSg("hp_indir_v") === INDIR_V) return Promise.resolve(true);
-    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/ayarlar.js", "oku/titre.js", "oku/silsor.js", "oku/sira.js", "oku/bolum.js", "oku/mesaj.js", "oku/pinc.js", "oku/kitap.js", "oku/dinlesec.js", "oku/ara.js", "oku/konu.json", "oku/fihrist.json", "oku/fihrist/sozler.json", "oku/fihrist/mektubat.json", "oku/fihrist/lemalar.json", "oku/fihrist/sualar.json", "oku/fihrist/mesnevi.json", "oku/fihrist/icaz.json", "oku/fihrist/muhakemat.json", "oku/fihrist/barla.json", "oku/fihrist/kastamonu.json", "oku/fihrist/emirdag.json", "oku/fihrist/tarihce.json", "oku/fihrist/asa.json", "oku/fihrist/sikke.json", "oku/fihrist/imankufur.json", "risale-oku/lugat.js", "risale-oku/lugat/kelime.json", "risale-oku/lugat/terkip.json", "oku/sure.js", "oku/yeral.js", "oku/gunyaz.js", "oku/sahsi.js", "oku/hizbk.js", "oku/gunluk.js", "oku/hata.js", "oku/ses.js", "oku/geri.js", "oku/guncel.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kagit-eskitme.webp", "ikon/kitap-evrad.webp", "ikon/kitap-risale-ana.webp?v=2", "ikon/kitap-kuran-capraz.webp", "ikon/kitap-hizb-capraz.webp", "ikon/kitap-hizbk-capraz.webp", "ikon/kitap-tesbihat-capraz.webp", "kuran-oku/veri/sure-bilgi.json",
+    var L = ["kuran-oku/", "oku/", "oku/manifest.webmanifest", "oku/bildirim.js", "oku/ayarlar.js", "oku/titre.js", "oku/sabit.js", "oku/silsor.js", "oku/sira.js", "oku/bolum.js", "oku/mesaj.js", "oku/pinc.js", "oku/kitap.js", "oku/dinlesec.js", "oku/ara.js", "oku/konu.json", "oku/fihrist.json", "oku/fihrist/sozler.json", "oku/fihrist/mektubat.json", "oku/fihrist/lemalar.json", "oku/fihrist/sualar.json", "oku/fihrist/mesnevi.json", "oku/fihrist/icaz.json", "oku/fihrist/muhakemat.json", "oku/fihrist/barla.json", "oku/fihrist/kastamonu.json", "oku/fihrist/emirdag.json", "oku/fihrist/tarihce.json", "oku/fihrist/asa.json", "oku/fihrist/sikke.json", "oku/fihrist/imankufur.json", "risale-oku/lugat.js", "risale-oku/lugat/kelime.json", "risale-oku/lugat/terkip.json", "oku/sure.js", "oku/yeral.js", "oku/gunyaz.js", "oku/sahsi.js", "oku/hizbk.js", "oku/gunluk.js", "oku/hata.js", "oku/ses.js", "oku/geri.js", "oku/guncel.js", "oku/metin.js", "ikon/okuma-192.png", "ikon/kagit-eskitme.webp", "ikon/kitap-evrad.webp", "ikon/kitap-risale-ana.webp?v=2", "ikon/kitap-kuran-capraz.webp", "ikon/kitap-hizb-capraz.webp", "ikon/kitap-hizbk-capraz.webp", "ikon/kitap-tesbihat-capraz.webp", "kuran-oku/veri/sure-bilgi.json",
       "kuran-oku/osman-taha-harfler.ttf", "kuran-oku/osman-taha-harekeler.ttf", "kuran-oku/osman-taha.woff2", "kuran-oku/scheherazade.woff2",
       "kuran-oku/veri/sureler.json", "kuran-oku/veri/hizbk.json?v=1", "evrad/hizb/metin.json?v=6", "evrad/tesbihat/", "evrad/tesbihat/metin.json?v=5", "risale-oku/", "risale-oku/baslik.js", "risale-oku/yer.js", "risale-oku/resim.js", "risale-oku/dinle.js", "risale-oku/ses/liste.json", "risale-oku/lugat/meal.json", "risale-oku/lugat/osmanlica.json", "risale-oku/rika.woff2", "risale-oku/rika-kalin.woff2",
       "oku/arka.js", "oku/oniz.js", "oku/aile.js", "oku/takip.js", "oku/buyukvakit.js", "oku/yedek.js", "oku/surum.js", "oku/gunoz.js", "oku/ton.js", "evrad/hizb/"];

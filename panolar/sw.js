@@ -3,7 +3,7 @@
    Okuma için gereken dosyalar (okuma sayfası, yazı tipleri, cüz metinleri, Hizbü'l-Hakaik) okuma uygulaması
    tarafından önceden indirilir: internet yokken de okunur.
    Bildirimler: telefon izin verdikçe (arka plan eşitleme) okuma uygulamasının hazırladığı plana göre gösterilir. */
-const KAP = "hp-v1";  /* sürüm: 2026-12-29a */
+const KAP = "hp-v1";  /* sürüm: 2027-01-01a */
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 const SAKLA = /\.(json|woff2|ttf|png|jpg|webp|js|webmanifest)$/;
@@ -86,6 +86,15 @@ function okumaMetni(x, n, m) {
     govde: (n > 1 ? n + " yeriniz" : "Yeriniz") + " henüz okundu olarak işaretlenmedi. Okuyunca “✓ Okudum” demeyi unutmayın." };
   return { baslik: "📖 Okuma vakti", govde: "Bugünkü okumanızı yapmayı unutmayın. Allah kabul etsin." };
 }
+/* Telefon uygulamayı geç uyandırabilir: vakti geçmiş namaz bildirimi gösterilmez (null); geciken, o anda kalan dakikayı
+   ya da vaktin girdiği saati söyler. b yoksa (eski plan) süre yazıdan, "vakti girdi"de bir saat sayılır. sw.js ile bildirim.js'te aynısı */
+function namazMetni(x, now) {
+  var b = x.b || x.t + (x.on ? parseInt((/(\d+) dakika/.exec(x.baslik) || [0, 0])[1], 10) : 60) * 60000;
+  if (now >= b) return null;
+  if (x.on) { var kal = Math.ceil((b - now) / 60000) + " dakika"; return { baslik: x.baslik.replace(/\d+ dakika/, kal), govde: x.govde.replace(/\d+ dakika/, kal) }; }
+  var d = new Date(x.t), iki = function (n) { return (n < 10 ? "0" : "") + n; };
+  return { baslik: x.baslik, govde: now - x.t > 300000 ? "Giriş saati " + iki(d.getHours()) + ":" + iki(d.getMinutes()) + " (Diyanet)." : x.govde };
+}
 async function hatirlat() {
   const c = await caches.open("hp-durum");
   const y = await c.match(TABAN + "hp-durum.json"); if (!y) return;
@@ -99,6 +108,7 @@ async function hatirlat() {
     if (x.g !== g || x.t > now || gitti[x.id]) continue;
     gitti[x.id] = g; yeni++;
     if (x.tur === "o") { if (!toplam || (x.k && !okunmadi && !(A.bilgi.length && new Date(x.t).getHours() < 18))) continue; if (!son || x.t > son.t) son = x; continue; }
+    if (x.tur === "nv") { const m = namazMetni(x, now); if (m) sec.push({ tur: "nv", g: x.g, baslik: m.baslik, govde: m.govde }); continue; }
     sec.push(x);
   }
   if (son) sec.push(son);
