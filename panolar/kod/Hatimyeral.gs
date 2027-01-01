@@ -3345,7 +3345,7 @@ const HatimYerAl = (function () {
     return { ok: true, sonuc: sonuc };
   }
 
-  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepKullanim', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepKendiSes', 'talepManaSes', 'talepZil', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'duyuruAnahtar', 'duyuruKayit', 'duyuruSil', 'duyuruPush', 'duyuruGor', 'duyuruGiden', 'duyuruYaz', 'duyuruSesBas', 'duyuruSesParca', 'duyuruSesBit', 'duyuruSesAl', 'duyuruSesSil', 'duyuruYazisma', 'duyuruYazGor', 'duyuruYazSil', 'duyuruIsaretHak', 'duyuruGeriAl', 'duyuruHal', 'duyuruKisiler', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'sinifDavet', 'sinifListe', 'sinifYonetSil', 'sinifKur', 'sinifBak', 'sinifKatil', 'sinifTalebe', 'sinifAyril', 'sinifGonderi', 'sinifGonderiSil', 'sinifSesBas', 'sinifSesParca', 'sinifSesBit', 'sinifSesAl', 'sinifHoca', 'sinifKapat', 'sinifLink', 'sinifKabul', 'sinifCikar', 'sinifOdev', 'sinifOdevSil', 'sinifKarne', 'sinifDersler', 'sinifEkle', 'sinifAd', 'sinifYer', 'sinifDuzen', 'sinifTatil', 'sinifIsaret', 'sinifHedef', 'sinifTakdir', 'sinifDegerlendir', 'yedekYaz', 'yedekOku', 'yedekSil', 'sahsiYaz', 'sahsiSil', 'sahsiListe', 'anaIsaret', 'hatimBilgi', 'acikYer', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel'];
+  const ISLEMLER = ['smsGecit', 'hkBen', 'hfTakvim', 'ayTakvim', 'telDurum', 'telEkle', 'yerDurum', 'yerTeklif', 'yerAl', 'yerlerim', 'yerBirak', 'ortakListe', 'ortakAl', 'ortakBirak', 'ortakYeniden', 'ortakSay', 'ortakYonet', 'okuAyar', 'okuAyarYonet', 'okuAyarYaz', 'okuAyarYenilik', 'talepListe', 'talepIsle', 'talepGiris', 'talepOturum', 'talepAksaklik', 'talepHata', 'talepKullanim', 'talepPushAnahtar', 'talepPushKayit', 'talepPushSil', 'talepPushSon', 'talepPushDene', 'talepClaude', 'talepKendiSes', 'talepManaSes', 'talepZil', 'talepGithubKur', 'talepOnay', 'talepClaudeKur', 'maliyeFiyat', 'okuOner', 'okumaIsaret', 'duyuruListe', 'duyuruGonder', 'duyuruAnahtar', 'duyuruKayit', 'duyuruSil', 'duyuruPush', 'duyuruGor', 'duyuruGiden', 'duyuruYaz', 'duyuruSesBas', 'duyuruSesParca', 'duyuruSesBit', 'duyuruSesAl', 'duyuruSesSil', 'duyuruYazisma', 'duyuruYazGor', 'duyuruYazSil', 'duyuruIsaretHak', 'duyuruGeriAl', 'duyuruHal', 'duyuruKisiler', 'gencMi', 'gencOlcum', 'gencListe', 'gencYaz', 'gencVekil', 'aileKod', 'aileDurum', 'aileBagla', 'aileOku', 'aileGonder', 'aileSil', 'aileKapat', 'aileYer', 'aileIsaret', 'sinifDavet', 'sinifListe', 'sinifYonetSil', 'sinifKur', 'sinifBak', 'sinifKatil', 'sinifTalebe', 'sinifAyril', 'sinifGonderi', 'sinifGonderiSil', 'sinifSesBas', 'sinifSesParca', 'sinifSesBit', 'sinifSesAl', 'sinifHoca', 'sinifKapat', 'sinifLink', 'sinifKabul', 'sinifCikar', 'sinifOdev', 'sinifOdevSil', 'sinifKarne', 'sinifDersler', 'sinifEkle', 'sinifAd', 'sinifYer', 'sinifDuzen', 'sinifTatil', 'sinifIsaret', 'sinifHedef', 'sinifTakdir', 'sinifDegerlendir', 'yedekYaz', 'yedekOku', 'yedekSil', 'sahsiYaz', 'sahsiSil', 'sahsiListe', 'anaIsaret', 'hatimBilgi', 'acikYer', 'sorBilgi', 'sorCikar', 'sorEkle', 'yrdHepsi', 'yrdYer', 'yrdEkle', 'yrdCikar', 'yrdTasi', 'yrdDegis', 'isimler', 'kisiTel', 'davet'];
   /* Tek seferlik düzeltme (2026-12-19, kullanıcı istedi): Üç Aylar'da kişi adı yazılmamış 10. cüz s. 181 kaydı silinir
      (o sayfa Yusuf Canbay'ın s. 181–191 yerinde zaten var). Yalnız o kimlikli kayıt kişisizse silinir; bir kez çalışır. */
   function tekSeferlik_(ic) {
@@ -3676,6 +3676,11 @@ const HatimYerAl = (function () {
     const R = yrdRehber_(ic), h = R.tel(b.ad), a = h ? '' : araci(b.ad), h2 = a ? R.tel(a) : '';
     return { ok: true, tel: h || h2, kimin: h2 ? a : '' };
   }
+  /* Bugün → "Uygulamaya hiç girmeyen" → Davet et: telefonu ve kendi yerini açan linkin kodu (numara ortaksa kod verilmez, genel link gider). Yalnız yönetici şifresiyle */
+  function davet_(ic, b) {
+    const x = kisiTel_(ic, b); if (x.error) return x;
+    x.t = x.tel && !x.kimin ? yrdKod_(yrdRehber_(ic), b.ad) : ''; return x;
+  }
   /* Yönetici ya da yardımcı "Başkası için"de kayıtlı bir ismi telefonsuz yazarsa yer o kişinin kendi adına yazılır ("Hesap (İsim)" diye ikinci kayıt açılmaz) */
   function kayitliKisi_(ic, b) {
     const k = b.kim || {}; if (!k.hesap || k.tel || k.kendi || !yetkili_(b)) return null;
@@ -3831,6 +3836,7 @@ const HatimYerAl = (function () {
     if (/^yrd/.test(b.op)) return yrdIslem_(ic, b);
     if (b.op === 'isimler') return isimler_(ic, b);
     if (b.op === 'kisiTel') return kisiTel_(ic, b);
+    if (b.op === 'davet') return davet_(ic, b);
     if (b.op === 'hkBen') return hkBen_(b);
     if (b.op === 'maliyeFiyat') return maliyeFiyatOku_();
     return { error: 'Bilinmeyen işlem' };
