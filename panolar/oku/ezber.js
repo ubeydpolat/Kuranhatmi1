@@ -22,7 +22,7 @@
   function yerMi(no) { if (EV) { evHaz(); return !!evN[no]; } return no % 1 === 0 && no % 1000 >= 1; }
   function yerAd(no) { return (EV || koAyet).ad(no); }
   function kaynak() { var L = EV ? EV.yerler() : [{ v: 1 }], a = L.some(function (u) { return u.v; }), n = EV && EV.ses; return a && n ? "Husarî, Nur Penceresi" : a ? "Husarî (quran.com)" : n ? "Nur Penceresi" : ""; }
-  var KOK = new URL("./", document.currentScript.src).href, V = "20270101zo", OV = "20270101zo", kok = document.documentElement;
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270101zp", OV = "20270101zp", kok = document.documentElement;
   var al = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var destek = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioContext && window.AudioWorkletNode && window.Worker && window.CSS && CSS.highlights && window.Highlight);
   var simd = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };
@@ -266,14 +266,15 @@
   var KEL = new WeakMap(), RENK = ["ezG", "ezY", "ezN", "ezH", "ezT"];
   function aralik(e) { var L = KEL.get(e); if (L && L.length && L[0].startContainer.isConnected) return L; L = O.kelimeler(e); KEL.set(e, L); return L; }
   function ort() {
-    var z = Z || KL; if (!z || !O) return; var H = { ezG: [], ezY: [], ezN: [], ezH: [], ezT: [] }, tekH = function (k) { return z.bl && z.bl._k === k && z.bl._h ? [z.bl._h] : null; }, nokta = function (r, v, i, L, ad, hep) { var a = z.SY[v], N = L && L.length && a && O.harfAralik(r, a.k[i], L); if (N) H[ad].push.apply(H[ad], N); else H[hep].push(r); };   /* ezN: yalnız hatalı harf (30.12.2026, kullanıcı istedi: "hatalı yer harf ise tam harf işaretlensin") */
+    var z = Z || KL; if (!z || !O) return; var H = { ezG: [], ezY: [], ezN: [], ezH: [], ezT: [] }, tekH = function (k) { return z.bl && z.bl._k === k && z.bl._h ? [z.bl._h] : null; }, nokta = function (r, v, i, L, ad, hep) { var a = z.SY[v], N = L && L.length && a && O.harfAralik(r, a.k[i], L); if (N) H[ad].push.apply(H[ad], N); else H[hep].push(r); }, EL = [];   /* EL: kutusu kapanmış hataların küçük yazıları (okuyus.js: etiketlik; kullanıcı istedi, 02.01.2027) */   /* ezN: yalnız hatalı harf (30.12.2026, kullanıcı istedi: "hatalı yer harf ise tam harf işaretlensin") */
     [".ay[data-v]", ".kay[data-k]"].forEach(function (q, kat) { [].forEach.call(document.querySelectorAll("#icerik > .sayfa " + q), function (e) {
       var no = +(kat ? e.dataset.k : e.dataset.v); if (!(no >= z.n0) || !yerMi(no)) return; var v = anahtar(no); if (EV && !z.SY[v] && z.SF[e.closest(".sayfa").dataset.p]) return; /* okunmayan başlık */ var L = aralik(e), s = z.son[v] === undefined ? -1 : z.son[v]; if (!L.length) return;
       if (!z.bit && !z.goz && s < L.length - 1 && (!z.em || z.tur && z.tur.gizli && z.tur.S[v])) { var r = document.createRange(), g = e.querySelector(".no"); r.setStart(L[s + 1].startContainer, L[s + 1].startOffset); if (g) r.setEndBefore(g); else r.setEnd(e, e.childNodes.length); H.ezG.push(r); }
-      if (!kat) L.forEach(function (r, i) { var k = v + "/" + i, y = z.yan[k]; if (y && z.em && !z.bit && !(z.tur && z.tur.yan[k])) y = null; if (y && (z.bit || z.goz || i <= s)) { if (y.tur === "hatir") H.ezH.push(r); else nokta(r, v, i, y.tur === "harf" ? tekH(k) || y.H : null, "ezN", "ezY"); } else if (z.vur && z.vur.v === v && i >= z.vur.i && i <= z.vur.j) H.ezH.push(r); else if (z.bit && z.T[k]) nokta(r, v, i, tekH(k) || z.T[k], "ezT", "ezT"); });
+      if (!kat) L.forEach(function (r, i) { var k = v + "/" + i, y = z.yan[k]; if (y && z.em && !z.bit && !(z.tur && z.tur.yan[k])) y = null; if (y && (z.bit || z.goz || i <= s)) { if (y.tur !== "hatir" && !y.dz && !z.bit && !(kon && kon.k === k)) { var eh = y.tur === "harf" ? y.h || y.H && y.H[0] : { tur: y.tur === "atla" ? "atla" : "", sv: 1 }; if (eh) EL.push({ k: k, r: r, h: eh, w: y.tur === "harf" && z.SY[v] && z.SY[v].W[i], a: z.SY[v] && z.SY[v].k[i] }); } if (y.tur === "hatir") H.ezH.push(r); else nokta(r, v, i, y.tur === "harf" ? tekH(k) || y.H : null, "ezN", "ezY"); } else if (z.vur && z.vur.v === v && i >= z.vur.i && i <= z.vur.j) H.ezH.push(r); else if (z.bit && z.T[k]) nokta(r, v, i, tekH(k) || z.T[k], "ezT", "ezT"); });
     }); });
-    RENK.forEach(function (k) { var h = new Highlight(); H[k].forEach(function (r) { h.add(r); }); if (k === "ezG") h.priority = 3; CSS.highlights.set(k, h); });
+    RENK.forEach(function (k) { var h = new Highlight(); H[k].forEach(function (r) { h.add(r); }); if (k === "ezG") h.priority = 3; CSS.highlights.set(k, h); }); if (O.etiketlik) { ETK = ETK || O.etiketlik(); O.bicim(); ETK.ciz(EL, kon && kon.e); }
   }
+  var ETK = null;
   function kaydir(z) {
     if (!z.pos || document.querySelector(".perde") || window.koBos && !koBos()) return; var x = z.pos.split("/"), e = ayEl(x[0]), r = e && aralik(e)[+x[1]]; if (!e) { if (window.koAyet && koAyet.ekle) koAyet.ekle(); return; } if (!r) return;
     var q = r.getBoundingClientRect(), ust = window.koUst ? koUst() : 100, al_ = innerHeight - (z.c ? z.c.offsetHeight + 30 : 120); if (q.top < ust || q.bottom > al_ - q.height) scrollTo({ top: Math.max(0, scrollY + q.top - ust - 60), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -304,7 +305,7 @@
   }
   /* okuyuşun kaydı varsa düğme görünür, dokununca gönderme penceresi (seskayit.js) */
   function kayitD(z, b, once) { if (!b) return; b.hidden = true; if (!z.ks) return; z.ks.then(function (v) { if (v) b.hidden = false; }); b.onclick = function (e) { e.stopPropagation(); if (once) once(); HPSesKayit.goster(z.kyNo); }; }
-  function temizle(z, sakli) { if (!sakli) unut(z.kim); kalSil(z); z.hs.concat(z.se).forEach(function (a) { a.pause(); a.removeAttribute("src"); a.load(); }); z.U.forEach(function (u) { URL.revokeObjectURL(u); }); RENK.forEach(function (k) { CSS.highlights.delete(k); }); kok.classList.remove("ezA"); if (z.tam && !kok.classList.contains("tamS") && window.koTamCevir) koTamCevir(); if (Z === z) Z = null; if (KL === z) KL = null; }
+  function temizle(z, sakli) { if (ETK) ETK.sil(); if (!sakli) unut(z.kim); kalSil(z); z.hs.concat(z.se).forEach(function (a) { a.pause(); a.removeAttribute("src"); a.load(); }); z.U.forEach(function (u) { URL.revokeObjectURL(u); }); RENK.forEach(function (k) { CSS.highlights.delete(k); }); kok.classList.remove("ezA"); if (z.tam && !kok.classList.contains("tamS") && window.koTamCevir) koTamCevir(); if (Z === z) Z = null; if (KL === z) KL = null; }
   function olmadi(t) { var z = Z; if (!z) return; birak(z); sakla(z); temizle(z, true); setTimeout(yarimBak, 0); if (z.em) return z.em.olmadi(t); var p = perde('<button type="button" class="kp" aria-label="Kapat">✕</button><h3>Ezber dinlet</h3><p>' + esc(t) + "</p>", "Ezber dinlet"); p.id = "ezHata"; }
 
   /* ---------- işaret ve notlar ---------- */
