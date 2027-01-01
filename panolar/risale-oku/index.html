@@ -15,7 +15,8 @@
 <script src="../oku/arka.js?v=20261226a"></script>
 <script src="../oku/silsor.js?v=20261230a"></script>
 <script src="../oku/bolum.js?v=20261226a"></script>
-<script src="../oku/ara.js?v=20270101zd"></script>
+<script src="../oku/bolumserit.js?v=20270101a"></script>
+<script src="../oku/ara.js?v=20270101zf"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
 <script src="lugat.js?v=20261227a"></script>
 <script src="baslik.js?v=20261227b"></script>
@@ -45,6 +46,7 @@ window.HPTon = {
 HPTon.uygula();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(function () {});
 </script>
+<script src="../oku/acilis.js?v=20270101a"></script>
 <style>
   /* Arapça yazı hattı Kur'an/Cevşen'deki ile aynı Osman Taha hattı: kuran-oku klasöründeki ortak fontlardan okunur, burada kopyalanmaz.
      Font iki dosya hâlinde, değiştirilmeden kullanılır: harfler NurYazi, harekeler NurHareke (genişlikleri aynı). Her kelime .hw
@@ -206,6 +208,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
   #hizli .bal { position:absolute; right:50px; margin-top:-18px; white-space:nowrap; background:rgba(15,61,46,.85); color:#fff; border-radius:12px; padding:7px 12px; font-size:.92rem; font-weight:800; display:none; }
   #hizli.surukle .bal { display:flex; align-items:center; }
   /* balonun solunda okunan yerin bölümü (Risale: "29. Söz / 2. Maksad", Kur'an: sûre ve cüz) */
+  #hizli.akan .bal { display:none; }   /* bölüm isimleri bütün ekranda akıyor (bolumserit.js) */
   #hizli .bal:has(.bl) { width:max-content; max-width:calc(100vw - 70px); box-sizing:border-box; margin-top:0; transform:translateY(-50%); }
   #hizli .bl { min-width:0; margin-right:10px; padding-right:10px; border-right:1px solid rgba(255,255,255,.35); text-align:right; line-height:1.25; }
   #hizli .bl b, #hizli .bl small { display:block; overflow:hidden; text-overflow:ellipsis; } #hizli .bl b { color:#f3d68a; } #hizli .bl small { font-size:.82rem; font-weight:600; }
@@ -1881,7 +1884,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     var hz = document.createElement("div"); hz.id = "hizli";
     hz.innerHTML = '<div class="ray"></div><div class="bal"></div><div class="tut">⇅</div>';
     document.body.appendChild(hz);
-    var tut = hz.querySelector(".tut"), bal = hz.querySelector(".bal"), gizle = 0, surukle = false;
+    var tut = hz.querySelector(".tut"), bal = hz.querySelector(".bal"), gizle = 0, surukle = false, pay = 0;
     function kap() { return document.querySelector("#icerik .sayfa") ? (document.scrollingElement || document.documentElement) : null; }
     function ust() { var h = document.querySelector("header"), bt = document.getElementById("ustBant"); return (/\b(tam|oto)\b/.test(document.documentElement.className) || !h ? (bt ? bt.offsetHeight : 0) : (document.getElementById("ustBant").offsetHeight + h.offsetHeight)) + 14; }
     function enCok() { var k = kap(); return k ? Math.max(0, k.scrollHeight - k.clientHeight) : 0; }
@@ -1912,9 +1915,11 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       bal.appendChild(document.createElement("span")).textContent = sayfa;
     }
     function git(clientY) {
-      var r = hz.getBoundingClientRect(), H = r.height - 54, k = Math.max(0, Math.min(1, (clientY - r.top - 27) / H));
+      var r = hz.getBoundingClientRect(), H = r.height - 54, k = Math.max(0, Math.min(1, (clientY - pay - r.top - 27) / H));
       var kp = kap(); if (kp) kp.scrollTop = Math.round(k * enCok()); yerlestir();
-      var n = sayfaNo(); balonYaz(n ? HPBolum.sayfa(new URLSearchParams(location.search).get("k"), n) : Math.round(k * 100) + "%", n && window.rkBolumu ? rkBolumu(+n, innerHeight / 2) : null);
+      var n = sayfaNo(), sr = n && window.HPSerit && window.rkSerit ? rkSerit() : null, se = sr && document.getElementById("s" + n), sk = se && se.getBoundingClientRect();
+      if (sk && HPSerit.goster({ L: sr.L, bit: sr.bit, v: +n + Math.max(0, Math.min(.999, (innerHeight / 2 - sk.top) / (sk.height || 1))), sayfa: HPBolum.sayfa(new URLSearchParams(location.search).get("k"), n), ust: ust() - 14 })) { hz.classList.add("akan"); return; }
+      hz.classList.remove("akan"); balonYaz(n ? HPBolum.sayfa(new URLSearchParams(location.search).get("k"), n) : Math.round(k * 100) + "%", n && window.rkBolumu ? rkBolumu(+n, innerHeight / 2) : null);
     }
     var elle = 0;
     ["touchmove", "wheel"].forEach(function (t) { addEventListener(t, function () { elle = Date.now(); }, { passive: true }); });
@@ -1922,9 +1927,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     window.hizliGoster = function () { goster(); };
     window.hizliGizle = function () { if (!surukle) { clearTimeout(gizle); hz.classList.remove("acik"); } };
     addEventListener("resize", function () { if (hz.classList.contains("acik")) yerlestir(); });
-    tut.addEventListener("touchstart", function (e) { e.preventDefault(); surukle = true; clearTimeout(gizle); hz.classList.add("surukle"); git(e.touches[0].clientY); }, { passive: false });
+    tut.addEventListener("touchstart", function (e) { e.preventDefault(); surukle = true; clearTimeout(gizle); hz.classList.add("surukle"); pay = e.touches[0].clientY - hz.getBoundingClientRect().top - parseFloat(tut.style.top); git(e.touches[0].clientY); }, { passive: false });
     tut.addEventListener("touchmove", function (e) { e.preventDefault(); if (surukle) git(e.touches[0].clientY); }, { passive: false });
-    function birak() { if (!surukle) return; surukle = false; hz.classList.remove("surukle"); goster(); }
+    function birak() { if (!surukle) return; surukle = false; hz.classList.remove("surukle"); if (window.HPSerit) HPSerit.gizle(); goster(); }
     tut.addEventListener("touchend", birak); tut.addEventListener("touchcancel", birak);
   })();
 
@@ -3672,6 +3677,28 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       if (!bul || HPBolum.sayfa(KOD, s).indexOf(bul.ad[0] + " ·") === 0) return null;   /* Emirdağ: cilt adı sayfanın yanında zaten yazar */
       return [bul.ad[0], bul.ad.slice(1, 3).join(" · ")];   /* daha derini dar ekrana sığmaz */
     };
+    /* çubuk sürüklenirken akan bölüm isimleri (bolumserit.js): { L: ana bölümler ve alt bölümleri, bit: kitabın sonu }; yer = sayfa + sayfanın neresinde olduğu (0-1).
+       İçindekiler listesi olmayan kitapta null */
+    var serit = null;
+    window.rkSerit = function () {
+      if (serit) return serit.L.length ? serit : null;
+      var sf = {}, sira = function (x, y) { return x.a - y.a; }; kitap.sayfalar.forEach(function (p) { sf[p.s] = p; });
+      var bas = function (n) {
+        var b = bolumYeri.get(n) || n, m = (sf[b.s] || {}).m || [], top = 0, once = 0;
+        m.forEach(function (p, i) { var u = String(p).length + 30; top += u; if (i < (b.ix || 0)) once += u; });
+        return b.s + (top ? Math.min(.99, once / top) : 0);
+      };
+      var ust = kitap.icindekiler || [];
+      if (KOD === "asa" || KOD === "osasa") ust = ust.reduce(function (L, n) { return L.concat(n.alt && n.alt.length ? n.alt : [n]); }, []);   /* iki "Kısım" yerine içlerindeki Mes'ele ve Hüccet'ler */
+      if (ust.length < 3) ust = [];   /* Emirdağ: yalnız iki cilt adı var, sayfanın yanında zaten yazar */
+      var L = ust.map(function (n) {
+        var alt = [];
+        (function gez(A, yol) { (A || []).forEach(function (x) { var ad = HPBolum.sayili(x.ad); alt.push({ a: bas(x), ad: yol ? yol + " · " + ad : ad }); gez(x.alt, ad); }); })(n.alt, "");
+        return { a: bas(n), ad: HPBolum.sayili(n.ad), alt: alt.sort(sira) };
+      }).sort(sira);
+      serit = { L: L, bit: kitap.sayfalar[kitap.sayfalar.length - 1].s + 1 };
+      return L.length ? serit : null;
+    };
     var icOzet = null;
     function icindekilerAc() {
       var ic = kitap.icindekiler; if (!ic || !ic.length) return;
@@ -4046,8 +4073,8 @@ if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d
   HPTakip(function () { return { pano: "baska", serbest: 1, y: "r", yer: document.title.slice(0, 60), gs: g, ge: g, ok: 0 }; }); })();
 </script>
 <script src="../oku/aile.js?v=20261231a"></script>
-<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20270101zd";document.body.appendChild(tls);var oks=document.createElement("script");oks.src="okunus.js?v=20270101t";document.body.appendChild(oks)}}catch(e){}</script>
-<script src="../oku/seskayit.js?v=20270101zd"></script>
+<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20270101zf";document.body.appendChild(tls);var oks=document.createElement("script");oks.src="okunus.js?v=20270101t";document.body.appendChild(oks)}}catch(e){}</script>
+<script src="../oku/seskayit.js?v=20270101zf"></script>
 <script src="../oku/guncel.js?v=20270101m1"></script>
 </body>
 </html>
