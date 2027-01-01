@@ -14,7 +14,7 @@
     lemalar: ["Lem'alar"], mektubat: ["Mektubat"], mesnevi: ["Mesnevî-i Nuriye", "Mesnevî"], muhakemat: ["Muhâkemat"], sikke: ["Sikke-i Tasdik-i Gaybî", "Sikke"], sozler: ["Sözler"], sualar: ["Şualar"], tarihce: ["Tarihçe-i Hayat", "Tarihçe"] };
   function kitaplar(osm) {
     return Object.keys(EV).map(function (k) { return { k: k, ad: EV[k][0], kisa: EV[k][1], im: T + "ikon/kitap-" + k + "-capraz.webp" }; })
-      .concat(Object.keys(RK).map(function (k) { var o = (osm ? "os" : "") + k; return { k: o, ad: RK[k][0] + (osm ? " (Osmanlıca)" : ""), kisa: RK[k][1] || RK[k][0], im: T + "risale-oku/kapak/" + o + ".webp?v=3" }; }))
+      .concat(Object.keys(RK).map(function (k) { var o = (osm ? "os" : "") + k; return { k: o, ad: RK[k][0], kisa: RK[k][1] || RK[k][0], im: T + "risale-oku/kapak/" + o + ".webp?v=3" }; }))
       .sort(function (x, y) { return x.ad.localeCompare(y.ad, "tr", { ignorePunctuation: true }); });
   }
   var soz = {};
@@ -97,16 +97,53 @@
   }
   /* tesbihatta her bölümün sayfaları 1'den başlar; listede bölüm sırası x 1000 eklenir */
   function parca(x, q, p) { var y = (x.P || []).filter(function (y) { return y[0] === q; })[0]; return y ? Math.floor(y[1] / 1000) * 1000 + (p || 1) : x.S[0].a; }
+  /* ---------- Latince ↔ Osmanlıca: seçili sayfanın öbür nüshadaki sayfası ----------
+     Sayfalar Envâr tertibinde ayrıdır: veri/yer/os<kod>-karsi.json { Latince sayfa: [ix, kelime, Osmanlıca sayfa, ix, kelime, …] } (risale-oku/yer.js: karsi). İki kitapta sayfalar aynıdır */
+  var AYNI = { imankufur: 1, muhakemat: 1 };
+  function karsi(kod, os, a, ix) {
+    var p = Math.floor(a); if (AYNI[kod]) return Promise.resolve(p);
+    return getir("risale-oku/veri/yer/os" + kod + "-karsi.json").then(function (H) {
+      var en = 0, e1 = -1, e2 = -1;
+      if (os) { for (var q = p; q > 0 && !H[q]; q--); var h = H[q] || [], i; en = h[2] || p; if (q < p) return h[h.length - 3] || p; for (i = 0; i < h.length; i += 5) if (h[i] <= ix) en = h[i + 2]; return en; }
+      Object.keys(H).forEach(function (s) { var h = H[s]; for (var i = 0; i < h.length; i += 5) { var x = h[i + 2], y = h[i + 3]; if ((x < p || x === p && y <= ix) && (x > e1 || x === e1 && y >= e2)) { e1 = x; e2 = y; en = +s; } } });
+      return en || p;
+    }).catch(function () { return p; });
+  }
+  /* geçilen nüshada açılacak yer: seçili alt bölüm orada da varsa o (adı ve sırası aynıdır), yoksa karşılık gelen sayfa */
+  function karsiYer(g, L) {
+    var x = g.x, b = x && (x.ust || x.asil), A = b && (x.ust ? [L[x.u]] : (L[x.u] || {}).alt || []).filter(function (y) { return y && y.ad === b.ad; }), n = g.sira;
+    var y = A && (A[n] || A[0]); return g.bas && y ? y.a : y && Math.floor(y.a) === g.p ? y.a : g.p;
+  }
+  function osmAc(kod) {   /* okunan kitabın yazısı; Kur'an'dan açılınca en son okunan Risale'ninki */
+    if (!EV[kod]) return /^os/.test(kod);
+    return Object.keys(RK).reduce(function (e, k) { [k, "os" + k].forEach(function (x) { var t = +J("rk_" + x + "_son").t || 0; if (t > e[0]) e = [t, x !== k]; }); return e; }, [0, false])[1];
+  }
   function ac(o) {
-    var osm = /^os/.test(o.kod), B = kitaplar(osm), ben = B.reduce(function (n, x, i) { return x.k === o.kod ? i : n; }, 0);
-    return HPSec.ac({ B: B, b: ben, ver: function (i) {
-      var k = B[i].k; if (i === ben && !EV[k]) return o.su(null);
+    var osm = osmAc(o.kod), ilk = osm, B = kitaplar(osm), ben = B.reduce(function (n, x, i) { return x.k === o.kod ? i : n; }, 0), gel = null, once = null;
+    var harf = { ad: ["Latince", "Osmanlıca"], i: +osm, ilk: +osm, var: function (i) { return !EV[B[i].k]; },
+      /* n: istenen yazı; s: seçili sayfa, x: seçili alt bölüm, bas: o sayfada başlayan bölüm */
+      gec: function (n, i, s, x, bas) {
+        var kod = B[i].k.replace(/^os/, ""), g = null, b = x && (x.ust || x.asil);
+        if (s && once && once.kod === kod && once.a === s.a && once.ad === (b && b.ad)) g = { v: once.v };   /* hiç çevrilmeden geri dönülürse yer kaymaz */
+        else if (s) g = { x: x, bas: !!bas, p: karsi(kod, !!n, s.a, bas && bas.y ? bas.y.ix : 0) };
+        gel = { i: i, g: g, v: s && (bas ? bas.a : s.a), kod: kod }; osm = !!n; harf.i = +osm; kitaplar(osm).forEach(function (y, j) { B[j].k = y.k; B[j].im = y.im; });
+      } };
+    function yerinde(z, i) {   /* yazı değiştiyse kitap aynı yerde açılır */
+      var h = gel; gel = null; if (!h || h.i !== i || !h.g) return z;
+      return Promise.resolve(h.g.p).then(function (p) {
+        h.g.p = p; var L = z.K[0].L, y = {}, v = h.g.v || karsiYer(h.g, L); Object.keys(z).forEach(function (k) { y[k] = z[k]; }); y.v = v;
+        var s = z.S.reduce(function (e, q) { return q.a <= v ? q : e; }, z.S[0]), b = null; L.forEach(function (q) { [q].concat(q.alt).forEach(function (r) { if (r.a <= v && (!b || r.a >= b.a)) b = r; }); });
+        once = { kod: h.kod, a: s && s.a, ad: b && b.ad, v: h.v }; return y;
+      });
+    }
+    return HPSec.ac({ B: B, b: ben, harf: harf, ver: function (i) {
+      var k = B[i].k, bu = k === o.kod; if (bu && !EV[k]) return yerinde(o.su(null), i);
       return (k === "kuran" ? kuran() : hazir(k)).then(function (x) {
         var on = k === "kuran" ? function (s, b) { return kuranOn(x, s, b); } : EV[k] ? function (s, b) { return evradOn(k, s, b); }
           : function (s, b) { return getir("risale-oku/veri/" + k + ".json").then(function (j) { return risaleOn(j.sayfalar, s, b); }); };   /* kitap böylece "Git"ten önce inmiş olur */
-        var z = i === ben && o.su(x); if (z) { if (z.S === x.S || k === "kuran") z.on = on; return z; }
-        return { on: on, K: x.K, S: x.S, v: yeri(k, x), git: function (s, b) { o.gec(adres(k, x, s, b, o.don)); } };
-      }).catch(function () { return i === ben && o.su(null) || { K: [], S: [], v: 0, git: function () { o.gec(adres(k, null, null, null, o.don)); } }; });
+        var z = bu && o.su(x); if (z) { if (z.S === x.S || k === "kuran") z.on = on; return z; }
+        return yerinde({ on: on, K: x.K, S: x.S, v: yeri(k, x), git: function (s, b) { o.gec(adres(k, x, s, b, o.don)); } }, i);
+      }).catch(function () { return bu && o.su(null) || { K: [], S: [], v: 0, git: function () { o.gec(adres(k, null, null, null, o.don)); } }; });
     } });
   }
   window.HPKitap = { ac: ac, ayetYeri: ayetYeri, adres: adres, parca: parca, kitaplar: kitaplar, baslar: baslar, risaleOn: risaleOn };
