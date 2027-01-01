@@ -7,7 +7,7 @@
      on(sayfa, bölüm) → altta görünen ilk cümle (yazı ya da Promise; isteğe bağlı);
      ver(sıra) → o kitabın { K, k, S, v, git, on } listesi ya da bunu getiren Promise. Kitap sırasının listeleri: bolumkitap.js
      K: üstte seçilen listeler (birden çoksa "Cüz / Sûre" gibi düğmeler çıkar), k: açılışta seçili olan (sıra)
-     L: [{ a: başladığı yer, ad, alt: [{ a, ad }] }] (boş olabilir: yalnız sayfalar); S: sayfalar [{ a, ad }]; hepsi a'ya göre sıralı;
+     L: [{ a: başladığı yer, ad, alt: [{ a, ad }] }] (boş olabilir: yalnız sayfalar); tam: "Git" düğmesinde yazacak ad (ayette); S: sayfalar [{ a, ad }]; hepsi a'ya göre sıralı;
         başka sırada duran L'de (harf sırasıyla sûreler) her satırda b: bittiği yer
      v: bulunulan yer (a ile aynı ölçüde); git(sayfa, bölüm): bölüm yalnız o bölümün başladığı sayfa seçiliyse verilir, yoksa null */
 (function () {
@@ -125,18 +125,18 @@
         if (!Y.length || Y[0].a > x.a + .02) H.push({ a: x.a, ad: !Y.length ? x.ad : x.ad.length > 20 ? "Başı" : x.ad + " · Başı", ust: x, u: u });
         Y.forEach(function (y) { var z = Object.create(y); z.u = u; z.ust = null; z.asil = y; H.push(z); });
       });
-      return H;
+      return H.sort(function (x, y) { return x.a - y.a; });   /* sûreler harf sırasında dursa da ayetler Mushaf sırasıyla gider */
     }
     function ilkAlt(u) { for (var i = 0; i < B.L.length; i++) if (B.L[i].u === u) return i; return -1; }
     function sayfaya(x) { C.tasi(Math.max(0, bul(C.L, x.a))); }
     /* seçilen sayfanın bölümü: şimdiki bölüm o sayfada sürüyorsa değişmez; yoksa sayfanın başında (ilk üçte birinde) olan. Titreşim süresini verir */
     function bolume() {
-      var s = C.L[C.i], n = C.i + 1 < C.L.length ? C.L[C.i + 1].a : s.a + 1, v = s.a + .3 * Math.min(1, n - s.a), T = B.L.length ? B : A, x = T.L[T.i], i;
+      var s = C.L[C.i], n = C.i + 1 < C.L.length ? C.L[C.i + 1].a : s.a + 1, T = B.L.length ? B : A, x = T.L[T.i], v = s.a + (x && x.ay ? 1e-6 : .3 * Math.min(1, n - s.a)), i;   /* ayette: sayfanın ilk ayeti */
       if (!x || x.a < n && bit(T.L, T.i) > v) return 6;
       i = Math.max(0, bul(T.L, v)); if (T === A) return A.tasi(i) ? 18 : 6;
       var d = B.tasi(i); return A.tasi(B.L[i].u) ? 18 : d ? 9 : 6;
     }
-    function yaz() { var s = C.L[C.i]; O.textContent = !X ? "Hazırlanıyor…" : s ? s.ad + " · Git" : "Kitabı aç"; O.disabled = !X; onYaz(); }
+    function yaz() { var s = C.L[C.i], b = B.L[B.i]; O.textContent = !X ? "Hazırlanıyor…" : s ? (b && b.tam || s.ad) + " · Git" : "Kitabı aç"; O.disabled = !X; onYaz(); }
     /* seçilen yerin ilk cümlesi: sıralar durunca yazılır, kutunun boyu değişmez (01.01.2027, kullanıcı istedi: yerin ne anlattığı açmadan bilinsin) */
     var Y = el("p", "bsecY"), yz = 0, yn = 0;
     function bas(s) { var b = B.L[B.i], x = b ? b.ust || b.asil : ana(); return s && x && bul(C.L, x.a) === C.i ? x : null; }   /* o bölümün başladığı sayfa seçiliyse bölüm */
