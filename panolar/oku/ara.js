@@ -354,7 +354,7 @@ window.HPAra = (function () {
         if (!ac && g.L.length > g.en) { var b = document.createElement("button"); b.type = "button"; b.className = "araH"; b.textContent = "Devamı (" + Math.min(60, g.L.length) + ")"; b.onclick = function () { hepsi[g.ad] = 1; var y = kutu.closest(".kpIc,.kutu"), t = y && y.scrollTop; ciz(); if (y) y.scrollTop = t; }; k.appendChild(b); }
         S.appendChild(k);
       });
-      if (inen || hata || !G.length) { var p = document.createElement("p"); p.className = "araN"; p.textContent = inen ? "Yükleniyor…" : hata ? "Listelerin bir kısmı yüklenemedi. İnternetinizi kontrol edin." : "Bulunamadı. Başka bir kelimeyle deneyin."; S.appendChild(p); }
+      if (inen || hata || !G.length) { var p = document.createElement("p"); p.className = "araN"; p.textContent = inen ? "Yükleniyor…" : hata ? "Listelerin bir kısmı yüklenemedi. İnternetinizi kontrol edin." : "Bulunamadı. Başka bir kelimeyle deneyin."; S.appendChild(p); if (!inen && !hata && window.HPKullanim) HPKullanim.bos(p); }
     }
     inp.addEventListener("input", function () { hepsi = {}; fihAcik(""); clearTimeout(z); z = setTimeout(ciz, 90); });
     inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { sonEkle(inp.value); inp.blur(); } });
