@@ -684,10 +684,4 @@
     if (adr === "#cevap") cevapAc(); else mesajAc(kisi);
   }
   if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", function (e) { var m = e.data && e.data.hpBildirim; if (m === "cevap") cevapAc(); else if (m === "mesaj") mesajAc(e.data.kisi || ""); else if (m === "say") { sonBak = 0; cevapBak(); } });   /* say: telefona bildirim düştü, uygulama açıksa beklemeden bakılır */
-  /* sayfa kaydırma tutamağı düğmenin üstüne gelince düğme çekilir, tutamak kullanılır */
-  var hz = document.getElementById("hizli"), tk = hz && hz.querySelector(".tut");
-  if (tk) new MutationObserver(function () {
-    var a = tk.getBoundingClientRect(), r = b.getBoundingClientRect();
-    b.classList.toggle("cekil", hz.classList.contains("acik") && a.bottom > r.top && a.top < r.bottom);
-  }).observe(hz, { attributes: true, subtree: true, attributeFilter: ["class", "style"] });
 })();
