@@ -120,17 +120,17 @@ window.HPAyarlar = (function () {
     yaz();
   }
 
-  /* hafız modunun okuyuşu (ezber.js: USUL; liste orada da aynıdır). Boşsa her girişte sorulur. */
-  var USUL = [["", "Her seferinde sor"], ["t", "Tertil"], ["s", "Seri"], ["m", "Temel"]];
+  /* hafız modunun okuyuşu (ezber.js: USUL; liste orada da aynıdır). Boşsa tertil. */
+  var USUL = [["t", "Tertil"], ["s", "Seri (hadr)"], ["m", "Tecvidsiz"]];
   var usul = function () { var v = al("hp_ezber_usul"); return USUL.filter(function (u) { return u[0] === v; })[0] || USUL[0]; };
   var SURE = [2, 3, 5, 8, 0], sureAl = function () { var n = al("hp_ezber_sus"); return n === null ? 5 : +n || 0; };   /* durunca kaç saniyede hatırlatılsın (ezber.js: SURE), 0 kapalı */
   function hafizPanel(A, bitti) {
     var P = A.pencere("Hafız modu", 1), ic = P.ic;
-    ic.innerHTML = '<div class="aySec" role="group" aria-label="Okuyuş">' + USUL.map(function (u) { return '<button type="button" data-u="' + u[0] + '">' + u[1] + "</button>"; }).join("") + "</div>" +
-      '<p><b>Tertil:</b> Tane tane okuyuş. Mahreç, uzatma ve tecvid hatasında da bip çalar; isterseniz bunlar okuma bitince gösterilir.</p><p><b>Seri:</b> Ezber için hızlı okuyuş. Kısa uzatma, idgam ve tecvid hata sayılmaz.</p><p><b>Temel:</b> Tecvid bilmeyenler için. Harf, hareke, belirgin mahreç ve uzatmalara bakılır.</p>' +
+    ic.innerHTML = '<div class="aySec uc" role="group" aria-label="Okuyuş">' + USUL.map(function (u) { return '<button type="button" data-u="' + u[0] + '">' + u[1] + "</button>"; }).join("") + "</div>" +
+      '<p><b>Tertil:</b> Tane tane okuyuş. Mahreç, uzatma ve tecvid hatasında da bip çalar; isterseniz bunlar okuma bitince gösterilir.</p><p><b>Seri (hadr):</b> Ezber için hızlı okuyuş. Kısa uzatma, idgam ve tecvid hata sayılmaz.</p><p><b>Tecvidsiz:</b> Tecvid bilmeyenler için. Harf, hareke, belirgin mahreç ve uzatmalara bakılır.</p>' +
       '<div class="ayAlt">Tertil\'de tecvid hataları</div><div class="aySec" role="group" aria-label="Tertil\'de tecvid hataları"><button type="button" data-c="">Okurken bip çalsın</button><button type="button" data-c="son">Sonra göster</button></div>' +
       '<div class="ayAlt">Durunca hatırlat</div><div class="aySec uc" role="group" aria-label="Durunca hatırlat">' + SURE.map(function (n) { return '<button type="button" data-s="' + n + '">' + (n ? n + " saniye" : "Kapalı") + "</button>"; }).join("") + "</div>" +
-      bilgi("🎙", "Kur'an'da mikrofona dokunup Hafız modu'nu seçin; okuyuş orada sorulur.");
+      bilgi("🎙", "Kur'an'da mikrofona dokunup Hafız modu'nu seçin; okuyuşu orada da seçebilirsiniz.");
     var yaz = function () { sec(ic, "u", usul()[0]); sec(ic, "s", String(sureAl())); sec(ic, "c", al("hp_ezber_tecvid") === "son" ? "son" : ""); bitti(); };
     ic.onclick = function (e) { var b = e.target.closest("button[data-u],button[data-s],button[data-c]"); if (!b) return; if (b.dataset.c) koy("hp_ezber_tecvid", b.dataset.c); else if (b.dataset.c === "") try { localStorage.removeItem("hp_ezber_tecvid"); } catch (x) {} else if (b.dataset.s) koy("hp_ezber_sus", b.dataset.s); else if (b.dataset.u) koy("hp_ezber_usul", b.dataset.u); else try { localStorage.removeItem("hp_ezber_usul"); } catch (x) {} yaz(); };
     yaz();
