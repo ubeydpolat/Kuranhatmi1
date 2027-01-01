@@ -81,9 +81,9 @@
   /* p: rapor penceresi, e: içine yazılacak yer. Dokunuşun içinde çağrılır; iPhone sesi ancak öyle açar, sonraki kayıtlar da aynı ses öğesinden çalar. → { dur } */
   function kur(p, e, b) {
     var L = cumleler(b), ses = null, no = 0, acik = false;
-    e.innerHTML = '<h4>Genel değerlendirme</h4><button type="button" class="dgD"></button><p class="dgY">' + L.map(function (c) { return "<span>" + c[1] + "</span>"; }).join(" ") + '</p><label class="dgK"><input type="checkbox"' + (al() ? " checked" : "") + "> Rapor açılınca kendiliğinden okunsun</label>";
+    e.innerHTML = '<h4>Genel değerlendirme</h4><div class="dgB"><button type="button" class="dgD"></button><button type="button" class="dgA" aria-controls="dgI"></button></div><div class="dgI" id="dgI"><p class="dgY">' + L.map(function (c) { return "<span>" + c[1] + "</span>"; }).join(" ") + '</p><label class="dgK"><input type="checkbox"' + (al() ? " checked" : "") + "> Rapor açılınca kendiliğinden okunsun</label></div>";
     var d = e.querySelector(".dgD"), S = e.querySelectorAll(".dgY span"), isik = function (i) { [].forEach.call(S, function (s, j) { s.className = j === i ? "su" : ""; }); };
-    function ciz(t) { d.innerHTML = (acik ? DUR : OYNAT) + "<span>" + (t || (acik ? "Durdur" : "Değerlendirmeyi dinle")) + "</span>"; }
+    function ciz(t) { d.innerHTML = (acik ? DUR : OYNAT) + "<span>" + (t || (acik ? "Durdur" : "Dinle")) + "</span>"; }
     function dur(t) { no++; acik = false; isik(-1); if (ses) { ses.onended = ses.onerror = null; ses.pause(); } document.removeEventListener("visibilitychange", gizli); ciz(t); }
     function gizli() { if (document.hidden) dur(); }
     function cal(kendi) {
@@ -95,6 +95,10 @@
       };
       if (!ses) { ses = new Audio(); ses.ontimeupdate = function () { if (!p.isConnected) dur(); }; } acik = true; ciz(); document.addEventListener("visibilitychange", gizli); git(0);
     }
+    /* yazısı kapalı başlar, alttaki kutulara yer kalsın; açık bırakılırsa öyle hatırlanır (1.1.2027, kullanıcı istedi) */
+    var yz = e.querySelector(".dgA"), yA = false; try { yA = localStorage.getItem("hp_rapor_yazi") === "1"; } catch (h) {}
+    var yC = function () { e.querySelector(".dgI").hidden = !yA; yz.setAttribute("aria-expanded", yA); yz.textContent = yA ? "Yazıyı kapat ▴" : "Yazıyı göster ▾"; };
+    yz.onclick = function () { yA = !yA; yC(); try { if (yA) localStorage.setItem("hp_rapor_yazi", "1"); else localStorage.removeItem("hp_rapor_yazi"); } catch (h) {} }; yC();
     d.onclick = function () { if (acik) dur(); else cal(); };
     e.querySelector("input").onchange = function () { try { if (this.checked) localStorage.removeItem("hp_rapor_ses"); else localStorage.setItem("hp_rapor_ses", "0"); } catch (h) {} };
     ciz(); if (al()) cal(1); return { dur: dur };
