@@ -1,32 +1,34 @@
 /* Hatim Panoları – uygulama açılırken besmele ekranı (2027-01-01, kullanıcı istedi).
    Android ilk anda yalnız sembolü ve düz rengi gösterir (#FCE8CF, ortada 300 birim). Bu ekran aynı görüntüyle başlar: zemin yeşile döner, sembol küçülüp
    alttaki yerine iner, besmele sağdan sola yazılır, altında Birinci Söz'ün ilk cümlesi çıkar, sonra ana ekrana geçilir. Dokununca hemen geçilir.
-   Yalnız yüklü uygulamada, günün ilk açılışında çıkar; bildirimden, bir pencereyi açmak için ya da kitaptan dönüşte çıkmaz. Yeniden görmek için: oku/?acilis=1
+   Yalnız yüklü uygulamada, uygulama her açıldığında çıkar (aynı gün kullanıcı istedi; önce günde birdi). Uygulama arkada açıkken dönünce, sayfa yenilenince,
+   bildirimden, bir pencereyi açmak için ya da kitaptan dönüşte çıkmaz (hp_acilis_ok: bu oturumda bakıldı; uygulama kapanınca telefon siler). Yeniden görmek için: oku/?acilis=1
    index.html'in başında çalışır; yazı ve sembol bekletmesin diye dosyanın içindedir. Ana ekran bu sırada altta yüklenmeye devam eder.
    Besmelenin çizgileri uygulamadaki Osman Taha yazısındandır (kuran-oku/osman-taha-harfler.ttf ve osman-taha-harekeler.ttf).
    Android uygulamasının açılış rengi değişirse buradaki ILK da değişmeli. */
 (function () {
   "use strict";
-  var ILK = "#FCE8CF", SURE = 2700, SON = 320, E = document.documentElement, D = "hp_acilis", A = "hp_acilis_an", gecen = 0;
+  var ILK = "#FCE8CF", SURE = 2900, SON = 320, E = document.documentElement, D = "hp_acilis_ok", A = "hp_acilis_an", gecen = 0;
   try {
-    var S = sessionStorage, zorla = /[?&]acilis=1/.test(location.search), gun = new Date().toDateString(), an = +S.getItem(A) || 0, n = performance.getEntriesByType("navigation")[0];
+    var S = sessionStorage, zorla = /[?&]acilis=1/.test(location.search), bakildi = S.getItem(D), an = +S.getItem(A) || 0, n = performance.getEntriesByType("navigation")[0];
     if (window.top !== window || /[?&]onizleme=/.test(location.search)) return;
+    S.setItem(D, "1"); localStorage.removeItem("hp_acilis");
     if (zorla) history.replaceState(history.state, "", location.pathname + location.search.replace(/([?&])acilis=1&?/, "$1").replace(/[?&]$/, "") + location.hash);   /* sayfa yenilenince yeniden çıkmasın */
     if (an && Date.now() - an < SURE) gecen = Date.now() - an;   /* sayfa bu sırada yenilendi ya da kişinin yerlerine yönlendi: kaldığı yerden sürer */
     else {
       if (!zorla) {
-        if (localStorage.getItem(D) === gun || location.hash || E.style.visibility === "hidden" || (n && n.type !== "navigate")) return;
+        if (bakildi || location.hash || E.style.visibility === "hidden" || (n && n.type !== "navigate")) return;
         if (/[?&](kitap|git|yrd|sor)=/.test(location.search) || ["hp_mesaj_ac", "hp_tl_ac", "hp_git", "hp_bld_ac", "hp_kitap_ac", "hp_yetki_ac", "hp_ana_don"].some(function (k) { return S.getItem(k); })) return;
         if (document.referrer && new URL(document.referrer).origin === location.origin) return;
         if (navigator.standalone !== true && !["standalone", "fullscreen", "minimal-ui"].some(function (m) { return matchMedia("(display-mode: " + m + ")").matches; })) return;
       }
-      localStorage.setItem(D, gun); S.setItem(A, String(Date.now()));
+      S.setItem(A, String(Date.now()));
     }
   } catch (e) { return; }
   var az = matchMedia("(prefers-reduced-motion: reduce)").matches, yazi = new URL("../risale-oku/yazi/literata.woff2", document.currentScript.src).href;
   var s = document.createElement("style"), k = document.createElement("div");
-  /* g: geçen süre; hareketler yalnız transform ve opacity ile yapılır ki arkada sayfa yüklenirken takılmasın */
-  function h(ad, sure, bekle, egri) { return "animation:" + ad + " " + sure + "ms " + (egri || "ease-out") + " " + (bekle - gecen) + "ms both;"; }
+  /* gecen: geçen süre; baştaki 200 ms Android'in kendi ekranı kalkarken beklenir. Hareketler yalnız transform ve opacity ile yapılır ki arkada sayfa yüklenirken takılmasın */
+  function h(ad, sure, bekle, egri) { return "animation:" + ad + " " + sure + "ms " + (egri || "ease-out") + " " + (bekle + 200 - gecen) + "ms both;"; }
   var Y = "cubic-bezier(.45,.05,.35,1)";
   s.textContent = "@font-face{font-family:AcYazi;src:url(" + yazi + ") format('woff2');font-display:swap}" +
     "#hpAc{position:fixed;inset:0;z-index:2147483646;overflow:hidden;background:" + ILK + ";text-align:center;direction:ltr;cursor:pointer;-webkit-user-select:none;user-select:none;transition:opacity " + SON + "ms ease-in}" +
@@ -51,5 +53,6 @@
   }
   k.addEventListener("click", function (e) { e.stopPropagation(); bitir(); });
   E.appendChild(s); E.appendChild(k);
-  setTimeout(bitir, SURE - gecen);
+  /* süre ilk çizimden sayılır: yavaş açılışta ya da uygulama arkadayken görünmeden bitmesin */
+  requestAnimationFrame(function () { try { if (k) sessionStorage.setItem(A, String(Date.now() - gecen)); } catch (e) {} setTimeout(bitir, SURE - gecen); });
 })();
