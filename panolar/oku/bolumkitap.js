@@ -13,7 +13,7 @@
   var RK = { asa: ["Asâ-yı Mûsâ"], barla: ["Barla Lâhikası", "Barla"], emirdag: ["Emirdağ Lâhikası", "Emirdağ"], icaz: ["İşârâtü'l-İ'câz", "İşârât"], imankufur: ["İman ve Küfür Müvazenesi", "İman Küfür"], kastamonu: ["Kastamonu Lâhikası", "Kastamonu"],
     lemalar: ["Lem'alar"], mektubat: ["Mektubat"], mesnevi: ["Mesnevî-i Nuriye", "Mesnevî"], muhakemat: ["Muhâkemat"], sikke: ["Sikke-i Tasdik-i Gaybî", "Sikke"], sozler: ["Sözler"], sualar: ["Şualar"], tarihce: ["Tarihçe-i Hayat", "Tarihçe"] };
   function kitaplar(osm) {
-    return Object.keys(EV).map(function (k) { return { k: k, ad: EV[k][0], kisa: EV[k][1], im: T + "ikon/kitap-" + k + ".webp" }; })
+    return Object.keys(EV).map(function (k) { return { k: k, ad: EV[k][0], kisa: EV[k][1], im: T + "ikon/kitap-" + k + "-capraz.webp" }; })
       .concat(Object.keys(RK).map(function (k) { var o = (osm ? "os" : "") + k; return { k: o, ad: RK[k][0] + (osm ? " (Osmanlıca)" : ""), kisa: RK[k][1] || RK[k][0], im: T + "risale-oku/kapak/" + o + ".webp?v=3" }; }))
       .sort(function (x, y) { return x.ad.localeCompare(y.ad, "tr", { ignorePunctuation: true }); });
   }
