@@ -69,7 +69,7 @@
   }
   /* Hizbü'l-Hakaik, Hizbü'l-Kur'an, Tesbihat: bolum-on.json (kod/bolum-liste.js) */
   function evradOn(kod, s, b) { return getir("oku/bolum-on.json?v=" + SURUM).then(function (j) { return j[kod][b && j[kod][b.a] ? b.a : s.a] || ""; }); }
-  var SURUM = "20270101a";
+  var SURUM = "20270101b";
   function adres(kod, x, s, b, don) {
     var g = don ? "&geri=" + encodeURIComponent(don) : "", p = s && Math.floor(s.a);
     if (kod === "kuran") { var no = s && (s.no || b && b.no), c = s && x.cuz(p); return T + "kuran-oku/?iz=serbest" + (s ? "&c=" + c + (no ? "&ay=" + no * 1000 : "&s=" + p) : "") + g; }
