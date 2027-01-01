@@ -11,7 +11,7 @@
   "use strict";
   if (window.HPRapor) return;
   var AD = "hp_okuyus_rapor", EN = 200, SAYFA = 128, GUN = 864e5;
-  var MOD = { k: "Kontrol modu", h: "Hafız modu", e: "Ezber modu", s: "Sade kayıt" }, MODK = { k: "Kontrol", ks: "Kontrol, seri", h: "Hafız", e: "Ezber" }, US = { t: "Tertil", s: "Seri", m: "Temel" };
+  var MOD = { k: "Kontrol modu", h: "Hafız modu", e: "Ezber modu", s: "Sade kayıt" }, MODK = { k: "Kontrol", ks: "Kontrol, seri", h: "Hafız", e: "Ezber" }, US = { t: "Tertil", s: "Seri (hadr)", m: "Tecvidsiz" };
   var HRF = { "ء": "Hemze", "ب": "Be", "ت": "Te", "ث": "Peltek se (ث)", "ج": "Cim", "ح": "Ha (ح)", "خ": "Hı (خ)", "د": "Dal", "ذ": "Zel (ذ)", "ر": "Ra", "ز": "Ze (ز)", "س": "Sin (س)", "ش": "Şın", "ص": "Sad (ص)", "ض": "Dad (ض)", "ط": "Tı (ط)", "ظ": "Zı (ظ)", "ع": "Ayn (ع)", "غ": "Gayn (غ)", "ف": "Fe", "ق": "Kaf (ق)", "ك": "Kef (ك)", "ل": "Lâm", "م": "Mim", "ن": "Nun", "ه": "He (ه)", "و": "Vav", "ي": "Ye" };
   var TUR = { hareke: "Harekeler", "harf-": "Yutulan harfler", "hareke-": "Yutulan harekeler", "harf+": "Fazladan okunanlar", "hareke+": "Fazladan okunanlar", fazla: "Fazladan okunanlar", atla: "Atlanan kelimeler", yanlis: "Yanlış okunan kelimeler", hatir: "Hatırlatılan yerler", sedde: "Şeddeler", "sedde+": "Şeddeler", kisa: "Kısa kalan uzatmalar", med: "Kısa kalan uzatmalar", uzun: "Fazla uzatılanlar", gunne: "Gunne", ihfa: "İhfa", iklab: "İklab", idgam: "İdgam", kalkale: "Kalkale" };
   /* raporun satırları: [ad, renk, hangi uyarılar, hep görünür mü]; renkler Kontrol modunun başlıklarıyla aynı */
@@ -168,7 +168,7 @@
         (mod ? cizgi(X, mod) : "") +
         (C.length ? "<h4>Biraz daha çalışılacak yerler</h4><ul class='ck'>" + C.map(function (t) { return "<li><div><span>" + esc(t.ad) + "</span><b>" + t.n + " yerde</b></div>" + kelimeler(t.W, 5) + "</li>"; }).join("") + "</ul>" : "") +
         (dn ? '<h4>Düzelttikleriniz</h4><p class="iy">Son 30 günde uyarı çıkan ' + dn + " yeri sonradan düzgün okudunuz.</p>" + kelimeler(DW, 8) : "") +
-        '<h4>Önceki okuyuşlar</h4><ul class="ls">' + R.slice(0, kac).map(function (r) { var n = yerSay(uyari(r)); return '<li><button type="button" data-r="' + esc(r.i) + '"><span><b>' + esc(baslik(r)) + "</b><small>" + gun(r.z) + " " + saat(r.z) + " · " + MOD[r.m] + (sek(r) === "ks" ? ", Seri" : "") + " · " + sure(r.sn) + "</small></span><em>" + (r.m === "s" ? "" : n ? n + "<small>uyarı</small>" : "✓") + "</em></button></li>"; }).join("") + "</ul>" +
+        '<h4>Önceki okuyuşlar</h4><ul class="ls">' + R.slice(0, kac).map(function (r) { var n = yerSay(uyari(r)); return '<li><button type="button" data-r="' + esc(r.i) + '"><span><b>' + esc(baslik(r)) + "</b><small>" + gun(r.z) + " " + saat(r.z) + " · " + MOD[r.m] + (sek(r) === "ks" ? ", Seri (hadr)" : "") + " · " + sure(r.sn) + "</small></span><em>" + (r.m === "s" ? "" : n ? n + "<small>uyarı</small>" : "✓") + "</em></button></li>"; }).join("") + "</ul>" +
         (R.length > kac ? '<button type="button" class="an iki" data-i="cok">Daha eskiler (' + (R.length - kac) + ")</button>" : "") + '<p class="al">' + (M.length ? NOT + " Program geliştikçe sayılar az değişebilir. " : "") + GIZ + '</p><button type="button" class="sl" data-i="hepsil">Bütün raporları sil</button>'; kutula(ic);
     }
     ciz(); ic.addEventListener("click", function (e) {
