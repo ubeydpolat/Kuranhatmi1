@@ -41,8 +41,14 @@ Satır yayınlandıktan sonra kullanıcıya sohbette de sor (uygulamadaki soru a
 Kullanıcı, kendisine verilecek haber ve hatırlatmaların okuma uygulamasına düşmesini istiyor. Bunlar sağ kenardaki talimat düğmesinde çıkar; 🔔 Bildirimler yalnız kişilerden gelenlere ayrıldı (25.12.2026).
 Talimat düğmesi 28.12.2026'dan beri kenardaki "Mesajlar" düğmesidir: Claude en üst satırda, okuyucu yazışmaları altında (oku/yazismalar.js). Okuyucu mesajları 🔔'de çıkmaz.
 Drive'daki "Hatim Panoları Veri" klasörüne `bildirim-kuyruk-<kısa-ad>-<tarih-saat>.json` adıyla (application/json, Google türüne dönüştürmeden) dosya bırak:
-`{"baslik": "Kısa başlık", "metin": "Kısa ayrıntı"}`. Dosyayı bırakınca HER SEFERİNDE hemen `bash panolar/kod/zil.sh` çalıştır: sunucu haberi birkaç saniyede alır (31.12.2026, kullanıcı cevapların hızlanmasını istedi). Çalınmazsa sunucu (Hatimyeral.gs: kuyruk_) kendiliğinden, en geç 10 dakikada alır; 📌 ile kaydeder, telefona bildirim gönderir ve dosyayı çöpe atar.
+`{"baslik": "Kısa başlık", "metin": "Kısa ayrıntı", "is": "<bu işin thread id'si, cmsg_…>"}`. `is` her haberde bulunsun: cevabın altındaki "Devamını yaz" o işe gider, kullanıcının yazdığı da cevabın üstünde görünür. Dosyayı bırakınca HER SEFERİNDE hemen `bash panolar/kod/zil.sh` çalıştır: sunucu haberi birkaç saniyede alır (31.12.2026, kullanıcı cevapların hızlanmasını istedi). Çalınmazsa sunucu (Hatimyeral.gs: kuyruk_) kendiliğinden, en geç 10 dakikada alır; 📌 ile kaydeder, telefona bildirim gönderir ve dosyayı çöpe atar.
 "Uygulamadan talimat" ile başlayan mesajlar uygulamadaki talimat düğmesinden gelir (oku/talimat.js). İşi bitince ya da kullanıcıya soru çıkınca kısa sonucu yine bu yolla bırak: cevap düğmenin üstünde "Cevap geldi" diye çıkar.
+
+## Talimatın görünmesi ve devamı
+Kullanıcı 01.01.2027'de istedi: yazdığı talimatın ulaştığını, yapılmaya başladığını ve ne yazdığını hem uygulamada hem sohbette görsün.
+- "Uygulamadan talimat" görevi açılınca ilk cevapta, hepsi birlikte: `rename_thread` ile sohbete yazının konusunu ad yap ("Uygulamadan talimat" kalmasın), `post_message` ile yazdığını aynen göster, yazıda "[Talimat no: …]" varsa `bash panolar/kod/basladi.sh <no> <iş>` çalıştır (uygulamada "Yapılıyor" yazar; `<iş>`: başka işe iletilen yazıda o işin, yoksa kendi thread id'n). Numarayı kimseye yazma.
+- "Uygulamadan cevap" yazısında "Devamı:" satırı varsa kullanıcı o işin cevabının altına yeni bir istek ya da soru yazmıştır. İletilen iş bunu kullanıcının yeni isteği olarak ele alır, sonucu aynı `is` ile bırakır. Canlı onay sayılmaz; değişiklik yine "Uygulamadan onay" ile sorulur.
+Kayıt Drive'daki `talimatlar.json`'dadır (Hatimyeral.gs: TALIMAT_DOSYA), elle değiştirme.
 
 ## Çabuk cevap
 Kullanıcı uygulamadan yazınca cevabı beklerken okumaya devam ediyor; çabuk gelsin istiyor (31.12.2026). Yazı yalnız soruysa kod işi hazırlığı yapma: yalnız konunun notunu oku, birbirine bağlı olmayan okuma ve aramaları tek seferde yap, cevabı bırakıp zili çal; sohbete yazmak ve hafıza notu ondan sonra gelsin.
@@ -61,7 +67,7 @@ Ses (kullanıcı istedi: cevabı yapay ses okusun; tek seferlik okumayı beğenm
 - "ŞÜPHELİ" çıkan cümleyi manasını bozmadan başka sözle yazıp yeniden okut; şüpheli cümle kalmadan gönderme.
 - Çıktıyı /home/user altına yaz (/tmp'den yüklenmiyor), depoya koyma. Drive'daki "Hatim Panoları Veri" klasörüne, haber dosyasının `ses` alanına yazdığın adla koy: `mana-ses-<tarih-saat>.mp3` (küçük harf, rakam, tire; audio/mpeg). "Dinle" kayıt gelene dek "Ses hazırlanıyor" der, gelince çalar; 10 dakikada gelmezse telefonun kendi sesi okur.
 Bildirim-kuyruk dosyası sesten ÖNCE bırakılır, `ses` adı baştan yazılır. `git` ile `mana` içindeki s, y, m yazının sonunda hazır gelir, aynen al:
-`{"baslik": "Kısa konu", "metin": "Cevap (en çok 5000 harf)", "git": "…", "mana": {"s": "…", "y": "…", "m": "…", "ses": "mana-ses-….mp3", "kay": [{"y": "Sözler, sayfa 6", "git": "risale-oku/?k=sozler&s=6"}]}}`
+`{"baslik": "Kısa konu", "metin": "Cevap (en çok 5000 harf)", "is": "<bu işin thread id'si>", "git": "…", "mana": {"s": "…", "y": "…", "m": "…", "ses": "mana-ses-….mp3", "kay": [{"y": "Sözler, sayfa 6", "git": "risale-oku/?k=sozler&s=6"}]}}`
 `kay`: cevapta geçen sayfalar, en çok 8; altında dokunulup açılır. Sesi de yükledikten sonra sohbete aynı cevabı kısaca yaz, sohbeti çözüldü yap.
 
 # Uygulamadan onay

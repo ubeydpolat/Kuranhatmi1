@@ -23,6 +23,8 @@
    Yazılmakta olan yazı kutuda durur.
    Kitaptan soru (2026-12-30, kullanıcı istedi): Risale'de seçilen yerin altındaki "Claude'a sor" (manaSor). Kitap, sayfa ve seçilen yer kendiliğinden gider;
      cevap burada sorusuyla, kaynak sayfalarıyla ve "Dinle" düğmesiyle çıkar (manaGovde), "Sorduklarım"da saklanır. Biçimi CLAUDE.md "Kitaptan soru".
+   Yazılanların hâli (2027-01-01, kullanıcı istedi): gönderilen talimat pencerede "Ulaştı", Claude işe başlayınca "Yapılıyor" diye durur (TL), hepsi
+     "Yazdıklarım"da okunur. Cevabın üstünde hangi yazıya geldiği, altında "Devamını yaz" vardır: yazılan, cevabı bırakan işe gider (devamYaz).
    HPSecili (risale-oku): araç çubuğuyla seçilmiş metin { s: sayfa, m: metin }. */
 (function () {
   "use strict";
@@ -65,7 +67,7 @@
     "#hpTlP input{display:block;width:100%;box-sizing:border-box;min-height:44px;margin:8px 0 0;padding:8px 10px;border-radius:12px;border:1px solid var(--c);background:transparent;color:inherit;font:400 16px/1.3 system-ui,sans-serif}" +
     "#hpTlP textarea{display:block;width:100%;box-sizing:border-box;margin:8px 0 0;padding:10px;border-radius:12px;border:1px solid var(--c);background:transparent;color:inherit;font:400 16px/1.4 system-ui,sans-serif;resize:vertical}" +
     /* yazı kutusunun sağ altındaki boşaltma çarpısı (bosalt); kutu boşken görünmez. Pencerenin kendi ✕'iyle karışmasın diye yuvarlak ve kutunun içindedir */
-    ".hpBsK{position:relative}#hpTlP .hpBsK textarea{padding-right:50px;resize:none}#hpMs .hpBsK{flex:1;min-width:0}#hpMs .hpBsK textarea{display:block;width:100%;padding-right:46px}" +
+    ".hpBsK{position:relative}#hpTlP .tlD{margin:10px 0 0;padding:8px 12px;border-radius:12px;border:1px solid var(--c)}#hpTlP .tlD p{margin:0;overflow-wrap:anywhere}#hpTlP .tlD p+p{margin-top:8px}#hpTlP .tlH{display:block;font-size:13.5px;font-weight:700;color:var(--y)}#hpTlP .hpBsK textarea{padding-right:50px;resize:none}#hpMs .hpBsK{flex:1;min-width:0}#hpMs .hpBsK textarea{display:block;width:100%;padding-right:46px}" +
     "#hpTlP .hpBsK .hpBs,#hpMs .hpBsK .hpBs{position:absolute;right:2px;bottom:2px;width:44px;height:44px;min-height:0;margin:0;padding:0;border:0;background:transparent;display:grid;place-items:center;cursor:pointer}.hpBsK textarea:placeholder-shown+.hpBs{display:none!important}" +
     ".hpBs i{width:26px;height:26px;border-radius:50%;background:#245e4a;color:#fff;display:grid;place-items:center}.hpBs svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}:root[data-theme=dark] .hpBs i{background:#f3d68a;color:#1d1408}" +
     "#hpMs .yzN .link{min-height:40px;padding:4px 6px;border:0;background:transparent;color:var(--dY);font-weight:700;text-decoration:underline;text-underline-offset:3px}" +
@@ -152,11 +154,22 @@
   function api() { return (window.HP_APILER || [])[0] || "https://script.google.com/macros/s/AKfycbyjGJn3bl7GSdwXeB5y9EdIqi4JFs-lsZvjEDtYUXwaT1OvGvlRAHXVxTOdQzl59yqEVQ/exec"; }
   /* okuyucuların okunmamış mesajları: n sayı, L yazan kişiler. msDegis: sorulurken burada okunduysa gelen sayı eskidir */
   var MS = { n: 0, L: [] }, msDegis = 0, msSon = null;
+  /* gönderilip cevabı gelmemiş talimatlar (son bir gün): { t, m, d: ulasti | basladi | cevap, dt, is } */
+  var TL = [];
+  function saat(t) { return new Date(t).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }); }
+  function tlHal(x) { return x.d === "basladi" ? "⏳ Yapılıyor · " + saat(x.dt) : x.d === "cevap" ? "✓ Cevap geldi" : "✓ Ulaştı · " + saat(x.dt); }
+  function tlAl(L) {
+    if (!Array.isArray(L)) return;   /* sunucunun eski sürümü */
+    var basla = L.some(function (x) { return x.d === "basladi" && TL.some(function (y) { return y.t === x.t && y.d === "ulasti"; }); }), P = document.getElementById("hpTlP");
+    TL = L; if (P && P.tlCiz) P.tlCiz(); else if (basla && !gidiyor && !CV.length) haber("Yazdığınız yapılıyor", 3500);
+  }
   var gorulen = function () { try { return JSON.parse(LSg("hp_tl_gor")) || []; } catch (e) { return []; } };
+  function isAl(t) { return t.is || t.onay && t.onay.is || ""; }   /* haberi bırakan iş */
   function cevapBak() {
     if (document.hidden || suruyor || navigator.onLine === false) return;
     suruyor = true; sonBak = Date.now(); var no = msDegis;
     sor({ op: "talepListe", say: 1 }).then(function (j) {
+      tlAl(j.tl);
       if (typeof j.mesaj === "number" && no === msDegis) {
         MS = { n: j.mesaj, L: j.mesajK || [] }; say();
         if (j.mesaj && j.mesajSon !== msSon) { msSon = j.mesajSon; if (LSg("hp_tl_msj") !== msSon) { LSs("hp_tl_msj", msSon); kirp(); } sesYeni(["ms" + msSon]); }
@@ -166,7 +179,7 @@
       return sor({ op: "talepListe" }).then(function (h) {
         var G = gorulen(), eski = CV.map(function (x) { return x.id; });
         CV = (h.liste || []).filter(function (t) { return t.tur === "gorev" && !t.gor && G.indexOf(t.id) < 0; })
-          .map(function (t) { return { id: t.id, y: String(t.konu || "").replace(/^📌\s*/, ""), a: String(t.metin || ""), g: t.git, m: t.mana, t: t.t, o: t.onay && !t.onay.c ? t.onay : null }; });
+          .map(function (t) { return { id: t.id, y: String(t.konu || "").replace(/^📌\s*/, ""), a: String(t.metin || ""), g: t.git, m: t.mana, t: t.t, o: t.onay && !t.onay.c ? t.onay : null, is: isAl(t), ts: t.ts || "" }; });
         sonSayi = n; say();
         if (CV.some(function (x) { return eski.indexOf(x.id) < 0; })) haber();
         sesYeni(CV.map(function (x) { return x.id; }));
@@ -242,11 +255,12 @@
     gidiyor = true; haber("Gönderiliyor…", 60000);
     /* kimlik yazılış anlarını da içerir: aynı söz sonra yeniden yazılırsa yeni talimattır, gidemeyen aynı liste ise ikinci kez başlatılmaz */
     var t = yazi(L), gitti = L.map(function (x) { return JSON.stringify(x); });
-    sor({ op: "talepClaude", m: t, i: kimlik(gitti.join()) }).then(function (j) {
+    var tek = L.length === 1;
+    sor({ op: "talepClaude", m: t, i: kimlik(gitti.join()), ky: tek ? L[0].y : "", kt: L.map(function (x, i) { return (tek ? "" : i + 1 + ". ") + x.t; }).join("\n") }).then(function (j) {
       if (!j.gitti) { LSs("hp_tl_kur", j.kurulu ? "1" : ""); throw j.hata || "Doğrudan gönderme kurulu değil."; }
       LSs("hp_tl_son", t); LSs("hp_tl_saat", String(Date.now())); LSs("hp_tl_hata", "");
       var K = liste().filter(function (x) { return gitti.indexOf(JSON.stringify(x)) < 0; });
-      LSs("hp_tl_liste", K.length ? JSON.stringify(K) : ""); haber("✓ Gönderildi", 3500);
+      LSs("hp_tl_liste", K.length ? JSON.stringify(K) : ""); haber("✓ Ulaştı", 3500); tlAl(j.tl);
     }).catch(function (h) {
       LSs("hp_tl_hata", typeof h === "string" ? h : "İnternet bağlantısı kurulamadı.");
       haber("Gönderilemedi, listede duruyor", 7000);
@@ -299,6 +313,7 @@
       cv.textContent = ""; KRT = {};
       CV.forEach(function (x) {
         var k = el("div", "cv"), g = el("div", "dg"); k.appendChild(el("strong", "", x.y));
+        if (x.ts && !x.m) k.appendChild(el("p", "mn", "Yazdığınız: “" + kisalt(x.ts, 200) + "”"));
         if (x.m) {   /* kitaptan sorulan mana: sorusu, cevabı, kaynakları, sesi */
           manaGovde(k, x, d, function () { cevapGor(x.id); });
           g.appendChild(dugmeYap("", "Devamını sor", function () { cevapGor(x.id); d.close(); manaSor(null, x); })); g.appendChild(dugmeYap("ana", "Okudum", function () { sesDur(); cevapGor(x.id); d.cevapCiz(); }));
@@ -309,8 +324,8 @@
         if (gt) k.appendChild(gt);
         if (x.o) { onayCiz(x, k, g); cv.appendChild(k); return; }
         if (soruMu) { soruCiz(x, k, g); cv.appendChild(k); return; }
-        g.appendChild(dugmeYap("", "Claude'u aç", function () { projeAc(); })); g.appendChild(dugmeYap("ana", "Okudum", function () { cevapGor(x.id); d.cevapCiz(); }));
-        k.appendChild(g); cv.appendChild(k);
+        g.appendChild(x.is ? dugmeYap("", "Devamını yaz", function () { d.close(); devamYaz(x, function () { cevapGor(x.id); }); }) : dugmeYap("", "Claude'u aç", function () { projeAc(); })); g.appendChild(dugmeYap("ana", "Okudum", function () { cevapGor(x.id); d.cevapCiz(); }));
+        k.appendChild(g); if (x.is) k.appendChild(dugmeYap("link", "Claude'da bu işi aç", function () { projeAc(x.is); })); cv.appendChild(k);
       });
       YN.forEach(function (x) {
         var k = el("div", "cv"), g = el("div", "dg"), h = el("p", "tlN"); h.setAttribute("role", "status");
@@ -343,7 +358,12 @@
     });
     lk.appendChild(dugmeYap("", "Eski cevaplar", function () {
       listeAc("Eski cevaplar", function () { return sor({ op: "talepListe" }).then(function (h) {
-        return (h.liste || []).filter(function (t) { return t.tur === "gorev"; }).slice(0, 60).map(function (t) { return { t: t.t, y: String(t.konu || "").replace(/^📌\s*/, ""), a: String(t.metin || ""), g: t.git, m: t.mana, id: t.id }; });
+        return (h.liste || []).filter(function (t) { return t.tur === "gorev"; }).slice(0, 60).map(function (t) { return { t: t.t, y: String(t.konu || "").replace(/^📌\s*/, ""), a: String(t.metin || ""), g: t.git, m: t.mana, id: t.id, is: isAl(t), ts: t.ts }; });
+      }); });
+    }));
+    lk.appendChild(dugmeYap("", "Yazdıklarım", function () {   /* gönderilen talimatlar, hâlleriyle */
+      listeAc("Yazdıklarım", function () { return sor({ op: "talepListe", talimat: 1 }).then(function (h) {
+        return (h.tl || []).slice(0, 60).map(function (x) { return { t: x.t, a: x.m, yr: x.y, is: x.is, hal: tlHal(x) }; });
       }); });
     })); lk.appendChild(dgB);
     lk.appendChild(dugmeYap("", "Sorduklarım", function () {   /* kitaplardan sorulan manalar, cevaplarıyla */
@@ -354,19 +374,30 @@
     lk.appendChild(dugmeYap("", "Sesimle düzelt", function () { if (window.HPGit) HPGit.ac("kendi-sesim/"); }));   /* yanlış okunan kelimeleri kendi sesiyle kaydetme (2026-12-30) */
     /* aynı pencerede liste; "‹ Geri" talimat yazmaya döner (yazılan durur) */
     function listeAc(ad, al) {
-      var K = [].slice.call(d.children, 1, -1), eski = tb.textContent, k = el("div"), o = el("ol"), m = el("p", "tlN", "Yükleniyor…");
+      var K = [].slice.call(d.children, 1, -1), eski = tb.textContent, k = el("div", "lst"), o = el("ol"), m = el("p", "tlN", "Yükleniyor…");
       K.forEach(function (e) { e.style.display = "none"; }); tb.textContent = ad;
-      k.appendChild(dugmeYap("link", "‹ Geri", function () { k.remove(); K.forEach(function (e) { e.style.display = ""; }); tb.textContent = eski; d.cevapCiz(); d.scrollTop = 0; }));
+      k.appendChild(dugmeYap("link", "‹ Geri", function () { k.remove(); K.forEach(function (e) { e.style.display = ""; }); tb.textContent = eski; d.cevapCiz(); d.tlCiz(); d.scrollTop = 0; }));
       m.setAttribute("role", "status"); k.appendChild(m); k.appendChild(o); d.insertBefore(k, kp); d.scrollTop = 0;
       al().then(function (L) {
         m.textContent = L.length ? "" : "Henüz bir şey yok.";
         L.forEach(function (x) {
-          var li = el("li"), g = el("div"); if (x.y) g.appendChild(el("b", "", x.y)); if (x.m) manaGovde(g, x, d); else if (x.a) g.appendChild(el("p", "", x.a));
-          g.appendChild(el("small", "", new Date(x.t).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }))); var gb = !x.m && gitD(x.g); if (gb) g.appendChild(gb); li.appendChild(g); o.appendChild(li);
+          var li = el("li"), g = el("div"); if (x.y) g.appendChild(el("b", "", x.y)); if (x.ts && !x.m) g.appendChild(el("p", "mn", "Yazdığınız: “" + kisalt(x.ts, 200) + "”")); if (x.m) manaGovde(g, x, d); else if (x.a) g.appendChild(el("p", "", x.a));
+          if (x.hal) g.appendChild(el("span", "tlH", x.hal)); if (x.yr) g.appendChild(el("small", "", "📍 " + x.yr));
+          g.appendChild(el("small", "", new Date(x.t).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }))); var gb = !x.m && gitD(x.g); if (gb) g.appendChild(gb);
+          if (x.is && !x.m) { var al = el("div", "kay"); al.appendChild(dugmeYap("link", "Devamını yaz", function () { d.close(); devamYaz({ y: x.y || "", a: x.y ? "" : x.a, is: x.is }); })); al.appendChild(dugmeYap("link", "Claude'da bu işi aç", function () { projeAc(x.is); })); g.appendChild(al); }
+          li.appendChild(g); o.appendChild(li);
         });
       }).catch(function () { m.textContent = "Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin."; });
     }
     d.cevapCiz();
+    var td = el("div", "tlD"); d.appendChild(td);
+    d.tlCiz = function () {
+      if (d.querySelector(".lst")) return;
+      td.textContent = ""; td.style.display = TL.length ? "" : "none";   /* listeler açılınca gizlenir, kapanınca yine doğru görünsün: listeAc "‹ Geri" bunu çağırır */
+      TL.slice(0, 3).forEach(function (x) { var p = el("p"); p.appendChild(el("span", "tlH", tlHal(x))); p.appendChild(document.createTextNode("“" + kisalt(x.m, 110) + "”")); td.appendChild(p); });
+      if (TL.length > 3) td.appendChild(el("p", "tlY", "ve " + (TL.length - 3) + " yazı daha: Yazdıklarım"));
+    };
+    d.tlCiz();
     d.appendChild(el("p", "tlY", "📍 " + Y.y + (Y.m ? " · “" + kisalt(Y.m, 90) + "”" : "")));
     var ta = el("textarea"); ta.rows = 4; ta.maxLength = 3000; ta.placeholder = "Ne değişsin?"; ta.setAttribute("aria-label", "Talimat"); ta.value = LSg("hp_tl_taslak");
     ta.oninput = function () { LSs("hp_tl_taslak", ta.value); not.className = "tlN"; not.textContent = NOT; }; d.appendChild(ta);
@@ -439,7 +470,7 @@
       var n = el("p", "tlN"), B = []; n.setAttribute("role", "status");
       function ver(c) {
         B.forEach(function (e) { e.disabled = true; }); n.textContent = "Gönderiliyor…"; onaySuruyor++;
-        sor({ op: "talepClaude", i: "soru" + x.id + (c === "Evet" ? "e" : "h"), m: "Uygulamadan cevap\n\nİş: yazılmamış, aşağıdaki bildirimi bırakan iş\nBildirim: " + x.y + "\n" + x.a + "\n\nCevap: " + c }).then(function (j) {
+        sor({ op: "talepClaude", i: "soru" + x.id + (c === "Evet" ? "e" : "h"), m: "Uygulamadan cevap\n\nİş: " + (x.is || "yazılmamış, aşağıdaki bildirimi bırakan iş") + "\nBildirim: " + x.y + "\n" + x.a + "\n\nCevap: " + c }).then(function (j) {
           if (!j.gitti) throw j.hata || "Doğrudan gönderme kurulu değil.";
           sabit(k); k.textContent = ""; k.appendChild(el("strong", "", x.y)); k.appendChild(el("p", "", "✓ “" + c + "” cevabınız Claude'a iletildi.")); cevapGor(x.id); LSs("hp_tl_saat", String(Date.now()));
         }).catch(function (h) { B.forEach(function (e) { e.disabled = false; }); n.textContent = typeof h === "string" ? h : "Bağlantı kurulamadı. Tekrar deneyin."; }).then(function () { onaySuruyor--; });
@@ -465,7 +496,7 @@
       KRT[x.id] = hal;
       B = [dugmeYap("", "Hayır", function () { ver("hayir"); }), dugmeYap("ana", o.pr ? "Uygulamada aç" : "Evet", function () { ver("evet"); })];
       B.forEach(function (e) { g.appendChild(e); }); k.appendChild(g); k.appendChild(n); k.appendChild(kutu); if (sirada(x.id)) hal(siraIs === x.id ? "gidiyor" : "bekle");
-      k.appendChild(dugmeYap("link", "Claude'da bu işi aç", function () { projeAc(o.is); }));
+      var al = el("div", "kay"); al.appendChild(dugmeYap("link", "Devamını yaz", function () { d.close(); devamYaz(x); })); al.appendChild(dugmeYap("link", "Claude'da bu işi aç", function () { projeAc(o.is); })); k.appendChild(al);
     }
     /* GitHub anahtarı kutusu: yazılan yalnız sunucuya gider, telefonda saklanmaz */
     function ghKur(kap, bitti) {
@@ -509,6 +540,23 @@
     d.addEventListener("close", function () { d.remove(); });
   }
 
+  /* ---- cevabın devamı: yazılan, o cevabı bırakan işe gider. x: { y: başlık, a: yazı, is } · gitti: gönderilince ---- */
+  function devamYaz(x, gitti) {
+    var d = el("dialog"), dg = el("div", "dg"), n = el("p", "tlN"), ta = el("textarea"), an = Date.now(), suruyor = false, yr = yer(); d.id = "hpTlP"; d.setAttribute("aria-label", "Devamını yaz"); n.setAttribute("role", "status");
+    d.appendChild(el("h3", "", "Devamını yaz")); d.appendChild(el("p", "mn", kisalt(x.y || x.a, 160)));
+    ta.rows = 4; ta.maxLength = 3000; ta.placeholder = "Bu işle ilgili ne yazmak istersiniz?"; ta.setAttribute("aria-label", "Yazınız"); d.appendChild(ta); bosalt(ta, n);
+    var g = dugmeYap("ana", "Gönder", function () {
+      var s = ta.value.trim(); if (!s) { ta.focus(); return; } if (suruyor) return;
+      suruyor = true; g.disabled = true; n.textContent = "Gönderiliyor…";
+      sor({ op: "talepClaude", i: "dv" + kimlik(an + s + x.is), kt: s, ky: yr.y, is: x.is, m: "Uygulamadan cevap\n\nİş: " + x.is + "\nBildirim: " + kisalt(x.y || x.a, 300) + "\nDevamı: " + s + "\n[Yer: " + yr.y + "]" + (yr.m ? "\n[Seçili metin: “" + yr.m + "”]" : "") }).then(function (j) {
+        if (!j.gitti) throw j.hata || "Doğrudan gönderme kurulu değil. Mesajlar düğmesinden “Claude açılmadan göndermeyi kur”a dokunun.";
+        LSs("hp_tl_saat", String(Date.now())); if (gitti) gitti(); d.close(); haber("✓ Ulaştı", 3500); tlAl(j.tl);
+      }).catch(function (h) { suruyor = false; g.disabled = false; n.textContent = typeof h === "string" ? h : "Gönderilemedi. İnternetinizi kontrol edip yeniden deneyin."; });
+    });
+    dg.appendChild(dugmeYap("", "Vazgeç", function () { d.close(); })); dg.appendChild(g); d.appendChild(dg); d.appendChild(n); d.style.paddingBottom = "14px";
+    kapali(d); document.body.appendChild(d); d.showModal(); ta.focus();
+  }
+
   /* ---- kitaptan soru ---- */
   var BOS_SORU = "Burada ne anlatılıyor?";
   /* x: seçilen yer { kod, ad: kitap, s, sy: sayfanın yazısı, ix, off, len, metin } · onc: "Devamını sor"da önceki soru ve cevap */
@@ -525,10 +573,10 @@
       var s = ta.value.trim() || (onc ? "" : BOS_SORU); if (!s) { ta.focus(); return; } if (gidiyorMu) return;
       gidiyorMu = true; g.disabled = true; n.textContent = "Gönderiliyor…";
       var mana = { s: s, y: y, m: kisalt(m, 600) };
-      sor({ op: "talepClaude", i: "mn" + kimlik(an + s + git), m: "Kitaptan soru (uygulamadan geldi; kod işi değil, CLAUDE.md \"Kitaptan soru\" bölümüne göre cevaplanır)\n\nSoru: " + s + "\n[Yer: " + y + (x ? "; veri/" + x.kod + ".json, s=" + x.s + ", paragraf " + x.ix : "") + "]\n[Seçili metin: “" + m.slice(0, 4000) + "”]" +
+      sor({ op: "talepClaude", i: "mn" + kimlik(an + s + git), kt: "Soru: " + s, ky: y, m: "Kitaptan soru (uygulamadan geldi; kod işi değil, CLAUDE.md \"Kitaptan soru\" bölümüne göre cevaplanır)\n\nSoru: " + s + "\n[Yer: " + y + (x ? "; veri/" + x.kod + ".json, s=" + x.s + ", paragraf " + x.ix : "") + "]\n[Seçili metin: “" + m.slice(0, 4000) + "”]" +
         (onc ? "\n\nÖnceki soru: " + o.s + "\nÖnceki cevap: " + onc.a : "") + "\n\nCevap dosyasına aynen konacak alanlar:\n" + JSON.stringify({ git: git, mana: mana }) }).then(function (j) {
         if (!j.gitti) throw j.hata || "Doğrudan gönderme kurulu değil. Mesajlar düğmesinden “Claude açılmadan göndermeyi kur”a dokunun.";
-        LSs("hp_tl_saat", String(Date.now())); d.close(); haber("✓ Soruldu, cevap buraya gelecek", 5000);
+        LSs("hp_tl_saat", String(Date.now())); d.close(); haber("✓ Soruldu, cevap buraya gelecek", 5000); tlAl(j.tl);
       }).catch(function (h) { gidiyorMu = false; g.disabled = false; n.textContent = typeof h === "string" ? h : "Gönderilemedi. İnternetinizi kontrol edip yeniden deneyin."; });
     });
     dg.appendChild(dugmeYap("", "Vazgeç", function () { d.close(); })); dg.appendChild(g); d.appendChild(dg); d.appendChild(n); d.style.paddingBottom = "14px";

@@ -371,7 +371,7 @@
     var i = G[0].z.toString(36) + "-" + G[G.length - 1].z.toString(36) + "-" + G.length, V = G.filter(function (x) { return x.m; }), ad = V.length ? "kendi-ses-okunus-" + i + ".mp3" : "";   /* aynı liste yeniden gönderilirse kimlik aynı kalır */
     var bilgi = V.length && { l: "okunus", L: V.map(function (x) { return ["k" + (G.indexOf(x) + 1), x.m.byteLength, +x.sn.toFixed(2), x.hz, x.metin]; }) };
     return (V.length ? b64(new Blob([etiket(bilgi)].concat(V.map(function (x) { return x.m; })))).then(function (v) { return api({ op: "talepKendiSes", v: v, l: "okunus", i: i, n: V.length }); }) : Promise.resolve())
-      .then(function () { return api({ op: "talepClaude", i: "ok" + i, m: yazi(G, ad) }); })
+      .then(function () { return api({ op: "talepClaude", i: "ok" + i, kt: "Dinleme düzeltmesi: " + G.map(function (x) { return x.metin; }).join(", "), ky: G[0].ad + ", " + G[0].sy, m: yazi(G, ad) }); })
       .then(function (j) {
         if (!j.gitti) throw j.hata || "Doğrudan gönderme kurulu değil. Mesajlar düğmesinden kurabilirsiniz.";
         gittiYaz(gitti().concat(G.map(function (x) { return { kod: x.kod, s: x.s, ix: x.ix, off: x.off, len: x.len, n: x.n, t0: x.t0, t1: x.t1, metin: x.metin, ad: x.ad, sy: x.sy, y: x.y, z: x.z }; })));
