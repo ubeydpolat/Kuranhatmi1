@@ -1361,6 +1361,7 @@ HPTon.uygula();
     var u = window.koUst ? window.koUst() : 100, L = sf.querySelectorAll(".ay"); for (var i = 0; i < L.length; i++) { var r = L[i].getBoundingClientRect(); if (r.bottom > u) return +L[i].dataset.v; }
     return L.length ? +L[L.length - 1].dataset.v : 0;
   }
+  window.koUstAyet = ustAyet;   /* gezinme penceresi okunan ayetle açılır */
   function yerKaydet() {
     if (!oynadi || ODEV || (TK && TK.bitti())) return; var v = ustAyet(); if (v && YERK) { LS.set(YERK, v); LS.set(YERK + "_ad", ayAdi(v));
       /* ekranın nasıl bırakıldığı: ayetin başlığa göre konumu (dönüşte aynı görünüm) */
@@ -4416,7 +4417,7 @@ HPTon.uygula();
       var gec = function (u) { skGit(u); };
       HPKitap.ac({ kod: Q.kod, don: Q.geri, gec: gec, su: function (x) {
         if (!Q.serbest || !x) return y && { K: [{ ad: "", L: y.L }], S: y.S, v: v, git: kay };   /* hatim yeri: yalnız o yerin içi */
-        if (koButun) return { K: x.K, S: x.S, v: x.yer(ustAyet()) || v, git: function (s, b) { var p = Math.floor(s.a); koSayfaGit(x.cuz(p), p, HPKitap.ayetYeri(s, b)); } };
+        if (koButun) return { K: x.K, S: x.S, v: x.yer(koUstAyet()) || v, git: function (s, b) { var p = Math.floor(s.a); koSayfaGit(x.cuz(p), p, HPKitap.ayetYeri(s, b)); } };
         /* Hizbü'l-Hakaik, Hizbü'l-Kur'an, Tesbihat: kitabın tamamı; seçilen yer ekrandaki bölümdeyse oraya kayar, değilse o bölüm açılır */
         var f = Q.kod === "tesbihat" ? HPKitap.parca(x, "ts=" + Q.ts, 0) - 1 : 0;
         return { K: x.K, S: x.S, v: v + f, git: function (s, b) {
