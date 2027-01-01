@@ -20,7 +20,7 @@
   function yerMi(no) { if (EV) { evHaz(); return !!evN[no]; } return no % 1 === 0 && no % 1000 >= 1; }
   function yerAd(no) { return (EV || koAyet).ad(no); }
   function kaynak() { var L = EV ? EV.yerler() : [{ v: 1 }], a = L.some(function (u) { return u.v; }), n = EV && EV.ses; return a && n ? "Husarî, Nur Penceresi" : a ? "Husarî (quran.com)" : n ? "Nur Penceresi" : ""; }
-  var KOK = new URL("./", document.currentScript.src).href, V = "20270101m1", OV = "20270101m1", kok = document.documentElement;
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270101n1", OV = "20270101n1", kok = document.documentElement;
   var al = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var destek = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioContext && window.AudioWorkletNode && window.Worker && window.CSS && CSS.highlights && window.Highlight);
   var simd = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };
@@ -64,7 +64,8 @@
   function usul() { var v = al("hp_ezber_usul"); return USUL.filter(function (u) { return u[0] === v; })[0] || null; }
   /* okuma modu kareleri (mikrofon seçimi: sec; ayete basılı tutma: okumamod.js). Okuyuş karenin içinde, başlamadan seçilir ve hatırlanır (01.01.2027, kullanıcı istedi; önceden Hafız ayrı pencerede soruyor, Kontrol kayıt başlayınca seçtiriyordu).
      L: [{ i: ad, s: simge, ad, alt, k: "h" hafız | "k" kontrol okuyuşu, f: başlat }] */
-  var KUS = [["t", "Tertil", "Uzatmalar tam ölçüsüyle aranır."], ["s", "Seri (hadr)", "Kısa uzatma, idgam ve tecvid yanlış sayılmaz."]];
+  var KUS = [["t", "Tertil", "Uzatma ve tecvid tam ölçüsüyle aranır."], ["s", "Seri (hadr)", "Kısa uzatma, idgam ve tecvid yanlış sayılmaz."], ["m", "Tecvidsiz", "Harf, hareke, belirgin mahreç ve uzatmalara bakılır."]];
+  function kusul() { var u = al("hp_okuyus_usul"); return KUS.filter(function (x) { return x[0] === u; })[0] || KUS[al("hp_okuyus_tecvid") === "1" ? 0 : 2]; }   /* okuyus.js: usul ile aynı */
   function susYazi() { return sure() ? "Durunca hatırlat: " + sure() + " sn" : "Durunca hatırlatma kapalı"; }
   function kareler(L) {
     return L.map(function (m) {
@@ -75,7 +76,7 @@
   }
   function kareBagla(p, L) {
     var h = p.querySelector('.md[data-k="h"]'), yaz = function () {
-      [].forEach.call(p.querySelectorAll(".md"), function (d) { var hf = d.dataset.k === "h", u = hf ? (usul() || USUL[0])[0] : al("hp_okuyus_usul") === "s" ? "s" : "t"; [].forEach.call(d.querySelectorAll("[data-u]"), function (b) { b.setAttribute("aria-pressed", b.dataset.u === u); }); d.querySelector(".ua").textContent = hf ? usulAlt(USUL.filter(function (x) { return x[0] === u; })[0]) + "." : KUS[u === "s" ? 1 : 0][2]; });
+      [].forEach.call(p.querySelectorAll(".md"), function (d) { var hf = d.dataset.k === "h", u = (hf ? usul() || USUL[0] : kusul())[0]; [].forEach.call(d.querySelectorAll("[data-u]"), function (b) { b.setAttribute("aria-pressed", b.dataset.u === u); }); d.querySelector(".ua").textContent = hf ? usulAlt(USUL.filter(function (x) { return x[0] === u; })[0]) + "." : kusul()[2]; });
       if (h) h.querySelector(".hy span").textContent = susYazi(); };
     if (h) { sureBagla(h); h.querySelector(".ts input").onchange = function () { if (this.checked) koy("hp_ezber_tecvid", "son"); else try { localStorage.removeItem("hp_ezber_tecvid"); } catch (x) {} yaz(); }; }
     p.addEventListener("click", function (e) {
