@@ -485,6 +485,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     "📄":"<path d=\"M6 3h8l4 4v14H6zM14 3v4h4\"/>",
     "🔖":"<path d=\"M6 3h12v18l-6-5-6 5z\"/>",
     "📑":"<path d=\"M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5\"/>",
+    "🎙️":"<rect x=\"9\" y=\"3\" width=\"6\" height=\"11\" rx=\"3\"/><path d=\"M5 11.5a7 7 0 0 0 14 0M12 18.5V22\"/>",
     "🗂️":"<path d=\"M4 6h9M4 12h9M4 18h6M17 5h3M17 11h3M17 17h3\"/>",
     "📚":"<path d=\"M4 4h4v16H4zM10 4h4v16h-4zM16.5 5l3.5-.8 2 15-3.5.8z\"/>",
     "🔎":"<circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"M15.5 15.5 21 21\"/>",
@@ -3898,7 +3899,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       ["❝", "Atıf, me'haz, notlar", function () { if (window.rkAtifPaneliAc) rkAtifPaneliAc(null); else ipucuG("Kitap henüz yüklenmedi"); }],
       ["📑", "Bölüme git", function () { var b = document.getElementById("bas"); if (b) b.click(); else ipucuG("Bu kitapta bölüm listesi yok"); }],
       ["🗂️", "Konu fihristi", function () { if (window.rkFihrist && window.HPAra) rkFihrist(); else ipucuG("Kitap henüz yüklenmedi"); }, function () { return "14 kitap"; }],
-      ["📚", "Açık kitaplar arası geçiş", function () { if (window.rkAcikKitaplar) rkAcikKitaplar(); else ipucuG("Kitap henüz yüklenmedi"); }, function () { return window.rkAcikKitapSay ? rkAcikKitapSay() + " kitap" : ""; }]
+      ["📚", "Açık kitaplar arası geçiş", function () { if (window.rkAcikKitaplar) rkAcikKitaplar(); else ipucuG("Kitap henüz yüklenmedi"); }, function () { return window.rkAcikKitapSay ? rkAcikKitapSay() + " kitap" : ""; }],
+      ["🎙️", "Ses kayıtlarım", function () { HPSesKayit.eskiler(); }, null, function () { return !!window.HPSesKayit && HPSesKayit.eskiVar(); }]   /* yalnız duran kayıt varsa */
     ]],
     ["Görünüm", [
       ["⇄", "Osmanlıcaya geç", function () { rkHarfGec(); }, function () { return "aynı satırdan"; }, function () { return window.rkHarfAd && rkHarfAd() === "Osmanlıca"; }],
@@ -4045,7 +4047,7 @@ if (window.HPTakip) (function () { var d = new Date(), g = Math.round(Date.UTC(d
 </script>
 <script src="../oku/aile.js?v=20261231a"></script>
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20270101u";document.body.appendChild(tls);var oks=document.createElement("script");oks.src="okunus.js?v=20270101t";document.body.appendChild(oks)}}catch(e){}</script>
-<script src="../oku/seskayit.js?v=20270101k3"></script>
+<script src="../oku/seskayit.js?v=20270101m1"></script>
 <script src="../oku/guncel.js?v=20270101r"></script>
 </body>
 </html>

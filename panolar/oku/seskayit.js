@@ -10,7 +10,7 @@
    hp_ses_kayit_m: { sayfa: yazısı } — Hizb, Cevşen ve Tesbihat kaydında okuyuş kontrolü için okunan sayfaların yazısı (kuran-oku: koMetin).
    Hafız ve Ezber modundaki okuyuş da kaydedilir (31.12.2026, kullanıcı istedi: "okuma modunda okunan kayıtlar gönderilebilsin"): yan(). Mikrofonu ezber.js açar, buraya verir; yalnız kişi okurken yazılır, hocanın sesi yazılmaz. Kayıtta mod: "Hafız modu" | "Ezber modu".
    Sade kayıt (31.12.2026, kullanıcı istedi: "okuma moduna bir de sade kayıt"): sade(ayet parçası | yok), okuma modlarının dördüncüsü; kontrol, uyarı, yazı kapatma yoktur, bitince gönderme penceresi çıkar. Kayıtta sade: 1; "Devam et" ve "Yeni kayıt" da sade sürer.
-   HPSesKayit: { sade(ayet parçası | yok) (tarayıcı kaydedemiyorsa null), yan({ ctx, akis, mod }) → { no, ac(yazılsın mı), bit(ilk sayfa, son sayfa, sakla) → Promise: gönderilebilecek kayıt var mı }, goster(no): o kaydın gönderme penceresi, bas(), acik(): kayıt sürüyor mu (guncel.js bu sırada sayfayı yenilemez), kay(): şu anda kaydediyor mu, duraklatılmış değil (süre sayaçları: ekrana dokunulmasa da okunuyor sayılır) } */
+   HPSesKayit: { eskiler(): önceki kayıtların listesi, eskiVar(): duran kayıt var mı, sade(ayet parçası | yok) (tarayıcı kaydedemiyorsa null), yan({ ctx, akis, mod }) → { no, ac(yazılsın mı), bit(ilk sayfa, son sayfa, sakla) → Promise: gönderilebilecek kayıt var mı }, goster(no): o kaydın gönderme penceresi, bas(), acik(): kayıt sürüyor mu (guncel.js bu sırada sayfayı yenilemez), kay(): şu anda kaydediyor mu, duraklatılmış değil (süre sayaçları: ekrana dokunulmasa da okunuyor sayılır) } */
 (function () {
   "use strict";
   if (window.top !== window || window.HPSesKayit) return;
@@ -38,7 +38,7 @@
   function yaz() { if (d) { d.z = Date.now(); koy(AD, JSON.stringify(d)); } }
 
   /* ---------- önceki kayıtlar ---------- */
-  var ed = null, gecti = false, EN = 5, ENBOY = 157286400;
+  var ed = null, EN = 5, ENBOY = 157286400;
   function eDepo(tur, f) {
     if (!ed) ed = new Promise(function (ok, yok) { var i = indexedDB.open("hp-ses-eski", 1); i.onupgradeneeded = function () { i.result.createObjectStore("k"); }; i.onsuccess = function () { ok(i.result); }; i.onerror = function () { ed = null; yok(i.error); }; });
     return ed.then(function (v) { return new Promise(function (ok, yok) { var t = v.transaction("k", tur), r = f(t.objectStore("k")); t.oncomplete = function () { ok(r && r.result); }; t.onerror = t.onabort = function () { yok(t.error); }; }); });
@@ -51,7 +51,7 @@
   }
   function arsivle() {   /* elde duran bitmiş kaydı önceki kayıtlara geçirir; hemen döner, yazma sırasını yeni kaydın sesi bekler */
     var k = d, m = metin(), Y = yedek; if (!k) return; if (!(k.sn >= 4)) { sil(); return; }
-    d = null; gecti = true; metinSon = 0; yedek = []; koy(AD, null); koy(AD + "_m", null); k.yu = null;
+    d = null; metinSon = 0; yedek = []; koy(AD, null); koy(AD + "_m", null); k.yu = null;
     var i = "k" + Date.now(), koyE = function (v) { return eDepo("readwrite", function (s) { return s.put(v, i); }); };
     yazma = yazma.then(function () { return depo("readonly", function (s) { return s.getAll(); }); }).catch(function () { return []; }).then(function (L) { return new Blob((L || []).concat(Y)).arrayBuffer(); }).then(function (b) {
       if (!b.byteLength) return; var v = { d: k, m: m, b: b };
@@ -82,11 +82,8 @@
     };
   }
   function kacEski() { return eski().length + (d && d.bitti && d.sn >= 4 ? 1 : 0); }
-  /* yeni kayıt başlarken birkaç saniye görünür: öncekiler oradan açılır; az önce başlayan kayıt bırakılır */
-  function eskiHaber() {
-    if (!cub || !gecti && !kacEski()) return; var e = cub.querySelector(".yz"); e.innerHTML = 'Yeni kayıt başladı <button type="button" class="ec">Önceki kayıtlar</button>'; e.hidden = false; clearTimeout(haberZ); haberZ = setTimeout(function () { e.hidden = true; }, 8000);
-    e.querySelector(".ec").onclick = function () { var p = durum === "kay" ? parcaKapat() : Promise.resolve(); durum = ""; ciz(); p.then(function () { birak(); if (kon) { var k = kon; kon = null; if (k.h) k.h.kapat(); } sil().then(eskiler); }); };
-  }
+  /* Kayıt sürerken şeritte yalnız kayıt durur, öncekilerden söz edilmez (01.01.2027, kullanıcı istedi: "ikisinin bir arada olması ne kadar kullanışlı").
+     Öncekiler: Kur'an'da mikrofonun seçim penceresi (ezber.js: sec), Risale'de ☰ Menü "Ses kayıtlarım", ikisinde de biten kaydın penceresi. */
 
   /* ---------- nerede okunuyor ---------- */
   var Q = new URLSearchParams(location.search), RIS = /\/risale-oku\//.test(location.pathname);
@@ -184,7 +181,7 @@
   function surdur() {
     var c = ctx; akis.getAudioTracks()[0].enabled = true; durum = "ac";
     if (!d) d = { sn: 0, ad: "", a: 0, b: 0 }; if (!d.hz && !d.sn) d.hz = ctx.sampleRate; d.bitti = d.g = d.gy = d.gh = 0; if (!d.od && window.HPSinif) d.od = HPSinif.odev(yer().n); taban = d.sn; enV = 0; uyari = false; yerYaz();
-    c.resume().then(function () { if (c !== ctx) return; durum = "kay"; ciz(); if (cub) cub.querySelector(".yz").hidden = true; if (!taban) eskiHaber(); if (navigator.vibrate) try { navigator.vibrate(25); } catch (e) {} }, hata);
+    c.resume().then(function () { if (c !== ctx) return; durum = "kay"; ciz(); if (cub) cub.querySelector(".yz").hidden = true; if (navigator.vibrate) try { navigator.vibrate(25); } catch (e) {} }, hata);
   }
   function geldi(e) {
     var x = e.data;
@@ -242,7 +239,7 @@
   }
   /* Şerit ekranın altını boydan boya kaplar; arkasında yazı kalmasın (01.01.2027, kullanıcı istedi: "satır yazılarını kapatıyor").
      Kaplanan boy (px) okuma sayfasına alt() ile verilir: satırlar, sayfa çevirme ve tam sayfa ona göre ölçülür (ekB, koAltDegis).
-     Başta birkaç saniye çıkan "Yeni kayıt başladı" satırı sayılmaz. */
+     Üstte birkaç saniye çıkan kısa bilgi (haber) sayılmaz. */
   var altB = 0, altE = null;
   function altOlc() {
     var h = cub ? Math.ceil(cub.querySelector(".sr").getBoundingClientRect().height) + 2 : 0, kok = document.documentElement; if (h === altB) return; altB = h;
@@ -471,7 +468,7 @@
       "#sesKay .sr{display:flex;align-items:center;gap:8px;max-width:560px;margin:0 auto;padding:5px calc(10px + env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left))}#sesKay i{flex:none;width:13px;height:13px;border-radius:50%;background:#9a9a8c}#sesKay.kay i{background:#d23b30;box-shadow:0 0 0 calc(var(--v,0)*7px) rgba(210,59,48,.28)}#sesKay .sz{flex:1;min-width:0;line-height:1.15}#sesKay time{display:block;font-variant-numeric:tabular-nums}#sesKay span{display:block;font-weight:600;font-size:.76rem;white-space:nowrap}#sesKay span:empty{display:none}" +
       "#sesKay button{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;height:44px;min-width:44px;padding:0 14px 0 10px;border:2px solid #245e4a;border-radius:14px;background:#fff;color:#245e4a;font:inherit;font-size:.96rem;white-space:nowrap;cursor:pointer;box-shadow:0 2px 0 rgba(36,94,74,.45)}#sesKay button:active{transform:translateY(2px);box-shadow:none}:root[data-theme=dark] #sesKay button{border-color:#d9ad3f;background:#22332a;color:#f3e3b5}#sesKay.dur .du{background:#245e4a!important;color:#fff!important}#sesKay .bi{background:#c9a24a!important;border-color:#a9802a!important;color:#1d2a24!important;box-shadow:0 2px 0 rgba(120,86,20,.55)}#sesKay.ac button{opacity:.5}#sesKay svg{flex:none}@media(max-width:339px){#sesKay button svg{display:none}#sesKay button{padding:0 10px}}" +
       "#sesKay .yz{max-width:560px;box-sizing:border-box;margin:0 auto;padding:9px 16px 3px;font-weight:600;font-size:.88rem;text-align:center}" +
-      "#sesKay .ec{display:inline-flex!important;height:38px!important;margin:4px 0 2px 6px;padding:0 13px!important;vertical-align:middle}.skP .esk{margin-top:10px!important}.skP .es{list-style:none;margin:0 0 10px;padding:0}.skP .es li{display:flex;gap:7px;margin:0 0 8px}.skP .es button{min-height:58px;border:1.5px solid #d9ad3f;border-radius:14px;background:var(--dB);color:var(--dY);cursor:pointer;font:700 1rem/1.3 system-ui,sans-serif}.skP .es [data-a]{flex:1;min-width:0;padding:8px 13px;text-align:left}.skP .es small{display:block;margin-top:2px;font-weight:600;font-size:.84rem;opacity:.85}.skP .es .si{flex:0 0 58px;display:grid;place-items:center;padding:0}@media print{#sesKay{display:none}}" +
+      ".skP .esk{margin-top:10px!important}.skP .es{list-style:none;margin:0 0 10px;padding:0}.skP .es li{display:flex;gap:7px;margin:0 0 8px}.skP .es button{min-height:58px;border:1.5px solid #d9ad3f;border-radius:14px;background:var(--dB);color:var(--dY);cursor:pointer;font:700 1rem/1.3 system-ui,sans-serif}.skP .es [data-a]{flex:1;min-width:0;padding:8px 13px;text-align:left}.skP .es small{display:block;margin-top:2px;font-weight:600;font-size:.84rem;opacity:.85}.skP .es .si{flex:0 0 58px;display:grid;place-items:center;padding:0}@media print{#sesKay{display:none}}" +
       "#skIp{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:31;box-sizing:border-box;width:max-content;max-width:calc(100vw - 32px);padding:12px 16px;border-radius:16px;background:#fbf0d6;color:#245e4a;border:1.5px solid #d9ad3f;font:600 .95rem/1.35 system-ui,sans-serif;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.28)}" +
       ".skP .kutu{position:relative;font-family:system-ui,sans-serif;border-top:2px solid #d9ad3f}.skP h3{margin:4px 44px 12px;font-weight:800;text-align:center}.skP p{margin:0 4px 10px;line-height:1.45;text-align:center}.skP .kp{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:42px;height:42px;padding:0;border:1.5px solid var(--line);border-radius:50%;background:var(--card);color:inherit;cursor:pointer}.skP .kp svg{width:18px;height:18px}.skP audio{display:none}" +
       ".skP .md{display:grid;place-items:center;width:68px;height:68px;margin:6px auto 12px;border:2px solid #d9ad3f;border-radius:50%;background:var(--dB);color:var(--dY)}.skP .md svg{width:32px;height:32px}" +
@@ -489,6 +486,6 @@
     if (window.HPSes && destek) HPSes.al().addEventListener("play", function () { if (durum === "kay") duraklat("Sesli okuma başladı, kaydınız duraklatıldı."); });
   }
   addEventListener("pagehide", function () { if (durum === "kay") duraklat(); });
-  window.HPSesKayit = { sor: post, kim: BEN, sade: destek ? sade : null, yan: yan, goster: goster, bas: bas, kay: function () { return durum === "kay"; }, alt: function () { return altB; }, acik: function () { return !!durum || gidiyor || !!(window.HPEzber && HPEzber.acik()); } };
+  window.HPSesKayit = { sor: post, kim: BEN, sade: destek ? sade : null, yan: yan, goster: goster, bas: bas, kay: function () { return durum === "kay"; }, alt: function () { return altB; }, eskiler: function () { if (!durum) eskiler(); }, eskiVar: function () { return !durum && kacEski() > 0; }, acik: function () { return !!durum || gidiyor || !!(window.HPEzber && HPEzber.acik()); } };
   if (document.getElementById("okKon")) kur(); else document.addEventListener("DOMContentLoaded", kur);
 })();
