@@ -4,14 +4,14 @@
    Not ya da puan yoktur: program yanılabilir, "program şurada uyardı" denir. Çok okuyan kötü görünmesin diye sayı sayfa başınadır (SAYFA: bir mushaf sayfasındaki ortalama kelime).
    Haftalar yalnız aynı modun okuyuşlarıyla ölçülür; modların dikkat ettiği yerler farklıdır. "Yanlış uyarı" denenler sayılmaz.
    Düzelen yer: uyarı çıkan kelime, aynı modda sonraki bir okuyuşta yeniden okunmuş ve aynı cinsten uyarı çıkmamışsa.
-   hp_okuyus_rapor: [{ i: kayıt, z: an, m: "k" kontrol | "h" hafız | "e" ezber | "s" sade, k: okuyan, ad: kitap, y: yer, a, b: sayfalar, sn, n: kelime, us: okuyuş ("s" seri; Kontrol modunda yazılmamışsa tertil), u: açılacak adres,
+   hp_okuyus_rapor: [{ i: kayıt, z: an, m: "k" kontrol | "h" hafız | "e" ezber | "s" sade, k: okuyan, ad: kitap, y: yer, a, b: sayfalar, sn, n: kelime, us: okuyuş ("t" tertil, "s" seri, "m" tecvidsiz; Kontrol modunun eski raporlarında yoktur, usK), u: açılacak adres,
      kp: { ayet: [ilk, son okunan kelime] }, h: [[bölüm 1-4 (0 hatırlatma), tür, harf, "ayet/kelime", kelimenin yazısı, "" | "y" yanlış uyarı | "d" sonradan doğru okundu]] }], eskiden yeniye, en çok EN.
    HPRapor: { ekle(rapor), isaret(i, yer, bölüm, durum), sil(i), var(i), say(), goster(i), ac(): Okuyuşum } */
 (function () {
   "use strict";
   if (window.HPRapor) return;
   var AD = "hp_okuyus_rapor", EN = 200, SAYFA = 128, GUN = 864e5;
-  var MOD = { k: "Kontrol modu", h: "Hafız modu", e: "Ezber modu", s: "Sade kayıt" }, MODK = { k: "Kontrol", ks: "Kontrol, seri", h: "Hafız", e: "Ezber" }, US = { t: "Tertil", s: "Seri (hadr)", m: "Tecvidsiz" };
+  var MOD = { k: "Kontrol modu", h: "Hafız modu", e: "Ezber modu", s: "Sade kayıt" }, MODK = { kt: "Kontrol, tertil", ks: "Kontrol, seri", km: "Kontrol, tecvidsiz", h: "Hafız", e: "Ezber" }, US = { t: "Tertil", s: "Seri (hadr)", m: "Tecvidsiz" };
   var HRF = { "ء": "Hemze", "ب": "Be", "ت": "Te", "ث": "Peltek se (ث)", "ج": "Cim", "ح": "Ha (ح)", "خ": "Hı (خ)", "د": "Dal", "ذ": "Zel (ذ)", "ر": "Ra", "ز": "Ze (ز)", "س": "Sin (س)", "ش": "Şın", "ص": "Sad (ص)", "ض": "Dad (ض)", "ط": "Tı (ط)", "ظ": "Zı (ظ)", "ع": "Ayn (ع)", "غ": "Gayn (غ)", "ف": "Fe", "ق": "Kaf (ق)", "ك": "Kef (ك)", "ل": "Lâm", "م": "Mim", "ن": "Nun", "ه": "He (ه)", "و": "Vav", "ي": "Ye" };
   var TUR = { hareke: "Harekeler", "harf-": "Yutulan harfler", "hareke-": "Yutulan harekeler", "harf+": "Fazladan okunanlar", "hareke+": "Fazladan okunanlar", fazla: "Fazladan okunanlar", atla: "Atlanan kelimeler", yanlis: "Yanlış okunan kelimeler", hatir: "Hatırlatılan yerler", sedde: "Şeddeler", "sedde+": "Şeddeler", kisa: "Kısa kalan uzatmalar", med: "Kısa kalan uzatmalar", uzun: "Fazla uzatılanlar", gunne: "Gunne", ihfa: "İhfa", iklab: "İklab", idgam: "İdgam", kalkale: "Kalkale" };
   /* raporun satırları: [ad, renk, hangi uyarılar, hep görünür mü]; renkler Kontrol modunun başlıklarıyla aynı */
@@ -58,10 +58,12 @@
 
   /* ---------- hesap ---------- */
   function tecvid() { return al("hp_okuyus_tecvid") === "1"; }
-  function uyari(r) { return r.h.filter(function (h) { return h[5] !== "y" && (r.m !== "k" || h[0] !== 4 || tecvid()); }); }   /* Kontrol modunda tecvid kapalıysa orada olduğu gibi sayılmaz */
+  function usK(r) { return r.us || (r.m === "k" ? tecvid() ? "t" : "m" : ""); }
+  function tecK(r) { return r.m !== "k" || usK(r) === "t"; }   /* Kontrol modunda tecvid yalnız tertilde sayılır */
+  function uyari(r) { return r.h.filter(function (h) { return h[5] !== "y" && (h[0] !== 4 || tecK(r)); }); }
   function yerSay(H) { var Y = {}; H.forEach(function (h) { Y[h[3]] = 1; }); return Object.keys(Y).length; }
   function sf(r) { return r.n / SAYFA; }
-  function grup(r) { return r.m + (r.us || "") + "|" + r.ad; }
+  function grup(r) { return r.m + usK(r) + "|" + r.ad; }
   function cins(h) { return h[1] === "harf" && HRF[h[2]] ? HRF[h[2]] : TUR[h[1]] || (h[1] === "harf" ? "Değişen harfler" : "Öbür yerler"); }
   /* → { r.i: o okuyuşta düzelen uyarılar }, acik: hâlâ düzelmemiş olanlar [uyarı, rapor] */
   function duzelen(L) {
@@ -97,14 +99,14 @@
   }
   function sayilar(S) { return '<div class="sy">' + S.filter(Boolean).map(function (s) { return "<span><b>" + s[0] + "</b>" + s[1] + "</span>"; }).join("") + "</div>"; }
   function bolumler(r, H) {
-    var B = (r.m === "k" ? BOLK : BOLH).map(function (b) { var X = H.filter(b[2]); return { ad: b[0], r: b[1], n: yerSay(X), X: X, hep: b[3], kapali: r.m === "k" && b[1] === 4 && (r.us === "s" || !tecvid()) }; }).filter(function (b) { return b.hep || b.n; }), en = Math.max.apply(null, B.map(function (b) { return b.n; }).concat(4));
+    var B = (r.m === "k" ? BOLK : BOLH).map(function (b) { var X = H.filter(b[2]); return { ad: b[0], r: b[1], n: yerSay(X), X: X, hep: b[3], kapali: r.m === "k" && b[1] === 4 && !tecK(r) }; }).filter(function (b) { return !b.kapali && (b.hep || b.n); }), en = Math.max.apply(null, B.map(function (b) { return b.n; }).concat(4));
     return '<ul class="bl">' + B.map(function (b) { return '<li class="r' + b.r + '"><div><span>' + b.ad + "</span><b>" + (b.kapali ? "kapalı" : b.n || "yok") + "</b></div>" + (b.n ? '<i style="width:' + Math.max(4, 100 * b.n / en) + '%"></i><small>' + topla(b.X).map(function (t) { return esc(t.ad) + " " + t.n; }).join(" · ") + "</small>" : "") + "</li>"; }).join("") + "</ul>";
   }
 
   /* ---------- bir okuyuşun raporu ---------- */
-  function onceki(r, L) { var n = 0, s = 0; L.filter(function (x) { return x.m === r.m && (x.us || "") === (r.us || "") && x.z < r.z && x.n >= 20; }).slice(-5).forEach(function (x) { n += yerSay(uyari(x)); s += sf(x); }); return s >= .5 ? n / s : null; }
+  function onceki(r, L) { var n = 0, s = 0; L.filter(function (x) { return x.m === r.m && usK(x) === usK(r) && x.z < r.z && x.n >= 20; }).slice(-5).forEach(function (x) { n += yerSay(uyari(x)); s += sf(x); }); return s >= .5 ? n / s : null; }
   function paylasim(r, H) {
-    var B = (r.m === "k" ? BOLK : BOLH).filter(function (b) { return r.m !== "k" || b[1] !== 4 || tecvid() && r.us !== "s"; }).map(function (b) { return [b[0], yerSay(H.filter(b[2])), b[3]]; }).filter(function (b) { return b[2] || b[1]; }), T = topla(H).filter(function (t) { return t.n > 1; }).slice(0, 3);
+    var B = (r.m === "k" ? BOLK : BOLH).filter(function (b) { return b[1] !== 4 || tecK(r); }).map(function (b) { return [b[0], yerSay(H.filter(b[2])), b[3]]; }).filter(function (b) { return b[2] || b[1]; }), T = topla(H).filter(function (t) { return t.n > 1; }).slice(0, 3);
     return "Okuyuş raporum\n" + (r.ad ? r.ad + ", " : "") + baslik(r) + "\n" + gun(r.z, 1).replace(/^(Bugün|Dün)$/, new Date(r.z).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" })) + " · " + MOD[r.m] + (r.us ? ", " + US[r.us] : "") + "\nSüre: " + sure(r.sn) + (r.n ? ", " + r.n + " kelime" : "") + (r.m === "s" ? "" : "\nProgramın uyardığı yerler: " + (yerSay(H) || "yok") + (H.length ? "\n" + B.map(function (b) { return b[0] + ": " + (b[1] || "yok"); }).join(", ") : "") + (T.length ? "\nEn çok: " + T.map(function (t) { return t.ad + " (" + t.n + ")"; }).join(", ") : "") + "\n(Dinleyen bir yapay zekâdır, yanılabilir.)");
   }
   function goster(i, biten) {
@@ -142,11 +144,11 @@
     var soz = !on ? sAd + " sayfa başına " + sayi(son.v) + " uyarı. Okudukça haftalar burada yan yana görünecek." : Math.abs(son.v - on.v) < .15 ? sAd + " " + oAd + "yla aynı: sayfa başına " + sayi(son.v) + "." : son.v < on.v ? sAd + " sayfa başına " + sayi(on.v) + " uyarıdan " + sayi(son.v) + " uyarıya indi." : sAd + " sayfa başına " + sayi(son.v) + " uyarı, " + oAd.replace(/hafta$/, "haftada").replace(/haftası$/, "haftasında") + " " + sayi(on.v) + ". Yeni yerler okurken artması tabiîdir.";
     return "<h4>Haftadan haftaya</h4><p class='ac'>" + soz + '</p><div class="gr" role="img" aria-label="Sayfa başına uyarı: ' + D.map(function (x) { return ad(x.h) + " haftası " + sayi(x.v); }).join(", ") + '">' + S.map(function (x) { return "<div>" + (x.v == null ? "<b></b>" : "<b>" + sayi(x.v) + '</b><i style="height:' + Math.max(3, Math.round(88 * x.v / en)) + 'px"></i>') + "<small>" + (x.h === b ? "bu hafta" : ad(x.h)) + "</small></div>"; }).join("") + '</div><p class="sm">Sayfa başına uyarı. Kısa kalınca iyidir.</p>';
   }
-  function sek(r) { return r.m === "k" && r.us === "s" ? "ks" : r.m; }   /* Kontrol modunda seri okuyuş ağır okuyuşla karışmaz: ölçüsü başka (1.1.2027) */
+  function sek(r) { return r.m === "k" ? "k" + usK(r) : r.m; }   /* Kontrol modunun üç okuyuşu birbirine karışmaz: ölçüsü başka (1.1.2027) */
   function ac() {
     var mod = "", kac = 10, p = perde("Okuyuşum", ""), ic = p.querySelector(".ic");
     function ciz() {
-      var L = benim(), M = ["k", "ks", "h", "e"].filter(function (m) { return L.some(function (r) { return sek(r) === m; }); }), b = hafta(Date.now()), B = L.filter(function (r) { return r.z >= b; });
+      var L = benim(), M = ["kt", "ks", "km", "h", "e"].filter(function (m) { return L.some(function (r) { return sek(r) === m; }); }), b = hafta(Date.now()), B = L.filter(function (r) { return r.z >= b; });
       if (!L.length) { ic.innerHTML = '<div class="bs"><p><b>Henüz rapor yok.</b></p><p>Kur\'an okurken ekrana dokunup alttaki mikrofona basın; Kontrol, Hafız ya da Ezber modunda okuyun. Bitince raporunuz kendiliğinden burada toplanır.</p></div><p class="al">' + GIZ + "</p>"; return; }
       if (M.indexOf(mod) < 0) { var s = function (m) { return L.filter(function (r) { return sek(r) === m; }).length; }; mod = M.slice().sort(function (x, y) { return s(y) - s(x); })[0] || ""; }
       var X = L.filter(function (r) { return sek(r) === mod; }), Z = duzelen(X), ay = Date.now() - 30 * GUN, AC = Z.acik.filter(function (x) { return x.r.z >= ay; }), C = topla(AC).filter(function (t) { return t.n > 1; }).slice(0, 3), DZ = []; X.forEach(function (r) { if (r.z >= ay) DZ = DZ.concat(Z.D[r.i]); });
@@ -156,7 +158,7 @@
         (mod ? cizgi(X, mod) : "") +
         (C.length ? "<h4>Biraz daha çalışılacak yerler</h4><ul class='ck'>" + C.map(function (t) { return "<li><div><span>" + esc(t.ad) + "</span><b>" + t.n + " yerde</b></div>" + kelimeler(t.W, 5) + "</li>"; }).join("") + "</ul>" : "") +
         (dn ? '<h4>Düzelttikleriniz</h4><p class="iy">Son 30 günde uyarı çıkan ' + dn + " yeri sonradan düzgün okudunuz.</p>" + kelimeler(DW, 8) : "") +
-        '<h4>Önceki okuyuşlar</h4><ul class="ls">' + R.slice(0, kac).map(function (r) { var n = yerSay(uyari(r)); return '<li><button type="button" data-r="' + esc(r.i) + '"><span><b>' + esc(baslik(r)) + "</b><small>" + gun(r.z) + " " + saat(r.z) + " · " + MOD[r.m] + (sek(r) === "ks" ? ", Seri (hadr)" : "") + " · " + sure(r.sn) + "</small></span><em>" + (r.m === "s" ? "" : n ? n + "<small>uyarı</small>" : "✓") + "</em></button></li>"; }).join("") + "</ul>" +
+        '<h4>Önceki okuyuşlar</h4><ul class="ls">' + R.slice(0, kac).map(function (r) { var n = yerSay(uyari(r)); return '<li><button type="button" data-r="' + esc(r.i) + '"><span><b>' + esc(baslik(r)) + "</b><small>" + gun(r.z) + " " + saat(r.z) + " · " + MOD[r.m] + (r.m === "k" ? ", " + US[usK(r)] : "") + " · " + sure(r.sn) + "</small></span><em>" + (r.m === "s" ? "" : n ? n + "<small>uyarı</small>" : "✓") + "</em></button></li>"; }).join("") + "</ul>" +
         (R.length > kac ? '<button type="button" class="an iki" data-i="cok">Daha eskiler (' + (R.length - kac) + ")</button>" : "") + '<p class="al">' + (M.length ? NOT + " Program geliştikçe sayılar az değişebilir. " : "") + GIZ + '</p><button type="button" class="sl" data-i="hepsil">Bütün raporları sil</button>';
     }
     ciz(); ic.addEventListener("click", function (e) {
@@ -178,7 +180,7 @@
       ".rpP ul{list-style:none;margin:0;padding:0}.rpP .bl li{margin:0 0 12px}.rpP .bl div,.rpP .ck div:first-child{display:flex;justify-content:space-between;gap:10px;font-weight:700}.rpP .bl i{display:block;height:8px;margin:5px 0 4px;border-radius:0 4px 4px 0;background:var(--r)}.rpP .bl small{display:block;color:var(--soft);font-size:.9rem;font-weight:500}.rpP .r1{--r:#b3190d}.rpP .r2{--r:#1455b3}.rpP .r3{--r:#9a4d00}.rpP .r4{--r:#7a1fa0}.rpP .r5{--r:#0a6b4c}:root[data-theme=dark] .rpP .r1{--r:#ff9d8f}:root[data-theme=dark] .rpP .r2{--r:#93c2ff}:root[data-theme=dark] .rpP .r3{--r:#ffb964}:root[data-theme=dark] .rpP .r4{--r:#dfaaf7}:root[data-theme=dark] .rpP .r5{--r:#7fdcb5}" +
       ".rpP .ck li{padding:9px 0;border-top:1px solid var(--rc)}.rpP .ck li:first-child{border-top:0;padding-top:0}.rpP .kl{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;margin:0 0 4px}.rpP .kl b,.rpP .wl b{font:400 1.55rem/1.75 RpYazi,serif}.rpP .kl i{font-style:normal;color:var(--soft);font-size:.92rem}.rpP details{margin:18px 0 0}.rpP summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer}.rpP summary::after{content:'▾';margin-left:8px}.rpP details[open] summary::after{content:'▴'}.rpP .wl li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:4px 0;border-top:1px solid var(--rc)}.rpP .wl b{flex:none;order:2}.rpP .wl span{font-size:.94rem}" +
       ".rpP .gr{display:flex;align-items:flex-end;gap:2px;margin:6px 0 0;border-bottom:0}.rpP .gr div{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}.rpP .gr b{font-size:.92rem;font-weight:700}.rpP .gr i{display:block;width:min(24px,70%);margin-top:3px;border-radius:4px 4px 0 0;background:#2c7a52}:root[data-theme=dark] .rpP .gr i{background:#7fc79e}.rpP .gr small{align-self:stretch;box-sizing:content-box;min-height:2.4em;padding-top:5px;border-top:1px solid var(--rc);text-align:center;font-size:.76rem;line-height:1.2;color:var(--soft)}.rpP .sm{color:var(--soft);font-size:.88rem}" +
-      ".rpP .sg{display:flex;gap:6px;margin:16px 0 0}.rpP .sg button{flex:1 1 0;min-height:46px;border:1.5px solid #d9ad3f;border-radius:14px;background:transparent;color:inherit;font:700 .98rem system-ui,sans-serif;cursor:pointer}.rpP .sg [aria-pressed=true]{background:#245e4a;color:#fff}:root[data-theme=dark] .rpP .sg [aria-pressed=true]{background:#ffd766;color:#12211a}" +
+      ".rpP .sg{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 0}.rpP .sg button{flex:1 1 30%;min-height:46px;border:1.5px solid #d9ad3f;border-radius:14px;background:transparent;color:inherit;font:700 .98rem system-ui,sans-serif;cursor:pointer}.rpP .sg [aria-pressed=true]{background:#245e4a;color:#fff}:root[data-theme=dark] .rpP .sg [aria-pressed=true]{background:#ffd766;color:#12211a}" +
       ".rpP .ls li{border-top:1px solid var(--rc)}.rpP .ls li:first-child{border-top:0}.rpP .ls button{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:8px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.rpP .ls span{flex:1;min-width:0}.rpP .ls b{display:block;font-weight:700;font-size:1.04rem;line-height:1.3}.rpP .ls small{display:block;color:var(--soft);font-size:.88rem;font-weight:500}.rpP .ls em{flex:none;min-width:46px;text-align:center;font-style:normal;font-weight:800;font-size:1.15rem;line-height:1.1}.rpP .ls em small{font-size:.78rem}" +
       ".rpP .an{display:block;width:100%;min-height:52px;margin:22px 0 0;padding:6px 12px;border:2px solid #d9ad3f;border-radius:16px;background:#c9a24a;color:#1d2a24;font:800 1.05rem/1.2 system-ui,sans-serif;cursor:pointer}.rpP .an.iki{margin-top:8px;background:transparent;color:inherit;min-height:48px;font-size:1rem}.rpP .ds{display:flex;gap:8px;margin:10px 0 0}.rpP .ds button{flex:1 1 0;min-height:48px;padding:4px;border:1.5px solid #d9ad3f;border-radius:14px;background:transparent;color:inherit;font:700 1rem/1.2 system-ui,sans-serif;cursor:pointer}.rpP .nt{margin:8px 0 0;font-weight:600}.rpP .nt:empty{display:none}.rpP .al{margin:18px 0 0;color:var(--soft);font-size:.88rem}.rpP .sl{display:block;min-height:44px;margin:8px 0 0;padding:0;border:0;background:none;color:inherit;font:600 .94rem system-ui,sans-serif;text-decoration:underline;cursor:pointer}.rpP .bs{padding:20px 0}";
     document.head.appendChild(s);

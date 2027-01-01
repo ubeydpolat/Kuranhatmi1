@@ -4,10 +4,10 @@
    Kontrol modu (30.12.2026, kullanıcı istedi): okurken dinler. Gelen: { canli: 1, p: ses kapısı } başla · { ayc: sayfaların ayetleri } · { dur: 1 } bırak.
    Kapıdan: 16 kHz ses parçaları (seskayit-mp3.js, kaydın kendisiyle aynı saat) · { son: 1 } kayıt duraklatıldı.
    Giden: { cn: { k: { "2:17/3": [bölümler] } okunan kelimeler ve hataları, h: { "2:17/3": [hatalar] }, a, b: ilk ve son ayet, g: kaç saniye geride } }.
-   Kayıt durunca { kis: o ana dek kesinleşen kısmın sonucu }: ekran son nefesi beklemeden açılır, { son } gelince tamamlanır (01.01.2027, kullanıcı sonucun çabuk çıkmasını istedi).
+   Kayıt durunca { kis: ekrandaki işaretlerin sonucu }: ekran son nefesi beklemeden açılır, { son } gelince tamamlanır (01.01.2027, kullanıcı sonucun çabuk çıkmasını istedi).
    Biten nefesler (KB) saklanır; kayıt bitince asıl kontrol { x, ay, on: 1 } onları yeniden dinlemez, onun için hemen çıkar. */
-importScripts("ort.js?v=1", "cekirdek.js?v=20270101k4");
-var C = self.HPOkuyus, otr = null, SUR = "20270101k4";   /* SUR: okuyus.js, isci.js ve cekirdek.js aynı sürüm olmalı; değişiklik yeni açılmışken birinin eskisi gelebiliyor */
+importScripts("ort.js?v=1", "cekirdek.js?v=20270101k5");
+var C = self.HPOkuyus, otr = null, SUR = "20270101k5";   /* SUR: okuyus.js, isci.js ve cekirdek.js aynı sürüm olmalı; değişiklik yeni açılmışken birinin eskisi gelebiliyor */
 function bitir(z, O) { yeniYr = null; YR.forEach(function (y) { y.kapat(); }); YR = [];   /* bellek boşalsın */ if (O && !(z.uyum >= .6)) z.duy = O.map(function (p) { return p.d.map(function (y) { return y[0]; }).join(""); }).join(" ").slice(0, 160); postMessage({ son: z, s: C.S === SUR ? SUR : "" }); }
 function al(ad, boy, bas, pay) {   /* büyük dosyalar bir kez iner, telefonda durur */
   var kap = self.caches ? caches.open("hp-okuyus").catch(function () { return null; }) : Promise.resolve(null);
@@ -69,7 +69,7 @@ function bul(p) { return KB.filter(function (k) { return !!k.bitisik === !!p.bit
 /* n0: "Devam et"te önceki kaydın boyu; yeni ses onun arkasına yazılır. ayni: aynı kaydın dinlenmiş nefesleri burada duruyor, sonuçta yeniden dinlenmez */
 function canliAc(kapi, n0, ayni) {
   n0 = n0 || 0; KB = n0 && ayni ? KB.filter(function (k) { return k.b <= n0; }) : []; KB.forEach(function (k) { k.es = 1; k.yer = -1; k.bek = 0; });
-  var c = cn = { x: new Float32Array(16000 * 60 + n0), n0: Math.ceil(n0 / 160) * 160, n: n0, ay: [], son: n0, kes: n0, yer: -1, onb: n0, hiz: 400, ara: 0, is: false, kel: {} };
+  var c = cn = { x: new Float32Array(16000 * 60 + n0), n0: Math.ceil(n0 / 160) * 160, n: n0, ay: [], son: n0, kes: n0, yer: -1, onb: n0, hiz: 400, ara: 0, is: false, kel: {}, sz: {} };   /* sz: ekrandaki kelimeler ve tam hataları */
   if (kapi) kapiTak(c, kapi);
 }
 function kapiTak(c, kapi) {
@@ -83,12 +83,12 @@ function kapiTak(c, kapi) {
 /* dinleme sürerken gelen ses sırada bekler; önce hepsi alınsın, sonra dinlensin: yoksa her seferinde eski yerden dinlenir, işaretler geride kalır (30.12.2026) */
 var bek = 0;
 function sonra(c) { clearTimeout(bek); bek = setTimeout(function () { dongu(c); }, 12); }
-/* baştan, ikinci dinlemesi de bitmiş nefeslerin kesin sonucu. Son iki kelime sonraki nefese bağlıdır, uyarısı yazılmaz */
+/* kayıt durunca ekranda o an duran işaretler sonuç olarak hemen verilir: kişi zaten görüyordur, beklemesin (01.01.2027: tek nefeste seri okuyunca kesinleşmiş nefes yoktu, yine bekliyordu).
+   Canlı işaretler ikinci dinlemeden geçmiştir; asıl kontrol arkada sürer, { son } gelince liste kesinleşir. Son iki kelime sonraki söze bağlıdır, uyarısı yazılmaz */
 function kisim(c) {
-  if (c.n0 || !c.ay.length) return; var m = KB.findIndex(function (k) { return !k.o; }), z, S, kur = function () { z = C.karsilastir(c.ay, KB.slice(0, m).map(function (k) { return k.o; })); S = KB.slice(0, m).map(function (k) { return C.supheli(z, k); }); };
-  if (m < 0) m = KB.length; if (!m) return; kur(); var e = S.findIndex(function (v, i) { return v && !KB[i].o2; }); if (e === 0) return; if (e > 0) { m = e; kur(); }
-  if (S.indexOf(true) >= 0) z = C.topla(C.dogrula(z, c.ay, KB.slice(0, m).map(function (k, i) { return S[i] && k.o2 || k.o; }))); if (!(z.uyum >= .6) || z.kelime.length < 6) return;
-  var U = {}; z.kelime.slice(-2).forEach(function (k) { U[k.v + "/" + k.i] = 1; }); z.hata = z.hata.filter(function (h) { return !U[h.v + "/" + h.i] && !(h.bag && U[h.v + "/" + (h.i + h.bag)]); });
+  if (!c || c.n0 || !c.ay.length) return; var z = { hata: [], kelime: [], uyum: 1 }, U = {};
+  c.ay.forEach(function (a) { for (var i = 0; i < a.k.length; i++) { var w = c.sz[a.v + "/" + i]; if (w) { z.kelime.push(w.k); z.hata = z.hata.concat(w.h); } } }); if (z.kelime.length < 6) return;
+  z.kelime.slice(-2).forEach(function (k) { U[k.v + "/" + k.i] = 1; }); z.hata = z.hata.filter(function (h) { return !U[h.v + "/" + h.i] && !(h.bag && U[h.v + "/" + (h.i + h.bag)]); });
   postMessage({ kis: z, s: C.S === SUR ? SUR : "" });
 }
 function yeniler(L) { return L.filter(function (k) { return !k.es; }); }
@@ -179,7 +179,7 @@ function bitti(s, c, P, y) {
   });
 }
 /* h: hataların harfleri (sayfada yalnız o harf renklenir) */
-function yolla(c, K, z) { var D = {}; z.hata.forEach(function (h) { var k = h.v + "/" + h.i; if (K[k] && K[k].indexOf(h.sv) >= 0) (D[k] = D[k] || []).push({ sv: h.sv, tur: h.tur, y: h.y, du: h.du, ol: h.ol, kat: h.kat, bag: h.bag, sonra: h.sonra }); }); postMessage({ cn: { k: K, h: D, a: z.kelime[0].v, b: z.kelime[z.kelime.length - 1].v, g: (c.n - c.son) / 16000 } }); }
+function yolla(c, K, z) { var D = {}; z.kelime.forEach(function (k) { var q = k.v + "/" + k.i; if (K[q]) c.sz[q] = { k: k, h: z.hata.filter(function (h) { return h.v === k.v && h.i === k.i && K[q].indexOf(h.sv) >= 0; }) }; }); z.hata.forEach(function (h) { var k = h.v + "/" + h.i; if (K[k] && K[k].indexOf(h.sv) >= 0) (D[k] = D[k] || []).push({ sv: h.sv, tur: h.tur, y: h.y, du: h.du, ol: h.ol, kat: h.kat, f: h.f, bag: h.bag, sonra: h.sonra }); }); postMessage({ cn: { k: K, h: D, a: z.kelime[0].v, b: z.kelime[z.kelime.length - 1].v, g: (c.n - c.son) / 16000 } }); }
 /* son nefesler çevredeki ayetlerle; uymazsa yalnız sonuncusu bütün ayetlerle (başka yere geçilmiş) */
 function esle(c, O, yer) {
   var A = cevre(c, yer), z = C.karsilastir(A, O); if (z.uyum >= .6 && z.kelime.length) { z.A = A; z.O = O; return z; }
@@ -201,7 +201,7 @@ onmessage = function (e) {
   if (e.data.canlip) { if (cn) kapiTak(cn, e.data.canlip); return; }   /* mikrofon kesilip yeniden açıldı */
   if (e.data.ayc) { if (cn) { var v0 = cn.yer >= 0 ? cn.ay[cn.yer].v : ""; KB.forEach(function (k) { k.v0 = k.yer >= 0 ? cn.ay[k.yer].v : ""; }); cn.ay = e.data.ayc; cn.yer = v0 ? sirasi(cn, v0) : -1; KB.forEach(function (k) { k.yer = k.v0 ? sirasi(cn, k.v0) : -1; }); dongu(cn); } return; }
   if (e.data.dur) { cn = null; return; }
-  if (!x) return; cn = null; var on = e.data.on;   /* on: az önce kontrol modunda dinlenen kayıt */
+  if (!x) return; if (e.data.on) try { kisim(cn); } catch (h) {} cn = null; var on = e.data.on;   /* on: az önce kontrol modunda dinlenen kayıt */
   ac().then(function (s) {
     var L = C.parcala(x), top = L.length; if (!top) return postMessage({ hata: "ses" }); if (top > 2) yardimcilar();
     /* is(i, s): i. nefesi s dinleyicisiyle dinler. Nefesler dinleyicilere dağıtılır; sonda yardımcı gecikirse asıl dinleyici onunkini de dinler, hangisi önce biterse. var(i): zaten bitmiş ya da dinlenmekte olan */

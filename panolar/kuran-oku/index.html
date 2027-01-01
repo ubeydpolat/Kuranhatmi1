@@ -4319,7 +4319,7 @@ HPTon.uygula();
       if (window.HPArk) { m.style.overflow = "hidden"; HPArk.parca(m, sf ? r.left + 2 : 0, ust); }
     }
     function ortuleriYerlestir() {
-      var bas = bantBas(), ust = bas, H = ekB(), P = 2;
+      var bas = bantBas(), ust = bas, H = ekB(), P = 4;   /* P: renkli satırın zemini harf kutusundan 3 px taşar, ince çizgi kalmasın */
       var ilkTam = Infinity, sonTam = -Infinity, ustYarim = null, altYarim = null, altYarimT = Infinity, ustYarimB = -Infinity;
       [].forEach.call(document.querySelectorAll("#icerik " + BIRIM.split(", ").join(", #icerik ")), function (e) {
         /* sondaki kart (“✓ Okudum” düğmesi içinde) örtülmez: yarısı görünse de düğmesi görünür */
@@ -4334,7 +4334,7 @@ HPTon.uygula();
         }
       });
       ortuKoy(mUst, bas, ustYarim ? Math.min(ilkTam === Infinity ? ustYarimB : ilkTam - P, ustYarimB + P) : 0, ustYarim);
-      ortuKoy(mAlt, altYarim ? Math.max(sonTam === -Infinity ? altYarimT : sonTam + P, altYarimT - P) : 0, H, altYarim);
+      ortuKoy(mAlt, altYarim ? Math.max(sonTam === -Infinity ? altYarimT : sonTam + P, altYarimT - P) : 0, H + 8, altYarim);   /* +8: kayıt şeridinin altına kadar, arada harf ucu görünmesin */
     }
     var ortuIs = 0;
     function ortuIste() { if (!ortuIs) ortuIs = requestAnimationFrame(function () { ortuIs = 0; ortuleriYerlestir(); }); }
@@ -4548,16 +4548,16 @@ HPTon.uygula();
 <script src="../oku/takip.js?v=20261231a"></script>
 <script src="../oku/aile.js?v=20261231a"></script>
 <script src="../oku/silsor.js?v=20261231u"></script>
-<script src="../oku/okumamod.js?v=20270101k4"></script>
+<script src="../oku/okumamod.js?v=20270101k5"></script>
 <script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20270101u";document.body.appendChild(tls)}}catch(e){}</script>
 <script src="../oku/bildirim.js?v=20270101x"></script>
-<script src="../oku/rapor.js?v=20270101k4"></script>
+<script src="../oku/rapor.js?v=20270101k5"></script>
 <script src="dinle.js?v=20270101h"></script>
 <script src="takip.js?v=20261231d"></script>
 <script src="../oku/sinif.js?v=20261231a"></script>
-<script src="../oku/ezber.js?v=20270101k4"></script>
+<script src="../oku/ezber.js?v=20270101k5"></script>
 <script src="../oku/ezberle.js?v=20270101r"></script>
-<script src="../oku/seskayit.js?v=20270101k4"></script>
+<script src="../oku/seskayit.js?v=20270101k5"></script>
 <script src="../oku/guncel.js?v=20270101r"></script>
 </body>
 </html>
