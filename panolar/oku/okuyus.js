@@ -906,12 +906,12 @@
       if (!dol) yaz(d.cn.g > 25 ? "Telefon biraz geriden dinliyor (" + Math.round(d.cn.g) + " sn)" : "Dinliyorum"); konBak(d.cn.k, E, d.cn.t); boya();
     }; }
     /* okurken son yanlışın doğrusu büyük görünür, okuyan geriden alıp düzeltebilsin (kullanıcı istedi, 01.01.2027). Ses çalmaz (mikrofona karışır); emin olunmayan, çok geride kalmış yanlışta çıkmaz. hp_okuyus_kutu: "0" istemeyen (ezber.js: kareler) */
-    var kon = null, KT = {}, ke = null, sonO = 0, OYN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12.500-7.500z"/></svg>', KES = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 5.500h13v13h-13z"/></svg>';   /* KT: kelimede ayrı okuyuşlarda kaç kez yanılındı { n, t }; ke: hocanın sesi */
+    var kon = null, KT = {}, ke = null, sonO = 0, OYN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12.500-7.500z"/></svg>', KES = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 5.500h13v13h-13z"/></svg>';   /* KT: kelimede yanlışın en son okunduğu an { t }; ke: hocanın sesi */
     function gorunen(k) { return (D[k] || []).filter(function (h) { return acik(h.sv) && !h.em && !/^(fazla|belirsiz)$/.test(h.tur) && (W[k] || []).indexOf(h.sv) >= 0; }).sort(function (a, b) { return a.sv - b.sv; }); }
     function sirada(k) { var x = k.split("/"), n = 0, i; for (i = 0; i < AY.length && AY[i].v !== x[0]; i++) n += AY[i].k.length; return n + +x[1]; }
     function konKapat(bit) { if (!kon) return; konSus(!bit); clearTimeout(kon.z); kon.e.remove(); kon = null; if (!bag) { secili = ""; if (cer) { cer.remove(); cer = null; } } }
     function konYer() { if (!kon) return; var r = kelime(kon.k); kutuYer(kon, r && r.getBoundingClientRect(), u.offsetHeight); }
-    /* aynı yerde ikinci kez yanılınca "Hocadan dinle": kayıt duraklar, hoca kelimeyi okur, kayıt sürer (kullanıcı karttan "Evet", 01.01.2027). Kaynağın yazılması kullanım şartı */
+    /* "Hocadan dinle" okurken kendiliğinden çıkmaz, yalnız renkli kelimeye dokununca gelir (kullanıcı istedi, 01.01.2027: "gereksiz yere açılıyor"; önce ikinci yanılmada çıkıyordu). Kayıt duraklar, hoca kelimeyi okur, kayıt sürer. Kaynağın yazılması kullanım şartı */
     function konHoca() {
       var x = kon.k.split("/"), a = SY[x[0]]; if (kon.hc || !o.bekle || !hocaVar(a)) return; hoca(a).catch(function () {}); var b = kon.hc = document.createElement("button"), s = document.createElement("small"); b.type = "button"; b.innerHTML = OYN; b.setAttribute("aria-label", "Hocadan dinle"); s.textContent = kon.kay = a.dua && !a.of ? "Nur Penceresi" : HOCALAR[HI][1].replace(/ \(.*/, "") + " · Quran Foundation";
       kon.e.appendChild(b); kon.e.appendChild(s); b.onclick = function (e) { e.stopPropagation(); if (kon.cal) { konSus(true); return; } konCal(a, +x[1]); };
@@ -935,13 +935,13 @@
     function konAc(k, L, el) {   /* el: okuyan renkli kelimeye dokundu; ilerleyince de kapanmaz, titremez, hoca düğmesi hemen gelir */
       var x = k.split("/"), a = SY[x[0]], w = a && a.y.split(" ").filter(function (w) { return HARF.test(w); })[+x[1]]; if (!w) return; konKapat(); var e = document.createElement("div"); e.id = "kmKon"; e.setAttribute("role", "status"); e.innerHTML = '<b aria-hidden="true"></b><p></p><i></i>';
       ["touchstart", "touchmove", "touchend", "pointerdown"].forEach(function (t) { e.addEventListener(t, function (o) { o.stopPropagation(); }, { passive: true }); }); e.addEventListener("click", function (o) { o.stopPropagation(); konKapat(); boya(); });   /* dokununca kapanır */
-      document.body.appendChild(e); kon = { k: k, e: e, w: w, z: setTimeout(function () { konKapat(); boya(); }, 15000) }; kon.el = el; kon.s = el ? 0 : sonO; konYaz(L[0]); if (el || KT[k] && KT[k].n > 1) konHoca(); secili = k; tekH = null; konYer();
+      document.body.appendChild(e); kon = { k: k, e: e, w: w, z: setTimeout(function () { konKapat(); boya(); }, 15000) }; kon.el = el; kon.s = el ? 0 : sonO; konYaz(L[0]); if (el) konHoca(); secili = k; tekH = null; konYer();
       if (!el && navigator.vibrate && al("titresim") !== "0") try { navigator.vibrate(20); } catch (x) {}
     }
     /* K: yeni dinlenen kelimeler, E: öncekilerde görünen yanlışlar, T: okundukları an. Okuyan dönmeyip üç kelime daha okursa kutu kapanır, rengi sayfada kalır, dokununca yeniden açılır; bir satırdan (8 kelime) geride kalmış yanlışta hiç çıkmaz (kullanıcı istedi, 01.01.2027). sonO: okunan son kelimenin sırası */
     function konBak(K, E, T) {
       var L = Object.keys(K).sort(function (a, b) { return sirada(a) - sirada(b); }), YN = {}; if (!L.length) return; var son = L[L.length - 1], uzak = function (k) { return sirada(son) - sirada(k) > 8; }; sonO = sirada(son);
-      L.forEach(function (k) { var t = T && T[k], q = KT[k]; if (t == null || !gorunen(k).length) return; if (!q) KT[k] = { n: 1, t: t }; else if (Math.abs(q.t - t) > .5) { q.n++; q.t = t; YN[k] = 1; } });
+      L.forEach(function (k) { var t = T && T[k], q = KT[k]; if (t == null || !gorunen(k).length) return; if (!q) KT[k] = { t: t }; else if (Math.abs(q.t - t) > .5) { q.t = t; YN[k] = 1; } });
       if (al("hp_okuyus_kutu") === "0" || !boyar || kon && kon.cal) return;
       var Y = L.filter(function (k) { return gorunen(k).length && (!E[k] || YN[k]) && !uzak(k); }).pop(); if (!Y && kon && !kon.el && !K[kon.k] && (uzak(kon.k) || sonO - kon.s >= 3)) konKapat();
 var g = kon && K[kon.k] && !kon.ok ? gorunen(kon.k) : null;
