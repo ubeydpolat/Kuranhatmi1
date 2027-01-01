@@ -1,6 +1,7 @@
 /* Hatim Panoları – okuma uygulaması: kitap açılış efekti (2027-01-01, kullanıcı istedi: dokunulan kitap ya da okuma yeri büyüyerek açılsın).
    Dokunulan yerden o kitabın kapağı büyüyerek ortaya gelir, kapak açılır, sayfa ekranı kaplarken yapraklar çevrilir ve
-   son yaprağın altından okunacak yer çıkar (yaprak çevrilmesini de kullanıcı istedi; yapraklarda yazı yerine yalnız çizgi vardır).
+   son yaprağın altından okunacak yer çıkar (yaprak çevrilmesini de kullanıcı istedi; yapraklar uygulamadaki sayfaların resmidir, zemini saydam: ikon/yaprak,
+   üreten araç proje klasöründe acilis-efekti/arac).
    Ana ekran ile okuma sayfası ayrı sayfalardır: efekt ana ekranda başlar, sayfa değişirken kaldığı andan okuma sayfasında sürer
    (sessionStorage hp_acilis). Okuma sayfası efekti beklemez, arkasında yüklenir; yükleme ekranı da görünmemiş olur.
    - Ana ekranda yüklenir (kitap.js'ten önce) ve kuran-oku ile risale-oku'nun başında.
@@ -9,25 +10,28 @@
    - Kendiliğinden yönlenmede (bildirim, link) çıkmaz: yalnız ekrana dokunulup sayfa açılınca. */
 window.HPAcilis = (function () {
   "use strict";
-  var R = document.documentElement, K = "hp_acilis", SURE = 620, YAP = 14, YBAS = 300, YARA = 95, YSUR = 380, ANA = /\/oku\/(index\.html)?$/.test(location.pathname), SS = null, kok = null, dok = null;
+  var R = document.documentElement, K = "hp_acilis", SURE = 620, YAP = 6, YBAS = 300, YARA = 95, YSUR = 380, TUR = YAP * YARA, ANA = /\/oku\/(index\.html)?$/.test(location.pathname), SS = null, kok = null, dok = null;
   var TABAN = (function () { try { return new URL("../", document.currentScript.src).href; } catch (e) { return ""; } })();
   try { SS = sessionStorage; } catch (e) {}
   var al = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   function acik() { var v = al("hp_acilis_efekt"); return v ? v === "1" : al("hp_gecis") !== "duz"; }
   function olur() { return !!(SS && TABAN && R.animate && acik() && !matchMedia("(prefers-reduced-motion: reduce)").matches); }
-  /* okuma sayfasının kâğıt rengi (HPTon "sayfa" renkleri, kuran-oku ve risale-oku) */
+  /* seçili tonda okuma sayfasının [kâğıt rengi, gece eki, satır şeridi]; renkler kuran-oku ve risale-oku'daki HPTon ile aynıdır, orada değişirse burada da değiştirilir.
+     Eskitme kâğıtta dokusu da gelir, Kur'an'da o tonda şerit yoktur (arka.js) */
   function kagit() {
-    var k = R.getAttribute("data-theme") === "dark", L = k ? ["#1d4538", "#22324a", "#1a1a1a", "#31271c"] : ["#FFF7EE", "#FFFFFF", "#EEF5EC", "#F3E7CF", "#DFCAA3"];
-    return [L[+(al(k ? "hp_ton_k" : "hp_ton_g") || (k ? 1 : 0))] || L[0], k ? "rgba(255,255,255,.11)" : "rgba(95,62,20,.15)"];
+    var k = R.getAttribute("data-theme") === "dark", L = k ? [["#1d4538", "#295343"], ["#22324a", "#2F405A"], ["#1a1a1a", "#282828"], ["#31271c", "#423526"]] :
+      [["#FFF7EE", "#FCE8CF"], ["#FFFFFF", "#F0F2EE"], ["#EEF5EC", "#DBEAD4"], ["#F3E7CF", "#E8D5B0"], ["#DFCAA3 url(" + TABAN + "ikon/kagit-eskitme.webp) center/cover", ""]];
+    var t = L[+(al(k ? "hp_ton_k" : "hp_ton_g") || (k ? 1 : 0))] || L[k ? 1 : 0]; return [t[0], k ? "-g" : "", t[1]];
   }
-  /* adres → kitabın kapağı, adı, kapağın sağdan mı açıldığı */
+  /* adres → kitabın kapağı, yaprakları, kapağın sağdan mı açıldığı */
   function kitap(u) {
     var x; try { x = new URL(u, location.href); } catch (e) { return null; }
     var m = x.href.indexOf(TABAN) === 0 && /^(kuran-oku|risale-oku)\/(index\.html)?$/.exec(x.pathname.slice(new URL(TABAN).pathname.length)), q = x.searchParams; if (!m) return null;
-    if (m[1] === "risale-oku") { var k = (q.get("k") || "").replace(/[^a-z]/g, ""); return k ? { r: "risale-oku/kapak/" + k + ".webp", ad: "Risale-i Nur", sag: /^os/.test(k), z: "#8e1b22", ris: 1 } : null; }
-    var t = q.has("hz") ? ["hizb", "Hizbü'l-Hakaik", "#7d1712"] : q.has("hk") ? ["hizbk", "Hizbü'l-Kur'an", "#7d1712"] : q.has("ts") ? ["tesbihat", "Namaz Tesbihatı", "#7d1712"] : ["kuran", "Kur'an-ı Kerîm", "#1c3b38"];
-    return { r: "ikon/kitap-" + t[0] + ".webp", ad: t[1], sag: true, z: t[2] };
+    if (m[1] === "risale-oku") { var k = (q.get("k") || "").replace(/[^a-z]/g, ""); return k ? { r: "risale-oku/kapak/" + k + ".webp", sag: /^os/.test(k), y: /^os/.test(k) ? "osm" : "latin", z: "#8e1b22", ris: 1 } : null; }
+    var t = q.has("hz") ? ["hizb", "#7d1712"] : q.has("hk") ? ["hizbk", "#7d1712"] : q.has("ts") ? ["tesbihat", "#7d1712"] : ["kuran", "#1c3b38"];
+    return { r: "ikon/kitap-" + t[0] + ".webp", sag: true, y: t[0] === "hizbk" ? "kuran" : t[0], z: t[1] };
   }
+  function yapAd(y, n, g) { return "ikon/yaprak/" + y + "-" + n + g + ".webp"; }
   function yaz(e, t) { var d = document.createElement("div"); d.textContent = t; d.style.cssText = e; return d; }
 
   /* v: { k: kitap(), q: [sol, üst, en, boy] başlangıç yeri, t: başladığı an }; gecen: kaçıncı andan sürecek */
@@ -35,12 +39,11 @@ window.HPAcilis = (function () {
     var W = innerWidth, H = innerHeight, c = kagit(), o = document.createElement("div"), s = v.k.sag ? 1 : -1, TUM = "position:absolute;inset:0;";
     o.className = "hpAcilis"; o.setAttribute("aria-hidden", "true");
     o.style.cssText = "position:fixed;left:0;top:0;width:" + W + "px;height:" + H + "px;z-index:2147483000;overflow:hidden;pointer-events:none;perspective:1600px";
-    var zem = yaz(TUM + "background:" + c[0], ""), kit = yaz(TUM + "transform-origin:0 0;transform-style:preserve-3d", ""), say = yaprak();
-    /* çerçeve, satır yerine çizgiler, cildin gölgesi */
-    function yaprak() {
-      var y = yaz(TUM + "transform-origin:" + (v.k.sag ? "100%" : "0") + " 50%;background:" + c[0], "");
-      y.appendChild(yaz("position:absolute;inset:14px;border:2px solid #b8892d;border-radius:10px;box-shadow:inset 0 0 0 5px " + c[0] + ",inset 0 0 0 6px rgba(184,137,45,.55)", ""));
-      y.appendChild(yaz("position:absolute;inset:48px 40px;background:repeating-linear-gradient(180deg," + c[1] + " 0 9px,transparent 9px 38px)", ""));
+    var zem = yaz(TUM + "background:" + c[0], ""), kit = yaz(TUM + "transform-origin:0 0;transform-style:preserve-3d", ""), say = yaprak(1);
+    function yaprak(n) {
+      var y = yaz(TUM + "overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform-origin:" + (v.k.sag ? "100%" : "0") + " 50%;background:" + c[0], ""), r = new Image();
+      if (c[2] && !v.k.ris) { var m = "url(" + TABAN + yapAd(v.k.y, n, "-s") + ") 0 0/100% auto no-repeat"; y.appendChild(yaz(TUM + "background:" + c[2] + ";-webkit-mask:" + m + ";mask:" + m, "")); }   /* satır şeridi temanın renginde */
+      r.decoding = "sync"; r.alt = ""; r.onerror = function () { r.remove(); }; r.src = TABAN + yapAd(v.k.y, n, c[1]); r.style.cssText = "position:absolute;left:0;top:0;width:100%;max-width:none;height:auto"; y.appendChild(r);
       y.appendChild(yaz(TUM + "background:linear-gradient(" + (v.k.sag ? 270 : 90) + "deg,rgba(60,35,5,.28),rgba(60,35,5,0) 16%,rgba(60,35,5,0) 90%,rgba(60,35,5,.16))", ""));
       return y;
     }
@@ -50,7 +53,7 @@ window.HPAcilis = (function () {
     im.style.cssText = "position:absolute;max-width:none;" + (v.k.ris ? "left:-3%;top:-3.5%;width:110%;height:110%" : "left:0;top:0;width:100%;height:100%");
     im.onerror = function () { im.remove(); }; on.style.overflow = "hidden"; on.appendChild(im);
     kap.appendChild(arka); kap.appendChild(on); say.style.boxShadow = "0 0 30px rgba(0,0,0,.35)"; kit.appendChild(say);   /* gölge yalnız tabanda: üst üste binince kararıyor */
-    var Y = []; for (var i = YAP - 1; i >= 0; i--) kit.appendChild(Y[i] = yaprak());   /* ilk çevrilecek en üstte */
+    var Y = []; for (var i = YAP - 1; i >= 0; i--) kit.appendChild(Y[i] = yaprak(i % 2 ? 1 : 2));   /* ilk çevrilecek en üstte */
     kit.appendChild(kap);
     o.appendChild(zem); o.appendChild(kit); R.appendChild(o);
     /* ortadaki kitabın boyu */
@@ -61,13 +64,13 @@ window.HPAcilis = (function () {
       kap.animate([{ transform: "translateZ(8px) rotateY(0deg)" }, { transform: "translateZ(8px) rotateY(0deg)", offset: .3, easing: "cubic-bezier(.45,0,.4,1)" }, { transform: "translateZ(8px) rotateY(" + s * 176 + "deg)", offset: .84 }, { transform: "translateZ(8px) rotateY(" + s * 176 + "deg)" }], { duration: SURE, fill: "both" })
     ];
     an.push(o.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 75, fill: "both" }));   /* kitabın kendisine verilmez: saydamlık derinliği düzleştirir */
-    Y.forEach(function (y, i) { an.push(cevir(y, s, (YAP - i) * .5, YSUR, YBAS + i * YARA)); });
+    /* yapraklar sırayla çevrilir; çevrilen en alta dönüp yeniden sıraya girer, sayfa hazır olana dek sürer (6 yaprak yeter, telefon yorulmaz) */
+    Y.forEach(function (y, i) {
+      y.style.transform = "translateZ(" + (YAP - i + 1) * .5 + "px)"; var o1 = YSUR / TUR, ust = "translateZ(4px) rotateY(";
+      an.push(y.animate([{ transform: ust + "0deg)", easing: "cubic-bezier(.45,.05,.5,.95)" }, { transform: ust + s * 176 + "deg)", offset: o1, easing: "linear" }, { transform: "translateZ(0) rotateY(0deg)", offset: o1 }, { transform: "translateZ(.45px) rotateY(0deg)" }], { duration: TUR, delay: YBAS + i * YARA, iterations: Infinity }));
+    });
     if (gecen) an.forEach(function (a) { a.currentTime = gecen; });
     return { o: o, an: an[1], zem: zem, say: say, Y: Y, ya: an.slice(4), s: s };
-  }
-  /* yaprağı cilt kenarından çevirir */
-  function cevir(y, s, z, ms, bek) {
-    return y.animate([{ transform: "translateZ(" + z + "px) rotateY(0deg)" }, { transform: "translateZ(" + z + "px) rotateY(" + s * 176 + "deg)" }], { duration: ms, delay: bek, fill: "both", easing: "cubic-bezier(.45,.05,.5,.95)" });
   }
   function kaldir() { if (kok) { kok.o.remove(); kok = null; } }
 
@@ -101,9 +104,13 @@ window.HPAcilis = (function () {
       if (kok !== bu) { clearInterval(z); return; }
       if (g < 3000 && !(+bu.an.currentTime >= SURE && (hazir || g > 2000))) return;   /* gecikirse yükleme yazısı görünsün */
       clearInterval(z);
-      /* çevrilmeye başlamamış yapraklar kalkar, en alttaki çevrilir: altından okunacak yer çıkar */
-      bu.Y.forEach(function (y, i) { if (+bu.ya[i].currentTime <= YBAS + i * YARA) y.remove(); });
-      bu.zem.remove(); cevir(bu.say, bu.s, 0, 460, 60).onfinish = function () { if (kok === bu) kaldir(); };
+      /* sırada bekleyen yapraklar kalkar, çevrilmekte olanlar tamamlanır, en alttaki de çevrilir: altından okunacak yer çıkar */
+      bu.Y.forEach(function (y, i) {
+        var t = bu.ya[i].currentTime - YBAS - i * YARA; if (t < 0 || t % TUR >= YSUR - 20) { y.remove(); return; }
+        bu.ya[i].effect.updateTiming({ iterations: Math.floor(t / TUR) + (YSUR - 1) / TUR, fill: "forwards" });
+      });
+      bu.zem.remove();
+      bu.say.animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(" + bu.s * 176 + "deg)" }], { duration: 460, delay: 60, fill: "both", easing: "cubic-bezier(.45,.05,.5,.95)" }).onfinish = function () { if (kok === bu) kaldir(); };
     }, 40);
   }
 
@@ -115,8 +122,8 @@ window.HPAcilis = (function () {
     } else addEventListener("click", function (e) { var a = !e.defaultPrevented && e.target.closest && e.target.closest("a[href]"); if (a && !a.target) basla(a.href); });   /* eski iPhone */
     /* kapaklar hazır beklesin: dokununca resimsiz kapak görünmesin */
     addEventListener("load", function () { setTimeout(function () {
-      if (!olur()) return; var L = ["ikon/kitap-kuran.webp", "ikon/kitap-hizb.webp"];
-      try { var x = JSON.parse(al("rk_serbest_sonyer") || "null"); if (x && /^[a-z]+$/.test(x.kod)) L.push("risale-oku/kapak/" + x.kod + ".webp"); } catch (e) {}
+      if (!olur()) return; var g = kagit()[1], L = ["ikon/kitap-kuran.webp", "ikon/kitap-hizb.webp", yapAd("kuran", 1, g), yapAd("kuran", 2, g), yapAd("kuran", 1, "-s"), yapAd("kuran", 2, "-s")];
+      try { var x = JSON.parse(al("rk_serbest_sonyer") || "null"); if (x && /^[a-z]+$/.test(x.kod)) { var y = /^os/.test(x.kod) ? "osm" : "latin"; L.push("risale-oku/kapak/" + x.kod + ".webp", yapAd(y, 1, g), yapAd(y, 2, g)); } } catch (e) {}
       L.forEach(function (r) { new Image().src = TABAN + r; });
     }, 1500); });
   } else surdur();
