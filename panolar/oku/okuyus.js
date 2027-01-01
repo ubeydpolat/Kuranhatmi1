@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20270101zl", SS = "20270101zg", VS = "20261229b", VA = "20270101a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270101zm", SS = "20270101zg", VS = "20261229b", VA = "20270101a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
@@ -485,7 +485,7 @@
     /* son nefes dinlenirken ekran açıktır (sonuc.kis); asıl sonuç gelince anlatma bitince, açık kelime kapanmadan yerine konur */
     var tamZ = 0;
     function kaydet(z) { z.us = z.us || OKUS; suz(z); if (z.uyum >= .6 && z.kelime.length) { if (o.devam) tasi(o.devam, KIM, z); gidisYaz(KIM, z); sakla(KIM, z); raporla(z); if (o.devam && window.HPRapor && o.devam.kim !== KIM) HPRapor.sil(o.devam.kim); } }
-    function erken(z) { if (!o.on || bitti || !AY || !AY.length || (o.kes || []).length || o.devam || sonuc && !sonuc.kis) return; z.kis = 1; koyZ(z); }
+    function erken(z) { if (!o.on || bitti || !AY || !AY.length || (o.kes || []).length || o.devam || sonuc && !sonuc.kis) return; var on = sakla(KIM); if (!on || on.gec) sakla(KIM, Object.assign({}, z, { us: OKUS, gec: 1 })); z.kis = 1; koyZ(z); }   /* son dinleyiş bitmeden uygulama kapanırsa dönüşte bu açılır, yeniden dinlenmez (kullanıcı bildirdi, 02.01.2027) */
     function koyZ(z) {
       var E = {}, ad = function (h) { return [h.v, h.i, h.sv, h.tur, h.y].join(); }; if (sonuc) (sonuc.ham || sonuc.hata).forEach(function (h) { E[ad(h)] = h; });
       z.ham = (z.ham || z.hata).map(function (h) { var q = E[ad(h)]; if (!q) return h; delete E[ad(h)]; return Object.assign(q, h); }); suz(z); var ilk = !sonuc; sonuc = z; clearInterval(tamZ); if (ilk) return goster();
@@ -498,7 +498,7 @@
     function basla(e, eski) {
       if (eski) {   /* sonuç var: yalnız ayetler açılır */
         ic.innerHTML = '<p class="oz" role="status">Önceki kontrolün sonucu açılıyor…</p>';
-        AYT().then(function (A) { if (bitti) return; AY = A; if (!AY.length) { olmadi("Bu sayfada okunacak yazı bulunamadı."); return; } sonuc = suz(eski); goster(); }).catch(function () { if (!bitti) { olmadi("Sayfa açılamadı. İnternet bağlantınızı denetleyip yeniden deneyin."); ic.querySelector(".an").onclick = function () { basla(null, eski); }; } });
+        AYT().then(function (A) { if (bitti) return; AY = A; if (!AY.length) { olmadi("Bu sayfada okunacak yazı bulunamadı."); return; } if (eski.gec) { delete eski.gec; kaydet(eski); } sonuc = suz(eski); goster(); }).catch(function () { if (!bitti) { olmadi("Sayfa açılamadı. İnternet bağlantınızı denetleyip yeniden deneyin."); ic.querySelector(".an").onclick = function () { basla(null, eski); }; } });
         return;
       }
       ic.innerHTML = '<p class="oz" role="status">Hazırlanıyor…</p><div class="cb"><i></i></div><p class="sa">Ses, siz göndermedikçe telefonunuzdan çıkmaz.</p>';
@@ -925,7 +925,7 @@
       [d.cn.a, d.cn.b].forEach(function (v) { var a = SY[v]; if (!a) return; ilkS = ilkS ? Math.min(ilkS, a.p) : a.p; sonS = Math.max(sonS, a.p); });
       if (!dol) yaz(d.cn.g > 25 ? "Telefon biraz geriden dinliyor (" + Math.round(d.cn.g) + " sn)" : "Dinliyorum"); konBak(d.cn.k, E, d.cn.t); boya();
     }; }
-    /* okurken son yanlışın doğrusu büyük görünür, okuyan geriden alıp düzeltebilsin (kullanıcı istedi, 01.01.2027). Ses çalmaz (mikrofona karışır); emin olunmayan, çok geride kalmış yanlışta çıkmaz. hp_okuyus_kutu: "0" istemeyen (ezber.js: kareler) */
+    /* okurken son yanlışın doğrusu büyük görünür, okuyan geriden alıp düzeltebilsin (kullanıcı istedi, 01.01.2027). Ses çalmaz (mikrofona karışır); emin olunmayan, çok geride kalmış yanlışta çıkmaz. Hep çıkar; kapatma kutucuğu kaldırıldı (kullanıcı istedi, 02.01.2027) */
     var kon = null, KT = {}, ke = null, sonO = 0, OYN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12.500-7.500z"/></svg>', KES = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 5.500h13v13h-13z"/></svg>';   /* KT: kelimede yanlışın en son okunduğu an { t }; ke: hocanın sesi */
     function gorunen(k) { return (D[k] || []).filter(function (h) { return acik(h.sv) && !h.em && !/^(fazla|belirsiz)$/.test(h.tur) && (W[k] || []).indexOf(h.sv) >= 0; }).sort(function (a, b) { return a.sv - b.sv; }); }
     function sirada(k) { var x = k.split("/"), n = 0, i; for (i = 0; i < AY.length && AY[i].v !== x[0]; i++) n += AY[i].k.length; return n + +x[1]; }
@@ -962,7 +962,7 @@
     function konBak(K, E, T) {
       var L = Object.keys(K).sort(function (a, b) { return sirada(a) - sirada(b); }), YN = {}; if (!L.length) return; var son = L[L.length - 1], uzak = function (k) { return sirada(son) - sirada(k) > 8; }; sonO = sirada(son);
       L.forEach(function (k) { var t = T && T[k], q = KT[k]; if (t == null || !gorunen(k).length) return; if (!q) KT[k] = { t: t }; else if (Math.abs(q.t - t) > .5) { q.t = t; YN[k] = 1; } });
-      if (al("hp_okuyus_kutu") === "0" || !boyar || kon && kon.cal) return;
+      if (!boyar || kon && kon.cal) return;
       var Y = L.filter(function (k) { return gorunen(k).length && (!E[k] || YN[k]) && !uzak(k); }).pop(); if (!Y && kon && !kon.el && !K[kon.k] && (uzak(kon.k) || sonO - kon.s >= 3)) konKapat();
 var g = kon && K[kon.k] && !kon.ok ? gorunen(kon.k) : null;
       if (Y) konAc(Y, gorunen(Y)); else if (g && g.length) { if (g[0].sv + g[0].tur + g[0].y !== kon.im) konYaz(g[0]); }
