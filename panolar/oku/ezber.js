@@ -20,7 +20,7 @@
   function yerMi(no) { if (EV) { evHaz(); return !!evN[no]; } return no % 1 === 0 && no % 1000 >= 1; }
   function yerAd(no) { return (EV || koAyet).ad(no); }
   function kaynak() { var L = EV ? EV.yerler() : [{ v: 1 }], a = L.some(function (u) { return u.v; }), n = EV && EV.ses; return a && n ? "Husarî, Nur Penceresi" : a ? "Husarî (quran.com)" : n ? "Nur Penceresi" : ""; }
-  var KOK = new URL("./", document.currentScript.src).href, V = "20270101n4", OV = "20270101n4", kok = document.documentElement;
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270101s1", OV = "20270101s1", kok = document.documentElement;
   var al = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var destek = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioContext && window.AudioWorkletNode && window.Worker && window.CSS && CSS.highlights && window.Highlight);
   var simd = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };
@@ -342,8 +342,8 @@
   function raporla(z) {
     var R = window.HPRapor, K = Object.keys(z.oku), P = [], H = [], w = function (k) { var x = k.split("/"), a = z.SY[x[0]]; return a && a.W ? a.W[+x[1]] || "" : ""; }; if (!R || K.length < 5) return;
     K.concat(z.sira.map(function (y) { return y.k; })).forEach(function (k) { var a = z.SY[k.split("/")[0]]; if (a) P.push(a.p); });
-    var koy1 = function (k, L) { L.forEach(function (h) { if (h.tur !== "belirsiz") H.push([h.sv, h.tur, String(h.ol || h.du || "").replace(/ں/g, "ن").replace(/۾/g, "م").charAt(0), k, w(k), ""]); }); };
-    z.sira.forEach(function (y) { if (y.tur === "harf" && y.H) koy1(y.k, y.H); else H.push([y.tur === "hatir" ? 0 : 1, y.tur, "", y.k, w(y.k), ""]); });
+    var koy1 = function (k, L) { L.forEach(function (h) { if (h.tur !== "belirsiz") H.push([h.sv, h.tur, String(h.ol || h.du || "").replace(/ں/g, "ن").replace(/۾/g, "م").charAt(0), k, w(k), "", "", ekl(h, k)]); }); }, ekl = function (h, k) { var x = k.split("/"), a = z.SY[x[0]]; try { return a && a.W && O.rapEk ? O.rapEk(Object.assign({}, h, { v: x[0], i: +x[1] }), a, a.W) : 0; } catch (e) { return 0; } };
+    z.sira.forEach(function (y) { if (y.tur === "harf" && y.H) koy1(y.k, y.H); else H.push([y.tur === "hatir" ? 0 : 1, y.tur, "", y.k, w(y.k), "", "", ekl({ tur: y.tur }, y.k)]); });
     Object.keys(z.T).forEach(function (k) { if (!z.yan[k]) koy1(k, z.T[k]); });
     var U = {}; K.forEach(function (k) { U[k] = 1; }); z.sira.forEach(function (y) { U[y.k] = 1; });
     z.rp = R.ekle({ i: "h" + z.kim, m: z.em ? "e" : "h", us: z.us, a: Math.min.apply(null, P), b: Math.max.apply(null, P), sn: z.gs || 0, kel: Object.keys(U).map(function (k) { return k.split("/"); }), h: H });

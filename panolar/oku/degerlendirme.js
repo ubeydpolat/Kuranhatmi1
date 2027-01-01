@@ -44,6 +44,9 @@
     az: "Önceki okuyuşlarınıza göre daha az uyarı çıktı, ilerliyorsunuz.",
     ayni: "Önceki okuyuşlarınızla aynı seviyede.",
     fazla: "Önceki okuyuşlarınızdan biraz fazla uyarı çıktı. Yeni yerler okurken bu tabiidir.",
+    "u-t": "Tertil okuyuşuna göre bakıldı.",
+    "u-s": "Seri okuyuşa göre bakıldı.",
+    "u-m": "Tecvidsiz okuyuşa göre bakıldı.",
     duzel: "Daha önce takıldığınız bazı yerleri bu defa düzgün okudunuz.",
     son: "Program yanılabilir, imkân buldukça bir hocaya da okuyun. Allah kabul etsin."
   };
@@ -58,9 +61,10 @@
     for (k in CINS) { M["c-" + CINS[k][0]] = CINS[k][1]; M["d-" + CINS[k][0]] = CINS[k][2]; }
     return M;
   }
-  /* b: { kel: kelime, sf: sayfa, n: uyarı çıkan yer, mod: "k"|"h"|"e", seri, temel, harf, uzat, ezber, hatir: o bölümün yer sayısı, T: [{ ad, harf, n }] çoktan aza, bu, on: sayfa başına şimdi / önceki (yoksa null), dy: düzelen yer } → [[kayıt, yazı]] */
+  /* b: { kel: kelime, sf: sayfa, n: uyarı çıkan yer, mod: "k"|"h"|"e", us: hangi okuyuşa göre (yalnız Kontrol modu: "t"|"s"|"m"), seri: uzatma ölçüsü gevşek mi, temel, harf, uzat, ezber, hatir: o bölümün yer sayısı, T: [{ ad, harf, n }] çoktan aza, bu, on: sayfa başına şimdi / önceki (yoksa null), dy: düzelen yer } → [[kayıt, yazı]] */
   function cumleler(b) {
     var C = metinler(), L = [], ek = function (k) { if (C[k]) L.push(["g/" + k, C[k]]); }, v = b.n / Math.max(b.sf, .5), T = b.T.filter(function (t) { return t.n > 1 && (t.harf ? HRF[t.harf] : CINS[t.ad]); }), g = function (t, i) { return t.harf ? (i ? "j" : "h") + Object.keys(HRF).indexOf(t.harf) : (i ? "d-" : "c-") + CINS[t.ad][0]; };
+    if (b.us) ek("u-" + b.us);
     if (!b.n) ek("temiz");
     else {
       ek(v <= 2 ? "iyi" : v <= 6 ? "orta" : "zor"); ek(b.n > 40 ? "cok" : "n" + b.n);
