@@ -81,8 +81,8 @@
     }
     var h = t.cer * K; t.zemin.style.height = h.toFixed(1) + "px"; t.zemin.style.transform = "translateY(" + (t.y - h / 2).toFixed(1) + "px)"; t.zemin.style.opacity = (t.L.length ? t.o * Math.max(0, Math.min(1, 1 + t.c)) : 0).toFixed(3);
   };
-  Teker.prototype.yaklas = function (dt, hizli) {
-    var t = this, n = sakin ? 1 : 1 - Math.exp(-dt / (hizli ? 32 : 80)), m = sakin ? 1 : 1 - Math.exp(-dt / 80), f = t.h - t.c;
+  Teker.prototype.yaklas = function (dt, kad) {
+    var t = this, n = sakin || !kad ? 1 : 1 - Math.exp(-dt / (kad > 1 ? 80 : 45)), m = sakin ? 1 : 1 - Math.exp(-dt / 80), f = t.h - t.c;
     if (Math.abs(f) > 3) t.c = t.h - (f > 0 ? 3 : -3);   /* uzağa atlayınca arada kalan isimler tek tek dönmesin */
     t.c += (t.h - t.c) * n; t.y += (t.hy - t.y) * m; t.k += (t.hk - t.k) * m; t.o += (t.ho - t.o) * m; t.ciz();
   };
@@ -119,8 +119,7 @@
     if (!D) { kare = 0; return; }
     var dt = Math.min(60, z - son || 16), k = kademe(); son = z;
     if (k !== D.kad) { D.kad = k; diz(k); }
-    A.yaklas(dt, !k);   /* hızlıyken isim doğrudan gelir */
-    B.yaklas(dt); C.yaklas(dt);
+    A.yaklas(dt, k); B.yaklas(dt, k || 1); C.yaklas(dt, 2);   /* hızlıyken ana bölüm kaymadan, doğrudan çerçevenin içine gelir */
     kare = requestAnimationFrame(don);
   }
   var BOS = [];
