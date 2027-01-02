@@ -1,4 +1,5 @@
-[{"t":"2027-01-02T12:23","y":"Okuyuşu düzelt: tekrarlanan yanlışa \"Doğru\" denmiyor, \"lekat\"ta dal gösteriliyor","git":"kuran-oku/?c=22&s=439&iz=serbest"},
+[{"t": "2027-01-02T12:46", "y": "Okuyuşu düzelt: hiç durmadan uzun okuyunca tepkinin kesilmesi düzeltildi, Rapor hemen çıkıyor", "git": "kuran-oku/?c=6&s=116&iz=serbest"},
+{"t":"2027-01-02T12:23","y":"Okuyuşu düzelt: tekrarlanan yanlışa \"Doğru\" denmiyor, \"lekat\"ta dal gösteriliyor","git":"kuran-oku/?c=22&s=439&iz=serbest"},
 {"t": "2027-01-02T12:00", "y": "Okuyuşu düzelt: aynı yanlış tekrar okununca \"Doğru\" denmez; \"litunzira\"nın başı okunmadan başlanınca da te yanlışı söylenir", "git": "kuran-oku/?iz=serbest"},
 {"t": "2027-01-02T12:00", "y": "Okuyuşu düzelt artık 40 dakikaya kadar dinliyor (10 dakikaydı); okurken güncelleme gelirse sonuç yine çıkıyor", "git": "kuran-oku/?iz=serbest"},
 {"t": "2027-01-02T11:44", "y": "Okuyuşu düzelt: cezimsiz okunan mimde \"Cezimli oku\" çıkar; geri dönünce ilerideki benzer yere geçmez; ilk harf ve son hareke yanlışları da görülür", "git": "kuran-oku/?iz=serbest"},
