@@ -50,6 +50,11 @@ function kurma(C) {
     hatali("yanlışı iki kez", [[...P(0, y), ...Y], [...Y, ...P(y + 1, m)]], y); hatali("doğrudan sonra yanlış", [P(0, y + 1), [...Y, ...P(y + 1, m)]], y);
     if (w[i].length > 5) hatali("kelime atlama", [[...P(0, i), ...P(i + 1, m)]], i, "atla");
   });
+  /* düzeltmek için geri dönmüş, ileride benzer bir söz var ("vallâhu yesmeu" ile "innallâhe semî'un"; 58:1, kullanıcı bildirdi, 02.01.2027): daha okunmamış yere geçmiş sayılmamalı, uyarı da çıkmamalı. [ayet, dönülen kelime, okunan son kelimeden sonraki, yeniden okunan kelime sayısı] */
+  [["58:1", 11, 14, 2], ["58:1", 11, 14, 3], ["12:62", 6, 12, 2], ["15:24", 1, 5, 2], ["21:100", 1, 4, 2], ["9:88", 8, 11, 3], ["34:9", 10, 15, 3], ["3:180", 6, 11, 3]].forEach(([v, i, j, m]) => [0, 1].forEach(ayri => {
+    const w = E[v].split("|"), on = w.slice(Math.max(0, i - 4), j).map(x => [x]), ek = w.slice(i, i + m).map(x => [x]), z = bak(C, v, ayri ? [on, ek] : [[...on, ...ek]]), K = z.kelime.filter(k => k.t0 != null && (k.v !== v || k.i > j || k.i === j && !/وو$|يي$/.test(w[j - 1]))), H = z.hata.filter(h => !h.em && h.tur !== "belirsiz" && h.tur !== "kisa");
+    say("geri dönünce ilerideki benzerine geçme", v, !K.length && !H.length, i + ": " + K.map(k => k.v + "/" + k.i).join(" ") + " " + H.map(ad).join(" | "));
+  }));
   /* nefes alıp vasıl hemzesiyle devam ("en-nâs, u'budû"; 2:21, 01.01.2027): uyarı yok; durmadan hemze katılırsa ("en-nâsu u'budû") var */
   AL.filter((v, i) => i % 9 === 0).forEach(v => {
     const w = E[v].split("|"), i = w.length < 4 || w.length > 25 || !w.every(Boolean) ? -1 : w.findIndex((x, j) => j && j < w.length - 2 && /[^َُِ][َُِ]$/.test(x) && /^[^َُِء]{2}/.test(w[j + 1]) && w[j + 1][0] !== w[j + 1][1]); if (i < 0) return;
