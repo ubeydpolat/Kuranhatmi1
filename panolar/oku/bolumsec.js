@@ -2,6 +2,7 @@
    Ayrı ayrı ittirilen üç sıra: üstte ana bölüm (söz, cüz, sûre), ortada bölüm içi (makam, hizip), altta sayfa. Üçü birbirine bağlıdır (01.01.2027, kullanıcı istedi):
    hangisi çevrilirse öbürleri oranın yerine gelir; bölüm içi ve sayfa sıraları bölümün sonunda durmaz, kitap boyunca sürer. Sayfa ancak "git" düğmesine ya da ortadaki sayfaya dokununca açılır.
    Risale (risale-oku) ile Kur'an (kuran-oku) ortak kullanır.
+   İki görünüşü vardır: topla çevrilen tekerlek (bolumtop.js, varsayılan) ve üç sıra (Ayarlar → Gezinme penceresi). Seçim, yazı, "Git" ve kitap sırası ikisinde de buradadır.
    HPSec.dugme(ac) → düğmeyi koyar; HPSec.goster() birkaç saniye gösterir, HPSec.gizle() saklar. ac: dokununca çağrılır.
    HPSec.ac({ B: [{ ad, kisa, im }], b, ver }) → pencere. B: en üstteki kitap sırası (harf sırasıyla), b: açılışta seçili olan (okunan kitap);
      on(sayfa, bölüm) → altta görünen ilk cümle (yazı ya da Promise; isteğe bağlı);
@@ -73,6 +74,8 @@
     k("bsecH", "linear-gradient(" + u + "," + v + " 16%," + rgb(F) + " 36%," + o + " 50%," + rgb(F) + " 64%," + v + " 84%," + u + ")");
     k("bsecG", "linear-gradient(" + rgb(karis(F, W, gece ? .2 : .6)) + "," + rgb(karis(F, W, gece ? .1 : .35)) + " 55%," + rgb(karis(F, gece ? B : [214, 176, 104], gece ? .1 : .3)) + ")"); k("bsecJ", rgb(karis(F, gece ? B : [110, 88, 40], .5))); k("bsecX", "linear-gradient(" + o + "," + v + ")");
     if (gece) k("bsecI", rgb(karis(Z, B, .5)));
+    /* toplu görünüşün tekerleği: üstü altı koyu, göstergeye doğru yumuşakça açılır, çerçevenin içi en açık (02.01.2027, kullanıcı istedi) */
+    return { gece: gece, g: (gece ? [karis(S, B, .72), karis(F, W, .05), karis(F, W, .42), karis(F, W, .9)] : [karis(F, [58, 44, 16], .86), karis(F, [122, 96, 44], .6), karis(F, [214, 186, 124], .35), karis(F, W, .88)]).map(rgb) };
   }
   /* Kemer: köşeleri koyu yeşil ve hafif desenli, kenarı altın; ardında çok silik bir ufuk. Enine ve boyuna serbest uzar */
   var KY = "M0 104C4 62 44 41 112 37Q118 37 122 32C146 15 176 14 195 6C214 14 244 15 268 32Q272 37 278 37C346 41 386 62 390 104";
@@ -180,10 +183,10 @@
   function ac(o) {
     var P = el("div", "perde bsecP"), K = el("div", "kutu"), U = el("div", "bsecU"), G = el("div", "bsecG"), O = el("button", "bsecO"), M = el("div", "bsecM"), k = 0, X = null, kit = o.b, sec = 0;
     K.setAttribute("role", "dialog"); K.setAttribute("aria-label", "Kitap, bölüm ve sayfa seç");
-    var ort = { sur: null, an: 0 }, OY = el("span"); O.appendChild(OY); boya1(P);
-    var A = new Sira("a", 54, function () { titre(18); B.tasi(ilkAlt(A.i)); sayfaya(ana()); yaz(); }, null, ort);
-    var B = new Sira("b", 54, function () { var x = B.L[B.i]; titre(A.tasi(x.u) ? 18 : 9); sayfaya(x); yaz(); }, null, ort);
-    var C = new Sira("c", 42, function () { titre(bolume()); yaz(); }, git, ort);
+    var ort = { sur: null, an: 0 }, OY = el("span"); O.appendChild(OY); var renk = boya1(P), TP = window.HPTop && HPTop.acik(), TT = null;
+    var A = TP ? HPTop.sira(el("div")) : new Sira("a", 54, function () { titre(18); B.tasi(ilkAlt(A.i)); sayfaya(ana()); yaz(); }, null, ort);
+    var B = TP ? HPTop.sira(el("div")) : new Sira("b", 54, function () { var x = B.L[B.i]; titre(A.tasi(x.u) ? 18 : 9); sayfaya(x); yaz(); }, null, ort);
+    var C = TP ? HPTop.sira(null) : new Sira("c", 42, function () { titre(bolume()); yaz(); }, git, ort);
     function ana() { return A.L[A.i]; }
     function bit(L, i) { return L[i].b || (i + 1 < L.length ? L[i + 1].a : Infinity); }
     /* bütün bölümlerin içi art arda; u: ait olduğu ana bölümün sırası. İlk alt bölümden önceki sayfalar ve alt bölümü olmayan bölüm, muhtevasının ilk sözleriyle (bas) durur; o yoksa "Başı" ya da kendi adı yazar */
@@ -212,15 +215,15 @@
     function onYaz() {
       var n = ++yn; clearTimeout(yz); Y.classList.add("bek"); B.k.classList.remove("acik"); if (!X || !X.on) { YP.textContent = ""; return; }
       yz = setTimeout(function () {
-        var s = C.L[C.i], x = B.L[B.i], k = function (t) {
+        var s = C.L[C.i], syf = TT && TT.sayfa(), x = syf ? null : B.L[B.i], k = function (t) {   /* syf: topla bölümün bir sayfasına gelindi, yazı o sayfanındır */
           if (n !== yn) return; t = t || ""; var duz = function (y) { return y.toLocaleLowerCase("tr").replace(/[^a-zçğıöşüâîû\u0620-\u064A]/g, ""); }, A1 = /[\u0600-\u06FF]/, LT = /[a-zçğıöşü]/i, ar = A1.test(t) && !LT.test(t);
-          var ad = x ? x.tam ? x.ad : x.ad.replace(/^.* · (?=[^·]+$)/, function (m) { return x.ad.length > 34 ? "" : m; }) : "", ic = x && x.ust && x.ust.bas, son = duz(ad);
+          var ad = x ? x.tam ? x.ad : x.ad.replace(/^.* · (?=[^·]+$)/, function (m) { return x.ad.length > 34 ? "" : m; }) : syf ? s.ad : "", ic = x && x.ust && x.ust.bas, son = duz(ad);
           if (ic || son.length > 12 && duz(t).indexOf(son) === 0) ad = "";   /* adı zaten yazının ilk sözleriyse iki kere yazılmaz */
           YP.textContent = ""; if (ad) { YP.appendChild(el("b", A1.test(ad) ? "ay" : "", ad)); if (t) YP.appendChild(d.createTextNode(ar && !A1.test(ad) ? " " : /[.:?!…]$/.test(ad) ? " " : ": ")); }
           if (t) YP.appendChild(ar && ad ? el("span", "ay", t) : d.createTextNode(t));
           YP.dir = ar ? "rtl" : "ltr"; Y.classList.toggle("ar", ar); Y.classList.remove("bek"); B.k.classList.toggle("acik", !!(ad || t)); B.bos.textContent = t || !X || !X.K.length ? "" : B.bos.textContent;
         };
-        try { Promise.resolve(s ? X.on(x ? C.L[Math.max(0, bul(C.L, (x.ust || x.asil || x).a))] : s, x ? x.ust || x.asil || x : bas(s)) : "").then(k, function () { k(""); }); } catch (e) { k(""); }
+        try { Promise.resolve(s ? X.on(x ? C.L[Math.max(0, bul(C.L, (x.ust || x.asil || x).a))] : s, x ? x.ust || x.asil || x : syf ? null : bas(s)) : "").then(k, function () { k(""); }); } catch (e) { k(""); }
       }, 160);
     }
     function git() {
@@ -231,14 +234,15 @@
     function liste(n, v) {   /* v'nin olduğu yerle açılır */
       k = n; ort.sur = null; ort.an = Date.now(); var L = X.K[k] ? X.K[k].L : [], H = altlar(L), j = Math.max(0, bul(H, v));
       A.bos.textContent = "Bu kitap bölümlere ayrılmamış"; B.bos.textContent = L.length ? "Alt bölümü yok" : "";
-      A.koy(L, H.length ? H[j].u : Math.max(0, bul(L, v))); B.koy(H, j); if (C.L !== X.S || !C.L.length) C.koy(X.S, Math.max(0, bul(X.S, v))); yaz();
+      A.koy(L, H.length ? H[j].u : Math.max(0, bul(L, v))); B.koy(H, j); if (C.L !== X.S || !C.L.length) C.koy(X.S, Math.max(0, bul(X.S, v))); if (TT) { TT.olc(); TT.yerles(); } yaz();
       [].forEach.call(M.children, function (b, i) { b.setAttribute("aria-pressed", i === k); });
     }
     function boy() {
       var yan = innerHeight <= 520, y;
-      VH = yan ? 104 : Math.round(Math.max(180, Math.min(320, innerHeight * .32))); IH = VH - (yan ? 39 : innerHeight <= 700 ? Math.round(VH * .07) + 69 : Math.round(VH * .1) + 87); EN = yan ? 92 : Math.max(104, Math.min(150, Math.round(Math.min(480, innerWidth) * .335)));
+      VH = yan ? 104 : TP ? Math.round(Math.max(148, Math.min(250, innerHeight * .265))) : Math.round(Math.max(180, Math.min(320, innerHeight * .32))); IH = VH - (yan ? 39 : innerHeight <= 700 ? Math.round(VH * .07) + 69 : Math.round(VH * .1) + 87); EN = yan ? 92 : Math.max(104, Math.min(150, Math.round(Math.min(480, innerWidth) * .335)));
       y = Math.min(1000, innerHeight) - VH - (yan ? 67 : innerHeight <= 700 ? 94 : 119);   /* üç sıraya kalan boy */
       V.style.height = VH + "px"; [].forEach.call(VL.children, function (b) { b.style.width = EN + "px"; var m = b.querySelector("img"); m.style.height = IH + "px"; if (/kapak\//.test(m.src)) m.style.marginBottom = -Math.round(IH * .055) + "px"; });   /* Risale kapaklarının altında boş pay var: rafa otursun */
+      if (TT) { TT.boy(yan ? Math.max(84, y) : y, yan); return; }
       var bh = yan ? Math.max(54, Math.min(108, y - 60)) : Math.round(Math.max(72, Math.min(132, y * .47 - 78))); B.boyla(bh);
       P.style.setProperty("--bsecN", Math.floor((bh + 6) / (yan ? 18 : 23))); P.style.setProperty("--bsecNa", Math.floor((bh + 6) / (yan ? 25 : 31)));
       [[A, .3, 30, 176], [B, .47, 50, 250], [C, .23, 28, 132]].forEach(function (x) { x[0].k.style.height = (yan ? Math.max(84, y) : Math.round(Math.max(x[0].h + x[2], Math.min(x[3], y * x[1])))) + "px"; });
@@ -276,7 +280,7 @@
     ["touchend", "touchcancel"].forEach(function (x) { VL.addEventListener(x, function () { el1 = false; vDur(); }, { passive: true }); });
     function kitapKoy(i) {
       var s = ++sec, x; kit = orta = i; etiket(i); V.classList.toggle("iki", !!(HF && HF.var(i))); if (HF) [].forEach.call(R.children, function (b, n) { b.setAttribute("aria-pressed", n === HF.i); b.disabled = !HF.var(i); }); x = o.ver(i);
-      if (x && x.then) { X = null; M.hidden = true; A.k.classList.remove("iki"); [A, B, C].forEach(function (t) { t.koy([], 0); t.bos.textContent = ""; }); yaz(); x.then(function (y) { if (s === sec && P.isConnected) koy(y); }); } else koy(x);
+      if (x && x.then) { X = null; M.hidden = true; A.k.classList.remove("iki"); [A, B, C].forEach(function (t) { t.koy([], 0); t.bos.textContent = ""; }); if (TT) { TT.olc(); TT.yerles(); } yaz(); x.then(function (y) { if (s === sec && P.isConnected) koy(y); }); } else koy(x);
     }
     VL.addEventListener("scroll", function () {
       if (!kare) kare = requestAnimationFrame(function () {
@@ -292,8 +296,12 @@
     }; R.appendChild(b); });
     V.appendChild(R);
     var KP = el("button", "bsecX"); KP.innerHTML = CARPI; KP.setAttribute("aria-label", "Kapat"); KP.onclick = function () { P.remove(); };
-    U.appendChild(O); U.appendChild(KP); A.k.appendChild(M); [A, B, C].forEach(function (t) { G.appendChild(t.k); });
-    Y.appendChild(YP); B.k.appendChild(Y); [V, G, U].forEach(function (x) { K.appendChild(x); }); P.appendChild(K);
+    U.appendChild(O); U.appendChild(KP); A.k.appendChild(M); Y.appendChild(YP);
+    if (TP) {
+      P.classList.add("bsecTp"); TT = HPTop.kur({ A: A, B: B, C: C, bul: bul, bit: bit, titre: titre, sade: SADE, git: git, sec: function (u, b, c) { if (A.L.length) A.i = u; if (b >= 0) B.i = b; C.i = c; yaz(); } });
+      TT.renk(renk); TT.k.forEach(function (x) { G.appendChild(x); }); YP.setAttribute("aria-live", "polite");
+    } else [A, B, C].forEach(function (t) { G.appendChild(t.k); });
+    B.k.appendChild(Y); [V, G, U].forEach(function (x) { K.appendChild(x); }); P.appendChild(K);
     O.onclick = git; P.addEventListener("click", function (e) { if (e.target === P) P.remove(); });
     d.body.appendChild(P); if (d.fonts && d.fonts.load) Promise.all([d.fonts.load("800 29px BsecYazi"), d.fonts.load("29px KuranYazi", "س")]).catch(function () {}).then(function () { if (P.isConnected) etiket(orta); }); boy(); vYer(); kitapKoy(kit);
     var don = function () { if (!P.isConnected) { removeEventListener("resize", don); return; } boy(); vYer(); etiket(orta); [A, B, C].forEach(function (t) { if (t.L.length) t.otur(); }); };

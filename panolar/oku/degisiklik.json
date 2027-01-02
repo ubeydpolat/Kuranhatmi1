@@ -1,4 +1,5 @@
-[{"t": "2027-01-02T07:38", "y": "Gezinme penceresinde Osmanlıca seçilince sayfa, kitap adı ve bütün bölüm adları Osmanlıca; uzun kitap adları kesilmiyor", "git": "risale-oku/?k=ossikke&s=9"},
+[{"t":"2027-01-02T08:49","y":"Gezinme penceresi topla çevriliyor: bölümler dönen tekerlekte; eski sıralı hâli Ayarlar'dan seçilir","git":"oku/#git=gezinme"},
+{"t": "2027-01-02T07:38", "y": "Gezinme penceresinde Osmanlıca seçilince sayfa, kitap adı ve bütün bölüm adları Osmanlıca; uzun kitap adları kesilmiyor", "git": "risale-oku/?k=ossikke&s=9"},
 {"t": "2027-01-02T07:37", "y": "Okurken yanlışlar bir defada çıkar, sayfa daha sakin durur", "git": "kuran-oku/?iz=serbest"},
 {"t": "2027-01-02T07:37", "y": "Yeni dinleyici deneme sayfası (yalnız yönetici)", "git": "kendi-sesim/deneme/"},
 {"t": "2027-01-02T03:26", "y": "Okuyuşu düzelt: düzeltme kutusundaki yazı Osman Taha hattında bitişik çıkıyor, kutu geriye dönmüyor, kalkale yapılmayınca \"Kalkale yap\" diyor", "git": "kuran-oku/?iz=serbest"},
