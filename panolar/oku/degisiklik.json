@@ -1,4 +1,6 @@
-[{"t": "2027-01-02T09:13", "y": "Okuyuşu düzelt: yeni dinleyici denemesi (yalnız yönetici, kutucukla açılır)", "git": "kendi-sesim/deneme/"},
+[{"t": "2027-01-02T09:16", "y": "Ezber dinlet: yanlışın penceresinde Doğru uyarı / Yanlış uyarı düğmeleri (yönetici ve yetkili kişiler)", "git": "kuran-oku/?iz=serbest"},
+{"t": "2027-01-02T09:10", "y": "Okuyuşu düzelt: düzeltmek için geri dönünce ilerideki benzer söze geçmiş saymıyor", "git": "kuran-oku/?iz=serbest"},
+{"t": "2027-01-02T09:13", "y": "Okuyuşu düzelt: yeni dinleyici denemesi (yalnız yönetici, kutucukla açılır)", "git": "kendi-sesim/deneme/"},
 {"t":"2027-01-02T09:03","y":"Gezinme penceresinde sağ üstten toplu / sıralı geçiş; Cüz / Sûre seçimi yukarıda; üstte yazan söz altta tekrar edilmiyor","git":"kuran-oku/?iz=serbest&c=1&s=1"},
 {"t": "2027-01-02T08:44", "y": "Okurken geride kalan yanlışların rengi ve kısa yazısı geri geldi", "git": "kuran-oku/?iz=serbest"},
 {"t":"2027-01-02T08:49","y":"Gezinme penceresi topla çevriliyor: bölümler dönen tekerlekte; eski sıralı hâli Ayarlar'dan seçilir","git":"oku/#git=gezinme"},
