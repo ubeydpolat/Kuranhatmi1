@@ -87,7 +87,7 @@
 
   /* ---------- nerede okunuyor ---------- */
   var Q = new URLSearchParams(location.search), RIS = /\/risale-oku\//.test(location.pathname);
-  function resim() { return RIS ? "risale-oku/kapak/" + (Q.get("k") || "").replace(/[^a-z]/g, "") + ".webp?v=3" : "ikon/kitap-" + (Q.get("hz") ? "hizb" : Q.get("hk") ? "hizbk" : Q.get("ts") ? "tesbihat" : "kuran") + ".webp"; }
+  function resim() { return RIS ? "risale-oku/kapak/" + (Q.get("k") || "").replace(/[^a-z]/g, "") + ".webp?v=3" : "ikon/kitap-" + (Q.get("hz") || Q.get("hr") ? "hizb" : Q.get("hk") ? "hizbk" : Q.get("ts") ? "tesbihat" : "kuran") + ".webp"; }
   function yer() {
     var L = document.querySelectorAll("#icerik .sayfa"), orta = innerHeight / 2, n = 0, uz = 1e9, b = document.getElementById("bas");
     for (var i = 0; i < L.length; i++) { var r = L[i].getBoundingClientRect(); if (!r.height) continue; var q = Math.max(r.top - orta, orta - r.bottom, 0); if (q < uz) { uz = q; n = +L[i].dataset.p || +(/^s(\d+)$/.exec(L[i].id) || [])[1] || 0; } if (!q) break; }   /* ekranın ortası iki sayfanın arasına gelirse yakın olanı (yoksa kontrol ve hafız modu açılmıyordu) */
@@ -127,7 +127,7 @@
   /* ---------- kontrol modu (30.12.2026, kullanıcı istedi): Kur'an'da mikrofona dokununca kayıtla birlikte kontrol de başlar, okuyanın peşinden dinler (okuyus.js: canli); "Bitir" deyince doğrudan sonuç açılır ---------- */
   var SUR = "20270102zy", kon = null;   /* kon: { h: HPOkuyus2.canli'nin verdiği } */
   var SIMD = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };   /* okuyus.js: calisir */
-  function KUR() { return !RIS && (window.koEv || !Q.get("hz") && !Q.get("hk") && !Q.get("ts")) && SIMD() && !!yer().n; }   /* koEv: Hizbü'l-Kur'an, Cevşen, Tesbihat (31.12.2026) */
+  function KUR() { return !RIS && (window.koEv || !Q.get("hz") && !Q.get("hr") && !Q.get("hk") && !Q.get("ts")) && SIMD() && !!yer().n; }   /* koEv: Hizbü'l-Kur'an, Cevşen, Tesbihat (31.12.2026) */
   function BURA() { return !!d && (d.kp || "") === resim() && (!window.koEv || d.ad === yer().ad); }   /* eldeki kayıt bu kitabın (Kur'an'dan başkasında bu bölümün) mü */
   /* değişiklik yeni açılmışken sunucu birkaç dakika eski dosyayı verebiliyor; o zaman bir kez daha istenir, yine eskiyse söylenir (30.12.2026) → hata: söylenecek yazı */
   function okuyusAl() {

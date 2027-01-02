@@ -47,7 +47,7 @@
       if (s && A.sure(s[0])) r.y = A.sure(s[0]) + " " + s[1] + (s[0] !== t[0] ? " - " + A.sure(t[0]) + " " + t[1] : t[1] > s[1] ? "-" + t[1] : "");
       if (r.a) r.u = "kuran-oku/?iz=serbest&c=" + Math.min(30, Math.max(1, Math.ceil((r.a - 1) / 20))) + "&s=" + r.a;
     } else {
-      r.ad = q.get("hk") ? "Hizbü'l-Kur'an" : q.get("hz") ? "Büyük Cevşen" : "Tesbihat"; r.y = e ? e.textContent.replace(/[▾▼⌄]/g, "").replace(/\s+/g, " ").trim().slice(0, 60) : "";
+      r.ad = q.get("hk") ? "Hizbü'l-Kur'an" : q.get("hz") || q.get("hr") ? "Büyük Cevşen" : "Tesbihat"; r.y = e ? e.textContent.replace(/[▾▼⌄]/g, "").replace(/\s+/g, " ").trim().slice(0, 60) : "";
       ["hk", "hz", "ts"].forEach(function (k) { if (q.get(k)) r.u = "kuran-oku/?iz=serbest&" + k + "=" + encodeURIComponent(q.get(k)) + (k === "ts" ? "" : "&s=" + r.a); });
     }
     var L = oku().filter(function (x) { return x.i !== o.i; }).concat(r); L.slice(0, -EKLI).forEach(function (x) { x.h.concat(x.dz || []).forEach(function (h) { if (h[7]) h.length = 7; }); }); yaz(L); return r.i;
