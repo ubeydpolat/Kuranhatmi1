@@ -136,17 +136,30 @@ window.HPAyarlar = (function () {
     yaz();
   }
 
+  /* Kitapta bölüm, sayfa seçme penceresinin görünüşü (bolumtop.js: acik). Boşsa toplu (02.01.2027, kullanıcı istedi) */
+  var GEZ = [["top", "Toplu"], ["sira", "Sıralı"]], gezNe = function () { return GEZ[al("hp_gezinme") === "sira" ? 1 : 0]; };
+  function gezinmePanel(A, bitti) {
+    var P = A.pencere("Gezinme penceresi", 1), ic = P.ic;
+    ic.innerHTML = '<div class="aySec" role="group" aria-label="Gezinme penceresi">' + GEZ.map(function (x) { return '<button type="button" data-g="' + x[0] + '">' + x[1] + "</button>"; }).join("") + "</div>" +
+      "<p><b>Toplu:</b> Topu yukarı aşağı çevirince ana bölümler, sağa sola çevirince bölümün içi değişir.</p><p><b>Sıralı:</b> Bölüm, alt bölüm ve sayfa ayrı ayrı sıralarda çevrilir.</p>" +
+      bilgi("🧭", "Kitap açıkken ekrana dokunun, sağ kenarda çıkan yuvarlak düğme bu pencereyi açar.");
+    var yaz = function () { sec(ic, "g", gezNe()[0]); bitti(); };
+    ic.onclick = function (e) { var b = e.target.closest("button[data-g]"); if (b) { koy("hp_gezinme", b.dataset.g); yaz(); } };
+    yaz();
+  }
+
   /* A: bildirim.js'in pencere ve satir yardımcıları; ek: aynı pencerenin altına gelen öbür satırlar (internetsiz okuma, izinler) */
   function ac(A, ek) {
     var P = A.pencere("⚙️ Ayarlar", 1), alt = function (r, f) { var s = r.querySelector("small"); return function () { s.textContent = f(); }; };
     P.ic.appendChild(A.satir("🎨", "Renk tonu ve arka plan", null, function () { if (window.HPTonPencere) HPTonPencere(bilgi("🌙", "Üstteki gece/gündüz düğmesine basılı tutun.")); }, "Gündüz ve gece rengi, eskitme kâğıt, kendi resminiz"));
     var g = A.satir("📖", "Sayfa geçişi", null, function () { gecisPanel(A, gYaz); }, "-"), gYaz = alt(g, function () {
       return GECIS.filter(function (x) { return x[0] === gecis(); })[0][1] + " · " + (yan() ? "sağa-sola" : "yukarı-aşağı") + (satKay() ? "" : " · satır kaymaz"); });
+    var gz = A.satir("🧭", "Gezinme penceresi", null, function () { gezinmePanel(A, gzYaz); }, "-"), gzYaz = alt(gz, function () { return "Kitapta bölüm ve sayfa seçme · " + gezNe()[1]; });
     var s = A.satir("↕", "Satır arası", null, function () { satirPanel(A, sYaz); }, "-"), sYaz = alt(s, function () { return satirOzet(); });
     var h = A.satir("☰", "Satır hizalama", null, function () { hizaPanel(A, hYaz); }, "-"), hYaz = alt(h, hizaOzet);
     var n = A.satir("▤", "Renkli satır", null, function () { renkPanel(A, nYaz); }, "-"), nYaz = alt(n, renkOzet);
     var o = A.satir("Aa", "Yazı tipi", null, function () { yaziPanel(A, oYaz); }, "-"), oYaz = alt(o, function () { return "Latince " + latinYazi()[1].replace(" yazı", "") + " · Osmanlıca " + osmYazi()[1]; });
-    gYaz(); sYaz(); hYaz(); nYaz(); oYaz(); P.ic.appendChild(g); P.ic.appendChild(s); P.ic.appendChild(h); P.ic.appendChild(n); P.ic.appendChild(o);
+    gYaz(); sYaz(); hYaz(); nYaz(); oYaz(); gzYaz(); P.ic.appendChild(g); P.ic.appendChild(gz); P.ic.appendChild(s); P.ic.appendChild(h); P.ic.appendChild(n); P.ic.appendChild(o);
     if (window.HPBol && HPBol.yerler().length) { var gb = A.satir("📅", "Günlere böl", null, function () { HPBol.panel(null, bYaz); }, "-"), bYaz = alt(gb, HPBol.ozet); bYaz(); P.ic.appendChild(gb); }   /* gunbol.js: haftalık/aylık cüz her gün birkaç sayfa */
     var hf = A.satir("🎙", "Ezber dinlet", null, function () { hafizPanel(A, hfYaz); }, "-"), hfYaz = alt(hf, function () { return "Okuyuş: " + usul()[1] + " · " + (sureAl() ? "Durunca " + sureAl() + " sn" : "Hatırlatma kapalı"); }); hfYaz(); P.ic.appendChild(hf);
     if (window.HPSure) P.ic.appendChild(A.satir("⏱", "Okuma süresi", null, HPSure.panel, "Günlük hedef, okurken gösterme"));
@@ -174,6 +187,6 @@ window.HPAyarlar = (function () {
     ".ayKis .ayR{flex:none;min-width:44px;box-sizing:border-box;padding:7px 9px;border:1.5px solid #d9ad3f;border-radius:10px;text-align:center;font-weight:700;white-space:nowrap}";
   document.head.appendChild(st);
   /* tek ayarın penceresi (ara.js) */
-  function panel(tur, A) { ({ gecis: gecisPanel, satir: satirPanel, renk: renkPanel, hiza: hizaPanel, yazi: yaziPanel, hafiz: hafizPanel })[tur](A, function () {}); }
+  function panel(tur, A) { ({ gecis: gecisPanel, satir: satirPanel, renk: renkPanel, hiza: hizaPanel, yazi: yaziPanel, hafiz: hafizPanel, gezinme: gezinmePanel })[tur](A, function () {}); }
   return { ac: ac, panel: panel };
 })();
