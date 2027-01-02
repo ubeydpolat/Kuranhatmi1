@@ -109,8 +109,8 @@
         for (; i < b; i++) if (!W[i + 1].h) break;
       }
       z.ik = {}; Object.keys(KR).forEach(function (q) { z.ik[q] = KR[q].Z || []; });
-      z.hata = z.hata.filter(function (h) { var q = h.v + "/" + h.i, r = KR[q]; if (!r) return true; if (h.tur === "atla") return !(r.oku || h.du && !r.H.length); return !r.H || !HK.test(h.tur) || !!h.kk || r.uc && h.tur === "hareke+" && h.y != null && /^(.)\1*$/.test(A[h.v].k[h.i].slice(h.y)); });
-      Object.keys(KR).forEach(function (q) { if (KR[q].H && !z.hata.some(function (h) { return h.tur === "atla" && h.v + "/" + h.i === q; })) z.hata = z.hata.concat(KR[q].H.filter(function (h) { return !z.hata.some(function (g) { return (g.kk && g.y === h.y || g.tur === h.tur && /^i(hfa|klab)$/.test(h.tur)) && g.v === h.v && g.i === h.i; }); }).map(function (h) { return Object.assign({}, h); })); });
+      z.hata = z.hata.filter(function (h) { var q = h.v + "/" + h.i, r = KR[q]; if (!r) return true; if (h.tur === "atla") return !(r.oku || h.du && !r.H.length); return !r.H || !HK.test(h.tur) || !!h.kk || !!h.zz ||   /* zz: zel yerine ze, kararı zel.js verir */ r.uc && h.tur === "hareke+" && h.y != null && /^(.)\1*$/.test(A[h.v].k[h.i].slice(h.y)); });
+      Object.keys(KR).forEach(function (q) { if (KR[q].H && !z.hata.some(function (h) { return h.tur === "atla" && h.v + "/" + h.i === q; })) z.hata = z.hata.concat(KR[q].H.filter(function (h) { return !z.hata.some(function (g) { return ((g.kk || g.zz) && g.y === h.y || g.tur === h.tur && /^i(hfa|klab)$/.test(h.tur)) && g.v === h.v && g.i === h.i; }); }).map(function (h) { return Object.assign({}, h); })); });
       z.hata.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); }); return z;
     }).catch(function (h) { if (K.console) console.warn("ikinci: " + (h && h.stack || h)); return z; });
   }
