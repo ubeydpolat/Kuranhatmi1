@@ -55,6 +55,9 @@ function kurma(C) {
     const w = E[v].split("|"), on = w.slice(Math.max(0, i - 4), j).map(x => [x]), ek = w.slice(i, i + m).map(x => [x]), z = bak(C, v, ayri ? [on, ek] : [[...on, ...ek]]), K = z.kelime.filter(k => k.t0 != null && (k.v !== v || k.i > j || k.i === j && !/وو$|يي$/.test(w[j - 1]))), H = z.hata.filter(h => !h.em && h.tur !== "belirsiz" && h.tur !== "kisa");
     say("geri dönünce ilerideki benzerine geçme", v, !K.length && !H.length, i + ": " + K.map(k => k.v + "/" + k.i).join(" ") + " " + H.map(ad).join(" | "));
   }));
+  /* gizlenen nun sonraki harfe karışmış gibi duyulmuş ("tezzîl", 36:5, kullanıcı bildirdi, 02.01.2027): "nun oku" ya da "şeddesiz oku" denmez, kaidedir */
+  ["36:5", "2:23", "4:58", "5:54"].forEach(v => { const w = E[v].split("|"), i = w.findIndex(x => /[َُِ]ں{2,}[تثجدذزسشفك]/.test(x)); if (i < 0) return; const du = w[i].replace(/ں+(.)/, "$1$1");
+    [12, 25].forEach(f => { const H = bak(C, v, [[...w.slice(0, i).map(x => [x]), [du, w[i], f], ...w.slice(i + 1).map(x => [x])]]).hata; say("gizlenen nun sonraki harfe karışınca", v, H.every(h => h.i === i && h.tur === "ihfa" && !h.du), i + ": " + H.map(ad).join(" | ")); }); });
   /* şeddeli nun ve mim (gunne; kullanıcı Seri'de tutmadan okuduğu "innemâ"yı bildirdi, 02.01.2027). tk: kısa harekeye göre ne kadar tutulmuş; okuyus.js Seri'de 1,65'ten azını gösterir */
   AL.filter((v, i) => i % 29 === 0).forEach(v => {
     const w = E[v].split("|"), i = w.length < 5 || w.length > 25 || !w.every(Boolean) ? -1 : w.findIndex((x, j) => j && j < w.length - 1 && /[َُِ](نننن|مممم)[َُِ]/.test(x)); if (i < 0) return;
