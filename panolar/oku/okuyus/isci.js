@@ -6,9 +6,9 @@
    Giden: { cn: { k: { "2:17/3": [bölümler] } okunan kelimeler ve hataları, h: { "2:17/3": [hatalar] }, a, b: ilk ve son ayet, g: kaç saniye geride } }.
    Kayıt durunca { kis: ekrandaki işaretlerin sonucu }: ekran son nefesi beklemeden açılır, { son } gelince tamamlanır (01.01.2027, kullanıcı sonucun çabuk çıkmasını istedi).
    Biten nefesler (KB) saklanır; kayıt bitince asıl kontrol { x, ay, on: 1 } onları yeniden dinlemez, onun için hemen çıkar. */
-importScripts("ort.js?v=1", "cekirdek.js?v=20270103i");
+importScripts("ort.js?v=1", "cekirdek.js?v=20270103j");
 /* zel yerine ze okunmasını ayıran ek (zel.js, 02.01.2027): şimdilik yalnız yönetici (okuyus.js: ZEL) */
-if (/[?&]zel=1/.test(self.location.search)) try { importScripts("zel.js?v=20270103i"); } catch (h) {}
+if (/[?&]zel=1/.test(self.location.search)) try { importScripts("zel.js?v=20270103j"); } catch (h) {}
 /* Yeni dinleyici (ikinci.js, 02.01.2027): yalnız yönetici açtıysa. Açık değilken ikinci() sonucu olduğu gibi geri verir */
 var IKI = null, KUL = false;   /* KUL: karar yeni dinleyicide mi. Okurken üstteki Eski / Yeni düğmesiyle değişir (kullanıcı istedi, 02.01.2027); "Eski" seçilince yeni dinleyici karşılaştırma için dinlemeyi sürdürür, karar vermez */
 function yeniMi() { return KUL && !!IKI && IKI.acik(); }
@@ -20,18 +20,18 @@ function kars(L, e, y) {
   var O = L.filter(function (k) { return y.ik[k.v + "/" + k.i]; }).map(function (k) { return { q: k.v + "/" + k.i, e: al(e, k), y: al(y, k) }; }); if (O.length) postMessage({ kars: O });
 }
 /* Seri okuyuşta yalnız iki dinleyicinin birden uyardığı kelime uyarılır (02.01.2027): çok hızlı okuyuşta biri "kısa" ya da "eksik" derken öbürü doğru duyuyordu (kullanıcının iki karşılaştırması: 179 kelimede eski 38, yeni 21, ikisi birden 12).
-   Birinin duyduğu okurken çıkmaz, sonuçta "emin değilim" diye gri durur (em: 3). Tecvide, atlanan ve fazla söze yeni dinleyici bakmaz, onlar olduğu gibi kalır; Seri'de zaten gösterilmeyen kısa uzatma (kat: 1,2 ve üstü) ikinci ses sayılmaz. z: karar verenin sonucu, d: öbürününki, ik: yeni dinleyicinin dinlediği kelimeler */
+   Birinin duyduğu okurken çıkmaz, sonuçta "emin değilim" diye gri durur (em: 3). Tecvide, zel/ze ayrımına (zel.js), atlanan ve fazla söze yeni dinleyici bakmaz, onlar olduğu gibi kalır; Seri'de zaten gösterilmeyen kısa uzatma (kat: 1,2 ve üstü) ikinci ses sayılmaz. z: karar verenin sonucu, d: öbürününki, ik: yeni dinleyicinin dinlediği kelimeler */
 var US = "";
 function seri() { return US === "s" && !!IKI && IKI.acik(); }
 function ortak(z, d, ik) {
   if (!seri() || !d || !ik) return z; var S = {}, harf = function (h) { return h.sv < 4 && h.tur !== "atla" && h.tur !== "fazla" || !!h.kk; };
   d.hata.forEach(function (h) { if (!h.em && !(h.tur === "kisa" && h.kat >= 1.2) && (harf(h) || h.tur === "kalkale")) S[h.v + "/" + h.i] = 1; });
-  z.hata.forEach(function (h) { var q = h.v + "/" + h.i; if (!h.em && harf(h) && ik[q] && !S[q]) h.em = 3; }); return z;
+  z.hata.forEach(function (h) { var q = h.v + "/" + h.i; if (!h.em && !h.zz && harf(h) && ik[q] && !S[q]) h.em = 3; }); return z;
 }
 /* karar bugünkü dinleyicideyken yeninin ne dediği de sorulur */
 function ortakE(z, ay, S, ham, ms) { return seri() && z.hata.length ? IKI.bak(C, kopya(z), ay, S, ham || z.hata, ms).then(function (y) { return ortak(z, C.emin(C.topla(y)), y.ik); }) : Promise.resolve(z); }
 function ikinci(z, ay, S, ham, ms) { return yeniMi() ? IKI.bak(C, z, ay, S, ham, ms) : { then: function (f) { return Promise.resolve(f(z)); } }; }
-var C = self.HPOkuyus, otr = null, SUR = "20270103i";   /* SUR: okuyus.js, isci.js ve cekirdek.js aynı sürüm olmalı; değişiklik yeni açılmışken birinin eskisi gelebiliyor */
+var C = self.HPOkuyus, otr = null, SUR = "20270103j";   /* SUR: okuyus.js, isci.js ve cekirdek.js aynı sürüm olmalı; değişiklik yeni açılmışken birinin eskisi gelebiliyor */
 /* kayıt durunca ekranda duran işaretler. Son dinleyiş sayfayla eşleşmezse ya da okunan yerlerin beşte birinden fazlasını bulamazsa (araya konuşma girmiş, sayfalar sırasız okunmuş) sonuç bunlardır: görülen işaretler silinmez (kullanıcı bildirdi, 02.01.2027) */
 var EKR = null, SAY = [];   /* SAY: sonucu hazırlanan kaydın ayetleri */
 function eksik(z) { if (!(z.uyum >= .6 && z.kelime.length)) return true; var S = {}; z.kelime.forEach(function (k) { if (k.t0 != null) S[k.v + "/" + k.i] = 1; }); return EKR.kelime.filter(function (k) { return !S[k.v + "/" + k.i]; }).length > EKR.kelime.length * .2; }

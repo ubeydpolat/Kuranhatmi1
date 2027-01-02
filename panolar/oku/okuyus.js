@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20270103i", SS = "20270101zg", VS = "20261229b", VA = "20270102a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 2400, ISK = "";   /* ENCOK: ilk 40 dakika (isci.js: SINIR) · ISK: isci yeniden istenince eki · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270103j", SS = "20270101zg", VS = "20261229b", VA = "20270102a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 2400, ISK = "";   /* ENCOK: ilk 40 dakika (isci.js: SINIR) · ISK: isci yeniden istenince eki · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, izhar, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
@@ -986,7 +986,7 @@
   function krsSay() { var g = function (L) { return L.map(function (h) { return kalk(Object.assign({}, h)); }).filter(function (h) { return gor(h) && !h.em && !hizdan(h) && h.tur !== "belirsiz"; }); }, o = { n: KRS.length, e: 0, y: 0, L: [] }; KRS.forEach(function (x) { var e = g(x.e), y = g(x.y); if (e.length) o.e++; if (y.length) o.y++; if (e.length || y.length) o.L.push({ q: x.q, w: x.w, e: e, y: y }); }); return o; }
   function krsHtml() { var s = YON && KRS.length >= 5 ? krsSay() : null; return s ? '<div class="krs"><p>Okurken ikisinin de dinlediği ' + s.n + " kelimede: <b>eski " + s.e + "</b>, <b>yeni " + s.y + '</b> kelimede uyardı.</p><button type="button" data-e="kars">Karşılaştırmayı Claude\'a gönder</button></div>' : ""; }
   function krsYolla(b) {
-    var s = krsSay(), c = function (L) { return L.length ? L.map(function (h) { return h.tur + " " + (h.ol || "") + ">" + (h.du || "") + (h.yd ? " p" + h.yd : " f" + Math.round(h.f || 0)); }).join(", ") : "yok"; };
+    var s = krsSay(), c = function (L) { return L.length ? L.map(function (h) { return h.tur + " " + (h.ol || "") + ">" + (h.du || "") + (h.kat ? " k" + (+h.kat).toFixed(2) : "") + (h.yd ? " p" + h.yd : " f" + Math.round(h.f || 0)); }).join(", ") : "yok"; };
     var t = "Uygulamadan cevap\n\nİş: cmsg_01Me72JYtKRCrR1Y2HjKrJaQ18MuCJaj3Nd7rMqjkvbpnV\nİki dinleyicinin karşılaştırması (" + UAD[usul()] + ", sonda seçili: " + (ikAcik() ? "yeni" : "eski") + "): " + s.n + " kelime, eski " + s.e + ", yeni " + s.y + " kelimede uyardı.\n" + s.L.slice(0, 60).map(function (x) { return "- " + x.q + " " + latin(x.w) + " | eski: " + c(x.e) + " | yeni: " + c(x.y); }).join("\n");
     var ol = !!window.HPTalimat && !!HPTalimat.yolla && HPTalimat.yolla(t, "Dinleyici karşılaştırması"); b.textContent = ol ? "✓ Gönderildi, ses gitmedi" : "Gönderilemedi, yeniden dokunun"; b.disabled = !!ol;
   }
