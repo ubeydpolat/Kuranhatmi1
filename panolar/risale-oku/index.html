@@ -17,8 +17,8 @@
 <script src="../oku/silsor.js?v=20261230a"></script>
 <script src="../oku/bolum.js?v=20261226a"></script>
 <script src="../oku/bolumtop.js?v=20270102d"></script>
-<script src="../oku/bolumsec.js?v=20270102p"></script>
-<script src="../oku/bolumkitap.js?v=20270102g"></script>
+<script src="../oku/bolumsec.js?v=20270102q"></script>
+<script src="../oku/bolumkitap.js?v=20270102h"></script>
 <script src="../oku/ara.js?v=20270102zv"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
 <script src="lugat.js?v=20261227a"></script>
@@ -3662,7 +3662,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var r = P[a].getBoundingClientRect();
       var su = { K: [{ ad: "", L: sr.L }], S: sr.S, v: +P[a].dataset.s + Math.max(0, Math.min(.99, (u - r.top) / (r.height || 1))),
         git: function (s, bolum) { if (bolum && bolum.n) bolumeGit(bolum.n); else if (s) sayfayaZipla(s.a); },
-        on: function (s, b) { var g = b && (b.n.y || bolumYeri.get(b.n)); return HPKitap.risaleOn(kitap.sayfalar, s, g && { y: { ix: g.ix, off: g.off, len: g.son - g.off }, bas: b.bas }); } }, yer = okunanSatir();
+        on: function (s, b, ust) { var g = b && (b.n.y || bolumYeri.get(b.n)); return HPKitap.risaleOn(kitap.sayfalar, s, g && { y: { ix: g.ix, off: g.off, len: g.son - g.off }, bas: b.bas, ust: ust }); } }, yer = okunanSatir();
       HPKitap.ac({ kod: KOD, don: GERI, su: function () { return su; }, gec: function (u) { kitabaGec("", yer, u); } });
     }
     var icOzet = null;

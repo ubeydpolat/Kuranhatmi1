@@ -5,7 +5,7 @@
    İki görünüşü vardır: topla çevrilen tekerlek (bolumtop.js, varsayılan) ve üç sıra (Ayarlar → Gezinme penceresi). Seçim, yazı, "Git" ve kitap sırası ikisinde de buradadır.
    HPSec.dugme(ac) → düğmeyi koyar; HPSec.goster() birkaç saniye gösterir, HPSec.gizle() saklar. ac: dokununca çağrılır.
    HPSec.ac({ B: [{ ad, kisa, im }], b, ver }) → pencere. B: en üstteki kitap sırası (harf sırasıyla), b: açılışta seçili olan (okunan kitap);
-     on(sayfa, bölüm) → altta görünen ilk cümle (yazı ya da Promise; isteğe bağlı);
+     on(sayfa, bölüm, üst) → altta görünen ilk cümle (yazı ya da Promise; isteğe bağlı); üst: ana bölüm sırasında yazan ad, yazı onun devamından başlasın;
      ver(sıra) → o kitabın { K, k, S, v, git, on } listesi ya da bunu getiren Promise. Kitap sırasının listeleri: bolumkitap.js
      K: üstte seçilen listeler (birden çoksa "Cüz / Sûre" gibi düğmeler çıkar), k: açılışta seçili olan (sıra)
      L: [{ a: başladığı yer, ad, alt: [{ a, ad }] }] (boş olabilir: yalnız sayfalar); tam: "Git" düğmesinde yazacak ad (ayette); S: sayfalar [{ a, ad }]; hepsi a'ya göre sıralı; bas: bölümün ikinci sırada yazılacak ilk sözleri;
@@ -220,12 +220,12 @@
         var s = C.L[C.i], syf = TT && TT.sayfa(), x = syf ? null : B.L[B.i], k = function (t) {   /* syf: topla bölümün bir sayfasına gelindi, yazı o sayfanındır */
           if (n !== yn) return; t = t || ""; var duz = function (y) { return y.toLocaleLowerCase("tr").replace(/[^a-zçğıöşüâîû\u0620-\u064A]/g, ""); }, A1 = /[\u0600-\u06FF]/, LT = /[a-zçğıöşü]/i, ar = A1.test(t) && !LT.test(t);
           var ad = x ? x.tam ? x.ad : x.ad.replace(/^.* · (?=[^·]+$)/, function (m) { return x.ad.length > 34 ? "" : m; }) : syf ? s.ad : "", ic = x && x.ust && x.ust.bas, son = duz(ad);
-          if (ic || son.length > 12 && duz(t).indexOf(son) === 0) ad = "";   /* adı zaten yazının ilk sözleriyse iki kere yazılmaz */
+          if (ic || x && x.ust && /^…/.test(t) || son.length > 12 && duz(t).indexOf(son) === 0) ad = "";   /* adı zaten yazının ilk sözleriyse iki kere yazılmaz */
           YP.textContent = ""; if (ad) { YP.appendChild(el("b", A1.test(ad) ? "ay" : "", ad)); if (t) YP.appendChild(d.createTextNode(ar && !A1.test(ad) ? " " : /[.:?!…]$/.test(ad) ? " " : ": ")); }
           if (t) YP.appendChild(ar && ad ? el("span", "ay", t) : d.createTextNode(t));
           YP.dir = ar ? "rtl" : "ltr"; Y.classList.toggle("ar", ar); Y.classList.remove("bek"); B.k.classList.toggle("acik", !!(ad || t)); B.bos.textContent = t || !X || !X.K.length ? "" : B.bos.textContent;
         };
-        try { Promise.resolve(s ? X.on(x ? C.L[Math.max(0, bul(C.L, (x.ust || x.asil || x).a))] : s, x ? x.ust || x.asil || x : syf ? null : bas(s)) : "").then(k, function () { k(""); }); } catch (e) { k(""); }
+        try { Promise.resolve(s ? X.on(x ? C.L[Math.max(0, bul(C.L, (x.ust || x.asil || x).a))] : s, x ? x.ust || x.asil || x : syf ? null : bas(s), x && !x.ust || syf || !ana() ? "" : ana().ad) : "").then(k, function () { k(""); }); } catch (e) { k(""); }
       }, 160);
     }
     function git() {
