@@ -14,7 +14,7 @@ var C = self.HPOkuyus, otr = null, SUR = "20270102zy";   /* SUR: okuyus.js, isci
 /* kayıt durunca ekranda duran işaretler. Son dinleyiş sayfayla eşleşmezse ya da okunan yerlerin beşte birinden fazlasını bulamazsa (araya konuşma girmiş, sayfalar sırasız okunmuş) sonuç bunlardır: görülen işaretler silinmez (kullanıcı bildirdi, 02.01.2027) */
 var EKR = null, SAY = [];   /* SAY: sonucu hazırlanan kaydın ayetleri */
 function eksik(z) { if (!(z.uyum >= .6 && z.kelime.length)) return true; var S = {}; z.kelime.forEach(function (k) { if (k.t0 != null) S[k.v + "/" + k.i] = 1; }); return EKR.kelime.filter(function (k) { return !S[k.v + "/" + k.i]; }).length > EKR.kelime.length * .2; }
-function bitir(z, O) { if (EKR && eksik(z)) z = EKR; yeniYr = null; YR.forEach(function (y) { y.kapat(); }); YR = [];   /* bellek boşalsın */ z.dz = Object.keys(DUZ).map(function (q) { return DUZ[q]; }); if (O && !(z.uyum >= .6)) z.duy = O.map(function (p) { return p.d.map(function (y) { return y[0]; }).join(""); }).join(" ").slice(0, 160); ikinci(z, SAY, null, null, 4000).then(function (z) { if (IKI && IKI.acik()) C.topla(z); postMessage({ son: z, s: C.S === SUR ? SUR : "" }); }); }
+function bitir(z, O, ham) { if (EKR && eksik(z)) z = EKR; yeniYr = null; YR.forEach(function (y) { y.kapat(); }); YR = [];   /* bellek boşalsın */ z.dz = Object.keys(DUZ).map(function (q) { return DUZ[q]; }); if (O && !(z.uyum >= .6)) z.duy = O.map(function (p) { return p.d.map(function (y) { return y[0]; }).join(""); }).join(" ").slice(0, 160); ikinci(z, SAY, null, ham || null, 4000).then(function (z) { if (IKI && IKI.acik()) { C.topla(z); if (ham) C.emin(z); } postMessage({ son: z, s: C.S === SUR ? SUR : "" }); }); }
 function al(ad, boy, bas, pay) {   /* büyük dosyalar bir kez iner, telefonda durur */
   var kap = self.caches ? caches.open("hp-okuyus").catch(function () { return null; }) : Promise.resolve(null);
   return kap.then(function (c) { return (c ? c.match(ad) : Promise.resolve()).then(function (y) {
@@ -39,9 +39,9 @@ var sira = Promise.resolve();
 /* Yardımcılar (31.12.2026, kullanıcı sonucun çabuk çıkmasını istedi): aynı dinleyici ayrı işlemcide. Okurken biten nefesleri inceler, kayıt bitince kalan nefesler paylaşılır. Sonuç birebir aynıdır.
    Yalnız çekirdeği ve belleği yeten telefonda açılır; açılmaz ya da cevap vermezse iş burada yapılır */
 var YR = [], yeniYr = null;   /* yeniYr: sonuç hazırlanırken açılan yardımcı da işe katılır */
-function yardimcilar() {
+function yardimcilar(uzun) {
   var n = self.navigator || {}, c = n.hardwareConcurrency || 0, m = n.deviceMemory, kac = c < 6 || m < 4 ? 0 : c >= 8 && m >= 6 ? 2 : 1;
-  if (IKI && IKI.acik()) kac = 0;   /* telefon iki dinleyiciyi birden çalıştırıyor */
+  if (IKI && IKI.acik()) kac = uzun ? Math.min(kac, 1) : 0;   /* okurken telefon iki dinleyiciyi birden çalıştırıyor; kayıt bitince uzun okuyuşta bir yardımcı açılır */
   while (YR.length < kac) try { YR.push(yardimci()); } catch (e) { break; }
 }
 function yardimci() {
@@ -93,10 +93,10 @@ function sonra(c) { clearTimeout(bek); bek = setTimeout(function () { dongu(c); 
 /* kayıt durunca ekranda o an duran işaretler sonuç olarak hemen verilir: kişi zaten görüyordur, beklemesin (01.01.2027: tek nefeste seri okuyunca kesinleşmiş nefes yoktu, yine bekliyordu).
    Canlı işaretler ikinci dinlemeden geçmiştir; asıl kontrol arkada sürer, { son } gelince liste kesinleşir. Son iki kelime sonraki söze bağlıdır, uyarısı yazılmaz */
 function kisim(c) {
-  if (!c || c.n0 || !c.ay.length) return; var z = { hata: [], kelime: [], uyum: 1 }, U = {};
+  if (!c || !c.ay.length) return; var z = { hata: [], kelime: [], uyum: 1 }, U = {};
   c.ay.forEach(function (a) { for (var i = 0; i < a.k.length; i++) { var w = c.sz[a.v + "/" + i]; if (w) { z.kelime.push(w.k); z.hata = z.hata.concat(w.h); } } }); if (z.kelime.length < 6) return;
   z.kelime.slice(-2).forEach(function (k) { U[k.v + "/" + k.i] = 1; }); z.hata = z.hata.filter(function (h) { return !U[h.v + "/" + h.i] && !(h.bag && U[h.v + "/" + (h.i + h.bag)]); });
-  EKR = z; postMessage({ kis: z, s: C.S === SUR ? SUR : "" });
+  EKR = c.n0 ? null : z;   /* "Devam et"te yalnız sonradan okunan kısımdır: hemen gösterilir, öncekinin yerine geçmez (02.01.2027, kullanıcı: "sonuç uzun sürdü") */ postMessage({ kis: z, s: C.S === SUR ? SUR : "" });
 }
 function yeniler(L) { return L.filter(function (k) { return !k.es; }); }
 /* biten ilk nefes, yoksa okunmakta olan */
@@ -237,7 +237,7 @@ onmessage = function (e) {
   if (e.data.dur) { cn = null; if (IKI && IKI.acik()) { IKI.kapat(); postMessage({ v4dur: 1 }); } return; }
   if (!x) return; SAY = e.data.ay; if (IKI && IKI.acik()) { if (e.data.on) postMessage({ v4bit: 1 }); else IKI.kapat(); } EKR = null; if (e.data.on) try { if (cn) DUZ = cn.dz; kisim(cn); } catch (h) {} cn = null; var on = e.data.on;   /* on: az önce kontrol modunda dinlenen kayıt */
   ac().then(function (s) {
-    var L = C.parcala(x), top = L.length; if (!top) return postMessage({ hata: "ses" }); if (top > 2) yardimcilar();
+    var L = C.parcala(x), top = L.length; if (!top) return postMessage({ hata: "ses" }); if (top > 2) yardimcilar(x.length > 64e4);
     /* is(i, s): i. nefesi s dinleyicisiyle dinler. Nefesler dinleyicilere dağıtılır; sonda yardımcı gecikirse asıl dinleyici onunkini de dinler, hangisi önce biterse. var(i): zaten bitmiş ya da dinlenmekte olan */
     var ON = [], ilkTur = true, cok = KB.filter(function (k) { return k.o2; }).length >= KB.length * .4, onBul = function () {   /* okurken nefeslerin çoğunda uyarı çıktıysa kalanların ikinci dinlemesi, birincisi sürerken boştaki dinleyicide başlar; gerekmezse kullanılmaz */
       if (!ilkTur || !on || !cok) return -1; for (var i = top - 1; i >= 0; i--) { var k = bul(L[i]); if (!ON[i] && !(k && (k.o2 || k.o2P)) && !(k && k.o && !k.bek)) return i; } return -1;
@@ -265,6 +265,8 @@ onmessage = function (e) {
       if (e.data.tek) return bitir(C.topla(C.karsilastir(e.data.ay, O, { tek: 1 })));   /* yeniden okunan tek kelime: şüphede "doğru" denmez */
       var S = [], Z = ayri(function (b) { var z = C.karsilastir(e.data.ay, b.i.map(function (i) { return O[i]; }), null); b.i.forEach(function (i) { S[i] = C.supheli(z, L[i]); }); z.B = b.i; return z; });
       if (S.indexOf(true) < 0) return bitir(birlestir(Z), O);
+      /* yeni dinleyici bu yerleri dinlediyse karar onundur, kayıt ikinci kez dinlenmez; tecvidde okurkenki tek karar geçer (isle ile aynı) */
+      if (IKI && IKI.acik() && L.every(function (p, i) { return !S[i] || IKI.dinledi(p.a / 16000, p.b / 16000); })) { var HM = []; Z.forEach(function (z) { HM = HM.concat(z.hata); C.tekli(z, KAT); }); return bitir(birlestir(Z), O, HM); }
       return Promise.resolve(hepsi(top, function (i, s) { return agirDinle(s, x, L[i]); }, .55, .45, function (i) { if (!S[i]) return O[i]; var k = on && bul(L[i]); return k && (k.o2 || k.o2P) || ON[i]; })).then(function (O2) { bitir(birlestir(Z.map(function (z) { var B = z.B; return B.some(function (i) { return S[i]; }) ? C.emin(C.topla(C.dogrula(z, e.data.ay, B.map(function (i) { return O2[i]; })))) : z; })), O); });   /* uyarı çıkan yerler bir kez daha dinlenir */
     });
   }).catch(function (h) { postMessage({ hata: String(h && h.message || h) }); });

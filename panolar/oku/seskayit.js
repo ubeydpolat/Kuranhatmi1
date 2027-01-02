@@ -515,8 +515,12 @@
     ciz(); izAc(); if (durum === "dur") haber("Yarım kalan ses kaydınız duruyor. Devam edebilir ya da bitirebilirsiniz.", 7);
     if (window.HPSes && destek) HPSes.al().addEventListener("play", function () { if (durum === "kay") duraklat("Sesli okuma başladı, kaydınız duraklatıldı."); });
   }
-  document.addEventListener("visibilitychange", function () { if (document.hidden) { izYaz(); gizlen(); } else if (gizlendi) { gizlendi = false; if (durum === "dur") haber("Başka yere geçtiğiniz için kaydınız duraklatıldı. Okuduğunuz kısım duruyor.", 8); } });
-  addEventListener("pagehide", function () { izYaz(); if (durum === "kay") duraklat(); });
+  /* okuyuş sürerken ya da sonucu açıkken uygulamadan çıkıldı: telefon sayfayı arkada kapatırsa uygulama ana ekrandan açılır, oradan yarım saat içinde bu sayfaya dönülür (oku/index.html; kullanıcı bildirdi, 02.01.2027).
+     Uygulamanın içinde başka sayfaya geçerken yazılmaz: o zaman pagehide, gizlenmeden önce gelir */
+  var DON = "hp_okuma_don", gidis = false; function donYaz() { koy(DON, !gidis && document.hidden && window.top === window && (durum || izli) ? JSON.stringify({ z: Date.now(), u: location.href }) : null); }
+  addEventListener("pageshow", function () { gidis = false; if (!document.hidden) koy(DON, null); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) { izYaz(); donYaz(); gizlen(); } else if (koy(DON, null), gizlendi) { gizlendi = false; if (durum === "dur") haber("Başka yere geçtiğiniz için kaydınız duraklatıldı. Okuduğunuz kısım duruyor.", 8); } });
+  addEventListener("pagehide", function () { if (!document.hidden) gidis = true; izYaz(); if (durum === "kay") duraklat(); });
   window.HPSesKayit = { sor: post, kim: BEN, sade: destek ? sade : null, yan: yan, goster: goster, bas: bas, kay: function () { return durum === "kay"; }, alt: function () { return altB; }, eskiler: function () { if (!durum) eskiler(); }, eskiVar: function () { return !durum && kacEski() > 0; }, acik: function () { return !!durum || gidiyor || !!(window.HPEzber && HPEzber.acik()); } };
   if (document.getElementById("okKon")) kur(); else document.addEventListener("DOMContentLoaded", kur);
 })();
