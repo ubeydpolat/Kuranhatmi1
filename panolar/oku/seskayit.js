@@ -125,7 +125,7 @@
     if (isci) isci.terminate(); akis = ctx = isci = dugum = null;
   }
   /* ---------- kontrol modu (30.12.2026, kullanıcı istedi): Kur'an'da mikrofona dokununca kayıtla birlikte kontrol de başlar, okuyanın peşinden dinler (okuyus.js: canli); "Bitir" deyince doğrudan sonuç açılır ---------- */
-  var SUR = "20270103f", kon = null;   /* kon: { h: HPOkuyus2.canli'nin verdiği } */
+  var SUR = "20270103h", kon = null;   /* kon: { h: HPOkuyus2.canli'nin verdiği } */
   var SIMD = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };   /* okuyus.js: calisir */
   function KUR() { return !RIS && (window.koEv || !Q.get("hz") && !Q.get("hr") && !Q.get("hk") && !Q.get("ts")) && SIMD() && !!yer().n; }   /* koEv: Hizbü'l-Kur'an, Cevşen, Tesbihat (31.12.2026) */
   function BURA() { return !!d && (d.kp || "") === resim() && (!window.koEv || d.ad === yer().ad); }   /* eldeki kayıt bu kitabın (Kur'an'dan başkasında bu bölümün) mü */
@@ -196,12 +196,18 @@
       if (acildi) { acildi = false; duraklat(); birak(); haber("Mikrofondan ses gelmiyor. “Devam et”e yeniden dokunun.", 9); return; }
       acildi = true; if (isci) isci.onmessage = null; durum = "dur"; birak(); kaydet();
   }
+  /* telefon yetişemeyince mikrofondan gelen parçalar kaybolur, heceler kısalmış gibi duyulur: geçen süre ile gelen sesin süresi karşılaştırılır (d.kc: kaçan saniye). Geç gelen ileti kayıp sayılmasın diye son beş saniyenin en küçük farkına bakılır (02.01.2027) */
+  var KC = null;
+  function kacan(t) {
+    var f = Date.now() / 1000 - t; if (!KC || t < KC.t) KC = { t: t, en: f, L: [], on: d.kc || 0 }; KC.t = t; KC.L.push(f); if (KC.L.length > 60) KC.L.shift(); if (t < 5) { KC.en = Math.min(KC.en, f); return; }
+    d.kc = +(KC.on + Math.max(0, Math.min.apply(null, KC.L) - KC.en)).toFixed(1);
+  }
   function geldi(e) {
     var x = e.data; if (x.t) { sessiz = 0; if (x.t > 2 && enV > 1e-5) acildi = false; }
     if (x.m) { ekle(x.m); yerYaz(); yaz(); }
     if (x.k && kapanan) { var f = kapanan; kapanan = null; f(); }
     if (x.t && d) {
-      d.sn = taban + x.t; if (x.h > enV) enV = x.h; dalga(x.v);
+      d.sn = taban + x.t; if (x.h > enV) enV = x.h; dalga(x.v); kacan(x.t);
       if (cub) { cub.querySelector("time").textContent = dk(d.sn); cub.style.setProperty("--v", Math.min(1, Math.sqrt(x.v) * 1.2).toFixed(2)); }
       if (!uyari && x.t > 6 && enV < .0008) { uyari = true; haber("Sesiniz duyulmuyor. Mikrofonun kapalı olmadığına bakın.", 8); }
       if (durum === "kay" && !acildi && x.t > 1.5 && enV < 1e-5) { clearInterval(bekci); yenidenAc(); return; }   /* mikrofon açık ama bomboş: başka uygulama tutuyor olabilir */
@@ -349,7 +355,7 @@
     }, 500);
   }
   function sonucAc(f, ust, ek) {
-    HPOkuyus2.ac(Object.assign({ ses: f, a: Math.min(d.a, d.b), b: Math.max(d.a, d.b), sn: d.sn, ad: d.ad, mt: null, sor: post, kim: BEN(), on: 1, kes: d.kes, rpS: d.sade && d.rp, ust: ust, hoca: ODV() && !d.gh ? hocaya : null, yeni: function () { kontrol(); }, pay: pencere }, ek)); izYaz();
+    HPOkuyus2.ac(Object.assign({ ses: f, a: Math.min(d.a, d.b), b: Math.max(d.a, d.b), sn: d.sn, kc: d.kc, ad: d.ad, mt: null, sor: post, kim: BEN(), on: 1, kes: d.kes, rpS: d.sade && d.rp, ust: ust, hoca: ODV() && !d.gh ? hocaya : null, yeni: function () { kontrol(); }, pay: pencere }, ek)); izYaz();
   }
   /* kontrol modu bitti: sonuç doğrudan açılır, kayıt telefonda durur */
   function sonuc(ust) {
