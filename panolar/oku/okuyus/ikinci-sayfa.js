@@ -30,7 +30,7 @@
   /* isci: okuyuş kontrolünün arka planı · once: bu dosya inene kadar ondan gelenler */
   function bagla(isci, once) {
     if (acikS) { acikS.birak(); acikS = null; }
-    var m = null, s = null, kuy = [], n = 0, bitti = false, haz = 0, ist = {}, AY = [], bu = {}, hata = function (e) { haz = 0; try { console.warn("yeni dinleyici: " + (e && (e.code || e.message) || e)); } catch (x) {} if (!bitti) { bitti = true; s = null; kuy = []; isci.removeEventListener("message", gel); isci.postMessage({ v4: { son: 1 } }); } };
+    var m = null, s = null, kuy = [], n = 0, bitti = false, haz = 0, ist = {}, AY = [], bu = {}, hata = function (e) { haz = 0; try { console.warn("yeni dinleyici: " + (e && (e.code || e.message) || e)); } catch (x) {} if (!bitti) { bitti = true; bu.olmadi = 1; s = null; kuy = []; isci.removeEventListener("message", gel); isci.postMessage({ v4: { son: 1 } }); } };
     function oturum() {
       isci.postMessage({ v4: { yeni: n } }); var t = s = m.session({ sampleRate: 16000, heads: ["log_probs", "inter1_log_probs"], onChunk: function (k) {
         if (s !== t && !t.bit) return; var a = k.heads.get("log_probs"), b = k.heads.get("inter1_log_probs") || a; if (!a || !a.frames) return; haz = 1; var x = a.values.slice(), y = b.values.slice(); isci.postMessage({ v4: { n: Math.min(a.frames, b.frames), a: x, b: y } }, [x.buffer, y.buffer]);
