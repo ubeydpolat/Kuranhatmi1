@@ -47,10 +47,10 @@
     ".bsecT.a .bsecL button{font-size:34px;font-weight:800}.bsecT.b .bsecL button{font-size:21px;font-weight:700}.bsecT.c .bsecL button{font-size:25px;font-weight:700;font-variant-numeric:tabular-nums}" +
     ".bsecT .bsecL button.uz{white-space:normal;line-height:1.2}.bsecT.a .bsecL button.uz{font-size:20px}.bsecT.b .bsecL button.uz{font-size:18.5px}.bsecT.c .bsecL button.uz{font-size:17px}" +
     ".bsecT .bsecL button.on{color:var(--bsecSa)}" +
-    ".bsecT .bsecL button.ar{direction:rtl;white-space:nowrap;font:400 22px/1.5 KuranYazi,NurYazi,serif}" +
+    ".bsecT .bsecL button.ar{direction:rtl;font-family:KuranYazi,NurYazi,serif;font-size:23px;line-height:1.35}.bsecT.a .bsecL button.ar{font-size:32px}.bsecT .bsecL button.ar.uz{font-size:19px;line-height:1.3}.bsecT.a .bsecL button.ar.uz{font-size:21px;line-height:1.2}" +
     ".bsecY{position:absolute;left:26px;right:26px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;pointer-events:none;color:var(--bsecSa);transition:opacity .15s}.bsecY.bek,.bsecT.kay .bsecY{opacity:0;transition:none}" +
     ".bsecY>p{margin:0;max-height:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--bsecN,4);font-size:17px;line-height:23px;font-weight:500;text-align:center}.bsecY b{font-family:BsecYazi,Georgia,serif;unicode-bidi:isolate;direction:ltr;font-size:20px;font-weight:800;color:var(--bsecSb)}.bsecT.b.acik:not(.kay) .bsecL button.on{color:transparent}" +
-    ".bsecY.ar>p{font-family:KuranYazi,NurYazi,serif;font-size:21px;line-height:31px;-webkit-line-clamp:var(--bsecNa,3)}.bsecY .ay{font-family:KuranYazi,NurYazi,serif;font-size:21px}" +
+    ".bsecY.ar>p{font-family:KuranYazi,NurYazi,serif;font-size:21px;line-height:31px;-webkit-line-clamp:var(--bsecNa,3)}.bsecY .ay{font-family:KuranYazi,NurYazi,serif;font-size:21px}.bsecY b.ay{direction:rtl;font-size:24px}" +
     ".bsecU{display:flex;gap:12px;align-items:stretch;margin-top:11px;flex:none}" +
     ".bsecO{flex:1;min-width:0;min-height:56px;display:flex;align-items:center;justify-content:center;gap:12px;padding:0 14px;border:2.5px solid var(--bsecAl);border-radius:30px;background:linear-gradient(#1c6a48,#0f4a32 55%,#0b3a28);box-shadow:0 4px 9px rgba(50,36,8,.4),inset 0 1px 0 rgba(255,255,255,.25);color:#fbe3a6;font:700 1.3rem/1.15 BsecYazi,Georgia,serif;cursor:pointer}" +
     ".bsecU .bsecX{flex:none;width:56px;height:56px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:var(--bsecX);box-shadow:0 3px 9px rgba(0,0,0,.35);color:var(--bsecSa);cursor:pointer}.bsecX svg{width:26px;height:26px}" +
@@ -144,7 +144,7 @@
     if (a < t.z0 + 120 && t.z0 > 0 || b > t.z1 - 120 && t.z1 < t.L.length) t.ser(Math.round(c));
     for (var i = a; i <= b; i++) {
       var e = t.H[i % HAVUZ], ad, sn;
-      if (e.sira !== i) { ad = t.L[i].ad; e.sira = i; e.dataset.i = i; e.textContent = ad.replace(/-(?=\S)/g, "-\u2060"); e.sn = ad.length > (t.buyuk ? (ad === ad.toLocaleUpperCase("tr") ? 13 : 16) : 26) ? "uz" : ""; if (/[\u0600-\u06FF]/.test(ad)) e.sn += " ar"; if (e.style.display) e.style.display = ""; }
+      if (e.sira !== i) { ad = t.L[i].ad; e.sira = i; e.dataset.i = i; e.textContent = ad.replace(/-(?=\S)/g, "-\u2060"); e.sn = ad.length > (/[\u0600-\u06FF]/.test(ad) ? t.buyuk ? 24 : 42 : t.buyuk ? (ad === ad.toLocaleUpperCase("tr") ? 13 : 16) : 26) ? "uz" : ""; if (/[\u0600-\u06FF]/.test(ad)) e.sn += " ar"; if (e.style.display) e.style.display = ""; }
       if (e.sira === i && i === t.i) t.k.classList.toggle("kay", Math.abs(i - c) * t.h > 3);
       sn = e.sn + (Math.abs(i - c) < .5 ? " on" : ""); if (e.className !== sn) e.className = sn;   /* kutunun içindeki yazı koyu */
       var q = Math.abs(i - c) * t.h / t.R; e.style.opacity = q < .95 ? 1 : Math.max(0, (1.2 - q) * 4).toFixed(2);   /* silindirin kenarında kaybolur */
@@ -216,7 +216,7 @@
           if (n !== yn) return; t = t || ""; var duz = function (y) { return y.toLocaleLowerCase("tr").replace(/[^a-zçğıöşüâîû\u0620-\u064A]/g, ""); }, A1 = /[\u0600-\u06FF]/, LT = /[a-zçğıöşü]/i, ar = A1.test(t) && !LT.test(t);
           var ad = x ? x.tam ? x.ad : x.ad.replace(/^.* · (?=[^·]+$)/, function (m) { return x.ad.length > 34 ? "" : m; }) : "", ic = x && x.ust && x.ust.bas, son = duz(ad);
           if (ic || son.length > 12 && duz(t).indexOf(son) === 0) ad = "";   /* adı zaten yazının ilk sözleriyse iki kere yazılmaz */
-          YP.textContent = ""; if (ad) { YP.appendChild(el("b", "", ad)); if (t) YP.appendChild(d.createTextNode(ar ? " " : /[.:?!…]$/.test(ad) ? " " : ": ")); }
+          YP.textContent = ""; if (ad) { YP.appendChild(el("b", A1.test(ad) ? "ay" : "", ad)); if (t) YP.appendChild(d.createTextNode(ar && !A1.test(ad) ? " " : /[.:?!…]$/.test(ad) ? " " : ": ")); }
           if (t) YP.appendChild(ar && ad ? el("span", "ay", t) : d.createTextNode(t));
           YP.dir = ar ? "rtl" : "ltr"; Y.classList.toggle("ar", ar); Y.classList.remove("bek"); B.k.classList.toggle("acik", !!(ad || t)); B.bos.textContent = t || !X || !X.K.length ? "" : B.bos.textContent;
         };

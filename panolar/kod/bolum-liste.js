@@ -1,7 +1,7 @@
 /* Bölüm seçme penceresinde (oku/bolumsec.js, oku/bolumkitap.js) öbür kitapların bölüm ve sayfa listesi: oku/bolum-liste.json; Evrad sayfalarının ilk sözleri: oku/bolum-on.json.
  * Ana bölümlerin muhtevasının ilk sözleri: oku/bas/<kod>.json (ana bölümlerle aynı sırada, bulunamayanda 0; pencerenin ikinci sırası üsttekinin adını tekrar etmesin diye, 02.01.2027).
  * Kitap sayfalarını tarayıcıda açıp kendi listelerini alır; kitabın içindekileri, sayfaları ya da bölümleri değişince yeniden çalıştırılır (bir dakika):
- *   node panolar/kod/bolum-liste.js
+ *   node panolar/kod/bolum-liste.js && node panolar/kod/bolum-osad.js
  * Denetim (denetim.js) yalnız guncel() ile kaynakların izine bakar. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http"), crypto = require("crypto");
@@ -45,7 +45,9 @@ function baslar(O) {
 }
 const basYaz = L => "[" + L.map(x => JSON.stringify(x)).join(",\n") + "]\n";
 function basGuncel(O) { const R = baslar(O); return Object.keys(R).every(k => ham("oku/bas/" + k + ".json") === basYaz(R[k])); }
-function guncel() { try { const e0 = JSON.parse(ham("oku/bolum-liste.json")), e = e0.iz, y = izler(); return Object.keys(y).every(k => e[k] === y[k]) && Object.keys(e).length === Object.keys(y).length && basGuncel(e0); } catch (e) { return false; } }
+/* Osmanlıca adlar listeyle aynı sayıda mı (oku/osad, bolum-osad.js) */
+function osadTam(O) { return risale().filter(k => /^os/.test(k)).every(k => { const r = JSON.parse(ham("oku/osad/" + k + ".json")); return r.A.length === O[k].L.reduce((n, x) => n + 1 + (x[2] ? x[2].length : 0), 0) && r.B.length === JSON.parse(ham("oku/bas/" + k + ".json")).length; }); }
+function guncel() { try { const e0 = JSON.parse(ham("oku/bolum-liste.json")), e = e0.iz, y = izler(); return Object.keys(y).every(k => e[k] === y[k]) && Object.keys(e).length === Object.keys(y).length && basGuncel(e0) && osadTam(e0); } catch (e) { return false; } }
 const duz = s => s.toLocaleLowerCase("tr").normalize("NFD").replace(/[^a-zı]/g, "");
 const yuv = n => Math.round(n * 100) / 100;
 /* art arda giden sayfalar tek satır: [ilk, son, ön yazı ("" = "Sayfa "), fark] */
@@ -72,7 +74,7 @@ async function yap() {
       await p.waitForFunction(r => r ? window.rkSerit && document.querySelector("#icerik .sayfa") : window.koBolumler && document.querySelector("#icerik .sayfa[data-p]"), !!x.u, { timeout: 30000 });
       if (x.u) await p.evaluate(() => rkParca());
       x.v = await p.evaluate(r => {
-        const y = r ? rkSerit() : koBolumler(), gez = n => { const g = n.n && rkBolumYeri(n.n); return [n.a, n.ad, (n.alt || []).map(gez)].concat(g ? [g.ix, g.off, g.son - g.off] : []); };
+        const y = r ? rkSerit() : koBolumler(), gez = n => { const g = n.n && rkBolumYeri(n.n); return [n.a, n.lat || n.ad, (n.alt || []).map(gez)].concat(g ? [g.ix, g.off, g.son - g.off] : []); };
         /* Evrad: her sayfanın ve başlığın ilk sözleri (pencerenin altında görünür) */
         const on = {}, AY = r ? [] : [...document.querySelectorAll("#icerik .ay:not(.sure)")], ilk = i => {
           let t = ""; for (; i >= 0 && i < AY.length && t.length < 70; i++) { const c = AY[i].cloneNode(true); c.querySelectorAll(".no,.vakf,.drk,.hk,.cno,.cicek").forEach(x => x.remove()); const m = c.textContent.replace(/\s+/g, " ").trim(); if (!/^بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّح.{1,4}مِ$/.test(m)) t += (t ? " " : "") + m; }
