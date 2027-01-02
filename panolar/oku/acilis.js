@@ -30,8 +30,8 @@ window.HPAcilis = (function () {
     var m = x.href.indexOf(TABAN) === 0 && /^(kuran-oku|risale-oku)\/(index\.html)?$/.exec(x.pathname.slice(new URL(TABAN).pathname.length)), q = x.searchParams; if (!m) return null;
     if (m[1] === "risale-oku") { var k = (q.get("k") || "").replace(/[^a-z]/g, ""); return k ? { r: "risale-oku/kapak/" + k + ".webp?v=3", sag: /^os/.test(k), y: k, ser: al("hp_renk_satir_" + (/^os/.test(k) ? "osm" : "latin")) === "1", z: "#a3262c",
       ic: k === "osmuhakemat" ? [.19, .239, .632, .712] : [.071, .072, .85, .863] } : null; }   /* kitap.js: rkKapak ile aynı adres; ic: kapağın resim içindeki yeri (çevresi gölge) */
-    var t = q.has("hz") ? ["hizb", "#8a1a12"] : q.has("hk") ? ["hizbk", "#8a1a12"] : q.has("ts") ? ["tesbihat", "#8a1a12"] : ["kuran", "#1c3b38"];
-    return { r: "ikon/kitap-" + t[0] + "-capraz.webp", sag: true, y: t[0] === "hizbk" ? "kuran" : t[0], ser: true, z: t[1], ic: [0, 0, 1, 1] };   /* kitap.js: EVRAD */
+    var t = q.has("hz") || q.has("hr") ? ["hizb", "#8a1a12"] : q.has("hk") ? ["hizbk", "#8a1a12"] : q.has("ts") ? ["tesbihat", "#8a1a12"] : ["kuran", "#1c3b38"];
+    return { r: "ikon/kitap-" + t[0] + "-capraz.webp", sag: true, y: t[0] === "hizbk" ? "kuran" : t[0], ser: true, z: t[1], ic: [0, 0, 1, 1] };   /* kitap.js: EVRAD; hr: Cevşen hatminin günlük yeri */
   }
   function yapAd(y, n, g) { return "ikon/yaprak/" + y + "-" + n + g + ".webp"; }
   function yukle(k, L) { var g = kagit()[1]; L.push(k.r, yapAd(k.y, 1, g), yapAd(k.y, 2, g)); if (k.ser) L.push(yapAd(k.y, 1, "-s"), yapAd(k.y, 2, "-s")); }

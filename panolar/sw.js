@@ -119,7 +119,8 @@ async function hatirlat() {
     const m = x.tur === "o" ? okumaMetni(x, okunmadi, A) : x;
     await self.registration.showNotification(m.baslik, {
       renotify: true, vibrate: [200, 100, 200], body: m.govde, icon: TABAN + "ikon/okuma-192.png", badge: TABAN + "ikon/okuma-192.png",
-      tag: "hp-" + x.tur + (x.tur === "o" ? "" : ":" + x.g), data: { url: TABAN + "oku/" }
+      tag: "hp-" + x.tur + (x.tur === "o" ? "" : ":" + x.g), data: { url: TABAN + "oku/" },
+      actions: x.tur === "o" && okunmadi ? [{ action: "okudum", title: "✓ Okudum" }] : []
     });
   }
 }
@@ -195,6 +196,16 @@ self.addEventListener("notificationclick", e => {
       const w = L.filter(x => x.url.split(/[?#]/)[0].replace(/index\.html$/, "") === TABAN + "oku/")[0];
       if (w) { w.postMessage({ hpMesaj: id }); return w.focus(); }
       return clients.openWindow(TABAN + "oku/#mesaj=" + id);
+    }));
+    return;
+  }
+  if (e.action === "okudum") {   /* ana ekranda "okudunuz mu?" sorulur (oku/okudum.js); işaret burada konmaz, kayıt sayfadadır */
+    e.waitUntil(clients.matchAll({ type: "window" }).then(async L => {
+      L = L.filter(x => x.frameType !== "nested" && x.url.indexOf(TABAN) === 0);
+      const w = L.filter(x => x.url.split(/[?#]/)[0].replace(/index\.html$/, "") === TABAN + "oku/")[0];
+      if (w) { w.postMessage({ hpOkudum: 1 }); return w.focus(); }
+      if (L[0]) try { await L[0].focus(); return await L[0].navigate(TABAN + "oku/#okudum"); } catch (x) {}
+      return clients.openWindow(TABAN + "oku/#okudum");
     }));
     return;
   }

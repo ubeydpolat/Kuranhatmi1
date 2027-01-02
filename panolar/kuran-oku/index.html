@@ -3,6 +3,7 @@
 <head>
 <script src="../oku/oniz.js?v=20261219c"></script>
 <script src="../oku/hata.js?v=20261225a"></script>
+<script src="../oku/kullanim.js?v=20270102b"></script>
 <script src="../oku/sabit.js?v=20270101a"></script>
 <script src="../oku/namazkart.js?v=20270101a"></script>
 <script src="../oku/titre.js?v=20261227a"></script>
@@ -24,8 +25,9 @@ if(yeni&&yeni!==eski){sessionStorage.setItem(k,String(Date.now()));location.relo
 <script src="../oku/gunyaz.js?v=20261227a"></script>
 <script src="../oku/gunbol.js?v=20261231a"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
-<script src="../oku/bolumsec.js?v=20270101b"></script>
-<script src="../oku/bolumkitap.js?v=20270101a"></script>
+<script src="../oku/bolumtop.js?v=20270102d"></script>
+<script src="../oku/bolumsec.js?v=20270102q"></script>
+<script src="../oku/bolumkitap.js?v=20270102h"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000"><style>/* Telefonun saat çubuğunun arkası her sayfada siyah; sayfa çubuğun altına uzanan telefonda da */html::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#000;z-index:2147483647;pointer-events:none}</style>
@@ -56,7 +58,7 @@ window.HPTon = {
 };
 HPTon.uygula();
 </script>
-<script src="../oku/acilis.js?v=20270101b"></script>
+<script src="../oku/acilis.js?v=20270102a"></script>
 <link rel="preload" href="osman-taha-harfler.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="osman-taha-harekeler.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="scheherazade.woff2" as="font" type="font/woff2" crossorigin>
@@ -1361,6 +1363,7 @@ HPTon.uygula();
     var u = window.koUst ? window.koUst() : 100, L = sf.querySelectorAll(".ay"); for (var i = 0; i < L.length; i++) { var r = L[i].getBoundingClientRect(); if (r.bottom > u) return +L[i].dataset.v; }
     return L.length ? +L[L.length - 1].dataset.v : 0;
   }
+  window.koUstAyet = ustAyet;   /* gezinme penceresi okunan ayetle açılır */
   function yerKaydet() {
     if (!oynadi || ODEV || (TK && TK.bitti())) return; var v = ustAyet(); if (v && YERK) { LS.set(YERK, v); LS.set(YERK + "_ad", ayAdi(v));
       /* ekranın nasıl bırakıldığı: ayetin başlığa göre konumu (dönüşte aynı görünüm) */
@@ -2308,12 +2311,12 @@ HPTon.uygula();
     [0, 40, 600, 1500].forEach(function (ms) { setTimeout(function () { if (!dur) git(s); }, ms); });
     return true;
   }
-  /* Kitap okumasında bölüm seçme penceresi (bolumsec.js) bütün Kur'an'ı gezer: seçilen sayfa açılır (sayfada yoksa cüzü yüklenir). sure: o sayfada başlayan sûrenin numarası (varsa) */
+  /* Kitap okumasında bölüm seçme penceresi (bolumsec.js) bütün Kur'an'ı gezer: seçilen sayfa açılır (sayfada yoksa cüzü yüklenir). v: açılacak ayet (sûre x 1000 + ayet; sûrenin başlığı: sûre x 1000), yoksa sayfanın başı */
   window.koKitap = { kod: HZ ? "hizb" : q.get("hk") ? "hizbk" : TS ? "tesbihat" : "kuran", ts: TS, serbest: SERB && !q.get("p"), geri: GERI };   /* bölüm seçme penceresi (bolumkitap.js) */
   window.koButun = SERB && !q.get("hz") && !q.get("ts") && !q.get("p") && !q.get("hk");
-  window.koSayfaGit = function (c, p, sure) {
-    if (document.getElementById("s" + p)) { if (!sure || !ayGit(sure * 1000)) git(p); oynadi = true; yerKaydet(); return; }
-    if (sure) q.set("ay", sure * 1000);
+  window.koSayfaGit = function (c, p, v) {
+    if (document.getElementById("s" + p)) { if (!v || !ayGit(v, v % 1000 > 0)) git(p); oynadi = true; yerKaydet(); return; }
+    if (v) q.set("ay", v);
     cuzDegis(c, p);
   };
   /* Cüz açılınca altta kısa süre 4 hizip kutusu (her biri 5 sayfa): dokununca o hizbin sayfası açılır */
@@ -4416,7 +4419,7 @@ HPTon.uygula();
       var gec = function (u) { skGit(u); };
       HPKitap.ac({ kod: Q.kod, don: Q.geri, gec: gec, su: function (x) {
         if (!Q.serbest || !x) return y && { K: [{ ad: "", L: y.L }], S: y.S, v: v, git: kay };   /* hatim yeri: yalnız o yerin içi */
-        if (koButun) return { K: x.K, S: x.S, v: v, git: function (s, b) { var p = Math.floor(s.a); koSayfaGit(x.cuz(p), p, s.no || b && b.no); } };
+        if (koButun) return { K: x.K, S: x.S, v: x.yer(koUstAyet()) || v, git: function (s, b) { var p = Math.floor(s.a); koSayfaGit(x.cuz(p), p, HPKitap.ayetYeri(s, b)); } };
         /* Hizbü'l-Hakaik, Hizbü'l-Kur'an, Tesbihat: kitabın tamamı; seçilen yer ekrandaki bölümdeyse oraya kayar, değilse o bölüm açılır */
         var f = Q.kod === "tesbihat" ? HPKitap.parca(x, "ts=" + Q.ts, 0) - 1 : 0;
         return { K: x.K, S: x.S, v: v + f, git: function (s, b) {
@@ -4568,18 +4571,18 @@ HPTon.uygula();
 <script src="../oku/takip.js?v=20261231a"></script>
 <script src="../oku/aile.js?v=20261231a"></script>
 <script src="../oku/silsor.js?v=20261231u"></script>
-<script src="../oku/modtanit.js?v=20270101d"></script>
-<script src="../oku/okumamod.js?v=20270101zf"></script>
-<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20270101zf";document.body.appendChild(tls)}}catch(e){}</script>
-<script src="../oku/bildirim.js?v=20270101zf"></script>
-<script src="../oku/degerlendirme.js?v=20270101zf"></script>
-<script src="../oku/rapor.js?v=20270101zf"></script>
+<script src="../oku/modtanit.js?v=20270102a"></script>
+<script src="../oku/okumamod.js?v=20270103k"></script>
+<script>/* Yönetici: Claude'a talimat düğmesi yalnız panoların şifresi kayıtlı cihazda yüklenir */try{if(localStorage.getItem("hp_key")){var tls=document.createElement("script");tls.src="../oku/talimat.js?v=20270103k";document.body.appendChild(tls)}}catch(e){}</script>
+<script src="../oku/bildirim.js?v=20270102a"></script>
+<script src="../oku/degerlendirme.js?v=20270103k"></script>
+<script src="../oku/rapor.js?v=20270103k"></script>
 <script src="dinle.js?v=20270101h"></script>
 <script src="takip.js?v=20261231d"></script>
-<script src="../oku/sinif.js?v=20270101rb"></script>
-<script src="../oku/ezber.js?v=20270101zf"></script>
-<script src="../oku/ezberle.js?v=20270101zf"></script>
-<script src="../oku/seskayit.js?v=20270101zf"></script>
+<script src="../oku/sinif.js?v=20270102a"></script>
+<script src="../oku/ezber.js?v=20270103k"></script>
+<script src="../oku/ezberle.js?v=20270103k"></script>
+<script src="../oku/seskayit.js?v=20270103k"></script>
 <script src="../oku/guncel.js?v=20270101m1"></script>
 </body>
 </html>

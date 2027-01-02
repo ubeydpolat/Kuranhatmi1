@@ -38,7 +38,9 @@ function dosyaBak() {
   }));
   require("./okuyus-deneme.js").dene(require("../oku/okuyus/cekirdek.js")).R.forEach(m => sorun("oku/okuyus/cekirdek.js", m));   /* okuyuş kontrolü yersiz uyarı veriyor mu */
   if (!require("./konu.js").guncel()) sorun("oku/konu.json", "arama çubuğunun konu listesi eskimiş: node panolar/kod/konu.js");
-  if (!require("./bolum-liste.js").guncel()) sorun("oku/bolum-liste.json", "bölüm seçme penceresinin listesi eskimiş: node panolar/kod/bolum-liste.js");
+  if (!require("./bolum-parca.js").guncel()) sorun("oku/parca", "mektup ve İ'lem listesi eskimiş: node panolar/kod/bolum-parca.js && node panolar/kod/bolum-liste.js");
+  else if (!require("./bolum-liste.js").guncel()) sorun("oku/bolum-liste.json", "bölüm seçme penceresinin listesi eskimiş: node panolar/kod/bolum-liste.js");
+  if (!require("./sayfa-ayet.js").guncel()) sorun("kuran-oku/veri/sayfa-ayet.json", "sayfaların ilk ayetleri eskimiş: node panolar/kod/sayfa-ayet.js");
   if (!require("./surer.js").guncel()) sorun("risale-oku/ses/surer.json", "sayfa başları listesi eskimiş: node panolar/kod/surer.js");
   /* konu fihristi paragraf sırasıyla açar: metin değişip paragraf kaydıysa vurgulanacak uzunluk tutmaz */
   const oku = y => JSON.parse(fs.readFileSync(path.join(PAN, y), "utf8")), fh = oku("oku/fihrist.json"), adlar = new Set(fh.konu.map(k => k.k)), gecen = new Set();
@@ -66,7 +68,7 @@ const sunucu = http.createServer((q, r) => {
   r.writeHead(200, { "content-type": TUR[path.extname(p).slice(1)] || "application/octet-stream" }); fs.createReadStream(p).pipe(r);
 });
 const kitaplar = fs.readdirSync(path.join(PAN, "risale-oku/veri")).filter(f => /^[a-z]+\.json$/.test(f)).map(f => "risale-oku/?k=" + f.slice(0, -5));
-const AC = ["", "oku/", "vakit/", "uygulama/", "gizlilik/", "hoca-kayit/", "kendi-sesim/", "sinif/", "hesaplar/", "evrad/", "evrad/hizb/", "evrad/tesbihat/", "evrad/cevsen/", "risale-oku/"].concat(["yasin", "sabah", "ogle", "ikindi", "aksam", "yatsi", "dualar"].map(t => "kuran-oku/?iz=serbest&ts=" + t)).concat("kuran-oku/?iz=serbest&hk=2", kitaplar, Array.from({ length: 30 }, (_, i) => "kuran-oku/?c=" + (i + 1)));
+const AC = ["", "oku/", "vakit/", "uygulama/", "gizlilik/", "hoca-kayit/", "kendi-sesim/", "kendi-sesim/deneme/", "sinif/", "hesaplar/", "evrad/", "evrad/hizb/", "evrad/tesbihat/", "evrad/cevsen/", "risale-oku/"].concat(["yasin", "sabah", "ogle", "ikindi", "aksam", "yatsi", "dualar"].map(t => "kuran-oku/?iz=serbest&ts=" + t)).concat("kuran-oku/?iz=serbest&hk=2", kitaplar, Array.from({ length: 30 }, (_, i) => "kuran-oku/?c=" + (i + 1)));
 const PANO = ["", "kuran/", "ucaylar/", "cevsen/", "ortak/", "mubarek/"];   /* yönetici panoları: önce veri gelmeden, sonra ornek.js'in uydurma verisiyle dolu açılır */
 const YONETICI = ["risale-oku/?k=sozler", "risale-oku/?k=ossozler", "kuran-oku/?c=1", "kuran-oku/?iz=serbest&ts=sabah", "evrad/hizb/"];   /* yönetici olarak açılan kitap sayfaları: Mesajlar ve Claude penceresi (yonetDene) */
 const BAS = ["oku/", "risale-oku/?k=sozler", "kuran-oku/?c=1", "evrad/", "evrad/hizb/", "kuran-oku/?iz=serbest&ts=sabah", "evrad/cevsen/", "kuran-oku/?iz=serbest&hz=3"];

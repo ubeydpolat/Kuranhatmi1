@@ -724,6 +724,16 @@
       fetch(u, { cache: "reload" }).then(function (r) { return r.ok ? r.text() : null; })
     ]).then(function (s) { sonuc(s[1] == null ? null : s[0] === s[1]); }).catch(function () { sonuc(null); });
   }
+  /* ---------- uygulamaya davet ----------
+     Yazı kişinin kendi yerlerini açan linkle hazır gelir (Hatimyeral: davet_); göndermek yöneticinin elindedir. Kime gönderildiği yalnız bu cihazda durur: hp_davet { isim: zaman } */
+  function davetler() { try { return JSON.parse(LSg("hp_davet") || "{}") || {}; } catch (e) { return {}; } }
+  /* "Aracı (Okuyucu)" yazılan yer okuyucunun kendi adıyla aranır */
+  function davetAd(ad) { var m = /\(([^()]+)\)\s*$/.exec(ad || ""); return fold(m && m[1].trim().length > 2 ? m[1] : ad); }
+  function davetEt(ad, bitti) {
+    var yaz = function (t) { return "Selamün aleyküm.\nHatimdeki yerinizi artık telefonunuzdan açıp okuyabilir, elinizdeki Kur'an'dan okuduysanız “Okudum” diye işaretleyebilirsiniz.\n" + (t ? "Bu link doğrudan sizin yerinizi açar:\n" : "Bu linke dokunup adınızı yazmanız yeterli:\n") + location.origin + location.pathname + (t ? "?t=" + t : "") + "\nAllah kabul etsin."; };
+    var tel = post({ op: "davet", ad: ad, k: LSg("hp_key") }).then(function (j) { if (!j || !j.ok) throw 0; return { tel: telNo(j.tel), kimin: j.kimin, metin: yaz(/^[\w-]{4,64}$/.test(j.t || "") ? j.t : "") }; }).catch(function () { return { tel: "", hata: 1 }; });
+    mesajKutusu(ad, [["Davet", yaz("")]], 0, tel, 0, function () { var D = davetler(); D[fold(ad)] = Date.now(); LSs("hp_davet", JSON.stringify(D)); if (bitti) bitti(); });
+  }
   /* ---------- "Bugün" bölümü: günün hareketleri, hatimlerin durumu, kişiler ----------
      Son bilgiler telefonda saklanır (hp_istat): sayfa hemen açılır, arkadan yenilenir. */
   var HTM = [["kuran", "Dönerli Kur'an"], ["kuran30", "Aylık Kur'an"], ["kuranhf", "Haftalık Kur'an"], ["ucaylar", "Üç Aylar"], ["cevsen", "Cevşen"], ["hizbk", "Hizbü'l-Kur'an"]];
@@ -818,6 +828,11 @@
         satir("kulp", "📲", "Android uygulamasını yükleyen", kl("p"), "Son 90 günde girenler");
         satir("kula", "📌", "Ana ekranına ekleyen", kl("a"), "iPhone ya da Chrome ile eklenen simge");
         satir("kult", "🌐", "Yalnız tarayıcıdan giren", kl("t"));
+        /* hatimde yeri olup son 90 günde uygulamaya hiç girmeyen: isme dokununca "Davet et"; davet edilen sona geçer */
+        if (A.length && V.kul.length) {
+          var GR = {}, DV = davetler(); V.kul.forEach(function (x) { GR[davetAd(x.ad)] = 1; });
+          satir("girmez", "✉️", "Uygulamaya hiç girmeyen", A.filter(function (e) { return !GR[davetAd(e.ad)]; }).map(function (e) { var z = DV[fold(e.ad)]; return [e.ad, z ? "davet edildi, " + tarih(z) : "", "", z || 0]; }).sort(function (a, b) { return a[3] - b[3]; }), "Hatimde yeri var, son 90 günde girişi yok; isme dokunup davet edin");
+        }
         if (kl("").length) satir("kulb", "⏳", "Henüz belli olmayan", kl(""), "Uygulamaya bir daha girince belli olur");
         h += "</div>";
       }
@@ -837,6 +852,7 @@
         var gs = acik === "giris" ? (t.cikis ? "Ana ekranda " + sure : "Uygulamaya girdi") : esc(t.yer || "") + (baskaGun(t) ? " · " + baskaGun(t) : "");
         h += "<p><b>" + gy + "</b><span>" + gs + "</span></p>";
       });
+      if (acik === "girmez") h = '<div class="gH" style="margin-bottom:10px"><button type="button" data-davet="' + esc(ad) + '">✉️ ' + (davetler()[a] ? "Yeniden davet et" : "Davet et") + "</button></div>";
       return acik === "okudum" ? h : acikDugme(acikBul()) + h + yerSatir(yerleri(V, ad));
     }
     /* alıma açılan yerin düğmeleri (Hatimyeral.gs: acikYer_); aralığı göndermeyen eski sunucuda çıkmaz */
@@ -871,6 +887,7 @@
     ic.onclick = function (e) {
       var b = e.target.closest("button"); if (!b) return;
       if (b.hasAttribute("data-kart")) return kisiKarti(b.getAttribute("data-kart"));
+      if (b.hasAttribute("data-davet")) return davetEt(b.getAttribute("data-davet"), function () { acKisi = ""; tazele(); });
       if (b.hasAttribute("data-ay")) return acikIslem(b.getAttribute("data-ay"));
       if (b.hasAttribute("data-k")) { var ad = b.getAttribute("data-k"); acYer = b.getAttribute("data-a") || ""; if (acik === "acik") acKisi = ad; acKisi = detayAc(ic, b, ad, ayrinti(ad)) ? ad : ""; return; }
       if (b.hasAttribute("data-yer")) return bildirimler({ t: "yer", g: gunu(Date.now()) });
@@ -973,21 +990,22 @@
     return { ust: ust, alt: alt, degisti: function () { var n = alt.querySelector("small"); if (not) n.textContent = not = ""; durum(); } };
   }
   /* Yazı kutusu: yazı WhatsApp'ta ya da SMS'te hazır açılır, 📲 Uygulama ise doğrudan kişinin okuma uygulamasına gönderir (uygmesaj.js). H: [[düğme adı, hazır yazı]], tel: { tel, kimin } ya da bunu veren Promise; tas: taslaklar da çıksın (takipteki kişiler) */
-  function mesajKutusu(ad, H, n, tel, tas) {
+  /* tel'in metin'i varsa (davet linki sonradan gelir) kutudaki yazı değiştirilmemişse yerine konur; gonderildi: davette, WhatsApp ya da SMS açılınca (davet edilen uygulamada olmadığı için 📲 çıkmaz) */
+  function mesajKutusu(ad, H, n, tel, tas, gonderildi) {
     var t = "", s = document.createElement("div");
     s.className = "yonSoru"; s.innerHTML = '<div role="dialog" aria-label="Mesaj"><p><b>' + esc(ad) + "</b><br><small></small></p>" + '<textarea class="ara gM" rows="7" aria-label="Mesaj"></textarea><div class="d mkD"><button type="button" data-h>Vazgeç</button><a data-s>SMS</a><a class="ana" data-w target="_blank" rel="noopener">WhatsApp</a></div></div>';
     var ta = s.querySelector("textarea"), w = s.querySelector("[data-w]"), k = s.querySelector("[data-s]"), b = s.querySelector("p small");
     var baglan = function () { var m = encodeURIComponent(ta.value); w.href = "https://wa.me/" + (t ? "90" + t : "") + "?text=" + m; k.href = "sms:" + (t ? "+90" + t : "") + "?&body=" + m; };
     ta.value = H[n || 0][1];
-    var ub = window.HPUyg && HPUyg.dugme(ad, function () { return ta.value; }, function () { setTimeout(function () { s.remove(); }, 2200); }, { sor: soru, yaz: function (m) { b.textContent = m; } });
+    var ub = !gonderildi && window.HPUyg && HPUyg.dugme(ad, function () { return ta.value; }, function () { setTimeout(function () { s.remove(); }, 2200); }, { sor: soru, yaz: function (m) { b.textContent = m; } });
     if (ub) { ub.className = "ana"; w.parentNode.appendChild(ub); }
     var tk = tas ? taslakKutu({ H: H, n: n || 0, al: function () { return ta.value; }, koy: function (m) { ta.value = m; baglan(); } }) : null;
     if (tk) { ta.parentNode.insertBefore(tk.ust, ta); ta.parentNode.insertBefore(tk.alt, ta.nextSibling); }
     /* x: { tel, kimin: numara aracıya aitse adı, hata } */
-    var geldi = function (x) { t = x.tel || ""; b.textContent = t ? (x.kimin ? "Telefon " + x.kimin + " adına kayıtlı olabilir." : "") : (x.hata ? "Telefonu alınamadı" : "Telefonu kayıtlı değil") + "; kişiyi WhatsApp'ta ya da SMS'te kendiniz seçersiniz."; baglan(); };
+    var geldi = function (x) { t = x.tel || ""; if (x.metin && ta.value === H[n || 0][1]) ta.value = x.metin; b.textContent = t ? (x.kimin ? "Telefon " + x.kimin + " adına kayıtlı olabilir." : "") : (x.hata ? "Telefonu alınamadı" : "Telefonu kayıtlı değil") + "; kişiyi WhatsApp'ta ya da SMS'te kendiniz seçersiniz."; baglan(); };
     ta.oninput = function () { baglan(); if (tk) tk.degisti(); }; baglan();
     if (tel && tel.then) { b.textContent = "Telefonu aranıyor…"; tel.then(geldi); } else geldi(tel);
-    s.onclick = function (e) { var x = e.target.closest("button,a"); if (e.target === s || (x && x.hasAttribute("data-h"))) return s.remove(); if (x && x.matches(".d a")) setTimeout(function () { s.remove(); }, 300); };
+    s.onclick = function (e) { var x = e.target.closest("button,a"); if (e.target === s || (x && x.hasAttribute("data-h"))) return s.remove(); if (x && x.matches(".d a")) { if (gonderildi) gonderildi(); setTimeout(function () { s.remove(); }, 300); } };
     document.body.appendChild(s);
   }
   /* Kişinin telefonu panoların rehberinden sorulur (Hatimyeral: kisiTel); numaralar yalnız bellekte durur, saklanmaz → { tel, kimin, hata } */
