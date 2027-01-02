@@ -10,7 +10,7 @@
    Giden: { in } iniyor · { hazir } · { ok: ["2:255/0", …] okunan kelimeler, pos: sıradaki } · { yanlis: { k: kelime, tur: "yanlis" | "atla" | "harf", n: kaçıncı kez, son: atlananın sonu, h, H: o kelimenin bütün harf hataları, ses: kişinin okuduğu, 16 kHz Int16 | null } } · { hatirlat: { k, n } }
           · yanlis içinde cins: "" yanlış kelime | "kelime", "ayet" (kac tane) ya da "son" (ayetin sonu) atlandı | "gecis" başka yere geçildi (yer: kesinse "2:62"); bek: 1 ise cins az sonra { cins, kac, yer, k } diye gelir (02.01.2027)
           · { goster: [kelimeler] } yazısı açılsın, ayrıntısı daha dinleniyor · { gec: k } üç kez olmayan kelime geçilir · { sz: { k: kişinin o kelimeyi okuyuşu } } doğru okunan kelimeler · { sessiz: { k: [hata] }, ses: { k: kişinin okuduğu } } · { yok: 1 } okunan yer bulunamadı · { hata } */
-if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.js?v=20270103l");
+if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.js?v=20270103m");
 (function (G) {
   "use strict";
   var C = typeof module !== "undefined" && module.exports ? require("./cekirdek.js") : G.HPOkuyus, HZ = 16000, KR = 160;
