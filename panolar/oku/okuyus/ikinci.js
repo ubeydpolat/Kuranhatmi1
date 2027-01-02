@@ -8,8 +8,8 @@
 (function (K) {
   "use strict";
   var Y = K.HPYargi, KARE = .04, D = null, BEK = [];
-  function bos(n0) { return { n0: n0 || 0, P: [], R: {}, ad: null, kar: {}, kac: 0, son: 0 }; }
-  function ac(n0, ayni) { var e = D; D = bos(n0); if (e) { D.ad = e.ad; D.esik = e.esik; D.agir = e.agir; D.R = e.R; if (ayni) { D.P = e.P; D.kar = e.kar; } } }
+  function bos(n0) { return { n0: n0 || 0, P: [], R: {}, ad: null, kar: {}, gec: {}, kac: 0, son: 0 }; }
+  function ac(n0, ayni) { var e = D; D = bos(n0); if (e) { D.ad = e.ad; D.esik = e.esik; D.agir = e.agir; D.R = e.R; if (ayni) { D.P = e.P; D.kar = e.kar; D.gec = e.gec; } } }
   function kapsam() { var p = D.P[D.P.length - 1]; return p ? p.t0 + p.T * KARE : -1; }
   function uyan() { BEK = BEK.filter(function (b) { if (!D.son && kapsam() < b[0]) return true; clearTimeout(b[2]); b[1](); return false; }); }
   function bekle(t, ms) { return new Promise(function (ok) { if (D.son || kapsam() >= t) return ok(); var b = [t, ok, setTimeout(function () { BEK = BEK.filter(function (x) { return x !== b; }); ok(); }, ms)]; BEK.push(b); }); }
@@ -73,6 +73,12 @@
     });
     return o;
   }
+  /* Aynı harekeyi ikinci okuyuşta da yanlış duyduysa: kişi dönüp bile bile okumuştur, yanılan çoğunlukla dinleyicidir (kalın harften önceki ötreyi üç okuyuşta da üstün duydu; 36:8 "mukmahûn",
+     kullanıcı: "doğru okuyorum ama ısrar ediyor", 02.01.2027). Uyarı okurken kalkar, sonuçta "emin değilim" diye durur. Harf yanlışlarında ısrar sürer */
+  function israr(q, o) {
+    var G = D.gec[q] = (D.gec[q] || []).filter(function (g) { return Math.abs(g.t0 - o.t0) >= .5; }), ad = function (h) { return h.tur + "/" + h.y; };
+    o.H.forEach(function (h) { if (/^hareke/.test(h.tur) && G.some(function (g) { return g.t0 < o.t0 && g.L.indexOf(ad(h)) >= 0; })) h.em = 3; }); G.push({ t0: o.t0, L: o.H.map(ad) });
+  }
   /* z: karsilastir'ın sonucu · AY: ayetler · S: karar verilecek kelimeler (yoksa hepsi) · ham: ölçüden geçmemiş bütün adaylar */
   function bak(C, z, AY, S, ham, ms) {
     if (!D || !D.ad || !D.P.length || !z || !z.kelime.length || D.kac > 5) return Promise.resolve(z); var d = D, KL = z.kelime, A = {}, HAM = {}, ATL = {}, KR = {}, en = -1;
@@ -83,7 +89,7 @@
       var bagli = function (a, b) { return a && b && (a.m || b.m || b.k.t0 > a.k.t0 && b.k.t0 - a.k.t1 < .8); };
       for (var i = 0; i < W.length; i++) {
         if (!W[i] || !W[i].h) continue; var a = i, b = i, n = 1; while (b + 1 < W.length && n < 5 && bagli(W[b], W[b + 1])) { b++; n++; } while (b > i && !W[b].h && b > a && !W[b - 1].h) b--;
-        for (n = 0; n < 2 && a > 0 && bagli(W[a - 1], W[a]); n++) a--; while (W[a].m) a++; while (W[b].m) b--; var G = W.slice(a, b + 1), o = tart(C, G, HAM); Object.keys(o).forEach(function (q) { KR[q] = o[q]; if (o[q].H) D.kar[q] = o[q]; });
+        for (n = 0; n < 2 && a > 0 && bagli(W[a - 1], W[a]); n++) a--; while (W[a].m) a++; while (W[b].m) b--; var G = W.slice(a, b + 1), o = tart(C, G, HAM); Object.keys(o).forEach(function (q) { KR[q] = o[q]; if (o[q].H) { israr(q, o[q]); D.kar[q] = o[q]; } });
         for (; i < b; i++) if (!W[i + 1].h) break;
       }
       z.hata = z.hata.filter(function (h) { var q = h.v + "/" + h.i, r = KR[q]; if (!r) return true; if (h.tur === "atla") return !(r.oku || h.du && !r.H.length); return !r.H || !HK.test(h.tur) || !!h.kk; });
@@ -91,5 +97,5 @@
       z.hata.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); }); return z;
     }).catch(function (h) { if (K.console) console.warn("ikinci: " + (h && h.stack || h)); return z; });
   }
-  K.HPIkinci = { ac: ac, mesaj: mesaj, bak: bak, acik: function () { return !!D; }, kapat: function () { D = null; } };
+  K.HPIkinci = { ac: ac, mesaj: mesaj, bak: bak, acik: function () { return !!D; }, dinledi: function (a, b) { return !!D && !!D.ad && D.kac <= 5 && D.P.some(function (p) { return p.t0 <= a + .3 && p.t0 + p.T * KARE >= b - 1; }); }, kapat: function () { D = null; } };
 })(typeof self !== "undefined" ? self : module.exports);

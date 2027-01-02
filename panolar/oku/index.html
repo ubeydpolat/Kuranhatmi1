@@ -2,6 +2,7 @@
 <html lang="tr">
 <head>
 <script src="oniz.js?v=20261219c"></script>
+<script>/* Okuyuş sürerken uygulamadan çıkılmış, telefon sayfayı arkada kapatmışsa yarım saat içinde okunan sayfaya dönülür (seskayit.js: donYaz) */try{var dn=JSON.parse(localStorage.getItem("hp_okuma_don"));if(dn&&window.top===window){localStorage.removeItem("hp_okuma_don");if(Date.now()-dn.z<18e5&&dn.u.indexOf(location.origin+"/")===0&&(!document.referrer||document.referrer.indexOf(location.origin+"/")!==0)&&/^(\?app=1)?$/.test(location.search)&&/^(#nz=.*)?$/.test(location.hash)){var nd=/^#nz=([\d.\-]{1,60})$/.exec(location.hash);if(nd)localStorage.setItem("hp_nz",JSON.stringify({o:nd[1],t:Date.now()}));location.replace(dn.u)}}}catch(e){}</script>
 <script>/* Android uygulaması açarken telefonda kurulu namaz uyarısı ayarını yazar (#nz=…); saklanır, adresten silinir (bildirim.js: alarmKurulu) */try{var nz=/^#nz=([\d.\-]{1,60})$/.exec(location.hash);if(nz){localStorage.setItem("hp_nz",JSON.stringify({o:nz[1],t:Date.now()}));history.replaceState(history.state,"",location.pathname+location.search)}}catch(e){}</script>
 <script>/* Yetki linki (?yrd= yardımcı, ?sor= grup sorumlusu): sayfa kişinin yerlerine yönlenmeden, en başta kaydedilir; yönetim sayfası bu açılışta kendiliğinden gelir (hp_yetki_ac) */try{["yrd","sor"].forEach(function(k){var m=new RegExp("[?&]"+k+"=([a-z0-9]{8,40})","i").exec(location.search);if(!m)return;localStorage.setItem("hp_"+k+"_k",m[1]);sessionStorage.setItem("hp_yetki_ac",k);history.replaceState(history.state,"",location.pathname+location.search.replace(new RegExp("([?&])"+k+"=[^&]*&?"),"$1").replace(/[?&]$/,"")+location.hash)})}catch(e){}</script>
 <script>/* Bildirimden açılan mesaj (#mesaj=…): sayfa yönlenince kaybolmasın diye en başta saklanır (mesaj.js) */try{var mh=/^#mesaj=([\w-]{1,60})$/.exec(location.hash);if(mh)sessionStorage.setItem("hp_mesaj_ac",mh[1]);if(location.hash==="#okudum")sessionStorage.setItem("hp_okd_ac","1");/* yönetici: #yazisma=, #cevap (talimat.js) */if(/^#(yazisma=|cevap$)/.test(location.hash))sessionStorage.setItem("hp_tl_ac",location.hash);/* 🔔 (yonetici.js) */if(location.hash==="#bildirim")sessionStorage.setItem("hp_bld_ac","1");/* "Oraya git" (git.js) */var gh=/^#git=([a-z]{2,20})$/.exec(location.hash);if(gh)sessionStorage.setItem("hp_git",gh[1])}catch(e){}</script>
@@ -1122,12 +1123,12 @@ HPKopya(document.getElementById("kopya"), function () { return location.origin +
 <script src="yedek.js?v=20270102b"></script>
 <script src="ayarlar.js?v=20270102zv"></script>
 <script src="degerlendirme.js?v=20270102zy"></script>
-<script src="rapor.js?v=20270102zy"></script>
+<script src="rapor.js?v=20270102zz"></script>
 <script src="bildirim.js?v=20270102a"></script>
 <script src="silsor.js?v=20261230a"></script>
 <script src="bolum.js?v=20261226a"></script>
 <script src="ara.js?v=20270102zv"></script>
-<script src="acilis.js?v=20270101b"></script>
+<script src="acilis.js?v=20270102a"></script>
 <script src="kitap.js?v=20270101c"></script>
 <script src="dinlesec.js?v=20261230a"></script>
 <script src="sure.js?v=20261230b"></script>
