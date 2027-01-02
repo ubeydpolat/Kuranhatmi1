@@ -368,6 +368,8 @@
     var sure = function (x) { var b = D[x], a = D[x - 1], c = D[x + 1]; return b && a && c && b.u && !a.u && !c.u && a.p === b.p && c.p === b.p ? PR[b.p].d[c.i][1] - PR[b.p].d[a.i + Math.max(0, a.n - 1)][1] : null; }, KSA = [];
     z.forEach(function (x) { if (x[0] < 0 || x[1] < 0) return; var q = R[x[0]], b = D[x[1]], v = q.u && q.n < 2 && b.n < 2 ? sure(x[1]) : null; if (v != null && D[x[1] - 1].n < 2 && D[x[1] + 1].n < 2 && !D[x[1] + 1].g) KSA.push(v); }); KSA.sort(function (a, b) { return a - b; });
     var orta = KSA.length > 5 ? KSA[KSA.length >> 1] : 0;
+    /* tk: şeddeli nun ve mim okuyanın kendi kısa harekesinin kaç katı tutulmuş (02.01.2027, kullanıcı: Seri'de tutmadan okuduğu "innemâ"nın nunu söylenmedi). Ölçü (13 yer, 1-2,2 kat hız): tutulan hep 2,3 ve üstü, tutulmayan 1,6'dan az */
+    var tutus = function (x) { var b = D[x], a = D[x - 1], c = D[x + 1]; return b && a && c && a.p === b.p && c.p === b.p ? PR[b.p].d[c.i][1] - PR[b.p].d[a.i + Math.max(0, a.n - 1)][1] : null; };
     /* "hüve" durakta "hû" okunur: vav ile harekesi aranmaz (kullanıcı işaretledi, 2:255, 01.01.2027) */
     var huDur = function (r) {
       var w = r.w1, k = KE[w], so = KE[w + 1] ? KE[w + 1].bas : L.length, v; if (!(k.dr || AY[k.ay].dua) || !(r.h === "و" && r.n === 1 && r.s === so - 1 || r.h === "َ" && r.n === 1 && r.s === so)) return false;
@@ -450,7 +452,7 @@
       if (r.g && !d.g) ekle(w, 4, r.g === "ں" ? "ihfa" : "iklab", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
       else if (!r.g && r.i <= kr.bas && r.n > 1 && idg[w]) ;
       else if (!r.g && r.n >= 3 && d.n < 2 && !d.g && r.i <= kr.bas && "يو".indexOf(r.h) >= 0) ekle(w, 4, "idgam", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);   /* kelime başındaki ye ve vav yalnız idgamla katlanır */
-      else if (!r.g && r.n >= 3 && d.n < 3 && !d.g) ekle(w, d.n < 2 ? 2 : 4, d.n < 2 ? "sedde" : "gunne", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
+      else if (!r.g && r.n >= 3 && d.n < 3 && !d.g) { var hn = H0.length; ekle(w, d.n < 2 ? 2 : 4, d.n < 2 ? "sedde" : "gunne", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d); if (H0.length > hn) { var ts = tutus(z[i][1]); if (ts != null) { H0[hn].ts = ts; if (KSA.length > 2) H0[hn].tk = ts / KSA[KSA.length >> 1]; } } }
       else if (!r.g && r.n === 2 && d.n < 2 && r.h === "د" && [z[i - 1], z[i + 1]].some(function (x) { return x && x[0] < 0 && x[1] >= 0 && D[x[1]].p === d.p && "تط".indexOf(D[x[1]].h) >= 0; })) ;   /* şeddeli dal "td" gibi duyulmuş: iki harf de var, şedde okunmuştur ("beddelû", kullanıcı işaretledi, 31.12.2026) */
       else if (!r.g && r.n === 2 && d.n < 2) ekle(w, 2, "sedde", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
       else if (!r.g && r.n === 1 && d.n === 2 && ro && ro.g && z[i - 1] && z[i - 1][0] >= 0 && z[i - 1][1] < 0) ;   /* gizlenen nun duyulmayıp bu harf uzun duyulmuş ("tezzîl", 36:5): tek olaydır, ihfa uyarısı yeter */
@@ -499,8 +501,8 @@
     });
     H0.forEach(function (h) { if (DK[h.w] && h.tur !== "belirsiz") { h.dk = 1; if (h.tur === "fazla" || h.tur === "atla" || h.f < EMIN * esik(h.sv, h.tur, h.ol, h.du)) h.em = 1; } });
     H0.forEach(function (h) { h.v = KE[h.w].v; h.i = KE[h.w].i; delete h.w; }); H0.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
-    return { hata: H0, kelime: KL, uyum: uyum };
+    return { hata: H0, kelime: KL, uyum: uyum, ks: orta };
   }
-  var X = { S: "20270102zz", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, emin: emin, tekli: tekli, topla: topla, birim: birim, YAK: YAK };
+  var X = { S: "20270103b", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, emin: emin, tekli: tekli, topla: topla, birim: birim, YAK: YAK };
   if (typeof module !== "undefined" && module.exports) module.exports = X; else G.HPOkuyus = X;
 })(typeof self !== "undefined" ? self : this);

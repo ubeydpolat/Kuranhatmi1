@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20270102zz", SS = "20270101zg", VS = "20261229b", VA = "20270102a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270103b", SS = "20270101zg", VS = "20261229b", VA = "20270102a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, izhar, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
@@ -53,14 +53,16 @@
   /* gizlenen nunun (ihfâ, iklâb) yerinde başka harf duyulduysa söz yine kaidedir: "Nun oku" nunu açık okutur, yanlış olur (36:5 "tenzîl", kullanıcı bildirdi, 02.01.2027). Sade'de kaide aranmaz */
   function kaideli(h) { var k = h && /^harf-?$/.test(h.tur) && usul() !== "m" && /^[ں۾]/.exec(h.ol || ""); return k ? Object.assign({}, h, { tur: k[0] === "ں" ? "ihfa" : "iklab" }) : h; }
   function buyukBas(s) { return s.charAt(0).toLocaleUpperCase("tr") + s.slice(1); }
+  /* şeddeli nun ve mim ("innemâ", "summe") tutulmamış: bizim tecvidimizde adı idgam-ı misleyn mea'l-gunnedir (kullanıcı, 02.01.2027: "idgam yapmam lazım demesi gerekirdi"). Tecvide bakılmayan Sade'de şedde denir */
+  function idgamli(h) { return /^([نم])\1\1/.test(h.ol || "") && usul() !== "m"; }
   function kisaSoz(h, r) { h = kaideli(h);
     var H = { "َ": "Üstünlü", "ِ": "Esreli", "ُ": "Ötreli" }, x = ilk(h.ol), a = H[x] || AD[x] || ""; a = a ? buyukBas(a) : "Yazılanı"; var b = AD[ilk(h.du)], n = (h.du || "").replace(/(.)\1+/g, "$1").replace(/َا/g, "َ").replace(/ِۦ/g, "ِ").replace(/ُۥ/g, "ُ").length; r = r ? r.textContent : "";
     switch (h.tur) {
       case "harf-": if (a !== "Yazılanı") return a + " eksik"; case "harf": case "hareke": case "hareke-": return a + " oku";
       case "hareke+": return /ّ/.test(r) ? "Şeddeli oku" : h.sonra || /[ْۡ]/.test(r) ? "Cezimli oku" : b ? buyukBas(b) + " fazla" : "Fazla okundu"; case "harf+": return b ? buyukBas(b) + " fazla" : "Fazla okundu";
       case "fazla": return n > 3 ? "Fazla kelime" : n ? buyukBas(/[صضطظقغخ]/.test(h.du) ? latin(h.du) : latin(h.du).replace(/u/g, "ü").replace(/û/g, "ü")) + " fazla" : "Fazla okundu"; case "atla": return h.du ? "Başka kelime" : "Kelime atlandı";
-      case "sedde": return "Şeddeli oku"; case "sedde+": return "Şeddesiz oku"; case "kisa": return "Uzun oku"; case "uzun": return "Kısa oku"; case "med": return "Daha uzun oku";
-      case "gunne": return "Gunneli oku"; case "ihfa": return "İhfâ yap"; case "iklab": return "İklâb yap"; case "izhar": return "İzhar yap"; case "idgam": return "İdgam yap"; case "kalkale": return "Kalkale yap";   /* kaidenin adı (kullanıcı onayladı, 02.01.2027) */
+      case "sedde": return idgamli(h) ? "İdgam yap, " + (x === "ن" ? "nunu" : "mimi") + " tut" : "Şeddeli oku"; case "sedde+": return "Şeddesiz oku"; case "kisa": return "Uzun oku"; case "uzun": return "Kısa oku"; case "med": return "Daha uzun oku";
+      case "gunne": return idgamli(h) ? "İdgam yap, " + (x === "ن" ? "nunu" : "mimi") + " tut" : "Gunneli oku"; case "ihfa": return "İhfâ yap"; case "iklab": return "İklâb yap"; case "izhar": return "İzhar yap"; case "idgam": return "İdgam yap"; case "kalkale": return "Kalkale yap";   /* kaidenin adı (kullanıcı onayladı, 02.01.2027) */
     } return "Yeniden oku";
   }
   /* kutusu kapanan yanlışın üstünde kalan tek kelimelik küçük yazı; kutuda ne yazıyorsa onun kısası (kullanıcı istedi, 02.01.2027: "ikisini beraber kullanamaz mıyız", "ötre, cezim gibi daha da kısaltılabilir") */
@@ -68,7 +70,7 @@
     var t = kisaSoz(h, r); switch (h.tur) {
       case "harf": case "harf-": t = AD[ilk(h.ol)] ? buyukBas(AD[ilk(h.ol)]) : "Yanlış"; return t.replace(/ \(.*/, "");
       case "hareke": case "hareke-": return buyukBas(AD[ilk(h.ol)] || "yanlış");
-      case "sedde+": return "Şeddesiz"; case "sedde": return "Şedde"; case "gunne": return "Gunne"; case "kisa": case "med": return "Uzun"; case "uzun": return "Kısa";
+      case "sedde+": return "Şeddesiz"; case "sedde": case "gunne": return idgamli(h) ? "İdgam" : h.tur === "sedde" ? "Şedde" : "Gunne"; case "kisa": case "med": return "Uzun"; case "uzun": return "Kısa";
       case "atla": return h.du ? "Başka" : "Atlandı"; case "fazla": case "harf+": return "Fazla";
       case "hareke+": return /^Cezim/.test(t) ? "Cezim" : /^Şedde/.test(t) ? "Şedde" : "Fazla"; case "": return "Yanlış";
     } return t.replace(/ .*/, "");
@@ -113,7 +115,7 @@
       case "harf": case "hareke": return "Burada <b>" + a + "</b> olmalı, <b>" + b + "</b> gibi duyuldu." + (h.tur === "harf" && NASIL[ilk(h.ol)] ? " " + NASIL[ilk(h.ol)] : "");
       case "harf-": case "hareke-": return "<b>" + a + "</b> duyulmadı, yutulmuş olabilir.";
       case "harf+": case "hareke+": return h.sonra ? "Kelimenin sonunda <b>" + b + "</b> duyuldu; yazıda yok." : "Fazladan <b>" + b + "</b> duyuldu.";
-      case "sedde": return "<b>" + a + "</b> şeddeli; tek harf gibi duyuldu." + (/[نم]/.test(ilk(h.ol)) ? " Genizden, iki hareke kadar tutun." : " Üstünde durup iki harf gibi okuyun.");
+      case "sedde": return "<b>" + a + "</b> şeddeli; tek harf gibi duyuldu." + (/[نم]/.test(ilk(h.ol)) ? " Genizden, iki hareke kadar tutun" + (idgamli(h) ? " (idgam-ı misleyn mea’l-gunne)." : ".") : " Üstünde durup iki harf gibi okuyun.");
       case "sedde+": return "<b>" + a + "</b> şeddesiz; şeddeli gibi duyuldu.";
       case "kisa": return "Burası uzatılır, kısa duyuldu. İki hareke (bir elif) kadar çekin.";
       case "uzun": return "Burası uzatılmaz, uzun duyuldu.";
@@ -944,7 +946,7 @@
   function seri() { return usul() === "s"; }
   /* Üç basamak (kullanıcı onayladı, 1.1.2027): tertil her şeye bakar; seri kısa uzatmayı ve kısa gunneyi saymaz; sade, serinin hoşgörüsünün üstüne tecvidi ve küçük mahreç farkını da saymaz */
   function gor(h, tek) { var u = usul(), mm = /^([يومنلر])\1\1/.test(h.ol || "") && /^ن+$/.test(h.du || ""); if (u === "t") return true; if (h.tur === "kisa") return h.kat == null ? !!tek : h.kat < 1.2;
-    if (u === "s") return !(h.tur === "gunne" || h.tur === "med" && !/^[َُِ][اۥۦ]{5}/.test(h.ol || ""));
+    if (u === "s") return !(h.tur === "gunne" && !(h.tk < 1.65) || h.tur === "med" && !/^[َُِ][اۥۦ]{5}/.test(h.ol || ""));
     return !(h.sv === 4 || h.tur === "med" || h.tur === "sedde" && h.bag || h.tur === "harf" && mm || h.sv === 2 && h.tur === "harf" && h.f < 12); }
   /* Seride tecvid (kullanıcı istedi, 01.01.2027: "hadr'da da tecvid kaideleri olması gerekmez mi"): hadr'da kaideler kalkmaz, ölçüler kısalır (tabiî, munfasıl, ârız, lîn 1 elif, muttasıl 2, lâzım 3; ihfâ, iklâb, gunneli idgam her usulde tutulur). Hiç yapılmayan kaide gösterilir; kısalmış gunne ve med gösterilmez (lâzım bir elifte kalmışsa gösterilir).
      Sesi hiç duyulmayan ihfâ / iklâb ile gunnesi duyulmayan idgam hızdan da olabilir: gri, sayılmaz (em: 2) */
