@@ -529,6 +529,12 @@
       H0 = H0.filter(function (h) { return h.w !== w; }); H0.push({ w: w, sv: 1, tur: "atla", ol: "", du: du, f: 9, t0: sn(a), t1: sn(b, 1) });
     });
     H0.forEach(function (h) { delete h.zi; });
+    /* kalkale harfinin sert eşi onun yerine değil yanına düşmüşse ("lekad" yerine "lekat": "Te fazla" çıkmış, kaf ile dal birlikte boyanmıştı; 36:7, kullanıcı bildirdi, 02.01.2027): fazla harf yoktur, kalkale harfi yanlıştır */
+    H0.slice().forEach(function (h) {
+      if (h.tur !== "harf+" || h.y == null || H0.indexOf(h) < 0) return; var w = ham.slice(KE[h.w].bas, KE[h.w + 1] ? KE[h.w + 1].bas : ham.length), d = String(h.du).charAt(0), y = [h.y, h.y + 1, h.y + 2].filter(function (i) {
+        return w[i + 1] === "ڇ" && KLK[w[i] + d] && (i < h.y + 2 || "َُِ".indexOf(w[i - 1]) >= 0 && !z.some(function (x) { return x[0] >= 0 && x[1] >= 0 && R[x[0]].w === h.w && R[x[0]].i === KE[h.w].bas + i; })); })[0]; if (y == null) return;
+      H0 = H0.filter(function (g) { return g === h || g.w !== h.w || g.y !== y || !/^(harf-?|kalkale)$/.test(g.tur); }); h.tur = "harf"; h.ol = w[y] + "ڇ"; h.y = y; h.sv = YAK[w[y] + d] ? 2 : 1; h.kk = h.sv; delete h.sonra; delete h.bw;
+    });
     /* bag: öbür kelimenin yeri (-1 önceki, 1 sonraki) · sy: iki kelimede duyulan, aradan bölünmüş · dg: olması gereken */
     H0.forEach(function (h) {
       if (h.bw == null) { delete h.bw; return; } var a = Math.min(h.w, h.bw), b = Math.max(h.w, h.bw), S = ["", ""], k = 0, ic = false; h.bag = KE[h.bw].i - KE[h.w].i; delete h.bw;
@@ -562,6 +568,6 @@
     H0.forEach(function (h) { h.v = KE[h.w].v; h.i = KE[h.w].i; delete h.w; }); H0.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
     return { hata: H0, kelime: KL, uyum: uyum, ks: orta };
   }
-  var X = { S: "20270103e", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, yerBul: yerBul, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, emin: emin, tekli: tekli, topla: topla, birim: birim, YAK: YAK };
+  var X = { S: "20270103f", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, yerBul: yerBul, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, emin: emin, tekli: tekli, topla: topla, birim: birim, YAK: YAK, KLK: KLK };
   if (typeof module !== "undefined" && module.exports) module.exports = X; else G.HPOkuyus = X;
 })(typeof self !== "undefined" ? self : this);
