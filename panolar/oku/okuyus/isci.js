@@ -232,7 +232,7 @@ function bitti(s, c, P, y) {
 function duzelmedi(c, z, k, h) {
   var q = k.v + "/" + k.i, e = c.sz[q], L, yn = z.ik && z.ik[q], bu = z.hata.filter(function (x) { return x.v === k.v && x.i === k.i; }), bl = h.length > 0 && bu.length > 0 && bu.every(function (x) { return x.tur === "belirsiz" || x.em === 3; }); if (h.length && !bl || !e || !c.kel[q] || !c.kel[q].length || ayniSes(c, k)) return 0;
   /* yn: yeni dinleyicinin burada zayıf da olsa duydukları. Hiçbiri eski yanlış değilse ona göre düzelmiştir; bugünkü dinleyici o harfi yine duymadıysa işaret kalkar ama "Doğru" denmez */
-  var tm = yn && !bu.length && !e.h.some(function (x) { return yn.some(function (b) { return b.tur === x.tur && b.y === x.y; }); });
+  var tm = yn && !bu.length && !e.h.some(function (x) { return x.zz || yn.some(function (b) { return b.tur === x.tur && b.y === x.y; }); });
   L = e.h.filter(function (x) { return !x.em && x.y != null && /^(harf-?|hareke-?|sedde|kisa)$/.test(x.tur) && (k.dy || []).indexOf(x.y) < 0; }); if (!L.length) return bl ? 2 : 0; if (tm) return 2;
   return L.every(function (x) { return x.tur === "hareke" && x.ol.charAt(0) === "ُ" && x.du.charAt(0) === "َ" || /^hareke/.test(x.tur) && bu.some(function (b) { return b.em === 3 && b.y === x.y && z.ik && z.ik[q]; }); }) ? 2 : 1;
 }
