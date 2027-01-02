@@ -184,7 +184,7 @@ function okunan(s, c, p) {
       aday(z).forEach(function (h) { var k = h.v + "/" + h.i; if (h.em === 3) return; H[k] = H[k] || []; if (H[k].indexOf(h.sv) < 0) H[k].push(h.sv); });
       uy.forEach(function (k) { var y = k.v + "/" + k.i, e = c.kel[y], h = H[y] || []; if (e && e.join() === h.join() && (!h.length || ayniSes(c, k)) || benzer(c, uy, k)) return;
         if (ayniSes(c, k) && e) return;   /* aynı ses: görünen işaret geri alınmaz, yazısı da değişmez (kullanıcı: "curcuna", 02.01.2027) */
-        var dm = duzelmedi(c, z, k, h); if (dm === 1) { c.kz[y] = k.t0; c.kil[y] = 0; return; } if (dm) c.ses[y] = 1;
+        var dm = duzelmedi(c, z, k, h); if (dm === 1) { c.kz[y] = k.t0; c.kil[y] = 0; return; } if (dm) { c.ses[y] = 1; h = []; }
         K[y] = c.kel[y] = h; c.kz[y] = k.t0; c.kil[y] = 0; var_ = true; });
       if (bosluk(c, uy[0])) KB.slice(-2).forEach(function (k) { if (k.bek) k.acele = 1; });
       c.yer = sirasi(c, uy[uy.length - 1].v); if (var_) yolla(c, K, z);
@@ -222,7 +222,7 @@ function bitti(s, c, P, y) {
       var ek = k.t0 != null && (ayniSes(c, k) && c.kel[q] || H[q] && sonAn > k.t0 + .01);   /* kararı verilmiş kelime değişmez; ilerisi işaretlenmişse geride kalana yeni uyarı çıkmaz. İkisi de sonuçta yazar */
       if (ek) { c.sz[q] = { k: k, h: z.hata.filter(function (h) { return h.v === k.v && h.i === k.i; }) }; if (!c.kel[q]) { K[q] = c.kel[q] = []; EK[q] = c.sz[q]; } c.kz[q] = k.t0; c.kil[q] = 1; return; }
       if (ayniSes(c, k) && !H[q] && c.kel[q] && c.kel[q].length) { c.sz[q] = { k: k, h: [] }; c.kil[q] = 1; return; }   /* okurken görünen renk, orası yeniden okunmadıkça kalkmaz (kullanıcı: "bir gözüküyor bir kayboluyor", 01.01.2027); sonuçta çıkmaz */
-      var dm = duzelmedi(c, z, k, H[q] || []); if (dm === 1) { c.kz[q] = k.t0; c.kil[q] = 1; return; } if (dm) c.ses[q] = 1;
+      var dm = duzelmedi(c, z, k, H[q] || []); if (dm === 1) { c.kz[q] = k.t0; c.kil[q] = 1; return; } if (dm) { c.ses[q] = 1; H[q] = []; }
       K[q] = c.kel[q] = H[q] || []; c.kz[q] = k.t0; c.kil[q] = k.t0 != null && k.t1 <= y.b / 16000 && k.t0 >= y.a / 16000 - .3 ? 1 : 0; }); yerler(c, z, P, y); yolla(c, K, z); Object.keys(EK).forEach(function (q) { c.sz[q] = EK[q]; });
   });
 }
@@ -230,9 +230,10 @@ function bitti(s, c, P, y) {
 /* Yeniden okunuşta uyarı çıkmadı; ama yanlış bulunan harf bu defa da doğru duyulmadıysa düzelmiş sayılmaz ("litunzira" yerine ikinci defa "yunzira" okunmuştu, "Doğru" denmişti; kullanıcı bildirdi, 02.01.2027).
    1: uyarı durur. 2: harekede dinleyicinin kendisi yanılıyor olabilir (ötreyi üstün duyar), işaret kalkar ama "Doğru" denmez. 0: düzelmiş */
 function duzelmedi(c, z, k, h) {
-  var q = k.v + "/" + k.i, e = c.sz[q], L; if (h.length || !e || !c.kel[q] || !c.kel[q].length || ayniSes(c, k)) return 0;
-  var bu = z.hata.filter(function (x) { return x.v === k.v && x.i === k.i; }); if (z.ik && z.ik[q] && !bu.length) return 0;
-  L = e.h.filter(function (x) { return !x.em && x.y != null && /^(harf-?|hareke-?|sedde|kisa)$/.test(x.tur) && (k.dy || []).indexOf(x.y) < 0; }); if (!L.length) return 0;
+  var q = k.v + "/" + k.i, e = c.sz[q], L, yn = z.ik && z.ik[q], bu = z.hata.filter(function (x) { return x.v === k.v && x.i === k.i; }), bl = h.length > 0 && bu.length > 0 && bu.every(function (x) { return x.tur === "belirsiz" || x.em === 3; }); if (h.length && !bl || !e || !c.kel[q] || !c.kel[q].length || ayniSes(c, k)) return 0;
+  /* yn: yeni dinleyicinin burada zayıf da olsa duydukları. Hiçbiri eski yanlış değilse ona göre düzelmiştir; bugünkü dinleyici o harfi yine duymadıysa işaret kalkar ama "Doğru" denmez */
+  var tm = yn && !bu.length && !e.h.some(function (x) { return yn.some(function (b) { return b.tur === x.tur && b.y === x.y; }); });
+  L = e.h.filter(function (x) { return !x.em && x.y != null && /^(harf-?|hareke-?|sedde|kisa)$/.test(x.tur) && (k.dy || []).indexOf(x.y) < 0; }); if (!L.length) return bl ? 2 : 0; if (tm) return 2;
   return L.every(function (x) { return x.tur === "hareke" && x.ol.charAt(0) === "ُ" && x.du.charAt(0) === "َ" || /^hareke/.test(x.tur) && bu.some(function (b) { return b.em === 3 && b.y === x.y && z.ik && z.ik[q]; }); }) ? 2 : 1;
 }
 function duzeldi(c, q, k, h) { var e = c.sz[q]; if (e && e.h.length && !h.length && e.k.t0 != null && k.t0 != null && k.t0 - e.k.t0 >= .5 && !c.dz[q]) c.dz[q] = e; }
