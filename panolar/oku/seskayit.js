@@ -100,9 +100,9 @@
     if (y.n && y.ad === d.ad) { if (!d.a) d.a = y.n; d.b = y.n; metinYaz(); }
   }
   function metin() { try { return JSON.parse(al(AD + "_m")); } catch (e) { return null; } }
-  function metinYaz() {   /* okunan sayfaların yazısı; kontrol en çok 10 dakika dinlediği için 40 sayfa yeter */
+  function metinYaz() {   /* okunan sayfaların yazısı; kontrol en çok 40 dakika dinlediği için 60 sayfa yeter */
     if (!window.koMetin) return; var M = null, yeni = false;
-    for (var p = Math.min(d.a, d.b), n = 0; p <= Math.max(d.a, d.b) && n < 40; p++, n++) { if (p === metinSon) continue; M = M || metin() || {}; if (M[p]) continue; var L = koMetin(p); if (L.length) { M[p] = L; yeni = true; } }
+    for (var p = Math.min(d.a, d.b), n = 0; p <= Math.max(d.a, d.b) && n < 60; p++, n++) { if (p === metinSon) continue; M = M || metin() || {}; if (M[p]) continue; var L = koMetin(p); if (L.length) { M[p] = L; yeni = true; } }
     metinSon = d.b; if (yeni) koy(AD + "_m", JSON.stringify(M));
   }
   function baslik() { var a = Math.min(d.a, d.b), b = Math.max(d.a, d.b); return (d.ad || "Okuma") + (d.a ? " s. " + (a === b ? a : a + "-" + b) : "") + (d.mod ? " · " + MA(d.mod) : ""); }
@@ -125,28 +125,28 @@
     if (isci) isci.terminate(); akis = ctx = isci = dugum = null;
   }
   /* ---------- kontrol modu (30.12.2026, kullanıcı istedi): Kur'an'da mikrofona dokununca kayıtla birlikte kontrol de başlar, okuyanın peşinden dinler (okuyus.js: canli); "Bitir" deyince doğrudan sonuç açılır ---------- */
-  var SUR = "20270103c", kon = null;   /* kon: { h: HPOkuyus2.canli'nin verdiği } */
+  var SUR = "20270103d", kon = null;   /* kon: { h: HPOkuyus2.canli'nin verdiği } */
   var SIMD = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };   /* okuyus.js: calisir */
   function KUR() { return !RIS && (window.koEv || !Q.get("hz") && !Q.get("hr") && !Q.get("hk") && !Q.get("ts")) && SIMD() && !!yer().n; }   /* koEv: Hizbü'l-Kur'an, Cevşen, Tesbihat (31.12.2026) */
   function BURA() { return !!d && (d.kp || "") === resim() && (!window.koEv || d.ad === yer().ad); }   /* eldeki kayıt bu kitabın (Kur'an'dan başkasında bu bölümün) mü */
-  /* değişiklik yeni açılmışken sunucu birkaç dakika eski dosyayı verebiliyor; o zaman bir kez daha istenir, yine eskiyse söylenir (30.12.2026) → hata: söylenecek yazı */
+  /* değişiklik yeni açılmışken sunucu birkaç dakika eski dosyayı verebiliyor; o zaman bir kez daha istenir (30.12.2026). Yine tutmuyorsa bu sayfa açıkken yeni sürüm açılmıştır: gelen kullanılır, okuyan sayfayı yenilemek zorunda kalmaz (02.01.2027) → hata: söylenecek yazı */
   function okuyusAl() {
     if (window.HPOkuyus2) return Promise.resolve();
     return new Promise(function (ok, yok) {
       var indir = function (ek) {
         var x = document.createElement("script"); x.src = KOK + "okuyus.js?v=" + SUR + ek; x.onerror = function () { x.remove(); yok("Kontrol açılamadı. İnternet bağlantınızı denetleyin."); };
-        x.onload = function () { if (window.HPOkuyus2 && HPOkuyus2.V === SUR) { ok(); return; } window.HPOkuyus2 = null; x.remove(); if (!ek) indir("&t=" + Date.now()); else yok("Kontrol şu an yenileniyor. Beş on dakika sonra yeniden deneyin."); }; document.head.appendChild(x);
+        x.onload = function () { if (window.HPOkuyus2 && HPOkuyus2.V === SUR) { ok(); return; } var Y = window.HPOkuyus2; window.HPOkuyus2 = null; x.remove(); if (!ek) indir("&t=" + Date.now()); else if (Y && Y.canli) { window.HPOkuyus2 = Y; ok(); } else yok("Kontrol şu an yenileniyor. Beş on dakika sonra yeniden deneyin."); }; document.head.appendChild(x);
       }; indir("");
     });
   }
   function kontrol(dv) {   /* kayıt hemen başlar; dinleyici inene kadar ses kapıda bekler. dv: bitmiş kayda devam */
     if (durum && !dv) return; if (!dv && d && d.bitti) arsivle(); kon = { no: dv && d.kno || Date.now(), dv: dv }; if (dv && isci) kapiVer(); kaydet(); var k = kon;
-    Promise.all([okuyusAl(), dv && dv.boy]).then(function () { if (kon !== k || !durum) return; k.h = HPOkuyus2.canli({ kapi: k.p, no: k.no, devam: dv, hal: function () { return durum; }, bekle: function () { duraklat(); }, surdur: function () { if (kon === k && durum === "dur") kaydet(); }, yer: function () { return yer().n; } }); k.p = null; }, function (t) { if (kon === k) { kon = null; haber(t + " Ses kaydınız sürüyor.", 8); } });
+    Promise.all([okuyusAl(), dv && dv.boy]).then(function () { if (kon !== k || !durum) return; k.h = HPOkuyus2.canli({ kapi: k.p, no: k.no, devam: dv, hal: function () { return durum; }, dol: function () { haber("Kontrol bir kaydın ilk 40 dakikasını dinler. Devamını da dinletmek için “Bitir”e dokunup yeni okuyuş başlatın.", 15); }, bekle: function () { duraklat(); }, surdur: function () { if (kon === k && durum === "dur") kaydet(); }, yer: function () { return yer().n; } }); k.p = null; }, function (t) { if (kon === k) { kon = null; haber(t + " Ses kaydınız sürüyor.", 8); } });
   }
   /* "Devam et" (bitmiş ya da yarım kalan kayıt): Kur'an'da kontrol modu yine açılır, önceki işaretler durur (kullanıcı istedi, 30.12.2026) */
   function devam() {
     if (kon || !KUR() || !d || d.sade || !d.sn || !BURA() || !al("hp_kontrol_bil")) { kaydet(); return; }
-    if (d.sn > 590) { kaydet(); haber("Kontrol bir kaydın ilk 10 dakikasını dinler. Devamını da kontrol ettirmek için yeni kayıt başlatın.", 9); return; }
+    if (d.sn > 2390) { kaydet(); haber("Kontrol bir kaydın ilk 40 dakikasını dinler. Devamını da kontrol ettirmek için yeni kayıt başlatın.", 9); return; }
     var a = Math.min(d.a, d.b), b = Math.max(d.a, d.b), dv = { a: a, b: b, n: 0, kim: "" }, sn = d.sn, hz = d.hz;
     dv.boy = parcalar().then(function (L) {   /* yeni ses eklenmeden okunur */
       var n = L.reduce(function (t, x) { return t + (x.byteLength || x.size || 0); }, 0); dv.n = Math.round(hz === 48000 ? n / 288 * 384 : sn * 16000); if (dv.n && d) { d.kes = (d.kes || []).concat(dv.n); yaz(); } dv.kim = a + "-" + b + "-" + Math.round(sn) + "-" + n + (window.koEv ? "-s" : "");
