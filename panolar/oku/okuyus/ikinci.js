@@ -97,5 +97,5 @@
       z.hata.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); }); return z;
     }).catch(function (h) { if (K.console) console.warn("ikinci: " + (h && h.stack || h)); return z; });
   }
-  K.HPIkinci = { ac: ac, mesaj: mesaj, bak: bak, acik: function () { return !!D; }, kapat: function () { D = null; } };
+  K.HPIkinci = { ac: ac, mesaj: mesaj, bak: bak, acik: function () { return !!D; }, dinledi: function (a, b) { return !!D && !!D.ad && D.kac <= 5 && D.P.some(function (p) { return p.t0 <= a + .3 && p.t0 + p.T * KARE >= b - 1; }); }, kapat: function () { D = null; } };
 })(typeof self !== "undefined" ? self : module.exports);
