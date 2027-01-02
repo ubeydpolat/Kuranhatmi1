@@ -16,8 +16,8 @@
 <script src="../oku/arka.js?v=20261226a"></script>
 <script src="../oku/silsor.js?v=20261230a"></script>
 <script src="../oku/bolum.js?v=20261226a"></script>
-<script src="../oku/bolumsec.js?v=20270102h"></script>
-<script src="../oku/bolumkitap.js?v=20270102e"></script>
+<script src="../oku/bolumsec.js?v=20270102j"></script>
+<script src="../oku/bolumkitap.js?v=20270102g"></script>
 <script src="../oku/ara.js?v=20270101zs"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
 <script src="lugat.js?v=20261227a"></script>
@@ -3644,7 +3644,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       });
       if (!lahika) L.forEach(function (b) { b.alt.sort(sira); });
       if (window.HPKitap) { HPKitap.baslar(L, ilkSozler); HPKitap.osadlar(L, osAdlar); }
-      serit = { L: L, S: SAY.map(function (p) { return { a: p.s, ad: HPBolum.sayfa(KOD, p.s) }; }) };
+      serit = { L: L, S: SAY.map(function (p) { return { a: p.s, ad: HPBolum.sayfa(KOD, p.s) }; }) }; if (OSM && window.HPKitap) HPKitap.osSayfa(serit.S);
       return serit;
     };
     window.rkBolumYeri = function (n) { return n.y || bolumYeri.get(n); };   /* kod/bolum-liste.js kullanır */

@@ -12,9 +12,11 @@
   var EV = { kuran: ["Kur'an-ı Kerîm", "Kur'an"], hizb: ["Hizbü'l-Hakaik", "Hakaik"], hizbk: ["Hizbü'l-Kur'an", "H. Kur'an"], tesbihat: ["Namaz Tesbihatı", "Tesbihat"] };
   var RK = { asa: ["Asâ-yı Mûsâ"], barla: ["Barla Lâhikası", "Barla"], emirdag: ["Emirdağ Lâhikası", "Emirdağ"], icaz: ["İşârâtü'l-İ'câz", "İşârât"], imankufur: ["İman ve Küfür Müvazenesi", "İman Küfür"], kastamonu: ["Kastamonu Lâhikası", "Kastamonu"],
     lemalar: ["Lem'alar"], mektubat: ["Mektubat"], mesnevi: ["Mesnevî-i Nuriye", "Mesnevî"], muhakemat: ["Muhâkemat"], sikke: ["Sikke-i Tasdik-i Gaybî", "Sikke"], sozler: ["Sözler"], sualar: ["Şualar"], tarihce: ["Tarihçe-i Hayat", "Tarihçe"] };
+  /* Osmanlıca seçiliyken kitabın adı (kapaktaki ve kitapların metnindeki yazılışla) */
+  var OA = { asa: "عصاىِ موسى", barla: "بارلا لاحقه‌سى", emirdag: "أميرطاغ لاحقه‌سى", icaz: "إشارات الإعجاز", imankufur: "ايمان و كفر موازنه‌لرى", kastamonu: "قسطمونى لاحقه‌سى", lemalar: "لمعه‌لر", mektubat: "مكتوبات", mesnevi: "مثنوئِ نوريه", muhakemat: "محاكمات", sikke: "سكّۀِ تصديقِ غيبى", sozler: "سوزلر", sualar: "شعاعلر", tarihce: "تاريخچۀِ حيات" };
   function kitaplar(osm) {
     return Object.keys(EV).map(function (k) { return { k: k, ad: EV[k][0], kisa: EV[k][1], im: T + "ikon/kitap-" + k + "-capraz.webp" }; })
-      .concat(Object.keys(RK).map(function (k) { var o = (osm ? "os" : "") + k; return { k: o, ad: RK[k][0], kisa: RK[k][1] || RK[k][0], im: T + "risale-oku/kapak/" + o + ".webp?v=3" }; }))
+      .concat(Object.keys(RK).map(function (k) { var o = (osm ? "os" : "") + k; return { k: o, ad: RK[k][0], os: osm ? OA[k] : "", kisa: RK[k][1] || RK[k][0], im: T + "risale-oku/kapak/" + o + ".webp?v=3" }; }))
       .sort(function (x, y) { return x.ad.localeCompare(y.ad, "tr", { ignorePunctuation: true }); });
   }
   var soz = {};
@@ -48,7 +50,7 @@
     return Promise.all([getir("oku/bolum-liste.json?v=" + SURUM), getir(EV[kod] ? "oku/bolum-on.json?v=" + SURUM : "oku/bas/" + kod + ".json?v=" + SURUM).catch(function () { return []; }), osad(kod)]).then(function (r) {
       var j = r[0], x = j[kod], S = [], L = ac1(x.L);
       baslar(L, EV[kod] ? L.map(function (y) { return ((r[1][kod] || {})[y.a] || "").replace(/^(.{20,44}\S*)\s.*$/, "$1…"); }) : r[1]); x.S.forEach(function (r) { for (var n = r[0]; n <= r[1]; n++) S.push({ a: n, ad: (r[2] || "Sayfa ") + +(n - (r[3] || 0)).toFixed(2) }); });
-      osadlar(L, r[2]); return { K: [{ ad: "", L: L }], S: S, P: x.P };
+      osadlar(L, r[2]); if (/^os/.test(kod)) osSayfa(S); return { K: [{ ad: "", L: L }], S: S, P: x.P };
     });
   }
   /* bölümün, ilk alt bölümünden önceki ilk sözleri (oku/bas, kod/bolum-liste.js): ikinci sırada üsttekinin adı yerine yazılır (02.01.2027, kullanıcı istedi) */
@@ -59,6 +61,8 @@
     if (!r) return; var F = []; L.forEach(function (x) { F.push(x); (x.alt || []).forEach(function (y) { F.push(y); }); }); if (F.length !== r.A.length) return;
     F.forEach(function (x, i) { x.lat = x.ad; if (r.A[i]) x.ad = r.A[i]; }); L.forEach(function (x, i) { if (x.bas && r.B[i]) x.bas = r.B[i]; });
   }
+  /* sayfa sırası da Osmanlıca: "صحيفه ٤٤٠" (02.01.2027, kullanıcı istedi). "Git" düğmesi lat'ı yazar */
+  function osSayfa(S) { S.forEach(function (x) { x.lat = x.ad; x.ad = x.ad.replace("Emirdağ", "أميرطاغ").replace("Sayfa", "صحيفه").replace(/\d/g, function (n) { return "٠١٢٣٤٥٦٧٨٩"[n]; }); }); return S; }
   /* ---------- ilk cümle ---------- */
   function kirp(t) {
     t = String(t || "").replace(/[\uE000-\uF8FF]/g, "").replace(/\s+/g, " ").trim(); if (t.length <= 210) return t;
@@ -86,7 +90,7 @@
   }
   /* Hizbü'l-Hakaik, Hizbü'l-Kur'an, Tesbihat: bolum-on.json (kod/bolum-liste.js) */
   function evradOn(kod, s, b) { return getir("oku/bolum-on.json?v=" + SURUM).then(function (j) { return j[kod][b && j[kod][b.a] ? b.a : s.a] || ""; }); }
-  var SURUM = "20270102a";
+  var SURUM = "20270102b";
   /* gidilecek ayet (sûre x 1000 + ayet; sûrenin başı: sûre x 1000); sayfanın başıysa 0 */
   function ayetYeri(s, b) { return b && b.ay > 1 ? b.bas ? 0 : b.no * 1000 + b.ay : (s.no || b && b.no || 0) * 1000; }
   function adres(kod, x, s, b, don) {
@@ -135,7 +139,7 @@
         var kod = B[i].k.replace(/^os/, ""), g = null, b = x && (x.ust || x.asil);
         if (s && once && once.kod === kod && once.a === s.a && once.ad === (b && (b.lat || b.ad))) g = { v: once.v };   /* hiç çevrilmeden geri dönülürse yer kaymaz */
         else if (s) g = { x: x, bas: !!bas, p: karsi(kod, !!n, s.a, bas && bas.y ? bas.y.ix : 0) };
-        gel = { i: i, g: g, v: s && (bas ? bas.a : s.a), kod: kod }; osm = !!n; harf.i = +osm; kitaplar(osm).forEach(function (y, j) { B[j].k = y.k; B[j].im = y.im; });
+        gel = { i: i, g: g, v: s && (bas ? bas.a : s.a), kod: kod }; osm = !!n; harf.i = +osm; kitaplar(osm).forEach(function (y, j) { B[j].k = y.k; B[j].im = y.im; B[j].os = y.os; });
       } };
     function yerinde(z, i) {   /* yazı değiştiyse kitap aynı yerde açılır */
       var h = gel; gel = null; if (!h || h.i !== i || !h.g) return z;
@@ -155,5 +159,5 @@
       }).catch(function () { return bu && o.su(null) || { K: [], S: [], v: 0, git: function () { o.gec(adres(k, null, null, null, o.don)); } }; });
     } });
   }
-  window.HPKitap = { ac: ac, ayetYeri: ayetYeri, adres: adres, parca: parca, kitaplar: kitaplar, baslar: baslar, osad: osad, osadlar: osadlar, risaleOn: risaleOn };
+  window.HPKitap = { ac: ac, ayetYeri: ayetYeri, adres: adres, parca: parca, kitaplar: kitaplar, baslar: baslar, osad: osad, osadlar: osadlar, osSayfa: osSayfa, risaleOn: risaleOn };
 })();
