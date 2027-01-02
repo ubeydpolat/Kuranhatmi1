@@ -248,7 +248,7 @@
       [[A, .3, 30, 176], [B, .47, 50, 250], [C, .23, 28, 132]].forEach(function (x) { x[0].k.style.height = (yan ? Math.max(84, y) : Math.round(Math.max(x[0].h + x[2], Math.min(x[3], y * x[1])))) + "px"; });
     }
     function koy(x) {
-      X = x; M.textContent = ""; M.hidden = x.K.length < 2; A.k.classList.toggle("iki", !M.hidden);
+      X = x; M.textContent = ""; M.hidden = x.K.length < 2; (TP ? V : A.k).classList.toggle(TP ? "cs" : "iki", !M.hidden);
       if (x.K.length > 1) x.K.forEach(function (y, i) { var b = el("button", "", y.ad); b.onclick = function () { if (i !== k) { var s = C.L[C.i]; liste(i, s ? s.a : x.v); } }; M.appendChild(b); });
       liste(x.k || 0, x.v);
     }
@@ -280,7 +280,7 @@
     ["touchend", "touchcancel"].forEach(function (x) { VL.addEventListener(x, function () { el1 = false; vDur(); }, { passive: true }); });
     function kitapKoy(i) {
       var s = ++sec, x; kit = orta = i; etiket(i); V.classList.toggle("iki", !!(HF && HF.var(i))); if (HF) [].forEach.call(R.children, function (b, n) { b.setAttribute("aria-pressed", n === HF.i); b.disabled = !HF.var(i); }); x = o.ver(i);
-      if (x && x.then) { X = null; M.hidden = true; A.k.classList.remove("iki"); [A, B, C].forEach(function (t) { t.koy([], 0); t.bos.textContent = ""; }); if (TT) { TT.olc(); TT.yerles(); } yaz(); x.then(function (y) { if (s === sec && P.isConnected) koy(y); }); } else koy(x);
+      if (x && x.then) { X = null; M.hidden = true; (TP ? V : A.k).classList.remove(TP ? "cs" : "iki"); [A, B, C].forEach(function (t) { t.koy([], 0); t.bos.textContent = ""; }); if (TT) { TT.olc(); TT.yerles(); } yaz(); x.then(function (y) { if (s === sec && P.isConnected) koy(y); }); } else koy(x);
     }
     VL.addEventListener("scroll", function () {
       if (!kare) kare = requestAnimationFrame(function () {
@@ -296,7 +296,7 @@
     }; R.appendChild(b); });
     V.appendChild(R);
     var KP = el("button", "bsecX"); KP.innerHTML = CARPI; KP.setAttribute("aria-label", "Kapat"); KP.onclick = function () { P.remove(); };
-    U.appendChild(O); U.appendChild(KP); A.k.appendChild(M); Y.appendChild(YP);
+    U.appendChild(O); U.appendChild(KP); (TP ? V : A.k).appendChild(M); Y.appendChild(YP);   /* toplu görünüşte "Cüz / Sûre", yazı seçiminin yerindedir: tekerlek daralmaz (02.01.2027, kullanıcı istedi) */
     if (TP) {
       P.classList.add("bsecTp"); TT = HPTop.kur({ A: A, B: B, C: C, bul: bul, bit: bit, titre: titre, sade: SADE, git: git, sec: function (u, b, c) { if (A.L.length) A.i = u; if (b >= 0) B.i = b; C.i = c; yaz(); } });
       TT.renk(renk); TT.k.forEach(function (x) { G.appendChild(x); }); YP.setAttribute("aria-live", "polite");
