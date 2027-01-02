@@ -150,6 +150,7 @@
       model = m; SON.mod = m.version + " " + m.defaultContext; dal = ""; durum(Object.keys(V).length ? "Hazır. Kayıtlarınızı dinletebilir ya da canlı okuyabilirsiniz." : "Hazır. Bu telefonda deneme kaydı yok, canlı okuyabilirsiniz."); kaydet(); ciz();
     }).catch(function (e) { dal = ""; hata(e); ciz(); });
   };
+  $("kuK").checked = !!al("hp_ql_ac"); $("kuK").onchange = function () { yaz("hp_ql_ac", this.checked ? "1" : ""); };   /* oku/okuyus.js okur */
   $("hep").onclick = hepsi; $("gon").onclick = gonder;
   ciz(); kayitlar().then(ciz);
 })();
