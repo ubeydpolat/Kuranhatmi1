@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20270103b", SS = "20270101zg", VS = "20261229b", VA = "20270102a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270103c", SS = "20270101zg", VS = "20261229b", VA = "20270102a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, izhar, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
@@ -59,7 +59,7 @@
     var H = { "َ": "Üstünlü", "ِ": "Esreli", "ُ": "Ötreli" }, x = ilk(h.ol), a = H[x] || AD[x] || ""; a = a ? buyukBas(a) : "Yazılanı"; var b = AD[ilk(h.du)], n = (h.du || "").replace(/(.)\1+/g, "$1").replace(/َا/g, "َ").replace(/ِۦ/g, "ِ").replace(/ُۥ/g, "ُ").length; r = r ? r.textContent : "";
     switch (h.tur) {
       case "harf-": if (a !== "Yazılanı") return a + " eksik"; case "harf": case "hareke": case "hareke-": return a + " oku";
-      case "hareke+": return /ّ/.test(r) ? "Şeddeli oku" : h.sonra || /[ْۡ]/.test(r) ? "Cezimli oku" : b ? buyukBas(b) + " fazla" : "Fazla okundu"; case "harf+": return b ? buyukBas(b) + " fazla" : "Fazla okundu";
+      case "hareke+": return /ّ/.test(r) ? "Şeddeli oku" : h.sonra || h.cz && !/[ًٌٍ]/.test(r) || /[ْۡ]/.test(r) ? "Cezimli oku" : b ? buyukBas(b) + " fazla" : "Fazla okundu"; case "harf+": return b ? buyukBas(b) + " fazla" : "Fazla okundu";
       case "fazla": return n > 3 ? "Fazla kelime" : n ? buyukBas(/[صضطظقغخ]/.test(h.du) ? latin(h.du) : latin(h.du).replace(/u/g, "ü").replace(/û/g, "ü")) + " fazla" : "Fazla okundu"; case "atla": return h.du ? "Başka kelime" : "Kelime atlandı";
       case "sedde": return idgamli(h) ? "İdgam yap, " + (x === "ن" ? "nunu" : "mimi") + " tut" : "Şeddeli oku"; case "sedde+": return "Şeddesiz oku"; case "kisa": return "Uzun oku"; case "uzun": return "Kısa oku"; case "med": return "Daha uzun oku";
       case "gunne": return idgamli(h) ? "İdgam yap, " + (x === "ن" ? "nunu" : "mimi") + " tut" : "Gunneli oku"; case "ihfa": return "İhfâ yap"; case "iklab": return "İklâb yap"; case "izhar": return "İzhar yap"; case "idgam": return "İdgam yap"; case "kalkale": return "Kalkale yap";   /* kaidenin adı (kullanıcı onayladı, 02.01.2027) */
@@ -1114,8 +1114,8 @@ var g = kon && K[kon.k] && !kon.ok ? gorunen(kon.k) : null;
         [".ay[data-v='" + no + "']", ".kay[data-k='" + no + "']"].forEach(function (q, kat) { [].forEach.call(document.querySelectorAll("#icerik " + q), function (e) {
           var L = aralik(e); if (a && L.length !== a.k.length) return;
           A[v].forEach(function (x) { x = [x[0], x[1].filter(acik)]; var r = L[x[0]], s = x[1].length ? Math.min.apply(null, x[1]) : 0; if (!r) return; if (!kat && v + "/" + x[0] === secili) cr = r; var S = x[1], bu = tekH && v + "/" + x[0] === secili && S.length ? [tekH] : null; if (bu) { S = [s = tekH.sv]; } var hr = bu ? a && harfAralik(r, a.k[x[0]], bu) : S.length ? harfler(r, v, x[0], S) : null; if (bu) hr = hr && hr.length ? [[s, hr]] : null;
-            if (S.length) (bu || D[v + "/" + x[0]] || []).forEach(function (h) { if (!h.bag || S.indexOf(h.sv) < 0) return; var o = L[x[0] + h.bag], q = o && a && harfAralik(o, a.k[x[0] + h.bag], [esi(h)]); if (q) q.forEach(function (z) { H[(kat ? "kh" : "kn") + h.sv].push(z); }); if (o && r === cr) co = o; });
-            if (S.length && !kat && (bu ? tekH.em : gri(v + "/" + x[0], S))) { H.ke.push(r); return; }
+            if (S.length) (bu || D[v + "/" + x[0]] || []).forEach(function (h) { if (!h.bag || h.em || S.indexOf(h.sv) < 0) return; var o = L[x[0] + h.bag], q = o && a && harfAralik(o, a.k[x[0] + h.bag], [esi(h)]); if (q) q.forEach(function (z) { H[(kat ? "kh" : "kn") + h.sv].push(z); }); if (o && r === cr) co = o; });
+            if (S.length && (bu ? tekH.em : gri(v + "/" + x[0], S))) { if (!kat) H.ke.push(r); return; }   /* emin olunmayan yer hiçbir katta renklenmez */
             if (hr) { hr.forEach(function (y) { y[1].forEach(function (z) { H[(kat ? "kh" : "kn") + y[0]].push(z); }); }); } else if (s) H[(kat ? "kh" : "km") + s].push(r); });
         }); });
       });
