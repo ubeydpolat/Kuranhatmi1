@@ -144,7 +144,7 @@
     if (a < t.z0 + 120 && t.z0 > 0 || b > t.z1 - 120 && t.z1 < t.L.length) t.ser(Math.round(c));
     for (var i = a; i <= b; i++) {
       var e = t.H[i % HAVUZ], ad, sn;
-      if (e.sira !== i) { ad = t.L[i].ad; e.sira = i; e.dataset.i = i; e.textContent = ad.replace(/-(?=\S)/g, "-\u2060"); e.sn = ad.length > (/[\u0600-\u06FF]/.test(ad) ? t.buyuk ? 24 : 42 : t.buyuk ? (ad === ad.toLocaleUpperCase("tr") ? 13 : 16) : 26) ? "uz" : ""; if (/[\u0600-\u06FF]/.test(ad)) e.sn += " ar"; if (e.style.display) e.style.display = ""; }
+      if (e.sira !== i) { ad = t.L[i].ad; e.sira = i; e.dataset.i = i; e.textContent = ad.replace(/-(?=\S)/g, "-\u2060"); e.sn = ad.length > (/[\u0600-\u06FF]/.test(ad) ? t.buyuk ? 24 : 32 : t.buyuk ? (ad === ad.toLocaleUpperCase("tr") ? 13 : 16) : 26) ? "uz" : ""; if (/[\u0600-\u06FF]/.test(ad)) e.sn += " ar"; if (e.style.display) e.style.display = ""; }
       if (e.sira === i && i === t.i) t.k.classList.toggle("kay", Math.abs(i - c) * t.h > 3);
       sn = e.sn + (Math.abs(i - c) < .5 ? " on" : ""); if (e.className !== sn) e.className = sn;   /* kutunun içindeki yazı koyu */
       var q = Math.abs(i - c) * t.h / t.R; e.style.opacity = q < .95 ? 1 : Math.max(0, (1.2 - q) * 4).toFixed(2);   /* silindirin kenarında kaybolur */
