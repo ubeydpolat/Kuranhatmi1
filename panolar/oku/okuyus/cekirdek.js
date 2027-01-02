@@ -77,13 +77,19 @@
     for (i = 0; i < a.length; i++) { q = 0; for (j = 0; j < b.length; j++) { e = o[j] || 0; o[j] = a[i] === b[j] || YAK[a[i] + b[j]] ? q + 1 : Math.max(e, o[j - 1] || 0); q = e; } }
     return o[b.length - 1] / (ic ? a.length : Math.max(a.length, b.length));
   }
+  /* bedel()'in hazır tablosu: uzun okuyuşta aynı harf çiftleri milyonlarca kez soruluyor (02.01.2027). Sonuç birebir aynıdır → { r, d: harflerin numaraları, t: bedeller, k: tablonun eni } */
+  function bedelT(R, D) {
+    var N = {}, S = [], no = function (b) { var q = (b.u ? "u" : "s") + (b.n > 1 ? 2 : 1) + b.h; if (N[q] == null) { N[q] = S.length; S.push(b); } return N[q]; }, r = Int32Array.from(R, no), d = Int32Array.from(D, no), k = S.length, t = new Float64Array(k * k);
+    for (var i = 0; i < k; i++) for (var j = 0; j < k; j++) t[i * k + j] = bedel(S[i], S[j]); return { r: r, d: d, t: t, k: k };
+  }
   function hizala(R, D) {
+    var T = bedelT(R, D), Tt = T.t, Td = T.d;
     var n = R.length, m = D.length, W = m + 1, yol = new Uint8Array((n + 1) * W), o = new Float32Array(W), y = new Float32Array(W), en = 1e9, ei = 0, i, j;
     for (j = 1; j <= m; j++) { o[j] = j * .9; yol[j] = 2; }
     if (o[m] < en) { en = o[m]; ei = 0; }
     for (i = 1; i <= n; i++) {
-      y[0] = 0; yol[i * W] = 3;
-      for (j = 1; j <= m; j++) { var a = o[j - 1] + bedel(R[i - 1], D[j - 1]), b = o[j] + .85, c = y[j - 1] + .9; if (a <= b && a <= c) { y[j] = a; yol[i * W + j] = 0; } else if (b <= c) { y[j] = b; yol[i * W + j] = 1; } else { y[j] = c; yol[i * W + j] = 2; } }
+      y[0] = 0; yol[i * W] = 3; var Tr = T.r[i - 1] * T.k;
+      for (j = 1; j <= m; j++) { var a = o[j - 1] + Tt[Tr + Td[j - 1]], b = o[j] + .85, c = y[j - 1] + .9; if (a <= b && a <= c) { y[j] = a; yol[i * W + j] = 0; } else if (b <= c) { y[j] = b; yol[i * W + j] = 1; } else { y[j] = c; yol[i * W + j] = 2; } }
       if (y[m] < en) { en = y[m]; ei = i; } var g = o; o = y; y = g;
     }
     var L = []; i = ei; j = m;
@@ -110,13 +116,13 @@
   function geri(R, D, PR) {
     var n = R.length, m = D.length, W = n + 1, i, j, J = new Float32Array(m + 1), bas = R.map(function (r, i) { return !i || R[i - 1].w1 !== r.w1 ? 0 : .4; });
     for (j = 1; j < m; j++) { var a = D[j - 1], b = D[j]; J[j] = a.p !== b.p ? .6 : sustu(PR[a.p], PR[a.p].d[a.s - 1][1], PR[b.p].d[b.i][1]) ? 1 : 4; } J[0] = J[m] = 1e9;
-    var duz = null;
+    var duz = null, T = bedelT(D, R), Tt = T.t, Ti = T.d;
     for (var tur = 0; tur < 12; tur++) {
       /* yol: 0-1. bit A katı (0 eşle, 1 ayetten atla, 2 fazla ses, 3 baş) · 2-3. bit B katı (0 A'dan, 1 ayetten atla, 2 geri dön) · 4. bit: dönüşün çıktığı yer burası */
       var yol = new Uint8Array((m + 1) * W).fill(3), B = new Float32Array(W), A = new Float32Array(W), Y = new Float32Array(W);
       for (j = 1; j <= m; j++) {
-        A[0] = B[0] + .9; yol[j * W] = 2;
-        for (i = 1; i <= n; i++) { var x = B[i - 1] + bedel(R[i - 1], D[j - 1]), y = A[i - 1] + .85, f = B[i] + .9; if (x <= y && x <= f) { A[i] = x; yol[j * W + i] = 0; } else if (y <= f) { A[i] = y; yol[j * W + i] = 1; } else { A[i] = f; yol[j * W + i] = 2; } }
+        A[0] = B[0] + .9; yol[j * W] = 2; var Tr = T.r[j - 1] * T.k;
+        for (i = 1; i <= n; i++) { var x = B[i - 1] + Tt[Tr + Ti[i - 1]], y = A[i - 1] + .85, f = B[i] + .9; if (x <= y && x <= f) { A[i] = x; yol[j * W + i] = 0; } else if (y <= f) { A[i] = y; yol[j * W + i] = 1; } else { A[i] = f; yol[j * W + i] = 2; } }
         var S = 1e9; for (i = n; i >= 0; i--) { Y[i] = A[i]; var g = S + J[j] + (bas[i] || 0); if (g < A[i]) { Y[i] = g; yol[j * W + i] |= 8; } if (A[i] <= S) { S = A[i]; yol[j * W + i] |= 16; } }
         for (i = 1; i <= n; i++) if (Y[i - 1] + .85 < Y[i]) { Y[i] = Y[i - 1] + .85; yol[j * W + i] = yol[j * W + i] & 19 | 4; }
         var q = B; B = Y; Y = q;
@@ -273,6 +279,17 @@
       if (g.n < g.y.length && g.y[g.n] - g.y[g.n - 1] <= ara * 1.5 + 40) g.n++; else { at[p] = 1; n += A.length; }
     });
     return { D: n ? D.filter(function (b) { return !at[b.p]; }) : D, n: n };
+  }
+  /* uzun kaydın bir parçası (PR) hangi ayetlerde okunmuş: yaklaşık her bir dakikası bütün yazıda aranır, bulunanların başından sonuna (ikişer ayet fazlasıyla) olan kısım verilir. Karşılaştırma bütün cüzle yapılınca dakikalar sürüyordu (02.01.2027) */
+  function yerBul(AY, PR) {
+    if (AY.length < 12 || AY.some(function (a) { return a.dua; })) return AY; var R = [], a = 1e9, b = -1, K = [], i;
+    AY.forEach(function (ay, ai) { var L = []; ay.k.forEach(function (s, w) { [].forEach.call(s, function (c) { L.push([c, w]); }); }); birim(L).forEach(function (r) { r.ay = ai; R.push(r); }); });
+    var bak = function () {
+      if (K.length < 20) return; var n = 0, x0 = 1e9, x1 = -1, don = 1e9; hizala(R, K).L.forEach(function (x) { if (x[0] < 0 || x[1] < 0 || R[x[0]].h !== K[x[1]].h) return; n++; var y = R[x[0]].ay; x0 = Math.min(x0, y); x1 = Math.max(x1, y); });
+      if (n >= K.length * .5) { a = Math.min(a, x0); b = Math.max(b, x1); } else zor = true; K = [];
+    }, zor = false;
+    PR.forEach(function (p) { K = K.concat(birim(p.d)); if (K.length > 400) bak(); }); bak();
+    return b < 0 || zor ? AY : AY.slice(Math.max(0, a - 2), b + 3);
   }
   /* AY: [{ v: "sure:ayet", k: ["ses", …], dua: 1 ayet değil, dua · s: 1 okunmasa da olur }] okunabilecek ayetler sırayla · PR: [{ d: coz(), lp, T, bas: saniye, bitisik }] */
   function karsilastir(AY, PR, ayar) {
@@ -503,6 +520,6 @@
     H0.forEach(function (h) { h.v = KE[h.w].v; h.i = KE[h.w].i; delete h.w; }); H0.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
     return { hata: H0, kelime: KL, uyum: uyum, ks: orta };
   }
-  var X = { S: "20270103b", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, emin: emin, tekli: tekli, topla: topla, birim: birim, YAK: YAK };
+  var X = { S: "20270103c", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, yerBul: yerBul, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, emin: emin, tekli: tekli, topla: topla, birim: birim, YAK: YAK };
   if (typeof module !== "undefined" && module.exports) module.exports = X; else G.HPOkuyus = X;
 })(typeof self !== "undefined" ? self : this);
