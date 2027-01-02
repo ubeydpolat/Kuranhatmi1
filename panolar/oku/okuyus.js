@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20270103e", SS = "20270101zg", VS = "20261229b", VA = "20270102a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 2400, ISK = "";   /* ENCOK: ilk 40 dakika (isci.js: SINIR) · ISK: isci yeniden istenince eki · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270103g", SS = "20270101zg", VS = "20261229b", VA = "20270102a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 2400, ISK = "";   /* ENCOK: ilk 40 dakika (isci.js: SINIR) · ISK: isci yeniden istenince eki · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, izhar, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
@@ -34,7 +34,7 @@
   var LAT = { "ء": "'", "ب": "b", "ت": "t", "ث": "s", "ج": "c", "ح": "h", "خ": "h", "د": "d", "ذ": "z", "ر": "r", "ز": "z", "س": "s", "ش": "ş", "ص": "s", "ض": "d", "ط": "t", "ظ": "z", "ع": "'", "غ": "ğ", "ف": "f", "ق": "k", "ك": "k", "ل": "l", "م": "m", "ن": "n", "ں": "n", "۾": "m", "ه": "h", "و": "v", "ي": "y", "َ": "e", "ِ": "i", "ُ": "u" };
   var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); };
   var al = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
-  var YON = !!al("hp_key"), HAK = false, SOR = null, BEN = null;   /* SOR, BEN: sunucuya soran ve okuyucunun adı (seskayit.js verir) */
+  var YON = !!al("hp_key"), ZEL = YON ? "&zel=1" : "", HAK = false, SOR = null, BEN = null;   /* SOR, BEN: sunucuya soran ve okuyucunun adı (seskayit.js verir) */
   /* işaretleme yetkisi: son cevap telefonda durur (hp_okuyus_hak), her açılışta yeniden sorulur → değiştiyse true */
   function hakSor() {
     if (YON || !SOR || !BEN || !BEN.ad) { HAK = false; return Promise.resolve(false); }
@@ -554,7 +554,7 @@
       Promise.all([AYT(), cozSes(o.ses)]).then(function (z) {
         if (bitti && !(sonuc && sonuc.kis && cno === CNO)) return; AY = z[0]; if (!AY.length) { olmadi("Bu sayfada okunacak yazı bulunamadı."); return; }
         if (isci && isci.mes) { isci.terminate(); isci = null; }
-        if (!isci) isci = new Worker(KOK + "okuyus/isci.js?v=" + V + ISK);
+        if (!isci) isci = new Worker(KOK + "okuyus/isci.js?v=" + V + ISK + ZEL);
         isci.onerror = function () { isci = null; if (!bitti) olmadi("Kontrol bu telefonda başlatılamadı. İnternet bağlantınızı denetleyip yeniden deneyin."); };
         isci.onmessage = function (e) {
           var d = e.data; if (d.kis && d.s) return erken(d.kis); if (d.son || d.hata) this.mes = 0;
@@ -743,7 +743,7 @@
             var benim = mik === m; if (benim) mik = null; if (!to.isConnected) return; ad(); if (!benim || !blob) { if (benim) yaz("Ses alınamadı, bir daha deneyin."); return; }
             if (tekUrl) URL.revokeObjectURL(tekUrl); tekUrl = URL.createObjectURL(blob); td.hidden = false; to.disabled = mesgul = true; yaz("Kontrol ediliyor…");
             return cozSes(blob).then(function (x) { return new Promise(function (ok, yok) {
-              if (bitti) return; if (!isci) isci = new Worker(KOK + "okuyus/isci.js?v=" + V + ISK); isci.onerror = function () { isci = null; yok(); };
+              if (bitti) return; if (!isci) isci = new Worker(KOK + "okuyus/isci.js?v=" + V + ISK + ZEL); isci.onerror = function () { isci = null; yok(); };
               isci.onmessage = function (e) { if (e.data.hata === "ses") ok(null); else if (e.data.hata) yok(); else if (e.data.son) ok(e.data.son); };
               isci.postMessage({ x: x, ay: [{ v: a.v, k: T.k }], tek: 1 }, [x.buffer]);
             }); }).then(function (z) {
@@ -1037,7 +1037,7 @@
     };
     usulCiz(u); dnlCiz(u); var isciBirak = !o.yer;
     var DV = o.devam || null, ayni = !!(DV && isci && !isci.mes && o.no && KNO === o.no); if (!isciBirak) { KIS = KISB = null; CNO++; if (!o.devam) KRS = []; }   /* devam: { n: önceki kaydın örnek sayısı, kim: sonucunun adı } */
-    if (!isciBirak) { if (isci && !ayni) { isci.terminate(); isci = null; } if (!isci) isci = new Worker(KOK + "okuyus/isci.js?v=" + V + ISK); if (IKI) IKI.birak(); IKI = ikAcik() ? ikBagla(isci) : null; isci.postMessage({ canli: 1, ikinci: IKI ? 1 : 0, us: usul(), p: o.kapi || null, n0: DV && DV.n, ayni: ayni }, o.kapi ? [o.kapi] : []); KNO = o.no;
+    if (!isciBirak) { if (isci && !ayni) { isci.terminate(); isci = null; } if (!isci) isci = new Worker(KOK + "okuyus/isci.js?v=" + V + ISK + ZEL); if (IKI) IKI.birak(); IKI = ikAcik() ? ikBagla(isci) : null; isci.postMessage({ canli: 1, ikinci: IKI ? 1 : 0, us: usul(), p: o.kapi || null, n0: DV && DV.n, ayni: ayni }, o.kapi ? [o.kapi] : []); KNO = o.no;
     if (DV) { var es = sakla(DV.kim); if (es) { HW = isaretler(DV.kim, es); HD = harfleri(es); Object.keys(HW).forEach(canSuz); } }   /* önceki okuyuşun işaretleri durur */
     isci.onerror = function () { isci = null; yaz("Kontrol başlatılamadı, ses kaydınız sürüyor"); };
     isci.onmessage = function (e) {
@@ -1154,5 +1154,5 @@ var g = kon && K[kon.k] && !kon.ok ? gorunen(kon.k) : null;
       kapat: function () { if (bitti) return; if (IKI && !isciBirak) { IKI.birak(); IKI = null; } konKapat(1); bitti = true; ETK.sil(); bag = null; document.removeEventListener("click", dokun, true); clearInterval(z); removeEventListener("resize", boyut); removeEventListener("scroll", kay_); if (cer) cer.remove(); byk.kapat(); u.remove(); kok.classList.remove("kmA", "kmS"); if (boyar) ["km1", "km2", "km3", "km4", "kh1", "kh2", "kh3", "kh4", "kn1", "kn2", "kn3", "kn4", "ke"].forEach(function (k) { CSS.highlights.delete(k); }); if (tam && !kok.classList.contains("tamS")) koTamCevir(); else if (kay && scrollY > 0) scrollBy({ top: kay, behavior: "instant" }); }
     }); return CIK;
   }
-  window.HPOkuyus2 = { ac: ac, canli: canli, V: V, bul: function (a, b, sn, boy) { return sakla(a + "-" + b + "-" + Math.round(sn || 0) + "-" + boy); }, ez: { hak: function () { return HAK; }, hakSor: function (sor, kim) { SOR = sor; BEN = kim; return hakSor(); }, bicim: bicim, kelimeler: kelimeler, ayetler: ayetler, durakli: durakli, acikla: acikla, kisaSoz: kisaSoz, etiketlik: etiketlik, kutuYer: kutuYer, harfAralik: harfAralik, harfHtmlU: harfHtmlU, ayir: ayir, rapEk: rapEk, rapHtml: rapHtml, parcaUrl: parcaUrl, hocaDegis: function () { if (HI) return false; HI = 1; HOCA = {}; return true; }, buyutec: buyutec, harfU: harfU, cumleler: cumleler, tekrarYeri: tekrarYeri, dinleyen: dinleyen, cozSes: cozSes, hocaVar: hocaVar, isci: function () { return new Worker(KOK + "okuyus/isci.js?v=" + V + ISK); }, hoca: hoca, hocaAd: function () { return HOCALAR[HI][1]; }, UYARI: UYARI, UYARI_AR: UYARI_AR } };   /* ez: hafız modu (ezber.js) */
+  window.HPOkuyus2 = { ac: ac, canli: canli, V: V, bul: function (a, b, sn, boy) { return sakla(a + "-" + b + "-" + Math.round(sn || 0) + "-" + boy); }, ez: { hak: function () { return HAK; }, hakSor: function (sor, kim) { SOR = sor; BEN = kim; return hakSor(); }, bicim: bicim, kelimeler: kelimeler, ayetler: ayetler, durakli: durakli, acikla: acikla, kisaSoz: kisaSoz, etiketlik: etiketlik, kutuYer: kutuYer, harfAralik: harfAralik, harfHtmlU: harfHtmlU, ayir: ayir, rapEk: rapEk, rapHtml: rapHtml, parcaUrl: parcaUrl, hocaDegis: function () { if (HI) return false; HI = 1; HOCA = {}; return true; }, buyutec: buyutec, harfU: harfU, cumleler: cumleler, tekrarYeri: tekrarYeri, dinleyen: dinleyen, cozSes: cozSes, hocaVar: hocaVar, isci: function () { return new Worker(KOK + "okuyus/isci.js?v=" + V + ISK + ZEL); }, hoca: hoca, hocaAd: function () { return HOCALAR[HI][1]; }, UYARI: UYARI, UYARI_AR: UYARI_AR } };   /* ez: hafız modu (ezber.js) */
 })();
