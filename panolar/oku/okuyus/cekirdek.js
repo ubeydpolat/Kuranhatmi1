@@ -240,6 +240,8 @@
     if (h.tur === "sedde" && /^[نم]/.test(a)) return 26;
     return { "hareke-": 24, "harf-": 14, "harf+": 13, sedde: 13 }[h.tur] || 0;
   }
+  /* tek dinleyiş (kullanıcı istedi, 02.01.2027: "bir defada tespit etmesi lazım"): okurken ikinci kez dinlenmez, onun yerine ölçü sıkı tutulur. Atlanan ve fazla kelime ölçüyle değil, hizalamayla bulunur */
+  function tekli(z, kat) { z.hata = z.hata.filter(function (h) { return h.tur === "atla" || h.tur === "fazla" || h.f >= kat * (hahi(h) ? HAHI : esik(h.sv, h.tur, h.ol, h.du)); }); return z; }
   function emin(z) { z.hata.forEach(function (h) { if (!h.em && h.f < kesinlik(h)) h.em = 3; }); return z; }
   /* dualarda: A sesleri yakında yazılı bir yerin (U) bir ya da çok kez tekrarı mı. Uzun olan parça parça bakılır (33 kere "sübhânallah") */
   function tekrarMi(U, A) {
@@ -485,6 +487,6 @@
     H0.forEach(function (h) { h.v = KE[h.w].v; h.i = KE[h.w].i; delete h.w; }); H0.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
     return { hata: H0, kelime: KL, uyum: uyum };
   }
-  var X = { S: "20270101zt", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, emin: emin, topla: topla };
+  var X = { S: "20270101zu", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, emin: emin, tekli: tekli, topla: topla };
   if (typeof module !== "undefined" && module.exports) module.exports = X; else G.HPOkuyus = X;
 })(typeof self !== "undefined" ? self : this);
