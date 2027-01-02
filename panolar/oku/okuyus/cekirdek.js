@@ -133,15 +133,26 @@
       if (!don.length) return null;
       /* sondan başa: sonraki okuyuşun kapladığı yer öncekinden düşer */
       var dolu = new Uint8Array(n + 1), kal = [], at = [], yeni = {}, uzak = -1;
+      /* dönüşten sonra okunan, dönülen yere düz hizalamadakinden ne kadar çok uyuyor */
+      var ayni = function (r, j) { if (r < 0) return 0; var c = bedel(R[r], D[j]); return c < .3 ? 1 : c < .75 ? .5 : 0; }, fazlasi = function (d) {
+        var d1 = don.reduce(function (a, q) { return q > d && q < a ? q : a; }, m), t = 0; duz = duz || hizala(R, D).L;
+        P.forEach(function (p) { p.forEach(function (x) { if (x[1] >= d && x[1] < d1) t += ayni(x[0], x[1]); }); }); duz.forEach(function (x) { if (x[0] >= 0 && x[1] >= d && x[1] < d1) t -= ayni(x[0], x[1]); }); return t;
+      };
+      /* dönüş daha yeni başladıysa bırakılan yerin sonu henüz yeniden okunmamıştır: düzgün ve uzunca okunmuş bir yerden yakına dönülüyorsa dönüştür. Yoksa "vallâhu yesmeu"ya dönen, ilerideki "innallâhe semî'un"a geçmiş sayılıyordu (58:1, kullanıcı bildirdi, 02.01.2027) */
+      var surer = function (p) {
+        var q = p.filter(function (x) { return x[0] >= 0 && bedel(R[x[0]], D[x[1]]) < .3; }).length, son = p[p.length - 1], d = son[1] + 1, e = null;
+        P.forEach(function (t) { t.forEach(function (x) { if (x[0] >= 0 && x[1] >= d && (!e || x[1] < e[1])) e = x; }); });
+        return q >= 10 && q >= p.length * .9 && e && son[0] > e[0] && son[0] - e[0] < 60 && fazlasi(d) >= 2;
+      };
       P.forEach(function (p) {
         p.reverse(); var lo = n, hi = -1, son = -1; p.forEach(function (x) { if (x[0] >= 0) { lo = Math.min(lo, x[0]); hi = Math.max(hi, x[0]); } });
         /* dönüşten önce okunan, sonra yeniden okunmadıysa bu dönüş değildir: kelime atlayanın ilk sözü ilerideki benzerine bağlanmış (01.01.2027) */
-        if (p.length && don.indexOf(p[p.length - 1][1] + 1) >= 0) { if (hi >= 0 && !p.slice(-6).some(function (x) { return x[0] >= 0 && dolu[x[0]]; })) uzak = p[p.length - 1][1] + 1; }
+        if (p.length && don.indexOf(p[p.length - 1][1] + 1) >= 0) { if (hi >= 0 && !p.slice(-6).some(function (x) { return x[0] >= 0 && dolu[x[0]]; }) && !surer(p)) uzak = p[p.length - 1][1] + 1; }
         p.forEach(function (x) { var r = x[0] >= 0 ? son = x[0] : son >= 0 ? son : hi >= 0 ? lo : -1; if (r >= 0 && dolu[r]) at.push([x[0], x[1]]); else kal.push([r, x[1]]); });
         for (var c = lo; c <= hi; c++) dolu[c] = 1;
       });
       if (uzak > 0) { J[uzak] = 1e9; continue; }
-      var kotu = false, esi = new Int32Array(m).fill(-1), ayni = function (r, j) { if (r < 0) return 0; var c = bedel(R[r], D[j]); return c < .3 ? 1 : c < .75 ? .5 : 0; };
+      var kotu = false, esi = new Int32Array(m).fill(-1);
       P.forEach(function (p) { p.forEach(function (x) { esi[x[1]] = x[0]; }); });
       don.sort(function (a, b) { return a - b; }).forEach(function (d, k) { var s = Math.min(don[k + 1] || m, d + 14), t = 0, c; for (c = d; c < s; c++) t += ayni(esi[c], c); if (t < (s - d) * (s - d < 7 ? .85 : .7)) { J[d] = 1e9; kotu = true; } });
       if (kotu) continue;
@@ -156,6 +167,8 @@
       /* ama yalnız gerçekten okunmuşsa: bırakılan okuyuşun sesleri düz hizalamada önceki ayetin orasına burasına gevşekçe dağılıyor, ayetin başında geri dönenin dönüşü bu yüzden sayılmıyordu (01.01.2027) */
       var bos = [], yp = null, yok = function () { if (yp && yp.L.length > 5 && yp.u >= .7 * Math.max(yp.r1 - yp.r0 + 1, yp.L[yp.L.length - 1] - yp.L[0] + 1)) bos = bos.concat(yp.L); yp = null; }; duz = duz || hizala(R, D).L;
       duz.forEach(function (x) { if (x[0] < 0 || x[1] < 0) return; if (dolu[x[0]]) return yok(); if (!yp || x[0] - yp.r1 > 3) { yok(); yp = { L: [], u: 0, r0: x[0] }; } yp.L.push(x[1]); yp.r1 = x[0]; yp.u += ayni(x[0], x[1]); }); yok();
+      /* dönülen yere açıkça daha çok uyuyorsa ilerideki benzeri esas alınmaz ("leallehum ya'rifûnehâ", ilerideki "leallehum yerciûn" değil, 12:62) */
+      if (bos.length) { var o0 = bos[bos.length >> 1], d0 = don.reduce(function (a, d) { return Math.abs(d - o0) < Math.abs(a - o0) ? d : a; }); if (o0 >= d0 && fazlasi(d0) >= 2) bos = []; }
       if (bos.length) { var o1 = bos[bos.length >> 1]; J[don.reduce(function (a, d) { return Math.abs(d - o1) < Math.abs(a - o1) ? d : a; })] = 1e9; continue; }
       /* kalanlar ayet sırasına dizilir; sesi bitişik olmayan yerde nefes alınmış sayılır */
       kal.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }); var PY = [], DY = [];
