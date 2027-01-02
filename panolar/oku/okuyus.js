@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20270101zt", SS = "20270101zg", VS = "20261229b", VA = "20270102a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270101zu", SS = "20270101zg", VS = "20261229b", VA = "20270102a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, izhar, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
@@ -991,7 +991,7 @@
     /* kelimenin bu bölümlerdeki uyarılarının hepsi "emin değilim" mi */
     function gri(k, S) { var h = (D[k] || []).filter(function (x) { return S.indexOf(x.sv) >= 0; }); return h.length > 0 && h.every(function (x) { return x.em; }); }
     CIK = {
-      bagla: function (x) { konKapat(1); bag = x; kok.classList.add("kmS"); if (!yz.hidden) { yz.hidden = true; if (window.koUstHiza) scrollTo({ top: koUstHiza(scrollY), behavior: "instant" }); } },
+      bagla: function (x) { konKapat(1); bag = x; boya(); kok.classList.add("kmS"); if (!yz.hidden) { yz.hidden = true; if (window.koUstHiza) scrollTo({ top: koUstHiza(scrollY), behavior: "instant" }); } },
       koy: function (y, d, A) { W = y; D = d; A.forEach(function (a) { if (!SY[a.v]) SY[a.v] = a; }); boya(); },
       sec: function (k, orta, h) {   /* h: o anda anlatılan yanlış; kelimede yalnız o işaretli kalır */   /* seçilen kelime altındaki kutunun üstünde kalan yerin ortasına gelir, altın çerçeve alır */
         if (cer) { cer.remove(); cer = null; } secili = k; tekH = k && h || null; boya(); (byk.k() === k ? Promise.resolve() : byk.kapat()).then(function () { if (secili === k) CIK.gor(k, orta); }); },
