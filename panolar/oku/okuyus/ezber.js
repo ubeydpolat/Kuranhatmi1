@@ -8,6 +8,7 @@
    Gelen: { kur: { us: okuyuş, p: ses kapısı, hz, sus: kaç saniye susunca hatırlatılsın (0 hiç), bas: "2:255" | "" ekrandan bul, ek: [ilk, son ayet] ekrandaki } } · { ayc: ayetler } · { dinle: 1 | 0 } uygulama ses çalarken 0 · { sus: sn }
           · { tur: { bas, us, ts, sus }, ayc } Ezber modu (oku/ezberle.js): yalnız verilen ayetler için takip baştan başlar, yer bellidir; hepsi okununca pos boş gelir
    Giden: { in } iniyor · { hazir } · { ok: ["2:255/0", …] okunan kelimeler, pos: sıradaki } · { yanlis: { k: kelime, tur: "yanlis" | "atla" | "harf", n: kaçıncı kez, son: atlananın sonu, h, H: o kelimenin bütün harf hataları, ses: kişinin okuduğu, 16 kHz Int16 | null } } · { hatirlat: { k, n } }
+          · yanlis içinde cins: "" yanlış kelime | "kelime", "ayet" (kac tane) ya da "son" (ayetin sonu) atlandı | "gecis" başka yere geçildi (yer: kesinse "2:62"); bek: 1 ise cins az sonra { cins, kac, yer, k } diye gelir (02.01.2027)
           · { goster: [kelimeler] } yazısı açılsın, ayrıntısı daha dinleniyor · { gec: k } üç kez olmayan kelime geçilir · { sz: { k: kişinin o kelimeyi okuyuşu } } doğru okunan kelimeler · { sessiz: { k: [hata] }, ses: { k: kişinin okuduğu } } · { yok: 1 } okunan yer bulunamadı · { hata } */
 if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.js?v=20270103c");
 (function (G) {
@@ -75,6 +76,45 @@ if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.j
   var EUZU = ["ءَعُۥۥذُ", "بِللَااهِ", "مِنَ", "ششَيطَاانِ", "ررَجِۦۦم"], BESM = ["بِسمِ", "للَااهِ", "ررَحمَاانِ", "ررَحِۦۦم"];
 
   var AGIR3 = .8;
+
+  /* ---------- başka yere geçiş (02.01.2027, kullanıcı istedi: "tek kelime yanlışsa yanlış kelime, başka yere geçmişsem başka yere geçtiğim söylensin") ----------
+     Yanlıştan sonra duyulanlar bütün Kur'an'da aranır: okunan başka bir yerde de tutuyorsa (benzer ayet) kişi oraya geçmiştir. Yer yalnız tek ise söylenir */
+  var TUM = { U: [], W: [], KOD: {}, AL: [], D: null, n: 0, tam: false };   /* W: [ayet, kelimenin sırası, ayetin sırası] */
+  function tumEkle(J) {   /* J: { "2:142": "kelime|kelime" } sırasıyla */
+    var H = []; Object.keys(J).forEach(function (v) { TUM.n++; J[v].split("|").forEach(function (t, i) { var w = TUM.W.length; TUM.W.push([v, i, TUM.n]); [].forEach.call(t, function (c) { H.push([c, w]); }); }); });
+    birim(H).forEach(function (u) { var a = (u.u ? "u" : "h") + u.h + (u.n > 1 ? 2 : 1), k = TUM.KOD[a]; if (k === undefined) { k = TUM.KOD[a] = TUM.AL.length; TUM.AL.push(u); } TUM.U.push(k, u.w); }); TUM.D = null;
+  }
+  function tumAra(D, esik) {   /* D'nin tamamı nerelerde tutuyor → [{ b, e, c }] ilk ve son ses, ücret; en iyiden başlayarak */
+    if (!TUM.D) TUM.D = Int32Array.from(TUM.U); var T = TUM.D, N = T.length / 2, M = D.length, B = TUM.AL.map(function (u) { var y = new Float32Array(M); for (var j = 0; j < M; j++) y[j] = bedel(u, D[j]); return y; });
+    var c = new Float32Array(M + 1), s = new Int32Array(M + 1), i, j, L = []; for (j = 1; j <= M; j++) c[j] = j * .9;
+    for (i = 0; i < N; i++) {
+      var y = B[T[2 * i]], ec = 0, es = i, yc = 0, ys = i + 1, q, t;
+      for (j = 1; j <= M; j++) { var oc = c[j], os = s[j]; q = ec + y[j - 1]; t = es; if (oc + .85 < q) { q = oc + .85; t = os; } if (yc + .9 < q) { q = yc + .9; t = ys; } ec = oc; es = os; c[j] = yc = q; s[j] = ys = t; }
+      if (yc <= esik) { var l = L[L.length - 1]; if (l && ys - l.b < 4 || l && i - l.e < 4) { if (yc < l.c) L[L.length - 1] = { b: ys, e: i, c: yc }; } else L.push({ b: ys, e: i, c: yc }); }
+    }
+    return L.sort(function (a, b) { return a.c - b.c; }).slice(0, 12);
+  }
+  /* R (metnin sesleri) ile D hizalanır: D'nin t'inci sesinden sonrası → { c: ücret, w0: ilk kelime, n: kaç kelime duyuldu } */
+  function kuyruk(R, D, t) {
+    var M = D.length, W = M + 1, y = [new Float32Array(W)], k = [new Uint8Array(W)], i, j; for (j = 1; j < W; j++) { y[0][j] = j * .9; k[0][j] = 2; }
+    for (i = 1; i <= R.length; i++) { y[i] = new Float32Array(W); k[i] = new Uint8Array(W); y[i][0] = i * .85; k[i][0] = 1; for (j = 1; j < W; j++) { var a = y[i - 1][j - 1] + bedel(R[i - 1], D[j - 1]), z = 0; if (y[i - 1][j] + .85 < a) { a = y[i - 1][j] + .85; z = 1; } if (y[i][j - 1] + .9 < a) { a = y[i][j - 1] + .9; z = 2; } y[i][j] = a; k[i][j] = z; } }
+    var S = {}, Y = {}, L = [], c = 0; i = R.length; j = M; while (j > t) { var q = k[i][j]; if (q === 0) { i--; j--; var b = bedel(R[i], D[j]), w = R[i].w; c += b; if (b < .3) { if (!S[w]) { S[w] = 0; L.unshift(w); } S[w]++; Y[w] = j; } } else if (q === 1) { i--; c += .85; } else { j--; c += .9; } }
+    L = L.filter(function (w) { return S[w] > 1; }); return { c: c, w0: L.length ? L[0] : -1, n: L.length, t2: L.length > 1 ? Y[L[1]] : M };   /* t2: ikinci kelimenin başladığı ses */
+  }
+  /* D: son iyi iki üç kelime ve sonrası; t: yanlışın başladığı ses; R: beklenen metin (yanlış kelimeden başlayarak); v, i: o kelime. Dönen: null (geçiş değil) | { yer: "2:62" | "" } */
+  function gecis(D, t, R, v, i, kesin) {
+    var T = D.length - t, L = [], ay = {}, en, burada, ks = 1e9; if (!TUM.tam || T < 7) return null;
+    var bekl = function (D) { var en = D.length * .9; [0, 1, 2].forEach(function (a) { var w = R.length ? R[0].w + a : 0, Q = R.filter(function (u) { return u.w >= w; }).slice(0, D.length + 6), y0 = [0], j; for (j = 1; j <= Q.length; j++) y0[j] = y0[j - 1] + .85; D.forEach(function (d) { var y = [y0[0] + .9]; for (j = 1; j <= Q.length; j++) y[j] = Math.min(y0[j - 1] + bedel(Q[j - 1], d), y0[j] + .9, y[j - 1] + .85); y0 = y; }); en = Math.min(en, Math.min.apply(null, y0)); }); return en; };   /* beklenen metne ne kadar uyuyor */
+    burada = bekl(D.slice(t));
+    var bak = function (D, t, kat, enaz) {
+      var T = D.length - t; tumAra(D, D.length * kat + .6).forEach(function (q) {
+        var R = []; for (var x = q.b; x <= q.e; x++) { var u = TUM.AL[TUM.D[2 * x]]; R.push({ u: u.u, h: u.h, n: u.n, w: TUM.D[2 * x + 1] }); } var k = kuyruk(R, D, t); if (k.n < enaz || k.c > T * kat) return; var W = TUM.W[k.w0];
+        if (W[0] === v && W[1] >= i - 1 && W[1] < i + 4) return; if (D.length - k.t2 > 1 && bekl(D.slice(k.t2)) <= (D.length - k.t2) * .34) return;   /* bir kelime yanlış, arkası yine beklenen metin: geçiş değil */ L.push({ c: k.c, v: W[0], w: k.w0 });
+      });
+    };
+    if (t > 2) bak(D, t, .25, 2); if (!L.length && T > 9) bak(D.slice(t), 0, T > 12 ? .32 : .2, T > 11 ? 2 : 3); if (!L.length) return null;
+    en = L.reduce(function (m, q) { return Math.min(m, q.c); }, 1e9); if (en + (kesin ? 3 : 2) > burada) return null; L.forEach(function (q) { if (q.c < en + 1) ay[q.v] = 1; }); L.forEach(function (q) { if (q.c < en + 1) ks = Math.min(ks, TUM.W[q.w][1]); }); L = Object.keys(ay); if (kesin && (ay["1:1"] || ay["27:30"])) return null;   /* besmele */ return { yer: L.length === 1 ? L[0] : "", i: L.length === 1 ? ks : 0, ay: ay };
+  }
   function Ezber(o) {   /* o: { dinle(x, p) → Promise(duyulan), agir(x, p) → Promise(duyulan), yolla(mesaj), sus, bas, ek } */
     var S = { K: [], R: [], AY: [] }, x = new Float32Array(HZ * 50), off = 0, n = 0, E = [], e0 = 0, art = 0, artN = 0;   /* n: gelen bütün ses; x[0] = off'uncu örnek; E: 10 ms düzeyler, E[0] = e0'ıncı */
     var a = 0, sonSes = 0, acik = 0, sonK = 0, is = false, kapali = false, adim = 4800, dip = .0004, tepe = .01;
@@ -123,7 +163,7 @@ if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.j
       if (!p && SON.length || SON.length > 8) { is = true; var f = function () { is = false; sonra(); }; SON.shift()().then(f, f); return; } if (!p && bitis) { var g = bitis; bitis = null; g(); return; } if (kapali) return;
       if (!p) { sustu(); return; } if (!p.son && n - sonK < adim) return;
       is = true; sonK = n; var t0 = n;
-      isle(p).then(function () { adim = Math.max(4800, Math.min(24000, Math.round(adim * .5 + (n - t0) * .55))); is = false; sonra(); }, function (h) { is = false; sonK = n + 48000; o.yolla({ hata: String(h && h.message || h) }); });
+      isle(p).then(function () { var f = bekle; bekle = null; return f; }).then(function () { adim = Math.max(4800, Math.min(24000, Math.round(adim * .5 + (n - t0) * .55))); is = false; sonra(); }, function (h) { is = false; sonK = n + 48000; o.yolla({ hata: String(h && h.message || h) }); });
     }
     function sustu() {
       var g = n - Math.max(sonSes, acik), t = o.sus * HZ; if (!t) return; if (pos < 0) { if (g < t * 2 || !S.K.length) return; pos = yer0(); basW = pos; } if (pos >= S.K.length || !o.ev && /:1$/.test(S.K[pos].v) && S.K[pos].ab && S.K[pos].v !== ilk && Object.keys(duz).length) return;   /* sûre bitti: yenisi hatırlatılmaz */
@@ -259,7 +299,7 @@ if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.j
       return o.dinle(y, q).then(function (o1) {
         if (kapali) return; o1.bas = bas / HZ; onden(o1, p); var D = cevir(o1, p.son ? 1e12 : p.b - 3600), bul = pos < 0; if (!D.length) { if (p.son) { a = p.b; } return; }
         if (!bul) { var zk = zikir(D); if (zk.kes) { if (!zk.D.length) { a = p.son ? p.b : Math.max(a, zk.kes - 800); return; } if (!p.son && zk.D[0].w >= zk.kes) a = Math.max(a, zk.kes - 800); } }
-        var z = karar(D, p.son, bul);
+        var z = karar(D, p.son, bul), kc = !bul && (!z || !z.h && !z.ps) ? kacti(z, D, p) : null; if (kc) z = kc;
         if (!z) { if (p.son) { a = p.b; artik += D.length; kal = kal.concat(D); if (!bul && bilinmez()) return; if (bul && D.length > 7 && ++bos >= 2) { bos = 0; o.yolla({ yok: 1 }); } } return; }
         if (z.ps) { if (p.son) a = p.b; return; }
         /* yanlış: ikinci kez, biraz ağırlaştırılıp dinlenir */
@@ -267,10 +307,10 @@ if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.j
         var ik = null, ikinci = function () { return ik || (ik = o.agir(y, q).then(function (o2) { o2.bas = bas / HZ * 1 / C.AGIR; return o2; })); };
         var uc3 = null, ucuncu = function () { return uc3 || (uc3 = o.agir(y, q, AGIR3).then(function (o3) { o3.bas = 0; return o3; })); };
         var is1 = !z.h ? Promise.resolve(z) : ikinci().then(function (o2) {
-          var D2 = agirD(o2, C.AGIR);
+          var D2 = agirD(o2, C.AGIR); if (z.h.gc) { var g2 = geciste(kal.concat(D2), z.h.w, true); if (!g2) z.h = null; else if (g2.yer !== z.h.gc.yer) z.h.gc.yer = ""; return z; }
           var z2 = karar(D2, p.son, bul); if (z2 && z2.h && z2.h.w === z.h.w) return z; if (z2 && !z2.ps && (!z2.h || z2.pos > z.pos)) { z2.h = null; return z2; } z.h = null; return z;
         }).then(function (z) {   /* tek kelimelik yanlış hızlı okuyuşta bir kez de daha ağır dinlenir: küçük kelimeler yutulmuş gibi duyuluyor, boş yere bip çalıyordu */
-          if (!z.h || z.h.tur === "atla" && z.h.son - z.h.w > 1 || !hizli(D)) return z;
+          if (!z.h || z.h.gc || z.h.tur === "atla" && z.h.son - z.h.w > 1 || !hizli(D)) return z;
           return ucuncu().then(function (o3) { var z3 = karar(agirD(o3, AGIR3), p.son, bul); if (z3 && z3.h && z3.h.w <= z.h.w + 1) return z; if (z3 && !z3.ps && (!z3.h || z3.pos > z.pos)) { z3.h = null; return z3; } z.h = null; return z; });
         });
         return is1.then(function (z) { if (kapali) return; if (z.O.length) o.yolla({ goster: z.O.filter(function (w) { return !z.h || w < z.h.w; }).map(ad) });   /* yazı hemen açılsın, ince dinleme beklenmesin */ return ayrinti(z, o1, ikinci, ucuncu, p, hizli(D)).then(function () { if (!kapali) uygula(z, p); }); });
@@ -305,7 +345,7 @@ if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.j
       for (j = 0; j < M; j++) { y = new Float32Array(R.length + 1); y[0] = o1[0] + .9; for (i = 1; i <= R.length; i++) y[i] = Math.min(o1[i - 1] + bedel(R[i - 1], kal[j]), o1[i] + .9, y[i - 1] + (R[i - 1].haf ? .35 : .85)); o1 = y; }
       var en = 1e9; for (i = 0; i <= R.length; i++) en = Math.min(en, o1[i]);
       if (en / M < .56) return false;   /* yalnız kötü duyulmuş ama yeri tutuyor */
-      uygula({ O: [], pos: pos, h: { w: pos, tur: "yanlis" }, em: emin, AL: benzer, V: [] }, { b: a, son: 1 }); return true;
+      uygula({ O: [], pos: pos, h: { w: pos, tur: "yanlis" }, em: emin, AL: benzer, V: [] }, { a: a, b: a, son: 1 }); return true;
     }
     /* biten kelimelerin harf harf farkları (cekirdek.js'in ölçüleriyle) */
     function ayrinti(z, o1, ikinci, ucuncu, p, hiz) {   /* hızlı okuyuşta dinleyici daha çok yanılır: ölçü bir buçuk kat (kat) */
@@ -344,6 +384,42 @@ if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.j
         yaz(L0);
       });
     }
+    /* atlanan yerin cinsi: "kelime" (n kelime), "son" (ayetin sonu), "ayet" (n ayet), "gecis": uzağa ya da başka ayetin ortasına geçilmiş */
+    function atlanan(h) {
+      var n = 0, A = {}, i, y = h.son + 1, k; for (i = h.w; i <= h.son; i++) if (S.K[i].n && !S.K[i].ps) { n++; A[S.K[i].v] = 1; } while (y < S.K.length && (S.K[y].ps || !S.K[y].n)) y++; k = S.K[y]; A = Object.keys(A).length;
+      var bs = k && k.ab; if (k && !bs && k.i < 3 && A > 1 && k.v !== S.K[h.w].v) { bs = true; A--; }   /* ayetin ilk bir iki kelimesi seçilememiş olabilir: yine ayetin başıdır */
+      if (!k || k.v === S.K[h.w].v) return { cins: "kelime", n: n }; if (bs && S.K[h.w].ab) return A < 3 ? { cins: "ayet", n: A } : { cins: "gecis", n: n }; if (n < 4) return { cins: "kelime", n: n }; return bs && A === 1 ? { cins: "son", n: n } : { cins: "gecis", n: n };
+    }
+    /* geçiş aranacak sesler: son iyi kelimelerden duyulanın sonuna. t: yanlışın başladığı an */
+    var bekle = null;
+    function duyulan(z, p) {
+      var D = (kal.length && z.D !== kal ? kal : []).concat(z.D || []); return D.length ? { D: D, a: p.a, y: p.a != null && n - p.b > 3200 ? x.slice(p.a - off, n - off) : null } : null;
+    }
+    function geciste(D, w, kesin) {
+      var V = oturt(D), i, o = null, b = null, t = 0, R = [], K = S.K[w], g; V = V ? V.V : [];
+      for (i = V.length - 1; i >= 0; i--) { var v = V[i], k = S.K[v.w]; if (v.w >= w || v.d0 == null || k.ps || v.w < w - 6 || v.c - v.k * .85 > k.n * .4 || v.e < k.n * .4) continue; if (!o) o = b = v; else if (v.w >= o.w - 2 && v.w < b.w && v.d0 < b.d0) b = v; else break; }
+      if (o) { t = o.d1 + 1 - b.d0; D = D.slice(b.d0); } if (kesin && D.length - t < 9) return null; for (i = K.b; i < Math.min(S.R.length, K.b + 60); i++) R.push(S.R[i]);
+      /* düzeltmek için bir iki kelime geri dönmüş olabilir: son kelimelerden birinin başından da tutuyorsa geçiş değildir */
+      if (kesin) { var P = D.slice(t), j; for (i = w - 1, j = 0; i >= 0 && j < 14; i--) if (S.K[i].n) { j++; var Q = S.R.slice(S.K[i].b, S.K[i].b + P.length + 6), y0 = [0], q; for (q = 1; q <= Q.length; q++) y0[q] = y0[q - 1] + .85; P.forEach(function (d) { var y = [y0[0] + .9]; for (q = 1; q <= Q.length; q++) y[q] = Math.min(y0[q - 1] + bedel(Q[q - 1], d), y0[q] + .9, y[q - 1] + .85); y0 = y; }); if (Math.min.apply(null, y0) <= P.length * .4) return null; } }
+      g = gecis(D, t, R, K.v, K.i, kesin); if (!g && D.length - t > 15) g = gecis(D.slice(t + 5), 0, R, K.v, K.i, kesin);
+      if (g && kesin) for (i = 0; i < w; i++) if (g.ay[S.K[i].v]) return null;   /* geriye dönmüş: yanlış değildir */ return g;
+    }
+    /* okunan bulunduğu yere uymuyor ama bütün Kur'an'da başka bir yere iyi uyuyor: takip yerini kaybetmeden geçiş haber verilir */
+    function kacti(z, D, p) {
+      if (pos < 0 || o.ev || !TUM.tam || serbest && !p.son && D.length < 14) return null; var w = z ? z.pos : pos; while (w < S.K.length && (S.K[w].ps || !S.K[w].n)) w++; if (w >= S.K.length) return null;
+      var g = geciste(kal.concat(D), w, true); return g ? { O: z ? z.O : [], pos: w, h: { w: w, tur: "yanlis", gc: g }, em: z ? z.em : emin, AL: benzer, V: z ? z.V : [], D: D } : null;
+    }
+    /* geçilen yer ekrandaysa ve hemen ilerideki ayetin başıysa geçiş değil, atlamadır */
+    function gecisCinsi(g, w) {
+      if (g && g.yer) for (var i = w + 1; i < S.K.length; i++) if (S.K[i].v === g.yer && S.K[i].n && S.K[i].i >= (g.i < 3 ? 0 : g.i)) { if (S.K[i].v === S.K[w].v) break; var c = atlanan({ w: w, son: i - 1 }); if (c.cins !== "gecis") return c; break; }
+      return { cins: "gecis", n: 0 };
+    }
+    function gecti(d, k, h, cn) {
+      /* karardan bu yana söylenenler de dinlenir: geçiş ancak iki kelime duyulunca belli olur */
+      return (d.y ? o.dinle(d.y, { a: 0, b: d.y.length, bitisik: true }).then(function (o1) { o1.bas = d.a / HZ; var D2 = cevir(o1, n - 1600), ilk = d.D.filter(function (q) { return q.w < d.a; }); return ilk.concat(D2); }, function () { return d.D; }) : Promise.resolve(d.D)).then(function (D) {
+        var g = geciste(D, h.w); var c = cn || (g ? gecisCinsi(g, h.w) : { cins: "", n: 0 }); o.yolla({ cins: c.cins, kac: c.n, k: k, yer: g && c.cins === "gecis" ? g.yer : "" });
+      });
+    }
     function uygula(z, p) {
       /* kelimeyi iki nefeste söylediyse parçaları tek tek tanınmaz (artik): hemen sonrasına geçince atlanmış sayılmaz */
       if (z.h && z.h.tur === "atla" && z.h.w === uc && artik > 1) { var kac = 0; for (var i0 = z.h.w; i0 <= z.h.son; i0++) kac += S.K[i0].n && !S.K[i0].ps ? 1 : 0; if (kac <= Math.ceil(artik / 3)) { for (i0 = z.h.w; i0 <= z.h.son; i0++) z.O.push(i0); z.pos = z.h.son + 1; z.h = null; } else do z.h.w++; while (!S.K[z.h.w].n || S.K[z.h.w].ps); }
@@ -355,7 +431,7 @@ if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.j
       if (h) {
         var k = ad(h.w); if (h.h && h.h.hece) { delete duz[k]; delete olc[k]; delete ekb[k]; } say[k] = (say[k] || 0) + 1; pos = uc = h.w;
         if (say[k] > 2) { pos = h.w + 1; atlaBos(); uc = pos; serbest = true; a = p.b; basW = pos; if (!duz[k]) duz[k] = 1; o.yolla({ gec: k, pos: pos < S.K.length ? ad(pos) : "" }); return; }
-        var ks = kesit(z, p); artik = 0; kal = []; kapat(); o.yolla({ yanlis: { ses: ks, k: k, tur: h.tur, n: say[k], son: h.son != null ? ad(h.son) : "", h: h.h || null, H: h.H || null, g: (n - p.b) / HZ } }); return;
+        var ks = kesit(z, p), cn = h.tur === "atla" ? atlanan(h) : h.gc ? gecisCinsi(h.gc, h.w) : null, dy = h.gc || cn && cn.cins !== "gecis" || h.tur === "harf" || o.ev || !TUM.tam ? null : duyulan(z, p); artik = 0; kal = []; kapat(); if (dy) bekle = gecti(dy, k, h, cn); o.yolla({ yanlis: { cins: cn ? cn.cins : "", yer: h.gc && cn.cins === "gecis" ? h.gc.yer : "", kac: cn ? cn.n : 0, bek: dy ? 1 : 0, ses: ks, k: k, tur: h.tur, n: say[k], son: h.son != null ? ad(h.son) : "", h: h.h || null, H: h.H || null, g: (n - p.b) / HZ } }); return;
       }
       if (p.son) { a = p.b; basW = pos; var sn = z.V[z.V.length - 1]; if (z.O.indexOf(sn.w) < 0) artik += sn.m; if (!Y.length) { kal = kal.concat(z.D || []); bilinmez(); } return; }
       /* pencere: son iki iyi kelimenin başından */
@@ -364,7 +440,7 @@ if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.j
     }
     this.ekle = ekle; this.bit = bit; this.ayetler = ayetler; this.kapat = kapat; this.ac = ac; this.sus = function (s) { o.sus = s; }; this.yer = function (e, b) { o.ek = e; ilk = o.bas = b || ""; }; this.durum = function () { return { pos: pos, n: n, a: a, is: is }; }; this.calis = bak; this.basi = function () { serbest = false; }; this.oda = function (v) { if (v) { dip = v[0]; tepe = v[1]; } return [dip, tepe]; };
   }
-  if (typeof module !== "undefined" && module.exports) { module.exports = { Ezber: Ezber }; return; }
+  if (typeof module !== "undefined" && module.exports) { module.exports = { Ezber: Ezber, tumEkle: tumEkle, gecis: gecis, TUM: TUM, birim: birim }; return; }
 
   /* ---------- işçi ---------- */
   var otr = null, EZ = null, ON = [], onN = 0;   /* ON: hazırlanırken gelen ses (en çok 10 sn); kişi beklemeden okumaya başlarsa başı kaybolmasın */
@@ -394,6 +470,10 @@ if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.j
     for (; kp + 32 < kd && k < o.length; kp += r) { var i = Math.floor(kp), f = kp - i, a = 0, b = 0; for (j = 0; j < 63; j++) a += SZ[j] * kx[i + j - 31]; if (f > .001) { for (j = 0; j < 63; j++) b += SZ[j] * kx[i + j - 30]; a += (b - a) * f; } o[k++] = a; }
     var at = Math.floor(kp) - 31; kx.copyWithin(0, at, kd); kd -= at; kp -= at; return o.subarray(0, k);
   }
+  /* bütün Kur'an'ın sesleri, başka yere geçişi bulmak için: dinleyici hazır olduktan sonra cüz cüz, araya okuyanın sesi girebilsin */
+  var tumu = 0;
+  function tumIndir(no) { if (no > 30) return; fetch(("0" + no).slice(-2) + ".json?v=1").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { TMP.push(j); if (no === 30) return TMP.forEach(function (j, i) { setTimeout(function () { tumEkle(j); if (i === 29) { TUM.tam = true; TMP = []; } }, i * 150); }); tumIndir(no + 1); }).catch(function () { tumu = 0; TMP = []; }); }
+  var TMP = [];
   function yeni(q) {   /* yerli: okunacak yer belli (Ezber modu). Eski takipten yalnız sonda kalan sessiz farklar geçer */
     var zmn = 0, z = new Ezber({ sonra: function (f) { clearTimeout(zmn); zmn = setTimeout(f, 12); }, sus: q.sus, ev: q.ev, us: q.us, ts: q.ts, bas: q.bas, ek: q.ek, yerli: q.yerli, yolla: function (m) { if (EZ === z || m.sessiz) postMessage(m); }, dinle: function (y, p) { return hazirla().then(function (s) { return kos(s, y, p); }); },
         agir: function (y, p, g) { return hazirla().then(function (s) { var z = C.agir(y, g); return kos(s, z, { a: 0, b: z.length, bitisik: p.bitisik }); }); } });
@@ -402,7 +482,7 @@ if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.j
   G.onmessage = function (e) {
     var d = e.data;
     if (d.kur) {
-      EZ = yeni(d.kur); EZ.kapat(); hazirla().then(function (s) { var y = new Float32Array(32000); return kos(s, y, { a: 0, b: y.length }); }).then(function () { postMessage({ hazir: 1 }); }, function (h) { postMessage({ hata: "yuk", ne: String(h && h.message || h) }); });
+      EZ = yeni(d.kur); EZ.kapat(); hazirla().then(function (s) { var y = new Float32Array(32000); return kos(s, y, { a: 0, b: y.length }); }).then(function () { postMessage({ hazir: 1 }); if (!d.kur.ev && !tumu) { tumu = 1; tumIndir(1); } }, function (h) { postMessage({ hata: "yuk", ne: String(h && h.message || h) }); });
     }
     if (d.kapi) { d.kapi.onmessage = function (v) { var y = indir(v.data, d.hz); if (!EZ) return; if (ON) { ON.push(y.slice()); onN += y.length; while (onN > 160000) onN -= ON.shift().length; } else EZ.ekle(y); }; }
     if (!EZ) return; if (d.tur) { var od = EZ.oda(); ON = null; d.tur.yerli = 1; EZ = yeni(d.tur); EZ.oda(od); EZ.kapat(); }   /* ON: hocanın sesi okuyuş sanılmasın */ if (d.ek) EZ.yer(d.ek, d.bas); if (d.ayc) { EZ.ayetler(d.ayc); } if (d.dinle === 1) { EZ.ac(); if (ON) { var L = ON; ON = null; L.forEach(function (y) { EZ.ekle(y); }); } } if (d.dinle === 1 && d.basi) EZ.basi(); if (d.dinle === 0) EZ.kapat(); if (d.sus != null) EZ.sus(d.sus); if (d.bit) EZ.bit(function () { postMessage({ bitti: 1 }); });
