@@ -22,7 +22,7 @@
   function yerMi(no) { if (EV) { evHaz(); return !!evN[no]; } return no % 1 === 0 && no % 1000 >= 1; }
   function yerAd(no) { return (EV || koAyet).ad(no); }
   function kaynak() { var L = EV ? EV.yerler() : [{ v: 1 }], a = L.some(function (u) { return u.v; }), n = EV && EV.ses; return a && n ? "Husarî, Nur Penceresi" : a ? "Husarî (quran.com)" : n ? "Nur Penceresi" : ""; }
-  var KOK = new URL("./", document.currentScript.src).href, V = "20270103d", OV = "20270103d", kok = document.documentElement;
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270103e", OV = "20270103e", kok = document.documentElement;
   var al = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var destek = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioContext && window.AudioWorkletNode && window.Worker && window.CSS && CSS.highlights && window.Highlight);
   var simd = function () { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };
@@ -376,6 +376,7 @@
           if (Z !== z && KL !== z) return; var H = s ? s.hata.filter(function (h) { return h.i === T.h && h.tur !== "fazla"; }) : [], son = function (t, iyi) { if (iyi && z.rp) HPRapor.isaret(z.rp, k, null, "d"); ui.sonuc(!!iyi); ui.tus(0); ui.yaz(t, iyi ? "iyi" : "kotu", u); };
           if (!s || s.uyum < .6 || !s.kelime.some(function (x) { return x.i === T.h; }) || H.some(function (h) { return h.tur === "belirsiz"; })) { son("Bu kelime duyulmadı. Yalnız burayı, telefona yakın bir daha okuyun."); return soyle(["anlasilmadi"], no); }
           H = H.filter(function (h) { return h.sv === 1 || L.some(function (l) { return l.sv === h.sv; }); });
+          var kd = s.kelime.filter(function (x) { return x.i === T.h; })[0].dy || []; if (!H.length && L.some(function (l) { return l.y != null && /^(harf-?|hareke-?|sedde|kisa)$/.test(l.tur) && kd.indexOf(l.y + (T.e || 0)) < 0; })) { son("O harf açıkça duyulmadı. Kelimeyi baştan, tane tane bir daha okuyun."); return soyle(["anlasilmadi"], no); }   /* okuyus.js'teki ile aynı (02.01.2027) */
           if (!H.length) { son("✓ Bu defa doğru okudunuz, mâşâallah.", true); titret(25); return soyle(["dogru"], no); }
           son("Henüz olmadı. " + H.map(O.acikla).join(" "), false); return soyle(["olmadi"], no).then(function () { return no === z.no ? hoca(q, no) : null; });
         });

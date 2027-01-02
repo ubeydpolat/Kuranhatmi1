@@ -333,8 +333,9 @@
     var ilk = z.findIndex(function (x) { return x[0] >= 0 && x[1] >= 0; }), son = z.length - 1; while (son >= 0 && !(z[son][0] >= 0 && z[son][1] >= 0)) son--;
     if (ilk < 0) return { hata: [], kelime: [], uyum: 0 };
     /* okumaya başlanan kelimenin ilk harfi başka okunmuş ("tenzîle" yerine "yazîle"; kullanıcı bildirdi, 02.01.2027): hizalama o harfi yazının dışında, boşta bırakıyordu, uyarı çıkmıyordu */
+    /* başındaki "li, bi, ve, fe" okunmadan başlanan kelimede de bakılır ("litunzira" yerine "yunzira", 36:6; kullanıcı bildirdi, 02.01.2027) */
     var bsl = null; (function () {
-      var m = z[ilk][0], j = z[ilk][1], r0 = R[m - 1], r1 = R[m], d0 = D[j - 1], d1 = D[j]; if (!r0 || !d0 || r0.u || r0.g || r0.n > 1 || !r1.u || d0.u || d0.n > 1 || r1.h !== d1.h || r0.w1 !== r1.w || r0.i !== KE[r0.w1].bas || d0.p !== d1.p || D[j - 2] && D[j - 2].p === d0.p || "ءل".indexOf(r0.h) >= 0 || d0.h === r0.h) return;
+      var m = z[ilk][0], j = z[ilk][1], r0 = R[m - 1], r1 = R[m], d0 = D[j - 1], d1 = D[j]; if (!r0 || !d0 || r0.u || r0.g || r0.n > 1 || !r1.u || d0.u || d0.n > 1 || r1.h !== d1.h || r0.w1 !== r1.w || r0.i !== KE[r0.w1].bas && !(r0.i === KE[r0.w1].bas + 2 && /^[لبوفكس]$/.test(ham[KE[r0.w1].bas])) || d0.p !== d1.p || D[j - 2] && D[j - 2].p === d0.p || "ءل".indexOf(r0.h) >= 0 || d0.h === r0.h) return;
       for (var q = m - 2; q >= 0 && R[q].w1 >= r0.w1 - 1; q--) if (R[q].h === d0.h) return;   /* önceki kelimenin duyulan son parçası olabilir ("mâliki yevmi"de mim) */
       z = z.filter(function (x) { return !(x[0] < 0 && x[1] === j - 1 || x[1] < 0 && x[0] === m - 1); }); ilk = z.findIndex(function (x) { return x[0] === m; }); z.splice(ilk, 0, [m - 1, j - 1]); bsl = d0;
     })();
@@ -498,8 +499,8 @@
       var q = IK[w].filter(function (x) { return x.p[1] === 1 && x.f >= 7.2; }).sort(function (a, b) { return b.f - a.f; })[0], o = IK[w].filter(function (x) { return x !== q; })[0];
       if (!q || !o || q.f + o.f < 12 || H0.some(function (h) { return h.w === +w; })) return; i = q.zi; r = R[z[i][0]]; es = { 1: 0 }; ekle.apply(null, q.p); es = null;
     });
-    r = null; var ks = {}; z.slice(ilk, son + 1).forEach(function (x) { if (x[0] < 0 || x[1] < 0) return; var q = R[x[0]].w1, b = D[x[1]], k = ks[q] = ks[q] || { t0: 1e9, t1: 0, du: "" }; k.du += PR[b.p].d.slice(b.i, b.s).map(function (y) { return y[0]; }).join(""); k.t0 = Math.min(k.t0, sn(b)); k.t1 = Math.max(k.t1, sn(b, 1)); });
-    var w0 = R[z[ilk][0]].w, w1 = R[z[son][0]].w1, KL = []; for (i = w0; i <= w1; i++) KL.push({ v: KE[i].v, i: KE[i].i, t0: ks[i] ? ks[i].t0 : null, t1: ks[i] ? ks[i].t1 : null, du: ks[i] ? ks[i].du : "", ya: YA[i] || null });
+    r = null; var ks = {}; z.slice(ilk, son + 1).forEach(function (x) { if (x[0] < 0 || x[1] < 0) return; var q = R[x[0]].w1, b = D[x[1]], k = ks[q] = ks[q] || { t0: 1e9, t1: 0, du: "", dy: [] }, o = R[x[0]]; if (o.h === b.h && (o.n < 2) === (b.n < 2)) k.dy.push(o.i - KE[q].bas);   /* dy: yazıldığı gibi duyulan harfler */ k.du += PR[b.p].d.slice(b.i, b.s).map(function (y) { return y[0]; }).join(""); k.t0 = Math.min(k.t0, sn(b)); k.t1 = Math.max(k.t1, sn(b, 1)); });
+    var w0 = R[z[ilk][0]].w, w1 = R[z[son][0]].w1, KL = []; for (i = w0; i <= w1; i++) KL.push({ v: KE[i].v, i: KE[i].i, t0: ks[i] ? ks[i].t0 : null, t1: ks[i] ? ks[i].t1 : null, du: ks[i] ? ks[i].du : "", dy: ks[i] ? ks[i].dy : null, ya: YA[i] || null });
     H0 = H0.filter(function (h) { return !(h.tur === "uzun" && KE[h.w].dr && H0.some(function (g) { return g.tur === "idgam" && g.w === h.w + 1; })); });   /* durakta durmadan geçilmiş: tek yanlış, idgamdır */
     if (tkr) uyum = dg / Math.max(1, dn + Math.max(0, D.length + YB.reduce(function (t, p) { return t + UY[p].t; }, 0) - dn - tkr));
     /* fazla harfin yanındaki fazla hareke ayrı hata değildir ("nekamû" sonuna "ne" eklenmiş: yalnız fazla nun; kullanıcı istedi, 31.12.2026) */
@@ -561,6 +562,6 @@
     H0.forEach(function (h) { h.v = KE[h.w].v; h.i = KE[h.w].i; delete h.w; }); H0.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
     return { hata: H0, kelime: KL, uyum: uyum, ks: orta };
   }
-  var X = { S: "20270103d", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, yerBul: yerBul, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, emin: emin, tekli: tekli, topla: topla, birim: birim, YAK: YAK };
+  var X = { S: "20270103e", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, yerBul: yerBul, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, emin: emin, tekli: tekli, topla: topla, birim: birim, YAK: YAK };
   if (typeof module !== "undefined" && module.exports) module.exports = X; else G.HPOkuyus = X;
 })(typeof self !== "undefined" ? self : this);
