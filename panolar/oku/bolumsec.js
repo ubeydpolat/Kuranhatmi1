@@ -28,7 +28,7 @@
     "@media (min-width:500px) and (min-height:521px){.perde.bsecP .kutu{border-radius:22px;border:1.5px solid var(--bsecAl)}}" +
     "body:has(.bsecP)>.ipucu{display:none}" +
     ".bsecV{--bsecAd:80px;--bsecR:36px;position:relative;flex:none;margin:0 -14px 9px;overflow:hidden}.bsecV>svg{position:absolute;left:0;top:0;width:100%;height:calc(100% - var(--bsecAd) - 3px);display:block}.bsecV:before{content:'';position:absolute;z-index:1;left:16px;right:16px;bottom:calc(var(--bsecAd) + 2px);height:6px;border-radius:3px;background:linear-gradient(#f7dc98,#b98a30);box-shadow:0 4px 7px rgba(60,40,0,.35)}" +
-    ".bsecV>i{position:absolute;left:24px;right:24px;bottom:0;height:var(--bsecAd);box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:14px;font:800 29px/1.1 BsecYazi,Georgia,serif;color:var(--bsecA);pointer-events:none}.bsecV>i{padding-bottom:var(--bsecR)}.bsecR{position:absolute;z-index:3;left:50%;bottom:0;transform:translateX(-50%);height:var(--bsecR);box-sizing:border-box;display:flex;border:1.5px solid var(--bsecAl);border-radius:20px;overflow:hidden;background:var(--bsecX)}.bsecV:not(.iki) .bsecR{opacity:.38;pointer-events:none}.bsecR button{min-width:104px;padding:0 14px;border:0;background:transparent;color:var(--bsecSa);font:700 16px/1 BsecYazi,Georgia,serif;cursor:pointer;-webkit-tap-highlight-color:transparent}.bsecV.iki .bsecR button[aria-pressed=true]{background:linear-gradient(#1c6a48,#0f4a32);color:#fbe3a6}.bsecV>i b{font-weight:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bsecV>i b.uz{font-size:23px}.bsecV>i:before,.bsecV>i:after{content:'';flex:1 1 20px;min-width:14px;max-width:84px;height:2px;border-radius:1px;background:linear-gradient(90deg,transparent,var(--bsecAl))}.bsecV>i:after{transform:scaleX(-1)}" +
+    ".bsecV>i{position:absolute;left:24px;right:24px;bottom:0;height:var(--bsecAd);box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:14px;font:800 29px/1.1 BsecYazi,Georgia,serif;color:var(--bsecA);pointer-events:none}.bsecV>i{padding-bottom:var(--bsecR)}.bsecR{position:absolute;z-index:3;left:50%;bottom:0;transform:translateX(-50%);height:var(--bsecR);box-sizing:border-box;display:flex;border:1.5px solid var(--bsecAl);border-radius:20px;overflow:hidden;background:var(--bsecX)}.bsecV:not(.iki) .bsecR{opacity:.38;pointer-events:none}.bsecR button{min-width:104px;padding:0 14px;border:0;background:transparent;color:var(--bsecSa);font:700 16px/1 BsecYazi,Georgia,serif;cursor:pointer;-webkit-tap-highlight-color:transparent}.bsecV.iki .bsecR button[aria-pressed=true]{background:linear-gradient(#1c6a48,#0f4a32);color:#fbe3a6}.bsecV>i b{font-weight:inherit;min-width:0;white-space:nowrap}.bsecV>i b.ar{font-family:KuranYazi,NurYazi,serif;direction:rtl;line-height:1.2;font-size:29px}.bsecV>i:before,.bsecV>i:after{content:'';flex:1 1 20px;min-width:14px;max-width:84px;height:2px;border-radius:1px;background:linear-gradient(90deg,transparent,var(--bsecAl))}.bsecV>i:after{transform:scaleX(-1)}" +
     ".bsecK{position:absolute;inset:0;z-index:2;display:flex;overflow-x:auto;overscroll-behavior:contain;scroll-snap-type:x mandatory;scrollbar-width:none}.bsecK::-webkit-scrollbar{display:none}" +
     ".bsecK button{flex:none;height:100%;box-sizing:border-box;padding:0 2px calc(var(--bsecAd) + 7px);border:0;background:transparent;scroll-snap-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
     ".bsecK b{height:100%;display:flex;align-items:flex-end;justify-content:center;transform-origin:50% 100%}" +
@@ -47,15 +47,15 @@
     ".bsecT.a .bsecL button{font-size:34px;font-weight:800}.bsecT.b .bsecL button{font-size:21px;font-weight:700}.bsecT.c .bsecL button{font-size:25px;font-weight:700;font-variant-numeric:tabular-nums}" +
     ".bsecT .bsecL button.uz{white-space:normal;line-height:1.2}.bsecT.a .bsecL button.uz{font-size:20px}.bsecT.b .bsecL button.uz{font-size:18.5px}.bsecT.c .bsecL button.uz{font-size:17px}" +
     ".bsecT .bsecL button.on{color:var(--bsecSa)}" +
-    ".bsecT .bsecL button.ar{direction:rtl;font-family:KuranYazi,NurYazi,serif;font-size:23px;line-height:1.35}.bsecT.a .bsecL button.ar{font-size:32px}.bsecT .bsecL button.ar.uz{font-size:19px;line-height:1.3}.bsecT.a .bsecL button.ar.uz{font-size:21px;line-height:1.2}" +
+    ".bsecT .bsecL button.ar{direction:rtl;font-family:KuranYazi,NurYazi,serif;font-size:23px;line-height:1.35}.bsecT.a .bsecL button.ar{font-size:32px}.bsecT.c .bsecL button.ar{font-size:27px}.bsecT .bsecL button.ar.uz{font-size:19px;line-height:1.3}.bsecT.a .bsecL button.ar.uz{font-size:21px;line-height:1.2}" +
     ".bsecY{position:absolute;left:26px;right:26px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;pointer-events:none;color:var(--bsecSa);transition:opacity .15s}.bsecY.bek,.bsecT.kay .bsecY{opacity:0;transition:none}" +
     ".bsecY>p{margin:0;max-height:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--bsecN,4);font-size:17px;line-height:23px;font-weight:500;text-align:center}.bsecY b{font-family:BsecYazi,Georgia,serif;unicode-bidi:isolate;direction:ltr;font-size:20px;font-weight:800;color:var(--bsecSb)}.bsecT.b.acik:not(.kay) .bsecL button.on{color:transparent}" +
     ".bsecY.ar>p{font-family:KuranYazi,NurYazi,serif;font-size:21px;line-height:31px;-webkit-line-clamp:var(--bsecNa,3)}.bsecY .ay{font-family:KuranYazi,NurYazi,serif;font-size:21px}.bsecY b.ay{direction:rtl;font-size:24px}" +
     ".bsecU{display:flex;gap:12px;align-items:stretch;margin-top:11px;flex:none}" +
     ".bsecO{flex:1;min-width:0;min-height:56px;display:flex;align-items:center;justify-content:center;gap:12px;padding:0 14px;border:2.5px solid var(--bsecAl);border-radius:30px;background:linear-gradient(#1c6a48,#0f4a32 55%,#0b3a28);box-shadow:0 4px 9px rgba(50,36,8,.4),inset 0 1px 0 rgba(255,255,255,.25);color:#fbe3a6;font:700 1.3rem/1.15 BsecYazi,Georgia,serif;cursor:pointer}" +
     ".bsecU .bsecX{flex:none;width:56px;height:56px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:var(--bsecX);box-shadow:0 3px 9px rgba(0,0,0,.35);color:var(--bsecSa);cursor:pointer}.bsecX svg{width:26px;height:26px}" +
-    "@media (max-height:700px){.bsecV{--bsecAd:62px;--bsecR:32px;margin-bottom:6px}.bsecV>i{font-size:22px}.bsecV>i b.uz{font-size:19px}.bsecG{gap:9px}.bsecO{min-height:48px}.bsecU{margin-top:8px}.bsecU .bsecX{width:48px;height:48px}.bsecT.a .bsecL button{font-size:28px}.bsecT.a{--bsecM:6px}.bsecT.b,.bsecT.c{--bsecM:4px}}" +
-    "@media (max-height:520px){.perde.bsecP .kutu{max-width:760px;padding-bottom:8px}.bsecG{flex-direction:row;gap:14px}.bsecT{flex:1}.bsecV{--bsecAd:28px;--bsecR:28px;margin-bottom:6px}.bsecV>i{padding-bottom:0}.bsecR{left:auto;right:22px;transform:none}.bsecR button{min-width:84px;font-size:14px}.bsecV>svg{display:none}.bsecV:before{height:4px}.bsecV>i{font-size:16px}.bsecV>i b.uz{font-size:15px}.bsecK button{padding-bottom:calc(var(--bsecAd) + 5px)}.bsecO{min-height:42px}.bsecU .bsecX{width:42px;height:42px}.bsecY{left:20px;right:20px}.bsecY>p{font-size:14px;line-height:18px}.bsecY b{font-size:15.5px}.bsecY.ar>p{line-height:25px}.bsecU{margin-top:6px}.bsecT.a .bsecL button{font-size:24px}.bsecT.a.iki .bsecL button{font-size:20px}.bsecT .bsecL button.uz,.bsecT.b .bsecL button.uz{font-size:14px}}";
+    "@media (max-height:700px){.bsecV{--bsecAd:62px;--bsecR:32px;margin-bottom:6px}.bsecV>i{font-size:22px}.bsecV>i b.ar{font-size:22px}.bsecG{gap:9px}.bsecO{min-height:48px}.bsecU{margin-top:8px}.bsecU .bsecX{width:48px;height:48px}.bsecT.a .bsecL button{font-size:28px}.bsecT.a{--bsecM:6px}.bsecT.b,.bsecT.c{--bsecM:4px}}" +
+    "@media (max-height:520px){.perde.bsecP .kutu{max-width:760px;padding-bottom:8px}.bsecG{flex-direction:row;gap:14px}.bsecT{flex:1}.bsecV{--bsecAd:28px;--bsecR:28px;margin-bottom:6px}.bsecV>i{padding-bottom:0}.bsecR{left:auto;right:22px;transform:none}.bsecR button{min-width:84px;font-size:14px}.bsecV>svg{display:none}.bsecV:before{height:4px}.bsecV>i{font-size:16px}.bsecV>i b.ar{font-size:19px}.bsecK button{padding-bottom:calc(var(--bsecAd) + 5px)}.bsecO{min-height:42px}.bsecU .bsecX{width:42px;height:42px}.bsecY{left:20px;right:20px}.bsecY>p{font-size:14px;line-height:18px}.bsecY b{font-size:15.5px}.bsecY.ar>p{line-height:25px}.bsecU{margin-top:6px}.bsecT.a .bsecL button{font-size:24px}.bsecT.a.iki .bsecL button{font-size:20px}.bsecT .bsecL button.uz,.bsecT.b .bsecL button.uz{font-size:14px}}";
   d.head.appendChild(st);
 
   /* ---------- renkler ve çizimler ---------- */
@@ -191,7 +191,7 @@
       var H = []; if (!L.some(function (x) { return x.alt && x.alt.length; })) return H;
       L.forEach(function (x, u) {
         var son = bit(L, u), Y = (x.alt || []).filter(function (y) { return y.a < son; });
-        if (!Y.length || Y[0].a > x.a + .02) H.push({ a: x.a, ad: x.bas || !Y.length && x.ad || (x.ad.length > 20 ? "Başı" : x.ad + " · Başı"), ust: x, u: u });
+        if (!Y.length || Y[0].a > x.a + .02) H.push({ a: x.a, ad: x.bas || !Y.length && x.ad || (x.ad.length > 20 ? "" : x.ad + " · ") + (/[\u0600-\u06FF]/.test(x.ad) ? "باشى" : "Başı"), ust: x, u: u });
         Y.forEach(function (y) { var z = Object.create(y); z.u = u; z.ust = null; z.asil = y; H.push(z); });
       });
       return H.sort(function (x, y) { return x.a - y.a; });   /* sûreler harf sırasında dursa da ayetler Mushaf sırasıyla gider */
@@ -205,7 +205,7 @@
       i = Math.max(0, bul(T.L, v)); if (T === A) return A.tasi(i) ? 18 : 6;
       var d = B.tasi(i); return A.tasi(B.L[i].u) ? 18 : d ? 9 : 6;
     }
-    function yaz() { var s = C.L[C.i], b = B.L[B.i]; OY.textContent = !X ? "Hazırlanıyor…" : s ? (b && b.tam || s.ad) + " · Git" : "Kitabı aç"; O.disabled = !X; onYaz(); }
+    function yaz() { var s = C.L[C.i], b = B.L[B.i]; OY.textContent = !X ? "Hazırlanıyor…" : s ? (b && b.tam || s.lat || s.ad) + " · Git" : "Kitabı aç"; O.disabled = !X; onYaz(); }
     /* seçilen yerin ilk cümleleri: sıralar durunca alt bölüm camının içinde, kalın yazılan adın devamında; alt bölüm varsa sayfanın değil onun başı (02.01.2027, kullanıcı istedi: ayrı kutuda olunca göz bir oraya bir buraya gidiyordu) */
     var Y = el("div", "bsecY"), YP = el("p"), yz = 0, yn = 0;
     function bas(s) { var b = B.L[B.i], x = b ? b.ust || b.asil : ana(); return s && x && bul(C.L, x.a) === C.i ? x : null; }   /* o bölümün başladığı sayfa seçiliyse bölüm */
@@ -257,7 +257,10 @@
       b.onclick = function () { VL.scrollTo({ left: n * EN, behavior: "smooth" }); }; VL.appendChild(b);
     });
     VS.setAttribute("viewBox", "0 0 390 210"); VS.setAttribute("preserveAspectRatio", "none"); VS.setAttribute("aria-hidden", "true"); VS.innerHTML = KEMER; VC.appendChild(VA);
-    V.appendChild(VS); V.appendChild(VL); V.appendChild(VC); function etiket(i) { VA.textContent = o.B[i].ad; VA.className = o.B[i].ad.length > 15 ? "uz" : ""; } etiket(kit);
+    V.appendChild(VS); V.appendChild(VL); V.appendChild(VC); function etiket(i) {   /* uzun ad kesilmez, sığana kadar küçülür */
+      var x = o.B[i], s; VA.textContent = x.os || x.ad; VA.className = x.os ? "ar" : ""; VA.style.fontSize = ""; s = parseFloat(getComputedStyle(VA).fontSize) || 0;
+      var r = d.createRange(); r.selectNodeContents(VA); while (s > 13 && r.getBoundingClientRect().width > VA.clientWidth + 1) VA.style.fontSize = --s + "px";
+    } etiket(kit);
     /* küçülme düğmenin içindekine verilir: düğmenin kendisi kayarsa sıranın duracağı yer de kayar */
     function vBoya() {
       var c = VL.scrollLeft / EN, B = VL.children, a = Math.max(0, Math.floor(c) - 4), b = Math.min(B.length - 1, Math.ceil(c) + 4);
@@ -292,8 +295,8 @@
     U.appendChild(O); U.appendChild(KP); A.k.appendChild(M); [A, B, C].forEach(function (t) { G.appendChild(t.k); });
     Y.appendChild(YP); B.k.appendChild(Y); [V, G, U].forEach(function (x) { K.appendChild(x); }); P.appendChild(K);
     O.onclick = git; P.addEventListener("click", function (e) { if (e.target === P) P.remove(); });
-    d.body.appendChild(P); boy(); vYer(); kitapKoy(kit);
-    var don = function () { if (!P.isConnected) { removeEventListener("resize", don); return; } boy(); vYer(); [A, B, C].forEach(function (t) { if (t.L.length) t.otur(); }); };
+    d.body.appendChild(P); if (d.fonts && d.fonts.load) Promise.all([d.fonts.load("800 29px BsecYazi"), d.fonts.load("29px KuranYazi", "س")]).catch(function () {}).then(function () { if (P.isConnected) etiket(orta); }); boy(); vYer(); kitapKoy(kit);
+    var don = function () { if (!P.isConnected) { removeEventListener("resize", don); return; } boy(); vYer(); etiket(orta); [A, B, C].forEach(function (t) { if (t.L.length) t.otur(); }); };
     addEventListener("resize", don);
     return P;
   }
