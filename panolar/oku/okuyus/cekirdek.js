@@ -473,6 +473,7 @@
       else if (!r.g && r.n >= 3 && d.n < 3 && !d.g) { var hn = H0.length; ekle(w, d.n < 2 ? 2 : 4, d.n < 2 ? "sedde" : "gunne", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d); if (H0.length > hn) { var ts = tutus(z[i][1]); if (ts != null) { H0[hn].ts = ts; if (KSA.length > 2) H0[hn].tk = ts / KSA[KSA.length >> 1]; } } }
       else if (!r.g && r.n === 2 && d.n < 2 && r.h === "د" && [z[i - 1], z[i + 1]].some(function (x) { return x && x[0] < 0 && x[1] >= 0 && D[x[1]].p === d.p && "تط".indexOf(D[x[1]].h) >= 0; })) ;   /* şeddeli dal "td" gibi duyulmuş: iki harf de var, şedde okunmuştur ("beddelû", kullanıcı işaretledi, 31.12.2026) */
       else if (!r.g && r.n === 2 && d.n < 2) ekle(w, 2, "sedde", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
+      else if (!r.g && r.n === 1 && d.n === 2 && ro && ro.g && z[i - 1] && z[i - 1][0] >= 0 && z[i - 1][1] < 0) ;   /* gizlenen nun duyulmayıp bu harf uzun duyulmuş ("tezzîl", 36:5): tek olaydır, ihfa uyarısı yeter */
       else if (!r.g && r.n === 1 && d.n === 2 && "نموي".indexOf(r.h) < 0) ekle(w, 2, "sedde+", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d, false, ro && ro.g === "ں" ? 24 : 0);   /* ihfadan sonraki harf tutuk duyulur ("min zâlike", 31.12.2026) */
       if (r.q && !d.q) ekle(w, 4, "kalkale", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d, false, r.h === "د" && rn && rn.h === "و" ? 14 : 0);   /* "vel-udvân": vavın önünde sıçrama az duyulur (31.12.2026) */
     }
@@ -526,7 +527,7 @@
       }
       if (!c) return; f = tart(PR[b.p], c.i, c.s, ""); if (f < esik(1, "hareke+", "", c.h, 1)) return;
       H0 = H0.filter(function (h) { return !(h.w === r.w1 && h.bag === -1 || h.w === r.w && (h.y === r.i - KE[r.w].bas || h.tur === "harf+" || h.tur === "hareke+")); });
-      H0.push({ w: r.w, sv: 1, tur: "hareke+", sonra: 1, ol: "", du: PR[b.p].d.slice(c.i, c.s).map(function (y) { return y[0]; }).join(""), y: r.i - KE[r.w].bas, f: +f.toFixed(1), t0: sn(c), t1: sn(c, 1) });
+      H0.push({ w: r.w, sv: 1, tur: "hareke+", cz: 1, ol: "", du: PR[b.p].d.slice(c.i, c.s).map(function (y) { return y[0]; }).join(""), y: r.i - KE[r.w].bas, f: +f.toFixed(1), t0: sn(c), t1: sn(c, 1) });
     });
     /* yer kesinleşmeden yanlış yazılmaz: geriye dönenin ilk bir iki kelimesi, okunmamış devamına yanlış harflerle yapışıyordu ("biküm"den "kâlû innâ"ya dönünce "lein lem"de "Lâm oku"; 36:18, kullanıcı bildirdi, 02.01.2027).
        Son okunan en çok beş kelimede yanlış varsa ve aynı ses geride kalan bir yere açıkça daha iyi uyuyorsa o yanlışlar kesin değildir */
@@ -543,6 +544,6 @@
     H0.forEach(function (h) { h.v = KE[h.w].v; h.i = KE[h.w].i; delete h.w; }); H0.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
     return { hata: H0, kelime: KL, uyum: uyum, ks: orta };
   }
-  var X = { S: "20270103a", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, emin: emin, tekli: tekli, topla: topla, birim: birim, YAK: YAK };
+  var X = { S: "20270103c", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, emin: emin, tekli: tekli, topla: topla, birim: birim, YAK: YAK };
   if (typeof module !== "undefined" && module.exports) module.exports = X; else G.HPOkuyus = X;
 })(typeof self !== "undefined" ? self : this);

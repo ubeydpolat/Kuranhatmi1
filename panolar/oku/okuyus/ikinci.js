@@ -38,6 +38,8 @@
     for (i = 0; i <= n; i++) { M[i] = []; for (j = 0; j <= m; j++) M[i][j] = !i ? j : !j ? i : Math.min(M[i - 1][j - 1] + ben(U[i - 1], B[j - 1]), M[i - 1][j] + 1, M[i][j - 1] + 1); }
     var o = []; i = n; j = m; while (i && j) { if (M[i][j] === M[i - 1][j - 1] + ben(U[i - 1], B[j - 1])) { o[--i] = B[--j]; } else if (M[i][j] === M[i - 1][j] + 1) i--; else j--; } return o;
   }
+  /* kelimenin n. sesi yazımızda gizlenen nun mu ("ihfa", "iklab"), karşılığı olmayan son ses mi (1: idgam) */
+  function kaide(C, w, n) { var M = w.y = w.y || yerler(C, w.u, w.a), r = M[n]; return r ? r.g === "ں" ? "ihfa" : r.g ? "iklab" : 0 : n === w.u.length - 1 ? 1 : 0; }
   var TUR = { cons_sub: "harf", cons_del: "harf-", insertion: "harf+", vowel_sub: "hareke", vowel_del: "hareke-", vowel_ins: "hareke+", short_to_long: "uzun", long_to_short: "kisa" }, HK = /^(harf|hareke)[+-]?$|^(kisa|uzun|belirsiz)$/;
   var soy = function (t) { return t === "kisa" || t === "uzun" ? "u" : t === "belirsiz" ? "b" : t.replace(/[+-]$/, ""); };
   function agir(c) { var g = typeof D.agir === "number" ? D.agir : (D.agir || {})[c]; return typeof g === "number" ? g : .5; }
@@ -63,13 +65,20 @@
       var w = W[h.w], t = TUR[h.c]; if (!t || yok[h.w]) return; var es = h.c === "insertion" ? 6 : D.esik[h.c]; if (typeof es !== "number" || h.p <= es) return;
       var duy = uzak(P.slice(0, h.i).concat(h.q, P.slice(h.j)), G) < d0, baska = (HAM[w.q] || []).some(function (g) { var s = soy(g.tur); return s === soy(t) || s === "b"; });
       if (h.c === "insertion" && !duy || h.c === "vowel_ins" && "قطبجد".indexOf(D.ad[P[h.i - 1]]) >= 0 && !duy) return;   /* kalkale hareke sanılmasın */
-      if (!(duy || baska || h.p >= Math.max(6, 3 * es))) return;   /* tek başına küçük bir puan yetmez: yazıda da duyulmuş ya da bugünkü dinleyici de aynı şeyi duymuş olmalı */
+      /* gizlenen nun (ihfâ, iklâb): harf değil kaide. "Nun oku" denmez, yanlış olur (36:5 "tenzîl", kullanıcı: "ihfâ yap demesi lazım", 02.01.2027); açık nun duyulduysa ya da hiç duyulmadıysa uyarı kaidenindir.
+         İdgamda sonraki harfe dönen nunun yazımızda yeri yoktur: orada karar bugünkü dinleyicinindir */
+      var kd = /^cons_(sub|del)$/.test(h.c) ? kaide(C, w, h.i - yer(h.w)[0]) : 0; if (kd === 1) return;
+      if (kd) { var n = h.q.length ? yazi(h.q[0]) : ""; if (kd === "iklab" && n === "م" || D.ad[P[h.i]] !== "ں" && Y.degis(H, h.i, h.i + 1, [D.ad.indexOf("ں")]) > H.lp + 1) return; h.kd = kd; h.du = n === "ن" || n === "م" ? n : ""; baska = (HAM[w.q] || []).some(function (g) { return g.tur === kd; }); duy = false; }
+      /* tek başına küçük bir puan yetmez: eski dinleyici de aynı şeyi duymuş, yazıda da orta bir puanla duyulmuş ya da puan yüksek olmalı. Kelime başındaki hemze doğru okuyanda da çok düşer, orada yazıda duyulması yetmez.
+         Ölçü (telefonda 15 okuyuş, iki kez; kullanıcı gerçek okuyuşta "çok yersiz hata söylüyor" dedi, 02.01.2027): doğru okunan 146 kelimede en sıkı ölçünün 7 yersizinden hiçbiri, eski dinleyici de duymadıysa, kalmaz; 20 yanlıştan 3'ü kaçar (ikisi esre yerine üstün) */
+      if (h.c === "cons_del" && D.ad[P[h.i]] === "ء" && h.i === yer(h.w)[0]) duy = false;
+      if (!(baska || duy && h.p >= Math.max(3, 1.5 * es) || h.p >= Math.max(6, 3 * es))) return;
       var s = h.w + "/" + (h.c === "insertion" ? "s" : h.c === "vowel_ins" ? h.i - 1 : h.i); if (!En[s] || En[s].p < h.p) En[s] = h;
     });
     W.forEach(function (w, i) { if (w.h && !yok[i]) o[w.q] = { t0: w.k.t0, H: [] }; });
     Object.keys(En).forEach(function (s) {
-      var h = En[s], w = W[h.w], a0 = yer(h.w)[0], M = w.y = w.y || yerler(C, w.u, w.a), t = TUR[h.c], ek = t.slice(-1) === "+", r = M[(ek ? h.i - 1 : h.i) - a0], ol = ek ? "" : r ? w.a.slice(r.i, r.s) : yazi(P[h.i]), du = h.q.length ? yazi(h.q[0]) : "", e = (HAM[w.q] || []).filter(function (g) { return g.tur === t; })[0];
-      o[w.q].H.push({ v: w.k.v, i: w.k.i, sv: t === "harf" && C.YAK[ol.charAt(0) + du.charAt(0)] ? 2 : t === "kisa" || t === "uzun" ? 3 : 1, tur: t, ol: ol, du: du, y: r ? r.i : null, sonra: ek && h.i - a0 === w.u.length ? 1 : undefined, kat: t === "kisa" ? e && e.kat || 1 : undefined, f: 30, yd: +h.p.toFixed(1), t0: w.k.t0, t1: w.k.t1 });
+      var h = En[s], w = W[h.w], a0 = yer(h.w)[0], M = w.y = w.y || yerler(C, w.u, w.a), t = h.kd || TUR[h.c], ek = t.slice(-1) === "+", r = M[(ek ? h.i - 1 : h.i) - a0], ol = ek ? "" : r ? w.a.slice(r.i, r.s) : yazi(P[h.i]), du = h.kd ? h.du : h.q.length ? yazi(h.q[0]) : "", e = (HAM[w.q] || []).filter(function (g) { return g.tur === t; })[0];
+      o[w.q].H.push({ v: w.k.v, i: w.k.i, sv: t === "harf" && C.YAK[ol.charAt(0) + du.charAt(0)] ? 2 : t === "kisa" || t === "uzun" ? 3 : h.kd ? 4 : 1, tur: t, ol: ol, du: du, y: r ? r.i : null, sonra: ek && h.i - a0 === w.u.length ? 1 : undefined, kat: t === "kisa" ? e && e.kat || 1 : undefined, f: 30, yd: +h.p.toFixed(1), t0: w.k.t0, t1: w.k.t1 });
     });
     return o;
   }
@@ -92,8 +101,9 @@
         for (n = 0; n < 2 && a > 0 && bagli(W[a - 1], W[a]); n++) a--; while (W[a].m) a++; while (W[b].m) b--; var G = W.slice(a, b + 1), o = tart(C, G, HAM); Object.keys(o).forEach(function (q) { KR[q] = o[q]; if (o[q].H) { israr(q, o[q]); D.kar[q] = o[q]; } });
         for (; i < b; i++) if (!W[i + 1].h) break;
       }
+      z.ik = {}; Object.keys(KR).forEach(function (q) { z.ik[q] = 1; });
       z.hata = z.hata.filter(function (h) { var q = h.v + "/" + h.i, r = KR[q]; if (!r) return true; if (h.tur === "atla") return !(r.oku || h.du && !r.H.length); return !r.H || !HK.test(h.tur) || !!h.kk; });
-      Object.keys(KR).forEach(function (q) { if (KR[q].H && !z.hata.some(function (h) { return h.tur === "atla" && h.v + "/" + h.i === q; })) z.hata = z.hata.concat(KR[q].H.filter(function (h) { return !z.hata.some(function (g) { return g.kk && g.y === h.y && g.v === h.v && g.i === h.i; }); }).map(function (h) { return Object.assign({}, h); })); });
+      Object.keys(KR).forEach(function (q) { if (KR[q].H && !z.hata.some(function (h) { return h.tur === "atla" && h.v + "/" + h.i === q; })) z.hata = z.hata.concat(KR[q].H.filter(function (h) { return !z.hata.some(function (g) { return (g.kk && g.y === h.y || g.tur === h.tur && /^i(hfa|klab)$/.test(h.tur)) && g.v === h.v && g.i === h.i; }); }).map(function (h) { return Object.assign({}, h); })); });
       z.hata.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); }); return z;
     }).catch(function (h) { if (K.console) console.warn("ikinci: " + (h && h.stack || h)); return z; });
   }
