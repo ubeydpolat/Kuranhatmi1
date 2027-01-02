@@ -9,7 +9,7 @@
           · { tur: { bas, us, ts, sus }, ayc } Ezber modu (oku/ezberle.js): yalnız verilen ayetler için takip baştan başlar, yer bellidir; hepsi okununca pos boş gelir
    Giden: { in } iniyor · { hazir } · { ok: ["2:255/0", …] okunan kelimeler, pos: sıradaki } · { yanlis: { k: kelime, tur: "yanlis" | "atla" | "harf", n: kaçıncı kez, son: atlananın sonu, h, H: o kelimenin bütün harf hataları, ses: kişinin okuduğu, 16 kHz Int16 | null } } · { hatirlat: { k, n } }
           · { goster: [kelimeler] } yazısı açılsın, ayrıntısı daha dinleniyor · { gec: k } üç kez olmayan kelime geçilir · { sz: { k: kişinin o kelimeyi okuyuşu } } doğru okunan kelimeler · { sessiz: { k: [hata] }, ses: { k: kişinin okuduğu } } · { yok: 1 } okunan yer bulunamadı · { hata } */
-if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.js?v=20270102zx");
+if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.js?v=20270102zy");
 (function (G) {
   "use strict";
   var C = typeof module !== "undefined" && module.exports ? require("./cekirdek.js") : G.HPOkuyus, HZ = 16000, KR = 160;
@@ -194,16 +194,30 @@ if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.j
       var sn = D.slice(x), once = gec || L.length || son; if (once && sn.length && sn.length < n && x === (son ? son[1] : 0) && tut(sn, 1)[0] <= Math.max(.7, sn.length * .4)) sn = [];   /* yeni başlayan tekrar */
       return { D: kal.concat(sn), kes: gec ? kes : 0 };
     }
+    /* düzeltmek için geri dönüp benzer bir söze yeniden başlamış olabilir ("vallâhu yesmeu" ile "innallâhe semî'un"; 02.01.2027, kullanıcı bildirdi). Oturtmada geri dönüş bedellidir, ilk sesler ilerideki söze yazılır.
+       V[i]'den sonra duyulanlar, son 12 kelimeden birinin başından belirgin olarak (GD) daha iyi tutuyorsa orası daha okunmuş sayılmaz; birkaç ses sonra yeri belli olur */
+    var GD = .6;
+    function donus(D, V, i) {
+      var v = V[i], w = v.w, d0 = v.d0, lo = w, k = 0, s; if (d0 == null || w < 1) return false; while (lo > 0 && k < 12 && S.K[lo - 1].v === S.K[w].v) { lo--; if (S.K[lo].n) k++; } if (lo === w) return false;
+      var tut = function (b, P) { var R = S.R.slice(b, b + P.length + 6), y0 = [0], i, e = 1e9; for (i = 1; i <= R.length; i++) y0[i] = y0[i - 1] + .85; P.forEach(function (d) { var y = [y0[0] + .9]; for (i = 1; i <= R.length; i++) y[i] = Math.min(y0[i - 1] + bedel(R[i - 1], d), y0[i] + .9, y[i - 1] + .85); y0 = y; }); y0.forEach(function (c) { if (c < e) e = c; }); return e; };
+      var o = V[i - 1], fz = o ? Math.min(3, Math.max(0, o.m - S.K[o.w].n)) : 0;   /* fz: önceki kelimenin sonuna yazılmış fazla sesler */
+      for (s = d0; s >= Math.max(0, d0 - fz); s--) {
+        var P = D.slice(s, s + 24); if (P.length < 3) continue; var duz = tut(S.K[w].b, P); if (duz < GD) continue;
+        for (k = lo; k < w; k++) if (S.K[k].n) { var g = tut(S.K[k].b, P); if (g + GD <= duz && g <= P.length * .15) return true; }
+      } return false;
+    }
     /* ---------- karar: { ok: [okunan kelimeler], pos, h: yanlış | null, son: son iyi kelimenin başı } ---------- */
     function karar(D, son, bul) {
-      if (!bul) D = zikir(D).D; if (!D.length) return null; var z = oturt(D, bul); if (!z || !z.V.length) return null; var V = z.V, p = pos, O = [], h = null, i, em = emin, J = null, AL = benzer;
+      if (!bul) D = zikir(D).D; if (!D.length) return null; var z = oturt(D, bul); if (!z || !z.V.length) return null; var V = z.V, p = pos, O = [], h = null, i, em = emin, J = null, AL = benzer, dn = 0;
       if (!bul && D.length < (son ? 3 : 4)) return null;
       if (bul) { if (D.length < 9 && !son || D.length < 6 || z.r > .34) return null; if (z.iki - z.ucret < 1.4) { if (!son) return null; em = false; AL = z.alt; } else em = true;
         for (i = 0; i < V.length && S.K[V[i].w].ps; i++); if (i === V.length) return { ps: 1, O: O }; p = V[i].w; if (S.K[p].i && V[i].e < V[i].m) p++; }
       var toplam = function (i) { var t = 0, c = 0; for (; i < V.length; i++) { t += V[i].e; c += V[i].c; } return t >= 7 && c < t * .45; };   /* buradan sonrası kesin tutuyor */
       for (i = 0; i < V.length && !h; i++) {
         var v = V[i], k = S.K[v.w], bit = i < V.length - 1 || son, or = v.c / Math.max(2, k.n), dy = v.m ? (v.c - v.k * .85) / v.m : 9; if (k.ps) continue;
-        var iyi = or <= .4 && v.e >= k.n * .4;
+        var iyi = or <= .4 && v.e >= k.n * .4; if (v.w >= p && !bul && donus(D, V, i)) {   /* oturtma dönüşü de gördüyse oradan sürer, görmediyse birkaç ses daha beklenir */
+          for (q = i + 1; q < V.length && !(V[q].sic < 0 && V[q].w < p); q++); if (q < V.length && toplam(q)) { i = q - 1; continue; } if (q < V.length || D.length - v.d0 <= 16) { dn = 1; break; }
+        }
         if (v.w < p) { if ((v.sic < 0 || !i && v.w < basW) && iyi && bit && toplam(i)) { p = v.w + 1; } else if (v.w === p - 1 && !iyi && i === V.length - 1 && v.m > k.n + 4 && v.m - v.e > 4) { h = { w: p, tur: "yanlis" }; } continue; }
         if (v.w > p) {
           var bos = true; for (var q = p; q < v.w; q++) if (S.K[q].n && !S.K[q].ps && !(serbest && q === pos)) bos = false;
@@ -220,7 +234,7 @@ if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.j
         if ((or > .5 || v.e < k.n * .5) && toplam(i + 1) && ar) h = { w: v.w, tur: v.e < 2 ? "atla" : "yanlis", son: v.w }; break;
       }
       /* sonda kalan, hiçbir yere uymayan sesler */
-      var sv = V[V.length - 1]; if (!h && sv.w === p - 1 && sv.m > S.K[sv.w].n + 4 && sv.m - sv.e >= 5) h = { w: p, tur: "yanlis" };
+      var sv = V[V.length - 1]; if (!h && !dn && sv.w === p - 1 && sv.m > S.K[sv.w].n + 4 && sv.m - sv.e >= 5) h = { w: p, tur: "yanlis" };
       if (h) { while (h.w < S.K.length && (S.K[h.w].ps || !S.K[h.w].n)) h.w++; if (h.w >= S.K.length) h = null; }
       return { O: O, pos: p, h: h, em: em, AL: AL, V: V, D: D };
     }
@@ -231,7 +245,7 @@ if (typeof importScripts === "function") importScripts("ort.js?v=1", "cekirdek.j
     function onden(o1, p) {
       if (pos < 0 || serbest) return; var D = cevir(o1, p.son ? 1e12 : p.b - 1200); if (D.length < 4) return; var z = oturt(D), q = pos, Y = [], kotu = 0, i; if (!z) return;
       for (i = 0; i < z.V.length; i++) {
-        var v = z.V[i], k = S.K[v.w], sonu = i === z.V.length - 1; if (k.ps || v.w < q) continue; while (q < v.w && (!S.K[q].n || S.K[q].ps)) q++; if (v.w !== q || v.sic) break;
+        var v = z.V[i], k = S.K[v.w], sonu = i === z.V.length - 1; if (k.ps || v.w < q) continue; while (q < v.w && (!S.K[q].n || S.K[q].ps)) q++; if (v.w !== q || v.sic || donus(D, z.V, i)) break;
         var ku = sonu ? v.k : 0; if (v.e < 2 || v.m - v.e > Math.max(1, k.n * .3) || v.c - ku * .85 > .3 * k.n || v.e < (k.n - ku) * .55 || ku > k.n * .34) {
           var s = z.V[i + 1], o1n = s && S.K[s.w].n; if (kotu || !s || s.w !== q + 1 || s.sic || s.e < 3 || s.c > .3 * o1n || v.e < 2) break; kotu = 1;   /* tek kelime kötü duyuldu, arkası düzgün: yazı orada takılıp kalmasın */
         } else kotu = 0; Y.push(ad(q)); q++;
