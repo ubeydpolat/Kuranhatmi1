@@ -68,11 +68,20 @@
     t = String(t || "").replace(/[\uE000-\uF8FF]/g, "").replace(/\s+/g, " ").trim(); if (t.length <= 210) return t;
     var c = /^.{110,210}?[.!?؟](?=\s)/.exec(t); return c ? c[0] : t.slice(0, 210).replace(/\s\S*$/, "") + "…";
   }
+  /* ust: üstteki sırada yazan, sözün ilk kelimeleriyle kurulmuş ad ("Hulusi Bey · Elimizde mevcud olan…"). Altta aynı sözler tekrar edilmez, yazı kaldığı yerden sürer (02.01.2027, kullanıcı istedi) */
+  function devam(T, ust) {
+    var H = function (y) { return y.toLocaleLowerCase("tr").replace(/[^a-zçğıöşüâîû\u0620-\u064A]/g, ""); }, A, yer = [], N = "", i, j;
+    if (!/…$/.test(ust || "")) return ""; A = H(ust.replace(/^.* · /, "")); if (A.length < 10) return "";
+    for (i = 0; i < T.length; i++) { var h = H(T[i]); if (h.length === 1) { N += h; yer.push(i); } }
+    j = N.indexOf(A); if (j < 0) return ""; i = yer[j + A.length - 1] + 1; while (i < T.length && !/\s/.test(T[i])) i++;
+    T = T.slice(i).trim(); return H(T).length < 20 ? "" : "…" + kirp(T);
+  }
   /* Risale: sayfanın başı; bölümün başladığı sayfada başlıktan sonrası */
   function risaleOn(L, s, b) {
     var sf = L.filter(function (x) { return x.s === s.a; })[0], y = b && b.y, M; if (!sf || !sf.m) return "";
     M = sf.m.map(String); if (y) { M = M.slice(y.ix); if (M[0]) { var k = M[0].slice(y.off + y.len); M[0] = y.len && /^[a-zçğıöşüâîûA-ZÇĞİÖŞÜ'’\u0620-\u065F\u066E-\u06D3]/.test(k) ? M[0].length < 90 ? "" : M[0] : k.replace(/^[\s:.\-–—]+/, ""); } }   /* başlık kelimenin içinde bitiyorsa ("İkinci Mes'elenin Hülâsası") söz ortasından başlamasın */
     M = M.filter(function (x) { return x.trim(); });
+    var dv = b && b.ust && devam(M.join(" "), b.ust); if (dv) return dv;
     var tr = /[a-zçğıöşü]/, n = 0; while (n < M.length && !tr.test(M[n])) n++; if (n < M.length) M = M.slice(n);   /* Latince kitapta baştaki besmele, âyet ya da büyük harfli başlık geçilir: konuyu anlatan söz görünsün */
     if (b && b.bas && /[\u0600-\u06FF]/.test(b.bas)) {   /* Osmanlıca: bölümün başındaki ad, besmele ve âyet geçilir */
       var T = M.join(" "), j = T.indexOf(b.bas.replace(/^…|…$/g, "")); if (j > 0) return (/^…/.test(b.bas) ? "…" : "") + kirp(T.slice(j));
@@ -153,7 +162,7 @@
       var k = B[i].k, bu = k === o.kod; if (bu && !EV[k]) return yerinde(o.su(null), i);
       return (k === "kuran" ? kuran() : hazir(k)).then(function (x) {
         var on = k === "kuran" ? function (s, b) { return kuranOn(x, s, b); } : EV[k] ? function (s, b) { return evradOn(k, s, b); }
-          : function (s, b) { return getir("risale-oku/veri/" + k + ".json").then(function (j) { return risaleOn(j.sayfalar, s, b); }); };   /* kitap böylece "Git"ten önce inmiş olur */
+          : function (s, b, ust) { return getir("risale-oku/veri/" + k + ".json").then(function (j) { return risaleOn(j.sayfalar, s, b && Object.assign({}, b, { ust: ust })); }); };   /* kitap böylece "Git"ten önce inmiş olur */
         var z = bu && o.su(x); if (z) { if (z.S === x.S || k === "kuran") z.on = on; return z; }
         return yerinde({ on: on, K: x.K, S: x.S, v: yeri(k, x), git: function (s, b) { o.gec(adres(k, x, s, b, o.don)); } }, i);
       }).catch(function () { return bu && o.su(null) || { K: [], S: [], v: 0, git: function () { o.gec(adres(k, null, null, null, o.don)); } }; });
