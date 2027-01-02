@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20270103e", SS = "20270101zg", VS = "20261229b", VA = "20270102a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 2400, ISK = "";   /* ENCOK: ilk 40 dakika (isci.js: SINIR) · ISK: isci yeniden istenince eki · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270103f", SS = "20270101zg", VS = "20261229b", VA = "20270102a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 2400, ISK = "";   /* ENCOK: ilk 40 dakika (isci.js: SINIR) · ISK: isci yeniden istenince eki · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, izhar, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
@@ -1076,15 +1076,15 @@
       var x = kon.k.split("/"), e = kon.e; kon.im = h.sv + h.tur + h.y; e.className = "okyP" + (/^hareke/.test(h.tur) && !h.sonra ? " hrk" : ""); e.firstChild.innerHTML = harfHtmlU(kon.w, SY[x[0]].k[+x[1]], [h], function (y) { return y.sv; }); e.children[1].innerHTML = kisaSoz(h, e.firstChild.querySelector(".rk"));
       var b = e.firstChild, r = kelime(kon.k), f = r ? parseFloat(getComputedStyle(r.startContainer.parentNode).fontSize) * 1.45 : 40; b.style.fontSize = f + "px"; var en = document.documentElement.clientWidth - 44; if (b.scrollWidth > en) b.style.fontSize = f * en / b.scrollWidth + "px"; ayir(e);
     }
-    function konAc(k, L, el) {   /* el: okuyan renkli kelimeye dokundu; ilerleyince de kapanmaz, titremez, hoca düğmesi hemen gelir */
+    function konAc(k, L, el, sus) {   /* el: okuyan renkli kelimeye dokundu; ilerleyince de kapanmaz, titremez, hoca düğmesi hemen gelir */
       var x = k.split("/"), a = SY[x[0]], w = a && a.y.split(" ").filter(function (w) { return HARF.test(w); })[+x[1]]; if (!w) return; konKapat(); var e = document.createElement("div"); e.id = "kmKon"; e.setAttribute("role", "status"); e.innerHTML = '<b aria-hidden="true"></b><p></p><i></i>';
       ["touchstart", "touchmove", "touchend", "pointerdown"].forEach(function (t) { e.addEventListener(t, function (o) { o.stopPropagation(); }, { passive: true }); }); e.addEventListener("click", function (o) { o.stopPropagation(); konKapat(); boya(); });   /* dokununca kapanır */
       document.body.appendChild(e); kon = { k: k, e: e, w: w, z: setTimeout(function () { konKapat(); boya(); }, 15000) }; kon.el = el; kon.s = el ? 0 : sonO; konYaz(L[0]); if (el) konHoca(); secili = k; tekH = null; konYer();
-      if (!el && navigator.vibrate && al("titresim") !== "0") try { navigator.vibrate(20); } catch (x) {}
+      if (!el && !sus && navigator.vibrate && al("titresim") !== "0") try { navigator.vibrate(20); } catch (x) {}
     }
     /* K: yeni dinlenen kelimeler, E: öncekilerde görünen yanlışlar, T: okundukları an. Okuyan dönmeyip üç kelime daha okursa kutu kapanır, rengi sayfada kalır, dokununca yeniden açılır; bir satırdan (8 kelime) geride kalmış yanlışta hiç çıkmaz (kullanıcı istedi, 01.01.2027). sonO: okunan son kelimenin sırası */
     /* BAS: t okunan yerin anı, k kutusu en son çıkan yanlışın okunduğu an. Daha önce okunmuş yanlışın sonucu geç gelirse kutu geri dönmez, yalnız işareti konur; dönüp yeniden okursa yenidir, kutu çıkar */
-    var BAS = { t: 0, k: 0 };
+    var BAS = { t: 0, k: 0 }, YNL = {};   /* YNL: kelimede en son görünen yanlış */
     function konBak(K, E, T, SS) {
       var L = Object.keys(K).sort(function (a, b) { return sirada(a) - sirada(b); }), YN = {}; if (!L.length) return;
       /* okunan yer, en son okunan kelimedir: gerideki nefesin sonucu geç gelirse yer geri çekilmez (kullanıcı bildirdi, 02.01.2027: "önceki hatayı sonrakinden sonra göstermeye başlıyor") */
@@ -1095,7 +1095,10 @@
 var g = kon && K[kon.k] && !kon.ok ? gorunen(kon.k) : null;
       if (Y) konAc(Y, gorunen(Y)); else if (g && g.length) { if (g[0].sv + g[0].tur + g[0].y !== kon.im) konYaz(g[0]); }
       else if (g && SS && SS[kon.k]) konKapat();   /* emin değil: "Doğru" denmez */
-      else if (g) { kon.ok = 1; kon.e.className = "okyP ok"; kon.e.children[1].textContent = "✓ Doğru"; [].forEach.call(kon.e.querySelectorAll(".rk"), function (r) { r.className = ""; }); clearTimeout(kon.z); kon.z = setTimeout(function () { konKapat(); boya(); }, 1800); } konYer();
+      else if (g) konDogru(); else if (!kon) { var dz = L.filter(function (k) { return YNL[k] && !gorunen(k).length && !(SS && SS[k]) && !uzak(k) && T && T[k] != null && KT[k] && Math.abs(T[k] - KT[k].t) > .5; }).pop(); if (dz) { konAc(dz, [YNL[dz]], 0, 1); if (kon) konDogru(); } }   /* kutusu kapanmış yanlış dönülüp doğru okununca da söylenir (kullanıcı, 02.01.2027: "diğeri sadece rengi kaldırıyor") */
+      L.forEach(function (k) { var g = gorunen(k); if (g.length) YNL[k] = g[0]; else delete YNL[k]; }); konYer();
+    }
+    function konDogru() { kon.ok = 1; kon.e.className = "okyP ok"; kon.e.children[1].textContent = "✓ Doğru"; [].forEach.call(kon.e.querySelectorAll(".rk"), function (r) { r.className = ""; }); clearTimeout(kon.z); kon.z = setTimeout(function () { konKapat(); boya(); }, 1800);
     }
     function aralik(e) { var L = KEL && KEL.get(e); if (L && L.length && L[0].startContainer.isConnected) return L; L = kelimeler(e); if (KEL) KEL.set(e, L); return L; }
     /* kelimede işaretlenecek harfler: [[bölüm, aralıklar]]; hiçbirinin yeri belli değilse null, bütün kelime boyanır */

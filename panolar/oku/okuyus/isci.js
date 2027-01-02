@@ -6,7 +6,7 @@
    Giden: { cn: { k: { "2:17/3": [bölümler] } okunan kelimeler ve hataları, h: { "2:17/3": [hatalar] }, a, b: ilk ve son ayet, g: kaç saniye geride } }.
    Kayıt durunca { kis: ekrandaki işaretlerin sonucu }: ekran son nefesi beklemeden açılır, { son } gelince tamamlanır (01.01.2027, kullanıcı sonucun çabuk çıkmasını istedi).
    Biten nefesler (KB) saklanır; kayıt bitince asıl kontrol { x, ay, on: 1 } onları yeniden dinlemez, onun için hemen çıkar. */
-importScripts("ort.js?v=1", "cekirdek.js?v=20270103e");
+importScripts("ort.js?v=1", "cekirdek.js?v=20270103f");
 /* Yeni dinleyici (ikinci.js, 02.01.2027): yalnız yönetici açtıysa. Açık değilken ikinci() sonucu olduğu gibi geri verir */
 var IKI = null, KUL = false;   /* KUL: karar yeni dinleyicide mi. Okurken üstteki Eski / Yeni düğmesiyle değişir (kullanıcı istedi, 02.01.2027); "Eski" seçilince yeni dinleyici karşılaştırma için dinlemeyi sürdürür, karar vermez */
 function yeniMi() { return KUL && !!IKI && IKI.acik(); }
@@ -18,7 +18,7 @@ function kars(L, e, y) {
   var O = L.filter(function (k) { return y.ik[k.v + "/" + k.i]; }).map(function (k) { return { q: k.v + "/" + k.i, e: al(e, k), y: al(y, k) }; }); if (O.length) postMessage({ kars: O });
 }
 function ikinci(z, ay, S, ham, ms) { return yeniMi() ? IKI.bak(C, z, ay, S, ham, ms) : { then: function (f) { return Promise.resolve(f(z)); } }; }
-var C = self.HPOkuyus, otr = null, SUR = "20270103e";   /* SUR: okuyus.js, isci.js ve cekirdek.js aynı sürüm olmalı; değişiklik yeni açılmışken birinin eskisi gelebiliyor */
+var C = self.HPOkuyus, otr = null, SUR = "20270103f";   /* SUR: okuyus.js, isci.js ve cekirdek.js aynı sürüm olmalı; değişiklik yeni açılmışken birinin eskisi gelebiliyor */
 /* kayıt durunca ekranda duran işaretler. Son dinleyiş sayfayla eşleşmezse ya da okunan yerlerin beşte birinden fazlasını bulamazsa (araya konuşma girmiş, sayfalar sırasız okunmuş) sonuç bunlardır: görülen işaretler silinmez (kullanıcı bildirdi, 02.01.2027) */
 var EKR = null, SAY = [];   /* SAY: sonucu hazırlanan kaydın ayetleri */
 function eksik(z) { if (!(z.uyum >= .6 && z.kelime.length)) return true; var S = {}; z.kelime.forEach(function (k) { if (k.t0 != null) S[k.v + "/" + k.i] = 1; }); return EKR.kelime.filter(function (k) { return !S[k.v + "/" + k.i]; }).length > EKR.kelime.length * .2; }
@@ -182,7 +182,7 @@ function okunan(s, c, p) {
       aday(z).forEach(function (h) { var k = h.v + "/" + h.i; if (h.em === 3) return; H[k] = H[k] || []; if (H[k].indexOf(h.sv) < 0) H[k].push(h.sv); });
       uy.forEach(function (k) { var y = k.v + "/" + k.i, e = c.kel[y], h = H[y] || []; if (e && e.join() === h.join() && (!h.length || ayniSes(c, k)) || benzer(c, uy, k)) return;
         if (ayniSes(c, k) && e) return;   /* aynı ses: görünen işaret geri alınmaz, yazısı da değişmez (kullanıcı: "curcuna", 02.01.2027) */
-        var dm = duzelmedi(c, z, k, h); if (dm === 1) { c.kz[y] = k.t0; c.kil[y] = 0; return; } if (dm) c.ses[y] = 1;
+        var dm = duzelmedi(c, z, k, h); if (dm === 1) { c.kz[y] = k.t0; c.kil[y] = 0; return; } if (dm) { c.ses[y] = 1; h = []; }
         K[y] = c.kel[y] = h; c.kz[y] = k.t0; c.kil[y] = 0; var_ = true; });
       if (bosluk(c, uy[0])) KB.slice(-2).forEach(function (k) { if (k.bek) k.acele = 1; });
       c.yer = sirasi(c, uy[uy.length - 1].v); if (var_) yolla(c, K, z);
@@ -220,7 +220,7 @@ function bitti(s, c, P, y) {
       var ek = k.t0 != null && (ayniSes(c, k) && c.kel[q] || H[q] && sonAn > k.t0 + .01);   /* kararı verilmiş kelime değişmez; ilerisi işaretlenmişse geride kalana yeni uyarı çıkmaz. İkisi de sonuçta yazar */
       if (ek) { c.sz[q] = { k: k, h: z.hata.filter(function (h) { return h.v === k.v && h.i === k.i; }) }; if (!c.kel[q]) { K[q] = c.kel[q] = []; EK[q] = c.sz[q]; } c.kz[q] = k.t0; c.kil[q] = 1; return; }
       if (ayniSes(c, k) && !H[q] && c.kel[q] && c.kel[q].length) { c.sz[q] = { k: k, h: [] }; c.kil[q] = 1; return; }   /* okurken görünen renk, orası yeniden okunmadıkça kalkmaz (kullanıcı: "bir gözüküyor bir kayboluyor", 01.01.2027); sonuçta çıkmaz */
-      var dm = duzelmedi(c, z, k, H[q] || []); if (dm === 1) { c.kz[q] = k.t0; c.kil[q] = 1; return; } if (dm) c.ses[q] = 1;
+      var dm = duzelmedi(c, z, k, H[q] || []); if (dm === 1) { c.kz[q] = k.t0; c.kil[q] = 1; return; } if (dm) { c.ses[q] = 1; H[q] = []; }
       K[q] = c.kel[q] = H[q] || []; c.kz[q] = k.t0; c.kil[q] = k.t0 != null && k.t1 <= y.b / 16000 && k.t0 >= y.a / 16000 - .3 ? 1 : 0; }); yerler(c, z, P, y); yolla(c, K, z); Object.keys(EK).forEach(function (q) { c.sz[q] = EK[q]; });
   });
 }
@@ -228,9 +228,10 @@ function bitti(s, c, P, y) {
 /* Yeniden okunuşta uyarı çıkmadı; ama yanlış bulunan harf bu defa da doğru duyulmadıysa düzelmiş sayılmaz ("litunzira" yerine ikinci defa "yunzira" okunmuştu, "Doğru" denmişti; kullanıcı bildirdi, 02.01.2027).
    1: uyarı durur. 2: harekede dinleyicinin kendisi yanılıyor olabilir (ötreyi üstün duyar), işaret kalkar ama "Doğru" denmez. 0: düzelmiş */
 function duzelmedi(c, z, k, h) {
-  var q = k.v + "/" + k.i, e = c.sz[q], L; if (h.length || !e || !c.kel[q] || !c.kel[q].length || ayniSes(c, k)) return 0;
-  var bu = z.hata.filter(function (x) { return x.v === k.v && x.i === k.i; }); if (z.ik && z.ik[q] && !bu.length) return 0;
-  L = e.h.filter(function (x) { return !x.em && x.y != null && /^(harf-?|hareke-?|sedde|kisa)$/.test(x.tur) && (k.dy || []).indexOf(x.y) < 0; }); if (!L.length) return 0;
+  var q = k.v + "/" + k.i, e = c.sz[q], L, yn = z.ik && z.ik[q], bu = z.hata.filter(function (x) { return x.v === k.v && x.i === k.i; }), bl = h.length > 0 && bu.length > 0 && bu.every(function (x) { return x.tur === "belirsiz" || x.em === 3; }); if (h.length && !bl || !e || !c.kel[q] || !c.kel[q].length || ayniSes(c, k)) return 0;
+  /* yn: yeni dinleyicinin burada zayıf da olsa duydukları. Hiçbiri eski yanlış değilse ona göre düzelmiştir; bugünkü dinleyici o harfi yine duymadıysa işaret kalkar ama "Doğru" denmez */
+  var tm = yn && !bu.length && !e.h.some(function (x) { return yn.some(function (b) { return b.tur === x.tur && b.y === x.y; }); });
+  L = e.h.filter(function (x) { return !x.em && x.y != null && /^(harf-?|hareke-?|sedde|kisa)$/.test(x.tur) && (k.dy || []).indexOf(x.y) < 0; }); if (!L.length) return bl ? 2 : 0; if (tm) return 2;
   return L.every(function (x) { return x.tur === "hareke" && x.ol.charAt(0) === "ُ" && x.du.charAt(0) === "َ" || /^hareke/.test(x.tur) && bu.some(function (b) { return b.em === 3 && b.y === x.y && z.ik && z.ik[q]; }); }) ? 2 : 1;
 }
 function duzeldi(c, q, k, h) { var e = c.sz[q]; if (e && e.h.length && !h.length && e.k.t0 != null && k.t0 != null && k.t0 - e.k.t0 >= .5 && !c.dz[q]) c.dz[q] = e; }
