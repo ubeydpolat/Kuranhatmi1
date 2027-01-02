@@ -15,7 +15,7 @@
     risale: [function () { HPKitap.risale(); }, 1], evrad: [function () { HPKitap.evrad(); }, 1], kuran: [function () { HPKitap.kuran(); }, 1], hizb: [function () { HPKitap.hizb(); }, 1],
     hizbk: [function () { HPKitap.hizbk(); }, 1], tesbihat: [function () { HPKitap.tesbihat(); }, 1], ara: [function () { document.getElementById("araCubuk").click(); }, 1], dinle: [function () { HPDinle.ac(); }, 1], gunbol: [function () { HPBol.panel(); }, 1], okuyusum: [function () { HPRapor.ac(); }, 1], ayarlar: [function () { HPAyarlar.ac(HPBild, HPBild.ayarEk()); }, 1]
   };
-  var OZEL = "ton sure bildirim gecmis hatimal menu aile yedek indir titresim izin talimat aksaklik yaz boy gecis tam satir hiza renk yazi hafiz".split(" ");
+  var OZEL = "ton sure bildirim gecmis hatimal menu aile yedek indir titresim izin talimat aksaklik yaz boy gecis gezinme tam satir hiza renk yazi hafiz".split(" ");
   OZEL.forEach(function (k) { PENCERE[k] = [function () { HPAra.ozAc(k); }, 1]; });
   var KLASOR = /^(oku|kuran-oku|risale-oku|vakit|evrad|kuran|ucaylar|cevsen|ortak|mubarek|hesaplar|hoca-kayit|kendi-sesim|sinif)\/[\w\-.\/?=&%#+]*$/;
   function pencere(g) { var m = /^oku\/#git=([a-z]+)$/.exec(g); return m && Object.prototype.hasOwnProperty.call(PENCERE, m[1]) ? m[1] : ""; }
