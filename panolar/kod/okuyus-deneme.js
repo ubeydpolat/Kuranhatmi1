@@ -55,6 +55,16 @@ function kurma(C) {
     const w = E[v].split("|"), on = w.slice(Math.max(0, i - 4), j).map(x => [x]), ek = w.slice(i, i + m).map(x => [x]), z = bak(C, v, ayri ? [on, ek] : [[...on, ...ek]]), K = z.kelime.filter(k => k.t0 != null && (k.v !== v || k.i > j || k.i === j && !/وو$|يي$/.test(w[j - 1]))), H = z.hata.filter(h => !h.em && h.tur !== "belirsiz" && h.tur !== "kisa");
     say("geri dönünce ilerideki benzerine geçme", v, !K.length && !H.length, i + ": " + K.map(k => k.v + "/" + k.i).join(" ") + " " + H.map(ad).join(" | "));
   }));
+  /* gizlenen nun sonraki harfe karışmış gibi duyulmuş ("tezzîl", 36:5, kullanıcı bildirdi, 02.01.2027): "nun oku" ya da "şeddesiz oku" denmez, kaidedir */
+  ["36:5", "2:23", "4:58", "5:54"].forEach(v => { const w = E[v].split("|"), i = w.findIndex(x => /[َُِ]ں{2,}[تثجدذزسشفك]/.test(x)); if (i < 0) return; const du = w[i].replace(/ں+(.)/, "$1$1");
+    [12, 25].forEach(f => { const H = bak(C, v, [[...w.slice(0, i).map(x => [x]), [du, w[i], f], ...w.slice(i + 1).map(x => [x])]]).hata; say("gizlenen nun sonraki harfe karışınca", v, H.every(h => h.i === i && h.tur === "ihfa" && !h.du), i + ": " + H.map(ad).join(" | ")); }); });
+  /* şeddeli nun ve mim (gunne; kullanıcı Seri'de tutmadan okuduğu "innemâ"yı bildirdi, 02.01.2027). tk: kısa harekeye göre ne kadar tutulmuş; okuyus.js Seri'de 1,65'ten azını gösterir */
+  AL.filter((v, i) => i % 29 === 0).forEach(v => {
+    const w = E[v].split("|"), i = w.length < 5 || w.length > 25 || !w.every(Boolean) ? -1 : w.findIndex((x, j) => j && j < w.length - 1 && /[َُِ](نننن|مممم)[َُِ]/.test(x)); if (i < 0) return;
+    const g = /نننن|مممم/.exec(w[i])[0], P = (a, b) => w.slice(a, b).map(x => [x]), y = (b, sus_) => { const [x, z] = w[i].split(g), N = [[...P(0, i), [x], ...(sus_ ? [[b, g, 20]] : [[b]]), [z], ...P(i + 1, w.length)]], T = kur(C, N)[0]; return C.topla(C.karsilastir(cevre(v), [T], null)).hata.filter(h => h.v === v && h.i === i && /^(sedde|gunne)$/.test(h.tur)); };
+    const uzun = y(g.slice(0, 2), 1); say("hızlı ama tutulan gunne Seri'de susar", v, !uzun.some(h => h.tur === "gunne" && h.tk < 1.65), i + ": " + uzun.map(h => h.tur + " " + h.tk).join());
+    const iki = y(g.slice(0, 2)), tek = y(g[0]); if (!iki.some(h => h.tur === "gunne" && h.tk == null)) say("tutulmayan gunne Seri'de söylenir", v, iki.some(h => h.tur === "gunne" && h.tk < 1.65) && tek.some(h => h.tur === "sedde"), i + ": " + iki.concat(tek).map(h => h.tur + " " + h.tk).join());
+  });
   /* nefes alıp vasıl hemzesiyle devam ("en-nâs, u'budû"; 2:21, 01.01.2027): uyarı yok; durmadan hemze katılırsa ("en-nâsu u'budû") var */
   AL.filter((v, i) => i % 9 === 0).forEach(v => {
     const w = E[v].split("|"), i = w.length < 4 || w.length > 25 || !w.every(Boolean) ? -1 : w.findIndex((x, j) => j && j < w.length - 2 && /[^َُِ][َُِ]$/.test(x) && /^[^َُِء]{2}/.test(w[j + 1]) && w[j + 1][0] !== w[j + 1][1]); if (i < 0) return;

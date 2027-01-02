@@ -30,7 +30,7 @@
   /* isci: okuyuş kontrolünün arka planı · once: bu dosya inene kadar ondan gelenler */
   function bagla(isci, once) {
     if (acikS) { acikS.birak(); acikS = null; }
-    var m = null, s = null, kuy = [], n = 0, bitti = false, haz = 0, ist = {}, AY = [], bu = {}, hata = function (e) { haz = 0; try { console.warn("yeni dinleyici: " + (e && (e.code || e.message) || e)); } catch (x) {} if (!bitti) { bitti = true; s = null; kuy = []; isci.removeEventListener("message", gel); isci.postMessage({ v4: { son: 1 } }); } };
+    var m = null, s = null, kuy = [], n = 0, bitti = false, haz = 0, ist = {}, AY = [], bu = {}, hata = function (e) { haz = 0; try { console.warn("yeni dinleyici: " + (e && (e.code || e.message) || e)); } catch (x) {} if (!bitti) { bitti = true; bu.olmadi = 1; s = null; kuy = []; isci.removeEventListener("message", gel); isci.postMessage({ v4: { son: 1 } }); } };
     function oturum() {
       isci.postMessage({ v4: { yeni: n } }); var t = s = m.session({ sampleRate: 16000, heads: ["log_probs", "inter1_log_probs"], onChunk: function (k) {
         if (s !== t && !t.bit) return; var a = k.heads.get("log_probs"), b = k.heads.get("inter1_log_probs") || a; if (!a || !a.frames) return; haz = 1; var x = a.values.slice(), y = b.values.slice(); isci.postMessage({ v4: { n: Math.min(a.frames, b.frames), a: x, b: y } }, [x.buffer, y.buffer]);
@@ -41,10 +41,19 @@
     function bit() { if (bitti) return; bitti = true; var t = s, son = function () { s = null; if (acikS === bu) acikS = null; isci.postMessage({ v4: { son: 1 } }); }; isci.removeEventListener("message", gel); if (!t) return son(); t.bit = 1; t.finish().then(function () { setTimeout(son, 0); }, son); }
     function gel(e) { var d = e.data; if (d.v4s) { kuy.push(d.v4s); yolla(); } else if (d.v4bit) { if (m) yolla(); bit(); } else if (d.v4dur) bu.birak(); }
     isci.addEventListener("message", gel); (once || []).forEach(function (d) { gel({ data: d }); });
-    model().then(function (x) { if (bitti) return; m = x; var R = m.reference; return (R && !R.isDownloaded ? R.fetch().catch(function () {}) : Promise.resolve()).then(function () { if (bitti) return; isci.postMessage({ v4: bilgi(m) }); ref(); yolla(); }); }).catch(hata);
+    model().then(function (x) { if (bitti || uyudu) return; m = x; var R = m.reference; return (R && !R.isDownloaded ? R.fetch().catch(function () {}) : Promise.resolve()).then(function () { if (bitti) return; isci.postMessage({ v4: bilgi(m) }); ref(); yolla(); }); }).catch(hata);
     bu.ay = function (L) { AY = L; ref(); }; bu.hazir = function () { return !!haz; };
     bu.birak = function () { if (bitti && !s) return; bitti = true; isci.removeEventListener("message", gel); var t = s; s = null; kuy = []; if (t && !t.bit) try { t.cancel().catch(function () {}); } catch (e) {} if (acikS === bu) acikS = null; };
+    /* uygulamadan çıkılınca kayıt duraklar, yeni dinleyici bellekten bırakılır; dönünce yeniden açılır, kaldığı yerden sürer */
+    bu.uyu = function () { var t = s; s = null; m = null; haz = 0; if (t && !t.bit) try { t.cancel().catch(function () {}); } catch (e) {} };
+    bu.uyan = function () { if (!bitti) model().then(function (x) { if (bitti || uyudu || acikS !== bu) return; m = x; isci.postMessage({ v4: bilgi(m) }); ref(); yolla(); }).catch(hata); };
     acikS = bu; return bu;
   }
+  /* bellek: iki dinleyici birden arkada durursa telefon sayfayı kapatabilir (kullanıcı bildirdi, 02.01.2027: dönünce ana ekran açıldı) */
+  var uyz = 0, uyudu = false;
+  document.addEventListener("visibilitychange", function () {
+    clearTimeout(uyz); if (!document.hidden) { if (uyudu) { uyudu = false; if (acikS) acikS.uyan(); } return; }
+    uyz = setTimeout(function () { var c = window.HPQL; if (!document.hidden || !c || typeof c.close !== "function") return; uyudu = true; if (acikS) acikS.uyu(); window.HPQL = null; MODEL = null; try { Promise.resolve(c.close()).catch(function () {}); } catch (e) {} }, 1500);
+  });
   window.HPIkinciS = { bagla: bagla };
 })();

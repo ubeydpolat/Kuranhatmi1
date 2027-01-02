@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20270102zy", SS = "20270101zg", VS = "20261229b", VA = "20270102a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270103b", SS = "20270101zg", VS = "20261229b", VA = "20270102a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, izhar, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
@@ -50,23 +50,27 @@
   /* yalnız ne yapılacağı, tek kısa söz (kullanıcı istedi, 01.01.2027: "üstün okuyun", "kaf olarak okuyun"); uzun tarif sonuçta (acikla). Hafız ve Ezber modunda da bu yazar (ezber.js: konAc) */
   /* hepsi ne yapılacağını söyler, "oku" ile biter, kısadır (kullanıcı istedi, 02.01.2027: "nasıl okumam gerektiğini söylemesi lazım", "ötre oku değil ötreli oku"). r: kelimede renklenen yer; fazladan harekede doğrusunun cezim mi şedde mi olduğu oradan bilinir */
   /* fazlada, eksikte ne olduğunu söyler: "Nun fazla", "Hüm fazla", "Nun eksik", "Fazla kelime", "Başka kelime" (kullanıcı, 02.01.2027: "yazılanı oku" anlaşılmıyordu). En çok üç sesli fazlalık adıyla yazılır: ek de olsa ayrı kelime de olsa doğrudur */
+  /* gizlenen nunun (ihfâ, iklâb) yerinde başka harf duyulduysa söz yine kaidedir: "Nun oku" nunu açık okutur, yanlış olur (36:5 "tenzîl", kullanıcı bildirdi, 02.01.2027). Sade'de kaide aranmaz */
+  function kaideli(h) { var k = h && /^harf-?$/.test(h.tur) && usul() !== "m" && /^[ں۾]/.exec(h.ol || ""); return k ? Object.assign({}, h, { tur: k[0] === "ں" ? "ihfa" : "iklab" }) : h; }
   function buyukBas(s) { return s.charAt(0).toLocaleUpperCase("tr") + s.slice(1); }
-  function kisaSoz(h, r) {
+  /* şeddeli nun ve mim ("innemâ", "summe") tutulmamış: bizim tecvidimizde adı idgam-ı misleyn mea'l-gunnedir (kullanıcı, 02.01.2027: "idgam yapmam lazım demesi gerekirdi"). Tecvide bakılmayan Sade'de şedde denir */
+  function idgamli(h) { return /^([نم])\1\1/.test(h.ol || "") && usul() !== "m"; }
+  function kisaSoz(h, r) { h = kaideli(h);
     var H = { "َ": "Üstünlü", "ِ": "Esreli", "ُ": "Ötreli" }, x = ilk(h.ol), a = H[x] || AD[x] || ""; a = a ? buyukBas(a) : "Yazılanı"; var b = AD[ilk(h.du)], n = (h.du || "").replace(/(.)\1+/g, "$1").replace(/َا/g, "َ").replace(/ِۦ/g, "ِ").replace(/ُۥ/g, "ُ").length; r = r ? r.textContent : "";
     switch (h.tur) {
       case "harf-": if (a !== "Yazılanı") return a + " eksik"; case "harf": case "hareke": case "hareke-": return a + " oku";
       case "hareke+": return /ّ/.test(r) ? "Şeddeli oku" : h.sonra || /[ْۡ]/.test(r) ? "Cezimli oku" : b ? buyukBas(b) + " fazla" : "Fazla okundu"; case "harf+": return b ? buyukBas(b) + " fazla" : "Fazla okundu";
       case "fazla": return n > 3 ? "Fazla kelime" : n ? buyukBas(/[صضطظقغخ]/.test(h.du) ? latin(h.du) : latin(h.du).replace(/u/g, "ü").replace(/û/g, "ü")) + " fazla" : "Fazla okundu"; case "atla": return h.du ? "Başka kelime" : "Kelime atlandı";
-      case "sedde": return "Şeddeli oku"; case "sedde+": return "Şeddesiz oku"; case "kisa": return "Uzun oku"; case "uzun": return "Kısa oku"; case "med": return "Daha uzun oku";
-      case "gunne": return "Gunneli oku"; case "ihfa": return "İhfâ yap"; case "iklab": return "İklâb yap"; case "izhar": return "İzhar yap"; case "idgam": return "İdgam yap"; case "kalkale": return "Kalkale yap";   /* kaidenin adı (kullanıcı onayladı, 02.01.2027) */
+      case "sedde": return idgamli(h) ? "İdgam yap, " + (x === "ن" ? "nunu" : "mimi") + " tut" : "Şeddeli oku"; case "sedde+": return "Şeddesiz oku"; case "kisa": return "Uzun oku"; case "uzun": return "Kısa oku"; case "med": return "Daha uzun oku";
+      case "gunne": return idgamli(h) ? "İdgam yap, " + (x === "ن" ? "nunu" : "mimi") + " tut" : "Gunneli oku"; case "ihfa": return "İhfâ yap"; case "iklab": return "İklâb yap"; case "izhar": return "İzhar yap"; case "idgam": return "İdgam yap"; case "kalkale": return "Kalkale yap";   /* kaidenin adı (kullanıcı onayladı, 02.01.2027) */
     } return "Yeniden oku";
   }
   /* kutusu kapanan yanlışın üstünde kalan tek kelimelik küçük yazı; kutuda ne yazıyorsa onun kısası (kullanıcı istedi, 02.01.2027: "ikisini beraber kullanamaz mıyız", "ötre, cezim gibi daha da kısaltılabilir") */
-  function etiket(h, r) {
+  function etiket(h, r) { h = kaideli(h);
     var t = kisaSoz(h, r); switch (h.tur) {
       case "harf": case "harf-": t = AD[ilk(h.ol)] ? buyukBas(AD[ilk(h.ol)]) : "Yanlış"; return t.replace(/ \(.*/, "");
       case "hareke": case "hareke-": return buyukBas(AD[ilk(h.ol)] || "yanlış");
-      case "sedde+": return "Şeddesiz"; case "sedde": return "Şedde"; case "gunne": return "Gunne"; case "kisa": case "med": return "Uzun"; case "uzun": return "Kısa";
+      case "sedde+": return "Şeddesiz"; case "sedde": case "gunne": return idgamli(h) ? "İdgam" : h.tur === "sedde" ? "Şedde" : "Gunne"; case "kisa": case "med": return "Uzun"; case "uzun": return "Kısa";
       case "atla": return h.du ? "Başka" : "Atlandı"; case "fazla": case "harf+": return "Fazla";
       case "hareke+": return /^Cezim/.test(t) ? "Cezim" : /^Şedde/.test(t) ? "Şedde" : "Fazla"; case "": return "Yanlış";
     } return t.replace(/ .*/, "");
@@ -102,7 +106,7 @@
     e.style.left = x + scrollX - kon.o[0] + "px"; e.style.top = y + scrollY - kon.o[1] + "px"; e.querySelector(":scope > i").style.left = Math.max(16, Math.min(w - 20, m - x - 2)) + "px";
   }
   function acikla(h) { return h.em ? "<b>Emin değilim.</b> " + (h.em === 2 ? "Hızlı okurken kısalmış olabilir" : h.em === 3 ? "Burası tam anlaşılmadı" : "Burayı dönüp yeniden okumuşsunuz gibi duyuldu") + ", yanlış sayılmadı. " + acikla1(h) : acikla1(h); }
-  function acikla1(h) {
+  function acikla1(h) { h = kaideli(h);
     var a = AD[ilk(h.ol)] || "", b = AD[ilk(h.du)] || "";
     switch (h.tur) {
       case "belirsiz": return "Burası iyi anlaşılamadı; bildirim sesi gibi bir ses karışmış olabilir. Yanlış sayılmadı. İsterseniz kelimeyi bir daha okuyun.";
@@ -111,7 +115,7 @@
       case "harf": case "hareke": return "Burada <b>" + a + "</b> olmalı, <b>" + b + "</b> gibi duyuldu." + (h.tur === "harf" && NASIL[ilk(h.ol)] ? " " + NASIL[ilk(h.ol)] : "");
       case "harf-": case "hareke-": return "<b>" + a + "</b> duyulmadı, yutulmuş olabilir.";
       case "harf+": case "hareke+": return h.sonra ? "Kelimenin sonunda <b>" + b + "</b> duyuldu; yazıda yok." : "Fazladan <b>" + b + "</b> duyuldu.";
-      case "sedde": return "<b>" + a + "</b> şeddeli; tek harf gibi duyuldu." + (/[نم]/.test(ilk(h.ol)) ? " Genizden, iki hareke kadar tutun." : " Üstünde durup iki harf gibi okuyun.");
+      case "sedde": return "<b>" + a + "</b> şeddeli; tek harf gibi duyuldu." + (/[نم]/.test(ilk(h.ol)) ? " Genizden, iki hareke kadar tutun" + (idgamli(h) ? " (idgam-ı misleyn mea’l-gunne)." : ".") : " Üstünde durup iki harf gibi okuyun.");
       case "sedde+": return "<b>" + a + "</b> şeddesiz; şeddeli gibi duyuldu.";
       case "kisa": return "Burası uzatılır, kısa duyuldu. İki hareke (bir elif) kadar çekin.";
       case "uzun": return "Burası uzatılmaz, uzun duyuldu.";
@@ -323,7 +327,7 @@
   /* ---------- sesli anlatma: her cümle ayrı ses (okuyus/anlat, yapay ses); anahtarlar cum.py ile aynı: o- olmalı, d- gibi duyuldu, n- mahreci, y- yutulmuş, f- fazladan, s- p- şedde, g- gunne, q- kalkale ---------- */
   var AS = null;
   function anlatListe() { return AS || (AS = fetch(KOK + "okuyus/anlat/liste.json?v=" + VA).then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function (e) { AS = null; throw e; })); }
-  function cumleler(h) {
+  function cumleler(h) { h = kaideli(h);
     var a = ilk(h.ol), b = ilk(h.du); if (h.em) return ["anlasilmadi"];
     switch (h.tur) {
       case "harf": return ["o-" + a, "d-" + b, "n-" + a];
@@ -484,6 +488,7 @@
       ".okyY .snA{position:sticky;bottom:calc(-10px - env(safe-area-inset-bottom));z-index:3;margin:0 -12px;padding:4px 12px 8px;background:var(--sZ)}.okyY .snA button{display:block;width:100%;min-height:48px;border:2px solid #a97f22;border-radius:14px;background:#c9a24a;color:#1d2a24;font:800 1.02rem/1.2 system-ui,sans-serif;cursor:pointer}.okyY.okS3 .uyk{margin:0;color:var(--sS)}.okyY.okS3 .uyk summary{justify-content:center}" +
       ".okyY.okKck .kcB{display:flex;gap:8px;align-items:center}.okyY .kcB .an{margin:0;flex:1;min-height:44px}.okyY .kpt{flex:none;width:48px;height:48px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:1.2rem}" +
       "html.kmS #okKon,html.kmS #hpTl{display:none!important}html.kmS #icerik{padding-bottom:50vh}" +
+      "#kmUst .dnl{display:flex;flex:none;border:1.5px solid #d9ad3f;border-radius:12px;overflow:hidden}html.kmS #kmUst .dnl{display:none}#kmUst .dnl button{min-width:56px;min-height:44px;padding:2px 8px;border:0;background:transparent;color:inherit;font:700 .95rem/1.1 system-ui,sans-serif;cursor:pointer}#kmUst .dnl button[aria-pressed=true]{background:#c9a24a;color:#1d2a24}.krs{margin:0 0 12px;padding:10px 12px;border:1.5px solid #d9ad3f;border-radius:14px;text-align:center}.krs p{margin:0 0 8px;line-height:1.4}.krs button{min-height:44px;padding:0 14px;border:1.5px solid #d9ad3f;border-radius:12px;background:transparent;color:inherit;font:700 .95rem/1.2 system-ui,sans-serif;cursor:pointer}" +
       "html:not(.kmS) #kmUst .usl{display:none}#kmUst .kmAl{display:flex;align-items:center;gap:8px;min-height:46px}html:not(.kmS) #kmUst .kmAl{min-height:58px}#kmUst .kmAl p{flex:1;margin:0}#kmUst .kmAl p[hidden]{display:none}.usl{display:flex;gap:0;flex:none;border:1.5px solid #d9ad3f;border-radius:12px;overflow:hidden}#kmUst .usl button,.okyP .usl button{flex:1 1 0;display:block;min-width:74px;min-height:40px;padding:2px 4px;border:0;border-radius:0;background:transparent;color:inherit;font:700 .92rem/1.1 system-ui,sans-serif;cursor:pointer}#kmUst .usl button[aria-pressed=true],.okyP .usl button[aria-pressed=true]{background:#c9a24a;color:#1d2a24}#kmUst .kmAl p[hidden]+.usl{flex:1}.okyP .usl{margin:0 0 8px}.okyY .usl{display:none}" +
       "" +
       "#kmEtk{position:absolute;left:0;top:0;z-index:6;width:0;height:0;direction:ltr}#kmEtk button{position:absolute;margin:0;height:20px;min-height:0;padding:0 7px;border:0;border-radius:10px;font:800 13px/20px system-ui,sans-serif;color:#fff;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.35);cursor:pointer}#kmEtk button::before{content:'';position:absolute;left:0;right:0;top:-8px;bottom:-6px}#kmEtk button::after{content:'';position:absolute;left:var(--k);bottom:-4px;margin-left:-4px;border:4px solid transparent;border-bottom:0;border-top-color:var(--z)}#kmEtk button{background:var(--z)}#kmEtk .r1{--z:#b3190d}#kmEtk .r2{--z:#1455b3}#kmEtk .r3{--z:#9a4d00}#kmEtk .r4{--z:#7a1fa0}" +
@@ -524,7 +529,7 @@
     /* son nefes dinlenirken ekran açıktır (sonuc.kis); asıl sonuç gelince anlatma bitince, açık kelime kapanmadan yerine konur */
     var tamZ = 0;
     function kaydet(z) { z.us = z.us || OKUS; suz(z); if (z.uyum >= .6 && z.kelime.length) { if (o.devam) tasi(o.devam, KIM, z); gidisYaz(KIM, z); sakla(KIM, z); raporla(z); if (o.devam && window.HPRapor && o.devam.kim !== KIM) HPRapor.sil(o.devam.kim); } }
-    function erken(z) { if (!o.on || bitti || !AY || !AY.length || (o.kes || []).length || o.devam || sonuc && !sonuc.kis) return; var on = sakla(KIM); if (!on || on.gec) sakla(KIM, Object.assign({}, z, { us: OKUS, gec: 1 })); z.kis = 1; koyZ(z); }   /* son dinleyiş bitmeden uygulama kapanırsa dönüşte bu açılır, yeniden dinlenmez (kullanıcı bildirdi, 02.01.2027) */
+    function erken(z) { if (!o.on || bitti || !AY || !AY.length || sonuc && !sonuc.kis) return; var es = o.devam && sakla(o.devam.kim), on = sakla(KIM), vr = {}; if (es) { z.kelime.forEach(function (k) { vr[k.v + "/" + k.i] = 1; }); var es_ = function (k) { return !vr[k.v + "/" + k.i]; }; z.kelime = es.kelime.filter(es_).concat(z.kelime); z.hata = es.hata.filter(es_).concat(z.hata); } if (!o.devam && (!on || on.gec)) sakla(KIM, Object.assign({}, z, { us: OKUS, gec: 1 })); z.kis = 1; koyZ(z); }   /* son dinleyiş bitmeden uygulama kapanırsa dönüşte bu açılır, yeniden dinlenmez (kullanıcı bildirdi, 02.01.2027) */
     function koyZ(z) {
       var E = {}, ad = function (h) { return [h.v, h.i, h.sv, h.tur, h.y].join(); }; if (sonuc) (sonuc.ham || sonuc.hata).forEach(function (h) { E[ad(h)] = h; });
       z.ham = (z.ham || z.hata).map(function (h) { var q = E[ad(h)]; if (!q) return h; delete E[ad(h)]; return Object.assign(q, h); }); suz(z); var ilk = !sonuc; sonuc = z; clearInterval(tamZ); if (ilk) return goster();
@@ -664,11 +669,11 @@
         /* görünüş 02.01.2027 (kullanıcı istedi: "bembeyaz, çok sade; alttaki düğme gözükmüyor"): krem zemin, sayı altın halkada, düğmeler önem sırasıyla, "Sayfaya dön" hep altta görünür */
         var im = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true" class="cz"><path d="' + d + '"/></svg>'; }, yk = function (e, d, t) { return '<button type="button" data-e="' + e + '">' + im(d) + "<span>" + t + "</span></button>"; },
           ek = (window.HPRapor && !sonuc.kis ? yk("rapor", "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6", "Rapor") : "") + (o.hoca ? yk("hoca", "M21 3L10 14M21 3l-7 18-4-7-7-4z", "Hocama gönder") : o.pay ? yk("pay", "M12 15V4M8 7.500L12 3.500l4 4M5 12v8h14v-8", "Paylaş") : "");
-        s3.innerHTML = '<div class="snU"><span class="snN' + (n ? "" : " iyi") + '" aria-hidden="true">' + (n || (sonuc.kis ? "…" : "✓")) + '</span><p class="oz" role="status"><b>' + (n ? '<span class="snG">' + n + " </span>Bakılacak yer" : sonuc.kis ? "Okuyuşunuz bitti" : "Mâşâallah") + "</b><small>" + (n ? "Okuyuşunuz bitti" + (ny > n ? " · " + ny + " muhtemel yanlış" : "") : sonuc.kis ? "Sonuç birazdan çıkar" : "Bakılacak bir yer çıkmadı") + "</small></p></div>" + cinsler() + (sonuc.kis ? '<p class="snD"><i></i>Bir daha dinleniyor, birazdan kesinleşir</p>' : "") + usulNot() + (n ? ikiHtml() : "") + (ek ? '<div class="snE">' + ek + "</div>" : "") + '<div class="snA"><button type="button" data-e="don">Sayfaya dön</button></div>';
+        s3.innerHTML = '<div class="snU"><span class="snN' + (n ? "" : " iyi") + '" aria-hidden="true">' + (n || (sonuc.kis ? "…" : "✓")) + '</span><p class="oz" role="status"><b>' + (n ? '<span class="snG">' + n + " </span>Bakılacak yer" : sonuc.kis ? "Okuyuşunuz bitti" : "Mâşâallah") + "</b><small>" + (n ? "Okuyuşunuz bitti" + (ny > n ? " · " + ny + " muhtemel yanlış" : "") : sonuc.kis ? "Sonuç birazdan çıkar" : "Bakılacak bir yer çıkmadı") + "</small></p></div>" + cinsler() + (sonuc.kis ? '<p class="snD"><i></i>Bir daha dinleniyor, birazdan kesinleşir</p>' : "") + usulNot() + (sonuc.kis ? "" : krsHtml()) + (n ? ikiHtml() : "") + (ek ? '<div class="snE">' + ek + "</div>" : "") + '<div class="snA"><button type="button" data-e="don">Sayfaya dön</button></div>';
         kb.innerHTML = '<button type="button" class="an" data-e="ac">' + "Yanlışlarım (" + n + ")" + '</button>' + (window.HPRapor && !sonuc.kis ? '<button type="button" class="an iki" data-e="rapor">Rapor</button>' : "") + '<button type="button" class="kpt" data-e="kapat" aria-label="Kontrolü kapat">✕</button>'; a.insertBefore(s3, a.firstChild); ic.insertBefore(kb, ic.firstChild);
         s3.onclick = kb.onclick = function (e) {
           var b = e.target.closest("[data-e],[data-y]"), t = b && (b.dataset.e || b.dataset.y); if (!t) return; if (b.dataset.y) return yolSec(t);
-          if (t === "rapor") raporAc(); else if (t === "ac") evre(""); else if (t === "don" && (n || sonuc.kis)) evre("okKck"); else { kapat(); if (t === "hoca" || t === "pay") o[t](); }
+          if (t === "kars") krsYolla(b); else if (t === "rapor") raporAc(); else if (t === "ac") evre(""); else if (t === "don" && (n || sonuc.kis)) evre("okKck"); else { kapat(); if (t === "hoca" || t === "pay") o[t](); }
         };
       }
       boyaY(); if (!ilkY) { ilkY = true; if (o.don) setTimeout(donY, 0); else if (o.on) evre("okS3"); else if (sirali()[0]) setTimeout(function () { if (!bitti && UST && !anlatan && (ic.querySelector(".ac") || {}).hidden) anlatTek(0); }, 500); }
@@ -941,7 +946,7 @@
   function seri() { return usul() === "s"; }
   /* Üç basamak (kullanıcı onayladı, 1.1.2027): tertil her şeye bakar; seri kısa uzatmayı ve kısa gunneyi saymaz; sade, serinin hoşgörüsünün üstüne tecvidi ve küçük mahreç farkını da saymaz */
   function gor(h, tek) { var u = usul(), mm = /^([يومنلر])\1\1/.test(h.ol || "") && /^ن+$/.test(h.du || ""); if (u === "t") return true; if (h.tur === "kisa") return h.kat == null ? !!tek : h.kat < 1.2;
-    if (u === "s") return !(h.tur === "gunne" || h.tur === "med" && !/^[َُِ][اۥۦ]{5}/.test(h.ol || ""));
+    if (u === "s") return !(h.tur === "gunne" && !(h.tk < 1.65) || h.tur === "med" && !/^[َُِ][اۥۦ]{5}/.test(h.ol || ""));
     return !(h.sv === 4 || h.tur === "med" || h.tur === "sedde" && h.bag || h.tur === "harf" && mm || h.sv === 2 && h.tur === "harf" && h.f < 12); }
   /* Seride tecvid (kullanıcı istedi, 01.01.2027: "hadr'da da tecvid kaideleri olması gerekmez mi"): hadr'da kaideler kalkmaz, ölçüler kısalır (tabiî, munfasıl, ârız, lîn 1 elif, muttasıl 2, lâzım 3; ihfâ, iklâb, gunneli idgam her usulde tutulur). Hiç yapılmayan kaide gösterilir; kısalmış gunne ve med gösterilmez (lâzım bir elifte kalmışsa gösterilir).
      Sesi hiç duyulmayan ihfâ / iklâb ile gunnesi duyulmayan idgam hızdan da olabilir: gri, sayılmaz (em: 2) */
@@ -961,7 +966,19 @@
   function ikBagla(isci) {
     var q = [], L = [], b = null, bit = false, al_ = function (e) { q.push(e.data); }; isci.addEventListener("message", al_);
     ikYuk().then(function () { isci.removeEventListener("message", al_); if (bit) return; b = HPIkinciS.bagla(isci, q); b.ay(L); });
-    return { ay: function (x) { L = x; if (b) b.ay(x); }, hazir: function () { return !!b && b.hazir(); }, birak: function () { bit = true; q = []; isci.removeEventListener("message", al_); if (b) b.birak(); } };
+    return { ay: function (x) { L = x; if (b) b.ay(x); }, hazir: function () { return !!b && b.hazir(); }, olmadi: function () { return !!b && !!b.olmadi; }, birak: function () { bit = true; q = []; isci.removeEventListener("message", al_); if (b) b.birak(); } };
+  }
+  /* okurken üstte Eski / Yeni geçişi (yalnız yönetici, yeni dinleyicinin anahtarı varsa; kullanıcı istedi, 02.01.2027: "arasında geçişim daha kolay olur") */
+  function dnlHtml() { return YON && al("hp_ql") ? '<div class="dnl" role="group" aria-label="Dinleyici"><button type="button" data-dn="0">Eski</button><button type="button" data-dn="1">Yeni</button></div>' : ""; }
+  function dnlCiz(e) { [].forEach.call(e.querySelectorAll(".dnl button"), function (b) { b.setAttribute("aria-pressed", (b.dataset.dn === "1") === ikAcik()); }); }
+  /* KRS: aynı okuyuşta iki dinleyicinin uyarıları { q: kelime, e: eski, y: yeni, w: yazısı } (isci.js: kars) */
+  var KRS = [];
+  function krsSay() { var g = function (L) { return L.map(function (h) { return kalk(Object.assign({}, h)); }).filter(function (h) { return gor(h) && !h.em && !hizdan(h) && h.tur !== "belirsiz"; }); }, o = { n: KRS.length, e: 0, y: 0, L: [] }; KRS.forEach(function (x) { var e = g(x.e), y = g(x.y); if (e.length) o.e++; if (y.length) o.y++; if (e.length || y.length) o.L.push({ q: x.q, w: x.w, e: e, y: y }); }); return o; }
+  function krsHtml() { var s = YON && KRS.length >= 5 ? krsSay() : null; return s ? '<div class="krs"><p>Okurken ikisinin de dinlediği ' + s.n + " kelimede: <b>eski " + s.e + "</b>, <b>yeni " + s.y + '</b> kelimede uyardı.</p><button type="button" data-e="kars">Karşılaştırmayı Claude\'a gönder</button></div>' : ""; }
+  function krsYolla(b) {
+    var s = krsSay(), c = function (L) { return L.length ? L.map(function (h) { return h.tur + " " + (h.ol || "") + ">" + (h.du || "") + (h.yd ? " p" + h.yd : " f" + Math.round(h.f || 0)); }).join(", ") : "yok"; };
+    var t = "Uygulamadan cevap\n\nİş: cmsg_01Me72JYtKRCrR1Y2HjKrJaQ18MuCJaj3Nd7rMqjkvbpnV\nİki dinleyicinin karşılaştırması (" + UAD[usul()] + ", sonda seçili: " + (ikAcik() ? "yeni" : "eski") + "): " + s.n + " kelime, eski " + s.e + ", yeni " + s.y + " kelimede uyardı.\n" + s.L.slice(0, 60).map(function (x) { return "- " + x.q + " " + latin(x.w) + " | eski: " + c(x.e) + " | yeni: " + c(x.y); }).join("\n");
+    var ol = !!window.HPTalimat && !!HPTalimat.yolla && HPTalimat.yolla(t, "Dinleyici karşılaştırması"); b.textContent = ol ? "✓ Gönderildi, ses gitmedi" : "Gönderilemedi, yeniden dokunun"; b.disabled = !!ol;
   }
   var KNO = 0;   /* arka planda nefesleri duran kaydın numarası */
   /* sonuçtaki kelimeler ve gösterilecek işaretleri: "Yanlış uyarı" denen ve sonradan doğru okunan çıkmaz */
@@ -980,10 +997,11 @@
   function canli(o) {
     bicim(); var AY = [], W = {}, D = {}, HRF = window.WeakMap ? new WeakMap() : null, cer = null, byk = buyutec({ ust: function () { return u.offsetHeight + 8; }, alt: function () { var kt = document.querySelector(".okyY .ic"); return (kt ? kt.getBoundingClientRect().top : innerHeight) - 8; } }), KEL = window.WeakMap ? new WeakMap() : null, bitti = false, ist = false, u = document.createElement("div"), kok = document.documentElement, tam = false, ilkS = 0, sonS = 0, SY = {}, boyar = !!(window.CSS && CSS.highlights && window.Highlight);
     u.id = "kmUst"; u.setAttribute("role", "group"); u.setAttribute("aria-label", "Okuyuş kontrolü");
-    u.innerHTML = '<div><div class="kmAl"><p role="status">Okumaya başlayın, dinliyorum</p>' + usulHtml() + "</div></div>";
+    u.innerHTML = '<div><div class="kmAl"><p role="status">Okumaya başlayın, dinliyorum</p>' + dnlHtml() + usulHtml() + "</div></div>";
     ["click", "touchstart", "touchmove", "touchend", "pointerdown"].forEach(function (t) { u.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
-    var yz = u.querySelector("p"), HW = {}, HD = {}, sonY = "", yaz = function (t) { sonY = t; if (o.hal && o.hal() === "dur" && !isciBirak && !/^(Kontrol|Sonuç)/.test(t)) t = "Duraklatıldı"; if (t === "Dinliyorum") t = UAD[usul()] + " · " + t + (IKI && IKI.hazir() ? " (yeni dinleyici)" : ""); if (yz.textContent !== t) yz.textContent = t; };   /* kayıt durunca üstte de "Duraklatıldı" yazar (kullanıcı bildirdi, 02.01.2027) */
+    var yz = u.querySelector("p"), HW = {}, HD = {}, sonY = "", yaz = function (t) { sonY = t; if (o.hal && o.hal() === "dur" && !isciBirak && !/^(Kontrol|Sonuç)/.test(t)) t = "Duraklatıldı"; if (t === "Dinliyorum") t = UAD[usul()] + " · " + t + (IKI && ikAcik() && !IKI.hazir() ? IKI.olmadi() ? " (yeni açılamadı, eskisi dinliyor)" : " (yeni açılıyor)" : ""); if (yz.textContent !== t) yz.textContent = t; };   /* kayıt durunca üstte de "Duraklatıldı" yazar (kullanıcı bildirdi, 02.01.2027) */
     u.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.dn) { var yn = b.dataset.dn === "1"; if (yn === ikAcik() || isciBirak || !isci) return; koy("hp_ql_ac", yn ? "1" : ""); dnlCiz(u); if (yn && (!IKI || IKI.olmadi())) { if (IKI) { IKI.birak(); isci.postMessage({ kul: 0, kapat: 1 }); } IKI = ikBagla(isci); IKI.ay(AY.map(function (x) { return x.v; })); } isci.postMessage({ kul: yn ? 1 : 0 }); yaz(sonY); return; }   /* okuyuş kesilmez; yeni dinleyici açılana kadar eskisi karar verir */
       if (b.dataset.u) { if (b.dataset.u === usul()) return; koy("hp_okuyus_usul", b.dataset.u); usulCiz(u); if (bag) bag.usul(); } });   /* okurken değişmez, başlamadan seçilir (01.01.2027, kullanıcı istedi; ezber.js: kareler) */
     /* başlıklar okunan satırı örtmesin: sayfa, üstteki yer ne kadar büyüdüyse o kadar aşağı alınır, bitince geri */
     var ust0 = window.koUst ? koUst() : 0, kay = 0; document.body.appendChild(u); kok.classList.add("kmA");
@@ -1012,13 +1030,13 @@
       },
       dinleme: function () { konKapat(1); yaz("Sonuç hazırlanıyor…"); isciBirak = true; ETK.sil(); }
     };
-    usulCiz(u); var isciBirak = !o.yer;
-    var DV = o.devam || null, ayni = !!(DV && isci && !isci.mes && o.no && KNO === o.no); if (!isciBirak) { KIS = KISB = null; CNO++; }   /* devam: { n: önceki kaydın örnek sayısı, kim: sonucunun adı } */
+    usulCiz(u); dnlCiz(u); var isciBirak = !o.yer;
+    var DV = o.devam || null, ayni = !!(DV && isci && !isci.mes && o.no && KNO === o.no); if (!isciBirak) { KIS = KISB = null; CNO++; if (!o.devam) KRS = []; }   /* devam: { n: önceki kaydın örnek sayısı, kim: sonucunun adı } */
     if (!isciBirak) { if (isci && !ayni) { isci.terminate(); isci = null; } if (!isci) isci = new Worker(KOK + "okuyus/isci.js?v=" + V); if (IKI) IKI.birak(); IKI = ikAcik() ? ikBagla(isci) : null; isci.postMessage({ canli: 1, ikinci: IKI ? 1 : 0, us: usul(), p: o.kapi || null, n0: DV && DV.n, ayni: ayni }, o.kapi ? [o.kapi] : []); KNO = o.no;
     if (DV) { var es = sakla(DV.kim); if (es) { HW = isaretler(DV.kim, es); HD = harfleri(es); Object.keys(HW).forEach(canSuz); } }   /* önceki okuyuşun işaretleri durur */
     isci.onerror = function () { isci = null; yaz("Kontrol başlatılamadı, ses kaydınız sürüyor"); };
     isci.onmessage = function (e) {
-      var d = e.data; if (d.kis && d.s === V) { KIS = d.kis; if (KISB) KISB(KIS); } if (bitti || isciBirak) return;
+      var d = e.data; if (d.kis && d.s === V) { KIS = d.kis; if (KISB) KISB(KIS); } if (d.kars) d.kars.forEach(function (x) { var q = x.q.split("/"), a = SY[q[0]]; x.w = a && a.k[q[1]] || ""; if (KRS.length < 3000) KRS.push(x); }); if (bitti || isciBirak) return;
       if (d.in != null) yaz(d.in < 1 ? "Dinleyici bir kereliğine iniyor: %" + Math.floor(d.in * 100) + ". Okumaya devam edin" : "Dinliyorum");
       if (d.dol) yaz("İlk 10 dakika dinlendi, ses kaydınız sürüyor"); if (d.dol) dol = true;
       if (d.chata) { try { console.warn("kontrol: " + d.chata); } catch (x) {} } if (d.chata) yaz("Kontrol şu an çalışmıyor, ses kaydınız sürüyor");

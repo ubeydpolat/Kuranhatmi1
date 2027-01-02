@@ -6,15 +6,23 @@
    Giden: { cn: { k: { "2:17/3": [bölümler] } okunan kelimeler ve hataları, h: { "2:17/3": [hatalar] }, a, b: ilk ve son ayet, g: kaç saniye geride } }.
    Kayıt durunca { kis: ekrandaki işaretlerin sonucu }: ekran son nefesi beklemeden açılır, { son } gelince tamamlanır (01.01.2027, kullanıcı sonucun çabuk çıkmasını istedi).
    Biten nefesler (KB) saklanır; kayıt bitince asıl kontrol { x, ay, on: 1 } onları yeniden dinlemez, onun için hemen çıkar. */
-importScripts("ort.js?v=1", "cekirdek.js?v=20270102zy");
+importScripts("ort.js?v=1", "cekirdek.js?v=20270103b");
 /* Yeni dinleyici (ikinci.js, 02.01.2027): yalnız yönetici açtıysa. Açık değilken ikinci() sonucu olduğu gibi geri verir */
-var IKI = null;
-function ikinci(z, ay, S, ham, ms) { return IKI && IKI.acik() ? IKI.bak(C, z, ay, S, ham, ms) : { then: function (f) { return Promise.resolve(f(z)); } }; }
-var C = self.HPOkuyus, otr = null, SUR = "20270102zy";   /* SUR: okuyus.js, isci.js ve cekirdek.js aynı sürüm olmalı; değişiklik yeni açılmışken birinin eskisi gelebiliyor */
+var IKI = null, KUL = false;   /* KUL: karar yeni dinleyicide mi. Okurken üstteki Eski / Yeni düğmesiyle değişir (kullanıcı istedi, 02.01.2027); "Eski" seçilince yeni dinleyici karşılaştırma için dinlemeyi sürdürür, karar vermez */
+function yeniMi() { return KUL && !!IKI && IKI.acik(); }
+function ikAc(n0, ayni) { if (!IKI) try { importScripts("yargi.js?v=" + SUR, "ikinci.js?v=" + SUR); IKI = self.HPIkinci; } catch (h) {} if (IKI) IKI.ac(n0, ayni); }
+function kopya(z) { return Object.assign({}, z, { hata: z.hata.map(function (h) { return Object.assign({}, h); }) }); }
+/* aynı okunuşta iki dinleyicinin okurken vereceği uyarılar yan yana (L: yeni karar verilen kelimeler). Ses gitmez; sonuç ekranında sayılır */
+function kars(L, e, y) {
+  if (!y.ik) return; var al = function (z, k) { return z.hata.filter(function (h) { return h.v === k.v && h.i === k.i && h.em !== 3; }).map(function (h) { return { sv: h.sv, tur: h.tur, ol: h.ol, du: h.du, kat: h.kat, f: h.f, em: h.em, bag: h.bag, kk: h.kk, yd: h.yd }; }); };
+  var O = L.filter(function (k) { return y.ik[k.v + "/" + k.i]; }).map(function (k) { return { q: k.v + "/" + k.i, e: al(e, k), y: al(y, k) }; }); if (O.length) postMessage({ kars: O });
+}
+function ikinci(z, ay, S, ham, ms) { return yeniMi() ? IKI.bak(C, z, ay, S, ham, ms) : { then: function (f) { return Promise.resolve(f(z)); } }; }
+var C = self.HPOkuyus, otr = null, SUR = "20270103b";   /* SUR: okuyus.js, isci.js ve cekirdek.js aynı sürüm olmalı; değişiklik yeni açılmışken birinin eskisi gelebiliyor */
 /* kayıt durunca ekranda duran işaretler. Son dinleyiş sayfayla eşleşmezse ya da okunan yerlerin beşte birinden fazlasını bulamazsa (araya konuşma girmiş, sayfalar sırasız okunmuş) sonuç bunlardır: görülen işaretler silinmez (kullanıcı bildirdi, 02.01.2027) */
 var EKR = null, SAY = [];   /* SAY: sonucu hazırlanan kaydın ayetleri */
 function eksik(z) { if (!(z.uyum >= .6 && z.kelime.length)) return true; var S = {}; z.kelime.forEach(function (k) { if (k.t0 != null) S[k.v + "/" + k.i] = 1; }); return EKR.kelime.filter(function (k) { return !S[k.v + "/" + k.i]; }).length > EKR.kelime.length * .2; }
-function bitir(z, O) { if (EKR && eksik(z)) z = EKR; yeniYr = null; YR.forEach(function (y) { y.kapat(); }); YR = [];   /* bellek boşalsın */ z.dz = Object.keys(DUZ).map(function (q) { return DUZ[q]; }); if (O && !(z.uyum >= .6)) z.duy = O.map(function (p) { return p.d.map(function (y) { return y[0]; }).join(""); }).join(" ").slice(0, 160); ikinci(z, SAY, null, null, 4000).then(function (z) { if (IKI && IKI.acik()) C.topla(z); postMessage({ son: z, s: C.S === SUR ? SUR : "" }); }); }
+function bitir(z, O, ham) { if (EKR && eksik(z)) z = EKR; yeniYr = null; YR.forEach(function (y) { y.kapat(); }); YR = [];   /* bellek boşalsın */ z.dz = Object.keys(DUZ).map(function (q) { return DUZ[q]; }); if (O && !(z.uyum >= .6)) z.duy = O.map(function (p) { return p.d.map(function (y) { return y[0]; }).join(""); }).join(" ").slice(0, 160); ikinci(z, SAY, null, ham || null, 4000).then(function (z) { if (yeniMi()) { C.topla(z); if (ham) C.emin(z); } postMessage({ son: z, s: C.S === SUR ? SUR : "" }); }); }
 function al(ad, boy, bas, pay) {   /* büyük dosyalar bir kez iner, telefonda durur */
   var kap = self.caches ? caches.open("hp-okuyus").catch(function () { return null; }) : Promise.resolve(null);
   return kap.then(function (c) { return (c ? c.match(ad) : Promise.resolve()).then(function (y) {
@@ -39,9 +47,9 @@ var sira = Promise.resolve();
 /* Yardımcılar (31.12.2026, kullanıcı sonucun çabuk çıkmasını istedi): aynı dinleyici ayrı işlemcide. Okurken biten nefesleri inceler, kayıt bitince kalan nefesler paylaşılır. Sonuç birebir aynıdır.
    Yalnız çekirdeği ve belleği yeten telefonda açılır; açılmaz ya da cevap vermezse iş burada yapılır */
 var YR = [], yeniYr = null;   /* yeniYr: sonuç hazırlanırken açılan yardımcı da işe katılır */
-function yardimcilar() {
+function yardimcilar(uzun) {
   var n = self.navigator || {}, c = n.hardwareConcurrency || 0, m = n.deviceMemory, kac = c < 6 || m < 4 ? 0 : c >= 8 && m >= 6 ? 2 : 1;
-  if (IKI && IKI.acik()) kac = 0;   /* telefon iki dinleyiciyi birden çalıştırıyor */
+  if (IKI && IKI.acik()) kac = uzun ? Math.min(kac, 1) : 0;   /* okurken telefon iki dinleyiciyi birden çalıştırıyor; kayıt bitince uzun okuyuşta bir yardımcı açılır */
   while (YR.length < kac) try { YR.push(yardimci()); } catch (e) { break; }
 }
 function yardimci() {
@@ -93,10 +101,10 @@ function sonra(c) { clearTimeout(bek); bek = setTimeout(function () { dongu(c); 
 /* kayıt durunca ekranda o an duran işaretler sonuç olarak hemen verilir: kişi zaten görüyordur, beklemesin (01.01.2027: tek nefeste seri okuyunca kesinleşmiş nefes yoktu, yine bekliyordu).
    Canlı işaretler ikinci dinlemeden geçmiştir; asıl kontrol arkada sürer, { son } gelince liste kesinleşir. Son iki kelime sonraki söze bağlıdır, uyarısı yazılmaz */
 function kisim(c) {
-  if (!c || c.n0 || !c.ay.length) return; var z = { hata: [], kelime: [], uyum: 1 }, U = {};
+  if (!c || !c.ay.length) return; var z = { hata: [], kelime: [], uyum: 1 }, U = {};
   c.ay.forEach(function (a) { for (var i = 0; i < a.k.length; i++) { var w = c.sz[a.v + "/" + i]; if (w) { z.kelime.push(w.k); z.hata = z.hata.concat(w.h); } } }); if (z.kelime.length < 6) return;
   z.kelime.slice(-2).forEach(function (k) { U[k.v + "/" + k.i] = 1; }); z.hata = z.hata.filter(function (h) { return !U[h.v + "/" + h.i] && !(h.bag && U[h.v + "/" + (h.i + h.bag)]); });
-  EKR = z; postMessage({ kis: z, s: C.S === SUR ? SUR : "" });
+  EKR = c.n0 ? null : z;   /* "Devam et"te yalnız sonradan okunan kısımdır: hemen gösterilir, öncekinin yerine geçmez (02.01.2027, kullanıcı: "sonuç uzun sürdü") */ postMessage({ kis: z, s: C.S === SUR ? SUR : "" });
 }
 function yeniler(L) { return L.filter(function (k) { return !k.es; }); }
 /* biten ilk nefes, yoksa okunmakta olan */
@@ -164,9 +172,9 @@ function okunan(s, c, p) {
     uy.forEach(function (k) { S[k.v + "/" + k.i] = 1; });
     var aday = function (z) { return z.hata.filter(function (h) { return S[h.v + "/" + h.i] && (h.tur !== "fazla" || h.ara) && (h.t1 == null || h.t1 < sinir + .2); }); };
     var L = aday(z); L = L.filter(function (h) { return h.t0 != null; }); if (y && L.length) y.sp = 1;
-    var ham = z.hata; if (IKI && IKI.acik()) bitir();
-    return ikinci(C.tekli(z, KAT), c.ay, S, ham).then(function (z) {
-      z = C.emin(C.topla(z)); bitir(); if (c !== cn) return;
+    var ham = z.hata, iki = !!IKI && IKI.acik(), bu = yeniMi(); if (bu) bitir(); C.tekli(z, KAT); var KL = iki && uy.filter(function (k) { return !(ayniSes(c, k) && c.kel[k.v + "/" + k.i]); }), zE = iki && C.emin(C.topla(kopya(z))); if (iki && !bu && KL.length) IKI.bak(C, kopya(z), c.ay, S, ham).then(function (y) { kars(KL, zE, C.emin(C.topla(y))); });
+    return (bu ? IKI.bak(C, z, c.ay, S, ham) : Promise.resolve(z)).then(function (z) {
+      z = C.emin(C.topla(z)); bitir(); if (bu && KL.length) kars(KL, zE, z); if (c !== cn) return;
       aday(z).forEach(function (h) { var k = h.v + "/" + h.i; if (h.em === 3) return; H[k] = H[k] || []; if (H[k].indexOf(h.sv) < 0) H[k].push(h.sv); });
       uy.forEach(function (k) { var y = k.v + "/" + k.i, e = c.kel[y], h = H[y] || []; if (e && e.join() === h.join() && (!h.length || ayniSes(c, k)) || benzer(c, uy, k)) return;
         if (ayniSes(c, k) && e) return;   /* aynı ses: görünen işaret geri alınmaz, yazısı da değişmez (kullanıcı: "curcuna", 02.01.2027) */
@@ -181,8 +189,10 @@ function yerler(c, z, P, y) {
   if (y === KB[KB.length - 1]) c.yer = sirasi(c, z.kelime[z.kelime.length - 1].v);
 }
 /* kelimenin işareti bu okunuşundan mı kalma? Değilse yeniden okunmuştur, işareti yenilenir */
+/* okuyanın kısa harekesi (ks) nefesin başında daha ölçülemez: az önceki kullanılır; tk: cekirdek.js */
+function hizi(c, z) { if (z.ks) c.ks = z.ks; z.hata.forEach(function (h) { if (h.ts != null && h.tk == null && c.ks) h.tk = h.ts / c.ks; }); return z; }
 /* bu okuyuşta (us: t, s, m) ekranda görünen bir uyarısı var mı; okuyus.js: gor ile aynı. Görünmeyen tecvid uyarısı, arkasından bulunan harf yanlışını kapatmasın */
-function gorunur(c, q) { var e = c.sz[q]; return !e || c.us === "t" || !c.us || e.h.some(function (h) { return !h.em && !(h.tur === "gunne" || h.tur === "med" || h.tur === "kisa" && !(h.kat < 1.2) || c.us === "m" && (h.sv === 4 || h.sv === 2 && h.tur === "harf" && h.f < 12)); }); }
+function gorunur(c, q) { var e = c.sz[q]; return !e || c.us === "t" || !c.us || e.h.some(function (h) { return !h.em && !(h.tur === "gunne" && !(c.us === "s" && h.tk < 1.65) || h.tur === "med" || h.tur === "kisa" && !(h.kat < 1.2) || c.us === "m" && (h.sv === 4 || h.sv === 2 && h.tur === "harf" && h.f < 12)); }); }
 function kacinci(c, q) { var x = q.split("/"), n = 0, i; for (i = 0; i < c.ay.length && c.ay[i].v !== x[0]; i++) n += c.ay[i].k.length; return n + +x[1]; }
 /* en son okunan kelimenin sırası */
 function sonSira(c) { var t = -1, y = ""; Object.keys(c.kz).forEach(function (q) { if (c.kz[q] != null && c.kz[q] > t) { t = c.kz[q]; y = q; } }); return y ? kacinci(c, y) : -1; }
@@ -211,15 +221,15 @@ function bitti(s, c, P, y) {
 /* okurken yanlışı görünen, sonra dönülüp temiz okunan kelime raporda ayrıca yazılır (kullanıcı istedi, 02.01.2027); dz: ilk yanlış okunuşu. Aynı okunuşta kalkan işaret (yersiz uyarı) düzeltme değildir */
 function duzeldi(c, q, k, h) { var e = c.sz[q]; if (e && e.h.length && !h.length && e.k.t0 != null && k.t0 != null && k.t0 - e.k.t0 >= .5 && !c.dz[q]) c.dz[q] = e; }
 /* h: hataların harfleri (sayfada yalnız o harf renklenir) */
-function yolla(c, K, z) { var D = {}, T = {}; z.kelime.forEach(function (k) { var q = k.v + "/" + k.i; if (K[q]) { T[q] = k.t0; duzeldi(c, q, k, K[q]); } if (K[q]) c.sz[q] = { k: k, h: z.hata.filter(function (h) { return h.v === k.v && h.i === k.i && K[q].indexOf(h.sv) >= 0; }) }; }); z.hata.forEach(function (h) { var k = h.v + "/" + h.i; if (K[k] && K[k].indexOf(h.sv) >= 0) (D[k] = D[k] || []).push({ sv: h.sv, tur: h.tur, y: h.y, du: h.du, ol: h.ol, kat: h.kat, f: h.f, bag: h.bag, sonra: h.sonra, ara: h.ara, em: h.em }); }); postMessage({ cn: { k: K, h: D, t: T, a: z.kelime[0].v, b: z.kelime[z.kelime.length - 1].v, g: (c.n - c.son) / 16000 } }); }
+function yolla(c, K, z) { var D = {}, T = {}; z.kelime.forEach(function (k) { var q = k.v + "/" + k.i; if (K[q]) { T[q] = k.t0; duzeldi(c, q, k, K[q]); } if (K[q]) c.sz[q] = { k: k, h: z.hata.filter(function (h) { return h.v === k.v && h.i === k.i && K[q].indexOf(h.sv) >= 0; }) }; }); z.hata.forEach(function (h) { var k = h.v + "/" + h.i; if (K[k] && K[k].indexOf(h.sv) >= 0) (D[k] = D[k] || []).push({ sv: h.sv, tur: h.tur, y: h.y, du: h.du, ol: h.ol, kat: h.kat, tk: h.tk, f: h.f, bag: h.bag, sonra: h.sonra, ara: h.ara, em: h.em }); }); postMessage({ cn: { k: K, h: D, t: T, a: z.kelime[0].v, b: z.kelime[z.kelime.length - 1].v, g: (c.n - c.son) / 16000 } }); }
 /* son nefesler çevredeki ayetlerle; uymazsa yalnız sonuncusu bütün ayetlerle (başka yere geçilmiş) */
 function esle(c, O, yer) {
-  var A = cevre(c, yer), z = C.karsilastir(A, O); if (z.uyum >= .6 && z.kelime.length) { z.A = A; z.O = O; return z; }
+  var A = cevre(c, yer), z = hizi(c, C.karsilastir(A, O)); if (z.uyum >= .6 && z.kelime.length) { z.A = A; z.O = O; return z; }
   if (A.length === c.ay.length && O.length === 1) return null;
-  O = O.slice(-1); A = c.ay; z = C.karsilastir(A, O); if (z.uyum >= .6 && z.kelime.length) { z.A = A; z.O = O; return z; } return null;
+  O = O.slice(-1); A = c.ay; z = hizi(c, C.karsilastir(A, O)); if (z.uyum >= .6 && z.kelime.length) { z.A = A; z.O = O; return z; } return null;
 }
 function isle(s, c, P) {
-  var z = esle(c, P.map(function (k) { return k.o; }), P[0].yer); if (!z) return Promise.resolve(null); if (IKI && IKI.acik()) { var ham = z.hata; return ikinci(C.tekli(z, KAT), c.ay, null, ham).then(function (z) { return C.emin(C.topla(z)); }); }
+  var z = esle(c, P.map(function (k) { return k.o; }), P[0].yer); if (!z) return Promise.resolve(null); if (yeniMi()) { var ham = z.hata; return ikinci(C.tekli(z, KAT), c.ay, null, ham).then(function (z) { return C.emin(C.topla(z)); }); }
   P = P.slice(-z.O.length); var S = P.map(function (k) { return C.supheli(z, k); }); if (S.indexOf(true) < 0) return Promise.resolve(z);
   return P.reduce(function (so, k, i) { return so.then(function () { if (!S[i] || k.o2) return; return (k.o2P = k.o2P || agirDinle(s, c.x.subarray(0, c.n), k)).then(function (o) { k.o2 = o; k.o2P = null; }, function (h) { k.o2P = null; throw h; }); }); }, Promise.resolve())
     .then(function () { return C.emin(C.topla(C.dogrula(z, z.A, P.map(function (k, i) { return S[i] ? k.o2 : k.o; })))); });
@@ -230,14 +240,15 @@ onmessage = function (e) {
   if (e.data.yra) { ac().then(function () { postMessage({ yrh: 1 }); }, function () { postMessage({ hata: 1 }); }); return; }   /* yardımcı olarak açıldı */
   if (e.data.yr) { ac().then(function (s) { return dinle(s, x, { a: 0, b: x.length, bitisik: e.data.bitisik }); }).then(function (o) { postMessage({ yr: e.data.yr, o: o }); }, function () { postMessage({ hata: 1 }); }); return; }
   if (e.data.v4) { if (IKI) IKI.mesaj(e.data.v4); return; }
-  if (e.data.canli && e.data.ikinci) { if (!IKI) try { importScripts("yargi.js?v=" + SUR, "ikinci.js?v=" + SUR); IKI = self.HPIkinci; } catch (h) {} if (IKI) IKI.ac(e.data.n0, e.data.ayni); } else if (e.data.canli && IKI) IKI.kapat();
+  if (e.data.kul != null) { KUL = !!e.data.kul; if (e.data.kapat && IKI) IKI.kapat(); if (KUL && cn && !(IKI && IKI.acik())) ikAc(cn.n); return; }
+  if (e.data.canli) KUL = !!e.data.ikinci; if (e.data.canli && e.data.ikinci) ikAc(e.data.n0, e.data.ayni); else if (e.data.canli && IKI) IKI.kapat();
   if (e.data.canli) { canliAc(e.data.p, e.data.n0, e.data.ayni); cn.us = e.data.us; ac().then(yardimcilar).catch(function (h) { postMessage({ chata: String(h && h.message || h) }); }); return; }
   if (e.data.canlip) { if (cn) kapiTak(cn, e.data.canlip); return; }   /* mikrofon kesilip yeniden açıldı */
   if (e.data.ayc) { if (cn) { var v0 = cn.yer >= 0 ? cn.ay[cn.yer].v : ""; KB.forEach(function (k) { k.v0 = k.yer >= 0 ? cn.ay[k.yer].v : ""; }); cn.ay = e.data.ayc; cn.yer = v0 ? sirasi(cn, v0) : -1; KB.forEach(function (k) { k.yer = k.v0 ? sirasi(cn, k.v0) : -1; }); dongu(cn); } return; }
   if (e.data.dur) { cn = null; if (IKI && IKI.acik()) { IKI.kapat(); postMessage({ v4dur: 1 }); } return; }
   if (!x) return; SAY = e.data.ay; if (IKI && IKI.acik()) { if (e.data.on) postMessage({ v4bit: 1 }); else IKI.kapat(); } EKR = null; if (e.data.on) try { if (cn) DUZ = cn.dz; kisim(cn); } catch (h) {} cn = null; var on = e.data.on;   /* on: az önce kontrol modunda dinlenen kayıt */
   ac().then(function (s) {
-    var L = C.parcala(x), top = L.length; if (!top) return postMessage({ hata: "ses" }); if (top > 2) yardimcilar();
+    var L = C.parcala(x), top = L.length; if (!top) return postMessage({ hata: "ses" }); if (top > 2) yardimcilar(x.length > 64e4);
     /* is(i, s): i. nefesi s dinleyicisiyle dinler. Nefesler dinleyicilere dağıtılır; sonda yardımcı gecikirse asıl dinleyici onunkini de dinler, hangisi önce biterse. var(i): zaten bitmiş ya da dinlenmekte olan */
     var ON = [], ilkTur = true, cok = KB.filter(function (k) { return k.o2; }).length >= KB.length * .4, onBul = function () {   /* okurken nefeslerin çoğunda uyarı çıktıysa kalanların ikinci dinlemesi, birincisi sürerken boştaki dinleyicide başlar; gerekmezse kullanılmaz */
       if (!ilkTur || !on || !cok) return -1; for (var i = top - 1; i >= 0; i--) { var k = bul(L[i]); if (!ON[i] && !(k && (k.o2 || k.o2P)) && !(k && k.o && !k.bek)) return i; } return -1;
@@ -265,6 +276,8 @@ onmessage = function (e) {
       if (e.data.tek) return bitir(C.topla(C.karsilastir(e.data.ay, O, { tek: 1 })));   /* yeniden okunan tek kelime: şüphede "doğru" denmez */
       var S = [], Z = ayri(function (b) { var z = C.karsilastir(e.data.ay, b.i.map(function (i) { return O[i]; }), null); b.i.forEach(function (i) { S[i] = C.supheli(z, L[i]); }); z.B = b.i; return z; });
       if (S.indexOf(true) < 0) return bitir(birlestir(Z), O);
+      /* yeni dinleyici bu yerleri dinlediyse karar onundur, kayıt ikinci kez dinlenmez; tecvidde okurkenki tek karar geçer (isle ile aynı) */
+      if (yeniMi() && L.every(function (p, i) { return !S[i] || IKI.dinledi(p.a / 16000, p.b / 16000); })) { var HM = []; Z.forEach(function (z) { HM = HM.concat(z.hata); C.tekli(z, KAT); }); return bitir(birlestir(Z), O, HM); }
       return Promise.resolve(hepsi(top, function (i, s) { return agirDinle(s, x, L[i]); }, .55, .45, function (i) { if (!S[i]) return O[i]; var k = on && bul(L[i]); return k && (k.o2 || k.o2P) || ON[i]; })).then(function (O2) { bitir(birlestir(Z.map(function (z) { var B = z.B; return B.some(function (i) { return S[i]; }) ? C.emin(C.topla(C.dogrula(z, e.data.ay, B.map(function (i) { return O2[i]; })))) : z; })), O); });   /* uyarı çıkan yerler bir kez daha dinlenir */
     });
   }).catch(function (h) { postMessage({ hata: String(h && h.message || h) }); });
