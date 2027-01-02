@@ -74,7 +74,8 @@
     k("bsecH", "linear-gradient(" + u + "," + v + " 16%," + rgb(F) + " 36%," + o + " 50%," + rgb(F) + " 64%," + v + " 84%," + u + ")");
     k("bsecG", "linear-gradient(" + rgb(karis(F, W, gece ? .2 : .6)) + "," + rgb(karis(F, W, gece ? .1 : .35)) + " 55%," + rgb(karis(F, gece ? B : [214, 176, 104], gece ? .1 : .3)) + ")"); k("bsecJ", rgb(karis(F, gece ? B : [110, 88, 40], .5))); k("bsecX", "linear-gradient(" + o + "," + v + ")");
     if (gece) k("bsecI", rgb(karis(Z, B, .5)));
-    return { gece: gece, g: [u, v, rgb(F), o] };
+    /* toplu görünüşün tekerleği: üstü altı koyu, göstergeye doğru yumuşakça açılır, çerçevenin içi en açık (02.01.2027, kullanıcı istedi) */
+    return { gece: gece, g: (gece ? [karis(S, B, .72), karis(F, W, .05), karis(F, W, .42), karis(F, W, .9)] : [karis(F, [58, 44, 16], .86), karis(F, [122, 96, 44], .6), karis(F, [214, 186, 124], .35), karis(F, W, .88)]).map(rgb) };
   }
   /* Kemer: köşeleri koyu yeşil ve hafif desenli, kenarı altın; ardında çok silik bir ufuk. Enine ve boyuna serbest uzar */
   var KY = "M0 104C4 62 44 41 112 37Q118 37 122 32C146 15 176 14 195 6C214 14 244 15 268 32Q272 37 278 37C346 41 386 62 390 104";

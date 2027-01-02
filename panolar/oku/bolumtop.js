@@ -9,12 +9,14 @@
   if (window.HPTop) return;
   var d = document, st = d.createElement("style"), AR = /[\u0600-\u06FF]/;
   st.textContent =
-    ".bsecP.bsecTp{--bsecSb:#a81f22;--btG1:#1d6c4a;--btG2:#0b3b29;--btGy:#fdebbd}:root[data-theme=dark] .bsecP.bsecTp{--bsecSb:#ffab8c;--btG1:#fff6de;--btG2:#ecd29a;--btGy:#23190a}" +
+    ".bsecP.bsecTp{--bsecSb:#a81f22;--btY:#33280f;--btGy:#0f3d2b}:root[data-theme=dark] .bsecP.bsecTp{--bsecSb:#ffab8c;--btY:#d5dcea;--btGy:#101b33}" +
+    /* en alt satır tek parçadır: yeşil "Git" boydan boya, çarpı onun içinde daire (02.01.2027, kullanıcı istedi) */
+    ".bsecTp .bsecU{position:relative}.bsecTp .bsecO{padding:0 62px;min-height:60px}.bsecTp .bsecU .bsecX{position:absolute;right:8px;top:50%;width:46px;height:46px;margin-top:-23px;box-sizing:border-box;border:2px solid var(--bsecAl);box-shadow:0 1px 4px rgba(0,0,0,.45)}.bsecTp .bsecX svg{width:22px;height:22px}@media (max-height:700px){.bsecTp .bsecO{min-height:52px}.bsecTp .bsecU .bsecX{width:40px;height:40px;margin-top:-20px;right:7px}}@media (max-height:520px){.bsecTp .bsecO{min-height:42px}.bsecTp .bsecU .bsecX{width:32px;height:32px;margin-top:-16px;right:6px}.bsecTp .bsecX svg{width:17px;height:17px}}" +
     ".btT{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;touch-action:none;cursor:grab;filter:drop-shadow(0 6px 8px rgba(50,36,8,.4))}.btK{position:absolute;inset:0}.btT canvas{position:absolute;left:0;top:0}" +
-    ".btT b{position:absolute;left:34px;right:34px;top:50%;height:40px;margin-top:-20px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:26px;line-height:1.05;color:var(--bsecSc);will-change:transform}" +
+    ".btT b{position:absolute;left:34px;right:34px;top:50%;height:40px;margin-top:-20px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:26px;line-height:1.05;color:var(--btY);will-change:transform}" +
     ".btT b.uz{font-size:17px}.btT b.cok{font-size:14.5px}.btT b.ar{direction:rtl;font-family:KuranYazi,NurYazi,serif;font-weight:700;font-size:28px;line-height:1.1}.btT b.ar.uz{font-size:19px}.btT b.ar.cok{font-size:16px}" +
-    ".btT .btG{position:absolute;left:0;right:0;top:50%;bottom:auto;height:50px;margin-top:-25px;box-sizing:border-box;overflow:hidden;border-radius:10px;background:linear-gradient(var(--btG1),var(--btG2));border:2.5px solid var(--bsecAl);box-shadow:inset 0 3px 6px rgba(0,0,0,.35),inset 0 -2px 4px rgba(255,255,255,.15)}.btT .btG b{left:31.5px;right:31.5px;color:var(--btGy)}" +
-    ".btG:before,.btG:after{content:'';position:absolute;z-index:1;top:50%;margin-top:-8px;border:8px solid transparent}.btG:before{left:5px;border-left:12px solid #e9b94d;border-right:0}.btG:after{right:5px;border-right:12px solid #e9b94d;border-left:0}" +
+    ".btT .btG{position:absolute;left:0;right:0;top:50%;bottom:auto;height:50px;margin-top:-25px;box-sizing:border-box;overflow:hidden;border-radius:10px;border:3px solid #d9a63f;box-shadow:0 2px 7px rgba(40,26,4,.5),inset 0 0 0 1px rgba(122,82,16,.55)}.btT .btG b{left:31px;right:31px;color:var(--btGy)}" +
+    ".btG:before,.btG:after{content:'';position:absolute;z-index:1;top:50%;margin-top:-8px;border:8px solid transparent}.btG:before{left:5px;border-left:12px solid #c48a22;border-right:0}.btG:after{right:5px;border-right:12px solid #c48a22;border-left:0}" +
     ".btT.iki .btK{left:84px}.btT .bsecM{left:0;width:76px}.btT .bsecM button{min-height:38px}.btT.kis .btG{height:40px;margin-top:-20px}.btT.kis b{font-size:22px}.btT.kis b.uz{font-size:16px}.btT.kis b.cok{font-size:13.5px}.btT.kis b.ar{font-size:24px}.btT.kis b.ar.uz{font-size:17px}" +
     ".btI{position:relative;flex:none;box-sizing:border-box;touch-action:none;display:flex;flex-direction:column;overflow:hidden;padding:9px 18px 8px;border:2.5px solid var(--bsecAl);border-radius:26px;background:var(--bsecG);box-shadow:0 5px 11px rgba(50,36,8,.3)}" +
     ".btZ{position:relative;flex:none;height:14px;margin-bottom:5px}.btZ i{position:absolute;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--bsecAl);opacity:.55}.btZ i.g{opacity:1}.btZ.duz:before{content:'';position:absolute;inset:6px 0;border-radius:2px;background:var(--bsecAl);opacity:.45}" +
@@ -90,7 +92,8 @@
 
     /* ---------- tekerlek: adlar üstünde yazılıdır, hepsi birlikte döner. Göstergenin içindeki yazı ayrı renkte ikinci kattır: çizgiyi geçtiği yerde rengi değişir ---------- */
     function kutu(c, x, y, w, h, q) { c.beginPath(); c.moveTo(x + q, y); c.arcTo(x + w, y, x + w, y + h, q); c.arcTo(x + w, y + h, x, y + h, q); c.arcTo(x, y + h, x, y, q); c.arcTo(x, y, x + w, y, q); c.closePath(); }
-    function dus(K) { var q = tg.createLinearGradient(0, 0, 0, TH); [0, .16, .36, .5].forEach(function (t, i) { q.addColorStop(t, K[i]); q.addColorStop(1 - t, K[i]); }); return q; }
+    var YOL = [0, .2, .36, .5];
+    function dus(K) { var q = tg.createLinearGradient(0, 0, 0, TH); YOL.forEach(function (t, i) { q.addColorStop(t, K[i]); q.addColorStop(1 - t, K[i]); }); return q; }
     function cizTeker() {
       if (!TW || !R) return; var c = TH / 2, q0 = c - 1, KE = 26, f0 = a - Math.round(a), i, q, y, k, n = Math.round(a), N = L.length;
       tg.clearRect(0, 0, TW, TH); kutu(tg, KE - 6, 2, TW - 2 * KE + 12, TH - 4, 10); tg.fillStyle = dus(R.g); tg.fill();
@@ -172,7 +175,8 @@
       TK.style.height = te + "px"; TK.style.flex = yan ? "" : "none"; KU.style.height = ku + "px"; TOP.style.width = TOP.style.height = t + "px"; TK.classList.toggle("kis", te < 130); W = t; r = t * .39; tuval(CY, g, t, t);
       KU.style.setProperty("--bsecN", n); KU.style.setProperty("--bsecNa", Math.max(1, Math.floor((ku - 40) / 30))); olc(); cizTop();
     }
-    function olc() { TW = KAT.clientWidth; TH = KAT.clientHeight; if (TW && TH) tuval(CT, tg, TW, TH); cizTeker(); }   /* yanda "Cüz / Sûre" düğmeleri çıkınca tekerlek daralır */
+    function olc() { TW = KAT.clientWidth; TH = KAT.clientHeight; if (TW && TH) tuval(CT, tg, TW, TH);
+      if (R) GO.style.background = "linear-gradient(" + YOL.map(function (t, i) { return R.g[i] + " " + t * 100 + "%"; }).concat(YOL.slice(0, 3).reverse().map(function (t, i) { return R.g[2 - i] + " " + (1 - t) * 100 + "%"; })).join() + ") 50% 50%/100% " + TH + "px padding-box"; cizTeker(); }   /* çerçevenin içi tekerin kendi renginin devamıdır */   /* yanda "Cüz / Sûre" düğmeleri çıkınca tekerlek daralır */
     return { k: [TK, KU, TA], yerles: yerles, olc: olc, boy: boy, renk: function (x) { R = x; }, sayfa: function () { var y = L.length && yerler(no())[yn()]; return !!(y && y.s); } };
   }
   window.HPTop = { acik: acik, sira: sira, kur: kur };
