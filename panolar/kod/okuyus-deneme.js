@@ -55,6 +55,8 @@ function kurma(C) {
     const w = E[v].split("|"), on = w.slice(Math.max(0, i - 4), j).map(x => [x]), ek = w.slice(i, i + m).map(x => [x]), z = bak(C, v, ayri ? [on, ek] : [[...on, ...ek]]), K = z.kelime.filter(k => k.t0 != null && (k.v !== v || k.i > j || k.i === j && !/وو$|يي$/.test(w[j - 1]))), H = z.hata.filter(h => !h.em && h.tur !== "belirsiz" && h.tur !== "kisa");
     say("geri dönünce ilerideki benzerine geçme", v, !K.length && !H.length, i + ": " + K.map(k => k.v + "/" + k.i).join(" ") + " " + H.map(ad).join(" | "));
   }));
+  /* okumaya başlanan kelimenin ilk harfi başka ("tenzîle" yerine "yazîle"; 02.01.2027): uyarı çıkmalı */
+  [["36:5", "يَزِۦۦلَ"], ["36:5", "يَںںںزِۦۦلَ"], ["67:1", "لَبَاارَكَ"]].forEach(([v, x]) => { const w = E[v].split("|"), H = C.emin(C.tekli(C.karsilastir(cevre(v), kur(C, [[[x], ...w.slice(1).map(s => [s])]]), null), 1.2)).hata; say("başlanan kelimenin ilk harfi yanlış", v, H.some(h => h.v === v && h.i === 0 && h.tur === "harf" && !h.em), H.map(ad).join(" | ") || "uyarı yok"); });
   /* şeddeli nun ve mim (gunne; kullanıcı Seri'de tutmadan okuduğu "innemâ"yı bildirdi, 02.01.2027). tk: kısa harekeye göre ne kadar tutulmuş; okuyus.js Seri'de 1,65'ten azını gösterir */
   AL.filter((v, i) => i % 29 === 0).forEach(v => {
     const w = E[v].split("|"), i = w.length < 5 || w.length > 25 || !w.every(Boolean) ? -1 : w.findIndex((x, j) => j && j < w.length - 1 && /[َُِ](نننن|مممم)[َُِ]/.test(x)); if (i < 0) return;
