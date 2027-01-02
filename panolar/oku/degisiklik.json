@@ -1,4 +1,6 @@
-[{"t": "2027-01-02T13:05", "y": "Okuyuşu düzelt: ihfâ yapıldığı hâlde \"İhfâ yap\" denmesi düzeltildi"},
+[{"t": "2027-01-02T13:25", "y": "Okuyuşu düzelt, yeni dinleyici: ötreyi, esreyi üstün duyduğu kesin olmayan yerler gri kalır", "git": "kuran-oku/?c=22&s=439&iz=serbest"},
+{"t": "2027-01-02T13:12", "y": "Okuma modlarının köşesinde \"i\" işareti: nasıl kullanıldığını sesle anlatır", "git": "kuran-oku/?iz=serbest&c=30&s=1"},
+{"t": "2027-01-02T13:05", "y": "Okuyuşu düzelt: ihfâ yapıldığı hâlde \"İhfâ yap\" denmesi düzeltildi"},
 {"t": "2027-01-02T12:46", "y": "Okuyuşu düzelt: sonuçta Tecvid düğmesi; emin olunmayan gri yerler sayılmaz; zel yerine z uyarısı (şimdilik yalnız yöneticide)", "git": "kuran-oku/?iz=serbest"},
 {"t": "2027-01-02T12:46", "y": "Okuyuşu düzelt: hiç durmadan uzun okuyunca tepkinin kesilmesi düzeltildi, Rapor hemen çıkıyor", "git": "kuran-oku/?c=6&s=116&iz=serbest"},
 {"t":"2027-01-02T12:23","y":"Okuyuşu düzelt: tekrarlanan yanlışa \"Doğru\" denmiyor, \"lekat\"ta dal gösteriliyor","git":"kuran-oku/?c=22&s=439&iz=serbest"},
