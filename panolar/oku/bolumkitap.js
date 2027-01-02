@@ -45,14 +45,20 @@
   /* ---------- öbür kitaplar: bolum-liste.json → { L: [[a, ad, alt, ix, off, len]], S: [[ilk, son, ön yazı, fark]], P: [[adres, başladığı a]] } ---------- */
   function ac1(L) { return L.map(function (x) { return { a: x[0], ad: x[1], alt: x[2] ? ac1(x[2]) : [], y: x.length > 3 ? { ix: x[3], off: x[4], len: x[5] } : null }; }); }
   function hazir(kod) {
-    return Promise.all([getir("oku/bolum-liste.json?v=" + SURUM), getir(EV[kod] ? "oku/bolum-on.json?v=" + SURUM : "oku/bas/" + kod + ".json?v=" + SURUM).catch(function () { return []; })]).then(function (r) {
+    return Promise.all([getir("oku/bolum-liste.json?v=" + SURUM), getir(EV[kod] ? "oku/bolum-on.json?v=" + SURUM : "oku/bas/" + kod + ".json?v=" + SURUM).catch(function () { return []; }), osad(kod)]).then(function (r) {
       var j = r[0], x = j[kod], S = [], L = ac1(x.L);
       baslar(L, EV[kod] ? L.map(function (y) { return ((r[1][kod] || {})[y.a] || "").replace(/^(.{20,44}\S*)\s.*$/, "$1…"); }) : r[1]); x.S.forEach(function (r) { for (var n = r[0]; n <= r[1]; n++) S.push({ a: n, ad: (r[2] || "Sayfa ") + +(n - (r[3] || 0)).toFixed(2) }); });
-      return { K: [{ ad: "", L: L }], S: S, P: x.P };
+      osadlar(L, r[2]); return { K: [{ ad: "", L: L }], S: S, P: x.P };
     });
   }
   /* bölümün, ilk alt bölümünden önceki ilk sözleri (oku/bas, kod/bolum-liste.js): ikinci sırada üsttekinin adı yerine yazılır (02.01.2027, kullanıcı istedi) */
   function baslar(L, B) { if (B && B.length === L.length) L.forEach(function (x, i) { if (B[i]) x.bas = B[i]; }); }
+  /* Osmanlıca nüshada bölüm adları kitabın kendi metnindeki yazısıyla (oku/osad, kod/bolum-osad.js; 02.01.2027, kullanıcı istedi). lat: Latince adı; karşılığı bulunmayan Latince kalır */
+  function osad(kod) { return /^os/.test(kod) ? getir("oku/osad/" + kod + ".json?v=" + SURUM).catch(function () { return null; }) : Promise.resolve(null); }
+  function osadlar(L, r) {
+    if (!r) return; var F = []; L.forEach(function (x) { F.push(x); (x.alt || []).forEach(function (y) { F.push(y); }); }); if (F.length !== r.A.length) return;
+    F.forEach(function (x, i) { x.lat = x.ad; if (r.A[i]) x.ad = r.A[i]; }); L.forEach(function (x, i) { if (x.bas && r.B[i]) x.bas = r.B[i]; });
+  }
   /* ---------- ilk cümle ---------- */
   function kirp(t) {
     t = String(t || "").replace(/[\uE000-\uF8FF]/g, "").replace(/\s+/g, " ").trim(); if (t.length <= 210) return t;
@@ -64,6 +70,9 @@
     M = sf.m.map(String); if (y) { M = M.slice(y.ix); if (M[0]) { var k = M[0].slice(y.off + y.len); M[0] = y.len && /^[a-zçğıöşüâîûA-ZÇĞİÖŞÜ'’\u0620-\u065F\u066E-\u06D3]/.test(k) ? M[0].length < 90 ? "" : M[0] : k.replace(/^[\s:.\-–—]+/, ""); } }   /* başlık kelimenin içinde bitiyorsa ("İkinci Mes'elenin Hülâsası") söz ortasından başlamasın */
     M = M.filter(function (x) { return x.trim(); });
     var tr = /[a-zçğıöşü]/, n = 0; while (n < M.length && !tr.test(M[n])) n++; if (n < M.length) M = M.slice(n);   /* Latince kitapta baştaki besmele, âyet ya da büyük harfli başlık geçilir: konuyu anlatan söz görünsün */
+    if (b && b.bas && /[\u0600-\u06FF]/.test(b.bas)) {   /* Osmanlıca: bölümün başındaki ad, besmele ve âyet geçilir */
+      var T = M.join(" "), j = T.indexOf(b.bas.replace(/^…|…$/g, "")); if (j > 0) return (/^…/.test(b.bas) ? "…" : "") + kirp(T.slice(j));
+    }
     var t = "";
     for (var i = 0; i < M.length && t.length < 170; i++) t += (t ? " " : "") + M[i];
     return (y || !/^[a-zçğıöşü]/.test(t) ? "" : "…") + kirp(t);
@@ -111,7 +120,7 @@
   }
   /* geçilen nüshada açılacak yer: seçili alt bölüm orada da varsa o (adı ve sırası aynıdır), yoksa karşılık gelen sayfa */
   function karsiYer(g, L) {
-    var x = g.x, b = x && (x.ust || x.asil), A = b && (x.ust ? [L[x.u]] : (L[x.u] || {}).alt || []).filter(function (y) { return y && y.ad === b.ad; }), n = g.sira;
+    var x = g.x, b = x && (x.ust || x.asil), A = b && (x.ust ? [L[x.u]] : (L[x.u] || {}).alt || []).filter(function (y) { return y && (y.lat || y.ad) === (b.lat || b.ad); }), n = g.sira;
     var y = A && (A[n] || A[0]); return g.bas && y ? y.a : y && Math.floor(y.a) === g.p ? y.a : g.p;
   }
   function osmAc(kod) {   /* okunan kitabın yazısı; Kur'an'dan açılınca en son okunan Risale'ninki */
@@ -124,7 +133,7 @@
       /* n: istenen yazı; s: seçili sayfa, x: seçili alt bölüm, bas: o sayfada başlayan bölüm */
       gec: function (n, i, s, x, bas) {
         var kod = B[i].k.replace(/^os/, ""), g = null, b = x && (x.ust || x.asil);
-        if (s && once && once.kod === kod && once.a === s.a && once.ad === (b && b.ad)) g = { v: once.v };   /* hiç çevrilmeden geri dönülürse yer kaymaz */
+        if (s && once && once.kod === kod && once.a === s.a && once.ad === (b && (b.lat || b.ad))) g = { v: once.v };   /* hiç çevrilmeden geri dönülürse yer kaymaz */
         else if (s) g = { x: x, bas: !!bas, p: karsi(kod, !!n, s.a, bas && bas.y ? bas.y.ix : 0) };
         gel = { i: i, g: g, v: s && (bas ? bas.a : s.a), kod: kod }; osm = !!n; harf.i = +osm; kitaplar(osm).forEach(function (y, j) { B[j].k = y.k; B[j].im = y.im; });
       } };
@@ -133,7 +142,7 @@
       return Promise.resolve(h.g.p).then(function (p) {
         h.g.p = p; var L = z.K[0].L, y = {}, v = h.g.v || karsiYer(h.g, L); Object.keys(z).forEach(function (k) { y[k] = z[k]; }); y.v = v;
         var s = z.S.reduce(function (e, q) { return q.a <= v ? q : e; }, z.S[0]), b = null; L.forEach(function (q) { [q].concat(q.alt).forEach(function (r) { if (r.a <= v && (!b || r.a >= b.a)) b = r; }); });
-        once = { kod: h.kod, a: s && s.a, ad: b && b.ad, v: h.v }; return y;
+        once = { kod: h.kod, a: s && s.a, ad: b && (b.lat || b.ad), v: h.v }; return y;
       });
     }
     return HPSec.ac({ B: B, b: ben, harf: harf, ver: function (i) {
@@ -146,5 +155,5 @@
       }).catch(function () { return bu && o.su(null) || { K: [], S: [], v: 0, git: function () { o.gec(adres(k, null, null, null, o.don)); } }; });
     } });
   }
-  window.HPKitap = { ac: ac, ayetYeri: ayetYeri, adres: adres, parca: parca, kitaplar: kitaplar, baslar: baslar, risaleOn: risaleOn };
+  window.HPKitap = { ac: ac, ayetYeri: ayetYeri, adres: adres, parca: parca, kitaplar: kitaplar, baslar: baslar, osad: osad, osadlar: osadlar, risaleOn: risaleOn };
 })();

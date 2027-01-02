@@ -16,8 +16,8 @@
 <script src="../oku/arka.js?v=20261226a"></script>
 <script src="../oku/silsor.js?v=20261230a"></script>
 <script src="../oku/bolum.js?v=20261226a"></script>
-<script src="../oku/bolumsec.js?v=20270102g"></script>
-<script src="../oku/bolumkitap.js?v=20270102d"></script>
+<script src="../oku/bolumsec.js?v=20270102h"></script>
+<script src="../oku/bolumkitap.js?v=20270102e"></script>
 <script src="../oku/ara.js?v=20270101zt"></script>
 <script src="../oku/pinc.js?v=20261226a"></script>
 <script src="lugat.js?v=20261227a"></script>
@@ -3610,10 +3610,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
     /* bölüm ve sayfa seçme penceresinin listeleri (bolumsec.js): { L: ana bölümler ve alt bölümleri, S: sayfalar }; yer = sayfa + sayfanın neresinde olduğu (0-1).
        İçindekilerde olmayan parçalar ilk sözleriyle girer (oku/parca/<kod>.json, kod/bolum-parca.js): lâhikalarda her mektup ana sıradadır,
        öbür kitaplarda "İ'lem"ler ve *** ile ayrılan yerler bölümün içindedir */
-    var serit = null, ilkSozler = [], parcalar = [], parcaSoz = null;
+    var serit = null, ilkSozler = [], osAdlar = null, parcalar = [], parcaSoz = null;
     window.rkParca = function () {
       var al = function (y) { return fetch("../oku/" + y + "/" + KOD + ".json?v=20270102a").then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
-      return parcaSoz = parcaSoz || Promise.all([al("parca"), al("bas").catch(function () { return []; })]).then(function (r) { parcalar = r[0]; ilkSozler = r[1]; serit = null; }).catch(function () { parcaSoz = null; });
+      return parcaSoz = parcaSoz || Promise.all([al("parca"), al("bas").catch(function () { return []; }), window.HPKitap ? HPKitap.osad(KOD) : null]).then(function (r) { parcalar = r[0]; ilkSozler = r[1]; osAdlar = r[2]; serit = null; }).catch(function () { parcaSoz = null; });
     };
     window.rkSerit = function () {
       if (serit) return serit;
@@ -3643,7 +3643,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
         b.alt.push(p);
       });
       if (!lahika) L.forEach(function (b) { b.alt.sort(sira); });
-      if (window.HPKitap) HPKitap.baslar(L, ilkSozler);
+      if (window.HPKitap) { HPKitap.baslar(L, ilkSozler); HPKitap.osadlar(L, osAdlar); }
       serit = { L: L, S: SAY.map(function (p) { return { a: p.s, ad: HPBolum.sayfa(KOD, p.s) }; }) };
       return serit;
     };
@@ -3661,7 +3661,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", {
       var r = P[a].getBoundingClientRect();
       var su = { K: [{ ad: "", L: sr.L }], S: sr.S, v: +P[a].dataset.s + Math.max(0, Math.min(.99, (u - r.top) / (r.height || 1))),
         git: function (s, bolum) { if (bolum && bolum.n) bolumeGit(bolum.n); else if (s) sayfayaZipla(s.a); },
-        on: function (s, b) { var g = b && (b.n.y || bolumYeri.get(b.n)); return HPKitap.risaleOn(kitap.sayfalar, s, g && { y: { ix: g.ix, off: g.off, len: g.son - g.off } }); } }, yer = okunanSatir();
+        on: function (s, b) { var g = b && (b.n.y || bolumYeri.get(b.n)); return HPKitap.risaleOn(kitap.sayfalar, s, g && { y: { ix: g.ix, off: g.off, len: g.son - g.off }, bas: b.bas }); } }, yer = okunanSatir();
       HPKitap.ac({ kod: KOD, don: GERI, su: function () { return su; }, gec: function (u) { kitabaGec("", yer, u); } });
     }
     var icOzet = null;
