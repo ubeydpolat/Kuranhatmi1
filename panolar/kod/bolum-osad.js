@@ -1,6 +1,7 @@
 /* Bölüm penceresinde (oku/bolumsec.js) Osmanlıca seçilince bölüm adları da Osmanlıca çıkar (02.01.2027, kullanıcı istedi). Adlar çevrilmez: iki nüshanın metni kelime kelime
  * hizalanır, Latince adın geçtiği kelimelerin Osmanlıca nüshadaki karşılığı aynen alınır. Çıktı: oku/osad/<kod>.json = { A: [ad | 0], B: [ilk sözler | 0] }
  *   A: bolum-liste.json'daki os<kod> listesinin bölümleri, her biri hemen ardından alt bölümleriyle; B: oku/bas/os<kod>.json ile aynı sırada. 0: karşılığı bulunamadı, Latince kalır.
+ * Başlığı kitabın metninde geçmeyen adlar (içindekilere sonradan konmuş) kelime kelime yazılır: her kelimenin bütün Osmanlıca kitaplardaki en çok geçen yazılışı (l: aynı paragrafın Latincesi).
  * Metin ya da listeler değişince bolum-liste.js'ten sonra çalıştırılır:  node panolar/kod/bolum-osad.js */
 "use strict";
 const fs = require("fs"), path = require("path"), PAN = path.resolve(__dirname, ".."), CIK = path.join(PAN, "oku/osad");
@@ -47,7 +48,7 @@ function ara(A, H, B, bas, ad, enc, tam) {   /* ad: Latince söz; A'da bas'tan s
     const ek = A[L[n - 1]].k.slice(K[n - 1].length); let O = L.map(x => H[x]); if (O.some(x => x < 0) && O.filter(x => x < 0).length > Math.floor(O.length / 4)) continue;
     const q = O.filter(x => x >= 0), T = [], hareke = w => (w.match(/[\u064B-\u0652\u0670]/g) || []).length;   /* araya giren âyet ve ibare Latince adda da geçilir: yarım âyet yazılmaz */
      let t; if (q[0] == null) continue;
-    for (let x = q[0]; x <= q[q.length - 1]; x++) { if (q.includes(x) ? hareke(B[x].w) < 3 || benzer(A[L[O.indexOf(x)]], B[x]) > .5 : hareke(B[x].w) < 2 && x - q[0] < q.length + 2) T.push(sus(B[x].w) ? B[x].w : ""); } t = T.filter(Boolean);
+    for (let x = q[0]; x <= q[q.length - 1]; x++) { if (q.includes(x) ? hareke(B[x].w) < 3 || benzer(A[L[O.indexOf(x)]], B[x]) > .5 : !/[\u064E\u064F\u0652]/.test(B[x].w) && x - q[0] < q.length + 2) T.push(sus(B[x].w) ? B[x].w : ""); } t = T.filter(Boolean);
     if (t.length > n + 3) t = t.slice(0, n + 1);
     if (ek && !uc) { const y = yalin(sus(t[t.length - 1]), ek); if (y == null) { if (tam) continue; } else t[t.length - 1] = y; }
     /* güven: eşleşen kelimelerin çoğu aynı iskeleti taşısın */
@@ -72,12 +73,29 @@ function kitap(k, O) {
   };
   O["os" + k].L.forEach(x => { ADA.push(bul(x, {})); const tek = {}; (x[2] || []).forEach(y => ADA.push(bul(y, tek))); });
   const bs = oku("oku/bas/os" + k + ".json"), BA = bs.map((t, i) => t ? ara(A, H, B, bas(O["os" + k].L[i]), t, 1500) || 0 : 0);
-  return { A: ADA, B: BA, _b: bs.filter(Boolean).length };
+  const adlar = []; O["os" + k].L.forEach(x => { adlar.push(x[1]); (x[2] || []).forEach(y => adlar.push(y[1])); }); let kel = 0;
+  ADA.forEach((t, i) => { if (!t && (ADA[i] = kelimeyle(adlar[i]) || 0)) kel++; }); bs.forEach((t, i) => { if (t && !BA[i] && (BA[i] = kelimeyle(t) || 0)) kel++; });
+  return { A: ADA, B: BA, _b: bs.filter(Boolean).length, _k: kel };
+}
+/* metinde hiç geçmeyen ya da orada harfi düşmüş birkaç kelime */
+const ELLE = { "seb'-a": "سبعۀِ", "zeyl-ul": "ذيل", "zeyl-uz": "ذيل", "rehberi'nden": "رهبرندن", "mühürlenen": "مهرلنن", "nüket-i": "نكتِ" };
+let SOZ = null;
+function sozluk() {
+  if (SOZ) return SOZ; const D = new Map(); SOZ = new Map();
+  kodlar().forEach(k => oku("risale-oku/veri/os" + k + ".json").sayfalar.forEach(p => (p.m || []).forEach((m, i) => {
+    const a = String((p.l || [])[i] || "").split(" "), b = String(m).split(" "); if (a.length !== b.length) return;
+    a.forEach((w, n) => { const x = kucuk(w), y = sus(b[n]).replace(/[^\u0620-\u06d3\u064b-\u0652\u0670\u06c0-\u06ff\u200c\u00a0]+$/, ""); if (!x || !ARAP.test(y)) return; if (!D.has(x)) D.set(x, new Map()); const e = D.get(x); e.set(y, (e.get(y) || 0) + 1); });
+  })));
+  D.forEach((e, x) => SOZ.set(x, [...e].sort((p, q) => q[1] - p[1])[0][0])); return SOZ;
+}
+function kelimeyle(ad) {
+  const S = sozluk(), uc = /…$/.test(ad), P = ad.replace(/…/g, "").replace(/(^| )(\d+)\. (?=\p{L})/gu, (m, b, n) => b + sira(+n) + " ").split(" · ").map(p => p.split(/\s+/).filter(w => kucuk(w)).map(w => { if (ARAP.test(w)) return w; const k = kucuk(w); if (/^\d+$/.test(k)) return k.replace(/\d/g, r => "٠١٢٣٤٥٦٧٨٩"[r]); const o = ELLE[k] || S.get(k) || (/^şua'ın$/.test(k) ? "شعاعڭ" : null), im = /[:,;!?.]+["”»)]*$/.exec(w); return o && o.replace(/'/g, "") + (im ? { ",": "،", ";": "؛", "?": "؟" }[im[0][0]] || im[0][0] : ""); }));
+  return P.some(p => p.includes(null)) ? null : P.map(p => p.join(" ")).join(" · ").replace(/^ذيل (حبّه|ذيل)$/, "ذيل ال$1") + (uc ? "…" : "");
 }
 const kodlar = () => fs.readdirSync(path.join(PAN, "risale-oku/veri")).filter(f => /^os[a-z]+\.json$/.test(f)).map(f => f.slice(2, -5)).sort();
 const yaz = r => '{"A":[' + r.A.map(x => JSON.stringify(x)).join(",\n") + '],\n"B":[' + r.B.map(x => JSON.stringify(x)).join(",\n") + "]}\n";
 module.exports = { kitap, kodlar };
 if (require.main === module) {
   const O = oku("oku/bolum-liste.json"), bir = process.argv[2]; fs.mkdirSync(CIK, { recursive: true });
-  (bir ? [bir] : kodlar()).forEach(k => { const r = kitap(k, O), y = r.A.filter(x => !x).length; fs.writeFileSync(path.join(CIK, "os" + k + ".json"), yaz(r)); console.log(k, r.A.length, "ad, bulunamayan", y, "· ilk söz", r._b, "bulunamayan", r._b - r.B.filter(Boolean).length); });
+  (bir ? [bir] : kodlar()).forEach(k => { const r = kitap(k, O), y = r.A.filter(x => !x).length; fs.writeFileSync(path.join(CIK, "os" + k + ".json"), yaz(r)); console.log(k, r.A.length, "ad, bulunamayan", y, "· ilk söz", r._b, "bulunamayan", r._b - r.B.filter(Boolean).length, "· kelime kelime yazılan", r._k); });
 }

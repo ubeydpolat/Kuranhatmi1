@@ -81,7 +81,7 @@ async function yap() {
           return t.length > 90 ? t.slice(0, 90).replace(/\s\S*$/, "") + "…" : t; };
         if (!r) { y.S.forEach(s => { const e = document.querySelector('#icerik .sayfa[data-p="' + s.a + '"]'); on[s.a] = ilk(AY.findIndex(a => e.contains(a) || e.compareDocumentPosition(a) & 4)); });
           y.L.forEach(n => { if (n.e) on[n.a] = ilk(AY.findIndex(a => n.e.compareDocumentPosition(a) & 4)); }); }
-        return { L: y.L.map(gez), S: y.S, on };
+        return { L: y.L.map(gez), S: y.S.map(s => ({ a: s.a, ad: s.lat || s.ad })), on };
       }, !!x.u);
       await c.close();
     }
