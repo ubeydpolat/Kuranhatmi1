@@ -453,6 +453,7 @@
       else if (!r.g && r.n >= 3 && d.n < 3 && !d.g) ekle(w, d.n < 2 ? 2 : 4, d.n < 2 ? "sedde" : "gunne", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
       else if (!r.g && r.n === 2 && d.n < 2 && r.h === "د" && [z[i - 1], z[i + 1]].some(function (x) { return x && x[0] < 0 && x[1] >= 0 && D[x[1]].p === d.p && "تط".indexOf(D[x[1]].h) >= 0; })) ;   /* şeddeli dal "td" gibi duyulmuş: iki harf de var, şedde okunmuştur ("beddelû", kullanıcı işaretledi, 31.12.2026) */
       else if (!r.g && r.n === 2 && d.n < 2) ekle(w, 2, "sedde", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
+      else if (!r.g && r.n === 1 && d.n === 2 && ro && ro.g && z[i - 1] && z[i - 1][0] >= 0 && z[i - 1][1] < 0) ;   /* gizlenen nun duyulmayıp bu harf uzun duyulmuş ("tezzîl", 36:5): tek olaydır, ihfa uyarısı yeter */
       else if (!r.g && r.n === 1 && d.n === 2 && "نموي".indexOf(r.h) < 0) ekle(w, 2, "sedde+", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d, false, ro && ro.g === "ں" ? 24 : 0);   /* ihfadan sonraki harf tutuk duyulur ("min zâlike", 31.12.2026) */
       if (r.q && !d.q) ekle(w, 4, "kalkale", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d, false, r.h === "د" && rn && rn.h === "و" ? 14 : 0);   /* "vel-udvân": vavın önünde sıçrama az duyulur (31.12.2026) */
     }
@@ -500,6 +501,6 @@
     H0.forEach(function (h) { h.v = KE[h.w].v; h.i = KE[h.w].i; delete h.w; }); H0.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
     return { hata: H0, kelime: KL, uyum: uyum };
   }
-  var X = { S: "20270102zy", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, emin: emin, tekli: tekli, topla: topla, birim: birim, YAK: YAK };
+  var X = { S: "20270102zz", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, emin: emin, tekli: tekli, topla: topla, birim: birim, YAK: YAK };
   if (typeof module !== "undefined" && module.exports) module.exports = X; else G.HPOkuyus = X;
 })(typeof self !== "undefined" ? self : this);

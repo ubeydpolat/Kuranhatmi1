@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   if (window.HPOkuyus2) return;
-  var KOK = new URL("./", document.currentScript.src).href, V = "20270102zy", SS = "20270101zg", VS = "20261229b", VA = "20270102a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
+  var KOK = new URL("./", document.currentScript.src).href, V = "20270102zz", SS = "20270101zg", VS = "20261229b", VA = "20270102a", IS = "cmsg_01Me72JYtKRCrR1Y2HjKrJaQPFvv61f6gYb46amX2fbKRQ", ENCOK = 600;   /* ENCOK: ilk 10 dakika · SS: kontrolün kendisi (cekirdek, isci) değişince artar, eski sonuçta "Yeniden kontrol et" çıkar */
   var SV = [["Temel", "Atlanan, fazla ya da değişen kelime, harf ve hareke"], ["Harfler", "Birbirine karışan harfler (sin ile sad gibi) ve şedde"], ["Uzatmalar", "Çekilmeyen ya da gereksiz çekilen yerler"], ["Tecvid", "Gunne, ihfa, iklab, izhar, idgam ve kalkale"]];
   /* her bölümde hata cinsleri: [ad, renk (r1..r5), türler] */
   var CINS = [[["Harf değişmiş", 1, "harf"], ["Hareke değişmiş", 2, "hareke"], ["Yutulmuş", 3, "harf- hareke-"], ["Fazladan", 4, "harf+ hareke+ fazla"], ["Atlanmış", 5, "atla"], ["Anlaşılamayan", 4, "belirsiz"]],
@@ -50,8 +50,10 @@
   /* yalnız ne yapılacağı, tek kısa söz (kullanıcı istedi, 01.01.2027: "üstün okuyun", "kaf olarak okuyun"); uzun tarif sonuçta (acikla). Hafız ve Ezber modunda da bu yazar (ezber.js: konAc) */
   /* hepsi ne yapılacağını söyler, "oku" ile biter, kısadır (kullanıcı istedi, 02.01.2027: "nasıl okumam gerektiğini söylemesi lazım", "ötre oku değil ötreli oku"). r: kelimede renklenen yer; fazladan harekede doğrusunun cezim mi şedde mi olduğu oradan bilinir */
   /* fazlada, eksikte ne olduğunu söyler: "Nun fazla", "Hüm fazla", "Nun eksik", "Fazla kelime", "Başka kelime" (kullanıcı, 02.01.2027: "yazılanı oku" anlaşılmıyordu). En çok üç sesli fazlalık adıyla yazılır: ek de olsa ayrı kelime de olsa doğrudur */
+  /* gizlenen nunun (ihfâ, iklâb) yerinde başka harf duyulduysa söz yine kaidedir: "Nun oku" nunu açık okutur, yanlış olur (36:5 "tenzîl", kullanıcı bildirdi, 02.01.2027). Sade'de kaide aranmaz */
+  function kaideli(h) { var k = h && /^harf-?$/.test(h.tur) && usul() !== "m" && /^[ں۾]/.exec(h.ol || ""); return k ? Object.assign({}, h, { tur: k[0] === "ں" ? "ihfa" : "iklab" }) : h; }
   function buyukBas(s) { return s.charAt(0).toLocaleUpperCase("tr") + s.slice(1); }
-  function kisaSoz(h, r) {
+  function kisaSoz(h, r) { h = kaideli(h);
     var H = { "َ": "Üstünlü", "ِ": "Esreli", "ُ": "Ötreli" }, x = ilk(h.ol), a = H[x] || AD[x] || ""; a = a ? buyukBas(a) : "Yazılanı"; var b = AD[ilk(h.du)], n = (h.du || "").replace(/(.)\1+/g, "$1").replace(/َا/g, "َ").replace(/ِۦ/g, "ِ").replace(/ُۥ/g, "ُ").length; r = r ? r.textContent : "";
     switch (h.tur) {
       case "harf-": if (a !== "Yazılanı") return a + " eksik"; case "harf": case "hareke": case "hareke-": return a + " oku";
@@ -62,7 +64,7 @@
     } return "Yeniden oku";
   }
   /* kutusu kapanan yanlışın üstünde kalan tek kelimelik küçük yazı; kutuda ne yazıyorsa onun kısası (kullanıcı istedi, 02.01.2027: "ikisini beraber kullanamaz mıyız", "ötre, cezim gibi daha da kısaltılabilir") */
-  function etiket(h, r) {
+  function etiket(h, r) { h = kaideli(h);
     var t = kisaSoz(h, r); switch (h.tur) {
       case "harf": case "harf-": t = AD[ilk(h.ol)] ? buyukBas(AD[ilk(h.ol)]) : "Yanlış"; return t.replace(/ \(.*/, "");
       case "hareke": case "hareke-": return buyukBas(AD[ilk(h.ol)] || "yanlış");
@@ -102,7 +104,7 @@
     e.style.left = x + scrollX - kon.o[0] + "px"; e.style.top = y + scrollY - kon.o[1] + "px"; e.querySelector(":scope > i").style.left = Math.max(16, Math.min(w - 20, m - x - 2)) + "px";
   }
   function acikla(h) { return h.em ? "<b>Emin değilim.</b> " + (h.em === 2 ? "Hızlı okurken kısalmış olabilir" : h.em === 3 ? "Burası tam anlaşılmadı" : "Burayı dönüp yeniden okumuşsunuz gibi duyuldu") + ", yanlış sayılmadı. " + acikla1(h) : acikla1(h); }
-  function acikla1(h) {
+  function acikla1(h) { h = kaideli(h);
     var a = AD[ilk(h.ol)] || "", b = AD[ilk(h.du)] || "";
     switch (h.tur) {
       case "belirsiz": return "Burası iyi anlaşılamadı; bildirim sesi gibi bir ses karışmış olabilir. Yanlış sayılmadı. İsterseniz kelimeyi bir daha okuyun.";
@@ -323,7 +325,7 @@
   /* ---------- sesli anlatma: her cümle ayrı ses (okuyus/anlat, yapay ses); anahtarlar cum.py ile aynı: o- olmalı, d- gibi duyuldu, n- mahreci, y- yutulmuş, f- fazladan, s- p- şedde, g- gunne, q- kalkale ---------- */
   var AS = null;
   function anlatListe() { return AS || (AS = fetch(KOK + "okuyus/anlat/liste.json?v=" + VA).then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function (e) { AS = null; throw e; })); }
-  function cumleler(h) {
+  function cumleler(h) { h = kaideli(h);
     var a = ilk(h.ol), b = ilk(h.du); if (h.em) return ["anlasilmadi"];
     switch (h.tur) {
       case "harf": return ["o-" + a, "d-" + b, "n-" + a];
