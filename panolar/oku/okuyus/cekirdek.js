@@ -67,6 +67,7 @@
     return o;
   }
   var YAK = {}; "سص تط دض زظ ذظ ذز ثس هح كق ءع حخ ثت ذد ضظ غق سز".split(" ").forEach(function (p) { YAK[p] = YAK[p[1] + p[0]] = 1; });
+  var KLK = { "دت": 1, "طت": 1, "قك": 1, "بف": 1, "جش": 1, "جت": 1 };   /* kalkale harfi ve sıçratılmayınca duyulan sert eşi */
   var BNZ = {}, bnz = 0; "ضت دت ضز طد قخ".split(" ").forEach(function (p) { BNZ[p] = BNZ[p[1] + p[0]] = 1; });
   function bedel(a, b) { if (!a.u !== !b.u) return 9; if (a.h === b.h) return a.u && Math.abs((a.n > 1) - (b.n > 1)) ? .2 : 0; return a.u ? .8 : YAK[a.h + b.h] || bnz && BNZ[a.h + b.h] ? .7 : 1.1; }
   /* yerel hizalama: R'nin başı ve sonu serbest */
@@ -235,6 +236,8 @@
     var a = h.ol.charAt(0), b = h.du.charAt(0), c = a + b;
     if (h.tur === "harf") return YAK[c] ? 0 : c === "رل" || c === "لر" ? 13 : BNZ[c] ? a === "د" ? 28 : 16 : 20;
     if (h.tur === "hareke") return a === "ُ" && b === "َ" ? 26 : 14;
+    /* hızlı okuyuşta gunnesi çok kısa kalan şeddeli nun ve mim tek harf sanılabiliyor ("cennâtin", kullanıcı şeddeli okuduğunu söyledi, 02.01.2027): doğru okuyuşlarda fark 24'e çıkıyor, mimi tek okunan yerde 39 */
+    if (h.tur === "sedde" && /^[نم]/.test(a)) return 26;
     return { "hareke-": 24, "harf-": 14, "harf+": 13, sedde: 13 }[h.tur] || 0;
   }
   function emin(z) { z.hata.forEach(function (h) { if (!h.em && h.f < kesinlik(h)) h.em = 3; }); return z; }
@@ -318,7 +321,7 @@
       return q !== null && q !== w && KE[q].ay === KE[w].ay ? q : null;
     };
     var IK = {};   /* aynı kelimede iki harf birden az farkla başka duyulmuşsa (biri uzak bir harf) uyarılır: "fütûr" yerine "kutûr" kaçmıştı (kullanıcı işaretledi, 31.12.2026) */
-    var ekle = function (w, sv, tur, a, b, fark, d0, d1, son, en, hc) { if (!es && fark < (en || 0) || fark < (hahi({ tur: tur, ol: a, du: b }) ? (ayar && ayar.tek ? HAHI : HAHI0) : es ? es[sv] : esik(sv, tur, a, b, son)) || durak(w, tur)) { if (fark > -12) (YA[w] = YA[w] || []).push(tur + " " + a + ">" + b + " " + fark.toFixed(1)); if (!es && tur === "harf" && !en && CIFT[a.charAt(0) + b.charAt(0)] == null && fark >= 4 && !durak(w, tur)) (IK[w] = IK[w] || []).push({ zi: i, f: fark, p: [w, sv, tur, a, b, fark, d0, d1, son] }); return; } var rb = r || ref(i, -1); H0.push({ w: w, zi: i, hece: hc, sonra: tur === "harf+" && rb && (!ref(i, 1) || ref(i, 1).w > w) ? 1 : undefined, bw: komsu(w, tur, b), y: rb ? Math.max(rb.i, KE[w].bas) - KE[w].bas : null, sv: sv, tur: tur, ol: a, du: b, kat: tur === "kisa" && orta && sure(z[i][1]) != null ? +(sure(z[i][1]) / orta).toFixed(2) : undefined, f: +fark.toFixed(1), t0: d0 ? sn(d0) : null, t1: d1 || d0 ? sn(d1 || d0, 1) : null }); };
+    var ekle = function (w, sv, tur, a, b, fark, d0, d1, son, en, hc) { if (!es && fark < (en || 0) || fark < (hahi({ tur: tur, ol: a, du: b }) ? (ayar && ayar.tek ? HAHI : HAHI0) : es ? es[sv] : esik(sv, tur, a, b, son)) || durak(w, tur)) { if (fark > -12) (YA[w] = YA[w] || []).push(tur + " " + a + ">" + b + " " + fark.toFixed(1)); if (!es && tur === "harf" && !en && CIFT[a.charAt(0) + b.charAt(0)] == null && fark >= 4 && !durak(w, tur)) (IK[w] = IK[w] || []).push({ zi: i, f: fark, p: [w, sv, tur, a, b, fark, d0, d1, son] }); return; } var rb = r || ref(i, -1); H0.push({ w: w, zi: i, hece: hc, sonra: tur === "harf+" && rb && (!ref(i, 1) || ref(i, 1).w > w) ? 1 : undefined, bw: komsu(w, tur, b), y: rb ? Math.max(rb.i, KE[w].bas) - KE[w].bas : null, sv: sv, tur: tur, ol: a, du: b, kk: tur === "harf" && r && r.q && d0 && !d0.q && KLK[a.charAt(0) + b.charAt(0)] ? sv : undefined, kat: tur === "kisa" && orta && sure(z[i][1]) != null ? +(sure(z[i][1]) / orta).toFixed(2) : undefined, f: +fark.toFixed(1), t0: d0 ? sn(d0) : null, t1: d1 || d0 ? sn(d1 || d0, 1) : null }); };
     var duy = function (x) { return x ? D[x[1]] : null; };
     var onc = function (i, y) { for (i += y; i >= 0 && i < z.length; i += y) if (z[i][1] >= 0) return D[z[i][1]]; return null; };
     var ref = function (i, y) { for (i += y; i >= 0 && i < z.length; i += y) if (z[i][0] >= 0) return R[z[i][0]]; return null; };
@@ -482,6 +485,6 @@
     H0.forEach(function (h) { h.v = KE[h.w].v; h.i = KE[h.w].i; delete h.w; }); H0.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
     return { hata: H0, kelime: KL, uyum: uyum };
   }
-  var X = { S: "20270101zs", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, emin: emin, topla: topla };
+  var X = { S: "20270101zt", HZ: HZ, mel: mel, parcala: parcala, hazirla: hazirla, coz: coz, duzey: duzey, karsilastir: karsilastir, agir: agir, AGIR: AGIR, supheli: supheli, dogrula: dogrula, emin: emin, topla: topla };
   if (typeof module !== "undefined" && module.exports) module.exports = X; else G.HPOkuyus = X;
 })(typeof self !== "undefined" ? self : this);
