@@ -1098,7 +1098,7 @@ var g = kon && K[kon.k] && !kon.ok ? gorunen(kon.k) : null;
         [".ay[data-v='" + no + "']", ".kay[data-k='" + no + "']"].forEach(function (q, kat) { [].forEach.call(document.querySelectorAll("#icerik " + q), function (e) {
           var L = aralik(e); if (a && L.length !== a.k.length) return;
           A[v].forEach(function (x) { x = [x[0], x[1].filter(acik)]; var r = L[x[0]], s = x[1].length ? Math.min.apply(null, x[1]) : 0; if (!r) return; if (!kat && v + "/" + x[0] === secili) cr = r; var S = x[1], bu = tekH && v + "/" + x[0] === secili && S.length ? [tekH] : null; if (bu) { S = [s = tekH.sv]; } var hr = bu ? a && harfAralik(r, a.k[x[0]], bu) : S.length ? harfler(r, v, x[0], S) : null; if (bu) hr = hr && hr.length ? [[s, hr]] : null;
-            if (S.length) (bu || D[v + "/" + x[0]] || []).forEach(function (h) { if (!h.bag || S.indexOf(h.sv) < 0) return; var o = L[x[0] + h.bag], q = o && a && harfAralik(o, a.k[x[0] + h.bag], [esi(h)]); if (q) q.forEach(function (z) { H[(kat ? "kh" : "kn") + h.sv].push(z); }); if (o && r === cr) co = o; });
+            if (S.length) (bu || D[v + "/" + x[0]] || []).forEach(function (h) { if (!h.bag || h.em || S.indexOf(h.sv) < 0) return; var o = L[x[0] + h.bag], q = o && a && harfAralik(o, a.k[x[0] + h.bag], [esi(h)]); if (q) q.forEach(function (z) { H[(kat ? "kh" : "kn") + h.sv].push(z); }); if (o && r === cr) co = o; });
             if (S.length && !kat && (bu ? tekH.em : gri(v + "/" + x[0], S))) { H.ke.push(r); return; }
             if (hr) { hr.forEach(function (y) { y[1].forEach(function (z) { H[(kat ? "kh" : "kn") + y[0]].push(z); }); }); } else if (s) H[(kat ? "kh" : "km") + s].push(r); });
         }); });

@@ -76,7 +76,7 @@ function bul(p) { return KB.filter(function (k) { return !!k.bitisik === !!p.bit
 /* n0: "Devam et"te önceki kaydın boyu; yeni ses onun arkasına yazılır. ayni: aynı kaydın dinlenmiş nefesleri burada duruyor, sonuçta yeniden dinlenmez */
 function canliAc(kapi, n0, ayni) {
   n0 = n0 || 0; KB = n0 && ayni ? KB.filter(function (k) { return k.b <= n0; }) : []; KB.forEach(function (k) { k.es = 1; k.yer = -1; k.bek = 0; });
-  var c = cn = { x: new Float32Array(16000 * 60 + n0), n0: Math.ceil(n0 / 160) * 160, n: n0, ay: [], son: n0, kes: n0, yer: -1, onb: n0, hiz: 400, ara: 0, is: false, kel: {}, kz: {}, kil: {}, sz: {}, dz: {} }; DUZ = {};   /* kz: işaretin ait olduğu okunuşun anı; kil: nefesi bitmiş, kesinleşmiş; sz: ekrandaki kelimeler ve tam hataları */
+  var c = cn = { x: new Float32Array(16000 * 60 + n0), n0: Math.ceil(n0 / 160) * 160, n: n0, ay: [], son: n0, kes: n0, yer: -1, onb: n0, hiz: 400, ara: 0, is: false, kel: {}, kz: {}, kil: {}, sz: {}, dz: {}, tmz: {} }; DUZ = {};   /* kz: işaretin ait olduğu okunuşun anı; kil: nefesi bitmiş, kesinleşmiş; sz: ekrandaki kelimeler ve tam hataları */
   if (kapi) kapiTak(c, kapi);
 }
 function kapiTak(c, kapi) {
@@ -111,7 +111,8 @@ function siradaki(c) {
   return null;
 }
 /* son okunan yerin çevresindeki ayetler; yer bilinmiyorsa hepsi */
-function cevre(c, i) { if (i < 0) return c.ay; var a = Math.max(0, i - 1), b = i, n = 0; while (b < c.ay.length && (n < 160 || b < i + 4)) n += c.ay[b++].k.length; return c.ay.slice(a, b); }
+/* geriye en az 24 kelime: kısa ayetlerde iki ayet geri dönülünce ilerideki benzeri seçiliyordu (36:14 yerine 36:16; kullanıcı bildirdi, 02.01.2027) */
+function cevre(c, i) { if (i < 0) return c.ay; var a = Math.max(0, i - 1), b = i, n = 0, g = 0; for (var x = a; x < i; x++) g += c.ay[x].k.length; while (a > 0 && g < 24) g += c.ay[--a].k.length; while (b < c.ay.length && (n < 160 || b < i + 4)) n += c.ay[b++].k.length; return c.ay.slice(a, b); }
 function sirasi(c, v) { for (var i = 0; i < c.ay.length; i++) if (c.ay[i].v === v) return i; return -1; }
 /* k'den hemen önce, hiç işaretlenmemiş kelime kaldı mı (son iki kelime okunmuş yerin arasında) */
 function bosluk(c, k) {
@@ -161,8 +162,10 @@ function okunan(s, c, p) {
     var bitir = function () { c.hiz = Date.now() - t0; }; if (z && !bit && atlama(c, z)) { bitir(); return; } if (!z) { if (y) y.acele = 1; bitir(); return; } if (y) yerler(c, z, [y], y);
     var H = {}, uy = z.kelime.filter(function (k) { return k.t0 != null && k.t0 >= (ilk || p.a / 16000 - .3) && k.t1 < temiz; }), K = {}, S = {}, var_ = false; if (!uy.length) { bitir(); return; }
     var YN = {}; z.hata.forEach(function (h) { YN[h.v + "/" + h.i] = 1; }); uy = uy.filter(function (k) { return k.t1 < sinir || !YN[k.v + "/" + k.i]; }); if (!uy.length) { bitir(); return; }   /* sonu yeni duyulan kelime yalnız temizse hemen, yanlışsa biraz sonra */
+    /* sonundaki mim ya da nun sonraki kelimeye katılan kelimenin kararı o kelime duyulunca verilir: "lehumâ meselen"de fazladan hareke ancak ikinci mim gelince anlaşılıyor (02.01.2027) */
+    if (!bit) uy = uy.filter(function (k) { var A = c.ay[sirasi(c, k.v)], w = A && A.k[k.i], n = A && A.k[k.i + 1]; if (!w || !n || !/([نم])\1$/.test(w) || w.slice(-1) !== n.charAt(0) || YN[k.v + "/" + k.i]) return true; var t = z.kelime.some(function (q) { return q.v === k.v && q.i === k.i + 1 && q.t0 != null && q.t1 < temiz; }); if (!t) c.tmz[k.v + "/" + k.i] = k.t0; return t; }); if (!uy.length) { bitir(); return; }
     uy.forEach(function (k) { S[k.v + "/" + k.i] = 1; });
-    var aday = function (z) { return z.hata.filter(function (h) { return S[h.v + "/" + h.i] && (h.tur !== "fazla" || h.ara) && (h.t1 == null || h.t1 < sinir + .2); }); };
+    var aday = function (z) { return z.hata.filter(function (h) { var t = c.tmz[h.v + "/" + h.i]; if (t != null && h.t0 != null && Math.abs(h.t0 - t) < 2 && !(h.tur === "hareke+" && h.sonra)) return false; return S[h.v + "/" + h.i] && (h.tur !== "fazla" || h.ara) && (h.t1 == null || h.t1 < sinir + .2); }); };
     var L = aday(z); L = L.filter(function (h) { return h.t0 != null; }); if (y && L.length) y.sp = 1;
     var ham = z.hata; if (IKI && IKI.acik()) bitir();
     return ikinci(C.tekli(z, KAT), c.ay, S, ham).then(function (z) {
