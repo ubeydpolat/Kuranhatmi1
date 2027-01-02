@@ -256,6 +256,7 @@ window.HPAra = (function () {
     ["boy", "Yazı büyüklüğü", "Okurken iki parmakla büyütüp küçültün", "yazı boyu büyüt küçült büyük küçük harf punto font", "a"],
     ["ton", "Renk tonu ve arka plan", "Gündüz ve gece rengi, eskitme kâğıt, kendi resminiz", "renk ton arka plan zemin kâğıt resim tema gece gündüz", "a"],
     ["gecis", "Sayfa geçişi", "Kıvrılan sayfa, hız, yön", "sayfa çevirme efekt animasyon hız sağa sola yukarı aşağı satır kaydırma", "a"],
+    ["gezinme", "Gezinme penceresi", "Bölüm seçme: toplu ya da sıralı", "gezinme top tekerlek bölüm sayfa seç kaydırma joystick", "a"],
     ["tam", "Tam sayfa görünümü", "Kitaptaki sayfanın tamamı ekrana sığar", "tam ekran sayfa mushaf büyüt", "a"],
     ["satir", "Satır arası", "Dar, orta, geniş", "satır aralığı boşluk geniş dar", "a"],
     ["hiza", "Satır hizalama", "Ortala, iki yana doldur, sola, sağa yasla", "satır hizala yasla ortala doldur sağa sola iki yana kenar", "a"],
