@@ -265,7 +265,7 @@
   function kesinlik(h) {
     var a = h.ol.charAt(0), b = h.du.charAt(0), c = a + b;
     if (h.bs) return 12;   /* okumaya başlanan kelimenin ilk harfi: 96 doğru okuyuşta hiç çıkmadı, gerçekten değişince fark çoğunlukla 12-25 */
-    if (h.tur === "harf") return YAK[c] ? 0 : c === "رل" || c === "لر" ? 13 : BNZ[c] ? a === "د" ? 28 : 16 : 20;
+    if (h.tur === "harf") return c === "دض" ? 12 : YAK[c] ? 0 :   /* dal yerine dad: "yud'â" (kullanıcı "yanlış uyarı" dedi, fark 8.9, 02.01.2027) */ c === "رل" || c === "لر" ? 13 : BNZ[c] ? a === "د" ? 28 : 16 : 20;
     /* kelimenin son harekesi (ks): ötre ile esrede ölçü daha düşük. "ya'lemu innâ" yerine "ya'lemi innâ" susuluyordu (kullanıcı bildirdi, 02.01.2027); doğru okuyuşlarda fark en çok 10 */
     if (h.tur === "hareke") return a === "ُ" && b === "َ" ? 26 : h.ks && a !== "َ" ? 11 : 14;
     /* hızlı okuyuşta gunnesi çok kısa kalan şeddeli nun ve mim tek harf sanılabiliyor ("cennâtin", kullanıcı şeddeli okuduğunu söyledi, 02.01.2027): doğru okuyuşlarda fark 24'e çıkıyor, mimi tek okunan yerde 39 */
@@ -448,6 +448,8 @@
         if (r.w !== w || (ro && ro.w1 !== w && KE[ro.w1].ay !== kr.ay)) { if (r.u || r.h === "ء") continue; }   /* ayetleri bitiştirince baştaki hemze düşer */
         if (ro && ro.h === "ء" && KE[ro.w1].i === 0 && r.u && (!ref(z.indexOf(z[i]) - 1, -1) || true) && z[i - 1] && z[i - 1][1] < 0) continue;
         if (a1.p !== b1.p) continue;
+        /* ihfâ tutulunca nun geniz sesine dönüşür; dinleyici onu ayrı ses değil, önündeki harekenin uzaması diye duyabiliyor ("entüm" yerine "ââtüm", "ecrin kerîm"; kullanıcı "yanlış uyarı" dedi, 02.01.2027): hareke uzamışsa ihfâ yapılmıştır */
+        if (r.g === "ں" && ro && ro.u && ro.n < 2 && a1.u && a1.n >= 2) continue;
         /* duada istenen yerde durulur: tenvinli son harekesiyle birlikte hiç duyulmadıysa orada durulmuştur, ihfa ya da tenvin aranmaz ("Muhammedin" yerine "Muhammed", kullanıcı işaretledi, 31.12.2026) */
         if (AY[kr.ay].dua) { var tn = r.u ? rn : r, tu = r.u ? r : ro, yan_ = z[r.u ? i + 1 : i - 1]; if (tn && tu && tu.u && tu.n < 2 && (tn.h === "ن" || tn.g) && yan_ && yan_[0] >= 0 && yan_[1] < 0 && tn.w1 === w && tn.s >= (KE[w + 1] ? KE[w + 1].bas : L.length)) continue; }
         var ayn = r.h === "ِ" && (rn && rn.h === "ع" || ro && ro.h === "ع");   /* ayn'ın yanındaki kısa esre zor duyulur ("tuti'i"); dal ile nun arasındaki de ("seyyidinâ") */
@@ -483,7 +485,7 @@
       if (r.h === "خ") { var ih = -tart(PR[d.p], d.i, d.s, d.n > 1 ? "حح" : "ح"); if (ih > -12) ekle(w, 2, "harf", rs(r), d.n > 1 ? "حح" : "ح", ih, d, d); }
       if (r.u) {
         if (r.n >= 2 && d.n < 2 && !(d.sonu && r.n === 2)) ekle(w, 3, "kisa", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d, false, AY[kr.ay].dua && ro && ro.h === "ع" ? 32 : 0);   /* duada "teâlâ" (kullanıcı işaretledi, 01.01.2027) */
-        else if (r.n < 2 && d.n >= 2 && !d.sonu && !dur) ekle(w, 3, "uzun", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
+        else if (r.n < 2 && d.n >= 2 && !d.sonu && !dur && !(rn && rn.g === "ں" && z[i + 1] && z[i + 1][1] < 0)) ekle(w, 3, "uzun", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
         else if (r.n >= 4 && d.n < 4 && !dur && rn && rn.w1 === w && (rn.h === "ء" || r.n === 6)) ekle(w, 3, "med", rs(r), du, tart(PR[d.p], d.i, d.s, rs(r)), d, d);
         continue;
       }
